@@ -1,0 +1,22 @@
+<simulation>
+  <control><duration>6</duration><startmonth>1</startmonth><startyear>2000</startyear></control>
+  <archetypes>
+    <spec><lib>cycamore</lib><name>Source</name></spec>
+    <spec><lib>cycamore</lib><name>Sink</name></spec>
+    <spec><lib>cycamore</lib><name>FuelFab</name></spec>
+    <spec><lib>agents</lib><name>NullRegion</name></spec>
+    <spec><lib>agents</lib><name>NullInst</name></spec>
+  </archetypes>
+  <facility><name>FF</name><config><FuelFab><fill_commods><val>anything</val></fill_commods><fill_recipe>natu</fill_recipe><fill_size>100</fill_size><fiss_commods><val>nothing</val></fiss_commods><fiss_recipe>pustream</fiss_recipe><fiss_size>100</fiss_size><outcommod>recyclefuel</outcommod><throughput>100</throughput><spectrum>thermal</spectrum></FuelFab></config></facility>
+  <facility><name>Sany</name><config><Source><outcommod>anything</outcommod><outrecipe>natu</outrecipe></Source></config></facility>
+  <facility><name>K</name><config><Sink><in_commods><val>recyclefuel</val></in_commods><recipe_name>natu</recipe_name><capacity>100</capacity></Sink></config></facility>
+  <region><name>R</name><config><NullRegion/></config>
+    <institution><name>I</name><initialfacilitylist>
+      <entry><prototype>FF</prototype><number>1</number></entry>
+      <entry><prototype>Sany</prototype><number>1</number></entry>
+      <entry><prototype>K</prototype><number>1</number></entry>
+    </initialfacilitylist><config><NullInst/></config></institution>
+  </region>
+  <recipe><name>natu</name><basis>mass</basis><nuclide><id>U235</id><comp>0.007</comp></nuclide><nuclide><id>U238</id><comp>0.993</comp></nuclide></recipe>
+  <recipe><name>pustream</name><basis>mass</basis><nuclide><id>Pu239</id><comp>100</comp></nuclide><nuclide><id>Pu240</id><comp>10</comp></nuclide><nuclide><id>Pu241</id><comp>1</comp></nuclide><nuclide><id>Pu242</id><comp>1</comp></nuclide></recipe>
+</simulation>

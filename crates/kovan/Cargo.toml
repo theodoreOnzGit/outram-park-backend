@@ -6,7 +6,7 @@
 # and `cargo install` use the long package name.
 name = "knowledge-oriented-vv-analysis-for-nuclear-sciences-kovan"
 description = "KOVAN (Knowledge Oriented V&V Analysis for Nuclear Sciences): CLI (agent-facing), TUI and GUI (human-facing) front ends over the KOVAN knowledge layer."
-version = "0.0.6"
+version = "0.0.7"
 edition.workspace = true
 # AGPL-3.0-only, NOT `license.workspace = true` (GPL-3.0-only) — deliberate,
 # maintainer-directed divergence from the workspace default (2026-08-21) to
@@ -14,9 +14,13 @@ edition.workspace = true
 # for the full relicense record and the workspace-boundary rule it sets: this
 # is the ONLY AGPL-3.0-only crate in OUTRAM PARK (~~ONLY~~ CORRECTED
 # 2026-10-07: the whole kovan family is AGPL-3.0-only now; see NOTICE),
-# `kopitiam-pdf` is declared
+# ~~`kopitiam-pdf` is declared
 # here (not in the root `[workspace.dependencies]`) so no other crate can
-# pick it up by accident, and nothing else in the workspace may depend on
+# pick it up by accident~~ CHANGED 2026-12-17 (maintainer: "lockstep
+# dependency across workspace"): every kopitiam crate is now in the root
+# `[workspace.dependencies]`, one version workspace wide (root AGENTS.md,
+# "One version of every dependency"); AGPL needs no gate since 2026-10-20.
+# Nothing else in the workspace may depend on
 # `kovan` without re-examining that boundary.
 # UPDATED 2026-10-05 (gh:#562): `dhoby-ghaut` now depends on `kovan`, with
 # maintainer approval, and was relicensed AGPL-3.0-only to match.
@@ -71,11 +75,11 @@ maturity = 1
 # platform-specific default feature, the same shape crates like `winit` use.
 [features]
 default = ["gui", "lookup-net"]
-gui = ["dep:eframe", "dep:egui", "dep:bugis", "dep:egui-file-dialog", "dep:kovan-web"]
+gui = ["dep:eframe", "dep:egui", "dep:bugis", "dep:egui-file-dialog", "dep:kovan-web", "dep:freedraw"]
 # Identifier lookup over the network (GitHub #756): ureq with rustls (no
 # OpenSSL; ring compiles C/asm). Used only when the user runs a lookup. Off: lookups
 # fail with "not available in this build" (src/lookup_net.rs).
-lookup-net = ["dep:ureq"]
+lookup-net = ["dep:ureq", "kovan-review/lookup-net"]
 
 # Exactly three binaries, per the final interface spec on GitHub issue #30
 # (2026-08-21): `kovan` (GUI), `kovan-cli` (agent CLI), `kovan-tui` (terminal
@@ -107,6 +111,16 @@ path = "src/bin/kovan-tui.rs"
 # (gh:#985). petir is no_std, so this edge adds nothing Android- or wasm-hostile.
 petir = { workspace = true }
 kovan-common.workspace = true
+# The portable research engine (GitHub #2119): `node_id` lives there since
+# 2026-12-15 and is re-exported as `kovan::node_id`.
+kovan-core.workspace = true
+# The notes and library layer, moved out of this crate (GitHub #2098);
+# re-exported module by module, so `kovan::root` and the rest are unchanged.
+kovan-notes.workspace = true
+kovan-review.workspace = true
+# The structural resolver reads each file's `use` declarations (GitHub #2065);
+# the same features kovan-common already enables, so the build is unchanged.
+syn = { workspace = true, features = ["full", "parsing", "printing", "clone-impls"] }
 # The stamp dialog (`src/stamping/flow.rs`, #770) zeroises passphrases after
 # use. Already in the tree through kovan-common's keystore.
 zeroize.workspace = true
@@ -206,18 +220,18 @@ directories.workspace = true
 # longer render solid black -- zune-jpeg's own CMYK->RGB assumed Adobe-inverted
 # storage; now MuPDF's DCT colour path (filter-dct.c) is ported. Found on the
 # Stoyer et al. TRISO-ATOPS paper's Fig. 5. Same API.
-kopitiam-pdf = { version = "0.4.3", default-features = false, features = ["egui"] }
+kopitiam-pdf = { workspace = true, features = ["egui"] }
 # `kovan-cli cost`: a real dependency-free BPE token-COST estimate (GitHub
 # issue #32, "wiring the api in directly") -- kopitiam_tokenizer::estimate's
-# per-Unicode-script character-weighted model, materially better than
-# kovan-semantics::agent_docs::estimated_tokens' bytes/4 heuristic (which
-# stays as-is; it only feeds 'agent-docs-gen --budget''s own accounting).
-# AGPL-3.0-only, same crate-local/boundary-exception shape as kopitiam-pdf
-# above -- lightweight deps (kopitiam-core, regex, serde_json), no C/BLAS/GPU,
+# per-Unicode-script character-weighted model, materially better than a
+# bytes/4 heuristic (kovan-semantics::agent_docs::estimated_tokens', removed
+# with agent-docs-gen on 2026-12-15, gh:#2120).
+# AGPL-3.0-only; ~~same crate-local/boundary-exception shape as kopitiam-pdf~~
+# (workspace-inherited since 2026-12-17) -- lightweight deps (kopitiam-core, regex, serde_json), no C/BLAS/GPU,
 # so it stays Android/Termux-clean. Named "cost", not "tokens": that name is
 # already kovan-metrics' per-commit API-usage accounting
 # (src/commands/tokens.rs), an unrelated concept.
-kopitiam-tokenizer = "0.2.5"
+kopitiam-tokenizer.workspace = true
 # `kovan-cli def`/`refs`/`sig`: rust-analyzer-backed semantic queries (GitHub
 # issue #32's follow-up, "wire in rust analyzer capability from kopitiam into
 # kovan cli" -- op-l3uz). kopitiam-semantic's RustAnalyzerSession SPAWNS the
@@ -225,10 +239,10 @@ kopitiam-tokenizer = "0.2.5"
 # any `ra_ap_*` crate, so this dependency is lightweight at compile time
 # (confirmed: its own Cargo.toml pulls only anyhow/cargo_metadata/serde_json/
 # url-class crates, no rust-analyzer internals) even though it *needs*
-# `rust-analyzer` on PATH at runtime to do anything. Same crate-local,
+# `rust-analyzer` on PATH at runtime to do anything. ~~Same crate-local,
 # AGPL-3.0-only boundary-exception shape as kopitiam-pdf/kopitiam-tokenizer
-# above.
-kopitiam-semantic = "0.2.5"
+# above.~~ Workspace-inherited since 2026-12-17, like them.
+kopitiam-semantic.workspace = true
 # ~~`kopitiam-ocr` (the table digitiser's OCR engine, op-9bvi)~~ REMOVED
 # 2026-09-28 (GH #357): it never loaded a tesseract model (#288). Tables are
 # digitised by hand from the PDF's text layer (`digitiser::table_grid`).
@@ -270,7 +284,7 @@ ratatui.workspace = true
 # silently ate one character of the note with the newline ("ab" + "cd" gave
 # "acd"). kovan's annotation editor and page-context panel are both this
 # engine, so the defect was reachable from the GUI on every line join.
-kopitiam-neovim = "0.2.5"
+kopitiam-neovim.workspace = true
 
 # The `gui` feature's egui/eframe stack, desktop-only: target-gated off
 # Android on top of being behind the feature, so an Android build of this
@@ -282,8 +296,11 @@ kopitiam-neovim = "0.2.5"
 eframe = { workspace = true, optional = true }
 egui = { workspace = true, optional = true }
 # The shared Gruvbox theme (`bugis`, egui-only), part of the `gui` feature.
-bugis = { workspace = true, optional = true }
+bugis = { workspace = true, optional = true, features = ["kopitiam_font"] }
 egui-file-dialog = { workspace = true, optional = true }
+# Freehand mode's pen stroke (GitHub #2141). GUI only; the digitiser's
+# points never depend on it.
+freedraw = { workspace = true, optional = true }
 # The Code Review UI, embedded as the app's Code Review view (GitHub #820):
 # the same egui UI the site publishes, in `Mode::Desktop`, over a data
 # folder `kovan::code_review_data` builds from the workspace's SCIP index.
@@ -303,6 +320,10 @@ zip = { workspace = true }
 libc.workspace = true
 
 [dev-dependencies]
+docx-rs = { workspace = true }
+# Test-only switches in kovan-notes (#2098); see its `test-support` feature.
+kovan-notes = { workspace = true, features = ["test-support"] }
+kovan-review = { workspace = true, features = ["test-support"] }
 # `lopdf` builds a small synthetic PDF fixture for the `lit` end-to-end tests
 # (mirrors kovan-literature's private `test_pdf` helper, which isn't exported).
 lopdf.workspace = true

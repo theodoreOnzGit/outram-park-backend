@@ -183,3 +183,17 @@ name = "run"
 qual = "run"
 hash = "sha256:95253848b682ae3ecdcfded2e6e9d3547a95de4c3828d38129ae2708d7358c05"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[test_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "full"
+passed = []
+failed = []
+
+[targeted_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "targeted"
+passed = []
+failed = []

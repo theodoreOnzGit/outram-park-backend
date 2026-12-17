@@ -3,20 +3,107 @@ kind = "code_folder"
 crate = "chem-eng-real-time-process-control-simulator"
 dir = "crates/chem-eng-real-time-process-control-simulator/src/lib"
 crate_root = true
+test_ids = ["crates/chem-eng-real-time-process-control-simulator/src/lib/legacy_vs_agentic.rs::agentic_matches_legacy_ground_truth"]
+
+[module."legacy_vs_agentic.rs"]
+path = "crate::legacy_vs_agentic"
+
+[[module."legacy_vs_agentic.rs".function]]
+id = "fn:0223fb9ca059a07a"
+name = "Case"
+qual = "Case"
+item = "type"
+shape = "alias"
+hash = "sha256:a15c90263f31583442cd53bcf1c0aca2162c0200d9219f4ab6422aea2fb72aa7"
+doc_hash = "sha256:5c1b0cd0627f7a1a936430e7d16e46e08025d416b5f277a62a004a908a3256f3"
+test = true
+
+[[module."legacy_vs_agentic.rs".function]]
+id = "fn:ff396a54c10fa3f0"
+name = "agentic_matches_legacy_ground_truth"
+qual = "agentic_matches_legacy_ground_truth"
+hash = "sha256:73da5b6d9abe1ea278c5ecd257c6f93ed6ca90cc2085073698e06b9629f82849"
+doc_hash = "sha256:3ba47ed748b556c23066467ce4b9502e28f48ededb0808e54276b03b946ff8c3"
+test = true
+
+[[module."legacy_vs_agentic.rs".function]]
+id = "fn:31400f5219f5359c"
+name = "alpha_cases"
+qual = "alpha_cases"
+hash = "sha256:b08e41b1c64633d942ba9b4f37d973e86843abaea9d5ef5a6756132fe072524d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."legacy_vs_agentic.rs".function]]
+id = "fn:5af831ffe13974d3"
+name = "beta_cases"
+qual = "beta_cases"
+hash = "sha256:c2fb723146e85ae9dc91c3e34991c1233bb42e6434c6d716867d5d52717c53bc"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."legacy_vs_agentic.rs".function]]
+id = "fn:35fc400eb373f0f1"
+name = "drive"
+qual = "drive"
+hash = "sha256:d5b07fe47fd8ce14f8d5b33bfcbcffe0f056b772c4c4c2ee0ff608094684d04c"
+doc_hash = "sha256:ce878553a124cc57202161a4037d90fa7c78acdd2b63bd07ee4d8b1fd674f7a2"
+test = true
+physical_interface = true
+
+[[module."legacy_vs_agentic.rs".function]]
+id = "fn:de4ed6469239746f"
+name = "input_at"
+qual = "input_at"
+hash = "sha256:23c472052d8d66edc625c491d60617c84f7ea85debc7564350965fc689a6c58b"
+doc_hash = "sha256:ef6f46bc01fee8260ff2452f2b2588f35b35b0b17b555d2cc7145619ddd53f43"
+test = true
+
+[[module."legacy_vs_agentic.rs".function]]
+id = "fn:bd74ada936a6e11a"
+name = "measure"
+qual = "measure"
+hash = "sha256:8893ac38ad0250ddc8400190fcc8abb5e5051680847e5254005b1a0248bf8e36"
+doc_hash = "sha256:7d49b6527c35c1bc03535cdc88dc45d89d8df04dde2880e941ac209f260c8695"
+test = true
+
+[[module."legacy_vs_agentic.rs".function]]
+id = "fn:68693d2fce763a8e"
+name = "normwise"
+qual = "normwise"
+hash = "sha256:68f28ee00451cc0eb35ef52261e4f706bcb6b7d731c12f5e8ef37c353c381689"
+doc_hash = "sha256:4757c2c923b88aeb6ba48d7cfcae544ebd8be3d9621c2312738709a9fb76d64c"
+test = true
+
+[[module."legacy_vs_agentic.rs".function]]
+id = "fn:1ddf31786a1c17ce"
+name = "ok"
+qual = "ok"
+hash = "sha256:fdb7b5106f4796bf4fe28815c40a0f0f94054b3792f288ecfb968d098b35a305"
+doc_hash = "sha256:7e1c3e666ce40214afc65205d176484537af642bcb116ca50ae974b0db6bda6e"
+test = true
+
+[[module."legacy_vs_agentic.rs".function]]
+id = "fn:81847dca3720885d"
+name = "times"
+qual = "times"
+hash = "sha256:148d5829169eb9a205af390c72ef09ffdc255fcd0f83c55e57a709e56b274da4"
+doc_hash = "sha256:9c145304edfe73dd55468e18d9653d1d5f560612e55a156147b39ce05744eb63"
+test = true
 
 [module."lib.rs"]
 path = "crate"
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
 suite = "full"
-passed = []
+passed = ["#0"]
 failed = []
 
 [targeted_run]
-commit = "d1e207f18ff37336b8c7e48ee039e0febf9fdddd"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
 suite = "targeted"
 passed = []
 failed = []

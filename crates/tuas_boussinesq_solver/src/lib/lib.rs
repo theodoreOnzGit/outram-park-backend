@@ -213,8 +213,11 @@ pub mod tuas_lib_error;
 /// (gh:#989).
 pub(crate) mod numerical_methods;
 
-/// Pure-Rust dense LU solver (`SquareMatrix`), inlined from `outram-foam-basic-lib`
-/// so this crate has no `outram-foam-basic-lib` dependency — see the module doc.
+/// Pure-Rust dense LU solver (`SquareMatrix`), ~~inlined from `outram-foam-basic-lib`
+/// so this crate has no `outram-foam-basic-lib` dependency~~ **CORRECTED
+/// 2026-12-14:** re-exported from `outram-foam-basic-lib`, which this crate
+/// depends on directly (and already did indirectly through
+/// `outram-park-fork-coolprop` since gh:#1320) — see the module doc.
 pub mod matrix;
 
 #[warn(missing_docs)]

@@ -738,7 +738,7 @@ is therefore fully defined; **LOFC-SPEC** is a sensitivity case.
 | Top internals TCs (averages of symmetric pairs) | TR1&TR4: 232 → 405 °C in 3 h. TR2&TR5: +52 °C from 218 °C. | [C09] Sec 5 |
 | Side reflector SR6 | minimum 295 °C at 2800 s (THERMIX: 335 °C at 4200 s) | [C09] Sec 5 |
 | Fuel-centre maximum (calculated) | 883 °C (THERMIX post-test, [C09]); about 823 °C (pre-test, [H06] Sec 2.2) | code results |
-| Full traces | figures only: [T1] Figs 2.82–2.84, 7.3, 7.4; [H06] Fig 3; [C09] Figs 4, 6, 8–11; [J09] Fig 7 | ~~not digitised~~ **CORRECTED 2026-11-03 (gh:#1151):** [C09] Figs 4, 6 (measured power, blower speed) and 8–11 (measured thermocouples) digitised into `htr10-th-data/lofc-*.csv`; the others are not |
+| Full traces | figures only: [T1] Figs 2.82–2.84, 7.3, 7.4; [H06] Fig 3; [C09] Figs 4, 6, 8–11; [J09] Fig 7 | ~~not digitised~~ **CORRECTED 2026-11-03 (gh:#1151):** [C09] Figs 4, 6 (measured power, blower speed) and 8–11 (measured thermocouples) digitised into `htr10-th-data/lofc-*.csv`; **2026-12-01:** [H06] Fig 3 (measured power, blower speed) too; the others are not |
 
 [T1] Tab 2.59 is the **South African TINTE calculation** of the LOFC power,
 not a measurement. It is not transcribed.
@@ -1042,6 +1042,8 @@ Each file has the citation in `#` header lines.
 | [`htr10-th-data/lofc-blower-speed-c09-fig4.csv`](./htr10-th-data/lofc-blower-speed-c09-fig4.csv) | LOFC measured relative blower speed, 0–500 s (digitised, gh:#1151) | [C09] Fig 4 |
 | [`htr10-th-data/lofc-power-short-c09-fig4.csv`](./htr10-th-data/lofc-power-short-c09-fig4.csv) | LOFC measured relative fission power, 0–500 s (digitised) | [C09] Fig 4 |
 | [`htr10-th-data/lofc-power-long-c09-fig6.csv`](./htr10-th-data/lofc-power-long-c09-fig6.csv) | LOFC measured relative fission power, 0–10800 s (digitised) | [C09] Fig 6 |
+| [`htr10-th-data/lofc-power-short-h06-fig3.csv`](./htr10-th-data/lofc-power-short-h06-fig3.csv) | LOFC measured relative power, 0–338 s (digitised 2026-12-01; agrees with [C09] Fig 4 within 0.011) | [H06] Fig 3 |
+| [`htr10-th-data/lofc-blower-speed-h06-fig3.csv`](./htr10-th-data/lofc-blower-speed-h06-fig3.csv) | LOFC measured relative blower speed, 0–400 s (digitised 2026-12-01; agrees with [C09] Fig 4 within 0.015) | [H06] Fig 3 |
 | [`htr10-th-data/lofc-flow-coastdown-j09-fig6.csv`](./htr10-th-data/lofc-flow-coastdown-j09-fig6.csv) | GAMMA+ input flow coastdown, **tuned** (digitised) | [J09] Fig 6 |
 | [`htr10-th-data/lofc-thermocouples-c09-figs8-11.csv`](./htr10-th-data/lofc-thermocouples-c09-figs8-11.csv) | 17 measured internals thermocouple traces, 0–10800 s (digitised) | [C09] Figs 8–11 |
 | [`htr10-th-data/she2021-fig8-outlet-temperature.csv`](./htr10-th-data/she2021-fig8-outlet-temperature.csv) | measured core outlet temperature, 7 steady periods, with the PANGU power (digitised) | [S21] Fig 8 (CC BY) |

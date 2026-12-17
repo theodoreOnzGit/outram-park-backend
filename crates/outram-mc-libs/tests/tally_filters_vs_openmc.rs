@@ -161,7 +161,7 @@ fn model() -> Option<&'static Model> {
             id,
             name: format!("dilute O16 {id}"),
             components: vec![NuclideComponent { nuclide_idx: 0, atom_density: rho }],
-            temperature: TEMP_K,
+            temperature_kelvin: TEMP_K,
         };
         Some(Model { geom, materials: vec![mat(1, 1.0e-10), mat(2, 2.0e-10)], nuclides: vec![o16] })
     })
@@ -706,7 +706,7 @@ fn model_b() -> Option<(Geometry, Vec<Material>)> {
         id: 1,
         name: "O16 gas".into(),
         components: vec![NuclideComponent { nuclide_idx: 0, atom_density: 0.03 }],
-        temperature: TEMP_K,
+        temperature_kelvin: TEMP_K,
     };
     Some((geom, vec![material]))
 }
@@ -999,7 +999,7 @@ fn model_c() -> Option<(Geometry, Vec<Material>, Vec<Nuclide>)> {
         id: 1,
         name: "Li6 gas".into(),
         components: vec![NuclideComponent { nuclide_idx: 0, atom_density: 0.05 }],
-        temperature: TEMP_K,
+        temperature_kelvin: TEMP_K,
     };
     Some((geom, vec![material], vec![li6]))
 }

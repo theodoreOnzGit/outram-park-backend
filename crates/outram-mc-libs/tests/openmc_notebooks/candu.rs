@@ -114,7 +114,7 @@ fn fuel_material() -> Material {
     Material {
         id: 1,
         name: "HEU fuel (CANDU-cluster substitute)".into(),
-        temperature: TEMP,
+        temperature_kelvin: TEMP,
         components: vec![
             NuclideComponent {
                 nuclide_idx: 0,
@@ -139,7 +139,7 @@ fn moderator_material() -> Material {
     Material {
         id: 2,
         name: "light-water moderator (D2O substitute)".into(),
-        temperature: TEMP,
+        temperature_kelvin: TEMP,
         components: vec![
             NuclideComponent {
                 nuclide_idx: 3,

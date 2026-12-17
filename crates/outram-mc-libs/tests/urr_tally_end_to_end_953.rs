@@ -203,7 +203,7 @@ fn fixed_source_batches(nuclides: &[Nuclide], n_batches: usize, per_batch: usize
             nuclide_idx: 0,
             atom_density: 0.0482,
         }],
-        temperature: TEMP,
+        temperature_kelvin: TEMP,
     }];
     let geom = u238_sphere(15.0);
     let source = FixedSource::Point {
@@ -400,7 +400,7 @@ fn delta_collision_estimators_agree_with_track_length_in_the_urr() {
     let mats = vec![Material {
         id: 1,
         name: "UO2".into(),
-        temperature: TEMP,
+        temperature_kelvin: TEMP,
         components: vec![
             NuclideComponent {
                 nuclide_idx: 0,

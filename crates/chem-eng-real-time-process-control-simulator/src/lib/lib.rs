@@ -49,9 +49,21 @@ pub(crate) mod nostd_prelude {
 #[allow(unused_imports)]
 use nostd_prelude::*;
 
-pub mod alpha_nightly;
-pub mod beta_testing;
-pub mod stable;
+/// Agentic code (since 2026-08-11), which the public API re-exports. See the
+/// module docs (gh:#2082).
+pub(crate) mod agentic;
+/// Legacy, pre-agentic code: v0.1.1 (2026-06-19), restored as ground truth
+/// with only mechanical `no_std` edits. Not part of the public API; it is
+/// exercised by its own tests and compared against [`agentic`] (gh:#2082).
+pub(crate) mod legacy;
+
+/// Agentic copy against the legacy ground truth (gh:#2082).
+#[cfg(test)]
+mod legacy_vs_agentic;
+
+pub use agentic::alpha_nightly;
+pub use agentic::beta_testing;
+pub use agentic::stable;
 
 /// Convenience re-exports: `use chem_eng_real_time_process_control_simulator::prelude::*;`
 ///

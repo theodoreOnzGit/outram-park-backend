@@ -1,0 +1,293 @@
+schema_version = 1
+kind = "code_folder"
+crate = "chem-eng-real-time-process-control-simulator"
+dir = "crates/chem-eng-real-time-process-control-simulator/src/lib/agentic/alpha_nightly/stable_transfer_functions"
+test_ids = ["crates/chem-eng-real-time-process-control-simulator/src/lib/agentic/alpha_nightly/stable_transfer_functions/recurrence_tests.rs::pid_step_cost_does_not_grow_with_step_index"]
+
+[module."decaying_exponentials.rs"]
+path = "crate::agentic::alpha_nightly::stable_transfer_functions::decaying_exponentials"
+
+[[module."decaying_exponentials.rs".function]]
+id = "fn:59b60e2d847da38a"
+name = "DecayingSecondOrderExponential"
+qual = "DecayingSecondOrderExponential"
+item = "type"
+shape = "struct"
+hash = "sha256:fb1711b17997071db343de1f678e58b05c98af7871d4bc54e49367681580b4db"
+doc_hash = "sha256:04a949edbadcfe5148923df6f06615b49195fac99242ba7b7812c0a2777671c6"
+
+[[module."decaying_exponentials.rs".function]]
+id = "fn:a294d110f8eb6a60"
+name = "delay"
+qual = "DecayingSecondOrderExponential::delay"
+hash = "sha256:35dbe73fca3ab5bfecf34f78d25d7404a49fccd74284dce97168b801a591f9eb"
+doc_hash = "sha256:c5662bfc3d5338970d5e0a7ef83fd25aba6aca5a6df25cb21a31e0c6a9219397"
+physical_interface = true
+
+[[module."decaying_exponentials.rs".function]]
+id = "fn:7a21a78af849c117"
+name = "new_critical"
+qual = "DecayingSecondOrderExponential::new_critical"
+hash = "sha256:1d7c7cf16b3983d8c39037e09d03748d02fb0183c9930a3b8e7cdd8bce0241d1"
+doc_hash = "sha256:f91001ea1f48472224e84aa792655371bda0338db25677ca0d8a19aa9a1e53f0"
+physical_interface = true
+
+[[module."decaying_exponentials.rs".function]]
+id = "fn:d5d48b3e8c8cb18b"
+name = "new_overdamped"
+qual = "DecayingSecondOrderExponential::new_overdamped"
+hash = "sha256:be22f0fcc218d1489f981275e7270cd4bb743043f8c3e97733d6a51a856c7f6c"
+doc_hash = "sha256:1248ed1cbb5f9216d4b6217a2cc9c08f6e1cae276f37ec6c16462332286e72bf"
+physical_interface = true
+
+[[module."decaying_exponentials.rs".function]]
+id = "fn:ba8215380135ece1"
+name = "set_delay"
+qual = "DecayingSecondOrderExponential::set_delay"
+hash = "sha256:3bbf3a0f77fc23a937caf33b56cdcf18ed5b1f4261585d5e8afe129cec0f0088"
+doc_hash = "sha256:e2fea3852e525c4f893502054ac840afcb456822b4dd4ce2a4fcb9a50834cbd0"
+physical_interface = true
+
+[[module."decaying_exponentials.rs".function]]
+id = "fn:704b7e3bcd430132"
+name = "set_user_input_and_calc_output"
+qual = "DecayingSecondOrderExponential::set_user_input_and_calc_output"
+hash = "sha256:b3ae574050c303edad3cbda3a39b5d053664ad010bacd365832a482f4431c5e5"
+doc_hash = "sha256:4aafa83f51043f994a46cc5edad6d864f3e4f1b6de2a368e52129a9c0b29892e"
+physical_interface = true
+
+[module."decaying_sinusoid.rs"]
+path = "crate::agentic::alpha_nightly::stable_transfer_functions::decaying_sinusoid"
+
+[[module."decaying_sinusoid.rs".function]]
+id = "fn:499ce7966c1c882b"
+name = "DecayingSinusoid"
+qual = "DecayingSinusoid"
+item = "type"
+shape = "struct"
+hash = "sha256:e1be79924b261f5ba67d6e79dcf5f5e064d4745fb1ad786acc04f218857b3b7a"
+doc_hash = "sha256:0df774a7ae576ca99126bf024f7199bf6ca67b3e1e6c3e384d44f1ceabb7705e"
+
+[[module."decaying_sinusoid.rs".function]]
+id = "fn:1e490416a88fdf6d"
+name = "delay"
+qual = "DecayingSinusoid::delay"
+hash = "sha256:35dbe73fca3ab5bfecf34f78d25d7404a49fccd74284dce97168b801a591f9eb"
+doc_hash = "sha256:c5662bfc3d5338970d5e0a7ef83fd25aba6aca5a6df25cb21a31e0c6a9219397"
+physical_interface = true
+
+[[module."decaying_sinusoid.rs".function]]
+id = "fn:6fef6d9bc1ccd7e8"
+name = "new_cosine"
+qual = "DecayingSinusoid::new_cosine"
+hash = "sha256:a9b84ad66c641e99e6920f9cfc7646b64e676f0bc776d98bd3fc18fa8d295937"
+doc_hash = "sha256:c546e3a3afb65cfa9587daae171103fde52276fdb8ec4912dbcfe76d2eb101a3"
+physical_interface = true
+
+[[module."decaying_sinusoid.rs".function]]
+id = "fn:de1f996d9019b51e"
+name = "new_sine"
+qual = "DecayingSinusoid::new_sine"
+hash = "sha256:d084d97ad9def288bdfaefe650e86d19d1342ef18e12fa55eef9ed8a9fe89e8d"
+doc_hash = "sha256:ad3fc7a4dd210994b1bfb5fcc381388e690962a3ffae30bee77b447435547055"
+physical_interface = true
+
+[[module."decaying_sinusoid.rs".function]]
+id = "fn:f871ce872c4b9bed"
+name = "set_delay"
+qual = "DecayingSinusoid::set_delay"
+hash = "sha256:3bbf3a0f77fc23a937caf33b56cdcf18ed5b1f4261585d5e8afe129cec0f0088"
+doc_hash = "sha256:e2fea3852e525c4f893502054ac840afcb456822b4dd4ce2a4fcb9a50834cbd0"
+physical_interface = true
+
+[[module."decaying_sinusoid.rs".function]]
+id = "fn:5a2dd08e918371ff"
+name = "set_user_input_and_calc_output"
+qual = "DecayingSinusoid::set_user_input_and_calc_output"
+hash = "sha256:b3ae574050c303edad3cbda3a39b5d053664ad010bacd365832a482f4431c5e5"
+doc_hash = "sha256:4aafa83f51043f994a46cc5edad6d864f3e4f1b6de2a368e52129a9c0b29892e"
+physical_interface = true
+
+[module."first_order_transfer_fn.rs"]
+path = "crate::agentic::alpha_nightly::stable_transfer_functions::first_order_transfer_fn"
+
+[[module."first_order_transfer_fn.rs".function]]
+id = "fn:d664112d2f533db0"
+name = "FirstOrderStableTransferFnNoZeroes"
+qual = "FirstOrderStableTransferFnNoZeroes"
+item = "type"
+shape = "struct"
+hash = "sha256:7281b4b431dafa411698941af2c29a0cee35525e7cbe0d40b1aa5bb9f01a2d05"
+doc_hash = "sha256:8b92d70c9a04742ce8d010e8864ef15273c6c0a2a653cdd0cafcf80a163df4da"
+
+[[module."first_order_transfer_fn.rs".function]]
+id = "fn:32a9f7c0a2ac778c"
+name = "delay"
+qual = "FirstOrderStableTransferFnNoZeroes::delay"
+hash = "sha256:35dbe73fca3ab5bfecf34f78d25d7404a49fccd74284dce97168b801a591f9eb"
+doc_hash = "sha256:c5662bfc3d5338970d5e0a7ef83fd25aba6aca5a6df25cb21a31e0c6a9219397"
+physical_interface = true
+
+[[module."first_order_transfer_fn.rs".function]]
+id = "fn:11ec1996d07d3da3"
+name = "new"
+qual = "FirstOrderStableTransferFnNoZeroes::new"
+hash = "sha256:275de6d84e5bf8af58adbd85cab2a8c8c0a1305df20190a9c31d6fa07b0dc255"
+doc_hash = "sha256:3afc0430330abd80470243ba825daa4921a115861ecd3149665236b72bd3e789"
+physical_interface = true
+
+[[module."first_order_transfer_fn.rs".function]]
+id = "fn:ac0446736dca2b92"
+name = "new_filter"
+qual = "FirstOrderStableTransferFnNoZeroes::new_filter"
+hash = "sha256:761fafa007bd658bb21428d93dbcc54af1a0863567ccbba3492bda5e124b8768"
+doc_hash = "sha256:39dc2f9fb139d0647d7d15a11f9509ca5cb6c78e7012ff92c55a3a8d34bb6393"
+physical_interface = true
+
+[[module."first_order_transfer_fn.rs".function]]
+id = "fn:4f9a3c0f4d13ca6d"
+name = "set_delay"
+qual = "FirstOrderStableTransferFnNoZeroes::set_delay"
+hash = "sha256:3bbf3a0f77fc23a937caf33b56cdcf18ed5b1f4261585d5e8afe129cec0f0088"
+doc_hash = "sha256:e2fea3852e525c4f893502054ac840afcb456822b4dd4ce2a4fcb9a50834cbd0"
+physical_interface = true
+
+[[module."first_order_transfer_fn.rs".function]]
+id = "fn:b2562805d3856a3e"
+name = "set_user_input_and_calc_output"
+qual = "FirstOrderStableTransferFnNoZeroes::set_user_input_and_calc_output"
+hash = "sha256:b3ae574050c303edad3cbda3a39b5d053664ad010bacd365832a482f4431c5e5"
+doc_hash = "sha256:4aafa83f51043f994a46cc5edad6d864f3e4f1b6de2a368e52129a9c0b29892e"
+physical_interface = true
+
+[module."first_order_transfer_fn_with_zeroes.rs"]
+path = "crate::agentic::alpha_nightly::stable_transfer_functions::first_order_transfer_fn_with_zeroes"
+
+[[module."first_order_transfer_fn_with_zeroes.rs".function]]
+id = "fn:b2a9f2f952993c22"
+name = "FirstOrderStableTransferFnForZeroes"
+qual = "FirstOrderStableTransferFnForZeroes"
+item = "type"
+shape = "struct"
+hash = "sha256:f48765ab243342635914274e4f92eacc6d1040b46d866e17484193c892b661b9"
+doc_hash = "sha256:837b571fd7bc0d12f8a1fec4f1ec1c864a7dace66451e78a110e24be2363dedf"
+
+[[module."first_order_transfer_fn_with_zeroes.rs".function]]
+id = "fn:ae0bbebe3752e3a6"
+name = "delay"
+qual = "FirstOrderStableTransferFnForZeroes::delay"
+hash = "sha256:35dbe73fca3ab5bfecf34f78d25d7404a49fccd74284dce97168b801a591f9eb"
+doc_hash = "sha256:c5662bfc3d5338970d5e0a7ef83fd25aba6aca5a6df25cb21a31e0c6a9219397"
+physical_interface = true
+
+[[module."first_order_transfer_fn_with_zeroes.rs".function]]
+id = "fn:bbb41035786b0b31"
+name = "new"
+qual = "FirstOrderStableTransferFnForZeroes::new"
+hash = "sha256:3ad51e4d9046fe1bc6ebfc7ff576917dad64ab6e466934b3bb6b8f83b869e135"
+doc_hash = "sha256:39ef02b1a7a599ff1aa617628916e03e93d668bfe0d843189513155d616b5d37"
+physical_interface = true
+
+[[module."first_order_transfer_fn_with_zeroes.rs".function]]
+id = "fn:8fe043d81a3a2397"
+name = "set_delay"
+qual = "FirstOrderStableTransferFnForZeroes::set_delay"
+hash = "sha256:3bbf3a0f77fc23a937caf33b56cdcf18ed5b1f4261585d5e8afe129cec0f0088"
+doc_hash = "sha256:e2fea3852e525c4f893502054ac840afcb456822b4dd4ce2a4fcb9a50834cbd0"
+physical_interface = true
+
+[[module."first_order_transfer_fn_with_zeroes.rs".function]]
+id = "fn:eb18b59dd38cc428"
+name = "set_user_input_and_calc_output"
+qual = "FirstOrderStableTransferFnForZeroes::set_user_input_and_calc_output"
+hash = "sha256:b3ae574050c303edad3cbda3a39b5d053664ad010bacd365832a482f4431c5e5"
+doc_hash = "sha256:4aafa83f51043f994a46cc5edad6d864f3e4f1b6de2a368e52129a9c0b29892e"
+physical_interface = true
+
+[module."mod.rs"]
+path = "crate::agentic::alpha_nightly::stable_transfer_functions"
+
+[[module."mod.rs".function]]
+id = "fn:305bb11f9e620494"
+name = "from_petir"
+qual = "from_petir"
+hash = "sha256:eaad757b9ce9ab8b9e202d76b88b74a9a6acd69c5d0168dfaadfe19729f1075e"
+doc_hash = "sha256:70bd31c73ff86b0eeb5bb3ea0e9ab57697d7d9e23276ad3a4be957172e498abe"
+
+[module."recurrence_tests.rs"]
+path = "crate::agentic::alpha_nightly::stable_transfer_functions::recurrence_tests"
+
+[[module."recurrence_tests.rs".function]]
+id = "fn:513b0064d95cd44b"
+name = "drive_signal"
+qual = "drive_signal"
+hash = "sha256:a5fedd77afd076ff26ac7e9f4e63c791256fe63e9d945d10daff88439b778685"
+doc_hash = "sha256:e3614091468ec64a51daa469c783371ad10e2a7e603c839052936a8ef0f55460"
+test = true
+physical_interface = true
+
+[[module."recurrence_tests.rs".function]]
+id = "fn:9bc5061a498169dc"
+name = "pid_step_cost_does_not_grow_with_step_index"
+qual = "pid_step_cost_does_not_grow_with_step_index"
+hash = "sha256:9ab5c69e7e5ccffbb69e75c453d571dd62947669b9c7d6c5898a073de7659840"
+doc_hash = "sha256:8f0d84c232133f7d379ef1e29cc4cd480ea8311461bdbecc1448b193f70cdc46"
+test = true
+
+[module."second_order_transfer_fn.rs"]
+path = "crate::agentic::alpha_nightly::stable_transfer_functions::second_order_transfer_fn"
+
+[[module."second_order_transfer_fn.rs".function]]
+id = "fn:5280b925e45774ea"
+name = "SecondOrderStableTransferFnNoZeroes"
+qual = "SecondOrderStableTransferFnNoZeroes"
+item = "type"
+shape = "struct"
+hash = "sha256:6af1bbed37a72110c3f8f277ef637a8a7c53273ae0e32b6ef24818b06379d274"
+doc_hash = "sha256:fc5431085c1287bac8cec18dbee20efe78ec8793591a031eb1a1ea723ba320f3"
+
+[[module."second_order_transfer_fn.rs".function]]
+id = "fn:b4ddeb0701a9a434"
+name = "delay"
+qual = "SecondOrderStableTransferFnNoZeroes::delay"
+hash = "sha256:35dbe73fca3ab5bfecf34f78d25d7404a49fccd74284dce97168b801a591f9eb"
+doc_hash = "sha256:c5662bfc3d5338970d5e0a7ef83fd25aba6aca5a6df25cb21a31e0c6a9219397"
+physical_interface = true
+
+[[module."second_order_transfer_fn.rs".function]]
+id = "fn:2b0653f8695f18bf"
+name = "new"
+qual = "SecondOrderStableTransferFnNoZeroes::new"
+hash = "sha256:8b42e0704d91dfc528d46f3a84225dc895bcd3b813379014aa6a1f86f2ac6a78"
+doc_hash = "sha256:8d97c8fae456ba72f710ef48a6b97930c323b3378896a8c0f2e88493236d075f"
+physical_interface = true
+
+[[module."second_order_transfer_fn.rs".function]]
+id = "fn:72b04f2a2243380a"
+name = "set_delay"
+qual = "SecondOrderStableTransferFnNoZeroes::set_delay"
+hash = "sha256:3bbf3a0f77fc23a937caf33b56cdcf18ed5b1f4261585d5e8afe129cec0f0088"
+doc_hash = "sha256:e2fea3852e525c4f893502054ac840afcb456822b4dd4ce2a4fcb9a50834cbd0"
+physical_interface = true
+
+[[module."second_order_transfer_fn.rs".function]]
+id = "fn:7d6b70703a59a5e9"
+name = "set_user_input_and_calc_output"
+qual = "SecondOrderStableTransferFnNoZeroes::set_user_input_and_calc_output"
+hash = "sha256:b3ae574050c303edad3cbda3a39b5d053664ad010bacd365832a482f4431c5e5"
+doc_hash = "sha256:4aafa83f51043f994a46cc5edad6d864f3e4f1b6de2a368e52129a9c0b29892e"
+physical_interface = true
+
+[test_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "full"
+passed = ["#0"]
+failed = []
+
+[targeted_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "targeted"
+passed = []
+failed = []

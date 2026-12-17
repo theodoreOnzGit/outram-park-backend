@@ -23,16 +23,22 @@
 //
 // PROVENANCE — LIFTED from
 //     crates/chem-eng-real-time-process-control-simulator/
-//       src/lib/beta_testing/z_domain/
+//       src/lib/agentic/beta_testing/z_domain/ (src/lib/beta_testing/ until 2026-12-14)
 // which is itself a port of the GNU Octave control package (GPL-3.0-or-later).
 // Both are GPL-3.0 and in-workspace, so no new licence obligation arises.
 //
 // The five submodules (`cplx`, `polynomial`, `continuous_tf`, `discrete_tf`,
-// `conversion`) are byte-for-byte copies with only the mechanical no_std edits:
-// `std::ops` / `std::f64::consts` -> their `core` equivalents, plus the `alloc`
-// imports `std`'s prelude supplied for free and the `crate::real::Real` import
-// that restores `sqrt`/`exp`/`ln` method syntax. No numeric expression was
-// touched. `tests/verbatim_provenance.rs` re-checks that mechanically.
+// `conversion`) were lifted as byte-for-byte copies with only the mechanical
+// no_std edits: `std::ops` / `std::f64::consts` -> their `core` equivalents,
+// plus the `alloc` imports `std`'s prelude supplied for free and the
+// `crate::real::Real` import that restores `sqrt`/`exp`/`ln` method syntax. No
+// numeric expression was touched. ~~`tests/verbatim_provenance.rs` re-checks
+// that mechanically.~~ **CHANGED 2026-12-14 (gh:#2082):** these files, and the
+// five recurrence blocks below, are now the ONLY copy. chem-eng's agentic
+// tiers wrap them (same public names, chem-eng's own error types), and
+// `decaying_exponentials` and the recurrence tests moved here too. They are
+// no longer lifts: defects are fixed here, and the provenance test no longer
+// pins them.
 //
 // THIS FILE is the exception: `ZDomainError` is re-expressed WITHOUT
 // `thiserror`, which requires `std`. The variants, their names, their order and
@@ -119,13 +125,12 @@ pub mod first_order_transfer_fn;
 /// First-order transfer function WITH a numerator zero,
 /// `K (1 + tau_z s) / (1 + tau_p s)`.
 //
-// `dead_code` is allowed because this file is a verbatim lift and one of its
+// ~~`dead_code` is allowed because this file is a verbatim lift and one of its
 // test helpers, `reference_response`, is exercised only by the source crate's
-// `recurrence_tests` -- which is NOT lifted, because it depends on the
-// `transfer_fn_wrapper_and_enums` layer and that layer writes CSV files through
-// `csv::Writer`, a std-and-filesystem dependency with no place in a no_std
-// numerics crate. Deleting the helper here would break the verbatim property
-// for no gain; the alternative is dragging std into the crate.
+// `recurrence_tests` -- which is NOT lifted, ...~~ CORRECTED 2026-12-14
+// (gh:#2082): this file is no longer a lift but the only copy, and
+// `recurrence_tests` moved here with it (all but the controller-level cost
+// test, which stayed in chem-eng). The `allow` is kept as harmless.
 #[allow(missing_docs, dead_code)]
 pub mod first_order_transfer_fn_with_zeroes;
 /// Second-order transfer function `K / (1 + 2 zeta tau s + tau^2 s^2)`,
@@ -133,6 +138,17 @@ pub mod first_order_transfer_fn_with_zeroes;
 pub mod second_order_transfer_fn;
 /// Unit step input helper shared by the recurrence blocks.
 pub mod step_fn;
+/// Overdamped and critically damped second-order modes as decaying
+/// exponentials, advanced by an O(1) fixed-state recurrence. Moved here from
+/// chem-eng's `alpha_nightly` on 2026-12-14 (gh:#2082).
+pub mod decaying_exponentials;
+/// `delay()` / `set_delay()` on every block with dead time (gh:#2082).
+pub mod delay_access;
+
+/// The recurrence-vs-analytic-superposition tests, moved here from chem-eng
+/// with the blocks on 2026-12-14 (gh:#2082).
+#[cfg(test)]
+mod recurrence_tests;
 
 
 #[cfg(test)]

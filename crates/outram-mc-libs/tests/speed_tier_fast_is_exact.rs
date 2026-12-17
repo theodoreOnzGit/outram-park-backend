@@ -132,7 +132,7 @@ fn fast_matches_standard_on_u238_u234_and_f19_and_in_nuclide_selection() {
             NuclideComponent { nuclide_idx: 1, atom_density: 0.002 },
             NuclideComponent { nuclide_idx: 2, atom_density: 0.01 },
         ],
-        temperature: TEMP_K,
+        temperature_kelvin: TEMP_K,
     };
     let (mut sa, mut sb) = (12345_u64, 12345_u64);
     let mut picks = 0usize;

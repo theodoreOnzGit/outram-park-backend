@@ -48,8 +48,9 @@ only writer is `kovan`'s own regeneration pass (§4), and any edit made
 outside that pass is silently clobbered on the next regeneration — exactly
 like `CATALOGUE.md`. This must be stated in `kovan.toml`'s own header
 comment when `op-b1y5` implements it, the same way generated files elsewhere
-in this workspace say so (e.g. `docs/<crate>-api.md`'s "regenerated, not
-hand-edited" convention).
+in this workspace say so (e.g. ~~`docs/<crate>-api.md`'s~~ the former
+generated API mirrors' "regenerated, not hand-edited" convention; the
+mirrors were retired 2026-12-15, gh:#2120).
 
 **What *is* authoritative**, per document, in order:
 

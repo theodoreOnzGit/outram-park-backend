@@ -1,0 +1,15 @@
+# Keep rust-analyzer memory bounded on 16 GB machines across this workspace.
+# Do NOT set `linkedProjects` here: kovan's partitioned SCIP indexer symlinks
+# top-level entries into its view/ directory, so a root `linkedProjects` would
+# override `view/rust-project.json`. To scope rust-analyzer to a single crate,
+# launch Neovim from inside that crate's directory (handled by lsp.lua).
+
+[check]
+workspace = false
+allTargets = false
+
+[cargo]
+allTargets = false
+
+[lru]
+capacity = 64

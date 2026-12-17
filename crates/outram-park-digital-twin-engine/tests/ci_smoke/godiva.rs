@@ -170,7 +170,7 @@ fn godiva_keff_high_tier_local_endf() {
     let material = Material {
         id: 1,
         name: "Godiva HEU".into(),
-        temperature: TEMP_K,
+        temperature_kelvin: TEMP_K,
         components: vec![
             NuclideComponent {
                 nuclide_idx: 0,

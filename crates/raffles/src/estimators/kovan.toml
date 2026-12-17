@@ -3,12 +3,156 @@ kind = "code_folder"
 crate = "raffles"
 dir = "crates/raffles/src/estimators"
 test_ids = [
+    "crates/dhoby-ghaut/src/mc_demo/benchpool.rs::a_pooled_run_is_run_keff_csg_par_on_any_number_of_workers",
+    "crates/dhoby-ghaut/src/mc_demo/htr10/mod.rs::the_pooled_kinf_is_run_keff_delta_par_in_bit_for_bit",
+    "crates/nee_soon/tests/htr10_parametric_isothermal.rs::one_zone_temperature_transports_as_the_record_bit_for_bit",
+    "crates/nee_soon/tests/mc_to_genfoam_kinf.rs::genfoam_reproduces_the_monte_carlo_kinf_from_its_own_mgxs",
+    "crates/nee_soon/tests/mgxs_from_monte_carlo.rs::condensed_constants_run_through_the_multigroup_kernel",
+    "crates/nee_soon/tests/mgxs_from_monte_carlo.rs::mgxs_from_a_monte_carlo_run_satisfies_neutron_balance",
+    "crates/outram-mc-libs/src/geometry/crossing/tests.rs::reflective_concentric_shells_do_not_leak",
+    "crates/outram-mc-libs/src/pebble_beds/fhr_pebble.rs::reflective_pebble_transport_does_not_leak",
+    "crates/outram-mc-libs/src/pebble_beds/keff_delta.rs::delta_multithread_agrees_with_single_thread",
+    "crates/outram-mc-libs/src/pebble_beds/keff_delta.rs::geometry_independence_of_k_inf_for_a_uniform_medium",
+    "crates/outram-mc-libs/src/pebble_beds/keff_delta.rs::homogeneous_reflective_cube_converges",
+    "crates/outram-mc-libs/src/pebble_beds/keff_delta.rs::stepping_matches_run_keff_delta_seq_in_bit_for_bit",
+    "crates/outram-mc-libs/src/pebble_beds/keff_delta/distributed.rs::any_chunking_reproduces_run_keff_delta_par_in_bit_for_bit",
+    "crates/outram-mc-libs/src/physics/keff.rs::cpu_multi_is_reproducible",
+    "crates/outram-mc-libs/src/physics/keff.rs::godiva_converges_to_sane_keff",
+    "crates/outram-mc-libs/src/physics/keff.rs::godiva_high_fidelity_reaches_benchmark",
+    "crates/outram-mc-libs/src/physics/keff.rs::gpu_batched_timing_sweep",
+    "crates/outram-mc-libs/src/physics/keff.rs::gpu_collision_before_after",
+    "crates/outram-mc-libs/src/physics/keff.rs::small_sphere_is_less_reactive_than_godiva",
+    "crates/outram-mc-libs/src/physics/keff.rs::three_compute_modes_agree_on_godiva",
+    "crates/outram-mc-libs/src/physics/physics_mg.rs::mg_infinite_medium_matches_analytic_kinf",
+    "crates/outram-mc-libs/src/physics/physics_mg.rs::multiplicity_weights_by_the_row_and_matches_analytic_kinf",
+    "crates/outram-mc-libs/src/physics/reactor_physics.rs::machinery_invariants_fast_pincell",
+    "crates/outram-mc-libs/src/physics/reactor_physics.rs::no_fuel_material_errors",
+    "crates/outram-mc-libs/src/physics/reactor_physics.rs::thicker_moderator_softens_spectrum",
+    "crates/outram-mc-libs/src/physics/transport_csg.rs::a_capped_history_is_lost_not_leaked_and_the_balance_closes",
+    "crates/outram-mc-libs/src/physics/transport_csg.rs::a_lattice_of_tile_bounded_pins_loses_no_histories",
+    "crates/outram-mc-libs/src/physics/transport_csg.rs::a_model_with_a_hole_is_refused_not_returned_as_k",
+    "crates/outram-mc-libs/src/physics/transport_csg.rs::active_generations_is_the_realization_count_even_when_a_trigger_stops_the_run",
+    "crates/outram-mc-libs/src/physics/transport_csg.rs::chunked_tally_reduction_is_thread_count_independent",
+    "crates/outram-mc-libs/src/physics/transport_csg.rs::normalised_tallies_are_the_raw_ones_per_source_particle",
+    "crates/outram-mc-libs/src/physics/transport_csg.rs::plain_run_keff_csg_unchanged",
+    "crates/outram-mc-libs/src/physics/transport_csg.rs::reflective_sphere_has_no_leakage",
+    "crates/outram-mc-libs/src/physics/transport_csg.rs::step_par_matches_run_keff_csg_par_on_any_pool",
+    "crates/outram-mc-libs/src/physics/transport_csg.rs::stepping_matches_run_keff_csg_seq_bit_for_bit",
+    "crates/outram-mc-libs/src/physics/transport_csg.rs::survival_biasing_with_weight_windows_plays_no_cutoff_roulette",
+    "crates/outram-mc-libs/src/physics/transport_csg.rs::the_progress_callback_observes_without_changing_the_run",
+    "crates/outram-mc-libs/src/physics/transport_csg.rs::uniform_fission_site_weighting_is_wired_into_the_drivers",
+    "crates/outram-mc-libs/src/physics/transport_csg.rs::uniform_fission_site_weighting_leaves_k_unbiased",
+    "crates/outram-mc-libs/src/physics/transport_csg.rs::vacuum_sphere_leaks",
+    "crates/outram-mc-libs/src/physics/transport_csg_distributed.rs::any_chunking_reproduces_run_keff_csg_par_bit_for_bit",
+    "crates/outram-mc-libs/tests/ablation_hook_controls.rs::the_n2n_multiplicity_hook_reaches_the_transport_kernel",
+    "crates/outram-mc-libs/tests/bc_vs_openmc_ensembles.rs::white_and_periodic_ensembles_match_openmc",
+    "crates/outram-mc-libs/tests/cell_temperature_is_default.rs::a_cell_that_agrees_with_its_material_changes_nothing",
+    "crates/outram-mc-libs/tests/cell_temperature_is_default.rs::a_declared_cell_temperature_reaches_every_k_driver_by_default",
+    "crates/outram-mc-libs/tests/cell_translation.rs::keff_is_bit_identical_under_the_translation_identity",
+    "crates/outram-mc-libs/tests/delta_collision_estimator.rs::delta_tally_matches_surface_track_length_on_a_bcc_cell",
+    "crates/outram-mc-libs/tests/delta_tracking_audit.rs::a_void_cell_inside_a_delta_region_is_crossed",
+    "crates/outram-mc-libs/tests/delta_tracking_audit.rs::cell_filter_in_a_delta_region_matches_surface_track_length",
+    "crates/outram-mc-libs/tests/delta_tracking_audit.rs::control_ordinary_majorant_violation_rate",
+    "crates/outram-mc-libs/tests/delta_tracking_audit.rs::declared_cell_temperature_is_bounded_by_the_majorant",
+    "crates/outram-mc-libs/tests/delta_tracking_audit.rs::hybrid_cost_against_surface_tracking",
+    "crates/outram-mc-libs/tests/delta_tracking_audit.rs::keff_delta_ignores_the_run_temperature",
+    "crates/outram-mc-libs/tests/delta_tracking_audit.rs::keff_delta_run_temperature_worth",
+    "crates/outram-mc-libs/tests/delta_tracking_audit.rs::majorant_violations_are_counted_not_hidden",
+    "crates/outram-mc-libs/tests/delta_tracking_audit.rs::unbound_cells_leave_the_delta_driver_bit_identical",
+    "crates/outram-mc-libs/tests/delta_tracking_bit_identity.rs::a_container_cell_filter_scores_inside_a_delta_region",
+    "crates/outram-mc-libs/tests/delta_tracking_bit_identity.rs::hybrid_csg_paths_are_bit_identical",
+    "crates/outram-mc-libs/tests/delta_tracking_bit_identity.rs::keff_delta_paths_are_bit_identical",
+    "crates/outram-mc-libs/tests/depletion_coupled_to_transport.rs::depletion_collapses_against_a_transport_solved_spectrum_each_step",
+    "crates/outram-mc-libs/tests/empty_fission_bank_467.rs::a_bank_that_dies_in_the_last_generation_is_an_error",
+    "crates/outram-mc-libs/tests/empty_fission_bank_467.rs::a_surviving_bank_is_unchanged_bit_for_bit",
+    "crates/outram-mc-libs/tests/empty_fission_bank_467.rs::an_empty_fission_bank_is_an_error_not_k_zero",
+    "crates/outram-mc-libs/tests/empty_fission_bank_467.rs::hybrid_reports_the_empty_bank",
+    "crates/outram-mc-libs/tests/empty_fission_bank_467.rs::par_reports_the_empty_bank",
+    "crates/outram-mc-libs/tests/empty_fission_bank_467.rs::seq_control_is_bit_identical",
+    "crates/outram-mc-libs/tests/empty_fission_bank_467.rs::seq_reports_the_empty_bank_like_try_run_keff_csg",
+    "crates/outram-mc-libs/tests/godiva_csg_kernel_sets_paired.rs::godiva_csg_openmc_vs_legacy_kernels_paired",
+    "crates/outram-mc-libs/tests/godiva_fission_banking_paired.rs::godiva_csg_per_collision_vs_at_fission_banking_paired",
+    "crates/outram-mc-libs/tests/gpu_batched_per_collision_banking.rs::batched_driver_banks_per_collision_by_default_and_legacy_reproduces_old_run",
+    "crates/outram-mc-libs/tests/gpu_fused_event_per_collision_banking.rs::fused_event_mirror_banks_per_collision_like_the_cpu_default",
+    "crates/outram-mc-libs/tests/gpu_fused_event_per_collision_banking.rs::g2_g4_fused_gpu_banks_per_collision",
+    "crates/outram-mc-libs/tests/htr10_graphite_thermal_scattering_pebble_bed.rs::bound_graphite_and_free_gas_agree_once_target_motion_is_sampled",
+    "crates/outram-mc-libs/tests/hybrid_tracking_equivalence.rs::an_absorber_outside_the_region_does_not_raise_its_cost",
+    "crates/outram-mc-libs/tests/hybrid_tracking_equivalence.rs::hybrid_and_surface_tracking_agree",
+    "crates/outram-mc-libs/tests/keff_search_depletion_1616.rs::a_critical_enrichment_search_writes_a_burnable_nuclide_with_transport",
+    "crates/outram-mc-libs/tests/keff_search_depletion_1616.rs::critical_boron_falls_monotonically_with_burnup",
+    "crates/outram-mc-libs/tests/keff_search_depletion_1616.rs::critical_boron_falls_monotonically_with_burnup_bracketed",
+    "crates/outram-mc-libs/tests/log_grid_routes_1295.rs::every_cpu_route_gives_the_same_k_with_the_union_grid_lookup",
+    "crates/outram-mc-libs/tests/material_sab_462_transport.rs::per_material_association_is_bit_identical_to_the_nuclide_binding_when_only_bound_materials_share_it",
+    "crates/outram-mc-libs/tests/material_sab_462_transport.rs::the_same_on_pointwise_endf_data",
+    "crates/outram-mc-libs/tests/mesh_surface_delta_and_filters_1713.rs::delta_and_surface_tracking_give_the_same_mesh_surface_currents",
+    "crates/outram-mc-libs/tests/microxs_from_transport.rs::microxs_and_flux_by_material_from_transport",
+    "crates/outram-mc-libs/tests/model_lct008_tutorial.rs::tutorial_lct008_transports_like_the_hand_built_model",
+    "crates/outram-mc-libs/tests/model_lowering_bit_for_bit.rs::godiva_through_the_model_matches_the_hand_built_csg_bit_for_bit",
+    "crates/outram-mc-libs/tests/model_pebble.rs::a_lattice_packed_dh_region_is_the_lattice_delta_tracked",
+    "crates/outram-mc-libs/tests/model_pebble.rs::lattice_in_a_sphere_lowers_to_the_htr10_core_lattice",
+    "crates/outram-mc-libs/tests/model_pebble.rs::random_packing_lowers_to_pack_in_ball_and_create_triso_lattice",
+    "crates/outram-mc-libs/tests/model_repeated_structures.rs::triso_lattice_lowers_to_a_hand_built_rect_lattice",
+    "crates/outram-mc-libs/tests/model_repeated_structures.rs::unit_cell_lowers_to_build_triso_particle_in_a_reflective_cube",
+    "crates/outram-mc-libs/tests/model_seker_bed.rs::the_beginner_bed_lowers_to_the_hand_built_hexagonal_lattice",
+    "crates/outram-mc-libs/tests/model_seker_layer.rs::the_beginner_layer_lowers_to_the_hand_built_hexagonal_lattice",
+    "crates/outram-mc-libs/tests/nuclide_from_hdf5_fissile.rs::a_fissile_nuclide_from_the_writer_converts_and_transports",
+    "crates/outram-mc-libs/tests/openmc_notebooks/candu.rs::candu_cluster_per_pin_flux_tally",
+    "crates/outram-mc-libs/tests/openmc_notebooks/capi.rs::capi_in_memory_build_run_edit_rerun",
+    "crates/outram-mc-libs/tests/openmc_notebooks/depletion.rs::depletion_mc_transport_coupling",
+    "crates/outram-mc-libs/tests/openmc_notebooks/expansion_filters.rs::expansion_moment_filters",
+    "crates/outram-mc-libs/tests/openmc_notebooks/flux_spectrum.rs::flux_energy_spectrum",
+    "crates/outram-mc-libs/tests/openmc_notebooks/hexagonal_lattice.rs::hexagonal_lattice_keff_smoke",
+    "crates/outram-mc-libs/tests/openmc_notebooks/mg_mode_part_i.rs::mg_mode_leakage_smoke",
+    "crates/outram-mc-libs/tests/openmc_notebooks/mg_mode_part_i.rs::mg_mode_run",
+    "crates/outram-mc-libs/tests/openmc_notebooks/pincell.rs::csg_multithread_agrees_with_single_thread",
+    "crates/outram-mc-libs/tests/openmc_notebooks/pincell.rs::pincell_criticality_eigenvalue_via_godiva_bare_sphere",
+    "crates/outram-mc-libs/tests/openmc_notebooks/pincell.rs::pincell_heterogeneous_csg_with_cell_flux_tally",
+    "crates/outram-mc-libs/tests/openmc_notebooks/pincell.rs::pincell_leakage_reduces_reactivity",
+    "crates/outram-mc-libs/tests/openmc_notebooks/pincell.rs::pincell_lwr_thermal_pin_benchmark",
+    "crates/outram-mc-libs/tests/openmc_notebooks/pincell.rs::pincell_reflective_cell_suppresses_leakage",
+    "crates/outram-mc-libs/tests/openmc_notebooks/post_processing.rs::post_processing_mesh_structure_matches_the_cell_resolved_flux",
+    "crates/outram-mc-libs/tests/openmc_notebooks/post_processing.rs::post_processing_statepoint",
+    "crates/outram-mc-libs/tests/openmc_notebooks/search.rs::search_for_critical_radius_godiva_bisection",
+    "crates/outram-mc-libs/tests/openmc_notebooks/search.rs::search_for_critical_radius_godiva_secant",
+    "crates/outram-mc-libs/tests/openmc_notebooks/tally_arithmetic.rs::tally_arithmetic_derived",
+    "crates/outram-mc-libs/tests/openmc_notebooks/tally_power_normalization.rs::tally_power_normalization",
+    "crates/outram-mc-libs/tests/openmc_notebooks/triso.rs::corner_reflective_cube_surface_tracking_unbiased",
+    "crates/outram-mc-libs/tests/openmc_notebooks/triso.rs::triso_delta_tracking_unbiased_vs_surface_tracking",
+    "crates/outram-mc-libs/tests/openmc_notebooks/triso.rs::triso_nested_lattice_surface_vs_delta_keff",
+    "crates/outram-mc-libs/tests/openmc_notebooks/triso.rs::triso_random_packed_doubly_heterogeneous_keff",
+    "crates/outram-mc-libs/tests/openmc_seeding_sphere_and_fixed_source.rs::sphere_serial_and_parallel_drivers_are_bit_identical_under_openmc_seeding",
+    "crates/outram-mc-libs/tests/openmc_seeding_vs_openmc_code_to_code.rs::openmc_seeding_makes_sequential_and_parallel_drivers_agree",
+    "crates/outram-mc-libs/tests/openmc_seeding_vs_openmc_code_to_code.rs::openmc_seeding_mode_is_named_pinned_and_not_the_default",
+    "crates/outram-mc-libs/tests/rotational_periodic_quarter_vs_full.rs::quarter_with_rotational_periodic_matches_the_full_cylinder",
+    "crates/outram-mc-libs/tests/scatter_matrix_tally.rs::scatter_matrix_conserves_events_and_admits_upscatter",
+    "crates/outram-mc-libs/tests/shannon_entropy_in_keff.rs::entropy_is_reported_and_plateaus",
+    "crates/outram-mc-libs/tests/stats_move_fingerprints.rs::csg_nested_lattice_keff_is_bit_identical",
+    "crates/outram-mc-libs/tests/stats_move_fingerprints.rs::fhr_explicit_triso_delta_is_bit_identical",
+    "crates/outram-mc-libs/tests/stats_move_fingerprints.rs::godiva_csg_with_entropy_and_trigger_is_bit_identical",
+    "crates/outram-mc-libs/tests/stats_move_fingerprints.rs::godiva_run_keff_is_bit_identical",
+    "crates/outram-mc-libs/tests/stats_move_fingerprints.rs::two_group_mg_sphere_is_bit_identical",
+    "crates/outram-mc-libs/tests/temperature_precedence.rs::which_temperature_takes_precedence",
+    "crates/outram-mc-libs/tests/urr_tally_end_to_end_953.rs::delta_collision_estimators_agree_with_track_length_in_the_urr",
+    "crates/outram-mc-libs/tests/variance_reduction_parallel_and_weighted_fission.rs::analog_fission_under_weight_windows_is_unbiased",
+    "crates/outram-mc-libs/tests/variance_reduction_parallel_and_weighted_fission.rs::birth_window_parity_game_differs_from_legacy_and_both_are_unbiased",
+    "crates/outram-mc-libs/tests/variance_reduction_parallel_and_weighted_fission.rs::parallel_path_applies_survival_biasing",
+    "crates/outram-mc-libs/tests/variance_reduction_parallel_and_weighted_fission.rs::parallel_path_honours_the_keff_trigger",
+    "crates/outram-mc-libs/tests/variance_reduction_parallel_and_weighted_fission.rs::triggered_sigma_against_seed_to_seed_spread_703",
+    "crates/outram-mc-libs/tests/white_boundary_vs_openmc.rs::each_boundary_matches_openmc_absolutely",
+    "crates/outram-mc-libs/tests/white_boundary_vs_openmc.rs::white_and_reflective_differ_as_openmc_says_they_do",
+    "crates/outram-park-digital-twin-engine/src/msre/web/keff_pool.rs::a_pooled_run_is_run_keff_csg_par_bit_for_bit",
+    "crates/outram-park-digital-twin-engine/tests/ci_smoke/godiva.rs::godiva_keff_high_tier_local_endf",
     "crates/raffles/src/estimators/autocorrelation.rs::ar1_recovers_the_exact_autocorrelation_time",
     "crates/raffles/src/estimators/autocorrelation.rs::naive_sigma_is_kept_and_bookkeeping_is_exact",
     "crates/raffles/src/estimators/autocorrelation.rs::white_noise_is_not_inflated",
     "crates/raffles/src/estimators/mod.rs::degenerate_inputs",
     "crates/raffles/src/estimators/mod.rs::hand_computed_values",
     "crates/raffles/src/estimators/mod.rs::propagation",
+    "crates/raffles/src/estimators/normality.rs::dagostino_pearson_matches_scipy",
+    "crates/raffles/src/estimators/normality.rs::invalid_input_is_an_error",
+    "crates/raffles/src/estimators/normality.rs::moments_match_hand_calculation_and_scipy",
+    "crates/raffles/src/estimators/normality.rs::size_at_alpha_005_matches_scipy_and_is_mildly_liberal",
+    "crates/raffles/src/estimators/normality.rs::uniform_windows_are_rejected_more_often_than_nominal",
     "crates/raffles/src/estimators/seed_consistency.rs::band_matches_published_quantiles",
     "crates/raffles/src/estimators/seed_consistency.rs::degenerate_inputs_are_refused",
     "crates/raffles/src/estimators/seed_consistency.rs::group_bookkeeping",
@@ -99,7 +243,7 @@ test = true
 id = "fn:f239d0e1f1b8144b"
 name = "autocorrelation"
 qual = "autocorrelation"
-hash = "sha256:0f18e7af2f7f3e62b266e6f554671c2c6f513f80d7003693985a252a5cf77cd5"
+hash = "sha256:ba0b034526fbed05a988668a321e605f835050644d2d8d0ca83fa1a8c37f264d"
 doc_hash = "sha256:d59e919d76d98a92e078fc60f8be0f05d3dcb30f58611f56554e353c4a936cc2"
 
 [[module."autocorrelation.rs".function]]
@@ -178,14 +322,14 @@ test = true
 id = "fn:81233a9a4c4e8bb4"
 name = "mean_and_stderr"
 qual = "mean_and_stderr"
-hash = "sha256:8ec9873d00f16e1761ab36ac0a139a1046531edd9cb0cc7ba6f333937386a6f0"
+hash = "sha256:837d89dc1e99c224557884a95d14d1e6aea6966eac74983993a9d376f859e3f7"
 doc_hash = "sha256:5335d1dafe007dcef6b83eba495fbefb7de025687f5d2b2137e6aa3fea3981e4"
 
 [[module."mod.rs".function]]
 id = "fn:44465a7ba0c2cbf5"
 name = "pooled"
 qual = "pooled"
-hash = "sha256:4a032ad7dc110bb5b6361e57517153bed1a5609a9ddd9ca49e6b12363b75f225"
+hash = "sha256:f717d838d760b1d53e2c633e5e19c8e40e3818fc743af988d767a3bdaa5b1f79"
 doc_hash = "sha256:e303d6b88a87a749ce25c094bf4113036aa6ee4a2fa1fd933b8bc8a1a2220e24"
 
 [[module."mod.rs".function]]
@@ -221,14 +365,14 @@ doc_hash = "sha256:df1639c272124ed9990146d4a31f78a17ca32ad83b8134e760f44372d8e55
 id = "fn:3ce5a1ef0ae47625"
 name = "rel_var"
 qual = "rel_var"
-hash = "sha256:f9c7f28cdc5b57243c91ecf7e71591957884e575a38193c896a7099d89d1c16d"
+hash = "sha256:8cf6b6560b1260388d615ce3a2f6834dbab3556760fb497a1de8454aa812b923"
 doc_hash = "sha256:0b241c7edb13e2b1ec0d663951283c240004878a2039f7515a480df67db785ef"
 
 [[module."mod.rs".function]]
 id = "fn:8ba912467873da09"
 name = "shannon_entropy_bits"
 qual = "shannon_entropy_bits"
-hash = "sha256:273c54fbf4aeadcd23a6af5643c90337764d0d4e23270be9768998292788db74"
+hash = "sha256:832d1c4dc27f189b7afbd807403eae23c8086ea9c647ec27d4a4f69eb8e3f8a1"
 doc_hash = "sha256:938b1712133b470d848811dec1af4e58c776b9e02481813aa192b5d5fcdea94a"
 
 [[module."mod.rs".function]]
@@ -244,6 +388,149 @@ name = "sum_with_sigma"
 qual = "sum_with_sigma"
 hash = "sha256:3038bdbb4b4db76448a4cd466f4d48700db176f16bd312aac96ec5ab8b97385a"
 doc_hash = "sha256:e3ed0159917fedcc92802989d5d11e3e623d3f1329f36a18198b108258f5e860"
+
+[module."normality.rs"]
+path = "crate::estimators::normality"
+
+[[module."normality.rs".function]]
+id = "fn:706952c83ed19e66"
+name = "MIN_N_MOMENTS"
+qual = "MIN_N_MOMENTS"
+item = "const"
+shape = "const"
+hash = "sha256:e88d304eca91608047cd8f2c2583152859b824dfe51939cc6ff4af5a3067b5fe"
+doc_hash = "sha256:c5a3c5bbe25c4ce92070c40a8a24930c3d912ffb6c0de2969111dd9ce9ca1b9d"
+
+[[module."normality.rs".function]]
+id = "fn:d77c1d3ac961a172"
+name = "MIN_N_NORMALITY_TEST"
+qual = "MIN_N_NORMALITY_TEST"
+item = "const"
+shape = "const"
+hash = "sha256:71d11b5092b6b271b6e71f65f11c2be06aaa3972f0055da0ad35bc1056ef01f6"
+doc_hash = "sha256:e5da20e8b6870e9dea7f733c39d192ee28b0bd87c1abaa1dc9134b30884ad397"
+
+[[module."normality.rs".function]]
+id = "fn:b91a09d5e70e49c1"
+name = "NormalityTest"
+qual = "NormalityTest"
+item = "type"
+shape = "struct"
+hash = "sha256:cde0594aad3e473b6039e0ea924f58750acb2c853c20cc64807eab46ed331439"
+doc_hash = "sha256:3a71c141ea5bd185a8eb913088306d907c83cc627a926e19218a7c0b94e7a026"
+
+[[module."normality.rs".function]]
+id = "fn:39589be616c7ac8c"
+name = "rejects_at"
+qual = "NormalityTest::rejects_at"
+hash = "sha256:60ba4b228d6a8ffbc5041bfca7922788550e7f157076c8ed63e4ce73b01c4345"
+doc_hash = "sha256:e6b57fc5c3094ae8687f9ec2f8d795b0f5b40f702bf6ff161523cd619a7ed123"
+
+[[module."normality.rs".function]]
+id = "fn:92827d473c4583de"
+name = "SampleMoments"
+qual = "SampleMoments"
+item = "type"
+shape = "struct"
+hash = "sha256:945ead961080e2c2bbeaf09bd3b23740e164538b8bb1cc0237dcd6c1957c18e5"
+doc_hash = "sha256:258453a97f83823a32c20181d49e4db839d45a831f8aaedb6352e9823dbf2109"
+
+[[module."normality.rs".function]]
+id = "fn:cbc664c43fd257de"
+name = "central_moments"
+qual = "central_moments"
+hash = "sha256:1719100217cc1587b66c64a1bb34e63f0b985ef05280bddbcfe0ca211093f4d3"
+doc_hash = "sha256:9307ca0683dd4af06e277e1d5b1096a8d089b8d022a822bb7cbe7af7b7106814"
+
+[[module."normality.rs".function]]
+id = "fn:d45ac3070e5420b0"
+name = "dagostino_pearson"
+qual = "dagostino_pearson"
+hash = "sha256:ba55395cc9370df040730912fa050a036916ac76a568579a66dd8227fadbde85"
+doc_hash = "sha256:23ed0ce9e4ef2e03d06bc73645fd51da89fbc4186242a10d2f863920d5ebba02"
+
+[[module."normality.rs".function]]
+id = "fn:2c15731fe8f2b22f"
+name = "dagostino_pearson_matches_scipy"
+qual = "dagostino_pearson_matches_scipy"
+hash = "sha256:865ab310d75e7d77238dc473ff017498ffba9ba7f3e20d93b167b15c70b35b18"
+doc_hash = "sha256:79ab23d4ebfcc47ce776c6382b2099fdc5a4ae793e650141a8caef8919802d1b"
+test = true
+
+[[module."normality.rs".function]]
+id = "fn:ca98a0a47c5cdb4c"
+name = "invalid_input_is_an_error"
+qual = "invalid_input_is_an_error"
+hash = "sha256:718ec166ea6771b84f655af5f7e8913c9c4a0fd0d4d966c62fa3486fb1bbb879"
+doc_hash = "sha256:371f7eac1f43d354a852d4256f63bcf5a7a07f8df04995d59a1eee423c43223b"
+test = true
+
+[[module."normality.rs".function]]
+id = "fn:cabc432a27c56cd1"
+name = "moments"
+qual = "moments"
+hash = "sha256:1cee6ba5db1b0130dc44f045cf41182536599b724b56e24e0056c038977b0d18"
+doc_hash = "sha256:0ca9321847304f8d47b53ac4d35b2c6bedbe0b3ac0d20a04e5144396cb17d348"
+
+[[module."normality.rs".function]]
+id = "fn:6cb544b32fe1b1fd"
+name = "moments_match_hand_calculation_and_scipy"
+qual = "moments_match_hand_calculation_and_scipy"
+hash = "sha256:d810918055a7cf63063e8d0adfa60cb0b1fbb5e4028cab4db272c303bea03f1f"
+doc_hash = "sha256:1486845a7b3615e92d4be9acbd151316d54cd54318aae90b97246efcb91898d2"
+test = true
+
+[[module."normality.rs".function]]
+id = "fn:54ff69e09962f33d"
+name = "size_at_alpha_005_matches_scipy_and_is_mildly_liberal"
+qual = "size_at_alpha_005_matches_scipy_and_is_mildly_liberal"
+hash = "sha256:d65262e4f87ba9c8e3111e11d4f7b7db5fbf15d073c3978b92081b0843827465"
+doc_hash = "sha256:29c5a3b29a580dc09c9cad8c753328e7bc787688c65df23335fc44c934bbdec0"
+test = true
+
+[[module."normality.rs".function]]
+id = "fn:7adb296bc8f7b309"
+name = "std_normal"
+qual = "std_normal"
+hash = "sha256:ae925272b0505830be752c8b43aea8a9ae3cee965cfd93c52af496fae5921447"
+doc_hash = "sha256:0e217470d5de8891349a0988a701680c5541819f2b53fb6e088ece40a8ac6bc4"
+test = true
+
+[[module."normality.rs".function]]
+id = "fn:46075a882ff1362f"
+name = "uniform_windows_are_rejected_more_often_than_nominal"
+qual = "uniform_windows_are_rejected_more_often_than_nominal"
+hash = "sha256:02f598e3d78657c78f5bc7cb825571ad4dacd00ea69cdf275e3082e649e44384"
+doc_hash = "sha256:4be22e0a23381878136d299aad0701053dbbf8fc55dae3d409621ab9375ebc93"
+test = true
+
+[[module."normality.rs".function]]
+id = "fn:a75ca94e7079e2c8"
+name = "var_b2"
+qual = "var_b2"
+hash = "sha256:0428300e5d873c9997e890c7b8cd1ecc6321cbcc29791daf4e9bf0fab8757659"
+doc_hash = "sha256:5369279baaee8ec96d9950a6c8df5bba0d6df8241c93850ad394017055d3df88"
+
+[[module."normality.rs".function]]
+id = "fn:78570a7d6660b275"
+name = "var_g1"
+qual = "var_g1"
+hash = "sha256:ab1f8cc608e4021c490e6ec750440380f5b3f522994f8e108224e5b6ee95953a"
+doc_hash = "sha256:aa8b30dd31bbefd07c2d45f533bd44f162a4fd26ec185420a4d97559cbcf4a19"
+
+[[module."normality.rs".function]]
+id = "fn:ad361e85b7259e7d"
+name = "z_from_kurtosis"
+qual = "z_from_kurtosis"
+hash = "sha256:436ca185d87bbbb89d96e94143ac1eb16f05d4ec0a317b3458aa59614c586b48"
+doc_hash = "sha256:719f233b42feae4407281619218328cf86b28d5d3743cd1c5fb66d868fd4ccf7"
+
+[[module."normality.rs".function]]
+id = "fn:e4fec2d6ee9f10e3"
+name = "z_from_skewness"
+qual = "z_from_skewness"
+hash = "sha256:23efa01d999bebeabf1670296a30bfe82433055a6e9818a12815c6397db56940"
+doc_hash = "sha256:46d237f7cdc8403096b946cd470a7b3f49211c5f53f7d86988740dea230aa737"
 
 [module."seed_consistency.rs"]
 path = "crate::estimators::seed_consistency"
@@ -341,7 +628,7 @@ doc_hash = "sha256:fbc8229fdf6b7338dd59646eddf363e54e2d42a1e19f18404cedf8be00feb
 id = "fn:dc670997d9f1c30e"
 name = "seed_consistency"
 qual = "seed_consistency"
-hash = "sha256:d1de031ff8ab88813fe24d2e3fc3e6490369736fa5b494319250164deb60df7c"
+hash = "sha256:838c1461f0d4a4b117089dfbfd20d2aa289d9aa2c3a49ab8eda59b8c0768bdd0"
 doc_hash = "sha256:e1cf2f1a94a43409e53a4e073ec1999d76eca37dfcafe98667cb3eda8c3fbf48"
 
 [[module."seed_consistency.rs".function]]
@@ -413,7 +700,7 @@ doc_hash = "sha256:3b9c3439e33b8586fa347625386d6db0306e585adc0c9af5082425f844d09
 id = "fn:5644135e65824a24"
 name = "change_point"
 qual = "change_point"
-hash = "sha256:362072838c2bde75eb608318badb9891cc55dcf499a0fe35f813a924107b6294"
+hash = "sha256:8ddf2fb73089ea9ecd84470f60acf9cc312632d08f1291164f1ba38c5907cf69"
 doc_hash = "sha256:a5512ad4188415bf6462da5e8a2178d66bf5b26a0f85463004ef59cab853d9c1"
 
 [[module."stationarity.rs".function]]
@@ -427,7 +714,7 @@ doc_hash = "sha256:4cdaf17855422f5ff91add3dd3b550c466a87e47af7ab880994980868b062
 id = "fn:d353388d64ad413c"
 name = "mser_truncation"
 qual = "mser_truncation"
-hash = "sha256:72b4176001bb72cc83532e76a8306ad1ad9161ac9551f8fa04a520c05908479d"
+hash = "sha256:d28392240a0f486034b9c89b96ffe6f417189c143b159dfd66da04af8d126487"
 doc_hash = "sha256:6d97d101d653135426b03af843922dbcf5be0283c6284472c944af75ec4e136d"
 
 [[module."stationarity.rs".function]]
@@ -450,7 +737,7 @@ test = true
 id = "fn:e38ca1e7fee4daea"
 name = "trace"
 qual = "trace"
-hash = "sha256:633d438ceabe083d036d976c925d713bed6c554e82bcbde4f1e8f854fb736ee4"
+hash = "sha256:7fd233060e401fe4683afcf79c04ab9ef93ca1423d08c14629798942100aeff0"
 doc_hash = "sha256:cdc6a7e7ceacb057f1520125c5ae397f9fe3e2bca25d9da6169d36764bd5760a"
 test = true
 
@@ -458,15 +745,176 @@ test = true
 id = "fn:2a53f4b2eb6d9894"
 name = "transient_is_found_and_tail_passes"
 qual = "transient_is_found_and_tail_passes"
-hash = "sha256:17984cc612dcc32aae0a65fa9d2135b0db71046300b64044fd789d8a9076e247"
-doc_hash = "sha256:88c1005aad92529dee6e21513412dbedce6dcea1c69e20fded8dfac69ebd93e0"
+hash = "sha256:ae1ca62490462ac2eebfcebf5982368bae34629cbe8847c9c5792eef583189e5"
+doc_hash = "sha256:d5f759965b1e4ad7e30470c233864f9dece9ee533fb7feeacf6c57f2195a1125"
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
 suite = "full"
 passed = [
+    "#139",
+    "#140",
+    "#141",
+    "#142",
+    "#143",
+    "#144",
+    "#145",
+    "#146",
+    "#147",
+    "#148",
+    "#149",
+    "#150",
+    "#151",
+    "#152",
+    "#153",
+    "#154",
+    "#155",
+    "#156",
+    "#157",
+]
+failed = []
+
+[targeted_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "targeted"
+passed = [
+    "#0",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
+    "#13",
+    "#14",
+    "#18",
+    "#19",
+    "#20",
+    "#21",
+    "#22",
+    "#23",
+    "#25",
+    "#26",
+    "#27",
+    "#28",
+    "#29",
+    "#30",
+    "#31",
+    "#32",
+    "#33",
+    "#34",
+    "#35",
+    "#36",
+    "#37",
+    "#38",
+    "#39",
+    "#40",
+    "#41",
+    "#42",
+    "#43",
+    "#44",
+    "#45",
+    "#46",
+    "#47",
+    "#48",
+    "#49",
+    "#50",
+    "#51",
+    "#52",
+    "#54",
+    "#55",
+    "#56",
+    "#57",
+    "#58",
+    "#59",
+    "#60",
+    "#61",
+    "#62",
+    "#63",
+    "#64",
+    "#65",
+    "#66",
+    "#67",
+    "#68",
+    "#69",
+    "#70",
+    "#71",
+    "#72",
+    "#73",
+    "#74",
+    "#75",
+    "#76",
+    "#77",
+    "#78",
+    "#79",
+    "#80",
+    "#81",
+    "#82",
+    "#83",
+    "#84",
+    "#85",
+    "#86",
+    "#87",
+    "#88",
+    "#89",
+    "#90",
+    "#91",
+    "#92",
+    "#93",
+    "#94",
+    "#95",
+    "#96",
+    "#97",
+    "#98",
+    "#99",
+    "#100",
+    "#101",
+    "#102",
+    "#103",
+    "#104",
+    "#105",
+    "#106",
+    "#107",
+    "#108",
+    "#109",
+    "#110",
+    "#111",
+    "#112",
+    "#113",
+    "#114",
+    "#115",
+    "#116",
+    "#117",
+    "#118",
+    "#119",
+    "#120",
+    "#121",
+    "#122",
+    "#123",
+    "#124",
+    "#125",
+    "#126",
+    "#127",
+    "#128",
+    "#129",
+    "#130",
+    "#131",
+    "#132",
+    "#133",
+    "#135",
+    "#136",
+    "#138",
+]
+failed = []
+targets = [
     "#0",
     "#1",
     "#2",
@@ -481,12 +929,129 @@ passed = [
     "#11",
     "#12",
     "#13",
+    "#14",
+    "#15",
+    "#16",
+    "#17",
+    "#18",
+    "#19",
+    "#20",
+    "#21",
+    "#22",
+    "#23",
+    "#24",
+    "#25",
+    "#26",
+    "#27",
+    "#28",
+    "#29",
+    "#30",
+    "#31",
+    "#32",
+    "#33",
+    "#34",
+    "#35",
+    "#36",
+    "#37",
+    "#38",
+    "#39",
+    "#40",
+    "#41",
+    "#42",
+    "#43",
+    "#44",
+    "#45",
+    "#46",
+    "#47",
+    "#48",
+    "#49",
+    "#50",
+    "#51",
+    "#52",
+    "#53",
+    "#54",
+    "#55",
+    "#56",
+    "#57",
+    "#58",
+    "#59",
+    "#60",
+    "#61",
+    "#62",
+    "#63",
+    "#64",
+    "#65",
+    "#66",
+    "#67",
+    "#68",
+    "#69",
+    "#70",
+    "#71",
+    "#72",
+    "#73",
+    "#74",
+    "#75",
+    "#76",
+    "#77",
+    "#78",
+    "#79",
+    "#80",
+    "#81",
+    "#82",
+    "#83",
+    "#84",
+    "#85",
+    "#86",
+    "#87",
+    "#88",
+    "#89",
+    "#90",
+    "#91",
+    "#92",
+    "#93",
+    "#94",
+    "#95",
+    "#96",
+    "#97",
+    "#98",
+    "#99",
+    "#100",
+    "#101",
+    "#102",
+    "#103",
+    "#104",
+    "#105",
+    "#106",
+    "#107",
+    "#108",
+    "#109",
+    "#110",
+    "#111",
+    "#112",
+    "#113",
+    "#114",
+    "#115",
+    "#116",
+    "#117",
+    "#118",
+    "#119",
+    "#120",
+    "#121",
+    "#122",
+    "#123",
+    "#124",
+    "#125",
+    "#126",
+    "#127",
+    "#128",
+    "#129",
+    "#130",
+    "#131",
+    "#132",
+    "#133",
+    "#134",
+    "#135",
+    "#136",
+    "#137",
+    "#138",
 ]
-failed = []
-
-[targeted_run]
-commit = "d1e207f18ff37336b8c7e48ee039e0febf9fdddd"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
-suite = "targeted"
-passed = []
-failed = []

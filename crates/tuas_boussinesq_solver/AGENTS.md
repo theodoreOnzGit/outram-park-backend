@@ -4,6 +4,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **TUAS** (Thermo-hydraulic Uniphase Advection and Convection Solver for Salt Flows) is a Rust thermal-hydraulics library for single-phase, nearly-incompressible fluid systems using the Boussinesq approximation. It was developed as part of a PhD thesis (Theodore Ong, UC Berkeley, supervisor Prof. Per F. Peterson) to simulate the CIET integral effects test and Gen-IV FHR reactors.
 
+## GUI style guide (HARD RULE, 2026-12-16)
+
+This crate's GUI follows the workspace GUI style guide in
+[`crates/bugis/AGENTS.md`](../bugis/AGENTS.md) ("GUI style guide: BUGIS is
+the central GUI library"), which binds here in full (maintainer: "every gui
+crate should use BUGIS"). Take colours from `bugis::Theme`, sizes and
+controls from `bugis::style` (never a literal font size), and shared
+widgets from bugis; extend bugis rather than styling a view locally.
+
 ## Maturity: DECLARED MATURE (2026-09-05)
 
 The API-usability rules in the root `CLAUDE.md` ("Human interface layer",
@@ -289,6 +298,7 @@ use tuas_boussinesq_solver::prelude::beta_testing::*;
 - `uom` — all physical quantities are unit-safe (`Length`, `ThermodynamicTemperature`, `MassRate`, etc.); import units via `uom::si::<quantity>::<unit>`.
 - ~~`ndarray` + `ndarray-linalg` — matrix solvers for array CV energy equations (OpenBLAS on Linux/macOS, Intel MKL on Windows).~~ **CORRECTED 2026-11-10:** `ndarray` only; `ndarray-linalg` is not a dependency (checked in `Cargo.toml`), the solves use `crate::matrix::SquareMatrix`.
 - `outram-park-fork-coolprop` — CoolProp's `LiqNa` fit for liquid sodium (`liquid_database::liquid_sodium_coolprop`, gh:#1320, added 2026-11-10).
+- `outram-foam-basic-lib` — the dense LU solver, re-exported as `crate::matrix::SquareMatrix` (added as a direct dependency 2026-12-14, replacing an inlined copy; it was already reached through `outram-park-fork-coolprop`). Pure Rust; its BLAS benchmark stays behind the opt-in `blas-bench` feature.
 - ~~`peroxide` — numerical methods (used via `#[macro_use] extern crate peroxide` at crate root).~~
 - ~~`roots` — root-finding (Brent-Dekker / regula falsi for flowrate solver).~~
   **CORRECTED 2026-10-20 (gh:#989, #991):** both removed. Root finding, quadrature,

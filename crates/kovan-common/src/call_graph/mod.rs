@@ -188,6 +188,16 @@ pub enum Backend {
     Lsp,
     /// One `rust-analyzer scip` index of the workspace (#757).
     Scip,
+    /// By name and path from the source, no rust-analyzer (GitHub #2065):
+    /// structural, not compiler-verified. Calls that fit several
+    /// declarations are left unresolved, never guessed.
+    Syn,
+    /// Call sites from the source, their targets from what stable rustc
+    /// compiled (`--emit=mir`, GitHub #2065): the compiler chose each
+    /// callee; kovan placed it on its declaration by name and type.
+    /// Functions no compiler output covers fall back to [`Backend::Syn`]'s
+    /// rules (the generator line counts them).
+    Mir,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

@@ -393,13 +393,13 @@ fn hand_materials(a: &AssembledModel) -> Vec<LowMaterial> {
             id: 1,
             name: "UO2 4.5 %".into(),
             components: vec![comp(0, d(0, 0)), comp(1, d(0, 1)), comp(2, d(0, 2))],
-            temperature: T_HOT,
+            temperature_kelvin: T_HOT,
         },
         LowMaterial {
             id: 2,
             name: "water".into(),
             components: vec![comp(3, d(1, 0)), comp(4, d(1, 1))],
-            temperature: T_ROOM,
+            temperature_kelvin: T_ROOM,
         },
     ]
 }
@@ -650,7 +650,7 @@ fn a_delta_tracked_region_at_1200_k_has_a_majorant_that_bounds_it() {
         .iter()
         .map(|&i| hot.materials[i].clone())
         .collect();
-    assert!(region.iter().all(|m| m.temperature == T_HOT));
+    assert!(region.iter().all(|m| m.temperature_kelvin == T_HOT));
     let clock = std::time::Instant::now();
     let hot_nuc = hot.load_nuclides(hot_model.data()).unwrap();
     println!("hot DH data: {:.1} s", clock.elapsed().as_secs_f64());

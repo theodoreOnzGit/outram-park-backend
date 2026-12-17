@@ -4,7 +4,7 @@
 //! # Where the pattern comes from
 //!
 //! This is the pacing scheme the maintainer wrote for the `fhr_sim_v2` example
-//! (`examples/fhr_sim_v2/app/prke_backend/mod.rs` and
+//! (`examples/fhr_sim_v3/app/prke_backend/mod.rs` and
 //! `app/thermal_hydraulics_backend/mod.rs`), lifted into the shared scaffold so
 //! the simulators do not each carry a hand-rolled copy. Its shape:
 //!

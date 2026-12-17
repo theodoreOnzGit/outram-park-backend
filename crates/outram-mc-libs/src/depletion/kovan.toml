@@ -13,6 +13,10 @@ test_ids = [
     "crates/outram-mc-libs/src/depletion/integrators.rs::a_negative_observed_order_is_a_result_not_an_error",
     "crates/outram-mc-libs/src/depletion/integrators.rs::a_pebble_recirculation_rate_removes_the_expected_fraction",
     "crates/outram-mc-libs/src/depletion/integrators.rs::a_removal_rate_lands_on_the_diagonal",
+    "crates/outram-mc-libs/src/depletion/spectrum_depletion/tests.rs::thorium_breeding_and_pa_removal",
+    "crates/outram-mc-libs/src/depletion/spectrum_depletion/tests.rs::tracking_on_transport_spectra",
+    "crates/outram-mc-libs/src/depletion/spectrum_depletion/tests.rs::zinc68_isomer_branching_is_the_default",
+    "crates/outram-mc-libs/tests/coupled_operator.rs::coupled_operator_normalises_as_upstream",
     "crates/outram-mc-libs/tests/depletion_chain_xml_vs_transcription.rs::a_fission_energy_the_file_does_not_carry_is_refused",
     "crates/outram-mc-libs/tests/depletion_chain_xml_vs_transcription.rs::both_chains_build_the_same_burnup_matrix",
     "crates/outram-mc-libs/tests/depletion_chain_xml_vs_transcription.rs::the_parsed_chain_equals_the_hand_transcription",
@@ -22,6 +26,10 @@ test_ids = [
     "crates/outram-mc-libs/tests/depletion_step_convergence.rs::the_integrator_orders_are_what_was_measured",
     "crates/outram-mc-libs/tests/depletion_step_convergence.rs::the_predictor_converges_first_order_in_k_inf",
     "crates/outram-mc-libs/tests/depletion_step_convergence.rs::xe135_needs_the_step_to_resolve_its_half_life",
+    "crates/outram-mc-libs/tests/keff_search_depletion_1616.rs::a_critical_enrichment_search_writes_a_burnable_nuclide_with_transport",
+    "crates/outram-mc-libs/tests/keff_search_depletion_1616.rs::critical_boron_falls_monotonically_with_burnup",
+    "crates/outram-mc-libs/tests/keff_search_depletion_1616.rs::critical_boron_falls_monotonically_with_burnup_bracketed",
+    "crates/outram-mc-libs/tests/microxs_from_transport.rs::microxs_and_flux_by_material_from_transport",
     "crates/outram-mc-libs/tests/openmc_notebooks/depletion.rs::depletion_burnup",
     "crates/outram-mc-libs/tests/openmc_notebooks/depletion.rs::depletion_mc_transport_coupling",
 ]
@@ -323,7 +331,7 @@ doc_hash = "sha256:40c71d579d0b604c891a8496c9ac2862787900bf0145a1057a7164f44acaf
 test = true
 
 [module."coupled_operator.rs"]
-path = "?"
+path = "crate::depletion::coupled_operator"
 
 [[module."coupled_operator.rs".function]]
 id = "fn:735ecfa6b74b5ac3"
@@ -458,7 +466,7 @@ doc_hash = "sha256:a5a4504a9164bf93cea1c2ce8f7f8cc027eb9b2e8d31731a07dbf823134b6
 test = true
 
 [module."external_rates.rs"]
-path = "?"
+path = "crate::depletion::external_rates"
 
 [[module."external_rates.rs".function]]
 id = "fn:f6671c5a8315b821"
@@ -786,7 +794,7 @@ hash = "sha256:31a0989def18b48f60d37184c7bb715a182d86d8b014eb9b68f3a3154333a094"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [module."helpers.rs"]
-path = "?"
+path = "crate::depletion::helpers"
 
 [[module."helpers.rs".function]]
 id = "fn:101aa3418036a3ba"
@@ -1082,7 +1090,7 @@ doc_hash = "sha256:cfd009731351fc9951392d60f26c3aecb5b7877a90e6d8985a07e748716f1
 test = true
 
 [module."keff_search.rs"]
-path = "?"
+path = "crate::depletion::keff_search"
 
 [[module."keff_search.rs".function]]
 id = "fn:4330980edc6edaf1"
@@ -1431,7 +1439,7 @@ test = true
 path = "crate::depletion::matrix"
 
 [module."microxs.rs"]
-path = "?"
+path = "crate::depletion::microxs"
 
 [[module."microxs.rs".function]]
 id = "fn:636fb5b4f6d2b62d"
@@ -1547,7 +1555,7 @@ hash = "sha256:edbd518a4d3dd3d6b0057b40822888611d48e96f1f71702e41aa62b9019aa1f8"
 doc_hash = "sha256:d17a81bac01a379b7734c5f0ab920f0b6f634f96b01ef6164d85cfaab974c68d"
 
 [module."microxs_transport.rs"]
-path = "?"
+path = "crate::depletion::microxs_transport"
 
 [[module."microxs_transport.rs".function]]
 id = "fn:9fdd23f7013b0d81"
@@ -1793,7 +1801,7 @@ doc_hash = "sha256:7f01a7e16acd97c46220411bc6d594da2c9170126b631857adecbb2827a8a
 id = "fn:6c4a0f3c6fb17c6f"
 name = "mc_keff_of_actinide_sphere"
 qual = "mc_keff_of_actinide_sphere"
-hash = "sha256:5ab69bab8c147535add92242c4f03d5485606331f6b6b4b13e06287b54f293ce"
+hash = "sha256:465be38eef9a46ce492b531bf935da79fa524f4cff76940d337a53ed5c7b3638"
 doc_hash = "sha256:88c64ba3bd65ba60fc1ae7cc87a0d8a33e5eb5b4b941e698f60fa34c1578dd1a"
 
 [[module."operator.rs".function]]
@@ -1811,7 +1819,7 @@ hash = "sha256:dbf5785916cac647f902ebe95328f8ebab011bbf40c9130b7346f19524391154"
 doc_hash = "sha256:f4575d13fd4b88ed41cfe26d32d55bfb01dd46ee333fc9d45e4a3c8387589ed4"
 
 [module."spectrum_depletion.rs"]
-path = "?"
+path = "crate::depletion::spectrum_depletion"
 
 [[module."spectrum_depletion.rs".function]]
 id = "fn:f5e70683d9d10ef6"
@@ -2065,7 +2073,7 @@ hash = "sha256:11e8d71c1fd2174ba7d216bd143ed964e87a2907e285fbdb9025e668bd2161dd"
 doc_hash = "sha256:8f90b89baaec6fad800a1931ba7869d6bf8e882363d1f6027766acf832cd3bbf"
 
 [module."tracking.rs"]
-path = "?"
+path = "crate::depletion::tracking"
 
 [[module."tracking.rs".function]]
 id = "fn:93f515bd2433035d"
@@ -2176,10 +2184,6 @@ passed = [
     "#7",
     "#8",
     "#9",
-    "#10",
-    "#11",
-    "#12",
-    "#13",
     "#14",
     "#15",
     "#16",
@@ -2187,12 +2191,39 @@ passed = [
     "#18",
     "#19",
     "#20",
+    "#21",
+    "#22",
+    "#27",
+    "#28",
 ]
 failed = []
 
 [targeted_run]
-commit = "d1e207f18ff37336b8c7e48ee039e0febf9fdddd"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
 suite = "targeted"
-passed = []
+passed = [
+    "#10",
+    "#11",
+    "#12",
+    "#13",
+    "#18",
+    "#23",
+    "#24",
+    "#25",
+    "#26",
+    "#28",
+]
 failed = []
+targets = [
+    "#10",
+    "#11",
+    "#12",
+    "#13",
+    "#18",
+    "#23",
+    "#24",
+    "#25",
+    "#26",
+    "#28",
+]

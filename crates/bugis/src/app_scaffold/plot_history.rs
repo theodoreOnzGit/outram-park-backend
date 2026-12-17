@@ -12,7 +12,7 @@
 //! - `PagePlotData`, shared verbatim between `ciet_educational_simulator_v2`
 //!   (`src/bin/ciet_educational_simulator_v2/ciet_simulator_v2/app/
 //!   panels_and_pages/ciet_data.rs`) and `fhr_sim_v2`
-//!   (`examples/fhr_sim_v2/app/graph_data/mod.rs`), both descended from the
+//!   (`examples/fhr_sim_v3/app/graph_data/mod.rs`), both descended from the
 //!   original CIET v1 GUI -- `Vec::insert(0, sample)` (newest-first) followed
 //!   by allocating a fresh `Vec` of a fixed `NUM_DATA_PTS_IN_PLOTS = 4000`
 //!   entries and copying the retained prefix back in, **every sample**. Worse

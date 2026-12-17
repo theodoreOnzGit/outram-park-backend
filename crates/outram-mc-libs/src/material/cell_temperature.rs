@@ -99,12 +99,12 @@ pub fn cell_temperature_mismatches(
             if let Some(mat) = materials.get(m) {
                 // `None` is "unset": the cell takes its material's temperature.
                 if let Some(t) = c.temperature {
-                    if t.to_bits() != mat.temperature.to_bits() {
+                    if t.to_bits() != mat.temperature_kelvin.to_bits() {
                         out.push(CellTemperatureMismatch {
                             cell: i,
                             material: m,
                             cell_k: t,
-                            material_k: mat.temperature,
+                            material_k: mat.temperature_kelvin,
                         });
                     }
                 }
@@ -158,7 +158,7 @@ pub fn bind_cell_temperatures(
             None => {
                 let i = mats.len();
                 let mut copy = materials[mm.material].clone();
-                copy.temperature = mm.cell_k;
+                copy.temperature_kelvin = mm.cell_k;
                 mats.push(copy);
                 copies.push((key, i));
                 i

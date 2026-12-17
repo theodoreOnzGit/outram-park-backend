@@ -1,26 +1,39 @@
-//! The top bar's three major tabs and the tabs under each (maintainer,
-//! 2026-10-12).
+//! The top bar's major tabs and the tabs under each.
+//!
+//! ~~Three major tabs, 2026-10-12: Mindmap (Home, Wiki, Repository
+//! management, Digitiser, Table Digitiser, PDF Reader, Kvim Editor,
+//! Bibliography), Code Map, Code Review (PDF Reader, Bibliography).~~
+//! **CHANGED 2026-12-16 (#2103, the maintainer's KOVAN 2027 navigation;
+//! #2091 closed as its duplicate):**
 //!
 //! ```text
-//!  top row:    [ Mindmap ]            [ Code Map ]            [ Code Review ]
-//!  second row:  Home, Wiki, Repository Go to Code Review       PDF Reader,
-//!               management, Digitiser,  (a button)             Bibliography,
-//!               Table Digitiser, PDF                           Back to code
-//!               Reader, Kvim Editor,                           review, Back
-//!               Bibliography                                   to map (buttons)
+//!  top row:    [ Consolidate Knowledge ] [ Read Literature ] [ Craft Report ] [ Code Map ] [ Code Review ]
+//!  second row:  Open library,             Graph Digitiser,    Home,            Go to Code   PDF Reader,
+//!               Repository management     Table Digitiser,    Peer Review,     Review       Bibliography
+//!                                         Kvim Editor         Bibliography
 //! ```
 //!
-//! A major tab's own page is the one it is named after. ~~Clicking it goes
-//! there.~~ **CHANGED 2026-10-13** (maintainer, #858: "every tab remembers
-//! last page"): clicking ANOTHER major tab returns to the page last shown
-//! under it ([`LastPages`]), so a PDF left open under Mindmap is still
-//! there after a visit to Code Review. Clicking the major tab that is
-//! already selected goes to its own page; that is how the mindmap canvas,
-//! which has no second-row tab, is reached. The PDF Reader and the Bibliography are under two major tabs: they
-//! are the same pages, and the major tab they were opened from stays
-//! selected. Home is kept under Mindmap (not in the maintainer's list): it
-//! is where a Kovan folder is opened or created, and other pages point the
-//! user to it.
+//! - **Consolidate Knowledge** is the mindmap (renamed), opening on the 19
+//!   IAEA infrastructure areas, kovan's home screen.
+//! - **Read Literature** opens on the PDF reader; the digitisers and Kvim
+//!   sit under it.
+//! - **Craft Report** ~~opens on its stage list; the stages not built yet say
+//!   "coming soon" (maintainer, 2026-12-16)~~ (CHANGED 2026-12-16, #2125):
+//!   **Home | Peer Review | Bibliography**. Home is the All Reports page
+//!   (an open report stays open behind it); Peer Review holds Give and
+//!   Respond to Peer Review.
+//! - The global **Home** and **Wiki** tabs are gone. Home's page stays as
+//!   "Open library" (open or create a folder; its recent-folders list is
+//!   deprecated, maintainer 2026-12-16: "too much info"). The Wiki is
+//!   deprecated: no tab; a page already open on it (an old bookmark, Back)
+//!   still shows, under Consolidate Knowledge.
+//!
+//! A major tab's own page is the one it is named after. Clicking ANOTHER
+//! major tab returns to the page last shown under it ([`LastPages`], #858),
+//! so a PDF left open is still there after a visit to Code Review. Clicking
+//! the major tab already selected goes to its own page. The PDF Reader and
+//! the Bibliography are each under two major tabs: they are the same pages,
+//! and the major tab they were opened from stays selected.
 //!
 //! Pages also change outside the bar (opening a paper, Back and Forward), so
 //! the selected major tab is reconciled each frame with [`Group::after`]:
@@ -31,18 +44,24 @@ use super::View;
 /// A major tab of the top row.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub(super) enum Group {
+    /// ~~Mindmap~~ renamed 2026-12-16 (#2103).
     #[default]
-    Mindmap,
+    ConsolidateKnowledge,
+    ReadLiterature,
+    CraftReport,
     CodeMap,
     CodeReview,
 }
 
 impl Group {
-    pub(super) const ALL: [Group; 3] = [Group::Mindmap, Group::CodeMap, Group::CodeReview];
+    pub(super) const ALL: [Group; 5] =
+        [Group::ConsolidateKnowledge, Group::ReadLiterature, Group::CraftReport, Group::CodeMap, Group::CodeReview];
 
     pub(super) fn label(self) -> &'static str {
         match self {
-            Group::Mindmap => "Mindmap",
+            Group::ConsolidateKnowledge => "Consolidate Knowledge",
+            Group::ReadLiterature => "Read Literature",
+            Group::CraftReport => "Craft Report",
             Group::CodeMap => "Code Map",
             Group::CodeReview => "Code Review",
         }
@@ -51,7 +70,9 @@ impl Group {
     /// The page the major tab is named after.
     pub(super) fn main(self) -> View {
         match self {
-            Group::Mindmap => View::Mindmap,
+            Group::ConsolidateKnowledge => View::Mindmap,
+            Group::ReadLiterature => View::PdfReader,
+            Group::CraftReport => View::CraftReport,
             Group::CodeMap => View::CodeMap,
             Group::CodeReview => View::CodeReview,
         }
@@ -60,18 +81,22 @@ impl Group {
     /// The tabs of the second row, in order, with their labels.
     pub(super) fn sub_tabs(self) -> &'static [(View, &'static str)] {
         match self {
-            Group::Mindmap => &[
-                (View::Home, "Home"),
-                (View::Wiki, "Wiki"),
-                // ~~"Save Repository"~~ **RENAMED 2026-10-12** (maintainer):
-                // "Repository management". The page also lists and adds
-                // the folder's repositories; Save Repository is its main
-                // button. Still not "Advanced Git" (op-wqaw).
+            Group::ConsolidateKnowledge => &[
+                // Home's page: open or create a folder (#2103).
+                (View::Home, "Open library"),
+                // "Repository management" since 2026-10-12 (maintainer).
                 (View::AdvancedGit, "Repository management"),
-                (View::Digitiser, "Digitiser"),
+            ],
+            Group::ReadLiterature => &[
+                (View::Digitiser, "Graph Digitiser"),
                 (View::TableDigitiser, "Table Digitiser"),
-                (View::PdfReader, "PDF Reader"),
                 (View::KvimEditor, "Kvim Editor"),
+            ],
+            // #2125 (maintainer, 2026-12-16): Home | Peer Review |
+            // Bibliography, in that order. Home is the All Reports page.
+            Group::CraftReport => &[
+                (View::CraftReport, "Home"),
+                (View::PeerReview, "Peer Review"),
                 (View::Bibliography, "Bibliography"),
             ],
             // Its second row is one button, "Go to Code Review".
@@ -88,11 +113,11 @@ impl Group {
         self.main() == view
             || self.sub_tabs().iter().any(|(v, _)| *v == view)
             // The form between cropping a figure and digitising it.
-            || (self == Group::Mindmap && view == View::PlotSetup)
+            || (self == Group::ReadLiterature && view == View::PlotSetup)
+            // The deprecated Wiki: no tab, but a page open on it belongs here.
+            || (self == Group::ConsolidateKnowledge && view == View::Wiki)
     }
 
-    /// The major tab selected once the app shows `view`: this one when it
-    /// holds the page, else the first that does.
     /// Whether the second row offers "Back to code review": under Code
     /// Review, on any page but the review itself (its PDF Reader or
     /// Bibliography), which otherwise has no tab of its own to click back
@@ -101,6 +126,8 @@ impl Group {
         self == Group::CodeReview && view != View::CodeReview
     }
 
+    /// The major tab selected once the app shows `view`: this one when it
+    /// holds the page, else the first that does.
     pub(super) fn after(self, view: View) -> Group {
         if self.holds(view) {
             self
@@ -112,7 +139,7 @@ impl Group {
 
 /// The page last shown under each major tab (#858).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) struct LastPages([View; 3]);
+pub(super) struct LastPages([View; 5]);
 
 impl Default for LastPages {
     /// Before a major tab has been visited, its page is its own.
@@ -124,9 +151,11 @@ impl Default for LastPages {
 impl LastPages {
     fn slot(group: Group) -> usize {
         match group {
-            Group::Mindmap => 0,
-            Group::CodeMap => 1,
-            Group::CodeReview => 2,
+            Group::ConsolidateKnowledge => 0,
+            Group::ReadLiterature => 1,
+            Group::CraftReport => 2,
+            Group::CodeMap => 3,
+            Group::CodeReview => 4,
         }
     }
 
@@ -155,36 +184,35 @@ mod tests {
     use super::*;
 
     /// Methodology (#858): the maintainer's case, step by step. A PDF is
-    /// open under Mindmap; Code Review is clicked; Mindmap is clicked
-    /// again. Pass: the return lands on the PDF Reader, not the mindmap
-    /// canvas; a second click on Mindmap goes to the canvas; a tab never
+    /// open under Read Literature; Code Review is clicked; Read Literature
+    /// is clicked again. Pass: the return lands on the page left there (a
+    /// digitiser), a second click goes to the tab's own page; a tab never
     /// visited opens on its own page; Code Review remembers its own last
-    /// page separately (the Bibliography under it); and a page a tab does
-    /// not hold is never remembered under it.
+    /// page separately; a page a tab does not hold is never remembered
+    /// under it.
     ///
-    /// Result (2026-10-13): as stated.
+    /// Result (2026-12-16, re-run for the #2103 layout): as stated.
     #[test]
     fn a_major_tab_returns_to_its_last_page() {
         let mut last = LastPages::default();
         for g in Group::ALL {
             assert_eq!(last.on_click(Group::CodeMap, g), g.main(), "{g:?} not visited yet");
         }
-        last.note(Group::Mindmap, View::PdfReader);
-        assert_eq!(last.on_click(Group::Mindmap, Group::CodeReview), View::CodeReview);
+        last.note(Group::ReadLiterature, View::Digitiser);
+        assert_eq!(last.on_click(Group::ReadLiterature, Group::CodeReview), View::CodeReview);
         last.note(Group::CodeReview, View::CodeReview);
-        assert_eq!(last.on_click(Group::CodeReview, Group::Mindmap), View::PdfReader, "the PDF is still there");
-        assert_eq!(last.on_click(Group::Mindmap, Group::Mindmap), View::Mindmap, "a second click reaches the canvas");
-        // Code Review keeps its own last page, apart from Mindmap's.
+        assert_eq!(last.on_click(Group::CodeReview, Group::ReadLiterature), View::Digitiser, "still there");
+        assert_eq!(last.on_click(Group::ReadLiterature, Group::ReadLiterature), View::PdfReader, "a second click reaches the reader");
         last.note(Group::CodeReview, View::Bibliography);
-        last.note(Group::Mindmap, View::Wiki);
-        assert_eq!(last.on_click(Group::Mindmap, Group::CodeReview), View::Bibliography);
-        assert_eq!(last.on_click(Group::CodeReview, Group::Mindmap), View::Wiki);
-        // Code Map does not hold the Wiki: noting it there changes nothing.
-        last.note(Group::CodeMap, View::Wiki);
-        assert_eq!(last.on_click(Group::Mindmap, Group::CodeMap), View::CodeMap);
+        last.note(Group::ConsolidateKnowledge, View::AdvancedGit);
+        assert_eq!(last.on_click(Group::ConsolidateKnowledge, Group::CodeReview), View::Bibliography);
+        assert_eq!(last.on_click(Group::CodeReview, Group::ConsolidateKnowledge), View::AdvancedGit);
+        // Code Map does not hold the reader: noting it there changes nothing.
+        last.note(Group::CodeMap, View::PdfReader);
+        assert_eq!(last.on_click(Group::ConsolidateKnowledge, Group::CodeMap), View::CodeMap);
     }
 
-    const EVERY_VIEW: [View; 12] = [
+    const EVERY_VIEW: [View; 14] = [
         View::Home,
         View::Wiki,
         View::Digitiser,
@@ -197,58 +225,63 @@ mod tests {
         View::AdvancedGit,
         View::CodeMap,
         View::CodeReview,
+        View::CraftReport,
+        View::PeerReview,
     ];
 
-    /// The layout the maintainer asked for (2026-10-12): Mindmap holds the
-    /// literature pages, Code Map holds only itself, Code Review holds only
-    /// itself, the PDF Reader and the Bibliography. Every page is under
-    /// some major tab, so none is unreachable.
+    /// The layout the maintainer asked for (#2103, 2026-12-16): five major
+    /// tabs in order; their second rows; no Home or Wiki tab; every page
+    /// under some major tab, so none is unreachable (the Wiki only as a
+    /// page already open).
     #[test]
-    fn the_three_major_tabs_hold_the_pages_asked_for() {
+    fn the_major_tabs_hold_the_pages_asked_for() {
         let labels = |g: Group| g.sub_tabs().iter().map(|(_, l)| *l).collect::<Vec<_>>();
         assert_eq!(
-            labels(Group::Mindmap),
-            [
-                "Home",
-                "Wiki",
-                "Repository management",
-                "Digitiser",
-                "Table Digitiser",
-                "PDF Reader",
-                "Kvim Editor",
-                "Bibliography"
-            ]
+            Group::ALL.map(Group::label),
+            ["Consolidate Knowledge", "Read Literature", "Craft Report", "Code Map", "Code Review"]
         );
+        assert_eq!(labels(Group::ConsolidateKnowledge), ["Open library", "Repository management"]);
+        assert_eq!(labels(Group::ReadLiterature), ["Graph Digitiser", "Table Digitiser", "Kvim Editor"]);
+        // ~~["Bibliography"]~~ CHANGED 2026-12-16 (#2125).
+        assert_eq!(labels(Group::CraftReport), ["Home", "Peer Review", "Bibliography"]);
         assert!(labels(Group::CodeMap).is_empty());
         assert_eq!(labels(Group::CodeReview), ["PDF Reader", "Bibliography"]);
+        assert_eq!(Group::ReadLiterature.main(), View::PdfReader, "the reader is Read Literature's own page");
+        for g in Group::ALL {
+            // No global Home or Wiki tab; Craft Report's own Home is its
+            // All Reports page (#2125).
+            assert!(!labels(g).iter().any(|l| *l == "Wiki"), "{g:?}");
+            assert!(g == Group::CraftReport || !labels(g).contains(&"Home"), "{g:?}");
+        }
         for v in EVERY_VIEW {
             assert!(Group::ALL.iter().any(|g| g.holds(v)), "{v:?} is under no major tab");
         }
-        assert!(!Group::CodeMap.holds(View::PdfReader) && !Group::CodeReview.holds(View::Wiki));
     }
 
-    /// A page shared by two major tabs keeps the one it was opened from; a
-    /// page the selected tab does not hold moves to its own.
     /// "Back to code review" shows on the PDF Reader and the Bibliography
-    /// under Code Review, and nowhere else: not on the review itself, and
-    /// not on the same two pages under Mindmap.
+    /// under Code Review, and nowhere else.
     #[test]
     fn back_to_code_review_is_offered_only_away_from_it() {
         assert!(Group::CodeReview.offers_back_to_code_review(View::PdfReader));
         assert!(Group::CodeReview.offers_back_to_code_review(View::Bibliography));
         assert!(!Group::CodeReview.offers_back_to_code_review(View::CodeReview));
-        assert!(!Group::Mindmap.offers_back_to_code_review(View::PdfReader));
+        assert!(!Group::ReadLiterature.offers_back_to_code_review(View::PdfReader));
         assert!(!Group::CodeMap.offers_back_to_code_review(View::CodeMap));
     }
 
+    /// A page shared by two major tabs keeps the one it was opened from; a
+    /// page the selected tab does not hold moves to its own.
     #[test]
     fn the_major_tab_follows_the_page() {
         assert_eq!(Group::CodeReview.after(View::PdfReader), Group::CodeReview);
-        assert_eq!(Group::Mindmap.after(View::PdfReader), Group::Mindmap);
-        assert_eq!(Group::CodeMap.after(View::PdfReader), Group::Mindmap);
-        assert_eq!(Group::CodeReview.after(View::Wiki), Group::Mindmap);
-        assert_eq!(Group::Mindmap.after(View::CodeReview), Group::CodeReview);
+        assert_eq!(Group::ReadLiterature.after(View::PdfReader), Group::ReadLiterature);
+        assert_eq!(Group::CodeMap.after(View::PdfReader), Group::ReadLiterature);
+        assert_eq!(Group::CodeReview.after(View::Wiki), Group::ConsolidateKnowledge);
+        assert_eq!(Group::ConsolidateKnowledge.after(View::CodeReview), Group::CodeReview);
         assert_eq!(Group::CodeReview.after(View::CodeMap), Group::CodeMap);
-        assert_eq!(Group::CodeMap.after(View::PlotSetup), Group::Mindmap);
+        assert_eq!(Group::CodeMap.after(View::PlotSetup), Group::ReadLiterature);
+        assert_eq!(Group::CodeReview.after(View::Bibliography), Group::CodeReview);
+        assert_eq!(Group::ReadLiterature.after(View::Bibliography), Group::CraftReport);
+        assert_eq!(Group::ReadLiterature.after(View::Mindmap), Group::ConsolidateKnowledge);
     }
 }

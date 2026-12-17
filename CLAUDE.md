@@ -15,9 +15,9 @@ exactly as if it were here.
 | committing (token trailers) or merging `develop` → `main` (historian report) | [`docs/claude-md/accounting-and-historian.md`](docs/claude-md/accounting-and-historian.md) |
 | writing or editing any `README.md` or markdown with math | [`docs/claude-md/markdown-format.md`](docs/claude-md/markdown-format.md) |
 | adding or changing a public API; judging a crate's maturity; the Haiku API test | [`docs/claude-md/api-design-and-maturity.md`](docs/claude-md/api-design-and-maturity.md) |
-| asked for a "bookkeeping pass"; regenerating `docs/<crate>-api.md`; tempted to write Python for docs/accounting | [`docs/claude-md/bookkeeping-and-api-docs.md`](docs/claude-md/bookkeeping-and-api-docs.md) |
+| asked for a "bookkeeping pass"; ~~regenerating `docs/<crate>-api.md`~~ (mirrors retired 2026-12-15, gh:#2120); tempted to write Python for docs/accounting | [`docs/claude-md/bookkeeping-and-api-docs.md`](docs/claude-md/bookkeeping-and-api-docs.md) |
 | writing Rust (enums not `dyn`, no `Box`, no lifetimes, `Arc<RwLock>`, explicit `match` on `Result`) | [`docs/claude-md/rust-design-rules.md`](docs/claude-md/rust-design-rules.md) |
-| looking up a crate, or changing a dependency (`burn`, BLAS, versions) | [`docs/claude-md/members-and-dependencies.md`](docs/claude-md/members-and-dependencies.md) |
+| looking up a crate, or changing a dependency (`burn`, BLAS, versions) | [`docs/claude-md/members-and-dependencies.md`](docs/claude-md/members-and-dependencies.md); one version of every dependency is a HARD RULE in [`AGENTS.md`](AGENTS.md#one-version-of-every-dependency-workspace-wide-hard-rule) (2026-12-17) |
 | adding a dependency, test or example (Android/Termux, wasm), or a deep file path (170-char cap) | [`docs/claude-md/portability-android-wasm-paths.md`](docs/claude-md/portability-android-wasm-paths.md) |
 | writing a slow test, or touching CI (`long-tests` tiers, TUAS parallel runs) | [`docs/claude-md/long-tests-and-ci.md`](docs/claude-md/long-tests-and-ci.md) |
 | building an egui simulator (headless mode is mandatory) | [`crates/outram-park-digital-twin-engine/CLAUDE.md`](crates/outram-park-digital-twin-engine/CLAUDE.md) |
@@ -246,9 +246,12 @@ two radiative legs, it gives **234.5 kW — +13.9 % against the published
 figure, derived and not fitted**. Calibrating an effective axial length until
 it matched exactly was considered and rejected by the maintainer. ~~The +13.9 %
 is now a real gate that can fail~~ **CORRECTED 2026-11-03:** the gated value
-has been **254.0 kW, +23.3 %** since 2026-09-28, after later changes to the
-chain; read from `examples/htgr_sim_v1/physics/decay_heat_removal.rs`, not
-re-run. The lesson is unchanged: it is a real gate that can fail; the previous
+~~has been **254.0 kW, +23.3 %** since 2026-09-28~~ was 254.0 kW, +23.3 %
+from 2026-09-28, after later changes to the chain; **CORRECTED 2026-12-01
+(gh:#208):** ~~**236.0 kW, +14.6 %**~~ 236.0 kW, +14.6 % since the reflector was resolved into
+radial rings, measured by the normal suite; **CORRECTED 2026-12-01 (gh:#2034):**
+**226.0 kW, +9.7 %** since the bed-to-wall leg takes the Kirchhoff mean of the
+bed conductivity (its sign predicted before the change, its size not). The lesson is unchanged: it is a real gate that can fail; the previous
 exact agreement could not. Also note that Hu et al.'s 206 kW is an input to
 their pre-test analysis, cited from an unpublished 2003 INET report, not a
 measurement. See `crates/outram-park-digital-twin-engine/CLAUDE.md`.
@@ -383,6 +386,14 @@ it depends on have concrete V&V at the unit-test level. The full rule, with
 what it does and does not cover, is in [`AGENTS.md`](AGENTS.md#no-regression-pins-until-there-is-concrete-vv-at-unit-test-level-hard-rule)
 (moved there the same day, maintainer: "Move to agents md pls").
 
+### Tests that must not regress (HARD RULE)
+
+**Maintainer, 2026-12-14.** Behaviour a maintainer or contributor has fixed
+and asked to stay fixed is pinned by named tests, listed in the crate's
+`AGENTS.md` under "Behaviour that must not regress". A failing one means the
+change is wrong: never edit, loosen, ignore or delete it. Full rule in
+[`AGENTS.md`](AGENTS.md#tests-that-must-not-regress-hard-rule).
+
 ## Search the workspace before building anything (HARD RULE)
 
 **Before attempting a solution — and before briefing an agent on one — scan
@@ -396,7 +407,7 @@ as much as to writing it. A brief that names an approach without first
 checking what exists is the same defect one level up: the agent follows it
 competently and produces a duplicate.
 
-**Why it needs to be a rule.** This workspace is ~~48~~ ~~**49** (bugis added 2026-11-02)~~ ~~**50** (punggol added 2026-11-20)~~ **51** (kembangan added 2026-11-22) crates, many of them ports
+**Why it needs to be a rule.** This workspace is ~~48~~ ~~**49** (bugis added 2026-11-02)~~ ~~**50** (punggol added 2026-11-20)~~ ~~**51** (kembangan added 2026-11-22)~~ ~~**52** (kovan-core added 2026-12-15)~~ ~~**53** (kovan-notes added 2026-12-15)~~ **54** (kovan-review added 2026-12-15) crates, many of them ports
 of mature codes. The prior is **"this probably exists already"**, not "this
 needs writing". On 2026-08-12 alone, five separate pieces of work were
 specified before checking, and **every one turned out to be already present** —
@@ -442,7 +453,7 @@ problem; it is a false statement that the next reader — human or agent — wil
 act on.
 
 **Why this is a hard rule and not a courtesy.** This workspace's docs are the
-primary interface to ~~48~~ ~~**49** (bugis added 2026-11-02)~~ ~~**50** (punggol added 2026-11-20)~~ **51** (kembangan added 2026-11-22) crates that no one can hold in their head, and the
+primary interface to ~~48~~ ~~**49** (bugis added 2026-11-02)~~ ~~**50** (punggol added 2026-11-20)~~ ~~**51** (kembangan added 2026-11-22)~~ ~~**52** (kovan-core added 2026-12-15)~~ ~~**53** (kovan-notes added 2026-12-15)~~ **54** (kovan-review added 2026-12-15) crates that no one can hold in their head, and the
 search-before-building rule above *depends on them being true*. A stale
 "missing" claim is the worst kind, because it causes exactly the duplication
 this file exists to prevent: an agent reads "no model exists", believes it,
@@ -455,9 +466,12 @@ claim holds now — **re-check the claim, never trust the stamp.**
 
 **How to comply:**
 
-- **Correct it where it lives**, including the generated
+- **Correct it where it lives**~~, including the generated
   `docs/<crate>-api.md` mirror if the source doc comment changed
-  (`kovan-cli api-docs <crate>`).
+  (`kovan-cli api-docs <crate>`)~~. **RETIRED 2026-12-15** (maintainer, gh:#2120): the generated
+  Markdown API mirrors and `kovan-cli api-docs` are gone; rustdoc
+  (`cargo doc --release -p <crate> --no-deps`) and kovan's code map read
+  the doc comments directly, so the comment is the only copy to fix.
 - **Strike through rather than delete** when the claim shaped a decision —
   `~~old claim~~ **CORRECTED <date>** — new position`. The history is why a
   reader can trust the correction; a silent edit looks like the doc was always
@@ -719,8 +733,9 @@ wraps on purpose (LCG/PCG state, hashes) must use `wrapping_*` or
 Table and protocol: the `[profile.release]` comment in the root `Cargo.toml`.
 
 **Historical records stay as they were run**
-(`verification_and_validation/generated/`, `debug_markdowns/`, the
-`docs/<crate>-api.md` mirrors, the V&V logs). Fix the instruction, never the
+(`verification_and_validation/generated/`, `debug_markdowns/`, ~~the
+`docs/<crate>-api.md` mirrors~~ (retired and removed 2026-12-15, gh:#2120;
+git history keeps them), the V&V logs). Fix the instruction, never the
 receipt.
 
 ### Every function an agent writes or changes is reached by a test (HARD RULE)
@@ -922,7 +937,7 @@ Several crates that used to live as independent GitHub repositories under
 `github.com/theodoreOnzGit` are now consolidated here under `crates/` and are
 built, tested, and published from this single repository.
 
-~~**47 member crates**~~ ~~**48 member crates** (`kovan-web` added 2026-10-06).~~ ~~**49 member crates** (bugis added 2026-11-02).~~ ~~**50 member crates** (`punggol` added 2026-11-20, gh:#1391/#976).~~ **51 member crates** (`kembangan` added 2026-11-22, gh:#1699). ~~All GPL-3.0 except the whole kovan family (`kovan`, `kovan-web`, and since 2026-10-07 `kovan-common`, `kovan-literature`, `kovan-discovery`, `kovan-semantics`, `kovan-metrics`, `kovan-codegen`) and, since 2026-10-05, `dhoby-ghaut`, which depends on `kovan` (all AGPL-3.0-only).~~ **CORRECTED 2026-10-20 (gh:#973, maintainer direction): 43 of the 48 are now `AGPL-3.0-only`**, and the root `[workspace.package]` default is too. ~~**Five are HELD at `GPL-3.0-only` by an explicit `license` field** until their third-party authors' consent is recorded on gh:#973 — `bedok`, `raffles`, `tampines`, `tampines-steam-tables`, `tuas_boussinesq_solver`. **Most FILES still carry a GPL-3.0 SPDX header and must keep it**: a translation of a copyleft upstream (OpenFOAM, GSL, cfMesh, DWSIM, FLEXPART, Blender, RustBCA, PFLOTRAN, MOOSE/PRISMS, Moltres, the Octave control package) cannot be relicensed, so 18 crates — PETIR among them — convey as **AGPL combined works under GPLv3 §13 / AGPLv3 §13** and ship `LICENSE.GPL-3.0` beside `LICENSE`. The per-crate record, with the published versions each crate grandfathers, is [`docs/relicensing-agpl-2026-10-20.md`](docs/relicensing-agpl-2026-10-20.md).~~ **CORRECTED AGAIN 2026-10-20 (maintainer: "All crates AGPLv3"): all 48 are `AGPL-3.0-only`**; `tuas_boussinesq_solver`, `tampines` and `tampines-steam-tables` convey as combined works with `LICENSE.GPL-3.0`. Record: `docs/relicensing-agpl-2026-10-20.md`. The roster,
+~~**47 member crates**~~ ~~**48 member crates** (`kovan-web` added 2026-10-06).~~ ~~**49 member crates** (bugis added 2026-11-02).~~ ~~**50 member crates** (`punggol` added 2026-11-20, gh:#1391/#976).~~ ~~**51 member crates** (`kembangan` added 2026-11-22, gh:#1699).~~ ~~**52 member crates** (`kovan-core` added 2026-12-15, gh:#2119).~~ ~~**53 member crates** (`kovan-notes` added 2026-12-15, gh:#2098).~~ **54 member crates** (`kovan-review` added 2026-12-15, gh:#2098). ~~All GPL-3.0 except the whole kovan family (`kovan`, `kovan-web`, and since 2026-10-07 `kovan-common`, `kovan-literature`, `kovan-discovery`, `kovan-semantics`, `kovan-metrics`, `kovan-codegen`) and, since 2026-10-05, `dhoby-ghaut`, which depends on `kovan` (all AGPL-3.0-only).~~ **CORRECTED 2026-10-20 (gh:#973, maintainer direction): 43 of the 48 are now `AGPL-3.0-only`**, and the root `[workspace.package]` default is too. ~~**Five are HELD at `GPL-3.0-only` by an explicit `license` field** until their third-party authors' consent is recorded on gh:#973 — `bedok`, `raffles`, `tampines`, `tampines-steam-tables`, `tuas_boussinesq_solver`. **Most FILES still carry a GPL-3.0 SPDX header and must keep it**: a translation of a copyleft upstream (OpenFOAM, GSL, cfMesh, DWSIM, FLEXPART, Blender, RustBCA, PFLOTRAN, MOOSE/PRISMS, Moltres, the Octave control package) cannot be relicensed, so 18 crates — PETIR among them — convey as **AGPL combined works under GPLv3 §13 / AGPLv3 §13** and ship `LICENSE.GPL-3.0` beside `LICENSE`. The per-crate record, with the published versions each crate grandfathers, is [`docs/relicensing-agpl-2026-10-20.md`](docs/relicensing-agpl-2026-10-20.md).~~ **CORRECTED AGAIN 2026-10-20 (maintainer: "All crates AGPLv3"): all 48 are `AGPL-3.0-only`**; `tuas_boussinesq_solver`, `tampines` and `tampines-steam-tables` convey as combined works with `LICENSE.GPL-3.0`. Record: `docs/relicensing-agpl-2026-10-20.md`. The roster,
 maturity marks, internal dependency edges and the dependency policy (all
 versions in the root `[workspace.dependencies]`) are in
 [`docs/claude-md/members-and-dependencies.md`](docs/claude-md/members-and-dependencies.md).

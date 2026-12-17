@@ -63,7 +63,7 @@ fn mat() -> Material {
             nuclide_idx: 0,
             atom_density: N_DENS,
         }],
-        temperature: TEMP_K,
+        temperature_kelvin: TEMP_K,
     }
 }
 

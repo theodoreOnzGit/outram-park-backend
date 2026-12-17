@@ -2,6 +2,15 @@
 
 Guidance for Claude Code (and other AI assistants) working in this repository.
 
+## GUI style guide (HARD RULE, 2026-12-16)
+
+This crate's GUI follows the workspace GUI style guide in
+[`crates/bugis/AGENTS.md`](../bugis/AGENTS.md) ("GUI style guide: BUGIS is
+the central GUI library"), which binds here in full (maintainer: "every gui
+crate should use BUGIS"). Take colours from `bugis::Theme`, sizes and
+controls from `bugis::style` (never a literal font size), and shared
+widgets from bugis; extend bugis rather than styling a view locally.
+
 ## Project overview
 
 ## Maturity: DECLARED MATURE (2026-09-05)
@@ -110,7 +119,7 @@ on a bare-metal target by `scripts/check-nostd.sh` (CI job `no-std` in
 cargo build --release                           # build the library
 cargo test --release --lib                      # unit/verification tests (938 test fns; see the note below)
 cargo test --release <name>                     # run a subset by substring match
-cargo run --release --example fhr_sim_v1        # earlier FHR educational simulator (fhr_sim_v2 moved to ~~crates/tampines/examples/~~ crates/nee_soon/examples/, CORRECTED 2026-11-05)
+# ~~cargo run --release --example fhr_sim_v1~~  REMOVED 2026-12-14 (gh:#2087); FHR simulators: -p outram-park-digital-twin-engine --example hand-coded-fhr-sim-v2 (ground truth) / fhr_sim_v2 (agentic)
 ```
 
 **No system BLAS is needed.** ~~This crate's `[dependencies]` are only `approx`,

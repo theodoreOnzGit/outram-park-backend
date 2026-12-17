@@ -1,0 +1,16 @@
+<simulation>
+  <control><duration>15</duration><startmonth>1</startmonth><startyear>2000</startyear></control>
+  <archetypes><spec><lib>cycamore</lib><name>Source</name></spec><spec><lib>cycamore</lib><name>Sink</name></spec><spec><lib>cycamore</lib><name>Storage</name></spec><spec><lib>cycamore</lib><name>Mixer</name></spec><spec><lib>cycamore</lib><name>Conversion</name></spec><spec><lib>agents</lib><name>NullRegion</name></spec><spec><lib>agents</lib><name>NullInst</name></spec></archetypes>
+  <facility><name>S1</name><config><Source><outcommod>a1</outcommod><outrecipe>A</outrecipe><throughput>2</throughput></Source></config></facility>
+  <facility><name>S2</name><config><Source><outcommod>a2</outcommod><outrecipe>B</outrecipe><throughput>5</throughput></Source></config></facility>
+  <facility><name>S3</name><config><Source><outcommod>c</outcommod><outrecipe>C</outrecipe></Source></config></facility>
+  <facility><name>S4</name><config><Source><outcommod>d</outcommod><outrecipe>A</outrecipe><throughput>1</throughput></Source></config></facility>
+  <facility><name>M</name><config><Mixer><in_streams><stream><info><mixing_ratio>0.5</mixing_ratio><buf_size>8</buf_size></info><commodities><item><commodity>a1</commodity><pref>2</pref></item><item><commodity>a2</commodity><pref>1</pref></item></commodities></stream><stream><info><mixing_ratio>0.3</mixing_ratio><buf_size>5</buf_size></info><commodities><item><commodity>c</commodity><pref>1</pref></item></commodities></stream><stream><info><mixing_ratio>0.2</mixing_ratio><buf_size>3</buf_size></info><commodities><item><commodity>d</commodity><pref>1</pref></item></commodities></stream></in_streams><out_commod>mox</out_commod></Mixer></config></facility>
+  <facility><name>K</name><config><Sink><in_commods><val>mox</val></in_commods><capacity>100</capacity></Sink></config></facility>
+  <region><name>R</name><config><NullRegion/></config>
+    <institution><name>I</name><initialfacilitylist><entry><prototype>S1</prototype><number>1</number></entry><entry><prototype>S2</prototype><number>1</number></entry><entry><prototype>S3</prototype><number>1</number></entry><entry><prototype>S4</prototype><number>1</number></entry><entry><prototype>M</prototype><number>1</number></entry><entry><prototype>K</prototype><number>1</number></entry></initialfacilitylist><config><NullInst/></config></institution>
+  </region>
+  <recipe><name>A</name><basis>mass</basis><nuclide><id>U235</id><comp>0.04</comp></nuclide><nuclide><id>U238</id><comp>0.96</comp></nuclide></recipe>
+  <recipe><name>B</name><basis>mass</basis><nuclide><id>U235</id><comp>0.2</comp></nuclide><nuclide><id>U238</id><comp>0.8</comp></nuclide></recipe>
+  <recipe><name>C</name><basis>mass</basis><nuclide><id>Pu239</id><comp>0.7</comp></nuclide><nuclide><id>Pu240</id><comp>0.3</comp></nuclide></recipe>
+</simulation>

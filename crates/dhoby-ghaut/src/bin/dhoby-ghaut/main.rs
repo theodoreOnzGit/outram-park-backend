@@ -21,7 +21,7 @@
 //! cargo run --release -p dhoby-ghaut --bin dhoby-ghaut -- --scan-endf ~/ENDF-B-VIII.0
 //! cargo run --release -p dhoby-ghaut --bin dhoby-ghaut -- --render-review out_dir
 //! cargo run --release -p dhoby-ghaut --bin dhoby-ghaut -- --headless-multiphysics \
-//!     --case mgxs_case_dir [--boundary face|cell|zero] [--n-cell 30 --th-cell 15] \
+//!     --case mgxs_case_dir [--boundary face|cell|zero] [--n-cell 20 --th-cell 15] \
 //!     [--rings 40 --axial 200] [--isothermal-k-only] [--out out_dir] \
 //!     [--diagnostic-bed-sigma-scale 0.61 (pre-gh:#598 data only; superseded)]
 //! cargo run --release -p dhoby-ghaut --bin dhoby-ghaut -- --headless-multiphysics \
@@ -225,12 +225,15 @@ fn main() -> Result<(), String> {
             Some("carved") => outram_park_fork_cfmesh::pipeline::TetSource::CarvedCentroid,
             Some(o) => return Err(format!("--tets {o}: tetgen or carved")),
         };
-        // `--boundaries fitted` (default: body-fitted region interfaces) or
-        // `--boundaries centroid` (cells assigned by centroid, stair-stepped).
+        // `--boundaries ami` (default: each region meshed on its own, joined
+        // by cyclicAMI pairs), `--boundaries fitted` (the conforming
+        // ablation: one TetGen run, interfaces shared) or `--boundaries
+        // centroid` (cells assigned by centroid, stair-stepped).
         let boundaries = match arg("--boundaries").as_deref() {
-            None | Some("fitted") => crate::meshing::ChtBoundaries::Fitted,
+            None | Some("ami") => crate::meshing::ChtBoundaries::Ami,
+            Some("fitted") => crate::meshing::ChtBoundaries::Fitted,
             Some("centroid") => crate::meshing::ChtBoundaries::Centroid,
-            Some(o) => return Err(format!("--boundaries {o}: fitted or centroid")),
+            Some(o) => return Err(format!("--boundaries {o}: ami, fitted or centroid")),
         };
         // `--no-snap`: leave the boundary on the faceted surface (the
         // ablation; by default it is snapped onto the true cylinders).
@@ -618,6 +621,17 @@ mod headless {
         let csv = crate::meshing::summary_csv(&built.set);
         std::fs::write(out.join("meshes.csv"), &csv).map_err(|e| e.to_string())?;
         println!("{csv}");
+        // What each mesh's build did (regions, layers, snapping, AMI pairs).
+        let mut notes = String::new();
+        for m in &built.set.meshes {
+            notes.push_str(&format!("## {}\n\n", m.role.name()));
+            for n in &m.notes {
+                notes.push_str(&format!("- {n}\n"));
+            }
+            notes.push('\n');
+        }
+        std::fs::write(out.join("mesh_notes.md"), &notes).map_err(|e| e.to_string())?;
+        eprintln!("wrote {}", out.join("mesh_notes.md").display());
         let Some(mplan) = mgxs else { return Ok(()) };
         let core = engine_core(&mut engine, r).ok_or("no core")?;
         let nm = &built.meshes[dhoby_ghaut::workbench::meshes::MeshRole::Neutronics.index()];
@@ -802,7 +816,9 @@ mod tests {
     ///   two in-core regions; the neutronics map covers the TH and structural
     ///   meshes to ≥ 99 %; a constant maps to itself on every covered cell;
     ///   a power density mapped neutronics → TH keeps its integral over the
-    ///   overlap to 1e-4 (the TH cells' coverage by the neutronics mesh).
+    ///   overlap to ~~1e-4~~ `(1 - coverage) q_max / q_min` (the TH cells'
+    ///   coverage by the neutronics mesh; CORRECTED 2026-11-27, see the
+    ///   assertion).
     /// - **Results (2026-10-05, default sizes, `--headless-mesh`).** 14 041 /
     ///   20 952 / 94 392 cells; volumes −1.24 % / −1.29 % / −0.91 % against
     ///   exact; N → TH covers 99.9999 %, N → S 99.70 %; 18 s on 16 threads.
@@ -861,11 +877,12 @@ mod tests {
             assert!(*n > 0, "{id} has cells");
             assert!((mv - fv).abs() < 1e-9 * fv, "{id}: meshed {mv} vs faceted {fv}");
         }
-        let names: Vec<&str> = m.patches.iter().map(|p| p.0.as_str()).collect();
-        assert_eq!(names, ["top", "bottom", "side"]);
+        let mut names: Vec<&str> = m.patches.iter().map(|p| p.0.as_str()).collect();
+        names.sort_unstable();
+        assert_eq!(names, ["bottom", "side", "top"]);
         assert!(m.interfaces.last().is_some_and(|i| i.1 > 0), "{:?}", m.interfaces);
         // Every vertex of every cell is in (the closure of) its region.
-        let t = m.map.rz_tiling(&d).expect("tiling");
+        let part = m.map.rz_partition(&d).expect("partition");
         let tol = 1e-6;
         // A facet is a chord: a point on the faceted cylinder of radius r
         // lies as close to the axis as r cos(pi / n_seg).
@@ -875,11 +892,9 @@ mod tests {
             for &v in m.mesh.cell_nodes(c) {
                 let p = m.mesh.points()[v];
                 let (rr, zz) = ((p[0] * p[0] + p[1] * p[1]).sqrt() * 100.0, p[2] * 100.0);
-                let ok = (0..t.nz()).any(|j| {
-                    (0..t.nr()).any(|i| {
-                        t.at(i, j) == g && rr >= t.r[i] * chord - tol && rr <= t.r[i + 1] + tol && zz >= t.z[j] - tol && zz <= t.z[j + 1] + tol
-                    })
-                });
+                // On the faceted surface a point may sit inside its true
+                // radius by the chord: try it at r and at r / cos(pi/n).
+                let ok = part.contains(g, rr, zz, tol) || part.contains(g, rr / chord, zz, tol);
                 assert!(ok, "cell {c} of {} has a vertex at r {rr}, z {zz}", m.map.regions[g].id);
             }
         }
@@ -927,6 +942,49 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// The default CHT mesh (2026-11-27, gh:#1862): each region meshed on
+    /// its own, snapped, joined by `cyclicAMI` pairs (40 cm, 16 segments).
+    /// Every region has cells and is within 1 % of its analytic round volume
+    /// (the 16-gon alone is −2.6 %); the outer patches are `top`, `bottom` and
+    /// `side`; every interface is a pair of patches named after its two
+    /// regions, written as `cyclicAMI` with each other as `neighbourPatch`;
+    /// the polyMesh and cellZones read back.
+    #[test]
+    fn the_ami_cht_mesh_joins_snapped_regions() {
+        let r = super::preset::htr10();
+        let mut engine = crate::engine::Engine::default();
+        let a = super::headless::assemble_for_test(&mut engine, &r).expect("assembly");
+        let d = crate::meshing::domain_from(&a);
+        let dir = std::env::temp_dir().join(format!("dhoby_ghaut_cht_ami_test_{}", std::process::id()));
+        let m = crate::meshing::build_cht(&d, 40.0, 16, crate::meshing::cht_tetgen(40.0), crate::meshing::ChtBoundaries::Ami, true, &dir).expect("ami cht mesh");
+        for (id, _, n, mv, ev) in &m.regions {
+            assert!(*n > 0, "{id} has cells");
+            let rel = mv / ev - 1.0;
+            assert!(rel.abs() < 0.01, "{id}: {rel:e}; notes {:#?}", m.notes);
+        }
+        assert!(!m.ami.is_empty());
+        // Every region dualled (2026-11-27: the single-region pipeline had
+        // skipped the solid's dual and kept 949 570 tetrahedra).
+        assert!(m.kinds.iter().all(|(k, _)| k != "Tet4"), "{:?}", m.kinds);
+        let names: Vec<&str> = m.patches.iter().map(|p| p.0.as_str()).collect();
+        for p in ["top", "bottom", "side"] {
+            assert!(names.contains(&p), "patch {p}: {names:?}");
+        }
+        let ids: Vec<&str> = m.map.regions.iter().map(|r| r.id.as_str()).collect();
+        for p in &m.ami {
+            assert!(names.contains(&p.a.as_str()) && names.contains(&p.b.as_str()));
+            assert!(ids.iter().any(|i| p.a.starts_with(&format!("{i}_to_"))) && ids.iter().any(|i| p.b.starts_with(&format!("{i}_to_"))), "{p:?}");
+        }
+        let text = std::fs::read_to_string(m.polymesh_dir.join("boundary")).expect("boundary");
+        assert_eq!(text.matches("cyclicAMI;").count(), 2 * m.ami.len());
+        let fv = outram_foam_appbuilder_lib::io::poly_mesh::read_poly_mesh(&m.polymesh_dir).expect("polyMesh reads back");
+        assert_eq!(fv.n_cells, m.mesh.n_cells());
+        let zones = outram_foam_appbuilder_lib::io::poly_mesh::read_cell_zones(&m.polymesh_dir).expect("cellZones read back");
+        assert_eq!(zones.iter().map(|z| z.cells.len()).sum::<usize>(), m.mesh.n_cells());
+        assert!(crate::meshing::cht_report(&m, 40.0, 16).contains("cyclicAMI pair"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     #[test]
     fn the_headless_meshes_hold_what_the_hand_off_promises() {
         use dhoby_ghaut::workbench::meshes::{MeshPlan, MeshRole};
@@ -950,6 +1008,12 @@ mod tests {
             let in_zones: usize = zones.iter().map(|z| z.cells.len()).sum();
             assert_eq!(in_zones, m.cells, "{:?}: every cell in exactly one zone", m.role);
         }
+        // The FV meshes are dualled in every region (no region left as
+        // tetrahedra, 2026-11-27).
+        for role in [MeshRole::Neutronics, MeshRole::ThermalHydraulics] {
+            let m = &b.meshes[role.index()];
+            assert!((0..m.n_cells()).all(|c| m.cell_kind(c) != outram_blender::unstructured::ElementKind::Tet4), "{role:?} has tetrahedra");
+        }
         let s = &b.meshes[MeshRole::Structural.index()];
         assert!((0..s.n_cells()).all(|c| s.cell_kind(c) == outram_blender::unstructured::ElementKind::Tet4));
         outram_blender::unstructured::convert::fem::to_fem_mesh(s).expect("structural -> farrer-park");
@@ -957,7 +1021,56 @@ mod tests {
         for p in ["inlet", "outlet", "cavity_wall", "bed_wall"] {
             assert!(th.patches.iter().any(|q| q.0 == p && q.1 > 0), "TH patch {p}");
         }
+        // Snapped (2026-11-26): every point of the TH mesh's side walls,
+        // layered or not, is on the true cylinder r = core radius to 1e-9 m
+        // (the dual was snapped before its layers grew, the surface again
+        // after), and the neutronics mesh's outer wall on r = r_outer.
+        let ro = d.r_outer / 100.0;
+        let rc = d.core_radius / 100.0;
+        let on_cylinder = |m: &outram_blender::unstructured::UnstructuredMesh, patch: &str, r: f64| {
+            let pt = m.patches().iter().find(|q| q.name == patch).expect("patch");
+            let mut n = 0;
+            for &f in &pt.faces {
+                for &v in m.face(f) {
+                    let x = m.points()[v];
+                    let rr = (x[0] * x[0] + x[1] * x[1]).sqrt();
+                    // Only the side wall (not the disc faces of the same patch).
+                    if (rr - r).abs() < 0.02 * r {
+                        assert!((rr - r).abs() < 1e-9, "{patch}: point at r {rr}, want {r}");
+                        n += 1;
+                    }
+                }
+            }
+            n
+        };
+        let thm = &b.meshes[MeshRole::ThermalHydraulics.index()];
+        assert!(on_cylinder(thm, "cavity_wall", rc) > 0 && on_cylinder(thm, "bed_wall", rc) > 0);
+        assert!(on_cylinder(&b.meshes[MeshRole::Neutronics.index()], "walls", ro) > 0);
+        assert_eq!(th.cell_type, dhoby_ghaut::workbench::meshes::CellType::TetDualWithLayers, "TH layers grew");
         assert!(th.regions.iter().all(|r| r.cells == 0 || plan.regions.regions[r.region].in_core));
+        // Fitted region boundaries (2026-11-26, maintainer: "always snap
+        // internal region boundaries"): every region a mesh holds has cells,
+        // and its meshed volume is within 1 % of its analytic round volume.
+        // A stair-stepped boundary missed the 10 cm cold-gas band by +90 %
+        // (the 2026-10-05 record); the inscribed 32-gon alone is -0.64 %,
+        // and snapping removes most of that.
+        for m in &b.set.meshes {
+            for r in &m.regions {
+                let id = &plan.regions.regions[r.region].id;
+                if r.exact_cm3 > 0.0 {
+                    assert!(r.cells > 0, "{:?}: {id} has no cells", m.role);
+                    let rel = r.mesh_cm3 / r.exact_cm3 - 1.0;
+                    assert!(rel.abs() < 0.01, "{:?}: {id} volume off by {rel:e}; notes {:#?}", m.role, m.notes);
+                } else {
+                    assert_eq!(r.cells, 0, "{:?}: {id} is outside this mesh's domain", m.role);
+                }
+            }
+            // Neutronics and TH: each region meshed alone and joined by
+            // cyclicAMI pairs (gh:#1862); structural: the conforming route.
+            let joined = m.notes.iter().any(|n| n.starts_with("AMI "));
+            let conforming = m.notes.iter().any(|n| n.contains("region boundaries fitted"));
+            assert!(if m.role == MeshRole::Structural { conforming } else { joined }, "{:?}: {:?}", m.role, m.notes);
+        }
         for to in [MeshRole::ThermalHydraulics, MeshRole::Structural] {
             let m = b.set.mapping(MeshRole::Neutronics, to).unwrap();
             assert!(m.to_coverage > 0.99, "N -> {to:?} covers {}", m.to_coverage);
@@ -985,7 +1098,20 @@ mod tests {
         // What the neutronics cells put into the TH domain: each source
         // value times its overlap volume with the TH mesh.
         let rhs: f64 = o.src_to_tgt.iter().enumerate().map(|(c, row)| q[c] * row.iter().map(|x| x.1).sum::<f64>()).sum();
-        assert!((lhs - rhs).abs() < 1e-4 * rhs.abs(), "power on TH {lhs} vs deposited {rhs}");
+        // ~~1e-4~~ (maintainer, 2026-11-27): the bound the normalised map
+        // itself implies. A TH cell only partly covered by the neutronics
+        // mesh takes the average of its covered part over its whole volume,
+        // so lhs - rhs = sum_t qt (vt - overlap_t) <= q_max (1 - coverage) V,
+        // against rhs >= q_min coverage V. The 1e-4 was set when the
+        // neutronics mesh had no interface at r = 90 cm (coverage 0.999999);
+        // with fitted region boundaries both meshes are snapped onto that
+        // cylinder with different tilings and ~0.4 mm slivers of the TH
+        // domain lie outside every neutronics cell (coverage 0.999235,
+        // measured 1.54e-4 against a bound of 7.7e-4, 2026-11-27).
+        let cov = b.set.mapping(MeshRole::Neutronics, MeshRole::ThermalHydraulics).unwrap().to_coverage;
+        let (qmin, qmax) = q.iter().fold((f64::MAX, f64::MIN), |a, &x| (a.0.min(x), a.1.max(x)));
+        let bound = (1.0 - cov) / cov * qmax / qmin + 1e-12;
+        assert!((lhs - rhs).abs() < bound * rhs.abs(), "power on TH {lhs} vs deposited {rhs}: off by {:e}, bound {bound:e}", (lhs - rhs).abs() / rhs.abs());
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

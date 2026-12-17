@@ -8,7 +8,7 @@
 //! mind-map concepts, as **data** for a later step to write.
 //!
 //! Nothing here writes a file or changes a kovan schema. The drafts use
-//! the vocabulary of `crates/kovan/src/relation.rs` (`RelationRecord`'s
+//! the vocabulary of `crates/kovan-notes/src/relation.rs` (`RelationRecord`'s
 //! `source`/`target`/`kind`, `RelationKind::as_str`) and `graph.rs`
 //! (`paper:<citekey>`, `collection:<path>`) spelled exactly, so a writer in
 //! the `kovan` crate can pass them straight to `relation::add_connection`
@@ -36,11 +36,11 @@ use super::relations::{
     REPLACED_ITEM_PREDICATE,
 };
 
-/// `RelationKind::RelatedTo.as_str()`: ~~in `crates/kovan/src/relation.rs`~~
+/// `RelationKind::RelatedTo.as_str()`: ~~in `crates/kovan-notes/src/relation.rs`~~
 /// **CORRECTED 2026-10-07** defined in `crates/kovan-common/src/artifact/relation.rs`
 /// since GitHub #764 (re-exported by `kovan::relation`).
 pub const KIND_RELATED_TO: &str = "related_to";
-/// `entity::UNSORTED` in `crates/kovan/src/entity.rs`.
+/// `entity::UNSORTED` in `crates/kovan-notes/src/entity.rs`.
 pub const UNSORTED: &str = "unsorted";
 
 /// A relation for `relation::add_connection(root, source, target, kind)`;
@@ -138,7 +138,7 @@ pub struct KovanMapping {
     pub skipped_trashed: Vec<String>,
 }
 
-/// kovan's `classify::slugify` (crates/kovan/src/classify.rs:145), ported
+/// kovan's `classify::slugify` (crates/kovan-notes/src/classify.rs:146), ported
 /// because it is `pub(crate)` there: lower-case ASCII alphanumerics, every
 /// other run one `-`, no leading/trailing `-`.
 pub fn slugify(text: &str) -> String {

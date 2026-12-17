@@ -2,6 +2,10 @@ schema_version = 1
 kind = "code_folder"
 crate = "dhoby-ghaut"
 dir = "crates/dhoby-ghaut/src/mc_demo/ugraphite"
+test_ids = [
+    "crates/dhoby-ghaut/src/mc_demo/ugraphite/mod.rs::histories_in_the_mixture_end_properly_and_thermalise",
+    "crates/dhoby-ghaut/src/mc_demo/ugraphite/mod.rs::the_cube_is_rung_twos_mixture_everywhere",
+]
 
 [module."mod.rs"]
 path = "crate::mc_demo::ugraphite"
@@ -339,3 +343,18 @@ item = "type"
 shape = "struct"
 hash = "sha256:97914223435a2604ee1c74e1e3f4dcc6889b63213560093113669883a9ce0360"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[test_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "full"
+passed = ["#1"]
+failed = []
+
+[targeted_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "targeted"
+passed = []
+failed = []
+targets = ["#0"]

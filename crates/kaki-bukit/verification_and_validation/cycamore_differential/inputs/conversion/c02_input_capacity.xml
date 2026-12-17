@@ -1,0 +1,13 @@
+<simulation>
+  <control><duration>12</duration><startmonth>1</startmonth><startyear>2000</startyear></control>
+  <archetypes><spec><lib>cycamore</lib><name>Source</name></spec><spec><lib>cycamore</lib><name>Sink</name></spec><spec><lib>cycamore</lib><name>Storage</name></spec><spec><lib>cycamore</lib><name>Mixer</name></spec><spec><lib>cycamore</lib><name>Conversion</name></spec><spec><lib>agents</lib><name>NullRegion</name></spec><spec><lib>agents</lib><name>NullInst</name></spec></archetypes>
+  <facility><name>S</name><config><Source><outcommod>u</outcommod><outrecipe>A</outrecipe><throughput>10</throughput></Source></config></facility>
+  <facility><name>C</name><config><Conversion><incommods><val>u</val></incommods><outcommod>uf6</outcommod><throughput>4</throughput><input_capacity>15</input_capacity></Conversion></config></facility>
+  <facility><name>K</name><config><Sink><in_commods><val>uf6</val></in_commods><capacity>100</capacity></Sink></config></facility>
+  <region><name>R</name><config><NullRegion/></config>
+    <institution><name>I</name><initialfacilitylist><entry><prototype>S</prototype><number>1</number></entry><entry><prototype>C</prototype><number>1</number></entry><entry><prototype>K</prototype><number>1</number></entry></initialfacilitylist><config><NullInst/></config></institution>
+  </region>
+  <recipe><name>A</name><basis>mass</basis><nuclide><id>U235</id><comp>0.04</comp></nuclide><nuclide><id>U238</id><comp>0.96</comp></nuclide></recipe>
+  <recipe><name>B</name><basis>mass</basis><nuclide><id>U235</id><comp>0.2</comp></nuclide><nuclide><id>U238</id><comp>0.8</comp></nuclide></recipe>
+  <recipe><name>C</name><basis>mass</basis><nuclide><id>Pu239</id><comp>0.7</comp></nuclide><nuclide><id>Pu240</id><comp>0.3</comp></nuclide></recipe>
+</simulation>

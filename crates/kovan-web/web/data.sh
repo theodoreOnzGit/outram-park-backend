@@ -17,8 +17,10 @@
 #   crates/kovan-web/web/data.sh --api-lists <out-data-dir> <api-dir>
 #                       # only api/<crate>.json, for a rustdoc built elsewhere
 #
-# BACKEND (#772, maintainer 2026-10-07): KOVAN_CALL_GRAPH_BACKEND=scip (the
-# default) or lsp. With scip, `rust-analyzer scip` indexes the whole
+# BACKEND (#772, maintainer 2026-10-07): KOVAN_CALL_GRAPH_BACKEND=~~scip (the
+# default)~~ mir (the default since 2026-12-08, GitHub #2065: callees from
+# stable rustc's MIR, one whole-workspace run, falling back loudly to scip
+# when the workspace does not compile), scip or lsp. With scip, `rust-analyzer scip` indexes the whole
 # workspace ONCE (about 4 min, about 16 GiB peak memory, measured
 # 2026-10-07; see crates/kovan/docs/call-graph-scip-vs-lsp.md) and every
 # crate's call graph is read from that index (`call-graph --scip`, 1 to 3 s
@@ -101,10 +103,10 @@ fi
 JOBS="${PAGES_JOBS:-3}"
 CACHE="${KOVAN_INDEX_CACHE:-$root/target/kovan-index}"
 BUDGET="${KOVAN_INDEX_BUDGET:-0}"
-BACKEND="${KOVAN_CALL_GRAPH_BACKEND:-scip}"
+BACKEND="${KOVAN_CALL_GRAPH_BACKEND:-mir}"
 case "$BACKEND" in
-  scip|lsp) ;;
-  *) echo "data.sh: KOVAN_CALL_GRAPH_BACKEND must be scip or lsp, not '$BACKEND'" >&2; exit 2 ;;
+  mir|scip|lsp) ;;
+  *) echo "data.sh: KOVAN_CALL_GRAPH_BACKEND must be mir, scip or lsp, not '$BACKEND'" >&2; exit 2 ;;
 esac
 SCIP_DIR="$root/target/kovan-scip"
 SCIP="$SCIP_DIR/index.scip"
@@ -224,14 +226,44 @@ rm -rf "$out"
 mkdir -p "$out/graph" "$out/api"
 "$kc" code-map --workspace . --format json -o "$out/code_map.json"
 
+# The compiler-derived call graph (GitHub #2065, default since 2026-12-08):
+# `kovan-cli call-graph --backend mir` generates (incrementally, in
+# target/kovan-mir) the MIR shards of three `cargo check` passes (the
+# default build, wasm32, every feature on) and builds the whole graph from
+# them in one run; it is written as one document per crate into the cache
+# so a later failure can fall back to it. If generation fails (the
+# workspace does not compile, the adapter's canary refuses this rustc),
+# that is said loudly and the SCIP backend below builds the graph instead.
+mir_ok=0
+if [[ "$BACKEND" == mir ]]; then
+  t_mir=$SECONDS
+  echo "data.sh: call graph from stable rustc's MIR ($(rustc --version))"
+  mkdir -p "$CACHE/mir"
+  if "$kc" call-graph --workspace . --backend mir -o "$CACHE/mir/workspace.json" > "$CACHE/mir/log.txt" 2>&1; then
+    mir_ok=1
+    echo "data.sh: compiler call graph built in $((SECONDS - t_mir)) s"
+    grep -E "^(mir-calls|call-graph: done)" "$CACHE/mir/log.txt" | sed 's/^/data.sh: /' || true
+  else
+    tail -n 30 "$CACHE/mir/log.txt" | sed 's/^/data.sh: mir: /' >&2
+    loud "compiler (MIR) call graph FAILED after $((SECONDS - t_mir)) s: building it with rust-analyzer's SCIP index instead"
+    BACKEND=scip
+  fi
+fi
+
 # The call graph. Cache layout before #772 was $CACHE/<crate>/; those
 # documents (schema 2 keys) can never match again, so they are dropped.
 mkdir -p "$CACHE/$BACKEND"
 for d in "$CACHE"/*/; do
-  case "$(basename "$d")" in lsp|scip) ;; *) rm -rf "$d" ;; esac
+  case "$(basename "$d")" in lsp|scip|mir) ;; *) rm -rf "$d" ;; esac
 done
-ra="$(ra_version)"
-[[ -n "$ra" ]] || ra="rust-analyzer missing"
+# The tool that built the graph, for this line: rustc for MIR. build.json's
+# `rust_analyzer` field is set again below, once the backend is final.
+if (( mir_ok )); then
+  ra="$(rustc --version)"
+else
+  ra="$(ra_version)"
+  [[ -n "$ra" ]] || ra="rust-analyzer missing"
+fi
 echo "data.sh: call graph backend $BACKEND, $ra"
 all_keys="$("$kc" call-graph-keys --workspace .)"
 want_hash="$(printf '%s\n' "$all_keys" | sha256sum | cut -d' ' -f1)"
@@ -248,7 +280,7 @@ if [[ "$ra" == "rust-analyzer missing" ]]; then
   indexer_ok=0
   loud "rust-analyzer not found: no crate can be re-indexed (rustup component add rust-analyzer)"
 fi
-while read -r c key; do
+while (( ! mir_ok )) && read -r c key; do
   [[ -z "$c" ]] && continue
   [[ -n "$wanted" && "$wanted" != *",$c,"* ]] && continue
   dir="$CACHE/$BACKEND/$c"
@@ -294,14 +326,28 @@ while read -r c key; do
   fi
   docs+=("$f")
 done <<< "$all_keys"
-echo "data.sh: call graph of ${#docs[@]} crates, $fresh re-indexed, $((SECONDS - t0)) s"
+if (( mir_ok )); then
+  docs=("$CACHE/mir/workspace.json")
+  fresh="$(printf '%s\n' "$all_keys" | grep -c . || true)"
+  ra="none (rustc MIR: $(rustc --version))"
+fi
+echo "data.sh: call graph of ${#docs[@]} document(s), $fresh crate(s) built from this commit, $((SECONDS - t0)) s"
 # The derived kovan.toml cache (GitHub #1776, #1780): tracked kovan.toml
 # files no longer carry callees / uses / most reached_by, and the stamp
 # states written with the split graph below are judged on them. Build the
 # cache from the SCIP index at hand (Pages: the merged partition index);
 # without one the states read "index out of date", said loudly.
 derived_scip="${KOVAN_SCIP_FROM:-$SCIP}"
-if [[ -f "$derived_scip" ]]; then
+if (( mir_ok )); then
+  t1=$SECONDS
+  # From the shards the graph was just built from (no second generation:
+  # cargo finds every compilation fresh).
+  if "$kc" index --workspace . --mir > "$CACHE/mir/index-derived.log" 2>&1; then
+    echo "data.sh: derived kovan.toml cache built from the compiler's MIR, $((SECONDS - t1)) s"
+  else
+    loud "derived kovan.toml cache NOT built (see $CACHE/mir/index-derived.log): stamp states read functions as index out of date"
+  fi
+elif [[ -f "$derived_scip" ]]; then
   t1=$SECONDS
   if "$kc" index --workspace . --scip "$derived_scip" > "$SCIP_DIR/index-derived.log" 2>&1; then
     echo "data.sh: derived kovan.toml cache built from $derived_scip, $((SECONDS - t1)) s"

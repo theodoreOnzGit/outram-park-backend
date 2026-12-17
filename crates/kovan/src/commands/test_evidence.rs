@@ -276,10 +276,11 @@ impl TargetedPlan {
 /// `None` when they have none. A reaching test no index lists as a test
 /// function stays a target but adds no filter: it is not run, so the
 /// engine sees it not run.
-pub fn targeted_plan(indexes: &[FolderIndex], pending: &BTreeSet<String>) -> Option<TargetedPlan> {
+pub fn targeted_plan<I: std::borrow::Borrow<FolderIndex>>(indexes: &[I], pending: &BTreeSet<String>) -> Option<TargetedPlan> {
     let mut targets: BTreeSet<String> = BTreeSet::new();
     let mut tests: BTreeMap<String, (String, String)> = BTreeMap::new();
     for idx in indexes {
+        let idx: &FolderIndex = idx.borrow();
         for (file, f) in idx.functions() {
             if pending.contains(&f.id) {
                 targets.extend(f.reached_by.iter().cloned());

@@ -5,7 +5,7 @@
 //! `ciet_educational_simulator_v2`'s "CSV" pages (e.g.
 //! `ciet_simulator_v2/app/panels_and_pages/heater_page.rs`'s
 //! `ciet_sim_heater_page_csv`) and `fhr_sim_v2`'s equivalent
-//! (`examples/fhr_sim_v2/app/graph_pages/mod.rs`) render a scrollable
+//! (`examples/fhr_sim_v3/app/graph_pages/mod.rs`) render a scrollable
 //! on-screen `ui.label(...)` of hand comma-joined text -- a copy-paste-from-
 //! screen affordance, not a logging pipeline. `htgr_sim_v1` has no CSV
 //! affordance of either kind.

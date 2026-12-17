@@ -77,7 +77,7 @@ fn main() {
         id: 70,
         name: "helium (empty)".into(),
         components: vec![],
-        temperature: TEMP_K,
+        temperature_kelvin: TEMP_K,
     });
     let z = zone_composition(22).unwrap();
     mats.push(Material {
@@ -93,7 +93,7 @@ fn main() {
             },
             ])
             .collect(),
-        temperature: TEMP_K,
+        temperature_kelvin: TEMP_K,
     });
 
     // Per-material S(a,b) (gh:#462, #1581). Audited 2026-11-14: the graphite

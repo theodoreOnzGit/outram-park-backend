@@ -1,6 +1,6 @@
 [package]
 name = "chem-eng-real-time-process-control-simulator"
-version = "0.2.7"
+version = "0.2.8"
 authors.workspace = true
 edition.workspace = true
 # NOTE: relicensed from Apache-2.0 to GPL-3.0-only on 2026-08-11 by maintainer
@@ -35,13 +35,27 @@ row = 0
 topic = "utility"
 maturity = 2
 
+# Both the legacy (v0.1.1, the dissertation code) and the agentic copies
+# (wrappers over petir::transfer_fn) carry the level-4 rating (maintainer,
+# 2026-12-15, gh:#2082: "both"). Before #2082 split them these named
+# `alpha_nightly::` and `beta_testing::` directly.
 [[package.metadata.kovan.maturity_modules]]
-module = "alpha_nightly::stable_transfer_functions"
+module = "legacy::alpha_nightly::stable_transfer_functions"
 level = 4
 why = "transfer functions verified against Scilab in the maintainer's PhD dissertation (maintainer, 2026-10-06)"
 
 [[package.metadata.kovan.maturity_modules]]
-module = "beta_testing::stable_transfer_functions"
+module = "legacy::beta_testing::stable_transfer_functions"
+level = 4
+why = "transfer functions verified against Scilab in the maintainer's PhD dissertation (maintainer, 2026-10-06)"
+
+[[package.metadata.kovan.maturity_modules]]
+module = "agentic::alpha_nightly::stable_transfer_functions"
+level = 4
+why = "transfer functions verified against Scilab in the maintainer's PhD dissertation (maintainer, 2026-10-06)"
+
+[[package.metadata.kovan.maturity_modules]]
+module = "agentic::beta_testing::stable_transfer_functions"
 level = 4
 why = "transfer functions verified against Scilab in the maintainer's PhD dissertation (maintainer, 2026-10-06)"
 

@@ -779,7 +779,7 @@ mod tests {
                     atom_density: b,
                 },
             ],
-            temperature: TEMP,
+            temperature_kelvin: TEMP,
         };
         let mats = vec![mat(1, 4.4994e-2, 2.4984e-3), mat(2, 1.0e-4, 4.7e-2)];
         let sph = |r: f64, bc| {

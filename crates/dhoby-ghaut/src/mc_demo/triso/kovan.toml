@@ -2,6 +2,12 @@ schema_version = 1
 kind = "code_folder"
 crate = "dhoby-ghaut"
 dir = "crates/dhoby-ghaut/src/mc_demo/triso"
+test_ids = [
+    "crates/dhoby-ghaut/src/mc_demo/tests.rs::stripping_covariances_changes_nothing_transport_reads",
+    "crates/dhoby-ghaut/src/mc_demo/tests.rs::the_engine_thread_runs_the_headless_sequence",
+    "crates/dhoby-ghaut/src/mc_demo/tests.rs::the_headless_run_is_deterministic",
+    "crates/dhoby-ghaut/src/mc_demo/tests.rs::the_headless_run_matches_the_committed_fixture",
+]
 
 [module."mod.rs"]
 path = "crate::mc_demo::triso"
@@ -318,3 +324,28 @@ name = "headless_csv"
 qual = "headless_csv"
 hash = "sha256:2d73f464513505430e3135e1515e94b862413b445ca5b06633a1c8fd6b1ac619"
 doc_hash = "sha256:c85eba13364ca86d27490298166d78d157d78531e63b8ef23fcfc0827a3cbe20"
+
+[test_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "full"
+passed = []
+failed = []
+
+[targeted_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "targeted"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+]
+failed = []
+targets = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+]

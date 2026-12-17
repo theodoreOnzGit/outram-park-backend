@@ -167,6 +167,17 @@ pub struct DigitisedPoint {
     pub y_px: Option<f64>,
     /// How the point came to be.
     pub origin: PointOrigin,
+    /// Which freehand stroke drew this point (GitHub #2141, #2142), numbered
+    /// from 1 within its series in the order the strokes were drawn; `None`
+    /// for a point not drawn freehand. Consecutive points of one stroke are
+    /// joined by its ink; erasing a point in the middle of a stroke splits
+    /// it in two, so the ink never bridges the gap.
+    ///
+    /// Additive (maintainer approval, #2142: "Add the additional field"):
+    /// a record without it loads with `None`, and a point without one is
+    /// written exactly as before, so [`DATASET_SCHEMA_VERSION`] stays 1.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stroke: Option<u32>,
 }
 
 /// Record of the automatic pass that produced the auto-traced points: the
@@ -279,6 +290,7 @@ impl DigitisedDataset {
                     x_px: Some(p.x_px),
                     y_px: Some(p.y_px),
                     origin: PointOrigin::AutoTraced,
+                    stroke: None,
                 }
             })
             .collect();
@@ -484,7 +496,7 @@ impl DigitisedDataset {
                 .filter(|n| !n.trim().is_empty())
                 .unwrap_or_else(|| format!("series-{}", i + 1));
             let name = Self::csv_field(&name, "series");
-            for pt in &d.points {
+            for pt in d.csv_order().into_iter().map(|i| &d.points[i]) {
                 let _ = writeln!(s, "{name},{},{}", pt.x, pt.y);
             }
         }
@@ -503,6 +515,34 @@ impl DigitisedDataset {
         } else {
             l.to_string()
         }
+    }
+
+    /// The order every CSV export writes the points in: by x value,
+    /// ascending, points with equal x in their stored order (maintainer,
+    /// 2026-12-17: "Csv should be arranged by x coordinates by default, so
+    /// opening it in libre office produces the right curve shape").
+    ///
+    /// The dataset itself keeps the order the points were made in, which
+    /// for a freehand stroke is drawing order; the JSON export and
+    /// [`Self::freehand_record`] carry that.
+    ///
+    /// ~~The rows were written in stored order.~~ **CHANGED 2026-12-17:**
+    /// hand-placed and snapped points were already stored by pixel column,
+    /// so their CSV is unchanged unless the x axis runs right to left
+    /// (values falling with the column), whose rows now come out reversed.
+    pub fn csv_order(&self) -> Vec<usize> {
+        let mut order: Vec<usize> = (0..self.points.len()).collect();
+        order.sort_by(|&a, &b| self.points[a].x.total_cmp(&self.points[b].x));
+        order
+    }
+
+    /// The `[extraction]` record of this series' freehand strokes, one
+    /// token per CSV row in [`Self::csv_order`]
+    /// ([`crate::digitiser::freehand::record`]); `None` when no point was
+    /// drawn freehand.
+    pub fn freehand_record(&self) -> Option<String> {
+        let strokes: Vec<Option<u32>> = self.points.iter().map(|p| p.stroke).collect();
+        crate::digitiser::freehand::record(&strokes, &self.csv_order())
     }
 
     pub fn to_csv_data_only(&self) -> String {
@@ -530,7 +570,7 @@ impl DigitisedDataset {
             field(&self.x_label, "x"),
             field(&self.y_label, "y")
         );
-        for p in &self.points {
+        for p in self.csv_order().into_iter().map(|i| &self.points[i]) {
             let _ = writeln!(s, "{},{}", p.x, p.y);
         }
         s
@@ -597,6 +637,9 @@ impl DigitisedDataset {
                     Some(format!("reviewed by {by} at {at} via {interface:?}"))
                 }
             },
+            // One series' record; the save path records every series on
+            // the figure (`DigitiseApp::save_into_project`).
+            freehand: self.freehand_record().map(|r| vec![r]),
         }
     }
 
@@ -691,40 +734,10 @@ pub fn xy_uncertainty_interval(
     }
 }
 
-/// Current UTC time as an ISO 8601 string (`YYYY-MM-DDTHH:MM:SSZ`), from the
-/// system clock and pure `std` (no chrono dependency). Used by the binaries
-/// to stamp `digitised_at` / review times; pass an explicit string instead
-/// when reproducible output is needed (the CLI's `--timestamp` flag).
-pub fn utc_now_iso8601() -> String {
-    let secs = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0);
-    let days = (secs / 86_400) as i64;
-    let tod = secs % 86_400;
-    let (y, m, d) = civil_from_days(days);
-    format!(
-        "{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}Z",
-        tod / 3600,
-        (tod % 3600) / 60,
-        tod % 60
-    )
-}
-
-/// Gregorian calendar date from days since 1970-01-01 (Howard Hinnant's
-/// `civil_from_days` algorithm, exact over the full i64 range used here).
-fn civil_from_days(z: i64) -> (i64, u32, u32) {
-    let z = z + 719_468;
-    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
-    let doe = z - era * 146_097; // day of era [0, 146096]
-    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365; // year of era
-    let y = yoe + era * 400;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100); // day of year [0, 365]
-    let mp = (5 * doy + 2) / 153;
-    let d = (doy - (153 * mp + 2) / 5 + 1) as u32;
-    let m = if mp < 10 { mp + 3 } else { mp - 9 } as u32;
-    (if m <= 2 { y + 1 } else { y }, m, d)
-}
+/// Current UTC time as an ISO 8601 string (`YYYY-MM-DDTHH:MM:SSZ`). Moved
+/// to `kovan-notes` on 2026-12-15 (#2098), unchanged, since the notes layer
+/// stamps its records with it too.
+pub use kovan_notes::util::utc_now_iso8601;
 
 #[cfg(test)]
 mod tests {
@@ -797,6 +810,30 @@ mod tests {
         p.x = x;
         p.y = y;
         p
+    }
+
+    /// #2142's additive field: a record written before it loads, a point
+    /// with no stroke is written exactly as before, and a stroke number
+    /// survives the JSON round trip.
+    #[test]
+    fn a_stroke_number_is_additive_to_the_dataset_record() {
+        let plain = dataset();
+        let json = plain.to_json_string();
+        assert!(!json.contains("stroke"), "a point with no stroke writes no key");
+        match DigitisedDataset::from_json_str(&json) {
+            Ok(back) => assert_eq!(back, plain),
+            Err(e) => panic!("a record without strokes must load: {e}"),
+        }
+        let mut drawn = plain.clone();
+        drawn.points[0].stroke = Some(3);
+        let json = drawn.to_json_string();
+        assert!(json.contains("\"stroke\": 3"), "{json}");
+        match DigitisedDataset::from_json_str(&json) {
+            Ok(back) => assert_eq!(back.points[0].stroke, Some(3)),
+            Err(e) => panic!("{e}"),
+        }
+        // The CSV is still x and y only.
+        assert_eq!(drawn.to_csv_data_only(), plain.to_csv_data_only());
     }
 
     #[test]
@@ -995,10 +1032,7 @@ mod tests {
         // e.g. 2026-08-11T02:03:04Z
         assert_eq!(t.len(), 20, "got {t}");
         assert!(t.ends_with('Z') && t.chars().nth(10) == Some('T'));
-        // Sanity: the algorithm agrees with a known date (2026-08-11 is
-        // 20676 days after the epoch at 00:00:00 UTC).
-        assert_eq!(civil_from_days(20_676), (2026, 8, 11));
-        assert_eq!(civil_from_days(0), (1970, 1, 1));
+        // `civil_from_days` is tested where it moved, `kovan_notes::util`.
     }
 
     /// Several curves on one figure export as ONE long-form table with a

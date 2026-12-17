@@ -189,5 +189,5 @@ $kc call-graph-diff ws_lsp.json ws_scip.json --list 20
 
 The regression tests are `crates/kovan/tests/call_graph_scip.rs` (both
 backends on a throwaway workspace, with one case per category above), the
-unit tests in `crates/kovan/src/scip.rs`, and
+unit tests in `crates/kovan-review/src/scip.rs`, and
 `crates/kovan-common/src/call_graph/compare.rs`.

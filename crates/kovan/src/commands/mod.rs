@@ -16,32 +16,31 @@
 //! local twin plus a `From` conversion, matched exhaustively both ways.
 
 pub mod affected;
-pub mod agent_docs_gen;
-pub mod api_docs;
-pub mod call_graph;
+pub use kovan_review::commands::call_graph;
 pub mod ci;
 pub mod code_map;
-pub mod code_walk;
+pub use kovan_review::commands::code_walk;
 pub mod cost;
 pub mod discover;
 pub mod gen;
 pub mod historian;
-pub mod index;
-pub mod index_control;
-pub mod derived_cache;
-pub mod index_partition;
-pub mod scip_stack;
+pub use kovan_review::commands::index;
+pub use kovan_review::commands::index_control;
+pub use kovan_review::commands::derived_cache;
+pub use kovan_review::commands::index_partition;
+pub use kovan_review::commands::scip_stack;
 pub mod kloc;
 pub mod lit;
-pub mod lsp_daemon;
+pub use kovan_review::commands::lsp_daemon;
 pub mod methods;
+pub use kovan_review::commands::mir_calls;
 pub mod outline;
 pub mod project;
 pub mod references;
-pub mod review_ivv;
+pub use kovan_review::commands::review_ivv;
 pub mod scan;
 pub mod search;
-pub mod semq;
+pub use kovan_review::commands::semq;
 pub mod setup;
 pub mod skill_gen;
 pub mod slice;
@@ -49,7 +48,7 @@ pub mod symbols;
 /// `kovan-cli test` (GitHub #766).
 pub mod test_evidence;
 pub mod tokens;
-pub mod workspace;
+pub use kovan_review::commands::workspace;
 pub mod zotero;
 /// `kovan-cli zotero lookup` (GitHub #756).
 pub mod zotero_lookup;

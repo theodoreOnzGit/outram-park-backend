@@ -86,6 +86,18 @@ pub struct PlantControls {
 }
 
 impl PlantControls {
+    /// [`PlantControls::default`] with the rods `plant` opened at
+    /// ([`HtgrPlant::opening_rod_insertion`]; gh:#2033 stage 6): on the
+    /// one-node tier the GUI's rods, on the R-Z tier the insertion that
+    /// holds its cited opening power critical. The controls that hold the
+    /// opening.
+    pub fn opening_for(plant: &HtgrPlant) -> Self {
+        Self {
+            control_rod_insertion_fraction: plant.opening_rod_insertion(),
+            ..Self::default()
+        }
+    }
+
     /// Read the control fields out of a snapshot.
     ///
     /// A **migration shim**: the GUI still writes controls into `HtgrSnapshot`
@@ -205,12 +217,21 @@ pub struct PlantRuntime {
 }
 
 impl PlantRuntime {
-    /// A runtime holding a fresh plant at the default operating point.
+    /// A runtime holding a fresh **default** plant ([`HtgrPlant::new`]: the
+    /// R-Z core tier since gh:#2033 stage 6) at the controls it opened at
+    /// ([`PlantControls::opening_for`]).
     pub fn new() -> Self {
-        let controls = PlantControls::default();
+        Self::with_plant(HtgrPlant::new())
+    }
+
+    /// A runtime holding `plant` at the controls it opened at
+    /// ([`PlantControls::opening_for`]: the default controls with the
+    /// plant's opening rods; gh:#2033).
+    pub fn with_plant(plant: HtgrPlant) -> Self {
+        let controls = PlantControls::opening_for(&plant);
         let commands = controls.to_commands();
         Self {
-            plant: HtgrPlant::new(),
+            plant,
             controls,
             commands,
             completed_steps: 0,
@@ -360,12 +381,12 @@ mod tests {
     /// power by an order of magnitude 82 s in.
     #[test]
     fn default_controls_do_not_change_the_plants_initial_state() {
-        let fresh = HtgrPlant::new();
+        let fresh = HtgrPlant::new_one_node();
         let controls = PlantControls::default();
         assert_eq!(
             controls.rps_enabled,
             fresh.protection.is_enabled(),
-            "PlantControls::default() disagrees with HtgrPlant::new() on RPS arming"
+            "PlantControls::default() disagrees with HtgrPlant::new_one_node() on RPS arming"
         );
 
         let mut rt = PlantRuntime::new();

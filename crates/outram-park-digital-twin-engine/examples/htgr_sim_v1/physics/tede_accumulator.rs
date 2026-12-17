@@ -396,7 +396,7 @@ mod tests {
         use crate::physics::{HtgrPlant, PlantCommands, plant_timestep};
         use uom::si::time::second;
         let run = || {
-            let mut plant = HtgrPlant::new();
+            let mut plant = HtgrPlant::new_one_node();
             for _ in 0..40 {
                 plant.step(plant_timestep(), PlantCommands::default());
             }

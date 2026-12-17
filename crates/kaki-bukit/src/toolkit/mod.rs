@@ -29,10 +29,13 @@
 //! | [`commodity`] | `commodity.{h,cc}`, `commodity_producer.{h,cc}` | Named commodities, and who produces them at what capacity and cost |
 //! | [`symbolic`] | `symbolic_functions.{h,cc}` | Linear / exponential / piecewise demand curves |
 //! | [`position`] | `position.{h,cc}` | Latitude, longitude and great-circle distance |
+//! | [`commodity_recipe_context`] | `commodity_recipe_context.{h,cc}` | Which input commodity and recipe become which output, and which commodity each held resource came as |
+//! | [`matl_buy_policy`] | `matl_buy_policy.{h,cc}`, `.cycpp.h` | Requests that keep a buffer filled ((s,S), (R,Q), cumulative cap, active/dormant) |
+//! | [`matl_sell_policy`] | `matl_sell_policy.{h,cc}`, `.cycpp.h` | Bids that drain a buffer, optionally in quantized lots |
 //!
 //! # What is NOT here, and what comes next
 //!
-//! **`matl_buy_policy` and `matl_sell_policy` are the intended next step.**
+//! ~~**`matl_buy_policy` and `matl_sell_policy` are the intended next step.**
 //! They are the two pieces that turn a [`ResBuf`](res_buf::ResBuf) into a
 //! participant in the dynamic resource exchange — a buy policy posts requests
 //! to fill a buffer, a sell policy posts bids to drain one — and they are
@@ -40,17 +43,19 @@
 //! (`Agent::context()`, `Context::NewDatum`, trade callbacks) that is being
 //! built separately. Once an agent can be handed a context, those two files
 //! are the obvious next port and they slot straight onto [`res_buf`] and
-//! [`commodity`].
+//! [`commodity`].~~ **CORRECTED 2026-12-01 (gh:#2004):** both are ported, as
+//! components the owning archetype calls rather than registered traders; the
+//! random buying distributions are refused (see [`matl_buy_policy`]).
 //!
 //! Also not ported, with reasons:
 //!
 //! | Upstream | Why not |
 //! |---|---|
-//! | `res_manip.{h,cc}` (`Squash`, `ResCast`) | `ResCast` is C++ pointer down-casting that the [`Resource`](crate::resource::Resource) enum makes unnecessary. `Squash` needs [`AtomicMasses`](crate::composition::AtomicMasses) to absorb materials, which upstream reaches through a global PyNE table; see [`res_buf`] for how the split-pop path works without it. |
-//! | `building_manager`, `supply_demand_manager`, `commodity_producer_manager` | All are `Agent`-framework managers. |
+//! | `res_manip.{h,cc}` (`Squash`, `ResCast`) | `ResCast` is C++ pointer down-casting that the [`Resource`](crate::resource::Resource) enum makes unnecessary. ~~`Squash` needs [`AtomicMasses`](crate::composition::AtomicMasses) to absorb materials, which upstream reaches through a global PyNE table; see [`res_buf`] for how the split-pop path works without it.~~ **CORRECTED 2026-12-01:** `Squash` is ported, as [`res_buf::squash_all`] with the masses passed in, and compared against libcyclus (kernel differential, row G6). |
+//! | ~~`building_manager`,~~ `supply_demand_manager`, ~~`commodity_producer_manager`~~ | All are `Agent`-framework managers. **CORRECTED 2026-12-01:** `building_manager` and `commodity_producer_manager` are ported, in [`building_manager`]; `supply_demand_manager` has no toolkit module (`GrowthRegion` in `agents` carries what it needs). |
 //! | `symbolic_function_factories` | XML-input parsing for the function types in [`symbolic`]. There is no XML layer in this kernel; build the enums directly. |
 //! | `timeseries`, `infile_converters`, `*.cycpp.h` | Output recording and the C++ preprocessor's generated state, neither of which exists here. |
-//! | `agent_managed`, `commodity_recipe_context` | `Agent` framework. |
+//! | `agent_managed`, ~~`commodity_recipe_context`~~ | `Agent` framework. **CORRECTED 2026-12-01:** `commodity_recipe_context` is ported ([`commodity_recipe_context`]) with resources named by object id; only its database methods are not. |
 //!
 //! # Translation rules, applied here
 //!
@@ -66,9 +71,13 @@
 //! | `std::vector<ResBuf<Material>*>` | a borrowed slice passed per call |
 //! | thrown `ValueError` | [`Result<T>`](crate::error::Result) |
 
+pub mod building_manager;
 pub mod commodity;
+pub mod commodity_recipe_context;
 pub mod enrichment;
 pub mod mat_query;
+pub mod matl_buy_policy;
+pub mod matl_sell_policy;
 pub mod position;
 pub mod res_buf;
 pub mod symbolic;

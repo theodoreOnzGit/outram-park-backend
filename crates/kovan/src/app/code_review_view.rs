@@ -97,7 +97,7 @@ use kovan_common::review::signing::keystore::Keystore;
 use kovan_common::review::signing::session::{SessionStatus, SharedKeySession};
 use kovan_web::ui::HostRequest;
 
-use crate::code_review_data::{build, data_dir, data_state, BuildReport, DataState};
+use crate::code_review_data::{build_in_subprocess, data_dir, data_state, BuildReport, DataState};
 use crate::commands::index_control::{Progress, RunControl};
 use crate::stamping::commit_push::CommitPushJob;
 use super::review_mode_panel::PanelRequest;
@@ -126,10 +126,27 @@ struct Job {
     last: Progress,
 }
 
+/// The app's stamping context (#2122): the process's own,
+/// [`crate::stamping::KovanContext::shared`], never a fresh empty one,
+/// which is what a derived `Default` of the context would give.
+#[derive(Clone)]
+pub(crate) struct AppContext(pub(crate) crate::stamping::KovanContext);
+
+impl Default for AppContext {
+    fn default() -> Self {
+        Self(crate::stamping::KovanContext::shared())
+    }
+}
+
 /// The view's state; owned by the app.
 #[derive(Default)]
 pub(crate) struct CodeReviewView {
     workspace: Option<PathBuf>,
+    /// The stamping caches this app owns (#2122): the process's
+    /// [`crate::stamping::KovanContext::shared`], which the entry points
+    /// the view calls also use, so a refresh and the stamp dialog share one
+    /// evaluation (#2061). A workspace switch drops the old root's part.
+    context: AppContext,
     /// An entry to open as soon as the embedded UI exists
     /// ([`Self::open_entry`]).
     open_at: Option<String>,
@@ -235,7 +252,7 @@ fn start(workspace: PathBuf, force: bool) -> Job {
     std::thread::spawn(move || {
         let result = match data_state(&workspace) {
             DataState::Current if !force => Ok(None),
-            _ => build(&workspace, &worker_ctl).map(Some),
+            _ => build_in_subprocess(&workspace, &worker_ctl).map(Some),
         };
         if let Ok(mut s) = worker_slot.write() {
             *s = Some(result);
@@ -253,9 +270,15 @@ impl CodeReviewView {
     /// previous one; the new one's data is checked on the next frame shown.
     pub(crate) fn set_workspace(&mut self, workspace: Option<&Path>) {
         if self.workspace.as_deref() != workspace {
+            // The old workspace's stamping caches go with it (#2122, the
+            // #2060 memory concern); they are rebuilt if it is opened again.
+            if let Some(old) = &self.workspace {
+                self.context.0.forget_root(old);
+            }
             // The key session belongs to the app, not to the workspace.
             *self = Self {
                 workspace: workspace.map(Path::to_path_buf),
+                context: self.context.clone(),
                 key_session: self.key_session.clone(),
                 key_settings_loaded: self.key_settings_loaded,
                 key_status: self.key_status.take(),
@@ -284,11 +307,13 @@ impl CodeReviewView {
         self.open_at = Some(entry.to_string());
     }
 
-    /// An "Index fresh" of `dir` finished: rebuild its data now, in the
-    /// background, so the view is ready when it is opened.
+    /// An "Index fresh" of `dir` finished: mark this view's data stale so it
+    /// rebuilds lazily the next time the user opens Code Review, rather than
+    /// eagerly decoding the full SCIP index in the background.
     pub(crate) fn index_finished(&mut self, dir: &Path) {
         self.set_workspace(Some(dir));
-        self.rebuild(true);
+        self.checked = false;
+        self.review = None;
     }
 
     /// Push fresh stamp states into the embedded UI (after the stamp dialog
@@ -1093,6 +1118,32 @@ mod tests {
     /// display or a panic.
     ///
     /// Result (2026-10-10): passes.
+    /// Methodology (#2122 gate): the view shows fixture workspace A, whose
+    /// stamping caches are loaded through the entry point the view's
+    /// refresh uses (`stamping::load_workspace`, the shared context); the
+    /// view switches to B, then to nothing. Pass: the view's context is
+    /// the process's shared one; after the switch A holds nothing in any
+    /// cache; B's caches are dropped when the view leaves it too.
+    ///
+    /// Result (2026-12-16): passes.
+    #[test]
+    fn a_workspace_switch_drops_the_old_roots_caches() {
+        use crate::stamping::tests::Repo;
+        let (a, b) = (Repo::new(), Repo::new());
+        let mut v = CodeReviewView::default();
+        assert!(v.context.0.same_as(&crate::stamping::KovanContext::shared()));
+        v.set_workspace(Some(a.path()));
+        assert!(crate::stamping::load_workspace(a.path()).is_ok());
+        assert!(v.context.0.holds_root(a.path()));
+        v.set_workspace(Some(b.path()));
+        assert!(!v.context.0.holds_root(a.path()), "A's caches dropped");
+        assert!(crate::stamping::load_workspace(b.path()).is_ok());
+        assert!(v.context.0.holds_root(b.path()));
+        v.set_workspace(None);
+        assert!(!v.context.0.holds_root(b.path()), "B's caches dropped");
+        assert!(v.context.0.same_as(&crate::stamping::KovanContext::shared()), "the context is kept across switches");
+    }
+
     #[test]
     fn the_reconfirm_step_draws_the_callee_diff_headless() {
         use crate::stamping::flow::Step;
@@ -1217,6 +1268,7 @@ mod tests {
             previous_comments: String::new(),
             hash: String::new(),
             tentative_on: Vec::new(),
+            callees_from: None,
             no_concept: Some("other: a test".into()),
             suggested_architecture: None,
             concept: Some("concept:a/b".into()),
@@ -1314,6 +1366,7 @@ mod tests {
             previous_comments: String::new(),
             hash: String::new(),
             tentative_on: Vec::new(),
+            callees_from: None,
             no_concept: None,
             suggested_architecture: None,
             concept: None,
@@ -1650,5 +1703,213 @@ mod tests {
         v.load_states();
         let _ = ctx.run_ui(Default::default(), |ui| v.ui(ui));
         let _ = v.refresher.settle();
+    }
+
+    /// Draw frames of `v` until its stamp dialog leaves the preparing
+    /// steps, as the app does; (seconds to get there, slowest frame).
+    /// Panics when it never does.
+    fn frames_until_prepared(v: &mut CodeReviewView, ctx: &egui::Context, limit: std::time::Duration) -> (std::time::Duration, std::time::Duration) {
+        use crate::stamping::flow::Step;
+        let start = std::time::Instant::now();
+        let mut slowest = std::time::Duration::ZERO;
+        loop {
+            let frame = std::time::Instant::now();
+            let _ = ctx.run_ui(Default::default(), |ui| v.ui(ui));
+            slowest = slowest.max(frame.elapsed());
+            let step = match v.dialog.as_ref() {
+                Some(d) => d.step.clone(),
+                None => panic!("the dialog closed"),
+            };
+            if !matches!(step, Step::Loading | Step::Preparing | Step::PreparingReconfirm) {
+                return (start.elapsed(), slowest);
+            }
+            assert!(start.elapsed() < limit, "still {step:?} after {limit:?}");
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+    }
+
+    /// Methodology (GitHub #2061), headless: the Code Review tab as the app
+    /// builds it, with the app's own background refresher (the real
+    /// `stamp_states` runner), on the stamping fixture with a registered
+    /// key. A first refresh settles, then the review bar's Stamp opens the
+    /// dialog for `twice`, and frames are drawn (the dialog polls its
+    /// worker each frame) until it leaves "Checking the function at HEAD".
+    /// Pass: it reaches the wizard; the whole-workspace evaluation the
+    /// refresh kept is the one still kept afterwards (`Arc::ptr_eq`: the
+    /// check reused it instead of evaluating again); no frame took a
+    /// second (frames only poll; the work is on the worker).
+    ///
+    /// Result (2026-12-06): passes; the slowest frame is a few ms.
+    #[test]
+    fn the_stamp_dialog_reuses_the_refreshs_evaluation_headless() {
+        use crate::stamping::flow::Step;
+        use crate::stamping::refresh::{RefreshRunner, Refresher};
+        use crate::stamping::tests::{founder_key, Repo, LIB};
+        use kovan_common::review::signing::session::SessionClock;
+
+        let r = Repo::new();
+        let store = tempfile::tempdir().unwrap();
+        founder_key(&r, store.path());
+        let mut v = CodeReviewView {
+            workspace: Some(r.path().to_path_buf()),
+            review: Some(kovan_web::ui::CodeReview::new(
+                kovan_web::Mode::Desktop,
+                kovan_web::data::DataSource::Dir { data: r.path().to_path_buf(), workspace: r.path().to_path_buf() },
+            )),
+            checked: true,
+            keystore: Some(Keystore::at(store.path())),
+            refresher: Refresher::new(SessionClock::manual(), std::time::Duration::from_secs(1), RefreshRunner::StampStates),
+            ..CodeReviewView::default()
+        };
+        v.load_states();
+        let first = v.refresher.settle().expect("the first states");
+        v.set_stamps(first);
+        let kept = match crate::stamping::load_workspace(r.path()) {
+            Ok(ws) => crate::stamping::evaluate_loaded_shared(r.path(), &ws),
+            Err(e) => panic!("the fixture loads: {e}"),
+        };
+        v.open(HostRequest::Stamp(FunctionRef {
+            id: format!("{LIB}::twice"),
+            krate: "demo".into(),
+            file: LIB.into(),
+            name: "twice".into(),
+            callees: None,
+            lines: None,
+        }));
+        let ctx = egui::Context::default();
+        let (_, slowest) = frames_until_prepared(&mut v, &ctx, std::time::Duration::from_secs(120));
+        let d = v.dialog.as_ref().unwrap();
+        assert_eq!(d.step, Step::Wizard, "{:?}", d.error);
+        let still = match crate::stamping::load_workspace(r.path()) {
+            Ok(ws) => crate::stamping::evaluate_loaded_shared(r.path(), &ws),
+            Err(e) => panic!("the fixture loads: {e}"),
+        };
+        assert!(std::sync::Arc::ptr_eq(&kept, &still), "the dialog's check reused the refresh's evaluation");
+        assert!(slowest < std::time::Duration::from_secs(1), "a frame took {slowest:?}");
+        v.close_dialog();
+    }
+
+    /// Methodology (GitHub #2061), a headless benchmark of the Code Review
+    /// tab on a real workspace, ignored by default: `KOVAN_BENCH_ROOT` names
+    /// a clone it may commit into (it registers a throwaway reviewer key in
+    /// its `kovan_root.toml` and commits that). With the app's background
+    /// refresher, it opens the stamp dialog on a reviewed function whose
+    /// index entry is current, twice: (1) at once, while the first refresh
+    /// is still running (the worst case: both on the workers); (2) after
+    /// that refresh has settled (the usual case: its evaluation is kept).
+    /// The clone needs current index entries: run `kovan-cli index` in it, or
+    /// copy an indexed checkout's derived cache (`target/kovan/derived`,
+    /// #1776) into it. Without either, every function is "index out of
+    /// date" and the setup finds no target to stamp.
+    /// Each time it draws frames until the dialog leaves "Checking the
+    /// function at HEAD", and prints the time and the slowest frame.
+    ///
+    /// Run: `KOVAN_BENCH_ROOT=<clone> cargo test --release -p
+    /// knowledge-oriented-vv-analysis-for-nuclear-sciences-kovan --lib --
+    /// --ignored bench_stamp_dialog_on_a_real_workspace --nocapture`.
+    ///
+    /// Result (2026-12-06): see `crates/kovan/docs/stamping-refresh-speed.md`.
+    #[test]
+    #[ignore]
+    fn bench_stamp_dialog_on_a_real_workspace() {
+        use crate::stamping::refresh::{RefreshRunner, Refresher};
+        use kovan_common::review::signing::keystore::generate;
+        use kovan_common::review::signing::session::SessionClock;
+
+        let root = match std::env::var("KOVAN_BENCH_ROOT") {
+            Ok(r) => match dunce::canonicalize(&r) {
+                Ok(p) => p,
+                Err(e) => panic!("KOVAN_BENCH_ROOT={r}: {e}"),
+            },
+            Err(_) => {
+                eprintln!("KOVAN_BENCH_ROOT is not set: nothing to measure");
+                return;
+            }
+        };
+        let store = tempfile::tempdir().unwrap();
+        let ks = Keystore::at(store.path());
+        let today = crate::stamping::user_management::today();
+        // A reviewer of its own per run, so a second run registers anew.
+        let secs = match std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH) {
+            Ok(d) => d.as_secs(),
+            Err(_) => 0,
+        };
+        let (kf, _) = match generate(&format!("github:kovan-bench-{secs}"), "k1", &today, "bench passphrase, not a real one") {
+            Ok(k) => k,
+            Err(e) => panic!("a key: {e}"),
+        };
+        if let Err(e) = ks.save(&kf) {
+            panic!("the keystore: {e}");
+        }
+        if let Err(e) = crate::stamping::register_key(&root, &kf, Some("Bench"), &today) {
+            panic!("registering the bench key: {e}");
+        }
+        let git = |args: &[&str]| match crate::stamping::git::git(&root, args) {
+            Ok(o) => o,
+            Err(e) => panic!("git {args:?}: {e}"),
+        };
+        git(&["-c", "user.name=bench", "-c", "user.email=bench@example.org", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "bench key", "--", crate::stamping::ROOT_FILE]);
+        // Reviewed functions whose index entry is current, in two folders.
+        let ws = match crate::stamping::load_workspace(&root) {
+            Ok(ws) => ws,
+            Err(e) => panic!("the workspace loads: {e}"),
+        };
+        let reviewed: std::collections::BTreeSet<String> =
+            ws.reviews.values().flat_map(|m| m.doc.reviews().map(|r| r.function_id()).collect::<Vec<_>>()).collect();
+        let targets: Vec<FunctionRef> = ws
+            .indexes
+            .iter()
+            .flat_map(|idx| {
+                idx.functions()
+                    .filter(|(_, f)| reviewed.contains(&f.id) && !f.index_out_of_date)
+                    .map(|(file, f)| FunctionRef {
+                        id: crate::stamping::call_graph_id(idx, file, f),
+                        krate: idx.krate.clone(),
+                        file: idx.file_path(file),
+                        name: f.qual.clone(),
+                        callees: None,
+                        lines: None,
+                    })
+                    .collect::<Vec<_>>()
+            })
+            .take(2)
+            .collect();
+        assert_eq!(targets.len(), 2, "two reviewed functions with current index entries");
+        drop(ws);
+        let mut v = CodeReviewView {
+            workspace: Some(root.clone()),
+            review: Some(kovan_web::ui::CodeReview::new(
+                kovan_web::Mode::Desktop,
+                kovan_web::data::DataSource::Dir { data: root.clone(), workspace: root.clone() },
+            )),
+            checked: true,
+            keystore: Some(ks),
+            refresher: Refresher::new(SessionClock::manual(), std::time::Duration::from_secs(1), RefreshRunner::StampStates),
+            ..CodeReviewView::default()
+        };
+        let ctx = egui::Context::default();
+        let limit = std::time::Duration::from_secs(600);
+        v.load_states();
+        v.open(HostRequest::Stamp(targets[0].clone()));
+        let (took, slowest) = frames_until_prepared(&mut v, &ctx, limit);
+        let d = v.dialog.as_ref().unwrap();
+        eprintln!("{}: during the first refresh: {took:.2?} to {:?} (slowest frame {slowest:.2?}) {:?}", targets[0].id, d.step, d.error);
+        v.close_dialog();
+        // The frames above may already have taken the refresh's states, as
+        // the app does: draw until it is idle, then settle what is left.
+        let wait = std::time::Instant::now();
+        while v.refresher.busy() {
+            assert!(wait.elapsed() < limit, "the refresh never ended");
+            let _ = ctx.run_ui(Default::default(), |ui| v.ui(ui));
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        if let Some(states) = v.refresher.settle() {
+            v.set_stamps(states);
+        }
+        v.open(HostRequest::Stamp(targets[1].clone()));
+        let (took, slowest) = frames_until_prepared(&mut v, &ctx, limit);
+        let d = v.dialog.as_ref().unwrap();
+        eprintln!("{}: after the refresh settled: {took:.2?} to {:?} (slowest frame {slowest:.2?}) {:?}", targets[1].id, d.step, d.error);
+        v.close_dialog();
     }
 }

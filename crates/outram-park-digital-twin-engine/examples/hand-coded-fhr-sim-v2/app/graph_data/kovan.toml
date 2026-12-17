@@ -1,0 +1,78 @@
+schema_version = 1
+kind = "code_folder"
+crate = "outram-park-digital-twin-engine"
+dir = "crates/outram-park-digital-twin-engine/examples/hand-coded-fhr-sim-v2/app/graph_data"
+
+[module."mod.rs"]
+path = "example:hand-coded-fhr-sim-v2::app::graph_data"
+
+[[module."mod.rs".function]]
+id = "fn:8650c4b6af9731b5"
+name = "NUM_DATA_PTS_IN_PLOTS"
+qual = "NUM_DATA_PTS_IN_PLOTS"
+item = "const"
+shape = "const"
+hash = "sha256:13bbe99d34c046607a90b39b85332d1ef245e30c15fe4c866859c6e6edd6ccd0"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
+id = "fn:7e42901e049dc4d2"
+name = "PagePlotData"
+qual = "PagePlotData"
+item = "type"
+shape = "struct"
+hash = "sha256:01f06a4baa3b7311fddfb93a3c5cfcad2d357cf538c6053da4974970f79f2489"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
+id = "fn:3b8a758fe35c0a1f"
+name = "default"
+qual = "PagePlotData::default"
+hash = "sha256:fd95312ad93d0e1c277ccc14911081e7e14c190f51c884e9565528dcf8ce8da6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
+id = "fn:e3308a9b816fb2b9"
+name = "get_reactor_power_megawatts_vs_time_secs_vec"
+qual = "PagePlotData::get_reactor_power_megawatts_vs_time_secs_vec"
+hash = "sha256:568cecf5a5ae5da1e33f2369533993c6f171b751ccbf2968864f68b3668b5bf4"
+doc_hash = "sha256:d71a94e3984baac61100f7ef8a8795aa7fa4146295fdf8ed14042df122111e86"
+
+[[module."mod.rs".function]]
+id = "fn:2ec739f3e1810b99"
+name = "get_reactor_power_no_decay_heat_megawatts_vs_time_secs_vec"
+qual = "PagePlotData::get_reactor_power_no_decay_heat_megawatts_vs_time_secs_vec"
+hash = "sha256:ee798a48ce5e372cd3e8163fb87f5765a7e266aec6b8a88ccdcc8f5a5032f26a"
+doc_hash = "sha256:d71a94e3984baac61100f7ef8a8795aa7fa4146295fdf8ed14042df122111e86"
+
+[[module."mod.rs".function]]
+id = "fn:2c1c4b034be1d65d"
+name = "insert_reactor_power_data"
+qual = "PagePlotData::insert_reactor_power_data"
+hash = "sha256:19ec9ba0347fbd927b88781f0a7f31312c2f869322b9cb24d93de4144651f815"
+doc_hash = "sha256:d7bfd07a9138e65aa608dd7c46c5a9672e9614b1f941ca3c13e90f47d4983ec4"
+physical_interface = true
+
+[module."update.rs"]
+path = "example:hand-coded-fhr-sim-v2::app::graph_data::update"
+
+[[module."update.rs".function]]
+id = "fn:ee4d0a1acf4911db"
+name = "update_plot_from_fhr_state"
+qual = "FHRSimulatorApp::update_plot_from_fhr_state"
+hash = "sha256:b95f855636349c70f3a87871c9f856b11d44ece2dea8b2018624466f5b6201f5"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[test_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "full"
+passed = []
+failed = []
+
+[targeted_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "targeted"
+passed = []
+failed = []

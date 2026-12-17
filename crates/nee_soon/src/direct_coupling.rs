@@ -278,7 +278,7 @@ impl McGenFoamDirect {
         // thermal model's initial fuel temperature.
         let mut materials = materials;
         for m in materials.iter_mut() {
-            m.temperature = t0;
+            m.temperature_kelvin = t0;
         }
         Self {
             geometry,
@@ -414,7 +414,7 @@ impl McGenFoamDirect {
             //    record.
             self.settings.temperature_k = t_after;
             for m in self.materials.iter_mut() {
-                m.temperature = t_after;
+                m.temperature_kelvin = t_after;
             }
 
             let dk = history

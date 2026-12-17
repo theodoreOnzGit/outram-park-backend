@@ -9,6 +9,7 @@
 //! disclosed scope cut for this pass; the rename is a
 //! follow-up rename.
 
+use crate::entity::EntityFiles as _;
 use petir::mathf::RealMath;
 
 mod advanced_git_view;
@@ -17,6 +18,7 @@ mod bookmarks_menu;
 mod code_map_view;
 mod code_review_view;
 mod code_sync;
+mod craft_report;
 mod connection_picker;
 mod index_fresh_view;
 mod key_window;
@@ -24,6 +26,12 @@ mod need_you_view;
 mod box_handles;
 mod corpus_folder;
 mod download_progress_view;
+mod drop_import;
+mod file_picker;
+mod freehand_paint;
+mod ingest_prompt;
+mod digitiser_state;
+mod digitiser_view;
 mod csv_preview;
 mod gfm_preview;
 mod home;
@@ -36,7 +44,7 @@ mod user_management_view;
 mod workspace_test;
 mod single_test;
 #[cfg(test)]
-mod headless_shot;
+pub(crate) mod headless_shot;
 mod page_canvas;
 mod pdf_reader;
 mod pdf_search;
@@ -49,6 +57,8 @@ mod saved_digitisation;
 mod edit_digitisation_tests;
 #[cfg(test)]
 mod axes_lock_tests;
+#[cfg(test)]
+mod freehand_tests;
 mod series_select;
 mod setup;
 mod stamp_dialog;
@@ -56,13 +66,14 @@ mod tab_groups;
 mod table_digitiser;
 mod theme;
 pub(crate) use theme::navigation_style;
+/// Deprecated 2026-12-16 (#2103): no tab reaches the wiki; kept for links.
 mod wiki;
 
 use eframe::egui::{
     self, Color32, ComboBox, Key, PointerButton, Pos2, Rect, Sense, Stroke, TextureHandle,
     TextureOptions, Vec2,
 };
-use egui_file_dialog::FileDialog;
+use file_picker::{FileDialogTarget, FilePicker, PickedFile};
 
 use crate::entity::EntityConfig;
 use crate::session::PaperSession;
@@ -100,14 +111,18 @@ use crate::mindmap::{MindmapAction, MindmapState};
 /// `#[default]`, replacing the previous default of launching straight into
 /// `PdfReader`.~~ **CHANGED 2026-09-22 (epic #247):** `Mindmap` is the
 /// default, so Kovan opens on the built-in corpus map even with no folder;
-/// Home is where a folder is opened or created. `DigitiseApp::ui` auto-transitions `Home` -> `Wiki` the
-/// frame a root is opened/created (§8: "after opening a root, land in the
-/// Wiki, not the PDF reader"); the other variants stay reachable from the
+/// Home is where a folder is opened or created. `DigitiseApp::ui` auto-transitions ~~`Home` -> `Wiki`~~
+/// `Home` -> `Mindmap` (CHANGED 2026-12-16, #2103: the Wiki is deprecated) the
+/// frame a root is opened/created; the other variants stay reachable from the
 /// top bar exactly as before this redesign — removing them is `op-9vo6.25`
 /// (Research workspace)'s job, not this pass's.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 enum View {
     Home,
+    /// **Deprecated 2026-12-16 (#2103):** no tab or button reaches the
+    /// wiki any more (maintainer: "Forget the wiki now, deprecate"); the
+    /// Mindmap is where a library opens. The view and its module stay, so
+    /// a bookmark or a link to it still opens.
     Wiki,
     Digitiser,
     PdfReader,
@@ -141,94 +156,14 @@ enum View {
     /// The Code Review UI (`kovan-web`'s) over the Code Map view's
     /// workspace (GitHub #820); see [`code_review_view`].
     CodeReview,
-}
-
-/// Which action a pending file-dialog pick should feed into. One
-/// [`FileDialog`] instance is shared by every "open a file" button in this
-/// window (op-689u: "file picker for the digitiser (and PDF reader once it
-/// exists)") rather than one picker per action.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum FileDialogTarget {
-    /// Picked path becomes the digitiser's plot image ([`DigitiseApp::load_image`]).
-    Image,
-    /// Picked path is opened in the PDF reader ([`PdfReaderState::open`]).
-    Pdf,
-    /// Picked path becomes the dataset JSON export path (op-jtna).
-    JsonExport,
-    /// Picked path becomes the dataset CSV export path (op-jtna).
-    CsvExport,
-    /// Picked directory is opened (or discovered from) as a Kovan root
-    /// (op-9vo6.3, §2's "Open Kovan Folder…").
-    KovanRootOpen,
-    /// Picked directory becomes a new Kovan root (op-9vo6.3, §2's
-    /// "+ Create Kovan Folder…").
-    KovanRootCreate,
-    /// Picked file is previewed for ingestion into the open root
-    /// (op-9vo6.9, §22's "+ Ingest Literature").
-    PdfIngest,
-    /// Picked file is loaded into the `kopitiam-neovim`-backed editor
-    /// (op-9vo6.17). No extension filter — any text file is fair game for
-    /// a general-purpose text editor.
-    KvimFile,
-    /// Picked directory fills the setup dialog's Kovan-folder field (#255).
-    SetupFolder,
-    /// Picked directory fills the standard-corpus folder field (2026-10-06).
-    StandardCorpusFolder,
-    /// Picked directory is the workspace the Code Map view draws (#734).
-    CodeMapWorkspace,
-    /// Picked file is a `code_map.json` for the Code Map view (#734).
-    CodeMapJson,
-    /// Picked path is where the Code Review view's "Signing key" window
-    /// exports the chosen key's encrypted file (GitHub #1020).
-    KeyExport,
-    /// Picked file is a key file the "Signing key" window imports (#1020).
-    KeyImport,
-}
-
-impl FileDialogTarget {
-    /// Whether this target picks a directory (`pick_directory`) rather than
-    /// a file — see [`DigitiseApp::open_picker`].
-    fn is_directory(self) -> bool {
-        matches!(
-            self,
-            Self::KovanRootOpen
-                | Self::KovanRootCreate
-                | Self::SetupFolder
-                | Self::StandardCorpusFolder
-                | Self::CodeMapWorkspace
-        )
-    }
-
-    /// Whether this target opens an existing file (`pick_file`) or names a
-    /// new one to write (`save_file`) — see [`DigitiseApp::open_picker`].
-    /// Meaningless for a directory target; checked after `is_directory`.
-    fn is_save(self) -> bool {
-        matches!(
-            self,
-            Self::JsonExport | Self::CsvExport | Self::KeyExport
-        )
-    }
-
-    /// The file-filter name (matching one of the names registered on
-    /// [`FileDialog`] in [`DigitiseApp::default`]) this target should default
-    /// to, so "Open PDF…" doesn't come up filtered to "Images" and
-    /// vice versa (op-nje6). `None` for a directory target, which has no
-    /// file-extension filter to select.
-    fn default_filter(self) -> Option<&'static str> {
-        match self {
-            Self::Image => Some("Images"),
-            Self::Pdf | Self::PdfIngest => Some("PDF"),
-            Self::JsonExport | Self::CodeMapJson => Some("JSON"),
-            Self::CsvExport => Some("CSV"),
-            Self::KeyExport | Self::KeyImport => Some("Kovan key"),
-            Self::KovanRootOpen
-            | Self::KovanRootCreate
-            | Self::SetupFolder
-            | Self::StandardCorpusFolder
-            | Self::CodeMapWorkspace
-            | Self::KvimFile => None,
-        }
-    }
+    /// The Craft Report page (#2103): ~~the report-writing stages, each
+    /// "coming soon" until it is built, and the Bibliography~~ (CORRECTED
+    /// 2026-12-16: the stages are built) the All Reports homepage and the
+    /// open report's stages; its tab is "Home" (#2125).
+    CraftReport,
+    /// Craft Report's Peer Review workspace (#2125): Give Peer Review
+    /// (#2118) and Respond to Peer Review (#2117).
+    PeerReview,
 }
 
 /// What a click on the image currently means. Closed set, enum-dispatched.
@@ -241,7 +176,7 @@ impl FileDialogTarget {
 /// four lines now appear together as soon as an image loads (seeded at
 /// 10%/90% of the image extent — see [`DigitiseApp::load_image`]) and are
 /// draggable at any time, independent of `mode` — see
-/// [`DigitiseApp::ref_dragging`] and `image_panel`'s reference-line hit test.
+/// [`DigitiserState::ref_dragging`](digitiser_state::DigitiserState::ref_dragging) and `image_panel`'s reference-line hit test.
 /// This keeps the existing axis-aligned [`crate::digitiser::calibration::PlotCalibration`]
 /// model (columns for x, rows for y) as the default. A parallelogram/skewed
 /// variant for off-centre plots (op-vyb9) now also exists, selectable via
@@ -259,6 +194,13 @@ enum ClickMode {
     /// anymore. It will be manual, were i draw a line and it will be snapped
     /// to the curve after i let go of the mouse").
     DrawTrace,
+    /// Drag draws with a pen; letting go keeps the points of the drawn
+    /// trajectory itself, simplified within a declared tolerance, with no
+    /// snapping to the ink (GitHub #2141: "draw continuously over a
+    /// published curve using a coloured pen"). For dense, overlapping or
+    /// noisy curves where snapping picks the wrong line. See
+    /// [`crate::digitiser::freehand`].
+    Freehand,
     /// Click, or drag, removes points under the cursor (gh:#277).
     ///
     /// Right-click already deletes the nearest marker in **every** mode and
@@ -289,6 +231,16 @@ enum CalibrationShape {
 /// active-paper context" comment (op-sr4n). Constructed only by
 /// [`DigitiseApp::activate_paper`]; nothing else builds one, so there is
 /// exactly one place a paper becomes "the" active paper.
+/// An artifact to go to once its paper is on screen: step two of
+/// [`DigitiseApp::open_paper_then_artifact`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct PendingArtifact {
+    /// The paper the artifact is in (must still be the active paper).
+    citekey: String,
+    /// The artifact's `[kovan] id`.
+    artifact_id: String,
+}
+
 struct ActivePaper {
     session: PaperSession,
     /// The paper's source PDF, resolved from its `kovan.toml`
@@ -409,12 +361,21 @@ pub struct DigitiseApp {
     literature_finder: literature_list::LiteratureFinder,
     /// The document last opened in the reader, for the list's highlight.
     reader_path: Option<std::path::PathBuf>,
+    /// The reader page to return to after an ingest started from Page
+    /// context's **Ingest PDF** (#2131); the zoom is kept by the reader.
+    ingest_resume_page: Option<usize>,
     /// Browser-style back/forward history over every page (#242) -- see
     /// [`nav`].
     history: crate::navigation::NavHistory<nav::AppLocation>,
     theme: GuiTheme,
-    file_dialog: FileDialog,
-    file_dialog_target: Option<FileDialogTarget>,
+    /// The reader's UI scale (#2129), made on the first frame (it needs
+    /// the context) and remembered outside the research library.
+    ui_scale: Option<bugis::ui_scale::UiScale>,
+    /// The Kovan folder the Mindmap last saw open (#1900).
+    mindmap_root_seen: Option<std::path::PathBuf>,
+    /// The one file picker and the action its pending pick feeds (#2097),
+    /// see [`file_picker`].
+    file_picker: FilePicker,
     // Kovan root startup/landing screens (op-9vo6.3/.8, GitHub issue #35 §2/§8)
     home: HomeState,
     wiki: Option<WikiState>,
@@ -432,16 +393,20 @@ pub struct DigitiseApp {
     /// [`Self::activate_paper`]; consumed by every paper-aware view instead
     /// of each independently prompting for a root/path.
     active_paper: Option<ActivePaper>,
+    /// Step two of opening an artifact from the Mindmap: the paper it is in
+    /// has been opened (step one), and this artifact is gone to once the
+    /// reader has drawn that paper ([`Self::load_pending_artifact`]).
+    pending_artifact: Option<PendingArtifact>,
     /// The shared knowledge state (op-dkll) — `None` until the first
     /// [`DigitiseApp::refresh_knowledge`] call, which happens as soon as a
     /// root opens (same place `self.wiki` is first constructed).
     workspace: Option<WorkspaceKnowledge>,
-    /// A just-opened PDF that is not yet part of the open Kovan library,
-    /// awaiting an Ingest/Skip decision (op-9sc7, GH issue #35 2026-09-01
-    /// 05:22: "opening new pdfs, kovan should ask if you want to ingest
-    /// it"). Absolute path, as a `String` to match [`FileDialogTarget`]'s
-    /// own picked-path convention.
-    pending_ingest_prompt: Option<String>,
+    /// The "Ingest this PDF?" prompt for a just-opened PDF outside the
+    /// open library (op-9sc7), see [`ingest_prompt`].
+    ingest_prompt: ingest_prompt::IngestPrompt,
+    /// PDFs dropped on the window, waiting to be opened and offered for
+    /// ingest one at a time (#2092), see [`drop_import`].
+    drops: drop_import::DropQueue,
     /// "Always ingest automatically" (op-9sc7's own "checkbox to
     /// auto-ingest opened pdfs") — when on, a newly opened PDF outside the
     /// library is ingested immediately with no prompt, using its own
@@ -451,6 +416,8 @@ pub struct DigitiseApp {
     pdf_reader: PdfReaderState,
     // bibliography (op-9vml, migrated onto KovanRoot by op-9r26)
     bibliography: BibliographyState,
+    /// The Craft Report page and Give Peer Review (#2105–#2118).
+    craft: craft_report::CraftReportState,
     // table digitiser (op-hnhp)
     table_digitiser: TableDigitiserState,
     /// Whether the PDF reader is currently in the table digitiser's
@@ -463,136 +430,18 @@ pub struct DigitiseApp {
     /// annotation / CSV / `.bib` save (GH issue #35 2026-09-02). `None`
     /// until the first frame with a root open.
     repo_save_fingerprint: Option<RepoSaveFingerprint>,
-    // image
-    image_path: String,
-    raster: Option<PlotRaster>,
-    texture: Option<TextureHandle>,
-    zoom: f32,
-    // calibration input
-    mode: ClickMode,
-    ref_px: [Option<f64>; 4], // x1, x2 (columns); y1, y2 (rows)
-    ref_val: [String; 4],
-    /// Which of the four reference lines (indices into `ref_px`/`ref_val`,
-    /// same order) is currently being dragged, if any — op-zfnh's persistent
-    /// draggable box. `None` when the pointer isn't holding a reference line.
-    ref_dragging: Option<usize>,
-    /// Which corner of the reference box (as `(x_index, y_index)` into
-    /// `ref_px`/`ref_val`) is currently being dragged, if any — corner-drag
-    /// support for GitHub issue #30's "I also want to be able to drag
-    /// corners of the box for the digitiser ui to adjust the min and max x
-    /// and y" (op-zfnh's original persistent box only let each of the four
-    /// *lines* be dragged independently; this drags an x-line and a y-line
-    /// together in one gesture). `None` when the pointer isn't holding a
-    /// corner. Takes priority over `ref_dragging` when a drag starts on a
-    /// corner (see `image_panel`'s hit test).
-    ref_dragging_corner: Option<(usize, usize)>,
-    /// Whether the axes are locked (GH issue #421). Unlocked, only the
-    /// calibration can be changed: the reference lines/corners drag, and
-    /// tracing, adding, editing and erasing points are all disabled. Locked,
-    /// it is the other way round — the lines cannot be grabbed, so editing a
-    /// point near an axis can no longer drag the axis with it (maintainer,
-    /// 2026-09-29: "otherwise i accidentally drag them around when
-    /// digitising plots ... don't allow me to start drawing traces until i
-    /// fix the axes"). See [`Self::lock_axes`] / [`Self::unlock_axes`].
-    axes_locked: bool,
-    /// Which calibration shape is active (op-vyb9) — see [`CalibrationShape`].
-    calibration_shape: CalibrationShape,
-    /// Parallelogram corner pixel positions, order `[top_left, top_right,
-    /// bottom_right, bottom_left]` — matches
-    /// `ParallelogramCalibration::pixel_corners`'s convention. Independent
-    /// of `ref_px`; seeded alongside it in `set_raster` so switching
-    /// `calibration_shape` mid-session always has something sensible to
-    /// show.
-    para_corners: [Option<(f64, f64)>; 4],
-    /// Which parallelogram corner (index into `para_corners`) is currently
-    /// being dragged, if any.
-    para_dragging: Option<usize>,
-    x_log: bool,
-    y_log: bool,
-    // trace tuning
-    threshold: u8,
-    /// Spacing between points laid along a drawn stroke, in image pixels.
-    ///
-    /// ~~2 px, per #290's "the points will be placed 2 pixels apart".~~
-    /// **CORRECTED 2026-09-24** — the default is **10 px** (maintainer).
-    /// 2 px laid down hundreds of points per curve, which is far denser than
-    /// a digitisation needs and made the point list unwieldy to correct by
-    /// hand. The slider still spans 1..=20 for a figure that wants finer or
-    /// coarser.
-    snap_spacing: f64,
-    // provenance input
-    figure: String,
-    document_title: String,
-    document_id: String,
-    page: String,
-    notes: String,
-    x_label: String,
-    y_label: String,
-    operator: String,
-    /// The crop exactly as it arrived, before any turn or deskew.
-    ///
-    /// Kept so the setup form's transforms can be re-derived from scratch
-    /// rather than stacked: the deskew resamples, and applying it on top of
-    /// its own output softens the image once per nudge of the slider.
-    raster_original: Option<PlotRaster>,
-    /// The `(turn, skew)` currently baked into `raster`, so a frame where
-    /// neither changed does no work.
-    applied_transform: (crate::digitiser::raster::Quarter, f64),
-    /// Series already finished on **this** figure, in the order they were
-    /// completed. The one being traced now is `dataset`; these are its
-    /// predecessors, and they share its calibration, source and axis labels
-    /// because they are curves on the same pair of axes.
-    ///
-    /// A `Vec` beside the live `Option` rather than replacing it: every
-    /// existing edit path (add/move/delete a point, review, undo) acts on
-    /// "the dataset being worked on", and that stays exactly one.
-    completed_series: Vec<DigitisedDataset>,
-    /// Where the live `dataset` sits in the saved order of this figure's
-    /// series: before `completed_series[k]`, or `None` for after all of them.
-    /// Set when a banked series is selected for editing, so hopping between
-    /// curves never reorders what is saved -- see [`series_select`].
-    live_position: Option<usize>,
-    /// The banked series whose picker button is hovered, drawn prominently
-    /// on the figure. Reset every frame by the picker.
-    hovered_series: Option<usize>,
-    /// Name for the series currently being traced, e.g. `"235U thermal"`.
-    series_name: String,
-    /// The three-stage setup form, live only while `view == View::PlotSetup`.
-    /// Held across frames because it is a form; taken when it finishes.
-    plot_setup: plot_setup::PlotSetup,
-    /// A saved digitisation being re-opened ("Edit digitisation"): read when
-    /// the crop arrives, applied when the wizard finishes (its curves need
-    /// the calibration the wizard ends with). For a parallelogram record it
-    /// stays here after the wizard, until the operator has dragged the
-    /// corners and pressed "Restore saved points" -- see
-    /// [`saved_digitisation`] on why pixels are never guessed.
-    pending_restore: Option<saved_digitisation::SavedDigitisation>,
-    // result
-    dataset: Option<DigitisedDataset>,
-    selected: Option<usize>,
-    dragging: Option<usize>,
-    /// The stroke being drawn in [`ClickMode::DrawTrace`], in **image**
-    /// pixels, in the order it was drawn (#290). Empty unless a drag is in
-    /// progress; consumed and cleared when the button comes up.
-    stroke: Vec<(f64, f64)>,
-    json_out: String,
-    csv_out: String,
-    /// An export waiting on a destination: set when an export button is
-    /// pressed with no `json_out`, carrying the `reviewed` flag so the
-    /// export finishes as asked once the file picker returns a path
-    /// (maintainer, 2026-09-02).
-    pending_export: Option<bool>,
-    /// Provenance carried from the PDF reader's "Digitise graph" crop
-    /// (op-p17q), if that's how the current image was loaded — used by
-    /// [`Self::save_into_project`] (op-96am) to record page/pixel/date/
-    /// author on the CSV block it appends into a project's `graph_csvs`
-    /// section. `None` when the image was loaded directly (no PDF-reader
-    /// crop in this session).
-    crop_provenance: Option<CropProvenance>,
-    /// Root of the "kovan folder" project (op-63u0) to save into, and the
+    /// The figure digitiser's own state (#2097): the image, its
+    /// calibration, the provenance form and the traced series.
+    digitiser: digitiser_state::DigitiserState,
+    /// ~~Root of the "kovan folder" project (op-63u0) to save into, and the
     /// markdown file (relative to that root) the CSV belongs to — both
     /// operator-supplied, same as `json_out`/`csv_out`, since a crop has no
-    /// way to know which project/document it came from on its own.
+    /// way to know which project/document it came from on its own.~~
+    /// **CORRECTED 2026-12-15:** no such fields exist (the text described
+    /// fields since removed). This is the app's status message, set through
+    /// `set_status`/`set_error` by app-wide actions (clones, background
+    /// jobs, saves) as well as the digitiser's, and shown in the
+    /// digitiser's side panel (`side_panel`).
     message: String,
     /// `true` when `message` reports a failure — op-fueb: a calibration
     /// failure used to be indistinguishable from an ordinary status update
@@ -625,15 +474,15 @@ impl DigitiseApp {
                 // paper, and the form starts from whatever it managed to work
                 // out rather than asking again for what is already known.
                 self.load_image_from_raster(raster, Some(provenance));
-                let page = self.page.trim().parse::<u32>().ok();
-                let figure = (!self.figure.trim().is_empty()).then(|| self.figure.clone());
+                let page = self.digitiser.page.trim().parse::<u32>().ok();
+                let figure = (!self.digitiser.figure.trim().is_empty()).then(|| self.digitiser.figure.clone());
                 let title =
-                    (!self.document_title.trim().is_empty()).then(|| self.document_title.clone());
+                    (!self.digitiser.document_title.trim().is_empty()).then(|| self.digitiser.document_title.clone());
                 // "Edit digitisation" (maintainer, 2026-09-28): a re-crop of
                 // a saved artifact starts the wizard from what was saved, and
                 // brings the saved curves along for when it finishes.
-                self.pending_restore = self.saved_digitisation_for_crop(page, title.clone());
-                self.plot_setup = match &self.pending_restore {
+                self.digitiser.pending_restore = self.saved_digitisation_for_crop(page, title.clone());
+                self.digitiser.plot_setup = match &self.digitiser.pending_restore {
                     Some(saved) => saved.setup.clone(),
                     None => plot_setup::PlotSetup::begin(figure, page, title),
                 };
@@ -644,6 +493,59 @@ impl DigitiseApp {
                 self.view = View::TableDigitiser;
             }
         }
+    }
+
+    /// What follows the table reader's frame: a saved table is linked to
+    /// what the annotation form said it is important for (#2104), and a
+    /// saved or cancelled table returns to the reader (maintainer,
+    /// 2026-09-28).
+    fn after_table_outcome(&mut self, outcome: TableOutcome) {
+        if outcome == TableOutcome::Saved {
+            let link = self
+                .table_digitiser
+                .crop_provenance
+                .as_ref()
+                .and_then(|p| p.important_for.clone());
+            if let Some(id) = self.table_digitiser.saved_artifact.take() {
+                if let Some(said) = self.link_digitisation(link, &id) {
+                    self.pdf_reader.after_external_change(Some(format!("table saved; {said}")));
+                }
+            }
+        }
+        if outcome != TableOutcome::Continue {
+            self.view = View::PdfReader;
+        }
+    }
+
+    /// Link a just-saved digitised graph or table to what the annotation
+    /// form said it is important for (#2104), through the one relation
+    /// writer with the open paper's session. Returns what to tell the
+    /// researcher, or `None` when there was nothing to link.
+    fn link_digitisation(
+        &mut self,
+        link: Option<(String, crate::relation::RelationKind)>,
+        id: &str,
+    ) -> Option<String> {
+        let (node, kind) = link?;
+        let Some(root) = self.home.root().cloned() else {
+            return Some("not linked: no Kovan folder open".to_string());
+        };
+        let Some(active) = self.active_paper.as_mut() else {
+            return Some("not linked: no paper open".to_string());
+        };
+        let source = crate::graph::artifact_node(active.session.citekey(), id);
+        let said = match crate::relation::add_connection_with_session(
+            &root,
+            Some(&mut active.session),
+            &source,
+            &node,
+            kind,
+        ) {
+            Ok(_) => format!("{} {node}", kind.label()),
+            Err(e) => format!("could not link it: {e}"),
+        };
+        self.pdf_reader.after_external_change(None);
+        Some(said)
     }
 }
 
@@ -670,15 +572,12 @@ impl Default for DigitiseApp {
             recent: None,
             literature_finder: Default::default(),
             reader_path: None,
+            ingest_resume_page: None,
             history: crate::navigation::NavHistory::new(nav::AppLocation::start()),
             theme: GuiTheme::default(),
-            file_dialog: FileDialog::new()
-                .add_file_filter_extensions("Images", vec!["png", "jpg", "jpeg"])
-                .add_file_filter_extensions("PDF", vec!["pdf"])
-                .add_file_filter_extensions("JSON", vec!["json"])
-                .add_file_filter_extensions("Kovan key", vec!["kovankey"])
-                .default_file_filter("Images"),
-            file_dialog_target: None,
+            ui_scale: None,
+            mindmap_root_seen: None,
+            file_picker: FilePicker::default(),
             home: HomeState::default(),
             wiki: None,
             kvim_editor: KvimEditorState::default(),
@@ -688,55 +587,18 @@ impl Default for DigitiseApp {
             code_review: code_review_view::CodeReviewView::default(),
             advanced_git: AdvancedGitState::default(),
             active_paper: None,
+            pending_artifact: None,
             workspace: None,
-            pending_ingest_prompt: None,
+            ingest_prompt: Default::default(),
+            drops: Default::default(),
             auto_ingest_opened_pdfs: false,
             pdf_reader: PdfReaderState::new(),
             bibliography: BibliographyState::default(),
+            craft: craft_report::CraftReportState::default(),
             table_digitiser: TableDigitiserState::default(),
             reader_in_table_mode: false,
             repo_save_fingerprint: None,
-            image_path: String::new(),
-            raster: None,
-            texture: None,
-            zoom: 1.0,
-            mode: ClickMode::EditPoints,
-            ref_px: [None; 4],
-            ref_val: Default::default(),
-            ref_dragging: None,
-            ref_dragging_corner: None,
-            axes_locked: false,
-            calibration_shape: CalibrationShape::default(),
-            para_corners: [None; 4],
-            para_dragging: None,
-            x_log: false,
-            y_log: false,
-            threshold: 128,
-            snap_spacing: 10.0,
-            figure: String::new(),
-            document_title: String::new(),
-            document_id: String::new(),
-            page: String::new(),
-            notes: String::new(),
-            x_label: "x".to_string(),
-            y_label: "y".to_string(),
-            operator: default_operator_name(),
-            raster_original: None,
-            applied_transform: (crate::digitiser::raster::Quarter::None, 0.0),
-            completed_series: Vec::new(),
-            live_position: None,
-            hovered_series: None,
-            series_name: String::new(),
-            plot_setup: plot_setup::PlotSetup::default(),
-            pending_restore: None,
-            dataset: None,
-            selected: None,
-            dragging: None,
-            stroke: Vec::new(),
-            json_out: String::new(),
-            csv_out: String::new(),
-            pending_export: None,
-            crop_provenance: None,
+            digitiser: digitiser_state::DigitiserState::default(),
             message: "load an image, then click the four axis reference points".to_string(),
             message_is_error: false,
         }
@@ -813,9 +675,18 @@ impl DigitiseApp {
             configured_pdf.is_some() || source.as_ref().is_some_and(|s| s.corpus.is_some());
         let pdf_unavailable = expects_pdf && pdf_path.is_none();
 
-        if let Some(pdf) = &pdf_path {
-            self.pdf_reader.open(&pdf.to_string_lossy());
-            self.reader_path = Some(pdf.clone());
+        match &pdf_path {
+            Some(pdf) => {
+                self.pdf_reader.open(&pdf.to_string_lossy());
+                self.reader_path = Some(pdf.clone());
+            }
+            // GitHub #777: no PDF, so the reader closes rather than keep
+            // the previous paper's document under this paper's notes.
+            None => {
+                self.pdf_reader
+                    .close(&format!("{citekey}: no PDF to show; its notes are in the editor"));
+                self.reader_path = None;
+            }
         }
         self.kvim_editor.load_text(session.markdown());
         self.kvim_tab.document_opened();
@@ -848,6 +719,17 @@ impl DigitiseApp {
     /// Returns the first failure as a message suitable for the status bar;
     /// the window still opens either way, so a bad citekey is visible
     /// rather than fatal.
+    /// Open the code workspace `dir` on the Code Review tab (`kovan --code
+    /// <dir>`, GitHub #2065): the Code Map loads it on a worker, as its
+    /// picker does, and the tab builds its data (structurally when there is
+    /// no SCIP index). The scripted equivalent of picking the workspace in
+    /// the Code Map and pressing "Go to Code Review".
+    pub fn open_code_review(&mut self, dir: std::path::PathBuf) {
+        self.code_map.load_workspace(dir);
+        self.group = tab_groups::Group::CodeReview;
+        self.view = View::CodeReview;
+    }
+
     pub fn open_root_and_paper(
         &mut self,
         root_dir: &std::path::Path,
@@ -862,6 +744,19 @@ impl DigitiseApp {
             self.activate_paper_and_navigate(citekey);
         }
         Ok(())
+    }
+
+    /// At launch with no `--root`: reopen the most recent library and load
+    /// its knowledge, as opening it from Home does (GitHub #2090). When it
+    /// cannot be reopened, Home shows with its notice.
+    pub fn reopen_last_library(&mut self) {
+        match self.home.reopen_last() {
+            home::Reopen::Opened(_) => match self.home.root().cloned() {
+                Some(root) => self.refresh_knowledge(&root),
+                None => {}
+            },
+            home::Reopen::NoRecent | home::Reopen::Missing(_) | home::Reopen::NotARoot(_) => {}
+        }
     }
 
     fn refresh_knowledge(&mut self, root: &crate::root::KovanRoot) {
@@ -889,7 +784,42 @@ impl DigitiseApp {
             return;
         };
         self.refresh_knowledge(&root);
+        self.craft.link_ingested(&root, &citekey);
         self.activate_paper_and_navigate(&citekey);
+        if let Some(page) = self.ingest_resume_page.take() {
+            self.pdf_reader.go_to_page(page);
+        }
+    }
+
+    /// Page context's **Ingest PDF** (#2131): ingest the PDF the reader
+    /// shows through the usual ingest form, no second file choice, and
+    /// remember the page to come back to. The open PDF stays open whether
+    /// the ingest succeeds, fails or is cancelled.
+    fn take_reader_ingest_request(&mut self) {
+        if !self.pdf_reader.take_ingest_request() {
+            return;
+        }
+        let (Some(root), Some(path)) = (self.home.root().cloned(), self.reader_path.clone()) else {
+            self.set_status("open a Kovan folder first, to ingest into".to_string());
+            return;
+        };
+        self.ingest_resume_page = Some(self.pdf_reader.page_index());
+        self.begin_ingest(&root, &path);
+    }
+
+    /// A connection's **Go to** in the PDF reader (2026-12-17): travel to
+    /// the other end by the routes Craft Report's links use, so the
+    /// reader's history keeps the way back.
+    fn take_reader_go_to(&mut self) {
+        use pdf_reader::ConnectionGoTo;
+        match self.pdf_reader.take_go_to() {
+            Some(ConnectionGoTo::Concept(id)) => {
+                self.apply_location(nav::AppLocation { view: View::Mindmap, concept: Some(id), paper: None });
+            }
+            Some(ConnectionGoTo::Paper(citekey)) => self.open_paper_or_corpus_document(&citekey),
+            Some(ConnectionGoTo::Artifact { citekey, artifact }) => self.open_paper_then_artifact(&citekey, &artifact),
+            None => {}
+        }
     }
 
     /// Draw the sort-a-paper dialog, on whichever tab asked for it.
@@ -1015,6 +945,9 @@ impl DigitiseApp {
                     self.open_corpus_document(id)
                 }
                 crate::ingest::ExistingEntry::Paper { citekey, .. } => {
+                    // An ingest from Craft Report's 2b of a paper already
+                    // filed still links it to the claim.
+                    self.craft.link_ingested(root, citekey);
                     self.activate_paper_and_navigate(citekey)
                 }
                 // A PDF already in a corpus repository that no paper records
@@ -1086,6 +1019,56 @@ impl DigitiseApp {
         })
     }
 
+    /// PDFs were dropped on the window (#2092): queue them, say what was
+    /// left out, and with no library open go to Home to ask for one first.
+    ///
+    /// CSVs and PNGs dropped on a report's Dump Results go to the report
+    /// instead, as results (#2136).
+    fn accept_dropped(&mut self, paths: &[std::path::PathBuf]) {
+        let paths: Vec<std::path::PathBuf> = match (self.view == View::CraftReport && self.craft.takes_results(), self.home.root().cloned()) {
+            (true, Some(root)) => {
+                let (results, rest): (Vec<_>, Vec<_>) =
+                    paths.iter().cloned().partition(|p| crate::report::ResultKind::of(p).is_some());
+                for p in &results {
+                    self.craft.import_result(&root, p);
+                }
+                if rest.is_empty() {
+                    return;
+                }
+                rest
+            }
+            _ => paths.to_vec(),
+        };
+        let report = self.drops.accept(&paths);
+        let has_library = self.home.root().is_some();
+        if report.queued > 0 && !has_library {
+            self.view = View::Home;
+        }
+        match drop_import::describe(&report, has_library, self.drops.len()) {
+            Some(line) => self.set_status(line),
+            None => {}
+        }
+    }
+
+    /// Open the next dropped PDF through [`Self::open_document`], the path
+    /// "Open PDF…" takes: it shows in the reader at once, then its ingest is
+    /// offered. Waits while no library is open, and while the previous
+    /// PDF's prompt or ingest form is still up.
+    fn import_next_dropped(&mut self) {
+        if self.home.root().is_none() {
+            return;
+        }
+        let ingesting = match &self.wiki {
+            Some(wiki) => wiki.ingest_open(),
+            None => false,
+        };
+        let busy = self.ingest_prompt.path.is_some() || ingesting;
+        match self.drops.next_ready(busy) {
+            Some(path) => self.open_document(&path),
+            None => {}
+        }
+    }
+
     /// A PDF was just opened (op-9sc7, GH issue #35 2026-09-01 05:22:
     /// "opening new pdfs, kovan should ask if you want to ingest it") — if
     /// it is not already part of the open library, either ingest it
@@ -1096,57 +1079,44 @@ impl DigitiseApp {
         let Some(root) = self.home.root().cloned() else {
             return;
         };
+        self.ingest_resume_page = None;
         if self.paper_owning_pdf(std::path::Path::new(path)).is_some() {
             return;
         }
         if self.auto_ingest_opened_pdfs {
             self.begin_ingest(&root, std::path::Path::new(path));
         } else {
-            self.pending_ingest_prompt = Some(path.to_string());
+            self.ingest_prompt.offer(path);
         }
     }
 
     /// Draw the Ingest/Skip prompt from [`Self::offer_ingest_if_new`], if
-    /// one is pending. Ingesting hands off to the same "+ Ingest
-    /// Literature…" flow the Wiki's own button opens (§22's preview/
-    /// classify form), rather than a second, competing ingestion path.
+    /// one is pending, and carry out its answer. With no root open there is
+    /// nothing to ingest into, so the question is dropped. GUI drawing: the
+    /// answer's half is [`Self::handle_ingest_prompt`].
     fn ingest_prompt_ui(&mut self, ctx: &egui::Context) {
-        let Some(path) = self.pending_ingest_prompt.clone() else {
+        if self.home.root().is_none() {
+            self.ingest_prompt.dismiss();
             return;
-        };
-        let Some(root) = self.home.root().cloned() else {
-            self.pending_ingest_prompt = None;
-            return;
-        };
-        let mut close = false;
-        let mut ingest = false;
-        egui::Window::new("Ingest this PDF?")
-            .collapsible(false)
-            .resizable(false)
-            // #281: centred, like "Set up Kovan" — a prompt appears where the
-            // user is looking, not in the top-left corner.
-            .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
-            .show(ctx, |ui| {
-                ui.label(format!("{path} is not in your Kovan library yet."));
-                ui.checkbox(
-                    &mut self.auto_ingest_opened_pdfs,
-                    "Always ingest opened PDFs automatically",
-                );
-                ui.horizontal(|ui| {
-                    if ui.button("Ingest…").clicked() {
-                        ingest = true;
-                        close = true;
-                    }
-                    if ui.button("Skip").clicked() {
-                        close = true;
-                    }
-                });
-            });
-        if close {
-            self.pending_ingest_prompt = None;
         }
-        if ingest {
-            self.begin_ingest(&root, std::path::Path::new(&path));
+        match self.ingest_prompt.ui(ctx, &mut self.auto_ingest_opened_pdfs) {
+            Some(request) => self.handle_ingest_prompt(request),
+            None => {}
+        }
+    }
+
+    /// Carry out the ingest prompt's answer. Ingesting hands off to the same
+    /// "+ Ingest Literature…" flow the Wiki's own button opens (§22's
+    /// preview/classify form), rather than a second, competing ingestion
+    /// path.
+    fn handle_ingest_prompt(&mut self, request: ingest_prompt::IngestPromptRequest) {
+        match request {
+            ingest_prompt::IngestPromptRequest::Ingest(path) => {
+                if let Some(root) = self.home.root().cloned() {
+                    self.begin_ingest(&root, std::path::Path::new(&path));
+                }
+            }
+            ingest_prompt::IngestPromptRequest::Skip => {}
         }
     }
 
@@ -1215,6 +1185,119 @@ impl DigitiseApp {
         }
     }
 
+    /// Open `citekey` from the Mindmap: the library paper of that key, or,
+    /// when the folder has no such paper and the key is a standard-corpus
+    /// id, that corpus document ([`Self::open_corpus_document`], which files
+    /// its notes paper on first open).
+    ///
+    /// Maintainer, 2026-12-14: "the BNL formats manual works well, but not
+    /// the NJOY manual". A link or relation to a standard-corpus document
+    /// names it by its corpus id, and the Mindmap asked for a library paper
+    /// of that key; until the notes paper had been filed (the first open
+    /// from the corpus), that failed with "no paper with citekey
+    /// \"la-ur-17-20093\" in this library". A library paper (the BNL
+    /// manual) never took this path. Pinned in kovan's `AGENTS.md`.
+    fn open_paper_or_corpus_document(&mut self, citekey: &str) {
+        let filed = self.home.root().is_some_and(|root| {
+            root.paper_dir(citekey)
+                .join(crate::entity::ENTITY_MARKER)
+                .is_file()
+        });
+        // Any of the document's names resolves (2026-12-14,
+        // `crate::corpus_citekeys`: its citekey, its corpus id, or the key
+        // ingest gave its PDF).
+        match (filed, crate::corpus_citekeys::resolve(citekey)) {
+            (false, Some(lit)) => self.open_corpus_document(lit.id),
+            _ => self.activate_paper_and_navigate(citekey),
+        }
+    }
+
+    /// Open an artifact chosen on the Mindmap, in TWO steps (maintainer,
+    /// 2026-12-14: "open the paper first, and then load the artifact, make
+    /// it a two step thing"):
+    ///
+    /// 1. **now**, open the paper exactly as a paper link does
+    ///    ([`Self::activate_paper_and_navigate`]);
+    /// 2. **on a later frame**, once the reader has drawn that paper, go to
+    ///    the artifact ([`Self::load_pending_artifact`]).
+    ///
+    /// Before 2026-12-14 the Mindmap dropped the artifact id and only step
+    /// one happened, so the paper opened wherever it was last left. Pinned
+    /// by kovan's `AGENTS.md` and
+    /// `tests::a_mindmap_artifact_opens_its_paper_then_goes_to_the_artifact`.
+    fn open_paper_then_artifact(&mut self, citekey: &str, artifact_id: &str) {
+        self.pending_artifact = None;
+        self.open_paper_or_corpus_document(citekey);
+        // The paper that opened: `citekey` itself, or the notes paper of the
+        // corpus document `citekey` names (filed under another of its
+        // names, `crate::corpus_citekeys`).
+        let same_document = |active: &str| {
+            active == citekey
+                || crate::corpus_citekeys::resolve(active)
+                    .zip(crate::corpus_citekeys::resolve(citekey))
+                    .is_some_and(|(a, b)| a.id == b.id)
+        };
+        let opened = self
+            .active_paper
+            .as_ref()
+            .map(|p| p.session.citekey().to_string())
+            .filter(|active| same_document(active));
+        if let Some(opened) = opened {
+            self.pending_artifact = Some(PendingArtifact {
+                citekey: opened,
+                artifact_id: artifact_id.to_string(),
+            });
+        }
+    }
+
+    /// Step two of [`Self::open_paper_then_artifact`]: go to the pending
+    /// artifact once its paper is the active one, the PDF reader is showing
+    /// and its canvas has drawn. Called at the top of every frame, so the
+    /// paper is always on screen first.
+    ///
+    /// Waits (keeps the request) while the canvas has not drawn; drops it
+    /// if the user has moved to another paper or another view, rather than
+    /// yanking them back later. An artifact id the paper does not hold, or
+    /// one without a page anchor, leaves the paper open and says so.
+    fn load_pending_artifact(&mut self) {
+        let Some(pending) = self.pending_artifact.take() else {
+            return;
+        };
+        let markdown = match self.active_paper.as_ref() {
+            Some(p) if p.session.citekey() == pending.citekey => p.session.markdown().to_string(),
+            _ => return,
+        };
+        if self.view != View::PdfReader {
+            return;
+        }
+        if !self.pdf_reader.canvas_ready() {
+            self.pending_artifact = Some(pending);
+            return;
+        }
+        let found = crate::artifact::parse_document(&markdown)
+            .artifacts
+            .into_iter()
+            .find(|a| a.id() == pending.artifact_id);
+        match found {
+            Some(artifact) => {
+                let anchored = artifact.toml.source.as_ref().and_then(|s| s.first_page()).is_some();
+                self.pdf_reader.go_to_artifact(&artifact);
+                if anchored {
+                    self.set_status(format!("opened {} at {}", pending.citekey, pending.artifact_id));
+                } else {
+                    self.set_status(format!(
+                        "opened {}: {} has no page anchor to go to",
+                        pending.citekey, pending.artifact_id
+                    ));
+                }
+            }
+            None => self.set_error(format!(
+                "opened {}, but it holds no artifact {}",
+                pending.citekey, pending.artifact_id
+            )),
+        }
+    }
+
     /// `" (private literature submodule not checked out)"` when the active
     /// root has a private submodule configured but not ready — the most
     /// likely reason a source PDF is unavailable locally (`op-t1ex`) — or
@@ -1240,1827 +1323,6 @@ impl DigitiseApp {
         self.message = message.into();
         self.message_is_error = true;
     }
-
-    /// Load `path` as the working plot image (PNG/JPEG).
-    pub fn load_image(&mut self, path: &str) {
-        match PlotRaster::from_path(std::path::Path::new(path)) {
-            Ok(r) => {
-                self.image_path = path.to_string();
-                if self.json_out.is_empty() {
-                    self.json_out = format!("{path}.digitised.json");
-                }
-                self.set_raster(
-                    r,
-                    format!(
-                    "loaded {path} — drag the four reference lines into place, fill their values"
-                ),
-                );
-            }
-            Err(e) => self.set_error(e.to_string()),
-        }
-    }
-
-    /// Load an already-decoded [`PlotRaster`] directly — the hand-off from
-    /// the PDF reader's draw-box-then-right-click crop (op-p17q), which has
-    /// no file path of its own (it's a region cropped out of a rendered
-    /// page/image in memory). `image_path` and the JSON-export default stay
-    /// whatever they were, since there's no source path to derive them from
-    /// here; the operator fills in `json_out` before exporting, same as any
-    /// other required-before-export field. `provenance`, when given, is
-    /// carried into [`Self::crop_provenance`] for [`Self::save_into_project`]
-    /// (op-96am) to record on the CSV block it later appends into the
-    /// project's markdown.
-    ///
-    /// `op-u1m9`: `page`, `document_id` and `document_title` are auto-filled
-    /// from what the app already knows — `provenance.page_index` (the PDF
-    /// reader's own current page) and the active paper's citekey/BibTeX
-    /// title — rather than asking the user to retype information the crop
-    /// itself carried, or that `activate_paper` already resolved. `figure`
-    /// is set from `provenance.figure` when it's non-empty (the PDF
-    /// reader's own figure prompt, `op-8ci2`, asked for it at the moment of
-    /// the right-click gesture) and left untouched otherwise — never
-    /// silently blanked, since nothing about a crop's raw pixels alone
-    /// could tell us which figure it is. Fields stay editable afterwards
-    /// either way.
-    /// Copy the three-stage form's answers into the digitiser's own fields.
-    ///
-    /// This is the whole point of the form: everything here is something the
-    /// operator would otherwise have typed into the digitiser panel while
-    /// also doing the pixel work. The reference **values** land in
-    /// `ref_val`; their **pixels** stay unset, because those can only be
-    /// placed against the image.
-    ///
-    /// Provenance fields are only overwritten when the form actually carries
-    /// something, so a blank optional box cannot erase what
-    /// [`Self::load_image_from_raster`] already worked out from the crop and
-    /// the active paper.
-    fn apply_plot_setup(&mut self) {
-        let setup = self.plot_setup.clone();
-        // A rotation is a processing step and DATA_POLICY.md says to record
-        // one. The raster's `source_sha256` still identifies the file it was
-        // decoded from, so the hash alone would not say the image had been
-        // turned.
-        let mut steps = Vec::new();
-        if setup.turn != crate::digitiser::raster::Quarter::None {
-            steps.push(format!("rotated {}\u{00B0} clockwise", setup.turn.degrees()));
-        }
-        if setup.skew_degrees != 0.0 {
-            // Worth naming as a RESAMPLE: a reader judging the digitisation
-            // should know the pixels were interpolated, not merely permuted.
-            steps.push(format!(
-                "deskewed {:+.1}\u{00B0} (bilinear resample)",
-                setup.skew_degrees
-            ));
-        }
-        if !steps.is_empty() {
-            let note = format!("{} before digitising", steps.join(", "));
-            if self.notes.trim().is_empty() {
-                self.notes = note;
-            } else if !self.notes.contains("before digitising") {
-                self.notes = format!("{}; {note}", self.notes.trim());
-            }
-        }
-        self.figure = setup.figure.trim().to_string();
-        if !setup.document_title.trim().is_empty() {
-            self.document_title = setup.document_title.trim().to_string();
-        }
-        if !setup.page.trim().is_empty() {
-            self.page = setup.page.trim().to_string();
-        }
-        if !setup.notes.trim().is_empty() {
-            self.notes = setup.notes.trim().to_string();
-        }
-        self.ref_val = setup.reference_values();
-        self.x_log = setup.x_log;
-        self.y_log = setup.y_log;
-        self.x_label = setup.x_label.trim().to_string();
-        self.y_label = setup.y_label.trim().to_string();
-    }
-
-    /// When the crop being routed re-opens a saved artifact
-    /// (`source_artifact_id` set), read that artifact back out of the active
-    /// paper's notes into a prefilled wizard and restorable curves. `None` for
-    /// a fresh crop, or when the artifact is not in the open paper (then the
-    /// wizard starts blank, as before, and the status says why).
-    fn saved_digitisation_for_crop(
-        &mut self,
-        page: Option<u32>,
-        document_title: Option<String>,
-    ) -> Option<saved_digitisation::SavedDigitisation> {
-        let id = self
-            .crop_provenance
-            .as_ref()
-            .and_then(|p| p.source_artifact_id.clone())?;
-        let found = self.active_paper.as_ref().and_then(|active| {
-            crate::research_record::ResearchRecordIndex::from_session(&active.session)
-                .get(&id)
-                .map(|a| {
-                    saved_digitisation::SavedDigitisation::from_artifact(a, page, document_title)
-                })
-        });
-        if found.is_none() {
-            self.set_error(format!(
-                "saved digitisation {id} is not in the open paper's notes \u{2014} \
-                 the wizard starts blank"
-            ));
-        }
-        found
-    }
-
-    /// The wizard's "Start digitising": copy its answers into the digitiser,
-    /// then -- when a saved digitisation is being re-opened -- put its curves
-    /// back, and open the digitiser.
-    fn finish_plot_setup(&mut self) {
-        // A changed range would rewrite every restored value from its pixel:
-        // only on the operator's explicit confirmation (maintainer,
-        // 2026-09-28; the wizard's own button is disabled until then).
-        if self.pending_restore.is_some() && !self.plot_setup.recalibration_confirmed {
-            if let Some(warning) = self.plot_setup.recalibration_warning() {
-                self.set_error(warning);
-                return;
-            }
-        }
-        self.apply_plot_setup();
-        if let Some(saved) = self.pending_restore.take() {
-            if saved.is_parallelogram() || saved.saved_calibration().is_none() {
-                // No saved pixels to place the points by: keep them until the
-                // operator has put the calibration back (side-panel button).
-                self.calibration_shape = if saved.is_parallelogram() {
-                    CalibrationShape::Parallelogram
-                } else {
-                    CalibrationShape::AxisAligned
-                };
-                let n: usize = saved.series.iter().map(|s| s.points.len()).sum();
-                self.set_status(format!(
-                    "{n} saved point(s) held: the saved record has no pixel calibration \
-                     to place them by. Put the calibration on the axes, then press \
-                     \"Restore saved points\"."
-                ));
-                self.pending_restore = Some(saved);
-            } else if !self.restore_saved_series(&saved) {
-                // Its error is already shown; keep the points for the
-                // "Restore saved points" button rather than losing them.
-                self.pending_restore = Some(saved);
-            }
-        }
-        self.view = View::Digitiser;
-    }
-
-    /// Put a saved digitisation's curves back into the digitiser: every curve
-    /// but the last banked (named), the last one live, so tracing carries on
-    /// where it stopped and a re-save writes the same set of series.
-    ///
-    /// **Where the points go.** With a rectangle record the reference lines
-    /// go back to their saved pixels and each point to
-    /// `saved_calibration.pixel_at(x, y)` -- where it was on the figure. If
-    /// the wizard's ranges were left as saved, the data values are kept
-    /// **exactly** (no pixel round trip, so an untouched re-save writes the
-    /// same CSV); if the operator corrected a range -- which the wizard only
-    /// lets through after its explicit "recompute the saved points"
-    /// confirmation -- each value is re-read from its saved pixel through the
-    /// corrected calibration, which is what correcting a calibration means. With no saved pixels (a parallelogram)
-    /// this is called only after the operator has placed the calibration, and
-    /// the points are placed through it with their values kept exactly.
-    fn restore_saved_series(&mut self, saved: &saved_digitisation::SavedDigitisation) -> bool {
-        let saved_cal = saved.saved_calibration();
-        if let (Some(px), CalibrationShape::AxisAligned) =
-            (saved.reference_pixels(), self.calibration_shape)
-        {
-            self.ref_px = px.map(Some);
-        }
-        let cal = match self.calibration() {
-            Ok(c) => c,
-            Err(e) => {
-                self.set_error(format!("cannot restore the saved points yet: {e}"));
-                return false;
-            }
-        };
-        let Some(raster) = self.raster.as_ref() else {
-            self.set_error("cannot restore the saved points: no image loaded");
-            return false;
-        };
-        let (w, h) = (raster.width() as f64, raster.height() as f64);
-        let source = match self.source(raster) {
-            Ok(s) => s,
-            Err(e) => {
-                self.set_error(e);
-                return false;
-            }
-        };
-        let place_by = saved_cal.unwrap_or(cal);
-        let keep_values = saved_cal.is_none_or(|s| s == cal);
-        let by = saved
-            .digitised_by
-            .clone()
-            .unwrap_or_else(|| self.operator_name());
-        let (mut unplaced, mut outside) = (0usize, 0usize);
-        let mut restored: Vec<DigitisedDataset> = Vec::new();
-        for (i, series) in saved.series.iter().enumerate() {
-            let mut points = Vec::with_capacity(series.points.len());
-            for &(x, y) in &series.points {
-                let px = place_by.pixel_at(x, y);
-                let (vx, vy) = match (px, keep_values) {
-                    (Some((c, r)), false) => cal.point_at(c, r),
-                    _ => (x, y),
-                };
-                let ((x_minus, x_plus), (y_minus, y_plus)) = match px {
-                    Some((c, r)) => {
-                        if !(0.0..=w).contains(&c) || !(0.0..=h).contains(&r) {
-                            outside += 1;
-                        }
-                        xy_uncertainty_interval(&cal, c, r, 0.5, 0.5)
-                    }
-                    None => {
-                        unplaced += 1;
-                        ((0.0, 0.0), (0.0, 0.0))
-                    }
-                };
-                points.push(DigitisedPoint {
-                    x: vx,
-                    y: vy,
-                    x_minus,
-                    x_plus,
-                    y_minus,
-                    y_plus,
-                    x_px: px.map(|p| p.0),
-                    y_px: px.map(|p| p.1),
-                    origin: PointOrigin::HandPlaced { by: by.clone() },
-                });
-            }
-            let name = series.name.clone().filter(|n| !n.trim().is_empty());
-            let name = match (name, saved.series.len()) {
-                (Some(n), _) => Some(n),
-                (None, 1) => None,
-                (None, _) => Some(format!("series-{}", i + 1)),
-            };
-            restored.push(DigitisedDataset {
-                schema_version: DATASET_SCHEMA_VERSION,
-                source: source.clone(),
-                calibration: cal,
-                x_label: self.x_label.clone(),
-                y_label: self.y_label.clone(),
-                digitised_by: by.clone(),
-                digitised_at: utc_now_iso8601(),
-                trace: None,
-                review: ReviewStatus::Unreviewed,
-                series: name,
-                points,
-            });
-        }
-        let n_series = restored.len();
-        let n_points: usize = restored.iter().map(|d| d.points.len()).sum();
-        let live = restored.pop();
-        self.series_name = live
-            .as_ref()
-            .and_then(|d| d.series.clone())
-            .unwrap_or_default();
-        self.completed_series = restored;
-        self.live_position = None;
-        self.dataset = live;
-        self.selected = None;
-        let mut msg = format!(
-            "restored {n_points} point(s) in {n_series} series from saved digitisation {}",
-            saved.artifact_id
-        );
-        if !keep_values {
-            msg.push_str(
-                "; the ranges differ from the saved ones, so every value was re-read \
-                 from its saved pixel through the new calibration",
-            );
-        }
-        if unplaced > 0 {
-            msg.push_str(&format!(
-                "; {unplaced} could not be placed on the image (kept by value only)"
-            ));
-        }
-        if outside > 0 {
-            msg.push_str(&format!(
-                "; {outside} fall outside this crop -- was the figure turned or \
-                 deskewed the first time? Go back and apply the same"
-            ));
-            self.set_error(msg);
-        } else {
-            self.set_status(msg);
-        }
-        // The points were placed through this calibration: it is the
-        // figure's, so the axes come back locked (#421).
-        self.axes_locked = true;
-        true
-    }
-
-    /// Lock the axes (GH issue #421): the reference lines stop responding
-    /// to drags, and tracing and point editing become available.
-    ///
-    /// Refused, with the reason shown, while the calibration is incomplete —
-    /// locking unusable axes would only move the error to the first point.
-    /// If points already exist under a different calibration (the axes were
-    /// unlocked and moved), each point with a pixel position is re-read
-    /// through the new calibration, in every series on the figure: moving
-    /// the axes means exactly that, and leaving the old values would let the
-    /// lines on screen disagree with the numbers saved.
-    fn lock_axes(&mut self) {
-        let cal = match self.calibration() {
-            Ok(c) => c,
-            Err(e) => {
-                self.set_error(format!("cannot lock the axes yet: {e}"));
-                return;
-            }
-        };
-        let mut reread = 0usize;
-        for d in self.dataset.iter_mut().chain(self.completed_series.iter_mut()) {
-            if d.calibration == cal {
-                continue;
-            }
-            d.calibration = cal;
-            for p in &mut d.points {
-                let (Some(px), Some(py)) = (p.x_px, p.y_px) else {
-                    continue;
-                };
-                (p.x, p.y) = cal.point_at(px, py);
-                let ((x_minus, x_plus), (y_minus, y_plus)) =
-                    xy_uncertainty_interval(&cal, px, py, 0.5, 0.5);
-                (p.x_minus, p.x_plus) = (x_minus, x_plus);
-                (p.y_minus, p.y_plus) = (y_minus, y_plus);
-                reread += 1;
-            }
-        }
-        self.axes_locked = true;
-        self.ref_dragging = None;
-        self.ref_dragging_corner = None;
-        self.para_dragging = None;
-        self.set_status(if reread > 0 {
-            format!(
-                "axes locked — the calibration changed, so {reread} existing point(s) were \
-                 re-read from their pixels through the new axes"
-            )
-        } else {
-            "axes locked — draw the trace or place points".to_string()
-        });
-    }
-
-    /// Unlock the axes to re-calibrate (GH issue #421). Tracing and point
-    /// editing pause until they are locked again; if points exist, the
-    /// message says that locking again re-reads them through the new axes.
-    fn unlock_axes(&mut self) {
-        self.axes_locked = false;
-        self.stroke.clear();
-        self.dragging = None;
-        let has_points = self.dataset.as_ref().is_some_and(|d| !d.points.is_empty())
-            || !self.completed_series.is_empty();
-        self.set_status(if has_points {
-            "axes unlocked — tracing and editing are paused. Moving the axes changes the \
-             value of every existing point: they are re-read when you lock again"
-        } else {
-            "axes unlocked — drag the lines onto the axes, then lock them"
-        });
-    }
-
-    pub fn load_image_from_raster(
-        &mut self,
-        raster: PlotRaster,
-        provenance: Option<CropProvenance>,
-    ) {
-        self.set_raster(
-            raster,
-            "cropped from the PDF reader — drag the four reference lines into place, \
-             fill their values"
-                .to_string(),
-        );
-
-        if let Some(prov) = &provenance {
-            self.page = (prov.page_index + 1).to_string();
-            if !prov.figure.is_empty() {
-                self.figure = prov.figure.clone();
-            }
-        }
-        if let Some(active) = &self.active_paper {
-            let citekey = active.session.citekey().to_string();
-            self.document_id = citekey.clone();
-            if let Some(root) = self.home.root() {
-                let (title, _author_year) = crate::mindmap::bib_display(root, &citekey);
-                // `bib_display` falls back to the bare citekey when there is
-                // no bibliography entry — don't duplicate that into
-                // `document_title` too; leave it blank rather than showing
-                // the same string twice.
-                if title != citekey {
-                    self.document_title = title;
-                }
-            }
-        }
-
-        self.crop_provenance = provenance;
-    }
-
-    /// Shared reset-to-a-new-image logic between [`Self::load_image`] and
-    /// [`Self::load_image_from_raster`]: seed the four axis-reference lines
-    /// at 10%/90% of the new image's extent (op-zfnh's persistent box,
-    /// replacing the old one-click-per-line flow — a plot's axes are rarely
-    /// at the very edge of the figure, so this typically starts closer to
-    /// correct than "nothing set yet", and every line is immediately visible
-    /// and draggable regardless), and clear any previous dataset/selection.
-    fn set_raster(&mut self, raster: PlotRaster, status: String) {
-        // Remember the untouched crop; the setup form's turn/deskew are
-        // re-derived from this, never stacked on their own output.
-        self.raster_original = Some(raster.clone());
-        self.applied_transform = (crate::digitiser::raster::Quarter::None, 0.0);
-        let (w, h) = (raster.width() as f64, raster.height() as f64);
-        self.ref_px = [w * 0.1, w * 0.9, h * 0.9, h * 0.1].map(Some);
-        // Parallelogram corners seeded the same 10%/90% inset as the
-        // axis-aligned lines (op-vyb9) — starts as a plain rectangle, drag
-        // any corner to skew it.
-        self.para_corners = [
-            Some((w * 0.1, h * 0.1)), // top_left
-            Some((w * 0.9, h * 0.1)), // top_right
-            Some((w * 0.9, h * 0.9)), // bottom_right
-            Some((w * 0.1, h * 0.9)), // bottom_left
-        ];
-        self.para_dragging = None;
-        self.raster = Some(raster);
-        self.texture = None; // re-uploaded next frame
-        self.dataset = None;
-        // A new image is a new figure; its predecessors' series belong to the
-        // old one and must not follow it across.
-        self.completed_series.clear();
-        self.live_position = None;
-        self.hovered_series = None;
-        self.series_name.clear();
-        self.selected = None;
-        self.ref_dragging = None;
-        self.ref_dragging_corner = None;
-        // A new figure has its own axes, not yet placed (#421).
-        self.axes_locked = false;
-        self.crop_provenance = None;
-        self.set_status(status);
-    }
-
-    /// Build the calibration the four reference points/corners + values
-    /// describe — [`CalibrationShape::AxisAligned`] or
-    /// [`CalibrationShape::Parallelogram`] depending on
-    /// `self.calibration_shape` (op-vyb9). Both branches reuse the same
-    /// four `ref_val` text fields (X1/X2/Y1/Y2 — left/right/bottom/top data
-    /// values), only the *pixel positions* they pair with differ (4 lines
-    /// vs. 4 free corners).
-    fn calibration(&self) -> Result<PlotCalibration, String> {
-        let val = |i: usize, what: &str| {
-            self.ref_val[i]
-                .trim()
-                .parse::<f64>()
-                .map_err(|_| format!("{what} value {:?} is not a number", self.ref_val[i]))
-        };
-        let scale = |log: bool| {
-            if log {
-                AxisScale::Logarithmic
-            } else {
-                AxisScale::Linear
-            }
-        };
-        match self.calibration_shape {
-            CalibrationShape::AxisAligned => {
-                let px = |i: usize, what: &str| {
-                    self.ref_px[i]
-                        .ok_or_else(|| format!("{what} pixel not set — drag its line into place"))
-                };
-                let x = AxisCalibration::new(
-                    scale(self.x_log),
-                    AxisRef {
-                        pixel: px(0, "X1")?,
-                        value: val(0, "X1")?,
-                    },
-                    AxisRef {
-                        pixel: px(1, "X2")?,
-                        value: val(1, "X2")?,
-                    },
-                )
-                .map_err(|e| e.to_string())?;
-                let y = AxisCalibration::new(
-                    scale(self.y_log),
-                    AxisRef {
-                        pixel: px(2, "Y1")?,
-                        value: val(2, "Y1")?,
-                    },
-                    AxisRef {
-                        pixel: px(3, "Y2")?,
-                        value: val(3, "Y2")?,
-                    },
-                )
-                .map_err(|e| e.to_string())?;
-                Ok(PlotCalibration::AxisAligned { x, y })
-            }
-            CalibrationShape::Parallelogram => {
-                let corner_labels = ["top-left", "top-right", "bottom-right", "bottom-left"];
-                let corner = |i: usize| {
-                    self.para_corners[i].ok_or_else(|| {
-                        format!("{} corner not set — drag it into place", corner_labels[i])
-                    })
-                };
-                let pixel_corners = [corner(0)?, corner(1)?, corner(2)?, corner(3)?]
-                    .map(|(x, y)| PixelPoint { x, y });
-                // Reuse the AxisAligned fields' data-value meaning: X1/X2 are
-                // the left/right x values, Y1/Y2 are the bottom/top y values
-                // (see `ref_val`'s seeding in `set_raster` and the AxisAligned
-                // branch above — Y1 pairs with the larger-row/bottom line,
-                // Y2 with the smaller-row/top line).
-                let p = ParallelogramCalibration::new(
-                    pixel_corners,
-                    scale(self.x_log),
-                    val(0, "X1 (left)")?,
-                    val(1, "X2 (right)")?,
-                    scale(self.y_log),
-                    val(3, "Y2 (top)")?,
-                    val(2, "Y1 (bottom)")?,
-                )
-                .map_err(|e| e.to_string())?;
-                Ok(PlotCalibration::Parallelogram(p))
-            }
-        }
-    }
-
-    fn source(&self, raster: &PlotRaster) -> Result<FigureSource, String> {
-        let mut s = FigureSource::new(self.figure.clone()).map_err(|e| e.to_string())?;
-        s.document_title =
-            (!self.document_title.trim().is_empty()).then(|| self.document_title.clone());
-        s.document_id = (!self.document_id.trim().is_empty()).then(|| self.document_id.clone());
-        s.page = self.page.trim().parse::<u32>().ok();
-        s.notes = (!self.notes.trim().is_empty()).then(|| self.notes.clone());
-        s.image_path = Some(self.image_path.clone());
-        s.image_sha256 = raster.source_sha256().map(str::to_string);
-        Ok(s)
-    }
-
-    fn operator_name(&self) -> String {
-        let t = self.operator.trim();
-        if t.is_empty() {
-            "unnamed operator".to_string()
-        } else {
-            t.to_string()
-        }
-    }
-
-    /// The automatic pass: trace with the current calibration and tuning.
-    /// Turn the stroke just drawn into points on the curve (#290).
-    ///
-    /// The maintainer's replacement for auto-trace: "i draw a line and it
-    /// will be snapped to the curve after i let go of the mouse. the points
-    /// will be placed 2 pixels apart." Every point goes in through
-    /// [`Self::add_point`], the same path a hand-placed marker uses, so
-    /// calibration, ordering and the dataset's review state behave exactly as
-    /// they do for a point placed by double-click.
-    ///
-    /// The stroke is cleared whether or not anything came of it — a stroke
-    /// that found no ink is a gesture the operator can simply repeat, not a
-    /// state to be left in.
-    fn snap_drawn_stroke(&mut self) {
-        let stroke = std::mem::take(&mut self.stroke);
-        if stroke.len() < 2 {
-            return; // a stray click in draw mode, not a stroke
-        }
-        let Some(raster) = &self.raster else {
-            self.set_error("load an image first");
-            return;
-        };
-        let config = crate::digitiser::trace::SnapConfig {
-            selector: CurveSelector::DarkestBand {
-                max_luminance: self.threshold,
-            },
-            spacing_px: self.snap_spacing,
-            ..crate::digitiser::trace::SnapConfig::default()
-        };
-        let snapped = match crate::digitiser::trace::snap_stroke(raster, &stroke, &config) {
-            Ok(points) => points,
-            Err(e) => {
-                self.set_error(e.to_string());
-                return;
-            }
-        };
-        if snapped.is_empty() {
-            self.set_error(
-                "nothing under that stroke looked like a curve — draw along the line, \
-                 or raise the ink threshold",
-            );
-            return;
-        }
-        if self.dataset.is_none() {
-            self.start_empty();
-        }
-        let n = snapped.len();
-        for p in snapped {
-            self.add_point(p.x_px, p.y_px);
-        }
-        self.set_status(format!(
-            "snapped {n} point(s) onto the curve, {} px apart",
-            self.snap_spacing
-        ));
-    }
-
-    /// Start an empty dataset from the calibration alone, for figures
-    /// digitised entirely by hand-placed points.
-    fn start_empty(&mut self) {
-        let Some(raster) = &self.raster else {
-            self.set_error("load an image first");
-            return;
-        };
-        let cal = match self.calibration() {
-            Ok(c) => c,
-            Err(e) => {
-                self.set_error(e);
-                return;
-            }
-        };
-        let source = match self.source(raster) {
-            Ok(s) => s,
-            Err(e) => {
-                self.set_error(e);
-                return;
-            }
-        };
-        self.dataset = Some(DigitisedDataset {
-            schema_version: DATASET_SCHEMA_VERSION,
-            source,
-            calibration: cal,
-            x_label: self.x_label.clone(),
-            y_label: self.y_label.clone(),
-            digitised_by: format!("{} via kovan (gui, hand-placed)", self.operator_name()),
-            digitised_at: utc_now_iso8601(),
-            trace: None,
-            review: ReviewStatus::Unreviewed,
-            series: (!self.series_name.trim().is_empty())
-                .then(|| self.series_name.trim().to_string()),
-            points: Vec::new(),
-        });
-        self.selected = None;
-        self.mode = ClickMode::AddPoint;
-        self.set_status("empty dataset started — click to place points");
-    }
-
-    /// Bank the series being traced and start the next one on the same axes.
-    ///
-    /// The new series inherits calibration, source and axis labels: they are
-    /// properties of the *figure*, and re-deriving them would let two curves
-    /// off one plot disagree about where its axes are. Only the points and
-    /// the name are new.
-    ///
-    /// Refuses an unnamed series once there is more than one, and refuses a
-    /// duplicate name. Two columns both called `""` -- or both called
-    /// `"1600 degC"` -- are not something a reader can take apart later, and
-    /// the export is the only place it would surface.
-    fn finish_series(&mut self) {
-        let Some(current) = self.dataset.clone() else {
-            self.set_error("no series in progress");
-            return;
-        };
-        if current.points.is_empty() {
-            self.set_error("this series has no points yet");
-            return;
-        }
-        let name = self.series_name.trim().to_string();
-        if name.is_empty() {
-            self.set_error("name this series before adding another");
-            return;
-        }
-        if self
-            .completed_series
-            .iter()
-            .any(|d| d.series.as_deref() == Some(name.as_str()))
-        {
-            self.set_error(format!("a series called {name:?} is already on this figure"));
-            return;
-        }
-
-        let mut banked = current.clone();
-        banked.series = Some(name);
-        // Back into its own place in the saved order (it may have been
-        // picked out of the middle to edit); the next curve goes last.
-        let at = self.live_index();
-        self.completed_series.insert(at, banked);
-        self.live_position = None;
-
-        // The next series: same figure, same axes, no points.
-        let mut next = current;
-        next.series = None;
-        next.points.clear();
-        next.review = ReviewStatus::Unreviewed;
-        next.trace = None;
-        next.digitised_at = utc_now_iso8601();
-        self.dataset = Some(next);
-        self.series_name.clear();
-        self.selected = None;
-        self.mode = ClickMode::AddPoint;
-        self.set_status(format!(
-            "series banked ({} on this figure) — name and trace the next",
-            self.completed_series.len()
-        ));
-    }
-
-    /// Every series on this figure in saved order: the finished ones, with
-    /// the one in progress at its place (`live_position`, last by default)
-    /// if it has any points.
-    ///
-    /// This is what the exporters and the canvas both read, so "what is on
-    /// this figure" is answered in one place rather than each caller
-    /// remembering that the live dataset is not in `completed_series`.
-    fn all_series(&self) -> Vec<&DigitisedDataset> {
-        let mut out: Vec<&DigitisedDataset> = self.completed_series.iter().collect();
-        if let Some(d) = &self.dataset {
-            if !d.points.is_empty() {
-                out.insert(self.live_index(), d);
-            }
-        }
-        out
-    }
-
-    /// Any edit invalidates a recorded review.
-    fn mark_edited(&mut self) {
-        if let Some(d) = &mut self.dataset {
-            if matches!(d.review, ReviewStatus::Reviewed { .. }) {
-                d.review = ReviewStatus::Unreviewed;
-                self.set_status("edited after review — status reset to UNREVIEWED");
-            }
-        }
-    }
-
-    fn set_point_pixels(&mut self, idx: usize, px: f64, py: f64, hand_placed: bool) {
-        let by = self.operator_name();
-        let Some(d) = &mut self.dataset else { return };
-        let cal = d.calibration;
-        let Some(p) = d.points.get_mut(idx) else {
-            return;
-        };
-        p.x_px = Some(px);
-        p.y_px = Some(py);
-        (p.x, p.y) = cal.point_at(px, py);
-        let ((x_minus, x_plus), (y_minus, y_plus)) =
-            xy_uncertainty_interval(&cal, px, py, 0.5, 0.5);
-        (p.x_minus, p.x_plus) = (x_minus, x_plus);
-        (p.y_minus, p.y_plus) = (y_minus, y_plus);
-        p.origin = if hand_placed || matches!(p.origin, PointOrigin::HandPlaced { .. }) {
-            PointOrigin::HandPlaced { by }
-        } else {
-            PointOrigin::HandCorrected { by }
-        };
-    }
-
-    fn add_point(&mut self, px: f64, py: f64) {
-        let Some(d) = &mut self.dataset else {
-            self.set_error("run the auto pass or Start empty first");
-            return;
-        };
-        let idx = d
-            .points
-            .iter()
-            .position(|p| p.x_px.unwrap_or(f64::MAX) > px)
-            .unwrap_or(d.points.len());
-        d.points.insert(
-            idx,
-            DigitisedPoint {
-                x: 0.0,
-                y: 0.0,
-                x_minus: 0.0,
-                x_plus: 0.0,
-                y_minus: 0.0,
-                y_plus: 0.0,
-                x_px: Some(px),
-                y_px: Some(py),
-                origin: PointOrigin::HandPlaced { by: String::new() },
-            },
-        );
-        self.set_point_pixels(idx, px, py, true);
-        self.selected = Some(idx);
-        self.mark_edited();
-    }
-
-    /// Remove the point nearest `(px, py)` in image pixels, if one lies
-    /// within `max_px`. Shared by the Eraser mode and right-drag in Draw
-    /// trace, and it goes through [`Self::delete_selected`] like the
-    /// right-click does, so every way of erasing has one set of provenance
-    /// and review-status side effects. Returns whether a point went.
-    fn erase_near(&mut self, px: f64, py: f64, max_px: f64) -> bool {
-        match self.nearest_point(px, py, max_px) {
-            Some(i) => {
-                self.selected = Some(i);
-                self.delete_selected();
-                true
-            }
-            None => false,
-        }
-    }
-
-    fn delete_selected(&mut self) {
-        let Some(i) = self.selected else { return };
-        if let Some(d) = &mut self.dataset {
-            if i < d.points.len() {
-                d.points.remove(i);
-                self.selected = None;
-                self.mark_edited();
-                self.set_status("point deleted");
-            }
-        }
-    }
-
-    /// Remove every marker, keeping the calibration/provenance already
-    /// entered — op-8ixa's "clear all markers button".
-    fn clear_all_points(&mut self) {
-        if let Some(d) = &mut self.dataset {
-            let n = d.points.len();
-            d.points.clear();
-            self.selected = None;
-            self.mark_edited();
-            self.set_status(format!("cleared {n} marker(s)"));
-        }
-    }
-
-    fn save(&mut self, reviewed: bool) {
-        if self.dataset.is_none() {
-            self.set_error("nothing to export");
-            return;
-        }
-        // No destination yet — ask for one rather than erroring, and finish
-        // the export when the picker hands a path back (maintainer,
-        // 2026-09-02). Checked *before* recording the review so the review
-        // is not stamped by an export that never happened.
-        if self.json_out.trim().is_empty() {
-            self.pending_export = Some(reviewed);
-            self.open_picker(FileDialogTarget::JsonExport);
-            return;
-        }
-        if reviewed {
-            let by = self.operator_name();
-            if let Some(d) = &mut self.dataset {
-                d.record_review(by, utc_now_iso8601(), ReviewInterface::Gui);
-            }
-        }
-        let Some(d) = &self.dataset else {
-            self.set_error("nothing to export");
-            return;
-        };
-        if let Err(e) = d.write_json(std::path::Path::new(self.json_out.trim())) {
-            self.set_error(e.to_string());
-            return;
-        }
-        let mut saved = format!("saved {}", self.json_out.trim());
-        if !self.csv_out.trim().is_empty() {
-            let path = std::path::Path::new(self.csv_out.trim());
-            // Same rule as the markdown path: the CSV comes from
-            // `all_series()`, never from a possibly-emptied live `dataset`.
-            let result = {
-                let series = self.all_series();
-                match series.len() {
-                    0 => Err("no points traced yet — nothing to export".to_string()),
-                    1 => series[0].write_csv(path).map_err(|e| e.to_string()),
-                    // Every curve in one file: exporting a multi-series
-                    // figure and silently getting one would be the worst
-                    // kind of quiet data loss.
-                    _ => std::fs::write(path, DigitisedDataset::many_to_csv_data_only(&series))
-                        .map_err(|e| e.to_string()),
-                }
-            };
-            match result {
-                Ok(()) => saved.push_str(&format!(" and {}", self.csv_out.trim())),
-                Err(e) => {
-                    self.set_error(format!("json saved, csv failed: {e}"));
-                    return;
-                }
-            }
-        }
-        self.set_status(saved);
-    }
-
-    /// Append this dataset's CSV into the active paper's own canonical
-    /// Markdown when one is open (`op-bd8p`, mirroring `pdf_reader.rs`'s
-    /// `save_annotations_into_project`/op-q1qj: activation already resolved
-    /// which paper and root this crop belongs to, so there is nothing left
-    /// to ask). ~~Falling back to the manual `project_root`/
-    /// `project_markdown_rel` fields + `project::append_to_section` when no
-    /// paper is active (op-96am's original design).~~ **CORRECTED 2026-09-22**: those fields are
-    /// gone (the Kovan folder comes from setup, a paper's Markdown from
-    /// ingest); with no paper open this reports that the PDF must be
-    /// ingested first.
-    ///
-    /// Distinct from [`Self::save`], which writes a standalone JSON/CSV
-    /// file wherever asked — this instead folds the CSV into an existing
-    /// document's markdown, keeping the JSON/CSV export path available
-    /// unchanged alongside it (op-x9qn's "CSV auto-saves into markdown, but
-    /// retain csv export capability").
-    ///
-    /// Returns whether the artifact was written (the caller's cue to leave
-    /// the digitiser — see [`Self::save_into_project_then_read`]).
-    fn save_into_project(&mut self) -> bool {
-        let Some(d) = &self.dataset else {
-            self.set_error("nothing to save");
-            return false;
-        };
-        let title = self.figure.trim();
-        let title = if title.is_empty() {
-            "Digitised graph"
-        } else {
-            title
-        }
-        .to_string();
-        // One artifact carries every series on the figure. With a single
-        // curve this is byte-identical to what it always wrote; with several
-        // it gains a leading `series` column (see
-        // `DigitisedDataset::many_to_csv_data_only` on why it is long-form
-        // and not one column per curve).
-        // One artifact, one ```csv fence per curve, delimited by `###`
-        // sentinels (maintainer, 2026-09-24). A single curve keeps the plain
-        // body it has always had -- byte-identical -- so nothing that reads
-        // an existing artifact changes.
-        // Read the CSV from `all_series()`, never from the live `dataset`.
-        // Banking a curve moves its points out of `dataset` and leaves that
-        // empty, so the single-series branch used to render the EMPTY live
-        // buffer and save a header row with no data -- reported as "the csv
-        // turns up blank" (maintainer, 2026-09-24).
-        let csv_body = {
-            let series = self.all_series();
-            match series.len() {
-                0 => None,
-                1 => Some(crate::artifact::render_csv_body(
-                    &series[0].to_csv_data_only(),
-                )),
-                _ => {
-                    // The curve being traced is named in the name box, not
-                    // in its `series` field (that is only set when a curve is
-                    // banked), so saving without banking it first used to
-                    // write it as `series-N` and drop the typed name --
-                    // found by the edit-digitisation round trip, 2026-09-28.
-                    // The name box wins for the live curve, so a rename of a
-                    // restored or re-selected series is what gets saved.
-                    let blocks: Vec<crate::artifact::SeriesBlock> = self
-                        .named_series_csv()
-                        .into_iter()
-                        .map(|(name, csv)| crate::artifact::SeriesBlock { name, csv })
-                        .collect();
-                    Some(crate::artifact::render_multi_series_body(&blocks))
-                }
-            }
-        };
-        // Saving nothing is an error, not a silent empty artifact. A blank
-        // CSV in a paper's markdown looks like a digitisation that found no
-        // data, which is a very different claim from "not traced yet".
-        let Some(csv_body) = csv_body else {
-            self.set_error("no points traced yet — nothing to save");
-            return false;
-        };
-
-        // GH issue #35 2026-09-02: save the CSV as a real `[kovan]`
-        // artifact (so the page-context panel can re-open it), replacing the
-        // source block in place on a re-digitise.
-        if let Some(active) = self.active_paper.as_mut() {
-            let prov = self.crop_provenance.clone();
-            let anchor = prov.as_ref().map(|p| crate::artifact::SourceAnchor {
-                page: Some((p.page_index + 1) as u32),
-                pages: None,
-                region: p.region(),
-            });
-            let replace_id = prov.as_ref().and_then(|p| p.source_artifact_id.clone());
-            let citekey = active.session.citekey().to_string();
-            let result: Result<String, String> = crate::classify::save_digitised_csv(
-                &mut active.session,
-                crate::artifact::ArtifactKind::DigitisedGraph,
-                &title,
-                anchor,
-                Some(d.extraction("manual_digitisation", None)),
-                replace_id.as_deref(),
-                &csv_body,
-            )
-            .map_err(|e| e.to_string())
-            .and_then(|_| {
-                active
-                    .session
-                    .save_document()
-                    .map(|()| format!("saved into {citekey}'s notes"))
-                    .map_err(|e| e.to_string())
-            });
-            return match result {
-                Ok(m) => {
-                    self.set_status(m);
-                    true
-                }
-                Err(e) => {
-                    self.set_error(e);
-                    false
-                }
-            };
-        }
-
-        self.set_error("no paper open: ingest this PDF (or open its paper from the Wiki, Bibliography or Mindmap) so this saves into its notes");
-        false
-    }
-
-    /// The "Save CSV into project markdown" button: save, and on success go
-    /// back to the PDF reader -- the figure is finished, exactly as the table
-    /// digitiser's Save returns there (maintainer, 2026-09-28: "save csv into
-    /// project markdown should also move us into the pdf reader"). A failed
-    /// save (no points, no paper open, a write error) stays in the digitiser
-    /// with its error showing, since that is where it gets fixed.
-    fn save_into_project_then_read(&mut self) {
-        if self.save_into_project() {
-            self.view = View::PdfReader;
-        }
-    }
-
-    /// Nearest point (index) to image-pixel position, within `max_px`.
-    fn nearest_point(&self, px: f64, py: f64, max_px: f64) -> Option<usize> {
-        let d = self.dataset.as_ref()?;
-        let mut best: Option<(usize, f64)> = None;
-        for (i, p) in d.points.iter().enumerate() {
-            let (Some(x), Some(y)) = (p.x_px, p.y_px) else {
-                continue;
-            };
-            let dist = ((x - px).r_powi(2) + (y - py).r_powi(2)).sqrt();
-            if dist <= max_px && best.is_none_or(|(_, bd)| dist < bd) {
-                best = Some((i, dist));
-            }
-        }
-        best.map(|(i, _)| i)
-    }
-
-    fn side_panel(&mut self, ui: &mut egui::Ui) {
-        ui.heading("kovan — graph digitiser");
-        // op-fueb: duplicate any failure at the very TOP of the panel, in a
-        // coloured frame — the plain status label at the bottom (kept below,
-        // for continuity) sits past four sections' worth of scrolling and is
-        // easy to miss entirely, which is exactly what made an incomplete
-        // calibration look like "Auto-trace" was silently doing nothing.
-        if self.message_is_error {
-            egui::Frame::new()
-                .fill(Color32::from_rgb(120, 30, 30))
-                .inner_margin(6.0)
-                .show(ui, |ui| {
-                    ui.colored_label(Color32::WHITE, format!("⚠ {}", self.message));
-                });
-            ui.separator();
-        }
-        ui.horizontal(|ui| {
-            ui.label("image:");
-            ui.text_edit_singleline(&mut self.image_path);
-        });
-        ui.horizontal(|ui| {
-            if ui.button("Load image").clicked() {
-                let p = self.image_path.clone();
-                self.load_image(&p);
-            }
-            if ui.button("Browse…").clicked() {
-                self.open_picker(FileDialogTarget::Image);
-            }
-        });
-        ui.add(egui::Slider::new(&mut self.zoom, 0.25..=4.0).text("zoom"));
-        ui.separator();
-
-        ui.label("1. Calibration shape (op-vyb9):");
-        // #421: the calibration is edited only while unlocked; locked, it is
-        // shown but greyed out, so neither a drag nor a stray keystroke in a
-        // value field can move the axes under existing points.
-        ui.scope(|ui| {
-            if self.axes_locked {
-                ui.disable();
-            }
-            ui.horizontal(|ui| {
-                ui.selectable_value(
-                    &mut self.calibration_shape,
-                    CalibrationShape::AxisAligned,
-                    "Rectangle",
-                );
-                ui.selectable_value(
-                    &mut self.calibration_shape,
-                    CalibrationShape::Parallelogram,
-                    "Parallelogram",
-                );
-        });
-        match self.calibration_shape {
-            CalibrationShape::AxisAligned => {
-                ui.small("Drag the 4 lines on the image into place, then type what each is worth:");
-            }
-            CalibrationShape::Parallelogram => {
-                ui.small(
-                    "Drag the 4 corners on the image into place (for a plot photographed \
-                     or scanned at an angle), then type what each edge is worth:",
-                );
-            }
-        }
-        let labels = match self.calibration_shape {
-            CalibrationShape::AxisAligned => ["X1 (column)", "X2 (column)", "Y1 (row)", "Y2 (row)"],
-            CalibrationShape::Parallelogram => {
-                ["X1 (left)", "X2 (right)", "Y1 (bottom)", "Y2 (top)"]
-            }
-        };
-        for i in 0..4 {
-            ui.horizontal(|ui| {
-                ui.label(labels[i]);
-                let px_label = match self.calibration_shape {
-                    CalibrationShape::AxisAligned => self.ref_px[i].map(|p| format!("px {p:.0}")),
-                    CalibrationShape::Parallelogram => {
-                        self.para_corners[i].map(|(x, y)| format!("px ({x:.0}, {y:.0})"))
-                    }
-                };
-                ui.label(px_label.unwrap_or_else(|| "px —".to_string()));
-                ui.label("=");
-                ui.add(egui::TextEdit::singleline(&mut self.ref_val[i]).desired_width(70.0));
-                // op-fueb: live per-field validity, so an empty/unparseable
-                // value is visible the moment it's wrong rather than only
-                // after clicking Auto-trace and hunting for the error.
-                if self.ref_val[i].trim().parse::<f64>().is_ok() {
-                    ui.colored_label(Color32::from_rgb(90, 200, 90), "✓");
-                } else if self.ref_val[i].trim().is_empty() {
-                    ui.colored_label(Color32::from_rgb(230, 160, 60), "not set");
-                } else {
-                    ui.colored_label(Color32::from_rgb(230, 90, 90), "not a number");
-                }
-            });
-        }
-        ui.checkbox(&mut self.x_log, "x axis logarithmic");
-        ui.checkbox(&mut self.y_log, "y axis logarithmic");
-        });
-        ui.horizontal(|ui| {
-            if self.axes_locked {
-                if ui
-                    .button("\u{1F513} Unlock axes")
-                    .on_hover_text("move the axes again; tracing and editing pause until you re-lock")
-                    .clicked()
-                {
-                    self.unlock_axes();
-                }
-                ui.colored_label(Color32::from_rgb(90, 200, 90), "\u{1F512} axes locked");
-            } else {
-                if ui
-                    .button("\u{1F512} Lock axes")
-                    .on_hover_text(
-                        "fix the calibration so the lines cannot be dragged by accident; \
-                         tracing and point editing unlock once the axes are locked",
-                    )
-                    .clicked()
-                {
-                    self.lock_axes();
-                }
-                ui.colored_label(
-                    Color32::from_rgb(230, 160, 60),
-                    "lock the axes before tracing",
-                );
-            }
-        });
-        ui.separator();
-
-        // #421: steps 2 and 3 are unavailable until the axes are locked.
-        ui.scope(|ui| {
-            if !self.axes_locked {
-                ui.disable();
-            }
-
-            // #290: ~~"2. Automatic pass"~~ — the automatic column scan and its
-            // strategy/step controls are gone from this panel (maintainer,
-            // 2026-09-23: "we won't do auto-trace anymore"). `trace_curve` and
-            // `auto.rs` remain for `kovan-cli digitise`, which is a different
-            // surface and was not part of that decision.
-            ui.label("2. Trace the curve:");
-            ui.add(egui::Slider::new(&mut self.threshold, 1..=254).text("ink threshold"));
-            ui.add(
-                egui::Slider::new(&mut self.snap_spacing, 1.0..=20.0)
-                    .text("point spacing (px)")
-                    .step_by(1.0),
-            )
-            .on_hover_text("distance between points along the stroke you draw");
-            ui.horizontal(|ui| {
-                if ui
-                    .selectable_label(self.mode == ClickMode::DrawTrace, "\u{270F} Draw trace")
-                    .on_hover_text(
-                        "hold the left button and draw along the curve; let go and the \
-                         stroke snaps onto it. Hold the right button and drag to erase",
-                    )
-                    .clicked()
-                {
-                    self.mode = ClickMode::DrawTrace;
-                    if self.dataset.is_none() {
-                        self.start_empty();
-                    }
-                }
-                if ui.button("Start empty (hand-place)").clicked() {
-                    self.start_empty();
-                }
-        });
-        ui.separator();
-
-        ui.label("3. Verify & correct:");
-        ui.horizontal(|ui| {
-            ui.selectable_value(&mut self.mode, ClickMode::EditPoints, "Edit/drag");
-            ui.selectable_value(&mut self.mode, ClickMode::AddPoint, "Add points");
-            ui.selectable_value(&mut self.mode, ClickMode::DrawTrace, "\u{270F} Draw trace");
-            ui.selectable_value(&mut self.mode, ClickMode::Erase, "\u{1F9FD} Eraser")
-                .on_hover_text(
-                    "click or drag over points to remove them; right-click still \
-                     removes the nearest point in any mode",
-                );
-            if ui.button("Delete selected").clicked() {
-                self.delete_selected();
-            }
-            if ui.button("Clear all").clicked() {
-                self.clear_all_points();
-            }
-        });
-        ui.small(
-            "double-click adds a marker (Add points mode) · right-click removes the nearest one",
-        );
-        });
-        ui.separator();
-
-        // A figure routinely carries several curves against one pair of axes
-        // (maintainer, 2026-09-24). They share calibration, source and labels
-        // -- only the points and the name differ -- so banking one and
-        // starting the next keeps all of that rather than re-deriving it.
-        ui.label("Series on this figure:");
-        ui.horizontal(|ui| {
-            ui.label("name");
-            ui.add(
-                egui::TextEdit::singleline(&mut self.series_name)
-                    .hint_text("e.g. 235U thermal")
-                    .desired_width(160.0),
-            );
-            if ui
-                .button("\u{2795} Bank & start next")
-                .on_hover_text("store this curve under its name and begin another on the same axes")
-                .clicked()
-            {
-                self.finish_series();
-            }
-        });
-        // A re-opened saved digitisation whose record has no pixels to place
-        // its points by (a parallelogram): they wait for the operator's
-        // calibration rather than for a guess.
-        if let Some(saved) = self.pending_restore.clone() {
-            let n: usize = saved.series.iter().map(|s| s.points.len()).sum();
-            if ui
-                .button(format!("\u{21BA} Restore saved points ({n})"))
-                .on_hover_text(
-                    "place the saved digitisation's points through the calibration \
-                     as it is now -- drag it onto the axes first; the values are kept \
-                     exactly as saved",
-                )
-                .clicked()
-                && self.restore_saved_series(&saved)
-            {
-                self.pending_restore = None;
-            }
-        }
-        // Maintainer, 2026-09-28: pick any banked series to view/edit it.
-        self.series_picker_ui(ui);
-        if !self.completed_series.is_empty() {
-            if ui
-                .button("\u{21A9} Drop last banked series")
-                .on_hover_text("remove the last banked curve (in saved order) from this figure")
-                .clicked()
-            {
-                if let Some(d) = self.completed_series.pop() {
-                    let name = d.series.clone().unwrap_or_default();
-                    self.set_status(format!("dropped series {name:?}"));
-                }
-            }
-        }
-        ui.separator();
-
-        ui.label("4. Provenance (required to export):");
-        let field = |ui: &mut egui::Ui, name: &str, s: &mut String| {
-            ui.horizontal(|ui| {
-                ui.label(name);
-                ui.text_edit_singleline(s);
-            });
-        };
-        // op-5ecn: hover tooltips on the fields the maintainer asked what they
-        // mean — figure, document title/id, page, operator. Each tooltip sits
-        // on the field's own label via `.on_hover_text`, not a separate `?`
-        // icon, so there is nothing extra to click.
-        let field_tip = |ui: &mut egui::Ui, name: &str, tip: &str, s: &mut String| {
-            ui.horizontal(|ui| {
-                ui.label(name).on_hover_text(tip);
-                ui.text_edit_singleline(s);
-            });
-        };
-        field_tip(
-            ui,
-            "figure*",
-            "The figure's own identifier/caption in the source document \
-             (e.g. \"Figure 4\" or \"Fig. 4.2\") — becomes FigureSource::figure. \
-             Required: every dataset must say which figure it came from.",
-            &mut self.figure,
-        );
-        field_tip(
-            ui,
-            "document title",
-            "Title of the document the figure was taken from, for provenance \
-             cross-reference — optional, but strongly recommended when the \
-             figure isn't self-explanatory.",
-            &mut self.document_title,
-        );
-        field_tip(
-            ui,
-            "document id",
-            "This document's identifier in the kovan-literature archive \
-             (e.g. its BibTeX key or KovanDocument id) — lets a reader trace \
-             the digitised dataset back to its source document via `kovan lit`.",
-            &mut self.document_id,
-        );
-        field_tip(
-            ui,
-            "page",
-            "Page number the figure appears on in the source document.",
-            &mut self.page,
-        );
-        field(ui, "x label", &mut self.x_label);
-        field(ui, "y label", &mut self.y_label);
-        field(ui, "notes", &mut self.notes);
-        field_tip(
-            ui,
-            "your name*",
-            "Recorded on every hand-placed/corrected point and on the review \
-             record (a KOVAN dataset can only be marked Reviewed by a human \
-             — see this crate's dogfooding rule); an edit after review resets \
-             the dataset back to Unreviewed. Required: every dataset must say \
-             who digitised it. Pre-filled from your OS login name where \
-             available — feel free to change it.",
-            &mut self.operator,
-        );
-        ui.separator();
-
-        // Saving into the paper's own notes is the normal destination, so it
-        // comes before the standalone file export (maintainer, 2026-09-02).
-        ui.label("5. Save into project markdown:");
-        // op-bd8p: an active paper already tells us exactly where this
-        // belongs -- no manual project root/markdown path to fill in (those
-        // fields were removed 2026-09-22).
-        match self
-            .active_paper
-            .as_ref()
-            .map(|p| p.session.citekey().to_string())
-        {
-            Some(citekey) => {
-                ui.label(format!("saving into {citekey}'s notes"));
-            }
-            None => {
-                ui.label("no paper open: ingest the PDF to save into its notes");
-            }
-        }
-        if let Some(prov) = &self.crop_provenance {
-            ui.label(format!(
-                "from PDF reader: page {}, bbox [{:.0}, {:.0}, {:.0}, {:.0}], {}",
-                prov.page_index + 1,
-                prov.min.x,
-                prov.min.y,
-                prov.max.x,
-                prov.max.y,
-                prov.author
-            ));
-        } else {
-            ui.small("(no PDF-reader crop provenance for this image)");
-        }
-        if ui.button("Save CSV into project markdown").clicked() {
-            self.save_into_project_then_read();
-        }
-
-        ui.separator();
-        ui.label("6. Export to file:");
-        // op-jtna: a "Browse…" button beside each export path, using the same
-        // shared FileDialog (in save-file mode) rather than only a typed
-        // path. Written inline rather than as a `field`-style closure because
-        // it needs `&mut self` (to stash which target the dialog is for) at
-        // the same time as `&mut self.json_out`/`&mut self.csv_out` — two
-        // disjoint-field closure arguments the borrow checker can't verify
-        // through a shared helper.
-        let mut open_json_picker = false;
-        ui.horizontal(|ui| {
-            ui.label("json path");
-            ui.text_edit_singleline(&mut self.json_out);
-            open_json_picker = ui.button("Browse…").clicked();
-        });
-        if open_json_picker {
-            self.open_picker(FileDialogTarget::JsonExport);
-        }
-        let mut open_csv_picker = false;
-        ui.horizontal(|ui| {
-            ui.label("csv path");
-            ui.text_edit_singleline(&mut self.csv_out);
-            open_csv_picker = ui.button("Browse…").clicked();
-        });
-        if open_csv_picker {
-            self.open_picker(FileDialogTarget::CsvExport);
-        }
-        ui.horizontal(|ui| {
-            // With no path set these open the picker and finish the export
-            // once a path comes back (maintainer, 2026-09-02) — an empty
-            // path is a missing answer, not an error.
-            if ui.button("Export (unreviewed)").clicked() {
-                self.save(false);
-            }
-            if ui.button("Mark reviewed + export").clicked() {
-                self.save(true);
-            }
-        });
-        if let Some(d) = &self.dataset {
-            // A review shows only when there IS one. An "UNREVIEWED" badge
-            // was stale: every point here is hand-placed and there is no AI
-            // review step for it to be pending on (maintainer, 2026-09-24).
-            let review = match &d.review {
-                ReviewStatus::Unreviewed => String::new(),
-                ReviewStatus::Reviewed { by, at, .. } => {
-                    format!(" · reviewed by {by} at {at}")
-                }
-            };
-            ui.label(format!("{} points{review}", d.points.len()));
-            if let Some(i) = self.selected {
-                if let Some(p) = d.points.get(i) {
-                    ui.label(format!(
-                        "sel: x={:.6e} y={:.6e} (+{:.1e}/-{:.1e})",
-                        p.x, p.y, p.y_plus, p.y_minus
-                    ));
-                }
-            }
-        }
-        ui.separator();
-        ui.label(&self.message);
-    }
-
-    fn image_panel(&mut self, ui: &mut egui::Ui) {
-        let Some(raster) = &self.raster else {
-            ui.centered_and_justified(|ui| {
-                ui.label("no image loaded");
-            });
-            return;
-        };
-        // Upload texture on first frame after load — shares its
-        // PlotRaster-to-ColorImage conversion with the PDF reader's own
-        // image-viewing path (op-wojr) via `raster_to_color_image`.
-        if self.texture.is_none() {
-            let img = pdf_reader::raster_to_color_image(raster);
-            self.texture = Some(ui.ctx().load_texture("plot", img, TextureOptions::NEAREST));
-        }
-        let texture = self.texture.as_ref().expect("just set").clone();
-        let size = Vec2::new(
-            raster.width() as f32 * self.zoom,
-            raster.height() as f32 * self.zoom,
-        );
-
-        let zoom = self.zoom;
-        egui::ScrollArea::both().show(ui, |ui| {
-            let (rect, response) = ui.allocate_exact_size(size, Sense::click_and_drag());
-            let painter = ui.painter_at(rect);
-            painter.image(
-                texture.id(),
-                rect,
-                Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)),
-                Color32::WHITE,
-            );
-
-            let to_image = move |pos: Pos2| -> (f64, f64) {
-                (
-                    ((pos.x - rect.min.x) / zoom) as f64,
-                    ((pos.y - rect.min.y) / zoom) as f64,
-                )
-            };
-            let to_screen = move |px: f64, py: f64| -> Pos2 {
-                Pos2::new(rect.min.x + px as f32 * zoom, rect.min.y + py as f32 * zoom)
-            };
-
-            // --- interactions ---
-            // op-zfnh: hit-test the four persistent reference lines — column
-            // position for the two x lines (indices 0/1), row position for
-            // the two y lines (indices 2/3) — within a fixed *screen*-space
-            // tolerance (matches the point-drag tolerances below, which are
-            // already written as `N / zoom` image-space to hold N screen px
-            // at any zoom level).
-            let ref_tol = 6.0 / zoom as f64;
-            fn hit_ref_line(
-                ref_px: &[Option<f64>; 4],
-                tol: f64,
-                px: f64,
-                py: f64,
-            ) -> Option<usize> {
-                for (i, coord) in [px, px, py, py].into_iter().enumerate() {
-                    if let Some(r) = ref_px[i] {
-                        if (coord - r).abs() < tol {
-                            return Some(i);
-                        }
-                    }
-                }
-                None
-            }
-            // Corner hit test — a slightly larger tolerance than a bare line,
-            // since a corner is a single point the pointer has to land near
-            // in both axes at once, not a whole line's length.
-            let corner_tol = 8.0 / zoom as f64;
-            fn hit_ref_corner(
-                ref_px: &[Option<f64>; 4],
-                tol: f64,
-                px: f64,
-                py: f64,
-            ) -> Option<(usize, usize)> {
-                for xi in 0..2 {
-                    for yi in 2..4 {
-                        if let (Some(rx), Some(ry)) = (ref_px[xi], ref_px[yi]) {
-                            if (px - rx).abs() < tol && (py - ry).abs() < tol {
-                                return Some((xi, yi));
-                            }
-                        }
-                    }
-                }
-                None
-            }
-
-            // op-8ixa: right-click removes the nearest marker under the
-            // cursor regardless of mode (graphReader precedent), checked
-            // before the mode-dispatched left-click handling below so a
-            // stray left click from the same gesture can't also fire.
-            // #421: every point gesture below needs locked axes; the
-            // reference-line drags need them unlocked. One flag, read once.
-            let points_live = self.axes_locked;
-            if points_live && response.secondary_clicked() {
-                if let Some(pos) = response.interact_pointer_pos() {
-                    let (px, py) = to_image(pos);
-                    if let Some(i) = self.nearest_point(px, py, 12.0 / zoom as f64) {
-                        self.selected = Some(i);
-                        self.delete_selected();
-                    }
-                }
-            }
-            // Eraser mode (gh:#277): a plain left click removes the nearest
-            // point, and a drag sweeps a run of them out in one gesture.
-            // `dragged()` rather than `drag_started()` so holding the button
-            // down and moving keeps erasing, which is the whole reason the
-            // mode is worth having over the per-point right-click.
-            if points_live && self.mode == ClickMode::Erase {
-                // The pointer says which mode is live: an eraser that looks
-                // like the point tool costs someone their trace.
-                response.clone().on_hover_cursor(egui::CursorIcon::NoDrop);
-            }
-            if points_live
-                && self.mode == ClickMode::Erase
-                && (response.clicked() || response.dragged())
-            {
-                if let Some(pos) = response.interact_pointer_pos() {
-                    let (px, py) = to_image(pos);
-                    self.erase_near(px, py, 12.0 / zoom as f64);
-                }
-            }
-            // #290: draw along the curve, let go, and the stroke snaps onto
-            // the ink. `dragged()` rather than `drag_started()` so every
-            // frame of the gesture contributes a vertex — the stroke is the
-            // path the pointer took, not its two ends.
-            if points_live && self.mode == ClickMode::DrawTrace {
-                // Right-drag erases while drawing (maintainer, 2026-09-28:
-                // "right click and drag should be eraser behaviour ... when
-                // in draw trace mode"), so a bad stretch of trace can be
-                // swept away without leaving the mode. Only the LEFT button
-                // draws: `dragged()` alone is true for any button, which
-                // would have turned a right-drag into a stroke.
-                let erasing = response.dragged_by(egui::PointerButton::Secondary);
-                response.clone().on_hover_cursor(if erasing {
-                    egui::CursorIcon::NoDrop
-                } else {
-                    egui::CursorIcon::Crosshair
-                });
-                if erasing {
-                    if let Some(pos) = response.interact_pointer_pos() {
-                        let (px, py) = to_image(pos);
-                        self.erase_near(px, py, 12.0 / zoom as f64);
-                    }
-                }
-                if response.dragged_by(egui::PointerButton::Primary) {
-                    if let Some(pos) = response.interact_pointer_pos() {
-                        let (px, py) = to_image(pos);
-                        // Skip a repeat of the same pixel: a slow hand emits
-                        // many frames without moving, and they only make the
-                        // polyline longer to resample.
-                        if self.stroke.last() != Some(&(px, py)) {
-                            self.stroke.push((px, py));
-                        }
-                    }
-                }
-                if response.drag_stopped_by(egui::PointerButton::Primary) {
-                    self.snap_drawn_stroke();
-                }
-            }
-            // Adding a point is a double left-click (graphReader precedent) —
-            // a single click in AddPoint mode is reserved for future
-            // click-drag box-select, so it deliberately does not add here.
-            if points_live && self.mode == ClickMode::AddPoint && response.double_clicked() {
-                if let Some(pos) = response.interact_pointer_pos() {
-                    let (px, py) = to_image(pos);
-                    self.add_point(px, py);
-                }
-            }
-            if points_live && self.mode == ClickMode::EditPoints {
-                if let Some(pos) = response
-                    .clicked()
-                    .then(|| response.interact_pointer_pos())
-                    .flatten()
-                {
-                    let (px, py) = to_image(pos);
-                    self.selected = self.nearest_point(px, py, 10.0 / zoom as f64);
-                }
-            }
-
-            // Parallelogram corner hit test (op-vyb9) — nearest of the 4
-            // free corners within `corner_tol`, mirroring `hit_ref_corner`'s
-            // tolerance but over independent points rather than line
-            // intersections. Shared with the PDF reader's annotation-box
-            // corner drag (`box_handles::nearest_handle`, 2026-10-01).
-
-            // Reference-line/corner dragging (op-zfnh/op-vyb9) takes priority
-            // over marker dragging when a drag starts on top of one — it is
-            // checked first and, if it claims the gesture, marker-drag start
-            // below is skipped for that same drag via the `else`.
-            if response.drag_started_by(PointerButton::Primary) {
-                if let Some(pos) = response.interact_pointer_pos() {
-                    let (px, py) = to_image(pos);
-                    // #421: locked axes are never grabbed — this is the
-                    // accidental drag the lock exists to prevent.
-                    let claimed = !points_live && match self.calibration_shape {
-                        CalibrationShape::AxisAligned => {
-                            self.ref_dragging_corner =
-                                hit_ref_corner(&self.ref_px, corner_tol, px, py);
-                            self.ref_dragging = if self.ref_dragging_corner.is_some() {
-                                None
-                            } else {
-                                hit_ref_line(&self.ref_px, ref_tol, px, py)
-                            };
-                            self.ref_dragging_corner.is_some() || self.ref_dragging.is_some()
-                        }
-                        CalibrationShape::Parallelogram => {
-                            self.para_dragging = box_handles::nearest_handle(
-                                &self.para_corners,
-                                corner_tol,
-                                px,
-                                py,
-                            );
-                            self.para_dragging.is_some()
-                        }
-                    };
-                    if !claimed && points_live && self.mode == ClickMode::EditPoints {
-                        self.dragging = self.nearest_point(px, py, 12.0 / zoom as f64);
-                        self.selected = self.dragging;
-                    }
-                }
-            }
-            if let (Some((xi, yi)), Some(pos)) =
-                (self.ref_dragging_corner, response.interact_pointer_pos())
-            {
-                if response.dragged_by(PointerButton::Primary) {
-                    let (px, py) = to_image(pos);
-                    self.ref_px[xi] = Some(px);
-                    self.ref_px[yi] = Some(py);
-                }
-            }
-            if let (Some(i), Some(pos)) = (self.ref_dragging, response.interact_pointer_pos()) {
-                if response.dragged_by(PointerButton::Primary) {
-                    let (px, py) = to_image(pos);
-                    self.ref_px[i] = Some(if i < 2 { px } else { py });
-                }
-            }
-            if let (Some(i), Some(pos)) = (self.para_dragging, response.interact_pointer_pos()) {
-                if response.dragged_by(PointerButton::Primary) {
-                    let (px, py) = to_image(pos);
-                    self.para_corners[i] = Some((px, py));
-                }
-            }
-            if points_live
-                && self.mode == ClickMode::EditPoints
-                && self.ref_dragging.is_none()
-                && self.ref_dragging_corner.is_none()
-                && self.para_dragging.is_none()
-            {
-                if let (Some(i), Some(pos)) = (self.dragging, response.interact_pointer_pos()) {
-                    if response.dragged_by(PointerButton::Primary) {
-                        let (px, py) = to_image(pos);
-                        self.set_point_pixels(i, px, py, false);
-                        self.mark_edited();
-                    }
-                }
-            }
-            if response.drag_stopped() {
-                self.ref_dragging = None;
-                self.ref_dragging_corner = None;
-                self.para_dragging = None;
-                self.dragging = None;
-            }
-            if points_live
-                && ui.input(|i| i.key_pressed(Key::Delete) || i.key_pressed(Key::Backspace))
-            {
-                self.delete_selected();
-            }
-
-            // --- overlays: reference lines/quad, then points ---
-            match self.calibration_shape {
-                CalibrationShape::AxisAligned => {
-                    // #421: locked lines are drawn grey and without handles,
-                    // so it is plain that they will not move.
-                    let ref_stroke = if self.axes_locked {
-                        Stroke::new(1.0_f32, Color32::from_rgba_unmultiplied(150, 150, 150, 170))
-                    } else {
-                        Stroke::new(1.0_f32, Color32::from_rgb(60, 120, 255))
-                    };
-                    let ref_stroke_active = Stroke::new(2.5_f32, Color32::from_rgb(255, 210, 60));
-                    let stroke_for = |i: usize| {
-                        if self.ref_dragging == Some(i) {
-                            ref_stroke_active
-                        } else {
-                            ref_stroke
-                        }
-                    };
-                    if let Some(p) = self.ref_px[0] {
-                        painter.vline(to_screen(p, 0.0).x, rect.y_range(), stroke_for(0));
-                    }
-                    if let Some(p) = self.ref_px[1] {
-                        painter.vline(to_screen(p, 0.0).x, rect.y_range(), stroke_for(1));
-                    }
-                    if let Some(p) = self.ref_px[2] {
-                        painter.hline(rect.x_range(), to_screen(0.0, p).y, stroke_for(2));
-                    }
-                    if let Some(p) = self.ref_px[3] {
-                        painter.hline(rect.x_range(), to_screen(0.0, p).y, stroke_for(3));
-                    }
-                    // Corner-drag handles — a small circle at each of the
-                    // four reference-box corners, highlighted while being
-                    // dragged, so a corner grab (moves both adjoining lines
-                    // at once) is discoverable rather than a hidden
-                    // hit-test-only gesture.
-                    for (xi, yi) in [(0, 2), (0, 3), (1, 2), (1, 3)] {
-                        if self.axes_locked {
-                            break;
-                        }
-                        let (Some(x), Some(y)) = (self.ref_px[xi], self.ref_px[yi]) else {
-                            continue;
-                        };
-                        let active = self.ref_dragging_corner == Some((xi, yi));
-                        box_handles::paint_handle(&painter, to_screen(x, y), active);
-                    }
-                }
-                CalibrationShape::Parallelogram => {
-                    // The quad's 4 edges, in corner order (top_left ->
-                    // top_right -> bottom_right -> bottom_left -> back to
-                    // top_left) — draws a skewed outline instead of the
-                    // axis-aligned box's independent lines.
-                    let screen_corners: Vec<Option<Pos2>> = self
-                        .para_corners
-                        .iter()
-                        .map(|c| c.map(|(x, y)| to_screen(x, y)))
-                        .collect();
-                    for i in 0..4 {
-                        if let (Some(a), Some(b)) = (screen_corners[i], screen_corners[(i + 1) % 4])
-                        {
-                            painter.line_segment(
-                                [a, b],
-                                if self.axes_locked {
-                                    Stroke::new(
-                                        1.5_f32,
-                                        Color32::from_rgba_unmultiplied(150, 150, 150, 170),
-                                    )
-                                } else {
-                                    Stroke::new(1.5_f32, Color32::from_rgb(60, 120, 255))
-                                },
-                            );
-                        }
-                    }
-                    for (i, sc) in screen_corners.iter().enumerate() {
-                        if self.axes_locked {
-                            break;
-                        }
-                        let Some(pos) = sc else { continue };
-                        box_handles::paint_handle(&painter, *pos, self.para_dragging == Some(i));
-                    }
-                }
-            }
-            // The other curves on this figure, faint (the hovered one bold),
-            // under the live one.
-            self.paint_banked_series(&painter, to_screen);
-            if let Some(d) = &self.dataset {
-                for (i, p) in d.points.iter().enumerate() {
-                    let (Some(x), Some(y)) = (p.x_px, p.y_px) else {
-                        continue;
-                    };
-                    let pos = to_screen(x, y);
-                    let colour = match p.origin {
-                        PointOrigin::AutoTraced => Color32::from_rgb(220, 40, 40),
-                        PointOrigin::HandPlaced { .. } => Color32::from_rgb(40, 160, 40),
-                        PointOrigin::HandCorrected { .. } => Color32::from_rgb(230, 140, 20),
-                    };
-                    if Some(i) == self.selected {
-                        painter.circle_stroke(pos, 6.0, Stroke::new(2.0_f32, Color32::YELLOW));
-                    }
-                    painter.circle_filled(pos, 2.5, colour);
-                }
-            }
-
-            // #290: the stroke as it is being drawn. Without it the gesture
-            // is invisible until the button comes up, and a stroke you
-            // cannot see is one you cannot aim.
-            if self.stroke.len() >= 2 {
-                let path: Vec<Pos2> = self
-                    .stroke
-                    .iter()
-                    .map(|&(px, py)| to_screen(px, py))
-                    .collect();
-                painter.add(egui::Shape::line(
-                    path,
-                    Stroke::new(2.0_f32, Color32::from_rgb(40, 160, 220)),
-                ));
-            }
-        });
-    }
 }
 
 impl DigitiseApp {
@@ -3072,6 +1334,45 @@ impl DigitiseApp {
     /// the Bookmarks button (#1210, [`bookmarks_menu`]). GUI
     /// drawing code (exempt from the test rule; the layout is
     /// `tab_groups`, tested there).
+    /// The reader's UI scale (#2129): 100 to 200 %, saved in kovan's
+    /// platform config folder (`ui.toml` beside `recent_roots.toml`),
+    /// never in the research library; under test nothing is read or saved.
+    /// Made on the first frame, then follows the top bar's A− / % / A+ and
+    /// egui's Ctrl + / Ctrl −.
+    fn sync_ui_scale(&mut self, ctx: &egui::Context) {
+        match &mut self.ui_scale {
+            Some(scale) => scale.sync(ctx),
+            None => {
+                let file = if cfg!(test) {
+                    None
+                } else {
+                    directories::ProjectDirs::from("org", "OUTRAM PARK", "kovan").map(|d| d.config_dir().join("ui.toml"))
+                };
+                self.ui_scale = Some(bugis::ui_scale::UiScale::new(ctx, None, UI_SCALE_RANGE, file, "kovan UI scale (#2129); set from the top bar or Ctrl +/-"));
+            }
+        }
+    }
+
+    /// #1900: with a Kovan folder open, the Mindmap opens one level up, on
+    /// the top level, where the 19 IAEA topic areas (the corpus root's
+    /// card) and the library's own topics (nuclear-engineering) sit side by
+    /// side; with none, on the IAEA topic areas as before. Only a map still
+    /// on its opening level moves: a concept the researcher went to stays.
+    fn mindmap_level_for_root(&mut self) {
+        let now = self.home.root().map(|r| r.path().to_path_buf());
+        if now == self.mindmap_root_seen {
+            return;
+        }
+        let opening = crate::mindmap::MindmapState::default().current().cloned();
+        let here = self.mindmap.current().cloned();
+        match (&now, here == opening, here.is_none()) {
+            (Some(_), true, _) => self.mindmap.set_current(None),
+            (None, _, true) => self.mindmap.set_current(opening),
+            _ => {}
+        }
+        self.mindmap_root_seen = now;
+    }
+
     fn top_bar(&mut self, ui: &mut egui::Ui) {
         // Larger tabs and buttons in the top bar (maintainer direction,
         // 2026-09-22); the pages below keep the theme's own sizes.
@@ -3100,6 +1401,9 @@ impl DigitiseApp {
                         ui.selectable_value(&mut self.theme, t, t.label());
                     }
                 });
+            if let Some(scale) = &mut self.ui_scale {
+                scale.controls(ui);
+            }
             if ui
                 .button("\u{2699} Setup")
                 .on_hover_text("Kovan folder and corpus repositories")
@@ -3112,7 +1416,16 @@ impl DigitiseApp {
         // The second row: the tabs under the selected major tab.
         ui.horizontal_wrapped(|ui| {
             for (view, label) in self.group.sub_tabs() {
-                ui.selectable_value(&mut self.view, *view, *label);
+                // Craft Report's Home is its All Reports page: selected
+                // there, not while a report is being edited, and a click
+                // shows the list without closing the report (#2125).
+                let editing = *view == View::CraftReport && self.craft.editing();
+                if ui.selectable_label(self.view == *view && !editing, *label).clicked() {
+                    if *view == View::CraftReport {
+                        self.craft.go_home();
+                    }
+                    self.view = *view;
+                }
             }
             if self.group == tab_groups::Group::CodeMap
                 && ui
@@ -3146,49 +1459,62 @@ impl DigitiseApp {
         });
     }
 
-    /// Open the shared [`FileDialog`] for `target`, selecting the filter (or
-    /// save extension) that matches it first — op-nje6's fix for the picker
-    /// always coming up filtered to "Images" regardless of what was actually
-    /// being opened.
+    /// Open the shared file picker for `target` (see [`FilePicker::open`]).
     fn open_picker(&mut self, target: FileDialogTarget) {
-        self.open_picker_named(target, "");
+        self.file_picker.open(target, "");
     }
 
     /// [`Self::open_picker`] with a default file name for a save target
     /// (the exported key's own name, GitHub #1020); empty for none.
     fn open_picker_named(&mut self, target: FileDialogTarget, file_name: &str) {
-        self.file_dialog.config_mut().default_file_name = file_name.to_string();
-        self.file_dialog_target = Some(target);
-        if target.is_directory() {
-            self.file_dialog.pick_directory();
-            return;
-        }
-        self.file_dialog.config_mut().default_file_filter =
-            target.default_filter().map(str::to_string);
-        if target.is_save() {
-            self.file_dialog.save_file();
-        } else {
-            self.file_dialog.pick_file();
-        }
+        self.file_picker.open(target, file_name);
     }
 
     /// Route a just-picked file path to whichever action requested it.
-    fn handle_picked_file(&mut self, path: &std::path::Path) {
-        let Some(target) = self.file_dialog_target.take() else {
-            return;
-        };
-        let path = path.to_string_lossy().into_owned();
-        match target {
+    /// Do what the Craft Report page asked (#2105–#2118).
+    ///
+    /// GUI glue, exempt from the reaching-test rule: each arm calls a
+    /// tested function (`craft_report`, `kovan::report`) or opens a picker.
+    fn craft_action(&mut self, action: craft_report::CraftAction) {
+        use craft_report::CraftAction;
+        match action {
+            CraftAction::PickResult => self.open_picker(FileDialogTarget::ReportResult),
+            CraftAction::SaveGraph { file_name } => self.file_picker.open(FileDialogTarget::GraphPng, &file_name),
+            CraftAction::PickReviewerDocument => self.open_picker(FileDialogTarget::ReviewerDocument),
+            CraftAction::PickPeerFolder => self.open_picker(FileDialogTarget::PeerReviewFolder),
+            CraftAction::PickManuscript => self.open_picker(FileDialogTarget::Manuscript),
+            CraftAction::OpenEvidence { citekey, artifact: None } => self.open_paper_or_corpus_document(&citekey),
+            CraftAction::OpenEvidence { citekey, artifact: Some(id) } => self.open_paper_then_artifact(&citekey, &id),
+            CraftAction::Ingest => self.open_picker(FileDialogTarget::PdfIngest),
+            CraftAction::ShowReport => self.view = View::CraftReport,
+            CraftAction::SaveBibliography { dir, file_name } => {
+                self.file_picker.open_in(FileDialogTarget::BibliographyExport, &dir, &file_name);
+            }
+            CraftAction::GoToConcept(path) => {
+                // A path that is not a valid concept path (never one kovan
+                // stored) opens the map without a concept.
+                let concept = match crate::node_id::NodeId::parse(&format!("library:concept/{path}")) {
+                    Ok(id) => Some(id),
+                    Err(_) => None,
+                };
+                self.apply_location(nav::AppLocation { view: View::Mindmap, concept, paper: None });
+            }
+        }
+    }
+
+    fn handle_picked_file(&mut self, picked: PickedFile) {
+        let path = picked.path.to_string_lossy().into_owned();
+        match picked.target {
             FileDialogTarget::Image => self.load_image(&path),
             FileDialogTarget::Pdf => self.open_document(std::path::Path::new(&path)),
             FileDialogTarget::JsonExport => {
-                self.json_out = path;
+                self.digitiser.json_out = path;
                 // Finish an export that was only waiting on this path.
-                if let Some(reviewed) = self.pending_export.take() {
+                if let Some(reviewed) = self.digitiser.pending_export.take() {
                     self.save(reviewed);
                 }
             }
-            FileDialogTarget::CsvExport => self.csv_out = path,
+            FileDialogTarget::CsvExport => self.digitiser.csv_out = path,
             FileDialogTarget::KovanRootOpen => self.home.open_dir(std::path::Path::new(&path)),
             FileDialogTarget::KovanRootCreate => {
                 self.home.begin_create(std::path::Path::new(&path))
@@ -3205,6 +1531,27 @@ impl DigitiseApp {
                 if let Some(root) = self.home.root().cloned() {
                     self.begin_ingest(&root, std::path::Path::new(&path));
                 }
+            }
+            FileDialogTarget::ReportResult => {
+                if let Some(root) = self.home.root().cloned() {
+                    self.craft.import_result(&root, &picked.path);
+                }
+            }
+            FileDialogTarget::GraphPng => self.craft.save_graph(&picked.path),
+            FileDialogTarget::ReviewerDocument => {
+                if let Some(root) = self.home.root().cloned() {
+                    self.craft.keep_reviewer_document(&root, &picked.path);
+                }
+            }
+            FileDialogTarget::BibliographyExport => self.craft.save_bibliography(&picked.path),
+            FileDialogTarget::PeerReviewFolder => self.craft.open_peer_folder(&picked.path),
+            // A confidential manuscript (#2118): shown in the reader, never
+            // offered for ingest, and no paper's notes take its notes.
+            FileDialogTarget::Manuscript => {
+                self.active_paper = None;
+                self.reader_path = Some(picked.path.clone());
+                self.view = View::PdfReader;
+                self.pdf_reader.open(&path);
             }
             FileDialogTarget::KvimFile => match std::fs::read_to_string(&path) {
                 Ok(text) => {
@@ -3578,11 +1925,23 @@ struct LibraryClone {
     proprietary_remote: Option<String>,
 }
 
+/// The UI scale's range (#2129: "100–200 %").
+const UI_SCALE_RANGE: (f32, f32) = (1.0, 2.0);
+
 impl eframe::App for DigitiseApp {
     // eframe 0.34 hands the root `Ui`; panels nest with `show_inside`,
     // CentralPanel last (same pattern as the workspace's digital-twin GUIs).
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         self.theme.apply(ui.ctx());
+        // The shared type scale for every page, panel, window and menu
+        // (2026-12-17 font audit: egui's defaults were 12.5 pt text and
+        // 9 pt small text wherever a page did not set its own).
+        theme::apply_type_scale(ui.ctx());
+        // The shared fonts (bugis), once: the storyline's icons draw on every
+        // platform without system fonts.
+        theme::install_fonts(ui.ctx());
+        self.sync_ui_scale(ui.ctx());
+        self.mindmap_level_for_root();
         // Lock the signing key when kovan closes (GitHub #1020): it lives
         // in memory only and is zeroised as it drops.
         if ui.ctx().input(|i| i.viewport().close_requested()) {
@@ -3597,6 +1956,12 @@ impl eframe::App for DigitiseApp {
         // Mindmap: open it on the shared concept before it draws (#242).
         self.sync_shared_concept();
         self.poll_background_jobs();
+        // Step two of opening a Mindmap artifact: its paper was opened on an
+        // earlier frame; go to the artifact once the reader has drawn it.
+        self.load_pending_artifact();
+        if self.pending_artifact.is_some() {
+            ui.ctx().request_repaint();
+        }
         if !self.downloads.is_empty() {
             egui::Panel::bottom("downloads")
                 .show(ui, |ui| download_progress_view::ui(ui, &self.downloads));
@@ -3605,6 +1970,8 @@ impl eframe::App for DigitiseApp {
                 .request_repaint_after(std::time::Duration::from_millis(100));
         }
         self.literature_finder_ui(ui.ctx());
+        self.take_reader_ingest_request();
+        self.take_reader_go_to();
         self.ingest_form_ui(ui);
         self.sort_form_ui(ui);
         self.poll_library_clone();
@@ -3616,14 +1983,28 @@ impl eframe::App for DigitiseApp {
         }
         self.bookmarks_window(ui);
 
-        self.file_dialog.update(ui.ctx());
-        if let Some(path) = self.file_dialog.take_picked() {
-            self.handle_picked_file(&path);
+        if let Some(picked) = self.file_picker.ui(ui.ctx()) {
+            self.handle_picked_file(picked);
         }
         self.ingest_prompt_ui(ui.ctx());
+        if self.craft.peer_active() {
+            let page = self.pdf_reader.page_index() as u32 + 1;
+            if let Some(action) = self.craft.peer_window(ui.ctx(), page) {
+                self.craft_action(action);
+            }
+        }
+        // A graph export waiting for its screenshot (#2136).
+        self.craft.graph_export_step(ui.ctx());
+        drop_import::hover_overlay(ui.ctx(), self.home.root().is_some());
+        let dropped = drop_import::dropped_paths(ui.ctx());
+        if !dropped.is_empty() {
+            self.accept_dropped(&dropped);
+        }
+        self.import_next_dropped();
 
-        // §8: "after opening a root, land in the Wiki, not the PDF
-        // reader." A root becomes available asynchronously (the directory
+        // ~~§8: "after opening a root, land in the Wiki, not the PDF
+        // reader."~~ CHANGED 2026-12-16 (#2103): the Wiki is deprecated,
+        // so a newly opened root lands on the Mindmap. A root becomes available asynchronously (the directory
         // picker resolves on a later frame than the button click), so this
         // checks every frame rather than at the click site. Only fires from
         // `Home` — once the user has navigated elsewhere, opening a
@@ -3637,7 +2018,7 @@ impl eframe::App for DigitiseApp {
                 if self.workspace.is_none() {
                     self.refresh_knowledge(&root);
                 }
-                self.view = View::Wiki;
+                self.view = View::Mindmap;
             }
         }
 
@@ -3746,6 +2127,7 @@ impl eframe::App for DigitiseApp {
                     }
                 }
                 let mut opened_paper = None;
+                let mut opened_artifact: Option<(String, String)> = None;
                 let mut opened_corpus: Option<String> = None;
                 let mut sort_paper = None;
                 let mut open_setup = false;
@@ -3758,9 +2140,19 @@ impl eframe::App for DigitiseApp {
                 egui::CentralPanel::default().show(ui, |ui| {
                     match self
                         .mindmap
-                        .ui(ui, root.as_ref(), index, graph, self.recent.as_ref())
+                        .ui(
+                            ui,
+                            root.as_ref(),
+                            index,
+                            graph,
+                            self.recent.as_ref(),
+                            self.active_paper.as_mut().map(|p| &mut p.session),
+                        )
                     {
                         Some(MindmapAction::OpenPaper(citekey)) => opened_paper = Some(citekey),
+                        Some(MindmapAction::OpenArtifact { citekey, artifact }) => {
+                            opened_artifact = Some((citekey, artifact))
+                        }
                         Some(MindmapAction::OpenCorpusLiterature(id)) => opened_corpus = Some(id),
                         Some(MindmapAction::SortPaper(citekey)) => sort_paper = Some(citekey),
                         // No Kovan folder yet and the user asked for
@@ -3811,8 +2203,13 @@ impl eframe::App for DigitiseApp {
                     // op-sr4n.3: route through the same
                     // activate_paper/view-switch helper Wiki uses,
                     // rather than each view picking its own paper-
-                    // opening behaviour.
-                    self.activate_paper_and_navigate(&citekey);
+                    // opening behaviour. A standard-corpus id opens that
+                    // corpus document when its notes paper is not filed
+                    // yet (2026-12-14, the NJOY manual).
+                    self.open_paper_or_corpus_document(&citekey);
+                }
+                if let Some((citekey, artifact)) = opened_artifact {
+                    self.open_paper_then_artifact(&citekey, &artifact);
                 }
             }
             View::CodeMap => {
@@ -3862,12 +2259,13 @@ impl eframe::App for DigitiseApp {
                         ui.separator();
                         self.advanced_git.ui(ui, &root);
                     });
-                    // A repository was added: kovan_root.toml changed, so
-                    // read the folder again.
+                    // A repository was added (kovan_root.toml changed) or
+                    // Undo changes put files back: read the folder again.
                     if added {
                         self.home.open_dir(root.path());
                         if let Some(fresh) = self.home.root().cloned() {
                             self.refresh_knowledge(&fresh);
+                            self.craft.files_replaced(&fresh);
                         }
                     }
                 } else {
@@ -3889,7 +2287,7 @@ impl eframe::App for DigitiseApp {
                 egui::Panel::right("csv_preview")
                     .min_size(260.0)
                     .show(ui, |ui| {
-                        if let Some(d) = &self.dataset {
+                        if let Some(d) = &self.digitiser.dataset {
                             draw_csv_preview(ui, &d.to_csv_string(), "graph_digitiser_csv");
                         } else {
                             ui.centered_and_justified(|ui| {
@@ -4040,6 +2438,38 @@ impl eframe::App for DigitiseApp {
                     }
                 }
             }
+            View::CraftReport => {
+                let root = self.home.root().cloned();
+                if let Some(root) = &root {
+                    if self.workspace.is_none() {
+                        self.refresh_knowledge(root);
+                    }
+                }
+                let mut action = None;
+                let index = self.workspace.as_ref().map(|w| &w.index);
+                let craft = &mut self.craft;
+                egui::CentralPanel::default().show(ui, |ui| {
+                    egui::ScrollArea::vertical().id_salt("craft-page").show(ui, |ui| {
+                        action = craft.ui(ui, root.as_ref(), index);
+                    });
+                });
+                if let Some(action) = action {
+                    self.craft_action(action);
+                }
+            }
+            View::PeerReview => {
+                let root = self.home.root().cloned();
+                let mut action = None;
+                let craft = &mut self.craft;
+                egui::CentralPanel::default().show(ui, |ui| {
+                    egui::ScrollArea::vertical().id_salt("peer-review-page").show(ui, |ui| {
+                        action = craft.peer_review_page(ui, root.as_ref());
+                    });
+                });
+                if let Some(action) = action {
+                    self.craft_action(action);
+                }
+            }
             View::Bibliography => {
                 // op-9r26: Bibliography now follows the already-open Kovan
                 // root automatically — no project-folder picker in the
@@ -4081,9 +2511,7 @@ impl eframe::App for DigitiseApp {
                 // A saved table is finished, and a cancelled setup box or
                 // Cancel digitisation means the region was not wanted:
                 // either way, back to reading (maintainer, 2026-09-28).
-                if outcome != TableOutcome::Continue {
-                    self.view = View::PdfReader;
-                }
+                self.after_table_outcome(outcome);
                 let root = self.home.root().cloned();
                 let mut open_clicked = false;
                 let mut crop_result = None;
@@ -4118,21 +2546,21 @@ impl eframe::App for DigitiseApp {
                 // own upload would show the operator an empty panel on the
                 // one screen whose questions can only be answered by looking
                 // at the figure.
-                if self.texture.is_none() {
-                    if let Some(raster) = self.raster.as_ref() {
+                if self.digitiser.texture.is_none() {
+                    if let Some(raster) = self.digitiser.raster.as_ref() {
                         let img = pdf_reader::raster_to_color_image(raster);
-                        self.texture =
+                        self.digitiser.texture =
                             Some(ui.ctx().load_texture("plot", img, TextureOptions::NEAREST));
                     }
                 }
-                let figure = self.raster.as_ref().and_then(|r| {
-                    self.texture.as_ref().map(|t| {
+                let figure = self.digitiser.raster.as_ref().and_then(|r| {
+                    self.digitiser.texture.as_ref().map(|t| {
                         (t.id(), Vec2::new(r.width() as f32, r.height() as f32))
                     })
                 });
                 let mut outcome = plot_setup::Outcome::Continue;
                 egui::CentralPanel::default().show(ui, |ui| {
-                    outcome = self.plot_setup.ui(ui, figure);
+                    outcome = self.digitiser.plot_setup.ui(ui, figure);
                 });
                 // The form owns the intent; the pixels live here. Re-derive
                 // the working raster whenever the turn or the skew changes.
@@ -4144,18 +2572,18 @@ impl eframe::App for DigitiseApp {
                 // times over. Re-deriving means the operator can sweep the
                 // slider freely and the result depends only on where it
                 // ends up.
-                let want = (self.plot_setup.turn, self.plot_setup.skew_degrees);
-                if self.applied_transform != want {
-                    if let Some(original) = self.raster_original.clone() {
+                let want = (self.digitiser.plot_setup.turn, self.digitiser.plot_setup.skew_degrees);
+                if self.digitiser.applied_transform != want {
+                    if let Some(original) = self.digitiser.raster_original.clone() {
                         let turned = original.rotated(want.0);
-                        self.raster = Some(if want.1 == 0.0 {
+                        self.digitiser.raster = Some(if want.1 == 0.0 {
                             turned
                         } else {
                             turned.deskewed(want.1)
                         });
-                        self.texture = None; // re-uploaded next frame
+                        self.digitiser.texture = None; // re-uploaded next frame
                     }
-                    self.applied_transform = want;
+                    self.digitiser.applied_transform = want;
                 }
                 match outcome {
                     plot_setup::Outcome::Finish => self.finish_plot_setup(),
@@ -4212,7 +2640,85 @@ mod tests {
     use crate::ingest::{self, IngestChoice};
     use crate::root::{KovanRoot, RootConfig};
 
-    fn make_root() -> (tempfile::TempDir, KovanRoot) {
+    /// #1900: opening a Kovan folder moves a Mindmap still on the IAEA
+    /// topic areas one level up, where they sit beside the library's own
+    /// topics; a concept the researcher went to is left alone; closing the
+    /// folder goes back to the IAEA topic areas.
+    #[test]
+    fn the_mindmap_opens_one_level_up_once_a_folder_is_open() {
+        let d = tempfile::tempdir().expect("tempdir");
+        let root = KovanRoot::create(d.path(), crate::root::RootConfig::new("t", "T"), false).expect("root");
+        let mut app = DigitiseApp::default();
+        let opening = crate::mindmap::MindmapState::default().current().cloned();
+        app.mindmap_level_for_root();
+        assert_eq!(app.mindmap.current().cloned(), opening, "no folder: the IAEA topic areas");
+        app.home.open_dir(root.path());
+        app.mindmap_level_for_root();
+        assert_eq!(app.mindmap.current(), None, "a folder: one level up");
+        let topics = crate::runtime_graph::children(None, None);
+        assert!(!topics.is_empty(), "the top level shows the IAEA root card");
+        app.home = Default::default();
+        app.mindmap_level_for_root();
+        assert_eq!(app.mindmap.current().cloned(), opening, "closed: back to the IAEA topic areas");
+        let elsewhere = Some(crate::node_id::NodeId::concept(crate::node_id::Namespace::Corpus, "nuclear-engineering"));
+        app.mindmap.set_current(elsewhere.clone());
+        app.home.open_dir(root.path());
+        app.mindmap_level_for_root();
+        assert_eq!(app.mindmap.current().cloned(), elsewhere, "where the researcher went stays");
+    }
+
+    /// The UI scale (#2129) is made on the first frame at 100 % (no saved
+    /// file under test), follows egui's Ctrl + / Ctrl − zoom, and is held
+    /// to 100–200 % by its controls.
+    #[test]
+    fn the_ui_scale_starts_at_100_and_follows_the_zoom() {
+        let mut app = DigitiseApp::default();
+        let ctx = egui::Context::default();
+        assert!(app.ui_scale.is_none());
+        let frame = |ctx: &egui::Context| {
+            let _ = ctx.run_ui(Default::default(), |_| {});
+        };
+        app.sync_ui_scale(&ctx);
+        frame(&ctx);
+        app.sync_ui_scale(&ctx);
+        assert_eq!(app.ui_scale.as_ref().map(|s| s.scale), Some(1.0));
+        ctx.set_zoom_factor(1.5);
+        frame(&ctx);
+        app.sync_ui_scale(&ctx);
+        assert_eq!(app.ui_scale.as_ref().map(|s| s.scale), Some(1.5));
+        if let Some(s) = &mut app.ui_scale {
+            s.set(&ctx, 9.0);
+        }
+        frame(&ctx);
+        assert_eq!(ctx.zoom_factor(), 2.0);
+    }
+
+    /// #2131 A: Page context's **Ingest PDF** starts the usual ingest form
+    /// on the PDF the reader shows (no second file choice), remembers the
+    /// page to come back to, and leaves the PDF open. A later ingest from
+    /// the open-a-PDF prompt does not inherit that page.
+    #[test]
+    fn ingest_pdf_from_page_context_ingests_the_open_pdf_and_keeps_its_page() {
+        let (_d, root) = make_root();
+        let mut app = DigitiseApp::default();
+        app.home.open_dir(root.path());
+        let root = app.home.root().cloned().expect("root");
+        let pdf = root.path().join("loose.pdf");
+        write_test_pdf(&pdf, "Loose paper");
+        app.reader_path = Some(pdf.clone());
+        app.pdf_reader.go_to_page(3);
+        app.take_reader_ingest_request();
+        assert!(app.wiki.as_ref().is_none_or(|w| !w.ingest_open()), "nothing pressed, nothing started");
+        app.pdf_reader.press_ingest_pdf();
+        app.take_reader_ingest_request();
+        assert!(app.wiki.as_ref().is_some_and(|w| w.ingest_open()), "{}", app.message);
+        assert_eq!(app.ingest_resume_page, Some(3));
+        assert_eq!(app.reader_path.as_deref(), Some(pdf.as_path()), "the PDF stays open");
+        app.offer_ingest_if_new(&pdf.to_string_lossy());
+        assert_eq!(app.ingest_resume_page, None);
+    }
+
+    pub(super) fn make_root() -> (tempfile::TempDir, KovanRoot) {
         let dir = tempfile::tempdir().unwrap();
         let root = KovanRoot::create(dir.path(), RootConfig::new("lib", "Lib"), false).unwrap();
         (dir, root)
@@ -4237,7 +2743,7 @@ mod tests {
         doc.save(path).unwrap();
     }
 
-    fn ingest_one(root: &KovanRoot, dir: &std::path::Path, title: &str, access: Access) -> String {
+    pub(super) fn ingest_one(root: &KovanRoot, dir: &std::path::Path, title: &str, access: Access) -> String {
         let pdf_path = dir.join(format!("{title}.pdf"));
         write_test_pdf(&pdf_path, title);
         let preview = ingest::preview(root, &pdf_path).unwrap();
@@ -4251,6 +2757,109 @@ mod tests {
         };
         ingest::ingest(root, &preview, choice).unwrap();
         citekey
+    }
+
+    /// Opening an artifact from the Mindmap is TWO steps (maintainer,
+    /// 2026-12-14): the paper opens first, and the artifact is gone to only
+    /// once the reader has drawn that paper. Before 2026-12-14 the artifact
+    /// id was dropped and only the paper opened (kovan `AGENTS.md`).
+    ///
+    /// Headless: the app's own action handler and per-frame step are
+    /// called directly; the reader's first drawn frame is simulated.
+    #[test]
+    fn a_mindmap_artifact_opens_its_paper_then_goes_to_the_artifact() {
+        let (dir, root) = make_root();
+        let citekey = ingest_one(&root, dir.path(), "Pebble Bed Packing", Access::Open);
+        let mut session = PaperSession::open(&root, &citekey).unwrap();
+        session.append_block(
+            "# Packing Fraction\n\n```toml\n[kovan]\nid = \"packing-fraction\"\nkind = \"note\"\ncreated = \"c\"\nmodified = \"m\"\n\n[source]\npage = 1\n```\n",
+        );
+        session.save_document().unwrap();
+
+        let mut app = DigitiseApp::default();
+        app.home.open_dir(root.path());
+        app.open_paper_then_artifact(&citekey, "packing-fraction");
+
+        // Step one: the paper is open in the reader, the artifact not yet
+        // gone to.
+        assert_eq!(app.view, View::PdfReader);
+        assert_eq!(app.active_paper.as_ref().map(|p| p.session.citekey()), Some(citekey.as_str()));
+        assert_eq!(
+            app.pending_artifact,
+            Some(PendingArtifact { citekey: citekey.clone(), artifact_id: "packing-fraction".to_string() })
+        );
+        assert_eq!(app.pdf_reader.requested_page().0, None, "no jump before the paper is drawn");
+
+        // A frame before the canvas has drawn: still waiting.
+        app.load_pending_artifact();
+        assert!(app.pending_artifact.is_some(), "the jump must wait for the drawn paper");
+        assert_eq!(app.pdf_reader.requested_page().0, None);
+
+        // The reader draws the paper; the next frame takes step two.
+        app.pdf_reader.simulate_drawn_canvas();
+        app.load_pending_artifact();
+        assert!(app.pending_artifact.is_none());
+        assert_eq!(app.pdf_reader.requested_page(), (Some(0), 0), "page 1, 0-based");
+    }
+
+    /// Methodology (2026-12-17, "go to the node that is connected"): the
+    /// Connections window's **Go to** hands the other end to the app. A
+    /// concept opens the Mindmap on that concept; a paper opens it; an
+    /// artifact opens its paper and queues the jump to the artifact.
+    /// Pass: each lands where named.
+    ///
+    /// Result (2026-12-17): passes.
+    #[test]
+    fn a_connections_go_to_travels_to_the_other_end() {
+        let (dir, root) = make_root();
+        let citekey = ingest_one(&root, dir.path(), "Pebble Bed Packing", Access::Open);
+        let mut app = DigitiseApp::default();
+        app.home.open_dir(root.path());
+
+        let concept = crate::node_id::NodeId::parse("library:concept/htgrs/fuel").unwrap();
+        app.pdf_reader.press_go_to(pdf_reader::connection_go_to("collection:htgrs/fuel").unwrap());
+        app.take_reader_go_to();
+        assert_eq!(app.view, View::Mindmap);
+        assert_eq!(app.mindmap.current(), Some(&concept));
+
+        app.pdf_reader.press_go_to(pdf_reader::connection_go_to(&format!("paper:{citekey}")).unwrap());
+        app.take_reader_go_to();
+        assert_eq!(app.view, View::PdfReader);
+        assert_eq!(app.active_paper.as_ref().map(|p| p.session.citekey()), Some(citekey.as_str()));
+
+        app.pdf_reader.press_go_to(pdf_reader::connection_go_to(&format!("artifact:{citekey}#a-note")).unwrap());
+        app.take_reader_go_to();
+        assert_eq!(
+            app.pending_artifact,
+            Some(PendingArtifact { citekey: citekey.clone(), artifact_id: "a-note".to_string() })
+        );
+        // Nothing pressed: nothing moves.
+        app.take_reader_go_to();
+        assert_eq!(app.view, View::PdfReader);
+    }
+
+    /// Step two gives up rather than yank the user back: another paper
+    /// opened meanwhile, or an id the paper does not hold.
+    #[test]
+    fn a_pending_artifact_is_dropped_when_the_user_moves_on_or_it_is_missing() {
+        let (dir, root) = make_root();
+        let first = ingest_one(&root, dir.path(), "First Paper", Access::Open);
+        let second = ingest_one(&root, dir.path(), "Second Paper", Access::Open);
+
+        let mut app = DigitiseApp::default();
+        app.home.open_dir(root.path());
+        app.open_paper_then_artifact(&first, "anything");
+        app.activate_paper_and_navigate(&second);
+        app.pdf_reader.simulate_drawn_canvas();
+        app.load_pending_artifact();
+        assert!(app.pending_artifact.is_none());
+        assert_eq!(app.pdf_reader.requested_page().0, None, "no jump into the wrong paper");
+
+        app.open_paper_then_artifact(&second, "no-such-artifact");
+        app.pdf_reader.simulate_drawn_canvas();
+        app.load_pending_artifact();
+        assert!(app.pending_artifact.is_none());
+        assert_eq!(app.view, View::PdfReader, "the paper stays open");
     }
 
     /// GH issue #286: a connection is written to the mind map's own files,
@@ -4283,6 +2892,85 @@ mod tests {
         );
     }
 
+    /// #2090: a launch with no `--root` reopens the most recent library
+    /// and loads its knowledge; when that folder is gone it stays on Home.
+    #[test]
+    fn a_launch_reopens_the_last_library_or_stays_home() {
+        let (_dir, root) = make_root();
+        let mut app = DigitiseApp::default();
+        app.home = home::HomeState::with_recent(vec![root.path().to_path_buf()]);
+        app.reopen_last_library();
+        assert_eq!(app.home.root().map(|r| r.path().to_path_buf()), Some(root.path().to_path_buf()));
+        assert!(app.workspace.is_some(), "its knowledge is loaded");
+
+        let mut app = DigitiseApp::default();
+        app.home = home::HomeState::with_recent(vec![root.path().join("gone")]);
+        app.reopen_last_library();
+        assert!(app.home.root().is_none() && app.workspace.is_none());
+    }
+
+    /// #2092: dropped PDFs open one at a time through the "Open PDF…"
+    /// path (reader first, then the ingest offer), a non-PDF is left out,
+    /// and with no library open they wait on Home until one is.
+    #[test]
+    fn dropped_pdfs_open_one_at_a_time_and_wait_for_a_library() {
+        let (_dir, root) = make_root();
+        let a = root.open_corpus_dir().join("a.pdf");
+        let b = root.open_corpus_dir().join("b.pdf");
+        write_test_pdf(&a, "Dropped A");
+        write_test_pdf(&b, "Dropped B");
+        let txt = root.path().join("notes.txt");
+
+        let mut app = DigitiseApp::default();
+        app.accept_dropped(&[a.clone(), b.clone(), txt]);
+        app.import_next_dropped();
+        assert_eq!(app.view, View::Home, "no library: ask for one first");
+        assert!(app.reader_path.is_none(), "nothing opened yet");
+        assert_eq!(app.drops.len(), 2, "the text file is left out");
+
+        app.home.open_dir(root.path());
+        app.import_next_dropped();
+        assert_eq!(app.view, View::PdfReader);
+        assert_eq!(app.reader_path.as_deref(), Some(a.as_path()));
+        assert_eq!(app.ingest_prompt.path.as_deref(), Some(a.to_string_lossy().as_ref()));
+        app.import_next_dropped();
+        assert_eq!(app.reader_path.as_deref(), Some(a.as_path()), "waits for the prompt");
+
+        let skip = app.ingest_prompt.answer(false).unwrap();
+        app.handle_ingest_prompt(skip);
+        app.import_next_dropped();
+        assert_eq!(app.reader_path.as_deref(), Some(b.as_path()));
+        assert_eq!(app.drops.len(), 0);
+    }
+
+    /// The ingest prompt's answers (#2097): "Skip" closes it and ingests
+    /// nothing; "Ingest…" opens the usual ingest form for that PDF; and with
+    /// no library open the question is dropped.
+    #[test]
+    fn the_ingest_prompt_answer_is_carried_out_by_the_app() {
+        let (_dir, root) = make_root();
+        let mut app = DigitiseApp::default();
+        app.home.open_dir(root.path());
+        let stray = root.open_corpus_dir().join("stray.pdf");
+        write_test_pdf(&stray, "Stray");
+        let ingesting = |app: &DigitiseApp| app.wiki.as_ref().is_some_and(|w| w.ingest_open());
+
+        app.offer_ingest_if_new(&stray.to_string_lossy());
+        let skip = app.ingest_prompt.answer(false).unwrap();
+        app.handle_ingest_prompt(skip);
+        assert!(app.ingest_prompt.path.is_none() && !ingesting(&app));
+
+        app.offer_ingest_if_new(&stray.to_string_lossy());
+        let ingest = app.ingest_prompt.answer(true).unwrap();
+        app.handle_ingest_prompt(ingest);
+        assert!(app.ingest_prompt.path.is_none() && ingesting(&app));
+
+        let mut closed = DigitiseApp::default();
+        closed.ingest_prompt.offer("/a.pdf");
+        closed.ingest_prompt_ui(&egui::Context::default());
+        assert!(closed.ingest_prompt.path.is_none(), "no library: nothing to ingest into");
+    }
+
     /// Opening a paper's own PDF opens the paper (so the page panel shows
     /// its notes, not the "Set a project root" fallback); opening any other
     /// PDF closes it and offers to ingest, even inside a corpus.
@@ -4308,13 +2996,141 @@ mod tests {
         write_test_pdf(&stray, "Stray");
         assert_eq!(app.paper_owning_pdf(&stray), None);
         app.activate_paper(&citekey).unwrap();
-        app.file_dialog_target = Some(FileDialogTarget::Pdf);
-        app.handle_picked_file(&stray);
+        app.file_picker.target = Some(FileDialogTarget::Pdf);
+        let picked = app.file_picker.picked(&stray).unwrap();
+        app.handle_picked_file(picked);
         assert!(app.active_paper.is_none());
         assert_eq!(
-            app.pending_ingest_prompt.as_deref(),
+            app.ingest_prompt.path.as_deref(),
             Some(stray.to_string_lossy().as_ref())
         );
+    }
+
+    /// Maintainer, 2026-12-14: "the BNL formats manual works well, but not
+    /// the NJOY manual". A Mindmap link to a standard-corpus document asks
+    /// for it by its corpus id; in a folder where its notes paper is not
+    /// filed yet, that must open the corpus PDF (filing the notes paper),
+    /// not fail with "no paper with citekey". Before the fix the paper route
+    /// reported that error and stayed on the Mindmap. Kovan `AGENTS.md`
+    /// lists this test as behaviour that must not regress.
+    #[test]
+    fn a_mindmap_link_to_a_standard_corpus_document_opens_its_pdf() {
+        let (_dir, root) = make_root();
+        let id = "la-ur-17-20093";
+        let lit = match crate::standard_corpus::entry(id) {
+            Some(lit) => lit,
+            None => panic!("the NJOY2016 manual must be a standard-corpus entry"),
+        };
+        let file = match lit.corpus_file {
+            Some(file) => file,
+            None => panic!("the NJOY2016 manual must name its corpus file"),
+        };
+        let pdf = root.standard_corpus_dir().join(file);
+        match pdf.parent().map(std::fs::create_dir_all) {
+            Some(Ok(())) => {}
+            other => panic!("could not make the corpus folder: {other:?}"),
+        }
+        write_test_pdf(&pdf, "NJOY");
+        let mut app = DigitiseApp::default();
+        app.home.open_dir(root.path());
+        app.view = View::Mindmap;
+
+        // The paper route alone is what failed: there is no notes paper yet.
+        assert!(!root.paper_dir(id).join(crate::entity::ENTITY_MARKER).is_file());
+        app.open_paper_or_corpus_document(id);
+        assert!(!app.message_is_error, "{}", app.message);
+        assert_eq!(app.view, View::PdfReader);
+        let opened = app.reader_path.as_ref().and_then(|p| dunce::canonicalize(p).ok());
+        assert_eq!(opened, dunce::canonicalize(&pdf).ok());
+        assert_eq!(
+            app.active_paper.as_ref().map(|p| p.session.citekey().to_string()).as_deref(),
+            Some("macfarlane2019njoy"),
+            "the corpus document opens as its notes paper, filed under its citekey"
+        );
+
+        // A second open goes through the now-filed notes paper.
+        app.view = View::Mindmap;
+        app.open_paper_or_corpus_document(id);
+        assert!(!app.message_is_error, "{}", app.message);
+        assert_eq!(app.view, View::PdfReader);
+
+        // An artifact link into a corpus document takes the same first step.
+        app.view = View::Mindmap;
+        app.active_paper = None;
+        app.open_paper_then_artifact(id, "some-artifact");
+        assert_eq!(app.view, View::PdfReader);
+        assert!(app.pending_artifact.is_some());
+    }
+
+    /// Maintainer, 2026-12-14: "I want all standard corpus papers aliased
+    /// properly so this problem doesn't re-occur". Every name of a corpus
+    /// document opens its PDF: its citekey, its corpus id, and the key ingest
+    /// gave its PDF. The last is the maintainer's real case: the NJOY
+    /// annotations live on a library paper `2022laur1720093` whose PDF moved
+    /// into the standard corpus, and it opened with no PDF. Kovan `AGENTS.md`
+    /// lists this test as behaviour that must not regress.
+    #[test]
+    fn every_name_of_a_standard_corpus_document_opens_its_pdf() {
+        let lit = match crate::standard_corpus::entry("la-ur-17-20093") {
+            Some(lit) => lit,
+            None => panic!("the NJOY2016 manual must be a standard-corpus entry"),
+        };
+        let file = match lit.corpus_file {
+            Some(file) => file,
+            None => panic!("the NJOY2016 manual must name its corpus file"),
+        };
+        let corpus_pdf_in = |root: &KovanRoot| {
+            let pdf = root.standard_corpus_dir().join(file);
+            match pdf.parent().map(std::fs::create_dir_all) {
+                Some(Ok(())) => {}
+                other => panic!("could not make the corpus folder: {other:?}"),
+            }
+            write_test_pdf(&pdf, "NJOY");
+            pdf
+        };
+        // Each name, in a fresh folder with no paper yet.
+        for name in ["macfarlane2019njoy", "la-ur-17-20093", "2022laur1720093"] {
+            let (_dir, root) = make_root();
+            let pdf = corpus_pdf_in(&root);
+            let mut app = DigitiseApp::default();
+            app.home.open_dir(root.path());
+            app.view = View::Mindmap;
+            app.open_paper_or_corpus_document(name);
+            assert!(!app.message_is_error, "{name}: {}", app.message);
+            assert_eq!(app.view, View::PdfReader, "{name}");
+            let opened = app.reader_path.as_ref().and_then(|p| dunce::canonicalize(p).ok());
+            assert_eq!(opened, dunce::canonicalize(&pdf).ok(), "{name}");
+        }
+        // The maintainer's library: a paper filed under the ingest key, its
+        // PDF recorded in the open corpus where it no longer is.
+        let (_dir, root) = make_root();
+        let pdf = corpus_pdf_in(&root);
+        let paper = root.new_paper_dir("2022laur1720093", Some("2022"));
+        let saved = EntityConfig::paper(
+            match crate::entity::CiteKey::parse("2022laur1720093") {
+                Ok(key) => key,
+                Err(e) => panic!("a valid citekey: {e}"),
+            },
+            Access::Open,
+        )
+        .with_pdf("../../../literature/open-corpus/theodore-open-corpus/2022laur1720093.pdf")
+        .save_paper(&paper);
+        match saved {
+            Ok(_) => {}
+            Err(e) => panic!("could not file the paper: {e}"),
+        }
+        let mut app = DigitiseApp::default();
+        app.home.open_dir(root.path());
+        app.open_paper_or_corpus_document("2022laur1720093");
+        assert!(!app.message_is_error, "{}", app.message);
+        assert_eq!(app.view, View::PdfReader);
+        assert_eq!(
+            app.active_paper.as_ref().map(|p| p.session.citekey().to_string()).as_deref(),
+            Some("2022laur1720093"),
+            "the existing paper (and its annotations) opens, not a new one"
+        );
+        let opened = app.reader_path.as_ref().and_then(|p| dunce::canonicalize(p).ok());
+        assert_eq!(opened, dunce::canonicalize(&pdf).ok());
     }
 
     /// GH issue #35 2026-09-02: writing the active paper's Markdown changes
@@ -4472,26 +3288,49 @@ mod tests {
         assert!(app.active_paper.is_some());
     }
 
+    /// GitHub #2065: `kovan --code <dir>` lands on the Code Review tab with
+    /// the Code Map loading `dir` (its workspace is set once the worker has
+    /// read it). Methodology: a fresh app, `open_code_review` on a folder;
+    /// the group and view are Code Review at once.
+    ///
+    /// Result (2026-12-07): passes.
+    #[test]
+    fn opening_a_code_workspace_lands_on_code_review() {
+        use tab_groups::Group;
+        let d = tempfile::tempdir().unwrap();
+        let mut app = DigitiseApp::default();
+        app.open_code_review(d.path().to_path_buf());
+        assert_eq!((app.group, app.view), (Group::CodeReview, View::CodeReview));
+    }
+
     /// The maintainer's report (#858), through the app's own two hooks:
-    /// with the PDF Reader showing under Mindmap, a visit to Code Review and
-    /// a click on Mindmap comes back to the PDF Reader; a second click on
-    /// Mindmap reaches the mindmap canvas. Before 2026-10-13 the first
-    /// click back landed on the canvas.
+    /// with the PDF Reader showing under ~~Mindmap~~ Read Literature
+    /// (#2103, 2026-12-16), a visit to Code Review and a click on Read
+    /// Literature comes back to the PDF Reader; a second click reaches the
+    /// group's main page, which is the reader itself. Before 2026-10-13 the
+    /// first click back landed on the group's main page.
     #[test]
     fn switching_major_tabs_comes_back_to_the_pdf_reader() {
         use tab_groups::Group;
         let mut app = DigitiseApp::default();
         app.view = View::PdfReader;
         app.reconcile_tabs();
-        assert_eq!(app.group, Group::Mindmap);
+        assert_eq!(app.group, Group::ReadLiterature);
         app.major_tab_clicked(Group::CodeReview);
         app.reconcile_tabs();
         assert_eq!((app.group, app.view), (Group::CodeReview, View::CodeReview));
-        app.major_tab_clicked(Group::Mindmap);
+        app.major_tab_clicked(Group::ReadLiterature);
         app.reconcile_tabs();
-        assert_eq!((app.group, app.view), (Group::Mindmap, View::PdfReader));
-        app.major_tab_clicked(Group::Mindmap);
-        assert_eq!(app.view, View::Mindmap);
+        assert_eq!((app.group, app.view), (Group::ReadLiterature, View::PdfReader));
+        app.view = View::Digitiser;
+        app.reconcile_tabs();
+        app.major_tab_clicked(Group::ConsolidateKnowledge);
+        app.reconcile_tabs();
+        app.major_tab_clicked(Group::ReadLiterature);
+        app.reconcile_tabs();
+        assert_eq!(app.view, View::Digitiser, "the last page in the group comes back");
+        app.major_tab_clicked(Group::ReadLiterature);
+        assert_eq!(app.view, View::PdfReader, "a second click reaches the main page");
     }
 
     /// Methodology (#858): open a paper, go to another page, click the same
@@ -4540,6 +3379,53 @@ mod tests {
     /// `op-t1ex`: "KOVAN should simply report that the source PDF is
     /// unavailable locally" -- the status message, not just a silent
     /// fallback view, must actually say so.
+    /// GitHub #777: opening a paper whose PDF is missing closes the reader.
+    /// It used to keep showing the previous paper's PDF, with that paper's
+    /// unsaved notes, while this paper's notes were the ones saved into.
+    /// Its notes file is never rewritten by opening it. Kovan `AGENTS.md`
+    /// lists this test as behaviour that must not regress.
+    #[test]
+    fn a_paper_with_a_missing_pdf_closes_the_reader_and_keeps_its_notes() {
+        let (dir, root) = make_root();
+        let first = ingest_one(&root, dir.path(), "First Paper With A PDF", Access::Open);
+        let second = ingest_one(&root, dir.path(), "Second Paper Losing Its PDF", Access::Open);
+        let notes = root.paper_markdown(&second);
+        let annotated = format!(
+            "{}\n## Annotation (p1) — kept\n\nmust survive\n",
+            std::fs::read_to_string(&notes).unwrap_or_default()
+        );
+        match std::fs::write(&notes, &annotated) {
+            Ok(()) => {}
+            Err(e) => panic!("write notes: {e}"),
+        }
+        let pdf = match crate::standard_corpus::paper_pdf(
+            &root,
+            &crate::standard_corpus::StandardCorpus::for_root(Some(&root)),
+            &second,
+        ) {
+            Some(pdf) => pdf,
+            None => panic!("the second paper starts with its PDF"),
+        };
+        match std::fs::remove_file(&pdf) {
+            Ok(()) => {}
+            Err(e) => panic!("remove pdf: {e}"),
+        }
+
+        let mut app = DigitiseApp::default();
+        app.home.open_dir(root.path());
+        app.activate_paper_and_navigate(&first);
+        assert!(app.pdf_reader.has_document());
+        app.activate_paper_and_navigate(&second);
+        assert!(!app.pdf_reader.has_document(), "the first paper's PDF must not stay open");
+        assert_eq!(app.reader_path, None);
+        assert_eq!(app.view, View::KvimEditor);
+        assert_eq!(
+            std::fs::read_to_string(&notes).unwrap_or_default(),
+            annotated,
+            "opening a paper with no PDF never rewrites its notes"
+        );
+    }
+
     #[test]
     fn activate_paper_and_navigate_reports_a_missing_pdf_in_the_status_message() {
         let (dir, root) = make_root();
@@ -4754,14 +3640,15 @@ mod tests {
             author: "tester".to_string(),
             figure: "Figure 4".to_string(),
             source_artifact_id: None,
+            important_for: None,
         };
         app.load_image_from_raster(raster, Some(provenance));
 
-        assert_eq!(app.page, "7");
-        assert_eq!(app.document_id, "wang2018multiphysics");
-        assert_eq!(app.document_title, "Coupled Neutronics Methodology");
+        assert_eq!(app.digitiser.page, "7");
+        assert_eq!(app.digitiser.document_id, "wang2018multiphysics");
+        assert_eq!(app.digitiser.document_title, "Coupled Neutronics Methodology");
         assert_eq!(
-            app.figure, "Figure 4",
+            app.digitiser.figure, "Figure 4",
             "op-8ci2's figure prompt, carried via CropProvenance, must reach the digitiser"
         );
     }
@@ -4785,12 +3672,13 @@ mod tests {
             author: "tester".to_string(),
             figure: String::new(),
             source_artifact_id: None,
+            important_for: None,
         };
         app.load_image_from_raster(raster, Some(provenance));
 
-        assert_eq!(app.page, "1");
-        assert!(app.document_id.is_empty());
-        assert!(app.document_title.is_empty());
+        assert_eq!(app.digitiser.page, "1");
+        assert!(app.digitiser.document_id.is_empty());
+        assert!(app.digitiser.document_title.is_empty());
     }
 
     /// Right-drag in Draw trace erases through the same path as the Eraser
@@ -4798,18 +3686,18 @@ mod tests {
     #[test]
     fn erase_near_removes_only_the_point_under_the_pointer() {
         let mut app = DigitiseApp::default();
-        app.dataset = Some(minimal_dataset());
-        let before = app.dataset.as_ref().unwrap().points.len();
+        app.digitiser.dataset = Some(minimal_dataset());
+        let before = app.digitiser.dataset.as_ref().unwrap().points.len();
         assert!(before > 0, "the fixture has points");
-        let p = app.dataset.as_ref().unwrap().points[0].clone();
+        let p = app.digitiser.dataset.as_ref().unwrap().points[0].clone();
         let (px, py) = (
             p.x_px.expect("fixture point has a pixel x"),
             p.y_px.expect("fixture point has a pixel y"),
         );
         assert!(!app.erase_near(px + 1e6, py + 1e6, 12.0), "nothing that far away");
-        assert_eq!(app.dataset.as_ref().unwrap().points.len(), before);
+        assert_eq!(app.digitiser.dataset.as_ref().unwrap().points.len(), before);
         assert!(app.erase_near(px + 1.0, py, 12.0));
-        assert_eq!(app.dataset.as_ref().unwrap().points.len(), before - 1);
+        assert_eq!(app.digitiser.dataset.as_ref().unwrap().points.len(), before - 1);
     }
 
     fn minimal_dataset() -> DigitisedDataset {
@@ -4880,7 +3768,7 @@ mod tests {
         let mut app = DigitiseApp::default();
         app.home.open_dir(root.path());
         app.activate_paper(&citekey).unwrap();
-        app.dataset = Some(minimal_dataset());
+        app.digitiser.dataset = Some(minimal_dataset());
 
         app.save_into_project();
 
@@ -4896,7 +3784,7 @@ mod tests {
     #[test]
     fn save_into_project_without_a_paper_says_to_ingest() {
         let mut app = DigitiseApp::default();
-        app.dataset = Some(minimal_dataset());
+        app.digitiser.dataset = Some(minimal_dataset());
 
         app.save_into_project();
 
@@ -4912,7 +3800,7 @@ mod tests {
     #[test]
     fn the_setup_form_autofills_the_digitiser_panel() {
         let mut app = DigitiseApp::default();
-        app.plot_setup = plot_setup::PlotSetup {
+        app.digitiser.plot_setup = plot_setup::PlotSetup {
             stage: plot_setup::Stage::Labels,
             turn: crate::digitiser::raster::Quarter::None,
             skew_degrees: 0.0,
@@ -4937,18 +3825,18 @@ mod tests {
         };
         app.apply_plot_setup();
 
-        assert_eq!(app.figure, "Fig. 7", "trimmed on the way in");
-        assert_eq!(app.document_title, "Verfondern 1990");
-        assert_eq!(app.page, "12");
-        assert_eq!(app.notes, "upper curve");
+        assert_eq!(app.digitiser.figure, "Fig. 7", "trimmed on the way in");
+        assert_eq!(app.digitiser.document_title, "Verfondern 1990");
+        assert_eq!(app.digitiser.page, "12");
+        assert_eq!(app.digitiser.notes, "upper curve");
         assert_eq!(
-            app.ref_val,
+            app.digitiser.ref_val,
             ["0", "100", "1", "1000"].map(String::from),
             "reference VALUES land in the digitiser's [X1, X2, Y1, Y2] order"
         );
-        assert!(!app.x_log && app.y_log, "the log flags carry across per axis");
-        assert_eq!(app.x_label, "Time (h)");
-        assert_eq!(app.y_label, "Activity (Bq)");
+        assert!(!app.digitiser.x_log && app.digitiser.y_log, "the log flags carry across per axis");
+        assert_eq!(app.digitiser.x_label, "Time (h)");
+        assert_eq!(app.digitiser.y_label, "Activity (Bq)");
     }
 
     /// A blank optional box must not erase provenance the crop already
@@ -4958,11 +3846,11 @@ mod tests {
     #[test]
     fn an_empty_optional_field_does_not_erase_what_the_crop_knew() {
         let mut app = DigitiseApp::default();
-        app.document_title = "from the active paper".into();
-        app.page = "31".into();
-        app.notes = "cropped at 300 dpi".into();
+        app.digitiser.document_title = "from the active paper".into();
+        app.digitiser.page = "31".into();
+        app.digitiser.notes = "cropped at 300 dpi".into();
 
-        app.plot_setup = plot_setup::PlotSetup {
+        app.digitiser.plot_setup = plot_setup::PlotSetup {
             figure: "Fig. 2".into(),
             x_min: "0".into(),
             x_max: "1".into(),
@@ -4974,10 +3862,10 @@ mod tests {
         };
         app.apply_plot_setup();
 
-        assert_eq!(app.document_title, "from the active paper");
-        assert_eq!(app.page, "31");
-        assert_eq!(app.notes, "cropped at 300 dpi");
-        assert_eq!(app.figure, "Fig. 2", "the required field still applies");
+        assert_eq!(app.digitiser.document_title, "from the active paper");
+        assert_eq!(app.digitiser.page, "31");
+        assert_eq!(app.digitiser.notes, "cropped at 300 dpi");
+        assert_eq!(app.digitiser.figure, "Fig. 2", "the required field still applies");
     }
 
     /// A minimal dataset with points, for the series tests.
@@ -5018,6 +3906,7 @@ mod tests {
                 origin: PointOrigin::HandPlaced {
                     by: "unit test".into(),
                 },
+                stroke: None,
             }],
         }
     }
@@ -5028,24 +3917,24 @@ mod tests {
     #[test]
     fn banking_a_series_keeps_the_figure_and_clears_the_points() {
         let mut app = DigitiseApp::default();
-        app.dataset = Some(sample_dataset_for_series());
-        let before = app.dataset.clone().expect("set above");
-        app.series_name = "235U thermal".into();
+        app.digitiser.dataset = Some(sample_dataset_for_series());
+        let before = app.digitiser.dataset.clone().expect("set above");
+        app.digitiser.series_name = "235U thermal".into();
 
         app.finish_series();
 
-        assert_eq!(app.completed_series.len(), 1);
-        let banked = &app.completed_series[0];
+        assert_eq!(app.digitiser.completed_series.len(), 1);
+        let banked = &app.digitiser.completed_series[0];
         assert_eq!(banked.series.as_deref(), Some("235U thermal"));
         assert_eq!(banked.points.len(), before.points.len(), "points are kept");
 
-        let next = app.dataset.as_ref().expect("a next series is started");
+        let next = app.digitiser.dataset.as_ref().expect("a next series is started");
         assert!(next.points.is_empty(), "the next curve starts empty");
         assert_eq!(next.series, None, "and unnamed, awaiting its own name");
         assert_eq!(next.calibration, before.calibration, "same axes");
         assert_eq!(next.source, before.source, "same figure");
         assert_eq!(next.x_label, before.x_label);
-        assert!(app.series_name.is_empty(), "the name box is cleared");
+        assert!(app.digitiser.series_name.is_empty(), "the name box is cleared");
     }
 
     /// An unnamed or duplicate series is refused: the export is the only
@@ -5054,23 +3943,23 @@ mod tests {
     #[test]
     fn a_series_must_be_named_and_unique() {
         let mut app = DigitiseApp::default();
-        app.dataset = Some(sample_dataset_for_series());
+        app.digitiser.dataset = Some(sample_dataset_for_series());
 
-        app.series_name = "   ".into();
+        app.digitiser.series_name = "   ".into();
         app.finish_series();
-        assert!(app.completed_series.is_empty(), "unnamed is refused");
+        assert!(app.digitiser.completed_series.is_empty(), "unnamed is refused");
         assert!(app.message_is_error);
 
-        app.series_name = "A".into();
+        app.digitiser.series_name = "A".into();
         app.finish_series();
-        assert_eq!(app.completed_series.len(), 1);
+        assert_eq!(app.digitiser.completed_series.len(), 1);
 
         // Same name again.
-        app.dataset.as_mut().expect("live").points =
-            app.completed_series[0].points.clone();
-        app.series_name = "A".into();
+        app.digitiser.dataset.as_mut().expect("live").points =
+            app.digitiser.completed_series[0].points.clone();
+        app.digitiser.series_name = "A".into();
         app.finish_series();
-        assert_eq!(app.completed_series.len(), 1, "a duplicate name is refused");
+        assert_eq!(app.digitiser.completed_series.len(), 1, "a duplicate name is refused");
         assert!(app.message_is_error);
     }
 
@@ -5082,10 +3971,10 @@ mod tests {
         let mut app = DigitiseApp::default();
         let mut d = sample_dataset_for_series();
         d.points.clear();
-        app.dataset = Some(d);
-        app.series_name = "A".into();
+        app.digitiser.dataset = Some(d);
+        app.digitiser.series_name = "A".into();
         app.finish_series();
-        assert!(app.completed_series.is_empty());
+        assert!(app.digitiser.completed_series.is_empty());
         assert!(app.message_is_error);
     }
 
@@ -5095,10 +3984,10 @@ mod tests {
     #[test]
     fn all_series_counts_the_live_curve_only_once_it_has_points() {
         let mut app = DigitiseApp::default();
-        app.dataset = Some(sample_dataset_for_series());
+        app.digitiser.dataset = Some(sample_dataset_for_series());
         assert_eq!(app.all_series().len(), 1, "a live curve with points counts");
 
-        app.series_name = "A".into();
+        app.digitiser.series_name = "A".into();
         app.finish_series();
         assert_eq!(
             app.all_series().len(),
@@ -5106,8 +3995,8 @@ mod tests {
             "after banking, the fresh empty curve does not count"
         );
 
-        app.dataset.as_mut().expect("live").points =
-            app.completed_series[0].points.clone();
+        app.digitiser.dataset.as_mut().expect("live").points =
+            app.digitiser.completed_series[0].points.clone();
         assert_eq!(app.all_series().len(), 2, "banked + live-with-points");
     }
 
@@ -5116,17 +4005,17 @@ mod tests {
     #[test]
     fn a_new_image_clears_the_banked_series() {
         let mut app = DigitiseApp::default();
-        app.dataset = Some(sample_dataset_for_series());
-        app.series_name = "A".into();
+        app.digitiser.dataset = Some(sample_dataset_for_series());
+        app.digitiser.series_name = "A".into();
         app.finish_series();
-        assert_eq!(app.completed_series.len(), 1);
+        assert_eq!(app.digitiser.completed_series.len(), 1);
 
         app.set_raster(PlotRaster::from_rgb_fn(4, 4, |_, _| [255, 255, 255]), String::new());
         assert!(
-            app.completed_series.is_empty(),
+            app.digitiser.completed_series.is_empty(),
             "a new figure starts with no series"
         );
-        assert!(app.series_name.is_empty());
+        assert!(app.digitiser.series_name.is_empty());
     }
 
     /// **A banked series must still reach the CSV.**
@@ -5138,14 +4027,14 @@ mod tests {
     #[test]
     fn a_banked_series_is_what_gets_written_not_the_emptied_live_one() {
         let mut app = DigitiseApp::default();
-        app.dataset = Some(sample_dataset_for_series());
-        app.series_name = "only curve".into();
+        app.digitiser.dataset = Some(sample_dataset_for_series());
+        app.digitiser.series_name = "only curve".into();
         app.finish_series();
 
         // The state that used to produce a blank CSV: one banked curve, and
         // a live dataset that is empty.
-        assert_eq!(app.completed_series.len(), 1);
-        assert!(app.dataset.as_ref().expect("live").points.is_empty());
+        assert_eq!(app.digitiser.completed_series.len(), 1);
+        assert!(app.digitiser.dataset.as_ref().expect("live").points.is_empty());
 
         let series = app.all_series();
         assert_eq!(series.len(), 1, "the banked curve is the only one");
@@ -5157,7 +4046,7 @@ mod tests {
         assert!(csv.contains("1,2"), "the banked point must be present:\n{csv}");
 
         // And the live (empty) dataset is NOT what would have been written.
-        let live = app.dataset.as_ref().expect("live").to_csv_data_only();
+        let live = app.digitiser.dataset.as_ref().expect("live").to_csv_data_only();
         assert_eq!(
             live.lines().count(),
             1,
@@ -5174,7 +4063,7 @@ mod tests {
         let mut app = DigitiseApp::default();
         let mut d = sample_dataset_for_series();
         d.points.clear();
-        app.dataset = Some(d);
+        app.digitiser.dataset = Some(d);
         assert!(app.all_series().is_empty());
 
         app.save_into_project();
@@ -5198,21 +4087,21 @@ mod tests {
             PlotRaster::from_rgb_fn(8, 3, |x, y| [x as u8, y as u8, 0]),
             String::new(),
         );
-        let before = app.raster.as_ref().expect("raster").clone();
+        let before = app.digitiser.raster.as_ref().expect("raster").clone();
         assert_eq!((before.width(), before.height()), (8, 3));
 
         // What the host does when the form sets the flag.
         let turned = before.rotated(Quarter::Clockwise);
-        app.raster = Some(turned);
-        app.texture = None;
+        app.digitiser.raster = Some(turned);
+        app.digitiser.texture = None;
 
-        let after = app.raster.as_ref().expect("raster");
+        let after = app.digitiser.raster.as_ref().expect("raster");
         assert_eq!(
             (after.width(), after.height()),
             (3, 8),
             "a quarter turn must swap the dimensions the digitiser sees"
         );
-        assert!(app.texture.is_none(), "the texture must be dropped for re-upload");
+        assert!(app.digitiser.texture.is_none(), "the texture must be dropped for re-upload");
     }
 
     /// A rotation is a processing step, so it is recorded in the provenance
@@ -5222,7 +4111,7 @@ mod tests {
     fn a_rotation_is_recorded_in_the_provenance_notes() {
         use crate::digitiser::raster::Quarter;
         let mut app = DigitiseApp::default();
-        app.plot_setup = plot_setup::PlotSetup {
+        app.digitiser.plot_setup = plot_setup::PlotSetup {
             figure: "Fig. 7".into(),
             turn: Quarter::Clockwise,
             x_min: "0".into(),
@@ -5235,14 +4124,14 @@ mod tests {
         };
         app.apply_plot_setup();
         assert!(
-            app.notes.contains("rotated 90"),
+            app.digitiser.notes.contains("rotated 90"),
             "the turn must be recorded: {:?}",
-            app.notes
+            app.digitiser.notes
         );
 
         // No turn, no note -- it must not invent provenance.
         let mut app2 = DigitiseApp::default();
-        app2.plot_setup = plot_setup::PlotSetup {
+        app2.digitiser.plot_setup = plot_setup::PlotSetup {
             figure: "Fig. 8".into(),
             x_min: "0".into(),
             x_max: "1".into(),
@@ -5253,7 +4142,7 @@ mod tests {
             ..Default::default()
         };
         app2.apply_plot_setup();
-        assert!(!app2.notes.contains("rotated"), "{:?}", app2.notes);
+        assert!(!app2.digitiser.notes.contains("rotated"), "{:?}", app2.digitiser.notes);
     }
 
     /// **Transforms re-derive from the untouched original, never stack.**
@@ -5300,7 +4189,7 @@ mod tests {
     fn a_deskew_is_recorded_as_a_resample() {
         use crate::digitiser::raster::Quarter;
         let mut app = DigitiseApp::default();
-        app.plot_setup = plot_setup::PlotSetup {
+        app.digitiser.plot_setup = plot_setup::PlotSetup {
             figure: "Fig. 8".into(),
             turn: Quarter::Clockwise,
             skew_degrees: -2.5,
@@ -5313,12 +4202,12 @@ mod tests {
             ..Default::default()
         };
         app.apply_plot_setup();
-        assert!(app.notes.contains("rotated 90"), "{:?}", app.notes);
-        assert!(app.notes.contains("deskewed -2.5"), "{:?}", app.notes);
+        assert!(app.digitiser.notes.contains("rotated 90"), "{:?}", app.digitiser.notes);
+        assert!(app.digitiser.notes.contains("deskewed -2.5"), "{:?}", app.digitiser.notes);
         assert!(
-            app.notes.contains("resample"),
+            app.digitiser.notes.contains("resample"),
             "the interpolation must be named: {:?}",
-            app.notes
+            app.digitiser.notes
         );
     }
 
@@ -5336,7 +4225,7 @@ mod tests {
             PlotRaster::from_rgb_fn(500, 400, |_, _| [255, 255, 255]),
             String::new(),
         );
-        app.plot_setup = plot_setup::PlotSetup {
+        app.digitiser.plot_setup = plot_setup::PlotSetup {
             figure: "Fig. 7".into(),
             x_min: "0".into(),
             x_max: "1200".into(),
@@ -5348,14 +4237,14 @@ mod tests {
             ..Default::default()
         };
         app.apply_plot_setup();
-        app.ref_px = [Some(40.5), Some(460.25), Some(380.0), Some(20.0)];
+        app.digitiser.ref_px = [Some(40.5), Some(460.25), Some(380.0), Some(20.0)];
         app.start_empty();
         app.add_point(100.0, 300.0);
         app.add_point(200.0, 250.0);
-        app.series_name = "1600 degC".into();
+        app.digitiser.series_name = "1600 degC".into();
         app.finish_series();
         app.add_point(150.0, 100.0);
-        app.series_name = "1700 degC".into();
+        app.digitiser.series_name = "1700 degC".into();
         app.save_into_project_then_read();
         assert!(!app.message_is_error, "{}", app.message);
         let id = {
@@ -5380,6 +4269,97 @@ mod tests {
             .filter(|a| a.kind() == crate::artifact::ArtifactKind::DigitisedGraph)
             .map(|a| (a.id().to_string(), a.body.clone()))
             .collect()
+    }
+
+    /// #2104: a graph and a table digitised from the annotation form are
+    /// linked, once saved, to what the form said they are important for,
+    /// with the relation the researcher chose; the table's name from the
+    /// form is not asked again; with nothing chosen, nothing is linked.
+    #[test]
+    fn a_digitised_graph_and_table_link_to_what_the_form_chose() {
+        use crate::relation::{self, RelationKind};
+        let (dir, root) = make_root();
+        let citekey = ingest_one(&root, dir.path(), "Form Link Test", Access::Open);
+        crate::entity::EntityConfig::topic("decay-heat", "Decay heat")
+            .save(&root.topics_dir().join("decay-heat"))
+            .unwrap();
+        let node = crate::graph::collection_node("decay-heat");
+        let mut app = DigitiseApp::default();
+        app.home.open_dir(root.path());
+        app.activate_paper(&citekey).unwrap();
+        let provenance = |figure: &str, link: Option<(String, RelationKind)>| CropProvenance {
+            page_index: 0,
+            min: Pos2::ZERO,
+            max: Pos2::new(500.0, 400.0),
+            page_px: [0.0, 0.0],
+            created_at: "2026-12-16T00:00:00Z".to_string(),
+            author: "tester".to_string(),
+            figure: figure.to_string(),
+            source_artifact_id: None,
+            important_for: link,
+        };
+        let raster = || PlotRaster::from_rgb_fn(500, 400, |_, _| [255, 255, 255]);
+        let linked = |kind: RelationKind| {
+            relation::connections_all(&root)
+                .into_iter()
+                .filter(|r| r.target == node && r.kind == kind)
+                .map(|r| r.source)
+                .collect::<Vec<_>>()
+        };
+
+        // The graph: through the wizard to a save.
+        app.route_crop(pdf_reader::CropResult::Plot(
+            raster(),
+            provenance("Fig. 3", Some((node.clone(), RelationKind::Supports))),
+        ));
+        assert_eq!(app.digitiser.plot_setup.figure, "Fig. 3", "the form's title is the figure");
+        app.digitiser.plot_setup.x_min = "0".into();
+        app.digitiser.plot_setup.x_max = "10".into();
+        app.digitiser.plot_setup.y_min = "0".into();
+        app.digitiser.plot_setup.y_max = "10".into();
+        app.apply_plot_setup();
+        app.digitiser.ref_px = [Some(40.0), Some(460.0), Some(380.0), Some(20.0)];
+        app.start_empty();
+        app.add_point(100.0, 300.0);
+        app.save_into_project_then_read();
+        assert!(!app.message_is_error, "{}", app.message);
+        let graph = graph_bodies(&app)[0].0.clone();
+        assert_eq!(linked(RelationKind::Supports), vec![crate::graph::artifact_node(&citekey, &graph)], "{}", app.message);
+        assert!(app.message.contains("supports") || app.message.contains("Supports"), "{}", app.message);
+
+        // The table: named in the form, so the reader goes straight to the grid.
+        app.route_crop(pdf_reader::CropResult::Table(
+            raster(),
+            provenance("Table 2", Some((node.clone(), RelationKind::Validates))),
+        ));
+        assert!(!app.table_digitiser.asks_for_a_name(), "the name is not asked again");
+        app.table_digitiser.apply(table_digitiser::GridCommand::Paste("t\tP\n0\t1".into()));
+        let session = app.active_paper.as_mut().map(|p| &mut p.session);
+        assert!(app.table_digitiser.save_into_project(session));
+        app.after_table_outcome(TableOutcome::Saved);
+        assert_eq!(app.view, View::PdfReader);
+        let tables: Vec<String> = {
+            let session = &app.active_paper.as_ref().unwrap().session;
+            crate::research_record::ResearchRecordIndex::from_session(session)
+                .artifacts()
+                .iter()
+                .filter(|a| a.kind() == crate::artifact::ArtifactKind::DigitisedTable)
+                .map(|a| a.id().to_string())
+                .collect()
+        };
+        assert_eq!(tables.len(), 1);
+        assert_eq!(linked(RelationKind::Validates), vec![crate::graph::artifact_node(&citekey, &tables[0])]);
+
+        // Nothing chosen: a table saves unlinked, and still asks its name.
+        let before = relation::connections_all(&root).len();
+        app.route_crop(pdf_reader::CropResult::Table(raster(), provenance("", None)));
+        assert!(app.table_digitiser.asks_for_a_name());
+        assert!(app.table_digitiser.accept_setup_for_test("Table 3"));
+        app.table_digitiser.apply(table_digitiser::GridCommand::Paste("a\tb".into()));
+        let session = app.active_paper.as_mut().map(|p| &mut p.session);
+        assert!(app.table_digitiser.save_into_project(session));
+        app.after_table_outcome(TableOutcome::Saved);
+        assert_eq!(relation::connections_all(&root).len(), before);
     }
 
     /// Maintainer, 2026-09-28: "Edit digitisation" must prefill the wizard
@@ -5407,13 +4387,14 @@ mod tests {
             author: "tester".to_string(),
             figure: "Fig. 7".to_string(),
             source_artifact_id: Some(id.clone()),
+            important_for: None,
         };
         app.route_crop(pdf_reader::CropResult::Plot(
             PlotRaster::from_rgb_fn(500, 400, |_, _| [255, 255, 255]),
             provenance,
         ));
         assert_eq!(app.view, View::PlotSetup, "the wizard is still shown");
-        let s = &app.plot_setup;
+        let s = &app.digitiser.plot_setup;
         assert_eq!(s.figure, "Fig. 7");
         assert_eq!((s.x_min.as_str(), s.x_max.as_str()), ("0", "1200"));
         assert_eq!((s.y_min.as_str(), s.y_max.as_str()), ("0.001", "1000"));
@@ -5430,18 +4411,18 @@ mod tests {
         assert_eq!(app.view, View::Digitiser);
         assert!(!app.message_is_error, "{}", app.message);
         assert_eq!(
-            app.ref_px,
+            app.digitiser.ref_px,
             [Some(40.5), Some(460.25), Some(380.0), Some(20.0)],
             "reference lines back on their saved pixels"
         );
         let names: Vec<_> = app
-            .completed_series
+            .digitiser.completed_series
             .iter()
             .map(|d| d.series.clone())
             .collect();
         assert_eq!(names, vec![Some("1600 degC".to_string())]);
         assert_eq!(
-            app.series_name, "1700 degC",
+            app.digitiser.series_name, "1700 degC",
             "the last curve is live, named"
         );
         let after: Vec<Vec<(f64, f64)>> = app
@@ -5450,7 +4431,7 @@ mod tests {
             .map(|d| d.points.iter().map(|p| (p.x, p.y)).collect())
             .collect();
         assert_eq!(after, before, "values restored exactly");
-        let p0 = &app.completed_series[0].points[0];
+        let p0 = &app.digitiser.completed_series[0].points[0];
         assert!(
             (p0.x_px.unwrap() - 100.0).abs() < 1e-6 && (p0.y_px.unwrap() - 300.0).abs() < 1e-6,
             "points back where they were on the figure: {:?}",
@@ -5482,16 +4463,17 @@ mod tests {
             author: "tester".to_string(),
             figure: "Fig. 7".to_string(),
             source_artifact_id: Some(id),
+            important_for: None,
         };
         app.route_crop(pdf_reader::CropResult::Plot(
             PlotRaster::from_rgb_fn(500, 400, |_, _| [255, 255, 255]),
             provenance,
         ));
-        app.plot_setup.x_max = "2400".into();
+        app.digitiser.plot_setup.x_max = "2400".into();
         // Recomputing the saved values is an explicit act (2026-09-28).
-        app.plot_setup.recalibration_confirmed = true;
+        app.digitiser.plot_setup.recalibration_confirmed = true;
         app.finish_plot_setup();
-        let p0 = &app.completed_series[0].points[0];
+        let p0 = &app.digitiser.completed_series[0].points[0];
         // pixel 100 on 40.5..460.25 -> 0..2400
         let expect = (100.0 - 40.5) / (460.25 - 40.5) * 2400.0;
         assert!((p0.x - expect).abs() < 1e-9, "{} vs {expect}", p0.x);
@@ -5528,7 +4510,7 @@ mod tests {
         app.home.open_dir(root.path());
         app.activate_paper(&citekey).unwrap();
         app.view = View::Digitiser;
-        app.dataset = Some(minimal_dataset());
+        app.digitiser.dataset = Some(minimal_dataset());
         app.save_into_project_then_read();
         assert!(!app.message_is_error, "{}", app.message);
         assert_eq!(app.view, View::PdfReader);
@@ -5536,7 +4518,7 @@ mod tests {
         // No paper open: an error, and the digitiser stays up.
         let mut app = DigitiseApp::default();
         app.view = View::Digitiser;
-        app.dataset = Some(minimal_dataset());
+        app.digitiser.dataset = Some(minimal_dataset());
         app.save_into_project_then_read();
         assert!(app.message_is_error);
         assert_eq!(app.view, View::Digitiser);

@@ -5,7 +5,7 @@
 
 
 ~~**N/A — original work.**~~ **CORRECTED 2026-11-10 (gh:#1433):** mostly original work, but
-`src/lib/beta_testing/z_domain/discrete_tf.rs` is ported in part from the GNU Octave
+`src/lib/agentic/beta_testing/z_domain/discrete_tf.rs` is ported in part from the GNU Octave
 control package (`inst/filt.m`, control 4.2.2+, commit `f39e2625`, GPL-3.0-or-later,
 Copyright 2009-2016 Lukas F. Reichlin), as its own header records. This crate (a PID / transfer-function process-control
 library for real-time simulators) has no single upstream repository it forks

@@ -110,7 +110,7 @@ fn model() -> (Geometry, Vec<Material>) {
                 atom_density: n,
             })
             .collect(),
-        temperature: TEMP,
+        temperature_kelvin: TEMP,
     }];
     (geom, mats)
 }

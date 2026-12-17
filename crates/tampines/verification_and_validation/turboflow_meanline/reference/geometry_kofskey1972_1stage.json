@@ -1,0 +1,257 @@
+{
+ "environment": {
+  "coolprop": "6.8.0",
+  "coolprop_git": "442e8bd29867b11b9a5d8b6bbba7b7dcf35d2a03",
+  "numpy": "1.26.4",
+  "platform": "Linux-6.18.44-fc-v1098-x86_64-with-glibc2.39",
+  "python": "3.11.18",
+  "scipy": "1.17.1",
+  "turboflow_commit": "cd4b28b"
+ },
+ "full": {
+  "A_in": [
+   0.021468437823053674,
+   0.021468437823053674
+  ],
+  "A_out": [
+   0.021468437823053674,
+   0.025183760693412646
+  ],
+  "A_throat": [
+   0.008772125764408025,
+   0.011850672054684337
+  ],
+  "aspect_ratio": [
+   1.2855504587155966,
+   1.402148887183423
+  ],
+  "axial_chord": [
+   0.019122868646057493,
+   0.022326058541623194
+  ],
+  "cascade_type": [
+   "stator",
+   "rotor"
+  ],
+  "chord": [
+   0.02616,
+   0.02606
+  ],
+  "flaring_angle": [
+   0.0,
+   7.426122439075676
+  ],
+  "gauging_angle": [
+   65.8827237722576,
+   -61.92882664557943
+  ],
+  "height": [
+   0.03363000000000001,
+   0.03654
+  ],
+  "height_in": [
+   0.03363000000000001,
+   0.03363000000000001
+  ],
+  "height_out": [
+   0.03363000000000001,
+   0.03945
+  ],
+  "height_throat": [
+   0.03363000000000001,
+   0.03848
+  ],
+  "hub_tip_ratio_in": [
+   0.71599881771735,
+   0.71599881771735
+  ],
+  "hub_tip_ratio_out": [
+   0.71599881771735,
+   0.6748403049660004
+  ],
+  "hub_tip_ratio_throat": [
+   0.71599881771735,
+   0.6815623965574313
+  ],
+  "leading_edge_angle": [
+   0.0,
+   29.6
+  ],
+  "leading_edge_diameter": [
+   0.00254,
+   0.00162
+  ],
+  "leading_edge_diameter_chord_ratio": [
+   0.0970948012232416,
+   0.06216423637759017
+  ],
+  "leading_edge_wedge_angle": [
+   50.0,
+   50.0
+  ],
+  "maximum_thickness": [
+   0.00505,
+   0.00447
+  ],
+  "maximum_thickness_chord_ratio": [
+   0.1930428134556575,
+   0.17152724481964696
+  ],
+  "number_of_cascades": 2,
+  "number_of_stages": 1,
+  "opening": [
+   0.00747503242,
+   0.00735223377
+  ],
+  "pitch": [
+   0.018294,
+   0.01524
+  ],
+  "pitch_chord_ratio": [
+   0.6993119266055047,
+   0.5848042977743668
+  ],
+  "radius_hub_in": [
+   0.084785,
+   0.084785
+  ],
+  "radius_hub_out": [
+   0.084785,
+   0.081875
+  ],
+  "radius_hub_throat": [
+   0.084785,
+   0.08236
+  ],
+  "radius_mean_in": [
+   0.1016,
+   0.1016
+  ],
+  "radius_mean_out": [
+   0.1016,
+   0.1016
+  ],
+  "radius_mean_throat": [
+   0.1016,
+   0.1016
+  ],
+  "radius_shroud_in": [
+   0.118415,
+   0.118715
+  ],
+  "radius_shroud_out": [
+   0.118415,
+   0.121625
+  ],
+  "radius_shroud_throat": [
+   0.118415,
+   0.12114
+  ],
+  "radius_tip_in": [
+   0.118415,
+   0.118415
+  ],
+  "radius_tip_out": [
+   0.118415,
+   0.121325
+  ],
+  "radius_tip_throat": [
+   0.118415,
+   0.12084
+  ],
+  "solidity": [
+   1.4299770416530009,
+   1.70997375328084
+  ],
+  "stagger_angle": [
+   43.03,
+   -31.05
+  ],
+  "throat_location_fraction": [
+   0.8333333333333334,
+   0.8333333333333334
+  ],
+  "tip_clearance": [
+   0.0,
+   0.0003
+  ],
+  "tip_clearance_height_ratio": [
+   0.0,
+   0.008210180623973726
+  ],
+  "trailing_edge_thickness": [
+   0.0005,
+   0.0005
+  ],
+  "trailing_edge_thickness_opening_ratio": [
+   0.0668893419996699,
+   0.06800654272449773
+  ]
+ },
+ "input": {
+  "cascade_type": [
+   "stator",
+   "rotor"
+  ],
+  "chord": [
+   0.02616,
+   0.02606
+  ],
+  "leading_edge_angle": [
+   0.0,
+   29.6
+  ],
+  "leading_edge_diameter": [
+   0.00254,
+   0.00162
+  ],
+  "leading_edge_wedge_angle": [
+   50.0,
+   50.0
+  ],
+  "maximum_thickness": [
+   0.00505,
+   0.00447
+  ],
+  "opening": [
+   0.00747503242,
+   0.00735223377
+  ],
+  "pitch": [
+   0.018294,
+   0.01524
+  ],
+  "radius_hub_in": [
+   0.084785,
+   0.084785
+  ],
+  "radius_hub_out": [
+   0.084785,
+   0.081875
+  ],
+  "radius_tip_in": [
+   0.118415,
+   0.118415
+  ],
+  "radius_tip_out": [
+   0.118415,
+   0.121325
+  ],
+  "stagger_angle": [
+   43.03,
+   -31.05
+  ],
+  "throat_location_fraction": [
+   0.8333333333333334,
+   0.8333333333333334
+  ],
+  "tip_clearance": [
+   0.0,
+   0.0003
+  ],
+  "trailing_edge_thickness": [
+   0.0005,
+   0.0005
+  ]
+ }
+}

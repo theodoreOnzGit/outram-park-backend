@@ -157,8 +157,9 @@ that the claim holds now — so re-check the claim, never trust the stamp.
 
 **How to comply:**
 
-- **Correct it where it lives**, including the generated `docs/<crate>-api.md`
-  mirror if the source doc comment changed (`kovan-cli api-docs <crate>`).
+- **Correct it where it lives**~~, including the generated `docs/<crate>-api.md`
+  mirror if the source doc comment changed (`kovan-cli api-docs <crate>`)~~
+  (**RETIRED 2026-12-15**, gh:#2120: the mirrors and the command were removed).
 - **Strike through rather than delete** when the claim shaped a decision —
   `~~old claim~~ **CORRECTED <date>** — new position`. The history is why a
   reader can trust the correction; a silent edit looks like the doc was always

@@ -1,0 +1,23 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='900' height='480' font-family='sans-serif' font-size='12'>
+<rect width='100%' height='100%' fill='white'/>
+<text x='70' y='24' font-size='15'>Meridional channel, kofskey1972_1stage (from TurbineGeometry; TurboFlow cd4b28b port, gh:#2045)</text>
+<text x='70' y='42' fill='#555'>Axial gaps between rows are a drawing choice (half the previous axial chord); radii and chords are the model's.</text>
+<polygon points='70,319.8158490566037 354.9103543003213,319.8158490566037 354.9103543003213,123.53509433962256 70,123.53509433962256' fill='#1f77b4' fill-opacity='0.18' stroke='#1f77b4' stroke-width='2'/>
+<line x1='307.4252952502677' y1='319.8158490566037' x2='307.4252952502677' y2='123.53509433962256' stroke='black' stroke-width='1.5'/>
+<circle cx='307.4252952502677' cy='221.6754716981132' r='3'/>
+<text x='70' y='410' fill='#1f77b4'>stator 0: hub 84.78-84.78 mm, tip 118.42-118.42 mm</text>
+<text x='70' y='424' fill='#1f77b4'>c_ax 19.12 mm, A_in 21468 mm2, A_out 21468 mm2, A_throat 8772 mm2, clearance 0.00 mm</text>
+<polygon points='497.36553145048185,319.8158490566037 830,336.79999999999995 830,106.55094339622636 497.36553145048185,123.53509433962256' fill='#d62728' fill-opacity='0.18' stroke='#d62728' stroke-width='2'/>
+<line x1='497.36553145048185' y1='121.78415094339618' x2='830' y2='104.79999999999998' stroke='black' stroke-dasharray='5,4'/>
+<line x1='774.5609219084137' y1='333.9693081761006' x2='774.5609219084137' y2='109.38163522012573' stroke='black' stroke-width='1.5'/>
+<circle cx='774.5609219084137' cy='221.6754716981132' r='3'/>
+<text x='70' y='440' fill='#d62728'>rotor 1: hub 84.78-81.88 mm, tip 118.42-121.33 mm</text>
+<text x='70' y='454' fill='#d62728'>c_ax 22.33 mm, A_in 21468 mm2, A_out 25184 mm2, A_throat 11851 mm2, clearance 0.30 mm</text>
+<line x1='50' y1='360' x2='50' y2='70' stroke='black'/>
+<line x1='45' y1='347.7433962264151' x2='50' y2='347.7433962264151' stroke='black'/><text x='4' y='351.7433962264151'>80 mm</text>
+<line x1='45' y1='289.3786163522012' x2='50' y2='289.3786163522012' stroke='black'/><text x='4' y='293.3786163522012'>90 mm</text>
+<line x1='45' y1='231.01383647798744' x2='50' y2='231.01383647798744' stroke='black'/><text x='4' y='235.01383647798744'>100 mm</text>
+<line x1='45' y1='172.64905660377363' x2='50' y2='172.64905660377363' stroke='black'/><text x='4' y='176.64905660377363'>110 mm</text>
+<line x1='45' y1='114.28427672955979' x2='50' y2='114.28427672955979' stroke='black'/><text x='4' y='118.28427672955979'>120 mm</text>
+<text x='4' y='60'>radius</text>
+</svg>

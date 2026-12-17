@@ -3,34 +3,6 @@ kind = "code_folder"
 crate = "tampines-steam-tables"
 dir = "crates/tampines-steam-tables/src/interfaces/functional_programming/rho_h_flash_eqm"
 test_ids = [
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/app/mod.rs::restarting_starts_a_fresh_run_and_abandons_the_old_one",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/app/mod.rs::the_map_reset_button_restarts_the_plant_and_keeps_the_map_view",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::dlofc_atws_against_liu_and_cao_table_8",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::dlofc_atws_conserves_energy_and_vents_the_published_mass",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::dlofc_with_air_ingress_indicative_30_min",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::kinetics_fuel_node_tracks_the_bed_node_after_a_scram",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::lofc_atws_at_the_published_test_condition",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::lofc_atws_reactor_shuts_itself_down",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::lofc_atws_with_and_without_xenon",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::no_corner_of_the_command_envelope_crosses_or_clamps",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::report_the_rod_position_that_holds_three_megawatts",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::report_the_steady_state_bed_temperature_at_the_opening_condition",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::reproduce_issue_22_scram_cooldown_energy_balance",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::the_core_side_energy_chain_conserves_energy",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::the_exchanger_holds_its_courant_margin_at_maximum_circulator_flow",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::the_gh351_excursion_runs_through_2000_k_with_a_resolved_fuel_stack",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::the_helium_never_leaves_the_core_hotter_than_the_bed",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::the_kernel_doppler_channel_is_ablated_on_the_lofc_transient",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::the_passive_path_conserves_energy_through_a_full_plant_step",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::the_plant_outer_correctors_converge",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::the_snapshot_publishes_each_runs_own_transit_time",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::the_whole_plant_conserves_energy_from_fission_to_the_steam_generator",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::the_whole_plant_steps_at_the_gui_timestep",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::water_ingress_against_gao_shi_and_liu_cao",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::water_ingress_conserves_energy_and_follows_the_published_sequence",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/mod.rs::where_the_plant_step_spends_its_time",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/tede_accumulator.rs::the_plant_publishes_a_deterministic_integral",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/runtime.rs::tick_advances_exactly_one_step",
     "crates/tampines-steam-tables/src/interfaces/functional_programming/rho_h_flash_eqm/tests.rs::an_unreachable_state_panics_rather_than_returning_nonsense",
     "crates/tampines-steam-tables/src/interfaces/functional_programming/rho_h_flash_eqm/tests.rs::conditioning_flags_the_subcooled_liquid_and_clears_the_vapour",
     "crates/tampines-steam-tables/src/interfaces/functional_programming/rho_h_flash_eqm/tests.rs::non_finite_enthalpy_panics",
@@ -43,46 +15,6 @@ test_ids = [
     "crates/tampines-steam-tables/src/interfaces/functional_programming/rho_h_flash_eqm/tests.rs::the_explicit_route_defers_to_iteration_at_the_bubble_point",
     "crates/tampines-steam-tables/src/interfaces/functional_programming/rho_h_flash_eqm/tests.rs::two_phase_state_reports_region_4_and_an_interior_quality",
     "crates/tampines-steam-tables/src/interfaces/functional_programming/rho_h_flash_eqm/tests.rs::validity_predicate_accepts_reachable_states_and_rejects_nonsense",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/rho_h_flash_steam_table/diagnostics.rs::diagnose_saturation_fallback_against_the_root_find",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/rho_h_flash_steam_table/diagnostics.rs::diagnose_the_40_bar_node_solution",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/rho_h_flash_steam_table/diagnostics.rs::diagnose_the_conditioning_measure_across_regimes",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/rho_h_flash_steam_table/diagnostics.rs::diagnose_the_cost_of_the_inversion_relative_to_a_ph_flash",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/rho_h_flash_steam_table/diagnostics.rs::diagnose_whether_pressure_error_is_solver_or_conditioning",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/rho_h_flash_steam_table/mod.rs::p_rho_h_inverts_v_ph_across_the_steam_table",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/rho_h_flash_steam_table/mod.rs::p_rho_h_reproduces_the_published_single_phase_tables",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/rho_h_flash_steam_table/mod.rs::px_rho_h_dispatcher_across_the_whole_steam_table",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/rho_h_flash_steam_table/mod.rs::supercritical_quality_follows_the_left_right_of_critical_convention",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/rho_h_flash_steam_table/mod.rs::tpx_rho_h_recovers_quality_inside_the_dome",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/rho_h_flash_steam_table/mod.rs::tpx_rho_h_reproduces_the_saturation_tables",
-    "crates/tampines-steam-tables/src/interfaces/tests_and_examples/rho_h_flash_steam_table/vv_report_gen.rs::write_rho_h_flash_vv_report",
-    "crates/tampines-steam-tables/src/openfoam_algorithms/rhoPimpleFoam/lateral_coupling.rs::axial_conduction_matches_analytical_fourier_decay",
-    "crates/tampines-steam-tables/src/openfoam_algorithms/rhoPimpleFoam/lateral_coupling.rs::axial_peclet_spans_forced_flow_to_stagnation",
-    "crates/tampines-steam-tables/src/openfoam_algorithms/rhoPimpleFoam/lateral_coupling.rs::clear_vectors_empties_after_step",
-    "crates/tampines-steam-tables/src/openfoam_algorithms/rhoPimpleFoam/lateral_coupling.rs::flow_reversal_keeps_enthalpy_bounded_between_terminals",
-    "crates/tampines-steam-tables/src/openfoam_algorithms/rhoPimpleFoam/lateral_coupling.rs::global_energy_balance_closes_across_the_boundaries",
-    "crates/tampines-steam-tables/src/openfoam_algorithms/rhoPimpleFoam/lateral_coupling.rs::inlet_enthalpy_bc_actually_drives_the_field",
-    "crates/tampines-steam-tables/src/openfoam_algorithms/rhoPimpleFoam/lateral_coupling.rs::inlet_outlet_bcs_drive_flow_and_outlet_pressure_settles_near_imposed_value",
-    "crates/tampines-steam-tables/src/openfoam_algorithms/rhoPimpleFoam/lateral_coupling.rs::prescribed_inlet_mass_flowrate_is_imposed_exactly",
-    "crates/tampines-steam-tables/src/openfoam_algorithms/rhoPimpleFoam/lateral_coupling.rs::pressure_bounding_clamps_transient_within_set_bounds",
-    "crates/tampines-steam-tables/src/openfoam_algorithms/rhoPimpleFoam/lateral_coupling.rs::steam_generator_tube_boils_feedwater",
-    "crates/tampines-steam-tables/src/openfoam_algorithms/rhoPimpleFoam/mod.rs::correct_thermo_matches_independent_reference_flash",
-    "crates/tampines-steam-tables/src/openfoam_algorithms/rhoPimpleFoam/mod.rs::correct_thermo_survives_two_phase_boiling_cell",
-    "crates/tampines-steam-tables/src/openfoam_algorithms/rhoPimpleFoam/mod.rs::one_d_array_constructs_and_steps",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/mean_flow_stages/transient_tests.rs::a_turning_shaft_delivers_electrical_power",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/mean_flow_stages/transient_tests.rs::heavier_electrical_load_slows_the_shaft",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/mean_flow_stages/transient_tests.rs::initialise_uniform_puts_superheated_steam_in_every_cell",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/mean_flow_stages/transient_tests.rs::machine_spins_up_from_rest",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/mean_flow_stages/transient_tests.rs::moving_steam_extracts_work_from_both_mechanisms",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/mean_flow_stages/transient_tests.rs::power_sources_are_consumed_by_the_step",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/mean_flow_stages/transient_tests.rs::shaft_speed_is_solved_rather_than_held",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/mean_flow_stages/transient_tests.rs::short_run_stays_bounded",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/mean_flow_stages/transient_tests.rs::standstill_develops_starting_torque_but_no_power",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/mean_flow_stages/transient_tests.rs::still_steam_extracts_no_work",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/mean_flow_stages/transient_tests.rs::total_shaft_power_is_the_sum_of_the_stages",
-    "crates/tampines-steam-tables/src/steam_turbine_equations/mean_flow_stages/transient_tests.rs::zero_rotor_drop_fraction_gives_a_pure_impulse_stage",
-    "crates/tampines-steam-tables/tests/heated_tube_never_undercuts_its_feedwater.rs::the_default_scheme_never_undercuts_the_feedwater",
-    "crates/tampines-steam-tables/tests/heated_tube_never_undercuts_its_feedwater.rs::the_linear_ablation_reproduces_the_walk_toward_the_floor",
-    "crates/tampines-steam-tables/tests/wasm_smoke.rs::edwards_blowdown_advances_under_wasm",
 ]
 
 [module."mod.rs"]
@@ -132,15 +64,6 @@ item = "const"
 shape = "const"
 hash = "sha256:a2e209b2d0e3d21c0d9329d088a9805363b3a1010f0757335ef74b7c659d7d9f"
 doc_hash = "sha256:82c9198c842c30d2d84bf6bb974730aa66dda3861121dcd25ba42d23746e56d2"
-
-[[module."mod.rs".function]]
-id = "fn:7f4e17b88c2d939d"
-name = "LIQUID_SNAP_PRESSURE_FRACTION"
-qual = "LIQUID_SNAP_PRESSURE_FRACTION"
-item = "const"
-shape = "const"
-hash = "sha256:ff10b9419d12916d705df7bea3fa047f648e475109e4e0e353805bb696669658"
-doc_hash = "sha256:6af4fa5829f8fd4f6fa9984c651c37ac4e2c0c6944bc86a736fdbed432afe835"
 
 [[module."mod.rs".function]]
 id = "fn:cb54f662bbb6014a"
@@ -227,7 +150,7 @@ doc_hash = "sha256:38a0dcbaa7e9f3b547c96ce2c82dfea44386ac06778b1ac53733a6d988198
 id = "fn:8108b6dab3714f80"
 name = "bracket_pressure"
 qual = "bracket_pressure"
-hash = "sha256:ce8cbc2d56d82735dfa3c43f108a22d41383717fa11cc74ff74d066c958bb105"
+hash = "sha256:4920759c785a3af62032791d5c9779540d06a396d13f3982657887bd06f64f33"
 doc_hash = "sha256:b528311f5edeac59448cb627774735be08ec059377cd03b5c0ac90cd2826f80d"
 physical_interface = true
 
@@ -266,14 +189,14 @@ physical_interface = true
 id = "fn:2b3761563ced40a6"
 name = "p_rho_h_eqm_explicit"
 qual = "p_rho_h_eqm_explicit"
-hash = "sha256:9236343f46cb1e7da06c190059086d9a38b99ad756c93e270d9b00bb0a52afa8"
+hash = "sha256:3c91d70f9e0400f83a2b1c9479006eb67c00a6c4a2301f349e21b3c19cec9bc4"
 doc_hash = "sha256:ccaeee77a7cdcb7d8cd560a63c889205701e84d6ef85786a8d365f6ebcebf232"
 
 [[module."mod.rs".function]]
 id = "fn:095759cfd96983f1"
 name = "p_rho_h_eqm_si"
 qual = "p_rho_h_eqm_si"
-hash = "sha256:c847e8351b82565bf4503b02be2bfa7a5913ce02a9cc64da3eb257a9157cc15a"
+hash = "sha256:d9155ebe5e53def665b7e4699fc1b2cf933460e290b0cf483055a5a5d9c90a89"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mod.rs".function]]
@@ -297,14 +220,14 @@ id = "fn:9fcb02729072fbc6"
 name = "region_1_saturated_liquid_snap"
 qual = "region_1_saturated_liquid_snap"
 hash = "sha256:6e82a9c1c1f7f2d9ca6d25b06e1e77a292e60b0c22235747dd029d8b9de411bc"
-doc_hash = "sha256:7722788d4d88dd92b984deee017389ff3d2d82ffb5b5a0fcc07ec100c669ebab"
+doc_hash = "sha256:51a4dc5ba703b2e7078fa9d288b58b34d1267fab9c5c1b5b0bd624f6adad2a54"
 physical_interface = true
 
 [[module."mod.rs".function]]
 id = "fn:1428f70265b06bd7"
 name = "region_boundaries"
 qual = "region_boundaries"
-hash = "sha256:ccecdd1b6fab24367ea84c229ec43b6fd966433a8b0c347e4c24762568048c25"
+hash = "sha256:f4bd64081f6fd4782c1564a03238b001b6df852cd17a77f69478e300c6239cb2"
 doc_hash = "sha256:3825f12638326c63b7266e164ca2cc43b85abf0a3edcff3bde27d5eca8f477a7"
 physical_interface = true
 
@@ -449,72 +372,10 @@ doc_hash = "sha256:fec720b0ef3133f3e6448fe0bdb6f0771ba70d847a3434122480bdd189015
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
 suite = "full"
 passed = [
-    "#28",
-    "#29",
-    "#30",
-    "#31",
-    "#32",
-    "#33",
-    "#34",
-    "#35",
-    "#36",
-    "#37",
-    "#38",
-    "#39",
-    "#40",
-    "#41",
-    "#42",
-    "#43",
-    "#44",
-    "#45",
-    "#46",
-    "#47",
-    "#48",
-    "#49",
-    "#50",
-    "#51",
-    "#52",
-    "#53",
-    "#54",
-    "#55",
-    "#56",
-    "#57",
-    "#58",
-    "#59",
-    "#60",
-    "#61",
-    "#62",
-    "#63",
-    "#64",
-    "#65",
-    "#66",
-    "#67",
-    "#68",
-    "#69",
-    "#70",
-    "#71",
-    "#72",
-    "#73",
-    "#74",
-    "#75",
-    "#76",
-    "#77",
-    "#78",
-    "#79",
-]
-failed = []
-
-[targeted_run]
-commit = "d1e207f18ff37336b8c7e48ee039e0febf9fdddd"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
-suite = "targeted"
-passed = []
-failed = []
-targets = [
     "#0",
     "#1",
     "#2",
@@ -527,20 +388,12 @@ targets = [
     "#9",
     "#10",
     "#11",
-    "#12",
-    "#13",
-    "#14",
-    "#15",
-    "#16",
-    "#17",
-    "#18",
-    "#19",
-    "#20",
-    "#21",
-    "#22",
-    "#23",
-    "#24",
-    "#25",
-    "#26",
-    "#27",
 ]
+failed = []
+
+[targeted_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "targeted"
+passed = []
+failed = []

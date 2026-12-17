@@ -19,9 +19,17 @@
 // You should have received a copy of the GNU General Public License along
 // with OUTRAM PARK.  If not, see <https://www.gnu.org/licenses/>.
 //
-// PROVENANCE — LIFTED VERBATIM, DO NOT DIVERGE SILENTLY.
+// PROVENANCE — ~~LIFTED VERBATIM, DO NOT DIVERGE SILENTLY.~~
 //
-// This file is a verbatim copy of
+// **CORRECTED 2026-12-14 (gh:#2081, maintainer direction): this is now the
+// ONLY copy.** outram-foam-basic-lib, tuas_boussinesq_solver and teh-o-prke
+// all re-export it, and `tests/verbatim_provenance.rs` no longer diffs it,
+// because the source below no longer exists as a separate file. OpenFOAM's
+// `Foam::solve` elimination, which the foam copy had gained, lives in
+// `crate::openfoam::scalar_matrices`. Fix defects here. The history below is
+// kept because it is how this file came to exist:
+//
+// This file ~~is~~ was a verbatim copy of
 //     crates/outram-foam-basic-lib/src/matrix/square_matrix.rs
 // (itself a translation of OpenFOAM's `scalarSquareMatrix` / `LUDecompose`),
 // with exactly three mechanical edits, made only to reach `no_std`:
@@ -33,9 +41,9 @@
 // plus the two `alloc` imports below, which `std`'s prelude supplied for free.
 // The numerics — Crout LU with scaled partial pivoting, the back-substitution,
 // the singular-pivot detection — are byte-identical to the source, and the test
-// module is unchanged. Keep it that way: if a defect is found here it is a
+// module is unchanged. ~~Keep it that way: if a defect is found here it is a
 // defect there too, and the fix belongs in both. `tests/verbatim_provenance.rs`
-// re-checks this mechanically.
+// re-checks this mechanically.~~ (See the correction above.)
 
 //! Dense square-matrix linear algebra (`no_std`).
 //!

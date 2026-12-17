@@ -64,6 +64,8 @@ use crate::material::speed::SpeedTier;
 use crate::material::thermal::ThermalScattering;
 
 mod ace;
+mod summary;
+pub use summary::SUMMARY_TARGET_LINES;
 
 /// Why nuclear data could not be found or processed.
 #[derive(Debug, thiserror::Error)]
@@ -714,6 +716,69 @@ mod tests {
             Err(DataError::Njoy { .. })
         ));
         assert!(NuclearData::endf_folder(Path::new("/nonexistent-outram-dir")).is_err());
+    }
+
+    #[cfg(feature = "std")]
+    /// [`NuclearData::summary`] on tapes given one by one: incident-neutron
+    /// only, nuclides grouped by element, the ambiguous U-238 named as left
+    /// out, the metastable Am-242m1 written `242m1`.
+    #[test]
+    fn summary_names_usable_and_left_out_nuclides() {
+        let d = NuclearData::from_endf_bytes(
+            "test",
+            [
+                ("u235.endf".to_string(), fake_tape("9.223500+4", "2.330248+2", 0, 0, 10, 8)),
+                ("u234.endf".to_string(), fake_tape("9.223400+4", "2.320300+2", 0, 0, 10, 8)),
+                ("u238-a.endf".to_string(), fake_tape("9.223800+4", "2.360058+2", 0, 0, 10, 8)),
+                ("u238-b.endf".to_string(), fake_tape("9.223800+4", "2.360058+2", 0, 0, 10, 7)),
+                ("am.endf".to_string(), fake_tape("9.524200+4", "2.39e+2", 0, 1, 10, 8)),
+            ],
+        );
+        let d = match d {
+            Ok(d) => d,
+            Err(e) => panic!("the fake tapes are incident-neutron ENDF: {e}"),
+        };
+        d.print_summary();
+        let s = d.summary();
+        assert!(s.contains("5 incident-neutron tapes (other sub-libraries are ignored"));
+        assert!(s.contains("Nuclides usable: 3 in 2 elements"));
+        assert!(s.contains(" 92  U     2  234-235"));
+        assert!(s.contains(" 95  Am    1  +1m"));
+        assert!(s.contains("Left out, two or more tapes claim each: 1"));
+        assert!(s.contains(" 92  U     1  238"));
+    }
+
+    #[cfg(feature = "std")]
+    /// [`NuclearData::summary`] on a library indexed as a whole: one line
+    /// per sub-library with the used one marked; and a library of 400
+    /// nuclides is laid out within [`SUMMARY_TARGET_LINES`] lines.
+    #[test]
+    fn summary_lists_sub_libraries_and_fits_forty_lines() {
+        let mut files = vec![(
+            "thermal_scatt/tsl.endf".to_string(),
+            fake_tape("1.000000+0", "1.0", 0, 0, 12, 8),
+        )];
+        for z in 1..=100u32 {
+            for k in [0u32, 1, 3, 4] {
+                let a = 2 * z + k;
+                files.push((
+                    format!("neutrons/n-{z}-{a}.endf"),
+                    fake_tape(&format!("{}.0", 1000 * z + a), "1.0", 0, 0, 10, 8),
+                ));
+            }
+        }
+        let d = match NuclearData::from_files("lib", files) {
+            Ok(d) => d,
+            Err(e) => panic!("the fake tapes index as one library: {e}"),
+        };
+        let s = d.summary();
+        println!("{s}");
+        assert!(s.lines().count() <= SUMMARY_TARGET_LINES);
+        assert!(s.contains("incident-neutron      400  yes"));
+        assert!(s.contains("thermal scattering      1"));
+        assert!(s.contains("Nuclides usable: 400 in 100 elements"));
+        assert!(s.contains(" 92  U     4  184-188"));
+        assert!(s.contains("100  Fm    4  200-204"));
     }
 
     #[cfg(feature = "std")]

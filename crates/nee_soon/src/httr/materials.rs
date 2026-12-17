@@ -424,7 +424,7 @@ impl Mix {
                     atom_density,
                 })
                 .collect(),
-            temperature: t,
+            temperature_kelvin: t,
         }
     }
 }

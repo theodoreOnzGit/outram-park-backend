@@ -503,7 +503,7 @@ mod tests {
     use crate::physics::HtgrPlant;
 
     fn snapshot() -> CvSnapshot {
-        CvSnapshot::from_map(&control_volume_map(&HtgrPlant::new()))
+        CvSnapshot::from_map(&control_volume_map(&HtgrPlant::new_one_node()))
     }
 
     /// Every entry the model has today is placed (none in the overflow row),

@@ -100,7 +100,7 @@ fn godiva_material() -> Material {
     Material {
         id: 1,
         name: "Godiva HEU".into(),
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
         components: vec![
             NuclideComponent {
                 nuclide_idx: 0,
@@ -247,7 +247,7 @@ fn pincell_leakage_reduces_reactivity() {
     let material = Material {
         id: 1,
         name: "U235".into(),
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
         components: vec![NuclideComponent {
             nuclide_idx: 0,
             atom_density: 4.8e-2,
@@ -342,7 +342,7 @@ fn pincell_heterogeneous_csg_with_cell_flux_tally() {
     let moderator = Material {
         id: 2,
         name: "H moderator".into(),
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
         components: vec![NuclideComponent {
             nuclide_idx: 3,
             atom_density: 6.6e-2,
@@ -561,7 +561,7 @@ fn pincell_materials() -> Vec<Material> {
     let uo2 = Material {
         id: 1,
         name: "UO2".into(),
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
         components: vec![
             NuclideComponent {
                 nuclide_idx: 0,
@@ -591,7 +591,7 @@ fn pincell_materials() -> Vec<Material> {
     let zirc = Material {
         id: 2,
         name: "Zircaloy".into(),
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
         components: zr_components,
     };
 
@@ -600,7 +600,7 @@ fn pincell_materials() -> Vec<Material> {
     let water = Material {
         id: 3,
         name: "water".into(),
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
         components: vec![
             NuclideComponent {
                 nuclide_idx: 8,

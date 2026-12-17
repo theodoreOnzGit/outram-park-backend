@@ -421,7 +421,7 @@ fn a_homogeneous_shell_cell_reproduces_the_infinite_medium_solution() {
     let mats = vec![Material {
         id: 3,
         name: "homogenised".into(),
-        temperature: TEMP_K,
+        temperature_kelvin: TEMP_K,
         components: components(&[(0, n_c), (1, N_U8)]),
     }];
     let mut worst_cons = 0.0_f64;
@@ -540,13 +540,13 @@ fn the_thick_lump_matches_a_deterministic_collision_probability_solution() {
         Material {
             id: 1,
             name: "U-238 lump".into(),
-            temperature: TEMP_K,
+            temperature_kelvin: TEMP_K,
             components: components(&[(1, N_U8 / VFRAC)]),
         },
         Material {
             id: 2,
             name: "graphite".into(),
-            temperature: TEMP_K,
+            temperature_kelvin: TEMP_K,
             components: components(&[(0, n_c / (1.0 - VFRAC))]),
         },
     ];

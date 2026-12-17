@@ -35,6 +35,7 @@
 //! app-wide (the Mindmap and the PDF reader open it too) and so is not the
 //! Wiki page's to report on.
 
+use crate::entity::EntityFiles as _;
 use eframe::egui::{self, Color32};
 
 use crate::entity::{Access, Classification, EntityConfig};
@@ -249,6 +250,11 @@ impl WikiState {
         Ok(())
     }
 
+    /// Whether the ingest form is open: a preview awaits its classify step.
+    pub(super) fn ingest_open(&self) -> bool {
+        self.ingest_flow.is_some()
+    }
+
     /// Draw the ingest form, if one is open. Returns the citekey the paper
     /// was ingested under, the frame ingestion succeeds — the caller
     /// activates it immediately (op-sr4n.2: "Ingest & Open" must actually
@@ -415,7 +421,7 @@ impl WikiState {
                     index,
                 );
                 ui.add_space(4.0);
-                ui.small("Leave both empty to put it back in Unsorted.");
+                ui.label(super::theme::supporting("Leave both empty to put it back in Unsorted."));
 
                 if !flow.message.is_empty() {
                     ui.colored_label(Color32::from_rgb(220, 90, 90), &flow.message);

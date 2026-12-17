@@ -1,0 +1,7 @@
+R,:agents:NullRegion,0,-1
+I,:cycamore:DeployInst,0,-1
+K,:cycamore:Sink,1,-1
+S,:cycamore:Source,1,5
+S,:cycamore:Source,2,-1
+S,:cycamore:Source,3,4
+S,:cycamore:Source,4,5

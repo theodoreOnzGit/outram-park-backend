@@ -104,7 +104,7 @@ fn main() {
     let mat = |id: i32, name: &str, comps: Vec<NuclideComponent>| Material {
         id,
         name: name.into(),
-        temperature: TEMP_K,
+        temperature_kelvin: TEMP_K,
         components: comps,
     };
 

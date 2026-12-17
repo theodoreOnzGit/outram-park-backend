@@ -74,7 +74,7 @@ pub struct Htr10Coefficients {
 impl Htr10Coefficients {
     /// The plant's default set (module docs).
     pub fn cited() -> Self {
-        let (fuel, moderator) = HtgrPlant::new().kinetics.temperature_coefficients();
+        let (fuel, moderator) = HtgrPlant::new_one_node().kinetics.temperature_coefficients();
         Self { fuel, moderator, bank_worth_dk_k: control_rods::bank_worth_dk_k() }
     }
 
@@ -153,7 +153,7 @@ impl PlantModel for Htr10Plant {
     /// The plant at its opening state under `commands` (the GUI's and the
     /// headless mode's default is `PlantCommands::default()`).
     fn build(commands: PlantCommands) -> Result<Self, TwinError> {
-        Ok(Htr10Plant { plant: HtgrPlant::new(), commands })
+        Ok(Htr10Plant { plant: HtgrPlant::new_one_node(), commands })
     }
 
     fn apply(&mut self, c: Htr10Command) -> Result<(), TwinError> {
@@ -394,7 +394,7 @@ mod tests {
     #[test]
     fn the_twin_plant_is_the_plant_bit_for_bit() {
         let mut twin = htr10_twin(PlantCommands::default(), Htr10PouredBed::record()).expect("twin");
-        let mut bare = HtgrPlant::new();
+        let mut bare = HtgrPlant::new_one_node();
         let mut c = PlantCommands::default();
         let dt = Time::new::<second>(PLANT_TIMESTEP_S);
         for step in 0..1200 {

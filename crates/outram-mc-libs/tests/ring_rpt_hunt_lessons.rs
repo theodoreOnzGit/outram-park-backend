@@ -1291,13 +1291,13 @@ fn a_transparent_lump_gives_the_homogeneous_answer_only_under_a_white_boundary()
         Material {
             id: 1,
             name: "U-238 lump".into(),
-            temperature: temp,
+            temperature_kelvin: temp,
             components: comp(&[(1, n_u8_avg / VFRAC)]),
         },
         Material {
             id: 2,
             name: "graphite".into(),
-            temperature: temp,
+            temperature_kelvin: temp,
             components: comp(&[(0, n_c_avg / (1.0 - VFRAC))]),
         },
     ];

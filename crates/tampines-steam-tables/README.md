@@ -29,7 +29,7 @@ See the workspace [vision](../../VISION.md).
 | Scientific literature | IAPWS-IF97 and the International Steam Tables (Kretzschmar & Wagner, 2019, Springer), the crate's verification spec; IAPWS R7-97 metastable-vapour sets and R12-08 viscosity; Moody (1975) Fig. 1 and Zaloudek graph-read HEM curves for choked flow; NUREG/CR-2671 (MXC-301) Marviken Fig. 8:24 (catalogue entry in `crates/kovan-literature/CATALOGUE.md`); Kieffer (1977) Fig. 9b for HEM sound speed. Upstream code: [rust-steam](https://github.com/marciorvneto/rusteam) (MIT; drawn from, not a 1:1 port; differenced at `main` `2b1f74dbed98`, v0.2.0, per `upstream_source/README.md`), and OpenFOAM for the matrix/LDU solvers (GPL-3.0; see the OpenFOAM section below). |
 | Mathematical equations | The IF97 region equations (Gibbs and Helmholtz free energies and their derivatives) per region under `src/region_*`; backward equations in `src/backward_eqn_*`; HEM critical flow in `src/steam_turbine_equations/converging_diverging_nozzles/choked_flow/`; derivations in `docs/derivation/derivation.tex`, `tampines_steam_array_derivation.tex` and `fanno-rayleigh-line-plotter.tex` (PDFs committed beside them). |
 | Source code | `src/`: `region_1_subcooled_liquid` to `region_5_steam_at_800_plus_degc`, `backward_eqn_{ph,ps,hs}_region_1_to_4`, `backward_eqn_chebyshev_experimental`, `dynamic_viscosity`, `thermal_conductivity`, `surface_tension`, `dielectric_constant`, `gas_mixture`, `interfaces` (functional flashes, `checked` facade, `TampinesSteamTableCV`), `steam_turbine_equations`, `hem` (`HemPipe`), `openfoam_algorithms`. |
-| Interactive simulations | `examples/tampines-steam-tables-gui` (egui T-p, p-h, T-s and h-s diagrams, issue #26), `examples/fhr_sim_v1`, `examples/transient_rankine_cycle`, `examples/depressurisation`, `examples/tutorial_rankine_cycle.rs`. `fhr_sim_v2` now lives in `crates/nee_soon/examples/`. |
+| Interactive simulations | `examples/tampines-steam-tables-gui` (egui T-p, p-h, T-s and h-s diagrams, issue #26), ~~`examples/fhr_sim_v1`~~ (removed 2026-12-14, gh:#2087), `examples/transient_rankine_cycle`, `examples/depressurisation`, `examples/tutorial_rankine_cycle.rs`. ~~`fhr_sim_v2` now lives in `crates/nee_soon/examples/`.~~ **CORRECTED 2026-12-14 (gh:#2087)**: the FHR simulators live in `outram-park-digital-twin-engine`: `crates/outram-park-digital-twin-engine/examples/hand-coded-fhr-sim-v2/` (hand-coded ground truth) and `examples/fhr_sim_v2/` (agentic). |
 | Visualisations | The GUI example's property curves (`examples/tampines-steam-tables-gui/curves.rs`); figures in `docs/derivation/figures/` (`nozzle.png`, `force_balance_isentropic_nozzles.png`). |
 | Verification and validation evidence | `verification_and_validation/` (11 records, `generated/`, `golden/`, `if97_differential/`) and `tests/`. As recorded: against CoolProp `IF97.h` (2026-11-13) Region 5 worst 8.7e-16, Region 2 worst 1.1e-14 except λ 3.1e-11, Region 3 worst 3.0e-5 (cp) with 0 bit-identical; Marviken (2026-11-02, gh:#1111) test 23 mean 13.9 % with 5 named misses of 29, test 24 mean 10.4 % with 1 named miss of 40; Kieffer Fig. 9b eq. 28 route passes at all 81 points. |
 | Human reviews and corrections | 0 functions carry kovan human-review stamps. `docs/human-corrections-to-ai-work.md`, 2026-08-12 "Energy-equation boundary conditions were zero-gradient on both sides" (`TampinesSteamArray`). The maintainer's one-line `(p, h)` correction is recorded below under "Why human-in-the-loop is not optional here". The Marviken test-24 verdict and the Moody 0.25 cause are struck through and corrected in `AGENTS.md`. |
@@ -191,7 +191,20 @@ reviewed by a human.
 `cargo run --release -p nee_soon --example fhr_sim_v2`. It now runs its
 reactor kinetics through `teh-o-prke`'s Nordheim-Fuchs exact timestepper
 (10 ms timestep) instead of the numerical six-group PRKE solver this crate
-used to host. `fhr_sim_v1` remains in this crate (`examples/fhr_sim_v1/`).
+used to host. ~~`fhr_sim_v1` remains in this crate (`examples/fhr_sim_v1/`).~~
+
+**CORRECTED 2026-12-14 (gh:#2087)** (maintainer: "FHRv2 is ok ... remove FHRv1"): `fhr_sim_v1` was
+removed from this crate and from `teh-o-prke`, and the `nee_soon` copy of
+`fhr_sim_v2` was deleted. Two FHR simulators remain, both in
+`outram-park-digital-twin-engine`:
+
+- `hand-coded-fhr-sim-v2`, the pre-agentic hand-coded simulator (ground
+  truth: time-stepped six-group PRKE, legacy decay heat), restored from
+  `d58e02867`. Its header lists the dependencies that changed since:
+  `cargo run --release -p outram-park-digital-twin-engine --example hand-coded-fhr-sim-v2`
+- ~~`fhr_sim_v2`~~ `fhr_sim_v3` (renamed 2026-12-14), the agentic copy
+  (Nordheim-Fuchs kinetics, 23-group decay heat; `-- --headless` runs it
+  without a window): `cargo run --release -p outram-park-digital-twin-engine --example fhr_sim_v3`
 
 ## Compiling `tampines-steam-tables-gui` for Windows (cross-compile from Linux)
 
@@ -246,7 +259,9 @@ a Fluoride Salt Cooled High Temperature Reactor (FHR) educational
 simulator. The secondary loop just runs at steady state (no transient 
 calculations for simplicity.
 ```bash
-cargo run --release -p nee_soon --example fhr_sim_v2
+# ~~cargo run --release -p nee_soon --example fhr_sim_v2~~ (copy deleted 2026-12-14, gh:#2087)
+cargo run --release -p outram-park-digital-twin-engine --example hand-coded-fhr-sim-v2  # ground truth
+cargo run --release -p outram-park-digital-twin-engine --example fhr_sim_v3             # agentic
 ```
 
 ### Running the test suite
@@ -308,7 +323,9 @@ windows defender blocks the fhr_sim_v2 from being run. In those cases,
 it's better to use windows subsystem for linux (WSL), then run:
 
 ```bash
-cargo run --release -p nee_soon --example fhr_sim_v2
+# ~~cargo run --release -p nee_soon --example fhr_sim_v2~~ (copy deleted 2026-12-14, gh:#2087)
+cargo run --release -p outram-park-digital-twin-engine --example hand-coded-fhr-sim-v2  # ground truth
+cargo run --release -p outram-park-digital-twin-engine --example fhr_sim_v3             # agentic
 ```
 
 **No system BLAS is required** (corrected 2026-08-11). This section used to tell

@@ -28,11 +28,11 @@ See the workspace [vision](../../VISION.md).
 | Knowledge artifact | In this crate |
 |---|---|
 | Scientific literature | Seborg, Edgar, Mellichamp & Doyle, *Process Dynamics and Control*; Perry's handbook (References below); Åström & Wittenmark, Franklin, Powell & Workman, Ogata, Hochbruck & Ostermann, Oppenheim & Schafer and Smith, cited in the module docs (`AGENTS.md`). No catalogue entry in `crates/kovan-literature/CATALOGUE.md` names this crate. Upstream code: GNU Octave [control package](https://github.com/gnu-octave/pkg-control), commit `f39e2625` (GPL-3.0-or-later side only; no BSD-3 SLICOT code; `NOTICE`). |
-| Mathematical equations | The ZOH recurrences in the module docs of `src/lib/*/stable_transfer_functions/` (first-order update written below); `c2d`/`d2c` by ZOH, Tustin, prewarped Tustin and matched pole/zero in `src/lib/beta_testing/z_domain/`. |
-| Source code | `src/lib/`: `stable`, `beta_testing` (controllers, transfer functions, `z_domain`), `alpha_nightly` (the tier TUAS imports); demos in `src/examples/`; the `library_demo` binary `src/main.rs`. |
+| Mathematical equations | The ZOH recurrences in the module docs of `src/lib/agentic/*/stable_transfer_functions/` (first-order update written below); `c2d`/`d2c` by ZOH, Tustin, prewarped Tustin and matched pole/zero in `src/lib/agentic/beta_testing/z_domain/`. |
+| Source code | `src/lib/agentic/` (the public API, re-exported at the crate root): `stable`, `beta_testing` (controllers, transfer functions, `z_domain`; stabilised and validated), `alpha_nightly` (unverified and unvalidated; the tier TUAS imports). `src/lib/legacy/`: the pre-agentic v0.1.1 code, crate-internal ground truth, compared against the agentic copy by `src/lib/legacy_vs_agentic.rs` (gh:#2082). Demos in `src/examples/`; the `library_demo` binary `src/main.rs`. |
 | Interactive simulations | None yet. The `library_demo` binary runs the demos in `src/examples/` and writes CSV. |
 | Visualisations | None yet. |
-| Verification and validation evidence | `src/lib/*/stable_transfer_functions/recurrence_tests.rs` (recurrences against analytic superposition, O(1) cost tests) and `src/lib/beta_testing/z_domain/verification_tests.rs` (ZOH `c2d` reproduces the recurrence block to 1.2e-14 over 200 samples). `verification_and_validation/octave_differential/RESULTS.md` (2026-11-13): Tustin worst 8.9e-15, ZOH worst 8.1e-14, `dcgain` bit-identical 9/9; prewarp missed its prediction (1.5e-13), and matched pole/zero matches control 4.3.0 but not 4.0.1 (an upstream change). The run used Octave control 4.0.1 and 4.3.0, not the cited commit. |
+| Verification and validation evidence | ~~`src/lib/agentic/*/stable_transfer_functions/recurrence_tests.rs` (recurrences against analytic superposition, O(1) cost tests) and `src/lib/agentic/beta_testing/z_domain/verification_tests.rs`~~ Since 2026-12-14 (gh:#2082) the maths lives in PETIR and so do its tests: `petir/src/transfer_fn/recurrence_tests.rs` (recurrences against analytic superposition, O(1) state size) and `petir/src/transfer_fn/verification_tests.rs` (ZOH `c2d` reproduces the recurrence block to 1.2e-14 over 200 samples). Here: the controller step-cost tests in `src/lib/agentic/*/stable_transfer_functions/recurrence_tests.rs`, the wrapper checks in `src/lib/agentic/beta_testing/z_domain/wrapper_tests.rs` (bit-identical to PETIR), and `src/lib/legacy_vs_agentic.rs`. `verification_and_validation/octave_differential/RESULTS.md` (2026-11-13): Tustin worst 8.9e-15, ZOH worst 8.1e-14, `dcgain` bit-identical 9/9; prewarp missed its prediction (1.5e-13), and matched pole/zero matches control 4.3.0 but not 4.0.1 (an upstream change). The run used Octave control 4.0.1 and 4.3.0, not the cited commit. |
 | Human reviews and corrections | 0 functions carry kovan human-review stamps. The maintainer's Scilab comparison in the PhD dissertation is cited in `AGENTS.md` but is not reproducible from this repository. No entry in `docs/human-corrections-to-ai-work.md` names this crate. |
 
 **Status:** declared mature on 2026-09-05 (`AGENTS.md`) on analytical tests;
@@ -84,8 +84,11 @@ accurate of the two.
 
 Verification of the recurrences against the closed-form analytic
 superposition, and the O(1) regression tests, live in
-`src/lib/*/stable_transfer_functions/recurrence_tests.rs`, with methodology
-and measured results in each test's doc comment.
+~~`src/lib/agentic/*/stable_transfer_functions/recurrence_tests.rs`~~
+`petir/src/transfer_fn/recurrence_tests.rs` since 2026-12-14 (gh:#2082, the
+blocks here became wrappers over PETIR; the controller step-cost tests
+stayed here), with methodology and measured results in each test's doc
+comment.
 
 ## z-domain (discrete-time) controllers — Octave control-package port
 
@@ -112,7 +115,9 @@ exponential and bilinear substitution are independent closed-form
 implementations. Zero-order hold `c2d` of a first-order lag reproduces the
 0.2.0 recurrence block sample-for-sample (verified to 1.2e-14 over 200
 samples); methodology and measured results live in
-`src/lib/beta_testing/z_domain/verification_tests.rs` doc comments.
+~~`src/lib/agentic/beta_testing/z_domain/verification_tests.rs`~~
+`petir/src/transfer_fn/verification_tests.rs` doc comments (moved
+2026-12-14, gh:#2082: this crate's `z_domain` now wraps PETIR's).
 
 ## `no_std` + `alloc` (gh:#1612)
 

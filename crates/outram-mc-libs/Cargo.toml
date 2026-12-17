@@ -1,6 +1,6 @@
 [package]
 name = "outram-mc-libs"
-version = "0.0.9"
+version = "0.0.10"
 authors.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -249,6 +249,8 @@ wgpu = { workspace = true, optional = true }
 
 [dev-dependencies]
 approx = { workspace = true }
+# A private temporary folder per test (tests never share a file, AGENTS.md).
+tempfile = { workspace = true }
 
 # naga (non-Android, dev-only): statically parse + validate the hand-written WGSL
 # GPU kernels on CPU, so shader syntax/type errors are caught even on CI without a
@@ -460,3 +462,8 @@ required-features = ["endf-pebble-cases"]
 # std-only (gh:#1605): without `std` the rayon call sites use `wasm_par`.
 rayon = { workspace = true, optional = true }
 ratatui = { workspace = true, optional = true }
+
+
+[[test]]
+name = "human_coded_godiva"
+path = "tests/human-coded/godiva.rs"

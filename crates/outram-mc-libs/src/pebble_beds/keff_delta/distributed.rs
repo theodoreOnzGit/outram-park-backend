@@ -120,7 +120,7 @@ mod tests {
             id,
             name: format!("m{id}"),
             components: vec![NuclideComponent { nuclide_idx: 0, atom_density: a }, NuclideComponent { nuclide_idx: 1, atom_density: b }],
-            temperature: 293.6,
+            temperature_kelvin: 293.6,
         };
         let mats = vec![mat(1, 4.4994e-2, 2.4984e-3), mat(2, 1.0e-4, 4.7e-2)];
         let grid: Vec<f64> = (0..400).map(|i| 1.0e-5 * (2.0e7_f64 / 1.0e-5).r_powf(i as f64 / 399.0)).collect();

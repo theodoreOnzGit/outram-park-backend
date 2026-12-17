@@ -52,7 +52,7 @@ Practice had already outrun that framing. As of `develop`, this repository ships
 |---|---|---|
 | `ciet_educational_simulator_v2` | bin | `outram-park-digital-twin-engine` |
 | `ciet_v2_opcua_client` | bin | `outram-park-digital-twin-engine` |
-| `htgr_sim_v1`, `fhr_sim_v2` | examples | `outram-park-digital-twin-engine` |
+| `htgr_sim_v1`, ~~`fhr_sim_v2`~~ `fhr_sim_v3` (renamed 2026-12-14) | examples | `outram-park-digital-twin-engine` |
 | `fhr_sim_v1` | example | `tampines-steam-tables`, `teh-o-prke` |
 | `triso_simulator` | example | `boon-lay` |
 | `mc_studio`, `mesh_studio` | examples | `outram-blender`, `outram-park-fork-cfmesh` |

@@ -72,7 +72,7 @@ Module status (`closures/mod.rs`): "All six families are implemented … **unit-
   - Both are depressurisation, **not boiling heat transfer**.
 - `src/hem/mod.rs` and `src/critical_flow/mod.rs`: thin re-exports of `tampines-steam-tables` HEM / choked flow.
 - `src/components/steam_generator.rs:1-40`: HEM secondary. `advance` is not implemented.
-- `examples/fhr_sim_v2/.../secondary_loop/pool_boiling.rs`, plus copies in `outram-park-digital-twin-engine/examples/fhr_sim_v2/...` and `tampines-steam-tables/examples/fhr_sim_v1/...`: a **"dummy DNB type model"**, a hand-shaped UA curve and not a correlation (file header lines 1-30).
+- `examples/fhr_sim_v2/.../secondary_loop/pool_boiling.rs`, plus copies in `outram-park-digital-twin-engine/examples/fhr_sim_v2/...` and ~~`tampines-steam-tables/examples/fhr_sim_v1/...`~~ (removed 2026-12-14, gh:#2087; now `outram-park-digital-twin-engine/examples/hand-coded-fhr-sim-v2/...`): a **"dummy DNB type model"**, a hand-shaped UA curve and not a correlation (file header lines 1-30).
 
 ### 1d. `crates/bedok` (Rust translation of SNRSI MATLAB, author's permission)
 - `src/singleflow1devap.rs`: steady HEM channel, enthalpy march + equilibrium quality.

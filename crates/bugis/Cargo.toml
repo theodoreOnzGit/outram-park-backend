@@ -1,6 +1,6 @@
 [package]
 name = "bugis"
-version = "0.0.3"
+version = "0.0.4"
 authors.workspace = true
 edition.workspace = true
 license = "AGPL-3.0-only"
@@ -31,6 +31,12 @@ backronym = "Browser-based User Graphics Interaction System"
 # the moved files compile byte for byte with the std prelude they were written
 # against, and `--no-default-features` is still the pure no_std + alloc core.
 [features]
+# The JetBrains Mono Nerd Font (OFL-1.1), registered by `style::install_fonts`
+# as a fallback (maintainer, 2026-12-16). ~~From kopitiam-neovim, native only~~
+# CHANGED 2026-12-17 (gh:#2128): from `kopitiam-fonts` (no_std, no
+# dependencies), on every target including wasm32. Costs ~2.4 MB of font in
+# a binary that turns it on.
+kopitiam_font = ["std", "egui", "dep:kopitiam-fonts"]
 default = ["egui"]
 egui = ["dep:egui"]
 # Turns off `no_std`. Implied by every moved module's feature.
@@ -97,6 +103,8 @@ thiserror = { workspace = true, optional = true }
 # `web_demo::data_cache` (gh:#818): SHA-256 of tapes (the cache key) and of
 # cached products (corruption check). Pure Rust, every target.
 sha2 = { workspace = true, optional = true }
+# The shared Nerd Font (feature `kopitiam_font`), every target (gh:#2128).
+kopitiam-fonts = { workspace = true, optional = true }
 
 # `web_demo`'s Web Worker, IndexedDB, file and canvas plumbing: wasm32 only,
 # the same target gating and web-sys features dhoby-ghaut used.
@@ -114,3 +122,7 @@ web-sys = { workspace = true, optional = true, features = [
     "HtmlElement", "HtmlInputElement", "HtmlAnchorElement", "FileList", "File",
     "Blob", "BlobPropertyBag", "Url",
 ] }
+
+[dev-dependencies]
+# `ui_scale` tests: a throwaway config folder (#2129).
+tempfile = { workspace = true }

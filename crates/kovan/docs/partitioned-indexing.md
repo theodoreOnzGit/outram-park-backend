@@ -20,7 +20,9 @@ analyses the whole workspace.
 ## 1. What kovan actually needs from rust-analyzer (Phase A audit)
 
 The monolithic step is one `rust-analyzer scip` over the whole workspace
-(`crates/kovan-web/web/data.sh` `ensure_scip`, `kovan-cli index`,
+(`crates/kovan-web/web/data.sh` `ensure_scip`, `kovan-cli index`
+~~(the default)~~ `--semantic` (CHANGED 2026-12-07, #2065: the default
+index is structural, syn, with no rust-analyzer),
 `kovan-cli call-graph --backend scip`). Everything after it is kovan's own
 code and is already fast:
 

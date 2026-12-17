@@ -3,7 +3,7 @@
 
 ## Members
 
-~~**46 member crates.**~~ ~~**47 member crates** (`pasir-ris` added 2026-10-06).~~ ~~**48 member crates** (`kovan-web` added 2026-10-06).~~ ~~**49 member crates** (bugis added 2026-11-02).~~ ~~**50 member crates** (`punggol` added 2026-11-20).~~ **51 member crates** (`kembangan` added 2026-11-22). The table below is a one-line index: what each crate is
+~~**46 member crates.**~~ ~~**47 member crates** (`pasir-ris` added 2026-10-06).~~ ~~**48 member crates** (`kovan-web` added 2026-10-06).~~ ~~**49 member crates** (bugis added 2026-11-02).~~ ~~**50 member crates** (`punggol` added 2026-11-20).~~ ~~**51 member crates** (`kembangan` added 2026-11-22).~~ ~~**52 member crates** (`kovan-core` added 2026-12-15).~~ ~~**53 member crates** (`kovan-notes` added 2026-12-15).~~ **54 member crates** (`kovan-review` added 2026-12-15). The table below is a one-line index: what each crate is
 for, and whether it is declared mature. **Each crate's own
 `crates/<crate>/CLAUDE.md` and `README.md` are the authority** for its status,
 its bar, its known gaps and its correction history — this table is a pointer,
@@ -81,7 +81,7 @@ applies: only to crates declared mature".
 | `outram-park-fork-onix` | Pure-Rust fork of **ONIX** — Bateman/CRAM depletion + fission-product inventory. Since 2026-10-20 (gh:#999) its CRAM16 arithmetic is `petir::depletion::cram16_pfd` (moved, bit-identical, ONIX attributed in PETIR's NOTICE); `num-complex` dropped from the crate and from the root `[workspace.dependencies]` | |
 | `outram-park-fork-thermochimica` | Pure-Rust fork of **ORNL Thermochimica** — molten-salt Gibbs-energy minimisation. Scaffold | |
 | `boon-lay` | TRISO-particle / Lagrangian decay simulator; includes the TRISO-ATOPS fork. ~~Hosts the RustBCA copy~~ **CHANGED 2026-11-22 (gh:#1699):** the RustBCA copy moved to `kembangan`; `boon_lay::rustbca` re-exports it | `kembangan` (2026-11-22) |
-| `kaki-bukit` | **KAKI BUKIT** — agent-based nuclear fuel-cycle kernel, `no_std` fork of CYCLUS/CYCAMORE, numerics from `petir`. Scaffold, no human V&V | |
+| `kaki-bukit` | **KAKI BUKIT** — agent-based nuclear fuel-cycle kernel, `no_std` fork of CYCLUS/CYCAMORE, numerics from `petir`. ~~Scaffold~~ Every CYCAMORE archetype ported and code-to-code compared against CYCLUS/CYCAMORE built at the pinned commits (2026-12-01, #2003–#2017); no human V&V | |
 | `changi` | **CHANGI** — atmospheric dispersion, plume transport, deposition, ground contamination. Two ports: FLEXPART v10.4 ~~(scalar kernels only)~~ (**CORRECTED 2026-11-10, gh:#1428:** `src/flexpart/` has 40 modules, about 17,500 lines: advection, turbulence, CBL, convection, wet and dry deposition, OH chemistry, release, domain fill and concentration output, not only scalar kernels; checked by listing the module files) and the Gaussian puff model of `Hammerling-Research-Group/puff` (physics complete, MIT→~~GPL~~ AGPL one-way). Plus `changi::activity` (2026-09-21, **not a port, no upstream**): unit-release chi/Q, decay in transit, dry deposition; deposition velocities are uncited placeholders. **Research/education/V&V only** | |
 | `sembawang` | **SEMBAWANG** — ~~source term for CHANGI.~~ **Severe accident and source term, and orchestrator of the offsite chain** (2026-09-21, #235): drives CHANGI today, RAFFLES and REDHILL later; no dose. ~~Placeholder: nothing implemented~~ **CORRECTED 2026-09-21** — the TRISO fission-product **release** path exists (on `boon-lay`'s TRISO-ATOPS fork, under a caller-**prescribed** temperature transient and inventory). ~~**Severe-accident progression (melt, relocation, vessel failure, MCCI, hydrogen, aerosols) is NOT implemented.**~~ **CORRECTED 2026-10-29 (gh:#1033)**: progression exists only as `bwr_mark1`, a reduced, uncalibrated Fukushima Daiichi Unit 1 model (core heat-up, oxidation and H2, relocation, lower-head failure criterion, containment), moved from the `dhoby-ghaut` demo; outside the BSAF bands. MCCI and aerosols are NOT implemented. No human V&V | |
 | `redhill` | **REDHILL** — groundwater and geological transport of radionuclides after deposition. **Placeholder: nothing implemented** | |
@@ -98,6 +98,9 @@ applies: only to crates declared mature".
 | `dhoby-ghaut` | **DHOBY GHAUT** — intended GUI home for the meshing and MC studios. ~~**Placeholder**~~ **UPDATED 2026-10-04**: the library is `web_demo`, the shared framework of the tutorial tracks' browser demos (**since 2026-11-02 it lives in `bugis::web_demo`, re-exported as `dhoby_ghaut::web_demo`**, gh:#1112); holds the `mc_studio` / `mesh_studio` examples ~~only~~ **UPDATED 2026-10-03**: and `monte_carlo_web` (~~`triso_pebble_web`~~, renamed 2026-10-04), the multi-rung Monte Carlo tutorial demo (Godiva with a live k_eff run, the TRISO pebble) on real ENDF/B-VIII.0 data that also builds for the browser. **Since 2026-11-14 (gh:#1572)** the feature `mc_web` is the browser Monte Carlo pipeline as a library; **since 2026-11-15 (gh:#1578)** the workbench (`workbench`, kovan and its GUI stack) is a default feature, so `outram-park-digital-twin-engine` depends on `mc_web` alone | |
 | `outram-park-digital-twin-engine` | Offline digital-twin engine + egui GUI example simulators (offline demonstrations only) | |
 | `kovan-common` | KOVAN shared canonical types (`KovanDocument`, `KovanSymbol`, …). Since 2026-10-06 (#736) also the wasm-clean code map, call graph, star layout and fuzzy scorer, moved out of `kovan` (which re-exports them). Since 2026-10-07 (#748) also the Zotero data model (`zotero`: items, schema, CSL-JSON, `KovanDocument` mapping) | |
+| `kovan-core` | **KOVAN-CORE** — the kovan family's portable research engine (hexagonal architecture, gh:#2102/#2119). **Created 2026-12-15** with `node_id` moved from `kovan` (re-exported as `kovan::node_id`); ~~the artifact schema, document sessions and the one `ResearchCommand` interface move in next~~ **CORRECTED 2026-12-15:** the artifact schema, document sessions, `ResearchWorkspace`/`ResearchCommand`, concept-path planning and the ZIP manifest have since moved in (`crates/kovan-core/docs/hexagonal-architecture.md`). `no_std` + `alloc`, no filesystem/Git/GUI, AGPL-3.0-only | |
+| `kovan-notes` | **KOVAN-NOTES** — the kovan family's library layer: the research notes model and its Git storage (knowledge root, index, research store, corpus, Zotero, sync, ZIP interop). **Created 2026-12-15** by moving 29 modules unchanged from `kovan` (gh:#2098 step 1), which re-exports each under its old path. No GUI; `no_std` in form only (every module needs `std`), AGPL-3.0-only | |
+| `kovan-review` | **KOVAN-REVIEW** — the kovan family's code review and analysis layer: signed review stamps, the workspace index and call graph (SCIP, rust-analyzer, MIR), code walks, the code map and the Code Review data. **Created 2026-12-15** by moving modules unchanged from `kovan` (gh:#2098 step 2), which re-exports each under its old path; depends on `kovan-notes`. No GUI; `no_std` in form only, AGPL-3.0-only | |
 | `kovan-discovery` | KOVAN file discovery + text search (`ignore` walker, `grep-*` engine) | |
 | `kovan-literature` | KOVAN literature archive — PDF → Markdown → `KovanDocument` → BibTeX. `open/` committable, `proprietary/` gitignored | |
 | `kovan-semantics` | KOVAN repo understanding — ripgrep-first, escalating to language servers | |
@@ -148,8 +151,8 @@ logic, and turbulence model registries belong in solver-specific crates so
 that `outram-foam-basic-lib` stays publishable independently.
 
 **Internal dependency edges** are all by **path**, not crates.io. The ones
-worth knowing: `teh-o-prke → {tuas (dev), chem-eng (real)}`; `tuas` dev-deps →
-`{chem-eng, teh-o-prke}`; `tuas → outram-park-fork-coolprop` (normal, since 2026-11-10, gh:#1320: liquid sodium reuses CoolProp's `LiqNa` fit; no cycle, the coolprop port depends only on `petir`, `uom` and `outram-foam-basic-lib`); `nee_soon → teh-o-prke`; `nee_soon → tampines` (normal, since 2026-11-03: the HTR-10 coupled kinetics + loop transient `nee_soon::htr10_th_transient`, moved from `tampines` on the maintainer's direction "any neutronics and TH shld live in nee soon"; no cycle, `tampines` has `nee_soon` only as a gated dev-dependency; `tampines` takes heat sources as inputs and stays free of `teh-o-prke` outside that gated dev-dependency);
+worth knowing: `teh-o-prke → {tuas (dev), chem-eng (real)}`; `teh-o-prke → outram-foam-basic-lib` (normal, since 2026-12-14: `teh_o_prke::matrix` re-exports its `SquareMatrix`, including `solve_gaussian_openfoam`, moved there from teh-o-prke's inlined copy, and the same day on into PETIR, which foam re-exports, gh:#2081; no cycle, `outram-foam-basic-lib` depends on none of `teh-o-prke`, `chem-eng`, TUAS or `nee_soon`); `tuas` dev-deps →
+`{chem-eng, teh-o-prke}`; `tuas → outram-park-fork-coolprop` (normal, since 2026-11-10, gh:#1320: liquid sodium reuses CoolProp's `LiqNa` fit; no cycle, the coolprop port depends only on `petir`, `uom` and `outram-foam-basic-lib`); `tuas → outram-foam-basic-lib` (normal, since 2026-12-14: `tuas::matrix` re-exports its `SquareMatrix` instead of an inlined copy; the crate was already reached through CoolProp, and `outram-foam-basic-lib` depends on none of TUAS, CoolProp or `teh-o-prke`, so no cycle); `nee_soon → teh-o-prke`; `nee_soon → tampines` (normal, since 2026-11-03: the HTR-10 coupled kinetics + loop transient `nee_soon::htr10_th_transient`, moved from `tampines` on the maintainer's direction "any neutronics and TH shld live in nee soon"; no cycle, `tampines` has `nee_soon` only as a gated dev-dependency; `tampines` takes heat sources as inputs and stays free of `teh-o-prke` outside that gated dev-dependency);
 `outram-park-digital-twin-engine → {nee_soon, outram-mc-libs, njoy-outram-park-fork}` (the last two direct since 2026-09-29, for the CI smoke set), and `→ {outram-foam-appbuilder-lib, outram-foam-mesh, outram-foam-basic-lib}` as normal dependencies since 2026-11-03 (gh:#1178: `multifidelity::double_pipe` runs the double-pipe CFD from the library; none of the three depends on the twin engine); and `→ raffles` as a normal dependency since 2026-11-04 (gh:#1194: `multifidelity::double_pipe::fidelity` implements `raffles::fidelity`'s traits; raffles was already in the tree through `tampines → raffles`, and depends on no physics crate, so no cycle); and `→ teh-o-prke` as a normal dependency since 2026-11-10 (gh:#1331: `ebr2::model` runs point kinetics, fast-reactor feedback and decay heat from the library; gh:#1330: ~~`msre::model` steps its circulating kinetics~~ **CORRECTED 2026-11-10 (gh:#1332):** `msre::model` now steps `msre::circulation`'s own variable-flow kinetics, and `msre` still re-exports `teh_o_prke`'s as `circulating_kinetics` and pins the two equal at full flow in a test; previously a dev-dependency; teh-o-prke depends on no crate above it, so no cycle); and `→ dhoby-ghaut` (off Android, `default-features = false, features = ["mc_web"]`) as a normal dependency since 2026-11-15 (gh:#1578: `msre::web` runs the MSRE k_eff workers and pool on `dhoby_ghaut::mc_web`; dhoby-ghaut's `workbench` default, with kovan and the workbench's GUI stack, stays off, so the library gains only dhoby-ghaut itself; dhoby-ghaut depends on no crate above it, so no cycle; previously a dev-dependency);
 `dover → outram-park-fork-dwsim-libs` (2026-09-30);
 `sembawang → {boon-lay, changi, buangkok, outram-mc-libs, tampines-steam-tables, teh-o-prke, outram-park-fork-offbeat, tampines}` (`teh-o-prke` and `offbeat` since 2026-10-29, gh:#1033, for `bwr_mark1`; since 2026-11-11 (gh:#1335) the `offbeat` edge also carries `bwr_mark1`'s MELCOR equations, `offbeat::melcor`, which added no edge: `offbeat` gained no dependency; **`tampines` a normal dependency since 2026-11-01, maintainer direction: a severe-accident code does thermal hydraulics and much more, so `sembawang` depends on `tampines` and never the reverse**; none depends on sembawang; `dhoby-ghaut → sembawang` as a dev-dependency for the demo), outram-mc-libs direct
@@ -284,10 +287,14 @@ changing a shared dependency, edit the root `Cargo.toml` only.** The one
 exception is `ndarray-linalg`, whose BLAS backend feature is chosen per-target
 (`openblas-system` on unix, `intel-mkl-static` on windows/macos) — as of
 2026-08-07 exactly one member still declares it, `outram-foam-basic-lib`, and
-only as a target-gated **dev-dependency** for `tests/matrix_bench.rs`. TUAS's
+~~only as a target-gated **dev-dependency** for `tests/matrix_bench.rs`.~~
+**CORRECTED 2026-12-17:** it is an optional, target-gated dependency behind
+the opt-in `blas-bench` feature (not a dev-dependency), and its version comes
+from the workspace table too (`ndarray-linalg = { workspace = true, features
+= [...] }`): only the BLAS backend feature is per-target. TUAS's
 `ndarray-linalg` removal is **done** (TUAS v0.1.2/0.1.3), not planned.
 
-A second exception: **`kopitiam-pdf`** (AGPL-3.0-only, GitHub issue #30's
+~~A second exception: **`kopitiam-pdf`** (AGPL-3.0-only, GitHub issue #30's
 PDF-reader work) is declared only in `crates/kovan/Cargo.toml`'s own
 `[dependencies]`, never in the workspace table — `kovan` is ~~the sole~~
 an AGPL-3.0-only crate in this workspace (**since 2026-10-05**, `dhoby-ghaut`
@@ -298,7 +305,15 @@ AGPL question that comes with it) by accident. See `crates/kovan/NOTICE`.
 AGPL-3.0 is an accepted licence in this workspace** ("AGPLv3 is acceptable
 also, never ask me about it again"; root `CLAUDE.md`, "Preserve GPLv3
 compatibility"). Keeping AGPL dependencies crate-local remains good practice:
-it keeps each crate's `license` field honest. It is no longer a gate.
+it keeps each crate's `license` field honest. It is no longer a gate.~~
+**CORRECTED 2026-12-17** (maintainer: "Move kovan up also, lockstep
+dependency across workspace"): `kopitiam-pdf`, `kopitiam-tokenizer` and
+`kopitiam-semantic` are now in the root `[workspace.dependencies]` beside
+`kopitiam-neovim` (0.4.2), `kopitiam-fonts` and `kopitiam-syntax`, and
+`kovan`, `kovan-review` and `dhoby-ghaut` inherit them. Checked 2026-12-17:
+no member declares a third-party dependency outside the workspace table.
+The rule this section states is now a HARD RULE in the root
+[`AGENTS.md`](../../AGENTS.md#one-version-of-every-dependency-workspace-wide-hard-rule).
 
 See `docs/workspace-maintenance.md` for the rationale and history.
 

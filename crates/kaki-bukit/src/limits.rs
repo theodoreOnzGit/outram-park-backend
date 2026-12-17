@@ -30,6 +30,8 @@
 //! crate that compares against a tolerance takes it as an argument, and these
 //! constants are what the convenience wrappers supply.
 
+use crate::error::{CyclusError, Result};
+
 /// Generic epsilon. Upstream `cyclus::eps()`, default `1e-6`.
 ///
 /// Used for comparing dimensionless quantities — preferences, capacities,
@@ -126,18 +128,35 @@ pub fn almost_eq(d1: f64, d2: f64) -> bool {
 ///
 /// # How it works
 ///
-/// IEEE-754 binary64 is ordered such that, for two finite values of the same
+/// ~~IEEE-754 binary64 is ordered such that, for two finite values of the same
 /// sign, reinterpreting the bit patterns as `i64` and subtracting gives
 /// exactly the count of representable values between them. Values of opposite
 /// sign are handled by mapping each to a monotone key first. Boost documents
-/// the same construction.
+/// the same construction.~~
+/// **CORRECTED 2026-12-01** (exchange differential against libcyclus d4faab7
+/// with Boost 1.85): Boost does *not* subtract bit patterns. It splits the
+/// distance at zero (`2 + d(dmin, b) + d(dmin, a)` across a sign change) and
+/// at binade boundaries (`d(2^k, b) + n * 2^52 + d(a, 2^m)`), and adds the
+/// exact partial counts in `double`, so a distance above 2^53 is rounded once
+/// per addition. The bit-pattern version disagreed with it in the last bit on
+/// such distances and overflowed `i64` (a panic under release overflow
+/// checks) from `(-1.0, 4.0)` on. Finite arguments now follow Boost's
+/// algorithm step for step (`boost_distance`); 8304 finite pairs agree bit
+/// for bit. Bit-pattern subtraction survives, in `i128`, only for an infinite
+/// argument, where Boost has no value.
 ///
 /// # Returns
 ///
 /// `b - a` measured in ULPs, positive when `b > a`. Returns `0.0` when either
-/// argument is NaN, which matches how the two call sites behave: a NaN
+/// argument is NaN~~, which matches how the two call sites behave: a NaN
 /// quantity there is already a bug upstream of this comparison, and returning
-/// `0` makes it surface as a rejected match rather than a panic.
+/// `0` makes it surface as a rejected match rather than a panic~~.
+/// **CORRECTED 2026-12-01** (exchange differential): Boost does not return
+/// for a NaN or an infinite argument, it throws `std::domain_error`; this
+/// port returns a number there instead (`0.0` for NaN). A `0.0` distance is
+/// read by both call sites as *equal*, so it would *accept* an exclusive
+/// match, not reject it. Neither call site can be handed a NaN by the greedy
+/// solver: `std::min(remain, NaN)` (here `min2`) yields `remain`.
 ///
 /// # Examples
 ///
@@ -153,20 +172,107 @@ pub fn float_distance(a: f64, b: f64) -> f64 {
     if a.is_nan() || b.is_nan() {
         return 0.0;
     }
-    // Map each value onto a monotonically increasing i64 key. For a
-    // non-negative float the raw bit pattern is already monotone; for a
-    // negative one it is monotone decreasing, so it is reflected about
-    // i64::MIN.
-    #[inline]
-    fn key(x: f64) -> i64 {
+    if !a.is_finite() || !b.is_finite() {
+        // Boost throws `domain_error` here; there is no upstream value to
+        // reproduce, so the monotone-key count is returned (see Returns).
+        return key_distance(a, b);
+    }
+    boost_distance(a, b)
+}
+
+/// [`float_distance`] with Boost's error handling: a NaN or infinite
+/// argument is an error, as `boost::math::float_distance` raises
+/// `std::domain_error` for it (default policy) and the exception propagates
+/// out of upstream's caller. Used where upstream calls `float_distance` on a
+/// value that can be non-finite (the greedy solver's exclusivity
+/// adjustment).
+///
+/// # Errors
+///
+/// [`CyclusError::Value`] if `a` or `b` is not finite.
+pub fn float_distance_checked(a: f64, b: f64) -> Result<f64> {
+    if a.is_finite() && b.is_finite() {
+        Ok(boost_distance(a, b))
+    } else {
+        Err(CyclusError::Value(
+            "float_distance: argument must be finite (Boost raises domain_error)",
+        ))
+    }
+}
+
+/// Monotone-key distance, used only for an infinite argument, where Boost
+/// has no value. The keys are i64 but their difference can reach ~2^64, so
+/// it is taken in i128 (in i64 it overflowed already at `(-1.0, 4.0)` and
+/// panicked under the release profile's overflow checks; found by the
+/// exchange differential, 2026-12-01).
+fn key_distance(a: f64, b: f64) -> f64 {
+    fn key(x: f64) -> i128 {
         let bits = x.to_bits() as i64;
         if bits < 0 {
-            i64::MIN - bits
+            i128::from(i64::MIN) - i128::from(bits)
         } else {
-            bits
+            i128::from(bits)
         }
     }
     (key(b) - key(a)) as f64
+}
+
+/// `boost::math::detail::float_distance_imp` (Boost 1.85, `next.hpp`, the
+/// radix-2 overload), for finite `a`, `b`, translated step for step so that
+/// the result is bit-identical to Boost's, rounding included.
+///
+/// Boost's partial distances are exact integers, but it adds them in
+/// `double`, so a distance beyond 2^53 is rounded once per addition, in
+/// Boost's order. An earlier version of this port subtracted bit patterns
+/// in one go, which is the exact count rounded once, and differed from
+/// Boost in the last bit on such distances (and overflowed `i64`); the
+/// greedy solver only ever compares the result with ±2, where both agree.
+fn boost_distance(a: f64, b: f64) -> f64 {
+    let dmin = f64::from_bits(1); // denorm_min: this target has denormals
+    if a > b {
+        return -boost_distance(b, a);
+    }
+    if a == b {
+        return 0.0;
+    }
+    if a == 0.0 {
+        let s = if b < 0.0 { -dmin } else { dmin };
+        return 1.0 + abs(boost_distance(s, b));
+    }
+    if b == 0.0 {
+        let s = if a < 0.0 { -dmin } else { dmin };
+        return 1.0 + abs(boost_distance(s, a));
+    }
+    if (a < 0.0) != (b < 0.0) {
+        let sb = if b < 0.0 { -dmin } else { dmin };
+        let sa = if a < 0.0 { -dmin } else { dmin };
+        return 2.0 + abs(boost_distance(sb, b)) + abs(boost_distance(sa, a));
+    }
+    if a < 0.0 {
+        return boost_distance(-b, -a);
+    }
+    // 0 < a < b. `upper` is 2^expon with expon from frexp(a), or from
+    // frexp(DBL_MIN) when a is subnormal; as a biased exponent that is
+    // E(a) + 1, or 2 for a subnormal. In the top binade it is 2^1024 = inf,
+    // whose bit pattern still compares above every finite `b`.
+    let ab = a.to_bits();
+    let bb = b.to_bits();
+    let ea = ab >> 52;
+    let up_e = if ea == 0 { 2 } else { ea + 1 };
+    let upper_bits = up_e << 52;
+    let mut result = 0.0;
+    if bb > upper_bits {
+        // float_distance(upper2, b): within b's binade, exact.
+        let eb = bb >> 52;
+        result = (bb - (eb << 52)) as f64;
+        // (expon2 - expon - 1) * 2^52: whole binades in between.
+        result += ((eb - up_e) as f64) * 4_503_599_627_370_496.0;
+    }
+    // ldexp(x, expon) + ldexp(y, expon): the exact count from a to
+    // min(upper, b), below 2^53 and so exact as a double.
+    let low_end = if upper_bits < bb { upper_bits } else { bb };
+    result += (low_end - ab) as f64;
+    result
 }
 
 #[cfg(test)]
@@ -201,6 +307,32 @@ mod tests {
     fn float_distance_is_zero_for_nan() {
         assert_eq!(float_distance(f64::NAN, 1.0), 0.0);
         assert_eq!(float_distance(1.0, f64::NAN), 0.0);
+    }
+
+    /// Opposite signs at magnitude >= 1 used to overflow `i64` (a panic under
+    /// release overflow checks). `(-1.0, 4.0)` is exactly 2^63 apart; the
+    /// second value is Boost 1.85's own result (exchange differential,
+    /// `out.txt`), one ULP of 2^63 away from the exact count because Boost
+    /// rounds after each partial sum.
+    #[test]
+    fn float_distance_follows_boost_across_zero_without_overflow() {
+        assert_eq!(float_distance(-1.0, 4.0), 9_223_372_036_854_775_808.0);
+        assert_eq!(float_distance(4.0, -1.0), -9_223_372_036_854_775_808.0);
+        assert_eq!(float_distance(1.0, -1e-6), -9.124511611908125e18);
+    }
+
+    #[test]
+    fn float_distance_checked_rejects_what_boost_throws_on() {
+        for (a, b) in [(f64::INFINITY, 1.0), (1.0, f64::NEG_INFINITY), (f64::NAN, 1.0)] {
+            match float_distance_checked(a, b) {
+                Err(CyclusError::Value(_)) => {}
+                other => panic!("({a}, {b}) must be a Value error, got {other:?}"),
+            }
+        }
+        match float_distance_checked(1.0, 1.0) {
+            Ok(d) => assert_eq!(d, 0.0),
+            Err(e) => panic!("finite arguments must not error: {e:?}"),
+        }
     }
 
     #[test]

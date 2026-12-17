@@ -283,7 +283,12 @@ As of v0.1.2, TUAS uses a pure-Rust LU solver and no longer requires a system BL
 (OpenBLAS or Intel MKL). The solver is the crate's own OpenFOAM-derived
 `tuas_boussinesq_solver::matrix::SquareMatrix` (`src/lib/matrix.rs`); it was
 originally pulled in from `outram-foam-basic-lib` in v0.1.2 and moved in-crate in
-v0.1.3 to break a dependency loop. No extra packages need to be installed on Linux,
+v0.1.3 to break a dependency loop. **CORRECTED 2026-12-14:** `src/lib/matrix.rs`
+now re-exports `outram-foam-basic-lib`'s solver again, as a direct dependency.
+TUAS already reached that crate through `outram-park-fork-coolprop` (since
+gh:#1320), and no loop forms: `outram-foam-basic-lib` depends on none of TUAS,
+CoolProp or `teh-o-prke` (checked with `cargo tree`). The two copies had the
+same function bodies, so results are unchanged. No extra packages need to be installed on Linux,
 macOS, or Windows.
 
 Tested on Arch Linux and Linux Mint distros. 
@@ -356,7 +361,8 @@ many free and open source libraries such as:
 4. GeN-Foam and OpenFOAM
 5. an in-crate OpenFOAM-derived pure-Rust LU solver
    (`tuas_boussinesq_solver::matrix::SquareMatrix`), which replaced ndarray-linalg
-   as of v0.1.2 (first via `outram-foam-basic-lib`, then moved in-crate in v0.1.3)
+   as of v0.1.2 (first via `outram-foam-basic-lib`, then moved in-crate in v0.1.3,
+   then re-exported from `outram-foam-basic-lib` again on 2026-12-14)
 6. thiserror
 7. csv
 

@@ -1,0 +1,15 @@
+<simulation>
+  <control><duration>12</duration><startmonth>1</startmonth><startyear>2000</startyear></control>
+  <archetypes><spec><lib>cycamore</lib><name>Source</name></spec><spec><lib>cycamore</lib><name>Sink</name></spec><spec><lib>cycamore</lib><name>Storage</name></spec><spec><lib>cycamore</lib><name>Mixer</name></spec><spec><lib>cycamore</lib><name>Conversion</name></spec><spec><lib>agents</lib><name>NullRegion</name></spec><spec><lib>agents</lib><name>NullInst</name></spec></archetypes>
+  <facility><name>S1</name><config><Source><outcommod>a</outcommod><outrecipe>A</outrecipe></Source></config></facility>
+  <facility><name>S2</name><config><Source><outcommod>b</outcommod><outrecipe>B</outrecipe></Source></config></facility>
+  <facility><name>M</name><config><Mixer><in_streams><stream><info><mixing_ratio>0.5</mixing_ratio><buf_size>10</buf_size></info><commodities><item><commodity>a</commodity><pref>1</pref></item></commodities></stream><stream><info><mixing_ratio>0.5</mixing_ratio><buf_size>10</buf_size></info><commodities><item><commodity>b</commodity><pref>1</pref></item></commodities></stream></in_streams><out_commod>mox</out_commod><throughput>9</throughput></Mixer></config></facility>
+  <facility><name>K1</name><config><Sink><in_commods><val>mox</val></in_commods><in_commod_prefs><val>1</val></in_commod_prefs><capacity>4</capacity></Sink></config></facility>
+  <facility><name>K2</name><config><Sink><in_commods><val>mox</val></in_commods><in_commod_prefs><val>2</val></in_commod_prefs><capacity>4</capacity></Sink></config></facility>
+  <region><name>R</name><config><NullRegion/></config>
+    <institution><name>I</name><initialfacilitylist><entry><prototype>S1</prototype><number>1</number></entry><entry><prototype>S2</prototype><number>1</number></entry><entry><prototype>M</prototype><number>1</number></entry><entry><prototype>K1</prototype><number>1</number></entry><entry><prototype>K2</prototype><number>1</number></entry></initialfacilitylist><config><NullInst/></config></institution>
+  </region>
+  <recipe><name>A</name><basis>mass</basis><nuclide><id>U235</id><comp>0.04</comp></nuclide><nuclide><id>U238</id><comp>0.96</comp></nuclide></recipe>
+  <recipe><name>B</name><basis>mass</basis><nuclide><id>U235</id><comp>0.2</comp></nuclide><nuclide><id>U238</id><comp>0.8</comp></nuclide></recipe>
+  <recipe><name>C</name><basis>mass</basis><nuclide><id>Pu239</id><comp>0.7</comp></nuclide><nuclide><id>Pu240</id><comp>0.3</comp></nuclide></recipe>
+</simulation>

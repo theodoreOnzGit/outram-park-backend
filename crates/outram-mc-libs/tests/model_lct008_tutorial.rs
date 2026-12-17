@@ -126,7 +126,7 @@ fn tutorial_lct008_transports_like_the_hand_built_model() {
             "{}",
             hand.name
         );
-        assert_eq!(ours.temperature.to_bits(), hand.temperature.to_bits());
+        assert_eq!(ours.temperature_kelvin.to_bits(), hand.temperature_kelvin.to_bits());
         for (o, h) in ours.components.iter().zip(&hand.components) {
             let on = a.nuclides[o.nuclide_idx].isotope.name();
             assert_eq!(

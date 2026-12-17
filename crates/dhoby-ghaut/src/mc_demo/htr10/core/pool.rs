@@ -694,7 +694,7 @@ mod tests {
                     atom_density: 2.4984e-3,
                 },
             ],
-            temperature: 293.6,
+            temperature_kelvin: 293.6,
         }];
         let geom = Geometry {
             surfaces: vec![SurfaceKind::Sphere(Sphere {

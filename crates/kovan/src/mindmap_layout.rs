@@ -466,6 +466,7 @@ pub fn ascii_render(model: &MindmapModel, state: &LayoutState, _width: usize) ->
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::entity::EntityFiles as _;
     use crate::entity::{Access, CiteKey, EntityConfig};
     use crate::graph::KnowledgeGraph;
     use crate::index::KnowledgeIndex;

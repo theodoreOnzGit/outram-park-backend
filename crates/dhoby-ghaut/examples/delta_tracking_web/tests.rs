@@ -25,12 +25,15 @@ fn every_kind() -> Vec<TraceEvent> {
             cell: 433,
             material: Some(0),
             sigma_t: 0.247,
+            // Not on the wire (decoded as 0), so 0 round-trips.
+            urr_seed: 0,
         },
         TraceEvent::Located {
             r,
             cell: 2,
             material: None,
             sigma_t: 0.0,
+            urr_seed: 0,
         },
         TraceEvent::Segment {
             xi: Some(0.844),

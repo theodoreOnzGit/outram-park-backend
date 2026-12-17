@@ -17,9 +17,8 @@ use outram_park_digital_twin_engine::components::htr10_reactor_schematic::{
     pebble_handling_controls, pebble_handling_id,
 };
 use outram_park_digital_twin_engine::components::LegendUnit;
+use outram_park_digital_twin_engine::components::peak_fuel_corner;
 
-use crate::app::plant_v1_1::draw_plant_v1_1;
-use crate::app::schematic::SchematicTracers;
 use crate::app::state::{HtgrPlotData, HtgrSnapshot};
 use crate::physics::secondary_loop::ranges;
 
@@ -180,33 +179,108 @@ pub(crate) const PEAK_FUEL_HOVER: &str = "The current temperature, updated live 
      168 K BELOW Gao & Shi (2002) Table 2's 918.7 degC maximum fuel temperature \
      (physics::PeakFuelRecord). A shape function is tracked in #965.";
 
+/// What a fuel indicator shows while the physics has not published its
+/// first snapshot (gh:#2101). Before, the opening frames read "not resolved
+/// by this tier", which looked like a bug (maintainer, 2026-12-15).
+pub(crate) const FUEL_LOADING_TEXT: &str = "simulator loading\u{2026}";
+
 /// The indicator's value text: the live kernel temperature in the display
-/// unit, or "not resolved by this tier" when it is `NAN` -- never a
-/// substitute temperature.
-pub(crate) fn peak_fuel_text(unit: LegendUnit, kernel_k: f64) -> String {
+/// unit; "simulator loading…" when it is `NAN` because the physics has not
+/// published yet (`published` false, gh:#2101); or "not resolved by this
+/// tier" when it is `NAN` after that -- never a substitute temperature.
+pub(crate) fn peak_fuel_text(unit: LegendUnit, kernel_k: f64, published: bool) -> String {
     if kernel_k.is_finite() {
         kelvin_scalar_display(unit, kernel_k, 1)
+    } else if !published {
+        FUEL_LOADING_TEXT.to_string()
     } else {
         "not resolved by this tier".to_string()
     }
 }
 
-/// Draw the live peak-fuel indicator on the main (Schematic) page. GUI
-/// drawing code, exempt from a reaching test (egui paint cannot be driven
-/// here); it wraps the tested [`peak_fuel_text`].
-fn draw_peak_fuel_indicator(ui: &mut Ui, snapshot: &HtgrSnapshot, display_unit: LegendUnit) {
-    ui.label(egui::RichText::new(PEAK_FUEL_LABEL).strong())
-        .on_hover_text(PEAK_FUEL_HOVER);
-    ui.label(
-        egui::RichText::new(peak_fuel_text(
+/// The Plant page's bottom-right corner, or top-right when the steam
+/// generator `steam_generator` is drawn under it (maintainer, 2026-12-01,
+/// gh:#2036; the rule is the engine's `components::peak_fuel_corner`): the live
+/// peak fuel in large type over a graph of it against time, laid over
+/// `rect` (the central view). GUI drawing code, exempt from a reaching test
+/// (egui paint cannot be driven here); its text is the tested
+/// [`peak_fuel_text`] and its series the tested [`in_display_unit`].
+///
+/// Sized from the view so it fits at phone width: 38 % of the width
+/// (between 220 and 400 points) and 36 % of the height (between 180 and
+/// 280). ~~45 % / a third (at most 340 x 220)~~ enlarged 2026-12-01
+/// (maintainer: give the label and graph more room), ~~then 55 % / 45 %
+/// (at most 520 x 360)~~ reduced the same day so it does not cover the
+/// steam generator.
+pub(crate) fn draw_peak_fuel_corner(
+    ui: &mut Ui,
+    rect: egui::Rect,
+    steam_generator: Option<egui::Rect>,
+    snapshot: &HtgrSnapshot,
+    plots: &HtgrPlotData,
+    display_unit: LegendUnit,
+) {
+    // ~~During a DLOFC: the literature reference curve and its value~~
+    // reverted 2026-12-01 (maintainer: "you can revert back to standard
+    // one"): the live peak fuel and its graph in every scenario. The
+    // reference curves stay in `reference/`. Size and corner are the engine's
+    // shared rule for every HTGR simulator (gh:#2036).
+    // The label follows the core tier (gh:#2033): the one-node tier's
+    // "kernel of a core-average pebble", the R-Z tier's hottest fuel zone.
+    let (label, hover) = peak_fuel_label_and_hover(snapshot.core_is_rz_tier);
+    let content = peak_fuel_corner::PeakFuelCornerContent {
+        label: label.to_string(),
+        hover: hover.to_string(),
+        value_text: peak_fuel_text(
             display_unit,
             snapshot.peak_kernel_temperature_k,
-        ))
-        .size(28.0)
-        .strong()
-        .color(egui::Color32::from_rgb(220, 120, 40)),
-    )
-    .on_hover_text(PEAK_FUEL_HOVER);
+            snapshot.physics_published,
+        ),
+        series: in_display_unit(&plots.peak_kernel_temperature_k, display_unit),
+        unit_symbol: temperature_unit_symbol(display_unit).to_string(),
+    };
+    peak_fuel_corner::draw_peak_fuel_corner(ui, rect, steam_generator, &content, "htgr_peak_fuel_corner");
+}
+
+/// The heading of the peak-fuel indicator on the **R-Z tier** (gh:#2033):
+/// the hottest R-Z fuel-zone node, which carries the core's power shape.
+pub(crate) const PEAK_FUEL_LABEL_RZ: &str = "Peak fuel, live (hottest R-Z fuel zone)";
+
+/// The hover text of the peak-fuel indicator on the R-Z tier (gh:#2033).
+pub(crate) const PEAK_FUEL_HOVER_RZ: &str = "The current temperature, updated live with \
+     the simulation, of the hottest fuel-zone node of the R-Z core (gh:#2033). This tier \
+     resolves the axial and radial power shape, so this is the core hot spot at the \
+     20 cm mesh, but it is a ZONE MEAN: the hottest kernel inside that zone runs hotter \
+     by the in-zone profile, which the R-Z model does not resolve.";
+
+/// The heading of the maximum-fuel indicator on the R-Z tier (gh:#2033).
+pub(crate) const MAX_FUEL_LABEL_RZ: &str =
+    "Maximum fuel temperature experienced (hottest R-Z fuel zone)";
+
+/// The hover text of the maximum-fuel indicator on the R-Z tier (gh:#2033).
+pub(crate) const MAX_FUEL_HOVER_RZ: &str = "The running maximum, since the plant was built \
+     or Reset max was pressed, of the live peak-fuel value on the main page: the hottest \
+     fuel-zone node of the R-Z core (a zone mean, below that zone's hottest kernel). \
+     Press Reset max to restart it from the current value.";
+
+/// The peak-fuel indicator's heading and hover for the active core tier
+/// (gh:#2033): the one-node tier keeps its "kernel of a core-average
+/// pebble" wording ([`PEAK_FUEL_LABEL`]); the R-Z tier shows the hottest
+/// R-Z fuel zone ([`PEAK_FUEL_LABEL_RZ`]).
+pub(crate) fn peak_fuel_label_and_hover(core_is_rz_tier: bool) -> (&'static str, &'static str) {
+    match core_is_rz_tier {
+        true => (PEAK_FUEL_LABEL_RZ, PEAK_FUEL_HOVER_RZ),
+        false => (PEAK_FUEL_LABEL, PEAK_FUEL_HOVER),
+    }
+}
+
+/// The maximum-fuel indicator's heading and hover for the active core tier
+/// (gh:#2033), as [`peak_fuel_label_and_hover`].
+pub(crate) fn max_fuel_label_and_hover(core_is_rz_tier: bool) -> (&'static str, &'static str) {
+    match core_is_rz_tier {
+        true => (MAX_FUEL_LABEL_RZ, MAX_FUEL_HOVER_RZ),
+        false => (MAX_FUEL_LABEL, MAX_FUEL_HOVER),
+    }
 }
 
 /// The heading of the maximum-fuel indicator on the Diagnostics tab.
@@ -222,15 +296,19 @@ pub(crate) const MAX_FUEL_HOVER: &str = "The running maximum, since the plant wa
      2334 K); press Reset max to drop it.";
 
 /// The maximum indicator's value text: the running maximum in the display
-/// unit and the plant time it was reached, or "not resolved by this tier"
-/// when the record is empty (`NAN`) -- never a substitute temperature.
-pub(crate) fn max_fuel_text(unit: LegendUnit, max_k: f64, time_s: f64) -> String {
+/// unit and the plant time it was reached; "simulator loading…" when the
+/// record is empty (`NAN`) because the physics has not published yet
+/// (gh:#2101); or "not resolved by this tier" when it is empty after that
+/// -- never a substitute temperature.
+pub(crate) fn max_fuel_text(unit: LegendUnit, max_k: f64, time_s: f64, published: bool) -> String {
     if max_k.is_finite() {
         format!(
             "{} at t = {:.1} s",
             kelvin_scalar_display(unit, max_k, 1),
             time_s
         )
+    } else if !published {
+        FUEL_LOADING_TEXT.to_string()
     } else {
         "not resolved by this tier".to_string()
     }
@@ -246,18 +324,20 @@ fn draw_max_fuel_indicator(
     snapshot: &HtgrSnapshot,
     display_unit: LegendUnit,
 ) {
-    ui.label(egui::RichText::new(MAX_FUEL_LABEL).strong())
-        .on_hover_text(MAX_FUEL_HOVER);
+    let (max_label, max_hover) = max_fuel_label_and_hover(snapshot.core_is_rz_tier);
+    ui.label(egui::RichText::new(max_label).strong())
+        .on_hover_text(max_hover);
     ui.label(
         egui::RichText::new(max_fuel_text(
             display_unit,
             snapshot.peak_kernel_max_k,
             snapshot.peak_kernel_max_time_s,
+            snapshot.physics_published,
         ))
         .size(20.0)
         .strong(),
     )
-    .on_hover_text(MAX_FUEL_HOVER);
+    .on_hover_text(max_hover);
     if ui
         .button("Reset max")
         .on_hover_text("Restart the recorded maximum from the current value.")
@@ -841,66 +921,6 @@ fn compass_point(bearing_deg: f64) -> &'static str {
     POINTS[idx]
 }
 
-/// Schematic panel body.
-///
-/// `display_unit` is passed through to the schematic so its instrumentation
-/// readouts and its colour legend follow the same toggle as every other
-/// temperature on screen (display only -- see [`temperature_display`]).
-pub fn draw_schematic_panel(
-    ui: &mut Ui,
-    snapshot: &HtgrSnapshot,
-    tracers: &SchematicTracers,
-    display_unit: LegendUnit,
-) {
-    // On a phone (2026-10-27, maintainer: the plant "shld take most of the
-    // screen real estate"): only the peak-fuel readout, on one line, above
-    // the plant. The top bar already says "offline demonstration, not
-    // validated", and the plant's zoom buttons sit over the drawing.
-    if ui.available_width() < 700.0 {
-        ui.horizontal(|ui| {
-            ui.label(egui::RichText::new("Peak fuel, live").strong())
-                .on_hover_text(PEAK_FUEL_HOVER);
-            ui.label(
-                egui::RichText::new(peak_fuel_text(display_unit, snapshot.peak_kernel_temperature_k))
-                    .size(18.0)
-                    .strong()
-                    .color(egui::Color32::from_rgb(220, 120, 40)),
-            )
-            .on_hover_text(PEAK_FUEL_HOVER);
-        });
-        draw_plant_v1_1(ui, snapshot, tracers);
-        return;
-    }
-    // The version title, drawn large and first so it is always on screen.
-    ui.label(
-        egui::RichText::new("HTGR Simulator v1.1")
-            .size(26.0)
-            .strong(),
-    );
-    ui.label(
-        "HTR-10-style helium-cooled pebble-bed plant, driven by the running model \
-         -- offline demonstration only",
-    );
-    // egui's built-in whole-window zoom (Options::zoom_with_keyboard,
-    // default on) -- not schematic-specific, but this heading is the first
-    // thing a reader sees, so it is the natural place to mention it.
-    // A keyboard tip, so only where there is likely to be a keyboard (the
-    // phone layout above leaves it out).
-    ui.small("Tip: Ctrl+ / Ctrl- zoom the whole window in/out, Ctrl+0 resets.");
-    ui.separator();
-    // The headline readout (gh:#964, maintainer 2026-10-19: on the MAIN page,
-    // the screen the simulator opens on, no tab switch needed).
-    egui::Frame::group(ui.style()).show(ui, |ui| {
-        draw_peak_fuel_indicator(ui, snapshot, display_unit);
-    });
-    ui.separator();
-    // v1.1 replaced the v1 schematic (2026-09-22). The shared plant drawing
-    // has no unit toggle yet; `display_unit` only formats the peak-fuel
-    // headline above.
-    // The central panel already scrolls; the plant scales itself to fit it.
-    draw_plant_v1_1(ui, snapshot, tracers);
-}
-
 /// Time-history plots panel body.
 ///
 /// `display_unit` selects the temperature plot's units (display only -- see
@@ -1298,6 +1318,8 @@ fn draw_reactivity_budget(ui: &mut egui::Ui, snapshot: &HtgrSnapshot) {
 
 #[cfg(test)]
 mod tests {
+
+
     use super::*;
 
     /// The real-time indicator reads the pacer's numbers as the CIET demo
@@ -1509,12 +1531,12 @@ mod tests {
     #[test]
     fn the_peak_fuel_indicator_text_is_honest() {
         use super::{peak_fuel_text, PEAK_FUEL_HOVER, PEAK_FUEL_LABEL};
-        let t = peak_fuel_text(LegendUnit::Kelvin, 1150.0);
+        let t = peak_fuel_text(LegendUnit::Kelvin, 1150.0, true);
         assert!(t.contains("1150"), "{t}");
-        let c = peak_fuel_text(LegendUnit::Celsius, 1150.0);
+        let c = peak_fuel_text(LegendUnit::Celsius, 1150.0, true);
         assert!(c.contains("876.9"), "{c}");
         assert_eq!(
-            peak_fuel_text(LegendUnit::Kelvin, f64::NAN),
+            peak_fuel_text(LegendUnit::Kelvin, f64::NAN, true),
             "not resolved by this tier"
         );
         assert!(PEAK_FUEL_LABEL.contains("core-average pebble"));
@@ -1522,13 +1544,64 @@ mod tests {
         assert!(PEAK_FUEL_HOVER.contains("#965"));
         assert!(PEAK_FUEL_LABEL.contains("live") && PEAK_FUEL_HOVER.contains("live"));
         // The running maximum, now on the Diagnostics tab.
-        let m = super::max_fuel_text(LegendUnit::Kelvin, 1150.0, 12.34);
+        let m = super::max_fuel_text(LegendUnit::Kelvin, 1150.0, 12.34, true);
         assert!(m.contains("1150") && m.contains("12.3 s"), "{m}");
         assert_eq!(
-            super::max_fuel_text(LegendUnit::Kelvin, f64::NAN, f64::NAN),
+            super::max_fuel_text(LegendUnit::Kelvin, f64::NAN, f64::NAN, true),
             "not resolved by this tier"
         );
         assert!(super::MAX_FUEL_LABEL.contains("core-average pebble"));
         assert!(super::MAX_FUEL_HOVER.contains("#965"));
+    }
+
+    /// The peak-fuel and maximum-fuel labels follow the active core tier
+    /// (gh:#2033): the one-node tier keeps "kernel of a core-average
+    /// pebble"; the R-Z tier says "hottest R-Z fuel zone" and never claims a
+    /// core-average pebble. Also reached through a real plant: a one-node
+    /// plant's snapshot selects the one-node wording, and an R-Z plant's
+    /// the R-Z wording.
+    #[test]
+    fn the_peak_fuel_label_follows_the_core_tier() {
+        use super::{max_fuel_label_and_hover, peak_fuel_label_and_hover};
+        let (l1, h1) = peak_fuel_label_and_hover(false);
+        assert!(l1.contains("core-average pebble") && h1.contains("NOT the core hot spot"));
+        let (lr, hr) = peak_fuel_label_and_hover(true);
+        assert!(lr.contains("hottest R-Z fuel zone"), "{lr}");
+        assert!(!lr.contains("core-average") && !hr.contains("CORE-AVERAGE"), "{lr} / {hr}");
+        assert!(hr.contains("ZONE MEAN") && lr.contains("live"));
+        let (m1, _) = max_fuel_label_and_hover(false);
+        assert!(m1.contains("core-average pebble"));
+        let (mr, mh) = max_fuel_label_and_hover(true);
+        assert!(mr.contains("hottest R-Z fuel zone") && !mh.contains("CORE-AVERAGE"));
+        let one_node = crate::physics::HtgrPlant::new_one_node();
+        let mut s = crate::app::state::HtgrSnapshot::default();
+        one_node.write_snapshot(&mut s);
+        assert!(!s.core_is_rz_tier);
+    }
+
+    /// Before the physics publishes its first snapshot, both fuel
+    /// indicators say "simulator loading…", not "not resolved by this tier"
+    /// (gh:#2101; maintainer, 2026-12-15: at start-up the tier message
+    /// "makes it look like a bug"). Reached through the real path: the
+    /// opening default snapshot is unpublished, and one `write_snapshot` from
+    /// a one-node plant publishes it and resolves a kernel temperature.
+    /// The tier message stays for a published snapshot with no kernel
+    /// (checked in `the_peak_fuel_indicator_text_is_honest`).
+    #[test]
+    fn the_fuel_indicators_say_loading_until_the_physics_publishes() {
+        use super::{max_fuel_text, peak_fuel_text, FUEL_LOADING_TEXT};
+        let mut s = crate::app::state::HtgrSnapshot::default();
+        assert!(!s.physics_published, "the opening snapshot has not been published");
+        let live = peak_fuel_text(LegendUnit::Kelvin, s.peak_kernel_temperature_k, s.physics_published);
+        let max = max_fuel_text(LegendUnit::Kelvin, s.peak_kernel_max_k, s.peak_kernel_max_time_s, s.physics_published);
+        assert_eq!(live, FUEL_LOADING_TEXT);
+        assert_eq!(max, FUEL_LOADING_TEXT);
+        assert!(!live.contains("not resolved"), "{live}");
+
+        crate::physics::HtgrPlant::new_one_node().write_snapshot(&mut s);
+        assert!(s.physics_published, "write_snapshot publishes");
+        let live = peak_fuel_text(LegendUnit::Kelvin, s.peak_kernel_temperature_k, s.physics_published);
+        assert!(s.peak_kernel_temperature_k.is_finite(), "the one-node tier resolves a kernel");
+        assert!(live.contains('K') && live != FUEL_LOADING_TEXT, "{live}");
     }
 }

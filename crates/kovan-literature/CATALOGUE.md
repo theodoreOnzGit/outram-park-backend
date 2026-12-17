@@ -46,7 +46,7 @@ Bookkeeping-status sign-off block) that do not belong in a library catalogue.
 > reproduced in our own documents. In
 > `reactor-literature/kovan-standard-open-corpus/cc-by-nc-nd/` (ground 9),
 > SHA-256 `3b1a069c…bf7e68`; the publisher's PDF as the owner downloaded it,
-> not re-fetched. A `LITERATURE` entry in `crates/kovan/src/corpus.rs`
+> not re-fetched. A `LITERATURE` entry in `crates/kovan-notes/src/corpus.rs`
 > (`mcspaden-2025-music-benchmark`), filed under nuclear criticality safety
 > and nuclear data. The licence covers the article only: the MUSIC
 > evaluation itself is in the ICSBEP Handbook, which is not held here.
@@ -62,7 +62,7 @@ Bookkeeping-status sign-off block) that do not belong in a library catalogue.
 > public release; distribution is unlimited.", and no volume's full text
 > carries a copyright notice. Quoted with URL and SHA-256 in that folder's
 > README, section 4. All six are `LITERATURE` entries in
-> `crates/kovan/src/corpus.rs` and `[[document]]`s of the Sciences proposals
+> `crates/kovan-notes/src/corpus.rs` and `[[document]]`s of the Sciences proposals
 > (`src/concept_sciences_proposals.toml`).
 
 > **2026-10-02: `kabach2021intercomparison` logged.** O. Kabach, A. Chetaine,
@@ -91,7 +91,7 @@ Bookkeeping-status sign-off block) that do not belong in a library catalogue.
 > redistribution; our PDF ("Updated for NJOY2016.53, November 7, 2019") is
 > byte-identical to the repository's `njoy16.pdf` (same Git blob `7660ec9`).
 > Hardcoded into Kovan as `LITERATURE` entry `la-ur-17-20093`
-> (`crates/kovan/src/corpus.rs`), filed under
+> (`crates/kovan-notes/src/corpus.rs`), filed under
 > `02-nuclear-safety/nuclear-design/nuclear-data-processing`.
 > **Also filed 2026-10-07** (maintainer request) under that concept's module
 > sub-concepts, which now cite the manual chapter by chapter with printed and
@@ -120,7 +120,7 @@ Bookkeeping-status sign-off block) that do not belong in a library catalogue.
 > NISTIR 8397 (`nist/`, new ground 14). Cite-only, not filed: NASA-GB-8719.13,
 > CAST papers, DOT/FAA contractor reports, DOE ASCR/ECP reports, DO-178C and
 > DO-332; NISTIR 8151 skipped. All are `LITERATURE` entries in
-> `crates/kovan/src/corpus.rs` and `[[document]]`s of the concept tree.
+> `crates/kovan-notes/src/corpus.rs` and `[[document]]`s of the concept tree.
 
 > **2026-10-07 — 34 documents filed into Kovan's standard corpus** (OUTRAM
 > PARK #760), each re-verified from the file or its official landing page
@@ -138,7 +138,7 @@ Bookkeeping-status sign-off block) that do not belong in a library catalogue.
 > OpenMC `depletion.rst`/`eigenvalue.rst` and MOOSE `SIMPLE.md`/`PIMPLE.md`
 > pinned to commits with their licence files (`openmc-docs/`, `moose-docs/`,
 > ground 7 extended to project documentation under MIT/LGPL). All are
-> `LITERATURE` entries in `crates/kovan/src/corpus.rs`; the solver sources
+> `LITERATURE` entries in `crates/kovan-notes/src/corpus.rs`; the solver sources
 > are `[[document]]`s of the concept tree.
 
 > **2026-10-02 — `conlin2017njoy21` added to the public open corpus.** J.L.
@@ -764,7 +764,7 @@ covering letter bound in front as an addendum.
   standard open corpus** (maintainer request), as
   [`reactor-literature`](https://github.com/theodoreOnzGit/reactor-literature)
   `kovan-standard-open-corpus/epa/`, with README rows (new section 3) and
-  `CorpusLiterature` entries in `crates/kovan/src/corpus.rs`:
+  `CorpusLiterature` entries in `crates/kovan-notes/src/corpus.rs`:
   - **`epa-fgr-11`**: Eckerman, K.F., Wolbarst, A.B. and Richardson, A.C.B.
     (1988). *Limiting Values of Radionuclide Intake and Air Concentration and
     Dose Conversion Factors for Inhalation, Submersion, and Ingestion.* Federal

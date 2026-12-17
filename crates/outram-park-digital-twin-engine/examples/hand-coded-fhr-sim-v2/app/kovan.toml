@@ -1,0 +1,59 @@
+schema_version = 1
+kind = "code_folder"
+crate = "outram-park-digital-twin-engine"
+dir = "crates/outram-park-digital-twin-engine/examples/hand-coded-fhr-sim-v2/app"
+
+[module."mod.rs"]
+path = "example:hand-coded-fhr-sim-v2::app"
+
+[[module."mod.rs".function]]
+id = "fn:d4035b8b1ac636c7"
+name = "main_page"
+qual = "FHRSimulatorApp::main_page"
+hash = "sha256:a481f51fe99195601e7c5ad7f6cb792fdc1d059b6fe461b03f9d0b5a0c5f5b3c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
+id = "fn:4ee017dceb3a2c67"
+name = "save"
+qual = "FHRSimulatorApp::save"
+hash = "sha256:ee5b663383af4346062f6c5afe09f3c56f3ed9f42247d25e88d8338717248339"
+doc_hash = "sha256:05c1f790602727e494c4b0061fcf288c7b4f4052fcc9a030b2fafe7b89c27aad"
+
+[[module."mod.rs".function]]
+id = "fn:d8482a881f862a1f"
+name = "ui"
+qual = "FHRSimulatorApp::ui"
+hash = "sha256:2d6f1aab83c3ff5d39ca8ee4cc403576f160d28a0b3c54e7b35c4c23274b2432"
+doc_hash = "sha256:b582ab9c4712fc1dbdfe425b9eb4cb806dfc87f9ca904ab0c49fbcad65755b06"
+
+[[module."mod.rs".function]]
+id = "fn:7bb176a51a07e0f1"
+name = "powered_by_egui_and_eframe"
+qual = "powered_by_egui_and_eframe"
+hash = "sha256:1ce2c849c23f39f3a1c5e893be8b4a165089abf5391f3b79ebb3f03836f89609"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[module."side_panel.rs"]
+path = "example:hand-coded-fhr-sim-v2::app::side_panel"
+
+[[module."side_panel.rs".function]]
+id = "fn:cdf3160e628089b9"
+name = "side_panel"
+qual = "FHRSimulatorApp::side_panel"
+hash = "sha256:a9eae11f8a09bc44e70b61237cc67d214ff9f63ae188549d1b7e1ce403ff6d7f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[test_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "full"
+passed = []
+failed = []
+
+[targeted_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "targeted"
+passed = []
+failed = []

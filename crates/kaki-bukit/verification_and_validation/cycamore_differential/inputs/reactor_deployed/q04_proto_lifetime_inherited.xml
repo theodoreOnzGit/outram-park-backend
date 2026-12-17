@@ -1,0 +1,18 @@
+<simulation>
+  <control><duration>30</duration><startmonth>1</startmonth><startyear>2000</startyear></control>
+  <archetypes>
+    <spec><lib>cycamore</lib><name>Source</name></spec>
+    <spec><lib>cycamore</lib><name>Sink</name></spec>
+    <spec><lib>cycamore</lib><name>Reactor</name></spec>
+    <spec><lib>agents</lib><name>NullRegion</name></spec>
+    <spec><lib>cycamore</lib><name>DeployInst</name></spec>
+  </archetypes>
+  <facility><name>S</name><config><Source><outcommod>uox</outcommod><outrecipe>uox_fresh</outrecipe></Source></config></facility>
+  <facility><name>LWR</name><lifetime>7</lifetime><config><Reactor><fuel_incommods><val>uox</val></fuel_incommods><fuel_inrecipes><val>uox_fresh</val></fuel_inrecipes><fuel_outcommods><val>spent</val></fuel_outcommods><fuel_outrecipes><val>uox_spent</val></fuel_outrecipes><assem_size>100</assem_size><n_assem_batch>1</n_assem_batch><n_assem_core>3</n_assem_core><n_assem_fresh>1</n_assem_fresh><cycle_time>4</cycle_time><refuel_time>1</refuel_time></Reactor></config></facility>
+  <facility><name>K</name><config><Sink><in_commods><val>spent</val></in_commods><capacity>100</capacity></Sink></config></facility>
+  <region><name>R</name><config><NullRegion/></config>
+    <institution><name>I</name><config><DeployInst><prototypes><val>S</val><val>LWR</val><val>K</val><val>LWR</val></prototypes><build_times><val>1</val><val>1</val><val>1</val><val>3</val></build_times><n_build><val>1</val><val>1</val><val>1</val><val>1</val></n_build></DeployInst></config></institution>
+  </region>
+  <recipe><name>uox_fresh</name><basis>mass</basis><nuclide><id>U235</id><comp>0.04</comp></nuclide><nuclide><id>U238</id><comp>0.96</comp></nuclide></recipe>
+  <recipe><name>uox_spent</name><basis>mass</basis><nuclide><id>U235</id><comp>0.01</comp></nuclide><nuclide><id>U236</id><comp>0.005</comp></nuclide><nuclide><id>U238</id><comp>0.94</comp></nuclide><nuclide><id>Pu239</id><comp>0.01</comp></nuclide><nuclide><id>Cs137</id><comp>0.035</comp></nuclide></recipe>
+</simulation>

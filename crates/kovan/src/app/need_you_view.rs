@@ -300,7 +300,7 @@ fn row_ui(ui: &mut egui::Ui, row: &QueueRow, expanded: bool, out: &mut Vec<Click
             }
             if let RowKind::Moved { ready, .. } = &row.kind {
                 if ui
-                    .add_enabled(!ready.is_empty(), egui::Button::new(format!("Acknowledge {} \u{25b8}", ready.len())).small())
+                    .add_enabled(!ready.is_empty(), super::theme::button(format!("Acknowledge {} \u{25b8}", ready.len())))
                     .on_hover_text("The regression tests that reach these functions passed: move their reviews with them (between review.md files when the folder changed).")
                     .on_disabled_hover_text("No function here is ready: its reaching tests have not passed, or identical code is at several places.")
                     .clicked()

@@ -31,7 +31,7 @@ fn setup() -> (Vec<Nuclide>, Vec<Material>) {
     let mat = |id: i32, comps: &[(usize, f64)]| Material {
         id,
         name: format!("m{id}"),
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
         components: comps
             .iter()
             .map(|&(nuclide_idx, atom_density)| NuclideComponent { nuclide_idx, atom_density })

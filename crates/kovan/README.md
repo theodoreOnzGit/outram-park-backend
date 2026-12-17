@@ -23,7 +23,7 @@ checked that code?
 
 **Knowledge it makes studyable.** KOVAN is where the vision's artifacts are
 joined: a paper in the standard corpus (133 `CorpusLiterature` entries
-hardcoded in `src/corpus.rs`) sits on the same concept tree as the modules
+hardcoded in `../kovan-notes/src/corpus.rs`) sits on the same concept tree as the modules
 tagged with that concept; a figure digitised from it keeps its provenance;
 and every function in the workspace has a call graph, its tests and a
 review state that a person can open, read and challenge. A human review is
@@ -40,9 +40,9 @@ See the workspace [vision](../../VISION.md).
 
 | Knowledge artifact | In this crate |
 |---|---|
-| Scientific literature | The standard corpus's metadata, compiled in (`src/corpus.rs`, 133 `CorpusLiterature` entries; PDFs in `crates/kovan-literature/reactor-literature/`); the concept tree it draws comes from `kovan-literature`. Upstream: `kopitiam-pdf` 0.2.5 (AGPL-3.0-only, itself over MuPDF; see [`NOTICE`](NOTICE)) for the PDF reader. The IV&V rung cites NUREG/BR-0167 §3.1. |
+| Scientific literature | The standard corpus's metadata, compiled in (`../kovan-notes/src/corpus.rs`, 133 `CorpusLiterature` entries; PDFs in `crates/kovan-literature/reactor-literature/`); the concept tree it draws comes from `kovan-literature`. Upstream: `kopitiam-pdf` 0.2.5 (AGPL-3.0-only, itself over MuPDF; see [`NOTICE`](NOTICE)) for the PDF reader. The IV&V rung cites NUREG/BR-0167 §3.1. |
 | Mathematical equations | None of physics. The digitiser's pixel-to-data calibration (linear or logarithmic per axis) is in `src/digitiser/calibration.rs`; its error metrics are stated in `tests/digitiser_synthetic.rs`. |
-| Source code | `src/app/` (the GUI), `src/tui/`, `src/commands/` (`kovan-cli`), `src/digitiser/`, `src/stamping/` (review stamps, carry-forward, user management), `src/corpus.rs`, `src/mindmap*.rs`, `src/scip.rs`, `src/zotero/`, and the three binaries in `src/bin/`. |
+| Source code | `src/app/` (the GUI), `src/tui/`, `src/commands/` (`kovan-cli`), `src/digitiser/`, `../kovan-review/src/stamping/` (review stamps, carry-forward, user management), `../kovan-notes/src/corpus.rs`, `src/mindmap*.rs`, `../kovan-review/src/scip.rs`, `../kovan-notes/src/zotero/`, and the three binaries in `src/bin/`. |
 | Interactive simulations | None of physics. Interactive tools: the `kovan` GUI (Mindmap, Code Map and Code Review tabs), `kovan-tui`, and `kovan-cli`; the browser Code Review is `kovan-web`. |
 | Visualisations | The literature mind map, the code map (`kovan-cli code-map`, drawn by `kovan_common::code_map::svg`) and the call graph, generated rather than committed; example `examples/digitiser_synthetic_demo.rs`. |
 | Verification and validation evidence | `tests/digitiser_synthetic.rs` (self-consistency, measured 2026-08-11: max error 0.138 % of span on linear-linear and log-linear, 0.002765 decades on log-log; says nothing about real scanned figures); [`docs/call-graph-scip-vs-lsp.md`](docs/call-graph-scip-vs-lsp.md) (2026-10-07: SCIP reproduces 99.66 % of the LSP backend's 101,391 edges); `tests/zotero_cli.rs` (schema-compatibility proof); `tests/call_graph_*.rs`, `tests/code_walk_rust_analyzer.rs`, `tests/code_map_tags.rs`, `tests/no_macro_declared_modules.rs` (see Testing, below). |
@@ -59,8 +59,10 @@ the plain "KOVAN" is used, per GH issue #35's 2026-09-01 checkpoint §1.
 
 Exactly three binaries in one crate, per the final interface spec on GitHub
 issue #30 (2026-08-21): `kovan` (human-facing GUI — ~~the graph digitiser
-window~~ **CORRECTED 2026-11-27:** one window with three major tabs, Mindmap,
-Code Map and Code Review, of which the digitiser is one page; see
+window~~ **CORRECTED 2026-11-27:** one window with ~~three major tabs, Mindmap,
+Code Map and Code Review~~ five major tabs (**CORRECTED 2026-12-16**, #2103):
+Consolidate Knowledge, Read Literature, Craft Report, Code Map and Code
+Review, of which the digitiser is one page; see
 "`kovan`'s GUI, beyond the digitiser window" below and `src/app/tab_groups.rs`), `kovan-cli` (agent-facing CLI), `kovan-tui` (human-facing terminal
 UI). `kovan-cli`/`kovan-tui` wrap the same deterministic, offline sibling
 `kovan-*` crates — `kovan-discovery`, `kovan-literature`, `kovan-semantics`,
@@ -103,7 +105,9 @@ and `[[relation]]` tables anchor an artifact to literature or to code
 (`code:<file>::<Type::name>[@L<line>]`, optional `page`, `quote`, `commit`).
 Existing notes parse and re-serialise unchanged. The reference with worked
 examples is `docs/site/kovan-schema/index.html`, published on the workspace's
-GitHub Pages site; the parser's own docs are in `src/artifact.rs`.
+GitHub Pages site; the parser's own docs are in ~~`src/artifact.rs`~~
+`crates/kovan-core/src/artifact/literature.rs` (**CORRECTED 2026-12-15**:
+moved to kovan-core by #2119; `kovan::artifact` re-exports it).
 
 ## License — AGPL-3.0-only (~~differs from the workspace default~~ **the workspace default since 2026-10-20, gh:#973**)
 
@@ -205,7 +209,11 @@ Kovan; the PDF opens from the `reactor-literature` checkout when one is
 present), the two IAEA ones as citation-only entries, so the map needs
 neither the corpus checkout nor the private repository. A user's own
 `topics/` folders (including old `nuclear-engineering/...` ones) keep working
-as the user's topics. Still to do: ~~the Code Review tab,~~ level-4 generation
+as the user's topics. With a Kovan folder open, the Mindmap opens one level up
+(#1900), on the top level, where the "Nuclear knowledge (IAEA Milestones)"
+card (which drills into the 6/7/6 chart) and the folder's own topics, such
+as nuclear-engineering, sit side by side; with no folder it opens on the 19
+IAEA topic areas as before. Still to do: ~~the Code Review tab,~~ level-4 generation
 from code tags, the drift report, the maturity rungs (#729), the "show empty
 nodes" toggle (the model's `corpus::has_literature` /
 `has_classified_literature` are the hook), and source hyperlinks on cards.
@@ -258,6 +266,14 @@ spells the members two ways and `rust-analyzer scip` indexed 31 of this
 workspace's 48 crates (measured 2026-10-11; with the plain root, 48 of 48).
 A share has not been tested and is expected to fail the same way. Linux and
 macOS have one path form and are not affected.
+
+### Linux: dropping PDFs onto the window under Wayland
+
+On KDE Plasma under Wayland, dropping a PDF onto the window does nothing
+(maintainer report, 2026-12-16; GitHub #2092). It works on Windows. Use
+**Import** instead, or start kovan under XWayland with
+`WAYLAND_DISPLAY= kovan` (not yet tried on Plasma). The cause is most likely
+winit's Wayland backend, under egui, not kovan; it is not being fixed here.
 
 ## `kovan-cli` — CLI commands
 
@@ -579,7 +595,7 @@ kovan-cli code-walk-check crates/outram-mc-libs/docs/lessons [--update]
 **CORRECTED 2026-10-10** (#825, maintainer: "there's no review to be
 backwards compatible with"): ~~`kovan-cli stamps-check` / `stamps-levels` /
 `stamp` and `review/stamps.toml`~~ were removed with `src/review_stamps/`
-(the `git` helpers stamping still uses moved to `src/stamping/git.rs`).
+(the `git` helpers stamping still uses moved to `../kovan-review/src/stamping/git.rs`).
 ~~`review/stamps.toml` at the workspace root records one `[[stamp]]` per
 function~~ A review stamp is a **signed** entry in the function's folder
 `review.md`, one per function a **human** reviewed (rung 3) or whose V&V a
@@ -593,7 +609,7 @@ derives it per function (`kovan_common::review::ivv`).
 2026-10-10** (#770): desktop kovan's Code Review tab does not write
 `review/stamps.toml`; its Stamp button opens the stamp dialog, which writes
 a **signed** entry into the function's folder `review.md` (key set-up on
-first use, the review wizard, the passphrase; `src/stamping/`), and the
+first use, the review wizard, the passphrase; `../kovan-review/src/stamping/`), and the
 tab's states come from `review.md` (`stamping::stamp_states`). ~~The
 `call-graph --split-dir` data still carries the `stamps.toml` states; the
 tab replaces them once loaded.~~ Since 2026-10-10 (maintainer) the
@@ -610,7 +626,7 @@ stamp dialog's last step) commits only the `review.md` files, and the
 `kovan_root.toml` when the dialog registered a key, that kovan wrote in
 this session, with a generated message and no agent trailer, and pushes the
 current branch; `main` is refused, and a rejected push is merged and pushed
-again, never reset (#502's `push_keeping_local`). Logic: `src/stamping/`
+again, never reset (#502's `push_keeping_local`). Logic: `../kovan-review/src/stamping/`
 (`queue`, `new_code`, `relocate`, `recent`, `commit_push`, `authorship`).
 
 **Review mode (2026-10-10, #770, #740).** On the Code Review tab, select a
@@ -629,7 +645,7 @@ stamp reads **tentative: waiting on stamps underneath** and turns valid by
 itself, with no re-stamp, once everything underneath it (transitively) is
 valid; a recursion group turns valid together. It does not count until
 then. Stamp is refused when the code changed while it was reviewed. Save keeps what was written to `review.md`; Cancel puts it back
-as it was on entering. Logic: `src/stamping/review_mode/`; drawing:
+as it was on entering. Logic: `../kovan-review/src/stamping/review_mode/`; drawing:
 `src/app/review_mode_panel.rs`.
 
 Added 2026-10-13 (#857): the reviewed source is drawn with syntax colours
@@ -656,7 +672,7 @@ choose **Add connection…** to connect it to a concept of the standard
 corpus. The link is written to the code repository's
 `docs/mindmap/connections.toml` (created on the first one; a corrupted
 file is replaced fresh, never repaired) and joins the files Commit and push
-commits. It is unsigned and not part of the stamp (`src/code_connections.rs`,
+commits. It is unsigned and not part of the stamp (`../kovan-review/src/code_connections.rs`,
 `src/app/connection_picker.rs`). The review wizard offers, and starts
 with, "this is a test" answers for a test function (limits, error
 handling, test reach, V&V evidence); they are refused on any other
@@ -738,8 +754,8 @@ module (source file). Its window shows your reviews of that module whose
 code, doc comment, callees and `Cargo.lock` are unchanged, and signs them
 all again at `HEAD` with one passphrase entry, checklists carried over; a
 function that changed is listed with the reason and needs Stamp. Commit
-the result after the squash (`src/stamping/reanchor.rs`,
-`src/stamping/reanchor_flow.rs`). ~~**Do not squash or rebase a branch that
+the result after the squash (`../kovan-review/src/stamping/reanchor.rs`,
+`../kovan-review/src/stamping/reanchor_flow.rs`). ~~**Do not squash or rebase a branch that
 holds stamps unless you mean to re-anchor them.**~~ **CORRECTED 2026-10-22**
 (#838, #1018): a squash, merge, rebase or cherry-pick no longer needs a
 re-anchor when the code is unchanged. `kovan-cli review carry-forward`
@@ -763,21 +779,21 @@ lists, and never overwrites a different key file. Both sides show the key's
 `SHA256:` fingerprint, so you can check it is the same key; there is nothing
 new to endorse. kovan sends the file nowhere: carrying it is yours
 (`kovan_common::review::signing::session`, `Keystore::export`/`import`,
-`src/stamping/key_panel.rs`).
+`../kovan-review/src/stamping/key_panel.rs`).
 
 Added 2026-10-10 (#770): an inherited-stale function (only callees
 changed) offers **Re-confirm**: the dialog shows each changed callee's
 diff and signs your previous answers again at `HEAD`, without the wizard
 (disabled while a reaching test fails; the comments note the re-confirm;
-`src/stamping/reconfirm.rs`). The wizard's **concept finder** links the
+`../kovan-review/src/stamping/reconfirm.rs`). The wizard's **concept finder** links the
 concept a function implements (`[[relation]] kind = "implements"`, the
 standard concept tree plus the workspace's own topics, seeded concepts
 first); a stamp needs either a concept or a no-concept reason, and the
 review panel shows the linked concept with its implemented formula, or "no
-formula recorded for this concept" (`src/stamping/concepts.rs`). Review
+formula recorded for this concept" (`../kovan-review/src/stamping/concepts.rs`). Review
 mode **watches the function's file**: a saved fix re-evaluates the state,
 so an open needs fix turns into "fixed, awaiting re-review" without
-reopening it (`src/stamping/review_mode/watch.rs`).
+reopening it (`../kovan-review/src/stamping/review_mode/watch.rs`).
 
 - The hash covers the function's code tokens (parsed with `syn`) and its
   `///` doc text; `//` comments, whitespace and the function's position do
@@ -1089,6 +1105,14 @@ provenance headers for a human to confirm. Formats, the id rule and the
 2026-10-07 measurements (njoy-outram-park-fork link file 0.58 MB gzipped;
 5 s from an existing index): [`docs/code-index.md`](docs/code-index.md).
 
+**A fresh clone without the derived cache** (`target/kovan/derived/`, #1776)
+can download the nightly one instead of indexing:
+`kovan-cli derived-cache-fetch`, or **Download the nightly cache** in the
+Code Map view's "Index fresh…" dialog. It takes the newest
+`kovan-derived-<commit>` release of the GitHub `origin` (one per nightly:
+the repository's releases are immutable). Functions changed since that
+commit read "index out of date" until an index runs.
+
 `--fresh --workspace <dir>` (GitHub #780) indexes ANY Rust workspace or
 single crate into that repository itself, and is what the desktop Code Map
 view's **"Index fresh…"** button runs: it also creates `kovan_root.toml`
@@ -1214,8 +1238,37 @@ crate — collapsed from five standalone binaries to three later the same day
   standalone `kovan-digitise-tui` binary's review mechanics unchanged
   (nudge/delete/duplicate/mark-reviewed/save); only the phase machine and
   key/draw dispatch were adapted to fit alongside `kovan-tui`'s other tabs.
-- **`kovan`** — automatic pass, then an egui review window
-  (graphreader-style: drag/add/delete points by mouse). This is the
+- **`kovan`** — ~~automatic pass, then an egui review window
+  (graphreader-style: drag/add/delete points by mouse).~~ **CORRECTED
+  2026-12-17:** the GUI has had no automatic pass since 2026-09-23 (#290;
+  `src/digitiser/mod.rs` says so). Every point is placed by hand: **Draw
+  trace** (draw along a curve, the stroke snaps onto the ink), **Add
+  points**, **Edit/drag**, the **Eraser** (and right-drag in a drawing
+  mode), and since 2026-12-17 **Freehand** (#2141): draw over the curve
+  with a pen (colour and width yours, display only) and the points are the
+  path you drew, with no snapping, for dense, overlapping or noisy curves
+  where snapping picks the wrong line. Every pointer event is recorded,
+  then simplified so that each drawn position stays within the
+  **tolerance** (0.5 px by default, the reading uncertainty of a placed
+  point) of the points kept; bends, extrema and oscillations keep their
+  points, straight runs collapse to their ends, and the points stay in
+  drawing order, so a curve that doubles back keeps its shape. "Also add
+  points every … px" resamples along the kept path, keeping every bend.
+  "Smooth the drawn line" smooths the ink only, never the points. Two
+  strokes are never joined; erasing removes points and breaks the ink
+  there. A series with freehand points has `freehand-reconstructed` in its
+  `digitised_by`, which the CSV, the JSON and the saved artifact all
+  carry. The ink is drawn by the `freedraw` crate from the same
+  trajectory. Each point records which stroke drew it (`stroke`, an
+  optional field the maintainer approved on GitHub #2142; old records load
+  unchanged and a point without one is written as before), and the JSON
+  export carries it. Every CSV lists its rows **sorted by x** (maintainer,
+  2026-12-17), so a spreadsheet plots it as a curve whatever order it was
+  drawn in; the digitisation saved into a paper keeps its CSV `x, y` and
+  records the strokes beside it in the `[extraction]` table, as
+  `freehand = ["1:0 1:1 1:3 …"]` (for each CSV row, point `k` of stroke
+  `s`, or `-`). Re-opened, each stroke comes back whole, in drawing order,
+  with its ink. The digitiser has no undo. This is the
   renamed-from-`kovan-gui` binary itself — built by default on desktop (its
   `gui` feature is a default feature) but never on Android (see "Android"
   below for why):
@@ -1238,22 +1291,171 @@ The `kovan` binary is one window with a top-bar view switch, growing beyond
 the plot digitiser per GitHub issue #30's wider "PDF-native literature
 workbench" ask (epic `op-9c2e`) — the pieces landed so far:
 
-- **Top bar: three major tabs** (maintainer, 2026-10-12;
+- ~~**Top bar: three major tabs** (maintainer, 2026-10-12;
   `src/app/tab_groups.rs`). The top row has **Mindmap**, **Code Map** and
   **Code Review**; a second row shows the tabs under the selected one.
   Mindmap: Home, Wiki, Repository management (~~Save Repository~~, renamed
   2026-10-12), Digitiser, Table Digitiser, PDF
-  Reader, Kvim Editor, Bibliography. Code Map: a "Go to Code Review" button.
-  Code Review: PDF Reader, Bibliography (the same pages as under Mindmap;
+  Reader, Kvim Editor, Bibliography.~~ **CORRECTED 2026-12-16 (#2103):
+  five major tabs** (`src/app/tab_groups.rs`), each opening on its main
+  page, with a second row of tabs under it:
+  **Consolidate Knowledge** (the Mindmap; Open library, Repository
+  management), **Read Literature** (the PDF Reader; Graph Digitiser, Table
+  Digitiser, Kvim Editor), **Craft Report** (~~a list of the report-writing
+  stages, each "coming soon"~~ the reports and their stages, see "Craft
+  Report" below; Bibliography), **Code Map** and **Code
+  Review**. The Wiki is deprecated: no tab reaches it, and opening a
+  library lands on the Mindmap. Open library no longer lists recent
+  folders (deprecated: "too much info"); Kovan still reopens the last one
+  at start-up. Code Map: a "Go to Code Review" button.
+  Code Review: PDF Reader, Bibliography (the same pages as elsewhere;
   the major tab they were opened from stays selected) and a "Back to map"
   button to the Code Map.
+- **Craft Report** (2026-12-16, epic #2115; `src/app/craft_report.rs`
+  over `kovan_core::research::report` and `kovan_notes::report`). The entry
+  screen creates a report from a working title and one of three presets
+  (Scientific Journal, Business / Management Report, Research Funding /
+  Progress Report) or reopens one by fuzzy search (#2105). A report is
+  `reports/<slug>/` in the library: a project `kovan.toml` and
+  `report.md`, ordinary `note` artifacts with a `[report]` table, so **no
+  schema changed**; it is kept out of `projects/` so it stays off the
+  concept map. Stages: **1 Dump Results** (import CSVs into `data/`, graph
+  or table preview with linear, semi-log or log-log axes, settings saved;
+  #2106; since 2026-12-17 each dataset has a Delete that asks first and
+  removes it, its links and its file in `data/` in one write; the
+  confirmation warns that Undo cannot restore it, and the report's Undo
+  history is cleared; **CHANGED 2026-12-16, #2136:** ~~the import dialog could not show
+  CSVs (its filter was never registered)~~ fixed; **CSV and PNG** results,
+  picked or dropped on the stage, are copied unchanged into `data/` as
+  report artifacts, the same bytes twice selecting the first; CSVs from
+  spreadsheets and codes are read (BOM, `;` or tab, quotes, decimal
+  commas, `#` comment lines); the table is a real grid; a PNG is shown as
+  it is; **Export graph as PNG…** saves the graph where you choose and
+  writes nothing else; list and preview stack on a narrow window;
+  **data series as in a spreadsheet chart** (maintainer: "Has to be like
+  libre office where I can have multiple data series"): each series has
+  its own name, x and y columns, rows and an optional label column and
+  value, so paired columns (`t1,T1,t2,T2`), runs stacked in one column
+  (**Split where x restarts**) and long tables (**Split by column…**) all
+  plot; saved with the preview as an optional `series` list, an additive
+  schema change approved by the maintainer; a preview without one reads
+  and writes as before; **since 2026-12-17** (#2136, maintainer
+  acceptance) a CSV's graph starts with **no series**, saying "Add a
+  series to begin plotting.", and plots only the columns or series the
+  researcher picks; a saved choice is restored as saved; a preview with
+  no y columns and no series, which until then plotted every column but
+  x, now plots nothing until one is picked); **2a Craft Narrative** (each preset's wizard, whose answers are
+  the storyline's subnodes, and the horizontal storyline with a
+  headlines-only review; #2107, #2116; a Scientific Journal has three
+  wizards since #2135, side by side in writing order (Introduction /
+  literature review, Results and discussion, Methods and methodology) and
+  stacked when the window is too narrow, and three linear storylines,
+  one row each, left to right, in paper order: introduction, methods,
+  results; reports written before keep their narrative as the
+  introduction); **2b Literature Review** and **3
+  Results & Discussion** (per claim: supporting, contradicting and related
+  evidence, linked from the library's papers and artifacts or the report's
+  own datasets, opened in the reader, moved between claims; #2108,
+  #2110); **4 Final Framing** (introduction and conclusion wizards, the
+  abstract beside the outline; #2111); **5 Respond to Peer Review**
+  (keep the reviewer document unchanged, split pasted comments, triage,
+  tasks, Archive Before Revision, point-by-point export; #2117). **Export
+  guide** writes the Research Narrative Guide or Presentation Brief
+  (#2113). **Give Peer Review** (#2118) keeps its comments in a folder
+  outside the library, in a window beside the reader, and opens the
+  manuscript without offering to ingest it. ~~Not built yet, and marked on
+  the page: drag and drop (arrows instead), Save to / Link to Concept Map
+  (#2109), concept-aware reuse (#2112), and reading a reviewer's DOCX or
+  PDF into comments (the text is pasted).~~ **BUILT 2026-12-16:** drag ☰
+  to make a node a subnode or reorder main nodes, and drag evidence onto
+  another claim (the arrows stay). **Save to Concept Map** (after a
+  confirmation: it cannot be undone) stores every ~~narrative~~ storyline
+  node as a topic under `topics/reports/<slug>/` (**CHANGED 2026-12-16,
+  #2135:** a Scientific Journal's methods and results storylines too, each
+  under a topic named for its section; the introduction's nodes stay
+  directly under the report), its evidence as relations; the
+  button then reads **Go to KOVAN Concept Map**. Afterwards a new node is
+  stored too, a heading edit renames its concept, and new evidence is
+  linked on the map; deleting a node leaves its concept. **Store Concept**
+  stores one node; **Link to Existing Concept Map** refers a claim to
+  concepts already on the map (#2109). Small hints say where a concept
+  was introduced earlier and flag a second long explanation unless it is
+  marked a reminder (#2112). A reviewer's DOCX, PDF or text file is read
+  locally into the paste box, and a DOCX's Word comments into the list to
+  add. A paper ingested from 2b is linked to the selected claim as
+  `related_to`. **Undo / Redo** (beside the title) step the report document
+  back and forth, up to 100 steps; a step that changed the concept map
+  clears them. ~~Dragging a question's node under another node greys the
+  wizard out (it finds questions as main nodes) until Undo or dragging it
+  back;~~ **CHANGED 2026-12-16:** the wizard stays usable for the report's
+  whole life: a template main node that is no longer in the storyline is
+  listed under **Template nodes not in the storyline** with **Add this
+  node**, which puts back an empty main node at its template place
+  (nothing else moves; drag subnodes into it yourself), and its question
+  says to add it first. Dropping a node on empty storyline makes it the
+  last main node. The **Home | Peer Review | Bibliography** row under
+  Craft Report leads to All Reports, the Give and Respond peer-review
+  workspace, and the bibliography (#2125). **Since 2026-12-17** each
+  report under All Reports → Existing Reports has its own Delete, which
+  asks first: it deletes the report's folder `reports/<slug>/` (the
+  report, its datasets, reviewer documents and archived versions) in one
+  write through the one writer and closes the report if it was open;
+  concepts already saved to the concept map stay, Undo cannot restore it,
+  and a committed version stays in Git. The storyline's controls are
+  bugis's shared icons (grip, ◀ ▶ ▲ ▼, +, delete), 30 pt targets, each
+  with a tooltip. Fonts come from bugis: egui's bundled fonts, then
+  ~~kopitiam-neovim's JetBrains Mono Nerd Font (desktop)~~ the JetBrains
+  Mono Nerd Font from kopitiam-fonts (every target, browser included,
+  since 2026-12-17, gh:#2128) and egui's Hack as fallbacks, so no system font is needed (KOVAN 2027 storyline icon fix).
+  Long headings and subnodes wrap inside their card, which grows
+  downwards; a click puts the caret where it lands (nothing is selected
+  for you), Enter or clicking away saves, and a node added with **+** or
+  **+ subnode** starts empty with the cursor in it.
+  Click a report's title to rename it (Enter saves, Escape cancels; its
+  folder and contents stay). A main node's **Literature** opens 2b
+  Literature Review with that node selected. In the PDF reader, Page
+  context offers **Ingest PDF** for a PDF that is not a paper yet, and
+  comes back to the same page (#2131).
+  The reader's annotation form (#2104) begins with **Title** (the saved
+  artifact's heading, `Annotation (pN) — <title>`) and **This is
+  important for…**: the library's fuzzy finder over concepts, papers and
+  artifacts, **Create concept** when none fits (a top-level topic on the
+  Concept Map, made without leaving the reader), and the relation, which
+  you choose from the grouped dropdown (no default). Left empty, the
+  annotation stays unlinked. A text selection's **Annotate…** opens the
+  same form with the passage as the note (it used to save straight away
+  as an untitled note). A box's **Digitise graph** and **Read table**
+  open the same form too: the Title is the figure (required for a graph,
+  replacing the old "what figure is this?" prompt) or the table's name
+  (then not asked again), and the saved graph or table is linked to what
+  you chose when the digitiser saves it.
+  **Export Bibliography** (far right of the 2b/3 toolbar) saves the
+  BibTeX of every paper and artifact the report cites, each once and in
+  the order first cited, from the library's bibliography, and names any
+  cited key the library lacks (#2132). ~~It writes the report's
+  `exports/references.bib` and the clipboard~~ **CHANGED 2026-12-16
+  (maintainer: "I'd rather have file dialog"):** a save dialog asks where,
+  opening in the folder last saved to, else the report's folder, with
+  `<report>.bib` suggested.
+  Nothing is written for the researcher, and nothing is sent anywhere.
+  **Mindmap drag and drop (2026-12-17):** drag one of your own concept
+  cards onto another concept of the same kind (a topic onto a topic, a
+  project onto a project) to move it under that concept. The card it
+  would land on is outlined and labelled "move here: under …"; letting
+  go asks **Move "A" under "B"?**, with the plan's own counts, and Move
+  does what the right-click **Move…** does: everything under it moves
+  too, and every reference follows. Dropped anywhere else, a card is
+  pinned as before. The map's zoom holds still while a card is dragged.
+  The purple parent card ("↑ up one level") is a drop target too: drop
+  a concept on it to move it up under the parent, through the same
+  confirmation. A click on the purple card still goes up a level.
 - **File picker** (`Browse…` next to the digitiser's image path field, and
   `Open PDF…` in the PDF reader) — a shared
   [`egui-file-dialog`](https://crates.io/crates/egui-file-dialog) instance
   with Image (`png`/`jpg`/`jpeg`) and PDF filters, reused rather than
   hand-rolled (op-689u). Desktop-only, target-gated off Android alongside
   `eframe`/`egui`.
-- **PDF reader** (~~top bar → "PDF Reader"~~ **CORRECTED 2026-10-12**: second row, under the Mindmap or Code Review major tab) — open a PDF, page through it,
+- **PDF reader** (~~top bar → "PDF Reader"~~ **CORRECTED 2026-10-12**: second row, under the Mindmap or Code Review major tab; **CORRECTED 2026-12-16**: the main page of Read Literature, and a second-row tab under Code Review) — open a PDF, page through it,
   zoom (op-95x6). Renders through `kopitiam_pdf::mupdf::rasterize_page`
   (op-6ez3's page-rendering-engine decision — see this crate's `Cargo.toml`
   for the record), one page rasterized and cached at a time so opening a
@@ -1266,7 +1468,7 @@ workbench" ask (epic `op-9c2e`) — the pieces landed so far:
   and tables are digitised with no OCR, in a spreadsheet grid beside the PDF
   (GH #353).
 - **Repository management** (GitHub #840, #841; 2026-10-12; second row,
-  under the Mindmap major tab; `src/repo_management.rs`,
+  under the ~~Mindmap~~ Consolidate Knowledge major tab; `../kovan-review/src/repo_management.rs`,
   `src/app/repo_management_view.rs`). Lists the Kovan folder's
   repositories and has **Add repository…**: an open corpus, a proprietary
   corpus or a Rust code repository, added as a git submodule when it is
@@ -1277,7 +1479,11 @@ workbench" ask (epic `op-9c2e`) — the pieces landed so far:
   or pushes a code repository.** Each one has **Force add, commit and
   push…**, which shows a warning, the branch and every change it would add,
   and asks before doing it; it never pushes `main`, never force-pushes and
-  never adds ignored files.
+  never adds ignored files. **Undo changes…** (2026-12-16) puts the Kovan
+  folder back to its last Save Repository, like `git reset --hard` plus
+  deleting new files (`kovan::repository::discard_changes`): it lists every
+  file that would be lost and asks first; ignored files and the corpus and
+  code repositories inside are not touched. It cannot be undone.
 - **Save Repository** (~~top bar → the Save Repository tab~~ **CORRECTED 2026-10-12**: the main button of the Repository management page) — commits every
   proprietary and open corpus repository and the Kovan folder, with an
   optional note, then (default ON, "Push after save" checkbox, persisted as
@@ -1286,7 +1492,7 @@ workbench" ask (epic `op-9c2e`) — the pieces landed so far:
   fast-forward only, never forced, never to a remote other than the one
   configured for that repository, and a proprietary repository never to a
   public one. Per-repository results are shown under the button. See
-  `DECISIONS.md` (2026-09-28, 2026-09-30) and `src/save_push.rs`.
+  `DECISIONS.md` (2026-09-28, 2026-09-30) and `../kovan-notes/src/save_push.rs`.
 - **Several repositories per corpus tier** (GitHub issue #458) — a Kovan
   folder may hold any number of standard, open and proprietary repositories
   (for example one per topic, once a repository nears GitHub's recommended
@@ -1310,11 +1516,17 @@ workbench" ask (epic `op-9c2e`) — the pieces landed so far:
   The Ingest form picks the repository (restricted documents only ever go
   to a proprietary one) and records it in the paper's `[source] repo`.
   Standard repositories are read-only unless `writable = true`. See
-  `src/corpus_tiers.rs`.
+  `../kovan-notes/src/corpus_tiers.rs`.
 - **Gruvbox theming** (top bar → theme dropdown) — Gruvbox Dark / Gruvbox
   Light, ported from `tampines-steam-tables-gui`'s `theme.rs` (op-t5sq); see
   that crate's own attribution for the palette's MIT provenance
   ([morhetz/gruvbox](https://github.com/morhetz/gruvbox)).
+- **UI scale** (top bar → A− / percentage / A+, beside the theme; #2129)
+  — text, panels and spacing together, 100 to 200 %; egui's Ctrl + /
+  Ctrl − / Ctrl 0 work too, and clicking the percentage resets it. Saved in
+  kovan's platform config folder (`ui.toml`, beside `recent_roots.toml`),
+  never in the research library. The browser build does not remember it
+  yet. Shared with dhoby-ghaut as `bugis::ui_scale`.
 - **Bookmarks** (top bar → "Bookmarks", beside Setup; GitHub #1210) —
   "Bookmark this page" keeps the current page (view, concept, paper), the
   open paper's PDF at the page in view, or the function selected in the
@@ -1323,7 +1535,7 @@ workbench" ask (epic `op-9c2e`) — the pieces landed so far:
   Kept in the Kovan folder as `bookmarks/<user>.toml`, one file per user:
   the reviewer id of the first key in kovan's keystore, else
   `login:<OS login>`. A file that cannot be read is reported and left as
-  it is. See `src/bookmarks.rs`.
+  it is. See `../kovan-review/src/bookmarks.rs`.
 
 Still open on the `op-9c2e` epic and not implemented: the bibliography
 management window, the "kovan folder" project format (`kovan.toml`), and
@@ -1436,7 +1648,7 @@ cargo test --release -p knowledge-oriented-vv-analysis-for-nuclear-sciences-kova
   fn-typed parameter is `UNRESOLVED(closure)` in both (not a recursive
   edge), a derived `default()` is `UNRESOLVED(other)` in both, and a symbol
   defined in both the lib and an example resolves per target. The SCIP
-  reader and the comparison are unit-tested in `src/scip.rs` and
+  reader and the comparison are unit-tested in `../kovan-review/src/scip.rs` and
   `crates/kovan-common/src/call_graph/compare.rs`.
 - `tests/upstream_header_survey.rs` (`--ignored`, a measuring instrument) —
   the attribution-header parser over every `.rs` file in `crates/`, with
@@ -1446,7 +1658,7 @@ cargo test --release -p knowledge-oriented-vv-analysis-for-nuclear-sciences-kova
   chain, method resolution, trait and closure gaps, a lesson block with a
   hand-filled hop, failure when that hop's target is renamed). Skips, and
   says so, when `rust-analyzer` is not on PATH. The graph searches themselves
-  are unit-tested on synthetic graphs in `src/commands/code_walk/graph.rs`.
+  are unit-tested on synthetic graphs in `../kovan-review/src/commands/code_walk/graph.rs`.
 - `src/tui/**` unit tests — state-update ("reducer") tests that construct a
   tab's state struct and call its `handle_key(key, ..)` directly, plus
   `ratatui::backend::TestBackend` render tests, plus fixture-backed tests
@@ -1459,8 +1671,8 @@ is the 2026-08-21 layout and is out of date (checked with `ls src`): the GUI
 is `src/app/` (45 entries), not `src/digitiser/gui/desktop/`, which no longer
 exists (`digitiser/gui/` holds only `mod.rs`); `src/commands/` holds about
 forty commands (`call_graph`, `code_map`, `index`, `review_ivv`, `kloc`,
-`tokens`, `api_docs`, …), not ten; and the crate also has `src/stamping/`,
-`src/corpus.rs`, `src/mindmap*.rs`, `src/scip.rs`, `src/zotero/` and others.
+`tokens`, ~~`api_docs`~~ (removed 2026-12-15, gh:#2120), …), not ten; and the crate also has `../kovan-review/src/stamping/`,
+`../kovan-notes/src/corpus.rs`, `src/mindmap*.rs`, `../kovan-review/src/scip.rs`, `../kovan-notes/src/zotero/` and others.
 The tree is kept as the historical layout.
 
 ```text

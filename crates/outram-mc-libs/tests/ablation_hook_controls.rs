@@ -1095,7 +1095,7 @@ fn the_n2n_multiplicity_hook_reaches_the_transport_kernel() {
         let material = Material {
             id: 1,
             name: "bare U-235".into(),
-            temperature: TEMP_K,
+            temperature_kelvin: TEMP_K,
             components: vec![NuclideComponent {
                 nuclide_idx: 0,
                 atom_density: 4.4994e-2,

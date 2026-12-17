@@ -106,6 +106,31 @@ pub fn draw_htr10_plant(
     make_sg: impl FnOnce(Vec2) -> Htr10SteamGeneratorVisual,
     secondary: &SecondaryLoopView,
 ) -> Rect {
+    draw_htr10_plant_layout(ui, reactor, make_sg, secondary).canvas
+}
+
+/// Where [`draw_htr10_plant_layout`] put the plant, in screen coordinates.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Htr10PlantLayout {
+    /// The whole plant's canvas.
+    pub canvas: Rect,
+    /// The steam generator's box, so an overlay can keep clear of it (the
+    /// HTGR simulators' peak-fuel corner, gh:#2036).
+    pub steam_generator: Rect,
+}
+
+/// [`draw_htr10_plant`], also reporting where the steam generator landed
+/// (gh:#2036). The drawing is the same.
+///
+/// GUI drawing code, exempt from a reaching test (egui paint cannot be
+/// driven here); its caller's corner rule is tested in the engine's
+/// `components::peak_fuel_corner`.
+pub fn draw_htr10_plant_layout(
+    ui: &mut Ui,
+    reactor: Htr10ReactorSchematic,
+    make_sg: impl FnOnce(Vec2) -> Htr10SteamGeneratorVisual,
+    secondary: &SecondaryLoopView,
+) -> Htr10PlantLayout {
     let reactor_size = reactor.size();
     let vw = reactor.vessel_width();
     let vessel_h = vw / crate::components::htr10_reactor_schematic::DRAWN_ASPECT_RATIO;
@@ -284,5 +309,5 @@ pub fn draw_htr10_plant(
         min_t,
         max_t,
     ));
-    canvas
+    Htr10PlantLayout { canvas, steam_generator: sg_local.translate(shift) }
 }

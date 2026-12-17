@@ -21,6 +21,7 @@
 //! or the user refreshes it; walking the corpora every frame would not scale
 //! to a large corpus.
 
+use crate::entity::EntityFiles as _;
 use crate::corpus::{CorpusLiterature, STANDARD_CORPUS_FOLDER};
 use crate::entity::EntityConfig;
 use crate::root::KovanRoot;
@@ -231,7 +232,13 @@ impl LiteratureList {
                             .get(lit.id)
                             .cloned()
                             .or(owner)
-                            .unwrap_or_else(|| lit.id.to_string()),
+                            // Its citekey until a notes paper exists
+                            // (2026-12-14, `crate::corpus_citekeys`).
+                            .unwrap_or_else(|| {
+                                crate::corpus_citekeys::citekey_of(lit.id)
+                                    .unwrap_or(lit.id)
+                                    .to_string()
+                            }),
                     ),
                     path,
                     corpus: Some(lit),
@@ -688,7 +695,12 @@ mod tests {
             .iter()
             .find(|i| i.corpus.map(|l| l.id) == Some("wash-1400"))
             .unwrap();
-        assert_eq!(item.citekey.as_deref(), Some("wash-1400"));
+        // Its citekey since 2026-12-14 (`crate::corpus_citekeys`; the
+        // corpus id `wash-1400` is an alias).
+        assert_eq!(
+            item.citekey.as_deref(),
+            Some("usnuclearregulatorycommission1975reactor")
+        );
         assert_eq!(item.path.as_deref(), Some(pdf.as_path()));
         assert!(
             item.row_text().starts_with('\u{2713}'),
@@ -731,7 +743,12 @@ mod tests {
             .iter()
             .find(|i| i.corpus.map(|l| l.id) == Some("wash-1400"))
             .unwrap();
-        assert_eq!(item.citekey.as_deref(), Some("wash-1400"));
+        // Its citekey since 2026-12-14 (`crate::corpus_citekeys`; the
+        // corpus id `wash-1400` is an alias).
+        assert_eq!(
+            item.citekey.as_deref(),
+            Some("usnuclearregulatorycommission1975reactor")
+        );
         assert!(list.groups.iter().all(|g| g.title != "Other papers"));
     }
 

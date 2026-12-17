@@ -220,7 +220,7 @@ fn main() {
     let material = |name: &str| Material {
         id: 1,
         name: name.into(),
-        temperature: TEMP_K,
+        temperature_kelvin: TEMP_K,
         components: components.clone(),
     };
 

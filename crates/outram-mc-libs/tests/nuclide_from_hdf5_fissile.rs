@@ -180,7 +180,7 @@ fn a_fissile_nuclide_from_the_writer_converts_and_transports() {
     let material = Material {
         id: 1,
         name: "syn".into(),
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
         components: vec![NuclideComponent {
             nuclide_idx: 0,
             atom_density: 0.04,

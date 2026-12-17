@@ -92,7 +92,7 @@ const EDGE_GRAB: f32 = 4.0;
 /// Space either side of a cell's text: left inset plus right slack.
 const CELL_TEXT_PAD: f32 = 10.0;
 /// Font size of the grid's cell text.
-const CELL_FONT: f32 = 13.0;
+const CELL_FONT: f32 = super::theme::type_scale::TABLE;
 
 /// Clamp a dragged or fitted size to `[min, max]`.
 pub fn clamp_size(size: f32, min: f32, max: f32) -> f32 {
@@ -230,7 +230,7 @@ pub struct TableDigitiserState {
     /// artifact's heading.
     table_name: String,
     /// Where the table sits in the PDF, from the reader's "Read table" box.
-    crop_provenance: Option<CropProvenance>,
+    pub(super) crop_provenance: Option<CropProvenance>,
     /// A saved table to load back into the grid, by artifact id, resolved on
     /// the next frame that has the paper open (re-opening a saved table
     /// keeps its corrections instead of starting from nothing).
@@ -243,6 +243,9 @@ pub struct TableDigitiserState {
     /// The grid's CSV as last saved or loaded (empty for a new table), so
     /// Cancel knows whether leaving would lose anything.
     last_saved_csv: String,
+    /// The id of the artifact the last save wrote (#2104), for the app to
+    /// link it to what the annotation form said it is important for.
+    pub(super) saved_artifact: Option<String>,
     /// The "Discard this table?" box is open, after Cancel digitisation was
     /// pressed with unsaved cells.
     confirm_discard: bool,
@@ -284,6 +287,7 @@ impl Default for TableDigitiserState {
             pending_reload: None,
             setup: None,
             last_saved_csv: String::new(),
+            saved_artifact: None,
             confirm_discard: false,
             pending_reformat: None,
             col_widths: Vec::new(),
@@ -429,7 +433,8 @@ impl TableDigitiserState {
         self.grid_focused = true;
         // A new region is asked for its name first, like the graph
         // digitiser's setup wizard; a re-opened saved table already has one.
-        self.setup = self.pending_reload.is_none().then(|| TableSetup {
+        // #2104: a name given in the annotation form is not asked again.
+        self.setup = (self.pending_reload.is_none() && self.table_name.trim().is_empty()).then(|| TableSetup {
             name: self.table_name.clone(),
             error: None,
             focus: true,
@@ -439,6 +444,21 @@ impl TableDigitiserState {
         } else {
             "drag over the table text on the right, then Ctrl+V into the grid"
         });
+    }
+
+    /// Whether the setup box is asking for the table's name, for tests.
+    #[cfg(test)]
+    pub(super) fn asks_for_a_name(&self) -> bool {
+        self.setup.is_some()
+    }
+
+    /// Answer the setup box with `name`, for tests.
+    #[cfg(test)]
+    pub(super) fn accept_setup_for_test(&mut self, name: &str) -> bool {
+        if let Some(setup) = self.setup.as_mut() {
+            setup.name = name.to_string();
+        }
+        self.setup_start()
     }
 
     /// Accept the setup box's answers and go on to the grid. Refused, with
@@ -664,7 +684,7 @@ impl TableDigitiserState {
     /// split it, and `Artifact::csv_block` still finds the one CSV fence.
     ///
     /// Returns whether the artifact was written.
-    fn save_into_project(&mut self, active_paper: Option<&mut PaperSession>) -> bool {
+    pub(super) fn save_into_project(&mut self, active_paper: Option<&mut PaperSession>) -> bool {
         self.commit_edit();
         let csv = self.grid.to_csv();
         if csv.is_empty() {
@@ -698,7 +718,7 @@ impl TableDigitiserState {
         ));
         extraction.digitised_at = Some(utc_now_iso8601());
         let citekey = session.citekey().to_string();
-        let result: Result<String, String> = crate::classify::save_digitised_csv(
+        let result: Result<(String, String), String> = crate::classify::save_digitised_csv(
             session,
             crate::artifact::ArtifactKind::DigitisedTable,
             &heading,
@@ -708,15 +728,17 @@ impl TableDigitiserState {
             &csv_body,
         )
         .map_err(|e| e.to_string())
-        .and_then(|_| {
+        .and_then(|artifact| {
+            let id = artifact.id().to_string();
             session
                 .save_document()
-                .map(|()| format!("saved into {citekey}'s notes"))
+                .map(|()| (id, format!("saved into {citekey}'s notes")))
                 .map_err(|e| e.to_string())
         });
         match result {
-            Ok(m) => {
+            Ok((id, m)) => {
                 self.set_status(m);
+                self.saved_artifact = Some(id);
                 self.last_saved_csv = self.grid.to_csv();
                 true
             }
@@ -963,11 +985,11 @@ impl TableDigitiserState {
         if cancelled {
             return TableOutcome::Cancelled;
         }
-        ui.small(
+        ui.label(super::theme::supporting(
             "Drag over the table text in the PDF on the right (it is copied at once), \
              click a cell here, Ctrl+V. Enter/Tab move like LibreOffice Calc. No OCR: \
              a scanned page's values are typed in.",
-        );
+        ));
         if self.message_is_error {
             egui::Frame::new()
                 .fill(Color32::from_rgb(120, 30, 30))
@@ -1114,7 +1136,7 @@ impl TableDigitiserState {
                             rect.center(),
                             egui::Align2::CENTER_CENTER,
                             column_name(c),
-                            egui::FontId::proportional(12.0),
+                            egui::FontId::proportional(super::theme::type_scale::METADATA),
                             if on { strong } else { visuals.text_color() },
                         );
                     }
@@ -1137,7 +1159,7 @@ impl TableDigitiserState {
                             rect.center(),
                             egui::Align2::CENTER_CENTER,
                             (r + 1).to_string(),
-                            egui::FontId::proportional(12.0),
+                            egui::FontId::proportional(super::theme::type_scale::METADATA),
                             if on { strong } else { visuals.text_color() },
                         );
                         ui.painter().rect_stroke(
@@ -1273,11 +1295,11 @@ impl TableDigitiserState {
 
         ui.separator();
         if let Some(prov) = &self.crop_provenance {
-            ui.small(format!(
+            ui.label(super::theme::supporting(format!(
                 "from page {}, {}",
                 prov.page_index + 1,
                 prov.author
-            ));
+            )));
         }
         if saved {
             TableOutcome::Saved
@@ -1600,6 +1622,7 @@ fn follow_moved(last: &mut Option<(CellPos, CellRange)>, now: (CellPos, CellRang
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::entity::EntityFiles as _;
     use crate::entity::{Access, CiteKey, EntityConfig};
     use crate::root::RootConfig;
 
@@ -1648,6 +1671,7 @@ mod tests {
             author: String::new(),
             figure: "Table 3".into(),
             source_artifact_id: Some("table-3".into()),
+            important_for: None,
         };
         s.load_crop(raster, Some(prov));
         assert!(s.setup.is_none());
@@ -1957,6 +1981,7 @@ mod tests {
                 author: String::new(),
                 figure: "Table 5".into(),
                 source_artifact_id: None,
+                important_for: None,
             }),
             ..Default::default()
         };

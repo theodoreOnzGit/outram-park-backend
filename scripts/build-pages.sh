@@ -233,7 +233,9 @@ rm -rf "$OUT/api/src" "$OUT/api/.lock"
 phase_callgraph() {
 # web-kovan (gh:#736, #745, #772): the read-only Code Review UI at
 # code-review/, egui built for wasm32. data.sh writes its data (code map; the
-# call graph of every crate from one `rust-analyzer scip` index, incremental
+# call graph of every crate ~~from one `rust-analyzer scip` index~~ from
+# stable rustc's MIR since 2026-12-08 (GitHub #2065; the SCIP index is the
+# fallback), incremental
 # through target/kovan-index; a crate it cannot rebuild keeps its last cached
 # graph and is named in the log and on the page; and the rustdoc pages above,
 # so it only links to pages that exist). Source text is not copied: the page fetches it

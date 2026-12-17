@@ -1,0 +1,1362 @@
+schema_version = 1
+kind = "code_folder"
+crate = "kovan-core"
+dir = "crates/kovan-core/src"
+crate_root = true
+test_ids = [
+    "crates/kovan-core/src/classification.rs::the_inbox_is_one_topic_and_empty_means_nothing",
+    "crates/kovan-core/src/document.rs::a_document_tracks_dirt_and_refuses_a_stale_base",
+    "crates/kovan-core/src/document.rs::a_revision_is_the_sha256_of_the_bytes",
+    "crates/kovan-core/src/document.rs::append_block_separates_with_one_blank_line",
+    "crates/kovan-core/src/interop.rs::a_reimport_is_planned_per_file",
+    "crates/kovan-core/src/interop.rs::entries_are_checked_before_reading",
+    "crates/kovan-core/src/interop.rs::the_manifest_round_trips_and_is_checked",
+    "crates/kovan-core/src/interop.rs::the_three_way_table",
+    "crates/kovan-core/src/interop.rs::unsafe_names_are_refused",
+    "crates/kovan-core/src/lib.rs::the_scope_names_the_research_engine",
+    "crates/kovan-core/src/node_id.rs::a_concept_knows_its_parent",
+    "crates/kovan-core/src/node_id.rs::every_form_round_trips",
+    "crates/kovan-core/src/node_id.rs::graph_ids_read_into_the_library_namespace",
+    "crates/kovan-core/src/node_id.rs::malformed_strings_are_rejected_with_the_reason",
+    "crates/kovan-core/src/node_id.rs::namespaces_keep_identical_paths_apart",
+    "crates/kovan-core/src/workspace.rs::a_workspace_stages_and_records_changes",
+]
+
+[module."archive.rs"]
+path = "crate::archive"
+
+[[module."archive.rs".function]]
+id = "fn:b7a939b624a094e6"
+name = "read_zip"
+qual = "read_zip"
+hash = "sha256:f7023f816ddece4528cb9b8e7477bb17589c80c5371504128987ba2b1d093681"
+doc_hash = "sha256:1b7d9ae67287bed70064f769ddb653e9c4fe840e2dd3bf9b724422e5f9edf866"
+
+[[module."archive.rs".function]]
+id = "fn:7c0f98ac407080ea"
+name = "write_zip"
+qual = "write_zip"
+hash = "sha256:5eab1a23864e1298c533152422d204e25e2f12884150a9ab05ca7ba1f2e5d09d"
+doc_hash = "sha256:d4c64f3b5701bc1a755616660b99b281fe4bd800ac4181562ff265086956549e"
+
+[module."classification.rs"]
+path = "crate::classification"
+
+[[module."classification.rs".function]]
+id = "fn:635947d0f4192b34"
+name = "Classification"
+qual = "Classification"
+item = "type"
+shape = "struct"
+hash = "sha256:c22e57e3f008502c13a3e9df842a98d0683b53d68fdab4f88d1af83729e2e017"
+doc_hash = "sha256:0a33053afb5d2b497cfc95d7e75d51df46611c92f1da3f694a6ea51357cefb3a"
+
+[[module."classification.rs".function]]
+id = "fn:d1f55d80d8d07bd9"
+name = "is_empty"
+qual = "Classification::is_empty"
+hash = "sha256:6a949c89ecb0a0870881d031d55d73122160d8b8df934dce1481d24ad6ef91ef"
+doc_hash = "sha256:b94e116d3a55f5a5d2ce702c2a30060ca7388da25b3acd4d7aa0e7f1343f3c2f"
+
+[[module."classification.rs".function]]
+id = "fn:1fb1cb784fe3df17"
+name = "len"
+qual = "Classification::len"
+hash = "sha256:b65dc1bbfb6509402c3f15f0bb7a73decee06f9d2514bb267d09d34d6083e4c0"
+doc_hash = "sha256:f8d5e0b6d514573b10d1b38b79ea68aea1ed8024374f0dde79a74b3bf4e6cd17"
+
+[[module."classification.rs".function]]
+id = "fn:ca02474d7cb0fe2a"
+name = "unsorted"
+qual = "Classification::unsorted"
+hash = "sha256:755a9d3f61f589a20c7f0cd85f040de16a8d8068912e4c4eb8b9de5f310b3859"
+doc_hash = "sha256:46da9a7905056e2cc69bd3a618e78a8e59410321ad476aff26c1e04a3c6df245"
+
+[[module."classification.rs".function]]
+id = "fn:1b72babd7d4ba848"
+name = "UNSORTED"
+qual = "UNSORTED"
+item = "const"
+shape = "const"
+hash = "sha256:4b3bddd0a0831ec26dd972cb9a42f8940cf4557df68edc34f4f6767e81cb35da"
+doc_hash = "sha256:3df59a0f5e6a7cd40c78ee37bdb73e12707aedb6d7ee31acd53786412d527fe2"
+
+[[module."classification.rs".function]]
+id = "fn:c5ee137c408dc10e"
+name = "the_inbox_is_one_topic_and_empty_means_nothing"
+qual = "the_inbox_is_one_topic_and_empty_means_nothing"
+hash = "sha256:f118b627563cf95ecb3f9f6ef7c07521e1fba3471967ee05937a74930dba80c2"
+doc_hash = "sha256:f91b537c325f474c2d6729b478599a7bf2fc9634f49b39f54c1595abe570848f"
+test = true
+
+[module."command.rs"]
+path = "crate::command"
+
+[[module."command.rs".function]]
+id = "fn:71ca75fe83715083"
+name = "Applied"
+qual = "Applied"
+item = "type"
+shape = "struct"
+hash = "sha256:53cf3c4021908fa4848e88fec6338905e461e807c37f5e3ce6e51d30ccb00cd5"
+doc_hash = "sha256:cf81f975aa59312435b5f9219bd30a68607d539e5ea7ee27cf93fe142d6a52ec"
+
+[[module."command.rs".function]]
+id = "fn:364c5b1939d8c4ff"
+name = "ApplyError"
+qual = "ApplyError"
+item = "type"
+shape = "enum"
+hash = "sha256:780624f9433ee2f6d93676bd7298294dbc766e5e325cc7a035ac77f812232d28"
+doc_hash = "sha256:54427bc4b8f046ed3505001cc75af5fe8eaecdc59e96014203c8408b4f7ff4a6"
+
+[[module."command.rs".function]]
+id = "fn:571b42f84ccc16d9"
+name = "fmt"
+qual = "ApplyError::fmt"
+hash = "sha256:7eae4e295df96f9995f2a94a2e9132a041fa3825eae91821b9976422900d40e7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."command.rs".function]]
+id = "fn:bf3be92573a7b703"
+name = "ArtifactCommand"
+qual = "ArtifactCommand"
+item = "type"
+shape = "enum"
+hash = "sha256:22810e86d0c2de0afd22d49ebc9289b52365e3dc099b57718ba741bf1f6dea59"
+doc_hash = "sha256:212403d24de2f9ce15d74e95481f4e3a67ecc9a33b5f1a5375f66137562cfe9c"
+
+[[module."command.rs".function]]
+id = "fn:8b2b72544d83e479"
+name = "LinkCommand"
+qual = "LinkCommand"
+item = "type"
+shape = "enum"
+hash = "sha256:57324dc4bc6af0a8c81eb43811248ed8abeab111dedfe8ee81d3c0a2b4189dcb"
+doc_hash = "sha256:2d90531bf102a4914e7b257e119d18c1cf343c39018123be4984f1f4d43beace"
+
+[[module."command.rs".function]]
+id = "fn:e20403de8095cf78"
+name = "RelationCommand"
+qual = "RelationCommand"
+item = "type"
+shape = "enum"
+hash = "sha256:3175610b97cff73b7020530735c3194d21489f67ed85619be6f00e7f49903ac1"
+doc_hash = "sha256:ca3b487994d305f9479c4a237e569087598f87bd5a27efb6fb9cc31d941922ef"
+
+[[module."command.rs".function]]
+id = "fn:8ddbe4ac8032985f"
+name = "Reply"
+qual = "Reply"
+item = "type"
+shape = "enum"
+hash = "sha256:3472044dd46213bc3ae03bce344f543732a77f0770ea812980bca726b9107416"
+doc_hash = "sha256:8c351a9e2513df6ea7a5937e0342ca5fb84d06d4375322ab2ed9bd68266b5b1f"
+
+[[module."command.rs".function]]
+id = "fn:6dea4e4307b824aa"
+name = "ResearchCommand"
+qual = "ResearchCommand"
+item = "type"
+shape = "enum"
+hash = "sha256:ac5586c97833774a28f36392dd100751b0d2c8fadf9a5a1ccf8eea86eaf254bb"
+doc_hash = "sha256:c9176f0a79bf0cfecc26263f089504856830866be59b4811df682bc9cd8a3576"
+
+[[module."command.rs".function]]
+id = "fn:6a8e41bc46497bc2"
+name = "SectionCommand"
+qual = "SectionCommand"
+item = "type"
+shape = "enum"
+hash = "sha256:00817ffb5790f928db6a4eff1d44e3cc72532a4522e2d1d8cf28aadaad2cfba1"
+doc_hash = "sha256:ccb1b609155ed32735bbcdbfe9c2bad1625252d168763a8b00f66c7a5d86d3dc"
+
+[[module."command.rs".function]]
+id = "fn:c32c2f2a6629136e"
+name = "apply"
+qual = "apply"
+hash = "sha256:8b4efa622d229cd9cc86b50f465a09b2c0395a67a1465f0058c2d11719f20fa6"
+doc_hash = "sha256:cc7a14f39ee2ea446bab2907e115ff1921b93db494812e7db7ce7579d797301c"
+
+[[module."command.rs".function]]
+id = "fn:1b5eb92290e120e6"
+name = "apply_link"
+qual = "apply_link"
+hash = "sha256:3830f0f088a40dcc12af8412a762b0d9fecc3d21808f5e932236d6ae2ec557f8"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."command.rs".function]]
+id = "fn:f9c83b68319ed45e"
+name = "apply_report"
+qual = "apply_report"
+hash = "sha256:c19c7121d1eaa12cd7d3f5e9428cbb99c59992f5ad9b0758f726c6e981777830"
+doc_hash = "sha256:c4f16c2916a90fbfffc699c58ba87f2a7e244a7296af031bc8d11dd8533ae7c0"
+
+[[module."command.rs".function]]
+id = "fn:5e930e61900e430f"
+name = "apply_section"
+qual = "apply_section"
+hash = "sha256:0d3949879770d592dd40bc1ea8a67a1e351f04de5f9367d539b96d01a7726e16"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."command.rs".function]]
+id = "fn:1df2cc73cf6f9963"
+name = "one_change"
+qual = "one_change"
+hash = "sha256:afc9605e3bd53037553c8ba5734d11f584bab2740788fd906b5328979ebb4b77"
+doc_hash = "sha256:17fd37bcb5053bdd7feb027440b02101721341ab6b603ecb50c2930d0336d673"
+
+[[module."command.rs".function]]
+id = "fn:e38c023f6ad67b96"
+name = "text_of"
+qual = "text_of"
+hash = "sha256:65dc03d9a77101d9dfb26727e7eeafc260cb58f64929b3a934c831da9056922f"
+doc_hash = "sha256:69630158033c5e009f5937233eaf20269e4cd024c8892ba05422d81a70a06712"
+
+[module."document.rs"]
+path = "crate::document"
+
+[[module."document.rs".function]]
+id = "fn:6914eacf69256f31"
+name = "Document"
+qual = "Document"
+item = "type"
+shape = "struct"
+hash = "sha256:0158eb45e02a9794ebf0438652c93daef68c3279866b3e142fdd61ef15a27f02"
+doc_hash = "sha256:ea175c41ac978cb8d9ff2f65864476289b5637e457386e1868964103ae385de9"
+
+[[module."document.rs".function]]
+id = "fn:e0b3ad9bfe7cd5ae"
+name = "append_block"
+qual = "Document::append_block"
+hash = "sha256:5b04cc386b115c0bbae70c68569f0e7fb2de7fdbe0d5da6fc3ab6fe619d6d65d"
+doc_hash = "sha256:b0f7b0381c04ca8f9db42b7c206f88a71b6605c0c102b19e1dc5e963bbe731d1"
+
+[[module."document.rs".function]]
+id = "fn:18152b25e5b37838"
+name = "base"
+qual = "Document::base"
+hash = "sha256:481f8d064314b4b38e84f2476acf2db80a3aaac4be52c0d29f1d4ff5dbeccddd"
+doc_hash = "sha256:e0ff07188363932e48bc47a51b6b094cfffe46c0e76c56a0cf0618769f24aa7a"
+
+[[module."document.rs".function]]
+id = "fn:ed467f5d976d42bd"
+name = "check_base"
+qual = "Document::check_base"
+hash = "sha256:fea152778ca9d87baba3fc7936226278618e4267a08c4c96ac7310f1976efef3"
+doc_hash = "sha256:305080d394431d4f3c7c9ddbf8f7b1108e7ef0ce132bfdc61f63615b0023685e"
+
+[[module."document.rs".function]]
+id = "fn:568d817439605a00"
+name = "is_dirty"
+qual = "Document::is_dirty"
+hash = "sha256:b280061e7c27d904eaf023b495bc476241e043d88710a815b5ad1e7bdd988c83"
+doc_hash = "sha256:97a09e3fdca28572715c47852287161ec56e30711819221e92fbbc7a136b39dd"
+
+[[module."document.rs".function]]
+id = "fn:8d198d371d6da8ab"
+name = "loaded"
+qual = "Document::loaded"
+hash = "sha256:dcfc26307b7717efdee1107ba94af9754fbb3cf5c98da21cb91fa50815cfc626"
+doc_hash = "sha256:8c3a1f2db94ec4f555a476fc05b64b7ce8369516f983f6b342a3f635934bd1f7"
+
+[[module."document.rs".function]]
+id = "fn:b5f6d23e8b75c1c3"
+name = "mark_saved"
+qual = "Document::mark_saved"
+hash = "sha256:1c78959a3ffc39d95a47fbd070f489b62d6d394eadfe039e71c6f8d471f8d2d6"
+doc_hash = "sha256:5e5e5b71a78e74cfc4d0c1da4fe179e4207877d8f71a429c26aaed447139d9d3"
+
+[[module."document.rs".function]]
+id = "fn:b351ae4959e30b10"
+name = "reload"
+qual = "Document::reload"
+hash = "sha256:3d982751381d3590158867d2d17ba0a5b748e60a46bd09c077ca899d07efecda"
+doc_hash = "sha256:519fd0c2d1d54ca11bb715d6386665e705aa29e7a8ed48e9ba428aaf992dc115"
+
+[[module."document.rs".function]]
+id = "fn:ebe226c00adf43cf"
+name = "set_text"
+qual = "Document::set_text"
+hash = "sha256:c9c06502bff97f3eef25e627d7472c69aa4824bc4394d7881852d45784998876"
+doc_hash = "sha256:659065a1e5b7f9bafc9793e022f31aff52cd9559bfca3e7afd730bfcf5daf862"
+
+[[module."document.rs".function]]
+id = "fn:1a6c7a9d422b4afd"
+name = "text"
+qual = "Document::text"
+hash = "sha256:a986af1ec607add4a342ae959e0c3402ecca6bb30dbed7cde253af3a8ee0934c"
+doc_hash = "sha256:53ff9c6c20a7a5b1b0411c9caaaf9ce1c2f4714460cd0df3be943782797018ce"
+
+[[module."document.rs".function]]
+id = "fn:f0e33a74535ce46a"
+name = "Revision"
+qual = "Revision"
+item = "type"
+shape = "struct"
+hash = "sha256:45c417fd0560826cf27405db1a70c4c6469b17413713ef8c9b40412a3d99eacd"
+doc_hash = "sha256:9338d2fddf6db97a7f10a9bbeb2ff033627049c073552c42d1353b168479f531"
+
+[[module."document.rs".function]]
+id = "fn:975dc332e96dd530"
+name = "fmt"
+qual = "Revision::fmt"
+hash = "sha256:5cefd4881e1cbbae87112501beaae2ece76d02c77e438264171116f1bae2b798"
+doc_hash = "sha256:2b16507d97494d9885dfd3b860a4061e8258a24d4256bf3393d0a8001d24c258"
+
+[[module."document.rs".function]]
+id = "fn:96b981d38ad4ca96"
+name = "of"
+qual = "Revision::of"
+hash = "sha256:7458160ad29b818a6763c34ff496835e84e571d05599ed8a42a775436ffeaf2c"
+doc_hash = "sha256:fc82aa0843f2fe515e9ac9346fcb6df81a541891ac4a86e0a302155ad68522ed"
+
+[[module."document.rs".function]]
+id = "fn:3e7ef8126831c5f2"
+name = "Stale"
+qual = "Stale"
+item = "type"
+shape = "struct"
+hash = "sha256:c91537da893f37213204071e168f5f083915f9d2c762806700b887f07f964997"
+doc_hash = "sha256:894b3805436ed249e7883dc0fc04e81a6778901af2f68f869e9886328df3bf0a"
+
+[[module."document.rs".function]]
+id = "fn:20a61f0cdbc9ef31"
+name = "a_document_tracks_dirt_and_refuses_a_stale_base"
+qual = "a_document_tracks_dirt_and_refuses_a_stale_base"
+hash = "sha256:5d7393bba98a1b1c3d1bd301e643fd546a36f5df95a6e4a68da94226568a8682"
+doc_hash = "sha256:23522df5a6d03901c73381f453605f3deccba854d0c69ba042bef418b5a5d7be"
+test = true
+
+[[module."document.rs".function]]
+id = "fn:6f28a11193798ea4"
+name = "a_revision_is_the_sha256_of_the_bytes"
+qual = "a_revision_is_the_sha256_of_the_bytes"
+hash = "sha256:7a3e355c1c88028e820405c8d9cb5811e96f67473250248c30c1c4ae4108c0f2"
+doc_hash = "sha256:33e073fd25da76c26ea41ee29054cf265eb411201f9eb7a69a2fc37e782fb523"
+test = true
+
+[[module."document.rs".function]]
+id = "fn:ba2332fc4b1c6e80"
+name = "append_block_separates_with_one_blank_line"
+qual = "append_block_separates_with_one_blank_line"
+hash = "sha256:017bfae2616a75f85f68746af2b53f65366c82975203ebc6c4a8ebd9cacc3896"
+doc_hash = "sha256:df2874fd5de2e3600839adce69cd422ff02b263f41a8a07015d14fe80c3c8e16"
+test = true
+
+[module."entity.rs"]
+path = "crate::entity"
+
+[[module."entity.rs".function]]
+id = "fn:6168d57c30d65e9a"
+name = "Access"
+qual = "Access"
+item = "type"
+shape = "enum"
+hash = "sha256:fb94a9d7690c3332b9715481527fa778180d2994e8da0abda866cdede5f78ed0"
+doc_hash = "sha256:7dd19c9c292de8fd5f6e29496407686659995b0531e2da6732ca2af29d0d2ed8"
+
+[[module."entity.rs".function]]
+id = "fn:2f9080cf08df7120"
+name = "is_committable"
+qual = "Access::is_committable"
+hash = "sha256:8ab8618368bc877e92320fcb3fa135f8edf4c0dc49d5e18d6effc518fd30dd77"
+doc_hash = "sha256:dcc75fe49a5a4c7aab32bc526cac20b8048203aa705e1a7e7ef27440a4cfa6a5"
+
+[[module."entity.rs".function]]
+id = "fn:3aa1f75dad324505"
+name = "CiteKey"
+qual = "CiteKey"
+item = "type"
+shape = "struct"
+hash = "sha256:352c14a4b5cc09a3c55d3754fdcc9990a14fedc7b8c04d96ea330aadd9cdf631"
+doc_hash = "sha256:5298fc21423603fe90ab7d8d4d3898599149a4316df11e606ecfb853d8c7bce8"
+
+[[module."entity.rs".function]]
+id = "fn:f129b33fac75ab31"
+name = "as_str"
+qual = "CiteKey::as_str"
+hash = "sha256:ecf1be9d91f73c03a1e4fccceb296279eaf1ab531275aba30e2429bdb0f312d3"
+doc_hash = "sha256:0889911bf97da790f5c0a6e4580bde2870dbb9382d04e55da96455da4043af51"
+
+[[module."entity.rs".function]]
+id = "fn:c825de4eb9eff7f6"
+name = "fmt"
+qual = "CiteKey::fmt"
+hash = "sha256:203e4c58018308ff071692a833789c555e4ef2eeed9336a14ca56154ca83c8b0"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."entity.rs".function]]
+id = "fn:3a295ac5637a7b01"
+name = "parse"
+qual = "CiteKey::parse"
+hash = "sha256:0110ac85bec06cfcd923e6ae2eb9c91e90761f8a007f9f8f1d92e163c3e9fd3b"
+doc_hash = "sha256:71472cca57086f4118e164280e621e0b86d453950fd47ac39c1b37a2c1c46944"
+
+[[module."entity.rs".function]]
+id = "fn:ea70ef4cea0a8247"
+name = "sanitise"
+qual = "CiteKey::sanitise"
+hash = "sha256:05a9c76b2123e4aa75a6778dc8f9adb9d82948ab57338592d46b7201ce572348"
+doc_hash = "sha256:eb12028a6630337f82a2106ef6530db708cc1defae607c9c65e913e633349bdd"
+
+[[module."entity.rs".function]]
+id = "fn:a52304fa8bdf0f6a"
+name = "try_from"
+qual = "CiteKey::try_from"
+hash = "sha256:5cd29ec39c81771eadc9f117e5e3dcefe945ba1aaea14c50218fee085a63ea3e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."entity.rs".function]]
+id = "fn:8a72e27564b66f20"
+name = "ENTITY_MARKER"
+qual = "ENTITY_MARKER"
+item = "const"
+shape = "const"
+hash = "sha256:798e5121594bb7322774e999a22506eda5c7bfa77282d2c582d9d117d12ddb94"
+doc_hash = "sha256:8a96d8299306ce3ea5cfcdb93fc7402c00cf692fd46ce4c129b36a4bd9067d1f"
+
+[[module."entity.rs".function]]
+id = "fn:4d19af961b5f4709"
+name = "EntityConfig"
+qual = "EntityConfig"
+item = "type"
+shape = "struct"
+hash = "sha256:6a77b9ea4fccfe9002655c3ef49121316744b835a4937c79c70a3607bb6748b2"
+doc_hash = "sha256:0cf0ad8d5def31292470451591af50f82c1b70338a2172976d048225394f903d"
+
+[[module."entity.rs".function]]
+id = "fn:5c800660bbc24adc"
+name = "collection"
+qual = "EntityConfig::collection"
+hash = "sha256:d0184c8ed207938cd227104f7d5369b0889441932579b4c823f5f4b8821e42f9"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."entity.rs".function]]
+id = "fn:b6e9d637493d4fd5"
+name = "from_toml"
+qual = "EntityConfig::from_toml"
+hash = "sha256:1f9a58bfbadb077a15da1af0d4f596c25a9f9e817976dbf5cd025c21416e4afc"
+doc_hash = "sha256:7fe3fbef830759be608363029440d8198011f522c5ecf37760096ef7655af864"
+
+[[module."entity.rs".function]]
+id = "fn:d888c2a3af994f82"
+name = "paper"
+qual = "EntityConfig::paper"
+hash = "sha256:e8b4456d97f1ac48ac638872fd6256d36901b2f676e71e2ce1453b3870be5279"
+doc_hash = "sha256:98b01942adcf480e75d234befe577eb8c43589520b04009df2fd1af9b1b6fd87"
+
+[[module."entity.rs".function]]
+id = "fn:98db61e090c8ef96"
+name = "project"
+qual = "EntityConfig::project"
+hash = "sha256:669f4e02303de4477962cfa1b2889e6a903b6f67e9046b47916fc28dde27be5b"
+doc_hash = "sha256:75112d55e1620a44ee5ceea2f78e22333682836ff2a594bf3e4c6c9049ad3ab2"
+
+[[module."entity.rs".function]]
+id = "fn:b6fcd57f72a19935"
+name = "topic"
+qual = "EntityConfig::topic"
+hash = "sha256:1acaa5f9d692334b2ef035e5d7e687452aca3498b8a9385cb9e4af4df885fb14"
+doc_hash = "sha256:69cba9c9181a7f54ae2cbe17532bc38c46dbe1b5de4f429aaf0cfe4281c60f4e"
+
+[[module."entity.rs".function]]
+id = "fn:f86974f818ae0459"
+name = "validate"
+qual = "EntityConfig::validate"
+hash = "sha256:7fc6a0cbf60b2f2fa38b17cb68e1731ebbc63deb6f700dc855bb734753bc72d4"
+doc_hash = "sha256:bfefe3add6827f52bdfa038d08fea470cde9ac9b35b886367415251fef62fd6b"
+
+[[module."entity.rs".function]]
+id = "fn:63c5c818ec8ea74c"
+name = "with_corpus"
+qual = "EntityConfig::with_corpus"
+hash = "sha256:c4bbb2eec0624cfe52a9eb47478435af87206f1cd7a9d5985ffe2a462a537f6c"
+doc_hash = "sha256:b954fbfa860dda8cf3f6c88311a779f31cc1e772255d384f607e03cf180b7dca"
+
+[[module."entity.rs".function]]
+id = "fn:f4a6b6cb1777bdd1"
+name = "with_pdf"
+qual = "EntityConfig::with_pdf"
+hash = "sha256:4f0006d11fc6489fefd3dab80d1080408a6bc45946504bd64a59194f438cba9c"
+doc_hash = "sha256:52a995722f02fa136825feed458eb3653d2ab0f995982bb3f347a6e09525ea91"
+
+[[module."entity.rs".function]]
+id = "fn:c392545909e884a8"
+name = "with_projects"
+qual = "EntityConfig::with_projects"
+hash = "sha256:390d3f9898742073efb6729befe9fb38750b1c8c0b1cc0725b88e55bcd3000ec"
+doc_hash = "sha256:0ba56d7e451ade19afaeb8158cd6ff2cafa85fed2ee3bf376317a265457ec841"
+
+[[module."entity.rs".function]]
+id = "fn:45126694bea566f5"
+name = "with_repo"
+qual = "EntityConfig::with_repo"
+hash = "sha256:7e806a8d0477d226f062ebe5c721f3aee6a63ce0a0e3c9ed1f9751fd4c7d18f6"
+doc_hash = "sha256:c7d6bda5e4d6ecc67901d7ffbe918f1b6402ac27b6b75b1458daea2c9affd711"
+
+[[module."entity.rs".function]]
+id = "fn:76bd56c9fb8bddfe"
+name = "with_storage"
+qual = "EntityConfig::with_storage"
+hash = "sha256:f05b63e97719ffebc44bfd9b10f23b93b55310ab10748e218ef5c12b003df243"
+doc_hash = "sha256:783ec000686ce0c02a314b6cd21db04f74d88fd73dbd63c612faa1de162185b7"
+
+[[module."entity.rs".function]]
+id = "fn:8ee5e55be41750b7"
+name = "with_topics"
+qual = "EntityConfig::with_topics"
+hash = "sha256:9c0589592fedc8d76df37ea8003f4d1929cfaf45b6284fcc3e4585d123f26689"
+doc_hash = "sha256:a02640eae785c5e1c6a5551e909da2c0b8c394f4e61cd06c7c35a4e6a7675345"
+
+[[module."entity.rs".function]]
+id = "fn:b17ba7be84a1f2e0"
+name = "EntityKind"
+qual = "EntityKind"
+item = "type"
+shape = "enum"
+hash = "sha256:0b1f897951ca3ab1f0ea1dc52de9c3948d6f794f4bfc3c45e5236ad7b8de77c0"
+doc_hash = "sha256:86f5fa8ee9dca816faa128c7e98901dda61462a754f83e7a02b9c5612da0b98b"
+
+[[module."entity.rs".function]]
+id = "fn:88e7bd785dfdb651"
+name = "conventional_dir"
+qual = "EntityKind::conventional_dir"
+hash = "sha256:49f0a49b4374c1be7c725b499d89f61a16a250901ea3e06407751e1f695a57cb"
+doc_hash = "sha256:9d33d46dcd6c03248f6e75a1bbb12e54b5cf31a09044d47c70affb1a331dfbd0"
+
+[[module."entity.rs".function]]
+id = "fn:3e3b8b864cc56e70"
+name = "is_collection"
+qual = "EntityKind::is_collection"
+hash = "sha256:1e9c12a5de865be0b0bb6d12944cc3e7ddb55ac6dfca19e2054742d6a561b9bf"
+doc_hash = "sha256:a6c8d4ea3476517684bb0cd4060ff06dadeeaa61e406a20e7c99f98656b2a5b7"
+
+[[module."entity.rs".function]]
+id = "fn:b08fc7068bdb987b"
+name = "SCHEMA_VERSION"
+qual = "SCHEMA_VERSION"
+item = "const"
+shape = "const"
+hash = "sha256:ffdc87a4f63f5b5a33270fb90a44b3530b9d3f2f849c714e09d3e5a17dd94286"
+doc_hash = "sha256:6288ad4d4a6b485fa684562afd28c0605daa3469c04321e2c095f6bb9008a721"
+
+[[module."entity.rs".function]]
+id = "fn:6fa735e290776f5b"
+name = "SchemaError"
+qual = "SchemaError"
+item = "type"
+shape = "enum"
+hash = "sha256:5f9cb5b8aea0e0b265835dc9e35d41e768d96867fc27aa112ec59b663d6cad21"
+doc_hash = "sha256:8ff97de8aceb3925444ec54e7dc4c97009d1820974c19fec078d7bfe9ae35f02"
+
+[[module."entity.rs".function]]
+id = "fn:6acd14eedabd1c38"
+name = "fmt"
+qual = "SchemaError::fmt"
+hash = "sha256:ae45f9fc2291b23e24829fc1f0785b27f4c2b353104b399ed86377b1c671cd0b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."entity.rs".function]]
+id = "fn:6c9e65fb1fd2463c"
+name = "SourceRef"
+qual = "SourceRef"
+item = "type"
+shape = "struct"
+hash = "sha256:b8a59c040f9ce2769a04995b589f37766f9bc67b388af23456775bedb9c47591"
+doc_hash = "sha256:cd8d88bc390427d37a33d017e8ea7cf4c18ec18603917364567d13bcc80c46d3"
+
+[[module."entity.rs".function]]
+id = "fn:87b9b22745b453d2"
+name = "StorageMode"
+qual = "StorageMode"
+item = "type"
+shape = "enum"
+hash = "sha256:a81f73128c2bb96d70adf536b193b9076102c18adb67db7d8b78f0fa118a7dab"
+doc_hash = "sha256:d5320218b9c2d8ced26a9924d3305ea81594fa9729b224a7cb7acdd5ffe81344"
+
+[[module."entity.rs".function]]
+id = "fn:2643b3d31c21d577"
+name = "from"
+qual = "String::from"
+hash = "sha256:8776652f83eb3f3f37ba3634c64366b2d16ef735037e18aec0538ffb39025320"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."entity.rs".function]]
+id = "fn:51dece1df20a37de"
+name = "WINDOWS_RESERVED"
+qual = "WINDOWS_RESERVED"
+item = "const"
+shape = "const"
+hash = "sha256:746870da51b31669745459a981335551ab34a63fe6773da20fce1bfc849e65fb"
+doc_hash = "sha256:4d58c91ea2c6ddde475060cff3c3439456563c490778cb5a5bdd69282ecfa153"
+
+[[module."entity.rs".function]]
+id = "fn:8625e36401e5605b"
+name = "classification_is_empty"
+qual = "classification_is_empty"
+hash = "sha256:178e1c8a1c727b721b08e92f6df0f922585194d86753547941086eadc22f59f5"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[module."interop.rs"]
+path = "crate::interop"
+
+[[module."interop.rs".function]]
+id = "fn:c17691351ae0d5b7"
+name = "CorpusRef"
+qual = "CorpusRef"
+item = "type"
+shape = "struct"
+hash = "sha256:585b91ceaa48a91f8d8cbe19541ac431291a4b4708c9792f8c6ceb7689b95710"
+doc_hash = "sha256:70faf476e714ca6bd5ff8f076bea2f87904abafc6a5bf2189d86448e33598bf6"
+
+[[module."interop.rs".function]]
+id = "fn:54cb2ca8bc79f39b"
+name = "Decision"
+qual = "Decision"
+item = "type"
+shape = "enum"
+hash = "sha256:8b1552de9896eb581b5dfffc4d5b007016063ec74a303821223cfd880d41221b"
+doc_hash = "sha256:63d5e3a0e86434bb8bc6cf44633fc2941fd919136ef516072eb39242032c7f81"
+
+[[module."interop.rs".function]]
+id = "fn:db11c3c1b9a50494"
+name = "EntryMeta"
+qual = "EntryMeta"
+item = "type"
+shape = "struct"
+hash = "sha256:0573f003cd1fecf86c8b2f4115c1a3fd9051488f316cd67647ae0bc93b3d8c5c"
+doc_hash = "sha256:1bd2cc731807393d7487b1010b9f2706e6785357e9af88d9a7d2da97a4a50a62"
+
+[[module."interop.rs".function]]
+id = "fn:b040574879fab0fa"
+name = "FORMAT"
+qual = "FORMAT"
+item = "const"
+shape = "const"
+hash = "sha256:ffdc87a4f63f5b5a33270fb90a44b3530b9d3f2f849c714e09d3e5a17dd94286"
+doc_hash = "sha256:0c20b45699a9838b6c5bb9833031a6e43dcb81ea829517bf6f6ae7960f68f371"
+
+[[module."interop.rs".function]]
+id = "fn:2a5c32e9273c9a34"
+name = "ImportError"
+qual = "ImportError"
+item = "type"
+shape = "enum"
+hash = "sha256:0bccdd1b0f60815afdc11db5ab1639c4bd64b0737154bc8dd619891b46f8da23"
+doc_hash = "sha256:d58e91d1452f1a2ce16f11e636758eef5bc559d9dcb0fba184e0a027f8e04161"
+
+[[module."interop.rs".function]]
+id = "fn:b2786ec059734aef"
+name = "fmt"
+qual = "ImportError::fmt"
+hash = "sha256:304132315f08fb6093eafdac8b3edbdc9b17fbac5d664435ab346922f9d63d44"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."interop.rs".function]]
+id = "fn:c9a488cbbca5c6e7"
+name = "MANIFEST"
+qual = "MANIFEST"
+item = "const"
+shape = "const"
+hash = "sha256:be67dd6f3d46a666ddf6716b8b1d65ddc4c43ba6f33d87bcb2e691f33036dc7c"
+doc_hash = "sha256:2d6e9ca9bb1b53bb3f7300fd9df7424e755c61dfbbc40df5c4c8c588a700353f"
+
+[[module."interop.rs".function]]
+id = "fn:26901f2337ef7a1e"
+name = "MAX_ENTRIES"
+qual = "MAX_ENTRIES"
+item = "const"
+shape = "const"
+hash = "sha256:1eaa93ea366da03e88f6d2fafdc78d5b2c200ce2e557fe695fa84ebacf8d3fe5"
+doc_hash = "sha256:2e52152e098b8a20bd2dc4773556b943152cb0c15f1e2bf24492ba19b8c94ad9"
+
+[[module."interop.rs".function]]
+id = "fn:942ed7b7aa5f141a"
+name = "MAX_RATIO"
+qual = "MAX_RATIO"
+item = "const"
+shape = "const"
+hash = "sha256:33b26050d871fc5514c5d791df2318f05e898330c44aa12401ae2b90bb87ab72"
+doc_hash = "sha256:12464e7db3974e9a2fe912e3bf48ae61c72f10c395fc8f48aa968c4998e8bd38"
+
+[[module."interop.rs".function]]
+id = "fn:084c91a73d84d04c"
+name = "MAX_TOTAL_BYTES"
+qual = "MAX_TOTAL_BYTES"
+item = "const"
+shape = "const"
+hash = "sha256:90fa0b447051579c7a8e5a5974250ffc606c86d63f2c3dcf0178565acaf654fb"
+doc_hash = "sha256:73f83b3279c7185b1f9c0f1f3173e187421cb8c478c57ebb930e0907434a6b9d"
+
+[[module."interop.rs".function]]
+id = "fn:48518fbc484f21a9"
+name = "Manifest"
+qual = "Manifest"
+item = "type"
+shape = "struct"
+hash = "sha256:c7de19049bbe36f67122eaca303414bcc28eb008421e413cfbed587221ce4ab8"
+doc_hash = "sha256:de4fff91257fdaaf9d4a1627f04b136ed8a56196063939bcf500de927febd4f6"
+
+[[module."interop.rs".function]]
+id = "fn:cd0e8622460feb4e"
+name = "from_toml"
+qual = "Manifest::from_toml"
+hash = "sha256:a369fbde52aaa78fc495c34f54be414dd96d0bdff76ee85c16c07d71ad148115"
+doc_hash = "sha256:3515e9c9eacae2ae06e3f6b560a71181b3046e84c98c595d647485ba51c0a1cc"
+
+[[module."interop.rs".function]]
+id = "fn:8c1fe7cf1d2d4c6d"
+name = "to_toml"
+qual = "Manifest::to_toml"
+hash = "sha256:6a80ec30afc6d618092713b7e0293b332284e964c94f65711ee65557b1a3cf78"
+doc_hash = "sha256:dc9409a7c41bc418be3693d83603d1b8ecf0dce8c40aa89600aa052191c07ba8"
+
+[[module."interop.rs".function]]
+id = "fn:d6e95a4997101b16"
+name = "ManifestFile"
+qual = "ManifestFile"
+item = "type"
+shape = "struct"
+hash = "sha256:12b37e322193565235ad354f142c9f4b96b7bbbef7ca8ca8937c1666913b97ae"
+doc_hash = "sha256:81ba1d8b2986240eae03c73bfd071841a80b10004ac23f471b55777b4a167358"
+
+[[module."interop.rs".function]]
+id = "fn:22f520e0802f1e05"
+name = "base"
+qual = "ManifestFile::base"
+hash = "sha256:9815537fa467f29415623a09a831915730da2084ccac2f71381a7929f394d505"
+doc_hash = "sha256:0d24124a66532d629805ab6bcce23420c64ac42c2e4e2cf3752a7b429f89eb85"
+
+[[module."interop.rs".function]]
+id = "fn:7e68a9b84059b909"
+name = "RemovedFile"
+qual = "RemovedFile"
+item = "type"
+shape = "struct"
+hash = "sha256:7a29b4d7c153feac1bac3e563dfad7ce2b9a03b1678871368e8feff56748dd82"
+doc_hash = "sha256:2036ac56645a7b7522d8b52aba3bebb2da5fa7bf32306edd48c95ac8d994d0ed"
+
+[[module."interop.rs".function]]
+id = "fn:9d08a262fe9a5f47"
+name = "Submodule"
+qual = "Submodule"
+item = "type"
+shape = "struct"
+hash = "sha256:8c79c670369b2ff611311dd36091cdab43d84b9ac630a95d0fe0b48140ee2d43"
+doc_hash = "sha256:7f166dbfe3620b8c4b9734435b52350f59e114c15eba929e5a2b53042106c94b"
+
+[[module."interop.rs".function]]
+id = "fn:e2bd7be274022cc1"
+name = "a_reimport_is_planned_per_file"
+qual = "a_reimport_is_planned_per_file"
+hash = "sha256:2ffba607edc03321154a0eae84f576a198d7ab96dce2230edd896e196bee7f1a"
+doc_hash = "sha256:0ca54a26703f65c4792793629cfd8156c7ffcb661de2ae85c5849ea2f8ad1461"
+test = true
+
+[[module."interop.rs".function]]
+id = "fn:7237603cbd2e8192"
+name = "check_entries"
+qual = "check_entries"
+hash = "sha256:c131b5c8519ee7c32994710b031c433944cbe1166f3a6e348d8b161f630f72c0"
+doc_hash = "sha256:4a6215bfddad833209e42316caf26e45707d0f7af2a0e441837777d60a9be119"
+
+[[module."interop.rs".function]]
+id = "fn:8479ebc4acff106a"
+name = "decide"
+qual = "decide"
+hash = "sha256:887e08095d7d701828717402d3dbd9c195da6a5d4abbba031fd1091d858698f0"
+doc_hash = "sha256:e9ff16c732f98bdd15267ad8c28d0ac7f25a2383a91390f3b3a03e7219b0182f"
+
+[[module."interop.rs".function]]
+id = "fn:f31c85e9ddf71439"
+name = "entries_are_checked_before_reading"
+qual = "entries_are_checked_before_reading"
+hash = "sha256:a5845e64731b273ba61f332b0ddb846309466925e5bd9a0f343e219852ab15ac"
+doc_hash = "sha256:74bf819a9f50e53b9ffdb46105399d573aa73e0470f8287f254d285aecbfc68e"
+test = true
+
+[[module."interop.rs".function]]
+id = "fn:4d644867b83fcd0c"
+name = "is_false"
+qual = "is_false"
+hash = "sha256:b9151d004beab43c5b9238c9fea4cc28d770fc0c0e76b0f9585e35befccd4839"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."interop.rs".function]]
+id = "fn:b80dcd35e6ff6e09"
+name = "manifest"
+qual = "manifest"
+hash = "sha256:d9d59f044800cb4063114f71ede0993145c92fdc4d9399e07fc699960ce15793"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."interop.rs".function]]
+id = "fn:74ec5900980b8965"
+name = "meta"
+qual = "meta"
+hash = "sha256:d0a66af3d965aa9a927fdd454094bf9fd03d2bb8f03f14a26d760a8bc8309212"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."interop.rs".function]]
+id = "fn:b3aaee161eca9866"
+name = "plan_reimport"
+qual = "plan_reimport"
+hash = "sha256:e3f3d686dd49323c4502308b34f59adb4089fa816b9b22ec5bbba3713c1d518f"
+doc_hash = "sha256:7ad263cf2f01def08b87eb47e173ba33600e5ca16b289dd0f6219da7c61e0acd"
+
+[[module."interop.rs".function]]
+id = "fn:a798ffc1d21b5eae"
+name = "safe_entry_name"
+qual = "safe_entry_name"
+hash = "sha256:cc2cc32ed7284d947a3dbbb576b35bcd6e1f6415a5b0f08a7a9a9e3f170e6b6f"
+doc_hash = "sha256:b5c865db2a2459b7f997686842ad39d182ad2e0fe65401760841546a4ab3402b"
+
+[[module."interop.rs".function]]
+id = "fn:ad3de926e2e5d77b"
+name = "sha256_hex"
+qual = "sha256_hex"
+hash = "sha256:d77bf86cbde5e2794342ef714ba9de9aec0539b202bd00100b2283cc04655d03"
+doc_hash = "sha256:4d7f0dfc9149763e6ec840f1a43ac097166385d83e67a1754b91474cf92c2e60"
+
+[[module."interop.rs".function]]
+id = "fn:81b41c921a74d2b1"
+name = "the_manifest_round_trips_and_is_checked"
+qual = "the_manifest_round_trips_and_is_checked"
+hash = "sha256:ecbe7d16d885ac2c7b78c941e42f7e123372760a2a9b04ed190d97b3bb5ee69e"
+doc_hash = "sha256:e3672460dc1d8bb8e060fbc1712c9b8a49ae01c3f87228db502d6e549e715386"
+test = true
+
+[[module."interop.rs".function]]
+id = "fn:49c57199262f2dd8"
+name = "the_three_way_table"
+qual = "the_three_way_table"
+hash = "sha256:1c4915e6d36f6ec92341452b3cde8e959c5ff7a58de7be73b7095ca7cb6ad268"
+doc_hash = "sha256:b885b130a3ebb5839184ffa05e199028cc1e93ba68256d18714aae442a090bc4"
+test = true
+
+[[module."interop.rs".function]]
+id = "fn:5bb17ca14847cc97"
+name = "unsafe_names_are_refused"
+qual = "unsafe_names_are_refused"
+hash = "sha256:9c4a56abb1c6eb58fbd606cb53e7d07eeacd5ad1470e4b8c6ddfccbbb969e1d8"
+doc_hash = "sha256:a6aa1afc25c1f8bd620430255dc3e6649eb130bde6a650ccad69aee3a9817fc7"
+test = true
+
+[[module."interop.rs".function]]
+id = "fn:d2b885c218cf5aca"
+name = "verify"
+qual = "verify"
+hash = "sha256:c5c803faaa7486e9d4bea1eb4d7249054f1be428825121ecf97dadaca719cd05"
+doc_hash = "sha256:cb4982531c2befe242b749fa677abbf81b1e13bdc1b913ad013c91efef1d7ef6"
+
+[module."lib.rs"]
+path = "crate"
+
+[[module."lib.rs".function]]
+id = "fn:d8ce975456d9870a"
+name = "SCOPE"
+qual = "SCOPE"
+item = "const"
+shape = "const"
+hash = "sha256:ad6d61f114e268ae0989bea5af46a23b483205f8d8d66046dda6bd665113a986"
+doc_hash = "sha256:23be94b6e5e88491af58beb0fc03cdc27fcf5f9912785acc3f2c2312fac20dc6"
+
+[[module."lib.rs".function]]
+id = "fn:e50a757093aba530"
+name = "the_scope_names_the_research_engine"
+qual = "the_scope_names_the_research_engine"
+hash = "sha256:dc8fae538037c820ceeb9a55e8ab977b302519acf6ac706a4d2086ca647d3246"
+doc_hash = "sha256:52c3b9f201d7d11c8701b14640731c2927a4dd4a2d7b20efa1a496c70b44cf91"
+test = true
+
+[module."library.rs"]
+path = "crate::library"
+
+[[module."library.rs".function]]
+id = "fn:b40badddf3c0fd8e"
+name = "Collection"
+qual = "Collection"
+item = "type"
+shape = "struct"
+hash = "sha256:b6ed11f42d0dc7c1201bdf108bc4999f0673cd09e1cda5c73abcf97ef367a925"
+doc_hash = "sha256:9f4c052eb5f666323e6c2ac16a490925e97dd27f45fb3f15aa6a2f10cbad4eca"
+
+[[module."library.rs".function]]
+id = "fn:7c2e28016542442c"
+name = "LayoutPaths"
+qual = "LayoutPaths"
+item = "type"
+shape = "struct"
+hash = "sha256:04130c67ccb84d255854798280cd831284d008cb1915c1855bd2f953f585243a"
+doc_hash = "sha256:43e37f1d2c8efa639ab3b7322a5329250ba8d6be20d1154fd9753de11e96782d"
+
+[[module."library.rs".function]]
+id = "fn:b915db90f9c72e99"
+name = "default"
+qual = "LayoutPaths::default"
+hash = "sha256:0bfaec821c058abe1e86d6354b4ebbdefe7412f7aca0bb2b1e2325d16930bca8"
+doc_hash = "sha256:e77a6ce2d917d45b717536cdb861bc1fb648ab048bf9ea338b7e6591edebfab2"
+
+[[module."library.rs".function]]
+id = "fn:0502285be131f885"
+name = "from_root_toml"
+qual = "LayoutPaths::from_root_toml"
+hash = "sha256:5bb476fc630d57bab7086b4e0336d03ece4d9248320449b86c0a1aff9851f596"
+doc_hash = "sha256:741858a9ef4869d936d7c7c42c21d201644f411e76a7c2715baabe7d88fbf6dc"
+
+[[module."library.rs".function]]
+id = "fn:f6d8ffd0d63b277a"
+name = "Listing"
+qual = "Listing"
+item = "type"
+shape = "struct"
+hash = "sha256:365722567bd7bcb07f5d1508174c265bc9e3af20b4ce81f7d69d2c03969aa192"
+doc_hash = "sha256:4ca3435960c97603afe23c938e37467dec0de50b88ee7ee280fffb1e98e38ab4"
+
+[[module."library.rs".function]]
+id = "fn:01368c11fa8b8964"
+name = "children"
+qual = "Listing::children"
+hash = "sha256:ab5f1c4a4c07c9791e905bb4316ca70767b9dc7c777f318ed2db36b98e3d8e77"
+doc_hash = "sha256:16e7a190c8cc9bf53227493cf33569a51588be6723bc88df7828e043f0ac09df"
+
+[[module."library.rs".function]]
+id = "fn:4066c5460bab54c2"
+name = "from_files"
+qual = "Listing::from_files"
+hash = "sha256:1ab7ae2bb953ac7f12ad64539939a3fc1d1a234e28967973cacdded115272276"
+doc_hash = "sha256:1bbd5bae1bdb799f0d39a015c6e6b333139d488111f7e6c64b46ecda5a865c86"
+
+[[module."library.rs".function]]
+id = "fn:dfd6db044803db5a"
+name = "papers_in"
+qual = "Listing::papers_in"
+hash = "sha256:bb04dd2dd7c1a3b9915d8e3e476bd3bac097c9ff8bef9a9d79abbdbae4dec18b"
+doc_hash = "sha256:2011c6acbb5d0189521180f768a36d9671d98da11dba95e99fe1dfd782e6d2b6"
+
+[[module."library.rs".function]]
+id = "fn:db3339a8c90d18ba"
+name = "with_layout"
+qual = "Listing::with_layout"
+hash = "sha256:805d14d615c95940dc77f79abce4a88835ef1d3a128c5fb6a9bfbfff36ae91d8"
+doc_hash = "sha256:afd095efc278c464d7b85f9bf82ae27d56b22b1cfebff2aec24f72f86d4571ba"
+
+[[module."library.rs".function]]
+id = "fn:cb4b083d3d36c929"
+name = "Paper"
+qual = "Paper"
+item = "type"
+shape = "struct"
+hash = "sha256:a235f494c8540d85ac2cf9d8727be14528ab4ef0064152a5a4368d3ba897bb5e"
+doc_hash = "sha256:58ec4a4123652adab7abe66533cdb323181be0228fa5467408a9ddb4232a238e"
+
+[[module."library.rs".function]]
+id = "fn:22702f4a86b6e6a3"
+name = "ROOT_MARKER"
+qual = "ROOT_MARKER"
+item = "const"
+shape = "const"
+hash = "sha256:672e8aff3e35c2fe076e830e81a00eaacb1d02b141eefcf6075c33c222265c06"
+doc_hash = "sha256:6e11260ea36f68107f92569a8837dfcbe88ed1bc4b13f0e8d490bc05180d951e"
+
+[[module."library.rs".function]]
+id = "fn:88a2799ba4819dd3"
+name = "RootLayout"
+qual = "RootLayout"
+item = "type"
+shape = "struct"
+hash = "sha256:a119d5d46f84847d68006a2a4e94866b7cb1f541f5a371c890be12cb0a6d362b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."library.rs".function]]
+id = "fn:be5618a6fd4f31f4"
+name = "a_library_lists_its_concepts_and_papers_by_the_desktops_rules"
+qual = "a_library_lists_its_concepts_and_papers_by_the_desktops_rules"
+hash = "sha256:4d528632615433024143d23f4dd176c9931627a0b171de4bb894f560b330fd12"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."library.rs".function]]
+id = "fn:da7fd8179f3e704a"
+name = "a_zip_without_a_root_is_not_a_library_and_paths_follow_the_root"
+qual = "a_zip_without_a_root_is_not_a_library_and_paths_follow_the_root"
+hash = "sha256:782bd4a39febf6ca1de63376311a5d787dce7c087e36cda68a6b3bbee47035b6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."library.rs".function]]
+id = "fn:7698cbaa469a56dc"
+name = "collect_tree"
+qual = "collect_tree"
+hash = "sha256:89cf9f665f15850c53d85b804b6587a9325bd136e7124f2b5496b7dc5640ad4a"
+doc_hash = "sha256:3d664b5d833318008a090eb9caa5eabd0a170e42d219e3da88953ea364f311e8"
+
+[[module."library.rs".function]]
+id = "fn:b80a804958cb1b5b"
+name = "entity_at"
+qual = "entity_at"
+hash = "sha256:ec80f73e765b54603a150a971cf2e57f242bcf12b40dd31b73170ecc9fc3be4f"
+doc_hash = "sha256:296021c680350588a8054ef723c7a5acc844481ab4380bb991b1a8cc5faba1a4"
+
+[[module."library.rs".function]]
+id = "fn:e43a50ee3cc92764"
+name = "put"
+qual = "put"
+hash = "sha256:df2a6399f7008b875151cc025064b7b9c8c62639cd80faac4c1f8a900b9df8ab"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."library.rs".function]]
+id = "fn:fa8af50897c8e374"
+name = "toml_of"
+qual = "toml_of"
+hash = "sha256:902a5de4311f8be83e264f1c56531ebecd1c451bbec07a50fc53c421efa33a91"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."library.rs".function]]
+id = "fn:00cc660330f4e4ad"
+name = "trim_slashes"
+qual = "trim_slashes"
+hash = "sha256:e18377d683e55a8cf5472f72b6a3d9a0752883441cd8ca93c30636ec6bc87e2b"
+doc_hash = "sha256:65e2fef950632e0ff02648f2c7adc06a58b4539b7c546a418135870979206bc3"
+
+[[module."library.rs".function]]
+id = "fn:02c36e95db27ba08"
+name = "under"
+qual = "under"
+hash = "sha256:f01fc2ca030970d14e769e7c750794046a77f455150e3171003b0f6ece64c929"
+doc_hash = "sha256:5438572676dfa1c7905214f1652d60e65f4b1cd281e7ef713ba46dc12b64f412"
+
+[module."node_id.rs"]
+path = "crate::node_id"
+
+[[module."node_id.rs".function]]
+id = "fn:f3e3b6ad508fa3a1"
+name = "EntryKind"
+qual = "EntryKind"
+item = "type"
+shape = "enum"
+hash = "sha256:362c8d9b1e0f43bb01555cb3bd6ab7a434f2ab82171f38932a5a4cece15ead76"
+doc_hash = "sha256:9c61636ae6fdb06d84967a27d5c4b5daf4f1044432b0e96cdb18273a20ca7f6b"
+
+[[module."node_id.rs".function]]
+id = "fn:703066f56185c2ee"
+name = "as_str"
+qual = "EntryKind::as_str"
+hash = "sha256:2b38f8880567ade76c5f8076a5e74c78d7c16339a722bd08596392495fda5b1c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."node_id.rs".function]]
+id = "fn:adfcc4c2d814611a"
+name = "parse"
+qual = "EntryKind::parse"
+hash = "sha256:094a93ecd74eedab04851c1e9ee0375477668647a1843dc45f7a6c3ce1353049"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."node_id.rs".function]]
+id = "fn:34840c608fc34686"
+name = "Namespace"
+qual = "Namespace"
+item = "type"
+shape = "enum"
+hash = "sha256:e70d18b597fe04cb1a9df17f83c83a9c1e2111bac928451027eb6fb3f3fefdcf"
+doc_hash = "sha256:10519858b649f0fed8987dd9918e34e4d3122676d52ecfe6300811051883b54e"
+
+[[module."node_id.rs".function]]
+id = "fn:0abe8cf37b5a5bc7"
+name = "as_str"
+qual = "Namespace::as_str"
+hash = "sha256:7ed413bcfc57639ed40512695d5a97de84542f1d56ce02c3493b3e0967de4f51"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."node_id.rs".function]]
+id = "fn:9d349fd8e43e7c60"
+name = "parse"
+qual = "Namespace::parse"
+hash = "sha256:1eb3413b6e0e6aa151ec4780b9b95b8347a870cb25da7f74ae592005d1cb74e1"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."node_id.rs".function]]
+id = "fn:9e95e2aa8833e447"
+name = "NodeId"
+qual = "NodeId"
+item = "type"
+shape = "struct"
+hash = "sha256:161b6e43b1312eab51debdebf87379345a2298f4344901be58c46a24e97c8e84"
+doc_hash = "sha256:cd97ecd4b83ced9aea96d1c154eeacd43740712523f75ba6fdc81ec1229b07d2"
+
+[[module."node_id.rs".function]]
+id = "fn:2fe699296a7a465a"
+name = "concept"
+qual = "NodeId::concept"
+hash = "sha256:135f2b8b77c0bad095257b2018b8b2ef1528d57684a5b2ef349bacc1875e5cf9"
+doc_hash = "sha256:4139cabec337b09689a021eda6f40d1100899c53d2156ed2f9b9310eee8c287a"
+
+[[module."node_id.rs".function]]
+id = "fn:d9d9b2a4e1171dce"
+name = "fmt"
+qual = "NodeId::fmt"
+hash = "sha256:f5ce156f865a568fe2377eebc8aac59641541c35869f12f953950dc18f87d909"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."node_id.rs".function]]
+id = "fn:240c88f83441b605"
+name = "from_graph_id"
+qual = "NodeId::from_graph_id"
+hash = "sha256:26ef4461a2ad66a9cdae7fa29568ba51777c2afcdbb4c2631410bfefa2eff137"
+doc_hash = "sha256:819a0775acc8776bf0afb49d4fce9637f41b7a59be0dc3d07a2694cea1bd16ff"
+
+[[module."node_id.rs".function]]
+id = "fn:8240c41810904672"
+name = "literature"
+qual = "NodeId::literature"
+hash = "sha256:b2bb8ae6884f711fe8702a2e1ff17bc091b1e8edc5bf83b091120ffe06d21996"
+doc_hash = "sha256:8fa6c1d45bafe62d7ccc3c28a3d8df00da629c46ae1f96c5b48a95c74167de5b"
+
+[[module."node_id.rs".function]]
+id = "fn:f657f9f537f078f6"
+name = "parent_concept"
+qual = "NodeId::parent_concept"
+hash = "sha256:5e5226af4e81acb0163f9cb1b9f472e6d8e10394166962f3bc720e95fc97c270"
+doc_hash = "sha256:b616a17afdd33923e86df0a848f60ce616f4da6e1307ac838afde2ac50c1fba9"
+
+[[module."node_id.rs".function]]
+id = "fn:e68cdd59a55636a0"
+name = "parse"
+qual = "NodeId::parse"
+hash = "sha256:d0e639e24dbc5b158968310931e0ee35cbf12b44c712e20ada9f7c1f0cfc24f0"
+doc_hash = "sha256:76f6a60667b3cf49d9d30384ea2a2a10de43cf5f86faaa49ea8eccb472fb550f"
+
+[[module."node_id.rs".function]]
+id = "fn:ff06f3d554341617"
+name = "NodeIdError"
+qual = "NodeIdError"
+item = "type"
+shape = "enum"
+hash = "sha256:880ae9b8c751b22f893b2c35b22d41eeed7df9dd26d08817c882c323a53fdd71"
+doc_hash = "sha256:85299326d317ce10990db081598f628f27cf8c80a6d4bd0a8c6d19324e2c1406"
+
+[[module."node_id.rs".function]]
+id = "fn:dd94704c663fb3cf"
+name = "fmt"
+qual = "NodeIdError::fmt"
+hash = "sha256:12c723865cfb081ed293e146e731ac1e89932b8b9857bc457e0cf70f2b51a74f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."node_id.rs".function]]
+id = "fn:f9886ed33b9e415b"
+name = "a_concept_knows_its_parent"
+qual = "a_concept_knows_its_parent"
+hash = "sha256:b8b24733f48a5780fd99f54d61354e8c88612e67afd8e7c1018a9c6b7b542b61"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."node_id.rs".function]]
+id = "fn:247aeb6f1629286a"
+name = "every_form_round_trips"
+qual = "every_form_round_trips"
+hash = "sha256:030cb98d38a8729f7dbe5a2fce285bdf91020fafa542d075217704a5de4b7719"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."node_id.rs".function]]
+id = "fn:5f0aecf5d14de075"
+name = "graph_ids_read_into_the_library_namespace"
+qual = "graph_ids_read_into_the_library_namespace"
+hash = "sha256:0fbf220d858b3e1c791a8ae2df38844e8e5a6c04d512c0fb804aa33bbc67948a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."node_id.rs".function]]
+id = "fn:547fe4bf8ffd16df"
+name = "malformed_strings_are_rejected_with_the_reason"
+qual = "malformed_strings_are_rejected_with_the_reason"
+hash = "sha256:335fc076a14f151e701d889734d1029b72e0fdf3b6b4809dee724d87f384312e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."node_id.rs".function]]
+id = "fn:b8b05f8c843776b7"
+name = "namespaces_keep_identical_paths_apart"
+qual = "namespaces_keep_identical_paths_apart"
+hash = "sha256:6fb28dc637bf98f5af4fdecfbbbf119a1157e2483107348ed8f68716327f5139"
+doc_hash = "sha256:ce23036e2853b991b7930e496d8c1c002fca0b97b891d158bfbd0ff08ace374f"
+test = true
+
+[[module."node_id.rs".function]]
+id = "fn:575c5076f0579a8b"
+name = "valid_path"
+qual = "valid_path"
+hash = "sha256:8448833ec2ca2858529042f6b7037d655840048bfa72668e69ff455d4393a671"
+doc_hash = "sha256:00266ddb502d6ae95407905ae573d59a4c677a6b52b9eebe6b8ebd2e64885f03"
+
+[module."workspace.rs"]
+path = "crate::workspace"
+
+[[module."workspace.rs".function]]
+id = "fn:095969a50231991b"
+name = "BinaryChange"
+qual = "BinaryChange"
+item = "type"
+shape = "struct"
+hash = "sha256:39fff581d355ac7fc561ed16666c6858ea38168f68c23d923a0ca78be49c0024"
+doc_hash = "sha256:59607da4b9857e16e3d42bf53cda31fd5e160c0face133f4dc56ae5f2881b54e"
+
+[[module."workspace.rs".function]]
+id = "fn:6f2f4a8da5443579"
+name = "ChangeSet"
+qual = "ChangeSet"
+item = "type"
+shape = "struct"
+hash = "sha256:de46136ebfddb179d0f3158c1ea36f068cbda19229f8245435310e650adb9895"
+doc_hash = "sha256:3e667b42fc349a7435def0d498c418792b3392dc6ed5c7afad8559aa055cae90"
+
+[[module."workspace.rs".function]]
+id = "fn:5d8d3f9f6da58be5"
+name = "is_empty"
+qual = "ChangeSet::is_empty"
+hash = "sha256:d367d71bef1c223349a20efd658ddf0edfa29d6d6ffffc7fd8589689bd759322"
+doc_hash = "sha256:23fc4ec4cb1f787edcf02a9ec1ad2b871c442d3b3e61becba828b96df81a55e3"
+
+[[module."workspace.rs".function]]
+id = "fn:ac940ad5a0eb08bd"
+name = "of"
+qual = "ChangeSet::of"
+hash = "sha256:c1d75facff81c5bb8856e396aa468ec2df216a7c2a3a96c78c83bf3d5cd9c4ca"
+doc_hash = "sha256:2b4523f6e4ee952dc3893a4767fada51407578aa42b8ce021bb2c88493124203"
+
+[[module."workspace.rs".function]]
+id = "fn:5e58b3884207a8d5"
+name = "DeleteChange"
+qual = "DeleteChange"
+item = "type"
+shape = "struct"
+hash = "sha256:8b3f5c0a2708083a134bec076d0c549623a444bfeca997b3ceaeca69967cfed0"
+doc_hash = "sha256:971e53a528290dd11f38a305c193ea28d9a3e885dca7eaf22bf4d20b45d5d334"
+
+[[module."workspace.rs".function]]
+id = "fn:194b648f10d88aa9"
+name = "DocKey"
+qual = "DocKey"
+item = "type"
+shape = "enum"
+hash = "sha256:635d034d0361661e0716fd5e1c20d153761750a83a4a0dac447f65b745c55c23"
+doc_hash = "sha256:be308311da61f3562bbcaa5335233b1fd99b228a2e86325547d63a053ff97999"
+
+[[module."workspace.rs".function]]
+id = "fn:ffb27c0edd1f0c05"
+name = "FileChange"
+qual = "FileChange"
+item = "type"
+shape = "struct"
+hash = "sha256:ea8ffb8fca3b5c0dc9de8cbc21ea831415797cb9a2b292133b939ce147cc30a8"
+doc_hash = "sha256:97a8f881ebbd2248eaac4c60f084bd23ad6780d9ee7ba107f6482dbef7ba0507"
+
+[[module."workspace.rs".function]]
+id = "fn:b81a54d5520030d5"
+name = "ResearchWorkspace"
+qual = "ResearchWorkspace"
+item = "type"
+shape = "struct"
+hash = "sha256:63148bf77ced3f6dc5ad2fd2b0bf4dc2c1194f8e29859cc5969bd05c20277379"
+doc_hash = "sha256:6ff0747e7c8c9624ad5d472efdc87a4b2803c085cb27435c93fda4305dbd193c"
+
+[[module."workspace.rs".function]]
+id = "fn:eeae3898ce76b3b0"
+name = "document"
+qual = "ResearchWorkspace::document"
+hash = "sha256:2bf693ad00da505116d16ab080c0ac2e016e0e79be97d204ead78fe62c92bb10"
+doc_hash = "sha256:d63732b48f621a11043442d44c54cbb6c662ecdafacca45ea321f02acc35478c"
+
+[[module."workspace.rs".function]]
+id = "fn:69ac129a2e4e6552"
+name = "insert"
+qual = "ResearchWorkspace::insert"
+hash = "sha256:ddf4bb7151533f509c6c48ea982145e7fc5f164731a2622eed9ff18183454d3a"
+doc_hash = "sha256:8f4686ab73435d073adb16d3883b0a500323b0338c99e4c337c82ca72f64deb9"
+
+[[module."workspace.rs".function]]
+id = "fn:44a3c8fda1cfdc42"
+name = "keys"
+qual = "ResearchWorkspace::keys"
+hash = "sha256:2c1d0a115d19361da020030169058321dbb11d175e0e013f78303c1b4edad6e7"
+doc_hash = "sha256:6dc0eeb395d00d0566d44f49401c0bee10efb4c32f36d001c08d3f74d6cf8686"
+
+[[module."workspace.rs".function]]
+id = "fn:d773ffdec36bbf9e"
+name = "new"
+qual = "ResearchWorkspace::new"
+hash = "sha256:547ab483cf3130a6dcc1bf0cafce3a03336ebd889e78a86bab7b18ac945b75a8"
+doc_hash = "sha256:7423cabf893e2aad1bbc262bf0e3e20a8e5d56ff7b3a9b54491cedea9bc9c909"
+
+[[module."workspace.rs".function]]
+id = "fn:2f7cfe32818b656f"
+name = "record_persisted"
+qual = "ResearchWorkspace::record_persisted"
+hash = "sha256:5e050a47c52a1f81fc666ca4c5e48c9fc603931e7b70b668fb4c07ed13e6ad4c"
+doc_hash = "sha256:61c916fc8236c203c147fb712e52bfcddaeb1c0eb4fbec5e360687ac34ca8bf4"
+
+[[module."workspace.rs".function]]
+id = "fn:e95b80c6a1559dd9"
+name = "slot"
+qual = "ResearchWorkspace::slot"
+hash = "sha256:03bcc01a2f4e3e8df3d037c48e58563d6e6aaebf1f21af4664a897f60745432f"
+doc_hash = "sha256:8f3a95d316adc8da7af22662b892ec09f683a17f5b85b6dbbc5fc4217e5a986b"
+
+[[module."workspace.rs".function]]
+id = "fn:92b5e1f2e71b033f"
+name = "stage"
+qual = "ResearchWorkspace::stage"
+hash = "sha256:a331ce0d5c6534b2294010a4346dfc757321759ec681d0ad31090b707ef234da"
+doc_hash = "sha256:432873f1c0be49795e0358c37926daef8be59846b44adc7031776982e5e24d77"
+
+[[module."workspace.rs".function]]
+id = "fn:b608064f8f46498e"
+name = "Slot"
+qual = "Slot"
+item = "type"
+shape = "enum"
+hash = "sha256:340a52593f5d456a31de13d5167f28929730a62e7b969f6d4430ae6bb27b86ef"
+doc_hash = "sha256:19a3979840dfc8c6610773ce747564afca69736cbf5e229eb0c5962f63203ee0"
+
+[[module."workspace.rs".function]]
+id = "fn:c994c41d36ba4512"
+name = "a_workspace_stages_and_records_changes"
+qual = "a_workspace_stages_and_records_changes"
+hash = "sha256:ede574deb184615158ad910fbdf18b008c0fb7a6e363b72a42ccf3b65f45411e"
+doc_hash = "sha256:b9fb7d62511f8ac8bee20edc373b4841c631b0a42d90963d9a1eaa434a0e62e4"
+test = true
+
+[test_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
+    "#13",
+    "#14",
+    "#15",
+]
+failed = []
+
+[targeted_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "targeted"
+passed = []
+failed = []

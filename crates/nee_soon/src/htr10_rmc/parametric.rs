@@ -309,7 +309,7 @@ impl ParametricStudy {
             materials
                 .get_mut(*slot)
                 .ok_or_else(|| Htr10DataError::InvalidConfig(format!("no zoned material slot {slot}")))?
-                .temperature = tk;
+                .temperature_kelvin = tk;
         }
         let entries = split_by_temperature(&mut materials, layout.len());
         let jobs = layout.tempered_jobs(&entries);
@@ -654,7 +654,7 @@ mod tests {
         for (slot, m) in plan.materials.iter().enumerate() {
             let r = &record[mat::composition_of(slot)];
             assert_eq!(format!("{:?}", m.components), format!("{:?}", r.components), "slot {slot}");
-            assert_eq!(m.temperature, r.temperature, "slot {slot}");
+            assert_eq!(m.temperature_kelvin, r.temperature_kelvin, "slot {slot}");
         }
     }
 
@@ -729,8 +729,8 @@ mod tests {
         let plan = study.plan_with_slot_temperatures(&[(mat::GRAPHITE, k(900.0))]).expect("plan");
         for (slot, (a, b)) in plan.materials.iter().zip(&base.materials).enumerate() {
             let want = if slot == mat::GRAPHITE { 900.0 } else { 300.15 };
-            assert_eq!(a.temperature, want, "slot {slot}");
-            assert_eq!(b.temperature, 300.15);
+            assert_eq!(a.temperature_kelvin, want, "slot {slot}");
+            assert_eq!(b.temperature_kelvin, 300.15);
         }
         assert!(plan.entries.len() > base.entries.len());
         assert!(plan.jobs.iter().any(|j| j.kelvin() == 900.0));
@@ -752,7 +752,7 @@ mod tests {
             let s = ParametricStudy { temperatures: c.temperatures, ..ParametricStudy::default() };
             let plan = s.plan_with_slot_temperatures(&c.slots).expect("plan");
             let hot: Vec<usize> =
-                (0..mat::ZONED_COUNT).filter(|x| plan.materials[*x].temperature != 600.0).collect();
+                (0..mat::ZONED_COUNT).filter(|x| plan.materials[*x].temperature_kelvin != 600.0).collect();
             let expect: Vec<usize> = match c.name {
                 "BASE" => vec![],
                 "FUEL-GRAPHITE" => vec![mat::GRAPHITE],
@@ -766,7 +766,7 @@ mod tests {
             };
             assert!(!expect.is_empty() || c.name == "BASE", "{}", c.name);
             assert_eq!(hot, expect, "{}", c.name);
-            assert!(hot.iter().all(|x| plan.materials[*x].temperature == 1000.0), "{}", c.name);
+            assert!(hot.iter().all(|x| plan.materials[*x].temperature_kelvin == 1000.0), "{}", c.name);
         }
     }
 

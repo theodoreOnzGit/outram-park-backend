@@ -1,0 +1,8 @@
+R,:agents:NullRegion,0,-1
+I,:agents:NullInst,0,-1
+S,:cycamore:Source,0,-1
+X,:cycamore:Separations,0,-1
+A,:cycamore:Sink,0,-1
+B,:cycamore:Sink,0,-1
+C,:cycamore:Sink,0,-1
+KW,:cycamore:Sink,0,-1

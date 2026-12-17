@@ -2,6 +2,16 @@ schema_version = 1
 kind = "code_folder"
 crate = "outram-park-digital-twin-engine"
 dir = "crates/outram-park-digital-twin-engine/src/msre"
+test_ids = [
+    "crates/outram-park-digital-twin-engine/src/ebr2/web.rs::the_engine_runs_the_session",
+    "crates/outram-park-digital-twin-engine/src/msre/design.rs::the_design_point_is_the_cited_one",
+    "crates/outram-park-digital-twin-engine/src/msre/design.rs::the_tuas_fuel_salt_and_tm1070_lumps_agree_on_the_heat_capacity_rate",
+    "crates/outram-park-digital-twin-engine/src/msre/pumps.rs::the_inertial_schedule_is_tampines_coastdown",
+    "crates/outram-park-digital-twin-engine/src/msre/pumps.rs::the_schedules_reproduce_their_tables",
+    "crates/outram-park-digital-twin-engine/src/msre/twin/tests.rs::the_split_is_the_k_eff_tabs",
+    "crates/outram-park-digital-twin-engine/src/msre/web/engine.rs::a_bad_command_is_an_error_event",
+    "crates/outram-park-digital-twin-engine/src/msre/web/engine.rs::a_freeze_is_posted_once_and_a_thaw_restarts_the_plant",
+]
 
 [module."circulation.rs"]
 path = "crate::msre::circulation"
@@ -1865,3 +1875,33 @@ name = "quick_split"
 qual = "quick_split"
 hash = "sha256:5327c5ebe565e7e74ef0f531c42ea2e5a7bd2617ae86c72491aaa31b2bc7329c"
 doc_hash = "sha256:35e51a86be1f2235ce82302e8dedd59903511ecb609a2299529d79fa09b2ed51"
+
+[test_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "full"
+passed = [
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+]
+failed = []
+
+[targeted_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "targeted"
+passed = [
+    "#0",
+    "#5",
+    "#6",
+    "#7",
+]
+failed = []
+targets = [
+    "#0",
+    "#5",
+    "#6",
+    "#7",
+]

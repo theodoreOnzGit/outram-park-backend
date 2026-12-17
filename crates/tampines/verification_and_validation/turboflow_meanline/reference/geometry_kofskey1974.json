@@ -1,0 +1,257 @@
+{
+ "environment": {
+  "coolprop": "6.8.0",
+  "coolprop_git": "442e8bd29867b11b9a5d8b6bbba7b7dcf35d2a03",
+  "numpy": "1.26.4",
+  "platform": "Linux-6.18.44-fc-v1098-x86_64-with-glibc2.39",
+  "python": "3.11.18",
+  "scipy": "1.17.1",
+  "turboflow_commit": "cd4b28b"
+ },
+ "full": {
+  "A_in": [
+   0.025959891158482004,
+   0.026221742906158717
+  ],
+  "A_out": [
+   0.025959891158482004,
+   0.02765908437702912
+  ],
+  "A_throat": [
+   0.009617086740171721,
+   0.015623432701579143
+  ],
+  "aspect_ratio": [
+   1.7612006179651292,
+   2.2902854638102026
+  ],
+  "axial_chord": [
+   0.019000081716803584,
+   0.017570087064029665
+  ],
+  "cascade_type": [
+   "stator",
+   "rotor"
+  ],
+  "chord": [
+   0.022655,
+   0.018251
+  ],
+  "flaring_angle": [
+   0.0,
+   4.555752848815777
+  ],
+  "gauging_angle": [
+   68.2560450793585,
+   -55.607625027062475
+  ],
+  "height": [
+   0.039900000000000005,
+   0.041800000000000004
+  ],
+  "height_in": [
+   0.039900000000000005,
+   0.040400000000000005
+  ],
+  "height_out": [
+   0.039900000000000005,
+   0.0432
+  ],
+  "height_throat": [
+   0.039900000000000005,
+   0.04273333333333333
+  ],
+  "hub_tip_ratio_in": [
+   0.6769230769230768,
+   0.6728744939271255
+  ],
+  "hub_tip_ratio_out": [
+   0.6769230769230768,
+   0.6502024291497975
+  ],
+  "hub_tip_ratio_throat": [
+   0.6769230769230768,
+   0.6539811066126856
+  ],
+  "leading_edge_angle": [
+   0.0,
+   23.2
+  ],
+  "leading_edge_diameter": [
+   0.00162,
+   0.00162
+  ],
+  "leading_edge_diameter_chord_ratio": [
+   0.07150739351136613,
+   0.08876225960221357
+  ],
+  "leading_edge_wedge_angle": [
+   50.0,
+   50.0
+  ],
+  "maximum_thickness": [
+   0.003529,
+   0.002071
+  ],
+  "maximum_thickness_chord_ratio": [
+   0.15577135290222907,
+   0.11347323434332365
+  ],
+  "number_of_cascades": 2,
+  "number_of_stages": 1,
+  "opening": [
+   0.00702468,
+   0.0065
+  ],
+  "pitch": [
+   0.01896207585,
+   0.01140909091
+  ],
+  "pitch_chord_ratio": [
+   0.8369929750606929,
+   0.6251214130732562
+  ],
+  "radius_hub_in": [
+   0.0836,
+   0.0831
+  ],
+  "radius_hub_out": [
+   0.0836,
+   0.0803
+  ],
+  "radius_hub_throat": [
+   0.0836,
+   0.08076666666666667
+  ],
+  "radius_mean_in": [
+   0.10355,
+   0.1033
+  ],
+  "radius_mean_out": [
+   0.10355,
+   0.10189999999999999
+  ],
+  "radius_mean_throat": [
+   0.10355,
+   0.10213333333333333
+  ],
+  "radius_shroud_in": [
+   0.1235,
+   0.12378
+  ],
+  "radius_shroud_out": [
+   0.1235,
+   0.12378
+  ],
+  "radius_shroud_throat": [
+   0.1235,
+   0.12378
+  ],
+  "radius_tip_in": [
+   0.1235,
+   0.1235
+  ],
+  "radius_tip_out": [
+   0.1235,
+   0.1235
+  ],
+  "radius_tip_throat": [
+   0.1235,
+   0.1235
+  ],
+  "solidity": [
+   1.194753157787838,
+   1.5996892429004232
+  ],
+  "stagger_angle": [
+   33.0,
+   -15.7
+  ],
+  "throat_location_fraction": [
+   0.8333333333333334,
+   0.8333333333333334
+  ],
+  "tip_clearance": [
+   0.0,
+   0.00028
+  ],
+  "tip_clearance_height_ratio": [
+   0.0,
+   0.006698564593301435
+  ],
+  "trailing_edge_thickness": [
+   0.0005,
+   0.0005
+  ],
+  "trailing_edge_thickness_opening_ratio": [
+   0.07117761947875206,
+   0.07692307692307693
+  ]
+ },
+ "input": {
+  "cascade_type": [
+   "stator",
+   "rotor"
+  ],
+  "chord": [
+   0.022655,
+   0.018251
+  ],
+  "leading_edge_angle": [
+   0.0,
+   23.2
+  ],
+  "leading_edge_diameter": [
+   0.00162,
+   0.00162
+  ],
+  "leading_edge_wedge_angle": [
+   50.0,
+   50.0
+  ],
+  "maximum_thickness": [
+   0.003529,
+   0.002071
+  ],
+  "opening": [
+   0.00702468,
+   0.0065
+  ],
+  "pitch": [
+   0.01896207585,
+   0.01140909091
+  ],
+  "radius_hub_in": [
+   0.0836,
+   0.0831
+  ],
+  "radius_hub_out": [
+   0.0836,
+   0.0803
+  ],
+  "radius_tip_in": [
+   0.1235,
+   0.1235
+  ],
+  "radius_tip_out": [
+   0.1235,
+   0.1235
+  ],
+  "stagger_angle": [
+   33.0,
+   -15.7
+  ],
+  "throat_location_fraction": [
+   0.8333333333333334,
+   0.8333333333333334
+  ],
+  "tip_clearance": [
+   0.0,
+   0.00028
+  ],
+  "trailing_edge_thickness": [
+   0.0005,
+   0.0005
+  ]
+ }
+}

@@ -172,7 +172,7 @@ mod tests {
     fn the_selector_applies_only_what_exists() {
         assert_eq!(CoefficientSet::default(), CoefficientSet::Cited);
         assert!(CoefficientSet::Cited.available());
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         let before = plant.kinetics.temperature_coefficients();
         CoefficientSet::Cited.apply(&mut plant).expect("cited");
         assert_eq!(plant.kinetics.temperature_coefficients(), before);
@@ -191,7 +191,7 @@ mod tests {
     #[test]
     fn the_tab_shows_the_values_the_plant_uses() {
         use uom::si::temperature_coefficient::per_kelvin;
-        let plant = HtgrPlant::new();
+        let plant = HtgrPlant::new_one_node();
         let (f, m) = plant.kinetics.temperature_coefficients();
         let (cf, cm, cw) = CoefficientSet::Cited.values().expect("cited");
         assert_eq!((cf, cm, cw), (f.get::<per_kelvin>(), m.get::<per_kelvin>(), plant.bank_worth_dk_k()));
@@ -209,7 +209,7 @@ mod tests {
         assert!((m * 1e5 + 16.573).abs() < 5e-3, "{m}");
         assert!((w - 0.22485).abs() < 5e-5, "{w}");
         assert!(CoefficientSet::MonteCarloPouredBed.available());
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         CoefficientSet::MonteCarloPouredBed.apply(&mut plant).expect("poured bed");
         let (pf, pm) = plant.kinetics.temperature_coefficients();
         assert_eq!((pf.get::<per_kelvin>(), pm.get::<per_kelvin>(), plant.bank_worth_dk_k()), (f, m, w));
@@ -228,7 +228,7 @@ mod tests {
         assert_eq!(set.values(), Some((m.fuel, m.moderator, m.worth)));
         assert!(set.source().contains("rods-out"), "{}", set.source());
         assert!(CoefficientSet::Measured(MeasuredSet { worth_measured: false, ..m }).source().contains("record's (gh:#1763)"));
-        let mut plant = HtgrPlant::new();
+        let mut plant = HtgrPlant::new_one_node();
         set.apply(&mut plant).expect("measured");
         let (pf, pm) = plant.kinetics.temperature_coefficients();
         assert_eq!((pf.get::<per_kelvin>(), pm.get::<per_kelvin>(), plant.bank_worth_dk_k()), (m.fuel, m.moderator, m.worth));

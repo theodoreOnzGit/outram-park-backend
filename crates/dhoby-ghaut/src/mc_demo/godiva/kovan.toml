@@ -2,6 +2,7 @@ schema_version = 1
 kind = "code_folder"
 crate = "dhoby-ghaut"
 dir = "crates/dhoby-ghaut/src/mc_demo/godiva"
+test_ids = ["crates/dhoby-ghaut/src/mc_demo/tests.rs::the_godiva_keff_run_counts_close_and_crosses_the_worker_boundary"]
 
 [module."mod.rs"]
 path = "crate::mc_demo::godiva"
@@ -407,3 +408,18 @@ name = "sphere_box"
 qual = "sphere_box"
 hash = "sha256:4e561d850407b6ca2641dc51c9712629235d9a1a929e63fbcc34fcc45a3e9671"
 doc_hash = "sha256:c9a256d0a2071eced33ae584a9dd445597b92bbf5f235f74e5e3d6100d49c888"
+
+[test_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "full"
+passed = []
+failed = []
+
+[targeted_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "targeted"
+passed = ["#0"]
+failed = []
+targets = ["#0"]

@@ -39,6 +39,9 @@
 //! gesture rather than a toolbar of separate tools: draw a box anywhere on
 //! the page, right-click it, and pick what it becomes —
 //! **Annotate** (a free-text note), **Digitise graph**, or **Read table**.
+//! Since 2026-12-16 (#2104) all three open the same annotation form
+//! ([`AnnotatePurpose`]): Title and "This is important for…", then the
+//! note, or on to the digitiser, which links what it saves.
 //! Right-clicking an *already-saved* annotation box instead offers
 //! **Edit**/**Delete**. [`AnnotationTool`] is `None` — the "Pan" tool:
 //! drag the page to scroll, arrow keys nudge the view, plus zoom and
@@ -127,6 +130,15 @@
 //! `DigitisedGraph` to a digitiser re-crop. This is deliberately **one**
 //! menu, not five (op-30um.6's stated anti-goal).
 //!
+//! **Edit connections…** opens the "Connections" window: one row per
+//! connection with its relation kind, **Go to** (since 2026-12-17: the
+//! concept on the Mindmap, or the paper, or the annotation in its paper,
+//! through the app's own routes, [`ConnectionGoTo`]) and **Delete**, which
+//! asks first since 2026-12-17 ([`ConnectionPopup::ConfirmDeleteConnection`]); the
+//! other end is named for a reader ("Concept: TRISO fuel"), its stored id
+//! in the tooltip. The window uses the shared type scale (16 pt text,
+//! 40 pt buttons).
+//!
 //! The entry list itself — which buttons appear, in what order, enabled or
 //! not, and what each does when clicked — is [`saved_artifact_menu_entries`],
 //! a plain function from `(ArtifactKind, bool)` to `Vec<MenuEntry>` with no
@@ -139,6 +151,7 @@
 //! graph-walking, relation deletion, or partial write ever happens in the
 //! egui layer itself — a cancelled dialog leaves everything untouched.
 
+use crate::entity::EntityFiles as _;
 use std::collections::HashMap;
 
 use eframe::egui::{self, Color32, ColorImage, Pos2, Rect, Sense, Stroke};
@@ -161,14 +174,19 @@ use crate::digitiser::raster::{PlotRaster, Quarter};
 use crate::entity::Classification;
 use crate::graph::artifact_node;
 use crate::index::KnowledgeIndex;
-use crate::relation::{self, RelationKind};
+use crate::relation;
+use crate::relation::RelationKind;
 use crate::root::KovanRoot;
 use crate::session::PaperSession;
 
 use super::csv_preview::draw_csv_preview;
+use super::theme;
 use super::kvim_editor::{
     CompletionSource, {EditorSignal, KvimEditorState},
 };
+mod parts;
+mod relation_choice;
+
 use super::page_canvas::PageView;
 use super::pdf_search::{SearchHit, TextSearchWorker};
 
@@ -251,6 +269,13 @@ struct Annotation {
 }
 
 impl Annotation {
+    /// This annotation's key in [`PdfReaderState::annotation_titles`]
+    /// (#2104): its page, creation time and corner, which an index shift
+    /// (a delete) does not change.
+    fn title_key(&self, page: usize) -> (usize, String, u32, u32) {
+        (page, self.created_at.clone(), self.min.x.to_bits(), self.min.y.to_bits())
+    }
+
     fn contains(&self, p: Pos2) -> bool {
         p.x >= self.min.x && p.x <= self.max.x && p.y >= self.min.y && p.y <= self.max.y
     }
@@ -300,19 +325,16 @@ struct ContextMenu {
 #[derive(Debug, Clone)]
 enum ConnectionPopup {
     /// "Add connection..." — a fuzzy target picker (backed by
-    /// [`library_candidates`]) plus a fuzzy [`RelationKind`] picker.
+    /// [`library_candidates`]) whose rows offer Supports, Contradicts and
+    /// "more…" (#2093, see [`relation_choice`]).
     Add {
         source: String,
         query: String,
-        kind: RelationKind,
-        /// What is typed in the relation-kind picker. Separate from `query`,
-        /// which searches the *target*: the two searches are independent.
-        kind_query: String,
     },
     /// "Edit connections..." / "Delete connection..." — both open the same
     /// view of every [`relation::UserRelation`] touching `node`
-    /// ([`relation::connections`]), each row offering a kind-cycle button
-    /// and a Delete button; the two menu entries are two doors into one
+    /// ([`relation::connections`]), each row offering a grouped kind
+    /// dropdown (#2094) and a Delete button; the two menu entries are two doors into one
     /// management view rather than two separate dialogs.
     Manage { node: String },
     /// "Delete annotation..." confirm — the maintainer's own wording,
@@ -323,6 +345,102 @@ enum ConnectionPopup {
         citekey: String,
         artifact_id: String,
     },
+    /// A connection's **Delete** in [`ConnectionPopup::Manage`] asks first
+    /// (2026-12-17, maintainer: "add the confirmation window"; KOVAN UI
+    /// rule 5, destructive operations keep an explicit confirmation).
+    /// **Delete** removes `relation_id` once and returns to the
+    /// Connections window of `node`; **Cancel** returns there and writes
+    /// nothing. `label` is the other end as the row showed it.
+    ConfirmDeleteConnection {
+        node: String,
+        relation_id: String,
+        label: String,
+    },
+}
+
+/// The annotation form's "This is important for…" (#2104): the reader's
+/// fuzzy finder ([`library_candidates`], concepts first, as in Add
+/// connection) to pick a concept, paper or artifact; **Create concept**
+/// when none fits; and the relation kind, chosen by the researcher from
+/// the grouped dropdown. Leaving it empty keeps the annotation unlinked.
+/// Returns a concept created this frame, `(node, label)`, or why it could
+/// not be.
+///
+/// GUI drawing code, exempt from the reaching-test rule; the pick, the
+/// link and the concept it writes are tested through
+/// [`AnnotateEditor::link`], [`create_concept`] and the reader's save.
+fn important_for_ui(
+    ui: &mut egui::Ui,
+    editor: &mut AnnotateEditor,
+    root_index: Option<(&KovanRoot, &KnowledgeIndex)>,
+) -> Option<Result<(String, String), String>> {
+    let mut created = None;
+    ui.label(theme::prominent("This is important for…"));
+    match editor.important_for.clone() {
+        Some((_, label)) => {
+            ui.add(egui::Label::new(egui::RichText::new(&label).strong().size(theme::type_scale::BODY)).wrap());
+            // A combo box does not wrap: the relation has its own line.
+            ui.horizontal_wrapped(|ui| {
+                ui.label("as");
+                if let Some(k) = relation_choice::grouped_kind_choice_ui(ui, "annotate-important", editor.important_kind) {
+                    editor.important_kind = Some(k);
+                }
+                if theme::icon_button(ui, theme::Icon::Remove, "Leave this annotation unlinked").clicked() {
+                    editor.important_for = None;
+                    editor.important_kind = None;
+                }
+            });
+        }
+        None => {
+            let Some((root, index)) = root_index else {
+                ui.weak("Open a Kovan folder to link this annotation; it can stay unlinked.");
+                return None;
+            };
+            ui.add(
+                egui::TextEdit::singleline(&mut editor.important_query)
+                    .hint_text("a concept, paper or artifact (optional)")
+                    .font(egui::FontId::proportional(theme::type_scale::BODY))
+                    .desired_width(f32::INFINITY),
+            );
+            let query = editor.important_query.trim().to_string();
+            if !query.is_empty() {
+                let candidates = relation_choice::shortlist(library_candidates(root, index, &query, &[]), &query);
+                for c in candidates.iter().take(6) {
+                    let text = format!("{} — {}", c.candidate.label, c.candidate.detail);
+                    if ui.add(egui::Button::new(egui::RichText::new(text).size(theme::type_scale::BODY)).wrap()).clicked() {
+                        editor.important_for = Some((c.node.clone(), c.candidate.label.clone()));
+                    }
+                }
+                if ui
+                    .add(theme::button(format!("Create concept \u{201c}{query}\u{201d}")))
+                    .on_hover_text("Add a new concept to your Concept Map and link this annotation to it, without leaving the reader")
+                    .clicked()
+                {
+                    created = Some(create_concept(root, index, &query));
+                }
+            }
+        }
+    }
+    created
+}
+
+/// Create a top-level concept named `name` (#2104, "Create Concept"), the
+/// Mindmap's own way ([`crate::mindmap::create_subtopic`]), and return its
+/// node and name. A concept already at that path is reused, never
+/// overwritten.
+fn create_concept(root: &KovanRoot, index: &KnowledgeIndex, name: &str) -> Result<(String, String), String> {
+    let slug = crate::classify::slugify(name);
+    if slug.is_empty() {
+        return Err("a concept name needs letters or digits".to_string());
+    }
+    let node = crate::graph::collection_node(&slug);
+    if crate::entity::EntityConfig::is_entity(&root.topics_dir().join(&slug)) {
+        return Ok((node, name.trim().to_string()));
+    }
+    match crate::mindmap::create_subtopic(root, index, "", name.trim(), crate::entity::EntityKind::Topic) {
+        Ok(()) => Ok((node, name.trim().to_string())),
+        Err(e) => Err(format!("could not create the concept: {e}")),
+    }
 }
 
 /// The artifact whose region box is hit at `at`, when several overlap: the
@@ -406,53 +524,6 @@ fn hit_rank(art: &Artifact) -> (f64, u32, f64, f64, f64, f64, &str) {
         ),
         None => (f64::INFINITY, page, 0.0, 0.0, 0.0, 0.0, id),
     }
-}
-
-/// The relation-kind picker: a dropdown whose list is **fuzzy-filtered** by a
-/// search box inside it, like an autocomplete (maintainer, 2026-09-22).
-///
-/// It replaced a single button that cycled [`RelationKind::ALL`] one step per
-/// click. With eight kinds that is up to seven clicks to reach the one you
-/// want, in an order nobody memorises, and the current value is the only one
-/// ever on screen — so you cannot see what the alternatives are. A dropdown
-/// shows them; the search box means you do not have to read all eight.
-///
-/// Ranked through [`crate::fuzzy::fuzzy_score`], the same scorer as the
-/// target search directly beside it and as every other Kovan finder, so the
-/// two halves of this dialog behave identically.
-fn relation_kind_picker(ui: &mut egui::Ui, kind: &mut RelationKind, query: &mut String) {
-    egui::ComboBox::from_id_salt("relation-kind")
-        .selected_text(kind.label())
-        .show_ui(ui, |ui| {
-            ui.add(
-                egui::TextEdit::singleline(query)
-                    .hint_text("filter\u{2026}")
-                    .desired_width(160.0),
-            );
-            let mut ranked: Vec<(i32, RelationKind)> = RelationKind::ALL
-                .into_iter()
-                .filter_map(|k| {
-                    // Match the human label and the wire name both: someone
-                    // who has read a `[relation]` block searches `uses_data`,
-                    // someone who has not searches `uses data`.
-                    let by_label = crate::fuzzy::fuzzy_score(query, k.label());
-                    let by_wire = crate::fuzzy::fuzzy_score(query, k.as_str());
-                    by_label.max(by_wire).map(|s| (s, k))
-                })
-                .collect();
-            // Best first; ties keep `ALL`'s order, since the sort is stable.
-            ranked.sort_by_key(|(score, _)| std::cmp::Reverse(*score));
-            if ranked.is_empty() {
-                ui.weak("no matching kind");
-            }
-            for (_, k) in ranked {
-                if ui.selectable_label(*kind == k, k.label()).clicked() {
-                    *kind = k;
-                    query.clear();
-                    ui.close();
-                }
-            }
-        });
 }
 
 /// What one [`MenuEntry`] does when clicked, for the op-30um.3/.6 saved-
@@ -646,6 +717,18 @@ fn edit_opens_digitiser(kind: ArtifactKind) -> bool {
 /// over the exact box position) — simpler and immune to scroll-coordinate
 /// edge cases than a canvas-anchored popup, at the cost of not visually
 /// hovering right over the box while typing.
+/// What the annotation form is for (#2104): one entry point for a
+/// passage note, a graph to digitise and a table to read.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum AnnotatePurpose {
+    /// A note saved into the paper.
+    Note,
+    /// A figure, cropped and handed to the graph digitiser.
+    Graph,
+    /// A table, cropped and handed to the table reader.
+    Table,
+}
+
 struct AnnotateEditor {
     /// The 0-based page the box is on, fixed when the editor opens. Saving
     /// used the reader's current page instead, which can follow the view to
@@ -666,6 +749,18 @@ struct AnnotateEditor {
     /// `Some(i)` when editing annotation `i` on the current page in place;
     /// `None` for a brand-new annotation.
     editing_existing: Option<usize>,
+    /// The annotation's title (#2104).
+    title: String,
+    /// "This is important for…" (#2104): the fuzzy finder's query.
+    important_query: String,
+    /// What it is important for, once picked: `(node, label)`. `None`
+    /// leaves the annotation unlinked, which is allowed.
+    important_for: Option<(String, String)>,
+    /// How it is important for that, chosen by the researcher (maintainer,
+    /// 2026-12-16: "I should choose the link"); never a default.
+    important_kind: Option<RelationKind>,
+    /// A note, a graph or a table (#2104).
+    purpose: AnnotatePurpose,
 }
 
 impl AnnotateEditor {
@@ -692,6 +787,43 @@ impl AnnotateEditor {
             max,
             kvim,
             editing_existing,
+            title: String::new(),
+            important_query: String::new(),
+            important_for: None,
+            important_kind: None,
+            purpose: AnnotatePurpose::Note,
+        }
+    }
+
+    /// The same form for a graph or a table to digitise (#2104).
+    fn for_purpose(mut self, purpose: AnnotatePurpose) -> Self {
+        self.purpose = purpose;
+        self
+    }
+
+    /// Whether the form can continue to a digitiser: a graph needs its
+    /// figure identifier (op-8ci2), as the old prompt required. `Err`
+    /// says what is missing.
+    fn ready(&self) -> Result<Option<(String, RelationKind)>, &'static str> {
+        if self.purpose == AnnotatePurpose::Graph && self.title.trim().is_empty() {
+            return Err("name the figure first, e.g. \"Figure 4\"");
+        }
+        self.link()
+    }
+
+    /// The same editor with its title filled in (#2104).
+    fn with_title(mut self, title: &str) -> Self {
+        self.title = title.to_string();
+        self
+    }
+
+    /// Whether the editor can save (#2104): a link needs both what it is
+    /// for and how. `Err` says what is missing.
+    fn link(&self) -> Result<Option<(String, RelationKind)>, &'static str> {
+        match (&self.important_for, self.important_kind) {
+            (None, _) => Ok(None),
+            (Some((node, _)), Some(kind)) => Ok(Some((node.clone(), kind))),
+            (Some(_), None) => Err("choose how this is important (the relation) or clear the concept"),
         }
     }
 
@@ -732,15 +864,21 @@ pub struct CropProvenance {
     pub created_at: String,
     pub author: String,
     /// The figure's own identifier/caption in the source document (e.g.
-    /// `"Figure 4"`), as entered in [`PdfReaderState`]'s figure prompt
+    /// `"Figure 4"`), ~~as entered in [`PdfReaderState`]'s figure prompt
     /// (`op-8ci2`) — empty for a "Read table" crop, which has no equivalent
-    /// prompt in this pass.
+    /// prompt in this pass.~~ **CHANGED 2026-12-16 (#2104):** the annotation
+    /// form's Title, required for a graph (`op-8ci2`); for a table, the
+    /// table's name, which the table reader then does not ask again.
     pub figure: String,
     /// Set only when this crop *re-crops* an already-saved digitised
     /// artifact's region (the page-context panel's double-click-to-reopen):
     /// the digitiser's "save into notes" then **replaces** that block
     /// instead of appending a duplicate.
     pub source_artifact_id: Option<String>,
+    /// What the researcher said this figure or table is important for,
+    /// and how, in the annotation form (#2104): `(node, relation)`. The
+    /// digitiser links the saved artifact to it; `None` leaves it unlinked.
+    pub important_for: Option<(String, RelationKind)>,
 }
 
 impl CropProvenance {
@@ -908,16 +1046,65 @@ pub(super) fn relation_other_end<'a>(
     }
 }
 
-/// An in-progress "Digitise graph" crop (`op-8ci2`) waiting on the figure
-/// identifier — asked for immediately after the right-click gesture,
-/// while the user still has the figure in view, rather than leaving the
-/// digitiser's own required `figure*` field blank for them to notice and
-/// fill in later. Rendered as a panel the same way [`AnnotateEditor`] is,
-/// not a canvas-anchored popup — see that type's doc for why.
-struct PendingFigurePrompt {
-    min: Pos2,
-    max: Pos2,
-    figure: String,
+/// Where a connection's other end is, for the Connections window's
+/// **Go to** (maintainer, 2026-12-17: "when i click edit connections, and
+/// see connections, i want to be able to go to the node that is
+/// connected").
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) enum ConnectionGoTo {
+    /// A concept: the Mindmap, on that concept.
+    Concept(crate::node_id::NodeId),
+    /// A paper (or a standard-corpus document): open it.
+    Paper(String),
+    /// An artifact: open its paper, then go to it.
+    Artifact { citekey: String, artifact: String },
+}
+
+/// Where `other` (a connection's other end, as `relation_other_end` gives
+/// it) can be gone to; `None` for a node kovan cannot open.
+///
+/// Reads the graph's node forms (`collection:<path>`, `paper:<citekey>`,
+/// `artifact:<citekey>#<id>`, through Craft Report's
+/// [`super::craft_report::evidence_opens`]) and the typed node ids
+/// (`library:concept/<path>`, `corpus:literature/<id>#<artifact>`).
+pub(super) fn connection_go_to(other: &str) -> Option<ConnectionGoTo> {
+    if let Some(path) = other.strip_prefix("collection:") {
+        return match crate::node_id::NodeId::parse(&format!("library:concept/{path}")) {
+            Ok(id) => Some(ConnectionGoTo::Concept(id)),
+            Err(_) => None,
+        };
+    }
+    if let Some((citekey, artifact)) = super::craft_report::evidence_opens(other) {
+        return Some(match artifact {
+            Some(artifact) => ConnectionGoTo::Artifact { citekey, artifact },
+            None => ConnectionGoTo::Paper(citekey),
+        });
+    }
+    match crate::node_id::NodeId::parse(other) {
+        Ok(id) => match id.kind {
+            crate::node_id::EntryKind::Concept => Some(ConnectionGoTo::Concept(id)),
+            crate::node_id::EntryKind::Literature => Some(match id.artifact {
+                Some(artifact) => ConnectionGoTo::Artifact { citekey: id.path, artifact },
+                None => ConnectionGoTo::Paper(id.path),
+            }),
+        },
+        Err(_) => None,
+    }
+}
+
+/// A connection's other end as a reader names it: a concept by its name,
+/// a paper by its citekey, an annotation by its paper and id; anything else
+/// as stored. The stored id stays in the row's tooltip.
+pub(super) fn connection_label(index: &KnowledgeIndex, other: &str) -> String {
+    match connection_go_to(other) {
+        Some(ConnectionGoTo::Concept(id)) => {
+            let name = index.collections.iter().find(|c| c.path == id.path).map(|c| c.name.clone());
+            format!("Concept: {}", name.unwrap_or(id.path))
+        }
+        Some(ConnectionGoTo::Paper(key)) => format!("Paper: {key}"),
+        Some(ConnectionGoTo::Artifact { citekey, artifact }) => format!("Annotation: {artifact} in {citekey}"),
+        None => other.to_string(),
+    }
 }
 
 /// A completed crop-then-right-click gesture (op-p17q / op-hnhp), returned
@@ -967,7 +1154,7 @@ impl SearchState {
     }
 }
 
-/// A drag on the edited block's region box ([`PdfReaderState::region_drag`]).
+/// A drag on the edited block's region box ([`RegionEdit::region_drag`](parts::RegionEdit::region_drag)).
 /// The live box is recomputed every frame from `start` by
 /// [`super::box_handles::drag_region`], never accumulated.
 #[derive(Debug, Clone)]
@@ -991,9 +1178,17 @@ struct RegionDrag {
 pub struct PdfReaderState {
     /// How many times a document has been opened ([`Self::times_opened`]).
     opened: u32,
-    /// An unreadable block awaiting "Confirm delete" in
-    /// [`Self::malformed_panel`]: its heading's line and text.
-    confirm_remove_block: Option<(usize, String)>,
+    /// The titles of unsaved annotations (#2104), by
+    /// [`Annotation::title_key`]: kept beside [`Annotation`] rather than in
+    /// it, so its shape (and the tests that build one) stay as they are.
+    /// The saved artifact's heading carries the title.
+    annotation_titles: HashMap<(usize, String, u32, u32), String>,
+    /// Page context's **Ingest PDF** was pressed (#2131); the app takes it
+    /// with [`Self::take_ingest_request`] and starts the ingest of this PDF.
+    ingest_requested: bool,
+    /// A connection's **Go to** was pressed: the other end, for the app to
+    /// travel to ([`Self::take_go_to`]).
+    go_to: Option<ConnectionGoTo>,
     path: String,
     source: ReaderSource,
     /// The page currently in view on the continuous canvas — the top page
@@ -1013,41 +1208,10 @@ pub struct PdfReaderState {
     /// The page the thumbnail strip was last auto-scrolled to follow, so it
     /// keeps the current page in view without fighting a manual strip scroll.
     thumb_synced: Option<usize>,
-    /// A page the continuous canvas should scroll to on the next frame —
-    /// set by the Prev/Next buttons, `j`/`k`, and a search-hit jump.
-    /// Consumed by the canvas.
-    scroll_request: Option<usize>,
     /// In-document `/`-search over the same structured text the select-text
     /// tool uses ([`SearchState`]) — reimplemented here because the embedded
     /// reader that used to provide it is gone (GH issue #35 2026-09-02).
     search: SearchState,
-    /// The canvas zoom on the page rasters.
-    zoom: f32,
-    /// `zoom` as of the last canvas frame. `0.0` before the first frame.
-    last_zoom: f32,
-    /// Where the viewport was centred **last frame**, in zoom-independent
-    /// document units: `y` = fractional page position (page index + fraction
-    /// through it), `x` = fraction of the page width. Re-derived from the
-    /// `ScrollArea`'s real offset every frame, and used to restore the exact
-    /// same view point when `zoom` changes — the `ScrollArea` offset is
-    /// absolute points, so without this a zoom silently lands you on a
-    /// different page (maintainer's bug 2026-09-02).
-    scroll_anchor: egui::Vec2,
-    /// The visible viewport size last frame — needed to convert the centred
-    /// anchor back into a top-left scroll offset.
-    last_viewport: egui::Vec2,
-    /// The `ScrollArea`'s actual offset last frame, so a vertical-only page
-    /// jump can leave the horizontal scroll where the operator put it.
-    last_offset: egui::Vec2,
-    /// The egui pass this reader last drew on, so a **re-entry** can be told
-    /// from an ordinary frame.
-    ///
-    /// Switching to the Mindmap and back leaves a gap in this number. On the
-    /// frame after such a gap the scroll offset is restored from
-    /// [`Self::last_offset`] rather than trusted to egui's memory, so the
-    /// reading position lives in this struct and survives regardless of
-    /// whether egui still holds state for the scroll area.
-    last_drawn_pass: Option<u64>,
     /// Whether annotation cards show their body preview.
     ///
     /// Off collapses every card to a single heading line. With five to seven
@@ -1056,11 +1220,6 @@ pub struct PdfReaderState {
     /// what you navigate by (maintainer, 2026-09-24). Defaults to on, so the
     /// panel still explains itself on first use.
     show_summaries: bool,
-    /// A scroll offset to force on the **next** frame — set by a
-    /// pointer-anchored zoom (Ctrl+scroll, `+`/`-`) so the document point
-    /// under the mouse stays under the mouse. `ScrollArea` applies it before
-    /// layout and input, so it is exact and one-shot.
-    forced_offset: Option<egui::Vec2>,
     /// An artifact jump asked for before the canvas could satisfy it, to be
     /// retried once it can. See [`PdfReaderState::go_to_artifact`].
     pending_jump: Option<Artifact>,
@@ -1075,44 +1234,28 @@ pub struct PdfReaderState {
     /// right-clicks it (opens the context menu) or starts a new drag
     /// (replaces it).
     pending_box: Option<(Pos2, Pos2)>,
-    context_menu: Option<ContextMenu>,
-    /// The connection sub-popup opened from a saved artifact's right-click
-    /// menu (op-30um.3), if any — see [`ConnectionPopup`].
-    connection_popup: Option<ConnectionPopup>,
+    /// "Add connection…" chosen on a NOT-yet-saved annotation, as
+    /// `(page, index)` into [`Self::annotations`] (GitHub #2057): handled
+    /// later the same frame by [`Self::save_then_connect`], where the paper
+    /// session is free, so the note is saved and then connected.
+    connect_unsaved: Option<(usize, usize)>,
+    /// A connection change may have rewritten the open paper's buffer
+    /// (~~its session was reloaded by `synced_write`~~ **CORRECTED
+    /// 2026-12-15**, #2095: the buffer takes part in the write through
+    /// `relation::*_with_session`): the page-context editor reloads too,
+    /// unless it holds the user's own unsaved edit (GitHub #777).
+    session_reloaded: bool,
     /// Status text for the last connection CRUD action (op-30um.3), shown
     /// in [`Self::connection_popup_ui`] — e.g. an error from
     /// `add_connection`/`edit_connection`/`delete_connection` failing.
     connection_message: String,
-    annotate_editor: Option<AnnotateEditor>,
-    /// See [`PendingFigurePrompt`] (`op-8ci2`).
-    pending_figure_prompt: Option<PendingFigurePrompt>,
     /// Author name recorded on new annotations/crops (op-96am's provenance
     /// "author" field) — analogous to the digitiser's own "operator" field.
     author: String,
-    /// Cached structured-text page (op-z9u0), for [`Self::active_page`]
-    /// only — re-extracted on page change.
-    stext_cache: Option<(usize, StextPage)>,
-    /// Texture-pixel-space start corner of a text-selection drag in
-    /// progress (op-z9u0).
-    select_start: Option<Pos2>,
-    /// The last completed text selection: its bounding rect (union of every
-    /// selected line's bbox, texture-pixel space) and the concatenated text
-    /// of the lines it covers, one per line. `None` before any selection.
-    text_selection: Option<(Pos2, Pos2, String)>,
-    /// Line or character selection; see [`SelectGranularity`].
-    select_granularity: SelectGranularity,
     /// The whole PDF after one or more page turns that are showing but not
     /// yet written to disk ([`Self::save_rotation`]). `None` when the file on
     /// disk is what is shown.
     unsaved_rotation: Option<Vec<u8>>,
-    /// The highlight rectangles of the selection in progress or last made,
-    /// texture-pixel space: one per selected line, or per run of text within
-    /// a row for a character selection. Drawn only while
-    /// [`Self::select_start`] or [`Self::text_selection`] is set.
-    selection_runs: Vec<(Pos2, Pos2)>,
-    /// Put every completed text selection on the clipboard at once, so the
-    /// table digitiser's loop is drag, then Ctrl+V in the grid (#355).
-    copy_on_select: bool,
     /// The `created_at` of the annotation the pointer is currently hovering
     /// on the canvas, if any (op-4x5s) — a poor-man's stable id
     /// [`Self::context_panel`] uses to highlight the matching markdown
@@ -1140,24 +1283,20 @@ pub struct PdfReaderState {
     /// (by stable id) it currently holds, or `None` when no block is open.
     block_editor: KvimEditorState,
     editing_block_id: Option<String>,
-    /// A drag in progress on the edited block's region box — a corner, an
-    /// edge or the interior (maintainer, 2026-10-01: "when i edit
-    /// annotations, i should be able to drag the corners of the boxes to
-    /// correct them"). See [`super::box_handles`].
-    region_drag: Option<RegionDrag>,
-    /// Set by Esc during a region drag: the rest of that pointer gesture is
-    /// swallowed rather than turning into a pan or a new box.
-    region_drag_cancelled: bool,
-    /// The edited block's region as it was **before its first drag** in this
-    /// edit, by artifact id — what the block editor's Cancel writes back.
-    /// Cleared by Save, Cancel, or the editor moving to another block.
-    region_original: Option<(String, Region)>,
     /// The stable id of the anchored-artifact card the pointer is hovering
     /// in the page-context panel, if any — the canvas overlay reads it to
     /// highlight that artifact's `region` box (op-4x5s, panel → canvas
     /// direction). One frame behind, same as `hover_created_at` the other
     /// way.
     panel_hover_id: Option<String>,
+    /// The page view's camera: zoom, scroll and the last frame's geometry (#2097).
+    view: parts::ReaderViewport,
+    /// The text-selection tool's state (#2097).
+    selection: parts::TextSelection,
+    /// A saved box's region being dragged (#2097).
+    region: parts::RegionEdit,
+    /// The reader's popups and dialogs (#2097).
+    popups: parts::ReaderPopups,
 }
 
 /// Build an egui [`ColorImage`] from a [`PlotRaster`] by reading every pixel
@@ -1610,15 +1749,15 @@ impl PdfReaderState {
     /// table cell or row puts exactly that text on the clipboard.
     pub fn enter_table_mode(&mut self) {
         self.tool = AnnotationTool::SelectText;
-        self.select_granularity = SelectGranularity::Char;
-        self.copy_on_select = true;
+        self.selection.select_granularity = SelectGranularity::Char;
+        self.selection.copy_on_select = true;
     }
 
     /// Back to the Reader view's line selection with no automatic copy. The
     /// tool itself is left as it is.
     pub fn leave_table_mode(&mut self) {
-        self.select_granularity = SelectGranularity::Line;
-        self.copy_on_select = false;
+        self.selection.select_granularity = SelectGranularity::Line;
+        self.selection.copy_on_select = false;
     }
 
     /// Turn the page being read by `quarter_turns` x 90 degrees (positive =
@@ -1666,10 +1805,10 @@ impl PdfReaderState {
         // Every cached raster, text layer, search hit and selection is in the
         // old orientation.
         self.pages.clear();
-        self.stext_cache = None;
+        self.selection.stext_cache = None;
         self.search.invalidate_document();
-        self.text_selection = None;
-        self.select_start = None;
+        self.selection.text_selection = None;
+        self.selection.select_start = None;
     }
 
     /// Write the turned PDF over the file it came from. The turn is an
@@ -1713,35 +1852,57 @@ impl PdfReaderState {
         }
     }
 
+    /// Close whatever is open, leaving the reader empty (GitHub #777).
+    ///
+    /// For a paper whose PDF is missing: the reader must not go on showing
+    /// the previous document while the new paper is the one notes are
+    /// saved into, where its boxes, drags and unsaved notes would be
+    /// written into the wrong paper.
+    pub fn close(&mut self, reason: &str) {
+        self.source = ReaderSource::None;
+        self.path = String::new();
+        // Enabled, as a fresh reader starts (`Self::new`); nothing to watch.
+        self.hot_reload = HotReload::new(true);
+        self.reset_interaction_state();
+        self.message = reason.to_string();
+    }
+
+    /// Whether a document is open (for tests).
+    #[cfg(test)]
+    pub(super) fn has_document(&self) -> bool {
+        !matches!(self.source, ReaderSource::None)
+    }
+
     fn reset_interaction_state(&mut self) {
         self.annotate_page = 0;
         self.pages.clear();
         self.search = SearchState::default();
-        self.zoom = if self.zoom > 0.0 { self.zoom } else { 1.0 };
-        self.last_zoom = 0.0;
-        self.scroll_anchor = egui::Vec2::ZERO;
-        self.last_viewport = egui::Vec2::ZERO;
-        self.forced_offset = None;
+        self.view.zoom = if self.view.zoom > 0.0 { self.view.zoom } else { 1.0 };
+        self.view.last_zoom = 0.0;
+        self.view.scroll_anchor = egui::Vec2::ZERO;
+        self.view.last_viewport = egui::Vec2::ZERO;
+        self.view.forced_offset = None;
         // Any jump still queued belongs to the document being replaced.
         self.pending_jump = None;
-        self.last_offset = egui::Vec2::ZERO;
-        self.last_drawn_pass = None;
+        self.view.last_offset = egui::Vec2::ZERO;
+        self.view.last_drawn_pass = None;
         self.thumb_synced = None;
         self.annotations.clear();
+        self.annotation_titles.clear();
         self.draw_start = None;
         self.pending_box = None;
-        self.context_menu = None;
-        self.annotate_editor = None;
+        self.popups.context_menu = None;
+        self.popups.annotate_editor = None;
         self.bibtex = None;
-        self.stext_cache = None;
-        self.select_start = None;
-        self.text_selection = None;
+        self.selection.stext_cache = None;
+        self.selection.select_start = None;
+        self.selection.text_selection = None;
         self.hover_created_at = None;
         self.panel_hover_id = None;
         self.editing_block_id = None;
-        self.region_drag = None;
-        self.region_drag_cancelled = false;
-        self.region_original = None;
+        self.region.region_drag = None;
+        self.region.region_drag_cancelled = false;
+        self.region.region_original = None;
         self.context_page_synced = None;
         self.unsaved_rotation = None;
     }
@@ -1810,7 +1971,7 @@ impl PdfReaderState {
                     // The document changed under us — every cached page
                     // raster, structured-text page and search hit is stale.
                     self.pages.clear();
-                    self.stext_cache = None;
+                    self.selection.stext_cache = None;
                     self.search.invalidate_document();
                     self.message = format!("{} changed on disk — reloaded", self.path);
                 }
@@ -1867,7 +2028,7 @@ impl PdfReaderState {
     pub(super) fn go_to_page(&mut self, page: usize) {
         let last = self.source.page_count().saturating_sub(1);
         let page = if self.source.page_count() > 0 { page.min(last) } else { page };
-        self.scroll_request = Some(page);
+        self.view.scroll_request = Some(page);
         self.annotate_page = page;
         self.thumb_synced = None;
     }
@@ -1988,6 +2149,7 @@ impl PdfReaderState {
                     author: self.author_name(),
                     figure: artifact.heading.clone(),
                     source_artifact_id: Some(artifact.id().to_string()),
+                    important_for: None,
                 };
                 Some(match artifact.kind() {
                     ArtifactKind::DigitisedTable => CropResult::Table(raster, prov),
@@ -2011,10 +2173,10 @@ impl PdfReaderState {
     /// is what makes the gesture usable for comparing two artifacts.
     fn toggle_context_menu(&mut self, screen_pos: Pos2, target: ContextMenuTarget) {
         let same = self
-            .context_menu
+            .popups.context_menu
             .as_ref()
             .is_some_and(|m| m.target == target);
-        self.context_menu = if same {
+        self.popups.context_menu = if same {
             None
         } else {
             Some(ContextMenu { screen_pos, target })
@@ -2027,9 +2189,23 @@ impl PdfReaderState {
     ///
     /// Both are cleared by [`Self::reset_interaction_state`] when a document
     /// opens, and only filled in once the canvas has drawn a frame.
-    fn canvas_ready(&self) -> bool {
+    /// Test probe: pretend the canvas has drawn a frame (a viewport was
+    /// measured), as the first `ScrollArea` pass does on screen.
+    #[cfg(test)]
+    pub(super) fn simulate_drawn_canvas(&mut self) {
+        self.view.last_viewport = egui::vec2(800.0, 600.0);
+    }
+
+    /// Test probe: the page the canvas was last asked to scroll to
+    /// (0-based), and the page the reader considers current.
+    #[cfg(test)]
+    pub(super) fn requested_page(&self) -> (Option<usize>, usize) {
+        (self.view.scroll_request, self.annotate_page)
+    }
+
+    pub(super) fn canvas_ready(&self) -> bool {
         let px = self.pages.page_size_px();
-        px.x > 0.0 && px.y > 0.0 && self.last_viewport != egui::Vec2::ZERO
+        px.x > 0.0 && px.y > 0.0 && self.view.last_viewport != egui::Vec2::ZERO
     }
 
     /// Take the canvas to `artifact`'s page and zoom so its `[source]`
@@ -2047,7 +2223,7 @@ impl PdfReaderState {
     /// the page's top-left corner rather than the box (maintainer: "zooms to
     /// the wrong side"). The view is now centred on the region, placed with
     /// [`region_to_screen_rect`], the same mapping the boxes are drawn with.
-    fn go_to_artifact(&mut self, artifact: &Artifact) {
+    pub(super) fn go_to_artifact(&mut self, artifact: &Artifact) {
         let Some(page) = Self::artifact_page(artifact) else {
             return;
         };
@@ -2055,7 +2231,7 @@ impl PdfReaderState {
         self.thumb_synced = None;
         let region = artifact.toml.source.as_ref().and_then(|s| s.region);
         let Some(region) = region else {
-            self.scroll_request = Some(page);
+            self.view.scroll_request = Some(page);
             return;
         };
         // Opening a paper clears `pages` and `last_viewport`
@@ -2066,26 +2242,26 @@ impl PdfReaderState {
         // (maintainer, 2026-09-22). Defer instead, and retry when the canvas
         // can answer.
         if !self.canvas_ready() {
-            self.scroll_request = Some(page);
+            self.view.scroll_request = Some(page);
             self.pending_jump = Some(artifact.clone());
             return;
         }
         let w = (region.x1 - region.x0).max(1e-3) as f32;
         let h = (region.y1 - region.y0).max(1e-3) as f32;
         // Fit the larger dimension, so neither axis overflows.
-        self.zoom = (REGION_VIEW_FRACTION / w.max(h)).clamp(*ZOOM_RANGE.start(), *ZOOM_RANGE.end());
+        self.view.zoom = (REGION_VIEW_FRACTION / w.max(h)).clamp(*ZOOM_RANGE.start(), *ZOOM_RANGE.end());
         match region_centre_offset(
             region,
             page,
             self.pages.page_size_px(),
-            self.zoom,
-            self.last_viewport,
+            self.view.zoom,
+            self.view.last_viewport,
         ) {
             Some(offset) => {
-                self.scroll_request = None;
-                self.forced_offset = Some(offset);
+                self.view.scroll_request = None;
+                self.view.forced_offset = Some(offset);
             }
-            None => self.scroll_request = Some(page),
+            None => self.view.scroll_request = Some(page),
         }
     }
 
@@ -2109,7 +2285,7 @@ impl PdfReaderState {
             .map(|s| crate::artifact::parse_document(s.markdown()).problems)
             .unwrap_or_default();
         if bad.is_empty() && unreadable.is_empty() {
-            self.confirm_remove_block = None;
+            self.popups.confirm_remove_block = None;
             return;
         }
         let citekey = session.as_ref().map(|s| s.citekey().to_string());
@@ -2134,7 +2310,7 @@ impl PdfReaderState {
                         }
                         if let Some(ck) = &citekey {
                             if ui.small_button("Delete…").clicked() {
-                                self.connection_popup = Some(ConnectionPopup::ConfirmDelete {
+                                self.popups.connection_popup = Some(ConnectionPopup::ConfirmDelete {
                                     citekey: ck.clone(),
                                     artifact_id: artifact.id().to_string(),
                                 });
@@ -2151,15 +2327,15 @@ impl PdfReaderState {
                             problem.line(),
                             problem.message()
                         ));
-                        if self.confirm_remove_block.as_ref() == Some(&key) {
+                        if self.popups.confirm_remove_block.as_ref() == Some(&key) {
                             if ui.small_button("Confirm delete").clicked() {
                                 remove = Some(key.clone());
                             }
                             if ui.small_button("Cancel").clicked() {
-                                self.confirm_remove_block = None;
+                                self.popups.confirm_remove_block = None;
                             }
                         } else if ui.small_button("Delete…").clicked() {
-                            self.confirm_remove_block = Some(key.clone());
+                            self.popups.confirm_remove_block = Some(key.clone());
                         }
                     });
                 }
@@ -2169,7 +2345,7 @@ impl PdfReaderState {
         let (Some((line, heading)), Some(session)) = (remove, session) else {
             return;
         };
-        self.confirm_remove_block = None;
+        self.popups.confirm_remove_block = None;
         // Fold in unsaved edits first, as saving annotations does.
         if context_editor.is_modified() {
             session.set_markdown(context_editor.text());
@@ -2261,60 +2437,8 @@ impl PdfReaderState {
             author: self.author_name(),
             figure: figure.into(),
             source_artifact_id: None,
+            important_for: None,
         }
-    }
-
-    /// Draw the "what figure is this?" prompt, if [`Self::pending_figure_prompt`]
-    /// is `Some` — a panel under the toolbar, same placement/rendering
-    /// pattern as [`Self::annotate_editor_panel`] and for the same reason
-    /// (immune to scroll-coordinate edge cases a canvas-anchored popup
-    /// would have to handle). Completes the crop and returns
-    /// `Some(CropResult::Plot(..))` once the user confirms with a
-    /// non-empty figure identifier; `Cancel` discards the pending crop
-    /// entirely (`op-8ci2`).
-    fn figure_prompt_panel(&mut self, ui: &mut egui::Ui) -> Option<CropResult> {
-        let prompt = self.pending_figure_prompt.as_mut()?;
-        let mut confirm = false;
-        let mut cancel = false;
-        ui.group(|ui| {
-            ui.label("Digitise graph — what figure is this?");
-            ui.horizontal(|ui| {
-                ui.label("figure*");
-                ui.add(
-                    egui::TextEdit::singleline(&mut prompt.figure)
-                        .hint_text("e.g. \"Figure 4\" or \"Fig. 4.2\""),
-                );
-            });
-            ui.horizontal(|ui| {
-                let can_confirm = !prompt.figure.trim().is_empty();
-                if ui
-                    .add_enabled(can_confirm, egui::Button::new("Continue"))
-                    .clicked()
-                {
-                    confirm = true;
-                }
-                if ui.button("Cancel").clicked() {
-                    cancel = true;
-                }
-            });
-        });
-        if confirm {
-            let prompt = self.pending_figure_prompt.take().expect("checked above");
-            return match self.crop_current_page(prompt.min, prompt.max) {
-                Ok(raster) => {
-                    let provenance = self.make_provenance(prompt.min, prompt.max, prompt.figure);
-                    Some(CropResult::Plot(raster, provenance))
-                }
-                Err(e) => {
-                    self.message = format!("crop failed: {e}");
-                    None
-                }
-            };
-        }
-        if cancel {
-            self.pending_figure_prompt = None;
-        }
-        None
     }
 
     /// Persist **every** not-yet-saved in-memory annotation, across all
@@ -2361,33 +2485,45 @@ impl PdfReaderState {
         }
     }
 
+    ///
+    /// Returns the artifact id each annotation was saved as, keyed by its
+    /// `(page, index)` in [`Self::annotations`] before the save (GitHub
+    /// #2057: [`Self::save_then_connect`] connects the one the user chose);
+    /// empty when nothing was saved.
     fn save_annotations_into_project(
         &mut self,
         active_paper: Option<&mut PaperSession>,
         context_editor: &mut KvimEditorState,
-    ) {
+    ) -> Vec<((usize, usize), String)> {
+        let mut saved_ids: Vec<((usize, usize), String)> = Vec::new();
         // A still-open Annotate editor with text in it hasn't hit its own
         // "Save" yet — fold it in so the click doesn't silently drop it.
-        if let Some(ed) = self.annotate_editor.take() {
+        if let Some(ed) = self.popups.annotate_editor.take() {
             let pending = ed.text();
-            if !pending.trim().is_empty() {
+            if !pending.trim().is_empty() || !ed.title.trim().is_empty() {
                 let page_px = self.current_page_px();
                 let anns = self.annotations.entry(ed.page).or_default();
-                match ed.editing_existing {
+                let i = match ed.editing_existing {
                     Some(i) if i < anns.len() => {
                         anns[i].text = pending;
                         anns[i].min = ed.min;
                         anns[i].max = ed.max;
                         anns[i].page_px = page_px;
+                        i
                     }
-                    _ => anns.push(Annotation {
-                        min: ed.min,
-                        max: ed.max,
-                        text: pending,
-                        created_at: utc_now_iso8601(),
-                        page_px,
-                    }),
-                }
+                    _ => {
+                        anns.push(Annotation {
+                            min: ed.min,
+                            max: ed.max,
+                            text: pending,
+                            created_at: utc_now_iso8601(),
+                            page_px,
+                        });
+                        anns.len() - 1
+                    }
+                };
+                let key = anns[i].title_key(ed.page);
+                self.annotation_titles.insert(key, ed.title.clone());
             }
         }
 
@@ -2401,7 +2537,7 @@ impl PdfReaderState {
         pending.sort_by_key(|(p, _)| *p);
         if pending.is_empty() {
             self.message = "no annotations to save".to_string();
-            return;
+            return saved_ids;
         }
         let count: usize = pending.iter().map(|(_, a)| a.len()).sum();
 
@@ -2412,17 +2548,20 @@ impl PdfReaderState {
 
             let mut first_id: Option<String> = None;
             for (pg, anns) in &pending {
-                for ann in anns {
+                for (i, ann) in anns.iter().enumerate() {
                     let snippet: String = ann
                         .text
                         .split_whitespace()
                         .take(8)
                         .collect::<Vec<_>>()
                         .join(" ");
-                    let heading = if snippet.is_empty() {
-                        format!("Annotation (p{})", pg + 1)
-                    } else {
-                        format!("Annotation (p{}) — {snippet}", pg + 1)
+                    // #2104: the researcher's title, when given, in place
+                    // of the snippet; the `Annotation (pN)` form is kept.
+                    let title = self.annotation_titles.get(&ann.title_key(*pg)).cloned().unwrap_or_default();
+                    let heading = match (title.trim(), snippet.is_empty()) {
+                        (t, _) if !t.is_empty() => format!("Annotation (p{}) — {t}", pg + 1),
+                        (_, true) => format!("Annotation (p{})", pg + 1),
+                        (_, false) => format!("Annotation (p{}) — {snippet}", pg + 1),
                     };
                     let anchor = SourceAnchor {
                         page: Some((pg + 1) as u32),
@@ -2442,10 +2581,11 @@ impl PdfReaderState {
                     ) {
                         Ok(a) => {
                             first_id.get_or_insert_with(|| a.id().to_string());
+                            saved_ids.push(((*pg, i), a.id().to_string()));
                         }
                         Err(e) => {
                             self.message = format!("annotation save failed: {e}");
-                            return;
+                            return Vec::new();
                         }
                     }
                 }
@@ -2460,8 +2600,9 @@ impl PdfReaderState {
                     // both saves and escapes editing). The artifacts' own
                     // regions draw the boxes now.
                     self.annotations.clear();
+                    self.annotation_titles.clear();
                     self.pending_box = None;
-                    self.context_menu = None;
+                    self.popups.context_menu = None;
                     self.tool = AnnotationTool::None;
                     self.editing_block_id = None;
                     let md = session.markdown().to_string();
@@ -2473,14 +2614,52 @@ impl PdfReaderState {
                     }
                     self.context_page_synced = None;
                 }
-                Err(e) => self.message = e.to_string(),
+                Err(e) => {
+                    self.message = e.to_string();
+                    return Vec::new();
+                }
             }
-            return;
+            return saved_ids;
         }
 
         // No paper open: the reader keeps the boxes until one is.
         self.message = "no paper open: ingest this PDF (or open its paper from the Wiki, Bibliography or Mindmap) so this saves into its notes".to_string();
         let _ = count;
+        saved_ids
+    }
+
+    /// "Add connection…" on a not-yet-saved annotation (GitHub #2057,
+    /// maintainer 2026-12-06: "PDF annotations in kovan can no longer link
+    /// to the mindmap"): save the reader's annotations into the paper
+    /// ([`Self::save_annotations_into_project`]), then open the connection
+    /// picker on the artifact that annotation became, exactly as the menu
+    /// of a saved one does. Before this, an unsaved box offered only Edit
+    /// and Delete, and nothing said it had to be saved first.
+    ///
+    /// With no paper open nothing can be saved, so nothing is connected and
+    /// the save's own message says why.
+    fn save_then_connect(
+        &mut self,
+        target: (usize, usize),
+        active_paper: Option<&mut PaperSession>,
+        context_editor: &mut KvimEditorState,
+    ) {
+        let citekey = active_paper.as_ref().map(|s| s.citekey().to_string());
+        let saved = self.save_annotations_into_project(active_paper, context_editor);
+        let id = saved
+            .into_iter()
+            .find(|(at, _)| *at == target)
+            .map(|(_, id)| id);
+        match (citekey, id) {
+            (Some(citekey), Some(id)) => {
+                self.popups.connection_popup = Some(ConnectionPopup::Add {
+                    source: artifact_node(&citekey, &id),
+                    query: String::new(),
+                });
+            }
+            // Not saved: the save left its reason in `self.message`.
+            _ => {}
+        }
     }
 
     /// Ask the continuous canvas to scroll one page forward, clamped to the
@@ -2488,20 +2667,20 @@ impl PdfReaderState {
     fn annotate_next_page(&mut self) {
         let target = (self.annotate_page + 1).min(self.source.page_count().saturating_sub(1));
         if target != self.annotate_page {
-            self.scroll_request = Some(target);
+            self.view.scroll_request = Some(target);
             self.pending_box = None;
-            self.context_menu = None;
-            self.text_selection = None;
+            self.popups.context_menu = None;
+            self.selection.text_selection = None;
         }
     }
 
     fn annotate_prev_page(&mut self) {
         let target = self.annotate_page.saturating_sub(1);
         if target != self.annotate_page {
-            self.scroll_request = Some(target);
+            self.view.scroll_request = Some(target);
             self.pending_box = None;
-            self.context_menu = None;
-            self.text_selection = None;
+            self.popups.context_menu = None;
+            self.selection.text_selection = None;
         }
     }
 
@@ -2566,7 +2745,7 @@ impl PdfReaderState {
         self.search.hits.extend(progress.new_hits.iter().copied());
         if was_empty && !self.search.hits.is_empty() {
             self.search.current = Some(0);
-            self.scroll_request = Some(self.search.hits[0].page);
+            self.view.scroll_request = Some(self.search.hits[0].page);
         }
         self.search.progress = (progress.pages_done, progress.page_count);
         if progress.finished() {
@@ -2586,7 +2765,7 @@ impl PdfReaderState {
         let cur = self.search.current.unwrap_or(0) as isize;
         let next = ((cur + dir).rem_euclid(n as isize)) as usize;
         self.search.current = Some(next);
-        self.scroll_request = Some(self.search.hits[next].page);
+        self.view.scroll_request = Some(self.search.hits[next].page);
     }
 
     /// The left page-picker strip (op-0y4k's "Okular-style page thumbnails",
@@ -2678,7 +2857,7 @@ impl PdfReaderState {
                         Pos2::new(row.center().x, img.max.y + 2.0),
                         egui::Align2::CENTER_TOP,
                         format!("{}", p + 1),
-                        egui::FontId::proportional(11.0),
+                        egui::FontId::proportional(theme::type_scale::METADATA),
                         ui.visuals().weak_text_color(),
                     );
                     if resp.clicked() {
@@ -2691,7 +2870,7 @@ impl PdfReaderState {
             self.thumb_synced = Some(current);
         }
         if let Some(p) = jump {
-            self.scroll_request = Some(p);
+            self.view.scroll_request = Some(p);
             self.annotate_page = p;
             self.thumb_synced = Some(p);
         }
@@ -2702,12 +2881,12 @@ impl PdfReaderState {
     /// directly-loaded image (there is no PDF text layer to extract) or an
     /// extraction failure.
     fn stext_for_page(&mut self, page: usize) -> Option<&StextPage> {
-        if !matches!(self.stext_cache, Some((p, _)) if p == page) {
+        if !matches!(self.selection.stext_cache, Some((p, _)) if p == page) {
             let doc = self.current_pdf_document()?;
             let stext = page_to_stext(doc, page, StextOptions::default()).ok()?;
-            self.stext_cache = Some((page, stext));
+            self.selection.stext_cache = Some((page, stext));
         }
-        self.stext_cache.as_ref().map(|(_, s)| s)
+        self.selection.stext_cache.as_ref().map(|(_, s)| s)
     }
 
     /// The right "page context" panel (op-0y4k, op-j178, GH issue #35
@@ -2808,7 +2987,7 @@ impl PdfReaderState {
             // viewport) makes the editor vanish (maintainer's bug 2026-09-02).
             if let Some(a) = artifacts.iter().find(|a| a.id() == id.as_str()) {
                 egui::Frame::group(ui.style()).show(ui, |ui| {
-                    ui.horizontal(|ui| {
+                    ui.horizontal_wrapped(|ui| {
                         ui.strong(format!("editing: {}", a.heading));
                         if ui.button("Save").clicked() {
                             block_save = Some((id.clone(), self.block_editor.text()));
@@ -2818,10 +2997,10 @@ impl PdfReaderState {
                         }
                     });
                     if a.toml.source.as_ref().and_then(|s| s.region).is_some() {
-                        ui.small(
+                        ui.label(super::theme::supporting(
                             "drag the box's corners or edges on the page to correct it, \
                              or its middle to move it · saved on release · Cancel puts it back",
-                        );
+                        ));
                     }
                     ui.push_id(("block-editor", id), |ui| {
                         egui::ScrollArea::vertical()
@@ -2862,7 +3041,7 @@ impl PdfReaderState {
             ui.horizontal(|ui| {
                 ui.checkbox(&mut self.show_summaries, "summaries");
                 if !self.show_summaries {
-                    ui.small("headings only");
+                    ui.label(super::theme::supporting("headings only"));
                 }
             });
             let show_summaries = self.show_summaries;
@@ -2871,7 +3050,7 @@ impl PdfReaderState {
                 .max_height(CONTEXT_LIST_MAX_HEIGHT)
                 .show(ui, |ui| {
                     if anchored.is_empty() {
-                        ui.small("nothing saved for this page yet");
+                        ui.label(super::theme::supporting("nothing saved for this page yet"));
                     }
                     for artifact in &anchored {
                         let id = artifact.id().to_string();
@@ -2913,9 +3092,9 @@ impl PdfReaderState {
                                                 // the button's space.
                                                 draw_csv_preview(ui, csv, &id);
                                             }
-                                            ui.small(
+                                            ui.label(super::theme::supporting(
                                                 "double-click → go to page · right-click → menu",
-                                            );
+                                            ));
                                         }
                                     }
                                     _ => {
@@ -2929,7 +3108,7 @@ impl PdfReaderState {
                                             if !artifact.body.trim().is_empty() {
                                                 ui.monospace(body_preview(&artifact.body));
                                             }
-                                            ui.small("click → edit · right-click → menu");
+                                            ui.label(super::theme::supporting("click → edit · right-click → menu"));
                                         }
                                     }
                                 });
@@ -2996,11 +3175,11 @@ impl PdfReaderState {
 
         if block_cancel {
             self.editing_block_id = None;
-            self.region_drag = None;
+            self.region.region_drag = None;
             // Cancel undoes the box drags of this edit too: each drag was
             // saved on release, so put the region from before the first one
             // back — only if it actually moved.
-            if let Some((id, original)) = self.region_original.take() {
+            if let Some((id, original)) = self.region.region_original.take() {
                 let saved = artifacts
                     .iter()
                     .find(|a| a.id() == id)
@@ -3023,7 +3202,7 @@ impl PdfReaderState {
         if let Some((id, new_body)) = block_save {
             self.editing_block_id = None;
             // The box drags were saved as they happened; Save keeps them.
-            self.region_original = None;
+            self.region.region_original = None;
             if let Some(session) = active_paper.as_deref_mut() {
                 match classify::replace_artifact_body(session, &id, &new_body) {
                     Ok(_) => match session.save_document() {
@@ -3045,11 +3224,47 @@ impl PdfReaderState {
     /// ~~A raw text preview of a manual `project_root`/`project_markdown_rel`
     /// file (GitHub issue #30).~~ **CORRECTED 2026-09-22**: those fields are gone; it says to
     /// ingest the PDF, which creates the paper's Markdown.
+    ///
+    /// #2131: with a PDF open, the fix is offered where the problem is
+    /// shown: **Ingest PDF** ingests this PDF (no second file choice).
     fn context_panel_fallback(&mut self, ui: &mut egui::Ui) {
-        ui.small(
-            "This PDF is not a paper in your Kovan folder yet. Ingest it (the prompt \
-             when you open it, or Wiki → + Ingest Literature) to keep its notes here.",
-        );
+        let has_pdf = matches!(self.source, ReaderSource::Pdf(_));
+        if !has_pdf {
+            ui.label(super::theme::supporting("Open a PDF to see its notes here."));
+            return;
+        }
+        ui.label(super::theme::supporting("This PDF is not a paper in your Kovan folder yet. Ingest it to keep its notes here."));
+        if ui
+            .add(super::theme::button("Ingest PDF"))
+            .on_hover_text("Ingest this PDF into your Kovan folder; the reader stays on this page")
+            .clicked()
+        {
+            self.ingest_requested = true;
+        }
+    }
+
+    /// Press Page context's **Ingest PDF**, for the app's tests.
+    #[cfg(test)]
+    pub(super) fn press_ingest_pdf(&mut self) {
+        self.ingest_requested = true;
+    }
+
+    /// Whether Page context's **Ingest PDF** was pressed since the last
+    /// call; clears it (#2131).
+    pub(super) fn take_ingest_request(&mut self) -> bool {
+        std::mem::take(&mut self.ingest_requested)
+    }
+
+    /// Press a connection's **Go to**, for the app's tests.
+    #[cfg(test)]
+    pub(super) fn press_go_to(&mut self, dest: ConnectionGoTo) {
+        self.go_to = Some(dest);
+    }
+
+    /// The node a connection's **Go to** asked for since the last call;
+    /// clears it.
+    pub(super) fn take_go_to(&mut self) -> Option<ConnectionGoTo> {
+        self.go_to.take()
     }
 
     /// Draw the toolbar and the continuous page canvas. `on_open_clicked` is
@@ -3100,7 +3315,7 @@ impl PdfReaderState {
                 .to_vec()
         });
 
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             if ui.button("Open\u{2026}").clicked() {
                 on_open_clicked();
             }
@@ -3155,7 +3370,7 @@ impl PdfReaderState {
         if legacy_count > 0 || needs_header {
             let page_px = self.current_page_px();
             let mut outcome: Option<String> = None;
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 ui.label(if legacy_count > 0 && needs_header {
                     format!(
                         "{legacy_count} digitiser section(s) in the old format, and no paper header block."
@@ -3206,7 +3421,12 @@ impl PdfReaderState {
 
         let is_pdf = matches!(self.source, ReaderSource::Pdf(_));
 
-        ui.horizontal(|ui| {
+        // Every row above the page wraps (GitHub #2058). A plain
+        // `ui.horizontal` row wider than a half-screen window widens the
+        // reader's own area past the window's edge, and the "Page context"
+        // panel, placed against that edge, then sits partly off screen: the
+        // block editor's cursor walks out of view while typing.
+        ui.horizontal_wrapped(|ui| {
             if is_pdf {
                 ui.toggle_value(&mut self.show_thumbs, "\u{25A6} Pages")
                     .on_hover_text("Show the page thumbnails");
@@ -3233,7 +3453,7 @@ impl PdfReaderState {
             // case that anchors the zoom on the centre of what is on
             // screen — well-defined and stable. Ctrl+scroll / `+` / `-`
             // over the page anchor on the pointer instead.
-            ui.add(egui::Slider::new(&mut self.zoom, ZOOM_RANGE).text("zoom"))
+            ui.add(egui::Slider::new(&mut self.view.zoom, ZOOM_RANGE).text("zoom"))
                 .on_hover_text("Ctrl+scroll, or + / -, zooms about the pointer");
             // Beside the slider (maintainer, 2026-09-22). Like the slider,
             // and unlike Ctrl+scroll, these are pressed with the pointer
@@ -3241,28 +3461,28 @@ impl PdfReaderState {
             // on screen — the canvas's zoom-change handling keeps that point
             // fixed. Same step as the `+`/`-` keys.
             if ui
-                .add_enabled(self.zoom > *ZOOM_RANGE.start(), egui::Button::new("−"))
+                .add_enabled(self.view.zoom > *ZOOM_RANGE.start(), egui::Button::new("−"))
                 .on_hover_text("zoom out one step")
                 .clicked()
             {
-                self.zoom = (self.zoom / ZOOM_STEP).clamp(*ZOOM_RANGE.start(), *ZOOM_RANGE.end());
+                self.view.zoom = (self.view.zoom / ZOOM_STEP).clamp(*ZOOM_RANGE.start(), *ZOOM_RANGE.end());
             }
             if ui
-                .add_enabled(self.zoom < *ZOOM_RANGE.end(), egui::Button::new("+"))
+                .add_enabled(self.view.zoom < *ZOOM_RANGE.end(), egui::Button::new("+"))
                 .on_hover_text("zoom in one step")
                 .clicked()
             {
-                self.zoom = (self.zoom * ZOOM_STEP).clamp(*ZOOM_RANGE.start(), *ZOOM_RANGE.end());
+                self.view.zoom = (self.view.zoom * ZOOM_STEP).clamp(*ZOOM_RANGE.start(), *ZOOM_RANGE.end());
             }
             if ui
                 .add_enabled(
-                    (self.zoom - ZOOM_DEFAULT).abs() > f32::EPSILON,
+                    (self.view.zoom - ZOOM_DEFAULT).abs() > f32::EPSILON,
                     egui::Button::new("Reset"),
                 )
                 .on_hover_text("back to 100 %")
                 .clicked()
             {
-                self.zoom = ZOOM_DEFAULT;
+                self.view.zoom = ZOOM_DEFAULT;
             }
             ui.separator();
             ui.label("tool:");
@@ -3317,7 +3537,7 @@ impl PdfReaderState {
 
         // --- in-document search (GH issue #35 2026-09-02) ---
         if is_pdf {
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 ui.label("\u{1F50D}");
                 let resp = ui.add(
                     egui::TextEdit::singleline(&mut self.search.query)
@@ -3353,7 +3573,7 @@ impl PdfReaderState {
         }
 
         // Page-turn keys (only when nothing text-y has keyboard focus).
-        let text_editing = self.editing_block_id.is_some() || self.annotate_editor.is_some();
+        let text_editing = self.editing_block_id.is_some() || self.popups.annotate_editor.is_some();
         if is_pdf && !text_editing && ui.ctx().memory(|m| m.focused().is_none()) {
             let (page_down, page_up, next_hit, prev_hit) = ui.input(|i| {
                 (
@@ -3374,13 +3594,13 @@ impl PdfReaderState {
             }
         }
 
-        ui.small(
+        ui.label(super::theme::supporting(
             "Draw box → right-click it → Annotate / Digitise graph / Read table. \
              Right-click an existing box → Edit / Delete. Double-click a saved box → edit it; \
              while editing, drag its corners to correct it.",
-        );
+        ));
         let mut save_clicked = false;
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             match &active_citekey {
                 Some(citekey) => {
                     ui.label(format!("saving annotations into {citekey}'s notes"));
@@ -3398,10 +3618,7 @@ impl PdfReaderState {
         }
         self.text_selection_panel(ui);
         let mut crop_result =
-            self.annotate_editor_panel(ui, active_paper.as_deref_mut(), context_editor);
-        if let Some(result) = self.figure_prompt_panel(ui) {
-            crop_result = Some(result);
-        }
+            self.annotate_editor_panel(ui, active_paper.as_deref_mut(), context_editor, completion.map(|c| (c.root, c.index)));
         if is_pdf {
             self.bibtex_panel(ui);
         }
@@ -3440,7 +3657,7 @@ impl PdfReaderState {
         // itself (via `PageView`) so it can draw saved region boxes over
         // them and double-click a box to edit it — which the embedded reader
         // cannot (kopitiam#107). ---
-        let zoom = self.zoom;
+        let zoom = self.view.zoom;
         let n = self.source.page_count().max(1);
         let mut open_target: Option<String> = None;
         // A finished drag on the edited block's region box, written back
@@ -3460,7 +3677,7 @@ impl PdfReaderState {
         // a zoom change from anywhere else.
         let stride = self.pages.page_stride(zoom, GAP);
         let content = self.pages.content_size(n, zoom, GAP);
-        let zoom_changed = self.last_zoom > 0.0 && (self.last_zoom - zoom).abs() > f32::EPSILON;
+        let zoom_changed = self.view.last_zoom > 0.0 && (self.view.last_zoom - zoom).abs() > f32::EPSILON;
         // STABLE ID, or the reader forgets the page on every view switch.
         //
         // Without an `id_salt` a `ScrollArea` derives its id from its place in
@@ -3480,11 +3697,11 @@ impl PdfReaderState {
         // A gap means this reader was not drawn last pass, i.e. another view
         // was showing. Zero offset needs no restoring, and a fresh document
         // has already been zeroed by `reset_interaction_state`.
-        let reentered = self.last_drawn_pass.is_some_and(|last| pass > last + 1)
-            && self.last_offset != egui::Vec2::ZERO;
-        self.last_drawn_pass = Some(pass);
+        let reentered = self.view.last_drawn_pass.is_some_and(|last| pass > last + 1)
+            && self.view.last_offset != egui::Vec2::ZERO;
+        self.view.last_drawn_pass = Some(pass);
         let mut area = egui::ScrollArea::both().id_salt("pdf_page_column");
-        if let Some(target) = self.scroll_request.take() {
+        if let Some(target) = self.view.scroll_request.take() {
             // An explicit page jump (Prev/Next, `j`/`k`, Ctrl+D/U, a search
             // hit, a thumbnail click, or opening a block from the panel).
             // Set outright rather than with an animated `scroll_to_rect`:
@@ -3492,22 +3709,22 @@ impl PdfReaderState {
             // view in the same frame, so an animation would never get a
             // second frame to land and the page would still be wrong on the
             // way back (maintainer, 2026-09-02).
-            self.forced_offset = None;
+            self.view.forced_offset = None;
             area = area.scroll_offset(egui::vec2(
-                self.last_offset.x,
+                self.view.last_offset.x,
                 self.pages.page_top(target, zoom, GAP),
             ));
-        } else if let Some(off) = self.forced_offset.take() {
+        } else if let Some(off) = self.view.forced_offset.take() {
             area = area.scroll_offset(off);
         } else if reentered {
             // Back from another view (Mindmap, Digitiser, Kvim...). Put the
             // reader where it was rather than wherever the scroll area
             // happens to start. Ordered AFTER the explicit-jump branches so
             // a jump requested from the view being left still wins.
-            area = area.scroll_offset(self.last_offset);
+            area = area.scroll_offset(self.view.last_offset);
         } else if zoom_changed {
-            let target_y = (self.scroll_anchor.y * stride - self.last_viewport.y * 0.5).max(0.0);
-            let target_x = (self.scroll_anchor.x * content.x - self.last_viewport.x * 0.5).max(0.0);
+            let target_y = (self.view.scroll_anchor.y * stride - self.view.last_viewport.y * 0.5).max(0.0);
+            let target_x = (self.view.scroll_anchor.x * content.x - self.view.last_viewport.x * 0.5).max(0.0);
             area = area.scroll_offset(egui::vec2(target_x, target_y));
         }
 
@@ -3561,10 +3778,10 @@ impl PdfReaderState {
                     };
                     if target != self.annotate_page {
                         self.annotate_page = target;
-                        self.scroll_request = Some(target);
+                        self.view.scroll_request = Some(target);
                         self.pending_box = None;
-                        self.context_menu = None;
-                        self.text_selection = None;
+                        self.popups.context_menu = None;
+                        self.selection.text_selection = None;
                     }
                 }
             }
@@ -3602,8 +3819,8 @@ impl PdfReaderState {
                     let new_stride = self.pages.page_size_px().y * new_zoom + GAP;
                     let new_y = (anchor_content.y / stride) * new_stride;
                     let new_x = (anchor_content.x / zoom) * new_zoom;
-                    self.zoom = new_zoom;
-                    self.forced_offset = Some(egui::vec2(
+                    self.view.zoom = new_zoom;
+                    self.view.forced_offset = Some(egui::vec2(
                         (new_x - within.x).max(0.0),
                         (new_y - within.y).max(0.0),
                     ));
@@ -3620,18 +3837,18 @@ impl PdfReaderState {
             // saved box is drawn with (`region_to_screen_rect`). ---
             let page_px_now = self.pages.page_size_px();
             if self
-                .region_original
+                .region.region_original
                 .as_ref()
                 .is_some_and(|(id, _)| self.editing_block_id.as_ref() != Some(id))
             {
-                self.region_original = None;
+                self.region.region_original = None;
             }
             if self
-                .region_drag
+                .region.region_drag
                 .as_ref()
                 .is_some_and(|d| self.editing_block_id.as_ref() != Some(&d.id))
             {
-                self.region_drag = None;
+                self.region.region_drag = None;
             }
             let edit_target: Option<(String, usize, Region)> =
                 self.editing_block_id.as_ref().and_then(|id| {
@@ -3645,11 +3862,11 @@ impl PdfReaderState {
                 });
             let mut region_cursor: Option<egui::CursorIcon> = None;
             if let Some((id, epage, saved)) = &edit_target {
-                let shown = self.region_drag.as_ref().map_or(*saved, |d| d.current);
+                let shown = self.region.region_drag.as_ref().map_or(*saved, |d| d.current);
                 if let Some(rect) =
                     region_to_screen_rect(shown, *epage, page_px_now, origin, zoom, GAP)
                 {
-                    if self.region_drag.is_none()
+                    if self.region.region_drag.is_none()
                         && response.drag_started_by(egui::PointerButton::Primary)
                     {
                         if let Some(pos) = response.interact_pointer_pos() {
@@ -3657,9 +3874,9 @@ impl PdfReaderState {
                             let from =
                                 screen_to_normalised(pos, *epage, page_px_now, origin, zoom, GAP);
                             if let (Some(grip), Some(from)) = (grip, from) {
-                                self.region_original
+                                self.region.region_original
                                     .get_or_insert_with(|| (id.clone(), *saved));
-                                self.region_drag = Some(RegionDrag {
+                                self.region.region_drag = Some(RegionDrag {
                                     id: id.clone(),
                                     page: *epage,
                                     grip,
@@ -3671,7 +3888,7 @@ impl PdfReaderState {
                         }
                     }
                     region_cursor = self
-                        .region_drag
+                        .region.region_drag
                         .as_ref()
                         .map(|d| d.grip)
                         .or_else(|| {
@@ -3682,13 +3899,13 @@ impl PdfReaderState {
                         .map(Grip::cursor);
                 }
             }
-            if self.region_drag.is_some() && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+            if self.region.region_drag.is_some() && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
                 // Esc abandons the drag: nothing was written yet, so dropping
                 // it is the whole undo.
-                self.region_drag = None;
-                self.region_drag_cancelled = true;
+                self.region.region_drag = None;
+                self.region.region_drag_cancelled = true;
             }
-            if let Some(drag) = &mut self.region_drag {
+            if let Some(drag) = &mut self.region.region_drag {
                 if response.dragged_by(egui::PointerButton::Primary) {
                     let to = response.interact_pointer_pos().and_then(|pos| {
                         screen_to_normalised(pos, drag.page, page_px_now, origin, zoom, GAP)
@@ -3701,23 +3918,23 @@ impl PdfReaderState {
                 }
             }
             if response.drag_stopped() || !response.is_pointer_button_down_on() {
-                if let Some(d) = self.region_drag.take() {
+                if let Some(d) = self.region.region_drag.take() {
                     if d.current != d.start {
                         region_commit = Some((d.id, d.current));
                     }
                 }
             }
             let region_gesture =
-                self.region_drag.is_some() || region_commit.is_some() || self.region_drag_cancelled;
-            if self.region_drag_cancelled
+                self.region.region_drag.is_some() || region_commit.is_some() || self.region.region_drag_cancelled;
+            if self.region.region_drag_cancelled
                 && (response.drag_stopped() || !response.is_pointer_button_down_on())
             {
-                self.region_drag_cancelled = false;
+                self.region.region_drag_cancelled = false;
             }
             // The live box, for the overlay pass below (the stop frame's
             // committed box too, so it does not flash back for a frame).
             let live_region: Option<(String, Region)> = self
-                .region_drag
+                .region.region_drag
                 .as_ref()
                 .map(|d| (d.id.clone(), d.current))
                 .or_else(|| region_commit.clone());
@@ -3787,7 +4004,7 @@ impl PdfReaderState {
                         pr.center(),
                         egui::Align2::CENTER_CENTER,
                         format!("rendering page {}…", p + 1),
-                        egui::FontId::proportional(14.0),
+                        egui::FontId::proportional(theme::type_scale::SUPPORTING),
                         Color32::from_gray(120),
                     );
                 }
@@ -3802,12 +4019,12 @@ impl PdfReaderState {
             // point"). Held still during a gesture, while a proposed box is
             // waiting, and while a block is being edited in the panel.
             let busy = self.draw_start.is_some()
-                || self.select_start.is_some()
+                || self.selection.select_start.is_some()
                 // A finished selection waiting for "Save as annotation" is
                 // on the page it was made on (2026-09-22).
-                || self.text_selection.is_some()
+                || self.selection.text_selection.is_some()
                 || self.pending_box.is_some()
-                || self.annotate_editor.is_some()
+                || self.popups.annotate_editor.is_some()
                 || self.editing_block_id.is_some();
             if !busy {
                 let centre_page =
@@ -3845,7 +4062,7 @@ impl PdfReaderState {
             // Esc belongs to it (kvim's Insert -> Normal), and that editor
             // consumes the event itself. Checking here as well would cancel
             // the box the operator is in the middle of annotating.
-            if self.annotate_editor.is_none() && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+            if self.popups.annotate_editor.is_none() && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
                 self.cancel_box_drawing();
             }
 
@@ -3874,10 +4091,10 @@ impl PdfReaderState {
                 }
             } else if self.tool == AnnotationTool::SelectText {
                 if response.drag_started_by(egui::PointerButton::Primary) && !region_gesture {
-                    self.select_start = response.interact_pointer_pos().map(to_image);
+                    self.selection.select_start = response.interact_pointer_pos().map(to_image);
                 }
                 if let (Some(start), Some(pos)) =
-                    (self.select_start, response.interact_pointer_pos())
+                    (self.selection.select_start, response.interact_pointer_pos())
                 {
                     let current = to_image(pos);
                     let (min, max) = (
@@ -3887,8 +4104,8 @@ impl PdfReaderState {
                     // Live highlight of exactly the text the drag will
                     // copy, over a faint outline of the drag itself.
                     let scale = RENDER_DPI / 72.0;
-                    let granularity = self.select_granularity;
-                    self.selection_runs = self
+                    let granularity = self.selection.select_granularity;
+                    self.selection.selection_runs = self
                         .stext_for_page(page)
                         .map(|stext| match granularity {
                             SelectGranularity::Line => line_selection_runs(stext, scale, min, max),
@@ -3903,7 +4120,7 @@ impl PdfReaderState {
                         egui::StrokeKind::Middle,
                     );
                     let fill = selection_highlight(painter.ctx());
-                    for (a, b) in &self.selection_runs {
+                    for (a, b) in &self.selection.selection_runs {
                         painter.rect_filled(
                             Rect::from_min_max(to_screen(*a), to_screen(*b)).expand(1.5),
                             2.0,
@@ -3917,8 +4134,8 @@ impl PdfReaderState {
                         // `rasterize_page` itself applies for the DPI it
                         // was given.
                         let scale = RENDER_DPI / 72.0;
-                        let granularity = self.select_granularity;
-                        self.text_selection = self
+                        let granularity = self.selection.select_granularity;
+                        self.selection.text_selection = self
                             .stext_for_page(page)
                             .map(|stext| match granularity {
                                 SelectGranularity::Line => {
@@ -3929,14 +4146,14 @@ impl PdfReaderState {
                                 }
                             })
                             .map(|text| (min, max, text));
-                        if self.copy_on_select {
-                            if let Some((_, _, text)) = &self.text_selection {
+                        if self.selection.copy_on_select {
+                            if let Some((_, _, text)) = &self.selection.text_selection {
                                 if !text.is_empty() {
                                     response.ctx.copy_text(text.clone());
                                 }
                             }
                         }
-                        self.select_start = None;
+                        self.selection.select_start = None;
                     }
                 }
             }
@@ -4114,7 +4331,7 @@ impl PdfReaderState {
                     .map_or(*saved, |(_, r)| *r);
                 if let Some(rect) = region_to_screen_rect(shown, *epage, page_px, origin, zoom, GAP)
                 {
-                    let grabbed = self.region_drag.as_ref().map(|d| d.grip);
+                    let grabbed = self.region.region_drag.as_ref().map(|d| d.grip);
                     for corner in Corner::ALL {
                         let active = grabbed == Some(Grip::Corner(corner));
                         paint_handle(&painter, corner.of_rect(rect), active);
@@ -4158,17 +4375,17 @@ impl PdfReaderState {
                     egui::StrokeKind::Middle,
                 );
             }
-            if let Some((min, max, _)) = &self.text_selection {
-                if self.select_start.is_none() {
+            if let Some((min, max, _)) = &self.selection.text_selection {
+                if self.selection.select_start.is_none() {
                     let fill = selection_highlight(painter.ctx());
-                    if self.selection_runs.is_empty() {
+                    if self.selection.selection_runs.is_empty() {
                         painter.rect_filled(
                             Rect::from_min_max(to_screen(*min), to_screen(*max)),
                             2.0,
                             fill,
                         );
                     }
-                    for (a, b) in &self.selection_runs {
+                    for (a, b) in &self.selection.selection_runs {
                         painter.rect_filled(
                             Rect::from_min_max(to_screen(*a), to_screen(*b)).expand(1.5),
                             2.0,
@@ -4185,7 +4402,7 @@ impl PdfReaderState {
         // ourselves) means ordinary wheel/drag scrolling stays authoritative.
         let viewport_size = scroll_out.inner_rect.size();
         if viewport_size.x > 0.0 && viewport_size.y > 0.0 {
-            self.last_viewport = viewport_size;
+            self.view.last_viewport = viewport_size;
             // A jump deferred because the canvas was not ready yet: now it
             // is. Taken before retrying so a jump that still cannot be
             // satisfied re-arms itself rather than looping within one frame.
@@ -4197,12 +4414,12 @@ impl PdfReaderState {
                 }
             }
         }
-        self.last_offset = scroll_out.state.offset;
-        self.scroll_anchor = egui::vec2(
-            (scroll_out.state.offset.x + self.last_viewport.x * 0.5) / content.x.max(1.0),
-            (scroll_out.state.offset.y + self.last_viewport.y * 0.5) / stride.max(1.0),
+        self.view.last_offset = scroll_out.state.offset;
+        self.view.scroll_anchor = egui::vec2(
+            (scroll_out.state.offset.x + self.view.last_viewport.x * 0.5) / content.x.max(1.0),
+            (scroll_out.state.offset.y + self.view.last_viewport.y * 0.5) / stride.max(1.0),
         );
-        self.last_zoom = zoom;
+        self.view.last_zoom = zoom;
 
         // A box drag just released: write it back now that `active_paper`
         // is free (the canvas closure above held `self`).
@@ -4232,7 +4449,18 @@ impl PdfReaderState {
         ) {
             crop_result = Some(result);
         }
+        if let Some(target) = self.connect_unsaved.take() {
+            self.save_then_connect(target, active_paper.as_deref_mut(), context_editor);
+        }
         self.connection_popup_ui(ui.ctx(), root_index, active_paper.as_deref_mut());
+        if std::mem::take(&mut self.session_reloaded) {
+            if let Some(session) = active_paper.as_deref() {
+                if !context_editor.is_modified() {
+                    context_editor.load_text(session.markdown());
+                    self.context_page_synced = None;
+                }
+            }
+        }
 
         crop_result
     }
@@ -4255,7 +4483,7 @@ impl PdfReaderState {
         active_artifacts: Option<&[Artifact]>,
         root_index: Option<(&KovanRoot, &KnowledgeIndex)>,
     ) -> Option<CropResult> {
-        let menu = self.context_menu.clone()?;
+        let menu = self.popups.context_menu.clone()?;
         let mut close = false;
         let mut result = None;
         let area = egui::Area::new(egui::Id::new("pdf_reader_context_menu"))
@@ -4268,7 +4496,7 @@ impl PdfReaderState {
                         ContextMenuTarget::NewBox => {
                             if ui.button("Annotate").clicked() {
                                 if let Some((min, max)) = self.pending_box {
-                                    self.annotate_editor = Some(AnnotateEditor::open(
+                                    self.popups.annotate_editor = Some(AnnotateEditor::open(
                                         self.active_page(),
                                         min,
                                         max,
@@ -4278,34 +4506,22 @@ impl PdfReaderState {
                                 }
                                 close = true;
                             }
-                            if ui.button("Digitise graph").clicked() {
-                                // op-8ci2: ask for the figure identifier
-                                // right now, while the figure is still in
-                                // view, instead of cropping immediately and
-                                // leaving the digitiser's required `figure*`
-                                // field blank for the user to notice later.
-                                if let Some((min, max)) = self.pending_box.take() {
-                                    self.pending_figure_prompt = Some(PendingFigurePrompt {
-                                        min,
-                                        max,
-                                        figure: String::new(),
-                                    });
-                                }
-                                close = true;
-                            }
-                            if ui.button("Read table").clicked() {
-                                if let Some((min, max)) = self.pending_box.take() {
-                                    match self.crop_current_page(min, max) {
-                                        Ok(raster) => {
-                                            result = Some(CropResult::Table(
-                                                raster,
-                                                self.make_provenance(min, max, ""),
-                                            ));
-                                        }
-                                        Err(e) => self.message = format!("crop failed: {e}"),
+                            // #2104: a graph and a table open the same form
+                            // as a note: title (the figure identifier, op-8ci2)
+                            // and what it is important for, then the digitiser.
+                            for (label, purpose) in [
+                                ("Digitise graph", AnnotatePurpose::Graph),
+                                ("Read table", AnnotatePurpose::Table),
+                            ] {
+                                if ui.button(label).clicked() {
+                                    if let Some((min, max)) = self.pending_box.take() {
+                                        self.popups.annotate_editor = Some(
+                                            AnnotateEditor::open(self.active_page(), min, max, "", None)
+                                                .for_purpose(purpose),
+                                        );
                                     }
+                                    close = true;
                                 }
-                                close = true;
                             }
                         }
                         ContextMenuTarget::Existing(i) => {
@@ -4316,14 +4532,36 @@ impl PdfReaderState {
                                     .get(&self.active_page())
                                     .and_then(|a| a.get(i))
                                 {
-                                    self.annotate_editor = Some(AnnotateEditor::open(
-                                        self.active_page(),
-                                        a.min,
-                                        a.max,
-                                        &a.text,
-                                        Some(i),
-                                    ));
+                                    self.popups.annotate_editor = Some(
+                                        AnnotateEditor::open(
+                                            self.active_page(),
+                                            a.min,
+                                            a.max,
+                                            &a.text,
+                                            Some(i),
+                                        )
+                                        .with_title(
+                                            self.annotation_titles
+                                                .get(&a.title_key(self.active_page()))
+                                                .map(String::as_str)
+                                                .unwrap_or(""),
+                                        ),
+                                    );
                                 }
+                                close = true;
+                            }
+                            // GitHub #2057: an unsaved note can be linked
+                            // too; it is saved first (`save_then_connect`).
+                            let can_connect = root_index.is_some() && citekey.is_some();
+                            let add = ui
+                                .add_enabled(can_connect, egui::Button::new("Add connection…"))
+                                .on_hover_text("Saves this note into the paper, then links it")
+                                .on_disabled_hover_text(
+                                    "Open this PDF's paper (ingest it first) so the note can be \
+                                     saved and linked",
+                                );
+                            if add.clicked() {
+                                self.connect_unsaved = Some((self.active_page(), i));
                                 close = true;
                             }
                             if ui.button("Delete").clicked() {
@@ -4387,25 +4625,23 @@ impl PdfReaderState {
                                                 }
                                                 MenuAction::AddConnection => {
                                                     if let Some(source) = node.clone() {
-                                                        self.connection_popup =
+                                                        self.popups.connection_popup =
                                                             Some(ConnectionPopup::Add {
                                                                 source,
                                                                 query: String::new(),
-                                                                kind: RelationKind::RelatedTo,
-                                                                kind_query: String::new(),
                                                             });
                                                     }
                                                 }
                                                 MenuAction::EditConnections
                                                 | MenuAction::DeleteConnection => {
                                                     if let Some(node) = node.clone() {
-                                                        self.connection_popup =
+                                                        self.popups.connection_popup =
                                                             Some(ConnectionPopup::Manage { node });
                                                     }
                                                 }
                                                 MenuAction::DeleteArtifact => {
                                                     if let Some(ck) = citekey {
-                                                        self.connection_popup =
+                                                        self.popups.connection_popup =
                                                             Some(ConnectionPopup::ConfirmDelete {
                                                                 citekey: ck.to_string(),
                                                                 artifact_id: id.clone(),
@@ -4459,7 +4695,7 @@ impl PdfReaderState {
                     .is_some_and(|p| area.response.rect.contains(p))
             });
         if close || clicked_outside {
-            self.context_menu = None;
+            self.popups.context_menu = None;
         }
         result
     }
@@ -4489,18 +4725,13 @@ impl PdfReaderState {
         root_index: Option<(&KovanRoot, &KnowledgeIndex)>,
         mut active_paper: Option<&mut PaperSession>,
     ) {
-        let Some(popup) = self.connection_popup.clone() else {
+        let Some(popup) = self.popups.connection_popup.clone() else {
             return;
         };
         let mut close = false;
 
         match popup {
-            ConnectionPopup::Add {
-                source,
-                mut query,
-                mut kind,
-                mut kind_query,
-            } => {
+            ConnectionPopup::Add { source, mut query } => {
                 crate::mindmap::picker_window("Add connection…", ctx) // #281
                     .show(ctx, |ui| {
                         let Some((root, index)) = root_index else {
@@ -4510,11 +4741,13 @@ impl PdfReaderState {
                             }
                             return;
                         };
-                        ui.horizontal(|ui| {
+                        // Rows here wrap, and each row's text wraps beside
+                        // its buttons, so a long id or title never sets the
+                        // window's width: it can be shrunk whatever it shows
+                        // (maintainer, 2026-12-11).
+                        ui.horizontal_wrapped(|ui| {
                             ui.label("connect");
-                            ui.monospace(&source);
-                            ui.label("as:");
-                            relation_kind_picker(ui, &mut kind, &mut kind_query);
+                            ui.add(egui::Label::new(egui::RichText::new(&source).monospace()).wrap());
                         });
                         ui.add(
                             egui::TextEdit::singleline(&mut query)
@@ -4522,27 +4755,68 @@ impl PdfReaderState {
                                 .desired_width(f32::INFINITY),
                         );
                         ui.separator();
-                        let candidates: Vec<LibraryCandidate> =
-                            library_candidates(root, index, &query, &[]);
+                        // #2093: concepts only until the user types, then
+                        // concepts first.
+                        let candidates: Vec<LibraryCandidate> = relation_choice::shortlist(
+                            library_candidates(root, index, &query, &[]),
+                            &query,
+                        );
+                        if query.trim().is_empty() {
+                            ui.weak("Concepts. Type to search papers and artifacts too.");
+                        }
                         let below = if self.connection_message.is_empty() { 40.0 } else { 72.0 };
                         egui::ScrollArea::vertical()
                             .max_height(crate::mindmap::picker_list_height(ui, below))
+                            // egui keeps a scrolled list at least 64 pt tall
+                            // by default, which stopped the window shrinking
+                            // (maintainer, 2026-12-11: "Won't shrink by drag").
+                            .min_scrolled_height(0.0)
                             .auto_shrink(false)
                             .show(ui, |ui| {
                             if candidates.is_empty() {
                                 ui.label("no matches");
                             }
-                            for c in &candidates {
+                            for (i, c) in candidates.iter().enumerate() {
+                                // Mind map concepts, a line, then papers and
+                                // annotations (2026-12-17).
+                                if let Some(heading) = relation_choice::group_heading(i.checked_sub(1).map(|j| &candidates[j]), c) {
+                                    if i > 0 {
+                                        ui.separator();
+                                    }
+                                    ui.label(theme::prominent(heading));
+                                }
                                 ui.horizontal(|ui| {
-                                    ui.label(format!("{} — {}", c.candidate.label, c.candidate.detail));
-                                    if ui.button("Add").clicked() {
+                                    // #2093: state the reasoning, Supports
+                                    // or Contradicts; every other kind is
+                                    // under "more…".
+                                    let chosen = relation_choice::add_buttons_ui(ui);
+                                    ui.add(
+                                        egui::Label::new(format!(
+                                            "{} — {}",
+                                            c.candidate.label, c.candidate.detail
+                                        ))
+                                        .wrap(),
+                                    );
+                                    if let Some(kind) = chosen {
+                                        // The open paper's buffer takes part in
+                                        // the write (#2095), so it stays in step
+                                        // with the file (#777).
                                         self.connection_message =
-                                            match relation::add_connection(root, &source, &c.node, kind) {
-                                                Ok(_) => {
-                                                    format!("connected: {source} {} {}", kind.label(), c.node)
-                                                }
+                                            match relation::add_connection_with_session(
+                                                root,
+                                                active_paper.as_deref_mut(),
+                                                &source,
+                                                &c.node,
+                                                kind,
+                                            ) {
+                                                Ok(_) => format!(
+                                                    "connected: {source} {} {}",
+                                                    kind.label(),
+                                                    c.node
+                                                ),
                                                 Err(e) => format!("could not add connection: {e}"),
                                             };
+                                        self.session_reloaded = true;
                                         close = true;
                                     }
                                 });
@@ -4558,28 +4832,35 @@ impl PdfReaderState {
                         }
                     });
                 if !close {
-                    self.connection_popup = Some(ConnectionPopup::Add {
-                        source,
-                        query,
-                        kind,
-                        kind_query,
-                    });
+                    self.popups.connection_popup = Some(ConnectionPopup::Add { source, query });
                 }
             }
             ConnectionPopup::Manage { node } => {
+                let mut ask_delete: Option<(String, String)> = None;
                 crate::mindmap::picker_window("Connections", ctx) // #281
                     .show(ctx, |ui| {
+                        // The shared type scale (2026-12-17: "correct the
+                        // font sizing in the edit connections popup"):
+                        // 16 pt text, the shared 40 pt buttons.
+                        theme::reading_style(ui);
                         let Some((root, index)) = root_index else {
                             ui.label("no library open");
-                            if ui.button("Close").clicked() {
+                            if ui.add(theme::button("Close")).clicked() {
                                 close = true;
                             }
                             return;
                         };
                         let conns = relation::connections(root, index, &node);
-                        let below = if self.connection_message.is_empty() { 40.0 } else { 72.0 };
+                        // Delete asks first (`ConfirmDeleteConnection`).
+                        // Under the list: a separator and the 40 pt Close, plus the message
+                        // when there is one (reading-style spacing).
+                        let below = if self.connection_message.is_empty() { 66.0 } else { 104.0 };
                         egui::ScrollArea::vertical()
                             .max_height(crate::mindmap::picker_list_height(ui, below))
+                            // egui keeps a scrolled list at least 64 pt tall
+                            // by default, which stopped the window shrinking
+                            // (maintainer, 2026-12-11: "Won't shrink by drag").
+                            .min_scrolled_height(0.0)
                             .auto_shrink(false)
                             .show(ui, |ui| {
                             if conns.is_empty() {
@@ -4588,31 +4869,44 @@ impl PdfReaderState {
                             for rel in &conns {
                                 ui.horizontal(|ui| {
                                     let (arrow, other) = relation_other_end(rel, &node);
-                                    ui.label(format!("{arrow} {other}"));
-                                    if ui
-                                        .button(rel.kind.label())
-                                        .on_hover_text("click to cycle the relation kind")
-                                        .clicked()
-                                    {
-                                        if let Err(e) = relation::edit_connection(
+                                    // #2094: a grouped dropdown; only a
+                                    // different choice writes, once.
+                                    let chosen =
+                                        relation_choice::grouped_kind_menu_ui(ui, &rel.id, rel.kind);
+                                    if let Some(kind) = relation_choice::kind_change(rel.kind, chosen) {
+                                        let message = match relation::edit_connection_with_session(
                                             root,
-                                            index,
+                                            active_paper.as_deref_mut(),
                                             &rel.id,
                                             None,
-                                            Some(rel.kind.next()),
+                                            Some(kind),
                                         ) {
-                                            self.connection_message =
-                                                format!("could not edit connection: {e}");
+                                            Ok(_) => String::new(),
+                                            Err(e) => format!("could not edit connection: {e}"),
+                                        };
+                                        if !message.is_empty() {
+                                            self.connection_message = message;
                                         }
+                                        self.session_reloaded = true;
                                     }
-                                    if ui.button("Delete").clicked() {
-                                        if let Err(e) =
-                                            relation::delete_connection(root, index, &rel.id)
+                                    // Go to the other end (2026-12-17).
+                                    if let Some(dest) = connection_go_to(other) {
+                                        if ui
+                                            .add(theme::button("Go to"))
+                                            .on_hover_text(format!("Open {other}"))
+                                            .clicked()
                                         {
-                                            self.connection_message =
-                                                format!("could not delete connection: {e}");
+                                            self.go_to = Some(dest);
+                                            close = true;
                                         }
                                     }
+                                    let label = format!("{arrow} {}", connection_label(index, other));
+                                    if ui.add(theme::button("Delete")).clicked() {
+                                        ask_delete = Some((rel.id.clone(), label.clone()));
+                                    }
+                                    // After the buttons, so it wraps in the
+                                    // width left and never widens the window.
+                                    ui.add(egui::Label::new(label).wrap()).on_hover_text(other);
                                 });
                             }
                             });
@@ -4621,13 +4915,65 @@ impl PdfReaderState {
                             ui.label(&self.connection_message);
                         }
                         ui.separator();
-                        if ui.button("Close").clicked() {
+                        if ui.add(theme::button("Close")).clicked() {
                             close = true;
                         }
                     });
-                if !close {
-                    self.connection_popup = Some(ConnectionPopup::Manage { node });
+                if let Some((relation_id, label)) = ask_delete {
+                    self.popups.connection_popup =
+                        Some(ConnectionPopup::ConfirmDeleteConnection { node, relation_id, label });
+                    return;
                 }
+                if !close {
+                    self.popups.connection_popup = Some(ConnectionPopup::Manage { node });
+                }
+            }
+            ConnectionPopup::ConfirmDeleteConnection { node, relation_id, label } => {
+                // None: still asking; Some(true): delete; Some(false): cancel.
+                let mut answer: Option<bool> = None;
+                egui::Window::new("Delete connection")
+                    .collapsible(false)
+                    .resizable(false)
+                    .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO) // #281
+                    .show(ctx, |ui| {
+                        theme::reading_style(ui);
+                        ui.set_max_width(ui.ctx().content_rect().width().min(420.0) - 40.0);
+                        ui.add(egui::Label::new("Delete this connection?").wrap());
+                        ui.add(egui::Label::new(theme::supporting(label.clone())).wrap());
+                        ui.add(egui::Label::new("The annotation and the node stay; only the link goes.").wrap());
+                        ui.horizontal(|ui| {
+                            if ui.add(theme::button("Cancel")).clicked() {
+                                answer = Some(false);
+                            }
+                            if ui.add(theme::button("Delete")).clicked() {
+                                answer = Some(true);
+                            }
+                        });
+                    });
+                match answer {
+                    None => {
+                        self.popups.connection_popup =
+                            Some(ConnectionPopup::ConfirmDeleteConnection { node, relation_id, label });
+                    }
+                    Some(delete) => {
+                        if delete {
+                            self.connection_message = match root_index {
+                                Some((root, _index)) => match relation::delete_connection_with_session(
+                                    root,
+                                    active_paper.as_deref_mut(),
+                                    &relation_id,
+                                ) {
+                                    Ok(_) => String::new(),
+                                    Err(e) => format!("could not delete connection: {e}"),
+                                },
+                                None => "cannot delete: no library is open".to_string(),
+                            };
+                            self.session_reloaded = true;
+                        }
+                        self.popups.connection_popup = Some(ConnectionPopup::Manage { node });
+                    }
+                }
+                return;
             }
             ConnectionPopup::ConfirmDelete {
                 citekey,
@@ -4646,39 +4992,19 @@ impl PdfReaderState {
                             }
                             if ui.button("Yes").clicked() {
                                 self.connection_message = match root_index {
-                                    // The cascade reads each paper from
-                                    // disk, so an unsaved buffer would be
-                                    // invisible to it — flush first, then
-                                    // delete, then reload so this session
-                                    // does not write the artifact back.
-                                    Some((root, index)) => {
-                                        let flushed = match active_paper.as_deref_mut() {
-                                            Some(s) if s.is_dirty() => s.save_document().err(),
-                                            _ => None,
-                                        };
-                                        match flushed {
-                                            Some(e) => format!("could not save before deleting: {e}"),
-                                            None => match classify::delete_artifact_cascade(
-                                                root,
-                                                index,
-                                                &citekey,
-                                                &artifact_id,
-                                            ) {
-                                                Ok(n) => {
-                                                    let reload_err = active_paper
-                                                        .as_deref_mut()
-                                                        .and_then(|s| s.reload().err());
-                                                    match reload_err {
-                                                        Some(e) => format!(
-                                                            "deleted, but reopening the paper failed: {e}"
-                                                        ),
-                                                        None => format!(
-                                                            "deleted the artifact and {n} connection(s)"
-                                                        ),
-                                                    }
-                                                }
-                                                Err(e) => format!("could not delete: {e}"),
-                                            },
+                                    // The open paper's buffer takes part
+                                    // in the delete (#2095): unsaved edits
+                                    // are kept and the session stays in
+                                    // step, with no flush or reload.
+                                    Some((root, _index)) => {
+                                        match classify::delete_artifact_cascade_with_session(
+                                            root,
+                                            active_paper.as_deref_mut(),
+                                            &citekey,
+                                            &artifact_id,
+                                        ) {
+                                            Ok(n) => format!("deleted the artifact and {n} connection(s)"),
+                                            Err(e) => format!("could not delete: {e}"),
                                         }
                                     }
                                     // Previously a silent no-op: the button
@@ -4694,7 +5020,7 @@ impl PdfReaderState {
                         });
                     });
                 if !close {
-                    self.connection_popup = Some(ConnectionPopup::ConfirmDelete {
+                    self.popups.connection_popup = Some(ConnectionPopup::ConfirmDelete {
                         citekey,
                         artifact_id,
                     });
@@ -4703,7 +5029,7 @@ impl PdfReaderState {
         }
 
         if close {
-            self.connection_popup = None;
+            self.popups.connection_popup = None;
         }
     }
 
@@ -4722,13 +5048,13 @@ impl PdfReaderState {
     /// scrolls inside at most [`SELECTION_PANEL_MAX_HEIGHT`], and Esc
     /// dismisses the selection when no text box has the keyboard.
     fn text_selection_panel(&mut self, ui: &mut egui::Ui) {
-        let Some((min, max, text)) = self.text_selection.clone() else {
+        let Some((min, max, text)) = self.selection.text_selection.clone() else {
             return;
         };
         let escape = ui.input(|i| i.key_pressed(egui::Key::Escape))
             && ui.ctx().memory(|m| m.focused().is_none());
         if escape {
-            self.text_selection = None;
+            self.selection.text_selection = None;
             return;
         }
         ui.group(|ui| {
@@ -4746,26 +5072,19 @@ impl PdfReaderState {
                 if ui.button("\u{1F4CB} Copy").clicked() {
                     ui.ctx().copy_text(text.clone());
                 }
-                if ui.button("Save as annotation").clicked() {
-                    let page_px = self.current_page_px();
-                    self.annotations
-                        .entry(self.active_page())
-                        .or_default()
-                        .push(Annotation {
-                            min,
-                            max,
-                            text: text.clone(),
-                            created_at: utc_now_iso8601(),
-                            page_px,
-                        });
-                    self.text_selection = None;
+                // #2104: one entry point. A passage opens the same form as
+                // a drawn box (Title, This is important for…, the note),
+                // its text already in the note.
+                if ui.button("Annotate…").on_hover_text("Annotate this passage: title, what it is important for, and your note").clicked() {
+                    self.popups.annotate_editor = Some(AnnotateEditor::open(self.active_page(), min, max, &text, None));
+                    self.selection.text_selection = None;
                 }
                 if ui
                     .button("\u{2716} Dismiss")
                     .on_hover_text("clear the selection (Esc)")
                     .clicked()
                 {
-                    self.text_selection = None;
+                    self.selection.text_selection = None;
                 }
             });
             egui::ScrollArea::vertical()
@@ -4807,7 +5126,7 @@ impl PdfReaderState {
     /// all three, because from the operator's side they are one thing.
     fn cancel_box_drawing(&mut self) {
         self.draw_start = None;
-        self.select_start = None;
+        self.selection.select_start = None;
         self.pending_box = None;
     }
 
@@ -4823,22 +5142,51 @@ impl PdfReaderState {
         ui: &mut egui::Ui,
         mut active_paper: Option<&mut PaperSession>,
         context_editor: &mut KvimEditorState,
+        root_index: Option<(&KovanRoot, &KnowledgeIndex)>,
     ) -> Option<CropResult> {
-        let Some(editor) = &mut self.annotate_editor else {
+        let Some(editor) = &mut self.popups.annotate_editor else {
             return None;
         };
         let page = editor.page;
+        let purpose = editor.purpose;
         let mut save = false;
         let mut cancel = false;
+        let mut proceed = false;
+        let mut created: Option<Result<(String, String), String>> = None;
+        let (what, title_hint) = match purpose {
+            AnnotatePurpose::Note => ("Annotate", "Title"),
+            AnnotatePurpose::Graph => ("Digitise graph", "Figure, e.g. \"Figure 4\" (required)"),
+            AnnotatePurpose::Table => ("Read table", "Table name, e.g. \"Table 2\""),
+        };
         ui.group(|ui| {
-            ui.label(format!(
-                "Annotate — page {} — bbox [{:.0}, {:.0}, {:.0}, {:.0}]",
+            ui.label(theme::metadata(&format!(
+                "{what} — page {} — bbox [{:.0}, {:.0}, {:.0}, {:.0}]",
                 page + 1,
                 editor.min.x,
                 editor.min.y,
                 editor.max.x,
                 editor.max.y
-            ));
+            )));
+            // #2104: the form begins with Title and This is important for….
+            ui.add(egui::TextEdit::singleline(&mut editor.title).hint_text(title_hint).font(egui::FontId::proportional(theme::type_scale::BODY)).desired_width(f32::INFINITY));
+            created = important_for_ui(ui, editor, root_index);
+            if purpose != AnnotatePurpose::Note {
+                // A graph or table goes on to its digitiser, which saves
+                // it; the form has no note body to write.
+                ui.horizontal_wrapped(|ui| {
+                    let next = match purpose {
+                        AnnotatePurpose::Table => "Continue to the table",
+                        _ => "Continue to the digitiser",
+                    };
+                    if ui.add(theme::button(next)).clicked() {
+                        proceed = true;
+                    }
+                    if ui.add(theme::button("Cancel")).clicked() {
+                        cancel = true;
+                    }
+                });
+                return;
+            }
             // The modal editor, sized so it does not eat the canvas: kvim's
             // `ui` claims all the space it is given, so it is given a bounded
             // strip rather than the panel's full height.
@@ -4864,53 +5212,147 @@ impl PdfReaderState {
                 None => {}
             }
             ui.horizontal(|ui| {
-                if ui.button("Save").clicked() {
+                if ui.add(theme::button("Save")).clicked() {
                     save = true;
                 }
-                if ui.button("Cancel").clicked() {
+                if ui.add(theme::button("Cancel")).clicked() {
                     cancel = true;
                 }
             });
         });
-        if save {
-            let editor = self.annotate_editor.take().expect("checked above");
-            let page_px = self.current_page_px();
-            let anns = self.annotations.entry(editor.page).or_default();
-            match editor.editing_existing {
-                Some(i) if i < anns.len() => {
-                    anns[i].text = editor.text();
-                    anns[i].min = editor.min;
-                    anns[i].max = editor.max;
-                    anns[i].page_px = page_px;
+        match created {
+            Some(Ok((node, label))) => {
+                if let Some(ed) = self.popups.annotate_editor.as_mut() {
+                    ed.important_for = Some((node, label));
+                    ed.important_query.clear();
                 }
-                _ => anns.push(Annotation {
+                self.session_reloaded = true;
+            }
+            Some(Err(e)) => self.message = e,
+            None => {}
+        }
+        if proceed {
+            return self.continue_to_digitiser();
+        }
+        if save {
+            self.save_annotate_editor(active_paper.as_deref_mut(), context_editor, root_index);
+        } else if cancel {
+            // `:q` and Cancel discard the buffer without touching
+            // `self.annotations`, so an edit in progress is reverted rather
+            // than half-applied.
+            self.popups.annotate_editor = None;
+        }
+        None
+    }
+
+    /// After another view changed the open paper (#2104: a digitised graph
+    /// or table linked to a concept), reload the page-context preview from
+    /// the session on the next frame, and say `message` if given.
+    pub(super) fn after_external_change(&mut self, message: Option<String>) {
+        if let Some(message) = message {
+            self.message = message;
+        }
+        self.session_reloaded = true;
+    }
+
+    /// Continue the form to a digitiser (#2104): crop the box and hand it
+    /// on with the figure identifier and what it is important for, which
+    /// the digitiser links once it saves the artifact. A graph without its
+    /// figure, or a concept without a relation, is refused and the form
+    /// stays open.
+    fn continue_to_digitiser(&mut self) -> Option<CropResult> {
+        let link = match self.popups.annotate_editor.as_ref().map(|e| e.ready()) {
+            Some(Ok(link)) => link,
+            Some(Err(why)) => {
+                self.message = why.to_string();
+                return None;
+            }
+            None => return None,
+        };
+        let editor = self.popups.annotate_editor.take().expect("checked above");
+        let raster = match self.crop_current_page(editor.min, editor.max) {
+            Ok(raster) => raster,
+            Err(e) => {
+                self.message = format!("crop failed: {e}");
+                return None;
+            }
+        };
+        let mut provenance = self.make_provenance(editor.min, editor.max, editor.title.trim().to_string());
+        provenance.important_for = link;
+        match editor.purpose {
+            AnnotatePurpose::Table => Some(CropResult::Table(raster, provenance)),
+            _ => Some(CropResult::Plot(raster, provenance)),
+        }
+    }
+
+    /// Save the open annotation form (#2104): the note into the paper, its
+    /// title as the artifact's heading, then, when the researcher chose
+    /// what it is important for and how, that relation through the one
+    /// relation writer. A chosen target without a relation is refused,
+    /// and nothing is saved; an unlinked annotation saves as before.
+    fn save_annotate_editor(
+        &mut self,
+        mut active_paper: Option<&mut PaperSession>,
+        context_editor: &mut KvimEditorState,
+        root_index: Option<(&KovanRoot, &KnowledgeIndex)>,
+    ) {
+        let link = match self.popups.annotate_editor.as_ref().map(|e| e.link()) {
+            Some(Ok(link)) => link,
+            Some(Err(why)) => {
+                self.message = why.to_string();
+                return;
+            }
+            None => None,
+        };
+        let editor = self.popups.annotate_editor.take().expect("checked above");
+        let page_px = self.current_page_px();
+        let anns = self.annotations.entry(editor.page).or_default();
+        let at = match editor.editing_existing {
+            Some(i) if i < anns.len() => {
+                anns[i].text = editor.text();
+                anns[i].min = editor.min;
+                anns[i].max = editor.max;
+                anns[i].page_px = page_px;
+                (editor.page, i)
+            }
+            _ => {
+                anns.push(Annotation {
                     min: editor.min,
                     max: editor.max,
                     text: editor.text(),
                     created_at: utc_now_iso8601(),
                     page_px,
-                }),
+                });
+                (editor.page, anns.len() - 1)
             }
-            self.pending_box = None;
-            // **Saving the note persists the annotations.** The separate
-            // "Save annotations" button was a second, easily-forgotten step
-            // for something the operator has already said they want kept
-            // (maintainer, 2026-09-24: "the save annotations button is quite
-            // a hassle"). A note that is saved but not written to the paper's
-            // markdown survives only until the window closes, which is not
-            // what "Save" means anywhere else.
-            //
-            // The editor was `take`n just above, so the fold-in branch at the
-            // top of `save_annotations_into_project` finds nothing pending
-            // and this is a straight write.
-            self.save_annotations_into_project(active_paper.as_deref_mut(), context_editor);
-        } else if cancel {
-            // `:q` and Cancel discard the buffer without touching
-            // `self.annotations`, so an edit in progress is reverted rather
-            // than half-applied.
-            self.annotate_editor = None;
+        };
+        let key = anns[at.1].title_key(at.0);
+        self.annotation_titles.insert(key, editor.title.clone());
+        self.pending_box = None;
+        // **Saving the note persists the annotations.** The separate
+        // "Save annotations" button was a second, easily-forgotten step
+        // for something the operator has already said they want kept
+        // (maintainer, 2026-09-24: "the save annotations button is quite
+        // a hassle"). A note that is saved but not written to the paper's
+        // markdown survives only until the window closes, which is not
+        // what "Save" means anywhere else.
+        //
+        // The editor was `take`n just above, so the fold-in branch at the
+        // top of `save_annotations_into_project` finds nothing pending
+        // and this is a straight write.
+        let citekey = active_paper.as_ref().map(|s| s.citekey().to_string());
+        let saved = self.save_annotations_into_project(active_paper.as_deref_mut(), context_editor);
+        // #2104: then link it to what it is important for, as the
+        // researcher chose, through the one relation writer.
+        let id = saved.into_iter().find(|(k, _)| *k == at).map(|(_, id)| id);
+        if let (Some((node, kind)), Some(citekey), Some(id), Some((root, _))) = (link, citekey, id, root_index) {
+            let source = artifact_node(&citekey, &id);
+            self.message = match relation::add_connection_with_session(root, active_paper.as_deref_mut(), &source, &node, kind) {
+                Ok(_) => format!("saved, and {} {node}", kind.label()),
+                Err(e) => format!("saved, but could not link it: {e}"),
+            };
+            self.session_reloaded = true;
         }
-        None
     }
 
     /// Shows the last "Generate BibTeX" result (op-x3wl), if any — a
@@ -4969,6 +5411,7 @@ impl PdfReaderState {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::relation::RelationKind;
     use super::super::pdf_search::substr_char_ranges;
     use kopitiam_pdf::mupdf::{Point, Quad, Rect as PdfRect, StextChar, StextLine, StextTextBlock};
 
@@ -5257,7 +5700,7 @@ mod tests {
         let ctx = egui::Context::default();
         let mut r = PdfReaderState::new();
         let huge: String = (0..500).map(|i| format!("line {i}\n")).collect();
-        r.text_selection = Some((Pos2::ZERO, Pos2::new(10.0, 10.0), huge));
+        r.selection.text_selection = Some((Pos2::ZERO, Pos2::new(10.0, 10.0), huge));
         let mut height = 0.0;
         let _ = ctx.run_ui(egui::RawInput::default(), |ui| {
             height = ui
@@ -5266,7 +5709,7 @@ mod tests {
                 .rect
                 .height();
         });
-        assert!(r.text_selection.is_some());
+        assert!(r.selection.text_selection.is_some());
         assert!(
             height < SELECTION_PANEL_MAX_HEIGHT + 80.0,
             "the panel grew to {height} pt for 500 lines"
@@ -5281,21 +5724,21 @@ mod tests {
             modifiers: egui::Modifiers::NONE,
         });
         let _ = ctx.run_ui(input, |ui| r.text_selection_panel(ui));
-        assert!(r.text_selection.is_none(), "Esc dismisses the selection");
+        assert!(r.selection.text_selection.is_none(), "Esc dismisses the selection");
     }
 
     #[test]
     fn table_mode_switches_to_char_selection_with_copy_and_back() {
         let mut r = PdfReaderState::new();
-        assert_eq!(r.select_granularity, SelectGranularity::Line);
-        assert!(!r.copy_on_select);
+        assert_eq!(r.selection.select_granularity, SelectGranularity::Line);
+        assert!(!r.selection.copy_on_select);
         r.enter_table_mode();
         assert_eq!(r.tool, AnnotationTool::SelectText);
-        assert_eq!(r.select_granularity, SelectGranularity::Char);
-        assert!(r.copy_on_select);
+        assert_eq!(r.selection.select_granularity, SelectGranularity::Char);
+        assert!(r.selection.copy_on_select);
         r.leave_table_mode();
-        assert_eq!(r.select_granularity, SelectGranularity::Line);
-        assert!(!r.copy_on_select);
+        assert_eq!(r.selection.select_granularity, SelectGranularity::Line);
+        assert!(!r.selection.copy_on_select);
     }
 
     fn stub_page(lines: Vec<StextLine>) -> StextPage {
@@ -5347,7 +5790,7 @@ mod tests {
         );
         // The page is still requested straight away, so the wait is spent on
         // the right page rather than the first one.
-        assert_eq!(state.scroll_request, Some(5), "0-based page 6");
+        assert_eq!(state.view.scroll_request, Some(5), "0-based page 6");
 
         // Opening another document drops a jump into the old one.
         state.reset_interaction_state();
@@ -5396,14 +5839,14 @@ mod tests {
     #[test]
     fn opening_a_document_clears_the_remembered_position() {
         let mut state = PdfReaderState::default();
-        state.last_offset = egui::vec2(0.0, 1234.0);
-        state.last_drawn_pass = Some(99);
+        state.view.last_offset = egui::vec2(0.0, 1234.0);
+        state.view.last_drawn_pass = Some(99);
 
         state.reset_interaction_state();
 
-        assert_eq!(state.last_offset, egui::Vec2::ZERO);
+        assert_eq!(state.view.last_offset, egui::Vec2::ZERO);
         assert_eq!(
-            state.last_drawn_pass, None,
+            state.view.last_drawn_pass, None,
             "a new document must not be restored to the old one's offset"
         );
     }
@@ -5643,13 +6086,13 @@ mod tests {
         assert_eq!(r.search.hits, old_synchronous_scan(&doc, "flux", scale));
         assert_eq!(r.search.hits.len(), 1);
         assert_eq!(r.search.current, Some(0));
-        assert_eq!(r.scroll_request, Some(2));
+        assert_eq!(r.view.scroll_request, Some(2));
         assert_eq!(r.search.progress, (FIXTURE.len(), FIXTURE.len()));
 
         r.search.query = "neutron".into();
         run_search_to_completion(&mut r);
         assert_eq!(r.search.hits, old_synchronous_scan(&doc, "neutron", scale));
-        assert_eq!(r.scroll_request, Some(0));
+        assert_eq!(r.view.scroll_request, Some(0));
 
         // Clearing the query clears the hits.
         r.search.query.clear();
@@ -5682,6 +6125,209 @@ mod tests {
         assert!(r.search.query.is_empty());
     }
 
+    /// #2104: the annotation form. Its title becomes the saved artifact's
+    /// heading; "This is important for…" links it to the concept the
+    /// researcher picked, by the relation they chose, through the one
+    /// relation writer; a concept can be created from the form (and one
+    /// already there is reused); a target without a chosen relation is
+    /// refused with nothing saved; an unlinked annotation saves as before.
+    #[test]
+    fn the_annotation_form_titles_links_and_creates_concepts() {
+        use crate::entity::Access;
+        use crate::ingest::{self, IngestChoice};
+        use crate::root::{KovanRoot, RootConfig};
+        use crate::session::PaperSession;
+
+        let dir = tempfile::tempdir().unwrap();
+        let root = KovanRoot::create(dir.path(), RootConfig::new("lib", "Lib"), false).unwrap();
+        let pdf_path = dir.path().join("incoming.pdf");
+        {
+            use lopdf::{dictionary, Document, Object};
+            let mut doc = Document::with_version("1.5");
+            let pages_id = doc.new_object_id();
+            let page_id = doc.add_object(dictionary! { "Type" => "Page", "Parent" => pages_id });
+            let pages = dictionary! { "Type" => "Pages", "Kids" => vec![Object::Reference(page_id)], "Count" => 1 };
+            doc.objects.insert(pages_id, Object::Dictionary(pages));
+            let catalog_id = doc.add_object(dictionary! { "Type" => "Catalog", "Pages" => pages_id });
+            doc.trailer.set("Root", catalog_id);
+            let info_id = doc.add_object(dictionary! { "Title" => Object::string_literal("Loop Paper") });
+            doc.trailer.set("Info", info_id);
+            doc.save(&pdf_path).unwrap();
+        }
+        let preview = ingest::preview(&root, &pdf_path).unwrap();
+        let citekey = preview.suggested_citekey.clone();
+        let choice = IngestChoice { citekey: citekey.clone(), access: Access::Open, topics: vec![], projects: vec![], target: None };
+        ingest::ingest(&root, &preview, choice).unwrap();
+        let mut session = PaperSession::open(&root, &citekey).unwrap();
+        let mut editor = KvimEditorState::default();
+        editor.load_text(session.markdown());
+        let index = KnowledgeIndex::rebuild(&root);
+
+        // Create concept, from the form; a second create reuses it.
+        let (node, label) = create_concept(&root, &index, "Natural circulation").unwrap();
+        assert_eq!((node.as_str(), label.as_str()), ("collection:natural-circulation", "Natural circulation"));
+        assert!(crate::entity::EntityConfig::is_entity(&root.topics_dir().join("natural-circulation")));
+        assert_eq!(create_concept(&root, &index, "Natural circulation").unwrap().0, node);
+        assert!(create_concept(&root, &index, " ?! ").is_err());
+        let index = KnowledgeIndex::rebuild(&root);
+
+        let mut state = PdfReaderState::default();
+        let form = |title: &str, y: f32| {
+            AnnotateEditor::open(0, Pos2::new(10.0, y), Pos2::new(30.0, y + 10.0), "the loop flow reverses", None).with_title(title)
+        };
+        // A concept picked but no relation chosen: refused, nothing saved.
+        let mut ed = form("Flow reversal", 20.0);
+        ed.important_for = Some((node.clone(), label.clone()));
+        state.popups.annotate_editor = Some(ed);
+        state.save_annotate_editor(Some(&mut session), &mut editor, Some((&root, &index)));
+        assert!(state.popups.annotate_editor.is_some(), "the form stays open");
+        assert!(state.message.contains("choose how"), "{}", state.message);
+        // The researcher chooses Supports: saved, titled, linked.
+        if let Some(ed) = state.popups.annotate_editor.as_mut() {
+            ed.important_kind = Some(RelationKind::Supports);
+        }
+        state.save_annotate_editor(Some(&mut session), &mut editor, Some((&root, &index)));
+        assert!(state.popups.annotate_editor.is_none(), "{}", state.message);
+        let saved = crate::research_record::ResearchRecordIndex::from_session(&session);
+        let note = saved.anchored_to_page(1).into_iter().find(|a| a.body.contains("reverses")).cloned().expect("saved");
+        assert_eq!(note.heading, "Annotation (p1) — Flow reversal");
+        let source = artifact_node(&citekey, note.id());
+        let all = relation::connections_all(&root);
+        assert!(
+            all.iter().any(|r| r.source == source && r.target == node && r.kind == RelationKind::Supports),
+            "{all:?} {}",
+            state.message
+        );
+        // Unlinked, and untitled: saved as before, with no new relation.
+        state.popups.annotate_editor = Some(AnnotateEditor::open(0, Pos2::new(10.0, 60.0), Pos2::new(30.0, 70.0), "just a note", None));
+        state.save_annotate_editor(Some(&mut session), &mut editor, Some((&root, &index)));
+        let saved = crate::research_record::ResearchRecordIndex::from_session(&session);
+        let plain = saved.anchored_to_page(1).into_iter().find(|a| a.body.contains("just a note")).cloned().expect("saved");
+        assert_eq!(plain.heading, "Annotation (p1) — just a note");
+        assert_eq!(relation::connections_all(&root).len(), all.len());
+        assert!(state.annotation_titles.is_empty(), "titles go with the saved annotations");
+    }
+
+    /// #2104: "Digitise graph" and "Read table" open the same form as a
+    /// note. A graph needs its figure (op-8ci2), and a concept needs a
+    /// relation; once both hold, the form hands the crop on with the
+    /// figure and the chosen link.
+    #[test]
+    fn graph_and_table_crops_go_through_the_annotation_form() {
+        let dir = tempfile::tempdir().unwrap();
+        let pdf_path = dir.path().join("one.pdf");
+        {
+            use lopdf::{dictionary, Document, Object};
+            let mut doc = Document::with_version("1.5");
+            let pages_id = doc.new_object_id();
+            let page_id = doc.add_object(dictionary! {
+                "Type" => "Page",
+                "Parent" => pages_id,
+                "MediaBox" => vec![0.into(), 0.into(), 200.into(), 200.into()],
+            });
+            let pages = dictionary! { "Type" => "Pages", "Kids" => vec![Object::Reference(page_id)], "Count" => 1 };
+            doc.objects.insert(pages_id, Object::Dictionary(pages));
+            let catalog_id = doc.add_object(dictionary! { "Type" => "Catalog", "Pages" => pages_id });
+            doc.trailer.set("Root", catalog_id);
+            doc.save(&pdf_path).unwrap();
+        }
+        let mut state = PdfReaderState::default();
+        state.open(pdf_path.to_str().unwrap());
+        let form = |purpose| AnnotateEditor::open(0, Pos2::new(10.0, 10.0), Pos2::new(60.0, 50.0), "", None).for_purpose(purpose);
+
+        // A graph without its figure is refused; the form stays open.
+        state.popups.annotate_editor = Some(form(AnnotatePurpose::Graph));
+        assert!(state.continue_to_digitiser().is_none());
+        assert!(state.popups.annotate_editor.is_some());
+        assert!(state.message.contains("name the figure"), "{}", state.message);
+        // Named, and a concept picked without a relation: still refused.
+        if let Some(ed) = state.popups.annotate_editor.as_mut() {
+            ed.title = "Figure 4".into();
+            ed.important_for = Some(("collection:decay-heat".into(), "Decay heat".into()));
+        }
+        assert!(state.continue_to_digitiser().is_none());
+        assert!(state.message.contains("choose how"), "{}", state.message);
+        // With the relation chosen, the crop goes on with both.
+        if let Some(ed) = state.popups.annotate_editor.as_mut() {
+            ed.important_kind = Some(RelationKind::Supports);
+        }
+        match state.continue_to_digitiser() {
+            Some(CropResult::Plot(_, p)) => {
+                assert_eq!(p.figure, "Figure 4");
+                assert_eq!(p.important_for, Some(("collection:decay-heat".to_string(), RelationKind::Supports)));
+            }
+            other => panic!("expected a graph crop, got {}", other.is_some()),
+        }
+        assert!(state.popups.annotate_editor.is_none());
+
+        // A table may be unnamed and unlinked.
+        state.popups.annotate_editor = Some(form(AnnotatePurpose::Table));
+        match state.continue_to_digitiser() {
+            Some(CropResult::Table(_, p)) => {
+                assert_eq!(p.figure, "");
+                assert_eq!(p.important_for, None);
+            }
+            other => panic!("expected a table crop, got {}: {}", other.is_some(), state.message),
+        }
+    }
+
+    /// #2104 visual check: the annotation form with a query typed (the
+    /// candidates and Create concept), then with a concept picked (the
+    /// relation dropdown), at 1100 and 400 pt; `KOVAN_SHOT_DIR` keeps the
+    /// pictures. Nothing is wider than the window.
+    #[test]
+    fn the_annotation_form_fits_and_pictures() {
+        use crate::root::{KovanRoot, RootConfig};
+        let dir = tempfile::tempdir().unwrap();
+        let root = KovanRoot::create(dir.path(), RootConfig::new("lib", "Lib"), false).unwrap();
+        crate::entity::EntityConfig::topic("natural-circulation-in-the-tuas-loop", "Natural circulation in the TUAS loop")
+            .save(&root.topics_dir().join("natural-circulation-in-the-tuas-loop"))
+            .unwrap();
+        let index = KnowledgeIndex::rebuild(&root);
+        let ctx = egui::Context::default();
+        theme::install_fonts(&ctx);
+        bugis::Theme::GruvboxDark.apply(&ctx);
+        let bg = ctx.global_style().visuals.panel_fill;
+        let mut shots = super::super::headless_shot::Shooter::default();
+        let out_dir = std::env::var_os("KOVAN_SHOT_DIR").map(std::path::PathBuf::from);
+        let mut context_editor = KvimEditorState::default();
+        for (picked, purpose) in [(false, AnnotatePurpose::Note), (true, AnnotatePurpose::Note), (true, AnnotatePurpose::Graph)] {
+            for (name, width) in [("desktop", 1100.0), ("phone", 400.0)] {
+                let mut r = PdfReaderState::new();
+                let mut ed = AnnotateEditor::open(2, Pos2::new(10.0, 20.0), Pos2::new(200.0, 90.0), "", None)
+                    .with_title("Flow reverses after the second power step")
+                    .for_purpose(purpose);
+                ed.important_query = "natural circ".into();
+                if picked {
+                    ed.important_for = Some(("collection:natural-circulation-in-the-tuas-loop".into(), "Natural circulation in the TUAS loop".into()));
+                }
+                r.popups.annotate_editor = Some(ed);
+                let size = egui::vec2(width, 700.0);
+                let mut draw = |r: &mut PdfReaderState| {
+                    shots.frame(&ctx, size, |ui| {
+                        egui::CentralPanel::default().show(ui, |ui| {
+                            let _ = r.annotate_editor_panel(ui, None, &mut context_editor, Some((&root, &index)));
+                        });
+                    })
+                };
+                for _ in 0..2 {
+                    let _ = draw(&mut r);
+                }
+                let out = draw(&mut r);
+                let used = ctx.globally_used_rect();
+                let shot = format!(
+                    "annotate-form-{}{}-{name}.png",
+                    if picked { "picked" } else { "search" },
+                    if purpose == AnnotatePurpose::Graph { "-graph" } else { "" }
+                );
+                if let Some(d) = &out_dir {
+                    shots.save(&ctx, out, size, bg, &d.join(&shot));
+                }
+                assert!(used.width() <= width + 1.0, "{shot}: {used:?}");
+            }
+        }
+    }
+
     /// op-q1qj (GH issue #35 2026-09-01 05:37, "project root isn't
     /// decided"): with an active paper's `PaperSession` supplied,
     /// `save_annotations_into_project` must write straight into its
@@ -5689,6 +6335,235 @@ mod tests {
     /// `project_root`/`project_markdown_rel` needed at all. GH issue #35
     /// 2026-09-02: the block is now a real `annotation` artifact, the
     /// in-memory overlay is dropped, and the shared editor is reloaded.
+    /// GitHub #2057 (maintainer, 2026-12-06: "PDF annotations in kovan can
+    /// no longer link to the mindmap"): "Add connection…" on a note that is
+    /// still only on the canvas saves it into the paper and opens the
+    /// connection picker on the artifact THAT note became, not another one.
+    /// Before, an unsaved box offered only Edit and Delete. Kovan
+    /// `AGENTS.md` lists this test as behaviour that must not regress.
+    #[test]
+    fn an_unsaved_annotation_is_saved_then_connected() {
+        use crate::entity::Access;
+        use crate::ingest::{self, IngestChoice};
+        use crate::root::{KovanRoot, RootConfig};
+        use crate::session::PaperSession;
+
+        // Same minimal, structurally valid one-page PDF fixture as
+        // `ingest.rs`'s own tests (`write_test_pdf`) — `ingest::preview`
+        // needs a real parseable PDF, not just any bytes.
+        fn write_test_pdf(path: &std::path::Path, title: &str) {
+            use lopdf::{dictionary, Document, Object};
+            let mut doc = Document::with_version("1.5");
+            let pages_id = doc.new_object_id();
+            let page_id = doc.add_object(dictionary! { "Type" => "Page", "Parent" => pages_id });
+            let pages = dictionary! { "Type" => "Pages", "Kids" => vec![Object::Reference(page_id)], "Count" => 1 };
+            doc.objects.insert(pages_id, Object::Dictionary(pages));
+            let catalog_id =
+                doc.add_object(dictionary! { "Type" => "Catalog", "Pages" => pages_id });
+            doc.trailer.set("Root", catalog_id);
+            let info_id = doc.add_object(dictionary! { "Title" => Object::string_literal(title) });
+            doc.trailer.set("Info", info_id);
+            doc.save(path).unwrap();
+        }
+
+        let dir = tempfile::tempdir().unwrap();
+        let root = KovanRoot::create(dir.path(), RootConfig::new("lib", "Lib"), false).unwrap();
+        let pdf_path = dir.path().join("incoming.pdf");
+        write_test_pdf(&pdf_path, "A Test Paper About Figures");
+        let preview = ingest::preview(&root, &pdf_path).unwrap();
+        let citekey = preview.suggested_citekey.clone();
+        ingest::ingest(
+            &root,
+            &preview,
+            IngestChoice {
+                citekey: citekey.clone(),
+                access: Access::Open,
+                topics: vec!["htgrs".into()],
+                projects: vec![],
+                target: None,
+            },
+        )
+        .unwrap();
+
+        let mut state = PdfReaderState::default();
+        let note = |text: &str, y: f32| Annotation {
+            min: Pos2::new(10.0, y),
+            max: Pos2::new(30.0, y + 10.0),
+            text: text.to_string(),
+            created_at: "2026-09-01T00:00:00Z".to_string(),
+            page_px: [100.0, 200.0],
+        };
+        state.annotations.insert(
+            0,
+            vec![note("the first note", 20.0), note("the note to link", 60.0)],
+        );
+
+        let mut session = match PaperSession::open(&root, &citekey) {
+            Ok(session) => session,
+            Err(e) => panic!("could not open the paper: {e}"),
+        };
+        let mut editor = KvimEditorState::default();
+        editor.load_text(session.markdown());
+
+        // The second note on page 1 is the one right-clicked.
+        state.save_then_connect((0, 1), Some(&mut session), &mut editor);
+
+        let source = match &state.popups.connection_popup {
+            Some(ConnectionPopup::Add { source, .. }) => source.clone(),
+            other => panic!("the picker must open on the saved note: {other:?}"),
+        };
+        let index = crate::research_record::ResearchRecordIndex::from_session(&session);
+        let linked = index
+            .anchored_to_page(1)
+            .into_iter()
+            .find(|a| artifact_node(&citekey, a.id()) == source);
+        match linked {
+            Some(a) => assert!(
+                a.body.contains("the note to link"),
+                "the picker opened on another note: {}",
+                a.body
+            ),
+            None => panic!("{source} is not one of the saved notes"),
+        }
+        assert!(state.annotations.get(&0).is_none_or(|v| v.is_empty()));
+
+        // With no paper open nothing is saved, so nothing is connected.
+        let mut loose = PdfReaderState::default();
+        loose.annotations.insert(0, vec![note("loose", 20.0)]);
+        loose.save_then_connect((0, 0), None, &mut editor);
+        assert!(loose.popups.connection_popup.is_none());
+        assert!(loose.message.contains("no paper open"), "{}", loose.message);
+    }
+
+    /// GitHub #777: a connection change rewrites the open paper's Markdown
+    /// (the back-link in its source artifact). ~~The open session is saved
+    /// first and reloaded after~~ **CORRECTED 2026-12-15** (#2095): the open
+    /// session's buffer takes part in the write
+    /// (`relation::add_connection_with_session`), so its unsaved edit
+    /// reaches the file with the back-link, the session is clean and holds
+    /// the back-link, and its next save keeps the back-link instead of
+    /// writing the old text over it. Before #2095 this drove `synced_write`
+    /// with a stand-in write; it now drives a real relation add.
+    #[test]
+    fn a_connection_change_keeps_the_open_session_in_step() {
+        let dir = match tempfile::tempdir() {
+            Ok(dir) => dir,
+            Err(e) => panic!("tempdir: {e}"),
+        };
+        let root = match KovanRoot::create(
+            dir.path(),
+            crate::root::RootConfig::new("lib", "Lib"),
+            false,
+        ) {
+            Ok(root) => root,
+            Err(e) => panic!("root: {e}"),
+        };
+        let key = match crate::entity::CiteKey::parse("src") {
+            Ok(key) => key,
+            Err(e) => panic!("citekey: {e}"),
+        };
+        match crate::entity::EntityConfig::paper(key, crate::entity::Access::Open)
+            .save_paper(&root.paper_dir("src"))
+        {
+            Ok(()) => {}
+            Err(e) => panic!("paper: {e}"),
+        }
+        let mut session = match PaperSession::open(&root, "src") {
+            Ok(session) => session,
+            Err(e) => panic!("open: {e}"),
+        };
+        let note = {
+            let index = crate::research_record::ResearchRecordIndex::from_session(&session);
+            match crate::classify::insert_artifact(
+                &mut session,
+                &index,
+                "Note A",
+                crate::artifact::ArtifactKind::Note,
+                None,
+                crate::entity::Classification::default(),
+                None,
+                "body a",
+            ) {
+                Ok(a) => a,
+                Err(e) => panic!("insert: {e}"),
+            }
+        };
+        match session.save_document() {
+            Ok(()) => {}
+            Err(e) => panic!("save: {e}"),
+        }
+        session.set_markdown(format!("{}\nunsaved edit\n", session.markdown()));
+        let path = root.paper_markdown("src");
+        let source = crate::graph::artifact_node("src", note.id());
+        let rel = match relation::add_connection_with_session(
+            &root,
+            Some(&mut session),
+            &source,
+            "paper:elsewhere",
+            relation::RelationKind::Supports,
+        ) {
+            Ok(rel) => rel,
+            Err(e) => panic!("connect: {e}"),
+        };
+        let written = std::fs::read_to_string(&path).unwrap_or_default();
+        assert!(written.contains("unsaved edit"), "the unsaved edit is written with the change");
+        assert!(written.contains(&rel.id), "the back-link is written");
+        assert_eq!(session.markdown(), written, "the session holds what was written");
+        assert!(!session.is_dirty());
+        session.set_markdown(format!("{}\nlater edit\n", session.markdown()));
+        match session.save_document() {
+            Ok(()) => {}
+            Err(e) => panic!("the session saves after the connection: {e}"),
+        }
+        let on_disk = std::fs::read_to_string(&path).unwrap_or_default();
+        assert!(on_disk.contains(&rel.id) && on_disk.contains("later edit"));
+    }
+
+    /// #2095: a connection change that does not touch the open paper leaves
+    /// its unsaved edit unsaved (`synced_write` used to save it as a side
+    /// effect) and its buffer as it was.
+    #[test]
+    fn a_connection_elsewhere_leaves_the_open_session_alone() {
+        let dir = match tempfile::tempdir() {
+            Ok(dir) => dir,
+            Err(e) => panic!("tempdir: {e}"),
+        };
+        let root = match KovanRoot::create(dir.path(), crate::root::RootConfig::new("lib", "Lib"), false) {
+            Ok(root) => root,
+            Err(e) => panic!("root: {e}"),
+        };
+        for citekey in ["src", "open"] {
+            let key = match crate::entity::CiteKey::parse(citekey) {
+                Ok(key) => key,
+                Err(e) => panic!("citekey: {e}"),
+            };
+            match crate::entity::EntityConfig::paper(key, crate::entity::Access::Open)
+                .save_paper(&root.paper_dir(citekey))
+            {
+                Ok(()) => {}
+                Err(e) => panic!("paper: {e}"),
+            }
+        }
+        let mut session = match PaperSession::open(&root, "open") {
+            Ok(session) => session,
+            Err(e) => panic!("open: {e}"),
+        };
+        session.set_markdown("unsaved\n".to_string());
+        match relation::add_connection_with_session(
+            &root,
+            Some(&mut session),
+            "paper:src",
+            "collection:x",
+            relation::RelationKind::Supports,
+        ) {
+            Ok(_) => {}
+            Err(e) => panic!("connect: {e}"),
+        }
+        assert!(session.is_dirty());
+        assert_eq!(session.markdown(), "unsaved\n");
+        assert!(root.mindmap_markdown().is_file(), "the relation was written");
+    }
+
     #[test]
     fn save_annotations_writes_into_the_active_papers_session_when_given_one() {
         use crate::entity::Access;
@@ -5835,6 +6710,7 @@ mod tests {
             author: String::new(),
             figure: String::new(),
             source_artifact_id: None,
+            important_for: None,
         };
         let r = p.region().unwrap();
         assert!((r.x0 - 0.1).abs() < 1e-6 && (r.y1 - 0.6).abs() < 1e-6);
@@ -6125,6 +7001,258 @@ t_s,power_mw
     // connection…" list's direction logic).
     // -------------------------------------------------------------------
 
+    /// Methodology (2026-12-17): the "Connections" window for a note
+    /// connected to a concept, drawn headless at 900 x 600 pt. Pass: its
+    /// buttons are the shared 40 pt buttons (Go to, Delete, Close), and a
+    /// click on the row's Go to closes the window and asks the app to go
+    /// to the concept. With `KOVAN_SHOT_DIR` set, a picture.
+    ///
+    /// Result (2026-12-17): passes.
+    #[test]
+    fn the_connections_window_goes_to_the_other_end_at_the_shared_sizes() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = KovanRoot::create(dir.path(), crate::root::RootConfig::new("lib", "Lib"), false).unwrap();
+        crate::entity::EntityConfig::topic("fuel", "TRISO fuel").save(&root.topics_dir().join("fuel")).unwrap();
+        crate::entity::EntityConfig::paper(crate::entity::CiteKey::parse("src").unwrap(), crate::entity::Access::Open)
+            .save_paper(&root.paper_dir("src"))
+            .unwrap();
+        let mut session = PaperSession::open(&root, "src").unwrap();
+        let records = crate::research_record::ResearchRecordIndex::from_session(&session);
+        let note = classify::insert_artifact(
+            &mut session,
+            &records,
+            "Kernel temperature",
+            ArtifactKind::Note,
+            None,
+            Classification::default(),
+            None,
+            "body",
+        )
+        .unwrap();
+        session.save_document().unwrap();
+        let node = artifact_node("src", note.id());
+        relation::add_connection(&root, &node, &crate::graph::collection_node("fuel"), RelationKind::Supports).unwrap();
+        let index = KnowledgeIndex::rebuild(&root);
+        let mut r = PdfReaderState::new();
+        r.popups.connection_popup = Some(ConnectionPopup::Manage { node });
+        let ctx = egui::Context::default();
+        theme::GuiTheme::default().apply(&ctx);
+        let size = egui::vec2(900.0, 600.0);
+        let mut shots = super::super::headless_shot::Shooter::default();
+        let mut out = None;
+        for _ in 0..4 {
+            out = Some(shots.frame(&ctx, size, |ui| {
+                r.connection_popup_ui(ui.ctx(), Some((&root, &index)), None);
+            }));
+        }
+        if let Ok(dir) = std::env::var("KOVAN_SHOT_DIR") {
+            let path = std::path::Path::new(&dir).join("connections_window.png");
+            shots.save(&ctx, out.unwrap(), size, Color32::from_gray(30), &path);
+        }
+        // The window's clickable widgets at the shared button height.
+        let tall: Vec<Rect> = ctx.viewport(|v| {
+            v.prev_pass
+                .widgets
+                .layers()
+                .flat_map(|(_, ws)| ws.iter())
+                .filter(|w| w.sense.senses_click() && w.rect.height() >= theme::type_scale::BUTTON_HEIGHT - 0.5)
+                .map(|w| w.rect)
+                .collect()
+        });
+        assert!(tall.len() >= 3, "Go to, Delete and Close at 40 pt: {tall:?}");
+        // Go to: the leftmost tall button on the first row (Close is
+        // below, alone).
+        let row_y = tall.iter().map(|r| r.top()).fold(f32::INFINITY, f32::min);
+        let go = tall
+            .iter()
+            .filter(|r| (r.top() - row_y).abs() < 1.0)
+            .min_by(|a, b| a.left().total_cmp(&b.left()))
+            .copied()
+            .unwrap();
+        let at = go.center();
+        let click = |pressed| egui::Event::PointerButton {
+            pos: at,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::default(),
+        };
+        for events in [vec![egui::Event::PointerMoved(at)], vec![click(true)], vec![click(false)], vec![]] {
+            shots.frame_with_events(&ctx, size, events, |ui| {
+                r.connection_popup_ui(ui.ctx(), Some((&root, &index)), None);
+            });
+        }
+        assert_eq!(
+            r.take_go_to(),
+            Some(ConnectionGoTo::Concept(crate::node_id::NodeId::parse("library:concept/fuel").unwrap()))
+        );
+        assert!(r.popups.connection_popup.is_none(), "Go to closes the window");
+    }
+
+    /// KOVAN UI rule 5 (2026-12-17, maintainer: "add the confirmation
+    /// window"): a connection's **Delete** in the Connections window asks
+    /// before it deletes. Methodology: a note connected to a concept, the
+    /// Connections window drawn headless at 900 x 600 pt with the shared
+    /// theme; click the row's Delete, then Cancel, then Delete again and
+    /// the confirm's Delete. Pass: the first click writes nothing and opens
+    /// "Delete connection"; Cancel returns to the Connections window with
+    /// the connection still there; the confirm's Delete removes it once
+    /// and returns to the Connections window.
+    ///
+    /// Result (2026-12-17): passes.
+    #[test]
+    fn a_connections_delete_asks_first() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = KovanRoot::create(dir.path(), crate::root::RootConfig::new("lib", "Lib"), false).unwrap();
+        crate::entity::EntityConfig::topic("fuel", "TRISO fuel").save(&root.topics_dir().join("fuel")).unwrap();
+        crate::entity::EntityConfig::paper(crate::entity::CiteKey::parse("src").unwrap(), crate::entity::Access::Open)
+            .save_paper(&root.paper_dir("src"))
+            .unwrap();
+        let mut session = PaperSession::open(&root, "src").unwrap();
+        let records = crate::research_record::ResearchRecordIndex::from_session(&session);
+        let note = classify::insert_artifact(
+            &mut session,
+            &records,
+            "Kernel temperature",
+            ArtifactKind::Note,
+            None,
+            Classification::default(),
+            None,
+            "body",
+        )
+        .unwrap();
+        session.save_document().unwrap();
+        let node = artifact_node("src", note.id());
+        relation::add_connection(&root, &node, &crate::graph::collection_node("fuel"), RelationKind::Supports).unwrap();
+        let ctx = egui::Context::default();
+        theme::GuiTheme::default().apply(&ctx);
+        let size = egui::vec2(900.0, 600.0);
+        let mut shots = super::super::headless_shot::Shooter::default();
+        let mut r = PdfReaderState::new();
+        r.popups.connection_popup = Some(ConnectionPopup::Manage { node: node.clone() });
+        let count = |root: &KovanRoot| {
+            let index = KnowledgeIndex::rebuild(root);
+            relation::connections(root, &index, &node).len()
+        };
+        // Which 40 pt button to click, found by position.
+        #[derive(Clone, Copy)]
+        enum Pick {
+            /// The Connections row's Delete: rightmost on the first row
+            /// (Go to, Delete).
+            RowDelete,
+            /// The confirm's Cancel: leftmost.
+            Cancel,
+            /// The confirm's Delete: rightmost.
+            Confirm,
+        }
+        // Draw a few frames, then click the picked button.
+        let mut press = |r: &mut PdfReaderState, pick: Pick, shot: &str| {
+            let index = KnowledgeIndex::rebuild(&root);
+            let mut out = None;
+            for _ in 0..3 {
+                out = Some(shots.frame(&ctx, size, |ui| {
+                    r.connection_popup_ui(ui.ctx(), Some((&root, &index)), None);
+                }));
+            }
+            if let Ok(dir) = std::env::var("KOVAN_SHOT_DIR") {
+                shots.save(&ctx, out.unwrap(), size, Color32::from_gray(30), &std::path::Path::new(&dir).join(shot));
+            }
+            let tall: Vec<Rect> = ctx.viewport(|v| {
+                v.prev_pass
+                    .widgets
+                    .layers()
+                    .flat_map(|(_, ws)| ws.iter())
+                    // Buttons only: the window's own background also senses clicks.
+                    .filter(|w| w.sense.senses_click() && (w.rect.height() - theme::type_scale::BUTTON_HEIGHT).abs() < 0.5)
+                    .map(|w| w.rect)
+                    .collect()
+            });
+            let by_left = |a: &&Rect, b: &&Rect| a.left().total_cmp(&b.left());
+            let target = match pick {
+                Pick::RowDelete => {
+                    let y = tall.iter().map(|r| r.top()).fold(f32::INFINITY, f32::min);
+                    tall.iter().filter(|r| (r.top() - y).abs() < 1.0).max_by(by_left)
+                }
+                Pick::Cancel => tall.iter().min_by(by_left),
+                Pick::Confirm => tall.iter().max_by(by_left),
+            };
+            let at = match target {
+                Some(rect) => rect.center(),
+                None => panic!("no 40 pt button drawn for {shot}"),
+            };
+            let click = |pressed| egui::Event::PointerButton {
+                pos: at,
+                button: egui::PointerButton::Primary,
+                pressed,
+                modifiers: egui::Modifiers::default(),
+            };
+            for events in [vec![egui::Event::PointerMoved(at)], vec![click(true)], vec![click(false)], vec![]] {
+                shots.frame_with_events(&ctx, size, events, |ui| {
+                    r.connection_popup_ui(ui.ctx(), Some((&root, &index)), None);
+                });
+            }
+        };
+        press(&mut r, Pick::RowDelete, "connections_delete_row.png");
+        assert!(
+            matches!(&r.popups.connection_popup, Some(ConnectionPopup::ConfirmDeleteConnection { label, .. }) if label.contains("TRISO fuel")),
+            "Delete opens the confirm: {:?}",
+            r.popups.connection_popup
+        );
+        assert_eq!(count(&root), 1, "nothing is deleted before the answer");
+
+        press(&mut r, Pick::Cancel, "connections_delete_confirm.png");
+        assert!(matches!(r.popups.connection_popup, Some(ConnectionPopup::Manage { .. })), "Cancel goes back");
+        assert_eq!(count(&root), 1, "Cancel writes nothing");
+
+        press(&mut r, Pick::RowDelete, "connections_delete_row_again.png");
+        press(&mut r, Pick::Confirm, "connections_delete_confirm_again.png");
+        assert!(matches!(r.popups.connection_popup, Some(ConnectionPopup::Manage { .. })), "back to Connections");
+        assert_eq!(count(&root), 0, "the confirm's Delete removes the connection");
+        assert!(r.connection_message.is_empty(), "{}", r.connection_message);
+    }
+
+    /// Every node form a connection's other end takes maps to where
+    /// **Go to** travels; a form kovan cannot open offers no Go to.
+    #[test]
+    fn a_connections_other_end_maps_to_where_go_to_travels() {
+        use crate::node_id::NodeId;
+        assert_eq!(
+            connection_go_to("collection:htgrs/fuel"),
+            Some(ConnectionGoTo::Concept(NodeId::parse("library:concept/htgrs/fuel").unwrap()))
+        );
+        assert_eq!(connection_go_to("paper:wang2018"), Some(ConnectionGoTo::Paper("wang2018".into())));
+        assert_eq!(
+            connection_go_to("artifact:wang2018#table-4"),
+            Some(ConnectionGoTo::Artifact { citekey: "wang2018".into(), artifact: "table-4".into() })
+        );
+        assert_eq!(
+            connection_go_to("corpus:literature/la-ur-17-20093#fig-1"),
+            Some(ConnectionGoTo::Artifact { citekey: "la-ur-17-20093".into(), artifact: "fig-1".into() })
+        );
+        assert_eq!(connection_go_to("corpus:literature/wash-1400"), Some(ConnectionGoTo::Paper("wash-1400".into())));
+        assert_eq!(
+            connection_go_to("corpus:concept/02-nuclear-safety"),
+            Some(ConnectionGoTo::Concept(NodeId::parse("corpus:concept/02-nuclear-safety").unwrap()))
+        );
+        assert_eq!(connection_go_to("artifact:no-id"), None);
+        assert_eq!(connection_go_to("dataset:x"), None);
+        assert_eq!(connection_go_to("collection:"), None);
+
+        // Named for a reader.
+        let index = KnowledgeIndex {
+            collections: vec![crate::index::CollectionEntry {
+                path: "htgrs/fuel".into(),
+                kind: crate::entity::EntityKind::Topic,
+                name: "TRISO fuel".into(),
+            }],
+            ..KnowledgeIndex::default()
+        };
+        assert_eq!(connection_label(&index, "collection:htgrs/fuel"), "Concept: TRISO fuel");
+        assert_eq!(connection_label(&index, "collection:other"), "Concept: other");
+        assert_eq!(connection_label(&index, "paper:wang2018"), "Paper: wang2018");
+        assert_eq!(connection_label(&index, "artifact:wang2018#table-4"), "Annotation: table-4 in wang2018");
+        assert_eq!(connection_label(&index, "dataset:x"), "dataset:x");
+    }
+
     #[test]
     fn relation_other_end_points_forward_when_node_is_the_source() {
         let rel = crate::relation::UserRelation {
@@ -6243,14 +7371,14 @@ t_s,power_mw
         let a = ContextMenuTarget::SavedArtifact("fig-1".to_string());
 
         state.toggle_context_menu(at, a.clone());
-        assert!(state.context_menu.is_some(), "first right-click opens it");
+        assert!(state.popups.context_menu.is_some(), "first right-click opens it");
 
         state.toggle_context_menu(at, a.clone());
-        assert!(state.context_menu.is_none(), "second right-click closes it");
+        assert!(state.popups.context_menu.is_none(), "second right-click closes it");
 
         // ...and a third opens it again, so the gesture is a true toggle.
         state.toggle_context_menu(at, a.clone());
-        assert!(state.context_menu.is_some());
+        assert!(state.popups.context_menu.is_some());
     }
 
     #[test]
@@ -6264,7 +7392,7 @@ t_s,power_mw
             Pos2::new(9.0, 9.0),
             ContextMenuTarget::SavedArtifact("table-2".to_string()),
         );
-        let menu = state.context_menu.as_ref().expect("menu moved, not closed");
+        let menu = state.popups.context_menu.as_ref().expect("menu moved, not closed");
         assert_eq!(
             menu.target,
             ContextMenuTarget::SavedArtifact("table-2".to_string())
@@ -6453,9 +7581,9 @@ t_s,power_mw
         assert!(r.draw_start.is_none(), "a drag in progress must be dropped");
 
         // Mid-drag, text-selection tool.
-        r.select_start = Some(Pos2::new(5.0, 5.0));
+        r.selection.select_start = Some(Pos2::new(5.0, 5.0));
         r.cancel_box_drawing();
-        assert!(r.select_start.is_none(), "a text drag must be dropped too");
+        assert!(r.selection.select_start.is_none(), "a text drag must be dropped too");
 
         // Released but unconfirmed.
         r.pending_box = Some((Pos2::new(1.0, 2.0), Pos2::new(3.0, 4.0)));
@@ -6467,11 +7595,11 @@ t_s,power_mw
 
         // All three at once, and idempotent.
         r.draw_start = Some(Pos2::ZERO);
-        r.select_start = Some(Pos2::ZERO);
+        r.selection.select_start = Some(Pos2::ZERO);
         r.pending_box = Some((Pos2::ZERO, Pos2::ZERO));
         r.cancel_box_drawing();
         r.cancel_box_drawing();
-        assert!(r.draw_start.is_none() && r.select_start.is_none() && r.pending_box.is_none());
+        assert!(r.draw_start.is_none() && r.selection.select_start.is_none() && r.pending_box.is_none());
     }
 
     // ------------------------------------------------------------------
@@ -6584,6 +7712,291 @@ t_s,power_mw
                 !r.pending_box_contains(outside),
                 "{outside:?} is outside the box and must not be captured"
             );
+        }
+    }
+
+    /// A one-page, blank, US-letter PDF, hand-written so the test needs no
+    /// fixture file. The cross-reference offsets are not exact; the PDF
+    /// reader repairs them, as it does for any slightly damaged file.
+    const ONE_PAGE_PDF: &str = "%PDF-1.4\n\
+        1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n\
+        2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n\
+        3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >> endobj\n\
+        trailer << /Root 1 0 R /Size 4 >>\n%%EOF\n";
+
+    /// The right edge of the "Page context" panel, frame by frame, with a
+    /// block open in the inline editor: the reader drawn as the app draws it
+    /// (the literature list on the left, the reader in the central panel) in
+    /// a `width` x 900 pt window. Frame 2 clicks into the block editor and
+    /// every frame from 5 types into it (GitHub #2058). With
+    /// `KOVAN_SHOT_DIR` set, the first and last frames are saved as PNGs.
+    fn context_panel_right_edges_while_typing(pdf: bool, width: f32, frames: usize) -> Vec<f32> {
+        use crate::entity::Access;
+        use crate::research_record::ResearchRecordIndex;
+        use crate::root::RootConfig;
+
+        let dir = tempfile::tempdir().unwrap();
+        let page = if pdf {
+            let path = dir.path().join("page.pdf");
+            std::fs::write(&path, ONE_PAGE_PDF).unwrap();
+            path
+        } else {
+            let path = dir.path().join("page.png");
+            image::RgbImage::from_pixel(600, 800, image::Rgb([255, 255, 255]))
+                .save(&path)
+                .unwrap();
+            path
+        };
+        let root = KovanRoot::create(dir.path(), RootConfig::new("lib", "Lib"), false).unwrap();
+        crate::entity::EntityConfig::paper(
+            crate::entity::CiteKey::parse("src").unwrap(),
+            Access::Open,
+        )
+        .save_paper(&root.paper_dir("src"))
+        .unwrap();
+        let mut session = PaperSession::open(&root, "src").unwrap();
+        let index = ResearchRecordIndex::from_session(&session);
+        let long_line = "a long line of notes that does not wrap ".repeat(6);
+        let body = format!("{long_line}\n{long_line}\nshort");
+        let artifact = classify::insert_artifact(
+            &mut session,
+            &index,
+            "A note whose heading is long enough to matter in a narrow panel",
+            ArtifactKind::Note,
+            None,
+            Classification::default(),
+            None,
+            &body,
+        )
+        .unwrap();
+        session.save_document().unwrap();
+
+        let mut r = PdfReaderState::new();
+        r.open(page.to_str().unwrap());
+        assert_eq!(
+            matches!(r.source, ReaderSource::Pdf(_)),
+            pdf,
+            "the page opened as the kind asked for: {}",
+            r.message
+        );
+        r.editing_block_id = Some(artifact.id().to_string());
+        r.block_editor.load_text(&body);
+        let mut context_editor = KvimEditorState::default();
+        context_editor.load_text(&std::fs::read_to_string(root.paper_markdown("src")).unwrap());
+
+        let ctx = egui::Context::default();
+        let mut shots = super::super::headless_shot::Shooter::default();
+        let bg = ctx.global_style().visuals.panel_fill;
+        let shot_dir = std::env::var_os("KOVAN_SHOT_DIR").map(std::path::PathBuf::from);
+        let size = egui::vec2(width, 900.0);
+        let id = egui::Id::new("pdf_reader_context");
+        let mut click = Pos2::ZERO;
+        let mut edges = Vec::with_capacity(frames);
+        for f in 0..frames {
+            if f == 2 {
+                click = r.block_editor.text_area_origin() + egui::vec2(40.0, 5.0);
+            }
+            let mut events = Vec::new();
+            if f == 2 {
+                events.push(egui::Event::PointerMoved(click));
+            }
+            if f == 2 || f == 3 {
+                events.push(egui::Event::PointerButton {
+                    pos: click,
+                    button: egui::PointerButton::Primary,
+                    pressed: f == 2,
+                    modifiers: egui::Modifiers::NONE,
+                });
+            }
+            if f >= 5 {
+                events.push(egui::Event::Text("x".into()));
+            }
+            let out = shots.frame_with_events(&ctx, size, events, |ui| {
+                egui::Panel::left("pdf_literature")
+                    .resizable(true)
+                    .default_size(260.0)
+                    .min_size(160.0)
+                    .show(ui, |ui| ui.label("literature list"));
+                egui::CentralPanel::default().show(ui, |ui| {
+                    let _ = r.ui(ui, || {}, |_| {}, Some(&mut session), &mut context_editor, None);
+                });
+            });
+            edges.push(
+                egui::containers::panel::PanelState::load(&ctx, id)
+                    .map_or(f32::NAN, |s| s.outer_rect.max.x),
+            );
+            if let Some(d) = &shot_dir {
+                if f == 0 || f + 1 == frames {
+                    let kind = if pdf { "pdf" } else { "image" };
+                    shots.save(&ctx, out, size, bg, &d.join(format!("gh2058-{kind}-{width}-f{f}.png")));
+                }
+            }
+        }
+        assert!(
+            r.block_editor.text().len() > body.len(),
+            "the typing reached the block editor (pdf={pdf}, {width} pt): {} mode, {} -> {} bytes",
+            r.block_editor.mode_label(),
+            body.len(),
+            r.block_editor.text().len()
+        );
+        edges
+    }
+
+    /// GitHub #2058: in a half-screen window the "Page context" panel must
+    /// stay inside the window while a block is being edited. Before the fix,
+    /// the rows above the page (`ui.horizontal`, never wrapping) were wider
+    /// than the window and pushed the panel's right edge past it, so the
+    /// editor's cursor walked off screen while typing: measured 2026-12-11
+    /// with an image open in an 800 pt window, 910 pt on the first frame and
+    /// 818 pt after; with the rows wrapping, 792 pt (the window less the
+    /// central panel's margin). A PDF shows more toolbar buttons, so it is
+    /// checked too.
+    #[test]
+    fn the_page_context_panel_stays_inside_a_half_screen_window_while_editing() {
+        for (pdf, width) in [(false, 800.0), (true, 800.0), (true, 960.0), (true, 1920.0)] {
+            let edges = context_panel_right_edges_while_typing(pdf, width, 20);
+            for (f, edge) in edges.iter().enumerate() {
+                assert!(
+                    *edge <= width,
+                    "pdf={pdf}, {width} pt window, frame {f}: the panel's right edge is at {edge} pt"
+                );
+            }
+        }
+    }
+    /// The rectangle of the "Add connection…" (or "Connections") window,
+    /// drawn for a few frames in a `width` x 700 pt screen, with a long
+    /// source id and a concept whose name is long and has no break.
+    fn connection_window_rect(popup: ConnectionPopup, width: f32) -> Rect {
+        let dir = tempfile::tempdir().unwrap();
+        let root = KovanRoot::create(dir.path(), crate::root::RootConfig::new("lib", "Lib"), false)
+            .unwrap();
+        let long = "a-concept-whose-name-is-one-long-unbroken-token-of-many-characters-indeed";
+        crate::entity::EntityConfig::topic(long, &format!("{long} with a long title too"))
+            .save(&root.topics_dir().join(long))
+            .unwrap();
+        // A paper note connected to that concept, for the "Connections" list.
+        crate::entity::EntityConfig::paper(
+            crate::entity::CiteKey::parse("src").unwrap(),
+            crate::entity::Access::Open,
+        )
+        .save_paper(&root.paper_dir("src"))
+        .unwrap();
+        let mut session = PaperSession::open(&root, "src").unwrap();
+        let records = crate::research_record::ResearchRecordIndex::from_session(&session);
+        let note = classify::insert_artifact(
+            &mut session,
+            &records,
+            "A note with a long heading that names a long unbroken identifier",
+            ArtifactKind::Note,
+            None,
+            Classification::default(),
+            None,
+            "body",
+        )
+        .unwrap();
+        session.save_document().unwrap();
+        relation::add_connection(
+            &root,
+            &artifact_node("src", note.id()),
+            &crate::graph::collection_node(long),
+            RelationKind::RelatedTo,
+        )
+        .unwrap();
+        let index = KnowledgeIndex::rebuild(&root);
+        let mut r = PdfReaderState::new();
+        r.popups.connection_popup = Some(popup);
+        let ctx = egui::Context::default();
+        for _ in 0..4 {
+            let input = egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(width, 700.0))),
+                ..egui::RawInput::default()
+            };
+            let _ = ctx.run_ui(input, |ui| {
+                r.connection_popup_ui(ui.ctx(), Some((&root, &index)), None);
+            });
+        }
+        // The window is the one area on the middle layer.
+        ctx.memory(|m| {
+            m.areas()
+                .visible_layer_ids()
+                .into_iter()
+                .filter(|l| l.order == egui::Order::Middle)
+                .find_map(|l| m.area_rect(l.id))
+        })
+        .expect("the window was drawn")
+    }
+
+    /// The connection windows can be made narrow however long the text in
+    /// them (maintainer, 2026-12-11: "i want to be able to shrink and adjust
+    /// width even if the connection text is long"). Checked by drawing them
+    /// in a 400 pt screen: content that fits there is content the window
+    /// can be shrunk to.
+    #[test]
+    fn the_connection_windows_fit_a_narrow_screen_with_long_text() {
+        let source = "artifact:a-very-long-citekey-2026#a-figure-with-a-long-identifier-too".to_string();
+        let add = ConnectionPopup::Add {
+            source: source.clone(),
+            query: String::new(),
+        };
+        let rect = connection_window_rect(add, 400.0);
+        assert!(
+            rect.left() >= 0.0 && rect.right() <= 400.0,
+            "Add connection…: the window spans {rect:?} in a 400 pt screen"
+        );
+        let manage = ConnectionPopup::Manage {
+            node: crate::graph::collection_node(
+                "a-concept-whose-name-is-one-long-unbroken-token-of-many-characters-indeed",
+            ),
+        };
+        let rect = connection_window_rect(manage, 400.0);
+        assert!(
+            rect.left() >= 0.0 && rect.right() <= 400.0,
+            "Connections: the window spans {rect:?} in a 400 pt screen"
+        );
+    }
+    /// The "Add connection…" window shrinks to its 200 pt minimum by its
+    /// bottom edge and by its top edge, with a long source and 300
+    /// candidates (maintainer, 2026-12-11: "Won't shrink by drag").
+    /// Before, the list's 80 pt floor stopped both drags at 243 pt.
+    #[test]
+    fn the_add_connection_window_shrinks_by_either_edge() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = KovanRoot::create(dir.path(), crate::root::RootConfig::new("lib", "Lib"), false).unwrap();
+        for k in 0..300 {
+            let slug = format!("topic-{k}");
+            crate::entity::EntityConfig::topic(&slug, &format!("a topic {k}")).save(&root.topics_dir().join(&slug)).unwrap();
+        }
+        let index = KnowledgeIndex::rebuild(&root);
+        for (label, edge) in [("bottom edge", 1), ("top edge", 2)] {
+            let mut r = PdfReaderState::new();
+            r.popups.connection_popup = Some(ConnectionPopup::Add { source: "artifact:a-very-long-citekey-2026#a-figure-with-a-long-identifier-too".into(), query: String::new() });
+            let ctx = egui::Context::default();
+            let screen = Rect::from_min_size(Pos2::ZERO, egui::vec2(1200.0, 900.0));
+            let rect_now = |ctx: &egui::Context| ctx.memory(|m| m.areas().visible_layer_ids().into_iter().filter(|l| l.order == egui::Order::Middle).find_map(|l| m.area_rect(l.id))).unwrap();
+            let mut frame = |events: Vec<egui::Event>| {
+                let input = egui::RawInput { screen_rect: Some(screen), events, ..egui::RawInput::default() };
+                let _ = ctx.run_ui(input, |ui| { r.connection_popup_ui(ui.ctx(), Some((&root, &index)), None); });
+            };
+            for _ in 0..3 { frame(vec![]); }
+            let start = rect_now(&ctx);
+            let (grab, dir) = if edge == 1 {
+                (egui::pos2(start.center().x, start.max.y - 1.0), -1.0)
+            } else {
+                (egui::pos2(start.center().x, start.min.y + 1.0), 1.0)
+            };
+            frame(vec![egui::Event::PointerMoved(grab)]);
+            frame(vec![egui::Event::PointerButton { pos: grab, button: egui::PointerButton::Primary, pressed: true, modifiers: Default::default() }]);
+            let mut trace = Vec::new();
+            for k in 1..=20 {
+                frame(vec![egui::Event::PointerMoved(grab + egui::vec2(0.0, dir * 12.0 * k as f32))]);
+                trace.push(rect_now(&ctx).height());
+            }
+            let target = grab + egui::vec2(0.0, dir * 240.0);
+            frame(vec![egui::Event::PointerButton { pos: target, button: egui::PointerButton::Primary, pressed: false, modifiers: Default::default() }]);
+            for _ in 0..3 { frame(vec![]); }
+            let end = rect_now(&ctx);
+            assert_eq!(start.height(), 410.0, "{label}: opens at its default size");
+            assert!(end.height() <= 205.0, "{label}: dragged 240 pt shorter, it is {end:?} (trace {trace:?})");
         }
     }
 }

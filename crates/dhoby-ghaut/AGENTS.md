@@ -2,6 +2,15 @@
 
 Guidance for Claude Code (and other AI assistants) working in the `dhoby-ghaut` crate.
 
+## GUI style guide (HARD RULE, 2026-12-16)
+
+This crate's GUI follows the workspace GUI style guide in
+[`crates/bugis/AGENTS.md`](../bugis/AGENTS.md) ("GUI style guide: BUGIS is
+the central GUI library"), which binds here in full (maintainer: "every gui
+crate should use BUGIS"). Take colours from `bugis::Theme`, sizes and
+controls from `bugis::style` (never a literal font size), and shared
+widgets from bugis; extend bugis rather than styling a view locally.
+
 ## Reactor geometry is DRAWN for a human to check before it is trusted (HARD RULE)
 
 **Maintainer direction, 2026-09-25.** Binds this crate. The same rule is in the

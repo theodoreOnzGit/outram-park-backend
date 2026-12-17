@@ -2,6 +2,10 @@ schema_version = 1
 kind = "code_folder"
 crate = "dhoby-ghaut"
 dir = "crates/dhoby-ghaut/src/mc_demo/lumped"
+test_ids = [
+    "crates/dhoby-ghaut/src/mc_demo/lumped/mod.rs::histories_in_the_cell_end_properly",
+    "crates/dhoby-ghaut/src/mc_demo/lumped/mod.rs::the_cell_is_a_uranium_lump_in_graphite_at_the_rung_three_ratio",
+]
 
 [module."mod.rs"]
 path = "crate::mc_demo::lumped"
@@ -136,3 +140,18 @@ name = "render_all"
 qual = "render_all"
 hash = "sha256:0320813d4b7dac94c088823bd503779537d0dd2f55bf153cae4a26a29fda2bba"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[test_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "full"
+passed = ["#1"]
+failed = []
+
+[targeted_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "targeted"
+passed = []
+failed = []
+targets = ["#0"]

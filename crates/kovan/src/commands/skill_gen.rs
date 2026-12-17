@@ -5,7 +5,8 @@
 //!
 //! A native subcommand rather than a companion script, per this workspace's
 //! "build it into kovan, don't reach for a script" direction (the same
-//! reasoning `kovan agent-docs-gen`/`kovan api-docs` already follow) —
+//! reasoning `kovan agent-docs-gen`/`kovan api-docs` followed until their
+//! removal on 2026-12-15, GitHub #2120) —
 //! mirrors the *shape* of kopitiam's own `scripts/gen-kopitiam-skill.sh` ->
 //! `kopitiam_skill.md` (frontmatter, a "CRITICAL agent guidance" section, then
 //! recipes) without depending on that script or its output.
@@ -184,7 +185,7 @@ The emitted dataset is always `UNREVIEWED` — a human marks it reviewed in
 | `gen` / `methods` | yes | Numerical-method code generation |
 | `digitise` | yes | Fully automatic graph digitiser |
 | `tokens` / `historian` | yes | Per-commit API-token accounting |
-| `agent-docs-gen` / `api-docs` / `kloc` | yes | Documentation/accounting generators |
+| `kloc` | yes | Accounting generator |
 | `setup` | yes, but online | Installs external tools via `cargo install` |
 | `kovan` (GUI) | **NO — hangs** | Interactive `eframe` window |
 | `kovan-tui` | **NO — hangs** | Interactive full-screen terminal UI |

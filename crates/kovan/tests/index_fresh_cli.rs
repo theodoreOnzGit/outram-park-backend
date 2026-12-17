@@ -57,7 +57,10 @@ fn git(root: &Path, args: &[&str]) -> std::process::Output {
 }
 
 fn fresh(dir: &Path, extra: &[&str]) -> std::process::Output {
-    let mut args = vec!["index", "--fresh", "--workspace", dir.to_str().unwrap()];
+    // `--semantic` (GitHub #2065): this test checks what the SCIP run
+    // writes (`kovan_links.json`); the structural default is checked in
+    // `code_index_cli.rs`, step 1b.
+    let mut args = vec!["index", "--fresh", "--semantic", "--workspace", dir.to_str().unwrap()];
     args.extend_from_slice(extra);
     Command::new(env!("CARGO_BIN_EXE_kovan-cli"))
         .args(&args)

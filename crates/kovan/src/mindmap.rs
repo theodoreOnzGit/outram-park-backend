@@ -35,7 +35,14 @@
 //! is rebuilt from [`KnowledgeIndex`] every frame and never persisted.
 //!
 //! Dragging a card went with `egui_graphs` and came back as drag-to-pin in
-//! #246, the same day.
+//! #246, the same day. Since 2026-12-17 a user concept card dropped on
+//! another concept of the same kind moves under it, after a confirmation
+//! ([`DropMove`], [`drop_allowed`]), through the same
+//! [`crate::concept_ops`] Move as the right-click "Move…".
+//! The purple parent card ("↑ up one level") is a drop target as well,
+//! when the parent is a topic or project ([`parent_drop_kind`]): a concept
+//! dropped on it moves up under the parent, by the same confirmation and
+//! Move; a click on it still navigates up.
 //!
 //! # Scope: what this step implements, and what it defers
 //!
@@ -93,6 +100,7 @@
 //! headless (Android/Termux, `kovan-cli`/`kovan-tui`) build of this crate
 //! can still use them.
 
+use crate::entity::EntityFiles as _;
 use crate::artifact::ArtifactKind;
 use crate::entity::{EntityConfig, EntityKind};
 use crate::graph::{self, EdgeKind, KnowledgeGraph};
@@ -112,6 +120,18 @@ pub enum MindmapAction {
     /// Research workspace (`op-9vo6.10`'s `PaperSession`), once that
     /// navigation exists.
     OpenPaper(String),
+    /// An ARTIFACT inside a paper was chosen (a linked artifact on a
+    /// concept's menu, or a hyperlink card to one): the caller opens the
+    /// paper and then, as a second step once the reader has drawn it, goes
+    /// to the artifact (`DigitiseApp::open_paper_then_artifact`). Before
+    /// 2026-12-14 the artifact id was dropped here and only the paper
+    /// opened; kovan's `AGENTS.md` pins the behaviour.
+    OpenArtifact {
+        /// The paper that holds the artifact.
+        citekey: String,
+        /// The artifact's `[kovan] id`.
+        artifact: String,
+    },
     /// A standard-corpus citation's "Open" was chosen: the caller opens
     /// that corpus document (its notes paper, filed on first open) by its
     /// corpus id (2026-09-30).
@@ -415,7 +435,7 @@ fn extract_summary(markdown: &str) -> String {
     not(all(feature = "gui", not(target_os = "android"))),
     allow(dead_code)
 )]
-fn create_subtopic(
+pub(crate) fn create_subtopic(
     root: &KovanRoot,
     _index: &KnowledgeIndex,
     parent_path: &str,
@@ -523,6 +543,101 @@ fn subtopic_menu_item(
             ui.close();
         }
     }
+}
+
+/// A drag-and-drop move on the map (maintainer, 2026-12-17: "drag and
+/// drop for mind map nodes"; dropped onto another card, "move it under
+/// that card"): the concept dragged, and the concept it was dropped on.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct DropMove {
+    /// The dragged concept's path, its kind and title.
+    pub path: String,
+    pub kind: EntityKind,
+    pub title: String,
+    /// The card it was dropped on: its path (the new parent) and title.
+    pub new_parent: String,
+    pub parent_title: String,
+}
+
+/// Whether the concept at `src` may be dropped on the concept at `dst`,
+/// to move under it: the same kind (a topic under a topic, a project
+/// under a project), not itself or one of its own sub-concepts, and not
+/// where it already is. [`crate::concept_ops::plan`] refuses the first two
+/// anyway; refusing them here means the card is never highlighted as a
+/// place it cannot go.
+pub(crate) fn drop_allowed(src: &str, src_kind: EntityKind, dst: &str, dst_kind: EntityKind) -> bool {
+    let parent = src.rsplit_once('/').map(|(p, _)| p).unwrap_or("");
+    src_kind == dst_kind && src != dst && !dst.starts_with(&format!("{src}/")) && parent != dst
+}
+
+/// The entity kind a concept card offers as a drop target: the user's own
+/// topics and projects; anything else (the corpus) is read-only.
+pub(crate) fn parent_drop_kind(kind: crate::runtime_graph::ConceptKind) -> Option<EntityKind> {
+    match kind {
+        crate::runtime_graph::ConceptKind::Topic => Some(EntityKind::Topic),
+        crate::runtime_graph::ConceptKind::Project => Some(EntityKind::Project),
+        _ => None,
+    }
+}
+
+/// The card a dragged concept would be dropped on, if the pointer is over
+/// one it may move under ([`drop_allowed`]). `targets` is every user
+/// concept card drawn this frame: its rectangle, path, kind and title.
+#[cfg(all(feature = "gui", not(target_os = "android")))]
+pub(crate) fn drop_target<'a>(
+    targets: &'a [(egui::Rect, String, EntityKind, String)],
+    pointer: egui::Pos2,
+    src: &str,
+    src_kind: EntityKind,
+) -> Option<&'a (egui::Rect, String, EntityKind, String)> {
+    targets
+        .iter()
+        .find(|(r, path, kind, _)| r.contains(pointer) && drop_allowed(src, src_kind, path, *kind))
+}
+
+/// The confirmation for a card dropped on another (2026-12-17): "Move
+/// <title> under <parent>?", the plan's own summary (or why it cannot be
+/// done), then Move and Cancel. `Some(true)` on Move, `Some(false)` on
+/// Cancel, `None` while it waits. GUI drawing: reached by
+/// `a_dropped_card_asks_before_it_moves`.
+#[cfg(all(feature = "gui", not(target_os = "android")))]
+fn drop_dialog_ui(ui: &mut egui::Ui, drop: &DropMove, preview: Result<String, String>) -> Option<bool> {
+    let mut answer = None;
+    egui::Window::new("Move concept here?")
+        .id(egui::Id::new("mindmap-drop-move"))
+        .collapsible(false)
+        .resizable(false)
+        .anchor(egui::Align2::CENTER_CENTER, egui::vec2(0.0, 0.0))
+        .show(ui.ctx(), |ui| {
+            ui.set_max_width(420.0);
+            ui.label(
+                egui::RichText::new(format!("Move \u{201C}{}\u{201D} under \u{201C}{}\u{201D}?", drop.title, drop.parent_title))
+                    .size(bugis::style::type_scale::PROMINENT),
+            );
+            let ok = preview.is_ok();
+            match preview {
+                Ok(summary) => {
+                    ui.label(egui::RichText::new(summary).size(bugis::style::type_scale::SUPPORTING).weak());
+                    ui.label(
+                        egui::RichText::new("Everything under it moves too, and every reference follows.")
+                            .size(bugis::style::type_scale::SUPPORTING)
+                            .weak(),
+                    );
+                }
+                Err(e) => {
+                    ui.colored_label(ui.visuals().warn_fg_color, e);
+                }
+            }
+            ui.horizontal_wrapped(|ui| {
+                if ui.add_enabled(ok, bugis::style::button("Move")).clicked() {
+                    answer = Some(true);
+                }
+                if ui.add(bugis::style::button("Cancel")).clicked() {
+                    answer = Some(false);
+                }
+            });
+        });
+    answer
 }
 
 /// The user-concept CRUD entries — Rename, Move and Delete — in the same
@@ -696,6 +811,9 @@ struct LinkedArtifact {
     kind: String,
     /// The paper to open.
     citekey: String,
+    /// The artifact inside it, when the linked end is an artifact rather
+    /// than the whole paper: opening it goes there, not just to the paper.
+    artifact: Option<String>,
 }
 
 /// What double-clicking a [`LinkCard`] does.
@@ -704,8 +822,15 @@ struct LinkedArtifact {
 enum LinkTarget {
     /// Travel to another concept.
     Concept(crate::node_id::NodeId),
-    /// Open a paper (an artifact link opens the paper that owns it).
+    /// Open a paper.
     Paper(String),
+    /// Open the paper, then go to this artifact in it (~~an artifact link
+    /// opens the paper that owns it~~ CHANGED 2026-12-14: it goes to the
+    /// artifact).
+    Artifact {
+        citekey: String,
+        artifact: String,
+    },
 }
 
 /// The user's links, cached like [`BibCache`]: both files are re-read only
@@ -810,6 +935,7 @@ impl LinkCache {
                 label: node_title(index, other),
                 kind: rel.kind.label().to_string(),
                 citekey: other.path.clone(),
+                artifact: other.artifact.clone(),
             });
         }
         out
@@ -829,13 +955,49 @@ fn node_title(index: Option<&KnowledgeIndex>, node: &crate::node_id::NodeId) -> 
     }
 }
 
-/// Where a link to `node` goes: another concept travels, a literature node
-/// (a paper, or one of its artifacts) opens that paper.
+/// Where a link to `node` goes: another concept travels, a paper opens, and
+/// an artifact opens its paper and then goes to the artifact (~~a
+/// literature node (a paper, or one of its artifacts) opens that paper~~
+/// CHANGED 2026-12-14: the artifact id was dropped here).
 #[cfg(all(feature = "gui", not(target_os = "android")))]
 fn link_target(node: &crate::node_id::NodeId) -> LinkTarget {
     match node.kind {
         crate::node_id::EntryKind::Concept => LinkTarget::Concept(node.clone()),
-        crate::node_id::EntryKind::Literature => LinkTarget::Paper(node.path.clone()),
+        crate::node_id::EntryKind::Literature => match &node.artifact {
+            Some(artifact) => LinkTarget::Artifact {
+                citekey: node.path.clone(),
+                artifact: artifact.clone(),
+            },
+            None => LinkTarget::Paper(node.path.clone()),
+        },
+    }
+}
+
+/// The action following `target` asks of the caller, or `None` for a
+/// concept (the map travels there itself). One place for the double-click
+/// and the "Follow" menu item, so the two cannot drift.
+#[cfg(all(feature = "gui", not(target_os = "android")))]
+fn follow_action(target: &LinkTarget) -> Option<MindmapAction> {
+    match target {
+        LinkTarget::Concept(_) => None,
+        LinkTarget::Paper(citekey) => Some(MindmapAction::OpenPaper(citekey.clone())),
+        LinkTarget::Artifact { citekey, artifact } => Some(MindmapAction::OpenArtifact {
+            citekey: citekey.clone(),
+            artifact: artifact.clone(),
+        }),
+    }
+}
+
+/// The action opening a linked artifact from a concept's menu asks for:
+/// the artifact when the link names one, the paper otherwise.
+#[cfg(all(feature = "gui", not(target_os = "android")))]
+fn linked_artifact_action(linked: &LinkedArtifact) -> MindmapAction {
+    match &linked.artifact {
+        Some(artifact) => MindmapAction::OpenArtifact {
+            citekey: linked.citekey.clone(),
+            artifact: artifact.clone(),
+        },
+        None => MindmapAction::OpenPaper(linked.citekey.clone()),
     }
 }
 
@@ -994,13 +1156,23 @@ const ZOOM_LIMITS: (f64, f64) = (0.15, 4.0);
 #[cfg(all(feature = "gui", not(target_os = "android")))]
 const ZOOM_STEP: f64 = 1.25;
 
-/// Card title size at zoom 1, points; it scales with the zoom.
+/// Card title size at zoom 1, points; it scales with the zoom. ~~14 pt~~
+/// **CHANGED 2026-12-17** (maintainer: raise the cards to the shared type
+/// scale): the bugis card-title role, 17.5 pt.
 #[cfg(all(feature = "gui", not(target_os = "android")))]
-const CARD_FONT_SIZE: f64 = 14.0;
+const CARD_FONT_SIZE: f64 = bugis::style::type_scale::PROMINENT as f64;
 
-/// The centre card's title font, as a multiple of [`CARD_FONT_SIZE`]
-/// (maintainer direction, 2026-10-06: the central node bigger in font size).
-const CENTRE_FONT_SCALE: f64 = 1.35;
+/// A card's second line (counts, "hyperlink", "up one level") at zoom 1:
+/// the bugis metadata role, 13 pt (was 0.78 of the 14 pt title, 10.9 pt).
+#[cfg(all(feature = "gui", not(target_os = "android")))]
+const CARD_DETAIL_FONT_SIZE: f64 = bugis::style::type_scale::METADATA as f64;
+
+/// The centre card's title at zoom 1 (maintainer direction, 2026-10-06: the
+/// central node bigger in font size). ~~1.35 × the card title (18.9 pt)~~
+/// **CHANGED 2026-12-17:** the bugis section-heading role, 20 pt, so two
+/// wrapped lines and the counts still fit the 72 pt centre card.
+#[cfg(all(feature = "gui", not(target_os = "android")))]
+const CENTRE_FONT_SIZE: f64 = bugis::style::type_scale::SECTION_HEADING as f64;
 
 /// A link card's fill: "light blue boxes with dark blue underlined text,
 /// just like hyperlinks in markdown or wikipedia" (maintainer, 2026-09-23,
@@ -1084,6 +1256,9 @@ pub struct MindmapState {
     move_draft: Option<(String, EntityKind, String)>,
     /// A pending "Delete…", awaiting confirmation.
     delete_draft: Option<(String, EntityKind)>,
+    /// A card dropped on another (2026-12-17), awaiting confirmation: a
+    /// drop is easier to make by accident than a choice in "Move…".
+    drop_draft: Option<DropMove>,
     /// A pending "Add hyperlink…" (#285): the concept the link starts from,
     /// and what is typed in its fuzzy search.
     hyperlink_draft: Option<(crate::node_id::NodeId, String)>,
@@ -1123,6 +1298,7 @@ impl Default for MindmapState {
             literature_draft: None,
             rename_draft: None,
             move_draft: None,
+            drop_draft: None,
             delete_draft: None,
             hyperlink_draft: None,
             links: LinkCache::default(),
@@ -1250,6 +1426,7 @@ impl MindmapState {
             self.rename_draft = None;
             self.move_draft = None;
             self.delete_draft = None;
+            self.drop_draft = None;
             self.hyperlink_draft = None;
         }
     }
@@ -1325,6 +1502,9 @@ impl MindmapState {
         // Local recents, for the "Recently opened" inbox. `None` before a
         // folder is open, which simply means the node draws nothing.
         recent: Option<&crate::recent::RecentPapers>,
+        // The paper open in the reader, so a concept rename, move or delete
+        // edits its buffer rather than the file beneath it (#2095).
+        open_paper: Option<&mut crate::session::PaperSession>,
     ) -> Option<MindmapAction> {
         use crate::mindmap_layout::Point;
         use crate::mindmap_view::{
@@ -1353,6 +1533,14 @@ impl MindmapState {
                 .unwrap_or_else(|| parent.path.clone()),
             Some(None) => "the top".to_string(),
             None => String::new(),
+        };
+        // The parent as a drop target: its path, kind and title, when it is
+        // one of the user's own concepts and a library is open.
+        let up_target: Option<(String, EntityKind, String)> = match (&up, root) {
+            (Some(Some(parent)), Some(_)) => crate::runtime_graph::concept(index, parent).and_then(|c| {
+                parent_drop_kind(c.kind).map(|kind| (parent.path.clone(), kind, c.title.clone()))
+            }),
+            _ => None,
         };
         ui.horizontal(|ui| {
             crate::app::navigation_style(ui);
@@ -1559,9 +1747,9 @@ impl MindmapState {
             ui.separator();
             ui.label(
                 egui::RichText::new(
-                    "Drag the background or scroll to pan; drag a card to pin it; Ctrl + scroll to zoom",
+                    "Drag the background or scroll to pan; drag a card to pin it, or onto another concept to move it there; Ctrl + scroll to zoom",
                 )
-                .small()
+                .size(bugis::style::type_scale::SUPPORTING)
                 .weak(),
             );
         });
@@ -1577,8 +1765,16 @@ impl MindmapState {
         if vp.zoom.is_none() && viewport != vp.last_viewport {
             vp.recentre = true;
         }
+        // While a card is dragged the fitted zoom holds still (2026-12-17):
+        // refitting every frame as the map's extent changed rescaled the
+        // map under the pointer, so the card it was being dropped on slid
+        // away. It refits on the frame after the card is let go, so the
+        // drop is judged against the cards as they were seen.
+        let dragging_now = ui.ctx().dragged_id().is_some() || ui.ctx().drag_stopped_id().is_some();
+        let held = (dragging_now && vp.last_zoom > 0.0).then_some(vp.last_zoom);
         let zoom = vp
             .zoom
+            .or(held)
             .unwrap_or_else(|| fit_zoom(bounds, viewport))
             .clamp(ZOOM_LIMITS.0, ZOOM_LIMITS.1);
         if let Some(z) = vp.zoom.as_mut() {
@@ -1625,6 +1821,8 @@ impl MindmapState {
         // A hyperlink the user asked to remove (#285).
         let mut remove_link: Option<crate::node_id::NodeId> = None;
         let mut opened_paper = None;
+        // A followed link or linked artifact: a paper, or an artifact in one.
+        let mut followed: Option<MindmapAction> = None;
         let mut opened_corpus: Option<String> = None;
         let mut literature_card_for = None;
         let mut reclassify_for = None;
@@ -1638,6 +1836,8 @@ impl MindmapState {
         let mut rename_draft = self.rename_draft.take();
         let mut move_draft = self.move_draft.take();
         let mut delete_draft = self.delete_draft.take();
+        // Drag and drop (2026-12-17): a card dropped on another concept.
+        let mut dropped_on: Option<(DropMove, String)> = None;
         let mut hyperlink_draft = self.hyperlink_draft.take();
         let selected = self.selected.clone();
         let pinned = &self.pinned;
@@ -1787,17 +1987,17 @@ impl MindmapState {
                 let text = painter.with_clip_rect(r.shrink(3.0 * z));
                 let left = r.min.x + 12.0 * z;
                 text.text(
-                    egui::pos2(left, r.center().y - 7.0 * z),
+                    egui::pos2(left, r.center().y - 8.0 * z),
                     egui::Align2::LEFT_CENTER,
                     &up_label,
                     egui::FontId::proportional((CARD_FONT_SIZE * zoom) as f32),
                     ui.visuals().strong_text_color(),
                 );
                 text.text(
-                    egui::pos2(left, r.center().y + 10.0 * z),
+                    egui::pos2(left, r.center().y + 12.0 * z),
                     egui::Align2::LEFT_CENTER,
                     "\u{2B06} up one level",
-                    egui::FontId::proportional((0.78 * CARD_FONT_SIZE * zoom) as f32),
+                    egui::FontId::proportional((CARD_DETAIL_FONT_SIZE * zoom) as f32),
                     ui.visuals().weak_text_color(),
                 );
                 if resp.double_clicked() {
@@ -1805,6 +2005,18 @@ impl MindmapState {
                 }
             }
 
+            // Every user concept card this frame, as a place to drop a
+            // dragged card; and the card being dragged, if any.
+            let mut targets: Vec<(egui::Rect, String, EntityKind, String)> = Vec::new();
+            // The purple parent card is a drop target too (maintainer,
+            // 2026-12-17): a concept dropped on it moves up under that
+            // parent, through the same highlight, confirmation and
+            // `concept_ops` Move as a drop on a green card. Only the user's
+            // own topics and projects; the corpus stays read-only.
+            if let (Some(parent), Some((path, kind, title))) = (parent_at, up_target.as_ref()) {
+                targets.push((egui::Rect::from_center_size(at(parent), card_size), path.clone(), *kind, title.clone()));
+            }
+            let mut dragging: Option<(String, EntityKind, String, String, bool)> = None;
             for (c, p, role) in &cards {
                 let concept = &c.concept;
                 let id = concept.id.to_string();
@@ -1850,7 +2062,7 @@ impl MindmapState {
                 let counts_y = if *role == CardRole::Centre {
                     let galley = text.layout(
                         concept.title.to_string(),
-                        egui::FontId::proportional((CENTRE_FONT_SCALE * CARD_FONT_SIZE * zoom) as f32),
+                        egui::FontId::proportional((CENTRE_FONT_SIZE * zoom) as f32),
                         ui.visuals().strong_text_color(),
                         r.max.x - left - 8.0 * z,
                     );
@@ -1859,16 +2071,16 @@ impl MindmapState {
                         galley,
                         ui.visuals().strong_text_color(),
                     );
-                    r.max.y - 11.0 * z
+                    r.max.y - 10.0 * z
                 } else {
                     text.text(
-                        egui::pos2(left, r.center().y - 7.0 * z),
+                        egui::pos2(left, r.center().y - 8.0 * z),
                         egui::Align2::LEFT_CENTER,
                         &concept.title,
                         egui::FontId::proportional((CARD_FONT_SIZE * zoom) as f32),
                         ui.visuals().strong_text_color(),
                     );
-                    r.center().y + 10.0 * z
+                    r.center().y + 12.0 * z
                 };
                 let mut counts = format!("\u{1F4C4} {}", c.citations.len());
                 if concept.sub_concepts > 0 {
@@ -1881,7 +2093,7 @@ impl MindmapState {
                     egui::pos2(left, counts_y),
                     egui::Align2::LEFT_CENTER,
                     counts,
-                    egui::FontId::proportional((0.78 * CARD_FONT_SIZE * zoom) as f32),
+                    egui::FontId::proportional((CARD_DETAIL_FONT_SIZE * zoom) as f32),
                     ui.visuals().weak_text_color(),
                 );
 
@@ -1931,6 +2143,25 @@ impl MindmapState {
                         Point::new(p.x + d.x as f64, p.y + d.y as f64),
                     ));
                 }
+                // Drag and drop: the user's own concepts can be moved, and
+                // moved under (the corpus is read-only).
+                let user_kind = match concept.kind {
+                    crate::runtime_graph::ConceptKind::Topic => Some(EntityKind::Topic),
+                    crate::runtime_graph::ConceptKind::Project => Some(EntityKind::Project),
+                    _ => None,
+                };
+                if let (Some(kind), true) = (user_kind, root.is_some()) {
+                    targets.push((r, concept.id.path.clone(), kind, concept.title.clone()));
+                    if *role != CardRole::Centre && (resp.dragged() || resp.drag_stopped()) {
+                        dragging = Some((
+                            concept.id.path.clone(),
+                            kind,
+                            concept.title.clone(),
+                            id.clone(),
+                            resp.drag_stopped(),
+                        ));
+                    }
+                }
                 resp.context_menu(|ui| {
                     ui.strong(&concept.title);
                     if concept.kind == crate::runtime_graph::ConceptKind::CorpusTopic {
@@ -1962,10 +2193,10 @@ impl MindmapState {
                         for a in linked {
                             if ui
                                 .button(format!("\u{1F517} {}", a.label))
-                                .on_hover_text(format!("{} \u{2014} opens the paper", a.kind))
+                                .on_hover_text(format!("{} \u{2014} opens the paper at it", a.kind))
                                 .clicked()
                             {
-                                opened_paper = Some(a.citekey.clone());
+                                followed = Some(linked_artifact_action(a));
                                 ui.close();
                             }
                         }
@@ -2043,6 +2274,40 @@ impl MindmapState {
                 });
             }
 
+            // ── Drop target: highlighted while dragging, taken on release ──
+            if let (Some((path, kind, title, card, released)), Some(pointer)) =
+                (&dragging, ui.ctx().pointer_latest_pos())
+            {
+                if let Some((r, parent, _, parent_title)) = drop_target(&targets, pointer, path, *kind) {
+                    let accent = ui.visuals().selection.bg_fill;
+                    painter.rect_stroke(
+                        r.expand(4.0 * z),
+                        8.0 * z,
+                        egui::Stroke::new((3.0 * z).max(1.5), accent),
+                        egui::StrokeKind::Outside,
+                    );
+                    painter.text(
+                        egui::pos2(r.center().x, r.min.y - 8.0 * z),
+                        egui::Align2::CENTER_BOTTOM,
+                        format!("move here: under {parent_title}"),
+                        egui::FontId::proportional(bugis::style::type_scale::METADATA),
+                        accent,
+                    );
+                    if *released {
+                        dropped_on = Some((
+                            DropMove {
+                                path: path.clone(),
+                                kind: *kind,
+                                title: title.clone(),
+                                new_parent: parent.clone(),
+                                parent_title: parent_title.clone(),
+                            },
+                            card.clone(),
+                        ));
+                    }
+                }
+            }
+
             // ── Link cards (#285, #286) ─────────────────────────────
             // "light blue boxes with dark blue underlined text, just like
             // hyperlinks in markdown or wikipedia" (maintainer, 2026-09-23).
@@ -2065,7 +2330,7 @@ impl MindmapState {
                 let text = painter.with_clip_rect(r.shrink(3.0 * z));
                 let left = r.min.x + 12.0 * z;
                 let drawn = text.text(
-                    egui::pos2(left, r.center().y - 7.0 * z),
+                    egui::pos2(left, r.center().y - 8.0 * z),
                     egui::Align2::LEFT_CENTER,
                     &link.label,
                     egui::FontId::proportional((CARD_FONT_SIZE * zoom) as f32),
@@ -2082,14 +2347,14 @@ impl MindmapState {
                     egui::Stroke::new((1.0 * z).max(0.5), LINK_TEXT),
                 );
                 text.text(
-                    egui::pos2(left, r.center().y + 10.0 * z),
+                    egui::pos2(left, r.center().y + 12.0 * z),
                     egui::Align2::LEFT_CENTER,
                     if link.origin.user_editable() {
                         "\u{1F517} hyperlink"
                     } else {
                         "\u{1F517} cross-link (built-in)"
                     },
-                    egui::FontId::proportional((0.78 * CARD_FONT_SIZE * zoom) as f32),
+                    egui::FontId::proportional((CARD_DETAIL_FONT_SIZE * zoom) as f32),
                     LINK_TEXT.gamma_multiply(0.75),
                 );
 
@@ -2097,7 +2362,7 @@ impl MindmapState {
                 if resp.double_clicked() {
                     match &link.target {
                         LinkTarget::Concept(id) => drilled = Some(id.clone()),
-                        LinkTarget::Paper(citekey) => opened_paper = Some(citekey.clone()),
+                        other => followed = follow_action(other),
                     }
                 }
                 if resp.dragged() {
@@ -2114,7 +2379,7 @@ impl MindmapState {
                     if ui.button("Follow").clicked() {
                         match &link.target {
                             LinkTarget::Concept(id) => drilled = Some(id.clone()),
-                            LinkTarget::Paper(citekey) => opened_paper = Some(citekey.clone()),
+                            other => followed = follow_action(other),
                         }
                         ui.close();
                     }
@@ -2151,6 +2416,12 @@ impl MindmapState {
         self.rename_draft = rename_draft;
         self.move_draft = move_draft;
         self.delete_draft = delete_draft;
+        if let Some((drop, card)) = dropped_on {
+            // The card goes back to its place until the move is confirmed;
+            // left pinned, it would sit on top of the card it was dropped on.
+            self.pinned.remove(&(here_key.clone(), card));
+            self.drop_draft = Some(drop);
+        }
         self.hyperlink_draft = hyperlink_draft;
         if let Some(sel) = newly_selected {
             self.selected = sel;
@@ -2178,7 +2449,7 @@ impl MindmapState {
             action = Some(MindmapAction::KnowledgeChanged);
         }
         if let (Some(root), Some(index)) = (root, index) {
-            if self.concept_ops_ui(ui, root, index) {
+            if self.concept_ops_ui(ui, root, index, open_paper) {
                 action = Some(MindmapAction::KnowledgeChanged);
             }
         }
@@ -2243,6 +2514,9 @@ impl MindmapState {
         }
         if let Some(citekey) = opened_paper {
             action = Some(MindmapAction::OpenPaper(citekey));
+        }
+        if let Some(follow) = followed {
+            action = Some(follow);
         }
         if let Some((repo_dir, entry)) = opened_review {
             action = Some(MindmapAction::OpenCodeReview { repo_dir, entry });
@@ -2444,11 +2718,14 @@ impl MindmapState {
         ui: &mut egui::Ui,
         root: &KovanRoot,
         index: &KnowledgeIndex,
+        open_paper: Option<&mut crate::session::PaperSession>,
     ) -> bool {
-        use crate::concept_ops::{apply, plan, ConceptOp};
+        use crate::concept_ops::{apply_with_session, plan_with_session, ConceptOp};
         let mut done = false;
+        let mut open_paper = open_paper;
         let mut run = |me: &mut Self, path: &str, kind: EntityKind, op: ConceptOp| {
-            match plan(root, index, path, kind, &op).and_then(|p| apply(&p).map(|()| p)) {
+            let planned = plan_with_session(root, index, path, kind, &op, open_paper.as_deref());
+            match planned.and_then(|p| apply_with_session(&p, open_paper.as_deref_mut()).map(|()| p)) {
                 Ok(p) => {
                     me.message = p.summary();
                     // Standing on a concept that has moved or gone would
@@ -2562,9 +2839,23 @@ impl MindmapState {
             }
         }
 
+        // ── A card dropped on another: confirm, then the same Move ──────
+        if let Some(drop) = self.drop_draft.clone() {
+            let op = ConceptOp::Move { new_parent: drop.new_parent.clone() };
+            let preview = crate::concept_ops::plan(root, index, &drop.path, drop.kind, &op);
+            match drop_dialog_ui(ui, &drop, preview.as_ref().map(|p| p.summary()).map_err(|e| e.to_string())) {
+                Some(true) => {
+                    run(self, &drop.path, drop.kind, op);
+                    self.drop_draft = None;
+                }
+                Some(false) => self.drop_draft = None,
+                None => {}
+            }
+        }
+
         // ── Delete, with the plan's own counts in the confirmation ──────
         if let Some((path, kind)) = self.delete_draft.clone() {
-            let preview = plan(root, index, &path, kind, &ConceptOp::Delete);
+            let preview = crate::concept_ops::plan(root, index, &path, kind, &ConceptOp::Delete);
             let mut confirm = false;
             let mut close = false;
             egui::Window::new("Delete concept")
@@ -3111,6 +3402,15 @@ mod tests {
             linked[0].label
         );
         assert_eq!(linked[0].citekey, "wang2018multiphysics");
+        // 2026-12-14: the artifact id is kept, and opening the entry asks for
+        // the artifact, not just its paper (kovan AGENTS.md).
+        assert_eq!(linked[0].artifact.as_deref(), Some("conduction-coeff"));
+        match linked_artifact_action(&linked[0]) {
+            MindmapAction::OpenArtifact { citekey, artifact } => {
+                assert_eq!((citekey.as_str(), artifact.as_str()), ("wang2018multiphysics", "conduction-coeff"))
+            }
+            _ => panic!("a linked artifact must open the artifact, not only its paper"),
+        }
         assert!(
             cache.hyperlinks(&root, Some(&index), &here).is_empty(),
             "a relation must not also be drawn as a hyperlink card"
@@ -3185,6 +3485,29 @@ mod tests {
             1,
             "the same link is invisible from the mirror node it was made against"
         );
+    }
+
+    /// A hyperlink card to an artifact follows to the artifact; one to a
+    /// whole paper opens the paper; a concept travels (no action). Before
+    /// 2026-12-14 the artifact id was dropped here (kovan AGENTS.md).
+    #[test]
+    #[cfg(all(feature = "gui", not(target_os = "android")))]
+    fn following_a_link_to_an_artifact_asks_for_the_artifact() {
+        use crate::node_id::{Namespace, NodeId};
+        let artifact_node = candidate_node_id(&crate::graph::artifact_node("wang2018multiphysics", "conduction-coeff"))
+            .expect("an artifact node id");
+        match follow_action(&link_target(&artifact_node)) {
+            Some(MindmapAction::OpenArtifact { citekey, artifact }) => {
+                assert_eq!((citekey.as_str(), artifact.as_str()), ("wang2018multiphysics", "conduction-coeff"))
+            }
+            _ => panic!("a card linking an artifact must open the artifact"),
+        }
+        let paper_node = candidate_node_id(&crate::graph::paper_node("wang2018multiphysics")).expect("a paper node id");
+        match follow_action(&link_target(&paper_node)) {
+            Some(MindmapAction::OpenPaper(citekey)) => assert_eq!(citekey, "wang2018multiphysics"),
+            _ => panic!("a card linking a paper opens the paper"),
+        }
+        assert!(follow_action(&link_target(&NodeId::concept(Namespace::Library, "htgrs"))).is_none());
     }
 
     /// The finder hands back two identity syntaxes; both have to be readable
@@ -3362,6 +3685,375 @@ mod tests {
             .find(|c| c.concept.kind == crate::runtime_graph::ConceptKind::Unsorted)
             .expect("an Unsorted card");
         assert_eq!(unsorted.citations[0].citekey, "orphan2020paper");
+    }
+
+    /// Drag and drop (maintainer, 2026-12-17): a concept may be dropped on
+    /// one of the same kind to move under it, never on itself, its own
+    /// sub-concept or where it already is; the target is the allowed card
+    /// under the pointer.
+    #[test]
+    fn a_concept_drops_only_where_it_can_move() {
+        use EntityKind::{Project, Topic};
+        assert!(drop_allowed("loops/a", Topic, "loops/b", Topic));
+        assert!(drop_allowed("loops/a", Topic, "other", Topic));
+        assert!(!drop_allowed("loops/a", Topic, "loops", Topic), "already there");
+        assert!(!drop_allowed("loops", Topic, "loops", Topic), "itself");
+        assert!(!drop_allowed("loops", Topic, "loops/a", Topic), "its own sub-concept");
+        assert!(!drop_allowed("loops/a", Topic, "plan", Project), "another kind");
+        assert!(drop_allowed("a", Topic, "b", Topic));
+        let card = |x: f32| egui::Rect::from_min_size(egui::pos2(x, 0.0), egui::vec2(100.0, 40.0));
+        let targets = vec![
+            (card(0.0), "loops/a".to_string(), Topic, "A".to_string()),
+            (card(200.0), "loops/b".to_string(), Topic, "B".to_string()),
+        ];
+        assert_eq!(drop_target(&targets, egui::pos2(250.0, 20.0), "loops/a", Topic).map(|t| t.1.as_str()), Some("loops/b"));
+        assert_eq!(drop_target(&targets, egui::pos2(50.0, 20.0), "loops/a", Topic), None, "not on itself");
+        assert_eq!(drop_target(&targets, egui::pos2(150.0, 20.0), "loops/a", Topic), None, "not between cards");
+    }
+
+    /// Drag and drop end to end, headless: on a map centred on `loops`
+    /// with sub-concepts `a` and `b`, dragging one ring card onto the other
+    /// moves nothing until the confirmation's Move is pressed, then moves
+    /// the dragged concept under the other.
+    #[test]
+    fn a_dropped_card_asks_before_it_moves() {
+        let (_dir, root) = make_root();
+        for (path, title) in [("loops", "Loops"), ("loops/a", "Alpha"), ("loops/b", "Beta")] {
+            EntityConfig::topic(path.rsplit('/').next().unwrap(), title).save(&root.topics_dir().join(path)).unwrap();
+        }
+        let mut index = KnowledgeIndex::rebuild(&root);
+        let mut graph = KnowledgeGraph::rebuild(&root, &index);
+        let mut state = MindmapState::default();
+        state.set_current(Some(crate::node_id::NodeId::concept(crate::node_id::Namespace::Library, "loops")));
+        let ctx = egui::Context::default();
+        bugis::style::install_fonts(&ctx);
+        bugis::Theme::GruvboxDark.apply(&ctx);
+        let bg = ctx.global_style().visuals.panel_fill;
+        let out_dir = std::env::var_os("KOVAN_SHOT_DIR").map(std::path::PathBuf::from);
+        let size = egui::vec2(1400.0, 900.0);
+        let mut shots = crate::app::headless_shot::Shooter::default();
+        // One frame; with KOVAN_SHOT_DIR set and a `shot` name, its picture.
+        let mut frame_shot = |state: &mut MindmapState, index: &KnowledgeIndex, graph: &KnowledgeGraph, events: Vec<egui::Event>, shot: Option<&str>| {
+            let out = shots.frame_with_events(&ctx, size, events, |ui| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    let _ = state.ui(ui, Some(&root), Some(index), Some(graph), None, None);
+                });
+            });
+            if let (Some(d), Some(name)) = (&out_dir, shot) {
+                shots.save(&ctx, out, size, bg, &d.join(name));
+            }
+        };
+        for _ in 0..3 {
+            frame_shot(&mut state, &index, &graph, vec![], None);
+        }
+        // The two ring cards: the draggable widgets of card size.
+        let cards: Vec<egui::Rect> = ctx.viewport(|v| {
+            v.prev_pass
+                .widgets
+                .layers()
+                .flat_map(|(_, ws)| ws.iter())
+                .filter(|w| w.sense.senses_drag() && w.sense.is_focusable() && w.rect.width() > 300.0 && w.rect.width() < 400.0)
+                .map(|w| w.rect)
+                .collect()
+        });
+        assert_eq!(cards.len(), 2, "two ring cards: {cards:?}");
+        let (from, to) = (cards[0].center(), cards[1].center());
+        let ptr = |pos: egui::Pos2, pressed: Option<bool>| {
+            let mut e = vec![egui::Event::PointerMoved(pos)];
+            if let Some(pressed) = pressed {
+                e.push(egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() });
+            }
+            e
+        };
+        frame_shot(&mut state, &index, &graph, ptr(from, Some(true)), None);
+        for k in 1..=10 {
+            let t = k as f32 / 10.0;
+            frame_shot(&mut state, &index, &graph, ptr(from + (to - from) * t, None), (k == 10).then_some("mindmap-drop-highlight.png"));
+        }
+        frame_shot(&mut state, &index, &graph, ptr(to, Some(false)), None);
+        frame_shot(&mut state, &index, &graph, vec![], None);
+        frame_shot(&mut state, &index, &graph, vec![], Some("mindmap-drop-confirm.png"));
+        let drop = state.drop_draft.clone().unwrap_or_else(|| panic!("the drop asks first; pinned {:?}", state.pinned));
+        assert_eq!(drop.new_parent.rsplit_once('/').map(|p| p.0), Some("loops"));
+        assert_ne!(drop.path, drop.new_parent);
+        assert!(root.topics_dir().join(&drop.path).exists(), "nothing moved yet");
+        assert!(state.pinned.is_empty(), "the dropped card is not left pinned on its target");
+
+        // Press Move in the confirmation: its first button, left of Cancel.
+        let button = ctx.viewport(|v| {
+            v.prev_pass
+                .widgets
+                .layers()
+                .filter(|(l, _)| l.id == egui::Id::new("mindmap-drop-move"))
+                .flat_map(|(_, ws)| ws.iter())
+                .filter(|w| w.sense.senses_click() && w.sense.is_focusable())
+                .min_by(|a, b| a.rect.min.x.total_cmp(&b.rect.min.x))
+                .map(|w| w.rect)
+        });
+        let button = button.expect("the Move button is shown");
+        frame_shot(&mut state, &index, &graph, ptr(button.center(), Some(true)), None);
+        frame_shot(&mut state, &index, &graph, ptr(button.center(), Some(false)), None);
+        assert!(state.drop_draft.is_none(), "{}", state.message);
+        let name = drop.path.rsplit('/').next().unwrap();
+        assert!(root.topics_dir().join(&drop.new_parent).join(name).exists(), "{}", state.message);
+        assert!(!root.topics_dir().join(&drop.path).exists());
+        index = KnowledgeIndex::rebuild(&root);
+        graph = KnowledgeGraph::rebuild(&root, &index);
+        let _ = (&index, &graph);
+    }
+
+    /// The purple parent card takes drops (maintainer, 2026-12-17: "the
+    /// purple parent concept card ... accepts concept drops"). Headless, by
+    /// real pointer events: a map centred on `format/tables`, whose one ring
+    /// card is `TAB1`; `TAB1` dragged onto the purple `format` card is
+    /// highlighted there, asks first through the same confirmation as a
+    /// drop on a green card, and on Move goes to `format/tab1` through
+    /// `concept_ops`. A drag that ends on empty map pins the card as
+    /// before, and a double-click on the purple card still goes up.
+    #[test]
+    fn a_concept_dropped_on_the_purple_parent_card_moves_up_under_it() {
+        let (_dir, root) = make_root();
+        for (path, title) in [("format", "format"), ("format/tables", "Tables"), ("format/tables/tab1", "TAB1")] {
+            EntityConfig::topic(path.rsplit('/').next().unwrap(), title).save(&root.topics_dir().join(path)).unwrap();
+        }
+        let index = KnowledgeIndex::rebuild(&root);
+        let graph = KnowledgeGraph::rebuild(&root, &index);
+        let mut state = MindmapState::default();
+        let tables = crate::node_id::NodeId::concept(crate::node_id::Namespace::Library, "format/tables");
+        state.set_current(Some(tables.clone()));
+        // 100 %: at the fitted zoom of a three-card star, TAB1 sits under
+        // the bottom edge.
+        state.viewport.zoom = Some(1.0);
+        let ctx = egui::Context::default();
+        bugis::style::install_fonts(&ctx);
+        bugis::Theme::GruvboxDark.apply(&ctx);
+        let bg = ctx.global_style().visuals.panel_fill;
+        let out_dir = std::env::var_os("KOVAN_SHOT_DIR").map(std::path::PathBuf::from);
+        let size = egui::vec2(1400.0, 1200.0);
+        let mut shots = crate::app::headless_shot::Shooter::default();
+        let mut frame = |state: &mut MindmapState, index: &KnowledgeIndex, graph: &KnowledgeGraph, events: Vec<egui::Event>, shot: Option<&str>| {
+            let out = shots.frame_with_events(&ctx, size, events, |ui| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    let _ = state.ui(ui, Some(&root), Some(index), Some(graph), None, None);
+                });
+            });
+            if let (Some(d), Some(name)) = (&out_dir, shot) {
+                shots.save(&ctx, out, size, bg, &d.join(name));
+            }
+        };
+        for _ in 0..3 {
+            frame(&mut state, &index, &graph, vec![], None);
+        }
+        let card_sized = |w: &&egui::WidgetRect| w.rect.width() > 60.0 && w.rect.width() < 400.0 && w.rect.height() > 30.0;
+        let widgets = |pick: fn(&egui::WidgetRect) -> bool| -> Vec<egui::Rect> {
+            ctx.viewport(|v| v.prev_pass.widgets.layers().flat_map(|(_, ws)| ws.iter()).filter(card_sized).filter(|w| pick(w)).map(|w| w.rect).collect())
+        };
+        // TAB1, the one ring card (drags); the purple card (clicks, no drag).
+        let rings = widgets(|w| w.sense.senses_drag() && w.sense.is_focusable());
+        assert_eq!(rings.len(), 1, "TAB1 is the one ring card: {rings:?}");
+        // The purple card: card-sized, clicked but never dragged (the
+        // centre card is larger).
+        // The purple card: card-sized, clicked but never dragged (the
+        // centre card is larger). Read again each step: the map may shift
+        // while a card is dragged.
+        let ring_width = rings[0].width();
+        let purple_now = || -> egui::Rect {
+            let purples: Vec<egui::Rect> = ctx.viewport(|v| {
+                v.prev_pass
+                    .widgets
+                    .layers()
+                    .flat_map(|(_, ws)| ws.iter())
+                    .filter(|w| w.sense.senses_click() && !w.sense.senses_drag() && (w.rect.width() - ring_width).abs() < 1.0 && w.rect.height() > 30.0)
+                    .map(|w| w.rect)
+                    .collect()
+            });
+            assert_eq!(purples.len(), 1, "one purple parent card: {purples:?}");
+            purples[0]
+        };
+        let ptr = |pos: egui::Pos2, pressed: Option<bool>| {
+            let mut e = vec![egui::Event::PointerMoved(pos)];
+            if let Some(pressed) = pressed {
+                e.push(egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() });
+            }
+            e
+        };
+        // A drag that ends on empty map pins the card there, as before: no
+        // drop, nothing moved.
+        let start = rings[0].center();
+        let empty = start + egui::vec2(300.0, 0.0);
+        frame(&mut state, &index, &graph, ptr(start, Some(true)), None);
+        for k in 1..=5 {
+            frame(&mut state, &index, &graph, ptr(start + (empty - start) * (k as f32 / 5.0), None), None);
+        }
+        frame(&mut state, &index, &graph, ptr(empty, Some(false)), None);
+        frame(&mut state, &index, &graph, vec![], None);
+        assert!(state.drop_draft.is_none(), "empty map is not a drop target");
+        assert!(state.pinned.keys().any(|(_, card)| card.ends_with("format/tables/tab1")), "the card is pinned where it was left: {:?}", state.pinned);
+        assert!(root.topics_dir().join("format/tables/tab1").exists());
+        for _ in 0..40 {
+            frame(&mut state, &index, &graph, vec![], None);
+        }
+        let rings = widgets(|w| w.sense.senses_drag() && w.sense.is_focusable());
+        let from = rings[0].center();
+        frame(&mut state, &index, &graph, ptr(from, Some(true)), None);
+        let mut to;
+        for k in 1..=10 {
+            let t = k as f32 / 10.0;
+            to = purple_now().center();
+            frame(&mut state, &index, &graph, ptr(from + (to - from) * t, None), None);
+        }
+        // Hold over the card until the map stops moving, then the picture.
+        for _ in 0..3 {
+            to = purple_now().center();
+            frame(&mut state, &index, &graph, ptr(to, None), None);
+        }
+        to = purple_now().center();
+        frame(&mut state, &index, &graph, ptr(to, None), Some("mindmap-drop-on-parent-highlight.png"));
+        frame(&mut state, &index, &graph, ptr(to, Some(false)), None);
+        frame(&mut state, &index, &graph, vec![], None);
+        frame(&mut state, &index, &graph, vec![], Some("mindmap-drop-on-parent-confirm.png"));
+        let drop = state.drop_draft.clone().unwrap_or_else(|| panic!("the drop on the purple card asks first; pinned {:?}", state.pinned));
+        assert_eq!((drop.path.as_str(), drop.new_parent.as_str(), drop.parent_title.as_str()), ("format/tables/tab1", "format", "format"));
+        assert!(root.topics_dir().join("format/tables/tab1").exists(), "nothing moved yet");
+        assert!(!state.pinned.keys().any(|(_, card)| card.ends_with("format/tables/tab1")), "the dropped card is not left pinned on the purple card");
+        assert_eq!(state.current.as_ref(), Some(&tables), "a drop is not a navigation");
+
+        // Move, in the same confirmation as a drop on a green card.
+        let button = ctx.viewport(|v| {
+            v.prev_pass
+                .widgets
+                .layers()
+                .filter(|(l, _)| l.id == egui::Id::new("mindmap-drop-move"))
+                .flat_map(|(_, ws)| ws.iter())
+                .filter(|w| w.sense.senses_click() && w.sense.is_focusable())
+                .min_by(|a, b| a.rect.min.x.total_cmp(&b.rect.min.x))
+                .map(|w| w.rect)
+        });
+        let button = button.expect("the Move button is shown");
+        frame(&mut state, &index, &graph, ptr(button.center(), Some(true)), None);
+        frame(&mut state, &index, &graph, ptr(button.center(), Some(false)), None);
+        assert!(state.drop_draft.is_none(), "{}", state.message);
+        assert!(root.topics_dir().join("format/tab1").exists(), "TAB1 is under format now: {}", state.message);
+        assert!(!root.topics_dir().join("format/tables/tab1").exists());
+
+        // The purple card still goes up on a double-click.
+        let index = KnowledgeIndex::rebuild(&root);
+        let graph = KnowledgeGraph::rebuild(&root, &index);
+        for _ in 0..3 {
+            frame(&mut state, &index, &graph, vec![], None);
+        }
+        let at = purple_now().center();
+        let mut dbl = ptr(at, Some(true));
+        dbl.extend(ptr(at, Some(false)));
+        let _ = dbl;
+        // egui counts a third click within 0.6 s as a triple, not a
+        // double: let the Move click age (40 frames at 1/60 s).
+        for _ in 0..40 {
+            frame(&mut state, &index, &graph, vec![], None);
+        }
+        // The pointer comes to rest on the card first, as a hand's does;
+        // the map settles after the move once the pointer is over it.
+        for _ in 0..5 {
+            let at = purple_now().center();
+            frame(&mut state, &index, &graph, ptr(at, None), None);
+        }
+        let at = purple_now().center();
+        // Two clicks 0.1 s apart, as a hand makes them.
+        for click in 0..2 {
+            frame(&mut state, &index, &graph, ptr(at, Some(true)), None);
+            frame(&mut state, &index, &graph, ptr(at, Some(false)), None);
+            if click == 0 {
+                for _ in 0..6 {
+                    frame(&mut state, &index, &graph, ptr(at, None), None);
+                }
+            }
+        }
+        frame(&mut state, &index, &graph, vec![], None);
+        assert_eq!(state.current.as_ref().map(|n| n.path.as_str()), Some("format"), "double-click on the purple card goes up");
+    }
+
+    /// The mindmap's "Add hyperlink" and "Add literature" windows keep their
+    /// default size however long the names in their lists (#2059;
+    /// maintainer, 2026-12-06: the "Add connection…" popup "expands to fill
+    /// the whole screen"). Each list row is a button whose text is a name
+    /// and its path; egui wraps a button's text in a vertical layout, so a
+    /// long name must not widen the window.
+    ///
+    /// Methodology: a library with a topic and a paper whose names are one
+    /// long unbroken token each; check both appear in the window's list,
+    /// draw each window four frames in a 1600 pt screen, and read the
+    /// window's rect from egui's memory. Pass: it is the 520 pt default
+    /// width (`picker_window`), give or take 10 pt.
+    ///
+    /// Result (2026-12-15): both windows are 520 pt wide (x 540 to 1060)
+    /// with the long rows in their lists. This passed before the test was
+    /// written: the mindmap windows were already sound, and the PDF
+    /// reader's two windows wrap their rows since 2026-12-11
+    /// (`the_connection_windows_fit_a_narrow_screen_with_long_text`). The
+    /// test pins it.
+    #[test]
+    #[cfg(all(feature = "gui", not(target_os = "android")))]
+    fn the_mindmap_picker_windows_keep_their_size_with_long_names() {
+        let (_dir, root) = make_root();
+        let long = "a-concept-whose-name-is-one-long-unbroken-token-of-many-characters-indeed";
+        EntityConfig::topic(long, long).save(&root.topics_dir().join(long)).unwrap();
+        let citekey = "averylongfamilynamewithnobreaksatall2026anequallylongfirsttitleword";
+        EntityConfig::paper(CiteKey::parse(citekey).unwrap(), Access::Restricted)
+            .save_paper(&root.paper_dir(citekey))
+            .unwrap();
+        std::fs::write(
+            root.bibliography_path(),
+            format!("@article{{{citekey},\n  author = {{Averylongfamilynamewithnobreaksatall, A.}},\n  title = {{Anequallylongfirsttitlewordthatgoesonandonwithoutanyspaceatall}},\n  year = {{2026}}\n}}\n"),
+        )
+        .unwrap();
+        let index = KnowledgeIndex::rebuild(&root);
+        use crate::autocomplete::{library_candidates, CandidateKind};
+        let shown = |kinds: &[CandidateKind], name: &str| {
+            library_candidates(&root, &index, "", kinds)
+                .iter()
+                .any(|c| c.candidate.label.contains(name) || c.candidate.detail.contains(name))
+        };
+        assert!(shown(&[CandidateKind::Topic, CandidateKind::Project], long), "the long topic is in the hyperlink list");
+        assert!(shown(&[CandidateKind::Paper], citekey), "the long citekey is in the literature list");
+        const SCREEN_W: f32 = 1600.0;
+        for which in ["Add hyperlink", "Add literature"] {
+            let mut state = MindmapState::default();
+            if which == "Add hyperlink" {
+                state.hyperlink_draft = Some((
+                    crate::node_id::NodeId::concept(crate::node_id::Namespace::Corpus, crate::corpus::ROOT_TOPIC),
+                    String::new(),
+                ));
+            } else {
+                state.literature_draft = Some((long.to_string(), String::new()));
+            }
+            let ctx = egui::Context::default();
+            for _ in 0..4 {
+                let input = egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(SCREEN_W, 700.0))),
+                    ..egui::RawInput::default()
+                };
+                let _ = ctx.run_ui(input, |ui| {
+                    if which == "Add hyperlink" {
+                        let _ = state.hyperlink_dialog_ui(ui, Some(&root), Some(&index));
+                    } else {
+                        let _ = state.literature_dialog_ui(ui, Some(&root), Some(&index));
+                    }
+                });
+            }
+            let rect = ctx
+                .memory(|m| {
+                    m.areas()
+                        .visible_layer_ids()
+                        .into_iter()
+                        .filter(|l| l.order == egui::Order::Middle)
+                        .find_map(|l| m.area_rect(l.id))
+                })
+                .expect("the window was drawn");
+            assert!(
+                (rect.width() - 520.0).abs() <= 10.0,
+                "{which}: the window is {rect:?}, not its 520 pt default width"
+            );
+        }
     }
 
     /// A fresh map with no folder open is centred on the corpus root and
@@ -3579,7 +4271,14 @@ pub(crate) fn picker_window(
 /// The height a picker's list may take, leaving `below` for the rows under
 /// it, so the list grows with the window instead of a fixed cap. GUI drawing
 /// code (exempt).
+///
+/// ~~At least 80 pt~~ **CHANGED 2026-12-11:** at least one row. The list
+/// is laid out at this height whatever the window, so its floor is a floor
+/// on the window: at 80 pt the "Add connection…" window could not be
+/// dragged shorter than about 243 pt, above its own 200 pt minimum, and
+/// snapped back when let go (maintainer: "Won't shrink by drag"). The list
+/// scrolls, so one row loses nothing.
 #[cfg(all(feature = "gui", not(target_os = "android")))]
 pub(crate) fn picker_list_height(ui: &egui::Ui, below: f32) -> f32 {
-    (ui.available_height() - below).max(80.0)
+    (ui.available_height() - below).max(ui.spacing().interact_size.y)
 }

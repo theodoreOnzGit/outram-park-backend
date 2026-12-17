@@ -310,3 +310,17 @@ qual = "the_stepper_is_deterministic_and_inline_equals_threaded"
 hash = "sha256:474029080f040781be093a5c7a9cb45e0dc1b49731aae1f2c89cbf41162e2575"
 doc_hash = "sha256:29ae9a52ba45c0f2004e4562c87480c4dab7eef6c6575a9bad9237a21d6f70d7"
 test = true
+
+[test_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "full"
+passed = []
+failed = []
+
+[targeted_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "targeted"
+passed = []
+failed = []

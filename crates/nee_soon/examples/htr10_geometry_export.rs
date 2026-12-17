@@ -624,7 +624,7 @@ fn main() {
                 &m.name,
                 "(none - modelled as void)",
                 "0",
-                &format!("{:.2}", m.temperature),
+                &format!("{:.2}", m.temperature_kelvin),
             ]));
             materials.push('\n');
             continue;
@@ -636,7 +636,7 @@ fn main() {
                 &m.name,
                 &nuclide_name(&layout, c.nuclide_idx),
                 &format!("{:.6e}", c.atom_density),
-                &format!("{:.2}", m.temperature),
+                &format!("{:.2}", m.temperature_kelvin),
             ]));
             materials.push('\n');
         }

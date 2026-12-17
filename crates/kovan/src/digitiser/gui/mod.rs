@@ -41,6 +41,9 @@ pub struct Startup {
     /// A paper in that root to activate immediately (`--paper`), which
     /// lands on the PDF reader when the paper has a source PDF.
     pub paper: Option<String>,
+    /// A code workspace to open on the Code Review tab (`--code`; GitHub
+    /// #2065), so the review flow is reachable by a test or an agent.
+    pub code: Option<String>,
 }
 
 /// Open the digitiser window, optionally pre-loading `image_arg` as the plot
@@ -88,17 +91,25 @@ pub fn run(image_arg: Option<String>, startup: Startup) -> Result<(), String> {
             // Gruvbox Dark (the workspace's shared `bugis` theme) from the
             // first frame; the app re-applies its own selection every frame.
             bugis::Theme::default().apply(&cc.egui_ctx);
+            bugis::style::apply_type_scale(&cc.egui_ctx);
             let mut app = crate::app::DigitiseApp::default();
             app.start_up(startup.root.is_some());
             if let Some(path) = image_arg {
                 app.load_image(&path);
             }
-            if let Some(dir) = startup.root {
-                if let Err(e) =
-                    app.open_root_and_paper(std::path::Path::new(&dir), startup.paper.as_deref())
-                {
-                    eprintln!("kovan: {e}");
+            match startup.root {
+                Some(dir) => {
+                    if let Err(e) = app
+                        .open_root_and_paper(std::path::Path::new(&dir), startup.paper.as_deref())
+                    {
+                        eprintln!("kovan: {e}");
+                    }
                 }
+                // No `--root`: reopen the most recent library (#2090).
+                None => app.reopen_last_library(),
+            }
+            if let Some(dir) = startup.code {
+                app.open_code_review(std::path::PathBuf::from(dir));
             }
             Ok(Box::new(app))
         }),

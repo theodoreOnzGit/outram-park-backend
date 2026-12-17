@@ -1,0 +1,29 @@
+schema_version = 1
+kind = "code_folder"
+crate = "knowledge-oriented-vv-analysis-for-nuclear-sciences-kovan"
+dir = "crates/kovan/tests/support"
+
+[module."mod.rs"]
+path = "test:call_graph_rust_analyzer::support"
+
+[[module."mod.rs".function]]
+id = "fn:f12f8b6ae0d854b1"
+name = "rust_analyzer_runs"
+qual = "rust_analyzer_runs"
+hash = "sha256:1a69519d133c4fa3922ebe359e71db791483689fc6e6d4f166efcb88bea9b27b"
+doc_hash = "sha256:a4581a8f14947ba56e280dee4fbe4564e049a017c761e2512bfc4ac65ca1bc58"
+test = true
+
+[test_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "full"
+passed = []
+failed = []
+
+[targeted_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "targeted"
+passed = []
+failed = []

@@ -583,7 +583,7 @@ pub fn fuel_pebble_materials(
     let mat = |id: i32, name: &str, comps: Vec<(usize, f64)>| Material {
         id,
         name: name.into(),
-        temperature: temperature_k,
+        temperature_kelvin: temperature_k,
         components: comps
             .into_iter()
             .filter(|&(_, density)| density > 0.0)

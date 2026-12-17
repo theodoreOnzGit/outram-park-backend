@@ -199,7 +199,7 @@ a Code Review tab (`View::CodeReview` in `crates/kovan/src/app/nav.rs`).
 The other items were not re-checked (the per-crate `maturity` field of
 `[package.metadata.kovan]` exists, but whether level-4 nodes show rungs was
 not checked);
-`crates/kovan/src/corpus.rs` still calls `has_literature` the hook for the
+`crates/kovan-notes/src/corpus.rs` still calls `has_literature` the hook for the
 "show empty nodes" toggle.
 
 ## Example
@@ -208,8 +208,8 @@ not checked);
 cargo run -p kovan-literature --release --example bibtex
 ```
 
-From the CLI: `kovan-cli lit`. The public API mirror is
-[`docs/kovan-literature-api.md`](docs/kovan-literature-api.md).
+From the CLI: `kovan-cli lit`. ~~The public API mirror is
+`docs/kovan-literature-api.md`.~~ (**retired 2026-12-15**, gh:#2120: generated API mirrors removed; `cargo doc --release -p kovan-literature --no-deps` renders the doc comments).
 
 ## Bookkeeping status
 

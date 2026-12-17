@@ -1,0 +1,227 @@
+schema_version = 1
+kind = "code_folder"
+crate = "outram-park-digital-twin-engine"
+dir = "crates/outram-park-digital-twin-engine/examples/hand-coded-fhr-sim-v2/app/thermal_hydraulics_backend"
+
+[module."components.rs"]
+path = "example:hand-coded-fhr-sim-v2::app::thermal_hydraulics_backend::components"
+
+[[module."components.rs".function]]
+id = "fn:a8a246bd461d330a"
+name = "gfhr_bottom_mixing_node_intrmd_loop"
+qual = "gfhr_bottom_mixing_node_intrmd_loop"
+hash = "sha256:20fdeaa65b018d9ec1d8bdf809a9668b74eaee3c5b73824b3f179e3ef8b1ed81"
+doc_hash = "sha256:bc71c13462c9aff1bc8ae1187a38672ac490d114dfaf5f208716d9fe50e4b13a"
+physical_interface = true
+
+[[module."components.rs".function]]
+id = "fn:268779332677460f"
+name = "gfhr_bottom_mixing_node_pri_loop"
+qual = "gfhr_bottom_mixing_node_pri_loop"
+hash = "sha256:8424539ec8e82a835f0aeccb2e5d21c127747634c131d83e41345ed77c78c7ef"
+doc_hash = "sha256:bb91a8f90e7a46428cd324300890732063189eb4dc0b5d86fad519a7f17db1e8"
+physical_interface = true
+
+[[module."components.rs".function]]
+id = "fn:45f5ec09964c41be"
+name = "gfhr_top_mixing_node_intrmd_loop"
+qual = "gfhr_top_mixing_node_intrmd_loop"
+hash = "sha256:20fdeaa65b018d9ec1d8bdf809a9668b74eaee3c5b73824b3f179e3ef8b1ed81"
+doc_hash = "sha256:ce22f9013925da52b13eed846c97cb012c55054bfc0f61e24a4591c420e48cee"
+physical_interface = true
+
+[[module."components.rs".function]]
+id = "fn:9a6bc6fa3f0aab1d"
+name = "gfhr_top_mixing_node_pri_loop"
+qual = "gfhr_top_mixing_node_pri_loop"
+hash = "sha256:8424539ec8e82a835f0aeccb2e5d21c127747634c131d83e41345ed77c78c7ef"
+doc_hash = "sha256:9f069c0a759a7a49ad06717e5dfb7ec10436112dc50f9ea168398f6b42c629df"
+physical_interface = true
+
+[[module."components.rs".function]]
+id = "fn:4f26064b2a9abe40"
+name = "new_downcomer_pipe_2"
+qual = "new_downcomer_pipe_2"
+hash = "sha256:0bd0619607a3af767b1502d4aa1912cee5e29160bb4af5f262e1a0f38466b3ff"
+doc_hash = "sha256:73dbc7c1aa4a1bbc9929f03cb2e62b5994180db8131e1e15169ea9939da583db"
+physical_interface = true
+
+[[module."components.rs".function]]
+id = "fn:1a61a31cac89904b"
+name = "new_downcomer_pipe_3"
+qual = "new_downcomer_pipe_3"
+hash = "sha256:b085adb4ae4eaa79448e44c2d06649feafb91f7bf658b6f532264c35c0285a63"
+doc_hash = "sha256:53613920205e247a0eed373bd2f34564664ecc4e330dd0a2a21695e53e395037"
+physical_interface = true
+
+[[module."components.rs".function]]
+id = "fn:69ddef3bf6be262c"
+name = "new_fhr_intermediate_loop_pump_16"
+qual = "new_fhr_intermediate_loop_pump_16"
+hash = "sha256:439deb6557130ac1497aa2347b3e6dafb54bd123fcd882b47104b2a70f25b8ea"
+doc_hash = "sha256:972995dc6f73f8055f7b552211a98a41286a846c1afabc6d6f776468e1692ffa"
+physical_interface = true
+
+[[module."components.rs".function]]
+id = "fn:7cf7a65e15e11075"
+name = "new_fhr_intermediate_loop_steam_generator_shell_side_14"
+qual = "new_fhr_intermediate_loop_steam_generator_shell_side_14"
+hash = "sha256:2cd4780034633c0ffbe3cec4e8e7d1e99b526fa8d768d0a24618ee4859b15b03"
+doc_hash = "sha256:d248acb114c58fd58c992042f8a9d2b8e5a66964de9b7cb87c59ad1de413bfe4"
+physical_interface = true
+
+[[module."components.rs".function]]
+id = "fn:8f6ba0eb35f76739"
+name = "new_fhr_pipe_10"
+qual = "new_fhr_pipe_10"
+hash = "sha256:200bdfbf0bac76fb6df820ff44fba7e4f6c1ec5395a0a9afcb8ab3f8749d1bd5"
+doc_hash = "sha256:62d2a815a82c7d54402e8ceeaaf0a8262c57a50e6b1cacbcff63e1ce9aeb70e1"
+physical_interface = true
+
+[[module."components.rs".function]]
+id = "fn:938bd3b4aa7a131b"
+name = "new_fhr_pipe_11"
+qual = "new_fhr_pipe_11"
+hash = "sha256:f33a4023dc8f34350f405820596755495874de7a1cfaced920c06fedb1f70da4"
+doc_hash = "sha256:d95c008e21682ac98bf9b1bdcf7e1aa32ef9bc11855c3f3fdc134ad2d185213d"
+physical_interface = true
+
+[[module."components.rs".function]]
+id = "fn:9cff3fe51403cb23"
+name = "new_fhr_pipe_12"
+qual = "new_fhr_pipe_12"
+hash = "sha256:0c9a152abb87efd9555b022c66ca2caa4157ba6d7af86f00115dc0539d9340e5"
+doc_hash = "sha256:ecfcccf288137328a34e6133db1f95a657ee63cad7d6d57a8388e4b400aef648"
+physical_interface = true
+
+[[module."components.rs".function]]
+id = "fn:a6fda5257973e3d7"
+name = "new_fhr_pipe_13"
+qual = "new_fhr_pipe_13"
+hash = "sha256:be1f53d2a188be02ee7ff9d083b51f0df99f430e6d3ea911b4c9d45f45138550"
+doc_hash = "sha256:74a0bbf209ba8bfbe295670c27d54e1f2085793976b3b10dd7d9e772db7ccdc8"
+physical_interface = true
+
+[[module."components.rs".function]]
+id = "fn:b4a4f6da0b4fb912"
+name = "new_fhr_pipe_15"
+qual = "new_fhr_pipe_15"
+hash = "sha256:c36200e19adb39b75ebc0b0718c77f576c882d390da0d5c0e6e1a8dc17290f00"
+doc_hash = "sha256:c64b6a92ba5bf5a5ace81a5137bbd9ea92182168f2fa42834136a2c7fff99e82"
+physical_interface = true
+
+[[module."components.rs".function]]
+id = "fn:4c0c45abe4b7c330"
+name = "new_fhr_pipe_17"
+qual = "new_fhr_pipe_17"
+hash = "sha256:be1f53d2a188be02ee7ff9d083b51f0df99f430e6d3ea911b4c9d45f45138550"
+doc_hash = "sha256:3bf511c2405c7128d6b6c3a2b7c18eacc78410ed67c46d01bdee6e5d09f92ce5"
+physical_interface = true
+
+[[module."components.rs".function]]
+id = "fn:ffa918271dacd24c"
+name = "new_fhr_pipe_4_ver_1"
+qual = "new_fhr_pipe_4_ver_1"
+hash = "sha256:f7e25bfeb691ce661a51d6b437ab8ae0d68ca5a54efe1ffc1600bf391787a87b"
+doc_hash = "sha256:418a5cd147a10442ae096effcd30865fef372efc09de96e9dd9d62411651b2f5"
+physical_interface = true
+
+[[module."components.rs".function]]
+id = "fn:d4d8231c382d7b6a"
+name = "new_fhr_pipe_4_ver_2"
+qual = "new_fhr_pipe_4_ver_2"
+hash = "sha256:f33a4023dc8f34350f405820596755495874de7a1cfaced920c06fedb1f70da4"
+doc_hash = "sha256:69b9cb88f6e4a18e4b04210ca4e52ef74450aaf31ca26f89a33d9de99c628471"
+physical_interface = true
+
+[[module."components.rs".function]]
+id = "fn:ea235c04d96e4a9d"
+name = "new_fhr_pipe_5"
+qual = "new_fhr_pipe_5"
+hash = "sha256:b54809be1a8b5e524d0863fdc99d3cee96d105b210993ee839cae8aba6904dd8"
+doc_hash = "sha256:27a87d7e2af3a010efd4c3d4dee25d86a54775aa17bbe336bd949ad015ee2f1c"
+physical_interface = true
+
+[[module."components.rs".function]]
+id = "fn:640349c1f68a489f"
+name = "new_fhr_pipe_7"
+qual = "new_fhr_pipe_7"
+hash = "sha256:1f99e0ace5624abc9313196931f0842a3b33583bba33777e1e9a844a0eaf7a7e"
+doc_hash = "sha256:316d46a96e728ddaa28d1f51742525f25d2b7761b887799d41c3467b20b6304f"
+physical_interface = true
+
+[[module."components.rs".function]]
+id = "fn:57545381a305d96e"
+name = "new_fhr_pipe_8"
+qual = "new_fhr_pipe_8"
+hash = "sha256:6a6118b570e44ee8e9867c7130f071625f31d035ec97aca077d48dd4c9689565"
+doc_hash = "sha256:858b817ebed2df38b1e8aa602d8f1b646ac16774d08b396e7aed2badf72f7243"
+physical_interface = true
+
+[[module."components.rs".function]]
+id = "fn:44b3eab549e9e30d"
+name = "new_fhr_pri_loop_pump_9"
+qual = "new_fhr_pri_loop_pump_9"
+hash = "sha256:c554589ce8128392d42a2ca7b52e1b6c535128248e93d76d9a2f990c4ead5bb3"
+doc_hash = "sha256:c2d979b65d47b9b2c1c476eb2af3702b34f832a791a26b566f3a252e6606734a"
+physical_interface = true
+
+[[module."components.rs".function]]
+id = "fn:a04f563f323d450f"
+name = "new_ihx_sthe_6_version_1"
+qual = "new_ihx_sthe_6_version_1"
+hash = "sha256:58b3fb81dd308a4b20201918e1d15deeb7c3420cd3d08085c987f0d16a668180"
+doc_hash = "sha256:cdcad1a6c6107418e082d9a489be5bd3f616c9c9ae7fc979c15cd26cb4ddb209"
+physical_interface = true
+
+[[module."components.rs".function]]
+id = "fn:edc046b2404264a3"
+name = "new_reactor_vessel_pipe_1"
+qual = "new_reactor_vessel_pipe_1"
+hash = "sha256:3fbf6ac033e98bfde357aa76efa7bc2fe50ff5e77db2386eb04bf79da58ee995"
+doc_hash = "sha256:9dd08afd2b97399fbdb2c4272ae1d2ab68b0cad8749e2d85bfcdde8fca89444b"
+physical_interface = true
+
+[module."fhr_thermal_hydraulics_state.rs"]
+path = "example:hand-coded-fhr-sim-v2::app::thermal_hydraulics_backend::fhr_thermal_hydraulics_state"
+
+[[module."fhr_thermal_hydraulics_state.rs".function]]
+id = "fn:181b5d9b0a63bfe6"
+name = "FHRThermalHydraulicsState"
+qual = "FHRThermalHydraulicsState"
+item = "type"
+shape = "struct"
+hash = "sha256:38e47a0419e1b4cb16dbce18a36da2859757858347157ea4e5371ac739610fd9"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[module."mod.rs"]
+path = "example:hand-coded-fhr-sim-v2::app::thermal_hydraulics_backend"
+
+[[module."mod.rs".function]]
+id = "fn:63c73a20e17f19d6"
+name = "calculate_thermal_hydraulics_loop"
+qual = "FHRSimulatorApp::calculate_thermal_hydraulics_loop"
+hash = "sha256:71b3dd2e0462b03e13b2f316c90d2ab767e4b1826a38fc781402f2c0cc16c816"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
+id = "fn:7d4a15362d99a90c"
+name = "four_branch_pri_and_intermediate_loop_single_time_step"
+qual = "FHRSimulatorApp::four_branch_pri_and_intermediate_loop_single_time_step"
+hash = "sha256:3cc89536f2bec6de27166c992cdaa7592aa350dc5e4e8e5b7ad600b2b3f474f0"
+doc_hash = "sha256:3d03a5f257ad012337640d0140313f1f20dda3cd5d11282850ef6c96773779e0"
+physical_interface = true
+
+[test_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "full"
+passed = []
+failed = []
+
+[targeted_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "targeted"
+passed = []
+failed = []

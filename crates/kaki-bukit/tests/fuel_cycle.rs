@@ -205,9 +205,12 @@ fn the_tighter_constraint_is_the_one_that_binds() {
     assert!((moved - 125.0).abs() < 1e-9, "expected 5 x 25 = 125, got {moved}");
 }
 
-/// A mine whose lifetime inventory runs out stops trading and is decommissioned.
+/// A mine whose lifetime inventory runs out stops trading. ~~... and is
+/// decommissioned.~~ **CORRECTED 2026-12-01 (gh:#2012):** upstream `Source`
+/// never decommissions itself, so an exhausted mine stays in the simulation,
+/// bidding nothing (CYCLUS at the pins, `cycamore_differential` case `d15`).
 #[test]
-fn an_exhausted_source_stops_trading_and_retires() {
+fn an_exhausted_source_stops_trading_and_stays() {
     let mut ctx = Context::new(SimInfo::new(10)).unwrap();
     ctx.add_recipe("natural_u", natural_u()).unwrap();
     let mut sim = Simulation::new(ctx, AtomicMasses::MassNumber);
@@ -267,7 +270,7 @@ fn an_exhausted_source_stops_trading_and_retires() {
     );
     // 40 + 40 + 20, then nothing.
     assert_eq!(sim.trade_log().len(), 3);
-    assert!(sim.info(mine).unwrap().decommissioned);
+    assert!(!sim.info(mine).unwrap().decommissioned);
 }
 
 /// The Region > Institution > Facility nesting is enforced, where upstream

@@ -1,0 +1,8 @@
+R,:agents:NullRegion,0,-1
+I,:agents:NullInst,0,-1
+FF1,:cycamore:FuelFab,0,-1
+FF2,:cycamore:FuelFab,0,-1
+Snat,:cycamore:Source,0,-1
+Spu,:cycamore:Source,0,-1
+Sdep,:cycamore:Source,0,-1
+K,:cycamore:Sink,0,-1

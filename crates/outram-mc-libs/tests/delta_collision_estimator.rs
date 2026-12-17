@@ -202,7 +202,7 @@ fn flat_flux_run(gas_density: f64, n_hist: usize, l: f64, seed0: u64) -> FlatFlu
     let pebble = Material {
         id: 1,
         name: "pebble".into(),
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
         components: vec![NuclideComponent {
             nuclide_idx: 0,
             atom_density: 0.09,
@@ -211,7 +211,7 @@ fn flat_flux_run(gas_density: f64, n_hist: usize, l: f64, seed0: u64) -> FlatFlu
     let gas = Material {
         id: 2,
         name: "gas".into(),
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
         components: if gas_density > 0.0 {
             vec![NuclideComponent {
                 nuclide_idx: 0,
@@ -555,7 +555,7 @@ fn delta_tally_matches_surface_track_length_on_a_bcc_cell() {
         Material {
             id: 1,
             name: "fuelled graphite".into(),
-            temperature: TEMP,
+            temperature_kelvin: TEMP,
             components: vec![
                 NuclideComponent {
                     nuclide_idx: 0,
@@ -570,7 +570,7 @@ fn delta_tally_matches_surface_track_length_on_a_bcc_cell() {
         Material {
             id: 2,
             name: "helium".into(),
-            temperature: TEMP,
+            temperature_kelvin: TEMP,
             components: vec![NuclideComponent {
                 nuclide_idx: 2,
                 atom_density: 2.4452e-5,

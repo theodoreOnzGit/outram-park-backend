@@ -1,0 +1,274 @@
+schema_version = 1
+kind = "code_folder"
+crate = "chem-eng-real-time-process-control-simulator"
+dir = "crates/chem-eng-real-time-process-control-simulator/src/lib/agentic/beta_testing/z_domain"
+test_ids = [
+    "crates/chem-eng-real-time-process-control-simulator/src/lib/agentic/beta_testing/z_domain/wrapper_tests.rs::c2d_and_stepping_are_bit_identical_to_petir",
+    "crates/chem-eng-real-time-process-control-simulator/src/lib/agentic/beta_testing/z_domain/wrapper_tests.rs::d2c_and_discrete_constructors_are_bit_identical_to_petir",
+    "crates/chem-eng-real-time-process-control-simulator/src/lib/agentic/beta_testing/z_domain/wrapper_tests.rs::every_petir_error_maps_to_the_variant_of_the_same_name",
+]
+
+[module."continuous_tf.rs"]
+path = "crate::agentic::beta_testing::z_domain::continuous_tf"
+
+[[module."continuous_tf.rs".function]]
+id = "fn:3e5a644eb2c76b4d"
+name = "ContinuousTransferFn"
+qual = "ContinuousTransferFn"
+item = "type"
+shape = "struct"
+hash = "sha256:f5bec7468ff8a971036caa3ecf5a00e36a6b02d26b7fd851b08eab2d3f9efadf"
+doc_hash = "sha256:8a2c9e7497f09a3ad2d3b264b793069542186cd1c923ea438df7a11d05e07047"
+
+[[module."continuous_tf.rs".function]]
+id = "fn:c8bae4d85c7535cd"
+name = "denominator_ascending_s"
+qual = "ContinuousTransferFn::denominator_ascending_s"
+hash = "sha256:9ffb75bb1fd5c20f3c9760e322804bb15afe82e89fd139df6640aaf3e4464811"
+doc_hash = "sha256:84b58f863d040cd00779c6b9222f3944969451be4144263d2ac60ff607a1f553"
+
+[[module."continuous_tf.rs".function]]
+id = "fn:b0dcddce8a90f78b"
+name = "first_order"
+qual = "ContinuousTransferFn::first_order"
+hash = "sha256:036b5cf5c2da1b69bc8f137a49bca6e7bf550ba6e494f7dcfb0a5da4ec871356"
+doc_hash = "sha256:78ada89c9dca73dcb83068f9dd1b3ba5f1dcbc0ffb689542d7a62a21f95767b4"
+physical_interface = true
+
+[[module."continuous_tf.rs".function]]
+id = "fn:928831e4d76bd005"
+name = "new"
+qual = "ContinuousTransferFn::new"
+hash = "sha256:f4b317d322fabb0aca5b65c915203cf523bc20393200215d2fac7dbda7ea12fa"
+doc_hash = "sha256:25a2557dc12c6bb119e8059fa0e4f1f94bf9eca3e6e9c3866cca9d7473852fc2"
+
+[[module."continuous_tf.rs".function]]
+id = "fn:d30364fec8b36ddd"
+name = "numerator_ascending_s"
+qual = "ContinuousTransferFn::numerator_ascending_s"
+hash = "sha256:e547d501997b7c46f73b9e1515b77433bc379fa34be64f75042987983f1efdac"
+doc_hash = "sha256:9086c095e4ff63b23c941f9f53d4946e788af3c2df20b4ac9c1b9d2ebfacfe01"
+
+[[module."continuous_tf.rs".function]]
+id = "fn:5f9a2ba030555cd9"
+name = "order"
+qual = "ContinuousTransferFn::order"
+hash = "sha256:ad594f43bbb71467ec076d96cccf37d19580c777e081afa59ff7bff150307f19"
+doc_hash = "sha256:9c0ef694427284338ff5b58debae984191a7b2a43aaa5a7dc1d566bec1d053ae"
+
+[[module."continuous_tf.rs".function]]
+id = "fn:180a8964b476b87e"
+name = "second_order"
+qual = "ContinuousTransferFn::second_order"
+hash = "sha256:956deaff503918611e56acbda3dbba8eab2da7e51d783d6a49cb944fdac9fbb8"
+doc_hash = "sha256:a96e4811f93e81cc1781f489d5b1363ab2d95981bd46c968ff3c2d254d6a5ac0"
+physical_interface = true
+
+[[module."continuous_tf.rs".function]]
+id = "fn:3c13b7e2ae91a676"
+name = "steady_state_gain"
+qual = "ContinuousTransferFn::steady_state_gain"
+hash = "sha256:e80f6821c52c4a2c387142945c51b960c8d89cf4d10ac9291ff0a0d1e2d5a0a5"
+doc_hash = "sha256:703074ca1d96235ff28c6d769787c9bb2408f472a7f8c31f6545071962c21198"
+
+[module."conversion.rs"]
+path = "crate::agentic::beta_testing::z_domain::conversion"
+
+[[module."conversion.rs".function]]
+id = "fn:c4f2a13895c1cbb2"
+name = "C2dMethod"
+qual = "C2dMethod"
+item = "type"
+shape = "enum"
+hash = "sha256:251ae829e4a9b9af494f8dbe30658c1a6c4803b2e8771bb96913260198912a63"
+doc_hash = "sha256:56fd8fb757ebc36288a5613724508ee7409bfa309447fa85c3343796273dadb1"
+
+[[module."conversion.rs".function]]
+id = "fn:af419f206f801a1c"
+name = "to_petir"
+qual = "C2dMethod::to_petir"
+hash = "sha256:21cbcef1d6e67760a47eca9446dc489f09e52ef1596822acc9b37d870f9a68f8"
+doc_hash = "sha256:64c7d9681938b858a137d1d2a6e4a66d6bcd419a844e0b108f0c2a5ab8bebeeb"
+
+[[module."conversion.rs".function]]
+id = "fn:f739bfe7e6c444df"
+name = "to_discrete"
+qual = "ContinuousTransferFn::to_discrete"
+hash = "sha256:d891df4f7d99defc464c58e759eed25033fd96ff36e11bef28527e0c80faad64"
+doc_hash = "sha256:312e05b468e7dceb26a813b244b7c4c4d79bdf06e9a4be1e1ca112f0826ce5a9"
+physical_interface = true
+
+[[module."conversion.rs".function]]
+id = "fn:224fefe98688df91"
+name = "D2cMethod"
+qual = "D2cMethod"
+item = "type"
+shape = "enum"
+hash = "sha256:e8be42ec89e3fa0075b513a403463a1448c7a2e0341ce1090ba0eeedc10b7aa6"
+doc_hash = "sha256:fca75be1922c4d312c5a9b89a376717a400ce8f9bb5cfc07ae97e4425fc8ba65"
+
+[[module."conversion.rs".function]]
+id = "fn:6727b3532a79a9bd"
+name = "to_petir"
+qual = "D2cMethod::to_petir"
+hash = "sha256:e135ac20ec61a5f3028082d4530feb2a081a30aa67b858dc41ed152d5819b306"
+doc_hash = "sha256:64c7d9681938b858a137d1d2a6e4a66d6bcd419a844e0b108f0c2a5ab8bebeeb"
+
+[[module."conversion.rs".function]]
+id = "fn:2b6528518446e6d1"
+name = "to_continuous"
+qual = "DiscreteTransferFn::to_continuous"
+hash = "sha256:abdeb5979ba2b9a1e9509346f67a5996edaeff2f767bd0e4ffe47b12cb935404"
+doc_hash = "sha256:1f431cd05d0f6f59d6afdc113684b1c5e7ce245b2d777cd04088bebbe2bf2ba3"
+
+[module."discrete_tf.rs"]
+path = "crate::agentic::beta_testing::z_domain::discrete_tf"
+
+[[module."discrete_tf.rs".function]]
+id = "fn:8cacbd5b936f33de"
+name = "DiscreteTransferFn"
+qual = "DiscreteTransferFn"
+item = "type"
+shape = "struct"
+hash = "sha256:2d41f30d0bfe9c855898bc9f067852d6a6fa2a0aa6c4df1a8883d6f594663a38"
+doc_hash = "sha256:80c8434ce96fde874dddcd9e71eb2c04f5fe2916e2dcc13b4397d27a30ee84d9"
+
+[[module."discrete_tf.rs".function]]
+id = "fn:da9ae21d0127e801"
+name = "advance_one_sample"
+qual = "DiscreteTransferFn::advance_one_sample"
+hash = "sha256:fe240e72907bfafac98e50d0d9a042648f0d9e06cbdc112c6cf63201ef7882a0"
+doc_hash = "sha256:862467702d080feb05033fc87628368307f2549dd9481f2f95816671724085b9"
+physical_interface = true
+
+[[module."discrete_tf.rs".function]]
+id = "fn:293dd24b3795e2c0"
+name = "denominator_z_inverse"
+qual = "DiscreteTransferFn::denominator_z_inverse"
+hash = "sha256:5cce671cacc7f01b27e3e6611e5291178cd5352afeeb9a65c4fd96c7a67a4d03"
+doc_hash = "sha256:453cbf8189504e8da645381a08ab3c1fb74cb9daadb292c831af5c4a26c138e7"
+
+[[module."discrete_tf.rs".function]]
+id = "fn:9dd0bb9e17f3c69d"
+name = "from_z_descending_coefficients"
+qual = "DiscreteTransferFn::from_z_descending_coefficients"
+hash = "sha256:9e61040f2abbbdc6218ec5068b086c250d1058909f65b9016e675bdc98e13fce"
+doc_hash = "sha256:1c2f5da4eb91ed6eeed29b7742f2a71215528b0905115b7760573d3070e5b305"
+physical_interface = true
+
+[[module."discrete_tf.rs".function]]
+id = "fn:aab3cd6a604a7e12"
+name = "from_z_inverse_coefficients"
+qual = "DiscreteTransferFn::from_z_inverse_coefficients"
+hash = "sha256:7bf7914607542bd7e0fa72f1d9d9e208634b8b5bc49e30d9ba3ff70ac8e2b4fa"
+doc_hash = "sha256:0af9bfc4b1b518a5565ebce1019b919ef3360e0b330a79023fc02569c24a72ae"
+physical_interface = true
+
+[[module."discrete_tf.rs".function]]
+id = "fn:0c6f470f23006fce"
+name = "numerator_z_inverse"
+qual = "DiscreteTransferFn::numerator_z_inverse"
+hash = "sha256:a811d90f16cde34fa1253bdd5a74973af9476f225b5bd93f9a11f64f70f6c8da"
+doc_hash = "sha256:7a14063fedc06ecba999f7dce8b9f084b1fff7f07f9bb8ca584d576872b657ad"
+
+[[module."discrete_tf.rs".function]]
+id = "fn:8e86495d6159a07b"
+name = "reset"
+qual = "DiscreteTransferFn::reset"
+hash = "sha256:591a0f1ef9c9eda11cd6337ea6dc625af284e10e1ba07aeb67f3c9c431e70327"
+doc_hash = "sha256:b601df82e9eee6cbba2f814e32d7c32d66305785eb3499b6d9bfaf97dd409c67"
+
+[[module."discrete_tf.rs".function]]
+id = "fn:ea0c3cb2884818fc"
+name = "sample_time"
+qual = "DiscreteTransferFn::sample_time"
+hash = "sha256:1e6b95a132c3b48705add0d51f73e1b409c04bf4b2b98143f11a931aead7585b"
+doc_hash = "sha256:f432086d1409bc497732e873d5f94659036d8621d4f339e807aca5afa3aacceb"
+physical_interface = true
+
+[[module."discrete_tf.rs".function]]
+id = "fn:a97e0d4905323482"
+name = "state_size"
+qual = "DiscreteTransferFn::state_size"
+hash = "sha256:0fc8280e127d79caa04f54d7e44ca5fcb61fb8df575950402c8737e94936f5ca"
+doc_hash = "sha256:908a682826a5e280a6971490340a3ac064bdcc4c664b747c33a6dd7662ea6424"
+
+[module."mod.rs"]
+path = "crate::agentic::beta_testing::z_domain"
+
+[[module."mod.rs".function]]
+id = "fn:f979393069eb287a"
+name = "ZDomainError"
+qual = "ZDomainError"
+item = "type"
+shape = "enum"
+hash = "sha256:96a856a152a1736dc7cb24bb46d71e6710263d6e48dfe5b7e6b0e300f70d6f7d"
+doc_hash = "sha256:f80fe3541e15ffac7bbb000ffc91c2ff41a5d340b0234dc00da74e9d17f3dd4a"
+
+[[module."mod.rs".function]]
+id = "fn:95a92c54efd6ca25"
+name = "from_petir"
+qual = "from_petir"
+hash = "sha256:75ba55ab49748a3e1382ce770d78ad54b62e51ad5e89cb53aefd592eaff25124"
+doc_hash = "sha256:ffface88aba0bd243dbb46af2bf8f270d74966d38d1a2a5de25697ec9de3eaf0"
+
+[module."wrapper_tests.rs"]
+path = "crate::agentic::beta_testing::z_domain::wrapper_tests"
+
+[[module."wrapper_tests.rs".function]]
+id = "fn:d994bb040240acaa"
+name = "c2d_and_stepping_are_bit_identical_to_petir"
+qual = "c2d_and_stepping_are_bit_identical_to_petir"
+hash = "sha256:bf5b1dd84014bc7af6ae7c9c2d97c034ad387c030c4fa9f378a23de1785e11d7"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."wrapper_tests.rs".function]]
+id = "fn:f0a290d50f6d1db2"
+name = "d2c_and_discrete_constructors_are_bit_identical_to_petir"
+qual = "d2c_and_discrete_constructors_are_bit_identical_to_petir"
+hash = "sha256:41b5a3fc7cb5bcd1a2b2e5fcb13a4bc1f7629c361b105e2799ec782d34517778"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."wrapper_tests.rs".function]]
+id = "fn:a09348841cf18512"
+name = "every_petir_error_maps_to_the_variant_of_the_same_name"
+qual = "every_petir_error_maps_to_the_variant_of_the_same_name"
+hash = "sha256:27b50e945bfdb2b983162fb778317c99be85a9c3baca603d671ec7373f0c4658"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."wrapper_tests.rs".function]]
+id = "fn:999f55fbae31b8fa"
+name = "methods"
+qual = "methods"
+hash = "sha256:28971652c5f812af825b4233fb0ee039673b4ba600ce49701b7d55193cf58fc3"
+doc_hash = "sha256:4f46521e33803c62c39521f4b5bc8c78ddb7f603ec412e4b6f7f4600bf4d5654"
+test = true
+
+[[module."wrapper_tests.rs".function]]
+id = "fn:ab8ba36d4d138b64"
+name = "ok"
+qual = "ok"
+hash = "sha256:6e3079913aca792c772a92900ad7860b3db4e2ac8d553e77e9dc59388cfff19d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[test_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+]
+failed = []
+
+[targeted_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "targeted"
+passed = []
+failed = []

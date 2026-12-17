@@ -105,7 +105,7 @@ impl Mix {
         Material {
             id,
             name: name.into(),
-            temperature: TEMPERATURE_K,
+            temperature_kelvin: TEMPERATURE_K,
             components: self
                 .densities()
                 .iter()

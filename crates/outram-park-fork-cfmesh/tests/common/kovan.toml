@@ -87,3 +87,17 @@ qual = "upstream_dir"
 hash = "sha256:73907f6c1bb8907edc1bc30250c6ccaf89da9769efabd2546e4faa89982755b2"
 doc_hash = "sha256:ebc06eba4ccd3185010afd96f0318077932fd4dd4e4a30fdd3a6f67c78afe920"
 test = true
+
+[test_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "full"
+passed = []
+failed = []
+
+[targeted_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "targeted"
+passed = []
+failed = []

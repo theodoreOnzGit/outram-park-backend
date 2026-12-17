@@ -152,6 +152,24 @@ impl Lifetime {
             )),
         }
     }
+
+    /// Decodes upstream's integer encoding **as upstream does**: `-1` is
+    /// infinite and every other value, including `0` and other negatives, is
+    /// a lifetime of that many steps.
+    ///
+    /// `DeployInst`'s `lifetimes` reach `Agent::lifetime(int)` unchecked, and
+    /// a lifetime of `0` or `-2` gives an exit time before the entry step, so
+    /// `Institution::Tock` decommissions the agent at the end of the step it
+    /// entered (`cycamore_differential` case
+    /// `d05_lifetime_zero_negative`). Use [`from_upstream_int`](Self::from_upstream_int)
+    /// where such a value should be refused instead.
+    #[must_use]
+    pub fn from_upstream_int_unchecked(n: i64) -> Self {
+        match n {
+            -1 => Self::Forever,
+            n => Self::Steps(n),
+        }
+    }
 }
 
 /// The bookkeeping every agent carries, whatever its archetype.
@@ -183,6 +201,9 @@ pub struct AgentInfo {
     pub lifetime: Lifetime,
     /// `true` once it has been decommissioned.
     pub decommissioned: bool,
+    /// The time step it was decommissioned on, upstream's
+    /// `AgentExit.ExitTime`; `None` while it is in the simulation.
+    pub decommission_time: Option<i64>,
 }
 
 impl AgentInfo {
@@ -205,6 +226,7 @@ impl AgentInfo {
             enter_time,
             lifetime: Lifetime::Forever,
             decommissioned: false,
+            decommission_time: None,
         }
     }
 
@@ -265,10 +287,23 @@ impl AgentInfo {
     }
 
     /// `true` if the agent is in the simulation at time step `now`: it has
-    /// entered, has not been decommissioned, and has not passed its exit time.
+    /// entered and has not been decommissioned.
+    ///
+    /// ~~... and has not passed its exit time.~~ **CORRECTED 2026-12-01
+    /// (gh:#2012):** reaching the exit time does not remove an agent.
+    /// Upstream an agent operates through its exit step: `Institution::Tock`
+    /// schedules the decommission for the current step once
+    /// `time >= exit_time()` **and** the facility's
+    /// `CheckDecommissionCondition` holds, and `Timer::DoDecom`, the last
+    /// phase, removes it. So it ticks, trades and tocks on its exit step, and
+    /// keeps doing so past it while the condition fails. Decommissioning
+    /// therefore lives in the driver ([`Simulation`](crate::agents::Simulation)),
+    /// and this predicate only reads its result. Checked against CYCLUS at the
+    /// pins by `tests/cycamore_differential_deployinst.rs` (`d04`, `d05`,
+    /// `d11`, `d12`: the exit-step transactions are present upstream).
     #[must_use]
     pub fn alive(&self, now: i64) -> bool {
-        !self.decommissioned && now >= self.enter_time && !self.retired(now)
+        !self.decommissioned && now >= self.enter_time
     }
 
     /// The number of time steps the agent has been in the simulation at `now`.
@@ -347,7 +382,11 @@ mod tests {
         assert!(!a.alive(4), "not yet built");
         assert!(a.alive(5));
         assert!(a.alive(6));
-        assert!(!a.alive(7), "retired");
+        // ~~assert!(!a.alive(7), "retired");~~ CORRECTED 2026-12-01
+        // (gh:#2012): upstream an agent operates through its exit step and is
+        // removed only when the driver decommissions it (see `alive`).
+        assert!(a.alive(7), "still operating on its exit step");
+        assert!(a.alive(8), "exit time passed, but not decommissioned");
 
         let mut b = facility(5);
         assert!(b.alive(6));

@@ -3,12 +3,27 @@
 The workspace `CLAUDE.md` binds here in full, with `crates/kovan/CLAUDE.md`
 for the kovan family. This file adds what is specific to this crate.
 
+## GUI style guide (HARD RULE, 2026-12-16)
+
+This crate's GUI follows the workspace GUI style guide in
+[`crates/bugis/AGENTS.md`](../bugis/AGENTS.md) ("GUI style guide: BUGIS is
+the central GUI library"), which binds here in full (maintainer: "every gui
+crate should use BUGIS"). Take colours from `bugis::Theme`, sizes and
+controls from `bugis::style` (never a literal font size), and shared
+widgets from bugis; extend bugis rather than styling a view locally.
+
 ## What it is
 
 The read-only Code Review UI (GitHub #735, #736, #738), one egui UI for the
 browser (wasm32, Pages `code-review/`) and, later, desktop kovan. Decisions
 are recorded on #735, #738 and #740 (all 2026-10-06); the crate README says
 what is on screen.
+
+**Since 2026-12-17 (#2133)** it also has the research library page
+(`library`, `ui::LibraryView`): a library ZIP exported by desktop kovan,
+checked and listed by `kovan-core` (`archive`, `library`), read-only. The
+schema, ZIP format and listing rules live in `kovan-core`; never copy
+them here. Edits go through `ResearchCommand` (#2133 step 3).
 
 ## Rules
 
@@ -46,8 +61,12 @@ incremental: per-crate documents cached under
 ~~`target/kovan-index/<crate>/<key>.json`~~ **CORRECTED 2026-10-07 (#772)**
 `target/kovan-index/<backend>/<crate>/<key>.json`, keyed by
 `kovan-cli call-graph-keys`, merged with `call-graph --merge`;
-`data.sh --check` pins that a merge equals one run. The backend is SCIP by
-default (~~one `rust-analyzer scip` over the workspace, about 4 min and 16 GiB
+`data.sh --check` pins that a merge equals one run. ~~The backend is SCIP by
+default~~ **CHANGED 2026-12-08 (GitHub #2065):** the backend is the
+compiler's MIR by default (`kovan-cli call-graph --backend mir`, one
+whole-workspace run over the default build, wasm32 and every feature;
+`crates/kovan/docs/mir-calls.md`), with SCIP as the loud fallback when the
+workspace does not compile. SCIP (~~one `rust-analyzer scip` over the workspace, about 4 min and 16 GiB
 peak~~ **CORRECTED 2026-11-19 (#1668):** a partitioned index, one bounded
 `rust-analyzer scip` per group of members, merged with `kovan-cli scip-merge`;
 peak ~12 GiB per partition, run one at a time locally and as a job matrix on

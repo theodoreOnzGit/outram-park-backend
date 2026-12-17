@@ -1050,7 +1050,7 @@ impl AssembledModel {
             .zip(&self.materials)
             .map(|(r, m)| {
                 if by_temperature {
-                    format!("{} {} K", r.name, m.temperature)
+                    format!("{} {} K", r.name, m.temperature_kelvin)
                 } else {
                     r.name.clone()
                 }
@@ -1068,7 +1068,7 @@ impl AssembledModel {
     /// distinct: the model's, and each region's own (gh #945). One entry
     /// when no region sets its own.
     pub fn temperatures_k(&self) -> Vec<f64> {
-        let mut t: Vec<f64> = self.materials.iter().map(|m| m.temperature).collect();
+        let mut t: Vec<f64> = self.materials.iter().map(|m| m.temperature_kelvin).collect();
         if t.is_empty() {
             t.push(self.temperature_k);
         }

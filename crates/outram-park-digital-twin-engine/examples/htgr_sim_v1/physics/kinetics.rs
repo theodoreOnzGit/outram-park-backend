@@ -959,6 +959,118 @@ impl HtgrKinetics {
         self.heat_to_bed = Power::new::<watt>(if dt_s > 0.0 { conducted / dt_s } else { 0.0 });
     }
 
+    /// [`Self::step`] for the **R-Z tier** (gh:#2033), where the R-Z fuel
+    /// zones are the one fuel model (maintainer decision on the issue's
+    /// stage 4, 2026-12-01): this node is **bypassed as a store of energy**
+    /// and kept only as the Doppler channel's predictor between two R-Z
+    /// steps.
+    ///
+    /// - **Doppler** reads the R-Z fuel: `fuel_resync`, the R-Z core's
+    ///   power-weighted fuel-zone temperature, is written into the node
+    ///   whenever the R-Z core has stepped (`RzPorousTier::take_fuel_resync`,
+    ///   once per R-Z step, 1 s). Between R-Z steps the node is carried
+    ///   **adiabatically** at `fuel_zone_heat_capacity`, the R-Z fuel zones'
+    ///   own capacity: the closed form keeps the prompt feedback exact within
+    ///   the hold, and nothing conducts out of the node because the R-Z
+    ///   solve, not this one, owns the fuel-to-bed conduction. The hold
+    ///   therefore over-reads the fuel's rise by what the zones conduct away
+    ///   in under 1 s, and the next resync removes it (a sawtooth; its size
+    ///   is measured in `reference/rz_tier_dlofc.md`).
+    /// - **Moderator** reads `moderator_temperature`, the R-Z power-weighted
+    ///   pebble graphite, against the same design-point reference as the
+    ///   one-node tier (the feedback references are not moved).
+    /// - **Energy:** the prompt share and the decay heat deposited in each
+    ///   substep are handed on in full (`heat_to_bed` is their step mean, the
+    ///   R-Z core's power); the ledger records them as conducted, and its
+    ///   `stored` does not change: on this tier the fuel's storage is the
+    ///   R-Z fuel zones'.
+    ///
+    /// The point kinetics, the delayed bank, the decay heat and xenon are
+    /// unchanged and substepped as in [`Self::step`].
+    pub fn step_on_rz_fuel_zones(
+        &mut self,
+        dt: Time,
+        external_reactivity_dollars: f64,
+        fuel_resync: Option<ThermodynamicTemperature>,
+        fuel_zone_heat_capacity: HeatCapacity,
+        moderator_temperature: ThermodynamicTemperature,
+    ) {
+        use uom::si::thermodynamic_temperature::kelvin;
+        if let Some(t) = fuel_resync {
+            self.prompt.fuel_temperature = t;
+        }
+        self.bed_temperature = moderator_temperature;
+        self.last_external_reactivity_dollars = external_reactivity_dollars;
+        let f_prompt = self.decay.prompt_power_fraction().get::<ratio>();
+        self.fuel_heat_capacity = fuel_zone_heat_capacity;
+        self.prompt.fuel_heat_capacity = self.fuel_heat_capacity / f_prompt;
+        let beta = self.prompt.delayed_neutron_fraction.get::<ratio>();
+        let rho_moderator_dollars = self
+            .feedback_split
+            .moderator_reactivity_dollars(moderator_temperature, beta);
+
+        let dt_s = dt.get::<second>();
+        let pieces = if dt_s > super::KINETICS_SUBSTEP_S {
+            (dt_s / super::KINETICS_SUBSTEP_S).ceil().max(1.0)
+        } else {
+            1.0
+        };
+        let sub = Time::new::<second>(dt_s / pieces);
+        let c = self.fuel_heat_capacity.get::<joule_per_kelvin>();
+        let mut handed = 0.0;
+        for _ in 0..(pieces as usize) {
+            let rho_xenon_dollars = self.xenon_reactivity_dollars();
+            let before = self.prompt.fuel_temperature.get::<kelvin>();
+            self.advance_one(
+                sub,
+                external_reactivity_dollars + rho_xenon_dollars + rho_moderator_dollars,
+            );
+            let deposited = c * (self.prompt.fuel_temperature.get::<kelvin>() - before);
+            let decay = self.decay_heat_power().get::<watt>() * sub.get::<second>();
+            self.prompt.fuel_temperature +=
+                TemperatureInterval::new::<temperature_interval::kelvin>(decay / c);
+            self.ledger.deposited_prompt += deposited;
+            self.ledger.deposited_decay += decay;
+            self.ledger.conducted_to_bed += deposited + decay;
+            handed += deposited + decay;
+            self.advance_xenon(sub);
+        }
+        self.heat_to_bed = Power::new::<watt>(if dt_s > 0.0 { handed / dt_s } else { 0.0 });
+    }
+
+    /// The temperature feedback, fuel plus moderator, in the kinetics'
+    /// dollars, at fuel temperature `fuel` and moderator temperature
+    /// `moderator`, with the coefficients and design-point references in
+    /// use (xenon excluded). Read by the R-Z tier's critical opening
+    /// (gh:#2033, `HtgrPlant::new_rz_porous`).
+    pub fn temperature_feedback_dollars_at(
+        &self,
+        fuel: ThermodynamicTemperature,
+        moderator: ThermodynamicTemperature,
+    ) -> f64 {
+        use uom::si::temperature_coefficient::per_kelvin;
+        use uom::si::thermodynamic_temperature::kelvin;
+        let beta = self.prompt.delayed_neutron_fraction.get::<ratio>();
+        self.prompt.fuel_feedback_coefficient.get::<per_kelvin>()
+            * (fuel.get::<kelvin>() - self.prompt.fuel_reference_temperature.get::<kelvin>())
+            / beta
+            + self.feedback_split.moderator_reactivity_dollars(moderator, beta)
+    }
+
+    /// Open at `power` instead of the construction's reference power
+    /// (gh:#2033: the R-Z tier opens at the power its rods hold). The
+    /// feedback references stay the design point; the power state is set to
+    /// `power` and the decay heat re-seeded at equilibrium for it, as the
+    /// constructor seeds it for the reference power. The delayed bank stays
+    /// empty (engine `AGENTS.md`: empty precursors at opening are fine).
+    pub fn open_at_power(&mut self, power: Power) {
+        self.decay = DecayHeat::new_at_equilibrium(FissioningNuclide::U235Thermal, power);
+        self.prompt.power = power;
+        self.prompt_power = power;
+        self.total_power = power;
+        self.heat_to_bed = power;
+    }
+
     /// Heat conducted from the fuel node to the bed, averaged over the most
     /// recent [`Self::step`] -- the bed's source term (before the passive
     /// loss is taken off it).

@@ -95,7 +95,7 @@ fn heu_fuel() -> Material {
     Material {
         id: 1,
         name: "Godiva HEU".into(),
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
         components: vec![
             NuclideComponent {
                 nuclide_idx: 0,
@@ -238,7 +238,7 @@ fn tally_arithmetic_derived() {
     let moderator = Material {
         id: 2,
         name: "H moderator".into(),
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
         components: vec![NuclideComponent {
             nuclide_idx: 3,
             atom_density: 6.6e-2,

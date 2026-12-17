@@ -43,7 +43,8 @@ and screenshot checks.
 
 ## Scope
 
-The **read-only Code Review UI** (GitHub #735, #736, #738), written once in
+The **read-only Code Review UI** (GitHub #735, #736, #738), and since
+2026-12-17 a read-only **research library** page (#2133, below), written once in
 egui so that it runs in the browser (wasm32, published on GitHub Pages at
 `code-review/`) and natively, and so that desktop kovan can later embed the
 same UI with stamping added (#740). It answers one question: **what is in
@@ -79,6 +80,19 @@ reviewed first?**
   crate on screen) and "Go to homepage". The JavaScript map's details panel
   has the way in: a big "Go to Code Review map" button that opens
   `code-review/#crate=<crate>` for the selected crate, or the map with none.
+
+- **Research library (#2133, 2026-12-17):** a second page, chosen by the
+  tab row at the top ("Code review" / "Research library"). **Open library
+  ZIP…** takes a ZIP exported by desktop kovan (`kovan-cli export-zip`),
+  read in the tab (nothing is uploaded) and checked by
+  `kovan_core::archive::read_zip` (safe names, size caps, every SHA-256
+  against the manifest). The concept tree (topics and projects) is the
+  side panel; a concept lists its papers, and a paper shows its notes.
+  Read-only: edits through `ResearchCommand` and exporting a ZIP back are
+  #2133 step 3. The listing is `kovan_core::library::Listing`, pinned to
+  the desktop index by `kovan-notes`' test
+  `a_zip_lists_the_same_concepts_and_papers_as_the_desktop`. Notes are
+  shown as headings and wrapped text, not full Markdown.
 
 ~~`Mode::Desktop` is reserved and **not implemented**.~~ **CORRECTED
 2026-10-10** (#820): `Mode::Desktop` is the same UI inside desktop kovan's

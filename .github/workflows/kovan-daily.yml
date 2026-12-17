@@ -21,11 +21,11 @@
 #    `wasm32-unknown-unknown`, the command `crates/kovan-web/web/build.sh`
 #    uses.
 #
-# The desktop job also installs `KOVAN_RUSTDOC_TOOLCHAIN` (a pinned nightly)
+# ~~The desktop job also installs `KOVAN_RUSTDOC_TOOLCHAIN` (a pinned nightly)
 # and rustdoc-md, because kovan's api_docs tests run the real nightly rustdoc
-# JSON pipeline. A SCHEDULED run uses `main`'s copy of this file against the
-# `develop` tree, so until `main` carries that install step those four tests
-# fail on every OS (gh:#1318).
+# JSON pipeline.~~ REMOVED 2026-12-15 (gh:#2120): the generated API mirrors,
+# `kovan-cli api-docs` and its four nightly tests were retired, so no job
+# needs nightly or rustdoc-md (gh:#1318's failures go with them).
 #
 # WHAT A GREEN RUN DOES NOT SHOW.
 # - That the desktop app OPENS. No job starts the window: the runners have no
@@ -83,8 +83,6 @@ env:
   # on a fresh runner, and every rust-analyzer test failed on all three OSes
   # (run 39684921124, 2026-10-21).
   RUSTUP_TOOLCHAIN: stable
-  # The documentation test pair is pinned separately from stable/rust-analyzer.
-  KOVAN_RUSTDOC_TOOLCHAIN: nightly-2026-11-05
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -133,13 +131,6 @@ jobs:
         with:
           key: kovan-daily-${{ matrix.os }}-${{ matrix.crate }}
           cache-on-failure: true
-
-      # The api-docs regression tests run the real documentation pipeline.
-      - name: Install API-doc test prerequisites
-        shell: bash
-        run: |
-          rustup toolchain install "$KOVAN_RUSTDOC_TOOLCHAIN" --profile minimal
-          cargo install rustdoc-md --version 0.2.0 --locked
 
       - name: Build the desktop app, the CLI and the TUI
         if: matrix.crate == env.KOVAN_PKG

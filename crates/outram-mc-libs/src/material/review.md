@@ -158,3 +158,143 @@ So i think this is a reasonable assumption.
 ## Sign-off
 
 Reviewed by github:theodoreOnzGit at rung 3 on 2026-11-26, commit 623e226215.
+
+# Review: Nuclide::native_energy_grid_with_thinning (github:theodoreOnzGit)
+
+```toml
+[kovan]
+id = "review-native-energy-grid-with-thinning-theodoreonzgit-7c0bb0b0"
+kind = "review"
+origin = "human"
+created = "2026-12-06T13:19:28+08:00"
+modified = "2026-12-06T13:19:28+08:00"
+target = "fn:7c0bb0b0e115299a"
+
+[review]
+path = "crates/outram-mc-libs/src/material/nuclide.rs::Nuclide::native_energy_grid_with_thinning"
+by = "github:theodoreOnzGit"
+rung = 3
+date = "2026-12-06"
+signed_at = "2026-12-06T13:19:31+08:00"
+commit = "e4a0d394429a5e37085d0b09a170729b60250b61"
+hash = "sha256:739addd1b4aa64b3b96e6c0f1208d55cdd632b665e786b6182ee74c8f1167a72"
+doc_hash = "sha256:271538c60c3e2cc5cbb11b794c815630b24cdc2218036dbea2435fc523a12509"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+
+[review.callees]
+"fn:1efbfb85eea78b6f" = "sha256:90205f2df8b7b677562cd42f75ce35714b410fe6b1e060443bf3cd9a2cde478b"
+"fn:4362f749e01b0362" = "sha256:b04889fb6ba48f1da401be1e76b97899e434db63896f7f0db25eb510a83fec18"
+"fn:c66499131d932600" = "sha256:02377bf5fabcee98e3a5a5ac86499f791b55d361b93f907fc7794a107e0901d2"
+"fn:fedfdbf7bfe57f84" = "sha256:085270c5e6ff8dd3656d0994629d583ace12e56d400f9c8595fdf9e153550ace"
+
+[review.checklist]
+coding_standards = "yes"
+doc_matches_behaviour = "yes"
+error_handling = "returns_result"
+independence = "someone_else"
+limits_and_guards = "guarded_returns_result"
+maintainability = "yes"
+numerical_hazards = "other: Can't tell from this function, only does dispatch"
+test_reach = "reached_and_checked"
+unintended_function = "no"
+vv_case_author = "agent_wrote_or_cowrote"
+vv_evidence = "reference_code_to_code"
+
+[review.authorship]
+kind = "agent"
+sessions = [
+    "https://claude.ai/code/session_019rKVr4tmtzxqs6WvW1NZS3",
+    "https://claude.ai/code/session_01RK4L9ruHdU2JHaWPW4ozsc",
+]
+
+[review.signature]
+key = "k1"
+alg = "ed25519"
+value = "ATYa8uOy4WEdj1kDEGbXTLwa+99Bu7gb+TfIvSMhGSU7pYRp+iAiy3XTCTyuFi10jC8v9BdiSE2bK1dxB8moCw=="
+
+[[relation]]
+target = "concept:02-nuclear-safety/nuclear-design/neutron-transport/delta-tracking/majorant"
+kind = "implements"
+```
+
+this is a dispatcher file, depending on whether the source is pointwise or not, it will add all the vector of (energy, XS) into the nodes vector, then thin out the energy points based on the tolerance. 
+
+User can specify Option::None, for no thinning.
+
+It is 1e-12 for many parts, but this is up to the user when constructing the union grid (and thinning)
+
+quite similar to RECONR reconstruction of Total XS from constituent XS
+
+## Sign-off
+
+Reviewed by github:theodoreOnzGit at rung 3 on 2026-12-06, commit e4a0d39442.
+
+# Review: thin_energy_nodes (github:theodoreOnzGit)
+
+```toml
+[kovan]
+id = "review-thin-energy-nodes-theodoreonzgit-1efbfb85"
+kind = "review"
+origin = "human"
+created = "2026-12-06T13:25:43+08:00"
+modified = "2026-12-06T21:43:28+08:00"
+target = "fn:1efbfb85eea78b6f"
+
+[review]
+path = "crates/outram-mc-libs/src/material/nuclide.rs::thin_energy_nodes"
+by = "github:theodoreOnzGit"
+rung = 3
+date = "2026-12-06"
+signed_at = "2026-12-06T21:43:29+08:00"
+commit = "55e810625c4941d5c7f3e2da65971187f8ed055d"
+hash = "sha256:1dd36123982ada9fb35c2bb3141cf4eae387dcdc5ac57490addca2317e6395d4"
+doc_hash = "sha256:5b195f36305780aeb2ed86fa5fa53c7c688a3479689f3938d9586b2fa02124bc"
+cargo_lock = "sha256:7ccd2ec4e11460f5e199cba51376220e9327d7b9b02d9ec9c810bcb001ecaa3d"
+
+[review.callees]
+"fn:fedfdbf7bfe57f84" = "sha256:085270c5e6ff8dd3656d0994629d583ace12e56d400f9c8595fdf9e153550ace"
+
+[review.checklist]
+coding_standards = "yes"
+doc_matches_behaviour = "yes"
+error_handling = "returns_result"
+independence = "someone_else"
+limits_and_guards = "guarded_returns_result"
+maintainability = "yes"
+numerical_hazards = "none_found"
+test_reach = "reached_and_checked"
+unintended_function = "no"
+vv_case_author = "agent_wrote_or_cowrote"
+vv_evidence = "unit_tests_only"
+
+[review.authorship]
+kind = "human"
+
+[review.signature]
+key = "k1"
+alg = "ed25519"
+value = "reRBToH2auWkHpXwzDwV1oV4o6w3DKT8Bkuxt3RlyzGyBvNLBBFbfDl4AiqGbswYAbFGbDnSvHjdyJnw9DsQCw=="
+
+[[relation]]
+target = "concept:02-nuclear-safety/nuclear-design/neutron-transport/delta-tracking/majorant"
+kind = "implements"
+```
+
+The thinning logic makes sense, one looks at a vector of energies (nodes)
+thereafter, there are guards to retain or discard energy points depending on the supplied energy bounds.
+
+The bounds themselves are included to ensure that the min and max energies themselves are included
+
+Therafter, i see that the grid is sorted
+
+the for loop does the actual thinning,
+so that if the difference between the present energy and last energy is less than the tolerance,
+we don't push the energy to the new union grid
+
+otherwise, we push it to the new grid
+
+the union grid si in the grid variable
+
+## Sign-off
+
+Reviewed by github:theodoreOnzGit at rung 3 on 2026-12-06, commit 55e810625c.

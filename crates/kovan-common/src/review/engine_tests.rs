@@ -1476,3 +1476,62 @@ fn a_used_type_blocks_bottom_up_and_its_change_asks_for_reconfirm() {
         s => panic!("{s:?}"),
     }
 }
+
+/// Methodology (GitHub #2061): [`TestsAtReview::authorship`] (each distinct
+/// message scanned once, first trailer settles it) must give exactly what
+/// [`TestsAtReview::authorship_reference`] (every message copied, then
+/// classified) gives. Every combination of up to three reaching tests, each
+/// with no entry, an empty list, or one or two messages drawn from a human
+/// message, an agent message (`Co-Authored-By: Claude`), a session-only
+/// trailer and a repeated human message, is compared: 11,155 cases
+/// covering no tests, a test without messages before and after an agent
+/// one, all-human, all-agent, mixed and duplicated messages.
+///
+/// Result (2026-12-06): all 11,155 cases agree.
+#[test]
+fn fast_authorship_agrees_with_the_reference_on_every_combination() {
+    let human = "Fix the solver\n\nBody.".to_string();
+    let agent = "Add a test\n\nCo-Authored-By: Claude <noreply@anthropic.com>".to_string();
+    let session = "Tidy\n\nClaude-Session: https://example.org/s".to_string();
+    let per_test: Vec<Option<Vec<String>>> = {
+        let pool = [human.clone(), agent.clone(), session.clone(), human.clone()];
+        let mut v: Vec<Option<Vec<String>>> = vec![None, Some(Vec::new())];
+        for a in &pool {
+            v.push(Some(vec![a.clone()]));
+            for b in &pool {
+                v.push(Some(vec![a.clone(), b.clone()]));
+            }
+        }
+        v
+    };
+    let mut cases = 0usize;
+    for n in 0..=3usize {
+        let mut idx = vec![0usize; n];
+        loop {
+            let mut t = TestsAtReview::default();
+            for (k, &i) in idx.iter().enumerate() {
+                let name = format!("t{k}");
+                t.reached_by.push(name.clone());
+                if let Some(m) = &per_test[i] {
+                    t.commit_messages.insert(name, m.clone());
+                }
+            }
+            assert_eq!(t.authorship(), t.authorship_reference(), "{t:?}");
+            cases += 1;
+            // Next combination.
+            let mut k = 0;
+            while k < n {
+                idx[k] += 1;
+                if idx[k] < per_test.len() {
+                    break;
+                }
+                idx[k] = 0;
+                k += 1;
+            }
+            if k == n {
+                break;
+            }
+        }
+    }
+    assert!(cases > 10_000, "{cases}");
+}

@@ -198,7 +198,7 @@ pub fn build_materials(specs: &[MaterialSpec]) -> Result<(Vec<Nuclide>, Vec<Mate
         .map(|(i, s)| Material {
             id: (i + 1) as i32,
             name: s.name.clone(),
-            temperature: s.temperature_k,
+            temperature_kelvin: s.temperature_k,
             components: s
                 .nuclides
                 .iter()

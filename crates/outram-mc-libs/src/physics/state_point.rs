@@ -186,7 +186,7 @@ impl RunSummary {
                 .map(|m| MaterialSummary {
                     id: m.id,
                     name: m.name.clone(),
-                    temperature_k: m.temperature,
+                    temperature_k: m.temperature_kelvin,
                     components: m
                         .components
                         .iter()

@@ -1,6 +1,6 @@
 [package]
 name = "tampines"
-version = "0.0.6"
+version = "0.0.7"
 authors = [
     "Ong Kay Chen Theodore",
     "Ethan Yew Hoe, Wong",
@@ -131,7 +131,8 @@ thiserror-nostd = { workspace = true }
 # nee_soon for the Nordheim-Fuchs kinetics reconstruction; ...~~
 # MOVED 2026-11-05 (maintainer: "nee_soon depends on tampines, never the
 # reverse"): the fhr_sim_v2 example now lives at
-# `crates/nee_soon/examples/fhr_sim_v2/`, with the gated GUI dev-dependency
+# ~~`crates/nee_soon/examples/fhr_sim_v2/`~~ (that copy was deleted 2026-12-14,
+# gh:#2087; the FHR simulators are in outram-park-digital-twin-engine), with the gated GUI dev-dependency
 # block it needed (teh-o-prke, nee_soon, ndarray, egui, bugis, eframe,
 # env_logger, local-ip-address, egui_plot, egui_extras, serde). Nothing else in
 # tampines used them, so tampines has no dev-dependency on nee_soon (a
@@ -149,3 +150,9 @@ thiserror-nostd = { workspace = true }
 # job; satisfying it is the smaller correct change here. Bead op-okqo.3.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 getrandom = { workspace = true, features = ["wasm_js"] }
+
+[dev-dependencies]
+# Reads the TurboFlow reference files of the mean-line turbine port
+# (`verification_and_validation/turboflow_meanline/reference/`, gh:#2043).
+# Tests only; the library does not depend on it.
+serde_json = { workspace = true }

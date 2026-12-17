@@ -7,7 +7,7 @@
 ## Counts
 
 - **L3 concepts: 309** (219 from the NRC/ORNL text, `nrc`; 90 needed by outram-park and named only implicitly, `outram-park`).
-- **L4 seed tags: 192** across 40 crates.
+- **L4 seed tags: 192** across 42 crates.
 
 | Crate | Seed tags |
 |---|---|
@@ -22,9 +22,11 @@
 | `dover` | 1 |
 | `farrer-park` | 3 |
 | `kaki-bukit` | 1 |
-| `kovan` | 4 |
+| `kovan` | 1 |
 | `kovan-literature` | 1 |
 | `kovan-metrics` | 2 |
+| `kovan-notes` | 2 |
+| `kovan-review` | 1 |
 | `nee_soon` | 11 |
 | `njoy-outram-park-fork` | 17 |
 | `outram-blender` | 4 |
@@ -613,7 +615,7 @@
 - [ ] **Control systems** · `control-systems` · origin `nrc`
   - sources: `nureg-0800-toc-rev6` 7.7 Control Systems; `rg-1.232-rev0` App. C, MHTGR-DC 13 Instrumentation and control
   - proposed kovan-concept tags:
-    - [ ] add `//! kovan-concept: 02-nuclear-safety/instrumentation-and-control/control-systems` to `crates/chem-eng-real-time-process-control-simulator/src/lib/stable/mod.rs`: Transfer functions and PID control. Real-time process-control blocks (first/second-order, PID). (new work)
+    - [ ] add `//! kovan-concept: 02-nuclear-safety/instrumentation-and-control/control-systems` to `crates/chem-eng-real-time-process-control-simulator/src/lib/agentic/stable/mod.rs`: Transfer functions and PID control. Real-time process-control blocks (first/second-order, PID). (new work)
     - [ ] add `//! kovan-concept: 02-nuclear-safety/instrumentation-and-control/control-systems` to `crates/petir/src/transfer_fn/mod.rs`: Transfer-function numerics. Continuous and discrete transfer functions (Octave-derived). (port of GNU Octave)
 - [ ] **Information systems important to safety; control console and display instruments** · `information-systems-and-displays` · origin `nrc`
   - sources: `nureg-0800-toc-rev6` 7.5; `nureg-1537-part1` 7.6; `10cfr53` § 53.730 Defining, fulfilling, and maintaining the role of personnel in ensuring safe operations, (b) Human system interface design requirements
@@ -916,7 +918,7 @@
       - sources: `nureg-0800-toc-rev6` BTP 7-14
       - why: kovan's Code Review tab and code walks: the review machinery itself.
       - proposed kovan-concept tags:
-        - [ ] add `//! kovan-concept: 07-regulatory-framework/quality-assurance/software-quality-assurance/verification-and-validation/code-review` to `crates/kovan/src/commands/code_walk/mod.rs`: Code walks. Call chains from an entry point to the function implementing a concept. (new work)
+        - [ ] add `//! kovan-concept: 07-regulatory-framework/quality-assurance/software-quality-assurance/verification-and-validation/code-review` to `crates/kovan-review/src/commands/code_walk/mod.rs`: Code walks. Call chains from an entry point to the function implementing a concept. (new work)
     - [ ] **Solver driver / control flow** · `software-quality-assurance/design-and-implementation/solver-driver-and-control-flow` · origin `doe`
       - sources: `doe-g-414.1-4` App. F, F.5.6 Software Design and Implementation: "A technical description of the software with respect to control flow, control logic, mathematical model, data structure and integrity, and interface"; `nureg-br-0167` 4.4 Software Design Documentation: "control flow, data flow, control logic, and data structure"; `nureg-km-0006` 3.3 Components of the Hierarchy of Scientific Computer Simulation; KM-0006 terms: coded group (3.3.4), computer code (3.3.5)
       - **note for review:** The generic node that solver-pattern concepts and coupling-loop architecture artifacts link to (#760, question 6: 'solver driver / coupling loop').
@@ -1082,9 +1084,9 @@
   - why: kovan; the L2 node's only source is the IAEA issue itself, which names no sub-concepts.
   - **note for review:** The NRC guides have no knowledge-management chapter, so this sits on the IAEA text (private tier, cited by section).
   - proposed kovan-concept tags:
-    - [ ] add `//! kovan-concept: 10-human-resource-development/knowledge-management-and-education/knowledge-management` to `crates/kovan/src/corpus.rs`: Built-in nuclear-engineering corpus. The curated standard corpus compiled into Kovan. (new work)
+    - [ ] add `//! kovan-concept: 10-human-resource-development/knowledge-management-and-education/knowledge-management` to `crates/kovan-notes/src/corpus.rs`: Built-in nuclear-engineering corpus. The curated standard corpus compiled into Kovan. (new work)
     - [ ] add `//! kovan-concept: 10-human-resource-development/knowledge-management-and-education/knowledge-management` to `crates/kovan/src/mindmap.rs`: Interactive mind map. The concept map, Kovan's home view. (new work)
-    - [ ] add `//! kovan-concept: 10-human-resource-development/knowledge-management-and-education/knowledge-management` to `crates/kovan/src/classify.rs`: Fine-grained classification. Classification of literature below paper level. (new work)
+    - [ ] add `//! kovan-concept: 10-human-resource-development/knowledge-management-and-education/knowledge-management` to `crates/kovan-notes/src/classify.rs`: Fine-grained classification. Classification of literature below paper level. (new work)
     - [ ] add `//! kovan-concept: 10-human-resource-development/knowledge-management-and-education/knowledge-management` to `crates/kovan-literature/src/pdf_import.rs`: PDF ingestion. PDF to Markdown, metadata and BibTeX for the archive. (new work)
 - [ ] **Education and outreach (lessons, tutorials, interactive demos)** · `education-and-outreach` · origin `outram-park`
   - sources: `iaea-ng-g-3.1-rev1` 3.10

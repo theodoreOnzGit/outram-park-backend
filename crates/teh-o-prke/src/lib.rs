@@ -49,8 +49,10 @@ pub mod prelude;
 
 pub mod zero_power_prke;
 
-/// Pure-Rust dense LU solver (`SquareMatrix`), inlined from `outram-foam-basic-lib`
-/// so this crate has no `outram-foam-basic-lib` dependency — see the module doc.
+/// Pure-Rust dense LU solver (`SquareMatrix`), ~~inlined from `outram-foam-basic-lib`
+/// so this crate has no `outram-foam-basic-lib` dependency~~ **CORRECTED
+/// 2026-12-14:** re-exported from `outram-foam-basic-lib`, which this crate
+/// now depends on directly — see the module doc.
 pub mod matrix;
 
 /// contains functions and structs for fuel temperature feedback
@@ -70,9 +72,16 @@ pub mod teh_o_prke_error;
 pub mod feedback_mechanisms;
 
 /// contains code for decay heat simulation
-/// the user can have up to seven groups
+/// ~~the user can have up to seven groups~~ CORRECTED 2026-12-14: since
+/// 2026-08-11 this is the 23-group 1978 draft ANS model (see the module
+/// docs); the seven-group original is [`legacy_decay_heat`].
 ///
 pub mod decay_heat;
+
+/// PRE-AGENTIC decay heat (up to seven hand-coded groups), as the maintainer
+/// wrote it in v0.1 (2026-06-19), kept as ground truth for the hand-coded FHR
+/// simulator v2 (gh:#2087). New work uses [`decay_heat`].
+pub mod legacy_decay_heat;
 
 /// ANS-5.1 decay-heat machinery (gh:#1080): standards enum, isotope mix
 /// including Pu-241, conservatism factor F_gamma, user-supplied coefficients,

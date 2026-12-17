@@ -1,0 +1,136 @@
+schema_version = 1
+kind = "code_folder"
+crate = "outram-park-digital-twin-engine"
+dir = "crates/outram-park-digital-twin-engine/examples/hand-coded-fhr-sim-v2/app/thermal_hydraulics_backend/pri_loop_fluid_mechanics_calc_fns"
+
+[module."mod.rs"]
+path = "example:hand-coded-fhr-sim-v2::app::thermal_hydraulics_backend::pri_loop_fluid_mechanics_calc_fns"
+
+[[module."mod.rs".function]]
+id = "fn:1bc6da6136578018"
+name = "ciet_coupled_dracs_fluid_mechanics_calc_abs_mass_rate_no_tchx_calibration"
+qual = "ciet_coupled_dracs_fluid_mechanics_calc_abs_mass_rate_no_tchx_calibration"
+hash = "sha256:ec9cf78abb82d0646ee1f78c9fa076e05de6e7865ffcdf111dd6872cc29f231d"
+doc_hash = "sha256:61de3d473064616c2b3c8a93cad6e5a1a6e0a98df117e1378a818ecdaaa0394c"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:7777d6d2724092b7"
+name = "ciet_get_abs_mass_flowrate_across_two_branches"
+qual = "ciet_get_abs_mass_flowrate_across_two_branches"
+hash = "sha256:d80698c902c58f31ca7ca30a639c31553987785d2a82e7b68cefe775b8e6b90a"
+doc_hash = "sha256:61de3d473064616c2b3c8a93cad6e5a1a6e0a98df117e1378a818ecdaaa0394c"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:26a5cdc0758478a4"
+name = "ciet_three_branch_pri_loop_flowrates_parallel_ver_4"
+qual = "ciet_three_branch_pri_loop_flowrates_parallel_ver_4"
+hash = "sha256:19a9ec3f6b0a90dc1a4d32b3c61a682f483c6c6c16daeb818cd8e8113a567442"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:5120cde0997f0798"
+name = "four_branch_pri_and_intermediate_loop_fluid_mechanics_only"
+qual = "four_branch_pri_and_intermediate_loop_fluid_mechanics_only"
+hash = "sha256:fde5671fcc6af003e22e44e3985c6fe825f73b2a640d40a0128ae773ad103c8d"
+doc_hash = "sha256:f0251f511343d3201ad8a9415b99917b88d04c1bdb7722e153e63def55536312"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:5ec07d28b1c817ae"
+name = "get_mass_flowrate_across_for_reactor_downcomers_and_heat_exchg_br"
+qual = "get_mass_flowrate_across_for_reactor_downcomers_and_heat_exchg_br"
+hash = "sha256:5a66601fc32c5729e8ba87484dc450df3051b58a548927db7496cbb3fc2a6809"
+doc_hash = "sha256:abca4430233c4f89f23601365b91450b3e41be9295c980cc9e5d40031dc43c1f"
+physical_interface = true
+
+[module."parallel_branch_flow_calculator.rs"]
+path = "example:hand-coded-fhr-sim-v2::app::thermal_hydraulics_backend::pri_loop_fluid_mechanics_calc_fns::parallel_branch_flow_calculator"
+
+[[module."parallel_branch_flow_calculator.rs".function]]
+id = "fn:156be69745589d5c"
+name = "BRENT_FLOOR_EPSREL"
+qual = "BRENT_FLOOR_EPSREL"
+item = "const"
+shape = "const"
+hash = "sha256:5081913cd55902a2577da279820b8b9c1069d4d330a760c6554330352c1b5d6e"
+doc_hash = "sha256:d82a1ed4518b0a1badb558b573884cbda769c4053eec6e3645eff8af7d0a7984"
+
+[[module."parallel_branch_flow_calculator.rs".function]]
+id = "fn:c9f75c6f7e62ebcc"
+name = "calculate_iterative_mass_flowrate_across_branches_for_fhr_sim_v1"
+qual = "calculate_iterative_mass_flowrate_across_branches_for_fhr_sim_v1"
+hash = "sha256:d2bb9db0b8adbfbf7a8bf30c9e518b2015035db841158e290d5a38a8273a2e73"
+doc_hash = "sha256:a30eb110f3455394c6a50d875ce2a6a4babdbf7e0e0a669d49f5878c3eaaaf52"
+physical_interface = true
+
+[[module."parallel_branch_flow_calculator.rs".function]]
+id = "fn:f6287681d56869b4"
+name = "calculate_mass_flowrate_from_pressure_change_for_parallel_branches"
+qual = "calculate_mass_flowrate_from_pressure_change_for_parallel_branches"
+hash = "sha256:51f31765a40030f60a38246e5e4c81e05d64fc609e8ca46df8832f349b687ed7"
+doc_hash = "sha256:fed086ae12c2abc3eeba5ceefcdbe1c05a093351cfb708cef74b9e72d7e59525"
+physical_interface = true
+
+[[module."parallel_branch_flow_calculator.rs".function]]
+id = "fn:0ea90cf61c5c897f"
+name = "calculate_mass_flowrate_from_pressure_change_for_single_branch"
+qual = "calculate_mass_flowrate_from_pressure_change_for_single_branch"
+hash = "sha256:7310a42ec9431767b7a014a7d19d225bac93471aa38491bb2f69ce59f87dbecc"
+doc_hash = "sha256:65a1f41af51af65e696dc5c0f9a000596aeb8715c3c04fe5f4d32f26567ae3b1"
+physical_interface = true
+
+[[module."parallel_branch_flow_calculator.rs".function]]
+id = "fn:940a135e4d8624ce"
+name = "calculate_pressure_change_using_guessed_branch_mass_flowrate_fhr_sim_v1_custom"
+qual = "calculate_pressure_change_using_guessed_branch_mass_flowrate_fhr_sim_v1_custom"
+hash = "sha256:58cc2cd0bdb30f58df831ae83ec79b03be72556753fa7bb32ba72a46256b54ab"
+doc_hash = "sha256:b70ce41aeba37853aab4021b1a50c03bcfa4986138b42918e7e1440fa0408135"
+physical_interface = true
+
+[[module."parallel_branch_flow_calculator.rs".function]]
+id = "fn:b6181c04e3da257c"
+name = "find_root_brent_petir"
+qual = "find_root_brent_petir"
+hash = "sha256:a2882cc2a7227c0b03541752dc54d9557cea24960c21bfd98039b3d8aed58195"
+doc_hash = "sha256:4db6b8204cabfd035808fd88ddf70f40efd90487907b83ad4d25666a7e9f7f20"
+
+[[module."parallel_branch_flow_calculator.rs".function]]
+id = "fn:5ce00b388d754df3"
+name = "finds_root_with_reversed_bracket"
+qual = "finds_root_with_reversed_bracket"
+hash = "sha256:5c71289d8cd614beb1b780ad649563ac5bad34cf6d108b8cdf2ea2d1d6dd1296"
+doc_hash = "sha256:4d03b73c85bc6d25a14faabeb1314d7fa4759d3cc0da392d85256d427f533209"
+test = true
+
+[[module."parallel_branch_flow_calculator.rs".function]]
+id = "fn:e537e3ae8a8f0d13"
+name = "large_root_converges_at_the_floating_point_floor"
+qual = "large_root_converges_at_the_floating_point_floor"
+hash = "sha256:02d1ef3f36b1cba147a70f985b3ab2d2d31d40824b2534ee5408faf3ef77dc9f"
+doc_hash = "sha256:65030b10c851f4a6407b9eeb4850817c0314192b4d7352ba3a5b872673f5ff0c"
+test = true
+
+[[module."parallel_branch_flow_calculator.rs".function]]
+id = "fn:230f84ae83d27800"
+name = "unbracketed_interval_is_an_error"
+qual = "unbracketed_interval_is_an_error"
+hash = "sha256:bece23cb0fd5ff7a2bc03164b24291ee60ee717bcb47e815b5741176bb3c0648"
+doc_hash = "sha256:5b023883253fea5ba8e74121f836fb19bdc108b1caad22fec7a96d419dfee3b3"
+test = true
+
+[test_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "full"
+passed = []
+failed = []
+
+[targeted_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "targeted"
+passed = []
+failed = []

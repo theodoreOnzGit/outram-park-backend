@@ -56,7 +56,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-use kovan::entity::{Access, EntityConfig};
+use kovan::entity::{Access, EntityConfig, EntityFiles as _};
 use kovan::index::KnowledgeIndex;
 use kovan::root::{KovanRoot, RootConfig};
 use kovan::zotero::load::load_items;
@@ -444,7 +444,7 @@ fn copy_attachments_copies_the_pdf_into_the_folder() {
     assert_eq!(copied.len(), 1);
     let citekey = copied[0].file_stem().unwrap().to_str().unwrap();
     let cfg = EntityConfig::load(&root.paper_dir(citekey)).unwrap();
-    assert!(cfg.source.unwrap().pdf.unwrap().is_relative());
+    assert!(Path::new(&cfg.source.unwrap().pdf.unwrap()).is_relative());
 }
 
 /// Prediction 5. **Result (2026-10-07):** pass: refused inside this crate's

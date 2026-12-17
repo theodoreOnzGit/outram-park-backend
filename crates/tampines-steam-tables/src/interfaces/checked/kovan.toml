@@ -14,8 +14,6 @@ test_ids = [
     "crates/tampines-steam-tables/src/interfaces/checked/tests.rs::out_of_range_tp_returns_err_not_panic",
     "crates/tampines-steam-tables/src/interfaces/checked/tests.rs::out_of_range_tpx_returns_err_not_panic",
     "crates/tampines-steam-tables/src/interfaces/checked/tests.rs::ps_flash_accepts_exact_triple_point_isobar",
-    "crates/tampines-steam-tables/tests/boundary_273_15_repro.rs::does_the_ps_flash_reach_region_5_and_does_the_checked_facade",
-    "crates/tampines-steam-tables/tests/boundary_273_15_repro.rs::the_checked_ph_facade_still_refuses_region_5_and_the_2273_k_ceiling_panics",
 ]
 
 [module."control_volume.rs"]
@@ -709,8 +707,8 @@ doc_hash = "sha256:dc98c2a14885f05806c2eebfd98d8b3a8c46e8d311393d4aa2fc49bef98ec
 physical_interface = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
 suite = "full"
 passed = [
     "#0",
@@ -724,14 +722,12 @@ passed = [
     "#8",
     "#9",
     "#10",
-    "#11",
-    "#12",
 ]
 failed = []
 
 [targeted_run]
-commit = "d1e207f18ff37336b8c7e48ee039e0febf9fdddd"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
 suite = "targeted"
 passed = []
 failed = []

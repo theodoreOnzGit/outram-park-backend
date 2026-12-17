@@ -1,0 +1,252 @@
+schema_version = 1
+kind = "code_folder"
+crate = "outram-park-digital-twin-engine"
+dir = "crates/outram-park-digital-twin-engine/examples/fhr_sim_v3"
+
+[module."headless.rs"]
+path = "example:fhr_sim_v3::headless"
+
+[[module."headless.rs".function]]
+id = "fn:19283238f5a0d8fb"
+name = "FhrControls"
+qual = "FhrControls"
+item = "type"
+shape = "struct"
+hash = "sha256:69296e6cc1388dec07e1ca86312420d87450dbbf609f23ac3980d0a9225c310d"
+doc_hash = "sha256:183c32d1af523eda509e1f4991364c421de0587b8d24d878fd6fa1a8ef94bb57"
+
+[[module."headless.rs".function]]
+id = "fn:7c7f7c765b98837f"
+name = "default"
+qual = "FhrControls::default"
+hash = "sha256:3023291a88c81a0221d508e84281985b2d27e3142a0b40caf602dc1472607b3e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."headless.rs".function]]
+id = "fn:f6c4c332177a2d2e"
+name = "FhrHeadless"
+qual = "FhrHeadless"
+item = "type"
+shape = "struct"
+hash = "sha256:5b3188159343fc86138ba36e25bf30fc72d4946f52b17f6479eb9a580c2852fc"
+doc_hash = "sha256:1c260895aab44e56fcbd2d02390e2d1d3359d502ce817cf6d23936e355f112a9"
+
+[[module."headless.rs".function]]
+id = "fn:26b467001447333b"
+name = "csv_header"
+qual = "FhrHeadless::csv_header"
+hash = "sha256:8f3dc9fe89d9f1139845d4ca75b95d0ebf27c3762d06c97d9b324193dc82c072"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."headless.rs".function]]
+id = "fn:65028b4e137f1050"
+name = "new"
+qual = "FhrHeadless::new"
+hash = "sha256:1051a907105ad306a4b764aba56165ff2a31bc3df67f47ce8f8714e5d7315d1a"
+doc_hash = "sha256:9ce8226d0647261f502376ed48ef3921763c6ed2d1283fb5bf4263f99a156b08"
+
+[[module."headless.rs".function]]
+id = "fn:e766081296362cca"
+name = "sample"
+qual = "FhrHeadless::sample"
+hash = "sha256:85c8cb059787833a9eba05b99cfc9525edaf61c2627c1324281b1e04758c3392"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."headless.rs".function]]
+id = "fn:ef98f0b20c3a304f"
+name = "sample_csv"
+qual = "FhrHeadless::sample_csv"
+hash = "sha256:e14006d62c7f405ca4c40a73fcaaf1be7092b0c3e8056706a00d77ce9fb8412d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."headless.rs".function]]
+id = "fn:f7ece26bda5b7d28"
+name = "submit"
+qual = "FhrHeadless::submit"
+hash = "sha256:7309876b3962fea340af4ede6cef94a506757e2afea052f5b0bab91f44ac48e3"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."headless.rs".function]]
+id = "fn:9439ee80356758c0"
+name = "tick"
+qual = "FhrHeadless::tick"
+hash = "sha256:729eeb917528537af31a287091bf309e6421eebc7e082bc9fc0a670ef011bb70"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."headless.rs".function]]
+id = "fn:508bb2c8933b7fb6"
+name = "FhrSample"
+qual = "FhrSample"
+item = "type"
+shape = "struct"
+hash = "sha256:071822050807ebe4205de4dff6ccff4d49fb0b7d71fda674cbb945ad9bd62590"
+doc_hash = "sha256:ea0cf7ed4e740a79b127f2d5718ca2dbc0a5ae415e2827b5187a34f1ab433bc5"
+
+[[module."headless.rs".function]]
+id = "fn:503167a4356f5e08"
+name = "values"
+qual = "FhrSample::values"
+hash = "sha256:da0e561f866a46987f27d11c2e74d19061176c9ae44f649efdfece052f1e89bf"
+doc_hash = "sha256:11a8cf953f1b19716c05300973f6d6fc06f5f65a35746696f93d47805d6a5c23"
+
+[[module."headless.rs".function]]
+id = "fn:c3d2823ae36de3cd"
+name = "TREND_COLUMNS"
+qual = "TREND_COLUMNS"
+item = "const"
+shape = "const"
+hash = "sha256:9c34e8245c6007614fb78746c11f326393d41547fbe1d7f8a27c508add79cb12"
+doc_hash = "sha256:5c695d4f674ef7324efd08f625401623dd77d7b40090a5a134f19dc974db9fe8"
+
+[[module."headless.rs".function]]
+id = "fn:0192d44993c6bf61"
+name = "a_melt_leaves_a_plant_that_steps_on"
+qual = "a_melt_leaves_a_plant_that_steps_on"
+hash = "sha256:3f511f6a994ea887ce6eb8995ad30119d4fb40274f03e6963f55c5411968bd5f"
+doc_hash = "sha256:97adaa71c8f952bf62bc0e8fadc4766d132400f2ce23d8b8a2c2b06a92c386f4"
+test = true
+
+[[module."headless.rs".function]]
+id = "fn:3c113669ab60bc2d"
+name = "command_line_steps_and_sampling"
+qual = "command_line_steps_and_sampling"
+hash = "sha256:3dd9ace82e652f8075ee1e3bc155f944103bf62dc0bd60568b7f813a67050cc8"
+doc_hash = "sha256:6afca17eb9bfcdcd796ecaeb261628b014fc5f8a0da1c4d0ed8c2b46cb982cdc"
+test = true
+
+[[module."headless.rs".function]]
+id = "fn:45fc2b1bd1be6932"
+name = "headless_run_is_deterministic"
+qual = "headless_run_is_deterministic"
+hash = "sha256:adc47f49d2a13b08142c08765ffe7ff1aba9034c181a6a0773ea2221cebfa026"
+doc_hash = "sha256:2aff30755a1f096f414477fa56e92a6651529c25ad4b22306c4c716ba62ff8c1"
+test = true
+
+[[module."headless.rs".function]]
+id = "fn:7e156ae5ede0cb12"
+name = "headless_start_up_stays_in_bounds"
+qual = "headless_start_up_stays_in_bounds"
+hash = "sha256:50378568e8ac203eff631e7c2d55d4b7e04d900cc3ee243522c95ccd0b9c9938"
+doc_hash = "sha256:ba6810f5acdd9c3d963acaa91f6f3753c8480ef0c6c22319b1db2e79877f0d29"
+test = true
+
+[[module."headless.rs".function]]
+id = "fn:7d658b2fe01a34d6"
+name = "run_from"
+qual = "run_from"
+hash = "sha256:0386587b31ff8ee5cbb9ed612c2daa9905cd799ef6e5fabae4b3015530e821bb"
+doc_hash = "sha256:69641c380ede9bd46ce3c5a970deeedb6a3eee7f9bf0538b8deafcac2cfef5e8"
+
+[[module."headless.rs".function]]
+id = "fn:7b9207e61b932c3d"
+name = "run_from_args"
+qual = "run_from_args"
+hash = "sha256:3370158d736a1948e8a6984dd054b783e33ea7873fa1def2968b57b3b5db92cd"
+doc_hash = "sha256:31643ab31bec62cc5f3edb3ec4ff9baada850824bc9845e0806903e28fd9dbc6"
+
+[[module."headless.rs".function]]
+id = "fn:03c5bf0cca5c53d2"
+name = "run_rows"
+qual = "run_rows"
+hash = "sha256:464a8119d0589befd0b3b6fb5e91af19ef0200a3987ac2ff6286bf9ee6072f5b"
+doc_hash = "sha256:eb9390979ad2da0acb708bb61062f61fb3999fdcf1e4f8c429bfb817522cdd6a"
+
+[[module."headless.rs".function]]
+id = "fn:83bda8ec39d91f82"
+name = "streaming_rows_match_the_engine_runner"
+qual = "streaming_rows_match_the_engine_runner"
+hash = "sha256:52a7d8aefc24a195e52cd50fc4805a3348ff5254211f6eb7a94cf1f58381cc97"
+doc_hash = "sha256:734fc7cbe250873c5ee7e6930b1eb8a11b5505cd4c477d7d45dd0b676f1d2854"
+test = true
+
+[module."main.rs"]
+path = "example:fhr_sim_v3"
+
+[[module."main.rs".function]]
+id = "fn:a57aa3fe2f1b8e5e"
+name = "FHRSimulatorApp"
+qual = "FHRSimulatorApp"
+item = "type"
+shape = "struct"
+hash = "sha256:04e1f56efa940b190032c4bc267f61e8e6452e0c699b01ca39974dc41dcf19b6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."main.rs".function]]
+id = "fn:3b372d3238c91de3"
+name = "default"
+qual = "FHRSimulatorApp::default"
+hash = "sha256:c5a7252f388259734b0bf3429ae5ee6906c06d7932169f302ae124f0656ef029"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."main.rs".function]]
+id = "fn:20ed9d6439d4bc3b"
+name = "new"
+qual = "FHRSimulatorApp::new"
+hash = "sha256:7c55c13e1b87fe600d3c6e3611d887dba53d2ab7b68f5637be75d693b5814a58"
+doc_hash = "sha256:70d0e5349f6d492e8f3b4c3173fe8e05f0b3f501bba7dbfe9cd6e130c61388de"
+
+[[module."main.rs".function]]
+id = "fn:21ccb1ceddd8b53f"
+name = "FHRState"
+qual = "FHRState"
+item = "type"
+shape = "struct"
+hash = "sha256:bd680c338f8b1f36c48d9ac6d8f29b81d89c029084d39a4994a309a530d01fee"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."main.rs".function]]
+id = "fn:1139236d3595e1ba"
+name = "default"
+qual = "FHRState::default"
+hash = "sha256:a098133f16995f5c48da537ed8695d60adba3a9eb40df0016c3f82d0a510355a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."main.rs".function]]
+id = "fn:05540b6af44de54f"
+name = "obtain_average_heat_removal_rate_from_pebble_bed_and_reset_counter"
+qual = "FHRState::obtain_average_heat_removal_rate_from_pebble_bed_and_reset_counter"
+hash = "sha256:551a456b2e340eeaea38af79b9518e94939be7d4a650d20e79d38ccae759fd5e"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."main.rs".function]]
+id = "fn:c5f178f8cfdd74af"
+name = "fhr_simulator_v3"
+qual = "fhr_simulator_v3"
+hash = "sha256:2abb1f6d7cdbf575f35a7fbdfc11ccf439c18bbd5094fe4f61f037957695d347"
+doc_hash = "sha256:af275aab7ee91a9dd2fd6ea8bc18ade8a1f65199c298e206ac1789f448baf59d"
+
+[[module."main.rs".function]]
+id = "fn:ea85d37ed85f1e68"
+name = "lock_fhr_state"
+qual = "lock_fhr_state"
+hash = "sha256:848e8f1969f411b4d45483a19d05e95f29a4f8a212b0bae237e45151a92e92da"
+doc_hash = "sha256:ca6e26b158eb199b8f1ebf1d943bf3cb75314222470a2ecb28aaa90d29a0bad9"
+
+[[module."main.rs".function]]
+id = "fn:e2779091621ed64c"
+name = "main"
+qual = "main#1"
+hash = "sha256:a32336f06f58e19f16f1b15b2998bc3fd5602540accacba125c4fac21797d3ab"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."main.rs".function]]
+id = "fn:3819e2904ccf0477"
+name = "main"
+qual = "main#2"
+hash = "sha256:9bcbdc3d7e91a9cdbd1da4000e05d3ba6b5843cf307dc7a8b2fb9350afe9f656"
+doc_hash = "sha256:cdfd8a32cf6d569ecb05546ad169cdd90f3c06dcab83f6d8820b6c7315219434"
+
+[test_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "full"
+passed = []
+failed = []
+
+[targeted_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "targeted"
+passed = []
+failed = []

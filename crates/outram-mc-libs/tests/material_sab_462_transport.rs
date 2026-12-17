@@ -77,7 +77,7 @@ fn model_with(endf: bool) -> (Geometry, Vec<Material>, Vec<Nuclide>, ThermalScat
             ThermalScattering::from_embedded_leapr_deck(SabMaterial::HInH2O, T, "HInH2O").unwrap(),
         )
     };
-    let mat = |id, name: &str, components| Material { id, name: name.into(), temperature: T, components };
+    let mat = |id, name: &str, components| Material { id, name: name.into(), temperature_kelvin: T, components };
     let materials = vec![
         mat(1, "solution", comp(&[(U235, 1.7e-3), (H1, 5.9e-2), (O16, 3.3e-2)])),
         mat(2, "shell (no H)", comp(&[(O16, 4.0e-2)])),

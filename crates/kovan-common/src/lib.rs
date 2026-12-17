@@ -1,7 +1,9 @@
 //! # kovan-common
 //!
-//! Shared canonical types for the KOVAN knowledge layer. Every other KOVAN
-//! crate depends on this one and speaks in these types; cross-crate links
+//! Shared canonical types for the KOVAN knowledge layer. ~~Every other KOVAN
+//! crate depends on this one~~ **CORRECTED 2026-12-15:** every other KOVAN
+//! crate except `kovan-core` (the `no_std` research engine, GitHub #2119,
+//! which sits below this crate) depends on this one, and speaks in these types; cross-crate links
 //! (a symbol referencing a document, a benchmark referencing a validation
 //! case) are expressed as the string IDs defined here rather than as direct
 //! crate-to-crate dependencies.
@@ -38,6 +40,9 @@
 //!   under its old path.
 //! - [`artifact`] — the kovan Markdown artifact scanner and the relation
 //!   (anchor) types, moved out of `kovan` on 2026-10-07 (GitHub #764).
+//!   Since 2026-12-15 the relation types, block types and pure text helpers
+//!   live in `kovan-core` and are re-exported here (GitHub #2119); the
+//!   pulldown-cmark scanner stays.
 //! - [`review`] — code review's data model: `kovan_root.toml` reviewer
 //!   sections, per-folder `kovan.toml`, `review.md` entries, the function
 //!   hash and the signed-bytes encoding (GitHub #764).
@@ -86,7 +91,8 @@ pub mod fuzzy;
 pub mod mindmap_view;
 /// The kovan Markdown artifact scanner and the relation (anchor) types,
 /// moved here from `kovan::artifact` / `kovan::relation` on 2026-10-07
-/// (GitHub #743, #764); `kovan` re-exports them.
+/// (GitHub #743, #764); `kovan` re-exports them. The relation and block
+/// types now come from `kovan_core::artifact` (2026-12-15, #2119).
 pub mod artifact;
 /// Code review: `kovan_root.toml` reviewer sections, per-folder `kovan.toml`,
 /// `review.md` entries and the function hash (GitHub #764).

@@ -202,6 +202,14 @@ impl WaterIngress {
         }
     }
 
+    /// The pressure the ideal-gas scaling is referenced to \[Pa\]: the
+    /// primary's pressure at the rupture (the live state since gh:#1721,
+    /// 2026-12-03; the design 3.0 MPa before).
+    #[allow(dead_code)] // read by the plant's water-ingress tests
+    pub fn reference_pressure_pa(&self) -> f64 {
+        self.reference_pressure_pa
+    }
+
     fn total_mol(&self) -> f64 {
         self.helium_mol + self.steam_mol + self.hydrogen_mol + self.co_mol
     }

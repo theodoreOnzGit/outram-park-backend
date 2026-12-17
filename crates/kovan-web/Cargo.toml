@@ -1,6 +1,6 @@
 [package]
 name = "kovan-web"
-version = "0.0.6"
+version = "0.0.7"
 authors.workspace = true
 edition.workspace = true
 # AGPL-3.0-only, like the rest of the kovan front ends (`kovan`), NOT the
@@ -39,6 +39,9 @@ petir = { workspace = true }
 # The code map, call graph and star-layout data and geometry (wasm-clean;
 # moved out of `kovan` for this crate on 2026-10-06).
 kovan-common = { workspace = true }
+# The research data model (`kovan.toml` entities, the library ZIP), shared
+# with desktop kovan; no_std, wasm-clean (#2133).
+kovan-core = { workspace = true, features = ["std", "zip"] }
 serde = { workspace = true }
 serde_json = { workspace = true }
 # Syntax colours for the source panel (#857): a pure-Rust line lexer.
@@ -48,7 +51,15 @@ kopitiam-syntax = { workspace = true }
 # model, `model` and `data`, still builds and is tested there).
 [target.'cfg(not(target_os = "android"))'.dependencies]
 egui = { workspace = true }
-bugis = { workspace = true }
+# `web_demo`: the browser's file chooser for the research library page (#2133).
+# `kopitiam_font`: the shared JetBrains Mono Nerd Font in the browser too
+# (gh:#2128; maintainer, 2026-12-16: "Wasm will have it as well").
+bugis = { workspace = true, features = ["web_demo", "kopitiam_font"] }
+
+# The native file dialog for the research library page (file-picker HARD
+# RULE); in the browser the page uses the browser's own chooser.
+[target.'cfg(all(not(target_os = "android"), not(target_arch = "wasm32")))'.dependencies]
+egui-file-dialog = { workspace = true }
 
 # Browser plumbing: fetch, the URL hash, opening a tab, the clock.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
@@ -62,6 +73,11 @@ web-sys = { workspace = true, features = [
 
 # The page: `examples/web.rs` runs the UI in eframe, natively (reading the
 # data from a folder) and in the browser (web/build.sh).
+[dev-dependencies]
+# The library tests write `kovan.toml` as the desktop does (toml 0.8).
+toml = { workspace = true }
+tempfile = { workspace = true }
+
 [target.'cfg(not(target_os = "android"))'.dev-dependencies]
 eframe = { workspace = true }
 

@@ -1059,7 +1059,7 @@ fn main() {
         .map(|(i, (mname, comps))| Material {
             id: i as i32 + 1,
             name: (*mname).into(),
-            temperature: TEMP_K,
+            temperature_kelvin: TEMP_K,
             components: comps
                 .iter()
                 .map(|(n, d)| NuclideComponent {

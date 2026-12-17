@@ -241,7 +241,7 @@ fn main() {
     let fuel = Material {
         id: 1,
         name: "HEU kernel".into(),
-        temperature: temp_k,
+        temperature_kelvin: temp_k,
         components: vec![
             NuclideComponent {
                 nuclide_idx: 0,
@@ -260,7 +260,7 @@ fn main() {
     let moderator = Material {
         id: 2,
         name: "H-1 matrix".into(),
-        temperature: temp_k,
+        temperature_kelvin: temp_k,
         components: vec![NuclideComponent {
             nuclide_idx: 3,
             atom_density: 4.0e-2,

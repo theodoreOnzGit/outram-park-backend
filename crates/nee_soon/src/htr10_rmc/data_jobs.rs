@@ -703,13 +703,13 @@ mod tests {
                 id: 1,
                 name: "all".into(),
                 components: (0..layout.slots.len()).map(comp).collect(),
-                temperature: 300.15,
+                temperature_kelvin: 300.15,
             },
             Material {
                 id: 2,
                 name: "boron only".into(),
                 components: vec![comp(b10)],
-                temperature: 300.15,
+                temperature_kelvin: 300.15,
             },
         ];
         let (m2, n2) = shared.bind_per_material(&mats).expect("bind per material");

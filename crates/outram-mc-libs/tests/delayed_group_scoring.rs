@@ -78,7 +78,7 @@ fn per_group_macro_xs_match_the_evaluations_own_tables() {
     let mat = Material {
         id: 1,
         name: "U235".into(),
-        temperature: TEMP,
+        temperature_kelvin: TEMP,
         components: vec![NuclideComponent { nuclide_idx: 0, atom_density: n_dens }],
     };
     let n_groups = d.n_groups();

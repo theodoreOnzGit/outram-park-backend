@@ -411,7 +411,7 @@ impl Majorant {
             if a.worst_ratio > out.worst_ratio {
                 out.worst_ratio = a.worst_ratio;
                 out.energy_ev = a.energy_ev;
-                out.temperature_k = mats.first().map_or(f64::NAN, |m| m.temperature);
+                out.temperature_k = mats.first().map_or(f64::NAN, |m| m.temperature_kelvin);
             }
         }
         out

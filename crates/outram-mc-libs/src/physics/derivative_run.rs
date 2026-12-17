@@ -120,7 +120,7 @@ fn micro_urr(nuclides: &[Nuclide], idx: usize, e: f64, temperature: f64, urr_see
 /// depend on the temperature argument (the pointwise tier).
 fn dxs_dt(material: &Material, nuclides: &[Nuclide], e: f64) -> (f64, f64, f64) {
     let h = TallyDerivative::TEMPERATURE_STEP_K;
-    let t = material.temperature;
+    let t = material.temperature_kelvin;
     let (mut ds, mut da, mut df) = (0.0, 0.0, 0.0);
     for c in &material.components {
         let nuc = &nuclides[c.nuclide_idx];
@@ -193,7 +193,7 @@ impl Accum {
                 return Err("a nuclide-density derivative of nu-fission is not supported: MicroXS carries no nu-fission".into())
             }
             DerivativeVariable::NuclideDensity { nuclide_idx } => {
-                let micro = micro_urr(nuclides, nuclide_idx, e, material.temperature, urr_seed);
+                let micro = micro_urr(nuclides, nuclide_idx, e, material.temperature_kelvin, urr_seed);
                 let sigma_i = match spec.score {
                     ScoreType::Total => micro.total,
                     ScoreType::Absorption => micro.absorption,
@@ -252,7 +252,7 @@ impl Accum {
                                 }
                             }
                             DerivativeVariable::NuclideDensity { nuclide_idx } => {
-                                let st = micro_urr(nuclides, nuclide_idx, self.e_cur, materials[m].temperature, self.urr_seed).total;
+                                let st = micro_urr(nuclides, nuclide_idx, self.e_cur, materials[m].temperature_kelvin, self.urr_seed).total;
                                 self.fd.value -= d * st;
                             }
                             DerivativeVariable::Temperature => {}
@@ -342,7 +342,7 @@ impl Accum {
                         if rho > 0.0 { site.sigma_t / rho } else { 0.0 }
                     }
                     DerivativeVariable::NuclideDensity { nuclide_idx } => {
-                        nuclides[nuclide_idx].xs_at_energy(self.e_cur, materials[m].temperature).total
+                        nuclides[nuclide_idx].xs_at_energy(self.e_cur, materials[m].temperature_kelvin).total
                     }
                     DerivativeVariable::Temperature => 0.0,
                 };

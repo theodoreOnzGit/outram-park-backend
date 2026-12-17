@@ -2,6 +2,7 @@ schema_version = 1
 kind = "code_folder"
 crate = "dhoby-ghaut"
 dir = "crates/dhoby-ghaut/examples/lesson_barriers"
+test_ids = ["crates/dhoby-ghaut/tests/lesson_barriers.rs::the_walker_probe_stays_inside"]
 
 [module."failure.rs"]
 path = "example:lesson_barriers::failure"
@@ -370,3 +371,18 @@ name = "probe"
 qual = "probe"
 hash = "sha256:e0311aa8b809ceb21f99d76489dd77af67ae3bfcc93054f169d7e9e25ca54e14"
 doc_hash = "sha256:b52488e2890b6ac556baf71a543a5e041951202bdeee910b8bdcab8f3db838fc"
+
+[test_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "full"
+passed = []
+failed = []
+
+[targeted_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "targeted"
+passed = ["#0"]
+failed = []
+targets = ["#0"]

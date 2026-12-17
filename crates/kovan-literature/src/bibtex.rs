@@ -15,7 +15,7 @@
 //! [`parse_bib_entries`] reads an arbitrary, user-authored `.bib` file into a
 //! flat list of [`BibEntry`] (entry type, cite key, raw field map). It does
 //! **not** attempt to build a [`KovanDocument`] from the result — the "kovan
-//! folder" project format (`crates/kovan/src/project.rs`, op-b1y5) only needs
+//! folder" project format (`crates/kovan-notes/src/project.rs`, op-b1y5) only needs
 //! the cite key to join a `.bib` entry with its `pdf/`/`markdown/` files, not
 //! a full document reconstruction, and inventing an author-name/date-field
 //! reverse mapping is out of scope here (would need to be exact-inverse of

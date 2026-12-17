@@ -67,7 +67,7 @@ fn heu() -> (Material, Vec<Nuclide>) {
                 NuclideComponent { nuclide_idx: 0, atom_density: 4.4994e-2 },
                 NuclideComponent { nuclide_idx: 1, atom_density: 2.4984e-3 },
             ],
-            temperature: 293.6,
+            temperature_kelvin: 293.6,
         },
         vec![
             Nuclide::from_core("U235").expect("U235 in CORE"),

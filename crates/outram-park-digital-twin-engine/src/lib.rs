@@ -148,6 +148,16 @@ pub use bugis::ascii;
 /// egui simulator in this workspace. See the module docs and gh #150.
 pub mod headless;
 
+/// The two ways a simulator runs, headless (logs) or GUI (does not)
+/// (maintainer, 2026-12-01). See the module docs.
+pub mod run_mode;
+
+/// A live CSV trend log for a headless run, one row per interval of
+/// simulated time (maintainer, 2026-12-01). See the module docs. No file
+/// system in a browser, so not on `wasm32`.
+#[cfg(not(target_arch = "wasm32"))]
+pub mod trend_log;
+
 // MOVED 2026-11-02 (gh:#1112): `app_scaffold` now lives in
 // `bugis::app_scaffold` (feature `app_scaffold`); this re-export keeps the old
 // paths. Ungated, as the module was (see the Android note in CLAUDE.md, gh

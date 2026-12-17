@@ -764,3 +764,17 @@ name = "main"
 qual = "main#3"
 hash = "sha256:9cbaf1bba1f4fcff085c3ab08e0fc9c92dd8d883bb5ef253280a8aa3b6af7622"
 doc_hash = "sha256:f4b97204376048c121a1f73111e6a449b6265c29505f5b688dfb9753aa7a6262"
+
+[test_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "full"
+passed = []
+failed = []
+
+[targeted_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "targeted"
+passed = []
+failed = []

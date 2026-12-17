@@ -1,0 +1,51 @@
+[package]
+name = "kovan-core"
+description = "KOVAN-CORE: the portable research engine of the kovan family (no_std + alloc): research identities, the artifact relation records and block types, and (planned, GitHub #2119) the rest of the artifact model, document sessions and the one ResearchCommand interface that desktop and web kovan share."
+version = "0.0.1"
+edition.workspace = true
+license = "AGPL-3.0-only"  # as every kovan crate since 2026-10-07 (kovan-common's NOTICE)
+authors.workspace = true
+homepage.workspace = true
+repository.workspace = true
+readme = "README.md"
+categories.workspace = true
+# `docs/` is repo-only (the architecture design, #2119).
+exclude = ["docs"]
+
+# Where this crate sits in kovan's code map (key: kovan-common's Cargo.toml).
+[package.metadata.kovan]
+row = 0
+topic = "knowledge-management"
+maturity = 1
+
+[dependencies]
+# Every dependency added here must build without `std` and forward its `std`
+# feature from this crate's (root CLAUDE.md, new-crate rule).
+# serde derives for the relation records (artifact::relation, gh:#2119 PR 3).
+serde-nostd.workspace = true
+# Document revisions are SHA-256 (document::Revision, gh:#2119 PR 5).
+sha2-nostd.workspace = true
+# The artifact reader and writer (artifact::literature, gh:#2119 PR 4).
+toml-nostd.workspace = true
+# The Markdown block scanner (artifact::scan). No `no_std` build exists, so
+# it, and with it `parse_document`, need `std` (design question 7, #2119).
+pulldown-cmark = { workspace = true, optional = true }
+# NFC check of ZIP entry names (interop, Flow 5, gh:#2102).
+unicode-normalization-nostd.workspace = true
+# The library ZIP's bytes (archive, #2133): read and written by the desktop
+# and the browser through one implementation. The `zip` crate needs `std`.
+zip = { workspace = true, optional = true }
+
+[dev-dependencies]
+# The relation load-old-data test reads and writes TOML with the same toml
+# (0.8) the other kovan writers use, so it pins the bytes users' files have;
+# tests/toml_parity.rs compares it with the core's 0.9.
+toml.workspace = true
+
+[features]
+# Without `std` the crate is `no_std` + `alloc` (checked on a bare-metal
+# target by scripts/check-nostd.sh). `std` forwards to every dependency.
+default = ["std"]
+std = ["serde-nostd/std", "sha2-nostd/std", "toml-nostd/std", "unicode-normalization-nostd/std", "dep:pulldown-cmark"]
+# `archive`: read and write the library ZIP (#2133).
+zip = ["std", "dep:zip"]

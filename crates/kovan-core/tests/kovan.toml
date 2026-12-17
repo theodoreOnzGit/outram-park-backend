@@ -1,0 +1,64 @@
+schema_version = 1
+kind = "code_folder"
+crate = "kovan-core"
+dir = "crates/kovan-core/tests"
+test_ids = ["crates/kovan-core/tests/toml_parity.rs::the_core_toml_reads_and_writes_like_toml_0_8"]
+
+[module."toml_parity.rs"]
+path = "test:toml_parity"
+
+[[module."toml_parity.rs".function]]
+id = "fn:447f42628a1fd9f9"
+name = "Tally"
+qual = "Tally"
+item = "type"
+shape = "struct"
+hash = "sha256:54a05dc6ad6a4afc538f5657878074af0781f5a45381aa5265bce4316f8ad85c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."toml_parity.rs".function]]
+id = "fn:51b62c6beb855c60"
+name = "check_tree"
+qual = "check_tree"
+hash = "sha256:5f1949be9c53f15386612f9cd16a14e9baf716053af2a4deb183f3515ad713b0"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."toml_parity.rs".function]]
+id = "fn:544aeec02ba86b6d"
+name = "the_core_toml_reads_and_writes_like_toml_0_8"
+qual = "the_core_toml_reads_and_writes_like_toml_0_8"
+hash = "sha256:6fbe3fe1d234f5872aac8fb5a28151750a5f69a4be387b6096e0d66d0c88020f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."toml_parity.rs".function]]
+id = "fn:0d9c171d3836b8c4"
+name = "toml_fences"
+qual = "toml_fences"
+hash = "sha256:df64429e8904c1123441a80531a1f6e5a1331310b642965344d3327d5b6d3c9b"
+doc_hash = "sha256:92b0618307d58f352879462789df7599af48efec97bfba5e927f8c8b93e4ed81"
+test = true
+
+[[module."toml_parity.rs".function]]
+id = "fn:356738ce24b41c1d"
+name = "walk"
+qual = "walk"
+hash = "sha256:ee203f43cbc91d76f7b1833cd3bd161e43e24d56124d5d403fb5685b58116b16"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[test_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "full"
+passed = ["#0"]
+failed = []
+
+[targeted_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "targeted"
+passed = []
+failed = []

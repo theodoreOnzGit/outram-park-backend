@@ -38,6 +38,10 @@
 //!   stroke that snaps to the curve; the GUI now places every point by
 //!   hand. `auto` remains for `kovan-cli digitise` and `kovan-tui`, which
 //!   were not part of that decision.
+//! - [`freehand`] — freehand tracing (GitHub #2141): which points of a
+//!   drawn trajectory are kept (adaptive simplification with a declared
+//!   error bound, optional resampling). No `egui`; the GUI draws the pen
+//!   stroke with `freedraw` from the same trajectory.
 //! - [`synthetic`] — deterministic rendering of known curves to images, used
 //!   as self-consistency test fixtures (and later to cross-check the
 //!   maintainer-supplied golden oracle, bead `op-amfh`).
@@ -116,6 +120,7 @@ pub mod calibration;
 pub mod dataset;
 pub mod detect;
 pub mod frontend;
+pub mod freehand;
 #[cfg(all(feature = "gui", not(target_os = "android")))]
 pub mod gui;
 pub mod raster;

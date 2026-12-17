@@ -449,7 +449,7 @@ mod tests {
     #[test]
     fn every_basic_event_sits_on_a_listed_cv_and_component() {
         let study = FaultTreeStudy::load(ModelChoice::SblocaDraft).unwrap();
-        let map = control_volume_map(&HtgrPlant::new());
+        let map = control_volume_map(&HtgrPlant::new_one_node());
         let model = study.tree(&BreakSizeRange::default(), true).unwrap();
         assert_eq!(model.basic_event_names().len(), study.events.len(), "every event is reachable");
         for e in &study.events {

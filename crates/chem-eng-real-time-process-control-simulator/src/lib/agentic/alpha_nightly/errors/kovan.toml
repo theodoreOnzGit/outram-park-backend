@@ -1,0 +1,51 @@
+schema_version = 1
+kind = "code_folder"
+crate = "chem-eng-real-time-process-control-simulator"
+dir = "crates/chem-eng-real-time-process-control-simulator/src/lib/agentic/alpha_nightly/errors"
+
+[module."mod.rs"]
+path = "crate::agentic::alpha_nightly::errors"
+
+[[module."mod.rs".function]]
+id = "fn:df2245bd5cf058dd"
+name = "ChemEngProcessControlSimulatorError"
+qual = "ChemEngProcessControlSimulatorError"
+item = "type"
+shape = "enum"
+hash = "sha256:64263eab03d014982349e709f3a3856c505094c0d5f58b5b488a5ec30efbdb20"
+doc_hash = "sha256:f36742855213afd5fea619f66de19a6cd9c15ad8d104ebc9c7af67c79cddf480"
+
+[[module."mod.rs".function]]
+id = "fn:cfc4ea291b81310e"
+name = "from"
+qual = "ChemEngProcessControlSimulatorError::from#1"
+hash = "sha256:0424583e49e2807cbd67718e4126afcfc7f3d71dd356e4e2f03275d83f38dc22"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
+id = "fn:366e7d20aa9334ec"
+name = "from"
+qual = "ChemEngProcessControlSimulatorError::from#2"
+hash = "sha256:7d81b1a8468943dcedb4134239db15f8cbdbef74135bc2e893f5a1960fdfd58d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
+id = "fn:fe107e470ee12d19"
+name = "into"
+qual = "ChemEngProcessControlSimulatorError::into"
+hash = "sha256:5537ec5c2c0336d1cdca4a53fb6b92062b19aa1ad51656ca63ec0797fb2415cc"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[test_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "full"
+passed = []
+failed = []
+
+[targeted_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "targeted"
+passed = []
+failed = []

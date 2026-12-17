@@ -42,8 +42,8 @@ See the workspace [vision](../../VISION.md).
 |---|---|
 | Scientific literature | No physics literature. Ported upstream: Zotero commit `9cbba8c4d281` and Zotero utilities commit `4051881d59c6` (AGPL-3.0; see [`NOTICE`](NOTICE) and [`docs/zotero-port.md`](docs/zotero-port.md)). The `ontology` test fixture is informally drawn from an Ong dissertation, IAEA TECDOC-1694 and a TUAS paper (`src/ontology.rs` module doc). |
 | Mathematical equations | None. |
-| Source code | `extract` (`rust`, `cpp`, `python`, `fortran`), `ontology`, `agent_docs`, `adapters` (scaffold), `zotero` (`duplicates`, `relations`, `merge`, `kovan_map`, `text`), private `outputs`. |
-| Interactive simulations | None yet. CLI: `kovan-cli symbols`, `kovan-cli summary`, `kovan-cli agent-docs-gen`; example `examples/adapters.rs`. |
+| Source code | `extract` (`rust`, `cpp`, `python`, `fortran`), `ontology`, ~~`agent_docs`~~ (removed 2026-12-15, gh:#2120), `adapters` (scaffold), `zotero` (`duplicates`, `relations`, `merge`, `kovan_map`, `text`), private `outputs`. |
+| Interactive simulations | None yet. CLI: `kovan-cli symbols`, `kovan-cli summary`~~, `kovan-cli agent-docs-gen`~~ (removed 2026-12-15, gh:#2120); example `examples/adapters.rs`. |
 | Visualisations | None yet. |
 | Verification and validation evidence | `tests/zotero_upstream.rs` ports upstream Zotero's tests: "77 passed, 0 failed", module unit tests "20 passed" (2026-10-07, [`docs/zotero-port.md`](docs/zotero-port.md)). No code-to-code run against Zotero (#752). Extractors and ontology: unit tests in `src/`. |
 | Human reviews and corrections | 0 functions carry a kovan human-review stamp. No entry in `docs/human-corrections-to-ai-work.md`. |
@@ -68,7 +68,7 @@ No process is spawned and no network is used, and the tier builds for
 | Ripgrep-first symbol extraction (`catalogue_symbols`, `catalogue_symbols_detailed`, `extract`) | Implemented. The regex scanners have documented limits per language; C++ is the weakest (the "most vexing parse" gives false positives, macro-hidden definitions are invisible). |
 | Markdown outputs: `symbols_markdown` → `symbols.md`, `repository_summary_markdown` → `repository-summary.md` | Implemented |
 | `ontology`: a typed graph of engineering *concepts* (`ConceptGraph`, `Relation`), separate from code symbols | Implemented |
-| `agent_docs`: bundles the workspace's `docs/<crate>-api.md` mirrors into a flat file set (`AGENTS.md`, `_INDEX.md`, per-crate files) for an external chat agent with a fixed context budget | Implemented |
+| ~~`agent_docs`: bundles the workspace's `docs/<crate>-api.md` mirrors into a flat file set (`AGENTS.md`, `_INDEX.md`, per-crate files) for an external chat agent with a fixed context budget~~ | **Removed 2026-12-15** with the generated mirrors it read (maintainer, gh:#2120) |
 | Language-server escalation (`rust-analyzer`, `clangd`, Pyright, `fortls`) in `adapters` | **Scaffolded only.** Behind the off-by-default `language-servers` feature and gated off Android; the client is a `// TODO(kovan)` returning `Unimplemented`. |
 | `validation-links.md`, `dependency-graph.md` | Not started |
 
@@ -81,8 +81,9 @@ cargo run -p kovan-semantics --release --example adapters
 ```
 
 From the CLI: `kovan-cli symbols . --lang rust`, `kovan-cli summary . --lang rust`
-and `kovan-cli agent-docs-gen`. The public API mirror is
-[`docs/kovan-semantics-api.md`](docs/kovan-semantics-api.md).
+~~and `kovan-cli agent-docs-gen`. The public API mirror is
+`docs/kovan-semantics-api.md`.~~ Both retired 2026-12-15 (gh:#2120);
+`cargo doc --release -p kovan-semantics --no-deps` renders the doc comments.
 
 ## Zotero: duplicates, relations, merge (`zotero` module, #751)
 

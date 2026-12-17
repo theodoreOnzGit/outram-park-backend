@@ -1,0 +1,1064 @@
+schema_version = 1
+kind = "code_folder"
+crate = "kovan-core"
+dir = "crates/kovan-core/src/artifact"
+test_ids = [
+    "crates/kovan-core/src/artifact/literature.rs::a_bad_anchor_is_reported_and_the_artifact_is_not_returned",
+    "crates/kovan-core/src/artifact/literature.rs::a_multi_series_body_is_sentinel_delimited",
+    "crates/kovan-core/src/artifact/literature.rs::a_paragraph_between_heading_and_fence_breaks_the_immediately_followed_rule",
+    "crates/kovan-core/src/artifact/literature.rs::a_plain_csv_artifact_reports_no_series",
+    "crates/kovan-core/src/artifact/literature.rs::a_region_must_be_normalised_and_non_degenerate",
+    "crates/kovan-core/src/artifact/literature.rs::a_sentinel_wrapped_body_round_trips_through_the_parser",
+    "crates/kovan-core/src/artifact/literature.rs::a_series_without_a_fence_is_skipped_not_merged",
+    "crates/kovan-core/src/artifact/literature.rs::a_string_value_mentioning_kovan_does_not_make_an_artifact",
+    "crates/kovan-core/src/artifact/literature.rs::a_valid_anchor_is_one_page_a_page_plus_region_or_a_range",
+    "crates/kovan-core/src/artifact/literature.rs::an_empty_document_yields_nothing_and_does_not_panic",
+    "crates/kovan-core/src/artifact/literature.rs::an_ordinary_toml_fence_is_not_an_artifact_and_is_not_a_problem",
+    "crates/kovan-core/src/artifact/literature.rs::an_unreadable_block_is_removed_by_its_heading",
+    "crates/kovan-core/src/artifact/literature.rs::anchored_to_page_selects_across_a_document",
+    "crates/kovan-core/src/artifact/literature.rs::blank_lines_between_heading_and_fence_are_fine",
+    "crates/kovan-core/src/artifact/literature.rs::block_span_covers_the_heading_through_the_body",
+    "crates/kovan-core/src/artifact/literature.rs::block_span_of_the_last_block_runs_to_eof",
+    "crates/kovan-core/src/artifact/literature.rs::contradictory_and_out_of_range_anchors_are_rejected",
+    "crates/kovan-core/src/artifact/literature.rs::covers_page_answers_the_follow_query",
+    "crates/kovan-core/src/artifact/literature.rs::csv_block_still_returns_one_plain_table",
+    "crates/kovan-core/src/artifact/literature.rs::csv_export_strips_the_comment_lines_of_an_older_body",
+    "crates/kovan-core/src/artifact/literature.rs::digitised_table_example_from_the_issue_keeps_its_csv_and_provenance",
+    "crates/kovan-core/src/artifact/literature.rs::line_numbers_point_at_the_heading",
+    "crates/kovan-core/src/artifact/literature.rs::no_series_renders_an_empty_body",
+    "crates/kovan-core/src/artifact/literature.rs::one_malformed_artifact_does_not_lose_the_others",
+    "crates/kovan-core/src/artifact/literature.rs::parses_the_annotation_example_from_the_issue",
+    "crates/kovan-core/src/artifact/literature.rs::region_round_trips_through_its_four_element_array_form",
+    "crates/kovan-core/src/artifact/literature.rs::removing_a_multi_series_artifact_leaves_the_next_one_intact",
+    "crates/kovan-core/src/artifact/literature.rs::render_artifact_block_keeps_a_non_empty_body",
+    "crates/kovan-core/src/artifact/literature.rs::render_artifact_block_round_trips_through_parse_document",
+    "crates/kovan-core/src/artifact/literature.rs::render_csv_body_is_a_bare_fence_with_only_the_data_inside",
+    "crates/kovan-core/src/artifact/literature.rs::series_headings_do_not_split_the_artifact_and_the_next_one_still_does",
+    "crates/kovan-core/src/artifact/literature.rs::series_round_trip_through_the_parser",
+    "crates/kovan-core/src/artifact/literature.rs::several_artifacts_are_returned_in_document_order_with_their_own_bodies",
+    "crates/kovan-core/src/artifact/literature.rs::source_reference_needs_no_body_at_all",
+    "crates/kovan-core/src/artifact/mod.rs::rendered_blocks_have_the_expected_spans_and_lines",
+    "crates/kovan-core/src/artifact/mod.rs::splice_lines_replaces_only_the_range",
+    "crates/kovan-core/src/artifact/relation.rs::part_of_is_additive_and_old_relations_load_unchanged",
+    "crates/kovan-core/src/artifact/scan.rs::has_kovan_table_is_structural",
+]
+
+[module."literature.rs"]
+path = "crate::artifact::literature"
+
+[[module."literature.rs".function]]
+id = "fn:2f3e926b6f79521b"
+name = "ANNOTATION"
+qual = "ANNOTATION"
+item = "const"
+shape = "const"
+hash = "sha256:3c993eb6450156c605a703293cab0287b74a3543c0d1caafdb3d390e9eae65fb"
+doc_hash = "sha256:570cbe79b607124c8ee6fe7f1d0202f052538e7e8fcfcc0bbae38a2e959337eb"
+test = true
+
+[[module."literature.rs".function]]
+id = "fn:47623c0f27dc26f6"
+name = "ARTIFACT_LEVEL"
+qual = "ARTIFACT_LEVEL"
+item = "const"
+shape = "const"
+hash = "sha256:a0474a6ea227581362b1c177c70178e10eaf6d314714e6fd2a3ab2d4c3e87756"
+doc_hash = "sha256:84e297ee2ee3ac317730414413f7bd0dd517e0a3226b3241540630a44d4094ad"
+
+[[module."literature.rs".function]]
+id = "fn:9baf242eebe34ca6"
+name = "Artifact"
+qual = "Artifact"
+item = "type"
+shape = "struct"
+hash = "sha256:b1db7c419f411b2463ff27a09a812598dde7ae602df68b9351907ed92d818e75"
+doc_hash = "sha256:284b2b2706127d5a9875eed6bb871352bbb9efb63e1271e6adcabe58bc651d7d"
+
+[[module."literature.rs".function]]
+id = "fn:b3574b360869daaa"
+name = "csv_block"
+qual = "Artifact::csv_block"
+hash = "sha256:aaa72821dcb88870a11a7118e8bcc00a63ebbf31c0c0c4f6d5bd7760f07c26ea"
+doc_hash = "sha256:7f158520e32ee3b2a5ac26bc2136b6486cc61fb6564a7193f45d54bd9cb04496"
+
+[[module."literature.rs".function]]
+id = "fn:ac48ad3974ea5f88"
+name = "csv_export"
+qual = "Artifact::csv_export"
+hash = "sha256:cf175709d18684bca8879f2c06db300a506f60efd83f39693705b3b7501c3b16"
+doc_hash = "sha256:0dc539c439dc9094ff1993c65e0ec22c421800f17e114b2bc3d284a9dd1fc929"
+
+[[module."literature.rs".function]]
+id = "fn:58e2ecd68354b952"
+name = "id"
+qual = "Artifact::id"
+hash = "sha256:060217af07e65e0037da9cc0a99dc6406d78d21b0525903f0cd90f948ce79c52"
+doc_hash = "sha256:a3a6b160b1f9f1814e7f39bd1dbb55835fb122e10b653086a942706899b3695f"
+
+[[module."literature.rs".function]]
+id = "fn:a286447622914d5c"
+name = "is_reviewed"
+qual = "Artifact::is_reviewed"
+hash = "sha256:c2436763cc0e0e5e658d1f038f19b9dadc1b8071724693e0530a58233ee0c2cf"
+doc_hash = "sha256:3093e62be7dc30fa9325532a28ae62b5e30fdc56ede1039d01ebb407631b0bc5"
+
+[[module."literature.rs".function]]
+id = "fn:e3952df06bdb3cdf"
+name = "kind"
+qual = "Artifact::kind"
+hash = "sha256:6dd2534092a4564643b83c744aab285f46d271d028f07c49bb4d6c1a4aa19528"
+doc_hash = "sha256:bdb7d5ff45be998d3cf849d645fc5cc08999035499c3c5305ab28f9c5673b1e6"
+
+[[module."literature.rs".function]]
+id = "fn:eefc3ef812d31360"
+name = "origin"
+qual = "Artifact::origin"
+hash = "sha256:d80c4de97533997b7d1c394b3bef4ce4e3ebf8efded0b1f57e30d90b651559b9"
+doc_hash = "sha256:288b5d8eb947bfde869b6379d3dd242a39d8cc9fdfe70eac53414889edba83f9"
+
+[[module."literature.rs".function]]
+id = "fn:af342d5de9bf7870"
+name = "relations"
+qual = "Artifact::relations"
+hash = "sha256:75beeeefd43d0820624cd0e01c76f9886fd429743541634ca781548ca3685c6a"
+doc_hash = "sha256:f04158f02a0cc2c75da002bf64a0aecdf07924ed219d78e5616280e998dc46c6"
+
+[[module."literature.rs".function]]
+id = "fn:16c37c9b857c9d4e"
+name = "ArtifactError"
+qual = "ArtifactError"
+item = "type"
+shape = "enum"
+hash = "sha256:f5148188a25e66b2bb63f8d3491e11013deae833b90e72b4573ce988ae94d6ac"
+doc_hash = "sha256:ff6618c481ba242181bec321944ee3a200f14812634dd5ce8abd2c03dba980f7"
+
+[[module."literature.rs".function]]
+id = "fn:17f3f5549e6e6ce8"
+name = "fmt"
+qual = "ArtifactError::fmt"
+hash = "sha256:43ea653ba59234afc746383b0b5189d2053b5d24bd7f147dbd6e37d121652ee3"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."literature.rs".function]]
+id = "fn:5086a07c0d8ee9a2"
+name = "heading"
+qual = "ArtifactError::heading"
+hash = "sha256:06c1b40d5427972de472d12bd0e2b3e19b598b5d5697f975b6a7b5a6ae013b99"
+doc_hash = "sha256:7e1f809a0e58b8a56c486ee7193fe209a24b3e30ce7e36941f95004c88f13942"
+
+[[module."literature.rs".function]]
+id = "fn:6f6d329552fd3bbf"
+name = "line"
+qual = "ArtifactError::line"
+hash = "sha256:81c4c08da3319d65f25cf25325cdf3023842fe9177d7a1dba6c2f815bbdb3840"
+doc_hash = "sha256:24471f776165d7ff23dc331a87f19463afaf9133a27891901f8e8b899ad1c7e6"
+
+[[module."literature.rs".function]]
+id = "fn:5886792930575077"
+name = "message"
+qual = "ArtifactError::message"
+hash = "sha256:185b9c0f19c04976d62069bd445bd2a478e0abb8409f83d4cad962f70d02d075"
+doc_hash = "sha256:893abfb750b8c0245d7cfa402c8624f7d92cf5feca8b779ffcc97e58efef9d92"
+
+[[module."literature.rs".function]]
+id = "fn:16ecf1f35ad4a866"
+name = "ArtifactKind"
+qual = "ArtifactKind"
+item = "type"
+shape = "enum"
+hash = "sha256:da86839b2e6c002ba5c2ab0a71d4cf35acb737030a1e14d71e8af890bddd92ba"
+doc_hash = "sha256:3de900a63c72c098a377c56e864c4070b2ac3be3ababf90b67af6f5abb09b0f6"
+
+[[module."literature.rs".function]]
+id = "fn:81424555199b4b52"
+name = "as_str"
+qual = "ArtifactKind::as_str"
+hash = "sha256:fb2737d5affabf2fb0d34976e576713c6b1597cc699cbdc9779dbcc7cc200188"
+doc_hash = "sha256:747604ef4dedc40c9fd48003f61bb59288935158e45dc20f73cba5dec7b078d0"
+
+[[module."literature.rs".function]]
+id = "fn:3365cf98ca373040"
+name = "is_lesson_kind"
+qual = "ArtifactKind::is_lesson_kind"
+hash = "sha256:ad4ee1fc64873351e7728621368d62f681c643c3840c5e8e1eb96073bc134b5f"
+doc_hash = "sha256:61e5882e734a5d1f4f4d9afa04a6aeff588b784bd086847f1b0eece5eebab0d8"
+
+[[module."literature.rs".function]]
+id = "fn:e9fba13ad7d4d417"
+name = "is_review_kind"
+qual = "ArtifactKind::is_review_kind"
+hash = "sha256:e7ff611741f6a66e5be84b5f312ea1e77c5387aa400f60c436c35b7bc75fd097"
+doc_hash = "sha256:4f5ab765f3db9d40363b0e45ced7920ffb67fffe32a2c1a11a9b8629c27f4a70"
+
+[[module."literature.rs".function]]
+id = "fn:71fc5573a5ed2029"
+name = "ArtifactMeta"
+qual = "ArtifactMeta"
+item = "type"
+shape = "struct"
+hash = "sha256:82632977ab5e869ab3bfd9cfb4761cc9457393f87c6508ea25eedba86b79ad34"
+doc_hash = "sha256:d403d809792f09d94aebf7d41f1b2734e7b49635a3f097a1e2938f22bdadfc68"
+
+[[module."literature.rs".function]]
+id = "fn:b236b7d413e857dd"
+name = "origin"
+qual = "ArtifactMeta::origin"
+hash = "sha256:631c43c69dcca245c87300aeb0b72bf67d5e1e40d561eebe7ceff1b2014d4d18"
+doc_hash = "sha256:ef2caa7ed97e71a2f41ef8916c300c16233a544f64624f3fe001fdce57a00012"
+
+[[module."literature.rs".function]]
+id = "fn:687b10ea1c757631"
+name = "ArtifactToml"
+qual = "ArtifactToml"
+item = "type"
+shape = "struct"
+hash = "sha256:c74065989084e9980dbe1309f03cffbdb11738047d3cc9d58c1c750aedaef66b"
+doc_hash = "sha256:b7e04d2cd685c4f04d39e775a98fdf8a71f3848f4ba8d365b414d9867408229d"
+
+[[module."literature.rs".function]]
+id = "fn:df18abdc6eb5162f"
+name = "ExtraKeys"
+qual = "ExtraKeys"
+item = "type"
+shape = "struct"
+hash = "sha256:eb4590a97ca1fc1c31ad306246ca074996f2ff461539cfee66596193f7c4fcb4"
+doc_hash = "sha256:3f46a4e870363a6b3d3e597bfaac33e8c76f008a8cc6af68ad476ca89284fcd3"
+
+[[module."literature.rs".function]]
+id = "fn:40c3b817933aa8b7"
+name = "is_empty"
+qual = "ExtraKeys::is_empty"
+hash = "sha256:73a09cf09d7b9d9a74ea2ae61620a2c0c6735508df0c312a0f8acbddb278f260"
+doc_hash = "sha256:0888754c1b53ad129cf414ca341effe46e95754443d6c036952791d01b58df7d"
+
+[[module."literature.rs".function]]
+id = "fn:10a198ac764cff6a"
+name = "Extraction"
+qual = "Extraction"
+item = "type"
+shape = "struct"
+hash = "sha256:1be37c6edad38bf6f2d07aeba5fd430f0d541f079173b32b5e095165885a288d"
+doc_hash = "sha256:7b2e187a1335310bcbbd30f69747a9d55280dea3c7d170616153eb42049c2848"
+
+[[module."literature.rs".function]]
+id = "fn:26220a7adff09241"
+name = "new"
+qual = "Extraction::new"
+hash = "sha256:155ab1699e874a4998fbf167dfec860007c26c1534870df081df1cb5a835d161"
+doc_hash = "sha256:91832dbc900fca1bd602e23d34551b511413c68992d140497cbbd21dcb1183f9"
+
+[[module."literature.rs".function]]
+id = "fn:3ecda7a336b8df36"
+name = "Origin"
+qual = "Origin"
+item = "type"
+shape = "enum"
+hash = "sha256:bf9e76e289c7b1f3de3d9bb4e3b2ef8da69088993765a9bac1f084cd652a6040"
+doc_hash = "sha256:4157a9f9008452556801353346f6e7512de3e171981b2cb227c09f2440ba4aeb"
+
+[[module."literature.rs".function]]
+id = "fn:9c9b701a1811e450"
+name = "as_str"
+qual = "Origin::as_str"
+hash = "sha256:42bf0fb0c73ef7cc97ee0a3ae5cfb6eaabaa6476ab294605e64a8135b070cf87"
+doc_hash = "sha256:051106b8d9f0a624eda5e1611b3e932e2ea9445b31542dc92d9adbb815fb1adf"
+
+[[module."literature.rs".function]]
+id = "fn:38b05a5fb77dfc81"
+name = "ParsedDocument"
+qual = "ParsedDocument"
+item = "type"
+shape = "struct"
+hash = "sha256:ea21c36b045052264c3329210314832ce69ba3a7dfbdffa1f653206971a4d03f"
+doc_hash = "sha256:9b5c66b54b8c1aec877c65ba765172dffcb43c1714aae8ec79ad4390061c4e7e"
+
+[[module."literature.rs".function]]
+id = "fn:2b605a1d02007e33"
+name = "anchored_to_page"
+qual = "ParsedDocument::anchored_to_page"
+hash = "sha256:a0f9345b84f12eec4b7b4ca895c2c26207607fece11dcb428dd002c8b79c1326"
+doc_hash = "sha256:ded9a78e2c87420582caa32023727a0de6ed929865a1ade9825552ea50617395"
+
+[[module."literature.rs".function]]
+id = "fn:1178c0ac6eb33aae"
+name = "get"
+qual = "ParsedDocument::get"
+hash = "sha256:5a38ebd1aa5bc41b315c41ceb10a025b8ebe26bbf9ca6034cc1336db1223333d"
+doc_hash = "sha256:a6f15fd401a8fe85a789c956afb16dbed1200e45dae07f149d944838d88cf193"
+
+[[module."literature.rs".function]]
+id = "fn:269f967e410c9bc3"
+name = "Region"
+qual = "Region"
+item = "type"
+shape = "struct"
+hash = "sha256:ab91b180e2d3585e85135eb0e9410a062592d5ae5b103c170132f808af5a789e"
+doc_hash = "sha256:9192b8ea2fefa141500c3d0534e43309a9c9883aaec2388ad9b4c507e667f91d"
+
+[[module."literature.rs".function]]
+id = "fn:0e87b4becd862fbd"
+name = "from_corners"
+qual = "Region::from_corners"
+hash = "sha256:a814608034a469677a8405da9d644ea12be48e550d52e8585d23fcc752ec05b4"
+doc_hash = "sha256:5c8af19712af251217f31cb8e7e58745514a06ddc4f0a3b888629f5fce638a39"
+
+[[module."literature.rs".function]]
+id = "fn:224197764d0c4854"
+name = "from_pixels"
+qual = "Region::from_pixels"
+hash = "sha256:4e14557c2eca6d4b9d2d7e28c16f1967f73103b1b58582ffc8183a7c8b8e97c5"
+doc_hash = "sha256:f6eae26d89bab689f001ed2211645cafad0a256160bf058889f1af0dcb7fdc76"
+
+[[module."literature.rs".function]]
+id = "fn:7eb49ca2661f99ca"
+name = "is_valid"
+qual = "Region::is_valid"
+hash = "sha256:ba21d8c4945f3ec6d403050fac4ead398dcdb36522cbca2ed5b08bffa1db295e"
+doc_hash = "sha256:f3a86c87a7d853e10ab89d99b18e3009fa15fe0c51697b0a462c78c3838b56c3"
+
+[[module."literature.rs".function]]
+id = "fn:e80908bca140ff33"
+name = "SERIES_END"
+qual = "SERIES_END"
+item = "const"
+shape = "const"
+hash = "sha256:2af4b58436b7be08187b8234e712d322ce697885d15bf7b172a0c9e6e975ca35"
+doc_hash = "sha256:6576bd0ae3a6803cf10567ae7adcaf828884731380047187369e0492972f33c0"
+
+[[module."literature.rs".function]]
+id = "fn:cddb6d198f0eb2e9"
+name = "SERIES_PREFIX"
+qual = "SERIES_PREFIX"
+item = "const"
+shape = "const"
+hash = "sha256:eceb49465cf98eb583a971dec697bc1e68f7db551f811f6382f2fd985979f3ab"
+doc_hash = "sha256:a47cdf433301ddc7af5c1b60905255769a63d5dd92a38a71951d1d6db942a496"
+
+[[module."literature.rs".function]]
+id = "fn:0ea453996b6a44ff"
+name = "SERIES_START"
+qual = "SERIES_START"
+item = "const"
+shape = "const"
+hash = "sha256:5de0b5c971c45a047f64f03bc21127d0b441c4056d0d1dd7db517dfd8e9731bd"
+doc_hash = "sha256:11b817b3bba8b7d38409fc97e5e0aa7fe4bbefe870d335553743160fa6be726b"
+
+[[module."literature.rs".function]]
+id = "fn:c7d8bfb899bb8c09"
+name = "SeriesBlock"
+qual = "SeriesBlock"
+item = "type"
+shape = "struct"
+hash = "sha256:b002eb73cb9b95cdfcb491d5c12c875b41284a104579aa5070c4126ca049c62e"
+doc_hash = "sha256:25bdddb627690778f344f6f8f52d93139c861b57bd59f127ced6ca30f58e6a24"
+
+[[module."literature.rs".function]]
+id = "fn:e9d6b32611df0056"
+name = "SourceAnchor"
+qual = "SourceAnchor"
+item = "type"
+shape = "struct"
+hash = "sha256:b49f174a3d3901c55ff7481b1b86776f5edcea5bd13ac6141dd59d6a21338ca6"
+doc_hash = "sha256:8f4591648557faabee25153feab5527422af30ab893203dadcd0026ecac1f2ab"
+
+[[module."literature.rs".function]]
+id = "fn:e887d53ee3ddac6f"
+name = "covers_page"
+qual = "SourceAnchor::covers_page"
+hash = "sha256:f9e713136552743fb89e5f93b90f905d693ea71007fad2159ee4ab68a1ee8cfc"
+doc_hash = "sha256:ee8dd3466d34b0b67a7976887db08447bc44de36b3f40540801cfc9668a289c6"
+
+[[module."literature.rs".function]]
+id = "fn:f3d862493b9825f8"
+name = "first_page"
+qual = "SourceAnchor::first_page"
+hash = "sha256:163648627e6e1d1d56258ffd5e7db1c3daebeead6893d07bdb22e60195779951"
+doc_hash = "sha256:6db4cdb748c99e72628b70fa4d31d7d500cd7ba5d6874376f2090ff96df3251d"
+
+[[module."literature.rs".function]]
+id = "fn:169b16a55f1af5c6"
+name = "validate"
+qual = "SourceAnchor::validate"
+hash = "sha256:d18de9d05740a1e64e2fe1abc58eb38ab6c383c327316a4ad43ebc437ca903d1"
+doc_hash = "sha256:0861ff9a317e780d98a2f7600b738500effb20c94da6d156891d157e1933ba02"
+
+[[module."literature.rs".function]]
+id = "fn:c99e77bf39da4b5e"
+name = "a_bad_anchor_is_reported_and_the_artifact_is_not_returned"
+qual = "a_bad_anchor_is_reported_and_the_artifact_is_not_returned"
+hash = "sha256:759a2df7544298808db9cbbfe30b0356bb6e9a84177ecc68f418c1077d282ec2"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."literature.rs".function]]
+id = "fn:250e8b775ade4ac6"
+name = "a_multi_series_body_is_sentinel_delimited"
+qual = "a_multi_series_body_is_sentinel_delimited"
+hash = "sha256:0f5d00e0cbd67d20fe78c09a491eff6e8b280215274463b634db0d23795757bb"
+doc_hash = "sha256:e2181ac0695980531bed38a9d907c6acaa170afe2d07106ee568645b46a82805"
+test = true
+
+[[module."literature.rs".function]]
+id = "fn:a1a7c79bc882e4bd"
+name = "a_paragraph_between_heading_and_fence_breaks_the_immediately_followed_rule"
+qual = "a_paragraph_between_heading_and_fence_breaks_the_immediately_followed_rule"
+hash = "sha256:314db655a7c39c826d268450427964bea5bac7a91229d10ad529280470ccddaf"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."literature.rs".function]]
+id = "fn:1d506d2057f18c7a"
+name = "a_plain_csv_artifact_reports_no_series"
+qual = "a_plain_csv_artifact_reports_no_series"
+hash = "sha256:bc80c8f31b4767186f54cf6acc04bae47b999f073cb2470a43f6d4a80a52a0a0"
+doc_hash = "sha256:08c5b6665bcde5e907ca27600e3b648a8e3d032c3454dd5ca49f1b3f9d10c1b1"
+test = true
+
+[[module."literature.rs".function]]
+id = "fn:3c39262e78f0e382"
+name = "a_region_must_be_normalised_and_non_degenerate"
+qual = "a_region_must_be_normalised_and_non_degenerate"
+hash = "sha256:d1d7d735115928608caa10156207f42d08eb7cf099984d403e677eda3df34682"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."literature.rs".function]]
+id = "fn:aa9054703f2e93d3"
+name = "a_sentinel_wrapped_body_round_trips_through_the_parser"
+qual = "a_sentinel_wrapped_body_round_trips_through_the_parser"
+hash = "sha256:00b9b367b77eec0e5debf83d6680344c7032251390bac5076e37992eef5f22ab"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."literature.rs".function]]
+id = "fn:83ef769c45a33f99"
+name = "a_series_without_a_fence_is_skipped_not_merged"
+qual = "a_series_without_a_fence_is_skipped_not_merged"
+hash = "sha256:79f3a469acdad531f6ed0abf040bf56c55f23753591a490036730f93f2c290a6"
+doc_hash = "sha256:12a04d5f896505734b776ea7884d5ec4ba731a735e910160490f2069ef50a2ea"
+test = true
+
+[[module."literature.rs".function]]
+id = "fn:704a0f06a34329ee"
+name = "a_string_value_mentioning_kovan_does_not_make_an_artifact"
+qual = "a_string_value_mentioning_kovan_does_not_make_an_artifact"
+hash = "sha256:06c0fb8eccd70442a596e757253d1219d7b5677cceb135c53491afe749e664a3"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."literature.rs".function]]
+id = "fn:58429281249de377"
+name = "a_valid_anchor_is_one_page_a_page_plus_region_or_a_range"
+qual = "a_valid_anchor_is_one_page_a_page_plus_region_or_a_range"
+hash = "sha256:01bba0655a61f26fff7752fc5d0ff2f2a9a9f4d3941489bc3ec5a217155e3265"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."literature.rs".function]]
+id = "fn:d609a5d5eb77ccee"
+name = "an_empty_document_yields_nothing_and_does_not_panic"
+qual = "an_empty_document_yields_nothing_and_does_not_panic"
+hash = "sha256:0e5fb3044d40bcbcad3d5fa2de4b40fae122a2fd88836494fe83edeea3b08d13"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."literature.rs".function]]
+id = "fn:1f05436fb4387943"
+name = "an_ordinary_toml_fence_is_not_an_artifact_and_is_not_a_problem"
+qual = "an_ordinary_toml_fence_is_not_an_artifact_and_is_not_a_problem"
+hash = "sha256:6a8d5ac740a8d6f7dd6d0d9d2f1653b50c29d091c1871feefce7fe08a652f1ed"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."literature.rs".function]]
+id = "fn:7b5b2e9aa75d5a11"
+name = "an_unreadable_block_is_removed_by_its_heading"
+qual = "an_unreadable_block_is_removed_by_its_heading"
+hash = "sha256:59d2849e43dcb02892f13c2dbaaae430559c81333870ce30bdfaa41c5ec766f0"
+doc_hash = "sha256:521df9120bb810c6b85b644d8cc90ed72cdf9c43bac9712151167199cd69544a"
+test = true
+
+[[module."literature.rs".function]]
+id = "fn:b79ec6d1e56f4c54"
+name = "anchor"
+qual = "anchor"
+hash = "sha256:d965da017612bc9ed584cdf687a95e90ae2f051ff734d6aa81b46675176377ef"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."literature.rs".function]]
+id = "fn:7a69f1fc81094f17"
+name = "anchored_to_page_selects_across_a_document"
+qual = "anchored_to_page_selects_across_a_document"
+hash = "sha256:1a9a32eac4791185ec99a6036b2b2d5102cbcdad08a57e8b7f2ed1b30d43bc8c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."literature.rs".function]]
+id = "fn:6e2b05ccfda75b0c"
+name = "blank_lines_between_heading_and_fence_are_fine"
+qual = "blank_lines_between_heading_and_fence_are_fine"
+hash = "sha256:c6b6ca6c1176b929de2ed2dfdd17dc292168470fd9ff2be212a7b9a40f7350ec"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."literature.rs".function]]
+id = "fn:139be28a275f342e"
+name = "block_span"
+qual = "block_span"
+hash = "sha256:d20311536cf6abea085033fc04f2e13f5d0deeb070deca4908497a2ac13695ba"
+doc_hash = "sha256:6df8372bc676c6616185115673f6ede1f822b4f41e17a377bc9597123b73158a"
+
+[[module."literature.rs".function]]
+id = "fn:4d5ede3ddf10e9f0"
+name = "block_span_covers_the_heading_through_the_body"
+qual = "block_span_covers_the_heading_through_the_body"
+hash = "sha256:0e5696e92c0458ab9571800a25f6b1b9ebb6c19f2e0f36a2ab2fc7f3fcc99c21"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."literature.rs".function]]
+id = "fn:1e0b5c3c2dfa50a6"
+name = "block_span_of_the_last_block_runs_to_eof"
+qual = "block_span_of_the_last_block_runs_to_eof"
+hash = "sha256:238b892e8db54ae0adc1f6d2a7207d55cd54414422f5f9e21bb4ffc0e7aec159"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."literature.rs".function]]
+id = "fn:f44be7d38aaf346c"
+name = "contradictory_and_out_of_range_anchors_are_rejected"
+qual = "contradictory_and_out_of_range_anchors_are_rejected"
+hash = "sha256:3296f838bb24c3b5fbd67c866775e198377c5867dfe5ef190e2546e5b08b2c51"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."literature.rs".function]]
+id = "fn:411201aea214d96e"
+name = "covers_page_answers_the_follow_query"
+qual = "covers_page_answers_the_follow_query"
+hash = "sha256:8d5703f97bcd478648b7e04e1b4d61545e876e3cb92e58a3ddb9b3dc5dcbb09a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."literature.rs".function]]
+id = "fn:7ed3c63c2695577f"
+name = "csv_block_still_returns_one_plain_table"
+qual = "csv_block_still_returns_one_plain_table"
+hash = "sha256:28bdef1f804384931a6a4b7815141274452c98d4f909de0dd15dc3cb90cf0d0a"
+doc_hash = "sha256:613f1f32908cce3fe3ced94588095a7a06195b433c152ec9f07d84396fef4c12"
+test = true
+
+[[module."literature.rs".function]]
+id = "fn:d7f2a299e47dce4e"
+name = "csv_export_strips_the_comment_lines_of_an_older_body"
+qual = "csv_export_strips_the_comment_lines_of_an_older_body"
+hash = "sha256:6099963ae9ca43d713a517c35478249cd616b07fab56bb44af5f87376595fb54"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."literature.rs".function]]
+id = "fn:eaa1f6cf369004ff"
+name = "digitised_table_example_from_the_issue_keeps_its_csv_and_provenance"
+qual = "digitised_table_example_from_the_issue_keeps_its_csv_and_provenance"
+hash = "sha256:e6beada60064090c37a3b826055530df7982145a47ca67ae9ae7278c057c2082"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."literature.rs".function]]
+id = "fn:07ddf89f9cbf96bb"
+name = "from"
+qual = "from#1"
+hash = "sha256:b43428271ee8e1fcd7de6947ade4efec818267fac8955fbe4eaba2a83340c137"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."literature.rs".function]]
+id = "fn:86088e8dd43a8080"
+name = "from"
+qual = "from#2"
+hash = "sha256:06b436d4b4571a354971fffeb3f04781d8e2fbcf6458a2c28e19e6e19dd13bc3"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."literature.rs".function]]
+id = "fn:6b472e278377b9ec"
+name = "heading_span"
+qual = "heading_span"
+hash = "sha256:f349ce2121314b3f532e4105edcc6c040a33385ab115caa1f569ff8042338e14"
+doc_hash = "sha256:2152d9f038540c0745839205ddc0a8b0308af26385daf63778418a6ba327f95f"
+
+[[module."literature.rs".function]]
+id = "fn:644638628893f65a"
+name = "line_numbers_point_at_the_heading"
+qual = "line_numbers_point_at_the_heading"
+hash = "sha256:8d0f0cfab9e9e16ea4fdc00d20813921184d8d0bf8ac2d449b30c11bafa9c52b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."literature.rs".function]]
+id = "fn:0fb84d52804b0dee"
+name = "multi_series_artifact"
+qual = "multi_series_artifact"
+hash = "sha256:f2343d89681bd40792f40fd0dc748e301d7a798f4726e26b1d2465d391ffd12a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."literature.rs".function]]
+id = "fn:dd11faea022d2a8f"
+name = "no_series_renders_an_empty_body"
+qual = "no_series_renders_an_empty_body"
+hash = "sha256:9df8baf8379ec415dd43a97882f337807e6ecf2d8dd95d3bff596d1e016f84c8"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."literature.rs".function]]
+id = "fn:cc7e72bfd119ca41"
+name = "one_malformed_artifact_does_not_lose_the_others"
+qual = "one_malformed_artifact_does_not_lose_the_others"
+hash = "sha256:bfb3f615c723646078b3be35270e17f7a078d0025b17f889b00de7868441b2d0"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."literature.rs".function]]
+id = "fn:6ae8d9e2f3afbdb3"
+name = "parse_document"
+qual = "parse_document"
+hash = "sha256:e14147d43aa084e1c7e36fc0bc90cda59df19e55b3c37d4b0447b2de1472462c"
+doc_hash = "sha256:d7c99a960588244bfcf9016c15b45e55b9c6d5defaff2b88de4a2e38f0688815"
+
+[[module."literature.rs".function]]
+id = "fn:01f52916b6bc4575"
+name = "parse_series_blocks"
+qual = "parse_series_blocks"
+hash = "sha256:ce1f3376c410c4fcb5d12db3169066269e4156d4472dc9eef317c3935a6848dc"
+doc_hash = "sha256:3bec77fb54025bf1214d4702ffa864723865ffe58dd6f242f88d5a0279528385"
+
+[[module."literature.rs".function]]
+id = "fn:245900830d46f082"
+name = "parses_the_annotation_example_from_the_issue"
+qual = "parses_the_annotation_example_from_the_issue"
+hash = "sha256:55ede12990dbf46a0fc614a1dfbfb5d41d1614db9acbc4652c63f32dbdbe93a1"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."literature.rs".function]]
+id = "fn:54068c115e302ff5"
+name = "region_round_trips_through_its_four_element_array_form"
+qual = "region_round_trips_through_its_four_element_array_form"
+hash = "sha256:1c07f993563597323d3203b19dab163bb961ff4288756d6912520da2639a8bfe"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."literature.rs".function]]
+id = "fn:0d2a5aab78849afb"
+name = "remove_block"
+qual = "remove_block"
+hash = "sha256:f0fb503f841e081127fae4cc20866e819ef035ef6ec24ea27b2bf6436c019bc7"
+doc_hash = "sha256:86c17ab938bc43fcedf7d73448a3dcfc91114e5fc316d268d629274b6ed752fc"
+
+[[module."literature.rs".function]]
+id = "fn:30c8bcd5c7349269"
+name = "removing_a_multi_series_artifact_leaves_the_next_one_intact"
+qual = "removing_a_multi_series_artifact_leaves_the_next_one_intact"
+hash = "sha256:e17bffff0f202cbcdedc092b2c0aafa4b6c1e7512c4d9ecd8c88e030f214cfee"
+doc_hash = "sha256:dd4c2278999bbba8f01083e2bbe416d9a19ab9e820ce40b329771e8346dedd7d"
+test = true
+
+[[module."literature.rs".function]]
+id = "fn:b145311d7c16ffb9"
+name = "render_artifact_block"
+qual = "render_artifact_block"
+hash = "sha256:51c574c910bc0bc533360433c397c81a4bc6cedeb8774f270ecff3aa0add5f7f"
+doc_hash = "sha256:752ffa46986b961b094230b460f9d6b7ac2fc04c1ba39482e048350e69afb4b3"
+
+[[module."literature.rs".function]]
+id = "fn:08b6ce4e982631f1"
+name = "render_artifact_block_keeps_a_non_empty_body"
+qual = "render_artifact_block_keeps_a_non_empty_body"
+hash = "sha256:ac4bdb39db5a34781cd70e95c7dbdd1faf42b6fe1d4e67c09dc1ea6c873362e6"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."literature.rs".function]]
+id = "fn:ab79c850d828f762"
+name = "render_artifact_block_round_trips_through_parse_document"
+qual = "render_artifact_block_round_trips_through_parse_document"
+hash = "sha256:67778912ab13edd1a059cf54dfdce7924fc7dc80aa2f4726a39ee1cdb6f43297"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."literature.rs".function]]
+id = "fn:ca065272dbd2f9d1"
+name = "render_csv_body"
+qual = "render_csv_body"
+hash = "sha256:9b796a1ac8cc0a407525895953fb7bf1a5630092d43845f8b392e48c2811a6fa"
+doc_hash = "sha256:706e95798e73db6c52e349a59a298ac0dcefbcb2e66f007fc529bb897741e60c"
+
+[[module."literature.rs".function]]
+id = "fn:e340d85bf4dd8e6e"
+name = "render_csv_body_is_a_bare_fence_with_only_the_data_inside"
+qual = "render_csv_body_is_a_bare_fence_with_only_the_data_inside"
+hash = "sha256:372c7a027c8579d00df5bd6a2296d3d610ae61d6747b5b3d7d9329654e6436bc"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."literature.rs".function]]
+id = "fn:c441b61ee41c7d99"
+name = "render_latex_body"
+qual = "render_latex_body"
+hash = "sha256:86a60eba4e122079d364f652675163d626ef01bbd5c9135fcdfd625533cc76a7"
+doc_hash = "sha256:9dbe5ad9e222d228379a97871b726a0aa0a5b3a04e2a6159c996239a6697ae97"
+
+[[module."literature.rs".function]]
+id = "fn:784ab363de46441e"
+name = "render_multi_series_body"
+qual = "render_multi_series_body"
+hash = "sha256:ad0e3ee3223a4220a6dac6b290d8d83ab759f4fbb9fb44751a957f7fe051392d"
+doc_hash = "sha256:2fc063d4b78e6094f776160730352a383c1720125c3b2500d8c9537dd287f572"
+
+[[module."literature.rs".function]]
+id = "fn:ee940e918181c71c"
+name = "series"
+qual = "series"
+hash = "sha256:4d618bc4b5ad0b75128b20f813b906c42f8a057d1a959159c8c9a962a2326a71"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."literature.rs".function]]
+id = "fn:459854148ad097e8"
+name = "series_headings_do_not_split_the_artifact_and_the_next_one_still_does"
+qual = "series_headings_do_not_split_the_artifact_and_the_next_one_still_does"
+hash = "sha256:731577d68001b117b1c1bbff180012caf785f0df718671a8c2c6ee06ffcab317"
+doc_hash = "sha256:964e3807e030321f96b7d25d339cbab0bae0766ebb2ae60e0e063807151b79e0"
+test = true
+
+[[module."literature.rs".function]]
+id = "fn:fa4e6b92aa10bed1"
+name = "series_round_trip_through_the_parser"
+qual = "series_round_trip_through_the_parser"
+hash = "sha256:735f19997c0b1d9b50dad9405749a6ff91d4b831d6291e87971678d8ccffcd7c"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."literature.rs".function]]
+id = "fn:719be302d1840094"
+name = "several_artifacts_are_returned_in_document_order_with_their_own_bodies"
+qual = "several_artifacts_are_returned_in_document_order_with_their_own_bodies"
+hash = "sha256:b0dc6af772423e2d5c99db7d1b47f38276dbb68d0bf52935eb0349e2a71295b9"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[[module."literature.rs".function]]
+id = "fn:0f3a111fa1f0213d"
+name = "source_reference_needs_no_body_at_all"
+qual = "source_reference_needs_no_body_at_all"
+hash = "sha256:8bd0a4cfecb259942e2c18c93bc1716574e5c046864848cf1b07ad07e5e60d7b"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."mod.rs"]
+path = "crate::artifact"
+
+[[module."mod.rs".function]]
+id = "fn:70814e5cc9b04629"
+name = "ARTIFACT_LEVEL"
+qual = "ARTIFACT_LEVEL"
+item = "const"
+shape = "const"
+hash = "sha256:509d54ba18c0ebf4cf79e116b85f8f28462ebe7d1cbed63e5c251ca41cd45fdb"
+doc_hash = "sha256:b4cc299fe8fcd6ffffcea53b2d964d975fd8fee8a6e99ffad58f60c68b9205ef"
+
+[[module."mod.rs".function]]
+id = "fn:960d4dbe71daca4b"
+name = "Scan"
+qual = "Scan"
+item = "type"
+shape = "struct"
+hash = "sha256:86a5e4bd1f9f263b7522fc6cc9a007c478a76d80ae532ba7ac250d5bae4d83bc"
+doc_hash = "sha256:b2bda266402040e376223fd5a58a679b7cf05681692b4944d29f691c79ae1a93"
+
+[[module."mod.rs".function]]
+id = "fn:59001949f391aad0"
+name = "ScannedBlock"
+qual = "ScannedBlock"
+item = "type"
+shape = "struct"
+hash = "sha256:d92d080ad6cfc0066b3454d255a31b3fe4319c17dc50657082c33626d8fb2d3c"
+doc_hash = "sha256:1d494a008a5295adf39e40d937a2e5c831ede547b21720ba3c87b42988dd2fa7"
+
+[[module."mod.rs".function]]
+id = "fn:828d53ab5ef036dd"
+name = "UnparseableFence"
+qual = "UnparseableFence"
+item = "type"
+shape = "enum"
+hash = "sha256:fa8415de7bf1ea89de3f7704a7a4af4112f2034ad46a57a7b0ff83167132a3de"
+doc_hash = "sha256:0c5033026599963b3c84afc2b283e15a6e9e1b351f80a2a4536a8dd149b8cf31"
+
+[[module."mod.rs".function]]
+id = "fn:091d3f3fb65e9682"
+name = "heading_span"
+qual = "heading_span"
+hash = "sha256:06af55b222892752fc83c0d567b8150e4d7dcb7c789342b94954b260d69bf26e"
+doc_hash = "sha256:3a1cc27c4115a91a149d9c1f94f20ebb17ff8c002f67a3c05c7fe9e9c6cef789"
+
+[[module."mod.rs".function]]
+id = "fn:ebcc4a86c628f23e"
+name = "line_of"
+qual = "line_of"
+hash = "sha256:7ad33e7ff544249e6086945c24d7c8d992f2cb35f44ca6b95daae7c115cc5029"
+doc_hash = "sha256:3a6b2420e168d92161c8250120ba7a88fa496f2acb4a849028f640bf6c539734"
+
+[[module."mod.rs".function]]
+id = "fn:2d3624247ecbe07b"
+name = "remove_lines"
+qual = "remove_lines"
+hash = "sha256:7d25eb5cb8236b8c27f0dc26c01f37df4f13f60c9a9772454db434a40891a4d5"
+doc_hash = "sha256:ece495e00131d52aa5926846aba459bf0c6b78adf8fd3a5a52e72b061c21c5c1"
+
+[[module."mod.rs".function]]
+id = "fn:7968d3c515f6479f"
+name = "render_block"
+qual = "render_block"
+hash = "sha256:a495971c6bef1117c81b458a117e9321916cd9edab742bd19e6c82b12ade85ab"
+doc_hash = "sha256:11067fd793143f5cf8c97d27d9b09c7df5fd29192e80cbd9a76cd5874b750df6"
+
+[[module."mod.rs".function]]
+id = "fn:c87a105153dadeb9"
+name = "rendered_blocks_have_the_expected_spans_and_lines"
+qual = "rendered_blocks_have_the_expected_spans_and_lines"
+hash = "sha256:9c015acdd5501c1c2c9e93e13561f439e686caf5b445e8fffb80eb3fec0d408d"
+doc_hash = "sha256:7cb17ae66590da52d6fde4a9cec828cc3300eddd6c4a98dc7fe10bcf2cbc307d"
+test = true
+
+[[module."mod.rs".function]]
+id = "fn:9890d9c94528e189"
+name = "splice_lines"
+qual = "splice_lines"
+hash = "sha256:a4c14df9b65261d228bae30497286cb1eec2cae4733e762ac307c892bb4a07d3"
+doc_hash = "sha256:8bf43f9cf7fda54c9e04e4619d99b598f3b2184847bd9a80c0fbf5ad0e164c4a"
+
+[[module."mod.rs".function]]
+id = "fn:ea9211f02a26f71f"
+name = "splice_lines_replaces_only_the_range"
+qual = "splice_lines_replaces_only_the_range"
+hash = "sha256:37cfe352534bfa2a04f97151a93c30d4aaa9613a2755caa6e427e6d5da450791"
+doc_hash = "sha256:452471e67ba41237ee87a656b53990d433036c151216a06d9464122028fa4520"
+test = true
+
+[module."relation.rs"]
+path = "crate::artifact::relation"
+
+[[module."relation.rs".function]]
+id = "fn:c5d42f3b087be01d"
+name = "CODE_PREFIX"
+qual = "CODE_PREFIX"
+item = "const"
+shape = "const"
+hash = "sha256:debaae09a83c57c84f9d02ba90bcd1fa7c0a3a8f17396526d949fed838f7d91e"
+doc_hash = "sha256:72027f248b29d47bd01401c3f38dc47e8094c62875b05bfb9480ad11f4bf2e4f"
+
+[[module."relation.rs".function]]
+id = "fn:a670629ed6fa1dcd"
+name = "CodeTarget"
+qual = "CodeTarget"
+item = "type"
+shape = "struct"
+hash = "sha256:2963f03ec7a1dcc668a3e661e8274ff416cef513506a818bb99cb92ce8c686a1"
+doc_hash = "sha256:66bf983c1a47be45721eb43a48bf53814eec68e83256bc4ff95b6039e49b1ad9"
+
+[[module."relation.rs".function]]
+id = "fn:18dbfe45eddac033"
+name = "fmt"
+qual = "CodeTarget::fmt"
+hash = "sha256:9bc1a1cdef5802213e175db2a162b0232eddfecb2371ef8bcc7ffe24b1453128"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."relation.rs".function]]
+id = "fn:846a1563b2e90b7a"
+name = "is_code"
+qual = "CodeTarget::is_code"
+hash = "sha256:08e252eb6660842f93c34346e094e1738672b6dde76f3514390289272972bfc1"
+doc_hash = "sha256:9ae837e1ac624c62f16ba6b300ed084c3588af167bdecba99be1556bd4a70de1"
+
+[[module."relation.rs".function]]
+id = "fn:2c1ceead1cabc5ef"
+name = "parse"
+qual = "CodeTarget::parse"
+hash = "sha256:c8b8b939faf9820a31a068570b9316ceb71bc5b3dd4b320f3c821f68872e4e2f"
+doc_hash = "sha256:28c9b3360f3cd033a840a361e655fcc83b24f1cc647dbb2e3e0c847e4f586fb3"
+
+[[module."relation.rs".function]]
+id = "fn:2c6b2ea4f4cbdcde"
+name = "RelationKind"
+qual = "RelationKind"
+item = "type"
+shape = "enum"
+hash = "sha256:903926160c5e06458032702c63fa85390422db2b5d420fe5ba0a4754c032e16f"
+doc_hash = "sha256:1ba2a39ed467e56cd2e325fe23579f9fbd69e8ab6cd32933e8c8db88737f80f7"
+
+[[module."relation.rs".function]]
+id = "fn:6900321576c2f0ed"
+name = "as_str"
+qual = "RelationKind::as_str"
+hash = "sha256:93b113e28e469daee621217b35ff163d928339d633ffb0174e82c8a957b53259"
+doc_hash = "sha256:c0aa4ea8b620d3ff8480bf824705d1b9be649fe6a2c4f420898445e06c223929"
+
+[[module."relation.rs".function]]
+id = "fn:ab76b47f8efb3f84"
+name = "label"
+qual = "RelationKind::label"
+hash = "sha256:29d483494e28a2573ab46acd7da8417242e331cf0716be8535abcdb24eb8a643"
+doc_hash = "sha256:f0af6016fd411c9b493f7c4dedb183737c3e9643f0ee156f4a122369619cab0b"
+
+[[module."relation.rs".function]]
+id = "fn:020a519fcd2b47e1"
+name = "next"
+qual = "RelationKind::next"
+hash = "sha256:7ae2f68af3ff18a87047f56ee96f08d14ae48934a82516c79d560ff1ffc5f80b"
+doc_hash = "sha256:971a9992f3ad1f4c72664ec8cf16342fda24106e3362d25b05b913239c8f81b6"
+
+[[module."relation.rs".function]]
+id = "fn:fb378eee6dbb431f"
+name = "RelationRecord"
+qual = "RelationRecord"
+item = "type"
+shape = "struct"
+hash = "sha256:21898c343b912807deb693de5f1cd9dbe259525476e6663e7a43b179d7ece754"
+doc_hash = "sha256:cf68a51844c61be2ead58d52b6c1c0af020260a1dbaf2b8940bc07860cac1da1"
+
+[[module."relation.rs".function]]
+id = "fn:99157ccb56c85110"
+name = "code_target"
+qual = "RelationRecord::code_target"
+hash = "sha256:8289e215f257d04cc507396bd805021ff023b87fc80b3defa6737cba44a97b38"
+doc_hash = "sha256:bc5d9c8a5539e784af56f7e93a478755c575e18e43376a3d55884f40968c16ad"
+
+[[module."relation.rs".function]]
+id = "fn:41852574e2c5868e"
+name = "new"
+qual = "RelationRecord::new"
+hash = "sha256:599748facb77aba41555a543d5ffb4492870e685bfbe95e70aa66198e9cd6bc6"
+doc_hash = "sha256:bfe3d8fa6cbeedbb0f515557cb55ff9700c794cd236b79be50fe8cd97d9a15c6"
+
+[[module."relation.rs".function]]
+id = "fn:e6f433dc4c247d0e"
+name = "Relations"
+qual = "Relations"
+item = "type"
+shape = "enum"
+hash = "sha256:18886560e5d7c7c5ee96c9381b6465e05b1bbbbb89888bf4fbc6dacabeb24881"
+doc_hash = "sha256:aef3199bd6c9313c8203ee81e93e53a278ff4c663ef61dd9a4f580f9f714f372"
+
+[[module."relation.rs".function]]
+id = "fn:c32b848507f9ae85"
+name = "one"
+qual = "Relations::one"
+hash = "sha256:82f3b80a3c90c3a2deee4265900eac12f0343ad7728641d5744636817d3ba925"
+doc_hash = "sha256:f2fa665f342c61d6eadb3dc384fed4a90082b9d75259f25ccb6c5ac5c9670076"
+
+[[module."relation.rs".function]]
+id = "fn:c5ccba1e50db62bb"
+name = "records"
+qual = "Relations::records"
+hash = "sha256:586a37fe08218eef1761706f1699f1f0a9ffe9a1edea0cee21c3f5635123b1f5"
+doc_hash = "sha256:a338b2e584a8b19467b32009858e008612b801fb51889fe19fbae58fe025e439"
+
+[[module."relation.rs".function]]
+id = "fn:feae70c3107a98fa"
+name = "records_mut"
+qual = "Relations::records_mut"
+hash = "sha256:aed09f3fc3edbf414f527e25841572e9568ff0fd6c5cc2cd31cbbffcec4aeaee"
+doc_hash = "sha256:860252286647081df2908ca168bcb3e7be96c0d5c879b0bcfa6b8d317de8e154"
+
+[[module."relation.rs".function]]
+id = "fn:7a5368e46f88c0ff"
+name = "part_of_is_additive_and_old_relations_load_unchanged"
+qual = "part_of_is_additive_and_old_relations_load_unchanged"
+hash = "sha256:88d5f03ff0e372017a2d9b7c5a74286f7cfd8bf5a20344ecb68ee9e7b61b964c"
+doc_hash = "sha256:f493055de2d2d16f81b61901960f7aef40664bcb2ce8dcca3a090b73abcb3847"
+test = true
+
+[module."scan.rs"]
+path = "crate::artifact::scan"
+
+[[module."scan.rs".function]]
+id = "fn:248f7c2aa79fe2c8"
+name = "has_kovan_table"
+qual = "has_kovan_table"
+hash = "sha256:2e7f4a4f8ec0ff9d543514765c46b80b8e213973e136010120b41a7be3f3996a"
+doc_hash = "sha256:bea1d39f739d42a5d5cce96e5eebe28b6d92ebfd4898ded67f95d1420aab7307"
+
+[[module."scan.rs".function]]
+id = "fn:75acd8df822292fb"
+name = "has_kovan_table_is_structural"
+qual = "has_kovan_table_is_structural"
+hash = "sha256:636058d7856176690cb6a9fd5123046b2c3224b6b9da9d20016681c7e318d1f3"
+doc_hash = "sha256:b04a4e81d50f22010d1824c57fe17207afeca227bd0a626c8d1d7002c590be08"
+test = true
+
+[[module."scan.rs".function]]
+id = "fn:e09aec120ede4643"
+name = "scan_blocks"
+qual = "scan_blocks"
+hash = "sha256:4fb07c9f2e4901236f17b7e06c67a1a18ed618921cc27b41a616719a8aed5016"
+doc_hash = "sha256:b102bbca13dfe6a7bd924ab4085e275b100a5fe9cb1861e468db21fe93b811e4"
+
+[[module."scan.rs".function]]
+id = "fn:bfb035e10303f5b0"
+name = "scan_blocks_with"
+qual = "scan_blocks_with"
+hash = "sha256:905faff27934d61484ff48692df26e1782517cfd518d035efc60b5281a8ab98b"
+doc_hash = "sha256:030e67599eb8c8bfbc4357af656dcb6151d1737effcea95ae1d23143d0f14f67"
+
+[test_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
+    "#13",
+    "#14",
+    "#15",
+    "#16",
+    "#17",
+    "#18",
+    "#19",
+    "#20",
+    "#21",
+    "#22",
+    "#23",
+    "#24",
+    "#25",
+    "#26",
+    "#27",
+    "#28",
+    "#29",
+    "#30",
+    "#31",
+    "#32",
+    "#33",
+    "#34",
+    "#35",
+    "#36",
+    "#37",
+]
+failed = []
+
+[targeted_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "targeted"
+passed = []
+failed = []

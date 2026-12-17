@@ -350,7 +350,7 @@ fn model() -> (Geometry, Vec<Material>) {
                 atom_density: 2.4984e-3,
             },
         ],
-        temperature: TEMP,
+        temperature_kelvin: TEMP,
     }];
     (geom, mats)
 }

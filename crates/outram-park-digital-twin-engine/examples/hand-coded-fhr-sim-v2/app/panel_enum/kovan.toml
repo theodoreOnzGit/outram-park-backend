@@ -1,0 +1,30 @@
+schema_version = 1
+kind = "code_folder"
+crate = "outram-park-digital-twin-engine"
+dir = "crates/outram-park-digital-twin-engine/examples/hand-coded-fhr-sim-v2/app/panel_enum"
+
+[module."mod.rs"]
+path = "example:hand-coded-fhr-sim-v2::app::panel_enum"
+
+[[module."mod.rs".function]]
+id = "fn:c4f035e29f00624b"
+name = "Panel"
+qual = "Panel"
+item = "type"
+shape = "enum"
+hash = "sha256:19959dec2d0d0c021b7b23d81a9744fd92b254f0eec9ab52e7be4e5dbcc34d89"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[test_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "full"
+passed = []
+failed = []
+
+[targeted_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "targeted"
+passed = []
+failed = []

@@ -40,6 +40,8 @@
 //!   the `kopitiam-syntax` line lexer; no language server.
 //! - [`data`]: background loading into `Arc<RwLock<_>>` shared state.
 //! - [`platform`]: clock, URL hash, browser differences.
+//! - [`library`]: a research library opened from a desktop-exported ZIP
+//!   (#2133), checked and listed by `kovan-core`; read-only.
 //! - `ui` (not on Android): the egui UI, [`ui::CodeReview`].
 //!
 //! The data and layout types come from `kovan-common` (`code_map`,
@@ -50,6 +52,7 @@
 #![forbid(unsafe_code)]
 
 pub mod data;
+pub mod library;
 pub mod model;
 pub mod platform;
 pub mod search;

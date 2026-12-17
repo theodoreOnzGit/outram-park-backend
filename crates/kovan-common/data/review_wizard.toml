@@ -80,7 +80,7 @@
 #
 # Sources: ONLY the clauses recorded on #769 (research agent, 2026-10-07; every
 # cited page was read). `document` is the kovan standard-corpus id
-# (crates/kovan/src/corpus.rs), checked by kovan's tests/review_wizard_sources.rs.
+# (crates/kovan-notes/src/corpus.rs), checked by kovan's tests/review_wizard_sources.rs.
 # `quote` is filled only where #769 records quoted wording. A question or
 # option that rests on a workspace rule names it in `workspace_rule` instead of
 # a citation.

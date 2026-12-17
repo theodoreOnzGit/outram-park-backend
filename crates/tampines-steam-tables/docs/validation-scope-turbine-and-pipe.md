@@ -286,8 +286,11 @@ covers the saturation line but not the region-by-region verification tables.
 ## 6. Open-source libraries that already model this
 
 Asked directly: **yes for the model structure, no for the validation data.**
-No open library ships a ready-made digitised validation-data set for these
-cases; what exists is reference *implementations* and reference *papers*.
+~~No open library ships a ready-made digitised validation-data set for these
+cases; what exists is reference *implementations* and reference *papers*.~~
+**CORRECTED 2026-12-02** (§6.3): TurboFlow ships digitised measured data from
+NASA's Kofskey cold-air turbine tests, beside a mean-line stage model. It is
+air, not steam, so the steam-specific cases in §3 still have no open dataset.
 
 | Library | What it has | Licence | Position for us |
 |---|---|---|---|
@@ -356,6 +359,49 @@ conditions, and the disclaimer; and not use the names of the copyright
 holder or contributors (ClaRa, TLK-Thermo, XRG Simulation) to endorse or
 promote our derived work. That maps directly onto the workspace attribution
 header block required by `RESEARCH_INTEGRITY_AND_PROVENANCE.md`.
+
+### 6.3 Mean-line stage codes, for gh:#164–#166 (survey 2026-12-02)
+
+§6's table covers Stodola-type lumped turbines. gh:#164–#166 need what it
+does not: a **stage-by-stage mean-line model with geometry-derived loss and
+deviation, and a flow area per cascade**. Surveyed by cloning each repository
+and reading its licence file and code (not from search snippets). The commits
+read are listed so the reading can be repeated.
+
+| Code | What it has | Licence (read from the repo) | Position for us |
+|---|---|---|---|
+| **TurboFlow** (`turbo-sim/TurboFlow`, DTU; read at `cd4b28b`, 2026-11-05) | Python mean-line axial turbine: per-cascade geometry (hub and tip radii at inlet and outlet, pitch, chord, stagger, **throat opening**, edge and clearance data); loss models Kacker–Okapuu, Benner, Moustapha (`axial_turbine/loss_model_*.py`); deviation models Aungier, Ainley–Mathieson, zero deviation (`deviation_model.py`); choking criteria; multistage; on- and off-design performance maps; fluid properties through CoolProp, so any CoolProp fluid including water | **MIT** (`LICENSE.md`, © 2024 Anderson, Agromayor, Haglind, Nord) | **The port candidate.** MIT is compatible with this AGPL workspace, so keep the notice. It answers gh:#165 (exit angle from the throat opening, deviation and loss from geometry) and gh:#166 (flow area per cascade from hub and tip radii). Its CoolProp calls map onto `outram-park-fork-coolprop`, which has both `air.rs` and water. Method paper: Anderson et al. (2024), *J. Turbomach.* 147, 041002, doi:10.1115/1.4066741 |
+| — its validation data | `validation_cases/axial_turbine/`: one-stage and two-stage cold-air turbines with **measured** performance maps in raw and interpolated form, plus a literature workbook of eleven more machines. Sources: Kofskey & Nusbaum, NASA-TN-D-6967 (1972, ntrs 19720024422); Kofskey, Roelke & Haas, NASA-TN-D-7625 (1974, ntrs 19740018139); Kofskey et al., E-7776 (1974, ntrs 19740019165) | NASA technical notes, public; the digitisation ships under the repo's MIT licence | A **validation** gate, from experiment, independent of TurboFlow's own output. It is **air**, not steam: it validates the mean-line stage physics, not the wet-steam or HEM side |
+| **TRANSFORM** (`ORNL-Modelica/TRANSFORM-Library`; read at `4550e3b`) | `Fluid/Machines/SteamTurbine.mo`: Stodola's ellipse law, "infinite stages per unit", constant isentropic efficiency, with an optional **Baumann** wetness degradation, `eta = eta_nom (1 - a (1 - x))`. Also `MultiStageTurbine.mo` and `SteamTurbineStodolaTests` | **Apache-2.0** (`LICENSE.txt`) | A second permissive Stodola + Baumann reference beside ClaRa (§6.1). Useful for the `expand_to` + Baumann item (§7), not for stage geometry |
+| **NASA Turbo-Design** (`nasa/turbo-design`; read at `4be23d1`) | Python radial-equilibrium design with Kacker–Okapuu, Ainley–Mathieson, Craig–Cox and Traupel losses, fitted as B-spline surfaces | **NASA Open Source Agreement 1.3** (README; no `LICENSE` file) | **Do not port.** NOSA 1.3 is not GPL-compatible. Read for ideas only, as for ThermoPower |
+| ThermoPower, ClaRa | §6 above | ML2; BSD-3 | unchanged |
+
+**Steam data.** No open, measured stage-by-stage **steam** turbine dataset was
+found. The UCT theses found in the search model steam turbine trains in
+Flownex, which is commercial. §3.1 (Spencer–Cotton–Cannon) and §3.2 (AP1000)
+remain the steam gates.
+
+**What an agentic V&V of a TurboFlow port would rest on.** Two independent
+checks:
+1. **Code-to-code against TurboFlow itself, run unmodified** at the pinned
+   commit in an external harness (the `dev/strato_reference/` pattern,
+   gh:#1800). Compare function by function: geometry, each loss model, each
+   deviation model, the velocity triangles at fixed inputs, then the
+   converged stage solve. The workspace bar is 1e-9 relative, with
+   bit-identity preferred. Fluid properties differ by construction (Python
+   CoolProp against our fork), so they are compared and reported as their
+   own layer first.
+2. **Validation against the Kofskey measurements**: mass flow, efficiency and
+   exit angle over the published maps. Write the predictions before the run,
+   and record the disagreement rather than fitting anything to it.
+
+Not decided here (maintainer): whether TurboFlow's cascade model replaces or
+sits beside `mean_flow_stages` (impulse plus reaction, gh:#164). Its loss
+coefficients are a different closure from that model's lift and drag inputs.
+No function in `steam_turbine_equations/` or `mean_flow_stages/` carries a
+kovan review stamp (both `review.md` files hold no `kind = "review"` block,
+checked 2026-12-02), so neither route is blocked by the closed-to-modification
+rule.
 
 ### 6.2 Where ported code goes (maintainer direction, 2026-08-04)
 

@@ -3,6 +3,11 @@
 //! replacing the previous default of launching straight into the PDF
 //! reader.
 //!
+//! **CHANGED 2026-12-16 (#2103):** the "Recent Kovan folders" list is no
+//! longer shown (deprecated, "too much info"); the screen keeps the folder
+//! open now, Open, Create and Set up repositories. The recent-roots file
+//! below is still written and read, for reopening the last folder.
+//!
 //! This module owns no [`egui_file_dialog::FileDialog`] of its own —
 //! [`super::DigitiseApp`] already has one shared instance (see
 //! `FileDialogTarget`) — so [`HomeState::ui`] returns a [`HomeAction`] when
@@ -79,6 +84,20 @@ fn push_recent(roots: &mut Vec<PathBuf>, path: PathBuf) {
     save_recent_roots(roots);
 }
 
+/// What reopening the last library at launch found (GitHub #2090).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Reopen {
+    /// No library has been opened before: Home shows as usual.
+    NoRecent,
+    /// The most recent library's folder is gone: Home says so.
+    Missing(PathBuf),
+    /// The folder is there but is no longer a Kovan folder: Home shows the
+    /// error [`HomeState::open_dir`] set.
+    NotARoot(PathBuf),
+    /// The library is open.
+    Opened(PathBuf),
+}
+
 /// A directory the "Open"/"Create" pickers just returned — the caller
 /// (`DigitiseApp`) should call [`HomeState::open_dir`] or
 /// [`HomeState::begin_create`] with it, matching which dialog was open.
@@ -148,10 +167,47 @@ impl HomeState {
         match KovanRoot::discover(dir) {
             Ok(root) => {
                 push_recent(&mut self.recent_roots, root.path().to_path_buf());
-                self.set_status(format!("opened {}", root.path().display()));
+                // Finish or undo a save a crash interrupted (Flow 4,
+                // `research_store::recover`) before anything reads the
+                // library.
+                match crate::research_store::recover(&root) {
+                    Ok(reports) => match crate::research_store::describe_recovery(&reports) {
+                        Some(line) => {
+                            self.set_status(format!("opened {}: {line}", root.path().display()))
+                        }
+                        None => self.set_status(format!("opened {}", root.path().display())),
+                    },
+                    Err(e) => self.set_error(format!(
+                        "opened {}, but could not check for an interrupted save: {e:?}",
+                        root.path().display()
+                    )),
+                }
                 self.root = Some(root);
             }
             Err(e) => self.set_error(format!("not a Kovan folder: {e}")),
+        }
+    }
+
+    /// Reopen the most recent library (the head of `recent_roots.toml`),
+    /// as the app does at launch when no `--root` is given (GitHub #2090).
+    /// A folder that no longer exists leaves Home showing with a one-line
+    /// notice, and stays in the list so the user can see which it was.
+    pub fn reopen_last(&mut self) -> Reopen {
+        let dir = match self.recent_roots.first() {
+            Some(dir) => dir.clone(),
+            None => return Reopen::NoRecent,
+        };
+        if !dir.is_dir() {
+            self.set_error(format!(
+                "The last Kovan folder, {}, no longer exists. Pick or open another below.",
+                dir.display()
+            ));
+            return Reopen::Missing(dir);
+        }
+        self.open_dir(&dir);
+        match &self.root {
+            Some(_) => Reopen::Opened(dir),
+            None => Reopen::NotARoot(dir),
         }
     }
 
@@ -244,21 +300,20 @@ impl HomeState {
                 ui.add_space(20.0);
             }
 
-            ui.label("Recent Kovan folders");
-            ui.add_space(6.0);
-            if self.recent_roots.is_empty() {
-                ui.weak("(none yet)");
-            } else {
-                let mut to_open = None;
-                for path in &self.recent_roots {
-                    if ui.button(path.display().to_string()).clicked() {
-                        to_open = Some(path.clone());
-                    }
-                }
-                if let Some(path) = to_open {
-                    self.open_dir(&path);
-                }
+            // #2090: the library open now, and how the choice persists, so
+            // this screen reads as the place to change it.
+            if let Some(root) = &self.root {
+                ui.label(format!("Open now: {}", root.path().display()));
+                ui.weak(
+                    "Kovan reopens the most recent folder when it starts. \
+                     Open another below to switch.",
+                );
+                ui.add_space(14.0);
             }
+            // ~~"Recent Kovan folders" list~~ DEPRECATED 2026-12-16 (#2103,
+            // maintainer: "Deprecate the recent lib list, too much info"):
+            // the list is no longer drawn. `recent_roots` is still kept,
+            // since reopening the last folder at start-up reads it.
 
             ui.add_space(24.0);
             ui.horizontal(|ui| {
@@ -286,8 +341,43 @@ impl HomeState {
 }
 
 #[cfg(test)]
+impl HomeState {
+    /// A Home screen whose recent list is `roots`, for the launch tests
+    /// (tests never read the user's real `recent_roots.toml`).
+    pub(crate) fn with_recent(roots: Vec<PathBuf>) -> Self {
+        Self { recent_roots: roots, ..Self::default() }
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
+
+    /// #2090: launch reopens the most recent library; a missing folder
+    /// leaves Home with a notice, and no history leaves Home quiet.
+    #[test]
+    fn the_last_library_reopens_and_a_missing_one_falls_back_to_home() {
+        let dir = tempfile::tempdir().unwrap();
+        KovanRoot::create(dir.path(), RootConfig::new("lib", "Lib"), false).unwrap();
+
+        let mut home = HomeState::with_recent(vec![dir.path().to_path_buf()]);
+        assert_eq!(home.reopen_last(), Reopen::Opened(dir.path().to_path_buf()));
+        assert_eq!(home.root().unwrap().path(), dir.path());
+
+        let gone = dir.path().join("moved-away");
+        let mut home = HomeState::with_recent(vec![gone.clone()]);
+        assert_eq!(home.reopen_last(), Reopen::Missing(gone.clone()));
+        assert!(home.root().is_none());
+        assert!(home.message.contains("no longer exists"), "{}", home.message);
+        assert_eq!(home.recent_roots, vec![gone]);
+
+        let plain = tempfile::tempdir().unwrap();
+        let mut home = HomeState::with_recent(vec![plain.path().to_path_buf()]);
+        assert_eq!(home.reopen_last(), Reopen::NotARoot(plain.path().to_path_buf()));
+        assert!(home.message_is_error);
+
+        assert_eq!(HomeState::with_recent(Vec::new()).reopen_last(), Reopen::NoRecent);
+    }
 
     #[test]
     fn open_dir_discovers_a_root_from_a_nested_path() {
@@ -300,6 +390,36 @@ mod tests {
 
         assert!(!home.message_is_error, "{}", home.message);
         assert_eq!(home.root().unwrap().path(), dir.path());
+    }
+
+    /// Opening a library finishes or undoes a save a crash interrupted
+    /// (Flow 4) and says so on the status line.
+    #[test]
+    fn open_dir_recovers_an_interrupted_save() {
+        use kovan_core::document::Revision;
+        let dir = tempfile::tempdir().unwrap();
+        let root = KovanRoot::create(dir.path(), RootConfig::new("lib", "Lib"), false).unwrap();
+        std::fs::write(root.mindmap_markdown(), "old").unwrap();
+        let pending = crate::research_store::pending_dir(&root);
+        std::fs::create_dir_all(&pending).unwrap();
+        std::fs::write(
+            pending.join("j.toml"),
+            format!(
+                "format = 1\n[[entry]]\npath = \"mindmap.md\"\ntemp = \"mindmap.md.kovan-tmp\"\n\
+                 before = \"{}\"\nnew = \"{}\"\n",
+                Revision::of(b"old"),
+                Revision::of(b"new")
+            ),
+        )
+        .unwrap();
+
+        let mut home = HomeState::default();
+        home.open_dir(dir.path());
+
+        assert!(!home.message_is_error, "{}", home.message);
+        assert!(home.message.contains("undid an interrupted save"), "{}", home.message);
+        assert_eq!(std::fs::read_to_string(root.mindmap_markdown()).unwrap(), "old");
+        assert!(!pending.join("j.toml").exists());
     }
 
     #[test]

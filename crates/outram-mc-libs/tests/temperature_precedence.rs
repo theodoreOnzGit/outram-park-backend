@@ -142,7 +142,7 @@ fn model(cell_t: f64, mat_t: f64) -> (Geometry, Vec<Material>) {
                 atom_density: 5.0e-3,
             },
         ],
-        temperature: mat_t,
+        temperature_kelvin: mat_t,
     }];
     (geom, mats)
 }

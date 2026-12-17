@@ -209,7 +209,7 @@ impl TallyDerivative {
             }
             DerivativeVariable::Temperature => {
                 let nuc = &nuclides[event_nuclide];
-                let t = material.temperature;
+                let t = material.temperature_kelvin;
                 let h = Self::TEMPERATURE_STEP_K;
                 let lo = nuc.xs_at_energy(e, t - h);
                 let hi = nuc.xs_at_energy(e, t + h);
@@ -278,7 +278,7 @@ impl TallyDerivative {
                 flux_deriv.value -= distance * material.macro_xs(e, nuclides).total / rho;
             }
             DerivativeVariable::NuclideDensity { nuclide_idx } => {
-                let sigma_t = nuclides[nuclide_idx].xs_at_energy(e, material.temperature).total;
+                let sigma_t = nuclides[nuclide_idx].xs_at_energy(e, material.temperature_kelvin).total;
                 flux_deriv.value -= distance * sigma_t;
             }
             DerivativeVariable::Temperature => {
@@ -447,7 +447,7 @@ mod tests {
                     atom_density: 1.0e-2,
                 },
             ],
-            temperature: 293.6,
+            temperature_kelvin: 293.6,
         }
     }
 
@@ -505,7 +505,7 @@ mod tests {
             id: 9,
             name: "void".into(),
             components: vec![],
-            temperature: 293.6,
+            temperature_kelvin: 293.6,
         };
         let mut f = FluxDerivative::default();
         let err = d
@@ -635,7 +635,7 @@ mod tests {
         let dn = TallyDerivative { material_idx: 3, variable: DerivativeVariable::NuclideDensity { nuclide_idx: 0 } };
         let mut h = FluxDerivative::default();
         dn.accumulate_along_track(&mut h, 3, &m, &nucs, 2.0, e).unwrap();
-        let st0 = nucs[0].xs_at_energy(e, m.temperature).total;
+        let st0 = nucs[0].xs_at_energy(e, m.temperature_kelvin).total;
         assert!((h.value + 2.0 * st0).abs() < 1e-12 * st0.abs().max(1.0));
         // Temperature: refused, not zero.
         let dt = TallyDerivative { material_idx: 3, variable: DerivativeVariable::Temperature };

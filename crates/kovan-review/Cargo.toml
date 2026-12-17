@@ -1,0 +1,79 @@
+[package]
+name = "kovan-review"
+description = "KOVAN-REVIEW: the code review and analysis layer of the kovan family: signed review stamps, the workspace call graph and its index, SCIP, the code map, code walks and the Code Review data. Moved from kovan (GitHub #2098)."
+version = "0.0.1"
+edition.workspace = true
+license = "AGPL-3.0-only"  # as every kovan crate since 2026-10-07 (kovan-common's NOTICE)
+authors.workspace = true
+homepage.workspace = true
+repository.workspace = true
+readme = "README.md"
+categories.workspace = true
+
+# Where this crate sits in kovan's code map (key: kovan-common's Cargo.toml).
+[package.metadata.kovan]
+row = 2
+topic = "knowledge-management"
+maturity = 1
+
+[features]
+# `no_std` in form only (#2098, as kovan-notes): every module reads files or
+# git, or runs rust-analyzer, so all of them, and every dependency, are
+# behind `std`. Without it the crate is empty; the portable layer is
+# kovan-core.
+default = ["std"]
+std = [
+    "dep:kovan-notes", "dep:kovan-core", "dep:kovan-common", "dep:kovan-discovery",
+    "dep:kovan-literature", "dep:kopitiam-semantic", "dep:syn",
+    "dep:zeroize", "dep:clap", "dep:serde_json", "dep:which", "dep:dunce",
+    "dep:directories", "dep:toml", "dep:serde", "dep:sha2", "dep:zip",
+    "dep:libc",
+]
+# Fetching the derived kovan.toml cache bundle over the network (GitHub
+# #1779), as kovan's `lookup-net` feature, which enables this one.
+lookup-net = ["std", "dep:ureq"]
+# Test-only behaviour for the tests of a crate that depends on this one
+# (kovan's): the stamping test hooks (`forget_everything`, `wait`,
+# `GitBatch::new`, …), local file-path Git remotes for submodules, and the
+# in-process Code Review build. `cfg(test)` covers this crate's own tests but
+# is off when kovan's tests build it. Only dev-dependencies enable it; never
+# a normal build.
+test-support = ["std", "kovan-notes/test-support", "dep:tempfile"]
+
+[dependencies]
+kovan-notes = { workspace = true, optional = true }
+# The one ZIP entry-name check (`kovan_core::interop::safe_entry_name`, #2123).
+kovan-core = { workspace = true, optional = true }
+kovan-common = { workspace = true, optional = true }
+kovan-discovery = { workspace = true, optional = true }
+kovan-literature = { workspace = true, optional = true }
+# rust-analyzer sessions for the code walk (see kovan's Cargo.toml).
+kopitiam-semantic = { workspace = true, optional = true }
+syn = { workspace = true, optional = true, features = ["full", "parsing", "printing", "clone-impls"] }
+zeroize = { workspace = true, optional = true }
+clap = { workspace = true, optional = true }
+serde_json = { workspace = true, optional = true }
+which = { workspace = true, optional = true }
+dunce = { workspace = true, optional = true }
+directories = { workspace = true, optional = true }
+toml = { workspace = true, optional = true }
+serde = { workspace = true, optional = true }
+sha2 = { workspace = true, optional = true }
+# The derived kovan.toml cache bundle (GitHub #1779): pure-Rust deflate.
+zip = { workspace = true, optional = true }
+# Only for `test-support`: the shared test fixtures make temporary repositories.
+tempfile = { workspace = true, optional = true }
+
+# Off Android, as in kovan: rustls's `ring` needs the NDK's clang.
+[target.'cfg(not(target_os = "android"))'.dependencies]
+ureq = { workspace = true, optional = true }
+
+# `rust-analyzer scip` gets a 64 MB main-thread stack: on unix through
+# `setrlimit(RLIMIT_STACK)` before exec (`src/commands/scip_stack.rs`).
+[target.'cfg(unix)'.dependencies]
+libc = { workspace = true, optional = true }
+
+[dev-dependencies]
+kovan-notes = { workspace = true, features = ["test-support"] }
+lopdf.workspace = true
+tempfile.workspace = true

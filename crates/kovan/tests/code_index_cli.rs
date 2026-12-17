@@ -5,9 +5,18 @@
 //! **Methodology.**
 //!
 //! 1. **No rust-analyzer** (`PATH` holding only `git` and `cargo`):
-//!    `kovan-cli index` fails with the typed "rust-analyzer is not
-//!    installed" error and writes nothing.
-//! 2. **Full run** (`rust-analyzer scip` once): one `kovan.toml` per folder
+//!    `kovan-cli index --semantic` fails with the typed "rust-analyzer is
+//!    not installed" error and writes nothing. ~~(`kovan-cli index` did,
+//!    before the structural default.)~~
+//!
+//!    Step 1b (CHANGED 2026-12-07, GitHub #2065), **the structural
+//!    default**: plain `kovan-cli index`, still without rust-analyzer,
+//!    succeeds; `twice`'s callees are `leaf` (same file) and
+//!    `util::helper` (module path), found by the syn resolver; no
+//!    `kovan_links.json` is written (it comes only from the semantic index);
+//!    the provenance marker says `syn`. The files are then removed, so step
+//!    2 starts as before.
+//! 2. **Full run** (`rust-analyzer scip` once, `--semantic`): one `kovan.toml` per folder
 //!    with `.rs` files (`src/`, `tests/`), `kovan_links.json` at the crate
 //!    root that parses and answers go-to-definition for a call in `lib.rs`.
 //! 3. **Deterministic**: a second run from the same index writes nothing and
@@ -29,7 +38,8 @@
 //! 5. **Refresh without rust-analyzer**: `twice` edited; `index --refresh`
 //!    under the stripped `PATH` marks it `index_out_of_date` and keeps
 //!    `leaf` as it was, and the plain `index` still refuses, leaving the
-//!    refreshed files as they are.
+//!    refreshed files as they are (`--semantic`: the structural default
+//!    would run without it).
 //!
 //! **Gate.** Steps 2-5 need `rust-analyzer` and `git`; without them the test
 //! prints why and checks step 1 only.
@@ -148,13 +158,32 @@ fn index_builds_heals_and_refreshes_without_rust_analyzer() {
     let root_s = root.to_str().unwrap().to_string();
     let bare = stripped_path(tmp.path());
 
-    // 1. No rust-analyzer: typed error, nothing written.
-    let out = kovan(&["index", "--workspace", &root_s], Some(&bare));
+    // 1. No rust-analyzer: the semantic index is a typed error, nothing
+    // written.
+    let out = kovan(&["index", "--workspace", &root_s, "--semantic"], Some(&bare));
     assert!(!out.status.success());
     let err = String::from_utf8_lossy(&out.stderr);
     assert!(err.contains("rust-analyzer is not installed"), "{err}");
     assert!(err.contains("--refresh"), "{err}");
     assert!(!root.join("crates/kern/src/kovan.toml").exists());
+
+    // 1b. The structural default (#2065): no rust-analyzer needed.
+    let out = kovan(&["index", "--workspace", &root_s], Some(&bare));
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let fi = kovan_common::code_index::derived::load(&root, &read(&root, "crates/kern/src/kovan.toml")).unwrap();
+    let twice = function(&fi, "lib.rs", "twice");
+    let want = [function(&fi, "lib.rs", "leaf").id.clone(), function(&fi, "util.rs", "helper").id.clone()];
+    for w in &want {
+        assert!(twice.callees.contains(w), "{w} in {:?}", twice.callees);
+    }
+    assert!(!twice.index_out_of_date);
+    assert!(!root.join("crates/kern/kovan_links.json").exists());
+    let backend = std::fs::read_to_string(root.join("target/kovan/derived/index-backend.json")).unwrap();
+    assert!(backend.contains("\"backend\": \"syn\""), "{backend}");
+    for f in ["crates/kern/src/kovan.toml", "crates/kern/tests/kovan.toml"] {
+        let _ = std::fs::remove_file(root.join(f));
+    }
+    let _ = std::fs::remove_dir_all(root.join("target/kovan"));
 
     if !support::rust_analyzer_runs() || which::which("git").is_err() {
         eprintln!("SKIPPED steps 2-5: rust-analyzer or git is not on PATH");
@@ -171,7 +200,7 @@ fn index_builds_heals_and_refreshes_without_rust_analyzer() {
     git(&root, &["commit", "-q", "-m", "fixture"]);
 
     // 2. Full run.
-    let out = kovan(&["index", "--workspace", &root_s], None);
+    let out = kovan(&["index", "--workspace", &root_s, "--semantic"], None);
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     // The tracked file holds no derived fields (GitHub #1777); the whole
     // index is the tracked file merged with target/kovan/derived.
@@ -257,7 +286,7 @@ fn index_builds_heals_and_refreshes_without_rust_analyzer() {
     assert_ne!(t2.hash, twice.hash);
     assert_eq!(function(&refreshed, "lib.rs", "leaf"), leaf);
     let before = read(&root, "crates/kern/src/kovan.toml");
-    let out = kovan(&["index", "--workspace", &root_s], Some(&bare));
+    let out = kovan(&["index", "--workspace", &root_s, "--semantic"], Some(&bare));
     assert!(!out.status.success());
     assert_eq!(read(&root, "crates/kern/src/kovan.toml"), before);
 }

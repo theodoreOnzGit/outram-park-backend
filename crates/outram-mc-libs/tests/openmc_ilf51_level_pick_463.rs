@@ -129,10 +129,16 @@ fn two_level_nuclide() -> Nuclide {
         total_nu: None,
         urr: vec![],
     };
-    let p = std::env::temp_dir().join("lev2_from_hdf5_463.h5");
+    // Each call writes its own file: the tests of this binary run in
+    // parallel, and a shared name let one test delete the file while
+    // another read it (full tests run 50031580109, 2026-12-17).
+    let dir = match tempfile::tempdir() {
+        Ok(d) => d,
+        Err(e) => panic!("the HDF5 round trip needs a temporary folder: {e}"),
+    };
+    let p = dir.path().join("lev2_from_hdf5_463.h5");
     write_nuclide(&p, &data).expect("write");
     let read = read_nuclide(&p).expect("read");
-    let _ = std::fs::remove_file(&p);
     Nuclide::from_hdf5(&read, "Lev2").expect("from_hdf5")
 }
 

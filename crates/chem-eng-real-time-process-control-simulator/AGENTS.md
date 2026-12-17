@@ -52,7 +52,7 @@ controllers (PID and friends) intended to run inside time-stepping simulators.
 Within the suite it supplies the **PID controllers** used by the TUAS natural-
 circulation loops and the FHR educational simulators.
 
-**License: ~~GPL-3.0-only~~ **AGPL-3.0-only**, as a combined work** (relicensed again 2026-10-20, gh:#973: `z_domain` stays GPL-3.0-or-later, `LICENSE.GPL-3.0` ships beside `LICENSE`; see `docs/relicensing-agpl-2026-10-20.md`) — relicensed from Apache-2.0 on 2026-08-11 by
+**License: ~~GPL-3.0-only~~ **AGPL-3.0-only**, as a combined work** (relicensed again 2026-10-20, gh:#973: `z_domain` stays GPL-3.0-or-later (since 2026-12-14 the port itself lives in `petir::transfer_fn`, and this crate's `z_domain` files are wrappers that keep their headers, gh:#2082), `LICENSE.GPL-3.0` ships beside `LICENSE`; see `docs/relicensing-agpl-2026-10-20.md`) — relicensed from Apache-2.0 on 2026-08-11 by
 explicit maintainer direction (sole copyright holder, verified from git
 history — see the crate `NOTICE`). The `Cargo.toml` now inherits
 `license.workspace = true` like the rest of the workspace. **Versions
@@ -60,7 +60,58 @@ published to crates.io before the relicense (0.0.1-0.1.1) remain Apache-2.0
 forever**; the relicense affects future versions only. Do not flip this
 back without the maintainer's explicit direction.
 
+## Legacy and agentic copies (HARD RULE, maintainer 2026-12-14, gh:#2082)
+
+Maintainer direction: "the process control crate should have a legacy module
+and an agentic module. PETIR can provide the new maths for the agentically
+developed controllers", "Do NOT change the API, but regroup/refactor the
+chem-eng crate internally to pub(crate) legacy and then pub(crate) agentic",
+"make mechanical no_std edits to chem eng v0.1.1", and "Do NOT regress
+versions".
+
+- **`src/lib/legacy/`** (`pub(crate) mod legacy`) is this crate as published
+  at **v0.1.1** (`7c6eb468e`, 2026-06-19), the pre-agentic code: alpha, beta
+  and stable. It is **ground truth with minimal agentic interference**. The
+  only edits are mechanical and listed in `legacy/mod.rs`: `crate::legacy::`
+  paths, the `no_std` glob and `#[cfg(feature = "std")]` on CSV writers,
+  `petir` `RatioExt`/`QuantityMath` where no_std `uom` lacks `sqrt`/`exp`,
+  every transcendental routed through PETIR (`r_exp`, `r_sin`, ...;
+  maintainer: "i'd rather use the PETIR calls"), so it is no_std + alloc and
+  passes petir's `no_platform_libm` gate with no exemption, a lint `allow`,
+  and the tier-status comments. **Do not fix, modernise or
+  reformat it.** Record a defect found there and fix it in the agentic copy.
+  The history-vector design it uses is the legacy design; the O(1) rule below
+  binds the agentic copy only.
+- **`src/lib/agentic/`** (`pub(crate) mod agentic`) is everything since
+  2026-08-11 (`a9f71f01e` onward). **The public API re-exports it**
+  (`pub use agentic::{alpha_nightly, beta_testing, stable}`), so every public
+  path is unchanged. Agentic work happens here.
+- **PETIR is the maths crate.** New maths for the agentic controllers goes in
+  `petir` (its `transfer_fn` module already holds the transfer-function and
+  `z_domain` maths, lifted from `beta_testing`) and this crate calls it. The
+  **PID controllers stay in this crate.** ~~Deduplicating the agentic transfer
+  functions onto PETIR is the next step on gh:#2082~~ **DONE 2026-12-14
+  (gh:#2082):** the agentic `stable_transfer_functions/*` blocks and
+  `beta_testing::z_domain` are same-named wrappers over
+  `petir::transfer_fn`, so the public API does not change. Each wrapper keeps
+  this crate's type name, signatures, derives and error type and maps PETIR's
+  errors (`stable_transfer_functions::from_petir`, `z_domain::from_petir`).
+  **Fix the maths in PETIR, not here.** `decaying_exponentials` and the
+  recurrence tests moved to PETIR; the controllers' step-cost tests stayed.
+- **The regression gate** is `src/lib/legacy_vs_agentic.rs`: legacy and
+  agentic blocks driven with the same input on fixed and irregular grids must
+  agree within `exp(-20)` normwise, the truncation v0.1.1 makes when it
+  retires a response. Measured 2026-12-14: 9.1e-16 to 1.04e-9 over 16 cases.
+- **Tier meaning** (maintainer, 2026-12-14), in both copies:
+  **`alpha_nightly` is unverified and unvalidated; `beta_testing` is
+  stabilised and validated.** Keep them separate.
+- **Do not change the crate version** for this structure, and never move it
+  backwards.
+
 ## Layout (`src/lib/`)
+
+Since 2026-12-14 the tiers below live under `src/lib/agentic/` (public, via
+re-export); the v0.1.1 copies of the same tiers live under `src/lib/legacy/`.
 
 API stability tiers (import from the tier you want):
 
@@ -86,7 +137,9 @@ twins**, differing only in the `use crate::<tier>::errors::…` import. If you
 change one, change the other in the same commit — `alpha_nightly` is the tier
 TUAS actually imports, so fixing only `beta_testing` leaves the real consumer
 broken, and vice versa. The one exception is `decaying_exponentials.rs`, which
-exists in `alpha_nightly` only.
+exists in `alpha_nightly` only. Since 2026-12-14 (gh:#2082) both tiers are
+thin wrappers over the one PETIR copy, so a numerical fix lands in PETIR and
+reaches both tiers at once; the twin rule still binds the wrappers.
 
 ## Transfer functions are O(1) recurrences — do not reintroduce a history vector
 
@@ -107,8 +160,10 @@ Control*, Wiley; Franklin, Powell and Workman; Ogata; Hochbruck and Ostermann,
 **Do not add edition numbers, years or page numbers to those citations** —
 none has been verified against a physical copy.
 
-Guardrails already in the tree, in
-`*/stable_transfer_functions/recurrence_tests.rs`:
+Guardrails already in the tree, in ~~`*/stable_transfer_functions/recurrence_tests.rs`~~
+`petir/src/transfer_fn/recurrence_tests.rs` since 2026-12-14 (gh:#2082; the
+controller-level step-cost tests stayed in this crate's
+`*/stable_transfer_functions/recurrence_tests.rs`):
 
 - each block's recurrence is checked against the closed-form analytic
   superposition (the `FirstOrderResponse` / `SecondOrderStableStepResponse` /

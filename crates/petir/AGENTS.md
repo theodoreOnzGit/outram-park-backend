@@ -152,8 +152,9 @@ all eight integrators (`integrators.py`), the special matrices
 `deplete` (`pool.py`) and IPF CRAM with substeps (`cram.py`). **Maintainer
 direction on gh:#950, 2026-10-17: "Integrators can go in PETIR", then "All
 math moved to petir"** (confirmed: depletion's math only, nothing else
-moves; OpenFOAM's matrices and Krylov solvers stay in
-`outram-foam-basic-lib`), and **"match upstream as much as possible, and flag
+moves; ~~OpenFOAM's matrices and Krylov solvers stay in
+`outram-foam-basic-lib`~~ **CORRECTED 2026-12-14:** that was #950's scope;
+OpenFOAM maths may now come here, see "The `openfoam` module" below), and **"match upstream as much as possible, and flag
 every simplification made for compute speed"**. That is the approval this
 section requires for a non-GSL source. CRAM and the dense matrix were
 **moved in** from `outram-mc-libs`, where they were first ported; the chain,
@@ -467,6 +468,36 @@ work as follows:
   `Xmax` for `Xmin` and always `egsFatal`; measured). The port follows the
   `initialize` methods; do not "restore" the constructors.
 
+### The `openfoam` module: OpenFOAM maths, one copy (2026-12-14)
+
+**Maintainer direction, gh:#2081, 2026-12-14:** "petir could have an
+openfoam module, for some openfoam maths to go there, the rule is to
+minimise duplication, and also allow other modules to use openfoam math
+modules. you can reexport openfoam math modules in outram-foam-basic-lib".
+That is the approval this section requires for OpenFOAM as a source.
+
+- **`src/openfoam/`** holds OpenFOAM routines that more than one crate needs.
+  The first is `scalar_matrices::solve_gaussian` (`Foam::solve`, ESI v2506
+  `scalarMatricesTemplates.C`, gh:#1439), also callable as
+  `SquareMatrix::solve_gaussian_openfoam`. `outram-foam-basic-lib` re-exports
+  the module as `openfoam_math`.
+- **`linalg::square_matrix` is now the only `SquareMatrix`** in the workspace.
+  `outram-foam-basic-lib`, `tuas_boussinesq_solver` and `teh-o-prke`
+  re-export it. It stopped being a verbatim lift (19 lifts became 18, in both
+  `tests/verbatim_provenance.rs` and `tests/no_panic_gate.rs`), so defects
+  are fixed here.
+- **Keep it bit-faithful.** `teh-o-prke/tests/genfoam_pointkinetics_vs_upstream.rs`
+  pins `solve_gaussian` 300/300 bit-identical against GeN-Foam. Do not
+  reorder its arithmetic.
+- **The finite-volume machinery stays in `outram-foam-basic-lib`**
+  (`ldu_matrix`, the Krylov solvers, fields, meshes). Move a routine here
+  only when a second crate needs it, and leave a re-export behind.
+- **Still duplicated (follow-up on gh:#2081):** the other OpenFOAM lifts
+  (`poly/{roots,linear_eqn,quadratic_eqn,cubic_eqn,polynomial}.rs`,
+  `specfunc/{erf_inv,inc_gamma,inv_inc_gamma}.rs`) still exist in both
+  crates, pinned by `tests/verbatim_provenance.rs`. Moving them here the same
+  way is the next step.
+
 ### The three lineages, and saying which one you are in
 
 Every module declares itself as **ported**, **lifted verbatim**, or
@@ -484,9 +515,12 @@ silently worse. That is the failure mode rule 2 prevents.
 
 ## Verbatim lifts: `tests/verbatim_provenance.rs` is not optional
 
-Files lifted from `outram-foam-basic-lib` and
-`chem-eng-real-time-process-control-simulator` must keep diffing clean against
-their sources. The test re-applies the documented `std` → `core`/`alloc`
+Files lifted from `outram-foam-basic-lib` ~~and
+`chem-eng-real-time-process-control-simulator`~~ must keep diffing clean against
+their sources. (**CHANGED 2026-12-14, gh:#2082:** `transfer_fn/` is PETIR's
+own now. chem-eng's agentic transfer functions and `z_domain` are same-named
+wrappers over it, so fix transfer-function maths here; `delay_access.rs`,
+`decaying_exponentials.rs` and `recurrence_tests.rs` arrived with that move.) The test re-applies the documented `std` → `core`/`alloc`
 substitutions and compares substantive lines.
 
 - **Do not "improve" a lifted file.** Fix the bug upstream and re-lift, so both
@@ -784,8 +818,8 @@ back **bit-identical throughout** — every iterate of every root finder and
 minimiser, every interpolated value, every RKF45 step and its error estimate.
 The full table is in [`docs/verification-summary.md`](docs/verification-summary.md).
 
-The 19 verbatim lifts are a separate lineage entirely (OpenFOAM via
-`outram-foam-basic-lib`, GNU Octave via `chem-eng`), pinned by
+The ~~19~~ ~~18~~ 8 verbatim lifts (19 until 2026-12-14, gh:#2081; 18 until the ten chem-eng `transfer_fn` lifts became PETIR's own the same day, gh:#2082) are a separate lineage entirely (OpenFOAM via
+`outram-foam-basic-lib`; ~~GNU Octave via `chem-eng`~~ the GNU Octave `transfer_fn` files are no longer lifts), pinned by
 `tests/verbatim_provenance.rs` rather than by any GSL comparison.
 
 ### Why a consumer should reach for `real::Real` — a measured case

@@ -54,7 +54,7 @@ pub fn materials() -> Vec<Material> {
     let m = |id: i32, name: &str, comps: Vec<(usize, f64)>| Material {
         id,
         name: name.into(),
-        temperature: TEMP_K,
+        temperature_kelvin: TEMP_K,
         components: comps
             .into_iter()
             .map(|(nuclide_idx, atom_density)| NuclideComponent {

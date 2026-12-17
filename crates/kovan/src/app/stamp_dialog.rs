@@ -361,6 +361,17 @@ fn wizard(ui: &mut egui::Ui, f: &mut StampFlow) {
             ),
         );
     }
+    // Structural callees (GitHub #2065): recorded as the default index
+    // found them, not compiler-verified.
+    if let Some(g) = &w.ctx.callees_from {
+        ui.colored_label(
+            ui.visuals().warn_fg_color,
+            "Callees found structurally (syn), not compiler-verified: this stamp is signed as usual; a later \
+             compiler-aware index (\"Index fresh\" with Compiler or Semantic) that resolves them differently will \
+             show it as changed.",
+        )
+        .on_hover_text(g);
+    }
     ui.add_space(4.0);
     questions(ui, w);
     ui.separator();
@@ -620,7 +631,7 @@ fn questions(ui: &mut egui::Ui, w: &mut WizardForm) {
                 .id_salt(("stamp-q-src", &q.key))
                 .show(ui, |ui| {
                     if let Some(r) = &q.workspace_rule {
-                        ui.small(format!("Workspace rule: {r}"));
+                        ui.label(super::theme::supporting(format!("Workspace rule: {r}")));
                     }
                     for s in &q.sources {
                         let mut line = s.document.clone();
@@ -630,11 +641,9 @@ fn questions(ui: &mut egui::Ui, w: &mut WizardForm) {
                         if let Some(p) = &s.page {
                             line.push_str(&format!(", p. {p}"));
                         }
-                        ui.small(line);
+                        ui.label(super::theme::supporting(line));
                         if let Some(qt) = &s.quote {
-                            ui.small(
-                                RichText::new(format!("\u{201c}{}\u{201d}", qt.trim())).italics(),
-                            );
+                            ui.label(super::theme::supporting(format!("\u{201c}{}\u{201d}", qt.trim())).italics());
                         }
                     }
                 });

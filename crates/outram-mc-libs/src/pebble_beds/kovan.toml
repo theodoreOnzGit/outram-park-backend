@@ -3,6 +3,12 @@ kind = "code_folder"
 crate = "outram-mc-libs"
 dir = "crates/outram-mc-libs/src/pebble_beds"
 test_ids = [
+    "crates/dhoby-ghaut/examples/delta_tracking_web/tests.rs::a_traced_neutron_lays_out_and_steps",
+    "crates/dhoby-ghaut/examples/delta_tracking_web/tests.rs::both_panes_run_the_same_neutron_from_the_same_variate",
+    "crates/dhoby-ghaut/examples/delta_tracking_web/tests.rs::run_many_streams_every_method_in_turn",
+    "crates/dhoby-ghaut/examples/delta_tracking_web/tests.rs::the_engine_thread_loads_traces_and_runs",
+    "crates/dhoby-ghaut/src/mc_demo/htr10/core/random_bed.rs::a_handed_over_pour_builds_as_the_baked_bed",
+    "crates/dhoby-ghaut/src/mc_demo/htr10/mod.rs::the_pooled_kinf_is_run_keff_delta_par_in_bit_for_bit",
     "crates/dhoby-ghaut/tests/gpu_csg_parity.rs::dem_bed_views_gpu_match_cpu",
     "crates/dhoby-ghaut/tests/gpu_csg_parity.rs::htr10_views_gpu_match_cpu",
     "crates/nee_soon/src/htr10_rmc/core_design.rs::inserted_rods_are_in_the_assembled_geometry",
@@ -24,6 +30,7 @@ test_ids = [
     "crates/nee_soon/src/htr10_rmc/tests.rs::the_reference_is_matched_to_the_bed_by_ball_count",
     "crates/nee_soon/src/htr10_rmc/tests.rs::the_sampled_bed_has_the_papers_packing_and_fuel_ball_fraction",
     "crates/nee_soon/tests/htr10_geometry_integrity.rs::the_triso_array_matches_the_adjudicated_geometry",
+    "crates/nee_soon/tests/htr10_parametric_isothermal.rs::one_zone_temperature_transports_as_the_record_bit_for_bit",
     "crates/outram-mc-libs/src/dh_universe.rs::all_three_treatments_build_from_identical_params",
     "crates/outram-mc-libs/src/dh_universe.rs::approximate_treatments_bound_fewer_materials_than_delta_tracking",
     "crates/outram-mc-libs/src/dh_universe.rs::approximate_treatments_extend_the_material_table",
@@ -74,6 +81,7 @@ test_ids = [
     "crates/outram-mc-libs/src/pebble_beds/keff_delta.rs::sphere_sampling_is_uniform_by_volume",
     "crates/outram-mc-libs/src/pebble_beds/keff_delta.rs::stepping_matches_run_keff_delta_seq_in_bit_for_bit",
     "crates/outram-mc-libs/src/pebble_beds/keff_delta.rs::vacuum_advance_leaves_the_sphere_without_reflecting",
+    "crates/outram-mc-libs/src/pebble_beds/keff_delta/distributed.rs::any_chunking_reproduces_run_keff_delta_par_in_bit_for_bit",
     "crates/outram-mc-libs/src/pebble_beds/references.rs::bibliography_is_complete",
     "crates/outram-mc-libs/src/pebble_beds/references.rs::bibtex_round_trips_key_fields",
     "crates/outram-mc-libs/src/pebble_beds/references.rs::missing_doi_is_omitted",
@@ -88,6 +96,9 @@ test_ids = [
     "crates/outram-mc-libs/src/stochastic/medium.rs::only_explicit_model_is_exact",
     "crates/outram-mc-libs/src/stochastic/medium.rs::rsa_medium_point_membership_matches_packing",
     "crates/outram-mc-libs/src/vv/ugraphite.rs::pebble_inventory_matches_the_specification",
+    "crates/outram-mc-libs/tests/cls_scls_keff_pin_205.rs::multi_thread_cls_is_reproducible_across_thread_counts",
+    "crates/outram-mc-libs/tests/cls_scls_keff_pin_205.rs::multi_thread_scls_is_reproducible_across_thread_counts",
+    "crates/outram-mc-libs/tests/cls_scls_keff_pin_205.rs::single_thread_cls_and_scls_are_bit_identical_to_the_mutex_version",
     "crates/outram-mc-libs/tests/cubic_triso_array.rs::every_kept_particle_lies_wholly_inside",
     "crates/outram-mc-libs/tests/cubic_triso_array.rs::the_realised_packing_fraction_matches_the_spec_within_the_count_error",
     "crates/outram-mc-libs/tests/cubic_triso_array.rs::the_stated_particle_count_is_not_attainable_and_here_is_how_close",
@@ -96,9 +107,15 @@ test_ids = [
     "crates/outram-mc-libs/tests/cylinder_delta_domain.rs::containment_respects_the_wall_and_both_end_caps",
     "crates/outram-mc-libs/tests/cylinder_delta_domain.rs::sampled_points_fill_the_cylinder_uniformly",
     "crates/outram-mc-libs/tests/delta_tracking_audit.rs::keff_delta_ignores_the_run_temperature",
+    "crates/outram-mc-libs/tests/delta_tracking_audit.rs::keff_delta_run_temperature_worth",
     "crates/outram-mc-libs/tests/delta_tracking_bit_identity.rs::keff_delta_paths_are_bit_identical",
     "crates/outram-mc-libs/tests/htr10_graphite_thermal_scattering_pebble_bed.rs::bound_graphite_and_free_gas_agree_once_target_motion_is_sampled",
+    "crates/outram-mc-libs/tests/log_grid_routes_1295.rs::every_cpu_route_gives_the_same_k_with_the_union_grid_lookup",
     "crates/outram-mc-libs/tests/lump_collision_probability.rs::the_thick_lump_matches_a_deterministic_collision_probability_solution",
+    "crates/outram-mc-libs/tests/model_pebble.rs::lattice_in_a_sphere_lowers_to_the_htr10_core_lattice",
+    "crates/outram-mc-libs/tests/model_pebble.rs::random_packing_lowers_to_pack_in_ball_and_create_triso_lattice",
+    "crates/outram-mc-libs/tests/model_repeated_structures.rs::triso_lattice_lowers_to_a_hand_built_rect_lattice",
+    "crates/outram-mc-libs/tests/model_repeated_structures.rs::unit_cell_lowers_to_build_triso_particle_in_a_reflective_cube",
     "crates/outram-mc-libs/tests/openmc_notebooks/triso.rs::corner_reflective_cube_surface_tracking_unbiased",
     "crates/outram-mc-libs/tests/openmc_notebooks/triso.rs::triso_delta_flight_reaches_collision_in_packed_medium",
     "crates/outram-mc-libs/tests/openmc_notebooks/triso.rs::triso_delta_tracking_unbiased_vs_surface_tracking",
@@ -529,7 +546,7 @@ doc_hash = "sha256:fd8ede7721eabaaf04b9f06fec11a6e07c25cd6abcd3d57fb4b53245a222a
 id = "fn:88a807745fad444d"
 name = "homogenise_by_volume"
 qual = "homogenise_by_volume"
-hash = "sha256:3cf99a4947d2d352b9eee7beeb7f6939e4e879a84dc3cdf96dde572d98574ef4"
+hash = "sha256:ef5631e95cfd3e2e7d4aaec1f2f8127ac78f1eaf7644deff370824dbe7e46529"
 doc_hash = "sha256:ae4648c68cf4f345e5b97e5b281ffba44884548271898155921ba6dc1c25603c"
 
 [[module."fhr_pebble.rs".function]]
@@ -559,7 +576,7 @@ test = true
 id = "fn:b80406256a79de0b"
 name = "mat"
 qual = "mat"
-hash = "sha256:b3f0a4325e5763924660c60b829eca3c8f4e87bea4cd2f5950aa638368259aa8"
+hash = "sha256:6504cc693b69e72863f75e375d3e4185c3a51c2703c4852330b4d3fbfde21098"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
@@ -919,7 +936,7 @@ doc_hash = "sha256:02fa796ebb2b116dbcc1be11cf94f269216b2089495b5fb0a2ba1f27d6c7a
 id = "fn:55dc1362b8fa1d61"
 name = "delta_multithread_agrees_with_single_thread"
 qual = "delta_multithread_agrees_with_single_thread"
-hash = "sha256:39e460dbaf73c66d9b2691658e9dfc82c9171adfb484b96a1927fd256cc1e861"
+hash = "sha256:75eb691fb42e9e01ea12e9d8d6d3a900aeb1d9361057fb764ddeb67697511db0"
 doc_hash = "sha256:cf9c07da0e567b81121b88bdd489b62bb294f9c17f6eb3031780598635ca5f79"
 test = true
 
@@ -927,7 +944,7 @@ test = true
 id = "fn:1e60e69066e7cd59"
 name = "geometry_independence_of_k_inf_for_a_uniform_medium"
 qual = "geometry_independence_of_k_inf_for_a_uniform_medium"
-hash = "sha256:f99a0845867b5b3b954f442899951e542be7f37fd5954236618d5dba6bf81533"
+hash = "sha256:76bacae3307a36b7943b42d571cb1ff6905e2c7df1d4810ec067d4bb0fab34c6"
 doc_hash = "sha256:f5d462153d2f483ffe63112d2a5c5e55bdddb8191b4f902a5083880bd6dc1178"
 test = true
 
@@ -935,7 +952,7 @@ test = true
 id = "fn:f52beb19e5d0e5e8"
 name = "homogeneous_reflective_cube_converges"
 qual = "homogeneous_reflective_cube_converges"
-hash = "sha256:b0759d9334811074ac73ce765e5a6a9ada6dcd7191a0218211425868ffda584e"
+hash = "sha256:1c417d7e8e4319bb1088455fa1d78d9d67778fded2402a63526542a2d57e138a"
 doc_hash = "sha256:ab07e2ce73e7a0fe344ecd240e4357791e06e511de432a19e367c35ee8facf0e"
 test = true
 
@@ -1016,7 +1033,7 @@ test = true
 id = "fn:4a5c5cf87c227679"
 name = "stepping_matches_run_keff_delta_seq_in_bit_for_bit"
 qual = "stepping_matches_run_keff_delta_seq_in_bit_for_bit"
-hash = "sha256:36b4d7abdac329c768ce4a841ce61192956438886ef7a210022998ce8fadad11"
+hash = "sha256:af28db3835de5edcf7dc554f5567b095a3b5b03797120231f9f1dea3a1420663"
 doc_hash = "sha256:3edaa36775b9fb819c54e802e1bb03cf33d1909cccd0259037da94762a359b59"
 test = true
 
@@ -1031,7 +1048,7 @@ doc_hash = "sha256:37fc975c8e152dd8b1ed36710f798bb4d096ec0a64dbb781d536f7ea8e186
 id = "fn:bc29b220ad656a57"
 name = "transport_history"
 qual = "transport_history"
-hash = "sha256:af7b81136c1aaeca706378a265a2fb8772b3b2c7eec4b0cd4b36d1af35993108"
+hash = "sha256:aaae362d32bada1e044b2fc57d64e5d22143e627172f9a7d5c6f939375403c7e"
 doc_hash = "sha256:23d8ec66611ced1355abe8337c7a872492c6eb9d78624267d52b4c52975c6a9f"
 
 [[module."keff_delta.rs".function]]
@@ -1046,7 +1063,7 @@ test = true
 path = "crate::pebble_beds"
 
 [module."packing_fraction.rs"]
-path = "?"
+path = "crate::pebble_beds::packing_fraction"
 
 [[module."packing_fraction.rs".function]]
 id = "fn:092d9fc8e876bfbd"
@@ -1182,7 +1199,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [module."region_bed.rs"]
-path = "?"
+path = "crate::pebble_beds::region_bed"
 
 [[module."region_bed.rs".function]]
 id = "fn:d007efa6f230800e"
@@ -1688,7 +1705,7 @@ doc_hash = "sha256:552def4450f4a8031323f3397b6a8c5e9104069e51ea66d406671c9975e78
 test = true
 
 [module."triso_lattice.rs"]
-path = "?"
+path = "crate::pebble_beds::triso_lattice"
 
 [[module."triso_lattice.rs".function]]
 id = "fn:a92f57ea0f4d2811"
@@ -1728,12 +1745,6 @@ commit = "13e891e5b491e162abaf022ef19097f07222b12e"
 cargo_lock = "sha256:9ea4feecb4e34d9e997dcde52a632e4edb5049bfd18c492cbc8f7cd86b4345ed"
 suite = "full"
 passed = [
-    "#0",
-    "#1",
-    "#2",
-    "#3",
-    "#4",
-    "#5",
     "#6",
     "#7",
     "#8",
@@ -1755,7 +1766,6 @@ passed = [
     "#24",
     "#25",
     "#26",
-    "#27",
     "#28",
     "#29",
     "#30",
@@ -1806,7 +1816,6 @@ passed = [
     "#75",
     "#76",
     "#77",
-    "#78",
     "#79",
     "#80",
     "#81",
@@ -1821,9 +1830,6 @@ passed = [
     "#90",
     "#91",
     "#92",
-    "#93",
-    "#94",
-    "#95",
     "#96",
     "#97",
     "#98",
@@ -1831,6 +1837,88 @@ passed = [
     "#100",
     "#101",
     "#102",
+    "#103",
+    "#105",
+    "#106",
+    "#108",
+    "#113",
+    "#114",
+    "#115",
+    "#116",
+    "#117",
+    "#118",
+    "#119",
+    "#120",
+    "#121",
+    "#122",
+    "#123",
+    "#124",
+    "#125",
+    "#126",
+    "#127",
+    "#128",
+]
+failed = []
+
+[targeted_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "targeted"
+passed = [
+    "#4",
+    "#27",
+    "#43",
+    "#64",
+    "#70",
+    "#71",
+    "#72",
+    "#74",
+    "#76",
+    "#78",
+    "#93",
+    "#94",
+    "#95",
+    "#103",
+    "#105",
+    "#106",
+    "#107",
+    "#108",
+    "#109",
+    "#110",
+    "#111",
+    "#112",
+    "#113",
+    "#114",
+    "#115",
+    "#116",
+    "#117",
+    "#119",
+    "#124",
+    "#125",
+    "#126",
+    "#127",
+    "#128",
+]
+failed = []
+targets = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#27",
+    "#43",
+    "#64",
+    "#70",
+    "#71",
+    "#72",
+    "#74",
+    "#76",
+    "#78",
+    "#93",
+    "#94",
+    "#95",
     "#103",
     "#104",
     "#105",
@@ -1840,12 +1928,16 @@ passed = [
     "#109",
     "#110",
     "#111",
+    "#112",
+    "#113",
+    "#114",
+    "#115",
+    "#116",
+    "#117",
+    "#119",
+    "#124",
+    "#125",
+    "#126",
+    "#127",
+    "#128",
 ]
-failed = []
-
-[targeted_run]
-commit = "d1e207f18ff37336b8c7e48ee039e0febf9fdddd"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
-suite = "targeted"
-passed = []
-failed = []

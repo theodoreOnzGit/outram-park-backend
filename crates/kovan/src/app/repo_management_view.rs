@@ -14,6 +14,10 @@
 //!                                                         a note, "Yes, …" / Cancel
 //! ```
 //!
+//! **Undo changes…** (maintainer, 2026-12-16) puts the Kovan folder back to
+//! its last Save Repository ([`crate::repository::discard_changes`]): a
+//! window lists every file that would be lost and asks first.
+//!
 //! Save Repository (the rest of the page) never commits or pushes a code
 //! repository; the forced action here is the only way kovan does. The
 //! logic is [`crate::repo_management`]; adding and pushing run on worker
@@ -27,6 +31,7 @@ use crate::repo_management::{
     add_repository, default_path, force_add_commit_push, force_preview, name_from_remote,
     AddedRepository, ForcePushed, NewRepository, RepoKind,
 };
+use crate::repository::{discard_changes, status, SaveSummary};
 use crate::root::KovanRoot;
 use crate::stamping::flow::Worker;
 
@@ -49,7 +54,14 @@ struct ForcePrompt {
     note: String,
 }
 
+/// The "Undo changes" window: what would be lost, once read.
+struct DiscardPrompt {
+    preview: Option<Result<SaveSummary, String>>,
+}
+
 enum Job {
+    DiscardPreview(Worker<Result<SaveSummary, String>>),
+    Discard(Worker<Result<SaveSummary, String>>),
     Add(Worker<Result<AddedRepository, String>>),
     Preview(Worker<Result<(String, Vec<String>), String>>),
     Force(Worker<Result<ForcePushed, String>>),
@@ -60,6 +72,7 @@ enum Job {
 pub(crate) struct RepoManagementView {
     add: Option<AddForm>,
     force: Option<ForcePrompt>,
+    discard: Option<DiscardPrompt>,
     job: Option<Job>,
     /// What the last action did, or why it was refused.
     pub message: Option<Result<String, String>>,
@@ -111,6 +124,30 @@ impl RepoManagementView {
         });
     }
 
+    /// Open the "Undo changes" window; what would be lost is read on a
+    /// worker.
+    pub(crate) fn open_discard(&mut self, root: &KovanRoot) {
+        if self.job.is_some() {
+            return;
+        }
+        let r = root.clone();
+        self.job = Some(Job::DiscardPreview(Worker::spawn(move || match status(&r) {
+            Ok(s) => Ok(s),
+            Err(e) => Err(e.to_string()),
+        })));
+        self.discard = Some(DiscardPrompt { preview: None });
+    }
+
+    /// The user confirmed: discard every unsaved change (worker).
+    fn confirm_discard(&mut self, root: &KovanRoot) {
+        let (Some(_), None) = (&self.discard, &self.job) else { return };
+        let r = root.clone();
+        self.job = Some(Job::Discard(Worker::spawn(move || match discard_changes(&r) {
+            Ok(s) => Ok(s),
+            Err(e) => Err(e.to_string()),
+        })));
+    }
+
     /// The user confirmed: force add, commit and push (worker).
     fn confirm_force(&mut self) {
         let (Some(p), None) = (&self.force, &self.job) else { return };
@@ -124,6 +161,30 @@ impl RepoManagementView {
         let mut added = false;
         match self.job.take() {
             None => {}
+            Some(Job::DiscardPreview(w)) => match w.try_take() {
+                None => self.job = Some(Job::DiscardPreview(w)),
+                Some(r) => {
+                    if let Some(p) = &mut self.discard {
+                        p.preview = Some(r);
+                    }
+                }
+            },
+            Some(Job::Discard(w)) => match w.try_take() {
+                None => self.job = Some(Job::Discard(w)),
+                Some(Ok(gone)) => {
+                    self.message = Some(Ok(format!(
+                        "Undid {} unsaved change(s): the folder is as it was at the last Save Repository.",
+                        gone.total()
+                    )));
+                    self.discard = None;
+                    // The files changed under the app: read the folder again.
+                    added = true;
+                }
+                Some(Err(e)) => {
+                    self.message = Some(Err(e));
+                    self.discard = None;
+                }
+            },
             Some(Job::Add(w)) => match w.try_take() {
                 None => self.job = Some(Job::Add(w)),
                 Some(Ok(a)) => {
@@ -196,6 +257,7 @@ pub(crate) fn show(ui: &mut egui::Ui, v: &mut RepoManagementView, root: &KovanRo
         ui.ctx().request_repaint_after(std::time::Duration::from_millis(200));
     }
     let mut force = None;
+    let mut discard = false;
     egui::CollapsingHeader::new(RichText::new("Repositories").strong())
         .id_salt("repo-management-list")
         .default_open(true)
@@ -207,6 +269,13 @@ pub(crate) fn show(ui: &mut egui::Ui, v: &mut RepoManagementView, root: &KovanRo
                     .clicked()
                 {
                     v.open_add();
+                }
+                if ui
+                    .add_enabled(!v.busy(), egui::Button::new("Undo changes\u{2026}"))
+                    .on_hover_text("Go back to the last Save Repository: every change since is deleted. It asks first.")
+                    .clicked()
+                {
+                    discard = true;
                 }
                 if v.busy() {
                     ui.spinner();
@@ -234,7 +303,7 @@ pub(crate) fn show(ui: &mut egui::Ui, v: &mut RepoManagementView, root: &KovanRo
                     ui.monospace(&c.name);
                     ui.weak(c.rel.display().to_string());
                     if ui
-                        .add_enabled(c.is_downloaded() && !v.busy(), egui::Button::new("Force add, commit and push\u{2026}").small())
+                        .add_enabled(c.is_downloaded() && !v.busy(), super::theme::button("Force add, commit and push\u{2026}"))
                         .on_hover_text("Save Repository never commits or pushes a code repository. This adds EVERY change in it, commits and pushes; it asks first.")
                         .on_disabled_hover_text("Not downloaded, or another action is running")
                         .clicked()
@@ -249,9 +318,79 @@ pub(crate) fn show(ui: &mut egui::Ui, v: &mut RepoManagementView, root: &KovanRo
     if let Some((name, dir)) = force {
         v.open_force(&name, dir);
     }
+    if discard {
+        v.open_discard(root);
+    }
     add_window(ui.ctx(), v, root);
     force_window(ui.ctx(), v);
+    discard_window(ui.ctx(), v, root);
     added
+}
+
+/// The "Undo changes" window. GUI drawing code (exempt; the state above
+/// and `crate::repository::discard_changes` are tested).
+fn discard_window(ctx: &egui::Context, v: &mut RepoManagementView, root: &KovanRoot) {
+    let busy = v.busy();
+    let Some(p) = &v.discard else { return };
+    let (mut open, mut yes, mut cancel) = (true, false, false);
+    egui::Window::new("Undo changes?")
+        .id(egui::Id::new("repo-management-discard"))
+        .open(&mut open)
+        .collapsible(false)
+        .resizable(true)
+        .default_size(egui::vec2(480.0, 360.0))
+        .constrain(true)
+        .show(ctx, |ui| {
+            ui.colored_label(
+                ui.visuals().warn_fg_color,
+                "This puts the Kovan folder back to its last Save Repository. Every change since \
+                 (edited, new and deleted files: notes, reports, concepts) is lost, and it cannot be \
+                 undone. Corpus and code repositories inside the folder are not touched.",
+            );
+            match &p.preview {
+                None => {
+                    ui.horizontal(|ui| {
+                        ui.spinner();
+                        ui.weak("Reading what would be lost\u{2026}");
+                    });
+                }
+                Some(Err(e)) => {
+                    ui.colored_label(ui.visuals().error_fg_color, e);
+                }
+                Some(Ok(s)) => {
+                    ui.label(format!("{} change(s) would be lost:", s.total()));
+                    egui::ScrollArea::vertical().max_height(180.0).show(ui, |ui| {
+                        let rows = s
+                            .changed
+                            .iter()
+                            .map(|f| format!("edited   {f}"))
+                            .chain(s.added.iter().map(|f| format!("new      {f}  (deleted)")))
+                            .chain(s.removed.iter().map(|f| format!("deleted  {f}  (restored)")));
+                        for (n, r) in rows.enumerate() {
+                            if n == 500 {
+                                ui.weak(format!("\u{2026} and {} more", s.total() - 500));
+                                break;
+                            }
+                            ui.monospace(r);
+                        }
+                    });
+                }
+            }
+            ui.horizontal(|ui| {
+                let ready = !busy && matches!(&p.preview, Some(Ok(s)) if !s.is_empty());
+                if ui.add_enabled(ready, egui::Button::new("Yes, delete every change")).clicked() {
+                    yes = true;
+                }
+                if ui.button("Cancel").clicked() {
+                    cancel = true;
+                }
+            });
+        });
+    if yes {
+        v.confirm_discard(root);
+    } else if (cancel || !open) && !matches!(v.job, Some(Job::Discard(_))) {
+        v.discard = None;
+    }
 }
 
 /// The "Add repository" window. GUI drawing code (exempt).
@@ -426,5 +565,29 @@ mod tests {
         v.confirm_force();
         v.wait();
         assert!(v.force.is_none() && matches!(v.message, Some(Err(_))));
+    }
+
+    /// Headless: "Undo changes" lists what would be lost, and confirmed,
+    /// puts the folder back to its last save and asks the app to reload.
+    #[test]
+    fn undo_changes_lists_then_discards_headless() {
+        let d = tempfile::tempdir().unwrap();
+        let root = KovanRoot::create(d.path(), RootConfig::new("t", "t"), true).unwrap();
+        std::fs::write(root.path().join("notes.md"), "saved").unwrap();
+        crate::repository::save_repository(&root).unwrap();
+        std::fs::write(root.path().join("notes.md"), "dragged by mistake").unwrap();
+        let mut v = RepoManagementView::default();
+        let ctx = egui::Context::default();
+        v.open_discard(&root);
+        assert!(!v.wait());
+        let listed = v.discard.as_ref().and_then(|p| p.preview.clone());
+        assert!(matches!(&listed, Some(Ok(s)) if s.changed.iter().any(|f| f == "notes.md")), "{listed:?}");
+        let _ = ctx.run_ui(Default::default(), |ui| {
+            let _ = show(ui, &mut v, &root);
+        });
+        v.confirm_discard(&root);
+        assert!(v.wait(), "the app reloads the folder");
+        assert_eq!(std::fs::read_to_string(root.path().join("notes.md")).unwrap(), "saved");
+        assert!(v.discard.is_none() && matches!(v.message, Some(Ok(_))), "{:?}", v.message);
     }
 }

@@ -197,13 +197,13 @@ fn main() {
         Material {
             id: 1,
             name: "HEU kernel".into(),
-            temperature: 293.6,
+            temperature_kelvin: 293.6,
             components: vec![comp(0, 4.9184e-4), comp(1, 4.4994e-2), comp(2, 2.4984e-3)],
         },
         Material {
             id: 2,
             name: "H matrix".into(),
-            temperature: 293.6,
+            temperature_kelvin: 293.6,
             components: vec![comp(3, 4.0e-2)],
         },
     ];
@@ -276,7 +276,7 @@ fn main() {
         Material {
             id: 2,
             name: "FLiBe-like salt (Li-7 only)".into(),
-            temperature: 293.6,
+            temperature_kelvin: 293.6,
             components: vec![comp(3, 2.0 * nf), comp(4, nf), comp(5, 4.0 * nf)],
         },
     ];
@@ -295,19 +295,19 @@ fn main() {
         Material {
             id: 0,
             name: "UCO kernel".into(),
-            temperature: 293.6,
+            temperature_kelvin: 293.6,
             components: vec![comp(0, 4.40e-3), comp(1, 1.77e-2), comp(2, 2.27e-2), comp(3, 9.10e-3)],
         },
         Material {
             id: 3,
             name: "SiC".into(),
-            temperature: 293.6,
+            temperature_kelvin: 293.6,
             components: vec![comp(4, 4.79e-2), comp(3, 4.79e-2)],
         },
         Material {
             id: 5,
             name: "matrix graphite".into(),
-            temperature: 293.6,
+            temperature_kelvin: 293.6,
             components: vec![comp(3, 8.53e-2)],
         },
     ];

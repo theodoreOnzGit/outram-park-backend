@@ -1,0 +1,83 @@
+schema_version = 1
+kind = "code_folder"
+crate = "chem-eng-real-time-process-control-simulator"
+dir = "crates/chem-eng-real-time-process-control-simulator/src/lib/agentic/alpha_nightly/controllers/filtered_derivative_controller"
+
+[module."mod.rs"]
+path = "crate::agentic::alpha_nightly::controllers::filtered_derivative_controller"
+
+[[module."mod.rs".function]]
+id = "fn:da5bfefa5911ca1e"
+name = "FilteredDerivativeController"
+qual = "FilteredDerivativeController"
+item = "type"
+shape = "struct"
+hash = "sha256:d5b4f62edf2720153016ee6e652afadfc09eacbeca48b7e6cf6ad8d29605e926"
+doc_hash = "sha256:53ca74a8eec5d727a9cb547b6884f33060fc2b34da5d42e37cdb7821aa88e8e9"
+
+[[module."mod.rs".function]]
+id = "fn:eb449d3a1625bae6"
+name = "csv_write_values"
+qual = "FilteredDerivativeController::csv_write_values"
+hash = "sha256:2bdf949a1dbe38c3ab093ed8aaf17dd72b340cd426b4adc9d9413f0091963f37"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:0e96f40add01ccca"
+name = "default"
+qual = "FilteredDerivativeController::default"
+hash = "sha256:0fe5bb5d3c1a53a3058773fa49f2f6e0e6f59f1ccef057e6fc24547f098809ba"
+doc_hash = "sha256:d0f22fc3c9f6d5ff0cae337398b337c96dc837ef878156df2584b45186ec1bef"
+
+[[module."mod.rs".function]]
+id = "fn:bcd9e1cd3ba66e6e"
+name = "into"
+qual = "FilteredDerivativeController::into"
+hash = "sha256:f1d558bba5439c8379ef11d960fc073fa3e235d41f820b0acb71cfac1267ef64"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
+id = "fn:a089a0c15a3fc31b"
+name = "new"
+qual = "FilteredDerivativeController::new"
+hash = "sha256:dc6aff8b3be02657fe2903f267c02d7bfe15de077feaad55b7891d5374cab723"
+doc_hash = "sha256:9fb9ff286f578799dacfedbb15c75dc1799f63667ab54366d14865b5bf85388f"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:8302e67490601b2c"
+name = "set_dead_time"
+qual = "FilteredDerivativeController::set_dead_time"
+hash = "sha256:6b2ab6f35f317dcd6382b4475ea6cf876c1a78435ffb4a5a0141599c7f5d0c8f"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:719ec18b2c94c1b5"
+name = "set_user_input_and_calc"
+qual = "FilteredDerivativeController::set_user_input_and_calc"
+hash = "sha256:23dbc816fe96773b94c90e28847314e52c346909aebc6ae76e97f3a5721ac986"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:1c3505f79ee6f92e"
+name = "spawn_writer"
+qual = "FilteredDerivativeController::spawn_writer"
+hash = "sha256:1bee7c8137431f7098ec90c97364434a005b55ab659435e4a09ac304ec2097ca"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[test_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "full"
+passed = []
+failed = []
+
+[targeted_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "targeted"
+passed = []
+failed = []

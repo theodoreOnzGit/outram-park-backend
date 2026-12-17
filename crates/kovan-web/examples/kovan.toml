@@ -12,15 +12,38 @@ name = "App"
 qual = "App"
 item = "type"
 shape = "struct"
-hash = "sha256:3b51b8f803d2a230d968929d9a1d2ef2bfa2d3b1fb4bd7da9698b7fcb1edc3ed"
+hash = "sha256:47ae173d38321bba189763f5ed84707eb6e091133375054b79869b608f27b5e8"
+doc_hash = "sha256:4770adffad319a20cfd29f08b794d706b14cb1adaed20c3a79bad98a84ab017f"
+
+[[module."web.rs".function]]
+id = "fn:1a901db7ce5263f4"
+name = "new"
+qual = "App::new"
+hash = "sha256:9b35bfc68a4c7ae98638c15c648f3228d01ca626b63057492d026395be61e981"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."web.rs".function]]
+id = "fn:167bbd831667fe1c"
+name = "show"
+qual = "App::show"
+hash = "sha256:451d99dc3ac320e4f24ed63068d803d762b5a6826154df8b78917078d32c9d11"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."web.rs".function]]
 id = "fn:97f5989f6e364446"
 name = "ui"
 qual = "App::ui"
-hash = "sha256:55e64bb15fcca0e3c579eab81ff9fece8f74bcd58c056edb039a4b76c86038de"
+hash = "sha256:52813354c38a8ab6ba5df7b1425714f7af10404bdf3084189bc0b8d269882de0"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."web.rs".function]]
+id = "fn:c25841da08359819"
+name = "Page"
+qual = "Page"
+item = "type"
+shape = "enum"
+hash = "sha256:fc67f60c435b1c727cd39ae9d3803a4066ad4963476122ac2bea2ce0bea168ed"
+doc_hash = "sha256:e9fbe3c16eb104ab8c6bf42d0e952d95c0188c9a32ea441c50479b3157e54950"
 
 [[module."web.rs".function]]
 id = "fn:4242dc50dcde5976"
@@ -33,26 +56,26 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:69c0c1033ed362eb"
 name = "main"
 qual = "main#2"
-hash = "sha256:543d578bfcaaff62db48d2115e75590a9fd0d3264939ed8617a59d26a318a894"
+hash = "sha256:86c1d85587febbe906b749971e113b34a32e7a427af470ff185de1e53fb47bb5"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."web.rs".function]]
 id = "fn:d17ba2d9f96f8a7b"
 name = "main"
 qual = "main#3"
-hash = "sha256:93ba62c0681d9979c351102834d8fccdbcfde85af73463d33186b4487fcf3a28"
+hash = "sha256:95f75e92dc581fc148b9cd2ebfec1ab0a6e29cb64569523edbe01c038e88fcde"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
 suite = "full"
 passed = []
 failed = []
 
 [targeted_run]
-commit = "d1e207f18ff37336b8c7e48ee039e0febf9fdddd"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
 suite = "targeted"
 passed = []
 failed = []

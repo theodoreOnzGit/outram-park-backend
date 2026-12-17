@@ -3252,7 +3252,7 @@ status = "proposed"
 [[implementation]]
 concept = "02-nuclear-safety/instrumentation-and-control/control-systems"
 crate = "chem-eng-real-time-process-control-simulator"
-module = "lib/stable"
+module = "lib/agentic/stable"
 title = "Transfer functions and PID control"
 what = "Real-time process-control blocks (first/second-order, PID)."
 kind = "new-work"
@@ -3466,7 +3466,7 @@ status = "proposed"
 
 [[implementation]]
 concept = "07-regulatory-framework/quality-assurance/software-quality-assurance/verification-and-validation/code-review"
-crate = "kovan"
+crate = "kovan-review"
 module = "commands/code_walk"
 title = "Code walks"
 what = "Call chains from an entry point to the function implementing a concept."
@@ -3489,7 +3489,7 @@ status = "proposed"
 
 [[implementation]]
 concept = "10-human-resource-development/knowledge-management-and-education/knowledge-management"
-crate = "kovan"
+crate = "kovan-notes"
 module = "corpus"
 title = "Built-in nuclear-engineering corpus"
 what = "The curated standard corpus compiled into Kovan."
@@ -3507,7 +3507,7 @@ status = "proposed"
 
 [[implementation]]
 concept = "10-human-resource-development/knowledge-management-and-education/knowledge-management"
-crate = "kovan"
+crate = "kovan-notes"
 module = "classify"
 title = "Fine-grained classification"
 what = "Classification of literature below paper level."

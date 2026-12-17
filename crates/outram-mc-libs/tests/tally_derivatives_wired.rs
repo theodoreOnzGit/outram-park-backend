@@ -75,7 +75,7 @@ fn the_absorption_rate_derivative_is_zero_in_an_infinite_fixed_source_medium() {
     let mats = vec![Material {
         id: 1,
         name: "H".into(),
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
         components: vec![NuclideComponent { nuclide_idx: 0, atom_density: rho }],
     }];
     let geom = reflective_sphere(30.0);
@@ -115,7 +115,7 @@ fn the_absorption_rate_derivative_is_zero_in_an_infinite_keff_medium() {
     let mats = vec![Material {
         id: 1,
         name: "HEU".into(),
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
         components: vec![
             NuclideComponent { nuclide_idx: 0, atom_density: 4.9184e-4 },
             NuclideComponent { nuclide_idx: 1, atom_density: 4.4994e-2 },
@@ -153,7 +153,7 @@ fn the_nu_fission_rate_derivative_is_zero_in_an_infinite_keff_medium() {
     let mats = vec![Material {
         id: 1,
         name: "HEU".into(),
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
         components: vec![
             NuclideComponent { nuclide_idx: 0, atom_density: 4.9184e-4 },
             NuclideComponent { nuclide_idx: 1, atom_density: 4.4994e-2 },
@@ -188,7 +188,7 @@ fn the_absorption_rate_temperature_derivative_is_zero_in_an_infinite_medium() {
     let mats = vec![Material {
         id: 1,
         name: "H".into(),
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
         components: vec![NuclideComponent { nuclide_idx: 0, atom_density: 6.6e-2 }],
     }];
     let geom = reflective_sphere(30.0);
@@ -227,7 +227,7 @@ fn the_absorption_rate_derivative_is_zero_in_an_infinite_delta_tracked_medium() 
     let mats = vec![Material {
         id: 1,
         name: "HEU".into(),
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
         components: vec![
             NuclideComponent { nuclide_idx: 0, atom_density: 4.9184e-4 },
             NuclideComponent { nuclide_idx: 1, atom_density: 4.4994e-2 },

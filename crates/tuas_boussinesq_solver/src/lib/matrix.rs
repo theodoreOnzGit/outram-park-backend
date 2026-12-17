@@ -19,309 +19,45 @@
 // You should have received a copy of the GNU General Public License along
 // with OUTRAM PARK.  If not, see <https://www.gnu.org/licenses/>.
 
-//! Pure-Rust dense LU solver — an **inlined copy** of
-//! `outram-foam-basic-lib`'s `matrix::SquareMatrix`.
+//! Pure-Rust dense LU solver: a **re-export** of `outram-foam-basic-lib`'s
+//! `matrix::SquareMatrix` and `matrix::MatrixError`.
 //!
-//! This is a *deliberate duplication*: `tuas_boussinesq_solver` needs only this small
+//! ~~This is a *deliberate duplication*: `tuas_boussinesq_solver` needs only this small
 //! self-contained LU solver from `outram-foam-basic-lib`, so the code is copied
 //! here to remove the `outram-foam-basic-lib` path dependency entirely. That keeps
 //! the inter-crate dependency graph acyclic when a future full `tampines`
 //! (multiphase-flow) crate and `nee_soon` compose `teh-o-prke` and
 //! `tuas_boussinesq_solver` together — decoupling is preferred over DRY here.
 //! `teh-o-prke` carries an identical inlined copy for the same reason. If the
-//! LU algorithm is ever changed, update all copies.
+//! LU algorithm is ever changed, update all copies.~~
 //!
-//! Pure `std` — no `ndarray`, no BLAS/LAPACK — so it also builds unchanged on
-//! Android (see the workspace CLAUDE.md "Android portability" rule).
+//! **CORRECTED 2026-12-14:** the decoupling this copy was made for no longer
+//! held. Since 2026-11-10 (gh:#1320) TUAS depends on
+//! `outram-park-fork-coolprop`, which depends on `outram-foam-basic-lib`, so
+//! the crate was linked against `outram-foam-basic-lib` anyway and carried a
+//! second copy of its solver beside it. The copy is gone: TUAS now depends on
+//! `outram-foam-basic-lib` directly and this module re-exports its solver, so
+//! `crate::matrix::SquareMatrix` keeps working for every caller. The graph
+//! stays acyclic: `outram-foam-basic-lib` depends on neither TUAS nor
+//! CoolProp. Checked before the switch: the removed copy and
+//! `outram-foam-basic-lib/src/matrix/square_matrix.rs` had the same function
+//! bodies (only `rustfmt` layout differed; upstream adds `inverse` and
+//! `multiply_vector`), so every solve gives bit-identical results.
+//! `teh-o-prke` made the same switch the same day.
+//!
+//! Pure Rust, no `ndarray`, no BLAS/LAPACK (`outram-foam-basic-lib` pulls in
+//! `ndarray-linalg` only behind its opt-in `blas-bench` feature), so it builds
+//! unchanged on Android and in a `no_std` build. The tests below stay here so
+//! TUAS keeps its own check on the solver it uses.
+//!
+//! **Moved again 2026-12-14 (gh:#2081, maintainer direction to deduplicate):**
+//! `outram-foam-basic-lib`'s `SquareMatrix` was itself identical to PETIR's
+//! `petir::linalg::square_matrix`, so PETIR's copy is now the only one and
+//! `outram-foam-basic-lib` re-exports it. `solve_gaussian_openfoam` now lives
+//! in `petir::openfoam::scalar_matrices`. This re-export therefore reaches
+//! PETIR's copy; the import path here is unchanged.
 
-#[cfg(not(any(feature = "std", test)))]
-#[allow(unused_imports)]
-use crate::nostd_prelude::*;
-/// Error type for `SquareMatrix::solve`.
-#[derive(Debug, Clone, PartialEq)]
-pub enum MatrixError {
-    /// The matrix is exactly singular: the LU decomposition found a zero pivot
-    /// at the given column (the entire remaining column was zero).
-    Singular {
-        /// Column index whose pivot was zero.
-        col: usize,
-    },
-}
-
-impl core::fmt::Display for MatrixError {
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        match self {
-            MatrixError::Singular { col } => {
-                write!(f, "matrix is singular: zero pivot at column {col}")
-            }
-        }
-    }
-}
-
-impl core::error::Error for MatrixError {}
-
-/// Row-major n×n dense matrix of `f64`. Maps to `Foam::scalarSquareMatrix`.
-///
-/// LU decomposition uses Crout's algorithm with scaled partial pivoting,
-/// matching `Foam::LUDecompose(scalarSquareMatrix&, labelList&)`.
-#[derive(Debug, Clone)]
-pub struct SquareMatrix {
-    n: usize,
-    data: Vec<f64>,
-}
-
-impl SquareMatrix {
-    /// Create an `n`x`n` matrix filled with zeros.
-    pub fn new(n: usize) -> Self {
-        Self {
-            n,
-            data: vec![0.0; n * n],
-        }
-    }
-
-    /// Matrix order `n` (it is `n`x`n`).
-    pub fn n(&self) -> usize {
-        self.n
-    }
-
-    /// Element `(i, j)` (row-major, 0-indexed).
-    ///
-    /// # Out of range reads `NaN`, and never panics
-    ///
-    /// `i >= n` or `j >= n` is a caller bug either way. Returning `NaN` rather
-    /// than panicking is what lets this type be lifted verbatim into `petir`,
-    /// which targets bare metal -- there a panic is not a stack trace and a
-    /// non-zero exit, it is the end of the program. `NaN` propagates through
-    /// every later operation and compares unequal to everything, so the bug
-    /// still surfaces, just downstream rather than at the read.
-    #[inline]
-    pub fn get(&self, i: usize, j: usize) -> f64 {
-        match self.data.get(self.offset(i, j)) {
-            Some(&v) => v,
-            None => f64::NAN,
-        }
-    }
-
-    /// Row-major offset of `(i, j)`, saturating rather than wrapping.
-    ///
-    /// Saturation matters: `i * n` can overflow `usize` for an absurd `i`, and
-    /// an overflow panics under `debug_assertions`. Saturating sends it past
-    /// the end of `data` instead, where the bounds check turns it into the
-    /// documented out-of-range behaviour.
-    #[inline]
-    fn offset(&self, i: usize, j: usize) -> usize {
-        i.saturating_mul(self.n).saturating_add(j)
-    }
-
-    /// Set element `(i, j)` to `v`.
-    ///
-    /// # Out of range is ignored, and never panics
-    ///
-    /// See [`get`](Self::get) for why this does not panic. A write with
-    /// `i >= n` or `j >= n` is discarded; the matrix is left unchanged.
-    #[inline]
-    pub fn set(&mut self, i: usize, j: usize, v: f64) {
-        let idx = self.offset(i, j);
-        if let Some(slot) = self.data.get_mut(idx) {
-            *slot = v;
-        }
-    }
-
-    /// Add `v` to element `(i, j)` (accumulate a coefficient).
-    ///
-    /// # Out of range is ignored, and never panics
-    ///
-    /// See [`get`](Self::get). An accumulation with `i >= n` or `j >= n` is
-    /// discarded.
-    #[inline]
-    pub fn add(&mut self, i: usize, j: usize, v: f64) {
-        let idx = self.offset(i, j);
-        if let Some(slot) = self.data.get_mut(idx) {
-            *slot += v;
-        }
-    }
-
-    /// Exchange two entries, ignoring the request if either is out of range.
-    ///
-    /// Used by the row swap in [`lu_decompose`](Self::lu_decompose), where
-    /// `Vec::swap` would panic on a bad index.
-    #[inline]
-    fn swap_entries(&mut self, i1: usize, j1: usize, i2: usize, j2: usize) {
-        let a = self.offset(i1, j1);
-        let b = self.offset(i2, j2);
-        if a < self.data.len() && b < self.data.len() {
-            self.data.swap(a, b);
-        }
-    }
-
-    /// Reset every element to zero (reuse the allocation across assemblies).
-    pub fn fill_zero(&mut self) {
-        self.data.iter_mut().for_each(|x| *x = 0.0);
-    }
-
-    /// In-place LU decomposition with scaled partial pivoting.
-    ///
-    /// After the call, `self` holds the combined LU factors (lower strictly
-    /// triangular, upper including diagonal). Returns the pivot-row indices.
-    pub fn lu_decompose(&mut self) -> Vec<usize> {
-        let n = self.n;
-        // Grown by `push` inside the j-loop below, which visits j = 0..n in
-        // order, so `pivot[j] = i_max` needs no subscript.
-        let mut pivot: Vec<usize> = Vec::with_capacity(n);
-
-        // Row scaling factors: 1 / max(|row|). `chunks_exact` walks the rows
-        // without a range subscript; its argument must be non-zero, and for
-        // n == 0 the `take` yields nothing either way.
-        let mut vv: Vec<f64> = self
-            .data
-            .chunks_exact(n.max(1))
-            .take(n)
-            .map(|row| {
-                let mx = row.iter().map(|x| x.abs()).fold(0.0_f64, f64::max);
-                if mx > 0.0 {
-                    1.0 / mx
-                } else {
-                    0.0
-                }
-            })
-            .collect();
-
-        for j in 0..n {
-            // Update upper triangle elements above diagonal (rows i < j)
-            for i in 0..j {
-                let mut sum = self.get(i, j);
-                for k in 0..i {
-                    sum -= self.get(i, k) * self.get(k, j);
-                }
-                self.set(i, j, sum);
-            }
-
-            // Update diagonal and lower: find pivot simultaneously
-            let mut i_max = j;
-            let mut largest = 0.0_f64;
-            for i in j..n {
-                let mut sum = self.get(i, j);
-                for k in 0..j {
-                    sum -= self.get(i, k) * self.get(k, j);
-                }
-                self.set(i, j, sum);
-                // `i < n == vv.len()`, so the fallback never fires; 0.0 would
-                // simply mean "this row cannot win the pivot".
-                let tmp = vv.get(i).copied().unwrap_or(0.0) * sum.abs();
-                if tmp >= largest {
-                    largest = tmp;
-                    i_max = i;
-                }
-            }
-
-            // Swap rows j ↔ i_max
-            pivot.push(i_max);
-            if j != i_max {
-                for k in 0..n {
-                    self.swap_entries(j, k, i_max, k);
-                }
-                if let Some(scale_j) = vv.get(j).copied() {
-                    if let Some(slot) = vv.get_mut(i_max) {
-                        *slot = scale_j;
-                    }
-                }
-            }
-
-            // Guard against exact singularity
-            if self.get(j, j) == 0.0 {
-                self.set(j, j, f64::EPSILON);
-            }
-
-            // Scale column below diagonal (store L multipliers).
-            // `j + 1 < n` rather than `j < n - 1`: the same condition, without
-            // the subtraction that would wrap for n == 0.
-            if j + 1 < n {
-                let r = 1.0 / self.get(j, j);
-                for i in (j + 1)..n {
-                    let scaled = self.get(i, j) * r;
-                    self.set(i, j, scaled);
-                }
-            }
-        }
-
-        pivot
-    }
-
-    /// Solve `LU·x = b` in-place (`b` is overwritten with the solution).
-    ///
-    /// `pivot` must hold `n` entries and `b` must hold `n` values. A shorter
-    /// one used to panic; it now returns early with `b` partly updated, so
-    /// that this type can be lifted into `petir`, which targets bare metal
-    /// where a panic ends the program. See [`get`](Self::get).
-    ///
-    /// Must be called after `lu_decompose`. Matches
-    /// `Foam::LUBacksubstitute(scalarSquareMatrix&, labelList&, List<scalar>&)`.
-    pub fn lu_back_substitute(&self, pivot: &[usize], b: &mut Vec<f64>) {
-        let n = self.n;
-
-        // Forward substitution with pivoting (lazy first-nonzero optimisation)
-        let mut first_nz: Option<usize> = None;
-        for i in 0..n {
-            // A `pivot` or `b` shorter than `n` is a broken call, and used to
-            // panic here. It now stops instead, leaving `b` partly updated --
-            // see this method's doc comment.
-            let (Some(&ip), Some(b_i)) = (pivot.get(i), b.get(i).copied()) else {
-                return;
-            };
-            let Some(mut sum) = b.get(ip).copied() else {
-                return;
-            };
-            if let Some(slot) = b.get_mut(ip) {
-                *slot = b_i;
-            }
-            if let Some(start) = first_nz {
-                for j in start..i {
-                    sum -= self.get(i, j) * b.get(j).copied().unwrap_or(0.0);
-                }
-            } else if sum != 0.0 {
-                first_nz = Some(i);
-            }
-            if let Some(slot) = b.get_mut(i) {
-                *slot = sum;
-            }
-        }
-
-        // Back substitution
-        for i in (0..n).rev() {
-            let Some(mut sum) = b.get(i).copied() else {
-                return;
-            };
-            for j in (i + 1)..n {
-                sum -= self.get(i, j) * b.get(j).copied().unwrap_or(0.0);
-            }
-            let diagonal = self.get(i, i);
-            if let Some(slot) = b.get_mut(i) {
-                *slot = sum / diagonal;
-            }
-        }
-    }
-
-    /// Convenience: decompose a copy and solve `A·x = b`.
-    ///
-    /// Returns `Err(MatrixError::Singular)` if the matrix has an exactly-zero
-    /// pivot column (the LU sentinel `f64::EPSILON` was written to the diagonal).
-    /// Ill-conditioned but non-singular matrices are not detected; for those,
-    /// check the residual `‖Ax − b‖` manually.
-    pub fn solve(&self, rhs: &[f64]) -> Result<Vec<f64>, MatrixError> {
-        let mut a = self.clone();
-        let pivot = a.lu_decompose();
-        // lu_decompose writes exactly f64::EPSILON to the diagonal when the
-        // pivot column was entirely zero — detect that sentinel here.
-        for i in 0..self.n {
-            if a.get(i, i) == f64::EPSILON {
-                return Err(MatrixError::Singular { col: i });
-            }
-        }
-        let mut b = rhs.to_vec();
-        a.lu_back_substitute(&pivot, &mut b);
-        Ok(b)
-    }
-}
+pub use outram_foam_basic_lib::matrix::{MatrixError, SquareMatrix};
 
 #[cfg(test)]
 mod tests {

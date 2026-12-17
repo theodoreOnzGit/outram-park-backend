@@ -659,7 +659,7 @@ mod tests {
         let heu = Material {
             id: 1,
             name: "HEU".into(),
-            temperature: 293.6,
+            temperature_kelvin: 293.6,
             components: vec![
                 NuclideComponent {
                     nuclide_idx: 0,
@@ -768,7 +768,7 @@ mod tests {
         let heu = Material {
             id: 1,
             name: "HEU".into(),
-            temperature: 293.6,
+            temperature_kelvin: 293.6,
             components: vec![
                 NuclideComponent { nuclide_idx: 0, atom_density: 4.9184e-4 },
                 NuclideComponent { nuclide_idx: 1, atom_density: 4.4994e-2 },
@@ -837,7 +837,7 @@ mod tests {
         let mats = vec![Material {
             id: 1,
             name: "H".into(),
-            temperature: 293.6,
+            temperature_kelvin: 293.6,
             components: vec![NuclideComponent { nuclide_idx: 0, atom_density: rho }],
         }];
         let geom = sphere_geom(30.0, BoundaryType::Reflective, CellFill::Material(0));

@@ -597,10 +597,17 @@ returns `(e_decay_t_plus_delta_t - e_decay_t)/timestep`, and with
 `E_new = E_old/(1 + lambda*dt)` (`:94`) that evaluates to `-lambda*E_new` —
 **negative power for a positive inventory**. Every caller in the workspace
 papers over it with `.abs()`:
-`crates/teh-o-prke/examples/fhr_sim_v1/app/prke_backend/mod.rs:334-336`,
-`crates/tampines-steam-tables/examples/fhr_sim_v1/app/prke_backend/mod.rs:334-336`,
-~~`crates/tampines/examples/fhr_sim_v2/app/prke_backend/mod.rs:720-722`~~ `crates/nee_soon/examples/fhr_sim_v2/app/prke_backend/mod.rs:720-722` (moved 2026-11-05),
-`crates/outram-park-digital-twin-engine/examples/fhr_sim_v2/app/prke_backend/mod.rs:720-722`.
+~~`crates/teh-o-prke/examples/fhr_sim_v1/app/prke_backend/mod.rs:334-336`~~,
+~~`crates/tampines-steam-tables/examples/fhr_sim_v1/app/prke_backend/mod.rs:334-336`~~,
+~~`crates/tampines/examples/fhr_sim_v2/app/prke_backend/mod.rs:720-722`~~ ~~`crates/nee_soon/examples/fhr_sim_v2/app/prke_backend/mod.rs:720-722` (moved 2026-11-05)~~,
+~~`crates/outram-park-digital-twin-engine/examples/fhr_sim_v2/app/prke_backend/mod.rs:720-722`~~.
+**CORRECTED 2026-12-14 (gh:#2087)**: the two `fhr_sim_v1` copies and the `nee_soon` copy are deleted;
+the agentic DTE ~~`fhr_sim_v2`~~ `fhr_sim_v3` (renamed 2026-12-14) now calls the rewritten 23-group
+`total_decay_heat_power()` with no `.abs()` (`mod.rs:725-726`). The only
+remaining caller of the old routine is the pre-agentic ground-truth copy,
+`crates/outram-park-digital-twin-engine/examples/hand-coded-fhr-sim-v2/app/prke_backend/mod.rs:334`,
+which still takes `.abs()` of `teh_o_prke::legacy_decay_heat` (the
+original file, kept unchanged and marked pre-agentic).
 With `.abs()` the magnitude is correct, so the shipped GUI examples get the
 right number **by accident**; any new caller that omits it gets negative decay
 heat.

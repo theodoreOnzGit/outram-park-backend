@@ -14,11 +14,6 @@ test_ids = [
     "crates/buangkok/src/published/normal_operation_dose_by_distance.rs::the_curve_rises_to_1_5_km_then_falls_strictly",
     "crates/buangkok/src/published/normal_operation_dose_by_distance.rs::the_maximum_is_the_value_the_text_states_and_sits_at_1_5_km",
     "crates/buangkok/src/published/normal_operation_dose_by_distance.rs::the_table_has_all_twelve_published_distances",
-    "crates/buangkok/tests/liu_cao_external_dose_cross_check.rs::accident_external_band_against_table_9_whole_body",
-    "crates/buangkok/tests/liu_cao_external_dose_cross_check.rs::normal_operation_external_band_against_table_7",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/app/map_tab.rs::at_10_mwth_the_graph_is_unchanged_and_the_nrc_line_is_never_scaled",
-    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/app/map_tab.rs::the_crossings_recompute_at_600_mwth",
-    "crates/sembawang/src/lwr_comparison.rs::htr10_dba_arm_is_table_8_and_meets_table_9_distances",
 ]
 
 [module."accident_dose_by_distance.rs"]
@@ -211,8 +206,8 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
 suite = "full"
 passed = [
     "#0",
@@ -226,25 +221,12 @@ passed = [
     "#8",
     "#9",
     "#10",
-    "#11",
-    "#12",
 ]
 failed = []
 
 [targeted_run]
-commit = "d1e207f18ff37336b8c7e48ee039e0febf9fdddd"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
 suite = "targeted"
-passed = [
-    "#11",
-    "#12",
-    "#15",
-]
+passed = []
 failed = []
-targets = [
-    "#11",
-    "#12",
-    "#13",
-    "#14",
-    "#15",
-]

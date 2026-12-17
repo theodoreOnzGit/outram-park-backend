@@ -167,11 +167,32 @@ V&V-documentation rule.
 an actual Cyclus run.~~ **CORRECTED 2026-11-13 (gh:#1431):** a first comparison
 against a CYCLUS 1.6.0 binary exists (`verification_and_validation/cyclus_differential_gh1431/`), covering Source/Sink
 exchange and the enrichment, Kahan, `comp_math` and decay kernels; it is not
-against the pinned commits (README there, "Route"). Still missing: every
-facility archetype beyond Source and Sink. ~~Building upstream Cyclus and
+against the pinned commits (README there, "Route"). **Since 2026-12-01** the
+kernel modules (`nuclide`, `composition`, `comp_math`, `material`, `product`,
+`res_buf`, `mat_query`, `position`, `symbolic`, `commodity`,
+`total_inv_tracker`, `decay`; and, from its second pass, `nucname`,
+`material_decay`, `toolkit::commodity_recipe_context`, `Position`'s ISO 6709
+string and `Squash`) are also compared against libcyclus built at
+the pinned commit: `verification_and_validation/cyclus_kernel_differential/`.
+~~Still missing: every
+facility archetype beyond Source and Sink.~~ **CORRECTED 2026-12-01:** every
+CYCAMORE archetype at `fee8c80` is ported and compared against the pinned
+build; index: `verification_and_validation/cycamore_differential/README.md`.
+~~Building upstream Cyclus and
 diffing a simple simulation's trade schedule against this port is the
-highest-value next step.~~ The remaining step is the same method on the
-archetypes that do not exist yet (gh:#1431 child issues).
+highest-value next step.~~ ~~The remaining step is the same method on the
+archetypes that do not exist yet (gh:#1431 child issues).~~ Not ported, so
+not compared: the Coin-OR MILP exchange solver (#2015). **Added
+2026-12-01:** the exchange kernel itself (`cyc_limits`, graph, greedy solver,
+preconditioner, translation) is compared bit for bit against libcyclus built
+at the pinned d4faab7 in `verification_and_validation/cyclus_exchange_differential/`
+(`tests/cyclus_exchange_differential.rs`); it found and fixed three port
+defects, listed in its README. **Added 2026-12-01 (gh:#2016):** the random number
+generator (`src/random/`: Boost 1.85's `mt19937` and every distribution
+CYCLUS wraps) is compared bit for bit in
+`verification_and_validation/cyclus_random_differential/`, and Storage's
+random buy-policy modes through the binary in
+`verification_and_validation/cycamore_differential/storage_random.md`.
 
 Proposing maturity is allowed; **declaring it is the maintainer's call alone.**
 
@@ -183,45 +204,19 @@ maps, and the whole suite runs in well under a second. The workspace's
 cross-code comparison against a built Cyclus crosses five minutes, gate it
 then, on a measured time and not a guessed one.
 
-## Regenerating the API mirror on this container
+## ~~Regenerating the API mirror on this container~~ Rendered API docs
 
-`docs/kaki-bukit-api.md` is the committed markdown mirror of the
-public API. The workspace's normal command is:
+~~`docs/kaki-bukit-api.md` is the committed markdown mirror of the public
+API, regenerated with `kovan-cli api-docs kaki-bukit` (or, in the cloud
+container, the nightly rustdoc JSON + `rustdoc-md` pair it wraps).~~
+**RETIRED 2026-12-15** (maintainer, gh:#2120): the generated API mirrors and `kovan-cli api-docs` were removed; rustdoc (`cargo doc --release -p kaki-bukit --no-deps`) and kovan's code map read the doc comments directly. The container notes that were here
+(2026-09-17, corrected 2026-10-20 and 2026-12-01) are in git history.
 
-```bash
-kovan-cli api-docs kaki-bukit
-```
-
-~~**That does not work in the Claude-Code-on-the-web container as of
-2026-09-17, for a reason that has nothing to do with this crate.** The
-container ships rustc 1.94.1; the workspace's `egui`/`eframe` 0.36.1 require
-rustc 1.95, so `kovan` cannot be built here at all — with or without
-`--no-default-features`, because cargo resolves the workspace lockfile's MSRV
-either way. The same mismatch makes a bare `cargo check --workspace` fail;
-excluding `outram-park-digital-twin-engine` and `kovan` makes it pass.~~
-**CORRECTED 2026-10-20:** the workspace now pins Rust 1.99.1
-(`rust-toolchain.toml`), which satisfies egui/eframe's 1.95 floor, so the
-toolchain-mismatch reason above no longer applies. Not re-checked here by
-building kovan-cli in that container.
-
-Both prerequisites the workspace rule names **are** installed (checked, not
-assumed: `which rustdoc-md` and `rustup toolchain list`), so the mirror is
-generated through the two commands `kovan-cli api-docs` wraps:
-
-```bash
-RUSTDOCFLAGS="-Z unstable-options --output-format json" \
-  cargo +nightly doc -p kaki-bukit --no-deps --lib
-rustdoc-md --path target/doc/kaki_bukit.json \
-  --output crates/kaki-bukit/docs/kaki-bukit-api.md
-```
-
-Prefer `kovan-cli api-docs` wherever it builds. Use the above only as the
-fallback, and regenerate the mirror whenever a public doc comment changes.
-
-**Keep the intra-doc links resolving.** The rustdoc run above must report zero
-`unresolved link` warnings. The workspace's human-interface rule is that a
-developer can navigate this API with rust-analyzer alone, and a broken
-`[`Type`]` link is exactly that promise failing.
+**Keep the intra-doc links resolving.** `cargo doc --release -p kaki-bukit
+--no-deps` must report zero `unresolved link` warnings. The workspace's
+human-interface rule is that a developer can navigate this API with
+rust-analyzer alone, and a broken `[`Type`]` link is exactly that promise
+failing.
 
 ## Avoid writing macros (workspace rule, 2026-11-05)
 

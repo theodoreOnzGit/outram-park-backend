@@ -1,0 +1,572 @@
+==== start
+---- mindmap.md
+(absent)
+---- src.md
+# src
+
+```toml
+[kovan]
+id = "src"
+kind = "paper"
+created = "T"
+modified = "T"
+```
+
+## Summary
+
+# Note A
+
+```toml
+[kovan]
+id = "note-a"
+kind = "note"
+created = "T"
+modified = "T"
+```
+
+body a
+---- dst.md
+# dst
+
+```toml
+[kovan]
+id = "dst"
+kind = "paper"
+created = "T"
+modified = "T"
+```
+
+## Summary
+
+# Note B
+
+```toml
+[kovan]
+id = "note-b"
+kind = "note"
+created = "T"
+modified = "T"
+```
+
+body b
+==== add a->b supports
+---- mindmap.md
+# mindmap
+
+```toml
+[kovan]
+id = "mindmap"
+kind = "mindmap"
+created = "T"
+modified = "T"
+```
+
+# relation: artifact:src#note-a supports artifact:dst#note-b
+
+```toml
+[kovan]
+id = "R1"
+kind = "relation"
+created = "T"
+modified = "T"
+
+[relation]
+source = "artifact:src#note-a"
+target = "artifact:dst#note-b"
+kind = "supports"
+```
+---- src.md
+# src
+
+```toml
+[kovan]
+id = "src"
+kind = "paper"
+created = "T"
+modified = "T"
+```
+
+## Summary
+
+# Note A
+
+```toml
+connections = ["R1"]
+
+[kovan]
+id = "note-a"
+kind = "note"
+created = "T"
+modified = "T"
+```
+
+body a
+---- dst.md
+# dst
+
+```toml
+[kovan]
+id = "dst"
+kind = "paper"
+created = "T"
+modified = "T"
+```
+
+## Summary
+
+# Note B
+
+```toml
+connections = ["R1"]
+
+[kovan]
+id = "note-b"
+kind = "note"
+created = "T"
+modified = "T"
+```
+
+body b
+==== add paper:src->b contradicts
+---- mindmap.md
+# mindmap
+
+```toml
+[kovan]
+id = "mindmap"
+kind = "mindmap"
+created = "T"
+modified = "T"
+```
+
+# relation: artifact:src#note-a supports artifact:dst#note-b
+
+```toml
+[kovan]
+id = "R1"
+kind = "relation"
+created = "T"
+modified = "T"
+
+[relation]
+source = "artifact:src#note-a"
+target = "artifact:dst#note-b"
+kind = "supports"
+```
+
+# relation: paper:src contradicts artifact:dst#note-b
+
+```toml
+[kovan]
+id = "R2"
+kind = "relation"
+created = "T"
+modified = "T"
+
+[relation]
+source = "paper:src"
+target = "artifact:dst#note-b"
+kind = "contradicts"
+```
+---- src.md
+# src
+
+```toml
+connections = ["R2"]
+
+[kovan]
+id = "src"
+kind = "paper"
+created = "T"
+modified = "T"
+```
+
+## Summary
+# Note A
+
+```toml
+connections = ["R1"]
+
+[kovan]
+id = "note-a"
+kind = "note"
+created = "T"
+modified = "T"
+```
+
+body a
+---- dst.md
+# dst
+
+```toml
+[kovan]
+id = "dst"
+kind = "paper"
+created = "T"
+modified = "T"
+```
+
+## Summary
+
+# Note B
+
+```toml
+connections = [
+    "R1",
+    "R2",
+]
+
+[kovan]
+id = "note-b"
+kind = "note"
+created = "T"
+modified = "T"
+```
+
+body b
+==== edit r1 -> paper:dst validates
+---- mindmap.md
+# mindmap
+
+```toml
+[kovan]
+id = "mindmap"
+kind = "mindmap"
+created = "T"
+modified = "T"
+```
+
+# relation: artifact:src#note-a validates paper:dst
+
+```toml
+[kovan]
+id = "R1"
+kind = "relation"
+created = "T"
+modified = "T"
+
+[relation]
+source = "artifact:src#note-a"
+target = "paper:dst"
+kind = "validates"
+```
+# relation: paper:src contradicts artifact:dst#note-b
+
+```toml
+[kovan]
+id = "R2"
+kind = "relation"
+created = "T"
+modified = "T"
+
+[relation]
+source = "paper:src"
+target = "artifact:dst#note-b"
+kind = "contradicts"
+```
+---- src.md
+# src
+
+```toml
+connections = ["R2"]
+
+[kovan]
+id = "src"
+kind = "paper"
+created = "T"
+modified = "T"
+```
+
+## Summary
+# Note A
+
+```toml
+connections = ["R1"]
+
+[kovan]
+id = "note-a"
+kind = "note"
+created = "T"
+modified = "T"
+```
+
+body a
+---- dst.md
+# dst
+
+```toml
+connections = ["R1"]
+
+[kovan]
+id = "dst"
+kind = "paper"
+created = "T"
+modified = "T"
+```
+
+## Summary
+# Note B
+
+```toml
+connections = ["R2"]
+
+[kovan]
+id = "note-b"
+kind = "note"
+created = "T"
+modified = "T"
+```
+
+body b
+==== delete r2
+---- mindmap.md
+# mindmap
+
+```toml
+[kovan]
+id = "mindmap"
+kind = "mindmap"
+created = "T"
+modified = "T"
+```
+
+# relation: artifact:src#note-a validates paper:dst
+
+```toml
+[kovan]
+id = "R1"
+kind = "relation"
+created = "T"
+modified = "T"
+
+[relation]
+source = "artifact:src#note-a"
+target = "paper:dst"
+kind = "validates"
+```
+
+---- src.md
+# src
+
+```toml
+[kovan]
+id = "src"
+kind = "paper"
+created = "T"
+modified = "T"
+```
+
+## Summary
+# Note A
+
+```toml
+connections = ["R1"]
+
+[kovan]
+id = "note-a"
+kind = "note"
+created = "T"
+modified = "T"
+```
+
+body a
+---- dst.md
+# dst
+
+```toml
+connections = ["R1"]
+
+[kovan]
+id = "dst"
+kind = "paper"
+created = "T"
+modified = "T"
+```
+
+## Summary
+# Note B
+
+```toml
+[kovan]
+id = "note-b"
+kind = "note"
+created = "T"
+modified = "T"
+```
+
+body b
+==== add b->a derived_from
+---- mindmap.md
+# mindmap
+
+```toml
+[kovan]
+id = "mindmap"
+kind = "mindmap"
+created = "T"
+modified = "T"
+```
+
+# relation: artifact:src#note-a validates paper:dst
+
+```toml
+[kovan]
+id = "R1"
+kind = "relation"
+created = "T"
+modified = "T"
+
+[relation]
+source = "artifact:src#note-a"
+target = "paper:dst"
+kind = "validates"
+```
+
+# relation: artifact:dst#note-b derived_from artifact:src#note-a
+
+```toml
+[kovan]
+id = "R3"
+kind = "relation"
+created = "T"
+modified = "T"
+
+[relation]
+source = "artifact:dst#note-b"
+target = "artifact:src#note-a"
+kind = "derived_from"
+```
+---- src.md
+# src
+
+```toml
+[kovan]
+id = "src"
+kind = "paper"
+created = "T"
+modified = "T"
+```
+
+## Summary
+# Note A
+
+```toml
+connections = [
+    "R1",
+    "R3",
+]
+
+[kovan]
+id = "note-a"
+kind = "note"
+created = "T"
+modified = "T"
+```
+
+body a
+---- dst.md
+# dst
+
+```toml
+connections = ["R1"]
+
+[kovan]
+id = "dst"
+kind = "paper"
+created = "T"
+modified = "T"
+```
+
+## Summary
+# Note B
+
+```toml
+connections = ["R3"]
+
+[kovan]
+id = "note-b"
+kind = "note"
+created = "T"
+modified = "T"
+```
+
+body b
+delete_incident(b) removed 1
+==== delete_incident b
+---- mindmap.md
+# mindmap
+
+```toml
+[kovan]
+id = "mindmap"
+kind = "mindmap"
+created = "T"
+modified = "T"
+```
+
+# relation: artifact:src#note-a validates paper:dst
+
+```toml
+[kovan]
+id = "R1"
+kind = "relation"
+created = "T"
+modified = "T"
+
+[relation]
+source = "artifact:src#note-a"
+target = "paper:dst"
+kind = "validates"
+```
+
+
+---- src.md
+# src
+
+```toml
+[kovan]
+id = "src"
+kind = "paper"
+created = "T"
+modified = "T"
+```
+
+## Summary
+# Note A
+
+```toml
+connections = ["R1"]
+
+[kovan]
+id = "note-a"
+kind = "note"
+created = "T"
+modified = "T"
+```
+
+body a
+---- dst.md
+# dst
+
+```toml
+connections = ["R1"]
+
+[kovan]
+id = "dst"
+kind = "paper"
+created = "T"
+modified = "T"
+```
+
+## Summary
+# Note B
+
+```toml
+[kovan]
+id = "note-b"
+kind = "note"
+created = "T"
+modified = "T"
+```
+
+body b

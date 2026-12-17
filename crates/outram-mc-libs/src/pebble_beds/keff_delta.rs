@@ -1282,7 +1282,7 @@ where
             // GitHub #313. ~~`settings.temperature_k`~~ until gh:#720
             // (2026-10-06): on multipole data with materials at 1200 K and the
             // run at 293.6 K that moved k by +1053 +/- 131 pcm (8.0 sigma).
-            let temp = material.temperature;
+            let temp = material.temperature_kelvin;
             let ci = material.sample_nuclide_urr(e, seed, nuclides, urr_seed);
             let nuc_idx = material.components[ci].nuclide_idx;
             observe(TraceEvent::Collision {
@@ -1588,7 +1588,7 @@ mod tests {
         let fuel = Material {
             id: 1,
             name: "U235".into(),
-            temperature: 293.6,
+            temperature_kelvin: 293.6,
             components: vec![NuclideComponent {
                 nuclide_idx: 0,
                 atom_density: 4.8e-2,
@@ -1621,8 +1621,8 @@ mod tests {
         let nuclides = vec![Nuclide::from_core("U235").unwrap(), Nuclide::from_core("U238").unwrap()];
         let comp = |a: f64, b: f64| vec![NuclideComponent { nuclide_idx: 0, atom_density: a }, NuclideComponent { nuclide_idx: 1, atom_density: b }];
         let materials = vec![
-            Material { id: 1, name: "fuel".into(), temperature: 293.6, components: comp(4.0e-2, 8.0e-3) },
-            Material { id: 2, name: "dilute".into(), temperature: 293.6, components: comp(2.0e-3, 2.0e-2) },
+            Material { id: 1, name: "fuel".into(), temperature_kelvin: 293.6, components: comp(4.0e-2, 8.0e-3) },
+            Material { id: 2, name: "dilute".into(), temperature_kelvin: 293.6, components: comp(2.0e-3, 2.0e-2) },
         ];
         let grid: Vec<f64> = (0..60).map(|i| 1.0e-3 * 1.5_f64.r_powi(i)).collect();
         let maj = Majorant::from_materials(&materials, &nuclides, &grid, 0.05);
@@ -1687,7 +1687,7 @@ mod tests {
         let fuel = Material {
             id: 1,
             name: "U235".into(),
-            temperature: 293.6,
+            temperature_kelvin: 293.6,
             components: vec![NuclideComponent {
                 nuclide_idx: 0,
                 atom_density: 4.8e-2,
@@ -1939,7 +1939,7 @@ mod tests {
         let materials = vec![Material {
             id: 1,
             name: "U235".into(),
-            temperature: 293.6,
+            temperature_kelvin: 293.6,
             components: vec![NuclideComponent {
                 nuclide_idx: 0,
                 atom_density: 4.8e-2,

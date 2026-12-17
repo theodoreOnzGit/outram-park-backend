@@ -157,12 +157,18 @@ delayed-neutron precursor groups, reactivity feedback, and decay heat, using
 
 ```bash
 cargo test -p teh-o-prke --release                        # unit tests
-cargo run -p teh-o-prke --example fhr_sim_v1 --release   # FHR educational GUI
+# ~~cargo run -p teh-o-prke --example fhr_sim_v1 --release~~  REMOVED 2026-12-14 (gh:#2087);
+# the hand-coded FHR GUI is -p outram-park-digital-twin-engine --example hand-coded-fhr-sim-v2
 ```
 
 ~~Requires system OpenBLAS (see root CLAUDE.md).~~ **CORRECTED 2026-11-01:**
 no BLAS is needed; `Cargo.toml` has no `ndarray-linalg` and the solve is the
-pure-Rust `matrix::SquareMatrix`.
+pure-Rust `matrix::SquareMatrix`. Since 2026-12-14 that type, with
+`solve_gaussian_openfoam`, lives in `outram-foam-basic-lib` and
+`crate::matrix` re-exports it (a direct dependency, replacing an inlined copy). **Moved again the same day (gh:#2081):** the type now lives only in PETIR
+(`petir::linalg::square_matrix`), `solve_gaussian_openfoam` in
+`petir::openfoam`, and `outram-foam-basic-lib` re-exports both; the import
+path here is unchanged.
 
 ## Conventions
 

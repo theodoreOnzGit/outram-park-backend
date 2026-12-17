@@ -96,8 +96,6 @@ env:
   CARGO_TERM_COLOR: always
   CARGO_NET_RETRY: 2
   RUST_BACKTRACE: short
-  # Keep the rustdoc JSON producer paired with the verified rustdoc-md version.
-  KOVAN_RUSTDOC_TOOLCHAIN: nightly-2026-11-05
   KOVAN_PKG: knowledge-oriented-vv-analysis-for-nuclear-sciences-kovan
 
 jobs:
@@ -190,14 +188,6 @@ jobs:
           # scopes build different features.
           key: ${{ inputs.cache-prefix }}-${{ inputs.scope }}-${{ matrix.package }}
           cache-on-failure: true
-
-      # The api-docs regression tests (kovan, kovan-semantics) run the real
-      # documentation pipeline.
-      - name: Install API-doc test prerequisites
-        if: contains(matrix.package, 'kovan')
-        run: |
-          rustup toolchain install "$KOVAN_RUSTDOC_TOOLCHAIN" --profile minimal
-          cargo install rustdoc-md --version 0.2.0 --locked
 
       - uses: actions/download-artifact@v4
         if: inputs.kovan-record && matrix.shard == ''

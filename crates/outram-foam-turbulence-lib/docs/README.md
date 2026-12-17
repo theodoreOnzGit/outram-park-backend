@@ -7,24 +7,26 @@
 This folder follows the OUTRAM PARK `docs/` convention (introduced
 2026-07-10) of three content types, kept deliberately separate:
 
-## `api.md` — auto-generated API reference
+## ~~`api.md`~~ — auto-generated API reference
 
-A single-file Markdown mirror of every public item's doc comment (structs,
-enums, fields, functions, module docs), generated from rustdoc's own JSON
-output via [`rustdoc-md`](https://github.com/tqwewe/rustdoc-md). Regenerate
-it any time with:
+**RETIRED 2026-12-15** (maintainer, gh:#2120): the generated API mirrors and `kovan-cli api-docs` were removed; rustdoc (`cargo doc --release -p outram-foam-turbulence-lib --no-deps`) and kovan's code map read the doc comments directly. The text that was here:
 
-```bash
-kovan api-docs outram-foam-turbulence-lib
-```
-
-(needs a nightly toolchain — `rustup toolchain install nightly` — since
-rustdoc's JSON output is nightly-only; the script installs `rustdoc-md`
-itself if it isn't already on `PATH`.) It fully overwrites `api.md`, so hand
-edits there don't survive a regeneration. See
-`outram-park-fork-coolprop/docs/README.md` and `kovan`'s `commands::api_docs`
-own docstring for why this uses the JSON pipeline instead of scraping
-`cargo doc`'s HTML output.
+> A single-file Markdown mirror of every public item's doc comment (structs,
+> enums, fields, functions, module docs), generated from rustdoc's own JSON
+> output via [`rustdoc-md`](https://github.com/tqwewe/rustdoc-md). Regenerate
+> it any time with:
+>
+> ```bash
+> kovan api-docs outram-foam-turbulence-lib
+> ```
+>
+> (needs a nightly toolchain — `rustup toolchain install nightly` — since
+> rustdoc's JSON output is nightly-only; the script installs `rustdoc-md`
+> itself if it isn't already on `PATH`.) It fully overwrites `api.md`, so hand
+> edits there don't survive a regeneration. See
+> `outram-park-fork-coolprop/docs/README.md` and `kovan`'s `commands::api_docs`
+> own docstring for why this uses the JSON pipeline instead of scraping
+> `cargo doc`'s HTML output.
 
 ## `code_structure.md` — how the code is laid out (not yet written here)
 

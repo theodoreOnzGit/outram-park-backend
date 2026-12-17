@@ -2,10 +2,10 @@ id,name,circuit,medium,role,volume_m3,inside_primary_boundary,neighbours
 core.fuel,Fuel (TRISO particles),Core,Fuel,Balance,8.879575e-2,true,core.solid
 core.solid,Pebble bed solid,Core,Graphite,Balance,3.053628e0,true,core.fuel;core.helium;passive.near_wall
 core.helium,Pebble bed helium,Core,Helium,Balance,1.955085e0,true,primary.rpv_annuli;primary.hot_duct;core.solid;passive.near_wall
-primary.hot_duct,Hot plenum + hot gas duct centre tube,Primary,Helium,Balance,1.032744e0,true,core.helium;sg.he.1;primary.circulator
+primary.hot_duct,Hot plenum + hot gas duct centre tube,Primary,Helium,Balance,1.268656e0,true,core.helium;sg.he.1;primary.circulator
 primary.circulator,Helium circulator,Primary,None,NoVolume,,true,sg.he.8;primary.hot_duct;primary.cold_duct
 primary.cold_duct,Cold duct (coaxial annulus),Primary,Helium,Balance,1.696460e0,true,primary.circulator;primary.rpv_annuli
-primary.rpv_annuli,RPV annuli + risers + top plenum,Primary,Helium,Balance,7.214181e1,true,core.helium;primary.cold_duct;passive.reflector
+primary.rpv_annuli,RPV annuli + risers + top plenum,Primary,Helium,Balance,6.267185e1,true,core.helium;primary.cold_duct;passive.reflector
 sg.he.1,SG helium 1/8,SteamGenerator,Helium,Balance,1.562500e-1,true,primary.hot_duct;sg.he.2;sg.metal.1
 sg.metal.1,SG tube metal 1/8,SteamGenerator,Steel,Balance,4.956844e-2,true,sg.he.1;sg.water.1
 sg.water.1,SG water/steam 1/8,SteamGenerator,WaterSteam,Balance,5.888130e-2,false,sg.metal.1;sg.water.2;secondary.main_steam_line

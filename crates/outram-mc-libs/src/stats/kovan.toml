@@ -12,11 +12,19 @@ test_ids = [
     "crates/outram-mc-libs/src/stats/learned_importance.rs::exact_attenuation_is_filled_exactly",
     "crates/outram-mc-libs/src/stats/learned_importance.rs::fom_and_unbiasedness_bookkeeping",
     "crates/outram-mc-libs/src/stats/learned_importance.rs::underdetermined_groups_are_left_alone",
+    "crates/outram-mc-libs/src/stats/learned_source_bias.rs::biased_box_source_is_unbiased_in_the_mean",
+    "crates/outram-mc-libs/src/stats/learned_source_bias.rs::discrete_energy_bias_is_unbiased",
     "crates/outram-mc-libs/src/stats/sweep.rs::exact_quadratic_sweep",
     "crates/outram-mc-libs/src/stats/sweep.rs::proposals_are_distinct_and_avoid_existing_runs",
     "crates/outram-mc-libs/src/stats/uq.rs::bad_inputs_are_refused",
     "crates/outram-mc-libs/src/stats/uq.rs::linear_model_slopes_and_perturbation_agree",
     "crates/outram-mc-libs/src/stats/uq.rs::sobol_design_on_an_additive_model",
+    "crates/outram-mc-libs/tests/learned_source_bias_1615.rs::biased_source_transport_matches_analog",
+    "crates/outram-mc-libs/tests/openmc_notebooks/shielded_room_weight_window.rs::shielded_room_learned_importance",
+    "crates/outram-mc-libs/tests/openmc_notebooks/shielded_room_weight_window.rs::shielded_room_learned_source_bias",
+    "crates/outram-mc-libs/tests/openmc_notebooks/shielded_room_weight_window.rs::shielded_room_source_path_timing",
+    "crates/outram-mc-libs/tests/tally_batch_log_506.rs::the_fixed_source_driver_logs_each_batch_without_changing_the_tally",
+    "crates/outram-mc-libs/tests/tally_batch_log_506.rs::the_log_changes_no_bit_of_a_keff_run_and_holds_the_batch_sums",
 ]
 
 [module."convergence.rs"]
@@ -482,7 +490,7 @@ doc_hash = "sha256:1cc296369b5faae1afbb26224b03c07dfd0057442d0c0d1959ffd08fbe64d
 test = true
 
 [module."learned_source_bias.rs"]
-path = "?"
+path = "crate::stats::learned_source_bias"
 
 [[module."learned_source_bias.rs".function]]
 id = "fn:df5b62ff4a597c90"
@@ -928,17 +936,33 @@ passed = [
     "#6",
     "#7",
     "#8",
-    "#9",
-    "#10",
     "#11",
     "#12",
     "#13",
+    "#14",
+    "#15",
 ]
 failed = []
 
 [targeted_run]
-commit = "d1e207f18ff37336b8c7e48ee039e0febf9fdddd"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
 suite = "targeted"
-passed = []
+passed = [
+    "#9",
+    "#10",
+    "#16",
+    "#20",
+    "#21",
+]
 failed = []
+targets = [
+    "#9",
+    "#10",
+    "#16",
+    "#17",
+    "#18",
+    "#19",
+    "#20",
+    "#21",
+]

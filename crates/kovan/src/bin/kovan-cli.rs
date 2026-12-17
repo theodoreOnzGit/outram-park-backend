@@ -165,62 +165,6 @@ enum Command {
     },
     /// List the numerical-method codegen catalogue.
     Methods,
-    /// Bundle the workspace's API docs into a flat, upload-ready set of files
-    /// for an external chat agent with a fixed context budget.
-    ///
-    /// Always writes `AGENTS.md` (the workspace's coding rules) and `_INDEX.md`
-    /// (a condensed signature index of every documented crate); `--crates` adds
-    /// the verbatim `<crate>-api.md` of the crates named. Output is flat because upload
-    /// dialogs take files but not folders.
-    AgentDocsGen {
-        /// Workspace root (the directory containing `crates/`). Discovered
-        /// automatically when omitted: the current directory or an ancestor,
-        /// then `~`, `~/Documents`, `~/Documents/research`.
-        #[arg(long)]
-        root: Option<PathBuf>,
-        /// Crate directories whose full `<crate>-api.md` to include, comma-separated.
-        #[arg(long, value_delimiter = ',')]
-        crates: Vec<String>,
-        /// Where to write the bundle (default: `<root>/agent-docs`).
-        #[arg(long)]
-        out: Option<PathBuf>,
-        /// Context budget in ESTIMATED tokens (default 200000).
-        #[arg(long)]
-        budget: Option<u64>,
-        /// Generate `docs/<crate>-api.md` for selected crates that lack one. Needs a
-        /// nightly toolchain and `rustdoc-md`; not offline and not
-        /// deterministic, so it never runs unless asked for.
-        #[arg(long)]
-        regenerate_missing: bool,
-        /// Print the crate inventory and per-crate token estimates, and write
-        /// nothing. Run this first to choose a selection.
-        #[arg(long)]
-        list: bool,
-    },
-    /// Regenerate a crate's `docs/<crate>-api.md` -- the committed markdown mirror of
-    /// its public API -- via nightly rustdoc JSON piped through `rustdoc-md`.
-    ///
-    /// Replaces the retired `scripts/gen_api_docs.py`. Needs a nightly
-    /// toolchain and `rustdoc-md` on PATH; both are mandatory workspace tooling.
-    ApiDocs {
-        /// Crate directory name under `crates/`, e.g. `outram-foam-basic-lib`.
-        /// Omit when using `--all`.
-        krate: Option<String>,
-        /// Regenerate every crate that already has a `docs/<crate>-api.md`, instead of
-        /// one named crate.
-        #[arg(long)]
-        all: bool,
-        /// With `--all`, also generate mirrors for crates that have none yet.
-        #[arg(long, requires = "all")]
-        include_missing: bool,
-        /// Workspace root (the directory containing `crates/`). Discovered
-        /// automatically when omitted.
-        #[arg(long)]
-        root: Option<PathBuf>,
-        /// Include private items (`--document-private-items`).
-        #[arg(long)]
-        private: bool,
-    },
     /// Reproduce the paper's productivity accounting: pre-agentic baseline,
     /// agentic output, CSVs, LaTeX tables and the SVG figure.
     ///
@@ -528,6 +472,27 @@ enum Command {
         #[arg(long, default_value_t = 10)]
         list: usize,
     },
+    /// Call edges from stable rustc's MIR (GitHub #2065): runs `cargo
+    /// check` with kovan-cli as the rustc wrapper adding `--emit=mir`, places
+    /// each compiler-resolved callee with the structural declaration table,
+    /// and with `--compare` measures the edges against a call-graph document
+    /// (the SCIP one).
+    MirCalls {
+        /// The workspace root.
+        #[arg(long, default_value = ".")]
+        root: PathBuf,
+        /// Read MIR files already written here instead of running cargo.
+        #[arg(long)]
+        mir_dir: Option<PathBuf>,
+        /// A call-graph JSON document to compare with.
+        #[arg(long)]
+        compare: Option<PathBuf>,
+        /// Also write the compiler's diagnostics of the check to this file,
+        /// as a JSON array (GitHub #2071). A check with errors still writes
+        /// them, then stops with an error before placing calls.
+        #[arg(long)]
+        diagnostics: Option<PathBuf>,
+    },
     /// One line `<crate> <key>` per workspace member: the cache key of its
     /// call-graph data in the incremental site build (#745). SHA-256 of the
     /// files `cargo package --list` ships, the keys of its workspace
@@ -545,6 +510,35 @@ enum Command {
     /// workspace member in exactly one partition whose dependency closure
     /// stays within `--max-closure` packages (memory grows with the
     /// closure). Writes the plan as JSON (stdout, or `--out`).
+    /// Exports a kovan library as a ZIP (Flow 5, GitHub #2102): its
+    /// tracked files plus `kovan-export.toml` (format, source commit, each
+    /// file's SHA-256, submodules by commit). Submodule contents and
+    /// `.kovan/` are not included.
+    ExportZip {
+        /// The library folder (its `kovan_root.toml`'s folder).
+        #[arg(long)]
+        library: PathBuf,
+        /// Where to write the ZIP.
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// Re-imports a ZIP made by `export-zip` (or the web side) into a
+    /// library, three-way per file: nothing authored is overwritten;
+    /// conflicts are set aside under `.kovan/import/`, binary files are
+    /// written with the text files (#2123), and deletions are listed, or
+    /// made with `--confirm-deletions` (#2124).
+    ImportZip {
+        /// The library folder.
+        #[arg(long)]
+        library: PathBuf,
+        /// The ZIP to import.
+        #[arg(long)]
+        zip: PathBuf,
+        /// Also delete the files deleted in the ZIP and unchanged here
+        /// (#2124). Without it they are only listed.
+        #[arg(long)]
+        confirm_deletions: bool,
+    },
     /// Zips the derived kovan.toml cache (`target/kovan/derived/`, GitHub
     /// #1779) with a manifest naming `--commit` (default `HEAD`): what the
     /// nightly publishes for machines without the cache.
@@ -557,8 +551,8 @@ enum Command {
         #[arg(long)]
         commit: Option<String>,
     },
-    /// Downloads a derived-cache zip (default: the `kovan-derived` release
-    /// of the GitHub `origin`) into `target/kovan/derived/` (GitHub #1779),
+    /// Downloads a derived-cache zip (default: the newest nightly
+    /// `kovan-derived-<commit>` release of the GitHub `origin`) into `target/kovan/derived/` (GitHub #1779),
     /// instead of a full `rust-analyzer scip` run. A fixed `kovan` user
     /// agent; nothing about the user is sent.
     DerivedCacheFetch {
@@ -586,7 +580,7 @@ enum Command {
         #[arg(long, default_value_t = 750)]
         max_closure: usize,
         /// Most members in one partition.
-        #[arg(long, default_value_t = 8)]
+        #[arg(long, default_value_t = 2)]
         max_members: usize,
         #[arg(long)]
         out: Option<PathBuf>,
@@ -619,6 +613,20 @@ enum Command {
         /// Only print the partition's cache key (GitHub #1672) and stop.
         #[arg(long)]
         key_only: bool,
+    },
+    /// Writes a portable, machine-local `rust-project.json` containing only
+    /// the named crate(s) and their dependency closure, so editors such as
+    /// Neovim (`rust-analyzer` via `linkedProjects`) can work on one crate
+    /// without loading the entire workspace.
+    RustProject {
+        /// Comma-separated workspace crate name(s), e.g. `outram-mc-libs`.
+        crates: String,
+        /// Workspace root; found from the current directory when omitted.
+        #[arg(long)]
+        workspace: Option<PathBuf>,
+        /// Output path (default: `<workspace>/target/kovan-scip/rust-project-<crate>.json`).
+        #[arg(long)]
+        out: Option<PathBuf>,
     },
     /// Merges partition indexes (GitHub #1670) into one SCIP file that
     /// `call-graph --scip` and `index --scip` read as before. Refuses mixed
@@ -675,11 +683,15 @@ enum Command {
         #[arg(long)]
         csl_json_out: Option<PathBuf>,
     },
-    /// Builds the code index (GitHub #767): one `rust-analyzer scip` run
-    /// (about 3-4 min, or `--scip <file>`) becomes every folder's
-    /// `kovan.toml` (function ids, hashes, callees, reaching tests; the
-    /// `[test_run]` is carried over) and each crate's `kovan_links.json`
-    /// (go-to-definition and references without rust-analyzer). Missing,
+    /// Builds the code index (GitHub #767): every folder's `kovan.toml`
+    /// (function ids, hashes, callees, reaching tests; the `[test_run]` is
+    /// carried over). ~~One `rust-analyzer scip` run~~ CHANGED 2026-12-07
+    /// (#2065): by default the callees are found STRUCTURALLY from the
+    /// source (syn, by name and path; no rust-analyzer, ambiguous calls left
+    /// unresolved). `--semantic` (or `--scip <file>`) runs the semantic index
+    /// instead (`rust-analyzer scip`, 10–12 GiB per partition here), which
+    /// also writes each crate's `kovan_links.json` (go-to-definition and
+    /// references without rust-analyzer). Missing,
     /// malformed, conflicted, stale or hand-edited `kovan.toml` files are
     /// regenerated, orphans removed, `review.md` never written.
     /// `--refresh` needs no rust-analyzer: it updates hashes of edited files
@@ -691,9 +703,21 @@ enum Command {
         /// Comma-separated crate names; every member when omitted.
         #[arg(long)]
         crates: Option<String>,
-        /// Use this SCIP index instead of running `rust-analyzer scip`.
+        /// Use this SCIP index instead of running `rust-analyzer scip`
+        /// (implies `--semantic`).
         #[arg(long)]
         scip: Option<PathBuf>,
+        /// Semantic validation: run `rust-analyzer scip` (partitioned, one
+        /// partition at a time, up to 10–12 GiB each on this workspace)
+        /// instead of the structural (syn) index (GitHub #2065).
+        #[arg(long, conflicts_with = "refresh")]
+        semantic: bool,
+        /// Compiler-verified callees without rust-analyzer: stable rustc's
+        /// MIR (`cargo check --emit=mir` with kovan-cli as the rustc
+        /// wrapper, about 2 GB, incremental), call sites from the source
+        /// (GitHub #2065; `crates/kovan/docs/mir-calls.md`).
+        #[arg(long, conflicts_with_all = ["refresh", "semantic", "scip"])]
+        mir: bool,
         /// No rust-analyzer: refresh the existing kovan.toml files from the
         /// source with the syn hasher.
         #[arg(long, conflicts_with = "scip")]
@@ -906,6 +930,11 @@ struct Locator {
 }
 
 fn main() -> std::process::ExitCode {
+    // As `RUSTC_WORKSPACE_WRAPPER` for `mir-calls` (#2065): run rustc and
+    // pass its exit code through, before any argument parsing.
+    if let Some(code) = commands::mir_calls::wrapper_main() {
+        return std::process::ExitCode::from(code.clamp(0, 255) as u8);
+    }
     let cli = Cli::parse();
     match run(cli.command) {
         Ok(()) => std::process::ExitCode::SUCCESS,
@@ -965,45 +994,6 @@ fn run(command: Command) -> Result<(), String> {
             out,
         } => commands::symbols::run_summary(root, lang, id, name, out),
         Command::Gen(cmd) => commands::gen::run(cmd),
-        Command::AgentDocsGen {
-            root,
-            crates,
-            out,
-            budget,
-            regenerate_missing,
-            list,
-        } => {
-            let (root, root_how) =
-                commands::workspace::resolve(root.as_deref()).map_err(|error| error.to_string())?;
-            println!("workspace {} ({root_how})", root.display());
-            commands::workspace::fetch_literature(&root);
-            let (out_dir, how) = commands::agent_docs_gen::resolve_out_dir(out.as_deref())
-                .map_err(|error| error.to_string())?;
-            println!("writing to {} ({how})", out_dir.display());
-            commands::agent_docs_gen::run(
-                &root,
-                &out_dir,
-                &crates,
-                budget,
-                regenerate_missing,
-                list,
-            )
-            .map_err(|error| error.to_string())
-        }
-        Command::ApiDocs {
-            krate,
-            all,
-            include_missing,
-            root,
-            private,
-        } => {
-            let (root, how) =
-                commands::workspace::resolve(root.as_deref()).map_err(|error| error.to_string())?;
-            println!("workspace {} ({how})", root.display());
-            commands::workspace::fetch_literature(&root);
-            commands::api_docs::run(&root, krate.as_deref(), all, include_missing, private)
-                .map_err(|error| error.to_string())
-        }
         Command::Kloc {
             root,
             out,
@@ -1078,18 +1068,23 @@ fn run(command: Command) -> Result<(), String> {
                 (_, Some(file)) => commands::call_graph::CallBackend::Scip(Some(file)),
                 (commands::call_graph::BackendArg::Scip, None) => commands::call_graph::CallBackend::Scip(None),
                 (commands::call_graph::BackendArg::Lsp, None) => commands::call_graph::CallBackend::Lsp,
+                (commands::call_graph::BackendArg::Syn, None) => commands::call_graph::CallBackend::Syn,
+                (commands::call_graph::BackendArg::Mir, None) => commands::call_graph::CallBackend::Mir(None),
             };
             match split_dir {
                 Some(dir) => commands::call_graph::run_split(&root, crates, &dir, &backend),
                 None => commands::call_graph::run(&root, crates, out, &backend),
             }
         }
+        Command::MirCalls { root, mir_dir, compare, diagnostics } => commands::mir_calls::run(&root, mir_dir, compare, diagnostics),
         Command::CallGraphDiff { a, b, list } => commands::call_graph::run_diff(&a, &b, list),
         Command::CallGraphKeys { workspace, crates } => {
             let (root, _) = commands::workspace::resolve(workspace.as_deref())
                 .map_err(|error| error.to_string())?;
             commands::call_graph::run_keys(&root, crates.as_deref().map(commands::call_graph::parse_crates))
         }
+        Command::ExportZip { library, out } => export_zip(&library, &out),
+        Command::ImportZip { library, zip, confirm_deletions } => import_zip(&library, &zip, confirm_deletions),
         Command::DerivedCachePack { workspace, out, commit } => {
             let (root, _) = commands::workspace::resolve(workspace.as_deref())
                 .map_err(|error| error.to_string())?;
@@ -1154,6 +1149,14 @@ fn run(command: Command) -> Result<(), String> {
             } else {
                 Err(format!("partition {} incomplete; see {}", r.members.join(","), out.join("partition.json").display()))
             }
+        }
+        Command::RustProject { crates, workspace, out } => {
+            let (root, _) = commands::workspace::resolve(workspace.as_deref())
+                .map_err(|error| error.to_string())?;
+            let members = commands::call_graph::parse_crates(&crates);
+            let path = commands::index_partition::write_editor_rust_project(&root, &members, out.as_deref())?;
+            println!("{}", path.display());
+            Ok(())
         }
         Command::ScipMerge { workspace, plan, out, allow_incomplete, dirs } => {
             let (root, _) = commands::workspace::resolve(workspace.as_deref())
@@ -1259,6 +1262,8 @@ fn run(command: Command) -> Result<(), String> {
             workspace,
             crates,
             scip,
+            semantic,
+            mir,
             refresh,
             check,
             draft_upstream,
@@ -1269,7 +1274,7 @@ fn run(command: Command) -> Result<(), String> {
         } => {
             let root = kovan::index_fresh::resolve_index_root(workspace.as_deref())?;
             if fresh {
-                return kovan::index_fresh::run_cli(&root, founder, corrupt_root.as_deref(), scip);
+                return kovan::index_fresh::run_cli(&root, founder, corrupt_root.as_deref(), scip, semantic, mir);
             }
             let opts = commands::index::IndexOptions {
                 crates: crates
@@ -1277,6 +1282,8 @@ fn run(command: Command) -> Result<(), String> {
                     .map(commands::call_graph::parse_crates)
                     .unwrap_or_default(),
                 scip,
+                semantic,
+                mir,
                 refresh,
                 check,
                 draft_upstream,
@@ -1732,4 +1739,55 @@ fn derived_cache_fetch(root: &std::path::Path, url: Option<String>) -> Result<()
 #[cfg(not(all(feature = "lookup-net", not(target_os = "android"))))]
 fn derived_cache_fetch(_root: &std::path::Path, _url: Option<String>) -> Result<(), String> {
     Err("derived-cache-fetch needs kovan built with the `lookup-net` feature".into())
+}
+
+/// `export-zip`: CLI glue over `kovan::interop::export` (exempt from the
+/// test rule as CLI glue; `interop`'s tests reach the export).
+fn export_zip(library: &std::path::Path, out: &std::path::Path) -> Result<(), String> {
+    let now = kovan::digitiser::dataset::utc_now_iso8601();
+    let (bytes, manifest) = match kovan::interop::export(library, &now) {
+        Ok(r) => r,
+        Err(e) => return Err(e),
+    };
+    match std::fs::write(out, &bytes) {
+        Ok(()) => {
+            println!(
+                "export-zip: {} file(s), {} submodule(s) referenced, at {} -> {}",
+                manifest.files.len(),
+                manifest.submodules.len(),
+                if manifest.source_commit.is_empty() { "no commit" } else { &manifest.source_commit },
+                out.display()
+            );
+            Ok(())
+        }
+        Err(e) => Err(format!("{}: {e}", out.display())),
+    }
+}
+
+/// `import-zip`: CLI glue over `kovan::interop::reimport` (exempt from the
+/// test rule as CLI glue; `interop`'s tests reach the import).
+fn import_zip(library: &std::path::Path, zip: &std::path::Path, confirm_deletions: bool) -> Result<(), String> {
+    let bytes = match std::fs::read(zip) {
+        Ok(b) => b,
+        Err(e) => return Err(format!("{}: {e}", zip.display())),
+    };
+    let r = match kovan::interop::reimport_with(library, &bytes, confirm_deletions) {
+        Ok(r) => r,
+        Err(e) => return Err(e),
+    };
+    println!("import-zip: {} file(s) considered, {} written", r.decisions.len(), r.written.len());
+    for (what, list) in [
+        ("written", &r.written),
+        ("conflict (nothing overwritten)", &r.conflicts),
+        ("deleted", &r.deleted),
+        ("deleted in the ZIP, not deleted here (--confirm-deletions deletes it)", &r.pending_deletions),
+    ] {
+        for path in list {
+            println!("  {what}: {path}");
+        }
+    }
+    if !r.conflicts.is_empty() {
+        println!("  set-aside copies: {}", r.set_aside_dir.display());
+    }
+    Ok(())
 }

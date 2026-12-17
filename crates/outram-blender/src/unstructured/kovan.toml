@@ -16,7 +16,9 @@ test_ids = [
     "crates/outram-blender/src/unstructured/overlap.rs::a_tet_overlaps_itself_fully",
     "crates/outram-blender/src/unstructured/overlap.rs::disjoint_tets_do_not_overlap",
     "crates/outram-blender/src/unstructured/overlap.rs::two_different_meshes_of_one_box_conserve_volume_and_integrals",
+    "crates/outram-blender/src/unstructured/plot.rs::a_cut_through_vertices_fills_every_cell",
     "crates/outram-blender/src/unstructured/plot.rs::column_slice_is_filled_inside_and_white_outside",
+    "crates/outram-mc-libs/tests/delta_collision_estimator.rs::delta_tally_matches_surface_track_length_on_a_bcc_cell",
 ]
 
 [module."build.rs"]
@@ -1049,8 +1051,8 @@ hash = "sha256:f919632acb844db61fe6e832708d13876d4d3b1eff0cdb4180e5a27e7629ccb7"
 doc_hash = "sha256:56d42217156c032b498d3cb0a58b947fe0e2567390b75ec79e943a590c0d9829"
 
 [test_run]
-commit = "ef9eded0b14fef5f5419d3b30228724e358b8553"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
 suite = "full"
 passed = [
     "#0",
@@ -1067,12 +1069,14 @@ passed = [
     "#11",
     "#12",
     "#13",
+    "#14",
 ]
 failed = []
 
 [targeted_run]
-commit = "d1e207f18ff37336b8c7e48ee039e0febf9fdddd"
-cargo_lock = "sha256:b49ac16438c8a5bdf54e06f0cb4d709d778d85f2fb0275ce25adeafa3ad19288"
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
 suite = "targeted"
-passed = []
+passed = ["#15"]
 failed = []
+targets = ["#15"]

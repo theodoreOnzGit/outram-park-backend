@@ -287,6 +287,12 @@ pub struct Htr10SteamGeneratorVisual {
     hot_elbow_tracer: Option<TracerTrain>,
     /// Marks through both cold elbows, duct-bound.
     cold_elbow_tracer: Option<TracerTrain>,
+    /// Opacity of everything drawn for the **primary helium**, `[0, 1]`: its
+    /// temperature fills and its tracer marks. `1` draws them solid. The
+    /// caller derives it from the helium's state (the HTR-10 simulator, from
+    /// the primary pressure during a depressurisation, gh:#2020); the widget
+    /// only applies it. Water, steam, graphite and fuel are not faded.
+    helium_opacity: f32,
 }
 
 impl Htr10SteamGeneratorVisual {
@@ -324,6 +330,7 @@ impl Htr10SteamGeneratorVisual {
             duct_inlet: None,
             hot_elbow_tracer: None,
             cold_elbow_tracer: None,
+            helium_opacity: 1.0,
         }
     }
 
@@ -504,6 +511,19 @@ impl Htr10SteamGeneratorVisual {
         self.riser_diameter_fraction.clamp(0.1, 0.8)
     }
 
+    /// Fade the primary helium's fills and tracer marks to `opacity`
+    /// (clamped to `[0, 1]`; `1`, the default, draws them solid). See the
+    /// field doc: the caller derives it from physics, the widget applies it.
+    pub fn with_helium_opacity(mut self, opacity: f32) -> Self {
+        self.helium_opacity = opacity.clamp(0.0, 1.0);
+        self
+    }
+
+    /// A helium colour at the current [`Self::with_helium_opacity`].
+    fn helium(&self, c: Color32) -> Color32 {
+        c.gamma_multiply(self.helium_opacity)
+    }
+
     fn colour(&self, t: ThermodynamicTemperature) -> Color32 {
         temperature_colour(t, self.min_temp, self.max_temp)
     }
@@ -592,7 +612,8 @@ impl Widget for Htr10SteamGeneratorVisual {
         let cx = rect.center().x;
         let y = |f: f32| rect.top() + f * h;
 
-        let helium_in = self.colour(self.helium_inlet_temp);
+        let helium_in = self.helium(self.colour(self.helium_inlet_temp));
+        let helium_mark = self.helium(Color32::WHITE);
 
         // ── Pressure vessel: a capsule with domed heads ─────────────────────
         let dome = w * 0.5;
@@ -668,7 +689,7 @@ impl Widget for Htr10SteamGeneratorVisual {
                         Pos2::new(riser.right() - 1.5, b),
                     ),
                     1,
-                    Color32::WHITE,
+                    helium_mark,
                 );
             }
         }
@@ -707,7 +728,7 @@ impl Widget for Htr10SteamGeneratorVisual {
                 painter.rect_filled(
                     band,
                     0,
-                    Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), 90),
+                    self.helium(Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), 90)),
                 );
             }
 
@@ -801,7 +822,7 @@ impl Widget for Htr10SteamGeneratorVisual {
                         1,
                         // Slightly translucent: it is inside the bundle, seen
                         // between the turns, not sitting on top of them.
-                        Color32::from_white_alpha(205),
+                        self.helium(Color32::from_white_alpha(205)),
                     );
                 }
             }
@@ -870,7 +891,7 @@ impl Widget for Htr10SteamGeneratorVisual {
             // the axis for the riser.
             let bundle_mid = 0.5 * (riser_half + cavity_half);
             let wall = rect.left();
-            let helium_out = self.colour(self.helium_outlet_temp);
+            let helium_out = self.helium(self.colour(self.helium_outlet_temp));
             let legs = [
                 (
                     Pos2::new(wall, 0.5 * (outer_top + hot_top)),
@@ -917,7 +938,7 @@ impl Widget for Htr10SteamGeneratorVisual {
                 let behind = point_along(path, (t - 0.01).max(0.0));
                 let tangent = (ahead - behind).normalized();
                 let across = egui::vec2(-tangent.y, tangent.x) * (0.5 * thick - 0.5).max(0.5);
-                painter.line_segment([at - across, at + across], Stroke::new(2.0, Color32::WHITE));
+                painter.line_segment([at - across, at + across], Stroke::new(2.0, helium_mark));
             };
             if let Some(train) = &self.hot_elbow_tracer {
                 for position in train.positions() {
@@ -1053,6 +1074,20 @@ mod tests {
             kelvins(377.15),
             kelvins(713.15),
         )
+    }
+
+    /// Helium opacity (gh:#2020): `1` by default leaves the colour as it
+    /// is; `0.25` multiplies every premultiplied channel by 0.25; values
+    /// outside `[0, 1]` are clamped. A harness check on the drawing glue.
+    #[test]
+    fn helium_opacity_defaults_solid_fades_and_clamps() {
+        let c = Color32::from_rgb(200, 100, 40);
+        assert_eq!(visual().helium(c), c);
+        let faded = visual().with_helium_opacity(0.25).helium(c);
+        assert_eq!(faded, c.gamma_multiply(0.25));
+        assert!(faded.a() < c.a());
+        assert_eq!(visual().with_helium_opacity(7.0).helium(c), c);
+        assert_eq!(visual().with_helium_opacity(-1.0).helium(c), c.gamma_multiply(0.0));
     }
 
     /// The gas port is on the vessel's left wall, in the inlet space below

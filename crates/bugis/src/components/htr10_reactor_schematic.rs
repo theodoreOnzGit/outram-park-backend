@@ -837,6 +837,12 @@ pub struct Htr10ReactorSchematic {
     duct_extension: f32,
     refuel_pebbles: Option<PebbleTransits>,
     defuel_pebbles: Option<PebbleTransits>,
+    /// Opacity of everything drawn for the **primary helium**, `[0, 1]`: its
+    /// temperature fills and its tracer marks. `1` draws them solid. The
+    /// caller derives it from the helium's state (the HTR-10 simulator, from
+    /// the primary pressure during a depressurisation, gh:#2020); the widget
+    /// only applies it. Water, steam, graphite and fuel are not faded.
+    helium_opacity: f32,
 }
 
 impl Htr10ReactorSchematic {
@@ -868,6 +874,7 @@ impl Htr10ReactorSchematic {
             bed_height_cm: EQUILIBRIUM_BED_HEIGHT_CM,
             control_rod_insertion_frac: 1.0,
             show_labels: true,
+            helium_opacity: 1.0,
             downcomer_tracer: None,
             riser_tracer: None,
             plenum_tracer: None,
@@ -1046,6 +1053,19 @@ impl Htr10ReactorSchematic {
         self
     }
 
+    /// Fade the primary helium's fills and tracer marks to `opacity`
+    /// (clamped to `[0, 1]`; `1`, the default, draws them solid). See the
+    /// field doc: the caller derives it from physics, the widget applies it.
+    pub fn with_helium_opacity(mut self, opacity: f32) -> Self {
+        self.helium_opacity = opacity.clamp(0.0, 1.0);
+        self
+    }
+
+    /// A helium colour at the current [`Self::with_helium_opacity`].
+    fn helium(&self, c: Color32) -> Color32 {
+        c.gamma_multiply(self.helium_opacity)
+    }
+
     fn colour(&self, t: ThermodynamicTemperature) -> Color32 {
         temperature_colour(t, self.min_temp, self.max_temp)
     }
@@ -1161,8 +1181,9 @@ impl Widget for Htr10ReactorSchematic {
         let rx = |radius_cm: f32, side: f32| layout.rx(radius_cm, side);
         let zy = |z_cm: f32| layout.zy(z_cm);
 
-        let cold = self.colour(self.inlet_temp);
-        let hot = self.colour(self.outlet_temp);
+        let cold = self.helium(self.colour(self.inlet_temp));
+        let hot = self.helium(self.colour(self.outlet_temp));
+        let mark = self.helium(Color32::WHITE);
         let refl = self.colour(self.reflector_temp);
 
         // ── Pressure vessel ────────────────────────────────────────────────
@@ -1295,7 +1316,7 @@ impl Widget for Htr10ReactorSchematic {
                     painter.circle_filled(
                         point_along(path, position as f32),
                         riser_width * 0.42,
-                        Color32::WHITE,
+                        mark,
                     );
                 }
             }
@@ -1600,7 +1621,7 @@ impl Widget for Htr10ReactorSchematic {
                         Pos2::new(run.right() - 0.5, b),
                     ),
                     0,
-                    Color32::WHITE,
+                    mark,
                 );
             }
         };
@@ -1627,7 +1648,7 @@ impl Widget for Htr10ReactorSchematic {
                         Pos2::new(b, run.bottom() - 0.5),
                     ),
                     0,
-                    Color32::WHITE,
+                    mark,
                 );
             }
         };
@@ -1682,7 +1703,7 @@ impl Widget for Htr10ReactorSchematic {
                             Pos2::new(b, cold_plenum.bottom() - 1.0),
                         ),
                         0,
-                        Color32::WHITE,
+                        mark,
                     );
                 }
             }
@@ -1704,7 +1725,7 @@ impl Widget for Htr10ReactorSchematic {
                             Pos2::new(b, plenum.bottom() - 1.0),
                         ),
                         0,
-                        Color32::WHITE,
+                        mark,
                     );
                 }
             }
@@ -2069,6 +2090,20 @@ pub fn pebble_handling_controls(ui: &mut Ui, id: Id) -> PebbleHandling {
 mod tests {
     use super::*;
     use uom::si::thermodynamic_temperature::kelvin;
+
+    /// Helium opacity (gh:#2020): `1` by default leaves the colour as it
+    /// is; a fraction fades it; values outside `[0, 1]` are clamped. A
+    /// harness check on the drawing glue.
+    #[test]
+    fn helium_opacity_defaults_solid_fades_and_clamps() {
+        let k = |v: f64| ThermodynamicTemperature::new::<kelvin>(v);
+        let v = || Htr10ReactorSchematic::new(Vec2::new(200.0, 500.0), k(300.0), k(1300.0), k(1200.0), k(523.0), k(973.0), k(900.0), k(400.0));
+        let c = Color32::from_rgb(200, 100, 40);
+        assert_eq!(v().helium(c), c);
+        assert_eq!(v().with_helium_opacity(0.25).helium(c), c.gamma_multiply(0.25));
+        assert_eq!(v().with_helium_opacity(7.0).helium(c), c);
+        assert_eq!(v().with_helium_opacity(-1.0).helium(c), c.gamma_multiply(0.0));
+    }
 
     /// The parked pebble-handling state must survive repaints and advance
     /// **exactly once per frame**, however many panels touch it.

@@ -1,0 +1,154 @@
+schema_version = 1
+kind = "code_folder"
+crate = "chem-eng-real-time-process-control-simulator"
+dir = "crates/chem-eng-real-time-process-control-simulator/src/lib/legacy/alpha_nightly/controllers/integral_controller"
+
+[module."mod.rs"]
+path = "crate::legacy::alpha_nightly::controllers::integral_controller"
+
+[[module."mod.rs".function]]
+id = "fn:d2a36ea123894c47"
+name = "IntegralController"
+qual = "IntegralController"
+item = "type"
+shape = "struct"
+hash = "sha256:0b35eb82d91bb2eab13cdfbfe05b84ff8a4dab25570e73ddb3add32c61b51955"
+doc_hash = "sha256:086695d00d9f8a037de17b3c8fdbfe77844b794cc9729ccb0a0fdbae121d59d2"
+
+[[module."mod.rs".function]]
+id = "fn:26937eb60d822698"
+name = "csv_write_values"
+qual = "IntegralController::csv_write_values"
+hash = "sha256:8448fc4f20894af3ffabc59f7ef9e83ab7754a0d2c8e648320381fc4ec0a6d2d"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:8f85f7651edb70a8"
+name = "default"
+qual = "IntegralController::default"
+hash = "sha256:4314e078b39938c270d073976e351fbd96038482de8b409af3644fedee23a20e"
+doc_hash = "sha256:e3101da9be5d550ac63df9452532662cc603e63e46004e5073151991d5b11f92"
+
+[[module."mod.rs".function]]
+id = "fn:068283fbec2e5ce3"
+name = "into"
+qual = "IntegralController::into"
+hash = "sha256:b941d087b2f0490265fa73a3b9901c5991b1518a78751ad214eb1c65f52ea57a"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
+id = "fn:8ea8f7e0293812b6"
+name = "new"
+qual = "IntegralController::new"
+hash = "sha256:be3a7d6a5afff01776ac6ca6689002b9585d39e5c3a341bb7e02b935602e713b"
+doc_hash = "sha256:68f646dc75ba6d435cc3a761f62cf4357754625022efb6c7ae5f926def82a534"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:7e051d39d3841a32"
+name = "set_dead_time"
+qual = "IntegralController::set_dead_time"
+hash = "sha256:e978bc149416f8728eb6f87d881a83210e8a6254d9a9ab2b268bbc586a185681"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:af1145befa43a685"
+name = "set_user_input_and_calc"
+qual = "IntegralController::set_user_input_and_calc"
+hash = "sha256:93fd4f11a114fb3395674a4208de22b3f8d0c804d92dc8dd32197823c62e3a64"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:7ba377a3193be409"
+name = "spawn_writer"
+qual = "IntegralController::spawn_writer"
+hash = "sha256:86877508940474aa2629e088137372e6cf6bb70bc94b57704e0fb2458ef276f9"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
+id = "fn:eb86ca89a6abf2df"
+name = "RampResponse"
+qual = "RampResponse"
+item = "type"
+shape = "struct"
+hash = "sha256:586ff802ef9504287f48269f1edd6ded1b73857cad03b026eb86235c30ce5c07"
+doc_hash = "sha256:2f86952c0f4fdd8b9930e34954b6e12ac4456c07e43f3589854786663a65202d"
+
+[[module."mod.rs".function]]
+id = "fn:d2249c7d0c600318"
+name = "calculate_response"
+qual = "RampResponse::calculate_response"
+hash = "sha256:be3ea1a61949e035496261a14ed45588aa1ff63fff0425994663f2fe62faa85e"
+doc_hash = "sha256:e6a9f5a34e04485ac346ddf78345a27acd58827a22d7894904f14621db80fcb8"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:facad81f07918041"
+name = "default"
+qual = "RampResponse::default"
+hash = "sha256:fd0c61cb73d6329a00400dda65bc0996140dd1d7c78668a02240c9f6a5470f01"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
+id = "fn:23f993bc0d32a834"
+name = "is_started_for_1s"
+qual = "RampResponse::is_started_for_1s"
+hash = "sha256:83daae37361a009711e4826e468e8619013c8bba4c2dbc3d24e387583c7f4406"
+doc_hash = "sha256:e423dca21e6cae6c43f04fd51b8330ff477da869eed708bead5fbc47de6a9b77"
+
+[[module."mod.rs".function]]
+id = "fn:d373b152b5dfb90b"
+name = "new"
+qual = "RampResponse::new"
+hash = "sha256:5bc778c9001b3504030c217fab0b2b48ca28be376778ae73b684e68a279ae7d6"
+doc_hash = "sha256:632f5d6dcf8773d0c5f8a974b5bf948445d67a81e8085acfac3454e5a1d77561"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:c1424c25559ff071"
+name = "RampResponseRealTime"
+qual = "RampResponseRealTime"
+item = "type"
+shape = "struct"
+hash = "sha256:e84113c39bf7f161e4abb5cb04964aa2b3a209c6e969ceb6d6693a44df6afe5f"
+doc_hash = "sha256:3f8e8e039cb0f0c371205f1c34534f6487ad3cc04a85c8054571fbd224f289f2"
+
+[[module."mod.rs".function]]
+id = "fn:54880f566511c7ad"
+name = "default"
+qual = "RampResponseRealTime::default"
+hash = "sha256:e5ee4649ac6b8a7c9134f7281507754b267289a27a89abe3b583d4df3de8f46c"
+doc_hash = "sha256:bc8506f4b6010b1c8b849bf42aad72973bffc6086b57c2e5c95788f6de79da5d"
+
+[[module."mod.rs".function]]
+id = "fn:3e58086f65980585"
+name = "new"
+qual = "RampResponseRealTime::new"
+hash = "sha256:4ab209c9635a638f819c31c31a4e0ebfcf2e5ebbecaca72738616a74e2b3dbff"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[[module."mod.rs".function]]
+id = "fn:0e1a3ade86439c3f"
+name = "set_user_input_and_calc"
+qual = "RampResponseRealTime::set_user_input_and_calc"
+hash = "sha256:a98d36f5b7110c1586c49514f30a1e64f9be5400632d53c718799b5c376b0277"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+physical_interface = true
+
+[test_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "full"
+passed = []
+failed = []
+
+[targeted_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "targeted"
+passed = []
+failed = []

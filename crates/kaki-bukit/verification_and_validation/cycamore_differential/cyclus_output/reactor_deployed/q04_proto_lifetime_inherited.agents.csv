@@ -1,0 +1,6 @@
+R,:agents:NullRegion,0,-1
+I,:cycamore:DeployInst,0,-1
+S,:cycamore:Source,1,-1
+LWR,:cycamore:Reactor,1,13
+K,:cycamore:Sink,1,-1
+LWR,:cycamore:Reactor,3,12

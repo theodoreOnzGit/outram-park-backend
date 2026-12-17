@@ -1,0 +1,42 @@
+schema_version = 1
+kind = "code_folder"
+crate = "chem-eng-real-time-process-control-simulator"
+dir = "crates/chem-eng-real-time-process-control-simulator/src/lib/legacy/alpha_nightly"
+test_ids = ["crates/chem-eng-real-time-process-control-simulator/src/lib/legacy/alpha_nightly/mod.rs::timesq_test"]
+
+[module."mod.rs"]
+path = "crate::legacy::alpha_nightly"
+
+[[module."mod.rs".function]]
+id = "fn:b639af41abc67aad"
+name = "TimeSquared"
+qual = "TimeSquared"
+item = "type"
+shape = "alias"
+hash = "sha256:7bef83dc77b7e2a67a25076413dc1d73a434e1875a78baeb2e1cb56b3c0146d9"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+
+[[module."mod.rs".function]]
+id = "fn:b0781359818fac8b"
+name = "timesq_test"
+qual = "timesq_test"
+hash = "sha256:82d12ad3ee3a77cff098317233cbece0c0064bfa93f1fdb23dd55b893f815727"
+doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
+test = true
+
+[module."prelude.rs"]
+path = "crate::legacy::alpha_nightly::prelude"
+
+[test_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "full"
+passed = ["#0"]
+failed = []
+
+[targeted_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "targeted"
+passed = []
+failed = []

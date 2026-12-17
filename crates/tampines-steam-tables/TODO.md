@@ -10,8 +10,12 @@
 > belongs to the ~~`tampines`~~ `nee_soon` crate — it is kept here only because the feasibility
 > investigation below was done from here. The commands below are written against
 > the old in-crate path and must be re-pointed at ~~`-p tampines`~~ `-p nee_soon` before they will
-> run. Only `fhr_sim_v1`, `depressurisation` and `rankine_cycle` remain under
-> this crate's `examples/`.
+> run. ~~Only `fhr_sim_v1`, `depressurisation` and `rankine_cycle` remain under
+> this crate's `examples/`.~~
+> **CORRECTED 2026-12-14 (gh:#2087)**: the `nee_soon` copy was deleted and `fhr_sim_v1` removed. The FHR
+> simulators are now `hand-coded-fhr-sim-v2` (ground truth) and `fhr_sim_v2`
+> (agentic), both examples of `outram-park-digital-twin-engine`; re-point the
+> commands below at `-p outram-park-digital-twin-engine`.
 
 Goal: compile the `fhr_sim_v2` eframe/egui simulator for Android
 (`aarch64-linux-android`) and package it as an installable APK.

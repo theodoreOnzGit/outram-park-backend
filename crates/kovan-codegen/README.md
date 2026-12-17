@@ -104,8 +104,8 @@ cargo run -p kovan-codegen --release --example catalogue
 ```
 
 From the CLI: `kovan-cli methods` lists the catalogue and `kovan-cli gen`
-generates source. The public API mirror is
-[`docs/kovan-codegen-api.md`](docs/kovan-codegen-api.md).
+generates source. ~~The public API mirror is
+`docs/kovan-codegen-api.md`.~~ (**retired 2026-12-15**, gh:#2120: generated API mirrors removed; `cargo doc --release -p kovan-codegen --no-deps` renders the doc comments).
 
 ## Bookkeeping status
 

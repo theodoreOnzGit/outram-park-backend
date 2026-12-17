@@ -108,7 +108,7 @@ fn model() -> (Geometry, Vec<Material>, Vec<Nuclide>, SourceBox) {
     let materials = vec![Material {
         id: 1,
         name: "HEU".into(),
-        temperature: 293.6,
+        temperature_kelvin: 293.6,
         components: vec![
             NuclideComponent {
                 nuclide_idx: 0,

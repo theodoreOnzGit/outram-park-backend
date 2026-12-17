@@ -55,16 +55,11 @@
 use std::path::Path;
 
 pub mod adapters;
-pub mod agent_docs;
 pub mod extract;
 pub mod ontology;
 mod outputs;
 pub mod zotero; // Zotero duplicates, relations, merge, -> kovan mapping (#751)
 
-pub use agent_docs::{
-    agents_markdown, condensed_index_markdown, estimated_tokens, inventory, write_bundle,
-    BundleReport, CrateEntry,
-};
 pub use extract::{catalogue_symbols_detailed, extract_from_text, ExtractedSymbol, SymbolKind};
 pub use ontology::{
     Applicability, Concept, ConceptEdge, ConceptGraph, CoreConcept, EdgeDetail, Neutronics,
