@@ -24,6 +24,14 @@
 //! AVX-512 (the CPU the port reproduces); on another CPU faer itself takes
 //! other kernels.
 //!
+//! ~~The four tests ran on every CPU.~~ CHANGED 2026-12-17: they are
+//! `#[ignore]`d off x86-64, with the reason. On an aarch64 phone (Termux,
+//! the v0.0.7 lockstep release run) all four failed by about one ulp, e.g.
+//! a triangular solve gave `4.6222175726396954e-2` against faer's
+//! `4.622217572639695e-2`: faer's NEON kernels order their multiply-adds
+//! differently, so faer's own answer moves, not ours. CI runs them on
+//! x86-64, where the pin is defined.
+//!
 //! # Results
 //!
 //! 2026-10-20, faer 0.24.4, i9-13900K (AVX2+FMA, no AVX-512), release:
@@ -127,6 +135,7 @@ fn same(a: &[f64], b: &[f64]) -> bool {
 }
 
 #[test]
+#[cfg_attr(not(target_arch = "x86_64"), ignore = "the pin is faer's x86-64 AVX2+FMA kernels; faer takes other kernels on this CPU")]
 fn matmul_is_bit_identical_to_faer() {
     let mut r = Rng(0x9e37_79b9_7f4a_7c15);
     let shapes = [
@@ -191,6 +200,7 @@ fn matmul_is_bit_identical_to_faer() {
 }
 
 #[test]
+#[cfg_attr(not(target_arch = "x86_64"), ignore = "the pin is faer's x86-64 AVX2+FMA kernels; faer takes other kernels on this CPU")]
 fn triangular_solves_are_bit_identical_to_faer() {
     let mut r = Rng(0x1234_5678_9abc_def1);
     let mut cases = 0usize;
@@ -244,6 +254,7 @@ fn triangular_solves_are_bit_identical_to_faer() {
 }
 
 #[test]
+#[cfg_attr(not(target_arch = "x86_64"), ignore = "the pin is faer's x86-64 AVX2+FMA kernels; faer takes other kernels on this CPU")]
 fn partial_pivoting_lu_is_bit_identical_to_faer() {
     let mut r = Rng(0x0bad_cafe_dead_beef);
     let mut cases = 0usize;
@@ -293,6 +304,7 @@ fn partial_pivoting_lu_is_bit_identical_to_faer() {
 }
 
 #[test]
+#[cfg_attr(not(target_arch = "x86_64"), ignore = "the pin is faer's x86-64 AVX2+FMA kernels; faer takes other kernels on this CPU")]
 fn llt_is_bit_identical_to_faer() {
     let mut r = Rng(0x5eed_5eed_5eed_5eed);
     let mut cases = 0usize;
