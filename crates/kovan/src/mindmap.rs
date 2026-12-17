@@ -1142,13 +1142,23 @@ const ZOOM_LIMITS: (f64, f64) = (0.15, 4.0);
 #[cfg(all(feature = "gui", not(target_os = "android")))]
 const ZOOM_STEP: f64 = 1.25;
 
-/// Card title size at zoom 1, points; it scales with the zoom.
+/// Card title size at zoom 1, points; it scales with the zoom. ~~14 pt~~
+/// **CHANGED 2026-12-17** (maintainer: raise the cards to the shared type
+/// scale): the bugis card-title role, 17.5 pt.
 #[cfg(all(feature = "gui", not(target_os = "android")))]
-const CARD_FONT_SIZE: f64 = 14.0;
+const CARD_FONT_SIZE: f64 = bugis::style::type_scale::PROMINENT as f64;
 
-/// The centre card's title font, as a multiple of [`CARD_FONT_SIZE`]
-/// (maintainer direction, 2026-10-06: the central node bigger in font size).
-const CENTRE_FONT_SCALE: f64 = 1.35;
+/// A card's second line (counts, "hyperlink", "up one level") at zoom 1:
+/// the bugis metadata role, 13 pt (was 0.78 of the 14 pt title, 10.9 pt).
+#[cfg(all(feature = "gui", not(target_os = "android")))]
+const CARD_DETAIL_FONT_SIZE: f64 = bugis::style::type_scale::METADATA as f64;
+
+/// The centre card's title at zoom 1 (maintainer direction, 2026-10-06: the
+/// central node bigger in font size). ~~1.35 × the card title (18.9 pt)~~
+/// **CHANGED 2026-12-17:** the bugis section-heading role, 20 pt, so two
+/// wrapped lines and the counts still fit the 72 pt centre card.
+#[cfg(all(feature = "gui", not(target_os = "android")))]
+const CENTRE_FONT_SIZE: f64 = bugis::style::type_scale::SECTION_HEADING as f64;
 
 /// A link card's fill: "light blue boxes with dark blue underlined text,
 /// just like hyperlinks in markdown or wikipedia" (maintainer, 2026-09-23,
@@ -1717,7 +1727,7 @@ impl MindmapState {
                 egui::RichText::new(
                     "Drag the background or scroll to pan; drag a card to pin it, or onto another concept to move it there; Ctrl + scroll to zoom",
                 )
-                .small()
+                .size(bugis::style::type_scale::SUPPORTING)
                 .weak(),
             );
         });
@@ -1955,17 +1965,17 @@ impl MindmapState {
                 let text = painter.with_clip_rect(r.shrink(3.0 * z));
                 let left = r.min.x + 12.0 * z;
                 text.text(
-                    egui::pos2(left, r.center().y - 7.0 * z),
+                    egui::pos2(left, r.center().y - 8.0 * z),
                     egui::Align2::LEFT_CENTER,
                     &up_label,
                     egui::FontId::proportional((CARD_FONT_SIZE * zoom) as f32),
                     ui.visuals().strong_text_color(),
                 );
                 text.text(
-                    egui::pos2(left, r.center().y + 10.0 * z),
+                    egui::pos2(left, r.center().y + 12.0 * z),
                     egui::Align2::LEFT_CENTER,
                     "\u{2B06} up one level",
-                    egui::FontId::proportional((0.78 * CARD_FONT_SIZE * zoom) as f32),
+                    egui::FontId::proportional((CARD_DETAIL_FONT_SIZE * zoom) as f32),
                     ui.visuals().weak_text_color(),
                 );
                 if resp.double_clicked() {
@@ -2022,7 +2032,7 @@ impl MindmapState {
                 let counts_y = if *role == CardRole::Centre {
                     let galley = text.layout(
                         concept.title.to_string(),
-                        egui::FontId::proportional((CENTRE_FONT_SCALE * CARD_FONT_SIZE * zoom) as f32),
+                        egui::FontId::proportional((CENTRE_FONT_SIZE * zoom) as f32),
                         ui.visuals().strong_text_color(),
                         r.max.x - left - 8.0 * z,
                     );
@@ -2031,16 +2041,16 @@ impl MindmapState {
                         galley,
                         ui.visuals().strong_text_color(),
                     );
-                    r.max.y - 11.0 * z
+                    r.max.y - 10.0 * z
                 } else {
                     text.text(
-                        egui::pos2(left, r.center().y - 7.0 * z),
+                        egui::pos2(left, r.center().y - 8.0 * z),
                         egui::Align2::LEFT_CENTER,
                         &concept.title,
                         egui::FontId::proportional((CARD_FONT_SIZE * zoom) as f32),
                         ui.visuals().strong_text_color(),
                     );
-                    r.center().y + 10.0 * z
+                    r.center().y + 12.0 * z
                 };
                 let mut counts = format!("\u{1F4C4} {}", c.citations.len());
                 if concept.sub_concepts > 0 {
@@ -2053,7 +2063,7 @@ impl MindmapState {
                     egui::pos2(left, counts_y),
                     egui::Align2::LEFT_CENTER,
                     counts,
-                    egui::FontId::proportional((0.78 * CARD_FONT_SIZE * zoom) as f32),
+                    egui::FontId::proportional((CARD_DETAIL_FONT_SIZE * zoom) as f32),
                     ui.visuals().weak_text_color(),
                 );
 
@@ -2290,7 +2300,7 @@ impl MindmapState {
                 let text = painter.with_clip_rect(r.shrink(3.0 * z));
                 let left = r.min.x + 12.0 * z;
                 let drawn = text.text(
-                    egui::pos2(left, r.center().y - 7.0 * z),
+                    egui::pos2(left, r.center().y - 8.0 * z),
                     egui::Align2::LEFT_CENTER,
                     &link.label,
                     egui::FontId::proportional((CARD_FONT_SIZE * zoom) as f32),
@@ -2307,14 +2317,14 @@ impl MindmapState {
                     egui::Stroke::new((1.0 * z).max(0.5), LINK_TEXT),
                 );
                 text.text(
-                    egui::pos2(left, r.center().y + 10.0 * z),
+                    egui::pos2(left, r.center().y + 12.0 * z),
                     egui::Align2::LEFT_CENTER,
                     if link.origin.user_editable() {
                         "\u{1F517} hyperlink"
                     } else {
                         "\u{1F517} cross-link (built-in)"
                     },
-                    egui::FontId::proportional((0.78 * CARD_FONT_SIZE * zoom) as f32),
+                    egui::FontId::proportional((CARD_DETAIL_FONT_SIZE * zoom) as f32),
                     LINK_TEXT.gamma_multiply(0.75),
                 );
 

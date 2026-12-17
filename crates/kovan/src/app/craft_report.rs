@@ -244,6 +244,10 @@ pub(super) struct CraftReportState {
     peer_text: String,
     /// The Save to Concept Map confirmation is showing (#2109).
     confirm_save: bool,
+    /// The dataset whose Delete is waiting for its confirmation in Dump
+    /// Results (2026-12-17, maintainer: "a way to delete my datasets ...
+    /// like a delete button").
+    confirm_dataset_delete: Option<String>,
     /// The Link to Existing Concept Map search (#2109).
     concept_query: String,
     /// `(report slug, claim id)` waiting for an ingest from stage 2b; the
@@ -268,6 +272,7 @@ impl CraftReportState {
         self.image = None;
         self.ingest_claim = None;
         self.confirm_save = false;
+        self.confirm_dataset_delete = None;
         self.history.clear();
         self.reload(root);
     }
@@ -934,18 +939,19 @@ impl CraftReportState {
         // preview (#2136: at phone width the columns overflowed).
         if ui.available_width() >= DUMP_COLUMNS_MIN {
             ui.columns(2, |cols| {
-                self.dataset_list(&mut cols[0], r, action);
+                self.dataset_list(&mut cols[0], root, r, action);
                 self.dataset_preview(&mut cols[1], root, r, action);
             });
         } else {
-            self.dataset_list(ui, r, action);
+            self.dataset_list(ui, root, r, action);
             ui.separator();
             self.dataset_preview(ui, root, r, action);
         }
     }
 
-    /// Dump Results' datasets: the import button and the list.
-    fn dataset_list(&mut self, ui: &mut egui::Ui, r: &Report, action: &mut Option<CraftAction>) {
+    /// Dump Results' datasets: the import button and the list, each with
+    /// a Delete that asks first (2026-12-17).
+    fn dataset_list(&mut self, ui: &mut egui::Ui, root: &KovanRoot, r: &Report, action: &mut Option<CraftAction>) {
         ui.strong("Datasets");
         ui.weak("CSV and PNG files are the authoritative data, kept unchanged in the report; previews only say how to look at them. Drop files here, or:");
         if ui.add(theme::button("Import CSV or PNG…")).clicked() {
@@ -953,12 +959,65 @@ impl CraftReportState {
         }
         for d in r.of_role(Role::Dataset) {
             let chosen = self.dataset.as_deref() == Some(d.id.as_str());
-            if ui.selectable_label(chosen, &d.heading).clicked() {
-                self.dataset = Some(d.id.clone());
-                self.preview = None;
-                self.csv = None;
-                self.image = None;
+            ui.horizontal(|ui| {
+                if theme::icon_button(ui, theme::Icon::Delete, "Delete this dataset (asks first)").clicked() {
+                    self.confirm_dataset_delete = Some(d.id.clone());
+                }
+                if ui.add(egui::Button::selectable(chosen, &d.heading).wrap()).clicked() {
+                    self.dataset = Some(d.id.clone());
+                    self.preview = None;
+                    self.csv = None;
+                    self.image = None;
+                }
+            });
+            if self.confirm_dataset_delete.as_deref() == Some(d.id.as_str()) {
+                match self.confirm_dataset_delete_ui(ui, &d.heading) {
+                    Some(true) => self.delete_dataset(root, &d.id),
+                    Some(false) => self.confirm_dataset_delete = None,
+                    None => {}
+                }
             }
+        }
+    }
+
+    /// The confirmation under a dataset's row: `Some(true)` for Delete,
+    /// `Some(false)` for Cancel, `None` while it waits (KOVAN UI rule 5).
+    ///
+    /// GUI drawing code, exempt from the reaching-test rule; the delete it
+    /// leads to is tested through [`Self::delete_dataset`].
+    fn confirm_dataset_delete_ui(&mut self, ui: &mut egui::Ui, heading: &str) -> Option<bool> {
+        let mut answer = None;
+        egui::Frame::group(ui.style()).show(ui, |ui| {
+            ui.add(egui::Label::new(theme::prominent(format!("Delete the dataset \"{heading}\"?"))).wrap());
+            ui.add(
+                egui::Label::new(theme::supporting(
+                    "It leaves this report and every claim's link to it goes. The file stays in the report's data folder, so Undo brings it back.",
+                ))
+                .wrap(),
+            );
+            ui.horizontal(|ui| {
+                if ui.add(theme::button("Cancel")).clicked() {
+                    answer = Some(false);
+                }
+                if ui.add(theme::button("Delete")).clicked() {
+                    answer = Some(true);
+                }
+            });
+        });
+        answer
+    }
+
+    /// Delete dataset `id` from the open report through
+    /// [`ReportCommand::Delete`] (the item and every link to it; Undo
+    /// takes it back) and clear its preview if it was showing.
+    fn delete_dataset(&mut self, root: &KovanRoot, id: &str) {
+        self.confirm_dataset_delete = None;
+        let _ = self.run(root, ReportCommand::Delete { doc: self.doc(), id: id.to_string() });
+        if self.message.is_empty() && self.dataset.as_deref() == Some(id) {
+            self.dataset = None;
+            self.preview = None;
+            self.csv = None;
+            self.image = None;
         }
     }
 
@@ -3047,6 +3106,54 @@ mod tests {
                 assert!(!app.craft.editing() && app.view == View::CraftReport, "Home shows All Reports");
             }
         }
+    }
+
+    /// 2026-12-17 (maintainer: "a way to delete my datasets ... under dump
+    /// results, like a delete button"): Delete asks first, then removes the
+    /// dataset and its preview, keeps its file, and Undo brings it back.
+    /// Methodology: a report with one imported CSV, Dump Results drawn
+    /// headless at 1000 x 900 pt; the row's Delete is pressed by drawing
+    /// with the confirmation state it sets, then [`CraftReportState::delete_dataset`]
+    /// runs as the confirmation's Delete does.
+    ///
+    /// Result (2026-12-17): passes.
+    #[test]
+    fn a_dataset_is_deleted_after_asking_and_undo_brings_it_back() {
+        let d = tempfile::tempdir().expect("tempdir");
+        let root = KovanRoot::create(d.path(), crate::root::RootConfig::new("t", "T"), false).expect("root");
+        let mut s = CraftReportState::default();
+        assert!(s.create(&root, "Loop", Preset::ScientificJournal).is_some(), "{}", s.message);
+        let csv = d.path().join("flow.csv");
+        std::fs::write(&csv, "t,m\n0,1\n1,2\n").expect("csv");
+        s.import_result(&root, &csv);
+        s.stage = Stage::Dump;
+        let count = |s: &CraftReportState| s.report.as_ref().map(|r| r.of_role(Role::Dataset).len()).unwrap_or(0);
+        assert_eq!(count(&s), 1);
+        let id = s.report.as_ref().and_then(|r| r.of_role(Role::Dataset).first().map(|i| i.id.clone())).expect("dataset");
+        s.dataset = Some(id.clone());
+        // Asking draws the confirmation and deletes nothing.
+        s.confirm_dataset_delete = Some(id.clone());
+        let ctx = egui::Context::default();
+        let size = egui::vec2(1000.0, 900.0);
+        for _ in 0..2 {
+            let _ = ctx.run_ui(
+                egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)), ..Default::default() },
+                |ui| {
+                    let _ = s.ui(ui, Some(&root), None);
+                },
+            );
+        }
+        assert_eq!(count(&s), 1, "nothing goes before the answer");
+        assert_eq!(s.confirm_dataset_delete.as_deref(), Some(id.as_str()), "still asking");
+        // The confirmation's Delete.
+        s.delete_dataset(&root, &id);
+        assert!(s.message.is_empty(), "{}", s.message);
+        assert_eq!(count(&s), 0, "the dataset is gone");
+        assert!(s.dataset.is_none() && s.confirm_dataset_delete.is_none());
+        let slug = s.open.clone().expect("open");
+        assert!(store::report_dir(&root, &slug).join("data").join("flow.csv").exists(), "the file stays");
+        s.step_history(&root, false);
+        assert_eq!(count(&s), 1, "Undo brings it back");
     }
 
     /// #2136: Export graph as PNG writes the graph's part of the window's

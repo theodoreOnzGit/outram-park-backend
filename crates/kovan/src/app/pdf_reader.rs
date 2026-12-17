@@ -133,7 +133,8 @@
 //! **Edit connections…** opens the "Connections" window: one row per
 //! connection with its relation kind, **Go to** (since 2026-12-17: the
 //! concept on the Mindmap, or the paper, or the annotation in its paper,
-//! through the app's own routes, [`ConnectionGoTo`]) and **Delete**; the
+//! through the app's own routes, [`ConnectionGoTo`]) and **Delete**, which
+//! asks first since 2026-12-17 ([`ConnectionPopup::ConfirmDeleteConnection`]); the
 //! other end is named for a reader ("Concept: TRISO fuel"), its stored id
 //! in the tooltip. The window uses the shared type scale (16 pt text,
 //! 40 pt buttons).
@@ -343,6 +344,17 @@ enum ConnectionPopup {
     ConfirmDelete {
         citekey: String,
         artifact_id: String,
+    },
+    /// A connection's **Delete** in [`ConnectionPopup::Manage`] asks first
+    /// (2026-12-17, maintainer: "add the confirmation window"; KOVAN UI
+    /// rule 5, destructive operations keep an explicit confirmation).
+    /// **Delete** removes `relation_id` once and returns to the
+    /// Connections window of `node`; **Cancel** returns there and writes
+    /// nothing. `label` is the other end as the row showed it.
+    ConfirmDeleteConnection {
+        node: String,
+        relation_id: String,
+        label: String,
     },
 }
 
@@ -4824,6 +4836,7 @@ impl PdfReaderState {
                 }
             }
             ConnectionPopup::Manage { node } => {
+                let mut ask_delete: Option<(String, String)> = None;
                 crate::mindmap::picker_window("Connections", ctx) // #281
                     .show(ctx, |ui| {
                         // The shared type scale (2026-12-17: "correct the
@@ -4838,6 +4851,7 @@ impl PdfReaderState {
                             return;
                         };
                         let conns = relation::connections(root, index, &node);
+                        // Delete asks first (`ConfirmDeleteConnection`).
                         // Under the list: a separator and the 40 pt Close, plus the message
                         // when there is one (reading-style spacing).
                         let below = if self.connection_message.is_empty() { 66.0 } else { 104.0 };
@@ -4886,24 +4900,13 @@ impl PdfReaderState {
                                             close = true;
                                         }
                                     }
+                                    let label = format!("{arrow} {}", connection_label(index, other));
                                     if ui.add(theme::button("Delete")).clicked() {
-                                        let message = match relation::delete_connection_with_session(
-                                            root,
-                                            active_paper.as_deref_mut(),
-                                            &rel.id,
-                                        ) {
-                                            Ok(_) => String::new(),
-                                            Err(e) => format!("could not delete connection: {e}"),
-                                        };
-                                        if !message.is_empty() {
-                                            self.connection_message = message;
-                                        }
-                                        self.session_reloaded = true;
+                                        ask_delete = Some((rel.id.clone(), label.clone()));
                                     }
                                     // After the buttons, so it wraps in the
                                     // width left and never widens the window.
-                                    ui.add(egui::Label::new(format!("{arrow} {}", connection_label(index, other))).wrap())
-                                        .on_hover_text(other);
+                                    ui.add(egui::Label::new(label).wrap()).on_hover_text(other);
                                 });
                             }
                             });
@@ -4916,9 +4919,61 @@ impl PdfReaderState {
                             close = true;
                         }
                     });
+                if let Some((relation_id, label)) = ask_delete {
+                    self.popups.connection_popup =
+                        Some(ConnectionPopup::ConfirmDeleteConnection { node, relation_id, label });
+                    return;
+                }
                 if !close {
                     self.popups.connection_popup = Some(ConnectionPopup::Manage { node });
                 }
+            }
+            ConnectionPopup::ConfirmDeleteConnection { node, relation_id, label } => {
+                // None: still asking; Some(true): delete; Some(false): cancel.
+                let mut answer: Option<bool> = None;
+                egui::Window::new("Delete connection")
+                    .collapsible(false)
+                    .resizable(false)
+                    .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO) // #281
+                    .show(ctx, |ui| {
+                        theme::reading_style(ui);
+                        ui.set_max_width(ui.ctx().content_rect().width().min(420.0) - 40.0);
+                        ui.add(egui::Label::new("Delete this connection?").wrap());
+                        ui.add(egui::Label::new(theme::supporting(label.clone())).wrap());
+                        ui.add(egui::Label::new("The annotation and the node stay; only the link goes.").wrap());
+                        ui.horizontal(|ui| {
+                            if ui.add(theme::button("Cancel")).clicked() {
+                                answer = Some(false);
+                            }
+                            if ui.add(theme::button("Delete")).clicked() {
+                                answer = Some(true);
+                            }
+                        });
+                    });
+                match answer {
+                    None => {
+                        self.popups.connection_popup =
+                            Some(ConnectionPopup::ConfirmDeleteConnection { node, relation_id, label });
+                    }
+                    Some(delete) => {
+                        if delete {
+                            self.connection_message = match root_index {
+                                Some((root, _index)) => match relation::delete_connection_with_session(
+                                    root,
+                                    active_paper.as_deref_mut(),
+                                    &relation_id,
+                                ) {
+                                    Ok(_) => String::new(),
+                                    Err(e) => format!("could not delete connection: {e}"),
+                                },
+                                None => "cannot delete: no library is open".to_string(),
+                            };
+                            self.session_reloaded = true;
+                        }
+                        self.popups.connection_popup = Some(ConnectionPopup::Manage { node });
+                    }
+                }
+                return;
             }
             ConnectionPopup::ConfirmDelete {
                 citekey,
@@ -7031,6 +7086,128 @@ t_s,power_mw
             Some(ConnectionGoTo::Concept(crate::node_id::NodeId::parse("library:concept/fuel").unwrap()))
         );
         assert!(r.popups.connection_popup.is_none(), "Go to closes the window");
+    }
+
+    /// KOVAN UI rule 5 (2026-12-17, maintainer: "add the confirmation
+    /// window"): a connection's **Delete** in the Connections window asks
+    /// before it deletes. Methodology: a note connected to a concept, the
+    /// Connections window drawn headless at 900 x 600 pt with the shared
+    /// theme; click the row's Delete, then Cancel, then Delete again and
+    /// the confirm's Delete. Pass: the first click writes nothing and opens
+    /// "Delete connection"; Cancel returns to the Connections window with
+    /// the connection still there; the confirm's Delete removes it once
+    /// and returns to the Connections window.
+    ///
+    /// Result (2026-12-17): passes.
+    #[test]
+    fn a_connections_delete_asks_first() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = KovanRoot::create(dir.path(), crate::root::RootConfig::new("lib", "Lib"), false).unwrap();
+        crate::entity::EntityConfig::topic("fuel", "TRISO fuel").save(&root.topics_dir().join("fuel")).unwrap();
+        crate::entity::EntityConfig::paper(crate::entity::CiteKey::parse("src").unwrap(), crate::entity::Access::Open)
+            .save_paper(&root.paper_dir("src"))
+            .unwrap();
+        let mut session = PaperSession::open(&root, "src").unwrap();
+        let records = crate::research_record::ResearchRecordIndex::from_session(&session);
+        let note = classify::insert_artifact(
+            &mut session,
+            &records,
+            "Kernel temperature",
+            ArtifactKind::Note,
+            None,
+            Classification::default(),
+            None,
+            "body",
+        )
+        .unwrap();
+        session.save_document().unwrap();
+        let node = artifact_node("src", note.id());
+        relation::add_connection(&root, &node, &crate::graph::collection_node("fuel"), RelationKind::Supports).unwrap();
+        let ctx = egui::Context::default();
+        theme::GuiTheme::default().apply(&ctx);
+        let size = egui::vec2(900.0, 600.0);
+        let mut shots = super::super::headless_shot::Shooter::default();
+        let mut r = PdfReaderState::new();
+        r.popups.connection_popup = Some(ConnectionPopup::Manage { node: node.clone() });
+        let count = |root: &KovanRoot| {
+            let index = KnowledgeIndex::rebuild(root);
+            relation::connections(root, &index, &node).len()
+        };
+        // Which 40 pt button to click, found by position.
+        #[derive(Clone, Copy)]
+        enum Pick {
+            /// The Connections row's Delete: rightmost on the first row
+            /// (Go to, Delete).
+            RowDelete,
+            /// The confirm's Cancel: leftmost.
+            Cancel,
+            /// The confirm's Delete: rightmost.
+            Confirm,
+        }
+        // Draw a few frames, then click the picked button.
+        let mut press = |r: &mut PdfReaderState, pick: Pick, shot: &str| {
+            let index = KnowledgeIndex::rebuild(&root);
+            let mut out = None;
+            for _ in 0..3 {
+                out = Some(shots.frame(&ctx, size, |ui| {
+                    r.connection_popup_ui(ui.ctx(), Some((&root, &index)), None);
+                }));
+            }
+            if let Ok(dir) = std::env::var("KOVAN_SHOT_DIR") {
+                shots.save(&ctx, out.unwrap(), size, Color32::from_gray(30), &std::path::Path::new(&dir).join(shot));
+            }
+            let tall: Vec<Rect> = ctx.viewport(|v| {
+                v.prev_pass
+                    .widgets
+                    .layers()
+                    .flat_map(|(_, ws)| ws.iter())
+                    // Buttons only: the window's own background also senses clicks.
+                    .filter(|w| w.sense.senses_click() && (w.rect.height() - theme::type_scale::BUTTON_HEIGHT).abs() < 0.5)
+                    .map(|w| w.rect)
+                    .collect()
+            });
+            let by_left = |a: &&Rect, b: &&Rect| a.left().total_cmp(&b.left());
+            let target = match pick {
+                Pick::RowDelete => {
+                    let y = tall.iter().map(|r| r.top()).fold(f32::INFINITY, f32::min);
+                    tall.iter().filter(|r| (r.top() - y).abs() < 1.0).max_by(by_left)
+                }
+                Pick::Cancel => tall.iter().min_by(by_left),
+                Pick::Confirm => tall.iter().max_by(by_left),
+            };
+            let at = match target {
+                Some(rect) => rect.center(),
+                None => panic!("no 40 pt button drawn for {shot}"),
+            };
+            let click = |pressed| egui::Event::PointerButton {
+                pos: at,
+                button: egui::PointerButton::Primary,
+                pressed,
+                modifiers: egui::Modifiers::default(),
+            };
+            for events in [vec![egui::Event::PointerMoved(at)], vec![click(true)], vec![click(false)], vec![]] {
+                shots.frame_with_events(&ctx, size, events, |ui| {
+                    r.connection_popup_ui(ui.ctx(), Some((&root, &index)), None);
+                });
+            }
+        };
+        press(&mut r, Pick::RowDelete, "connections_delete_row.png");
+        assert!(
+            matches!(&r.popups.connection_popup, Some(ConnectionPopup::ConfirmDeleteConnection { label, .. }) if label.contains("TRISO fuel")),
+            "Delete opens the confirm: {:?}",
+            r.popups.connection_popup
+        );
+        assert_eq!(count(&root), 1, "nothing is deleted before the answer");
+
+        press(&mut r, Pick::Cancel, "connections_delete_confirm.png");
+        assert!(matches!(r.popups.connection_popup, Some(ConnectionPopup::Manage { .. })), "Cancel goes back");
+        assert_eq!(count(&root), 1, "Cancel writes nothing");
+
+        press(&mut r, Pick::RowDelete, "connections_delete_row_again.png");
+        press(&mut r, Pick::Confirm, "connections_delete_confirm_again.png");
+        assert!(matches!(r.popups.connection_popup, Some(ConnectionPopup::Manage { .. })), "back to Connections");
+        assert_eq!(count(&root), 0, "the confirm's Delete removes the connection");
+        assert!(r.connection_message.is_empty(), "{}", r.connection_message);
     }
 
     /// Every node form a connection's other end takes maps to where

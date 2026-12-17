@@ -273,22 +273,31 @@ hash = "sha256:e3fc9f5ba76c913dd17105322eb698227c594d39af7d3916aae52f4ce248bf7d"
 doc_hash = "sha256:14eb459dcf71280dd7d59d9d803b973c3cfffdb13c35b79afde5463d0fdbb9e1"
 
 [[module."mindmap.rs".function]]
+id = "fn:5024977cd8a8130b"
+name = "CARD_DETAIL_FONT_SIZE"
+qual = "CARD_DETAIL_FONT_SIZE"
+item = "const"
+shape = "const"
+hash = "sha256:5c9f8c9d16eb3b1fce07f2176d6b7e029206b92d6ac2bdecd16610fda04fcbc2"
+doc_hash = "sha256:c7cac84cdc94a85fd09cb73f7e19283838179e8bf56753f6812e4b196eb1c47c"
+
+[[module."mindmap.rs".function]]
 id = "fn:6e06854ed19225e2"
 name = "CARD_FONT_SIZE"
 qual = "CARD_FONT_SIZE"
 item = "const"
 shape = "const"
-hash = "sha256:e40ced1af47f1f269127a41a9617acc2f70ce8efebf3c4b33ebf94c3ebe80e2c"
-doc_hash = "sha256:cbd9320d23e2dffe263a735d546f213fb950b781a7e415b0d0fc06d75a401618"
+hash = "sha256:09ba7677b9558901bd788c5df7c09a97dd6524b86a18b20f91ec4713788acfbe"
+doc_hash = "sha256:e300c4633c49a00fa31e1f6bb0fe3d35870ff656bd763b9fcba3c4aeeba6604b"
 
 [[module."mindmap.rs".function]]
-id = "fn:7603177856945b95"
-name = "CENTRE_FONT_SCALE"
-qual = "CENTRE_FONT_SCALE"
+id = "fn:43bc2c7cdfcaf0b8"
+name = "CENTRE_FONT_SIZE"
+qual = "CENTRE_FONT_SIZE"
 item = "const"
 shape = "const"
-hash = "sha256:8946f8a9a4561b516de916b57f6b820f975dc773e230456086e7f0ec7908eae3"
-doc_hash = "sha256:ffee39cbfe6bab6a25d31008ce1750148d7ac23bce4ec3ff46726ba051037d23"
+hash = "sha256:4726bb0f22635b0ef38f405d9d6622bec87141a94f48471d4c3e28a473c26eff"
+doc_hash = "sha256:c91e0b4cb5596fcb316a982f5d3b6def83c2fbb5fd124e284a18dbb258b8b703"
 
 [[module."mindmap.rs".function]]
 id = "fn:96cdf6db93891230"
@@ -473,7 +482,7 @@ name = "MindmapState"
 qual = "MindmapState"
 item = "type"
 shape = "struct"
-hash = "sha256:fbbbdec190293273bcc32d2065cd9b1f18f5ed0bfccec23ad42d3cb1521e977f"
+hash = "sha256:6f4199223f825c95c3be64b072251829eb5b71a13c28528e60be419f4daf7763"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mindmap.rs".function]]
@@ -613,7 +622,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:cfeaca36df600eea"
 name = "ui"
 qual = "MindmapState::ui"
-hash = "sha256:d03defa889292a71750797c97ee24ad5b524e453e1f39f4d0097bcfd651f811d"
+hash = "sha256:978ad9f2059304b43626e429c5bab1373bc7915dd7e5aeb0ac011d4cf9e25e6b"
 doc_hash = "sha256:e932e2a619a707a17263a07613af3df93fb232b22e5b8bc1e6a6d35d9b584edf"
 
 [[module."mindmap.rs".function]]

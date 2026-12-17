@@ -1292,7 +1292,9 @@ workbench" ask (epic `op-9c2e`) — the pieces landed so far:
   schema changed**; it is kept out of `projects/` so it stays off the
   concept map. Stages: **1 Dump Results** (import CSVs into `data/`, graph
   or table preview with linear, semi-log or log-log axes, settings saved;
-  #2106; **CHANGED 2026-12-16, #2136:** ~~the import dialog could not show
+  #2106; since 2026-12-17 each dataset has a Delete that asks first and
+  removes it and its links from the report, keeping the file, so Undo
+  brings it back; **CHANGED 2026-12-16, #2136:** ~~the import dialog could not show
   CSVs (its filter was never registered)~~ fixed; **CSV and PNG** results,
   picked or dropped on the stage, are copied unchanged into `data/` as
   report artifacts, the same bytes twice selecting the first; CSVs from
