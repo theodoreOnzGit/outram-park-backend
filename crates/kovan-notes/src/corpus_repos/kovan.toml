@@ -2,6 +2,11 @@ schema_version = 1
 kind = "code_folder"
 crate = "kovan-notes"
 dir = "crates/kovan-notes/src/corpus_repos"
+test_ids = [
+    "crates/kovan-notes/src/corpus_repos/progress.rs::git_progress_lines_are_parsed",
+    "crates/kovan-notes/src/corpus_repos/progress.rs::lines_fold_into_the_progress_shown",
+    "crates/kovan-notes/src/corpus_repos/progress.rs::the_cli_reporter_writes_one_updating_line",
+]
 
 [module."progress.rs"]
 path = "crate::corpus_repos::progress"
@@ -229,9 +234,20 @@ hash = "sha256:220ab10985bfe4601b07b63a715416f8a69b0c4ad8f5ece603b5004b2b8be53c"
 doc_hash = "sha256:ea41696e6207e50eed21a196abaf5fd6cebf82285ff161dcba21264243df92b8"
 test = true
 
+[test_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+]
+failed = []
+
 [targeted_run]
-commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
-cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
 suite = "targeted"
 passed = []
 failed = []

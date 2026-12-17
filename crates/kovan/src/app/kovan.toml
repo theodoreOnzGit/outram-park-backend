@@ -51,12 +51,19 @@ test_ids = [
     "crates/kovan/src/app/connection_picker.rs::a_reviewed_function_is_connected_to_a_standard_concept",
     "crates/kovan/src/app/craft_report.rs::a_click_places_the_caret_and_selects_nothing",
     "crates/kovan/src/app/craft_report.rs::a_dragged_node_lands_in_the_gap_it_was_dropped_in",
+    "crates/kovan/src/app/craft_report.rs::a_graph_is_exported_from_the_screenshot",
+    "crates/kovan/src/app/craft_report.rs::a_journal_narrative_has_three_wizards_and_three_storyline_rows_in_paper_order",
     "crates/kovan/src/app/craft_report.rs::a_log_axis_drops_what_it_cannot_show",
     "crates/kovan/src/app/craft_report.rs::a_long_heading_wraps_inside_its_card",
     "crates/kovan/src/app/craft_report.rs::a_new_empty_node_takes_the_keyboard_focus",
+    "crates/kovan/src/app/craft_report.rs::a_preview_plots_its_own_series",
+    "crates/kovan/src/app/craft_report.rs::a_report_is_retitled_in_place_and_a_node_opens_its_literature_review",
+    "crates/kovan/src/app/craft_report.rs::axis_labels_are_short",
     "crates/kovan/src/app/craft_report.rs::craft_report_pictures_at_default_and_larger_scale",
     "crates/kovan/src/app/craft_report.rs::every_stage_draws_headless",
     "crates/kovan/src/app/craft_report.rs::evidence_opens_its_paper_or_artifact",
+    "crates/kovan/src/app/craft_report.rs::export_bibliography_writes_the_cited_references_and_names_the_missing",
+    "crates/kovan/src/app/craft_report.rs::results_dropped_on_dump_results_join_the_report",
     "crates/kovan/src/app/craft_report.rs::the_map_follows_a_saved_report_and_ingests_link_to_the_claim",
     "crates/kovan/src/app/craft_report.rs::the_page_undoes_and_redoes_and_forgets_at_the_map",
     "crates/kovan/src/app/craft_report.rs::the_stages_are_listed_in_order",
@@ -69,6 +76,8 @@ test_ids = [
     "crates/kovan/src/app/edit_digitisation_tests.rs::respelling_a_prefilled_range_is_not_a_change",
     "crates/kovan/src/app/file_picker.rs::a_pick_is_handed_back_with_the_action_that_asked_for_it",
     "crates/kovan/src/app/file_picker.rs::each_target_picks_the_right_kind_of_path",
+    "crates/kovan/src/app/file_picker.rs::every_target_filter_is_registered",
+    "crates/kovan/src/app/file_picker.rs::the_bibliography_dialog_saves_a_bib_in_the_given_folder",
     "crates/kovan/src/app/home.rs::begin_create_then_finish_create_opens_a_new_root",
     "crates/kovan/src/app/home.rs::open_dir_discovers_a_root_from_a_nested_path",
     "crates/kovan/src/app/home.rs::open_dir_on_a_non_root_sets_an_error_and_no_root",
@@ -159,6 +168,7 @@ test_ids = [
     "crates/kovan/src/app/mod.rs::editing_a_saved_graph_prefills_the_wizard_and_restores_its_series",
     "crates/kovan/src/app/mod.rs::erase_near_removes_only_the_point_under_the_pointer",
     "crates/kovan/src/app/mod.rs::every_name_of_a_standard_corpus_document_opens_its_pdf",
+    "crates/kovan/src/app/mod.rs::ingest_pdf_from_page_context_ingests_the_open_pdf_and_keeps_its_page",
     "crates/kovan/src/app/mod.rs::load_image_from_raster_auto_fills_page_and_document_identity_from_the_active_paper",
     "crates/kovan/src/app/mod.rs::load_image_from_raster_still_fills_page_with_no_active_paper",
     "crates/kovan/src/app/mod.rs::opening_a_code_workspace_lands_on_code_review",
@@ -172,10 +182,12 @@ test_ids = [
     "crates/kovan/src/app/mod.rs::sweeping_the_skew_slider_does_not_accumulate_blur",
     "crates/kovan/src/app/mod.rs::switching_major_tabs_comes_back_to_the_pdf_reader",
     "crates/kovan/src/app/mod.rs::the_ingest_prompt_answer_is_carried_out_by_the_app",
+    "crates/kovan/src/app/mod.rs::the_mindmap_opens_one_level_up_once_a_folder_is_open",
     "crates/kovan/src/app/mod.rs::the_save_fingerprint_notices_a_connection_in_either_mindmap_file",
     "crates/kovan/src/app/mod.rs::the_setup_form_autofills_the_digitiser_panel",
     "crates/kovan/src/app/mod.rs::the_standard_corpus_download_shows_a_bar_until_it_ends",
     "crates/kovan/src/app/mod.rs::the_submodule_hint_is_silent_when_no_private_submodule_is_configured",
+    "crates/kovan/src/app/mod.rs::the_ui_scale_starts_at_100_and_follows_the_zoom",
     "crates/kovan/src/app/mod.rs::the_wizard_rotation_turns_the_raster_the_digitiser_will_use",
     "crates/kovan/src/app/nav.rs::a_new_page_after_back_clears_forward_and_redraws_record_nothing",
     "crates/kovan/src/app/nav.rs::kovan_opens_on_the_corpus_map",
@@ -11341,8 +11353,8 @@ hash = "sha256:94f13bb01b47dd731968262e0a21e5fb138ebf4d97c8dc69d3fc440413aaa658"
 doc_hash = "sha256:f4a1689bbada8a401c474c0908c6708fe69a06336449c1d8de359899d1190ad5"
 
 [test_run]
-commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
-cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
 suite = "full"
 passed = [
     "#0",
@@ -11690,12 +11702,24 @@ passed = [
     "#342",
     "#343",
     "#344",
+    "#345",
+    "#346",
+    "#347",
+    "#348",
+    "#349",
+    "#350",
+    "#351",
+    "#352",
+    "#353",
+    "#354",
+    "#355",
+    "#356",
 ]
 failed = []
 
 [targeted_run]
-commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
-cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
 suite = "targeted"
 passed = []
 failed = []

@@ -2,6 +2,24 @@ schema_version = 1
 kind = "code_folder"
 crate = "kovan-notes"
 dir = "crates/kovan-notes/src/save_push"
+test_ids = [
+    "crates/kovan-notes/src/save_push/tests.rs::a_conflicting_remote_keeps_the_save_locally_with_a_typed_error",
+    "crates/kovan-notes/src/save_push/tests.rs::a_corpus_with_local_work_is_not_overridden_without_asking",
+    "crates/kovan-notes/src/save_push/tests.rs::a_detached_head_behind_an_unpushed_branch_is_not_followed",
+    "crates/kovan-notes/src/save_push/tests.rs::a_detached_head_that_would_not_fast_forward_is_refused",
+    "crates/kovan-notes/src/save_push/tests.rs::a_detached_submodule_save_is_put_on_its_branch_and_pushed",
+    "crates/kovan-notes/src/save_push/tests.rs::a_moved_remote_is_merged_not_reset_and_the_save_is_pushed",
+    "crates/kovan-notes/src/save_push/tests.rs::a_proprietary_origin_that_is_not_the_private_remote_is_refused",
+    "crates/kovan-notes/src/save_push/tests.rs::an_open_corpus_origin_that_is_not_the_open_remote_is_refused",
+    "crates/kovan-notes/src/save_push/tests.rs::an_unreachable_remote_is_reported_plainly",
+    "crates/kovan-notes/src/save_push/tests.rs::opting_out_pushes_nothing",
+    "crates/kovan-notes/src/save_push/tests.rs::pulling_downloads_corpora_that_are_configured_but_not_fetched",
+    "crates/kovan-notes/src/save_push/tests.rs::pulling_the_corpora_fast_forwards_a_corpus_that_fell_behind",
+    "crates/kovan-notes/src/save_push/tests.rs::save_then_push_lands_on_every_remote_corpora_first",
+    "crates/kovan-notes/src/save_push/tests.rs::the_same_remote_for_open_and_proprietary_is_refused",
+    "crates/kovan-notes/src/save_push/tests.rs::the_standard_corpus_is_never_pushed",
+    "crates/kovan-notes/src/save_push/tests.rs::url_spellings_of_one_repository_compare_equal",
+]
 
 [module."safe_push.rs"]
 path = "crate::save_push::safe_push"
@@ -275,9 +293,33 @@ hash = "sha256:7c10573f39b4e1223077dc50ad7312bbe1776e062a0f46112ca1ed771faf2b5c"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 
+[test_run]
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+suite = "full"
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
+    "#13",
+    "#14",
+    "#15",
+]
+failed = []
+
 [targeted_run]
-commit = "e7ae5065189ad088c23dfd663e4ad164ebe00fe9"
-cargo_lock = "sha256:c5bddb12ef3946e9bf160503d1d3624da94468faa1b87c8a04863da47bcf4cf1"
+commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
+cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
 suite = "targeted"
 passed = []
 failed = []
