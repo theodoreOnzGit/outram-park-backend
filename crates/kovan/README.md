@@ -1366,11 +1366,18 @@ workbench" ask (epic `op-9c2e`) — the pieces landed so far:
   says to add it first. Dropping a node on empty storyline makes it the
   last main node. The **Home | Peer Review | Bibliography** row under
   Craft Report leads to All Reports, the Give and Respond peer-review
-  workspace, and the bibliography (#2125). The storyline's controls are
+  workspace, and the bibliography (#2125). **Since 2026-12-17** each
+  report under All Reports → Existing Reports has its own Delete, which
+  asks first: it deletes the report's folder `reports/<slug>/` (the
+  report, its datasets, reviewer documents and archived versions) in one
+  write through the one writer and closes the report if it was open;
+  concepts already saved to the concept map stay, Undo cannot restore it,
+  and a committed version stays in Git. The storyline's controls are
   bugis's shared icons (grip, ◀ ▶ ▲ ▼, +, delete), 30 pt targets, each
   with a tooltip. Fonts come from bugis: egui's bundled fonts, then
-  kopitiam-neovim's JetBrains Mono Nerd Font (desktop) and egui's Hack as
-  fallbacks, so no system font is needed (KOVAN 2027 storyline icon fix).
+  ~~kopitiam-neovim's JetBrains Mono Nerd Font (desktop)~~ the JetBrains
+  Mono Nerd Font from kopitiam-fonts (every target, browser included,
+  since 2026-12-17, gh:#2128) and egui's Hack as fallbacks, so no system font is needed (KOVAN 2027 storyline icon fix).
   Long headings and subnodes wrap inside their card, which grows
   downwards; a click puts the caret where it lands (nothing is selected
   for you), Enter or clicking away saves, and a node added with **+** or

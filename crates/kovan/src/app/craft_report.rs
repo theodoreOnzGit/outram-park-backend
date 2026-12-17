@@ -248,6 +248,10 @@ pub(super) struct CraftReportState {
     /// Results (2026-12-17, maintainer: "a way to delete my datasets ...
     /// like a delete button").
     confirm_dataset_delete: Option<String>,
+    /// The report (slug) whose Delete on All Reports is waiting for its
+    /// confirmation (maintainer, 2026-12-17: "Each report in ... Existing
+    /// Reports should have its own Delete button").
+    confirm_report_delete: Option<String>,
     /// The Link to Existing Concept Map search (#2109).
     concept_query: String,
     /// `(report slug, claim id)` waiting for an ingest from stage 2b; the
@@ -749,11 +753,33 @@ impl CraftReportState {
             {
                 for (_, r) in &reports {
                     let current = self.open.as_deref() == Some(r.slug.as_str());
-                    let row = egui::Frame::NONE.inner_margin(egui::Margin::symmetric(8, 6)).show(ui, |ui| {
-                        ui.set_width(ui.available_width());
-                        ui.label(theme::prominent(&r.title).strong());
-                        ui.label(theme::metadata(if current { format!("{} · open", r.preset.label()) } else { r.preset.label().to_string() }));
-                    });
+                    let mut ask = false;
+                    let row = ui
+                        .horizontal(|ui| {
+                            ask = theme::icon_button(ui, theme::Icon::Delete, "Delete this report (asks first)").clicked();
+                            egui::Frame::NONE
+                                .inner_margin(egui::Margin::symmetric(8, 6))
+                                .show(ui, |ui| {
+                                    // Title over metadata, wrapping in the
+                                    // row's remaining width.
+                                    ui.vertical(|ui| {
+                                        ui.set_width(ui.available_width());
+                                        ui.add(egui::Label::new(theme::prominent(&r.title).strong()).wrap());
+                                        ui.label(theme::metadata(if current { format!("{} · open", r.preset.label()) } else { r.preset.label().to_string() }));
+                                    });
+                                })
+                        })
+                        .inner;
+                    if ask {
+                        self.confirm_report_delete = Some(r.slug.clone());
+                    }
+                    if self.confirm_report_delete.as_deref() == Some(r.slug.as_str()) {
+                        match confirm_report_delete_ui(ui, &r.title, &r.slug) {
+                            Some(true) => self.delete_report(root, &r.slug),
+                            Some(false) => self.confirm_report_delete = None,
+                            None => {}
+                        }
+                    }
                     let resp = ui.interact(row.response.rect, egui::Id::new(("craft-report-row", r.slug.as_str())), egui::Sense::click());
                     if resp.hovered() {
                         ui.painter().rect_stroke(row.response.rect, 4.0, ui.visuals().widgets.hovered.bg_stroke, egui::StrokeKind::Inside);
@@ -977,6 +1003,34 @@ impl CraftReportState {
                     None => {}
                 }
             }
+        }
+    }
+
+    /// Delete report `slug` with its folder ([`store::delete_report`]), after
+    /// its confirmation; when it is the open report, close it, so nothing
+    /// on screen points at files that are gone.
+    pub(super) fn delete_report(&mut self, root: &KovanRoot, slug: &str) {
+        self.confirm_report_delete = None;
+        match store::delete_report(root, slug) {
+            Ok(_) => {
+                self.message.clear();
+                if self.open.as_deref() == Some(slug) {
+                    self.open = None;
+                    self.report = None;
+                    self.buffers.clear();
+                    self.selected = None;
+                    self.dataset = None;
+                    self.preview = None;
+                    self.csv = None;
+                    self.image = None;
+                    self.ingest_claim = None;
+                    self.confirm_save = false;
+                    self.confirm_dataset_delete = None;
+                    self.history.clear();
+                    self.home = true;
+                }
+            }
+            Err(e) => self.message = format!("could not delete the report: {e}"),
         }
     }
 
@@ -2291,6 +2345,42 @@ fn axis(v: f64, log: bool) -> Option<f64> {
     }
 }
 
+/// The confirmation under a report's row on All Reports: `Some(true)` for
+/// Delete, `Some(false)` for Cancel, `None` while it waits (KOVAN UI rule
+/// 5). It names the folder that goes and says Undo cannot restore it.
+///
+/// GUI drawing code, exempt from the reaching-test rule; the delete it
+/// confirms is `store::delete_report`, tested.
+fn confirm_report_delete_ui(ui: &mut egui::Ui, title: &str, slug: &str) -> Option<bool> {
+    let mut answer = None;
+    egui::Frame::group(ui.style()).show(ui, |ui| {
+        ui.add(egui::Label::new(theme::prominent(format!("Delete the report \"{title}\"?"))).wrap());
+        ui.add(
+            egui::Label::new(theme::supporting(format!(
+                "Its folder reports/{slug}/ is deleted: the report, its datasets in data/, reviewer documents and archived versions. Concepts already saved to the concept map stay."
+            )))
+            .wrap(),
+        );
+        ui.add(
+            egui::Label::new(
+                theme::supporting("Undo cannot restore it. A version you committed stays in the library's Git history.")
+                    .color(ui.visuals().warn_fg_color)
+                    .strong(),
+            )
+            .wrap(),
+        );
+        ui.horizontal(|ui| {
+            if ui.add(theme::button("Cancel")).clicked() {
+                answer = Some(false);
+            }
+            if ui.add(theme::button("Delete")).clicked() {
+                answer = Some(true);
+            }
+        });
+    });
+    answer
+}
+
 /// What the graph shows before the researcher has chosen a series (#2136).
 pub(super) const ADD_SERIES_PROMPT: &str = "Add a series to begin plotting.";
 
@@ -3202,6 +3292,84 @@ mod tests {
         let slug = s.open.clone().expect("open");
         assert!(!store::report_dir(&root, &slug).join("data").join("flow.csv").exists(), "the file is deleted");
         assert!(!s.history.can_undo(), "Undo cannot bring it back, so it is cleared");
+    }
+
+    /// Maintainer, 2026-12-17: every report on All Reports has its own
+    /// Delete. Headless, by real clicks: two reports listed, one Delete
+    /// each; clicking one report's Delete asks first and deletes nothing;
+    /// Cancel keeps it; Delete then removes that report's folder, closes it
+    /// (it was open), and leaves the other report.
+    #[test]
+    fn each_listed_report_has_its_own_delete_that_asks_first() {
+        let d = tempfile::tempdir().expect("tempdir");
+        let root = KovanRoot::create(d.path(), crate::root::RootConfig::new("t", "T"), false).expect("root");
+        let mut s = CraftReportState::default();
+        assert!(s.create(&root, "Alpha loop", Preset::ScientificJournal).is_some(), "{}", s.message);
+        assert!(s.create(&root, "Beta loop", Preset::ScientificJournal).is_some(), "{}", s.message);
+        let beta = s.open.clone().expect("Beta is open");
+        s.go_home();
+        let ctx = egui::Context::default();
+        theme::GuiTheme::default().apply(&ctx);
+        theme::apply_type_scale(&ctx);
+        let size = egui::vec2(1000.0, 900.0);
+        let mut shots = super::super::headless_shot::Shooter::default();
+        let draw = |shots: &mut super::super::headless_shot::Shooter, s: &mut CraftReportState, events: Vec<egui::Event>| {
+            shots.frame_with_events(&ctx, size, events, |ui| {
+                let _ = s.ui(ui, Some(&root), None);
+            })
+        };
+        // Every text drawn, with its box.
+        let texts = |out: &egui::FullOutput| -> Vec<(String, egui::Rect)> {
+            out.shapes
+                .iter()
+                .filter_map(|c| match &c.shape {
+                    egui::Shape::Text(t) => Some((t.galley.job.text.clone(), t.galley.rect.translate(t.pos.to_vec2()))),
+                    _ => None,
+                })
+                .collect()
+        };
+        let click = |pos: egui::Pos2, pressed: bool| {
+            vec![
+                egui::Event::PointerMoved(pos),
+                egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::default() },
+            ]
+        };
+        let mut out = draw(&mut shots, &mut s, Vec::new());
+        for _ in 0..2 {
+            out = draw(&mut shots, &mut s, Vec::new());
+        }
+        let shown = texts(&out);
+        let glyph = theme::Icon::Delete.glyph();
+        let deletes: Vec<egui::Rect> = shown.iter().filter(|(t, _)| t == glyph).map(|(_, r)| *r).collect();
+        assert_eq!(deletes.len(), 2, "one Delete per report: {shown:?}");
+        let beta_title = shown.iter().find(|(t, _)| t == "Beta loop").map(|(_, r)| *r).expect("Beta listed");
+        let target = deletes.iter().min_by(|a, b| (a.center().y - beta_title.center().y).abs().total_cmp(&(b.center().y - beta_title.center().y).abs())).copied().expect("a Delete");
+        let _ = draw(&mut shots, &mut s, click(target.center(), true));
+        let _ = draw(&mut shots, &mut s, click(target.center(), false));
+        let out = draw(&mut shots, &mut s, Vec::new());
+        assert_eq!(s.confirm_report_delete.as_deref(), Some(beta.as_str()), "asks first");
+        assert!(texts(&out).iter().any(|(t, _)| t == "Delete the report \"Beta loop\"?"));
+        assert!(store::report_dir(&root, &beta).is_dir(), "nothing deleted before the answer");
+        if let Ok(dir) = std::env::var("KOVAN_SHOT_DIR") {
+            shots.save(&ctx, out.clone(), size, egui::Color32::from_gray(30), &std::path::Path::new(&dir).join("craft-report-delete-confirm.png"));
+        }
+        // The confirmation's buttons: Cancel, then ask again and Delete.
+        let button = |out: &egui::FullOutput, label: &str| texts(out).into_iter().filter(|(t, _)| t == label).map(|(_, r)| r).last().expect(label);
+        let cancel = button(&out, "Cancel");
+        let _ = draw(&mut shots, &mut s, click(cancel.center(), true));
+        let _ = draw(&mut shots, &mut s, click(cancel.center(), false));
+        assert!(s.confirm_report_delete.is_none() && store::report_dir(&root, &beta).is_dir(), "Cancel keeps it");
+        s.confirm_report_delete = Some(beta.clone());
+        let _ = draw(&mut shots, &mut s, Vec::new());
+        let out = draw(&mut shots, &mut s, Vec::new());
+        let delete = button(&out, "Delete");
+        let _ = draw(&mut shots, &mut s, click(delete.center(), true));
+        let _ = draw(&mut shots, &mut s, click(delete.center(), false));
+        assert!(s.message.is_empty(), "{}", s.message);
+        assert!(!store::report_dir(&root, &beta).exists(), "the folder is gone");
+        assert!(s.open.is_none() && s.report.is_none(), "the open report was closed");
+        let left: Vec<String> = store::list(&root).into_iter().map(|e| e.title).collect();
+        assert_eq!(left, vec!["Alpha loop".to_string()]);
     }
 
     /// #2136: Export graph as PNG writes the graph's part of the window's

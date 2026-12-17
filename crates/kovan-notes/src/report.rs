@@ -904,6 +904,72 @@ pub fn delete_dataset(root: &KovanRoot, slug: &str, id: &str) -> Result<(), Repo
     }
 }
 
+/// Delete report `slug` with **every file in its folder** (maintainer,
+/// 2026-12-17: "Each report in Craft Report → Home → Existing Reports
+/// should have its own Delete button"): `report.md`, its marker, its
+/// `data/` results, reviewer documents and `archive/` copies, as one
+/// change set of [`DeleteChange`]s through the one writer (journalled and
+/// all or nothing); then the folders left empty are removed. Concepts
+/// saved from it to the concept map are library records outside the
+/// folder and stay. A committed copy stays in the library's Git history.
+///
+/// Refuses a slug that is not one folder name, and a folder that does not
+/// hold a readable report, so it can only delete a listed report.
+///
+/// # Errors
+///
+/// [`ReportStoreError::Io`] (a bad slug, no such report, an unreadable
+/// file), [`ReportStoreError::Report`] (not a report) or
+/// [`ReportStoreError::Store`] (the writer refused; nothing was deleted).
+pub fn delete_report(root: &KovanRoot, slug: &str) -> Result<usize, ReportStoreError> {
+    let dir = report_dir(root, slug);
+    let one_name = !slug.is_empty() && slug != "." && slug != ".." && !slug.contains(['/', '\\']);
+    if !one_name {
+        return Err(ReportStoreError::Io(dir, std::io::Error::new(std::io::ErrorKind::InvalidInput, "not a report folder name")));
+    }
+    match load(root, slug) {
+        Ok(_) => {}
+        Err(e) => return Err(e),
+    }
+    let mut files = Vec::new();
+    files_under(&dir, &dir, "", &mut files);
+    let mut set = ChangeSet::of(Vec::new());
+    for rel in &files {
+        let path = dir.join(rel);
+        match std::fs::read(&path) {
+            Ok(bytes) => set.deletions.push(DeleteChange {
+                path: format!("{REPORTS_DIR}/{slug}/{}", rel.to_string_lossy().replace('\\', "/")),
+                base: kovan_core::document::Revision::of(&bytes),
+            }),
+            Err(e) => return Err(ReportStoreError::Io(path, e)),
+        }
+    }
+    match research_store::run(root, &ResearchCommand::Rewrite(set)) {
+        Ok(_) => {}
+        Err(e) => return Err(ReportStoreError::Store(e)),
+    }
+    remove_empty_dirs(&dir);
+    Ok(files.len())
+}
+
+/// Remove `dir` and the folders under it that hold no file, deepest
+/// first; a folder with anything left in it stays. Only empty folders go
+/// (`remove_dir` refuses any other), so no data can be lost here.
+fn remove_empty_dirs(dir: &Path) {
+    if let Ok(entries) = std::fs::read_dir(dir) {
+        for e in entries.flatten() {
+            if e.path().is_dir() {
+                remove_empty_dirs(&e.path());
+            }
+        }
+    }
+    match std::fs::remove_dir(dir) {
+        Ok(()) => {}
+        // Not empty, or already gone: leave it.
+        Err(_) => {}
+    }
+}
+
 /// Read a dataset's raw bytes (a PNG result, #2136), relative to its report.
 ///
 /// # Errors
@@ -1342,6 +1408,45 @@ mod tests {
         assert!(matches!(delete_dataset(&root, &slug, &node), Err(ReportStoreError::Report(_))), "not a dataset");
         assert_eq!(report_text(&root, &slug).expect("text"), text, "a refusal changes nothing");
         assert!(temp_file.is_file());
+    }
+
+    /// Maintainer, 2026-12-17: a report is deleted with every file in its
+    /// folder (data, reviewer documents, archives), the folder goes, other
+    /// reports and the concept map are untouched, and the name is free for
+    /// a new report; a bad slug or a missing report deletes nothing.
+    #[test]
+    fn deleting_a_report_removes_its_folder_and_nothing_else() {
+        let (d, root) = root();
+        let keep = create(&root, "Keep me", Preset::ScientificJournal, NOW).expect("create");
+        let slug = create(&root, "TUAS", Preset::ScientificJournal, NOW).expect("create");
+        let csv = d.path().join("flow.csv");
+        std::fs::write(&csv, "t,m\n0,1\n").expect("csv");
+        match plan_result_import(&root, &slug, &csv, NOW).expect("plan") {
+            ResultImport::Add(c) => {
+                apply(&root, c).expect("apply");
+            }
+            ResultImport::Existing(_) => panic!("new"),
+        }
+        archive(&root, &slug, "20261217").expect("archive");
+        let concepts = save_to_concept_map(&root, &slug, NOW).expect("map");
+        let map = std::fs::read_to_string(root.mindmap_markdown()).unwrap_or_default();
+        let keep_text = report_text(&root, &keep).expect("text");
+        let dir = report_dir(&root, &slug);
+        assert!(dir.join("data/flow.csv").is_file() && dir.join("archive").is_dir());
+
+        for bad in ["", "..", "../x", "nope"] {
+            assert!(delete_report(&root, bad).is_err(), "{bad:?}");
+        }
+        assert!(dir.join("data/flow.csv").is_file(), "a refusal deletes nothing");
+
+        let n = delete_report(&root, &slug).expect("delete");
+        assert!(n >= 4, "report, marker, data and the archive's copies: {n}");
+        assert!(!dir.exists(), "the folder is gone");
+        assert!(list(&root).iter().all(|e| e.slug != slug));
+        assert_eq!(report_text(&root, &keep).expect("text"), keep_text, "another report is untouched");
+        assert_eq!(std::fs::read_to_string(root.mindmap_markdown()).unwrap_or_default(), map, "the concept map is untouched");
+        let _ = concepts;
+        assert_eq!(create(&root, "TUAS", Preset::ScientificJournal, NOW).expect("create"), slug, "the name is free again");
     }
 
     /// #2136: a CSV and a PNG are imported as report artifacts, copied

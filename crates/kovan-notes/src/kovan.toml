@@ -5613,11 +5613,26 @@ hash = "sha256:0bc82a53e5346684c8a757c825cc68d2f40b6be5842737680b7fc328524911b5"
 doc_hash = "sha256:10c6770290afb3f3a627c78a62c78e909e39e76e005753d3a2abfa507af2dde2"
 
 [[module."report.rs".function]]
+id = "fn:cd062df702609290"
+name = "delete_report"
+qual = "delete_report"
+hash = "sha256:64156c9918c3fc911305d19c4c0cd06ec9283f5a6323884c3767548aae75f25c"
+doc_hash = "sha256:f5ffe434095ddec5f6aab76f44f01e675b73b61a7edea891377ef92734d3254f"
+
+[[module."report.rs".function]]
 id = "fn:fa5f15b709adb98a"
 name = "deleting_a_dataset_removes_its_file"
 qual = "deleting_a_dataset_removes_its_file"
 hash = "sha256:352cee556b080e2188cda1cd0e42988dde2ec7601cfee8af30979bcd1222795e"
 doc_hash = "sha256:c3383f0eb569fda0e75179d25f4954c2a55a334d6a42401424bb7abcc634a317"
+test = true
+
+[[module."report.rs".function]]
+id = "fn:6cd79f74ae60ee78"
+name = "deleting_a_report_removes_its_folder_and_nothing_else"
+qual = "deleting_a_report_removes_its_folder_and_nothing_else"
+hash = "sha256:f27b4b38955e78f8c0cfa4f859718f7247db712d809f63fa59fefa2fe786c595"
+doc_hash = "sha256:24d06b0ff5dcc77bdb84d86a5bd0a7d5bc329f70f66c15709bb14ff1bd11c566"
 test = true
 
 [[module."report.rs".function]]
@@ -5718,6 +5733,13 @@ name = "read_dataset_bytes"
 qual = "read_dataset_bytes"
 hash = "sha256:a5e4b228e686316f2d56c6c994d80fa210cbaa962786c2ac8f6b78fbf52afe3c"
 doc_hash = "sha256:77a3d165105a6dbf5bce71bcbc28f05991ee7195d20a889e6e92821cfeceb369"
+
+[[module."report.rs".function]]
+id = "fn:a9c14bc5d278a03c"
+name = "remove_empty_dirs"
+qual = "remove_empty_dirs"
+hash = "sha256:ca4e77fa915b1850b1dde1140713b27e497cf3549a3dc72779b597434815e391"
+doc_hash = "sha256:5c1a57ebd2d2d2fa0a6f73b76bee43a6a7cb237f5b3137fcd7c4f07c7ea0f18c"
 
 [[module."report.rs".function]]
 id = "fn:ad0b14ef23aa0da0"
