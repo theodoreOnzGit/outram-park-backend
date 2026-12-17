@@ -7604,6 +7604,7 @@ dependencies = [
  "rayon",
  "spin 0.10.1",
  "tampines-steam-tables",
+ "tempfile",
  "thiserror 2.0.21",
  "uom",
  "wgpu",

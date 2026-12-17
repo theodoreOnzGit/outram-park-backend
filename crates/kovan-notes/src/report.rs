@@ -97,8 +97,14 @@ pub fn report_dir(root: &KovanRoot, slug: &str) -> PathBuf {
     reports_dir(root).join(slug)
 }
 
-/// Every report in the library, by title. A folder whose document cannot
-/// be read is left out (it is still on disk, untouched).
+/// Every report in the library, by title, and by slug between equal titles,
+/// so the order is the same on every file system. A folder whose document
+/// cannot be read is left out (it is still on disk, untouched).
+///
+/// ~~By title only~~ CHANGED 2026-12-17: equal titles came back in
+/// `read_dir` order, which differs between file systems; full tests run
+/// 50031580109 failed `reports_are_created_listed_reopened_and_kept_out_of_the_map`
+/// on Linux CI while it passed locally.
 pub fn list(root: &KovanRoot) -> Vec<ReportEntry> {
     let dir = reports_dir(root);
     let entries = match std::fs::read_dir(&dir) {
@@ -113,7 +119,7 @@ pub fn list(root: &KovanRoot) -> Vec<ReportEntry> {
             Err(_) => {}
         }
     }
-    out.sort_by(|a, b| a.title.to_lowercase().cmp(&b.title.to_lowercase()));
+    out.sort_by(|a, b| a.title.to_lowercase().cmp(&b.title.to_lowercase()).then_with(|| a.slug.cmp(&b.slug)));
     out
 }
 
@@ -1332,6 +1338,25 @@ mod tests {
             .expect("id");
         let again = store_concepts(&root, &slug, &[late.clone()], false, NOW).expect("store");
         assert_eq!(again.concepts, vec![(late, format!("{base}/results-and-discussion/late-finding"))]);
+    }
+
+    /// Reports of the same title list in slug order whatever order the file
+    /// system returns their folders, so the Home list does not reshuffle.
+    #[test]
+    fn reports_of_the_same_title_list_in_slug_order() {
+        let (_d, root) = root();
+        for preset in [Preset::BusinessManagement, Preset::ScientificJournal, Preset::BusinessManagement] {
+            match create(&root, "Same", preset, NOW) {
+                Ok(_) => {}
+                Err(e) => panic!("{e}"),
+            }
+        }
+        match create(&root, "another", Preset::ScientificJournal, NOW) {
+            Ok(_) => {}
+            Err(e) => panic!("{e}"),
+        }
+        let slugs: Vec<String> = list(&root).into_iter().map(|e| e.slug).collect();
+        assert_eq!(slugs, ["another", "same", "same-2", "same-3"]);
     }
 
     /// #2105 acceptance: created, listed, reopened, edited; the folder is an
