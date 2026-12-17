@@ -195,6 +195,7 @@ fn same(a: f64, b: f64) -> bool {
 }
 
 #[test]
+#[cfg_attr(target_os = "android", ignore = "the reference is GSL 2.8 run against glibc; on Android std's exp/cos/log/pow are bionic's, which round differently (passes on aarch64 glibc)")]
 fn cquad_matches_compiled_gsl() {
     let (mut rows, mut status_ok, mut ne_ok, mut calls_ok) = (0usize, 0usize, 0usize, 0usize);
     let (mut res_ok, mut err_ok, mut alloc_rows) = (0usize, 0usize, 0usize);

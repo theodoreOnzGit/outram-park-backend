@@ -37,6 +37,7 @@ fn integrand(name: &str) -> fn(f64) -> f64 {
 }
 
 #[test]
+#[cfg_attr(target_os = "android", ignore = "the reference is GSL 2.8 run against glibc; on Android std's exp/cos/log/pow are bionic's, which round differently (passes on aarch64 glibc)")]
 fn glfixed_matches_compiled_gsl() {
     let mut tables: HashMap<usize, petir::integration::GlFixedTable> = HashMap::new();
     // (entries, bit-identical, max ulps) for precomputed and generated.

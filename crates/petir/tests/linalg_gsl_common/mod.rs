@@ -126,10 +126,19 @@ pub struct Score {
 }
 
 impl Score {
-    /// Score one value.
+    /// Score one value. Two NaNs count as identical whatever their sign
+    /// bit and payload: IEEE 754 leaves those of a NaN an operation creates
+    /// to the CPU (x86-64 makes `0xfff8000000000000`, aarch64
+    /// `0x7ff8000000000000`), so comparing them measures the hardware, not
+    /// the port. Every other value must match bit for bit.
+    ///
+    /// ~~NaNs compared by bits~~ CHANGED 2026-12-17: on aarch64 (the v0.0.7
+    /// Termux release run; reproduced under qemu) `gsl_svd_code_to_code`
+    /// scored 1417/1428, and all 11 misses were `huge4`'s NaNs with the
+    /// sign bit flipped. `rel_diff` already treated two NaNs as equal.
     pub fn add(&mut self, what: impl FnOnce() -> String, gsl: f64, petir: f64) {
         self.compared += 1;
-        if gsl.to_bits() == petir.to_bits() {
+        if gsl.to_bits() == petir.to_bits() || (gsl.is_nan() && petir.is_nan()) {
             self.identical += 1;
         }
         let d = rel_diff(gsl, petir);

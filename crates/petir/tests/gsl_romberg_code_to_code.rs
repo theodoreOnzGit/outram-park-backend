@@ -56,6 +56,7 @@ fn case(name: &str) -> Case {
 }
 
 #[test]
+#[cfg_attr(target_os = "android", ignore = "the reference is GSL 2.8 run against glibc; on Android std's exp/cos/log/pow are bionic's, which round differently (passes on aarch64 glibc)")]
 fn romberg_matches_compiled_gsl() {
     let (mut cases, mut res_exact) = (0, 0);
     for line in REFERENCE.lines().filter(|l| l.starts_with("ROMBERG ")) {

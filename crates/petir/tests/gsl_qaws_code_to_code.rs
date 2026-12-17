@@ -102,6 +102,7 @@ fn case(name: &str) -> Case {
 }
 
 #[test]
+#[cfg_attr(target_os = "android", ignore = "the reference is GSL 2.8 run against glibc; on Android std's exp/cos/log/pow are bionic's, which round differently (passes on aarch64 glibc)")]
 fn qaws_matches_compiled_gsl() {
     let (mut terr, mut tables, mut mom, mut mom_exact) = (0, 0, 0, 0);
     let (mut cases, mut res_exact, mut err_exact) = (0, 0, 0);

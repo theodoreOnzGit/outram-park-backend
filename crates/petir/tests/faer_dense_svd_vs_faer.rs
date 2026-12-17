@@ -144,6 +144,7 @@ fn parse_inputs(file: &str) -> Vec<[f64; 9]> {
 /// Result 2026-10-20: 6 134 distinct pre-gh #1002 inputs and 3 586 distinct
 /// post-gh #1002 inputs, **0 differing bits** on each.
 #[test]
+#[cfg_attr(not(target_arch = "x86_64"), ignore = "the pin is faer's x86-64 AVX2+FMA kernels; faer takes other kernels on this CPU")]
 fn blender_closest_rotation_inputs_are_bit_identical() {
     for file in [
         "closest_rotation_inputs_pre_gh1002.txt",
@@ -190,6 +191,7 @@ impl Rng {
 /// Result 2026-10-20: 20 000 `3 x 3` and 400 of each other order 1..=16
 /// (26 000 matrices), **0 differing bits**.
 #[test]
+#[cfg_attr(not(target_arch = "x86_64"), ignore = "the pin is faer's x86-64 AVX2+FMA kernels; faer takes other kernels on this CPU")]
 fn random_matrices_of_every_order_are_bit_identical() {
     let mut rng = Rng(0x9e37_79b9_7f4a_7c15);
     let mut cases = 0;
@@ -219,6 +221,7 @@ fn random_matrices_of_every_order_are_bit_identical() {
 /// Result 2026-10-20: every case **0 differing bits**, and the non-finite
 /// inputs fail in both.
 #[test]
+#[cfg_attr(not(target_arch = "x86_64"), ignore = "the pin is faer's x86-64 AVX2+FMA kernels; faer takes other kernels on this CPU")]
 fn structured_cases_are_bit_identical() {
     let r = |rows: [[f64; 3]; 3]| {
         let mut cm = [0.0; 9];
