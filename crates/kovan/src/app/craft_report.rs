@@ -2752,6 +2752,57 @@ mod tests {
         assert_eq!(series(&header, &rows, &p), vec![("b".to_string(), vec![(1.0, 0.0)])]);
     }
 
+    /// #2136, maintainer acceptance 2026-12-17: "the line plot appears to
+    /// connect the final data point back to the initial data point" (a
+    /// series `N`, `built_height_cm` against `rmc`). The input, inspected
+    /// before the renderer: `results_table.csv` stacks two runs, one per
+    /// nuclear-data library, and both give the same `rmc` and
+    /// `built_height_cm` for each N. In file order the line climbs through
+    /// the first run, steps from its LAST point back to the FIRST, and
+    /// retraces the curve. [`plot`] draws an open line through [`series`]
+    /// in file order and closes nothing; the step is in the data.
+    /// "Split by column…" on `library`, or "Split where x restarts", gives
+    /// one series per run with no step back.
+    #[test]
+    fn a_stacked_results_table_steps_back_only_between_its_runs() {
+        // Columns as in nee_soon/verification_and_validation/
+        // htr10_seker_2026_10_07_10k/results_table.csv, cut to the four
+        // that matter here; three of its N per library.
+        let header: Vec<String> = ["library", "N", "built_height_cm", "rmc"].map(String::from).to_vec();
+        let rows: Vec<Vec<String>> = [
+            ["VIII.0", "10", "103.980", "0.931700"],
+            ["VIII.0", "15", "152.969", "1.074407"],
+            ["VIII.0", "20", "201.959", "1.158614"],
+            ["VII.0", "10", "103.980", "0.931700"],
+            ["VII.0", "15", "152.969", "1.074407"],
+            ["VII.0", "20", "201.959", "1.158614"],
+        ]
+        .iter()
+        .map(|r| r.map(String::from).to_vec())
+        .collect();
+        // The series as reported: named N, x = rmc, y = built_height_cm,
+        // every row.
+        let reported = report::Series { name: "N".into(), x_column: 3, y_column: 2, ..report::Series::default() };
+        let p = Preview { series: vec![reported], ..Preview::default() };
+        let all = series(&header, &rows, &p);
+        assert_eq!(all[0].0, "N", "the series keeps its name");
+        let pts = &all[0].1;
+        let back: Vec<usize> = (1..pts.len()).filter(|&i| pts[i].0 < pts[i - 1].0).collect();
+        assert_eq!(back, vec![3], "the one step back is where the second run starts");
+        assert_eq!((pts[2], pts[3]), ((1.158614, 201.959), (0.9317, 103.98)), "from the last point to the first");
+
+        // Split by the library column: two series, each without a step back.
+        for split in [report::series_by_group(&rows, 3, 2, 0), report::series_by_restart(&header, &rows, 3, 2)] {
+            let p = Preview { series: split, ..Preview::default() };
+            let runs = series(&header, &rows, &p);
+            assert_eq!(runs.len(), 2);
+            for (_, pts) in &runs {
+                assert_eq!(pts.len(), 3);
+                assert!(pts.windows(2).all(|w| w[1].0 >= w[0].0), "{pts:?}");
+            }
+        }
+    }
+
     /// Headless: create a report of each preset through the entry screen's
     /// own path, then draw every stage and the Give Peer Review window. It
     /// must not panic, and the wizard's nodes exist.

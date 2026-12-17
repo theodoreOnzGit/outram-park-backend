@@ -2650,6 +2650,14 @@ doc_hash = "sha256:d91fea713f5091f750ccf97ad9317495194f2850fa49d5baf536a270be059
 test = true
 
 [[module."craft_report.rs".function]]
+id = "fn:d5c65f89c54b3ad3"
+name = "a_stacked_results_table_steps_back_only_between_its_runs"
+qual = "a_stacked_results_table_steps_back_only_between_its_runs"
+hash = "sha256:8afcce289f7cc9edd6c146e5343e570bb8b5b832126e55e463e21720e042eb7f"
+doc_hash = "sha256:8c2089760b6046437b2e6190208672c4268609a5e51e7982ed3f2567fd28c66b"
+test = true
+
+[[module."craft_report.rs".function]]
 id = "fn:02752747a00eea3d"
 name = "axis"
 qual = "axis"
