@@ -48,7 +48,7 @@ kovan-common = { workspace = true, optional = true }
 kovan-discovery = { workspace = true, optional = true }
 kovan-literature = { workspace = true, optional = true }
 # rust-analyzer sessions for the code walk (see kovan's Cargo.toml).
-kopitiam-semantic = { version = "0.2.5", optional = true }
+kopitiam-semantic = { workspace = true, optional = true }
 syn = { workspace = true, optional = true, features = ["full", "parsing", "printing", "clone-impls"] }
 zeroize = { workspace = true, optional = true }
 clap = { workspace = true, optional = true }

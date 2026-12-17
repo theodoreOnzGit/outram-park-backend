@@ -287,10 +287,14 @@ changing a shared dependency, edit the root `Cargo.toml` only.** The one
 exception is `ndarray-linalg`, whose BLAS backend feature is chosen per-target
 (`openblas-system` on unix, `intel-mkl-static` on windows/macos) — as of
 2026-08-07 exactly one member still declares it, `outram-foam-basic-lib`, and
-only as a target-gated **dev-dependency** for `tests/matrix_bench.rs`. TUAS's
+~~only as a target-gated **dev-dependency** for `tests/matrix_bench.rs`.~~
+**CORRECTED 2026-12-17:** it is an optional, target-gated dependency behind
+the opt-in `blas-bench` feature (not a dev-dependency), and its version comes
+from the workspace table too (`ndarray-linalg = { workspace = true, features
+= [...] }`): only the BLAS backend feature is per-target. TUAS's
 `ndarray-linalg` removal is **done** (TUAS v0.1.2/0.1.3), not planned.
 
-A second exception: **`kopitiam-pdf`** (AGPL-3.0-only, GitHub issue #30's
+~~A second exception: **`kopitiam-pdf`** (AGPL-3.0-only, GitHub issue #30's
 PDF-reader work) is declared only in `crates/kovan/Cargo.toml`'s own
 `[dependencies]`, never in the workspace table — `kovan` is ~~the sole~~
 an AGPL-3.0-only crate in this workspace (**since 2026-10-05**, `dhoby-ghaut`
@@ -301,7 +305,15 @@ AGPL question that comes with it) by accident. See `crates/kovan/NOTICE`.
 AGPL-3.0 is an accepted licence in this workspace** ("AGPLv3 is acceptable
 also, never ask me about it again"; root `CLAUDE.md`, "Preserve GPLv3
 compatibility"). Keeping AGPL dependencies crate-local remains good practice:
-it keeps each crate's `license` field honest. It is no longer a gate.
+it keeps each crate's `license` field honest. It is no longer a gate.~~
+**CORRECTED 2026-12-17** (maintainer: "Move kovan up also, lockstep
+dependency across workspace"): `kopitiam-pdf`, `kopitiam-tokenizer` and
+`kopitiam-semantic` are now in the root `[workspace.dependencies]` beside
+`kopitiam-neovim` (0.4.2), `kopitiam-fonts` and `kopitiam-syntax`, and
+`kovan`, `kovan-review` and `dhoby-ghaut` inherit them. Checked 2026-12-17:
+no member declares a third-party dependency outside the workspace table.
+The rule this section states is now a HARD RULE in the root
+[`AGENTS.md`](../../AGENTS.md#one-version-of-every-dependency-workspace-wide-hard-rule).
 
 See `docs/workspace-maintenance.md` for the rationale and history.
 

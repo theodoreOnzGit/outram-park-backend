@@ -166,7 +166,7 @@ outram-foam-basic-lib = { workspace = true, features = ["std"], optional = true 
 # The literature pane renders PDF pages with the engine kovan's own reader
 # uses (AGPL-3.0-only, like this crate since 2026-10-05; see NOTICE). Same
 # version and features as `crates/kovan`.
-kopitiam-pdf = { version = "0.4.3", default-features = false, features = ["egui"], optional = true }
+kopitiam-pdf = { workspace = true, features = ["egui"], optional = true }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 # `mc_demo` in the browser (gh:#1763): the app's eframe, the HTR-10 core's

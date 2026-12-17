@@ -5776,25 +5776,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4fe667801063d30bd4ed2abf3a9fa04e2064fcb3386b6bb0a32cd9c406ec58c7"
 
 [[package]]
-name = "kopitiam-lua"
-version = "0.2.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "73279402af0fc523508a2f52f69c4105e3556de57ee888b4d05d8a458944164e"
-dependencies = [
- "indexmap",
-]
-
-[[package]]
 name = "kopitiam-neovim"
-version = "0.2.5"
+version = "0.4.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "534182fd47ef4aae6439c445861dfca8ee77fc80355d1dbce792add76d4d552c"
+checksum = "e93ae1ea257e87b71421b9097d93879579c5c244c4beb9135c2692d629194e6c"
 dependencies = [
  "anyhow",
  "crossterm 0.29.0",
  "ignore",
  "kopitiam-config",
- "kopitiam-lua",
+ "kopitiam-fonts",
  "kopitiam-semantic",
  "kopitiam-snippet",
  "kopitiam-syntax",

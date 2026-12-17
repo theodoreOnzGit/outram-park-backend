@@ -746,11 +746,24 @@ kopitiam-syntax  = "0.2.5"
 # bugis"). Not wasm32: it pulls crossterm, portable-pty and sysinfo.
 # ~~bugis re-exports its font~~ CHANGED 2026-12-17 (gh:#2128): bugis takes the
 # font from `kopitiam-fonts` below; kovan still embeds this crate as its editor.
-kopitiam-neovim  = "0.2.5"
+# ~~0.2.5~~ CHANGED 2026-12-17 (maintainer: "Move kovan up also, lockstep
+# dependency across workspace"): 0.4.2, the newest, beside kopitiam-fonts.
+kopitiam-neovim  = "0.4.2"
 # The JetBrains Mono Nerd Font Mono (OFL-1.1) as plain bytes: no_std, no
 # dependencies, every target including wasm32. Split out of kopitiam-neovim
 # so the browser gets the same font (kopitiam gh-119, here gh:#2128).
 kopitiam-fonts   = "0.1.0"
+# Every other kopitiam crate the workspace uses, here so one line sets its
+# version for every member (lockstep, 2026-12-17; before, each member pinned
+# its own copy). Members say `<name>.workspace = true` and add their features.
+# The PDF engine kovan's reader and dhoby-ghaut's literature pane both use
+# (members turn on `egui`).
+kopitiam-pdf       = { version = "0.4.3", default-features = false }
+# `kovan-cli cost`'s token estimate.
+kopitiam-tokenizer = "0.2.5"
+# rust-analyzer sessions (`kovan-cli def`/`refs`/`sig`, the code walk).
+# ~~0.2.5~~ 0.2.6, the newest (lockstep, 2026-12-17).
+kopitiam-semantic  = "0.2.6"
 
 # outram-blender — Blender-inspired mesh-authoring frontend. Pure-Rust,
 # Android-safe by default. Two opt-in solver bridges are now real (not stubs):

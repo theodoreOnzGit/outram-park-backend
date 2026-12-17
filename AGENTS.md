@@ -16,6 +16,7 @@ gh issue comment <number> --body "..."           # progress
 
 ## Rules
 
+- **One version of every dependency, workspace wide (HARD RULE, maintainer 2026-12-17):** versions live only in the root `[workspace.dependencies]`; members inherit with `workspace = true`. Full rule below.
 - **Every GUI uses BUGIS (HARD RULE, maintainer 2026-12-16):** colours, type scale, controls and egui come from `bugis` (`bugis::Theme`, `bugis::style`, `bugis::egui`), never a literal font size or a local theme; the style guide is in [`crates/bugis/AGENTS.md`](crates/bugis/AGENTS.md) and every GUI crate's `AGENTS.md` points to it.
 - Use `gh` issues for ALL task and roadmap tracking. Do not use TodoWrite,
   TaskCreate or markdown TODO lists.
@@ -150,6 +151,49 @@ gh issue comment <number> --body "..."           # progress
   2026-11-04): every `mod` is a plain line in source, never `mod $m;` in a
   `macro_rules!`. kovan reads `mod` lines without expanding macros, so a
   macro-declared module is missing from review. Full rule: `CLAUDE.md`.
+
+## One version of every dependency, workspace wide (HARD RULE)
+
+**Maintainer direction, 2026-12-17:** "Move kovan up also, lockstep
+dependency across workspace", then "Hard rule in agents md pls, as far as
+possible, one version of dependency/consistent set of dependencies
+workspace wide to avoid dependency hell".
+
+1. **Every third-party version is written once**, in the root
+   `[workspace.dependencies]`. A member takes it with
+   `<dep>.workspace = true`, or `{ workspace = true, features = [...],
+   optional = true }`; it never writes a version of its own, in any
+   dependency table, target-gated ones included. A member depends on
+   another member by `path` (or `workspace = true`).
+2. **One version per crate.** A second entry for the same crate (the
+   `-nostd` aliases, `package = "..."`) names the **same version** as the
+   first. Changing a dependency's version is a change to the root line
+   only, so every member moves together.
+3. **A family moves in lockstep.** Crates released together (the
+   `kopitiam-*` crates; `egui` / `eframe` / `egui_plot` / `egui_extras`;
+   `wgpu` with the egui it pairs with) are bumped together in one change,
+   to versions that agree with each other, never one member at a time.
+4. **When `Cargo.lock` holds a crate at two versions because of our own
+   choice, align it.** A duplicate pulled in by an upstream crate we do not
+   control is accepted, recorded on gh:#2139 with who pulls it.
+5. **Exceptions are listed, with the reason, in the test.** Today one:
+   `toml` 0.8 beside `toml-nostd` 0.9. kovan-notes writes the researcher's
+   entity files with `toml` 0.8, so aligning it may change bytes on disk
+   and needs the maintainer's approval first (research data rule).
+6. **Moving a version runs the full suite** (`cargo test --workspace --lib
+   --tests --release`) plus the no_std, wasm and Android gates, since one
+   root line moves every member at once.
+
+**Pinned by** `crates/kovan/tests/one_dependency_version.rs`: it reads
+every member's `Cargo.toml` (rule 1) and the root's alias pairs (rule 2),
+and a fixture shows it catches both kinds of violation.
+
+**State on 2026-12-17.** No member declares a version of its own (kovan,
+kovan-review and dhoby-ghaut's `kopitiam-pdf` / `-tokenizer` / `-semantic`
+moved to the root that day, with `kopitiam-neovim` 0.2.5 -> 0.4.2 beside
+`kopitiam-fonts` 0.1.0). `Cargo.lock` holds 94 of 990 packages at more than
+one version; the direct ones (`zip`, `ureq`, `toml`, `thiserror`,
+`base64`, `directories`, ...) are listed on gh:#2139.
 
 ## Never touch a `human-coded/` folder (HARD RULE)
 

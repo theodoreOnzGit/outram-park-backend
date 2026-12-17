@@ -17,7 +17,7 @@ exactly as if it were here.
 | adding or changing a public API; judging a crate's maturity; the Haiku API test | [`docs/claude-md/api-design-and-maturity.md`](docs/claude-md/api-design-and-maturity.md) |
 | asked for a "bookkeeping pass"; ~~regenerating `docs/<crate>-api.md`~~ (mirrors retired 2026-12-15, gh:#2120); tempted to write Python for docs/accounting | [`docs/claude-md/bookkeeping-and-api-docs.md`](docs/claude-md/bookkeeping-and-api-docs.md) |
 | writing Rust (enums not `dyn`, no `Box`, no lifetimes, `Arc<RwLock>`, explicit `match` on `Result`) | [`docs/claude-md/rust-design-rules.md`](docs/claude-md/rust-design-rules.md) |
-| looking up a crate, or changing a dependency (`burn`, BLAS, versions) | [`docs/claude-md/members-and-dependencies.md`](docs/claude-md/members-and-dependencies.md) |
+| looking up a crate, or changing a dependency (`burn`, BLAS, versions) | [`docs/claude-md/members-and-dependencies.md`](docs/claude-md/members-and-dependencies.md); one version of every dependency is a HARD RULE in [`AGENTS.md`](AGENTS.md#one-version-of-every-dependency-workspace-wide-hard-rule) (2026-12-17) |
 | adding a dependency, test or example (Android/Termux, wasm), or a deep file path (170-char cap) | [`docs/claude-md/portability-android-wasm-paths.md`](docs/claude-md/portability-android-wasm-paths.md) |
 | writing a slow test, or touching CI (`long-tests` tiers, TUAS parallel runs) | [`docs/claude-md/long-tests-and-ci.md`](docs/claude-md/long-tests-and-ci.md) |
 | building an egui simulator (headless mode is mandatory) | [`crates/outram-park-digital-twin-engine/CLAUDE.md`](crates/outram-park-digital-twin-engine/CLAUDE.md) |
