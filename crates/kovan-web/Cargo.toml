@@ -52,7 +52,9 @@ kopitiam-syntax = { workspace = true }
 [target.'cfg(not(target_os = "android"))'.dependencies]
 egui = { workspace = true }
 # `web_demo`: the browser's file chooser for the research library page (#2133).
-bugis = { workspace = true, features = ["web_demo"] }
+# `kopitiam_font`: the shared JetBrains Mono Nerd Font in the browser too
+# (gh:#2128; maintainer, 2026-12-16: "Wasm will have it as well").
+bugis = { workspace = true, features = ["web_demo", "kopitiam_font"] }
 
 # The native file dialog for the research library page (file-picker HARD
 # RULE); in the browser the page uses the browser's own chooser.

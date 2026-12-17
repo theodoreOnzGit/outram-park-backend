@@ -926,7 +926,7 @@ name = "HAS_NERD_FONT"
 qual = "HAS_NERD_FONT"
 item = "const"
 shape = "const"
-hash = "sha256:d60ff0e3c3f6f94e9e737ad7881ca5c06003a7bc6b9328629eace76f51c3c7da"
+hash = "sha256:c766124aba7670b6c66625fb35abaeecfb58915b60d23a3bf10529848cc75898"
 doc_hash = "sha256:84c4c16b56a110018f1db6258bde6364be7b83ac28801b93a7478a3683fceeec"
 
 [[module."style.rs".function]]
@@ -1087,8 +1087,8 @@ test = true
 id = "fn:8de0767cb8516dae"
 name = "font_definitions"
 qual = "font_definitions"
-hash = "sha256:dc454ff9599b41de9f4f7fbc8571f77e74d4b29d4fcbb3a425b1e1a21c0d133e"
-doc_hash = "sha256:41de160f5d8959609fb37d67c8c1d5ef86a22c2f24654c8e7078644005d5826f"
+hash = "sha256:ec2dfb80bcde66fc81ffed54573e541d580a202674904c4fd2b60e34bee55c69"
+doc_hash = "sha256:6cda17f3dde8122575a4d3ff600a37a83cba05d1b9f24f7e4d8a57783228172d"
 
 [[module."style.rs".function]]
 id = "fn:9f5604fa9822c17b"

@@ -1154,7 +1154,7 @@ dependencies = [
  "csv",
  "egui",
  "js-sys",
- "kopitiam-neovim",
+ "kopitiam-fonts",
  "petir",
  "sha2",
  "tempfile",
@@ -5768,6 +5768,12 @@ checksum = "d2f1e674a7f9e56cb8a055a4cbe6072dfb3db717f0d68e6575f4a5dec38f0588"
 dependencies = [
  "thiserror 2.0.21",
 ]
+
+[[package]]
+name = "kopitiam-fonts"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4fe667801063d30bd4ed2abf3a9fa04e2064fcb3386b6bb0a32cd9c406ec58c7"
 
 [[package]]
 name = "kopitiam-lua"

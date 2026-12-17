@@ -744,7 +744,13 @@ kopitiam-syntax  = "0.2.5"
 # `kopitiam_font` feature so every native GUI draws the same glyphs
 # (maintainer, 2026-12-16: "kovan use kopitiam neovim jetbrains mono font via
 # bugis"). Not wasm32: it pulls crossterm, portable-pty and sysinfo.
+# ~~bugis re-exports its font~~ CHANGED 2026-12-17 (gh:#2128): bugis takes the
+# font from `kopitiam-fonts` below; kovan still embeds this crate as its editor.
 kopitiam-neovim  = "0.2.5"
+# The JetBrains Mono Nerd Font Mono (OFL-1.1) as plain bytes: no_std, no
+# dependencies, every target including wasm32. Split out of kopitiam-neovim
+# so the browser gets the same font (kopitiam gh-119, here gh:#2128).
+kopitiam-fonts   = "0.1.0"
 
 # outram-blender — Blender-inspired mesh-authoring frontend. Pure-Rust,
 # Android-safe by default. Two opt-in solver bridges are now real (not stubs):

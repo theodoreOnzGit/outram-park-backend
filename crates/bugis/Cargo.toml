@@ -31,11 +31,12 @@ backronym = "Browser-based User Graphics Interaction System"
 # the moved files compile byte for byte with the std prelude they were written
 # against, and `--no-default-features` is still the pure no_std + alloc core.
 [features]
-# The JetBrains Mono Nerd Font (OFL-1.1) from kopitiam-neovim, registered by
-# `style::install_fonts` as a fallback (maintainer, 2026-12-16). Native only:
-# the dependency is absent on wasm32, where the feature does nothing and
-# egui's bundled fonts serve alone.
-kopitiam_font = ["std", "egui", "dep:kopitiam-neovim"]
+# The JetBrains Mono Nerd Font (OFL-1.1), registered by `style::install_fonts`
+# as a fallback (maintainer, 2026-12-16). ~~From kopitiam-neovim, native only~~
+# CHANGED 2026-12-17 (gh:#2128): from `kopitiam-fonts` (no_std, no
+# dependencies), on every target including wasm32. Costs ~2.4 MB of font in
+# a binary that turns it on.
+kopitiam_font = ["std", "egui", "dep:kopitiam-fonts"]
 default = ["egui"]
 egui = ["dep:egui"]
 # Turns off `no_std`. Implied by every moved module's feature.
@@ -102,10 +103,8 @@ thiserror = { workspace = true, optional = true }
 # `web_demo::data_cache` (gh:#818): SHA-256 of tapes (the cache key) and of
 # cached products (corruption check). Pure Rust, every target.
 sha2 = { workspace = true, optional = true }
-
-# The shared Nerd Font's owner (feature `kopitiam_font`); not on wasm32.
-[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-kopitiam-neovim = { workspace = true, optional = true }
+# The shared Nerd Font (feature `kopitiam_font`), every target (gh:#2128).
+kopitiam-fonts = { workspace = true, optional = true }
 
 # `web_demo`'s Web Worker, IndexedDB, file and canvas plumbing: wasm32 only,
 # the same target gating and web-sys features dhoby-ghaut used.

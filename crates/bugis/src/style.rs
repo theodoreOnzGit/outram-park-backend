@@ -59,31 +59,34 @@ pub mod type_scale {
 }
 
 /// The JetBrains Mono Nerd Font Mono (OFL-1.1), re-exported from
-/// `kopitiam-neovim`, its one copy in the workspace's dependency graph
+/// `kopitiam-fonts`, its one copy in the workspace's dependency graph
 /// (maintainer, 2026-12-16: "kovan use kopitiam neovim jetbrains mono font
-/// via bugis"). Native targets with the `kopitiam_font` feature only.
-#[cfg(all(feature = "kopitiam_font", not(target_arch = "wasm32")))]
-pub use kopitiam_neovim::icons::FONT_TTF as NERD_FONT_TTF;
+/// via bugis"). With the `kopitiam_font` feature, on every target:
+/// ~~native only, from `kopitiam-neovim`~~ **CHANGED 2026-12-17 (gh:#2128):**
+/// the bytes moved into the dependency-free `kopitiam-fonts`, so the browser
+/// build has it too ("Wasm will have it as well").
+#[cfg(feature = "kopitiam_font")]
+pub use kopitiam_fonts::JETBRAINS_MONO_NERD_TTF as NERD_FONT_TTF;
 
 /// The Nerd Font's OFL-1.1 licence text, which must travel with it.
-#[cfg(all(feature = "kopitiam_font", not(target_arch = "wasm32")))]
-pub use kopitiam_neovim::icons::FONT_LICENSE as NERD_FONT_LICENSE;
+#[cfg(feature = "kopitiam_font")]
+pub use kopitiam_fonts::JETBRAINS_MONO_NERD_LICENSE as NERD_FONT_LICENSE;
 
 /// The name [`font_definitions`] registers the Nerd Font under.
 pub const NERD_FONT: &str = "JetBrainsMonoNerdFontMono";
 
 /// Whether this build registers the Nerd Font ([`NERD_FONT_TTF`]).
-pub const HAS_NERD_FONT: bool = cfg!(all(feature = "kopitiam_font", not(target_arch = "wasm32")));
+pub const HAS_NERD_FONT: bool = cfg!(feature = "kopitiam_font");
 
 /// The fonts every OUTRAM PARK GUI draws with: egui's bundled fonts first,
 /// so ordinary text looks as before, then the fallbacks, last:
 ///
-/// - **JetBrains Mono Nerd Font** from `kopitiam-neovim` (OFL-1.1; feature
-///   `kopitiam_font`, native only), for both the proportional and the
+/// - **JetBrains Mono Nerd Font** from `kopitiam-fonts` (OFL-1.1; feature
+///   `kopitiam_font`, every target since 2026-12-17), for both the proportional and the
 ///   monospace family: arrows, `✕`, box drawing and the Nerd icons;
 /// - egui's bundled **Hack** (MIT/Bitstream Vera licence, shipped in
-///   `epaint_default_fonts`), for the proportional family, so the browser
-///   build, which cannot carry kopitiam-neovim, still draws every [`Icon`].
+///   `epaint_default_fonts`), for the proportional family, so a build
+///   without the `kopitiam_font` feature still draws every [`Icon`].
 ///
 /// **Why (KOVAN 2027 storyline fix, 2026-12-16).** egui's proportional text
 /// is Ubuntu-Light, then NotoEmoji, then emoji-icon-font; Hack serves only
@@ -94,7 +97,7 @@ pub const HAS_NERD_FONT: bool = cfg!(all(feature = "kopitiam_font", not(target_a
 /// so it draws the same with or without the Nerd Font.
 pub fn font_definitions() -> egui::FontDefinitions {
     let mut defs = egui::FontDefinitions::default();
-    #[cfg(all(feature = "kopitiam_font", not(target_arch = "wasm32")))]
+    #[cfg(feature = "kopitiam_font")]
     {
         defs.font_data
             .insert(NERD_FONT.into(), alloc::sync::Arc::new(egui::FontData::from_static(NERD_FONT_TTF)));

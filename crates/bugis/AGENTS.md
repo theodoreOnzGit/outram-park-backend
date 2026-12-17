@@ -165,7 +165,7 @@ symbols and icon definitions come from bugis, not from each application.
 
 - `style::install_fonts(ctx)` gives every GUI the same fonts: egui's
   bundled set first (ordinary text unchanged), then as fallbacks the
-  **JetBrains Mono Nerd Font** from `kopitiam-neovim` (feature
+  **JetBrains Mono Nerd Font** from ~~`kopitiam-neovim`~~ `kopitiam-fonts` (feature
   `kopitiam_font`, maintainer 2026-12-16: "kovan use kopitiam neovim
   jetbrains mono font via bugis"), then egui's own **Hack**. ~~Call it once
   per context beside `Theme::apply`~~ **CORRECTED 2026-12-16 (#2127):**
@@ -174,14 +174,16 @@ symbols and icon definitions come from bugis, not from each application.
   `applying_the_theme_installs_the_fonts`; the simulators' symbols by
   `simulator_symbols_render_after_install`). Calling it again is harmless.
   The renderer stays the application's.
-- **One copy of the font.** bugis re-exports kopitiam's
-  `icons::FONT_TTF` / `FONT_LICENSE` as `style::NERD_FONT_TTF` /
-  `NERD_FONT_LICENSE`; never add a second copy of the TTF to this
-  repository. The OFL-1.1 licence travels with it (`NOTICE`).
-  `kopitiam-neovim` 0.2.5 does not compile for wasm32 (uuid, crossterm,
-  portable-pty, sysinfo), so the dependency is native-only and the browser
-  build has Hack alone until the font is split into a small crate both can
-  depend on (gh:#2128).
+- **One copy of the font.** bugis re-exports ~~kopitiam's
+  `icons::FONT_TTF` / `FONT_LICENSE`~~ **(CHANGED 2026-12-17, gh:#2128)**
+  `kopitiam_fonts::JETBRAINS_MONO_NERD_TTF` / `_LICENSE` as
+  `style::NERD_FONT_TTF` / `NERD_FONT_LICENSE`; never add a second copy of
+  the TTF to this repository. The OFL-1.1 licence travels with it
+  (`NOTICE`). ~~`kopitiam-neovim` 0.2.5 does not compile for wasm32, so the
+  dependency is native-only and the browser build has Hack alone~~
+  **CORRECTED 2026-12-17:** the font now lives in `kopitiam-fonts` 0.1.0
+  (no_std, no dependencies; kopitiam gh-119), which builds for wasm32, so
+  the feature works on every target and kovan-web turns it on too.
 - `style::Icon` is the shared icon set; `style::icon_button` (30 pt
   target, tooltip required) and `style::grip` (a drag handle that never
   looks like a button) draw it. A new icon is a new `Icon` variant whose
