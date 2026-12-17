@@ -303,7 +303,7 @@ pub(crate) fn show(ui: &mut egui::Ui, v: &mut RepoManagementView, root: &KovanRo
                     ui.monospace(&c.name);
                     ui.weak(c.rel.display().to_string());
                     if ui
-                        .add_enabled(c.is_downloaded() && !v.busy(), egui::Button::new("Force add, commit and push\u{2026}").small())
+                        .add_enabled(c.is_downloaded() && !v.busy(), super::theme::button("Force add, commit and push\u{2026}"))
                         .on_hover_text("Save Repository never commits or pushes a code repository. This adds EVERY change in it, commits and pushes; it asks first.")
                         .on_disabled_hover_text("Not downloaded, or another action is running")
                         .clicked()

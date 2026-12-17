@@ -325,7 +325,7 @@ impl AdvancedGitState {
         }
 
         ui.heading("Repository management");
-        ui.small("Version history is kept using a Git backend.");
+        ui.label(super::theme::supporting("Version history is kept using a Git backend."));
         ui.add_space(4.0);
 
         ui.strong("Changes since last save");
@@ -375,7 +375,7 @@ impl AdvancedGitState {
                 .desired_rows(3)
                 .desired_width(f32::INFINITY),
         );
-        ui.small("Added to the commit message under \"Save Kovan repository\".");
+        ui.label(super::theme::supporting("Added to the commit message under \"Save Kovan repository\"."));
         ui.add_space(4.0);
 
         if ui

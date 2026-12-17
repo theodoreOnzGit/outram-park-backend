@@ -910,6 +910,15 @@ hash = "sha256:793d12ee9593f51416ae6c6024dcc522cbf890a2f1427d5fbc9a91267e36b2f1"
 doc_hash = "sha256:ef45385ff6660e253bc8057ecb5aaef70a84306f16fd838243e5877df24f9f0e"
 
 [[module."style.rs".function]]
+id = "fn:5f39747020eb01d7"
+name = "CODE"
+qual = "CODE"
+item = "const"
+shape = "const"
+hash = "sha256:1456b02ec05fda5f5cb81089adfac411a26c6aa69bd124b3ef592f4cb0c513a2"
+doc_hash = "sha256:8e02b448a0d11240f1b98e0facb274100dc15d0991c0903b85c083a339cb2808"
+
+[[module."style.rs".function]]
 id = "fn:9ff9b861538ac2ea"
 name = "HAS_NERD_FONT"
 qual = "HAS_NERD_FONT"
@@ -1032,6 +1041,22 @@ item = "const"
 shape = "const"
 hash = "sha256:1456b02ec05fda5f5cb81089adfac411a26c6aa69bd124b3ef592f4cb0c513a2"
 doc_hash = "sha256:9d56d86402c4159922b866105bcb3c535779373cceb4700f3ae83d004b3c72ed"
+
+[[module."style.rs".function]]
+id = "fn:fb7c803db193969d"
+name = "TABLE"
+qual = "TABLE"
+item = "const"
+shape = "const"
+hash = "sha256:1456b02ec05fda5f5cb81089adfac411a26c6aa69bd124b3ef592f4cb0c513a2"
+doc_hash = "sha256:39d0551d0e5e7a17c6e54125fa0bca8366bd35c180224b0cddc85558fe8439fc"
+
+[[module."style.rs".function]]
+id = "fn:2e2b0c0f4177d7b9"
+name = "apply_type_scale"
+qual = "apply_type_scale"
+hash = "sha256:3768fbd11fd64ee2368df0bb64f2e65695d3aa1b2b5a840a8d186e88568447e1"
+doc_hash = "sha256:4864075099ac416b90fc4b1e9f184876917e5a1d59eae0cedd69552cdfc60806"
 
 [[module."style.rs".function]]
 id = "fn:deeeb22b9a5f41df"
@@ -1170,6 +1195,14 @@ name = "the_styles_set_the_page_sizes_headless"
 qual = "the_styles_set_the_page_sizes_headless"
 hash = "sha256:abcc748f1d75a4d87e526d306f1ee7cc3ed68c8be4a7f696f843fc0bdb0f37cf"
 doc_hash = "sha256:494f7df200390ebbd95ff20ea67feff8ab4e86de156d4af502a700f780c38cf2"
+test = true
+
+[[module."style.rs".function]]
+id = "fn:c1164e0a0bb3df62"
+name = "the_type_scale_applies_to_the_whole_context"
+qual = "the_type_scale_applies_to_the_whole_context"
+hash = "sha256:70b4f614439b4407e9327035212d7b818a3a34ad2f3b9310c185591d30e17f59"
+doc_hash = "sha256:c6975094b2494a092ccf6a7aea8e8e38e513976728dbb9fbd983d96176a17b20"
 test = true
 
 [[module."style.rs".function]]

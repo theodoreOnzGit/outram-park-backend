@@ -84,6 +84,21 @@ pub(super) fn shortlist(candidates: Vec<LibraryCandidate>, query: &str) -> Vec<L
     }
 }
 
+/// The heading the target list shows before `cur` (maintainer, 2026-12-17:
+/// "separate the mindmap notes from other annotations with a horizontal
+/// line"): a group's name where a group starts, `None` inside one. The
+/// list is concepts first ([`shortlist`]), so there are at most two.
+pub(super) fn group_heading(prev: Option<&LibraryCandidate>, cur: &LibraryCandidate) -> Option<&'static str> {
+    let name = match is_concept(cur) {
+        true => "Mind map concepts",
+        false => "Papers and annotations",
+    };
+    match prev {
+        Some(p) if is_concept(p) == is_concept(cur) => None,
+        Some(_) | None => Some(name),
+    }
+}
+
 /// A relation's kind as a grouped dropdown showing the current kind
 /// (#2094). Returns the kind chosen this frame, if any; the caller writes
 /// it only through [`kind_change`]. GUI drawing.
@@ -195,5 +210,11 @@ mod tests {
             nodes(shortlist(all(), "p")),
             vec!["collection:t", "collection:j", "paper:p", "artifact:p#a"]
         );
+        // A heading where each group starts, none inside a group.
+        let list = shortlist(all(), "p");
+        let headings: Vec<_> = (0..list.len()).map(|i| group_heading(i.checked_sub(1).map(|j| &list[j]), &list[i])).collect();
+        assert_eq!(headings, vec![Some("Mind map concepts"), None, Some("Papers and annotations"), None]);
+        let only_papers = vec![c(CandidateKind::Paper, "paper:p")];
+        assert_eq!(group_heading(None, &only_papers[0]), Some("Papers and annotations"));
     }
 }

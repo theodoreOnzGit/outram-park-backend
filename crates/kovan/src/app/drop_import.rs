@@ -125,7 +125,7 @@ pub(super) fn hover_overlay(ctx: &egui::Context, has_library: bool) {
         screen.center(),
         egui::Align2::CENTER_CENTER,
         text,
-        egui::FontId::proportional(22.0),
+        egui::FontId::proportional(super::theme::type_scale::PAGE_HEADING),
         egui::Color32::WHITE,
     );
 }

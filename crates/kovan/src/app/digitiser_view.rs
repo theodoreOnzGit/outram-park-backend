@@ -1105,13 +1105,13 @@ impl DigitiseApp {
         });
         match self.digitiser.calibration_shape {
             CalibrationShape::AxisAligned => {
-                ui.small("Drag the 4 lines on the image into place, then type what each is worth:");
+                ui.label(super::theme::supporting("Drag the 4 lines on the image into place, then type what each is worth:"));
             }
             CalibrationShape::Parallelogram => {
-                ui.small(
+                ui.label(super::theme::supporting(
                     "Drag the 4 corners on the image into place (for a plot photographed \
                      or scanned at an angle), then type what each edge is worth:",
-                );
+                ));
             }
         }
         let labels = match self.digitiser.calibration_shape {
@@ -1232,9 +1232,9 @@ impl DigitiseApp {
                 self.clear_all_points();
             }
         });
-        ui.small(
+        ui.label(super::theme::supporting(
             "double-click adds a marker (Add points mode) · right-click removes the nearest one",
-        );
+        ));
         });
         ui.separator();
 
@@ -1384,7 +1384,7 @@ impl DigitiseApp {
                 prov.author
             ));
         } else {
-            ui.small("(no PDF-reader crop provenance for this image)");
+            ui.label(super::theme::supporting("(no PDF-reader crop provenance for this image)"));
         }
         if ui.button("Save CSV into project markdown").clicked() {
             self.save_into_project_then_read();

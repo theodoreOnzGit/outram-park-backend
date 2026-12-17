@@ -290,11 +290,11 @@ impl BibliographyState {
         let mut delete_i = None;
         let mut copied: Option<String> = None;
         let Some(entries) = &self.entries else {
-            ui.small("no .bib entries loaded");
+            ui.label(super::theme::supporting("no .bib entries loaded"));
             return None;
         };
         if entries.is_empty() {
-            ui.small("no bibliography entries yet — ingest a paper from the Wiki to get started");
+            ui.label(super::theme::supporting("no bibliography entries yet — ingest a paper from the Wiki to get started"));
         }
         egui::ScrollArea::vertical().show(ui, |ui| {
             for (i, entry) in entries.iter().enumerate() {
@@ -331,7 +331,7 @@ impl BibliographyState {
                             if ui.small_button("Edit").clicked() {
                                 edit_i = Some(i);
                             }
-                            let open = ui.add_enabled(ingested, egui::Button::new("Open").small());
+                            let open = ui.add_enabled(ingested, super::theme::button("Open"));
                             if !ingested {
                                 open.clone().on_hover_text(
                                     "This bibliography entry has not been ingested into the current Kovan library.",

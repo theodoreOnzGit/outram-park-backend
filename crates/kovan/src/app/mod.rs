@@ -1923,6 +1923,10 @@ impl eframe::App for DigitiseApp {
     // CentralPanel last (same pattern as the workspace's digital-twin GUIs).
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         self.theme.apply(ui.ctx());
+        // The shared type scale for every page, panel, window and menu
+        // (2026-12-17 font audit: egui's defaults were 12.5 pt text and
+        // 9 pt small text wherever a page did not set its own).
+        theme::apply_type_scale(ui.ctx());
         // The shared fonts (bugis), once: the storyline's icons draw on every
         // platform without system fonts.
         theme::install_fonts(ui.ctx());

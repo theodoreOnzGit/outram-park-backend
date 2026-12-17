@@ -2845,7 +2845,7 @@ impl PdfReaderState {
                         Pos2::new(row.center().x, img.max.y + 2.0),
                         egui::Align2::CENTER_TOP,
                         format!("{}", p + 1),
-                        egui::FontId::proportional(11.0),
+                        egui::FontId::proportional(theme::type_scale::METADATA),
                         ui.visuals().weak_text_color(),
                     );
                     if resp.clicked() {
@@ -2985,10 +2985,10 @@ impl PdfReaderState {
                         }
                     });
                     if a.toml.source.as_ref().and_then(|s| s.region).is_some() {
-                        ui.small(
+                        ui.label(super::theme::supporting(
                             "drag the box's corners or edges on the page to correct it, \
                              or its middle to move it · saved on release · Cancel puts it back",
-                        );
+                        ));
                     }
                     ui.push_id(("block-editor", id), |ui| {
                         egui::ScrollArea::vertical()
@@ -3029,7 +3029,7 @@ impl PdfReaderState {
             ui.horizontal(|ui| {
                 ui.checkbox(&mut self.show_summaries, "summaries");
                 if !self.show_summaries {
-                    ui.small("headings only");
+                    ui.label(super::theme::supporting("headings only"));
                 }
             });
             let show_summaries = self.show_summaries;
@@ -3038,7 +3038,7 @@ impl PdfReaderState {
                 .max_height(CONTEXT_LIST_MAX_HEIGHT)
                 .show(ui, |ui| {
                     if anchored.is_empty() {
-                        ui.small("nothing saved for this page yet");
+                        ui.label(super::theme::supporting("nothing saved for this page yet"));
                     }
                     for artifact in &anchored {
                         let id = artifact.id().to_string();
@@ -3080,9 +3080,9 @@ impl PdfReaderState {
                                                 // the button's space.
                                                 draw_csv_preview(ui, csv, &id);
                                             }
-                                            ui.small(
+                                            ui.label(super::theme::supporting(
                                                 "double-click → go to page · right-click → menu",
-                                            );
+                                            ));
                                         }
                                     }
                                     _ => {
@@ -3096,7 +3096,7 @@ impl PdfReaderState {
                                             if !artifact.body.trim().is_empty() {
                                                 ui.monospace(body_preview(&artifact.body));
                                             }
-                                            ui.small("click → edit · right-click → menu");
+                                            ui.label(super::theme::supporting("click → edit · right-click → menu"));
                                         }
                                     }
                                 });
@@ -3218,10 +3218,10 @@ impl PdfReaderState {
     fn context_panel_fallback(&mut self, ui: &mut egui::Ui) {
         let has_pdf = matches!(self.source, ReaderSource::Pdf(_));
         if !has_pdf {
-            ui.small("Open a PDF to see its notes here.");
+            ui.label(super::theme::supporting("Open a PDF to see its notes here."));
             return;
         }
-        ui.small("This PDF is not a paper in your Kovan folder yet. Ingest it to keep its notes here.");
+        ui.label(super::theme::supporting("This PDF is not a paper in your Kovan folder yet. Ingest it to keep its notes here."));
         if ui
             .add(super::theme::button("Ingest PDF"))
             .on_hover_text("Ingest this PDF into your Kovan folder; the reader stays on this page")
@@ -3582,11 +3582,11 @@ impl PdfReaderState {
             }
         }
 
-        ui.small(
+        ui.label(super::theme::supporting(
             "Draw box → right-click it → Annotate / Digitise graph / Read table. \
              Right-click an existing box → Edit / Delete. Double-click a saved box → edit it; \
              while editing, drag its corners to correct it.",
-        );
+        ));
         let mut save_clicked = false;
         ui.horizontal_wrapped(|ui| {
             match &active_citekey {
@@ -3992,7 +3992,7 @@ impl PdfReaderState {
                         pr.center(),
                         egui::Align2::CENTER_CENTER,
                         format!("rendering page {}…", p + 1),
-                        egui::FontId::proportional(14.0),
+                        egui::FontId::proportional(theme::type_scale::SUPPORTING),
                         Color32::from_gray(120),
                     );
                 }
@@ -4764,7 +4764,15 @@ impl PdfReaderState {
                             if candidates.is_empty() {
                                 ui.label("no matches");
                             }
-                            for c in &candidates {
+                            for (i, c) in candidates.iter().enumerate() {
+                                // Mind map concepts, a line, then papers and
+                                // annotations (2026-12-17).
+                                if let Some(heading) = relation_choice::group_heading(i.checked_sub(1).map(|j| &candidates[j]), c) {
+                                    if i > 0 {
+                                        ui.separator();
+                                    }
+                                    ui.label(theme::prominent(heading));
+                                }
                                 ui.horizontal(|ui| {
                                     // #2093: state the reasoning, Supports
                                     // or Contradicts; every other kind is

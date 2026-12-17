@@ -273,7 +273,7 @@ mod tests {
 /// (#2125) are [`bugis::style`]; kovan re-exports them here so its pages
 /// keep calling `theme::…`.
 pub(crate) use bugis::style::{
-    button, grip, icon_button, install_fonts, metadata, Icon, navigation_style, page_heading, primary_button, prominent, reading_style, section_heading,
+    apply_type_scale, button, grip, icon_button, install_fonts, metadata, Icon, navigation_style, page_heading, primary_button, prominent, reading_style, section_heading,
     supporting, type_scale,
 };
 

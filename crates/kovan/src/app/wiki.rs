@@ -421,7 +421,7 @@ impl WikiState {
                     index,
                 );
                 ui.add_space(4.0);
-                ui.small("Leave both empty to put it back in Unsorted.");
+                ui.label(super::theme::supporting("Leave both empty to put it back in Unsorted."));
 
                 if !flow.message.is_empty() {
                     ui.colored_label(Color32::from_rgb(220, 90, 90), &flow.message);

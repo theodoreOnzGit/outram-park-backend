@@ -42,6 +42,11 @@ pub mod type_scale {
     pub const SUPPORTING: f32 = 14.0;
     /// Nonessential metadata.
     pub const METADATA: f32 = 13.0;
+    /// Monospace text: code, TOML, an editor's buffer (2026-12-17, the
+    /// kovan font audit).
+    pub const CODE: f32 = 14.0;
+    /// The cells of a data table: dense and aligned (2026-12-17).
+    pub const TABLE: f32 = 14.0;
     /// A standard button's height.
     pub const BUTTON_HEIGHT: f32 = 40.0;
     /// The widest a page's content grows; wider windows leave a margin.
@@ -207,6 +212,36 @@ pub fn metadata(text: impl Into<String>) -> egui::RichText {
     egui::RichText::new(text).size(type_scale::METADATA).weak()
 }
 
+/// The type scale for a whole application (2026-12-17, maintainer: "do an
+/// audit ok, for all the font in kovan, so we use BUGIS font"): egui's
+/// text styles on `ctx`, so every page, panel, window and menu starts from
+/// the shared sizes instead of egui's defaults (12.5 pt text, 9 pt small).
+/// Body, button and input text at [`type_scale::BODY`], small text at
+/// [`type_scale::METADATA`], headings at [`type_scale::SECTION_HEADING`],
+/// monospace at [`type_scale::CODE`]. Writes only when a size differs, so
+/// it is cheap to call every frame. Colours and spacing are untouched.
+pub fn apply_type_scale(ctx: &egui::Context) {
+    let sizes = [
+        (egui::TextStyle::Body, type_scale::BODY),
+        (egui::TextStyle::Button, type_scale::BODY),
+        (egui::TextStyle::Small, type_scale::METADATA),
+        (egui::TextStyle::Heading, type_scale::SECTION_HEADING),
+        (egui::TextStyle::Monospace, type_scale::CODE),
+    ];
+    let differs = [egui::Theme::Dark, egui::Theme::Light].into_iter().any(|theme| {
+        ctx.style_of(theme).text_styles.iter().any(|(style, font)| sizes.iter().any(|(s, size)| s == style && font.size != *size))
+    });
+    if differs {
+        ctx.all_styles_mut(|style| {
+            for (text_style, size) in sizes.clone() {
+                if let Some(font) = style.text_styles.get_mut(&text_style) {
+                    font.size = size;
+                }
+            }
+        });
+    }
+}
+
 /// The readable page style: body, button and input text at
 /// [`type_scale::BODY`], small text at [`type_scale::METADATA`], headings at
 /// [`type_scale::SECTION_HEADING`], roomier buttons and spacing. Call it at
@@ -258,6 +293,27 @@ pub fn button(text: impl Into<String>) -> egui::Button<'static> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The whole-app type scale reaches every text style egui draws with
+    /// (dark and light), and a second call changes nothing.
+    #[test]
+    fn the_type_scale_applies_to_the_whole_context() {
+        let ctx = egui::Context::default();
+        crate::Theme::default().apply(&ctx);
+        apply_type_scale(&ctx);
+        for theme in [egui::Theme::Dark, egui::Theme::Light] {
+            let style = ctx.style_of(theme);
+            let size = |t: egui::TextStyle| style.text_styles[&t].size;
+            assert_eq!(size(egui::TextStyle::Body), type_scale::BODY);
+            assert_eq!(size(egui::TextStyle::Button), type_scale::BODY);
+            assert_eq!(size(egui::TextStyle::Small), type_scale::METADATA);
+            assert_eq!(size(egui::TextStyle::Heading), type_scale::SECTION_HEADING);
+            assert_eq!(size(egui::TextStyle::Monospace), type_scale::CODE);
+        }
+        let before = ctx.style_of(egui::Theme::Dark);
+        apply_type_scale(&ctx);
+        assert!(alloc::sync::Arc::ptr_eq(&before, &ctx.style_of(egui::Theme::Dark)), "no write when nothing differs");
+    }
 
     /// The hierarchy the style guide asks for: headings over prominent text
     /// over body over supporting over metadata; buttons at least 38 pt.

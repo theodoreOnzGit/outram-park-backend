@@ -84,6 +84,13 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [[module."relation_choice.rs".function]]
+id = "fn:020465f139f69db5"
+name = "group_heading"
+qual = "group_heading"
+hash = "sha256:abf307337940d92834446cd6a65c1555df53ba2e818ff04abdceca477c81e06e"
+doc_hash = "sha256:f135522b6d9e387d67527155fc6256108640aaa4122b756f1bf4e477de806272"
+
+[[module."relation_choice.rs".function]]
 id = "fn:31afd1cdb1ae3da9"
 name = "grouped_kind_choice_ui"
 qual = "grouped_kind_choice_ui"
@@ -151,7 +158,7 @@ doc_hash = "sha256:5c56d2ba14d194b6a92ba139938e862b808607e03445e297a324fa8f6c0a9
 id = "fn:5aacd7539fde71cd"
 name = "the_target_list_shows_concepts_until_the_user_types"
 qual = "the_target_list_shows_concepts_until_the_user_types"
-hash = "sha256:38654b4caf11a9f5c1468299061769aa77e4638cb3a66a001569fc84acf0c373"
+hash = "sha256:01a8ee213b6e8a2a2f3144e4315ae9cff23d2442bb976ae4356f4fefd63d60de"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 test = true
 

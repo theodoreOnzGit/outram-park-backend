@@ -94,12 +94,22 @@ and egui zoom apply on top):
 | Research content, labels, inputs, buttons | 16 |
 | Supporting descriptions | 14 |
 | Nonessential metadata | 13 |
+| Code, TOML and the editor (monospace, `CODE`) | 14 |
+| Data-table cells (`TABLE`) | 14 |
 
 Standard buttons are 40 pt tall (`style::button`), a page's primary action
 is `style::primary_button`, a page calls `style::reading_style` and a
 navigation row `style::navigation_style`. **Never write a literal font size
 or button height at a call site**: add a role to `bugis::style` instead,
 so every GUI changes together.
+
+**Whole-app default (2026-12-17).** `style::apply_type_scale(ctx)` sets
+egui's own text styles to the scale (Body and Button 16, Small 13, Heading
+20, Monospace 14), so a plain `ui.label`, `ui.button` or `ui.small`
+already draws at the shared sizes. Call it once per frame, after
+`Theme::apply`; it writes only when the style differs. Before it, kovan
+drew everything outside Craft Report and the Connections window at egui's
+defaults (12.5 and 9 pt), which is what made the PDF reader's text small.
 
 ### The rules
 

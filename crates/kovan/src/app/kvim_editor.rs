@@ -96,7 +96,7 @@ use crate::root::KovanRoot;
 use crate::session::PaperSession;
 use crate::stamping::review_mode::code_words::{self, CodeWord, CodeWords};
 
-const CHAR_SIZE: f32 = 14.0;
+const CHAR_SIZE: f32 = super::theme::type_scale::CODE;
 const LINE_SPACING: f32 = 1.35;
 
 /// What [`KvimEditorState::ui`] needs to answer citation/wiki completion

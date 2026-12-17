@@ -631,7 +631,7 @@ fn questions(ui: &mut egui::Ui, w: &mut WizardForm) {
                 .id_salt(("stamp-q-src", &q.key))
                 .show(ui, |ui| {
                     if let Some(r) = &q.workspace_rule {
-                        ui.small(format!("Workspace rule: {r}"));
+                        ui.label(super::theme::supporting(format!("Workspace rule: {r}")));
                     }
                     for s in &q.sources {
                         let mut line = s.document.clone();
@@ -641,11 +641,9 @@ fn questions(ui: &mut egui::Ui, w: &mut WizardForm) {
                         if let Some(p) = &s.page {
                             line.push_str(&format!(", p. {p}"));
                         }
-                        ui.small(line);
+                        ui.label(super::theme::supporting(line));
                         if let Some(qt) = &s.quote {
-                            ui.small(
-                                RichText::new(format!("\u{201c}{}\u{201d}", qt.trim())).italics(),
-                            );
+                            ui.label(super::theme::supporting(format!("\u{201c}{}\u{201d}", qt.trim())).italics());
                         }
                     }
                 });

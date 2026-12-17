@@ -92,7 +92,7 @@ const EDGE_GRAB: f32 = 4.0;
 /// Space either side of a cell's text: left inset plus right slack.
 const CELL_TEXT_PAD: f32 = 10.0;
 /// Font size of the grid's cell text.
-const CELL_FONT: f32 = 13.0;
+const CELL_FONT: f32 = super::theme::type_scale::TABLE;
 
 /// Clamp a dragged or fitted size to `[min, max]`.
 pub fn clamp_size(size: f32, min: f32, max: f32) -> f32 {
@@ -985,11 +985,11 @@ impl TableDigitiserState {
         if cancelled {
             return TableOutcome::Cancelled;
         }
-        ui.small(
+        ui.label(super::theme::supporting(
             "Drag over the table text in the PDF on the right (it is copied at once), \
              click a cell here, Ctrl+V. Enter/Tab move like LibreOffice Calc. No OCR: \
              a scanned page's values are typed in.",
-        );
+        ));
         if self.message_is_error {
             egui::Frame::new()
                 .fill(Color32::from_rgb(120, 30, 30))
@@ -1136,7 +1136,7 @@ impl TableDigitiserState {
                             rect.center(),
                             egui::Align2::CENTER_CENTER,
                             column_name(c),
-                            egui::FontId::proportional(12.0),
+                            egui::FontId::proportional(super::theme::type_scale::METADATA),
                             if on { strong } else { visuals.text_color() },
                         );
                     }
@@ -1159,7 +1159,7 @@ impl TableDigitiserState {
                             rect.center(),
                             egui::Align2::CENTER_CENTER,
                             (r + 1).to_string(),
-                            egui::FontId::proportional(12.0),
+                            egui::FontId::proportional(super::theme::type_scale::METADATA),
                             if on { strong } else { visuals.text_color() },
                         );
                         ui.painter().rect_stroke(
@@ -1295,11 +1295,11 @@ impl TableDigitiserState {
 
         ui.separator();
         if let Some(prov) = &self.crop_provenance {
-            ui.small(format!(
+            ui.label(super::theme::supporting(format!(
                 "from page {}, {}",
                 prov.page_index + 1,
                 prov.author
-            ));
+            )));
         }
         if saved {
             TableOutcome::Saved

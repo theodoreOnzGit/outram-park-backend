@@ -91,6 +91,7 @@ pub fn run(image_arg: Option<String>, startup: Startup) -> Result<(), String> {
             // Gruvbox Dark (the workspace's shared `bugis` theme) from the
             // first frame; the app re-applies its own selection every frame.
             bugis::Theme::default().apply(&cc.egui_ctx);
+            bugis::style::apply_type_scale(&cc.egui_ctx);
             let mut app = crate::app::DigitiseApp::default();
             app.start_up(startup.root.is_some());
             if let Some(path) = image_arg {
