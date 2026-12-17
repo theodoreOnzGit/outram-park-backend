@@ -42,7 +42,7 @@ mod user_management_view;
 mod workspace_test;
 mod single_test;
 #[cfg(test)]
-mod headless_shot;
+pub(crate) mod headless_shot;
 mod page_canvas;
 mod pdf_reader;
 mod pdf_search;

@@ -341,6 +341,15 @@ hash = "sha256:9805c2fa2b739c76d5df3ed908be8dfa2d25509fafb8d4fdcc5cb0453ed73514"
 doc_hash = "sha256:3105fa5f27cce6a184f4a60c988fcedb3f50f981f01445f03e4762ff6d5b457d"
 
 [[module."mindmap.rs".function]]
+id = "fn:d16d5c9fef1edd15"
+name = "DropMove"
+qual = "DropMove"
+item = "type"
+shape = "struct"
+hash = "sha256:0ed4d7fa5a3a778e3ded8b6bb6588ea81174acae9035ea17aecdf7d5ff19adb1"
+doc_hash = "sha256:093545eb97abb05391034ca48e55b246e3a2038750d9a051364d326514ad46eb"
+
+[[module."mindmap.rs".function]]
 id = "fn:7dd9a28a56603f5d"
 name = "HOVER_CITATION_LIMIT"
 qual = "HOVER_CITATION_LIMIT"
@@ -464,7 +473,7 @@ name = "MindmapState"
 qual = "MindmapState"
 item = "type"
 shape = "struct"
-hash = "sha256:4aeef5bf6cd8664ca829db835519d8994de5f55359368fb8b14fe3f29245c7c1"
+hash = "sha256:fbbbdec190293273bcc32d2065cd9b1f18f5ed0bfccec23ad42d3cb1521e977f"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [[module."mindmap.rs".function]]
@@ -492,7 +501,7 @@ doc_hash = "sha256:6337ac385638f69649e1d1acfded9273696dc77ea8dd1bb6bc350ee86587d
 id = "fn:ea8a30f330612488"
 name = "concept_ops_ui"
 qual = "MindmapState::concept_ops_ui"
-hash = "sha256:16293cdcfd0975bcc340a96bbad0f095a23bfeb4e5f2fb491c19901c4f17cf89"
+hash = "sha256:2979cc0cb232951058ff1dd791e71771476ef31d44164a3a205a3f8ff79e14e1"
 doc_hash = "sha256:1da17be1d69f4908b814674a356194bff126b8795eba7ea600cafab61700211c"
 
 [[module."mindmap.rs".function]]
@@ -506,7 +515,7 @@ doc_hash = "sha256:95ce27e71e93a692593dd6787d03639bbc1a2de4d1e5b383e79ee0e534d6d
 id = "fn:55bd093235fb9a4a"
 name = "default"
 qual = "MindmapState::default"
-hash = "sha256:6c0c171d105dc89f189d3a161c15f9913b0d0d8074367923f7a412a904d41db9"
+hash = "sha256:e8893e4378ba07da6776d630990cf99ca36c320f74d3409a95ff7ef3831b1630"
 doc_hash = "sha256:3e162607c033c6fd98f620a862bf6177f616db2d8a027f0ac88824cb9dfe877d"
 
 [[module."mindmap.rs".function]]
@@ -569,7 +578,7 @@ doc_hash = "sha256:c569940774eb2e639399c24aaed0aa41c6c6f883bd1d3427ba0936288761f
 id = "fn:20ad10b41b3d1613"
 name = "set_current"
 qual = "MindmapState::set_current"
-hash = "sha256:7290c00da943df410ae17cea77d82469f393d7044c35d395ab62fa7b417d7a9b"
+hash = "sha256:7ea2d2470baa37e236671563773576027e585f5c9370d527bfa01c63fbc59936"
 doc_hash = "sha256:8dd6d2f22b8c7c396cb2c775f883928fead8d3b5fa4764eddc1fba5f37f20458"
 
 [[module."mindmap.rs".function]]
@@ -604,7 +613,7 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 id = "fn:cfeaca36df600eea"
 name = "ui"
 qual = "MindmapState::ui"
-hash = "sha256:154fded283c57d078ee0f14621f0580a6de1fcc3adf3bb54fe0213b79a4402d8"
+hash = "sha256:d03defa889292a71750797c97ee24ad5b524e453e1f39f4d0097bcfd651f811d"
 doc_hash = "sha256:e932e2a619a707a17263a07613af3df93fb232b22e5b8bc1e6a6d35d9b584edf"
 
 [[module."mindmap.rs".function]]
@@ -650,11 +659,27 @@ doc_hash = "sha256:9d7150aa79054d792e3810184d29857f1be41a967de90897d98cc1490c41a
 test = true
 
 [[module."mindmap.rs".function]]
+id = "fn:7710c71f9ed36fb6"
+name = "a_concept_drops_only_where_it_can_move"
+qual = "a_concept_drops_only_where_it_can_move"
+hash = "sha256:4030d0fe15d099b1e41dc0e05c6752e23dd188bf8ab6fd3231d7b20c2a3553c2"
+doc_hash = "sha256:876a8c564f7678eec4787c69a68b9a0590ab8e1529b28583b0d27fddda041ea5"
+test = true
+
+[[module."mindmap.rs".function]]
 id = "fn:deb82e1d68b060cd"
 name = "a_concept_hyperlink_shows_as_a_link_card_from_both_ends"
 qual = "a_concept_hyperlink_shows_as_a_link_card_from_both_ends"
 hash = "sha256:c510971276bcf5358951a75a9aae129cc3cc5b84b2debf255fa37a94e7226844"
 doc_hash = "sha256:f0a870e475ea287fbd848938f0e9d561a580428d13dfc993a8c29412b82445f3"
+test = true
+
+[[module."mindmap.rs".function]]
+id = "fn:0d190254aecbaf22"
+name = "a_dropped_card_asks_before_it_moves"
+qual = "a_dropped_card_asks_before_it_moves"
+hash = "sha256:7d04c1016441bfbd6ae09eda6e17ff067d37e6dc324c38b2c9654f571b7ea4ab"
+doc_hash = "sha256:5870bfd82ba8d7e119d3e1f276a7faaacf935318d350d68c4bb0eaa21e98b694"
 test = true
 
 [[module."mindmap.rs".function]]
@@ -798,6 +823,27 @@ name = "curated_link_cards"
 qual = "curated_link_cards"
 hash = "sha256:281dcc51d3a6705d411069e64122518bac3a0d78e5a476f65ae031448820c764"
 doc_hash = "sha256:b3840cdf5f9e0c43e92b025b75ed23010d3200af7bd1ac00cbec70592d082d3e"
+
+[[module."mindmap.rs".function]]
+id = "fn:6788001688196e55"
+name = "drop_allowed"
+qual = "drop_allowed"
+hash = "sha256:f7c15c2895d08cd3f76061ccde5316b3cec142b4415ca21166d6dd731f4908c7"
+doc_hash = "sha256:b2e81c467275cb3c012216dc1eaf0b47c3cfa3a48f3f9629adc351cd4f310ba4"
+
+[[module."mindmap.rs".function]]
+id = "fn:cb4deb801fd4eb59"
+name = "drop_dialog_ui"
+qual = "drop_dialog_ui"
+hash = "sha256:ee880c1c9b8857ea9e6b5953c43b55a586d34c4e0ccbd57646a07adefd686518"
+doc_hash = "sha256:27e41fa710357befcef841340b53c92a36434dd8800cbbce1b879506662a13a6"
+
+[[module."mindmap.rs".function]]
+id = "fn:ab09376c0775bcd0"
+name = "drop_target"
+qual = "drop_target"
+hash = "sha256:063521cc4f12e1fa84048b1475b3a4feb9e354125a10004e2c3c4ca5c7fbc051"
+doc_hash = "sha256:b81b356c5933a00554ae132a45e157415e93756617a9bcf261b216f938afa4ed"
 
 [[module."mindmap.rs".function]]
 id = "fn:f3febb57df5b83c5"

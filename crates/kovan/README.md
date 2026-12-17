@@ -1394,6 +1394,14 @@ workbench" ask (epic `op-9c2e`) — the pieces landed so far:
   opening in the folder last saved to, else the report's folder, with
   `<report>.bib` suggested.
   Nothing is written for the researcher, and nothing is sent anywhere.
+  **Mindmap drag and drop (2026-12-17):** drag one of your own concept
+  cards onto another concept of the same kind (a topic onto a topic, a
+  project onto a project) to move it under that concept. The card it
+  would land on is outlined and labelled "move here: under …"; letting
+  go asks **Move "A" under "B"?**, with the plan's own counts, and Move
+  does what the right-click **Move…** does: everything under it moves
+  too, and every reference follows. Dropped anywhere else, a card is
+  pinned as before. The map's zoom holds still while a card is dragged.
 - **File picker** (`Browse…` next to the digitiser's image path field, and
   `Open PDF…` in the PDF reader) — a shared
   [`egui-file-dialog`](https://crates.io/crates/egui-file-dialog) instance
