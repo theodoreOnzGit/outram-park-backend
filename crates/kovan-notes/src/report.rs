@@ -35,7 +35,7 @@ use std::path::{Path, PathBuf};
 
 use kovan_core::command::{Reply, ResearchCommand};
 use kovan_core::research::report::{self, Preset, Report, ReportCommand, PEER_REVIEW_DOC, REPORT_DOC};
-use kovan_core::workspace::{BinaryChange, ChangeSet, DocKey, FileChange};
+use kovan_core::workspace::{BinaryChange, ChangeSet, DeleteChange, DocKey, FileChange};
 
 use crate::entity::{EntityConfig, ENTITY_MARKER};
 use crate::research_store::{self, StoreError};
@@ -846,6 +846,64 @@ pub fn plan_result_import(root: &KovanRoot, slug: &str, path: &Path, now: &str) 
     }
 }
 
+/// Delete dataset `id` from report `slug`, **with its file** in the
+/// report's `data/` folder (maintainer, 2026-12-17: "Delete should remove
+/// the file on disk"): the item and every link to it go
+/// ([`ReportCommand::Delete`]), and the file is removed in the same
+/// change set through the one writer (a [`DeleteChange`], journalled and
+/// all or nothing, as a ZIP re-import's deletions are). The file stays
+/// when another dataset still names it, and one already gone is left gone.
+/// Undo cannot bring the file back, so the caller clears its history.
+///
+/// # Errors
+///
+/// [`ReportStoreError::Report`] when `id` is not a dataset of the report,
+/// [`ReportStoreError::Io`] when the report or file cannot be read, and
+/// [`ReportStoreError::Store`] when the writer refuses (the report or the
+/// file changed since it was read).
+pub fn delete_dataset(root: &KovanRoot, slug: &str, id: &str) -> Result<(), ReportStoreError> {
+    let current = match report_text(root, slug) {
+        Ok(t) => t,
+        Err(e) => return Err(e),
+    };
+    let r = match report::read(&current) {
+        Ok(r) => r,
+        Err(e) => return Err(ReportStoreError::Report(e)),
+    };
+    let file = match r.get(id) {
+        Some(item) if item.fields.role == report::Role::Dataset => item.fields.file.clone(),
+        _ => return Err(ReportStoreError::Report(report::ReportError::NoItem(id.to_string()))),
+    };
+    let planned = match report::plan(Some(&current), &ReportCommand::Delete { doc: doc_key(slug), id: id.to_string() }) {
+        Ok(p) => p,
+        Err(e) => return Err(ReportStoreError::Report(e)),
+    };
+    let mut set = ChangeSet::of(vec![FileChange {
+        key: doc_key(slug),
+        base: Some(kovan_core::document::Revision::of(current.as_bytes())),
+        new_text: planned.text,
+    }]);
+    if let Some(file) = file {
+        let shared = r.of_role(report::Role::Dataset).iter().any(|d| d.id != id && d.fields.file.as_deref() == Some(file.as_str()));
+        let path = report_dir(root, slug).join(&file);
+        if !shared {
+            match std::fs::read(&path) {
+                Ok(bytes) => set.deletions.push(DeleteChange {
+                    path: format!("{REPORTS_DIR}/{slug}/{file}"),
+                    base: kovan_core::document::Revision::of(&bytes),
+                }),
+                // Already gone: nothing to delete.
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                Err(e) => return Err(ReportStoreError::Io(path, e)),
+            }
+        }
+    }
+    match research_store::run(root, &ResearchCommand::Rewrite(set)) {
+        Ok(_) => Ok(()),
+        Err(e) => Err(ReportStoreError::Store(e)),
+    }
+}
+
 /// Read a dataset's raw bytes (a PNG result, #2136), relative to its report.
 ///
 /// # Errors
@@ -1238,6 +1296,52 @@ mod tests {
         assert_eq!(load(&root, &a).expect("reopen").title(), "TUAS natural circulation");
         let index = crate::index::KnowledgeIndex::rebuild(&root);
         assert!(index.collections.iter().all(|c| !c.path.contains("tuas")), "reports are not map collections");
+    }
+
+    /// 2026-12-17 (maintainer: "Delete should remove the file on disk"):
+    /// deleting a dataset removes its item, every link to it and its file
+    /// in `data/`, in one write; the other dataset and its file stay; a
+    /// second delete, or a delete of an item that is not a dataset, is
+    /// refused with nothing changed.
+    ///
+    /// Result (2026-12-17): passes.
+    #[test]
+    fn deleting_a_dataset_removes_its_file() {
+        let (d, root) = root();
+        let slug = create(&root, "TUAS", Preset::ScientificJournal, NOW).expect("create");
+        let import = |name: &str, bytes: &[u8]| {
+            let p = d.path().join(name);
+            std::fs::write(&p, bytes).expect("write");
+            match plan_result_import(&root, &slug, &p, NOW).expect("plan") {
+                ResultImport::Add(c) => apply(&root, c).expect("apply").expect("id"),
+                ResultImport::Existing(id) => panic!("unexpected duplicate {id}"),
+            }
+        };
+        let flow = import("flow.csv", b"t,m\n0,1\n");
+        let temp = import("temp.csv", b"t,T\n0,300\n");
+        let r = load(&root, &slug).expect("load");
+        let file = |id: &str| report_dir(&root, &slug).join(r.get(id).and_then(|i| i.fields.file.clone()).expect("file"));
+        let (flow_file, temp_file) = (file(&flow), file(&temp));
+        assert!(flow_file.is_file() && temp_file.is_file());
+        // A claim linked to the dataset loses the link.
+        let node = apply(&root, ReportCommand::AddNode { doc: doc_key(&slug), parent: None, section: Section::Narrative, heading: "Flow reverses".into(), body: String::new(), stance: None, now: NOW.into() })
+            .expect("add")
+            .expect("node id");
+        apply(&root, ReportCommand::Link { doc: doc_key(&slug), from: node.clone(), target: format!("#{flow}"), kind: kovan_core::artifact::relation::RelationKind::Validates, now: NOW.into() })
+            .expect("link");
+
+        delete_dataset(&root, &slug, &flow).expect("delete");
+        let after = load(&root, &slug).expect("reload");
+        assert!(after.get(&flow).is_none(), "the dataset is gone");
+        assert!(after.get(&node).expect("node").links.is_empty(), "its link is gone");
+        assert!(!flow_file.exists(), "its file is gone");
+        assert!(after.get(&temp).is_some() && temp_file.is_file(), "the other dataset stays");
+
+        let text = report_text(&root, &slug).expect("text");
+        assert!(matches!(delete_dataset(&root, &slug, &flow), Err(ReportStoreError::Report(_))));
+        assert!(matches!(delete_dataset(&root, &slug, &node), Err(ReportStoreError::Report(_))), "not a dataset");
+        assert_eq!(report_text(&root, &slug).expect("text"), text, "a refusal changes nothing");
+        assert!(temp_file.is_file());
     }
 
     /// #2136: a CSV and a PNG are imported as report artifacts, copied

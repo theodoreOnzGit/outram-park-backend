@@ -2008,7 +2008,7 @@ name = "CraftReportState"
 qual = "CraftReportState"
 item = "type"
 shape = "struct"
-hash = "sha256:87cbcb5770df9ee276027250a1220bfe64112f698ab206bc6582a1db5659213e"
+hash = "sha256:98c140d099c71cabb2954344e704ab26ac98a7d212056c4b7311dedbb4001b92"
 doc_hash = "sha256:aab0584c0277ae805a2c9f3c84a742426ec1fd7b01a10f5845aef9650c72417e"
 
 [[module."craft_report.rs".function]]
@@ -2064,7 +2064,7 @@ doc_hash = "sha256:cfcd68eb27fab6396b0ec21c1dc5eb12900e31019c707bca6138545c01ab0
 id = "fn:3bb46cb812520a00"
 name = "confirm_dataset_delete_ui"
 qual = "CraftReportState::confirm_dataset_delete_ui"
-hash = "sha256:997345c2fe182484eb9513e2587305bf30c664b28ec1cd7707e2d6f3132e5e6c"
+hash = "sha256:0d3e8cba1f7f8f73addd6b9fd6cd4c96841d2064b223201f94eaa43305d3699b"
 doc_hash = "sha256:45a6c811d7d681eb7362675d5125fb25a91783076b9163dd30ab1a65ff4c8b1c"
 
 [[module."craft_report.rs".function]]
@@ -2099,8 +2099,8 @@ doc_hash = "sha256:573005603dd840ec9cee84e3f021a87b54611e59edce444bbcb799a47284c
 id = "fn:8a00d03b8b680691"
 name = "delete_dataset"
 qual = "CraftReportState::delete_dataset"
-hash = "sha256:a85a50c75834f91dbe6bc776e5bce3adfa054f425cd9a3a4cc01ff363161d084"
-doc_hash = "sha256:f15c513f1d50160dc5d4b9d36551a1292ad35c8ab82efcf884d74e28fca5cfd0"
+hash = "sha256:4695e08a54842f1a2237a7e93be507c681108653b92626bda8a5d4f736c38652"
+doc_hash = "sha256:13b4902b2664e36218a38d9a8748b50cbf734d0d5904d5164f4632f2cc313d1a"
 
 [[module."craft_report.rs".function]]
 id = "fn:431c36b08495023c"
@@ -2554,11 +2554,11 @@ doc_hash = "sha256:ea0cd9b99f2c2d8a76cea93e59bd1615f40fc5a6612ab338d2d39c3b75dc0
 test = true
 
 [[module."craft_report.rs".function]]
-id = "fn:2ce1a85b5f9cbb09"
-name = "a_dataset_is_deleted_after_asking_and_undo_brings_it_back"
-qual = "a_dataset_is_deleted_after_asking_and_undo_brings_it_back"
-hash = "sha256:83901b69a63b8eac5acb731242ca86e9e3e064b66092242d6c5d161e7a06b266"
-doc_hash = "sha256:38c1159e99576b010dc0ee37923eaf606d66812f30be146c58156827ae4a0e85"
+id = "fn:b9c1d8c6ef201884"
+name = "a_dataset_is_deleted_with_its_file_after_asking"
+qual = "a_dataset_is_deleted_with_its_file_after_asking"
+hash = "sha256:04328e1aa3653d6746a9ee77976b8b752f04b11e381cfe729f5838594c6d06b3"
+doc_hash = "sha256:d09f938c64bafb6322488b84dfe3652fa2c26a4239d0a36250c37b1596f786d8"
 test = true
 
 [[module."craft_report.rs".function]]

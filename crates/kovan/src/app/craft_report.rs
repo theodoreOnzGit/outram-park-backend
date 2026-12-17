@@ -991,8 +991,16 @@ impl CraftReportState {
             ui.add(egui::Label::new(theme::prominent(format!("Delete the dataset \"{heading}\"?"))).wrap());
             ui.add(
                 egui::Label::new(theme::supporting(
-                    "It leaves this report and every claim's link to it goes. The file stays in the report's data folder, so Undo brings it back.",
+                    "It leaves this report, every claim's link to it goes, and its file is deleted from the report's data folder.",
                 ))
+                .wrap(),
+            );
+            ui.add(
+                egui::Label::new(
+                    theme::supporting("Undo cannot restore it: this clears the report's Undo history.")
+                        .color(ui.visuals().warn_fg_color)
+                        .strong(),
+                )
                 .wrap(),
             );
             ui.horizontal(|ui| {
@@ -1007,18 +1015,29 @@ impl CraftReportState {
         answer
     }
 
-    /// Delete dataset `id` from the open report through
-    /// [`ReportCommand::Delete`] (the item and every link to it; Undo
-    /// takes it back) and clear its preview if it was showing.
+    /// Delete dataset `id` from the open report with its file
+    /// ([`store::delete_dataset`]: the item, every link to it and the file
+    /// in `data/`, in one write), clear its preview if it was showing, and
+    /// clear Undo, which cannot bring the file back (maintainer,
+    /// 2026-12-17: "Delete should remove the file on disk"; "Warn about
+    /// the undo being unable to restore").
     fn delete_dataset(&mut self, root: &KovanRoot, id: &str) {
         self.confirm_dataset_delete = None;
-        let _ = self.run(root, ReportCommand::Delete { doc: self.doc(), id: id.to_string() });
-        if self.message.is_empty() && self.dataset.as_deref() == Some(id) {
-            self.dataset = None;
-            self.preview = None;
-            self.csv = None;
-            self.image = None;
+        let slug = self.open.clone().unwrap_or_default();
+        match store::delete_dataset(root, &slug, id) {
+            Ok(()) => {
+                self.message.clear();
+                self.history.clear();
+                if self.dataset.as_deref() == Some(id) {
+                    self.dataset = None;
+                    self.preview = None;
+                    self.csv = None;
+                    self.image = None;
+                }
+            }
+            Err(e) => self.message = format!("could not delete the dataset: {e}"),
         }
+        self.reload(root);
     }
 
     /// Dump Results' preview of the selected dataset: a PNG as it is, a
@@ -3109,8 +3128,10 @@ mod tests {
     }
 
     /// 2026-12-17 (maintainer: "a way to delete my datasets ... under dump
-    /// results, like a delete button"): Delete asks first, then removes the
-    /// dataset and its preview, keeps its file, and Undo brings it back.
+    /// results, like a delete button"; "Delete should remove the file on
+    /// disk"; "Warn about the undo being unable to restore"): Delete asks
+    /// first, then removes the dataset, its preview and its file, and
+    /// clears Undo, which cannot restore it.
     /// Methodology: a report with one imported CSV, Dump Results drawn
     /// headless at 1000 x 900 pt; the row's Delete is pressed by drawing
     /// with the confirmation state it sets, then [`CraftReportState::delete_dataset`]
@@ -3118,7 +3139,7 @@ mod tests {
     ///
     /// Result (2026-12-17): passes.
     #[test]
-    fn a_dataset_is_deleted_after_asking_and_undo_brings_it_back() {
+    fn a_dataset_is_deleted_with_its_file_after_asking() {
         let d = tempfile::tempdir().expect("tempdir");
         let root = KovanRoot::create(d.path(), crate::root::RootConfig::new("t", "T"), false).expect("root");
         let mut s = CraftReportState::default();
@@ -3134,14 +3155,19 @@ mod tests {
         // Asking draws the confirmation and deletes nothing.
         s.confirm_dataset_delete = Some(id.clone());
         let ctx = egui::Context::default();
+        theme::GuiTheme::default().apply(&ctx);
+        theme::apply_type_scale(&ctx);
         let size = egui::vec2(1000.0, 900.0);
-        for _ in 0..2 {
-            let _ = ctx.run_ui(
-                egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)), ..Default::default() },
-                |ui| {
-                    let _ = s.ui(ui, Some(&root), None);
-                },
-            );
+        let mut shots = super::super::headless_shot::Shooter::default();
+        let mut out = None;
+        for _ in 0..3 {
+            out = Some(shots.frame(&ctx, size, |ui| {
+                let _ = s.ui(ui, Some(&root), None);
+            }));
+        }
+        if let Ok(dir) = std::env::var("KOVAN_SHOT_DIR") {
+            let path = std::path::Path::new(&dir).join("craft-dataset-delete-confirm.png");
+            shots.save(&ctx, out.expect("a frame"), size, egui::Color32::from_gray(30), &path);
         }
         assert_eq!(count(&s), 1, "nothing goes before the answer");
         assert_eq!(s.confirm_dataset_delete.as_deref(), Some(id.as_str()), "still asking");
@@ -3151,9 +3177,8 @@ mod tests {
         assert_eq!(count(&s), 0, "the dataset is gone");
         assert!(s.dataset.is_none() && s.confirm_dataset_delete.is_none());
         let slug = s.open.clone().expect("open");
-        assert!(store::report_dir(&root, &slug).join("data").join("flow.csv").exists(), "the file stays");
-        s.step_history(&root, false);
-        assert_eq!(count(&s), 1, "Undo brings it back");
+        assert!(!store::report_dir(&root, &slug).join("data").join("flow.csv").exists(), "the file is deleted");
+        assert!(!s.history.can_undo(), "Undo cannot bring it back, so it is cleared");
     }
 
     /// #2136: Export graph as PNG writes the graph's part of the window's

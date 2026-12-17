@@ -5598,6 +5598,21 @@ doc_hash = "sha256:8ff54d0e4de3deb4630501eb622c5cfaf549fbd82842349481fe6fbd07c23
 test = true
 
 [[module."report.rs".function]]
+id = "fn:c59d7bab54a98c18"
+name = "delete_dataset"
+qual = "delete_dataset"
+hash = "sha256:0bc82a53e5346684c8a757c825cc68d2f40b6be5842737680b7fc328524911b5"
+doc_hash = "sha256:10c6770290afb3f3a627c78a62c78e909e39e76e005753d3a2abfa507af2dde2"
+
+[[module."report.rs".function]]
+id = "fn:fa5f15b709adb98a"
+name = "deleting_a_dataset_removes_its_file"
+qual = "deleting_a_dataset_removes_its_file"
+hash = "sha256:352cee556b080e2188cda1cd0e42988dde2ec7601cfee8af30979bcd1222795e"
+doc_hash = "sha256:c3383f0eb569fda0e75179d25f4954c2a55a334d6a42401424bb7abcc634a317"
+test = true
+
+[[module."report.rs".function]]
 id = "fn:26c9c36bd44de56a"
 name = "doc_key"
 qual = "doc_key"
