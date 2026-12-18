@@ -498,47 +498,30 @@ builds kovan's three programs: `kovan` (the desktop app), `kovan-cli` and
 Each archive also holds kovan's README, LICENSE and NOTICE, and the commit it
 was built from (`SOURCE_COMMIT.txt`).
 
-**It runs only when you start it.** Nothing starts it on a push or a tag.
+**It runs only when you start it**, and it only produces files to download.
+It never creates or changes a GitHub Release. ~~It attached them to a tag's
+release, as a draft.~~ CHANGED 2026-12-18: this repository's releases are
+immutable once published, so you attach the files yourself.
 
-**1. Build a branch, for testing.**
+**1. Run it.** From the website: Actions → "kovan binaries" → **Run
+workflow**. Leave **ref** empty to build the branch you pick, or type a tag
+(e.g. `v0.0.8`) to build that release's commit. Or from the command line:
 
 ```bash
-gh workflow run kovan-binaries.yml --ref develop
+gh workflow run kovan-binaries.yml --ref main                 # build main
+gh workflow run kovan-binaries.yml --ref main -f ref=v0.0.8   # build a tag
 ```
 
-When the run finishes, open it (Actions → "kovan binaries" → the run) and
-download the archives under **Artifacts**. GitHub keeps them for 30 days,
-and you must be signed in to download them.
+**2. Download.** When the run finishes (about 30 minutes), open it (Actions
+→ "kovan binaries" → the run) and download from **Artifacts**: one archive
+per platform plus `kovan-<ref>-SHA256SUMS.txt`. GitHub keeps them for 90 days
+and asks you to be signed in. Each download comes wrapped in a `.zip`;
+unzip it to get the `.tar.gz` (or Windows `.zip`) inside.
 
-**2. Attach them to a release, before you publish it.**
-
-This repository has GitHub's immutable releases on: once a release is
-published, no files can be added to it. So attach the binaries first, and
-publish afterwards.
-
-1. Push the tag (for example from Termux), but do not publish a release yet.
-   A draft release is fine.
-2. Run:
-
-   ```bash
-   gh workflow run kovan-binaries.yml --ref main -f tag=v0.0.8
-   ```
-
-   This builds the tagged commit. It attaches the three archives and
-   `SHA256SUMS.txt` to that tag's release. If the tag has no release yet, it
-   creates one as a **draft**.
-3. On GitHub, open the draft release, edit its title and notes, and press
-   **Publish release**. It then locks with the binaries in it, and anyone can
-   download them.
-
-If the tag's release is already published, the workflow stops at its first
-step and says why, before building anything. v0.0.7 is such a release: its
-binaries are only on run 50212973047's Artifacts page, until 2027-01-17.
-
-**3. From the website.** Go to Actions → "kovan binaries" → **Run workflow**.
-Pick the branch under "Use workflow from", and type a tag if you want a
-release. GitHub shows this button only once the workflow file is on `main`.
-Until then, use the `gh` command in step 1.
+**3. Attach to a release (optional).** While creating or editing a release on
+GitHub, drag the archives and the checksum file into "Attach binaries", then
+publish. Release files may be up to 2 GiB each; an issue or comment accepts
+only 25 MB, which these archives (46–58 MB) exceed.
 
 **On macOS**, the app is not signed or notarised, so macOS blocks it at first.
 Unpack it, then run this once:
