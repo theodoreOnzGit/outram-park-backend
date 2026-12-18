@@ -455,7 +455,7 @@ for the BibTeX entry and the V&V records that reproduce it.
 | [`kovan-literature`](crates/kovan-literature) | Literature archive — PDF → Markdown → `KovanDocument` → BibTeX | AGPLv3 |
 | [`kovan-semantics`](crates/kovan-semantics) | Repo understanding — ripgrep-first, escalating to language servers | AGPLv3 |
 | [`kovan-codegen`](crates/kovan-codegen) | Deterministic code generation for known numerical methods | AGPLv3 |
-| [`kovan`](crates/kovan) (on crates.io: `knowledge-oriented-vv-analysis-for-nuclear-sciences-kovan`) | CLI (agent-facing, binary `kovan`), TUI (`ratatui`, binary `kovan-tui`, CLI-redirect stub on Android) and GUI (binary `kovan-gui`, reuses `kovan-literature`'s digitiser window) — three front ends over the KOVAN knowledge layer | AGPLv3 |
+| [`kovan`](crates/kovan) (on crates.io: `knowledge-oriented-vv-analysis-for-nuclear-sciences-kovan`) | CLI (agent-facing, binary ~~`kovan`~~ `kovan-cli`), TUI (`ratatui`, binary `kovan-tui`, CLI-redirect stub on Android) and GUI (binary ~~`kovan-gui`~~ `kovan`, reuses `kovan-literature`'s digitiser window) — three front ends (binary names CORRECTED 2026-12-18 to match `crates/kovan/Cargo.toml`) over the KOVAN knowledge layer | AGPLv3 |
 
 
 **Added since the tables above were written** (2026-11-27; roles summarised from each crate's own `Cargo.toml` description)
@@ -482,6 +482,57 @@ for the BibTeX entry and the V&V records that reproduce it.
 | [`raffles`](crates/raffles) | Uncertainty quantification and risk analysis: port of RAVEN's core (Apache-2.0), plus Bayesian updating, ABC and imprecise probability; implemented in part, no human V&V | AGPLv3 |
 | [`redhill`](crates/redhill) | Groundwater and geological transport of radionuclides after deposition; placeholder, nothing implemented | AGPLv3 |
 | [`sembawang`](crates/sembawang) | Severe accident and source term, orchestrating the offsite chain to CHANGI; TRISO release via boon-lay, a reduced Fukushima Daiichi Unit 1 model, unvalidated | AGPLv3 |
+
+## Download kovan binaries (Linux, Windows, macOS)
+
+The **kovan binaries** workflow (`.github/workflows/kovan-binaries.yml`)
+builds kovan's three programs: `kovan` (the desktop app), `kovan-cli` and
+`kovan-tui`. It builds them for three platforms:
+
+| Platform | Built on | Runs on |
+|---|---|---|
+| Linux x86-64 | ubuntu-22.04 | glibc 2.35 or newer (Ubuntu 22.04+) |
+| Windows x86-64 | windows-latest | Windows 10/11 |
+| macOS Apple silicon | macos-latest | M-series Macs |
+
+Each archive also holds kovan's README, LICENSE and NOTICE, and the commit it
+was built from (`SOURCE_COMMIT.txt`).
+
+**It runs only when you start it.** Nothing starts it on a push or a tag.
+
+**1. Build a branch, for testing.**
+
+```bash
+gh workflow run kovan-binaries.yml --ref develop
+```
+
+When the run finishes, open it (Actions → "kovan binaries" → the run) and
+download the archives under **Artifacts**. GitHub keeps them for 30 days,
+and you must be signed in to download them.
+
+**2. Attach them to a release.**
+
+Push the tag first (for example from Termux), then:
+
+```bash
+gh workflow run kovan-binaries.yml --ref main -f tag=v0.0.7
+```
+
+This builds the tagged commit. It attaches the three archives and
+`SHA256SUMS.txt` to that tag's GitHub Release, and creates the release if
+there is none. Release downloads are public and do not expire.
+
+**3. From the website.** Go to Actions → "kovan binaries" → **Run workflow**.
+Pick the branch under "Use workflow from", and type a tag if you want a
+release. GitHub shows this button only once the workflow file is on `main`.
+Until then, use the `gh` command in step 1.
+
+**On macOS**, the app is not signed or notarised, so macOS blocks it at first.
+Unpack it, then run this once:
+
+```bash
+xattr -dr com.apple.quarantine kovan-*-macos-aarch64
+```
 
 ## Build
 
