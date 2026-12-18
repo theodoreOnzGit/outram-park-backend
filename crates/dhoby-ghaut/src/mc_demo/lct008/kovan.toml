@@ -3,13 +3,24 @@ kind = "code_folder"
 crate = "dhoby-ghaut"
 dir = "crates/dhoby-ghaut/src/mc_demo/lct008"
 test_ids = [
+    "crates/dhoby-ghaut/src/mc_demo/benchpool.rs::a_pooled_run_is_run_keff_csg_par_on_any_number_of_workers",
+    "crates/dhoby-ghaut/src/mc_demo/benchpool.rs::godiva_runs_on_the_pool_with_the_lesson_counts",
+    "crates/dhoby-ghaut/src/mc_demo/htr10/mod.rs::the_pooled_kinf_is_run_keff_delta_par_in_bit_for_bit",
     "crates/dhoby-ghaut/src/mc_demo/lct008/mod.rs::histories_through_the_lattice_end_properly_and_thermalise",
     "crates/dhoby-ghaut/src/mc_demo/lct008/mod.rs::the_core_has_the_benchmark_rods_and_passes_its_self_check",
     "crates/dhoby-ghaut/src/mc_demo/lct008/mod.rs::the_pitch_case_reads_the_recorded_sweep",
     "crates/dhoby-ghaut/src/mc_demo/lct008/mod.rs::the_pitch_slider_runs_the_pin_cell",
-    "crates/dhoby-ghaut/src/mc_demo/lumped/mod.rs::histories_in_the_cell_end_properly",
+    "crates/dhoby-ghaut/src/mc_demo/tests.rs::a_history_crosses_the_worker_boundary_bit_for_bit",
+    "crates/dhoby-ghaut/src/mc_demo/tests.rs::every_godiva_history_leaks_or_is_absorbed_inside_the_sphere",
+    "crates/dhoby-ghaut/src/mc_demo/tests.rs::every_history_ends_physically_inside_the_cell",
+    "crates/dhoby-ghaut/src/mc_demo/tests.rs::the_engine_thread_runs_the_headless_sequence",
+    "crates/dhoby-ghaut/src/mc_demo/tests.rs::the_godiva_keff_run_counts_close_and_crosses_the_worker_boundary",
+    "crates/dhoby-ghaut/src/mc_demo/tests.rs::the_headless_run_is_deterministic",
+    "crates/dhoby-ghaut/src/mc_demo/tests.rs::the_headless_run_matches_the_committed_fixture",
+    "crates/dhoby-ghaut/src/mc_demo/tests.rs::the_hst009_rung_thermalises_and_runs_its_keff",
+    "crates/dhoby-ghaut/src/mc_demo/tests.rs::the_jemima_rung_tracks_neutrons_and_runs_its_keff",
     "crates/dhoby-ghaut/src/mc_demo/tests.rs::the_lct008_rung_runs_a_whole_core_keff",
-    "crates/dhoby-ghaut/src/mc_demo/ugraphite/mod.rs::histories_in_the_mixture_end_properly_and_thermalise",
+    "crates/dhoby-ghaut/src/mc_demo/tests.rs::the_natural_uranium_rung_tracks_whole_histories_inside_the_bar",
 ]
 
 [module."mod.rs"]
@@ -684,25 +695,48 @@ hash = "sha256:d6a45991a31a099838fa2e6e21fe333bbebdff247972c477d29fa6e5e5c0ffc9"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [test_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "full"
 passed = [
-    "#1",
-    "#2",
+    "#4",
+    "#5",
 ]
 failed = []
 
 [targeted_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "targeted"
-passed = []
+passed = [
+    "#0",
+    "#1",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
+    "#13",
+    "#15",
+    "#17",
+]
 failed = []
 targets = [
     "#0",
+    "#1",
+    "#2",
     "#3",
-    "#4",
-    "#5",
     "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
+    "#13",
+    "#14",
+    "#15",
+    "#16",
+    "#17",
 ]

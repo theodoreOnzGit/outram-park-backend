@@ -3,6 +3,11 @@ kind = "code_folder"
 crate = "outram-foam-basic-lib"
 dir = "crates/outram-foam-basic-lib/src/fields/boundary"
 test_ids = [
+    "crates/nee_soon/src/htr10_coupling_tests.rs::power_mesh_and_refusals",
+    "crates/nee_soon/tests/coupling_api.rs::defaults_are_usable_and_failures_are_actionable",
+    "crates/nee_soon/tests/coupling_api.rs::the_documented_three_call_path_works",
+    "crates/nee_soon/tests/direct_coupling_steady_state.rs::a_non_converging_solve_reports_its_residuals",
+    "crates/nee_soon/tests/direct_coupling_steady_state.rs::monte_carlo_and_genfoam_reach_a_coupled_steady_state",
     "crates/nee_soon/tests/mc_to_genfoam_kinf.rs::genfoam_reproduces_the_monte_carlo_kinf_from_its_own_mgxs",
     "crates/outram-foam-basic-lib/src/fields/boundary/bc.rs::vv_fixed_flux_pressure_sn_grad_reproduces_flux",
     "crates/outram-foam-basic-lib/src/fields/boundary/bc.rs::vv_flow_rate_inlet_velocity_integral_matches_q",
@@ -12,6 +17,13 @@ test_ids = [
     "crates/outram-foam-basic-lib/src/fields/boundary/bc.rs::vv_slip_zeroes_normal_preserves_tangential",
     "crates/outram-foam-basic-lib/src/fields/boundary/bc.rs::vv_total_pressure_dynamic_head",
     "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/twin.rs::the_cvs_sources_and_coefficients_are_the_plants",
+    "crates/outram-park-digital-twin-engine/src/msre/web/engine.rs::a_bad_command_is_an_error_event",
+    "crates/outram-park-digital-twin-engine/src/msre/web/engine.rs::a_freeze_is_posted_once_and_a_thaw_restarts_the_plant",
+    "crates/outram-park-digital-twin-engine/src/msre/web/engine.rs::the_drift_follows_the_plant",
+    "crates/outram-park-digital-twin-engine/src/msre/web/engine.rs::the_engine_runs_the_session",
+    "crates/outram-park-digital-twin-engine/src/msre/web/engine.rs::the_period_table_arrives_flat",
+    "crates/outram-park-digital-twin-engine/src/msre/web/engine.rs::ticks_drive_the_plant_at_the_chosen_speed",
+    "crates/outram-park-digital-twin-engine/src/msre/web/keff_pool.rs::a_pooled_run_is_run_keff_csg_par_bit_for_bit",
 ]
 
 [module."bc.rs"]
@@ -242,27 +254,52 @@ test = true
 path = "crate::fields::boundary"
 
 [test_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "full"
 passed = [
+    "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
+]
+failed = []
+
+[targeted_run]
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
+suite = "targeted"
+passed = [
+    "#0",
     "#1",
     "#2",
     "#3",
     "#4",
     "#5",
-    "#6",
-    "#7",
+    "#14",
+    "#15",
+    "#16",
+    "#17",
+    "#18",
+    "#19",
 ]
-failed = []
-
-[targeted_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
-suite = "targeted"
-passed = ["#0"]
 failed = []
 targets = [
     "#0",
-    "#8",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#13",
+    "#14",
+    "#15",
+    "#16",
+    "#17",
+    "#18",
+    "#19",
+    "#20",
 ]

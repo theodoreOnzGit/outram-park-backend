@@ -4,6 +4,13 @@ crate = "outram-park-fork-moltres"
 dir = "crates/outram-park-fork-moltres/src"
 crate_root = true
 test_ids = [
+    "crates/outram-park-digital-twin-engine/src/msre/web/engine.rs::a_bad_command_is_an_error_event",
+    "crates/outram-park-digital-twin-engine/src/msre/web/engine.rs::a_freeze_is_posted_once_and_a_thaw_restarts_the_plant",
+    "crates/outram-park-digital-twin-engine/src/msre/web/engine.rs::the_drift_follows_the_plant",
+    "crates/outram-park-digital-twin-engine/src/msre/web/engine.rs::the_engine_runs_the_session",
+    "crates/outram-park-digital-twin-engine/src/msre/web/engine.rs::the_period_table_arrives_flat",
+    "crates/outram-park-digital-twin-engine/src/msre/web/engine.rs::ticks_drive_the_plant_at_the_chosen_speed",
+    "crates/outram-park-digital-twin-engine/src/msre/web/keff_pool.rs::a_pooled_run_is_run_keff_csg_par_bit_for_bit",
     "crates/outram-park-fork-moltres/src/circulating.rs::flow_reduces_reactivity_monotonically",
     "crates/outram-park-fork-moltres/src/circulating.rs::zero_flow_matches_static_solver",
     "crates/outram-park-fork-moltres/src/diffusion.rs::beta_split_is_invisible_when_spectra_match",
@@ -1540,17 +1547,10 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "full"
 passed = [
-    "#0",
-    "#1",
-    "#2",
-    "#3",
-    "#4",
-    "#5",
-    "#6",
     "#7",
     "#8",
     "#9",
@@ -1580,12 +1580,35 @@ passed = [
     "#33",
     "#34",
     "#35",
+    "#36",
+    "#37",
+    "#38",
+    "#39",
+    "#40",
+    "#41",
+    "#42",
 ]
 failed = []
 
 [targeted_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "targeted"
-passed = []
+passed = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+]
 failed = []
+targets = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+]

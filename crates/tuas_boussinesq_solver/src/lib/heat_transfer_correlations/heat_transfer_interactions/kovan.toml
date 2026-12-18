@@ -3,6 +3,7 @@ kind = "code_folder"
 crate = "tuas_boussinesq_solver"
 dir = "crates/tuas_boussinesq_solver/src/lib/heat_transfer_correlations/heat_transfer_interactions"
 test_ids = [
+    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/twin.rs::the_cvs_sources_and_coefficients_are_the_plants",
     "crates/tuas_boussinesq_solver/src/lib/heat_transfer_correlations/heat_transfer_interactions/advection.rs::test_advection_signs",
     "crates/tuas_boussinesq_solver/src/lib/heat_transfer_correlations/heat_transfer_interactions/tests.rs::radial_conductance_solid_inside_liquid_inside_test",
     "crates/tuas_boussinesq_solver/src/lib/heat_transfer_correlations/heat_transfer_interactions/tests.rs::radial_conductance_solid_inside_liquid_outside_test",
@@ -200,21 +201,22 @@ doc_hash = "sha256:27c2aa72568df1f30142f4749c15dc74928c4489aec095b9d458e26835ad5
 test = true
 
 [test_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "full"
 passed = [
-    "#0",
     "#1",
     "#2",
     "#3",
     "#4",
+    "#5",
 ]
 failed = []
 
 [targeted_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "targeted"
 passed = []
 failed = []
+targets = ["#0"]

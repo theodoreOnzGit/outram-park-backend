@@ -21,6 +21,7 @@ test_ids = [
     "crates/kovan/src/digitiser/calibration.rs::y_axis_downward_rows_need_no_special_case",
     "crates/kovan/src/digitiser/dataset.rs::a_recorded_review_is_still_printed",
     "crates/kovan/src/digitiser/dataset.rs::a_series_name_with_a_comma_is_quoted",
+    "crates/kovan/src/digitiser/dataset.rs::a_stroke_number_is_additive_to_the_dataset_record",
     "crates/kovan/src/digitiser/dataset.rs::a_v1_record_without_a_series_field_still_loads",
     "crates/kovan/src/digitiser/dataset.rs::an_unnamed_series_is_numbered_by_position",
     "crates/kovan/src/digitiser/dataset.rs::an_unreviewed_dataset_says_nothing_about_review",
@@ -37,6 +38,15 @@ test_ids = [
     "crates/kovan/src/digitiser/detect.rs::blank_image_is_a_detection_error",
     "crates/kovan/src/digitiser/detect.rs::detects_a_full_box",
     "crates/kovan/src/digitiser/detect.rs::detects_an_l_shaped_axis_pair",
+    "crates/kovan/src/digitiser/freehand.rs::a_freehand_record_round_trips_a_looping_stroke",
+    "crates/kovan/src/digitiser/freehand.rs::a_sharp_bend_keeps_its_corner",
+    "crates/kovan/src/digitiser/freehand.rs::a_straight_run_collapses_to_its_ends",
+    "crates/kovan/src/digitiser/freehand.rs::a_stroke_that_doubles_back_keeps_its_order_and_its_turn",
+    "crates/kovan/src/digitiser/freehand.rs::an_oscillation_keeps_its_extrema_within_the_tolerance",
+    "crates/kovan/src/digitiser/freehand.rs::reconstruct_drops_repeats_and_non_finite_points_and_is_deterministic",
+    "crates/kovan/src/digitiser/freehand.rs::resampling_keeps_every_vertex_and_stays_on_the_polyline",
+    "crates/kovan/src/digitiser/freehand.rs::the_ends_of_a_stroke_are_always_kept",
+    "crates/kovan/src/digitiser/freehand.rs::the_kept_shape_does_not_depend_on_the_input_rate",
     "crates/kovan/src/digitiser/frontend.rs::axis_spec_wants_range_or_two_refs",
     "crates/kovan/src/digitiser/frontend.rs::negative_and_scientific_values_parse",
     "crates/kovan/src/digitiser/frontend.rs::scales_and_strategies_parse",
@@ -2232,8 +2242,8 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "full"
 passed = [
     "#0",
@@ -2323,12 +2333,22 @@ passed = [
     "#84",
     "#85",
     "#86",
+    "#87",
+    "#88",
+    "#89",
+    "#90",
+    "#91",
+    "#92",
+    "#93",
+    "#94",
+    "#95",
+    "#96",
 ]
 failed = []
 
 [targeted_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "targeted"
 passed = []
 failed = []

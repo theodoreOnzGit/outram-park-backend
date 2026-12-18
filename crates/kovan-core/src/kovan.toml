@@ -14,6 +14,8 @@ test_ids = [
     "crates/kovan-core/src/interop.rs::the_three_way_table",
     "crates/kovan-core/src/interop.rs::unsafe_names_are_refused",
     "crates/kovan-core/src/lib.rs::the_scope_names_the_research_engine",
+    "crates/kovan-core/src/library.rs::a_library_lists_its_concepts_and_papers_by_the_desktops_rules",
+    "crates/kovan-core/src/library.rs::a_zip_without_a_root_is_not_a_library_and_paths_follow_the_root",
     "crates/kovan-core/src/node_id.rs::a_concept_knows_its_parent",
     "crates/kovan-core/src/node_id.rs::every_form_round_trips",
     "crates/kovan-core/src/node_id.rs::graph_ids_read_into_the_library_namespace",
@@ -1331,8 +1333,8 @@ doc_hash = "sha256:b9fb7d62511f8ac8bee20edc373b4841c631b0a42d90963d9a1eaa434a0e6
 test = true
 
 [test_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "full"
 passed = [
     "#0",
@@ -1351,12 +1353,14 @@ passed = [
     "#13",
     "#14",
     "#15",
+    "#16",
+    "#17",
 ]
 failed = []
 
 [targeted_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "targeted"
 passed = []
 failed = []

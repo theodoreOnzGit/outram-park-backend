@@ -3,6 +3,7 @@ kind = "code_folder"
 crate = "outram-park-fork-offbeat"
 dir = "crates/outram-park-fork-offbeat/src/materials/properties"
 test_ids = [
+    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/twin.rs::the_cvs_sources_and_coefficients_are_the_plants",
     "crates/outram-park-fork-offbeat/src/materials/properties/conductivity.rs::brancheria_mox_porosity_factor_is_continuous_at_five_percent",
     "crates/outram-park-fork-offbeat/src/materials/properties/conductivity.rs::brancheria_mox_saturates_above_fifteen_percent_porosity",
     "crates/outram-park-fork-offbeat/src/materials/properties/conductivity.rs::constant_returns_its_payload",
@@ -3233,11 +3234,10 @@ doc_hash = "sha256:a24ac52718008c7eeed0b0f074595f8e292217162f769af93c882b1d02eb4
 test = true
 
 [test_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "full"
 passed = [
-    "#0",
     "#1",
     "#2",
     "#3",
@@ -3391,12 +3391,14 @@ passed = [
     "#151",
     "#152",
     "#153",
+    "#154",
 ]
 failed = []
 
 [targeted_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "targeted"
 passed = []
 failed = []
+targets = ["#0"]

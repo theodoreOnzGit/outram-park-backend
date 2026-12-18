@@ -3,6 +3,7 @@ kind = "code_folder"
 crate = "petir"
 dir = "crates/petir/src/specfunc"
 test_ids = [
+    "crates/nee_soon/src/htr10_coupling_tests.rs::power_mesh_and_refusals",
     "crates/petir/src/specfunc/airy.rs::bi_overflows_where_upstream_says_and_the_scaled_form_does_not",
     "crates/petir/src/specfunc/airy.rs::both_functions_satisfy_the_defining_differential_equation",
     "crates/petir/src/specfunc/airy.rs::nan_propagates",
@@ -5677,11 +5678,10 @@ hash = "sha256:f10d660b23f939c7c996d0e1b6192d418c0e977fa910f8082ce110148a7c256a"
 doc_hash = "sha256:2c328de7c98e3403e5f4c5807ad846a20b7c8216b31b78d6fd7abf24837f3102"
 
 [test_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "full"
 passed = [
-    "#0",
     "#1",
     "#2",
     "#3",
@@ -5896,12 +5896,14 @@ passed = [
     "#212",
     "#213",
     "#214",
+    "#215",
 ]
 failed = []
 
 [targeted_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "targeted"
-passed = []
+passed = ["#0"]
 failed = []
+targets = ["#0"]

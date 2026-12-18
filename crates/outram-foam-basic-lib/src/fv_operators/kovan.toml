@@ -3,6 +3,9 @@ kind = "code_folder"
 crate = "outram-foam-basic-lib"
 dir = "crates/outram-foam-basic-lib/src/fv_operators"
 test_ids = [
+    "crates/nee_soon/tests/coupling_api.rs::defaults_are_usable_and_failures_are_actionable",
+    "crates/nee_soon/tests/coupling_api.rs::the_documented_three_call_path_works",
+    "crates/nee_soon/tests/mc_to_genfoam_kinf.rs::genfoam_reproduces_the_monte_carlo_kinf_from_its_own_mgxs",
     "crates/outram-foam-basic-lib/src/fv_operators/adjust_phi.rs::balances_net_outflow",
     "crates/outram-foam-basic-lib/src/fv_operators/adjust_phi.rs::no_adjustment_when_balanced",
     "crates/outram-foam-basic-lib/src/fv_operators/les_filter.rs::all_value_types_are_filtered",
@@ -383,23 +386,32 @@ hash = "sha256:0c7e3794373ab7d56bf890b5278c95b4ea45837b6983e2d577de65ae368e1e7b"
 doc_hash = "sha256:a5804c617eead5e7f240de9fe920a5e3ecc9afbdaa19262bb449605dd025819e"
 
 [test_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "full"
 passed = [
-    "#0",
-    "#1",
-    "#2",
     "#3",
     "#4",
     "#5",
     "#6",
+    "#7",
+    "#8",
+    "#9",
 ]
 failed = []
 
 [targeted_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "targeted"
-passed = []
+passed = [
+    "#0",
+    "#1",
+    "#2",
+]
 failed = []
+targets = [
+    "#0",
+    "#1",
+    "#2",
+]

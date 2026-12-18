@@ -4,6 +4,26 @@ crate = "raffles"
 dir = "crates/raffles/src"
 crate_root = true
 test_ids = [
+    "crates/nee_soon/tests/model_ebr2_fresh_driver.rs::kinf_runs_end_to_end",
+    "crates/outram-mc-libs/tests/model_diagnostics.rs::a_foreign_component_is_refused",
+    "crates/outram-mc-libs/tests/model_diagnostics.rs::diagnostics_change_nothing_are_independent_and_consistent",
+    "crates/outram-mc-libs/tests/model_lct008_tutorial.rs::tutorial_lct008_transports_like_the_hand_built_model",
+    "crates/outram-mc-libs/tests/model_lowering_bit_for_bit.rs::godiva_through_the_model_matches_the_hand_built_csg_bit_for_bit",
+    "crates/outram-mc-libs/tests/model_lowering_bit_for_bit.rs::the_fast_preset_runs_the_watcher_and_says_it_is_a_smoke_test",
+    "crates/outram-mc-libs/tests/model_pebble.rs::a_dh_region_is_delta_tracked_and_refuses_diagnostics",
+    "crates/outram-mc-libs/tests/model_pebble.rs::a_lattice_packed_dh_region_is_the_lattice_delta_tracked",
+    "crates/outram-mc-libs/tests/model_pebble.rs::lattice_in_a_sphere_lowers_to_the_htr10_core_lattice",
+    "crates/outram-mc-libs/tests/model_pebble.rs::random_packing_lowers_to_pack_in_ball_and_create_triso_lattice",
+    "crates/outram-mc-libs/tests/model_repeated_structures.rs::the_run_gives_the_same_k_and_diagnostics_on_any_number_of_threads",
+    "crates/outram-mc-libs/tests/model_repeated_structures.rs::triso_lattice_lowers_to_a_hand_built_rect_lattice",
+    "crates/outram-mc-libs/tests/model_repeated_structures.rs::unit_cell_lowers_to_build_triso_particle_in_a_reflective_cube",
+    "crates/outram-mc-libs/tests/model_seker_bed.rs::the_beginner_bed_lowers_to_the_hand_built_hexagonal_lattice",
+    "crates/outram-mc-libs/tests/model_seker_layer.rs::a_delta_zone_cut_by_the_layer_faces_does_not_lose_histories",
+    "crates/outram-mc-libs/tests/model_seker_layer.rs::the_beginner_layer_lowers_to_the_hand_built_hexagonal_lattice",
+    "crates/outram-mc-libs/tests/openmc_notebooks/shielded_room_weight_window.rs::shielded_room_learned_importance",
+    "crates/outram-mc-libs/tests/openmc_notebooks/shielded_room_weight_window.rs::shielded_room_learned_source_bias",
+    "crates/outram-mc-libs/tests/openmc_notebooks/shielded_room_weight_window.rs::shielded_room_source_path_timing",
+    "crates/outram-mc-libs/tests/region_temperature.rs::every_region_at_the_model_temperature_is_the_uniform_run_bit_for_bit",
     "crates/raffles/src/abc.rs::a_failing_simulator_makes_a_point_impossible",
     "crates/raffles/src/abc.rs::a_smaller_tolerance_tightens_the_posterior",
     "crates/raffles/src/abc.rs::abc_matching_the_observed_sample_size_recovers_the_right_width",
@@ -2862,30 +2882,10 @@ doc_hash = "sha256:b54aeaa1689824876a9fb6d79162f3aebcbc34f4a940bb93667b1129734b1
 test = true
 
 [test_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "full"
 passed = [
-    "#0",
-    "#1",
-    "#2",
-    "#3",
-    "#4",
-    "#5",
-    "#6",
-    "#7",
-    "#8",
-    "#9",
-    "#10",
-    "#11",
-    "#12",
-    "#13",
-    "#14",
-    "#15",
-    "#16",
-    "#17",
-    "#18",
-    "#19",
     "#20",
     "#21",
     "#22",
@@ -2938,12 +2938,71 @@ passed = [
     "#69",
     "#70",
     "#71",
+    "#72",
+    "#73",
+    "#74",
+    "#75",
+    "#76",
+    "#77",
+    "#78",
+    "#79",
+    "#80",
+    "#81",
+    "#82",
+    "#83",
+    "#84",
+    "#85",
+    "#86",
+    "#87",
+    "#88",
+    "#89",
+    "#90",
+    "#91",
 ]
 failed = []
 
 [targeted_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "targeted"
-passed = []
+passed = [
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
+    "#13",
+    "#14",
+    "#15",
+    "#19",
+]
 failed = []
+targets = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
+    "#13",
+    "#14",
+    "#15",
+    "#16",
+    "#17",
+    "#18",
+    "#19",
+]

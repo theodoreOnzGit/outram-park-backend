@@ -4,6 +4,9 @@ crate = "tuas_boussinesq_solver"
 dir = "crates/tuas_boussinesq_solver/src/lib/boussinesq_thermophysical_properties"
 test_ids = [
     "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/twin.rs::the_cvs_sources_and_coefficients_are_the_plants",
+    "crates/outram-park-digital-twin-engine/src/ebr2/web.rs::a_hold_is_posted_once_and_a_command_releases_it",
+    "crates/outram-park-digital-twin-engine/src/ebr2/web.rs::the_engine_runs_the_session",
+    "crates/outram-park-digital-twin-engine/src/ebr2/web.rs::ticks_drive_the_plant_at_the_chosen_speed",
     "crates/tuas_boussinesq_solver/src/lib/boussinesq_thermophysical_properties/momentum_diffusivity.rs::check_that_prandtl_is_nu_divide_by_alpha",
     "crates/tuas_boussinesq_solver/src/lib/boussinesq_thermophysical_properties/thermal_conductivity.rs::thermal_conductivity_test_steel",
 ]
@@ -424,19 +427,28 @@ doc_hash = "sha256:c23565bfe2617a4d3c8ff51b6095b21a914cb55bfcff2eb5b2a3c1e1cd3cd
 physical_interface = true
 
 [test_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "full"
 passed = [
-    "#1",
-    "#2",
+    "#4",
+    "#5",
 ]
 failed = []
 
 [targeted_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "targeted"
-passed = []
+passed = [
+    "#1",
+    "#2",
+    "#3",
+]
 failed = []
-targets = ["#0"]
+targets = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+]
