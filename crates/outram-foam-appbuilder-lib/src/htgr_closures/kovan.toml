@@ -3,6 +3,7 @@ kind = "code_folder"
 crate = "outram-foam-appbuilder-lib"
 dir = "crates/outram-foam-appbuilder-lib/src/htgr_closures"
 test_ids = [
+    "crates/nee_soon/src/htr10_coupling_tests.rs::power_mesh_and_refusals",
     "crates/outram-foam-appbuilder-lib/src/htgr_closures/bed_conductivity.rs::breitbach_is_the_physics_default",
     "crates/outram-foam-appbuilder-lib/src/htgr_closures/bed_conductivity.rs::breitbach_reproduces_hand_evaluations_of_the_table",
     "crates/outram-foam-appbuilder-lib/src/htgr_closures/bed_conductivity.rs::breitbach_vs_zbs_over_the_htr10_range",
@@ -24,6 +25,7 @@ test_ids = [
     "crates/outram-foam-appbuilder-lib/src/htgr_closures/zbs.rs::vtb_table_is_not_reproduced_by_zbs_with_helium",
     "crates/outram-foam-appbuilder-lib/src/htgr_closures/zbs.rs::vtb_table_tracks_zbs_when_read_as_k_eff_over_k_f",
     "crates/outram-foam-appbuilder-lib/src/htgr_closures/zbs.rs::zero_radiation_degenerates_to_the_classic_zehner_schlunder_form",
+    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/twin.rs::the_cvs_sources_and_coefficients_are_the_plants",
 ]
 
 [module."bed_conductivity.rs"]
@@ -710,11 +712,10 @@ doc_hash = "sha256:62d008392c492165e6281746a1a26e39701f0b02c65d4e1437e6ce17d1096
 test = true
 
 [test_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "full"
 passed = [
-    "#0",
     "#1",
     "#2",
     "#3",
@@ -735,12 +736,17 @@ passed = [
     "#18",
     "#19",
     "#20",
+    "#21",
 ]
 failed = []
 
 [targeted_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "targeted"
-passed = []
+passed = ["#0"]
 failed = []
+targets = [
+    "#0",
+    "#22",
+]

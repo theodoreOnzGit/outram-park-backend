@@ -3,11 +3,21 @@ kind = "code_folder"
 crate = "petir"
 dir = "crates/petir/src/depletion"
 test_ids = [
+    "crates/outram-mc-libs/src/depletion/spectrum_depletion/tests.rs::thorium_breeding_and_pa_removal",
+    "crates/outram-mc-libs/src/depletion/spectrum_depletion/tests.rs::tracking_on_transport_spectra",
+    "crates/outram-mc-libs/src/depletion/spectrum_depletion/tests.rs::zinc68_isomer_branching_is_the_default",
+    "crates/outram-mc-libs/tests/coupled_operator.rs::coupled_operator_normalises_as_upstream",
     "crates/outram-mc-libs/tests/depletion_coupled_to_transport.rs::depletion_collapses_against_a_transport_solved_spectrum_each_step",
     "crates/outram-mc-libs/tests/keff_search_depletion_1616.rs::a_critical_enrichment_search_writes_a_burnable_nuclide_with_transport",
     "crates/outram-mc-libs/tests/keff_search_depletion_1616.rs::critical_boron_falls_monotonically_with_burnup",
     "crates/outram-mc-libs/tests/keff_search_depletion_1616.rs::critical_boron_falls_monotonically_with_burnup_bracketed",
     "crates/outram-mc-libs/tests/openmc_notebooks/depletion.rs::depletion_mc_transport_coupling",
+    "crates/outram-park-digital-twin-engine/src/msre/web/engine.rs::a_bad_command_is_an_error_event",
+    "crates/outram-park-digital-twin-engine/src/msre/web/engine.rs::a_freeze_is_posted_once_and_a_thaw_restarts_the_plant",
+    "crates/outram-park-digital-twin-engine/src/msre/web/engine.rs::the_drift_follows_the_plant",
+    "crates/outram-park-digital-twin-engine/src/msre/web/engine.rs::the_engine_runs_the_session",
+    "crates/outram-park-digital-twin-engine/src/msre/web/engine.rs::the_period_table_arrives_flat",
+    "crates/outram-park-digital-twin-engine/src/msre/web/engine.rs::ticks_drive_the_plant_at_the_chosen_speed",
     "crates/petir/src/depletion/cram.rs::complex_arithmetic",
     "crates/petir/src/depletion/cram.rs::degenerate_cases_and_errors",
     "crates/petir/src/depletion/cram.rs::long_chain_atom_conservation",
@@ -1070,20 +1080,10 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "full"
 passed = [
-    "#5",
-    "#6",
-    "#7",
-    "#8",
-    "#9",
-    "#10",
-    "#11",
-    "#12",
-    "#13",
-    "#14",
     "#15",
     "#16",
     "#17",
@@ -1097,12 +1097,22 @@ passed = [
     "#25",
     "#26",
     "#27",
+    "#28",
+    "#29",
+    "#30",
+    "#31",
+    "#32",
+    "#33",
+    "#34",
+    "#35",
+    "#36",
+    "#37",
 ]
 failed = []
 
 [targeted_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "targeted"
 passed = [
     "#0",
@@ -1110,6 +1120,16 @@ passed = [
     "#2",
     "#3",
     "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
+    "#13",
+    "#14",
 ]
 failed = []
 targets = [
@@ -1118,4 +1138,14 @@ targets = [
     "#2",
     "#3",
     "#4",
+    "#5",
+    "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
+    "#13",
+    "#14",
 ]

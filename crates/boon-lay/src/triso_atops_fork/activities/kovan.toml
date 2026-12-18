@@ -143,6 +143,7 @@ test_ids = [
     "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/physics/tede_accumulator.rs::the_plant_publishes_a_deterministic_integral",
     "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/runtime.rs::peak_fuel_reset_is_exposed_and_consumed",
     "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/runtime.rs::tick_advances_exactly_one_step",
+    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/twin.rs::the_cvs_sources_and_coefficients_are_the_plants",
     "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/twin.rs::the_twin_plant_is_the_plant_bit_for_bit",
     "crates/sembawang/src/htr10.rs::only_silver_carries_floored_negative_windows",
     "crates/sembawang/src/htr10.rs::the_estimated_cooldown_parameters_cannot_move_the_release",
@@ -363,13 +364,12 @@ reached_by = [
     "#137",
     "#138",
     "#139",
-    "#140",
     "#141",
     "#142",
     "#143",
     "#144",
     "#145",
-    "#148",
+    "#146",
     "#149",
     "#150",
     "#151",
@@ -392,6 +392,7 @@ reached_by = [
     "#168",
     "#169",
     "#170",
+    "#171",
 ]
 physical_interface = true
 
@@ -536,13 +537,12 @@ reached_by = [
     "#137",
     "#138",
     "#139",
-    "#140",
     "#141",
     "#142",
     "#143",
     "#144",
     "#145",
-    "#148",
+    "#146",
     "#149",
     "#150",
     "#151",
@@ -565,6 +565,7 @@ reached_by = [
     "#168",
     "#169",
     "#170",
+    "#171",
 ]
 physical_interface = true
 
@@ -720,13 +721,12 @@ reached_by = [
     "#137",
     "#138",
     "#139",
-    "#140",
     "#141",
     "#142",
     "#143",
     "#144",
     "#145",
-    "#148",
+    "#146",
     "#149",
     "#150",
     "#151",
@@ -749,6 +749,7 @@ reached_by = [
     "#168",
     "#169",
     "#170",
+    "#171",
 ]
 physical_interface = true
 
@@ -952,7 +953,7 @@ reached_by = [
     "#137",
     "#138",
     "#139",
-    "#140",
+    "#141",
 ]
 
 [module."mod.rs"]
@@ -1082,13 +1083,12 @@ reached_by = [
     "#137",
     "#138",
     "#139",
-    "#140",
     "#141",
     "#142",
     "#143",
     "#144",
     "#145",
-    "#147",
+    "#146",
     "#148",
     "#149",
     "#150",
@@ -1112,6 +1112,7 @@ reached_by = [
     "#168",
     "#169",
     "#170",
+    "#171",
 ]
 
 [[module."mod.rs".function]]
@@ -1221,8 +1222,8 @@ reached_by = [
     "#137",
     "#138",
     "#139",
-    "#140",
-    "#146",
+    "#141",
+    "#147",
 ]
 
 [[module."mod.rs".function]]
@@ -1268,12 +1269,11 @@ reached_by = [
     "#63",
     "#85",
     "#86",
-    "#141",
     "#142",
     "#143",
     "#144",
     "#145",
-    "#148",
+    "#146",
     "#149",
     "#150",
     "#151",
@@ -1296,6 +1296,7 @@ reached_by = [
     "#168",
     "#169",
     "#170",
+    "#171",
 ]
 physical_interface = true
 
@@ -1408,7 +1409,7 @@ reached_by = [
     "#137",
     "#138",
     "#139",
-    "#140",
+    "#141",
 ]
 physical_interface = true
 
@@ -1515,7 +1516,7 @@ reached_by = [
     "#137",
     "#138",
     "#139",
-    "#140",
+    "#141",
 ]
 physical_interface = true
 
@@ -1657,13 +1658,12 @@ reached_by = [
     "#137",
     "#138",
     "#139",
-    "#140",
     "#141",
     "#142",
     "#143",
     "#144",
     "#145",
-    "#148",
+    "#146",
     "#149",
     "#150",
     "#151",
@@ -1686,6 +1686,7 @@ reached_by = [
     "#168",
     "#169",
     "#170",
+    "#171",
 ]
 
 [[module."source_terms.rs".function]]
@@ -1831,13 +1832,12 @@ reached_by = [
     "#137",
     "#138",
     "#139",
-    "#140",
     "#141",
     "#142",
     "#143",
     "#144",
     "#145",
-    "#148",
+    "#146",
     "#149",
     "#150",
     "#151",
@@ -1860,6 +1860,7 @@ reached_by = [
     "#168",
     "#169",
     "#170",
+    "#171",
 ]
 
 [[module."source_terms.rs".function]]
@@ -1984,13 +1985,12 @@ reached_by = [
     "#137",
     "#138",
     "#139",
-    "#140",
     "#141",
     "#142",
     "#143",
     "#144",
     "#145",
-    "#148",
+    "#146",
     "#149",
     "#150",
     "#151",
@@ -2013,6 +2013,7 @@ reached_by = [
     "#168",
     "#169",
     "#170",
+    "#171",
 ]
 
 [[module."source_terms.rs".function]]
@@ -2145,13 +2146,12 @@ reached_by = [
     "#137",
     "#138",
     "#139",
-    "#140",
     "#141",
     "#142",
     "#143",
     "#144",
     "#145",
-    "#148",
+    "#146",
     "#149",
     "#150",
     "#151",
@@ -2174,6 +2174,7 @@ reached_by = [
     "#168",
     "#169",
     "#170",
+    "#171",
 ]
 physical_interface = true
 
@@ -2296,13 +2297,12 @@ reached_by = [
     "#137",
     "#138",
     "#139",
-    "#140",
     "#141",
     "#142",
     "#143",
     "#144",
     "#145",
-    "#148",
+    "#146",
     "#149",
     "#150",
     "#151",
@@ -2325,6 +2325,7 @@ reached_by = [
     "#168",
     "#169",
     "#170",
+    "#171",
 ]
 physical_interface = true
 
@@ -2474,13 +2475,12 @@ reached_by = [
     "#137",
     "#138",
     "#139",
-    "#140",
     "#141",
     "#142",
     "#143",
     "#144",
     "#145",
-    "#148",
+    "#146",
     "#149",
     "#150",
     "#151",
@@ -2503,6 +2503,7 @@ reached_by = [
     "#168",
     "#169",
     "#170",
+    "#171",
 ]
 physical_interface = true
 
@@ -2624,13 +2625,12 @@ reached_by = [
     "#137",
     "#138",
     "#139",
-    "#140",
     "#141",
     "#142",
     "#143",
     "#144",
     "#145",
-    "#148",
+    "#146",
     "#149",
     "#150",
     "#151",
@@ -2653,6 +2653,7 @@ reached_by = [
     "#168",
     "#169",
     "#170",
+    "#171",
 ]
 physical_interface = true
 
@@ -2690,8 +2691,8 @@ doc_hash = "sha256:d35cb38cd54d6cb8a5d73e6c4a52eb56023cf55676c4fb62d15932606f409
 test = true
 
 [test_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "full"
 passed = [
     "#0",
@@ -2742,8 +2743,8 @@ passed = [
 failed = []
 
 [targeted_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "targeted"
 passed = []
 failed = []
@@ -2758,6 +2759,7 @@ targets = [
     "#51",
     "#52",
     "#53",
+    "#140",
 ]
 
 [[review]]

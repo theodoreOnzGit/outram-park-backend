@@ -15,6 +15,7 @@ test_ids = [
     "crates/bugis/src/style.rs::icons_render_after_install",
     "crates/bugis/src/style.rs::simulator_symbols_render_after_install",
     "crates/bugis/src/style.rs::the_styles_set_the_page_sizes_headless",
+    "crates/bugis/src/style.rs::the_type_scale_applies_to_the_whole_context",
     "crates/bugis/src/style.rs::the_type_scale_keeps_its_hierarchy",
     "crates/bugis/src/tab_bar.rs::degenerate_inputs_stay_well_formed",
     "crates/bugis/src/tab_bar.rs::five_tabs_shrink_to_fit_and_wide_tabs_are_capped_and_centred",
@@ -1417,8 +1418,8 @@ doc_hash = "sha256:8670f693e07abdb37086a83dec220759504ffa0f022574bb8859700e8bb0a
 test = true
 
 [test_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "full"
 passed = [
     "#0",
@@ -1437,12 +1438,13 @@ passed = [
     "#13",
     "#14",
     "#15",
+    "#16",
 ]
 failed = []
 
 [targeted_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "targeted"
 passed = []
 failed = []

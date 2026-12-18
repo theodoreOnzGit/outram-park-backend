@@ -9,6 +9,8 @@ test_ids = [
     "crates/kovan-web/src/ui/canvas.rs::the_dark_palette_keeps_the_original_card_colours",
     "crates/kovan-web/src/ui/canvas.rs::under_a_light_theme_the_cards_are_light_and_readable",
     "crates/kovan-web/src/ui/ivv.rs::lines_show_pass_reasons_links_flag_and_warnings",
+    "crates/kovan-web/src/ui/library.rs::counts_read_as_english",
+    "crates/kovan-web/src/ui/library.rs::the_library_page_draws_empty_and_opened",
     "crates/kovan-web/src/ui/mod.rs::a_drill_in_is_not_undone_by_the_next_frame_natively",
     "crates/kovan-web/src/ui/mod.rs::focused_crate_follows_the_view",
     "crates/kovan-web/src/ui/mod.rs::navigate_opens_a_function_once_the_map_is_loaded",
@@ -1189,8 +1191,8 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "full"
 passed = [
     "#0",
@@ -1210,12 +1212,14 @@ passed = [
     "#14",
     "#15",
     "#16",
+    "#17",
+    "#18",
 ]
 failed = []
 
 [targeted_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "targeted"
 passed = []
 failed = []

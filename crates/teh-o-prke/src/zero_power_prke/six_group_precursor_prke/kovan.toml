@@ -2,6 +2,11 @@ schema_version = 1
 kind = "code_folder"
 crate = "teh-o-prke"
 dir = "crates/teh-o-prke/src/zero_power_prke/six_group_precursor_prke"
+test_ids = [
+    "crates/outram-park-digital-twin-engine/src/ebr2/web.rs::a_hold_is_posted_once_and_a_command_releases_it",
+    "crates/outram-park-digital-twin-engine/src/ebr2/web.rs::the_engine_runs_the_session",
+    "crates/outram-park-digital-twin-engine/src/ebr2/web.rs::ticks_drive_the_plant_at_the_chosen_speed",
+]
 
 [module."explicit_solver.rs"]
 path = "crate::zero_power_prke::six_group_precursor_prke::explicit_solver"
@@ -229,15 +234,24 @@ doc_hash = "sha256:7e8fbb857d53f6aadfb23b296ffea96edf3d944eed4d4a15cc260167dee37
 physical_interface = true
 
 [test_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "full"
 passed = []
 failed = []
 
 [targeted_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "targeted"
-passed = []
+passed = [
+    "#0",
+    "#1",
+    "#2",
+]
 failed = []
+targets = [
+    "#0",
+    "#1",
+    "#2",
+]

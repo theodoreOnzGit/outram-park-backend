@@ -3,6 +3,9 @@ kind = "code_folder"
 crate = "teh-o-prke"
 dir = "crates/teh-o-prke/src/feedback_mechanisms"
 test_ids = [
+    "crates/outram-park-digital-twin-engine/src/ebr2/web.rs::a_hold_is_posted_once_and_a_command_releases_it",
+    "crates/outram-park-digital-twin-engine/src/ebr2/web.rs::the_engine_runs_the_session",
+    "crates/outram-park-digital-twin-engine/src/ebr2/web.rs::ticks_drive_the_plant_at_the_chosen_speed",
     "crates/teh-o-prke/src/feedback_mechanisms/separable.rs::fuel_table_matches_existing_sqrt_law_at_nodes",
     "crates/teh-o-prke/src/feedback_mechanisms/separable.rs::linear_only_reproduces_existing_coefficient_feedback",
     "crates/teh-o-prke/src/feedback_mechanisms/separable.rs::moderator_terms_hand_evaluation",
@@ -629,21 +632,30 @@ doc_hash = "sha256:a9570d065982b28cfd24d687a0f880732be0ff4881b6bdbe95afcdacf3b60
 test = true
 
 [test_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "full"
 passed = [
-    "#0",
-    "#1",
-    "#2",
     "#3",
     "#4",
+    "#5",
+    "#6",
+    "#7",
 ]
 failed = []
 
 [targeted_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "targeted"
-passed = []
+passed = [
+    "#0",
+    "#1",
+    "#2",
+]
 failed = []
+targets = [
+    "#0",
+    "#1",
+    "#2",
+]

@@ -3,6 +3,7 @@ kind = "code_folder"
 crate = "outram-foam-appbuilder-lib"
 dir = "crates/outram-foam-appbuilder-lib/src/htr10_rz"
 test_ids = [
+    "crates/nee_soon/src/htr10_coupling_tests.rs::power_mesh_and_refusals",
     "crates/outram-foam-appbuilder-lib/src/htr10_rz/tests.rs::air_properties_against_coolprop",
     "crates/outram-foam-appbuilder-lib/src/htr10_rz/tests.rs::assembled_region_map_matches_the_cited_extents",
     "crates/outram-foam-appbuilder-lib/src/htr10_rz/tests.rs::base_case_defaults_are_pinned",
@@ -2354,11 +2355,10 @@ doc_hash = "sha256:7fecf3ee81f019ec9f63260b34748944ca70c9a6b1fd27954a43eb904a693
 test = true
 
 [test_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "full"
 passed = [
-    "#0",
     "#1",
     "#2",
     "#3",
@@ -2387,13 +2387,17 @@ passed = [
     "#26",
     "#27",
     "#28",
+    "#29",
 ]
 failed = []
 
 [targeted_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "targeted"
-passed = []
+passed = ["#0"]
 failed = []
-targets = ["#29"]
+targets = [
+    "#0",
+    "#30",
+]

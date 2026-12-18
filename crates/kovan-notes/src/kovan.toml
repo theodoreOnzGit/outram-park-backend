@@ -4,9 +4,6 @@ crate = "kovan-notes"
 dir = "crates/kovan-notes/src"
 crate_root = true
 test_ids = [
-    "crates/dhoby-ghaut/src/mc_demo/tests.rs::the_engine_thread_runs_the_headless_sequence",
-    "crates/dhoby-ghaut/src/mc_demo/tests.rs::the_headless_run_is_deterministic",
-    "crates/dhoby-ghaut/src/mc_demo/tests.rs::the_headless_run_matches_the_committed_fixture",
     "crates/kovan-notes/src/advanced_git.rs::a_conflict_is_told_apart_from_an_ordinary_pull_failure",
     "crates/kovan-notes/src/advanced_git.rs::an_uncommitted_edit_makes_pull_report_a_conflict",
     "crates/kovan-notes/src/advanced_git.rs::declining_the_prompt_restores_the_folder_to_its_pre_pull_state",
@@ -151,6 +148,7 @@ test_ids = [
     "crates/kovan-notes/src/entity.rs::save_then_load_round_trips_through_a_directory",
     "crates/kovan-notes/src/entity.rs::storage_mode_defaults_to_local_so_a_bare_source_needs_no_configuration",
     "crates/kovan-notes/src/entity.rs::storage_mode_round_trips_through_toml",
+    "crates/kovan-notes/src/entity.rs::the_browser_reads_every_entity_the_desktop_writes",
     "crates/kovan-notes/src/entity.rs::topics_and_projects_are_collections_and_papers_are_not",
     "crates/kovan-notes/src/entity.rs::windows_hostile_keys_are_rejected",
     "crates/kovan-notes/src/entity.rs::windows_reserved_device_names_are_rejected_with_or_without_extension",
@@ -178,6 +176,8 @@ test_ids = [
     "crates/kovan-notes/src/ingest.rs::relative_to_computes_a_sibling_subtree_path",
     "crates/kovan-notes/src/ingest.rs::the_standard_corpus_file_itself_is_refused_by_path",
     "crates/kovan-notes/src/interop.rs::a_reimport_follows_the_three_way_table",
+    "crates/kovan-notes/src/interop.rs::a_report_s_csv_png_and_graph_settings_survive_a_zip_round_trip",
+    "crates/kovan-notes/src/interop.rs::a_zip_lists_the_same_concepts_and_papers_as_the_desktop",
     "crates/kovan-notes/src/interop.rs::corpus_references_are_found_by_paper_folder_and_node_id",
     "crates/kovan-notes/src/interop.rs::export_import_export_is_identical",
     "crates/kovan-notes/src/interop.rs::hostile_zips_are_refused_and_nothing_is_written",
@@ -228,6 +228,8 @@ test_ids = [
     "crates/kovan-notes/src/report.rs::a_reviewer_docx_gives_its_text_and_comments",
     "crates/kovan-notes/src/report.rs::csv_and_png_results_are_report_artifacts",
     "crates/kovan-notes/src/report.rs::datasets_archives_and_reviewer_documents_are_kept",
+    "crates/kovan-notes/src/report.rs::deleting_a_dataset_removes_its_file",
+    "crates/kovan-notes/src/report.rs::deleting_a_report_removes_its_folder_and_nothing_else",
     "crates/kovan-notes/src/report.rs::pasted_reviewer_text_splits_at_blank_lines",
     "crates/kovan-notes/src/report.rs::reports_are_created_listed_reopened_and_kept_out_of_the_map",
     "crates/kovan-notes/src/report.rs::saving_a_journal_stores_all_three_storylines",
@@ -8508,10 +8510,13 @@ hash = "sha256:d65f30f7568535ef0bd676c089c67c37820972dec7bd870c0b98c4ccf9b975c8"
 doc_hash = "sha256:5d8d3c2c6d502dbe683fd4c4b9b6134c4ec00b41fb17dca477b4058dbe90d690"
 
 [test_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "full"
 passed = [
+    "#0",
+    "#1",
+    "#2",
     "#3",
     "#4",
     "#5",
@@ -8839,21 +8844,14 @@ passed = [
     "#327",
     "#328",
     "#329",
+    "#330",
+    "#331",
 ]
 failed = []
 
 [targeted_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "targeted"
-passed = [
-    "#0",
-    "#1",
-    "#2",
-]
+passed = []
 failed = []
-targets = [
-    "#0",
-    "#1",
-    "#2",
-]

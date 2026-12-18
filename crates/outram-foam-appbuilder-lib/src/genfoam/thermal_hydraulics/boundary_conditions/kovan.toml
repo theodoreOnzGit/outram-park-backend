@@ -3,6 +3,7 @@ kind = "code_folder"
 crate = "outram-foam-appbuilder-lib"
 dir = "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/boundary_conditions"
 test_ids = [
+    "crates/nee_soon/src/htr10_coupling_tests.rs::power_mesh_and_refusals",
     "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/boundary_conditions/blackbody_radiation.rs::face_temperature_from_flux_matches_stefan_boltzmann_closed_form",
     "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/boundary_conditions/blackbody_radiation.rs::fourier_heat_flux_matches_hand_calculation",
     "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/boundary_conditions/blackbody_radiation.rs::update_face_temperature_matches_composed_half_steps",
@@ -16,6 +17,7 @@ test_ids = [
     "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/boundary_conditions/velocity_rundown.rs::holds_reference_velocity_before_and_at_trip_time",
     "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/boundary_conditions/velocity_rundown.rs::linear_ramp_down_to_zero",
     "crates/outram-foam-appbuilder-lib/src/genfoam/thermal_hydraulics/boundary_conditions/velocity_rundown.rs::power_law_rundown_matches_hand_calculation",
+    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/twin.rs::the_cvs_sources_and_coefficients_are_the_plants",
 ]
 
 [module."blackbody_radiation.rs"]
@@ -367,11 +369,10 @@ test = true
 physical_interface = true
 
 [test_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "full"
 passed = [
-    "#0",
     "#1",
     "#2",
     "#3",
@@ -384,12 +385,17 @@ passed = [
     "#10",
     "#11",
     "#12",
+    "#13",
 ]
 failed = []
 
 [targeted_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "targeted"
-passed = []
+passed = ["#0"]
 failed = []
+targets = [
+    "#0",
+    "#14",
+]
