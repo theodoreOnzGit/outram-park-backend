@@ -222,6 +222,15 @@ nodes" toggle (the model's `corpus::has_literature` /
 
 ## Install / run
 
+**Prebuilt binaries (2026-12-18).** The `kovan binaries` workflow
+(`.github/workflows/kovan-binaries.yml`) builds `kovan`, `kovan-cli` and
+`kovan-tui` for Linux x86-64 (glibc 2.35+), Windows x86-64 and macOS Apple
+silicon. A tag `v*` attaches them to that tag's GitHub Release; every push
+to `develop` keeps them 30 days as an artifact of the run. The macOS build
+is not notarised: run `xattr -dr com.apple.quarantine <folder>` once.
+
+From source:
+
 ```bash
 # CLI (agent-facing)
 cargo install --path crates/kovan --bin kovan-cli

@@ -1,0 +1,156 @@
+# kovan binaries: the desktop app (`kovan`), `kovan-cli` and `kovan-tui`,
+# built for Linux, Windows and macOS and published for download.
+#
+# Maintainer, 2026-12-18: "make GitHub actions to generate kovan binaries
+# across macos, Linux and windows. Can they be downloaded somewhere or tagged
+# to a release automatically?"
+#
+# ── Where the binaries go ────────────────────────────────────────────────────
+#
+# - Every push to `develop` (and a manual dispatch): one archive per platform,
+#   uploaded as a workflow ARTIFACT, kept 30 days. Download from the run's
+#   page (Actions → kovan binaries → the run → Artifacts); GitHub asks you to
+#   be signed in.
+# - A pushed tag `v*` (e.g. `v0.0.8`, pushed by scripts/release-lockstep.sh's
+#   operator from Termux): the same archives plus SHA256SUMS.txt are attached
+#   to the GitHub RELEASE of that tag, created if it does not exist yet.
+#   Release downloads are public and do not expire. A tag push runs the copy
+#   of this file IN THE TAGGED COMMIT, so a tag made before this file reached
+#   `main` builds nothing; dispatch this workflow on `main` with `tag` set to
+#   publish to such a tag's release.
+#
+# ── What is built ────────────────────────────────────────────────────────────
+#
+#   linux-x86_64    ubuntu-22.04 (glibc 2.35, so it runs on 22.04 and newer)
+#   windows-x86_64  windows-latest (MSVC)
+#   macos-aarch64   macos-latest (Apple silicon). Not signed or notarised:
+#                   macOS quarantines it; run
+#                   `xattr -dr com.apple.quarantine <folder>` once.
+#
+# Default features (`gui`, `lookup-net`), release profile, the toolchain the
+# root rust-toolchain.toml pins. Each archive holds the three binaries and
+# kovan's README, LICENSE and NOTICE. The source of every build is the
+# commit (or tag) it names, in this public AGPL repository.
+#
+# NOT DONE HERE: no tests (kovan daily and kovan nightly test kovan); no
+# Intel macOS or ARM Linux/Windows builds; no bundle of the dependencies'
+# licence texts.
+
+name: kovan binaries
+
+on:
+  push:
+    branches: [develop]
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to build and attach to its release (empty: artifacts only)"
+        required: false
+        default: ""
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_NET_RETRY: 2
+  KOVAN_PKG: knowledge-oriented-vv-analysis-for-nuclear-sciences-kovan
+
+concurrency:
+  group: ${{ github.workflow }}-${{ inputs.tag || github.ref }}
+  # A newer develop push supersedes an older build; a release build runs out.
+  cancel-in-progress: ${{ github.ref == 'refs/heads/develop' }}
+
+jobs:
+  build:
+    name: build / ${{ matrix.platform }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: linux-x86_64, os: ubuntu-22.04, exe: "" }
+          - { platform: windows-x86_64, os: windows-latest, exe: ".exe" }
+          - { platform: macos-aarch64, os: macos-latest, exe: "" }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Name this build
+        id: name
+        shell: bash
+        run: |
+          ref="${{ inputs.tag }}"
+          if [ -z "$ref" ] && [ "${GITHUB_REF_TYPE}" = tag ]; then ref="${GITHUB_REF_NAME}"; fi
+          if [ -z "$ref" ]; then ref="develop-$(git rev-parse --short=9 HEAD)"; fi
+          echo "stem=kovan-${ref}-${{ matrix.platform }}" >> "$GITHUB_OUTPUT"
+
+      # The toolchain rust-toolchain.toml pins.
+      - name: Toolchain
+        shell: bash
+        run: |
+          rustup toolchain install
+          rustc --version
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: kovan-binaries-${{ matrix.platform }}
+          cache-on-failure: true
+
+      - name: Build kovan, kovan-cli, kovan-tui
+        shell: bash
+        run: cargo build --release --locked -p "$KOVAN_PKG" --bin kovan --bin kovan-cli --bin kovan-tui
+
+      - name: Package
+        shell: bash
+        run: |
+          stem="${{ steps.name.outputs.stem }}"
+          mkdir -p "dist/$stem"
+          for b in kovan kovan-cli kovan-tui; do
+            cp "target/release/$b${{ matrix.exe }}" "dist/$stem/"
+          done
+          cp crates/kovan/README.md crates/kovan/LICENSE crates/kovan/NOTICE "dist/$stem/"
+          git rev-parse HEAD > "dist/$stem/SOURCE_COMMIT.txt"
+          cd dist
+          if [ "${{ runner.os }}" = Windows ]; then
+            7z a -tzip "$stem.zip" "$stem" > /dev/null
+          else
+            tar -czf "$stem.tar.gz" "$stem"
+          fi
+          ls -l
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.name.outputs.stem }}
+          path: |
+            dist/*.tar.gz
+            dist/*.zip
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    name: attach to the release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.tag != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        working-directory: dist
+        run: sha256sum * | tee SHA256SUMS.txt
+      - name: Create the release if needed, then upload
+        run: |
+          if ! gh release view "$TAG" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --verify-tag \
+              --title "$TAG" \
+              --notes "kovan binaries for Linux (x86-64), Windows (x86-64) and macOS (Apple silicon), built by the kovan binaries workflow from $TAG. Research, education and V&V use only (RESPONSIBLE_USE.md). The macOS build is not notarised: run xattr -dr com.apple.quarantine on the unpacked folder."
+          fi
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber dist/*
