@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-//! The research library page (#2133, step 2): open a library ZIP exported
-//! by desktop kovan and read its concepts, papers and notes, read-only.
+//! The research library page (#2133): open a library ZIP exported by
+//! desktop kovan and read its concepts, papers and notes (step 2); ~~read-only~~
+//! **CHANGED 2026-12-18 (step 3):** link and unlink concepts and papers on
+//! the mind map, through the desktop's `ResearchCommand::Link`, and export
+//! the edited library as a ZIP the desktop re-imports.
 //!
 //! The researcher's goal: read their library where desktop kovan is not
 //! installed (a phone, a borrowed machine). What they need: the concept
-//! tree, which papers each concept holds, and a paper's notes. Next
-//! action: choose a concept, then a paper. Nothing is uploaded: the ZIP is
-//! read in the tab.
+//! tree, which papers each concept holds, a paper's notes, and the
+//! mind-map links between them. Next action: choose a concept, then a
+//! paper; link it; export. Nothing is uploaded: the ZIP is read and edited
+//! in the tab, and the export is downloaded.
 //!
 //! Layout (mobile-first): the concept tree is a collapsible side panel,
 //! folded under [`super::NARROW`]; the papers and notes fill the page.
@@ -21,7 +25,9 @@ use std::sync::Arc;
 use bugis::style::{self, type_scale};
 use egui::RichText;
 use kovan_core::entity::{Access, EntityKind};
+use kovan_core::command::{LinkCommand, ResearchCommand};
 use kovan_core::library::Paper;
+use kovan_core::node_id::{EntryKind, Namespace, NodeId};
 
 use crate::library::{LibraryLoader, LoadState, OpenedLibrary};
 
@@ -43,6 +49,12 @@ pub struct LibraryView {
     selected: Selected,
     panel_open: bool,
     panel_decided: bool,
+    /// Commands chosen this frame, applied before the next one draws.
+    pending: Vec<ResearchCommand>,
+    /// The last edit's or export's outcome, shown under the top bar.
+    message: Option<Result<String, String>>,
+    /// The "Link to…" search text.
+    link_filter: String,
     #[cfg(target_arch = "wasm32")]
     slot: bugis::web_demo::files::FileSlot,
     /// The browser's chooser is open: poll for its file (it arrives
@@ -51,6 +63,11 @@ pub struct LibraryView {
     picking: bool,
     #[cfg(not(target_arch = "wasm32"))]
     dialog: egui_file_dialog::FileDialog,
+    #[cfg(not(target_arch = "wasm32"))]
+    export_dialog: egui_file_dialog::FileDialog,
+    /// The ZIP waiting for the save dialog's answer.
+    #[cfg(not(target_arch = "wasm32"))]
+    export_bytes: Option<Vec<u8>>,
 }
 
 impl Default for LibraryView {
@@ -67,12 +84,19 @@ impl LibraryView {
             selected: Selected::All,
             panel_open: true,
             panel_decided: false,
+            pending: Vec::new(),
+            message: None,
+            link_filter: String::new(),
             #[cfg(target_arch = "wasm32")]
             slot: bugis::web_demo::files::FileSlot::default(),
             #[cfg(target_arch = "wasm32")]
             picking: false,
             #[cfg(not(target_arch = "wasm32"))]
             dialog: egui_file_dialog::FileDialog::new(),
+            #[cfg(not(target_arch = "wasm32"))]
+            export_dialog: egui_file_dialog::FileDialog::new(),
+            #[cfg(not(target_arch = "wasm32"))]
+            export_bytes: None,
         }
     }
 
@@ -81,6 +105,7 @@ impl LibraryView {
     pub fn open_bytes(&mut self, ctx: &egui::Context, name: String, bytes: Vec<u8>) {
         let ctx = ctx.clone();
         self.selected = Selected::All;
+        self.message = None;
         self.loader.open(name, bytes, move || ctx.request_repaint());
     }
 
@@ -121,10 +146,68 @@ impl LibraryView {
         }
     }
 
+    /// Apply the commands chosen last frame, in order, keeping the last
+    /// outcome to show.
+    fn apply_pending(&mut self) {
+        for cmd in std::mem::take(&mut self.pending) {
+            let done = match &cmd {
+                ResearchCommand::Link(LinkCommand::Add { .. }) => "Linked.",
+                ResearchCommand::Link(LinkCommand::Remove { .. }) => "Link removed.",
+                _ => "Done.",
+            };
+            self.message = Some(match self.loader.run(&cmd) {
+                Ok(()) => Ok(format!("{done} Export ZIP to take the change to desktop kovan.")),
+                Err(e) => Err(e),
+            });
+        }
+    }
+
+    /// Write the library as a ZIP: a download in the browser, a chosen file
+    /// natively.
+    fn export(&mut self, lib: &OpenedLibrary) {
+        let bytes = match lib.export_zip(&kovan_core::interop::iso8601_utc(now_secs())) {
+            Ok(b) => b,
+            Err(e) => {
+                self.message = Some(Err(format!("The ZIP could not be written: {e}")));
+                return;
+            }
+        };
+        #[cfg(target_arch = "wasm32")]
+        {
+            self.message = Some(match bugis::web_demo::files::save_file(&lib.export_name(), &bytes) {
+                Ok(()) => Ok(format!("Downloaded {}. Import it in desktop kovan (Import ZIP).", lib.export_name())),
+                Err(e) => Err(format!("The download failed: {e}")),
+            });
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            self.export_bytes = Some(bytes);
+            self.export_dialog.config_mut().default_file_name = lib.export_name();
+            self.export_dialog.save_file();
+        }
+    }
+
+    /// Native: write the export where the save dialog says.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn poll_export(&mut self, ctx: &egui::Context) {
+        self.export_dialog.update(ctx);
+        if let Some(path) = self.export_dialog.take_picked() {
+            if let Some(bytes) = self.export_bytes.take() {
+                self.message = Some(match bugis::web_demo::files::save_file(&path, &bytes) {
+                    Ok(()) => Ok(format!("Wrote {}. Import it in desktop kovan (Import ZIP).", path.display())),
+                    Err(e) => Err(format!("The ZIP could not be saved: {e}")),
+                });
+            }
+        }
+    }
+
     /// Draw the page.
     pub fn show(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
         self.poll_picker(&ctx);
+        #[cfg(not(target_arch = "wasm32"))]
+        self.poll_export(&ctx);
+        self.apply_pending();
         let narrow = ui.max_rect().width() < super::NARROW;
         if !self.panel_decided {
             self.panel_open = !narrow;
@@ -180,10 +263,20 @@ impl LibraryView {
             if open.clicked() {
                 self.pick();
             }
+            if let Some(lib) = lib {
+                let label = if lib.edits == 0 { "Export ZIP…".to_string() } else { format!("Export ZIP ({})…", count(lib.edits, "edit")) };
+                if ui
+                    .add(style::button(label))
+                    .on_hover_text("Download the library, with your edits, for desktop kovan's Import ZIP.")
+                    .clicked()
+                {
+                    self.export(lib);
+                }
+            }
             if !narrow {
                 if let Some(lib) = lib {
                     ui.label(style::metadata(format!(
-                        "{} · {} · {} · exported {} · read-only",
+                        "{} · {} · {} · exported {}",
                         lib.name,
                         count(lib.listing.collections.len(), "concept"),
                         count(lib.listing.papers.len(), "paper"),
@@ -194,6 +287,15 @@ impl LibraryView {
         });
         if let Some(LoadState::Failed { name, reason }) = state {
             ui.colored_label(ui.visuals().error_fg_color, RichText::new(format!("{name} could not be opened: {reason}")).size(type_scale::BODY));
+        }
+        match &self.message {
+            Some(Ok(m)) => {
+                ui.label(style::supporting(m.clone()));
+            }
+            Some(Err(e)) => {
+                ui.colored_label(ui.visuals().error_fg_color, RichText::new(e.clone()).size(type_scale::BODY));
+            }
+            None => {}
         }
     }
 
@@ -244,16 +346,110 @@ impl LibraryView {
                     ui.label(style::prominent("Papers"));
                 }
                 paper_list(ui, lib.listing.papers_in(&path, kind), &mut chosen);
+                ui.add_space(8.0);
+                let me = NodeId::concept(Namespace::Library, &path);
+                links_section(ui, lib, &me, &mut self.link_filter, &mut self.pending, &mut chosen);
             }
             Selected::Paper(key) => match lib.paper(&key) {
-                Some(paper) => paper_page(ui, lib, paper, &mut chosen),
+                Some(paper) => {
+                    let me = NodeId::literature(Namespace::Library, &key);
+                    links_section(ui, lib, &me, &mut self.link_filter, &mut self.pending, &mut chosen);
+                    ui.add_space(8.0);
+                    paper_page(ui, lib, paper, &mut chosen)
+                }
                 None => {
                     ui.label(style::supporting(format!("No paper {key} in this library.")));
                 }
             },
         }
         if let Some(c) = chosen {
+            if c != self.selected {
+                self.link_filter.clear();
+            }
             self.selected = c;
+        }
+    }
+}
+
+/// Seconds since 1970 UTC, for the export's `exported_at`.
+fn now_secs() -> u64 {
+    #[cfg(target_arch = "wasm32")]
+    {
+        (js_sys::Date::now() / 1000.0) as u64
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        match std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH) {
+            Ok(d) => d.as_secs(),
+            Err(_) => 0,
+        }
+    }
+}
+
+/// What a mind-map node is in this library, if it is here: a page to open
+/// and the name to show.
+fn page_of(lib: &OpenedLibrary, node: &NodeId) -> Option<(Selected, String)> {
+    match node.kind {
+        EntryKind::Concept => lib
+            .listing
+            .collections
+            .iter()
+            .find(|c| c.path == node.path)
+            .map(|c| (Selected::Concept { kind: c.kind, path: c.path.clone() }, c.name.clone())),
+        EntryKind::Literature => lib.paper(&node.path).map(|p| (Selected::Paper(p.citekey.clone()), p.citekey.clone())),
+    }
+}
+
+/// Every concept and paper the "Link to…" search can offer for `me`: not
+/// `me`, not already linked, and matching `filter` (any case) in its name
+/// or path. At most `limit`, concepts first, in listing order.
+fn link_candidates(lib: &OpenedLibrary, me: &NodeId, linked: &[NodeId], filter: &str, limit: usize) -> Vec<(NodeId, String)> {
+    let needle = filter.trim().to_lowercase();
+    let hit = |s: &str| needle.is_empty() || s.to_lowercase().contains(&needle);
+    let concepts = lib.listing.collections.iter().filter(|c| hit(&c.name) || hit(&c.path)).map(|c| (NodeId::concept(Namespace::Library, &c.path), format!("{} ({})", c.name, c.path)));
+    let papers = lib.listing.papers.iter().filter(|p| hit(&p.citekey)).map(|p| (NodeId::literature(Namespace::Library, &p.citekey), p.citekey.clone()));
+    concepts.chain(papers).filter(|(n, _)| n != me && !linked.contains(n)).take(limit).collect()
+}
+
+/// A node's mind-map links: each one opens its page or is removed, and a
+/// search links it to another concept or paper.
+fn links_section(ui: &mut egui::Ui, lib: &OpenedLibrary, me: &NodeId, filter: &mut String, pending: &mut Vec<ResearchCommand>, chosen: &mut Option<Selected>) {
+    ui.label(style::prominent("Mind-map links"));
+    let linked = lib.links_of(me);
+    if linked.is_empty() {
+        ui.label(style::supporting("Not linked to anything yet."));
+    }
+    for other in &linked {
+        ui.horizontal_wrapped(|ui| {
+            match page_of(lib, other) {
+                Some((page, name)) => {
+                    if ui.add(style::button(name)).on_hover_text("Open its page").clicked() {
+                        *chosen = Some(page);
+                    }
+                }
+                None => {
+                    ui.label(style::metadata(other.to_string()));
+                }
+            }
+            if ui.add(style::button("Remove")).on_hover_text("Remove this link from the mind map").clicked() {
+                pending.push(ResearchCommand::Link(LinkCommand::Remove { a: me.clone(), b: other.clone() }));
+            }
+        });
+    }
+    ui.horizontal_wrapped(|ui| {
+        ui.label(RichText::new("Link to").size(type_scale::BODY));
+        ui.add(egui::TextEdit::singleline(filter).hint_text("concept or paper").desired_width(220.0));
+    });
+    if !filter.trim().is_empty() {
+        let found = link_candidates(lib, me, &linked, filter, 8);
+        if found.is_empty() {
+            ui.label(style::supporting("Nothing else matches."));
+        }
+        for (node, name) in found {
+            if ui.add(style::button(format!("Link {name}")).wrap()).clicked() {
+                pending.push(ResearchCommand::Link(LinkCommand::Add { source: me.clone(), target: node }));
+                filter.clear();
+            }
         }
     }
 }
@@ -370,7 +566,7 @@ fn empty_page(ui: &mut egui::Ui, state: Option<&LoadState>) {
             ui.add(egui::Label::new(style::supporting(
                 "Export the library from desktop kovan (or run kovan-cli export-zip), then choose Open library ZIP. \
                  The ZIP is checked against its manifest and read in this tab; nothing is uploaded. \
-                 This page is read-only for now.",
+                 Link concepts and papers here, then Export ZIP and import it in desktop kovan.",
             )).wrap());
         }
     }
@@ -380,19 +576,24 @@ fn empty_page(ui: &mut egui::Ui, state: Option<&LoadState>) {
 mod tests {
     use super::*;
 
-    /// Methodology: draw the page headless at desktop (1280 pt) and phone
-    /// (390 pt) width, empty, then with the sample library opened, a
-    /// concept chosen and a paper's notes shown. Pass: every frame draws
-    /// without a panic; on a phone the concept panel starts folded; a
-    /// chosen paper's page is reached.
-    ///
-    /// Result (2026-12-17): passes.
     #[test]
     fn counts_read_as_english() {
         assert_eq!(count(1, "paper"), "1 paper");
         assert_eq!(count(3, "concept"), "3 concepts");
     }
 
+    /// Methodology: draw the page headless at desktop (1280 pt) and phone
+    /// (390 pt) width, empty, then with the sample library opened, a
+    /// concept chosen and a paper's notes shown; then (2026-12-18, #2133
+    /// step 3) a link added, repeated and removed through the page's
+    /// command queue, and the "Link to…" search. Pass: every frame draws
+    /// without a panic; on a phone the concept panel starts folded; a
+    /// chosen paper's page is reached; the search offers the matching
+    /// concept and not one already linked; the link lands, the repeat is
+    /// refused with a message, the removal clears it (2 edits).
+    ///
+    /// Result (2026-12-17): passes; with the step 3 checks (2026-12-18):
+    /// passes.
     #[test]
     fn the_library_page_draws_empty_and_opened() {
         for width in [1280.0_f32, 390.0] {
@@ -420,6 +621,38 @@ mod tests {
             view.selected = Selected::Paper("wang2018".into());
             frame(&mut view);
             assert!(matches!(view.loader.state(), Some(LoadState::Ready(_))));
+            // Link the paper to a concept the way the page's button does,
+            // draw the next frame (which applies it), then remove it.
+            let wang = NodeId::literature(Namespace::Library, "wang2018");
+            let fuel = NodeId::concept(Namespace::Library, "htgrs/fuel");
+            let lib = match view.loader.state() {
+                Some(LoadState::Ready(l)) => l,
+                _ => panic!("open"),
+            };
+            let offered = link_candidates(&lib, &wang, &[], "FUEL", 8);
+            assert_eq!(offered, vec![(fuel.clone(), "Fuel (htgrs/fuel)".to_string())]);
+            assert!(link_candidates(&lib, &wang, &[fuel.clone()], "fuel", 8).is_empty());
+            assert_eq!(page_of(&lib, &fuel).map(|p| p.1), Some("Fuel".to_string()));
+            view.pending.push(ResearchCommand::Link(LinkCommand::Add { source: wang.clone(), target: fuel.clone() }));
+            frame(&mut view);
+            assert!(matches!(view.message, Some(Ok(_))));
+            let lib = match view.loader.state() {
+                Some(LoadState::Ready(l)) => l,
+                _ => panic!("open"),
+            };
+            assert_eq!(lib.links_of(&wang), vec![fuel.clone()]);
+            view.pending.push(ResearchCommand::Link(LinkCommand::Add { source: fuel.clone(), target: wang.clone() }));
+            frame(&mut view);
+            assert!(matches!(view.message, Some(Err(_))), "a repeated link is refused and said so");
+            view.pending.push(ResearchCommand::Link(LinkCommand::Remove { a: fuel.clone(), b: wang.clone() }));
+            frame(&mut view);
+            let lib = match view.loader.state() {
+                Some(LoadState::Ready(l)) => l,
+                _ => panic!("open"),
+            };
+            assert!(lib.links_of(&wang).is_empty());
+            assert_eq!(lib.edits, 2);
+            assert!(now_secs() > 1_700_000_000);
         }
     }
 }

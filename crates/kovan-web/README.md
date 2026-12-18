@@ -44,7 +44,7 @@ and screenshot checks.
 ## Scope
 
 The **read-only Code Review UI** (GitHub #735, #736, #738), and since
-2026-12-17 a read-only **research library** page (#2133, below), written once in
+2026-12-17 a ~~read-only~~ **research library** page (#2133, below; it edits mind-map links and exports since 2026-12-18), written once in
 egui so that it runs in the browser (wasm32, published on GitHub Pages at
 `code-review/`) and natively, and so that desktop kovan can later embed the
 same UI with stamping added (#740). It answers one question: **what is in
@@ -88,8 +88,16 @@ reviewed first?**
   `kovan_core::archive::read_zip` (safe names, size caps, every SHA-256
   against the manifest). The concept tree (topics and projects) is the
   side panel; a concept lists its papers, and a paper shows its notes.
-  Read-only: edits through `ResearchCommand` and exporting a ZIP back are
-  #2133 step 3. The listing is `kovan_core::library::Listing`, pinned to
+  ~~Read-only: edits through `ResearchCommand` and exporting a ZIP back are
+  #2133 step 3.~~ **CHANGED 2026-12-18 (#2133 step 3):** a concept or a
+  paper page lists its **mind-map links** (open the other end, or
+  **Remove**) and links it to another concept or paper (**Link to**,
+  searched by name). The edits go through `kovan_core::command::apply` with
+  the desktop's `ResearchCommand::Link`, into the tab's copy of the
+  library. **Export ZIP…** downloads the edited library
+  (`<name>-edited.zip`). Its manifest marks each file against the desktop
+  export it came from (`kovan_core::interop::edited_manifest`), so the
+  desktop's Import ZIP takes the edits with its three-way re-import. The listing is `kovan_core::library::Listing`, pinned to
   the desktop index by `kovan-notes`' test
   `a_zip_lists_the_same_concepts_and_papers_as_the_desktop`. Notes are
   shown as headings and wrapped text, not full Markdown.

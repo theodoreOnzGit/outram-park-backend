@@ -21,9 +21,12 @@ what is on screen.
 
 **Since 2026-12-17 (#2133)** it also has the research library page
 (`library`, `ui::LibraryView`): a library ZIP exported by desktop kovan,
-checked and listed by `kovan-core` (`archive`, `library`), read-only. The
-schema, ZIP format and listing rules live in `kovan-core`; never copy
-them here. Edits go through `ResearchCommand` (#2133 step 3).
+checked and listed by `kovan-core` (`archive`, `library`), ~~read-only~~
+and (CHANGED 2026-12-18, #2133 step 3) edited and exported. The
+schema, ZIP format, listing rules and export manifest live in `kovan-core`;
+never copy them here. Edits go through `ResearchCommand` and
+`kovan_core::command::apply`, never a writer of this crate's own:
+`library::OpenedLibrary::run` is the browser's adapter.
 
 ## Rules
 

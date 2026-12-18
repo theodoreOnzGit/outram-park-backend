@@ -412,6 +412,80 @@ pub fn plan_reimport(
     out
 }
 
+/// `secs` since 1970-01-01 UTC as `YYYY-MM-DDTHH:MM:SSZ`, the form a
+/// manifest's `exported_at` takes. Pure, so a browser (which has no system
+/// clock in Rust) passes `Date.now() / 1000`. The arithmetic is
+/// `kovan_notes::util::utc_now_iso8601`'s (Howard Hinnant's
+/// `civil_from_days`), ported here because kovan-notes is not wasm-clean.
+pub fn iso8601_utc(secs: u64) -> String {
+    let days = (secs / 86_400) as i64;
+    let tod = secs % 86_400;
+    let z = days + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + if m <= 2 { 1 } else { 0 };
+    format!("{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}Z", tod / 3600, (tod % 3600) / 60, tod % 60)
+}
+
+/// The manifest of a ZIP re-exported after edits (#2133 step 3, the web
+/// side of §5.1): `files` is everything the library holds now, `source` the
+/// manifest of the ZIP it was opened from, `exported_at` when this export
+/// is made. Pure: hashes are computed here, nothing is read.
+///
+/// Every file is measured against the **base**, the hash it had in the
+/// desktop export the edits started from, which survives any number of
+/// web export and reopen cycles:
+/// - a file at its base carries just `sha256` (it reads as unchanged);
+/// - a file that differs from its base carries `base_sha256`;
+/// - a file with no base (new since the desktop export) is `added`;
+/// - a file with a base that is gone is listed in `[[removed]]`; a file
+///   added and then removed again is not mentioned at all.
+///
+/// `source_commit`, the submodules and the corpus references are copied
+/// from `source`, so a desktop re-import three-ways against the right
+/// commit. Exporting an unedited library gives `source` back apart from
+/// `exported_at`.
+pub fn edited_manifest(source: &Manifest, files: &BTreeMap<String, Vec<u8>>, exported_at: &str) -> Manifest {
+    // The base of every path the source knows: `None` for one it added.
+    let mut bases: BTreeMap<&str, Option<&str>> = BTreeMap::new();
+    for f in &source.files {
+        bases.insert(&f.path, f.base());
+    }
+    for r in &source.removed {
+        bases.insert(&r.path, Some(&r.base_sha256));
+    }
+    let mut out = Vec::with_capacity(files.len());
+    for (path, bytes) in files {
+        let sha256 = sha256_hex(bytes);
+        let entry = match bases.get(path.as_str()) {
+            Some(Some(base)) if *base == sha256 => ManifestFile { path: path.clone(), sha256, base_sha256: None, added: false },
+            Some(Some(base)) => ManifestFile { path: path.clone(), sha256, base_sha256: Some((*base).to_string()), added: false },
+            Some(None) | None => ManifestFile { path: path.clone(), sha256, base_sha256: None, added: true },
+        };
+        out.push(entry);
+    }
+    let mut removed = Vec::new();
+    for (path, base) in &bases {
+        if let (Some(base), false) = (base, files.contains_key(*path)) {
+            removed.push(RemovedFile { path: (*path).to_string(), base_sha256: (*base).to_string() });
+        }
+    }
+    Manifest {
+        format: FORMAT,
+        exported_at: exported_at.to_string(),
+        source_commit: source.source_commit.clone(),
+        files: out,
+        removed,
+        submodules: source.submodules.clone(),
+        corpus_refs: source.corpus_refs.clone(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -539,4 +613,68 @@ mod tests {
             ]
         );
     }
+
+    /// Methodology (#2133 step 3): a desktop export edited on the web side
+    /// (one file changed, one added, one removed), re-exported, then
+    /// reopened and edited again. Pass: each file is marked against the
+    /// desktop export's hash, not the intermediate export's; a file
+    /// changed back to its base reads as unchanged; a file added then
+    /// removed is not mentioned; an unedited library gives the source
+    /// manifest back; and the desktop's three-way plan reads the result
+    /// as Take, Add and ConfirmDelete.
+    #[test]
+    fn an_edited_library_is_marked_against_the_desktop_export() {
+        let mut source = manifest(&[("kovan_root.toml", b"r"), ("a.md", b"A"), ("b.md", b"B"), ("c.md", b"C")]);
+        source.files.sort_by(|a, b| a.path.cmp(&b.path)); // as an export writes it
+        let mut files: BTreeMap<String, Vec<u8>> =
+            [("kovan_root.toml", b"r"), ("a.md", b"A"), ("b.md", b"B"), ("c.md", b"C")].iter().map(|(p, b)| ((*p).into(), b.to_vec())).collect();
+        let same = edited_manifest(&source, &files, &source.exported_at);
+        assert_eq!(same, source, "nothing edited: the source manifest");
+
+        files.insert("a.md".into(), b"A2".to_vec());
+        files.insert("new.md".into(), b"N".to_vec());
+        files.remove("c.md");
+        let first = edited_manifest(&source, &files, "2026-12-18T00:00:00Z");
+        verify(&first, &files).unwrap();
+        let a = first.files.iter().find(|f| f.path == "a.md").unwrap();
+        assert_eq!((a.base_sha256.as_deref(), a.added), (Some(sha256_hex(b"A").as_str()), false));
+        assert!(first.files.iter().find(|f| f.path == "new.md").unwrap().added);
+        assert_eq!(first.removed, vec![RemovedFile { path: "c.md".into(), base_sha256: sha256_hex(b"C") }]);
+        assert_eq!((first.source_commit.clone(), first.submodules.clone(), first.corpus_refs.clone()), (source.source_commit.clone(), source.submodules.clone(), source.corpus_refs.clone()));
+
+        // Reopened and edited again: still measured against the desktop's.
+        files.insert("a.md".into(), b"A3".to_vec());
+        files.insert("b.md".into(), b"B2".to_vec());
+        files.insert("b.md".into(), b"B".to_vec()); // changed back
+        files.remove("new.md");
+        let second = edited_manifest(&first, &files, "2026-12-18T01:00:00Z");
+        let a = second.files.iter().find(|f| f.path == "a.md").unwrap();
+        assert_eq!(a.base_sha256.as_deref(), Some(sha256_hex(b"A").as_str()));
+        assert_eq!(second.files.iter().find(|f| f.path == "b.md").unwrap().base_sha256, None, "back at its base");
+        assert!(second.files.iter().all(|f| f.path != "new.md") && second.removed.iter().all(|r| r.path != "new.md"), "added then removed: not mentioned");
+        assert_eq!(second.removed.len(), 1);
+
+        // The desktop, unchanged since its export, reads it as intended.
+        let desktop: BTreeMap<String, Vec<u8>> =
+            [("kovan_root.toml", b"r"), ("a.md", b"A"), ("b.md", b"B"), ("c.md", b"C")].iter().map(|(p, b)| ((*p).into(), b.to_vec())).collect();
+        files.insert("new.md".into(), b"N".to_vec());
+        let third = edited_manifest(&second, &files, "2026-12-18T02:00:00Z");
+        let plan = plan_reimport(&third, &files, &desktop);
+        let of = |p: &str| plan.iter().find(|(q, _)| q == p).map(|(_, d)| d.clone());
+        assert_eq!(of("a.md"), Some(Decision::Take));
+        assert_eq!(of("b.md"), Some(Decision::Same));
+        assert_eq!(of("new.md"), Some(Decision::Add));
+        assert_eq!(of("c.md"), Some(Decision::ConfirmDelete));
+    }
+
+
+    /// Methodology: known instants, from the epoch, a leap day and a time
+    /// late in the day. Pass: the ISO 8601 strings `date -u` gives.
+    #[test]
+    fn export_times_read_as_iso8601() {
+        assert_eq!(iso8601_utc(0), "1970-01-01T00:00:00Z");
+        assert_eq!(iso8601_utc(951_782_400), "2000-02-29T00:00:00Z");
+        assert_eq!(iso8601_utc(1_797_551_999), "2026-12-17T23:59:59Z");
+    }
+
 }
