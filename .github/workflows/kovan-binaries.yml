@@ -24,10 +24,17 @@
 # - `tag` left EMPTY: the chosen branch is built and the archives are kept 30
 #   days as ARTIFACTS of the run (the run's page, "Artifacts"; signed-in
 #   download).
-# - `tag` SET to an existing tag (e.g. `v0.0.7`): that tag's commit is built,
+# - `tag` SET to an existing tag (e.g. `v0.0.8`): that tag's commit is built,
 #   and the archives plus SHA256SUMS.txt are attached to the tag's GitHub
-#   RELEASE, which is created if it does not exist. Public, does not expire.
-#   The tag itself must already exist (push it first, e.g. from Termux).
+#   RELEASE. The tag itself must already exist (push it first, e.g. from
+#   Termux).
+#
+#   RUN IT BEFORE PUBLISHING THE RELEASE. This repository has GitHub's
+#   immutable releases on: a published release takes no new files (v0.0.7,
+#   run 50212973047, HTTP 422). With no release for the tag, the workflow
+#   creates a DRAFT and uploads into it; with a draft, it uploads into that.
+#   You then edit the title and notes and press Publish. A tag whose release
+#   is already published is refused at the start, before anything builds.
 #
 # ── What is built ────────────────────────────────────────────────────────────
 #
@@ -66,8 +73,33 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # With a tag, refuse BEFORE the 30-minute builds if the tag's release is
+  # already published: this repository has GitHub's immutable releases on,
+  # so a published release takes no new files (run 50212973047, v0.0.7:
+  # "HTTP 422: Cannot upload assets to an immutable release").
+  check:
+    name: check the release can take files
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - name: The tag exists; its release is absent or a draft
+        run: |
+          if [ -z "$TAG" ]; then echo "No tag: artifacts only."; exit 0; fi
+          if ! gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" > /dev/null 2>&1; then
+            echo "::error::Tag $TAG does not exist. Push it first."; exit 1
+          fi
+          draft=$(gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null || echo none)
+          case "$draft" in
+            none)  echo "No release for $TAG yet: one will be created as a draft." ;;
+            true)  echo "Release $TAG is a draft: the files will be added to it." ;;
+            *)     echo "::error::Release $TAG is already published, and published releases here are immutable: no files can be added. Run this before publishing (with no release, or a draft one)."; exit 1 ;;
+          esac
+
   build:
     name: build / ${{ matrix.platform }}
+    needs: check
     runs-on: ${{ matrix.os }}
     timeout-minutes: 120
     strategy:
@@ -151,10 +183,12 @@ jobs:
       - name: Checksums
         working-directory: dist
         run: sha256sum * | tee SHA256SUMS.txt
-      - name: Create the release if needed, then upload
+      # A new release is created as a DRAFT and left one: you edit its title
+      # and notes and press Publish, and it locks with the binaries in it.
+      - name: Create the draft release if needed, then upload
         run: |
           if ! gh release view "$TAG" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --verify-tag \
+            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --verify-tag --draft \
               --title "$TAG" \
               --notes "kovan binaries for Linux (x86-64), Windows (x86-64) and macOS (Apple silicon), built by the kovan binaries workflow from $TAG. Research, education and V&V use only (RESPONSIBLE_USE.md). The macOS build is not notarised: run xattr -dr com.apple.quarantine on the unpacked folder."
           fi

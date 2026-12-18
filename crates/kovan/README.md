@@ -228,7 +228,9 @@ nodes" toggle (the model's `corpus::has_literature` /
 silicon. Start it from Actions → "kovan binaries" → "Run workflow", or
 `gh workflow run kovan-binaries.yml --ref develop` (artifacts of the run,
 kept 30 days) or `gh workflow run kovan-binaries.yml --ref main -f
-tag=v0.0.7` (attached to that tag's GitHub Release). The macOS build is not
+tag=v0.0.8` (attached to that tag's GitHub Release, which must not be
+published yet: releases here are immutable, so the workflow makes a draft
+and you publish it; see the root README). The macOS build is not
 notarised: run `xattr -dr com.apple.quarantine <folder>` once.
 
 From source:

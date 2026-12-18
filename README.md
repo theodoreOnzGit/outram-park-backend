@@ -510,17 +510,30 @@ When the run finishes, open it (Actions → "kovan binaries" → the run) and
 download the archives under **Artifacts**. GitHub keeps them for 30 days,
 and you must be signed in to download them.
 
-**2. Attach them to a release.**
+**2. Attach them to a release, before you publish it.**
 
-Push the tag first (for example from Termux), then:
+This repository has GitHub's immutable releases on: once a release is
+published, no files can be added to it. So attach the binaries first, and
+publish afterwards.
 
-```bash
-gh workflow run kovan-binaries.yml --ref main -f tag=v0.0.7
-```
+1. Push the tag (for example from Termux), but do not publish a release yet.
+   A draft release is fine.
+2. Run:
 
-This builds the tagged commit. It attaches the three archives and
-`SHA256SUMS.txt` to that tag's GitHub Release, and creates the release if
-there is none. Release downloads are public and do not expire.
+   ```bash
+   gh workflow run kovan-binaries.yml --ref main -f tag=v0.0.8
+   ```
+
+   This builds the tagged commit. It attaches the three archives and
+   `SHA256SUMS.txt` to that tag's release. If the tag has no release yet, it
+   creates one as a **draft**.
+3. On GitHub, open the draft release, edit its title and notes, and press
+   **Publish release**. It then locks with the binaries in it, and anyone can
+   download them.
+
+If the tag's release is already published, the workflow stops at its first
+step and says why, before building anything. v0.0.7 is such a release: its
+binaries are only on run 50212973047's Artifacts page, until 2027-01-17.
 
 **3. From the website.** Go to Actions → "kovan binaries" → **Run workflow**.
 Pick the branch under "Use workflow from", and type a tag if you want a
