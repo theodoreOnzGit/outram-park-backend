@@ -99,17 +99,12 @@
 // Reads OpenFOAM case files: `std` only (gh:#1633).
 #![cfg(feature = "std")]
 use petir::mathf::RealMath;
-use outram_foam_appbuilder_lib::io::control_dict::{ControlDict, StartControl, StopControl};
-use outram_foam_appbuilder_lib::io::field_reader::{
-    read_vol_scalar_field_full, read_vol_vector_field, read_vol_vector_field_full,
-};
-use outram_foam_appbuilder_lib::io::fv_schemes::FvSchemes;
-use outram_foam_appbuilder_lib::io::fv_solution::FvSolution;
+use outram_foam_appbuilder_lib::io::field_reader::read_vol_vector_field;
 use outram_foam_appbuilder_lib::io::poly_mesh::read_poly_mesh;
+use outram_foam_appbuilder_lib::cases::lid_driven_cavity as cavity;
 use outram_foam_appbuilder_lib::solvers::pimple_foam::{PimpleFoam, PressureSolver};
-use outram_foam_basic_lib::prelude::{Vector3, VolScalarField};
+use outram_foam_basic_lib::prelude::Vector3;
 use std::path::Path;
-use std::sync::Arc;
 
 const CASE_DIR: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -121,22 +116,11 @@ const CASE_DIR: &str = concat!(
 // convertToMeters 0.1; Re = U_LID * L / NU = 1.0 * 0.1 / 0.01 = 10.
 // The Ghia 1982 data in this file is for Re=100 (L=1 m, nu=0.01) — to use it
 // the case must be re-run with L=1 m or NU=0.001 m²/s.
-const U_LID: f64 = 1.0;
-const L: f64 = 0.1; // cavity side length in metres
-const DEPTH: f64 = 0.01; // z-extent of the 2D slice in metres
-                         // Kinematic viscosity from OpenFOAM transportProperties (Re = 10 at L=0.1 m)
-const NU: f64 = 0.01;
+use cavity::{DEPTH, L, NU, U_LID};
 
 // ── Ghia 1982 reference data, Re = 100, vertical centreline U_x ──────────────
 // y/L positions (17 points) and corresponding U_x / U_lid
-const GHIA_Y: [f64; 17] = [
-    0.0000, 0.0547, 0.0625, 0.0703, 0.1016, 0.1719, 0.2813, 0.4531, 0.5000, 0.6172, 0.7344, 0.8516,
-    0.9531, 0.9609, 0.9688, 0.9766, 1.0000,
-];
-const GHIA_UX: [f64; 17] = [
-    0.00000, -0.03717, -0.04192, -0.04775, -0.06434, -0.10150, -0.15662, -0.21090, -0.20581,
-    -0.13641, 0.00332, 0.23151, 0.68717, 0.73722, 0.78871, 0.84123, 1.00000,
-];
+use cavity::{GHIA_UX, GHIA_Y};
 
 fn case_dir() -> &'static Path {
     Path::new(CASE_DIR)
@@ -198,99 +182,25 @@ fn build_cavity_solver() -> PimpleFoam {
     build_cavity_solver_custom(NU, 0.5, 5e-3)
 }
 
-/// Build a cavity PimpleFoam solver with an explicit viscosity, run time and
-/// time step. The mesh and 0/ fields are always those shipped in the case.
+/// The shipped-mesh solver, from the shared `cases::lid_driven_cavity` (gh:#2085).
 fn build_cavity_solver_custom(nu: f64, end_time: f64, dt: f64) -> PimpleFoam {
-    let pm_dir = case_dir().join("constant").join("polyMesh");
-    let mesh = read_poly_mesh(&pm_dir).expect("read_poly_mesh failed");
-
-    // dt = 5e-3 — the same step icoFoam uses for this case (Co ≈ 0.85). This is
-    // now possible because the solver includes the `fvc::ddtCorr` Rhie–Chow flux
-    // correction; without it the stability limit is Co ≈ 0.1.
-    let control = ControlDict {
-        start: StartControl::StartTime(0.0),
-        stop: StopControl::EndTime(end_time),
-        delta_t: dt,
-        ..ControlDict::default()
-    };
-    let schemes = FvSchemes::default();
-    let mut solution = FvSolution::default();
-    solution.pimple.n_outer_correctors = 1; // pure PISO ≡ icoFoam
-    solution.pimple.n_correctors = 2;
-
-    let mut solver = PimpleFoam::new(mesh.clone(), control, schemes, solution);
-    solver.u = read_vol_vector_field_full(&case_dir().join("0").join("U"), &mesh)
-        .expect("read 0/U failed");
-    solver.p = read_vol_scalar_field_full(&case_dir().join("0").join("p"), &mesh)
-        .expect("read 0/p failed");
-    solver.nu = VolScalarField::uniform("nu", mesh, nu);
-    solver
-}
-
-/// Build a cavity PimpleFoam solver on the **41×41 refined mesh**
-/// (`constant_fine_mesh/polyMesh`, 1681 cells) instead of the shipped 20×20
-/// mesh. The `0/U` and `0/p` fields are uniform with patch-based BCs, so the
-/// same field files apply to either mesh — the reader sizes the boundary fields
-/// from the loaded mesh's patches.
-fn build_cavity_solver_fine(nu: f64, end_time: f64, dt: f64) -> PimpleFoam {
-    let pm_dir = case_dir().join("constant_fine_mesh").join("polyMesh");
-    let mesh = read_poly_mesh(&pm_dir).expect("read_poly_mesh (fine) failed");
-
-    let control = ControlDict {
-        start: StartControl::StartTime(0.0),
-        stop: StopControl::EndTime(end_time),
-        delta_t: dt,
-        ..ControlDict::default()
-    };
-    let schemes = FvSchemes::default();
-    let mut solution = FvSolution::default();
-    solution.pimple.n_outer_correctors = 1; // pure PISO ≡ icoFoam
-    solution.pimple.n_correctors = 2;
-
-    let mut solver = PimpleFoam::new(mesh.clone(), control, schemes, solution);
-    solver.u = read_vol_vector_field_full(&case_dir().join("0").join("U"), &mesh)
-        .expect("read 0/U failed");
-    solver.p = read_vol_scalar_field_full(&case_dir().join("0").join("p"), &mesh)
-        .expect("read 0/p failed");
-    solver.nu = VolScalarField::uniform("nu", mesh, nu);
-    solver
-}
-
-/// Extract the U_x profile along the vertical centreline (x = L/2) of an
-/// `nx`×`nx` cavity, returned as `(y/L, U_x/U_lid)` pairs sorted by `y/L`.
-///
-/// For an even `nx` the centreline falls between the two central columns of
-/// cell centres (e.g. x = 0.0475 and 0.0525 on the 20×20 mesh), so the two
-/// straddling cells in each row are averaged (linear interpolation to x = 0.05).
-/// For an odd `nx` (e.g. the 41×41 fine mesh) a single column of cell centres
-/// lies exactly on x = 0.05 and is taken directly. The `dx * 0.9` selection
-/// band captures the straddling pair when even and only the exact column when
-/// odd. Operates on raw slices so it can sample both the solver field and a
-/// reference field (`u_ref`).
-fn centreline_ux_profile_n(centres: &[Vector3], u: &[Vector3], nx: usize) -> Vec<(f64, f64)> {
-    let dx = L / nx as f64; // cell width
-    let x_mid = L / 2.0;
-
-    // Group the central column(s) by y, averaging U_x per row.
-    let mut rows: Vec<(f64, f64, usize)> = Vec::new(); // (y, sum Ux, count)
-    for (c, centre) in centres.iter().enumerate() {
-        if (centre.x - x_mid).abs() < dx * 0.9 {
-            let y = centre.y;
-            if let Some(r) = rows
-                .iter_mut()
-                .find(|(ry, _, _)| (ry - &y).abs() < dx * 0.25)
-            {
-                r.1 += u[c].x;
-                r.2 += 1;
-            } else {
-                rows.push((y, u[c].x, 1));
-            }
-        }
+    match cavity::build_solver_shipped(case_dir(), nu, end_time, dt) {
+        Ok(s) => s,
+        Err(e) => panic!("{e}"),
     }
-    rows.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
-    rows.into_iter()
-        .map(|(y, sum, n)| (y / L, sum / n as f64 / U_LID))
-        .collect()
+}
+
+/// The 41×41 solver, from the shared `cases::lid_driven_cavity` (gh:#2085).
+fn build_cavity_solver_fine(nu: f64, end_time: f64, dt: f64) -> PimpleFoam {
+    match cavity::build_solver_fine(case_dir(), nu, end_time, dt) {
+        Ok(s) => s,
+        Err(e) => panic!("{e}"),
+    }
+}
+
+/// The centreline profile, from the shared `cases::lid_driven_cavity` (gh:#2085).
+fn centreline_ux_profile_n(centres: &[Vector3], u: &[Vector3], nx: usize) -> Vec<(f64, f64)> {
+    cavity::centreline_ux_profile_n(centres, u, nx)
 }
 
 /// Centreline U_x profile for the shipped 20×20 cavity mesh.
@@ -298,35 +208,9 @@ fn centreline_ux_profile(centres: &[Vector3], u: &[Vector3]) -> Vec<(f64, f64)> 
     centreline_ux_profile_n(centres, u, 20)
 }
 
-/// Linear interpolation of `U_x/U_lid` at a target `y/L` from a sorted profile,
-/// with the no-slip wall (y/L = 0 → 0) and moving lid (y/L = 1 → 1) as exact
-/// endpoints outside the cell-centre range.
+/// From the shared `cases::lid_driven_cavity` (gh:#2085).
 fn interp_ux(profile: &[(f64, f64)], y_over_l: f64) -> f64 {
-    if y_over_l <= 0.0 {
-        return 0.0; // bottom wall
-    }
-    if y_over_l >= 1.0 {
-        return 1.0; // moving lid
-    }
-    // Anchor the ends with the physical wall/lid values so points below the
-    // first cell centre or above the last interpolate against the true BC.
-    let lo = (0.0, 0.0);
-    let hi = (1.0, 1.0);
-    let mut left = lo;
-    let mut right = hi;
-    for &(y, ux) in profile {
-        if y <= y_over_l && y >= left.0 {
-            left = (y, ux);
-        }
-        if y >= y_over_l && y <= right.0 {
-            right = (y, ux);
-        }
-    }
-    if (right.0 - left.0).abs() < 1e-12 {
-        return left.1;
-    }
-    let t = (y_over_l - left.0) / (right.0 - left.0);
-    left.1 + t * (right.1 - left.1)
+    cavity::interp_ux(profile, y_over_l)
 }
 
 /// Field comparison: pimpleFoam (nOuterCorrectors=1) vs icoFoam reference.
@@ -708,113 +592,15 @@ fn cavity_pressure_solver_comparison_fine_mesh() {
 
 // ── Grid-convergence study: 20 → 40 → 80, constant refinement ratio r = 2 ─────
 
-/// The shipped `system/blockMeshDict` with only the cell count changed, so an
-/// `n`×`n`×1 cavity is geometrically identical to the tutorial case (0.1 m
-/// square, 0.01 m deep, `movingWall` / `fixedWalls` / `frontAndBack`) in every
-/// respect except resolution.
-///
-/// Substituting into the real dict rather than emitting a fresh one is
-/// deliberate: it makes it impossible for the refined meshes to drift from the
-/// shipped one in scale, vertex order, patch naming or patch type, any of which
-/// would silently contaminate a convergence study.
-fn cavity_block_mesh_dict(n: usize) -> String {
-    let path = case_dir().join("system").join("blockMeshDict");
-    let src = std::fs::read_to_string(&path)
-        .unwrap_or_else(|e| panic!("read {} failed: {e}", path.display()));
-    assert!(
-        src.contains("(20 20 1)"),
-        "blockMeshDict no longer declares `(20 20 1)`; the grid-convergence \
-         substitution in cavity_block_mesh_dict is stale"
-    );
-    src.replace("(20 20 1)", &format!("({n} {n} 1)"))
-}
-
-/// Build a cavity solver on an `n`×`n` mesh generated in-process by this
-/// project's own `blockMesh` (`outram_foam_mesh::block_mesh`), rather than from
-/// a committed `polyMesh` directory. The `0/U` and `0/p` fields are uniform
-/// with patch-based boundary conditions, so the same field files apply at any
-/// resolution — the reader sizes the boundary fields from the mesh's patches.
-fn build_cavity_solver_grid(n: usize, nu: f64, end_time: f64, dt: f64) -> PimpleFoam {
-    let poly = outram_foam_mesh::block_mesh::block_mesh(&cavity_block_mesh_dict(n))
-        .unwrap_or_else(|e| panic!("blockMesh failed for {n}×{n}: {e}"));
-    let mesh = Arc::new(
-        poly.to_fv_mesh()
-            .unwrap_or_else(|e| panic!("to_fv_mesh failed for {n}×{n}: {e}")),
-    );
-    assert_eq!(
-        mesh.n_cells,
-        n * n,
-        "generated {n}×{n} mesh has {} cells, expected {}",
-        mesh.n_cells,
-        n * n
-    );
-
-    let control = ControlDict {
-        start: StartControl::StartTime(0.0),
-        stop: StopControl::EndTime(end_time),
-        delta_t: dt,
-        ..ControlDict::default()
-    };
-    let schemes = FvSchemes::default();
-    let mut solution = FvSolution::default();
-    solution.pimple.n_outer_correctors = 1; // pure PISO ≡ icoFoam
-    solution.pimple.n_correctors = 2;
-
-    let mut solver = PimpleFoam::new(mesh.clone(), control, schemes, solution);
-    solver.u = read_vol_vector_field_full(&case_dir().join("0").join("U"), &mesh)
-        .expect("read 0/U failed");
-    solver.p = read_vol_scalar_field_full(&case_dir().join("0").join("p"), &mesh)
-        .expect("read 0/p failed");
-    solver.nu = VolScalarField::uniform("nu", mesh, nu);
-    solver
-}
-
-/// Run the Re = 100 cavity to steady state on an `n`×`n` mesh and return
-/// `(centreline profile, max|err| vs Ghia, RMS err vs Ghia)`.
-///
-/// `dt` is set per grid to hold the Courant number at `CO_TARGET`, so the
-/// temporal resolution refines with the spatial one and the measured order is
-/// not polluted by a fixed time step becoming relatively coarser.
+/// One grid of the Re = 100 study, from the shared `cases::lid_driven_cavity`
+/// (gh:#2085), with its CSV written here: `(profile, max|err|, RMS)` vs Ghia.
 fn run_cavity_grid(n: usize) -> (Vec<(f64, f64)>, f64, f64) {
-    const NU_RE100: f64 = 1e-3; // Re = U_LID·L/ν = 1·0.1/1e-3 = 100
-    const END_TIME: f64 = 12.0; // ≈120 lid transits — well into steady state
-    const CO_TARGET: f64 = 0.8;
-
-    let dx = L / n as f64;
-    let dt = CO_TARGET * dx / U_LID;
-    let mut solver = build_cavity_solver_grid(n, NU_RE100, END_TIME, dt);
-    solver.run().unwrap_or_else(|e| panic!("{n}×{n} run failed: {e}"));
-
-    let n_nonfinite = solver
-        .u
-        .internal
-        .as_slice()
-        .iter()
-        .filter(|v| !(v.x.is_finite() && v.y.is_finite() && v.z.is_finite()))
-        .count();
-    assert_eq!(
-        n_nonfinite, 0,
-        "{n}×{n} solver produced {n_nonfinite} non-finite cells (diverged)"
-    );
-
-    let profile = centreline_ux_profile_n(&solver.mesh.cell_centres, solver.u.internal.as_slice(), n);
-
-    let mut max_abs_err = 0.0_f64;
-    let mut sum_sq = 0.0_f64;
-    let mut csv = String::from("y_over_L,ghia_ux,rust_ux,abs_err\n");
-    for (y, ux_ref) in GHIA_Y.iter().zip(GHIA_UX.iter()) {
-        let ux = interp_ux(&profile, *y);
-        let err = (ux - ux_ref).abs();
-        max_abs_err = max_abs_err.max(err);
-        sum_sq += err * err;
-        csv.push_str(&format!("{y:.4},{ux_ref:+.5},{ux:+.5},{err:.5}\n"));
-    }
-    let rms_err = (sum_sq / GHIA_UX.len() as f64).sqrt();
-    write_vandv_csv(
-        &format!("cavity_ghia_re100_grid_{n:03}.csv"),
-        &csv,
-    );
-    (profile, max_abs_err, rms_err)
+    let run = match cavity::run_grid(case_dir(), n) {
+        Ok(r) => r,
+        Err(e) => panic!("{e}"),
+    };
+    write_vandv_csv(&format!("cavity_ghia_re100_grid_{n:03}.csv"), &run.csv);
+    (run.profile, run.max_abs_err, run.rms_err)
 }
 
 /// Grid-convergence (Richardson / Roache GCI) study of the cavity at Re = 100.

@@ -222,43 +222,14 @@ pub fn reconstruct_pos_neg_vector(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::mesh::fv_mesh::{BoundaryPatch, FvMeshBuilder, PatchKind};
-    use crate::primitives::Vector3;
+    
+    
     use alloc::sync::Arc;
 
     // 3-cell 1-D mesh, dx = 1, cells centred at 0.5, 1.5, 2.5.
     fn line_mesh() -> Arc<crate::mesh::fv_mesh::FvMesh> {
-        Arc::new(
-            FvMeshBuilder::new()
-                .n_cells(3)
-                .n_internal_faces(2)
-                .owner(vec![0, 1, 0, 2])
-                .neighbour(vec![1, 2])
-                .patches(vec![
-                    BoundaryPatch::new("left", 2, 1, PatchKind::Patch),
-                    BoundaryPatch::new("right", 3, 1, PatchKind::Patch),
-                ])
-                .cell_volumes(vec![1.0, 1.0, 1.0])
-                .cell_centres(vec![
-                    Vector3::new(0.5, 0.0, 0.0),
-                    Vector3::new(1.5, 0.0, 0.0),
-                    Vector3::new(2.5, 0.0, 0.0),
-                ])
-                .face_area_vectors(vec![
-                    Vector3::new(1.0, 0.0, 0.0),
-                    Vector3::new(1.0, 0.0, 0.0),
-                    Vector3::new(-1.0, 0.0, 0.0),
-                    Vector3::new(1.0, 0.0, 0.0),
-                ])
-                .face_centres(vec![
-                    Vector3::new(1.0, 0.0, 0.0),
-                    Vector3::new(2.0, 0.0, 0.0),
-                    Vector3::new(0.0, 0.0, 0.0),
-                    Vector3::new(3.0, 0.0, 0.0),
-                ])
-                .build()
-                .unwrap(),
-        )
+        // The shared fixture (gh:#2085); identical to the hand-built copy it replaced.
+        crate::test_support::line_mesh(3, crate::test_support::LineEnd::patch("left"), crate::test_support::LineEnd::patch("right"), 1.0)
     }
 
     #[test]

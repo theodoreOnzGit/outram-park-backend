@@ -560,34 +560,16 @@ impl TurbulenceModel for SpalartAllmaras {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use outram_foam_basic_lib::prelude::{BoundaryPatch, FvMeshBuilder};
+    
 
-    fn vx(x: f64) -> Vector3 {
-        Vector3::new(x, 0.0, 0.0)
-    }
     fn vy(y: f64) -> Vector3 {
         Vector3::new(0.0, y, 0.0)
     }
 
     // 3 cells along x (centres 0.5, 1.5, 2.5); the left patch (x = 0) is a Wall.
     fn line_mesh_with_wall() -> Arc<FvMesh> {
-        Arc::new(
-            FvMeshBuilder::new()
-                .n_cells(3)
-                .n_internal_faces(2)
-                .owner(vec![0, 1, 0, 2])
-                .neighbour(vec![1, 2])
-                .patches(vec![
-                    BoundaryPatch::new("wall", 2, 1, PatchKind::Wall),
-                    BoundaryPatch::new("top", 3, 1, PatchKind::Patch),
-                ])
-                .cell_volumes(vec![1.0, 1.0, 1.0])
-                .cell_centres(vec![vx(0.5), vx(1.5), vx(2.5)])
-                .face_area_vectors(vec![vx(1.0), vx(1.0), vx(-1.0), vx(1.0)])
-                .face_centres(vec![vx(1.0), vx(2.0), vx(0.0), vx(3.0)])
-                .build()
-                .unwrap(),
-        )
+        // The shared fixture (gh:#2085); identical to the hand-built copy it replaced.
+        outram_foam_basic_lib::test_support::line_mesh(3, outram_foam_basic_lib::test_support::LineEnd::wall("wall"), outram_foam_basic_lib::test_support::LineEnd::patch("top"), 1.0)
     }
 
     /// V&V — auxiliary-function verification (χ, fv1, fv2).

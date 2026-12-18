@@ -233,7 +233,7 @@ pub fn van_driest_delta(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use outram_foam_basic_lib::prelude::{BoundaryPatch, FvMeshBuilder};
+    
     use alloc::sync::Arc;
 
     fn vx(x: f64) -> Vector3 {
@@ -241,23 +241,8 @@ mod tests {
     }
 
     fn line_mesh() -> Arc<FvMesh> {
-        Arc::new(
-            FvMeshBuilder::new()
-                .n_cells(3)
-                .n_internal_faces(2)
-                .owner(vec![0, 1, 0, 2])
-                .neighbour(vec![1, 2])
-                .patches(vec![
-                    BoundaryPatch::new("left", 2, 1, PatchKind::Wall),
-                    BoundaryPatch::new("right", 3, 1, PatchKind::Patch),
-                ])
-                .cell_volumes(vec![1.0, 1.0, 1.0])
-                .cell_centres(vec![vx(0.5), vx(1.5), vx(2.5)])
-                .face_area_vectors(vec![vx(1.0), vx(1.0), vx(-1.0), vx(1.0)])
-                .face_centres(vec![vx(1.0), vx(2.0), vx(0.0), vx(3.0)])
-                .build()
-                .unwrap(),
-        )
+        // The shared fixture (gh:#2085); identical to the hand-built copy it replaced.
+        outram_foam_basic_lib::test_support::line_mesh(3, outram_foam_basic_lib::test_support::LineEnd::wall("left"), outram_foam_basic_lib::test_support::LineEnd::patch("right"), 1.0)
     }
 
     /// Each cell is 1 wide, so `|n . (Cf - C)| = 0.5` for every face: `hmax = 2 * 0.5 = 1`; the

@@ -788,23 +788,8 @@ mod tests {
     /// Face 0..2 internal (owner i, neighbour i+1); face 3 = inlet at x=0
     /// (outward normal −x); face 4 = outlet at x=4 (outward normal +x).
     fn line_mesh_4() -> Arc<FvMesh> {
-        Arc::new(
-            FvMeshBuilder::new()
-                .n_cells(4)
-                .n_internal_faces(3)
-                .owner(vec![0, 1, 2, 0, 3])
-                .neighbour(vec![1, 2, 3])
-                .patches(vec![
-                    BoundaryPatch::new("inlet", 3, 1, PatchKind::Patch),
-                    BoundaryPatch::new("outlet", 4, 1, PatchKind::Patch),
-                ])
-                .cell_volumes(vec![1.0, 1.0, 1.0, 1.0])
-                .cell_centres(vec![vx(0.5), vx(1.5), vx(2.5), vx(3.5)])
-                .face_area_vectors(vec![vx(1.0), vx(1.0), vx(1.0), vx(-1.0), vx(1.0)])
-                .face_centres(vec![vx(1.0), vx(2.0), vx(3.0), vx(0.0), vx(4.0)])
-                .build()
-                .unwrap(),
-        )
+        // The shared fixture (gh:#2085); identical to the hand-built copy it replaced.
+        outram_foam_basic_lib::test_support::line_mesh(4, outram_foam_basic_lib::test_support::LineEnd::patch("inlet"), outram_foam_basic_lib::test_support::LineEnd::patch("outlet"), 1.0)
     }
 
     /// Build a prescribed uniform-`U0` mixture flux on `line_mesh_4`:

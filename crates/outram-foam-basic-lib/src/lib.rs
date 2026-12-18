@@ -140,6 +140,8 @@ pub mod steady_conduction;
 /// Layer 1h — specie-level thermophysics: equations of state, thermo, and
 /// transport models.
 pub mod thermophysics;
+/// Small meshes for tests, shared by the outram-foam crates (gh:#2085).
+pub mod test_support;
 
 /// this part is extension in Rust
 /// Now under here, I want to expose the openfoam primitives to something
