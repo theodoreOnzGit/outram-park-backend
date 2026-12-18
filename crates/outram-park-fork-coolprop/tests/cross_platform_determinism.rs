@@ -130,6 +130,11 @@ impl Fnv {
 }
 
 /// Native golden hashes, `(sub-hash name, value count, hash)`.
+/// **2026-12-18 (gh:#1362):** `n2arr_pimple_*` regenerated (13 of 16; `p_1`, `rho_1`, `U_1`
+/// unchanged): `outram-foam-basic-lib`'s
+/// `gauss_seidel` became upstream's smoothSolver/GaussSeidel (`psii /= diag`); worst
+/// 3.7e-15 relative on p, he, rho after 200 steps (rounding). Recorded in
+/// `verification_and_validation/determinism_golden_moves.md`.
 /// x86_64-unknown-linux-gnu, release, 2026-10-16. Recorded pre-migration and
 /// re-measured unchanged after stage S3 (see the module docs).
 const GOLDEN: &[(&str, usize, u64)] = &[
@@ -161,21 +166,21 @@ const GOLDEN: &[(&str, usize, u64)] = &[
     ("n2_mu", 576, 0xed714122666e0ff9),
     ("n2_lambda", 576, 0x04250425065a4e64),
     ("n2arr_pimple_p_1", 10, 0x7c50d8200128cc80),
-    ("n2arr_pimple_he_1", 10, 0xc4eea40de0341f61),
+    ("n2arr_pimple_he_1", 10, 0x584d257c77e2a429),
     ("n2arr_pimple_rho_1", 10, 0x55b0f68131619c9e),
     ("n2arr_pimple_U_1", 30, 0x252ede2f3e3d5ebe),
-    ("n2arr_pimple_p_10", 10, 0x8c471e8fbb6501c0),
-    ("n2arr_pimple_he_10", 10, 0x7b2a7abc59856343),
-    ("n2arr_pimple_rho_10", 10, 0x2da3069e612f856e),
-    ("n2arr_pimple_U_10", 30, 0x32fc950f398eb971),
-    ("n2arr_pimple_p_50", 10, 0xd48c276a7fd157ce),
-    ("n2arr_pimple_he_50", 10, 0x8a4cb0874094000b),
-    ("n2arr_pimple_rho_50", 10, 0x4ac234ddf9cab513),
-    ("n2arr_pimple_U_50", 30, 0x44f9237942ec31ec),
-    ("n2arr_pimple_p_200", 10, 0xd3f55629983357d8),
-    ("n2arr_pimple_he_200", 10, 0x53e4b04c20b48016),
-    ("n2arr_pimple_rho_200", 10, 0x2d5f8d028bbc0075),
-    ("n2arr_pimple_U_200", 30, 0xd3e359a0e51d4223),
+    ("n2arr_pimple_p_10", 10, 0xdca0b49b045e37b9),
+    ("n2arr_pimple_he_10", 10, 0x565b3623787fbbc9),
+    ("n2arr_pimple_rho_10", 10, 0xdb93add14d2e8796),
+    ("n2arr_pimple_U_10", 30, 0xa49bff4720ae96e4),
+    ("n2arr_pimple_p_50", 10, 0xfd2891936b0baa4d),
+    ("n2arr_pimple_he_50", 10, 0xd1383db63161e6cc),
+    ("n2arr_pimple_rho_50", 10, 0xb5fe131b258db09c),
+    ("n2arr_pimple_U_50", 30, 0xae1afe8dcc49dc21),
+    ("n2arr_pimple_p_200", 10, 0xed308b4a199916f4),
+    ("n2arr_pimple_he_200", 10, 0xd2c4b219d2efa3f3),
+    ("n2arr_pimple_rho_200", 10, 0x1796e2c49f113d47),
+    ("n2arr_pimple_U_200", 30, 0x26bd81e44d0d0877),
     // GOLDEN-TABLE-END
 ];
 

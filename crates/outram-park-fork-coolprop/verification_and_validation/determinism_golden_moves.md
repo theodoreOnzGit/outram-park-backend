@@ -6,6 +6,39 @@ on x86_64-unknown-linux-gnu (release). Its rule is that a golden may move
 including a migration that was expected to move them and did not. It is the
 twin of `crates/tampines-steam-tables/verification_and_validation/determinism_golden_moves.md`.
 
+## 2026-12-18: Part C `n2arr_pimple_*`, 13 of 16 MOVED (gh:#1362, Gauss-Seidel default is upstream's)
+
+**Cause.** On 2026-12-18 `outram-foam-basic-lib`'s `gauss_seidel` became
+ESI OpenFOAM v2506's `smoothSolver` with `GaussSeidelSmoother` (maintainer: "yes ESI v2506,
+switch the defaults and re-measure"). `FvMatrix::solve` runs it for U and he.
+It now divides by the diagonal (`psii /= diag`) where it used to multiply by `1/diag`,
+and it stops on upstream's L1 normalised residual. The pressure equation's
+`solve_cg` is unchanged.
+
+**Prediction, written before any field was dumped:** relative differences of 1e-9 to
+1e-6, set by the solver tolerance, because the stopping measure changed. **It was
+wrong about the mechanism.** The step-1 differences are single ulps (below). That means
+the stopping test did not change the solve to tolerance level. The seed is the
+`psii /= diag` rounding, carried forward. (This is inferred from the size of the step-1
+difference; the sweep counts were not logged.)
+
+**Method.** The same 200-step run on the commit before the change (`94cb17482`, built in
+a separate worktree) and after (`50edef4db`), with each field dumped at full precision
+through `DETERMINISM_DUMP`, and the worst relative difference per field taken. Release,
+x86_64 Linux, 2026-12-18. Fields not in the table were not dumped; their hashes moved or
+did not as listed.
+
+| step | p | he | rho | U |
+|---|---|---|---|---|
+| 1 | bit-identical | 1.9e-16 (4/10 cells) | hash unchanged | hash unchanged |
+| 10 | 5.8e-16 | hash moved | hash moved | hash moved |
+| 50 | 2.0e-15 | hash moved | hash moved | hash moved |
+| 200 | 1.5e-15 | 3.7e-15 | 3.6e-15 | 3.0e-12 (1.6e-12 of max) |
+
+**Interpretation.** The nitrogen array is not chaotic: the seed stays at round-off,
+inside the 1e-9 allowance for a direct rounding change. The re-pinned hashes are in the
+test.
+
 ## 2026-11-16: Part C `n2arr_pimple_*`, all 16 MOVED (gh:#1607, the vendored FV copy replaced by `outram-foam-basic-lib`)
 
 **Cause.** gh:#1607 replaced the crate's vendored copy of

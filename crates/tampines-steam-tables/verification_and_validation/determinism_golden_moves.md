@@ -4,6 +4,40 @@
 on x86_64-unknown-linux-gnu (release). Its rule is that a golden may move
 **only with a named cause**. This file is where each move is recorded.
 
+## 2026-12-18: Part B `edw_pimple_*`, 14 of 16 MOVED (gh:#1362, Gauss-Seidel default is upstream's)
+
+**Cause.** On 2026-12-18 `outram-foam-basic-lib`'s `gauss_seidel` became
+ESI OpenFOAM v2506's `smoothSolver` with `GaussSeidelSmoother` (maintainer: "yes ESI v2506,
+switch the defaults and re-measure"). `FvMatrix::solve` runs it for U and he.
+It now divides by the diagonal (`psii /= diag`) where it used to multiply by `1/diag`,
+and it stops on upstream's L1 normalised residual. The pressure equation's
+`solve_cg` is unchanged.
+
+**Prediction, written before any field was dumped:** relative differences of 1e-9 to
+1e-6, set by the solver tolerance, because the stopping measure changed. **It was
+wrong about the mechanism.** The step-1 differences are single ulps (below). That means
+the stopping test did not change the solve to tolerance level. The seed is the
+`psii /= diag` rounding, carried forward. (This is inferred from the size of the step-1
+difference; the sweep counts were not logged.)
+
+**Method.** The same 200-step run on the commit before the change (`94cb17482`, built in
+a separate worktree) and after (`50edef4db`), with each field dumped at full precision
+through `DETERMINISM_DUMP`, and the worst relative difference per field taken. Release,
+x86_64 Linux, 2026-12-18. Fields not in the table were not dumped; their hashes moved or
+did not as listed.
+
+| step | p | he | rho | U |
+|---|---|---|---|---|
+| 1 | bit-identical (hash unchanged) | 1.2e-16 (4/24 cells differ) | hash moved (not dumped) | hash unchanged |
+| 10 | 3.2e-11 | hash moved | hash moved | hash moved |
+| 50 | 5.9e-10 | hash moved | hash moved | hash moved |
+| 200 | **3.9e-7** | 1.3e-9 | **3.0e-6** | 2.8e-6 (1.5e-6 of max) |
+
+**Interpretation.** As in the 2026-11-16 move, a 1-ulp seed grows through the flashing
+transient: this time to 3.0e-6 in `rho` by step 200, against 4.2e-7 then. That is
+propagated rounding, inside the workspace's 1e-4 allowance for re-pinning a propagated
+rounding change. No physics changed. The re-pinned hashes are in the test.
+
 ## 2026-11-16: Part B `edw_pimple_*`, 15 of 16 MOVED (gh:#1607, the vendored FV copy replaced by `outram-foam-basic-lib`)
 
 **Cause.** gh:#1607 replaced the crate's vendored copy of

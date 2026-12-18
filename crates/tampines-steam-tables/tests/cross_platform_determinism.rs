@@ -300,6 +300,12 @@ impl Fnv {
 /// operators (gh:#1489) instead of a pre-#1489 copy. A 1-ulp step-1 seed grows to
 /// 5e-8 in `p` by step 200. Recorded, with the measured differences, in
 /// `verification_and_validation/determinism_golden_moves.md`.
+/// **2026-12-18 (gh:#1362):** `edw_pimple_*` regenerated (14 of 16; `p_1`
+/// and `U_1` unchanged): `outram-foam-basic-lib`'s `gauss_seidel`, which `FvMatrix::solve`
+/// runs for U and he, became upstream's smoothSolver/GaussSeidel (`psii /= diag`).
+/// A 1-ulp step-1 seed grows to 3.0e-6 in `rho` by step 200 (propagated rounding,
+/// inside the 1e-4 allowance). Recorded in
+/// `verification_and_validation/determinism_golden_moves.md`.
 const GOLDEN: &[(&str, usize, u64)] = &[
     // GOLDEN-TABLE-START
     ("t_ph", 2164, 0xfe7442848ca7f258),
@@ -316,21 +322,21 @@ const GOLDEN: &[(&str, usize, u64)] = &[
     ("std_libm", 2500, 0xc001414e982af1cb),
     ("petir_libm", 2500, 0x6dfb4db67eae5e27),
     ("edw_pimple_p_1", 24, 0x8d430410d56799cc),
-    ("edw_pimple_he_1", 24, 0x99e80f2836e95484),
-    ("edw_pimple_rho_1", 24, 0xcd32bb4b43d3486a),
+    ("edw_pimple_he_1", 24, 0xb26363318e49d0ee),
+    ("edw_pimple_rho_1", 24, 0x99236b5e653785a6),
     ("edw_pimple_U_1", 72, 0x84b8abd449c96cc7),
-    ("edw_pimple_p_10", 24, 0x78b090ab26827b15),
-    ("edw_pimple_he_10", 24, 0xda33bccef07f6501),
-    ("edw_pimple_rho_10", 24, 0x3a98613213d7ef36),
-    ("edw_pimple_U_10", 72, 0x49b8965f3229ba5f),
-    ("edw_pimple_p_50", 24, 0x046d14343f8da32a),
-    ("edw_pimple_he_50", 24, 0x376cfacb147b992d),
-    ("edw_pimple_rho_50", 24, 0x39e8d741c2d9d930),
-    ("edw_pimple_U_50", 72, 0x4783a649141d0141),
-    ("edw_pimple_p_200", 24, 0x0bc3ec6e62362a80),
-    ("edw_pimple_he_200", 24, 0xdeec6fe5a05d9b0c),
-    ("edw_pimple_rho_200", 24, 0xb91e0276528fd948),
-    ("edw_pimple_U_200", 72, 0x7ee1dfa6f7512b7d),
+    ("edw_pimple_p_10", 24, 0x4f421ce8f64029e2),
+    ("edw_pimple_he_10", 24, 0xfbe0ba0bdef87815),
+    ("edw_pimple_rho_10", 24, 0x9725831e900f2092),
+    ("edw_pimple_U_10", 72, 0xd53ff4d5232556b6),
+    ("edw_pimple_p_50", 24, 0xd2d091c7754700f4),
+    ("edw_pimple_he_50", 24, 0x1a4d517f31180707),
+    ("edw_pimple_rho_50", 24, 0x2424293fd0056504),
+    ("edw_pimple_U_50", 72, 0x0d3da62c08132dee),
+    ("edw_pimple_p_200", 24, 0xb5ca5baa4614dc98),
+    ("edw_pimple_he_200", 24, 0xfc5dc45dfcea04a2),
+    ("edw_pimple_rho_200", 24, 0x166c0eb91d01ccc2),
+    ("edw_pimple_U_200", 72, 0xdf756167573853cf),
     // GOLDEN-TABLE-END
 ];
 
