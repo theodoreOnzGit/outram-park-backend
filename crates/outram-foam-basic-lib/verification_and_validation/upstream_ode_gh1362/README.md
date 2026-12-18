@@ -64,6 +64,12 @@ old-loop column above (0/5, 3/5, 0/5) is now 5/5 for the default. A zero-length 
 now makes one zero-length step, as upstream does, and backward integration works.
 `offbeat`'s re-measurement is recorded on gh:#1362.
 
+**Reference reproduced 2026-12-18.** `scripts/rebuild_reference.sh`, run
+against a fresh partial build of ESI OpenFOAM v2506 in a different container,
+regenerated `reference/ode_esi_v2506.txt` byte for byte (51 lines, no diff). The
+source was `OpenFOAM-v2506.tgz` from SourceForge, sha256 `63d26f48…849965`,
+built with gcc and `-O3`.
+
 Upstream finding (not a port difference): upstream's Euler cannot reach
 `x = 2` at `relTol 1e-4` in the default 10000 steps (FatalError at
 `x = 1.23094`, `dxDid = 2.5893e-05`); the port returns `MaxStepsExceeded` for the
