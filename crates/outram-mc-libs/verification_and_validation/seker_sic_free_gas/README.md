@@ -44,3 +44,31 @@ centre plane itself holds no particle centres, so the slices are taken on
 the TRISO plane instead (`layer::triso_pitch_cm`).
 
 The pictures cannot show nuclear data; check 1 covers that.
+
+## Results: transport (2026-12-18, GitHub Actions run 50284488172)
+
+The workflow ran the example with four seeds per arm (N = 12 layers, 300.15 K)
+on `CPU only, 4 cores, linux, INTEL(R) XEON(R) PLATINUM 8573C, 15.6 GiB RAM`
+(threads: the run's default). Each history took about 1950 to 1985 s of
+transport. The rows are in [`seker_sic_free_gas.csv`](seker_sic_free_gas.csv),
+copied from the run's `seker-sic-free-gas` artifact. That artifact's pictures
+are byte-identical to the ones above.
+
+| seed | k, bound | k, free gas | Δk, free − bound (pcm) | σ of Δk (pcm) |
+|---|---|---|---|---|
+| 1 | 1.032645 ± 0.001341 | 1.031892 ± 0.001373 | −75 | 192 |
+| 2 | 1.032018 ± 0.001266 | 1.031566 ± 0.001273 | −45 | 179 |
+| 3 | 1.031754 ± 0.001358 | 1.030368 ± 0.001296 | −139 | 188 |
+| 4 | 1.029716 ± 0.001450 | 1.032375 ± 0.001360 | +266 | 199 |
+
+**Δk = +2 pcm, sem 90 pcm over 4 seeds (0.0 σ).**
+
+- **Prediction:** |Δk| < 100 pcm. The mean is consistent with it, but the
+  run cannot resolve the effect. The sem is 90 pcm, so the run cannot
+  separate the arms at the 100 pcm level, and a real shift of up to about
+  ±180 pcm (2 sem) is not excluded.
+- **What it shows:** SiC binding is not a large effect on this bed's k. At
+  most it is a few hundred pcm; zero is also consistent with the data.
+- **To resolve 100 pcm at 2σ**, the sem must be about 50 pcm or less. That
+  needs about 3× the histories per arm, or about 13 seeds at the present
+  length. Not run.

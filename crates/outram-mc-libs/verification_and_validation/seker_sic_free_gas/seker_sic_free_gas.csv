@@ -1,0 +1,9 @@
+layers,seed,arm,k,sigma,transport_s,hardware
+12,1,bound,1.032645,0.001341,1985.3,"CPU only, 4 cores, linux, INTEL(R) XEON(R) PLATINUM 8573C, 15.6 GiB RAM"
+12,2,bound,1.032018,0.001266,1969.5,"CPU only, 4 cores, linux, INTEL(R) XEON(R) PLATINUM 8573C, 15.6 GiB RAM"
+12,3,bound,1.031754,0.001358,1974.1,"CPU only, 4 cores, linux, INTEL(R) XEON(R) PLATINUM 8573C, 15.6 GiB RAM"
+12,4,bound,1.029716,0.001450,1975.3,"CPU only, 4 cores, linux, INTEL(R) XEON(R) PLATINUM 8573C, 15.6 GiB RAM"
+12,1,free-gas,1.031892,0.001373,1965.4,"CPU only, 4 cores, linux, INTEL(R) XEON(R) PLATINUM 8573C, 15.6 GiB RAM"
+12,2,free-gas,1.031566,0.001273,1951.7,"CPU only, 4 cores, linux, INTEL(R) XEON(R) PLATINUM 8573C, 15.6 GiB RAM"
+12,3,free-gas,1.030368,0.001296,1941.9,"CPU only, 4 cores, linux, INTEL(R) XEON(R) PLATINUM 8573C, 15.6 GiB RAM"
+12,4,free-gas,1.032375,0.001360,1955.4,"CPU only, 4 cores, linux, INTEL(R) XEON(R) PLATINUM 8573C, 15.6 GiB RAM"
