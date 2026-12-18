@@ -65,8 +65,21 @@ are byte-identical to the ones above.
 
 - **Prediction:** |Δk| < 100 pcm. The mean is consistent with it, but the
   run cannot resolve the effect. The sem is 90 pcm, so the run cannot
-  separate the arms at the 100 pcm level, and a real shift of up to about
-  ±180 pcm (2 sem) is not excluded.
+  separate the arms at the 100 pcm level. ~~A real shift of up to about
+  ±180 pcm (2 sem) is not excluded.~~ **CORRECTED 2026-12-18:** ±180 pcm used a
+  normal 2σ. With 4 seeds the sem has 3 degrees of freedom, so the 95 %
+  interval is ±t(0.975, 3)·sem = ±3.18 × 90 = **±286 pcm** (−284 to +288).
+- **Statistics used.** k and σ per run: the mean over the 120 active
+  cycles and its standard error `s/√n`. Inter-cycle correlation is ignored,
+  so σ may be low. Per seed, Δk = k_free − k_bound with σ added in
+  quadrature, which assumes the two arms are independent. The bound and
+  free-gas runs share a seed number, but their histories diverge at the
+  first SiC collision, so no correlated-sampling benefit is assumed or
+  claimed. Over seeds: the mean of the 4 Δk, with sem = the sample
+  standard deviation (n − 1) / √n; "0.0 σ" is mean / sem. Check: the
+  seed-to-seed spread, 180 pcm, matches the per-seed σ, 179 to 199 pcm. So
+  the cycle-based σ does not visibly underestimate the error here, and the
+  inverse-variance mean of the four Δk gives the same ±95 pcm.
 - **What it shows:** SiC binding is not a large effect on this bed's k. At
   most it is a few hundred pcm; zero is also consistent with the data.
 - **To resolve 100 pcm at 2σ**, the sem must be about 50 pcm or less. That
