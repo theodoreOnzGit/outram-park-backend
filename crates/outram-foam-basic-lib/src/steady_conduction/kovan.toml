@@ -3,11 +3,13 @@ kind = "code_folder"
 crate = "outram-foam-basic-lib"
 dir = "crates/outram-foam-basic-lib/src/steady_conduction"
 test_ids = [
+    "crates/nee_soon/src/htr10_coupling_tests.rs::power_mesh_and_refusals",
     "crates/outram-foam-basic-lib/src/steady_conduction/tests.rs::bad_inputs_are_errors",
     "crates/outram-foam-basic-lib/src/steady_conduction/tests.rs::vv_nested_shells_converge_at_second_order",
     "crates/outram-foam-basic-lib/src/steady_conduction/tests.rs::vv_picard_on_linear_conductivity_matches_kirchhoff_solution",
     "crates/outram-foam-basic-lib/src/steady_conduction/tests.rs::vv_single_layer_error_is_the_predicted_uniform_offset",
     "crates/outram-foam-basic-lib/src/steady_conduction/tests.rs::vv_voxel_sphere_converges_only_with_the_film_area_correction",
+    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/twin.rs::the_cvs_sources_and_coefficients_are_the_plants",
 ]
 
 [module."closed_form.rs"]
@@ -571,21 +573,25 @@ doc_hash = "sha256:7b1ffd12cfb575c111df51c46c5cd01d3d88402ff03c32e32dc7b2dd92d71
 test = true
 
 [test_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "full"
 passed = [
-    "#0",
     "#1",
     "#2",
     "#3",
     "#4",
+    "#5",
 ]
 failed = []
 
 [targeted_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "targeted"
-passed = []
+passed = ["#0"]
 failed = []
+targets = [
+    "#0",
+    "#6",
+]

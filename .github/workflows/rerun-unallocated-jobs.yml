@@ -37,6 +37,7 @@ on:
       - manual tests
       - acceptance tests
       - libm gate
+      - kovan binaries
       - wasm demos
     types: [completed]
   workflow_dispatch:

@@ -1,0 +1,161 @@
+# kovan binaries: the desktop app (`kovan`), `kovan-cli` and `kovan-tui`,
+# built for Linux, Windows and macOS and published for download.
+#
+# Maintainer, 2026-12-18: "make GitHub actions to generate kovan binaries
+# across macos, Linux and windows. Can they be downloaded somewhere or tagged
+# to a release automatically?"
+#
+# Maintainer, same day: "Make this manual". It runs ONLY when started by
+# hand; nothing starts it on a push or a tag.
+#
+# ── How to run it ────────────────────────────────────────────────────────────
+#
+# GitHub lists a manual workflow only once this file is on the DEFAULT branch
+# (`main`). Then either:
+#
+# - Website: Actions → "kovan binaries" → "Run workflow". Pick the branch
+#   under "Use workflow from" (e.g. `develop`), and optionally type a tag.
+# - Command line:
+#       gh workflow run kovan-binaries.yml --ref develop
+#       gh workflow run kovan-binaries.yml --ref main -f tag=v0.0.7
+#
+# ── Where the binaries go ────────────────────────────────────────────────────
+#
+# - `tag` left EMPTY: the chosen branch is built and the archives are kept 30
+#   days as ARTIFACTS of the run (the run's page, "Artifacts"; signed-in
+#   download).
+# - `tag` SET to an existing tag (e.g. `v0.0.7`): that tag's commit is built,
+#   and the archives plus SHA256SUMS.txt are attached to the tag's GitHub
+#   RELEASE, which is created if it does not exist. Public, does not expire.
+#   The tag itself must already exist (push it first, e.g. from Termux).
+#
+# ── What is built ────────────────────────────────────────────────────────────
+#
+#   linux-x86_64    ubuntu-22.04 (glibc 2.35, so it runs on 22.04 and newer)
+#   windows-x86_64  windows-latest (MSVC)
+#   macos-aarch64   macos-latest (Apple silicon). Not signed or notarised:
+#                   macOS quarantines it; run
+#                   `xattr -dr com.apple.quarantine <folder>` once.
+#
+# Default features (`gui`, `lookup-net`), release profile, the toolchain the
+# root rust-toolchain.toml pins. Each archive holds the three binaries and
+# kovan's README, LICENSE and NOTICE. The source of every build is the
+# commit (or tag) it names, in this public AGPL repository.
+#
+# NOT DONE HERE: no tests (kovan daily and kovan nightly test kovan); no
+# Intel macOS or ARM Linux/Windows builds; no bundle of the dependencies'
+# licence texts.
+
+name: kovan binaries
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to build and attach to its GitHub Release, e.g. v0.0.7 (empty: build the chosen branch, artifacts only)"
+        required: false
+        default: ""
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_NET_RETRY: 2
+  KOVAN_PKG: knowledge-oriented-vv-analysis-for-nuclear-sciences-kovan
+
+concurrency:
+  group: ${{ github.workflow }}-${{ inputs.tag || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: build / ${{ matrix.platform }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: linux-x86_64, os: ubuntu-22.04, exe: "" }
+          - { platform: windows-x86_64, os: windows-latest, exe: ".exe" }
+          - { platform: macos-aarch64, os: macos-latest, exe: "" }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Name this build
+        id: name
+        shell: bash
+        run: |
+          ref="${{ inputs.tag }}"
+          if [ -z "$ref" ]; then ref="${GITHUB_REF_NAME//\//-}-$(git rev-parse --short=9 HEAD)"; fi
+          echo "stem=kovan-${ref}-${{ matrix.platform }}" >> "$GITHUB_OUTPUT"
+
+      # The toolchain rust-toolchain.toml pins.
+      - name: Toolchain
+        shell: bash
+        run: |
+          rustup toolchain install
+          rustc --version
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: kovan-binaries-${{ matrix.platform }}
+          cache-on-failure: true
+
+      - name: Build kovan, kovan-cli, kovan-tui
+        shell: bash
+        run: cargo build --release --locked -p "$KOVAN_PKG" --bin kovan --bin kovan-cli --bin kovan-tui
+
+      - name: Package
+        shell: bash
+        run: |
+          stem="${{ steps.name.outputs.stem }}"
+          mkdir -p "dist/$stem"
+          for b in kovan kovan-cli kovan-tui; do
+            cp "target/release/$b${{ matrix.exe }}" "dist/$stem/"
+          done
+          cp crates/kovan/README.md crates/kovan/LICENSE crates/kovan/NOTICE "dist/$stem/"
+          git rev-parse HEAD > "dist/$stem/SOURCE_COMMIT.txt"
+          cd dist
+          if [ "${{ runner.os }}" = Windows ]; then
+            7z a -tzip "$stem.zip" "$stem" > /dev/null
+          else
+            tar -czf "$stem.tar.gz" "$stem"
+          fi
+          ls -l
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.name.outputs.stem }}
+          path: |
+            dist/*.tar.gz
+            dist/*.zip
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    name: attach to the release
+    needs: build
+    if: inputs.tag != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        working-directory: dist
+        run: sha256sum * | tee SHA256SUMS.txt
+      - name: Create the release if needed, then upload
+        run: |
+          if ! gh release view "$TAG" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --verify-tag \
+              --title "$TAG" \
+              --notes "kovan binaries for Linux (x86-64), Windows (x86-64) and macOS (Apple silicon), built by the kovan binaries workflow from $TAG. Research, education and V&V use only (RESPONSIBLE_USE.md). The macOS build is not notarised: run xattr -dr com.apple.quarantine on the unpacked folder."
+          fi
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber dist/*

@@ -3,6 +3,9 @@ kind = "code_folder"
 crate = "boon-lay"
 dir = "crates/boon-lay/src/nuclide_reaction_and_decay_data/get_decay_info"
 test_ids = [
+    "crates/boon-lay/src/lagrangian_decay_simulator/lagrangian_diffusion/first_passage/depletion.rs::he5_walker_leaves_chain_without_panic",
+    "crates/boon-lay/src/lagrangian_decay_simulator/lagrangian_diffusion/first_passage/depletion.rs::irradiation_transmutes_a_stable_target",
+    "crates/boon-lay/src/lagrangian_decay_simulator/lagrangian_diffusion/first_passage/depletion.rs::no_field_leaves_a_stable_nuclide_unchanged",
     "crates/boon-lay/src/nuclide_reaction_and_decay_data/get_decay_info/tests.rs::branching_ratios_sum_to_one_within_1e_9",
     "crates/boon-lay/src/nuclide_reaction_and_decay_data/get_decay_info/tests.rs::he5_alpha_without_target_does_not_panic",
     "crates/boon-lay/src/nuclide_reaction_and_decay_data/get_decay_info/tests.rs::lookup_never_panics_for_any_known_nuclide",
@@ -11,6 +14,16 @@ test_ids = [
     "crates/boon-lay/src/nuclide_reaction_and_decay_data/get_decay_info/tests.rs::test_decay_chain",
     "crates/boon-lay/src/nuclide_reaction_and_decay_data/get_decay_info/tests.rs::test_rng",
     "crates/boon-lay/src/nuclide_reaction_and_decay_data/get_decay_info/tests.rs::u238_spontaneous_fission_has_no_tracked_daughter",
+    "crates/dhoby-ghaut/examples/triso_atops_web/engine.rs::chemistry_curves_pass_through_the_transcription_checks",
+    "crates/dhoby-ghaut/examples/triso_atops_web/engine.rs::decay_population_follows_the_decay_law",
+    "crates/dhoby-ghaut/examples/triso_atops_web/engine.rs::failure_history_is_monotone_and_starts_at_end_of_irradiation",
+    "crates/dhoby-ghaut/examples/triso_atops_web/engine.rs::layers_match_the_recorded_table_and_skip_the_todo",
+    "crates/dhoby-ghaut/examples/triso_atops_web/engine.rs::release_carries_every_modelled_nuclide",
+    "crates/dhoby-ghaut/examples/triso_atops_web/engine.rs::release_flows_balance_and_follow_upstream_routing",
+    "crates/dhoby-ghaut/examples/triso_atops_web/engine.rs::release_pools_reach_equilibrium_and_rise_with_temperature",
+    "crates/dhoby-ghaut/examples/triso_atops_web/engine.rs::the_slice_is_the_assembled_geometry",
+    "crates/dhoby-ghaut/examples/triso_atops_web/engine.rs::walk_and_its_check",
+    "crates/dhoby-ghaut/examples/triso_atops_web/main.rs::headless_release_has_both_hours",
 ]
 
 [module."mod.rs"]
@@ -181,24 +194,43 @@ doc_hash = "sha256:038bfd8f4799b4fce6cc6376889e8822ef7a32ad1faf679d9802d6ad4e4dc
 test = true
 
 [test_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "full"
 passed = [
-    "#0",
-    "#1",
-    "#2",
     "#3",
     "#4",
     "#5",
     "#6",
     "#7",
+    "#8",
+    "#9",
+    "#10",
 ]
 failed = []
 
 [targeted_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "targeted"
-passed = []
+passed = [
+    "#0",
+    "#1",
+    "#2",
+]
 failed = []
+targets = [
+    "#0",
+    "#1",
+    "#2",
+    "#11",
+    "#12",
+    "#13",
+    "#14",
+    "#15",
+    "#16",
+    "#17",
+    "#18",
+    "#19",
+    "#20",
+]

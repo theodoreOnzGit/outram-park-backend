@@ -3,6 +3,7 @@ kind = "code_folder"
 crate = "petir"
 dir = "crates/petir/src/transfer_fn"
 test_ids = [
+    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/twin.rs::the_cvs_sources_and_coefficients_are_the_plants",
     "crates/petir/src/transfer_fn/delay_access.rs::set_delay_round_trips_and_delays_the_response",
     "crates/petir/src/transfer_fn/ratio_ext.rs::exp_matches_the_underlying_f64",
     "crates/petir/src/transfer_fn/ratio_ext.rs::round_trips_hold",
@@ -1575,11 +1576,10 @@ doc_hash = "sha256:47a23f063231e75b80dd7b0a1e824534910e2971254991a2ab12acaceb707
 test = true
 
 [test_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "full"
 passed = [
-    "#0",
     "#1",
     "#2",
     "#3",
@@ -1603,12 +1603,14 @@ passed = [
     "#21",
     "#22",
     "#23",
+    "#24",
 ]
 failed = []
 
 [targeted_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "targeted"
 passed = []
 failed = []
+targets = ["#0"]

@@ -3,6 +3,12 @@ kind = "code_folder"
 crate = "outram-foam-appbuilder-lib"
 dir = "crates/outram-foam-appbuilder-lib/src/genfoam/neutronics/point_kinetics"
 test_ids = [
+    "crates/nee_soon/src/htr10_coupling_tests.rs::power_mesh_and_refusals",
+    "crates/nee_soon/tests/coupling_api.rs::defaults_are_usable_and_failures_are_actionable",
+    "crates/nee_soon/tests/coupling_api.rs::the_documented_three_call_path_works",
+    "crates/nee_soon/tests/direct_coupling_steady_state.rs::a_non_converging_solve_reports_its_residuals",
+    "crates/nee_soon/tests/direct_coupling_steady_state.rs::monte_carlo_and_genfoam_reach_a_coupled_steady_state",
+    "crates/nee_soon/tests/mc_to_genfoam_kinf.rs::genfoam_reproduces_the_monte_carlo_kinf_from_its_own_mgxs",
     "crates/outram-foam-appbuilder-lib/src/genfoam/neutronics/point_kinetics/mod.rs::mismatched_group_lengths_error",
     "crates/outram-foam-appbuilder-lib/src/genfoam/neutronics/point_kinetics/mod.rs::non_positive_time_step_error",
     "crates/outram-foam-appbuilder-lib/src/genfoam/neutronics/point_kinetics/mod.rs::null_transient_holds_steady",
@@ -234,21 +240,36 @@ doc_hash = "sha256:22aa007a321cb1dbdd5d18c79274254cf0d1244dc2fb79371f946d7826a0f
 test = true
 
 [test_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "full"
+passed = [
+    "#6",
+    "#7",
+    "#8",
+    "#9",
+    "#10",
+]
+failed = []
+
+[targeted_run]
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
+suite = "targeted"
 passed = [
     "#0",
     "#1",
     "#2",
     "#3",
     "#4",
+    "#5",
 ]
 failed = []
-
-[targeted_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
-suite = "targeted"
-passed = []
-failed = []
+targets = [
+    "#0",
+    "#1",
+    "#2",
+    "#3",
+    "#4",
+    "#5",
+]

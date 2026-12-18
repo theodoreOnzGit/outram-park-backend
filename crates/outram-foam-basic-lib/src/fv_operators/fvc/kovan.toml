@@ -3,6 +3,9 @@ kind = "code_folder"
 crate = "outram-foam-basic-lib"
 dir = "crates/outram-foam-basic-lib/src/fv_operators/fvc"
 test_ids = [
+    "crates/nee_soon/tests/coupling_api.rs::defaults_are_usable_and_failures_are_actionable",
+    "crates/nee_soon/tests/coupling_api.rs::the_documented_three_call_path_works",
+    "crates/nee_soon/tests/mc_to_genfoam_kinf.rs::genfoam_reproduces_the_monte_carlo_kinf_from_its_own_mgxs",
     "crates/outram-foam-basic-lib/src/fv_operators/fvc/central_upwind.rs::consistent_and_antisymmetric_under_reversal",
     "crates/outram-foam-basic-lib/src/fv_operators/fvc/central_upwind.rs::energy_constructors_set_the_documented_pair",
     "crates/outram-foam-basic-lib/src/fv_operators/fvc/central_upwind.rs::identical_states_give_zero_dissipation",
@@ -1107,13 +1110,10 @@ hash = "sha256:f4591737fc4a776f8cd24ef1dae26e03ba41b14dd8027b32c0638a3dd17e94e4"
 doc_hash = "sha256:86ac1f49f5b9a22bfa0b51998e42f9d4fb206e387b891478027f06b82236ef87"
 
 [test_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "full"
 passed = [
-    "#0",
-    "#1",
-    "#2",
     "#3",
     "#4",
     "#5",
@@ -1159,12 +1159,24 @@ passed = [
     "#45",
     "#46",
     "#47",
+    "#48",
+    "#49",
+    "#50",
 ]
 failed = []
 
 [targeted_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "targeted"
-passed = []
+passed = [
+    "#0",
+    "#1",
+    "#2",
+]
 failed = []
+targets = [
+    "#0",
+    "#1",
+    "#2",
+]

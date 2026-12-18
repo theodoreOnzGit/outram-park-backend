@@ -3,6 +3,14 @@ kind = "code_folder"
 crate = "petir"
 dir = "crates/petir/src/wgsl"
 test_ids = [
+    "crates/dhoby-ghaut/examples/mc_studio/main.rs::every_case_returns_a_finite_positive_k_with_sane_statistics",
+    "crates/dhoby-ghaut/examples/mc_studio/main.rs::the_analytic_and_csg_sphere_paths_agree",
+    "crates/dhoby-ghaut/examples/mc_studio/main.rs::the_headless_run_is_deterministic",
+    "crates/dhoby-ghaut/examples/mc_studio/main.rs::the_headless_run_matches_the_committed_fixture",
+    "crates/nee_soon/src/sim.rs::authored_sphere_csg_runs_and_is_near_critical",
+    "crates/nee_soon/src/sim.rs::cell_flux_tally_accumulates",
+    "crates/nee_soon/src/sim.rs::godiva_bare_sphere_is_near_critical",
+    "crates/nee_soon/src/sim.rs::no_materials_is_an_error",
     "crates/outram-mc-libs/src/gpu/batched_event.rs::cpu_mirror_event_is_deterministic",
     "crates/outram-mc-libs/src/gpu/batched_event.rs::cpu_mirror_event_makes_progress",
     "crates/outram-mc-libs/src/gpu/batched_event.rs::gpu_event_matches_cpu_mirror",
@@ -14,6 +22,8 @@ test_ids = [
     "crates/outram-mc-libs/src/physics/keff.rs::small_sphere_is_less_reactive_than_godiva",
     "crates/outram-mc-libs/src/physics/keff.rs::three_compute_modes_agree_on_godiva",
     "crates/outram-mc-libs/tests/ablation_hook_controls.rs::the_n2n_multiplicity_hook_reaches_the_transport_kernel",
+    "crates/outram-mc-libs/tests/gpu_batched_per_collision_banking.rs::batched_driver_banks_per_collision_by_default_and_legacy_reproduces_old_run",
+    "crates/outram-mc-libs/tests/gpu_direction_norm_drift_guard.rs::a_graphite_event_walk_keeps_every_direction_unit_on_the_gpu",
     "crates/outram-mc-libs/tests/gpu_direction_norm_drift_guard.rs::a_graphite_event_walk_keeps_every_direction_unit_on_the_mirror",
     "crates/outram-mc-libs/tests/gpu_fused_event_per_collision_banking.rs::fused_event_mirror_banks_per_collision_like_the_cpu_default",
     "crates/outram-mc-libs/tests/gpu_fused_event_per_collision_banking.rs::g2_g4_fused_gpu_banks_per_collision",
@@ -5431,20 +5441,10 @@ doc_hash = "sha256:56c8e58c8452955e8790d33a58ab4760a99f8d5b15af5dfbedf9d819c6c29
 test = true
 
 [test_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "full"
 passed = [
-    "#26",
-    "#27",
-    "#28",
-    "#29",
-    "#30",
-    "#31",
-    "#32",
-    "#33",
-    "#34",
-    "#35",
     "#36",
     "#37",
     "#38",
@@ -5579,27 +5579,33 @@ passed = [
     "#167",
     "#168",
     "#169",
+    "#170",
+    "#171",
+    "#172",
+    "#173",
+    "#174",
+    "#175",
+    "#176",
+    "#177",
+    "#178",
+    "#179",
 ]
 failed = []
 
 [targeted_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "targeted"
 passed = [
-    "#0",
-    "#1",
-    "#2",
-    "#3",
     "#4",
+    "#5",
+    "#6",
+    "#7",
     "#8",
     "#9",
     "#10",
     "#11",
     "#12",
-    "#13",
-    "#14",
-    "#15",
     "#16",
     "#17",
     "#18",
@@ -5610,6 +5616,16 @@ passed = [
     "#23",
     "#24",
     "#25",
+    "#26",
+    "#27",
+    "#28",
+    "#29",
+    "#30",
+    "#31",
+    "#32",
+    "#33",
+    "#34",
+    "#35",
 ]
 failed = []
 targets = [
@@ -5639,4 +5655,14 @@ targets = [
     "#23",
     "#24",
     "#25",
+    "#26",
+    "#27",
+    "#28",
+    "#29",
+    "#30",
+    "#31",
+    "#32",
+    "#33",
+    "#34",
+    "#35",
 ]

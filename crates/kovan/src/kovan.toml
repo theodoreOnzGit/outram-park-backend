@@ -10,7 +10,10 @@ test_ids = [
     "crates/kovan/src/lookup_net.rs::refused_connection_is_a_typed_error",
     "crates/kovan/src/lookup_net.rs::user_agent_names_the_tool_and_only_a_given_email",
     "crates/kovan/src/mindmap.rs::a_candidates_node_id_is_read_in_either_syntax",
+    "crates/kovan/src/mindmap.rs::a_concept_dropped_on_the_purple_parent_card_moves_up_under_it",
+    "crates/kovan/src/mindmap.rs::a_concept_drops_only_where_it_can_move",
     "crates/kovan/src/mindmap.rs::a_concept_hyperlink_shows_as_a_link_card_from_both_ends",
+    "crates/kovan/src/mindmap.rs::a_dropped_card_asks_before_it_moves",
     "crates/kovan/src/mindmap.rs::a_fresh_map_shows_the_corpus_with_no_folder",
     "crates/kovan/src/mindmap.rs::a_relation_from_a_paper_is_offered_on_the_menu_not_drawn_as_a_card",
     "crates/kovan/src/mindmap.rs::a_relation_to_a_mirrored_library_topic_shows_on_its_corpus_node",
@@ -2227,8 +2230,8 @@ hash = "sha256:a3de6bc829f323fa87305956c8c68bb1e70873f26bb889adeb8d0f145d105626"
 doc_hash = "sha256:5953f96972955fa22fe4e1ed8d950c8a18c740690ad4a2d77ce4933f9fff0a9a"
 
 [test_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "full"
 passed = [
     "#0",
@@ -2299,12 +2302,15 @@ passed = [
     "#65",
     "#66",
     "#67",
+    "#68",
+    "#69",
+    "#70",
 ]
 failed = []
 
 [targeted_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "targeted"
 passed = []
 failed = []

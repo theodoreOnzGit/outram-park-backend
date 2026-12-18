@@ -3,12 +3,17 @@ kind = "code_folder"
 crate = "nee_soon"
 dir = "crates/nee_soon/src/htr10_rmc/keff_vs_height"
 test_ids = [
+    "crates/dhoby-ghaut/src/mc_demo/htr10/core/bake.rs::the_native_pipeline_builds_the_core_and_runs_it",
+    "crates/dhoby-ghaut/src/mc_demo/htr10/core/random_bed.rs::a_handed_over_pour_builds_as_the_baked_bed",
+    "crates/nee_soon/src/htr10_coupling_tests.rs::power_mesh_and_refusals",
     "crates/nee_soon/src/htr10_rmc/keff_vs_height/mod.rs::curve_reads_rows_exactly_and_refuses_to_extrapolate",
     "crates/nee_soon/src/htr10_rmc/keff_vs_height/mod.rs::every_sweep_height_has_all_three_references",
     "crates/nee_soon/src/htr10_rmc/keff_vs_height/mod.rs::statistics_are_the_issue_501_settings",
     "crates/nee_soon/src/htr10_rmc/keff_vs_height/script.rs::script_is_deterministic_and_carries_no_timing",
     "crates/nee_soon/src/htr10_rmc/keff_vs_height/script.rs::table_reports_residual_with_sigma",
+    "crates/nee_soon/src/htr10_rmc/parametric.rs::a_worth_case_runs_end_to_end",
     "crates/nee_soon/tests/htr10_parametric_isothermal.rs::one_zone_temperature_transports_as_the_record_bit_for_bit",
+    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/twin.rs::the_cvs_sources_and_coefficients_are_the_plants",
 ]
 
 [module."mod.rs"]
@@ -270,22 +275,33 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "full"
 passed = [
-    "#0",
-    "#1",
-    "#2",
     "#3",
     "#4",
+    "#5",
+    "#6",
+    "#7",
 ]
 failed = []
 
 [targeted_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "targeted"
-passed = ["#5"]
+passed = [
+    "#1",
+    "#2",
+    "#9",
+]
 failed = []
-targets = ["#5"]
+targets = [
+    "#0",
+    "#1",
+    "#2",
+    "#8",
+    "#9",
+    "#10",
+]

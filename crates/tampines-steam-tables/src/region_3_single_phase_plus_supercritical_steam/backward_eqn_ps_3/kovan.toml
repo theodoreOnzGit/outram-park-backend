@@ -2,7 +2,10 @@ schema_version = 1
 kind = "code_folder"
 crate = "tampines-steam-tables"
 dir = "crates/tampines-steam-tables/src/region_3_single_phase_plus_supercritical_steam/backward_eqn_ps_3"
-test_ids = ["crates/tampines-steam-tables/src/region_3_single_phase_plus_supercritical_steam/backward_eqn_ps_3/t_ps_flash.rs::corrected_coefficients_match_the_published_digits"]
+test_ids = [
+    "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/twin.rs::the_cvs_sources_and_coefficients_are_the_plants",
+    "crates/tampines-steam-tables/src/region_3_single_phase_plus_supercritical_steam/backward_eqn_ps_3/t_ps_flash.rs::corrected_coefficients_match_the_published_digits",
+]
 
 [module."mod.rs"]
 path = "crate::region_3_single_phase_plus_supercritical_steam::backward_eqn_ps_3"
@@ -122,15 +125,16 @@ doc_hash = "sha256:e9e988e57d9e8e7df419a548a05ceddc2788a32c343ccf4c3b74099b3752c
 physical_interface = true
 
 [test_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "full"
-passed = ["#0"]
+passed = ["#1"]
 failed = []
 
 [targeted_run]
-commit = "5ac4b915b1997c87b0cd3683f88e0f69e69b4fc6"
-cargo_lock = "sha256:d34baa4254f9baffb7b52d7064530cab522c9a859b5d705411f046d04ac8127a"
+commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
+cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
 suite = "targeted"
 passed = []
 failed = []
+targets = ["#0"]
