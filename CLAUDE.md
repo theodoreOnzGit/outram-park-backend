@@ -694,7 +694,10 @@ looks for a file and does not find one. (Since 2026-09-30 the first workspace
 submodule is still yours to fetch.) **Since 2026-10-15, `.githooks/` keeps
 initialised submodules in step:** after `git pull` (merge or rebase) or a
 branch switch, `submodule-sync.sh` checks each one out at the recorded commit,
-skipping any with uncommitted work and never initialising one. It needs
+skipping any with uncommitted work ~~and never initialising one~~. **CHANGED
+2026-12-18** (maintainer): it also initialises and fetches any submodule not
+yet initialised, so a pull brings all three in;
+`git config opb.submoduleInit false` turns that off in one clone. It needs
 `git config core.hooksPath .githooks` (which `scripts/install-token-hooks.sh`
 sets).
 

@@ -8,7 +8,9 @@
 #
 # The same hooksPath also installs the submodule sync (.githooks/submodule-sync.sh,
 # 2026-10-15): after `git pull`, a rebase or a branch switch, every initialised
-# submodule is moved to the commit the superproject records. To get only that,
+# submodule is moved to the commit the superproject records, and (CHANGED
+# 2026-12-18) any submodule not yet initialised is initialised and fetched
+# (`git config opb.submoduleInit false` turns that off). To get only that,
 # without the accounting: `git config core.hooksPath .githooks`.
 #
 #   ./scripts/install-token-hooks.sh
