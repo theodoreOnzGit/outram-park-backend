@@ -54,10 +54,41 @@ struct IngestFlow {
     /// default of the tier `access` implies whenever it stops being a valid
     /// choice ([`ingest::target_choices`]).
     target: Option<crate::corpus_tiers::RepoRef>,
+    /// `Some` when the PDF is a printed web page, cited by its address
+    /// (#2144); `None` for literature, cited from the PDF's metadata.
+    web: Option<ingest::WebPage>,
     message: String,
 }
 
 impl IngestFlow {
+    /// Tick or untick "This PDF is a printed web page": ticking starts the
+    /// citation from the PDF's title, accessed today.
+    fn set_web_page(&mut self, on: bool, today: &str) {
+        self.web = match on {
+            true => Some(ingest::WebPage {
+                title: self.preview.title.clone(),
+                accessed: today.to_string(),
+                ..ingest::WebPage::default()
+            }),
+            false => None,
+        };
+    }
+
+    /// The ingest's preview, cited as the web page when one is set.
+    ///
+    /// # Errors
+    /// The web page's first field that cannot be cited.
+    fn preview_to_ingest(&self) -> Result<IngestPreview, String> {
+        let mut preview = self.preview.clone();
+        if let Some(page) = &self.web {
+            match ingest::cite_as_web_page(&mut preview, page) {
+                Ok(()) => {}
+                Err(e) => return Err(e.to_string()),
+            }
+        }
+        Ok(preview)
+    }
+
     fn new(preview: IngestPreview) -> Self {
         let citekey = preview.suggested_citekey.clone();
         let message = if preview.already_exists {
@@ -70,6 +101,7 @@ impl IngestFlow {
             citekey,
             access: Access::Restricted,
             target: None,
+            web: None,
             message,
         }
     }
@@ -334,6 +366,37 @@ impl WikiState {
                             ui.selectable_value(&mut flow.target, value, r.label());
                         }
                     });
+                // #2144: a website is cited from its printed PDF, by its
+                // address and the date it was read.
+                ui.separator();
+                let mut is_web = flow.web.is_some();
+                if ui
+                    .checkbox(&mut is_web, "This PDF is a printed web page")
+                    .on_hover_text("Cite it as a website: its address, title, publisher and the date you read it")
+                    .changed()
+                {
+                    let today = crate::digitiser::dataset::utc_now_iso8601();
+                    flow.set_web_page(is_web, &today[..10]);
+                }
+                if let Some(web) = flow.web.as_mut() {
+                    egui::Grid::new("ingest-web-page").num_columns(2).show(ui, |ui| {
+                        ui.label("Address (URL)");
+                        ui.add(egui::TextEdit::singleline(&mut web.url).hint_text("https://…").desired_width(320.0));
+                        ui.end_row();
+                        ui.label("Title");
+                        ui.add(egui::TextEdit::singleline(&mut web.title).desired_width(320.0));
+                        ui.end_row();
+                        ui.label("Published by");
+                        ui.add(egui::TextEdit::singleline(&mut web.author).hint_text("person or organisation (optional)").desired_width(320.0));
+                        ui.end_row();
+                        ui.label("Accessed");
+                        ui.add(egui::TextEdit::singleline(&mut web.accessed).hint_text("YYYY-MM-DD").desired_width(120.0));
+                        ui.end_row();
+                        ui.label("Year");
+                        ui.add(egui::TextEdit::singleline(&mut web.year).hint_text("year accessed if empty").desired_width(120.0));
+                        ui.end_row();
+                    });
+                }
                 // No topics or projects here (maintainer, 2026-09-22: too
                 // much at ingest). The paper starts unsorted; classify it
                 // later with Reclassify.
@@ -362,12 +425,15 @@ impl WikiState {
                 projects: Vec::new(),
                 target: flow.target.clone(),
             };
-            match ingest::ingest(root, &flow.preview, choice) {
-                Ok(()) => {
-                    opened = Some(citekey);
-                    close = true;
-                }
-                Err(e) => flow.message = e.to_string(),
+            match flow.preview_to_ingest() {
+                Ok(preview) => match ingest::ingest(root, &preview, choice) {
+                    Ok(()) => {
+                        opened = Some(citekey);
+                        close = true;
+                    }
+                    Err(e) => flow.message = e.to_string(),
+                },
+                Err(e) => flow.message = e,
             }
         }
         if close {
@@ -661,5 +727,58 @@ fn pick_citation(
         Some(CitationPick::Action(CitationAction::Reclassify, k)) => *classify = Some(k),
         Some(CitationPick::Action(CitationAction::LiteratureCard, _)) => {}
         None => {}
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Methodology (#2144): open the ingest form on a printed PDF, tick
+    /// "This PDF is a printed web page", ingest with no address, then with
+    /// one. Pass: ticking starts from the PDF's title, accessed today;
+    /// without an address the ingest is refused with the reason and nothing
+    /// is written; with one the library's `.bib` cites a `@misc` with the
+    /// `url` and `urldate`; unticking returns to the PDF's own citation.
+    /// Result 2026-12-18: passes.
+    #[test]
+    fn the_ingest_form_cites_a_printed_web_page() {
+        use crate::root::RootConfig;
+        let dir = tempfile::tempdir().unwrap();
+        let root = KovanRoot::create(dir.path(), RootConfig::new("lib", "Lib"), false).unwrap();
+        let pdf_path = dir.path().join("printed.pdf");
+        {
+            use lopdf::{dictionary, Document, Object};
+            let mut doc = Document::with_version("1.5");
+            let pages_id = doc.new_object_id();
+            let page_id = doc.add_object(dictionary! { "Type" => "Page", "Parent" => pages_id });
+            let pages = dictionary! { "Type" => "Pages", "Kids" => vec![Object::Reference(page_id)], "Count" => 1 };
+            doc.objects.insert(pages_id, Object::Dictionary(pages));
+            let catalog_id = doc.add_object(dictionary! { "Type" => "Catalog", "Pages" => pages_id });
+            doc.trailer.set("Root", catalog_id);
+            let info_id = doc.add_object(dictionary! { "Title" => Object::string_literal("Reactor Database") });
+            doc.trailer.set("Info", info_id);
+            doc.save(&pdf_path).unwrap();
+        }
+        let mut flow = IngestFlow::new(ingest::preview(&root, &pdf_path).unwrap());
+        let own = flow.preview_to_ingest().unwrap();
+        flow.set_web_page(true, "2026-12-18");
+        let web = flow.web.clone().unwrap();
+        assert_eq!((web.title.as_str(), web.accessed.as_str()), ("Reactor Database", "2026-12-18"));
+        let err = flow.preview_to_ingest().unwrap_err();
+        assert!(err.contains("address"), "{err}");
+        if let Some(w) = flow.web.as_mut() {
+            w.url = "https://example.org/reactors".into();
+            w.author = "Example Agency".into();
+        }
+        let cited = flow.preview_to_ingest().unwrap();
+        assert_eq!(cited.bib_entry.entry_type, "misc");
+        assert_eq!(cited.bib_entry.fields["urldate"], "2026-12-18");
+        let choice = IngestChoice { citekey: flow.citekey.clone(), access: Access::Open, topics: vec![], projects: vec![], target: None };
+        ingest::ingest(&root, &cited, choice).unwrap();
+        let bib = std::fs::read_to_string(root.bibliography_path()).unwrap();
+        assert!(bib.contains("url = {https://example.org/reactors}"), "{bib}");
+        flow.set_web_page(false, "2026-12-18");
+        assert_eq!(flow.preview_to_ingest().unwrap().bib_entry, own.bib_entry);
     }
 }

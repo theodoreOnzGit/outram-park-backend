@@ -585,6 +585,138 @@ pub fn preview_with(
     })
 }
 
+/// A web page being cited from its printed PDF (GitHub #2144: "not all
+/// citable items come in the form of peer reviewed literature … Kovan needs
+/// a way to ingest websites (maybe via url and printed pdf)"). The PDF is
+/// ingested as any other; this says what to cite it as.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct WebPage {
+    /// The page's address, `http://` or `https://`.
+    pub url: String,
+    /// The page's title (a printed PDF's own title is often the browser's).
+    pub title: String,
+    /// Who published it: a person or an organisation, kept as one name.
+    /// Empty when unknown.
+    pub author: String,
+    /// When it was read, `YYYY-MM-DD` (`urldate`).
+    pub accessed: String,
+    /// The year it was published; empty takes the year it was accessed.
+    pub year: String,
+}
+
+/// Why a [`WebPage`] cannot be cited as given.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum WebPageError {
+    /// The URL is not `http://…` or `https://…`.
+    Url,
+    /// The title is empty.
+    Title,
+    /// The access date is not `YYYY-MM-DD`.
+    Accessed,
+    /// The year is not four digits.
+    Year,
+}
+
+impl std::fmt::Display for WebPageError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Url => write!(f, "the web page needs its address, starting http:// or https://"),
+            Self::Title => write!(f, "the web page needs a title"),
+            Self::Accessed => write!(f, "the date accessed should read YYYY-MM-DD"),
+            Self::Year => write!(f, "the year should be four digits, or empty"),
+        }
+    }
+}
+
+/// The BibTeX entry citing `page` under `cite_key`: a classic-BibTeX
+/// `@misc` (as `to_bibtex` maps every type BibTeX lacks, so any style
+/// reads it) with `title`, `author` (braced, so an organisation stays one
+/// name), `year`, `url`, `urldate` (biblatex) and, for classic styles,
+/// `howpublished = {\url{…}}` and `note = {Accessed …}`. Text is escaped by
+/// `kovan_literature::to_bibtex`, the ingest's own writer.
+///
+/// # Errors
+/// The first field of `page` that cannot be cited ([`WebPageError`]).
+pub fn web_page_entry(cite_key: &str, page: &WebPage) -> Result<BibEntry, WebPageError> {
+    let url = page.url.trim();
+    let scheme_ok = url.starts_with("https://") || url.starts_with("http://");
+    if !scheme_ok || url.contains(char::is_whitespace) || url.ends_with("//") {
+        return Err(WebPageError::Url);
+    }
+    if page.title.trim().is_empty() {
+        return Err(WebPageError::Title);
+    }
+    let accessed = page.accessed.trim();
+    let date_ok = accessed.len() == 10
+        && accessed.char_indices().all(|(i, c)| if i == 4 || i == 7 { c == '-' } else { c.is_ascii_digit() });
+    if !date_ok {
+        return Err(WebPageError::Accessed);
+    }
+    let year_text = match page.year.trim() {
+        "" => &accessed[..4],
+        y => y,
+    };
+    let year: u32 = match (year_text.len(), year_text.parse::<u32>()) {
+        (4, Ok(y)) => y,
+        _ => return Err(WebPageError::Year),
+    };
+    let mut builder = kovan_literature::KovanDocument::builder(
+        cite_key,
+        cite_key,
+        kovan_literature::Visibility::Open,
+        kovan_literature::DocumentType::Other,
+        page.title.trim(),
+    )
+    .year(year)
+    .source_url(url);
+    if !page.author.trim().is_empty() {
+        builder = builder.author(kovan_literature::Author {
+            family: page.author.trim().to_string(),
+            given: String::new(),
+            affiliation: None,
+        });
+    }
+    let text = to_bibtex(&builder.build());
+    let mut entry = match parse_bib_entries(&text) {
+        Ok(mut v) => match v.pop() {
+            Some(e) => e,
+            None => return Err(WebPageError::Title),
+        },
+        Err(_) => return Err(WebPageError::Title),
+    };
+    entry.cite_key = cite_key.to_string();
+    if let Some(author) = entry.fields.get_mut("author") {
+        *author = format!("{{{author}}}");
+    }
+    entry.fields.insert("url".to_string(), url.to_string());
+    entry.fields.insert("urldate".to_string(), accessed.to_string());
+    entry.fields.insert("howpublished".to_string(), format!("\\url{{{url}}}"));
+    entry.fields.insert("note".to_string(), format!("Accessed {accessed}"));
+    Ok(entry)
+}
+
+/// Cite `preview`'s PDF as the web page `page` (#2144): its BibTeX entry,
+/// title, authors and year become the page's. Everything else about the
+/// ingest (the PDF's storage, the paper folder, the notes) is unchanged.
+///
+/// # Errors
+/// As [`web_page_entry`]; the preview is unchanged.
+pub fn cite_as_web_page(preview: &mut IngestPreview, page: &WebPage) -> Result<(), WebPageError> {
+    let entry = match web_page_entry(&preview.suggested_citekey, page) {
+        Ok(e) => e,
+        Err(e) => return Err(e),
+    };
+    preview.title = page.title.trim().to_string();
+    preview.authors = page.author.trim().to_string();
+    preview.year = match entry.fields.get("year").map(|y| y.parse::<u32>()) {
+        Some(Ok(y)) => Some(y),
+        Some(Err(_)) | None => None,
+    };
+    preview.doi = None;
+    preview.bib_entry = entry;
+    Ok(())
+}
+
 /// What the user picked in §22's classification prompt.
 #[derive(Debug, Clone)]
 pub struct IngestChoice {
@@ -910,6 +1042,61 @@ mod tests {
             }
         }
         out
+    }
+
+    /// Methodology (#2144): preview a printed PDF, cite it as a web page
+    /// (an organisation as author, a URL with `_` and `%`, a title with
+    /// `&`), ingest, and read the library's `.bib` back; then each invalid
+    /// field. Pass: one `@misc` with the braced author, the escaped title,
+    /// the year taken from the access date, `url` and `urldate` verbatim,
+    /// `howpublished = {\url{…}}` and the "Accessed" note; the paper is
+    /// filed under that year; each bad field is refused and leaves the
+    /// preview as it was. Result 2026-12-18: passes.
+    #[test]
+    fn a_printed_web_page_is_cited_as_a_web_page() {
+        let (dir, root) = make_root();
+        let pdf_path = dir.path().join("printed.pdf");
+        write_test_pdf(&pdf_path, "Mozilla Firefox print");
+        let mut p = preview(&root, &pdf_path).unwrap();
+        let before = p.clone();
+        let page = WebPage {
+            url: "https://example.org/reactors/htr_10?id=5%20a".into(),
+            title: "HTR-10 & its fuel".into(),
+            author: "World Nuclear Association".into(),
+            accessed: "2026-12-18".into(),
+            year: String::new(),
+        };
+        for (bad, err) in [
+            (WebPage { url: "example.org".into(), ..page.clone() }, WebPageError::Url),
+            (WebPage { title: " ".into(), ..page.clone() }, WebPageError::Title),
+            (WebPage { accessed: "18/12/2026".into(), ..page.clone() }, WebPageError::Accessed),
+            (WebPage { year: "26".into(), ..page.clone() }, WebPageError::Year),
+        ] {
+            assert_eq!(cite_as_web_page(&mut p, &bad), Err(err));
+            assert_eq!(p.bib_entry, before.bib_entry);
+        }
+        cite_as_web_page(&mut p, &page).unwrap();
+        assert_eq!(p.year, Some(2026));
+        assert_eq!(p.title, "HTR-10 & its fuel");
+        let citekey = p.suggested_citekey.clone();
+        let choice = IngestChoice { citekey: citekey.clone(), access: Access::Open, topics: vec![], projects: vec![], target: None };
+        ingest(&root, &p, choice).unwrap();
+        let bib = std::fs::read_to_string(root.bibliography_path()).unwrap();
+        let entries = parse_bib_entries(&bib).unwrap();
+        assert_eq!(entries.len(), 1, "{bib}");
+        let e = &entries[0];
+        assert_eq!(e.entry_type, "misc");
+        assert_eq!(e.cite_key, citekey);
+        assert_eq!(e.fields["author"], "{World Nuclear Association}");
+        assert_eq!(e.fields["title"], "HTR-10 \\& its fuel");
+        assert_eq!(e.fields["year"], "2026");
+        assert_eq!(e.fields["url"], page.url);
+        assert_eq!(e.fields["urldate"], "2026-12-18");
+        assert_eq!(e.fields["howpublished"], format!("\\url{{{}}}", page.url));
+        assert_eq!(e.fields["note"], "Accessed 2026-12-18");
+        assert!(root.paper_dir(&citekey).starts_with(root.papers_dir().join("2026")));
+        let dated = WebPage { year: "2019".into(), ..page };
+        assert_eq!(web_page_entry("k", &dated).unwrap().fields["year"], "2019");
     }
 
     #[test]

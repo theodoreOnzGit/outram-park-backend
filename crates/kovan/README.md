@@ -1440,6 +1440,20 @@ workbench" ask (epic `op-9c2e`) — the pieces landed so far:
   replacing the old "what figure is this?" prompt) or the table's name
   (then not asked again), and the saved graph or table is linked to what
   you chose when the digitiser saves it.
+  **Ideate** (#2104, 2026-12-18), on the reader's toolbar, opens a hub
+  for the open paper: its **Connections** (kind dropdown, Go to, Delete,
+  which asks first), **Connect to…** (the same finder, Create concept and
+  a chosen relation), and **Concepts** (create; rename or delete one the
+  paper is filed under or connected to, the Mindmap's operations). A
+  concept's delete keeps the connections that name it (gh:#2146).
+  **Websites (#2144, 2026-12-18):** print the page to PDF and ingest it;
+  in the Ingest form tick **This PDF is a printed web page** and give its
+  address, title, publisher (person or organisation, optional), the date
+  you read it (today by default) and the year (the year read, if empty).
+  The bibliography gets a `@misc` any BibTeX style reads, with `url`,
+  `urldate` (biblatex), `howpublished = {\url{…}}` and `note = {Accessed
+  …}`; the PDF is stored and annotated as any paper. Nothing is fetched
+  from the web.
   **Export Bibliography** (far right of the 2b/3 toolbar) saves the
   BibTeX of every paper and artifact the report cites, each once and in
   the order first cited, from the library's bibliography, and names any
