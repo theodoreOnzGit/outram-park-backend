@@ -20,7 +20,8 @@
 # WHAT IS PUSHED. The test binaries, every crate's `Cargo.toml` and `.rs`
 # files (petir's `no_platform_libm` scans all of them), the tested crates'
 # folders in full (their references and fixtures), `reference-data` (without
-# `liggghts` and `virtual_test_bed`; the `ace` submodule must be checked out), and
+# `liggghts` and `virtual_test_bed`; the `ace` submodule is included when checked out, which only a crate that
+# reads ACE tables needs), and
 # the root `Cargo.toml` and `Cargo.lock`. Each binary runs from its crate's
 # folder, as `cargo test` runs it. Every binary runs (no fail-fast) and each
 # one's result is printed; the run fails if any binary fails.

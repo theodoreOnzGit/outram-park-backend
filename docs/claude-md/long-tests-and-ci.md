@@ -214,9 +214,12 @@ reports what it would do.
 platform CI for fast tests on develop. These must always pass", then "All
 should have no fail fast flag. Pls include njoy and farrer park tests too".
 `.github/workflows/core-crates.yml` runs the full suites (default features,
-`--no-fail-fast`) of `petir`, `outram-foam-basic-lib`, `njoy-outram-park-fork`
+`--no-fail-fast`) of `petir`, `outram-foam-basic-lib`, ~~`njoy-outram-park-fork`~~
 and `farrer-park` on x86-64 Linux, aarch64 Linux, macOS, Windows and an
-Android x86-64 emulator (`scripts/android-crate-tests.sh`). It is a workflow
+Android x86-64 emulator (`scripts/android-crate-tests.sh`). **CHANGED
+2026-12-18** (maintainer: "Let's not put the njoy tests then in fast
+tests"): njoy is not in it; its suite took 45 min and needs the ACE
+submodule. It is a workflow
 of its own because `fast tests` has been disabled in the repository settings
 since 2026-09-29. A pin that holds on one platform only is ignored elsewhere
 by name, with the reason in its `#[cfg_attr(..., ignore = "...")]`.
