@@ -15,3 +15,8 @@ crates/kovan-common/tests/data/** -text
 crates/kovan-common/tests/fixtures/** -text
 crates/kovan-common/src/review/signing/fixtures/** -text
 docs/site/kovan-schema/index.html -text
+
+# OpenMC-written depletion chains are compared byte for byte with our export
+# (`export_reproduces_an_openmc_written_chain_byte_for_byte`); a Windows
+# checkout turned them CRLF and failed it (core-crates CI run 50170475547).
+crates/njoy-outram-park-fork/verification_and_validation/depletion_chain_xml/** -text

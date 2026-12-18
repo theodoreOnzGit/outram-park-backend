@@ -11,6 +11,13 @@
 //! and error estimates are counted bit-identical and the counts pinned. The
 //! weights call `sin` and `cos`, which are glibc in GSL and PETIR's
 //! (`libm` crate) in the port; the integrands call none.
+//!
+//! **CHANGED 2026-12-17:** the compiled-GSL comparisons here hold only where
+//! std's libm is glibc's, the libm the reference was run against: on
+//! Android (bionic), macOS and Windows the integrands' `exp`, `cos`, `log`,
+//! `pow` round differently and the pinned counts move (core-crates CI run
+//! 50170475547). They are ignored there by name, and still run on x86-64 and
+//! aarch64 Linux glibc.
 
 use petir::integration::{qawf_with_status, qawo_with_status, QawoKind, QawoTable};
 use std::cell::Cell;
@@ -314,6 +321,7 @@ fn replay(reference: &str) -> Summary {
 /// counts exact (QAWF `tiny_eps` excepted, see below), everything else
 /// counted and pinned.
 #[test]
+#[cfg_attr(not(all(target_os = "linux", target_env = "gnu")), ignore = "the reference is GSL 2.8 run against glibc, and the integrands call std's exp/cos/log/pow, which are glibc's only on Linux glibc (Android bionic, macOS and Windows libms round differently; passes on x86-64 and aarch64 glibc)")]
 fn qawo_and_qawf_match_compiled_gsl() {
     // `PETIR_QAWO_REFERENCE=<file>` replays another driver output (diagnostic).
     let override_text = std::env::var("PETIR_QAWO_REFERENCE")
@@ -345,6 +353,7 @@ fn qawo_and_qawf_match_compiled_gsl() {
 /// `omega = 0` QAWF case): every value bit-identical. This is what shows the
 /// stock differences are libm and nothing else.
 #[test]
+#[cfg_attr(not(all(target_os = "linux", target_env = "gnu")), ignore = "the reference is GSL 2.8 run against glibc, and the integrands call std's exp/cos/log/pow, which are glibc's only on Linux glibc (Android bionic, macOS and Windows libms round differently; passes on x86-64 and aarch64 glibc)")]
 fn qawo_and_qawf_are_bit_identical_when_gsl_uses_petirs_libm() {
     const SHIM: &str =
         include_str!("../../../reference-data/gsl/qawo-gsl-2.8-petir-sincos-pow-reference.txt");

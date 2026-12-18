@@ -42,7 +42,8 @@
 //! `lu_two_group_3d_diffusion` and `llt_grid_laplacians_and_random_spd` are
 //! `#[ignore]`d, with the reason: faer takes other kernels on another CPU,
 //! so its answers, not ours, move (found on an aarch64 phone in the v0.0.7 release run, where the same
-//! pin in `src/sparse/dense/vs_faer.rs` failed by about one ulp).
+//! pin in `src/sparse/dense/vs_faer.rs` failed by about one ulp). They are ignored on Android too: all three failed on the x86-64 Android
+//! emulator (core-crates CI run 50170475547), faer taking other kernels there.
 //!
 //! # Results
 //!
@@ -421,7 +422,7 @@ fn check_amd(name: &str, n: usize, t: &[(usize, usize, f64)]) {
 }
 
 #[test]
-#[cfg_attr(not(target_arch = "x86_64"), ignore = "the pin is faer's x86-64 AVX2+FMA kernels; faer takes other kernels on this CPU")]
+#[cfg_attr(any(not(target_arch = "x86_64"), target_os = "android"), ignore = "the pin is faer's x86-64 AVX2+FMA kernels; faer takes other kernels on this CPU (and on the x86-64 Android emulator, CI run 50170475547)")]
 fn lu_random_unsymmetric() {
     for (n, per_col, seed) in [(1, 0, 1), (5, 2, 2), (40, 3, 3), (300, 4, 4), (1500, 5, 5)] {
         check_lu(&format!("random{n}"), n, &random_unsym(n, per_col, seed));
@@ -429,7 +430,7 @@ fn lu_random_unsymmetric() {
 }
 
 #[test]
-#[cfg_attr(not(target_arch = "x86_64"), ignore = "the pin is faer's x86-64 AVX2+FMA kernels; faer takes other kernels on this CPU")]
+#[cfg_attr(any(not(target_arch = "x86_64"), target_os = "android"), ignore = "the pin is faer's x86-64 AVX2+FMA kernels; faer takes other kernels on this CPU (and on the x86-64 Android emulator, CI run 50170475547)")]
 fn lu_two_group_3d_diffusion() {
     for m in [12, 24] {
         let t = diffusion_3d(m);
@@ -438,7 +439,7 @@ fn lu_two_group_3d_diffusion() {
 }
 
 #[test]
-#[cfg_attr(not(target_arch = "x86_64"), ignore = "the pin is faer's x86-64 AVX2+FMA kernels; faer takes other kernels on this CPU")]
+#[cfg_attr(any(not(target_arch = "x86_64"), target_os = "android"), ignore = "the pin is faer's x86-64 AVX2+FMA kernels; faer takes other kernels on this CPU (and on the x86-64 Android emulator, CI run 50170475547)")]
 fn llt_grid_laplacians_and_random_spd() {
     for m in [30, 120] {
         let t = laplacian_2d_lower(m, 0.7);

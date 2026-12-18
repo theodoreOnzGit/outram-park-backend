@@ -44,7 +44,12 @@
 //! **bit-identical everywhere** -- 23/23 cases, every table entry and all
 //! 4.1 million samples and bins; the one NaN (`linear_zeros`' average, upstream's
 //! `0*(..)/0` for a bin zero at both edges) has the same bits
-//! `0xfff8000000000000` on both sides. All 36 chi-squared tests pass at
+//! `0xfff8000000000000` on both sides. ~~Compared by bits~~ CHANGED 2026-12-17: a NaN is
+//! written as x86-64's `0xfff8000000000000` before it is compared or
+//! digested ([`nan_as_x86`]), because aarch64 makes that NaN
+//! `0x7ff8000000000000` (found on an
+//! aarch64 phone in the v0.0.7 release run, reproduced under qemu); IEEE
+//! 754 leaves a new NaN's sign to the CPU. All 36 chi-squared tests pass at
 //! `alpha = 0.001`; see the V&V record for the table.
 //!
 //! One upstream behaviour the cases expose, kept by the port: a bin with
@@ -247,10 +252,10 @@ fn run_alias(t: &EgsAliasTable) -> AliasOut {
     let mut td = Fnv::new();
     td.add(t.xi().len() as u64);
     td.add(np as u64);
-    td.add(t.average().to_bits());
-    t.xi().iter().for_each(|v| td.add(v.to_bits()));
-    t.fi().iter().for_each(|v| td.add(v.to_bits()));
-    t.wi().iter().for_each(|v| td.add(v.to_bits()));
+    td.add(nan_as_x86(t.average()));
+    t.xi().iter().for_each(|v| td.add(nan_as_x86(*v)));
+    t.fi().iter().for_each(|v| td.add(nan_as_x86(*v)));
+    t.wi().iter().for_each(|v| td.add(nan_as_x86(*v)));
     t.bins().iter().for_each(|&b| td.add(b as u64));
     let mut r = Replay::new();
     let samples: Vec<f64> = (0..NSAMPLE).map(|_| t.sample(&mut r)).collect();
@@ -266,7 +271,7 @@ fn run_alias(t: &EgsAliasTable) -> AliasOut {
 fn run_simple(t: &EgsSimpleAliasTable) -> (u64, Vec<usize>) {
     let mut td = Fnv::new();
     td.add(t.wi().len() as u64);
-    t.wi().iter().for_each(|v| td.add(v.to_bits()));
+    t.wi().iter().for_each(|v| td.add(nan_as_x86(*v)));
     t.bins().iter().for_each(|&b| td.add(b as u64));
     let mut r = Replay::new();
     (td.0, (0..NSAMPLE).map(|_| t.sample(&mut r)).collect())
@@ -274,7 +279,7 @@ fn run_simple(t: &EgsSimpleAliasTable) -> (u64, Vec<usize>) {
 
 fn digest_f64(v: &[f64]) -> u64 {
     let mut d = Fnv::new();
-    v.iter().for_each(|x| d.add(x.to_bits()));
+    v.iter().for_each(|x| d.add(nan_as_x86(*x)));
     d.0
 }
 fn digest_usize(v: &[usize]) -> u64 {
@@ -305,6 +310,20 @@ fn reference() -> HashMap<String, HashMap<String, String>> {
 
 fn hex(s: &str) -> u64 {
     u64::from_str_radix(s, 16).unwrap()
+}
+
+/// The bits of `v`, with any NaN written as x86-64's default NaN
+/// `0xfff8000000000000`, the bits the committed upstream digests and dumps
+/// hold (the harness ran on x86-64). IEEE 754 leaves the sign and payload of a
+/// NaN an operation creates to the CPU (aarch64 makes `0x7ff8000000000000`),
+/// so a NaN must match a NaN, and every other value must match bit for bit.
+/// On x86-64 this changes nothing.
+fn nan_as_x86(v: f64) -> u64 {
+    if v.is_nan() {
+        0xfff8_0000_0000_0000
+    } else {
+        v.to_bits()
+    }
 }
 
 /// Bit-identity against upstream, through the committed digests and small
@@ -338,7 +357,7 @@ fn digests_match_upstream() {
                 assert_eq!(r["n"], table.xi().len().to_string(), "{name}: n");
                 assert_eq!(
                     hex(&r["average"]),
-                    table.average().to_bits(),
+                    nan_as_x86(table.average()),
                     "{name}: average"
                 );
                 let o = run_alias(table);
@@ -350,11 +369,11 @@ fn digests_match_upstream() {
                 );
                 assert_eq!(hex(&r["bin_digest"]), digest_usize(&o.bins), "{name}: bins");
                 let first: Vec<u64> = r["first"].split_whitespace().map(hex).collect();
-                let mine: Vec<u64> = o.samples[..16].iter().map(|x| x.to_bits()).collect();
+                let mine: Vec<u64> = o.samples[..16].iter().map(|x| nan_as_x86(*x)).collect();
                 assert_eq!(first, mine, "{name}: first samples");
                 if let Some(wi) = r.get("wi") {
                     let wi: Vec<u64> = wi.split_whitespace().map(hex).collect();
-                    let mine: Vec<u64> = table.wi().iter().map(|x| x.to_bits()).collect();
+                    let mine: Vec<u64> = table.wi().iter().map(|x| nan_as_x86(*x)).collect();
                     assert_eq!(wi, mine, "{name}: wi");
                     let bin: Vec<usize> = r["bin"]
                         .split_whitespace()
@@ -377,7 +396,7 @@ fn digests_match_upstream() {
                 assert_eq!(first, s[..16], "{name}: first samples");
                 if let Some(wi) = r.get("wi") {
                     let wi: Vec<u64> = wi.split_whitespace().map(hex).collect();
-                    let mine: Vec<u64> = table.wi().iter().map(|x| x.to_bits()).collect();
+                    let mine: Vec<u64> = table.wi().iter().map(|x| nan_as_x86(*x)).collect();
                     assert_eq!(wi, mine, "{name}: wi");
                     let bin: Vec<usize> = r["bin"]
                         .split_whitespace()
@@ -398,7 +417,7 @@ fn cmp_f64(mine: &[f64], up: &[u64]) -> (usize, usize, f64) {
     let mut same = 0;
     let mut worst = 0.0f64;
     for (&a, &b) in mine.iter().zip(up) {
-        if a.to_bits() == b {
+        if nan_as_x86(a) == b {
             same += 1;
         } else {
             let b = f64::from_bits(b);

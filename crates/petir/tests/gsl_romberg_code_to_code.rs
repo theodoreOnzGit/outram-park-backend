@@ -7,6 +7,13 @@
 //! driver `romberg_reference_driver.c`). GSL's integer status (`GSL_EDOM` 1,
 //! `GSL_EMAXITER` 11), `*neval` and the integrand call count must match
 //! exactly; the result is counted bit-identical and the count pinned.
+//!
+//! **CHANGED 2026-12-17:** the compiled-GSL comparisons here hold only where
+//! std's libm is glibc's, the libm the reference was run against: on
+//! Android (bionic), macOS and Windows the integrands' `exp`, `cos`, `log`,
+//! `pow` round differently and the pinned counts move (core-crates CI run
+//! 50170475547). They are ignored there by name, and still run on x86-64 and
+//! aarch64 Linux glibc.
 
 use petir::integration::romberg_with_status;
 use petir::PetirError;
@@ -56,6 +63,7 @@ fn case(name: &str) -> Case {
 }
 
 #[test]
+#[cfg_attr(not(all(target_os = "linux", target_env = "gnu")), ignore = "the reference is GSL 2.8 run against glibc, and the integrands call std's exp/cos/log/pow, which are glibc's only on Linux glibc (Android bionic, macOS and Windows libms round differently; passes on x86-64 and aarch64 glibc)")]
 fn romberg_matches_compiled_gsl() {
     let (mut cases, mut res_exact) = (0, 0);
     for line in REFERENCE.lines().filter(|l| l.starts_with("ROMBERG ")) {
