@@ -11,7 +11,10 @@
 //! *complemented* regularized incomplete gamma integral, i.e. `Q(a, x)`) and
 //! `gammaf.gamma(x)`. DWSIM obtains those from vendored **ALGLIB** code.
 //!
-//! **No ALGLIB source was consulted or copied.** This module reimplements the
+//! **CHANGED 2026-12-18 (gh:#2084):** the functions now delegate to PETIR
+//! (see the note above `ln_gamma`); the paragraph below is the history.
+//!
+//! ~~**No ALGLIB source was consulted or copied.** This module reimplements the~~
 //! two functions from their standard, openly-published series/continued-
 //! fraction definitions:
 //!
@@ -25,7 +28,7 @@
 //!   of Mathematical Functions, a public-domain reference.
 //!
 //! The series is used for `x < a + 1` and the continued fraction for
-//! `x ≥ a + 1`, the standard split at which each converges fastest.
+//! `x ≥ a + 1`, the standard split at which each converges fastest. (superseded)
 //!
 //! # Units
 //!
@@ -39,35 +42,15 @@
 //! incomplete gamma. None of those is reached from the petroleum-
 //! characterization code path, so none is ported here.
 
-#[cfg(not(any(feature = "std", test)))]
-#[allow(unused_imports)]
-use crate::nostd_prelude::*;
-use petir::mathf::RealMath;
-/// Maximum iterations for the series / continued-fraction evaluations before
-/// giving up and returning the best estimate so far.
-const MAX_ITERATIONS: usize = 300;
 
-/// Relative convergence tolerance for the series / continued fraction.
-const EPSILON: f64 = 3.0e-16;
-
-/// Guard against division by zero in the modified Lentz continued fraction.
-const TINY: f64 = 1.0e-300;
-
-/// Lanczos `g` parameter for the `ln Γ` approximation (`g = 7`, 9 coefficients).
-const LANCZOS_G: f64 = 7.0;
-
-/// Lanczos coefficients for `g = 7`, `n = 9` (the standard published set).
-const LANCZOS_COEFFICIENTS: [f64; 9] = [
-    0.999_999_999_999_809_93,
-    676.520_368_121_885_1,
-    -1_259.139_216_722_402_8,
-    771.323_428_777_653_13,
-    -176.615_029_162_140_6,
-    12.507_343_278_686_905,
-    -0.138_571_095_265_720_12,
-    9.984_369_578_019_572e-6,
-    1.505_632_735_149_311_6e-7,
-];
+// CHANGED 2026-12-18 (gh:#2084, maintainer: "move as much to PETIR as
+// possible, with the correct provenance"): ~~a Lanczos `g = 7` `ln Γ`, the DLMF
+// 8.7.1 series and the 8.9.2 continued fraction, written in this crate~~. The
+// four functions below keep their names, ranges and NaN contract and delegate
+// to PETIR: `ln Γ` and `Γ` to its GSL ports (`specfunc::gamma`), `P` and `Q` to
+// the DiDonato & Morris algorithm OpenFOAM implements (`incGammaRatio_Q`,
+// lifted into `petir::specfunc::inc_gamma`). Neither is ALGLIB, which DWSIM
+// itself calls, so agreement with upstream stays at round-off, not bits.
 
 /// Natural logarithm of the gamma function, `ln Γ(a)`, for `a > 0`.
 ///
@@ -76,32 +59,28 @@ const LANCZOS_COEFFICIENTS: [f64; 9] = [
 /// [`crate::petroleum::generate_compounds`].
 ///
 /// Valid range: `a > 0`. Returns `f64::NAN` for `a <= 0` (the reflection
-/// formula for negative arguments is not needed here and is not implemented).
-/// Accuracy: ~15 significant digits over `0 < a < 10^10`.
+/// formula for negative arguments is not needed here and is not used).
+/// PETIR's port of GSL's `gsl_sf_lngamma` (relative error under 2e-15 over
+/// `[1e-4, 1e5]`, as PETIR states it).
 #[must_use]
 pub fn ln_gamma(a: f64) -> f64 {
     if !(a > 0.0) {
         return f64::NAN;
     }
-    // Lanczos: Γ(a) = √(2π) (a − 1 + g + ½)^(a − ½) e^{−(a − 1 + g + ½)} · A_g(a)
-    let z = a - 1.0;
-    let mut series = LANCZOS_COEFFICIENTS[0];
-    for (k, c) in LANCZOS_COEFFICIENTS.iter().enumerate().skip(1) {
-        series += c / (z + k as f64);
-    }
-    let t = z + LANCZOS_G + 0.5;
-    0.5 * (2.0 * core::f64::consts::PI).r_ln() + (z + 0.5) * t.r_ln() - t + series.r_ln()
+    petir::specfunc::gamma::ln_gamma(a)
 }
 
 /// The gamma function `Γ(a)` for `a > 0`.
 ///
-/// Valid range: `a > 0` and `ln Γ(a) < 709` (i.e. roughly `a < 171.6`), beyond
-/// which the result overflows to `f64::INFINITY`. DWSIM calls this only with
-/// `a = 1 + 1/B` where `B ∈ {1, 1.5, 3}`, so `a ∈ [1.33, 2]` in practice —
-/// deep inside the safe range.
+/// Valid range: `a > 0`; overflows to `f64::INFINITY` past `a ≈ 171.6`. DWSIM
+/// calls this only with `a = 1 + 1/B` where `B ∈ {1, 1.5, 3}`, so
+/// `a ∈ [1.33, 2]` in practice. PETIR's port of GSL's `gsl_sf_gamma`.
 #[must_use]
 pub fn gamma(a: f64) -> f64 {
-    ln_gamma(a).r_exp()
+    if !(a > 0.0) {
+        return f64::NAN;
+    }
+    petir::specfunc::gamma::gamma(a)
 }
 
 /// Regularized **lower** incomplete gamma integral
@@ -118,17 +97,13 @@ pub fn incomplete_gamma_p(a: f64, x: f64) -> f64 {
     if x == 0.0 {
         return 0.0;
     }
-    if x < a + 1.0 {
-        gamma_series_p(a, x)
-    } else {
-        1.0 - gamma_continued_fraction_q(a, x)
-    }
+    petir::specfunc::inc_gamma::inc_gamma_ratio_p(a, x)
 }
 
 /// Regularized **upper** (complemented) incomplete gamma integral
 /// `Q(a, x) = Γ(a, x) / Γ(a) = 1 − P(a, x)`.
 ///
-/// This is the exact function DWSIM calls as
+/// This is the function DWSIM calls as
 /// `igammaf.incompletegammac(a, x)` in `GenerateCompounds.vb` (`DistMW`
 /// `:512`, `DistTB` `:545`, `DistSG` `:590`, `DistVISC1` `:620`, `DistVISC2`
 /// `:648`).
@@ -143,57 +118,9 @@ pub fn incomplete_gamma_q(a: f64, x: f64) -> f64 {
     if x == 0.0 {
         return 1.0;
     }
-    if x < a + 1.0 {
-        1.0 - gamma_series_p(a, x)
-    } else {
-        gamma_continued_fraction_q(a, x)
-    }
+    petir::specfunc::inc_gamma::inc_gamma_ratio_q(a, x)
 }
 
-/// `P(a, x)` by the confluent hypergeometric series (DLMF 8.7.1), converging
-/// fastest for `x < a + 1`.
-fn gamma_series_p(a: f64, x: f64) -> f64 {
-    let mut ap = a;
-    let mut del = 1.0 / a;
-    let mut sum = del;
-    for _ in 0..MAX_ITERATIONS {
-        ap += 1.0;
-        del *= x / ap;
-        sum += del;
-        if del.abs() < sum.abs() * EPSILON {
-            break;
-        }
-    }
-    sum * (-x + a * x.r_ln() - ln_gamma(a)).r_exp()
-}
-
-/// `Q(a, x)` by the Legendre continued fraction (DLMF 8.9.2) evaluated with the
-/// modified Lentz algorithm, converging fastest for `x >= a + 1`.
-fn gamma_continued_fraction_q(a: f64, x: f64) -> f64 {
-    let mut b = x + 1.0 - a;
-    let mut c = 1.0 / TINY;
-    let mut d = 1.0 / b;
-    let mut h = d;
-    for i in 1..=MAX_ITERATIONS {
-        let an = -(i as f64) * (i as f64 - a);
-        b += 2.0;
-        d = an * d + b;
-        if d.abs() < TINY {
-            d = TINY;
-        }
-        c = b + an / c;
-        if c.abs() < TINY {
-            c = TINY;
-        }
-        d = 1.0 / d;
-        let del = d * c;
-        h *= del;
-        if (del - 1.0).abs() < EPSILON {
-            break;
-        }
-    }
-    h * (-x + a * x.r_ln() - ln_gamma(a)).r_exp()
-}
 
 #[cfg(test)]
 mod tests {

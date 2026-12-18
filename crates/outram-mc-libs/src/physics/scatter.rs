@@ -2345,21 +2345,12 @@ mod tests {
         e.sqrt() * ((1.0 + 1.0 / (2.0 * a * a)) * erf(a) + (-a * a).r_exp() / (a * PI.sqrt()))
     }
 
-    /// Abramowitz & Stegun 7.1.26 — `|error| < 1.5e-7`, ample for a 2 % assertion.
+    /// `erf` for the reference above: PETIR's `specfunc::erf::erf` (fdlibm
+    /// through `libm`, under 1 ulp). **CHANGED 2026-12-18 (gh:#2084):** ~~a
+    /// local Abramowitz & Stegun 7.1.26 fit, `|error| < 1.5e-7`~~; the more
+    /// accurate reference only tightens a 2 % assertion.
     fn erf(x: f64) -> f64 {
-        const P: f64 = 0.327_591_1;
-        const A: [f64; 5] = [
-            0.254_829_592,
-            -0.284_496_736,
-            1.421_413_741,
-            -1.453_152_027,
-            1.061_405_429,
-        ];
-        let sign = if x < 0.0 { -1.0 } else { 1.0 };
-        let x = x.abs();
-        let t = 1.0 / (1.0 + P * x);
-        let poly = A.iter().rev().fold(0.0, |acc, &c| (acc + c) * t);
-        sign * (1.0 - poly * (-x * x).r_exp())
+        petir::specfunc::erf::erf(x)
     }
 
     use super::*;

@@ -1857,30 +1857,20 @@ impl GtnNucleation {
     }
 }
 
-/// Error function `erf(x)`, to about 1.5e-7 absolute.
+/// Error function `erf(x)`: PETIR's `specfunc::erf::erf` (fdlibm through
+/// `libm`, under 1 ulp).
 ///
-/// Rust's standard library has no `erf` and this crate takes no numerics
+/// ~~Rust's standard library has no `erf` and this crate takes no numerics
 /// dependency, so the Abramowitz and Stegun 7.1.26 rational-times-Gaussian
 /// approximation is used. Its stated maximum absolute error is `1.5e-7`, which
 /// is orders of magnitude below the uncertainty on any measured nucleation
 /// parameter — but it is *not* machine precision, and a test demanding 1e-12 of
 /// a nucleation porosity would be testing this approximation rather than the
-/// physics.
-///
-/// Odd by construction: `erf(-x) = -erf(x)`.
+/// physics.~~ **CORRECTED 2026-12-18 (gh:#2084):** this crate depends on
+/// `petir` (since gh:#985), so the 1.5e-7 approximation is no longer needed;
+/// a nucleation porosity now carries `erf` to round-off.
 fn erf(x: f64) -> f64 {
-    const A1: f64 = 0.254_829_592;
-    const A2: f64 = -0.284_496_736;
-    const A3: f64 = 1.421_413_741;
-    const A4: f64 = -1.453_152_027;
-    const A5: f64 = 1.061_405_429;
-    const P: f64 = 0.327_591_1;
-
-    let sign = if x < 0.0 { -1.0 } else { 1.0 };
-    let x = x.abs();
-    let t = 1.0 / (1.0 + P * x);
-    let y = 1.0 - ((((A5 * t + A4) * t + A3) * t + A2) * t + A1) * t * (-x * x).r_exp();
-    sign * y
+    petir::specfunc::erf::erf(x)
 }
 
 /// Material parameters of the Gurson-Tvergaard-Needleman law.

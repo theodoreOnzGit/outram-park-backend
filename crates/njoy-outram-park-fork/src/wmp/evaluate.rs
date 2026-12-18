@@ -249,6 +249,10 @@ pub(crate) fn weideman_coeffs() -> &'static [f64] {
 
 /// Error function `erf(x)` for real `x`, pure-Rust via the Faddeeva relation
 /// `erfc(x) = e^{−x²}·Re w(i x)` for `x ≥ 0` (no libm / FFI).
+///
+/// Not swapped for `petir::specfunc::erf::erf` in gh:#2084: that would move
+/// the windowed-multipole cross sections in their last bits, and nothing pins
+/// that move yet. Doing it is a measured change for its own issue.
 pub(super) fn erf(x: f64) -> f64 {
     if x == 0.0 {
         return 0.0;

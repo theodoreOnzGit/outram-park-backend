@@ -370,28 +370,23 @@ pub(crate) mod special {
         h * (-x + a * x.r_ln() - ln_gamma(a)).r_exp()
     }
 
-    /// Error function `erf(x)`.
+    /// Error function `erf(x)`: PETIR's `specfunc::erf::erf` (fdlibm through
+    /// `libm`, under 1 ulp).
     ///
-    /// Expressed through the incomplete gamma function: `erf(x) = P(1/2, x^2)`
-    /// for `x >= 0`, and `erf(-x) = -erf(x)`.
+    /// **CHANGED 2026-12-18 (gh:#2084):** ~~expressed through the incomplete
+    /// gamma function: `erf(x) = P(1/2, x^2)` for `x >= 0`, and
+    /// `erf(-x) = -erf(x)`~~; it now delegates to PETIR.
     pub fn erf(x: f64) -> f64 {
-        if x < 0.0 {
-            -erf(-x)
-        } else {
-            gamma_p(0.5, x * x)
-        }
+        petir::specfunc::erf::erf(x)
     }
 
-    /// Complementary error function `erfc(x) = 1 - erf(x)`.
+    /// Complementary error function `erfc(x) = 1 - erf(x)`: PETIR's
+    /// `specfunc::erf::erfc` (fdlibm through `libm`), accurate in the tail.
     ///
-    /// For `x >= 0` this is `Q(1/2, x^2)`, evaluated by continued fraction in
-    /// the tail so that small values keep full relative accuracy.
+    /// **CHANGED 2026-12-18 (gh:#2084):** ~~`Q(1/2, x^2)` for `x >= 0` by
+    /// continued fraction, `1 + erf(-x)` below~~; PETIR's.
     pub fn erfc(x: f64) -> f64 {
-        if x < 0.0 {
-            1.0 + erf(-x)
-        } else {
-            gamma_q(0.5, x * x)
-        }
+        petir::specfunc::erf::erfc(x)
     }
 
     /// Standard normal CDF `Phi(z)`.

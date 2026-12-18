@@ -263,6 +263,10 @@ const SQRTPI: f64 = 1.772_453_850_905_516_027_298_167_483_341_15;
 
 /// SLATEC `derfc` as NJOY carries it (`mathm.f90:447-634`). Also GROUPR's
 /// `anased` law 7 (`groupr::continuum`), which calls the same `mathm` routine.
+///
+/// Kept beside `petir::specfunc::erf::erfc` on purpose (gh:#2084): this is
+/// NJOY's own routine, and swapping it would break code-to-code identity with
+/// NJOY2016.
 pub(crate) fn erfc(x: f64) -> f64 {
     let c = erfc_consts();
     if x <= c.xsml {

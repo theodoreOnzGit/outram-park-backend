@@ -1361,9 +1361,10 @@ fn gtn_void_growth_is_driven_by_hydrostatic_stress() {
 /// `0.5 FN [erf((k - PN)/(sqrt(2) SN)) + erf(PN/(sqrt(2) SN))]` is zero at
 /// `k = 0` by construction and tends to `FN` as `k` grows, passing `FN/2`
 /// slightly above `PN`. Evaluate at `k = 0`, `PN`, and `PN + 10 SN`. Pass
-/// criterion: 1e-6 absolute — the [`erf`] approximation used here is accurate
+/// criterion: 1e-6 absolute — ~~the [`erf`] approximation used here is accurate
 /// to about 1.5e-7, so a tighter tolerance would be testing the approximation
-/// rather than the formula.
+/// rather than the formula~~ (**CHANGED 2026-12-18, gh:#2084:** `erf` is
+/// PETIR's, accurate to round-off; the criterion was kept, not tightened).
 ///
 /// *Result (measured 2026-08-05):* with `FN = 0.04`, `PN = 0.1`, `SN = 0.05`:
 /// `f_nucl(0) = 0.000000e0` exactly, `f_nucl(0.1) = 1.909000e-02` against
