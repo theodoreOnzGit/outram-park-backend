@@ -253,9 +253,17 @@ fn distributions_against_raven_distributions1d() {
     }
     // Pins, measured 2026-11-13 (RESULTS.md). Counts are exact; bounds sit
     // just above the measured worst and are not to be relaxed.
-    assert_eq!((tot[0].identical, tot[0].n), (179, 564), "pdf bit-identical count");
-    assert_eq!((tot[1].identical, tot[1].n), (258, 567), "cdf bit-identical count");
-    assert_eq!((tot[2].identical, tot[2].n), (255, 513), "ppf bit-identical count");
+    //
+    // RE-PINNED 2026-12-18 (gh:#2084): raffles' `erf`/`erfc` now delegate to
+    // PETIR's `specfunc::erf` (fdlibm, under 1 ulp) instead of `P(1/2, x^2)`
+    // / `Q(1/2, x^2)`. More points became bit-identical with RAVEN and none
+    // of the accuracy bounds below moved: pdf 179 -> 197, cdf 258 -> 268,
+    // ppf 255 -> 277 (of 564 / 567 / 513); moments unchanged at 16/24. Worst
+    // after the change: pdf rel 5.7e-15, cdf rel 4.9e-9 (abs 3.1e-15), ppf
+    // rel 3.1e-10, moments rel 1.1e-15.
+    assert_eq!((tot[0].identical, tot[0].n), (197, 564), "pdf bit-identical count");
+    assert_eq!((tot[1].identical, tot[1].n), (268, 567), "cdf bit-identical count");
+    assert_eq!((tot[2].identical, tot[2].n), (277, 513), "ppf bit-identical count");
     assert_eq!((tot[3].identical, tot[3].n), (16, 24), "moments bit-identical count");
     assert!(tot[0].worst < 1e-14, "pdf rel {}", tot[0].worst);
     // CDF compared absolutely: the truncated CDF at a point 1e-8 above the

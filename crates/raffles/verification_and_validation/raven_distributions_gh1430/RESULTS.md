@@ -11,9 +11,16 @@ draft; verification only.
 
 | quantity | bit-identical | worst | where |
 |---|---|---|---|
-| pdf (564 points) | 179 | 5.7e-15 relative | Beta(2,5), x = 0.982 |
-| cdf (567 points) | 258 | 3.1e-15 **absolute** (8.2e-9 relative) | truncated LogNormal, 1e-8 above the lower bound |
-| ppf (513 points) | 255 | 7.3e-9 relative; <= 26 units of 2^-53 in probability | truncated Normal, p = 1e-8 |
+| pdf (564 points) | ~~179~~ **197** | 5.7e-15 relative | Beta(2,5), x = 0.982 |
+| cdf (567 points) | ~~258~~ **268** | 3.1e-15 **absolute** (~~8.2e-9~~ **4.9e-9** relative) | truncated LogNormal, 1e-8 above the lower bound |
+| ppf (513 points) | ~~255~~ **277** | ~~7.3e-9~~ **3.1e-10** relative; <= 26 units of 2^-53 in probability | ~~truncated Normal, p = 1e-8~~ at p = 1 - 1e-8 |
+
+**CHANGED 2026-12-18 (gh:#2084):** raffles' `erf`/`erfc` now delegate to
+PETIR's `specfunc::erf` (fdlibm, under 1 ulp) instead of `P(1/2, x^2)` /
+`Q(1/2, x^2)`. Re-run the same day: more points are bit-identical with RAVEN
+and no worst case grew. The struck values are the 2026-11-13 record. The
+"where" of the new worst cdf and ppf points was not re-derived per family;
+the test prints the totals only.
 | mean and std (24) | 16 | 1.1e-15 relative | Weibull(1.8, 3) |
 
 Per family: Uniform, Triangular, Exponential, Weibull and the Normal/LogNormal

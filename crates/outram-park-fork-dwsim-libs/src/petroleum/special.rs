@@ -125,6 +125,7 @@ pub fn incomplete_gamma_q(a: f64, x: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use petir::mathf::RealMath;
 
     /// **Methodology.** `Γ(n) = (n−1)!` for small positive integers, and
     /// `Γ(1/2) = √π`, are exact closed forms; compare the Lanczos evaluation
