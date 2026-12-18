@@ -222,12 +222,14 @@ nodes" toggle (the model's `corpus::has_literature` /
 
 ## Install / run
 
-**Prebuilt binaries (2026-12-18).** The `kovan binaries` workflow
+**Prebuilt binaries (2026-12-18).** The manual `kovan binaries` workflow
 (`.github/workflows/kovan-binaries.yml`) builds `kovan`, `kovan-cli` and
 `kovan-tui` for Linux x86-64 (glibc 2.35+), Windows x86-64 and macOS Apple
-silicon. A tag `v*` attaches them to that tag's GitHub Release; every push
-to `develop` keeps them 30 days as an artifact of the run. The macOS build
-is not notarised: run `xattr -dr com.apple.quarantine <folder>` once.
+silicon. Start it from Actions → "kovan binaries" → "Run workflow", or
+`gh workflow run kovan-binaries.yml --ref develop` (artifacts of the run,
+kept 30 days) or `gh workflow run kovan-binaries.yml --ref main -f
+tag=v0.0.7` (attached to that tag's GitHub Release). The macOS build is not
+notarised: run `xattr -dr com.apple.quarantine <folder>` once.
 
 From source:
 

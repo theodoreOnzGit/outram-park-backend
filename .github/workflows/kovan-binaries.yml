@@ -5,19 +5,29 @@
 # across macos, Linux and windows. Can they be downloaded somewhere or tagged
 # to a release automatically?"
 #
+# Maintainer, same day: "Make this manual". It runs ONLY when started by
+# hand; nothing starts it on a push or a tag.
+#
+# ── How to run it ────────────────────────────────────────────────────────────
+#
+# GitHub lists a manual workflow only once this file is on the DEFAULT branch
+# (`main`). Then either:
+#
+# - Website: Actions → "kovan binaries" → "Run workflow". Pick the branch
+#   under "Use workflow from" (e.g. `develop`), and optionally type a tag.
+# - Command line:
+#       gh workflow run kovan-binaries.yml --ref develop
+#       gh workflow run kovan-binaries.yml --ref main -f tag=v0.0.7
+#
 # ── Where the binaries go ────────────────────────────────────────────────────
 #
-# - Every push to `develop` (and a manual dispatch): one archive per platform,
-#   uploaded as a workflow ARTIFACT, kept 30 days. Download from the run's
-#   page (Actions → kovan binaries → the run → Artifacts); GitHub asks you to
-#   be signed in.
-# - A pushed tag `v*` (e.g. `v0.0.8`, pushed by scripts/release-lockstep.sh's
-#   operator from Termux): the same archives plus SHA256SUMS.txt are attached
-#   to the GitHub RELEASE of that tag, created if it does not exist yet.
-#   Release downloads are public and do not expire. A tag push runs the copy
-#   of this file IN THE TAGGED COMMIT, so a tag made before this file reached
-#   `main` builds nothing; dispatch this workflow on `main` with `tag` set to
-#   publish to such a tag's release.
+# - `tag` left EMPTY: the chosen branch is built and the archives are kept 30
+#   days as ARTIFACTS of the run (the run's page, "Artifacts"; signed-in
+#   download).
+# - `tag` SET to an existing tag (e.g. `v0.0.7`): that tag's commit is built,
+#   and the archives plus SHA256SUMS.txt are attached to the tag's GitHub
+#   RELEASE, which is created if it does not exist. Public, does not expire.
+#   The tag itself must already exist (push it first, e.g. from Termux).
 #
 # ── What is built ────────────────────────────────────────────────────────────
 #
@@ -39,13 +49,10 @@
 name: kovan binaries
 
 on:
-  push:
-    branches: [develop]
-    tags: ["v*"]
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing tag to build and attach to its release (empty: artifacts only)"
+        description: "Existing tag to build and attach to its GitHub Release, e.g. v0.0.7 (empty: build the chosen branch, artifacts only)"
         required: false
         default: ""
 
@@ -56,8 +63,7 @@ env:
 
 concurrency:
   group: ${{ github.workflow }}-${{ inputs.tag || github.ref }}
-  # A newer develop push supersedes an older build; a release build runs out.
-  cancel-in-progress: ${{ github.ref == 'refs/heads/develop' }}
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -81,8 +87,7 @@ jobs:
         shell: bash
         run: |
           ref="${{ inputs.tag }}"
-          if [ -z "$ref" ] && [ "${GITHUB_REF_TYPE}" = tag ]; then ref="${GITHUB_REF_NAME}"; fi
-          if [ -z "$ref" ]; then ref="develop-$(git rev-parse --short=9 HEAD)"; fi
+          if [ -z "$ref" ]; then ref="${GITHUB_REF_NAME//\//-}-$(git rev-parse --short=9 HEAD)"; fi
           echo "stem=kovan-${ref}-${{ matrix.platform }}" >> "$GITHUB_OUTPUT"
 
       # The toolchain rust-toolchain.toml pins.
@@ -131,13 +136,13 @@ jobs:
   release:
     name: attach to the release
     needs: build
-    if: startsWith(github.ref, 'refs/tags/v') || inputs.tag != ''
+    if: inputs.tag != ''
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: ${{ inputs.tag || github.ref_name }}
+      TAG: ${{ inputs.tag }}
     steps:
       - uses: actions/download-artifact@v4
         with:
