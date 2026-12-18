@@ -1445,7 +1445,9 @@ workbench" ask (epic `op-9c2e`) — the pieces landed so far:
   which asks first), **Connect to…** (the same finder, Create concept and
   a chosen relation), and **Concepts** (create; rename or delete one the
   paper is filed under or connected to, the Mindmap's operations). A
-  concept's delete keeps the connections that name it (gh:#2146).
+  concept's delete ~~keeps the connections that name it~~ also deletes
+  every connection to it or anything under it, from the Mindmap or Ideate
+  (CHANGED 2026-12-18, gh:#2146); its confirmation counts them.
   **Websites (#2144, 2026-12-18):** print the page to PDF and ingest it;
   in the Ingest form tick **This PDF is a printed web page** and give its
   address, title, publisher (person or organisation, optional), the date

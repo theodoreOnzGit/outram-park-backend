@@ -25,9 +25,13 @@ pub enum ConceptOp {
     Move { new_parent: String },
     /// Delete it and its subtree, ~~dropping every reference to any of
     /// them~~ **CORRECTED 2026-12-18 (gh:#2146):** dropping its paths from
-    /// classifications. A relation with an endpoint in the subtree is kept,
-    /// still naming the deleted path; whether to drop it awaits the
-    /// maintainer.
+    /// classifications. ~~A relation with an endpoint in the subtree is
+    /// kept, still naming the deleted path; whether to drop it awaits the
+    /// maintainer.~~ **CHANGED 2026-12-18 (gh:#2146, maintainer: "you shld
+    /// delete the connections too"):** every relation with an endpoint in
+    /// the subtree is deleted with it, back-pointers included
+    /// (`relation_ops::delete_relations_matching`, called by
+    /// `kovan_notes::concept_ops`).
     Delete,
 }
 
@@ -233,8 +237,10 @@ where
                         }
                         // A relation with a deleted endpoint is dangling;
                         // ~~the caller drops the whole relation artifact.~~
-                        // CORRECTED 2026-12-18 (gh:#2146): no caller does;
-                        // the relation is kept, its `modified` bumped.
+                        // CORRECTED 2026-12-18 (gh:#2146): no caller did.
+                        // CHANGED the same day: `kovan_notes::concept_ops`
+                        // deletes such relations first, so none reaches here
+                        // from a concept delete.
                         PathChange::Remove => changed = true,
                     }
                 }

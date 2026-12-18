@@ -20,7 +20,10 @@
 //! 3. Each **artifact block** in any markdown: its own `[classification]`,
 //!    and a `[relation]` endpoint naming `collection:<path>`.
 //! 4. The **mindmap document**, whose relation artifacts are blocks of the
-//!    same shape.
+//!    same shape. On a **delete** (CHANGED 2026-12-18, gh:#2146, maintainer:
+//!    "you shld delete the connections too") a relation with an end in the
+//!    deleted subtree is deleted, with its id in the papers' `connections`
+//!    lists, in the same change set; a rename or move retargets it.
 //!
 //! Wiki links are not in the list: `[[target]]` names a citekey, never a
 //! collection, so a concept rename cannot invalidate one.
@@ -114,6 +117,9 @@ pub struct Plan {
     pub root_dir: PathBuf,
     /// How many papers' own classifications change.
     pub papers_touched: usize,
+    /// How many connections (relations in the mindmap) a delete removes
+    /// because an end is in the deleted subtree (gh:#2146); 0 otherwise.
+    pub connections_removed: usize,
 }
 
 impl Plan {
@@ -128,8 +134,8 @@ impl Plan {
         let files = self.edits.len();
         if self.is_delete() {
             format!(
-                "delete {concepts} concept(s), updating {files} file(s) and {} paper classification(s)",
-                self.papers_touched
+                "delete {concepts} concept(s) and {} connection(s), updating {files} file(s) and {} paper classification(s)",
+                self.connections_removed, self.papers_touched
             )
         } else {
             format!(
@@ -215,6 +221,19 @@ pub fn plan_with_session(
     let mut changes: Vec<FileChange> = Vec::new();
     let mut papers_touched = 0;
 
+    // 1b. A delete removes every connection with an end in the deleted
+    // subtree, with its back-pointers in the papers (gh:#2146, maintainer
+    // 2026-12-18: "you shld delete the connections too"). The steps below
+    // start from the text this leaves, keeping the revision read from
+    // storage, so the plan is still one change set checked against disk.
+    let (mut cascade, connections_removed) = match op {
+        ConceptOp::Delete => match delete_connections(root, session, &change) {
+            Ok(r) => r,
+            Err(e) => return Err(e),
+        },
+        _ => (Vec::new(), 0),
+    };
+
     // 2. Each paper's own classification.
     for paper in &index.papers {
         let dir = root.paper_dir(&paper.citekey);
@@ -262,9 +281,14 @@ pub fn plan_with_session(
         // 3. The paper's artifact blocks.
         let md_path = root.paper_markdown(&paper.citekey);
         let open = session.filter(|s| s.citekey() == paper.citekey);
-        let read = match open {
-            Some(s) => Some((s.markdown().to_string(), Some(s.document().base()))),
-            None => match std::fs::read(&md_path) {
+        let key = DocKey::Paper(paper.citekey.clone());
+        // The cascade's text, when it removed a back-pointer here: it is
+        // written even if retargeting changes nothing more.
+        let cascaded = take_change(&mut cascade, &key);
+        let read = match (&cascaded, open) {
+            (Some(c), _) => Some((c.new_text.clone(), c.base)),
+            (None, Some(s)) => Some((s.markdown().to_string(), Some(s.document().base()))),
+            (None, None) => match std::fs::read(&md_path) {
                 Ok(bytes) => match String::from_utf8(bytes) {
                     Ok(text) => {
                         let base = Revision::of(text.as_bytes());
@@ -276,36 +300,56 @@ pub fn plan_with_session(
             },
         };
         if let Some((md, md_base)) = read {
-            match retarget_document(&md, &change) {
-                Ok(Some(new_md)) => {
-                    changes.push(FileChange {
-                        key: DocKey::Paper(paper.citekey.clone()),
-                        base: md_base,
-                        new_text: new_md.clone(),
-                    });
-                    edits.push((md_path, new_md));
-                }
-                Ok(None) => {}
+            let text = match retarget_document(&md, &change) {
+                Ok(Some(new_md)) => Some(new_md),
+                Ok(None) => cascaded.map(|c| c.new_text),
                 Err(e) => {
                     return Err(ConceptOpError::Document {
                         path: md_path,
                         message: e.to_string(),
                     })
                 }
+            };
+            if let Some(new_md) = text {
+                changes.push(FileChange { key, base: md_base, new_text: new_md.clone() });
+                edits.push((md_path, new_md));
             }
+        }
+    }
+
+    // 3b. A back-pointer the cascade removed in a paper the index does not
+    // list (none should be: kept so no removal is silently dropped).
+    for c in std::mem::take(&mut cascade) {
+        if let DocKey::Paper(citekey) = &c.key {
+            edits.push((root.paper_markdown(citekey), c.new_text.clone()));
+            changes.push(c);
+        } else {
+            cascade.push(c);
         }
     }
 
     // 4. The mindmap document's relation artifacts.
     let map_path = root.mindmap_markdown();
-    if let Ok(md) = std::fs::read_to_string(&map_path) {
-        match retarget_document(&md, &change) {
+    let cascaded = take_change(&mut cascade, &DocKey::Mindmap);
+    let read = match &cascaded {
+        Some(c) => Some((c.new_text.clone(), c.base)),
+        None => match std::fs::read_to_string(&map_path) {
+            Ok(md) => {
+                let base = Some(Revision::of(md.as_bytes()));
+                Some((md, base))
+            }
+            Err(_) => None,
+        },
+    };
+    if let Some((md, base)) = read {
+        let text = match retarget_document(&md, &change) {
+            Ok(Some(new_md)) => Ok(Some(new_md)),
+            Ok(None) => Ok(cascaded.map(|c| c.new_text)),
+            Err(e) => Err(e),
+        };
+        match text {
             Ok(Some(new_md)) => {
-                changes.push(FileChange {
-                    key: DocKey::Mindmap,
-                    base: Some(Revision::of(md.as_bytes())),
-                    new_text: new_md.clone(),
-                });
+                changes.push(FileChange { key: DocKey::Mindmap, base, new_text: new_md.clone() });
                 edits.push((map_path, new_md));
             }
             Ok(None) => {}
@@ -367,7 +411,54 @@ pub fn plan_with_session(
         changes: ChangeSet::of(changes),
         root_dir: root.path().to_path_buf(),
         papers_touched,
+        connections_removed,
     })
+}
+
+/// Remove `key`'s change from `changes`, if there is one.
+fn take_change(changes: &mut Vec<FileChange>, key: &DocKey) -> Option<FileChange> {
+    match changes.iter().position(|c| c.key == *key) {
+        Some(i) => Some(changes.remove(i)),
+        None => None,
+    }
+}
+
+/// The change set removing every connection with an end in the concepts
+/// `change` removes (gh:#2146), and how many: the core's
+/// `delete_relations_matching`, loading the mindmap and papers it asks
+/// for (the open paper from its session). Writes nothing.
+fn delete_connections<F: Fn(&str) -> PathChange>(
+    root: &KovanRoot,
+    session: Option<&PaperSession>,
+    change: &F,
+) -> Result<(Vec<FileChange>, usize), ConceptOpError> {
+    use kovan_core::command::{ApplyError, Reply};
+    use kovan_core::workspace::{ResearchWorkspace, Slot};
+    let mut ws = ResearchWorkspace::new();
+    if let Some(s) = session {
+        ws.insert(DocKey::Paper(s.citekey().to_string()), Slot::Loaded(s.document().clone()));
+    }
+    let doomed = |node: &str| match node.strip_prefix("collection:") {
+        Some(path) => change(path) == PathChange::Remove,
+        None => false,
+    };
+    let now = crate::util::utc_now_iso8601();
+    loop {
+        match kovan_core::research::relation_ops::delete_relations_matching(&ws, doomed, &now) {
+            Ok(applied) => {
+                let removed = match applied.reply {
+                    Reply::Removed(n) => n,
+                    _ => 0,
+                };
+                return Ok((applied.changes.changes, removed));
+            }
+            Err(ApplyError::Missing(key)) => match crate::research_store::load(root, &mut ws, key) {
+                Ok(()) => {}
+                Err(e) => return Err(ConceptOpError::Io { path: root.mindmap_markdown(), message: e.to_string() }),
+            },
+            Err(e) => return Err(ConceptOpError::Document { path: root.mindmap_markdown(), message: e.to_string() }),
+        }
+    }
 }
 
 /// Apply a [`Plan`]: every file edit first, the directory move last.
@@ -575,6 +666,48 @@ mod tests {
             !md.contains("htgrs/fuel"),
             "the artifact's classification lost the deleted path: {md}"
         );
+    }
+
+    /// Methodology (gh:#2146, maintainer 2026-12-18: "you shld delete the
+    /// connections too"): through the one relation writer, connect the
+    /// paper's figure to `htgrs/fuel/triso` and the paper itself to
+    /// `htgrs/fuel` (both inside the subtree to delete), and the paper to
+    /// `htgrs/thermal` (outside it); then, with the paper open, delete
+    /// `htgrs/fuel`. Pass: the plan counts 2 connections; afterwards only
+    /// the `htgrs/thermal` connection is left, the paper's back-pointers
+    /// list only its id, and the open session equals the file.
+    /// Result 2026-12-18: passes.
+    #[test]
+    fn deleting_a_concept_deletes_its_connections() {
+        use crate::relation::{self, RelationKind};
+        let (_d, root) = library();
+        let into_fig = relation::add_connection(&root, "artifact:ong2026fuel#fig-3", "collection:htgrs/fuel/triso", RelationKind::Supports).unwrap();
+        let into_fuel = relation::add_connection(&root, "paper:ong2026fuel", "collection:htgrs/fuel", RelationKind::Validates).unwrap();
+        let kept = relation::add_connection(&root, "paper:ong2026fuel", "collection:htgrs/thermal", RelationKind::Contradicts).unwrap();
+        let index = KnowledgeIndex::rebuild(&root);
+        let mut session = PaperSession::open(&root, "ong2026fuel").unwrap();
+
+        let deleting = plan_with_session(&root, &index, "htgrs/fuel", EntityKind::Topic, &ConceptOp::Delete, Some(&session)).unwrap();
+        assert_eq!(deleting.connections_removed, 2);
+        assert!(deleting.summary().contains("2 connection(s)"), "{}", deleting.summary());
+        let keys: Vec<&DocKey> = deleting.changes.changes.iter().map(|c| &c.key).collect();
+        for (i, k) in keys.iter().enumerate() {
+            assert!(!keys[..i].contains(k), "one change per file: {keys:?}");
+        }
+        apply_with_session(&deleting, Some(&mut session)).unwrap();
+
+        let all = relation::connections_all(&root);
+        assert_eq!(all.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(), vec![kept.id.as_str()], "{all:?}");
+        let md = std::fs::read_to_string(root.paper_markdown("ong2026fuel")).unwrap();
+        assert!(md.contains(&kept.id), "{md}");
+        assert!(!md.contains(&into_fig.id) && !md.contains(&into_fuel.id), "back-pointers removed: {md}");
+        assert_eq!(session.markdown(), md, "the open session stays in step");
+        // A rename keeps every connection, moved to the new path.
+        let index = KnowledgeIndex::rebuild(&root);
+        let renaming = plan(&root, &index, "htgrs/thermal", EntityKind::Topic, &ConceptOp::Rename { new_name: "Heat".into() }).unwrap();
+        assert_eq!(renaming.connections_removed, 0);
+        apply(&renaming).unwrap();
+        assert_eq!(relation::connections_all(&root)[0].target, "collection:htgrs/heat");
     }
 
     /// Planning writes nothing: a plan that is computed and then dropped

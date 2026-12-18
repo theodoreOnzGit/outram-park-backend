@@ -17,7 +17,9 @@
 //! - **Concepts**: create a top-level concept (the form's
 //!   [`super::create_concept`]); rename or delete a concept the paper is
 //!   connected to or filed under, through `kovan_notes::concept_ops`, the
-//!   Mindmap's operations. Delete shows the plan's counts and asks first.
+//!   Mindmap's operations. Delete shows the plan's counts (concepts,
+//!   connections, files) and asks first; the concept's connections are
+//!   deleted with it (gh:#2146).
 //!
 //! Nothing here is a new schema or a second writer: every write is one of
 //! the existing operations. What this module adds is the window and
@@ -343,10 +345,7 @@ impl PdfReaderState {
                 ui.label(format!("Delete {name}?"));
                 match &preview {
                     Ok(p) => {
-                        ui.label(theme::supporting(format!(
-                            "{}. Its connections are kept, still naming it (gh:#2146).",
-                            p.summary()
-                        )));
+                        ui.label(theme::supporting(p.summary()));
                     }
                     Err(e) => {
                         ui.colored_label(ui.visuals().warn_fg_color, e.to_string());
@@ -430,8 +429,8 @@ mod tests {
     /// file (#777);
     /// the hub lists `htgrs` (filed) then the new concept (connected),
     /// once each; the rename moves the connection to the new path; the
-    /// delete removes the concept and leaves `htgrs` (its connection is
-    /// kept, as the Mindmap's delete keeps it: gh:#2146).
+    /// delete removes the concept and its connection and leaves `htgrs`
+    /// (~~its connection kept~~ CHANGED 2026-12-18, gh:#2146: deleted).
     /// Result 2026-12-18: passes.
     #[test]
     fn ideate_connects_creates_renames_and_deletes() {
@@ -463,9 +462,12 @@ mod tests {
         assert!(err.starts_with("could not do that"), "{err}");
         concept_op(&root, &index, Some(&mut session), "loop-flow-reversal", EntityKind::Topic, &ConceptOp::Delete).unwrap();
         let index = KnowledgeIndex::rebuild(&root);
-        // gh:#2146: the Mindmap's delete keeps a relation naming the
-        // deleted concept; Ideate does the same, and says so.
+        // gh:#2146: a concept's connections go with it.
         assert!(!root.topics_dir().join("loop-flow-reversal").exists());
+        let left = relation::connections(&root, &index, &paper);
+        assert!(left.is_empty(), "{left:?}");
+        let on_disk = std::fs::read_to_string(session.markdown_path()).unwrap();
+        assert_eq!(session.markdown(), on_disk, "the open session stays in step");
         let concepts = paper_concepts(&index, &citekey, &[]);
         assert_eq!(concepts.iter().map(|c| c.0.as_str()).collect::<Vec<_>>(), vec!["htgrs"]);
     }

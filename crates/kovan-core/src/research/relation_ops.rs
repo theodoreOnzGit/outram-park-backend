@@ -351,8 +351,14 @@ pub fn apply(ws: &ResearchWorkspace, command: &RelationCommand) -> Result<Applie
 /// Remove every relation with `node` at either end, and its back-pointers;
 /// how many went.
 fn delete_incident_in(edit: &mut Edit, node: &str, now: &str) -> Result<usize, ApplyError> {
+    delete_matching_in(edit, &|n: &str| n == node, now)
+}
+
+/// Remove every relation with an end that `doomed` accepts, and its
+/// back-pointers; how many went.
+fn delete_matching_in<F: Fn(&str) -> bool>(edit: &mut Edit, doomed: &F, now: &str) -> Result<usize, ApplyError> {
     let doomed: Vec<UserRelation> = match current_relations(edit) {
-        Ok(all) => all.into_iter().filter(|r| r.source == *node || r.target == *node).collect(),
+        Ok(all) => all.into_iter().filter(|r| doomed(&r.source) || doomed(&r.target)).collect(),
         Err(e) => return Err(e),
     };
     let mut removed = 0;
@@ -372,6 +378,26 @@ fn delete_incident_in(edit: &mut Edit, node: &str, now: &str) -> Result<usize, A
         }
     }
     Ok(removed)
+}
+
+/// Remove every relation with an end that `doomed` accepts, with its
+/// back-pointers in the papers, as one change set; [`Reply::Removed`]
+/// counts them. A concept delete (gh:#2146, maintainer 2026-12-18: "you
+/// shld delete the connections too") passes the nodes of the deleted
+/// subtree; `RelationCommand::DeleteIncident` is the one-node case.
+///
+/// # Errors
+/// [`ApplyError::Missing`] for a document to load first, or a render error.
+pub fn delete_relations_matching<F: Fn(&str) -> bool>(
+    ws: &ResearchWorkspace,
+    doomed: F,
+    now: &str,
+) -> Result<Applied, ApplyError> {
+    let mut edit = Edit::new(ws);
+    match delete_matching_in(&mut edit, &doomed, now) {
+        Ok(removed) => result_of(edit, Reply::Removed(removed)),
+        Err(e) => Err(e),
+    }
 }
 
 /// [`crate::command::ArtifactCommand::Delete`]: check the artifact exists
