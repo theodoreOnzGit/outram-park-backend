@@ -1237,7 +1237,14 @@ impl DigitiseApp {
                 self.open_picker(FileDialogTarget::Image);
             }
         });
-        ui.add(egui::Slider::new(&mut self.digitiser.zoom, 0.25..=4.0).text("zoom"));
+        ui.add(
+            egui::Slider::new(
+                &mut self.digitiser.zoom,
+                digitiser_state::DIGITISER_ZOOM_MIN..=digitiser_state::DIGITISER_ZOOM_MAX,
+            )
+            .text("zoom"),
+        )
+        .on_hover_text("or Ctrl + mouse wheel over the image");
         ui.separator();
 
         ui.label("1. Calibration shape (op-vyb9):");
@@ -1681,13 +1688,32 @@ impl DigitiseApp {
             self.digitiser.texture = Some(ui.ctx().load_texture("plot", img, TextureOptions::NEAREST));
         }
         let texture = self.digitiser.texture.as_ref().expect("just set").clone();
-        let size = Vec2::new(
-            raster.width() as f32 * self.digitiser.zoom,
-            raster.height() as f32 * self.digitiser.zoom,
-        );
+        let (raster_w, raster_h) = (raster.width() as f32, raster.height() as f32);
 
+        // Ctrl + mouse wheel (and a pinch) zooms about the cursor while the
+        // pointer is over the image panel (2026-12-18).
+        let viewport = ui.available_rect_before_wrap();
+        let mut set_offset = None;
+        if let Some(cursor) = ui.ctx().pointer_hover_pos().filter(|p| viewport.contains(*p)) {
+            let factor = ui.input(|i| i.zoom_delta());
+            if (factor - 1.0).abs() > 1e-4 {
+                let (z, off) = digitiser_state::zoom_about_cursor(
+                    self.digitiser.zoom,
+                    factor,
+                    self.digitiser.scroll_offset,
+                    cursor - viewport.min,
+                );
+                self.digitiser.zoom = z;
+                set_offset = Some(off);
+            }
+        }
+        let size = Vec2::new(raster_w * self.digitiser.zoom, raster_h * self.digitiser.zoom);
         let zoom = self.digitiser.zoom;
-        egui::ScrollArea::both().show(ui, |ui| {
+        let mut area = egui::ScrollArea::both();
+        if let Some(off) = set_offset {
+            area = area.scroll_offset(off);
+        }
+        let output = area.show(ui, |ui| {
             let (rect, response) = ui.allocate_exact_size(size, Sense::click_and_drag());
             let painter = ui.painter_at(rect);
             painter.image(
@@ -2120,5 +2146,6 @@ impl DigitiseApp {
                 ));
             }
         });
+        self.digitiser.scroll_offset = output.state.offset;
     }
 }

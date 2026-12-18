@@ -15,6 +15,10 @@ pub(crate) struct DigitiserState {
     pub(crate) raster: Option<PlotRaster>,
     pub(crate) texture: Option<TextureHandle>,
     pub(crate) zoom: f32,
+    /// The image panel's scroll offset last frame \[screen px\], kept so a
+    /// Ctrl + mouse-wheel zoom can hold the point under the cursor
+    /// (2026-12-18, [`zoom_about_cursor`]).
+    pub(crate) scroll_offset: Vec2,
     // calibration input
     pub(crate) mode: ClickMode,
     pub(crate) ref_px: [Option<f64>; 4], // x1, x2 (columns); y1, y2 (rows)
@@ -150,6 +154,7 @@ impl Default for DigitiserState {
             raster: None,
             texture: None,
             zoom: 1.0,
+            scroll_offset: Vec2::ZERO,
             mode: ClickMode::EditPoints,
             ref_px: [None; 4],
             ref_val: Default::default(),
@@ -190,5 +195,45 @@ impl Default for DigitiserState {
             pending_export: None,
             crop_provenance: None,
         }
+    }
+}
+
+/// The digitiser's zoom range, the slider's and the mouse wheel's.
+pub(crate) const DIGITISER_ZOOM_MIN: f32 = 0.25;
+/// See [`DIGITISER_ZOOM_MIN`].
+pub(crate) const DIGITISER_ZOOM_MAX: f32 = 4.0;
+
+/// **Zoom about the cursor** (2026-12-18, maintainer: "ctrl mousewheel
+/// should zoom in and out the graph digitisation zoom"): the zoom `old`
+/// times `factor` (egui's `zoom_delta`, which Ctrl + wheel and a pinch
+/// produce), clamped to the slider's range, and the scroll offset that keeps
+/// the image point under `cursor` (screen px from the scroll area's top-left)
+/// where it was. Returns `(new zoom, new offset)`.
+pub(crate) fn zoom_about_cursor(old: f32, factor: f32, offset: Vec2, cursor: Vec2) -> (f32, Vec2) {
+    let new = (old * factor).clamp(DIGITISER_ZOOM_MIN, DIGITISER_ZOOM_MAX);
+    let r = new / old;
+    let off = (offset + cursor) * r - cursor;
+    (new, Vec2::new(off.x.max(0.0), off.y.max(0.0)))
+}
+
+#[cfg(test)]
+mod zoom_tests {
+    use super::*;
+
+    /// The image point under the cursor stays under it, and the zoom stays
+    /// in the slider's range.
+    #[test]
+    fn ctrl_wheel_zoom_keeps_the_point_under_the_cursor() {
+        let (z, off) = zoom_about_cursor(1.0, 2.0, Vec2::new(100.0, 50.0), Vec2::new(200.0, 120.0));
+        assert_eq!(z, 2.0);
+        // Image point under the cursor: (offset + cursor) / zoom, before and after.
+        let before = (Vec2::new(100.0, 50.0) + Vec2::new(200.0, 120.0)) / 1.0;
+        let after = (off + Vec2::new(200.0, 120.0)) / z;
+        assert!((before - after).length() < 1e-4, "{before:?} {after:?}");
+        assert_eq!(zoom_about_cursor(3.0, 10.0, Vec2::ZERO, Vec2::ZERO).0, DIGITISER_ZOOM_MAX);
+        assert_eq!(zoom_about_cursor(0.5, 0.01, Vec2::ZERO, Vec2::ZERO).0, DIGITISER_ZOOM_MIN);
+        // Zooming out at the top-left never asks for a negative offset.
+        let (_, o) = zoom_about_cursor(2.0, 0.5, Vec2::ZERO, Vec2::new(10.0, 10.0));
+        assert!(o.x >= 0.0 && o.y >= 0.0);
     }
 }
