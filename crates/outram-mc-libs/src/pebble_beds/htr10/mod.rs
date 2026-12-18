@@ -637,5 +637,10 @@ pub fn fuel_pebble_materials(
     ]
 }
 
+/// Şeker & Çolak's ordered bed of HTR-10 through the beginner `model` API:
+/// one layer ([`seker::layer`]) and the whole bed in the core ([`seker::build`]).
+/// Moved from `examples/common/` on 2026-12-18 so every simulation shares it.
+pub mod seker;
+
 #[cfg(test)]
 mod tests;

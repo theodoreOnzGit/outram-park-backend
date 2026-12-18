@@ -317,6 +317,8 @@ pub struct FinishedRun {
     pub temps_k: [f64; 8],
     /// Each rod's insertion, `[0, 1]`.
     pub rods: [f64; super::random_bed::N_RODS],
+    /// Whether SiC's silicon and carbon were free gas (2026-12-18).
+    pub sic_free_gas: bool,
     /// The bed code (`random_bed::label`), and the pour's version when the
     /// bed is the reader's own pour (0 otherwise): two runs are on the same
     /// bed only when both match.
@@ -338,6 +340,7 @@ impl FinishedRun {
             sigma,
             temps_k: state.temps,
             rods: run.model.rods,
+            sic_free_gas: state.sic_free_gas,
             bed,
             pour_version: if bed == super::random_bed::USER_POUR { super::random_bed::poured_version() } else { 0 },
             bed_label: super::random_bed::label(bed),
@@ -384,6 +387,12 @@ pub struct CoreScreen {
     pub temps_c: [f64; 8],
     /// Whether the sliders move together.
     pub temps_linked: bool,
+    /// Whether the pool processes and builds with SiC's silicon and carbon
+    /// free gas (2026-12-18; `nee_soon`'s `ThermalScatteringTreatment::
+    /// SicFreeGas`): bound until the reader applies the toggle.
+    pub sic_free_gas: bool,
+    /// The toggle's value: applied with "Apply", which restarts the pool.
+    pub sic_free_gas_want: bool,
     /// The reader's own DEM pour (gh:#1244).
     pub pour: super::pour::PourUi,
     /// Every whole-core run that finished, oldest first (gh:#1763).
@@ -411,6 +420,13 @@ pub fn temperatures_to_apply(applied: &ZoneTemperatures, sliders_c: &[f64; 8]) -
     want.check()?;
     let same = Htr10Zone::ALL.into_iter().all(|z| (celsius(want.get(z)) - celsius(applied.get(z))).abs() < 1e-9);
     Ok((!same).then_some(want))
+}
+
+/// **The SiC treatment from a page URL** (2026-12-18): `?sic=free-gas`
+/// makes SiC's silicon and carbon free gas; anything else, or no `sic`,
+/// leaves them bound in SiC (the default).
+pub fn sic_free_gas_from_query(query: &[(String, String)]) -> bool {
+    query.iter().any(|(k, v)| k == "sic" && v == "free-gas")
 }
 
 /// **Zone temperatures from a page URL** (gh:#1142): `?temps=fuel:900,coolant:500`
@@ -524,6 +540,8 @@ impl CoreScreen {
             temps: ZoneTemperatures::record(),
             temps_c: Htr10Zone::ALL.map(|z| celsius(ZoneTemperatures::record().get(z))),
             temps_linked: false,
+            sic_free_gas: false,
+            sic_free_gas_want: false,
             pour: match forced_pour() {
                 Some(n) => {
                     let mut p = super::pour::PourUi::auto(n);
@@ -564,7 +582,7 @@ impl CoreScreen {
     /// Start the workers.
     pub fn start_pool(&mut self, ctx: &egui::Context) {
         if self.pool.is_none() {
-            match CorePool::start(ctx, self.plan.clone(), self.layers as usize, &self.temps) {
+            match CorePool::start_with(ctx, self.plan.clone(), self.layers as usize, &self.temps, self.sic_free_gas) {
                 Ok(p) => self.pool = Some(p),
                 Err(e) => self.error = Some(e),
             }
@@ -805,6 +823,36 @@ impl CoreScreen {
             }
         } else {
             self.sweep = Some(crate::mc_demo::htr10::rods::LiveSweep::one(self.rods.rods, self.cfg));
+        }
+    }
+
+    /// **The SiC toggle** (2026-12-18): SiC's silicon and carbon bound in SiC
+    /// (the default, ENDF/B-VIII.0 `tsl-SiinSiC` and `tsl-CinSiC` by LEAPR)
+    /// or free gas, with Apply, which restarts the pool (the SiC law jobs
+    /// drop out or come back; everything else loads from the cache). Fixed
+    /// while a run or sweep is going. GUI code (exempt from the reaching-test
+    /// rule); the choice it sets is [`super::sic_treatment`]'s, tested there.
+    fn sic_ui(&mut self, ui: &mut egui::Ui) {
+        let busy = self.busy();
+        ui.add_enabled_ui(!busy, |ui| {
+            ui.checkbox(&mut self.sic_free_gas_want, "SiC free gas (ablation): Si and C in the SiC layer without S(α,β)");
+        });
+        if self.sic_free_gas_want == self.sic_free_gas {
+            ui.weak(if self.sic_free_gas {
+                "The core is built with SiC free gas: every other law (graphite, UO2) stays bound."
+            } else {
+                "The core is built with SiC bound in SiC (the default, correct physics)."
+            });
+        } else {
+            ui.colored_label(ui.visuals().warn_fg_color, "Not applied yet. Apply restarts the pool; only the SiC law jobs change, the rest loads from this browser's cache.");
+            let label = if self.pool.is_some() { "Apply: restart the pool with this SiC treatment" } else { "Apply (the pool starts with this SiC treatment)" };
+            if ui.add_enabled(!busy, egui::Button::new(label).min_size(Vec2::new(0.0, 36.0))).clicked() {
+                self.sic_free_gas = self.sic_free_gas_want;
+                if self.pool.is_some() {
+                    let ctx = ui.ctx().clone();
+                    self.reprocess(&ctx);
+                }
+            }
         }
     }
 
@@ -1102,6 +1150,9 @@ impl CoreScreen {
         });
         egui::CollapsingHeader::new("Zone temperatures").default_open(true).show(ui, |ui| {
             self.temperatures_ui(ui);
+        });
+        egui::CollapsingHeader::new("SiC thermal scattering").default_open(true).show(ui, |ui| {
+            self.sic_ui(ui);
         });
         let built = self.pool_rods();
         if self.pool.is_some() && built.map(f64::to_bits) != self.rods.rods.map(f64::to_bits) {

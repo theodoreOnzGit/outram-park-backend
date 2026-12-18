@@ -1278,7 +1278,7 @@ fn path_modules(texts: &[(String, String)], dir: &str, roots: &[String]) -> Hash
 }
 
 /// Every module path `#[path]` mounts give a file, where one file is
-/// mounted from several places (`examples/common/seker_layer_model.rs`:
+/// mounted from several places (`examples/common/seker_layer_model.rs`, until it moved into the library on 2026-12-18:
 /// `seker_layer_model` in its own example, `layer` inside
 /// `seker_bed_model.rs`, itself mounted by an example and a test).
 /// [`path_modules`] keeps one of them. A mounting file that is itself

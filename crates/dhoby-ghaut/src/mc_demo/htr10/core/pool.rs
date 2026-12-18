@@ -92,6 +92,10 @@ pub struct PoolState {
     /// The eight zone temperatures, K, the workers process and build at
     /// (gh:#1142). The record's 300.15 K until [`Self::with_temperatures`].
     pub temps: [f64; 8],
+    /// Whether the workers process and build with SiC's silicon and carbon
+    /// free gas (2026-12-18, `super::sic_treatment`). Bound until
+    /// [`Self::with_sic_free_gas`].
+    pub sic_free_gas: bool,
     pub phase: PoolPhase,
     pub started_s: f64,
     pub data_ready_s: Option<f64>,
@@ -114,6 +118,7 @@ impl PoolState {
             layers,
             rods: super::random_bed::WITHDRAWN,
             temps: nee_soon::htr10_rmc::zones::ZoneTemperatures::record().to_kelvin(),
+            sic_free_gas: false,
             phase: PoolPhase::Processing,
             started_s: now_s,
             data_ready_s: None,
@@ -128,6 +133,15 @@ impl PoolState {
     #[must_use]
     pub fn with_temperatures(mut self, temps: [f64; 8]) -> Self {
         self.temps = temps;
+        self
+    }
+
+    /// This pool, processing and building with SiC free gas or bound
+    /// (2026-12-18). The job list must be `super::jobs_with` of the same
+    /// temperatures and choice.
+    #[must_use]
+    pub fn with_sic_free_gas(mut self, sic_free_gas: bool) -> Self {
+        self.sic_free_gas = sic_free_gas;
         self
     }
 
@@ -377,9 +391,9 @@ impl PoolState {
         let (data, all_assembling) = self.data.outbox(word_budget, self.phase == PoolPhase::Processing);
         for d in data {
             out.push(match d {
-                DataOut::Process { worker, jobs } => (worker, CoreReq::Process { jobs, temps: self.temps }),
+                DataOut::Process { worker, jobs } => (worker, CoreReq::Process { jobs, temps: self.temps, sic_free_gas: self.sic_free_gas }),
                 DataOut::Relay { worker, job, data } => (worker, CoreReq::Product { job, data }),
-                DataOut::Assemble { worker } => (worker, CoreReq::Assemble { layers: self.layers, temps: self.temps }),
+                DataOut::Assemble { worker } => (worker, CoreReq::Assemble { layers: self.layers, temps: self.temps, sic_free_gas: self.sic_free_gas }),
             });
         }
         if all_assembling {
@@ -407,15 +421,28 @@ pub struct CorePool {
 }
 
 impl CorePool {
-    /// Start the workers (Web Workers in the browser, threads natively).
+    /// Start the workers (Web Workers in the browser, threads natively),
+    /// SiC bound: [`Self::start_with`] with `sic_free_gas` false.
     pub fn start(
         ctx: &egui::Context,
         plan: crate::web_demo::pool::Plan,
         layers: usize,
         temps: &nee_soon::htr10_rmc::zones::ZoneTemperatures,
     ) -> Result<Self, String> {
+        Self::start_with(ctx, plan, layers, temps, false)
+    }
+
+    /// Start the workers with SiC free gas (`sic_free_gas`, 2026-12-18) or
+    /// bound.
+    pub fn start_with(
+        ctx: &egui::Context,
+        plan: crate::web_demo::pool::Plan,
+        layers: usize,
+        temps: &nee_soon::htr10_rmc::zones::ZoneTemperatures,
+        sic_free_gas: bool,
+    ) -> Result<Self, String> {
         temps.check()?;
-        let jobs = super::jobs_at(temps)?;
+        let jobs = super::jobs_with(temps, sic_free_gas)?;
         let labels = jobs.iter().map(|j| j.label()).collect();
         let costs = jobs.iter().map(super::job_cost).collect();
         let mut links = Vec::new();
@@ -443,7 +470,8 @@ impl CorePool {
             layers,
             crate::web_demo::platform::now_s(),
         )
-        .with_temperatures(temps.to_kelvin());
+        .with_temperatures(temps.to_kelvin())
+        .with_sic_free_gas(sic_free_gas);
         let mut state = state;
         if let Some(b) = super::random_bed::poured() {
             state.send_pour_first(&b);

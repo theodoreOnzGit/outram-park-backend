@@ -49,7 +49,7 @@ pub mod bake;
 use crate::mc_demo::keff::KeffConfig;
 use crate::web_demo::link::Floats;
 use nee_soon::htr10_rmc::core_model::AssembledCore;
-use nee_soon::htr10_rmc::data::Tape;
+use nee_soon::htr10_rmc::data::{Tape, ThermalScatteringTreatment};
 use crate::mc_demo::processed_cache::DataStore;
 use crate::web_demo::data_cache::Source;
 use nee_soon::htr10_rmc::data_jobs::{process_job_at, JobProduct, ProcessingJob, TemperedJob, TOLERANCE};
@@ -114,30 +114,68 @@ pub const RECORD_RUN: KeffConfig = KeffConfig {
 /// # Errors
 /// The DEM pour cannot be read.
 pub fn study(code: usize, rods: &[f64; random_bed::N_RODS], temps: &ZoneTemperatures) -> Result<ParametricStudy, String> {
+    study_with(code, rods, temps, false)
+}
+
+/// The SiC treatment the reader picked (2026-12-18): `false` SiC bound in
+/// SiC (`tsl-SiinSiC`, `tsl-CinSiC`, the default), `true` its silicon and
+/// carbon free gas, `nee_soon`'s ablation
+/// [`ThermalScatteringTreatment::SicFreeGas`]; every other law stays bound.
+pub fn sic_treatment(sic_free_gas: bool) -> ThermalScatteringTreatment {
+    if sic_free_gas {
+        ThermalScatteringTreatment::SicFreeGas
+    } else {
+        ThermalScatteringTreatment::Bound
+    }
+}
+
+/// [`study`] with the SiC treatment the reader picked ([`sic_treatment`]).
+///
+/// # Errors
+/// The DEM pour cannot be read.
+pub fn study_with(
+    code: usize,
+    rods: &[f64; random_bed::N_RODS],
+    temps: &ZoneTemperatures,
+    sic_free_gas: bool,
+) -> Result<ParametricStudy, String> {
     let bed = if random_bed::is_dem(code) {
         let (centres, is_fuel) = random_bed::explicit_bed(code)?;
         StudyBed::Explicit { centres, is_fuel }
     } else {
         StudyBed::Seker { layers: code.clamp(10, 20) }
     };
-    Ok(ParametricStudy {
+    let mut s = ParametricStudy {
         bed,
         rod_insertions: *rods,
         temperatures: *temps,
         ..ParametricStudy::default()
-    })
+    };
+    s.data.thermal = sic_treatment(sic_free_gas);
+    Ok(s)
 }
 
 /// The plan at these zone temperatures: materials, nuclide array, jobs (it
 /// depends on the temperatures only, not on the bed or the rods).
 pub fn plan(temps: &ZoneTemperatures) -> Result<StudyPlan, String> {
-    study(12, &random_bed::WITHDRAWN, temps)?.plan().map_err(|e| e.to_string())
+    plan_with(temps, false)
+}
+
+/// [`plan`] with the SiC treatment the reader picked: free-gas SiC lists no
+/// SiC law job, so its job indices differ from the bound plan's.
+pub fn plan_with(temps: &ZoneTemperatures, sic_free_gas: bool) -> Result<StudyPlan, String> {
+    study_with(12, &random_bed::WITHDRAWN, temps, sic_free_gas)?.plan().map_err(|e| e.to_string())
 }
 
 /// The jobs at these zone temperatures, in the order every worker and the
 /// page index them.
 pub fn jobs_at(temps: &ZoneTemperatures) -> Result<Vec<TemperedJob>, String> {
-    Ok(plan(temps)?.jobs)
+    jobs_with(temps, false)
+}
+
+/// [`jobs_at`] with the SiC treatment the reader picked.
+pub fn jobs_with(temps: &ZoneTemperatures, sic_free_gas: bool) -> Result<Vec<TemperedJob>, String> {
+    Ok(plan_with(temps, sic_free_gas)?.jobs)
 }
 
 /// The jobs with every zone at the record's 300.15 K.
@@ -192,13 +230,13 @@ pub fn wire_url(t: &Tape) -> String {
 pub enum CoreReq {
     /// Process these jobs (indices into [`jobs_at`] at `temps`, K per zone),
     /// posting each product.
-    Process { jobs: Vec<usize>, temps: [f64; 8] },
+    Process { jobs: Vec<usize>, temps: [f64; 8], sic_free_gas: bool },
     /// Another worker's product.
     Product { job: usize, data: Floats },
     /// Every product is here: build the nuclides, the materials, the core
     /// at `layers` and the bed majorant, every zone at `temps` (K per zone,
     /// gh:#1142).
-    Assemble { layers: usize, temps: [f64; 8] },
+    Assemble { layers: usize, temps: [f64; 8], sic_free_gas: bool },
     /// Rebuild the core at another layer count (nothing else changes).
     Layers { layers: usize },
     /// Rebuild the core with the control rods at these insertions (gh:#1025;
@@ -420,10 +458,11 @@ pub fn serve_gpu_pour(w: &mut CoreWorker, r: pour::engine::Request, send: &mut i
 pub fn run_job_cached(
     i: usize,
     temps: &ZoneTemperatures,
+    sic_free_gas: bool,
     tape: Option<&[u8]>,
     store: &mut DataStore,
 ) -> Result<(Floats, Source), String> {
-    let jobs = jobs_at(temps)?;
+    let jobs = jobs_with(temps, sic_free_gas)?;
     let job = jobs.get(i).ok_or("no such job")?;
     let cfg = ParametricStudy::default().data;
     let t_k = job.kelvin();
@@ -496,11 +535,12 @@ impl CoreWorker {
         &mut self,
         layers: usize,
         temps: &ZoneTemperatures,
+        sic_free_gas: bool,
         mut tape: impl FnMut(&Tape) -> Result<Vec<u8>, String>,
     ) -> Result<AssemblyReport, String> {
         let now = crate::web_demo::platform::now_s;
         temps.check()?;
-        let study = study(layers, &random_bed::WITHDRAWN, temps)?;
+        let study = study_with(layers, &random_bed::WITHDRAWN, temps, sic_free_gas)?;
         let plan = study.plan().map_err(|e| e.to_string())?;
         let n_jobs = plan.jobs.len();
         if self.products.len() < n_jobs || self.products.iter().take(n_jobs).any(Option::is_none) {
@@ -640,9 +680,9 @@ pub fn serve_native(w: &mut CoreWorker, req: CoreReq, post: &mut impl FnMut(crat
     };
     let r: Result<(), String> = (|| {
         match req {
-            CoreReq::Process { jobs: list, temps } => {
+            CoreReq::Process { jobs: list, temps, sic_free_gas } => {
                 let temps = ZoneTemperatures::from_kelvin(temps);
-                let all = jobs_at(&temps)?;
+                let all = jobs_with(&temps, sic_free_gas)?;
                 let cfg = ParametricStudy::default().data;
                 for i in list {
                     send(CoreEv::JobStarted { job: i });
@@ -660,7 +700,7 @@ pub fn serve_native(w: &mut CoreWorker, req: CoreReq, post: &mut impl FnMut(crat
                     if let Some(b) = &bytes {
                         w.cache.begin_tape(b);
                     }
-                    let (data, source) = run_job_cached(i, &temps, bytes.as_deref(), &mut w.cache)?;
+                    let (data, source) = run_job_cached(i, &temps, sic_free_gas, bytes.as_deref(), &mut w.cache)?;
                     let (_, notes) = w.cache.take_report();
                     for n in notes {
                         send(CoreEv::DataNote(n));
@@ -682,9 +722,9 @@ pub fn serve_native(w: &mut CoreWorker, req: CoreReq, post: &mut impl FnMut(crat
                 send(CoreEv::PourDiagnostics(pour::diagnostics(&c).to_words()));
             }
             r @ CoreReq::PourBed { .. } => random_bed::set_poured(r.poured_bed()?),
-            CoreReq::Assemble { layers, temps } => {
+            CoreReq::Assemble { layers, temps, sic_free_gas } => {
                 let mut tapes_s = 0.0;
-                let mut rep = w.assemble(layers, &ZoneTemperatures::from_kelvin(temps), |t| {
+                let mut rep = w.assemble(layers, &ZoneTemperatures::from_kelvin(temps), sic_free_gas, |t| {
                     let t0 = std::time::Instant::now();
                     let b = native_tape(t);
                     tapes_s += t0.elapsed().as_secs_f64();
@@ -829,8 +869,9 @@ pub mod web {
     impl CoreReq {
         pub fn to_js(&self, o: &js_sys::Object) {
             match self {
-                CoreReq::Process { jobs, temps } => {
+                CoreReq::Process { jobs, temps, sic_free_gas } => {
                     js::set(o, "kind", "core_process");
+                    js::set(o, "sic_free_gas", if *sic_free_gas { 1.0 } else { 0.0 });
                     js::set(
                         o,
                         "jobs",
@@ -843,8 +884,9 @@ pub mod web {
                     js::set(o, "job", *job as f64);
                     js::set(o, "data", data.js());
                 }
-                CoreReq::Assemble { layers, temps } => {
+                CoreReq::Assemble { layers, temps, sic_free_gas } => {
                     js::set(o, "kind", "core_assemble");
+                    js::set(o, "sic_free_gas", if *sic_free_gas { 1.0 } else { 0.0 });
                     js::set(o, "layers", *layers as f64);
                     js::set(o, "temps", js::f64s(temps));
                 }
@@ -902,6 +944,7 @@ pub mod web {
                         .map(|j| j as usize)
                         .collect(),
                     temps,
+                    sic_free_gas: n("sic_free_gas") == 1,
                 }),
                 "core_product" => floats("data").map(|data| CoreReq::Product {
                     job: n("job"),
@@ -910,6 +953,7 @@ pub mod web {
                 "core_assemble" => temps().map(|temps| CoreReq::Assemble {
                     layers: n("layers"),
                     temps,
+                    sic_free_gas: n("sic_free_gas") == 1,
                 }),
                 "core_layers" => Ok(CoreReq::Layers {
                     layers: n("layers"),
@@ -1090,12 +1134,12 @@ pub mod web {
                 Ok(b) => random_bed::set_poured(b),
                 Err(e) => fail(e),
             },
-            CoreReq::Process { jobs: list, temps } => {
+            CoreReq::Process { jobs: list, temps, sic_free_gas } => {
                 let core = core.clone();
                 let temps = ZoneTemperatures::from_kelvin(temps);
                 wasm_bindgen_futures::spawn_local(async move {
                     let cfg = ParametricStudy::default().data;
-                    let all = match jobs_at(&temps) {
+                    let all = match jobs_with(&temps, sic_free_gas) {
                         Ok(a) => a,
                         Err(e) => return fail(e),
                     };
@@ -1125,7 +1169,7 @@ pub mod web {
                                 cache::before_prefix(&mut store, &prefix, &mut health).await;
                             }
                         }
-                        match run_job_cached(i, &temps, bytes.as_deref(), &mut store) {
+                        match run_job_cached(i, &temps, sic_free_gas, bytes.as_deref(), &mut store) {
                             Ok((data, source)) => {
                                 if let Ok(mut w) = core.write() {
                                     w.store(i, data.clone());
@@ -1149,14 +1193,14 @@ pub mod web {
                     }
                 });
             }
-            CoreReq::Assemble { layers, temps } => {
+            CoreReq::Assemble { layers, temps, sic_free_gas } => {
                 let core = core.clone();
                 let temps = ZoneTemperatures::from_kelvin(temps);
                 wasm_bindgen_futures::spawn_local(async move {
                     // Every tape's bytes first (awaited, so relayed products
                     // still land), then the blocking assembly.
                     let t0 = js_sys::Date::now();
-                    let tapes: Vec<Tape> = match plan(&temps) {
+                    let tapes: Vec<Tape> = match plan_with(&temps, sic_free_gas) {
                         Ok(p) => {
                             let mut v: Vec<Tape> = Vec::new();
                             for s in &p.layout.slots {
@@ -1177,7 +1221,7 @@ pub mod web {
                     }
                     let tapes_s = (js_sys::Date::now() - t0) / 1000.0;
                     let r = match core.write() {
-                        Ok(mut w) => w.assemble(layers, &temps, |t| {
+                        Ok(mut w) => w.assemble(layers, &temps, sic_free_gas, |t| {
                             let z = got
                                 .iter()
                                 .find(|(k, _)| k == t)
@@ -1336,7 +1380,7 @@ mod tests {
             if let Some(b) = &bytes {
                 first.begin_tape(b);
             }
-            let (made, src) = run_job_cached(i, &temps, bytes.as_deref(), &mut first).expect("made");
+            let (made, src) = run_job_cached(i, &temps, false, bytes.as_deref(), &mut first).expect("made");
             assert_eq!(src, Source::Processed);
             assert_eq!(made.to_vec().iter().map(|x| x.to_bits()).collect::<Vec<_>>(), want, "{}: processed", all[i].label());
             let mut second = DataStore::browser();
@@ -1344,7 +1388,7 @@ mod tests {
                 second.begin_tape(b);
             }
             second.offer(first.take_fresh());
-            let (cached, src) = run_job_cached(i, &temps, bytes.as_deref(), &mut second).expect("cached");
+            let (cached, src) = run_job_cached(i, &temps, false, bytes.as_deref(), &mut second).expect("cached");
             assert!(matches!(src, Source::Cached { .. }), "{}: {src:?}", all[i].label());
             assert!(second.take_fresh().is_empty());
             assert_eq!(cached.to_vec().iter().map(|x| x.to_bits()).collect::<Vec<_>>(), want, "{}: cached", all[i].label());
@@ -1352,7 +1396,7 @@ mod tests {
         }
         // A LEAPR law's key has no tape: `leapr-<label>`.
         let mut s = DataStore::off();
-        assert!(run_job_cached(cheap, &temps, None, &mut s).is_err(), "a tape job needs its tape");
+        assert!(run_job_cached(cheap, &temps, false, None, &mut s).is_err(), "a tape job needs its tape");
     }
 
     /// The jobs are the layout's (no drift), every one has a cost, and the

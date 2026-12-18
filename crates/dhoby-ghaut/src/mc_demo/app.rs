@@ -1244,6 +1244,9 @@ impl McApp {
                     c.temps = crate::mc_demo::htr10::core::screen::temperatures_from_query(&self.startup_query);
                     c.temps_c = nee_soon::htr10_rmc::zones::Htr10Zone::ALL
                         .map(|z| crate::mc_demo::htr10::core::screen::celsius(c.temps.get(z)));
+                    // `?sic=free-gas` (2026-12-18): SiC's Si and C free gas.
+                    c.sic_free_gas = crate::mc_demo::htr10::core::screen::sic_free_gas_from_query(&self.startup_query);
+                    c.sic_free_gas_want = c.sic_free_gas;
                     self.core = Some(c);
                 }
                 let sel = self.core.as_ref().map_or(crate::mc_demo::htr10::rods::S3_ROD, |c| c.rods.selected);

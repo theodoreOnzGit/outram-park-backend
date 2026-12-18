@@ -609,6 +609,17 @@ here: `nee_soon` depends on this crate, so a re-export would be a cycle.
 What stays: the ICSBEP and tutorial models that pin this crate's transport
 (`vv::{godiva, jemima, hst009, lct008, ugraphite}`, `examples/common/`).
 
+**CHANGED 2026-12-18 (maintainer: "The same Seker bed library should exist
+as a library under htr10 ... in outram-mc-libs, reused in all simulations.
+then we can consolidate code across dhoby ghaut, or the web demos"):** the
+Şeker & Çolak bed is a library module here,
+`pebble_beds::htr10::seker` (the bed in the core) and `seker::layer` (one
+layer, materials, TRISO particle), moved from `examples/common/
+seker_{bed,layer}_model.rs` unchanged but for paths. It is the one copy for
+new HTR-10 work; `nee_soon::htr10_rmc`'s own Şeker bed and the web demos are
+to move onto it (the consolidation the maintainer asked for next). The
+other reactor models stay in `nee_soon` as above.
+
 ### In scope
 | Module | C++ source | What it does |
 |---|---|---|

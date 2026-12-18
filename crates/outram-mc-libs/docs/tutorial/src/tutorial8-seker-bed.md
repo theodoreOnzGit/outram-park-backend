@@ -62,7 +62,7 @@ let bricks = Cylinder::radius(cm(190.0)).height(cm(610.0)).centred_at(cm(0.0), c
 model.add(bricks);
 ```
 
-The statements are in `examples/common/seker_bed_model.rs`, shared by the
+The statements are in `src/pebble_beds/htr10/seker/mod.rs` (`outram_mc_libs::pebble_beds::htr10::seker`; ~~`examples/common/seker_bed_model.rs`~~ until 2026-12-18), shared by the
 example and `tests/model_seker_bed.rs`.
 [`Hopper`](../../code-review/#crates/outram-mc-libs/src/model/hopper.rs::Hopper),
 [`Lattice::hex_bed`](../../code-review/#crates/outram-mc-libs/src/model/lattice.rs::Lattice::hex_bed),
@@ -312,7 +312,7 @@ in vacuum side by side.
 
 ## Sources
 
-- `examples/tutorial_seker_bed.rs`, `examples/common/seker_bed_model.rs`;
+- `examples/tutorial_seker_bed.rs`, `src/pebble_beds/htr10/seker/mod.rs` (`outram_mc_libs::pebble_beds::htr10::seker`; ~~`examples/common/seker_bed_model.rs`~~ until 2026-12-18);
   `tests/model_seker_bed.rs`; `src/model/{hopper,bed,lower_bed}.rs`.
 - Şeker & Çolak (2003), pp. 266-267; `nee_soon::htr10_rmc::{bed, core_model, core_shell,
   reflector}` and `htr10_rmc::keff_vs_height`.

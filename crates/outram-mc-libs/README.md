@@ -182,6 +182,64 @@ cargo install --path crates/outram-mc-libs
 Full design notes and Termux usage live in
 [`docs/outram-mc-tui.md`](docs/outram-mc-tui.md).
 
+## Şeker bed of HTR-10, SiC free gas (2026-12-18)
+
+**What it answers:** how much k_eff of HTR-10's Şeker bed moves when the
+TRISO particles' SiC layer has free-gas silicon and carbon instead of the
+bound SiC laws (ENDF/B-VIII.0 `tsl-SiinSiC` and `tsl-CinSiC`, made by LEAPR).
+Free gas is the **ablation**; bound is the default and the correct physics.
+Every other material and bound law is the same in both arms.
+
+**The model is a library:** `outram_mc_libs::pebble_beds::htr10::seker`
+(the whole bed in the core) and `seker::layer` (one layer, the materials,
+the TRISO particle), moved from `examples/common/` so every simulation uses
+one copy. `seker::layer::materials_sic_free_gas` is the free-gas arm.
+
+**Run it on GitHub** (`.github/workflows/seker-sic-free-gas.yml`, CLI only):
+
+1. Actions → *seker sic free gas* → *Run workflow*: pick the layers N, the
+   seeds, the run size (`fast` = 5000 × [50 + 120], `smoke` = 1000 ×
+   [20 + 30]) and the arms. (GitHub shows this button only once the workflow
+   file is on `main`.)
+2. Or, from any branch today, with the defaults (N = 12, 4 seeds, `fast`):
+
+   ```bash
+   git push -f origin develop:ci-run/seker-sic/develop
+   ```
+
+3. Download the artifact `seker-sic-free-gas`: `run.log` (the checks, every
+   k, the worth and the runner's hardware line), `seker_sic_free_gas.csv`
+   and the pictures `1_core_xz.png` … `4_triso_xy.png` (the assembled
+   geometry, whole core to one TRISO particle). Look at the pictures before
+   quoting a number.
+
+**Run it locally:**
+
+```bash
+cargo run --release -p outram-mc-libs --example seker_bed_sic_free_gas -- --geometry-only      # check and draw
+cargo run --release -p outram-mc-libs --example seker_bed_sic_free_gas -- --fast --seeds 4     # the workflow's default run
+```
+
+Options: `--layers N`, `--seeds N`, `--fast` (else smoke-sized), `--arm
+both|bound|free-gas`, `--out DIR` (default `target/seker_sic_free_gas/`).
+The run prints `SiC free gas minus bound: Δk pcm, sem … over N seeds`.
+
+**Results:** none recorded yet. The prediction written before any run:
+`|Δk|` under 100 pcm, sign not predicted (SiC holds a small share of the
+core's carbon). Record a run's numbers with its hardware line in the
+example's doc comment.
+
+The same choice is in the browser: the HTR-10 whole-core demo (and the MC
+tab of `htgr_sim_v1`, which hosts it) has a **SiC thermal scattering** toggle
+(`?sic=free-gas` in the URL), built on `nee_soon`'s
+`ThermalScatteringTreatment::SicFreeGas`; the CLI of
+`nee_soon/examples/htr10_parametric.rs` takes `--sic free-gas`.
+The browser demo is `nee_soon`'s full HTR-10 model (reflector channels,
+rods, zone temperatures), not this crate's Şeker bed, whose shell around the
+bed is simplified (solid graphite and brick): the two give different k and
+are not interchangeable. Moving `nee_soon`'s bed and the web demos onto
+`pebble_beds::htr10::seker` is the planned consolidation.
+
 ## Scope
 
 See `AGENTS.md` for the full porting-rule and module-scope table (RNG,

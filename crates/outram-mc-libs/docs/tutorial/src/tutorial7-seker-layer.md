@@ -57,7 +57,7 @@ model.add(layer);
 ```
 
 (The loop over 13 sites is the one place this series puts several `.containing`
-in one statement; the sites are listed in `examples/common/seker_layer_model.rs`,
+in one statement; the sites are listed in `src/pebble_beds/htr10/seker/layer.rs` (`outram_mc_libs::pebble_beds::htr10::seker::layer`; ~~`examples/common/seker_layer_model.rs`~~ until 2026-12-18),
 shared by the example and the test that pins it.)
 [`HexPrism`](../../code-review/#crates/outram-mc-libs/src/model/hex.rs::HexPrism),
 [`Lattice::hex`](../../code-review/#crates/outram-mc-libs/src/model/lattice.rs::Lattice::hex).
@@ -258,7 +258,7 @@ curves against loading height.
 
 ## Sources
 
-- `examples/tutorial_seker_layer.rs`, `examples/common/seker_layer_model.rs`;
+- `examples/tutorial_seker_layer.rs`, `src/pebble_beds/htr10/seker/layer.rs` (`outram_mc_libs::pebble_beds::htr10::seker::layer`; ~~`examples/common/seker_layer_model.rs`~~ until 2026-12-18);
   `tests/model_seker_layer.rs`.
 - Şeker & Çolak (2003), pp. 266-267; `nee_soon::htr10_rmc::bed` (`SekerCell`,
   `SekerSite`, `SekerBed::assign`).

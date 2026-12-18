@@ -109,6 +109,11 @@ pub fn classify(base: &FinishedRun, other: &FinishedRun) -> Result<PairKind, Str
     if base.bed != other.bed || base.pour_version != other.pour_version {
         return Err(format!("different beds: {} and {}", base.bed_label, other.bed_label));
     }
+    // 2026-12-18: a run with SiC free gas measures the plant's coefficients
+    // only against another with SiC free gas.
+    if base.sic_free_gas != other.sic_free_gas {
+        return Err("different SiC treatments (one bound, one free gas): compare runs with the same".into());
+    }
     let same_rods = base.rods == other.rods;
     let changed: Vec<usize> = (0..8).filter(|&z| base.temps_k[z] != other.temps_k[z]).collect();
     let k = |r: &FinishedRun| KeffResult { k: r.k, sigma: r.sigma };
@@ -260,7 +265,8 @@ impl McPage {
             let label = |i: usize, r: &FinishedRun| {
                 let t = |z: usize| r.temps_k[z] - 273.15;
                 let rods = if r.rods.iter().all(|&x| x == 0.0) { "rods out".to_string() } else if r.rods.iter().all(|&x| x == 1.0) { "rods in".to_string() } else { "rods set".to_string() };
-                format!("#{} k = {:.5} ± {:.5} · fuel {:.0} °C, mod. {:.0} °C · {rods}", i + 1, r.k, r.sigma, t(FUEL_PEBBLE), t(MODERATOR_PEBBLE))
+                let sic = if r.sic_free_gas { " · SiC free gas" } else { "" };
+                format!("#{} k = {:.5} ± {:.5} · fuel {:.0} °C, mod. {:.0} °C · {rods}{sic}", i + 1, r.k, r.sigma, t(FUEL_PEBBLE), t(MODERATOR_PEBBLE))
             };
             self.base = self.base.min(runs.len() - 1);
             self.other = self.other.min(runs.len() - 1);
@@ -392,11 +398,23 @@ mod tests {
             sigma: 0.002,
             temps_k,
             rods: [rods; 10],
+            sic_free_gas: false,
             bed: 12,
             pour_version: 0,
             bed_label: "lattice".into(),
             cfg: KeffConfig { n_particles: 1000, n_inactive: 10, n_active: 20, seed: 1, point_source: false, want_sites: false },
         }
+    }
+
+    /// 2026-12-18: two runs that differ in the SiC treatment are refused,
+    /// whatever else they share.
+    #[test]
+    fn a_pair_with_different_sic_treatments_is_refused() {
+        let base = run(0.94516, 600.0, 600.0, 0.0);
+        let mut free = run(0.94000, 600.0, 600.0, 0.0);
+        free.sic_free_gas = true;
+        let e = classify(&base, &free).expect_err("refused");
+        assert!(e.contains("SiC"), "{e}");
     }
 
     /// gh:#1763: each pair is read as what it measures, with the twin's

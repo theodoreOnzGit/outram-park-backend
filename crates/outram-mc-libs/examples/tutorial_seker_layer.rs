@@ -32,7 +32,7 @@
 //! and its one-tile cell `nee_soon::htr10_mgxs::cells::Htr10Cell::seker_cluster(1)`
 //! is a low-level builder of the same geometry that `nee_soon` owns and
 //! `outram-mc-libs` cannot call. The statements are in
-//! `examples/common/seker_layer_model.rs`, shared with
+//! `outram_mc_libs::pebble_beds::htr10::seker::layer` (moved from `examples/common/` 2026-12-18), shared with
 //! `tests/model_seker_layer.rs`, which pins them to a hand-built CSG.)
 //!
 //! ## The case
@@ -99,10 +99,7 @@ use outram_mc_libs::model::prelude::*;
 use outram_mc_libs::perf_report::HardwareInfo;
 use uom::si::volume::cubic_centimeter;
 
-#[path = "common/seker_layer_model.rs"]
-#[allow(dead_code)]
-mod seker_layer_model;
-use seker_layer_model as seker;
+use outram_mc_libs::pebble_beds::htr10::seker::layer as seker;
 
 /// nee_soon's pilot for exactly this cell (`Htr10Cell::seker_cluster(1)`:
 /// the same tile in a reflective hexagonal prism one tile high), 2000 x

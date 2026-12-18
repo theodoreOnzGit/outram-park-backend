@@ -60,6 +60,7 @@ use super::core_model::{
 };
 use super::data::{
     Htr10DataConfig, Htr10DataError, Htr10NuclideLayout, Tape, TapeSource, ThermalLawSource,
+    ThermalScatteringTreatment,
 };
 use super::data_jobs::{assemble_entries, JobProduct, TemperedJob};
 #[cfg(feature = "std")]
@@ -163,6 +164,7 @@ impl ParametricStudy {
     /// | `--temp ZONE=C` | one zone at `C` °C; `ZONE` is `fuel`, `moderator`, `coolant`, `top`, `side`, `bottom`, `rods` or `bricks` |
     /// | `--particles N`, `--inactive N`, `--active N`, `--seed S` | the statistics |
     /// | `--laws leapr` / `--laws tapes` | graphite and SiC laws by LEAPR at each temperature (default) or from the published tapes |
+    /// | `--sic bound` / `--sic free-gas` | SiC's silicon and carbon bound in SiC (default) or free gas (the ablation [`ThermalScatteringTreatment::SicFreeGas`], 2026-12-18) |
     ///
     /// Words it does not know are returned, for the caller's own flags.
     ///
@@ -226,6 +228,13 @@ impl ParametricStudy {
                         Some("leapr") => ThermalLawSource::Leapr,
                         Some("tapes") => ThermalLawSource::Tapes,
                         v => return Err(format!("--laws {v:?}: leapr or tapes")),
+                    };
+                }
+                "--sic" => {
+                    s.data.thermal = match it.next().map(String::as_str) {
+                        Some("bound") => ThermalScatteringTreatment::Bound,
+                        Some("free-gas") => ThermalScatteringTreatment::SicFreeGas,
+                        v => return Err(format!("--sic {v:?}: bound or free-gas")),
                     };
                 }
                 _ => rest.push(w.clone()),
@@ -798,6 +807,29 @@ mod tests {
             let w: Vec<String> = bad.split_whitespace().map(String::from).collect();
             assert!(ParametricStudy::from_args(&w).is_err(), "{bad}");
         }
+    }
+
+    /// `--sic` picks the SiC treatment (2026-12-18): bound by default,
+    /// `free-gas` the ablation; anything else is refused. The plan of the
+    /// ablation lists no SiC law job, the default's two.
+    #[test]
+    fn the_command_line_picks_the_sic_treatment() {
+        let words = |t: &str| -> Vec<String> { t.split_whitespace().map(String::from).collect() };
+        let (s, _) = ParametricStudy::from_args(&words("--layers 12")).expect("parse");
+        assert_eq!(s.data.thermal, ThermalScatteringTreatment::Bound);
+        let (f, _) = ParametricStudy::from_args(&words("--sic free-gas")).expect("parse");
+        assert_eq!(f.data.thermal, ThermalScatteringTreatment::SicFreeGas);
+        let (b, _) = ParametricStudy::from_args(&words("--sic bound")).expect("parse");
+        assert_eq!(b.data.thermal, ThermalScatteringTreatment::Bound);
+        assert!(ParametricStudy::from_args(&words("--sic maybe")).is_err());
+        let sic_laws = |p: &StudyPlan| {
+            p.jobs.iter().filter(|j| j.job.label().contains("SiC")).count()
+        };
+        let bound = s.plan().expect("plan");
+        let free = f.plan().expect("plan");
+        assert_eq!(sic_laws(&bound), 2);
+        assert_eq!(sic_laws(&free), 0);
+        assert_eq!(free.jobs.len() + 2, bound.jobs.len());
     }
 
     /// A temperature outside the range, or a bed the model does not build,

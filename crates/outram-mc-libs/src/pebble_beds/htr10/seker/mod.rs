@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+//! **MOVED 2026-12-18** from `examples/common/seker_bed_model.rs`
+//! (maintainer: "The same Seker bed library should exist as a library under
+//! htr10 ... reused in all simulations"), unchanged but for paths. One copy:
+//! `tutorial_seker_layer`, `tutorial_seker_bed`, `seker_bed_sic_free_gas`
+//! and `tests/model_seker_{layer,bed}.rs` call it; consolidating
+//! `nee_soon::htr10_rmc`'s bed and the web demos onto it is the next step.
+//!
 //! **Tutorial 8's model: the full Şeker bed of HTR-10, stacked, inside the
-//! core, through the beginner API** (`outram_mc_libs::model`, epic gh #925,
+//! core, through the beginner API** (`crate::model`, epic gh #925,
 //! tutorial list on #943). Shared by `examples/tutorial_seker_bed.rs` and
 //! `tests/model_seker_bed.rs`, so the lesson and the test that pins it run
 //! one set of statements.
@@ -44,15 +51,16 @@
 //! model is expected **above** nee_soon's record (open, not measured: see
 //! the page).
 
-#![allow(dead_code)]
 
-use outram_mc_libs::model::prelude::*;
+#[cfg(not(any(feature = "std", test)))]
+#[allow(unused_imports)]
+use crate::nostd_prelude::*;
+use crate::model::prelude::*;
 use uom::si::f64::{Length, Ratio, ThermodynamicTemperature};
 use uom::si::length::centimeter;
 use uom::si::ratio::ratio;
 use uom::si::thermodynamic_temperature::kelvin;
 
-#[path = "seker_layer_model.rs"]
 pub mod layer;
 #[allow(unused_imports)]
 pub use layer::{

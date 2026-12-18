@@ -1,7 +1,7 @@
 //! **Tutorial 8's model is the CSG it claims to be** (gh #943): the Şeker
 //! bed of HTR-10, stacked in a hopper with whole-ball rejection, built
 //! through the beginner API (`examples/tutorial_seker_bed.rs`, statements in
-//! `examples/common/seker_bed_model.rs`) lowers to the hexagonal-lattice CSG
+//! `outram_mc_libs::pebble_beds::htr10::seker` (moved from `examples/common/` 2026-12-18)) lowers to the hexagonal-lattice CSG
 //! a hand-written model has.
 //!
 //! # Methodology
@@ -40,9 +40,6 @@
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
 use petir::mathf::RealMath;
-#[path = "../examples/common/seker_bed_model.rs"]
-#[allow(dead_code)]
-mod seker_bed_model;
 
 use std::collections::{HashMap, HashSet};
 
@@ -60,7 +57,7 @@ use outram_mc_libs::model::{Arrangement, RowKind, Wall};
 use outram_mc_libs::physics::keff::KeffSettings as LowKeffSettings;
 use outram_mc_libs::physics::keff::{ComputeType, ThreadCount};
 use outram_mc_libs::physics::transport_csg::run_keff_csg;
-use seker_bed_model as bed;
+use outram_mc_libs::pebble_beds::htr10::seker as bed;
 use bed::layer as seker;
 use uom::si::f64::{Length, Ratio};
 use uom::si::length::centimeter;

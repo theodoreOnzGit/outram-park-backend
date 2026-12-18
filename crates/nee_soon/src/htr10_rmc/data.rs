@@ -242,6 +242,36 @@ pub enum ThermalScatteringTreatment {
     /// check: in a graphite-moderated core this must be worth a large,
     /// resolved amount.
     FreeGas,
+    /// ABLATION (added 2026-12-18, maintainer: "SiC free gas version"): the
+    /// SiC layer's silicon and carbon are free gas (no `tsl-SiinSiC` /
+    /// `tsl-CinSiC`); every other bound law stays on. It measures what the
+    /// SiC laws are worth, the treatment codes without a SiC evaluation
+    /// (ENDF/B-VII.0, and so the published HTR-10 benchmark calculations)
+    /// were forced into. Also what [`ThermalScatteringTreatment::sic_free_gas`]
+    /// tests for.
+    SicFreeGas,
+}
+
+impl ThermalScatteringTreatment {
+    /// Whether the SiC layer's silicon and carbon are free gas: under
+    /// [`Self::FreeGas`] (everything free) and [`Self::SicFreeGas`].
+    #[must_use]
+    pub fn sic_free_gas(self) -> bool {
+        match self {
+            Self::Bound => false,
+            Self::FreeGas | Self::SicFreeGas => true,
+        }
+    }
+
+    /// A short label for a results table or a panel.
+    #[must_use]
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Bound => "every bound law on",
+            Self::FreeGas => "ABLATION: every nuclide free gas",
+            Self::SicFreeGas => "ABLATION: SiC (Si and C) free gas",
+        }
+    }
 }
 
 /// Where the graphite and SiC thermal laws come from (gh:#1138).
@@ -624,6 +654,7 @@ impl Htr10NuclideLayout {
     pub fn plan(cfg: &Htr10DataConfig) -> Result<Self, Htr10DataError> {
         let endf7 = cfg.library == NuclearDataLibrary::EndfB7;
         let free = cfg.thermal == ThermalScatteringTreatment::FreeGas;
+        let sic_free = cfg.thermal.sic_free_gas();
         let mut notes = Vec::new();
         if endf7 {
             if cfg.carbon != CarbonTreatment::Natural {
@@ -658,13 +689,15 @@ impl Htr10NuclideLayout {
             }
         });
         // VII.0 ships no SiC thermal evaluation: a real library difference.
-        let sic = !free && !endf7;
+        let sic = !sic_free && !endf7;
         let c_in_sic = sic.then_some(ThermalLaw::CInSiC);
         let si_in_sic = sic.then_some(ThermalLaw::SiInSiC);
         let u_uo2 = (!free).then_some(ThermalLaw::UInUO2);
         let o_uo2 = (!free).then_some(ThermalLaw::OInUO2);
         if free {
             notes.push("ABLATION: every S(a,b) disabled -- all nuclides free gas".into());
+        } else if sic_free {
+            notes.push("ABLATION: SiC S(a,b) disabled -- SiC's Si and C free gas".into());
         } else if endf7 {
             notes.push("SiC S(a,b) not applied: ENDF/B-VII.0 has no SiC thermal evaluation".into());
         }
@@ -1966,6 +1999,22 @@ mod tests {
             ..Default::default()
         });
         assert!(f.slots.iter().all(|s| s.thermal.is_none()));
+        // The SiC ablation frees SiC's silicon and carbon and nothing else.
+        let (g, _) = build(&Htr10DataConfig {
+            thermal: ThermalScatteringTreatment::SicFreeGas,
+            ..Default::default()
+        });
+        for i in g.pebble.c_sic.slots() {
+            assert_eq!(g.slots[i].thermal, None, "{}", g.slots[i].label());
+        }
+        for i in [g.pebble.si28, g.pebble.si29, g.pebble.si30] {
+            assert_eq!(g.slots[i].thermal, None, "{}", g.slots[i].label());
+        }
+        for i in g.pebble.c_graphite.slots() {
+            assert_eq!(g.slots[i].thermal, Some(law), "{}", g.slots[i].label());
+        }
+        assert!(g.slots.iter().any(|s| s.thermal == Some(ThermalLaw::UInUO2)));
+        assert!(g.notes.iter().any(|n| n.contains("SiC S(a,b) disabled")));
     }
 
     #[cfg(feature = "std")]

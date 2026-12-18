@@ -32,7 +32,7 @@
 //! `core_model::assemble_explicit_triso`, whose V&V role stays, and
 //! `outram-mc-libs` cannot call `nee_soon`. This file ports their
 //! expressions, with citations, into `Hopper`, `Lattice::hex_bed` and
-//! `model/bed.rs`; the statements are in `examples/common/seker_bed_model.rs`,
+//! `model/bed.rs`; the statements are in `outram_mc_libs::pebble_beds::htr10::seker` (moved from `examples/common/` 2026-12-18),
 //! shared with `tests/model_seker_bed.rs`, which pins them to a hand-built
 //! CSG written from `nee_soon`'s formulas.)
 //!
@@ -89,10 +89,7 @@ use outram_mc_libs::perf_report::HardwareInfo;
 use uom::si::f64::Length;
 use uom::si::length::centimeter;
 
-#[path = "common/seker_bed_model.rs"]
-#[allow(dead_code)]
-mod seker_bed_model;
-use seker_bed_model as bed;
+use outram_mc_libs::pebble_beds::htr10::seker as bed;
 use bed::layer as seker;
 
 // ── References ──────────────────────────────────────────────────────────────

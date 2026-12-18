@@ -123,7 +123,7 @@ pub fn build_worker(layers: usize, threads: usize) -> Result<CoreWorker, String>
         w.store(i, f);
     }
     let mut tapes_s = 0.0;
-    let mut rep = w.assemble(layers, &ZoneTemperatures::record(), |t| {
+    let mut rep = w.assemble(layers, &ZoneTemperatures::record(), false, |t| {
         let t0 = Instant::now();
         let b = native_tape(t);
         tapes_s += t0.elapsed().as_secs_f64();
@@ -237,7 +237,7 @@ pub fn product_records(indices: &[usize], threads: usize) -> Result<Vec<(String,
                     .and_then(|tape| tape.map(|t| native_tape(&t)).transpose())
                     .and_then(|bytes| {
                         let mut store = crate::mc_demo::processed_cache::DataStore::browser();
-                        super::run_job_cached(i, &ZoneTemperatures::record(), bytes.as_deref(), &mut store)?;
+                        super::run_job_cached(i, &ZoneTemperatures::record(), false, bytes.as_deref(), &mut store)?;
                         Ok(store.take_fresh())
                     });
                 if let Ok(mut d) = done.lock() {

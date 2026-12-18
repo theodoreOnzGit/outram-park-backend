@@ -1,0 +1,107 @@
+# Şeker bed of HTR-10, SiC free gas against SiC bound (2026-12-18).
+#
+# Runs `crates/outram-mc-libs/examples/seker_bed_sic_free_gas.rs`, a CLI
+# program: it builds the Şeker bed twice (SiC bound in SiC, the default; SiC's
+# Si and C free gas, the ablation), checks that the two differ in the SiC
+# laws only, draws the assembled geometry and runs k_eff on both arms at each
+# seed. The pictures, the log and the CSV are uploaded as the run's artifact
+# `seker-sic-free-gas`. Usage and results: the "Şeker bed, SiC free gas"
+# section of `crates/outram-mc-libs/README.md`.
+#
+# Two ways to start it (the same two as `manual-tests.yml`, for the same
+# reason):
+#
+# 1. `workflow_dispatch`, with the inputs below. GitHub offers it only once
+#    this file is on the default branch (`main`).
+# 2. A push to a `ci-run/seker-sic/**` branch, which works from any branch
+#    today and runs the defaults (N = 12, 4 seeds, Fast-sized):
+#        git push -f origin develop:ci-run/seker-sic/develop
+#
+# Never a push or pull_request trigger otherwise: a run takes hours.
+
+name: seker sic free gas
+
+on:
+  workflow_dispatch:
+    inputs:
+      layers:
+        description: "Şeker layers N (10..20); the bed's height is 9.798 N + 6 cm"
+        type: string
+        required: true
+        default: "12"
+      seeds:
+        description: "Seeds per arm (each runs both arms); the worth's error comes from the seed-to-seed spread"
+        type: string
+        required: true
+        default: "4"
+      size:
+        description: "fast = 5000 x [50 + 120] per run; smoke = 1000 x [20 + 30] (not a result to quote)"
+        type: choice
+        required: true
+        default: fast
+        options:
+          - fast
+          - smoke
+      arm:
+        description: "Which arms"
+        type: choice
+        required: true
+        default: both
+        options:
+          - both
+          - bound
+          - free-gas
+      geometry_only:
+        description: "Check and draw only, no transport"
+        type: boolean
+        required: false
+        default: false
+  push:
+    branches:
+      - "ci-run/seker-sic/**"
+
+permissions:
+  contents: read
+
+jobs:
+  seker-sic-free-gas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      # reference-data/endf/ is tracked in this repository; no submodule is
+      # needed.
+      - uses: actions/checkout@v4
+
+      # rust-toolchain.toml pins the workspace toolchain; this installs it.
+      - name: Rust toolchain
+        run: rustup toolchain install && cargo --version
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: seker-sic-free-gas
+          cache-on-failure: true
+
+      - name: Build
+        run: cargo build --release -p outram-mc-libs --example seker_bed_sic_free_gas
+
+      - name: Run
+        env:
+          LAYERS: ${{ inputs.layers || '12' }}
+          SEEDS: ${{ inputs.seeds || '4' }}
+          SIZE: ${{ inputs.size || 'fast' }}
+          ARM: ${{ inputs.arm || 'both' }}
+          GEOMETRY_ONLY: ${{ inputs.geometry_only || false }}
+        run: |
+          mkdir -p seker_out
+          args=(--layers "$LAYERS" --seeds "$SEEDS" --arm "$ARM" --out seker_out)
+          if [ "$SIZE" = "fast" ]; then args+=(--fast); fi
+          if [ "$GEOMETRY_ONLY" = "true" ]; then args+=(--geometry-only); fi
+          echo "threads: $(nproc) logical cores on this runner"
+          cargo run --release -p outram-mc-libs --example seker_bed_sic_free_gas -- "${args[@]}" 2>&1 | tee seker_out/run.log
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: seker-sic-free-gas
+          path: seker_out/
+          if-no-files-found: warn
