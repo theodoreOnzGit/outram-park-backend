@@ -413,23 +413,8 @@ impl DecaySimApp {
         x_width_pixels: f32,
         y_width_pixels: f32,
     ) {
-        let top_left_x: f32 = centre_x_pixels - 0.5 * x_width_pixels;
-        let top_left_y: f32 = centre_y_pixels - 0.5 * y_width_pixels;
-        let bottom_right_x: f32 = centre_x_pixels + 0.5 * x_width_pixels;
-        let bottom_right_y: f32 = centre_y_pixels + 0.5 * y_width_pixels;
-
-        let rect: Rect = Rect {
-            min: Pos2 {
-                x: top_left_x,
-                y: top_left_y,
-            },
-            max: Pos2 {
-                x: bottom_right_x,
-                y: bottom_right_y,
-            },
-        };
-
-        ui.put(rect, widget);
+        // CHANGED 2026-12-18 (gh:#2089): the one copy is bugis's.
+        let _ = bugis::placement::put_widget_with_size_and_centre(ui, widget, centre_x_pixels, centre_y_pixels, x_width_pixels, y_width_pixels);
     }
 }
 

@@ -90,18 +90,9 @@ pub fn new_reactor_vessel_pipe_1(
     // let's program that in
 
     fn cp_graphite(t: ThermodynamicTemperature) -> SpecificHeatCapacity {
-        // convert t to kelvin
-        let t_kelvin: f64 = t.get::<kelvin>();
-
-        // the best I can get from this equation
-        // let's just assume it is correct
-        let cp_cal_g_kelvin = 0.538657 + 9.11129e-6 * t_kelvin
-            - 90.2725 * t_kelvin.r_powf(-1.0)
-            - 43449.3 * t_kelvin.r_powf(-2.0)
-            + 1.59309e7 * t_kelvin.r_powf(-3.0)
-            - 1.43688e9 * t_kelvin.r_powf(-4.0);
-
-        return SpecificHeatCapacity::new::<calorie_per_gram_kelvin>(cp_cal_g_kelvin);
+        // CHANGED 2026-12-18 (gh:#2089): the one copy of this NIST fit is
+        // tuas's, with the same arithmetic.
+        tuas_boussinesq_solver::boussinesq_thermophysical_properties::solid_database::graphite_nist_webbook::graphite_cp_nist_webbook(t)
     }
 
     // next let's do thermal conductivity

@@ -52,6 +52,10 @@ pub mod custom_solid_material;
 /// with cp cited to Butland & Maddison, J. Nucl. Mater. 49 (1973/74) 45-56.
 pub mod nuclear_graphite;
 
+/// graphite cp from the NIST Chemistry WebBook fit, the one copy of the
+/// tutorials' and FHR simulators' `cp_graphite` (gh:#2089)
+pub mod graphite_nist_webbook;
+
 /// pyrogel hps
 ///
 /// This is an aerogel with silica fibres.

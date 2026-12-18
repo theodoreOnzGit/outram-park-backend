@@ -133,6 +133,10 @@ pub mod fault_tree;
 /// (feature `egui`).
 #[cfg(feature = "egui")]
 pub mod tab_bar;
+/// Absolute widget placement and the egui/eframe footer, shared by the
+/// hand-laid-out simulators (gh:#2089, feature `egui`).
+#[cfg(feature = "egui")]
+pub mod placement;
 
 /// The egui every OUTRAM PARK GUI draws with, re-exported so a front end
 /// can take egui, the theme and the style guide from one place

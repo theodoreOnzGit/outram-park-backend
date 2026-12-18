@@ -41,25 +41,8 @@ impl CIETApp {
         x_width_pixels: f32,
         y_width_pixels: f32,
     ) {
-        let top_left_x: f32 = centre_x_pixels - 0.5 * x_width_pixels;
-        let top_left_y: f32 = centre_y_pixels - 0.5 * y_width_pixels;
-        let bottom_right_x: f32 = centre_x_pixels + 0.5 * x_width_pixels;
-        let bottom_right_y: f32 = centre_y_pixels + 0.5 * y_width_pixels;
-
-        let rect: Rect = Rect {
-            // top left
-            min: Pos2 {
-                x: top_left_x,
-                y: top_left_y,
-            },
-            // bottom right
-            max: Pos2 {
-                x: bottom_right_x,
-                y: bottom_right_y,
-            },
-        };
-
-        ui.put(rect, widget);
+        // CHANGED 2026-12-18 (gh:#2089): the one copy is bugis's.
+        let _ = bugis::placement::put_widget_with_size_and_centre(ui, widget, centre_x_pixels, centre_y_pixels, x_width_pixels, y_width_pixels);
     }
 
     pub fn place_vertical_widget_with_length(
@@ -71,24 +54,8 @@ impl CIETApp {
         button_length: f32,
         aspect_ratio: f32,
     ) {
-        // aspect ratio is length by breadth (longer side by shorter side)
-
-        let y_width_pixels = button_length;
-        let mut x_width_pixels = button_length / aspect_ratio;
-
-        // min width is 30 px
-        if x_width_pixels < 30.0 {
-            x_width_pixels = 30.0;
-        }
-
-        self.put_widget_with_size_and_centre(
-            ui,
-            widget,
-            centre_x_pixels,
-            centre_y_pixels,
-            x_width_pixels,
-            y_width_pixels,
-        );
+        // CHANGED 2026-12-18 (gh:#2089): the one copy is bugis's.
+        let _ = bugis::placement::place_vertical_widget_with_length(ui, widget, centre_x_pixels, centre_y_pixels, button_length, aspect_ratio);
     }
 
     pub fn place_horizontal_widget_with_length(
@@ -100,23 +67,8 @@ impl CIETApp {
         button_length: f32,
         aspect_ratio: f32,
     ) {
-        // aspect ratio is length by breadth (longer side by shorter side)
-
-        let x_width_pixels = button_length;
-        let mut y_width_pixels = button_length / aspect_ratio;
-        // min width is 30 px
-        if y_width_pixels < 30.0 {
-            y_width_pixels = 30.0;
-        }
-
-        self.put_widget_with_size_and_centre(
-            ui,
-            widget,
-            centre_x_pixels,
-            centre_y_pixels,
-            x_width_pixels,
-            y_width_pixels,
-        );
+        // CHANGED 2026-12-18 (gh:#2089): the one copy is bugis's.
+        let _ = bugis::placement::place_horizontal_widget_with_length(ui, widget, centre_x_pixels, centre_y_pixels, button_length, aspect_ratio);
     }
 }
 
