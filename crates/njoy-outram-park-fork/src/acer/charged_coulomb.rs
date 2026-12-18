@@ -2,7 +2,7 @@
 //   - `subroutine ptlegc`, l.7994-8115;
 //   - `subroutine coul`, l.8117-8215;
 //   - `mathm.f90` `legndr` (reused: `groupr::kinematics::shared::legndr`,
-//     which calls `petir::njoy::mathm::legndr` since 2026-12-18).
+//     which calls `petir::njoy::mathm::legndr_kinematics` since 2026-12-18).
 // NJOY2016 is under a modified BSD 3-Clause (LANL/DOE) licence, GPL-compatible;
 // this derivative file is distributed under AGPL-3.0-only. This is a modified,
 // non-LANL version, not endorsed by LANL/DOE. See crate root LICENSE.njoy + NOTICE.

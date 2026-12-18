@@ -2,7 +2,9 @@
 // (git commit ac5adf5f33d893e42f2eed7fb286b0d51c7580da):
 //   - `erfc` l.447-634 (SLATEC `derfc`), `csevl` l.705-742,
 //     `initds` l.1121-1150;
-//   - `legndr` (moved 2026-12-18 from `groupr/kinematics/shared.rs`).
+//   - `legndr` (as `legndr_kinematics`, moved 2026-12-18 from
+//     `groupr/kinematics/shared.rs`); `legndr_groupr_matrix` is this port's
+//     own textbook form from `groupr/matrix.rs`, not an upstream routine.
 // Moved verbatim from `njoy-outram-park-fork/src/broadr/joint.rs` on
 // 2026-12-18 (maintainer: "njoy math can live as njoy mod in petir"); only
 // visibility changed and the first-call constants became a value.
@@ -12,8 +14,9 @@
 // LICENSE.njoy and NOTICE in this crate.
 
 //! NJOY2016's `mathm.f90` special functions: SLATEC `derfc` with its
-//! Chebyshev helpers `csevl` and `initds`, and the Legendre recursion
-//! `legndr`.
+//! Chebyshev helpers `csevl` and `initds`, and the Legendre recursion in
+//! two forms: [`legndr_kinematics`] (NJOY's `legndr`) and
+//! [`legndr_groupr_matrix`] (GROUPR matrix's textbook form).
 //!
 //! Kept separate from [`crate::specfunc::erf`] (fdlibm) on purpose: NJOY's
 //! BROADR, GROUPR and ACER call this routine, and code-to-code identity with
@@ -281,19 +284,20 @@ pub fn erfc(x: f64) -> f64 {
     erfc_with(x, &ErfcConsts::compute())
 }
 
-/// Legendre polynomials `P_0(x) .. P_np(x)` by upward recursion.
+/// Legendre polynomials `P_0(x) .. P_np(x)`, **GROUPR kinematics and ACER
+/// form**: NJOY's own `legndr` (`mathm.f90`), `p[l] = P_l(x)` for
+/// `l = 0 ..= np`. `x` is a direction cosine in `[-1, 1]` (dimensionless).
 ///
-/// Faithful port of `legndr` (`mathm.f90`): returns a vector `p` of length
-/// `np + 1` with `p[l] = P_l(x)` for `l = 0 ..= np`. `x` is a direction cosine
-/// in `[-1, 1]` (dimensionless); the polynomials are dimensionless.
+/// NJOY's difference form of `P_{i+1} = ((2i+1) x P_i - i P_{i-1}) / (i+1)`,
+/// `g = x P_i`, `h = g - P_{i-1}`, `P_{i+1} = h + g - h/(i+1)`, matching its
+/// round-off bit for bit. Moved 2026-12-18 from `njoy-outram-park-fork`'s
+/// `groupr::kinematics::shared::legndr`, which calls this (as do ACER's
+/// `acensd`, `acelf6`, `charged_coulomb` and GROUPR's `two_body`,
+/// `charged_elastic` and the kinematics evaluators).
 ///
-/// Uses the same three-term recurrence NJOY uses,
-/// `P_{i+1} = ((2i+1) x P_i - i P_{i-1}) / (i+1)`, written in NJOY's
-/// difference form to match its round-off behaviour bit-for-bit. Moved
-/// 2026-12-18 from `njoy-outram-park-fork`'s
-/// `groupr::kinematics::shared::legndr`, which now calls this.
+/// Not the same bits as [`legndr_groupr_matrix`]: see there.
 #[must_use]
-pub fn legndr(x: f64, np: usize) -> Vec<f64> {
+pub fn legndr_kinematics(x: f64, np: usize) -> Vec<f64> {
     let mut p = vec![0.0_f64; np + 1];
     p[0] = 1.0;
     if np >= 1 {
@@ -306,6 +310,30 @@ pub fn legndr(x: f64, np: usize) -> Vec<f64> {
         let g = x * p[i];
         let h = g - p[i - 1];
         p[i + 1] = h + g - h / ((i + 1) as f64);
+    }
+    p
+}
+
+/// Legendre polynomials `P_0(x) .. P_lmax(x)`, **GROUPR matrix form**: the
+/// textbook recurrence `(l+1) P_{l+1} = (2l+1) x P_l - l P_{l-1}`, as
+/// `njoy-outram-park-fork`'s `groupr::matrix` evaluates the lab-cosine
+/// moments of its two-body feed (`getdis`, `groupr.f90:9522,9554`). Moved
+/// 2026-12-18 from that module's private `legendre`, the same code.
+///
+/// **Not NJOY's arithmetic.** Upstream `getdis` calls `legndr`, which is
+/// [`legndr_kinematics`]; this port wrote the textbook form instead, so the
+/// two can differ in the last bits. Kept separate, not merged, so moving
+/// it did not move any GROUPR matrix value; switching GROUPR to
+/// [`legndr_kinematics`] is a measured change for its own issue.
+#[must_use]
+pub fn legndr_groupr_matrix(x: f64, lmax: usize) -> Vec<f64> {
+    let mut p = vec![0.0_f64; lmax + 1];
+    p[0] = 1.0;
+    if lmax >= 1 {
+        p[1] = x;
+    }
+    for l in 1..lmax {
+        p[l + 1] = ((2 * l + 1) as f64 * x * p[l] - l as f64 * p[l - 1]) / (l + 1) as f64;
     }
     p
 }
@@ -341,24 +369,33 @@ mod tests {
         assert_eq!(c, ErfcConsts::compute());
     }
 
-    /// `legndr` against the closed forms `P_2 = (3x^2 - 1)/2`,
-    /// `P_3 = (5x^3 - 3x)/2`, `P_4 = (35x^4 - 30x^2 + 3)/8`, and the
-    /// short cases `np = 0, 1`.
+    /// Both Legendre forms against the closed forms `P_2 = (3x^2 - 1)/2`,
+    /// `P_3 = (5x^3 - 3x)/2`, `P_4 = (35x^4 - 30x^2 + 3)/8`, the short
+    /// cases `n = 0, 1`, and each other to round-off (they are different
+    /// arithmetic, so equality of bits is not asserted).
     #[test]
-    fn legndr_matches_closed_forms() {
-        assert_eq!(legndr(0.7, 0), vec![1.0]);
-        assert_eq!(legndr(0.7, 1), vec![1.0, 0.7]);
-        for &x in &[-1.0, -0.6, 0.0, 0.3, 0.95, 1.0] {
-            let p = legndr(x, 4);
-            let want = [
-                1.0,
-                x,
-                0.5 * (3.0 * x * x - 1.0),
-                0.5 * (5.0 * x * x * x - 3.0 * x),
-                (35.0 * x * x * x * x - 30.0 * x * x + 3.0) / 8.0,
-            ];
-            for (l, (&a, &b)) in p.iter().zip(want.iter()).enumerate() {
-                assert!((a - b).abs() < 1e-14, "x = {x}, l = {l}: {a} vs {b}");
+    fn both_legendre_forms_match_closed_forms() {
+        for f in [legndr_kinematics as fn(f64, usize) -> Vec<f64>, legndr_groupr_matrix] {
+            assert_eq!(f(0.7, 0), vec![1.0]);
+            assert_eq!(f(0.7, 1), vec![1.0, 0.7]);
+            for &x in &[-1.0, -0.6, 0.0, 0.3, 0.95, 1.0] {
+                let p = f(x, 4);
+                let want = [
+                    1.0,
+                    x,
+                    0.5 * (3.0 * x * x - 1.0),
+                    0.5 * (5.0 * x * x * x - 3.0 * x),
+                    (35.0 * x * x * x * x - 30.0 * x * x + 3.0) / 8.0,
+                ];
+                for (l, (&a, &b)) in p.iter().zip(want.iter()).enumerate() {
+                    assert!((a - b).abs() < 1e-14, "x = {x}, l = {l}: {a} vs {b}");
+                }
+            }
+        }
+        for &x in &[-0.83, 0.17, 0.61] {
+            let (a, b) = (legndr_kinematics(x, 20), legndr_groupr_matrix(x, 20));
+            for l in 0..=20 {
+                assert!((a[l] - b[l]).abs() < 1e-13, "x = {x}, l = {l}");
             }
         }
     }

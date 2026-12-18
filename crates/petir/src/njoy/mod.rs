@@ -8,6 +8,7 @@
 //!
 //! | NJOY2016 | PETIR |
 //! |---|---|
-//! | `mathm.f90` `erfc` (SLATEC `derfc`), `csevl`, `initds`, `legndr` | [`mathm`] |
+//! | `mathm.f90` `erfc` (SLATEC `derfc`), `csevl`, `initds`, `legndr` | [`mathm`] (`legndr` is `legndr_kinematics`) |
+//! | GROUPR matrix's textbook Legendre recursion (this port's, not upstream's) | [`mathm::legndr_groupr_matrix`] |
 
 pub mod mathm;

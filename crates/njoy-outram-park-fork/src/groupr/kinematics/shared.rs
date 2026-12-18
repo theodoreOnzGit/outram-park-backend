@@ -22,11 +22,11 @@ pub(crate) const TINY: f64 = 1.0e-4;
 /// Legendre polynomials `P_0(x) .. P_np(x)` by upward recursion: NJOY's
 /// `legndr` (`mathm.f90`), `p[l] = P_l(x)` for `l = 0 ..= np`.
 ///
-/// **MOVED 2026-12-18 to `petir::njoy::mathm::legndr`** (maintainer: "move
-/// legndr into petir njoy too"), the same code; this calls it, so every
-/// caller here is unchanged.
+/// **MOVED 2026-12-18 to `petir::njoy::mathm::legndr_kinematics`**
+/// (maintainer: "move legndr into petir njoy too", then "differentiate the
+/// two"), the same code; this calls it, so every caller here is unchanged.
 pub fn legndr(x: f64, np: usize) -> Vec<f64> {
-    petir::njoy::mathm::legndr(x, np)
+    petir::njoy::mathm::legndr_kinematics(x, np)
 }
 
 /// Lab secondary energy for a two-body-like CM→lab emission \[eV\].

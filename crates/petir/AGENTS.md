@@ -520,10 +520,16 @@ as a source.
   (correctly rounded, the same bits). Nothing else changed: keep it that way.
 - ~~NJOY's other `mathm.f90` routine in njoy (`legndr`,
   `groupr::kinematics::shared`) has not moved~~ **CHANGED 2026-12-18
-  (maintainer: "move legndr into petir njoy too"):** `legndr` is here too;
-  njoy's `groupr::kinematics::shared::legndr` calls it. GROUPR's
-  `matrix.rs` keeps its own textbook-form `legendre` (different rounding;
-  not switched, unmeasured).
+  (maintainer: "move legndr into petir njoy too", then "differentiate the
+  two legendr functions, move to petir, one groupr matrix and the other
+  kinematics"):** two Legendre forms live here, **not to be merged**:
+  - `legndr_kinematics`: NJOY's `legndr` (difference form), called by
+    njoy's `groupr::kinematics::shared::legndr` (GROUPR kinematics, ACER);
+  - `legndr_groupr_matrix`: the textbook recurrence njoy's
+    `groupr::matrix` was written with. It is that port's arithmetic, not
+    upstream's (`getdis` calls `legndr`); merging it into
+    `legndr_kinematics` would move GROUPR matrix values by round-off and is
+    a measured change for its own issue.
 
 ### The three lineages, and saying which one you are in
 

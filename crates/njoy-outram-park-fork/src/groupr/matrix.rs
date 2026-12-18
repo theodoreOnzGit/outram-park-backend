@@ -118,22 +118,16 @@ pub fn elastic_alpha(awr: f64) -> f64 {
 /// `(l+1) P_{l+1} = (2l+1) x P_l - l P_{l-1}`, ~~the port of `legndr`
 /// (`mathm`, called at `getdis:9522,9554`)~~ **CORRECTED 2026-12-18:** the
 /// same polynomials as `legndr` (which `getdis:9522,9554` calls), but not
-/// its arithmetic: `legndr` (`petir::njoy::mathm::legndr`) uses NJOY's
-/// difference form `h + g - h/(i+1)`, so the two can differ in the last
-/// bits. Switching this to `legndr` would move GROUPR matrix values by
-/// round-off and has not been measured.
+/// its arithmetic: `legndr` uses NJOY's difference form `h + g - h/(i+1)`,
+/// so the two can differ in the last bits.
 ///
-/// Returns a vector of length `lmax + 1`. `x` is a cosine in `[-1, 1]`.
+/// **MOVED 2026-12-18 to `petir::njoy::mathm::legndr_groupr_matrix`**
+/// (maintainer: "differentiate the two legendr functions, move to petir, one
+/// groupr matrix and the other kinematics"), the same code. Switching this
+/// to `legndr_kinematics` would move GROUPR matrix values by round-off and
+/// has not been measured.
 fn legendre(x: f64, lmax: usize) -> Vec<f64> {
-    let mut p = vec![0.0_f64; lmax + 1];
-    p[0] = 1.0;
-    if lmax >= 1 {
-        p[1] = x;
-    }
-    for l in 1..lmax {
-        p[l + 1] = ((2 * l + 1) as f64 * x * p[l] - l as f64 * p[l - 1]) / (l + 1) as f64;
-    }
-    p
+    petir::njoy::mathm::legndr_groupr_matrix(x, lmax)
 }
 
 /// The per-secondary-group Legendre feed produced by a feed function at one

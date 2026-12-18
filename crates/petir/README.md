@@ -124,7 +124,9 @@ interpolation, gh:#1341), `interp2d` (bilinear and bicubic, gh:#1341),
 interpolator ports), `mathf` (the `RealMath` transcendentals), `uom_math` and
 `wgsl` (checked against the `pub mod` lines of `src/lib.rs`). Since
 2026-12-18 it also declares `njoy`: NJOY2016's `mathm.f90` SLATEC `derfc`
-and `legndr` (modified BSD-3, LANL), moved from `njoy-outram-park-fork`.
+and `legndr` (`legndr_kinematics`; modified BSD-3, LANL), plus GROUPR matrix's
+textbook Legendre form (`legndr_groupr_matrix`), moved from
+`njoy-outram-park-fork`.
 
 **Deliberate subsets rather than gaps**, each named where it matters and
 tracked as a bead: ~~QAGS and~~ ~~the infinite-range~~ (**QAGI, QAGIU, QAGIL ported 2026-11-13**, gh:#1340) and weighted quadrature
