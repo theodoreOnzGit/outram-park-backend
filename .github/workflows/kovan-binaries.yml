@@ -1,40 +1,33 @@
 # kovan binaries: the desktop app (`kovan`), `kovan-cli` and `kovan-tui`,
-# built for Linux, Windows and macOS and published for download.
+# built for Linux, Windows and macOS, as downloadable ARTIFACTS.
 #
 # Maintainer, 2026-12-18: "make GitHub actions to generate kovan binaries
-# across macos, Linux and windows. Can they be downloaded somewhere or tagged
-# to a release automatically?"
+# across macos, Linux and windows", then "Make this manual", then "edit the
+# workflow ... so that it just produces artefacts i can attach". It runs only
+# when started by hand, and it never creates or changes a GitHub Release: you
+# download the archives and attach them to a release yourself.
 #
-# Maintainer, same day: "Make this manual". It runs ONLY when started by
-# hand; nothing starts it on a push or a tag.
+# ~~With a tag it attached the archives to that tag's Release, creating a
+# draft.~~ REMOVED 2026-12-18: this repository has GitHub's immutable
+# releases on (a published release takes no new files; run 50212973047, HTTP
+# 422), and the maintainer attaches through the website instead.
 #
 # ── How to run it ────────────────────────────────────────────────────────────
 #
-# GitHub lists a manual workflow only once this file is on the DEFAULT branch
-# (`main`). Then either:
-#
-# - Website: Actions → "kovan binaries" → "Run workflow". Pick the branch
-#   under "Use workflow from" (e.g. `develop`), and optionally type a tag.
+# - Website: Actions → "kovan binaries" → "Run workflow". Leave "ref" empty to
+#   build the branch picked under "Use workflow from", or type a tag, branch
+#   or commit (e.g. `v0.0.8`) to build that.
 # - Command line:
-#       gh workflow run kovan-binaries.yml --ref develop
-#       gh workflow run kovan-binaries.yml --ref main -f tag=v0.0.7
+#       gh workflow run kovan-binaries.yml --ref main
+#       gh workflow run kovan-binaries.yml --ref main -f ref=v0.0.8
 #
 # ── Where the binaries go ────────────────────────────────────────────────────
 #
-# - `tag` left EMPTY: the chosen branch is built and the archives are kept 30
-#   days as ARTIFACTS of the run (the run's page, "Artifacts"; signed-in
-#   download).
-# - `tag` SET to an existing tag (e.g. `v0.0.8`): that tag's commit is built,
-#   and the archives plus SHA256SUMS.txt are attached to the tag's GitHub
-#   RELEASE. The tag itself must already exist (push it first, e.g. from
-#   Termux).
-#
-#   RUN IT BEFORE PUBLISHING THE RELEASE. This repository has GitHub's
-#   immutable releases on: a published release takes no new files (v0.0.7,
-#   run 50212973047, HTTP 422). With no release for the tag, the workflow
-#   creates a DRAFT and uploads into it; with a draft, it uploads into that.
-#   You then edit the title and notes and press Publish. A tag whose release
-#   is already published is refused at the start, before anything builds.
+# The run's page, section "Artifacts" (signed-in download), kept 90 days:
+# one archive per platform, kovan-<ref>-<platform>.tar.gz (.zip on Windows),
+# plus kovan-<ref>-SHA256SUMS.txt. GitHub wraps each download in a zip; the
+# archive inside is the file to attach to a release (release assets may be
+# up to 2 GiB; an issue comment takes only 25 MB).
 #
 # ── What is built ────────────────────────────────────────────────────────────
 #
@@ -58,8 +51,8 @@ name: kovan binaries
 on:
   workflow_dispatch:
     inputs:
-      tag:
-        description: "Existing tag to build and attach to its GitHub Release, e.g. v0.0.7 (empty: build the chosen branch, artifacts only)"
+      ref:
+        description: "Tag, branch or commit to build, e.g. v0.0.8 (empty: the branch chosen above)"
         required: false
         default: ""
 
@@ -69,37 +62,12 @@ env:
   KOVAN_PKG: knowledge-oriented-vv-analysis-for-nuclear-sciences-kovan
 
 concurrency:
-  group: ${{ github.workflow }}-${{ inputs.tag || github.ref }}
+  group: ${{ github.workflow }}-${{ inputs.ref || github.ref }}
   cancel-in-progress: false
 
 jobs:
-  # With a tag, refuse BEFORE the 30-minute builds if the tag's release is
-  # already published: this repository has GitHub's immutable releases on,
-  # so a published release takes no new files (run 50212973047, v0.0.7:
-  # "HTTP 422: Cannot upload assets to an immutable release").
-  check:
-    name: check the release can take files
-    runs-on: ubuntu-latest
-    env:
-      GH_TOKEN: ${{ github.token }}
-      TAG: ${{ inputs.tag }}
-    steps:
-      - name: The tag exists; its release is absent or a draft
-        run: |
-          if [ -z "$TAG" ]; then echo "No tag: artifacts only."; exit 0; fi
-          if ! gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" > /dev/null 2>&1; then
-            echo "::error::Tag $TAG does not exist. Push it first."; exit 1
-          fi
-          draft=$(gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null || echo none)
-          case "$draft" in
-            none)  echo "No release for $TAG yet: one will be created as a draft." ;;
-            true)  echo "Release $TAG is a draft: the files will be added to it." ;;
-            *)     echo "::error::Release $TAG is already published, and published releases here are immutable: no files can be added. Run this before publishing (with no release, or a draft one)."; exit 1 ;;
-          esac
-
   build:
     name: build / ${{ matrix.platform }}
-    needs: check
     runs-on: ${{ matrix.os }}
     timeout-minutes: 120
     strategy:
@@ -112,14 +80,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.tag || github.ref }}
+          ref: ${{ inputs.ref || github.ref }}
 
       - name: Name this build
         id: name
         shell: bash
+        env:
+          INPUT_REF: ${{ inputs.ref }}
         run: |
-          ref="${{ inputs.tag }}"
-          if [ -z "$ref" ]; then ref="${GITHUB_REF_NAME//\//-}-$(git rev-parse --short=9 HEAD)"; fi
+          ref="$INPUT_REF"
+          if [ -z "$ref" ]; then ref="${GITHUB_REF_NAME}-$(git rev-parse --short=9 HEAD)"; fi
+          ref="${ref//\//-}"
           echo "stem=kovan-${ref}-${{ matrix.platform }}" >> "$GITHUB_OUTPUT"
 
       # The toolchain rust-toolchain.toml pins.
@@ -163,33 +134,27 @@ jobs:
             dist/*.tar.gz
             dist/*.zip
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 90
 
-  release:
-    name: attach to the release
+  checksums:
+    name: checksums
     needs: build
-    if: inputs.tag != ''
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      TAG: ${{ inputs.tag }}
     steps:
       - uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
-      - name: Checksums
+      - name: SHA256SUMS
         working-directory: dist
-        run: sha256sum * | tee SHA256SUMS.txt
-      # A new release is created as a DRAFT and left one: you edit its title
-      # and notes and press Publish, and it locks with the binaries in it.
-      - name: Create the draft release if needed, then upload
+        shell: bash
         run: |
-          if ! gh release view "$TAG" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --verify-tag --draft \
-              --title "$TAG" \
-              --notes "kovan binaries for Linux (x86-64), Windows (x86-64) and macOS (Apple silicon), built by the kovan binaries workflow from $TAG. Research, education and V&V use only (RESPONSIBLE_USE.md). The macOS build is not notarised: run xattr -dr com.apple.quarantine on the unpacked folder."
-          fi
-          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber dist/*
+          name=$(ls *-linux-x86_64.tar.gz | sed 's/-linux-x86_64\.tar\.gz$//')
+          sha256sum * | tee "$name-SHA256SUMS.txt"
+          echo "name=$name" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.name }}-SHA256SUMS
+          path: dist/*-SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 90
