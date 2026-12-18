@@ -43,7 +43,7 @@ maturity = 2
 # rayon (without it the parallel loops run serially through `wasm_par`, as
 # on wasm), the GPU path (`wgpu`), files and printing. `gnn` works without
 # it, since `raffles` is no_std too (gh:#1610).
-std = ["thiserror-nostd/std", "dep:rayon", "dep:wgpu", "raffles?/std"]
+std = ["thiserror-nostd/std", "petir/std", "dep:rayon", "dep:wgpu", "raffles?/std"]
 default = ["std", "long-tests", "gnn"]
 long-tests = []
 # Contact-graph and message-passing-reach bridge to `raffles::gnn`

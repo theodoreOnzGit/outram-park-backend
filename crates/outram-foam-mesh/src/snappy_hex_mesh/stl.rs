@@ -91,60 +91,16 @@ impl Triangle {
     /// vertex, edge, and face Voronoi regions and returns the exact projection.
     /// This is the primitive Phase-2 snapping projects boundary points with.
     pub fn closest_point(&self, p: Vector3) -> Vector3 {
+        // CHANGED 2026-12-18 (gh:#2083): the one copy is PETIR's, with the
+        // same arithmetic, so the result is bit for bit what this body computed.
         let (a, b, c) = (self.a, self.b, self.c);
-        let ab = b - a;
-        let ac = c - a;
-        let ap = p - a;
-
-        let d1 = ab.dot(ap);
-        let d2 = ac.dot(ap);
-        // Vertex region outside A.
-        if d1 <= 0.0 && d2 <= 0.0 {
-            return a;
-        }
-
-        let bp = p - b;
-        let d3 = ab.dot(bp);
-        let d4 = ac.dot(bp);
-        // Vertex region outside B.
-        if d3 >= 0.0 && d4 <= d3 {
-            return b;
-        }
-
-        // Edge region AB.
-        let vc = d1 * d4 - d3 * d2;
-        if vc <= 0.0 && d1 >= 0.0 && d3 <= 0.0 {
-            let v = d1 / (d1 - d3);
-            return a + v * ab;
-        }
-
-        let cp = p - c;
-        let d5 = ab.dot(cp);
-        let d6 = ac.dot(cp);
-        // Vertex region outside C.
-        if d6 >= 0.0 && d5 <= d6 {
-            return c;
-        }
-
-        // Edge region AC.
-        let vb = d5 * d2 - d1 * d6;
-        if vb <= 0.0 && d2 >= 0.0 && d6 <= 0.0 {
-            let w = d2 / (d2 - d6);
-            return a + w * ac;
-        }
-
-        // Edge region BC.
-        let va = d3 * d6 - d5 * d4;
-        if va <= 0.0 && (d4 - d3) >= 0.0 && (d5 - d6) >= 0.0 {
-            let w = (d4 - d3) / ((d4 - d3) + (d5 - d6));
-            return b + w * (c - b);
-        }
-
-        // Interior (face) region — barycentric projection.
-        let denom = 1.0 / (va + vb + vc);
-        let v = vb * denom;
-        let w = vc * denom;
-        a + v * ab + w * ac
+        let q = petir::geometry::closest_point_on_triangle(
+            [p.x, p.y, p.z],
+            [a.x, a.y, a.z],
+            [b.x, b.y, b.z],
+            [c.x, c.y, c.z],
+        );
+        Vector3::new(q[0], q[1], q[2])
     }
 
     /// Signed ray/triangle intersection distance for a ray `origin + t*dir`,

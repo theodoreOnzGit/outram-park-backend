@@ -1,4 +1,11 @@
-# njoy-tui
+# njoy-tui (deprecated)
+
+> **DEPRECATED 2026-12-18 (gh:#2083, maintainer: "i think NJOY can deprecate
+> TUI, cos ... it was to run on phone. Now web apps can do that").** The
+> phone use it was built for is served by `dhoby-ghaut`'s `nuclear_data_web`
+> demo. It still builds and its tests still run; nothing new goes into it,
+> and it may be removed later. `endf_library::fuzzy_score` stays: the
+> browser's ACE picker uses it.
 
 > **Where this lives:** `njoy-tui` is a `[[bin]]` target **inside the
 > `njoy-outram-park-fork` crate** (`src/bin/njoy-tui/`) — it is not a separate

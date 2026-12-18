@@ -204,7 +204,10 @@ pub mod stats;
 pub mod model;
 pub mod prelude;
 
-/// Serial stand-ins for the `rayon` surface this crate uses, on `wasm32` where
-/// `rayon` does not build. Numerically exact here — see the module docs.
+// Serial stand-ins for `rayon` on `wasm32`, where `rayon` does not build, and
+// without `std`: PETIR's one copy since 2026-12-18 (gh:#2083; this crate held
+// its own until then). Numerically exact HERE: the Monte Carlo drivers seed
+// every history individually and their docs state the eigenvalue is identical
+// regardless of `n_threads`; a pool of one is the slowest member of that family.
 #[cfg(any(target_arch = "wasm32", not(feature = "std")))]
-mod wasm_par;
+use petir::wasm_par;

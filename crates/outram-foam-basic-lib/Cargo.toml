@@ -58,7 +58,7 @@ maturity = 2
 # `blas-bench` imply it.
 [features]
 default = ["std"]
-std = ["thiserror-nostd/std"]
+std = ["thiserror-nostd/std", "petir/std"]
 parallel = ["std", "dep:rayon"]
 gpu = ["std", "dep:wgpu"]
 # Opt-in LAPACK comparison benchmark. Off by default so neither the fast suite

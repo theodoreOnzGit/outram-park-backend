@@ -151,6 +151,7 @@ rustbca-std = ["std", "kembangan/rustbca-std"]
 # and `std` in `anyhow` and `outram-mc-libs`. `rustbca-std` implies it.
 default = ["std"]
 std = [
+    "petir/std",
     "dep:serde",
     "dep:serde_json",
     "dep:rayon",

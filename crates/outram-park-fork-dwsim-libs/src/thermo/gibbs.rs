@@ -772,47 +772,39 @@ impl GibbsSystem {
 /// In-crate so the Gibbs solver needs no BLAS/LAPACK and compiles on
 /// Android/Termux. `dim` is small (elements + 1), so an `O(dim³)` dense solve is
 /// negligible next to the fugacity/`ln` work in the outer loop.
+///
+/// **CHANGED 2026-12-18 (gh:#2083):** ~~a Gauss-Jordan elimination written in
+/// this crate (byte-identical in three files)~~ now PETIR's port of GSL's LU
+/// with unscaled partial pivoting (`petir::linalg::lu_decomp`, the `DGETF2`
+/// form), which DWSIM's `flowsheet_solver::linalg::solve_dense` already used
+/// (gh:#992). The two eliminate in a different order, so a result may move in
+/// its last bits; the size of that move was not measured. The crate's suite
+/// passed unchanged on 2026-12-18.
 fn solve_linear(mat: &mut [f64], rhs: &mut [f64], dim: usize) -> Option<Vec<f64>> {
-    for col in 0..dim {
-        // Partial pivot: largest |mat[r][col]| for r >= col.
-        let mut pivot = col;
-        let mut best = mat[col * dim + col].abs();
-        for r in (col + 1)..dim {
-            let v = mat[r * dim + col].abs();
-            if v > best {
-                best = v;
-                pivot = r;
-            }
-        }
-        if best < 1e-300 {
-            return None;
-        }
-        if pivot != col {
-            for k in 0..dim {
-                mat.swap(col * dim + k, pivot * dim + k);
-            }
-            rhs.swap(col, pivot);
-        }
-        let diag = mat[col * dim + col];
-        for r in 0..dim {
-            if r == col {
-                continue;
-            }
-            let factor = mat[r * dim + col] / diag;
-            if factor == 0.0 {
-                continue;
-            }
-            for k in col..dim {
-                mat[r * dim + k] -= factor * mat[col * dim + k];
-            }
-            rhs[r] -= factor * rhs[col];
-        }
+    // A non-finite entry is refused up front, as the elimination this replaced
+    // refused it through its pivot test.
+    if mat.iter().chain(rhs.iter()).any(|v| !v.is_finite()) {
+        return None;
     }
-    let mut x = vec![0.0; dim];
-    for i in 0..dim {
-        x[i] = rhs[i] / mat[i * dim + i];
+    let mut a = match petir::linalg::Matrix::from_row_major(dim, dim, mat.to_vec()) {
+        Ok(a) => a,
+        // `mat` is not `dim x dim`: no system to solve.
+        Err(_) => return None,
+    };
+    let p = match petir::linalg::lu_decomp::lu_decomp(&mut a) {
+        Ok(p) => p,
+        Err(_) => return None,
+    };
+    let x = match petir::linalg::lu_decomp::lu_solve(&a, &p, rhs) {
+        Ok(x) => x,
+        // An exactly zero pivot: singular.
+        Err(_) => return None,
+    };
+    if x.iter().all(|v| v.is_finite()) {
+        Some(x)
+    } else {
+        None
     }
-    Some(x)
 }
 
 #[cfg(test)]

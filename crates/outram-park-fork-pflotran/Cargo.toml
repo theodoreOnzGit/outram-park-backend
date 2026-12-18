@@ -91,7 +91,7 @@ wgpu = { workspace = true, optional = true }
 [features]
 default = ["std"]
 std = [
-    "thiserror-nostd/std",
+    "thiserror-nostd/std", "petir/std",
     "outram-foam-basic-lib/std",
     "tampines-steam-tables/std",
     "dep:rayon",

@@ -570,26 +570,8 @@ pub fn bytes_to_u32_vec(bytes: &[u8]) -> Vec<u32> {
 /// The same device as `crate::compute::pollster_lite` and the equivalents in
 /// `outram-blender` / `njoy-outram-park-fork`. Kept private.
 fn block_on<F: core::future::Future>(future: F) -> F::Output {
-    use core::pin::Pin;
-    use alloc::task::Wake;
-    use core::task::{Context, Poll, Waker};
-
-    struct ThreadWaker(std::thread::Thread);
-    impl Wake for ThreadWaker {
-        fn wake(self: Arc<Self>) {
-            self.0.unpark();
-        }
-    }
-
-    let mut future = core::pin::pin!(future);
-    let waker = Waker::from(Arc::new(ThreadWaker(std::thread::current())));
-    let mut cx = Context::from_waker(&waker);
-    loop {
-        match Pin::as_mut(&mut future).poll(&mut cx) {
-            Poll::Ready(v) => return v,
-            Poll::Pending => std::thread::park(),
-        }
-    }
+    // The workspace's one copy (gh:#2083); this name is kept for its callers.
+    petir::exec::block_on(future)
 }
 
 #[cfg(test)]

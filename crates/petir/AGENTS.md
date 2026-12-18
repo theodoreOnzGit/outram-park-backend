@@ -603,8 +603,13 @@ CI require it, and do not write a test that needs it.
 
 ~~There is no `std` feature and there must not be one.~~ **CORRECTED
 2026-10-20 (gh #994, maintainer: "You can give petir a std feature also"):**
-an opt-in `std` feature exists for ONE purpose: it turns on `faer/std` so the
-opt-in `faer` backend gets runtime CPU detection. It never changes PETIR's
+an opt-in `std` feature exists ~~for ONE purpose: it turns on `faer/std` so the
+opt-in `faer` backend gets runtime CPU detection~~. **CHANGED 2026-12-18
+(gh:#2083, maintainer direction on #2080: "move to PETIR"):** it has two
+purposes: `faer/std` (runtime CPU detection for the opt-in `faer` backend),
+and `exec::block_on`, the one copy of the GPU-future poller that eight crates
+used to carry (it parks a thread, so it needs `std`; `wgpu` implies `std`).
+It never changes PETIR's
 ported numerics (UFCS throughout, gh:#1001; check with
 `scripts/check-std-shadowing.sh` under `--features std`), and `no_std` +
 `alloc` stays the default. Before calling anything done:
@@ -743,6 +748,30 @@ after touching numerics; all four graphs must print the pinned digests.
 Nothing may be added that pulls system BLAS/LAPACK, a C or Fortran toolchain,
 `std`, threads, or an allocator beyond `alloc`. No `rayon` — callers parallelise
 above this crate.
+
+**Three pieces moved in that are not library ports (2026-12-18,
+gh:#2083).** None belongs to the three lineages below; each was a
+byte-identical copy in several crates, and the maintainer directed them here
+(#2080: "move to PETIR"):
+
+- `wasm_par` is the serial stand-in for the slice of `rayon` five crates use
+  on wasm32 and without `std` (`outram-mc-libs`, `boon-lay`,
+  `outram-blender`, `outram-park-fork-liggghts`, `njoy-outram-park-fork`).
+  It is `no_std`, threads nothing and adds no dependency: `par_iter` is
+  `iter`. Each crate imports it as `crate::wasm_par` (`use petir::wasm_par;`
+  at its root), so call sites did not change. Do not grow it into a thread
+  pool.
+- `exec::block_on` (`std` only, above) replaced eight identical pollers
+  (`wgsl::gpu`, mc-libs, pflotran, blender, liggghts, foam-basic-lib twice,
+  njoy, boon-lay); each crate keeps a one-line wrapper with its old signature.
+- `geometry::closest_point_on_triangle` is the published algorithm of
+  Ericson, *Real-Time Collision Detection* (2005), §5.1.5, which four crates
+  (`outram-blender`, `outram-park-fork-cfmesh`, `outram-park-fork-liggghts`,
+  `outram-foam-mesh`) had each implemented with the same arithmetic. It is a
+  textbook listing, not a library's source, so rule 2's "ported" does not
+  apply: keep its operation order, which is what keeps the four callers'
+  bits. OpenFOAM's guarded `triangle::nearestPointClassify` (ported in
+  `outram-foam-basic-lib`'s AMI) is a different routine and stays there.
 
 **One opt-in exception: the `faer` feature** (off by default). Maintainer
 direction on gh #994, 2026-10-20: "bring faer into petir under a feature,

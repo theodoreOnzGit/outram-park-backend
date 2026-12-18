@@ -225,7 +225,7 @@ src/
   rustbca/                                ← **A COPY of RustBCA** ~~v3.0.0~~ (lcpp-org, a356280d = v3.0.0 + 17 commits, gh:#1426; GPL-3.0), no_std + alloc, re-exported by boon-lay (gh:#876 item 7). mod.rs holds the attribution and the numbered local-change list; tests.rs is upstream's; local_change_tests.rs is boon-lay's. Added 2026-10-16
   compute.rs                              ← ComputeType / ThreadCount backend selector (CPU single, CPU rayon, wgpu). Added 2026-10-04
   gpu.rs                                  ← optional wgpu Walk-on-Spheres kernel, off Android and wasm; UNVERIFIED (CPU fallback only). Added 2026-10-04
-  wasm_par.rs                             ← serial rayon stand-ins on wasm32. Added 2026-10-04
+  ~~wasm_par.rs~~                         ← ~~serial rayon stand-ins on wasm32. Added 2026-10-04~~ MOVED 2026-12-18 to `petir::wasm_par` (gh:#2083); `lib.rs` imports it as `crate::wasm_par`
   fuel_failure/                           ← **boon-lay fuel failure**: TRISO particle failure from the PANAMA-I formulas (NOT the PANAMA code)
     mod.rs                                ← naming rule, model overview, total_failure_fraction
     weibull / stress / pressure / booth / oxygen / molar_volume / corrosion / strength /

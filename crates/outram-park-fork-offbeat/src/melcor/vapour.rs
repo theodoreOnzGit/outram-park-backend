@@ -84,6 +84,11 @@ impl BulkGas {
 /// The diffusion collision integral at reduced temperature `t_star`
 /// (NCG/H2O Table 6.1, linear between its points; `2.662 (T*/0.3)^-0.5`
 /// below 0.3 and `0.5170 (T*/100)^-0.155` from 100, as there).
+///
+/// **This is the reference copy** (gh:#2083, maintainer: "leave things in
+/// offbeat"). `tampines::components::wall_condensation` carries an
+/// operation-for-operation port of it, because `tampines` does not depend on
+/// this crate; change the two together.
 fn collision_integral(t_star: f64) -> f64 {
     const T: [f64; 75] = [
         0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 0.70, 0.75, 0.80, 0.85, 0.90, 0.95, 1.00, 1.05, 1.10, 1.15, 1.20, 1.25, 1.30, 1.35, 1.40,

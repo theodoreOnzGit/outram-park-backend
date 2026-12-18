@@ -40,7 +40,7 @@ See the workspace [vision](../../VISION.md).
 | Scientific literature | NJOY2016 v2016.80 (`njoy/NJOY2016` commit `ab27c641`, modified BSD 3-Clause, `LICENSE.njoy`, `upstream_source/README.md`); the NJOY2016 manual, LA-UR-17-20093 (`njoy/NJOY2016-manual` commit `9a2951f`, logged in `crates/kovan-literature/CATALOGUE.md` as `2022laur1720093`); OpenMC's `WindowedMultipole.from_endf` (commit `8f79d9d`, MIT) for `wmp::generate`; the WMP evaluator after MIT CRPG's windowed multipole work. Evaluations: ENDF/B-VIII.0 tapes in `reference-data/endf/`. |
 | Mathematical equations | `src/<module>/README.md` for each module (24 of them, theory from the manual), `docs/lessons/` (a lesson book: where sigma comes from, RECONR, BROADR, PURR, THERMR, HEATR, GROUPR, ERRORR, ACER, WMP, physics functions), and `docs/porting-plan.md`. |
 | Source code | One module per NJOY2016 program under `src/` (`moder`, `reconr`, `broadr`, `unresr`, `purr`, `heatr`, `gaspr`, `thermr`, `leapr`, `samm`, `acer`, `groupr`, `gaminr`, `errorr`, `covr`, `dtfr`, `resxsr`, `mixr`, `matxsr`, `ccccr`, `powr`, `wimsr`, `plotr`, `viewr`), plus `endf/`, `deck/` (the input-deck driver), `wmp/`, `hdf5/`, `nuclear_data/`, `isomeric_branching/`. |
-| Interactive simulations | `njoy-tui`, a touchscreen terminal cross-section browser (`docs/njoy-tui.md`); the `lesson_*` examples; `dhoby-ghaut`'s `nuclear_data_web` demo is built on this crate. |
+| Interactive simulations | `njoy-tui` (**deprecated 2026-12-18**), a touchscreen terminal cross-section browser (`docs/njoy-tui.md`); the `lesson_*` examples; `dhoby-ghaut`'s `nuclear_data_web` demo is built on this crate. |
 | Visualisations | PLOTR, VIEWR and ACER `aplots` translations that write plot files, compared with NJOY2016 in `verification_and_validation/viewr/` and `aplots/` (no plot output is committed there); `verification_and_validation/urr_interpolation_study/fig1_convergence.png`. |
 | Verification and validation evidence | 50 entries under `verification_and_validation/`, mostly against NJOY2016 run on the same decks. As recorded in the root `CLAUDE.md`: BROADR at 293.6 K reproduces NJOY2016's own PENDFs word for word on 8 nuclides (2026-09-26, corrected 2026-10-06, `tests/pendf_stages_vs_njoy2016.rs`), and grid-independent band integrals below `thnmax` agree to 7.8e-12 on U-235 (re-run 2026-10-06, gh:#616, gated by `tests/acer_broadening_vs_njoy2016.rs`). The Status note below records POWR, MATXSR, PLOTR, CCCCR and VIEWR output identical to NJOY2016.80 on upstream or own decks. Code to code only: nothing here is a benchmark validation. |
 | Human reviews and corrections | 0 functions carry a kovan human-review stamp. No entry in `docs/human-corrections-to-ai-work.md` names this crate. Struck-through corrections in this README track the `NotPorted` list shrinking and the upstream sync from 2016.79 to 2016.80; the root `CLAUDE.md` records the U-238 `LSSF=1` lesson and the `thnmax` correction history for this crate. |
@@ -73,7 +73,14 @@ One semantic difference, by design: upstream's Fortran `save` state (RECONR's
 ACER's binary-units flag) is per-thread with `std` and **one global behind a
 spin lock without it**, so a bare-metal build is single-context.
 
-## `njoy-tui` — terminal nuclear-data browser
+## `njoy-tui` — terminal nuclear-data browser (deprecated)
+
+> **DEPRECATED 2026-12-18 (gh:#2083, maintainer: "i think NJOY can deprecate
+> TUI, cos ... it was to run on phone. Now web apps can do that").** The
+> phone use it was built for is served by `dhoby-ghaut`'s `nuclear_data_web`
+> demo. It still builds and its tests still run; nothing new goes into it,
+> and it may be removed later. `endf_library::fuzzy_score` stays: the
+> browser's ACE picker uses it.
 
 This crate ships a **mobile-first, touchscreen** terminal UI — a JANIS-like
 browser over the embedded WMP/MGXS data: fuzzy nuclide finder, log-log

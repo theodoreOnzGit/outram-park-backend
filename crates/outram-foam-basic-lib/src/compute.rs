@@ -476,15 +476,8 @@ mod pollster_lite {
     /// Drive `future` to completion on the calling thread, parking between
     /// polls.
     pub fn block_on<F: Future>(future: F) -> F::Output {
-        let mut future = core::pin::pin!(future);
-        let waker = Waker::from(Arc::new(ThreadWaker(std::thread::current())));
-        let mut context = Context::from_waker(&waker);
-        loop {
-            match Pin::new(&mut future).poll(&mut context) {
-                Poll::Ready(value) => return value,
-                Poll::Pending => std::thread::park(),
-            }
-        }
+        // The workspace's one copy (gh:#2083); this name is kept for its callers.
+        petir::exec::block_on(future)
     }
 }
 

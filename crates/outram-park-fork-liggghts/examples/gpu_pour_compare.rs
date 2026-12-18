@@ -22,11 +22,15 @@
 //! Prints one row per pour and the verdict. Timing is wall time on this
 //! machine; state the hardware with any number quoted.
 
+#[cfg(not(target_os = "android"))]
 use outram_park_fork_liggghts::prelude::*;
+#[cfg(not(target_os = "android"))]
 use outram_park_fork_liggghts::htr10_fill::Htr10GpuFill;
+#[cfg(not(target_os = "android"))]
 use uom::si::length::meter;
 
 /// What a settled pour measures.
+#[cfg(not(target_os = "android"))]
 #[derive(Debug, Clone)]
 struct Measure {
     steps: usize,
@@ -44,6 +48,7 @@ struct Measure {
 /// g(r) of the core (`z > 0`), `bed_rdf_check`'s instrument (r_max 5 d,
 /// 250 bins, the bed's own cylinder), at the points that tell random from
 /// ordered.
+#[cfg(not(target_os = "android"))]
 fn measure(p: FillProgress, centres: &[Vec3], seconds: f64) -> Measure {
     let core: Vec<Vec3> = centres.iter().copied().filter(|c| c.z > 0.0).collect();
     let d = 0.06;
@@ -72,8 +77,17 @@ fn measure(p: FillProgress, centres: &[Vec3], seconds: f64) -> Measure {
     }
 }
 
+/// Android stub: `Htr10GpuFill` (wgpu) is not built for Android, so a Termux
+/// build of the examples gets this `main` instead (workspace portability
+/// rule). `main` glue, exempt from the reaching-test rule.
+#[cfg(target_os = "android")]
+fn main() {
+    println!("gpu_pour_compare needs the GPU fill, which is not built on Android.");
+}
+
 /// `main`/CLI glue (exempt from the reaching-test rule); the pours and the
 /// instruments are tested in the library and `tests/gpu_dem.rs`.
+#[cfg(not(target_os = "android"))]
 fn main() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let arg = |k: &str| {
@@ -200,6 +214,7 @@ fn main() -> Result<(), String> {
 
 /// Student's t at 0.975 for `df` degrees of freedom (table values; beyond 10
 /// the normal 1.96 is within 15 %).
+#[cfg(not(target_os = "android"))]
 fn t975(df: usize) -> f64 {
     const T: [f64; 10] = [
         12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228,

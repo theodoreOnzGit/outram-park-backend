@@ -155,7 +155,8 @@ uom = ["dep:uom"]
 # `extern crate std;` on it as well as on `cfg(test)`. Without the shader
 # source and the `f32` mirrors it guards nothing: those live in `wgsl` and
 # `wgsl::mirror`, are `no_std` and dependency-free, and are always compiled.
-wgpu = ["dep:wgpu"]
+# `std` since gh:#2083: `wgsl::gpu` blocks on its futures with `exec::block_on`.
+wgpu = ["dep:wgpu", "std"]
 # The real faer 0.24.4 as `sparse::SparseBackend::Faer`. Caveats: no_std +
 # alloc; without `std` (below) faer cannot detect the CPU at run time and runs
 # its baseline kernels unless built with target features (`-C
@@ -168,6 +169,9 @@ faer = ["dep:faer"]
 # fast kernels. PETIR itself stays `#![no_std]` and its ported numerics do not
 # change (UFCS throughout, gh:#1001). Maintainer direction, gh #994,
 # 2026-10-20: "You can give petir a std feature also."
+# CHANGED 2026-12-18 (gh:#2083): `std` also compiles `exec::block_on`, the one
+# copy of the GPU future poller (maintainer: "move to PETIR and let them use the
+# GPU stuff there"). It changes no numerics.
 std = ["faer?/std"]
 # ~~std / platform-libm~~ REMOVED 2026-09-17 (bn:op-7kwt). The `platform-libm`
 # escape hatch could not compile in any configuration -- it declared `std` while

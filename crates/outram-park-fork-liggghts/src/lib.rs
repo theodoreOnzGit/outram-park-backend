@@ -177,10 +177,13 @@ pub mod timestep;
 pub mod tracer;
 pub mod tri_mesh;
 pub mod variable;
-/// Serial stand-ins for the `rayon` surface this crate uses, on `wasm32` where
-/// `rayon` does not build. Numerically exact here — see the module docs.
+// Serial stand-ins for `rayon` on `wasm32`: PETIR's one copy since 2026-12-18
+// (gh:#2083). Exact HERE in the strongest sense: the parallel DEM backend is
+// required to be bit-identical to the scalar one for any thread count (see
+// [`crate::compute`]), accumulating in the serial contact order however the
+// work was divided, so a pool of one gives the identical bits.
 #[cfg(any(target_arch = "wasm32", not(feature = "std")))]
-pub(crate) mod wasm_par;
+pub(crate) use petir::wasm_par;
 
 /// Errors produced by the DEM library in this crate.
 #[derive(Debug, thiserror::Error)]

@@ -199,7 +199,7 @@ miniz_oxide = { workspace = true }
 # `wasm_par`), files and reports, clocks, printing, the GPU path, the TUI,
 # the DEM pebble bed (LIGGGHTS) and the OpenMC decay-data tables.
 std = [
-    "thiserror-nostd/std",
+    "thiserror-nostd/std", "petir/std",
     "dep:ndarray",
     "dep:outram-park-fork-liggghts",
     "outram-park-fork-liggghts/std",

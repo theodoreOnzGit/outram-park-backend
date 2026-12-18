@@ -33,7 +33,6 @@
 use crate::nostd_prelude::*;
 use core::future::Future;
 use std::sync::{Arc, Mutex};
-use std::task::{Context, Poll, Waker};
 
 use fission_yields_data::prelude::Nuclide;
 use uom::si::f64::*;
@@ -880,24 +879,8 @@ fn bytes_to_f32_vec(bytes: &[u8]) -> Vec<f32> {
 /// completion via a [`std::task::Wake`] thread-park waker — the same pattern as
 /// the other workspace GPU modules.
 fn block_on<F: Future>(future: F) -> F::Output {
-    struct ThreadWaker(std::thread::Thread);
-    impl std::task::Wake for ThreadWaker {
-        fn wake(self: Arc<Self>) {
-            self.0.unpark();
-        }
-        fn wake_by_ref(self: &Arc<Self>) {
-            self.0.unpark();
-        }
-    }
-    let waker = Waker::from(Arc::new(ThreadWaker(std::thread::current())));
-    let mut cx = Context::from_waker(&waker);
-    let mut future = core::pin::pin!(future);
-    loop {
-        match future.as_mut().poll(&mut cx) {
-            Poll::Ready(val) => return val,
-            Poll::Pending => std::thread::park(),
-        }
-    }
+    // The workspace's one copy (gh:#2083); this name is kept for its callers.
+    petir::exec::block_on(future)
 }
 
 #[cfg(test)]

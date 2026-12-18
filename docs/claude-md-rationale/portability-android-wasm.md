@@ -136,9 +136,12 @@ cannot exist here".
 
 ### Patterns this workspace uses
 
-- **`src/wasm_par.rs`** — a small in-crate module giving serial stand-ins for
+- ~~**`src/wasm_par.rs`** — a small in-crate module giving serial stand-ins for
   the handful of `rayon` adapters a crate actually uses (`njoy-outram-park-fork`,
-  `outram-mc-libs`, `boon-lay` each have one). It is **not** a parallelism
+  `outram-mc-libs`, `boon-lay` each have one).~~ **CHANGED 2026-12-18
+  (gh:#2083):** **`petir::wasm_par`**, one module giving serial stand-ins for
+  the `rayon` adapters its users call; each user imports it as
+  `crate::wasm_par` and states at the import why serial is exact for it. It is **not** a parallelism
   implementation and its docs say so. Where a crate's results are
   thread-count-independent — which the Monte Carlo drivers document — the serial
   path is *numerically exact*, not merely a degraded fallback.

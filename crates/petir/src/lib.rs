@@ -194,7 +194,8 @@ extern crate alloc;
 // the feature had been dead since the crate went `no_std`. `cargo check -p
 // petir --all-features --all-targets` is the sweep that caught it and the one
 // that keeps this honest.
-#[cfg(any(test, feature = "wgpu"))]
+// CHANGED 2026-12-18 (gh:#2083): `feature = "std"` too, for `exec::block_on`.
+#[cfg(any(test, feature = "wgpu", feature = "std"))]
 extern crate std;
 
 // Crate-internal plumbing: a flattening multi-way `zip`, so the ported kernels
@@ -212,10 +213,16 @@ pub mod expint;
 /// faer's dense SVD (`Mat::svd()`), ported bit for bit from `faer` 0.24.4
 /// (MIT) at the maintainer's direction on gh #996.
 pub mod faer_dense;
+/// Running a future without an async runtime (`std` feature; gh:#2083).
+#[cfg(feature = "std")]
+pub mod exec;
 pub mod fast_exp;
 pub mod fast_log;
 pub mod fast_pow;
 pub mod gamma_inc;
+/// Closest point on a triangle (Ericson 2005, §5.1.5), moved in from four
+/// crates (gh:#2083).
+pub mod geometry;
 /// Correctly rounded `hypot` (`f64`, `f32`), ported from CORE-MATH (gh:#997).
 pub mod hypot;
 pub mod integration;
@@ -266,6 +273,8 @@ pub mod ssprk;
 pub mod transfer_fn;
 #[cfg(feature = "uom")]
 pub mod uom_math;
+/// Serial stand-ins for `rayon` on `wasm32` and `no_std` (gh:#2083).
+pub mod wasm_par;
 /// **WGSL kernels** — PETIR's pointwise numerics as GPU shader source, in
 /// `f32`, with an `f32` CPU mirror of each and (behind the off-by-default
 /// `wgpu` feature) a headless runner. The shader text and the mirrors are

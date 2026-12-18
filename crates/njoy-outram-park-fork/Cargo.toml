@@ -150,7 +150,7 @@ default = ["std", "long-tests"]
 # wrong for them, `dep:` on a target-gated dependency enables it only where the
 # target table admits it.
 std = [
-    "thiserror-nostd/std",
+    "thiserror-nostd/std", "petir/std",
     "dep:hdf5-pure", "dep:directories",
     "dep:rayon", "dep:fs2", "dep:ratatui", "dep:wgpu",
 ]
@@ -215,6 +215,7 @@ name = "openmc_notebooks_data"
 path = "tests/openmc_notebooks_data/main.rs"
 
 # ── njoy-tui: mobile-first JANIS-like nuclear-data browser TUI ────────────────
+# DEPRECATED 2026-12-18 (gh:#2083): web apps now serve the phone use; see README.
 # A [[bin]] target inside this crate rather than a separate crate. It always
 # builds with default features (`ratatui` comes with `std`; it was an
 # unconditional dependency until gh:#1592), so `cargo run -p

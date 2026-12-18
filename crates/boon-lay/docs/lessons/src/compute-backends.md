@@ -65,7 +65,8 @@ uses it.
 
 `rayon` does not build for `wasm32-unknown-unknown`. On that target the call
 sites import
-[`wasm_par`](https://github.com/theodoreOnzGit/outram-park-backend/blob/@@COMMIT@@/crates/boon-lay/src/wasm_par.rs),
+[`wasm_par`](https://github.com/theodoreOnzGit/outram-park-backend/blob/@@COMMIT@@/crates/petir/src/wasm_par.rs)
+(PETIR's one copy since 2026-12-18, gh:#2083; it was this crate's own `src/wasm_par.rs` before),
 serial stand-ins with the same names, so one source tree compiles. For this
 crate that is exact, not an approximation: the per-walker work is
 independent and the serial path is the trusted reference. The GPU module is

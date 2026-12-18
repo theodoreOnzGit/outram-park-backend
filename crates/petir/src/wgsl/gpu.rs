@@ -41,41 +41,12 @@ use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use std::future::Future;
-use std::pin::pin;
-use std::sync::Arc;
-use std::task::{Context, Poll, Wake, Waker};
-use std::thread;
 
 use crate::wgsl::test_kernel;
 
-/// Block on a future without an async runtime.
-///
-/// A `Wake`-based thread park, the same shape as `pollster::block_on`. This
-/// mirrors the approach already taken by `outram-mc-libs::gpu` in this
-/// workspace, and for the same reason: `wgpu`'s `request_adapter` and
-/// `request_device` return futures, and neither crate wants an executor as a
-/// dependency for two calls.
-fn block_on<F: Future>(future: F) -> F::Output {
-    struct ThreadWaker(thread::Thread);
-    impl Wake for ThreadWaker {
-        fn wake(self: Arc<Self>) {
-            self.0.unpark();
-        }
-        fn wake_by_ref(self: &Arc<Self>) {
-            self.0.unpark();
-        }
-    }
-    let waker = Waker::from(Arc::new(ThreadWaker(thread::current())));
-    let mut cx = Context::from_waker(&waker);
-    let mut future = pin!(future);
-    loop {
-        match future.as_mut().poll(&mut cx) {
-            Poll::Ready(v) => return v,
-            Poll::Pending => thread::park(),
-        }
-    }
-}
+/// ~~A local `Wake`-based thread park~~ CHANGED 2026-12-18 (gh:#2083): the
+/// workspace's one copy, [`crate::exec::block_on`].
+use crate::exec::block_on;
 
 /// Uniform parameters passed to a generated kernel.
 ///

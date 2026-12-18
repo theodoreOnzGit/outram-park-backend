@@ -293,52 +293,15 @@ fn is_on_boundary(mesh: &Mesh, p: Vec3, eps: f64) -> bool {
 /// numerically well-behaved for both degenerate-adjacent and typical cases
 /// and is not specific to any triangle winding.
 fn closest_point_on_triangle(p: Vec3, a: Vec3, b: Vec3, c: Vec3) -> Vec3 {
-    let ab = b.sub(a);
-    let ac = c.sub(a);
-    let ap = p.sub(a);
-    let d1 = ab.dot(ap);
-    let d2 = ac.dot(ap);
-    if d1 <= 0.0 && d2 <= 0.0 {
-        return a; // barycentric (1,0,0): closest to vertex a
-    }
-
-    let bp = p.sub(b);
-    let d3 = ab.dot(bp);
-    let d4 = ac.dot(bp);
-    if d3 >= 0.0 && d4 <= d3 {
-        return b; // barycentric (0,1,0): closest to vertex b
-    }
-
-    let vc = d1 * d4 - d3 * d2;
-    if vc <= 0.0 && d1 >= 0.0 && d3 <= 0.0 {
-        let v = d1 / (d1 - d3);
-        return a.add(ab.scale(v)); // on edge ab
-    }
-
-    let cp = p.sub(c);
-    let d5 = ab.dot(cp);
-    let d6 = ac.dot(cp);
-    if d6 >= 0.0 && d5 <= d6 {
-        return c; // barycentric (0,0,1): closest to vertex c
-    }
-
-    let vb = d5 * d2 - d1 * d6;
-    if vb <= 0.0 && d2 >= 0.0 && d6 <= 0.0 {
-        let w = d2 / (d2 - d6);
-        return a.add(ac.scale(w)); // on edge ac
-    }
-
-    let va = d3 * d6 - d5 * d4;
-    if va <= 0.0 && (d4 - d3) >= 0.0 && (d5 - d6) >= 0.0 {
-        let w = (d4 - d3) / ((d4 - d3) + (d5 - d6));
-        return b.add(c.sub(b).scale(w)); // on edge bc
-    }
-
-    // Inside the face: barycentric projection onto the plane.
-    let denom = 1.0 / (va + vb + vc);
-    let v = vb * denom;
-    let w = vc * denom;
-    a.add(ab.scale(v)).add(ac.scale(w))
+    // CHANGED 2026-12-18 (gh:#2083): the one copy is PETIR's, with the same
+    // arithmetic, so the result is bit for bit what this body computed.
+    let q = petir::geometry::closest_point_on_triangle(
+        [p.x, p.y, p.z],
+        [a.x, a.y, a.z],
+        [b.x, b.y, b.z],
+        [c.x, c.y, c.z],
+    );
+    Vec3::new(q[0], q[1], q[2])
 }
 
 // ---------------------------------------------------------------------------

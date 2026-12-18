@@ -516,37 +516,8 @@ pub(crate) fn le_bytes_to_f32_vec(bytes: &[u8]) -> Vec<f32> {
 /// it runs exactly one future and does no work while parked.
 #[cfg(not(target_os = "android"))]
 fn block_on<F: core::future::Future>(fut: F) -> F::Output {
-    use core::pin::Pin;
-    use core::task::{Context, Poll, Waker};
-    use alloc::sync::Arc;
-    use std::task::Wake;
-
-    /// Waker that unparks the thread that created it.
-    struct ThreadWaker(std::thread::Thread);
-    impl Wake for ThreadWaker {
-        fn wake(self: Arc<Self>) {
-            self.0.unpark();
-        }
-        fn wake_by_ref(self: &Arc<Self>) {
-            self.0.unpark();
-        }
-    }
-
-    let waker = Waker::from(Arc::new(ThreadWaker(std::thread::current())));
-    let mut cx = Context::from_waker(&waker);
-
-    // Pin the future to the stack; it is not moved after this point.
-    let mut fut = fut;
-    // SAFETY: `fut` lives on this stack frame and is never moved again before
-    // it completes below; we only ever access it through this pin.
-    let mut fut = unsafe { Pin::new_unchecked(&mut fut) };
-
-    loop {
-        match fut.as_mut().poll(&mut cx) {
-            Poll::Ready(value) => return value,
-            Poll::Pending => std::thread::park(),
-        }
-    }
+    // The workspace's one copy (gh:#2083); this name is kept for its callers.
+    petir::exec::block_on(fut)
 }
 
 #[cfg(test)]

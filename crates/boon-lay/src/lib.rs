@@ -190,7 +190,10 @@ pub mod fuel_failure;
 /// hydrolysis) for the water-ingress source term (gh:#401).
 pub mod chemistry;
 
-/// Serial stand-ins for the `rayon` surface this crate uses, on `wasm32` where
-/// `rayon` does not build, and without `std` (gh:#1634). See the module docs.
+// Serial stand-ins for `rayon` on `wasm32`, where `rayon` does not build, and
+// without `std` (gh:#1634): PETIR's one copy since 2026-12-18 (gh:#2083). This
+// crate's own copy was identical to `outram-mc-libs`' and carried that crate's
+// exactness argument (every history seeded individually) unchanged; not
+// re-checked here for boon-lay's first-passage ensembles.
 #[cfg(any(target_arch = "wasm32", not(feature = "std")))]
-mod wasm_par;
+use petir::wasm_par;

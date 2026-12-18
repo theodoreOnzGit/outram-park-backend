@@ -53,7 +53,7 @@ maturity = 2
 # checked on a bare-metal target by `scripts/check-nostd.sh`. It carries
 # rayon (without it the plotter and overlap loops run serially, same
 # results), file I/O and the GPU path. Every other feature below needs it.
-std = ["thiserror-nostd/std", "dep:rayon"]
+std = ["thiserror-nostd/std", "petir/std", "dep:rayon"]
 default = ["std", "gpu"]
 gpu = ["std", "dep:wgpu"]
 

@@ -369,8 +369,9 @@ mod error;
 pub use endf::MtReaction;
 pub use error::NjoyError;
 
-/// Serial stand-ins for the `rayon` adapters this crate uses, on `wasm32`
-/// where `rayon` does not build. See the module docs for why the arithmetic is
-/// unaffected.
+// Serial stand-ins for the `rayon` adapters this crate uses, on `wasm32`: PETIR's
+// one copy since 2026-12-18 (gh:#2083). The arithmetic is unaffected: every use
+// maps independent work over an index range or a slice and collects in order,
+// so the serial path is bit-identical, only slower.
 #[cfg(any(target_arch = "wasm32", not(feature = "std")))]
-mod wasm_par;
+use petir::wasm_par;

@@ -72,7 +72,6 @@ use crate::nostd_prelude::*;
 use crate::math::Vec3;
 use crate::transform::Affine3;
 use core::future::Future;
-use core::task::{Context, Poll, Waker};
 use std::sync::{Arc, Mutex};
 
 /// Re-export of the GPU backend so callers can build pipelines without adding
@@ -617,24 +616,8 @@ fn bytes_to_f32_vec(bytes: &[u8]) -> Vec<f32> {
 /// dependency surface minimal (no `pollster`) per the workspace policy. Not a
 /// general-purpose executor.
 pub(crate) fn block_on<F: Future>(future: F) -> F::Output {
-    struct ThreadWaker(std::thread::Thread);
-    impl std::task::Wake for ThreadWaker {
-        fn wake(self: Arc<Self>) {
-            self.0.unpark();
-        }
-        fn wake_by_ref(self: &Arc<Self>) {
-            self.0.unpark();
-        }
-    }
-    let waker = Waker::from(Arc::new(ThreadWaker(std::thread::current())));
-    let mut cx = Context::from_waker(&waker);
-    let mut future = core::pin::pin!(future);
-    loop {
-        match future.as_mut().poll(&mut cx) {
-            Poll::Ready(val) => return val,
-            Poll::Pending => std::thread::park(),
-        }
-    }
+    // The workspace's one copy (gh:#2083); this name is kept for its callers.
+    petir::exec::block_on(future)
 }
 
 #[cfg(test)]

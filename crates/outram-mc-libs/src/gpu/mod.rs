@@ -85,10 +85,8 @@ pub mod batched_event;
 #[cfg(all(feature = "std", not(target_os = "android")))]
 mod context {
     use core::future::Future;
-    use core::pin::pin;
+    #[cfg(not(target_arch = "wasm32"))]
     use alloc::sync::Arc;
-    use std::task::{Context, Poll, Wake, Waker};
-    use std::thread;
 
     /// A live, headless GPU compute context: a [`wgpu::Device`] + [`wgpu::Queue`]
     /// obtained without any window or surface.
@@ -226,24 +224,8 @@ mod context {
     /// await `wgpu`'s two setup futures (`request_adapter`, `request_device`). It is
     /// *not* used for buffer read-back — that uses `Device::poll(..Wait..)`.
     pub fn block_on<F: Future>(future: F) -> F::Output {
-        struct ThreadWaker(thread::Thread);
-        impl Wake for ThreadWaker {
-            fn wake(self: Arc<Self>) {
-                self.0.unpark();
-            }
-            fn wake_by_ref(self: &Arc<Self>) {
-                self.0.unpark();
-            }
-        }
-        let waker = Waker::from(Arc::new(ThreadWaker(thread::current())));
-        let mut cx = Context::from_waker(&waker);
-        let mut future = pin!(future);
-        loop {
-            match future.as_mut().poll(&mut cx) {
-                Poll::Ready(v) => return v,
-                Poll::Pending => thread::park(),
-            }
-        }
+        // The workspace's one copy (gh:#2083); this name is kept for its callers.
+        petir::exec::block_on(future)
     }
 }
 

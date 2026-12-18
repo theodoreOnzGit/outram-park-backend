@@ -57,14 +57,8 @@ use crate::nostd_prelude::*;
 pub mod dem;
 
 use core::future::Future;
-#[cfg(all(feature = "std", not(target_arch = "wasm32")))]
-use core::pin::pin;
 use std::sync::{Arc, Mutex};
 use std::task::{Context, Poll, Waker};
-#[cfg(all(feature = "std", not(target_arch = "wasm32")))]
-use std::task::Wake;
-#[cfg(all(feature = "std", not(target_arch = "wasm32")))]
-use std::thread;
 
 #[cfg(all(feature = "std", not(target_arch = "wasm32")))]
 use crate::particle::Vec3;
@@ -307,24 +301,8 @@ fn slice_bytes<T: Copy>(v: &[T]) -> &[u8] {
 /// read-back does not use it — that uses `Device::poll`.
 #[cfg(all(feature = "std", not(target_arch = "wasm32")))]
 pub fn block_on<F: Future>(future: F) -> F::Output {
-    struct ThreadWaker(thread::Thread);
-    impl Wake for ThreadWaker {
-        fn wake(self: Arc<Self>) {
-            self.0.unpark();
-        }
-        fn wake_by_ref(self: &Arc<Self>) {
-            self.0.unpark();
-        }
-    }
-    let waker = Waker::from(Arc::new(ThreadWaker(thread::current())));
-    let mut cx = Context::from_waker(&waker);
-    let mut future = pin!(future);
-    loop {
-        match future.as_mut().poll(&mut cx) {
-            Poll::Ready(v) => return v,
-            Poll::Pending => thread::park(),
-        }
-    }
+    // The workspace's one copy (gh:#2083); this name is kept for its callers.
+    petir::exec::block_on(future)
 }
 
 /// **The adapter and device, without blocking** (gh:#1250): what a browser

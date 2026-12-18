@@ -272,9 +272,12 @@ pub mod spatial_mesh;
 /// mesher) and a mesh plotter. Core: no feature.
 pub mod unstructured;
 
-/// Serial `rayon` stand-in for wasm32 (the plotter's `into_par_iter`).
+// Serial `rayon` stand-in for wasm32 (the plotter's `into_par_iter`): PETIR's
+// one copy since 2026-12-18 (gh:#2083). Exact for the plotter: every pixel is
+// computed independently and collected in order, so the image is identical for
+// any thread count.
 #[cfg(any(target_arch = "wasm32", not(feature = "std")))]
-mod wasm_par;
+use petir::wasm_par;
 
 /// Volume-meshing bridge (feature `foam-mesh`) — hand a blender surface [`mesh::Mesh`]
 /// (or a built-in primitive) to `outram-park-fork-cfmesh`'s tet→dual→boundary-layers

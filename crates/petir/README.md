@@ -105,6 +105,9 @@ that drifts from its origin fails the build rather than rotting quietly.
 | `transfer_fn` | ported | Continuous and discrete SISO transfer functions, `c2d` / `d2c`, and the O(1) fixed-state recurrence blocks |
 | `fast_exp`, `fast_log`, `fast_pow` | ported | ARM optimized-routines `exp`, `log` and `pow` — bit-identical to upstream |
 | `real` | — | The `no_std` float-math shim |
+| `wasm_par` | moved in (workspace code, not numerics) | Serial stand-in for the `rayon` slice API, for wasm32 and `no_std` builds of five crates. **Moved here 2026-12-18** (gh:#2083) from byte-identical copies |
+| `geometry` | moved in (Ericson 2005 §5.1.5, not a library port) | `closest_point_on_triangle`, the one copy of four crates' identical implementation. **Moved here 2026-12-18** (gh:#2083) |
+| `exec` (`std`) | moved in (workspace code, not numerics) | `block_on`, the GPU-future poller eight crates carried. **Moved here 2026-12-18** (gh:#2083) |
 | `hypot` | ported (CORE-MATH, not GSL) | **Correctly rounded** `hypot` / `hypotf` (`cr_hypot`, `cr_hypotf`, MIT), the target of every PETIR `hypot` route. 0 misroundings against MPFR on 8 044 838 inputs (`tests/hypot_correct_rounding.rs`). **Added 2026-10-20** at maintainer direction (gh:#997) |
 | `rng` | ported (OpenMC, not GSL) | OpenMC's 64-bit LCG with its PCG-RXS-M-XS output permutation, O(log n) `future_seed` jump-ahead and `init_seed` stream derivation (`random_lcg.cpp`, MIT). **Moved here from `outram-mc-libs` 2026-10-02**, bit-identical (pinned by a test); `outram_mc_libs::rng::lcg` re-exports it. Its WGSL state advance is `wgsl::LCG` (`lcg.wgsl`), the one copy that `outram-mc-libs`' batched GPU kernels compose |
 | `rng` (`ChaCha8Rng`, `Uniform`, `Normal`) | ported (`rand` 0.10.3, `rand_distr` 0.6.0, `chacha20` 0.10.2; MIT) | The `rand` pieces ~~`boon-lay`'s~~ **CORRECTED 2026-11-27** — `kembangan`'s (the copy moved there 2026-11-22, gh:#1699; `kembangan/Cargo.toml` names `petir::rng`) RustBCA copy uses: ChaCha8 with `rand_core`'s PCG32 `seed_from_u64`, `random::<f64>()`, `Uniform<f64>`, the ziggurat `Normal<f64>`. **Added 2026-10-20 (gh:#995)**; draw-for-draw identical to the upstream crates over 48 million draws (`tests/rng_vs_rand.rs`, reference in `reference-data/rand/`) |
@@ -227,7 +230,7 @@ changes nothing in PETIR itself — see the `faer` backend below.
 | `transfer-fn` (implies `uom`) | on | `transfer_fn`, with `uom` sample times |
 | `wgpu` | off | the GPU runner `wgsl::gpu` (needs `std`) |
 | `faer` | off | `sparse::SparseBackend::Faer`: the real `faer` 0.24.4 as a second sparse LU/Cholesky backend |
-| `std` | off | only `faer/std`, so faer can detect the CPU at run time |
+| `std` | off | ~~only `faer/std`~~ `faer/std`, so faer can detect the CPU at run time, and `exec::block_on` (CHANGED 2026-12-18, gh:#2083) |
 
 **Caveats of the `faer` backend** (maintainer direction, gh #994, 2026-10-20):
 
