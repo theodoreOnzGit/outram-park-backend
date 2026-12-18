@@ -304,7 +304,9 @@ mod tests {
         let profile = [(0.25, -0.2), (0.75, 0.4)];
         assert_eq!(interp_ux(&profile, 0.0), 0.0);
         assert_eq!(interp_ux(&profile, 1.0), 1.0);
-        assert_eq!(interp_ux(&profile, 0.5), 0.1);
+        // `-0.2 + 0.6*0.5` is 0.10000000000000003 in f64; the earlier `assert_eq!`
+        // against 0.1 could never pass (CORRECTED 2026-12-18).
+        assert!((interp_ux(&profile, 0.5) - 0.1).abs() < 1e-15);
         assert!((interp_ux(&profile, 0.125) - (-0.1)).abs() < 1e-15);
     }
 }
