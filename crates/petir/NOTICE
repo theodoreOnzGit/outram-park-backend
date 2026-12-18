@@ -958,6 +958,19 @@ NOT AFFILIATED
   supported by the GSL maintainers, the Free Software Foundation, or any of the
   copyright holders named above.
 
+DERIVED WORK -- NJOY2016 (src/njoy/, 2026-12-18)
+------------------------------------------------
+
+src/njoy/mathm.rs is a translation of NJOY2016 `src/mathm.f90` (`erfc`,
+SLATEC `derfc`, l.447-634; `csevl` l.705-742; `initds` l.1121-1150), git
+commit ac5adf5f33d893e42f2eed7fb286b0d51c7580da, moved here unchanged from
+njoy-outram-park-fork (maintainer direction 2026-12-18).
+
+  Copyright (c) 2016, Los Alamos National Security, LLC (NJOY2016).
+  Distributed under a modified BSD 3-Clause licence,
+  reproduced in LICENSE.njoy. This is a modified, non-LANL version; it is not
+  endorsed by LANL or the U.S. Department of Energy.
+
 Relicense: GPL-3.0-only -> AGPL-3.0-only, as a COMBINED WORK (2026-10-20)
 -------------------------------------------------------------------------
 

@@ -255,6 +255,8 @@ pub mod mathf;
 pub mod min;
 pub mod multiroots;
 pub mod newton_krylov;
+/// NJOY2016's maths routines (`mathm.f90`), bit-identical to upstream.
+pub mod njoy;
 pub mod ode;
 /// OpenFOAM maths shared by the workspace (gh:#2081): one copy here,
 /// re-exported by `outram-foam-basic-lib` as `openfoam_math`.

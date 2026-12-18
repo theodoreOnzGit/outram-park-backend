@@ -500,6 +500,28 @@ That is the approval this section requires for OpenFOAM as a source.
   crates, pinned by `tests/verbatim_provenance.rs`. Moving them here the same
   way is the next step.
 
+### The `njoy` module: NJOY2016's maths, one copy (2026-12-18)
+
+**Maintainer direction, 2026-12-18:** "njoy math can live as njoy mod in
+petir" (after #2084 left NJOY's `erfc` in `njoy-outram-park-fork` for
+code-to-code identity). That is the approval this section requires for NJOY
+as a source.
+
+- **`src/njoy/mathm.rs`** holds `mathm.f90`'s SLATEC `derfc` (`erfc_with`,
+  `erfc`), `csevl` and `initds`, moved from `njoy-outram-park-fork`'s
+  `broadr/joint.rs` (NJOY2016 `ac5adf5f`, modified BSD-3 LANL/DOE:
+  `LICENSE.njoy` and NOTICE). njoy calls it for BROADR, GROUPR and ACER.
+- **It is additive and must not be merged with `specfunc::erf`.** fdlibm and
+  SLATEC are different algorithms; NJOY's bit-identity with NJOY2016 (pinned
+  by njoy's `pendf_stages_vs_njoy2016` and `acer_*_vs_njoy2016` tests) needs
+  SLATEC's.
+- **The first-call constants are a value** (`ErfcConsts::compute`) because
+  PETIR has no once-cell; njoy caches them. `sqrt` became `Real::sqrt`
+  (correctly rounded, the same bits). Nothing else changed: keep it that way.
+- NJOY's other `mathm.f90` routine in njoy (`legndr`,
+  `groupr::kinematics::shared`) has not moved; move it the same way when a
+  second crate needs it.
+
 ### The three lineages, and saying which one you are in
 
 Every module declares itself as **ported**, **lifted verbatim**, or
