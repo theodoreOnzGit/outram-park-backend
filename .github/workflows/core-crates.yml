@@ -132,4 +132,5 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: |
             adb shell "getprop ro.build.version.release; getprop ro.product.cpu.abi; uname -a; nproc; df -h /data"
+            adb shell "grep -m1 -o -w -E 'avx2|fma|avx512f' /proc/cpuinfo | sort -u" || true
             bash scripts/android-crate-tests.sh run

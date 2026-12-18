@@ -30,7 +30,9 @@
 //! a triangular solve gave `4.6222175726396954e-2` against faer's
 //! `4.622217572639695e-2`: faer's NEON kernels order their multiply-adds
 //! differently, so faer's own answer moves, not ours. CI runs them on
-//! x86-64, where the pin is defined.
+//! x86-64, where the pin is defined. They are also ignored on Android: on
+//! the x86-64 Android emulator (core-crates CI run 50170475547) all four
+//! failed the same way, so faer took other kernels there too.
 //!
 //! # Results
 //!
@@ -135,7 +137,7 @@ fn same(a: &[f64], b: &[f64]) -> bool {
 }
 
 #[test]
-#[cfg_attr(not(target_arch = "x86_64"), ignore = "the pin is faer's x86-64 AVX2+FMA kernels; faer takes other kernels on this CPU")]
+#[cfg_attr(any(not(target_arch = "x86_64"), target_os = "android"), ignore = "the pin is faer's x86-64 AVX2+FMA kernels; faer takes other kernels on this CPU (and on the x86-64 Android emulator, CI run 50170475547)")]
 fn matmul_is_bit_identical_to_faer() {
     let mut r = Rng(0x9e37_79b9_7f4a_7c15);
     let shapes = [
@@ -200,7 +202,7 @@ fn matmul_is_bit_identical_to_faer() {
 }
 
 #[test]
-#[cfg_attr(not(target_arch = "x86_64"), ignore = "the pin is faer's x86-64 AVX2+FMA kernels; faer takes other kernels on this CPU")]
+#[cfg_attr(any(not(target_arch = "x86_64"), target_os = "android"), ignore = "the pin is faer's x86-64 AVX2+FMA kernels; faer takes other kernels on this CPU (and on the x86-64 Android emulator, CI run 50170475547)")]
 fn triangular_solves_are_bit_identical_to_faer() {
     let mut r = Rng(0x1234_5678_9abc_def1);
     let mut cases = 0usize;
@@ -254,7 +256,7 @@ fn triangular_solves_are_bit_identical_to_faer() {
 }
 
 #[test]
-#[cfg_attr(not(target_arch = "x86_64"), ignore = "the pin is faer's x86-64 AVX2+FMA kernels; faer takes other kernels on this CPU")]
+#[cfg_attr(any(not(target_arch = "x86_64"), target_os = "android"), ignore = "the pin is faer's x86-64 AVX2+FMA kernels; faer takes other kernels on this CPU (and on the x86-64 Android emulator, CI run 50170475547)")]
 fn partial_pivoting_lu_is_bit_identical_to_faer() {
     let mut r = Rng(0x0bad_cafe_dead_beef);
     let mut cases = 0usize;
@@ -304,7 +306,7 @@ fn partial_pivoting_lu_is_bit_identical_to_faer() {
 }
 
 #[test]
-#[cfg_attr(not(target_arch = "x86_64"), ignore = "the pin is faer's x86-64 AVX2+FMA kernels; faer takes other kernels on this CPU")]
+#[cfg_attr(any(not(target_arch = "x86_64"), target_os = "android"), ignore = "the pin is faer's x86-64 AVX2+FMA kernels; faer takes other kernels on this CPU (and on the x86-64 Android emulator, CI run 50170475547)")]
 fn llt_is_bit_identical_to_faer() {
     let mut r = Rng(0x5eed_5eed_5eed_5eed);
     let mut cases = 0usize;

@@ -10,6 +10,13 @@
 //! this is a `std` build, so `exp`/`cos`/`log` reach the same glibc as the
 //! driver; the only libm-dependent step inside PETIR is `pow(x, 1.5)` in
 //! `rescale_error`.
+//!
+//! **CHANGED 2026-12-17:** the compiled-GSL comparisons here hold only where
+//! std's libm is glibc's, the libm the reference was run against: on
+//! Android (bionic), macOS and Windows the integrands' `exp`, `cos`, `log`,
+//! `pow` round differently and the pinned counts move (core-crates CI run
+//! 50170475547). They are ignored there by name, and still run on x86-64 and
+//! aarch64 Linux glibc.
 
 use petir::integration::qng_with_status;
 
@@ -58,7 +65,7 @@ fn case(name: &str) -> Case {
 }
 
 #[test]
-#[cfg_attr(target_os = "android", ignore = "the reference is GSL 2.8 run against glibc; on Android std's exp/cos/log/pow are bionic's, which round differently (passes on aarch64 glibc)")]
+#[cfg_attr(not(all(target_os = "linux", target_env = "gnu")), ignore = "the reference is GSL 2.8 run against glibc, and the integrands call std's exp/cos/log/pow, which are glibc's only on Linux glibc (Android bionic, macOS and Windows libms round differently; passes on x86-64 and aarch64 glibc)")]
 fn qng_matches_compiled_gsl() {
     let (mut cases, mut res_exact, mut err_exact) = (0, 0, 0);
     for line in REFERENCE.lines().filter(|l| l.starts_with("QNG ")) {

@@ -177,7 +177,9 @@ fn library_code_contains_no_explicit_panic() {
     assert!(!files.is_empty(), "found no source files under {src:?}");
 
     // The log_budget exemption below holds only while the module is test-only.
-    let wgsl_mod = fs::read_to_string(src.join("wgsl/mod.rs")).unwrap_or_default();
+    // A Windows checkout (core.autocrlf) gives CRLF; the check is about the
+    // declaration, not the line ending (core-crates CI run 50170475547).
+    let wgsl_mod = fs::read_to_string(src.join("wgsl/mod.rs")).unwrap_or_default().replace("\r\n", "\n");
     assert!(
         wgsl_mod.contains("#[cfg(test)]\npub(crate) mod log_budget;"),
         "wgsl/log_budget.rs is exempted from this gate as test-only code; \

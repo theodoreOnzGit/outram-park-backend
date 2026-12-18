@@ -31,8 +31,12 @@
 //!    near-overflow scales, and non-finite input (both must fail).
 //!
 //! faer's result depends on the instruction set it detects at run time; the
-//! port models `pulp` V3 (AVX2 + FMA). On another instruction set this test
-//! reports the differences instead of passing; see the module docs.
+//! port models `pulp` V3 (AVX2 + FMA). ~~On another instruction set this test
+//! reports the differences instead of passing; see the module docs.~~
+//! **CHANGED 2026-12-17:** the three tests are ignored off x86-64 and on
+//! Android, with the reason: on aarch64 (qemu) and on the x86-64 Android
+//! emulator (core-crates CI run 50170475547) faer took other kernels and they
+//! failed.
 //!
 //! # Results (2026-10-20, faer 0.24.4, x86-64 AVX2+FMA, i9-13900K)
 //!
@@ -144,7 +148,7 @@ fn parse_inputs(file: &str) -> Vec<[f64; 9]> {
 /// Result 2026-10-20: 6 134 distinct pre-gh #1002 inputs and 3 586 distinct
 /// post-gh #1002 inputs, **0 differing bits** on each.
 #[test]
-#[cfg_attr(not(target_arch = "x86_64"), ignore = "the pin is faer's x86-64 AVX2+FMA kernels; faer takes other kernels on this CPU")]
+#[cfg_attr(any(not(target_arch = "x86_64"), target_os = "android"), ignore = "the pin is faer's x86-64 AVX2+FMA kernels; faer takes other kernels on this CPU (and on the x86-64 Android emulator, CI run 50170475547)")]
 fn blender_closest_rotation_inputs_are_bit_identical() {
     for file in [
         "closest_rotation_inputs_pre_gh1002.txt",
@@ -191,7 +195,7 @@ impl Rng {
 /// Result 2026-10-20: 20 000 `3 x 3` and 400 of each other order 1..=16
 /// (26 000 matrices), **0 differing bits**.
 #[test]
-#[cfg_attr(not(target_arch = "x86_64"), ignore = "the pin is faer's x86-64 AVX2+FMA kernels; faer takes other kernels on this CPU")]
+#[cfg_attr(any(not(target_arch = "x86_64"), target_os = "android"), ignore = "the pin is faer's x86-64 AVX2+FMA kernels; faer takes other kernels on this CPU (and on the x86-64 Android emulator, CI run 50170475547)")]
 fn random_matrices_of_every_order_are_bit_identical() {
     let mut rng = Rng(0x9e37_79b9_7f4a_7c15);
     let mut cases = 0;
@@ -221,7 +225,7 @@ fn random_matrices_of_every_order_are_bit_identical() {
 /// Result 2026-10-20: every case **0 differing bits**, and the non-finite
 /// inputs fail in both.
 #[test]
-#[cfg_attr(not(target_arch = "x86_64"), ignore = "the pin is faer's x86-64 AVX2+FMA kernels; faer takes other kernels on this CPU")]
+#[cfg_attr(any(not(target_arch = "x86_64"), target_os = "android"), ignore = "the pin is faer's x86-64 AVX2+FMA kernels; faer takes other kernels on this CPU (and on the x86-64 Android emulator, CI run 50170475547)")]
 fn structured_cases_are_bit_identical() {
     let r = |rows: [[f64; 3]; 3]| {
         let mut cm = [0.0; 9];

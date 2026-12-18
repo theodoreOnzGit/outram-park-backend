@@ -309,6 +309,7 @@ fn the_minimisers_follow_gsls_iterates() {
 
 /// Central, forward and backward differentiation, value AND error estimate.
 #[test]
+#[cfg_attr(not(all(target_os = "linux", target_env = "gnu")), ignore = "the reference is GSL 2.8 run against glibc, and the integrands call std's exp/cos/log/pow, which are glibc's only on Linux glibc (Android bionic, macOS and Windows libms round differently; passes on x86-64 and aarch64 glibc)")]
 fn numerical_differentiation_matches_gsl() {
     let Some(cases) = load() else {
         eprintln!("skipping: numerics-gsl-2.8-reference.txt not present");
