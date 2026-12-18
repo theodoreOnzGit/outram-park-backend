@@ -117,6 +117,47 @@ impl LduMatrix {
         }
     }
 
+    /// The residual `rA = b - A x` in upstream's operation order
+    /// (`lduMatrix::residual`, ESI v2506 `lduMatrixATmul.C`): `rA = source -
+    /// diag*psi` per cell, then per face `rA[u] -= lower*psi[l]` and
+    /// `rA[l] -= upper*psi[u]`. [`Self::residual`] forms `A x` first and
+    /// subtracts, which rounds differently. Coupled interfaces do not exist in
+    /// this matrix type (seam faces are ordinary faces here), so they do not
+    /// enter.
+    pub fn openfoam_residual(&self, x: &[f64], b: &[f64]) -> Vec<f64> {
+        let mut r = vec![0.0_f64; self.n_cells];
+        for c in 0..self.n_cells {
+            r[c] = b[c] - self.diag[c] * x[c];
+        }
+        for f in 0..self.n_internal_faces {
+            let (l, u) = (self.owner[f], self.neighbour[f]);
+            r[u] -= self.lower[f] * x[l];
+            r[l] -= self.upper[f] * x[u];
+        }
+        r
+    }
+
+    /// Upstream `lduMatrix::solver::normFactor` (`DEFAULT_NORM`, ESI v2506
+    /// `lduMatrixSolver.C`): `sum(|A psi - xRef sumA| + |b - xRef sumA|) +
+    /// small` with `xRef = average(psi)`, `small = 1e-20`. `ax` is `A psi` as
+    /// upstream's `Amul` forms it ([`Self::multiply`] has the same order).
+    pub fn openfoam_norm_factor(&self, psi: &[f64], b: &[f64], ax: &[f64]) -> f64 {
+        let n = self.n_cells;
+        let ones = vec![1.0_f64; n];
+        let sum_a = self.multiply(&ones);
+        let mut s = 0.0_f64;
+        for v in psi {
+            s += v;
+        }
+        let x_ref = s / n as f64;
+        let mut norm = 0.0_f64;
+        for c in 0..n {
+            let pa = sum_a[c] * x_ref;
+            norm += (ax[c] - pa).abs() + (b[c] - pa).abs();
+        }
+        norm + 1e-20
+    }
+
     /// The initial residual OpenFOAM prints ("Initial residual = ..." in the
     /// solver log): `sum|b - A x| / normFactor`, with `normFactor = sum(|A x -
     /// xRef sumA| + |b - xRef sumA|) + 1e-20`, `xRef` the average of `x` and

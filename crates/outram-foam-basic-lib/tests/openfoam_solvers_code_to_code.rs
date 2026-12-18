@@ -145,7 +145,35 @@ fn smooth_solver_gauss_seidel_vs_openfoam() {
     };
     let r = compare_iterates("smoothSolver_GaussSeidel", &d, run);
     assert_eq!((r.0, r.1, r.3), PIN_GS);
-    assert!(r.2 < 1e-12, "the reference form differs from upstream only by rounding");
+    // Was `r.2 < 1e-12` (rounding only); since 2026-12-18 the default is exact.
+    assert!(r.2 == 0.0, "the default form is bit-identical to upstream");
+}
+
+/// The default `gauss_seidel` is upstream's `smoothSolver` (CHANGED 2026-12-18): for
+/// every n = 1..30 its initial and final residuals and its sweep count are the real ESI
+/// `smoothSolver`'s, bit for bit (`hist_smoothSolver_GaussSeidel_{init,final,iters}`).
+#[test]
+fn smooth_solver_gauss_seidel_residuals_vs_openfoam() {
+    let d = dump();
+    let (m, b, psi0) = matrix(&d);
+    let init = m.openfoam_initial_residual(&psi0, &b);
+    let mut same = 0;
+    for n in 1..=N_ITER {
+        let mut x = psi0.clone();
+        let (iters, fin) = gauss_seidel(&m, &b, &mut x, 0.0, n);
+        let up_init = d.cols["hist_smoothSolver_GaussSeidel_init"][n - 1];
+        let up_fin = d.cols["hist_smoothSolver_GaussSeidel_final"][n - 1];
+        let up_iters = d.cols["hist_smoothSolver_GaussSeidel_iters"][n - 1];
+        assert_eq!(init.to_bits(), up_init.to_bits(), "initial residual, n = {n}");
+        assert_eq!(iters as f64, up_iters, "sweeps, n = {n}");
+        if fin.to_bits() == up_fin.to_bits() {
+            same += 1;
+        } else {
+            println!("n = {n}: final residual port {fin:e} upstream {up_fin:e}");
+        }
+    }
+    println!("smoothSolver/GaussSeidel final residual: {same}/{N_ITER} bit-identical");
+    assert_eq!(same, N_ITER);
 }
 
 #[test]
@@ -192,5 +220,8 @@ fn krylov_bicgstab_ilu0_differs_from_upstream_pbicgstab_dilu() {
 
 const PIN_KRYLOV_ILU0: (usize, usize, usize) = (132, 12000, 1);
 const PIN_PCG:(usize, usize, usize) = (12000, 12000, 0);
-const PIN_GS: (usize, usize, usize) = (4737, 12000, 1);
+// ~~(4737, 12000, 1)~~ CHANGED 2026-12-18: `gauss_seidel` is now upstream's
+// `smoothSolver`/`GaussSeidel` (maintainer: "ESI v2506, switch the defaults"); the old
+// adjacency/`1/diag` form was 4737/12000, first differing iterate 1, worst 3.2e-13.
+const PIN_GS: (usize, usize, usize) = (12000, 12000, 0);
 const PIN_PBICGSTAB: (usize, usize, usize) = (12000, 12000, 0);

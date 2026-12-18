@@ -63,9 +63,10 @@ is printed by `--nocapture`, the pinned subset is in the test).
 
 | configuration | outcome |
 |---|---|
-| port defaults (CODATA R, Foundation forms) | `rho`, `psi`, `CpMCv` 0/40 identical, rel 9.0e-7 (the gas constant); `kappa`/`alphah` through Cp; hPolynomial `Ha`, `Hs`, `S` 0/40 (structural); tabulated transport outside the table 0/8 (clamp against extrapolation); janaf outside [Tlow, Thigh] 0/20 (clamp) |
+| ~~port defaults~~ the pre-2026-12-18 defaults (CODATA R, Foundation forms; now the explicit `Codata2019` / `new_foundation` / `new_clamped` / clamped options) | `rho`, `psi`, `CpMCv` 0/40 identical, rel 9.0e-7 (the gas constant); `kappa`/`alphah` through Cp; hPolynomial `Ha`, `Hs`, `S` 0/40 (structural); tabulated transport outside the table 0/8 (clamp against extrapolation); janaf outside [Tlow, Thigh] 0/20 (clamp) |
 | ESI forms, `W` from `gram_per_mole` | residual is only the unit-conversion ulp: `(28.96*0.001)*1e3 != 28.96`, so `R = RR/W` is 1 ulp off: hConst/perfectGas `rho` 4/40, `S` 11/40, `psi` 0/40 (1-2 ulp) |
 | ESI forms, exactly round-tripping `W` | **every non-PengRobinson combination is bit-identical in every quantity** (48 combinations x 40 + the extrap block), PengRobinson 10 of 40 points differ in `Z` by up to 2 ulp |
+| the ordinary constructors, since 2026-12-18 | equal to the ESI forms bit for bit (`ordinary_constructors_are_the_esi_forms`: perfectGas `rho`, hPolynomial `Ha`/`S`, tabulated `mu`/`kappa`, JANAF `cp`/`Ha` at 50, 300, 1500, 9000 K), so the row above is now the default |
 
 ### Causes, each localised to its first divergent operation
 
@@ -75,8 +76,11 @@ is printed by `--nocapture`, the pinned subset is in the test).
    (`rho`, `psi`, `CpMCv`, janaf coefficients scaled by `R`, Hc, S, kappa of
    sutherland) carried it. **Option added:** `GasConstant::EsiV2506`
    (`with_gas_constant` on `PerfectGas`, `RhoConst`, `IcoPolynomial`,
-   `PengRobinsonGas`); default stays CODATA 2019, which is the more accurate
-   constant (the case file's 6-digit `k` is the source of upstream's value).
+   `PengRobinsonGas`); ~~default stays CODATA 2019, which is the more accurate
+   constant (the case file's 6-digit `k` is the source of upstream's value).~~
+   **CHANGED 2026-12-18:** the default is `EsiV2506` (maintainer: "yes ESI v2506,
+   switch the defaults and re-measure"); CODATA 2019, the more accurate constant, is
+   `with_gas_constant(GasConstant::Codata2019)`.
 2. **`Pstd`: defect, fixed (default).** Port `P_REF = 101325`, upstream `Pstd = 1e5`.
    Entropy shifted by `R ln(1.01325)` = 3.8 J/(kg K) for air. Now `1e5`.
 3. **`perfectGas::psi`: fixed.** Port `rho/p`, upstream `1/(R T)`: equal
@@ -95,11 +99,13 @@ is printed by `--nocapture`, the pinned subset is in the test).
    1.2e-3 in H, 4e-5 in S); upstream `Cp`/`Cv` use the exact `sqrt(2)`. `Z`: the
    port solves the cubic with `CubicEqn` (the Foundation reading), upstream the
    closed trigonometric / cube-root form. **Option added:** `PengRobinsonForm::EsiV2506`
-   (a line-for-line translation in upstream's kmol basis); default `Port`.
+   (a line-for-line translation in upstream's kmol basis); ~~default `Port`~~ default
+   `EsiV2506` since 2026-12-18.
 8. **`hPolynomialThermo`.** ESI offsets `hCoeffs`, `sCoeffs` to `Href`, `Sref` at
    `Tref` and never adds `Hf`/`Sf`; the port follows the Foundation form
-   (`Ha(Tstd) = Hf`). **Option added:** `HPolynomialThermo::new_esi_v2506`; default
-   unchanged.
+   (`Ha(Tstd) = Hf`). **Option added:** `HPolynomialThermo::new_esi_v2506`; ~~default
+   unchanged~~ since 2026-12-18 `new` is the ESI form (`Sf` is unused, as upstream) and
+   the Foundation form is `new_foundation`.
 9. **`hTabulatedThermo`.** ESI: one 1-D `Cp(T)` table, `Hs = int Cp dT`. Port: three
    independent tables. **Type added:** `HTabulatedEsiThermo` (with
    `thermophysics::table::{NonUniformTable, IntegratedNonUniformTable}`).
@@ -112,11 +118,12 @@ is printed by `--nocapture`, the pinned subset is in the test).
    interval. Also: for T exactly equal to the last knot, `nd = 0` and the
    interval 1 is used (reproduced).
 10. **`tabulatedTransport`.** ESI extrapolates linearly below the table, the port
-    clamps. **Option added:** `TabulatedTransport::new_esi_v2506`.
+    clamps. **Option added:** `TabulatedTransport::new_esi_v2506`; since 2026-12-18 `new`
+    is the ESI form and the clamped form is `new_clamped`.
 11. **`janafThermo` T clamp.** The port clamps T into [Tlow, Thigh] in `cp`, `ha`,
     `s`; ESI evaluates `coeffs(T)` unclamped (only `limit()` inside the T
     inversions clamps). **Option added:** `with_temperature_clamp(false)`;
-    default stays clamped.
+    ~~default stays clamped~~ default unclamped (ESI) since 2026-12-18.
 12. **PengRobinson residual (ESI form).** 10/40 `Z` differ by 1-2 ulp, 0 other
     quantity differs on a row where `Z` is identical (test
     `peng_robinson_mismatches_follow_z`). `Z` is the only place with `acos`,

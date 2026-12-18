@@ -107,7 +107,7 @@ impl Euler {
     /// [`Self::integrate`] with OpenFOAM-v2506's `ODESolver::solve(xStart, xEnd, y, dxTry)`
     /// loop (see `integrate_interval_esi_v2506`): bit-identical to upstream on
     /// `Test-ODE.C` where `integrate` differs in the last bits and in the final
-    /// step-size estimate. `integrate` is kept unchanged (gh:#1362 row 6).
+    /// step-size estimate. ~~`integrate` is kept unchanged~~ **CHANGED 2026-12-18:** `integrate` now runs this same loop, so the two are identical (gh:#1362 row 6).
     pub fn integrate_esi_v2506<Sys: OdeSystem + ?Sized>(
         &mut self,
         ode: &Sys,

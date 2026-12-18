@@ -24,13 +24,46 @@
 use crate::nostd_prelude::*;
 use crate::ldu_matrix::ldu_matrix::LduMatrix;
 
-/// Gauss-Seidel iterative solver for `A·x = b`.
+/// Gauss-Seidel iterative solver for `A·x = b`: upstream's `smoothSolver` with
+/// the `GaussSeidel` smoother, `nSweeps 1`, `relTol 0`, `minIter 0`.
 ///
-/// Performs at most `max_iter` sweeps; stops early when the normalised
-/// residual drops below `tol`.  Returns `(iters, final_residual)`.
+/// **CHANGED 2026-12-18 (maintainer: "ESI v2506, switch the defaults").** This is
+/// now ESI v2506's `smoothSolver::solve` (`smoothSolver.C`) driving
+/// `GaussSeidelSmoother::smooth` (`GaussSeidelSmoother.C`), operation for
+/// operation:
+/// - `normFactor` is formed once from the initial `x`
+///   ([`LduMatrix::openfoam_norm_factor`]);
+/// - the initial residual is `sum|b - A x| / normFactor`, and if it is already
+///   below `tol` no sweep is made (`checkConvergence`);
+/// - otherwise each sweep is `bPrime = b`, then per cell in order `psii =
+///   bPrime[c] - sum upper*x[u]` over the faces the cell owns, `psii /=
+///   diag[c]`, `bPrime[u] -= lower*psii`; after each sweep the residual is
+///   upstream's `lduMatrix::residual` form ([`LduMatrix::openfoam_residual`])
+///   over the same `normFactor`;
+/// - the loop is upstream's `do { } while`: at least one sweep once it is
+///   entered, then until `iters >= max_iter` or the residual is below `tol`.
 ///
-/// Mirrors `Foam::GaussSeidelSmoother` in
-/// `src/OpenFOAM/matrices/lduMatrix/smoothers/GaussSeidel/`.
+/// It used to sweep over a per-cell adjacency list, multiply by `1/diag` and
+/// test [`LduMatrix::normalised_residual`] (a different normalisation) after
+/// every sweep. Against the real ESI `smoothSolver` on the gh:#1362 cavity
+/// matrix that form was 4737/12000 bit-identical, 3.2e-13 worst; this is
+/// 12000/12000, residuals included
+/// (`tests/openfoam_solvers_code_to_code.rs`).
+///
+/// **The returned residual is now upstream's** (`sum|r| / normFactor`, the
+/// "Final residual" of the log), not [`LduMatrix::normalised_residual`].
+///
+/// **DEVIATION (faces not in upstream order).** Upstream requires faces in
+/// upper-triangular order (owner < neighbour, sorted by owner) and treats
+/// coupled patches as interfaces lagged at the start of each sweep. This
+/// matrix type stores seams (cyclic, AMI) as ordinary faces appended after the
+/// internal ones. Any face out of upstream order is re-oriented (owner and
+/// neighbour swapped, with `upper` and `lower`) and the faces are stably sorted
+/// by owner before sweeping; a matrix already in upstream order is swept
+/// unchanged, so its arithmetic is upstream's. Seams are therefore solved
+/// implicitly here where upstream lags them (open on gh:#1489).
+///
+/// Returns `(iters, final_residual)`.
 pub fn gauss_seidel(
     mat: &LduMatrix,
     b: &[f64],
@@ -40,42 +73,109 @@ pub fn gauss_seidel(
 ) -> (usize, f64) {
     debug_assert_eq!(b.len(), mat.n_cells);
     debug_assert_eq!(x.len(), mat.n_cells);
-
-    // Pre-compute inverse diagonal for efficiency
-    let inv_diag: Vec<f64> = mat.diag.iter().map(|d| 1.0 / d).collect();
-
     let n = mat.n_cells;
+    if n == 0 {
+        return (0, 0.0);
+    }
+    let faces = UpperTriangularFaces::new(mat);
 
-    // Build per-cell adjacency once per call: O(n_faces) total.
-    // adj[c] = list of (peer, coeff) where the off-diagonal coefficient is coeff.
-    // LDU convention: owner[f] < neighbour[f], so processing cells in order
-    // gives correct forward Gauss-Seidel (lower-indexed peers already updated).
-    let mut adj: Vec<Vec<(usize, f64)>> = vec![Vec::new(); n];
-    for f in 0..mat.n_internal_faces {
-        let o = mat.owner[f];
-        let nb = mat.neighbour[f];
-        adj[o].push((nb, mat.upper[f]));
-        adj[nb].push((o, mat.lower[f]));
+    let ax = mat.multiply(x);
+    let norm_factor = mat.openfoam_norm_factor(x, b, &ax);
+    let mut initial = 0.0_f64;
+    for c in 0..n {
+        initial += (b[c] - ax[c]).abs();
+    }
+    let mut residual = initial / norm_factor;
+    if residual < tol {
+        return (0, residual);
     }
 
-    for iter in 0..max_iter {
-        // Forward sweep: O(n_faces) total because Σ adj[c].len() = 2·n_faces.
-        for c in 0..n {
-            let mut sigma = b[c];
-            for &(peer, coeff) in &adj[c] {
-                sigma -= coeff * x[peer];
+    let mut b_prime = vec![0.0_f64; n];
+    let mut iters = 0usize;
+    loop {
+        b_prime.copy_from_slice(b);
+        faces.sweep(mat, &mut b_prime, x);
+        let r = mat.openfoam_residual(x, b);
+        let mut s = 0.0_f64;
+        for v in &r {
+            s += v.abs();
+        }
+        residual = s / norm_factor;
+        iters += 1;
+        if !(iters < max_iter && !(residual < tol)) {
+            break;
+        }
+    }
+    (iters, residual)
+}
+
+/// The faces of an [`LduMatrix`] in upstream's upper-triangular order, as
+/// `GaussSeidelSmoother` reads them through `ownerStartAddr`: `owner < up`,
+/// sorted by owner (stable). `row_lo` is the coefficient of row `owner` in
+/// column `up` (upstream `upper`), `row_hi` that of row `up` in column `owner`
+/// (upstream `lower`).
+struct UpperTriangularFaces {
+    own_start: Vec<usize>,
+    up: Vec<usize>,
+    row_lo: Vec<f64>,
+    row_hi: Vec<f64>,
+}
+
+impl UpperTriangularFaces {
+    fn new(mat: &LduMatrix) -> Self {
+        let nf = mat.n_internal_faces;
+        let mut order: Vec<usize> = (0..nf).collect();
+        let lo = |f: usize| mat.owner[f].min(mat.neighbour[f]);
+        let mut sorted = true;
+        for f in 0..nf {
+            if mat.owner[f] > mat.neighbour[f] || (f > 0 && lo(f) < lo(f - 1)) {
+                sorted = false;
+                break;
             }
-            x[c] = sigma * inv_diag[c];
         }
-
-        let res = mat.normalised_residual(x, b);
-        if res < tol {
-            return (iter + 1, res);
+        if !sorted {
+            order.sort_by_key(|&f| lo(f));
         }
+        let mut own_start = vec![0usize; mat.n_cells + 1];
+        let mut up = Vec::with_capacity(nf);
+        let mut row_lo = Vec::with_capacity(nf);
+        let mut row_hi = Vec::with_capacity(nf);
+        for &f in &order {
+            let (o, nb) = (mat.owner[f], mat.neighbour[f]);
+            if o < nb {
+                own_start[o + 1] += 1;
+                up.push(nb);
+                row_lo.push(mat.upper[f]);
+                row_hi.push(mat.lower[f]);
+            } else {
+                own_start[nb + 1] += 1;
+                up.push(o);
+                row_lo.push(mat.lower[f]);
+                row_hi.push(mat.upper[f]);
+            }
+        }
+        for c in 0..mat.n_cells {
+            own_start[c + 1] += own_start[c];
+        }
+        Self { own_start, up, row_lo, row_hi }
     }
 
-    let res = mat.normalised_residual(x, b);
-    (max_iter, res)
+    /// One `GaussSeidelSmoother::smooth` sweep (ESI v2506), `b_prime` holding
+    /// the source on entry.
+    fn sweep(&self, mat: &LduMatrix, b_prime: &mut [f64], x: &mut [f64]) {
+        for c in 0..mat.n_cells {
+            let (f_start, f_end) = (self.own_start[c], self.own_start[c + 1]);
+            let mut psii = b_prime[c];
+            for f in f_start..f_end {
+                psii -= self.row_lo[f] * x[self.up[f]];
+            }
+            psii /= mat.diag[c];
+            for f in f_start..f_end {
+                b_prime[self.up[f]] -= self.row_hi[f] * psii;
+            }
+            x[c] = psii;
+        }
+    }
 }
 
 /// `n_sweeps` Gauss-Seidel sweeps in OpenFOAM-v2506 arithmetic.

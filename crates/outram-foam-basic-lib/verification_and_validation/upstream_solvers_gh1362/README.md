@@ -46,7 +46,7 @@ n = 1..30 (tolerance 0, so every solver runs exactly n iterations).
 |---|---|---|---|---|
 | initial residual | `LduMatrix::openfoam_initial_residual` | identical (1.0 = 1.0) | 0 | gh:#1363 |
 | PCG / DIC | `conjugate_gradient` | **12000/12000** | 0 | no change needed |
-| smoothSolver / GaussSeidel (1 sweep) | `gauss_seidel` | 4737/12000 | 3.2e-13 | first differing iterate: 1 |
+| smoothSolver / GaussSeidel (1 sweep) | `gauss_seidel` | ~~4737/12000~~ **12000/12000 since 2026-12-18** | ~~3.2e-13~~ 0 | ~~first differing iterate: 1~~ default switched to the ESI v2506 form; initial residual, sweep count and final residual also bit-identical for n = 1..30 (`smooth_solver_gauss_seidel_residuals_vs_openfoam`) |
 | smoothSolver / GaussSeidel | new `gauss_seidel_upstream` | **12000/12000** | 0 | `psii /= diag` and upstream `bPrime` order |
 | PBiCGStab / DILU | new `pbicgstab_dilu` | **12000/12000** | 0 | written from `PBiCGStab.C`, `DILUPreconditioner.C` |
 | PBiCGStab / DILU | existing `krylov::bicgstab` + `Preconditioner::ilu0` | 132/12000 | 2.0e2 | structural: ILU(0) is not DILU, differs from iterate 1 |
@@ -89,17 +89,29 @@ future `faceAreaPair` port must hit.
 
 ### Options and defects
 
-- New (defaults unchanged): `pbicgstab_dilu`, `gauss_seidel_upstream`. No existing solver
-  changed. The port's `krylov::bicgstab` remains ILU(0)/2-norm by design (Newton-Krylov
+- New (defaults unchanged): `pbicgstab_dilu`, `gauss_seidel_upstream`. ~~No existing solver
+  changed.~~ **CHANGED 2026-12-18** (maintainer: "yes ESI v2506, switch the defaults and
+  re-measure"): `gauss_seidel` is now upstream's `smoothSolver` + `GaussSeidelSmoother`
+  (normFactor once from the initial psi, L1 normalised residual, `psii /= diag`, the
+  `do … while` stopping test). One documented deviation: faces that cross a coupled seam are
+  solved implicitly in the sweep, where upstream lags interface contributions (gh:#1489).
+  The returned residual is upstream's normalised one. The port's `krylov::bicgstab` remains ILU(0)/2-norm by design (Newton-Krylov
   use); it is not upstream's `PBiCGStab`.
-- Port differences, not fixed: `gauss_seidel` uses `x = sigma*(1/diag)` (3e-13 after 30
-  sweeps) and stops on a 2-norm criterion rather than upstream's L1 normalised residual;
+- Port differences, not fixed: ~~`gauss_seidel` uses `x = sigma*(1/diag)` (3e-13 after 30
+  sweeps) and stops on a 2-norm criterion rather than upstream's L1 normalised residual;~~
+  (fixed 2026-12-18, above)
   `conjugate_gradient` converges on `||r||_2/||b||_2`, not upstream's normalised L1 residual,
   so identical `tolerance` values stop at different iterations (not measured here).
-- Moved numbers: none. No solver default changed; consumers still call `gauss_seidel` /
+- **CORRECTED 2026-12-18:** the Gauss-Seidel default changed (above); `krylov::bicgstab`
+  stays ILU(0)/2-norm (shared with `outram-park-fork-pflotran`, a PETSc port, where DILU
+  would be the wrong upstream); `FvMatrix::solve_bicgstab` still routes there, and
+  switching it to `pbicgstab_dilu` is left to the maintainer because the reported residual
+  measure would change with it. Consumer re-measurement: see the gh:#1362 comment of the
+  same date.
+- ~~Moved numbers: none. No solver default changed; consumers still call `gauss_seidel` /
   `conjugate_gradient` / `krylov::bicgstab` as before. Switching consumers to the upstream
   forms would change iterates at the 1e-13 level (Gauss-Seidel) and structurally
-  (BiCGStab preconditioner); not measured.
+  (BiCGStab preconditioner); not measured.~~
 
 ### Not covered
 

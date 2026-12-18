@@ -298,6 +298,15 @@ pub(crate) fn adaptive_step<Sys: OdeSystem + ?Sized>(
 }
 
 /// Integrate from `x_start` to `x_end` using repeated adaptive steps.
+///
+/// **CHANGED 2026-12-18 (maintainer: "ESI v2506, switch the defaults"):** this is
+/// now [`integrate_interval_esi_v2506`], upstream's `ODESolver::solve(xStart,
+/// xEnd, y, dxTry)`. It used to step `(x + dx).min(x_end) - x` while `x < x_end`
+/// and return the growth after the last (short) step; on `Test-ODE.C` that form
+/// was 0/5, 3/5 and 0/5 bit-identical in the final solve for Euler, RKF45 and
+/// Rosenbrock23, against 5/5 for upstream's loop (gh:#1362 row 6). Two
+/// behaviours follow upstream now: a zero-length interval makes one zero-length
+/// step, and `x_end < x_start` integrates backwards.
 pub(crate) fn integrate_interval(
     cfg: &OdeSolverConfig,
     step_fn: &mut dyn FnMut(&mut f64, &mut Vec<f64>, &mut f64) -> Result<(), OdeError>,
@@ -306,23 +315,7 @@ pub(crate) fn integrate_interval(
     y: &mut Vec<f64>,
     dx_est: &mut f64,
 ) -> Result<(), OdeError> {
-    let mut x = x_start;
-    let mut dx = *dx_est;
-    let mut n_steps = 0usize;
-
-    while x < x_end {
-        let dx_try = (x + dx).min(x_end) - x;
-        let mut dx_limited = dx_try;
-        step_fn(&mut x, y, &mut dx_limited)?;
-        dx = dx_limited;
-        n_steps += 1;
-        if n_steps > cfg.max_steps {
-            return Err(OdeError::MaxStepsExceeded(n_steps));
-        }
-    }
-
-    *dx_est = dx;
-    Ok(())
+    integrate_interval_esi_v2506(cfg, step_fn, x_start, x_end, y, dx_est)
 }
 
 /// `Foam::ODESolver::solve(xStart, xEnd, y, dxTry)` of OpenFOAM-v2506 (ESI), line

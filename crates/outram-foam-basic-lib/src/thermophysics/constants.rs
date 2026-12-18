@@ -35,17 +35,22 @@ pub const R_UNIVERSAL_ESI_V2506: f64 = 6.022_141_793_0e23 * 1.380_65e-23;
 
 /// Which universal gas constant an equation of state uses.
 ///
-/// `Codata2019` (the default, `R_UNIVERSAL`) is the physically current value.
 /// `EsiV2506` reproduces OpenFOAM-v2506 bit for bit, including its
-/// `RR/W` kmol arithmetic (gh:#1362 row 4: upstream's constant differs by
-/// 9.0e-7 relative, which is the whole of the rho, psi and `CpMCv` mismatch
-/// of the default). Select it with the equation of state's `with_gas_constant`.
+/// `RR/W` kmol arithmetic (gh:#1362 row 4: upstream's constant differs from
+/// CODATA 2019 by 9.0e-7 relative, which was the whole of the rho, psi and
+/// `CpMCv` mismatch of the old default). `Codata2019` (`R_UNIVERSAL`) is the
+/// physically current value; select it with the equation of state's
+/// `with_gas_constant`.
+///
+/// ~~`Codata2019` is the default~~ **CHANGED 2026-12-18** (maintainer: "ESI
+/// v2506, switch the defaults"): `EsiV2506` is the default, so an equation of
+/// state built the ordinary way computes what ESI v2506 computes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum GasConstant {
     /// CODATA 2019, `R_UNIVERSAL / W` with `W` in kg/mol.
-    #[default]
     Codata2019,
-    /// OpenFOAM-v2506 (ESI): `(1e3 * R_UNIVERSAL_ESI_V2506) / (W * 1e3)`.
+    /// OpenFOAM-v2506 (ESI): `(1e3 * R_UNIVERSAL_ESI_V2506) / (W * 1e3)`. The default.
+    #[default]
     EsiV2506,
 }
 
@@ -98,7 +103,8 @@ mod tests {
         let a = GasConstant::Codata2019.specific(w);
         let b = GasConstant::EsiV2506.specific(w);
         assert!((b / a - 1.0 - rel).abs() < 1e-12);
-        assert_eq!(GasConstant::default(), GasConstant::Codata2019);
+        // CHANGED 2026-12-18: the default is ESI v2506's constant (was Codata2019).
+        assert_eq!(GasConstant::default(), GasConstant::EsiV2506);
         assert_eq!(GasConstant::Codata2019.universal_j_per_kmol_k(), 1.0e3 * R_UNIVERSAL);
         assert_eq!(P_REF, 1.0e5);
     }

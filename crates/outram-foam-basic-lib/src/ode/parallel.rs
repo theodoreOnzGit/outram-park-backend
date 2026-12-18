@@ -1361,9 +1361,10 @@ where
     let mut y = lane.y0.clone();
     let mut dx = lane.dx0;
 
-    // A zero-length interval is a legitimate no-op; `integrate_interval`'s
-    // `while x < x_end` would do nothing anyway, but saying so explicitly keeps
-    // the reported `x_reached` honest.
+    // A zero-length interval is a legitimate no-op here. ~~`integrate_interval`'s
+    // `while x < x_end` would do nothing anyway~~ CHANGED 2026-12-18:
+    // `integrate_interval` is now upstream's loop, which makes one zero-length
+    // step; returning first keeps the lane's step count and status as before.
     if lane.x_end == lane.x_start {
         return OdeLaneSolution {
             y,

@@ -55,10 +55,10 @@ impl<const N: usize> IcoPolynomial<N> {
     /// `poly` coefficients give the density `[kg/m³]` as a polynomial in T `[K]`
     /// (upstream's `rhoCoeffs<N>`).
     pub fn new(mol_weight: MolarMass, poly: Polynomial<N>) -> Self {
-        Self { mol_weight, poly, gas_constant: GasConstant::Codata2019 }
+        Self { mol_weight, poly, gas_constant: GasConstant::default() }
     }
 
-    /// Select the universal gas constant (default [`GasConstant::Codata2019`];
+    /// Select the universal gas constant (default ~~[`GasConstant::Codata2019`]~~ [`GasConstant::EsiV2506`] since 2026-12-18;
     /// [`GasConstant::EsiV2506`] reproduces OpenFOAM-v2506 bit for bit).
     pub fn with_gas_constant(mut self, gas_constant: GasConstant) -> Self {
         self.gas_constant = gas_constant;
@@ -217,7 +217,9 @@ mod gh1362_tests {
         let a = IcoPolynomial::<2>::new(
             MolarMass::new::<gram_per_mole>(28.96),
             Polynomial::<2>::new([1000.0, -0.5]),
-        );
+        )
+        // CHANGED 2026-12-18: the default gas constant is ESI v2506's, so the CODATA base is named.
+        .with_gas_constant(GasConstant::Codata2019);
         let b = a.with_gas_constant(GasConstant::EsiV2506);
         assert!(b.r().get::<joule_per_kilogram_kelvin>() > a.r().get::<joule_per_kilogram_kelvin>());
     }

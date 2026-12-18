@@ -70,7 +70,7 @@ pub struct IncompressiblePerfectGas {
 impl IncompressiblePerfectGas {
     /// `p_ref` is the fixed reference pressure `[Pa]` of the dictionary entry `pRef`.
     pub fn new(mol_weight: MolarMass, p_ref: Pressure) -> Self {
-        Self { mol_weight, p_ref: p_ref.get::<pascal>(), gas_constant: GasConstant::Codata2019 }
+        Self { mol_weight, p_ref: p_ref.get::<pascal>(), gas_constant: GasConstant::default() }
     }
 
     /// Select the universal gas constant (default CODATA 2019).
@@ -139,7 +139,7 @@ impl BoussinesqEos {
             rho0: rho0.get::<kilogram_per_cubic_meter>(),
             t0: t0.get::<kelvin>(),
             beta,
-            gas_constant: GasConstant::Codata2019,
+            gas_constant: GasConstant::default(),
         }
     }
 
@@ -213,7 +213,7 @@ impl AdiabaticPerfectFluid {
             rho0: rho0.get::<kilogram_per_cubic_meter>(),
             gamma,
             b: b.get::<pascal>(),
-            gas_constant: GasConstant::Codata2019,
+            gas_constant: GasConstant::default(),
         }
     }
 
@@ -349,7 +349,7 @@ pub struct RPolynomialEos {
 impl RPolynomialEos {
     /// `c` is the dictionary list `C` (five coefficients, SI).
     pub fn new(mol_weight: MolarMass, c: [f64; 5]) -> Self {
-        Self { mol_weight, c, gas_constant: GasConstant::Codata2019 }
+        Self { mol_weight, c, gas_constant: GasConstant::default() }
     }
 
     /// Select the universal gas constant (default CODATA 2019).
@@ -419,7 +419,7 @@ impl LinearEos {
             mol_weight,
             psi: psi.value,
             rho0: rho0.get::<kilogram_per_cubic_meter>(),
-            gas_constant: GasConstant::Codata2019,
+            gas_constant: GasConstant::default(),
         }
     }
 
@@ -487,7 +487,8 @@ mod tests {
 
     #[test]
     fn incompressible_gas_and_boussinesq_closed_forms() {
-        let ipg = IncompressiblePerfectGas::new(w(), p(1.0e5));
+        // CHANGED 2026-12-18: the default gas constant is ESI v2506's, so the CODATA base is named.
+        let ipg = IncompressiblePerfectGas::new(w(), p(1.0e5)).with_gas_constant(GasConstant::Codata2019);
         let r = jk(ipg.r());
         assert_eq!(ipg.rho(p(3e6), t(300.0)).get::<kilogram_per_cubic_meter>(), 1.0e5 / (r * 300.0));
         assert_eq!(ipg.psi(p(1e5), t(300.0)).value, 0.0);

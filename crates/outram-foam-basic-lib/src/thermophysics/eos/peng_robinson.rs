@@ -31,7 +31,7 @@ use crate::thermophysics::imports::*;
 
 /// Which arithmetic a [`PengRobinsonGas`] uses (gh:#1362 row 4).
 ///
-/// * `Port` (default): the Foundation-style reading the port was written from:
+/// * `Port` (~~default~~ the default until 2026-12-18): the Foundation-style reading the port was written from:
 ///   the compressibility factor from [`CubicEqn`] roots, and the exact
 ///   `1 +- sqrt(2)` in the logarithm of the enthalpy, internal-energy and
 ///   entropy departures. More accurate as a Peng-Robinson EOS (the departure
@@ -42,12 +42,15 @@ use crate::thermophysics::imports::*;
 ///   upstream's operation order. Upstream is the specification for
 ///   reproducing ESI results; the departure from the exact integral is
 ///   `~1.2e-3` in `H` and `~4e-5` in `S` on the test grid.
+///
+/// **CHANGED 2026-12-18** (maintainer: "ESI v2506, switch the defaults"):
+/// `EsiV2506` is the default. `Port` stays, selected with `with_form`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum PengRobinsonForm {
     /// The port's original arithmetic.
-    #[default]
     Port,
-    /// OpenFOAM-v2506 (ESI) arithmetic.
+    /// OpenFOAM-v2506 (ESI) arithmetic. The default.
+    #[default]
     EsiV2506,
 }
 
@@ -95,19 +98,19 @@ impl PengRobinsonGas {
             tc: tc.get::<kelvin>(),
             pc: pc.get::<pascal>(),
             omega,
-            gas_constant: GasConstant::Codata2019,
-            form: PengRobinsonForm::Port,
+            gas_constant: GasConstant::default(),
+            form: PengRobinsonForm::default(),
         }
     }
 
-    /// Select the arithmetic form (default [`PengRobinsonForm::Port`];
+    /// Select the arithmetic form (default ~~[`PengRobinsonForm::Port`]~~ [`PengRobinsonForm::EsiV2506`] since 2026-12-18;
     /// [`PengRobinsonForm::EsiV2506`] is a line-for-line translation of ESI v2506).
     pub fn with_form(mut self, form: PengRobinsonForm) -> Self {
         self.form = form;
         self
     }
 
-    /// Select the universal gas constant (default [`GasConstant::Codata2019`];
+    /// Select the universal gas constant (default ~~[`GasConstant::Codata2019`]~~ [`GasConstant::EsiV2506`] since 2026-12-18;
     /// [`GasConstant::EsiV2506`] reproduces OpenFOAM-v2506's constant).
     pub fn with_gas_constant(mut self, gas_constant: GasConstant) -> Self {
         self.gas_constant = gas_constant;
@@ -738,7 +741,8 @@ mod gh1362_tests {
     /// 2.414 / 0.414 and the root solver: a few parts in 1e3 in H and S.
     #[test]
     fn esi_form_is_close_to_port_form() {
-        let a = co2(PengRobinsonForm::Port);
+        // CHANGED 2026-12-18: the default gas constant is ESI v2506's, so the CODATA base is named.
+        let a = co2(PengRobinsonForm::Port).with_gas_constant(GasConstant::Codata2019);
         let b = co2(PengRobinsonForm::EsiV2506).with_gas_constant(GasConstant::Codata2019);
         let p = Pressure::new::<pascal>(3.0e6);
         let t = ThermodynamicTemperature::new::<kelvin>(400.0);

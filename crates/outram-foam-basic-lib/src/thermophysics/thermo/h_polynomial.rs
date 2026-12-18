@@ -47,8 +47,11 @@ use crate::thermophysics::imports::*;
 /// of `Cp/T` (activating the `log_coeff·ln(T)` term).
 ///
 /// # Two conventions, both kept (gh:#1362 row 4)
-/// [`HPolynomialThermo::new`] is the **Foundation** form (`Ha(Tstd) = hf`,
-/// `S(Tstd) = sf`). [`HPolynomialThermo::new_esi_v2506`] is the **ESI v2506**
+/// ~~[`HPolynomialThermo::new`] is~~ [`HPolynomialThermo::new_foundation`] is the
+/// **Foundation** form (`Ha(Tstd) = hf`, `S(Tstd) = sf`); **CHANGED 2026-12-18**
+/// (maintainer: "ESI v2506, switch the defaults"): [`HPolynomialThermo::new`] is
+/// the ESI form with upstream's default reference state.
+/// [`HPolynomialThermo::new_esi_v2506`] is the **ESI v2506**
 /// form, a translation of `hPolynomialThermo.C`: the enthalpy and entropy
 /// polynomials are offset to `Href` and `Sref` at `Tref`, `Ha = hCoeffs(T)`
 /// with **no** `Hf` added, `Hs = Ha - Hf`, and `Sf` is read but unused. In the
@@ -73,10 +76,38 @@ struct EsiOffsets<const N: usize> {
 }
 
 impl<E: EquationOfState, const N: usize> HPolynomialThermo<E, N> {
-    /// Construct a polynomial-Cp thermo model wrapping `eos`, with the Cp(T)
-    /// polynomial `cps` `[J/(kg·K), T in K]`, heat of formation `hf` `[J/kg]`, and
-    /// reference specific entropy `sf` `[J/(kg·K)]` at T_std = 298.15 K.
+    /// Construct a polynomial-Cp thermo model wrapping `eos` as ESI v2506's
+    /// dictionary constructor does with only `Hf`, `Sf` and `CpCoeffs` given:
+    /// [`HPolynomialThermo::new_esi_v2506`] with upstream's defaults `Tref =
+    /// Tstd` (298.15 K), `Href = 0`, `Sref = 0`. `cps` is Cp(T) `[J/(kg·K), T in
+    /// K]` and `hf` the heat of formation `[J/kg]`. `sf` is accepted because the
+    /// dictionary has it, and **unused**, as upstream reads and ignores `Sf`.
+    ///
+    /// **CHANGED 2026-12-18** (maintainer: "ESI v2506, switch the defaults"):
+    /// this was the Foundation form, now [`HPolynomialThermo::new_foundation`].
+    /// The two differ by `Hf` in `Ha`, and structurally in `Hs` and `S`.
     pub fn new(eos: E, cps: Polynomial<N>, hf: AvailableEnergy, sf: SpecificHeatCapacity) -> Self {
+        let _ = sf;
+        Self::new_esi_v2506(
+            eos,
+            cps,
+            hf,
+            ThermodynamicTemperature::new::<kelvin>(T_STD),
+            AvailableEnergy::new::<joule_per_kilogram>(0.0),
+            SpecificHeatCapacity::new::<joule_per_kilogram_kelvin>(0.0),
+        )
+    }
+
+    /// The **Foundation** form, the port's default before 2026-12-18: the Cp(T)
+    /// polynomial `cps` `[J/(kg·K), T in K]`, heat of formation `hf` `[J/kg]`,
+    /// and reference specific entropy `sf` `[J/(kg·K)]` at T_std = 298.15 K,
+    /// with `Ha(Tstd) = hf` and `S(Tstd) = sf`.
+    pub fn new_foundation(
+        eos: E,
+        cps: Polynomial<N>,
+        hf: AvailableEnergy,
+        sf: SpecificHeatCapacity,
+    ) -> Self {
         Self {
             eos,
             cps,
@@ -301,7 +332,8 @@ mod gh1362_tests {
         let cps = Polynomial::<3>::new([1000.0, 0.1, -2.0e-5]);
         let hf = AvailableEnergy::new::<joule_per_kilogram>(1.0e5);
         let tstd = ThermodynamicTemperature::new::<kelvin>(298.15);
-        let found = HPolynomialThermo::new(
+        // CHANGED 2026-12-18: `new` is the ESI form now; the Foundation form is named.
+        let found = HPolynomialThermo::new_foundation(
             eos,
             cps,
             hf,

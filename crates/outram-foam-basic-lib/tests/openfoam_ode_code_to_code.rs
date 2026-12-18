@@ -196,6 +196,10 @@ fn euler_default_max_steps_fails_like_upstream() {
 /// through `integrate_esi_v2506`; the older `integrate` forms the truncated step
 /// as `(x + dx).min(x_end) - x` and returns the post-truncation suggestion, and
 /// differs (Euler 0/5, RKF45 3/5, Rosenbrock23 0/5).
+///
+/// **CHANGED 2026-12-18** (maintainer: "ESI v2506, switch the defaults"):
+/// `integrate` now runs upstream's loop too, so the second block's final solve
+/// went from ~~0/5, 3/5, 0/5~~ to 5/5 for all three solvers.
 #[test]
 fn ode_vs_openfoam_pins() {
     let refs = reference();
@@ -206,9 +210,9 @@ fn ode_vs_openfoam_pins() {
         assert_eq!((c.identical, c.total), (60, 60), "{name}");
         assert_eq!((d.identical, d.total), (5, 5), "{name} esi final");
     }
-    for (name, expect) in [("Euler", 0usize), ("RKF45", 3), ("Rosenbrock23", 0)] {
+    for (name, expect) in [("Euler", 5usize), ("RKF45", 5), ("Rosenbrock23", 5)] {
         let (a, b, c, d) = run_solver(name, &refs, false);
         assert_eq!((a.identical, b.identical, c.identical), (15, 15, 60), "{name}");
-        assert_eq!((d.identical, d.total), (expect, 5), "{name} old final");
+        assert_eq!((d.identical, d.total), (expect, 5), "{name} default final");
     }
 }

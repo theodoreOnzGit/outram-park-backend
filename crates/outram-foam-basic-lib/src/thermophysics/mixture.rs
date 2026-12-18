@@ -231,9 +231,11 @@ mod tests {
         let cp = mm.cp(p, t).get::<joule_per_kilogram_kelvin>();
         assert!((cp - (0.25 * 1040.0 + 0.75 * 850.0)).abs() < 1e-9);
         assert!((mm.hc().get::<joule_per_kilogram>() - 0.75 * -9.0e6).abs() < 1e-6);
-        // the mixture gas constant uses the mixture W
+        // the mixture gas constant uses the mixture W. ~~CODATA 8314.462618153240~~
+        // CHANGED 2026-12-18: the default gas constant is ESI v2506's `1e3 NA k`.
         let r = mm.r().get::<joule_per_kilogram_kelvin>();
-        assert!((r - 8314.462618153240 / w).abs() / r < 1e-12);
+        let rr = 1.0e3 * crate::thermophysics::constants::R_UNIVERSAL_ESI_V2506;
+        assert!((r - rr / w).abs() / r < 1e-12);
         // 1/Pr mixes harmonically: kappa = Cp mu rPr with mixed mu and rPr
         let mu = mm.mu(p, t).get::<pascal_second>();
         assert!((mu - (0.25 * 1.8e-5 + 0.75 * 1.5e-5)).abs() < 1e-18);

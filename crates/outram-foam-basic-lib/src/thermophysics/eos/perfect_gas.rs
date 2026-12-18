@@ -40,10 +40,10 @@ pub struct PerfectGas {
 impl PerfectGas {
     /// Construct an ideal perfect-gas EOS from the species molar mass W `[kg/mol]`.
     pub fn new(mol_weight: MolarMass) -> Self {
-        Self { mol_weight, gas_constant: GasConstant::Codata2019 }
+        Self { mol_weight, gas_constant: GasConstant::default() }
     }
 
-    /// Select the universal gas constant (default [`GasConstant::Codata2019`];
+    /// Select the universal gas constant (default ~~[`GasConstant::Codata2019`]~~ [`GasConstant::EsiV2506`] since 2026-12-18;
     /// [`GasConstant::EsiV2506`] reproduces OpenFOAM-v2506 bit for bit).
     pub fn with_gas_constant(mut self, gas_constant: GasConstant) -> Self {
         self.gas_constant = gas_constant;
@@ -162,7 +162,8 @@ mod gh1362_tests {
 
     #[test]
     fn psi_is_one_over_rt_and_gas_constant_option_scales_r() {
-        let a = PerfectGas::new(MolarMass::new::<gram_per_mole>(28.96));
+        // CHANGED 2026-12-18: the default gas constant is ESI v2506's, so the CODATA base is named.
+        let a = PerfectGas::new(MolarMass::new::<gram_per_mole>(28.96)).with_gas_constant(GasConstant::Codata2019);
         let b = a.with_gas_constant(GasConstant::EsiV2506);
         let p = Pressure::new::<pascal>(1.0e5);
         let t = ThermodynamicTemperature::new::<kelvin>(300.0);

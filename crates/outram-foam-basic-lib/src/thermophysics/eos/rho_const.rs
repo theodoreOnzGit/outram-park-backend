@@ -41,10 +41,10 @@ impl RhoConst {
     /// Construct a constant-density EOS from molar mass W `[kg/mol]` and the fixed
     /// density ρ₀ `[kg/m³]` returned at every `(p, T)`.
     pub fn new(mol_weight: MolarMass, rho0: MassDensity) -> Self {
-        Self { mol_weight, rho0, gas_constant: GasConstant::Codata2019 }
+        Self { mol_weight, rho0, gas_constant: GasConstant::default() }
     }
 
-    /// Select the universal gas constant (default [`GasConstant::Codata2019`];
+    /// Select the universal gas constant (default ~~[`GasConstant::Codata2019`]~~ [`GasConstant::EsiV2506`] since 2026-12-18;
     /// [`GasConstant::EsiV2506`] reproduces OpenFOAM-v2506 bit for bit).
     pub fn with_gas_constant(mut self, gas_constant: GasConstant) -> Self {
         self.gas_constant = gas_constant;
@@ -157,7 +157,9 @@ mod gh1362_tests {
         let w = RhoConst::new(
             MolarMass::new::<gram_per_mole>(18.015),
             MassDensity::new::<kilogram_per_cubic_meter>(998.0),
-        );
+        )
+        // CHANGED 2026-12-18: the default gas constant is ESI v2506's, so the CODATA base is named.
+        .with_gas_constant(GasConstant::Codata2019);
         let p = Pressure::new::<pascal>(1.0e5);
         let t = ThermodynamicTemperature::new::<kelvin>(300.0);
         assert_eq!(w.z(p, t).get::<ratio>(), 0.0);

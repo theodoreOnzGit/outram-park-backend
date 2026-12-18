@@ -51,7 +51,28 @@ pub struct TabulatedTransport<T: ThermoModel> {
 impl<T: ThermoModel> TabulatedTransport<T> {
     /// `mu_table` = `(temperatures_K, viscosities_Pa_s)`.
     /// `kappa_table` = `(temperatures_K, conductivities_W_per_m_K)`.
+    ///
+    /// **CHANGED 2026-12-18** (maintainer: "ESI v2506, switch the defaults"):
+    /// the tables are evaluated as ESI v2506's `nonUniformTable` does
+    /// ([`TabulatedTransport::new_esi_v2506`]), extrapolating linearly outside
+    /// the table. ~~It clamped to the end value~~; that form is
+    /// [`TabulatedTransport::new_clamped`]. Upstream refuses a table with fewer
+    /// than 2 entries, and so does this.
     pub fn new(
+        thermo: T,
+        mu_table: (Vec<f64>, Vec<f64>),
+        kappa_table: (Vec<f64>, Vec<f64>),
+    ) -> Self {
+        let mu: Vec<(f64, f64)> = mu_table.0.into_iter().zip(mu_table.1).collect();
+        let kappa: Vec<(f64, f64)> = kappa_table.0.into_iter().zip(kappa_table.1).collect();
+        Self::new_esi_v2506(thermo, mu, kappa)
+    }
+
+    /// The port's original form, before 2026-12-18: the tables are read with
+    /// `interpolate_xy`, **clamped** to the end values outside them, where ESI
+    /// v2506 extrapolates (gh:#1362 row 4 measured 0 of 8 out-of-table points
+    /// equal). Same arguments as [`TabulatedTransport::new`].
+    pub fn new_clamped(
         thermo: T,
         mu_table: (Vec<f64>, Vec<f64>),
         kappa_table: (Vec<f64>, Vec<f64>),
@@ -68,7 +89,9 @@ impl<T: ThermoModel> TabulatedTransport<T> {
 
     /// ESI v2506 form (gh:#1362 row 4): `(T, value)` pairs evaluated by upstream's
     /// `nonUniformTable`, which **extrapolates linearly** outside the table
-    /// where [`TabulatedTransport::new`] clamps to the end value. Both are kept.
+    /// where [`TabulatedTransport::new_clamped`] clamps to the end value. Both
+    /// are kept; ~~[`TabulatedTransport::new`] clamps~~ since 2026-12-18
+    /// [`TabulatedTransport::new`] is this form.
     pub fn new_esi_v2506(
         thermo: T,
         mu_table: Vec<(f64, f64)>,
@@ -268,7 +291,8 @@ mod gh1362_tests {
             AvailableEnergy::new::<joule_per_kilogram>(0.0),
         );
         let pairs = vec![(200.0, 1.0e-5), (400.0, 2.0e-5), (800.0, 3.0e-5)];
-        let clamped = TabulatedTransport::new(
+        // CHANGED 2026-12-18: `new` is the ESI form now; the clamped form is named.
+        let clamped = TabulatedTransport::new_clamped(
             th.clone(),
             (vec![200.0, 400.0, 800.0], vec![1.0e-5, 2.0e-5, 3.0e-5]),
             (vec![200.0, 400.0, 800.0], vec![0.02, 0.03, 0.04]),

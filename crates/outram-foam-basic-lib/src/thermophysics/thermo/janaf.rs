@@ -71,13 +71,15 @@ impl<E: EquationOfState> JanafThermo<E> {
             tcommon,
             low,
             high,
-            clamp_t: true,
+            clamp_t: false,
         }
     }
 
     /// Whether `cp`, `ha` and `s` clamp `T` into `[tlow, thigh]` before
-    /// evaluating the polynomials. **Default `true`**, the port's original
-    /// behaviour. ESI v2506 does **not** clamp there (`janafThermoI.H`: `Cp`,
+    /// evaluating the polynomials. ~~**Default `true`**, the port's original
+    /// behaviour.~~ **CHANGED 2026-12-18** (maintainer: "ESI v2506, switch the
+    /// defaults"): **default `false`**, the ESI form; `with_temperature_clamp(true)`
+    /// is the port's original behaviour. ESI v2506 does **not** clamp there (`janafThermoI.H`: `Cp`,
     /// `Ha` and `S` evaluate `coeffs(T)` at the given `T`; `limit(T)` is only
     /// applied by the temperature inversions), so `with_temperature_clamp(false)`
     /// is the ESI form. gh:#1362 row 4 measured 12 of 20 out-of-range
@@ -406,7 +408,8 @@ mod gh1362_tests {
         let eos = PerfectGas::new(MolarMass::new::<gram_per_mole>(28.96));
         let r = eos.r().get::<joule_per_kilogram_kelvin>();
         let a = [3.5, 1.0e-4, 0.0, 0.0, 0.0, -1000.0, 3.0].map(|x: f64| x * r);
-        let clamped = JanafThermo::new(eos, 200.0, 1000.0, 600.0, a, a);
+        // CHANGED 2026-12-18: the default no longer clamps (ESI), so clamping is asked for.
+        let clamped = JanafThermo::new(eos, 200.0, 1000.0, 600.0, a, a).with_temperature_clamp(true);
         let free = clamped.clone().with_temperature_clamp(false);
         let p = Pressure::new::<pascal>(1.0e5);
         let t_hi = ThermodynamicTemperature::new::<kelvin>(2000.0);

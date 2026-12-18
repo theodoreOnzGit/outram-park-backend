@@ -264,7 +264,7 @@ impl OdeSolver {
 
     /// [`Self::integrate`] with OpenFOAM-v2506's `ODESolver::solve(xStart, xEnd, y,
     /// dxTry)` loop: bit-identical to ESI on `Test-ODE.C` (gh:#1362 row 6).
-    /// `integrate` is kept unchanged.
+    /// ~~`integrate` is kept unchanged.~~ **CHANGED 2026-12-18:** `integrate` now runs this same loop.
     ///
     /// # Errors
     ///

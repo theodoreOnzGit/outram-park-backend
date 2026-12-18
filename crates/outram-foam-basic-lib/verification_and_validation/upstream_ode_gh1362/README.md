@@ -53,11 +53,16 @@ three solvers in the port's `integrate_interval`:
 
 **Option added, existing form kept:** `OdeSolver::integrate_esi_v2506` (and the
 same method on `Euler`, `Rkf45`, `Rosenbrock23`), a line-for-line translation of
-the upstream loop. `integrate` is unchanged because its consumer
+the upstream loop. ~~`integrate` is unchanged because its consumer
 `outram-park-fork-offbeat` (`viscochab`) was not re-measured in this round (not
 run: resources); making the upstream loop the default is a maintainer decision,
 recorded on the issue as deferred, with the predicted movement: ulp-level on `y`,
-and a different returned `dxEst` after a truncated step.
+and a different returned `dxEst` after a truncated step.~~ **CHANGED 2026-12-18**
+(maintainer: "yes ESI v2506, switch the defaults and re-measure"): `integrate_interval`,
+and so `integrate` on every solver, now delegates to `integrate_interval_esi_v2506`; the
+old-loop column above (0/5, 3/5, 0/5) is now 5/5 for the default. A zero-length interval
+now makes one zero-length step, as upstream does, and backward integration works.
+`offbeat`'s re-measurement is recorded on gh:#1362.
 
 Upstream finding (not a port difference): upstream's Euler cannot reach
 `x = 2` at `relTol 1e-4` in the default 10000 steps (FatalError at

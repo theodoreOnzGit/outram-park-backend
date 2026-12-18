@@ -185,7 +185,7 @@ fn transports<T: ThermoModel + Clone>(
             k_t.iter().copied().zip(k_v.iter().copied()).collect(),
         )
     } else {
-        TabulatedTransport::new(th, (mu_t, mu_v), (k_t, k_v))
+        TabulatedTransport::new_clamped(th, (mu_t, mu_v), (k_t, k_v))
     };
     compare(results, su, &format!("{prefix}/tabulated"), &t, has_s);
 }
@@ -233,7 +233,7 @@ fn thermos<E: EquationOfState + Clone>(
             SpecificHeatCapacity::new::<joule_per_kilogram_kelvin>(0.0),
         )
     } else {
-        HPolynomialThermo::new(
+        HPolynomialThermo::new_foundation(
             eos.clone(),
             cps,
             hf,
@@ -495,4 +495,56 @@ fn thermo_vs_openfoam_pins() {
         }
     }
     assert!(bad.is_empty(), "not bit-identical: {bad:?}");
+}
+
+/// The defaults are ESI v2506 (CHANGED 2026-12-18, maintainer: "ESI v2506, switch the
+/// defaults"): the ordinary constructors give, bit for bit, what the explicit ESI forms
+/// give, so nobody has to know the ESI form exists to get it.
+#[test]
+fn ordinary_constructors_are_the_esi_forms() {
+    assert_eq!(GasConstant::default(), GasConstant::EsiV2506);
+    assert_eq!(PengRobinsonForm::default(), PengRobinsonForm::EsiV2506);
+    let w = MolarMass::new::<gram_per_mole>(28.96);
+    let p = Pressure::new::<pascal>(2.0e5);
+    let eos = PerfectGas::new(w);
+    let eos_esi = PerfectGas::new(w).with_gas_constant(GasConstant::EsiV2506);
+    let cps = Polynomial::<8>::new([1000.0, 0.1, -2.0e-5, 3.0e-9, 0.0, 0.0, 0.0, 0.0]);
+    let hf = AvailableEnergy::new::<joule_per_kilogram>(1.0e5);
+    let hp = HPolynomialThermo::new(eos, cps, hf, SpecificHeatCapacity::new::<joule_per_kilogram_kelvin>(200.0));
+    let hp_esi = HPolynomialThermo::new_esi_v2506(
+        eos_esi,
+        cps,
+        hf,
+        ThermodynamicTemperature::new::<kelvin>(298.15),
+        AvailableEnergy::new::<joule_per_kilogram>(0.0),
+        SpecificHeatCapacity::new::<joule_per_kilogram_kelvin>(0.0),
+    );
+    let (mu_t, mu_v) = (vec![200.0, 500.0, 1000.0, 2000.0], vec![1.0e-5, 2.4e-5, 4.0e-5, 6.5e-5]);
+    let (k_t, k_v) = (vec![200.0, 600.0, 1200.0, 2000.0], vec![0.02, 0.045, 0.08, 0.12]);
+    let tab = TabulatedTransport::new(hp.clone(), (mu_t.clone(), mu_v.clone()), (k_t.clone(), k_v.clone()));
+    let tab_esi = TabulatedTransport::new_esi_v2506(
+        hp_esi.clone(),
+        mu_t.iter().copied().zip(mu_v.iter().copied()).collect(),
+        k_t.iter().copied().zip(k_v.iter().copied()).collect(),
+    );
+    let r = eos.r().get::<joule_per_kilogram_kelvin>();
+    let c7 = [3.5, 1.0e-4, -5.0e-7, 2.4e-9, -1.4e-12, -1046.9, 2.9].map(|a: f64| a * r);
+    let jn = JanafThermo::new(eos, 200.0, 6000.0, 1000.0, c7, c7);
+    let jn_esi = JanafThermo::new(eos_esi, 200.0, 6000.0, 1000.0, c7, c7).with_temperature_clamp(false);
+    // 50 K and 9000 K lie outside both tables and the JANAF range.
+    for tk in [50.0, 300.0, 1500.0, 9000.0] {
+        let t = ThermodynamicTemperature::new::<kelvin>(tk);
+        let pairs = [
+            (eos.rho(p, t).value, eos_esi.rho(p, t).value),
+            (hp.ha(p, t).value, hp_esi.ha(p, t).value),
+            (hp.s(p, t).value, hp_esi.s(p, t).value),
+            (tab.mu(p, t).value, tab_esi.mu(p, t).value),
+            (tab.kappa(p, t).value, tab_esi.kappa(p, t).value),
+            (jn.cp(p, t).value, jn_esi.cp(p, t).value),
+            (jn.ha(p, t).value, jn_esi.ha(p, t).value),
+        ];
+        for (i, (a, b)) in pairs.iter().enumerate() {
+            assert_eq!(a.to_bits(), b.to_bits(), "quantity {i} at {tk} K: {a} vs {b}");
+        }
+    }
 }
