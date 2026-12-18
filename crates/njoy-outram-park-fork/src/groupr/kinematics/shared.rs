@@ -19,30 +19,14 @@ pub(crate) const SMALL: f64 = 1.0e-10;
 /// NJOY's `tiny = 1.e-4`, used to size the `f6cm` step floor `eps = tiny/elmax`.
 pub(crate) const TINY: f64 = 1.0e-4;
 
-/// Legendre polynomials `P_0(x) .. P_np(x)` by upward recursion.
+/// Legendre polynomials `P_0(x) .. P_np(x)` by upward recursion: NJOY's
+/// `legndr` (`mathm.f90`), `p[l] = P_l(x)` for `l = 0 ..= np`.
 ///
-/// Faithful port of `legndr` (`mathm.f90`): returns a vector `p` of length
-/// `np + 1` with `p[l] = P_l(x)` for `l = 0 ..= np`. `x` is a direction cosine
-/// in `[-1, 1]` (dimensionless); the polynomials are dimensionless.
-///
-/// Uses the same three-term recurrence NJOY uses,
-/// `P_{i+1} = ((2i+1) x P_i - i P_{i-1}) / (i+1)`, written in NJOY's
-/// difference form to match its round-off behaviour bit-for-bit.
+/// **MOVED 2026-12-18 to `petir::njoy::mathm::legndr`** (maintainer: "move
+/// legndr into petir njoy too"), the same code; this calls it, so every
+/// caller here is unchanged.
 pub fn legndr(x: f64, np: usize) -> Vec<f64> {
-    let mut p = vec![0.0_f64; np + 1];
-    p[0] = 1.0;
-    if np >= 1 {
-        p[1] = x;
-    }
-    if np < 2 {
-        return p;
-    }
-    for i in 1..=(np - 1) {
-        let g = x * p[i];
-        let h = g - p[i - 1];
-        p[i + 1] = h + g - h / ((i + 1) as f64);
-    }
-    p
+    petir::njoy::mathm::legndr(x, np)
 }
 
 /// Lab secondary energy for a two-body-like CM→lab emission \[eV\].

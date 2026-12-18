@@ -962,7 +962,8 @@ DERIVED WORK -- NJOY2016 (src/njoy/, 2026-12-18)
 ------------------------------------------------
 
 src/njoy/mathm.rs is a translation of NJOY2016 `src/mathm.f90` (`erfc`,
-SLATEC `derfc`, l.447-634; `csevl` l.705-742; `initds` l.1121-1150), git
+SLATEC `derfc`, l.447-634; `csevl` l.705-742; `initds` l.1121-1150;
+`legndr`), git
 commit ac5adf5f33d893e42f2eed7fb286b0d51c7580da, moved here unchanged from
 njoy-outram-park-fork (maintainer direction 2026-12-18).
 

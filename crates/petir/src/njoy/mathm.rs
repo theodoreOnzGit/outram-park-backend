@@ -1,7 +1,8 @@
 // Ported from NJOY2016 `src/mathm.f90`
 // (git commit ac5adf5f33d893e42f2eed7fb286b0d51c7580da):
 //   - `erfc` l.447-634 (SLATEC `derfc`), `csevl` l.705-742,
-//     `initds` l.1121-1150.
+//     `initds` l.1121-1150;
+//   - `legndr` (moved 2026-12-18 from `groupr/kinematics/shared.rs`).
 // Moved verbatim from `njoy-outram-park-fork/src/broadr/joint.rs` on
 // 2026-12-18 (maintainer: "njoy math can live as njoy mod in petir"); only
 // visibility changed and the first-call constants became a value.
@@ -11,13 +12,16 @@
 // LICENSE.njoy and NOTICE in this crate.
 
 //! NJOY2016's `mathm.f90` special functions: SLATEC `derfc` with its
-//! Chebyshev helpers `csevl` and `initds`.
+//! Chebyshev helpers `csevl` and `initds`, and the Legendre recursion
+//! `legndr`.
 //!
 //! Kept separate from [`crate::specfunc::erf`] (fdlibm) on purpose: NJOY's
 //! BROADR, GROUPR and ACER call this routine, and code-to-code identity with
 //! NJOY2016 needs its exact arithmetic.
 
 use crate::mathf::RealMath;
+use alloc::vec;
+use alloc::vec::Vec;
 // `sqrt` is `Real::sqrt` (libm, correctly rounded like the std `sqrt` the
 // pre-move code called, so the same bits; every argument here is positive and
 // finite). UFCS per gh:#1001; the `allow` is this crate's standard form.
@@ -277,6 +281,35 @@ pub fn erfc(x: f64) -> f64 {
     erfc_with(x, &ErfcConsts::compute())
 }
 
+/// Legendre polynomials `P_0(x) .. P_np(x)` by upward recursion.
+///
+/// Faithful port of `legndr` (`mathm.f90`): returns a vector `p` of length
+/// `np + 1` with `p[l] = P_l(x)` for `l = 0 ..= np`. `x` is a direction cosine
+/// in `[-1, 1]` (dimensionless); the polynomials are dimensionless.
+///
+/// Uses the same three-term recurrence NJOY uses,
+/// `P_{i+1} = ((2i+1) x P_i - i P_{i-1}) / (i+1)`, written in NJOY's
+/// difference form to match its round-off behaviour bit-for-bit. Moved
+/// 2026-12-18 from `njoy-outram-park-fork`'s
+/// `groupr::kinematics::shared::legndr`, which now calls this.
+#[must_use]
+pub fn legndr(x: f64, np: usize) -> Vec<f64> {
+    let mut p = vec![0.0_f64; np + 1];
+    p[0] = 1.0;
+    if np >= 1 {
+        p[1] = x;
+    }
+    if np < 2 {
+        return p;
+    }
+    for i in 1..=(np - 1) {
+        let g = x * p[i];
+        let h = g - p[i - 1];
+        p[i + 1] = h + g - h / ((i + 1) as f64);
+    }
+    p
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -306,5 +339,27 @@ mod tests {
         assert!(c.nterfc <= ERFCCS.len() && c.nterc2 <= ERC2CS.len(), "{c:?}");
         assert!(c.xmax > 26.0 && c.xmax < 27.5, "{c:?}");
         assert_eq!(c, ErfcConsts::compute());
+    }
+
+    /// `legndr` against the closed forms `P_2 = (3x^2 - 1)/2`,
+    /// `P_3 = (5x^3 - 3x)/2`, `P_4 = (35x^4 - 30x^2 + 3)/8`, and the
+    /// short cases `np = 0, 1`.
+    #[test]
+    fn legndr_matches_closed_forms() {
+        assert_eq!(legndr(0.7, 0), vec![1.0]);
+        assert_eq!(legndr(0.7, 1), vec![1.0, 0.7]);
+        for &x in &[-1.0, -0.6, 0.0, 0.3, 0.95, 1.0] {
+            let p = legndr(x, 4);
+            let want = [
+                1.0,
+                x,
+                0.5 * (3.0 * x * x - 1.0),
+                0.5 * (5.0 * x * x * x - 3.0 * x),
+                (35.0 * x * x * x * x - 30.0 * x * x + 3.0) / 8.0,
+            ];
+            for (l, (&a, &b)) in p.iter().zip(want.iter()).enumerate() {
+                assert!((a - b).abs() < 1e-14, "x = {x}, l = {l}: {a} vs {b}");
+            }
+        }
     }
 }

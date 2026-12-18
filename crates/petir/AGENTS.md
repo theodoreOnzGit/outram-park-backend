@@ -518,9 +518,12 @@ as a source.
 - **The first-call constants are a value** (`ErfcConsts::compute`) because
   PETIR has no once-cell; njoy caches them. `sqrt` became `Real::sqrt`
   (correctly rounded, the same bits). Nothing else changed: keep it that way.
-- NJOY's other `mathm.f90` routine in njoy (`legndr`,
-  `groupr::kinematics::shared`) has not moved; move it the same way when a
-  second crate needs it.
+- ~~NJOY's other `mathm.f90` routine in njoy (`legndr`,
+  `groupr::kinematics::shared`) has not moved~~ **CHANGED 2026-12-18
+  (maintainer: "move legndr into petir njoy too"):** `legndr` is here too;
+  njoy's `groupr::kinematics::shared::legndr` calls it. GROUPR's
+  `matrix.rs` keeps its own textbook-form `legendre` (different rounding;
+  not switched, unmeasured).
 
 ### The three lineages, and saying which one you are in
 

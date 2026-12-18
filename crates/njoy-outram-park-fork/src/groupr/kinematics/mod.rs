@@ -28,7 +28,7 @@
 //!
 //! | Fortran routine | lines | Rust item | Status |
 //! |---|---|---|---|
-//! | `legndr`  | `mathm.f90` | [`legndr`] | **DONE** (helper) |
+//! | `legndr`  | `mathm.f90` | [`legndr`] (calls `petir::njoy::mathm::legndr` since 2026-12-18) | **DONE** (helper) |
 //! | `bach`    | 8812–8932 | [`bach`] | **DONE** |
 //! | `f6ddx`   | 8520–8717 | `cm::Cm6Emission::f6ddx` | **DONE** for `lang=1,2` continuum; `lang=0` (phase space) and `lang>=11` (tabulated) → `NotPorted` |
 //! | `f6dis`   | 8719–8810 | `cm::Cm6Emission::f6dis` | **DONE** for `lang=1,2` — see its doc for a literal upstream indexing quirk this reproduces |

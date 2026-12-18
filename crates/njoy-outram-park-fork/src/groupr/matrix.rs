@@ -115,8 +115,13 @@ pub fn elastic_alpha(awr: f64) -> f64 {
 }
 
 /// Legendre polynomials `P_0(x) … P_lmax(x)` by the standard recurrence
-/// `(l+1) P_{l+1} = (2l+1) x P_l - l P_{l-1}` — the port of `legndr`
-/// (`mathm`, called at `getdis:9522,9554`).
+/// `(l+1) P_{l+1} = (2l+1) x P_l - l P_{l-1}`, ~~the port of `legndr`
+/// (`mathm`, called at `getdis:9522,9554`)~~ **CORRECTED 2026-12-18:** the
+/// same polynomials as `legndr` (which `getdis:9522,9554` calls), but not
+/// its arithmetic: `legndr` (`petir::njoy::mathm::legndr`) uses NJOY's
+/// difference form `h + g - h/(i+1)`, so the two can differ in the last
+/// bits. Switching this to `legndr` would move GROUPR matrix values by
+/// round-off and has not been measured.
 ///
 /// Returns a vector of length `lmax + 1`. `x` is a cosine in `[-1, 1]`.
 fn legendre(x: f64, lmax: usize) -> Vec<f64> {

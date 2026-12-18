@@ -8,6 +8,6 @@
 //!
 //! | NJOY2016 | PETIR |
 //! |---|---|
-//! | `mathm.f90` `erfc` (SLATEC `derfc`), `csevl`, `initds` | [`mathm`] |
+//! | `mathm.f90` `erfc` (SLATEC `derfc`), `csevl`, `initds`, `legndr` | [`mathm`] |
 
 pub mod mathm;
