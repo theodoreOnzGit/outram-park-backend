@@ -2724,13 +2724,22 @@ impl MindmapState {
         let mut done = false;
         let mut open_paper = open_paper;
         let mut run = |me: &mut Self, path: &str, kind: EntityKind, op: ConceptOp| {
+            let is_delete = matches!(op, ConceptOp::Delete);
             let planned = plan_with_session(root, index, path, kind, &op, open_paper.as_deref());
             match planned.and_then(|p| apply_with_session(&p, open_paper.as_deref_mut()).map(|()| p)) {
                 Ok(p) => {
                     me.message = p.summary();
                     // Standing on a concept that has moved or gone would
                     // leave an empty star with no way back.
-                    if me.current.as_ref().is_some_and(|c| c.path == path) {
+                    // ~~Both went to the top level.~~ CHANGED 2026-12-18
+                    // (maintainer: "when i'm deleting the main node, i should
+                    // go one level above, not to home"): a delete lands one
+                    // level above the deleted concept.
+                    if is_delete {
+                        if let Some(target) = level_after_delete(me.current.as_ref(), path) {
+                            me.set_current(target);
+                        }
+                    } else if me.current.as_ref().is_some_and(|c| c.path == path) {
                         me.set_current(None);
                     }
                     done = true;
@@ -3224,11 +3233,62 @@ impl MindmapState {
     }
 }
 
+/// Where the map should stand after the concept at `deleted` is deleted,
+/// when it was standing on it or inside it: one level above the deleted
+/// concept (`Some(None)` is the top level). `None` when the current concept
+/// is unaffected and the map stays where it is.
+///
+/// Walks up from the current concept with [`crate::runtime_graph::parent_of`],
+/// the same step as the "up one level" card, until it leaves the deleted
+/// subtree.
+fn level_after_delete(
+    current: Option<&crate::node_id::NodeId>,
+    deleted: &str,
+) -> Option<Option<crate::node_id::NodeId>> {
+    let inside = |p: &str| p == deleted || p.starts_with(&format!("{deleted}/"));
+    let mut at = current?.clone();
+    if !inside(&at.path) {
+        return None;
+    }
+    loop {
+        match crate::runtime_graph::parent_of(&at) {
+            Some(up) if inside(&up.path) => at = up,
+            other => return Some(other),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::entity::{Access, CiteKey};
     use crate::root::RootConfig;
+
+    /// Maintainer, 2026-12-18: "when i'm deleting the main node, i should go
+    /// one level above, not to home". Standing on the deleted concept, or
+    /// inside it, lands one level above it; a level-1 concept lands on the
+    /// top level; standing elsewhere does not move.
+    #[test]
+    fn deleting_the_concept_you_stand_on_goes_one_level_above_it() {
+        use crate::node_id::{Namespace, NodeId};
+        let at = |p: &str| NodeId::concept(Namespace::Library, p);
+        // On it: its parent.
+        assert_eq!(
+            level_after_delete(Some(&at("my-topic/sub/leaf")), "my-topic/sub/leaf"),
+            Some(Some(at("my-topic/sub")))
+        );
+        // Inside it: the deleted concept's parent, not the gone one.
+        assert_eq!(
+            level_after_delete(Some(&at("my-topic/sub/leaf")), "my-topic/sub"),
+            Some(Some(at("my-topic")))
+        );
+        // A level-1 concept: the top level.
+        assert_eq!(level_after_delete(Some(&at("my-topic")), "my-topic"), Some(None));
+        // Elsewhere, or a sibling sharing a prefix: stay.
+        assert_eq!(level_after_delete(Some(&at("other/sub")), "my-topic"), None);
+        assert_eq!(level_after_delete(Some(&at("my-topic-2")), "my-topic"), None);
+        assert_eq!(level_after_delete(None, "my-topic"), None);
+    }
 
     fn make_root() -> (tempfile::TempDir, KovanRoot) {
         let dir = tempfile::tempdir().unwrap();
