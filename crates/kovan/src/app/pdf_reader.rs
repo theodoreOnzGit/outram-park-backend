@@ -184,6 +184,7 @@ use super::theme;
 use super::kvim_editor::{
     CompletionSource, {EditorSignal, KvimEditorState},
 };
+mod ideate;
 mod parts;
 mod relation_choice;
 
@@ -374,46 +375,75 @@ fn important_for_ui(
     editor: &mut AnnotateEditor,
     root_index: Option<(&KovanRoot, &KnowledgeIndex)>,
 ) -> Option<Result<(String, String), String>> {
-    let mut created = None;
     ui.label(theme::prominent("This is important for…"));
-    match editor.important_for.clone() {
+    concept_finder_ui(
+        ui,
+        "annotate-important",
+        &mut editor.important_query,
+        &mut editor.important_for,
+        &mut editor.important_kind,
+        root_index,
+        "a concept, paper or artifact (optional)",
+    )
+}
+
+/// The fuzzy finder with **Create concept** and the grouped relation
+/// dropdown, shared by the annotation form's "This is important for…" and
+/// Ideate's "Connect to…" (#2104): `query_text` is the search, `picked` the
+/// node chosen `(node, label)`, `kind` the relation (no default; removing
+/// the pick clears it). Returns a concept created this frame, `(node,
+/// label)`, or why it could not be; the caller picks it.
+///
+/// GUI drawing code, exempt from the reaching-test rule; the pick, the
+/// link and the concept it writes are tested through its two callers.
+fn concept_finder_ui(
+    ui: &mut egui::Ui,
+    kind_id: &str,
+    query_text: &mut String,
+    picked: &mut Option<(String, String)>,
+    kind: &mut Option<RelationKind>,
+    root_index: Option<(&KovanRoot, &KnowledgeIndex)>,
+    hint: &str,
+) -> Option<Result<(String, String), String>> {
+    let mut created = None;
+    match picked.clone() {
         Some((_, label)) => {
             ui.add(egui::Label::new(egui::RichText::new(&label).strong().size(theme::type_scale::BODY)).wrap());
             // A combo box does not wrap: the relation has its own line.
             ui.horizontal_wrapped(|ui| {
                 ui.label("as");
-                if let Some(k) = relation_choice::grouped_kind_choice_ui(ui, "annotate-important", editor.important_kind) {
-                    editor.important_kind = Some(k);
+                if let Some(k) = relation_choice::grouped_kind_choice_ui(ui, kind_id, *kind) {
+                    *kind = Some(k);
                 }
-                if theme::icon_button(ui, theme::Icon::Remove, "Leave this annotation unlinked").clicked() {
-                    editor.important_for = None;
-                    editor.important_kind = None;
+                if theme::icon_button(ui, theme::Icon::Remove, "Clear this choice").clicked() {
+                    *picked = None;
+                    *kind = None;
                 }
             });
         }
         None => {
             let Some((root, index)) = root_index else {
-                ui.weak("Open a Kovan folder to link this annotation; it can stay unlinked.");
+                ui.weak("Open a Kovan folder to link this; it can stay unlinked.");
                 return None;
             };
             ui.add(
-                egui::TextEdit::singleline(&mut editor.important_query)
-                    .hint_text("a concept, paper or artifact (optional)")
+                egui::TextEdit::singleline(query_text)
+                    .hint_text(hint)
                     .font(egui::FontId::proportional(theme::type_scale::BODY))
                     .desired_width(f32::INFINITY),
             );
-            let query = editor.important_query.trim().to_string();
+            let query = query_text.trim().to_string();
             if !query.is_empty() {
                 let candidates = relation_choice::shortlist(library_candidates(root, index, &query, &[]), &query);
                 for c in candidates.iter().take(6) {
                     let text = format!("{} — {}", c.candidate.label, c.candidate.detail);
                     if ui.add(egui::Button::new(egui::RichText::new(text).size(theme::type_scale::BODY)).wrap()).clicked() {
-                        editor.important_for = Some((c.node.clone(), c.candidate.label.clone()));
+                        *picked = Some((c.node.clone(), c.candidate.label.clone()));
                     }
                 }
                 if ui
                     .add(theme::button(format!("Create concept \u{201c}{query}\u{201d}")))
-                    .on_hover_text("Add a new concept to your Concept Map and link this annotation to it, without leaving the reader")
+                    .on_hover_text("Add a new concept to your Concept Map and pick it, without leaving the reader")
                     .clicked()
                 {
                     created = Some(create_concept(root, index, &query));
@@ -1095,6 +1125,56 @@ pub(super) fn connection_go_to(other: &str) -> Option<ConnectionGoTo> {
 /// A connection's other end as a reader names it: a concept by its name,
 /// a paper by its citekey, an annotation by its paper and id; anything else
 /// as stored. The stored id stays in the row's tooltip.
+/// What a connection row asked for this frame.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) enum ConnectionRowAction {
+    None,
+    /// A different kind was chosen in the dropdown.
+    Kind(RelationKind),
+    /// **Go to** the other end.
+    GoTo(ConnectionGoTo),
+    /// **Delete** was pressed; the row's label, for the confirmation.
+    Delete(String),
+}
+
+/// One connection of `node` as a row: the grouped kind dropdown (#2094;
+/// only a different choice is reported), **Go to** when the other end can
+/// be opened (2026-12-17), **Delete**, then the other end's label, which
+/// wraps in the width left. Shared by the Connections window and Ideate
+/// (#2104); the caller does the writes.
+///
+/// GUI drawing code, exempt from the reaching-test rule; drawn by
+/// `the_connection_windows_fit_a_narrow_screen_with_long_text` and the
+/// Ideate window test.
+pub(super) fn connection_row_ui(
+    ui: &mut egui::Ui,
+    index: &KnowledgeIndex,
+    node: &str,
+    rel: &relation::UserRelation,
+) -> ConnectionRowAction {
+    let mut action = ConnectionRowAction::None;
+    ui.horizontal(|ui| {
+        let (arrow, other) = relation_other_end(rel, node);
+        let chosen = relation_choice::grouped_kind_menu_ui(ui, &rel.id, rel.kind);
+        if let Some(kind) = relation_choice::kind_change(rel.kind, chosen) {
+            action = ConnectionRowAction::Kind(kind);
+        }
+        if let Some(dest) = connection_go_to(other) {
+            if ui.add(theme::button("Go to")).on_hover_text(format!("Open {other}")).clicked() {
+                action = ConnectionRowAction::GoTo(dest);
+            }
+        }
+        let label = format!("{arrow} {}", connection_label(index, other));
+        if ui.add(theme::button("Delete")).clicked() {
+            action = ConnectionRowAction::Delete(label.clone());
+        }
+        // After the buttons, so it wraps in the width left and never
+        // widens the window.
+        ui.add(egui::Label::new(label).wrap()).on_hover_text(other);
+    });
+    action
+}
+
 pub(super) fn connection_label(index: &KnowledgeIndex, other: &str) -> String {
     match connection_go_to(other) {
         Some(ConnectionGoTo::Concept(id)) => {
@@ -1189,6 +1269,12 @@ pub struct PdfReaderState {
     /// A connection's **Go to** was pressed: the other end, for the app to
     /// travel to ([`Self::take_go_to`]).
     go_to: Option<ConnectionGoTo>,
+    /// The Ideate window (#2104).
+    ideate: ideate::IdeateState,
+    /// A write changed the library's concepts (Ideate's create, rename or
+    /// delete); the app takes it with [`Self::take_knowledge_changed`] and
+    /// rebuilds its index.
+    knowledge_changed: bool,
     path: String,
     source: ReaderSource,
     /// The page currently in view on the continuous canvas — the top page
@@ -3261,6 +3347,12 @@ impl PdfReaderState {
         self.go_to = Some(dest);
     }
 
+    /// Whether an Ideate write changed the library's concepts since the
+    /// last call; clears it (#2104).
+    pub(super) fn take_knowledge_changed(&mut self) -> bool {
+        std::mem::take(&mut self.knowledge_changed)
+    }
+
     /// The node a connection's **Go to** asked for since the last call;
     /// clears it.
     pub(super) fn take_go_to(&mut self) -> Option<ConnectionGoTo> {
@@ -3340,6 +3432,15 @@ impl PdfReaderState {
                 if let Some(citekey) = sortable {
                     on_sort_clicked(citekey);
                 }
+            }
+            // #2104: the prominent Ideate action, for the paper open here.
+            let ideate = theme::primary_button(ui, "\u{1F4A1} Ideate");
+            if ui
+                .add(ideate)
+                .on_hover_text("Create concepts and manage this paper's connections, without leaving the reader")
+                .clicked()
+            {
+                self.toggle_ideate();
             }
             ui.label(if self.path.is_empty() {
                 "nothing open"
@@ -4453,6 +4554,7 @@ impl PdfReaderState {
             self.save_then_connect(target, active_paper.as_deref_mut(), context_editor);
         }
         self.connection_popup_ui(ui.ctx(), root_index, active_paper.as_deref_mut());
+        self.ideate_ui(ui.ctx(), root_index, active_paper.as_deref_mut());
         if std::mem::take(&mut self.session_reloaded) {
             if let Some(session) = active_paper.as_deref() {
                 if !context_editor.is_modified() {
@@ -4867,13 +4969,9 @@ impl PdfReaderState {
                                 ui.label("no connections");
                             }
                             for rel in &conns {
-                                ui.horizontal(|ui| {
-                                    let (arrow, other) = relation_other_end(rel, &node);
-                                    // #2094: a grouped dropdown; only a
-                                    // different choice writes, once.
-                                    let chosen =
-                                        relation_choice::grouped_kind_menu_ui(ui, &rel.id, rel.kind);
-                                    if let Some(kind) = relation_choice::kind_change(rel.kind, chosen) {
+                                match connection_row_ui(ui, index, &node, rel) {
+                                    ConnectionRowAction::None => {}
+                                    ConnectionRowAction::Kind(kind) => {
                                         let message = match relation::edit_connection_with_session(
                                             root,
                                             active_paper.as_deref_mut(),
@@ -4889,25 +4987,14 @@ impl PdfReaderState {
                                         }
                                         self.session_reloaded = true;
                                     }
-                                    // Go to the other end (2026-12-17).
-                                    if let Some(dest) = connection_go_to(other) {
-                                        if ui
-                                            .add(theme::button("Go to"))
-                                            .on_hover_text(format!("Open {other}"))
-                                            .clicked()
-                                        {
-                                            self.go_to = Some(dest);
-                                            close = true;
-                                        }
+                                    ConnectionRowAction::GoTo(dest) => {
+                                        self.go_to = Some(dest);
+                                        close = true;
                                     }
-                                    let label = format!("{arrow} {}", connection_label(index, other));
-                                    if ui.add(theme::button("Delete")).clicked() {
-                                        ask_delete = Some((rel.id.clone(), label.clone()));
+                                    ConnectionRowAction::Delete(label) => {
+                                        ask_delete = Some((rel.id.clone(), label));
                                     }
-                                    // After the buttons, so it wraps in the
-                                    // width left and never widens the window.
-                                    ui.add(egui::Label::new(label).wrap()).on_hover_text(other);
-                                });
+                                }
                             }
                             });
                         if !self.connection_message.is_empty() {

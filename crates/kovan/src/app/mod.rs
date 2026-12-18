@@ -809,9 +809,17 @@ impl DigitiseApp {
 
     /// A connection's **Go to** in the PDF reader (2026-12-17): travel to
     /// the other end by the routes Craft Report's links use, so the
-    /// reader's history keeps the way back.
+    /// reader's history keeps the way back. Also rebuilds the index when
+    /// the reader's Ideate window changed the concepts (#2104).
     fn take_reader_go_to(&mut self) {
         use pdf_reader::ConnectionGoTo;
+        // Ideate (#2104) created, renamed or deleted a concept: the views
+        // draw from the index, so rebuild it.
+        if self.pdf_reader.take_knowledge_changed() {
+            if let Some(root) = self.home.root().cloned() {
+                self.refresh_knowledge(&root);
+            }
+        }
         match self.pdf_reader.take_go_to() {
             Some(ConnectionGoTo::Concept(id)) => {
                 self.apply_location(nav::AppLocation { view: View::Mindmap, concept: Some(id), paper: None });

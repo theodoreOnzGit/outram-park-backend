@@ -23,7 +23,11 @@ pub enum ConceptOp {
     /// Move it under `new_parent` (`""` for the top of its tree), keeping
     /// its slug.
     Move { new_parent: String },
-    /// Delete it and its subtree, dropping every reference to any of them.
+    /// Delete it and its subtree, ~~dropping every reference to any of
+    /// them~~ **CORRECTED 2026-12-18 (gh:#2146):** dropping its paths from
+    /// classifications. A relation with an endpoint in the subtree is kept,
+    /// still naming the deleted path; whether to drop it awaits the
+    /// maintainer.
     Delete,
 }
 
@@ -228,7 +232,9 @@ where
                             changed = true;
                         }
                         // A relation with a deleted endpoint is dangling;
-                        // the caller drops the whole relation artifact.
+                        // ~~the caller drops the whole relation artifact.~~
+                        // CORRECTED 2026-12-18 (gh:#2146): no caller does;
+                        // the relation is kept, its `modified` bumped.
                         PathChange::Remove => changed = true,
                     }
                 }
