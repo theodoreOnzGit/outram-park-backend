@@ -1,3 +1,14 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Ong Kay Chen Theodore, National University of Singapore
+//
+// This file is part of Outram Park (outram-park-backend).
+//
+// MOVED 2026-12-18 (gh:#2086) from `crates/tampines-steam-tables/tests/common/`,
+// where it was kept in two identical copies (the other in
+// `crates/tampines/tests/common/`). The arithmetic is unchanged; only the
+// `expect` calls became explicit `match`es and `std` paths became `core`/`alloc`
+// for the no_std build. Its own provenance header follows unchanged.
+//
 //! Semi-analytical solution of the HEM water double rarefaction ("expansion
 //! tube"), plan 03 §4.2 (gh #896).
 //!
@@ -38,6 +49,10 @@
 //! Plohr 1989; Müller & Voss 2006; Saurel, Petitpas & Abgrall 2008) are
 //! **not verified**: none is in the kovan corpus and none was read for this
 //! work, so none is cited as support here.
+
+#[cfg(not(any(feature = "std", test)))]
+#[allow(unused_imports)]
+use crate::nostd_prelude::*;
 
 use petir::integration::qags;
 use petir::roots::{BracketingMethod, BracketingSolver};
@@ -102,9 +117,12 @@ fn inv_rho_c(p: f64, s0: f64) -> f64 {
 /// round-off (`qags` reports `RoundOff` at `1e-10`), because the integrand comes
 /// from IF97 backward `(p,s)` correlations, consistent to about `1e-6`.
 pub fn riemann_integral(a: f64, b: f64, s0: f64) -> f64 {
-    qags(|p| inv_rho_c(p, s0), a, b, 0.0, 1e-7, 1000)
-        .expect("qags on the isentrope")
-        .value
+    match qags(|p| inv_rho_c(p, s0), a, b, 0.0, 1e-7, 1000) {
+        Ok(r) => r.value,
+        // A reference that cannot integrate its own isentrope has no answer
+        // to give; the V&V test using it must stop, not compare against 0.
+        Err(e) => panic!("qags on the isentrope: {e:?}"),
+    }
 }
 
 /// Solve the problem for `(p0, T0, u0)`; `p0` in Pa, `T0` in K, `u0` in m/s.
@@ -149,10 +167,16 @@ pub fn solve(p0: f64, t0: f64, u0: f64) -> DoubleRarefaction {
     );
     // p* < p_b with u(p*) = 0.
     let f = |p: f64| riemann_integral(p, p_bubble, s0) + u_bubble;
-    let p_star = BracketingSolver::new(BracketingMethod::Brent, f, 1.0e3, lo)
-        .expect("p* bracket")
-        .solve(0.0, 1e-10, 200)
-        .expect("p*");
+    // Either failure means the reference has no centre state; the V&V
+    // test using it must stop rather than compare against a made-up one.
+    let mut solver = match BracketingSolver::new(BracketingMethod::Brent, f, 1.0e3, lo) {
+        Ok(s) => s,
+        Err(e) => panic!("p* bracket: {e:?}"),
+    };
+    let p_star = match solver.solve(0.0, 1e-10, 200) {
+        Ok(p) => p,
+        Err(e) => panic!("p*: {e:?}"),
+    };
     let (rho_star, c_star) = rho_c(p_star, s0);
     let c0 = rho_c(p0, s0).1;
     let c_lb = rho_c(p_bubble, s0).1;

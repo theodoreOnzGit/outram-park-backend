@@ -74,11 +74,9 @@
 //! 0.4–10 % of FV; wall time at FV-400 accuracy 0.036 s against FV's 0.042 s
 //! on the same run.
 
-mod common;
-
-use common::edwards_case::*;
-use common::hem_rarefaction;
-use common::toro_exact::{exact_state, right_shock_speed, star_pressure, star_velocity, GasState};
+use tampines::verification::edwards_case::*;
+use tampines::verification::hem_rarefaction;
+use tampines::verification::toro_exact::{exact_state, right_shock_speed, star_pressure, star_velocity, GasState};
 use petir::mathf::RealMath;
 use std::time::Instant;
 use tampines::fem1d::{Discretisation, Pipe1d, Pipe1dNumerics, Stabilisation};
@@ -325,7 +323,7 @@ fn time_at(results: &[SodResult], target: f64) -> (f64, bool) {
 /// **Sod on FV and the three FEM stabilisations, 100–1600 cells.**
 ///
 /// Methodology: see `run_sod`; exact solution Toro (2009) ch. 4 (the copied
-/// `common::toro_exact`), evaluated at each method's own solution points.
+/// `tampines::verification::toro_exact`), evaluated at each method's own solution points.
 /// Measures: `L1(ρ) = ∫|ρ − ρ_exact| dx` with each method's own quadrature
 /// (cell widths for FV, trapezoid for FEM nodes); observed order between
 /// successive meshes; shock and contact widths (10–90 % points); over- and
@@ -399,7 +397,7 @@ const DR_U0: f64 = 5.0;
 /// 1 m, 100 cells, transmissive, IF97, to 20 ms, frictionless on both).
 ///
 /// Measures, against the semi-analytical solution (copied
-/// `common::hem_rarefaction`): plateau (`0.30 ≤ |x| ≤ 0.45 m`) mean `p`
+/// `tampines::verification::hem_rarefaction`): plateau (`0.30 ≤ |x| ≤ 0.45 m`) mean `p`
 /// and `|u|`, centre (`|x| ≤ 0.10 m`) mean `p` and `ρ`, against the existing
 /// gates (1 %, 5 %, `0.25(p_b − p*)`, 5 %); L1 of `p` over the pipe;
 /// conservation; wall time. A failed FEM run is recorded, not asserted.

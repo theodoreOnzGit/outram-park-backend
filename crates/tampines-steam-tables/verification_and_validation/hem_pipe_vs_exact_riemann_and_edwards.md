@@ -44,7 +44,9 @@ hidden.
 - t = 0.2·t0 = 6.32456e-3 s.
 
 The exact solution is Toro (2009) ch. 4. Its code is copied verbatim from
-appbuilder into `tests/common/toro_exact.rs`; no dependency was added. It is
+appbuilder into ~~`tests/common/toro_exact.rs`; no dependency was added~~
+`tests/common/toro_exact.rs`, **moved 2026-12-18 (gh:#2086)** to
+`tampines::verification::toro_exact`, reached by a dev-dependency on `tampines`. It is
 evaluated at all 100 cell centres. Norms are relative to the field peak
 (1 kg/m³, 293.3 m/s, 1e5 Pa), as in appbuilder's `RESULTS.md`.
 
@@ -179,7 +181,8 @@ identity checks beside it all passed.
 - Subcooled water at 5 MPa, 450 K; u = ∓5 m/s either side of the centre.
 - Exact HEM solution: the Riemann invariant u(p) = −u0 + ∫_p^{p0} dp/(ρc) along
   the isentrope s0, with the **equilibrium** c, and u(p*) = 0 by symmetry.
-- Construction (`tests/common/hem_rarefaction.rs`):
+- Construction (~~`tests/common/hem_rarefaction.rs`~~ `tampines::verification::hem_rarefaction`
+  since 2026-12-18, gh:#2086):
   - the bubble pressure, found by bisection on the IF97 flash's own
     Region 1 / Region 4 switch;
   - two `petir::integration::qags` quadratures, split at the sound-speed jump;
@@ -240,7 +243,8 @@ support.
 **Methodology.**
 - Case data (B-T-3271 Table 1, Hendrie profile, digitised GS-1 data) is
   copied unchanged from `tests/edwards_blowdown.rs` into
-  `tests/common/edwards_case.rs`.
+  ~~`tests/common/edwards_case.rs`~~ `tampines::verification::edwards_case`
+  (moved 2026-12-18, gh:#2086).
 - Geometry: L = 4.096 m, D = 0.073 m, 24 uniform cells.
 - Initial state: 7 MPa with the Hendrie temperature profile.
 - Boundaries: `Wall` at x = 0. At x = L, `ChokedBreak` to 0.1 MPa, its area

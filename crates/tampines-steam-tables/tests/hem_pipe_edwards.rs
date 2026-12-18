@@ -68,9 +68,8 @@
 //! tree, only the solver swapped). See §7 and §12 ("Tracing") of that record.
 
 use petir::mathf::RealMath;
-mod common;
 
-use common::edwards_case::*;
+use tampines::verification::edwards_case::*;
 use tampines_steam_tables::hem::*;
 use uom::si::area::square_meter;
 use uom::si::f64::*;

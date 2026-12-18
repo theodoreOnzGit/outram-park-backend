@@ -134,6 +134,11 @@ outram-foam-basic-lib.workspace = true
 approx.workspace = true
 ndarray.workspace = true
 miniz_oxide.workspace = true
+# gh:#2086: the V&V references (Edwards case, Toro exact solver, HEM
+# rarefaction) live in `tampines::verification`; `tampines` depends on this
+# crate, so the edge is a dev-dependency (cargo builds this crate's library a
+# second time for it; no type crosses between the two copies).
+tampines = { workspace = true, features = ["std"] }
 
 [features]
 # `long-tests` gates the individual tests that measure over 5 minutes, and is

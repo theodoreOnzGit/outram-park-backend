@@ -55,8 +55,9 @@ a duct at rest.
   `outram_foam_basic_lib::limiters::FluxLimiter`; `multiphase_1d::thomas_solve`
   (tampines' own Thomas solver; `petir::linalg::tridiag` is symmetric-only);
   the Toro exact Riemann solver in
-  `tampines-steam-tables/tests/common/toro_exact.rs`, which the test includes
-  by `#[path]` rather than copying.
+  ~~`tampines-steam-tables/tests/common/toro_exact.rs`, which the test includes
+  by `#[path]` rather than copying~~ `tampines::verification::toro_exact`
+  (CHANGED 2026-12-18, gh:#2086: moved into the library; the test uses it).
 - **Re-written, cited:** the 1-D MUSCL face formula (`tampines_steam_tables`'
   `muscl_1d` is crate-private). It is the uniform-mesh form of
   `fvc::reconstruct_pos_neg`. The `PrimitiveState` closure (also private there).

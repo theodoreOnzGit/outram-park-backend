@@ -1,10 +1,3 @@
-// COPIED VERBATIM from crates/tampines-steam-tables/tests/common/toro_exact.rs at
-// commit 6c063401b (2026-11-01), for tests/fem1d_vs_fv.rs (gh:#1069), so the
-// FV/FEM comparison uses the same arbiters and case data as the HemPipe V&V
-// without a #[path] reach into another crate (which `cargo package` would
-// break). Only this header was added. If one copy is corrected, correct the
-// other. Its own provenance header follows unchanged.
-//
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 Ong Kay Chen Theodore, National University of Singapore
 //
@@ -17,6 +10,11 @@
 // decision D2: no new dependency edges). Only `pub` and this header changed.
 // If one copy is corrected, correct the other.
 //
+// MOVED 2026-12-18 (gh:#2086) from `crates/tampines-steam-tables/tests/common/`,
+// where it was kept in two identical copies (the other in
+// `crates/tampines/tests/common/`). Unchanged apart from this note and the
+// dropped `#![allow(dead_code)]`; the appbuilder Sod test keeps its own copy.
+//
 // Reference: Toro, E. F. (2009), *Riemann Solvers and Numerical Methods for
 // Fluid Dynamics*, 3rd ed., Springer, ch. 4 (eqs. 4.6-4.9 and the `sample`
 // routine). Perfect gas, GAMMA = 1.4.
@@ -24,7 +22,9 @@
 //! Exact Riemann solver for the Euler equations of a perfect gas (Toro ch. 4),
 //! the arbiter of the ideal-gas HEM-pipe tests.
 
-#![allow(dead_code)]
+#[cfg(not(any(feature = "std", test)))]
+#[allow(unused_imports)]
+use crate::nostd_prelude::*;
 
 use petir::mathf::RealMath;
 /// Ratio of specific heats, as in the appbuilder copy.

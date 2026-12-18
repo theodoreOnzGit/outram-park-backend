@@ -14,10 +14,8 @@
 //! | `the_defaults_are_pinned_and_if97_uses_the_equilibrium_sound_speed` | correct physics is the default | unit (pinned default) |
 //! | `hem_water_double_rarefaction_matches_the_semi_analytical_plateaus` | the HEM closure through a flashing fan | semi-analytical solution |
 
-mod common;
-
-use common::hem_rarefaction;
-use common::toro_exact::{exact_state, GasState};
+use tampines::verification::hem_rarefaction;
+use tampines::verification::toro_exact::{exact_state, GasState};
 use tampines_steam_tables::hem::*;
 use tampines_steam_tables::interfaces::functional_programming::ph_flash_eqm::{
     s_ph_eqm, w_ph_eqm_hem, w_ph_wood_wallis,
@@ -624,7 +622,7 @@ fn hem_water_double_rarefaction_semi_analytical_prediction() {
 /// Subcooled water at 5 MPa, 450 K, `u = ∓5 m/s` either side of the centre of
 /// a 1 m pipe (100 cells, `Δx = 1 cm`), transmissive ends, IF97 closure,
 /// default numerics, to `t = 20 ms`. The semi-analytical answer
-/// (`common::hem_rarefaction`: Riemann invariant along the isentrope with the
+/// (`tampines::verification::hem_rarefaction`: Riemann invariant along the isentrope with the
 /// equilibrium sound speed; one bisection, two `qags` quadratures, one Brent
 /// root) was computed and recorded in the V&V file **before** this run:
 ///

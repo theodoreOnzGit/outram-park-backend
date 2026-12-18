@@ -1,9 +1,13 @@
-// COPIED VERBATIM from crates/tampines-steam-tables/tests/common/edwards_case.rs at
-// commit 6c063401b (2026-11-01), for tests/fem1d_vs_fv.rs (gh:#1069), so the
-// FV/FEM comparison uses the same arbiters and case data as the HemPipe V&V
-// without a #[path] reach into another crate (which `cargo package` would
-// break). Only this header was added. If one copy is corrected, correct the
-// other. Its own provenance header follows unchanged.
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Ong Kay Chen Theodore, National University of Singapore
+//
+// This file is part of Outram Park (outram-park-backend).
+//
+// MOVED 2026-12-18 (gh:#2086) from `crates/tampines-steam-tables/tests/common/`,
+// where it was kept in two identical copies (the other in
+// `crates/tampines/tests/common/`). The arithmetic is unchanged; only the
+// `expect` calls became explicit `match`es and `std` paths became `core`/`alloc`
+// for the no_std build. Its own provenance header follows unchanged.
 //
 //! Edwards–O'Brien (1970) pipe-blowdown case data, for the `HemPipe` run.
 //!
@@ -19,12 +23,16 @@
 //! - GS-1 "Data" pressure: digitised from B-T-3271 Figure 3 (graphreader.com),
 //!   subsampled every 0.02 s; `benchmark_digitised.csv`, series "Data".
 
+#[cfg(not(any(feature = "std", test)))]
+#[allow(unused_imports)]
+use crate::nostd_prelude::*;
+
 /// Total pipe length \[m\] (13.44 ft).
 pub const PIPE_LENGTH_M: f64 = 4.096;
 /// Inside diameter \[m\] (2.88 in).
 pub const PIPE_ID_M: f64 = 0.073;
 /// Pipe flow area \[m²\], `π D²/4`.
-pub const PIPE_AREA_M2: f64 = std::f64::consts::PI * PIPE_ID_M * PIPE_ID_M / 4.0;
+pub const PIPE_AREA_M2: f64 = core::f64::consts::PI * PIPE_ID_M * PIPE_ID_M / 4.0;
 /// Break flow area fraction (13 % glass-disc residue).
 pub const BREAK_AREA_FRACTION: f64 = 0.87;
 /// Rupture-disc opening time \[s\] (1.0 ms linear ramp).

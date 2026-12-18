@@ -36,8 +36,9 @@ is `farrer-park` (structural); its Gauss rule is reused directly (new edge
 tampines's tree, so no new crate is added and there is no cycle). The flux
 Jacobian's eigenvalues are checked against `petir::linalg::eigen_nonsymm`.
 The exact Riemann solver, the HEM water double-rarefaction reference and
-the Edwards data are copies of `tampines-steam-tables/tests/common/` (headers
-say so). `HemPipe` is the FV reference, unchanged.
+the Edwards data ~~are copies of `tampines-steam-tables/tests/common/` (headers
+say so)~~ **CHANGED 2026-12-18 (gh:#2086):** are the library module
+`tampines::verification`, the one copy both crates' tests now use. `HemPipe` is the FV reference, unchanged.
 
 ### Choices, and why
 

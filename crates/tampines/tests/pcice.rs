@@ -17,10 +17,10 @@
 //! `crates/tampines/verification_and_validation/pcice.md`.
 
 // The exact Riemann arbiter is the workspace's existing copy (Toro ch. 4,
-// itself copied verbatim from appbuilder's Sod validation), included by path
-// rather than copied a third time.
-#[path = "../../tampines-steam-tables/tests/common/toro_exact.rs"]
-mod toro_exact;
+// itself copied verbatim from appbuilder's Sod validation). ~~Included by
+// path from `tampines-steam-tables/tests/common/`~~ CHANGED 2026-12-18
+// (gh:#2086): it is the library module `tampines::verification::toro_exact`.
+use tampines::verification::toro_exact;
 
 use tampines::hem::HemNumerics;
 use tampines::pcice::cases::{
@@ -79,8 +79,9 @@ fn sod_l1(s: &HemSnapshot) -> [f64; 3] {
 ///
 /// `cases::sod_ideal_gas`: air (`γ = 1.4`), 10 m tube, diaphragm at 5 m,
 /// `(1e5 Pa, 1 kg/m³)` | `(1e4 Pa, 0.125 kg/m³)`, walls, compared at
-/// `t = 0.2·10/√1e5 s` with Toro's exact solution (the workspace copy in
-/// `tampines-steam-tables/tests/common/toro_exact.rs`). PCICE at material
+/// `t = 0.2·10/√1e5 s` with Toro's exact solution (the workspace copy,
+/// ~~`tampines-steam-tables/tests/common/toro_exact.rs`~~ `tampines::verification::toro_exact`
+/// since 2026-12-18, gh:#2086). PCICE at material
 /// Courant 0.5 with the acoustic Courant number capped at 0.5 (the shock is the
 /// answer, so the acoustics are resolved). L1 = mean absolute cell error over
 /// the peak (`ρ` 1 kg/m³, `u` |u*| = 293.3 m/s, `p` 1e5 Pa). `HemPipe` (KNP,
