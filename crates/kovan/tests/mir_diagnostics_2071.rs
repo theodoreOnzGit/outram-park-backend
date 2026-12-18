@@ -72,7 +72,11 @@ fn read(file: &Path) -> Vec<(String, String, String, u64)> {
         out.push((
             m["level"].as_str().unwrap_or_default().to_string(),
             m["code"]["code"].as_str().unwrap_or_default().to_string(),
-            span.and_then(|s| s["file_name"].as_str()).unwrap_or_default().to_string(),
+            // The file is rustc's own JSON, passed through unchanged, and
+            // rustc writes the platform's separator (`src\lib.rs` on
+            // Windows; kovan daily went red there, gh:#1318). Compare with
+            // `/` on every platform.
+            span.and_then(|s| s["file_name"].as_str()).unwrap_or_default().replace('\\', "/"),
             span.and_then(|s| s["line_start"].as_u64()).unwrap_or_default(),
         ));
     }
