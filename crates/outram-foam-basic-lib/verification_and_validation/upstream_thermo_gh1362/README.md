@@ -395,3 +395,14 @@ to be unaffected, and they are). M2 right. M3 right (`correct_mass_fractions`
 of (0.4, 0.4, 0.4): `Yt = 1.2`, normalised fractions bit-identical, set 5).
 Upstream behaviour worth recording: `correctMassFractions` warns only when the
 sum EXCEEDS one (`diff = |Yt| - 1 > ROOTVSMALL`), not when it is below one.
+
+**Reference reproduced 2026-12-18.** `scripts/rebuild_reference.sh`, run against a
+fresh full `src/` build of ESI OpenFOAM v2506 in a different container,
+regenerated `reference/thermo_esi_v2506.txt.gz` byte for byte (2881 lines; the
+compressed file itself is unchanged). The source was `OpenFOAM-v2506.tgz` from
+SourceForge, sha256 `63d26f48…849965`, built with gcc and `-O3`. In the same
+build, `hPolynomialThermo<icoPolynomial<specie,8>,8>` with GeN-Foam's `1D_boiling`
+sodium liquid gives `Hs(p, T)` bit-identical to the port's default (ESI) form at
+61/61 temperatures from 280 to 430 K. The old Foundation form (`new_foundation`)
+matches at 2/61, worst 6.6e-14. `T(Hs)` from either port form matches upstream's
+`THs` at 0/61: the port's Newton inversion is not upstream's.
