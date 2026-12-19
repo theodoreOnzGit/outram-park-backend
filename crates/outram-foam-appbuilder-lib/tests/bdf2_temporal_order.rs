@@ -160,7 +160,13 @@ fn cavity(ddt: DdtScheme, corr: DdtCorrForm, n_outer: usize, dt: f64) -> PimpleF
 /// every run lands on the same end time.
 fn advance(s: &mut PimpleFoam, t: f64) {
     for _ in 0..(t / s.control.delta_t).round() as usize {
-        s.step().expect("cavity step");
+        if matches!(s.schemes.ddt, DdtScheme::Euler) {
+            s.step().expect("cavity step");
+        } else {
+            // backward ddt is not yet on the ESI step (gh:#2148)
+            #[allow(deprecated)]
+            s.step_legacy().expect("cavity step");
+        }
     }
 }
 

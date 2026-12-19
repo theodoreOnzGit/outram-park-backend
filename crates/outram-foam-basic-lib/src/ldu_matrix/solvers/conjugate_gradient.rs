@@ -172,6 +172,17 @@ pub fn conjugate_gradient(
 ///
 /// Returns `(initial_residual, final_residual, iterations)`.
 pub fn pcg_openfoam(ldu: &LduMatrix, b: &[f64], x: &mut [f64], tol: f64, max_iter: usize) -> (f64, f64, usize) {
+    pcg_openfoam_rel(ldu, b, x, tol, 0.0, max_iter)
+}
+
+/// As [`pcg_openfoam`], with OpenFOAM v2506's `SolverPerformance::checkConvergence`
+/// relative-tolerance test: `residual < tol || (rel_tol > SMALL && residual < rel_tol * initial)`
+/// (`SMALL = 1e-15`, gh:#2148 / gh:#1291).
+pub fn pcg_openfoam_rel(ldu: &LduMatrix, b: &[f64], x: &mut [f64], tol: f64, rel_tol: f64, max_iter: usize) -> (f64, f64, usize) {
+    const SMALL: f64 = 1.0e-15;
+    let converged = |initial: f64, residual: f64| {
+        residual < tol || (rel_tol > SMALL && residual < rel_tol * initial)
+    };
     let n = ldu.n_cells;
     let mut w_a = ldu.multiply(x);
     let mut r_a: Vec<f64> = (0..n).map(|c| b[c] - w_a[c]).collect();
@@ -186,7 +197,7 @@ pub fn pcg_openfoam(ldu: &LduMatrix, b: &[f64], x: &mut [f64], tol: f64, max_ite
     let initial = sum_mag(&r_a) / norm_factor;
     let mut final_residual = initial;
     let mut iters = 0usize;
-    if initial < tol {
+    if converged(initial, final_residual) {
         return (initial, final_residual, iters);
     }
     let r_diag = dic_reciprocal_diag(ldu);
@@ -222,7 +233,7 @@ pub fn pcg_openfoam(ldu: &LduMatrix, b: &[f64], x: &mut [f64], tol: f64, max_ite
         }
         final_residual = sum_mag(&r_a) / norm_factor;
         iters += 1;
-        if !(iters < max_iter && !(final_residual < tol)) {
+        if !(iters < max_iter && !converged(initial, final_residual)) {
             break;
         }
     }

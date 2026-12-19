@@ -164,7 +164,9 @@ fn run_port() -> Run {
     let mut s = build_solver();
     let mut snaps = BTreeMap::new();
     for step in 1..=100 {
-        s.step().expect("step");
+        // icoFoam ablation (without_explicit_laminar_stress) is not ESI Stokes (gh:#2148)
+        #[allow(deprecated)]
+        s.step_legacy().expect("step");
         if SNAPSHOT_STEPS.contains(&step) {
             let ux = s.u.internal.iter().map(|v| v.x).collect();
             let uy = s.u.internal.iter().map(|v| v.y).collect();
