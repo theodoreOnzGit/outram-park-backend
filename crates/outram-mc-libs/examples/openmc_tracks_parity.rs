@@ -240,7 +240,7 @@ fn lct008(dir: &Path) -> Case {
 }
 
 fn num(x: f64) -> String {
-    format!("{x:.17}")
+    format!("{x}")
 }
 
 /// Generation 1's first [`N_TRACKED`] source particles, as JSON.

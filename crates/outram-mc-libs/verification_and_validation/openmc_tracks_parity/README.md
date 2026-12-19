@@ -46,14 +46,25 @@ by maximum relative difference across position `r`, direction `u`, and energy `E
 ## Results
 
 Running `python3 crates/outram-mc-libs/verification_and_validation/openmc_tracks_parity/diff_tracks.py`
-across all states (including `SurfaceCrossing` and lattice tile edges):
+across all states (including `SurfaceCrossing` and lattice tile edges) with exact
+IEEE-754 round-trip formatting (`format!("{x}")` in `openmc_tracks_parity.rs`):
 
 | Case | Exact (`0.0`) | Near (`<= 1e-11`) | Worst near | Above `1e-11` | Notes |
 |---|---:|---:|---:|---:|---|
-| `godiva` | 12/20 | 8/20 | `9.08e-15` | 0/20 | 20/20 state counts match |
-| `jemima` | 5/20 | 14/20 | `9.04e-14` | 1/20 | 20/20 state counts match; `id=[1,1,20]` hits `1.014e-11` at state 88/107 (`de=3.15e-14`) |
+| `godiva` | 16/20 | 4/20 | `8.94e-15` | 0/20 | 20/20 state counts match |
+| `jemima` | 9/20 | 10/20 | `9.04e-14` | 1/20 | 20/20 state counts match; `id=[1,1,20]` hits `1.014e-11` at state 88/107 (`de=3.15e-14`) |
 | `hst009` | 0/20 | 19/20 | `3.02e-12` | 1/20 | 20/20 state counts match; `id=[1,1,19]` hits `1.065e-11` at state 145/173 (`dr=1.30e-15, de=0.00`) |
 | `lct008` | 0/20 | 19/20 | `2.49e-12` | 1/20 | 20/20 state counts match; `id=[1,1,13]` hits `1.260e-11` at state 144/202 (`du=5.02e-15, de=4.85e-16`) |
+
+## Root Causes of Remaining 1–4 ULP Drifts
+
+1. **`petir::mathf::RealMath` (`r_cos`, `r_sin`) vs Linux glibc `libm` (`cos`, `sin`):**
+   - `godiva`/`hst009` `id=[1,1,8]` `st[0]` (`Start`): `u[1]` differs by **1 ULP**.
+   - `jemima`/`lct008` `id=[1,1,3]` `st[0]` (`Start`): `u[2]` differs by **2 ULPs**.
+   - Asserted bit-for-bit by the Linux-only test `tests/openmc_bit_drift_is_petir_vs_libm.rs` (OpenMC does not run on native Windows PowerShell).
+   - `petir::r_ln` is bit-identical to Linux glibc `f64::ln` across all 20 gen-1 particles `id=1..=20` (also asserted by the same test).
+2. **`hst009` `st[1]` (`1–4 ULP` in `d_col`):** OpenMC stores `density * (ao / sum(ao))`, which shifts `F19` and `H1` atom densities by 1 ULP each relative to the raw `ao` literals.
+3. **`lct008` `st[2]` (`1–2 ULP` in `SurfaceCrossing` `r`):** IEEE-754 rounding in lattice-frame `r_local = r - offset` / `stream(r, u, d)`.
 
 ## Status of Track-Parity Gaps
 
