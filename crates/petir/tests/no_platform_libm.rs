@@ -42,6 +42,12 @@
 //!   rounded or exact, so identical everywhere. Not flagged.
 //! - `examples/`, `tests/` and `benches/`. Those are not library code; the
 //!   gh:#985 sweep converted them anyway, but nothing holds them there.
+//!   **Maintainer-approved test-only exception (2026-12-19):** the Linux-only
+//!   OpenMC `v0.16.0` bit-identity tests in `outram-mc-libs`
+//!   (`tests/openmc_tracks_bit_identity_linux.rs` and
+//!   `tests/openmc_bit_drift_is_petir_vs_libm.rs`) intentionally call
+//!   `f64::cos` / `f64::sin` (Linux glibc `libm`) to verify bit identity
+//!   against OpenMC while keeping all library code in `src/` on PETIR.
 //! - A call through a helper whose name is not in [`RAW`]. This is a text
 //!   match, not a call-graph analysis.
 //! - Calls inside a dependency. Only the call site in this workspace is
