@@ -599,10 +599,13 @@ impl GeometryExt for Geometry {
                 }
             }
             BoundaryType::Transmissive => {
-                // The particle passes through to the far side.
-                let p = nudge_across(surf, r, u, u, true);
+                // Keep `r` exact on the surface, matching OpenMC's
+                // `Particle::cross_surface`: `on_surface` carries the outgoing
+                // side so the next `locate` selects the far-side cell without a
+                // 1e-9 cm nudge (with the `TINY_BIT` retry in `transport_csg`
+                // as the grazing-incidence fallback).
                 SurfaceCrossing {
-                    r: p,
+                    r,
                     u,
                     alive: true,
                     on_surface: outgoing_side(surf, r, u, i_surf),

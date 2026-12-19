@@ -3420,6 +3420,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                         }
                     }
                     Crossing::Lattice => {
+                        record_track_state(&mut tracks, observe, r, u, e, time_s, w, TrackEvent::SurfaceCrossing, cell_idx, path.material);
                         r = stream(r, u, NUDGE); // step into the next tile, re-locate
                         on_surface = SurfaceToken::NONE;
                     }

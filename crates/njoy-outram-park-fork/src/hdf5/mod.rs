@@ -46,4 +46,6 @@ pub mod nuclide_read;
 pub mod nuclide_write;
 #[cfg(feature = "std")]
 pub mod statepoint_write;
+#[cfg(feature = "std")]
+pub mod thermal_read;
 mod xml_scan;

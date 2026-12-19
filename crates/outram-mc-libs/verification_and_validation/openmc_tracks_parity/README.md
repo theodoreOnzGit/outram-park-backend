@@ -51,16 +51,16 @@ across all states (including `SurfaceCrossing`):
 | Case | Exact (`0.0`) | Near (`<= 1e-11`) | Worst near | Diverged (`> 1e-11`) | Notes |
 |---|---:|---:|---:|---:|---|
 | `godiva` | 12/20 | 8/20 | `9.08e-15` | 0/20 | Full track parity |
-| `jemima` | 4/20 | 3/20 | `1.73e-14` | 13/20 | All 20/20 collisions match; `SurfaceCrossing` differs only by `NUDGE = 1e-9 cm` (`du = 0, de = 0`) |
-| `hst009` | 0/20 | 0/20 | — | 20/20 | `du = 0, de = 0` down to `< 10 eV`; `U236` nuclide index order shifts `urr_xi` (`dr ~ 1e-6..2e-4 cm`), then thermal `S(α,β)` diverges |
-| `lct008` | 0/20 | 0/20 | — | 20/20 | Fast/epithermal collisions match down to `< 10 eV`; lattice edge crossings not emitted as `SurfaceCrossing`, and thermal `S(α,β)` diverges |
+| `jemima` | 5/20 | 14/20 | `9.04e-14` | 1/20 | Gap 2 removed transmissive `NUDGE`; lone remaining particle (`id=[1,1,20]`) has 107/107 states matching through state 87 and hits `1.014e-11` at state 88 |
+| `hst009` | 0/20 | 0/20 | — | 20/20 | `c_H_in_H2O.h5` now decoded in ~2.1 s (down from 48.6 s); `id=[1,1,4]` matches 14 consecutive states bit-for-bit (`dr = 0`) into the thermal region (`9.46 eV`), where `E_out` diverges (`9.083` vs `1.755 eV`); other histories still show `dr ~ 1.5e-6..2e-5` in the URR region (`du = 0, de = 0`) |
+| `lct008` | 0/20 | 0/20 | — | 20/20 | Lattice crossings now emit `TrackEvent::SurfaceCrossing` (gap 4); `id=[1,1,4]` matches 39 states (`du = 0, de = 0`) with first `dr ~ 5.7e-11..4.7e-10` from the `NUDGE = 1e-9 cm` applied after recording a lattice crossing |
 
-## Known Remaining Gaps
+## Status of Track-Parity Gaps
 
-1. **Thermal `S(α,β)` HDF5 reader:** `Nuclide::from_hdf5` does not yet decode `thermal/c_H_in_H2O.h5` (inelastic grid up to `10.0 eV`); the trace fell back to `reference-data/endf/tsl-HinH2O.endf`, causing divergence for `E < 10 eV` in `hst009` and `lct008`.
-2. **Surface crossing nudge:** `transport_csg.rs` applies `NUDGE = 1.0e-9 cm` on surface crossings (`dr ~ 1e-9 cm` vs OpenMC exact surface coordinates).
-3. **`hst009` nuclide ordering:** `vv::hst009::NUCLIDES` places `U236` at index `11`, while OpenMC `summary.h5` orders material 0 nuclides first (`U236` at index `6`), shifting `urr_xi(nuclide_idx, urr_seed)`.
-4. **`lct008` lattice crossings:** OpenMC records `SurfaceCrossing` states at lattice tile edges (`Crossing::Lattice`); OutramMC does not emit `TrackState::SurfaceCrossing` for them.
+- **Gap 1 (Thermal `S(α,β)` HDF5 reader — implemented):** `njoy_outram_park_fork::hdf5::thermal_read::read_thermal_selected` + `ThermalScattering::from_hdf5_thermal` decode `thermal/c_H_in_H2O.h5` (`incoherent_inelastic`, `294K`). Runtime dropped ~20× (`48.6 s -> 2.1 s` on `hst009`, `50.0 s -> 3.3 s` on `lct008`). Remaining thermal `E_out` mismatch at `state[14]` on `hst009` `id=[1,1,4]` is open for follow-up.
+- **Gap 2 (Surface crossing `NUDGE` — closed for transmissive surfaces):** `BoundaryType::Transmissive` in `geometry/crossing/mod.rs` keeps `r` exact and relies on `on_surface` + the `TINY_BIT` retry in `transport_csg.rs`.
+- **Gap 3 (`hst009` nuclide ordering — closed in `e3166ea53`):** `vv::hst009::NUCLIDES` follows OpenMC's first-appearance order (`U236` at index 2). The remaining `dr ~ 1.5e-6..2e-5` URR-range drift on `hst009` is open for follow-up.
+- **Gap 4 (`lct008` lattice crossings — implemented):** `Crossing::Lattice` in `transport_csg.rs` now records `TrackEvent::SurfaceCrossing` at the exact lattice edge before nudging into the next tile. Removing the post-record `NUDGE` on `Crossing::Lattice` would clear the remaining `5.7e-11..4.7e-10` position offset.
 
 ## Reproduce Comparison
 

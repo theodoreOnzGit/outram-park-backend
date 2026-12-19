@@ -933,6 +933,37 @@ impl ThermalScattering {
         }
     }
 
+    /// Build a [`ThermalScattering`] table from a decoded OpenMC `data_thermal`
+    /// HDF5 file (see `njoy_outram_park_fork::hdf5::thermal_read`).
+    pub fn from_hdf5_thermal(
+        t: njoy_outram_park_fork::hdf5::thermal_read::ReadThermal,
+    ) -> Self {
+        let cutoff_ev = t.energy_max_ev;
+        Self {
+            name: t.name,
+            cutoff_ev,
+            selected_temperature_k: t.temperature_k,
+            xs_e: t.inel_xs_e,
+            xs_sigma: t.inel_xs,
+            emit_e: t.inel_emit_e,
+            emit_tables: Vec::new(),
+            continuous: t
+                .continuous
+                .into_iter()
+                .map(|c| ContinuousEmission {
+                    e_out: c.e_out,
+                    pdf: c.pdf,
+                    cdf: c.cdf,
+                    cosines: c.cosines,
+                    n_mu: c.n_mu,
+                })
+                .collect(),
+            skewed: false,
+            legacy_equiprobable: false,
+            elastic: ThermalElastic::None,
+        }
+    }
+
     /// The ENDF-route default build. **Since 2026-11-19 (gh:#550, maintainer
     /// decision "flip and re-measure") the emission tables sit on THERMR's own
     /// incident-energy grid** ([`from_tape_on_calcem_grid`](Self::from_tape_on_calcem_grid)),

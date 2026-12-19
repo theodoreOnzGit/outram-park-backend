@@ -107,7 +107,20 @@ fn load(dir: &Path, name: &str) -> Nuclide {
     }
 }
 
-fn h_in_h2o() -> ThermalScattering {
+fn h_in_h2o(neutron_dir: &Path) -> ThermalScattering {
+    if let Some(lib_root) = neutron_dir.parent() {
+        let h5_path = lib_root.join("thermal").join("c_H_in_H2O.h5");
+        if h5_path.exists() {
+            match njoy_outram_park_fork::hdf5::thermal_read::read_thermal_selected(
+                &h5_path,
+                Some("c_H_in_H2O"),
+                Some("294K"),
+            ) {
+                Ok(t) => return ThermalScattering::from_hdf5_thermal(t),
+                Err(e) => panic!("{}: {e}", h5_path.display()),
+            }
+        }
+    }
     let path = match reference_endf("tsl-HinH2O.endf") {
         Some(p) => p,
         None => panic!("reference-data/endf/tsl-HinH2O.endf is missing"),
@@ -194,7 +207,7 @@ fn hst009(dir: &Path) -> Case {
         None => panic!("HST-009 has no H1"),
     };
     let entries = MaterialSab::for_materials_containing(&materials, h1, 0, &[]);
-    let (materials, nuclides) = match assign_material_sab(&materials, &nuclides, &[h_in_h2o()], &entries) {
+    let (materials, nuclides) = match assign_material_sab(&materials, &nuclides, &[h_in_h2o(dir)], &entries) {
         Ok(x) => x,
         Err(e) => panic!("S(a,b): {e}"),
     };
@@ -217,7 +230,7 @@ fn lct008(dir: &Path) -> Case {
     let nuclides: Vec<Nuclide> = order.iter().map(|n| load(dir, n)).collect();
     let (materials, _) = m::build_materials(&spec, &slots, &BTreeMap::new(), false);
     let (geom, _) = m::build_geometry_and_model(case, &materials, true);
-    let (materials, nuclides) = m::assign_spec_sab(&spec, &materials, &nuclides, &slots, Some(&h_in_h2o()));
+    let (materials, nuclides) = m::assign_spec_sab(&spec, &materials, &nuclides, &slots, Some(&h_in_h2o(dir)));
     Case {
         geom,
         materials,
