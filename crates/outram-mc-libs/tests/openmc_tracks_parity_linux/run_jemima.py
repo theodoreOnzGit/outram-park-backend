@@ -1,8 +1,14 @@
-import os, json, openmc
+import os, openmc
 
-os.chdir("/home/antigravity/openmc-parity/jemima")
-os.environ["OPENMC_CROSS_SECTIONS"] = "/home/antigravity/openmc-data/endfb-viii.0-hdf5/cross_sections.xml"
-openmc.config["cross_sections"] = os.environ["OPENMC_CROSS_SECTIONS"]
+script_dir = os.path.dirname(os.path.abspath(__file__))
+out_dir = os.environ.get("OPENMC_PARITY_OUT", os.path.join(script_dir, "jemima"))
+os.makedirs(out_dir, exist_ok=True)
+os.chdir(out_dir)
+xs = os.environ.get("OPENMC_CROSS_SECTIONS") or openmc.config.get("cross_sections")
+if not xs:
+    raise RuntimeError("Set OPENMC_CROSS_SECTIONS to your cross_sections.xml path")
+openmc.config["cross_sections"] = xs
+openmc_exec = os.environ.get("OPENMC_EXEC", "openmc")
 
 core = openmc.Material(name="oralloy core")
 core.set_density("atom/b-cm", 8.4430e-05 + 7.7777e-03 + 3.9671e-02)
@@ -55,7 +61,7 @@ settings.track = [(1, 1, i) for i in range(1, 21)]
 settings.output = {"summary": True, "tallies": False}
 
 model = openmc.Model(geometry=geometry, materials=materials, settings=settings)
-model.run(openmc_exec="/home/antigravity/openmc-install/bin/openmc", threads=1)
+model.run(openmc_exec=openmc_exec, threads=1)
 
 tracks = openmc.Tracks("tracks.h5")
 for tr in tracks[:5]:

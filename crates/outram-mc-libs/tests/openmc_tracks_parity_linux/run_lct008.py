@@ -1,10 +1,17 @@
 import os, shutil, openmc
 
-case_dir = "/home/antigravity/theodoreOnzGit/outram-park-backend/crates/outram-mc-libs/verification_and_validation/icsbep/leu-comp-therm-008"
-out_dir = "/home/antigravity/openmc-parity/lct008"
+script_dir = os.path.dirname(os.path.abspath(__file__))
+case_dir = os.path.normpath(
+    os.path.join(script_dir, "..", "..", "verification_and_validation", "icsbep", "leu-comp-therm-008")
+)
+out_dir = os.environ.get("OPENMC_PARITY_OUT", os.path.join(script_dir, "lct008"))
+os.makedirs(out_dir, exist_ok=True)
 os.chdir(out_dir)
-os.environ["OPENMC_CROSS_SECTIONS"] = "/home/antigravity/openmc-data/endfb-viii.0-hdf5/cross_sections.xml"
-openmc.config["cross_sections"] = os.environ["OPENMC_CROSS_SECTIONS"]
+xs = os.environ.get("OPENMC_CROSS_SECTIONS") or openmc.config.get("cross_sections")
+if not xs:
+    raise RuntimeError("Set OPENMC_CROSS_SECTIONS to your cross_sections.xml path")
+openmc.config["cross_sections"] = xs
+openmc_exec = os.environ.get("OPENMC_EXEC", "openmc")
 
 shutil.copy(f"{case_dir}/geometry.xml", f"{out_dir}/geometry.xml")
 with open(f"{case_dir}/materials.xml") as f:
@@ -34,7 +41,7 @@ settings.track = [(1, 1, i) for i in range(1, 21)]
 settings.output = {"summary": True, "tallies": False}
 settings.export_to_xml(f"{out_dir}/settings.xml")
 
-openmc.run(openmc_exec="/home/antigravity/openmc-install/bin/openmc", threads=1)
+openmc.run(openmc_exec=openmc_exec, threads=1)
 
 tracks = openmc.Tracks("tracks.h5")
 for tr in tracks[:5]:

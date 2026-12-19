@@ -12,7 +12,19 @@ PowerShell) and compare their exported track JSONs:
 
 The committed reference and OutramMC track JSONs live under
 `../../verification_and_validation/openmc_tracks_parity/` (along with verbatim
-copies of these scripts under each `<case>/openmc_inputs/`).
+snapshots of the original scripts under each `<case>/openmc_inputs/`).
+
+## Usage (Linux)
+
+```bash
+export OPENMC_CROSS_SECTIONS=/path/to/endfb-viii.0-hdf5/cross_sections.xml
+export OPENMC_EXEC=openmc                # optional; defaults to `openmc` on PATH
+export OPENMC_PARITY_OUT=/tmp/godiva     # optional; defaults to ./<case>
+python3 run_godiva.py
+```
+
+`run_lct008.py` resolves its input XMLs relative to this directory
+(`../../verification_and_validation/icsbep/leu-comp-therm-008`).
 
 ## Packaging
 
