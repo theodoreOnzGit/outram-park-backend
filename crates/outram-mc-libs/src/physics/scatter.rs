@@ -1072,7 +1072,11 @@ fn continuum_evaluated_impl(
         return continuum_inelastic_scatter_kernels(e, u, awr, q, kernels, seed);
     };
 
-    let branch = law.branch_for(e, prn(seed));
+    let branch = if law.branches.len() == 1 {
+        &law.branches[0]
+    } else {
+        law.branch_for(e, prn(seed))
+    };
     let (sampled, mu) = sample_continuum_branch(branch, e, mode, seed);
 
     if law.cm_frame {

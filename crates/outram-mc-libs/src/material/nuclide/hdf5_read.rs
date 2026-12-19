@@ -304,7 +304,26 @@ impl Nuclide {
             None => nubar_for(name, false),
         };
 
-        let (recon, inel) = ace_cross_sections(&ace);
+        let (recon, mut inel) = ace_cross_sections(&ace);
+        for level in &mut inel {
+            if !level.continuum {
+                let mt = level.mt.number();
+                if let Some(rx) = read.reactions.get(&mt) {
+                    if let Some(prod) = rx.products.iter().find(|p| p.particle == "neutron") {
+                        if let Some(njoy_outram_park_fork::hdf5::nuclide_read::ReadDistribution::Uncorrelated {
+                            energy: Some(njoy_outram_park_fork::hdf5::nuclide_laws::EnergyDist::Level {
+                                threshold,
+                                mass_ratio,
+                            }),
+                            ..
+                        }) = prod.distributions.first()
+                        {
+                            level.level_params = Some((*threshold, *mass_ratio));
+                        }
+                    }
+                }
+            }
+        }
         let other_channels: Vec<OtherChannel> = laws
             .other_raw
             .into_iter()
@@ -371,6 +390,7 @@ impl Nuclide {
             dbrc: None,
             elastic_0k: elastic_0k_from_hdf5(read),
             prompt_only: false,
+            prompt_fission_angle: laws.prompt_fission_angle,
             delayed: delayed_data(read)?,
             speed: SpeedTier::default(),
             multipole: None,

@@ -2446,7 +2446,19 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
             if urr_e_last.is_nan() {
                 urr_e_last = e;
             } else if e != urr_e_last {
-                urr_seed = crate::rng::lcg::future_seed(nuclides.len() as u64, urr_seed);
+                // Under SeedingMode::OpenMc (`urr_start.is_some()`), exclude
+                // S(a,b) bound copies appended by `assign_material_sab` so the
+                // advance equals OpenMC's `data::nuclides.size()`.
+                let urr_advance = if urr_start.is_some() {
+                    nuclides
+                        .iter()
+                        .filter(|n| !n.has_thermal_scattering())
+                        .count()
+                        .max(1) as u64
+                } else {
+                    nuclides.len() as u64
+                };
+                urr_seed = crate::rng::lcg::future_seed(urr_advance, urr_seed);
                 urr_e_last = e;
             }
             let sigma_t = match path.material {
@@ -2794,6 +2806,10 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                 let per_collision_banking = crate::physics::scatter::fission_banking_from_env()
                     == crate::physics::scatter::FissionBanking::PerCollision;
                 if (vr.survival_biasing || per_collision_banking) && x.nu_fission > 0.0 && x.total > 0.0 {
+                    // OpenMC `sample_fission()` runs before `create_fission_sites`:
+                    // single-MT nuclides draw nothing; partial-fission nuclides
+                    // (e.g. U234 MT=19/20/21/38) draw once to pick the reaction.
+                    let partial_idx = nuc.sample_partial_fission_idx(e, seed);
                     // `create_fission_sites`: nu_t = wgt/keff * nuSigma_f/Sigma_t.
                     // gh:#692: uniform fission site weighting scales the expected
                     // site count by the mesh weight and births each site at
@@ -2815,7 +2831,13 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                             let e_born = nuc.sample_fission_energy_below(e, e_cap_fission, seed);
                             (None, e_born, Direction::new(dx, dy, dz))
                         } else {
-                            nuc.sample_fission_neutron_openmc(e, e_cap_fission, u, seed)
+                            nuc.sample_fission_neutron_openmc_partial(
+                                e,
+                                e_cap_fission,
+                                u,
+                                partial_idx,
+                                seed,
+                            )
                         };
                         if let Some(t) = tally {
                             score_fission_birth_hist(batch, t, cell_idx, m, leaf.universe, e, e_born, r, w, &hist);

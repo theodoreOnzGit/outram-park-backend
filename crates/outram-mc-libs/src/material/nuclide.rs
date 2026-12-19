@@ -164,6 +164,9 @@ struct InelasticLevel {
     /// so a builder that drops levels (`without_inelastic`) drops their indices
     /// with them and nothing can go stale.
     section: usize,
+    /// Exact OpenMC `LevelInelastic` `(threshold, mass_ratio)` from HDF5 when
+    /// available; avoids the ~1e-8 rounding offset from recomputing via `awr`/`Q`.
+    level_params: Option<(f64, f64)>,
 }
 
 /// Positions of the reactions the transport lookup reads, in
@@ -481,6 +484,10 @@ pub struct Nuclide {
     /// [`Nuclide::with_prompt_only_nubar`]. `false` (the default, and what
     /// every constructor produces) is the physics.
     prompt_only: bool,
+    /// Explicit prompt-fission `angle` table (from HDF5 `MT=18`/`MT=19`), if any.
+    /// OpenMC's `UncorrelatedAngleEnergy::sample` calls `angle_.sample()` when
+    /// present, consuming an extra energy-bin `prn()` even when isotropic.
+    prompt_fission_angle: Option<ElasticAngular>,
     /// Delayed-neutron data from ENDF **MF=1/455** and **MF=5/455** — the
     /// precursor decay constants λ_k, the delayed yield ν̄_d(E) and each
     /// group's share p_k(E). GitHub #262.
@@ -756,6 +763,7 @@ impl Nuclide {
             elastic_0k: Vec::new(),
             delayed: None,
             prompt_only: false,
+            prompt_fission_angle: None,
             speed: SpeedTier::default(),
             multipole: None,
         })
@@ -1082,7 +1090,25 @@ impl Nuclide {
         match self.scatter_kernels() {
             ScatterKernels::OpenMc => {
                 let mu = mu_cm.unwrap_or_else(|| uniform_pm1(seed));
-                level_inelastic_scatter_openmc(e, u, self.awr, q, mu, seed)
+                let params = match &self.xs {
+                    XsSource::Pointwise { inel, .. } => inel
+                        .iter()
+                        .find(|l| l.mt.number() == mt)
+                        .and_then(|l| l.level_params),
+                    _ => None,
+                };
+                if let Some((threshold, mass_ratio)) = params {
+                    let e_cm = mass_ratio * (e - threshold);
+                    let (e_lab, mu_lab) = crate::physics::scatter::inelastic_cm_to_lab_openmc(
+                        e, e_cm, mu, self.awr,
+                    );
+                    (
+                        e_lab,
+                        crate::physics::scatter::rotate_angle_openmc(u, mu_lab, None, seed),
+                    )
+                } else {
+                    level_inelastic_scatter_openmc(e, u, self.awr, q, mu, seed)
+                }
             }
             ScatterKernels::Legacy => match mu_cm {
                 Some(mu) => two_body_scatter_with_mu(e, u, self.awr, q, mu, seed),
@@ -2751,6 +2777,7 @@ impl Nuclide {
             dbrc: None,
             elastic_0k: elastic_0k_from_ace(&ace),
             prompt_only: false,
+            prompt_fission_angle: None,
             // **Delayed neutrons ARE decoded now (GitHub #307 item 1).** The
             // DNU/BDD blocks were not read, so this was `None` and the ACE route
             // could not do kinetics at all while the ENDF route could -- the
@@ -3290,6 +3317,7 @@ impl Nuclide {
             // NOT a zero delayed fraction, which would read as a measurement.
             delayed: DelayedData::from_tape(tape, mat)?,
             prompt_only: false,
+            prompt_fission_angle: None,
             speed: SpeedTier::default(),
             multipole: None,
         };
@@ -4553,11 +4581,54 @@ impl Nuclide {
     /// `rotate_angle(u, mu)` (one azimuth draw). The legacy order (direction
     /// first, then energy, delayed group from a separate draw) is
     /// [`Self::sample_fission_energy_below`] plus `isotropic_direction`.
+    /// Sample OpenMC's `sample_fission()` partial-fission reaction index once
+    /// per collision (before `create_fission_sites`). Single-MT nuclides draw
+    /// nothing; partial-fission nuclides (e.g. U234 MT=19/20/21/38) draw once.
+    pub fn sample_partial_fission_idx(&self, e_in: f64, seed: &mut u64) -> Option<usize> {
+        let FissionSpectrum::Mixture(parts) = &self.chi else {
+            return None;
+        };
+        if parts.len() <= 1 {
+            return None;
+        }
+        let weights: Vec<f64> = parts
+            .iter()
+            .map(|(p_k, _)| tabulated1d_eval(e_in, &p_k.interp, &p_k.pairs))
+            .collect();
+        let total: f64 = weights.iter().sum();
+        if !(total > 0.0) {
+            let _ = prn(seed);
+            return Some(0);
+        }
+        let xi = prn(seed) * total;
+        let mut cum = 0.0;
+        for (i, w) in weights.iter().enumerate() {
+            cum += w;
+            if xi < cum {
+                return Some(i);
+            }
+        }
+        Some(parts.len() - 1)
+    }
+
     pub fn sample_fission_neutron_openmc(
         &self,
         e_in: f64,
         e_cap: f64,
         u: crate::geometry::position::Direction,
+        seed: &mut u64,
+    ) -> (Option<usize>, f64, crate::geometry::position::Direction) {
+        self.sample_fission_neutron_openmc_partial(e_in, e_cap, u, None, seed)
+    }
+
+    /// Like [`Self::sample_fission_neutron_openmc`], reusing the partial-fission
+    /// reaction already chosen by [`Self::sample_partial_fission_idx`].
+    pub fn sample_fission_neutron_openmc_partial(
+        &self,
+        e_in: f64,
+        e_cap: f64,
+        u: crate::geometry::position::Direction,
+        partial_idx: Option<usize>,
         seed: &mut u64,
     ) -> (Option<usize>, f64, crate::geometry::position::Direction) {
         const MAX_SAMPLE: usize = 100_000;
@@ -4588,11 +4659,20 @@ impl Nuclide {
         }
         let spectrum = match (group, delayed) {
             (Some(g), Some(d)) => &d.spectra[g],
-            _ => &self.chi,
+            _ => match (partial_idx, &self.chi) {
+                (Some(idx), FissionSpectrum::Mixture(parts)) => {
+                    &parts[idx.min(parts.len() - 1)].1
+                }
+                _ => &self.chi,
+            },
         };
         let e_top = self.pointwise_energy_max_ev().unwrap_or(f64::INFINITY).min(e_cap);
         for _ in 0..MAX_SAMPLE {
-            let mu = -1.0 + 2.0 * prn(seed);
+            let mu = match self.prompt_fission_angle.as_ref().filter(|_| group.is_none()) {
+                Some(ang) => sample_mf4_mu_cm(ang, e_chi, seed)
+                    .unwrap_or_else(|| -1.0 + 2.0 * prn(seed)),
+                None => -1.0 + 2.0 * prn(seed),
+            };
             let e = sample_chi(spectrum, e_chi, seed);
             if e < e_top {
                 let dir = crate::physics::scatter::rotate_angle_openmc(u, mu, None, seed);
@@ -6248,6 +6328,7 @@ fn build_inelastic_levels(recon: &ReconrResult) -> Vec<InelasticLevel> {
                     q: s.qi,
                     continuum: false,
                     section,
+                level_params: None,
                 })
             } else if n == 91 {
                 Some(InelasticLevel {
@@ -6255,6 +6336,7 @@ fn build_inelastic_levels(recon: &ReconrResult) -> Vec<InelasticLevel> {
                     q: s.qi,
                     continuum: true,
                     section,
+                level_params: None,
                 })
             } else {
                 None
@@ -6271,6 +6353,7 @@ fn build_inelastic_levels(recon: &ReconrResult) -> Vec<InelasticLevel> {
                 q: s.qi,
                 continuum: true,
                 section,
+                level_params: None,
             });
         }
     }

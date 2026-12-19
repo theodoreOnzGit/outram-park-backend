@@ -81,6 +81,8 @@ pub(super) struct SecondaryLaws {
     pub continuum: ContinuumLaws,
     /// `(mt, q, yield, law)` for the other neutron-emitting reactions.
     pub other_raw: Vec<(i32, f64, OtherYield, OtherLaw)>,
+    /// Explicit `angle` group on the prompt fission product (MT=18 or MT=19), if present.
+    pub prompt_fission_angle: Option<ElasticAngular>,
     /// Whether any fission reaction was seen.
     pub fissile: bool,
 }
@@ -499,6 +501,7 @@ pub(super) fn secondary_laws(
     let mut partial_chi: Vec<(i32, FissionSpectrum)> = Vec::new();
     let mut other_raw: Vec<(i32, f64, OtherYield, OtherLaw)> = Vec::new();
     let mut fissile = false;
+    let mut prompt_fission_angle: Option<ElasticAngular> = None;
 
     if let Some(rx) = read.reactions.get(&2) {
         let prods = prompt_neutron(rx);
@@ -538,6 +541,11 @@ pub(super) fn secondary_laws(
         let is_fission = mt == 18 || [19, 20, 21, 38].contains(&mt);
         if is_fission {
             fissile = true;
+            if (mt == 18 || mt == 19) && prompt_fission_angle.is_none() {
+                if let Some(ang) = &angular {
+                    prompt_fission_angle = Some(ang.clone());
+                }
+            }
         }
         if (51..=90).contains(&mt) {
             if let Some(ang) = &angular {
@@ -701,6 +709,7 @@ pub(super) fn secondary_laws(
         },
         other_raw,
         fissile,
+        prompt_fission_angle,
     })
 }
 
