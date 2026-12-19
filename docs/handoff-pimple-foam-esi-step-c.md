@@ -4,6 +4,16 @@
 (`outram-park-backend`), for the agent taking over (Gemini). Research,
 education and V&V only.
 
+> **CHANGED 2026-12-19, later the same day.** The maintainer's commits
+> `44db9777e` and `7c55acf93` landed in parallel with this hand-off. They
+> already did the rename and deprecation (C4), `relTol` and the Final solvers
+> (C1) and the limited Laplacian (C3), and moved four tests to
+> `step_legacy()`. Those parts are **written but not checked against
+> upstream**. Section 3 now says, for each item, what is in and what is left
+> to verify. Commit `2494263b6` put the three upstream ESI tests' legacy arms
+> back on `step_legacy()`; after the rename they had been comparing ESI with
+> upstream twice without saying so.
+
 **Read this whole file, then the repository's `AGENTS.md` and
 `crates/outram-foam-appbuilder-lib/AGENTS.md`, before changing code.** They
 bind every agent, not only Claude. The root `CLAUDE.md` holds the physics
@@ -31,7 +41,7 @@ progress there.
 
 ## 2. Where things stand
 
-`PimpleFoam::step_esi()` lives in
+`PimpleFoam::step_esi()` (which `step()` and `step_flow()` now call) lives in
 `crates/outram-foam-appbuilder-lib/src/solvers/pimple_foam/esi.rs`. It
 assembles upstream's `fvMatrix` structure: `diag`, `upper`, `lower`,
 `source`, and per patch `internalCoeffs` and `boundaryCoeffs`. It follows
@@ -42,7 +52,9 @@ ESI v2506 `pimpleFoam`'s operation order line by line.
 | cavity | `c979d63dd` | Euler, Gauss linear, orthogonal Laplacian, closed box | bit-identical, 16 520 values + 400 residuals |
 | A | `d51eaa137` | zeroGradient U, fixedValue p, Gauss upwind | open channel: bit-identical (41 790 values + 400 residuals; 35 820 + 80 at the gh:#1162 dt) |
 | B | `69ab59e73` | corrected / uncorrected Laplacian, nNonOrthogonalCorrectors, `Gauss linearUpwind grad(U)` | pipe O-grid: bit-identical (183 060 values + 1 000/1 400 residuals, three variants) |
-| after B | this hand-off's commit | refuses `consistent` and `frozenFlow` instead of ignoring them | test `esi_step_refuses_consistent_and_frozen_flow` |
+| after B | `8318f42c1` | refuses `consistent` and `frozenFlow` instead of ignoring them | test `esi_step_refuses_consistent_and_frozen_flow` |
+| C (maintainer) | `44db9777e` | `step()`/`step_flow()` call `step_esi()`; deprecated `step_legacy()`/`step_flow_legacy()`; `Gauss linear limited c`; `relTol`; `UFinal`/`pFinal` | **none yet**: no test reaches the limited or `relTol` paths |
+| C (maintainer) | `7c55acf93` | `bdf2_temporal_order`, `fv_scheme_selection`, `turbulence_coupling`, `upstream_cavity_gh1363` call `step_legacy()` | their own tests, which passed after the merge |
 
 The scope the ESI step accepts is written out in the module documentation
 at the top of `esi.rs`. **That list is the authority; keep it current.**
@@ -74,11 +86,37 @@ Everything is release, always.
 
 ## 3. Step C, in order
 
-The order matters. Extend coverage first, then rename, so callers move once.
+~~The order matters. Extend coverage first, then rename, so callers move
+once.~~ **CHANGED 2026-12-19:** the rename came first (`44db9777e`). The work
+left is to check C1 and C3 against upstream, to do C2, and to finish §4.
 
 ### C1. Linear-solver controls: `relTol` and the Final solvers (gh:#1291)
 
-- **The gap:** today the ESI step reads `u_linear_solver` and
+**Status (2026-12-19, `44db9777e`): written, not checked against upstream.**
+
+- **What is in:**
+  - basic-lib `pcg_openfoam_rel` and `sym_gauss_seidel_rel`. Their stopping
+    test, `residual < tol || (rel_tol > SMALL && residual <
+    rel_tol*initial)`, matches upstream's `SolverPerformance::checkConvergence`
+    (`SolverPerformance.C`, lines 78–85); I read that much.
+  - Every U solve reads `solvers["UFinal"]`. That is upstream's choice
+    because the ESI step refuses `nOuterCorrectors > 1`, so the one outer
+    iteration is always the final one.
+  - The p solve reads `solvers["pFinal"]` only on the last PISO corrector's
+    last non-orthogonal iteration.
+- **Left to check or decide:**
+  - **A non-final p solve uses `p_linear_solver` (tolerance, `max_iter`) with
+    `relTol` 0, and never reads `solvers["p"]`.** Upstream reads `p`, with its
+    `relTol`. A case whose `p` has `relTol 0.05` therefore solves tighter here
+    than upstream, and the iteration counts and fields differ. Ask the
+    maintainer whether `solvers["p"]` should win when it is present.
+  - When `UFinal` or `pFinal` is missing, the step falls back to
+    `u_linear_solver`/`p_linear_solver` with `relTol` 0. Upstream stops with
+    a fatal error. `FvSolution::default()` has no `pFinal` or `UFinal`, so the
+    fallback is the ordinary path for most callers. Say so in the doc
+    comment, or refuse; the maintainer decides.
+  - No test reaches a `relTol` above 0. The "Check" below is still to do.
+- **The gap, as it was before `44db9777e`:** today the ESI step reads `u_linear_solver` and
   `p_linear_solver`, which are `SolverSettings { tolerance, max_iter }`
   with **no `relTol`**. It stops on the absolute tolerance only.
   - `FvSolution::solvers` holds per-field `LinearSolverConfig`s, which do
@@ -118,6 +156,11 @@ The order matters. Extend coverage first, then rename, so callers move once.
 
 ### C3. Limited Laplacian
 
+**Status (2026-12-19, `44db9777e`): written, not checked against upstream.**
+`LaplacianScheme::GaussLinearLimited(c)` is accepted. `c <= 0` is uncorrected,
+`c >= 1` corrected, and anything between limits both the U and the p
+corrections. No test runs it, and no upstream reference exists yet.
+
 - **Upstream:** `limitedSnGrad.C`, used for both the U and p corrections.
 - **Reuse first:** basic-lib's `fvc::sn_grad_correction_with_grad` already
   has the scalar limiter. Check it against `limitedSnGrad.C` term by term,
@@ -126,6 +169,13 @@ The order matters. Extend coverage first, then rename, so callers move once.
 - **Check:** the 5k pipe with `Gauss linear limited 0.333` (or 0.5).
 
 ### C4. Rename and deprecate
+
+**Status (2026-12-19): done by `44db9777e`,** in the shape recommended below.
+`step_esi()` stays public and undeprecated. The energy question below is
+still open; the doc comment on `step()` does not yet say that energy is
+unchecked against upstream.
+
+The recommendation, as written before `44db9777e`:
 
 `PimpleFoam::step()` today is `step_flow()` plus the energy solve
 (`pimple_foam/mod.rs`, around line 555). Recommended shape:
@@ -157,7 +207,18 @@ Then:
 
 ## 4. Who calls what today, and where each should land
 
-Found by survey on 2026-12-19. Re-check with rust-analyzer `findReferences`
+**CHANGED 2026-12-19, after `44db9777e`:** every caller of `step()`/`step_flow()`
+now gets the ESI step. A case outside its scope **errors at run time**. That
+includes Foam Studio's limited-`grad` settings and the coil record's
+`GaussLinearDeferred` row: they have not been moved to `step_legacy()` yet.
+Callers that call `step_legacy()` explicitly today: the tests
+`bdf2_temporal_order`, `fv_scheme_selection`, `turbulence_coupling` and
+`upstream_cavity_gh1363`, plus the legacy arms of the three upstream ESI
+tests. No library or example calls it. Every "lands on" below is therefore
+current state for "new `step()`" rows, and still to do for `step_legacy()`
+rows outside the tests.
+
+Found by survey on 2026-12-19, before `44db9777e`. Re-check with rust-analyzer `findReferences`
 on `PimpleFoam::step` and `step_flow` before editing.
 
 | caller | lands on | blocker if legacy |
