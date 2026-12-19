@@ -293,10 +293,17 @@ const TEMP: f64 = 293.6;
 // OUTRAM_MC_LEGACY_XS_DETAILS=1 reproduces the old four values bit for bit
 // (verified 2026-11-14, 305 s). The worth is priced by a paired ensemble in
 // the issue: Godiva +125 +- 38 (new) vs +65 +- 31 (legacy), 16 seeds, +60 +- 49 pcm.
-const K_MEAN_PRE_258: f64 = 9.866_778_269_174_408_81e-1;
-const K_STD_PRE_258: f64 = 3.084_243_839_167_062_19e-3;
-const K_GEN_FIRST_PRE_258: f64 = 9.109_600_775_102_070_22e-1;
-const K_GEN_LAST_PRE_258: f64 = 9.963_026_755_611_674_72e-1;
+// Re-pinned 2026-12-19 (46cc01d9f, maintainer direction: OpenMC seeding is the
+// default and only seeding; the track-parity commits bcc63cfc0 / 5694a3c2f do
+// not move it, checked by reverting their src/ diff). Before: k_mean 0.986678
+// (k_std 3.08e-3), first 0.910960, last 0.996303. After: k_mean 0.992911 (k_std
+// 4.40e-3), first 0.892160, last 0.918299: +623 pcm, 1.16 sigma (quadrature of
+// the two k_std), so re-pinned, not a finding. No legacy switch: the old seeding
+// was deleted, not kept behind a flag.
+const K_MEAN_PRE_258: f64 = 9.929_105_735_888_402_73e-1;
+const K_STD_PRE_258: f64 = 4.401_239_036_895_118_40e-3;
+const K_GEN_FIRST_PRE_258: f64 = 8.921_604_006_252_628_06e-1;
+const K_GEN_LAST_PRE_258: f64 = 9.182_993_212_272_866_36e-1;
 
 fn heu() -> Option<Vec<Nuclide>> {
     let base =

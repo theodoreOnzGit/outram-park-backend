@@ -372,7 +372,10 @@ fn godiva_run_keff_is_bit_identical() {
         // was 0x60ece10b8fc3777e (k 1.01140 +/- 0.00568), now k 1.01485 +/- 0.00533, 0.44 sigma.
         // Re-pinned 2026-11-11 (gh:#1386, #1444 d, fission-neutron order): was 0x37740397665ba80b (k 1.01485 +/- 0.00533), now k 1.01955 +/- 0.00565, 0.61 sigma. Legacy switch reproduces the old pin.
                 // Re-pinned 2026-11-11 (gh:#1386, #1444 c): was 0xf3e61ecd4157f9b6 (k 1.01955 +/- 0.00565), now k 1.00581 +/- 0.00373, -2.03 sigma (< 3, not resolved; banking at every collision changes the stream). Legacy switch reproduces the old pin (to verify).
-        0xa321f4c29fbe1d08,
+        // Re-pinned 2026-12-19 (46cc01d9f (maintainer direction: OpenMC seeding is the default and only seeding)): was 0xa321f4c29fbe1d08 (k 1.00581 +/- 0.00373),
+        // now k 1.01060 +/- 0.00363, +0.92 sigma. The track-parity commits bcc63cfc0 /
+        // 5694a3c2f do not move it (checked by reverting their src/ diff).
+        0x32383ff37c2253ec,
         &format!(
             "k = {:#018x} +/- {:#018x}",
             r.k_mean.to_bits(),
@@ -426,7 +429,9 @@ fn godiva_csg_with_entropy_and_trigger_is_bit_identical() {
         // (k 0.97710 +/- 0.00960, 13 generations), now k 0.99831 +/- 0.00966 (39 generations), 1.56 sigma.
         // Re-pinned 2026-11-11 (gh:#1386, #1444 d, fission-neutron order): was 0xf767ab315e51ecef (k 0.99831 +/- 0.00966, 39 gen), now k 0.98928 +/- 0.00668, 12 gen, 0.77 sigma. OUTRAM_MC_LEGACY_FISSION_NEUTRON_ORDER=1 reproduces the old pin.
                 // Re-pinned 2026-11-11 (gh:#1386, #1444 c, per-collision fission banking): was 0xae082ec044405b9b (k 0.98928 +/- 0.00668, 12 gen), now k 1.00635 +/- 0.00963, 32 gen, +1.46 sigma. OUTRAM_MC_LEGACY_FISSION_BANKING=1 reproduces the old pin (to verify).
-        0xf991663cc22824ef,
+        // Re-pinned 2026-12-19 (46cc01d9f (maintainer direction: OpenMC seeding is the default and only seeding)): was 0xf991663cc22824ef (k 1.00635 +/- 0.00963, 32 gen),
+        // now k 1.01959 +/- 0.00989, 30 gen, +0.96 sigma. Not moved by bcc63cfc0 / 5694a3c2f.
+        0xbf56b9379776a240,
         &format!(
             "k = {:#018x} +/- {:#018x}, {} generations, {} entropy values",
             r.k_mean.to_bits(),
@@ -968,7 +973,11 @@ fn csg_nested_lattice_navigation_is_bit_identical() {
         // 0x713ceb92878a0977 (2026-10-20, gh:#985), 0xa10fb6daad87f539 before.
         // Re-pinned again 2026-11-11 (gh:#1387, OpenMC #3934, virtual
         // crossings of the `-5 | +5` coolant cell): was 0x8c30242091a4ade8.
-        0x652daec672ff2e60,
+        // Re-pinned 2026-12-19 (bcc63cfc0, OpenMC track parity gap 2: a transmissive
+        // crossing keeps r exact, no nudge, as OpenMC Particle::cross_surface): was
+        // 0x652daec672ff2e60. Counts unchanged (3104 located, 17220 events). Not moved
+        // by the seeding change 46cc01d9f (checked by reverting bcc63cfc0's src/ diff).
+        0xc3e434458ce15f99,
         &format!("{n_located} of 4000 points located, {n_events} flight events"),
     );
 }
@@ -1044,7 +1053,12 @@ fn csg_nested_lattice_keff_is_bit_identical() {
         // k 1.71762 +/- 0.01223, +0.16 sigma. Cause isolated: restoring the old
         // tie rule alone (keeping the token-level change) reproduces the old pin,
         // so the surface-token level change moves nothing in this model.
-        0x6d6dd00f56e17f8e,
+        // Re-pinned 2026-12-19, two causes separated by applying only the first:
+        // 46cc01d9f (maintainer direction: OpenMC seeding is the default and only seeding) took 0x6d6dd00f56e17f8e (k 1.71762 +/- 0.01223) to
+        // 0xd537a1c3c04e5187 (k 1.71305 +/- 0.00863); bcc63cfc0 / 5694a3c2f (no nudge on a
+        // transmissive crossing; S(a,b) draw) then to k 1.71557 +/- 0.00761, -0.14 sigma
+        // from the old pin.
+        0xb28f89cc90e963f5,
         &format!(
             "k = {:#018x} +/- {:#018x}",
             r.k_mean.to_bits(),

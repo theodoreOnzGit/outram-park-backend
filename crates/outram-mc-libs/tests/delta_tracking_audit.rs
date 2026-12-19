@@ -707,6 +707,15 @@ fn declared_cell_temperature_is_bounded_by_the_majorant() {
 /// binding returns `None` too), hybrid driver, 500 x [2 + 5], seed 13,
 /// majorant over the 1200 K materials. Pass: the two arms are bit-identical
 /// and equal the k recorded from the pre-fix build (`PRE_FIX_K_BITS`).
+///
+/// **RE-PINNED 2026-12-19.** The two-arm equality is unchanged; the recorded
+/// value moved twice, causes separated by running with only the first applied:
+/// `46cc01d9f` (OpenMC seeding is the only seeding, maintainer direction)
+/// took k `0x3ff10a447f99fca8` (1.065007), 1 894 512 virtual collisions, to
+/// `0x3ff15e302735d2d3` (1.085495), 1 796 021; then `bcc63cfc0` /
+/// `5694a3c2f` (OpenMC track parity: no nudge on a transmissive crossing,
+/// the S(alpha,beta) draw) to `0x3ff10c7fd61f5138` (1.065552), 2 084 393.
+/// The test prints no k_std, so the size of the moves in sigma is not stated.
 #[test]
 fn unbound_cells_leave_the_delta_driver_bit_identical() {
     let nucs = nuclides();
@@ -736,8 +745,8 @@ fn unbound_cells_leave_the_delta_driver_bit_identical() {
     assert_eq!(a.virtual_collisions, PRE_FIX_VIRTUAL);
 }
 
-const PRE_FIX_K_BITS: u64 = 0x3ff1_0a44_7f99_fca8;
-const PRE_FIX_VIRTUAL: u64 = 1_894_512;
+const PRE_FIX_K_BITS: u64 = 0x3ff1_0c7f_d61f_5138;
+const PRE_FIX_VIRTUAL: u64 = 2_084_393;
 
 /// **Control for gh:#1577: the violation rate of an ordinary majorant with no
 /// rebinding.** Materials at 293.6 K, cells unset, majorant built over those

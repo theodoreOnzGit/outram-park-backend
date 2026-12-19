@@ -202,10 +202,22 @@ fn seq_control_is_bit_identical() {
 
 /// One generation requested: the bank of the only (= last) generation is
 /// empty, the driver ends "normally" with `k = 0`, and that is an error.
+///
+/// **CHANGED 2026-12-19:** ~~seed 1~~ the first seed in 1..=50 whose single
+/// generation banks nothing, as the other tests here pick theirs. Seed 1
+/// banked nothing under the deleted Outram seeding; under OpenMC's (the only
+/// one now) it gives `k = 0.152`. Only the setup moved; the assertion did not.
 #[test]
 fn a_bank_that_dies_in_the_last_generation_is_an_error() {
     let (geom, mats, nucs, sb) = heu_sphere(0.3);
-    let s = KeffSettings { n_particles: 3, n_inactive: 0, n_active: 1, seed: 1, ..Default::default() };
+    let one_gen = |seed: u64| KeffSettings { n_particles: 3, n_inactive: 0, n_active: 1, seed, ..Default::default() };
+    let s = match (1..=50_u64).find(|&seed| {
+        run_keff_csg_seq(&geom, &mats, &nucs, &[], None, sb, &one_gen(seed), None, &[], None).k_by_generation
+            == vec![0.0]
+    }) {
+        Some(seed) => one_gen(seed),
+        None => panic!("setup: no seed of 50 banks nothing in a 0.3 cm sphere at 3 histories"),
+    };
     let plain = run_keff_csg_seq(&geom, &mats, &nucs, &[], None, sb, &s, None, &[], None);
     assert_eq!(plain.k_by_generation, vec![0.0], "setup: the single generation banks nothing");
     let e = try_run_keff_csg(&geom, &mats, &nucs, sb, &s, None).unwrap_err();

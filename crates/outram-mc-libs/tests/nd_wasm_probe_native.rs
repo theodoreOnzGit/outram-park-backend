@@ -134,7 +134,13 @@ fn value<'a>(report: &'a str, key: &str) -> &'a str {
 const ZIP_FNV: &str = "0xc85bbd987dade063";
 const INDEX_FNV: &str = "0x0e80455b35bda55c";
 const ACE_FNV: &str = "0xd2477939bbaba20a";
-const GODIVA_K_FNV: &str = "0x8b57b82718bc0467";
+/// **RE-PINNED 2026-12-19:** was `0x8b57b82718bc0467`. Cause: `46cc01d9f`
+/// (maintainer direction: OpenMC seeding is the default and only seeding), so
+/// every Godiva history draws OpenMC's stream; the same value with and without
+/// the track-parity commits `bcc63cfc0` / `5694a3c2f` (checked by reverting
+/// their `src/` diff). A hash of the k trace, so no sigma is stated; the data
+/// fingerprints above did not move.
+const GODIVA_K_FNV: &str = "0x354edc6d78f68ffe";
 const ACE_XSS_FNV: &str = "0x9a9dbebd27900700";
 
 fn check(report: &str, key: &str, pinned: &str) {

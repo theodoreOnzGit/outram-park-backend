@@ -41,7 +41,37 @@
 //! **SUPERSEDED 2026-10-20 (gh:#985):** the platform libm is no longer
 //! called, so one pin holds for every host; see below.
 //!
-//! # Re-pinned 2026-11-11 (newest): per-collision fission banking (gh:#1386, #1444 item c)
+//! # Re-pinned 2026-12-19 (newest): OpenMC seeding is the only seeding, and two track-parity fixes
+//!
+//! Two changes moved the surface and hybrid pins; the `keff_delta_*` pins and
+//! the primitives did not move (the delta drivers keep their own seed layout).
+//! The causes were separated by running this file with only the first change
+//! applied (the second's `src/` diff reverted in the working tree).
+//!
+//! 1. `46cc01d9f`, maintainer direction "Settings default shld be openmc ...
+//!    make it the default": `SeedingMode::Outram` was deleted and every CSG
+//!    history takes OpenMC's stream seeds.
+//! 2. `bcc63cfc0` / `5694a3c2f` (OpenMC track parity): no nudge on a
+//!    transmissive crossing, and the S(alpha,beta) elastic/inelastic draw.
+//!
+//! | case | old fingerprint | after 1 | after 1 + 2 (pinned) | k after 1 + 2 |
+//! |---|---|---|---|---|
+//! | `surface_seq` | `0x7f9ee278550f7236` | `0xf53e4f6d6bf95e59` (k 1.30398 +/- 0.02828) | `0x5de2f79b5dcab258` | 1.32526 +/- 0.00893 |
+//! | `hybrid_seq_no_tally` | `0xc9ca9a8fade9bdd5` | `0x79e211f8430eab7a` | `0x8677bc974e6ca651` | 1.28407 +/- 0.01018 |
+//! | `hybrid_seq_tentative` | `0x2946054aab671fbb` | `0x430f99c9bf8ac593` | `0x6c3dc2548b948e1e` | same |
+//! | `hybrid_seq_real` | `0x38cf020c76255f04` | `0x425935474c4967a3` | `0x1e27822c4ceef3ea` | same |
+//! | `hybrid_seq_progress` | `0xb20c19e8457361d5` | `0x758b1347db662fbc` | `0x81f735568328565e` | same |
+//! | `hybrid_par2_tentative` | `0xf1fd8ce399f7dd4c` | `0x3cc20a3e5ca9396b` | `0x68dffdb8256b106b` | same |
+//!
+//! After 1 the hybrid k was 1.26995 +/- 0.01022 on every hybrid arm. The old
+//! k were 1.25813 +/- 0.02596 (surface) and 1.28180 +/- 0.01475 (hybrid
+//! sequential), so the surface arm moved 2.4 sigma and the hybrid 0.1 sigma
+//! (sigma combined, same seed, an overestimate as below). The two-thread
+//! hybrid arm now gives the sequential k bit for bit, which the old seeding
+//! did not: under OpenMC seeding a history's stream does not depend on the
+//! thread that runs it.
+//!
+//! # Re-pinned 2026-11-11 (newest until 2026-12-19): per-collision fission banking (gh:#1386, #1444 item c)
 //!
 //! Fission sites are banked at every collision (OpenMC `create_fission_sites`)
 //! in the sphere and `keff_delta` drivers since 2235f1684; that commit
@@ -489,7 +519,7 @@ fn hybrid_csg_paths_are_bit_identical() {
     );
     let mut fp = Fp::new();
     fp.keff(&surf);
-    check("surface_seq", fp.0, 0x7f9ee278550f7236, &describe(&surf));
+    check("surface_seq", fp.0, 0x5de2f79b5dcab258, &describe(&surf));
 
     let a = run_keff_csg_hybrid(
         &geom,
@@ -503,18 +533,18 @@ fn hybrid_csg_paths_are_bit_identical() {
     );
     let mut fp = Fp::new();
     fp.keff(&a);
-    check("hybrid_seq_no_tally", fp.0, 0xc9ca9a8fade9bdd5, &describe(&a));
+    check("hybrid_seq_no_tally", fp.0, 0x8677bc974e6ca651, &describe(&a));
 
     for (name, est, pin) in [
         (
             "hybrid_seq_tentative",
             DeltaTallyEstimator::TentativeCollision,
-            0x2946054aab671fbb_u64,
+            0x6c3dc2548b948e1e_u64,
         ),
         (
             "hybrid_seq_real",
             DeltaTallyEstimator::RealCollision,
-            0x38cf020c76255f04,
+            0x1e27822c4ceef3ea,
         ),
     ] {
         let mut t = tally();
@@ -549,7 +579,7 @@ fn hybrid_csg_paths_are_bit_identical() {
     let mut fp = Fp::new();
     fp.keff(&r);
     fp.fs(&ks);
-    check("hybrid_seq_progress", fp.0, 0xb20c19e8457361d5, &describe(&r));
+    check("hybrid_seq_progress", fp.0, 0x81f735568328565e, &describe(&r));
 
     let mut t = tally();
     let r = run_keff_csg_hybrid(
@@ -572,7 +602,7 @@ fn hybrid_csg_paths_are_bit_identical() {
     // (1.25160 +/- 0.02114), every counter and the sequential pins are unchanged:
     // restoring the old per-history summation alone reproduces
     // 0x5b8d4e1880b21e77. The hash moves only through the tally means/errors.
-    check("hybrid_par2_tentative", fp.0, 0xf1fd8ce399f7dd4c, &describe(&r));
+    check("hybrid_par2_tentative", fp.0, 0x68dffdb8256b106b, &describe(&r));
 }
 
 #[test]

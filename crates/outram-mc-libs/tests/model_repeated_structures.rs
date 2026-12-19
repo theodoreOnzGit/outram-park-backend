@@ -551,8 +551,10 @@ fn rows_top_down_place_tiles_where_the_picture_shows_them() {
 /// leakage grids, IFP kinetics, mesh maps) inside rayon pools of 1, 2 and 4
 /// threads: the per-generation k and entropy, and every diagnostic except
 /// the wall time, are equal bit for bit; the provenance records the pool
-/// size. The single-thread run is a different (statistically equivalent)
-/// estimate, recorded as such.
+/// size. ~~The single-thread run is a different (statistically equivalent)
+/// estimate, recorded as such.~~ **CHANGED 2026-12-19:** with OpenMC's
+/// seeding the only one (every history on its own seeds, the bank combed on
+/// its own seed), the single-thread run is the same run, bit for bit.
 #[test]
 fn the_run_gives_the_same_k_and_diagnostics_on_any_number_of_threads() {
     let m = mats();
@@ -607,16 +609,11 @@ fn the_run_gives_the_same_k_and_diagnostics_on_any_number_of_threads() {
         .keff_with(&nuclides, &settings.clone().single_thread())
         .unwrap();
     assert_eq!(single.provenance.threads, 1);
-    assert_ne!(
+    // ~~`assert_ne!`: different random streams, then |z| < 5~~ (until
+    // 2026-12-19, when the Outram seeding was deleted).
+    assert_eq!(
         single.k_by_cycle, one.k_by_cycle,
-        "different random streams"
+        "single thread and any pool are one run under OpenMC seeding"
     );
-    let z = (single.keff().mean - one.keff().mean)
-        / (single.keff().std.r_powi(2) + one.keff().std.r_powi(2)).sqrt();
-    println!(
-        "threads: k {} (any pool) vs {} (single thread), {z:+.2} sigma",
-        one.keff(),
-        single.keff()
-    );
-    assert!(z.abs() < 5.0, "{z}");
+    println!("threads: k {} (any pool and single thread)", one.keff());
 }

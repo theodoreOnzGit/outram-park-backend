@@ -378,7 +378,17 @@ fn ensemble_seeds() -> Option<Vec<u64>> {
 /// recorded as a deliberate physics move, to be confirmed by the maintainer on
 /// gh:#550; the model-path agreement assertion above (3 combined sigma) is
 /// unchanged and passes.
-const HAND_K_MEAN_BITS_SEED_945: u64 = 0x3ff7dc1f2396f520;
+///
+/// **RE-PINNED 2026-12-19** (physics-default and seeding moves, NOT rounding):
+/// was `0x3ff7dc1f2396f520` (`1.491241`). Two causes, separated by running
+/// with only the first applied: `46cc01d9f` (maintainer direction: OpenMC
+/// seeding is the default and only seeding) gave `0x3ff7e3da167e7c8a`
+/// (`1.493128`); `bcc63cfc0` / `5694a3c2f` (OpenMC track parity: no nudge on a
+/// transmissive crossing, S(a,b) always draws the elastic/inelastic split)
+/// then gave `0x3ff7dd6ddd06f9f1` (`1.491560`), +3.2e-4 from the old pin,
+/// about 0.2 sigma at this run's sigma ~0.0013. The 3-sigma agreement with the
+/// model path above is unchanged and passes.
+const HAND_K_MEAN_BITS_SEED_945: u64 = 0x3ff7dd6ddd06f9f1;
 
 fn hand_materials(a: &AssembledModel) -> Vec<LowMaterial> {
     let comp = |nuclide_idx, atom_density| NuclideComponent {
