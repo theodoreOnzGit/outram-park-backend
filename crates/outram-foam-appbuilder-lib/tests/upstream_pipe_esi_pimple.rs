@@ -288,6 +288,14 @@ fn limited_coefficient_outside_unit_interval_is_refused() {
     }
 }
 
+/// `Gauss linear limited 0.5` Laplacian (`limitedSnGrad::correction`) with
+/// `linearUpwind grad(U)` and one non-orthogonal corrector: bit-identical to
+/// fresh ESI v2506 over 20 steps (5 snapshots, 140 residuals).
+#[test]
+fn pipe_5k_limited05_nno1_is_bit_identical_to_pimplefoam() {
+    check_variant("lim05_nno1", 1, DivScheme::GaussLinearUpwind("grad(U)".into()), Variant::Limited(0.5), 20);
+}
+
 /// Steps of `nno` correctors to the stage 0 steady criterion (max cell
 /// |dU|/U per flow-through time < 1e-3) on the 20k O-grid (8/6/80, built
 /// by the blockMesh port, which is bit-identical to upstream's on this dict,
