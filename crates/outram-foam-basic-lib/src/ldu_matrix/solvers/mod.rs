@@ -30,7 +30,9 @@
 //! - [`conjugate_gradient`](crate::ldu_matrix::solvers::conjugate_gradient()) — DIC-preconditioned CG for symmetric SPD systems
 //!   (the pressure Poisson equation).
 //! - [`gamg`](crate::ldu_matrix::solvers::gamg()) — algebraic multigrid for the same symmetric SPD systems, with
-//!   near mesh-independent convergence on fine grids.
+//!   near mesh-independent convergence on fine grids. Not OpenFOAM's algorithm;
+//!   [`gamg_openfoam`](crate::ldu_matrix::solvers::gamg_openfoam()) is the
+//!   line-for-line port of v2506 `GAMG` (gh:#2148).
 //! - [`krylov_solve`](fn@crate::ldu_matrix::solvers::krylov_solve) — the adapter onto the **asymmetric** Krylov kernels in
 //!   [`crate::krylov`] (BiCGStab / restarted GMRES with identity, Jacobi or
 //!   ILU(0) preconditioning), for the convection-bearing matrices where PCG and
@@ -44,12 +46,14 @@
 use crate::nostd_prelude::*;
 pub mod conjugate_gradient;
 pub mod gamg;
+pub mod gamg_openfoam;
 pub mod gauss_seidel;
 pub mod krylov_solve;
 pub mod pbicgstab_dilu;
 
 pub use conjugate_gradient::{conjugate_gradient, pcg_openfoam, pcg_openfoam_rel};
 pub use gamg::gamg;
+pub use gamg_openfoam::{face_area_pair_weights, gamg_openfoam, GamgAgglomeration, GamgError, GamgLevel};
 pub use gauss_seidel::{gauss_seidel, gauss_seidel_upstream, sym_gauss_seidel, sym_gauss_seidel_rel};
 pub use pbicgstab_dilu::{pbicgstab_dilu, PbicgstabDiluPerformance, PbicgstabDiluSettings};
 pub use krylov_solve::{

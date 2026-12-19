@@ -1,0 +1,552 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 OUTRAM PARK contributors
+// Derived from OpenFOAM (www.openfoam.com), ESI v2506:
+//   src/OpenFOAM/matrices/lduMatrix/solvers/GAMG/{GAMGSolver.C,
+//     GAMGSolverSolve.C, GAMGSolverScale.C, GAMGSolverAgglomerateMatrix.C}
+//   .../GAMG/GAMGAgglomerations/pairGAMGAgglomeration/pairGAMGAgglomerate.C
+//   .../GAMG/GAMGAgglomerations/GAMGAgglomeration/{GAMGAgglomeration.C,
+//     GAMGAgglomerateLduAddressing.C, GAMGAgglomerationTemplates.C}
+//   src/finiteVolume/fvMatrices/solvers/GAMGSymSolver/GAMGAgglomerations/
+//     faceAreaPairGAMGAgglomeration/faceAreaPairGAMGAgglomeration.C
+// Copyright (C) 2011-2017 OpenFOAM Foundation
+// Copyright (C) 2016-2025 OpenCFD Ltd.
+//
+// This file is part of OUTRAM PARK.
+//
+// OUTRAM PARK is free software: you can redistribute it and/or modify it
+// under the terms of the GNU General Public License as published by the
+// Free Software Foundation, either version 3 of the License, or (at your
+// option) any later version.
+//
+// OUTRAM PARK is distributed in the hope that it will be useful, but
+// WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+// General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License along
+// with OUTRAM PARK.  If not, see <https://www.gnu.org/licenses/>.
+
+//! OpenFOAM ESI v2506 `GAMG`, line for line, for a symmetric matrix in
+//! serial (gh:#2148).
+//!
+//! [`crate::ldu_matrix::solvers::gamg`] is a different, approximate multigrid:
+//! dense-LU coarsest level, pre-smoothing, an L2 stopping test and a line
+//! search. This module is the faithful port, kept beside it so that module's
+//! callers keep their numbers. What it reproduces, each from the file named:
+//!
+//! - **Agglomeration** (`faceAreaPairGAMGAgglomeration.C`, `pairGAMGAgglomerate.C`,
+//!   `GAMGAgglomerateLduAddressing.C`): pairwise, on the face weights
+//!   `mag(cmptMultiply(Sf/sqrt(magSf), (1, 1.01, 1.02)))` ([`face_area_pair_weights`];
+//!   upstream takes this perturbed form whenever `updateInterval` divides the time
+//!   index, and its default is 1), the sweep direction alternating level by level
+//!   from forward (the static `forward_` starts `true`), a level kept while it has
+//!   at least `nCellsInCoarsestLevel = max(1, min(nCells/2, 10))` cells and fewer
+//!   than the level above, `mergeLevels 1`, at most 50 levels. Coarse faces are in
+//!   the order upstream creates them (by coarse owner, then first appearance).
+//! - **Coarse matrices** (`GAMGSolverAgglomerateMatrix.C`, symmetric branch):
+//!   `diag` restricted by summing in fine-cell order, then `upper` summed in
+//!   fine-face order, a face inside one coarse cell adding `2*upper` to its diagonal.
+//! - **Solve and V-cycle** (`GAMGSolverSolve.C`, `GAMGSolverScale.C`) with the
+//!   defaults: `nPreSweeps 0`, `nPostSweeps 2`, `postSweepsLevelMultiplier 1`,
+//!   `maxPostSweeps 4`, `nFinestSweeps 2`, `interpolateCorrection false`,
+//!   `scaleCorrection true` (the matrix is symmetric), `directSolveCoarsest false`,
+//!   so the coarsest level is solved by `PCG`/`DIC` from zero at the GAMG
+//!   `tolerance` and `relTol`, `maxIter 1000` ([`pcg_openfoam_rel`]). The smoother
+//!   is `GaussSeidel` ([`gauss_seidel_upstream`]). The residual normalisation and
+//!   the stopping test are `lduMatrix::solver`'s, as in [`pcg_openfoam_rel`].
+//!
+//! Not ported: other agglomerators, smoothers or the non-default controls above,
+//! asymmetric matrices (`faceFlipMap` is not needed for a symmetric one),
+//! interfaces (cyclic, processor, AMI) and processor agglomeration.
+//!
+//! Verified: bit-identical to v2506 `pimpleFoam` with `p` on `GAMG` on the 5k pipe
+//! O-grid (`outram-foam-appbuilder-lib`, `tests/upstream_pipe_esi_pimple.rs`).
+
+#[cfg(not(any(feature = "std", test)))]
+#[allow(unused_imports)]
+use crate::nostd_prelude::*;
+use crate::ldu_matrix::ldu_matrix::LduMatrix;
+use crate::ldu_matrix::solvers::conjugate_gradient::pcg_openfoam_rel;
+use crate::ldu_matrix::solvers::gauss_seidel::gauss_seidel_upstream;
+use crate::primitives::Vector3;
+
+/// `GAMGAgglomeration::maxLevels_`.
+const MAX_LEVELS: usize = 50;
+/// `nCellsInCoarsestLevel` default.
+const N_CELLS_IN_COARSEST_LEVEL: usize = 10;
+/// `nPostSweeps`, `postSweepsLevelMultiplier`, `maxPostSweeps`, `nFinestSweeps`.
+const N_POST_SWEEPS: usize = 2;
+const POST_SWEEPS_LEVEL_MULTIPLIER: usize = 1;
+const MAX_POST_SWEEPS: usize = 4;
+const N_FINEST_SWEEPS: usize = 2;
+/// `lduMatrix::defaultMaxIter`, the coarsest-level PCG's `maxIter`.
+const COARSEST_MAX_ITER: usize = 1000;
+/// `GREAT` for double (`doubleScalar.H`), the pairing's initial best weight.
+const GREAT: f64 = 1.0e15;
+/// `SMALL` for double, the `relTol` threshold of `checkConvergence`.
+const SMALL: f64 = 1.0e-15;
+/// `VSMALL` for double, `pTraits<scalar>::vsmall` in `GAMGSolver::scale`.
+const VSMALL: f64 = 1.0e-300;
+
+/// Why the agglomeration could not be built.
+#[derive(Debug, Clone, PartialEq)]
+pub enum GamgError {
+    /// No coarse level was created: upstream stops with "No coarse levels
+    /// created, either matrix too small for GAMG or nCellsInCoarsestLevel too
+    /// large".
+    NoCoarseLevels,
+    /// The face weights do not match the faces.
+    WeightCount { faces: usize, weights: usize },
+}
+
+/// One agglomeration level: how the cells and faces of the level above map
+/// onto this one.
+#[derive(Debug, Clone)]
+pub struct GamgLevel {
+    /// Fine cell → coarse cell (`restrictAddressing`).
+    pub restrict: Vec<usize>,
+    /// Number of coarse cells (`nCells`).
+    pub n_coarse_cells: usize,
+    /// Fine face → coarse face, or `-(coarse cell + 1)` for a face inside one
+    /// coarse cell (`faceRestrictAddressing`).
+    pub face_restrict: Vec<i64>,
+    /// Coarse face owners (`lowerAddr`).
+    pub coarse_owner: Vec<usize>,
+    /// Coarse face neighbours (`upperAddr`).
+    pub coarse_neighbour: Vec<usize>,
+}
+
+/// The cached agglomeration of one mesh (`GAMGAgglomeration`, built once per
+/// mesh upstream; it depends only on the face weights and the addressing).
+#[derive(Debug, Clone)]
+pub struct GamgAgglomeration {
+    /// Levels from the finest down.
+    pub levels: Vec<GamgLevel>,
+}
+
+/// `faceAreaPairGAMGAgglomeration`'s face weights:
+/// `mag(cmptMultiply(Sf/sqrt(magSf), vector(1, 1.01, 1.02)))` per internal face.
+pub fn face_area_pair_weights(sf: &[Vector3], mag_sf: &[f64]) -> Vec<f64> {
+    sf.iter()
+        .zip(mag_sf)
+        .map(|(s, m)| {
+            let r = m.sqrt();
+            let v = Vector3::new(s.x / r, s.y / r, s.z / r);
+            let c = Vector3::new(v.x * 1.0, v.y * 1.01, v.z * 1.02);
+            (c.x * c.x + c.y * c.y + c.z * c.z).sqrt()
+        })
+        .collect()
+}
+
+/// One pairing pass (`pairGAMGAgglomeration::agglomerate(nCoarseCells,
+/// addressing, faceWeights)`): fine cell → coarse cell, and the coarse count.
+fn pair_agglomerate(n_fine: usize, owner: &[usize], neighbour: &[usize], weights: &[f64], forward: bool) -> (Vec<usize>, usize) {
+    let (upper_addr, lower_addr) = (neighbour, owner);
+    let n_faces = upper_addr.len();
+    // cellFaces: per cell, its faces as neighbour first, then as owner
+    let mut n_nbrs = vec![0usize; n_fine];
+    for f in 0..n_faces {
+        n_nbrs[upper_addr[f]] += 1;
+    }
+    for f in 0..n_faces {
+        n_nbrs[lower_addr[f]] += 1;
+    }
+    let mut offsets = vec![0usize; n_fine + 1];
+    for c in 0..n_fine {
+        offsets[c + 1] = offsets[c] + n_nbrs[c];
+    }
+    let mut cell_faces = vec![0usize; 2 * n_faces];
+    let mut fill = vec![0usize; n_fine];
+    for f in 0..n_faces {
+        let c = upper_addr[f];
+        cell_faces[offsets[c] + fill[c]] = f;
+        fill[c] += 1;
+    }
+    for f in 0..n_faces {
+        let c = lower_addr[f];
+        cell_faces[offsets[c] + fill[c]] = f;
+        fill[c] += 1;
+    }
+    // -1 is "not yet agglomerated"
+    let mut map: Vec<i64> = vec![-1; n_fine];
+    let mut n_coarse: i64 = 0;
+    for cellfi in 0..n_fine {
+        let c = match forward {
+            true => cellfi,
+            false => n_fine - cellfi - 1,
+        };
+        if map[c] < 0 {
+            let mut match_face: Option<usize> = None;
+            let mut max_w = -GREAT;
+            for &f in &cell_faces[offsets[c]..offsets[c + 1]] {
+                if map[upper_addr[f]] < 0 && map[lower_addr[f]] < 0 && weights[f] > max_w {
+                    match_face = Some(f);
+                    max_w = weights[f];
+                }
+            }
+            match match_face {
+                Some(f) => {
+                    map[upper_addr[f]] = n_coarse;
+                    map[lower_addr[f]] = n_coarse;
+                    n_coarse += 1;
+                }
+                None => {
+                    // join the neighbouring cluster across the heaviest face
+                    let mut cluster_face: Option<usize> = None;
+                    let mut cluster_max = -GREAT;
+                    for &f in &cell_faces[offsets[c]..offsets[c + 1]] {
+                        if weights[f] > cluster_max {
+                            cluster_face = Some(f);
+                            cluster_max = weights[f];
+                        }
+                    }
+                    if let Some(f) = cluster_face {
+                        map[c] = map[upper_addr[f]].max(map[lower_addr[f]]);
+                    }
+                }
+            }
+        }
+    }
+    for cellfi in 0..n_fine {
+        let c = match forward {
+            true => cellfi,
+            false => n_fine - cellfi - 1,
+        };
+        if map[c] < 0 {
+            map[c] = n_coarse;
+            n_coarse += 1;
+        }
+    }
+    if !forward {
+        n_coarse -= 1;
+        for m in map.iter_mut() {
+            *m = n_coarse - *m;
+        }
+        n_coarse += 1;
+    }
+    (map.iter().map(|m| *m as usize).collect(), n_coarse as usize)
+}
+
+/// `GAMGAgglomeration::agglomerateLduAddressing` without interfaces: the coarse
+/// faces, in upstream's order, and the fine-face restriction.
+fn agglomerate_addressing(owner: &[usize], neighbour: &[usize], restrict: &[usize], n_coarse: usize) -> (Vec<i64>, Vec<usize>, Vec<usize>) {
+    let (upper_addr, lower_addr) = (neighbour, owner);
+    let n_fine_faces = upper_addr.len();
+    // per coarse owner, its provisional coarse faces in order of creation
+    let mut c_cell_faces: Vec<Vec<usize>> = vec![Vec::new(); n_coarse];
+    let mut init_coarse_neighb: Vec<usize> = Vec::with_capacity(n_fine_faces);
+    let mut face_restrict = vec![0i64; n_fine_faces];
+    for f in 0..n_fine_faces {
+        let rm_upper = restrict[upper_addr[f]];
+        let rm_lower = restrict[lower_addr[f]];
+        if rm_upper == rm_lower {
+            face_restrict[f] = -(rm_upper as i64 + 1);
+        } else {
+            let (c_own, c_nei) = match rm_upper > rm_lower {
+                true => (rm_lower, rm_upper),
+                false => (rm_upper, rm_lower),
+            };
+            let found = c_cell_faces[c_own].iter().copied().find(|&cf| init_coarse_neighb[cf] == c_nei);
+            match found {
+                Some(cf) => face_restrict[f] = cf as i64,
+                None => {
+                    let cf = init_coarse_neighb.len();
+                    c_cell_faces[c_own].push(cf);
+                    init_coarse_neighb.push(c_nei);
+                    face_restrict[f] = cf as i64;
+                }
+            }
+        }
+    }
+    let n_coarse_faces = init_coarse_neighb.len();
+    let mut coarse_owner = vec![0usize; n_coarse_faces];
+    let mut coarse_neighbour = vec![0usize; n_coarse_faces];
+    let mut coarse_face_map = vec![0usize; n_coarse_faces];
+    let mut cfi = 0usize;
+    for (cci, faces) in c_cell_faces.iter().enumerate() {
+        for &cf in faces {
+            coarse_owner[cfi] = cci;
+            coarse_neighbour[cfi] = init_coarse_neighb[cf];
+            coarse_face_map[cf] = cfi;
+            cfi += 1;
+        }
+    }
+    for fr in face_restrict.iter_mut() {
+        if *fr >= 0 {
+            *fr = coarse_face_map[*fr as usize] as i64;
+        }
+    }
+    (face_restrict, coarse_owner, coarse_neighbour)
+}
+
+impl GamgAgglomeration {
+    /// `pairGAMGAgglomeration::agglomerate` from the finest addressing
+    /// (`owner`/`neighbour` of the internal faces, upper-triangular order) and
+    /// the finest face weights.
+    ///
+    /// # Errors
+    /// [`GamgError::NoCoarseLevels`] when no level coarsens (upstream: fatal),
+    /// [`GamgError::WeightCount`] when `weights` does not match the faces.
+    pub fn pair(n_cells: usize, owner: &[usize], neighbour: &[usize], weights: &[f64]) -> Result<Self, GamgError> {
+        if weights.len() != owner.len() {
+            return Err(GamgError::WeightCount { faces: owner.len(), weights: weights.len() });
+        }
+        let n_coarsest = (n_cells / 2).min(N_CELLS_IN_COARSEST_LEVEL).max(1);
+        let mut levels: Vec<GamgLevel> = Vec::new();
+        let mut face_weights = weights.to_vec();
+        let (mut n_fine, mut f_owner, mut f_neighbour) = (n_cells, owner.to_vec(), neighbour.to_vec());
+        let mut forward = true;
+        while levels.len() < MAX_LEVELS - 1 {
+            let (restrict, n_coarse) = pair_agglomerate(n_fine, &f_owner, &f_neighbour, &face_weights, forward);
+            forward = !forward;
+            // continueAgglomerating
+            if n_coarse < n_coarsest || n_coarse >= n_fine {
+                break;
+            }
+            let (face_restrict, c_owner, c_neighbour) = agglomerate_addressing(&f_owner, &f_neighbour, &restrict, n_coarse);
+            // restrictFaceField of the weights
+            let mut agg = vec![0.0_f64; c_owner.len()];
+            for (f, fr) in face_restrict.iter().enumerate() {
+                if *fr >= 0 {
+                    agg[*fr as usize] += face_weights[f];
+                }
+            }
+            face_weights = agg;
+            n_fine = n_coarse;
+            f_owner = c_owner.clone();
+            f_neighbour = c_neighbour.clone();
+            levels.push(GamgLevel { restrict, n_coarse_cells: n_coarse, face_restrict, coarse_owner: c_owner, coarse_neighbour: c_neighbour });
+        }
+        match levels.is_empty() {
+            true => Err(GamgError::NoCoarseLevels),
+            false => Ok(Self { levels }),
+        }
+    }
+
+    /// The coarse matrices for a symmetric `finest` (`agglomerateMatrix`).
+    fn matrix_levels(&self, finest: &LduMatrix) -> Vec<LduMatrix> {
+        let mut out: Vec<LduMatrix> = Vec::with_capacity(self.levels.len());
+        for (k, lvl) in self.levels.iter().enumerate() {
+            let fine = match k {
+                0 => finest,
+                _ => &out[k - 1],
+            };
+            let mut m = LduMatrix::new(lvl.n_coarse_cells, lvl.coarse_owner.clone(), lvl.coarse_neighbour.clone());
+            for (i, d) in fine.diag.iter().enumerate() {
+                m.diag[lvl.restrict[i]] += *d;
+            }
+            for (f, fr) in lvl.face_restrict.iter().enumerate() {
+                match *fr >= 0 {
+                    true => m.upper[*fr as usize] += fine.upper[f],
+                    false => m.diag[(-1 - *fr) as usize] += 2.0 * fine.upper[f],
+                }
+            }
+            m.lower = m.upper.clone();
+            out.push(m);
+        }
+        out
+    }
+}
+
+/// `restrictField`: `cf = 0`, then `cf[map[i]] += ff[i]` in fine order.
+fn restrict_field(ff: &[f64], map: &[usize], n_coarse: usize) -> Vec<f64> {
+    let mut cf = vec![0.0_f64; n_coarse];
+    for (i, v) in ff.iter().enumerate() {
+        cf[map[i]] += *v;
+    }
+    cf
+}
+
+/// `prolongField`: `ff[i] = cf[map[i]]`.
+fn prolong_field(cf: &[f64], map: &[usize]) -> Vec<f64> {
+    map.iter().map(|c| cf[*c]).collect()
+}
+
+/// `stabilise(s, tol)`: `s + tol` for `s >= 0`, else `s - tol`.
+fn stabilise(s: f64, tol: f64) -> f64 {
+    match s >= 0.0 {
+        true => s + tol,
+        false => s - tol,
+    }
+}
+
+/// `GAMGSolver::scale`: the correction scaled to minimise the residual, then
+/// one Jacobi-like update, `field = sf*field + (source - sf*A*field)/diag`.
+fn scale(field: &mut [f64], a: &LduMatrix, source: &[f64]) {
+    let acf = a.multiply(field);
+    let (mut s0, mut s1) = (0.0_f64, 0.0_f64);
+    for i in 0..field.len() {
+        s0 += field[i] * source[i];
+        s1 += field[i] * acf[i];
+    }
+    let sf = s0 / stabilise(s1, VSMALL);
+    for i in 0..field.len() {
+        field[i] = sf * field[i] + (source[i] - sf * acf[i]) / a.diag[i];
+    }
+}
+
+/// `GAMGSolver::Vcycle` with `nPreSweeps 0`, `interpolateCorrection false`,
+/// `scaleCorrection true`.
+fn v_cycle(agg: &GamgAgglomeration, mats: &[LduMatrix], finest: &LduMatrix, psi: &mut [f64], source: &[f64], finest_residual: &[f64], tol: f64, rel_tol: f64) {
+    let n_levels = mats.len();
+    let coarsest = n_levels - 1;
+    let mut sources: Vec<Vec<f64>> = Vec::with_capacity(n_levels);
+    sources.push(restrict_field(finest_residual, &agg.levels[0].restrict, agg.levels[0].n_coarse_cells));
+    for leveli in 0..coarsest {
+        let lvl = &agg.levels[leveli + 1];
+        let next = restrict_field(&sources[leveli], &lvl.restrict, lvl.n_coarse_cells);
+        sources.push(next);
+    }
+    let mut corr: Vec<Vec<f64>> = (0..n_levels).map(|l| vec![0.0_f64; mats[l].n_cells]).collect();
+    // solveCoarsestLevel: PCG/DIC from zero at the GAMG tolerances
+    let _ = pcg_openfoam_rel(&mats[coarsest], &sources[coarsest], &mut corr[coarsest], tol, rel_tol, COARSEST_MAX_ITER);
+    for leveli in (0..coarsest).rev() {
+        let mut c = prolong_field(&corr[leveli + 1], &agg.levels[leveli + 1].restrict);
+        if leveli + 1 < coarsest {
+            scale(&mut c, &mats[leveli], &sources[leveli]);
+        }
+        let sweeps = (N_POST_SWEEPS + POST_SWEEPS_LEVEL_MULTIPLIER * leveli).min(MAX_POST_SWEEPS);
+        gauss_seidel_upstream(&mats[leveli], &sources[leveli], &mut c, sweeps);
+        corr[leveli] = c;
+    }
+    let mut finest_correction = prolong_field(&corr[0], &agg.levels[0].restrict);
+    scale(&mut finest_correction, finest, finest_residual);
+    for i in 0..psi.len() {
+        psi[i] += finest_correction[i];
+    }
+    gauss_seidel_upstream(finest, source, psi, N_FINEST_SWEEPS);
+}
+
+/// Solve the symmetric `ldu * x = b` with v2506 `GAMG` (`GAMGSolver::solve`)
+/// on the agglomeration `agg` of its mesh, from the guess in `x`.
+///
+/// Returns `(initial residual, final residual, V-cycles)`, residuals
+/// normalised as `lduMatrix::solver` does. Stops when `residual < tol` or,
+/// with `rel_tol > SMALL`, `residual < rel_tol*initial`, or after `max_iter`
+/// cycles (upstream `maxIter`, default 1000).
+pub fn gamg_openfoam(ldu: &LduMatrix, agg: &GamgAgglomeration, b: &[f64], x: &mut [f64], tol: f64, rel_tol: f64, max_iter: usize) -> (f64, f64, usize) {
+    let converged = |initial: f64, residual: f64| residual < tol || (rel_tol > SMALL && residual < rel_tol * initial);
+    let sum_mag = |v: &[f64]| {
+        let mut s = 0.0_f64;
+        for e in v {
+            s += e.abs();
+        }
+        s
+    };
+    let n = ldu.n_cells;
+    let apsi = ldu.multiply(x);
+    let norm_factor = ldu.openfoam_norm_factor(x, b, &apsi);
+    let mut residual: Vec<f64> = (0..n).map(|c| b[c] - apsi[c]).collect();
+    let initial = sum_mag(&residual) / norm_factor;
+    let mut final_residual = initial;
+    let mut iters = 0usize;
+    if converged(initial, final_residual) {
+        return (initial, final_residual, iters);
+    }
+    let mats = agg.matrix_levels(ldu);
+    loop {
+        v_cycle(agg, &mats, ldu, x, b, &residual, tol, rel_tol);
+        let apsi = ldu.multiply(x);
+        for c in 0..n {
+            residual[c] = b[c] - apsi[c];
+        }
+        final_residual = sum_mag(&residual) / norm_factor;
+        iters += 1;
+        if !(iters < max_iter && !converged(initial, final_residual)) {
+            break;
+        }
+    }
+    (initial, final_residual, iters)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A 2-D 8x8 Poisson matrix on a unit grid (faces in owner order).
+    fn poisson_8x8() -> (LduMatrix, Vec<f64>) {
+        let nx = 8;
+        let (mut own, mut nei) = (Vec::new(), Vec::new());
+        for j in 0..nx {
+            for i in 0..nx {
+                let c = j * nx + i;
+                if i + 1 < nx {
+                    own.push(c);
+                    nei.push(c + 1);
+                }
+                if j + 1 < nx {
+                    own.push(c);
+                    nei.push(c + nx);
+                }
+            }
+        }
+        let mut m = LduMatrix::new(nx * nx, own.clone(), nei);
+        m.upper = vec![-1.0; own.len()];
+        m.lower = m.upper.clone();
+        for f in 0..own.len() {
+            m.diag[m.owner[f]] += 1.0;
+            m.diag[m.neighbour[f]] += 1.0;
+        }
+        m.diag[0] += 1.0; // one Dirichlet-like cell
+        let w = vec![1.0; own.len()];
+        (m, w)
+    }
+
+    /// The agglomeration coarsens to at most 10 cells, every level pairs
+    /// cells (a coarse cell holds at most a few fine ones) and the coarse
+    /// faces are owner-sorted, as the GaussSeidel smoother needs.
+    #[test]
+    fn pair_agglomeration_coarsens_with_owner_sorted_faces() {
+        let (m, w) = poisson_8x8();
+        let agg = match GamgAgglomeration::pair(m.n_cells, &m.owner, &m.neighbour, &w) {
+            Ok(a) => a,
+            Err(e) => panic!("agglomeration failed: {e:?}"),
+        };
+        assert!(agg.levels.len() >= 2);
+        let last = &agg.levels[agg.levels.len() - 1];
+        assert!(last.n_coarse_cells >= 10 / 2 && last.n_coarse_cells <= 32);
+        for lvl in &agg.levels {
+            assert!(lvl.coarse_owner.windows(2).all(|p| p[0] <= p[1]));
+            assert!(lvl.coarse_owner.iter().zip(&lvl.coarse_neighbour).all(|(o, n)| o < n));
+        }
+    }
+
+    /// GAMG solves the system to its tolerance in fewer cycles than cells, and
+    /// the solution satisfies the matrix.
+    #[test]
+    fn gamg_openfoam_converges_on_poisson() {
+        let (m, w) = poisson_8x8();
+        let agg = match GamgAgglomeration::pair(m.n_cells, &m.owner, &m.neighbour, &w) {
+            Ok(a) => a,
+            Err(e) => panic!("agglomeration failed: {e:?}"),
+        };
+        let b: Vec<f64> = (0..m.n_cells).map(|c| 1.0 + (c % 3) as f64).collect();
+        let mut x = vec![0.0; m.n_cells];
+        let (init, fin, it) = gamg_openfoam(&m, &agg, &b, &mut x, 1e-12, 0.0, 1000);
+        assert!(init > 0.0 && fin < 1e-12, "initial {init}, final {fin}");
+        assert!(it > 0 && it < 64, "{it} cycles");
+        let r = m.multiply(&x);
+        assert!(r.iter().zip(&b).all(|(a, c)| (a - c).abs() < 1e-8));
+    }
+
+    /// A matrix too small to coarsen (one cell: `nCellsInCoarsestLevel` is
+    /// then 1 and pairing cannot reduce it) is refused, as upstream refuses it;
+    /// two cells pair into one, which upstream accepts as a level.
+    #[test]
+    fn too_small_matrix_has_no_coarse_levels() {
+        let r = GamgAgglomeration::pair(1, &[], &[], &[]);
+        assert_eq!(r.err(), Some(GamgError::NoCoarseLevels));
+        let two = GamgAgglomeration::pair(2, &[0], &[1], &[1.0]);
+        assert_eq!(two.map(|a| a.levels[0].n_coarse_cells).ok(), Some(1));
+        let r = GamgAgglomeration::pair(2, &[0], &[1], &[]);
+        assert_eq!(r.err(), Some(GamgError::WeightCount { faces: 1, weights: 0 }));
+    }
+
+    /// The faceAreaPair weight of an axis-aligned unit face is |(1,1.01,1.02)
+    /// component| of the normal.
+    #[test]
+    fn face_area_pair_weights_perturb_by_component() {
+        let w = face_area_pair_weights(&[Vector3::new(0.0, 4.0, 0.0)], &[4.0]);
+        assert_eq!(w[0], (2.0_f64 * 1.01 * (2.0 * 1.01)).sqrt());
+    }
+}

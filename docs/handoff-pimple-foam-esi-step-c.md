@@ -87,12 +87,18 @@ Also refused, from the scope list rather than by a dedicated test:
 
 ### 3a. Decisions for the maintainer (ask; do not decide)
 
-1. **A `p` entry that names GAMG.** A non-final p solve reads `solvers["p"]`
+1. ~~**A `p` entry that names GAMG.** A non-final p solve reads `solvers["p"]`
    only when it names PCG (`PimpleFoam::p_non_final_controls`). Otherwise
    it uses `p_linear_solver` with relTol 0. `FvSolution::default()` names
    GAMG (relTol 0.01), so default callers take that path. The options are
    to refuse, to port GAMG (gh:#2148 item 6), or to keep the fallback and
-   document it.
+   document it.~~ **DONE 2026-12-19** (maintainer: "Port GAMG, wire it in"):
+   GAMG is ported (`outram_foam_basic_lib::ldu_matrix::solvers::gamg_openfoam`)
+   and bit-identical to v2506 on the pipe (`5k_gamg_nno1`). `PimpleFoam::p_solver`
+   runs it for a `GAMG` entry with `smoother GaussSeidel`. It refuses any other
+   smoother. A `GAMG` entry with no smoother is what `FvSolution::default()`
+   writes, and upstream would reject it. That entry still takes the PCG
+   fallback with relTol 0. Whether to refuse it is folded into item 2.
 2. **Missing `UFinal` / `pFinal`.** The step falls back to
    `u_linear_solver` / `p_linear_solver` with relTol 0, where upstream
    stops with a fatal error. `FvSolution::default()` has neither entry.
@@ -134,7 +140,7 @@ re-pin to make a test pass.
 
 ### 3d. Later scope (gh:#2148 item 6, not step C)
 
-GAMG, `nOuterCorrectors > 1`, turbulence models, `cellLimited` gradients,
+~~GAMG,~~ (done 2026-12-19) `nOuterCorrectors > 1`, turbulence models, `cellLimited` gradients,
 cyclic/AMI/processor patches, `adjustTimeStep`. No production caller uses
 the first three today.
 

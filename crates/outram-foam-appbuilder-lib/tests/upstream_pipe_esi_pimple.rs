@@ -32,7 +32,7 @@ use outram_foam_appbuilder_lib::io::field_reader::{read_vol_scalar_field_full, r
 use outram_foam_appbuilder_lib::io::fv_schemes::{DdtScheme, DivScheme, FvSchemes, LaplacianScheme};
 use outram_foam_appbuilder_lib::io::fv_solution::{FvSolution, LinearSolverConfig, LinearSolverType};
 use outram_foam_appbuilder_lib::io::poly_mesh::read_poly_mesh;
-use outram_foam_appbuilder_lib::solvers::pimple_foam::esi::esi_flux_of;
+use outram_foam_appbuilder_lib::solvers::pimple_foam::esi::{esi_flux_of, PSolver};
 use outram_foam_appbuilder_lib::solvers::pimple_foam::PimpleFoam;
 use outram_foam_basic_lib::prelude::{SolverSettings, VolScalarField};
 use outram_foam_mesh::block_primitives::PipeOGrid;
@@ -109,6 +109,10 @@ enum Variant {
     RelTol,
     /// `ddtSchemes backward` (gh:#2148 step C2).
     Backward,
+    /// `pipe/system/fvSolution.gamg`: p `GAMG`/`GaussSeidel` at tolerance
+    /// 1e-10, relTol 0.01 / pFinal 0, `maxIter` at its default 1000; U as
+    /// [`Variant::Plain`].
+    Gamg,
 }
 
 /// One `fvSolution` solver entry, as `pipe/system/fvSolution.relTol` has it.
@@ -129,7 +133,7 @@ fn build_variant(n_non_orth: usize, div: DivScheme, variant: Variant) -> PimpleF
     schemes.default_div = div;
     schemes.default_laplacian = match variant {
         Variant::Limited(c) => LaplacianScheme::GaussLinearLimited(c),
-        Variant::Plain | Variant::RelTol | Variant::Backward => LaplacianScheme::GaussLinearCorrected,
+        Variant::Plain | Variant::RelTol | Variant::Backward | Variant::Gamg => LaplacianScheme::GaussLinearCorrected,
     };
     if let Variant::Backward = variant {
         schemes.ddt = DdtScheme::Backward;
@@ -142,6 +146,20 @@ fn build_variant(n_non_orth: usize, div: DivScheme, variant: Variant) -> PimpleF
         solution.solvers.insert("p".into(), solver_entry(LinearSolverType::Pcg, 0.05));
         solution.solvers.insert("pFinal".into(), solver_entry(LinearSolverType::Pcg, 0.0));
         solution.solvers.insert("U".into(), solver_entry(LinearSolverType::SmoothSolver, 0.1));
+        solution.solvers.insert("UFinal".into(), solver_entry(LinearSolverType::SmoothSolver, 0.0));
+    }
+    if let Variant::Gamg = variant {
+        let gamg = |rel_tol: f64| LinearSolverConfig {
+            solver: LinearSolverType::Gamg,
+            smoother: Some("GaussSeidel".into()),
+            tolerance: 1e-10,
+            rel_tol,
+            max_iter: 1000,
+            ..LinearSolverConfig::default()
+        };
+        solution.solvers.insert("p".into(), gamg(0.01));
+        solution.solvers.insert("pFinal".into(), gamg(0.0));
+        solution.solvers.insert("U".into(), solver_entry(LinearSolverType::SmoothSolver, 0.0));
         solution.solvers.insert("UFinal".into(), solver_entry(LinearSolverType::SmoothSolver, 0.0));
     }
     let mut s = PimpleFoam::new(mesh.clone(), control, schemes, solution).with_solve_log();
@@ -286,6 +304,35 @@ fn pipe_5k_rel_tol_nno1_is_bit_identical_to_pimplefoam() {
 #[test]
 fn pipe_5k_backward_nno1_is_bit_identical_to_pimplefoam() {
     check_variant("bw_nno1", 1, DivScheme::GaussUpwind, Variant::Backward, 200);
+}
+
+/// P8 (gh:#2148): p on `GAMG` (`faceAreaPair`, `GaussSeidel`, every other
+/// control at its default) at tolerance 1e-10, relTol 0.01 / pFinal 0,
+/// against `reference/pipe_5k_gamg_nno1.txt.gz`, the port in
+/// `outram_foam_basic_lib::ldu_matrix::solvers::gamg_openfoam`.
+#[test]
+fn pipe_5k_gamg_nno1_is_bit_identical_to_pimplefoam() {
+    check_variant("gamg_nno1", 1, DivScheme::GaussUpwind, Variant::Gamg, 200);
+}
+
+/// A GAMG smoother other than `GaussSeidel` is refused before the step
+/// changes anything; GAMG with no smoother (an entry upstream would refuse,
+/// as `FvSolution::default()` writes) keeps the PCG fallback.
+#[test]
+fn gamg_with_an_unported_smoother_is_refused() {
+    let mut s = build_variant(1, DivScheme::GaussUpwind, Variant::Gamg);
+    let mut entry = s.solution.solvers["p"].clone();
+    entry.smoother = Some("DIC".into());
+    s.solution.solvers.insert("p".into(), entry);
+    let u0: Vec<f64> = s.u.internal.iter().map(|v| v.x).collect();
+    match s.step() {
+        Err(AppBuilderError::UnsupportedScheme { .. }) => {}
+        other => panic!("expected UnsupportedScheme, got {other:?}"),
+    }
+    assert!(s.u.internal.iter().map(|v| v.x).eq(u0.iter().copied()));
+    let d = build_variant(1, DivScheme::GaussUpwind, Variant::Plain);
+    assert!(matches!(d.p_solver(false), Ok(PSolver::Pcg { .. })));
+    assert!(matches!(d.p_solver(true), Ok(PSolver::Pcg { .. })));
 }
 
 /// Upstream refuses a limited coefficient outside [0, 1] (FatalIOError in

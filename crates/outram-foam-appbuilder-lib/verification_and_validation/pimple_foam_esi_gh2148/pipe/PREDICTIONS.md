@@ -55,3 +55,11 @@ existed for either. Same 5k pipe, dt 2 s, one non-orthogonal corrector,
 | id | outcome (measured 2026-12-19, release) |
 |---|---|
 | P7 | **Held on the first run.** `5k_bw_nno1` is bit-identical: 183 060 values and 1 400 residuals. At step 1, upstream's own backward and Euler runs differ by up to 2.7e-13 of the maximum (the `GREAT = 1e15` first step), so a port that ran step 1 as Euler would have failed here. |
+
+| id | case | prediction | reasoning |
+|---|---|---|---|
+| P8 | `5k_gamg_nno1`: p `GAMG` / `GaussSeidel`, tolerance 1e-10, relTol 0.01; pFinal the same with relTol 0; U as before at 1e-14 (written 2026-12-19, before the run and before the port) | Once a line-for-line port of v2506 `GAMGSolver` (faceAreaPair agglomeration with the (1, 1.01, 1.02) perturbation, `nPreSweeps 0`, scaled corrections, `GaussSeidel` smoothing, PCG/DIC on the coarsest level at the GAMG tolerances) is wired into the ESI step, **bit-identical** in every value and initial residual. Risk: the static `forward_` flag and the agglomeration cache, if the Rust rebuild does not start where upstream's single build did. | Every operation in `GAMGSolverSolve.C`, `GAMGSolverScale.C`, `GAMGSolverAgglomerateMatrix.C`, `pairGAMGAgglomerate.C`, `GAMGAgglomerateLduAddressing.C`, `faceAreaPairGAMGAgglomeration.C` and `GaussSeidelSmoother.C` was read before the port. The agglomeration is built once per mesh upstream; it depends only on geometry, so rebuilding it each solve gives the same levels. |
+
+| id | outcome (measured 2026-12-19, release) |
+|---|---|
+| P8 | **Held on the first run.** `5k_gamg_nno1` is bit-identical: 183 060 values and 1 400 residuals over 200 steps (`pipe_5k_gamg_nno1_is_bit_identical_to_pimplefoam`). Control: the same harness with p on PCG/DIC at the same tolerances fails at step 1, worst difference 9.7e-5 of the maximum in p, so the comparison can tell the two solvers apart. The agglomeration is rebuilt once per step with the sweep starting forward, which reproduces upstream's single cached build. |

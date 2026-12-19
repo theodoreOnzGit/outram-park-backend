@@ -75,6 +75,8 @@ LAP="limited 1" run 5k_lim1_nno1 $D5 2 400 1 upwind 2 4 10 20 40
 SOLN=fvSolution.relTol run 5k_rel_nno1 $D5 2 400 1 upwind 2 4 10 20 40
 # gh:#2148 step C2: backward ddt
 DDT=backward run 5k_bw_nno1 $D5 2 400 1 upwind 2 4 10 20 40
+# gh:#2148: GAMG for p
+SOLN=fvSolution.gamg run 5k_gamg_nno1 $D5 2 400 1 upwind 2 4 10 20 40
 # the mesh the 5k test reads (upstream blockMesh output)
 [ -n "$ONLY" ] && exit 0
 rm -rf $HERE/pipe/constant/polyMesh

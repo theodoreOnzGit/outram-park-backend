@@ -402,3 +402,49 @@ ablation is refused with backward.
 
 `tests/fv_scheme_selection.rs` now runs both schemes on the ESI step. Its
 re-measured numbers are in its documentation.
+
+# ESI v2506 `pimpleFoam`, p on GAMG (gh:#2148; added 2026-12-19)
+
+## Method
+
+- **Case:** the 5k pipe O-grid with one non-orthogonal corrector, upwind
+  convection, Euler ddt, `pipe/system/fvSolution.gamg`. p is `GAMG` with
+  `smoother GaussSeidel`, tolerance 1e-10 and relTol 0.01; pFinal is the
+  same with relTol 0. Every other GAMG control is at its default. U is
+  `smoothSolver`/`symGaussSeidel` at 1e-14 with relTol 0.
+- **Reference:** v2506 `pimpleFoam` built in the container,
+  `pipe/reference/pipe_5k_gamg_nno1.txt.gz`, written by
+  `scripts/run_pipe.sh`. Upstream's step 1 took 22, 14, 22 and 62 V-cycles.
+- **Pass criterion:** bit-identity of every value and every initial
+  residual over 200 steps. The prediction (P8 in `pipe/PREDICTIONS.md`) was
+  written before the port.
+- **Test:** `tests/upstream_pipe_esi_pimple.rs`,
+  `pipe_5k_gamg_nno1_is_bit_identical_to_pimplefoam`.
+
+## What changed in the port
+
+- **New `outram_foam_basic_lib::ldu_matrix::solvers::gamg_openfoam`.** It is
+  a line-for-line port of the following v2506 code:
+  - `faceAreaPairGAMGAgglomeration` weights, with the (1, 1.01, 1.02)
+    perturbation;
+  - `pairGAMGAgglomerate`, with the alternating sweep direction;
+  - `agglomerateLduAddressing`;
+  - the symmetric `agglomerateMatrix`;
+  - `GAMGSolver::solve`, `Vcycle` and `scale`, at the default controls;
+  - the `GaussSeidel` smoother;
+  - PCG/DIC on the coarsest level.
+- **The older `gamg` is unchanged.** It is a different multigrid (dense-LU
+  coarsest level, pre-smoothing, L2 test), and its callers keep their
+  numbers.
+- **`PimpleFoam::p_solver` chooses the p solver for both solves.**
+  - A `GAMG` entry with `smoother GaussSeidel` runs the port.
+  - A `GAMG` entry with another smoother is refused.
+  - A `GAMG` entry with no smoother is a dictionary upstream would reject,
+    and it is what `FvSolution::default()` writes. It keeps the earlier PCG
+    fallback, so default callers do not move.
+
+## Results (measured 2026-12-19, release)
+
+- **Pipe:** bit-identical, 183 060 values and 1 400 residuals.
+- **Control:** the same run with p on PCG at the same tolerances misses at
+  step 1, by up to 9.7e-5 of the maximum in p.

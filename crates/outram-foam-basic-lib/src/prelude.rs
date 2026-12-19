@@ -147,6 +147,7 @@ pub use crate::fluid_thermo::{ConstSolidThermo, FluidThermo, PsiThermo, RhoTherm
 
 // --- LDU solvers ---
 pub use crate::ldu_matrix::{conjugate_gradient, gamg, gauss_seidel, gauss_seidel_upstream, pcg_openfoam, pcg_openfoam_rel, sym_gauss_seidel, sym_gauss_seidel_rel};
+pub use crate::ldu_matrix::{face_area_pair_weights, gamg_openfoam, GamgAgglomeration, GamgError, GamgLevel};
 pub use crate::ldu_matrix::{pbicgstab_dilu, PbicgstabDiluPerformance, PbicgstabDiluSettings};
 
 // --- FvMatrix/FvVectorMatrix bridge onto the asymmetric Krylov solvers ---

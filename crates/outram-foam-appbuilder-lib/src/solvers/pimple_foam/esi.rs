@@ -94,6 +94,12 @@
 //! `u_old_old`/`phi_old_old` rolled. Bit-identical to v2506 on the channel
 //! (dt 0.002) and on the pipe (one non-orthogonal corrector). The
 //! Euler-only `ddtCorr` ablation is refused with backward.
+//! **CHANGED 2026-12-19** (gh:#2148): also p on `GAMG` with `smoother
+//! GaussSeidel` and the other controls at their defaults, through the
+//! v2506 port `outram_foam_basic_lib::ldu_matrix::solvers::gamg_openfoam`
+//! ([`PimpleFoam::p_solver`]). Bit-identical to v2506 on the pipe at
+//! tolerance 1e-10, relTol 0.01 / pFinal 0. Another GAMG smoother is
+//! refused.
 //!
 //! `phi` is taken as given at the start of the first step: upstream starts
 //! from `fvc::flux(U)` ([`esi_flux_of`] computes it); the cavity starts from
@@ -236,7 +242,9 @@ impl PimpleFoam {
     /// when it names `PCG`, as upstream's `p.select(false)` reads it
     /// (gh:#2148 step C, bit-identical on the pipe at relTol 0.05:
     /// `tests/upstream_pipe_esi_pimple.rs`). An entry naming another solver
-    /// (`FvSolution::default()` names GAMG, which this step does not run) is
+    /// (`FvSolution::default()` names GAMG, ~~which this step does not run~~
+    /// with no `smoother`, which upstream would refuse; **CHANGED 2026-12-19**:
+    /// GAMG with `smoother GaussSeidel` now runs, [`Self::p_solver`]) is
     /// not applied to PCG: the step uses `p_linear_solver` with relTol 0, as
     /// it did before.
     pub fn p_non_final_controls(&self) -> (f64, f64, usize) {
@@ -245,6 +253,79 @@ impl PimpleFoam {
             _ => (self.p_linear_solver.tolerance, 0.0, self.p_linear_solver.max_iter),
         }
     }
+
+    /// The linear solver and its (tolerance, relTol, maxIter) for a p solve,
+    /// `is_final` for the last PISO corrector's last non-orthogonal iteration
+    /// (gh:#2148, the GAMG port).
+    ///
+    /// The entry read is `pFinal` when final and present, `p` otherwise, as
+    /// upstream's `p.select(finalInnerIter)` reads them. An entry naming
+    /// `GAMG` with `smoother GaussSeidel` runs
+    /// [`gamg_openfoam`](outram_foam_basic_lib::ldu_matrix::solvers::gamg_openfoam()).
+    /// An entry naming `PCG` runs PCG/DIC. Everything else keeps what the step
+    /// did before the port: a non-final `p` entry of another solver, or a
+    /// `GAMG` entry with no `smoother` (upstream stops with a fatal error,
+    /// since `smoother` is mandatory; `FvSolution::default()` writes none),
+    /// falls back to [`Self::p_non_final_controls`] on PCG; a final `pFinal`
+    /// entry of another solver runs PCG with that entry's controls.
+    ///
+    /// # Errors
+    /// [`AppBuilderError::UnsupportedScheme`] for `GAMG` with a smoother other
+    /// than `GaussSeidel` (only that smoother is ported).
+    pub fn p_solver(&self, is_final: bool) -> Result<PSolver, AppBuilderError> {
+        let entry = match is_final {
+            true => match self.solution.solvers.get("pFinal") {
+                Some(cfg) => Some(cfg),
+                None => self.solution.solvers.get("p"),
+            },
+            false => self.solution.solvers.get("p"),
+        };
+        let fallback = || {
+            let (t, r, m) = self.p_non_final_controls();
+            PSolver::Pcg { tolerance: t, rel_tol: r, max_iter: m }
+        };
+        let final_entry = is_final && self.solution.solvers.contains_key("pFinal");
+        match entry {
+            None => Ok(fallback()),
+            Some(cfg) => match (&cfg.solver, cfg.smoother.as_deref()) {
+                (LinearSolverType::Gamg, Some("GaussSeidel")) => {
+                    Ok(PSolver::Gamg { tolerance: cfg.tolerance, rel_tol: cfg.rel_tol, max_iter: cfg.max_iter })
+                }
+                (LinearSolverType::Gamg, Some(_)) => Err(unsupported("a GAMG smoother other than GaussSeidel")),
+                (LinearSolverType::Pcg, _) => {
+                    Ok(PSolver::Pcg { tolerance: cfg.tolerance, rel_tol: cfg.rel_tol, max_iter: cfg.max_iter })
+                }
+                _ if final_entry => {
+                    Ok(PSolver::Pcg { tolerance: cfg.tolerance, rel_tol: cfg.rel_tol, max_iter: cfg.max_iter })
+                }
+                _ => Ok(fallback()),
+            },
+        }
+    }
+}
+
+/// The linear solver of one p solve, chosen by [`PimpleFoam::p_solver`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum PSolver {
+    /// v2506 `PCG` with `DIC`.
+    Pcg {
+        /// `tolerance`.
+        tolerance: f64,
+        /// `relTol`.
+        rel_tol: f64,
+        /// `maxIter`.
+        max_iter: usize,
+    },
+    /// v2506 `GAMG`, `faceAreaPair` agglomeration, `GaussSeidel` smoother,
+    /// every other control at its default.
+    Gamg {
+        /// `tolerance`.
+        tolerance: f64,
+        /// `relTol`.
+        rel_tol: f64,
+        /// `maxIter`.
+        max_iter: usize,
+    },
 }
 
 fn unsupported(reason: &'static str) -> AppBuilderError {
@@ -386,14 +467,18 @@ impl PimpleFoam {
     /// Uses this solver's fields, `nu`, `control.delta_t`,
     /// `solution.pimple.n_correctors` and the two linear-solver settings
     /// (tolerance, `max_iter`; `relTol 0`). The `U` solver is
-    /// `smoothSolver`/`symGaussSeidel`, the `p` solver `PCG`/`DIC`.
+    /// `smoothSolver`/`symGaussSeidel`, the `p` solver `PCG`/`DIC` (or `GAMG`,
+    /// see below).
     ///
     /// **CHANGED 2026-12-19** (gh:#2148 step C, `44db9777e` and after): the
     /// solver controls follow upstream's selection where `solution.solvers`
     /// carries them. Every U solve reads `UFinal` (the one outer iteration
     /// is the final one). The p solve on the last PISO corrector's last
     /// non-orthogonal iteration reads `pFinal`; every other p solve reads `p`
-    /// when that entry names `PCG` ([`Self::p_non_final_controls`]). A
+    /// when that entry names `PCG` ([`Self::p_non_final_controls`]).
+    /// **CHANGED 2026-12-19** (gh:#2148): an entry naming `GAMG` with
+    /// `smoother GaussSeidel` runs the v2506 GAMG port, in both solves
+    /// ([`Self::p_solver`]); a `pFinal` entry naming GAMG used to run PCG. A
     /// missing entry falls back to `u_linear_solver` / `p_linear_solver`
     /// with `relTol 0`, where upstream would stop with a fatal error.
     ///
@@ -453,6 +538,12 @@ impl PimpleFoam {
         if self.solution.pimple.consistent || self.solution.pimple.frozen_flow {
             return Err(unsupported("PIMPLE consistent or frozenFlow"));
         }
+        // refuse an unported p solver before anything changes
+        for is_final in [false, true] {
+            if let Err(e) = self.p_solver(is_final) {
+                return Err(e);
+            }
+        }
         let (kinds, pk) = match patch_kinds(self) {
             Ok(k) => k,
             Err(e) => return Err(e),
@@ -465,6 +556,7 @@ impl PimpleFoam {
         let r_dt = 1.0 / self.control.delta_t;
         let w: Vec<f64> = (0..nf).map(|f| fvc::linear_weight(&mesh, f)).collect();
         let mag_sf: Vec<f64> = (0..nf).map(|f| mesh.face_area_vectors[f].mag()).collect();
+        let mut gamg_agg: Option<GamgAgglomeration> = None;
         // the snGrad scheme's deltaCoeffs: `deltaCoeffs` (1/|d|) for
         // orthogonal, `nonOrthDeltaCoeffs` for corrected and uncorrected
         let dc: Vec<f64> = match non_orth_delta {
@@ -959,14 +1051,31 @@ impl PimpleFoam {
                     }
                 }
                 let is_final = piso + 1 == n_piso && non_orth == n_non_orth;
-                let (p_tol, p_rel, p_max) = match is_final
-                    .then(|| self.solution.solvers.get("pFinal"))
-                    .flatten()
-                {
-                    Some(cfg) => (cfg.tolerance, cfg.rel_tol, cfg.max_iter),
-                    None => self.p_non_final_controls(),
+                let p_solver = match self.p_solver(is_final) {
+                    Ok(ps) => ps,
+                    Err(e) => return Err(e),
                 };
-                let (init, _, _) = pcg_openfoam_rel(&pl, &b, &mut p, p_tol, p_rel, p_max);
+                let init = match p_solver {
+                    PSolver::Pcg { tolerance, rel_tol, max_iter } => {
+                        pcg_openfoam_rel(&pl, &b, &mut p, tolerance, rel_tol, max_iter).0
+                    }
+                    PSolver::Gamg { tolerance, rel_tol, max_iter } => {
+                        // built once per step; upstream caches it per mesh,
+                        // and with the alternating sweep starting forward on
+                        // the first build the result is the same
+                        if gamg_agg.is_none() {
+                            let weights = face_area_pair_weights(&mesh.face_area_vectors[..nf], &mag_sf);
+                            match GamgAgglomeration::pair(n, &mesh.owner[..nf], &mesh.neighbour, &weights) {
+                                Ok(a) => gamg_agg = Some(a),
+                                Err(_) => return Err(unsupported("GAMG on a mesh too small to agglomerate")),
+                            }
+                        }
+                        match gamg_agg.as_ref() {
+                            Some(agg) => gamg_openfoam(&pl, agg, &b, &mut p, tolerance, rel_tol, max_iter).0,
+                            None => return Err(unsupported("GAMG on a mesh too small to agglomerate")),
+                        }
+                    }
+                };
                 if let Some(log) = self.solve_log.as_mut() {
                     log.push(SolveRecord { field: "p", initial_residual: init });
                 }
