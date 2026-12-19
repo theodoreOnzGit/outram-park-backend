@@ -264,8 +264,8 @@ fn godiva(n_inactive: usize, n_active: usize) -> (Geometry, Vec<Material>, KeffS
     (geom, materials, settings)
 }
 
-/// **Batch 1 and its comb agree with OpenMC; batch 2 does not, by design of
-/// the normalisation** (gh:#2150). Needs `OPENMC_BANK_PARITY_LIB` (the
+/// **Batches 1 to 3 and their combs agree with OpenMC** (gh:#2150); ~~batch 2
+/// does not, by design of the normalisation~~ until 2026-12-19. Needs `OPENMC_BANK_PARITY_LIB` (the
 /// directory of `mklib.py`'s `.h5` files, the files OpenMC read); without it
 /// the test prints what it measures on the ACE route and asserts nothing.
 ///
@@ -278,8 +278,13 @@ fn godiva(n_inactive: usize, n_active: usize) -> (Geometry, Vec<Material>, KeffS
 /// | (2) source before batch 1 | 200 | 200 | 193 | 2.3e-16 |
 /// | (5, 7) fission bank, batch 1 | 178 | 178 | 145 | 8.9e-15 |
 /// | (10, 11) combed source after batch 1 | 200 | 200 | 166 | 8.9e-15 |
-/// | fission bank, batch 2 | 233 | 255 | — | — |
-/// | fission bank, batch 3 | 219 | 189 | — | — |
+/// | fission bank, batch 2 | 255 | 255 | 140 | 7.8e-14 |
+/// | combed source after batch 2 | 200 | 200 | 112 | 7.8e-14 |
+/// | fission bank, batch 3 | 189 | 189 | 81 | 3.0e-13 |
+/// | `k_generation`, batches 1-3 | | | batch 1; batch 2 +1 ulp, batch 3 +10 ulp | 1.2e-15 |
+///
+/// ~~Batch 2: 233 against 255, batch 3: 219 against 189~~ until the banking
+/// `keff` became OpenMC's (gh:#2150, 2026-12-19, maintainer-confirmed).
 ///
 /// In batch 1 every site has OpenMC's parent, order and delayed group, and
 /// the comb picks the same sites. The non-identical sites start from 1-2 ulp
@@ -288,13 +293,15 @@ fn godiva(n_inactive: usize, n_active: usize) -> (Geometry, Vec<Material>, KeffS
 /// (library code stays on PETIR; the test-only libm exception does not reach
 /// `src/`).
 ///
-/// **Batch 2 differs, as predicted.** OpenMC banks batch 2 with its batch-1
+/// **CORRECTED 2026-12-19: resolved, see the table.** ~~**Batch 2 differs, as predicted.** OpenMC banks batch 2 with its batch-1
 /// TRACK-LENGTH k, 0.750437 (`statepoint.3.h5` `k_generation`); this
 /// iteration with its batch-1 collision estimate, 0.791534. `nu_t` is 5.5 %
 /// higher in OpenMC, and the bank is 255 against 233. Matching it means
 /// banking with OpenMC's `simulation::keff` (track-length k while inactive,
 /// the running mean once active) in the kovan-reviewed drivers; that waits
-/// for the maintainer (gh:#2150).
+/// for the maintainer (gh:#2150).~~ Every site of batches 2 and 3 now has
+/// OpenMC's parent and order; the bit-identical share falls batch by batch
+/// as the 1-2 ulp direction drift propagates (worst 3.0e-13 by batch 3).
 ///
 /// **On the ACE route** (`Nuclide::from_ace` on the NJOY ACE the `.h5` came
 /// from) batch 1 already differs: 160 sites against 178. So `from_ace` and
@@ -317,9 +324,13 @@ fn godiva_banks_match_openmc_through_batch_1() {
     let src = compare("(2) source before batch 1", &it.source_sites(), &bank("source", 0), false);
     let mut fission = Vec::new();
     let mut next = Vec::new();
+    let mut k_gen = Vec::new();
     for b in 1..=3 {
         match it.step(&geom, &materials, &nuclides) {
-            Some(r) => println!("batch {b}: k_gen {:.17e}, bank {}", r.k, r.bank_size),
+            Some(r) => {
+                println!("batch {b}: k_gen {:.17e}, bank {}", r.k, r.bank_size);
+                k_gen.push(r.k);
+            }
             None => panic!("batch {b} did not run"),
         }
         fission.push(compare(&format!("(5, 7) fission bank, batch {b}"), it.fission_bank(), &bank("fission", b), true));
@@ -351,8 +362,21 @@ fn godiva_banks_match_openmc_through_batch_1() {
     assert!(f1.ids_match && f1.ours == 178 && f1.identical == 145 && f1.worst_rel <= 1.0e-12, "{f1:?}");
     let n1 = &next[0];
     assert!(n1.ids_match && n1.identical == 166 && n1.worst_rel <= 1.0e-12, "{n1:?}");
-    // The finding, pinned so a fix is seen: batch 2 banks with a different k.
-    assert_eq!((fission[1].ours, fission[1].theirs), (233, 255), "batch 2 bank sizes moved");
+    // OpenMC's `k_generation` from `dump_banks.py`'s `statepoint.3.h5`:
+    // 0x3fe803944f27ee4d, 0x3ff01eb4daccb018, 0x3fed4d86eb123fe0. Batch 1
+    // bit-identical; batch 2 +1 ulp, batch 3 +10 ulp (the propagated drift).
+    let openmc_k = [0x3fe8_0394_4f27_ee4d_u64, 0x3ff0_1eb4_dacc_b018, 0x3fed_4d86_eb12_3fe0];
+    assert_eq!(k_gen[0].to_bits(), openmc_k[0], "batch 1 k_gen");
+    assert_eq!(k_gen[1].to_bits(), openmc_k[1] + 1, "batch 2 k_gen (OpenMC ...b018)");
+    assert_eq!(k_gen[2].to_bits(), openmc_k[2] + 10, "batch 3 k_gen (OpenMC ...3fe0)");
+    // Since OpenMC's banking keff (gh:#2150, 2026-12-19): batches 2 and 3
+    // bank OpenMC's sites too. ~~(233, 255)~~ before it.
+    let f2 = &fission[1];
+    assert!(f2.ids_match && f2.ours == 255 && f2.identical == 140 && f2.worst_rel <= 1.0e-12, "{f2:?}");
+    let n2 = &next[1];
+    assert!(n2.ids_match && n2.identical == 112 && n2.worst_rel <= 1.0e-12, "{n2:?}");
+    let f3 = &fission[2];
+    assert!(f3.ids_match && f3.ours == 189 && f3.identical == 81 && f3.worst_rel <= 1.0e-12, "{f3:?}");
 }
 
 /// One line of `openmc_batch1.txt`'s named values, as bits.

@@ -1311,6 +1311,22 @@ re-pinned with old/new values in their test docs. The delta-tracking, MG and
 pebble-bed drivers never read the setting and keep their own seed layout.
 `with_seeding` still takes the struct, for a non-zero `total_gen`.
 
+**OpenMC's eigenvalue bookkeeping is the default too (2026-12-19, gh:#2150,
+maintainer: "change the banking k to openmc's and re-pin ... our estimators
+and fission bank codes to use OpenMC's algorithms by default ... as close to
+bit identical as possible").** In the CSG drivers (`run_keff_csg_seq*`,
+`run_keff_csg_par*`, `CsgPowerIteration`), `transport_csg::OpenMcKeff` ports
+`calculate_generation_keff` / `calculate_average_keff`: a generation's `k` is
+the **track-length** estimate over `n_particles` (was the collision
+production over the source weight, which stays only for a generation with a
+delta-tracked flight), fission sites are banked with OpenMC's `keff` (the
+previous generation's `k` while inactive, the running mean once active), and
+`k_mean` / `k_std` use OpenMC's sum and sum-of-squares formula (was
+`raffles::estimators::mean_and_stderr`). Every CSG k pin moved; each moved
+test records old and new values. On Godiva the fission banks of batches 1-3
+now match OpenMC site for site (`tests/openmc_bank_parity_2150.rs`). OpenMC's
+combined (collision/absorption/track-length) estimator is not computed yet.
+
 Practical consequence: where OpenMC's RNG design exists *for* statistical
 quality — as the PCG output permutation does, see `op-jis` — port it, and gate it
 with statistical tests rather than golden-value comparisons.

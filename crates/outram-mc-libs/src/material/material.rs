@@ -187,6 +187,28 @@ impl Material {
         })
     }
 
+    /// `(Σt, Σνf)` \[cm⁻¹\] as [`Self::macro_xs_urr`] gives them, bit for
+    /// bit (the same per-nuclide terms added in the same order from `0.0`),
+    /// without the other channels and the delayed split that function also
+    /// builds. They feed OpenMC's track-length and collision k estimators
+    /// (`keff_tally_tracklength`, `keff_tally_collision`,
+    /// `src/particle.cpp:314,399`; gh:#2150), which read `macro_xs()`.
+    pub fn macro_total_nu_fission_urr(&self, e: f64, nuclides: &[Nuclide], urr_seed: u64) -> (f64, f64) {
+        let mut total = 0.0;
+        let mut nu_fission = 0.0;
+        for c in &self.components {
+            let nuc = &nuclides[c.nuclide_idx];
+            let x = if nuc.needs_urr_draw(e) {
+                nuc.xs_at_energy_urr(e, self.temperature_kelvin, urr_xi(c.nuclide_idx, urr_seed))
+            } else {
+                nuc.xs_at_energy(e, self.temperature_kelvin)
+            };
+            total += c.atom_density * x.total;
+            nu_fission += c.atom_density * x.nu_fission;
+        }
+        (total, nu_fission)
+    }
+
     /// Macroscopic total cross section Σ_t(E) \[cm⁻¹\] = Σ_i N_i·σ_t,i(E).
     pub fn macro_xs_total(&self, e: f64, nuclides: &[Nuclide]) -> f64 {
         self.components
