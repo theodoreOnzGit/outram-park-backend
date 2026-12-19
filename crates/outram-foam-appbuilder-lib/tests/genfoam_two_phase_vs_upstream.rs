@@ -404,6 +404,15 @@ fn one_d_boiling_full_shipped_vs_upstream() {
     full("full_shipped", "boiling_shipped_full", false, 1e-4, true);
 }
 
+/// Upstream's boiling onset on `1D_boiling` (step 618, t = 6.02 s; README "Round 3"): the
+/// bound below which a port step error fails a test. CHANGED 2026-12-18 (maintainer: "yes update the
+/// three boiling tests"): it was a bare `6.5`, which encoded how far the port's own run used to get, not
+/// an upstream fact. With the ESI `hPolynomialThermo` default (gh:#1362) the port matches upstream's
+/// iteration counts and endings through step 660, then its step becomes NaN at t = 6.3114 (step 661),
+/// inside the post-onset excursion that upstream's own builds abort in (SIGFPE at t = 6.35153, step 667,
+/// for this tight implicitUpwind protocol; t = 6.2933, step 649, for the MULES one).
+const UPSTREAM_BOILING_ONSET_T: f64 = 6.02;
+
 /// Default (corrected) vs upstream-defect option on the whole tight run (gh:#1361 round 4 follow-up,
 /// maintainer decision 2026-11-12): the default solves every step, the upstream option skips the
 /// step after each one whose criteria were first met in the last outer iteration. Pins the default
@@ -424,7 +433,7 @@ fn one_d_boiling_default_is_the_corrected_pimple_ending() {
             // and the port, now agreeing with upstream to round-off up to the excursion, can reach a NaN step size before 12 s: the
             // control-flow flags this test pins are needed only up to there (it ran to 12 s before round 13 by the luck of the excursion).
             let Ok(rep) = s.step() else {
-                assert!(s.time > 6.5, "the port diverged before the boiling excursion, at t = {}", s.time);
+                assert!(s.time > UPSTREAM_BOILING_ONSET_T, "the port diverged before the boiling excursion, at t = {}", s.time);
                 break;
             };
             n += 1;
@@ -450,7 +459,10 @@ fn one_d_boiling_default_is_the_corrected_pimple_ending() {
     // its time step at t = 6.229), before any step meets the criteria in the last outer iteration, so neither flag is raised here; the
     // upstream option's skipping is pinned by `one_d_boiling_skipped_steps_nouter6_vs_upstream`.
     assert!(would_c.is_empty() && skipped_u.is_empty(), "no last-iteration convergence is reached before the collapse: {would_c:?} {skipped_u:?}");
-    assert_eq!(n_c, 653);
+    // ~~653~~ **MOVED 2026-12-18 to 660** (gh:#1362, ESI `hPolynomialThermo` the default; liquid `Hs` now bit-identical to
+    // upstream's, 61/61 in `upstream_thermo_gh1362`): the run no longer collapses its step at t = 6.229; it matches upstream's
+    // iteration counts and endings through step 660 and its step becomes NaN at step 661, t = 6.3114 (post-onset excursion).
+    assert_eq!(n_c, 660);
 }
 
 fn full(test: &str, refname: &str, tight: bool, pre_onset_bound: f64, stale: bool) {
@@ -469,7 +481,7 @@ fn full(test: &str, refname: &str, tight: bool, pre_onset_bound: f64, stale: boo
         // gh:#1361 round 13: the port may reach a NaN step size in the unstable post-onset flow excursion (upstream's own build
         // aborts on this case there, rounds 3 and 7); the gated span is t <= 6.0 (pre-onset), everything after is printed only.
         let Ok(rep) = s.step() else {
-            assert!(s.time > 6.5, "the port diverged at t = {} before the boiling excursion", s.time);
+            assert!(s.time > UPSTREAM_BOILING_ONSET_T, "the port diverged at t = {} before the boiling excursion", s.time);
             eprintln!("{test}: the port's step size became NaN at t = {:.4} (the post-onset excursion; not gated)", s.time);
             break;
         };
@@ -806,17 +818,30 @@ fn one_d_boiling_pimple_flow_tight_matches_upstream_until_the_trajectories_split
     let n_outer = case.controls.n_outer;
     let mut s = TwoPhaseSolver::new(case).with_upstream_stale_pimple_converged_flag();
     let mut first_diff = None;
+    let mut compared = 0usize;
     for (i, want) in flow.iter().enumerate().take(800) {
-        let rep = s.step().expect("step");
+        // CHANGED 2026-12-18: a step error is the post-onset excursion (upstream's own build aborts in it) and
+        // ends the comparison; before the onset it fails the test.
+        let Ok(rep) = s.step() else {
+            assert!(s.time > UPSTREAM_BOILING_ONSET_T, "the port diverged at t = {} before the boiling onset", s.time);
+            break;
+        };
+        compared = i + 1;
         if first_diff.is_none() && (rep.outer_iterations != want.iterations || port_ending(&rep, n_outer) != want.ending) {
             first_diff = Some(i + 1);
         }
     }
-    eprintln!("first step whose iteration count or ending differs from upstream: {first_diff:?}");
+    eprintln!("first step whose iteration count or ending differs from upstream: {first_diff:?} (steps compared: {compared})");
     // ~~759~~ **MOVED 2026-11-26 to 640** (gh:#1361 round 13, enthalpy equations on upstream's `PBiCGStab` plus the other four round-13
     // causes): the port now agrees with the committed upstream iteration counts and endings through step 639, 3 steps beyond the step-636
     // growth of the flow excursion (README "Round 13"); the steps after it are the excursion, in which the port's step collapses at 653.
-    assert_eq!(first_diff, Some(640));
+    // ~~640~~ **MOVED 2026-12-18 to "none through 660"** (gh:#1362, maintainer: "yes update the three boiling tests"): with
+    // the ESI `hPolynomialThermo` default (liquid `Hs` bit-identical to upstream's) every compared step agrees with the
+    // committed upstream iteration counts and endings, 21 steps past the old 640, and the port's step becomes NaN at step 661
+    // (t = 6.3114, the post-onset excursion; upstream's current build aborts at step 667 on this protocol). Steps 640-758 of
+    // the reference are one upstream build's chaotic trajectory (README "Round 5 addendum"), so this is a statement about the
+    // committed reference, not evidence of being closer.
+    assert_eq!((first_diff, compared), (None, 660));
 }
 
 /// Diagnostic (not a gate), round 5: the whole tight run with the corrected default ending, for the moved-numbers table.

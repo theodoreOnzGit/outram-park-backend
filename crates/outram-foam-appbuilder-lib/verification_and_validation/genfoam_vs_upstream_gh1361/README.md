@@ -1075,7 +1075,7 @@ found 759 after commit 9db557a69 (gh:#1362 row 4, thermophysics against ESI v250
 ## Predictions (written BEFORE any run of this addendum)
 
 Read first (no run): the five changes of 9db557a69 against the code twoPhase calls (`solver/two_phase/thermo.rs`: vapour `PerfectGas` + `HConstThermo` +
-`ConstTransport`, liquid `IcoPolynomial` + `HPolynomialThermo` (Foundation form, `new`) + `PolynomialTransport`; it uses `rho`, `psi`, `cp`, `mu`, `kappa`, `hs`, `T(hs)`).
+`ConstTransport`, liquid `IcoPolynomial` + `HPolynomialThermo` (~~Foundation form, `new`~~ **CHANGED 2026-12-18:** `new` is the ESI v2506 form; the Foundation form is `new_foundation`, see "Round: ESI defaults" below) + `PolynomialTransport`; it uses `rho`, `psi`, `cp`, `mu`, `kappa`, `hs`, `T(hs)`).
 
 | id | prediction | reason |
 |---|---|---|
@@ -4271,6 +4271,34 @@ The outer-iteration counts, which steps are skipped by the stale flag, and which
 * P4: held for 14 of 16 variants at 1e-12; the two loose-`p_rghFinal` variants are at 1e-7 (a possibility I had not foreseen). The risk named for `fld_*` (initial `Kd`/`htc`) did not materialise; the real `fld_*` problem was finding 4.
 * P5: all controls fail. Magnitudes: (a) U 7e-2 against predicted 1e-4 to 1e-2: missed high; T 2.3e-7 within 1e-9 to 1e-6. (b) 4.6e-2 against 1e-4 to 1e-2: missed high. (c) 1.9e-2: slightly high. (d) 3.8e-6 within 1e-6 to 1e-4.
 * P6 held: `genfoam_msfr_th_vs_upstream` (6 tests) and `genfoam_msfr_th_options_vs_upstream` (15 tests) pass at their own gates, unchanged. P7: size held, run time missed.
+
+## Round: ESI v2506 defaults in `outram-foam-basic-lib` (2026-12-18, gh:#1362)
+
+**Change.** `outram-foam-basic-lib` switched its defaults to the ESI v2506 forms (maintainer: "yes ESI v2506, switch
+the defaults and re-measure"). The twoPhase liquid is built with `HPolynomialThermo::new`, so it now runs ESI's
+`hPolynomialThermo`. `1D_boiling`'s liquid has `Hf = Sf = 0`, so the two forms are equal mathematically and differ in
+round-off. Measured against ESI v2506 `hPolynomialThermo<icoPolynomial<specie,8>,8>` built here, `Hs(p, T)` from 280 to
+430 K is bit-identical at **61/61** temperatures with the ESI form and at 2/61 with the old Foundation form (worst
+6.6e-14). `T(Hs)` matches upstream at 0/61 with either form (the port's Newton inversion is not upstream's `THs`; not
+changed here). Record: `outram-foam-basic-lib/verification_and_validation/upstream_thermo_gh1362/README.md`.
+
+**Cause localised.** The three failing tests were run on the pre-change commit (all pass), then with each changed
+default applied alone: the ESI `hPolynomial` reproduces all three failures; the gas-constant default and the
+Gauss-Seidel default each pass.
+
+**Moved numbers** (maintainer: "yes update the three boiling tests"):
+
+| test | before | after | why |
+|---|---|---|---|
+| `one_d_boiling_pimple_flow_tight_matches_upstream_until_the_trajectories_split` | first differing step 640 | **none in 660 compared steps** | every step agrees with the committed upstream iteration counts and endings until the port's step becomes NaN at step 661 |
+| `one_d_boiling_default_is_the_corrected_pimple_ending` | 653 steps (step collapsed at t = 6.229) | **660 steps** (NaN at t = 6.3114) | same run, it no longer collapses at 6.229 |
+| `one_d_boiling_full_tight_vs_upstream` and the test above | port step error allowed only after t = 6.5 | allowed only after **t = 6.02**, upstream's boiling onset (`UPSTREAM_BOILING_ONSET_T`) | `6.5` encoded how far the port's own run used to get. The onset is an upstream fact, and the tests gate nothing after 6.0 s |
+
+The pre-onset gates did not move: 12 of 24 reference times compared in `full_tight` (all up to 6.0 s) within 1e-10,
+the onset window, steps 1-65. **Note:** the port's NaN (t = 6.3114) comes *before* the current upstream build's own
+abort on this tight implicitUpwind protocol (SIGFPE at t = 6.35153, step 667, "Round 5 addendum"). The excursion is
+chaotic in both codes, and agreement after step 639 is with one upstream build's committed trajectory; it is not
+evidence that the port is closer.
 
 ### Not done, and what it is
 
