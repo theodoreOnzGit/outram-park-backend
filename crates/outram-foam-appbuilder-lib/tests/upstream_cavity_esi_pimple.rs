@@ -20,7 +20,9 @@
 //! Two forms of the port run the same case:
 //! - [`PimpleFoam::step_esi`], the ESI-order step: **bit-identical** in every
 //!   value of every snapshot, and every one of the 400 initial residuals;
-//! - [`PimpleFoam::step`], the solver's ordinary step: the same equations,
+//! - ~~[`PimpleFoam::step`], the solver's ordinary step~~ **CHANGED
+//!   2026-12-19** (gh:#2148: `step` is now the ESI path):
+//!   `PimpleFoam::step_legacy`, the pre-gh:#2148 step: the same equations,
 //!   rounding differently (matrix assembly with boundary terms folded in,
 //!   forward Gauss-Seidel on all three components, PCG stopped on an L2
 //!   test); bounded at round-off.
@@ -175,7 +177,9 @@ fn run_port(esi: bool) -> Run {
         if esi {
             s.step_esi().expect("ESI step");
         } else {
-            s.step().expect("step");
+            // the deprecated pre-gh:#2148 step, measured on purpose
+            #[allow(deprecated)]
+            s.step_legacy().expect("step");
         }
         if SNAPSHOT_STEPS.contains(&step) {
             let ux = s.u.internal.iter().map(|v| v.x).collect();
@@ -243,7 +247,8 @@ fn esi_step_initial_residuals_are_upstreams() {
     }
 }
 
-/// The solver's ordinary step against the same reference: round-off, not
+/// The pre-gh:#2148 step (`step_legacy`, deprecated; until 2026-12-19 the
+/// solver's ordinary `step`) against the same reference: round-off, not
 /// bit-identical.
 ///
 /// Prediction P1 (before the explicit stress term existed in the port):

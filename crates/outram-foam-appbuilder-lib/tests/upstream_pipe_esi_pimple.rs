@@ -251,7 +251,9 @@ fn steady_count_20k(esi: bool, nno: usize) -> (Option<usize>, Option<usize>) {
         let before: Vec<_> = s.u.internal.iter().copied().collect();
         match esi {
             true => s.step_esi().expect("ESI step"),
-            false => s.step().expect("step"),
+            // the deprecated pre-gh:#2148 step, measured on purpose
+            #[allow(deprecated)]
+            false => s.step_legacy().expect("step"),
         }
         let du = before.iter().zip(s.u.internal.iter()).fold(0.0_f64, |a, (b, c)| {
             let d = (*c - *b).mag();

@@ -141,7 +141,9 @@ fn run(dt: f64, steps: usize, esi: bool, at: &[usize]) -> (BTreeMap<usize, Snaps
     for step in 1..=steps {
         match esi {
             true => s.step_esi().expect("ESI step"),
-            false => s.step().expect("step"),
+            // the deprecated pre-gh:#2148 step, measured on purpose
+            #[allow(deprecated)]
+            false => s.step_legacy().expect("step"),
         }
         if at.contains(&step) {
             snaps.insert(step, snapshot_of(&s));
@@ -219,7 +221,8 @@ fn channel_dt002_is_bit_identical_to_pimplefoam_while_upstream_diverges() {
     check_bit_identical(0.02, "channel_dt002.txt.gz", "residuals_dt002.txt", 20);
 }
 
-/// Q4: the legacy step (`PimpleFoam::step`) against upstream at dt = 0.002.
+/// Q4: the legacy step (`PimpleFoam::step_legacy`, deprecated; `step` until
+/// it became the ESI path, gh:#2148) against upstream at dt = 0.002.
 ///
 /// Prediction Q4 (round-off below 1e-11 throughout) was **falsified**.
 /// Measured 2026-12-19: step 1 is round-off (worst 2.0e-12 of the field
