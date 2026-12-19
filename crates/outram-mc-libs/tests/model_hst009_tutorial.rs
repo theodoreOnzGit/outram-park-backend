@@ -142,7 +142,10 @@ fn tutorial_hst009_lowers_to_the_vv_model() {
     assert_eq!(pairs, 14);
     assert_eq!(
         differing,
-        ["U236", "F19", "Mn55"],
+        // CHANGED 2026-12-19: ~~["U236", "F19", "Mn55"]~~. Same three nuclides;
+        // the list follows `hst009::NUCLIDES` order, which the OpenMC track-parity
+        // work (e3166ea53, 5694a3c2f) rearranged to OpenMC's order.
+        ["F19", "U236", "Mn55"],
         "the measured set; a change is a finding"
     );
     for k in &a.nuclides {
