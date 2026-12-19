@@ -256,3 +256,21 @@ fn channel_legacy_step_against_pimplefoam() {
     assert!(by_step[&1] < 1e-11, "step 1 worst {:e}", by_step[&1]);
 }
 
+
+/// Outside its scope the ESI step refuses with `UnsupportedScheme`, never
+/// falling back: `consistent` (SIMPLEC) and `frozenFlow` are not ported.
+#[test]
+fn esi_step_refuses_consistent_and_frozen_flow() {
+    use outram_foam_appbuilder_lib::error::AppBuilderError;
+    for which in 0..2 {
+        let mut s = build_solver(0.002);
+        match which {
+            0 => s.solution.pimple.consistent = true,
+            _ => s.solution.pimple.frozen_flow = true,
+        }
+        match s.step_esi() {
+            Err(AppBuilderError::UnsupportedScheme { .. }) => {}
+            other => panic!("case {which}: expected UnsupportedScheme, got {other:?}"),
+        }
+    }
+}

@@ -8,7 +8,7 @@
 set -e
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 ROOT=$(cd "$HERE/../../../.." && pwd)
-WITH=/home/user/upstream-build/scripts/with-of.sh
+WITH=$HERE/upstream_build/with-of.sh
 OUT=$HERE/pipe/reference
 mkdir -p $OUT
 dict() {  # n nr nz -> file

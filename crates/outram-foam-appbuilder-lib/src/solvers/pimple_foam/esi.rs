@@ -345,6 +345,11 @@ impl PimpleFoam {
         if self.solution.pimple.n_outer_correctors > 1 {
             return Err(unsupported("more than one outer corrector"));
         }
+        // `consistent` (SIMPLEC, `rAtU`) and `frozenFlow` change the step
+        // and are not ported here: refuse rather than ignore them
+        if self.solution.pimple.consistent || self.solution.pimple.frozen_flow {
+            return Err(unsupported("PIMPLE consistent or frozenFlow"));
+        }
         let (kinds, pk) = match patch_kinds(self) {
             Ok(k) => k,
             Err(e) => return Err(e),

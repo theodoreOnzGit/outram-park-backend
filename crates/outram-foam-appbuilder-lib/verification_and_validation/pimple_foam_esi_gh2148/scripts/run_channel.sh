@@ -5,7 +5,7 @@
 # committed. Research, education and V&V only.
 set -e
 HERE=$(cd "$(dirname "$0")/.." && pwd)
-WITH=/home/user/upstream-build/scripts/with-of.sh
+WITH=$HERE/upstream_build/with-of.sh
 OUT=$HERE/channel/reference
 run() {  # tag dt endTime snapshots...
   local tag=$1 dt=$2 end=$3; shift 3
