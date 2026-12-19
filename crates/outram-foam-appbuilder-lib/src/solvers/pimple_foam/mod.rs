@@ -545,10 +545,15 @@ impl PimpleFoam {
         }
     }
 
-    /// Advance one time step: the flow ([`Self::step_flow`], skipped when
-    /// `solution.pimple.frozen_flow` is set, as upstream's `frozenFlow`),
-    /// then, if [`Self::energy`] is configured, the energy equation with the
-    /// step's corrected flux ([`Self::solve_energy`]).
+    /// Advance one time step: the flow ([`Self::step_flow`], the ESI v2506
+    /// path, skipped when `solution.pimple.frozen_flow` is set, as upstream's
+    /// `frozenFlow`), then, if [`Self::energy`] is configured, the energy
+    /// equation with the step's corrected flux ([`Self::solve_energy`]).
+    ///
+    /// Outside the ESI path's scope this returns
+    /// [`AppBuilderError::UnsupportedScheme`] and never falls back silently;
+    /// callers needing a feature not covered yet call [`Self::step_legacy`]
+    /// explicitly (gh:#2148).
     ///
     /// # Errors
     /// Whatever the flow or the energy solve returns.
@@ -559,6 +564,26 @@ impl PimpleFoam {
         }
         if !self.solution.pimple.frozen_flow {
             self.step_flow()?;
+        }
+        if let Some(t_old) = t_old {
+            self.solve_energy(&t_old)?;
+        }
+        Ok(())
+    }
+
+    /// The pre-gh:#2148 time step, calling [`Self::step_flow_legacy`].
+    ///
+    /// # Errors
+    /// Whatever the flow or the energy solve returns.
+    #[deprecated(note = "use step (the ESI v2506 path); see gh:#2148")]
+    pub fn step_legacy(&mut self) -> Result<(), AppBuilderError> {
+        let t_old = self.energy.as_ref().map(|e| e.t.clone());
+        if let Some(e) = self.energy.as_mut() {
+            e.begin_time_step();
+        }
+        if !self.solution.pimple.frozen_flow {
+            #[allow(deprecated)]
+            self.step_flow_legacy()?;
         }
         if let Some(t_old) = t_old {
             self.solve_energy(&t_old)?;
@@ -611,7 +636,26 @@ impl PimpleFoam {
         self
     }
 
-    /// Advance the flow (U, p, phi) by one time step using the PIMPLE algorithm.
+    /// Advance the flow (`U`, `p`, `phi`) by one time step using the ESI v2506
+    /// `pimpleFoam` operation order ([`Self::step_esi`], gh:#2148).
+    ///
+    /// Outside the ESI path's scope this returns
+    /// [`AppBuilderError::UnsupportedScheme`] and never falls back silently;
+    /// callers needing a feature not covered yet call
+    /// [`Self::step_flow_legacy`] explicitly.
+    ///
+    /// # Errors
+    /// [`AppBuilderError::UnsupportedScheme`] for a case outside the ESI
+    /// path's scope.
+    pub fn step_flow(&mut self) -> Result<(), AppBuilderError> {
+        self.step_esi()
+    }
+
+    /// The pre-gh:#2148 flow step (folds boundary terms into the diagonal and
+    /// source, forward Gauss-Seidel, L2-stopped PCG). Retained only for
+    /// callers needing features not yet on [`Self::step_flow`] (e.g.
+    /// `backward` ddt, `GaussLinearLimited`, `nOuterCorrectors > 1`, RAS
+    /// closures, or `without_explicit_laminar_stress`).
     ///
     /// Dimensional analysis (integrated FV system):
     ///   A has units m³/s  →  rAU = V/A has units s
@@ -619,10 +663,8 @@ impl PimpleFoam {
     ///   phi_hbya = flux(HbyA) has units m³/s
     ///   Pressure source = Σ_f phi_hbya_f (NOT divided by V) ∈ m³/s
     ///   Laplacian coeff = rAUf · area/delta ∈ s·m  →  coeff·p (m²/s²) = m³/s ✓
-    ///
-    /// This is the whole of what `step` did before gh:#1156; [`Self::step`]
-    /// calls it and then the energy equation, if any.
-    pub fn step_flow(&mut self) -> Result<(), AppBuilderError> {
+    #[deprecated(note = "use step_flow (the ESI v2506 path); see gh:#2148")]
+    pub fn step_flow_legacy(&mut self) -> Result<(), AppBuilderError> {
         let mesh = self.mesh.clone();
         let n = mesh.n_cells;
         let dt = self.control.delta_t;

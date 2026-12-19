@@ -126,6 +126,17 @@ pub fn gauss_seidel(
 ///
 /// Returns `(initial_residual, final_residual, sweeps)`.
 pub fn sym_gauss_seidel(mat: &LduMatrix, b: &[f64], x: &mut [f64], tol: f64, max_iter: usize) -> (f64, f64, usize) {
+    sym_gauss_seidel_rel(mat, b, x, tol, 0.0, max_iter)
+}
+
+/// As [`sym_gauss_seidel`], with OpenFOAM v2506's `SolverPerformance::checkConvergence`
+/// relative-tolerance test: `residual < tol || (rel_tol > SMALL && residual < rel_tol * initial)`
+/// (`SMALL = 1e-15`, gh:#2148 / gh:#1291).
+pub fn sym_gauss_seidel_rel(mat: &LduMatrix, b: &[f64], x: &mut [f64], tol: f64, rel_tol: f64, max_iter: usize) -> (f64, f64, usize) {
+    const SMALL: f64 = 1.0e-15;
+    let converged = |initial: f64, residual: f64| {
+        residual < tol || (rel_tol > SMALL && residual < rel_tol * initial)
+    };
     let n = mat.n_cells;
     if n == 0 {
         return (0.0, 0.0, 0);
@@ -145,7 +156,7 @@ pub fn sym_gauss_seidel(mat: &LduMatrix, b: &[f64], x: &mut [f64], tol: f64, max
     let r0: Vec<f64> = (0..n).map(|c| b[c] - ax[c]).collect();
     let initial = sum_mag(&r0) / norm_factor;
     let mut residual = initial;
-    if residual < tol {
+    if converged(initial, residual) {
         return (initial, residual, 0);
     }
     let mut b_prime = vec![0.0_f64; n];
@@ -156,7 +167,7 @@ pub fn sym_gauss_seidel(mat: &LduMatrix, b: &[f64], x: &mut [f64], tol: f64, max
         faces.sweep_backward(mat, &b_prime, x);
         residual = sum_mag(&mat.openfoam_residual(x, b)) / norm_factor;
         iters += 1;
-        if !(iters < max_iter && !(residual < tol)) {
+        if !(iters < max_iter && !converged(initial, residual)) {
             break;
         }
     }

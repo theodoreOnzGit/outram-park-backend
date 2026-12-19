@@ -57,11 +57,12 @@ pub use fv_matrix::{FvMatrix, SolverPerformance, SolverSettings};
 pub use fv_vector_matrix::FvVectorMatrix;
 pub use ldu_matrix::LduMatrix;
 pub use parallel::{HybridLdu, LduTopology};
-pub use solvers::{conjugate_gradient, pcg_openfoam};
+pub use solvers::{conjugate_gradient, pcg_openfoam, pcg_openfoam_rel};
 pub use solvers::gamg;
 pub use solvers::gauss_seidel;
 pub use solvers::gauss_seidel_upstream;
 pub use solvers::sym_gauss_seidel;
+pub use solvers::sym_gauss_seidel_rel;
 pub use solvers::pbicgstab_dilu::{pbicgstab_dilu, PbicgstabDiluPerformance, PbicgstabDiluSettings};
 pub use solvers::krylov_solve::{
     krylov_solve, krylov_solve_prepared, KrylovMethod, KrylovOptions, PreconditionerKind,

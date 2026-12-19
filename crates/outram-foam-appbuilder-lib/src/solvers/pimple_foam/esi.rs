@@ -332,12 +332,14 @@ impl PimpleFoam {
         {
             return Err(unsupported("a gradient scheme other than Gauss linear"));
         }
-        // (non-orthogonal deltaCoeffs, explicit correction)
-        let (non_orth_delta, corrected) = match self.schemes.default_laplacian {
-            LaplacianScheme::GaussLinearOrthogonal => (false, false),
-            LaplacianScheme::GaussLinearUncorrected => (true, false),
-            LaplacianScheme::GaussLinearCorrected => (true, true),
-            _ => return Err(unsupported("laplacian other than Gauss linear orthogonal, uncorrected or corrected")),
+        // (non-orthogonal deltaCoeffs, explicit correction, limitedSnGrad psi)
+        let (non_orth_delta, corrected, limit_psi) = match self.schemes.default_laplacian {
+            LaplacianScheme::GaussLinearOrthogonal => (false, false, None),
+            LaplacianScheme::GaussLinearUncorrected => (true, false, None),
+            LaplacianScheme::GaussLinearCorrected => (true, true, None),
+            LaplacianScheme::GaussLinearLimited(c) if c <= 0.0 => (true, false, None),
+            LaplacianScheme::GaussLinearLimited(c) if c >= 1.0 => (true, true, None),
+            LaplacianScheme::GaussLinearLimited(c) => (true, true, Some(c)),
         };
         if !matches!(self.turbulence, TurbulenceClosure::Laminar) || !self.explicit_laminar_stress {
             return Err(unsupported("a closure other than laminar Stokes"));
@@ -488,6 +490,14 @@ impl PimpleFoam {
                         k.x * gf.xy + k.y * gf.yy + k.z * gf.zy,
                         k.x * gf.xz + k.y * gf.yz + k.z * gf.zz,
                     );
+                    let corr = match limit_psi {
+                        Some(psi) => {
+                            let sn = ((u_old[nb] - u_old[o]) * dc[f]).mag();
+                            let lim = (psi * sn / ((1.0 - psi) * corr.mag() + SMALL)).min(1.0);
+                            corr * lim
+                        }
+                        None => corr,
+                    };
                     let flux = corr * (nu_f.internal[f] * mag_sf[f]);
                     div[o] += flux;
                     div[nb] -= flux;
@@ -564,7 +574,11 @@ impl PimpleFoam {
             ldu.diag = diag;
             let b: Vec<f64> = (0..n).map(|c| cmpt(total_source[c], k)).collect();
             let mut x: Vec<f64> = (0..n).map(|c| cmpt(u_new[c], k)).collect();
-            let (init, _, _) = sym_gauss_seidel(&ldu, &b, &mut x, self.u_linear_solver.tolerance, self.u_linear_solver.max_iter);
+            let (u_tol, u_rel, u_max) = match self.solution.solvers.get("UFinal") {
+                Some(cfg) => (cfg.tolerance, cfg.rel_tol, cfg.max_iter),
+                None => (self.u_linear_solver.tolerance, 0.0, self.u_linear_solver.max_iter),
+            };
+            let (init, _, _) = sym_gauss_seidel_rel(&ldu, &b, &mut x, u_tol, u_rel, u_max);
             if let Some(log) = self.solve_log.as_mut() {
                 log.push(SolveRecord { field: names[k], initial_residual: init });
             }
@@ -675,7 +689,8 @@ impl PimpleFoam {
         let mut p = p_now;
         let mut phi_b: Vec<Vec<f64>> = phi_old_b.clone();
         let mut phi = phi_old.clone();
-        for _ in 0..self.solution.pimple.n_correctors.max(1) {
+        let n_piso = self.solution.pimple.n_correctors.max(1);
+        for piso in 0..n_piso {
             // H(): boundaryDiag*psi + (lduH(psi) + source) + boundarySource, /V
             let mut h: Vec<Vector3> = (0..n)
                 .map(|c| Vector3::new(bd[c].x * u_new[c].x, bd[c].y * u_new[c].y, bd[c].z * u_new[c].z))
@@ -756,7 +771,16 @@ impl PimpleFoam {
                     for f in 0..nf {
                         let (o, nb) = (mesh.owner[f], mesh.neighbour[f]);
                         let gf = (gp[o] - gp[nb]) * w[f] + gp[nb];
-                        corr_flux[f] = (r_au_f[f] * mag_sf[f]) * ncv[f].dot(gf);
+                        let corr = ncv[f].dot(gf);
+                        let corr = match limit_psi {
+                            Some(psi) => {
+                                let sn = ((p[nb] - p[o]) * dc[f]).abs();
+                                let lim = (psi * sn / ((1.0 - psi) * corr.abs() + SMALL)).min(1.0);
+                                lim * corr
+                            }
+                            None => corr,
+                        };
+                        corr_flux[f] = (r_au_f[f] * mag_sf[f]) * corr;
                         cdiv[o] += corr_flux[f];
                         cdiv[nb] -= corr_flux[f];
                     }
@@ -787,7 +811,15 @@ impl PimpleFoam {
                         }
                     }
                 }
-                let (init, _, _) = pcg_openfoam(&pl, &b, &mut p, self.p_linear_solver.tolerance, self.p_linear_solver.max_iter);
+                let is_final = piso + 1 == n_piso && non_orth == n_non_orth;
+                let (p_tol, p_rel, p_max) = match is_final
+                    .then(|| self.solution.solvers.get("pFinal"))
+                    .flatten()
+                {
+                    Some(cfg) => (cfg.tolerance, cfg.rel_tol, cfg.max_iter),
+                    None => (self.p_linear_solver.tolerance, 0.0, self.p_linear_solver.max_iter),
+                };
+                let (init, _, _) = pcg_openfoam_rel(&pl, &b, &mut p, p_tol, p_rel, p_max);
                 if let Some(log) = self.solve_log.as_mut() {
                     log.push(SolveRecord { field: "p", initial_residual: init });
                 }
