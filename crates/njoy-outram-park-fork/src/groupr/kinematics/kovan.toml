@@ -55,9 +55,6 @@ test_ids = [
     "crates/outram-mc-libs/tests/derivative_urr_263.rs::derivatives_follow_the_sampled_urr_band",
     "crates/outram-mc-libs/tests/fission_spectrum_shape_vs_openmc.rs::fission_spectrum_shape_matches_openmc_band_by_band",
     "crates/outram-mc-libs/tests/fission_spectrum_vs_openmc.rs::fission_spectrum_mean_energy_matches_openmc",
-    "crates/outram-mc-libs/tests/htr10_graphite_thermal_scattering_pebble_bed.rs::bound_graphite_and_free_gas_agree_once_target_motion_is_sampled",
-    "crates/outram-mc-libs/tests/htr10_graphite_thermal_scattering_pebble_bed.rs::diagnose_thermal_spectrum_reach",
-    "crates/outram-mc-libs/tests/htr10_graphite_thermal_scattering_pebble_bed.rs::majorant_still_bounds_total_xs_with_bound_graphite",
     "crates/outram-mc-libs/tests/hybrid_tracking_equivalence.rs::an_absorber_outside_the_region_does_not_raise_its_cost",
     "crates/outram-mc-libs/tests/hybrid_tracking_equivalence.rs::hybrid_and_surface_tracking_agree",
     "crates/outram-mc-libs/tests/level_inelastic_below_threshold_scan.rs::no_level_is_open_below_the_openmc_threshold",
@@ -67,7 +64,6 @@ test_ids = [
     "crates/outram-mc-libs/tests/material_sab_462_transport.rs::per_material_association_is_bit_identical_to_the_nuclide_binding_when_only_bound_materials_share_it",
     "crates/outram-mc-libs/tests/material_sab_462_transport.rs::the_same_on_pointwise_endf_data",
     "crates/outram-mc-libs/tests/mt5_anything_channel.rs::mt5_has_a_law_a_tabulated_multiplicity_and_no_reach_below_5_mev",
-    "crates/outram-mc-libs/tests/openmc_notebooks/pincell.rs::pincell_lwr_thermal_pin_benchmark",
     "crates/outram-mc-libs/tests/openmc_notebooks/shielded_room_weight_window.rs::shielded_room_learned_importance",
     "crates/outram-mc-libs/tests/openmc_notebooks/shielded_room_weight_window.rs::shielded_room_learned_source_bias",
     "crates/outram-mc-libs/tests/openmc_notebooks/shielded_room_weight_window.rs::shielded_room_magic_bias_hunt_arm",
@@ -444,8 +440,8 @@ hash = "sha256:881e71a7210a47a7b6c6177eb3407bfc2f49d966de3908e2d9251548a7e3b744"
 doc_hash = "sha256:1d2ccaca0dd483a38e2150bb7628f2083f49a53809b727fd83c78fe861e9454a"
 
 [test_run]
-commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
-cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
+commit = "f97017ffed001a5747c80b4ddef3e4f85d918859"
+cargo_lock = "sha256:ece860edafc889afe222c370b580ff1b4e91e2d4c52349a9fbb4158d22f0cb33"
 suite = "full"
 passed = [
     "#34",
@@ -460,8 +456,8 @@ passed = [
 failed = []
 
 [targeted_run]
-commit = "49b70512e80179f75392160eae5144e8f1e34fcd"
-cargo_lock = "sha256:1c0e17da288df3477efef0d2bbd99bb6916a40df5683978803968857fdaa2178"
+commit = "f97017ffed001a5747c80b4ddef3e4f85d918859"
+cargo_lock = "sha256:ece860edafc889afe222c370b580ff1b4e91e2d4c52349a9fbb4158d22f0cb33"
 suite = "targeted"
 passed = [
     "#5",
@@ -492,6 +488,7 @@ passed = [
     "#50",
     "#51",
     "#52",
+    "#53",
     "#54",
     "#55",
     "#56",
@@ -499,10 +496,10 @@ passed = [
     "#58",
     "#59",
     "#60",
-    "#61",
-    "#62",
-    "#63",
-    "#64",
+    "#65",
+    "#66",
+    "#67",
+    "#68",
     "#69",
     "#70",
     "#71",
@@ -543,10 +540,10 @@ passed = [
     "#106",
     "#107",
     "#108",
-    "#109",
     "#110",
     "#111",
     "#112",
+    "#113",
     "#114",
     "#115",
     "#116",
@@ -555,11 +552,7 @@ passed = [
     "#119",
     "#120",
     "#121",
-    "#122",
     "#123",
-    "#124",
-    "#125",
-    "#127",
 ]
 failed = []
 targets = [
@@ -679,8 +672,4 @@ targets = [
     "#121",
     "#122",
     "#123",
-    "#124",
-    "#125",
-    "#126",
-    "#127",
 ]
