@@ -50,7 +50,10 @@ pub mod krylov_solve;
 pub mod pbicgstab_dilu;
 
 pub use conjugate_gradient::{conjugate_gradient, pcg_openfoam, pcg_openfoam_rel};
-pub use gamg_openfoam::{face_area_pair_weights, gamg_openfoam, GamgAgglomeration, GamgError, GamgLevel};
+pub use gamg_openfoam::{
+    face_area_pair_weights, gamg_openfoam, gamg_openfoam_with_controls, GamgAgglomeration,
+    GamgControls, GamgError, GamgLevel,
+};
 pub use gauss_seidel::{gauss_seidel, gauss_seidel_upstream, sym_gauss_seidel, sym_gauss_seidel_rel};
 pub use pbicgstab_dilu::{pbicgstab_dilu, PbicgstabDiluPerformance, PbicgstabDiluSettings};
 pub use krylov_solve::{
