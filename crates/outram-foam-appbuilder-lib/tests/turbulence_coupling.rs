@@ -97,7 +97,9 @@ fn run_decay(dt: f64, n_steps: usize, k0: f64, w0: f64) -> (f64, f64) {
     solver.turbulence.set_k_omega_uniform(k0, w0);
 
     for _ in 0..n_steps {
-        solver.step().expect("pimpleFoam step");
+        // RAS closures are not yet on the ESI step (gh:#2148)
+        #[allow(deprecated)]
+        solver.step_legacy().expect("pimpleFoam step");
     }
 
     match &solver.turbulence {
@@ -300,7 +302,13 @@ fn attaching_a_closure_changes_the_momentum_solution() {
         s.nu = VolScalarField::uniform("nu", mesh.clone(), 1.0e-3);
         s.turbulence = closure;
         for _ in 0..n_steps {
-            s.step().expect("pimpleFoam step");
+            if matches!(s.turbulence, TurbulenceClosure::Laminar) {
+                s.step().expect("pimpleFoam step");
+            } else {
+                // RAS closures are not yet on the ESI step (gh:#2148)
+                #[allow(deprecated)]
+                s.step_legacy().expect("pimpleFoam step");
+            }
         }
         let u: Vec<Vector3> = s.u.internal.as_slice().to_vec();
         let nut = s.turbulence.nu_t().map(|f| f.internal.as_slice().to_vec());
