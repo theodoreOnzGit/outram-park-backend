@@ -47,3 +47,11 @@ existed for either. Same 5k pipe, dt 2 s, one non-orthogonal corrector,
 | P4 | **Held.** `limited 0.333`: bit-identical as `44db9777e` wrote it, 183 060 values and 1 400 initial residuals over 200 steps. |
 | P5 | **Falsified.** `limited 1` run as plain corrected was **not** bit-identical: 1 166 of 183 060 values, worst 9.5e-12 of the field maximum, the first residual difference at step 1's second p solve (the first one with a non-zero p). The limiter is below 1 on faces whose \|snGrad p\| is under 1e-15 while the correction is round-off but non-zero, so "only where the correction is itself 0" was wrong. **Fixed** by applying the limiter for every c in [0, 1], as `limitedSnGrad.C` does (c outside is refused, as upstream's constructor refuses it): now bit-identical. |
 | P6 | **Held, both halves.** Before the change, 4 of 1 400 residuals bit-identical. After the non-final p solve reads `solvers["p"]` (when it names PCG): bit-identical, 183 060 values and 1 400 residuals. Upstream's log confirms the selection: non-final p solves stop at 0.05 of the initial residual, the pFinal one and every U solve at 1e-14. Iteration counts are in `reference/iterations_5k_rel_nno1.txt`; the test compares residuals, not counts, and a different count would show as a different residual on the next solve. |
+
+| id | case | prediction | reasoning |
+|---|---|---|---|
+| P7 | `5k_bw_nno1`: `ddtSchemes default backward` (written 2026-12-19, before the run) | **Bit-identical** once the backward terms are ported as `channel/PREDICTIONS.md` Q5 describes. | The backward terms do not interact with the non-orthogonal correction. |
+
+| id | outcome (measured 2026-12-19, release) |
+|---|---|
+| P7 | **Held on the first run.** `5k_bw_nno1` is bit-identical: 183 060 values and 1 400 residuals. At step 1, upstream's own backward and Euler runs differ by up to 2.7e-13 of the maximum (the `GREAT = 1e15` first step), so a port that ran step 1 as Euler would have failed here. |

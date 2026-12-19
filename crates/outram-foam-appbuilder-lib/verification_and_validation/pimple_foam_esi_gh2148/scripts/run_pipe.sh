@@ -30,6 +30,9 @@ run() {  # tag dictfile dt endTime nNonOrth divScheme snapshots...
   # optional per-case overrides (gh:#2148 step C): LAP = laplacian scheme,
   # SOLN = an alternative fvSolution in pipe/system
   if [ -n "${SOLN:-}" ]; then cp $HERE/pipe/system/$SOLN $W/system/fvSolution; fi
+  if [ -n "${DDT:-}" ]; then
+    sed -i "s/^ddtSchemes .*/ddtSchemes      { default $DDT; }/" $W/system/fvSchemes
+  fi
   if [ -n "${LAP:-}" ]; then
     sed -i "s/^laplacianSchemes .*/laplacianSchemes { default Gauss linear $LAP; }/" $W/system/fvSchemes
   fi
@@ -70,6 +73,8 @@ run 5k_lu_nno1 $D5 2 400 1 "linearUpwind grad(U)" 2 4 10 20 40
 LAP="limited 0.333" run 5k_lim0333_nno1 $D5 2 400 1 upwind 2 4 10 20 40
 LAP="limited 1" run 5k_lim1_nno1 $D5 2 400 1 upwind 2 4 10 20 40
 SOLN=fvSolution.relTol run 5k_rel_nno1 $D5 2 400 1 upwind 2 4 10 20 40
+# gh:#2148 step C2: backward ddt
+DDT=backward run 5k_bw_nno1 $D5 2 400 1 upwind 2 4 10 20 40
 # the mesh the 5k test reads (upstream blockMesh output)
 [ -n "$ONLY" ] && exit 0
 rm -rf $HERE/pipe/constant/polyMesh

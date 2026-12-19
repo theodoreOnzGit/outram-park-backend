@@ -87,6 +87,13 @@
 //! `relTol`, `UFinal` and `pFinal` controls ([`PimpleFoam::step_esi`]); on
 //! the pipe, `limited 0.333`, `limited 1` and p relTol 0.05 / pFinal 0 are
 //! bit-identical to v2506 (same test file).
+//! **CHANGED 2026-12-19** (gh:#2148 step C2): also `backward` ddt
+//! (`backwardDdtScheme.C`: `fvmDdt`, and `fvcDdtPhiCorr` with the coupling
+//! coefficient from the Euler-form `phiCorr`; `deltaT0 = GREAT = 1e15` on the
+//! first step, U00 and phi00 copies of the old level there). The step keeps
+//! `u_old_old`/`phi_old_old` rolled. Bit-identical to v2506 on the channel
+//! (dt 0.002) and on the pipe (one non-orthogonal corrector). The
+//! Euler-only `ddtCorr` ablation is refused with backward.
 //!
 //! `phi` is taken as given at the start of the first step: upstream starts
 //! from `fvc::flux(U)` ([`esi_flux_of`] computes it); the cavity starts from
@@ -100,6 +107,7 @@ use crate::error::AppBuilderError;
 use crate::io::fv_schemes::{DdtScheme, DivScheme, GradScheme, LaplacianScheme};
 use crate::io::fv_solution::LinearSolverType;
 use crate::turbulence::TurbulenceClosure;
+use crate::solvers::schemes::DdtCorrForm;
 use outram_foam_basic_lib::fv_operators::fvm::DeltaCoeff;
 use outram_foam_basic_lib::prelude::*;
 
@@ -178,7 +186,52 @@ fn patch_kinds(s: &PimpleFoam) -> Result<(Vec<UPatch>, Vec<PPatch>), AppBuilderE
     Ok((uk, pk))
 }
 
+/// The old-old time level and the `backwardDdtScheme` coefficients of one
+/// step (gh:#2148 step C2).
+struct BackwardLevels {
+    /// `1 + deltaT/(deltaT + deltaT0)`.
+    coefft: f64,
+    /// `deltaT*deltaT/(deltaT0*(deltaT + deltaT0))`.
+    coefft00: f64,
+    /// `coefft + coefft00`.
+    coefft0: f64,
+    /// U00 per cell.
+    u00: Vec<Vector3>,
+    /// phi00 per internal face.
+    phi00: Vec<f64>,
+    /// phi00 per boundary face, by patch.
+    phi00_b: Vec<Vec<f64>>,
+}
+
+/// OpenFOAM's `GREAT` for double precision (`doubleScalar.H`: 1e15, not
+/// `VGREAT` = 1e300): `backwardDdtScheme::deltaT0_(vf)` on the first step.
+const GREAT: f64 = 1.0e15;
+
 impl PimpleFoam {
+    /// The old-old level and coefficients `backwardDdtScheme` uses.
+    ///
+    /// `deltaT0` is `GREAT` while no step has completed (`u_old_old` is
+    /// `None`; upstream: `timeIndex < 2`), so the first step is Euler to a
+    /// few ulp but not exactly; afterwards it is `control.delta_t` (the ESI
+    /// step keeps a fixed time step). Before the first step, U00 and phi00
+    /// are the old level itself, as `oldTime().oldTime()` copies it.
+    fn backward_levels(&self, u_old: &[Vector3], phi_old: &[f64], phi_old_b: &[Vec<f64>]) -> BackwardLevels {
+        let delta_t = self.control.delta_t;
+        let (delta_t0, u00, phi00, phi00_b) = match (&self.u_old_old, &self.phi_old_old) {
+            (Some(u), Some(phi)) => (
+                delta_t,
+                u.internal.iter().copied().collect(),
+                phi.internal.iter().copied().collect(),
+                phi.boundary.iter().map(|b| b.values.iter().copied().collect()).collect(),
+            ),
+            _ => (GREAT, u_old.to_vec(), phi_old.to_vec(), phi_old_b.to_vec()),
+        };
+        let coefft = 1.0 + delta_t / (delta_t + delta_t0);
+        let coefft00 = delta_t * delta_t / (delta_t0 * (delta_t + delta_t0));
+        let coefft0 = coefft + coefft00;
+        BackwardLevels { coefft, coefft00, coefft0, u00, phi00, phi00_b }
+    }
+
     /// (tolerance, relTol, maxIter) of a non-final p solve: `solvers["p"]`
     /// when it names `PCG`, as upstream's `p.select(false)` reads it
     /// (gh:#2148 step C, bit-identical on the pipe at relTol 0.05:
@@ -348,8 +401,17 @@ impl PimpleFoam {
     /// [`AppBuilderError::UnsupportedScheme`] for a case outside the scope
     /// listed in the module documentation.
     pub fn step_esi(&mut self) -> Result<(), AppBuilderError> {
-        if !matches!(self.schemes.ddt, DdtScheme::Euler) {
-            return Err(unsupported("ddt other than Euler"));
+        // Euler, or backward (gh:#2148 step C2, `backwardDdtScheme.C`)
+        let backward = match self.schemes.ddt {
+            DdtScheme::Euler => false,
+            DdtScheme::Backward => true,
+            _ => return Err(unsupported("ddt other than Euler or backward")),
+        };
+        // the Euler-only ddtCorr is an explicit ablation the legacy step
+        // carries (gh:#1067); with Euler ddt it is the same term, with
+        // backward the ESI step would otherwise ignore it silently
+        if backward && self.ddt_corr_form == DdtCorrForm::EulerOnly {
+            return Err(unsupported("the Euler-only ddtCorr ablation with backward ddt (legacy step only)"));
         }
         // (upwind weights, linearUpwind explicit correction)
         let (upwind, linear_upwind) = match &self.schemes.default_div {
@@ -421,17 +483,35 @@ impl PimpleFoam {
         let u_old: Vec<Vector3> = self.u.internal.iter().copied().collect();
         let phi_old: Vec<f64> = self.phi.internal.iter().copied().collect();
         let phi_old_b: Vec<Vec<f64>> = self.phi.boundary.iter().map(|b| b.values.iter().copied().collect()).collect();
+        // the old fields as a whole, rolled into `u_old_old`/`phi_old_old`
+        // at the end of the step for the next backward step
+        let (u_roll, phi_roll) = (self.u.clone(), self.phi.clone());
+        // backward: the old-old level (a copy of the old one before the first
+        // step, as `oldTime().oldTime()` creates it) and the coefficients
+        let bw = match backward {
+            true => Some(self.backward_levels(&u_old, &phi_old, &phi_old_b)),
+            false => None,
+        };
         let nu = &self.nu;
         // the non-empty patches, which upstream sizes (an `empty` fvPatch has
         // no faces)
         let live: Vec<bool> = kinds.iter().map(|k| *k != UPatch::Empty).collect();
 
-        // ── fvm::ddt(U), Euler ───────────────────────────────────────────────
+        // ── fvm::ddt(U): Euler `diag = rDeltaT*V`, `source = rDeltaT*U0*V`;
+        // backward `diag = (coefft*rDeltaT)*V`,
+        // `source = rDeltaT*V*(coefft0*U0 - coefft00*U00)` ─────────────────
+        let (ddt_diag, ddt_source): (Vec<f64>, Vec<Vector3>) = match &bw {
+            None => ((0..n).map(|c| r_dt * vol[c]).collect(), (0..n).map(|c| (u_old[c] * r_dt) * vol[c]).collect()),
+            Some(b) => (
+                (0..n).map(|c| (b.coefft * r_dt) * vol[c]).collect(),
+                (0..n).map(|c| (u_old[c] * b.coefft0 - b.u00[c] * b.coefft00) * (r_dt * vol[c])).collect(),
+            ),
+        };
         let mut m = EsiVectorMatrix {
-            diag: (0..n).map(|c| r_dt * vol[c]).collect(),
+            diag: ddt_diag,
             upper: vec![0.0; nf],
             lower: vec![0.0; nf],
-            source: (0..n).map(|c| (u_old[c] * r_dt) * vol[c]).collect(),
+            source: ddt_source,
             int_coeffs: mesh.patches.iter().map(|p| vec![Vector3::ZERO; p.size]).collect(),
             bou_coeffs: mesh.patches.iter().map(|p| vec![Vector3::ZERO; p.size]).collect(),
         };
@@ -670,14 +750,28 @@ impl PimpleFoam {
         let r_au_f: Vec<f64> = (0..nf)
             .map(|f| w[f] * (r_au[mesh.owner[f]] - r_au[mesh.neighbour[f]]) + r_au[mesh.neighbour[f]])
             .collect();
-        // ddtCorr(U, phi): (coeff*rDeltaT)*phiCorr, from the old time level
+        // ddtCorr(U, phi): (coeff*rDeltaT)*phiCorr, from the old time level;
+        // backward: (coeff*rDeltaT)*((coefft0*phi0 - coefft00*phi00)
+        //   - (Sf & linear(coefft0*U0 - coefft00*U00))), the coefficient
+        // still from the Euler-form phiCorr (`fvcDdtPhiCoeff(U0, phi0)`)
+        let u_comb: Vec<Vector3> = match &bw {
+            Some(b) => (0..n).map(|c| u_old[c] * b.coefft0 - b.u00[c] * b.coefft00).collect(),
+            None => Vec::new(),
+        };
         let ddt_corr: Vec<f64> = (0..nf)
             .map(|f| {
                 let (o, nb) = (mesh.owner[f], mesh.neighbour[f]);
                 let uf = (u_old[o] - u_old[nb]) * w[f] + u_old[nb];
                 let phi_corr = phi_old[f] - mesh.face_area_vectors[f].dot(uf);
                 let coeff = 1.0 - (phi_corr.abs() / (phi_old[f].abs() + SMALL)).min(1.0);
-                (coeff * r_dt) * phi_corr
+                match &bw {
+                    None => (coeff * r_dt) * phi_corr,
+                    Some(b) => {
+                        let cf = (u_comb[o] - u_comb[nb]) * w[f] + u_comb[nb];
+                        let bracket = (b.coefft0 * phi_old[f] - b.coefft00 * b.phi00[f]) - mesh.face_area_vectors[f].dot(cf);
+                        (coeff * r_dt) * bracket
+                    }
+                }
             })
             .collect();
         // on the boundary the coupling coefficient is 0 where U fixes the
@@ -696,7 +790,16 @@ impl PimpleFoam {
                             UPatch::ZeroGradient => 1.0 - (phi_corr.abs() / (phi_old_b[pi][fi].abs() + SMALL)).min(1.0),
                             _ => 0.0,
                         };
-                        (coeff * r_dt) * phi_corr
+                        match &bw {
+                            None => (coeff * r_dt) * phi_corr,
+                            Some(b) => {
+                                let ub00 = u_boundary(self, &kinds, &b.u00, pi, fi);
+                                let cb = ub * b.coefft0 - ub00 * b.coefft00;
+                                let bracket = (b.coefft0 * phi_old_b[pi][fi] - b.coefft00 * b.phi00_b[pi][fi])
+                                    - mesh.face_area_vectors[gf].dot(cb);
+                                (coeff * r_dt) * bracket
+                            }
+                        }
                     })
                     .collect()
             })
@@ -919,6 +1022,9 @@ impl PimpleFoam {
                 }
             }
         }
+        // roll the time levels (`storeOldTimes`) for a backward next step
+        self.u_old_old = Some(u_roll);
+        self.phi_old_old = Some(phi_roll);
         Ok(())
     }
 }

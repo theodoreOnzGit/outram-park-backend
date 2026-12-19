@@ -28,7 +28,9 @@
 use miniz_oxide::inflate::decompress_to_vec;
 use outram_foam_appbuilder_lib::io::control_dict::{ControlDict, StartControl, StopControl};
 use outram_foam_appbuilder_lib::io::field_reader::{read_vol_scalar_field_full, read_vol_vector_field_full};
-use outram_foam_appbuilder_lib::io::fv_schemes::{DivScheme, FvSchemes, LaplacianScheme};
+use outram_foam_appbuilder_lib::error::AppBuilderError;
+use outram_foam_appbuilder_lib::solvers::schemes::DdtCorrForm;
+use outram_foam_appbuilder_lib::io::fv_schemes::{DdtScheme, DivScheme, FvSchemes, LaplacianScheme};
 use outram_foam_appbuilder_lib::io::fv_solution::FvSolution;
 use outram_foam_appbuilder_lib::io::poly_mesh::read_poly_mesh;
 use outram_foam_appbuilder_lib::solvers::pimple_foam::esi::esi_flux_of;
@@ -95,6 +97,10 @@ fn read_residuals(name: &str) -> Vec<[f64; 4]> {
 const TIGHT: SolverSettings = SolverSettings { tolerance: 1e-14, max_iter: 10_000 };
 
 fn build_solver(dt: f64) -> PimpleFoam {
+    build_solver_ddt(dt, DdtScheme::Euler)
+}
+
+fn build_solver_ddt(dt: f64, ddt: DdtScheme) -> PimpleFoam {
     let case = case_dir();
     let mesh = read_poly_mesh(&case.join("constant/polyMesh")).expect("polyMesh");
     let control = ControlDict {
@@ -106,6 +112,7 @@ fn build_solver(dt: f64) -> PimpleFoam {
     let mut schemes = FvSchemes::default();
     schemes.default_div = DivScheme::GaussUpwind;
     schemes.default_laplacian = LaplacianScheme::GaussLinearOrthogonal;
+    schemes.ddt = ddt;
     let mut solution = FvSolution::default();
     solution.pimple.n_outer_correctors = 1;
     solution.pimple.n_correctors = 2;
@@ -136,7 +143,11 @@ fn snapshot_of(s: &PimpleFoam) -> Snapshot {
 /// Run `steps` steps with the ESI step (or the legacy one), snapshotting at
 /// the reference's steps.
 fn run(dt: f64, steps: usize, esi: bool, at: &[usize]) -> (BTreeMap<usize, Snapshot>, Vec<SolveRecord>) {
-    let mut s = build_solver(dt);
+    run_ddt(dt, DdtScheme::Euler, steps, esi, at)
+}
+
+fn run_ddt(dt: f64, ddt: DdtScheme, steps: usize, esi: bool, at: &[usize]) -> (BTreeMap<usize, Snapshot>, Vec<SolveRecord>) {
+    let mut s = build_solver_ddt(dt, ddt);
     let mut snaps = BTreeMap::new();
     for step in 1..=steps {
         match esi {
@@ -182,10 +193,14 @@ fn compare_all(ours: &BTreeMap<usize, Snapshot>, up: &BTreeMap<usize, Snapshot>)
 }
 
 fn check_bit_identical(dt: f64, file: &str, res: &str, steps: usize) {
+    check_bit_identical_ddt(dt, DdtScheme::Euler, file, res, steps);
+}
+
+fn check_bit_identical_ddt(dt: f64, ddt: DdtScheme, file: &str, res: &str, steps: usize) {
     let up = read_reference(file, dt);
     let at: Vec<usize> = up.keys().copied().filter(|s| *s <= steps).collect();
     let up: BTreeMap<usize, Snapshot> = up.into_iter().filter(|(s, _)| *s <= steps).collect();
-    let (ours, log) = run(dt, steps, true, &at);
+    let (ours, log) = run_ddt(dt, ddt, steps, true, &at);
     let (n, same, worst) = compare_all(&ours, &up);
     println!("dt {dt}: {same}/{n} bit-identical, worst {worst:e}");
     let r = read_residuals(res);
@@ -212,6 +227,26 @@ fn check_bit_identical(dt: f64, file: &str, res: &str, steps: usize) {
 #[test]
 fn channel_dt0002_is_bit_identical_to_pimplefoam() {
     check_bit_identical(0.002, "channel_dt0002.txt.gz", "residuals_dt0002.txt", 100);
+}
+
+/// Q5 (gh:#2148 step C2): `ddtSchemes backward` at dt = 0.002, 100 steps,
+/// against `reference/channel_ch_bw_dt0002.txt.gz`. The first step uses
+/// `deltaT0 = GREAT = 1e15`, as upstream.
+#[test]
+fn channel_backward_dt0002_is_bit_identical_to_pimplefoam() {
+    check_bit_identical_ddt(0.002, DdtScheme::Backward, "channel_ch_bw_dt0002.txt.gz", "residuals_ch_bw_dt0002.txt", 100);
+}
+
+/// The ESI step refuses the Euler-only `ddtCorr` ablation (gh:#1067) with
+/// backward ddt instead of ignoring it.
+#[test]
+fn esi_step_refuses_euler_only_ddt_corr_with_backward() {
+    let mut s = build_solver_ddt(0.002, DdtScheme::Backward);
+    s.ddt_corr_form = DdtCorrForm::EulerOnly;
+    match s.step_esi() {
+        Err(AppBuilderError::UnsupportedScheme { .. }) => {}
+        other => panic!("expected UnsupportedScheme, got {other:?}"),
+    }
 }
 
 /// Q3: at dt = 0.02 (gh:#1162; upstream diverges from about t = 0.3) the ESI
@@ -264,7 +299,7 @@ fn channel_legacy_step_against_pimplefoam() {
 /// falling back: `consistent` (SIMPLEC) and `frozenFlow` are not ported.
 #[test]
 fn esi_step_refuses_consistent_and_frozen_flow() {
-    use outram_foam_appbuilder_lib::error::AppBuilderError;
+
     for which in 0..2 {
         let mut s = build_solver(0.002);
         match which {

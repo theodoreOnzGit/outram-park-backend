@@ -149,6 +149,16 @@ Final entries, a GAMG `p`) is still the maintainer's.
 
 ### C2. Backward ddt and SMALL (gh:#1086)
 
+**CHANGED 2026-12-19: done.** The ESI step runs backward and is
+bit-identical to v2506 on the channel (dt 0.002) and on the 5k pipe. The
+first step uses `deltaT0 = GREAT`, which is **1e15** in v2506 (not 1e300),
+so it is Euler only to a few ulp. `fv_scheme_selection` moved back to
+`run()`. `bdf2_temporal_order` stays on `step_legacy()`: its pins were
+measured there, and the Euler-only ablation exists only there. Moving it
+would mean re-measuring the gh:#1067 studies.
+
+As first written:
+
 - **Upstream:** `backwardDdtScheme.C`, both `fvmDdt` and `fvcDdtPhiCorr`.
   - On the first time step there is no old-old field. Upstream's
     `deltaT0_()` then returns `GREAT`, so the coefficients reduce to Euler.

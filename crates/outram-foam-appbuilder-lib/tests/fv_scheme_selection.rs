@@ -369,11 +369,20 @@ fn gauss_linear_convection_beats_upwind_against_ghia_1982() {
 /// 2026-11-01** — it is ported (`fvc::ddt_corr_backward`) and `PimpleFoam`
 /// selects it for `Backward` by default. Same test, same Δt = 4e-3 s:
 ///
-/// | quantity | 2026-08-07 (Euler-only ddtCorr) | 2026-11-01 (BDF2 ddtCorr) |
-/// |---|---|---|
-/// | transient max &#124;ΔU&#124; after 5 steps | 2.829482e-2 | 2.836295e-2 |
-/// | long-time max &#124;ΔU&#124; at t = 12 s | 1.649884e-2 | 5.208365e-3 |
-/// | Ghia RMS, Euler / Backward | 0.0363 / 0.0359 | 0.0363 / 0.0362 |
+/// | quantity | 2026-08-07 (Euler-only ddtCorr) | 2026-11-01 (BDF2 ddtCorr) | 2026-12-19 (both on the ESI step) |
+/// |---|---|---|---|
+/// | transient max &#124;ΔU&#124; after 5 steps | 2.829482e-2 | 2.836295e-2 | 2.798596e-2 |
+/// | long-time max &#124;ΔU&#124; at t = 12 s | 1.649884e-2 | 5.208365e-3 | 3.095416e-3 |
+/// | Ghia RMS, Euler / Backward | 0.0363 / 0.0359 | 0.0363 / 0.0362 | 0.0219 / 0.0219 |
+///
+/// **Re-measured 2026-12-19 (gh:#2148 step C2):** `step()`/`run()` became
+/// the ESI v2506 step in `44db9777e`, so Euler ran on it from then on while
+/// backward stayed on the legacy step (`7c55acf93`); the two runs used
+/// different solvers. Backward is now on the ESI step too (bit-identical to
+/// v2506 on the channel and the pipe), and both run through `run()`. The
+/// Ghia RMS falls from 0.0363 to 0.0219 for both. That move comes from the
+/// step change, not the time scheme; it was not separated further here. The
+/// long-time Euler/backward difference is 3.1e-3, still not zero.
 ///
 /// The steady Euler/BDF2 disagreement falls 3.2× but does not vanish, and it
 /// still grows as Δt is refined (3.80e-3 → 8.04e-3 m/s over Δt = 8e-3 → 1e-3,
@@ -394,15 +403,9 @@ fn backward_ddt_selection_is_live_and_not_worse_against_ghia() {
         sch.ddt = ddt;
         sch.default_div = DivScheme::GaussUpwind;
         let mut s = build_cavity(sch, end, dt);
-        if matches!(s.schemes.ddt, DdtScheme::Euler) {
-            s.run().expect("cavity run");
-        } else {
-            // backward ddt is not yet on the ESI step (gh:#2148)
-            for _ in 0..(end / dt).round() as usize {
-                #[allow(deprecated)]
-                s.step_legacy().expect("cavity run");
-            }
-        }
+        // both schemes on the ESI step since gh:#2148 step C2 (before, the
+        // backward run used the deprecated legacy step)
+        s.run().expect("cavity run");
         s
     };
     let diff = |a: &PimpleFoam, b: &PimpleFoam| -> f64 {

@@ -29,7 +29,7 @@ use miniz_oxide::inflate::decompress_to_vec;
 use outram_foam_appbuilder_lib::error::AppBuilderError;
 use outram_foam_appbuilder_lib::io::control_dict::{ControlDict, StartControl, StopControl};
 use outram_foam_appbuilder_lib::io::field_reader::{read_vol_scalar_field_full, read_vol_vector_field_full};
-use outram_foam_appbuilder_lib::io::fv_schemes::{DivScheme, FvSchemes, LaplacianScheme};
+use outram_foam_appbuilder_lib::io::fv_schemes::{DdtScheme, DivScheme, FvSchemes, LaplacianScheme};
 use outram_foam_appbuilder_lib::io::fv_solution::{FvSolution, LinearSolverConfig, LinearSolverType};
 use outram_foam_appbuilder_lib::io::poly_mesh::read_poly_mesh;
 use outram_foam_appbuilder_lib::solvers::pimple_foam::esi::esi_flux_of;
@@ -107,6 +107,8 @@ enum Variant {
     /// `pipe/system/fvSolution.relTol`: p relTol 0.05 / pFinal 0, U relTol
     /// 0.1 / UFinal 0, all at tolerance 1e-14.
     RelTol,
+    /// `ddtSchemes backward` (gh:#2148 step C2).
+    Backward,
 }
 
 /// One `fvSolution` solver entry, as `pipe/system/fvSolution.relTol` has it.
@@ -127,8 +129,11 @@ fn build_variant(n_non_orth: usize, div: DivScheme, variant: Variant) -> PimpleF
     schemes.default_div = div;
     schemes.default_laplacian = match variant {
         Variant::Limited(c) => LaplacianScheme::GaussLinearLimited(c),
-        Variant::Plain | Variant::RelTol => LaplacianScheme::GaussLinearCorrected,
+        Variant::Plain | Variant::RelTol | Variant::Backward => LaplacianScheme::GaussLinearCorrected,
     };
+    if let Variant::Backward = variant {
+        schemes.ddt = DdtScheme::Backward;
+    }
     let mut solution = FvSolution::default();
     solution.pimple.n_outer_correctors = 1;
     solution.pimple.n_correctors = 2;
@@ -274,6 +279,13 @@ fn pipe_5k_limited_1_nno1_is_bit_identical_to_pimplefoam() {
 #[test]
 fn pipe_5k_rel_tol_nno1_is_bit_identical_to_pimplefoam() {
     check_variant("rel_nno1", 1, DivScheme::GaussUpwind, Variant::RelTol, 200);
+}
+
+/// P7 (gh:#2148 step C2): `ddtSchemes backward`, one non-orthogonal
+/// corrector, against `reference/pipe_5k_bw_nno1.txt.gz`.
+#[test]
+fn pipe_5k_backward_nno1_is_bit_identical_to_pimplefoam() {
+    check_variant("bw_nno1", 1, DivScheme::GaussUpwind, Variant::Backward, 200);
 }
 
 /// Upstream refuses a limited coefficient outside [0, 1] (FatalIOError in

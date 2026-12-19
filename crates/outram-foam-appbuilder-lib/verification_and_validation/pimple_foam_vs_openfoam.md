@@ -362,3 +362,43 @@ residual. Tests: `tests/upstream_pipe_esi_pimple.rs`.
   step does not run. It falls back to `p_linear_solver` with relTol 0.
 - missing `UFinal`/`pFinal` entries. The step falls back to the defaults,
   where upstream stops with a fatal error.
+
+# ESI v2506 `pimpleFoam`, backward ddt (gh:#2148 step C2; added 2026-12-19)
+
+Research, education and V&V only.
+
+## Method
+
+Two cases, each changing only `ddtSchemes default backward`:
+- the channel at dt 0.002, 100 steps (`channel_ch_bw_dt0002`);
+- the 5k pipe with one non-orthogonal corrector, 200 steps (`5k_bw_nno1`).
+
+References come from v2506 `pimpleFoam` (`scripts/run_channel.sh
+ch_bw_dt0002`, `scripts/run_pipe.sh 5k_bw_nno1`). Predictions Q5, Q6 and P7
+were written before the runs. Pass criterion: bit identity of every
+snapshot value and every initial residual.
+
+## What changed in the port
+
+The ESI step accepts `DdtScheme::Backward`, ported from `backwardDdtScheme.C`:
+- `diag = (coefft*rDeltaT)*V` and `source = rDeltaT*V*(coefft0*U0 -
+  coefft00*U00)`;
+- `ddtCorr = (coeff*rDeltaT)*((coefft0*phi0 - coefft00*phi00) - (Sf &
+  linear(coefft0*U0 - coefft00*U00)))`, with `coeff` from the Euler-form
+  `phiCorr`;
+- on the first step, `deltaT0 = GREAT = 1e15`, and U00 and phi00 are copies
+  of the old level.
+
+The step now rolls `u_old_old` and `phi_old_old`. The Euler-only `ddtCorr`
+ablation is refused with backward.
+
+## Results (measured 2026-12-19, release)
+
+- **Channel:** bit-identical, 41 790 values and 400 residuals.
+- **Pipe:** bit-identical, 183 060 values and 1 400 residuals.
+- **Euler against backward at step 1, both from upstream:** identical on the
+  channel (`coefft` rounds to 1 at dt 0.002); up to 2.7e-13 of the maximum
+  apart on the pipe (dt 2).
+
+`tests/fv_scheme_selection.rs` now runs both schemes on the ESI step. Its
+re-measured numbers are in its documentation.

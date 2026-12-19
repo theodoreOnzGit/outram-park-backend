@@ -163,7 +163,10 @@ fn advance(s: &mut PimpleFoam, t: f64) {
         if matches!(s.schemes.ddt, DdtScheme::Euler) {
             s.step().expect("cavity step");
         } else {
-            // backward ddt is not yet on the ESI step (gh:#2148)
+            // ~~backward ddt is not yet on the ESI step (gh:#2148)~~ CHANGED
+            // 2026-12-19: it is (gh:#2148 step C2), but these studies and
+            // their pins were measured on the legacy step, and the
+            // Euler-only ddtCorr ablation exists only there
             #[allow(deprecated)]
             s.step_legacy().expect("cavity step");
         }

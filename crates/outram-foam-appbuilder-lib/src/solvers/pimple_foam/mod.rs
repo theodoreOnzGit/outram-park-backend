@@ -383,7 +383,11 @@ pub struct PimpleFoam {
     /// Maintained automatically by [`PimpleFoam::step`] and needed only by the
     /// second-order [`crate::io::fv_schemes::DdtScheme::Backward`] time scheme.
     /// `None` before the first step has completed, where backward differencing
-    /// degenerates to Euler.
+    /// degenerates to Euler. **CHANGED 2026-12-19** (gh:#2148 step C2): the
+    /// ESI step ([`Self::step`]) also rolls it, and there "degenerates to
+    /// Euler" holds only to a few ulp: as upstream, the first step uses
+    /// `deltaT0 = GREAT = 1e15` (measured: 2.7e-13 relative on the pipe at
+    /// dt = 2 s, exact on the channel at dt = 0.002 s).
     pub u_old_old: Option<VolVectorField>,
     /// Face flux at the time level *before* the step's old flux, i.e. φ^{n−2}
     /// [m³/s].
@@ -654,10 +658,12 @@ impl PimpleFoam {
     /// The pre-gh:#2148 flow step (folds boundary terms into the diagonal and
     /// source, forward Gauss-Seidel, L2-stopped PCG). Retained only for
     /// callers needing features not yet on [`Self::step_flow`] (e.g.
-    /// `backward` ddt, ~~`GaussLinearLimited`,~~ `nOuterCorrectors > 1`, RAS
+    /// ~~`backward` ddt,~~ ~~`GaussLinearLimited`,~~ `nOuterCorrectors > 1`, RAS
     /// closures, or `without_explicit_laminar_stress`). **CORRECTED
     /// 2026-12-19:** the ESI step runs `GaussLinearLimited` (since
-    /// `44db9777e`; bit-identical to v2506 on the pipe, gh:#2148 step C).
+    /// `44db9777e`; bit-identical to v2506 on the pipe, gh:#2148 step C) and
+    /// `backward` ddt (gh:#2148 step C2, bit-identical on the channel and the
+    /// pipe). The Euler-only `ddtCorr` ablation with backward stays here.
     ///
     /// Dimensional analysis (integrated FV system):
     ///   A has units m³/s  →  rAU = V/A has units s
