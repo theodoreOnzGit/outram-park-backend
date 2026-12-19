@@ -26,16 +26,16 @@ pub struct Hst009;
 pub const NUCLIDES: [(&str, &str, &str); 12] = [
     ("U-234", model::NUCLIDES[0].0, model::NUCLIDES[0].1),
     ("U-235", model::NUCLIDES[1].0, model::NUCLIDES[1].1),
-    ("U-238", model::NUCLIDES[2].0, model::NUCLIDES[2].1),
-    ("F-19", model::NUCLIDES[3].0, model::NUCLIDES[3].1),
-    ("O-16", model::NUCLIDES[4].0, model::NUCLIDES[4].1),
-    ("H-1", model::NUCLIDES[5].0, model::NUCLIDES[5].1),
-    ("Al-27", model::NUCLIDES[6].0, model::NUCLIDES[6].1),
-    ("Si-28", model::NUCLIDES[7].0, model::NUCLIDES[7].1),
-    ("Si-29", model::NUCLIDES[8].0, model::NUCLIDES[8].1),
-    ("Si-30", model::NUCLIDES[9].0, model::NUCLIDES[9].1),
-    ("Mn-55", model::NUCLIDES[10].0, model::NUCLIDES[10].1),
-    ("U-236", model::NUCLIDES[11].0, model::NUCLIDES[11].1),
+    ("U-236", model::NUCLIDES[2].0, model::NUCLIDES[2].1),
+    ("U-238", model::NUCLIDES[3].0, model::NUCLIDES[3].1),
+    ("F-19", model::NUCLIDES[4].0, model::NUCLIDES[4].1),
+    ("O-16", model::NUCLIDES[5].0, model::NUCLIDES[5].1),
+    ("H-1", model::NUCLIDES[6].0, model::NUCLIDES[6].1),
+    ("Al-27", model::NUCLIDES[7].0, model::NUCLIDES[7].1),
+    ("Si-28", model::NUCLIDES[8].0, model::NUCLIDES[8].1),
+    ("Si-29", model::NUCLIDES[9].0, model::NUCLIDES[9].1),
+    ("Si-30", model::NUCLIDES[10].0, model::NUCLIDES[10].1),
+    ("Mn-55", model::NUCLIDES[11].0, model::NUCLIDES[11].1),
 ];
 /// Label of the water's thermal scattering law.
 pub const SAB_LABEL: &str = "H in H2O S(a,b)";

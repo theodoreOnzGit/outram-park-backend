@@ -553,8 +553,9 @@ pub mod jemima {
 /// omitted** (8.8837e-6 /b·cm, 0.5 % of the uranium; no tape here),~~
 /// **O-17 folded into O-16**, and **Cu and Zn omitted from the tank**.
 /// **CHANGED 2026-10-15 (maintainer direction, gh:#875):** U-236 is in the
-/// model at the benchmark's 8.8837e-6 /b·cm, appended last in [`NUCLIDES`]
-/// so the other indices are unchanged. Collected
+/// model at the benchmark's 8.8837e-6 /b·cm, ~~appended last in [`NUCLIDES`]
+/// so the other indices are unchanged~~ (since 2026-12-19 at index 2, in
+/// OpenMC's numbering; see [`hst009::NUCLIDES`]). Collected
 /// here on 2026-10-13 (GitHub #859) for the same reason as [`jemima`];
 /// ~~`examples/hst009_keff.rs` still carries its own copy.~~ **CHANGED
 /// 2026-11-17:** it runs this module (its copy was identical, value for
@@ -580,9 +581,18 @@ pub mod hst009 {
     pub const TEMPERATURE_K: f64 = 293.6;
     /// `(name, ENDF/B-VIII.0 tape in reference-data/endf/)`, in the order
     /// [`materials`] indexes them.
+    ///
+    /// **CHANGED 2026-12-19 (OpenMC track parity, gap 3):** in OpenMC's
+    /// numbering, first appearance material by material
+    /// (`Material::Material`, `src/material.cpp:236` at v0.16.0), so U-236 is
+    /// index 2 as in OpenMC's run of the same model. The index is what the URR
+    /// band draw reads (`future_prn(index_, seeds[STREAM_URR_PTABLE])`,
+    /// `src/nuclide.cpp:884`). ~~U-236 last, index 11, so the other indices
+    /// were unchanged when it was added~~ (2026-10-15 to 2026-12-19).
     pub const NUCLIDES: [(&str, &str); 12] = [
         ("U234", "n-092_U_234-ENDF8.0.endf"),
         ("U235", "n-092_U_235-ENDF8.0.endf"),
+        ("U236", "n-092_U_236-ENDF8.0.endf"),
         ("U238", "n-092_U_238.endf"),
         ("F19", "n-009_F_019-ENDF8.0.endf"),
         ("O16", "n-008_O_016-ENDF8.0.endf"),
@@ -592,10 +602,10 @@ pub mod hst009 {
         ("Si29", "n-014_Si_029-ENDF8.0.endf"),
         ("Si30", "n-014_Si_030-ENDF8.0.endf"),
         ("Mn55", "n-025_Mn_055-ENDF8.0.endf"),
-        ("U236", "n-092_U_236-ENDF8.0.endf"),
     ];
     /// Index of H-1 in [`NUCLIDES`] (it takes the thermal scattering law).
-    pub const N_H1: usize = 5;
+    /// ~~5~~ 6 since 2026-12-19 (OpenMC's numbering).
+    pub const N_H1: usize = 6;
     /// The H in H2O thermal scattering law, ENDF/B-VIII.0.
     pub const SAB_TAPE: &str = "tsl-HinH2O.endf";
     /// Indices of the three materials in [`materials`].
