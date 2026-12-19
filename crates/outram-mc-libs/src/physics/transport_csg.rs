@@ -2210,7 +2210,6 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
     let mut neg_worst = 0.0_f64;
     let mut neg_from_lattice: u64 = 0;
     let mut neg_from_surface: u64 = 0;
-    const NUDGE: f64 = 1.0e-9;
     /// Jump-ahead distance for the delayed-group sub-stream. A different
     /// multiple of the per-particle stride from `SPLIT_STRIDE`, so a split
     /// child's stream and the delayed-group stream of the same history cannot
@@ -3421,7 +3420,6 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     }
                     Crossing::Lattice => {
                         record_track_state(&mut tracks, observe, r, u, e, time_s, w, TrackEvent::SurfaceCrossing, cell_idx, path.material);
-                        r = stream(r, u, NUDGE); // step into the next tile, re-locate
                         on_surface = SurfaceToken::NONE;
                     }
                     Crossing::None => {

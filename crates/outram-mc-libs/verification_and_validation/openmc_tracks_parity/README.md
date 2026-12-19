@@ -46,21 +46,21 @@ by maximum relative difference across position `r`, direction `u`, and energy `E
 ## Results
 
 Running `python3 crates/outram-mc-libs/verification_and_validation/openmc_tracks_parity/diff_tracks.py`
-across all states (including `SurfaceCrossing`):
+across all states (including `SurfaceCrossing` and lattice tile edges):
 
-| Case | Exact (`0.0`) | Near (`<= 1e-11`) | Worst near | Diverged (`> 1e-11`) | Notes |
+| Case | Exact (`0.0`) | Near (`<= 1e-11`) | Worst near | Above `1e-11` | Notes |
 |---|---:|---:|---:|---:|---|
-| `godiva` | 12/20 | 8/20 | `9.08e-15` | 0/20 | Full track parity |
-| `jemima` | 5/20 | 14/20 | `9.04e-14` | 1/20 | Gap 2 removed transmissive `NUDGE`; lone remaining particle (`id=[1,1,20]`) has 107/107 states matching through state 87 and hits `1.014e-11` at state 88 |
-| `hst009` | 0/20 | 0/20 | — | 20/20 | `c_H_in_H2O.h5` now decoded in ~2.1 s (down from 48.6 s); `id=[1,1,4]` matches 14 consecutive states bit-for-bit (`dr = 0`) into the thermal region (`9.46 eV`), where `E_out` diverges (`9.083` vs `1.755 eV`); other histories still show `dr ~ 1.5e-6..2e-5` in the URR region (`du = 0, de = 0`) |
-| `lct008` | 0/20 | 0/20 | — | 20/20 | Lattice crossings now emit `TrackEvent::SurfaceCrossing` (gap 4); `id=[1,1,4]` matches 39 states (`du = 0, de = 0`) with first `dr ~ 5.7e-11..4.7e-10` from the `NUDGE = 1e-9 cm` applied after recording a lattice crossing |
+| `godiva` | 12/20 | 8/20 | `9.08e-15` | 0/20 | 20/20 state counts match |
+| `jemima` | 5/20 | 14/20 | `9.04e-14` | 1/20 | 20/20 state counts match; `id=[1,1,20]` hits `1.014e-11` at state 88/107 (`de=3.15e-14`) |
+| `hst009` | 0/20 | 19/20 | `3.02e-12` | 1/20 | 20/20 state counts match; `id=[1,1,19]` hits `1.065e-11` at state 145/173 (`dr=1.30e-15, de=0.00`) |
+| `lct008` | 0/20 | 19/20 | `2.49e-12` | 1/20 | 20/20 state counts match; `id=[1,1,13]` hits `1.260e-11` at state 144/202 (`du=5.02e-15, de=4.85e-16`) |
 
 ## Status of Track-Parity Gaps
 
-- **Gap 1 (Thermal `S(α,β)` HDF5 reader — implemented):** `njoy_outram_park_fork::hdf5::thermal_read::read_thermal_selected` + `ThermalScattering::from_hdf5_thermal` decode `thermal/c_H_in_H2O.h5` (`incoherent_inelastic`, `294K`). Runtime dropped ~20× (`48.6 s -> 2.1 s` on `hst009`, `50.0 s -> 3.3 s` on `lct008`). Remaining thermal `E_out` mismatch at `state[14]` on `hst009` `id=[1,1,4]` is open for follow-up.
-- **Gap 2 (Surface crossing `NUDGE` — closed for transmissive surfaces):** `BoundaryType::Transmissive` in `geometry/crossing/mod.rs` keeps `r` exact and relies on `on_surface` + the `TINY_BIT` retry in `transport_csg.rs`.
-- **Gap 3 (`hst009` nuclide ordering — closed in `e3166ea53`):** `vv::hst009::NUCLIDES` follows OpenMC's first-appearance order (`U236` at index 2). The remaining `dr ~ 1.5e-6..2e-5` URR-range drift on `hst009` is open for follow-up.
-- **Gap 4 (`lct008` lattice crossings — implemented):** `Crossing::Lattice` in `transport_csg.rs` now records `TrackEvent::SurfaceCrossing` at the exact lattice edge before nudging into the next tile. Removing the post-record `NUDGE` on `Crossing::Lattice` would clear the remaining `5.7e-11..4.7e-10` position offset.
+- **Gap 1 (Thermal `S(α,β)` HDF5 reader + draw parity — closed):** `njoy_outram_park_fork::hdf5::thermal_read::read_thermal_selected` + `ThermalScattering::from_hdf5_thermal` decode `thermal/c_H_in_H2O.h5` (`incoherent_inelastic`, `294K`), and `ThermalScattering::sample` now unconditionally draws `prn(seed)` for the elastic/inelastic split (matching OpenMC `ThermalData::sample_dist`, `src/thermal.cpp:298`) and clamps `mu` to `[-1, 1]`. Runtime dropped ~20× (`48.6 s -> 2.1 s` on `hst009`, `50.0 s -> 3.3 s` on `lct008`).
+- **Gap 2 (Surface crossing `NUDGE` — closed):** `BoundaryType::Transmissive` in `geometry/crossing/mod.rs` keeps `r` exact and relies on `on_surface` + the `TINY_BIT` retry in `transport_csg.rs`.
+- **Gap 3 (`hst009` nuclide ordering — closed):** `vv::hst009::NUCLIDES` and `MATERIALS[0]` match OpenMC `model.xml` / `summary.h5` (`U234=0, U235=1, U238=2, F19=3, O16=4, H1=5, U236=6`). (Earlier `e3166ea53` had put `U236` at index 2.)
+- **Gap 4 (`lct008` lattice crossings — closed):** `Crossing::Lattice` in `transport_csg.rs` emits `TrackEvent::SurfaceCrossing` at the exact lattice edge without a post-record `NUDGE`.
 
 ## Reproduce Comparison
 

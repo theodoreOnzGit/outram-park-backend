@@ -592,11 +592,11 @@ pub mod hst009 {
     pub const NUCLIDES: [(&str, &str); 12] = [
         ("U234", "n-092_U_234-ENDF8.0.endf"),
         ("U235", "n-092_U_235-ENDF8.0.endf"),
-        ("U236", "n-092_U_236-ENDF8.0.endf"),
         ("U238", "n-092_U_238.endf"),
         ("F19", "n-009_F_019-ENDF8.0.endf"),
         ("O16", "n-008_O_016-ENDF8.0.endf"),
         ("H1", "n-001_H_001-ENDF8.0-Beta6.endf"),
+        ("U236", "n-092_U_236-ENDF8.0.endf"),
         ("Al27", "n-013_Al_027-ENDF8.0.endf"),
         ("Si28", "n-014_Si_028-ENDF8.0.endf"),
         ("Si29", "n-014_Si_029-ENDF8.0.endf"),
@@ -604,8 +604,9 @@ pub mod hst009 {
         ("Mn55", "n-025_Mn_055-ENDF8.0.endf"),
     ];
     /// Index of H-1 in [`NUCLIDES`] (it takes the thermal scattering law).
-    /// ~~5~~ 6 since 2026-12-19 (OpenMC's numbering).
-    pub const N_H1: usize = 6;
+    /// Matches OpenMC `model.xml` / `summary.h5`: U234=0, U235=1, U238=2,
+    /// F19=3, O16=4, H1=5, U236=6.
+    pub const N_H1: usize = 5;
     /// The H in H2O thermal scattering law, ENDF/B-VIII.0.
     pub const SAB_TAPE: &str = "tsl-HinH2O.endf";
     /// Indices of the three materials in [`materials`].
@@ -620,11 +621,11 @@ pub mod hst009 {
             &[
                 ("U234", 1.7561e-05),
                 ("U235", 1.6626e-03),
-                ("U236", 8.8837e-06),
                 ("U238", 9.4079e-05),
                 ("F19", 3.5663e-03),
                 ("O16", 3.334735656e-02 + 1.264344e-05),
                 ("H1", 5.9587e-02),
+                ("U236", 8.8837e-06),
             ],
         ),
         (

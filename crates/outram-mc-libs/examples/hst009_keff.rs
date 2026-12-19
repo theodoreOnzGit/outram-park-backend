@@ -225,8 +225,6 @@ fn main() {
     let nuclides: Vec<Nuclide> = vec![
         load("U234", "n-092_U_234-ENDF8.0.endf"),
         load("U235", "n-092_U_235-ENDF8.0.endf"),
-        // U-236 at index 2, OpenMC's numbering (`vv::hst009::NUCLIDES`, 2026-12-19).
-        load("U236", "n-092_U_236-ENDF8.0.endf"),
         // OUTRAM_U238_ENDF7=1 swaps U-238 ALONE to ENDF/B-VII.0, every other
         // nuclide held at VIII.0. Isolates one nuclide's evaluation: the four
         // pooled ICSBEP residuals split by U-238 content and the two U-238-heavy
@@ -235,6 +233,8 @@ fn main() {
         load("F19", "n-009_F_019-ENDF8.0.endf"),
         load("O16", "n-008_O_016-ENDF8.0.endf"),
         load("H1", "n-001_H_001-ENDF8.0-Beta6.endf"),
+        // U-236 at index 6, matching OpenMC model.xml / summary.h5.
+        load("U236", "n-092_U_236-ENDF8.0.endf"),
         load("Al27", "n-013_Al_027-ENDF8.0.endf"),
         load("Si28", "n-014_Si_028-ENDF8.0.endf"),
         load("Si29", "n-014_Si_029-ENDF8.0.endf"),

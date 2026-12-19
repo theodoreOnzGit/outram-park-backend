@@ -1461,19 +1461,22 @@ impl ThermalScattering {
             return None;
         }
         // Elastic / inelastic split, in proportion to the two cross sections.
+        // OpenMC's `ThermalData::sample_dist` (`src/thermal.cpp:298`) draws
+        // `prn(seed)` unconditionally, even when `thermal_elastic == 0.0`
+        // (e.g. `c_H_in_H2O.h5`, which has no elastic table).
         let sigma_el = self.elastic.cross_section(e);
-        if sigma_el > 0.0 {
-            let sigma_tot = self.inelastic_xs(e) + sigma_el;
-            if sigma_tot > 0.0 && prn(seed) < sigma_el / sigma_tot {
-                if let Some(out) = self.elastic.sample(e, seed) {
-                    return Some(out);
-                }
-                // An elastic table that declines to sample (below its cutoff)
-                // falls through to the inelastic channel rather than losing the
-                // collision.
+        let sigma_tot = self.inelastic_xs(e) + sigma_el;
+        let xi = prn(seed);
+        if sigma_el > 0.0 && sigma_tot > 0.0 && xi < sigma_el / sigma_tot {
+            if let Some((e_out, mu)) = self.elastic.sample(e, seed) {
+                return Some((e_out, if mu.abs() > 1.0 { mu.signum() } else { mu }));
             }
+            // An elastic table that declines to sample (below its cutoff)
+            // falls through to the inelastic channel rather than losing the
+            // collision.
         }
         self.sample_inelastic(e, seed)
+            .map(|(e_out, mu)| (e_out, if mu.abs() > 1.0 { mu.signum() } else { mu }))
     }
 
     /// Sample the **incoherent-inelastic** channel alone at `e` \[eV\],
@@ -2102,5 +2105,47 @@ mod tests {
         assert_eq!(interp_linear(&xs, &ys, 3.0), 40.0); // clamp high
         assert!((interp_linear(&xs, &ys, 0.5) - 15.0).abs() < 1.0e-12);
         assert!((interp_linear(&xs, &ys, 1.5) - 30.0).abs() < 1.0e-12);
+    }
+
+    #[test]
+    fn sample_draws_split_prn_even_without_elastic_table() {
+        let t = ThermalScattering {
+            name: "test_inel_only".to_string(),
+            cutoff_ev: 10.0,
+            selected_temperature_k: 294.0,
+            xs_e: vec![1e-5, 10.0],
+            xs_sigma: vec![20.0, 20.0],
+            emit_e: vec![1e-5, 10.0],
+            emit_tables: Vec::new(),
+            continuous: vec![
+                ContinuousEmission {
+                    e_out: vec![0.0, 1.0],
+                    pdf: vec![1.0, 1.0],
+                    cdf: vec![0.0, 1.0],
+                    cosines: vec![-0.5, 0.5, -0.5, 0.5],
+                    n_mu: 2,
+                },
+                ContinuousEmission {
+                    e_out: vec![0.0, 10.0],
+                    pdf: vec![0.1, 0.1],
+                    cdf: vec![0.0, 1.0],
+                    cosines: vec![-0.5, 0.5, -0.5, 0.5],
+                    n_mu: 2,
+                },
+            ],
+            skewed: false,
+            legacy_equiprobable: false,
+            elastic: ThermalElastic::None,
+        };
+        let mut s_sample = 123_456_789_u64;
+        let out_sample = t.sample(5.0, &mut s_sample).unwrap();
+
+        let mut s_inel = 123_456_789_u64;
+        let _ = prn(&mut s_inel); // OpenMC ThermalData::sample_dist (src/thermal.cpp:298)
+        let out_inel = t.sample_inelastic(5.0, &mut s_inel).unwrap();
+
+        assert_eq!(out_sample.0.to_bits(), out_inel.0.to_bits());
+        assert_eq!(out_sample.1.to_bits(), out_inel.1.to_bits());
+        assert_eq!(s_sample, s_inel);
     }
 }
