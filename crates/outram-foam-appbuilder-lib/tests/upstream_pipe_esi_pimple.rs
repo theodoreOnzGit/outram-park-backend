@@ -26,10 +26,11 @@
 
 #![cfg(feature = "std")]
 use miniz_oxide::inflate::decompress_to_vec;
+use outram_foam_appbuilder_lib::error::AppBuilderError;
 use outram_foam_appbuilder_lib::io::control_dict::{ControlDict, StartControl, StopControl};
 use outram_foam_appbuilder_lib::io::field_reader::{read_vol_scalar_field_full, read_vol_vector_field_full};
 use outram_foam_appbuilder_lib::io::fv_schemes::{DivScheme, FvSchemes, LaplacianScheme};
-use outram_foam_appbuilder_lib::io::fv_solution::FvSolution;
+use outram_foam_appbuilder_lib::io::fv_solution::{FvSolution, LinearSolverConfig, LinearSolverType};
 use outram_foam_appbuilder_lib::io::poly_mesh::read_poly_mesh;
 use outram_foam_appbuilder_lib::solvers::pimple_foam::esi::esi_flux_of;
 use outram_foam_appbuilder_lib::solvers::pimple_foam::PimpleFoam;
@@ -96,7 +97,24 @@ fn read_residuals(name: &str) -> Vec<Vec<f64>> {
 
 const TIGHT: SolverSettings = SolverSettings { tolerance: 1e-14, max_iter: 10_000 };
 
-fn build_solver(n_non_orth: usize, div: DivScheme) -> PimpleFoam {
+/// What a case changes from the step B pipe (gh:#2148 step C).
+#[derive(Clone, Copy)]
+enum Variant {
+    /// `Gauss linear corrected`, every solve at tolerance 1e-14, relTol 0.
+    Plain,
+    /// `Gauss linear limited c`.
+    Limited(f64),
+    /// `pipe/system/fvSolution.relTol`: p relTol 0.05 / pFinal 0, U relTol
+    /// 0.1 / UFinal 0, all at tolerance 1e-14.
+    RelTol,
+}
+
+/// One `fvSolution` solver entry, as `pipe/system/fvSolution.relTol` has it.
+fn solver_entry(solver: LinearSolverType, rel_tol: f64) -> LinearSolverConfig {
+    LinearSolverConfig { solver, tolerance: 1e-14, rel_tol, max_iter: 10_000, ..LinearSolverConfig::default() }
+}
+
+fn build_variant(n_non_orth: usize, div: DivScheme, variant: Variant) -> PimpleFoam {
     let case = case_dir();
     let mesh = read_poly_mesh(&case.join("constant/polyMesh")).expect("polyMesh");
     let control = ControlDict {
@@ -107,11 +125,20 @@ fn build_solver(n_non_orth: usize, div: DivScheme) -> PimpleFoam {
     };
     let mut schemes = FvSchemes::default();
     schemes.default_div = div;
-    schemes.default_laplacian = LaplacianScheme::GaussLinearCorrected;
+    schemes.default_laplacian = match variant {
+        Variant::Limited(c) => LaplacianScheme::GaussLinearLimited(c),
+        Variant::Plain | Variant::RelTol => LaplacianScheme::GaussLinearCorrected,
+    };
     let mut solution = FvSolution::default();
     solution.pimple.n_outer_correctors = 1;
     solution.pimple.n_correctors = 2;
     solution.pimple.n_non_orthogonal_correctors = n_non_orth;
+    if let Variant::RelTol = variant {
+        solution.solvers.insert("p".into(), solver_entry(LinearSolverType::Pcg, 0.05));
+        solution.solvers.insert("pFinal".into(), solver_entry(LinearSolverType::Pcg, 0.0));
+        solution.solvers.insert("U".into(), solver_entry(LinearSolverType::SmoothSolver, 0.1));
+        solution.solvers.insert("UFinal".into(), solver_entry(LinearSolverType::SmoothSolver, 0.0));
+    }
     let mut s = PimpleFoam::new(mesh.clone(), control, schemes, solution).with_solve_log();
     s.u = read_vol_vector_field_full(&case.join("0/U"), &mesh).expect("0/U");
     s.p = read_vol_scalar_field_full(&case.join("0/p"), &mesh).expect("0/p");
@@ -168,9 +195,13 @@ fn compare_all(ours: &BTreeMap<usize, Snapshot>, up: &BTreeMap<usize, Snapshot>)
 /// Steps with the ESI step, comparing every snapshot and every initial
 /// residual (Ux, Uy, Uz, then each p solve) with upstream's.
 fn check_bit_identical(tag: &str, n_non_orth: usize, div: DivScheme, steps: usize) {
+    check_variant(tag, n_non_orth, div, Variant::Plain, steps);
+}
+
+fn check_variant(tag: &str, n_non_orth: usize, div: DivScheme, variant: Variant, steps: usize) {
     let up = read_reference(&format!("pipe_5k_{tag}.txt.gz"), DT);
     let res = read_residuals(&format!("residuals_5k_{tag}.txt"));
-    let mut s = build_solver(n_non_orth, div);
+    let mut s = build_variant(n_non_orth, div, variant);
     let mut ours = BTreeMap::new();
     for step in 1..=steps {
         s.step_esi().expect("ESI step");
@@ -221,6 +252,40 @@ fn pipe_5k_corrected_nno1_is_bit_identical_to_pimplefoam() {
 #[test]
 fn pipe_5k_linear_upwind_nno1_is_bit_identical_to_pimplefoam() {
     check_bit_identical("lu_nno1", 1, DivScheme::GaussLinearUpwind("grad(U)".into()), 200);
+}
+
+/// P4 (gh:#2148 step C): `Gauss linear limited 0.333`, one non-orthogonal
+/// corrector, against `reference/pipe_5k_lim0333_nno1.txt.gz`.
+#[test]
+fn pipe_5k_limited_0333_nno1_is_bit_identical_to_pimplefoam() {
+    check_variant("lim0333_nno1", 1, DivScheme::GaussUpwind, Variant::Limited(0.333), 200);
+}
+
+/// P5 (gh:#2148 step C): `Gauss linear limited 1`, which `esi.rs` runs as
+/// plain corrected; upstream still applies `min(|snGrad|/SMALL, 1)`.
+#[test]
+fn pipe_5k_limited_1_nno1_is_bit_identical_to_pimplefoam() {
+    check_variant("lim1_nno1", 1, DivScheme::GaussUpwind, Variant::Limited(1.0), 200);
+}
+
+/// P6 (gh:#2148 step C, gh:#1291): p `relTol 0.05` on the non-final solves
+/// and pFinal `relTol 0` on the last; every U solve reads UFinal (the one
+/// outer iteration is the final one).
+#[test]
+fn pipe_5k_rel_tol_nno1_is_bit_identical_to_pimplefoam() {
+    check_variant("rel_nno1", 1, DivScheme::GaussUpwind, Variant::RelTol, 200);
+}
+
+/// Upstream refuses a limited coefficient outside [0, 1] (FatalIOError in
+/// the `limitedSnGrad` constructor); the ESI step returns
+/// `UnsupportedScheme` instead of running it.
+#[test]
+fn limited_coefficient_outside_unit_interval_is_refused() {
+    let mut s = build_variant(1, DivScheme::GaussUpwind, Variant::Limited(1.5));
+    match s.step_esi() {
+        Err(AppBuilderError::UnsupportedScheme { .. }) => {}
+        other => panic!("expected UnsupportedScheme, got {other:?}"),
+    }
 }
 
 /// Steps of `nno` correctors to the stage 0 steady criterion (max cell

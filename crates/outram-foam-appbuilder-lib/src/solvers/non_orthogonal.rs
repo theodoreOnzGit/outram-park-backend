@@ -101,8 +101,15 @@ impl LaplacianCorrection {
     /// `Gauss linear limited ψ` (OpenFOAM's `limited corrected ψ`) decodes to
     /// [`Self::Limited`] for `0 < ψ < 1` (since 2026-11-04, gh:#1202; before,
     /// it was refused as not ported), to [`Self::Uncorrected`] for `ψ ≤ 0` and
-    /// to [`Self::Corrected`] for `ψ ≥ 1`, as upstream's limiter reduces to
-    /// those (`limitedSnGrad.H`: 0 is uncorrected, 1 is corrected).
+    /// to [`Self::Corrected`] for `ψ ≥ 1`, ~~as upstream's limiter reduces to
+    /// those (`limitedSnGrad.H`: 0 is uncorrected, 1 is corrected)~~.
+    /// **CORRECTED 2026-12-19** (gh:#2148 step C): upstream does not reduce
+    /// exactly. `limitedSnGrad` always applies `min(ψ|snGrad|/((1 - ψ)|corr|
+    /// + SMALL), 1)`, which at ψ = 1 is below 1 where `|snGrad| < SMALL`;
+    /// ψ outside [0, 1] is a FatalIOError. The pipe at `limited 1` was not
+    /// bit-identical to v2506 as plain corrected (1 166 of 183 060 values).
+    /// This decoding serves the legacy step only; the ESI step
+    /// (`pimple_foam::esi`) applies the limiter for every ψ.
     ///
     /// # Errors
     ///

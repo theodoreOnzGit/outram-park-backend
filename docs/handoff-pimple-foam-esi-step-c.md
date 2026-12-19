@@ -92,7 +92,14 @@ left is to check C1 and C3 against upstream, to do C2, and to finish §4.
 
 ### C1. Linear-solver controls: `relTol` and the Final solvers (gh:#1291)
 
-**Status (2026-12-19, `44db9777e`): written, not checked against upstream.**
+~~**Status (2026-12-19, `44db9777e`): written, not checked against upstream.**~~
+**CHANGED 2026-12-19, later:** checked. The pipe at p relTol 0.05 / pFinal 0
+(U relTol 0.1 / UFinal 0) is **bit-identical** to v2506 after one fix: a
+non-final p solve now reads `solvers["p"]` when it names PCG
+(`PimpleFoam::p_non_final_controls`). Test
+`pipe_5k_rel_tol_nno1_is_bit_identical_to_pimplefoam`; record
+`pimple_foam_vs_openfoam.md`, last section. The fallback question (missing
+Final entries, a GAMG `p`) is still the maintainer's.
 
 - **What is in:**
   - basic-lib `pcg_openfoam_rel` and `sym_gauss_seidel_rel`. Their stopping
@@ -156,8 +163,13 @@ left is to check C1 and C3 against upstream, to do C2, and to finish §4.
 
 ### C3. Limited Laplacian
 
-**Status (2026-12-19, `44db9777e`): written, not checked against upstream.**
-`LaplacianScheme::GaussLinearLimited(c)` is accepted. `c <= 0` is uncorrected,
+~~**Status (2026-12-19, `44db9777e`): written, not checked against upstream.**~~
+**CHANGED 2026-12-19, later:** checked. `limited 0.333` was bit-identical as
+written. `limited 1` was not (the limiter is below 1 where `|snGrad| <
+SMALL`); the ESI step now applies the limiter for every c in [0, 1] and
+refuses c outside, and both are bit-identical. C3 is done.
+
+As first written: `LaplacianScheme::GaussLinearLimited(c)` is accepted. `c <= 0` is uncorrected,
 `c >= 1` corrected, and anything between limits both the U and the p
 corrections. No test runs it, and no upstream reference exists yet.
 

@@ -654,8 +654,10 @@ impl PimpleFoam {
     /// The pre-gh:#2148 flow step (folds boundary terms into the diagonal and
     /// source, forward Gauss-Seidel, L2-stopped PCG). Retained only for
     /// callers needing features not yet on [`Self::step_flow`] (e.g.
-    /// `backward` ddt, `GaussLinearLimited`, `nOuterCorrectors > 1`, RAS
-    /// closures, or `without_explicit_laminar_stress`).
+    /// `backward` ddt, ~~`GaussLinearLimited`,~~ `nOuterCorrectors > 1`, RAS
+    /// closures, or `without_explicit_laminar_stress`). **CORRECTED
+    /// 2026-12-19:** the ESI step runs `GaussLinearLimited` (since
+    /// `44db9777e`; bit-identical to v2506 on the pipe, gh:#2148 step C).
     ///
     /// Dimensional analysis (integrated FV system):
     ///   A has units m³/s  →  rAU = V/A has units s

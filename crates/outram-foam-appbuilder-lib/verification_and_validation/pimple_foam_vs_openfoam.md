@@ -314,3 +314,51 @@ Research, education and V&V only.
 - **gh:#1167 is upstream behaviour, and upstream fares worse than the slowdown recorded.** With upstream's default `nNonOrthogonalCorrectors 0`, at Co ≈ 4 on the 20k O-grid, v2506 itself diverges. One corrector converges in 34 steps, as in the port. So setting one corrector in `cases::laminar_pipe` and Foam Studio is what upstream needs too.
 - The 20k step counts are pinned by `measure_20k_steady_counts_against_upstream` (`#[ignore]`, about 6 min). That test builds the mesh with the blockMesh port.
 
+
+# ESI v2506 `pimpleFoam`, pipe: limited Laplacian and `relTol` / Final solvers (gh:#2148 step C; added 2026-12-19)
+
+Research, education and V&V only.
+
+## Method
+
+The step B pipe, 5k O-grid, dt 2 s, one non-orthogonal corrector, `Gauss
+upwind`, 200 steps, with one change per case:
+
+- `5k_lim0333_nno1`: `laplacianSchemes Gauss linear limited 0.333`;
+- `5k_lim1_nno1`: `limited 1`;
+- `5k_rel_nno1`: `pipe/system/fvSolution.relTol`, with p `relTol 0.05`,
+  pFinal `relTol 0`, U `relTol 0.1`, UFinal `relTol 0`, all at tolerance
+  1e-14.
+
+The references were made by the real v2506 `pimpleFoam`
+(`scripts/run_pipe.sh <tag>`), with per-solve iteration counts in
+`reference/iterations_*.txt`. Predictions P4–P6 were written before the
+runs (`pimple_foam_esi_gh2148/pipe/PREDICTIONS.md`). The pass criterion is
+bit identity (`to_bits`) of every value in 5 snapshots and of every initial
+residual. Tests: `tests/upstream_pipe_esi_pimple.rs`.
+
+## What changed in the port
+
+- The limited Laplacian (from `44db9777e`) applies `limitedSnGrad`'s limiter
+  for every coefficient in [0, 1], and refuses one outside that range.
+  Before, c ≥ 1 ran as plain corrected and c ≤ 0 as uncorrected.
+- A non-final p solve reads `solvers["p"]` when that entry names PCG
+  (`PimpleFoam::p_non_final_controls`). Before, it always used
+  `p_linear_solver` with relTol 0.
+
+## Results (measured 2026-12-19, release)
+
+| case | before the change | after |
+|---|---|---|
+| `limited 0.333` | bit-identical (183 060 values, 1 400 residuals) | same |
+| `limited 1` | 1 166 / 183 060 values; worst 9.5e-12 of the field maximum | bit-identical |
+| p relTol 0.05 / pFinal 0 | 4 / 1 400 residuals | bit-identical |
+
+**Interpretation.** For these settings, the limited Laplacian and the
+`relTol`/Final selection follow upstream bit for bit.
+
+**Not covered:**
+- a p entry naming GAMG, which `FvSolution::default()` does, and which the
+  step does not run. It falls back to `p_linear_solver` with relTol 0.
+- missing `UFinal`/`pFinal` entries. The step falls back to the defaults,
+  where upstream stops with a fatal error.

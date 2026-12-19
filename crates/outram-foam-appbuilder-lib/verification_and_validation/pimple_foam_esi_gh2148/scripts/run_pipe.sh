@@ -27,6 +27,13 @@ run() {  # tag dictfile dt endTime nNonOrth divScheme snapshots...
   rm -rf $W; mkdir -p $W
   cp -r $HERE/pipe/system $HERE/pipe/0 $HERE/pipe/constant $W/
   cp $d $W/system/blockMeshDict
+  # optional per-case overrides (gh:#2148 step C): LAP = laplacian scheme,
+  # SOLN = an alternative fvSolution in pipe/system
+  if [ -n "${SOLN:-}" ]; then cp $HERE/pipe/system/$SOLN $W/system/fvSolution; fi
+  if [ -n "${LAP:-}" ]; then
+    sed -i "s/^laplacianSchemes .*/laplacianSchemes { default Gauss linear $LAP; }/" $W/system/fvSchemes
+  fi
+  rm -f $W/system/fvSolution.*
   sed -i "s/^deltaT .*/deltaT          $dt;/; s/^endTime .*/endTime         $end;/" $W/system/controlDict
   sed -i "s/nNonOrthogonalCorrectors .*/nNonOrthogonalCorrectors $nno;/" $W/system/fvSolution
   sed -i "s/^\(\s*div(phi,U)\s\+\).*;/\1Gauss $div;/" $W/system/fvSchemes
@@ -41,6 +48,10 @@ run() {  # tag dictfile dt endTime nNonOrth divScheme snapshots...
          /Solving for p/{gsub(",","");pp[++k]=$8}
          /^ExecutionTime/{printf "%s %s %s %s", t, ux, uy, uz; for(i=1;i<=k;i++) printf " %s", pp[i]; print ""; k=0}' \
       $W/log.pimpleFoam > $OUT/residuals_${tag}.txt
+    # linear-solver iteration counts per solve, in log order (gh:#2148 step C)
+    awk '/^Time = /{t=$3} /Solving for (Ux|Uy|Uz|p),/{n[++k]=$NF}
+         /^ExecutionTime/{printf "%s", t; for(i=1;i<=k;i++) printf " %s", n[i]; print ""; k=0}' \
+      $W/log.pimpleFoam > $OUT/iterations_${tag}.txt
   fi
   gzip -9n -c $W/log.pimpleFoam > $OUT/log.pimpleFoam_${tag}.gz
   # keep only the snapshot times on disk
@@ -55,6 +66,10 @@ run 20k_nno0 $D20 1 600 0 upwind
 run 20k_nno1 $D20 1 600 1 upwind
 # linearUpwind (gh:#2148 step B), one non-orthogonal corrector
 run 5k_lu_nno1 $D5 2 400 1 "linearUpwind grad(U)" 2 4 10 20 40
+# gh:#2148 step C: the limited Laplacian and relTol / the Final solvers
+LAP="limited 0.333" run 5k_lim0333_nno1 $D5 2 400 1 upwind 2 4 10 20 40
+LAP="limited 1" run 5k_lim1_nno1 $D5 2 400 1 upwind 2 4 10 20 40
+SOLN=fvSolution.relTol run 5k_rel_nno1 $D5 2 400 1 upwind 2 4 10 20 40
 # the mesh the 5k test reads (upstream blockMesh output)
 [ -n "$ONLY" ] && exit 0
 rm -rf $HERE/pipe/constant/polyMesh

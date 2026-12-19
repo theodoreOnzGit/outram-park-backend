@@ -82,6 +82,11 @@
 //! channel with upwind convection (`tests/upstream_channel_esi_pimple.rs`)
 //! and on the non-orthogonal pipe O-grid with the corrected Laplacian and 0
 //! or 1 non-orthogonal correctors (`tests/upstream_pipe_esi_pimple.rs`).
+//! **CHANGED 2026-12-19** (gh:#2148 step C): also `Gauss linear limited c`
+//! for c in [0, 1] (upstream's `limitedSnGrad` on both corrections), and the
+//! `relTol`, `UFinal` and `pFinal` controls ([`PimpleFoam::step_esi`]); on
+//! the pipe, `limited 0.333`, `limited 1` and p relTol 0.05 / pFinal 0 are
+//! bit-identical to v2506 (same test file).
 //!
 //! `phi` is taken as given at the start of the first step: upstream starts
 //! from `fvc::flux(U)` ([`esi_flux_of`] computes it); the cavity starts from
@@ -93,6 +98,7 @@ use crate::nostd_prelude::*;
 use super::{PimpleFoam, SolveRecord};
 use crate::error::AppBuilderError;
 use crate::io::fv_schemes::{DdtScheme, DivScheme, GradScheme, LaplacianScheme};
+use crate::io::fv_solution::LinearSolverType;
 use crate::turbulence::TurbulenceClosure;
 use outram_foam_basic_lib::fv_operators::fvm::DeltaCoeff;
 use outram_foam_basic_lib::prelude::*;
@@ -170,6 +176,22 @@ fn patch_kinds(s: &PimpleFoam) -> Result<(Vec<UPatch>, Vec<PPatch>), AppBuilderE
         return Err(unsupported("p needs a reference and a U patch is zeroGradient (adjustPhi)"));
     }
     Ok((uk, pk))
+}
+
+impl PimpleFoam {
+    /// (tolerance, relTol, maxIter) of a non-final p solve: `solvers["p"]`
+    /// when it names `PCG`, as upstream's `p.select(false)` reads it
+    /// (gh:#2148 step C, bit-identical on the pipe at relTol 0.05:
+    /// `tests/upstream_pipe_esi_pimple.rs`). An entry naming another solver
+    /// (`FvSolution::default()` names GAMG, which this step does not run) is
+    /// not applied to PCG: the step uses `p_linear_solver` with relTol 0, as
+    /// it did before.
+    pub fn p_non_final_controls(&self) -> (f64, f64, usize) {
+        match self.solution.solvers.get("p") {
+            Some(cfg) if cfg.solver == LinearSolverType::Pcg => (cfg.tolerance, cfg.rel_tol, cfg.max_iter),
+            _ => (self.p_linear_solver.tolerance, 0.0, self.p_linear_solver.max_iter),
+        }
+    }
 }
 
 fn unsupported(reason: &'static str) -> AppBuilderError {
@@ -313,6 +335,15 @@ impl PimpleFoam {
     /// (tolerance, `max_iter`; `relTol 0`). The `U` solver is
     /// `smoothSolver`/`symGaussSeidel`, the `p` solver `PCG`/`DIC`.
     ///
+    /// **CHANGED 2026-12-19** (gh:#2148 step C, `44db9777e` and after): the
+    /// solver controls follow upstream's selection where `solution.solvers`
+    /// carries them. Every U solve reads `UFinal` (the one outer iteration
+    /// is the final one). The p solve on the last PISO corrector's last
+    /// non-orthogonal iteration reads `pFinal`; every other p solve reads `p`
+    /// when that entry names `PCG` ([`Self::p_non_final_controls`]). A
+    /// missing entry falls back to `u_linear_solver` / `p_linear_solver`
+    /// with `relTol 0`, where upstream would stop with a fatal error.
+    ///
     /// # Errors
     /// [`AppBuilderError::UnsupportedScheme`] for a case outside the scope
     /// listed in the module documentation.
@@ -337,9 +368,17 @@ impl PimpleFoam {
             LaplacianScheme::GaussLinearOrthogonal => (false, false, None),
             LaplacianScheme::GaussLinearUncorrected => (true, false, None),
             LaplacianScheme::GaussLinearCorrected => (true, true, None),
-            LaplacianScheme::GaussLinearLimited(c) if c <= 0.0 => (true, false, None),
-            LaplacianScheme::GaussLinearLimited(c) if c >= 1.0 => (true, true, None),
-            LaplacianScheme::GaussLinearLimited(c) => (true, true, Some(c)),
+            // ~~`c <= 0` as uncorrected and `c >= 1` as corrected~~ CHANGED
+            // 2026-12-19 (gh:#2148 step C): `limitedSnGrad` is `corrected()`
+            // for every coefficient and always applies
+            // `min(c*|snGrad|/((1 - c)*|corr| + SMALL), 1)`, which at c = 1
+            // is below 1 where `|snGrad| < SMALL` (measured: the pipe at
+            // `limited 1` was not bit-identical as plain corrected). Outside
+            // [0, 1] upstream stops with a FatalIOError.
+            LaplacianScheme::GaussLinearLimited(c) if (0.0..=1.0).contains(&c) => (true, true, Some(c)),
+            LaplacianScheme::GaussLinearLimited(_) => {
+                return Err(unsupported("a limited Laplacian coefficient outside [0, 1]"));
+            }
         };
         if !matches!(self.turbulence, TurbulenceClosure::Laminar) || !self.explicit_laminar_stress {
             return Err(unsupported("a closure other than laminar Stokes"));
@@ -822,7 +861,7 @@ impl PimpleFoam {
                     .flatten()
                 {
                     Some(cfg) => (cfg.tolerance, cfg.rel_tol, cfg.max_iter),
-                    None => (self.p_linear_solver.tolerance, 0.0, self.p_linear_solver.max_iter),
+                    None => self.p_non_final_controls(),
                 };
                 let (init, _, _) = pcg_openfoam_rel(&pl, &b, &mut p, p_tol, p_rel, p_max);
                 if let Some(log) = self.solve_log.as_mut() {
