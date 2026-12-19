@@ -299,6 +299,7 @@ impl CaseRun {
                 if let Some(t) = final_solver_tolerance(&case, "p") {
                     s.p_linear_solver = SolverSettings { tolerance: t, max_iter: 20_000 };
                 }
+                s.apply_esi_pcg_solvers();
                 s.u = find_vector(&case, "U").ok_or_else(|| missing("U (velocity)"))?;
                 s.p = find_scalar(&case, "p").ok_or_else(|| missing("p (kinematic pressure)"))?;
                 // `nu`: a `0/nu` field wins; else `constant/transportProperties`

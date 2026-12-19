@@ -150,6 +150,9 @@ fn build_variant(n_non_orth: usize, div: DivScheme, variant: Variant) -> PimpleF
     s.nu = VolScalarField::uniform("nu", mesh, 1.0e-6);
     s.u_linear_solver = TIGHT;
     s.p_linear_solver = TIGHT;
+    if !matches!(variant, Variant::RelTol) {
+        s.apply_esi_pcg_solvers();
+    }
     // upstream createPhi: phi = fvc::flux(U)
     s.phi = esi_flux_of(&s).expect("flux");
     s
@@ -331,6 +334,7 @@ fn steady_count_20k(esi: bool, nno: usize) -> (Option<usize>, Option<usize>) {
     s.nu = VolScalarField::uniform("nu", mesh, 1.0e-6);
     s.u_linear_solver = TIGHT;
     s.p_linear_solver = TIGHT;
+    s.apply_esi_pcg_solvers();
     s.phi = esi_flux_of(&s).expect("flux");
     for step in 1..=600 {
         let before: Vec<_> = s.u.internal.iter().copied().collect();
@@ -375,4 +379,35 @@ fn measure_20k_steady_counts_against_upstream() {
     // upstream: diverges at step 76 with 0 correctors, steady at 34 with 1
     assert_eq!(esi0, (None, Some(76)));
     assert_eq!(esi1, (Some(34), None));
+}
+
+#[test]
+fn esi_refuses_gamg_and_missing_final_entries() {
+    let mut s = build_variant(1, DivScheme::GaussUpwind, Variant::Plain);
+    s.solution.solvers.remove("UFinal");
+    assert!(
+        matches!(s.step_esi(), Err(outram_foam_appbuilder_lib::error::AppBuilderError::UnsupportedScheme { .. })),
+        "missing UFinal must be refused"
+    );
+
+    let mut s = build_variant(1, DivScheme::GaussUpwind, Variant::Plain);
+    s.solution.solvers.remove("pFinal");
+    assert!(
+        matches!(s.step_esi(), Err(outram_foam_appbuilder_lib::error::AppBuilderError::UnsupportedScheme { .. })),
+        "missing pFinal must be refused"
+    );
+
+    let mut s = build_variant(1, DivScheme::GaussUpwind, Variant::Plain);
+    s.solution.solvers.insert("p".into(), solver_entry(LinearSolverType::Gamg, 0.01));
+    assert!(
+        matches!(s.step_esi(), Err(outram_foam_appbuilder_lib::error::AppBuilderError::UnsupportedScheme { .. })),
+        "GAMG p must be refused until ported"
+    );
+
+    let mut s = build_variant(1, DivScheme::GaussUpwind, Variant::Plain);
+    s.solution.solvers.insert("pFinal".into(), solver_entry(LinearSolverType::Gamg, 0.0));
+    assert!(
+        matches!(s.step_esi(), Err(outram_foam_appbuilder_lib::error::AppBuilderError::UnsupportedScheme { .. })),
+        "GAMG pFinal must be refused until ported"
+    );
 }

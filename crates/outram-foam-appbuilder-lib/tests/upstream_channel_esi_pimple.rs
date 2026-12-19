@@ -122,6 +122,7 @@ fn build_solver_ddt(dt: f64, ddt: DdtScheme) -> PimpleFoam {
     s.nu = VolScalarField::uniform("nu", mesh, 0.01);
     s.u_linear_solver = TIGHT;
     s.p_linear_solver = TIGHT;
+    s.apply_esi_pcg_solvers();
     // upstream createPhi: phi = fvc::flux(U)
     s.phi = esi_flux_of(&s).expect("flux");
     s

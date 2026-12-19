@@ -1184,6 +1184,33 @@ pub struct Engine {
     max_dt: f64,
 }
 
+/// Step a pipe flow on the ESI path (`PipeFlow::step`) when the gradient
+/// scheme is `Gauss linear`, and explicitly on `PimpleFoam::step_legacy`
+/// when a `cellLimited` gradient scheme is selected (not yet ported to
+/// `step_esi`; gh:#2148).
+fn step_pipe(
+    flow: &PipeFlow,
+    s: &mut outram_foam_appbuilder_lib::solvers::pimple_foam::PimpleFoam,
+) -> Result<f64, outram_foam_appbuilder_lib::error::AppBuilderError> {
+    use outram_foam_appbuilder_lib::io::fv_schemes::GradScheme;
+    let limited_grad = !matches!(s.schemes.default_grad, GradScheme::GaussLinear)
+        || !matches!(s.schemes.grad_u_scheme(), GradScheme::GaussLinear);
+    if limited_grad {
+        let before = s.u.internal.as_slice().to_vec();
+        // Waiting for `cellLimited Gauss linear` gradient support in `step_esi` (gh:#2148).
+        #[allow(deprecated)]
+        s.step_legacy()?;
+        let du = before.iter().zip(s.u.internal.as_slice()).fold(0.0_f64, |a, (b, c)| {
+            let d = (*c - *b).mag();
+            if a.is_nan() || !d.is_finite() { f64::NAN } else { a.max(d) }
+        });
+        let u = flow.bulk_velocity.get::<uom::si::velocity::meter_per_second>();
+        Ok(du / u * (flow.length.get::<uom::si::length::meter>() / u) / s.control.delta_t)
+    } else {
+        flow.step(s)
+    }
+}
+
 /// OpenFOAM's Courant number of an incompressible case (OpenFOAM-dev
 /// `852527377c7e`, `src/finiteVolume/cfdTools/incompressible/CourantNo.H`):
 /// `CoNum = ½ Δt max_c(Σ_f |φ_f| / V_c)` and `meanCoNum = ½ Δt Σ_c Σ_f
@@ -1730,7 +1757,7 @@ impl Engine {
                         let (co, _) = courant_numbers(s);
                         s.control.delta_t = adjusted_delta_t(s.control.delta_t, co, max_co, max_dt, true);
                     }
-                    change = flow.step(s).map_err(|_| diverged())?;
+                    change = step_pipe(flow, s).map_err(|_| diverged())?;
                     if let Some(max_co) = self.max_co {
                         let (co, _) = courant_numbers(s);
                         s.control.delta_t = adjusted_delta_t(s.control.delta_t, co, max_co, max_dt, false);
@@ -2658,7 +2685,7 @@ mod tests {
                     let (co, _) = courant_numbers(s);
                     s.control.delta_t = adjusted_delta_t(s.control.delta_t, co, mc, max_dt, step == 1);
                 }
-                let r = flow.step(s);
+                let r = step_pipe(flow, s);
                 let um: Vec<f64> = s.u.internal.as_slice().iter().map(|v| v.mag()).collect();
                 let (cmax, umax) = um.iter().enumerate().fold((0, 0.0_f64), |a, (c, &v)| if v.is_nan() || v > a.1 { (c, if v.is_nan() { f64::INFINITY } else { v }) } else { a });
                 if step <= 5 || step % 10 == 0 {
