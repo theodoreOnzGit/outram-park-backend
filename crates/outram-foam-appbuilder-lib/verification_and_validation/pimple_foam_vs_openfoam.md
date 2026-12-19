@@ -138,3 +138,77 @@ port), nOuterCorrectors > 1, turbulence, and Foundation `pimpleFoam` (the
 `incompressibleFluid` module) itself: icoFoam is the same algorithm by the port's
 own statement, which this record does not independently verify. `phi` boundary
 values are zero on both sides and are not compared.
+
+# ESI v2506 `pimpleFoam`, lid-driven cavity (gh:#1363, added 2026-12-19)
+
+**Research, education and V&V only.** AI-run; not yet reviewed by a human.
+
+## Which upstream
+The real ESI OpenFOAM v2506 `pimpleFoam` binary, built in the container
+(`/home/user/upstream-build/OpenFOAM-v2506`, `blockMesh`, `checkMesh` and
+`pimpleFoam` only), run by `upstream_openfoam_gh1363/scripts/run_cavity_esi.sh`
+on `upstream_openfoam_gh1363/cavity_esi/`: the same mesh (the committed dev
+`blockMesh` polyMesh of `../cavity`), nu 0.01, dt 0.005, 100 steps to t = 0.5,
+Euler, `Gauss linear` convection and `div((nuEff*dev2(T(grad(U)))))`,
+`Gauss linear orthogonal` Laplacian, laminar `Stokes`, PIMPLE 1 outer x 2
+correctors, no non-orthogonal corrector, pRefCell 0 / pRefValue 0, p
+`PCG`/`DIC` and U `smoothSolver`/`symGaussSeidel` at 1e-14, relTol 0.
+Reference committed in `cavity_esi/reference/`: U, p and phi at
+t = 0.005, 0.01, 0.025, 0.05, 0.125, 0.25, 0.5 written at 17 digits
+(round-trips), every step's four initial residuals (Ux, Uy, p1, p2) and the log.
+
+## Method
+`tests/upstream_cavity_esi_pimple.rs` runs the port on the committed polyMesh
+and compares every cell of Ux, Uy, p and every internal face of phi at the
+seven times (16 520 values), and the 400 initial residuals, bit for bit.
+To find where the two diverged, a scratch copy of `pimpleFoam` with dump
+statements after each assembled term (not committed; it reproduces the
+reference) was compared term by term at steps 1 and 2.
+
+## Predictions
+Written before the reference was generated: `cavity_esi/PREDICTIONS.md`.
+
+| id | prediction | outcome |
+|---|---|---|
+| P1 | not bit-identical; 1e-4 to 1e-2 of max, from the missing explicit `dev2` stress | **held in kind, larger than predicted**: the port's default step without the term differs by **8.3e-2** of max (Uy, step 2) |
+| P2 | with the term, round-off but not bit-identical | **held**: the default `step()` with the term is **5.774e-13** of max worst over 100 steps, not bit-identical |
+| P3 | bit-identity reachable once operation order is upstream's | **held**: `step_esi()` is bit-identical on 16 520 / 16 520 values and 400 / 400 initial residuals |
+| P4 | p PCG/DIC identical given identical inputs | **held** |
+
+## What changed in the port
+1. **Default changed (correct physics is the default):** the laminar closure's
+   `div_dev_reff` now carries ESI `Stokes`' explicit
+   `-fvc::div(nu*dev2(T(grad U)))` (`fvc::div_dev2_t_grad`, new in
+   `outram-foam-basic-lib`). `PimpleFoam::without_explicit_laminar_stress()`
+   ablates it; the dev icoFoam comparison above uses that ablation, because
+   icoFoam has no such term. Its numbers are unchanged.
+2. **`PimpleFoam::step_esi()`** (`src/solvers/pimple_foam/esi.rs`): a
+   translation of v2506 `pimpleFoam.C`/`UEqn.H`/`pEqn.H` in upstream's
+   operation order: separate `internalCoeffs`/`boundaryCoeffs` per patch,
+   `addBoundaryDiag`/`addBoundarySource` per valid component, `A()` from
+   `cmptAv`, `H()` order, ESI `ddtCorr` (`(coeff*rDeltaT)*phiCorr`),
+   `setReference` (`source += diag*v; diag += diag`), the `flux()` form.
+   It covers exactly this case's selections and returns `UnsupportedScheme`
+   for anything else.
+3. **Solvers in upstream form** (`outram-foam-basic-lib`): `pcg_openfoam`
+   and `sym_gauss_seidel`. The last 1-ulp residual difference (Ux, step 3)
+   was the initial residual: upstream's `smoothSolver` takes it as
+   `source - Amul(psi)`, not `lduMatrix::residual`; fixed.
+
+## Results (measured 2026-12-19, release)
+| comparison | result |
+|---|---|
+| `step_esi()`, fields (U, p, phi, 7 times) | **16 520 / 16 520 bit-identical** |
+| `step_esi()`, initial residuals (100 steps x 4) | **400 / 400 bit-identical** |
+| default `step()` with the explicit stress | worst **5.774e-13** of field max (gated < 1e-12) |
+| default `step()` without it (ablation) | worst 8.3e-2 of field max at step 2 |
+
+Interpretation: on this case the port's ESI path reproduces the real binary
+exactly, and the ordinary `step()` (Gauss-Seidel smoother, its own operation
+order) agrees to round-off. The 8.3e-2 is a physics term the laminar closure
+did not have, not round-off; it is why the default changed.
+
+### Not covered
+Non-orthogonal meshes (the cavity is orthogonal, so `nNonOrth` and the
+corrected Laplacian are untested here), nOuterCorrectors > 1, turbulence
+closures other than laminar, other patch types.

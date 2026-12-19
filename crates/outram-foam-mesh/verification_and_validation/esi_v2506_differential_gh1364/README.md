@@ -179,6 +179,28 @@ now documented):
 Use `esi_quality_fields` / `esi_check_summary` when the number must equal ESI's
 `checkMesh`.
 
+## Re-run on a fresh v2506 build (2026-12-19)
+
+ESI v2506 was rebuilt from source in a new container (`blockMesh`,
+`checkMesh`, `pimpleFoam` and the `dumpQuality` probe) and the records above
+re-checked against it, nothing in the port changed:
+
+- **blockMesh:** the binary's output for all 7 dicts reproduces the committed
+  FNV hashes of points and of topology exactly (`bm_polyline` 0xb619de59520796ce,
+  `bm_spline` 0x745f2a903461372e, `bm_bspline` 0xe89856638c19aa14,
+  `bm_edgegrading` 0xb2044c90aa8ecdab, `pitzDailySteady` 0x62c233233850c4a9,
+  `bm_curved_graded` 0xce65fcf0f41dbc85, `T3A` 0x2af4d4f544750f5c).
+- **checkMesh:** `dumpQuality` on the 4 checkMesh fixtures gives 52 / 52 field
+  hashes identical to `esi_quality_hashes.txt`; `checkMesh -allGeometry
+  -allTopology` prints every pinned aggregate exactly (`dual_warped3d` still
+  "Failed 1 mesh checks", concave cells, as recorded).
+- The pinning tests pass on that run: `block_mesh_esi_v2506` 4,
+  `check_mesh_esi_v2506` 3, `poly_dual_mesh_esi_v2506` 1 (release).
+
+So the references are reproducible from a clean build, not an artefact of the
+first one. The cavity `pimpleFoam` comparison that uses the same build is in
+`crates/outram-foam-appbuilder-lib/verification_and_validation/pimple_foam_vs_openfoam.md`.
+
 ## Deferred for the maintainer
 
 - **mergePatchPairs** (gh:#1464): still `MeshError::NotImplemented`. ESI

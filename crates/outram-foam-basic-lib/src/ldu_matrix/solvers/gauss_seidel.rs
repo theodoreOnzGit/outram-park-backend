@@ -109,6 +109,60 @@ pub fn gauss_seidel(
     (iters, residual)
 }
 
+/// Upstream's `smoothSolver` with the `symGaussSeidel` smoother, `nSweeps 1`,
+/// `relTol 0`, `minIter 0` (ESI v2506 `smoothSolver::solve`,
+/// `symGaussSeidelSmoother::smooth`), on `x` in place.
+///
+/// The driver is [`gauss_seidel`]'s (one `normFactor` from the initial `x`,
+/// the initial residual from `b - Amul(x)`, later ones in upstream's
+/// `lduMatrix::residual` form, `do { } while`); each sweep is a forward
+/// Gauss-Seidel pass (`bPrime = b`; per cell `psii = bPrime[c] - sum
+/// upper*x[u]`, `psii /= diag[c]`, `bPrime[u] -= lower*psii`) followed by a
+/// backward pass over the cells in reverse that reuses the same `bPrime`
+/// (`psii = bPrime[c] - sum upper*x[u]`, `psii /= diag[c]`, no
+/// distribution). Added 2026-12-19 for the ESI `pimpleFoam` cavity (gh:#1363),
+/// whose `U` solver is `smoothSolver`/`symGaussSeidel`. The same
+/// face-order deviation as [`gauss_seidel`] applies to seam faces.
+///
+/// Returns `(initial_residual, final_residual, sweeps)`.
+pub fn sym_gauss_seidel(mat: &LduMatrix, b: &[f64], x: &mut [f64], tol: f64, max_iter: usize) -> (f64, f64, usize) {
+    let n = mat.n_cells;
+    if n == 0 {
+        return (0.0, 0.0, 0);
+    }
+    let faces = UpperTriangularFaces::new(mat);
+    let ax = mat.multiply(x);
+    let norm_factor = mat.openfoam_norm_factor(x, b, &ax);
+    let sum_mag = |r: &[f64]| {
+        let mut s = 0.0_f64;
+        for v in r {
+            s += v.abs();
+        }
+        s
+    };
+    // upstream's initial residual is `source - Apsi` (smoothSolver.C), the
+    // later ones `lduMatrix::residual`, which rounds differently
+    let r0: Vec<f64> = (0..n).map(|c| b[c] - ax[c]).collect();
+    let initial = sum_mag(&r0) / norm_factor;
+    let mut residual = initial;
+    if residual < tol {
+        return (initial, residual, 0);
+    }
+    let mut b_prime = vec![0.0_f64; n];
+    let mut iters = 0usize;
+    loop {
+        b_prime.copy_from_slice(b);
+        faces.sweep(mat, &mut b_prime, x);
+        faces.sweep_backward(mat, &b_prime, x);
+        residual = sum_mag(&mat.openfoam_residual(x, b)) / norm_factor;
+        iters += 1;
+        if !(iters < max_iter && !(residual < tol)) {
+            break;
+        }
+    }
+    (initial, residual, iters)
+}
+
 /// The faces of an [`LduMatrix`] in upstream's upper-triangular order, as
 /// `GaussSeidelSmoother` reads them through `ownerStartAddr`: `owner < up`,
 /// sorted by owner (stable). `row_lo` is the coefficient of row `owner` in
@@ -176,6 +230,20 @@ impl UpperTriangularFaces {
             x[c] = psii;
         }
     }
+    /// The backward half of `symGaussSeidelSmoother::smooth` (ESI v2506):
+    /// cells in reverse, `psii = bPrime[c] - sum upper*x[u]`, `psii /=
+    /// diag[c]`, with the `bPrime` the forward half left.
+    fn sweep_backward(&self, mat: &LduMatrix, b_prime: &[f64], x: &mut [f64]) {
+        for c in (0..mat.n_cells).rev() {
+            let (f_start, f_end) = (self.own_start[c], self.own_start[c + 1]);
+            let mut psii = b_prime[c];
+            for f in f_start..f_end {
+                psii -= self.row_lo[f] * x[self.up[f]];
+            }
+            psii /= mat.diag[c];
+            x[c] = psii;
+        }
+    }
 }
 
 /// `n_sweeps` Gauss-Seidel sweeps in OpenFOAM-v2506 arithmetic.
@@ -238,6 +306,33 @@ mod tests {
         m.upper = vec![-1.0, -1.0];
         m.lower = vec![-1.0, -1.0];
         m
+    }
+
+    /// symGaussSeidel converges on the 3x3 system, in fewer sweeps than
+    /// forward Gauss-Seidel, and one sweep equals a forward then a backward
+    /// pass done by hand.
+    #[test]
+    fn sym_gauss_seidel_solves_and_one_sweep_is_forward_then_backward() {
+        let mat = tridiag_3x3();
+        let b = vec![3.0, 2.0, 3.0];
+        let mut x = vec![0.0; 3];
+        let (init, res, it) = sym_gauss_seidel(&mat, &b, &mut x, 1e-12, 100);
+        assert_eq!(init, 1.0);
+        assert!(res < 1e-12);
+        let mut xg = vec![0.0; 3];
+        let (it_g, _) = gauss_seidel(&mat, &b, &mut xg, 1e-12, 100);
+        assert!(it < it_g, "sym {it} forward {it_g}");
+        // one sweep by hand: forward x0 = 3/4, x1 = (2 + x0)/4, x2 = (3 + x1)/4;
+        // backward x2 = (3 + x1)/4 (same), x1 = (2 + 0.75 + x2)/4 with bPrime[1]
+        // = 2 + x0, x0 = (3 + x1)/4.
+        let mut x = vec![0.0; 3];
+        sym_gauss_seidel(&mat, &b, &mut x, 0.0, 1);
+        let f0 = 3.0 / 4.0;
+        let f1 = (2.0 - -1.0 * f0) / 4.0;
+        let f2 = (3.0 - -1.0 * f1) / 4.0;
+        let b1 = (2.0 - -1.0 * f0 - -1.0 * f2) / 4.0;
+        let b0 = (3.0 - -1.0 * b1) / 4.0;
+        assert_eq!(x, vec![b0, b1, f2]);
     }
 
     #[test]

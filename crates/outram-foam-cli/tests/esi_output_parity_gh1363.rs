@@ -39,7 +39,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use clap::Parser;
-use outram_foam_appbuilder_lib::case_runner::{CaseRun, SolverKind};
+use outram_foam_appbuilder_lib::case_runner::{CaseRun, SolverKind, SolverState};
 use outram_foam_basic_lib::io::esi::format_g;
 use outram_foam_cli::{CaseArgs, WriteFlavour};
 
@@ -241,6 +241,14 @@ fn run_tight_cavity(tag: &str) -> PathBuf {
     copy_into(&src.join("0"), &case.join("0"), &["U", "p"]);
     block_mesh::run_with_flavour(&CaseArgs { case: case.clone() }, WriteFlavour::Esi).unwrap();
     let mut run = CaseRun::from_case(&case, SolverKind::PimpleFoam).expect("case");
+    // The references were written by ESI `icoFoam`, whose momentum equation
+    // has no explicit `-fvc::div(nu*dev2(T(grad U)))`; `PimpleFoam` carries it
+    // by default since 2026-12-19 (gh:#1363, as ESI `pimpleFoam` does), so
+    // this comparison runs the ablation that is icoFoam's equation.
+    match &mut run.solver {
+        SolverState::PimpleFoam(s) => s.explicit_laminar_stress = false,
+        SolverState::RhoCentralFoam(_) => panic!("built as PimpleFoam"),
+    }
     while !run.is_done() {
         run.step().expect("step");
     }

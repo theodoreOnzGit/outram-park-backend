@@ -192,6 +192,19 @@ stage 2.
 
 ## Results (2026-11-03 / 04)
 
+**RE-MEASURED 2026-12-19 (gh:#1363).** `PimpleFoam`'s laminar closure now
+carries ESI `pimpleFoam`'s explicit `-fvc::div(nu*dev2(T(grad U)))` by
+default (bit-identical to the real v2506 binary on the cavity,
+`crates/outram-foam-appbuilder-lib/verification_and_validation/pimple_foam_vs_openfoam.md`).
+The 44 CFD points and the 1-D comparison were regenerated with the same
+command. Largest movement over every number in both CSVs: Δp_hot 0.36 %
+(T01), Nu_1D,hot 0.17 % (T11), UA 0.08 %, Q and ε 0.04 %, Δp_cold 0.03 %,
+outlet T < 4e-5. The figures quoted below that changed at their printed
+precision are struck through and replaced (P1, P5, P6, P9, P12); every
+prediction's met/missed verdict is unchanged. P6's extremes changed point
+(T01 → T13); its top was T11, not T09, already in the 2026-11-04 CSV
+(+47.17 %), corrected here. P5's T25 and T35 tie.
+
 Run with
 `cargo run --release -p outram-park-digital-twin-engine --example hf_lf_double_pipe_dataset -- --threads 3`
 on the shared 4-CPU host: the 44 CFD points took ≈ 5 min of wall time on 3
@@ -226,12 +239,12 @@ the example prints). Relative differences, 1-D against CFD unless stated.
 
 | # | quantity | prediction | measured | |
 |---|---|---|---|---|
-| P1 | CFD Nu_cold / TUAS − 1 | +15 to +45 %, positive everywhere | **+25.7 % (T33) to +58.1 % (T12)**, positive at 44/44 | sign met; **range missed at the top** (4 points above +45 %, T06, T08, T10, T12: Re_hot 10, L = 0.3 m, where TUAS's correlation is near its 4.35 floor while the annulus's developed value is higher) |
+| P1 | CFD Nu_cold / TUAS − 1 | +15 to +45 %, positive everywhere | **+25.7 % (T33) to ~~+58.1 %~~ +58.2 % (T12)**, positive at 44/44 | sign met; **range missed at the top** (4 points above +45 %, T06, T08, T10, T12: Re_hot 10, L = 0.3 m, where TUAS's correlation is near its 4.35 floor while the annulus's developed value is higher) |
 | P2 | CFD Nu_hot / TUAS − 1 | −15 to +5 %, mostly CFD lower | −12.3 % (T33) to **+7.8 %** (T28); CFD lower at 31/44 | **missed at the top** (CFD above TUAS by > 5 % at 3 points, T12, T26, T28, all L = 0.3 m with NTU 3.6–5.4. Not investigated further) |
 | P3 | UA, 1-D vs CFD UA_local | 1-D lower everywhere, by 3 to 20 % | **−1.1 % (T21) to −21.4 % (T28)**, lower at 44/44 | sign met; range missed at both ends (6 points under 3 %: T09, T11, T21, T23, T33, T35, all Re_cold 45 with L 0.1; 1 over 20 %, T28) |
 | P4 | Q, 1-D vs CFD | 1-D lower everywhere, \|ΔQ\| ≤ \|ΔUA\| | **−0.9 % (T21) to −6.7 % (T27)**, lower at 44/44; \|ΔQ\| ≤ \|ΔUA\| at 43/44 | sign met; the inequality **missed at T11** (Q −3.3 %, UA −2.0 %): there 2.5 % of the CFD's Q enters by conduction through the hot inlet face (below), which the 1-D model has no counterpart for |
-| P5 | tube Δp, CFD / TUAS − 1 | +1 to +20 %, growing with Re/L | **+3.8 % (T02) to +23.5 % (T25)**, growing with Re/L | sign and trend met; **missed at the top** (Re 90, L 0.1: +23.5 %; the K(∞) = 1.25 estimate gives +17.6 %) |
-| P6 | annulus Δp, CFD / TUAS − 1 | +45 to +70 % | **+43.7 % (T01) to +47.2 % (T09)** | **missed at the bottom.** The CFD's developed annulus f·Re is ≈ 64 × 1.437 = 92 against Shah & London's ≈ 95.6 at r* = 0.6, i.e. ≈ 4 % low; the mesh check moved Δp_cold +2.3 % on refinement, so most of this is the annulus's 5 radial cells. P6's prediction assumed a converged CFD |
+| P5 | tube Δp, CFD / TUAS − 1 | +1 to +20 %, growing with Re/L | **~~+3.8 %~~ +3.9 % (T02) to ~~+23.5 %~~ +23.8 % (T25, tied with T35)**, growing with Re/L | sign and trend met; **missed at the top** (Re 90, L 0.1: ~~+23.5 %~~ +23.8 %; the K(∞) = 1.25 estimate gives +17.6 %) |
+| P6 | annulus Δp, CFD / TUAS − 1 | +45 to +70 % | **~~+43.7 % (T01)~~ +43.8 % (T13) to +47.2 % (~~T09~~ T11)** | **missed at the bottom.** The CFD's developed annulus f·Re is ≈ 64 × 1.437 = 92 against Shah & London's ≈ 95.6 at r* = 0.6, i.e. ≈ 4 % low; the mesh check moved Δp_cold +2.3 % on refinement, so most of this is the annulus's 5 radial cells. P6's prediction assumed a converged CFD |
 | P7 | CFD ε / ε-NTU(UA_local) − 1 | 0 to −3 %, CFD lower | **−3.9 % (T15) to +2.0 % (T12)**; lower at 36/44 | **missed both ways.** Below −3 %: T15, T03 (k_wall 100, L 0.1): axial wall conduction, λ = k_w A_w/(L C_min) = 0.069 / 0.110, which ε-NTU does not carry. Above 0: 8 points, six at Re_hot 10 (T06, T08–T12) and T26, T28 (+0.3, +0.2 %). At Re_hot 10 the CFD's Q includes heat conducted in through the fixed-temperature hot inlet (0.9 to 2.5 % of Q at Re_hot 10, Pe = 67), and Q / (C_min ΔT) can exceed the ideal exchanger's and even 1 (T08 1.0012, T12 1.0136: the Dirichlet inlet acts as a heat source by conduction). Stage 2's ε definition (Q_hot including conduction) is kept; an enthalpy-only ε would not exceed 1 |
 | P8 | 1-D ε / ε-NTU(own UA) − 1 | 0 to −3 % | **−0.15 % (T10) to −4.8 % (T03)**, lower at 44/44 | sign met; **missed below −3 %** at T03, T15 for the same reason as P7: TUAS's `SolidColumn` conducts axially too |
 
@@ -246,12 +259,12 @@ annulus 30–32 % low (pipe 64/Re on D_h for an annulus whose f·Re is ≈ 92–
 
 | # | quantity | prediction | measured | |
 |---|---|---|---|---|
-| P9 | training: UA vs CFD | \|ΔUA\| < 3 % | **−6.3 % (T27) to +12.7 % (T12)** | **missed.** With each side's mean h carried exactly, the 1-D's series UA and the CFD's UA_local are no longer the same quantity when h(z) varies strongly (the worst points have NTU 4.5–5.4 or the shortest exchangers). Not separated further |
+| P9 | training: UA vs CFD | \|ΔUA\| < 3 % | **−6.3 % (T27) to ~~+12.7 %~~ +12.8 % (T12)** | **missed.** With each side's mean h carried exactly, the 1-D's series UA and the CFD's UA_local are no longer the same quantity when h(z) varies strongly (the worst points have NTU 4.5–5.4 or the shortest exchangers). Not separated further |
 | P9 | training: Q vs CFD | \|ΔQ\| < 2 % | **−2.2 % (T27) to +1.9 % (T23)** | **missed by 0.2 %** at T27 (Re_hot 90, Re_cold 5, k_wall 100, L 0.1: the strongest axial wall conduction and the most developing tube) |
 | — | training: Δp vs CFD | exact by construction | 0 (to round-off) | the `SimpleReynoldsPower(0, B, −1)` closure reproduces its own Δp, a check of the plumbing only |
 | P10 | held-out: interpolated Nu vs the point's own | \|ΔNu\| < 5 % per side | tube **+1.7 to +4.9 %**, annulus **+0.1 to +3.6 %** | met, narrowly on the tube side (H3, +4.9 %); the interpolation is biased high on both sides at every held-out point |
 | P11 | held-out: Q vs CFD | \|ΔQ\| < 3 %, better than (a) everywhere | **+0.4 % (H6) to +2.5 % (H4)**; better than (a) at 8/8 (by 0.4 to 4.8 points) | met |
-| P12 | held-out: Δp vs CFD | \|ΔΔp\| < 3 % per side | tube +0.5 to +1.7 %, annulus +0.04 to +0.27 % | met |
+| P12 | held-out: Δp vs CFD | \|ΔΔp\| < 3 % per side | tube ~~+0.5~~ +0.6 to +1.7 %, annulus +0.04 to +0.27 % | met |
 
 **Which numbers to quote:** on the held-out points, the closures take the
 1-D duty error from **−2.4 … −5.3 %** (uncalibrated) to **+0.4 … +2.5 %**,

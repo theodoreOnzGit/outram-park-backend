@@ -214,6 +214,7 @@
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
+pub mod esi;
 use crate::error::AppBuilderError;
 use crate::io::control_dict::{ControlDict, StartControl, StopControl};
 use crate::io::fv_schemes::FvSchemes;
@@ -437,6 +438,12 @@ pub struct PimpleFoam {
     /// normalisation (gh:#1363; see [`SolveRecord`]). `None` by default, so a
     /// run pays nothing; [`Self::with_solve_log`] switches it on.
     pub solve_log: Option<Vec<SolveRecord>>,
+    /// Include the explicit `-fvc::div(nuEff*dev2(T(grad(U))))` part of the
+    /// laminar stress, as upstream `pimpleFoam` (laminar `Stokes`) does.
+    /// `true` by default (gh:#1363, 2026-12-19); `false` through
+    /// [`Self::without_explicit_laminar_stress`] gives the `icoFoam` momentum
+    /// equation. Ignored by the turbulent closures, which carry their own.
+    pub explicit_laminar_stress: bool,
 }
 
 /// One linear solve as upstream's solver log prints it: the field name
@@ -509,7 +516,18 @@ impl PimpleFoam {
             turbulence: TurbulenceClosure::default(),
             energy: None,
             solve_log: None,
+            explicit_laminar_stress: true,
         }
+    }
+
+    /// Ablation (gh:#1363): drop the explicit `dev2(T(grad U))` laminar
+    /// stress term, leaving `fvm::laplacian(nu, U)` alone, which is the
+    /// momentum equation of OpenFOAM's `icoFoam`. The default (the term on)
+    /// is upstream `pimpleFoam`'s.
+    #[must_use]
+    pub fn without_explicit_laminar_stress(mut self) -> Self {
+        self.explicit_laminar_stress = false;
+        self
     }
 
     /// Record the initial residual of every linear solve in
@@ -650,8 +668,11 @@ impl PimpleFoam {
             // so it is ADDED here (not subtracted) — subtracting would drive the
             // matrix diagonal negative and blow the solve up.
             //
-            // `div_dev_reff` returns exactly `fvm::laplacian_vec(nu, U)` for the
-            // default laminar closure, so a laminar run is unchanged; a RAS/LES
+            // ~~`div_dev_reff` returns exactly `fvm::laplacian_vec(nu, U)` for the
+            // default laminar closure, so a laminar run is unchanged~~ CHANGED
+            // 2026-12-19 (gh:#1363): for the laminar closure it also carries
+            // ESI `Stokes`' explicit `-fvc::div(nu*dev2(T(grad U)))`, unless
+            // `without_explicit_laminar_stress()` ablates it; a RAS/LES
             // closure returns the same operator with ν_eff = ν + ν_t plus the
             // explicit transpose correction in the source.
             //
@@ -675,7 +696,12 @@ impl PimpleFoam {
                 &self.u,
                 mesh.clone(),
             )?;
-            let mut u_eqn = ddt_term + div_term + self.turbulence.div_dev_reff(&self.u, &self.nu);
+            let stress = if self.explicit_laminar_stress {
+                self.turbulence.div_dev_reff(&self.u, &self.nu)
+            } else {
+                self.turbulence.div_dev_reff_without_explicit_stress(&self.u, &self.nu)
+            };
+            let mut u_eqn = ddt_term + div_term + stress;
             // Non-orthogonal treatment of the viscous Laplacian (gh:#1161,
             // upstream `fvm::laplacian(nuEff, U)` with `Gauss linear
             // corrected`): `1/(n·d)` implicit coefficients and the explicit

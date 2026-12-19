@@ -35,6 +35,18 @@
 //! 1.05 / 1.21: the coarse grid gained most). The V&V CSVs this tutorial
 //! writes are generated, not committed (gitignored).
 //!
+//! **RE-MEASURED 2026-12-19 (gh:#1363).** The laminar closure now carries ESI
+//! `pimpleFoam`'s explicit `-fvc::div(nu*dev2(T(grad U)))` by default (the
+//! port is bit-identical to the real v2506 binary with it). Every default-path
+//! cavity number moved, slightly AWAY from Ghia: 20×20 Re = 100 upwind RMS
+//! 0.0207 → **0.0219** (max 0.0367 → 0.0373); `Gauss linear` 0.0057 →
+//! **0.0068** (max 0.0127 → 0.0135); 41×41 0.0179 / 0.0095 → **0.0179 /
+//! 0.0096**; grid convergence RMS 0.0207 → 0.0100 → 0.00432 became **0.02186 →
+//! 0.01011 → 0.00433** (observed order 1.11 / 1.22). The icoFoam comparison
+//! runs the ablation, since icoFoam has no such term: 0.0062, unchanged (with
+//! the term on, 0.0465). Kept because it is upstream's physics, not because
+//! of the comparison.
+//!
 //! Case directory: `tutorials/cases/pimple_foam_cavity/`
 //!
 //! ## Reference solver: icoFoam
@@ -250,7 +262,13 @@ fn interp_ux(profile: &[(f64, f64)], y_over_l: f64) -> f64 {
 /// ```
 #[test]
 fn cavity_velocity_matches_icofoam() {
-    let mut solver = build_cavity_solver();
+    // icoFoam's momentum equation is `ddt + div - laplacian(nu, U)`, without
+    // pimpleFoam `Stokes`' explicit `-fvc::div(nu*dev2(T(grad U)))`, so the
+    // comparison runs the ablation that matches it (gh:#1363, 2026-12-19).
+    // With the default (term on) the same measure is 0.0465: that is the size
+    // of the explicit term on this 0.1 m mesh, not a port defect (the default
+    // is bit-identical to ESI pimpleFoam, `tests/upstream_cavity_esi_pimple.rs`).
+    let mut solver = build_cavity_solver().without_explicit_laminar_stress();
     solver.run().expect("solver run failed");
 
     let u_ref = read_vol_vector_field(&case_dir().join("0.5").join("U"), 400)

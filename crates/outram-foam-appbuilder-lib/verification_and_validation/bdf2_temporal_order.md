@@ -204,6 +204,13 @@ handling (the lid's flux in `phi` is now exactly `U_lid·Sf = 0`): ablation 8.38
 The Ghia RMS quoted below became 0.0207 for both Euler and Backward. Studies 1 and 2 moved
 too (printed by the test) and were not re-tabulated here.
 
+**RE-MEASURED 2026-12-19 (gh:#1363)**, after the laminar closure gained ESI `Stokes`'
+explicit `-fvc::div(nu*dev2(T(grad U)))` as its default (`pimple_foam_vs_openfoam.md`,
+ESI section): ablation 8.1166e-3, 1.3356e-2, 1.9937e-2, 2.6816e-2; BDF2 ddtCorr
+1.9346e-3, 3.0954e-3, 4.4386e-3, 5.5940e-3 (reduction 4.20–4.79×). Both still grow as
+Δt shrinks; the test pins these values, the 2026-11-03 ones are kept in its doc comment.
+The Ghia RMS at 12 s became 0.0219 for both Euler and Backward (was 0.0207).
+
 - **(a) passed.** The ablation reproduces the record to five digits, so the Euler path is
   unchanged.
 - **(b) missed.** The consistent pairing still grows as Δt is refined.

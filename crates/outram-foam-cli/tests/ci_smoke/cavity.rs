@@ -260,7 +260,10 @@ fn interp_ux(profile: &[(f64, f64)], y_over_l: f64) -> f64 {
 /// ```
 #[test]
 fn cavity_velocity_matches_icofoam() {
-    let mut solver = build_cavity_solver();
+    // icoFoam has no explicit `dev2(T(grad U))` stress; `PimpleFoam` carries
+    // it by default since 2026-12-19 (gh:#1363), so compare the ablation that
+    // is icoFoam's equation (the appbuilder tutorial does the same).
+    let mut solver = build_cavity_solver().without_explicit_laminar_stress();
     solver.run().expect("solver run failed");
 
     let u_ref = read_vol_vector_field(&case_dir().join("0.5").join("U"), 400)

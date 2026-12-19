@@ -175,6 +175,10 @@ fn ghia_error(solver: &PimpleFoam) -> (f64, f64) {
 ///   implicit since dfb334c42, as upstream's `Gauss linear`; the deferred form
 ///   is now [`DivScheme::GaussLinearDeferred`]. The Ghia RMS/max recorded for
 ///   this test did not move (0.0057 / 0.0127, as reported by the gh:#1363 re-run).
+///   **RE-MEASURED 2026-12-19 (gh:#1363):** with the laminar closure's
+///   explicit `dev2(T(grad U))` stress now on by default, `Gauss linear` RMS /
+///   max 0.0057 / 0.0127 → **0.0068 / 0.0135**, upwind 0.0207 / 0.0367 →
+///   **0.0219 / 0.0373**; linear still beats upwind.
 ///
 /// The vertical-centreline `U_x/U_lid` profile is extracted from the central
 /// column of cells and compared with the 17 tabulated Ghia points; the metric is

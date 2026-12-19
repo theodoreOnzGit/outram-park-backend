@@ -286,10 +286,18 @@ impl TurbulenceClosure {
     /// equation, not subtracted — see the `pimple_foam` module documentation for
     /// the full sign discussion.
     ///
-    /// For [`TurbulenceClosure::Laminar`] this is exactly
+    /// ~~For [`TurbulenceClosure::Laminar`] this is exactly
     /// `fvm::laplacian_vec(nu, u, mesh)` — the transpose correction is omitted
     /// (it vanishes for divergence-free constant-ν flow), which keeps a laminar
-    /// run identical to the pre-turbulence solver.
+    /// run identical to the pre-turbulence solver.~~ **CHANGED 2026-12-19
+    /// (gh:#1363):** the transpose correction vanishes for the *continuous*
+    /// divergence-free field, not for the discrete one: against ESI v2506
+    /// `pimpleFoam` (laminar `Stokes` = `linearViscousStress`) on the
+    /// lid-driven cavity, omitting it left an 8 % difference at step 2. The
+    /// laminar arm now carries it, in upstream's order
+    /// ([`outram_foam_basic_lib::fv_operators::fvc::div_dev2_t_grad`]);
+    /// [`Self::div_dev_reff_without_explicit_stress`] is the ablation (the
+    /// `icoFoam` momentum equation, which has no such term).
     ///
     /// # Arguments
     ///
@@ -299,12 +307,33 @@ impl TurbulenceClosure {
     ///   [`TurbulenceClosure::sync_inputs`], which must have been called first.
     pub fn div_dev_reff(&self, u: &VolVectorField, nu: &VolScalarField) -> FvVectorMatrix {
         match self {
-            Self::Laminar => fvm::laplacian_vec(nu, u, u.mesh.clone()),
+            Self::Laminar => {
+                // upstream: `- fvc::div(nuEff*dev2(T(fvc::grad(U)))) -
+                // fvm::laplacian(nuEff, U)`; the explicit part goes to the
+                // source as `+ V*div(...)` (`operator-(volField, fvMatrix)`).
+                let mut eqn = fvm::laplacian_vec(nu, u, u.mesh.clone());
+                let d = fvc::div_dev2_t_grad(u, nu);
+                for c in 0..u.mesh.n_cells {
+                    eqn.source[c] = eqn.source[c] + u.mesh.cell_volumes[c] * d.internal[c];
+                }
+                eqn
+            }
             Self::KOmegaSST(m) => m.div_dev_rho_reff(u),
             Self::KEpsilon(m) => m.div_dev_rho_reff(u),
             Self::KOmega(m) => m.div_dev_rho_reff(u),
             Self::SpalartAllmaras(m) => m.div_dev_rho_reff(u),
             Self::Smagorinsky(m) => m.div_dev_rho_reff(u),
+        }
+    }
+
+    /// [`Self::div_dev_reff`] without the explicit `dev2(T(grad U))` term on
+    /// the laminar arm: `fvm::laplacian_vec(nu, u)` alone, the momentum
+    /// stress of `icoFoam` (gh:#1363, the OpenFOAM-dev `icoFoam` cavity
+    /// comparison). Every other arm is [`Self::div_dev_reff`] unchanged.
+    pub fn div_dev_reff_without_explicit_stress(&self, u: &VolVectorField, nu: &VolScalarField) -> FvVectorMatrix {
+        match self {
+            Self::Laminar => fvm::laplacian_vec(nu, u, u.mesh.clone()),
+            _ => self.div_dev_reff(u, nu),
         }
     }
 
@@ -584,30 +613,34 @@ mod tests {
         );
     }
 
-    /// V&V (verification) — the laminar default is byte-identical to the plain
-    /// molecular Laplacian the solvers used before turbulence was wired in.
+    /// V&V (verification) — ~~the laminar default is byte-identical to the
+    /// plain molecular Laplacian~~ **CHANGED 2026-12-19 (gh:#1363):** the
+    /// laminar closure WITHOUT the explicit stress
+    /// ([`TurbulenceClosure::div_dev_reff_without_explicit_stress`]) is
+    /// byte-identical to the plain molecular Laplacian the solvers used before
+    /// turbulence was wired in. The default `div_dev_reff` now also carries
+    /// ESI `Stokes`' explicit term; that is pinned by
+    /// `laminar_default_adds_the_explicit_dev2_stress` below.
     ///
-    /// **Methodology.** [`TurbulenceClosure::Laminar`] must reduce
-    /// `div_dev_reff` to exactly `fvm::laplacian_vec(nu, U, mesh)`, so that
-    /// adding the turbulence field to a solver cannot perturb any existing
-    /// laminar result. Reference: the operator itself, assembled directly.
-    /// Inputs: the 3-cell line mesh, ν = 0.01 m²/s, sheared U_x = {1,2,3} m/s
-    /// (a non-trivial gradient, so a spurious transpose correction would show).
-    /// Pass criterion: every diagonal, off-diagonal and source entry identical
-    /// to 1e-15.
+    /// **Methodology.** The ablated laminar operator must reduce to exactly
+    /// `fvm::laplacian_vec(nu, U, mesh)`. Reference: the operator itself,
+    /// assembled directly. Inputs: the 3-cell line mesh, ν = 0.01 m²/s,
+    /// sheared U_x = {1,2,3} m/s (a non-trivial gradient, so a spurious
+    /// transpose correction would show). Pass criterion: every diagonal,
+    /// off-diagonal and source entry identical to 1e-15.
     ///
-    /// **Results (run 2026-08-07, release mode).** max |Δdiag| = 0.0,
-    /// max |Δupper| = 0.0, max |Δsource| = 0.0 — bitwise identical. Confirms a
-    /// laminar run is unaffected by the new dispatch layer.
+    /// **Results (run 2026-08-07, release mode; re-run on the ablation
+    /// 2026-12-19, same).** max |Δdiag| = 0.0, max |Δupper| = 0.0,
+    /// max |Δsource| = 0.0 — bitwise identical.
     #[test]
-    fn laminar_default_is_the_plain_molecular_laplacian() {
+    fn laminar_without_explicit_stress_is_the_plain_molecular_laplacian() {
         let mesh = line_mesh();
         let nu = VolScalarField::uniform("nu", mesh.clone(), 0.01);
         let mut u = VolVectorField::zero("U", mesh.clone());
         u.internal = Field::new(vec![vx(1.0), vx(2.0), vx(3.0)]);
 
         let direct = fvm::laplacian_vec(&nu, &u, mesh.clone());
-        let via_enum = TurbulenceClosure::Laminar.div_dev_reff(&u, &nu);
+        let via_enum = TurbulenceClosure::Laminar.div_dev_reff_without_explicit_stress(&u, &nu);
 
         for c in 0..mesh.n_cells {
             assert!((direct.ldu.diag[c] - via_enum.ldu.diag[c]).abs() < 1e-15);
@@ -618,6 +651,49 @@ mod tests {
             assert!((direct.ldu.lower[f] - via_enum.ldu.lower[f]).abs() < 1e-15);
         }
         assert!(TurbulenceClosure::Laminar.nu_t().is_none());
+    }
+
+    /// V&V (verification) — the laminar default is ESI `Stokes`'
+    /// `divDevTau`: the molecular Laplacian plus, in the source,
+    /// `V * fvc::div(nu*dev2(T(grad U)))` (gh:#1363, 2026-12-19).
+    ///
+    /// **Methodology.** Assemble the two parts directly
+    /// (`fvm::laplacian_vec` and `fvc::div_dev2_t_grad`) and compare with
+    /// `TurbulenceClosure::Laminar.div_dev_reff`. Inputs as the test above, and
+    /// a quadratic U_x = {1, 4, 9} so the explicit term is not zero. Pass
+    /// criterion: the matrix is the Laplacian's bit for bit, the source is
+    /// `V*div` bit for bit, and the explicit term is non-zero for the
+    /// quadratic field (so the test can fail if the term goes missing).
+    ///
+    /// **Results (run 2026-12-19, release).** Bitwise identical; the explicit
+    /// source is non-zero in every cell for the quadratic field.
+    #[test]
+    fn laminar_default_adds_the_explicit_dev2_stress() {
+        let mesh = line_mesh();
+        let nu = VolScalarField::uniform("nu", mesh.clone(), 0.01);
+        let mut u = VolVectorField::zero("U", mesh.clone());
+        u.internal = Field::new(vec![vx(1.0), vx(4.0), vx(9.0)]);
+
+        let lap = fvm::laplacian_vec(&nu, &u, mesh.clone());
+        let explicit = fvc::div_dev2_t_grad(&u, &nu);
+        let got = TurbulenceClosure::Laminar.div_dev_reff(&u, &nu);
+
+        let mut any_nonzero = false;
+        for c in 0..mesh.n_cells {
+            assert_eq!(lap.ldu.diag[c].to_bits(), got.ldu.diag[c].to_bits());
+            let want = lap.source[c] + mesh.cell_volumes[c] * explicit.internal[c];
+            assert_eq!(want.x.to_bits(), got.source[c].x.to_bits());
+            assert_eq!(want.y.to_bits(), got.source[c].y.to_bits());
+            assert_eq!(want.z.to_bits(), got.source[c].z.to_bits());
+            if explicit.internal[c].mag() > 0.0 {
+                any_nonzero = true;
+            }
+        }
+        for f in 0..mesh.n_internal_faces {
+            assert_eq!(lap.ldu.upper[f].to_bits(), got.ldu.upper[f].to_bits());
+            assert_eq!(lap.ldu.lower[f].to_bits(), got.ldu.lower[f].to_bits());
+        }
+        assert!(any_nonzero, "the explicit stress is zero for a quadratic field");
     }
 
     /// V&V (verification) — the kinematic→dynamic conversion a compressible

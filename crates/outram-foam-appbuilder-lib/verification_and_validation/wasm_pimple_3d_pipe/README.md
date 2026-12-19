@@ -221,6 +221,13 @@ item 7). After the fix, mass is conserved to round-off on every mesh
 | Ghia RMS grid study 20 → 40 → 80 | 0.0363 → 0.0120 → 0.00455 | **0.0207 → 0.0100 → 0.00432** |
 | BDF2 vs Euler steady max \|ΔU\|, Δt = 8e-3 … 1e-3 (BDF2 ddtCorr) | 3.80e-3 … 8.04e-3 | **2.13e-3 … 5.71e-3** |
 
+*Later movement (2026-12-19, gh:#1363):* the laminar closure gained ESI
+`pimpleFoam`'s explicit `dev2(T(grad U))` stress as its default, moving the
+default-path cavity numbers again (upwind 0.0373 / 0.0219, `Gauss linear`
+0.0135 / 0.0068, grid study 0.02186 → 0.01011 → 0.00433, BDF2 1.93e-3 …
+5.59e-3); the icoFoam row is measured on the ablation and stays 0.0062. The
+table above is the gh:#1154 record. Current values: `tutorials/pimple_foam_cavity.rs`.
+
   The observed grid-convergence order fell (1.60 / 1.40 → 1.05 / 1.21)
   because the coarse grid gained most. All 6 cavity tutorial tests,
   `fv_scheme_selection` and `turbulence_coupling` pass unchanged; the two

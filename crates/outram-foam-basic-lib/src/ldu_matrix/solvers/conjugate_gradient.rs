@@ -157,6 +157,78 @@ pub fn conjugate_gradient(
     )
 }
 
+/// Upstream's `PCG` with the `DIC` preconditioner, loop for loop (ESI v2506
+/// `PCG::scalarSolve`, `relTol 0`, `minIter 0`), on `x` in place.
+///
+/// Differs from [`conjugate_gradient`] in what decides when to stop, not in
+/// the iterates: the residual is upstream's `sum|r| / normFactor`
+/// ([`LduMatrix::openfoam_norm_factor`]), the initial residual is formed from
+/// `rA = b - Amul(x)`, the first search direction is `wA` and later ones
+/// `wA + beta*pA` with `beta = wArA/wArAold`, and the loop is upstream's
+/// `do { } while (++iters < max_iter && !(residual < tol))`. With the same
+/// iteration count the two give the same `x`; with a tolerance they can stop
+/// at different counts, which is why the ESI-order `pimpleFoam` step
+/// (gh:#1363) needs this one.
+///
+/// Returns `(initial_residual, final_residual, iterations)`.
+pub fn pcg_openfoam(ldu: &LduMatrix, b: &[f64], x: &mut [f64], tol: f64, max_iter: usize) -> (f64, f64, usize) {
+    let n = ldu.n_cells;
+    let mut w_a = ldu.multiply(x);
+    let mut r_a: Vec<f64> = (0..n).map(|c| b[c] - w_a[c]).collect();
+    let norm_factor = ldu.openfoam_norm_factor(x, b, &w_a);
+    let sum_mag = |v: &[f64]| {
+        let mut s = 0.0_f64;
+        for e in v {
+            s += e.abs();
+        }
+        s
+    };
+    let initial = sum_mag(&r_a) / norm_factor;
+    let mut final_residual = initial;
+    let mut iters = 0usize;
+    if initial < tol {
+        return (initial, final_residual, iters);
+    }
+    let r_diag = dic_reciprocal_diag(ldu);
+    let mut p_a = vec![0.0_f64; n];
+    let mut w_ar_a = 1.0e300_f64; // solverPerf.great_ (1e20 in v2506) is never read before overwritten
+    loop {
+        let w_ar_a_old = w_ar_a;
+        dic_precondition(ldu, &r_diag, &r_a, &mut w_a);
+        w_ar_a = 0.0;
+        for c in 0..n {
+            w_ar_a += w_a[c] * r_a[c];
+        }
+        if iters == 0 {
+            p_a.copy_from_slice(&w_a);
+        } else {
+            let beta = w_ar_a / w_ar_a_old;
+            for c in 0..n {
+                p_a[c] = w_a[c] + beta * p_a[c];
+            }
+        }
+        w_a = ldu.multiply(&p_a);
+        let mut w_ap_a = 0.0_f64;
+        for c in 0..n {
+            w_ap_a += w_a[c] * p_a[c];
+        }
+        if w_ap_a.abs() / norm_factor < 1.0e-300 {
+            break;
+        }
+        let alpha = w_ar_a / w_ap_a;
+        for c in 0..n {
+            x[c] += alpha * p_a[c];
+            r_a[c] -= alpha * w_a[c];
+        }
+        final_residual = sum_mag(&r_a) / norm_factor;
+        iters += 1;
+        if !(iters < max_iter && !(final_residual < tol)) {
+            break;
+        }
+    }
+    (initial, final_residual, iters)
+}
+
 /// Precompute the DIC reciprocal diagonal `rD` for a symmetric LDU matrix.
 ///
 /// Mirrors `Foam::DICPreconditioner::calcReciprocalD`: sweep the faces in
@@ -214,6 +286,32 @@ fn dot(a: &[f64], b: &[f64]) -> f64 {
 mod tests {
     use super::*;
     use approx::assert_relative_eq;
+
+    /// `pcg_openfoam` with a fixed count gives `conjugate_gradient`'s iterate
+    /// (same arithmetic), and with a tolerance stops on upstream's residual.
+    #[test]
+    fn pcg_openfoam_matches_conjugate_gradient_iterates_and_converges() {
+        let n = 6;
+        let mut m = LduMatrix::new(n, (0..n - 1).collect(), (1..n).collect());
+        m.diag = vec![4.0, 4.5, 5.0, 4.0, 4.2, 3.9];
+        m.upper = vec![-1.0, -1.2, -0.7, -1.1, -0.9];
+        m.lower = m.upper.clone();
+        let b = vec![1.0, -2.0, 0.5, 3.0, -1.0, 2.0];
+        for k in 1..4 {
+            let s = SolverSettings { tolerance: 0.0, max_iter: k };
+            let (x_ref, _) = conjugate_gradient(&m, &b, None, &s);
+            let mut x = vec![0.0; n];
+            let (_, _, it) = pcg_openfoam(&m, &b, &mut x, 0.0, k);
+            assert_eq!(it, k);
+            for c in 0..n {
+                assert_eq!(x[c].to_bits(), x_ref[c].to_bits(), "iter {k} cell {c}");
+            }
+        }
+        let mut x = vec![0.0; n];
+        let (init, fin, it) = pcg_openfoam(&m, &b, &mut x, 1e-12, 100);
+        assert_eq!(init, 1.0);
+        assert!(fin < 1e-12 && it <= n, "{fin:e} {it}");
+    }
 
     fn tridiag(n: usize) -> (LduMatrix, Vec<f64>) {
         // −∇²φ = 1 on [0,1], φ(0)=φ(1)=0 → φ_exact = x(1-x)/2

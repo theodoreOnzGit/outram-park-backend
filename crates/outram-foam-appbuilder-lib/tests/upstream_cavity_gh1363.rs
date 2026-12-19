@@ -114,7 +114,12 @@ fn build_solver() -> PimpleFoam {
     let mut solution = FvSolution::default();
     solution.pimple.n_outer_correctors = 1;
     solution.pimple.n_correctors = 2;
-    let mut s = PimpleFoam::new(mesh.clone(), control, schemes, solution).with_solve_log();
+    // icoFoam's momentum equation has no explicit `dev2(T(grad U))` stress
+    // term; the port's laminar `PimpleFoam` carries it by default (as
+    // upstream pimpleFoam does) since 2026-12-19, so it is ablated here.
+    let mut s = PimpleFoam::new(mesh.clone(), control, schemes, solution)
+        .with_solve_log()
+        .without_explicit_laminar_stress();
     s.u = read_vol_vector_field_full(&case.join("0/U"), &mesh).expect("0/U");
     s.p = read_vol_scalar_field_full(&case.join("0/p"), &mesh).expect("0/p");
     s.nu = VolScalarField::uniform("nu", mesh, 0.01);

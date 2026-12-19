@@ -373,12 +373,23 @@ fn study3_steady_differences() -> Vec<(f64, f64)> {
 /// −19 % to −4 % and moved the cavity closer to icoFoam (max |ΔU| / U_lid
 /// 0.0144 → 0.0062); see `tutorials/pimple_foam_cavity.rs`. The 2026-08-07
 /// record is kept in the table below as history.
-const RECORDED_MISMATCH: [f64; 4] = [8.3883e-3, 1.3833e-2, 2.0748e-2, 2.8047e-2];
+///
+/// ~~2026-11-03 values `[8.3883e-3, 1.3833e-2, 2.0748e-2, 2.8047e-2]`~~
+/// **RE-PINNED 2026-12-19 (gh:#1363)**: the laminar closure now carries ESI
+/// `Stokes`' explicit `-fvc::div(nu*dev2(T(grad U)))` by default (a physics
+/// default change, so every cavity number moves; `pimple_foam_vs_openfoam.md`,
+/// ESI section). Movement −3.2 % to −4.4 %. No sign or size was predicted for
+/// this study before the run.
+const RECORDED_MISMATCH: [f64; 4] = [8.1166e-3, 1.3356e-2, 1.9937e-2, 2.6816e-2];
 /// ~~2026-11-01 values of the consistent pairing (this file's first run):
 /// `[3.8032e-3, 5.2084e-3, 6.8244e-3, 8.0361e-3]`.~~ **RE-PINNED 2026-11-03
 /// (gh:#1154)**, same cause as [`RECORDED_MISMATCH`]; the BDF2/Euler steady
 /// disagreement fell 44 % to 29 % but still grows as Δt shrinks.
-const RECORDED_CONSISTENT: [f64; 4] = [2.1260e-3, 3.1705e-3, 4.5065e-3, 5.7053e-3];
+///
+/// ~~2026-11-03 values `[2.1260e-3, 3.1705e-3, 4.5065e-3, 5.7053e-3]`~~
+/// **RE-PINNED 2026-12-19 (gh:#1363)**, same cause as [`RECORDED_MISMATCH`]
+/// (the explicit laminar stress); movement −9.0 % to −1.5 %.
+const RECORDED_CONSISTENT: [f64; 4] = [1.9346e-3, 3.0954e-3, 4.4386e-3, 5.5940e-3];
 
 /// Study 3 — steady-state Euler-vs-BDF2 difference, with each `ddtCorr` form.
 ///
@@ -414,6 +425,18 @@ const RECORDED_CONSISTENT: [f64; 4] = [2.1260e-3, 3.1705e-3, 4.5065e-3, 5.7053e-
 ///
 /// Both columns fell, the BDF2 one most. The growth with shrinking Δt
 /// remains, so the interpretation below still holds.
+///
+/// **Re-measured 2026-12-19 (gh:#1363), after the laminar closure gained
+/// ESI `Stokes`' explicit stress term (now the default):**
+///
+/// | Δt [s] | Euler-only ddtCorr (ablation) | BDF2 ddtCorr (default) | ratio |
+/// |---|---|---|---|
+/// | 8e-3 | 8.1166e-3 | 1.9346e-3 | 4.20 |
+/// | 4e-3 | 1.3356e-2 | 3.0954e-3 | 4.31 |
+/// | 2e-3 | 1.9937e-2 | 4.4386e-3 | 4.49 |
+/// | 1e-3 | 2.6816e-2 | 5.5940e-3 | 4.79 |
+///
+/// Both columns fell again; the BDF2 difference still grows as Δt shrinks.
 ///
 /// **Interpretation.** The ablation reproduces the 2026-08-07 record to all
 /// five printed digits. The BDF2 `ddtCorr` cuts the Euler/BDF2 steady

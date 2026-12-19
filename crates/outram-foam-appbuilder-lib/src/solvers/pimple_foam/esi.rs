@@ -1,0 +1,572 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 OUTRAM PARK contributors
+// Derived from OpenFOAM (www.openfoam.com) v2506
+//   applications/solvers/incompressible/pimpleFoam/{pimpleFoam.C,UEqn.H,pEqn.H}
+//   src/finiteVolume/fvMatrices/fvMatrix/{fvMatrix.C,fvMatrixSolve.C}
+//   src/finiteVolume/finiteVolume/ddtSchemes/EulerDdtScheme/EulerDdtScheme.C
+//   src/finiteVolume/finiteVolume/ddtSchemes/ddtScheme/ddtScheme.C
+//   src/finiteVolume/finiteVolume/convectionSchemes/gaussConvectionScheme/gaussConvectionScheme.C
+//   src/finiteVolume/finiteVolume/laplacianSchemes/gaussLaplacianScheme/gaussLaplacianScheme{,s}.C
+//   src/finiteVolume/finiteVolume/gradSchemes/gaussGrad/gaussGrad.C
+//   src/OpenFOAM/matrices/lduMatrix/lduMatrix/{lduMatrixOperations.C,lduMatrixTemplates.C}
+// Copyright (C) 2011-2017 OpenFOAM Foundation
+// Copyright (C) 2016-2025 OpenCFD Ltd.
+//
+// This file is part of OUTRAM PARK.
+//
+// OUTRAM PARK is free software: you can redistribute it and/or modify it
+// under the terms of the GNU General Public License as published by the
+// Free Software Foundation, either version 3 of the License, or (at your
+// option) any later version.
+//
+// OUTRAM PARK is distributed in the hope that it will be useful, but
+// WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+// General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License along
+// with OUTRAM PARK.  If not, see <https://www.gnu.org/licenses/>.
+
+//! An ESI v2506 `pimpleFoam` time step in upstream's operation order
+//! ([`PimpleFoam::step_esi`], gh:#1363).
+//!
+//! [`PimpleFoam::step_flow`] solves the same equations, but assembles its
+//! matrices with the boundary terms folded into the diagonal and source,
+//! solves all three velocity components with forward Gauss-Seidel and stops
+//! PCG on an L2 test. Each of those is a rounding difference (worst 2e-13 of
+//! the field maximum on the cavity), so it cannot be bit-identical to
+//! upstream. This step keeps upstream's `fvMatrix` structure (`diag`,
+//! `upper`, `lower`, `source`, and per patch `internalCoeffs` and
+//! `boundaryCoeffs`) and follows each operation in order:
+//!
+//! 1. `UEqn = fvm::ddt(U) + fvm::div(phi, U) + turbulence->divDevReff(U)`,
+//!    the laminar stress being `- fvc::div(nu*dev2(T(grad(U)))) -
+//!    fvm::laplacian(nu, U)`;
+//! 2. `solve(UEqn == -fvc::grad(p))`: per valid component (not the `empty`
+//!    direction), `addBoundaryDiag`, `addBoundarySource`, then
+//!    `smoothSolver`/`symGaussSeidel` ([`sym_gauss_seidel`]);
+//! 3. per PISO corrector: `rAU = 1/A()`, `HbyA = rAU*H()`, `phiHbyA =
+//!    fvc::flux(HbyA) + interpolate(rAU)*ddtCorr(U, phi)`, `pEqn =
+//!    fvm::laplacian(rAU, p) == fvc::div(phiHbyA)`, `setReference`, PCG/DIC
+//!    ([`pcg_openfoam`]), `phi = phiHbyA - pEqn.flux()`, `U = HbyA -
+//!    rAU*fvc::grad(p)`.
+//!
+//! # Scope (an unsupported case is an error, never a silent fallback)
+//!
+//! `Euler` ddt, `Gauss linear` convection, `Gauss linear orthogonal`
+//! Laplacian, laminar closure (with the explicit stress term), one outer
+//! corrector with the momentum predictor, no non-orthogonal correctors,
+//! velocity patches that fix the value (`fixedValue`, `noSlip`) or are
+//! `empty`, pressure patches `zeroGradient` or `empty` (so `p` needs a
+//! reference, set in cell 0 to 0, and `adjustPhi` changes nothing on a
+//! closed domain). No cyclic, AMI or processor patches.
+//!
+//! `phi` is taken as given at the start of the first step: upstream starts
+//! from `fvc::flux(U)` ([`esi_flux_of`] computes it); the cavity starts from
+//! `U = 0` inside, so both are zero.
+
+#[cfg(not(any(feature = "std", test)))]
+#[allow(unused_imports)]
+use crate::nostd_prelude::*;
+use super::{PimpleFoam, SolveRecord};
+use crate::error::AppBuilderError;
+use crate::io::fv_schemes::{DdtScheme, DivScheme, LaplacianScheme};
+use crate::turbulence::TurbulenceClosure;
+use outram_foam_basic_lib::prelude::*;
+
+/// upstream `SMALL` (double precision), the `ddtCouplingCoeff` guard.
+const SMALL: f64 = 1.0e-15;
+
+/// What a velocity patch is to the ESI step.
+#[derive(Clone, Copy, PartialEq)]
+enum UPatch {
+    /// Fixes the value (`fixedValue`, `noSlip`): coefficient form of
+    /// `fixedValueFvPatchField`.
+    Fixed,
+    /// `empty`: a zero-sized field upstream.
+    Empty,
+}
+
+/// Upstream's `fvMatrix<vector>` for one mesh: LDU coefficients, source and
+/// the per-patch boundary coefficients kept apart.
+struct EsiVectorMatrix {
+    diag: Vec<f64>,
+    upper: Vec<f64>,
+    lower: Vec<f64>,
+    source: Vec<Vector3>,
+    int_coeffs: Vec<Vec<Vector3>>,
+    bou_coeffs: Vec<Vec<Vector3>>,
+}
+
+/// The velocity patch kinds, or the reason the ESI step cannot run.
+fn u_patch_kinds(s: &PimpleFoam) -> Result<Vec<UPatch>, AppBuilderError> {
+    let mut kinds = Vec::with_capacity(s.mesh.patches.len());
+    for (pi, patch) in s.mesh.patches.iter().enumerate() {
+        let k = match (&patch.kind, &s.u.boundary[pi].bc) {
+            (PatchKind::Empty, _) | (_, BoundaryCondition::Empty) => UPatch::Empty,
+            (PatchKind::Cyclic, _) | (PatchKind::CyclicAmi, _) => {
+                return Err(unsupported("cyclic or AMI patch"));
+            }
+            (_, BoundaryCondition::FixedValue(_))
+            | (_, BoundaryCondition::FixedField(_))
+            | (_, BoundaryCondition::NoSlip) => UPatch::Fixed,
+            _ => return Err(unsupported("a U patch that does not fix the value (adjustPhi would act)")),
+        };
+        kinds.push(k);
+        let p_ok = matches!(s.p.boundary[pi].bc, BoundaryCondition::ZeroGradient | BoundaryCondition::Empty);
+        if !p_ok && k != UPatch::Empty {
+            return Err(unsupported("a p patch other than zeroGradient"));
+        }
+    }
+    Ok(kinds)
+}
+
+fn unsupported(reason: &'static str) -> AppBuilderError {
+    AppBuilderError::UnsupportedScheme { family: "PimpleFoam::step_esi", scheme: String::from("case"), reason }
+}
+
+/// The fixed boundary value of `U` on face `fi` of patch `pi`.
+fn u_fixed(s: &PimpleFoam, pi: usize, fi: usize) -> Vector3 {
+    match s.u.boundary[pi].bc {
+        BoundaryCondition::NoSlip => Vector3::ZERO,
+        _ => s.u.boundary[pi].values[fi],
+    }
+}
+
+/// Boundary `deltaCoeffs`: `1/|n*(n & (Cf - C_P))|`, `n = Sf/|Sf|`
+/// (`fvPatch::delta`, `basicFvGeometryScheme::makeDeltaCoeffs`).
+fn boundary_delta_coeff(mesh: &FvMesh, gf: usize) -> f64 {
+    let sf = mesh.face_area_vectors[gf];
+    let n = sf / sf.mag();
+    let d = n * n.dot(mesh.face_centres[gf] - mesh.cell_centres[mesh.owner[gf]]);
+    1.0 / d.mag()
+}
+
+/// `fvc::flux(U)` with fixed-value boundaries: `Sf & (w*(U_P - U_N) + U_N)`
+/// inside, `Sf & U_b` on a fixed patch, nothing on `empty`. The flux
+/// upstream's `createPhi.H` starts from.
+pub fn esi_flux_of(s: &PimpleFoam) -> Result<SurfaceScalarField, AppBuilderError> {
+    let kinds = match u_patch_kinds(s) {
+        Ok(k) => k,
+        Err(e) => return Err(e),
+    };
+    let mesh = &s.mesh;
+    let mut phi = SurfaceScalarField::zeros("phi", mesh.clone());
+    for f in 0..mesh.n_internal_faces {
+        let w = fvc::linear_weight(mesh, f);
+        let (o, n) = (mesh.owner[f], mesh.neighbour[f]);
+        phi.internal[f] = mesh.face_area_vectors[f].dot((s.u.internal[o] - s.u.internal[n]) * w + s.u.internal[n]);
+    }
+    for (pi, patch) in mesh.patches.iter().enumerate() {
+        if kinds[pi] == UPatch::Fixed {
+            for fi in 0..patch.size {
+                phi.boundary[pi].values[fi] = mesh.face_area_vectors[patch.start + fi].dot(u_fixed(s, pi, fi));
+            }
+        }
+    }
+    Ok(phi)
+}
+
+/// `fvc::grad(p)`, `Gauss linear`, `p` zero-gradient on every non-`empty`
+/// patch (its boundary value is the owner value): `gaussGrad::gradf`.
+fn grad_p(mesh: &FvMesh, p: &[f64]) -> Vec<Vector3> {
+    let mut g = vec![Vector3::ZERO; mesh.n_cells];
+    for f in 0..mesh.n_internal_faces {
+        let w = fvc::linear_weight(mesh, f);
+        let (o, n) = (mesh.owner[f], mesh.neighbour[f]);
+        let pf = w * (p[o] - p[n]) + p[n];
+        let c = mesh.face_area_vectors[f] * pf;
+        g[o] += c;
+        g[n] -= c;
+    }
+    for patch in mesh.patches.iter() {
+        if patch.kind == PatchKind::Empty {
+            continue;
+        }
+        for fi in 0..patch.size {
+            let gf = patch.start + fi;
+            let c = mesh.owner[gf];
+            g[c] += mesh.face_area_vectors[gf] * p[c];
+        }
+    }
+    (0..mesh.n_cells).map(|c| g[c] / mesh.cell_volumes[c]).collect()
+}
+
+/// `cmptAv` of a vector: `(x + y + z)/3`.
+fn cmpt_av(v: Vector3) -> f64 {
+    (v.x + v.y + v.z) / 3.0
+}
+
+fn cmpt(v: Vector3, k: usize) -> f64 {
+    match k {
+        0 => v.x,
+        1 => v.y,
+        _ => v.z,
+    }
+}
+
+fn set_cmpt(v: &mut Vector3, k: usize, x: f64) {
+    match k {
+        0 => v.x = x,
+        1 => v.y = x,
+        _ => v.z = x,
+    }
+}
+
+/// The solved velocity components: upstream `validComponents` drops the
+/// direction normal to the `empty` patches of a 2-D mesh.
+fn valid_components(mesh: &FvMesh) -> [bool; 3] {
+    let mut valid = [true; 3];
+    for patch in mesh.patches.iter() {
+        if patch.kind != PatchKind::Empty || patch.size == 0 {
+            continue;
+        }
+        let sf = mesh.face_area_vectors[patch.start];
+        let a = [sf.x.abs(), sf.y.abs(), sf.z.abs()];
+        let k = if a[0] >= a[1] && a[0] >= a[2] { 0 } else if a[1] >= a[2] { 1 } else { 2 };
+        valid[k] = false;
+    }
+    valid
+}
+
+impl PimpleFoam {
+    /// One ESI v2506 `pimpleFoam` time step, in upstream's operation order
+    /// (module documentation: [`crate::solvers::pimple_foam::esi`]).
+    ///
+    /// Uses this solver's fields, `nu`, `control.delta_t`,
+    /// `solution.pimple.n_correctors` and the two linear-solver settings
+    /// (tolerance, `max_iter`; `relTol 0`). The `U` solver is
+    /// `smoothSolver`/`symGaussSeidel`, the `p` solver `PCG`/`DIC`.
+    ///
+    /// # Errors
+    /// [`AppBuilderError::UnsupportedScheme`] for a case outside the scope
+    /// listed in the module documentation.
+    pub fn step_esi(&mut self) -> Result<(), AppBuilderError> {
+        if !matches!(self.schemes.ddt, DdtScheme::Euler) {
+            return Err(unsupported("ddt other than Euler"));
+        }
+        if !matches!(self.schemes.default_div, DivScheme::GaussLinear) {
+            return Err(unsupported("div(phi,U) other than Gauss linear"));
+        }
+        if !matches!(self.schemes.default_laplacian, LaplacianScheme::GaussLinearOrthogonal) {
+            return Err(unsupported("laplacian other than Gauss linear orthogonal"));
+        }
+        if !matches!(self.turbulence, TurbulenceClosure::Laminar) || !self.explicit_laminar_stress {
+            return Err(unsupported("a closure other than laminar Stokes"));
+        }
+        if self.solution.pimple.n_outer_correctors > 1 || self.solution.pimple.n_non_orthogonal_correctors > 0 {
+            return Err(unsupported("more than one outer corrector or non-orthogonal correctors"));
+        }
+        let kinds = match u_patch_kinds(self) {
+            Ok(k) => k,
+            Err(e) => return Err(e),
+        };
+        let mesh = self.mesh.clone();
+        let n = mesh.n_cells;
+        let nf = mesh.n_internal_faces;
+        let vol = &mesh.cell_volumes;
+        let r_dt = 1.0 / self.control.delta_t;
+        let w: Vec<f64> = (0..nf).map(|f| fvc::linear_weight(&mesh, f)).collect();
+        let mag_sf: Vec<f64> = (0..nf).map(|f| mesh.face_area_vectors[f].mag()).collect();
+        let dc: Vec<f64> = (0..nf)
+            .map(|f| 1.0 / (mesh.cell_centres[mesh.neighbour[f]] - mesh.cell_centres[mesh.owner[f]]).mag())
+            .collect();
+        let valid = valid_components(&mesh);
+        let u_old: Vec<Vector3> = self.u.internal.iter().copied().collect();
+        let phi_old: Vec<f64> = self.phi.internal.iter().copied().collect();
+        let phi_old_b: Vec<Vec<f64>> = self.phi.boundary.iter().map(|b| b.values.iter().copied().collect()).collect();
+        let nu = &self.nu;
+
+        // ── fvm::ddt(U), Euler ───────────────────────────────────────────────
+        let mut m = EsiVectorMatrix {
+            diag: (0..n).map(|c| r_dt * vol[c]).collect(),
+            upper: vec![0.0; nf],
+            lower: vec![0.0; nf],
+            source: (0..n).map(|c| (u_old[c] * r_dt) * vol[c]).collect(),
+            int_coeffs: mesh.patches.iter().map(|p| vec![Vector3::ZERO; p.size]).collect(),
+            bou_coeffs: mesh.patches.iter().map(|p| vec![Vector3::ZERO; p.size]).collect(),
+        };
+
+        // ── + fvm::div(phi, U), Gauss linear ────────────────────────────────
+        {
+            let lower: Vec<f64> = (0..nf).map(|f| -w[f] * phi_old[f]).collect();
+            let upper: Vec<f64> = (0..nf).map(|f| lower[f] + phi_old[f]).collect();
+            let mut diag = vec![0.0_f64; n];
+            for f in 0..nf {
+                diag[mesh.owner[f]] -= lower[f];
+                diag[mesh.neighbour[f]] -= upper[f];
+            }
+            for c in 0..n {
+                m.diag[c] += diag[c];
+            }
+            for f in 0..nf {
+                m.upper[f] += upper[f];
+                m.lower[f] += lower[f];
+            }
+            for (pi, patch) in mesh.patches.iter().enumerate() {
+                if kinds[pi] == UPatch::Empty {
+                    continue;
+                }
+                for fi in 0..patch.size {
+                    let pf = phi_old_b[pi][fi];
+                    // fixedValue: valueInternalCoeffs = 0, valueBoundaryCoeffs = U_b
+                    m.int_coeffs[pi][fi] += Vector3::ZERO * pf;
+                    m.bou_coeffs[pi][fi] += u_fixed(self, pi, fi) * (-pf);
+                }
+            }
+        }
+
+        // ── + (- fvc::div(nu*dev2(T(grad(U)))) - fvm::laplacian(nu, U)) ────
+        {
+            let d = fvc::div_dev2_t_grad(&self.u, nu);
+            let nu_f = fvc::interpolate(nu);
+            // fvm::laplacian(nu, U): upper = deltaCoeffs*gammaMagSf, negSumDiag
+            let upper: Vec<f64> = (0..nf).map(|f| dc[f] * (nu_f.internal[f] * mag_sf[f])).collect();
+            let mut diag = vec![0.0_f64; n];
+            for f in 0..nf {
+                diag[mesh.owner[f]] -= upper[f];
+                diag[mesh.neighbour[f]] -= upper[f];
+            }
+            // then negated (operator-(volField, fvMatrix)), source -= V*(-D)
+            for c in 0..n {
+                m.diag[c] += -diag[c];
+                let s = Vector3::new(-0.0, -0.0, -0.0) - (-d.internal[c]) * vol[c];
+                m.source[c] = m.source[c] + s;
+            }
+            for f in 0..nf {
+                m.upper[f] += -upper[f];
+                m.lower[f] += -upper[f];
+            }
+            for (pi, patch) in mesh.patches.iter().enumerate() {
+                if kinds[pi] == UPatch::Empty {
+                    continue;
+                }
+                for fi in 0..patch.size {
+                    let gf = patch.start + fi;
+                    let nu_b = match nu.boundary[pi].bc {
+                        BoundaryCondition::ZeroGradient => nu.internal[mesh.owner[gf]],
+                        _ => nu.boundary[pi].values[fi],
+                    };
+                    let p_gamma = nu_b * mesh.face_area_vectors[gf].mag();
+                    let dcb = boundary_delta_coeff(&mesh, gf);
+                    // fixedValue: gradientInternalCoeffs = -one*dc,
+                    // gradientBoundaryCoeffs = dc*U_b; then negate().
+                    let ic = Vector3::new(-1.0, -1.0, -1.0) * dcb * p_gamma;
+                    let bc = (u_fixed(self, pi, fi) * dcb) * (-p_gamma);
+                    m.int_coeffs[pi][fi] += -ic;
+                    m.bou_coeffs[pi][fi] += -bc;
+                }
+            }
+        }
+
+        // ── solve(UEqn == -fvc::grad(p)) ────────────────────────────────────
+        let p_now: Vec<f64> = self.p.internal.iter().copied().collect();
+        let gp = grad_p(&mesh, &p_now);
+        let mut total_source: Vec<Vector3> = (0..n).map(|c| m.source[c] + (-gp[c]) * vol[c]).collect();
+        for (pi, patch) in mesh.patches.iter().enumerate() {
+            for fi in 0..patch.size {
+                if kinds[pi] == UPatch::Fixed {
+                    let c = mesh.owner[patch.start + fi];
+                    total_source[c] += m.bou_coeffs[pi][fi];
+                }
+            }
+        }
+        let mut ldu = LduMatrix::new(n, mesh.owner[..nf].to_vec(), mesh.neighbour.clone());
+        ldu.upper = m.upper.clone();
+        ldu.lower = m.lower.clone();
+        let mut u_new: Vec<Vector3> = u_old.clone();
+        let names = ["Ux", "Uy", "Uz"];
+        for k in 0..3 {
+            if !valid[k] {
+                continue;
+            }
+            let mut diag = m.diag.clone();
+            for (pi, patch) in mesh.patches.iter().enumerate() {
+                if kinds[pi] == UPatch::Fixed {
+                    for fi in 0..patch.size {
+                        diag[mesh.owner[patch.start + fi]] += cmpt(m.int_coeffs[pi][fi], k);
+                    }
+                }
+            }
+            ldu.diag = diag;
+            let b: Vec<f64> = (0..n).map(|c| cmpt(total_source[c], k)).collect();
+            let mut x: Vec<f64> = (0..n).map(|c| cmpt(u_new[c], k)).collect();
+            let (init, _, _) = sym_gauss_seidel(&ldu, &b, &mut x, self.u_linear_solver.tolerance, self.u_linear_solver.max_iter);
+            if let Some(log) = self.solve_log.as_mut() {
+                log.push(SolveRecord { field: names[k], initial_residual: init });
+            }
+            for c in 0..n {
+                set_cmpt(&mut u_new[c], k, x[c]);
+            }
+        }
+        // H() below uses the equation's own source, without -grad(p)
+
+        // ── PISO correctors ─────────────────────────────────────────────────
+        // A() and the boundary-diagonal terms of H() do not change with U.
+        let mut d_cmpt_av = m.diag.clone();
+        for (pi, patch) in mesh.patches.iter().enumerate() {
+            if kinds[pi] == UPatch::Fixed {
+                for fi in 0..patch.size {
+                    d_cmpt_av[mesh.owner[patch.start + fi]] += cmpt_av(m.int_coeffs[pi][fi]);
+                }
+            }
+        }
+        let r_au: Vec<f64> = (0..n).map(|c| 1.0 / (d_cmpt_av[c] / vol[c])).collect();
+        let mut bd = vec![Vector3::ZERO; n];
+        for k in 0..3 {
+            let mut col = vec![0.0_f64; n];
+            for (pi, patch) in mesh.patches.iter().enumerate() {
+                if kinds[pi] == UPatch::Fixed {
+                    for fi in 0..patch.size {
+                        col[mesh.owner[patch.start + fi]] += cmpt(m.int_coeffs[pi][fi], k);
+                    }
+                }
+            }
+            for c in 0..n {
+                col[c] = -col[c];
+            }
+            for (pi, patch) in mesh.patches.iter().enumerate() {
+                if kinds[pi] == UPatch::Fixed {
+                    for fi in 0..patch.size {
+                        col[mesh.owner[patch.start + fi]] += cmpt_av(m.int_coeffs[pi][fi]);
+                    }
+                }
+            }
+            for c in 0..n {
+                set_cmpt(&mut bd[c], k, col[c]);
+            }
+        }
+        let r_au_f: Vec<f64> = (0..nf)
+            .map(|f| w[f] * (r_au[mesh.owner[f]] - r_au[mesh.neighbour[f]]) + r_au[mesh.neighbour[f]])
+            .collect();
+        // ddtCorr(U, phi): (coeff*rDeltaT)*phiCorr, from the old time level
+        let ddt_corr: Vec<f64> = (0..nf)
+            .map(|f| {
+                let (o, nb) = (mesh.owner[f], mesh.neighbour[f]);
+                let uf = (u_old[o] - u_old[nb]) * w[f] + u_old[nb];
+                let phi_corr = phi_old[f] - mesh.face_area_vectors[f].dot(uf);
+                let coeff = 1.0 - (phi_corr.abs() / (phi_old[f].abs() + SMALL)).min(1.0);
+                (coeff * r_dt) * phi_corr
+            })
+            .collect();
+        // pressure Laplacian coefficients do not change between correctors
+        let p_upper: Vec<f64> = (0..nf).map(|f| dc[f] * (r_au_f[f] * mag_sf[f])).collect();
+        let mut p_diag = vec![0.0_f64; n];
+        for f in 0..nf {
+            p_diag[mesh.owner[f]] -= p_upper[f];
+            p_diag[mesh.neighbour[f]] -= p_upper[f];
+        }
+        let mut p = p_now;
+        let mut phi_b: Vec<Vec<f64>> = phi_old_b.clone();
+        let mut phi = phi_old.clone();
+        for _ in 0..self.solution.pimple.n_correctors.max(1) {
+            // H(): boundaryDiag*psi + (lduH(psi) + source) + boundarySource, /V
+            let mut h: Vec<Vector3> = (0..n)
+                .map(|c| Vector3::new(bd[c].x * u_new[c].x, bd[c].y * u_new[c].y, bd[c].z * u_new[c].z))
+                .collect();
+            let mut ldu_h = vec![Vector3::ZERO; n];
+            for f in 0..nf {
+                let (l, u) = (mesh.owner[f], mesh.neighbour[f]);
+                ldu_h[u] -= u_new[l] * m.lower[f];
+                ldu_h[l] -= u_new[u] * m.upper[f];
+            }
+            for c in 0..n {
+                h[c] += ldu_h[c] + m.source[c];
+            }
+            for (pi, patch) in mesh.patches.iter().enumerate() {
+                if kinds[pi] == UPatch::Fixed {
+                    for fi in 0..patch.size {
+                        h[mesh.owner[patch.start + fi]] += m.bou_coeffs[pi][fi];
+                    }
+                }
+            }
+            for c in 0..n {
+                h[c] = h[c] / vol[c];
+                for k in 0..3 {
+                    if !valid[k] {
+                        set_cmpt(&mut h[c], k, 0.0);
+                    }
+                }
+            }
+            let hbya: Vec<Vector3> = (0..n).map(|c| h[c] * r_au[c]).collect();
+            // phiHbyA = fvc::flux(HbyA) + interpolate(rAU)*ddtCorr
+            let mut phi_hbya: Vec<f64> = (0..nf)
+                .map(|f| {
+                    let (o, nb) = (mesh.owner[f], mesh.neighbour[f]);
+                    mesh.face_area_vectors[f].dot((hbya[o] - hbya[nb]) * w[f] + hbya[nb])
+                })
+                .collect();
+            for f in 0..nf {
+                phi_hbya[f] += r_au_f[f] * ddt_corr[f];
+            }
+            // constrainHbyA: HbyA = U_b on fixed patches; ddtCorr is 0 there
+            let mut phi_hbya_b: Vec<Vec<f64>> = mesh.patches.iter().map(|p| vec![0.0; p.size]).collect();
+            for (pi, patch) in mesh.patches.iter().enumerate() {
+                if kinds[pi] == UPatch::Fixed {
+                    for fi in 0..patch.size {
+                        let v = mesh.face_area_vectors[patch.start + fi].dot(u_fixed(self, pi, fi));
+                        phi_hbya_b[pi][fi] = v + r_au[mesh.owner[patch.start + fi]] * 0.0;
+                    }
+                }
+            }
+            // pEqn: fvm::laplacian(rAU, p) == fvc::div(phiHbyA)
+            let mut div = vec![0.0_f64; n];
+            for f in 0..nf {
+                div[mesh.owner[f]] += phi_hbya[f];
+                div[mesh.neighbour[f]] -= phi_hbya[f];
+            }
+            for (pi, patch) in mesh.patches.iter().enumerate() {
+                if kinds[pi] == UPatch::Fixed {
+                    for fi in 0..patch.size {
+                        div[mesh.owner[patch.start + fi]] += phi_hbya_b[pi][fi];
+                    }
+                }
+            }
+            let mut b: Vec<f64> = (0..n).map(|c| 0.0 + vol[c] * (div[c] / vol[c])).collect();
+            let mut pl = LduMatrix::new(n, mesh.owner[..nf].to_vec(), mesh.neighbour.clone());
+            pl.upper = p_upper.clone();
+            pl.lower = p_upper.clone();
+            pl.diag = p_diag.clone();
+            // setReference(0, 0): source += diag*value; diag += diag
+            b[0] += pl.diag[0] * 0.0;
+            pl.diag[0] += pl.diag[0];
+            let (init, _, _) = pcg_openfoam(&pl, &b, &mut p, self.p_linear_solver.tolerance, self.p_linear_solver.max_iter);
+            if let Some(log) = self.solve_log.as_mut() {
+                log.push(SolveRecord { field: "p", initial_residual: init });
+            }
+            // phi = phiHbyA - pEqn.flux(); faceH = upper*p[u] - lower*p[l]
+            for f in 0..nf {
+                let (l, u) = (mesh.owner[f], mesh.neighbour[f]);
+                phi[f] = phi_hbya[f] - (pl.upper[f] * p[u] - pl.lower[f] * p[l]);
+            }
+            for (pi, patch) in mesh.patches.iter().enumerate() {
+                for fi in 0..patch.size {
+                    // zeroGradient p: internal and boundary coefficients are 0
+                    phi_b[pi][fi] = phi_hbya_b[pi][fi] - (0.0 * p[mesh.owner[patch.start + fi]] - 0.0);
+                }
+            }
+            // U = HbyA - rAU*fvc::grad(p)
+            let gp = grad_p(&mesh, &p);
+            for c in 0..n {
+                u_new[c] = hbya[c] - gp[c] * r_au[c];
+            }
+        }
+
+        for c in 0..n {
+            self.u.internal[c] = u_new[c];
+            self.p.internal[c] = p[c];
+        }
+        for f in 0..nf {
+            self.phi.internal[f] = phi[f];
+        }
+        for (pi, patch) in mesh.patches.iter().enumerate() {
+            for fi in 0..patch.size {
+                self.phi.boundary[pi].values[fi] = phi_b[pi][fi];
+                if matches!(self.p.boundary[pi].bc, BoundaryCondition::ZeroGradient) {
+                    self.p.boundary[pi].values[fi] = p[mesh.owner[patch.start + fi]];
+                }
+            }
+        }
+        Ok(())
+    }
+}
