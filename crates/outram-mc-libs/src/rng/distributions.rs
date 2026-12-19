@@ -90,7 +90,8 @@ pub fn isotropic_direction(seed: &mut u64) -> (f64, f64, f64) {
 /// (`phi = uniform(0, 2 pi)`, `mu = uniform(-1, 1)`), and `sqrt(1 - mu^2)` is
 /// not floored at zero. [`isotropic_direction`] draws the cosine first, so for
 /// one seed it returns a different direction. Used by
-/// `SeedingMode::OpenMc` (external source sampling).
+/// OpenMC seeding ([`crate::rng::openmc_seeding::OpenMcSeeding`], the only
+/// seeding since 2026-12-19) for external source sampling.
 pub fn isotropic_direction_openmc(seed: &mut u64) -> (f64, f64, f64) {
     let phi = 0.0 + (2.0 * PI - 0.0) * prn(seed);
     let mu = -1.0 + (1.0 - (-1.0)) * prn(seed);

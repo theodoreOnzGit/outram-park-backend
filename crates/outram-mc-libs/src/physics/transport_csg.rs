@@ -96,7 +96,7 @@ use crate::physics::variance_reduction::{
 };
 use crate::rng::distributions::isotropic_direction;
 use crate::rng::lcg::{future_seed, prn};
-use crate::rng::openmc_seeding::{comb_resample_openmc, OpenMcRunLayout, SeedingMode};
+use crate::rng::openmc_seeding::{comb_resample_openmc, OpenMcRunLayout};
 use crate::tally::history_events::{score_crossing, score_mesh_surface_segment, EventHistory};
 use crate::tally::scoring::{
     flush_batch, flush_bins, score_fission_birth_hist, score_scatter_matrix_full, ScatterEmission,
@@ -1059,7 +1059,7 @@ pub fn run_keff_csg_seq_progress<G: FnMut(GenerationProgress) + Send>(
             };
             let vr_gen = vr_for_generation(&settings.variance_reduction, &source);
             for (hist_idx, site) in source.iter().enumerate() {
-                // SeedingMode::OpenMc: each history on OpenMC's own tracking and
+                // OpenMC seeding: each history on OpenMC's own tracking and
                 // URR seeds (gh:#1386); the default keeps one stream for the
                 // whole generation, copied in and out so it is bit-identical.
                 let openmc = settings.seeding.openmc_history_seeds(
@@ -2066,7 +2066,7 @@ pub(crate) fn transport_history_vr<O: FnMut(TraceEvent)>(
 /// stream. `urr_start = None` derives it from the tracking stream as the port
 /// always has (`future_seed(URR_STRIDE, *seed)`), so every existing caller is
 /// bit-identical; `Some(s)` is OpenMC's `seeds[STREAM_URR_PTABLE]`
-/// ([`crate::rng::openmc_seeding::SeedingMode::OpenMc`], gh:#1386).
+/// ([`crate::rng::openmc_seeding::OpenMcSeeding`], gh:#1386).
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
     site: Site,
@@ -2446,7 +2446,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
             if urr_e_last.is_nan() {
                 urr_e_last = e;
             } else if e != urr_e_last {
-                // Under SeedingMode::OpenMc (`urr_start.is_some()`), exclude
+                // Under OpenMC seeding (`urr_start.is_some()`), exclude
                 // S(a,b) bound copies appended by `assign_material_sab` so the
                 // advance equals OpenMC's `data::nuclides.size()`.
                 let urr_advance = if urr_start.is_some() {
@@ -2854,7 +2854,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                             delayed_group: if !fission_legacy {
                                 g_born
                             } else if urr_start.is_some() {
-                                // SeedingMode::OpenMc: STREAM_TRACKING, as OpenMC's
+                                // OpenMC seeding: STREAM_TRACKING, as OpenMC's
                                 // `sample_fission_neutron` (`seed = p.current_seed()`)
                                 nuc.sample_delayed_group(e, seed)
                             } else {
@@ -3493,10 +3493,10 @@ fn resample(bank: &[Site], n: usize, seed: &mut u64) -> Vec<Site> {
     crate::physics::fission::comb_resample(bank, n, seed)
 }
 
-/// The initial source of a CSG k-eigenvalue run: the synthetic box source on the
-/// run's sequential stream (default), or, under
-/// [`SeedingMode::OpenMc`], [`sample_box_source_openmc`] on OpenMC's per-particle
-/// `STREAM_SOURCE` seeds (gh:#1386).
+/// The initial source of a CSG k-eigenvalue run: [`sample_box_source_openmc`]
+/// on OpenMC's per-particle `STREAM_SOURCE` seeds (gh:#1386). ~~The synthetic
+/// box source on the run's sequential stream (default)~~ was the default until
+/// 2026-12-19, when OpenMC's seeding became the only one.
 fn initial_source(
     geom: &Geometry,
     materials: &[Material],
@@ -3505,25 +3505,15 @@ fn initial_source(
     settings: &KeffSettings,
     seed: &mut u64,
 ) -> Vec<Site> {
-    match settings.seeding {
-        SeedingMode::Outram => {
-            sample_box_source(geom, materials, nuclides, source_box, settings.n_particles, seed)
-        }
-        SeedingMode::OpenMc { total_gen } => {
-            let mut layout = OpenMcRunLayout::single_rank(
-                settings.seed as i64,
-                settings.n_particles as i64,
-                1,
-            );
-            layout.total_gen = total_gen;
-            sample_box_source_openmc(geom, materials, nuclides, source_box, &layout)
-        }
-    }
+    // `seed` is not drawn from: OpenMC's STREAM_SOURCE seeds each particle
+    let _ = seed;
+    let layout = settings.seeding.layout(settings.seed, settings.n_particles);
+    sample_box_source_openmc(geom, materials, nuclides, source_box, &layout)
 }
 
 /// The next generation's source from the fission bank of generation `gen`
-/// (0-based): [`resample`] on the run's stream, or under
-/// [`SeedingMode::OpenMc`] `synchronize_bank`'s comb on
+/// (0-based): ~~[`resample`] on the run's stream, or under
+/// `SeedingMode::OpenMc`~~ (only seeding since 2026-12-19) `synchronize_bank`'s comb on
 /// `init_seed(total_gen + gen + 1, STREAM_TRACKING)` ([`comb_resample_openmc`]).
 pub(crate) fn resample_for_generation(
     settings: &KeffSettings,
@@ -3532,22 +3522,15 @@ pub(crate) fn resample_for_generation(
     n: usize,
     seed: &mut u64,
 ) -> Vec<Site> {
-    match settings.seeding {
-        SeedingMode::Outram => resample(bank, n, seed),
-        SeedingMode::OpenMc { total_gen } => {
-            let mut layout = OpenMcRunLayout::single_rank(
-                settings.seed as i64,
-                settings.n_particles as i64,
-                1,
-            );
-            layout.total_gen = total_gen;
-            let mut s = layout.bank_comb_seed(gen as i64 + 1, 1);
-            comb_resample_openmc(bank, n, &mut s)
-        }
-    }
+    // `seed` is not drawn from: OpenMC's comb has its own seed
+    let _ = seed;
+    let layout = settings.seeding.layout(settings.seed, settings.n_particles);
+    let mut s = layout.bank_comb_seed(gen as i64 + 1, 1);
+    comb_resample_openmc(bank, n, &mut s)
 }
 
-/// [`sample_box_source`] with OpenMC's streams: source particle `i` (0-based) is
+/// The box source (~~`sample_box_source`, deleted 2026-12-19 with the Outram
+/// seeding that drew it~~) with OpenMC's streams: source particle `i` (0-based) is
 /// sampled on its own `seeds[STREAM_SOURCE]` ([`OpenMcRunLayout::source_seed`]),
 /// as `initialize_source` does (`src/eigenvalue.cpp`), `SpatialBox::sample`
 /// (x, y, z in that order), the rejection on a fissionable material
@@ -3555,7 +3538,7 @@ pub(crate) fn resample_for_generation(
 /// direction ([`isotropic_direction_openmc`], azimuth first). The energy is the
 /// fixed 2 MeV of the synthetic source (an OpenMC `discrete` energy draws
 /// nothing). Gives up on a site after `10 000` rejections, as
-/// [`sample_box_source`]'s whole-run guard does.
+/// the deleted sequential sampler's whole-run guard did.
 fn sample_box_source_openmc(
     geom: &Geometry,
     materials: &[Material],
@@ -3592,55 +3575,6 @@ fn sample_box_source_openmc(
                 wgt: 1.0,
             });
             break;
-        }
-    }
-    source
-}
-
-/// Rejection-sample the synthetic first-generation source: points uniform in
-/// `source_box` with an isotropic direction, kept where the located cell's
-/// material can fission (`νΣ_f(1 MeV) > 0`), born prompt at 2 MeV. Gives up
-/// after `10 000·n` tries (a box that barely overlaps the fuel) and returns
-/// what it has. Shared by every CSG power iteration, so they consume the
-/// stream identically.
-fn sample_box_source(
-    geom: &Geometry,
-    materials: &[Material],
-    nuclides: &[Nuclide],
-    source_box: SourceBox,
-    n: usize,
-    seed: &mut u64,
-) -> Vec<Site> {
-    let mut source: Vec<Site> = Vec::with_capacity(n);
-    let mut guard = 0usize;
-    while source.len() < n {
-        guard += 1;
-        if guard > n * 10_000 {
-            break; // pathological: box barely overlaps fuel; take what we have
-        }
-        let r = Position::new(
-            source_box.lower.x + (source_box.upper.x - source_box.lower.x) * prn(seed),
-            source_box.lower.y + (source_box.upper.y - source_box.lower.y) * prn(seed),
-            source_box.lower.z + (source_box.upper.z - source_box.lower.z) * prn(seed),
-        );
-        let (dx, dy, dz) = isotropic_direction(seed);
-        let u = Direction::new(dx, dy, dz);
-        let fissile = geom
-            .locate(r, u, SurfaceToken::NONE)
-            .and_then(|p| p.material)
-            .map(|m| materials[m].macro_xs(1.0e6, nuclides).nu_fission > 0.0)
-            .unwrap_or(false);
-        if fissile {
-            source.push(Site {
-                r,
-                u,
-                e: 2.0e6,
-                // The synthetic first-generation source is prompt: it has no
-                // fission ancestor to have come from.
-                delayed_group: None,
-                parent_lifetime_s: 0.0,
-                wgt: 1.0,
-            });
         }
     }
     source
@@ -4796,7 +4730,7 @@ impl CsgPowerIteration {
         let vr_gen = vr_for_generation(&self.settings.variance_reduction, &self.source);
         for (i, site) in self.source.iter().enumerate() {
             let before = next_bank.len();
-            // SeedingMode::OpenMc: OpenMC's tracking and URR seeds for this
+            // OpenMC seeding: OpenMC's tracking and URR seeds for this
             // history (gh:#1386); the default continues the iteration's stream,
             // copied in and out so it is bit-identical.
             let openmc = self.settings.seeding.openmc_history_seeds(
@@ -5003,21 +4937,16 @@ impl CsgPowerIteration {
     ///
     /// `completed_gen` is the 0-based generation whose bank is being combed
     /// (`Some` from [`Self::close_generation`], `None` from
-    /// [`Self::set_population`]). Under [`SeedingMode::OpenMc`] and `Some`, the
+    /// [`Self::set_population`]). With `Some` (OpenMC's seeding, the only one since 2026-12-19), the
     /// comb uses OpenMC's own seed and tooth arithmetic
     /// ([`comb_resample_openmc`]); otherwise this iteration's stream.
     fn comb_source(&mut self, n: usize, completed_gen: Option<usize>) {
-        let openmc_seed = match (self.settings.seeding, completed_gen) {
-            (SeedingMode::OpenMc { total_gen }, Some(g)) => {
-                let mut layout = OpenMcRunLayout::single_rank(
-                    self.settings.seed as i64,
-                    self.settings.n_particles as i64,
-                    1,
-                );
-                layout.total_gen = total_gen;
+        let openmc_seed = match completed_gen {
+            Some(g) => {
+                let layout = self.settings.seeding.layout(self.settings.seed, self.settings.n_particles);
                 Some(layout.bank_comb_seed(g as i64 + 1, 1))
             }
-            _ => None,
+            None => None,
         };
         match self.ifp.as_mut() {
             None => match openmc_seed {
@@ -5277,10 +5206,12 @@ mod scored_step_tests {
             });
             assert_eq!(k, reference.k_by_generation, "{t} threads");
         }
-        // Not the single-thread streams: a different estimate.
+        // ~~Not the single-thread streams: a different estimate.~~ CHANGED
+        // 2026-12-19: under OpenMC's seeding (the only one) every history has
+        // its own seeds, so the sequential `step` is the same run bit for bit.
         let mut seq = CsgPowerIteration::new(&g, &m, &n, sb, &s);
         let k_seq: Vec<f64> = core::iter::from_fn(|| seq.step(&g, &m, &n).map(|r| r.k)).collect();
-        assert_ne!(k_seq, reference.k_by_generation);
+        assert_eq!(k_seq, reference.k_by_generation);
 
         // Diagnostics and a population change, 1 against 4 threads.
         let scored = |t: usize| {

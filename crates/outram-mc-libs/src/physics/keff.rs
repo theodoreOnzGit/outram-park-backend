@@ -234,12 +234,12 @@ pub struct KeffSettings {
     /// eigenvalue does not depend on this choice; only the tallies do.
     /// Surface-tracked regions always use the track-length estimator.
     pub delta_tally_estimator: crate::physics::transport_csg::DeltaTallyEstimator,
-    /// How the CSG parallel drivers derive each history's random streams.
-    /// `SeedingMode::Outram` (the default) is the crate's own layout;
-    /// `SeedingMode::OpenMc` is OpenMC's `init_particle_seeds` layout
-    /// (gh:#1386). See `crate::rng::openmc_seeding` for what it does and does
-    /// not make identical to OpenMC.
-    pub seeding: crate::rng::openmc_seeding::SeedingMode,
+    /// OpenMC's `init_particle_seeds` layout (gh:#1386), its `total_gen`
+    /// (0 by default). ~~`SeedingMode::Outram` (the default) is the crate's
+    /// own layout; `SeedingMode::OpenMc` is OpenMC's~~ **CHANGED 2026-12-19**:
+    /// OpenMC's layout is the only one. See `crate::rng::openmc_seeding` for
+    /// what it does and does not make identical to OpenMC.
+    pub seeding: crate::rng::openmc_seeding::OpenMcSeeding,
     /// Report-only log of each active batch's tally bin sums (GitHub #506);
     /// `None` (the default) records nothing. See
     /// [`crate::stats::correlated_sigma::TallyBatchLog`]. Never read by
@@ -286,9 +286,9 @@ impl Default for KeffSettings {
 }
 
 impl KeffSettings {
-    /// Return a copy of these settings with the named seeding layout
-    /// (gh:#1386); the default is [`crate::rng::openmc_seeding::SeedingMode::Outram`].
-    pub fn with_seeding(mut self, seeding: crate::rng::openmc_seeding::SeedingMode) -> Self {
+    /// Return a copy of these settings with OpenMC's layout at a given
+    /// `total_gen` (gh:#1386); the default is `total_gen = 0`.
+    pub fn with_seeding(mut self, seeding: crate::rng::openmc_seeding::OpenMcSeeding) -> Self {
         self.seeding = seeding;
         self
     }
@@ -685,7 +685,10 @@ impl PowerIteration {
         // one draw did both, so every first-generation neutron flew radially
         // outward and generation 1 leaked far too much (Godiva: k_1 = 0.468
         // at 5000 neutrons, seed 1).
-        let mut source: Vec<Site> = (0..settings.n_particles)
+        // the pre-2026-12-19 sampler, kept for the seed it advances (the run
+        // stays bit-identical to the old `SeedingMode::OpenMc`); its sites are
+        // replaced by OpenMC's below
+        let legacy_draws: Vec<Site> = (0..settings.n_particles)
             .map(|_| {
                 let (dx, dy, dz) = isotropic_direction(&mut seed);
                 let rr = radius_cm * prn(&mut seed).r_cbrt(); // uniform-in-volume radius
@@ -699,9 +702,9 @@ impl PowerIteration {
             })
             .collect();
         // ANCHOR_END: initial_source
-        if settings.seeding != crate::rng::openmc_seeding::SeedingMode::Outram {
-            source = sphere_source_openmc(radius_cm, settings);
-        }
+        // OpenMC's STREAM_SOURCE (the only seeding since 2026-12-19)
+        drop(legacy_draws);
+        let source: Vec<Site> = sphere_source_openmc(radius_cm, settings);
         Self::from_source(radius_cm, settings, source, seed)
     }
 
@@ -787,7 +790,7 @@ impl PowerIteration {
         let mut counts = HistoryCounts::default();
 
         for (hist_idx, site) in self.source.iter().enumerate() {
-            // SeedingMode::OpenMc: this history on OpenMC's tracking and URR
+            // OpenMC seeding: this history on OpenMC's tracking and URR
             // seeds; the default keeps one stream, copied in and out so it is
             // bit-identical.
             let st = self.settings.seeding.openmc_history_seeds(
@@ -1017,7 +1020,10 @@ pub fn run_keff_cpu_multi(
     let mut src_seed = settings.seed;
 
     // Initial source: uniform in the sphere volume, isotropic, Watt energy.
-    let mut source: Vec<Site> = (0..settings.n_particles)
+    // the pre-2026-12-19 sampler, kept for the seed it advances (the run
+    // stays bit-identical to the old `SeedingMode::OpenMc`); its sites are
+    // replaced by OpenMC's below
+    let legacy_draws: Vec<Site> = (0..settings.n_particles)
         .map(|_| {
             let (dx, dy, dz) = isotropic_direction(&mut src_seed);
             let rr = radius_cm * prn(&mut src_seed).r_cbrt(); // uniform-in-volume radius
@@ -1030,9 +1036,9 @@ pub fn run_keff_cpu_multi(
             }
         })
         .collect();
-    if settings.seeding != crate::rng::openmc_seeding::SeedingMode::Outram {
-        source = sphere_source_openmc(radius_cm, settings);
-    }
+    // OpenMC's STREAM_SOURCE (the only seeding since 2026-12-19)
+    drop(legacy_draws);
+    let mut source: Vec<Site> = sphere_source_openmc(radius_cm, settings);
 
     let n_gen = settings.n_inactive + settings.n_active;
     let mut k_by_generation = Vec::with_capacity(n_gen);
@@ -1237,7 +1243,10 @@ pub fn run_keff_gpu_inner(
 
     // Initial source: uniform in the sphere volume, isotropic, Watt energy —
     // identical to run_keff_cpu_single, on the same single seed stream.
-    let mut source: Vec<Site> = (0..settings.n_particles)
+    // the pre-2026-12-19 sampler, kept for the seed it advances (the run
+    // stays bit-identical to the old `SeedingMode::OpenMc`); its sites are
+    // replaced by OpenMC's below
+    let legacy_draws: Vec<Site> = (0..settings.n_particles)
         .map(|_| {
             let (dx, dy, dz) = isotropic_direction(&mut seed);
             let rr = radius_cm * prn(&mut seed).r_cbrt();
@@ -1250,9 +1259,9 @@ pub fn run_keff_gpu_inner(
             }
         })
         .collect();
-    if settings.seeding != crate::rng::openmc_seeding::SeedingMode::Outram {
-        source = sphere_source_openmc(radius_cm, settings);
-    }
+    // OpenMC's STREAM_SOURCE (the only seeding since 2026-12-19)
+    drop(legacy_draws);
+    let mut source: Vec<Site> = sphere_source_openmc(radius_cm, settings);
 
     let n_gen = settings.n_inactive + settings.n_active;
     let mut k_by_generation = Vec::with_capacity(n_gen);
@@ -1270,7 +1279,7 @@ pub fn run_keff_gpu_inner(
         let mut production = 0.0_f64;
 
         for (i, site) in source.iter().enumerate() {
-            // SeedingMode::OpenMc: OpenMC's tracking seed for this history.
+            // OpenMC seeding: OpenMC's tracking seed for this history.
             let st = settings.seeding.openmc_history_seeds(
                 settings.seed,
                 settings.n_particles,
@@ -1449,7 +1458,10 @@ pub fn run_keff_gpu_batched(
     // Source sampling / resampling run on their own sequential seed stream, kept
     // off the per-history transport streams (as in run_keff_cpu_multi).
     let mut src_seed = settings.seed;
-    let mut source: Vec<Site> = (0..settings.n_particles)
+    // the pre-2026-12-19 sampler, kept for the seed it advances (the run
+    // stays bit-identical to the old `SeedingMode::OpenMc`); its sites are
+    // replaced by OpenMC's below
+    let legacy_draws: Vec<Site> = (0..settings.n_particles)
         .map(|_| {
             let (dx, dy, dz) = isotropic_direction(&mut src_seed);
             let rr = radius_cm * prn(&mut src_seed).r_cbrt();
@@ -1462,9 +1474,9 @@ pub fn run_keff_gpu_batched(
             }
         })
         .collect();
-    if settings.seeding != crate::rng::openmc_seeding::SeedingMode::Outram {
-        source = sphere_source_openmc(radius_cm, settings);
-    }
+    // OpenMC's STREAM_SOURCE (the only seeding since 2026-12-19)
+    drop(legacy_draws);
+    let mut source: Vec<Site> = sphere_source_openmc(radius_cm, settings);
 
     let n_gen = settings.n_inactive + settings.n_active;
     let mut k_by_generation = Vec::with_capacity(n_gen);
@@ -1483,7 +1495,7 @@ pub fn run_keff_gpu_batched(
                 r: s.r,
                 u: s.u,
                 e: s.e,
-                // SeedingMode::OpenMc: OpenMC's tracking seed. The GPU draws are
+                // OpenMC seeding: OpenMC's tracking seed. The GPU draws are
                 // not OpenMC's values (raw LCG state, no PCG output permutation,
                 // `batched_flight.wgsl`); the seed layout is.
                 seed: settings
@@ -1671,7 +1683,7 @@ fn build_event_batch(
     let mut seed_lo = Vec::with_capacity(n);
     let mut seed_hi = Vec::with_capacity(n);
     for (hist_idx, s) in source.iter().enumerate() {
-        // SeedingMode::OpenMc: OpenMC's tracking seed (layout only, see the batched driver).
+        // OpenMC seeding: OpenMC's tracking seed (layout only, see the batched driver).
         let seed = settings
             .seeding
             .openmc_history_seeds(settings.seed, n, gen, hist_idx)
@@ -1952,7 +1964,10 @@ fn run_event_power_iteration(
     // Source sampling / resampling on their own sequential seed stream, kept off
     // the per-history transport streams (as in run_keff_cpu_multi).
     let mut src_seed = settings.seed;
-    let mut source: Vec<Site> = (0..settings.n_particles)
+    // the pre-2026-12-19 sampler, kept for the seed it advances (the run
+    // stays bit-identical to the old `SeedingMode::OpenMc`); its sites are
+    // replaced by OpenMC's below
+    let legacy_draws: Vec<Site> = (0..settings.n_particles)
         .map(|_| {
             let (dx, dy, dz) = isotropic_direction(&mut src_seed);
             let rr = radius_cm * prn(&mut src_seed).r_cbrt();
@@ -1965,9 +1980,9 @@ fn run_event_power_iteration(
             }
         })
         .collect();
-    if settings.seeding != crate::rng::openmc_seeding::SeedingMode::Outram {
-        source = sphere_source_openmc(radius_cm, settings);
-    }
+    // OpenMC's STREAM_SOURCE (the only seeding since 2026-12-19)
+    drop(legacy_draws);
+    let mut source: Vec<Site> = sphere_source_openmc(radius_cm, settings);
 
     let n_gen = settings.n_inactive + settings.n_active;
     let mut k_by_generation = Vec::with_capacity(n_gen);
@@ -2383,7 +2398,7 @@ fn transport_history(
     let mut stack: Vec<Site> = vec![site];
     // The URR probability-table stream, OpenMC's `STREAM_URR_PTABLE`: see
     // `transport_csg::transport_history_vr`, which this mirrors (GitHub #407).
-    // Under `SeedingMode::OpenMc` it starts from OpenMC's `STREAM_URR_PTABLE` seed.
+    // It starts from OpenMC's `STREAM_URR_PTABLE` seed.
     let mut urr_seed = urr_start.unwrap_or_else(|| future_seed(5 * crate::rng::lcg::DEFAULT_STRIDE, *seed));
 
     while let Some(start) = stack.pop() {
@@ -2893,7 +2908,7 @@ fn transport_history_tabulated(
 /// Resample `n` sites for the next generation by uniform combing
 /// ([`crate::physics::fission::comb_resample`], GitHub #460).
 /// The first-generation source of the sphere drivers under
-/// [`SeedingMode::OpenMc`](crate::rng::openmc_seeding::SeedingMode::OpenMc):
+/// OpenMC's layout ([`crate::rng::openmc_seeding::OpenMcSeeding`]):
 /// source particle `i` is sampled by the port's own sphere sampler (isotropic
 /// position direction, `cbrt` radius, independent flight direction, Watt energy)
 /// on OpenMC's `STREAM_SOURCE` seed of particle `i`
@@ -2902,16 +2917,7 @@ fn transport_history_tabulated(
 /// distribution the CSG box source reproduces), so this fixes where the draws
 /// start, not their consumption order.
 fn sphere_source_openmc(radius_cm: f64, settings: &KeffSettings) -> Vec<Site> {
-    let total_gen = match settings.seeding {
-        crate::rng::openmc_seeding::SeedingMode::OpenMc { total_gen } => total_gen,
-        crate::rng::openmc_seeding::SeedingMode::Outram => 0,
-    };
-    let mut layout = crate::rng::openmc_seeding::OpenMcRunLayout::single_rank(
-        settings.seed as i64,
-        settings.n_particles as i64,
-        1,
-    );
-    layout.total_gen = total_gen;
+    let layout = settings.seeding.layout(settings.seed, settings.n_particles);
     (0..settings.n_particles)
         .map(|i| {
             let mut seed = layout.source_seed(i as i64);
@@ -2928,26 +2934,16 @@ fn sphere_source_openmc(radius_cm: f64, settings: &KeffSettings) -> Vec<Site> {
 }
 
 /// The next generation's source from generation `gen`'s bank: the run's comb
-/// ([`resample`]) or, under `SeedingMode::OpenMc`, `synchronize_bank`'s comb.
+/// ~~(`resample`) or, under `SeedingMode::OpenMc`,~~ `synchronize_bank`'s comb
+/// (the only seeding since 2026-12-19).
 fn resample_gen(settings: &KeffSettings, gen: usize, bank: &[Site], n: usize, seed: &mut u64) -> Vec<Site> {
-    use crate::rng::openmc_seeding::{comb_resample_openmc, OpenMcRunLayout, SeedingMode};
-    match settings.seeding {
-        SeedingMode::Outram => resample(bank, n, seed),
-        SeedingMode::OpenMc { total_gen } => {
-            let mut layout = OpenMcRunLayout::single_rank(settings.seed as i64, settings.n_particles as i64, 1);
-            layout.total_gen = total_gen;
-            let mut s = layout.bank_comb_seed(gen as i64 + 1, 1);
-            comb_resample_openmc(bank, n, &mut s)
-        }
-    }
+    // `seed` is no longer drawn from: OpenMC's comb has its own seed
+    let _ = seed;
+    let layout = settings.seeding.layout(settings.seed, settings.n_particles);
+    let mut s = layout.bank_comb_seed(gen as i64 + 1, 1);
+    crate::rng::openmc_seeding::comb_resample_openmc(bank, n, &mut s)
 }
 
-fn resample(bank: &[Site], n: usize, seed: &mut u64) -> Vec<Site> {
-    // Uniform combing, as OpenMC's `synchronize_bank` (GitHub #460). ~~Each of
-    // the `n` sites was drawn independently with replacement~~ until
-    // 2026-09-30.
-    crate::physics::fission::comb_resample(bank, n, seed)
-}
 
 /// Mean and standard error of the mean (1σ) of the active-generation
 /// eigenvalues — [`raffles::estimators::mean_and_stderr`]. ~~Four identical

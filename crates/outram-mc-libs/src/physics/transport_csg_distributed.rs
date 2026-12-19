@@ -6,8 +6,10 @@
 //! independent of how histories are scheduled: history `i` of generation `g`
 //! runs on its own random stream, derived from `(settings.seed, g, i)` alone,
 //! and the generation is reduced **in history order** (productions summed,
-//! fission banks concatenated) before the bank is resampled on a separate
-//! sequential stream. This module is that driver taken apart at those seams,
+//! fission banks concatenated) before the bank is resampled (~~on a separate
+//! sequential stream~~ by OpenMC's `synchronize_bank` comb on its own seed,
+//! since 2026-12-19, when OpenMC's seeding became the only one; histories
+//! run on OpenMC's per-particle seeds). This module is that driver taken apart at those seams,
 //! so the histories of a generation can run in different processes or
 //! browser Web Workers, which share no memory:
 //!
@@ -37,8 +39,8 @@
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
 use super::{
-    bank_entropy, resample, sample_box_source, transport_history_vr, Site, SourceBox, GEN_STRIDE,
-    HIST_STRIDE,
+    bank_entropy, initial_source as csg_initial_source, resample, resample_for_generation,
+    transport_history_vr_urr, Site, SourceBox,
 };
 use crate::geometry::geometry::Geometry;
 use crate::geometry::position::{Direction, Position};
@@ -47,7 +49,6 @@ use crate::material::nuclide::Nuclide;
 use crate::physics::delta_tracking::Majorant;
 use crate::physics::keff::KeffSettings;
 use crate::physics::track_output::{Track, TrackEvent, TrackRecorder, TrackState};
-use crate::rng::lcg::future_seed;
 use raffles::estimators::mean_and_stderr;
 
 /// Cap on states kept per traced history (a history through a reflective,
@@ -442,10 +443,6 @@ pub fn transport_chunk(
         Some((g, m, j)) => (g, m.as_slice(), j.as_slice()),
         None => (geom, materials, majorants),
     };
-    let gen_base_seed = future_seed(
-        (chunk.generation as u64).wrapping_mul(GEN_STRIDE),
-        chunk.run_seed,
-    );
     let mut production = Vec::with_capacity(chunk.sites.len());
     let mut bank: Vec<Site> = Vec::new();
     let mut counts = ChunkCounts::default();
@@ -453,10 +450,26 @@ pub fn transport_chunk(
     let (mut batch, mut leak_batch) = (Vec::new(), Vec::new());
     for (k, s) in chunk.sites.iter().enumerate() {
         let hist_idx = chunk.first_index + k;
-        let mut seed = future_seed((hist_idx as u64).wrapping_mul(HIST_STRIDE), gen_base_seed);
+        // OpenMC's tracking and URR seeds for this history, as
+        // `run_keff_csg_par` gives it (the only seeding since 2026-12-19;
+        // ~~`future_seed(hist * HIST_STRIDE, future_seed(gen * GEN_STRIDE,
+        // seed))`~~ before). The generation size is `settings.n_particles`:
+        // every generation after the first is combed to exactly that, and
+        // the first is that size unless the box source gave up on a site.
+        let (mut seed, urr) = match settings.seeding.openmc_history_seeds(
+            chunk.run_seed,
+            settings.n_particles,
+            chunk.generation,
+            hist_idx,
+        ) {
+            Some(pair) => pair,
+            // `openmc_history_seeds` always returns `Some`; the `Option` is
+            // kept for the reviewed `transport_generation_par`.
+            None => panic!("OpenMcSeeding::openmc_history_seeds returned None"),
+        };
         let mut rec =
             (hist_idx < chunk.trace_first).then(|| TrackRecorder::new(1, MAX_TRACE_STATES));
-        let o = transport_history_vr(
+        let o = transport_history_vr_urr(
             s.to_site(),
             geom,
             materials,
@@ -476,6 +489,7 @@ pub fn transport_chunk(
             None,
             None,
             1.0,
+            Some(urr),
             &mut crate::physics::tracking_trace::no_trace,
         );
         production.push(o.production);
@@ -528,6 +542,9 @@ pub struct DistributedGeneration {
 #[derive(Clone)]
 pub struct DistributedPowerIteration {
     settings: KeffSettings,
+    /// OpenMC's comb (`run_keff_csg_par`'s) or `resample` on `src_seed`
+    /// (the delta-tracked driver's).
+    openmc_comb: bool,
     src_seed: u64,
     source: Vec<Site>,
     k_running: f64,
@@ -552,26 +569,40 @@ impl DistributedPowerIteration {
         settings: &KeffSettings,
     ) -> (Vec<SourceSite>, u64) {
         let mut seed = settings.seed;
-        let sites = sample_box_source(
-            geom,
-            materials,
-            nuclides,
-            source_box,
-            settings.n_particles,
-            &mut seed,
-        );
+        let sites = csg_initial_source(geom, materials, nuclides, source_box, settings, &mut seed);
         (sites.iter().map(SourceSite::from_site).collect(), seed)
     }
 
     /// Start from an initial source sampled by [`Self::initial_source`] and
-    /// the source stream's state after it.
+    /// the source stream's state after it. The bank is combed as
+    /// `run_keff_csg_par` combs it: OpenMC's `synchronize_bank` comb
+    /// (`resample_for_generation`, since 2026-12-19; ~~`resample` on the
+    /// source stream~~ before, which [`Self::from_initial_source_delta`]
+    /// keeps for the delta-tracked pebble driver).
     pub fn from_initial_source(
         settings: &KeffSettings,
         sites: &[SourceSite],
         src_seed: u64,
     ) -> Self {
+        Self::start(settings, sites, src_seed, true)
+    }
+
+    /// [`Self::from_initial_source`] for the delta-tracked power iteration
+    /// (`pebble_beds::keff_delta::distributed`), whose driver never read the
+    /// seeding setting and still resamples by `resample` on the source
+    /// stream started at `settings.seed`.
+    pub fn from_initial_source_delta(
+        settings: &KeffSettings,
+        sites: &[SourceSite],
+        src_seed: u64,
+    ) -> Self {
+        Self::start(settings, sites, src_seed, false)
+    }
+
+    fn start(settings: &KeffSettings, sites: &[SourceSite], src_seed: u64, openmc_comb: bool) -> Self {
         let n_gen = settings.n_inactive + settings.n_active;
         Self {
+            openmc_comb,
             settings: settings.clone(),
             src_seed,
             finished: n_gen == 0 || sites.is_empty(),
@@ -695,7 +726,11 @@ impl DistributedPowerIteration {
         {
             self.finished = true;
         } else {
-            self.source = resample(&next_bank, self.settings.n_particles, &mut self.src_seed);
+            self.source = if self.openmc_comb {
+                resample_for_generation(&self.settings, gen, &next_bank, self.settings.n_particles, &mut self.src_seed)
+            } else {
+                resample(&next_bank, self.settings.n_particles, &mut self.src_seed)
+            };
         }
         Ok(DistributedGeneration {
             index: gen,

@@ -209,15 +209,16 @@ pub struct FixedSourceSettings {
     /// so the attenuated tally never converges. That is why this field is here
     /// and not only on [`crate::physics::keff::KeffSettings`].
     pub variance_reduction: crate::physics::variance_reduction::VarianceReduction,
-    /// Where each history's random streams start. The default is the run's
-    /// single sequential stream. [`SeedingMode::OpenMc`] puts particle `p` of
+    /// Where each history's random streams start. ~~The default is the run's
+    /// single sequential stream.~~ **CHANGED 2026-12-19**: OpenMC's layout is
+    /// the only one. It puts particle `p` of
     /// batch `b` (OpenMC's `current_batch = b + 1`, `n_particles` per batch,
     /// one generation per batch) on OpenMC's `init_particle_seeds` layout: the
     /// source is sampled from `STREAM_SOURCE`, the transport (and the fission
     /// progeny, which continue the parent's stream as in OpenMC) from
     /// `STREAM_TRACKING`, the URR bands from `STREAM_URR_PTABLE`
     /// (gh:#1386, `initialize_history`, `src/simulation.cpp`).
-    pub seeding: crate::rng::openmc_seeding::SeedingMode,
+    pub seeding: crate::rng::openmc_seeding::OpenMcSeeding,
     /// Report-only log of each batch's tally bin sums (GitHub #506); `None`
     /// (the default) records nothing. Never read by transport.
     pub tally_batch_log: Option<crate::stats::correlated_sigma::TallyBatchLog>,
@@ -225,7 +226,7 @@ pub struct FixedSourceSettings {
 
 impl FixedSourceSettings {
     /// This run with `seeding` ([`FixedSourceSettings::seeding`]).
-    pub fn with_seeding(mut self, seeding: crate::rng::openmc_seeding::SeedingMode) -> Self {
+    pub fn with_seeding(mut self, seeding: crate::rng::openmc_seeding::OpenMcSeeding) -> Self {
         self.seeding = seeding;
         self
     }
@@ -402,19 +403,12 @@ pub fn run_fixed_source_traced(
     for b in 0..n_batches {
         let this_batch = base + usize::from(b < rem);
         for i in 0..this_batch {
-            // SeedingMode::OpenMc: this particle's three OpenMC streams.
-            let openmc = match settings.seeding {
-                crate::rng::openmc_seeding::SeedingMode::Outram => None,
-                crate::rng::openmc_seeding::SeedingMode::OpenMc { total_gen } => {
-                    let mut layout = crate::rng::openmc_seeding::OpenMcRunLayout::single_rank(
-                        settings.seed as i64,
-                        per_batch as i64,
-                        1,
-                    );
-                    layout.total_gen = total_gen;
-                    Some(layout.particle_seeds(b as i64 + 1, 1, i as i64 + 1))
-                }
-            };
+            // OpenMC seeding: this particle's three OpenMC streams.
+            let openmc = Some(settings.seeding.layout(settings.seed, per_batch).particle_seeds(
+                b as i64 + 1,
+                1,
+                i as i64 + 1,
+            ));
             let mut src_stream = openmc.map(|s| s[crate::rng::openmc_seeding::STREAM_SOURCE]);
             // The default keeps the one sequential stream, copied in and out.
             let urr_start = openmc.map(|s| s[crate::rng::openmc_seeding::STREAM_URR_PTABLE]);

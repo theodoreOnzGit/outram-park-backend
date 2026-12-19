@@ -9,7 +9,8 @@
 ## Methodology
 
 Particle-by-particle differential track comparison between OutramMC (`outram-mc-libs`,
-`SeedingMode::OpenMc`, `petir::rng::lcg`) and compiled OpenMC `v0.16.0` on the four
+`SeedingMode::OpenMc`, the default and only seeding since 2026-12-19 as
+`OpenMcSeeding`, `petir::rng::lcg`) and compiled OpenMC `v0.16.0` on the four
 benchmark cases from Outram Park arXiv Part II v3 (`arXiv:2609.15258v3`):
 
 1. **Godiva** (`HEU-MET-FAST-001`)

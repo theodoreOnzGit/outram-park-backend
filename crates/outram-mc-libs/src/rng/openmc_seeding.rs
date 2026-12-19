@@ -11,22 +11,27 @@
 //!
 //! # Which seeding runs by default
 //!
-//! **[`SeedingMode::Outram`] is the default and is unchanged**: one stream per
+//! ~~**`SeedingMode::Outram` is the default and is unchanged**: one stream per
 //! history, `future_seed(hist * HIST_STRIDE, future_seed(gen * GEN_STRIDE,
 //! seed))`. Reasons: the maintainer's 2026-08-06 decision (statistical
 //! correctness, not particle-for-particle parity; see this crate's AGENTS.md,
 //! "RNG goal"), and every recorded k-eff and bit-identity pin was measured with
 //! it, so flipping the default would re-pin all of them for no change of
-//! physics. [`SeedingMode::OpenMc`] is the named alternative, chosen with
+//! physics. `SeedingMode::OpenMc` is the named alternative, chosen with
 //! `KeffSettings::with_seeding`, for the one-history differential of #1386
-//! prio 2.
+//! prio 2.~~ **CHANGED 2026-12-19** (maintainer: "Settings default shld be
+//! openmc, we shouldn't need settings::openmc to run it. So delete that enum
+//! option, make it the default"): OpenMC's layout is the only one
+//! ([`OpenMcSeeding`]), in every driver that used to read the mode. It is the
+//! old `SeedingMode::OpenMc` bit for bit; every number measured on the old
+//! default moved and was re-pinned with its old value recorded.
 //!
-//! # What `SeedingMode::OpenMc` does and does not do
+//! # What the OpenMC layout does and does not do (written as `SeedingMode::OpenMc`)
 //!
 //! Every random stream of OpenMC's run has its OpenMC seed in this mode
 //! (extended 2026-11-11, gh:#1386 task 3):
 //!
-//! | OpenMC stream | what draws from it | in `SeedingMode::OpenMc` |
+//! | OpenMC stream | what draws from it | in the OpenMC layout |
 //! |---|---|---|
 //! | `STREAM_TRACKING` (0) | every transport draw of a history, **including the delayed-group draw** | the history's tracking seed; the delayed group is sampled from it (it used a separate jump-ahead sub-stream in `Outram` mode) |
 //! | `STREAM_SOURCE` (1) | `initialize_source`: the external source of generation 1 | [`OpenMcRunLayout::source_seed`] per source particle (`sample_box_source_openmc`) |
@@ -99,21 +104,19 @@ pub use petir::rng::lcg::{
     STREAM_TRACKING, STREAM_URR_PTABLE, STREAM_VOLUME,
 };
 
-/// How a CSG parallel run derives each history's random streams.
+/// OpenMC's per-particle seed layout, the only one (**CHANGED 2026-12-19**,
+/// maintainer: "Settings default shld be openmc ... delete that enum option,
+/// make it the default"). ~~`enum SeedingMode { Outram (default), OpenMc {
+/// total_gen } }`~~: the crate's own one-stream-per-history layout
+/// (`future_seed(hist * HIST_STRIDE, future_seed(gen * GEN_STRIDE, seed))`)
+/// is gone from every driver that read the mode, and each history starts
+/// from [`init_particle_seeds`] at its OpenMC transport seed, exactly as
+/// `SeedingMode::OpenMc` did (bit-identical to it).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum SeedingMode {
-    /// This crate's layout (the default): `future_seed(hist * HIST_STRIDE,
-    /// future_seed(gen * GEN_STRIDE, seed))`, one stream per history.
-    #[default]
-    Outram,
-    /// OpenMC's layout: stream 0 and the URR stream come from
-    /// [`init_particle_seeds`] at the history's transport seed, with the master
-    /// seed `KeffSettings::seed` and `total_gen` previously run generations.
-    OpenMc {
-        /// OpenMC `simulation::total_gen` (generations of earlier runs; 0 for
-        /// a fresh run).
-        total_gen: i64,
-    },
+pub struct OpenMcSeeding {
+    /// OpenMC `simulation::total_gen` (generations of earlier runs; 0 for a
+    /// fresh run, the default).
+    pub total_gen: i64,
 }
 
 /// The pieces of OpenMC's run state that fix a particle's seeds.
@@ -252,10 +255,12 @@ pub fn comb_resample_openmc<T: Copy>(bank: &[T], n: usize, seed: &mut u64) -> Ve
     out
 }
 
-impl SeedingMode {
+impl OpenMcSeeding {
     /// The `(tracking, URR)` start seeds of history `hist_idx` (0-based) of
-    /// generation `generation` (0-based) under [`SeedingMode::OpenMc`], else
-    /// `None`. `n_particles` is the generation's source size.
+    /// generation `generation` (0-based). `n_particles` is the generation's
+    /// source size. Always `Some` since 2026-12-19; it stays an `Option`
+    /// because the kovan-reviewed `transport_generation_par` matches on it
+    /// (closed to modification).
     pub(crate) fn openmc_history_seeds(
         &self,
         run_seed: u64,
@@ -263,16 +268,18 @@ impl SeedingMode {
         generation: usize,
         hist_idx: usize,
     ) -> Option<(u64, u64)> {
-        match *self {
-            SeedingMode::Outram => None,
-            SeedingMode::OpenMc { total_gen } => {
-                let mut layout =
-                    OpenMcRunLayout::single_rank(run_seed as i64, n_particles as i64, 1);
-                layout.total_gen = total_gen;
-                let s = layout.particle_seeds(generation as i64 + 1, 1, hist_idx as i64 + 1);
-                Some((s[STREAM_TRACKING], s[STREAM_URR_PTABLE]))
-            }
-        }
+        let mut layout = OpenMcRunLayout::single_rank(run_seed as i64, n_particles as i64, 1);
+        layout.total_gen = self.total_gen;
+        let s = layout.particle_seeds(generation as i64 + 1, 1, hist_idx as i64 + 1);
+        Some((s[STREAM_TRACKING], s[STREAM_URR_PTABLE]))
+    }
+
+    /// The single-rank OpenMC run layout of a run with master seed `seed` and
+    /// `n_particles` per generation, at this `total_gen`.
+    pub fn layout(&self, seed: u64, n_particles: usize) -> OpenMcRunLayout {
+        let mut layout = OpenMcRunLayout::single_rank(seed as i64, n_particles as i64, 1);
+        layout.total_gen = self.total_gen;
+        layout
     }
 }
 
@@ -280,18 +287,17 @@ impl SeedingMode {
 mod history_seed_tests {
     use super::*;
 
-    /// `SeedingMode::openmc_history_seeds` is exactly OpenMC's layout:
+    /// `OpenMcSeeding::openmc_history_seeds` is exactly OpenMC's layout:
     /// history `h` (0-based) of generation `g` (0-based) with `n` particles has
     /// the `STREAM_TRACKING` and `STREAM_URR_PTABLE` seeds of
     /// `init_particle_seeds((total_gen + g) * n + h + 1, master_seed)` (gh:#1386;
-    /// reached by every OpenMc-seeded driver). Pass criterion: bit identity.
-    /// `Outram` gives `None`.
+    /// reached by every driver). Pass criterion: bit identity.
     #[test]
     fn openmc_history_seeds_are_init_particle_seeds_of_the_transport_seed() {
-        assert_eq!(SeedingMode::Outram.openmc_history_seeds(7, 10, 0, 0), None);
         let n = 13usize;
         for total_gen in [0i64, 5] {
-            let mode = SeedingMode::OpenMc { total_gen };
+            let mode = OpenMcSeeding { total_gen };
+            assert_eq!(mode.layout(20261111, n).total_gen, total_gen);
             for g in 0..4usize {
                 for h in 0..n {
                     let id = (total_gen + g as i64) * n as i64 + h as i64 + 1;

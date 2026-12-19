@@ -56,8 +56,9 @@ at the run boundary. The transport loop opens no file.
    files read by the `mcpl` Python package.
 4. **Off by default, no random number drawn.** The same model through
    `step` (no extras), `step_scored` without and with recording, and
-   `step_par` without and with recording, in `SeedingMode::Outram` and
-   `SeedingMode::OpenMc`. Pass criterion: every generation's `k`, `k_mean`
+   `step_par` without and with recording, ~~in `SeedingMode::Outram` and
+   `SeedingMode::OpenMc`~~ (CHANGED 2026-12-19: OpenMC seeding only, the
+   Outram option is deleted). Pass criterion: every generation's `k`, `k_mean`
    and bank size bit-identical. Plus the existing pins
    `stats_move_fingerprints` and `delta_tracking_bit_identity`.
 

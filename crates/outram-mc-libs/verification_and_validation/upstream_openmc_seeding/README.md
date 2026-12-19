@@ -44,11 +44,17 @@ Toolchain: rustc 1.99.1, g++ 13.3 (-O2, -ffp-contract=off), 2026-11-11.
 | `compute_particle_id`, `compute_transport_seed` (shared bank, rank, `gen_per_batch`, `total_gen`, batch, generation) | 768 | 768 (100%) | 0 |
 | `init_particle_seeds == init_seed(id, k)` | 64 ids x 4 streams (driver), 2 masters (Rust) | all | 0 |
 
-Integration (`openmc_seeding_mode_is_named_pinned_and_not_the_default`): bare HEU
+~~Integration (`openmc_seeding_mode_is_named_pinned_and_not_the_default`): bare HEU
 sphere, `CpuMultiThread`, 400 histories x (3 + 6): the default and an explicit
 `SeedingMode::Outram` are bit-identical; `SeedingMode::OpenMc` differs from them,
 is reproducible and gives the same bits on 1 and 2 threads; its k agrees with the
-default within 4 sigma (same physics, different streams).
+default within 4 sigma (same physics, different streams).~~
+**CHANGED 2026-12-19** (maintainer: OpenMC seeding is the default, the
+`Outram` option deleted): the test is now
+`openmc_seeding_is_the_default_pinned_and_thread_independent`: the default
+equals naming `OpenMcSeeding { total_gen: 0 }`, is reproducible, and is the
+same at 1 and 2 threads. Wherever `SeedingMode::OpenMc` appears below, read
+`OpenMcSeeding`, the default.
 
 Command: `CARGO_BUILD_JOBS=1 CARGO_TARGET_DIR=/home/user/outram-park-backend/target cargo test --release -p outram-mc-libs --test openmc_seeding_vs_openmc_code_to_code` gives 6 passed.
 

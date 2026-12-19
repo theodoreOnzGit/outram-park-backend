@@ -20,9 +20,14 @@
 //! - the identity `init_particle_seeds == init_seed` per stream.
 //!
 //! Plus an integration run: a bare HEU sphere under `run_keff_csg` on the
-//! parallel backend in three arms: the default, explicit `SeedingMode::Outram`
+//! parallel backend. ~~Three arms: the default, explicit `SeedingMode::Outram`
 //! (must be bit-identical to the default), and `SeedingMode::OpenMc` (must
-//! differ, be reproducible, and not depend on the thread count).
+//! differ, be reproducible, and not depend on the thread count).~~
+//! **CHANGED 2026-12-19** (maintainer: "Settings default shld be openmc ...
+//! delete that enum option, make it the default"): OpenMC's seeding is the
+//! only one, so the run checks that the default equals naming
+//! `OpenMcSeeding { total_gen: 0 }`, is reproducible, and does not depend on
+//! the thread count.
 //!
 //! **Pass criterion:** bit identity of every integer and `f64` bit pattern, no
 //! tolerance. **Prediction (written before the run):** all bit-identical, since
@@ -44,10 +49,9 @@ use outram_mc_libs::physics::keff::{ComputeType, KeffResult, KeffSettings};
 use outram_mc_libs::physics::transport_csg::{run_keff_csg, SourceBox};
 use outram_mc_libs::rng::lcg::{init_seed, prn};
 use outram_mc_libs::rng::openmc_seeding::{
-    init_particle_seeds, OpenMcRunLayout, SeedingMode, DEFAULT_STRIDE, N_STREAMS,
+    init_particle_seeds, OpenMcRunLayout, OpenMcSeeding, DEFAULT_STRIDE, N_STREAMS,
     STREAM_TRACKING, STREAM_URR_PTABLE,
 };
-use petir::mathf::RealMath;
 
 const REFERENCE: &str =
     include_str!("../verification_and_validation/upstream_openmc_seeding/reference.txt");
@@ -221,7 +225,7 @@ fn run(settings: &KeffSettings) -> KeffResult {
     run_keff_csg(&geom, &mats, &nucs, src, settings, None)
 }
 
-fn base(threads: usize, seeding: Option<SeedingMode>) -> KeffSettings {
+fn base(threads: usize, seeding: Option<OpenMcSeeding>) -> KeffSettings {
     let s = KeffSettings {
         n_particles: 400,
         n_inactive: 3,
@@ -241,29 +245,23 @@ fn bits(r: &KeffResult) -> Vec<u64> {
     r.k_by_generation.iter().map(|k| k.to_bits()).collect()
 }
 
-/// Integration: the default is `SeedingMode::Outram` and bit-identical to
-/// naming it; `SeedingMode::OpenMc` is a different, reproducible,
-/// thread-count-independent run of the same physics.
+/// Integration: the default seeding is OpenMC's (`OpenMcSeeding { total_gen:
+/// 0 }`) and bit-identical to naming it; the run is reproducible and does not
+/// depend on the thread count. (~~the default is `SeedingMode::Outram` ...;
+/// `SeedingMode::OpenMc` is a different run~~, CHANGED 2026-12-19: the
+/// `Outram` option is deleted, and with it the z < 4 comparison of the two.)
 #[test]
-fn openmc_seeding_mode_is_named_pinned_and_not_the_default() {
-    assert_eq!(KeffSettings::default().seeding, SeedingMode::Outram);
+fn openmc_seeding_is_the_default_pinned_and_thread_independent() {
+    assert_eq!(KeffSettings::default().seeding, OpenMcSeeding { total_gen: 0 });
     let default = run(&base(2, None));
-    let outram = run(&base(2, Some(SeedingMode::Outram)));
-    assert_eq!(bits(&default), bits(&outram), "naming the default changed bits");
-
-    let mode = SeedingMode::OpenMc { total_gen: 0 };
+    let mode = OpenMcSeeding { total_gen: 0 };
     let a = run(&base(2, Some(mode)));
     let b = run(&base(2, Some(mode)));
     let one = run(&base(1, Some(mode)));
-    assert_eq!(bits(&a), bits(&b), "OpenMc seeding is not reproducible");
-    assert_eq!(bits(&a), bits(&one), "OpenMc seeding depends on the thread count");
-    assert_ne!(bits(&a), bits(&default), "OpenMc seeding did not reach the histories");
-    println!(
-        "default k = {:.5} +/- {:.5}; OpenMc seeding k = {:.5} +/- {:.5}",
-        default.k_mean, default.k_std, a.k_mean, a.k_std
-    );
-    let z = (a.k_mean - default.k_mean) / (default.k_std.r_powi(2) + a.k_std.r_powi(2)).sqrt();
-    assert!(z.abs() < 4.0, "same physics, different streams: {z:.2} sigma");
+    assert_eq!(bits(&default), bits(&a), "naming the default changed bits");
+    assert_eq!(bits(&a), bits(&b), "OpenMC seeding is not reproducible");
+    assert_eq!(bits(&a), bits(&one), "OpenMC seeding depends on the thread count");
+    println!("default (OpenMC seeding) k = {:.5} +/- {:.5}", a.k_mean, a.k_std);
 }
 
 // ---------------------------------------------------------------------------
@@ -355,19 +353,19 @@ fn source_stream_seed_is_init_seed_of_the_source_id() {
     }
 }
 
-/// **Sequential driver and power iteration under `SeedingMode::OpenMc`**
+/// **Sequential driver and power iteration under OpenMC seeding** (~~`SeedingMode::OpenMc`~~, the default since 2026-12-19)
 /// (extended 2026-11-11, gh:#1386 task 3). Under OpenMC's layout every history
 /// has its own tracking and URR seeds, the first-generation source comes from
 /// per-particle `STREAM_SOURCE` seeds and the next source from
 /// `synchronize_bank`'s comb on its own seed, so nothing depends on how the
 /// histories are scheduled: the SCALAR driver (`CpuSingleThread`) and the
 /// parallel driver must give the same `k` in every generation, bit for bit
-/// (the default mode cannot: its sequential driver shares one stream across a
-/// generation). The default sequential run must stay bit-identical to
-/// itself with the mode named.
+/// (~~the default mode cannot: its sequential driver shares one stream across a
+/// generation~~; CHANGED 2026-12-19, that Outram mode is deleted). The default
+/// sequential run must be bit-identical to the one with the seeding named.
 #[test]
 fn openmc_seeding_makes_sequential_and_parallel_drivers_agree() {
-    let mode = SeedingMode::OpenMc { total_gen: 0 };
+    let mode = OpenMcSeeding { total_gen: 0 };
     let par = run(&base(2, Some(mode)));
     let mut seq_settings = base(1, Some(mode));
     seq_settings.compute = ComputeType::CpuSingleThread;
@@ -383,12 +381,8 @@ fn openmc_seeding_makes_sequential_and_parallel_drivers_agree() {
     );
     assert_eq!(bits(&par), bits(&seq), "sequential and parallel drivers differ under OpenMc seeding");
 
-    // The default sequential driver is untouched by naming the default.
+    // The default sequential driver is the named OpenMC seeding.
     let mut a = base(1, None);
     a.compute = ComputeType::CpuSingleThread;
-    let mut b = base(1, Some(SeedingMode::Outram));
-    b.compute = ComputeType::CpuSingleThread;
-    assert_eq!(bits(&run(&a)), bits(&run(&b)));
-    // and OpenMc seeding really reached it
-    assert_ne!(bits(&run(&a)), bits(&seq));
+    assert_eq!(bits(&run(&a)), bits(&seq));
 }

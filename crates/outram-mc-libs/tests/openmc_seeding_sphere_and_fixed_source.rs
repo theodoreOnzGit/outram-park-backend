@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 OUTRAM PARK contributors.
 
-//! **`SeedingMode::OpenMc` in the `physics::keff` sphere drivers and in
+//! **OpenMC seeding (~~`SeedingMode::OpenMc`~~, the only seeding since
+//! 2026-12-19) in the `physics::keff` sphere drivers and in
 //! `FixedSource`** (gh:#1386, #1444; test added 2026-11-11).
 //!
 //! # Methodology
 //!
 //! 1. *Seed layout, sphere drivers:* `PowerIteration::new` under
-//!    `SeedingMode::OpenMc` must sample source particle `i` on stream
+//!    OpenMC seeding must sample source particle `i` on stream
 //!    `STREAM_SOURCE` of `petir::rng::lcg::init_particle_seeds(i + 1, seed)`
 //!    (OpenMC `8f79d9d0`, checked against the compiled OpenMC by
 //!    `openmc_seeding_vs_openmc_code_to_code.rs`). The expected site is
@@ -51,7 +52,7 @@ use outram_mc_libs::physics::track_output::TrackRecorder;
 use outram_mc_libs::rng::distributions::{isotropic_direction, watt};
 use outram_mc_libs::rng::lcg::prn;
 use outram_mc_libs::rng::openmc_seeding::{
-    init_particle_seeds, SeedingMode, DEFAULT_STRIDE, STREAM_SOURCE,
+    init_particle_seeds, OpenMcSeeding, DEFAULT_STRIDE, STREAM_SOURCE,
 };
 use petir::mathf::RealMath;
 
@@ -86,7 +87,7 @@ fn settings(compute: ComputeType) -> KeffSettings {
         compute,
         ..KeffSettings::default()
     }
-    .with_seeding(SeedingMode::OpenMc { total_gen: 0 })
+    .with_seeding(OpenMcSeeding { total_gen: 0 })
 }
 
 /// Sphere drivers, seed layout (methodology item 1).
@@ -110,11 +111,12 @@ fn sphere_source_sits_on_openmc_source_stream_seeds() {
         );
     }
     println!("sphere source: {}/{} bit-identical", got.len(), got.len());
-    // the Outram default is a different layout
+    // the default IS this layout (2026-12-19: ~~the Outram default is a
+    // different layout~~, the `Outram` option is deleted)
     let mut d = s.clone();
-    d.seeding = SeedingMode::Outram;
+    d.seeding = OpenMcSeeding::default();
     let d = PowerIteration::new(R, &d);
-    assert_ne!(d.source_positions()[0].x.to_bits(), got[0].x.to_bits());
+    assert_eq!(d.source_positions()[0].x.to_bits(), got[0].x.to_bits());
 }
 
 /// Sphere drivers, serial vs parallel (methodology item 3).
@@ -139,11 +141,12 @@ fn sphere_serial_and_parallel_drivers_are_bit_identical_under_openmc_seeding() {
         );
         assert_eq!(bits(&seq), bits(&par), "serial and {n}-thread sphere drivers differ");
     }
-    // OpenMc seeding really changed the run
+    // the default settings run exactly this (2026-12-19: ~~OpenMc seeding
+    // really changed the run~~, OpenMC's seeding is the default and only one)
     let mut d = settings(ComputeType::CpuSingleThread);
-    d.seeding = SeedingMode::Outram;
+    d.seeding = OpenMcSeeding::default();
     let def = run_keff_cpu_single(R, &mat, &nucs, &d);
-    assert_ne!(bits(&seq), bits(&def));
+    assert_eq!(bits(&seq), bits(&def));
 }
 
 /// FixedSource seed layout (methodology item 2).
@@ -174,8 +177,7 @@ fn fixed_source_samples_on_openmc_source_stream_seeds() {
         n_batches: 2,
         seed: SEED,
         ..Default::default()
-    }
-    .with_seeding(SeedingMode::OpenMc { total_gen: 0 });
+    };
     let mut rec = TrackRecorder::new(100, 100);
     run_fixed_source_traced(&geom, &[], &[], &src, &st, None, Some(&mut rec), None, None);
     assert_eq!(rec.tracks.len(), 6);

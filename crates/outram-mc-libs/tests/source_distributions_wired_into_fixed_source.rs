@@ -32,9 +32,11 @@
 //! strengths `[1, 1]`, bias `[3, 1]`) has weights `[2/3, 2]`; the weighted mean path
 //! is `0.5 * 12 + 0.5 * 8 = 10` exactly, `Var(w L) = 112 - 100 = 12`.
 //!
-//! The runs use `SeedingMode::OpenMc` (a separate source stream per particle, as
-//! OpenMC does): the default Outram mode repeats one source site in a void, filed
-//! as gh:#1493 and not changed here.
+//! The runs use OpenMC seeding (~~`SeedingMode::OpenMc`~~, the default since 2026-12-19) (a separate source stream per particle, as
+//! OpenMC does). ~~The default Outram mode repeats one source site in a void,
+//! filed as gh:#1493 and not changed here.~~ CHANGED 2026-12-19: the Outram
+//! mode is deleted and OpenMC seeding is the only one, so gh:#1493 no longer
+//! arises; the explicit `with_seeding` names the default.
 //!
 //! Pass criterion: every sampled / tallied mean within 5 sigma of the analytic value
 //! (sigma from the analytic variance and N, fixed above, not tuned). Existing sources
@@ -69,7 +71,7 @@ use outram_mc_libs::physics::fixed_source::{
 use outram_mc_libs::prelude::{
     AngleKind, Distribution, EnergyKind, IndependentSource, SpatialDistribution, SpatialKind,
 };
-use outram_mc_libs::rng::openmc_seeding::SeedingMode;
+use outram_mc_libs::rng::openmc_seeding::OpenMcSeeding;
 use outram_mc_libs::source::angle::{IsotropicAngle, MonodirectionalAngle};
 use outram_mc_libs::source::energy::{EnergyDist, Monoenergetic};
 use outram_mc_libs::source::spatial::{PointSource, SpatialDist};
@@ -221,7 +223,7 @@ fn fixed_source_run_reproduces_path_and_energy_split() {
         &[],
         &[],
         &src,
-        &FixedSourceSettings { n_particles: n, n_batches: 10, seed: 13_880_002, ..Default::default() }.with_seeding(SeedingMode::OpenMc { total_gen: 0 }),
+        &FixedSourceSettings { n_particles: n, n_batches: 10, seed: 13_880_002, ..Default::default() }.with_seeding(OpenMcSeeding { total_gen: 0 }),
         Some(&mut total),
     );
     assert_eq!(res.total_histories, n);
@@ -241,7 +243,7 @@ fn fixed_source_run_reproduces_path_and_energy_split() {
         &[],
         &[],
         &src,
-        &FixedSourceSettings { n_particles: n, n_batches: 10, seed: 13_880_003, ..Default::default() }.with_seeding(SeedingMode::OpenMc { total_gen: 0 }),
+        &FixedSourceSettings { n_particles: n, n_batches: 10, seed: 13_880_003, ..Default::default() }.with_seeding(OpenMcSeeding { total_gen: 0 }),
         Some(&mut split),
     );
     let (lo, hi) = (split.bins[0].sum, split.bins[1].sum);
@@ -275,7 +277,7 @@ fn biased_point_cloud_weights_reach_the_tally() {
         &[],
         &[],
         &FixedSource::Independent(Arc::new(src)),
-        &FixedSourceSettings { n_particles: n, n_batches: 10, seed: 13_880_004, ..Default::default() }.with_seeding(SeedingMode::OpenMc { total_gen: 0 }),
+        &FixedSourceSettings { n_particles: n, n_batches: 10, seed: 13_880_004, ..Default::default() }.with_seeding(OpenMcSeeding { total_gen: 0 }),
         Some(&mut t),
     );
     let mean = t.bins[0].mean_realized();

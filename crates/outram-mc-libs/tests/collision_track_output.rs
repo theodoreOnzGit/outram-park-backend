@@ -10,8 +10,9 @@
 //!   both in universe 77; CORE-tier U-235/U-238/H-1/O-16) is run by
 //!   `CsgPowerIteration` four ways: `step` (no extras), `step_scored` with an
 //!   empty `ExtraScoring`, `step_scored` recording collision tracks, and
-//!   `step_par` recording them, in the default seeding and in
-//!   `SeedingMode::OpenMc`. Pass criterion: every generation's `k`, `k_mean`
+//!   `step_par` recording them, ~~in the default seeding and in
+//!   `SeedingMode::OpenMc`~~ in OpenMC's seeding (the only one since
+//!   2026-12-19). Pass criterion: every generation's `k`, `k_mean`
 //!   and bank size **bit-identical** to the run without recording.
 //! - **What is recorded.** The bank holds active generations only, is capped
 //!   at `max_collisions`, carries the model's ids (cells 22/33, materials
@@ -49,7 +50,6 @@ use outram_mc_libs::physics::keff::KeffSettings;
 use outram_mc_libs::physics::transport_csg::{
     CsgGenerationReport, CsgPowerIteration, ExtraScoring, SourceBox,
 };
-use outram_mc_libs::rng::openmc_seeding::SeedingMode;
 use outram_mc_libs::source::mcpl;
 
 const R_CORE: f64 = 7.0;
@@ -94,7 +94,7 @@ fn model() -> (Geometry, Vec<Material>, Vec<Nuclide>) {
     (geom, mats, nucs)
 }
 
-fn settings(seeding: SeedingMode) -> KeffSettings {
+fn settings() -> KeffSettings {
     KeffSettings {
         n_particles: 300,
         n_inactive: 2,
@@ -103,7 +103,6 @@ fn settings(seeding: SeedingMode) -> KeffSettings {
         seed: 1392,
         ..KeffSettings::default()
     }
-    .with_seeding(seeding)
 }
 
 fn src() -> SourceBox {
@@ -123,12 +122,11 @@ enum Route {
 /// One run: per-generation `(k bits, k_mean bits, bank size)` and, when
 /// recording, the bank's records.
 fn run(
-    seeding: SeedingMode,
     route: Route,
     record: Option<CollisionTrackConfig>,
 ) -> (Vec<(u64, Option<(u64, u64)>, usize)>, Vec<CollisionTrackSite>) {
     let (geom, mats, nucs) = model();
-    let mut it = CsgPowerIteration::new(&geom, &mats, &nucs, src(), &settings(seeding));
+    let mut it = CsgPowerIteration::new(&geom, &mats, &nucs, src(), &settings());
     let mut extra = match record {
         Some(c) => ExtraScoring::new().with_collision_track(c),
         None => ExtraScoring::new(),
@@ -164,31 +162,29 @@ fn all() -> CollisionTrackConfig {
 #[test]
 fn collision_tracks_change_no_history_bit_for_bit() {
     assert!(ExtraScoring::new().collision_track().is_none(), "off by default");
-    for seeding in [SeedingMode::Outram, SeedingMode::OpenMc { total_gen: 0 }] {
-        let (base, _) = run(seeding, Route::Step, None);
-        let (scored, _) = run(seeding, Route::Scored, None);
-        let (rec, sites) = run(seeding, Route::Scored, Some(all()));
-        assert_eq!(base, scored);
-        assert_eq!(base, rec, "recording collision tracks changed the run");
-        assert!(sites.len() > 1000, "only {} records", sites.len());
+    // One seeding since 2026-12-19 (OpenMC's); ~~the default `Outram` arm~~
+    // went with it.
+    let (base, _) = run(Route::Step, None);
+    let (scored, _) = run(Route::Scored, None);
+    let (rec, sites) = run(Route::Scored, Some(all()));
+    assert_eq!(base, scored);
+    assert_eq!(base, rec, "recording collision tracks changed the run");
+    assert!(sites.len() > 1000, "only {} records", sites.len());
 
-        let (par0, _) = run(seeding, Route::Par, None);
-        let (par1, par_sites) = run(seeding, Route::Par, Some(all()));
-        assert_eq!(par0, par1, "recording changed the parallel run");
-        if seeding != SeedingMode::Outram {
-            // Under OpenMC seeding the sequential and parallel routes run the
-            // same histories, so they must record the same collisions.
-            assert_eq!(base, par0);
-            assert_eq!(sites, par_sites, "parallel chunks recorded differently");
-        }
-        println!("{seeding:?}: {} generations, {} records", base.len(), sites.len());
-    }
+    let (par0, _) = run(Route::Par, None);
+    let (par1, par_sites) = run(Route::Par, Some(all()));
+    assert_eq!(par0, par1, "recording changed the parallel run");
+    // Under OpenMC seeding the sequential and parallel routes run the same
+    // histories, so they must record the same collisions.
+    assert_eq!(base, par0);
+    assert_eq!(sites, par_sites, "parallel chunks recorded differently");
+    println!("{} generations, {} records", base.len(), sites.len());
 }
 
 /// **What is recorded is what upstream records.**
 #[test]
 fn records_carry_upstreams_fields() {
-    let (_, sites) = run(SeedingMode::Outram, Route::Scored, Some(all()));
+    let (_, sites) = run(Route::Scored, Some(all()));
     let pdg = |z: i32, a: i32| 1_000_000_000 + 10_000 * z + 10 * a;
     let mut mts = std::collections::BTreeMap::new();
     for s in &sites {
@@ -222,7 +218,7 @@ fn records_carry_upstreams_fields() {
     }
     .with_reactions(&["(n,fission)"])
     .unwrap();
-    let (_, few) = run(SeedingMode::Outram, Route::Scored, Some(only));
+    let (_, few) = run(Route::Scored, Some(only));
     assert_eq!(few.len(), 50);
     assert!(few.iter().all(|s| s.event_mt == 18 && s.cell_id == 22 && s.nuclide_id == pdg(92, 235)));
     // The same records, in the same order, as the unfiltered run's matching ones.
@@ -251,7 +247,7 @@ fn the_bank_writes_hdf5_and_mcpl_and_reads_back() {
     for mcpl_write in [false, true] {
         let cfg = CollisionTrackConfig { max_collisions: 200, mcpl_write, ..CollisionTrackConfig::default() };
         let (geom, mats, nucs) = model();
-        let mut it = CsgPowerIteration::new(&geom, &mats, &nucs, src(), &settings(SeedingMode::Outram));
+        let mut it = CsgPowerIteration::new(&geom, &mats, &nucs, src(), &settings());
         let mut extra = ExtraScoring::new().with_collision_track(cfg);
         let n_gen = 6;
         let mut files = Vec::new();

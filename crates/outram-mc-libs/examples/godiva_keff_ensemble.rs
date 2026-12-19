@@ -148,7 +148,9 @@
 //!
 //! **Re-measured 2026-11-11 under the OpenMC-faithful collision kernels as the
 //! transport DEFAULT (gh:#1444; `ScatterKernels::OpenMc`, was legacy).**
-//! 64 seeds, 5000 × [40 + 120], same settings, `SeedingMode::Outram`:
+//! 64 seeds, 5000 × [40 + 120], same settings, `SeedingMode::Outram`
+//! (deleted 2026-12-19; OpenMC seeding is now the only one, so a re-run moves
+//! every per-seed value and this record is of the old seeding):
 //! **mean +4 pcm, sd 170, sem ±21** (`chi2/dof 1.00`, no outlier seed).
 //! Old record `−6 ± 5` (1024 seeds, legacy kernels): **Δ = +10 pcm, 0.46 σ
 //! combined (σ = 22)**, so no resolved shift from the kernel switch; cause

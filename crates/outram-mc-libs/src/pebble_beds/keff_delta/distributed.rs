@@ -11,7 +11,9 @@
 //! the same `comb_resample`, `k_running = max(k_gen, 1e-6)`). So:
 //!
 //! - the **coordinator** is that `DistributedPowerIteration`, unchanged,
-//!   started with [`initial_source`]'s sites and stream;
+//!   started with [`initial_source`]'s sites and stream (through
+//!   `from_initial_source_delta` since 2026-12-19, when the CSG coordinator
+//!   moved to OpenMC's comb and this driver kept its own);
 //! - the **worker** is [`transport_chunk`]: the chunk's histories through
 //!   this module's own `transport_history`, the same call the parallel
 //!   driver makes.
@@ -45,7 +47,7 @@ fn from_wire(s: &SourceSite) -> Site {
 /// The first generation's source, sampled as [`super::run_keff_delta_par_in`]
 /// samples it (on the source stream, which starts at `settings.seed`), and
 /// that stream's state after it: what
-/// `DistributedPowerIteration::from_initial_source` starts from.
+/// `DistributedPowerIteration::from_initial_source_delta` starts from.
 pub fn initial_source<Q: MaterialQuery>(
     domain: DeltaDomain,
     materials: &[Material],
@@ -143,7 +145,7 @@ mod tests {
         let bits = |v: &[f64]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
         for n_chunks in [1, 3, 7] {
             let (sites, seed) = initial_source(domain, &mats, &nucs, &query, &settings);
-            let mut it = DistributedPowerIteration::from_initial_source(&settings, &sites, seed);
+            let mut it = DistributedPowerIteration::from_initial_source_delta(&settings, &sites, seed);
             while !it.finished() {
                 let mut results: Vec<ChunkResult> = it
                     .chunks(n_chunks, 0)
