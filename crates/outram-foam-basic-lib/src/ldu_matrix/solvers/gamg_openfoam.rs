@@ -97,6 +97,26 @@ pub enum GamgError {
     NoCoarseLevels,
     /// The face weights do not match the faces.
     WeightCount { faces: usize, weights: usize },
+    /// The faces are not in upper-triangular order (`owner < neighbour`,
+    /// owners non-decreasing), which upstream's `lduAddressing` guarantees
+    /// and the `GaussSeidel` smoother's `ownerStartAddr` loop needs.
+    NotUpperTriangular,
+    /// The matrix carries coupled slots (cyclic or AMI) beyond the mesh's
+    /// internal faces: upstream treats them as interfaces, which this port
+    /// does not carry.
+    CoupledFaces { matrix_faces: usize, internal_faces: usize },
+}
+
+impl GamgError {
+    /// A one-line reason, for callers that report it as a refusal.
+    pub fn reason(&self) -> &'static str {
+        match self {
+            GamgError::NoCoarseLevels => "GAMG: no coarse level (matrix too small to agglomerate)",
+            GamgError::WeightCount { .. } => "GAMG: face weights do not match the faces",
+            GamgError::NotUpperTriangular => "GAMG: faces not in upper-triangular order",
+            GamgError::CoupledFaces { .. } => "GAMG: cyclic/AMI coupled faces (interfaces not ported)",
+        }
+    }
 }
 
 /// One agglomeration level: how the cells and faces of the level above map
@@ -290,6 +310,10 @@ impl GamgAgglomeration {
     pub fn pair(n_cells: usize, owner: &[usize], neighbour: &[usize], weights: &[f64]) -> Result<Self, GamgError> {
         if weights.len() != owner.len() {
             return Err(GamgError::WeightCount { faces: owner.len(), weights: weights.len() });
+        }
+        let upper_triangular = owner.iter().zip(neighbour).all(|(o, n)| o < n) && owner.windows(2).all(|w| w[0] <= w[1]);
+        if !upper_triangular {
+            return Err(GamgError::NotUpperTriangular);
         }
         let n_coarsest = (n_cells / 2).min(N_CELLS_IN_COARSEST_LEVEL).max(1);
         let mut levels: Vec<GamgLevel> = Vec::new();
@@ -540,6 +564,103 @@ mod tests {
         assert_eq!(two.map(|a| a.levels[0].n_coarse_cells).ok(), Some(1));
         let r = GamgAgglomeration::pair(2, &[0], &[1], &[]);
         assert_eq!(r.err(), Some(GamgError::WeightCount { faces: 1, weights: 0 }));
+    }
+
+    /// −∇²φ = 1 on [0,1] with φ(0)=φ(1)=0, exact φ = x(1−x)/2 (carried over
+    /// from the retired approximate `gamg`, 2026-12-19). On a uniform 1-D
+    /// mesh every faceAreaPair weight is equal, so unit weights stand in.
+    fn poisson_1d(n: usize) -> (LduMatrix, Vec<f64>, Vec<f64>) {
+        let h = 1.0 / (n + 1) as f64;
+        let owner: Vec<usize> = (0..n - 1).collect();
+        let neighbour: Vec<usize> = (1..n).collect();
+        let mut m = LduMatrix::new(n, owner, neighbour);
+        let c = 1.0 / (h * h);
+        m.diag = vec![2.0 * c; n];
+        m.upper = vec![-c; n - 1];
+        m.lower = vec![-c; n - 1];
+        (m, vec![1.0; n], vec![1.0; n - 1])
+    }
+
+    fn agglomerate(m: &LduMatrix, w: &[f64]) -> GamgAgglomeration {
+        match GamgAgglomeration::pair(m.n_cells, &m.owner, &m.neighbour, w) {
+            Ok(a) => a,
+            Err(e) => panic!("agglomeration failed: {e:?}"),
+        }
+    }
+
+    /// The 1-D Poisson solution to 1e-3 of the exact one (old `gamg` test).
+    #[test]
+    fn gamg_openfoam_solves_1d_poisson() {
+        let n = 200;
+        let h = 1.0 / (n + 1) as f64;
+        let (m, b, w) = poisson_1d(n);
+        let mut x = vec![0.0; n];
+        let (_, fin, _) = gamg_openfoam(&m, &agglomerate(&m, &w), &b, &mut x, 1e-9, 0.0, 100);
+        assert!(fin < 1e-9, "not converged: {fin}");
+        for (i, xi) in x.iter().enumerate() {
+            let xc = (i + 1) as f64 * h;
+            assert!((xi - xc * (1.0 - xc) / 2.0).abs() < 1e-3, "cell {i}");
+        }
+    }
+
+    /// Converges on 250 and 2000 cells.
+    ///
+    /// **Finding, 2026-12-19:** the retired `gamg` test asserted near
+    /// mesh-independence here (8x the cells within 1.5x the cycles + 2). This
+    /// port, upstream's default GAMG (unsmoothed pairwise aggregation, no
+    /// pre-smoothing), does not meet it. Measured at tolerance 1e-8: **27
+    /// cycles (4 levels) at 250 cells, 66 (7 levels) at 2000**. The criterion
+    /// was a claim about the retired algorithm and was not moved to make this
+    /// pass. It is dropped, and the "near mesh-independent" claims are
+    /// corrected. The contrast the old test drew with PCG cannot be made in
+    /// 1-D either: DIC factorises a tridiagonal matrix exactly, so PCG takes 1
+    /// iteration at both sizes. The 27 and 66 have not been checked against an
+    /// upstream run of the same matrix.
+    #[test]
+    fn gamg_openfoam_converges_under_refinement() {
+        let (m1, b1, w1) = poisson_1d(250);
+        let (m2, b2, w2) = poisson_1d(2000);
+        let (mut x1, mut x2) = (vec![0.0; 250], vec![0.0; 2000]);
+        let (_, f1, i1) = gamg_openfoam(&m1, &agglomerate(&m1, &w1), &b1, &mut x1, 1e-8, 0.0, 200);
+        let (_, f2, i2) = gamg_openfoam(&m2, &agglomerate(&m2, &w2), &b2, &mut x2, 1e-8, 0.0, 200);
+        assert!(f1 < 1e-8 && f2 < 1e-8, "not converged: {f1}, {f2}");
+        assert!(i1 < 200 && i2 < 200, "hit maxIter: {i1}, {i2}");
+    }
+
+    /// From a converged field the solve does no cycle (upstream checks
+    /// convergence before the first V-cycle).
+    #[test]
+    fn gamg_openfoam_warm_start_returns_immediately() {
+        let (m, b, w) = poisson_1d(200);
+        let agg = agglomerate(&m, &w);
+        let mut x = vec![0.0; 200];
+        let _ = gamg_openfoam(&m, &agg, &b, &mut x, 1e-8, 0.0, 100);
+        let (_, fin, it) = gamg_openfoam(&m, &agg, &b, &mut x, 1e-8, 0.0, 100);
+        assert_eq!(it, 0);
+        assert!(fin < 1e-8);
+    }
+
+    /// A 3-cell matrix agglomerates to one coarse cell, which the coarsest
+    /// PCG solves; the answer is A^-1 b = (1.5, 2, 1.5) (old `gamg` test).
+    #[test]
+    fn gamg_openfoam_handles_tiny_matrix() {
+        let mut m = LduMatrix::new(3, vec![0, 1], vec![1, 2]);
+        m.diag = vec![2.0, 2.0, 2.0];
+        m.upper = vec![-1.0, -1.0];
+        m.lower = vec![-1.0, -1.0];
+        let b = vec![1.0, 1.0, 1.0];
+        let mut x = vec![0.0; 3];
+        let (_, fin, _) = gamg_openfoam(&m, &agglomerate(&m, &[1.0, 1.0]), &b, &mut x, 1e-10, 0.0, 50);
+        assert!(fin < 1e-10);
+        assert!((x[0] - 1.5).abs() < 1e-9 && (x[1] - 2.0).abs() < 1e-9 && (x[2] - 1.5).abs() < 1e-9, "{x:?}");
+    }
+
+    /// Faces out of upper-triangular order are refused.
+    #[test]
+    fn faces_out_of_order_are_refused() {
+        let r = GamgAgglomeration::pair(3, &[1, 0], &[2, 1], &[1.0, 1.0]);
+        assert_eq!(r.err(), Some(GamgError::NotUpperTriangular));
+        assert_eq!(GamgError::NotUpperTriangular.reason(), "GAMG: faces not in upper-triangular order");
     }
 
     /// The faceAreaPair weight of an axis-aligned unit face is |(1,1.01,1.02)

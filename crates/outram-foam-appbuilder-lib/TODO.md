@@ -188,6 +188,8 @@ Fixes, in order of bang-for-buck:
   with the warm start: per-solve PCG iters 272 → ~40, total CG iters 3.26M →
   0.50M (**6.6×**), cavity test ~24 s → ~12 s, solution unchanged
   (Ghia RMS 0.0113).
+- [x] **GAMG — replaced 2026-12-19 (gh:#2148)** by the v2506 port
+  `gamg_openfoam`; the entry below describes the deleted module.
 - [x] **GAMG (algebraic multigrid) — implemented.** `outram-foam-basic-lib`
   `ldu_matrix::gamg` + `FvMatrix::solve_gamg{,_with_guess}`; selectable in
   pimpleFoam via `PressureSolver::Gamg`. Serial port of `GAMGSolver` +

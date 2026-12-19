@@ -27,7 +27,7 @@ use alloc::sync::Arc;
 
 use super::ldu_matrix::LduMatrix;
 use super::solvers::conjugate_gradient::conjugate_gradient;
-use super::solvers::gamg::gamg;
+use super::solvers::gamg_openfoam::{face_area_pair_weights, gamg_openfoam, GamgAgglomeration, GamgError};
 use super::solvers::gauss_seidel::gauss_seidel;
 use super::solvers::krylov_solve::{krylov_solve, KrylovMethod, KrylovOptions};
 use crate::fields::boundary::bc::PatchField;
@@ -202,33 +202,48 @@ impl FvMatrix {
         (field, perf)
     }
 
-    /// Solve the system with GAMG (algebraic multigrid), cold-started from
-    /// `x = 0`.
+    /// Solve the system with GAMG, cold-started from `x = 0`.
     ///
-    /// GAMG requires a symmetric SPD matrix (`upper == lower`) — the pressure
-    /// Poisson case. It is near mesh-independent (a handful of V-cycles), unlike
-    /// PCG whose iteration count grows with the mesh, so it is the better choice
-    /// for the pressure solve on fine grids. As with PCG, prefer
+    /// **CHANGED 2026-12-19** (gh:#2148): this is v2506 `GAMG`
+    /// ([`gamg_openfoam`](crate::ldu_matrix::solvers::gamg_openfoam())) with
+    /// `faceAreaPair` agglomeration from this matrix's mesh, the
+    /// `GaussSeidel` smoother and every other control at its default,
+    /// `relTol 0`. It replaced an approximate algebraic multigrid
+    /// (algebraic-pair agglomeration, dense-LU coarsest level, L2 residual).
+    /// The residual is now normalised as `lduMatrix::solver` does, so
+    /// `settings.tolerance` means what it means for
+    /// [`solve_cg`](Self::solve_cg). ~~It is near mesh-independent~~: the
+    /// port is not (`gamg_openfoam_converges_under_refinement`).
+    ///
+    /// Requires a symmetric matrix (`upper == lower`), the pressure Poisson
+    /// case, on internal faces only. As with PCG, prefer
     /// [`solve_gamg_with_guess`](Self::solve_gamg_with_guess) in a transient
     /// loop to warm-start from the previous time step's field.
+    ///
+    /// # Errors
+    /// [`GamgError::CoupledFaces`] when the matrix carries cyclic or AMI
+    /// slots (upstream interfaces, not ported);
+    /// [`GamgError::NotUpperTriangular`] or [`GamgError::NoCoarseLevels`] from
+    /// the agglomeration.
     pub fn solve_gamg(
         &self,
         name: impl Into<String>,
         settings: SolverSettings,
-    ) -> (VolScalarField, SolverPerformance) {
+    ) -> Result<(VolScalarField, SolverPerformance), GamgError> {
         self.solve_gamg_inner(name, None, settings)
     }
 
     /// Solve with GAMG, **warm-started** from `initial` (typically the previous
-    /// time step's field). See [`gamg`](crate::ldu_matrix::solvers::gamg()) for the
-    /// multigrid algorithm and [`solve_gamg`](Self::solve_gamg) for the cold
-    /// variant.
+    /// time step's field). See [`solve_gamg`](Self::solve_gamg).
+    ///
+    /// # Errors
+    /// As [`solve_gamg`](Self::solve_gamg).
     pub fn solve_gamg_with_guess(
         &self,
         name: impl Into<String>,
         initial: &VolScalarField,
         settings: SolverSettings,
-    ) -> (VolScalarField, SolverPerformance) {
+    ) -> Result<(VolScalarField, SolverPerformance), GamgError> {
         self.solve_gamg_inner(name, Some(initial.internal.as_slice()), settings)
     }
 
@@ -237,9 +252,25 @@ impl FvMatrix {
         name: impl Into<String>,
         x0: Option<&[f64]>,
         settings: SolverSettings,
-    ) -> (VolScalarField, SolverPerformance) {
+    ) -> Result<(VolScalarField, SolverPerformance), GamgError> {
+        let nf = self.mesh.n_internal_faces;
+        if self.ldu.n_internal_faces != nf {
+            return Err(GamgError::CoupledFaces { matrix_faces: self.ldu.n_internal_faces, internal_faces: nf });
+        }
+        let mag_sf: Vec<f64> = self.mesh.face_area_vectors[..nf].iter().map(|s| s.mag()).collect();
+        let weights = face_area_pair_weights(&self.mesh.face_area_vectors[..nf], &mag_sf);
+        let agg = match GamgAgglomeration::pair(self.ldu.n_cells, &self.ldu.owner, &self.ldu.neighbour, &weights) {
+            Ok(a) => a,
+            Err(e) => return Err(e),
+        };
         let b: Vec<f64> = self.source.iter().copied().collect();
-        let (x, perf) = gamg(&self.ldu, &b, x0, &settings);
+        let mut x = match x0 {
+            Some(g) => g.to_vec(),
+            None => vec![0.0_f64; self.ldu.n_cells],
+        };
+        let (_, final_residual, n_iterations) =
+            gamg_openfoam(&self.ldu, &agg, &b, &mut x, settings.tolerance, 0.0, settings.max_iter);
+        let perf = SolverPerformance { n_iterations, final_residual, converged: final_residual < settings.tolerance };
 
         let boundary = self
             .mesh
@@ -248,7 +279,7 @@ impl FvMatrix {
             .map(|p| PatchField::zero_gradient(p.size))
             .collect();
         let field = VolScalarField::new(name, self.mesh.clone(), Field::new(x), boundary);
-        (field, perf)
+        Ok((field, perf))
     }
 
     // ── Asymmetric Krylov solves (convection-bearing matrices) ─────────────
@@ -638,5 +669,51 @@ mod tests {
         assert_relative_eq!(mat.ldu.diag[1], 1.0);
         assert_relative_eq!(mat.ldu.upper[0], -1.0);
         assert_relative_eq!(mat.ldu.lower[0], -1.0);
+    }
+
+    /// `solve_gamg` (v2506 GAMG, gh:#2148) on a 64-cell line with one fixed
+    /// end agrees with PCG to the solver tolerance, cold and warm, and refuses
+    /// a matrix with cyclic slots.
+    #[test]
+    fn solve_gamg_matches_pcg_and_refuses_coupled_faces() {
+        use crate::test_support::{line_mesh, LineEnd};
+        let n = 64;
+        let mesh = line_mesh(n, LineEnd::wall("left"), LineEnd::wall("right"), 1.0);
+        let mut m = FvMatrix::new(mesh.clone());
+        for f in 0..n - 1 {
+            m.ldu.upper[f] = 1.0;
+            m.ldu.lower[f] = 1.0;
+            m.ldu.diag[f] -= 1.0;
+            m.ldu.diag[f + 1] -= 1.0;
+        }
+        m.ldu.diag[0] -= 2.0; // fixed value 0 on the left face
+        for (c, s) in m.source.iter_mut().enumerate() {
+            *s = -1.0 - (c % 5) as f64;
+        }
+        let settings = SolverSettings { tolerance: 1e-12, max_iter: 1000 };
+        let (p_cg, _) = m.solve_cg("p", settings);
+        let (p_gamg, perf) = match m.solve_gamg("p", settings) {
+            Ok(r) => r,
+            Err(e) => panic!("GAMG refused a plain line: {e:?}"),
+        };
+        assert!(perf.converged && perf.n_iterations > 0, "{perf:?}");
+        let scale = p_cg.internal.iter().fold(0.0_f64, |a, v| a.max(v.abs()));
+        for (a, b) in p_cg.internal.iter().zip(p_gamg.internal.iter()) {
+            assert!((a - b).abs() < 1e-8 * scale, "{a} vs {b}");
+        }
+        let warm = match m.solve_gamg_with_guess("p", &p_gamg, settings) {
+            Ok((_, perf)) => perf,
+            Err(e) => panic!("{e:?}"),
+        };
+        assert_eq!(warm.n_iterations, 0);
+
+        let ring = Arc::new(FvMesh::periodic_1d(8, 1.0, 1.0));
+        let c = FvMatrix::new(ring.clone());
+        match c.solve_gamg("p", settings) {
+            Err(GamgError::CoupledFaces { matrix_faces, internal_faces }) => {
+                assert!(matrix_faces > internal_faces);
+            }
+            other => panic!("expected CoupledFaces, got {:?}", other.map(|(_, p)| p)),
+        }
     }
 }

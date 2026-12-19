@@ -58,7 +58,6 @@ pub use fv_vector_matrix::FvVectorMatrix;
 pub use ldu_matrix::LduMatrix;
 pub use parallel::{HybridLdu, LduTopology};
 pub use solvers::{conjugate_gradient, pcg_openfoam, pcg_openfoam_rel};
-pub use solvers::gamg;
 pub use solvers::{face_area_pair_weights, gamg_openfoam, GamgAgglomeration, GamgError, GamgLevel};
 pub use solvers::gauss_seidel;
 pub use solvers::gauss_seidel_upstream;

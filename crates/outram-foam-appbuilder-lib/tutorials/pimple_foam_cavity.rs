@@ -114,7 +114,8 @@ use petir::mathf::RealMath;
 use outram_foam_appbuilder_lib::io::field_reader::read_vol_vector_field;
 use outram_foam_appbuilder_lib::io::poly_mesh::read_poly_mesh;
 use outram_foam_appbuilder_lib::cases::lid_driven_cavity as cavity;
-use outram_foam_appbuilder_lib::solvers::pimple_foam::{PimpleFoam, PressureSolver};
+use outram_foam_appbuilder_lib::io::fv_solution::LinearSolverType;
+use outram_foam_appbuilder_lib::solvers::pimple_foam::PimpleFoam;
 use outram_foam_basic_lib::prelude::Vector3;
 use std::path::Path;
 
@@ -532,39 +533,43 @@ fn ghia_centreline_error_fine(solver: &PimpleFoam) -> (f64, f64) {
 /// Pressure-solver comparison on the 41×41 cavity: PCG vs GAMG.
 ///
 /// Runs the identical Ghia Re=100 case (ν = 1e-3, 6000 steps to t = 12 s) twice,
-/// switching only `PimpleFoam::pressure_solver`, and checks that GAMG reproduces
+/// switching only the p solver (~~`PimpleFoam::pressure_solver`~~
+/// **CHANGED 2026-12-19**: `solution.solvers` p/pFinal, which is what the ESI
+/// `step` reads), and checks that GAMG reproduces
 /// the PCG solution. Both must hit the same centreline error — the pressure
 /// solver changes *how fast* `A·p = b` is solved each corrector, not the
 /// converged field. Wall-clock for each run is printed (`--nocapture`).
 ///
-/// Captured run (release, Linux x86-64):
+/// Re-measured 2026-12-19 (release, Linux x86-64), after the approximate
+/// `gamg` was replaced by the v2506 port `gamg_openfoam` (gh:#2148):
 ///
 /// ```text
-/// PCG  : wall = 12.4 s, Ghia max|err| = 0.0194, RMS = 0.0113
-/// GAMG : wall = 42.8 s, Ghia max|err| = 0.0194, RMS = 0.0113
-/// max |U_pcg − U_gamg| / U_lid = 2.58e-9
+/// PCG  : wall = 14.7 s, Ghia max|err| = 0.0179, RMS = 0.0096
+/// GAMG : wall = 14.6 s, Ghia max|err| = 0.0179, RMS = 0.0096
+/// max |U_pcg − U_gamg| / U_lid = 4.16e-10
 /// ```
 ///
-/// **GAMG is bit-for-bit equivalent but slower *on this mesh*.** Two reasons,
-/// both about scale, not correctness:
-///   1. 1681 cells is small — DIC-PCG already converges in ~40 cheap iterations
-///      per corrector, below the crossover where multigrid's mesh-independence
-///      pays off (typically 10⁴–10⁵+ cells).
-///   2. The hierarchy is rebuilt on every one of the 12 000 pressure solves
-///      (the free `gamg` function does not cache agglomeration). Caching the
-///      agglomeration across time steps would remove most of the GAMG overhead.
+/// Predicted before the run: the same converged field, with a difference at
+/// solver tolerance. It held. The wall times are now equal.
 ///
-/// GAMG's value — a V-cycle count that stays flat as the mesh is refined — is
-/// verified directly in `gamg::tests::gamg_cycle_count_is_mesh_independent`.
-/// PCG remains the better default for the cavity; GAMG is the right choice once
-/// a structured-mesh generator lets us run much finer grids (see TODO.md).
+/// The record before, with the deleted module:
+/// ~~PCG 12.4 s, GAMG 42.8 s, Ghia max|err| 0.0194, RMS 0.0113, max
+/// |ΔU|/U_lid 2.58e-9.~~ The Ghia numbers moved earlier, when `run` moved to
+/// the ESI step (`f28bd8771`). The study had silently run PCG twice from then
+/// until this fix, because the ESI step did not read `pressure_solver`. It
+/// now refuses `PressureSolver::Gamg`.
+///
+/// ~~GAMG's value — a V-cycle count that stays flat as the mesh is refined —
+/// is verified directly in `gamg::tests::gamg_cycle_count_is_mesh_independent`.~~
+/// The port is not mesh-independent on a 1-D line (27 → 66 cycles for 8× the
+/// cells, `gamg_openfoam_converges_under_refinement`). PCG stays the cavity
+/// default.
 #[test]
 fn cavity_pressure_solver_comparison_fine_mesh() {
     use std::time::Instant;
 
     // PCG run.
     let mut pcg = build_cavity_solver_fine(1e-3, 12.0, 2e-3);
-    pcg.pressure_solver = PressureSolver::Pcg;
     let t0 = Instant::now();
     pcg.run().expect("PCG run failed");
     let pcg_secs = t0.elapsed().as_secs_f64();
@@ -572,7 +577,15 @@ fn cavity_pressure_solver_comparison_fine_mesh() {
 
     // GAMG run.
     let mut gamg = build_cavity_solver_fine(1e-3, 12.0, 2e-3);
-    gamg.pressure_solver = PressureSolver::Gamg;
+    // the ESI step takes the p solver from fvSolution (`pressure_solver`
+    // is the legacy step's switch): GAMG/GaussSeidel at the PCG entries'
+    // tolerance, relTol and maxIter
+    for key in ["p", "pFinal"] {
+        let mut entry = gamg.solution.solvers[key].clone();
+        entry.solver = LinearSolverType::Gamg;
+        entry.smoother = Some("GaussSeidel".into());
+        gamg.solution.solvers.insert(key.into(), entry);
+    }
     let t0 = Instant::now();
     gamg.run().expect("GAMG run failed");
     let gamg_secs = t0.elapsed().as_secs_f64();

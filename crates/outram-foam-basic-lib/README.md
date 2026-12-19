@@ -219,10 +219,9 @@ reference implementation the other backends are verified against.
 | `ldu_matrix` | `gauss_seidel_upstream` | Fixed-sweep Gauss-Seidel in `GaussSeidelSmoother::smooth` arithmetic (`psii /= diag`, `bPrime` accumulation); ~~`gauss_seidel` multiplies by `1/diag` and differs from upstream by ~3e-13 after 30 sweeps (gh:#1362 row 3)~~ **CHANGED 2026-12-18:** `gauss_seidel` is now upstream's smoothSolver + GaussSeidel too (12000/12000, residuals bit-identical) |
 | `ldu_matrix` | `gauss_seidel`, `conjugate_gradient` | Iterative LDU solvers (no external BLAS). CG is **DIC-preconditioned** (`Foam::DICPreconditioner`) and accepts an optional initial guess (`x0`) for warm starts |
 | `ldu_matrix` | `pcg_openfoam`, `sym_gauss_seidel` | `PCG` + `DICPreconditioner` loop of ESI v2506 (`PCG.C`: `normFactor`, `do { } while (++iter < max && !(res < tol))`) and `smoothSolver` + `symGaussSeidelSmoother` (forward sweep distributing into `bPrime`, backward sweep reusing it; initial residual `source - Amul(psi)`, later ones `lduMatrix::residual`). Bit-identical to the real pimpleFoam's solves on the cavity, 400/400 initial residuals (gh:#1363, `outram-foam-appbuilder-lib` `tests/upstream_cavity_esi_pimple.rs`) |
-| `ldu_matrix` | `gamg` | Algebraic multigrid (`Foam::GAMGSolver` + `algebraicPairGAMGAgglomeration`) for symmetric systems; near mesh-independent V-cycle count. **CORRECTED 2026-12-19:** modelled on upstream, not a line-for-line port. It uses a dense-LU coarsest level, pre-smoothing and an L2 stopping test; `gamg_openfoam` is the faithful port |
 | `ldu_matrix` | `gamg_openfoam`, `GamgAgglomeration`, `GamgLevel`, `GamgError`, `face_area_pair_weights` | v2506 `GAMG` line for line, for a symmetric matrix in serial: `faceAreaPair` agglomeration (`pairGAMGAgglomerate.C`, `GAMGAgglomerateLduAddressing.C`), `agglomerateMatrix`, `GAMGSolverSolve.C`/`GAMGSolverScale.C` at the default controls, the `GaussSeidel` smoother, and PCG/DIC on the coarsest level. Bit-identical to v2506 `pimpleFoam` on the pipe O-grid (gh:#2148, `outram-foam-appbuilder-lib` `tests/upstream_pipe_esi_pimple.rs`) |
 | `ldu_matrix` | `FvMatrix::solve_cg`, `FvMatrix::solve_cg_with_guess` | Cold- and warm-started PCG for the symmetric pressure system |
-| `ldu_matrix` | `FvMatrix::solve_gamg`, `FvMatrix::solve_gamg_with_guess` | Cold- and warm-started GAMG for the symmetric pressure system |
+| `ldu_matrix` | `FvMatrix::solve_gamg`, `FvMatrix::solve_gamg_with_guess` | Cold- and warm-started GAMG for the symmetric pressure system. **CHANGED 2026-12-19:** they run `gamg_openfoam` (the approximate `gamg` is deleted), with `faceAreaPair` weights from the matrix's mesh. They return `Result` and refuse cyclic/AMI slots |
 | `ldu_matrix` | `SolverSettings`, `SolverPerformance` | Tolerance / iteration control and convergence reporting |
 | `ldu_matrix` | `krylov_solve`, `KrylovMethod`, `KrylovOptions`, `PreconditionerKind` | Bridge from `SolverSettings`/`SolverPerformance` onto the `krylov` module's BiCGStab/GMRES kernels; method and preconditioner selected by `Copy` enum (no trait objects) |
 | `ldu_matrix` | `FvMatrix::solve_bicgstab{,_with_guess}`, `FvMatrix::solve_gmres{,_with_guess}`, `FvMatrix::solve_krylov` | Preconditioned Krylov solve for the **asymmetric** (convection-bearing) scalar system — the analogue of `Foam::PBiCGStab` + `DILU`, where PCG/GAMG do not apply. Measured V&V in `tests/krylov_convection_diffusion.rs` |
@@ -434,7 +433,7 @@ current source; nothing here is aspirational. See also the
 ### Linear solvers
 
 - **Krylov / multigrid solvers assume symmetric positive-definite systems.**
-  `conjugate_gradient` (DIC-preconditioned) and `gamg` target the symmetric
+  `conjugate_gradient` (DIC-preconditioned) and ~~`gamg`~~ `gamg_openfoam` target the symmetric
   pressure system. ~~Asymmetric systems fall back to `gauss_seidel`; there is no
   BiCGStab/GMRES.~~ **CORRECTED 2026-11-27** — asymmetric systems have
   `krylov::bicgstab`, `krylov::gmres` and `ldu_matrix::pbicgstab_dilu`
@@ -561,8 +560,15 @@ alone) and ~40 near steady state (DIC + warm start) — **6.6× fewer total CG
 iterations** (3.26M → 0.50M) and the cavity test roughly halved in wall time,
 with the solution field bit-for-bit unchanged (Ghia RMS 0.0113).
 
-**GAMG (algebraic multigrid) — implemented; mesh-independent but not a win at
-small sizes.** [`gamg`](src/ldu_matrix/solvers/gamg.rs) is a serial port of
+**CHANGED 2026-12-19 (gh:#2148):** the module this paragraph describes is
+deleted. `FvMatrix::solve_gamg*` now run `gamg_openfoam`, v2506 `GAMG` line for
+line. Re-measured on the same 41×41 cavity study, selected through `solvers`
+p/pFinal: PCG 14.7 s, GAMG 14.6 s, the same Ghia error (max 0.0179, RMS
+0.0096), and the fields 4.16e-10 apart. The port is not mesh-independent on a
+1-D line (27 → 66 cycles for 8× the cells). Historical text follows.
+
+~~**GAMG (algebraic multigrid) — implemented; mesh-independent but not a win at
+small sizes.**~~ [`gamg`](src/ldu_matrix/solvers/gamg.rs) is a serial port of
 OpenFOAM's `GAMGSolver` with `algebraicPairGAMGAgglomeration`: pairwise
 agglomeration on the matrix coefficients (`|upper|`), Galerkin coarse operators
 (`Pᵀ A P`), a recursive correction-scheme V-cycle with Gauss-Seidel pre/post
@@ -636,6 +642,12 @@ cargo test -p outram-foam-basic-lib --test matrix_bench --release -- --nocapture
 
 ### Unreleased
 
+- **Replaced GAMG (2026-12-19, gh:#2148).** The approximate `ldu_matrix::gamg`
+  is deleted. `gamg_openfoam` is v2506 `GAMG` line for line, bit-identical to
+  v2506 `pimpleFoam` on the pipe. `FvMatrix::solve_gamg{,_with_guess}` run it
+  and now return `Result<_, GamgError>`. The entry below describes the deleted
+  module, whose "mesh-independent" claim does not carry over (1-D line: 27 →
+  66 cycles for 8× the cells).
 - **Added GAMG (algebraic multigrid) solver** (`ldu_matrix::gamg`,
   `FvMatrix::solve_gamg{,_with_guess}`). Serial port of `Foam::GAMGSolver` +
   `algebraicPairGAMGAgglomeration`: pairwise agglomeration, Galerkin coarse

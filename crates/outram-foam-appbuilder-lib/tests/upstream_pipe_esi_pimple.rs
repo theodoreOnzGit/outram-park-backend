@@ -33,7 +33,7 @@ use outram_foam_appbuilder_lib::io::fv_schemes::{DdtScheme, DivScheme, FvSchemes
 use outram_foam_appbuilder_lib::io::fv_solution::{FvSolution, LinearSolverConfig, LinearSolverType};
 use outram_foam_appbuilder_lib::io::poly_mesh::read_poly_mesh;
 use outram_foam_appbuilder_lib::solvers::pimple_foam::esi::{esi_flux_of, PSolver};
-use outram_foam_appbuilder_lib::solvers::pimple_foam::PimpleFoam;
+use outram_foam_appbuilder_lib::solvers::pimple_foam::{PimpleFoam, PressureSolver};
 use outram_foam_basic_lib::prelude::{SolverSettings, VolScalarField};
 use outram_foam_mesh::block_primitives::PipeOGrid;
 use std::collections::BTreeMap;
@@ -333,6 +333,10 @@ fn gamg_with_an_unported_smoother_is_refused() {
         other => panic!("expected UnsupportedScheme, got {other:?}"),
     }
     assert!(s.u.internal.iter().map(|v| v.x).eq(u0.iter().copied()));
+    // the legacy `pressure_solver` switch is refused, not ignored
+    let mut g = build_variant(1, DivScheme::GaussUpwind, Variant::Plain);
+    g.pressure_solver = PressureSolver::Gamg;
+    assert!(matches!(g.step(), Err(AppBuilderError::UnsupportedScheme { .. })));
     let d = build_variant(1, DivScheme::GaussUpwind, Variant::Plain);
     assert!(matches!(d.p_solver(false), Ok(PSolver::Pcg { .. })));
     assert!(matches!(d.p_solver(true), Ok(PSolver::Pcg { .. })));

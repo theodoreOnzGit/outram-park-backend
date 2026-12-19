@@ -66,7 +66,12 @@ the first step is 1; recorded in `reference/ref_cavity_p.txt.gz`):
 (PCG's residual is not monotone; the matrix is a pure-Neumann Poisson problem with the
 reference cell, which is why Gauss-Seidel barely moves it in 30 sweeps.)
 
-**GAMG: recorded, not compared.** The port's `gamg` is an algebraic pairwise agglomeration
+**GAMG: recorded, not compared.** **CHANGED 2026-12-19** (gh:#2148): `gamg` is
+deleted, and `gamg_openfoam` is the `faceAreaPair` port this paragraph asks for. It is
+bit-identical to v2506 inside `pimpleFoam` on the pipe. It has **not** been run against
+the history recorded above; **Not re-checked**, since that needs this matrix's mesh for
+the agglomeration weights. The rest of the paragraph describes the deleted module. The
+port's `gamg` was an algebraic pairwise agglomeration
 on `|upper|` with a symmetric V-cycle (2 pre and 2 post Gauss-Seidel sweeps, dense LU on
 the coarsest level) and a 2-norm relative residual; upstream's default is `faceAreaPair`
 agglomeration (mesh face areas), `nPreSweeps 0`, `nPostSweeps 2`, `nFinestSweeps 2`,

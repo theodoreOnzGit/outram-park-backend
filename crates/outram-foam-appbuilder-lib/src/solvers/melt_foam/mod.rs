@@ -485,7 +485,16 @@ impl MeltFoam {
                 p_eqn.set_reference(0, 0.0);
                 let (mut p_new, _) = match self.pressure_solver {
                     PressureSolver::Pcg => p_eqn.solve_cg_with_guess("p", &self.p, p_settings),
-                    PressureSolver::Gamg => p_eqn.solve_gamg_with_guess("p", &self.p, p_settings),
+                    PressureSolver::Gamg => match p_eqn.solve_gamg_with_guess("p", &self.p, p_settings) {
+                        Ok(r) => r,
+                        Err(e) => {
+                            return Err(AppBuilderError::UnsupportedScheme {
+                                family: "MeltFoam pressure_solver",
+                                scheme: String::from("GAMG"),
+                                reason: e.reason(),
+                            })
+                        }
+                    },
                 };
                 correct_bcs(&mut p_new, &p_bcs);
                 self.p = p_new;

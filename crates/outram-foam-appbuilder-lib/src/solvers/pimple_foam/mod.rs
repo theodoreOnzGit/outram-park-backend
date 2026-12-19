@@ -336,14 +336,24 @@ fn add_fixed_pressure_boundary_flux(
 ///
 /// - [`Pcg`](PressureSolver::Pcg) — DIC-preconditioned conjugate gradient.
 ///   Iteration count grows with the mesh (∝ √κ), but each iteration is cheap.
-/// - [`Gamg`](PressureSolver::Gamg) — algebraic multigrid. Near
-///   mesh-independent (a few V-cycles); the better choice on fine meshes.
+/// - [`Gamg`](PressureSolver::Gamg) — v2506 `GAMG` (`faceAreaPair`,
+///   `GaussSeidel`, `relTol 0`; **CHANGED 2026-12-19**, gh:#2148: it
+///   replaced an approximate multigrid). ~~Near mesh-independent (a few
+///   V-cycles); the better choice on fine meshes.~~ Not mesh-independent
+///   on a 1-D line (27 → 66 V-cycles for 8× the cells,
+///   `gamg_openfoam_converges_under_refinement`). Refused (an error from the
+///   step) on a mesh with cyclic or AMI couplings.
+///
+/// **Read only by [`PimpleFoam::step_legacy`]** (2026-12-19). The ESI
+/// [`PimpleFoam::step`] takes the p solver from `solution.solvers["p"]` and
+/// `["pFinal"]` ([`PimpleFoam::p_solver`]) and refuses `Gamg` here, which it
+/// would otherwise ignore.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum PressureSolver {
     /// DIC-preconditioned conjugate gradient (`FvMatrix::solve_cg_with_guess`).
     #[default]
     Pcg,
-    /// Algebraic multigrid (`FvMatrix::solve_gamg_with_guess`).
+    /// v2506 GAMG (`FvMatrix::solve_gamg_with_guess`).
     Gamg,
 }
 
@@ -968,7 +978,16 @@ impl PimpleFoam {
                     }
                     let (mut p_new, _) = match self.pressure_solver {
                         PressureSolver::Pcg => p_eqn.solve_cg_with_guess("p", &self.p, p_settings),
-                        PressureSolver::Gamg => p_eqn.solve_gamg_with_guess("p", &self.p, p_settings),
+                        PressureSolver::Gamg => match p_eqn.solve_gamg_with_guess("p", &self.p, p_settings) {
+                        Ok(r) => r,
+                        Err(e) => {
+                            return Err(AppBuilderError::UnsupportedScheme {
+                                family: "PimpleFoam pressure_solver",
+                                scheme: String::from("GAMG"),
+                                reason: e.reason(),
+                            })
+                        }
+                    },
                     };
                     correct_bcs(&mut p_new, &p_bcs);
                     self.p = p_new;

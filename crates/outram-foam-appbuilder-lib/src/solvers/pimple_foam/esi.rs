@@ -111,7 +111,7 @@
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
-use super::{PimpleFoam, SolveRecord};
+use super::{PimpleFoam, PressureSolver, SolveRecord};
 use crate::error::AppBuilderError;
 use crate::io::fv_schemes::{DdtScheme, DivScheme, GradScheme, LaplacianScheme};
 use crate::io::fv_solution::LinearSolverType;
@@ -582,6 +582,11 @@ impl PimpleFoam {
             Some(cfg) => (cfg.tolerance, cfg.rel_tol, cfg.max_iter),
             None => return Err(unsupported("missing UFinal entry in fvSolution.solvers")),
         };
+        // `pressure_solver` is the legacy step's switch; this step reads the
+        // fvSolution entries, so a GAMG request there would be ignored
+        if self.pressure_solver == PressureSolver::Gamg {
+            return Err(unsupported("pressure_solver Gamg: the ESI step reads solvers p/pFinal, name GAMG there"));
+        }
         let p_final_solver = match self.p_solver(true) {
             Ok(ps) => ps,
             Err(e) => return Err(e),

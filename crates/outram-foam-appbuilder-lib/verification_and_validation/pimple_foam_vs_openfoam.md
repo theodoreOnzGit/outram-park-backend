@@ -433,9 +433,11 @@ re-measured numbers are in its documentation.
   - `GAMGSolver::solve`, `Vcycle` and `scale`, at the default controls;
   - the `GaussSeidel` smoother;
   - PCG/DIC on the coarsest level.
-- **The older `gamg` is unchanged.** It is a different multigrid (dense-LU
+- ~~**The older `gamg` is unchanged.** It is a different multigrid (dense-LU
   coarsest level, pre-smoothing, L2 test), and its callers keep their
-  numbers.
+  numbers.~~ **CHANGED 2026-12-19** (maintainer: "Delete the old GAMG and
+  replace with this"): the older `gamg` is deleted. `FvMatrix::solve_gamg*`
+  (`PressureSolver::Gamg`) now runs this port.
 - **`PimpleFoam::p_solver` chooses the p solver for both solves.**
   - A `GAMG` entry with `smoother GaussSeidel` runs the port.
   - A `GAMG` entry with another smoother is refused.

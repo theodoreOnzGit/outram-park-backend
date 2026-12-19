@@ -3128,10 +3128,10 @@ settings of the stage drivers, not file edits.
 
 ## The `p_rgh` linear-solver decision (GAMG): found, then decided
 
-`outram_foam_basic_lib::ldu_matrix::solvers::gamg` (used by `FvMatrix::solve_gamg_with_guess`) is **not a translation of OpenFOAM's `GAMGSolver`**. Its own doc comment says "algebraic" pair agglomeration with face weights `|upper|`
+~~`outram_foam_basic_lib::ldu_matrix::solvers::gamg` (used by `FvMatrix::solve_gamg_with_guess`) is **not a translation of OpenFOAM's `GAMGSolver`**.~~ **CHANGED 2026-12-19** (gh:#2148): that module is deleted. `gamg_openfoam` is the faithful port, with `faceAreaPair` and the `GaussSeidel` smoother only, and `FvMatrix::solve_gamg_with_guess` now runs it. It does not port this case's `DIC` smoother or interfaces, so the decision below stands. The rest of this paragraph describes the deleted module. Its own doc comment says "algebraic" pair agglomeration with face weights `|upper|`
 (OpenFOAM's `faceAreaPair` weights by the face-area magnitude), a symmetric V-cycle with 2 Gauss-Seidel pre- AND 2 post-sweeps (OpenFOAM: `nPreSweeps 0`, `nPostSweeps 2`, `nFinestSweeps 2`, the `DIC` smoother of this case,
 with `scaleCorrection`), a dense-LU coarsest solve (OpenFOAM: `directSolveCoarsest false`, a PCG/DIC coarsest-level correction), and the plain `||r||_2/||b||_2` stopping rule (OpenFOAM: the `xRef`-shifted `normFactor` of `lduMatrix::solver`).
-It converges to a tolerance but through different iterates, so even at the shipped tolerance it would not reproduce upstream's iterates; the faithful port (agglomeration addressing, interfaces, the `DIC` smoother, `scaleCorrection`, `coarsestLevelCorr`) is a module of its own.
+It converges to a tolerance but through different iterates, so even at the shipped tolerance it would not reproduce upstream's iterates; the faithful port (agglomeration addressing, interfaces, the `DIC` smoother, `scaleCorrection`, `coarsestLevelCorr`) is a module of its own (2026-12-19: `gamg_openfoam` has all of these except interfaces and the `DIC` smoother).
 **Decision:** the stage runs `p_rgh` with the already-gated `PCG`/`DIC` (`pcg_dic`, round 17) as an EXPLICIT, NAMED deviation: `GamgPolicy::SubstitutePcgDic` (the default of the stage drivers; `GamgPolicy::Refuse` refuses `GAMG` by name as before).
 The substitution keeps `tolerance` and `relTol` of the case entry and is reported by the stage result (`deviations`). A GAMG-port issue is filed.
 
