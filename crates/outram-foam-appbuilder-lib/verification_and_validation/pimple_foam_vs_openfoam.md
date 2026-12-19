@@ -212,3 +212,55 @@ did not have, not round-off; it is why the default changed.
 Non-orthogonal meshes (the cavity is orthogonal, so `nNonOrth` and the
 corrected Laplacian are untested here), nOuterCorrectors > 1, turbulence
 closures other than laminar, other patch types.
+
+# ESI v2506 `pimpleFoam`, open channel with upwind (gh:#2148 step A, gh:#1162; added 2026-12-19)
+
+Research, education and V&V only.
+
+## Method
+- **Case:** `pimple_foam_esi_gh2148/channel/`.
+  - 1 x 0.1 x 0.01 m channel, 50 x 20 x 1 cells.
+  - Inlet: `fixedValue` U (0.1 0 0), `zeroGradient` p.
+  - Outlet: `zeroGradient` U, `fixedValue` p = 0.
+  - Walls: `noSlip`.
+  - nu = 0.01.
+- **Schemes:** Euler; `Gauss upwind` for `div(phi,U)`; `Gauss linear orthogonal` Laplacian; laminar Stokes.
+- **Solution:** PIMPLE 1 x 2 x 0; U `smoothSolver`/`symGaussSeidel` and p `PCG`/`DIC`, both at 1e-14 with `relTol 0`.
+- **Time steps:**
+  - dt = 0.002 s: 100 steps, 7 snapshots.
+  - dt = 0.02 s: the gh:#1162 setting. Snapshots to t = 0.4, because upstream breaks down after that.
+- **Reference:** U, p and phi (internal, and the inlet and outlet faces) at 17 significant digits, plus every initial residual. Written by the real v2506 `pimpleFoam` built here, with `scripts/run_channel.sh` and `scripts/extract_fields.py`.
+- **Predictions:** Q1–Q4 were written before the runs, in `channel/PREDICTIONS.md`, with their outcomes.
+- **Test:** `tests/upstream_channel_esi_pimple.rs`.
+
+## What changed in the port
+`PimpleFoam::step_esi` now carries:
+- `zeroGradient` U patches, with upstream's coefficient forms:
+  - convection: `valueInternalCoeffs = 1`;
+  - Laplacian: zero;
+  - `ddtCorr` coupling coefficient: the standard one;
+  - boundary values: `HbyA_b = rAU_P*H_P`, and U_b is the owner value.
+- `fixedValue` p patches:
+  - `gradientInternalCoeffs = -deltaCoeffs` and `gradientBoundaryCoeffs = deltaCoeffs*p_b`, applied by `addBoundaryDiag` and `addBoundarySource`;
+  - `flux = internalCoeffs*p_P - boundaryCoeffs`;
+  - no `setReference`.
+- `Gauss upwind`, with weights `pos0(phi)`.
+
+## Results (measured 2026-12-19, release)
+| comparison | result |
+|---|---|
+| ESI step, dt = 0.002 | **bit-identical**: 41 790 / 41 790 values and 400 / 400 initial residuals |
+| ESI step, dt = 0.02, to t = 0.4 | **bit-identical**: 35 820 / 35 820 values and 80 / 80 residuals |
+| upstream, dt = 0.02 | **diverges**. Courant max 3.3 at t = 0.4, 146 at t = 0.7, 7e5 at t = 0.8; FPE at t = 1.12 |
+| legacy `step()`, dt = 0.02 | diverges at the same rate as the ESI step (max \|U\| equal to 4 digits through t = 0.7) |
+| legacy `step()`, dt = 0.002 | step 1: 2.0e-12 of max. Step 2: **2.6e-4** (p). Step 10: 1.7e-6. Step 100: 2e-11 |
+
+**Interpretation**
+- **gh:#1162 is upstream behaviour.** At viscous number 8 (dt = 0.02), upstream's own non-iterative PISO blows up on this case. The port reproduces it bit for bit for as long as both are finite.
+- **The legacy step has a transient defect on open boundaries.**
+  - Cause: `fvc::ddt_corr` returns a zero boundary field, so the outlet loses its `rAU*ddtCorr` flux.
+  - Test of the cause: zeroing that coefficient in the ESI step reproduces the legacy difference to 1e-9 of itself.
+  - The difference decays as `phi_old` approaches `Sf.U_old` at the outlet.
+  - It is recorded, not fixed, because the legacy step is to be deprecated (gh:#2148).
+- `Uz` is not in the legacy comparison. Upstream's `Uz` is round-off (at most 1e-14), so a ratio to its maximum measures nothing. The ESI step matches it bit for bit anyway.
+

@@ -63,10 +63,22 @@ const SMALL: f64 = 1e-37;
 /// correction is large relative to the flux, → 1 where it is small) is the
 /// stabilising ingredient.
 ///
-/// The coefficient is zeroed on boundary faces — OpenFOAM zeros it on
+/// ~~The coefficient is zeroed on boundary faces — OpenFOAM zeros it on
 /// fixed-value (and cyclicAMI) patches, and incompressible solvers re-impose the
 /// boundary flux via `constrainHbyA`/`adjustPhi` regardless — so this returns a
-/// zero boundary field.
+/// zero boundary field.~~
+/// **CORRECTED 2026-12-19** (gh:#2148): this returns a zero boundary field,
+/// but upstream does not. `fvcDdtPhiCoeff` zeroes the coefficient only on
+/// patches where U fixes the value (and on cyclicAMI); on a `zeroGradient`
+/// patch it is the standard coefficient, and `constrainHbyA` does not replace
+/// that flux (`zeroGradient` is assignable), so upstream's `phiHbyA` carries
+/// `rAU*ddtCorr` through an open outlet and this function's caller does not.
+/// Measured on the gh:#2148 open channel against ESI v2506 `pimpleFoam`
+/// (dt = 0.002): up to 2.6e-4 of the field maximum at step 2, decaying as the
+/// flow settles; zeroing the outlet coefficient in
+/// `PimpleFoam::step_esi` reproduces that difference to 1e-9 of itself
+/// (`outram-foam-appbuilder-lib`, `tests/upstream_channel_esi_pimple.rs`).
+/// Left as is here: the ESI step carries the upstream boundary term.
 ///
 /// # Euler only — pair it with an Euler ddt; use [`ddt_corr_backward`] for BDF2
 ///
