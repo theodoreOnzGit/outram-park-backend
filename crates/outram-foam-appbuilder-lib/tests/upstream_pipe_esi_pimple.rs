@@ -462,3 +462,59 @@ fn esi_refuses_gamg_and_missing_final_entries() {
         "GAMG pFinal with no smoother must be refused (upstream requires one)"
     );
 }
+
+#[test]
+fn esi_outer_correctors_and_refusals() {
+    let mut s0 = build_variant(1, DivScheme::GaussUpwind, Variant::Plain);
+    s0.solution.pimple.n_outer_correctors = 0;
+    assert!(
+        matches!(s0.step_esi(), Err(outram_foam_appbuilder_lib::error::AppBuilderError::UnsupportedScheme { .. })),
+        "nOuterCorrectors == 0 must be refused"
+    );
+
+    let mut sm = build_variant(1, DivScheme::GaussUpwind, Variant::Plain);
+    sm.solution.pimple.n_outer_correctors = 2;
+    sm.solution.solvers.remove("U");
+    assert!(
+        matches!(sm.step_esi(), Err(outram_foam_appbuilder_lib::error::AppBuilderError::UnsupportedScheme { .. })),
+        "missing U with nOuterCorrectors > 1 must be refused"
+    );
+
+    let mut s1 = build_variant(1, DivScheme::GaussUpwind, Variant::Plain);
+    s1.step_esi().expect("nOuterCorrectors 1");
+    let mut s2 = build_variant(1, DivScheme::GaussUpwind, Variant::Plain);
+    s2.solution.pimple.n_outer_correctors = 2;
+    s2.step_esi().expect("nOuterCorrectors 2");
+    assert!(s2.u.internal.iter().all(|v| v.x.is_finite() && v.y.is_finite() && v.z.is_finite()));
+    let n_log = s2.solve_log.as_ref().expect("log").len();
+    // 2 outer iterations x (3 U components + 2 PISO * 2 non-orth p solves) = 14 solves
+    assert_eq!(n_log, 14, "expected 14 linear solves for 2 outer correctors");
+    assert_ne!(s1.u.internal[0].z.to_bits(), s2.u.internal[0].z.to_bits());
+}
+
+#[test]
+fn esi_cell_limited_grad_u_and_refusal() {
+    use outram_foam_appbuilder_lib::io::fv_schemes::GradScheme;
+    let mut s_bad = build_variant(1, DivScheme::GaussLinearUpwind("grad(U)".into()), Variant::Plain);
+    s_bad.schemes.grad_u = Some(GradScheme::CellLimitedGaussLinear(1.5));
+    assert!(
+        matches!(s_bad.step_esi(), Err(outram_foam_appbuilder_lib::error::AppBuilderError::UnsupportedScheme { .. })),
+        "cellLimited k > 1 must be refused"
+    );
+
+    let mut s_unlim = build_variant(1, DivScheme::GaussLinearUpwind("grad(U)".into()), Variant::Plain);
+    let mut s_lim = build_variant(1, DivScheme::GaussLinearUpwind("grad(U)".into()), Variant::Plain);
+    s_lim.schemes.grad_u = Some(GradScheme::CellLimitedGaussLinear(1.0));
+    for _ in 0..3 {
+        s_unlim.step_esi().expect("unlimited linearUpwind");
+        s_lim.step_esi().expect("cellLimited linearUpwind");
+    }
+    assert!(s_lim.u.internal.iter().all(|v| v.x.is_finite() && v.y.is_finite() && v.z.is_finite()));
+    let max_diff = s_lim
+        .u
+        .internal
+        .iter()
+        .zip(s_unlim.u.internal.iter())
+        .fold(0.0_f64, |m, (a, b)| m.max((*a - *b).mag()));
+    assert!(max_diff > 0.0, "cellLimited Gauss linear 1 must affect linearUpwind");
+}

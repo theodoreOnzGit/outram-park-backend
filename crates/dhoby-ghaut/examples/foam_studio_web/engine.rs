@@ -1185,19 +1185,22 @@ pub struct Engine {
 }
 
 /// Step a pipe flow on the ESI path (`PipeFlow::step`) when the gradient
-/// scheme is `Gauss linear`, and explicitly on `PimpleFoam::step_legacy`
-/// when a `cellLimited` gradient scheme is selected (not yet ported to
-/// `step_esi`; gh:#2148).
+/// scheme is `Gauss linear` or `cellLimited Gauss linear` (k in [0, 1]), and
+/// explicitly on `PimpleFoam::step_legacy` for any other gradient scheme
+/// (gh:#2148).
 fn step_pipe(
     flow: &PipeFlow,
     s: &mut outram_foam_appbuilder_lib::solvers::pimple_foam::PimpleFoam,
 ) -> Result<f64, outram_foam_appbuilder_lib::error::AppBuilderError> {
     use outram_foam_appbuilder_lib::io::fv_schemes::GradScheme;
-    let limited_grad = !matches!(s.schemes.default_grad, GradScheme::GaussLinear)
-        || !matches!(s.schemes.grad_u_scheme(), GradScheme::GaussLinear);
-    if limited_grad {
+    let supported = |g: &GradScheme| match g {
+        GradScheme::GaussLinear => true,
+        GradScheme::CellLimitedGaussLinear(k) => (0.0..=1.0).contains(k),
+        _ => false,
+    };
+    if !supported(&s.schemes.default_grad) || !supported(s.schemes.grad_u_scheme()) {
         let before = s.u.internal.as_slice().to_vec();
-        // Waiting for `cellLimited Gauss linear` gradient support in `step_esi` (gh:#2148).
+        // Waiting for unsupported gradient schemes in `step_esi` (gh:#2148).
         #[allow(deprecated)]
         s.step_legacy()?;
         let du = before.iter().zip(s.u.internal.as_slice()).fold(0.0_f64, |a, (b, c)| {

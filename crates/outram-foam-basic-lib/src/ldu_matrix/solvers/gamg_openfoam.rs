@@ -88,6 +88,40 @@ const SMALL: f64 = 1.0e-15;
 /// `VSMALL` for double, `pTraits<scalar>::vsmall` in `GAMGSolver::scale`.
 const VSMALL: f64 = 1.0e-300;
 
+/// Tunable controls of v2506 `GAMG` (`GAMGSolverSolve.C`,
+/// `pairGAMGAgglomeration.C`), defaulting to upstream's defaults.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GamgControls {
+    /// Pre-smoothing sweeps on coarse levels before restriction (default `0`).
+    pub n_pre_sweeps: usize,
+    /// Post-smoothing sweeps on the first coarse level (default `2`).
+    pub n_post_sweeps: usize,
+    /// Extra post-smoothing sweeps per level deeper (default `1`).
+    pub post_sweeps_level_multiplier: usize,
+    /// Upper cap on post-smoothing sweeps per coarse level (default `4`).
+    pub max_post_sweeps: usize,
+    /// Post-smoothing sweeps on the finest level (default `2`).
+    pub n_finest_sweeps: usize,
+    /// Target maximum cells on the coarsest level (default `10`).
+    pub n_cells_in_coarsest_level: usize,
+    /// `maxIter` for the coarsest-level PCG/DIC solve (default `1000`).
+    pub coarsest_max_iter: usize,
+}
+
+impl Default for GamgControls {
+    fn default() -> Self {
+        Self {
+            n_pre_sweeps: 0,
+            n_post_sweeps: N_POST_SWEEPS,
+            post_sweeps_level_multiplier: POST_SWEEPS_LEVEL_MULTIPLIER,
+            max_post_sweeps: MAX_POST_SWEEPS,
+            n_finest_sweeps: N_FINEST_SWEEPS,
+            n_cells_in_coarsest_level: N_CELLS_IN_COARSEST_LEVEL,
+            coarsest_max_iter: COARSEST_MAX_ITER,
+        }
+    }
+}
+
 /// Why the agglomeration could not be built.
 #[derive(Debug, Clone, PartialEq)]
 pub enum GamgError {
@@ -308,6 +342,24 @@ impl GamgAgglomeration {
     /// [`GamgError::NoCoarseLevels`] when no level coarsens (upstream: fatal),
     /// [`GamgError::WeightCount`] when `weights` does not match the faces.
     pub fn pair(n_cells: usize, owner: &[usize], neighbour: &[usize], weights: &[f64]) -> Result<Self, GamgError> {
+        Self::pair_with_coarsest(n_cells, owner, neighbour, weights, N_CELLS_IN_COARSEST_LEVEL)
+    }
+
+    /// Build pairwise agglomeration levels with an explicit
+    /// `n_cells_in_coarsest_level` threshold (v2506 `nCellsInCoarsestLevel`,
+    /// default `10`).
+    ///
+    /// # Errors
+    /// [`GamgError::NoCoarseLevels`] when no level coarsens (upstream: fatal),
+    /// [`GamgError::WeightCount`] when `weights` does not match the faces,
+    /// [`GamgError::NotUpperTriangular`] when faces are not in owner order.
+    pub fn pair_with_coarsest(
+        n_cells: usize,
+        owner: &[usize],
+        neighbour: &[usize],
+        weights: &[f64],
+        n_cells_in_coarsest_level: usize,
+    ) -> Result<Self, GamgError> {
         if weights.len() != owner.len() {
             return Err(GamgError::WeightCount { faces: owner.len(), weights: weights.len() });
         }
@@ -315,7 +367,7 @@ impl GamgAgglomeration {
         if !upper_triangular {
             return Err(GamgError::NotUpperTriangular);
         }
-        let n_coarsest = (n_cells / 2).min(N_CELLS_IN_COARSEST_LEVEL).max(1);
+        let n_coarsest = (n_cells / 2).min(n_cells_in_coarsest_level).max(1);
         let mut levels: Vec<GamgLevel> = Vec::new();
         let mut face_weights = weights.to_vec();
         let (mut n_fine, mut f_owner, mut f_neighbour) = (n_cells, owner.to_vec(), neighbour.to_vec());
@@ -409,46 +461,88 @@ fn scale(field: &mut [f64], a: &LduMatrix, source: &[f64]) {
     }
 }
 
-/// `GAMGSolver::Vcycle` with `nPreSweeps 0`, `interpolateCorrection false`,
-/// `scaleCorrection true`.
-fn v_cycle(agg: &GamgAgglomeration, mats: &[LduMatrix], finest: &LduMatrix, psi: &mut [f64], source: &[f64], finest_residual: &[f64], tol: f64, rel_tol: f64) {
+/// `GAMGSolver::Vcycle` with `interpolateCorrection false`, `scaleCorrection true`.
+/// When `controls.n_pre_sweeps == 0` (the default), skips the pre-sweep and
+/// residual recomputation completely so default runs are bit-identical.
+#[allow(clippy::too_many_arguments)]
+fn v_cycle(
+    agg: &GamgAgglomeration,
+    mats: &[LduMatrix],
+    finest: &LduMatrix,
+    psi: &mut [f64],
+    source: &[f64],
+    finest_residual: &[f64],
+    tol: f64,
+    rel_tol: f64,
+    controls: &GamgControls,
+) {
     let n_levels = mats.len();
     let coarsest = n_levels - 1;
     let mut sources: Vec<Vec<f64>> = Vec::with_capacity(n_levels);
     sources.push(restrict_field(finest_residual, &agg.levels[0].restrict, agg.levels[0].n_coarse_cells));
+    let mut corr: Vec<Vec<f64>> = (0..n_levels).map(|l| vec![0.0_f64; mats[l].n_cells]).collect();
     for leveli in 0..coarsest {
         let lvl = &agg.levels[leveli + 1];
-        let next = restrict_field(&sources[leveli], &lvl.restrict, lvl.n_coarse_cells);
+        let next = if controls.n_pre_sweeps > 0 {
+            gauss_seidel_upstream(&mats[leveli], &sources[leveli], &mut corr[leveli], controls.n_pre_sweeps);
+            let ac = mats[leveli].multiply(&corr[leveli]);
+            let res: Vec<f64> = (0..mats[leveli].n_cells).map(|i| sources[leveli][i] - ac[i]).collect();
+            restrict_field(&res, &lvl.restrict, lvl.n_coarse_cells)
+        } else {
+            restrict_field(&sources[leveli], &lvl.restrict, lvl.n_coarse_cells)
+        };
         sources.push(next);
     }
-    let mut corr: Vec<Vec<f64>> = (0..n_levels).map(|l| vec![0.0_f64; mats[l].n_cells]).collect();
     // solveCoarsestLevel: PCG/DIC from zero at the GAMG tolerances
-    let _ = pcg_openfoam_rel(&mats[coarsest], &sources[coarsest], &mut corr[coarsest], tol, rel_tol, COARSEST_MAX_ITER);
+    let _ = pcg_openfoam_rel(&mats[coarsest], &sources[coarsest], &mut corr[coarsest], tol, rel_tol, controls.coarsest_max_iter);
     for leveli in (0..coarsest).rev() {
         let mut c = prolong_field(&corr[leveli + 1], &agg.levels[leveli + 1].restrict);
         if leveli + 1 < coarsest {
             scale(&mut c, &mats[leveli], &sources[leveli]);
         }
-        let sweeps = (N_POST_SWEEPS + POST_SWEEPS_LEVEL_MULTIPLIER * leveli).min(MAX_POST_SWEEPS);
-        gauss_seidel_upstream(&mats[leveli], &sources[leveli], &mut c, sweeps);
-        corr[leveli] = c;
+        if controls.n_pre_sweeps > 0 {
+            for i in 0..c.len() {
+                corr[leveli][i] += c[i];
+            }
+        } else {
+            corr[leveli] = c;
+        }
+        let sweeps = (controls.n_post_sweeps + controls.post_sweeps_level_multiplier * leveli).min(controls.max_post_sweeps);
+        gauss_seidel_upstream(&mats[leveli], &sources[leveli], &mut corr[leveli], sweeps);
     }
     let mut finest_correction = prolong_field(&corr[0], &agg.levels[0].restrict);
     scale(&mut finest_correction, finest, finest_residual);
     for i in 0..psi.len() {
         psi[i] += finest_correction[i];
     }
-    gauss_seidel_upstream(finest, source, psi, N_FINEST_SWEEPS);
+    gauss_seidel_upstream(finest, source, psi, controls.n_finest_sweeps);
 }
 
 /// Solve the symmetric `ldu * x = b` with v2506 `GAMG` (`GAMGSolver::solve`)
-/// on the agglomeration `agg` of its mesh, from the guess in `x`.
+/// on the agglomeration `agg` of its mesh, from the guess in `x`, using
+/// upstream's default [`GamgControls`].
 ///
 /// Returns `(initial residual, final residual, V-cycles)`, residuals
 /// normalised as `lduMatrix::solver` does. Stops when `residual < tol` or,
 /// with `rel_tol > SMALL`, `residual < rel_tol*initial`, or after `max_iter`
 /// cycles (upstream `maxIter`, default 1000).
 pub fn gamg_openfoam(ldu: &LduMatrix, agg: &GamgAgglomeration, b: &[f64], x: &mut [f64], tol: f64, rel_tol: f64, max_iter: usize) -> (f64, f64, usize) {
+    gamg_openfoam_with_controls(ldu, agg, b, x, tol, rel_tol, max_iter, &GamgControls::default())
+}
+
+/// Solve the symmetric `ldu * x = b` with v2506 `GAMG` (`GAMGSolver::solve`)
+/// using explicit [`GamgControls`].
+#[allow(clippy::too_many_arguments)]
+pub fn gamg_openfoam_with_controls(
+    ldu: &LduMatrix,
+    agg: &GamgAgglomeration,
+    b: &[f64],
+    x: &mut [f64],
+    tol: f64,
+    rel_tol: f64,
+    max_iter: usize,
+    controls: &GamgControls,
+) -> (f64, f64, usize) {
     let converged = |initial: f64, residual: f64| residual < tol || (rel_tol > SMALL && residual < rel_tol * initial);
     let sum_mag = |v: &[f64]| {
         let mut s = 0.0_f64;
@@ -469,7 +563,7 @@ pub fn gamg_openfoam(ldu: &LduMatrix, agg: &GamgAgglomeration, b: &[f64], x: &mu
     }
     let mats = agg.matrix_levels(ldu);
     loop {
-        v_cycle(agg, &mats, ldu, x, b, &residual, tol, rel_tol);
+        v_cycle(agg, &mats, ldu, x, b, &residual, tol, rel_tol, controls);
         let apsi = ldu.multiply(x);
         for c in 0..n {
             residual[c] = b[c] - apsi[c];
@@ -669,5 +763,31 @@ mod tests {
     fn face_area_pair_weights_perturb_by_component() {
         let w = face_area_pair_weights(&[Vector3::new(0.0, 4.0, 0.0)], &[4.0]);
         assert_eq!(w[0], (2.0_f64 * 1.01 * (2.0 * 1.01)).sqrt());
+    }
+
+    #[test]
+    fn non_default_gamg_controls_converge() {
+        let (m, w) = poisson_8x8();
+        let b: Vec<f64> = (0..m.n_cells).map(|c| 1.0 + (c % 3) as f64).collect();
+        let agg = GamgAgglomeration::pair_with_coarsest(m.n_cells, &m.owner, &m.neighbour, &w, 4).unwrap();
+        let mut x0 = vec![0.0; m.n_cells];
+        let mut x1 = vec![0.0; m.n_cells];
+        let agg_def = agglomerate(&m, &w);
+        let r_def = gamg_openfoam(&m, &agg_def, &b, &mut x0, 1e-10, 0.0, 200);
+        let r_exp = gamg_openfoam_with_controls(&m, &agg_def, &b, &mut x1, 1e-10, 0.0, 200, &GamgControls::default());
+        assert_eq!(r_def, r_exp);
+        assert!(x0.iter().zip(&x1).all(|(a, b)| a.to_bits() == b.to_bits()));
+
+        let custom = GamgControls {
+            n_pre_sweeps: 1,
+            n_post_sweeps: 1,
+            n_finest_sweeps: 1,
+            n_cells_in_coarsest_level: 4,
+            ..GamgControls::default()
+        };
+        let mut xc = vec![0.0; m.n_cells];
+        let (_, fin, iters) = gamg_openfoam_with_controls(&m, &agg, &b, &mut xc, 1e-10, 0.0, 200, &custom);
+        assert!(fin < 1e-10 && iters > 0, "fin={fin} iters={iters}");
+        assert!(xc.iter().zip(&x0).all(|(a, b)| (a - b).abs() < 1e-9));
     }
 }

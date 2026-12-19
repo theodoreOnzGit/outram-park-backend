@@ -103,6 +103,12 @@
 //! ([`PimpleFoam::p_solver`]). Bit-identical to v2506 on the pipe at
 //! tolerance 1e-10, relTol 0.01 / pFinal 0. GAMG with another smoother, or
 //! with none (upstream requires one), is refused.
+//! **CHANGED 2026-12-19** (gh:#2148): also `nOuterCorrectors >= 1` (requiring
+//! `solvers["U"]` when `> 1`, keeping old-time `ddt`/`ddtCorr` levels fixed
+//! across outer iterations) and `cellLimited Gauss linear k` (`k` in `[0, 1]`)
+//! for `grad(U)` in `linearUpwind` (via `schemes::cell_limited_grad_vec`).
+//! Not yet compared against a live v2506 run (v2506 is not installed on the
+//! host that added them).
 //!
 //! `phi` is taken as given at the start of the first step: upstream starts
 //! from `fvc::flux(U)` ([`esi_flux_of`] computes it); the cavity starts from
@@ -309,18 +315,17 @@ impl PimpleFoam {
     /// names `GAMG` for `p` and omits `UFinal`/`pFinal`).
     pub fn apply_esi_pcg_solvers(&mut self) {
         use crate::io::fv_solution::LinearSolverConfig;
-        self.solution.solvers.insert(
-            String::from("UFinal"),
-            LinearSolverConfig {
-                solver: LinearSolverType::SmoothSolver,
-                preconditioner: None,
-                tolerance: self.u_linear_solver.tolerance,
-                rel_tol: 0.0,
-                max_iter: self.u_linear_solver.max_iter,
-                smoother: Some(String::from("symGaussSeidel")),
-                n_sweep: 1,
-            },
-        );
+        let u_cfg = LinearSolverConfig {
+            solver: LinearSolverType::SmoothSolver,
+            preconditioner: None,
+            tolerance: self.u_linear_solver.tolerance,
+            rel_tol: 0.0,
+            max_iter: self.u_linear_solver.max_iter,
+            smoother: Some(String::from("symGaussSeidel")),
+            n_sweep: 1,
+        };
+        self.solution.solvers.insert(String::from("U"), u_cfg.clone());
+        self.solution.solvers.insert(String::from("UFinal"), u_cfg);
         let p_cfg = LinearSolverConfig {
             solver: LinearSolverType::Pcg,
             preconditioner: Some(String::from("DIC")),
@@ -543,10 +548,18 @@ impl PimpleFoam {
             _ => return Err(unsupported("div(phi,U) other than Gauss linear, upwind or linearUpwind")),
         };
         if !matches!(self.schemes.default_grad, GradScheme::GaussLinear)
-            || !matches!(self.schemes.grad_u_scheme(), GradScheme::GaussLinear)
+            && !matches!(self.schemes.default_grad, GradScheme::CellLimitedGaussLinear(k) if (0.0..=1.0).contains(&k))
         {
-            return Err(unsupported("a gradient scheme other than Gauss linear"));
+            return Err(unsupported("a gradient scheme other than Gauss linear or cellLimited Gauss linear (k in [0, 1])"));
         }
+        let grad_u_limit = match self.schemes.grad_u_scheme() {
+            GradScheme::GaussLinear => None,
+            GradScheme::CellLimitedGaussLinear(k) if (0.0..=1.0).contains(k) => Some(*k),
+            GradScheme::CellLimitedGaussLinear(_) => {
+                return Err(unsupported("a cellLimited Gauss linear coefficient outside [0, 1]"));
+            }
+            _ => return Err(unsupported("a grad(U) scheme other than Gauss linear or cellLimited Gauss linear")),
+        };
         // (non-orthogonal deltaCoeffs, explicit correction, limitedSnGrad psi)
         let (non_orth_delta, corrected, limit_psi) = match self.schemes.default_laplacian {
             LaplacianScheme::GaussLinearOrthogonal => (false, false, None),
@@ -567,8 +580,9 @@ impl PimpleFoam {
         if !matches!(self.turbulence, TurbulenceClosure::Laminar) || !self.explicit_laminar_stress {
             return Err(unsupported("a closure other than laminar Stokes"));
         }
-        if self.solution.pimple.n_outer_correctors > 1 {
-            return Err(unsupported("more than one outer corrector"));
+        let n_outer = self.solution.pimple.n_outer_correctors;
+        if n_outer == 0 {
+            return Err(unsupported("nOuterCorrectors must be >= 1"));
         }
         // `consistent` (SIMPLEC, `rAtU`) and `frozenFlow` change the step
         // and are not ported here: refuse rather than ignore them
@@ -576,11 +590,19 @@ impl PimpleFoam {
             return Err(unsupported("PIMPLE consistent or frozenFlow"));
         }
         // Solver entries required by upstream (`U.select(final)`,
-        // `p.select(final)`, and `p.select(false)` when a non-final p solve
-        // runs).
-        let (u_tol, u_rel, u_max) = match self.solution.solvers.get("UFinal") {
+        // `U.select(false)` when nOuterCorrectors > 1, `p.select(final)`,
+        // and `p.select(false)` when any non-final p solve runs).
+        let (u_final_tol, u_final_rel, u_final_max) = match self.solution.solvers.get("UFinal") {
             Some(cfg) => (cfg.tolerance, cfg.rel_tol, cfg.max_iter),
             None => return Err(unsupported("missing UFinal entry in fvSolution.solvers")),
+        };
+        let u_non_final = if n_outer > 1 {
+            match self.solution.solvers.get("U") {
+                Some(cfg) => Some((cfg.tolerance, cfg.rel_tol, cfg.max_iter)),
+                None => return Err(unsupported("missing U entry in fvSolution.solvers (required when nOuterCorrectors > 1)")),
+            }
+        } else {
+            None
         };
         // `pressure_solver` is the legacy step's switch; this step reads the
         // fvSolution entries, so a GAMG request there would be ignored
@@ -591,7 +613,7 @@ impl PimpleFoam {
             Ok(ps) => ps,
             Err(e) => return Err(e),
         };
-        let p_non_final = if self.solution.pimple.n_correctors > 1 || self.solution.pimple.n_non_orthogonal_correctors > 0 {
+        let p_non_final = if n_outer > 1 || self.solution.pimple.n_correctors > 1 || self.solution.pimple.n_non_orthogonal_correctors > 0 {
             Some(match self.p_solver(false) {
                 Ok(ps) => ps,
                 Err(e) => return Err(e),
@@ -654,24 +676,37 @@ impl PimpleFoam {
                 (0..n).map(|c| (u_old[c] * b.coefft0 - b.u00[c] * b.coefft00) * (r_dt * vol[c])).collect(),
             ),
         };
-        let mut m = EsiVectorMatrix {
-            diag: ddt_diag,
-            upper: vec![0.0; nf],
-            lower: vec![0.0; nf],
-            source: ddt_source,
-            int_coeffs: mesh.patches.iter().map(|p| vec![Vector3::ZERO; p.size]).collect(),
-            bou_coeffs: mesh.patches.iter().map(|p| vec![Vector3::ZERO; p.size]).collect(),
-        };
+        for outer in 0..n_outer {
+            let is_final_outer = outer + 1 == n_outer;
+            let (u_tol, u_rel, u_max) = match (is_final_outer, u_non_final) {
+                (false, Some(u)) => u,
+                _ => (u_final_tol, u_final_rel, u_final_max),
+            };
+            let u_iter: Vec<Vector3> = if outer == 0 { u_old.clone() } else { self.u.internal.iter().copied().collect() };
+            let phi_iter: Vec<f64> = if outer == 0 { phi_old.clone() } else { self.phi.internal.iter().copied().collect() };
+            let phi_iter_b: Vec<Vec<f64>> = if outer == 0 {
+                phi_old_b.clone()
+            } else {
+                self.phi.boundary.iter().map(|b| b.values.iter().copied().collect()).collect()
+            };
+            let mut m = EsiVectorMatrix {
+                diag: ddt_diag.clone(),
+                upper: vec![0.0; nf],
+                lower: vec![0.0; nf],
+                source: ddt_source.clone(),
+                int_coeffs: mesh.patches.iter().map(|p| vec![Vector3::ZERO; p.size]).collect(),
+                bou_coeffs: mesh.patches.iter().map(|p| vec![Vector3::ZERO; p.size]).collect(),
+            };
 
         // ── + fvm::div(phi, U), Gauss linear or Gauss upwind ────────────────
         {
             // upwind::weights() = pos0(phi)
             let cw: Vec<f64> = match upwind {
-                true => (0..nf).map(|f| if phi_old[f] >= 0.0 { 1.0 } else { 0.0 }).collect(),
+                true => (0..nf).map(|f| if phi_iter[f] >= 0.0 { 1.0 } else { 0.0 }).collect(),
                 false => w.clone(),
             };
-            let lower: Vec<f64> = (0..nf).map(|f| -cw[f] * phi_old[f]).collect();
-            let upper: Vec<f64> = (0..nf).map(|f| lower[f] + phi_old[f]).collect();
+            let lower: Vec<f64> = (0..nf).map(|f| -cw[f] * phi_iter[f]).collect();
+            let upper: Vec<f64> = (0..nf).map(|f| lower[f] + phi_iter[f]).collect();
             let mut diag = vec![0.0_f64; n];
             for f in 0..nf {
                 diag[mesh.owner[f]] -= lower[f];
@@ -689,9 +724,13 @@ impl PimpleFoam {
             // non-coupled patch), i.e. source -= V*(div/V)
             if linear_upwind {
                 let g = fvc::grad_vec_corrected(&self.u);
+                let g = match grad_u_limit {
+                    Some(k) => crate::solvers::schemes::cell_limited_grad_vec(&self.u, g, k),
+                    None => g,
+                };
                 let mut div = vec![Vector3::ZERO; n];
                 for f in 0..nf {
-                    let c = if phi_old[f] > 0.0 { mesh.owner[f] } else { mesh.neighbour[f] };
+                    let c = if phi_iter[f] > 0.0 { mesh.owner[f] } else { mesh.neighbour[f] };
                     let d = mesh.face_centres[f] - mesh.cell_centres[c];
                     let t = g.internal[c];
                     let corr = Vector3::new(
@@ -699,14 +738,14 @@ impl PimpleFoam {
                         d.x * t.xy + d.y * t.yy + d.z * t.zy,
                         d.x * t.xz + d.y * t.yz + d.z * t.zz,
                     );
-                    let fl = corr * phi_old[f];
+                    let fl = corr * phi_iter[f];
                     div[mesh.owner[f]] += fl;
                     div[mesh.neighbour[f]] -= fl;
                 }
                 for (pi, patch) in mesh.patches.iter().enumerate() {
                     if live[pi] {
                         for fi in 0..patch.size {
-                            div[mesh.owner[patch.start + fi]] += Vector3::ZERO * phi_old_b[pi][fi];
+                            div[mesh.owner[patch.start + fi]] += Vector3::ZERO * phi_iter_b[pi][fi];
                         }
                     }
                 }
@@ -717,7 +756,7 @@ impl PimpleFoam {
             }
             for (pi, patch) in mesh.patches.iter().enumerate() {
                 for fi in 0..patch.size {
-                    let pf = phi_old_b[pi][fi];
+                    let pf = phi_iter_b[pi][fi];
                     match kinds[pi] {
                         // valueInternalCoeffs = 0, valueBoundaryCoeffs = U_b
                         UPatch::Fixed => {
@@ -763,7 +802,7 @@ impl PimpleFoam {
                     );
                     let corr = match limit_psi {
                         Some(psi) => {
-                            let sn = ((u_old[nb] - u_old[o]) * dc[f]).mag();
+                            let sn = ((u_iter[nb] - u_iter[o]) * dc[f]).mag();
                             let lim = (psi * sn / ((1.0 - psi) * corr.mag() + SMALL)).min(1.0);
                             corr * lim
                         }
@@ -828,7 +867,7 @@ impl PimpleFoam {
         let mut ldu = LduMatrix::new(n, mesh.owner[..nf].to_vec(), mesh.neighbour.clone());
         ldu.upper = m.upper.clone();
         ldu.lower = m.lower.clone();
-        let mut u_new: Vec<Vector3> = u_old.clone();
+        let mut u_new: Vec<Vector3> = u_iter.clone();
         let names = ["Ux", "Uy", "Uz"];
         for k in 0..3 {
             if !valid[k] {
@@ -977,8 +1016,8 @@ impl PimpleFoam {
             }
         }
         let mut p = p_now;
-        let mut phi_b: Vec<Vec<f64>> = phi_old_b.clone();
-        let mut phi = phi_old.clone();
+        let mut phi_b: Vec<Vec<f64>> = phi_iter_b.clone();
+        let mut phi = phi_iter.clone();
         let n_piso = self.solution.pimple.n_correctors.max(1);
         for piso in 0..n_piso {
             // H(): boundaryDiag*psi + (lduH(psi) + source) + boundarySource, /V
@@ -1101,7 +1140,7 @@ impl PimpleFoam {
                         }
                     }
                 }
-                let is_final = piso + 1 == n_piso && non_orth == n_non_orth;
+                let is_final = is_final_outer && piso + 1 == n_piso && non_orth == n_non_orth;
                 let p_solver = match (is_final, p_non_final) {
                     (false, Some(ps)) => ps,
                     _ => p_final_solver,
@@ -1182,6 +1221,7 @@ impl PimpleFoam {
                 }
             }
         }
+        } // end for outer in 0..n_outer
         // roll the time levels (`storeOldTimes`) for a backward next step
         self.u_old_old = Some(u_roll);
         self.phi_old_old = Some(phi_roll);
