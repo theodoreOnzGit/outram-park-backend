@@ -62,3 +62,42 @@ this crate with its previous-generation collision k.
 
 **Numbers to quote:** the batch-1 rows. Batches 2 and 3 measure the k
 normalisation difference, not the banking.
+
+## Batch-1 k estimators, tally sums and state point (gh:#2151, items 8, 12, 13)
+
+**Method.** `openmc_inputs/dump_batch1.py` runs the same deck as one
+batch with **0 inactive**, so batch 1 is accumulated, plus one tally (energy
+filter `[1e-5, 1e5, 1e6, 1e7, 2e7]` eV; `flux`, `nu-fission`) and a state
+point after batch 1. It writes `openmc_batch1.txt` (bit patterns): the raw
+global tallies (`openmc_global_tallies`: `sum` is the batch value over the
+source weight 200), the tally's `sum`/`sum_sq`, and from `statepoint.1.h5`
+`k_generation`, the source bank and the tally read back. Ours:
+`ExtraScoring::with_k_estimators()` (new, opt-in, mirrors OpenMC's
+`keff_tally_collision` / `_absorption` / `_tracklength`, summed per history
+and added at its end) and the same tally, through
+`CsgPowerIteration::step_scored`; our `StatePoint` is filled from the run.
+Test: `tests/openmc_bank_parity_2150.rs`,
+`godiva_batch1_estimators_tallies_statepoint_match_openmc`.
+
+**Prediction (before the run):** agreement to round-off, not every value
+bit for bit; the absorption estimator (fewest terms) likeliest identical.
+
+**Results (2026-12-19, OpenMC 0.16.0 `617d35a`, x86_64 Linux, one thread, `.h5` route):**
+
+| quantity | OpenMC | ours | bit-identical |
+|---|---|---|---|
+| (8) k collision | 0.806564 | 0.806564 | yes |
+| (8) k absorption | 0.914060 | 0.914060 | no, rel 2.7e-15 |
+| (8) k track length | 0.750437 | 0.750437 | yes |
+| (12) tally sum, sum_sq (16 values) | | | 12; flux in bins 0 and 2 off by 1-3e-16 |
+| (13) `k_generation[0]` | 0.750437 | 0.750437 | yes |
+| (13) state-point source (200) | | | 166, worst 8.9e-15 (the comb above) |
+| (13) state-point tallies | | | equal OpenMC's in-memory tallies bit for bit |
+
+The prediction held on the size and missed on which estimator: absorption
+is the one not identical. Its cause is not located; the leading hypothesis
+(not tested) is the 1-2 ulp direction drift above moving one absorption by
+an ulp. Accumulating the estimators leaves `k` bit-identical (asserted).
+Our `StatePoint` is compared field by field; its HDF5 bytes are not
+compared with OpenMC's file. On the ACE route every quantity differs at
+percent level, as the banks do.

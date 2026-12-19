@@ -2609,7 +2609,11 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
             // collision changes `e` or the crossing changes the cell. `seg` is
             // finite even in a void (d_col = ∞ ⇒ seg = the boundary distance);
             // there `macro_xs` is `None`, so only the flux score deposits.
-            if tally.is_some() || extra.as_deref().is_some_and(ExtraScoring::has_tallies) {
+            if tally.is_some()
+                || extra
+                    .as_deref()
+                    .is_some_and(|x| x.has_tallies() || x.scores_k_estimators())
+            {
                 match path.tracking {
                     // ── Surface tracking: TRACK-LENGTH estimator ───────────
                     // The flight is bounded by the nearest surface, so it
@@ -2646,6 +2650,11 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                             );
                         }
                         if let Some(x) = extra.as_deref_mut() {
+                            // gh:#2151: OpenMC's `keff_tally_tracklength`
+                            // (`src/particle.cpp:314`), wgt·d·Σνf.
+                            if let Some(mx) = mxs.as_ref() {
+                                x.add_k_estimators(0.0, 0.0, w * seg * mx.nu_fission);
+                            }
                             x.each_tally(|t, batch| {
                                 score_track_length_hist(
                                     batch, t, cell_idx, mat_idx, leaf.universe, e, seg, mid,
@@ -2773,6 +2782,16 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                 let ci = material.sample_nuclide_urr(e, seed, nuclides, urr_seed);
                 let nuc_idx = material.components[ci].nuclide_idx;
                 let ct_e_last = e;
+                // gh:#2151: OpenMC's `keff_tally_collision`
+                // (`src/particle.cpp:399`), wgt·Σνf/Σt of the material.
+                if let Some(xk) = extra.as_deref_mut() {
+                    if xk.scores_k_estimators() {
+                        let mx = material.macro_xs_urr(e, nuclides, urr_seed);
+                        if mx.total > 0.0 {
+                            xk.add_k_estimators(w * mx.nu_fission / mx.total, 0.0, 0.0);
+                        }
+                    }
+                }
                 observe(TraceEvent::Collision {
                     r,
                     material: m,
@@ -2872,8 +2891,15 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
 
                 let xi = if vr.survival_biasing {
                     // `absorption()`: w -= w * Sigma_a / Sigma_t.
-                    let (w_new, _absorbed) =
+                    let (w_new, absorbed) =
                         survival_bias_absorption(w, x.absorption, x.total);
+                    // gh:#2151: `absorption()` under survival biasing,
+                    // wgt_absorb·νσf/σa (`src/physics.cpp:651-660`).
+                    if x.absorption > 0.0 {
+                        if let Some(xk) = extra.as_deref_mut() {
+                            xk.add_k_estimators(0.0, absorbed * x.nu_fission / x.absorption, 0.0);
+                        }
+                    }
                     w = w_new;
 
                     // Roulette on the reduced weight. Killing here is correct
@@ -2927,6 +2953,13 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                 );
                 use crate::physics::scatter::ReactionGroup as Rg;
                 let mut ct_mt = collision_track_group_mt(group);
+                // gh:#2151: analog `absorption()`, wgt·νσf/σa of the sampled
+                // nuclide (`src/physics.cpp:672`), on a fission or capture end.
+                if (group == Rg::Fission || group == Rg::Capture) && x.absorption > 0.0 {
+                    if let Some(xk) = extra.as_deref_mut() {
+                        xk.add_k_estimators(0.0, w * x.nu_fission / x.absorption, 0.0);
+                    }
+                }
                 if group == Rg::Fission {
                     let nu_bar = if x.fission > 0.0 {
                         x.nu_fission / x.fission
@@ -4410,6 +4443,42 @@ pub struct ExtraScoring {
     /// [`Self::with_collision_track`] was called, which is every run before
     /// it: nothing recorded, nothing drawn.
     collision_track: Option<crate::physics::collision_track::CollisionTrackBank>,
+    /// OpenMC's per-particle k estimators (gh:#2151). `None` unless
+    /// [`Self::with_k_estimators`] was called.
+    k_estimators: Option<KEstimatorAccumulator>,
+}
+
+/// One generation's sums of OpenMC's three k estimators (gh:#2151), before
+/// division by the source weight: `keff_tally_collision`,
+/// `keff_tally_absorption` and `keff_tally_tracklength`
+/// (OpenMC v0.16.0 `src/particle.cpp:314,399`, `src/physics.cpp:672`).
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct KEstimatorSums {
+    /// Σ `wgt·Σνf/Σt` over collisions (macroscopic, the collision material).
+    pub collision: f64,
+    /// Σ `wgt·νσf/σa` of the sampled nuclide over analog absorptions
+    /// (under survival biasing, the absorbed weight times the same ratio).
+    pub absorption: f64,
+    /// Σ `wgt·d·Σνf` over surface-tracked flights.
+    pub tracklength: f64,
+}
+
+/// The generation's sums and the open history's, added to the generation
+/// when the history ends, as OpenMC adds a particle's `keff_tally_*` to
+/// the globals at its death (`src/particle.cpp:574-600`).
+#[derive(Debug, Clone, Copy, Default)]
+struct KEstimatorAccumulator {
+    generation: KEstimatorSums,
+    history: KEstimatorSums,
+}
+
+impl KEstimatorAccumulator {
+    fn close_history(&mut self) {
+        self.generation.collision += self.history.collision;
+        self.generation.absorption += self.history.absorption;
+        self.generation.tracklength += self.history.tracklength;
+        self.history = KEstimatorSums::default();
+    }
 }
 
 impl ExtraScoring {
@@ -4513,6 +4582,50 @@ impl ExtraScoring {
         if let Some(b) = self.collision_track.as_mut() {
             b.begin_history(id);
         }
+        if let Some(k) = self.k_estimators.as_mut() {
+            k.close_history();
+        }
+    }
+
+    /// **Accumulate OpenMC's three k estimators** (gh:#2151): collision,
+    /// absorption and track length, summed per history and added to the
+    /// generation at the history's end, as OpenMC does. Scoring draws no
+    /// random number, so `k` and the banks are those of a run without it.
+    /// Read the generation's sums with [`Self::take_k_estimators`] before
+    /// [`Self::flush`] / [`Self::discard`], which reset them.
+    pub fn with_k_estimators(mut self) -> Self {
+        self.k_estimators = Some(KEstimatorAccumulator::default());
+        self
+    }
+
+    /// Whether the k estimators are accumulated.
+    #[inline]
+    pub(crate) fn scores_k_estimators(&self) -> bool {
+        self.k_estimators.is_some()
+    }
+
+    /// Add to the open history's k estimators (no-op when they are off).
+    #[inline]
+    pub(crate) fn add_k_estimators(&mut self, collision: f64, absorption: f64, tracklength: f64) {
+        if let Some(k) = self.k_estimators.as_mut() {
+            k.history.collision += collision;
+            k.history.absorption += absorption;
+            k.history.tracklength += tracklength;
+        }
+    }
+
+    /// The generation's k-estimator sums (closing the last history), and
+    /// zero them; `None` unless [`Self::with_k_estimators`] was called.
+    pub fn take_k_estimators(&mut self) -> Option<KEstimatorSums> {
+        match self.k_estimators.as_mut() {
+            Some(k) => {
+                k.close_history();
+                let out = k.generation;
+                k.generation = KEstimatorSums::default();
+                Some(out)
+            }
+            None => None,
+        }
     }
 
     /// Hand one collision to the bank, if recording.
@@ -4532,6 +4645,9 @@ impl ExtraScoring {
         if let Some(b) = self.collision_track.as_mut() {
             b.flush_generation();
         }
+        if let Some(k) = self.k_estimators.as_mut() {
+            *k = KEstimatorAccumulator::default();
+        }
         for (t, b) in self.tallies.iter_mut().zip(self.batches.iter_mut()) {
             flush_batch(t, b);
         }
@@ -4544,6 +4660,9 @@ impl ExtraScoring {
     pub fn discard(&mut self) {
         if let Some(b) = self.collision_track.as_mut() {
             b.discard_generation();
+        }
+        if let Some(k) = self.k_estimators.as_mut() {
+            *k = KEstimatorAccumulator::default();
         }
         for b in self.batches.iter_mut().chain(self.leak_batches.iter_mut()) {
             b.iter_mut().for_each(|x| *x = 0.0);
@@ -4582,6 +4701,7 @@ impl ExtraScoring {
                 .collision_track
                 .as_ref()
                 .map(crate::physics::collision_track::CollisionTrackBank::scratch),
+            k_estimators: self.k_estimators.map(|_| KEstimatorAccumulator::default()),
         }
     }
 
@@ -4589,6 +4709,14 @@ impl ExtraScoring {
     pub(crate) fn absorb(&mut self, chunk: &Self) {
         if let (Some(b), Some(c)) = (self.collision_track.as_mut(), chunk.collision_track.as_ref()) {
             b.absorb(c);
+        }
+        if let (Some(k), Some(c)) = (self.k_estimators.as_mut(), chunk.k_estimators) {
+            let mut c = c;
+            c.close_history();
+            k.close_history();
+            k.generation.collision += c.generation.collision;
+            k.generation.absorption += c.generation.absorption;
+            k.generation.tracklength += c.generation.tracklength;
         }
         for (b, c) in self.batches.iter_mut().zip(&chunk.batches) {
             for (x, y) in b.iter_mut().zip(c) {

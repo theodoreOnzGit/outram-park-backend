@@ -53,7 +53,10 @@ use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::compute::ComputeType;
 use outram_mc_libs::physics::keff::KeffSettings;
-use outram_mc_libs::physics::transport_csg::{BankedSite, CsgPowerIteration, SourceBox};
+use outram_mc_libs::physics::state_point::StatePoint;
+use outram_mc_libs::physics::transport_csg::{BankedSite, CsgPowerIteration, ExtraScoring, SourceBox};
+use outram_mc_libs::tally::filter::{EnergyFilter, FilterKind};
+use outram_mc_libs::tally::tally::{ScoreType, Tally};
 use std::path::PathBuf;
 
 const R_CM: f64 = 8.7407;
@@ -225,6 +228,42 @@ fn nuclides_or_skip() -> Option<Vec<Nuclide>> {
     Some(nuclides)
 }
 
+/// The Godiva deck of `dump_banks.py`: geometry, material and settings.
+fn godiva(n_inactive: usize, n_active: usize) -> (Geometry, Vec<Material>, KeffSettings) {
+    let materials = vec![Material {
+        id: 1,
+        name: "Godiva HEU".to_string(),
+        temperature_kelvin: TEMP_K,
+        components: NUCLIDES
+            .iter()
+            .enumerate()
+            .map(|(i, (_, d))| NuclideComponent { nuclide_idx: i, atom_density: openmc_density(*d) })
+            .collect(),
+    }];
+    let geom = Geometry {
+        surfaces: vec![SurfaceKind::Sphere(Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: R_CM, bc: BoundaryType::Vacuum })],
+        cells: vec![Cell::material(
+            1,
+            vec![RegionToken::HalfSpace { surface_idx: 0, sense: HalfSpaceSense::Inside }],
+            0,
+            TEMP_K,
+        )],
+        universes: vec![Universe { id: 0, cell_indices: vec![0] }],
+        lattices: vec![],
+        root_universe: 0,
+    };
+    let settings = KeffSettings {
+        n_particles: 200,
+        n_inactive,
+        n_active,
+        temperature_k: TEMP_K,
+        seed: 1,
+        compute: ComputeType::CpuSingleThread,
+        ..KeffSettings::default()
+    };
+    (geom, materials, settings)
+}
+
 /// **Batch 1 and its comb agree with OpenMC; batch 2 does not, by design of
 /// the normalisation** (gh:#2150). Needs `OPENMC_BANK_PARITY_LIB` (the
 /// directory of `mklib.py`'s `.h5` files, the files OpenMC read); without it
@@ -267,37 +306,7 @@ fn godiva_banks_match_openmc_through_batch_1() {
     let Some(nuclides) = nuclides_or_skip() else {
         return; // reference-data/ace not fetched: skipped, printed
     };
-    let materials = vec![Material {
-        id: 1,
-        name: "Godiva HEU".to_string(),
-        temperature_kelvin: TEMP_K,
-        components: NUCLIDES
-            .iter()
-            .enumerate()
-            .map(|(i, (_, d))| NuclideComponent { nuclide_idx: i, atom_density: openmc_density(*d) })
-            .collect(),
-    }];
-    let geom = Geometry {
-        surfaces: vec![SurfaceKind::Sphere(Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: R_CM, bc: BoundaryType::Vacuum })],
-        cells: vec![Cell::material(
-            1,
-            vec![RegionToken::HalfSpace { surface_idx: 0, sense: HalfSpaceSense::Inside }],
-            0,
-            TEMP_K,
-        )],
-        universes: vec![Universe { id: 0, cell_indices: vec![0] }],
-        lattices: vec![],
-        root_universe: 0,
-    };
-    let settings = KeffSettings {
-        n_particles: 200,
-        n_inactive: 1,
-        n_active: 2,
-        temperature_k: TEMP_K,
-        seed: 1,
-        compute: ComputeType::CpuSingleThread,
-        ..KeffSettings::default()
-    };
+    let (geom, materials, settings) = godiva(1, 2);
     let source = SourceBox { lower: Position::new(-R_CM, -R_CM, -R_CM), upper: Position::new(R_CM, R_CM, R_CM) };
     let mut it = CsgPowerIteration::new(&geom, &materials, &nuclides, source, &settings).with_bank_capture();
 
@@ -344,4 +353,199 @@ fn godiva_banks_match_openmc_through_batch_1() {
     assert!(n1.ids_match && n1.identical == 166 && n1.worst_rel <= 1.0e-12, "{n1:?}");
     // The finding, pinned so a fix is seen: batch 2 banks with a different k.
     assert_eq!((fission[1].ours, fission[1].theirs), (233, 255), "batch 2 bank sizes moved");
+}
+
+/// One line of `openmc_batch1.txt`'s named values, as bits.
+fn batch1_reference() -> Vec<(String, Vec<String>)> {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("verification_and_validation/openmc_bank_parity/openmc_batch1.txt");
+    let text = match std::fs::read_to_string(&path) {
+        Ok(t) => t,
+        Err(e) => panic!("{}: {e}", path.display()),
+    };
+    text.lines()
+        .filter(|l| !l.starts_with('#'))
+        .map(|l| {
+            let mut w = l.split_whitespace().map(str::to_string);
+            let name = w.next().unwrap_or_default();
+            (name, w.collect())
+        })
+        .collect()
+}
+
+/// Ours against OpenMC's value: (bit-identical, relative difference).
+fn pair(ours: f64, theirs: f64) -> (bool, f64) {
+    (ours.to_bits() == theirs.to_bits(), rel(ours, theirs))
+}
+
+/// **Batch-1 k estimators, tally sums and state point against OpenMC**
+/// (gh:#2151, items 8, 12 and 13). Same Godiva deck as above, one batch,
+/// not inactive in OpenMC (`dump_batch1.py`), so batch 1 is accumulated
+/// there; here the same batch is stepped with an [`ExtraScoring`] carrying
+/// OpenMC's three k estimators and the same energy tally. Needs
+/// `OPENMC_BANK_PARITY_LIB`, as above; without it it prints and asserts only
+/// that scoring leaves `k` bit-identical.
+///
+/// # Method
+///
+/// - (8) OpenMC's global tallies after batch 1 hold each estimator's batch
+///   sum divided by the source weight, 200 (`accumulate_tallies`), so ours
+///   are [`ExtraScoring::take_k_estimators`] divided by 200.0.
+/// - (12) OpenMC's `sum` / `sum_sq` of the tally after one batch are
+///   `v/200` and `(v/200)^2` of the batch value `v`; ours are
+///   [`ExtraScoring::batch`] divided by 200.0, squared for `sum_sq`.
+/// - (13) OpenMC's `statepoint.1.h5`: `k_generation[0]` is the batch's
+///   track-length k; its tallies are read back. Ours is a
+///   [`StatePoint`] filled from the run; the HDF5 bytes are not compared.
+///
+/// # Prediction (written before the run)
+///
+/// The batch-1 banks agree with OpenMC site for site with 1-2 ulp direction
+/// drift on some sites (gh:#2150), so the estimators agree to round-off,
+/// well inside 1e-12, but not every one bit for bit. The analog absorption
+/// estimator sums the fewest terms (one per absorption) and is the likeliest
+/// to be bit-identical.
+///
+/// # Results (2026-12-19, OpenMC 0.16.0 `617d35a`, x86_64 Linux, one thread)
+///
+/// Through the `.h5` files OpenMC read:
+///
+/// | quantity | OpenMC | ours | bit-identical |
+/// |---|---|---|---|
+/// | (8) k collision | 0.806564 | 0.806564 | yes |
+/// | (8) k absorption | 0.914060 | 0.914060 | no, rel 2.7e-15 |
+/// | (8) k track length | 0.750437 | 0.750437 | yes |
+/// | (12) tally sum and sum_sq, 4 bins x 2 scores | — | — | 12 of 16; the flux of bins 0 and 2 (sum and sum_sq) off by 1-3e-16 rel, nu-fission identical everywhere |
+/// | (13) `k_generation[0]` | 0.750437 | 0.750437 | yes |
+/// | (13) state-point source, 200 sites | — | — | 166, worst 8.9e-15 (the comb of gh:#2150) |
+/// | (13) state-point tallies | equal to OpenMC's in-memory tallies bit for bit, so (12) covers them |
+///
+/// The prediction held on the size (round-off, far inside 1e-12) and missed
+/// on which estimator: the absorption estimator, predicted likeliest to be
+/// bit-identical, is the one that is not; the collision and track-length
+/// sums, with hundreds of terms each, are. The absorption difference is not
+/// located yet; it follows from the 1-2 ulp direction drift (PETIR against
+/// glibc `cos`/`sin`, gh:#2150) moving some absorption's energy or ordering
+/// by an ulp, a hypothesis not tested. On the ACE route every quantity
+/// differs at percent level, as the banks do (gh:#2150).
+#[test]
+fn godiva_batch1_estimators_tallies_statepoint_match_openmc() {
+    let h5 = std::env::var_os("OPENMC_BANK_PARITY_LIB").is_some();
+    let Some(nuclides) = nuclides_or_skip() else {
+        return;
+    };
+    // Two active batches so the iteration combs after batch 1 (the last
+    // batch keeps its source); only batch 1 is stepped.
+    let (geom, materials, settings) = godiva(0, 2);
+    let source = SourceBox { lower: Position::new(-R_CM, -R_CM, -R_CM), upper: Position::new(R_CM, R_CM, R_CM) };
+    let edges = vec![1e-5, 1e5, 1e6, 1e7, 2e7];
+    let mut extra = ExtraScoring::new().with_k_estimators();
+    let t = extra.add_tally(Tally {
+        id: 1,
+        name: "spectrum".to_string(),
+        filters: vec![FilterKind::Energy(EnergyFilter { bins: edges })],
+        scores: vec![ScoreType::Flux, ScoreType::NuFission],
+        bins: Vec::new(),
+        derivative: None,
+    });
+    let mut it = CsgPowerIteration::new(&geom, &materials, &nuclides, source, &settings).with_bank_capture();
+    let report = match it.step_scored(&geom, &materials, &nuclides, &mut extra) {
+        Some((r, _)) => r,
+        None => panic!("batch 1 did not run"),
+    };
+    // Scoring draws no random number: k as without it.
+    let mut plain = CsgPowerIteration::new(&geom, &materials, &nuclides, source, &settings);
+    match plain.step(&geom, &materials, &nuclides) {
+        Some(p) => assert_eq!(p.k.to_bits(), report.k.to_bits(), "k estimators moved k"),
+        None => panic!("batch 1 did not run"),
+    }
+    let tw = settings.n_particles as f64;
+    let k = match extra.take_k_estimators() {
+        Some(k) => k,
+        None => panic!("k estimators were asked for"),
+    };
+    let ours_k = [k.collision / tw, k.absorption / tw, k.tracklength / tw];
+    let batch: Vec<f64> = extra.batch(t).iter().map(|v| v / tw).collect();
+    // (13) our state point after batch 1.
+    let sp = StatePoint {
+        generations_done: 1,
+        n_inactive: 0,
+        n_particles: settings.n_particles,
+        rng_master_seed: settings.seed,
+        k_by_generation: vec![ours_k[2]],
+        source_bank: it
+            .source_sites()
+            .iter()
+            .map(|s| [s.r.x, s.r.y, s.r.z, s.u.u, s.u.v, s.u.w, s.e])
+            .collect(),
+        tallies: vec![extra.tally(t).clone()],
+    };
+    println!("ours  k collision {:.17e} absorption {:.17e} tracklength {:.17e}", ours_k[0], ours_k[1], ours_k[2]);
+
+    let reference = batch1_reference();
+    let mut k_match = Vec::new();
+    for (name, v) in &reference {
+        if name == "global" && v[1] == "1" && v[0] != "3" {
+            let i = int(&v[0]) as usize;
+            k_match.push(pair(ours_k[i], f(&v[2])));
+        }
+    }
+    let mut tally_match = Vec::new();
+    let mut sp_tally_same = true;
+    for (name, v) in &reference {
+        if name == "tally" {
+            let i = int(&v[0]) as usize * 2 + int(&v[1]) as usize;
+            tally_match.push(pair(batch[i], f(&v[2])));
+            tally_match.push(pair(batch[i] * batch[i], f(&v[3])));
+        }
+        if name == "sp_tally" {
+            let tally_line = reference.iter().find(|(n, w)| n == "tally" && w[0] == v[0] && w[1] == v[1]);
+            sp_tally_same &= tally_line.is_some_and(|(_, w)| w[2] == v[2] && w[3] == v[3]);
+        }
+    }
+    let k_gen = reference.iter().find(|(n, _)| n == "k_generation").map(|(_, v)| f(&v[1]));
+    let sp_src: Vec<[f64; 7]> = reference
+        .iter()
+        .filter(|(n, _)| n == "sp_source")
+        .map(|(_, v)| [f(&v[1]), f(&v[2]), f(&v[3]), f(&v[4]), f(&v[5]), f(&v[6]), f(&v[7])])
+        .collect();
+    let src_identical = sp
+        .source_bank
+        .iter()
+        .zip(&sp_src)
+        .filter(|(a, b)| a.iter().zip(b.iter()).all(|(x, y)| x.to_bits() == y.to_bits()))
+        .count();
+    let src_worst = sp
+        .source_bank
+        .iter()
+        .zip(&sp_src)
+        .flat_map(|(a, b)| a.iter().zip(b.iter()).map(|(x, y)| rel(*x, *y)).collect::<Vec<_>>())
+        .fold(0.0_f64, f64::max);
+    let kg = match k_gen {
+        Some(kg) => pair(sp.k_by_generation[0], kg),
+        None => panic!("no k_generation in the reference"),
+    };
+    println!("(8) k estimators [collision, absorption, tracklength]: {k_match:?}");
+    println!("(12) tally sum/sum_sq: {tally_match:?}");
+    println!("(13) k_generation {kg:?}; source {src_identical}/{} identical, worst {src_worst:.2e}; \
+              statepoint tallies equal the in-memory ones: {sp_tally_same}", sp_src.len());
+    if !h5 {
+        return;
+    }
+    let k_ident = k_match.iter().filter(|m| m.0).count();
+    let k_worst = k_match.iter().map(|m| m.1).fold(0.0_f64, f64::max);
+    let t_ident = tally_match.iter().filter(|m| m.0).count();
+    let t_worst = tally_match.iter().map(|m| m.1).fold(0.0_f64, f64::max);
+    assert_eq!(k_match.len(), 3);
+    assert_eq!(tally_match.len(), 16);
+    assert!(sp_tally_same, "OpenMC's statepoint tallies differ from its in-memory ones");
+    assert_eq!(sp_src.len(), sp.source_bank.len());
+    println!("PINS k {k_ident}/3 worst {k_worst:.2e}; tally {t_ident}/16 worst {t_worst:.2e}; src {src_identical}");
+    // Pinned 2026-12-19 (table above): counts are pins, 1e-12 bounds the
+    // round-off at ~100x its measured worst.
+    assert!(k_match[0].0 && k_match[2].0 && !k_match[1].0, "{k_match:?}");
+    assert_eq!(t_ident, 12, "{tally_match:?}");
+    assert!(kg.0, "k_generation {kg:?}");
+    assert_eq!(src_identical, 166);
+    assert!(k_worst <= 1.0e-12 && t_worst <= 1.0e-12 && src_worst <= 1.0e-12);
 }
