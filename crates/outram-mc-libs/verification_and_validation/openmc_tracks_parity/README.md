@@ -56,6 +56,20 @@ IEEE-754 round-trip formatting (`format!("{x}")` in `openmc_tracks_parity.rs`):
 | `hst009` | 0/20 | 19/20 | `3.02e-12` | 1/20 | 20/20 state counts match; `id=[1,1,19]` hits `1.065e-11` at state 145/173 (`dr=1.30e-15, de=0.00`) |
 | `lct008` | 0/20 | 19/20 | `2.49e-12` | 1/20 | 20/20 state counts match; `id=[1,1,13]` hits `1.260e-11` at state 144/202 (`du=5.02e-15, de=4.85e-16`) |
 
+**How "worst" is measured:** both `diff_tracks.py` and `tests/openmc_tracks_bit_identity_linux.rs`
+compute the maximum component-wise relative error over `(r_x, r_y, r_z, u_x, u_y, u_z, E)`
+across every state of all 20 histories, using `rel(a, b) = |a - b| / max(|a|, |b|, 1e-30)`.
+The `1e-30` floor keeps exact zeros well-behaved, and dividing by an individual component
+amplifies small absolute differences when that component is near zero:
+
+- `hst009` worst (`1.067e-11`, `id=[1,1,19]` state 145/173) is on `u_x ≈ 0.000306`
+  (`|Δu_x| ≈ 3.26e-15`), while `dr = 1.30e-15` and `de = 0.00`.
+- `lct008` worst (`1.260e-11`, `id=[1,1,13]` state 144/202) is on `r_y ≈ 0.00210 cm`
+  (`|Δr_y| ≈ 2.6e-14 cm`), while `du = 5.02e-15` and `de = 4.85e-16`.
+
+Here `u = (u_x, u_y, u_z)` is the dimensionless unit flight direction vector (not speed;
+speed comes from kinetic energy `E` in eV).
+
 ## Root Causes of Remaining 1–4 ULP Drifts
 
 1. **`petir::mathf::RealMath` (`r_cos`, `r_sin`) vs Linux glibc `libm` (`cos`, `sin`):**
