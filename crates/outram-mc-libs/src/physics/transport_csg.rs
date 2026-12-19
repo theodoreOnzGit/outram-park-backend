@@ -1218,6 +1218,10 @@ pub struct CsgPowerIteration {
     /// [`Self::with_majorants`] was called, which is every run before
     /// gh #926 and keeps them bit for bit.
     majorants: Vec<Majorant>,
+    /// The last generation's fission bank, kept only after
+    /// [`Self::with_bank_capture`] (gh:#2150); `None` otherwise, so a run
+    /// that does not ask keeps nothing and draws exactly what it drew.
+    captured_bank: Option<Vec<BankedSite>>,
 }
 
 impl CsgPowerIteration {
@@ -1245,6 +1249,7 @@ impl CsgPowerIteration {
             generation: 0,
             ifp: None,
             majorants: Vec::new(),
+            captured_bank: None,
         }
     }
 
@@ -4727,8 +4732,12 @@ impl CsgPowerIteration {
         let mut totals = GenerationTotals::default();
         let mut ifp_scores = IfpTallies::default();
         let vr_gen = vr_for_generation(&self.settings.variance_reduction, &self.source);
+        let mut history_starts: Vec<usize> = Vec::new();
         for (i, site) in self.source.iter().enumerate() {
             let before = next_bank.len();
+            if self.captured_bank.is_some() {
+                history_starts.push(before);
+            }
             // OpenMC seeding: OpenMC's tracking and URR seeds for this
             // history (gh:#1386); the default continues the iteration's stream,
             // copied in and out so it is bit-identical.
@@ -4785,6 +4794,9 @@ impl CsgPowerIteration {
             );
         }
         totals.ifp = ifp_scores;
+        if self.captured_bank.is_some() {
+            self.captured_bank = Some(banked_sites(&next_bank, &history_starts));
+        }
         Some(self.close_generation(production, next_bank, next_lineage, totals))
     }
 
@@ -5367,6 +5379,98 @@ mod weight_window_parity_tests {
                 assert_eq!(dst.n_split, st.n_split);
                 assert_eq!(*dw, w, "every copy carries the same weight");
             }
+        }
+    }
+}
+
+/// **One site of a bank, as OpenMC's `SourceSite` carries it** (gh:#2150):
+/// what [`CsgPowerIteration::source_sites`] and
+/// [`CsgPowerIteration::fission_bank`] return, for comparing a batch's banks
+/// with OpenMC's bit for bit.
+///
+/// `delayed_group` is OpenMC's numbering: `0` for a prompt neutron, `g + 1`
+/// for precursor group `g`. A source site has `parent_id = progeny_id = -1`
+/// (OpenMC leaves both unset on a source bank).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct BankedSite {
+    /// Position, cm.
+    pub r: Position,
+    /// Direction (unit vector).
+    pub u: Direction,
+    /// Energy, eV.
+    pub e: f64,
+    /// Statistical weight.
+    pub wgt: f64,
+    /// 0 prompt, `g + 1` delayed group `g` (OpenMC's `delayed_group`).
+    pub delayed_group: i32,
+    /// Index of the source history that banked it, from 0 (OpenMC's
+    /// `parent_id`, `p.current_work()`, `src/physics.cpp:232`).
+    pub parent_id: i64,
+    /// Order among its parent's banked sites, from 0. OpenMC's `progeny_id`
+    /// also counts secondaries a particle banks for itself, so its numbers can
+    /// skip; the ORDER within a parent is the same, and that order is what
+    /// OpenMC's `sort_bank` keys on.
+    pub progeny_id: i64,
+}
+
+fn banked_site(s: &Site, parent_id: i64, progeny_id: i64) -> BankedSite {
+    BankedSite {
+        r: s.r,
+        u: s.u,
+        e: s.e,
+        wgt: s.wgt,
+        delayed_group: match s.delayed_group {
+            Some(g) => g as i32 + 1,
+            None => 0,
+        },
+        parent_id,
+        progeny_id,
+    }
+}
+
+/// The bank as [`BankedSite`]s, with each site's parent from the index of
+/// the history that started at `history_starts[i]`. The bank is already in
+/// OpenMC's sorted order: histories in order, each history's sites in the
+/// order banked.
+fn banked_sites(bank: &[Site], history_starts: &[usize]) -> Vec<BankedSite> {
+    let mut out = Vec::with_capacity(bank.len());
+    for (h, &start) in history_starts.iter().enumerate() {
+        let end = match history_starts.get(h + 1) {
+            Some(&e) => e,
+            None => bank.len(),
+        };
+        for (k, s) in bank[start..end].iter().enumerate() {
+            out.push(banked_site(s, h as i64, k as i64));
+        }
+    }
+    out
+}
+
+// gh:#2150: read the banks of a batch, for bit parity with OpenMC.
+impl CsgPowerIteration {
+    /// **Keep each generation's fission bank** so [`Self::fission_bank`] can
+    /// return it (gh:#2150). Recording draws no random number, so every `k`
+    /// is the one of a run without it. Only [`Self::step`] and its traced and
+    /// scored forms record; [`Self::step_par`] does not.
+    pub fn with_bank_capture(mut self) -> Self {
+        self.captured_bank = Some(Vec::new());
+        self
+    }
+
+    /// **The source the next generation starts from**, as [`BankedSite`]s:
+    /// the initial source before the first step, then each combed source
+    /// (OpenMC's `synchronize_bank`). Reading it draws no random number.
+    pub fn source_sites(&self) -> Vec<BankedSite> {
+        self.source.iter().map(|s| banked_site(s, -1, -1)).collect()
+    }
+
+    /// **The last generation's fission bank before the comb**, in OpenMC's
+    /// sorted order (`sort_bank`: by parent, then progeny). Empty before the
+    /// first step, and always empty without [`Self::with_bank_capture`].
+    pub fn fission_bank(&self) -> &[BankedSite] {
+        match &self.captured_bank {
+            Some(b) => b.as_slice(),
+            None => &[],
         }
     }
 }
