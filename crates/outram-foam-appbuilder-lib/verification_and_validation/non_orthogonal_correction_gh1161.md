@@ -209,7 +209,7 @@ lag makes the march to steady state **9× slower at 20k (301 steps against
 34) and divergent at 50k**; at Re = 25, Co ≈ 1, 8× slower (368 against 47).
 One non-orthogonal corrector restores the step count (34 at 20k, 76 at 50k)
 and gives the same answer. The structure is upstream's, so OpenFOAM would be
-expected to behave alike, but **no OpenFOAM run was made to confirm it**.
+expected to behave alike, but ~~**no OpenFOAM run was made to confirm it**~~. **CORRECTED 2026-12-19** (gh:#2148 step B, gh:#1167): ESI v2506 `pimpleFoam` was run on the same 5k and 20k meshes (blockMesh'd by upstream) at the same Co. With 0 correctors on 20k **upstream diverges** (FPE at step 76); with 1 corrector it is steady at 34 steps, as here. The port's ESI-order step is bit-identical to upstream on 5k with 0 and 1 correctors. The legacy step at 1e-14 tolerances also diverges at 20k with 0 correctors (step 60). The 301-step row above was not re-measured to completion under its own settings (the re-run exceeded 58 min). Record: `pimple_foam_vs_openfoam.md`, "pipe O-grid with the corrected Laplacian".
 The default stays upstream's (0); `cases::laminar_pipe` users and the Foam
 Studio demo set 1 corrector, and say so. Cost of the corrector and the
 correction: at 20k, 34 steps took 7.9 s against 5.5 s for the ablation

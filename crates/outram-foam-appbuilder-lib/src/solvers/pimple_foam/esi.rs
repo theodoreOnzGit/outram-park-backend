@@ -61,9 +61,15 @@
 //! reference, set in cell 0 to 0, and `adjustPhi` changes nothing on a
 //! closed domain). No cyclic, AMI or processor patches.~~
 //! **CHANGED 2026-12-19** (gh:#2148 step A): `Euler` ddt; `Gauss linear` or
-//! `Gauss upwind` convection; `Gauss linear orthogonal` Laplacian; laminar
-//! closure (with the explicit stress term); one outer corrector with the
-//! momentum predictor; no non-orthogonal correctors. Velocity patches
+//! `Gauss upwind` convection (step B adds `Gauss linearUpwind grad(U)`, its
+//! explicit correction in the source; every gradient scheme `Gauss linear`); ~~`Gauss linear orthogonal` Laplacian~~
+//! (**CHANGED 2026-12-19**, step B: `Gauss linear orthogonal`, `uncorrected`
+//! or `corrected` Laplacian, the last with upstream's explicit correction:
+//! `nonOrthCorrectionVectors & linear(grad)` times `gammaMagSf`, in the
+//! source for U and as `faceFluxCorrection` for p, which `flux()` adds);
+//! laminar closure (with the explicit stress term); one outer corrector with
+//! the momentum predictor; ~~no non-orthogonal correctors~~ any number of
+//! non-orthogonal correctors (step B). Velocity patches
 //! `fixedValue`, `noSlip`, `zeroGradient` or `empty`; pressure patches
 //! `zeroGradient`, `fixedValue` or `empty`. With no fixed-value `p` patch,
 //! `p` needs a reference (set in cell 0 to 0), and then every velocity patch
@@ -72,8 +78,10 @@
 //! coefficient is upstream's standard one (zero only where U fixes the
 //! value), `HbyA_b = rAU_P*H_P` and the boundary value is the owner value.
 //! No cyclic, AMI or processor patches. Bit-identical to v2506 on the
-//! lid-driven cavity (`tests/upstream_cavity_esi_pimple.rs`) and on an open
-//! channel with upwind convection (`tests/upstream_channel_esi_pimple.rs`).
+//! lid-driven cavity (`tests/upstream_cavity_esi_pimple.rs`), on an open
+//! channel with upwind convection (`tests/upstream_channel_esi_pimple.rs`)
+//! and on the non-orthogonal pipe O-grid with the corrected Laplacian and 0
+//! or 1 non-orthogonal correctors (`tests/upstream_pipe_esi_pimple.rs`).
 //!
 //! `phi` is taken as given at the start of the first step: upstream starts
 //! from `fvc::flux(U)` ([`esi_flux_of`] computes it); the cavity starts from
@@ -84,8 +92,9 @@
 use crate::nostd_prelude::*;
 use super::{PimpleFoam, SolveRecord};
 use crate::error::AppBuilderError;
-use crate::io::fv_schemes::{DdtScheme, DivScheme, LaplacianScheme};
+use crate::io::fv_schemes::{DdtScheme, DivScheme, GradScheme, LaplacianScheme};
 use crate::turbulence::TurbulenceClosure;
+use outram_foam_basic_lib::fv_operators::fvm::DeltaCoeff;
 use outram_foam_basic_lib::prelude::*;
 
 /// upstream `SMALL` (double precision), the `ddtCouplingCoeff` guard.
@@ -311,19 +320,30 @@ impl PimpleFoam {
         if !matches!(self.schemes.ddt, DdtScheme::Euler) {
             return Err(unsupported("ddt other than Euler"));
         }
-        let upwind = match self.schemes.default_div {
-            DivScheme::GaussLinear => false,
-            DivScheme::GaussUpwind => true,
-            _ => return Err(unsupported("div(phi,U) other than Gauss linear or Gauss upwind")),
+        // (upwind weights, linearUpwind explicit correction)
+        let (upwind, linear_upwind) = match &self.schemes.default_div {
+            DivScheme::GaussLinear => (false, false),
+            DivScheme::GaussUpwind => (true, false),
+            DivScheme::GaussLinearUpwind(_) => (true, true),
+            _ => return Err(unsupported("div(phi,U) other than Gauss linear, upwind or linearUpwind")),
         };
-        if !matches!(self.schemes.default_laplacian, LaplacianScheme::GaussLinearOrthogonal) {
-            return Err(unsupported("laplacian other than Gauss linear orthogonal"));
+        if !matches!(self.schemes.default_grad, GradScheme::GaussLinear)
+            || !matches!(self.schemes.grad_u_scheme(), GradScheme::GaussLinear)
+        {
+            return Err(unsupported("a gradient scheme other than Gauss linear"));
         }
+        // (non-orthogonal deltaCoeffs, explicit correction)
+        let (non_orth_delta, corrected) = match self.schemes.default_laplacian {
+            LaplacianScheme::GaussLinearOrthogonal => (false, false),
+            LaplacianScheme::GaussLinearUncorrected => (true, false),
+            LaplacianScheme::GaussLinearCorrected => (true, true),
+            _ => return Err(unsupported("laplacian other than Gauss linear orthogonal, uncorrected or corrected")),
+        };
         if !matches!(self.turbulence, TurbulenceClosure::Laminar) || !self.explicit_laminar_stress {
             return Err(unsupported("a closure other than laminar Stokes"));
         }
-        if self.solution.pimple.n_outer_correctors > 1 || self.solution.pimple.n_non_orthogonal_correctors > 0 {
-            return Err(unsupported("more than one outer corrector or non-orthogonal correctors"));
+        if self.solution.pimple.n_outer_correctors > 1 {
+            return Err(unsupported("more than one outer corrector"));
         }
         let (kinds, pk) = match patch_kinds(self) {
             Ok(k) => k,
@@ -337,9 +357,20 @@ impl PimpleFoam {
         let r_dt = 1.0 / self.control.delta_t;
         let w: Vec<f64> = (0..nf).map(|f| fvc::linear_weight(&mesh, f)).collect();
         let mag_sf: Vec<f64> = (0..nf).map(|f| mesh.face_area_vectors[f].mag()).collect();
-        let dc: Vec<f64> = (0..nf)
-            .map(|f| 1.0 / (mesh.cell_centres[mesh.neighbour[f]] - mesh.cell_centres[mesh.owner[f]]).mag())
-            .collect();
+        // the snGrad scheme's deltaCoeffs: `deltaCoeffs` (1/|d|) for
+        // orthogonal, `nonOrthDeltaCoeffs` for corrected and uncorrected
+        let dc: Vec<f64> = match non_orth_delta {
+            true => (0..nf).map(|f| DeltaCoeff::NonOrthogonal.interior_delta_coeff(&mesh, f)).collect(),
+            false => (0..nf)
+                .map(|f| 1.0 / (mesh.cell_centres[mesh.neighbour[f]] - mesh.cell_centres[mesh.owner[f]]).mag())
+                .collect(),
+        };
+        // `nonOrthCorrectionVectors`, internal faces (zero on a non-coupled
+        // patch, so the boundary carries no correction)
+        let ncv: Vec<Vector3> = match corrected {
+            true => fvc::non_orth_correction_vectors(&mesh),
+            false => Vec::new(),
+        };
         let valid = valid_components(&mesh);
         let u_old: Vec<Vector3> = self.u.internal.iter().copied().collect();
         let phi_old: Vec<f64> = self.phi.internal.iter().copied().collect();
@@ -380,6 +411,37 @@ impl PimpleFoam {
                 m.upper[f] += upper[f];
                 m.lower[f] += lower[f];
             }
+            // linearUpwind: fvm += fvc::surfaceIntegrate(phi*correction(U)),
+            // correction = (Cf - C_upwind) & grad(U)_upwind (zero on a
+            // non-coupled patch), i.e. source -= V*(div/V)
+            if linear_upwind {
+                let g = fvc::grad_vec_corrected(&self.u);
+                let mut div = vec![Vector3::ZERO; n];
+                for f in 0..nf {
+                    let c = if phi_old[f] > 0.0 { mesh.owner[f] } else { mesh.neighbour[f] };
+                    let d = mesh.face_centres[f] - mesh.cell_centres[c];
+                    let t = g.internal[c];
+                    let corr = Vector3::new(
+                        d.x * t.xx + d.y * t.yx + d.z * t.zx,
+                        d.x * t.xy + d.y * t.yy + d.z * t.zy,
+                        d.x * t.xz + d.y * t.yz + d.z * t.zz,
+                    );
+                    let fl = corr * phi_old[f];
+                    div[mesh.owner[f]] += fl;
+                    div[mesh.neighbour[f]] -= fl;
+                }
+                for (pi, patch) in mesh.patches.iter().enumerate() {
+                    if live[pi] {
+                        for fi in 0..patch.size {
+                            div[mesh.owner[patch.start + fi]] += Vector3::ZERO * phi_old_b[pi][fi];
+                        }
+                    }
+                }
+                for c in 0..n {
+                    let conv_source = Vector3::ZERO - (div[c] / vol[c]) * vol[c];
+                    m.source[c] = m.source[c] + conv_source;
+                }
+            }
             for (pi, patch) in mesh.patches.iter().enumerate() {
                 for fi in 0..patch.size {
                     let pf = phi_old_b[pi][fi];
@@ -411,10 +473,33 @@ impl PimpleFoam {
                 diag[mesh.owner[f]] -= upper[f];
                 diag[mesh.neighbour[f]] -= upper[f];
             }
+            // corrected: source -= V*fvc::div(gammaMagSf*correction(U)),
+            // correction = nonOrthCorrectionVectors & linear(grad(U))
+            let mut lap_source = vec![Vector3::ZERO; n];
+            if corrected {
+                let g = fvc::grad_vec_corrected(&self.u);
+                let mut div = vec![Vector3::ZERO; n];
+                for f in 0..nf {
+                    let (o, nb) = (mesh.owner[f], mesh.neighbour[f]);
+                    let gf = (g.internal[o] - g.internal[nb]) * w[f] + g.internal[nb];
+                    let k = ncv[f];
+                    let corr = Vector3::new(
+                        k.x * gf.xx + k.y * gf.yx + k.z * gf.zx,
+                        k.x * gf.xy + k.y * gf.yy + k.z * gf.zy,
+                        k.x * gf.xz + k.y * gf.yz + k.z * gf.zz,
+                    );
+                    let flux = corr * (nu_f.internal[f] * mag_sf[f]);
+                    div[o] += flux;
+                    div[nb] -= flux;
+                }
+                for c in 0..n {
+                    lap_source[c] = lap_source[c] - (div[c] / vol[c]) * vol[c];
+                }
+            }
             // then negated (operator-(volField, fvMatrix)), source -= V*(-D)
             for c in 0..n {
                 m.diag[c] += -diag[c];
-                let s = Vector3::new(-0.0, -0.0, -0.0) - (-d.internal[c]) * vol[c];
+                let s = -lap_source[c] - (-d.internal[c]) * vol[c];
                 m.source[c] = m.source[c] + s;
             }
             for f in 0..nf {
@@ -645,7 +730,8 @@ impl PimpleFoam {
                     phi_hbya_b[pi][fi] = mesh.face_area_vectors[gf].dot(hb) + r_au[c] * ddt_corr_b[pi][fi];
                 }
             }
-            // pEqn: fvm::laplacian(rAU, p) == fvc::div(phiHbyA)
+            // pEqn: fvm::laplacian(rAU, p) == fvc::div(phiHbyA), per
+            // non-orthogonal corrector
             let mut div = vec![0.0_f64; n];
             for f in 0..nf {
                 div[mesh.owner[f]] += phi_hbya[f];
@@ -658,44 +744,74 @@ impl PimpleFoam {
                     }
                 }
             }
-            let mut b: Vec<f64> = (0..n).map(|c| 0.0 + vol[c] * (div[c] / vol[c])).collect();
-            let mut pl = LduMatrix::new(n, mesh.owner[..nf].to_vec(), mesh.neighbour.clone());
-            pl.upper = p_upper.clone();
-            pl.lower = p_upper.clone();
-            pl.diag = p_diag.clone();
-            // setReference(0, 0), only when p needs a reference:
-            // source += diag*value; diag += diag
-            if needs_ref {
-                b[0] += pl.diag[0] * 0.0;
-                pl.diag[0] += pl.diag[0];
-            }
-            // solveSegregated: addBoundaryDiag, addBoundarySource
-            for (pi, patch) in mesh.patches.iter().enumerate() {
-                if pk[pi] != PPatch::Empty {
-                    for fi in 0..patch.size {
-                        let c = mesh.owner[patch.start + fi];
-                        pl.diag[c] += p_ic[pi][fi];
-                        b[c] += p_bc[pi][fi];
+            let n_non_orth = self.solution.pimple.n_non_orthogonal_correctors;
+            for non_orth in 0..=n_non_orth {
+                // corrected: faceFluxCorrection = gammaMagSf*correction(p),
+                // source -= V*fvc::div(faceFluxCorrection)
+                let mut corr_flux = vec![0.0_f64; nf];
+                let mut b = vec![0.0_f64; n];
+                if corrected {
+                    let gp = grad_p(self, &pk, &p);
+                    let mut cdiv = vec![0.0_f64; n];
+                    for f in 0..nf {
+                        let (o, nb) = (mesh.owner[f], mesh.neighbour[f]);
+                        let gf = (gp[o] - gp[nb]) * w[f] + gp[nb];
+                        corr_flux[f] = (r_au_f[f] * mag_sf[f]) * ncv[f].dot(gf);
+                        cdiv[o] += corr_flux[f];
+                        cdiv[nb] -= corr_flux[f];
+                    }
+                    for c in 0..n {
+                        b[c] = b[c] - vol[c] * (cdiv[c] / vol[c]);
                     }
                 }
-            }
-            let (init, _, _) = pcg_openfoam(&pl, &b, &mut p, self.p_linear_solver.tolerance, self.p_linear_solver.max_iter);
-            if let Some(log) = self.solve_log.as_mut() {
-                log.push(SolveRecord { field: "p", initial_residual: init });
-            }
-            // phi = phiHbyA - pEqn.flux(); faceH = upper*p[u] - lower*p[l],
-            // boundary internalCoeffs*p_P - boundaryCoeffs
-            for f in 0..nf {
-                let (l, u) = (mesh.owner[f], mesh.neighbour[f]);
-                phi[f] = phi_hbya[f] - (pl.upper[f] * p[u] - pl.lower[f] * p[l]);
-            }
-            for (pi, patch) in mesh.patches.iter().enumerate() {
-                if pk[pi] == PPatch::Empty {
-                    continue;
+                for c in 0..n {
+                    b[c] = b[c] + vol[c] * (div[c] / vol[c]);
                 }
-                for fi in 0..patch.size {
-                    let c = mesh.owner[patch.start + fi];
-                    phi_b[pi][fi] = phi_hbya_b[pi][fi] - (p_ic[pi][fi] * p[c] - p_bc[pi][fi]);
+                let mut pl = LduMatrix::new(n, mesh.owner[..nf].to_vec(), mesh.neighbour.clone());
+                pl.upper = p_upper.clone();
+                pl.lower = p_upper.clone();
+                pl.diag = p_diag.clone();
+                // setReference(0, 0), only when p needs a reference:
+                // source += diag*value; diag += diag
+                if needs_ref {
+                    b[0] += pl.diag[0] * 0.0;
+                    pl.diag[0] += pl.diag[0];
+                }
+                // solveSegregated: addBoundaryDiag, addBoundarySource
+                for (pi, patch) in mesh.patches.iter().enumerate() {
+                    if pk[pi] != PPatch::Empty {
+                        for fi in 0..patch.size {
+                            let c = mesh.owner[patch.start + fi];
+                            pl.diag[c] += p_ic[pi][fi];
+                            b[c] += p_bc[pi][fi];
+                        }
+                    }
+                }
+                let (init, _, _) = pcg_openfoam(&pl, &b, &mut p, self.p_linear_solver.tolerance, self.p_linear_solver.max_iter);
+                if let Some(log) = self.solve_log.as_mut() {
+                    log.push(SolveRecord { field: "p", initial_residual: init });
+                }
+                if non_orth == n_non_orth {
+                    // phi = phiHbyA - pEqn.flux(); faceH = upper*p[u] -
+                    // lower*p[l], plus faceFluxCorrection; boundary
+                    // internalCoeffs*p_P - boundaryCoeffs
+                    for f in 0..nf {
+                        let (l, u) = (mesh.owner[f], mesh.neighbour[f]);
+                        let mut fl = pl.upper[f] * p[u] - pl.lower[f] * p[l];
+                        if corrected {
+                            fl += corr_flux[f];
+                        }
+                        phi[f] = phi_hbya[f] - fl;
+                    }
+                    for (pi, patch) in mesh.patches.iter().enumerate() {
+                        if pk[pi] == PPatch::Empty {
+                            continue;
+                        }
+                        for fi in 0..patch.size {
+                            let c = mesh.owner[patch.start + fi];
+                            phi_b[pi][fi] = phi_hbya_b[pi][fi] - (p_ic[pi][fi] * p[c] - p_bc[pi][fi]);
+                        }
+                    }
                 }
             }
             // U = HbyA - rAU*fvc::grad(p)

@@ -264,3 +264,53 @@ Research, education and V&V only.
   - It is recorded, not fixed, because the legacy step is to be deprecated (gh:#2148).
 - `Uz` is not in the legacy comparison. Upstream's `Uz` is round-off (at most 1e-14), so a ratio to its maximum measures nothing. The ESI step matches it bit for bit anyway.
 
+# ESI v2506 `pimpleFoam`, pipe O-grid with the corrected Laplacian (gh:#2148 step B, gh:#1167; added 2026-12-19)
+
+Research, education and V&V only.
+
+## Method
+- **Case:** `pimple_foam_esi_gh2148/pipe/`, the gh:#1161 stage 0 pipe.
+  - D = 20 mm, L = 200 mm, nu = 1e-6.
+  - Inlet: uniform 5 mm/s.
+  - Outlet: `zeroGradient` U, p = 0.
+  - Wall: `noSlip`.
+  - Starts from rest.
+- **Meshes:** `PipeOGrid` 6/4/40 (5 280 cells) and 8/6/80 (20 480 cells), blockMesh'd by upstream.
+- **Schemes:**
+  - Euler;
+  - `Gauss upwind`, or `Gauss linearUpwind grad(U)`;
+  - `Gauss linear corrected` Laplacian with `corrected` snGrad;
+  - laminar Stokes.
+- **Solution:** PIMPLE 1 x 2 with `nNonOrthogonalCorrectors` 0 or 1; U `symGaussSeidel` and p `PCG`/`DIC`, both at 1e-14.
+- **Time step:** dt for axial Courant 4: 2 s on 5k, 1 s on 20k.
+- **Reference:** written by the real v2506 `pimpleFoam` with `scripts/run_pipe.sh`.
+  - 5k: U, p and phi at steps 1, 2, 5, 10 and 20, plus every initial residual.
+  - All runs: the stage 0 steady metric per step (`scripts/steady_steps.py`: max cell \|dU\|/U per flow-through time).
+- **Predictions:** P1–P3, written before the runs, in `pipe/PREDICTIONS.md`, with their outcomes.
+- **Test:** `tests/upstream_pipe_esi_pimple.rs`.
+
+## What changed in the port
+`PimpleFoam::step_esi` now carries upstream's `gaussLaplacianScheme` correction, `linearUpwind` and the non-orthogonal loop:
+- **Implicit part:** the internal `deltaCoeffs` are the snGrad scheme's `nonOrthDeltaCoeffs`. The boundary terms keep `patch().deltaCoeffs()`.
+- **Explicit correction:** `gammaMagSf*(nonOrthCorrectionVectors & linear(grad))`.
+  - For U it goes in the source; `grad(U)` is the Gauss linear tensor gradient.
+  - For p it is `faceFluxCorrection`, which goes in the source and is added to `flux()`.
+- **`linearUpwind`:** `fvm += surfaceIntegrate(phi*((Cf - C_upwind) & grad(U)_upwind))`.
+- **Non-orthogonal loop:** `nNonOrthogonalCorrectors` p solves per PISO corrector. Each rebuilds the correction from the latest p, and `phi` is set on the last.
+
+## Results (measured 2026-12-19, release)
+| comparison | result |
+|---|---|
+| ESI step, 5k, upwind, 0 correctors, 200 steps | **bit-identical**: 183 060/183 060 values, 1 000/1 000 residuals |
+| ESI step, 5k, upwind, 1 corrector, 200 steps | **bit-identical**: 183 060/183 060 values, 1 400/1 400 residuals |
+| ESI step, 5k, linearUpwind, 1 corrector, 200 steps | **bit-identical**: 183 060/183 060 values, 1 400/1 400 residuals |
+| upstream, 20k, 0 correctors | **diverges**: last finite step 75, FPE at step 76 |
+| upstream, 20k, 1 corrector | steady at step 34 |
+| ESI step, 20k, 0 / 1 correctors | non-finite at step 76 / steady at step 34 (as upstream) |
+| legacy `step()`, 20k, 0 / 1 correctors (1e-14 tolerances) | non-finite at step 60 / steady at step 34 |
+| upstream, 5k, 0 / 1 correctors | steady at step 21 / 20 |
+
+**Interpretation**
+- **gh:#1167 is upstream behaviour, and upstream fares worse than the slowdown recorded.** With upstream's default `nNonOrthogonalCorrectors 0`, at Co ≈ 4 on the 20k O-grid, v2506 itself diverges. One corrector converges in 34 steps, as in the port. So setting one corrector in `cases::laminar_pipe` and Foam Studio is what upstream needs too.
+- The 20k step counts are pinned by `measure_20k_steady_counts_against_upstream` (`#[ignore]`, about 6 min). That test builds the mesh with the blockMesh port.
+

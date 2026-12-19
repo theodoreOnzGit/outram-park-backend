@@ -1,0 +1,291 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 OUTRAM PARK contributors
+
+//! `PimpleFoam::step_esi` against OpenFOAM.com (ESI) v2506 `pimpleFoam` on
+//! the gh:#1161 pipe O-grid: `Gauss linear corrected` Laplacian with 0 and
+//! 1 non-orthogonal correctors (gh:#2148 step B, gh:#1167).
+//!
+//! # Method
+//! `verification_and_validation/pimple_foam_esi_gh2148/pipe/` holds the
+//! case: the stage 0 pipe (D = 20 mm, L = 200 mm, nu = 1e-6, uniform inlet
+//! 5 mm/s, `zeroGradient`-U / p = 0 outlet, `noSlip` wall, from rest) on
+//! the `PipeOGrid` 6/4/40 mesh (5 280 cells, blockMesh'd by upstream),
+//! dt = 2 s (axial Courant 4 on the developed centreline), Euler, `Gauss
+//! upwind`, `Gauss linear corrected` Laplacian, laminar Stokes, PIMPLE 1 x 2
+//! with `nNonOrthogonalCorrectors` 0 or 1, U `symGaussSeidel` and p
+//! `PCG`/`DIC` at 1e-14. The reference (`reference/pipe_5k_nno*.txt.gz`,
+//! `residuals_5k_nno*.txt`) is U, p and phi per cell and phi per inlet and
+//! outlet face at steps 1, 2, 5, 10 and 20, and every initial residual over
+//! 200 steps, written by the real v2506 `pimpleFoam` built here
+//! (`scripts/run_pipe.sh`). Predictions were written before the runs
+//! (`pipe/PREDICTIONS.md`).
+//!
+//! # Results
+//! See `verification_and_validation/pimple_foam_vs_openfoam.md`, section
+//! "ESI v2506 pimpleFoam: pipe O-grid".
+
+#![cfg(feature = "std")]
+use miniz_oxide::inflate::decompress_to_vec;
+use outram_foam_appbuilder_lib::io::control_dict::{ControlDict, StartControl, StopControl};
+use outram_foam_appbuilder_lib::io::field_reader::{read_vol_scalar_field_full, read_vol_vector_field_full};
+use outram_foam_appbuilder_lib::io::fv_schemes::{DivScheme, FvSchemes, LaplacianScheme};
+use outram_foam_appbuilder_lib::io::fv_solution::FvSolution;
+use outram_foam_appbuilder_lib::io::poly_mesh::read_poly_mesh;
+use outram_foam_appbuilder_lib::solvers::pimple_foam::esi::esi_flux_of;
+use outram_foam_appbuilder_lib::solvers::pimple_foam::PimpleFoam;
+use outram_foam_basic_lib::prelude::{SolverSettings, VolScalarField};
+use outram_foam_mesh::block_primitives::PipeOGrid;
+use std::collections::BTreeMap;
+use std::sync::Arc;
+use uom::si::f64::Length;
+use uom::si::length::meter;
+use std::path::PathBuf;
+
+/// Time step of the 5k run (axial Courant 4 on the developed centreline).
+const DT: f64 = 2.0;
+
+fn case_dir() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("verification_and_validation/pimple_foam_esi_gh2148/pipe")
+}
+
+fn gunzip(path: &PathBuf) -> String {
+    let bytes = std::fs::read(path).expect("read reference");
+    let raw = decompress_to_vec(&bytes[10..bytes.len() - 8]).expect("inflate");
+    String::from_utf8(raw).expect("utf8")
+}
+
+/// One upstream snapshot, as named columns ("Ux", "p", "phi", "phi inlet"…).
+type Snapshot = BTreeMap<String, Vec<f64>>;
+
+fn read_reference(name: &str, dt: f64) -> BTreeMap<usize, Snapshot> {
+    let text = gunzip(&case_dir().join("reference").join(name));
+    let mut out: BTreeMap<usize, Snapshot> = BTreeMap::new();
+    let mut step = 0usize;
+    for line in text.lines() {
+        let tok: Vec<&str> = line.split_whitespace().collect();
+        if tok[0] == "#time" {
+            step = (tok[1].parse::<f64>().unwrap() / dt).round() as usize;
+            out.insert(step, Snapshot::new());
+            continue;
+        }
+        if tok[2] == "uniform" {
+            continue;
+        }
+        let snap = out.get_mut(&step).unwrap();
+        let v: Vec<f64> = tok[2..].iter().map(|s| s.parse().unwrap()).collect();
+        let key = |c: &str| match tok[1] {
+            "internal" => c.to_string(),
+            patch => format!("{c} {patch}"),
+        };
+        match tok[0] {
+            "U" => {
+                for (k, c) in ["Ux", "Uy", "Uz"].iter().enumerate() {
+                    snap.entry(key(c)).or_default().push(v[k]);
+                }
+            }
+            f => snap.entry(key(f)).or_default().push(v[0]),
+        }
+    }
+    out
+}
+
+fn read_residuals(name: &str) -> Vec<Vec<f64>> {
+    let text = std::fs::read_to_string(case_dir().join("reference").join(name)).unwrap();
+    text.lines().map(|l| l.split_whitespace().skip(1).map(|s| s.parse().unwrap()).collect()).collect()
+}
+
+const TIGHT: SolverSettings = SolverSettings { tolerance: 1e-14, max_iter: 10_000 };
+
+fn build_solver(n_non_orth: usize, div: DivScheme) -> PimpleFoam {
+    let case = case_dir();
+    let mesh = read_poly_mesh(&case.join("constant/polyMesh")).expect("polyMesh");
+    let control = ControlDict {
+        start: StartControl::StartTime(0.0),
+        stop: StopControl::EndTime(1.0e9),
+        delta_t: DT,
+        ..ControlDict::default()
+    };
+    let mut schemes = FvSchemes::default();
+    schemes.default_div = div;
+    schemes.default_laplacian = LaplacianScheme::GaussLinearCorrected;
+    let mut solution = FvSolution::default();
+    solution.pimple.n_outer_correctors = 1;
+    solution.pimple.n_correctors = 2;
+    solution.pimple.n_non_orthogonal_correctors = n_non_orth;
+    let mut s = PimpleFoam::new(mesh.clone(), control, schemes, solution).with_solve_log();
+    s.u = read_vol_vector_field_full(&case.join("0/U"), &mesh).expect("0/U");
+    s.p = read_vol_scalar_field_full(&case.join("0/p"), &mesh).expect("0/p");
+    s.nu = VolScalarField::uniform("nu", mesh, 1.0e-6);
+    s.u_linear_solver = TIGHT;
+    s.p_linear_solver = TIGHT;
+    // upstream createPhi: phi = fvc::flux(U)
+    s.phi = esi_flux_of(&s).expect("flux");
+    s
+}
+
+fn snapshot_of(s: &PimpleFoam) -> Snapshot {
+    let mut m = Snapshot::new();
+    m.insert("Ux".into(), s.u.internal.iter().map(|v| v.x).collect());
+    m.insert("Uy".into(), s.u.internal.iter().map(|v| v.y).collect());
+    m.insert("Uz".into(), s.u.internal.iter().map(|v| v.z).collect());
+    m.insert("p".into(), s.p.internal.iter().copied().collect());
+    m.insert("phi".into(), s.phi.internal.iter().copied().collect());
+    for (pi, patch) in s.mesh.patches.iter().enumerate() {
+        m.insert(format!("phi {}", patch.name), s.phi.boundary[pi].values.iter().copied().collect());
+    }
+    m
+}
+
+/// (values compared, bit-identical, worst |diff|/max|ref| over all columns)
+fn compare_all(ours: &BTreeMap<usize, Snapshot>, up: &BTreeMap<usize, Snapshot>) -> (usize, usize, f64) {
+    let (mut n, mut same, mut worst) = (0usize, 0usize, 0.0_f64);
+    for (step, cols) in up {
+        for (name, b) in cols {
+            let a = &ours[step][name];
+            assert_eq!(a.len(), b.len(), "step {step} {name}");
+            let max = b.iter().fold(0.0_f64, |m, v| m.max(v.abs()));
+            let mut first = None;
+            for (i, (x, y)) in a.iter().zip(b).enumerate() {
+                n += 1;
+                if x.to_bits() == y.to_bits() {
+                    same += 1;
+                } else if first.is_none() {
+                    first = Some((i, *x, *y));
+                }
+                if max > 0.0 {
+                    worst = worst.max((x - y).abs() / max);
+                }
+            }
+            if let Some((i, x, y)) = first {
+                let w = a.iter().zip(b).fold(0.0_f64, |m, (x, y)| m.max((x - y).abs()));
+                println!("step {step} {name}: first difference at {i}: {x:e} vs {y:e}; worst {:e} of max {max:e}", w / max);
+            }
+        }
+    }
+    (n, same, worst)
+}
+
+/// Steps with the ESI step, comparing every snapshot and every initial
+/// residual (Ux, Uy, Uz, then each p solve) with upstream's.
+fn check_bit_identical(tag: &str, n_non_orth: usize, div: DivScheme, steps: usize) {
+    let up = read_reference(&format!("pipe_5k_{tag}.txt.gz"), DT);
+    let res = read_residuals(&format!("residuals_5k_{tag}.txt"));
+    let mut s = build_solver(n_non_orth, div);
+    let mut ours = BTreeMap::new();
+    for step in 1..=steps {
+        s.step_esi().expect("ESI step");
+        if up.contains_key(&step) {
+            ours.insert(step, snapshot_of(&s));
+        }
+    }
+    let up: BTreeMap<usize, Snapshot> = up.into_iter().filter(|(k, _)| *k <= steps).collect();
+    let (n, same, worst) = compare_all(&ours, &up);
+    println!("nNonOrth {n_non_orth}: {same}/{n} bit-identical, worst {worst:e}");
+    let log = s.solve_log.take().unwrap();
+    let per = 3 + 2 * (n_non_orth + 1);
+    assert_eq!(log.len(), per * steps);
+    let mut rsame = 0usize;
+    for (i, row) in res.iter().take(steps).enumerate() {
+        assert_eq!(row.len(), per);
+        for k in 0..per {
+            let rec = &log[per * i + k];
+            assert_eq!(rec.field, if k < 3 { ["Ux", "Uy", "Uz"][k] } else { "p" });
+            if rec.initial_residual.to_bits() == row[k].to_bits() {
+                rsame += 1;
+            } else if rsame + 5 > per * i {
+                println!("step {} solve {k}: {:e} vs {:e}", i + 1, rec.initial_residual, row[k]);
+            }
+        }
+    }
+    println!("residuals: {rsame}/{} bit-identical", per * steps);
+    assert_eq!(same, n, "fields not bit-identical (worst {worst:e})");
+    assert_eq!(rsame, per * steps, "residuals not bit-identical");
+}
+
+/// P1, upstream's default `nNonOrthogonalCorrectors 0`: bit-identical
+/// over 200 steps (every residual) and the 5 snapshots to step 20.
+#[test]
+fn pipe_5k_corrected_nno0_is_bit_identical_to_pimplefoam() {
+    check_bit_identical("nno0", 0, DivScheme::GaussUpwind, 200);
+}
+
+/// P1 with one non-orthogonal corrector (two p solves per PISO corrector).
+#[test]
+fn pipe_5k_corrected_nno1_is_bit_identical_to_pimplefoam() {
+    check_bit_identical("nno1", 1, DivScheme::GaussUpwind, 200);
+}
+
+/// `Gauss linearUpwind grad(U)` convection (explicit correction `(Cf -
+/// C_upwind) & grad(U)_upwind` times phi, in the source), one
+/// non-orthogonal corrector: bit-identical over 200 steps.
+#[test]
+fn pipe_5k_linear_upwind_nno1_is_bit_identical_to_pimplefoam() {
+    check_bit_identical("lu_nno1", 1, DivScheme::GaussLinearUpwind("grad(U)".into()), 200);
+}
+
+/// Steps of `nno` correctors to the stage 0 steady criterion (max cell
+/// |dU|/U per flow-through time < 1e-3) on the 20k O-grid (8/6/80, built
+/// by the blockMesh port, which is bit-identical to upstream's on this dict,
+/// gh:#1364), dt = 1 s, 1e-14 solver tolerances; `None` with the step at
+/// which U went non-finite, if it did.
+fn steady_count_20k(esi: bool, nno: usize) -> (Option<usize>, Option<usize>) {
+    let case = case_dir();
+    let g = PipeOGrid::new(Length::new::<meter>(0.01), Length::new::<meter>(0.2), 8, 6, 80);
+    let mesh = Arc::new(g.mesh().expect("O-grid").to_fv_mesh().expect("FvMesh"));
+    let control = ControlDict { start: StartControl::StartTime(0.0), stop: StopControl::EndTime(1.0e9), delta_t: 1.0, ..ControlDict::default() };
+    let mut schemes = FvSchemes::default();
+    schemes.default_div = DivScheme::GaussUpwind;
+    schemes.default_laplacian = LaplacianScheme::GaussLinearCorrected;
+    let mut solution = FvSolution::default();
+    solution.pimple.n_outer_correctors = 1;
+    solution.pimple.n_correctors = 2;
+    solution.pimple.n_non_orthogonal_correctors = nno;
+    let mut s = PimpleFoam::new(mesh.clone(), control, schemes, solution);
+    s.u = read_vol_vector_field_full(&case.join("0/U"), &mesh).expect("0/U");
+    s.p = read_vol_scalar_field_full(&case.join("0/p"), &mesh).expect("0/p");
+    s.nu = VolScalarField::uniform("nu", mesh, 1.0e-6);
+    s.u_linear_solver = TIGHT;
+    s.p_linear_solver = TIGHT;
+    s.phi = esi_flux_of(&s).expect("flux");
+    for step in 1..=600 {
+        let before: Vec<_> = s.u.internal.iter().copied().collect();
+        match esi {
+            true => s.step_esi().expect("ESI step"),
+            false => s.step().expect("step"),
+        }
+        let du = before.iter().zip(s.u.internal.iter()).fold(0.0_f64, |a, (b, c)| {
+            let d = (*c - *b).mag();
+            if a.is_nan() || !d.is_finite() { f64::NAN } else { a.max(d) }
+        });
+        let metric = du / 0.005 * (0.2 / 0.005) / 1.0;
+        if !metric.is_finite() {
+            return (None, Some(step));
+        }
+        if metric < 1e-3 {
+            return (Some(step), None);
+        }
+    }
+    (None, None)
+}
+
+/// gh:#1167 on the 20k O-grid: upstream v2506 with 0 non-orthogonal
+/// correctors **diverges** (last finite step 75, floating-point exception
+/// at step 76; `reference/steady_20k_nno0.txt`, `log.pimpleFoam_20k_nno0.gz`)
+/// and with 1 corrector is steady at step 34 (`steady_20k_nno1.txt`).
+///
+/// Measured 2026-12-19 (release): the ESI step goes non-finite at step 76
+/// with 0 correctors and is steady at 34 with 1, as upstream; the legacy
+/// `step()` goes non-finite at step 60 with 0 correctors and is steady at
+/// 34 with 1. Ignored: about four minutes.
+#[test]
+#[ignore = "minutes; the gh:#1167 20k step counts"]
+fn measure_20k_steady_counts_against_upstream() {
+    let esi0 = steady_count_20k(true, 0);
+    let esi1 = steady_count_20k(true, 1);
+    let leg0 = steady_count_20k(false, 0);
+    let leg1 = steady_count_20k(false, 1);
+    println!("ESI nno0 {esi0:?}, ESI nno1 {esi1:?}, legacy nno0 {leg0:?}, legacy nno1 {leg1:?}");
+    // upstream: diverges at step 76 with 0 correctors, steady at 34 with 1
+    assert_eq!(esi0, (None, Some(76)));
+    assert_eq!(esi1, (Some(34), None));
+}
