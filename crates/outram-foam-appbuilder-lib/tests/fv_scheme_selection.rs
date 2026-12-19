@@ -83,7 +83,7 @@ fn build_cavity(schemes: FvSchemes, end_time: f64, dt: f64) -> PimpleFoam {
     solution.pimple.n_outer_correctors = 1; // pure PISO ≡ icoFoam
     solution.pimple.n_correctors = 2;
 
-    let mut solver = PimpleFoam::new(mesh.clone(), control, schemes, solution);
+    let mut solver = PimpleFoam::new(mesh.clone(), control, schemes, solution).with_esi_pcg_solvers();
     solver.u =
         read_vol_vector_field_full(&case_dir().join("0").join("U"), &mesh).expect("read 0/U");
     solver.p =

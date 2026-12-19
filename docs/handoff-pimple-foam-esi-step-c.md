@@ -96,13 +96,16 @@ Also refused, from the scope list rather than by a dedicated test:
    GAMG is ported (`outram_foam_basic_lib::ldu_matrix::solvers::gamg_openfoam`)
    and bit-identical to v2506 on the pipe (`5k_gamg_nno1`). `PimpleFoam::p_solver`
    runs it for a `GAMG` entry with `smoother GaussSeidel`. It refuses any other
-   smoother. A `GAMG` entry with no smoother is what `FvSolution::default()`
-   writes, and upstream would reject it. That entry still takes the PCG
-   fallback with relTol 0. Whether to refuse it is folded into item 2.
-2. **Missing `UFinal` / `pFinal`.** The step falls back to
+   smoother, and it refuses a `GAMG` entry with none, as upstream does. That
+   bare entry is what `FvSolution::default()` writes; `f28bd8771` made the
+   default's callers call `apply_esi_pcg_solvers`.
+2. ~~**Missing `UFinal` / `pFinal`.** The step falls back to
    `u_linear_solver` / `p_linear_solver` with relTol 0, where upstream
    stops with a fatal error. `FvSolution::default()` has neither entry.
-   This is documented on `step_esi`, but not refused.
+   This is documented on `step_esi`, but not refused.~~ **DONE 2026-12-19**
+   (`f28bd8771`): missing `UFinal`, `pFinal` or required `p` entries are
+   refused. Callers built from `FvSolution::default()` call
+   `PimpleFoam::apply_esi_pcg_solvers`.
 3. **Energy.** `step()` is the ESI flow followed by `solve_energy`. The
    energy solve has not been compared with upstream in ESI order, and the
    `step()` doc comment does not say so yet.

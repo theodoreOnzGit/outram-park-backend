@@ -439,9 +439,10 @@ re-measured numbers are in its documentation.
 - **`PimpleFoam::p_solver` chooses the p solver for both solves.**
   - A `GAMG` entry with `smoother GaussSeidel` runs the port.
   - A `GAMG` entry with another smoother is refused.
-  - A `GAMG` entry with no smoother is a dictionary upstream would reject,
-    and it is what `FvSolution::default()` writes. It keeps the earlier PCG
-    fallback, so default callers do not move.
+  - A `GAMG` entry with no smoother is refused. Upstream rejects that
+    dictionary too, and it is what `FvSolution::default()` writes. Since
+    `f28bd8771` (merged the same day), callers built from the default call
+    `apply_esi_pcg_solvers`.
 
 ## Results (measured 2026-12-19, release)
 

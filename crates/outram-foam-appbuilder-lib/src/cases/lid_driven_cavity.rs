@@ -91,7 +91,7 @@ pub fn build_solver(
     solution.pimple.n_outer_correctors = 1; // pure PISO ≡ icoFoam
     solution.pimple.n_correctors = 2;
 
-    let mut solver = PimpleFoam::new(mesh.clone(), control, schemes, solution);
+    let mut solver = PimpleFoam::new(mesh.clone(), control, schemes, solution).with_esi_pcg_solvers();
     solver.u = match read_vol_vector_field_full(&case_dir.join("0").join("U"), &mesh) {
         Ok(u) => u,
         Err(e) => return Err(format!("read 0/U failed: {e:?}")),

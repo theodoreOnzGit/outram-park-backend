@@ -173,15 +173,36 @@ impl CoilRun {
         solver.solution.pimple.n_non_orthogonal_correctors = 1;
         solver.schemes.default_div = scheme;
         solver.u_linear_solver.tolerance = U_TOLERANCE;
+        solver.apply_esi_pcg_solvers();
         Self { grid, solver, flow, cells, ds, steps: 0 }
     }
 
     /// One time step; the `laminar_pipe` steady metric.
     ///
+    /// `DivScheme::GaussLinearDeferred` is the deprecated gh:#1500 ablation
+    /// row (not an OpenFOAM scheme), so it stays explicitly on
+    /// `PimpleFoam::step_legacy`; every other scheme runs the ESI path via
+    /// [`PipeFlow::step`].
+    ///
     /// # Errors
     /// Divergence, as text.
     pub fn step(&mut self) -> Result<f64, String> {
-        let c = self.flow.pipe.step(&mut self.solver).map_err(|e| e.to_string())?;
+        #[allow(deprecated)]
+        let deferred = matches!(self.solver.schemes.default_div, DivScheme::GaussLinearDeferred);
+        let c = if deferred {
+            let before = self.solver.u.internal.as_slice().to_vec();
+            // Not an OpenFOAM scheme: gh:#1500 ablation stays on legacy (gh:#2148).
+            #[allow(deprecated)]
+            self.solver.step_legacy().map_err(|e| e.to_string())?;
+            let du = before.iter().zip(self.solver.u.internal.as_slice()).fold(0.0_f64, |a, (b, c)| {
+                let d = (*c - *b).mag();
+                if a.is_nan() || !d.is_finite() { f64::NAN } else { a.max(d) }
+            });
+            let u = self.flow.pipe.bulk_velocity.get::<meter_per_second>();
+            du / u * (self.flow.pipe.length.get::<meter>() / u) / self.solver.control.delta_t
+        } else {
+            self.flow.pipe.step(&mut self.solver).map_err(|e| e.to_string())?
+        };
         self.steps += 1;
         if c.is_finite() {
             Ok(c)
@@ -245,6 +266,7 @@ pub fn run_to_steady_with_u_tolerance(grid: HelicalPipe, reynolds: f64, scheme: 
     let mut run = CoilRun::on_mesh(grid, fv, reynolds, scheme, co, crate::engine::MAX_VISCOUS_DEFAULT);
     if let Some(t) = u_tolerance {
         run.solver.u_linear_solver.tolerance = t;
+        run.solver.apply_esi_pcg_solvers();
     }
     let t0 = bugis::web_demo::platform::now_s();
     for _ in 0..max_steps {

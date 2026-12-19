@@ -136,7 +136,7 @@ impl PipeFlow {
         let mut solution = FvSolution::default();
         solution.pimple.n_outer_correctors = 1;
         solution.pimple.n_correctors = 2;
-        let mut s = PimpleFoam::new(mesh.clone(), control, FvSchemes::default(), solution);
+        let mut s = PimpleFoam::new(mesh.clone(), control, FvSchemes::default(), solution).with_esi_pcg_solvers();
         let n = mesh.n_cells;
         let mut ub = Vec::new();
         let mut pb = Vec::new();

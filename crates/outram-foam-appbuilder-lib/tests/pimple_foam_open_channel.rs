@@ -118,7 +118,7 @@ fn channel(stop: f64, ablate: bool, tight: bool) -> PimpleFoam {
     let mut solution = FvSolution::default();
     solution.pimple.n_outer_correctors = 1;
     solution.pimple.n_correctors = 2;
-    let mut s = PimpleFoam::new(mesh.clone(), control, FvSchemes::default(), solution);
+    let mut s = PimpleFoam::new(mesh.clone(), control, FvSchemes::default(), solution).with_esi_pcg_solvers();
     let (mut ub, mut pb) = (Vec::new(), Vec::new());
     for p in &mesh.patches {
         let (u_bc, p_bc) = match p.name.as_str() {
@@ -142,6 +142,7 @@ fn channel(stop: f64, ablate: bool, tight: bool) -> PimpleFoam {
     if tight {
         let t = SolverSettings { tolerance: 1e-14, max_iter: 20_000 };
         s = s.with_linear_solver_settings(t, t);
+        s.apply_esi_pcg_solvers();
     }
     s.run().expect("run");
     s

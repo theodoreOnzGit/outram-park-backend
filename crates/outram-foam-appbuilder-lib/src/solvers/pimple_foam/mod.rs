@@ -553,6 +553,8 @@ impl PimpleFoam {
     /// path, skipped when `solution.pimple.frozen_flow` is set, as upstream's
     /// `frozenFlow`), then, if [`Self::energy`] is configured, the energy
     /// equation with the step's corrected flux ([`Self::solve_energy`]).
+    /// Note that `solve_energy` has not yet been compared with upstream in ESI
+    /// operation order (gh:#2148).
     ///
     /// Outside the ESI path's scope this returns
     /// [`AppBuilderError::UnsupportedScheme`] and never falls back silently;

@@ -135,6 +135,7 @@ fn build_solver() -> PimpleFoam {
     s.nu = VolScalarField::uniform("nu", mesh, 0.01);
     s.u_linear_solver = TIGHT;
     s.p_linear_solver = TIGHT;
+    s.apply_esi_pcg_solvers();
     s
 }
 
@@ -143,7 +144,6 @@ fn build_solver() -> PimpleFoam {
 /// cells where the upstream value is above 1e-6 of the field max.
 #[derive(Debug, Clone, Copy)]
 struct Cmp {
-    n: usize,
     identical: usize,
     worst_vs_max: f64,
     worst_cell_rel: f64,
@@ -151,7 +151,7 @@ struct Cmp {
 
 fn compare(port: &[f64], up: &[f64]) -> Cmp {
     let max = up.iter().fold(0.0_f64, |m, v| m.max(v.abs()));
-    let mut c = Cmp { n: up.len(), identical: 0, worst_vs_max: 0.0, worst_cell_rel: 0.0 };
+    let mut c = Cmp { identical: 0, worst_vs_max: 0.0, worst_cell_rel: 0.0 };
     for (a, b) in port.iter().zip(up) {
         if a.to_bits() == b.to_bits() {
             c.identical += 1;
