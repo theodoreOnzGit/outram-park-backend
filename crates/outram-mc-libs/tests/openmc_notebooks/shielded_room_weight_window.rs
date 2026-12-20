@@ -1,5 +1,16 @@
 //! `shielded_room_weight_window` notebook -> outram-mc verification (LIVE).
 //!
+//! > **WARNING (2026-12-20, gh:#2154): the window arm of
+//! > `shielded_room_weight_window` does not finish** with the default MAGIC
+//! > windows. Its first 1000-particle chunk was killed at 13, 25 and 90
+//! > minutes. **OpenMC v0.16.0 does the same on the same windows**: 10
+//! > particles in 0.61 s, 100 in 618 s, against 0.46 s and 11.2 s here
+//! > (one random walk each, so the two codes' figures are not comparable as
+//! > means). The analog flux per source particle agrees: OpenMC 1712.1 ± 12.5,
+//! > ours 1711.2. The cost is a lawful split cascade on these windows, not a
+//! > defect of this port. Record, deck and data chain:
+//! > `verification_and_validation/variance_reduction/ww_cascade_vs_openmc_2154.md`.
+//!
 //! Notebook: `shielded_room_weight_window.ipynb`
 //! (openmc-notebooks, MIT). GitHub #258.
 //!
@@ -533,6 +544,9 @@ fn fom(bin: &TallyBin, n_realizations: u64, t_seconds: f64) -> Option<f64> {
 /// three wrong ways this arm was bounded and the MAGIC cost pathology:
 /// `verification_and_validation/variance_reduction/fom_2026_09_24.md`.
 ///
+/// **WARNING (2026-12-20, gh:#2154):** this test does not currently finish;
+/// see the module docs. OpenMC v0.16.0 cascades the same way on these windows.
+///
 /// **LIVE**: the notebook's claim, tested. At matched wall-clock, the
 /// weight-window run must resolve flux in mesh cells the analog run never
 /// reaches.
@@ -723,6 +737,32 @@ fn shielded_room_weight_window() {
         "MAGIC produced no windows at all -- the generating runs scored nothing, \
          so there is nothing to test"
     );
+
+    // gh:#2154: `OUTRAM_WW_DUMP=<path>` writes the window set this arm is
+    // about to use, so the same windows can be run in OpenMC; with
+    // `OUTRAM_WW_DUMP_ONLY` set the test then returns before the window arm.
+    // Unset: no effect.
+    if let Some(path) = std::env::var_os("OUTRAM_WW_DUMP") {
+        dump_windows(std::path::Path::new(&path), &ww);
+        if std::env::var_os("OUTRAM_WW_DUMP_ONLY").is_some() {
+            return;
+        }
+    }
+    // gh:#2154: `OUTRAM_WW_TIME_N=<n>` times `n` particles in `N_BATCHES`
+    // batches on these windows (as the OpenMC deck runs them) and returns.
+    if let Some(n) = std::env::var("OUTRAM_WW_TIME_N").ok().and_then(|v| v.parse::<usize>().ok()) {
+        let mut t = flux_tally();
+        let vr = VarianceReduction::default().with_weight_windows(ww.clone());
+        let t0 = Instant::now();
+        run_fixed_source(&geom, &mats, &nucs, &src, &settings(n, 7_919, vr), Some(&mut t));
+        println!(
+            "OUTRAM n={n} ww=true wall={:.2} s, {}/{} deep cells scored",
+            t0.elapsed().as_secs_f64(),
+            n_scored(&t, &deep),
+            deep.len()
+        );
+        return;
+    }
 
     // ── Sizing the window arm: PARTICLES, not a clock ──────────────────────
     //
@@ -1798,4 +1838,30 @@ fn shielded_room_source_path_timing() {
     let z = (ha - hb) / (sa * sa + sb * sb).sqrt();
     println!("headline a vs b: z = {z:+.2}");
     assert!(z.abs() <= 5.0, "gross guard: a vs b headline z = {z}");
+}
+
+/// Write a window set as plain text for the OpenMC comparison (gh:#2154):
+/// a `key value...` header (mesh, energy bounds, settings), then one line
+/// `lower upper` per (energy, mesh bin), energy outermost as stored.
+fn dump_windows(path: &std::path::Path, ww: &WeightWindows) {
+    use std::fmt::Write as _;
+    let mut out = String::new();
+    let m = &ww.mesh;
+    let _ = writeln!(out, "lower_left {} {} {}", m.lower_left[0], m.lower_left[1], m.lower_left[2]);
+    let _ = writeln!(out, "upper_right {} {} {}", m.upper_right[0], m.upper_right[1], m.upper_right[2]);
+    let _ = writeln!(out, "dimension {} {} {}", m.dimension[0], m.dimension[1], m.dimension[2]);
+    let e: Vec<String> = ww.energy_bounds.iter().map(|x| format!("{x:e}")).collect();
+    let _ = writeln!(out, "energy_bounds {}", e.join(" "));
+    let _ = writeln!(out, "survival_ratio {:e}", ww.survival_ratio);
+    let _ = writeln!(out, "max_lb_ratio {:e}", ww.max_lb_ratio);
+    let _ = writeln!(out, "max_split {}", ww.max_split);
+    let _ = writeln!(out, "weight_cutoff {:e}", ww.weight_cutoff);
+    let _ = writeln!(out, "bounds {}", ww.lower.len());
+    for (l, u) in ww.lower.iter().zip(ww.upper.iter()) {
+        let _ = writeln!(out, "{l:e} {u:e}");
+    }
+    match std::fs::write(path, out) {
+        Ok(()) => println!("windows written to {}", path.display()),
+        Err(e) => panic!("cannot write {}: {e}", path.display()),
+    }
 }
