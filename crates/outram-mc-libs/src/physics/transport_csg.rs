@@ -2325,6 +2325,11 @@ pub(crate) fn transport_history_vr<O: FnMut(TraceEvent)>(
     )
 }
 
+/// OpenMC's `TINY_BIT` (`include/openmc/constants.h:50`): the distance a
+/// particle must move before it is no longer on the surface it crossed, and
+/// the nudge of the last-resort cell search (`particle.cpp:328`, `:724`).
+const OPENMC_TINY_BIT: f64 = 1.0e-8;
+
 /// [`transport_history_vr`] with an explicit start of the URR probability-table
 /// stream. `urr_start = None` derives it from the tracking stream as the port
 /// always has (`future_seed(URR_STRIDE, *seed)`), so every existing caller is
@@ -2661,22 +2666,36 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
             // `TINY_BIT` along the flight direction and searches again; only a
             // second failure marks the particle lost (`Particle::cross_surface`,
             // OpenMC `src/particle.cpp:707-730`; `TINY_BIT = 1e-8` cm).
+            //
+            // CHANGED 2026-12-20 (gh:#2150, maintainer: "Port all these four
+            // behaviours, make sure it has parity with openmc"): the search order
+            // is upstream's three steps. (1) The neighbour search at the
+            // crossing's level; (2) on failure, an exhaustive search from the
+            // root with the surface still set and NO nudge (`n_coord() = 1;
+            // exhaustive_find_cell`, `particle.cpp:713-716`), which we skipped;
+            // (3) only then the `TINY_BIT` nudge with the surface CLEARED
+            // (`surface() = SURFACE_NONE`, `:722`). ~~The nudge kept the old
+            // surface token~~, so the flight after a nudge still treated the
+            // particle as coincident with a surface it had left.
             let located = match if on_surface == SurfaceToken::NONE {
                 geom.locate(r, u, on_surface)
             } else {
-                geom.locate_at_level(r, u, on_surface, on_level)
+                match geom.locate_at_level(r, u, on_surface, on_level) {
+                    Some(p) => Some(p),
+                    None => geom.locate(r, u, on_surface),
+                }
             } {
                 Some(p) => Some(p),
                 None => {
-                    const TINY_BIT: f64 = 1.0e-8;
                     let r_retry = Position::new(
-                        r.x + u.u * TINY_BIT,
-                        r.y + u.v * TINY_BIT,
-                        r.z + u.w * TINY_BIT,
+                        r.x + u.u * OPENMC_TINY_BIT,
+                        r.y + u.v * OPENMC_TINY_BIT,
+                        r.z + u.w * OPENMC_TINY_BIT,
                     );
                     match geom.locate(r_retry, u, SurfaceToken::NONE) {
                         Some(p) => {
                             r = r_retry;
+                            on_surface = SurfaceToken::NONE;
                             Some(p)
                         }
                         None => None,
@@ -3025,7 +3044,13 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                 // ── Collision ──────────────────────────────────────────────
                 time_s += flight_time(d_col, e);
                 r = stream(r, u, d_col);
-                on_surface = SurfaceToken::NONE;
+                // CHANGED 2026-12-20 (gh:#2150): upstream clears the surface only
+                // after a flight longer than `TINY_BIT` (`event_advance`,
+                // `particle.cpp:328-329`), so a collision within 1e-8 cm of the
+                // surface keeps it. ~~Cleared on every collision.~~
+                if d_col > OPENMC_TINY_BIT {
+                    on_surface = SurfaceToken::NONE;
+                }
                 // The material the DISPATCH resolved, not the one `locate`
                 // reported at the start of the flight. Identical under surface
                 // tracking; under delta tracking a flight crosses materials
