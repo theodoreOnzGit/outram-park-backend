@@ -77,6 +77,34 @@ outram 0.46 s and 11.2 s figures exclude ENDF reconstruction and MAGIC.
   see the test's `mesh()` docs) makes each step a large one. This matches the
   2026-09-24 hypothesis in the test, now supported by OpenMC.
 
+## The notebook's own protocol, run in OpenMC on the same model
+
+The notebook (`openmc-notebooks` `bb39f25`,
+`shielded_room_weight_window.ipynb`) does **not** use the test's settings, and
+it has no 1000-particle window run:
+
+| | notebook | this test |
+|---|---|---|
+| mesh | **500 x 500 x 1** (3.1 x 3.8 cm cells) | 31 x 38 x 1 (50 cm cells) |
+| generating run | analog, 6000 x 5 batches, one `update_magic` | the 50 000-particle analog arm plus one MAGIC iteration |
+| window run | **300 x 5 = 1500 particles** | 1000-particle chunks until a 400 s budget |
+
+`openmc_inputs_2154/shielded_room_notebook.py` runs that protocol through
+`openmc.lib` on the test's model and data. It generates in **4.5 s** (windows
+in 123 995 of 250 000 cells) and runs **1500 particles with windows in
+218.5 s**, 0.15 s per particle. That is about 40x cheaper per particle than
+OpenMC on the test's 50 cm windows (6.2 s at 100 particles), and it finishes.
+
+Threads: OpenMC's default OpenMP threads (4 logical cores), sharing the host
+with the 1000-particle run below. The notebook's own "about 20 seconds" was
+measured on the author's laptop, so it cannot be compared with this figure.
+
+**Reading.** The notebook avoids the cascade through its fine mesh, which is
+what the test's `mesh()` docs say a weight-window mesh needs (the flux should
+change by less than the window ratio across one cell). The test's 50 cm
+default is the departure from the notebook, and it is what makes the window
+arm explode, in either code.
+
 ## Not done
 
 - No 1000-particle OpenMC run (at 6 s per particle, over an hour).
