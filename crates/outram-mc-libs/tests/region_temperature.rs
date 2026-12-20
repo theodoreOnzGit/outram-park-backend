@@ -387,8 +387,13 @@ fn ensemble_seeds() -> Option<Vec<u64>> {
 /// transmissive crossing, S(a,b) always draws the elastic/inelastic split)
 /// then gave `0x3ff7dd6ddd06f9f1` (`1.491560`), +3.2e-4 from the old pin,
 /// about 0.2 sigma at this run's sigma ~0.0013. The 3-sigma agreement with the
-/// model path above is unchanged and passes.
-const HAND_K_MEAN_BITS_SEED_945: u64 = 0x3ff7dd6ddd06f9f1;
+/// model path above is unchanged and passes. **RE-PINNED 2026-12-20**
+/// (gh:#2150, OpenMC keff bookkeeping by default: track-length generation k,
+/// banking with OpenMC's keff, OpenMC's mean/std): `0x3ff7dd6ddd06f9f1`
+/// (`1.491560`) -> `0x3ff7e7bd18b97996` (`1.494077`, std 0.00223), +2.5e-3,
+/// about 1.1 sigma; a different random walk, not round-off. The 3-sigma
+/// agreement with the model path still passes.
+const HAND_K_MEAN_BITS_SEED_945: u64 = 0x3ff7e7bd18b97996;
 
 fn hand_materials(a: &AssembledModel) -> Vec<LowMaterial> {
     let comp = |nuclide_idx, atom_density| NuclideComponent {
