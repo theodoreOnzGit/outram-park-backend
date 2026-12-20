@@ -376,19 +376,42 @@ fn geometry() -> Geometry {
 /// window ratio across one cell; 50 cm violates that by two to three orders
 /// of magnitude, and the FOM measured on it (0.007-0.011x) should be read as
 /// "this configuration", never as "this technique".
+///
+/// # CHANGED 2026-12-20 (maintainer, gh:#2154): the default is the notebook's 500 x 500 x 1
+///
+/// ~~The default stays at 50 cm~~: on 50 cm windows the window arm cascades
+/// and never finishes, in this port and in OpenMC v0.16.0 alike, and the
+/// notebook itself uses `mesh.dimension = (500, 500, 1)` (3.1 x 3.8 cm cells).
+/// Run in OpenMC with the notebook's protocol this mesh finishes (1500 window
+/// particles in 218.5 s); see
+/// `verification_and_validation/variance_reduction/ww_cascade_vs_openmc_2154.md`.
+/// The 50 cm mesh stays reachable as `OUTRAM_WW_MESH_NX=31 OUTRAM_WW_MESH_NY=38`.
+///
+/// **Measured on this default the same day, and the window arm still does not
+/// run** (Intel Xeon @ 2.30 GHz, 4 logical cores, shared with an OpenMC run,
+/// 15 GB, Linux 6.18, CPU only). The analog arm takes 62 s, and MAGIC places
+/// windows in 127 351 of 250 000 cells (OpenMC's notebook run: 123 995).
+/// - With the default one MAGIC iteration, the iteration costs 576 s and grows
+///   the set to 163 357 cells. The 10-particle probe then takes 41.9 s, which
+///   projects a chunk to at least 4189 s.
+/// - With `OUTRAM_WW_MAGIC_ITERS=0` (the notebook's protocol), the probe takes
+///   7.8 s, at least 782 s per chunk.
+///
+/// Both runs exceed the 400 s budget, so the arm is skipped and the test
+/// passes **without testing the windows**. Read that pass as "not measured".
 fn mesh() -> RegularMesh {
     // Overridable so the long, properly-resolved measurement is a deliberate
     // invocation rather than a permanent cost on every run:
-    //   OUTRAM_WW_MESH_NX / _NY   (default 31 x 38, i.e. 50 cm cells)
+    //   OUTRAM_WW_MESH_NX / _NY   (default 500 x 500, the notebook's; was 31 x 38)
     // The 16 cm configuration is `OUTRAM_WW_MESH_NX=97 OUTRAM_WW_MESH_NY=119`.
     let nx = std::env::var("OUTRAM_WW_MESH_NX")
         .ok()
         .and_then(|v| v.parse().ok())
-        .unwrap_or(31usize);
+        .unwrap_or(500usize);
     let ny = std::env::var("OUTRAM_WW_MESH_NY")
         .ok()
         .and_then(|v| v.parse().ok())
-        .unwrap_or(38usize);
+        .unwrap_or(500usize);
     RegularMesh {
         lower_left: [0.0, 0.0, 0.0],
         upper_right: [1550.0, 1900.0, 700.0],
@@ -621,7 +644,9 @@ fn shielded_room_weight_window() {
     // generating them.
     let m = mesh();
     let n_m = m.n_bins();
-    let cell_volume = (1550.0 / 31.0) * (1900.0 / 38.0) * 700.0;
+    // ~~`(1550/31)*(1900/38)*700`~~ CORRECTED 2026-12-20: from the mesh, so
+    // it is right for any `OUTRAM_WW_MESH_NX/NY` (it was not).
+    let cell_volume = (1550.0 / m.dimension[0] as f64) * (1900.0 / m.dimension[1] as f64) * 700.0;
     let mut ww = WeightWindows::new(m, vec![0.0, 2.0e7], vec![-1.0; n_m], vec![-1.0; n_m])
         .expect("flat window set");
 

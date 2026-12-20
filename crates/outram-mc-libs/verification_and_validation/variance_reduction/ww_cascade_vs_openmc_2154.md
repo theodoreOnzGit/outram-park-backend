@@ -105,6 +105,24 @@ change by less than the window ratio across one cell). The test's 50 cm
 default is the departure from the notebook, and it is what makes the window
 arm explode, in either code.
 
+## The test on the notebook's mesh (2026-12-20, maintainer: "change the test mesh to the notebook's 500x500")
+
+**Prediction (written before the run):** the window arm fits its 400 s
+budget, from OpenMC's 0.15 s per particle on the notebook's windows.
+**It did not hold.**
+
+| MAGIC iterations | cells with a window | 10-particle probe | projected 1000-particle chunk |
+|---|---|---|---|
+| 1 (test default) | 163 357 / 250 000 (iteration cost 576 s) | 41.9 s | ≥ 4189 s |
+| 0 (notebook protocol) | 127 351 / 250 000 | 7.8 s | ≥ 782 s |
+
+In both cases the arm is skipped as over budget and the test reports a pass.
+**That pass tests nothing about the windows.**
+
+The 0-iteration cost, about 0.78 s per particle, is of the same order as
+OpenMC's 0.15 s per particle on 4 OpenMP threads (about 0.6 s on one thread).
+That is a rough equivalence, not a measured one-thread comparison.
+
 ## Not done
 
 - No 1000-particle OpenMC run (at 6 s per particle, over an hour).
