@@ -171,3 +171,107 @@ times), 15 GB, Linux 6.18, CPU only; the test's transport is single-threaded.
 - No seed ensemble for either code, so there is no mean cost or distribution
   to compare.
 - No count of splits per history.
+
+## Where the windowed transport loses time against OpenMC (2026-12-20)
+
+**Question.** Under the notebook protocol our window arm took 2368 s for
+1500 particles. OpenMC took about 870 s (one-thread equivalent) for the same
+count, but on its own windows. Is that gap algorithmic, and where is it?
+
+**Method.**
+- Both codes ran on **identical windows**: our MAGIC windows on the 500 × 500
+  mesh (124 488 cells), dumped with `OUTRAM_WW_DUMP` and read by
+  `openmc_inputs_2154/shielded_room.py`.
+- Each code ran 150 particles in 5 batches, on one thread.
+- `perf record -F 499 -g` sampled each run.
+- Hardware: Intel Xeon @ 2.30 GHz, 4 logical cores, 15 GB, Linux 6.18.
+- Data: the same 8 nuclides from NJOY2016 RECONR + BROADR at 293.6 K.
+- OpenMC also scored an `events` tally.
+
+**Results (single samples).**
+
+| | ours | OpenMC v0.16.0 |
+|---|---|---|
+| window-arm transport, 150 particles | **157.8 s** | **19.0 s** (7.89 particles/s; 20.3 s wall) |
+| flux per source particle | (5 realizations, see test log) | 1708.5 |
+| events per source particle | not counted | 123 035 |
+
+On identical windows we are **8.3× slower per particle**. The earlier "2.7×"
+compared different windows and an OpenMP run scaled to one thread; quote
+8.3× instead.
+
+**Hot functions, ours** (share of samples):
+
+| function | share |
+|---|---|
+| cross-section lookup: `eval_section_located` 25.0, `eval_section_x` 8.7, reconr `eval_section` 7.9, `table_xs_at_energy` 6.9, `UnionGrid::locate` 5.4 | **≈ 54 %** |
+| mesh tally: `MeshKind::bins_crossed` 12.2, its `Vec` from_iter 9.4, malloc/free/calloc ≈ 6.3, `get_bin` 0.7 | **≈ 29 %** |
+| free-gas target velocity | 2.9 % |
+| CSG `Cell::contains` | 2.5 % |
+
+**Hot functions, OpenMC:** `Nuclide::calculate_xs` 15.1 %,
+`score_general_ce_nonanalog` 6.3 %, `Material::calculate_neutron_xs` 4.9 %.
+The mesh raytrace (`distance_to_grid_boundary`, `raytrace_mesh`,
+`get_index_in_direction`) is ≈ 6.7 %, and the window lookup is 1.5 %.
+
+**Algorithmic differences found by reading both sources.**
+
+1. **The regular-mesh track split costs O(mesh size) per segment, not O(bins
+   crossed).** `MeshKind::bins_crossed` (`src/tally/mesh.rs:1375`) does three
+   things on every flight segment:
+   - it rebuilds all 501 plane positions per axis, which is three `Vec`
+     allocations;
+   - it tests every plane against the segment (1503 divisions);
+   - it sorts the cuts and bins each piece at its midpoint with `get_bin`.
+
+   OpenMC's `StructuredMesh::raytrace_mesh` (`src/mesh.cpp`) walks from cell
+   to cell (a DDA). It computes only the next plane on each axis, with no
+   allocation. On a 500 × 500 mesh this is the whole 29 %. The fix is to port
+   the DDA, or at least to cache the edges on the mesh and search only the
+   index range between `r0` and `r1`. The bins and the lengths are the same
+   either way, so the fix is checkable for bit-identity against the current
+   route.
+2. **Cross sections are recomputed, with every channel, several times per
+   flight.**
+   - At locate, `macro_xs_total_urr` evaluates every nuclide's total.
+   - For the tally, `macro_xs_urr` (`transport_csg.rs:2918`) evaluates the full
+     `MicroXS` of every nuclide again: total, elastic, fission, each inelastic
+     level, (n,2n), (n,3n), MT5, absorption, the "other" channels and
+     ν-fission. It does this for every segment, even though the only score is
+     flux.
+   - The collision evaluates them again.
+
+   OpenMC evaluates each nuclide once per energy. `calculate_xs` caches on
+   `micro.last_E` / `last_sqrtkT`, and it reads total, absorption, fission and
+   ν-fission precomputed on the nuclide's own grid: four interpolations at one
+   grid index. Inelastic levels are evaluated only when a collision samples
+   them.
+   - Ours re-interpolates many sections per lookup, and each goes through
+     `eval_section_located` with a range-check fallback.
+   - It repeats this on every surface crossing, although the energy is
+     unchanged. A windowed history crosses many surfaces and splits often, so
+     the energy rarely changes between lookups.
+
+   The fixes:
+   - a per-history micro-xs cache keyed on `(E, T)`, as OpenMC does;
+   - skip the full `MicroXS` when no tally score needs more than flux.
+
+   Expected sign: faster with identical numbers. The cache returns the same
+   values.
+3. **Malloc pressure (≈ 6 %).** This comes mostly from item 1's per-segment
+   `Vec`s. Removing item 1 should remove it.
+4. Not a cost, but a reporting defect: our `total_histories` counts bank pops
+   only, so split daughters are invisible in the work count (150 for 150
+   sources). The print now says so. Comparing work per particle with OpenMC's
+   `events` needs a split counter.
+
+**Interpretation.** Items 1 and 2 together account for about 80 % of our
+samples. OpenMC spends about 30 % on the same two jobs. Neither is a physics
+difference: both are the same quantities computed more often or with a worse
+search. They explain the gap's order of magnitude. **Not yet measured:** the
+speed-up after each fix. Predicted:
+- item 1 brings the mesh share near OpenMC's 7 %, about 1.4× overall;
+- item 2 (cache + flux-only scoring) roughly halves the lookup share;
+- together, about 3×.
+
+That would leave an unexplained ≈ 2–3× to profile after the fixes.

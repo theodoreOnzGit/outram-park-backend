@@ -52,14 +52,18 @@ geom = openmc.Geometry(openmc.Universe(cells=cells))
 mesh = openmc.RegularMesh()
 mesh.lower_left = (0.0, 0.0, 0.0); mesh.upper_right = (1550.0, 1900.0, 700.0)
 mesh.dimension = (31, 38, 1)
+if ww_file != 'none':
+    for line in open(ww_file):
+        if line.startswith('dimension'):
+            mesh.dimension = tuple(int(v) for v in line.split()[1:])
 tally = openmc.Tally(42, name='flux tally')
 tally.filters = [openmc.MeshFilter(mesh)]
 tally.scores = ['flux']
 
 st = openmc.Settings()
 st.run_mode = 'fixed source'
-st.particles = n_part // 10
-st.batches = 10
+st.particles = n_part // int(os.environ.get('OMC_BATCHES', '10'))
+st.batches = int(os.environ.get('OMC_BATCHES', '10'))
 st.temperature = {'default': TEMP, 'method': 'nearest', 'tolerance': 1.0}
 st.source = openmc.IndependentSource(space=openmc.stats.Point((550.0, 825.0, 350.0)),
                                      energy=openmc.stats.Discrete([2.5e6], [1.0]),
@@ -73,7 +77,7 @@ if ww_file != 'none':
         else:
             rows.append((float(k), float(v[0])))
     lower = np.array([r[0] for r in rows]); upper = np.array([r[1] for r in rows])
-    shape = (31, 38, 1, len(hdr['energy_bounds']) - 1)
+    shape = tuple(mesh.dimension) + (len(hdr['energy_bounds']) - 1,)
     ww = openmc.WeightWindows(
         mesh, lower.reshape(shape, order='F'), upper_ww_bounds=upper.reshape(shape, order='F'),
         energy_bounds=[float(e) for e in hdr['energy_bounds']], particle_type='neutron',
@@ -82,7 +86,9 @@ if ww_file != 'none':
     st.weight_windows = [ww]
     st.weight_windows_on = True
 
-model = openmc.Model(geom, mats, st, openmc.Tallies([tally]))
+events = openmc.Tally(43, name='events')
+events.scores = ['events']
+model = openmc.Model(geom, mats, st, openmc.Tallies([tally, events]))
 t0 = time.time()
 model.run(cwd=out, output=False, threads=1)
 print(f'OPENMC n={n_part} ww={ww_file != "none"} wall={time.time() - t0:.2f} s')

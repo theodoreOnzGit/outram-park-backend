@@ -699,10 +699,12 @@ fn shielded_room_weight_window() {
     // 3. With windows.
     let mut ww_tally = flux_tally();
     let vr = VarianceReduction::default().with_weight_windows(ww);
-    let n_ww = NB_WW;
+    // gh:#2154 profiling: `OUTRAM_WW_N=<n>` runs `n` particles here instead of
+    // the notebook's 1500 (in 5 batches, so a multiple of 5). Unset: no effect.
+    let n_ww = std::env::var("OUTRAM_WW_N").ok().and_then(|v| v.parse().ok()).unwrap_or(NB_WW);
     let ww_realizations = NB_BATCHES as u64;
     let t0 = Instant::now();
-    run_fixed_source(
+    let ww_run = run_fixed_source(
         &geom,
         &mats,
         &nucs,
@@ -711,6 +713,10 @@ fn shielded_room_weight_window() {
         Some(&mut ww_tally),
     );
     let t_ww_transport = t0.elapsed().as_secs_f64();
+    println!(
+        "WW work  : {} source particles, {} bank histories (secondaries counted; split daughters are not, which the 150 here shows), {} dropped",
+        ww_run.source_particles, ww_run.total_histories, ww_run.dropped_secondaries
+    );
     let t_ww_total = t_ww_transport + t_generate;
     let t_ww = t_ww_transport;
     let ww_deep = n_scored(&ww_tally, &deep);
