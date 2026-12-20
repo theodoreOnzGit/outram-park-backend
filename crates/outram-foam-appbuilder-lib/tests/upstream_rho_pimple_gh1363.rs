@@ -335,3 +335,75 @@ fn stage_probe_against_upstream_driver_log() {
     }
     eprintln!("stages with a difference: {bad}");
 }
+
+#[test]
+fn rho_pimple_foam_step_matches_upstream_and_refuses_out_of_scope() {
+    use outram_foam_appbuilder_lib::error::AppBuilderError;
+    use outram_foam_appbuilder_lib::io::control_dict::{ControlDict, StartControl, StopControl};
+    use outram_foam_appbuilder_lib::io::fv_schemes::{DdtScheme, FvSchemes};
+    use outram_foam_appbuilder_lib::io::fv_solution::FvSolution;
+    use outram_foam_appbuilder_lib::solvers::rho_pimple_foam::RhoPimpleFoam;
+    use outram_foam_basic_lib::prelude::VolScalarField;
+
+    let case = root().join("rhopimple");
+    let mesh = read_poly_mesh(&case.join("constant/polyMesh")).expect("polyMesh");
+    let control = ControlDict {
+        start: StartControl::StartTime(0.0),
+        stop: StopControl::EndTime(DT * N_STEPS as f64),
+        delta_t: DT,
+        ..ControlDict::default()
+    };
+    let mut solution = FvSolution::default();
+    solution.pimple.n_outer_correctors = 2;
+    solution.pimple.n_correctors = 1;
+    if let Some(u) = solution.solvers.get_mut("U") {
+        u.tolerance = 1.0e-15;
+    }
+    let gas = PerfectGas::from_molar_weight_and_cp(28.9, 1005.0);
+
+    // Refuses missing gas
+    let mut s = RhoPimpleFoam::new(mesh.clone(), control.clone(), FvSchemes::default(), solution.clone());
+    s.mu = VolScalarField::uniform("mu", mesh.clone(), 0.0);
+    assert!(matches!(s.step(), Err(AppBuilderError::UnsupportedScheme { .. })), "missing gas must be refused");
+
+    // Refuses viscous mu != 0
+    let mut s = RhoPimpleFoam::new(mesh.clone(), control.clone(), FvSchemes::default(), solution.clone());
+    s.gas = Some(gas);
+    assert!(matches!(s.step(), Err(AppBuilderError::UnsupportedScheme { .. })), "viscous mu must be refused");
+
+    // Refuses non-Euler ddt
+    let mut schemes = FvSchemes::default();
+    schemes.ddt = DdtScheme::Backward;
+    let mut s = RhoPimpleFoam::new(mesh.clone(), control.clone(), schemes, solution.clone());
+    s.gas = Some(gas);
+    s.mu = VolScalarField::uniform("mu", mesh.clone(), 0.0);
+    assert!(matches!(s.step(), Err(AppBuilderError::UnsupportedScheme { .. })), "backward ddt must be refused");
+
+    // Bit-identical to v2506 shockTube reference through RhoPimpleFoam::step()
+    let r = read_reference();
+    let mut s = RhoPimpleFoam::new(mesh.clone(), control, FvSchemes::default(), solution);
+    s.gas = Some(gas);
+    s.mu = VolScalarField::uniform("mu", mesh.clone(), 0.0);
+    s.p = read_vol_scalar_field_full(&case.join("0/p"), &mesh).expect("0/p");
+    s.t = read_vol_scalar_field_full(&case.join("0/T"), &mesh).expect("0/T");
+    s.u = read_vol_vector_field_full(&case.join("0/U"), &mesh).expect("0/U");
+
+    for step in 1..=N_STEPS {
+        s.step().expect("RhoPimpleFoam::step");
+        if let Some(rf) = r.steps.get(&step) {
+            let ux: Vec<f64> = s.u.internal.iter().map(|v| v.x).collect();
+            for (name, vals) in [
+                ("rho", s.rho.internal.as_slice()),
+                ("Ux", ux.as_slice()),
+                ("T", s.t.internal.as_slice()),
+                ("p", s.p.internal.as_slice()),
+                ("h", s.he.internal.as_slice()),
+                ("thermo:psi", s.psi.internal.as_slice()),
+                ("phi", s.phi.internal.as_slice()),
+            ] {
+                let c = compare(vals, &rf[name]);
+                assert_eq!(c.identical, rf[name].len(), "step {step} {name}: {}/{} bit-identical", c.identical, rf[name].len());
+            }
+        }
+    }
+}

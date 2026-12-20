@@ -34,9 +34,10 @@ pub mod esi;
 
 use crate::error::AppBuilderError;
 use crate::io::control_dict::{ControlDict, StartControl, StopControl};
-use crate::io::fv_schemes::FvSchemes;
+use crate::io::fv_schemes::{DdtScheme, FvSchemes};
 use crate::io::fv_solution::FvSolution;
 use crate::solvers::bc_util::{capture_bcs, correct_bcs, correct_bcs_vec};
+use crate::solvers::rho_central_foam::PerfectGas;
 use crate::turbulence::TurbulenceClosure;
 use outram_foam_basic_lib::prelude::*;
 use alloc::sync::Arc;
@@ -93,6 +94,12 @@ pub struct RhoPimpleFoam {
     ///
     /// **The default is laminar**, so an existing run is unaffected.
     pub turbulence: TurbulenceClosure,
+    /// Perfect-gas thermodynamics used by the ESI v2506 step ([`Self::step`]).
+    /// Must be set to `Some(...)` before calling [`Self::step`].
+    pub gas: Option<PerfectGas>,
+    /// Persistent ESI v2506 state (`oldTime`, `dpdt`, `K.oldTime()`) created
+    /// on the first [`Self::step`] call.
+    esi_state: Option<esi::RhoPimpleFoamEsi>,
 }
 
 impl RhoPimpleFoam {
@@ -154,6 +161,8 @@ impl RhoPimpleFoam {
             psi,
             phi,
             turbulence: TurbulenceClosure::default(),
+            gas: None,
+            esi_state: None,
         }
     }
 
@@ -178,22 +187,123 @@ impl RhoPimpleFoam {
         )
     }
 
-    /// Advance one time step with compressible PIMPLE.
+    /// Advance one time step with ESI v2506 `rhoPimpleFoam` ([`Self::step_esi`]).
     ///
-    /// Structure mirrors the fixed incompressible pimpleFoam (see that solver's
-    /// module doc for the sign/convention rationale), adapted for compressible
-    /// flow: the momentum/pressure carry the density ρ, the pressure equation
-    /// gains the compressibility diagonal ψ·V/dt (which also makes it
-    /// non-singular without a pressure reference), and an energy equation closes
-    /// the system. The applied fixes, all proven on pimpleFoam:
-    ///   - `+ fvm::laplacian_vec` for the viscous term (positive-definite
-    ///     operator convention), likewise `+ fvm::laplacian` in the energy eqn;
-    ///   - pressure source = −(net φ_HbyA outflow) + ψ·V/dt·p_old;
-    ///   - `constrainHbyA`: boundary mass flux uses the prescribed ρ_f·U_BC·Sf;
-    ///   - PISO corrector loop re-evaluates H(U)/HbyA each pass;
-    ///   - PCG (`solve_cg`) for the symmetric pressure system;
-    ///   - boundary conditions re-applied after every field update.
+    /// Outside the ESI path's scope this returns
+    /// [`AppBuilderError::UnsupportedScheme`] and never falls back silently to
+    /// [`Self::step_legacy`].
+    ///
+    /// # Errors
+    /// Whatever [`Self::step_esi`] returns.
     pub fn step(&mut self) -> Result<(), AppBuilderError> {
+        self.step_esi()
+    }
+
+    /// Advance one time step using the bit-identical ESI v2506 translation
+    /// ([`esi::RhoPimpleFoamEsi`], gh:#1363 row 3a).
+    ///
+    /// Scope (anything outside returns [`AppBuilderError::UnsupportedScheme`]):
+    /// `Laminar` closure, `Euler` ddt, uniform `mu == 0`, `gas = Some(PerfectGas)`,
+    /// and a 1-D x-aligned mesh with `zeroGradient` ends (validated by
+    /// [`esi::RhoPimpleFoamEsi::new`]).
+    ///
+    /// # Errors
+    /// [`AppBuilderError::UnsupportedScheme`] for a case outside scope, or
+    /// [`AppBuilderError::Diverged`] from the solver or temperature iteration.
+    pub fn step_esi(&mut self) -> Result<(), AppBuilderError> {
+        if !matches!(self.turbulence, TurbulenceClosure::Laminar) {
+            return Err(AppBuilderError::UnsupportedScheme {
+                family: "RhoPimpleFoam::step_esi",
+                scheme: String::from("turbulence"),
+                reason: "only laminar closure is supported on the ESI path",
+            });
+        }
+        if !matches!(self.schemes.ddt, DdtScheme::Euler) {
+            return Err(AppBuilderError::UnsupportedScheme {
+                family: "RhoPimpleFoam::step_esi",
+                scheme: String::from("ddt"),
+                reason: "only Euler ddt is supported on the ESI path",
+            });
+        }
+        if self.mu.internal.iter().any(|&v| v != 0.0) {
+            return Err(AppBuilderError::UnsupportedScheme {
+                family: "RhoPimpleFoam::step_esi",
+                scheme: String::from("mu"),
+                reason: "a viscous gas needs divDevRhoReff and alphaEff, not translated",
+            });
+        }
+        let gas = match self.gas {
+            Some(g) => g,
+            None => {
+                return Err(AppBuilderError::UnsupportedScheme {
+                    family: "RhoPimpleFoam::step_esi",
+                    scheme: String::from("gas"),
+                    reason: "ESI step requires solver.gas = Some(PerfectGas { .. })",
+                });
+            }
+        };
+        if self.esi_state.is_none() {
+            let p: Vec<f64> = self.p.internal.iter().copied().collect();
+            let t: Vec<f64> = self.t.internal.iter().copied().collect();
+            let ux: Vec<f64> = self.u.internal.iter().map(|v| v.x).collect();
+            let mut esi = match esi::RhoPimpleFoamEsi::new(&self.mesh, gas, 0.0, self.control.delta_t, &p, &t, &ux) {
+                Ok(e) => e,
+                Err(e) => return Err(e),
+            };
+            esi.set_n_outer_correctors(self.solution.pimple.n_outer_correctors);
+            if let Some(cfg) = self.solution.solvers.get("U") {
+                esi.set_tolerance(cfg.tolerance);
+            }
+            self.esi_state = Some(esi);
+        }
+        let esi = match self.esi_state.as_mut() {
+            Some(e) => e,
+            None => return Err(AppBuilderError::UnsupportedScheme {
+                family: "RhoPimpleFoam::step_esi",
+                scheme: String::from("state"),
+                reason: "ESI state was not initialized",
+            }),
+        };
+        esi.set_n_outer_correctors(self.solution.pimple.n_outer_correctors);
+        if let Some(cfg) = self.solution.solvers.get("U") {
+            esi.set_tolerance(cfg.tolerance);
+        }
+        match esi.step() {
+            Ok(_) => {}
+            Err(e) => return Err(e),
+        }
+        let n = self.mesh.n_cells;
+        for c in 0..n {
+            self.rho.internal[c] = esi.rho[c];
+            self.p.internal[c] = esi.p[c];
+            self.t.internal[c] = esi.t[c];
+            self.he.internal[c] = esi.h[c];
+            self.psi.internal[c] = esi.psi[c];
+            self.u.internal[c] = Vector3::new(esi.ux[c], 0.0, 0.0);
+        }
+        for f in 0..self.mesh.n_internal_faces {
+            self.phi.internal[f] = esi.phi[f];
+        }
+        let mut bi = 0usize;
+        let phi_b = esi.phi_b();
+        for (pi, patch) in self.mesh.patches.iter().enumerate() {
+            if patch.kind == PatchKind::Empty {
+                continue;
+            }
+            for fi in 0..patch.size {
+                if bi < phi_b.len() {
+                    self.phi.boundary[pi].values[fi] = phi_b[bi];
+                    bi += 1;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// The pre-ESI compressible PIMPLE sketch (kept callable explicitly for
+    /// 2-D viscous / moving-wall cases not yet translated into [`Self::step_esi`]).
+    #[deprecated(note = "use step (the ESI v2506 path); see gh:#1363 / gh:#2148")]
+    pub fn step_legacy(&mut self) -> Result<(), AppBuilderError> {
         let mesh = self.mesh.clone();
         let n = mesh.n_cells;
         let dt = self.control.delta_t;
@@ -509,7 +619,9 @@ mod tests {
         solver.mu = VolScalarField::uniform("mu", mesh.clone(), 1.8e-5);
 
         for s in 0..50 {
-            solver.step().expect("step");
+            // Waiting for 2-D viscous / movingWall BC support in step_esi (gh:#2148).
+            #[allow(deprecated)]
+            solver.step_legacy().expect("step_legacy");
             let umax = solver
                 .u
                 .internal

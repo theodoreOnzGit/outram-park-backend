@@ -222,6 +222,17 @@ impl RhoPimpleFoamEsi {
         self.n_outer = n.max(1);
     }
 
+    /// Set the `smoothSolver`/`symGaussSeidel` linear-solver tolerance.
+    pub fn set_tolerance(&mut self, tol: f64) {
+        self.tolerance = tol;
+    }
+
+    /// Boundary face mass flux values in `topo.bfaces` order.
+    #[must_use]
+    pub fn phi_b(&self) -> &[f64] {
+        &self.phi_b
+    }
+
     fn record(&mut self, tag: &'static str, name: &'static str, v: &[f64]) {
         if self.step_index >= self.dump_stage_from && self.step_index <= self.dump_stage_steps {
             self.stages.push((tag, name, v.to_vec()));
