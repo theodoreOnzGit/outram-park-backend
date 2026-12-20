@@ -101,3 +101,70 @@ an ulp. Accumulating the estimators leaves `k` bit-identical (asserted).
 Our `StatePoint` is compared field by field; its HDF5 bytes are not
 compared with OpenMC's file. On the ACE route every quantity differs at
 percent level, as the banks do.
+
+## OpenMC's k bookkeeping and combined estimator over 10 batches (gh:#2150, 2026-12-20)
+
+**Question.** With OpenMC's eigenvalue bookkeeping as this crate's default
+(track-length generation k, fission sites banked with OpenMC's `keff`, OpenMC's
+mean and standard deviation), does a longer run stay on OpenMC's path, and does
+the combined collision/absorption/track-length estimate agree?
+
+### Methodology
+
+- **Case, data, OpenMC build:** as above, but **10 batches, 2 inactive**.
+- **OpenMC:** `openmc_inputs/dump_combined.py` writes `openmc_combined.txt`:
+  each batch's `k_generation`, the raw global tallies, and the combined
+  estimate from `openmc_get_keff` (through `openmc.lib`), all as bit patterns.
+- **This crate:** `CsgPowerIteration::step` for 10 batches; each report's `k`
+  and, at the end, `CsgPowerIteration::k_combined` (`OpenMcKeff::combined`, a
+  port of `openmc_get_keff` with its operation order).
+- **Test:** `godiva_k_generation_and_combined_k_match_openmc_over_10_batches`
+  in `tests/openmc_bank_parity_2150.rs`. Gates: every generation's k within
+  1e-12 relative and the combined k within 1e-12 (its σ within 1e-10); the
+  per-batch ulp differences are pinned exactly.
+
+### Results
+
+| batch | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| k_gen, ours − OpenMC (ulp) | 0 | 1 | 10 | 5 | 2 | 2 | 3 | 0 | 2 | 0 |
+
+Worst relative difference 1.21e-15. Combined estimate:
+
+| | k | σ |
+|---|---|---|
+| OpenMC | 0.973690089906957712 | 0.0336226605668110481 |
+| ours | 0.973690089906952827 | 0.0336226605668090289 |
+| relative difference | 5.0e-15 | 6.0e-14 |
+
+The remaining ulps are the 1-2 ulp direction drift of PETIR `cos`/`sin`
+against glibc, carried from batch to batch through the banks; they are
+round-off and within the workspace's 1e-9 code-to-code allowance (flagged here
+for review, as that rule asks).
+
+**Two port defects found, each by tracing one history against OpenMC's track
+file** (`settings.track`) at the first batch whose bank differed:
+
+1. **Batch 4, U-234 at 73.2 keV.** Before the fix k_gen differed by 1.8e12
+   ulp (0.11 relative). Our history matched OpenMC's track through 14
+   collisions, then scattered elastically where OpenMC took MT=51. Both codes'
+   URR cross sections agreed; the stream was one draw apart. Cause: OpenMC's
+   `sample_fission` takes the first fission reaction **without a draw** when the
+   nuclide is inside its probability tables (`use_ptable`,
+   `src/physics.cpp:594`); ours always drew one for a partial-fission nuclide
+   (U-234 carries MT=19/20/21/38). Fixed: no draw when `needs_urr_draw(e)`.
+2. **Batch 5, U-235 (n,2n) at 7.40 MeV.** Same outgoing energy and direction
+   on both sides; the next flight differed (9.56 cm against OpenMC's 0.97 cm).
+   Cause: OpenMC makes the extra neutrons of an integer-yield reaction **copies
+   of the primary** (`p.create_secondary(p.wgt(), p.u(), p.E(), ..)`,
+   `src/physics.cpp:1195`) with no draw; ours drew each from the MF=6 law
+   (gh:#192, 2026-09-13). OpenMC's copy is now the default for (n,2n) and
+   (n,3n); `OUTRAM_MC_INDEPENDENT_NXN=1` restores the independent draws.
+
+The predictions written before each fix (no draw on U-234 in the URR range;
+copying the (n,2n) secondary) were that the trace would then follow OpenMC
+past that collision. Both held, and after the second fix all 10 batches agree.
+
+**Not covered:** MT=5 (non-integer yield; OpenMC scales the weight, this crate
+emits a sampled count of independent neutrons) does not occur in this run and
+is still this crate's own treatment.

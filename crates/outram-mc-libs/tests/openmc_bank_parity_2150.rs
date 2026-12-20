@@ -46,7 +46,7 @@ use njoy_outram_park_fork::acer::read;
 use njoy_outram_park_fork::reference_data::ace_reference_file_or_skip;
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
-use outram_mc_libs::geometry::position::Position;
+use outram_mc_libs::geometry::position::{Direction, Position};
 use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
@@ -589,7 +589,12 @@ fn godiva_batch1_estimators_tallies_statepoint_match_openmc() {
 ///
 /// # Results (2026-12-20, OpenMC 0.16.0 `617d35a`, x86_64 Linux, one thread)
 ///
-/// Pinned below and in the README of
+/// `k_generation` ulps (ours - OpenMC) `[0, 1, 10, 5, 2, 2, 3, 0, 2, 0]`,
+/// worst 1.21e-15 relative; combined k 0.973690089906952827 against
+/// 0.973690089906957712 (5.0e-15), sigma 6.0e-14. The prediction held. The
+/// first run did not: batch 4 missed by 1.8e12 ulp until two port defects
+/// were fixed (U-234's partial-fission draw inside the URR tables, and the
+/// (n,2n) secondary drawn instead of copied); details in the README of
 /// `verification_and_validation/openmc_bank_parity/`.
 #[test]
 fn godiva_k_generation_and_combined_k_match_openmc_over_10_batches() {
@@ -636,5 +641,9 @@ fn godiva_k_generation_and_combined_k_match_openmc_over_10_batches() {
     }
     assert_eq!(ours.len(), 10);
     assert!(worst <= 1.0e-12, "{ulps:?}");
+    // Pinned 2026-12-20: the drift is PETIR cos/sin against glibc (1-2 ulp
+    // per rotation), carried batch to batch through the banks.
+    assert_eq!(ulps, vec![0, 1, 10, 5, 2, 2, 3, 0, 2, 0], "k_generation ulps moved");
     assert!(rel(combined.0, theirs_c.0) <= 1.0e-12 && rel(combined.1, theirs_c.1) <= 1.0e-10);
 }
+

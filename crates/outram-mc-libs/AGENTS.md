@@ -229,6 +229,8 @@ maturity gate in that file for what this means and how the bar is revised.
   `f₀(E→E')` — ENDF **MF=6 LAW=1** — is now read and sampled instead
   (`ContinuumEmission` in `njoy-outram-park-fork`), and the second (n,2n)
   neutron is an independent draw from it rather than a copy of the primary.
+  (**CHANGED 2026-12-20, gh:#2150:** the copy is the default again, as OpenMC
+  does it; the independent draw is opt-in, `OUTRAM_MC_INDEPENDENT_NXN=1`.)
 
   **Worth, measured rather than asserted:** a paired 64-seed ensemble with the
   law switched off in one arm (`examples/godiva_mf6_continuum_ensemble.rs`,
@@ -1317,15 +1319,27 @@ and fission bank codes to use OpenMC's algorithms by default ... as close to
 bit identical as possible").** In the CSG drivers (`run_keff_csg_seq*`,
 `run_keff_csg_par*`, `CsgPowerIteration`), `transport_csg::OpenMcKeff` ports
 `calculate_generation_keff` / `calculate_average_keff`: a generation's `k` is
-the **track-length** estimate over `n_particles` (was the collision
+the **track-length** estimate over ~~`n_particles`~~ the source weight
+(equal to `n_particles` without uniform fission sites; under UFS
+`n_particles` biased k by about -10 sigma, gh:#2152) (was the collision
 production over the source weight, which stays only for a generation with a
 delta-tracked flight), fission sites are banked with OpenMC's `keff` (the
 previous generation's `k` while inactive, the running mean once active), and
 `k_mean` / `k_std` use OpenMC's sum and sum-of-squares formula (was
 `raffles::estimators::mean_and_stderr`). Every CSG k pin moved; each moved
 test records old and new values. On Godiva the fission banks of batches 1-3
-now match OpenMC site for site (`tests/openmc_bank_parity_2150.rs`). OpenMC's
-combined (collision/absorption/track-length) estimator is not computed yet.
+now match OpenMC site for site (`tests/openmc_bank_parity_2150.rs`). ~~OpenMC's
+combined (collision/absorption/track-length) estimator is not computed yet.~~
+**CORRECTED 2026-12-20:** it is computed (`OpenMcKeff::combined`, a port of
+`openmc_get_keff`, returned as `KeffResult::k_combined` and
+`CsgPowerIteration::k_combined`). Two sampling defects found on the way are
+fixed and now follow OpenMC by default: inside the URR tables a partial-fission
+nuclide takes the first fission reaction without a draw (`src/physics.cpp:594`;
+we drew one on U-234), and the extra neutrons of `(n,2n)`/`(n,3n)` are copies
+of the primary (`src/physics.cpp:1195`; we drew them independently, now opt-in
+by `OUTRAM_MC_INDEPENDENT_NXN=1`). With both, a 10-batch Godiva run (2
+inactive) gives every generation's k within 10 ulp of OpenMC and the combined
+k within 5e-15 (`godiva_k_generation_and_combined_k_match_openmc_over_10_batches`).
 
 Practical consequence: where OpenMC's RNG design exists *for* statistical
 quality — as the PCG output permutation does, see `op-jis` — port it, and gate it

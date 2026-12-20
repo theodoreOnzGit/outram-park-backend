@@ -3109,7 +3109,15 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     // OpenMC `sample_fission()` runs before `create_fission_sites`:
                     // single-MT nuclides draw nothing; partial-fission nuclides
                     // (e.g. U234 MT=19/20/21/38) draw once to pick the reaction.
-                    let partial_idx = nuc.sample_partial_fission_idx(e, seed);
+                    // gh:#2150: inside the URR tables (`use_ptable`) OpenMC takes the
+                    // first fission reaction and draws nothing (`src/physics.cpp:594`).
+                    // ~~Drawn unconditionally~~ until 2026-12-20: on Godiva it shifted
+                    // the stream at a U-234 collision in batch 4.
+                    let partial_idx = if nuc.needs_urr_draw(e) && nuc.sample_partial_fission_idx_is_mixture() {
+                        Some(0)
+                    } else {
+                        nuc.sample_partial_fission_idx(e, seed)
+                    };
                     // `create_fission_sites`: nu_t = wgt/keff * nuSigma_f/Sigma_t.
                     // gh:#692: uniform fission site weighting scales the expected
                     // site count by the mesh weight and births each site at
@@ -3353,6 +3361,8 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     // the two emitted neutrons is a separate gap (GitHub #192).
                     let has16 = nuc.has_evaluated_emission(16);
                     let (e2, u2) = nuc.sample_inelastic_emission(16, e, u, 0.0, seed);
+                    // CHANGED 2026-12-20 (gh:#2150): only with OUTRAM_MC_INDEPENDENT_NXN=1; by
+                    // default the copy of the primary, as OpenMC (`src/physics.cpp:1195`).
                     // Second neutron: an **independent draw** from the same
                     // evaluated law. ENDF MF=6 tabulates `f₀` per emitted
                     // neutron, so two independent draws is what the evaluation
@@ -3360,7 +3370,9 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     // did before, and what it still does with no MF=6 law to
                     // read) correlates the pair perfectly and is GitHub #192's
                     // second open item.
-                    let (sec_e2, sec_u2) = if has16 {
+                    // ~~Always independent~~ until 2026-12-20: OpenMC copies the
+                    // primary (`src/physics.cpp:1195`); independent only by opt-in.
+                    let (sec_e2, sec_u2) = if has16 && crate::physics::scatter::nxn_secondaries_independent_from_env() {
                         nuc.sample_inelastic_emission(16, e, u, 0.0, seed)
                     } else {
                         (e2, u2)
@@ -3420,11 +3432,12 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     // reactor-spectrum result.
                     let has17 = nuc.has_evaluated_emission(17);
                     let (e2, u2) = nuc.sample_inelastic_emission(17, e, u, 0.0, seed);
+                    // CHANGED 2026-12-20 (gh:#2150): opt-in only (OUTRAM_MC_INDEPENDENT_NXN=1).
                     // Two independent draws from the same evaluated law, for the same
                     // reason the (n,2n) pair is drawn independently: ENDF MF=6 tabulates
                     // `f0` per emitted neutron.
                     for _ in 0..2 {
-                        let (se, su) = if has17 {
+                        let (se, su) = if has17 && crate::physics::scatter::nxn_secondaries_independent_from_env() {
                             nuc.sample_inelastic_emission(17, e, u, 0.0, seed)
                         } else {
                             (e2, u2)
@@ -5374,6 +5387,23 @@ impl CsgPowerIteration {
             },
             totals,
         )
+    }
+
+    /// **Replace source site `i`'s phase space** before the next generation
+    /// (gh:#2150 diagnostics): to rerun a generation from another code's
+    /// exact site, so a divergence can be told apart from a difference it
+    /// inherited. Its weight, delayed group and lifetime are kept. Returns
+    /// `false` when `i` is past the source.
+    pub fn replace_source_site(&mut self, i: usize, r: Position, u: Direction, e: f64) -> bool {
+        match self.source.get_mut(i) {
+            Some(s) => {
+                s.r = r;
+                s.u = u;
+                s.e = e;
+                true
+            }
+            None => false,
+        }
     }
 
     /// **OpenMC's combined `k` and its standard deviation** over the active

@@ -1372,6 +1372,32 @@ pub enum FissionNeutronOrder {
     Legacy,
 }
 
+/// Whether the extra neutrons of an `(n,2n)` / `(n,3n)` collision are copies
+/// of the primary's outgoing state, as OpenMC's `inelastic_scatter` makes them
+/// (`p.create_secondary(p.wgt(), p.u(), p.E(), ..)`, `src/physics.cpp:1190-1196`
+/// at v0.16.0; no random number drawn), or independent draws from the MF=6 law.
+///
+/// **OpenMC's copy is the default since 2026-12-20 (gh:#2150, maintainer:
+/// "getting it to openmc parity is the priority").** `OUTRAM_MC_INDEPENDENT_NXN=1`
+/// (or the master `OUTRAM_MC_LEGACY_REACTION_ORDER`) restores the independent
+/// draws this crate used from 2026-09-13 (gh:#192), which decorrelate the pair
+/// as the per-neutron `f₀` tabulation suggests. Cached on first read.
+pub fn nxn_secondaries_independent_from_env() -> bool {
+    use core::sync::atomic::{AtomicU8, Ordering};
+    static FLAG: AtomicU8 = AtomicU8::new(u8::MAX);
+    let cached = FLAG.load(Ordering::Relaxed);
+    if cached != u8::MAX {
+        return cached == 1;
+    }
+    let set = |k: &str| match crate::env::var(k) {
+        Ok(v) => !v.is_empty() && v != "0",
+        Err(_) => false,
+    };
+    let on = set("OUTRAM_MC_INDEPENDENT_NXN") || set("OUTRAM_MC_LEGACY_REACTION_ORDER");
+    FLAG.store(on as u8, Ordering::Relaxed);
+    on
+}
+
 /// Read `OUTRAM_MC_LEGACY_FISSION_NEUTRON_ORDER` / the master legacy switch
 /// (cached on first read).
 pub fn fission_neutron_order_from_env() -> FissionNeutronOrder {

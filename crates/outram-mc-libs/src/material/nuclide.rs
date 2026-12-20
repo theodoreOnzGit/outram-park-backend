@@ -4584,6 +4584,14 @@ impl Nuclide {
     /// Sample OpenMC's `sample_fission()` partial-fission reaction index once
     /// per collision (before `create_fission_sites`). Single-MT nuclides draw
     /// nothing; partial-fission nuclides (e.g. U234 MT=19/20/21/38) draw once.
+    /// Whether [`Self::sample_partial_fission_idx`] would choose among several
+    /// fission reactions (OpenMC `has_partial_fission_`), so a caller inside the
+    /// URR range can take the first one without a draw, as `sample_fission` does
+    /// (`src/physics.cpp:594`, gh:#2150).
+    pub fn sample_partial_fission_idx_is_mixture(&self) -> bool {
+        matches!(&self.chi, FissionSpectrum::Mixture(parts) if parts.len() > 1)
+    }
+
     pub fn sample_partial_fission_idx(&self, e_in: f64, seed: &mut u64) -> Option<usize> {
         let FissionSpectrum::Mixture(parts) = &self.chi else {
             return None;

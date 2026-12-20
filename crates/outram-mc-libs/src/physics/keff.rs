@@ -2247,6 +2247,8 @@ fn collide_batched(
         // the two emitted neutrons is a separate gap (GitHub #192).
         let has16 = nuc.has_evaluated_emission(16);
         let (e2, u2) = nuc.sample_inelastic_emission(16, e, u, 0.0, seed);
+        // CHANGED 2026-12-20 (gh:#2150): only with OUTRAM_MC_INDEPENDENT_NXN=1; by
+        // default the copy of the primary, as OpenMC (`src/physics.cpp:1195`).
         // Second neutron: an **independent draw** from the same
         // evaluated law. ENDF MF=6 tabulates `f₀` per emitted
         // neutron, so two independent draws is what the evaluation
@@ -2254,7 +2256,7 @@ fn collide_batched(
         // did before, and what it still does with no MF=6 law to
         // read) correlates the pair perfectly and is GitHub #192's
         // second open item.
-        let (sec_e2, sec_u2) = if has16 {
+        let (sec_e2, sec_u2) = if has16 && crate::physics::scatter::nxn_secondaries_independent_from_env() {
             nuc.sample_inelastic_emission(16, e, u, 0.0, seed)
         } else {
             (e2, u2)
@@ -2288,7 +2290,7 @@ fn collide_batched(
         // before, so the RNG stream is unchanged.
         let mut sec = [(e2, u2); 3];
         for slot in sec.iter_mut().take(2) {
-            if has17 {
+            if has17 && crate::physics::scatter::nxn_secondaries_independent_from_env() {
                 *slot = nuc.sample_inelastic_emission(17, e, u, 0.0, seed);
             }
         }
@@ -2553,6 +2555,8 @@ fn transport_history(
                 // the two emitted neutrons is a separate gap (GitHub #192).
                 let has16 = nuc.has_evaluated_emission(16);
                 let (e2, u2) = nuc.sample_inelastic_emission(16, e, u, 0.0, seed);
+                // CHANGED 2026-12-20 (gh:#2150): only with OUTRAM_MC_INDEPENDENT_NXN=1; by
+                // default the copy of the primary, as OpenMC (`src/physics.cpp:1195`).
                 // Second neutron: an **independent draw** from the same
                 // evaluated law. ENDF MF=6 tabulates `f₀` per emitted
                 // neutron, so two independent draws is what the evaluation
@@ -2560,7 +2564,7 @@ fn transport_history(
                 // did before, and what it still does with no MF=6 law to
                 // read) correlates the pair perfectly and is GitHub #192's
                 // second open item.
-                let (sec_e2, sec_u2) = if has16 {
+                let (sec_e2, sec_u2) = if has16 && crate::physics::scatter::nxn_secondaries_independent_from_env() {
                     nuc.sample_inelastic_emission(16, e, u, 0.0, seed)
                 } else {
                     (e2, u2)
@@ -2590,11 +2594,12 @@ fn transport_history(
                 // reactor-spectrum result.
                 let has17 = nuc.has_evaluated_emission(17);
                 let (e2, u2) = nuc.sample_inelastic_emission(17, e, u, 0.0, seed);
+                // CHANGED 2026-12-20 (gh:#2150): opt-in only (OUTRAM_MC_INDEPENDENT_NXN=1).
                 // Two independent draws from the same evaluated law, for the same
                 // reason the (n,2n) pair is drawn independently: ENDF MF=6 tabulates
                 // `f0` per emitted neutron.
                 for _ in 0..2 {
-                    let (se, su) = if has17 {
+                    let (se, su) = if has17 && crate::physics::scatter::nxn_secondaries_independent_from_env() {
                         nuc.sample_inelastic_emission(17, e, u, 0.0, seed)
                     } else {
                         (e2, u2)
@@ -2811,6 +2816,8 @@ fn transport_history_tabulated(
                 // the two emitted neutrons is a separate gap (GitHub #192).
                 let has16 = nuc.has_evaluated_emission(16);
                 let (e2, u2) = nuc.sample_inelastic_emission(16, e, u, 0.0, seed);
+                // CHANGED 2026-12-20 (gh:#2150): only with OUTRAM_MC_INDEPENDENT_NXN=1; by
+                // default the copy of the primary, as OpenMC (`src/physics.cpp:1195`).
                 // Second neutron: an **independent draw** from the same
                 // evaluated law. ENDF MF=6 tabulates `f₀` per emitted
                 // neutron, so two independent draws is what the evaluation
@@ -2818,7 +2825,7 @@ fn transport_history_tabulated(
                 // did before, and what it still does with no MF=6 law to
                 // read) correlates the pair perfectly and is GitHub #192's
                 // second open item.
-                let (sec_e2, sec_u2) = if has16 {
+                let (sec_e2, sec_u2) = if has16 && crate::physics::scatter::nxn_secondaries_independent_from_env() {
                     nuc.sample_inelastic_emission(16, e, u, 0.0, seed)
                 } else {
                     (e2, u2)
@@ -2848,11 +2855,12 @@ fn transport_history_tabulated(
                 // reactor-spectrum result.
                 let has17 = nuc.has_evaluated_emission(17);
                 let (e2, u2) = nuc.sample_inelastic_emission(17, e, u, 0.0, seed);
+                // CHANGED 2026-12-20 (gh:#2150): opt-in only (OUTRAM_MC_INDEPENDENT_NXN=1).
                 // Two independent draws from the same evaluated law, for the same
                 // reason the (n,2n) pair is drawn independently: ENDF MF=6 tabulates
                 // `f0` per emitted neutron.
                 for _ in 0..2 {
-                    let (se, su) = if has17 {
+                    let (se, su) = if has17 && crate::physics::scatter::nxn_secondaries_independent_from_env() {
                         nuc.sample_inelastic_emission(17, e, u, 0.0, seed)
                     } else {
                         (e2, u2)
