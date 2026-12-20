@@ -443,8 +443,8 @@ test_ids = [
     "crates/outram-mc-libs/tests/openmc_seeding_sphere_and_fixed_source.rs::fixed_source_samples_on_openmc_source_stream_seeds",
     "crates/outram-mc-libs/tests/openmc_seeding_sphere_and_fixed_source.rs::sphere_serial_and_parallel_drivers_are_bit_identical_under_openmc_seeding",
     "crates/outram-mc-libs/tests/openmc_seeding_sphere_and_fixed_source.rs::sphere_source_sits_on_openmc_source_stream_seeds",
+    "crates/outram-mc-libs/tests/openmc_seeding_vs_openmc_code_to_code.rs::openmc_seeding_is_the_default_pinned_and_thread_independent",
     "crates/outram-mc-libs/tests/openmc_seeding_vs_openmc_code_to_code.rs::openmc_seeding_makes_sequential_and_parallel_drivers_agree",
-    "crates/outram-mc-libs/tests/openmc_seeding_vs_openmc_code_to_code.rs::openmc_seeding_mode_is_named_pinned_and_not_the_default",
     "crates/outram-mc-libs/tests/other_neutron_channels_vs_openmc.rs::other_channels_match_openmc_on_both_routes",
     "crates/outram-mc-libs/tests/particle_clock.rs::a_polar_filter_on_a_track_length_tally_sees_the_real_direction",
     "crates/outram-mc-libs/tests/particle_clock.rs::the_clock_does_not_perturb_the_run",
@@ -582,12 +582,6 @@ test_ids = [
     "crates/outram-park-digital-twin-engine/src/msre/web/keff.rs::a_worker_without_a_model_refuses_runs",
     "crates/outram-park-digital-twin-engine/src/msre/web/keff_pool.rs::a_pooled_run_is_run_keff_csg_par_bit_for_bit",
     "crates/outram-park-digital-twin-engine/tests/ci_smoke/godiva.rs::godiva_keff_high_tier_local_endf",
-    "crates/punggol/src/openmc_photon/tests.rs::ablations_remove_their_physics",
-    "crates/punggol/src/openmc_photon/tests.rs::deferred_treatment_records_charged_seam_without_ttb",
-    "crates/punggol/src/openmc_photon/tests.rs::photon_below_cutoff_is_killed",
-    "crates/punggol/src/openmc_photon/tests.rs::photon_reactions_each_channel",
-    "crates/punggol/tests/openmc_photon_multi_element_vs_openmc.rs::two_element_material_against_compiled_openmc",
-    "crates/punggol/tests/openmc_photon_vs_openmc.rs::photon_samplers_against_compiled_openmc",
 ]
 
 [module."collision_probability.rs"]
@@ -5663,13 +5657,13 @@ hash = "sha256:cae6e55b141f9b3592ec81f08d6778a8ca23f30c94245ecf2e159b62f78e4c52"
 doc_hash = "sha256:841bafa5e9e4d7acc7df579c35c1ffc64d21e95a19daffa73292c0dacb5b030c"
 callees = ["fn:8dea6eaa57bcbc5a"]
 uses = [
+    "fn:66286e791a1a358d",
     "fn:71b223935c9427eb",
     "fn:78cd120d0ea079d9",
     "fn:92704201c4b016b7",
     "fn:a28bb642767244c1",
     "fn:b714e8912ed36446",
     "fn:bfa2f3f22ae22880",
-    "fn:c66499131d932600",
     "fn:e34849980ebe3039",
     "fn:ff4dfa6416cdd4fc",
 ]
@@ -5729,6 +5723,7 @@ callees = [
     "fn:d1aa2573e4826e29",
 ]
 uses = [
+    "fn:66286e791a1a358d",
     "fn:71b223935c9427eb",
     "fn:78cd120d0ea079d9",
     "fn:92704201c4b016b7",
@@ -5737,7 +5732,6 @@ uses = [
     "fn:b714e8912ed36446",
     "fn:be5bf39cad506601",
     "fn:bfa2f3f22ae22880",
-    "fn:c66499131d932600",
     "fn:e34849980ebe3039",
     "fn:ff4dfa6416cdd4fc",
 ]
@@ -5878,6 +5872,7 @@ uses = [
     "fn:1e4753c81a73438e",
     "fn:2cdc0dbae63c02c1",
     "fn:3ea6d6dae8105572",
+    "fn:66286e791a1a358d",
     "fn:71b223935c9427eb",
     "fn:78cd120d0ea079d9",
     "fn:7ee1d0622f3a3c03",
@@ -5888,7 +5883,6 @@ uses = [
     "fn:b714e8912ed36446",
     "fn:be5bf39cad506601",
     "fn:bfa2f3f22ae22880",
-    "fn:c66499131d932600",
     "fn:e34849980ebe3039",
     "fn:ff4dfa6416cdd4fc",
 ]
@@ -6150,8 +6144,8 @@ callees = [
     "fn:015742ee4e8bd724",
     "fn:3740276cb15c638c",
     "fn:72eac18850a2356b",
+    "fn:85415689c30a0fb1",
     "fn:8c029922f0920463",
-    "fn:9b89ad239c3ac9a8",
     "fn:9ea686a4b7bed9fe",
     "fn:bf052a3604a90ca7",
     "fn:c18707f1370d3347",
@@ -6163,11 +6157,11 @@ uses = [
     "fn:2cdc0dbae63c02c1",
     "fn:3af0fd8a516bcb0d",
     "fn:3ea6d6dae8105572",
+    "fn:66286e791a1a358d",
     "fn:78cd120d0ea079d9",
     "fn:9ba387d919147fc5",
     "fn:a28bb642767244c1",
     "fn:bfa2f3f22ae22880",
-    "fn:c66499131d932600",
     "fn:e34849980ebe3039",
     "fn:ff4dfa6416cdd4fc",
 ]
@@ -6312,12 +6306,12 @@ uses = [
     "fn:23794db85e1f47f0",
     "fn:3ea6d6dae8105572",
     "fn:5a06a1d67a83440c",
+    "fn:66286e791a1a358d",
     "fn:8bc6680c703911cd",
     "fn:97bcbfbc0e4f4eaa",
     "fn:9ba387d919147fc5",
     "fn:a28bb642767244c1",
     "fn:bfa2f3f22ae22880",
-    "fn:c66499131d932600",
     "fn:c6c18d7d94dd28fc",
     "fn:e34849980ebe3039",
     "fn:ea7286e0f393b8e3",
@@ -6327,17 +6321,6 @@ reached_by = [
     "#0",
     "#1",
     "#4",
-    "#13",
-    "#14",
-    "#15",
-    "#16",
-    "#17",
-    "#18",
-    "#19",
-    "#20",
-    "#196",
-    "#197",
-    "#198",
     "#323",
     "#484",
     "#485",
@@ -6367,17 +6350,6 @@ reached_by = [
     "#515",
     "#516",
     "#535",
-    "#565",
-    "#566",
-    "#567",
-    "#568",
-    "#570",
-    "#571",
-    "#572",
-    "#573",
-    "#574",
-    "#575",
-    "#576",
 ]
 
 [[module."transport_csg.rs".function]]
@@ -7709,7 +7681,7 @@ passed = [
 failed = []
 
 [targeted_run]
-commit = "f97017ffed001a5747c80b4ddef3e4f85d918859"
+commit = "5ed94d99b764f9c249037a946147877389adcf04"
 cargo_lock = "sha256:ece860edafc889afe222c370b580ff1b4e91e2d4c52349a9fbb4158d22f0cb33"
 suite = "targeted"
 passed = [
@@ -7729,7 +7701,6 @@ passed = [
     "#30",
     "#31",
     "#32",
-    "#33",
     "#35",
     "#37",
     "#39",
@@ -7740,11 +7711,9 @@ passed = [
     "#49",
     "#50",
     "#51",
-    "#52",
     "#53",
     "#54",
     "#55",
-    "#56",
     "#57",
     "#58",
     "#60",
@@ -7940,7 +7909,6 @@ passed = [
     "#437",
     "#438",
     "#439",
-    "#440",
     "#441",
     "#442",
     "#443",
@@ -8044,14 +8012,12 @@ passed = [
     "#575",
     "#576",
     "#578",
-    "#579",
-    "#580",
-    "#581",
-    "#582",
-    "#583",
-    "#584",
 ]
-failed = []
+failed = [
+    "#33",
+    "#52",
+    "#56",
+]
 targets = [
     "#0",
     "#1",
@@ -8419,12 +8385,6 @@ targets = [
     "#576",
     "#577",
     "#578",
-    "#579",
-    "#580",
-    "#581",
-    "#582",
-    "#583",
-    "#584",
 ]
 
 [[review]]
