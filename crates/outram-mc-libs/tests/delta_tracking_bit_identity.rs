@@ -54,6 +54,12 @@
 //! 2. `bcc63cfc0` / `5694a3c2f` (OpenMC track parity): no nudge on a
 //!    transmissive crossing, and the S(alpha,beta) elastic/inelastic draw.
 //!
+//! **Re-pinned 2026-12-20 (gh:#2150):** `surface_seq` `0x5de2f79b5dcab258` ->
+//! `0x7b2b157c0e4d9d09` (k 1.32526 +/- 0.00893 -> 1.34271 +/- 0.02423): the CSG
+//! surface driver now banks with OpenMC's `keff` and reports OpenMC's
+//! track-length k and mean/std. The hybrid rows did not move (their driver
+//! keeps the collision k).
+//!
 //! | case | old fingerprint | after 1 | after 1 + 2 (pinned) | k after 1 + 2 |
 //! |---|---|---|---|---|
 //! | `surface_seq` | `0x7f9ee278550f7236` | `0xf53e4f6d6bf95e59` (k 1.30398 +/- 0.02828) | `0x5de2f79b5dcab258` | 1.32526 +/- 0.00893 |
@@ -519,7 +525,7 @@ fn hybrid_csg_paths_are_bit_identical() {
     );
     let mut fp = Fp::new();
     fp.keff(&surf);
-    check("surface_seq", fp.0, 0x5de2f79b5dcab258, &describe(&surf));
+    check("surface_seq", fp.0, 0x7b2b157c0e4d9d09, &describe(&surf));
 
     let a = run_keff_csg_hybrid(
         &geom,

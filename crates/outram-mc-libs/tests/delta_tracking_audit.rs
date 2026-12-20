@@ -745,7 +745,11 @@ fn unbound_cells_leave_the_delta_driver_bit_identical() {
     assert_eq!(a.virtual_collisions, PRE_FIX_VIRTUAL);
 }
 
-const PRE_FIX_K_BITS: u64 = 0x3ff1_0c7f_d61f_5138;
+/// ~~`0x3ff1_0c7f_d61f_5138` (1.0655516)~~ re-pinned 2026-12-20 (gh:#2150):
+/// the CSG drivers bank with OpenMC's `keff` and average k as OpenMC does, so
+/// the sites, and the mean, moved (1.0655516 -> 1.0384740). Both arms still
+/// equal each other, which is what this test is about.
+const PRE_FIX_K_BITS: u64 = 0x3ff0_9d96_dccb_1025;
 const PRE_FIX_VIRTUAL: u64 = 2_084_393;
 
 /// **Control for gh:#1577: the violation rate of an ordinary majorant with no
