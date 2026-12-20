@@ -5418,6 +5418,30 @@ impl CsgPowerIteration {
         self.openmc_keff.combined()
     }
 
+    /// **Start the active cycles now** (gh:#2150), for a caller that decides
+    /// the inactive count at run time (the beginner `model` route): every
+    /// generation from the next one on is active, so its `k` enters OpenMC's
+    /// running mean and fission sites are banked with that mean, as
+    /// `run_keff_csg` does after its `n_inactive`. The total number of
+    /// generations is unchanged. Before gh:#2150 the active flag only chose
+    /// what was recorded; now it changes the banking `keff`, so a caller that
+    /// built the iteration with `n_inactive: 0` banked with the mean from the
+    /// first generation and stopped matching `run_keff_csg` bit for bit.
+    pub fn begin_active(&mut self) {
+        let total = self.settings.n_inactive + self.settings.n_active;
+        self.settings.n_inactive = self.generation.min(total);
+        self.settings.n_active = total - self.settings.n_inactive;
+    }
+
+    /// OpenMC's mean `k` and standard deviation over the active generations
+    /// so far (`calculate_average_keff`; gh:#2150): `None` before any.
+    pub fn k_mean_std(&self) -> Option<(f64, f64)> {
+        if self.active_k.is_empty() {
+            return None;
+        }
+        Some(self.openmc_keff.mean_std())
+    }
+
     /// Comb `self.source` (and the IFP lineage with it) to `n` sites. The
     /// comb draws one variate whatever it combs
     /// ([`crate::physics::fission::comb_resample`]), so combing indices and

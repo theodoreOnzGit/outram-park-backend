@@ -1008,8 +1008,9 @@ impl AssembledModel {
         };
         let low = LowLevelKeffSettings {
             n_particles: p.start_particles,
-            n_inactive: 0,
-            n_active: max_inactive + max_active,
+            // gh:#2150: every generation inactive until `begin_active`.
+            n_inactive: max_inactive + max_active,
+            n_active: 0,
             temperature_k: self.temperature_k,
             seed: p.seed,
             ..LowLevelKeffSettings::default()
@@ -1174,6 +1175,8 @@ impl AssembledModel {
             }
         }
         let n_inactive = tr.k.len();
+        // gh:#2150: OpenMC banks active generations with the running mean.
+        it.begin_active();
         say(format!(" active cycles begin after {n_inactive} inactive"));
 
         // ── Active cycles ────────────────────────────────────────────────
@@ -1197,7 +1200,8 @@ impl AssembledModel {
             }
         }
         let active = &tr.k[n_inactive..];
-        let (mean, std) = mean_and_stderr(active);
+        // gh:#2150: OpenMC's mean and standard deviation, as `run_keff_csg`.
+        let (mean, std) = it.k_mean_std().unwrap_or_else(|| mean_and_stderr(active));
         say(format!(
             " k = {mean:.5} +/- {std:.5} over {} active cycles{}",
             active.len(),
