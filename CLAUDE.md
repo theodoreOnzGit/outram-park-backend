@@ -675,8 +675,13 @@ A system BLAS is **only** needed to run `outram-foam-basic-lib`'s
 library in the workspace needs it (`sudo pacman -S openblas` /
 `sudo apt install libopenblas-dev`).
 
-~~**This workspace has two submodules**~~ **This workspace has three
-submodules** (CORRECTED 2026-11-27) — `reference-data/ace`
+~~**This workspace has two submodules**~~ ~~**This workspace has three
+submodules** (CORRECTED 2026-11-27)~~ **This workspace has five submodules**
+(CHANGED 2026-12-20, maintainer: the OpenMC and OpenFOAM ESI forks go "under
+the upstream folder"): `upstream/openmc` (`theodoreOnzGit/openmc`, `main` =
+OpenMC v0.16.0 `617d35a`, the code-to-code reference for `outram-mc-libs`) and
+`upstream/openfoam-esi-fork` (`theodoreOnzGit/openfoam-esi-fork`, the v2506
+reference for the `outram-foam-*` crates), both shallow; plus the three below — `reference-data/ace`
 (`theodoreOnzGit/ace_and_other_data`, since 2026-09-20), holding the gzipped
 NJOY2016 ACE tables that are too large to track here directly,
 `crates/kovan-literature/reactor-literature` (`theodoreOnzGit/reactor-literature`,
@@ -696,7 +701,7 @@ initialised submodules in step:** after `git pull` (merge or rebase) or a
 branch switch, `submodule-sync.sh` checks each one out at the recorded commit,
 skipping any with uncommitted work ~~and never initialising one~~. **CHANGED
 2026-12-18** (maintainer): it also initialises and fetches any submodule not
-yet initialised, so a pull brings all three in;
+yet initialised, so a pull brings ~~all three~~ all five in (the two `upstream/` forks are large: shallow, but a full source tree each);
 `git config opb.submoduleInit false` turns that off in one clone. It needs
 `git config core.hooksPath .githooks` (which `scripts/install-token-hooks.sh`
 sets).

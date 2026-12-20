@@ -8,3 +8,13 @@
 	path = crates/outram-foam-appbuilder-lib/verification_and_validation/genfoam_vs_upstream_gh1361/refs
 	url = https://github.com/theodoreOnzGit/C-_YouTube_OpenFoam.git
 	branch = genfoam-vs-upstream-refs
+[submodule "upstream/openmc"]
+	path = upstream/openmc
+	url = https://github.com/theodoreOnzGit/openmc.git
+	branch = main
+	shallow = true
+[submodule "upstream/openfoam-esi-fork"]
+	path = upstream/openfoam-esi-fork
+	url = https://github.com/theodoreOnzGit/openfoam-esi-fork.git
+	branch = main
+	shallow = true
