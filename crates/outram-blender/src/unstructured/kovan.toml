@@ -178,8 +178,8 @@ test_ids = [
     "crates/outram-mc-libs/tests/openmc_notebooks/triso.rs::triso_delta_tracking_unbiased_vs_surface_tracking",
     "crates/outram-mc-libs/tests/openmc_notebooks/triso.rs::triso_nested_lattice_surface_vs_delta_keff",
     "crates/outram-mc-libs/tests/openmc_seeding_sphere_and_fixed_source.rs::fixed_source_samples_on_openmc_source_stream_seeds",
+    "crates/outram-mc-libs/tests/openmc_seeding_vs_openmc_code_to_code.rs::openmc_seeding_is_the_default_pinned_and_thread_independent",
     "crates/outram-mc-libs/tests/openmc_seeding_vs_openmc_code_to_code.rs::openmc_seeding_makes_sequential_and_parallel_drivers_agree",
-    "crates/outram-mc-libs/tests/openmc_seeding_vs_openmc_code_to_code.rs::openmc_seeding_mode_is_named_pinned_and_not_the_default",
     "crates/outram-mc-libs/tests/particle_clock.rs::a_polar_filter_on_a_track_length_tally_sees_the_real_direction",
     "crates/outram-mc-libs/tests/particle_clock.rs::the_clock_does_not_perturb_the_run",
     "crates/outram-mc-libs/tests/particle_clock.rs::the_clock_matches_the_analytic_flight_time",
@@ -1299,7 +1299,7 @@ hash = "sha256:f919632acb844db61fe6e832708d13876d4d3b1eff0cdb4180e5a27e7629ccb7"
 doc_hash = "sha256:56d42217156c032b498d3cb0a58b947fe0e2567390b75ec79e943a590c0d9829"
 
 [test_run]
-commit = "f97017ffed001a5747c80b4ddef3e4f85d918859"
+commit = "5ed94d99b764f9c249037a946147877389adcf04"
 cargo_lock = "sha256:ece860edafc889afe222c370b580ff1b4e91e2d4c52349a9fbb4158d22f0cb33"
 suite = "full"
 passed = [
@@ -1322,7 +1322,7 @@ passed = [
 failed = []
 
 [targeted_run]
-commit = "f97017ffed001a5747c80b4ddef3e4f85d918859"
+commit = "5ed94d99b764f9c249037a946147877389adcf04"
 cargo_lock = "sha256:ece860edafc889afe222c370b580ff1b4e91e2d4c52349a9fbb4158d22f0cb33"
 suite = "targeted"
 passed = [
@@ -1338,7 +1338,6 @@ passed = [
     "#22",
     "#23",
     "#24",
-    "#25",
     "#27",
     "#29",
     "#31",
@@ -1347,11 +1346,9 @@ passed = [
     "#35",
     "#36",
     "#37",
-    "#38",
     "#39",
     "#40",
     "#41",
-    "#42",
     "#43",
     "#44",
     "#61",
@@ -1463,7 +1460,6 @@ passed = [
     "#172",
     "#173",
     "#174",
-    "#175",
     "#176",
     "#177",
     "#178",
@@ -1550,7 +1546,11 @@ passed = [
     "#261",
     "#262",
 ]
-failed = []
+failed = [
+    "#25",
+    "#38",
+    "#42",
+]
 targets = [
     "#0",
     "#1",

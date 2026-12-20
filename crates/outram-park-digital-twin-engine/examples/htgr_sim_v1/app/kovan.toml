@@ -4457,14 +4457,14 @@ hash = "sha256:4b3014712beb46a84a8684786f27a8a1b5846f05f5d4b9dcdc85916d95f95a15"
 doc_hash = "sha256:c6b242e509c81fdd9f7ae416c4f6c57bd138c1d453cedc0c2d2de2ebcb429f8b"
 
 [test_run]
-commit = "f97017ffed001a5747c80b4ddef3e4f85d918859"
+commit = "5ed94d99b764f9c249037a946147877389adcf04"
 cargo_lock = "sha256:ece860edafc889afe222c370b580ff1b4e91e2d4c52349a9fbb4158d22f0cb33"
 suite = "full"
 passed = []
 failed = []
 
 [targeted_run]
-commit = "f97017ffed001a5747c80b4ddef3e4f85d918859"
+commit = "5ed94d99b764f9c249037a946147877389adcf04"
 cargo_lock = "sha256:ece860edafc889afe222c370b580ff1b4e91e2d4c52349a9fbb4158d22f0cb33"
 suite = "targeted"
 passed = []
