@@ -145,11 +145,25 @@ pub fn godiva_from_zip(zip: &[u8]) -> Result<String, String> {
     for k in &run.k_by_cycle {
         h = fnv(&k.to_bits().to_le_bytes(), h);
     }
-    Ok(format!(
-        "godiva_k_fnv={h:#018x}\ngodiva_k={:.15}\ngodiva_cycles={}\n",
+    // Shortest round-trip `{:?}` prints, so a reader can pin the exact f64
+    // and see the number itself, not only a hash.
+    let mut out = format!(
+        "godiva_k_fnv={h:#018x}\ngodiva_k={:.15}\ngodiva_k_mean={:?}\ngodiva_k_std={:?}\ngodiva_cycles={}\n",
         run.keff().mean,
+        run.keff().mean,
+        run.keff().std,
         run.k_by_cycle.len()
-    ))
+    );
+    for (i, k) in run.k_by_cycle.iter().enumerate() {
+        out.push_str(&format!("godiva_k_cycle_{i}={k:?}\n"));
+    }
+    for (i, e) in run.entropy_by_cycle.iter().enumerate() {
+        match e {
+            Some(e) => out.push_str(&format!("godiva_entropy_cycle_{i}={e:?}\n")),
+            None => out.push_str(&format!("godiva_entropy_cycle_{i}=none\n")),
+        }
+    }
+    Ok(out)
 }
 
 /// **ACE files indexed and decoded as a nuclide** (the ACE way in): the

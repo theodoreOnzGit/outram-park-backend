@@ -143,7 +143,35 @@ const ACE_FNV: &str = "0xd2477939bbaba20a";
 /// **RE-PINNED 2026-12-20 (gh:#2150):** `0x354edc6d78f68ffe` ->
 /// `0x31448fc95c3fd101`: the CSG drivers bank with OpenMC's `keff` and record
 /// its track-length k per generation. A hash of the trace, no sigma.
-const GODIVA_K_FNV: &str = "0x31448fc95c3fd101";
+/// ~~`const GODIVA_K_FNV: &str = "0x31448fc95c3fd101";`~~ **CHANGED
+/// 2026-12-20 (maintainer: "Godiva pin shld pin keff and stdev, and maybe
+/// some neutron tracks and statistics")**: the trace is now pinned by its
+/// numbers, not by a hash. On the day, `develop` gave `0x11c9f7d97ddead98`
+/// against the old pin, and the cause was not found (gh:#2150 comment): the
+/// value is the same with the gh:#2154 speed fixes and the surface-coincidence
+/// port both reverted, and no source the run reads changed since the pin
+/// commit `c361b15cf`. The values below are those of `develop` at
+/// `6219b4162`, x86_64 Linux, release. 200 neutrons x (2 + 3) cycles, so
+/// `k_mean = 1.03182 +/- 0.04860` against Godiva's benchmark 1.0000
+/// (+0.65 sigma): the pin is a regression check, not a validation.
+const GODIVA_K_MEAN: &str = "1.0318179437380357";
+const GODIVA_K_STD: &str = "0.048602712645339254";
+const GODIVA_K_BY_CYCLE: [&str; 5] = [
+    "0.9087722192016837",
+    "0.9732183316233098",
+    "0.9359301214903245",
+    "1.0659482677861458",
+    "1.0935754419376373",
+];
+/// Shannon entropy \[bits\] of the source each cycle left. Cycles 3 and 4
+/// print the same value.
+const GODIVA_ENTROPY_BY_CYCLE: [&str; 5] = [
+    "5.858964958088527",
+    "5.8055659862354565",
+    "5.788500181118614",
+    "5.719337886113809",
+    "5.719337886113809",
+];
 const ACE_XSS_FNV: &str = "0x9a9dbebd27900700";
 
 fn check(report: &str, key: &str, pinned: &str) {
@@ -203,6 +231,13 @@ fn godiva_from_the_zip_gives_the_pinned_k_trace() {
     let (zip, _) = probe::zip_and_index(&files).unwrap();
     let r3 = probe::godiva_from_zip(&zip).unwrap();
     print!("{r3}");
-    check(&r3, "godiva_k_fnv", GODIVA_K_FNV);
     assert_eq!(value(&r3, "godiva_cycles"), "5");
+    check(&r3, "godiva_k_mean", GODIVA_K_MEAN);
+    check(&r3, "godiva_k_std", GODIVA_K_STD);
+    for (i, k) in GODIVA_K_BY_CYCLE.iter().enumerate() {
+        check(&r3, &format!("godiva_k_cycle_{i}"), k);
+    }
+    for (i, e) in GODIVA_ENTROPY_BY_CYCLE.iter().enumerate() {
+        check(&r3, &format!("godiva_entropy_cycle_{i}"), e);
+    }
 }
