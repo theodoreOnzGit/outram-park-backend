@@ -2330,6 +2330,13 @@ pub(crate) fn transport_history_vr<O: FnMut(TraceEvent)>(
 /// the nudge of the last-resort cell search (`particle.cpp:328`, `:724`).
 const OPENMC_TINY_BIT: f64 = 1.0e-8;
 
+/// Whether a tally's track-length scores read the material's full
+/// cross-section set (gh:#2154): every score but flux does
+/// (`tally::scoring::track_length_value`).
+fn tally_reads_macro_xs(t: &Tally) -> bool {
+    t.scores.iter().any(|s| !matches!(s, crate::tally::tally::ScoreType::Flux))
+}
+
 /// Per-history memo of the material cross sections the flight loop asks for
 /// (gh:#2154), after OpenMC's `NuclideMicroXS::last_E` / `last_sqrtkT` cache
 /// (`src/nuclide.cpp`, `Nuclide::calculate_xs`). Each lookup is a pure
@@ -2965,7 +2972,19 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     // material the whole segment traversed.
                     TrackingMethod::Surface => {
                         let seg = d_col.min(d_bound.distance);
-                        let mxs = path.material.map(|m| xs_memo.full(materials, m, e, nuclides, urr_seed));
+                        // gh:#2154: the full set is read only by non-flux scores
+                        // (`track_length_value`) and the k estimator below; a
+                        // flux-only run skips building it. Flux ignores it, so
+                        // the scores are unchanged.
+                        let needs_mxs = tally.is_some_and(tally_reads_macro_xs)
+                            || extra.as_deref().is_some_and(|x| {
+                                x.scores_k_estimators() || x.tallies().iter().any(tally_reads_macro_xs)
+                            });
+                        let mxs = if needs_mxs {
+                            path.material.map(|m| xs_memo.full(materials, m, e, nuclides, urr_seed))
+                        } else {
+                            None
+                        };
                         let mat_idx = path.material.unwrap_or(usize::MAX);
                         // Spatial filters (mesh / Legendre) bin on the segment
                         // midpoint `r + 0.5·seg·u` — the track-length-

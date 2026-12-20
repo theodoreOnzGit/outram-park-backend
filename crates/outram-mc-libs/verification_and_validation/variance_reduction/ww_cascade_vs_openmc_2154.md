@@ -309,3 +309,22 @@ outram-mc-libs sharing the 4 cores, so the "after" times are upper bounds:
 1.54×, with the CPU shared, so the prediction missed. We remain about 5.4×
 slower than OpenMC (19.0 s). Not yet measured: a clean timing on an idle
 machine, and a new profile to find the rest.
+
+### Fix 3: the full cross-section set only when a score reads it (2026-12-20)
+
+`tally_reads_macro_xs` (`src/physics/transport_csg.rs`) checks whether any
+track-length score needs the full set. It does when any score is not flux,
+or when k estimators are scored. A flux-only run now skips building it, and
+flux never reads it.
+
+| same windows, 150 particles | window arm | analog arm, 200 000 particles |
+|---|---|---|
+| original | 157.8 s | 216.2 s |
+| after fixes 1 + 2 (CPU shared) | 102.2 s | 154.7 s |
+| after fix 3 (machine idle) | **57.5 s** | 84.8 s |
+
+- The windows file is byte-identical (`cmp`) and the total fluxes are
+  unchanged.
+- The window arm is now ≈ 3.0× OpenMC's 19.0 s.
+- Part of the last step is the idle machine, not the fix. A clean before and
+  after on an idle machine was not run.
