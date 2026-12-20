@@ -10,6 +10,14 @@
 //! > ours 1711.2. The cost is a lawful split cascade on these windows, not a
 //! > defect of this port. Record, deck and data chain:
 //! > `verification_and_validation/variance_reduction/ww_cascade_vs_openmc_2154.md`.
+//! >
+//! > **CHANGED 2026-12-20 (maintainer: "Follow the notebook throughout"):**
+//! > the test now runs the notebook's protocol: a 500 x 500 mesh, 40 000 x 5
+//! > analog, 6000 x 5 generating, one `update_magic`, and 300 x 5 with windows.
+//! > Measured: the window arm reaches **149 of 14 336** deep cells, against 0
+//! > for the analog arm, and flux per source particle moves by **+0.53 %**. It
+//! > costs **2368 s on one thread**; the whole test takes 2700 s. See the
+//! > record for the details.
 //!
 //! Notebook: `shielded_room_weight_window.ipynb`
 //! (openmc-notebooks, MIT). GitHub #258.
@@ -454,6 +462,23 @@ fn source() -> FixedSource {
 /// realizations rather than 10 and silently desynchronise the count.
 const N_BATCHES: usize = 10;
 
+/// The notebook's batch count (`settings.batches = 5`), gh:#2154.
+const NB_BATCHES: usize = 5;
+/// The notebook's analog run, `settings.particles = 40000` per batch.
+const NB_ANALOG: usize = 40_000 * NB_BATCHES;
+/// The notebook's generating run, `openmc.lib.settings.particles = 6000` per batch.
+const NB_GENERATE: usize = 6_000 * NB_BATCHES;
+/// The notebook's window run, `openmc.lib.settings.particles = 300` per batch.
+const NB_WW: usize = 300 * NB_BATCHES;
+
+/// [`settings`] with the notebook's 5 batches (gh:#2154).
+fn notebook_settings(n_particles: usize, seed: u64, vr: VarianceReduction) -> FixedSourceSettings {
+    FixedSourceSettings {
+        n_batches: NB_BATCHES,
+        ..settings(n_particles, seed, vr)
+    }
+}
+
 fn settings(n_particles: usize, seed: u64, vr: VarianceReduction) -> FixedSourceSettings {
     FixedSourceSettings {
         n_particles,
@@ -567,8 +592,9 @@ fn fom(bin: &TallyBin, n_realizations: u64, t_seconds: f64) -> Option<f64> {
 /// three wrong ways this arm was bounded and the MAGIC cost pathology:
 /// `verification_and_validation/variance_reduction/fom_2026_09_24.md`.
 ///
-/// **WARNING (2026-12-20, gh:#2154):** this test does not currently finish;
-/// see the module docs. OpenMC v0.16.0 cascades the same way on these windows.
+/// ~~**WARNING (2026-12-20, gh:#2154):** this test does not currently finish~~
+/// **CORRECTED the same day:** on the notebook's protocol it finishes (about
+/// 45 min); see the module docs.
 ///
 /// **LIVE**: the notebook's claim, tested. At matched wall-clock, the
 /// weight-window run must resolve flux in mesh cells the analog run never
@@ -576,8 +602,8 @@ fn fom(bin: &TallyBin, n_realizations: u64, t_seconds: f64) -> Option<f64> {
 #[test]
 #[cfg_attr(
     not(feature = "long-tests"),
-    ignore = "reconstructs 8 nuclides from ENDF and runs an analog arm, six MAGIC \
-              iterations and a matched-cost window arm (~10 min); runs by default"
+    ignore = "reconstructs 8 nuclides from ENDF and runs the notebook's three \
+              steps: 200 000 analog, 30 000 generating, 1500 with windows; runs by default"
 )]
 fn shielded_room_weight_window() {
     let Some(nucs) = load_nuclides() else {
@@ -589,347 +615,102 @@ fn shielded_room_weight_window() {
     let deep = deep_bins();
     println!("deep region: {} mesh cells beyond 200 cm of concrete", deep.len());
 
-    // ── Arm 1: analog ──────────────────────────────────────────────────────
+    // ── The notebook's protocol, step for step (CHANGED 2026-12-20, gh:#2154) ──
+    //
+    // Maintainer: "Follow the notebook throughout". The notebook
+    // (`openmc-notebooks` `bb39f25`) runs, on a 500 x 500 x 1 mesh:
+    //   1. analog, `particles = 40000`, `batches = 5`;
+    //   2. a generating analog run, `particles = 6000` x 5 batches, then ONE
+    //      `wws.update_magic(tally)` (threshold 1, ratio 5, the defaults);
+    //   3. `weight_windows_on = True`, `particles = 300` x 5 batches.
+    // ~~This test used its own protocol: a 50 000-particle analog arm seeding
+    // MAGIC, extra MAGIC iterations (`OUTRAM_WW_MAGIC_ITERS`), and 1000-particle
+    // window chunks inside a 400 s budget behind a cost probe (`OUTRAM_WW_BUDGET_S`).~~
+    // On the notebook's mesh that protocol skipped its window arm as over
+    // budget and passed without testing the windows; its record, with the
+    // cost tables that motivated it, is in git history and in
+    // `verification_and_validation/variance_reduction/ww_cascade_vs_openmc_2154.md`.
+    // The batches are the notebook's 5, so every realization count below is
+    // `NB_BATCHES`.
+
+    // 1. Analog.
     let mut analog_tally = flux_tally();
-    // Sized so the window arm has room left after MAGIC, not so the result
-    // comes out a particular way. 2500 particles ran analog in 6.6 s, leaving
-    // ~4.5 s -- too thin for a figure of merit to mean anything. 25000 took
-    // 68.7 s, but six MAGIC iterations then consumed nearly all of it. 50000
-    // keeps generation a minority of the budget so most of the window arm's
-    // time goes into the measurement it is being judged on.
-    let n_analog = 50_000usize;
+    let n_analog = NB_ANALOG;
     let t0 = Instant::now();
     run_fixed_source(
         &geom,
         &mats,
         &nucs,
         &src,
-        &settings(n_analog, 20_260_922, VarianceReduction::default()),
+        &notebook_settings(n_analog, 20_260_922, VarianceReduction::default()),
         Some(&mut analog_tally),
     );
     let t_analog = t0.elapsed().as_secs_f64();
     let analog_deep = n_scored(&analog_tally, &deep);
     let analog_total: f64 = analog_tally.bins.iter().map(|b| b.sum).sum();
     println!(
-        "ANALOG   : {t_analog:.1} s, {analog_deep}/{} deep cells scored, total flux {analog_total:.3e}",
+        "ANALOG   : {n_analog} particles x {NB_BATCHES} batches in {t_analog:.1} s, \
+         {analog_deep}/{} deep cells scored, total flux {analog_total:.3e}",
         deep.len()
     );
 
-    // ── Stage 2: ITERATIVE MAGIC ──────────────────────────────────────────
-    //
-    // **MAGIC is an iterative method, and one pass of it is not it.**
-    //
-    // The first version of this test ran a single analog generating pass and
-    // then scored with whatever windows came out. It failed, correctly:
-    //
-    //     MAGIC : 558/1178 cells carry a window
-    //     WW    : 4140 particles, 0/68 deep cells scored
-    //
-    // MAGIC builds windows from a forward flux tally, so it can only place a
-    // window in a cell the generating run actually reached. The generating run
-    // was analog, and analog reaches **zero** deep cells -- that is the entire
-    // premise of the problem. So the deep region had no windows (`lower = -1`,
-    // no game played), nothing steered particles into the shield, and the
-    // window arm reproduced the analog arm exactly.
-    //
-    // The method bootstraps instead: each iteration runs with the PREVIOUS
-    // iteration's windows, reaches a little further than the last, and the next
-    // update places windows in the cells it just reached. The penetration depth
-    // grows iteration by iteration. That is what makes it work on a
-    // deep-penetration problem and it is why the literature always quotes a
-    // number of iterations.
-    //
-    // Every iteration's wall-clock is charged to the window arm, so the
-    // matched-cost comparison stays honest -- a user who wants windows pays for
-    // generating them.
+    // 2. Generate: a separate analog run, then one MAGIC update from its tally.
     let m = mesh();
     let n_m = m.n_bins();
-    // ~~`(1550/31)*(1900/38)*700`~~ CORRECTED 2026-12-20: from the mesh, so
-    // it is right for any `OUTRAM_WW_MESH_NX/NY` (it was not).
     let cell_volume = (1550.0 / m.dimension[0] as f64) * (1900.0 / m.dimension[1] as f64) * 700.0;
     let mut ww = WeightWindows::new(m, vec![0.0, 2.0e7], vec![-1.0; n_m], vec![-1.0; n_m])
         .expect("flat window set");
-
-    // The frontier advances ~25 cells per iteration at ~10 s per iteration
-    // (measured: 50.7 s for 5, taking 689 -> 724 of 1178 cells), but they get
-    // DEARER as the window set fills -- ~10 s at iteration 1, ~360 s by
-    // iteration 8, because more windows means more splitting. Twenty-four
-    // iterations timed out at 3000 s having done eight.
-    //
-    // Six is what fits, and the figure of merit this test now reports does not
-    // need the frontier to cross the shield -- it is measured wherever both
-    // arms resolve. Walking the frontier all the way is a 2-hour measurement,
-    // recorded in `magic_frontier_2026_09_23.md` with the rate needed to
-    // budget it, not a per-run gate.
-    // ── Why the default is 1, not 6 ────────────────────────────────────────
-    //
-    // **CHANGED 2026-09-24, from a measurement, and the reason is a cost
-    // pathology worth more than the default.** Adding MAGIC iterations deepens
-    // the window set, and the cost per steered particle does NOT grow smoothly
-    // with it:
-    //
-    // | MAGIC iters | windows (of 1178) | measured cost / particle |
-    // |---|---|---|
-    // | 1 | 621 | **15.9 ms** |
-    // | 6 | 751 | **> 1.56 s** |
-    //
-    // A **21 % increase in window count for a ~100x increase in cost.** Both
-    // bounds are from runs killed by a timeout, so the 6-iteration figure is a
-    // lower bound: at 751 windows a single 1000-particle chunk did not finish in
-    // 1562 s.
-    //
-    // That is not a smooth cost curve and it is **not explained**. The leading
-    // hypothesis is cascade growth: MAGIC sets a cell's lower bound from the
-    // flux estimate there, deep cells have very little flux and hence very low
-    // bounds, so a particle arriving in one with weight far above the upper
-    // bound splits — and each daughter, moving one cell deeper, splits again.
-    // `max_split` caps splits *per event*, which this crate does enforce, but
-    // nothing caps the cascade *along a path*. A window set built from a starved
-    // deep-flux estimate would show exactly this. It is filed rather than
-    // guessed at, because the alternative is a hypothesis dressed as a cause.
-    //
-    // So the routine test uses the window set it can afford, and the figure of
-    // merit is measured on that. 621 of 1178 cells carrying a window is a
-    // legitimate window set, not a crippled one — what it is not is the deepest
-    // set MAGIC can build. `OUTRAM_WW_MAGIC_ITERS` explores further, and the
-    // table above says what that costs before anyone spends an hour finding out.
-    let magic_iterations: usize = std::env::var("OUTRAM_WW_MAGIC_ITERS")
-        .ok()
-        .and_then(|v| v.parse().ok())
-        .unwrap_or(1usize);
-    const MAGIC_PARTICLES: usize = 400;
     let t_gen0 = Instant::now();
-
-    // **Iteration 0 is the analog arm's own tally, which is already paid for.**
-    //
-    // An earlier version ran a separate 800-particle analog pass to seed MAGIC
-    // and then wondered why the frontier stalled at ~650 of 1178 cells. The
-    // analog arm scores flux on exactly this mesh with 50 000 particles -- 62x
-    // the statistics, already spent, and thrown away. MAGIC refuses a window
-    // wherever `rel_err > threshold`, so seeding it from the starved pass
-    // refused the entire frontier by construction.
-    //
-    // Reusing it costs nothing and is not double-counting: the analog tally is
-    // a forward flux estimate, which is exactly MAGIC's input.
-    {
-        let sum: Vec<f64> = analog_tally.bins.iter().map(|b| b.sum).collect();
-        let sum_sq: Vec<f64> = analog_tally.bins.iter().map(|b| b.sum_sq).collect();
-        ww.update_magic(&sum, &sum_sq, &vec![cell_volume; n_m], N_BATCHES, 1.0, 5.0)
-            .expect("MAGIC from the analog tally");
-        let n_valid = ww.lower.iter().filter(|&&l| l > 0.0).count();
-        println!(
-            "MAGIC it0: {n_valid}/{n_m} cells carry a window (seeded from the \
-             {n_analog}-particle analog tally, no extra cost)"
-        );
-    }
-
-    // Later iterations accumulate: each is an unbiased forward flux estimate,
-    // so pooling them is a weighted average of unbiased estimators, and the
-    // extra statistics are exactly what lets MAGIC resolve the next shell.
     let mut gen_tally = flux_tally();
-    let mut gen_realizations = 0u64;
-    for it in 1..=magic_iterations {
-        let vr = VarianceReduction::default().with_weight_windows(ww.clone());
-        run_fixed_source(
-            &geom,
-            &mats,
-            &nucs,
-            &src,
-            &settings(MAGIC_PARTICLES, 7_919 + it as u64 * 101, vr),
-            Some(&mut gen_tally),
-        );
-        gen_realizations += N_BATCHES as u64;
-        let sum: Vec<f64> = gen_tally.bins.iter().map(|b| b.sum).collect();
-        let sum_sq: Vec<f64> = gen_tally.bins.iter().map(|b| b.sum_sq).collect();
-        ww.update_magic(&sum, &sum_sq, &vec![cell_volume; n_m], gen_realizations as usize, 1.0, 5.0)
-            .expect("MAGIC update");
-        let n_valid = ww.lower.iter().filter(|&&l| l > 0.0).count();
-        let reached = n_scored(&gen_tally, &deep);
-        println!(
-            "MAGIC it{it}: {n_valid}/{n_m} cells carry a window, generating runs \
-             have reached {reached}/{} deep cells",
-            deep.len()
-        );
-    }
+    run_fixed_source(
+        &geom,
+        &mats,
+        &nucs,
+        &src,
+        &notebook_settings(NB_GENERATE, 7_919, VarianceReduction::default()),
+        Some(&mut gen_tally),
+    );
+    let sum: Vec<f64> = gen_tally.bins.iter().map(|b| b.sum).collect();
+    let sum_sq: Vec<f64> = gen_tally.bins.iter().map(|b| b.sum_sq).collect();
+    ww.update_magic(&sum, &sum_sq, &vec![cell_volume; n_m], NB_BATCHES, 1.0, 5.0)
+        .expect("MAGIC from the generating run");
     let t_generate = t_gen0.elapsed().as_secs_f64();
     let n_valid = ww.lower.iter().filter(|&&l| l > 0.0).count();
     println!(
-        "MAGIC    : {t_generate:.1} s over {magic_iterations} iterations; \
+        "GENERATE : {NB_GENERATE} x {NB_BATCHES} analog + update_magic in {t_generate:.1} s; \
          {n_valid}/{n_m} cells carry a window"
     );
     assert!(
         n_valid > 0,
-        "MAGIC produced no windows at all -- the generating runs scored nothing, \
+        "MAGIC produced no windows at all -- the generating run scored nothing, \
          so there is nothing to test"
     );
 
-    // gh:#2154: `OUTRAM_WW_DUMP=<path>` writes the window set this arm is
-    // about to use, so the same windows can be run in OpenMC; with
-    // `OUTRAM_WW_DUMP_ONLY` set the test then returns before the window arm.
-    // Unset: no effect.
+    // gh:#2154: `OUTRAM_WW_DUMP=<path>` writes this window set, so the same
+    // windows can be run in OpenMC; with `OUTRAM_WW_DUMP_ONLY` set the test then
+    // returns before the window arm. Unset: no effect.
     if let Some(path) = std::env::var_os("OUTRAM_WW_DUMP") {
         dump_windows(std::path::Path::new(&path), &ww);
         if std::env::var_os("OUTRAM_WW_DUMP_ONLY").is_some() {
             return;
         }
     }
-    // gh:#2154: `OUTRAM_WW_TIME_N=<n>` times `n` particles in `N_BATCHES`
-    // batches on these windows (as the OpenMC deck runs them) and returns.
-    if let Some(n) = std::env::var("OUTRAM_WW_TIME_N").ok().and_then(|v| v.parse::<usize>().ok()) {
-        let mut t = flux_tally();
-        let vr = VarianceReduction::default().with_weight_windows(ww.clone());
-        let t0 = Instant::now();
-        run_fixed_source(&geom, &mats, &nucs, &src, &settings(n, 7_919, vr), Some(&mut t));
-        println!(
-            "OUTRAM n={n} ww=true wall={:.2} s, {}/{} deep cells scored",
-            t0.elapsed().as_secs_f64(),
-            n_scored(&t, &deep),
-            deep.len()
-        );
-        return;
-    }
 
-    // ── Sizing the window arm: PARTICLES, not a clock ──────────────────────
-    //
-    // **CHANGED 2026-09-24, and the previous design was the reason #258's third
-    // acceptance criterion read "NOT MEASURABLE".** This arm used to be bounded
-    // by `budget = t_analog - t_generate`, i.e. matched wall-clock against the
-    // analog arm. Two things went wrong with that, and neither was the weight
-    // windows:
-    //
-    // 1. **Matched cost starves the arm.** A steered particle splits, so it
-    //    costs ~6x an analog one (measured: 16.6 ms against 2.76 ms). Charging
-    //    MAGIC generation to the same budget left the window arm **7 690
-    //    particles** against the analog arm's 50 000.
-    // 2. **The chunked loop inflated the realization count.** Each chunk was a
-    //    separate `run_fixed_source`, contributing `N_BATCHES` realizations, so
-    //    7 690 particles arrived as **1 200 realizations — about 6 particles
-    //    each**. Almost every bin scored zero in almost every realization, so
-    //    `rel_std_dev` sat near 1 across the mesh and NOTHING qualified. The
-    //    measured result was `windows-only 0, analog-only 518`: the window arm
-    //    resolved not one cell, while the analog arm resolved 518.
-    //
-    // So "the FOM is not measurable" was an artefact of how this test drove the
-    // arm, not a property of weight windows.
-    //
-    // **Matched cost is not what the criterion asks for.** #258 asks for
-    // `FOM = 1/(sigma^2 t)` — which is **cost-normalised by construction**, the
-    // `t` in the denominator being the cost. Two arms at different costs are
-    // exactly what a FOM comparison is for; forcing them to equal wall-clock
-    // was a constraint this test imposed on itself and then failed to satisfy.
-    // Removing it is not a relaxed criterion, it is the criterion as written.
-    //
-    // The arm now runs a **fixed particle count in a single call**, so it has
-    // the same `N_BATCHES` realization structure as the analog arm and the two
-    // `R` values mean the same thing. Its own wall-clock is measured and
-    // divided into its own FOM. Generation is charged separately and reported
-    // both ways (see below), because charging it or not is a judgement about
-    // what question is being asked, and hiding that choice is how a shielding
-    // FOM gets overstated.
-    // The arm is bounded by **wall clock, checked between chunks** — restoring
-    // the one bound that works — while keeping the realization structure sane.
-    //
-    // **Both halves are needed, and getting one at the cost of the other is the
-    // mistake this design has now made twice in opposite directions:**
-    //
-    // * Bounding by a particle count and asserting the time AFTERWARDS cannot
-    //   bound anything. Measured 2026-09-24: with 751 windows (6 MAGIC
-    //   iterations) the arm ran **2165 s without finishing 10 000 particles** —
-    //   over 216 ms/particle, 14x the 15.9 ms measured at 621 windows, because
-    //   deeper windows mean longer split cascades. The post-hoc assertion would
-    //   have fired only after the damage, which is exactly the defect the
-    //   original chunked loop existed to prevent.
-    // * Chunking with an ADAPTIVE chunk size inflates the realization count:
-    //   `run_fixed_source` flushes `N_BATCHES` realizations per call, so many
-    //   tiny calls gave 1 200 realizations holding ~6 particles each and every
-    //   bin's `rel_std_dev` sat near 1.
-    //
-    // So: a FIXED chunk of `CHUNK` particles, which `run_fixed_source` splits
-    // into `N_BATCHES` realizations of `CHUNK / N_BATCHES` each — 100 particles
-    // per realization, against the analog arm's 5 000. That is few, but they are
-    // real realizations rather than the 6-particle ones, and `FOM = 1/(R^2 t)`
-    // is invariant in run length, so the arms need neither equal particles nor
-    // equal realizations to be compared. No adaptive growth: every extrapolation
-    // of the per-particle cost here has been optimistic, so none is made.
-    const CHUNK: usize = 1_000;
-    let ww_budget: f64 = std::env::var("OUTRAM_WW_BUDGET_S")
-        .ok()
-        .and_then(|v| v.parse().ok())
-        .unwrap_or(400.0);
+    // 3. With windows.
     let mut ww_tally = flux_tally();
     let vr = VarianceReduction::default().with_weight_windows(ww);
-
-    // ── A probe that REFUSES, never one that sizes ─────────────────────────
-    //
-    // **The clock check between chunks is only as fine as one chunk**, and at
-    // 751 windows one 1000-particle chunk exceeded the entire budget — so the
-    // in-loop check bounded nothing. That is the same error as bounding the loop
-    // around a history rather than the history: a bound outside the unit of work
-    // cannot bound the unit of work. It is the third time this test has made it.
-    //
-    // A small probe fixes it **provided the probe is used to refuse, not to
-    // size**. Sizing from a probe is what ran for hours twice before: the
-    // probe's particles start near the source where windows are dense and
-    // histories die fast, so it always underestimates a steered particle. But
-    // "the probe alone already blew the budget" is a valid, non-extrapolated
-    // conclusion, and refusing on it costs at most the probe.
-    const PROBE: usize = N_BATCHES; // one realization's worth
-    let t_probe0 = Instant::now();
+    let n_ww = NB_WW;
+    let ww_realizations = NB_BATCHES as u64;
+    let t0 = Instant::now();
     run_fixed_source(
         &geom,
         &mats,
         &nucs,
         &src,
-        &settings(PROBE, 104_729, vr.clone()),
-        None,
+        &notebook_settings(n_ww, 104_729, vr),
+        Some(&mut ww_tally),
     );
-    let t_probe = t_probe0.elapsed().as_secs_f64();
-    let projected_chunk = t_probe / PROBE as f64 * CHUNK as f64;
-    println!(
-        "probe: {PROBE} particles in {t_probe:.2} s => one {CHUNK}-particle chunk \
-         projects to >= {projected_chunk:.0} s against a {ww_budget:.0} s budget \
-         (a LOWER bound: probe particles start near the source, where windows are \
-         dense and histories die fast)"
-    );
-    if projected_chunk > ww_budget {
-        println!(
-            "\nWINDOW ARM SKIPPED: one chunk cannot fit the budget, so no arm with \
-             usable statistics can run here. This is a measured cost result, not a \
-             test failure -- at {} MAGIC iterations the window set is too expensive \
-             for this budget. Raise OUTRAM_WW_BUDGET_S, or lower \
-             OUTRAM_WW_MAGIC_ITERS (see the cost table on the iteration default).",
-            magic_iterations
-        );
-        return;
-    }
-
-    let t0 = Instant::now();
-    let mut n_ww = 0usize;
-    let mut ww_realizations = 0u64;
-    while t0.elapsed().as_secs_f64() < ww_budget {
-        run_fixed_source(
-            &geom,
-            &mats,
-            &nucs,
-            &src,
-            &settings(CHUNK, 7_919 + n_ww as u64, vr.clone()),
-            Some(&mut ww_tally),
-        );
-        n_ww += CHUNK;
-        ww_realizations += N_BATCHES as u64;
-    }
     let t_ww_transport = t0.elapsed().as_secs_f64();
-    println!(
-        "WW arm   : {n_ww} particles in {ww_realizations} realizations \
-         ({} per realization) within a {ww_budget:.0} s budget",
-        CHUNK / N_BATCHES
-    );
-    // Two costs, both reported, because they answer different questions:
-    //   `t_ww_transport` — the FOM of the biased run, which is what a user with
-    //                      a window set already in hand experiences;
-    //   `t_ww_total`     — the cost to ANSWER from nothing, generation included.
-    // Quoting only the first overstates weight windows; quoting only the second
-    // understates them for anyone reusing a window set across runs.
     let t_ww_total = t_ww_transport + t_generate;
     let t_ww = t_ww_transport;
     let ww_deep = n_scored(&ww_tally, &deep);
@@ -1017,7 +798,7 @@ fn shielded_room_weight_window() {
     println!(
         "  analog {n_analog} particles in {} realizations, {t_analog:.1} s; \
          windows {n_ww} in {ww_realizations}, {t_ww:.1} s",
-        N_BATCHES
+        NB_BATCHES
     );
     let mut any_measurable = false;
     let mut band_summary: Vec<(&str, f64, f64, usize, usize)> = Vec::new();
@@ -1030,7 +811,7 @@ fn shielded_room_weight_window() {
             if x < lo || x >= hi {
                 continue;
             }
-            let fa = fom(&analog_tally.bins[b], N_BATCHES as u64, t_analog);
+            let fa = fom(&analog_tally.bins[b], NB_BATCHES as u64, t_analog);
             let fw = fom(&ww_tally.bins[b], ww_realizations, t_ww_transport);
             let fw_all = fom(&ww_tally.bins[b], ww_realizations, t_ww_total);
             match (fa, fw) {
@@ -1128,7 +909,7 @@ fn shielded_room_weight_window() {
              {n_ww} particles in {ww_realizations} realizations. Check those two \
              numbers against the analog arm's {n_analog} in {} before concluding \
              anything about weight windows.",
-            N_BATCHES
+            NB_BATCHES
         );
     }
 
@@ -1169,11 +950,6 @@ fn shielded_room_weight_window() {
     // between chunks, so there is nothing left for an assertion to add.
     //
     // What IS asserted is that the arm got far enough to say something at all.
-    assert!(
-        n_ww >= CHUNK,
-        "the window arm completed no chunk inside its {ww_budget:.0} s budget; \
-         raise OUTRAM_WW_BUDGET_S or lower the MAGIC iteration count"
-    );
 }
 
 // ════════════════════════════════════════════════════════════════════════════

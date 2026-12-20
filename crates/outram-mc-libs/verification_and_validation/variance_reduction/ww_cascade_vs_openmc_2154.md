@@ -36,7 +36,7 @@ in tens of seconds, our weight-window game differs from upstream's.
   ACER (decks `openmc_inputs_2154/*.njoy`; the existing `reference-njoy` chain
   without PURR, since none of these nuclides has a URR). They were converted to
   HDF5 by `openmc.data.IncidentNeutron.from_ace` (`mklib.py`).
-- **Ours.** `OUTRAM_WW_TIME_N=<n>` times `n` particles in 10 batches on the
+- **Ours.** `OUTRAM_WW_TIME_N=<n>` (since removed with the protocol change below) timed `n` particles in 10 batches on the
   same windows (seed 7919).
 - **Check that the two models agree.** Analog flux per source particle:
   OpenMC **1712.1 ± 12.5** (1000 particles), ours **1711.2** (50 000
@@ -48,7 +48,7 @@ in tens of seconds, our weight-window game differs from upstream's.
 |---|---|---|
 | 10 | 0.61 s | 0.46 s |
 | 100 | **618.1 s** | 11.2 s |
-| 1000 | not run | not finished: killed at 13, 25 and 90 min |
+| 1000 | **2716.6 s** (finished) | not finished: killed at 13, 25 and 90 min |
 | 1000, analog | 0.61 s | — (50 000 analog: 43–48 s) |
 
 OpenMC's 100-particle window run gave a flux per source particle of
@@ -123,9 +123,51 @@ The 0-iteration cost, about 0.78 s per particle, is of the same order as
 OpenMC's 0.15 s per particle on 4 OpenMP threads (about 0.6 s on one thread).
 That is a rough equivalence, not a measured one-thread comparison.
 
+**The 1000-particle OpenMC run on the 50 cm windows finished in 2716.6 s**
+(2.7 s per particle), while ours was killed at 25 min (alone) and 90 min
+(sharing the CPU). Each figure is one heavy-tailed sample. This **hints that
+ours costs more per particle on these windows**, but does not show it. It
+needs a seed ensemble.
+
+## The test now follows the notebook throughout (2026-12-20, maintainer)
+
+The test runs the notebook's steps: a 500 x 500 x 1 mesh; 40 000 x 5 analog;
+a separate 6000 x 5 analog generating run; one `update_magic` (threshold 1,
+ratio 5); then 300 x 5 with windows. There is no budget, probe or chunking.
+
+**Prediction (written before the run):** the window arm finishes in 5–20 min
+and stays within the 25 % unbiasedness bound. It finished, but in 39 min, so
+the time half of the prediction failed.
+
+| quantity | value |
+|---|---|
+| analog, 200 000 particles | 268.9 s, 0 / 14 336 deep cells |
+| generation, 30 000 + `update_magic` | 45.7 s, windows in **124 488** / 250 000 cells (OpenMC, same protocol: 123 995) |
+| with windows, 1500 particles | **2368.2 s**, **149 / 14 336** deep cells |
+| flux per source particle | analog 1720.86, windows 1729.95 (**+0.53 %**; bound 25 %) |
+| cost per particle | analog 1.34 ms, windows 1579 ms |
+| FOM ratio (windows / analog), geometric mean | 0.015x (0–400 cm), 0.009x (400–900), 0.072x (900–1450), 0.238x deep (1 cell) |
+| cells only the window arm resolves | 24 800 |
+| whole test | 2700 s |
+
+**Reading.**
+- The notebook's claim, that neutrons got further through the geometry with
+  windows, **is reproduced**: 149 deep cells against none.
+- The windows **do not pay per unit compute** anywhere both arms resolve
+  (FOM ratio below 1 in every band). Their value is the 24 800 cells that
+  only the window arm reaches.
+- **Cost against OpenMC.** OpenMC ran the same protocol's window run in 218.5
+  s on 4 OpenMP threads, about 870 s on one thread. Ours took 2368 s on one
+  thread, roughly **2.7x** slower. Each code ran its own windows from its own
+  generating run, and each figure is one sample, so this is an estimate, not
+  a measured ratio. It is consistent with the 1000-particle hint above.
+  Tracked on gh:#2154.
+
+Hardware: Intel Xeon @ 2.30 GHz, 4 logical cores (shared with other runs at
+times), 15 GB, Linux 6.18, CPU only; the test's transport is single-threaded.
+
 ## Not done
 
-- No 1000-particle OpenMC run (at 6 s per particle, over an hour).
 - No seed ensemble for either code, so there is no mean cost or distribution
   to compare.
 - No count of splits per history.
