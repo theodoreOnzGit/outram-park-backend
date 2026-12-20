@@ -2330,6 +2330,55 @@ pub(crate) fn transport_history_vr<O: FnMut(TraceEvent)>(
 /// the nudge of the last-resort cell search (`particle.cpp:328`, `:724`).
 const OPENMC_TINY_BIT: f64 = 1.0e-8;
 
+/// Per-history memo of the material cross sections the flight loop asks for
+/// (gh:#2154), after OpenMC's `NuclideMicroXS::last_E` / `last_sqrtkT` cache
+/// (`src/nuclide.cpp`, `Nuclide::calculate_xs`). Each lookup is a pure
+/// function of `(material, E, urr_seed)`, so returning the stored value for an
+/// unchanged key is bit-identical to evaluating again; it saves the repeated
+/// evaluation on every surface crossing and window split at one energy.
+#[derive(Default)]
+struct XsMemo {
+    total: Option<(usize, u64, u64, f64)>,
+    full: Option<(usize, u64, u64, crate::material::material::MacroXs)>,
+    nu_fission: Option<(usize, u64, u64, (f64, f64))>,
+}
+
+impl XsMemo {
+    fn total(&mut self, materials: &[Material], m: usize, e: f64, nuclides: &[Nuclide], urr_seed: u64) -> f64 {
+        match self.total {
+            Some((km, ke, ks, v)) if km == m && ke == e.to_bits() && ks == urr_seed => v,
+            _ => {
+                let v = materials[m].macro_xs_total_urr(e, nuclides, urr_seed);
+                self.total = Some((m, e.to_bits(), urr_seed, v));
+                v
+            }
+        }
+    }
+
+    fn full(&mut self, materials: &[Material], m: usize, e: f64, nuclides: &[Nuclide], urr_seed: u64) -> crate::material::material::MacroXs {
+        match self.full {
+            Some((km, ke, ks, v)) if km == m && ke == e.to_bits() && ks == urr_seed => v,
+            _ => {
+                let v = materials[m].macro_xs_urr(e, nuclides, urr_seed);
+                self.full = Some((m, e.to_bits(), urr_seed, v));
+                v
+            }
+        }
+    }
+
+    fn nu_fission(&mut self, materials: &[Material], m: usize, e: f64, nuclides: &[Nuclide], urr_seed: u64) -> (f64, f64) {
+        match self.nu_fission {
+            Some((km, ke, ks, v)) if km == m && ke == e.to_bits() && ks == urr_seed => v,
+            _ => {
+                let v = materials[m].macro_total_nu_fission_urr(e, nuclides, urr_seed);
+                self.nu_fission = Some((m, e.to_bits(), urr_seed, v));
+                v
+            }
+        }
+    }
+}
+
+
 /// [`transport_history_vr`] with an explicit start of the URR probability-table
 /// stream. `urr_start = None` derives it from the tracking stream as the port
 /// always has (`future_seed(URR_STRIDE, *seed)`), so every existing caller is
@@ -2473,6 +2522,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
     };
     // Reset for each popped particle before it is read (see the pop below).
     let mut urr_e_last: f64;
+    let mut xs_memo = XsMemo::default();
     let mut neg_dist: u64 = 0;
     let mut neg_level: u64 = 0;
     let mut neg_worst = 0.0_f64;
@@ -2748,7 +2798,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                 urr_e_last = e;
             }
             let sigma_t = match path.material {
-                Some(m) => materials[m].macro_xs_total_urr(e, nuclides, urr_seed),
+                Some(m) => xs_memo.total(materials, m, e, nuclides, urr_seed),
                 None => 0.0, // void: stream freely to the next boundary
             };
             observe(TraceEvent::Located {
@@ -2898,7 +2948,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                 if let Some(m) = path.material {
                     let seg = d_col.min(d_bound.distance);
                     k_tracklength +=
-                        w * seg * materials[m].macro_total_nu_fission_urr(e, nuclides, urr_seed).1;
+                        w * seg * xs_memo.nu_fission(materials, m, e, nuclides, urr_seed).1;
                 }
             } else {
                 delta_flight = true;
@@ -2915,7 +2965,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     // material the whole segment traversed.
                     TrackingMethod::Surface => {
                         let seg = d_col.min(d_bound.distance);
-                        let mxs = path.material.map(|m| materials[m].macro_xs_urr(e, nuclides, urr_seed));
+                        let mxs = path.material.map(|m| xs_memo.full(materials, m, e, nuclides, urr_seed));
                         let mat_idx = path.material.unwrap_or(usize::MAX);
                         // Spatial filters (mesh / Legendre) bin on the segment
                         // midpoint `r + 0.5·seg·u` — the track-length-
@@ -3085,7 +3135,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                 // gh:#2150/#2151: OpenMC's `keff_tally_collision`
                 // (`src/particle.cpp:399`), wgt·Σνf/Σt of the material.
                 {
-                    let (mt, mnf) = material.macro_total_nu_fission_urr(e, nuclides, urr_seed);
+                    let (mt, mnf) = xs_memo.nu_fission(materials, m, e, nuclides, urr_seed);
                     if mt > 0.0 {
                         let kc = w * mnf / mt;
                         k_collision += kc;

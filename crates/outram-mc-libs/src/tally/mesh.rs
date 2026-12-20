@@ -1375,12 +1375,7 @@ impl MeshKindExt for MeshKind {
     fn bins_crossed(&self, r0: Position, r1: Position) -> Option<Vec<(usize, f64)>> {
         match self {
             Self::Regular(m) => {
-                let edges: [Vec<f64>; 3] = core::array::from_fn(|a| {
-                    let n = m.dimension[a];
-                    let w = (m.upper_right[a] - m.lower_left[a]) / n as f64;
-                    (0..=n).map(|k| m.lower_left[a] + k as f64 * w).collect()
-                });
-                Some(planar_bins_crossed(&edges, r0, r1, |p| m.get_bin(p)))
+                Some(regular_bins_crossed(m, r0, r1))
             }
             Self::Rectilinear(m) => Some(planar_bins_crossed(&m.grid, r0, r1, |p| m.bin(p))),
             Self::Cylindrical(m) => Some(cylindrical_bins_crossed(m, r0, r1)),
@@ -1433,6 +1428,42 @@ fn planar_bins_crossed(
         }
     }
     bins_from_cuts(ts, r0, r1, bin)
+}
+
+/// [`planar_bins_crossed`] on a regular mesh without building or scanning
+/// every grid plane (gh:#2154). Each axis tests only the planes from two
+/// cells below to two cells above the segment's extent; a plane further out
+/// has `t` outside `(0, 1)` and was rejected by the full scan anyway. The
+/// planes are computed by the same `lower_left + k·w` and the cuts by the same
+/// division, so the bins and lengths are bit-identical to the full scan
+/// (pinned by `regular_bins_crossed_matches_full_scan`).
+fn regular_bins_crossed(m: &RegularMesh, r0: Position, r1: Position) -> Vec<(usize, f64)> {
+    let o = [r0.x, r0.y, r0.z];
+    let d = [r1.x - r0.x, r1.y - r0.y, r1.z - r0.z];
+    let mut ts = vec![0.0_f64, 1.0];
+    for a in 0..3 {
+        if d[a] == 0.0 {
+            continue;
+        }
+        let n = m.dimension[a];
+        let w = (m.upper_right[a] - m.lower_left[a]) / n as f64;
+        let (lo, hi) = if d[a] > 0.0 { (o[a], o[a] + d[a]) } else { (o[a] + d[a], o[a]) };
+        let flo = ((lo - m.lower_left[a]) / w).floor() - 2.0;
+        let fhi = ((hi - m.lower_left[a]) / w).ceil() + 2.0;
+        let (k0, k1) = if flo.is_finite() && fhi.is_finite() {
+            (flo.max(0.0).min(n as f64) as usize, fhi.max(0.0).min(n as f64) as usize)
+        } else {
+            (0, n)
+        };
+        for k in k0..=k1 {
+            let e = m.lower_left[a] + k as f64 * w;
+            let t = (e - o[a]) / d[a];
+            if t > 0.0 && t < 1.0 {
+                ts.push(t);
+            }
+        }
+    }
+    bins_from_cuts(ts, r0, r1, |p| m.get_bin(p))
 }
 
 /// Sort the cut parameters `ts` (including 0 and 1), bin each piece at its
@@ -1588,6 +1619,43 @@ mod tests {
             assert!((f(0) - 1.0 / 6.0).abs() < 1e-3 && (f(1) - 2.0 / 6.0).abs() < 2e-3 && (f(2) - 1.0 / 6.0).abs() < 1e-3, "{name}: {r:?}");
             assert_eq!(r[0].0, r[2].0, "{name}: both outer shells are the same bin");
             assert_ne!(r[0].0, r[1].0, "{name}: the core is another");
+        }
+    }
+
+    /// gh:#2154: the range-limited regular-mesh split returns exactly the
+    /// bins and length fractions (compared bit for bit) of the full scan
+    /// over every grid plane, on random segments inside, across and outside
+    /// a 500 x 500 x 1 mesh like the shielded room's, including axis-parallel
+    /// and on-plane starts.
+    #[test]
+    fn regular_bins_crossed_matches_full_scan() {
+        let m = RegularMesh { lower_left: [-240.0, -240.0, -1.0], upper_right: [240.0, 260.0, 1.0], dimension: [500, 500, 1] };
+        let edges: [Vec<f64>; 3] = core::array::from_fn(|a| {
+            let n = m.dimension[a];
+            let w = (m.upper_right[a] - m.lower_left[a]) / n as f64;
+            (0..=n).map(|k| m.lower_left[a] + k as f64 * w).collect()
+        });
+        let mut x: u64 = 0x9E37_79B9_7F4A_7C15;
+        let mut r = || {
+            x = x.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            (x >> 11) as f64 / (1u64 << 53) as f64
+        };
+        for i in 0..20_000 {
+            let span = [1.0, 30.0, 600.0][i % 3];
+            let p0 = Position::new(-300.0 + 600.0 * r(), -300.0 + 600.0 * r(), -1.5 + 3.0 * r());
+            let mut p1 = Position::new(p0.x + span * (r() - 0.5), p0.y + span * (r() - 0.5), p0.z + (r() - 0.5));
+            if i % 7 == 0 {
+                p1.y = p0.y;
+                p1.z = p0.z;
+            }
+            let p0 = if i % 11 == 0 { Position::new(edges[0][(i / 11) % 501], p0.y, p0.z) } else { p0 };
+            let a = regular_bins_crossed(&m, p0, p1);
+            let b = planar_bins_crossed(&edges, p0, p1, |p| m.get_bin(p));
+            assert_eq!(a.len(), b.len(), "segment {i}");
+            for (u, v) in a.iter().zip(&b) {
+                assert_eq!(u.0, v.0, "segment {i}");
+                assert_eq!(u.1.to_bits(), v.1.to_bits(), "segment {i}");
+            }
         }
     }
 

@@ -275,3 +275,37 @@ speed-up after each fix. Predicted:
 - together, about 3×.
 
 That would leave an unexplained ≈ 2–3× to profile after the fixes.
+
+### Fixes for items 1 and 2 (2026-12-20)
+
+- **Item 1.** `regular_bins_crossed` (`src/tally/mesh.rs`) tests only the
+  planes from two cells below to two cells above the segment's extent on each
+  axis. Plane positions and cut parameters use the same arithmetic as the full
+  scan. `regular_bins_crossed_matches_full_scan` compares the two bit for bit
+  on 20 000 random segments over a 500 × 500 mesh, including axis-parallel
+  segments and starts exactly on a plane.
+  - This is a range-limited scan, not OpenMC's cell walk. Porting the walk
+    would change the arithmetic, so bit-identity would be lost.
+- **Item 2.** `XsMemo` (`src/physics/transport_csg.rs`) remembers the last
+  `(material, E bits, urr_seed)` result for each of the three material
+  lookups in the flight loop: total, full set, and total plus ν-fission.
+  Each lookup is a pure function of that key, so a stored value is
+  bit-identical. This follows OpenMC's `last_E` cache.
+  - The full set is still evaluated once per energy for a flux-only tally.
+    Skipping it is not done yet.
+
+**Results.** Same windows, 150 particles, the `cargo test` run of
+outram-mc-libs sharing the 4 cores, so the "after" times are upper bounds:
+
+| | before | after |
+|---|---|---|
+| analog arm, 200 000 particles | 216.2 s | 154.7 s |
+| generation | 32.9 s | 24.0 s |
+| window arm, 150 particles | 157.8 s | **102.2 s** (1.54×) |
+| windows file (`OUTRAM_WW_DUMP`) | | byte-identical (`cmp`) |
+| total flux, analog and window arms | 3.442e8 / 2.575e5 | same |
+
+**Interpretation.** The prediction was about 3× and the measured gain is
+1.54×, with the CPU shared, so the prediction missed. We remain about 5.4×
+slower than OpenMC (19.0 s). Not yet measured: a clean timing on an idle
+machine, and a new profile to find the rest.
