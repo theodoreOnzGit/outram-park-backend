@@ -218,8 +218,8 @@ test_ids = [
     "crates/outram-mc-libs/tests/openmc_notebooks/triso.rs::triso_nested_lattice_surface_vs_delta_keff",
     "crates/outram-mc-libs/tests/openmc_seeding_sphere_and_fixed_source.rs::fixed_source_samples_on_openmc_source_stream_seeds",
     "crates/outram-mc-libs/tests/openmc_seeding_sphere_and_fixed_source.rs::sphere_serial_and_parallel_drivers_are_bit_identical_under_openmc_seeding",
+    "crates/outram-mc-libs/tests/openmc_seeding_vs_openmc_code_to_code.rs::openmc_seeding_is_the_default_pinned_and_thread_independent",
     "crates/outram-mc-libs/tests/openmc_seeding_vs_openmc_code_to_code.rs::openmc_seeding_makes_sequential_and_parallel_drivers_agree",
-    "crates/outram-mc-libs/tests/openmc_seeding_vs_openmc_code_to_code.rs::openmc_seeding_mode_is_named_pinned_and_not_the_default",
     "crates/outram-mc-libs/tests/particle_clock.rs::a_polar_filter_on_a_track_length_tally_sees_the_real_direction",
     "crates/outram-mc-libs/tests/particle_clock.rs::the_clock_does_not_perturb_the_run",
     "crates/outram-mc-libs/tests/particle_clock.rs::the_clock_matches_the_analytic_flight_time",
@@ -323,14 +323,6 @@ test_ids = [
     "crates/outram-park-digital-twin-engine/src/msre/web/keff.rs::a_worker_without_a_model_refuses_runs",
     "crates/outram-park-digital-twin-engine/src/msre/web/keff_pool.rs::a_pooled_run_is_run_keff_csg_par_bit_for_bit",
     "crates/outram-park-digital-twin-engine/tests/ci_smoke/godiva.rs::godiva_keff_high_tier_local_endf",
-    "crates/punggol/src/openmc_photon/tests.rs::ablations_remove_their_physics",
-    "crates/punggol/src/openmc_photon/tests.rs::deferred_treatment_records_charged_seam_without_ttb",
-    "crates/punggol/src/openmc_photon/tests.rs::electron_and_positron_reactions",
-    "crates/punggol/src/openmc_photon/tests.rs::photon_below_cutoff_is_killed",
-    "crates/punggol/src/openmc_photon/tests.rs::photon_reactions_each_channel",
-    "crates/punggol/src/openmc_photon/tests.rs::process_charged_secondary_branches",
-    "crates/punggol/tests/openmc_photon_multi_element_vs_openmc.rs::two_element_material_against_compiled_openmc",
-    "crates/punggol/tests/openmc_photon_vs_openmc.rs::photon_samplers_against_compiled_openmc",
 ]
 
 [module."bank.rs"]
@@ -575,7 +567,7 @@ passed = [
 failed = []
 
 [targeted_run]
-commit = "f97017ffed001a5747c80b4ddef3e4f85d918859"
+commit = "5ed94d99b764f9c249037a946147877389adcf04"
 cargo_lock = "sha256:ece860edafc889afe222c370b580ff1b4e91e2d4c52349a9fbb4158d22f0cb33"
 suite = "targeted"
 passed = [
@@ -593,7 +585,6 @@ passed = [
     "#25",
     "#26",
     "#27",
-    "#28",
     "#30",
     "#32",
     "#34",
@@ -602,11 +593,9 @@ passed = [
     "#43",
     "#44",
     "#45",
-    "#46",
     "#47",
     "#48",
     "#49",
-    "#50",
     "#51",
     "#52",
     "#54",
@@ -733,7 +722,6 @@ passed = [
     "#212",
     "#213",
     "#214",
-    "#215",
     "#216",
     "#217",
     "#218",
@@ -821,16 +809,12 @@ passed = [
     "#316",
     "#317",
     "#319",
-    "#320",
-    "#321",
-    "#322",
-    "#323",
-    "#324",
-    "#325",
-    "#326",
-    "#327",
 ]
-failed = []
+failed = [
+    "#28",
+    "#46",
+    "#50",
+]
 targets = [
     "#0",
     "#1",
@@ -1103,12 +1087,4 @@ targets = [
     "#317",
     "#318",
     "#319",
-    "#320",
-    "#321",
-    "#322",
-    "#323",
-    "#324",
-    "#325",
-    "#326",
-    "#327",
 ]
