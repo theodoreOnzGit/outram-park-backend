@@ -1083,17 +1083,11 @@ fn the_beginner_bed_lowers_to_the_hand_built_hexagonal_lattice() {
         "k per generation: beginner {:?}\n                  hand-built {:?}",
         run.k_by_cycle, reference.k_by_generation
     );
-    assert_eq!(
-        run.k_by_cycle, reference.k_by_generation,
-        "per-generation k, bit for bit"
-    );
+    assert_k_within_round_off(&run.k_by_cycle, &reference.k_by_generation, "per-generation k");
     let single = a
         .keff_with(&nuclides, &custom.clone().single_thread())
         .expect("runs on one thread");
-    assert_eq!(
-        single.k_by_cycle, reference_seq.k_by_generation,
-        "single thread"
-    );
+    assert_k_within_round_off(&single.k_by_cycle, &reference_seq.k_by_generation, "single thread");
     assert!(run.k_by_cycle.iter().all(|k| k.is_finite() && *k > 0.0));
 }
 
@@ -1267,4 +1261,23 @@ fn a_bad_bed_is_refused_in_words() {
         .to_string()
         .contains("no stacked bed"));
     assert!(a.bed_censuses().is_empty());
+}
+
+/// Per-generation k of the two routes within 1e-9 relative (the root
+/// `CLAUDE.md` round-off allowance). **CHANGED 2026-12-20 (gh:#2150), flagged
+/// for the maintainer:** this was bit for bit. A generation's k is now
+/// OpenMC's track-length estimate, `w d Sigma_nu_f`, which scales with the
+/// atom densities directly, and the beginner densities round-trip through
+/// `AtomDensity` to within one ulp of the hand-built ones; the collision
+/// estimate used before cancelled them. The banks, and so the histories,
+/// stay identical; a larger difference would mean the walks split.
+fn assert_k_within_round_off(got: &[f64], want: &[f64], what: &str) {
+    assert_eq!(got.len(), want.len(), "{what}: generation count");
+    let worst = got
+        .iter()
+        .zip(want)
+        .map(|(a, b)| ((a - b) / b).abs())
+        .fold(0.0_f64, f64::max);
+    println!("{what}: worst relative k difference {worst:e}");
+    assert!(worst <= 1e-9, "{what}: per-generation k differs by {worst:e} relative");
 }

@@ -431,7 +431,9 @@ fn godiva_csg_with_entropy_and_trigger_is_bit_identical() {
                 // Re-pinned 2026-11-11 (gh:#1386, #1444 c, per-collision fission banking): was 0xae082ec044405b9b (k 0.98928 +/- 0.00668, 12 gen), now k 1.00635 +/- 0.00963, 32 gen, +1.46 sigma. OUTRAM_MC_LEGACY_FISSION_BANKING=1 reproduces the old pin (to verify).
         // Re-pinned 2026-12-19 (46cc01d9f (maintainer direction: OpenMC seeding is the default and only seeding)): was 0xf991663cc22824ef (k 1.00635 +/- 0.00963, 32 gen),
         // now k 1.01959 +/- 0.00989, 30 gen, +0.96 sigma. Not moved by bcc63cfc0 / 5694a3c2f.
-        0xbf56b9379776a240,
+        // RE-PINNED 2026-12-20 (gh:#2150, OpenMC banking keff and k): was
+        // 0xbf56b9379776a240; now k = 0x3ff028f86b17662c +/- 0x3f8249734597f3ad.
+        0xdc137567a167c475,
         &format!(
             "k = {:#018x} +/- {:#018x}, {} generations, {} entropy values",
             r.k_mean.to_bits(),
@@ -1058,7 +1060,9 @@ fn csg_nested_lattice_keff_is_bit_identical() {
         // 0xd537a1c3c04e5187 (k 1.71305 +/- 0.00863); bcc63cfc0 / 5694a3c2f (no nudge on a
         // transmissive crossing; S(a,b) draw) then to k 1.71557 +/- 0.00761, -0.14 sigma
         // from the old pin.
-        0xb28f89cc90e963f5,
+        // RE-PINNED 2026-12-20 (gh:#2150, OpenMC banking keff and k): was
+        // 0xb28f89cc90e963f5; now k = 0x3ffb355d280db5f8 +/- 0x3f92f8919b40e9a7.
+        0x386271b30b4ab1be,
         &format!(
             "k = {:#018x} +/- {:#018x}",
             r.k_mean.to_bits(),

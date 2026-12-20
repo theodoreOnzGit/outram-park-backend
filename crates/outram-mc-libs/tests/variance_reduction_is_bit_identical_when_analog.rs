@@ -300,10 +300,16 @@ const TEMP: f64 = 293.6;
 // 4.40e-3), first 0.892160, last 0.918299: +623 pcm, 1.16 sigma (quadrature of
 // the two k_std), so re-pinned, not a finding. No legacy switch: the old seeding
 // was deleted, not kept behind a flag.
-const K_MEAN_PRE_258: f64 = 9.929_105_735_888_402_73e-1;
-const K_STD_PRE_258: f64 = 4.401_239_036_895_118_40e-3;
-const K_GEN_FIRST_PRE_258: f64 = 8.921_604_006_252_628_06e-1;
-const K_GEN_LAST_PRE_258: f64 = 9.182_993_212_272_866_36e-1;
+// RE-PINNED 2026-12-20 (gh:#2150, maintainer: OpenMC's banking keff and
+// estimators by default): mean 0.992911 +/- 4.40e-3 -> 0.995547 +/- 2.87e-3
+// (+264 pcm, 0.5 sigma in quadrature), first generation 0.892160 -> 0.893387
+// (now the track-length estimate, not the collision production), last
+// 0.918299 -> 0.966106. Sites are banked with OpenMC's keff, so the walk
+// diverges from the second generation; the std is OpenMC's formula.
+const K_MEAN_PRE_258: f64 = 9.955_469_802_165_962_67e-1;
+const K_STD_PRE_258: f64 = 2.869_806_662_378_982_75e-3;
+const K_GEN_FIRST_PRE_258: f64 = 8.933_865_604_266_042_48e-1;
+const K_GEN_LAST_PRE_258: f64 = 9.661_059_835_591_796_49e-1;
 
 fn heu() -> Option<Vec<Nuclide>> {
     let base =

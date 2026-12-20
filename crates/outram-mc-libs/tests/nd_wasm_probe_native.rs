@@ -140,7 +140,10 @@ const ACE_FNV: &str = "0xd2477939bbaba20a";
 /// the track-parity commits `bcc63cfc0` / `5694a3c2f` (checked by reverting
 /// their `src/` diff). A hash of the k trace, so no sigma is stated; the data
 /// fingerprints above did not move.
-const GODIVA_K_FNV: &str = "0x354edc6d78f68ffe";
+/// **RE-PINNED 2026-12-20 (gh:#2150):** `0x354edc6d78f68ffe` ->
+/// `0x31448fc95c3fd101`: the CSG drivers bank with OpenMC's `keff` and record
+/// its track-length k per generation. A hash of the trace, no sigma.
+const GODIVA_K_FNV: &str = "0x31448fc95c3fd101";
 const ACE_XSS_FNV: &str = "0x9a9dbebd27900700";
 
 fn check(report: &str, key: &str, pinned: &str) {

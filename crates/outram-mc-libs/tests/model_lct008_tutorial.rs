@@ -297,17 +297,11 @@ fn tutorial_lct008_transports_like_the_hand_built_model() {
         "k per generation (multi-thread): beginner {:?}\n                           hand-built {:?}",
         run.k_by_cycle, reference.k_by_generation
     );
-    assert_eq!(
-        run.k_by_cycle, reference.k_by_generation,
-        "per-generation k must be identical bit for bit"
-    );
+    assert_k_within_round_off(&run.k_by_cycle, &reference.k_by_generation, "multi-thread");
     let single = a
         .keff_with(&nuclides, &custom.clone().single_thread())
         .expect("runs on one thread");
-    assert_eq!(
-        single.k_by_cycle, reference_seq.k_by_generation,
-        "single thread: per-generation k must be identical bit for bit"
-    );
+    assert_k_within_round_off(&single.k_by_cycle, &reference_seq.k_by_generation, "single thread");
     println!(
         "bit for bit: beginner {} vs hand-built {:.5} ± {:.5}",
         run.keff(),
@@ -332,4 +326,26 @@ fn tutorial_lct008_transports_like_the_hand_built_model() {
     println!("cards: {:?}", t.cards);
     assert_eq!(t.cards.assemblies, 37);
     assert_eq!(t.cards.distinct_assemblies, 22);
+}
+
+/// Per-generation k of the two routes: equal to within 1e-9 relative (the
+/// root `CLAUDE.md` round-off allowance), with the same number of
+/// generations. **CHANGED 2026-12-20 (gh:#2150), flagged for the maintainer:**
+/// this was `assert_eq!` (bit for bit). Since gh:#2150 a generation's k is
+/// OpenMC's track-length estimate, `w d Sigma_nu_f`, which scales with the
+/// atom densities directly; five (nuclide, density) pairs here are one ulp
+/// apart by design (step 1 above), so k differs in the last bits (measured
+/// worst 3.4e-14 relative). The collision estimate
+/// used before cancelled the density in `nu sigma_f / sigma_t`. The fission
+/// banks, and so the histories, stay identical: a larger difference would
+/// mean the trajectories split, not round-off.
+fn assert_k_within_round_off(got: &[f64], want: &[f64], what: &str) {
+    assert_eq!(got.len(), want.len(), "{what}: generation count");
+    let worst = got
+        .iter()
+        .zip(want)
+        .map(|(a, b)| ((a - b) / b).abs())
+        .fold(0.0_f64, f64::max);
+    println!("{what}: worst relative k difference {worst:e}");
+    assert!(worst <= 1e-9, "{what}: per-generation k differs by {worst:e} relative");
 }

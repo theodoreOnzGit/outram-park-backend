@@ -57,8 +57,16 @@
 //! **Re-pinned 2026-12-20 (gh:#2150):** `surface_seq` `0x5de2f79b5dcab258` ->
 //! `0x7b2b157c0e4d9d09` (k 1.32526 +/- 0.00893 -> 1.34271 +/- 0.02423): the CSG
 //! surface driver now banks with OpenMC's `keff` and reports OpenMC's
-//! track-length k and mean/std. The hybrid rows did not move (their driver
-//! keeps the collision k).
+//! track-length k and mean/std. ~~The hybrid rows did not move (their driver
+//! keeps the collision k).~~ **CORRECTED 2026-12-20:** they moved too: the
+//! hybrid driver banks with OpenMC's `keff` (its k stays the collision
+//! production, a flight being delta-tracked), so its sites moved. Every
+//! hybrid arm now gives k 1.27339 +/- 0.02187 (was 1.28407 +/- 0.01018,
+//! 0.4 sigma combined), virtual collisions 1469651. New pins:
+//! `hybrid_seq_no_tally` `0x35ebcd2d1c8d193d`, `hybrid_seq_tentative`
+//! `0xff212a16143a0d26`, `hybrid_seq_real` `0x5c185fb0a1a2eab7`,
+//! `hybrid_seq_progress` `0x603da6ddf7d3ff78`, `hybrid_par2_tentative`
+//! `0x6b8e965192dc219b` (old ones in the table below).
 //!
 //! | case | old fingerprint | after 1 | after 1 + 2 (pinned) | k after 1 + 2 |
 //! |---|---|---|---|---|
@@ -539,18 +547,18 @@ fn hybrid_csg_paths_are_bit_identical() {
     );
     let mut fp = Fp::new();
     fp.keff(&a);
-    check("hybrid_seq_no_tally", fp.0, 0x8677bc974e6ca651, &describe(&a));
+    check("hybrid_seq_no_tally", fp.0, 0x35ebcd2d1c8d193d, &describe(&a));
 
     for (name, est, pin) in [
         (
             "hybrid_seq_tentative",
             DeltaTallyEstimator::TentativeCollision,
-            0x6c3dc2548b948e1e_u64,
+            0xff212a16143a0d26_u64,
         ),
         (
             "hybrid_seq_real",
             DeltaTallyEstimator::RealCollision,
-            0x1e27822c4ceef3ea,
+            0x5c185fb0a1a2eab7,
         ),
     ] {
         let mut t = tally();
@@ -585,7 +593,7 @@ fn hybrid_csg_paths_are_bit_identical() {
     let mut fp = Fp::new();
     fp.keff(&r);
     fp.fs(&ks);
-    check("hybrid_seq_progress", fp.0, 0x81f735568328565e, &describe(&r));
+    check("hybrid_seq_progress", fp.0, 0x603da6ddf7d3ff78, &describe(&r));
 
     let mut t = tally();
     let r = run_keff_csg_hybrid(
@@ -608,7 +616,7 @@ fn hybrid_csg_paths_are_bit_identical() {
     // (1.25160 +/- 0.02114), every counter and the sequential pins are unchanged:
     // restoring the old per-history summation alone reproduces
     // 0x5b8d4e1880b21e77. The hash moves only through the tally means/errors.
-    check("hybrid_par2_tentative", fp.0, 0x68dffdb8256b106b, &describe(&r));
+    check("hybrid_par2_tentative", fp.0, 0x6b8e965192dc219b, &describe(&r));
 }
 
 #[test]

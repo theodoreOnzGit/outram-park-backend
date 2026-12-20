@@ -750,7 +750,8 @@ fn unbound_cells_leave_the_delta_driver_bit_identical() {
 /// the sites, and the mean, moved (1.0655516 -> 1.0384740). Both arms still
 /// equal each other, which is what this test is about.
 const PRE_FIX_K_BITS: u64 = 0x3ff0_9d96_dccb_1025;
-const PRE_FIX_VIRTUAL: u64 = 2_084_393;
+/// ~~`2_084_393`~~ re-pinned 2026-12-20 (gh:#2150), same cause as the k above.
+const PRE_FIX_VIRTUAL: u64 = 2_000_022;
 
 /// **Control for gh:#1577: the violation rate of an ordinary majorant with no
 /// rebinding.** Materials at 293.6 K, cells unset, majorant built over those
