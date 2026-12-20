@@ -1047,7 +1047,8 @@ pub fn run_keff_csg_seq_progress<G: FnMut(GenerationProgress) + Send>(
         let mut next_bank: Vec<Site> = Vec::with_capacity(settings.n_particles);
         let mut production = 0.0_f64;
         // gh:#2150: OpenMC's track-length k, summed history by history.
-        let mut tracklength = 0.0_f64;
+        // [collision, absorption, track length], OpenMC's `keff_tally_*`.
+        let mut est = [0.0_f64; 3];
         let mut any_delta = false;
         let active = gen >= settings.n_inactive;
 
@@ -1107,7 +1108,9 @@ pub fn run_keff_csg_seq_progress<G: FnMut(GenerationProgress) + Send>(
                     seed = hseed;
                 }
                 production += outcome.production;
-                tracklength += outcome.k_tracklength;
+                est[0] += outcome.k_collision;
+                est[1] += outcome.k_absorption;
+                est[2] += outcome.k_tracklength;
                 any_delta |= outcome.delta_flight;
                 totals.absorb(&outcome);
             }
@@ -1139,10 +1142,11 @@ pub fn run_keff_csg_seq_progress<G: FnMut(GenerationProgress) + Send>(
         // gh:#2150: OpenMC's generation k (track length over n_particles)
         // and its banking keff; the collision production over the source
         // weight (gh:#692) only when a flight was delta-tracked.
+        let source_weight = source.iter().map(|s| s.wgt).sum::<f64>();
         let k_gen = OpenMcKeff::generation_k(
-            tracklength,
+            est[2],
             production,
-            source.iter().map(|s| s.wgt).sum::<f64>(),
+            source_weight,
             settings.n_particles,
             any_delta,
             !next_bank.is_empty(),
@@ -1155,6 +1159,7 @@ pub fn run_keff_csg_seq_progress<G: FnMut(GenerationProgress) + Send>(
             entropy.push(h);
         }
         k_by_generation.push(k_gen);
+        openmc_keff.add_estimators(est, source_weight, any_delta, active);
         k_running = openmc_keff.after_generation(k_gen, active);
         if active {
             active_k.push(k_gen);
@@ -1184,7 +1189,7 @@ pub fn run_keff_csg_seq_progress<G: FnMut(GenerationProgress) + Send>(
 
     // gh:#2150: OpenMC's mean and standard deviation of the active k.
     let (k_mean, k_std) = openmc_keff.mean_std();
-    totals.into_result(k_mean, k_std, k_by_generation, entropy)
+    totals.into_result(k_mean, k_std, openmc_keff.combined(), k_by_generation, entropy)
 }
 
 /// One generation of a [`CsgPowerIteration`].
@@ -1464,7 +1469,7 @@ pub fn run_keff_csg_par_progress<G: FnMut(GenerationProgress) + Send>(
             // banks and sum per-history tally / leakage batches in history-index
             // order.
             let mut production = 0.0_f64;
-            let mut tracklength = 0.0_f64;
+            let mut est = [0.0_f64; 3];
             let mut any_delta = false;
             let mut next_bank: Vec<Site> = Vec::with_capacity(settings.n_particles);
             let mut batch: Vec<f64> = if active && n_bins > 0 {
@@ -1491,7 +1496,9 @@ pub fn run_keff_csg_par_progress<G: FnMut(GenerationProgress) + Send>(
                 }
                 for ParHistory { outcome, bank, .. } in chunk.histories {
                     production += outcome.production;
-                    tracklength += outcome.k_tracklength;
+                    est[0] += outcome.k_collision;
+                    est[1] += outcome.k_absorption;
+                    est[2] += outcome.k_tracklength;
                     any_delta |= outcome.delta_flight;
                     totals.absorb(&outcome);
                     next_bank.extend(bank);
@@ -1520,10 +1527,11 @@ pub fn run_keff_csg_par_progress<G: FnMut(GenerationProgress) + Send>(
                 }
             }
 
+            let source_weight = source.iter().map(|s| s.wgt).sum::<f64>();
             let k_gen = OpenMcKeff::generation_k(
-                tracklength,
+                est[2],
                 production,
-                source.iter().map(|s| s.wgt).sum::<f64>(), // gh:#692
+                source_weight, // gh:#692
                 settings.n_particles,
                 any_delta,
                 !next_bank.is_empty(),
@@ -1536,6 +1544,7 @@ pub fn run_keff_csg_par_progress<G: FnMut(GenerationProgress) + Send>(
                 entropy.push(h);
             }
             k_by_generation.push(k_gen);
+            openmc_keff.add_estimators(est, source_weight, any_delta, active);
             k_running = openmc_keff.after_generation(k_gen, active);
             if active {
                 active_k.push(k_gen);
@@ -1565,7 +1574,7 @@ pub fn run_keff_csg_par_progress<G: FnMut(GenerationProgress) + Send>(
 
     // gh:#2150: OpenMC's mean and standard deviation of the active k.
     let (k_mean, k_std) = openmc_keff.mean_std();
-    totals.into_result(k_mean, k_std, k_by_generation, entropy)
+    totals.into_result(k_mean, k_std, openmc_keff.combined(), k_by_generation, entropy)
 }
 
 /// Histories per task of [`transport_generation_par`]: a **fixed** number,
@@ -1855,8 +1864,10 @@ pub(crate) struct HistoryOutcome {
 /// (OpenMC v0.16.0 `src/eigenvalue.cpp:47-80, 375-425`):
 ///
 /// - a generation's `k` is its **track-length** estimate summed over its
-///   histories and divided by `n_particles` (OpenMC divides by
-///   `settings::n_particles`, not the source weight; its own TODO says so);
+///   histories and divided by the source weight (OpenMC divides by
+///   `settings::n_particles`, with a TODO to use the weight; the two are
+///   bit-identical unless uniform fission-site weighting is on, where
+///   `n_particles` biases k by -10 sigma on Godiva);
 /// - the `keff` fission sites are banked with (`simulation::keff`) is that
 ///   generation's `k` while inactive, and the running mean of the active
 ///   generations' `k` once active;
@@ -1875,7 +1886,21 @@ pub(crate) struct HistoryOutcome {
 pub(crate) struct OpenMcKeff {
     k_sum: [f64; 2],
     n_active: usize,
+    /// Active generations' `SUM` / `SUM_SQ` of the collision, absorption and
+    /// track-length estimators, each over the source weight
+    /// (`accumulate_tallies`, `src/tallies/tally.cpp:1113-1134`).
+    est_sum: [f64; 3],
+    est_sum_sq: [f64; 3],
+    /// `k_col_abs`, `k_col_tra`, `k_abs_tra`.
+    cross: [f64; 3],
+    /// Whether every active generation had all three estimators (no
+    /// delta-tracked flight, so the track length is complete).
+    combinable: bool,
 }
+
+/// OpenMC's combined `k` (`openmc_get_keff`, `src/eigenvalue.cpp:427-584`):
+/// `(k, std)`.
+pub(crate) type KCombined = (f64, f64);
 
 impl OpenMcKeff {
     /// One generation's `k` from its sums (see the type).
@@ -1894,7 +1919,112 @@ impl OpenMcKeff {
         } else if any_delta {
             production / source_weight
         } else {
-            tracklength / n_particles as f64
+            // OpenMC divides by `n_particles` (`eigenvalue.cpp:73`, with a
+            // TODO to use the source weight). Without uniform fission-site
+            // weighting the weight is a sum of ones, exactly `n_particles`,
+            // so this is OpenMC's value bit for bit; with UFS (gh:#692) the
+            // weight is what keeps k unbiased (n_particles gave -10 sigma).
+            let _ = n_particles;
+            tracklength / source_weight
+        }
+    }
+
+    /// Record one generation's three estimator sums (collision, absorption,
+    /// track length, before division) over its source weight, as
+    /// `accumulate_tallies` does in an active batch. Call it before
+    /// [`Self::after_generation`] for the same generation; inactive
+    /// generations are ignored, as OpenMC zeroes them.
+    pub(crate) fn add_estimators(&mut self, sums: [f64; 3], source_weight: f64, any_delta: bool, active: bool) {
+        if !active {
+            return;
+        }
+        if self.n_active == 0 {
+            self.combinable = true;
+        }
+        self.combinable &= !any_delta;
+        let k = [sums[0] / source_weight, sums[1] / source_weight, sums[2] / source_weight];
+        self.cross[0] += k[0] * k[1];
+        self.cross[1] += k[0] * k[2];
+        self.cross[2] += k[1] * k[2];
+        for i in 0..3 {
+            self.est_sum[i] += k[i];
+            self.est_sum_sq[i] += k[i] * k[i];
+        }
+    }
+
+    /// OpenMC's combined estimate of `k` and its standard deviation
+    /// (`openmc_get_keff`), operation for operation; `None` when a
+    /// delta-tracked flight left the track length incomplete.
+    pub(crate) fn combined(&self) -> Option<KCombined> {
+        if !self.combinable && self.n_active > 0 {
+            return None;
+        }
+        let n_i = self.n_active as i64;
+        if n_i <= 3 {
+            let (m, sd) = self.mean_std();
+            return Some((m, if n_i <= 1 { f64::INFINITY } else { sd }));
+        }
+        let n = n_i as f64;
+        let nm1 = (n_i - 1) as f64;
+        let kv = [self.est_sum[0] / n, self.est_sum[1] / n, self.est_sum[2] / n];
+        let mut cov = [[0.0_f64; 3]; 3];
+        for i in 0..3 {
+            cov[i][i] = (self.est_sum_sq[i] - n * kv[i] * kv[i]) / nm1;
+        }
+        cov[0][1] = (self.cross[0] - n * kv[0] * kv[1]) / nm1;
+        cov[0][2] = (self.cross[1] - n * kv[0] * kv[2]) / nm1;
+        cov[1][2] = (self.cross[2] - n * kv[1] * kv[2]) / nm1;
+        cov[1][0] = cov[0][1];
+        cov[2][0] = cov[0][2];
+        cov[2][1] = cov[1][2];
+        const FP_REL_PRECISION: f64 = 1e-5;
+        let same = |a: usize, b: usize| {
+            (kv[a] - kv[b]).abs() / kv[a] < FP_REL_PRECISION
+                && (cov[a][a] - cov[b][b]).abs() / cov[a][a] < FP_REL_PRECISION
+        };
+        let pair = if same(0, 1) {
+            Some((0, 2))
+        } else if same(0, 2) || same(1, 2) {
+            Some((0, 1))
+        } else {
+            None
+        };
+        match pair {
+            None => {
+                let mut k = 0.0_f64;
+                let mut g = 0.0_f64;
+                let mut s = [0.0_f64; 3];
+                for l in 0..3 {
+                    let (i, j, kk) = match l {
+                        0 => (0, 1, 2),
+                        1 => (1, 2, 0),
+                        _ => (2, 0, 1),
+                    };
+                    let f = cov[j][j] * (cov[kk][kk] - cov[i][kk]) - cov[kk][kk] * cov[i][j]
+                        + cov[j][kk] * (cov[i][j] + cov[i][kk] - cov[j][kk]);
+                    s[0] += f * cov[0][l];
+                    s[1] += (cov[j][j] + cov[kk][kk] - 2.0 * cov[j][kk]) * kv[l] * kv[l];
+                    s[2] += (cov[kk][kk] + cov[i][j] - cov[j][kk] - cov[i][kk]) * kv[l] * kv[j];
+                    k += f * kv[l];
+                    g += f;
+                }
+                for x in s.iter_mut() {
+                    *x *= nm1;
+                }
+                s[0] *= ((n_i - 1) * (n_i - 1)) as f64;
+                k /= g;
+                g *= ((n_i - 1) * (n_i - 1)) as f64;
+                let sd = (s[0] / (g * n * (n_i - 3) as f64) * (1.0 + n * ((s[1] - 2.0 * s[2]) / g))).sqrt();
+                Some((k, sd))
+            }
+            Some((i, j)) => {
+                let f = kv[i] - kv[j];
+                let g = cov[i][i] + cov[j][j] - 2.0 * cov[i][j];
+                let k = kv[i] - (cov[i][i] - cov[i][j]) / g * f;
+                let v = (cov[i][i] * cov[j][j] - cov[i][j] * cov[i][j]) * (g + n * f * f)
+                    / ((n_i * (n_i - 2)) as f64 * g * g);
+                Some((k, v.sqrt()))
+            }
         }
     }
 
@@ -3841,6 +3971,7 @@ impl RunTotals {
         self,
         k_mean: f64,
         k_std: f64,
+        k_combined: Option<(f64, f64)>,
         k_by_generation: Vec<f64>,
         entropy: Vec<f64>,
     ) -> KeffResult {
@@ -3855,6 +3986,7 @@ impl RunTotals {
         KeffResult {
             k_mean,
             k_std,
+            k_combined,
             k_by_generation,
             entropy,
             virtual_collisions: self.virtual_collisions,
@@ -5010,7 +5142,7 @@ impl CsgPowerIteration {
         let mut next_bank: Vec<Site> = Vec::with_capacity(n);
         let mut next_lineage: Vec<IfpLineage> = Vec::new();
         let mut production = 0.0_f64;
-        let mut sums = (0.0_f64, false); // gh:#2150: track-length k, any delta flight
+        let mut sums = ([0.0_f64; 3], false); // gh:#2150: k estimators, any delta flight
         let (mut batch, mut leak_batch) = (Vec::new(), Vec::new());
         let mut totals = GenerationTotals::default();
         let mut ifp_scores = IfpTallies::default();
@@ -5066,7 +5198,9 @@ impl CsgPowerIteration {
                 self.seed = hseed;
             }
             production += outcome.production;
-            sums.0 += outcome.k_tracklength;
+            sums.0[0] += outcome.k_collision;
+            sums.0[1] += outcome.k_absorption;
+            sums.0[2] += outcome.k_tracklength;
             sums.1 |= outcome.delta_flight;
             account_history(
                 &self.ifp,
@@ -5155,14 +5289,16 @@ impl CsgPowerIteration {
         let mut next_bank: Vec<Site> = Vec::with_capacity(self.settings.n_particles);
         let mut next_lineage: Vec<IfpLineage> = Vec::new();
         let mut production = 0.0_f64;
-        let mut sums = (0.0_f64, false); // gh:#2150: track-length k, any delta flight
+        let mut sums = ([0.0_f64; 3], false); // gh:#2150: k estimators, any delta flight
         let mut totals = GenerationTotals::default();
         let mut ifp_scores = IfpTallies::default();
         let mut i = 0;
         for chunk in chunks {
             for h in chunk.histories {
                 production += h.outcome.production;
-                sums.0 += h.outcome.k_tracklength;
+                sums.0[0] += h.outcome.k_collision;
+                sums.0[1] += h.outcome.k_absorption;
+                sums.0[2] += h.outcome.k_tracklength;
                 sums.1 |= h.outcome.delta_flight;
                 let before = next_bank.len();
                 next_bank.extend(h.bank);
@@ -5191,7 +5327,7 @@ impl CsgPowerIteration {
     fn close_generation(
         &mut self,
         production: f64,
-        (tracklength, any_delta): (f64, bool),
+        (est, any_delta): ([f64; 3], bool),
         next_bank: Vec<Site>,
         next_lineage: Vec<crate::physics::ifp::IfpLineage>,
         totals: GenerationTotals,
@@ -5200,14 +5336,16 @@ impl CsgPowerIteration {
         let n = self.settings.n_particles;
         let active = gen >= self.settings.n_inactive;
         // gh:#2150: OpenMC's generation k and banking keff (`OpenMcKeff`).
+        let source_weight = self.source.iter().map(|s| s.wgt).sum::<f64>(); // gh:#692
         let k_gen = OpenMcKeff::generation_k(
-            tracklength,
+            est[2],
             production,
-            self.source.iter().map(|s| s.wgt).sum::<f64>(), // gh:#692
+            source_weight,
             n,
             any_delta,
             !next_bank.is_empty(),
         );
+        self.openmc_keff.add_estimators(est, source_weight, any_delta, active);
         self.k_running = self.openmc_keff.after_generation(k_gen, active);
         if active {
             self.active_k.push(k_gen);
@@ -5236,6 +5374,18 @@ impl CsgPowerIteration {
             },
             totals,
         )
+    }
+
+    /// **OpenMC's combined `k` and its standard deviation** over the active
+    /// generations so far (`openmc_get_keff`; see
+    /// [`crate::physics::keff::KeffResult::k_combined`]). `None` before any
+    /// active generation's estimators can combine, or with a delta-tracked
+    /// flight.
+    pub fn k_combined(&self) -> Option<(f64, f64)> {
+        if self.active_k.is_empty() {
+            return None;
+        }
+        self.openmc_keff.combined()
     }
 
     /// Comb `self.source` (and the IFP lineage with it) to `n` sites. The
@@ -5797,7 +5947,8 @@ mod openmc_keff_tests {
         // A generation that banked nothing records 0; otherwise track length
         // over n_particles, and production over weight only with delta flights.
         assert_eq!(OpenMcKeff::generation_k(150.0, 160.0, 200.0, 200, false, false), 0.0);
-        assert_eq!(OpenMcKeff::generation_k(150.0, 160.0, 199.0, 200, false, true), 0.75);
+        assert_eq!(OpenMcKeff::generation_k(150.0, 160.0, 200.0, 200, false, true), 0.75);
+        assert_eq!(OpenMcKeff::generation_k(150.0, 160.0, 300.0, 200, false, true), 0.5, "UFS: by the weight");
         assert_eq!(OpenMcKeff::generation_k(150.0, 160.0, 200.0, 200, true, true), 0.8);
         // The banking keff never reaches zero.
         assert_eq!(OpenMcKeff::default().after_generation(0.0, false), 1.0e-6);

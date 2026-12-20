@@ -328,6 +328,14 @@ pub struct KeffResult {
     pub k_mean: f64,
     /// Standard error of the mean (1σ) over the active generations.
     pub k_std: f64,
+    /// **OpenMC's combined estimate of `k` and its standard deviation**
+    /// (`openmc_get_keff`, `src/eigenvalue.cpp:427-584`; the Urbatsch
+    /// combination of the collision, absorption and track-length estimators,
+    /// or two of them when two coincide; the running mean with 3 or fewer
+    /// active generations, std infinite with 1). Filled by the surface-tracked
+    /// CSG eigenvalue drivers since gh:#2150; `None` from every other driver
+    /// and when a delta-tracked flight left the track length incomplete.
+    pub k_combined: Option<(f64, f64)>,
     /// Per-generation eigenvalue estimates, all generations (inactive first).
     pub k_by_generation: Vec<f64>,
     /// **Shannon entropy of the fission source, one value per generation.**
@@ -889,6 +897,7 @@ impl PowerIteration {
     pub fn result(&self) -> KeffResult {
         let (k_mean, k_std) = mean_and_stderr(&self.active_k);
         KeffResult {
+            k_combined: None,
             // Not instrumented in this driver (bn:op-867c.5 wired the CSG path only).
             collisions: 0,
             lost_locate: 0,
@@ -1113,6 +1122,7 @@ pub fn run_keff_cpu_multi(
 
     let (k_mean, k_std) = mean_and_stderr(&active_k);
     KeffResult {
+        k_combined: None,
         // Not instrumented in this driver (bn:op-867c.5 wired the CSG path only).
         collisions: 0,
         lost_locate: 0,
@@ -1319,6 +1329,7 @@ pub fn run_keff_gpu_inner(
 
     let (k_mean, k_std) = mean_and_stderr(&active_k);
     KeffResult {
+        k_combined: None,
         // Not instrumented in this driver (bn:op-867c.5 wired the CSG path only).
         collisions: 0,
         lost_locate: 0,
@@ -1633,6 +1644,7 @@ pub fn run_keff_gpu_batched(
 
     let (k_mean, k_std) = mean_and_stderr(&active_k);
     KeffResult {
+        k_combined: None,
         // Not instrumented in this driver (bn:op-867c.5 wired the CSG path only).
         collisions: 0,
         lost_locate: 0,
@@ -2063,6 +2075,7 @@ fn run_event_power_iteration(
 
     let (k_mean, k_std) = mean_and_stderr(&active_k);
     KeffResult {
+        k_combined: None,
         // Not instrumented in this driver (bn:op-867c.5 wired the CSG path only).
         collisions: 0,
         lost_locate: 0,

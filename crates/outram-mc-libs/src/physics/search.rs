@@ -399,6 +399,7 @@ mod tests {
     /// root-finding logic can be unit-tested without a transport solve.
     fn synthetic(k: f64) -> KeffResult {
         KeffResult {
+            k_combined: None,
             // Not instrumented in this driver (bn:op-867c.5 wired the CSG path only).
             collisions: 0,
             lost_locate: 0,

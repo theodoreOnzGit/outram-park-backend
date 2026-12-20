@@ -38,6 +38,7 @@
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
+use raffles::estimators::mean_and_stderr;
 use super::{
     bank_entropy, initial_source as csg_initial_source, resample, resample_for_generation,
     transport_history_vr_urr, Site, SourceBox,
@@ -49,7 +50,6 @@ use crate::material::nuclide::Nuclide;
 use crate::physics::delta_tracking::Majorant;
 use crate::physics::keff::KeffSettings;
 use crate::physics::track_output::{Track, TrackEvent, TrackRecorder, TrackState};
-use raffles::estimators::mean_and_stderr;
 
 /// Cap on states kept per traced history (a history through a reflective,
 /// weakly absorbing region can run long; the track is for drawing).
@@ -274,6 +274,11 @@ pub struct ChunkResult {
     pub first_index: usize,
     /// Fission neutron production of each history, in history order.
     pub production: Vec<f64>,
+    /// OpenMC's k estimators of each history, in history order:
+    /// collision, absorption, track length (gh:#2150).
+    pub estimators: Vec<[f64; 3]>,
+    /// Whether any history of the chunk had a delta-tracked flight.
+    pub delta_flight: bool,
     /// The fission sites banked, in history order.
     pub bank: Vec<SourceSite>,
     pub counts: ChunkCounts,
@@ -311,7 +316,8 @@ fn event_from(c: f64) -> Result<TrackEvent, String> {
 }
 
 impl ChunkResult {
-    /// `[generation, first_index, n, production×n, counts×9, n_bank,
+    /// `[generation, first_index, n, production×n, estimators×3n,
+    /// delta_flight, counts×9, n_bank,
     /// bank..., n_tracks, (index, dropped, n_states, states×12...)...]`.
     pub fn to_f64s(&self) -> Vec<f64> {
         let mut v = vec![
@@ -320,6 +326,10 @@ impl ChunkResult {
             self.production.len() as f64,
         ];
         v.extend_from_slice(&self.production);
+        for e in &self.estimators {
+            v.extend_from_slice(e);
+        }
+        v.push(if self.delta_flight { 1.0 } else { 0.0 });
         v.extend(self.counts.words());
         v.push(self.bank.len() as f64);
         v.extend(SourceSite::encode(&self.bank));
@@ -366,6 +376,11 @@ impl ChunkResult {
         let h = take(3)?;
         let (generation, first_index, n) = (h[0] as usize, h[1] as usize, h[2] as usize);
         let production = take(n)?;
+        let estimators: Vec<[f64; 3]> = take(3 * n)?
+            .chunks_exact(3)
+            .map(|c| [c[0], c[1], c[2]])
+            .collect();
+        let delta_flight = take(1)?[0] != 0.0;
         let counts = ChunkCounts::from_words(&take(ChunkCounts::WORDS)?);
         let n_bank = take(1)?[0] as usize;
         let bank = SourceSite::decode(&take(SourceSite::WORDS * n_bank)?)?;
@@ -412,6 +427,8 @@ impl ChunkResult {
             generation,
             first_index,
             production,
+            estimators,
+            delta_flight,
             bank,
             counts,
             tracks,
@@ -444,6 +461,8 @@ pub fn transport_chunk(
         None => (geom, materials, majorants),
     };
     let mut production = Vec::with_capacity(chunk.sites.len());
+    let mut estimators = Vec::with_capacity(chunk.sites.len());
+    let mut delta_flight = false;
     let mut bank: Vec<Site> = Vec::new();
     let mut counts = ChunkCounts::default();
     let mut tracks = Vec::new();
@@ -493,6 +512,8 @@ pub fn transport_chunk(
             &mut crate::physics::tracking_trace::no_trace,
         );
         production.push(o.production);
+        estimators.push([o.k_collision, o.k_absorption, o.k_tracklength]);
+        delta_flight |= o.delta_flight;
         counts.add(&ChunkCounts {
             histories: 1,
             collisions: o.collisions,
@@ -513,6 +534,8 @@ pub fn transport_chunk(
         generation: chunk.generation,
         first_index: chunk.first_index,
         production,
+        estimators,
+        delta_flight,
         bank: bank.iter().map(SourceSite::from_site).collect(),
         counts,
         tracks,
@@ -524,9 +547,12 @@ pub fn transport_chunk(
 pub struct DistributedGeneration {
     pub index: usize,
     pub active: bool,
-    /// This generation's `k`: fission production per source neutron.
+    /// This generation's `k`: ~~fission production per source neutron~~
+    /// OpenMC's track-length estimate since gh:#2150 (see
+    /// `transport_csg::OpenMcKeff`).
     pub k: f64,
-    /// Mean and standard error over the active generations so far.
+    /// Mean and standard deviation over the active generations so far
+    /// (OpenMC's formula since gh:#2150).
     pub k_mean: Option<(f64, f64)>,
     /// Shannon entropy of the bank \[bits\], when a mesh was given.
     pub entropy: Option<f64>,
@@ -549,6 +575,8 @@ pub struct DistributedPowerIteration {
     source: Vec<Site>,
     k_running: f64,
     active_k: Vec<f64>,
+    /// OpenMC's keff bookkeeping (gh:#2150).
+    openmc_keff: super::OpenMcKeff,
     k_by_generation: Vec<f64>,
     entropy: Vec<f64>,
     generation: usize,
@@ -608,6 +636,7 @@ impl DistributedPowerIteration {
             finished: n_gen == 0 || sites.is_empty(),
             source: sites.iter().map(|s| s.to_site()).collect(),
             k_running: 1.0,
+            openmc_keff: super::OpenMcKeff::default(),
             active_k: Vec::with_capacity(settings.n_active),
             k_by_generation: Vec::with_capacity(n_gen),
             entropy: Vec::new(),
@@ -696,6 +725,8 @@ impl DistributedPowerIteration {
             ));
         }
         let mut production = 0.0_f64;
+        let mut est = [0.0_f64; 3];
+        let mut any_delta = false;
         let mut next_bank: Vec<Site> = Vec::with_capacity(self.settings.n_particles);
         let mut counts = ChunkCounts::default();
         let mut tracks = Vec::new();
@@ -703,19 +734,45 @@ impl DistributedPowerIteration {
             for p in &r.production {
                 production += p;
             }
+            for e in &r.estimators {
+                est[0] += e[0];
+                est[1] += e[1];
+                est[2] += e[2];
+            }
+            any_delta |= r.delta_flight;
             next_bank.extend(r.bank.iter().map(|s| s.to_site()));
             counts.add(&r.counts);
             tracks.extend(r.tracks);
         }
         self.totals.add(&counts);
         let active = gen >= self.settings.n_inactive;
-        let k_gen = production / self.settings.n_particles as f64;
+        // gh:#2150: OpenMC's generation k and banking keff, as the drivers.
+        // The delta-tracked pebble driver (`openmc_comb` false) keeps its
+        // own bookkeeping: production over n, banking with that k.
+        let source_weight = self.source.iter().map(|s| s.wgt).sum::<f64>();
+        let k_gen = if self.openmc_comb {
+            super::OpenMcKeff::generation_k(
+                est[2],
+                production,
+                source_weight,
+                self.settings.n_particles,
+                any_delta,
+                !next_bank.is_empty(),
+            )
+        } else {
+            production / self.settings.n_particles as f64
+        };
         let h = entropy_mesh.and_then(|mesh| bank_entropy(mesh, &next_bank));
         if let Some(h) = h {
             self.entropy.push(h);
         }
         self.k_by_generation.push(k_gen);
-        self.k_running = k_gen.max(1.0e-6);
+        if self.openmc_comb {
+            self.openmc_keff.add_estimators(est, source_weight, any_delta, active);
+            self.k_running = self.openmc_keff.after_generation(k_gen, active);
+        } else {
+            self.k_running = k_gen.max(1.0e-6);
+        }
         if active {
             self.active_k.push(k_gen);
         }
@@ -736,7 +793,7 @@ impl DistributedPowerIteration {
             index: gen,
             active,
             k: k_gen,
-            k_mean: active.then(|| mean_and_stderr(&self.active_k)),
+            k_mean: active.then(|| self.mean_std()),
             entropy: h,
             bank_size,
             counts,
@@ -769,9 +826,26 @@ impl DistributedPowerIteration {
         &self.entropy
     }
 
-    /// Mean and standard error over the active generations so far.
+    /// Mean and standard deviation over the active generations so far
+    /// (OpenMC's formula since gh:#2150).
     pub fn k_mean(&self) -> Option<(f64, f64)> {
-        (!self.active_k.is_empty()).then(|| mean_and_stderr(&self.active_k))
+        (!self.active_k.is_empty()).then(|| self.mean_std())
+    }
+
+    fn mean_std(&self) -> (f64, f64) {
+        if self.openmc_comb {
+            self.openmc_keff.mean_std()
+        } else {
+            mean_and_stderr(&self.active_k)
+        }
+    }
+
+    /// OpenMC's combined `k` over the active generations so far (gh:#2150).
+    pub fn k_combined(&self) -> Option<(f64, f64)> {
+        if self.active_k.is_empty() || !self.openmc_comb {
+            return None;
+        }
+        self.openmc_keff.combined()
     }
 
     /// Counts over every generation so far.

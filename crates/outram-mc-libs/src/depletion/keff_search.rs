@@ -814,6 +814,7 @@ mod tests {
     /// [`synthetic`] with 1-sigma `std`.
     fn synthetic_std(k: f64, std: f64) -> KeffResult {
         KeffResult {
+            k_combined: None,
             collisions: 0,
             lost_locate: 0,
             stuck_events: 0,

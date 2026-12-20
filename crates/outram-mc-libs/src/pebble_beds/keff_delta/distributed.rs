@@ -99,6 +99,9 @@ pub fn transport_chunk<Q: MaterialQuery>(
         generation: chunk.generation,
         first_index: chunk.first_index,
         counts: ChunkCounts { histories: chunk.sites.len() as u64, ..ChunkCounts::default() },
+        // This driver keeps its production k (gh:#2150 left it as it was).
+        estimators: vec![[0.0; 3]; production.len()],
+        delta_flight: true,
         production,
         bank: bank.iter().map(to_wire).collect(),
         tracks: Vec::new(),

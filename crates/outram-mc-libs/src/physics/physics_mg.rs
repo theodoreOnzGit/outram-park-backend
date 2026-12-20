@@ -719,6 +719,7 @@ pub fn run_keff_mg(
 
     let (k_mean, k_std) = mean_and_stderr(&active_k);
     KeffResult {
+        k_combined: None,
         // Not instrumented in this driver (bn:op-867c.5 wired the CSG path only).
         collisions: 0,
         lost_locate: 0,

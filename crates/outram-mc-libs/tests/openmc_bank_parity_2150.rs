@@ -573,3 +573,68 @@ fn godiva_batch1_estimators_tallies_statepoint_match_openmc() {
     assert_eq!(src_identical, 166);
     assert!(k_worst <= 1.0e-12 && t_worst <= 1.0e-12 && src_worst <= 1.0e-12);
 }
+
+/// **Every batch's `k` and OpenMC's combined estimate over 10 batches**
+/// (gh:#2150). `dump_combined.py`: the Godiva deck above, 200 particles,
+/// 2 inactive + 8 active; reference `openmc_combined.txt`. Ours through
+/// [`CsgPowerIteration::step`] and [`CsgPowerIteration::k_combined`], which
+/// ports `openmc_get_keff` operation for operation. Needs
+/// `OPENMC_BANK_PARITY_LIB`, as above; without it it prints only.
+///
+/// # Prediction (before the run)
+///
+/// Batch k agrees to round-off with the ulp count growing batch by batch
+/// (1 ulp at batch 2, 10 at batch 3 above), and the combined estimate,
+/// a smooth function of those sums, to a similar relative size (~1e-14).
+///
+/// # Results (2026-12-20, OpenMC 0.16.0 `617d35a`, x86_64 Linux, one thread)
+///
+/// Pinned below and in the README of
+/// `verification_and_validation/openmc_bank_parity/`.
+#[test]
+fn godiva_k_generation_and_combined_k_match_openmc_over_10_batches() {
+    let h5 = std::env::var_os("OPENMC_BANK_PARITY_LIB").is_some();
+    let Some(nuclides) = nuclides_or_skip() else {
+        return;
+    };
+    let (geom, materials, settings) = godiva(2, 8);
+    let source = SourceBox { lower: Position::new(-R_CM, -R_CM, -R_CM), upper: Position::new(R_CM, R_CM, R_CM) };
+    let mut it = CsgPowerIteration::new(&geom, &materials, &nuclides, source, &settings);
+    let mut ours = Vec::new();
+    while let Some(r) = it.step(&geom, &materials, &nuclides) {
+        ours.push(r.k);
+    }
+    let combined = match it.k_combined() {
+        Some(c) => c,
+        None => panic!("a surface-tracked run combines its estimators"),
+    };
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("verification_and_validation/openmc_bank_parity/openmc_combined.txt");
+    let text = match std::fs::read_to_string(&path) {
+        Ok(t) => t,
+        Err(e) => panic!("{}: {e}", path.display()),
+    };
+    let mut theirs = Vec::new();
+    let mut theirs_c = (0.0, 0.0);
+    for l in text.lines() {
+        let w: Vec<&str> = l.split_whitespace().collect();
+        match w.first() {
+            Some(&"k_generation") => theirs.push(f(w[2])),
+            Some(&"combined") => theirs_c = (f(w[1]), f(w[2])),
+            _ => {}
+        }
+    }
+    let ulps: Vec<i64> = ours.iter().zip(&theirs).map(|(a, b)| a.to_bits() as i64 - b.to_bits() as i64).collect();
+    let worst = ours.iter().zip(&theirs).map(|(a, b)| rel(*a, *b)).fold(0.0_f64, f64::max);
+    println!("k_generation ulps (ours - OpenMC): {ulps:?}, worst rel {worst:.2e}");
+    println!(
+        "combined ours {:.17e} +- {:.17e}\n combined OpenMC {:.17e} +- {:.17e}; rel {:.2e} / {:.2e}",
+        combined.0, combined.1, theirs_c.0, theirs_c.1, rel(combined.0, theirs_c.0), rel(combined.1, theirs_c.1)
+    );
+    if !h5 {
+        return;
+    }
+    assert_eq!(ours.len(), 10);
+    assert!(worst <= 1.0e-12, "{ulps:?}");
+    assert!(rel(combined.0, theirs_c.0) <= 1.0e-12 && rel(combined.1, theirs_c.1) <= 1.0e-10);
+}

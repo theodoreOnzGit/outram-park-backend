@@ -1540,6 +1540,7 @@ fn sample_initial_source<Q: MaterialQuery>(
 /// only), so they read zero.
 fn delta_keff_result(k_mean: f64, k_std: f64, k_by_generation: Vec<f64>) -> KeffResult {
     KeffResult {
+        k_combined: None,
         collisions: 0,
         lost_locate: 0,
         stuck_events: 0,
