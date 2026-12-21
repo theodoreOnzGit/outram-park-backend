@@ -48,6 +48,26 @@ pub(crate) struct EquationEditor {
     /// The caret line and text the preview last followed: it scrolls only
     /// when either changes, so it can be scrolled by hand between.
     followed: Option<(usize, String)>,
+    /// When the preview last moved to follow the caret.
+    last_follow: Option<std::time::Instant>,
+}
+
+/// How often, at most, the preview moves to follow the caret (maintainer,
+/// 2026-12-21: "the syncing feels abit jittery ... maybe 0.5s"). Moving on
+/// every keystroke jumped the preview about while typing.
+pub(crate) const FOLLOW_EVERY: std::time::Duration = std::time::Duration::from_millis(500);
+
+/// Whether the preview may follow again at `now`, having last followed at
+/// `last`: at once the first time, then once [`FOLLOW_EVERY`] has passed;
+/// otherwise how long is left to wait.
+pub(crate) fn follow_due(last: Option<std::time::Instant>, now: std::time::Instant) -> Result<(), std::time::Duration> {
+    match last {
+        None => Ok(()),
+        Some(t) => {
+            let since = now.saturating_duration_since(t);
+            if since >= FOLLOW_EVERY { Ok(()) } else { Err(FOLLOW_EVERY - since) }
+        }
+    }
 }
 
 impl EquationEditor {
@@ -65,7 +85,7 @@ impl EquationEditor {
             // work without clicking into it first.
             kvim.request_focus();
         }
-        Self { id, name, kvim, preview: EquationPreview::default(), note: String::new(), cancel_armed: false, followed: None }
+        Self { id, name, kvim, preview: EquationPreview::default(), note: String::new(), cancel_armed: false, followed: None, last_follow: None }
     }
 
     /// The buffer's text.
@@ -203,10 +223,18 @@ impl EquationEditor {
             .max_height(view);
         // Follow the caret: its line at the same height as in the editor.
         let caret = self.kvim.caret_line();
+        // At most every FOLLOW_EVERY; a change in between waits for it.
         if self.followed.as_ref().map(|(l, t)| (*l, t.as_str())) != Some((caret, text.as_str())) {
-            if let Some(offset) = self.preview.offset_for(&text, caret, self.kvim.caret_fraction(), view) {
-                area = area.vertical_scroll_offset(offset);
-                self.followed = Some((caret, text.clone()));
+            let now = std::time::Instant::now();
+            match follow_due(self.last_follow, now) {
+                Ok(()) => {
+                    if let Some(offset) = self.preview.offset_for(&text, caret, self.kvim.caret_fraction(), view) {
+                        area = area.vertical_scroll_offset(offset);
+                        self.followed = Some((caret, text.clone()));
+                        self.last_follow = Some(now);
+                    }
+                }
+                Err(wait) => ui.ctx().request_repaint_after(wait),
             }
         }
         area
@@ -375,6 +403,18 @@ mod tests {
         for label in ed.kvim.hop_labels() {
             assert!(drawn.contains(&label), "label {label} drawn: {drawn:?}");
         }
+    }
+
+    /// The preview follows at most every 0.5 s (2026-12-21, "the syncing
+    /// feels abit jittery"): at once the first time, then not again until
+    /// FOLLOW_EVERY has passed, saying how long is left.
+    #[test]
+    fn the_preview_follows_at_most_every_half_second() {
+        let t = std::time::Instant::now();
+        assert_eq!(FOLLOW_EVERY, std::time::Duration::from_millis(500));
+        assert_eq!(follow_due(None, t), Ok(()));
+        assert_eq!(follow_due(Some(t), t + std::time::Duration::from_millis(200)), Err(std::time::Duration::from_millis(300)));
+        assert_eq!(follow_due(Some(t), t + FOLLOW_EVERY), Ok(()));
     }
 
     /// The preview follows the caret: its paragraph's line sits at the

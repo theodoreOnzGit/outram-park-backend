@@ -1350,7 +1350,7 @@ workbench" ask (epic `op-9c2e`) — the pieces landed so far:
   `<C-y>`, `scrolloff` of 10 lines, `"+y`/`"+p` through the system
   clipboard (Windows included), and `f` hop labels. The preview follows
   the caret, putting the caret's paragraph at the same height as in the
-  editor. Additive: a library
+  editor, at most every 0.5 s. Additive: a library
   without `equations/` is unchanged.
   Craft Report's **Write equation** uses the same editor
   (`src/app/equation_editor.rs`) and the same `.tex` format
