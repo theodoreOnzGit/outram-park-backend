@@ -74,6 +74,7 @@ pub use kovan_notes::corpus;
 pub use kovan_notes::corpus_citekeys;
 pub use kovan_notes::corpus_repos;
 pub use kovan_notes::corpus_tiers;
+pub use kovan_notes::equation;
 pub mod digitiser;
 pub use kovan_notes::entity;
 pub use kovan_notes::fingerprint;

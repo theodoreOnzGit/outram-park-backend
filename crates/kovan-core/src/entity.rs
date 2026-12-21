@@ -89,6 +89,11 @@ pub enum EntityKind {
     /// A piece of work literature is gathered for; shares the topic tree's
     /// machinery, differing only in semantics (§6).
     Project,
+    /// A written equation (2026-12-21, maintainer: equations get "their
+    /// own folder structure, kovan.toml and kovan.md"): `equations/<slug>/`
+    /// with its `.tex` ([`crate::research::equation`]). Additive: no
+    /// earlier file says `kind = "equation"`.
+    Equation,
 }
 
 impl EntityKind {
@@ -110,6 +115,7 @@ impl EntityKind {
             Self::Paper => "papers",
             Self::Topic => "topics",
             Self::Project => "projects",
+            Self::Equation => "equations",
         }
     }
 }
@@ -444,6 +450,19 @@ impl EntityConfig {
         }
     }
 
+    /// An equation with the given slug and title, classified under the
+    /// topics and projects it was added to (none is allowed).
+    pub fn equation(id: impl Into<String>, name: impl Into<String>, classification: Classification) -> Self {
+        Self {
+            schema_version: SCHEMA_VERSION,
+            id: id.into(),
+            kind: EntityKind::Equation,
+            name: Some(name.into()),
+            source: None,
+            classification,
+        }
+    }
+
     /// Replace the topic classifications, returning `self` for chaining.
     pub fn with_topics<I, S>(mut self, topics: I) -> Self
     where
@@ -522,7 +541,7 @@ impl EntityConfig {
                     }
                 }
             }
-            EntityKind::Topic | EntityKind::Project => {
+            EntityKind::Topic | EntityKind::Project | EntityKind::Equation => {
                 if self.source.is_some() {
                     return Err(SchemaError::KindMismatch {
                         id: self.id.clone(),

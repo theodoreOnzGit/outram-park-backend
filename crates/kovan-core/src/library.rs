@@ -224,7 +224,7 @@ impl Listing {
             .filter(|p| match kind {
                 EntityKind::Topic => p.topics.iter().any(|t| t == path),
                 EntityKind::Project => p.projects.iter().any(|t| t == path),
-                EntityKind::Paper => false,
+                EntityKind::Paper | EntityKind::Equation => false,
             })
             .collect()
     }

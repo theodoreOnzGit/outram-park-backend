@@ -84,6 +84,8 @@ pub mod research_store;
 #[cfg(feature = "std")]
 pub mod report;
 #[cfg(feature = "std")]
+pub mod equation;
+#[cfg(feature = "std")]
 pub mod repository;
 #[cfg(feature = "std")]
 pub mod research_record;

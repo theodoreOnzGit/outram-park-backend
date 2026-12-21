@@ -468,6 +468,7 @@ fn kind_word(kind: EntityKind) -> &'static str {
         EntityKind::Topic => "Topic",
         EntityKind::Project => "Project",
         EntityKind::Paper => "Paper",
+        EntityKind::Equation => "Equation",
     }
 }
 

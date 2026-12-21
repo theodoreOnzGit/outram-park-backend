@@ -5,6 +5,8 @@
 use alloc::string::String;
 
 pub mod concepts;
+#[cfg(feature = "std")]
+pub mod equation;
 pub mod links;
 #[cfg(feature = "std")]
 pub mod relation_ops;

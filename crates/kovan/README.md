@@ -1322,6 +1322,21 @@ workbench" ask (epic `op-9c2e`) — the pieces landed so far:
   Code Review: PDF Reader, Bibliography (the same pages as elsewhere;
   the major tab they were opened from stays selected) and a "Back to map"
   button to the Code Map.
+- **Equations** (2026-12-21, maintainer). A concept's right-click menu
+  on the Mindmap (and the empty canvas's) has **Add equation here…**: the
+  equation editor opens in place of the map, Kvim on the left and a live
+  Typst + MiTeX preview on the right, **Save and go back** at the top
+  left. An equation is its own folder, `equations/<slug>/`: `kovan.toml`
+  (`kind = "equation"`, its title, and the topic or project it was added
+  under), `kovan.md` (one `kind = "formula"` artifact naming the file, so
+  relations anchor on it as on any artifact) and `<slug>.tex`, a
+  standalone LaTeX document that compiles with `pdflatex` on its own and
+  is the authority. The concept's menu lists its equations (∑) and opens
+  them again. Additive: a library without `equations/` is unchanged.
+  Craft Report's **Write equation** uses the same editor
+  (`src/app/equation_editor.rs`) and the same `.tex` format
+  (`kovan_core::research::equation`); there the file is a dataset in the
+  report's `data/`.
 - **Craft Report** (2026-12-16, epic #2115; `src/app/craft_report.rs`
   over `kovan_core::research::report` and `kovan_notes::report`). The entry
   screen creates a report from a working title and one of three presets

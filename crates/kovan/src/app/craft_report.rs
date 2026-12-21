@@ -38,7 +38,7 @@ use crate::report as store;
 use crate::root::KovanRoot;
 
 use super::equation_render::EquationPreview;
-use super::kvim_editor::{EditorSignal, KvimEditorState};
+use super::equation_editor::EquationEditor;
 use super::theme;
 
 /// The report-writing stages, in the order the page lists them (#2103).
@@ -273,7 +273,7 @@ pub(super) struct CraftReportState {
     /// The equation being written in Dump Results, when its editor is
     /// showing (maintainer, 2026-12-21: "write equation ... a kvim editor
     /// on the left and equation preview on the right").
-    equation: Option<EquationDraft>,
+    equation: Option<EquationEditor>,
     /// The typeset preview of the selected `.tex` dataset.
     tex_preview: EquationPreview,
     /// The report (slug) whose Delete on All Reports is waiting for its
@@ -290,76 +290,6 @@ pub(super) struct CraftReportState {
     /// The All Reports page is showing over the open report (#2125).
     home: bool,
 }
-
-/// An equation open in Dump Results' editor (2026-12-21).
-struct EquationDraft {
-    /// The dataset it is saved as; `None` until its first save.
-    id: Option<String>,
-    /// Its name, the dataset's heading.
-    name: String,
-    /// The Kvim buffer holding the LaTeX body.
-    kvim: KvimEditorState,
-    /// The live preview of the buffer.
-    preview: EquationPreview,
-    /// Why the last save or `:q` did not go through.
-    note: String,
-}
-
-impl EquationDraft {
-    /// A draft of `id` (or a new equation) named `name`, holding `body`;
-    /// a new one starts in Insert mode, ready to type.
-    fn new(id: Option<String>, name: String, body: &str) -> Self {
-        let mut kvim = KvimEditorState::default();
-        kvim.load_text(body);
-        if id.is_none() {
-            kvim.begin_insert();
-        }
-        Self { id, name, kvim, preview: EquationPreview::default(), note: String::new() }
-    }
-}
-
-/// The equation editor's preview column: the typeset buffer, scrolling,
-/// and the credit for what typesets it.
-///
-/// GUI drawing code, exempt from the reaching-test rule; drawn by
-/// `write_equation_saves_a_tex_dataset_and_goes_back`.
-fn equation_preview_column(ui: &mut egui::Ui, draft: &mut EquationDraft) {
-    ui.label(theme::prominent("Preview"));
-    let text = draft.kvim.text();
-    egui::ScrollArea::vertical().id_salt("craft-equation-preview").auto_shrink([false, false]).max_height(ui.available_height() - 40.0).show(ui, |ui| {
-        draft.preview.ui(ui, &text);
-    });
-    equation_credits(ui);
-}
-
-/// The credit for the equation preview (maintainer, 2026-12-21: "be sure
-/// to credit them properly in KOVAN"): each project, its authors, licence
-/// and home page. `NOTICE` holds the same, with the licence texts.
-///
-/// GUI drawing code, exempt from the reaching-test rule; drawn by
-/// `write_equation_saves_a_tex_dataset_and_goes_back`.
-fn equation_credits(ui: &mut egui::Ui) {
-    egui::CollapsingHeader::new(theme::metadata("Typeset live by Typst and MiTeX, in STIX Two. Credits"))
-        .id_salt("craft-equation-credits")
-        .show(ui, |ui| {
-            for (name, who, licence, url) in EQUATION_CREDITS {
-                ui.horizontal_wrapped(|ui| {
-                    ui.hyperlink_to(theme::supporting(name), url);
-                    ui.label(theme::metadata(format!("{who}. {licence}.")));
-                });
-            }
-            ui.add(egui::Label::new(theme::metadata(
-                "The preview is MiTeX's reading of the LaTeX; the saved .tex, compiled by LaTeX, is the authority.",
-            )).wrap());
-        });
-}
-
-/// `(project, authors, licence, home page)` for [`equation_credits`].
-const EQUATION_CREDITS: [(&str, &str, &str, &str); 3] = [
-    ("Typst 0.15.1", "The Typst Project Developers", "Apache-2.0", "https://github.com/typst/typst"),
-    ("MiTeX 0.2.4", "Myriad-Dreamin, OrangeX4, Enter-tainer and the MiTeX contributors", "Apache-2.0; its Typst scope vendored and adapted to Typst 0.15", "https://github.com/mitex-rs/mitex"),
-    ("STIX Two Math and Text 2.13", "The STIX Fonts Project Authors; STIX Fonts is a trademark of the IEEE", "SIL Open Font License 1.1", "https://github.com/stipub/stixfonts"),
-];
 
 impl CraftReportState {
     /// Open report `slug`.
@@ -1117,7 +1047,7 @@ impl CraftReportState {
             .clicked()
         {
             let n = r.of_role(Role::Dataset).iter().filter(|d| d.fields.file.as_deref().map(report::is_equation_file).unwrap_or(false)).count();
-            self.equation = Some(EquationDraft::new(None, format!("Equation {}", n + 1), ""));
+            self.equation = Some(EquationEditor::new(None, format!("Equation {}", n + 1), ""));
         }
         for d in r.of_role(Role::Dataset) {
             let chosen = self.dataset.as_deref() == Some(d.id.as_str());
@@ -1307,7 +1237,7 @@ impl CraftReportState {
         }
         let body = self.csv.as_ref().map(|(_, t)| t.clone()).unwrap_or_default();
         if ui.add(theme::button("Edit equation")).on_hover_text("Open this equation in the editor, with its live preview").clicked() {
-            self.equation = Some(EquationDraft::new(Some(id.to_string()), heading.to_string(), &body));
+            self.equation = Some(EquationEditor::new(Some(id.to_string()), heading.to_string(), &body));
             return;
         }
         egui::ScrollArea::vertical().id_salt("craft-equation-dataset").show(ui, |ui| {
@@ -1327,57 +1257,13 @@ impl CraftReportState {
     /// `write_equation_saves_a_tex_dataset_and_goes_back`.
     fn equation_ui(&mut self, ui: &mut egui::Ui, root: &KovanRoot) {
         let Some(mut draft) = self.equation.take() else { return };
-        let mut back = false;
-        let mut save = false;
-        ui.horizontal_wrapped(|ui| {
-            if ui.add(theme::primary_button(ui, "Save and go back")).on_hover_text("Save the equation and return to the datasets").clicked() {
-                save = true;
-                back = true;
-            }
-            ui.label(theme::prominent("Name"));
-            ui.add(egui::TextEdit::singleline(&mut draft.name).hint_text("equation name").desired_width(260.0));
-            if draft.kvim.is_modified() {
-                ui.label(theme::metadata("unsaved"));
-            }
-        });
-        ui.add(egui::Label::new(theme::supporting(
+        let intent = draft.ui(
+            ui,
             r"LaTeX as it goes inside \begin{document}: prose, $…$ inline, $$…$$ or \[…\] displayed. Saved as a .tex file in the report's data folder that compiles with pdflatex on its own.",
-        )).wrap());
-        if !draft.note.is_empty() {
-            ui.add(egui::Label::new(egui::RichText::new(&draft.note).color(ui.visuals().warn_fg_color)).wrap());
-        }
-        ui.separator();
-        let signal = if ui.available_width() >= DUMP_COLUMNS_MIN {
-            let mut signal = None;
-            ui.columns(2, |cols| {
-                signal = draft.kvim.ui(&mut cols[0], None);
-                equation_preview_column(&mut cols[1], &mut draft);
-            });
-            signal
-        } else {
-            let h = (ui.available_height() * 0.5).max(240.0);
-            let signal = ui.allocate_ui(egui::vec2(ui.available_width(), h), |ui| draft.kvim.ui(ui, None)).inner;
-            ui.separator();
-            equation_preview_column(ui, &mut draft);
-            signal
-        };
-        match signal {
-            Some(EditorSignal::Write) => save = true,
-            Some(EditorSignal::WriteThenQuit) => {
-                save = true;
-                back = true;
-            }
-            Some(EditorSignal::Quit) => {
-                self.dataset = draft.id.clone();
-                self.csv = None;
-                return;
-            }
-            Some(EditorSignal::QuitUnsaved) => {
-                draft.note = "Unsaved changes: Save and go back keeps them, :q! leaves without saving.".to_string();
-            }
-            None => {}
-        }
-        if save && !self.save_equation(root, &mut draft) {
+            "Save the equation and return to the datasets",
+        );
+        let mut back = intent.back;
+        if intent.save && !self.save_equation(root, &mut draft) {
             back = false;
         }
         if back {
@@ -1392,22 +1278,22 @@ impl CraftReportState {
     /// free name ([`store::plan_new_equation`]); an existing one has its
     /// file rewritten and its name kept in step. False, with the reason in
     /// the draft's note, when the write failed.
-    fn save_equation(&mut self, root: &KovanRoot, draft: &mut EquationDraft) -> bool {
+    fn save_equation(&mut self, root: &KovanRoot, draft: &mut EquationEditor) -> bool {
         let Some(slug) = self.open.clone() else { return false };
-        let body = draft.kvim.text();
-        let name = if draft.name.trim().is_empty() { "Equation".to_string() } else { draft.name.trim().to_string() };
+        let body = draft.text();
+        let name = draft.name_to_save();
         match draft.id.clone() {
             None => match self.run(root, store::plan_new_equation(root, &slug, &name, &body, &now())) {
                 Some(id) => draft.id = Some(id),
                 None => {
-                    draft.note = format!("Not saved: {}", self.message);
+                    draft.failed(&self.message.clone());
                     return false;
                 }
             },
             Some(id) => {
                 self.run(root, ReportCommand::EditEquation { doc: self.doc(), id: id.clone(), body, now: now() });
                 if !self.message.is_empty() {
-                    draft.note = format!("Not saved: {}", self.message);
+                    draft.failed(&self.message.clone());
                     return false;
                 }
                 let held = self.report.as_ref().and_then(|r| r.get(&id)).map(|i| i.heading.clone());
@@ -1416,8 +1302,7 @@ impl CraftReportState {
                 }
             }
         }
-        draft.note.clear();
-        draft.kvim.mark_saved();
+        draft.saved();
         true
     }
 
@@ -3983,7 +3868,7 @@ mod tests {
         let settle = |shots: &mut super::super::headless_shot::Shooter, s: &mut CraftReportState, size: egui::Vec2| {
             let mut out = draw(shots, s, size, Vec::new());
             for _ in 0..400 {
-                let busy = s.equation.as_ref().map(|e| e.preview.busy()).unwrap_or(false) || s.tex_preview.busy();
+                let busy = s.equation.as_ref().map(|e| e.busy()).unwrap_or(false) || s.tex_preview.busy();
                 if !busy {
                     break;
                 }

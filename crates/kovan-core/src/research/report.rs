@@ -1232,52 +1232,9 @@ fn plain_name(name: &str) -> bool {
     !name.is_empty() && name != "." && name != ".." && !name.contains(['/', '\\', ':']) && !name.starts_with('.')
 }
 
-/// Whether `file` names a written equation: a `.tex` file (any case).
-pub fn is_equation_file(file: &str) -> bool {
-    file.rsplit('.').next().map(|e| e.eq_ignore_ascii_case("tex")).unwrap_or(false) && file.contains('.')
-}
-
-/// The first line of every equation file KOVAN writes.
-const EQUATION_HEAD: &str = "% Written in KOVAN (Craft Report, Dump Results). Compiles on its own: pdflatex <file>.tex\n";
-
-/// The preamble around an equation's body: a `standalone` page as wide as
-/// the text (`varwidth`), with `amsmath` and `amssymb` for the maths a
-/// derivation uses (maintainer, 2026-12-21: "it should be as a .tex file
-/// which should compile using standard LaTeX standalone").
-const EQUATION_BEGIN: &str = "\\documentclass[varwidth=40em,border=10pt]{standalone}\n\\usepackage{amsmath}\n\\usepackage{amssymb}\n\\begin{document}\n";
-
-/// The line that ends an equation file.
-const EQUATION_END: &str = "\\end{document}\n";
-
-/// The `.tex` file for an equation whose body (prose, `$…$` and `$$…$$`)
-/// is `body`: [`EQUATION_HEAD`], the standalone preamble, the body as
-/// written, and `\end{document}`. [`equation_body`] takes it back.
-pub fn equation_tex(body: &str) -> String {
-    let mut out = String::from(EQUATION_HEAD);
-    out.push_str(EQUATION_BEGIN);
-    out.push_str(body.trim_end_matches('\n'));
-    out.push('\n');
-    out.push_str(EQUATION_END);
-    out
-}
-
-/// The body of equation file `tex`: what lies between `\begin{document}`
-/// and `\end{document}` (the editor shows only that). A file without
-/// them, written by hand, is all body.
-pub fn equation_body(tex: &str) -> String {
-    let begin = "\\begin{document}";
-    let end = "\\end{document}";
-    let Some(b) = tex.find(begin) else {
-        return tex.to_string();
-    };
-    let rest = &tex[b + begin.len()..];
-    let rest = rest.strip_prefix("\r\n").or_else(|| rest.strip_prefix('\n')).unwrap_or(rest);
-    let body = match rest.rfind(end) {
-        Some(e) => &rest[..e],
-        None => rest,
-    };
-    body.trim_end_matches(['\n', '\r']).to_string()
-}
+// The written-equation file format moved to [`super::equation`]
+// (2026-12-21) so the mind map's equations and Craft Report's share it.
+pub use super::equation::{equation_body, equation_tex, is_equation_file};
 
 /// `doc`'s sibling `rel`, as a document key.
 fn beside(doc: &DocKey, rel: &str) -> DocKey {

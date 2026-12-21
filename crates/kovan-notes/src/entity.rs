@@ -352,7 +352,7 @@ pub fn ensure_collection_path(
     let mut dir = match kind {
         EntityKind::Topic => root.topics_dir(),
         EntityKind::Project => root.projects_dir(),
-        EntityKind::Paper => panic!("ensure_collection_path is for topics/projects, not papers"),
+        EntityKind::Paper | EntityKind::Equation => panic!("ensure_collection_path is for topics/projects, not papers or equations"),
     };
     for segment in path.split('/').filter(|s| !s.is_empty()) {
         dir = dir.join(segment);
@@ -360,7 +360,7 @@ pub fn ensure_collection_path(
             let config = match kind {
                 EntityKind::Topic => EntityConfig::topic(segment, segment),
                 EntityKind::Project => EntityConfig::project(segment, segment),
-                EntityKind::Paper => unreachable!("checked above"),
+                EntityKind::Paper | EntityKind::Equation => unreachable!("checked above"),
             };
             config.save(&dir)?;
         }

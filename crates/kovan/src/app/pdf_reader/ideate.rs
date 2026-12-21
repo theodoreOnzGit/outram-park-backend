@@ -379,6 +379,7 @@ impl PdfReaderState {
                 EntityKind::Topic => "Topic",
                 EntityKind::Project => "Project",
                 EntityKind::Paper => "Paper",
+                EntityKind::Equation => "Equation",
             };
             ui.add(egui::Label::new(format!("{word}: {name} ({path})")).wrap());
         });

@@ -22,11 +22,13 @@
 //! [`crate::artifact::literature::parse_document`], which needs
 //! `pulldown-cmark` (design question 7, #2119).
 
+use alloc::format;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
 use crate::artifact::relation::RelationKind;
 use crate::node_id::NodeId;
+use crate::research::equation::{self, EquationCommand, EquationError};
 use crate::research::links::{self, Connection};
 use crate::research::relation_ops;
 use crate::research::report::{self, ReportCommand, ReportError};
@@ -53,6 +55,9 @@ pub enum ResearchCommand {
     /// Change a Craft Report or Give Peer Review document (#2105–#2118;
     /// [`crate::research::report`]).
     Report(ReportCommand),
+    /// Create or edit a standalone equation folder (2026-12-21;
+    /// [`crate::research::equation`]).
+    Equation(EquationCommand),
 }
 
 /// Operations on a paper's artifacts.
@@ -164,6 +169,8 @@ pub enum ApplyError {
     ArtifactNotFound { citekey: String, artifact_id: String },
     /// The paper's own header artifact is never deleted.
     CannotDeletePaper(String),
+    /// An equation command was refused.
+    Equation(EquationError),
 }
 
 /// Apply `command` to `workspace`: on success its documents hold the
@@ -179,6 +186,7 @@ pub fn apply(workspace: &mut ResearchWorkspace, command: &ResearchCommand) -> Re
         ResearchCommand::Section(c) => apply_section(workspace, c),
         ResearchCommand::Rewrite(set) => Ok(Applied { changes: set.clone(), reply: Reply::Rewritten }),
         ResearchCommand::Report(c) => apply_report(workspace, c),
+        ResearchCommand::Equation(c) => apply_equation(workspace, c),
     };
     match result {
         Ok(applied) => {
@@ -250,6 +258,37 @@ fn apply_report(ws: &ResearchWorkspace, command: &ReportCommand) -> Result<Appli
     Ok(Applied { changes: set, reply: Reply::Report(planned.added) })
 }
 
+/// Plan an equation command: a create's files must all be new; an edit's
+/// must exist, each based on what was read, so a change on disk is
+/// refused.
+fn apply_equation(ws: &ResearchWorkspace, command: &EquationCommand) -> Result<Applied, ApplyError> {
+    let current = match command {
+        EquationCommand::Create { .. } => None,
+        EquationCommand::Edit { slug, .. } | EquationCommand::Retitle { slug, .. } => match text_of(ws, &equation::doc_key(slug)) {
+            Ok(t) => t,
+            Err(e) => return Err(e),
+        },
+    };
+    let files = match equation::plan(current.as_deref(), command) {
+        Ok(f) => f,
+        Err(e) => return Err(ApplyError::Equation(e)),
+    };
+    let mut changes = Vec::new();
+    for (key, new_text, must_be_new) in files {
+        match (text_of(ws, &key), must_be_new) {
+            (Ok(None), true) => changes.push(FileChange { key, base: None, new_text }),
+            (Ok(Some(_)), false) => {
+                let base = ws.document(&key).map(|d| d.base());
+                changes.push(FileChange { key, base, new_text });
+            }
+            (Ok(Some(_)), true) => return Err(ApplyError::Equation(EquationError::Exists(format!("{key:?}")))),
+            (Ok(None), false) => return Err(ApplyError::NotFound(key)),
+            (Err(e), _) => return Err(e),
+        }
+    }
+    Ok(Applied { changes: ChangeSet::of(changes), reply: Reply::Rewritten })
+}
+
 fn apply_link(ws: &ResearchWorkspace, command: &LinkCommand) -> Result<Applied, ApplyError> {
     let text = match text_of(ws, &DocKey::Connections) {
         Ok(t) => t.unwrap_or_default(),
@@ -316,6 +355,7 @@ impl core::fmt::Display for ApplyError {
             Self::Report(e) => write!(f, "{e}"),
             Self::ArtifactNotFound { citekey, artifact_id } => write!(f, "no artifact {artifact_id} in {citekey}"),
             Self::CannotDeletePaper(c) => write!(f, "{c}'s own header is never deleted"),
+            Self::Equation(e) => write!(f, "{e}"),
         }
     }
 }

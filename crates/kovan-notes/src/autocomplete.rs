@@ -115,7 +115,7 @@ pub fn wiki_candidates(index: &KnowledgeIndex, query: &str) -> Vec<Candidate> {
             let kind = match collection.kind {
                 crate::entity::EntityKind::Topic => "topic",
                 crate::entity::EntityKind::Project => "project",
-                crate::entity::EntityKind::Paper => continue, // collections never carry this kind
+                crate::entity::EntityKind::Paper | crate::entity::EntityKind::Equation => continue, // collections never carry these kinds
             };
             out.push(Candidate {
                 // The **full path**, not `collection.name` (GH issue #284).
@@ -321,7 +321,7 @@ pub fn library_candidates(
             let kind = match collection.kind {
                 EntityKind::Topic => CandidateKind::Topic,
                 EntityKind::Project => CandidateKind::Project,
-                EntityKind::Paper => continue, // collections never carry this kind
+                EntityKind::Paper | EntityKind::Equation => continue, // collections never carry these kinds
             };
             if !want(kind) || !matches_query(query, &[&collection.path, &collection.name]) {
                 continue;

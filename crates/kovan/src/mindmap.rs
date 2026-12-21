@@ -545,6 +545,67 @@ fn subtopic_menu_item(
     }
 }
 
+/// The classification an equation added under concept `path` of `kind`
+/// gets (maintainer, 2026-12-21: "add-equation" on the right-click menu):
+/// that topic or project; none at the top of the library.
+pub(crate) fn equation_classification(kind: EntityKind, path: &str) -> crate::entity::Classification {
+    let mut c = crate::entity::Classification::default();
+    if path.is_empty() {
+        return c;
+    }
+    match kind {
+        EntityKind::Project => c.projects.push(path.to_string()),
+        EntityKind::Topic | EntityKind::Paper | EntityKind::Equation => c.topics.push(path.to_string()),
+    }
+    c
+}
+
+/// The collection kind of a concept an equation can be added under: a
+/// user topic or project, or a corpus topic (an equation filed under a
+/// corpus topic is the user's own; the corpus stays read-only).
+fn equation_kind(kind: crate::runtime_graph::ConceptKind) -> Option<EntityKind> {
+    match kind {
+        crate::runtime_graph::ConceptKind::Topic | crate::runtime_graph::ConceptKind::CorpusTopic => Some(EntityKind::Topic),
+        crate::runtime_graph::ConceptKind::Project => Some(EntityKind::Project),
+        crate::runtime_graph::ConceptKind::Unsorted | crate::runtime_graph::ConceptKind::Recent => None,
+    }
+}
+
+/// "Add equation here…" on a right-click menu: asks for an editor on a new
+/// equation under `label`.
+///
+/// GUI drawing code, exempt from the reaching-test rule; clicked by
+/// `add_equation_here_opens_the_editor_and_saves_a_folder`.
+#[cfg(all(feature = "gui", not(target_os = "android")))]
+fn equation_menu_item(
+    ui: &mut egui::Ui,
+    kind: EntityKind,
+    path: &str,
+    label: &str,
+    request: &mut Option<(crate::entity::Classification, String)>,
+) {
+    if ui
+        .button("Add equation here\u{2026}")
+        .on_hover_text(format!("a new equation under {label}: LaTeX in Kvim with a live preview, saved as its own .tex"))
+        .clicked()
+    {
+        *request = Some((equation_classification(kind, path), label.to_string()));
+        ui.close();
+    }
+}
+
+/// An equation open in the mind map's editor: the shared editor, what it
+/// is filed under, and the title it was last saved with.
+#[cfg(all(feature = "gui", not(target_os = "android")))]
+pub(crate) struct OpenEquation {
+    pub editor: crate::app::equation_editor::EquationEditor,
+    pub classification: crate::entity::Classification,
+    /// The concept's name, shown in the hint.
+    pub under: String,
+    /// The title on disk, to tell whether a save must retitle it.
+    pub saved_title: Option<String>,
+}
+
 /// A drag-and-drop move on the map (maintainer, 2026-12-17: "drag and
 /// drop for mind map nodes"; dropped onto another card, "move it under
 /// that card"): the concept dragged, and the concept it was dropped on.
@@ -1275,6 +1336,12 @@ pub struct MindmapState {
     /// The Kovan folder `code_reviews` was collected for; `None` asks for a
     /// fresh collection.
     code_reviews_for: Option<std::path::PathBuf>,
+    /// The equation open in the editor (2026-12-21); while it is, the
+    /// editor is drawn in place of the map.
+    equation: Option<OpenEquation>,
+    /// The library's equations, re-read when `equations/` changes.
+    equations: Vec<crate::equation::EquationEntry>,
+    equations_stamp: Option<(std::time::SystemTime, u64)>,
 }
 
 #[cfg(all(feature = "gui", not(target_os = "android")))]
@@ -1306,6 +1373,9 @@ impl Default for MindmapState {
             code_reviews: Vec::new(),
             code_reviews_job: None,
             code_reviews_for: None,
+            equation: None,
+            equations: Vec::new(),
+            equations_stamp: None,
         }
     }
 }
@@ -1493,6 +1563,114 @@ impl MindmapState {
     /// `Some` when the caller should navigate to a paper's Research
     /// workspace. Every library argument is optional: with no Kovan folder
     /// open the map shows the built-in corpus alone.
+    /// The library's equations, re-read only when `equations/` changes
+    /// (a folder added or removed) or after a save here.
+    fn equations(&mut self, root: &KovanRoot) -> Vec<crate::equation::EquationEntry> {
+        let stamp = file_stamp(&crate::equation::equations_dir(root));
+        if stamp.is_none() || stamp != self.equations_stamp {
+            self.equations_stamp = stamp;
+            self.equations = crate::equation::list(root);
+        }
+        self.equations.clone()
+    }
+
+    /// Open equation `slug` in the editor.
+    pub(crate) fn open_equation(&mut self, root: &KovanRoot, slug: &str) {
+        let Some(entry) = self.equations(root).into_iter().find(|e| e.slug == slug) else {
+            self.message = format!("no equation {slug}");
+            return;
+        };
+        let body = match crate::equation::read_body(root, slug) {
+            Ok(b) => b,
+            Err(e) => {
+                self.message = e.to_string();
+                return;
+            }
+        };
+        let under = entry.classification.topics.iter().chain(&entry.classification.projects).next().cloned().unwrap_or_else(|| "the top of your library".to_string());
+        self.equation = Some(OpenEquation {
+            editor: crate::app::equation_editor::EquationEditor::new(Some(slug.to_string()), entry.title.clone(), &body),
+            classification: entry.classification,
+            under,
+            saved_title: Some(entry.title),
+        });
+    }
+
+    /// Open an editor on a new equation filed under `classification`.
+    pub(crate) fn new_equation(&mut self, classification: crate::entity::Classification, under: String) {
+        self.equation = Some(OpenEquation {
+            editor: crate::app::equation_editor::EquationEditor::new(None, "Equation".to_string(), ""),
+            classification,
+            under,
+            saved_title: None,
+        });
+    }
+
+    /// Save the open equation: a new one becomes `equations/<slug>/`, an
+    /// existing one has its `.tex` replaced, and a changed name retitles it.
+    /// False, with the reason in the editor, when a write failed.
+    fn save_equation(&mut self, root: &KovanRoot, open: &mut OpenEquation) -> bool {
+        let now = kovan_common::review::signed_at::now_utc();
+        let body = open.editor.text();
+        let name = open.editor.name_to_save();
+        let result = match open.editor.id.clone() {
+            None => match crate::equation::create(root, &name, open.classification.clone(), &body, &now) {
+                Ok(slug) => {
+                    open.editor.id = Some(slug);
+                    open.saved_title = Some(name.clone());
+                    Ok(())
+                }
+                Err(e) => Err(e),
+            },
+            Some(slug) => match crate::equation::save(root, &slug, &body, &now) {
+                Ok(()) if open.saved_title.as_deref() != Some(name.as_str()) => {
+                    match crate::equation::retitle(root, &slug, &name, &now) {
+                        Ok(()) => {
+                            open.saved_title = Some(name.clone());
+                            Ok(())
+                        }
+                        Err(e) => Err(e),
+                    }
+                }
+                other => other,
+            },
+        };
+        // Our own write: re-read the list next frame.
+        self.equations_stamp = None;
+        match result {
+            Ok(()) => {
+                open.editor.saved();
+                true
+            }
+            Err(e) => {
+                open.editor.failed(&e.to_string());
+                false
+            }
+        }
+    }
+
+    /// The equation editor, drawn in place of the map while an equation is
+    /// open: true while it stays open.
+    ///
+    /// GUI drawing code, exempt from the reaching-test rule; drawn by
+    /// `add_equation_here_opens_the_editor_and_saves_a_folder`.
+    fn equation_ui(&mut self, ui: &mut egui::Ui, root: &KovanRoot) -> bool {
+        let Some(mut open) = self.equation.take() else { return false };
+        let hint = format!(
+            "An equation under {}, in its own folder (equations/<name>/: kovan.toml, kovan.md and the .tex). LaTeX as it goes inside \\begin{{document}}: prose, $…$ inline, $$…$$ or \\[…\\] displayed; the .tex compiles with pdflatex on its own.",
+            open.under
+        );
+        let intent = open.editor.ui(ui, &hint, "Save the equation and return to the map");
+        let mut back = intent.back;
+        if intent.save && !self.save_equation(root, &mut open) {
+            back = false;
+        }
+        if !back {
+            self.equation = Some(open);
+        }
+        !back
+    }
+
     pub fn ui(
         &mut self,
         ui: &mut egui::Ui,
@@ -1513,6 +1691,18 @@ impl MindmapState {
         };
         use crate::node_id::{Namespace, NodeId};
 
+        // An equation open in the editor takes the page (2026-12-21).
+        if let Some(r) = root {
+            if self.equation.is_some() && self.equation_ui(ui, r) {
+                return None;
+            }
+        }
+        let equations = match root {
+            Some(r) => self.equations(r),
+            None => Vec::new(),
+        };
+        let mut equation_request: Option<(crate::entity::Classification, String)> = None;
+        let mut equation_open: Option<String> = None;
         let mut action = None;
         // Code reviews of the mounted code repositories (#844): collected
         // on a worker; repaint until the result is in.
@@ -1701,6 +1891,14 @@ impl MindmapState {
                 .map(|c| (id.path.clone(), c.concept.title.clone())),
         };
 
+        // What an equation added on the empty canvas is filed under: the
+        // centre's kind (a project's equations are the project's).
+        let canvas_equation_kind = centre
+            .as_ref()
+            .filter(|_| self.current.is_some())
+            .and_then(|c| equation_kind(c.concept.kind))
+            .unwrap_or(EntityKind::Topic);
+
         // ── Zoom controls ───────────────────────────────────────────────
         let vp = &mut self.viewport;
         let shown_zoom = vp.zoom.unwrap_or(vp.last_zoom.max(ZOOM_LIMITS.0));
@@ -1853,6 +2051,7 @@ impl MindmapState {
             if let Some((parent, label)) = &canvas_subtopic_parent {
                 background.context_menu(|ui| {
                     subtopic_menu_item(ui, parent, label, &mut draft);
+                    equation_menu_item(ui, canvas_equation_kind, parent, label, &mut equation_request);
                 });
             }
 
@@ -2237,6 +2436,20 @@ impl MindmapState {
                                 &concept.title,
                                 &mut literature_draft,
                             );
+                            // 2026-12-21: equations, written and listed here.
+                            if let Some(k) = equation_kind(concept.kind) {
+                                equation_menu_item(ui, k, &concept.id.path, &concept.title, &mut equation_request);
+                                let here = crate::equation::under(&equations, k, &concept.id.path);
+                                if !here.is_empty() {
+                                    ui.weak(format!("{} equation(s)", here.len()));
+                                    for e in here {
+                                        if ui.button(format!("\u{2211} {}", e.title)).on_hover_text("open it in the equation editor").clicked() {
+                                            equation_open = Some(e.slug.clone());
+                                            ui.close();
+                                        }
+                                    }
+                                }
+                            }
                             // CRUD, for the user's own concepts only — the
                             // corpus is immutable.
                             if let (Some(index), Some(entity_kind)) = (
@@ -2411,6 +2624,12 @@ impl MindmapState {
         }
 
         // ── Apply this frame's interaction ──────────────────────────────
+        if let Some((classification, under)) = equation_request {
+            self.new_equation(classification, under);
+        }
+        if let (Some(slug), Some(r)) = (equation_open, root) {
+            self.open_equation(r, &slug);
+        }
         self.subtopic_draft = draft;
         self.literature_draft = literature_draft;
         self.rename_draft = rename_draft;
@@ -3769,6 +3988,108 @@ mod tests {
         assert_eq!(drop_target(&targets, egui::pos2(250.0, 20.0), "loops/a", Topic).map(|t| t.1.as_str()), Some("loops/b"));
         assert_eq!(drop_target(&targets, egui::pos2(50.0, 20.0), "loops/a", Topic), None, "not on itself");
         assert_eq!(drop_target(&targets, egui::pos2(150.0, 20.0), "loops/a", Topic), None, "not between cards");
+    }
+
+    /// Maintainer, 2026-12-21: right-click a concept, "Add equation
+    /// here…", and the equation editor (the one Craft Report uses) opens in
+    /// place of the map; Save and go back writes `equations/<slug>/`
+    /// (kovan.toml filed under that concept, kovan.md, the .tex) and
+    /// returns to the map, whose menu then lists the equation and opens it
+    /// again. Headless, by pointer events.
+    #[test]
+    fn add_equation_here_opens_the_editor_and_saves_a_folder() {
+        assert_eq!(equation_classification(EntityKind::Project, "p").projects, ["p"]);
+        assert!(equation_classification(EntityKind::Topic, "").is_empty(), "the top of the library: unfiled");
+        let (_dir, root) = make_root();
+        for (path, title) in [("loops", "Loops"), ("loops/a", "Alpha")] {
+            EntityConfig::topic(path.rsplit('/').next().unwrap(), title).save(&root.topics_dir().join(path)).unwrap();
+        }
+        let index = KnowledgeIndex::rebuild(&root);
+        let graph = KnowledgeGraph::rebuild(&root, &index);
+        let mut state = MindmapState::default();
+        state.set_current(Some(crate::node_id::NodeId::concept(crate::node_id::Namespace::Library, "loops")));
+        let ctx = egui::Context::default();
+        bugis::style::install_fonts(&ctx);
+        bugis::Theme::GruvboxDark.apply(&ctx);
+        let bg = ctx.global_style().visuals.panel_fill;
+        let out_dir = std::env::var_os("KOVAN_SHOT_DIR").map(std::path::PathBuf::from);
+        let size = egui::vec2(1400.0, 900.0);
+        let mut shots = crate::app::headless_shot::Shooter::default();
+        let mut frame = |state: &mut MindmapState, events: Vec<egui::Event>, shot: Option<&str>| -> Vec<(String, egui::Rect)> {
+            let out = shots.frame_with_events(&ctx, size, events, |ui| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    let _ = state.ui(ui, Some(&root), Some(&index), Some(&graph), None, None);
+                });
+            });
+            let texts = out
+                .shapes
+                .iter()
+                .filter_map(|c| match &c.shape {
+                    egui::Shape::Text(t) => Some((t.galley.job.text.clone(), t.galley.rect.translate(t.pos.to_vec2()))),
+                    _ => None,
+                })
+                .collect();
+            if let (Some(d), Some(name)) = (&out_dir, shot) {
+                shots.save(&ctx, out, size, bg, &d.join(name));
+            }
+            texts
+        };
+        fn press(at: egui::Pos2, button: egui::PointerButton, pressed: bool) -> Vec<egui::Event> {
+            vec![
+                egui::Event::PointerMoved(at),
+                egui::Event::PointerButton { pos: at, button, pressed, modifiers: Default::default() },
+            ]
+        }
+        // Click the text `label` (after a right-click on `card` when given).
+        fn click<F: FnMut(&mut MindmapState, Vec<egui::Event>, Option<&str>) -> Vec<(String, egui::Rect)>>(
+            frame: &mut F,
+            state: &mut MindmapState,
+            card: Option<&str>,
+            label: &str,
+        ) {
+            let mut shown = frame(state, vec![], None);
+            if let Some(card) = card {
+                let at = shown.iter().find(|(t, _)| t == card).map(|(_, r)| r.center()).unwrap_or_else(|| panic!("card {card}: {shown:?}"));
+                frame(state, press(at, egui::PointerButton::Secondary, true), None);
+                frame(state, press(at, egui::PointerButton::Secondary, false), None);
+                shown = frame(state, vec![], None);
+            }
+            let at = shown.iter().find(|(t, _)| t == label).map(|(_, r)| r.center()).unwrap_or_else(|| panic!("{label}: {shown:?}"));
+            frame(state, press(at, egui::PointerButton::Primary, true), None);
+            frame(state, press(at, egui::PointerButton::Primary, false), None);
+        }
+        for _ in 0..3 {
+            frame(&mut state, vec![], None);
+        }
+        click(&mut frame, &mut state, Some("Alpha"), "Add equation here\u{2026}");
+        let open = state.equation.as_ref().expect("the editor opens");
+        assert_eq!(open.classification.topics, ["loops/a"]);
+        let body = "Fourier:\n\n$$q = -k \\nabla T$$";
+        state.equation.as_mut().expect("open").editor.kvim.load_text(body);
+        state.equation.as_mut().expect("open").editor.name = "Fourier's law".into();
+        for _ in 0..400 {
+            frame(&mut state, vec![], None);
+            if !state.equation.as_ref().expect("open").editor.busy() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        frame(&mut state, vec![], None);
+        let shown = frame(&mut state, vec![], Some("mindmap-equation-editor.png"));
+        assert_eq!(state.equation.as_ref().expect("open").editor.preview.drawn(), (2, Vec::new()), "both paragraphs typeset");
+        assert!(shown.iter().any(|(t, _)| t == "Preview") && shown.iter().any(|(t, _)| t.contains("Typst and MiTeX")), "the shared editor: {shown:?}");
+        click(&mut frame, &mut state, None, "Save and go back");
+        assert!(state.equation.is_none(), "back to the map");
+        let folder = crate::equation::equations_dir(&root).join("fourier-s-law");
+        for f in ["kovan.toml", "kovan.md", "fourier-s-law.tex"] {
+            assert!(folder.join(f).is_file(), "{f}");
+        }
+        assert_eq!(crate::equation::read_body(&root, "fourier-s-law").expect("body"), body);
+        assert!(std::fs::read_to_string(folder.join("kovan.toml")).expect("toml").contains("loops/a"));
+        // The concept's menu lists it, and opens it again.
+        click(&mut frame, &mut state, Some("Alpha"), "\u{2211} Fourier's law");
+        let open = state.equation.as_ref().expect("it opens");
+        assert_eq!((open.editor.id.as_deref(), open.editor.text()), (Some("fourier-s-law"), body.to_string()));
     }
 
     /// Drag and drop end to end, headless: on a map centred on `loops`
