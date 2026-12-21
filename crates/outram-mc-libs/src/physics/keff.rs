@@ -2415,6 +2415,8 @@ fn transport_history(
     // `transport_csg::transport_history_vr`, which this mirrors (GitHub #407).
     // It starts from OpenMC's `STREAM_URR_PTABLE` seed.
     let mut urr_seed = urr_start.unwrap_or_else(|| future_seed(5 * crate::rng::lcg::DEFAULT_STRIDE, *seed));
+    // Per-history xs memo, as in `transport_csg` (pure: same doubles).
+    let mut xs_cache = crate::material::material::NuclideXsCache::default();
 
     while let Some(start) = stack.pop() {
         counts.tracked += 1;
@@ -2429,7 +2431,7 @@ fn transport_history(
                 urr_e_last = e;
             }
             // ANCHOR: free_flight
-            let sigma_t = material.macro_xs_total_urr(e, nuclides, urr_seed, &mut crate::material::material::NuclideXsCache::default());
+            let sigma_t = material.macro_xs_total_urr(e, nuclides, urr_seed, &mut xs_cache);
             if !(sigma_t > 0.0) {
                 counts.leaked += 1;
                 break; // no interaction possible; treat as escape
@@ -2445,7 +2447,7 @@ fn transport_history(
 
             // Collide: advance to the collision site and pick the target nuclide.
             r = stream(r, u, d_col);
-            let ci = material.sample_nuclide_urr(e, seed, nuclides, urr_seed, &mut crate::material::material::NuclideXsCache::default());
+            let ci = material.sample_nuclide_urr(e, seed, nuclides, urr_seed, &mut xs_cache);
             let nuc_idx = material.components[ci].nuclide_idx;
             let nuc = &nuclides[nuc_idx];
             let x = if nuc.needs_urr_draw(e) {

@@ -139,6 +139,8 @@ struct Accum {
     cur_mat: Option<usize>,
     /// The URR stream seed of the current flight (from `Located`).
     urr_seed: u64,
+    // Per-history xs memo (pure: a hit returns the same double).
+    xs: crate::material::material::NuclideXsCache,
     e_cur: f64,
     /// A collision-limited segment waiting for its collision:
     /// `(material, d * Sigma_x score value, explicit term)`.
@@ -151,7 +153,7 @@ struct Accum {
 
 impl Accum {
     fn new() -> Self {
-        Self { fd: FluxDerivative::default(), err: None, cur_mat: None, urr_seed: 0, e_cur: 0.0, pending: None, sum: 0.0, dsum: 0.0, t_dep: false }
+        Self { fd: FluxDerivative::default(), err: None, cur_mat: None, urr_seed: 0, xs: Default::default(), e_cur: 0.0, pending: None, sum: 0.0, dsum: 0.0, t_dep: false }
     }
 
     fn flush(&mut self, spec: &DerivativeSpec) {
@@ -171,11 +173,12 @@ impl Accum {
         e: f64,
         d: f64,
         urr_seed: u64,
+        xs: &mut crate::material::material::NuclideXsCache,
     ) -> Result<(f64, f64), String> {
         if spec.score == ScoreType::Flux {
             return Ok((d, 0.0));
         }
-        let x = material.macro_xs_urr(e, nuclides, urr_seed, &mut crate::material::material::NuclideXsCache::default());
+        let x = material.macro_xs_urr(e, nuclides, urr_seed, xs);
         let sigma_x = match spec.score {
             ScoreType::Total => x.total,
             ScoreType::Absorption => x.absorption,
@@ -245,7 +248,7 @@ impl Accum {
                             DerivativeVariable::Density => {
                                 let rho: f64 = materials[m].components.iter().map(|c| c.atom_density).sum();
                                 if rho > 0.0 {
-                                    let st = materials[m].macro_xs_urr(self.e_cur, nuclides, self.urr_seed, &mut crate::material::material::NuclideXsCache::default()).total;
+                                    let st = materials[m].macro_xs_urr(self.e_cur, nuclides, self.urr_seed, &mut self.xs).total;
                                     self.fd.value -= d * st / rho;
                                 } else {
                                     self.err.get_or_insert(format!("material {m} has zero atom density"));
@@ -258,7 +261,7 @@ impl Accum {
                             DerivativeVariable::Temperature => {}
                         }
                     }
-                    match Self::segment_score(spec, &materials[m], nuclides, self.e_cur, d, self.urr_seed) {
+                    match Self::segment_score(spec, &materials[m], nuclides, self.e_cur, d, self.urr_seed, &mut self.xs) {
                         Ok((s, explicit)) => {
                             if d_collision <= d_boundary {
                                 self.pending = Some((m, s, explicit));
@@ -355,7 +358,7 @@ impl Accum {
         let (s_site, explicit) = if spec.score == ScoreType::Flux {
             (1.0 / site.majorant, 0.0)
         } else {
-            match Self::segment_score(spec, &materials[m], nuclides, self.e_cur, 1.0 / site.majorant, 0) {
+            match Self::segment_score(spec, &materials[m], nuclides, self.e_cur, 1.0 / site.majorant, 0, &mut crate::material::material::NuclideXsCache::default()) {
                 Ok(v) => v,
                 Err(e) => {
                     self.err.get_or_insert(e);

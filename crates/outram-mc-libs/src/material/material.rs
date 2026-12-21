@@ -344,6 +344,69 @@ impl Material {
     }
 }
 
+/// **One history's cross-section cache** (gh:#2154), shared by every transport
+/// kernel: the per-nuclide micro values ([`NuclideXsCache`]) and the last
+/// material sums. Hold one per history and pass it to each lookup.
+///
+/// Per-history memo of the material cross sections the flight loop asks for
+/// (gh:#2154), after OpenMC's `NuclideMicroXS::last_E` / `last_sqrtkT` cache
+/// (`src/nuclide.cpp`, `Nuclide::calculate_xs`). Each lookup is a pure
+/// function of `(material, E, urr_seed)`, so returning the stored value for an
+/// unchanged key is bit-identical to evaluating again; it saves the repeated
+/// evaluation on every surface crossing and window split at one energy.
+#[derive(Debug, Clone, Default)]
+pub struct XsCache {
+    /// Per-nuclide values under the material sums (gh:#2154, OpenMC's
+    /// `p.neutron_xs`).
+    /// The per-nuclide values under the material sums.
+    pub nuc: NuclideXsCache,
+    total: Option<(usize, u64, u64, f64)>,
+    full: Option<(usize, u64, u64, MacroXs)>,
+    nu_fission: Option<(usize, u64, u64, (f64, f64))>,
+}
+
+impl XsCache {
+    pub fn total(&mut self, materials: &[Material], m: usize, e: f64, nuclides: &[Nuclide], urr_seed: u64) -> f64 {
+        match self.total {
+            Some((km, ke, ks, v)) if km == m && ke == e.to_bits() && ks == urr_seed => v,
+            _ => {
+                let v = materials[m].macro_xs_total_urr(e, nuclides, urr_seed, &mut self.nuc);
+                self.total = Some((m, e.to_bits(), urr_seed, v));
+                v
+            }
+        }
+    }
+
+    pub fn full(&mut self, materials: &[Material], m: usize, e: f64, nuclides: &[Nuclide], urr_seed: u64) -> MacroXs {
+        match self.full {
+            Some((km, ke, ks, v)) if km == m && ke == e.to_bits() && ks == urr_seed => v,
+            _ => {
+                let v = materials[m].macro_xs_urr(e, nuclides, urr_seed, &mut self.nuc);
+                self.full = Some((m, e.to_bits(), urr_seed, v));
+                v
+            }
+        }
+    }
+
+    pub fn nu_fission(&mut self, materials: &[Material], m: usize, e: f64, nuclides: &[Nuclide], urr_seed: u64) -> (f64, f64) {
+        match self.nu_fission {
+            Some((km, ke, ks, v)) if km == m && ke == e.to_bits() && ks == urr_seed => v,
+            _ => {
+                let v = materials[m].macro_total_nu_fission_urr(e, nuclides, urr_seed, &mut self.nuc);
+                self.nu_fission = Some((m, e.to_bits(), urr_seed, v));
+                v
+            }
+        }
+    }
+}
+
+impl XsCache {
+    /// [`Material::sample_nuclide_urr`] of material `m` through this cache.
+    pub fn sample_nuclide(&mut self, materials: &[Material], m: usize, e: f64, seed: &mut u64, nuclides: &[Nuclide], urr_seed: u64) -> usize {
+        materials[m].sample_nuclide_urr(e, seed, nuclides, urr_seed, &mut self.nuc)
+    }
+}
+
 /// The URR band variate of nuclide `nuclide_idx` (its index in the global
 /// nuclide array) for a neutron whose URR stream seed is `urr_seed`: OpenMC's
 /// `future_prn(index_, p.seeds(STREAM_URR_PTABLE))` (`src/nuclide.cpp`,

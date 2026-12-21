@@ -577,6 +577,7 @@ fn delta_flight<Q, O>(
     state: &mut Q::State,
     seed: &mut u64,
     urr_seed: u64,
+    xs: &mut crate::material::material::NuclideXsCache,
     observe: &mut O,
 ) -> Option<(Position, usize, Direction)>
 where
@@ -604,6 +605,7 @@ where
         SiteTotal::UrrBand(urr_seed),
         max_virtual,
         seed,
+        xs,
         &mut *observe,
     ) {
         FlightEnd::Collision {
@@ -1212,6 +1214,8 @@ where
 {
     // OpenMC's `data::energy_max[neutron]` (GitHub #463 item 2).
     let e_cap_fission = library_energy_max_ev(nuclides);
+    // Per-history xs memo, as in `transport_csg` (pure: same doubles).
+    let mut xs_cache = crate::material::material::NuclideXsCache::default();
     // Safety cap on events per history — a purely-scattering reflective medium with
     // vanishing absorption could otherwise bounce forever (mirrors keff drivers).
     material_at.begin_history(state);
@@ -1254,6 +1258,7 @@ where
                 &mut *state,
                 seed,
                 urr_seed,
+                &mut xs_cache,
                 &mut *observe,
             ) else {
                 // A vacuum domain's escape is a leak; anything else is a lost
@@ -1283,7 +1288,7 @@ where
             // (2026-10-06): on multipole data with materials at 1200 K and the
             // run at 293.6 K that moved k by +1053 +/- 131 pcm (8.0 sigma).
             let temp = material.temperature_kelvin;
-            let ci = material.sample_nuclide_urr(e, seed, nuclides, urr_seed, &mut crate::material::material::NuclideXsCache::default());
+            let ci = material.sample_nuclide_urr(e, seed, nuclides, urr_seed, &mut xs_cache);
             let nuc_idx = material.components[ci].nuclide_idx;
             observe(TraceEvent::Collision {
                 r,
