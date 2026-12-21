@@ -37,6 +37,9 @@ mod digitiser_view;
 mod csv_preview;
 mod gfm_preview;
 mod home;
+// No Codegen project tab hosts this yet; it is used by the canvas tab (#2179).
+#[allow(dead_code)]
+mod codegen_buffer;
 mod kvim_editor;
 mod kvim_tab;
 mod literature_list;
