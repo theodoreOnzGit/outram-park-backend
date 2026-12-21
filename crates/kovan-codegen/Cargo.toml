@@ -28,6 +28,8 @@ maturity = 1
 
 [dependencies]
 kovan-common.workspace = true
+# The shared source edit history and transactions (gh:#2169).
+kovan-core.workspace = true
 # The Zotero schema generator (`zotero` module, GitHub #748) reads schema.json.
 serde.workspace = true
 serde_json.workspace = true

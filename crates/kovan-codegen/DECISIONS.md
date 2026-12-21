@@ -173,3 +173,32 @@ Recorded here rather than created, per instructions:
 4. **`uom` boundary.** Per the task these kernels are deliberately `uom`-free
    plain math. Confirm the eventual consumer wraps them at its own boundary
    rather than expecting `uom` signatures from codegen.
+
+## 2026-12-21: relation to the graphical codegen editor (gh:#2177, stage 9)
+
+**Status:** accepted: option 3, chosen by the project owner on 2026-12-21.
+Stage 2 may merge into `develop` on the same basis (gh:#2177).
+
+**Context.** ADR 01 to 04 (gh:#2168) describe an editor over live Rust
+source, with one shared buffer and undo history. This crate instead emits
+fixed, byte-identical template files for known numerical methods.
+
+**Options.**
+1. Replace the templates with the editor.
+2. Feed the editor: templates become scaffolds that the editor inserts.
+3. Stay separate: templates keep their own job and the editor is a new
+   layer.
+
+**Decision: option 3 (accepted 2026-12-21).** The
+template emitter stays as it is, because its guarantee (byte-identical output
+that the crate's own tests compile) is still useful. The editor's rules live
+in `src/project/` (layout, indices, concept-map reconciliation, drag-and-drop
+rules, Cargo, diagnostics, threading), which is pure and has no filesystem.
+A template can be inserted as a scaffold later, but nothing depends on that.
+
+**Consequences.**
+- Stages 2 to 8 do not change any template file or any existing public path.
+- The desktop adapter (disk, LSP, Mindmap, Cargo writes, egui canvas) is not
+  built. The `project` tests cover the rules only.
+- `kovan-core::source_transaction` (gh:#2169) is the shared edit history the
+  adapter will use. It does not depend on this crate.

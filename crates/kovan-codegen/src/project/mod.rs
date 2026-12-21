@@ -1,0 +1,16 @@
+//! Graphical codegen project rules (KOVAN codegen, gh:#2168).
+//!
+//! Each submodule is pure: it plans, renders or checks, and an adapter does
+//! the filesystem, Cargo, LSP and Mindmap work. Stages are the ones in the
+//! issue tracker: layout (#2170), indices (#2171), concept map (#2172),
+//! drag-and-drop rules (#2173), Cargo (#2174), diagnostics (#2175) and
+//! threading (#2176).
+
+pub mod adapter;
+pub mod cargo_manifest;
+pub mod concept_map;
+pub mod diagnostics;
+pub mod drag_drop;
+pub mod indices;
+pub mod layout;
+pub mod threading;
