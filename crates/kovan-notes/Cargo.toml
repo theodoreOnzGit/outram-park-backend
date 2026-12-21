@@ -27,7 +27,7 @@ std = [
     "dep:kovan-discovery", "dep:gix", "dep:kovan-literature",
     "dep:kovan-semantics", "dep:zip", "dep:kovan-metrics",
     "dep:serde_json", "dep:dunce", "dep:directories", "dep:toml",
-    "dep:serde", "dep:sha2", "dep:docx-rs",
+    "dep:serde", "dep:sha2", "dep:docx-rs", "dep:html5ever",
 ]
 # Test-only behaviour for the tests of a crate that depends on this one
 # (kovan's): allow local file-path Git remotes for submodules and never read
@@ -49,6 +49,8 @@ kovan-semantics = { workspace = true, optional = true }
 zip = { workspace = true, optional = true }
 kovan-metrics = { workspace = true, optional = true }
 serde_json = { workspace = true, optional = true }
+# Web citations (#2158): one linear tokenizer pass over a page's HTML.
+html5ever = { workspace = true, optional = true }
 dunce = { workspace = true, optional = true }
 directories = { workspace = true, optional = true }
 toml = { workspace = true, optional = true }

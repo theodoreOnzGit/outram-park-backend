@@ -65,6 +65,8 @@ pub mod index;
 #[cfg(feature = "std")]
 pub mod ingest;
 #[cfg(feature = "std")]
+pub mod web_citation;
+#[cfg(feature = "std")]
 pub mod interop;
 #[cfg(feature = "std")]
 pub mod session;

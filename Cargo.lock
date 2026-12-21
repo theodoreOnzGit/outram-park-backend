@@ -6398,6 +6398,7 @@ dependencies = [
  "docx-rs",
  "dunce",
  "gix",
+ "html5ever",
  "kovan-common",
  "kovan-core",
  "kovan-discovery",

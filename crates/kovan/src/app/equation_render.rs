@@ -429,13 +429,41 @@ impl Typesetter {
 /// A paragraph's preview: its picture, or why there is none.
 type Shown = Result<(Rendered, Option<egui::TextureHandle>), String>;
 
-/// The live preview's state: rendered paragraphs by their text, and the
-/// worker typesetting the ones not rendered yet.
-#[derive(Default)]
+/// How long the body must rest before a paragraph's error is shown, so
+/// the half-typed states between keystrokes (an unclosed `$`, a `\frac{`)
+/// do not flash errors (maintainer, 2026-12-21: "the blinky effect is way
+/// too painful on the eyes").
+const ERROR_DELAY: std::time::Duration = std::time::Duration::from_millis(750);
+
+/// The live preview's state: rendered paragraphs by their text, the
+/// worker typesetting the ones not rendered yet, and what each paragraph
+/// last showed, so the page stays still while it re-typesets.
 pub(crate) struct EquationPreview {
     look: Option<Look>,
     cache: Vec<(String, Shown)>,
     job: Option<(Look, JoinHandle<Vec<(String, Result<Rendered, String>)>>)>,
+    /// The last good picture of each paragraph, by position: shown while
+    /// its new text typesets or fails to.
+    steady: Vec<Option<(egui::TextureHandle, egui::Vec2)>>,
+    /// The body last drawn, and when it changed.
+    last_body: String,
+    edited: Option<std::time::Instant>,
+    /// [`ERROR_DELAY`]; a test sets its own.
+    error_delay: std::time::Duration,
+}
+
+impl Default for EquationPreview {
+    fn default() -> Self {
+        Self {
+            look: None,
+            cache: Vec::new(),
+            job: None,
+            steady: Vec::new(),
+            last_body: String::new(),
+            edited: None,
+            error_delay: ERROR_DELAY,
+        }
+    }
 }
 
 impl EquationPreview {
@@ -526,8 +554,13 @@ impl EquationPreview {
         })
     }
 
-    /// Draw the preview of `body` in `ui`, one paragraph under another,
-    /// with each paragraph's error under its source.
+    /// Draw the preview of `body` in `ui`, one paragraph under another.
+    ///
+    /// Nothing blinks while the researcher types (2026-12-21): a paragraph
+    /// being typeset keeps its last picture (nothing, before its first),
+    /// never a placeholder; a paragraph that does not typeset keeps its
+    /// last picture too, with the error under it once the body has rested
+    /// [`ERROR_DELAY`] (with its source, when it has never typeset).
     ///
     /// GUI drawing code, exempt from the reaching-test rule; what it shows
     /// is pinned by `craft_report`'s headless equation test.
@@ -542,30 +575,38 @@ impl EquationPreview {
             colour: [c.r(), c.g(), c.b()],
         };
         let paragraphs = self.update(body, look);
+        if body != self.last_body {
+            self.last_body = body.to_string();
+            self.edited = Some(std::time::Instant::now());
+        }
+        let rested = self.edited.map(|t| t.elapsed()).unwrap_or(self.error_delay);
+        let settled = rested >= self.error_delay;
+        self.steady.resize(paragraphs.len(), None);
         if paragraphs.is_empty() {
             ui.add(egui::Label::new(super::theme::supporting(
                 "Write LaTeX on the left: prose, $…$ for inline maths, $$…$$ for a displayed equation. A blank line starts a new paragraph.",
             )).wrap());
         }
-        for p in &paragraphs {
-            match self.shown(ui.ctx(), p) {
-                Some(Ok((tex, size))) => {
-                    ui.add(egui::Image::new((tex.id(), size)));
+        for (i, p) in paragraphs.iter().enumerate() {
+            let shown = self.shown(ui.ctx(), p);
+            if let Some(Ok((tex, size))) = &shown {
+                self.steady[i] = Some((tex.clone(), *size));
+            }
+            if let Some((tex, size)) = &self.steady[i] {
+                ui.add(egui::Image::new((tex.id(), *size)));
+            }
+            if let (Some(Err(e)), true) = (&shown, settled) {
+                if self.steady[i].is_none() {
+                    ui.add(egui::Label::new(super::theme::supporting(p.as_str())).wrap());
                 }
-                Some(Err(e)) => {
-                    egui::Frame::group(ui.style()).show(ui, |ui| {
-                        ui.add(egui::Label::new(super::theme::supporting(p.as_str())).wrap());
-                        ui.add(egui::Label::new(egui::RichText::new(e).color(ui.visuals().error_fg_color)).wrap());
-                    });
-                }
-                None => {
-                    ui.add(egui::Label::new(super::theme::metadata(format!("Typesetting… {}", p.lines().next().unwrap_or_default()))).wrap());
-                }
+                ui.add(egui::Label::new(super::theme::metadata(e.as_str()).color(ui.visuals().error_fg_color)).wrap());
             }
             ui.add_space(6.0);
         }
         if self.busy() {
             ui.ctx().request_repaint_after(std::time::Duration::from_millis(16));
+        } else if !settled {
+            ui.ctx().request_repaint_after(self.error_delay.saturating_sub(rested));
         }
     }
 }
@@ -648,6 +689,55 @@ mod tests {
         }
         assert!(set.render(r"$$\frac{1}{2", LOOK).is_err(), "an unclosed $$ is an error");
         assert!(set.render(r"$\nosuchcommand x$", LOOK).is_err());
+    }
+
+    /// Maintainer, 2026-12-21: no blinking. Drawn headless while a
+    /// paragraph re-typesets and while it is half-typed: its old picture
+    /// stays, no "Typesetting" text is ever drawn, and an error shows only
+    /// once the body has rested.
+    #[test]
+    fn the_preview_does_not_blink_while_typing() {
+        let ctx = egui::Context::default();
+        let mut p = EquationPreview::default();
+        let frame = |p: &mut EquationPreview, body: &str| -> (usize, Vec<String>) {
+            let out = ctx.run_ui(egui::RawInput::default(), |ui| {
+                p.ui(ui, body);
+            });
+            let mut texts = Vec::new();
+            let mut images = 0;
+            for c in &out.shapes {
+                match &c.shape {
+                    egui::Shape::Text(t) => texts.push(t.galley.job.text.clone()),
+                    egui::Shape::Rect(r) if r.fill_texture_id() != egui::TextureId::default() => images += 1,
+                    egui::Shape::Mesh(m) if m.texture_id != egui::TextureId::default() => images += 1,
+                    _ => {}
+                }
+            }
+            (images, texts)
+        };
+        let good = "$$a = b$$";
+        frame(&mut p, good);
+        for _ in 0..400 {
+            if !p.busy() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+            frame(&mut p, good);
+        }
+        let (images, _) = frame(&mut p, good);
+        assert_eq!(images, 1, "typeset");
+        p.error_delay = std::time::Duration::from_secs(3600);
+        let half = "$$a = \\frac{b$$";
+        for _ in 0..50 {
+            let (images, texts) = frame(&mut p, half);
+            assert_eq!(images, 1, "the old picture stays while it typesets or fails");
+            assert!(!texts.iter().any(|t| t.contains("Typesetting") || t.contains("missing argument")), "nothing flashes: {texts:?}");
+            std::thread::sleep(std::time::Duration::from_millis(2));
+        }
+        p.error_delay = std::time::Duration::ZERO;
+        let (images, texts) = frame(&mut p, half);
+        assert_eq!(images, 1);
+        assert!(texts.iter().any(|t| t == "missing argument: den"), "the error once rested: {texts:?}");
     }
 
     /// The preview typesets on its worker, keeps a picture per paragraph,
