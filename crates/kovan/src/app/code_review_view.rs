@@ -392,7 +392,9 @@ impl CodeReviewView {
         match ks {
             Ok(ks) => {
                 self.dialog = Some(
-                    StampFlow::new(root, ks, purpose, target).with_session(self.key_session.clone()),
+                    StampFlow::new(root, ks, purpose, target)
+                        .with_session(self.key_session.clone())
+                        .with_context(self.context.0.clone()),
                 );
                 self.pending = Some(req);
             }
@@ -1737,9 +1739,15 @@ mod tests {
     /// Pass: it reaches the wizard; the whole-workspace evaluation the
     /// refresh kept is the one still kept afterwards (`Arc::ptr_eq`: the
     /// check reused it instead of evaluating again); no frame took a
-    /// second (frames only poll; the work is on the worker).
+    /// second (frames only poll; the work is on the worker). The view, its
+    /// refresher and the dialog share a context of the test's own
+    /// (GitHub #2155), as the app's share the process's.
     ///
     /// Result (2026-12-06): passes; the slowest frame is a few ms.
+    /// **CORRECTED 2026-12-21 (#2155):** with the shared context it failed
+    /// in the full parallel kovan suite (1 of 701) and passed alone: other
+    /// tests' roots evicted its kept evaluation. With its own context it
+    /// passes in the full suite.
     #[test]
     fn the_stamp_dialog_reuses_the_refreshs_evaluation_headless() {
         use crate::stamping::flow::Step;
@@ -1748,6 +1756,11 @@ mod tests {
         use kovan_common::review::signing::session::SessionClock;
 
         let r = Repo::new();
+        // Its own caches (GitHub #2155): the shared context keeps four
+        // roots and clears them all for a fifth, so in the parallel suite
+        // other tests' roots evicted this one's kept evaluation between the
+        // refresh and the check.
+        let context = crate::stamping::KovanContext::new();
         let store = tempfile::tempdir().unwrap();
         founder_key(&r, store.path());
         let mut v = CodeReviewView {
@@ -1757,14 +1770,15 @@ mod tests {
                 kovan_web::data::DataSource::Dir { data: r.path().to_path_buf(), workspace: r.path().to_path_buf() },
             )),
             checked: true,
+            context: AppContext(context.clone()),
             keystore: Some(Keystore::at(store.path())),
-            refresher: Refresher::new(SessionClock::manual(), std::time::Duration::from_secs(1), RefreshRunner::StampStates),
+            refresher: Refresher::new(SessionClock::manual(), std::time::Duration::from_secs(1), RefreshRunner::StampStatesIn(context.clone())),
             ..CodeReviewView::default()
         };
         v.load_states();
         let first = v.refresher.settle().expect("the first states");
         v.set_stamps(first);
-        let kept = match crate::stamping::load_workspace(r.path()) {
+        let kept = match crate::stamping::load_workspace_in(&context, r.path()) {
             Ok(ws) => crate::stamping::evaluate_loaded_shared(r.path(), &ws),
             Err(e) => panic!("the fixture loads: {e}"),
         };
@@ -1780,7 +1794,7 @@ mod tests {
         let (_, slowest) = frames_until_prepared(&mut v, &ctx, std::time::Duration::from_secs(120));
         let d = v.dialog.as_ref().unwrap();
         assert_eq!(d.step, Step::Wizard, "{:?}", d.error);
-        let still = match crate::stamping::load_workspace(r.path()) {
+        let still = match crate::stamping::load_workspace_in(&context, r.path()) {
             Ok(ws) => crate::stamping::evaluate_loaded_shared(r.path(), &ws),
             Err(e) => panic!("the fixture loads: {e}"),
         };
