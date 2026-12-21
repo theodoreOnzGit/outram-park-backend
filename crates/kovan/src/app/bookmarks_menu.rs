@@ -32,7 +32,7 @@ use crate::node_id::NodeId;
 
 /// Every view, for the round-trip test of [`view_key`].
 #[cfg(test)]
-const VIEWS: [View; 14] = [
+const VIEWS: [View; 15] = [
     View::Home,
     View::Wiki,
     View::Digitiser,
@@ -45,6 +45,7 @@ const VIEWS: [View; 14] = [
     View::AdvancedGit,
     View::CodeMap,
     View::CodeReview,
+    View::Codegen,
     View::CraftReport,
     View::PeerReview,
 ];
@@ -65,6 +66,7 @@ pub(super) fn view_key(view: View) -> &'static str {
         View::AdvancedGit => "advanced_git",
         View::CodeMap => "code_map",
         View::CodeReview => "code_review",
+        View::Codegen => "codegen",
         View::CraftReport => "craft_report",
         View::PeerReview => "peer_review",
     }
@@ -86,6 +88,7 @@ pub(super) fn view_from_key(key: &str) -> Option<View> {
         "advanced_git" => View::AdvancedGit,
         "code_map" => View::CodeMap,
         "code_review" => View::CodeReview,
+        "codegen" => View::Codegen,
         "craft_report" => View::CraftReport,
         "peer_review" => View::PeerReview,
         _ => return None,

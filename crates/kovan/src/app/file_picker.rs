@@ -43,6 +43,8 @@ pub(super) enum FileDialogTarget {
     StandardCorpusFolder,
     /// Picked directory is the workspace the Code Map view draws (#734).
     CodeMapWorkspace,
+    /// Picked directory is the crate the Codegen tab opens (gh:#2179).
+    CodegenCrate,
     /// Picked file is a `code_map.json` for the Code Map view (#734).
     CodeMapJson,
     /// Picked path is where the Code Review view's "Signing key" window
@@ -71,7 +73,7 @@ impl FileDialogTarget {
     /// Every target, for the tests that check each one against the
     /// dialog's registered filters (#2136).
     #[cfg(test)]
-    const ALL: [FileDialogTarget; 20] = [
+    const ALL: [FileDialogTarget; 21] = [
         Self::Image,
         Self::Pdf,
         Self::JsonExport,
@@ -83,6 +85,7 @@ impl FileDialogTarget {
         Self::SetupFolder,
         Self::StandardCorpusFolder,
         Self::CodeMapWorkspace,
+        Self::CodegenCrate,
         Self::CodeMapJson,
         Self::KeyExport,
         Self::KeyImport,
@@ -104,6 +107,7 @@ impl FileDialogTarget {
                 | Self::SetupFolder
                 | Self::StandardCorpusFolder
                 | Self::CodeMapWorkspace
+                | Self::CodegenCrate
                 | Self::PeerReviewFolder
         )
     }
@@ -139,6 +143,7 @@ impl FileDialogTarget {
             | Self::SetupFolder
             | Self::StandardCorpusFolder
             | Self::CodeMapWorkspace
+            | Self::CodegenCrate
             | Self::KvimFile
             | Self::ReviewerDocument
             | Self::PeerReviewFolder => None,

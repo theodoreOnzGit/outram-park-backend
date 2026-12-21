@@ -62,6 +62,7 @@ impl AppLocation {
             View::PeerReview => "Peer Review",
             View::CodeMap => "Code Map",
             View::CodeReview => "Code Review",
+            View::Codegen => "Codegen",
             View::AdvancedGit => "Repository management",
             View::Digitiser => "Digitiser",
             View::PdfReader => "PDF Reader",

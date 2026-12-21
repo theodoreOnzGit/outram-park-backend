@@ -37,12 +37,9 @@ mod digitiser_view;
 mod csv_preview;
 mod gfm_preview;
 mod home;
-// No Codegen project tab hosts this yet; it is used by the canvas tab (#2179).
-#[allow(dead_code)]
 mod codegen_buffer;
-// Hosted by the Codegen tab in #2179 slice 2.
-#[allow(dead_code)]
 mod codegen_canvas;
+mod codegen_view;
 mod kvim_editor;
 mod kvim_tab;
 mod literature_list;
@@ -164,6 +161,10 @@ enum View {
     /// The Code Review UI (`kovan-web`'s) over the Code Map view's
     /// workspace (GitHub #820); see [`code_review_view`].
     CodeReview,
+    /// The Codegen tab (gh:#2179): a crate's functions as blocks beside
+    /// their source in Kvim, one shared session (#2184); see
+    /// [`codegen_view`]. Under the Code Map tab.
+    Codegen,
     /// The Craft Report page (#2103): ~~the report-writing stages, each
     /// "coming soon" until it is built, and the Bibliography~~ (CORRECTED
     /// 2026-12-16: the stages are built) the All Reports homepage and the
@@ -397,6 +398,10 @@ pub struct DigitiseApp {
     /// The Code Map view (#734).
     code_map: code_map_view::CodeMapView,
     code_review: code_review_view::CodeReviewView,
+    /// The Codegen tab (gh:#2179).
+    codegen: codegen_view::CodegenView,
+    /// The view drawn last frame, for the Codegen leave gate.
+    last_drawn_view: View,
     advanced_git: AdvancedGitState,
     /// The paper currently in focus, if any — GitHub issue #35's
     /// "unify root and active-paper context" comment (op-sr4n). Set only by
@@ -596,6 +601,8 @@ impl Default for DigitiseApp {
             mindmap: MindmapState::default(),
             code_map: code_map_view::CodeMapView::default(),
             code_review: code_review_view::CodeReviewView::default(),
+            codegen: codegen_view::CodegenView::default(),
+            last_drawn_view: View::default(),
             advanced_git: AdvancedGitState::default(),
             active_paper: None,
             pending_artifact: None,
@@ -1476,6 +1483,24 @@ impl DigitiseApp {
                 }
             }
             if self.group == tab_groups::Group::CodeMap
+                && self.view != View::Codegen
+                && ui
+                    .button("Open Codegen")
+                    .on_hover_text("Edit a crate's functions as blocks beside their source")
+                    .clicked()
+            {
+                self.view = View::Codegen;
+            }
+            if self.group == tab_groups::Group::CodeMap
+                && self.view == View::Codegen
+                && ui
+                    .button("Back to map")
+                    .on_hover_text("Return to the Code Map (refused while Codegen has unsaved changes)")
+                    .clicked()
+            {
+                self.view = View::CodeMap;
+            }
+            if self.group == tab_groups::Group::CodeMap
                 && ui
                     .button("Go to Code Review")
                     .on_hover_text("Open the Code Review of this workspace")
@@ -1572,6 +1597,7 @@ impl DigitiseApp {
             FileDialogTarget::CodeMapWorkspace => {
                 self.code_map.load_workspace(std::path::PathBuf::from(path))
             }
+            FileDialogTarget::CodegenCrate => self.codegen.open_crate(std::path::PathBuf::from(path)),
             FileDialogTarget::CodeMapJson => self.code_map.load_json(std::path::PathBuf::from(path)),
             FileDialogTarget::KeyExport => self.code_review.key_picked(true, std::path::PathBuf::from(path)),
             FileDialogTarget::KeyImport => self.code_review.key_picked(false, std::path::PathBuf::from(path)),
@@ -2082,6 +2108,15 @@ impl eframe::App for DigitiseApp {
             self.reader_in_table_mode = want_table_mode;
         }
 
+        // Leaving Codegen with unsaved changes is refused (BUGIS rule 6,
+        // #2184): stay, and say Save or Discard.
+        if self.last_drawn_view == View::Codegen && self.view != View::Codegen && self.codegen.has_unsaved() {
+            self.view = View::Codegen;
+            self.group = tab_groups::Group::CodeMap;
+            self.codegen.leave_refused = true;
+        }
+        self.last_drawn_view = self.view;
+
         match self.view {
             View::Home => {
                 egui::CentralPanel::default().show(ui, |ui| {
@@ -2285,6 +2320,14 @@ impl eframe::App for DigitiseApp {
                 // data now, in the background, so it loads by itself.
                 if let Some(dir) = self.code_map.take_index_finished() {
                     self.code_review.index_finished(&dir);
+                }
+            }
+            View::Codegen => {
+                let mut request = None;
+                egui::CentralPanel::default().show(ui, |ui| request = self.codegen.ui(ui));
+                match request {
+                    Some(codegen_view::CodegenRequest::ChooseCrate) => self.open_picker(FileDialogTarget::CodegenCrate),
+                    None => {}
                 }
             }
             View::CodeReview => {

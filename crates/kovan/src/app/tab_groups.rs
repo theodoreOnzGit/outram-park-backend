@@ -118,6 +118,9 @@ impl Group {
             || self.sub_tabs().iter().any(|(v, _)| *v == view)
             // The form between cropping a figure and digitising it.
             || (self == Group::ReadLiterature && view == View::PlotSetup)
+            // Reached from the Code Map's "Open Codegen" button, not a
+            // sub-tab: the #2103 layout is kept (gh:#2179).
+            || (self == Group::CodeMap && view == View::Codegen)
             // The deprecated Wiki: no tab, but a page open on it belongs here.
             || (self == Group::ConsolidateKnowledge && view == View::Wiki)
     }
@@ -216,7 +219,7 @@ mod tests {
         assert_eq!(last.on_click(Group::ConsolidateKnowledge, Group::CodeMap), View::CodeMap);
     }
 
-    const EVERY_VIEW: [View; 14] = [
+    const EVERY_VIEW: [View; 15] = [
         View::Home,
         View::Wiki,
         View::Digitiser,
@@ -229,6 +232,7 @@ mod tests {
         View::AdvancedGit,
         View::CodeMap,
         View::CodeReview,
+        View::Codegen,
         View::CraftReport,
         View::PeerReview,
     ];
