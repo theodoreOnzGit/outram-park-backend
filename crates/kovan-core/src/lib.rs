@@ -53,6 +53,7 @@ pub mod entity;
 pub mod interop;
 pub mod library;
 pub mod research;
+pub mod source_transaction;
 pub mod workspace;
 pub mod node_id;
 
