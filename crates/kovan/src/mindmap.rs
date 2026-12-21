@@ -910,6 +910,9 @@ enum LinkTarget {
     },
     /// Open a standalone equation in the editor (2026-12-21).
     Equation(String),
+    /// A code item of the implementation map (gh:#2178), by Rust path.
+    /// No code view is wired yet, so following it does nothing.
+    Code(String),
 }
 
 /// The user's links, cached like [`BibCache`]: both files are re-read only
@@ -1035,6 +1038,8 @@ impl LinkCache {
                     equation: Some(other.path.clone()),
                 }),
                 crate::node_id::EntryKind::Concept => {}
+                // Code items are not artifacts (gh:#2178).
+                crate::node_id::EntryKind::Code => {}
             }
         }
         out
@@ -1070,6 +1075,10 @@ fn link_target(node: &crate::node_id::NodeId) -> LinkTarget {
             None => LinkTarget::Paper(node.path.clone()),
         },
         crate::node_id::EntryKind::Equation => LinkTarget::Equation(node.path.clone()),
+        crate::node_id::EntryKind::Code => LinkTarget::Code(match node.rust_path() {
+            Some(p) => p,
+            None => node.path.clone(),
+        }),
     }
 }
 
@@ -1086,6 +1095,8 @@ fn follow_action(target: &LinkTarget) -> Option<MindmapAction> {
             artifact: artifact.clone(),
         }),
         LinkTarget::Equation(slug) => Some(MindmapAction::OpenEquation(slug.clone())),
+        // No code view yet (gh:#2178): following a code link does nothing.
+        LinkTarget::Code(_) => None,
     }
 }
 

@@ -399,6 +399,8 @@ fn page_of(lib: &OpenedLibrary, node: &NodeId) -> Option<(Selected, String)> {
         EntryKind::Literature => lib.paper(&node.path).map(|p| (Selected::Paper(p.citekey.clone()), p.citekey.clone())),
         // Standalone equations (2026-12-21) have no page in the browser yet.
         EntryKind::Equation => None,
+        // Code items (gh:#2178) live in the implementation map, not the browser.
+        EntryKind::Code => None,
     }
 }
 

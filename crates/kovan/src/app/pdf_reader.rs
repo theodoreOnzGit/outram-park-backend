@@ -1124,6 +1124,8 @@ pub(super) fn connection_go_to(other: &str) -> Option<ConnectionGoTo> {
                 None => ConnectionGoTo::Paper(id.path),
             }),
             crate::node_id::EntryKind::Equation => Some(ConnectionGoTo::Equation(id.path)),
+            // No code view in the reader yet (gh:#2178).
+            crate::node_id::EntryKind::Code => None,
         },
         Err(_) => None,
     }

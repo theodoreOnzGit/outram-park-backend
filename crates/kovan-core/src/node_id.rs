@@ -70,6 +70,13 @@ pub enum EntryKind {
     /// (`library:equation/<slug>`; the graph form `equation:<slug>`).
     /// Added 2026-12-21, additive: no earlier id has this kind.
     Equation,
+    /// A code item of the implementation map (KOVAN codegen, gh:#2178): a
+    /// function, struct or enum, by its module path with `/` for `::` and
+    /// the leading `crate` dropped (`library:code/kinetics/decay`); a
+    /// method is `Owner.method` (`library:code/mesh/Mesh.cells`). See
+    /// [`NodeId::code`] and [`NodeId::rust_path`]. Added 2026-12-21,
+    /// additive and maintainer-approved: no earlier id has this kind.
+    Code,
 }
 
 impl EntryKind {
@@ -78,6 +85,7 @@ impl EntryKind {
             Self::Concept => "concept",
             Self::Literature => "literature",
             Self::Equation => "equation",
+            Self::Code => "code",
         }
     }
 
@@ -86,6 +94,7 @@ impl EntryKind {
             "concept" => Some(Self::Concept),
             "literature" => Some(Self::Literature),
             "equation" => Some(Self::Equation),
+            "code" => Some(Self::Code),
             _ => None,
         }
     }
@@ -193,6 +202,32 @@ impl NodeId {
             path: slug.to_string(),
             artifact: None,
         }
+    }
+
+    /// A code item in the library, from its Rust path (`crate::kinetics::decay`,
+    /// or `crate::mesh::Mesh.cells` for a method). `None` when the path does
+    /// not start with `crate::` or a segment is empty.
+    pub fn code(rust_path: &str) -> Option<Self> {
+        let rest = rust_path.strip_prefix("crate::")?;
+        let path = rest.split("::").collect::<alloc::vec::Vec<&str>>().join("/");
+        if !valid_path(&path) {
+            return None;
+        }
+        Some(Self {
+            namespace: Namespace::Library,
+            kind: EntryKind::Code,
+            path,
+            artifact: None,
+        })
+    }
+
+    /// The Rust path of a code node (`crate::kinetics::decay`); `None` for
+    /// any other kind.
+    pub fn rust_path(&self) -> Option<String> {
+        if self.kind != EntryKind::Code {
+            return None;
+        }
+        Some(alloc::format!("crate::{}", self.path.replace('/', "::")))
     }
 
     /// Parse and validate the string form (see the module doc).
@@ -383,5 +418,30 @@ mod tests {
             NodeId::concept(Namespace::Corpus, "nuclear-engineering").parent_concept(),
             None
         );
+    }
+
+    #[test]
+    fn code_ids_round_trip_and_old_ids_still_parse() {
+        // Old data: every kind written before `code` existed parses unchanged.
+        for old in ["library:concept/htgrs/fuel", "corpus:concept/nuclear-engineering", "library:literature/wang2018#fig-2", "library:equation/heat-flux"] {
+            match NodeId::parse(old) {
+                Ok(id) => assert_eq!(id.to_string(), old),
+                Err(e) => panic!("old id {old} no longer parses: {e:?}"),
+            }
+            assert!(NodeId::parse(old).map(|id| id.rust_path()).ok().flatten().is_none());
+        }
+        let id = match NodeId::code("crate::mesh::Mesh.cells") {
+            Some(id) => id,
+            None => panic!("valid code path refused"),
+        };
+        assert_eq!(id.to_string(), "library:code/mesh/Mesh.cells");
+        match NodeId::parse("library:code/mesh/Mesh.cells") {
+            Ok(back) => assert_eq!(back, id),
+            Err(e) => panic!("code id did not parse: {e:?}"),
+        }
+        assert_eq!(id.rust_path().as_deref(), Some("crate::mesh::Mesh.cells"));
+        assert!(NodeId::code("kinetics::decay").is_none(), "needs crate::");
+        assert!(NodeId::code("crate::a::::b").is_none(), "empty segment");
+        assert!(NodeId::parse("library:code/x#y").is_err(), "no artifact on code");
     }
 }
