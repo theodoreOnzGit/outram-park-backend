@@ -143,6 +143,55 @@ pub fn generate_prelude(
     }
 }
 
+/// Generate a prelude with children on disk (gh:#2180): `src/prelude/mod.rs`
+/// plus one `src/prelude/<child>.rs` each, as one persisted transaction.
+/// With no children this is [`generate_prelude`]. Returns files edited.
+pub fn generate_prelude_tree(
+    root: &Path,
+    entries: &[super::prelude::PreludeEntry],
+    children: &[super::prelude_plan::PreludeChild],
+    owners: &[super::prelude_plan::OwnerFile],
+) -> Result<usize, GenerateTreeError> {
+    if children.is_empty() {
+        return match generate_prelude(root, false, entries, owners) {
+            Ok(n) => Ok(n),
+            Err(e) => Err(GenerateTreeError::Generate(e)),
+        };
+    }
+    match sync_prelude_shape(&root.join("src"), true) {
+        Ok(_) => {}
+        Err(e) => return Err(GenerateTreeError::Generate(GenerateError::Shape(e))),
+    }
+    let mut set = kovan_core::source_transaction::SourceSet::new();
+    let mut paths: Vec<String> = owners.iter().map(|o| o.file.clone()).collect();
+    paths.push("src/prelude/mod.rs".to_string());
+    for c in children {
+        paths.push(format!("src/prelude/{}.rs", c.name));
+    }
+    for path in &paths {
+        match fs::read_to_string(root.join(path)) {
+            Ok(text) => set.insert(path, &text),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+            Err(e) => return Err(GenerateTreeError::Generate(GenerateError::Read { path: path.clone(), message: e.to_string() })),
+        }
+    }
+    let tx = match super::prelude_plan::plan_prelude_tree(&set, entries, children, owners) {
+        Ok(tx) => tx,
+        Err(e) => return Err(GenerateTreeError::Tree(e)),
+    };
+    match super::adapter::persist(root, &tx) {
+        Ok(()) => Ok(tx.edits.len()),
+        Err(e) => Err(GenerateTreeError::Generate(GenerateError::Persist(e))),
+    }
+}
+
+/// Why [`generate_prelude_tree`] wrote nothing.
+#[derive(Debug)]
+pub enum GenerateTreeError {
+    Generate(GenerateError),
+    Tree(super::prelude_plan::TreeError),
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -316,5 +365,39 @@ mod tests {
         }
         assert!(!src.join("prelude.rs").exists());
         assert_eq!(read(&src.join("prelude/mod.rs")), "// Generated: public prelude. Re-exports only.\npub use crate::kinetics::decay;\n");
+    }
+
+    #[test]
+    fn children_on_disk_are_written_and_stable() {
+        let src = src_dir("tree");
+        let root = match src.parent() {
+            Some(_) => src.clone(),
+            None => panic!("no dir"),
+        };
+        match fs::create_dir_all(root.join("src")) {
+            Ok(()) => {}
+            Err(e) => panic!("{e}"),
+        }
+        match fs::write(root.join("src/kinetics.rs"), "pub(crate) fn decay() {}\n") {
+            Ok(()) => {}
+            Err(e) => panic!("{e}"),
+        }
+        let owners = [super::super::prelude_plan::OwnerFile { owner_path: "crate::kinetics".to_string(), file: "src/kinetics.rs".to_string() }];
+        let children = [super::super::prelude_plan::PreludeChild {
+            name: "physics".to_string(),
+            entries: vec![super::super::prelude::PreludeEntry { name: "decay".to_string(), owner_path: "crate::kinetics".to_string(), kind: super::super::prelude::EntryKind::FreeItem }],
+        }];
+        match generate_prelude_tree(&root, &[], &children, &owners) {
+            Ok(n) => assert_eq!(n, 3),
+            Err(e) => panic!("{e:?}"),
+        }
+        assert_eq!(read(&root.join("src/prelude/physics.rs")), "// Generated: public prelude. Re-exports only.\npub use crate::kinetics::decay;\n");
+        assert!(read(&root.join("src/prelude/mod.rs")).ends_with("pub mod physics;\n"));
+        assert!(!root.join("src/prelude.rs").exists());
+        match generate_prelude_tree(&root, &[], &children, &owners) {
+            Ok(n) => assert_eq!(n, 0),
+            Err(e) => panic!("{e:?}"),
+        }
+        let _ = fs::remove_dir_all(&root);
     }
 }

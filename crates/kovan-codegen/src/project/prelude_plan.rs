@@ -111,6 +111,103 @@ pub fn plan_prelude(
     Ok(Transaction::new("Generate prelude", edits))
 }
 
+/// A child of the prelude, e.g. `prelude/physics.rs` (gh:#2180).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PreludeChild {
+    /// The module name: a Rust identifier such as `physics`.
+    pub name: String,
+    pub entries: Vec<PreludeEntry>,
+}
+
+/// Why a child could not be planned.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum TreeError {
+    Plan(PlanError),
+    /// A child name that is not a plain identifier, or `mod`.
+    BadChildName { name: String },
+    DuplicateChild { name: String },
+}
+
+fn is_ident(name: &str) -> bool {
+    let mut chars = name.chars();
+    match chars.next() {
+        Some(c) if c.is_ascii_lowercase() || c == '_' => chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_') && name != "mod" && name != "_",
+        _ => false,
+    }
+}
+
+/// Plan the folder prelude: `src/prelude/mod.rs` re-exports `root` and
+/// declares each child, and each `src/prelude/<child>.rs` re-exports its own
+/// entries. Names collide only within one file. One transaction; a
+/// repeated run plans no edits.
+pub fn plan_prelude_tree(
+    set: &SourceSet,
+    root: &[PreludeEntry],
+    children: &[PreludeChild],
+    owners: &[OwnerFile],
+) -> Result<Transaction, TreeError> {
+    let mut names: Vec<&str> = Vec::new();
+    for child in children {
+        if !is_ident(&child.name) {
+            return Err(TreeError::BadChildName { name: child.name.clone() });
+        }
+        if names.contains(&child.name.as_str()) {
+            return Err(TreeError::DuplicateChild { name: child.name.clone() });
+        }
+        names.push(&child.name);
+    }
+    names.sort_unstable();
+    // Plan each file in turn on a working copy, so promotions accumulate.
+    let mut work = set.clone();
+    let mut groups: Vec<(String, &[PreludeEntry])> = vec![("src/prelude/mod.rs".to_string(), root)];
+    for child in children {
+        groups.push((format!("src/prelude/{}.rs", child.name), &child.entries));
+    }
+    for (file, entries) in &groups {
+        let tx = match plan_prelude(&work, file, entries, owners) {
+            Ok(tx) => tx,
+            Err(e) => return Err(TreeError::Plan(e)),
+        };
+        for edit in &tx.edits {
+            if let Some(after) = &edit.after {
+                work.insert(&edit.path, after);
+            }
+        }
+    }
+    // The child declarations follow the root's re-exports.
+    let mut root_text = match work.read("src/prelude/mod.rs") {
+        Some(t) => t.to_string(),
+        None => String::new(),
+    };
+    if !names.is_empty() {
+        root_text.push('\n');
+        for n in &names {
+            root_text.push_str(&format!("pub mod {n};\n"));
+        }
+    }
+    work.insert("src/prelude/mod.rs", &root_text);
+    // Diff the working copy against the original, in a stable order.
+    let mut paths: Vec<String> = owners.iter().map(|o| o.file.clone()).collect();
+    paths.dedup();
+    for (file, _) in &groups {
+        paths.push(file.clone());
+    }
+    let mut edits = Vec::new();
+    let mut seen: Vec<&str> = Vec::new();
+    for p in &paths {
+        if seen.contains(&p.as_str()) {
+            continue;
+        }
+        seen.push(p);
+        let before = set.read(p);
+        let after = work.read(p);
+        if before != after {
+            edits.push(FileEdit::new(p, before, after));
+        }
+    }
+    Ok(Transaction::new("Generate prelude", edits))
+}
+
 #[cfg(test)]
 mod tests {
     use super::super::prelude::EntryKind;
@@ -200,5 +297,38 @@ mod tests {
             Err(PlanError::Render(PreludeError::Collision { name })) => assert_eq!(name, "a"),
             other => panic!("expected Collision, got {other:?}"),
         }
+    }
+
+    #[test]
+    fn children_are_generated_as_their_own_files_and_declared() {
+        let mut set = SourceSet::new();
+        set.insert("src/kinetics.rs", "pub(crate) fn decay() {}\n");
+        set.insert("src/solve.rs", "pub(crate) fn newton() {}\npub(crate) fn decay() {}\n");
+        let owners = [owner("crate::kinetics", "src/kinetics.rs"), owner("crate::solve", "src/solve.rs")];
+        let children = [
+            PreludeChild { name: "physics".to_string(), entries: vec![entry("decay", "crate::kinetics")] },
+            PreludeChild { name: "numerics".to_string(), entries: vec![entry("newton", "crate::solve"), entry("decay", "crate::solve")] },
+        ];
+        let tx = match plan_prelude_tree(&set, &[], &children, &owners) {
+            Ok(tx) => tx,
+            Err(e) => panic!("{e:?}"),
+        };
+        let mut done = set.clone();
+        for e in &tx.edits {
+            if let Some(a) = &e.after {
+                done.insert(&e.path, a);
+            }
+        }
+        assert_eq!(done.read("src/prelude/mod.rs"), Some("// Generated: public prelude. Re-exports only.\n\npub mod numerics;\npub mod physics;\n"));
+        assert_eq!(done.read("src/prelude/physics.rs"), Some("// Generated: public prelude. Re-exports only.\npub use crate::kinetics::decay;\n"));
+        assert_eq!(done.read("src/prelude/numerics.rs"), Some("// Generated: public prelude. Re-exports only.\npub use crate::solve::decay;\npub use crate::solve::newton;\n"));
+        assert_eq!(done.read("src/solve.rs"), Some("pub fn newton() {}\npub fn decay() {}\n"));
+        // Stable: a second run on the output plans nothing.
+        match plan_prelude_tree(&done, &[], &children, &owners) {
+            Ok(tx) => assert!(tx.edits.is_empty(), "{:?}", tx.edits),
+            Err(e) => panic!("{e:?}"),
+        }
+        let bad = [PreludeChild { name: "Phys-ics".to_string(), entries: vec![] }];
+        assert_eq!(plan_prelude_tree(&set, &[], &bad, &owners), Err(TreeError::BadChildName { name: "Phys-ics".to_string() }));
     }
 }
