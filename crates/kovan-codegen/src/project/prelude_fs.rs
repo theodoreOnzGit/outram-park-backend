@@ -89,6 +89,60 @@ pub fn sync_prelude_shape(src: &Path, has_children: bool) -> Result<PreludeFiles
     Ok(PreludeFiles::SingleFile)
 }
 
+/// Why on-disk prelude generation failed. Shape changes made before the
+/// failure stay (they are byte-preserving renames); no source edit is written.
+#[derive(Debug)]
+pub enum GenerateError {
+    Shape(PreludeFsError),
+    Read { path: String, message: String },
+    Plan(super::prelude_plan::PlanError),
+    Persist(super::adapter::PersistError),
+}
+
+/// Generate the prelude of the crate at `root` on disk (gh:#2180): bring the
+/// prelude to the shape `has_children` needs, then promote the owner items
+/// and write the re-exports as one persisted transaction. Owner files are
+/// crate-relative (`src/kinetics.rs`). Returns the number of files edited;
+/// zero on a repeated run.
+pub fn generate_prelude(
+    root: &Path,
+    has_children: bool,
+    entries: &[super::prelude::PreludeEntry],
+    owners: &[super::prelude_plan::OwnerFile],
+) -> Result<usize, GenerateError> {
+    let shape = match sync_prelude_shape(&root.join("src"), has_children) {
+        Ok(shape) => shape,
+        Err(e) => return Err(GenerateError::Shape(e)),
+    };
+    let prelude_file = match shape {
+        PreludeFiles::SingleFile => "src/prelude.rs",
+        PreludeFiles::Folder => "src/prelude/mod.rs",
+    };
+    let mut set = kovan_core::source_transaction::SourceSet::new();
+    let mut paths: Vec<&str> = owners.iter().map(|o| o.file.as_str()).collect();
+    paths.push(prelude_file);
+    for path in paths {
+        match fs::read_to_string(root.join(path)) {
+            Ok(text) => set.insert(path, &text),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+            Err(e) => {
+                return Err(GenerateError::Read {
+                    path: path.to_string(),
+                    message: e.to_string(),
+                })
+            }
+        }
+    }
+    let tx = match super::prelude_plan::plan_prelude(&set, prelude_file, entries, owners) {
+        Ok(tx) => tx,
+        Err(e) => return Err(GenerateError::Plan(e)),
+    };
+    match super::adapter::persist(root, &tx) {
+        Ok(()) => Ok(tx.edits.len()),
+        Err(e) => Err(GenerateError::Persist(e)),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -227,5 +281,40 @@ mod tests {
         ));
         assert_eq!(read(&src.join("prelude/mod.rs")), "keep\n");
         assert_eq!(read(&src.join("prelude.rs")), "also here\n");
+    }
+
+    #[test]
+    fn generation_on_disk_promotes_writes_and_is_stable() {
+        use super::super::prelude::{EntryKind, PreludeEntry};
+        use super::super::prelude_plan::OwnerFile;
+        let root = src_dir("generate").join("crate");
+        let src = root.join("src");
+        match fs::create_dir_all(&src) {
+            Ok(()) => {}
+            Err(e) => panic!("cannot create src: {e}"),
+        }
+        match fs::write(src.join("kinetics.rs"), "pub(crate) fn decay() {}\n") {
+            Ok(()) => {}
+            Err(e) => panic!("cannot write fixture: {e}"),
+        }
+        let entries = [PreludeEntry { name: "decay".to_string(), owner_path: "crate::kinetics".to_string(), kind: EntryKind::FreeItem }];
+        let owners = [OwnerFile { owner_path: "crate::kinetics".to_string(), file: "src/kinetics.rs".to_string() }];
+        match generate_prelude(&root, false, &entries, &owners) {
+            Ok(n) => assert_eq!(n, 2),
+            Err(e) => panic!("generation failed: {e:?}"),
+        }
+        assert_eq!(read(&src.join("kinetics.rs")), "pub fn decay() {}\n");
+        assert_eq!(read(&src.join("prelude.rs")), "// Generated: public prelude. Re-exports only.\npub use crate::kinetics::decay;\n");
+        match generate_prelude(&root, false, &entries, &owners) {
+            Ok(n) => assert_eq!(n, 0, "a repeated run must edit nothing"),
+            Err(e) => panic!("second generation failed: {e:?}"),
+        }
+        // Gaining children moves the generated prelude into the folder, bytes kept.
+        match generate_prelude(&root, true, &entries, &owners) {
+            Ok(n) => assert_eq!(n, 0),
+            Err(e) => panic!("folder generation failed: {e:?}"),
+        }
+        assert!(!src.join("prelude.rs").exists());
+        assert_eq!(read(&src.join("prelude/mod.rs")), "// Generated: public prelude. Re-exports only.\npub use crate::kinetics::decay;\n");
     }
 }
