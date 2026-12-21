@@ -91,7 +91,7 @@ fn derivatives_follow_the_sampled_urr_band() {
             TraceEvent::Collision { e, .. } => e_cur = e,
             TraceEvent::Located { material: Some(m), sigma_t, urr_seed, .. } => {
                 n_located += 1;
-                let sampled = mats[m].macro_xs_urr(e_cur, &nuclides, urr_seed).total;
+                let sampled = mats[m].macro_xs_urr(e_cur, &nuclides, urr_seed, &mut outram_mc_libs::material::material::NuclideXsCache::default()).total;
                 if sampled.to_bits() != sigma_t.to_bits() {
                     n_bad += 1;
                 }

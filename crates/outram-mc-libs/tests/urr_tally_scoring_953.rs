@@ -81,8 +81,8 @@ fn tally_macro_xs_follows_the_sampled_urr_band() {
     let n = 400u64;
     for k in 0..n {
         let seed = 0x9E37_79B9_7F4A_7C15u64.wrapping_mul(k + 1) | 1;
-        let t = m.macro_xs_urr(e, &nucs, seed);
-        let flight = m.macro_xs_total_urr(e, &nucs, seed);
+        let t = m.macro_xs_urr(e, &nucs, seed, &mut outram_mc_libs::material::material::NuclideXsCache::default());
+        let flight = m.macro_xs_total_urr(e, &nucs, seed, &mut outram_mc_libs::material::material::NuclideXsCache::default());
         assert_eq!(
             t.total, flight,
             "tally total must be the flight total (seed {k})"
@@ -110,7 +110,7 @@ fn tally_macro_xs_follows_the_sampled_urr_band() {
     let ab = vec![dilute];
     for (nu, en) in [(&nucs, 1.0e3), (&nucs, 2.0e6), (&ab, e)] {
         let a = m.macro_xs(en, nu);
-        let b = m.macro_xs_urr(en, nu, 12345);
+        let b = m.macro_xs_urr(en, nu, 12345, &mut outram_mc_libs::material::material::NuclideXsCache::default());
         assert_eq!(a.total.to_bits(), b.total.to_bits());
         assert_eq!(a.absorption.to_bits(), b.absorption.to_bits());
         assert_eq!(a.elastic.to_bits(), b.elastic.to_bits());

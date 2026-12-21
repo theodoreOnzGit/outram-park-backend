@@ -37,8 +37,13 @@
 //! same count `partition_point(|x| x <= e)` gives. For a suffix section at
 //! offset `o`, the section's own count is `j - o`, so the interval is the
 //! one `eval_lin_lin` would find, and [`eval_section_located`] interpolates it
-//! with `eval_lin_lin`'s own arithmetic (OpenMC's `(1-f) y0 + f y1` rounds
-//! differently and is deliberately **not** used). Every other case (below or
+//! with ~~`eval_lin_lin`'s own arithmetic (OpenMC's `(1-f) y0 + f y1` rounds
+//! differently and is deliberately **not** used)~~ **CHANGED 2026-12-20
+//! (gh:#2154, maintainer: "match openmc as much as possible"):** OpenMC's
+//! `(1-f) y0 + f y1`, which rounds differently from `eval_lin_lin`, so the
+//! "bit-identical by construction" heading below no longer holds against the
+//! per-reaction search; the lookup also reads [`XsColumns`], OpenMC's
+//! tabulated totals, instead of evaluating each reaction. Every other case (below or
 //! above the section, thresholds, extrapolation, `legacy_xs_details`) is
 //! handed to the existing `eval_section_x`, so the value is the same double in
 //! every case. `locate` also verifies its bracket and falls back to a full
@@ -162,9 +167,25 @@ impl UnionGrid {
         Some(self.energy.partition_point(|&g| g <= e))
     }
 
+    /// [`Self::locate`] by a plain binary search over the whole grid, no log
+    /// index: the same `j` (gh:#2154). `SpeedTier::Standard`'s search, so
+    /// that tier reads the same OpenMC interpolation as `Fast`.
+    pub fn locate_searched(&self, e: f64) -> Option<usize> {
+        let n = self.energy.len();
+        if n < 2 || !(e >= self.energy[0]) || !(e < self.energy[n - 1]) {
+            return None;
+        }
+        Some(self.energy.partition_point(|&g| g <= e))
+    }
+
     /// The suffix offset of section `idx`, if it has one.
     pub fn offset(&self, idx: usize) -> Option<usize> {
         self.offsets.get(idx).copied().flatten()
+    }
+
+    /// The union energies, eV.
+    pub fn energy(&self) -> &[f64] {
+        &self.energy
     }
 
     /// Number of points of the union grid.
@@ -176,6 +197,84 @@ impl UnionGrid {
     pub fn is_empty(&self) -> bool {
         self.energy.is_empty()
     }
+}
+
+/// The number of precomputed cross-section columns, in [`XsColumns`] order:
+/// total, elastic, fission, absorption, inelastic, (n,2n), (n,3n), MT=5.
+pub const N_XS_COLUMNS: usize = 8;
+
+/// **A nuclide's cross sections tabulated on its union grid** (gh:#2154),
+/// after OpenMC's `Nuclide::xs_` (`src/nuclide.cpp:358-447`,
+/// `create_derived`): each column holds the channel's value at every union
+/// energy, and a lookup interpolates the bracketing pair once,
+/// `(1 - f) c[i] + f c[i + 1]` (`calculate_xs`, `nuclide.cpp:739-761`),
+/// instead of evaluating every reaction. Built on first use from the
+/// nuclide's own per-reaction values at the grid points, so the nodes carry
+/// exactly the values the per-reaction route gives there. Behind a
+/// `spin::Once` so a shared nuclide builds it once.
+#[derive(Default)]
+pub struct XsColumns {
+    cell: spin::Once<Vec<[f64; N_XS_COLUMNS]>>,
+}
+
+// A panic while building leaves the `Once` incomplete and a later lookup
+// panics too, never a half-built table, so a caught panic cannot observe
+// broken state (as `std::sync::OnceLock`, which is unwind-safe).
+impl core::panic::RefUnwindSafe for XsColumns {}
+impl core::panic::UnwindSafe for XsColumns {}
+
+impl Clone for XsColumns {
+    fn clone(&self) -> Self {
+        let c = Self::default();
+        if let Some(v) = self.cell.get() {
+            c.cell.call_once(|| v.clone());
+        }
+        c
+    }
+}
+
+impl core::fmt::Debug for XsColumns {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        write!(f, "XsColumns({:?} rows)", self.cell.get().map(|v| v.len()))
+    }
+}
+
+impl XsColumns {
+    /// The columns, built by `build` on the first call.
+    pub fn get_or_build(&self, build: impl FnOnce() -> Vec<[f64; N_XS_COLUMNS]>) -> &[[f64; N_XS_COLUMNS]] {
+        self.cell.call_once(build)
+    }
+
+    /// Forget the columns, for a builder that changes the data they come
+    /// from (`Nuclide::without_inelastic`).
+    pub fn reset(&mut self) {
+        *self = Self::default();
+    }
+}
+
+/// OpenMC's grid position for `e`: `(i, f)` with `i` clamped to the first
+/// or last interval outside the grid, so `f` leaves `[0, 1]` there
+/// (`calculate_xs`, `nuclide.cpp:719-741`). `j` is `grid.locate(e)`. `None`
+/// for an empty grid or a `NaN` energy.
+pub fn grid_position(grid: &UnionGrid, e: f64, j: Option<usize>) -> Option<(usize, f64)> {
+    let g = &grid.energy;
+    let n = g.len();
+    if n < 2 {
+        return None;
+    }
+    let i = match j {
+        Some(j) => j - 1,
+        None if e < g[0] => 0,
+        None if e >= g[n - 1] => n - 2,
+        None => return None,
+    };
+    Some((i, (e - g[i]) / (g[i + 1] - g[i])))
+}
+
+/// Every column at `(i, f)`: `(1 - f) c[i] + f c[i + 1]`.
+pub fn interpolate_columns(cols: &[[f64; N_XS_COLUMNS]], i: usize, f: f64) -> [f64; N_XS_COLUMNS] {
+    let (a, b) = (&cols[i], &cols[i + 1]);
+    core::array::from_fn(|c| (1.0 - f) * a[c] + f * b[c])
 }
 
 /// `ln(e)` (PETIR's), computed once per energy and reused while the same
@@ -223,12 +322,24 @@ pub fn eval_section_located(
     if let (Some(j), Some(o)) = (j, grid.offset(idx)) {
         let p = &recon.sections[idx].pairs;
         let n = p.len();
-        if n >= 2 && e > p[0].0 && e < p[n - 1].0 && j > o {
-            // `eval_lin_lin`'s interval and arithmetic, `reconr/mod.rs:304-324`
+        if n >= 2 && j > o {
+            // CHANGED 2026-12-20 (gh:#2154, maintainer: "match openmc as much
+            // as possible"): ~~`eval_lin_lin`'s `y0 + (y1 - y0)(e - x0)/(x1 -
+            // x0)`~~ OpenMC's reaction interpolation, `(1 - f) xs[i] + f
+            // xs[i + 1]` with `f = (E - E_i)/(E_{i+1} - E_i)`
+            // (`src/physics.cpp` `sample_*`, `nuclide.cpp:739-751`).
             let k = j - o;
             let (x0, y0) = p[k - 1];
             let (x1, y1) = p[k];
-            return if (x1 - x0).abs() < 1e-30 { y0 } else { y0 + (y1 - y0) * (e - x0) / (x1 - x0) };
+            let f = (e - x0) / (x1 - x0);
+            return (1.0 - f) * y0 + f * y1;
+        }
+        // Below a threshold section's first point: OpenMC's `i_grid <
+        // threshold` gives zero with no search (gh:#2154). A section that
+        // starts at the bottom of the evaluation clamps instead, so it keeps
+        // the fallback.
+        if n >= 1 && j <= o && p[0].0 > njoy_outram_park_fork::reconr::THRESHOLD_FLOOR_EV {
+            return 0.0;
         }
     }
     fallback(recon, idx, e)
@@ -294,9 +405,28 @@ mod tests {
                 None
             };
             assert_eq!(g.locate(e), want, "locate({e:e})");
+            // CHANGED 2026-12-20 (gh:#2154): ~~the located value is the
+            // searched one to the bit~~ the located value is OpenMC's:
+            // `(1 - f) y0 + f y1` inside a suffix section, zero below a
+            // threshold section's first point, the fallback elsewhere.
             for idx in 0..3 {
                 let a = eval_section_located(&r, &g, idx, e, g.locate(e), plain);
-                assert_eq!(a.to_bits(), plain(&r, idx, e).to_bits(), "section {idx} at {e:e}");
+                let p = &r.sections[idx].pairs;
+                let want = match (g.locate(e), g.offset(idx)) {
+                    (Some(j), Some(o)) if j > o => {
+                        let ((x0, y0), (x1, y1)) = (p[j - o - 1], p[j - o]);
+                        let f = (e - x0) / (x1 - x0);
+                        (1.0 - f) * y0 + f * y1
+                    }
+                    (Some(_), Some(_)) if p[0].0 > njoy_outram_park_fork::reconr::THRESHOLD_FLOOR_EV => 0.0,
+                    _ => plain(&r, idx, e),
+                };
+                assert_eq!(a.to_bits(), want.to_bits(), "section {idx} at {e:e}");
+                // and agrees with the searched value to round-off where both interpolate
+                if want != 0.0 && g.locate(e).is_some() && g.offset(idx).is_some() {
+                    let b = plain(&r, idx, e);
+                    assert!((a - b).abs() <= 1e-14 * b.abs(), "section {idx} at {e:e}: {a} vs {b}");
+                }
             }
         }
         assert_eq!(g.locate(f64::NAN), None);

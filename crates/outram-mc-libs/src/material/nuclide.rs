@@ -353,6 +353,9 @@ enum XsSource {
         /// nuclide and reads every suffix section at that position. Built from
         /// `recon` at construction; `Standard` does not use it.
         grid: UnionGrid,
+        /// The lookup's channels tabulated on `grid` (gh:#2154), OpenMC's
+        /// `xs_`; built on first use.
+        cols: crate::material::log_grid::XsColumns,
         /// The inelastic scattering channels (MT=51…91) extracted from `recon`,
         /// precomputed once so [`Nuclide::sample_inelastic`] and the inelastic σ
         /// sum stay cheap. Empty ⇒ no resolved inelastic (falls back to elastic).
@@ -2710,6 +2713,7 @@ impl Nuclide {
             xs: XsSource::Pointwise {
                 index: SectionIndex::new(&recon),
                 grid: UnionGrid::new(&recon),
+                cols: Default::default(),
                 recon,
                 inel,
                 elastic_angular,
@@ -3292,6 +3296,7 @@ impl Nuclide {
             xs: XsSource::Pointwise {
                 index: SectionIndex::new(&recon),
                 grid: UnionGrid::new(&recon),
+                cols: Default::default(),
                 recon,
                 inel,
                 elastic_angular,
@@ -3509,8 +3514,8 @@ impl Nuclide {
         };
         // `SpeedTier::Fast`: one union-grid position for every channel
         // (gh:#1295); `Standard` searches each. Same values.
-        let xs: Vec<f64> = if self.speed.indexed_lookup() {
-            let j = grid.locate(e);
+        let xs: Vec<f64> = if true {
+            let j = self.locate_on(grid, e);
             self.other_channels.iter().map(|c| eval_loc(recon, grid, Some(c.section), e, j)).collect()
         } else {
             self.other_channels.iter().map(|c| eval_section_x(recon, c.section, e)).collect()
@@ -3834,11 +3839,19 @@ impl Nuclide {
                 // Item 11: `total + thermal - elastic`, two section lookups
                 // where the channel rebuild needed ~46.
                 let (total, elastic) = match &self.xs {
-                    XsSource::Pointwise { recon, index, grid, .. }
-                        if self.speed.indexed_lookup() && self.multipole_at(e).is_none() =>
+                    XsSource::Pointwise { recon, index, grid, cols, .. }
+                        if self.multipole_at(e).is_none() =>
                     {
-                        let j = grid.locate(e);
-                        (eval_loc(recon, grid, index.mt1, e, j), eval_loc(recon, grid, index.mt2, e, j))
+                        // gh:#2154: the total and elastic columns, as
+                        // `table_xs_at_energy` reads them.
+                        let j = self.locate_on(grid, e);
+                        match crate::material::log_grid::grid_position(grid, e, j) {
+                            Some((i, f)) => {
+                                let c = cols.get_or_build(|| self.build_xs_columns());
+                                ((1.0 - f) * c[i][0] + f * c[i + 1][0], (1.0 - f) * c[i][1] + f * c[i + 1][1])
+                            }
+                            None => (eval_loc(recon, grid, index.mt1, e, j), eval_loc(recon, grid, index.mt2, e, j)),
+                        }
                     }
                     _ => {
                         let b = self.base_xs_at_energy(e, temp_k);
@@ -3852,10 +3865,17 @@ impl Nuclide {
             return w.evaluate(e, temp_k).total();
         }
         match &self.xs {
-            XsSource::Pointwise { recon, index, grid, .. } if self.speed.indexed_lookup() => {
-                eval_loc(recon, grid, index.mt1, e, grid.locate(e))
+            XsSource::Pointwise { recon, index, grid, cols, .. } => {
+                // gh:#2154: the tabulated total column, as `table_xs_at_energy`.
+                let j = self.locate_on(grid, e);
+                match crate::material::log_grid::grid_position(grid, e, j) {
+                    Some((i, f)) if !legacy_xs_details() => {
+                        let c = cols.get_or_build(|| self.build_xs_columns());
+                        (1.0 - f) * c[i][0] + f * c[i + 1][0]
+                    }
+                    _ => eval_loc(recon, grid, index.mt1, e, j),
+                }
             }
-            XsSource::Pointwise { recon, .. } => eval_mt_x(recon, MtReaction::Mt1Total, e),
             // The LOW tier already carries a tabulated total; its `MicroXS`
             // construction is a handful of field copies, not 46 searches, so
             // there is nothing to gain from a separate path.
@@ -3898,6 +3918,57 @@ impl Nuclide {
     /// The cross-section tables' own answer (the LOW tier's WMP + fast
     /// groups, or the pointwise sections), bypassing any attached multipole
     /// set: [`Self::base_xs_at_energy`] without the GitHub #948 branch.
+    /// The union-grid position of `e` for this nuclide's tier (gh:#2154):
+    /// OpenMC's log index on [`SpeedTier::Fast`], a plain search on the
+    /// others. The same `j` either way, so every tier gives the same value.
+    fn locate_on(&self, grid: &UnionGrid, e: f64) -> Option<usize> {
+        if self.speed.indexed_lookup() {
+            grid.locate(e)
+        } else {
+            grid.locate_searched(e)
+        }
+    }
+
+    /// The indexed per-reaction lookup (each channel evaluated at `e`), the
+    /// values [`Self::build_xs_columns`] tabulates at the grid points.
+    fn table_xs_per_reaction(&self, e: f64) -> MicroXS {
+        let XsSource::Pointwise { recon, inel, index, grid, .. } = &self.xs else {
+            return MicroXS::default();
+        };
+        let j = self.locate_on(grid, e);
+        let total = eval_loc(recon, grid, index.mt1, e, j);
+        let elastic = eval_loc(recon, grid, index.mt2, e, j);
+        let fission = eval_loc(recon, grid, index.mt18, e, j);
+        let inelastic: f64 = inel.iter().map(|l| eval_loc(recon, grid, Some(l.section), e, j)).sum();
+        MicroXS {
+            total,
+            elastic,
+            fission,
+            absorption: absorption_mt27_indexed(recon, index, grid, j, fission, e),
+            inelastic,
+            n2n: eval_loc(recon, grid, index.mt16, e, j),
+            n3n: eval_loc(recon, grid, index.mt17, e, j),
+            mt5: eval_loc(recon, grid, index.mt5, e, j),
+            other: self.other_xs(recon, Some((grid, j)), e),
+            nu_fission: self.nu_fission_openmc(recon, Some((grid, j)), index.mt18, e, fission),
+        }
+    }
+
+    /// The columns of [`crate::material::log_grid::XsColumns`]: every
+    /// channel at every union energy (gh:#2154, OpenMC's `create_derived`).
+    fn build_xs_columns(&self) -> Vec<[f64; crate::material::log_grid::N_XS_COLUMNS]> {
+        let XsSource::Pointwise { grid, .. } = &self.xs else {
+            return Vec::new();
+        };
+        grid.energy()
+            .iter()
+            .map(|&ek| {
+                let x = self.table_xs_per_reaction(ek);
+                [x.total, x.elastic, x.fission, x.absorption, x.inelastic, x.n2n, x.n3n, x.mt5]
+            })
+            .collect()
+    }
+
     fn table_xs_at_energy(&self, e: f64, temp_k: f64) -> MicroXS {
         match &self.xs {
             XsSource::Core { e_max, wmp, fast } => {
@@ -3953,13 +4024,39 @@ impl Nuclide {
                 }
             }
             XsSource::Pointwise {
+                recon, inel, index, grid, cols, ..
+            } if !legacy_xs_details() => {
+                // gh:#2154: OpenMC's lookup, one interpolation of the
+                // tabulated columns at the grid position (`calculate_xs`).
+                let j = self.locate_on(grid, e);
+                if let Some((i, f)) = crate::material::log_grid::grid_position(grid, e, j) {
+                    let c = cols.get_or_build(|| self.build_xs_columns());
+                    let [total, elastic, fission, absorption, inelastic, n2n, n3n, mt5] =
+                        crate::material::log_grid::interpolate_columns(c, i, f);
+                    return MicroXS {
+                        total,
+                        elastic,
+                        fission,
+                        absorption,
+                        inelastic,
+                        n2n,
+                        n3n,
+                        mt5,
+                        other: self.other_xs(recon, Some((grid, j)), e),
+                        nu_fission: self.nu_fission_openmc(recon, Some((grid, j)), index.mt18, e, fission),
+                    };
+                }
+                let _ = inel;
+                self.table_xs_per_reaction(e)
+            }
+            XsSource::Pointwise {
                 recon, inel, index, grid, ..
             } if self.speed.indexed_lookup() => {
                 // SpeedTier::Fast: the Standard arm below, term for term, with
                 // each section found by its precomputed position instead of a
                 // search, and the energy found ONCE on the union grid for all
                 // of them (gh:#1295). Same values, same summation order.
-                let j = grid.locate(e);
+                let j = self.locate_on(grid, e);
                 let total = eval_loc(recon, grid, index.mt1, e, j);
                 let elastic = eval_loc(recon, grid, index.mt2, e, j);
                 let fission = eval_loc(recon, grid, index.mt18, e, j);
@@ -4040,8 +4137,8 @@ impl Nuclide {
         // `SpeedTier::Fast` evaluates each level by its stored position, at
         // one union-grid position for all of them (gh:#1295), rather than
         // searching for it; the value is the same either way.
-        let indexed = self.speed.indexed_lookup();
-        let j = if indexed { grid.locate(e) } else { None };
+        let indexed = true; // gh:#2154: every tier reads the grid (OpenMC's method)
+        let j = if indexed { self.locate_on(grid, e) } else { None };
         let level_xs = |l: &InelasticLevel| {
             if indexed {
                 eval_loc(recon, grid, Some(l.section), e, j)
@@ -4419,8 +4516,9 @@ impl Nuclide {
     ///
     /// Deliberately the **wrong physics**; a measurement tool, not a model option.
     pub fn without_inelastic(mut self) -> Self {
-        if let XsSource::Pointwise { inel, .. } = &mut self.xs {
+        if let XsSource::Pointwise { inel, cols, .. } = &mut self.xs {
             inel.clear();
+            cols.reset();
         }
         self
     }

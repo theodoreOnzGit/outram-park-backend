@@ -1283,7 +1283,7 @@ where
             // (2026-10-06): on multipole data with materials at 1200 K and the
             // run at 293.6 K that moved k by +1053 +/- 131 pcm (8.0 sigma).
             let temp = material.temperature_kelvin;
-            let ci = material.sample_nuclide_urr(e, seed, nuclides, urr_seed);
+            let ci = material.sample_nuclide_urr(e, seed, nuclides, urr_seed, &mut crate::material::material::NuclideXsCache::default());
             let nuc_idx = material.components[ci].nuclide_idx;
             observe(TraceEvent::Collision {
                 r,

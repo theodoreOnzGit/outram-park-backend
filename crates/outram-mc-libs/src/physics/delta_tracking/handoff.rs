@@ -253,7 +253,7 @@ pub(crate) fn fly_delta_region<O: FnMut(TraceEvent)>(
         }
         let mxs = site
             .material
-            .map(|m| materials[m].macro_xs_urr(e, nuclides, urr_seed));
+            .map(|m| materials[m].macro_xs_urr(e, nuclides, urr_seed, &mut crate::material::material::NuclideXsCache::default()));
         // gh:#677: every coordinate level of the region's path, so a cell or
         // universe filter on a container level matches the site (the site lies
         // inside the start leaf, so the path is the start path).
@@ -381,7 +381,7 @@ pub(crate) fn score_real_collision(
     path: &GeometryPath,
 ) {
     let FlightStart { r, u, e, w, time_s } = p;
-    let mxs = materials[material].macro_xs_urr(e, nuclides, urr_seed);
+    let mxs = materials[material].macro_xs_urr(e, nuclides, urr_seed, &mut crate::material::material::NuclideXsCache::default());
     if mxs.total > 0.0 {
         // gh:#677: the whole coordinate path, as for the tentative sites.
         let mut hist = EventHistory::default();

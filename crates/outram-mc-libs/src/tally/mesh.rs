@@ -845,6 +845,82 @@ fn surface_bin_3d(element: usize, axis: usize, max: bool, inward: bool) -> usize
 /// each mesh subtracting its own origin (upstream keeps `global_r` for
 /// exactly this). The track-length `tally.track` calls are no-ops in a
 /// `SurfaceAggregator` and are not carried.
+/// `(bin, length fraction)` for every cell of a structured mesh the track
+/// `r0 -> r1` crosses: the track half of OpenMC's `raytrace_mesh`
+/// (`src/mesh.cpp:1176-1293`) with `bins_crossed`'s `TrackAggregator`
+/// (`:1296-1322`), walking cell to cell (gh:#2154). The direction is the
+/// segment's own, `(r1 - r0) / |r1 - r0|`, where upstream passes the
+/// particle's `u`; the two agree to round-off. Fractions are of the whole
+/// segment, as upstream's `l`. Cartesian kinds only here: the angular kinds
+/// keep [`cylindrical_bins_crossed`] / [`spherical_bins_crossed`] because the
+/// port of their index walk carries gh:#1712 finding B.
+fn raytrace_track_bins<M: StructuredRaytrace>(m: &M, r0: Position, r1: Position) -> Vec<(usize, f64)> {
+    let mut out = Vec::new();
+    let shape = m.rt_shape();
+    let dr = [r1.x - r0.x, r1.y - r0.y, r1.z - r0.z];
+    let total_distance = (dr[0] * dr[0] + dr[1] * dr[1] + dr[2] * dr[2]).sqrt();
+    if total_distance == 0.0 {
+        return out;
+    }
+    let uu = [dr[0] / total_distance, dr[1] / total_distance, dr[2] / total_distance];
+    let global_r = [r0.x, r0.y, r0.z];
+    let local_r = m.rt_local_coords(global_r);
+    let at = |l: f64| [global_r[0] + l * uu[0], global_r[1] + l * uu[1], global_r[2] + l * uu[2]];
+    let mut traveled_distance = 0.0f64;
+    let (mut ijk, mut in_mesh) = m.rt_indices(at(TINY_BIT));
+    if total_distance < 2.0 * TINY_BIT {
+        if in_mesh {
+            out.push((bin_from_indices(shape, ijk), 1.0));
+        }
+        return out;
+    }
+    let mut distances = [MeshDistance { next_index: 0, max_surface: false, distance: f64::INFINITY }; 3];
+    for (k, dk) in distances.iter_mut().enumerate() {
+        *dk = m.distance_to_grid_boundary(ijk, k, local_r, uu, 0.0);
+    }
+    loop {
+        if in_mesh {
+            let mut k = 0;
+            for j in 1..3 {
+                if distances[j].distance < distances[k].distance {
+                    k = j;
+                }
+            }
+            out.push((
+                bin_from_indices(shape, ijk),
+                (distances[k].distance.min(total_distance) - traveled_distance) / total_distance,
+            ));
+            traveled_distance = distances[k].distance;
+            if traveled_distance >= total_distance {
+                return out;
+            }
+            ijk[k] = distances[k].next_index;
+            distances[k] = m.distance_to_grid_boundary(ijk, k, local_r, uu, traveled_distance);
+            in_mesh = ijk[k] >= 1 && ijk[k] <= shape[k];
+        } else {
+            let mut k_max: Option<usize> = None;
+            for k in 0..3 {
+                if (ijk[k] < 1 || ijk[k] > shape[k]) && distances[k].distance > traveled_distance {
+                    traveled_distance = distances[k].distance;
+                    k_max = Some(k);
+                }
+            }
+            if k_max.is_none() {
+                traveled_distance += TINY_BIT;
+            }
+            if traveled_distance >= total_distance {
+                return out;
+            }
+            let (n, inside) = m.rt_indices(at(traveled_distance + TINY_BIT));
+            ijk = n;
+            in_mesh = inside;
+            for (k, dk) in distances.iter_mut().enumerate() {
+                *dk = m.distance_to_grid_boundary(ijk, k, local_r, uu, traveled_distance);
+            }
+        }
+    }
+}
+
 fn raytrace_surface_bins<M: StructuredRaytrace>(m: &M, r0: Position, r1: Position, u: Direction) -> Vec<usize> {
     let mut bins = Vec::new();
     let shape = m.rt_shape();
@@ -1375,9 +1451,9 @@ impl MeshKindExt for MeshKind {
     fn bins_crossed(&self, r0: Position, r1: Position) -> Option<Vec<(usize, f64)>> {
         match self {
             Self::Regular(m) => {
-                Some(regular_bins_crossed(m, r0, r1))
+                Some(raytrace_track_bins(m, r0, r1))
             }
-            Self::Rectilinear(m) => Some(planar_bins_crossed(&m.grid, r0, r1, |p| m.bin(p))),
+            Self::Rectilinear(m) => Some(raytrace_track_bins(m, r0, r1)),
             Self::Cylindrical(m) => Some(cylindrical_bins_crossed(m, r0, r1)),
             Self::Spherical(m) => Some(spherical_bins_crossed(m, r0, r1)),
             Self::Unstructured(m) => Some(m.bins_crossed(r0, r1)),
@@ -1402,11 +1478,16 @@ impl MeshKindExt for MeshKind {
     }
 }
 
+/// ~~The regular and rectilinear meshes' track split~~ **CHANGED 2026-12-20
+/// (gh:#2154):** those use [`raytrace_track_bins`], OpenMC's walk; this
+/// plane-cut route is kept as the test oracle for it.
+///
 /// `(bin, length fraction)` for each cell of a planar grid that the segment
 /// `r0 -> r1` crosses (gh:#678, after `StructuredMesh::bins_crossed`,
 /// `src/mesh.cpp`): the segment is cut at every grid plane it crosses and each
 /// piece is binned at its own midpoint, so a piece outside the mesh scores
 /// nothing and the fractions sum to the in-mesh share of the segment.
+#[cfg(test)]
 fn planar_bins_crossed(
     edges: &[Vec<f64>; 3],
     r0: Position,
@@ -1428,42 +1509,6 @@ fn planar_bins_crossed(
         }
     }
     bins_from_cuts(ts, r0, r1, bin)
-}
-
-/// [`planar_bins_crossed`] on a regular mesh without building or scanning
-/// every grid plane (gh:#2154). Each axis tests only the planes from two
-/// cells below to two cells above the segment's extent; a plane further out
-/// has `t` outside `(0, 1)` and was rejected by the full scan anyway. The
-/// planes are computed by the same `lower_left + k·w` and the cuts by the same
-/// division, so the bins and lengths are bit-identical to the full scan
-/// (pinned by `regular_bins_crossed_matches_full_scan`).
-fn regular_bins_crossed(m: &RegularMesh, r0: Position, r1: Position) -> Vec<(usize, f64)> {
-    let o = [r0.x, r0.y, r0.z];
-    let d = [r1.x - r0.x, r1.y - r0.y, r1.z - r0.z];
-    let mut ts = vec![0.0_f64, 1.0];
-    for a in 0..3 {
-        if d[a] == 0.0 {
-            continue;
-        }
-        let n = m.dimension[a];
-        let w = (m.upper_right[a] - m.lower_left[a]) / n as f64;
-        let (lo, hi) = if d[a] > 0.0 { (o[a], o[a] + d[a]) } else { (o[a] + d[a], o[a]) };
-        let flo = ((lo - m.lower_left[a]) / w).floor() - 2.0;
-        let fhi = ((hi - m.lower_left[a]) / w).ceil() + 2.0;
-        let (k0, k1) = if flo.is_finite() && fhi.is_finite() {
-            (flo.max(0.0).min(n as f64) as usize, fhi.max(0.0).min(n as f64) as usize)
-        } else {
-            (0, n)
-        };
-        for k in k0..=k1 {
-            let e = m.lower_left[a] + k as f64 * w;
-            let t = (e - o[a]) / d[a];
-            if t > 0.0 && t < 1.0 {
-                ts.push(t);
-            }
-        }
-    }
-    bins_from_cuts(ts, r0, r1, |p| m.get_bin(p))
 }
 
 /// Sort the cut parameters `ts` (including 0 and 1), bin each piece at its
@@ -1622,13 +1667,15 @@ mod tests {
         }
     }
 
-    /// gh:#2154: the range-limited regular-mesh split returns exactly the
-    /// bins and length fractions (compared bit for bit) of the full scan
-    /// over every grid plane, on random segments inside, across and outside
-    /// a 500 x 500 x 1 mesh like the shielded room's, including axis-parallel
-    /// and on-plane starts.
+    /// gh:#2154: OpenMC's cell-to-cell walk (`raytrace_track_bins`) against
+    /// the plane-cut route it replaced, on 20 000 random segments inside,
+    /// across and outside a 500 x 500 x 1 mesh like the shielded room's,
+    /// with axis-parallel and on-plane starts. Two routes with different
+    /// arithmetic, so the bins must agree, the lengths to 1e-9 of the
+    /// segment, except pieces shorter than OpenMC's `TINY_BIT` nudge, which
+    /// upstream's walk attributes differently.
     #[test]
-    fn regular_bins_crossed_matches_full_scan() {
+    fn raytrace_track_bins_matches_the_plane_cut_route() {
         let m = RegularMesh { lower_left: [-240.0, -240.0, -1.0], upper_right: [240.0, 260.0, 1.0], dimension: [500, 500, 1] };
         let edges: [Vec<f64>; 3] = core::array::from_fn(|a| {
             let n = m.dimension[a];
@@ -1640,6 +1687,7 @@ mod tests {
             x = x.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
             (x >> 11) as f64 / (1u64 << 53) as f64
         };
+        let mut checked = 0;
         for i in 0..20_000 {
             let span = [1.0, 30.0, 600.0][i % 3];
             let p0 = Position::new(-300.0 + 600.0 * r(), -300.0 + 600.0 * r(), -1.5 + 3.0 * r());
@@ -1648,15 +1696,19 @@ mod tests {
                 p1.y = p0.y;
                 p1.z = p0.z;
             }
-            let p0 = if i % 11 == 0 { Position::new(edges[0][(i / 11) % 501], p0.y, p0.z) } else { p0 };
-            let a = regular_bins_crossed(&m, p0, p1);
-            let b = planar_bins_crossed(&edges, p0, p1, |p| m.get_bin(p));
-            assert_eq!(a.len(), b.len(), "segment {i}");
+            let p0 = if i % 11 == 0 { Position::new(edges[0][(i / 11) % 501] + 1e-6, p0.y, p0.z) } else { p0 };
+            let len = ((p1.x - p0.x).powi(2) + (p1.y - p0.y).powi(2) + (p1.z - p0.z).powi(2)).sqrt();
+            let tiny = 4.0 * TINY_BIT / len;
+            let a: Vec<(usize, f64)> = raytrace_track_bins(&m, p0, p1).into_iter().filter(|b| b.1 > tiny).collect();
+            let b: Vec<(usize, f64)> = planar_bins_crossed(&edges, p0, p1, |p| m.get_bin(p)).into_iter().filter(|b| b.1 > tiny).collect();
+            assert_eq!(a.len(), b.len(), "segment {i}: {a:?} vs {b:?}");
             for (u, v) in a.iter().zip(&b) {
                 assert_eq!(u.0, v.0, "segment {i}");
-                assert_eq!(u.1.to_bits(), v.1.to_bits(), "segment {i}");
+                assert!((u.1 - v.1).abs() < tiny + 1e-9, "segment {i}: {u:?} vs {v:?}");
             }
+            checked += a.len();
         }
+        assert!(checked > 100_000, "{checked}");
     }
 
     /// gh:#678: the issue's case. Segment (-1,0,0)->(0.2,0,0) over a one-cell-in-x
