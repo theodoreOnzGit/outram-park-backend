@@ -40,6 +40,9 @@ mod home;
 // No Codegen project tab hosts this yet; it is used by the canvas tab (#2179).
 #[allow(dead_code)]
 mod codegen_buffer;
+// Hosted by the Codegen tab in #2179 slice 2.
+#[allow(dead_code)]
+mod codegen_canvas;
 mod kvim_editor;
 mod kvim_tab;
 mod literature_list;
