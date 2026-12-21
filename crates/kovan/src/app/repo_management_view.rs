@@ -25,7 +25,6 @@
 
 use std::path::PathBuf;
 
-use egui::RichText;
 
 use crate::repo_management::{
     add_repository, default_path, force_add_commit_push, force_preview, name_from_remote,
@@ -34,6 +33,8 @@ use crate::repo_management::{
 use crate::repository::{discard_changes, status, SaveSummary};
 use crate::root::KovanRoot;
 use crate::stamping::flow::Worker;
+
+use super::theme;
 
 /// The "Add repository" window's fields.
 struct AddForm {
@@ -258,20 +259,20 @@ pub(crate) fn show(ui: &mut egui::Ui, v: &mut RepoManagementView, root: &KovanRo
     }
     let mut force = None;
     let mut discard = false;
-    egui::CollapsingHeader::new(RichText::new("Repositories").strong())
+    egui::CollapsingHeader::new(theme::section_heading("Repositories"))
         .id_salt("repo-management-list")
         .default_open(true)
         .show(ui, |ui| {
             ui.horizontal_wrapped(|ui| {
                 if ui
-                    .button("Add repository\u{2026}")
+                    .add(theme::button("Add repository\u{2026}"))
                     .on_hover_text("Add an open corpus, a proprietary corpus or a Rust code repository as a submodule of this Kovan folder")
                     .clicked()
                 {
                     v.open_add();
                 }
                 if ui
-                    .add_enabled(!v.busy(), egui::Button::new("Undo changes\u{2026}"))
+                    .add_enabled(!v.busy(), theme::button("Undo changes\u{2026}"))
                     .on_hover_text("Go back to the last Save Repository: every change since is deleted. It asks first.")
                     .clicked()
                 {
@@ -283,10 +284,10 @@ pub(crate) fn show(ui: &mut egui::Ui, v: &mut RepoManagementView, root: &KovanRo
             });
             match &v.message {
                 Some(Ok(m)) => {
-                    ui.weak(m);
+                    ui.add(egui::Label::new(theme::supporting(m.clone())).wrap());
                 }
                 Some(Err(e)) => {
-                    ui.colored_label(ui.visuals().error_fg_color, e);
+                    ui.add(egui::Label::new(theme::supporting(e.clone()).color(ui.visuals().error_fg_color)).wrap());
                 }
                 None => {}
             }
@@ -294,16 +295,16 @@ pub(crate) fn show(ui: &mut egui::Ui, v: &mut RepoManagementView, root: &KovanRo
                 for r in root.corpus_repos() {
                     ui.label(r.tier.label());
                     ui.monospace(&r.name);
-                    ui.weak(r.rel.display().to_string());
-                    ui.weak(if r.is_downloaded() { "" } else { "not downloaded" });
+                    ui.label(theme::metadata(r.rel.display().to_string()));
+                    ui.label(theme::supporting(if r.is_downloaded() { "" } else { "not downloaded" }));
                     ui.end_row();
                 }
                 for c in root.code_repos() {
                     ui.label("Code repository");
                     ui.monospace(&c.name);
-                    ui.weak(c.rel.display().to_string());
+                    ui.label(theme::metadata(c.rel.display().to_string()));
                     if ui
-                        .add_enabled(c.is_downloaded() && !v.busy(), super::theme::button("Force add, commit and push\u{2026}"))
+                        .add_enabled(c.is_downloaded() && !v.busy(), theme::button("Force add, commit and push\u{2026}"))
                         .on_hover_text("Save Repository never commits or pushes a code repository. This adds EVERY change in it, commits and pushes; it asks first.")
                         .on_disabled_hover_text("Not downloaded, or another action is running")
                         .clicked()
@@ -313,7 +314,7 @@ pub(crate) fn show(ui: &mut egui::Ui, v: &mut RepoManagementView, root: &KovanRo
                     ui.end_row();
                 }
             });
-            ui.weak("Save Repository below never commits or pushes a code repository.");
+            ui.label(theme::supporting("Save Repository below never commits or pushes a code repository."));
         });
     if let Some((name, dir)) = force {
         v.open_force(&name, dir);
@@ -349,9 +350,9 @@ fn discard_window(ctx: &egui::Context, v: &mut RepoManagementView, root: &KovanR
             );
             match &p.preview {
                 None => {
-                    ui.horizontal(|ui| {
+                    ui.horizontal_wrapped(|ui| {
                         ui.spinner();
-                        ui.weak("Reading what would be lost\u{2026}");
+                        ui.label(theme::supporting("Reading what would be lost\u{2026}"));
                     });
                 }
                 Some(Err(e)) => {
@@ -368,7 +369,7 @@ fn discard_window(ctx: &egui::Context, v: &mut RepoManagementView, root: &KovanR
                             .chain(s.removed.iter().map(|f| format!("deleted  {f}  (restored)")));
                         for (n, r) in rows.enumerate() {
                             if n == 500 {
-                                ui.weak(format!("\u{2026} and {} more", s.total() - 500));
+                                ui.label(theme::supporting(format!("\u{2026} and {} more", s.total() - 500)));
                                 break;
                             }
                             ui.monospace(r);
@@ -376,12 +377,12 @@ fn discard_window(ctx: &egui::Context, v: &mut RepoManagementView, root: &KovanR
                     });
                 }
             }
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 let ready = !busy && matches!(&p.preview, Some(Ok(s)) if !s.is_empty());
-                if ui.add_enabled(ready, egui::Button::new("Yes, delete every change")).clicked() {
+                if ui.add_enabled(ready, theme::button("Yes, delete every change")).clicked() {
                     yes = true;
                 }
-                if ui.button("Cancel").clicked() {
+                if ui.add(theme::button("Cancel")).clicked() {
                     cancel = true;
                 }
             });
@@ -412,11 +413,14 @@ fn add_window(ctx: &egui::Context, v: &mut RepoManagementView, root: &KovanRoot)
                     ui.selectable_value(&mut f.kind, k, k.label());
                 }
             });
-            ui.weak(match f.kind {
-                RepoKind::OpenCorpus => "Openly licensed literature. Save Repository commits and pushes it.",
-                RepoKind::ProprietaryCorpus => "Proprietary literature: the remote must be private. Save Repository commits and pushes it.",
-                RepoKind::Code => "A Rust source code repository (a Cargo.toml at its root). Save Repository never commits or pushes it.",
-            });
+            ui.add(
+                egui::Label::new(theme::supporting(match f.kind {
+                    RepoKind::OpenCorpus => "Openly licensed literature. Save Repository commits and pushes it.",
+                    RepoKind::ProprietaryCorpus => "Proprietary literature: the remote must be private. Save Repository commits and pushes it.",
+                    RepoKind::Code => "A Rust source code repository (a Cargo.toml at its root). Save Repository never commits or pushes it.",
+                }))
+                .wrap(),
+            );
             egui::Grid::new("repo-management-add-grid").num_columns(2).show(ui, |ui| {
                 ui.label("Remote URL");
                 if ui.add(egui::TextEdit::singleline(&mut f.remote).desired_width(320.0)).changed() && f.name_follows {
@@ -435,17 +439,17 @@ fn add_window(ctx: &egui::Context, v: &mut RepoManagementView, root: &KovanRoot)
                 ui.monospace(default_path(f.kind, f.name.trim()).display().to_string());
                 ui.end_row();
             });
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 let ready = !busy && !f.remote.trim().is_empty() && !f.name.trim().is_empty();
-                if ui.add_enabled(ready, egui::Button::new("Add")).clicked() {
+                if ui.add_enabled(ready, theme::button("Add")).clicked() {
                     go = true;
                 }
-                if ui.button("Cancel").clicked() {
+                if ui.add(theme::button("Cancel")).clicked() {
                     cancel = true;
                 }
                 if busy {
                     ui.spinner();
-                    ui.weak("Checking and cloning\u{2026}");
+                    ui.label(theme::supporting("Checking and cloning\u{2026}"));
                 }
             });
         });
@@ -470,7 +474,7 @@ fn force_window(ctx: &egui::Context, v: &mut RepoManagementView) {
         .default_size(egui::vec2(480.0, 360.0))
         .constrain(true)
         .show(ctx, |ui| {
-            ui.label(RichText::new(format!("Code repository {:?}", p.name)).strong());
+            ui.label(theme::prominent(format!("Code repository {:?}", p.name)));
             ui.colored_label(
                 ui.visuals().warn_fg_color,
                 "This adds EVERY change in the code repository (new, edited and deleted files, \
@@ -479,9 +483,9 @@ fn force_window(ctx: &egui::Context, v: &mut RepoManagementView) {
             );
             match &p.preview {
                 None => {
-                    ui.horizontal(|ui| {
+                    ui.horizontal_wrapped(|ui| {
                         ui.spinner();
-                        ui.weak("Reading what would be added\u{2026}");
+                        ui.label(theme::supporting("Reading what would be added\u{2026}"));
                     });
                 }
                 Some(Err(e)) => {
@@ -494,21 +498,21 @@ fn force_window(ctx: &egui::Context, v: &mut RepoManagementView) {
                             ui.monospace(c);
                         }
                         if changes.len() > 500 {
-                            ui.weak(format!("\u{2026} and {} more", changes.len() - 500));
+                            ui.label(theme::supporting(format!("\u{2026} and {} more", changes.len() - 500)));
                         }
                     });
-                    ui.horizontal(|ui| {
+                    ui.horizontal_wrapped(|ui| {
                         ui.label("Commit note");
                         ui.add(egui::TextEdit::singleline(&mut p.note).desired_width(f32::INFINITY));
                     });
                 }
             }
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 let ready = !busy && matches!(p.preview, Some(Ok(_)));
-                if ui.add_enabled(ready, egui::Button::new("Yes, add, commit and push everything")).clicked() {
+                if ui.add_enabled(ready, theme::button("Yes, add, commit and push everything")).clicked() {
                     yes = true;
                 }
-                if ui.button("Cancel").clicked() {
+                if ui.add(theme::button("Cancel")).clicked() {
                     cancel = true;
                 }
             });

@@ -678,7 +678,7 @@ fn run_submodule_git(
 /// ingested PDF) is on no branch and cannot simply be pushed. Only a remote
 /// branch whose tip IS the recorded commit is used, so nothing moves; when
 /// there is none, the submodule stays detached. Best effort.
-fn attach_to_branch(dir: &Path) {
+pub(crate) fn attach_to_branch(dir: &Path) {
     let git = |args: &[&str]| Command::new("git").arg("-C").arg(dir).args(args).output();
     let Ok(out) = git(&[
         "for-each-ref",

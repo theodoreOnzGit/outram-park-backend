@@ -93,6 +93,9 @@ pub mod recent;
 pub mod root;
 #[cfg(feature = "std")]
 pub mod save_push;
+/// Every submodule a Kovan folder registers, and cloning the missing ones.
+#[cfg(feature = "std")]
+pub mod submodules;
 #[cfg(feature = "std")]
 pub mod sync;
 /// Zotero import into a Kovan folder and export from it (GitHub #752,

@@ -117,6 +117,7 @@ pub mod runtime_graph;
 /// Moved to `kovan-review` on 2026-12-15 (#2098); see its documentation there.
 pub use kovan_review::rust_analyzer_setup;
 pub use kovan_notes::save_push;
+pub use kovan_notes::submodules;
 pub use kovan_review::scip;
 /// Moved to `kovan-review` on 2026-12-15 (#2098); see its documentation there.
 pub use kovan_review::stamping;

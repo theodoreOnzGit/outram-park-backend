@@ -39,6 +39,20 @@
 //! is listed under the pull, and each corpus whose local work would be
 //! destroyed gets the same "sure anot?" prompt, queued one at a time.
 //!
+//! # Pulling the Kovan folder clones every submodule (2026-12-21)
+//!
+//! After the corpora have followed it, a successful Pull of the Kovan folder
+//! (ordinary or forced) clones every submodule `.gitmodules` registers that
+//! has no checkout yet ([`crate::submodules::clone_missing`]): code
+//! repositories and anything else, not only corpora. One line per submodule
+//! it cloned, or could not, is listed under the pull. A submodule already
+//! cloned is never moved (maintainer: "when i click pull on the main kovan
+//! repository, i want all submodules cloned in").
+//!
+//! **Advanced… lists every submodule, cloned or not** (same day): a cloned
+//! one gets a Fetch / Pull / Push panel like a corpus, and one not cloned is
+//! listed with its path and remote and a **Clone** button.
+//!
 //! # Git runs off the GUI thread (maintainer, 2026-09-29)
 //!
 //! Save Repository (with its push), Fetch, Pull, Push and the forced pull
@@ -64,7 +78,9 @@
 //! guarantee that neither runs without the user having been shown, in
 //! words, what "yes, can" throws away.
 
-use eframe::egui::{self, Color32};
+use eframe::egui;
+
+use super::theme;
 
 use crate::advanced_git::{self, BranchInfo, RemoteInfo};
 use std::path::PathBuf;
@@ -101,6 +117,7 @@ impl RepoPanel {
 }
 use crate::repository::SaveSummary;
 use crate::root::KovanRoot;
+use crate::submodules::{Submodule, SubmoduleClone};
 use kovan_discovery::git::CommitInfo;
 
 #[derive(Default)]
@@ -152,6 +169,9 @@ pub struct AdvancedGitState {
     /// the window froze (maintainer, 2026-10-12). Applied by
     /// [`Self::poll_scan`]; the previous results stay on screen meanwhile.
     scan: Option<std::thread::JoinHandle<Scan>>,
+    /// Every submodule the Kovan folder registers, cloned or not, as the
+    /// last scan read them (2026-12-21).
+    submodules: Vec<Submodule>,
 }
 
 /// What [`scan`] read, handed back to the GUI thread.
@@ -160,6 +180,7 @@ struct Scan {
     branches: Vec<BranchInfo>,
     history: Vec<CommitInfo>,
     repos: Vec<RepoPanel>,
+    submodules: Vec<Submodule>,
 }
 
 /// Read the Kovan folder's status, branches, last 20 commits and every
@@ -184,6 +205,15 @@ fn scan(root: &KovanRoot) -> Scan {
             panels.push((label, r.dir.clone()));
         }
     }
+    // Every other submodule that is cloned (2026-12-21): a code repository,
+    // or anything else `.gitmodules` registers. The ones not cloned are
+    // listed apart, with a Clone button.
+    let submodules = crate::submodules::list(root.path());
+    for s in &submodules {
+        if !panels.iter().any(|(_, d)| same_folder(d, &s.dir)) {
+            panels.push((format!("Submodule {}", s.rel), s.dir.clone()));
+        }
+    }
     Scan {
         status: advanced_git::status(root).map_err(|e| e.to_string()),
         branches: advanced_git::local_branches(root).unwrap_or_default(),
@@ -193,6 +223,15 @@ fn scan(root: &KovanRoot) -> Scan {
             .filter(|(_, dir)| crate::corpus_repos::is_git_repo(dir))
             .map(|(label, dir)| RepoPanel::load(label, dir))
             .collect(),
+        submodules,
+    }
+}
+
+/// Whether `a` and `b` name one folder, resolved where they exist.
+fn same_folder(a: &std::path::Path, b: &std::path::Path) -> bool {
+    match (dunce::canonicalize(a), dunce::canonicalize(b)) {
+        (Ok(x), Ok(y)) => x == y,
+        _ => a == b,
     }
 }
 
@@ -216,7 +255,11 @@ enum GitJobDone {
         result: Result<String, advanced_git::RemoteError>,
         kovan_folder: bool,
         corpora: Option<Vec<crate::save_push::CorpusPull>>,
+        /// The submodules cloned after the Kovan folder was pulled.
+        submodules: Option<Vec<SubmoduleClone>>,
     },
+    /// One submodule cloned from its row under Advanced….
+    Clone { rel: String, result: Result<(), String> },
     /// Save Repository, with push-after-save when it is on.
     Save {
         result: Result<Option<SaveSummary>, crate::repository::RepositoryError>,
@@ -227,6 +270,7 @@ enum GitJobDone {
         prompt: ForcePullPrompt,
         result: Result<String, advanced_git::RemoteError>,
         corpora: Option<Vec<crate::save_push::CorpusPull>>,
+        submodules: Option<Vec<SubmoduleClone>>,
     },
 }
 
@@ -284,6 +328,7 @@ impl AdvancedGitState {
                 self.branches = done.branches;
                 self.history = done.history;
                 self.repos = done.repos;
+                self.submodules = done.submodules;
             }
             Err(_) => self.set_error("reading the Git status failed unexpectedly"),
         }
@@ -324,14 +369,14 @@ impl AdvancedGitState {
                 .request_repaint_after(std::time::Duration::from_millis(100));
         }
 
-        ui.heading("Repository management");
-        ui.label(super::theme::supporting("Version history is kept using a Git backend."));
-        ui.add_space(4.0);
-
-        ui.strong("Changes since last save");
+        // The page heading is drawn above the Repositories list, by the
+        // page (`DigitiseApp`'s `View::AdvancedGit`), BUGIS sizes throughout
+        // (2026-12-21).
+        ui.label(theme::section_heading("Save Repository"));
+        ui.label(theme::supporting("Changes since last save"));
         match &self.status {
             Some(s) if s.is_empty() => {
-                ui.weak("clean — nothing to save");
+                ui.label(theme::supporting("clean — nothing to save"));
             }
             Some(s) => {
                 // Maintainer, 2026-09-30: on a fresh Kovan folder the list
@@ -341,12 +386,12 @@ impl AdvancedGitState {
                 // capped in height, so the note box and the button below it
                 // stay on screen however many files changed. A one-line count
                 // comes first, so the size is visible without scrolling.
-                ui.weak(format!(
+                ui.label(theme::supporting(format!(
                     "{} added, {} changed, {} removed",
                     s.added.len(),
                     s.changed.len(),
                     s.removed.len()
-                ));
+                )));
                 egui::ScrollArea::vertical()
                     .id_salt("save_repository_changes")
                     .max_height(changes_list_max_height(ui.available_height()))
@@ -364,7 +409,7 @@ impl AdvancedGitState {
                     });
             }
             None => {
-                ui.weak("(loading…)");
+                ui.label(theme::supporting("(loading…)"));
             }
         }
         ui.add_space(4.0);
@@ -375,7 +420,7 @@ impl AdvancedGitState {
                 .desired_rows(3)
                 .desired_width(f32::INFINITY),
         );
-        ui.label(super::theme::supporting("Added to the commit message under \"Save Kovan repository\"."));
+        ui.label(theme::supporting("Added to the commit message under \"Save Kovan repository\"."));
         ui.add_space(4.0);
 
         if ui
@@ -391,29 +436,29 @@ impl AdvancedGitState {
         ui.add_space(4.0);
 
         let mut save_result = None;
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             // op-nswf, GH issue #35 2026-09-01 05:42: "Under the git tab, i
             // expect to see save to repository. I don't see any button" —
             // the backend (`crate::repository::save_repository`) already
             // existed and was tested; it just had no button wired to it.
             if ui
-                .add_enabled(!busy, egui::Button::new("Save Repository"))
+                .add_enabled(!busy, theme::primary_button(ui, "Save Repository"))
                 .clicked()
             {
                 save_result = Some(());
             }
             if ui
-                .add_enabled(!busy, egui::Button::new("Refresh"))
+                .add_enabled(!busy, theme::button("Refresh"))
                 .clicked()
             {
                 self.refresh(root);
             }
             if let Some(job) = &self.job {
                 ui.spinner();
-                ui.weak(&job.what);
+                ui.label(theme::supporting(job.what.clone()));
             } else if self.scan.is_some() {
                 ui.spinner();
-                ui.weak("reading Git status…");
+                ui.label(theme::supporting("reading Git status…"));
             }
         });
         if save_result.is_some() {
@@ -433,62 +478,106 @@ impl AdvancedGitState {
         }
         if !self.message.is_empty() {
             let color = if self.message_is_error {
-                Color32::from_rgb(220, 90, 90)
+                ui.visuals().error_fg_color
             } else {
                 ui.visuals().weak_text_color()
             };
-            ui.colored_label(color, &self.message);
+            ui.add(egui::Label::new(theme::supporting(self.message.clone()).color(color)).wrap());
         }
         ui.separator();
 
-        egui::CollapsingHeader::new("Advanced…").default_open(false).show(ui, |ui| {
-            egui::ScrollArea::vertical().show(ui, |ui| {
-                ui.strong("Branches");
-                for b in &self.branches {
-                    ui.label(if b.is_current { format!("* {}", b.name) } else { format!("  {}", b.name) });
-                }
+        egui::CollapsingHeader::new(theme::section_heading("Advanced…"))
+            .id_salt("advanced-git-advanced")
+            .default_open(false)
+            .show(ui, |ui| {
+                egui::ScrollArea::vertical().show(ui, |ui| {
+                    ui.label(theme::prominent("Branches"));
+                    for b in &self.branches {
+                        ui.monospace(if b.is_current { format!("* {}", b.name) } else { format!("  {}", b.name) });
+                    }
 
-                ui.add_space(8.0);
-                ui.strong("History");
-                for c in &self.history {
-                    ui.label(format!("{} {}", c.short_id, c.summary));
-                }
+                    ui.add_space(8.0);
+                    ui.label(theme::prominent("History"));
+                    for c in &self.history {
+                        ui.add(egui::Label::new(theme::supporting(format!("{} {}", c.short_id, c.summary))).wrap());
+                    }
 
-                ui.add_space(8.0);
-                ui.strong("Repositories (system git)");
-                if !advanced_git::system_git_available() {
-                    ui.weak("system git not found — Kovan still works; remote operations are unavailable");
-                }
-                let mut action: Option<(usize, RemoteOp)> = None;
-                for (i, repo) in self.repos.iter().enumerate() {
-                    ui.add_space(4.0);
-                    ui.label(egui::RichText::new(&repo.label).strong());
-                    ui.weak(repo.dir.display().to_string());
-                    match (repo.remote(), &repo.branch) {
-                        (Some(remote), Some(branch)) => {
-                            ui.label(format!("{} ({}), branch {branch}", remote.url, remote.name));
-                            ui.horizontal(|ui| {
-                                for op in [RemoteOp::Fetch, RemoteOp::Pull, RemoteOp::Push] {
-                                    if ui.add_enabled(!busy, egui::Button::new(op.button())).clicked() {
-                                        action = Some((i, op));
+                    ui.add_space(8.0);
+                    ui.label(theme::prominent("Repositories (system git)"));
+                    if !advanced_git::system_git_available() {
+                        ui.label(theme::supporting(
+                            "system git not found — Kovan still works; remote operations are unavailable",
+                        ));
+                    }
+                    let mut action: Option<(usize, RemoteOp)> = None;
+                    for (i, repo) in self.repos.iter().enumerate() {
+                        ui.add_space(4.0);
+                        ui.label(theme::prominent(repo.label.clone()));
+                        ui.add(egui::Label::new(theme::metadata(repo.dir.display().to_string())).wrap());
+                        match (repo.remote(), &repo.branch) {
+                            (Some(remote), Some(branch)) => {
+                                ui.add(egui::Label::new(theme::supporting(format!("{} ({}), branch {branch}", remote.url, remote.name))).wrap());
+                                ui.horizontal_wrapped(|ui| {
+                                    for op in [RemoteOp::Fetch, RemoteOp::Pull, RemoteOp::Push] {
+                                        if ui.add_enabled(!busy, theme::button(op.button())).clicked() {
+                                            action = Some((i, op));
+                                        }
                                     }
-                                }
-                            });
-                        }
-                        (None, _) => {
-                            ui.weak("no GitHub repository connected — add its URL in \u{2699} Setup");
-                        }
-                        (Some(remote), None) => {
-                            ui.label(format!("{} ({})", remote.url, remote.name));
-                            ui.weak("no branch checked out yet — save something first");
+                                });
+                            }
+                            (None, _) => {
+                                ui.label(theme::supporting("no GitHub repository connected — add its URL in \u{2699} Setup"));
+                            }
+                            (Some(remote), None) => {
+                                ui.add(egui::Label::new(theme::supporting(format!("{} ({})", remote.url, remote.name))).wrap());
+                                ui.label(theme::supporting("no branch checked out yet — save something first"));
+                            }
                         }
                     }
-                }
-                if let Some((i, op)) = action {
-                    self.run(root, i, op);
-                }
+                    if let Some((i, op)) = action {
+                        self.run(root, i, op);
+                    }
+
+                    // Every submodule, cloned or not (2026-12-21).
+                    ui.add_space(8.0);
+                    ui.label(theme::prominent(format!("Submodules ({})", self.submodules.len())));
+                    if self.submodules.is_empty() {
+                        ui.label(theme::supporting("This Kovan folder registers no submodules."));
+                    } else {
+                        ui.label(theme::supporting(
+                            "Every submodule .gitmodules registers. Pull on the Kovan folder clones any not cloned yet.",
+                        ));
+                    }
+                    let mut clone = None;
+                    // One wrapped row each (a grid squeezed the path into a
+                    // narrow column): path, state, Clone; the remote below.
+                    for sm in &self.submodules {
+                        ui.add_space(4.0);
+                        ui.horizontal_wrapped(|ui| {
+                            ui.monospace(&sm.rel);
+                            if sm.is_cloned() {
+                                ui.label(theme::supporting("cloned"));
+                            } else {
+                                ui.label(theme::supporting("not cloned").color(ui.visuals().warn_fg_color));
+                                if ui
+                                    .add_enabled(!busy, theme::button("Clone"))
+                                    .on_hover_text("Clone this submodule now, from the remote .gitmodules names")
+                                    .on_disabled_hover_text("Another Git action is running")
+                                    .clicked()
+                                {
+                                    clone = Some(sm.clone());
+                                }
+                            }
+                        });
+                        if let Some(url) = &sm.url {
+                            ui.add(egui::Label::new(theme::metadata(url.clone())).wrap());
+                        }
+                    }
+                    if let Some(sm) = clone {
+                        self.clone_submodule(root, sm);
+                    }
+                });
             });
-        });
 
         // Modal, so it is drawn on the context rather than inside the
         // collapsed "Advanced…" section that raised it — a prompt that can
@@ -596,8 +685,10 @@ impl AdvancedGitState {
                 RemoteOp::Push => advanced_git::push_in(&dir, &remote, &branch),
             };
             // #422: pulling the Kovan folder pulls its corpora too.
-            let corpora = (kovan_folder && matches!(op, RemoteOp::Pull) && result.is_ok())
-                .then(|| crate::save_push::pull_corpora(&root));
+            let follow = kovan_folder && matches!(op, RemoteOp::Pull) && result.is_ok();
+            let corpora = follow.then(|| crate::save_push::pull_corpora(&root));
+            // Then every submodule still without a checkout (2026-12-21).
+            let submodules = follow.then(|| crate::submodules::clone_missing(&root));
             GitJobDone::Remote {
                 label,
                 dir,
@@ -607,6 +698,7 @@ impl AdvancedGitState {
                 result,
                 kovan_folder,
                 corpora,
+                submodules,
             }
         });
     }
@@ -648,6 +740,7 @@ impl AdvancedGitState {
                 result,
                 kovan_folder,
                 corpora,
+                submodules,
             } => {
                 self.record(label, dir, remote, branch, op, result);
                 if let Some(prompt) = self.pending_force_pull.as_mut() {
@@ -655,6 +748,9 @@ impl AdvancedGitState {
                 }
                 if let Some(corpora) = corpora {
                     self.follow_corpora(corpora);
+                }
+                if let Some(cloned) = submodules {
+                    self.record_submodules(&cloned);
                 }
                 if matches!(op, RemoteOp::Pull) {
                     self.refresh(root);
@@ -665,10 +761,18 @@ impl AdvancedGitState {
                     self.refresh(root);
                 }
             }
+            GitJobDone::Clone { rel, result } => {
+                match result {
+                    Ok(()) => self.set_status(format!("Submodule {rel}: cloned.")),
+                    Err(e) => self.set_error(format!("Submodule {rel}: not cloned: {e}")),
+                }
+                self.refresh(root);
+            }
             GitJobDone::ForcePull {
                 prompt,
                 result,
                 corpora,
+                submodules,
             } => {
                 match result {
                     // The files on disk were replaced underneath the rest
@@ -692,6 +796,9 @@ impl AdvancedGitState {
                 // #422: the Kovan folder was replaced; its corpora follow.
                 if let Some(corpora) = corpora {
                     self.follow_corpora(corpora);
+                }
+                if let Some(cloned) = submodules {
+                    self.record_submodules(&cloned);
                 }
                 // The working tree and the history both moved; everything on
                 // this tab is now stale.
@@ -740,6 +847,29 @@ impl AdvancedGitState {
                 _ => {}
             }
         }
+    }
+
+    /// List what [`crate::submodules::clone_missing`] did after the Kovan
+    /// folder was pulled: one line per submodule under the pull's message;
+    /// one that could not be cloned turns the message red.
+    fn record_submodules(&mut self, cloned: &[SubmoduleClone]) {
+        for c in cloned {
+            self.message.push('\n');
+            self.message.push_str(&c.line());
+            if c.result.is_err() {
+                self.message_is_error = true;
+            }
+        }
+    }
+
+    /// Clone the submodule at `rel` (its row's Clone button), on the
+    /// background thread like every other Git job.
+    fn clone_submodule(&mut self, root: &KovanRoot, s: Submodule) {
+        let dir = root.path().to_path_buf();
+        self.spawn(format!("cloning {}…", s.rel), move || {
+            let result = crate::submodules::clone_one(&dir, &s);
+            GitJobDone::Clone { rel: s.rel, result }
+        });
     }
 
     /// File what a remote operation returned: a message, or — for the one
@@ -814,12 +944,14 @@ impl AdvancedGitState {
                 self.spawn(format!("pulling {} by force…", prompt.label), move || {
                     let result =
                         advanced_git::force_pull_in(&prompt.dir, &prompt.remote, &prompt.branch);
-                    let corpora = (prompt.follow_corpora && result.is_ok())
-                        .then(|| crate::save_push::pull_corpora(&root));
+                    let follow = prompt.follow_corpora && result.is_ok();
+                    let corpora = follow.then(|| crate::save_push::pull_corpora(&root));
+                    let submodules = follow.then(|| crate::submodules::clone_missing(&root));
                     GitJobDone::ForcePull {
                         prompt,
                         result,
                         corpora,
+                        submodules,
                     }
                 });
             }
@@ -866,10 +998,10 @@ pub(crate) fn force_pull_modal(
     let mut force = None;
     egui::Modal::new(egui::Id::new(id)).show(ctx, |ui| {
         ui.set_max_width(460.0);
-        ui.heading("Pull anyway?");
+        ui.label(theme::section_heading("Pull anyway?"));
         ui.label(format!("{label} \u{2014} {}", dir.display()));
         ui.add_space(4.0);
-        ui.strong("You may have unsaved changes, u sure u want to pull anot?");
+        ui.label(theme::prominent("You may have unsaved changes, u sure u want to pull anot?"));
         ui.add_space(4.0);
         ui.colored_label(
             ui.visuals().warn_fg_color,
@@ -883,18 +1015,18 @@ pub(crate) fn force_pull_modal(
         if let Some(extra) = extra {
             ui.colored_label(ui.visuals().warn_fg_color, extra);
         }
-        ui.weak("\"no, i manage myself\" leaves the folder exactly as it was before you pressed Pull.");
+        ui.label(theme::supporting("\"no, i manage myself\" leaves the folder exactly as it was before you pressed Pull."));
         egui::CollapsingHeader::new("What Git said")
             .default_open(false)
             .show(ui, |ui| {
-                ui.weak(git_says);
+                ui.add(egui::Label::new(theme::supporting(git_says)).wrap());
             });
         ui.add_space(4.0);
-        ui.horizontal(|ui| {
-            if ui.button("yes, can").clicked() {
+        ui.horizontal_wrapped(|ui| {
+            if ui.add(theme::button("yes, can")).clicked() {
                 force = Some(true);
             }
-            if ui.button("no, i manage myself").clicked() {
+            if ui.add(theme::button("no, i manage myself")).clicked() {
                 force = Some(false);
             }
         });
@@ -1107,6 +1239,7 @@ mod tests {
                 result: Ok(String::new()),
                 kovan_folder: true,
                 corpora: None,
+                submodules: None,
             }
         });
         state.poll_job(&root);
@@ -1157,6 +1290,7 @@ mod tests {
                             pushed are kept on kovan-kept/f7352f5abcde"
                     .into()),
                 corpora: None,
+                submodules: None,
             },
             &root,
         );
@@ -1386,5 +1520,157 @@ mod tests {
         assert_eq!(changes_list_max_height(300.0), 120.0);
         assert_eq!(changes_list_max_height(600.0), 200.0);
         assert_eq!(changes_list_max_height(3000.0), 360.0);
+    }
+
+    fn git(dir: &std::path::Path, args: &[&str]) {
+        let out = std::process::Command::new("git")
+            .args(["-c", "protocol.file.allow=always", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "init.defaultBranch=main"])
+            .arg("-C")
+            .arg(dir)
+            .args(args)
+            .output();
+        match out {
+            Ok(o) if o.status.success() => {}
+            Ok(o) => panic!("git {args:?}: {}", String::from_utf8_lossy(&o.stderr)),
+            Err(e) => panic!("git {args:?}: {e}"),
+        }
+    }
+
+    /// Wait for the scan and the job to finish, recording both.
+    fn settle(state: &mut AdvancedGitState, root: &KovanRoot) {
+        for _ in 0..4000 {
+            state.poll_scan();
+            state.poll_job(root);
+            if state.scan.is_none() && state.job.is_none() {
+                if state.stale {
+                    state.refresh(root);
+                    continue;
+                }
+                return;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        panic!("the scan or job never finished");
+    }
+
+    /// Maintainer, 2026-12-21: "all submodules, initiated or not, should
+    /// appear under the advanced tab", and Pull on the Kovan folder clones
+    /// them all.
+    ///
+    /// Methodology: a Kovan folder whose repository registers two
+    /// submodules (local stand-in remotes) is cloned plainly, as on a new
+    /// machine, so neither is cloned. The page (Repositories, then Save
+    /// Repository) is drawn headless at 900 x 1400 pt in Gruvbox Dark and
+    /// "Advanced…" opened by a real click (`KOVAN_SHOT_DIR` keeps the
+    /// picture). Then one row's Clone runs as its button does
+    /// ([`AdvancedGitState::clone_submodule`]), and the pull's report of
+    /// [`crate::submodules::clone_missing`] is filed
+    /// ([`AdvancedGitState::record_submodules`]). Pass: both submodules are
+    /// listed and drawn as not cloned, each with a Clone button; after the
+    /// Clone, that one is cloned and gets a Fetch / Pull / Push panel; a
+    /// submodule that could not be cloned turns the pull's message red.
+    ///
+    /// Result (2026-12-21): passes.
+    #[test]
+    fn every_submodule_is_listed_under_advanced_and_a_missing_one_clones() {
+        if !advanced_git::system_git_available() {
+            return;
+        }
+        let t = tempfile::tempdir().unwrap();
+        let (a, b) = (t.path().join("a"), t.path().join("b"));
+        for d in [&a, &b] {
+            std::fs::create_dir_all(d).unwrap();
+            git(d, &["init", "-q"]);
+            std::fs::write(d.join("README.md"), "x\n").unwrap();
+            git(d, &["add", "."]);
+            git(d, &["commit", "-q", "-m", "first"]);
+        }
+        let upstream = t.path().join("upstream");
+        let _ = KovanRoot::create(&upstream, crate::root::RootConfig::new("lib", "Lib"), true).unwrap();
+        git(&upstream, &["add", "-A"]);
+        git(&upstream, &["commit", "-q", "--allow-empty", "-m", "kovan folder"]);
+        git(&upstream, &["submodule", "add", "-q", &a.to_string_lossy(), "literature/a"]);
+        git(&upstream, &["submodule", "add", "-q", &b.to_string_lossy(), "code/b"]);
+        git(&upstream, &["commit", "-q", "-m", "submodules"]);
+        git(t.path(), &["clone", "-q", &upstream.to_string_lossy(), "here"]);
+        let root = KovanRoot::open(&t.path().join("here")).unwrap();
+
+        let mut state = AdvancedGitState::default();
+        state.refresh(&root);
+        settle(&mut state, &root);
+        let rels: Vec<&str> = state.submodules.iter().map(|s| s.rel.as_str()).collect();
+        assert_eq!(rels, ["literature/a", "code/b"], "listed before either is cloned");
+        assert!(state.submodules.iter().all(|s| !s.is_cloned()));
+
+        // Drawn, with Advanced… opened by a click.
+        let ctx = egui::Context::default();
+        super::super::theme::install_fonts(&ctx);
+        bugis::Theme::GruvboxDark.apply(&ctx);
+        super::super::theme::apply_type_scale(&ctx);
+        let size = egui::vec2(900.0, 1400.0);
+        let mut shots = super::super::headless_shot::Shooter::default();
+        let mut manage = super::super::repo_management_view::RepoManagementView::default();
+        let mut draw = |state: &mut AdvancedGitState, events: Vec<egui::Event>| {
+            shots.frame_with_events(&ctx, size, events, |ui| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    egui::ScrollArea::vertical().show(ui, |ui| {
+                        ui.label(theme::page_heading("Repository management"));
+                        let _ = super::super::repo_management_view::show(ui, &mut manage, &root);
+                        ui.separator();
+                        state.ui(ui, &root);
+                    });
+                });
+            })
+        };
+        let texts = |out: &egui::FullOutput| -> Vec<(String, egui::Rect)> {
+            out.shapes
+                .iter()
+                .filter_map(|c| match &c.shape {
+                    egui::Shape::Text(t) => Some((t.galley.job.text.clone(), t.galley.rect.translate(t.pos.to_vec2()))),
+                    _ => None,
+                })
+                .collect()
+        };
+        let mut out = draw(&mut state, Vec::new());
+        for _ in 0..2 {
+            out = draw(&mut state, Vec::new());
+        }
+        let at = texts(&out).into_iter().find(|(t, _)| t == "Advanced…").map(|(_, r)| r.center()).expect("Advanced… drawn");
+        for pressed in [true, false] {
+            let _ = draw(&mut state, vec![
+                egui::Event::PointerMoved(at),
+                egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::default() },
+            ]);
+        }
+        for _ in 0..30 {
+            std::thread::sleep(std::time::Duration::from_millis(5));
+            out = draw(&mut state, Vec::new());
+        }
+        let shown: Vec<String> = texts(&out).into_iter().map(|(t, _)| t).collect();
+        for want in ["literature/a", "code/b", "Submodules (2)"] {
+            assert!(shown.iter().any(|t| t == want), "{want} drawn: {shown:?}");
+        }
+        assert_eq!(shown.iter().filter(|t| *t == "not cloned").count(), 2);
+        assert_eq!(shown.iter().filter(|t| *t == "Clone").count(), 2);
+        if let Ok(dir) = std::env::var("KOVAN_SHOT_DIR") {
+            let bg = ctx.global_style().visuals.panel_fill;
+            shots.save(&ctx, out, size, bg, &std::path::Path::new(&dir).join("repository-management-submodules.png"));
+        }
+
+        // A row's Clone.
+        let first = state.submodules[0].clone();
+        state.clone_submodule(&root, first);
+        settle(&mut state, &root);
+        assert!(!state.message_is_error, "{}", state.message);
+        assert!(state.message.contains("literature/a: cloned"), "{}", state.message);
+        assert!(state.submodules[0].is_cloned() && !state.submodules[1].is_cloned());
+        assert!(state.repos.iter().any(|r| r.label == "Submodule literature/a"), "a cloned submodule gets a panel");
+
+        // The pull's report: a failure turns the message red.
+        state.set_status("Kovan folder: pull done");
+        let missing = state.submodules[1].clone();
+        state.record_submodules(&[crate::submodules::SubmoduleClone { submodule: missing, result: Err("remote gone".into()) }]);
+        assert!(state.message_is_error);
+        assert!(state.message.ends_with("Submodule code/b: not cloned: remote gone"), "{}", state.message);
     }
 }

@@ -2282,11 +2282,18 @@ impl eframe::App for DigitiseApp {
                 if let Some(root) = self.home.root().cloned() {
                     let mut added = false;
                     egui::CentralPanel::default().show(ui, |ui| {
-                        // The folder's repositories and "Add repository"
-                        // (#840, #841), above Save Repository.
-                        added = repo_management_view::show(ui, &mut self.repo_management, &root);
-                        ui.separator();
-                        self.advanced_git.ui(ui, &root);
+                        // BUGIS page layout (2026-12-21): the page heading
+                        // first, then the folder's repositories and "Add
+                        // repository" (#840, #841), then Save Repository;
+                        // the page scrolls rather than clipping.
+                        egui::ScrollArea::vertical().id_salt("repository-management-page").show(ui, |ui| {
+                            ui.label(theme::page_heading("Repository management"));
+                            ui.label(theme::supporting("Version history is kept using a Git backend."));
+                            ui.add_space(8.0);
+                            added = repo_management_view::show(ui, &mut self.repo_management, &root);
+                            ui.separator();
+                            self.advanced_git.ui(ui, &root);
+                        });
                     });
                     // A repository was added (kovan_root.toml changed) or
                     // Undo changes put files back: read the folder again.
