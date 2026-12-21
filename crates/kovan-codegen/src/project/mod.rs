@@ -18,4 +18,5 @@ pub mod layout;
 pub mod prelude;
 pub mod prelude_fs;
 pub mod prelude_plan;
+pub mod session;
 pub mod threading;
