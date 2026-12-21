@@ -38,6 +38,9 @@ backronym = "Browser-based User Graphics Interaction System"
 # a binary that turns it on.
 kopitiam_font = ["std", "egui", "dep:kopitiam-fonts"]
 default = ["egui"]
+# The STIX Two Math and Text fonts (OFL-1.1, ~2 MB), for typeset maths
+# (KOVAN's "Write equation", 2026-12-21). no_std: constants only.
+math_fonts = []
 egui = ["dep:egui"]
 # Turns off `no_std`. Implied by every moved module's feature.
 std = []

@@ -784,6 +784,8 @@ pub enum ReportError {
     BadName(String),
     /// TOML could not be written.
     Render(String),
+    /// Only a written equation (a `.tex` dataset) can be edited.
+    NotAnEquation(String),
 }
 
 impl core::fmt::Display for ReportError {
@@ -797,6 +799,7 @@ impl core::fmt::Display for ReportError {
             Self::OriginalComment(id) => write!(f, "reviewer comment {id} is kept exactly as imported"),
             Self::BadName(n) => write!(f, "{n:?} is not a plain file name"),
             Self::Render(m) => write!(f, "{m}"),
+            Self::NotAnEquation(m) => write!(f, "{m} is not a written equation (a .tex file)"),
         }
     }
 }
@@ -856,6 +859,15 @@ pub enum ReportCommand {
     MoveLink { doc: DocKey, from: String, to: String, target: String, now: String },
     /// Add a dataset (#2106): `data/<file>` written with `csv`.
     AddDataset { doc: DocKey, name: String, file: String, csv: String, now: String },
+    /// Add a written equation (maintainer, 2026-12-21: "Write equation"):
+    /// `data/<file>`, a `.tex` file, written as a standalone LaTeX document
+    /// around `body` ([`equation_tex`]), and a dataset item naming it. The
+    /// file never overwrites one already there.
+    AddEquation { doc: DocKey, name: String, file: String, body: String, now: String },
+    /// Replace equation `id`'s `.tex` file with the standalone document
+    /// around `body`. Only a dataset whose file is a `.tex` is accepted: a
+    /// CSV or PNG result stays exactly as it was imported.
+    EditEquation { doc: DocKey, id: String, body: String, now: String },
     /// Add an image result (#2136, maintainer 2026-12-16: "It should be a
     /// report artifact"): `data/<file>` written with `bytes`, unchanged,
     /// and a dataset item naming it, with no graph preview. The file never
@@ -915,6 +927,8 @@ impl ReportCommand {
             | Self::MoveLink { doc, .. }
             | Self::AddDataset { doc, .. }
             | Self::AddImage { doc, .. }
+            | Self::AddEquation { doc, .. }
+            | Self::EditEquation { doc, .. }
             | Self::SetPreview { doc, .. }
             | Self::AddComment { doc, .. }
             | Self::TriageComment { doc, .. }
@@ -941,6 +955,9 @@ pub struct Planned {
     pub extra: Vec<(DocKey, String)>,
     /// Further binary files to create, beside the document (#2136).
     pub binaries: Vec<(DocKey, Vec<u8>)>,
+    /// Files beside the document to replace; each must exist already
+    /// ([`ReportCommand::EditEquation`], 2026-12-21).
+    pub replaced: Vec<(DocKey, String)>,
     /// The id of the item added.
     pub added: Option<String>,
 }
@@ -1215,6 +1232,53 @@ fn plain_name(name: &str) -> bool {
     !name.is_empty() && name != "." && name != ".." && !name.contains(['/', '\\', ':']) && !name.starts_with('.')
 }
 
+/// Whether `file` names a written equation: a `.tex` file (any case).
+pub fn is_equation_file(file: &str) -> bool {
+    file.rsplit('.').next().map(|e| e.eq_ignore_ascii_case("tex")).unwrap_or(false) && file.contains('.')
+}
+
+/// The first line of every equation file KOVAN writes.
+const EQUATION_HEAD: &str = "% Written in KOVAN (Craft Report, Dump Results). Compiles on its own: pdflatex <file>.tex\n";
+
+/// The preamble around an equation's body: a `standalone` page as wide as
+/// the text (`varwidth`), with `amsmath` and `amssymb` for the maths a
+/// derivation uses (maintainer, 2026-12-21: "it should be as a .tex file
+/// which should compile using standard LaTeX standalone").
+const EQUATION_BEGIN: &str = "\\documentclass[varwidth=40em,border=10pt]{standalone}\n\\usepackage{amsmath}\n\\usepackage{amssymb}\n\\begin{document}\n";
+
+/// The line that ends an equation file.
+const EQUATION_END: &str = "\\end{document}\n";
+
+/// The `.tex` file for an equation whose body (prose, `$…$` and `$$…$$`)
+/// is `body`: [`EQUATION_HEAD`], the standalone preamble, the body as
+/// written, and `\end{document}`. [`equation_body`] takes it back.
+pub fn equation_tex(body: &str) -> String {
+    let mut out = String::from(EQUATION_HEAD);
+    out.push_str(EQUATION_BEGIN);
+    out.push_str(body.trim_end_matches('\n'));
+    out.push('\n');
+    out.push_str(EQUATION_END);
+    out
+}
+
+/// The body of equation file `tex`: what lies between `\begin{document}`
+/// and `\end{document}` (the editor shows only that). A file without
+/// them, written by hand, is all body.
+pub fn equation_body(tex: &str) -> String {
+    let begin = "\\begin{document}";
+    let end = "\\end{document}";
+    let Some(b) = tex.find(begin) else {
+        return tex.to_string();
+    };
+    let rest = &tex[b + begin.len()..];
+    let rest = rest.strip_prefix("\r\n").or_else(|| rest.strip_prefix('\n')).unwrap_or(rest);
+    let body = match rest.rfind(end) {
+        Some(e) => &rest[..e],
+        None => rest,
+    };
+    body.trim_end_matches(['\n', '\r']).to_string()
+}
+
 /// `doc`'s sibling `rel`, as a document key.
 fn beside(doc: &DocKey, rel: &str) -> DocKey {
     match doc {
@@ -1282,7 +1346,7 @@ pub fn plan(current: Option<&str>, command: &ReportCommand) -> Result<Planned, R
                 return Err(e);
             }
             return match render("", &[h]) {
-                Ok(text) => Ok(Planned { text, extra: extra.clone(), binaries: Vec::new(), added: None }),
+                Ok(text) => Ok(Planned { text, extra: extra.clone(), binaries: Vec::new(), replaced: Vec::new(), added: None }),
                 Err(e) => Err(e),
             };
         }
@@ -1295,7 +1359,7 @@ pub fn plan(current: Option<&str>, command: &ReportCommand) -> Result<Planned, R
                 return Err(e);
             }
             return match render("", &[h]) {
-                Ok(text) => Ok(Planned { text, extra: extra.clone(), binaries: Vec::new(), added: None }),
+                Ok(text) => Ok(Planned { text, extra: extra.clone(), binaries: Vec::new(), replaced: Vec::new(), added: None }),
                 Err(e) => Err(e),
             };
         }
@@ -1307,6 +1371,7 @@ pub fn plan(current: Option<&str>, command: &ReportCommand) -> Result<Planned, R
     };
     let mut extra = Vec::new();
     let mut binaries: Vec<(DocKey, Vec<u8>)> = Vec::new();
+    let mut replaced: Vec<(DocKey, String)> = Vec::new();
     let mut added = None;
     match command {
         ReportCommand::Create { .. } | ReportCommand::CreatePeerReview { .. } => return Err(ReportError::Exists),
@@ -1524,6 +1589,34 @@ pub fn plan(current: Option<&str>, command: &ReportCommand) -> Result<Planned, R
             extra.push((beside(doc, &rel), csv.clone()));
             added = Some(id);
         }
+        ReportCommand::AddEquation { doc, name, file, body, now } => {
+            if !plain_name(file) || !is_equation_file(file) {
+                return Err(ReportError::BadName(file.clone()));
+            }
+            let rel = format!("data/{file}");
+            let id = next_id(&all, "d");
+            let mut a = new_artifact(id.clone(), ArtifactKind::Note, 2, name, "", now);
+            let fields = ReportFields { role: Role::Dataset, file: Some(rel.clone()), ..ReportFields::default() };
+            if let Err(e) = set_fields(&mut a.toml, &fields) {
+                return Err(e);
+            }
+            all.push(a);
+            extra.push((beside(doc, &rel), equation_tex(body)));
+            added = Some(id);
+        }
+        ReportCommand::EditEquation { doc, id, body, now } => {
+            let i = match index_of(&all, id) {
+                Ok(i) => i,
+                Err(e) => return Err(e),
+            };
+            let f = fields_of(&all[i].toml);
+            let rel = match (f.role, f.file) {
+                (Role::Dataset, Some(rel)) if is_equation_file(&rel) => rel,
+                (_, file) => return Err(ReportError::NotAnEquation(file.unwrap_or_else(|| id.clone()))),
+            };
+            replaced.push((beside(doc, &rel), equation_tex(body)));
+            touch(&mut all[i], now);
+        }
         ReportCommand::AddImage { doc, name, file, bytes, now } => {
             if !plain_name(file) {
                 return Err(ReportError::BadName(file.clone()));
@@ -1705,7 +1798,7 @@ pub fn plan(current: Option<&str>, command: &ReportCommand) -> Result<Planned, R
         }
     }
     match render(&pre, &all) {
-        Ok(text) => Ok(Planned { text, extra, binaries, added }),
+        Ok(text) => Ok(Planned { text, extra, binaries, replaced, added }),
         Err(e) => Err(e),
     }
 }
@@ -2338,6 +2431,39 @@ mod tests {
         assert!(matches!(plan(Some(&t), &ReportCommand::AddDataset {
             doc: doc(), name: "x".into(), file: "../x.csv".into(), csv: String::new(), now: NOW.into(),
         }), Err(ReportError::BadName(_))));
+    }
+
+    /// Maintainer, 2026-12-21: a written equation is a `.tex` dataset that
+    /// compiles on its own; editing it replaces that file, and only that
+    /// kind of dataset can be edited.
+    #[test]
+    fn an_equation_is_a_standalone_tex_dataset_and_edits_replace_its_file() {
+        let t = created(Preset::ScientificJournal);
+        let body = "The energy balance:\n\n$$\\dot m c_p \\Delta T = Q$$\n\nso $\\Delta T = Q / (\\dot m c_p)$.";
+        let p = run(Some(&t), ReportCommand::AddEquation {
+            doc: doc(), name: "Energy balance".into(), file: "energy-balance.tex".into(), body: body.into(), now: NOW.into(),
+        });
+        let key = DocKey::File("reports/tuas/data/energy-balance.tex".into());
+        assert_eq!(p.extra.len(), 1);
+        assert_eq!(p.extra[0].0, key);
+        let tex = &p.extra[0].1;
+        assert!(tex.contains("\\documentclass[varwidth=40em,border=10pt]{standalone}"), "{tex}");
+        assert!(tex.contains("\\begin{document}\n") && tex.ends_with("\\end{document}\n"), "{tex}");
+        assert_eq!(equation_body(tex), body, "the body comes back as written");
+        assert_eq!(equation_body("$x$"), "$x$", "a hand-written file without a preamble is all body");
+        let id = p.added.clone().expect("an item");
+        let r = read(&p.text).unwrap();
+        assert_eq!(r.get(&id).unwrap().fields.role, Role::Dataset);
+        assert_eq!(r.get(&id).unwrap().fields.file.as_deref(), Some("data/energy-balance.tex"));
+        let e = run(Some(&p.text), ReportCommand::EditEquation { doc: doc(), id: id.clone(), body: "$$a=b$$".into(), now: NOW.into() });
+        assert!(e.extra.is_empty());
+        assert_eq!(e.replaced, vec![(key, equation_tex("$$a=b$$"))]);
+        // A CSV result is never rewritten, and only .tex files are equations.
+        let c = run(Some(&e.text), ReportCommand::AddDataset { doc: doc(), name: "x".into(), file: "x.csv".into(), csv: "a\n".into(), now: NOW.into() });
+        let csv = c.added.unwrap();
+        assert!(matches!(plan(Some(&c.text), &ReportCommand::EditEquation { doc: doc(), id: csv, body: "x".into(), now: NOW.into() }), Err(ReportError::NotAnEquation(_))));
+        assert!(matches!(plan(Some(&c.text), &ReportCommand::AddEquation { doc: doc(), name: "x".into(), file: "x.csv".into(), body: "x".into(), now: NOW.into() }), Err(ReportError::BadName(_))));
+        assert!(is_equation_file("a.TEX") && !is_equation_file("tex") && !is_equation_file("a.csv"));
     }
 
     #[test]

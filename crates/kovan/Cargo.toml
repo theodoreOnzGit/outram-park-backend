@@ -75,7 +75,7 @@ maturity = 1
 # platform-specific default feature, the same shape crates like `winit` use.
 [features]
 default = ["gui", "lookup-net"]
-gui = ["dep:eframe", "dep:egui", "dep:bugis", "dep:egui-file-dialog", "dep:kovan-web", "dep:freedraw"]
+gui = ["dep:eframe", "dep:egui", "dep:bugis", "dep:egui-file-dialog", "dep:kovan-web", "dep:freedraw", "dep:typst", "dep:typst-layout", "dep:typst-render", "dep:mitex", "dep:mitex-spec", "dep:mitex-spec-gen"]
 # Identifier lookup over the network (GitHub #756): ureq with rustls (no
 # OpenSSL; ring compiles C/asm). Used only when the user runs a lookup. Off: lookups
 # fail with "not available in this build" (src/lookup_net.rs).
@@ -296,7 +296,15 @@ kopitiam-neovim.workspace = true
 eframe = { workspace = true, optional = true }
 egui = { workspace = true, optional = true }
 # The shared Gruvbox theme (`bugis`, egui-only), part of the `gui` feature.
-bugis = { workspace = true, optional = true, features = ["kopitiam_font"] }
+bugis = { workspace = true, optional = true, features = ["kopitiam_font", "math_fonts"] }
+# The "Write equation" live preview (2026-12-21), part of `gui`: MiTeX turns
+# the LaTeX maths into Typst, Typst lays it out and renders it.
+typst = { workspace = true, optional = true }
+typst-layout = { workspace = true, optional = true }
+typst-render = { workspace = true, optional = true }
+mitex = { workspace = true, optional = true }
+mitex-spec = { workspace = true, optional = true }
+mitex-spec-gen = { workspace = true, optional = true }
 egui-file-dialog = { workspace = true, optional = true }
 # Freehand mode's pen stroke (GitHub #2141). GUI only; the digitiser's
 # points never depend on it.

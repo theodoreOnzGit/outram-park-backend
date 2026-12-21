@@ -563,8 +563,98 @@ impl LiteratureFinder {
     }
 }
 
+/// Read Literature's left panel, with a button that folds it to a narrow
+/// strip and back (maintainer, 2026-12-21: "my read-literature sidebar on
+/// the left should be collapsible/expandable with a button"). Open, it is
+/// the resizable `pdf_literature` panel with **◀** at its top left above
+/// `body`; folded, a strip holding only **▶**. The two are separate
+/// panels, so a width the reader dragged is kept across a fold. `body`'s
+/// value, when the panel is open.
+pub(crate) fn folding_panel<R>(ui: &mut egui::Ui, folded: &mut bool, body: impl FnOnce(&mut egui::Ui) -> Option<R>) -> Option<R> {
+    use super::theme;
+    if *folded {
+        egui::Panel::left("pdf_literature_folded")
+            .resizable(false)
+            .exact_size(theme::type_scale::ICON_TARGET + 12.0)
+            .show(ui, |ui| {
+                if theme::icon_button(ui, theme::Icon::MoveRight, "Show the literature list").clicked() {
+                    *folded = false;
+                }
+            });
+        return None;
+    }
+    egui::Panel::left("pdf_literature")
+        .resizable(true)
+        .default_size(260.0)
+        .min_size(160.0)
+        .show(ui, |ui| {
+            if theme::icon_button(ui, theme::Icon::MoveLeft, "Hide the literature list (more room for the paper)").clicked() {
+                *folded = true;
+            }
+            body(ui)
+        })
+        .inner
+}
+
 #[cfg(test)]
 mod tests {
+
+    /// Maintainer, 2026-12-21: the literature sidebar folds and unfolds
+    /// with a button. Headless, by real clicks: ◀ folds it to a strip
+    /// without the list, ▶ brings it back at the width it had.
+    #[test]
+    fn the_literature_sidebar_folds_and_unfolds_with_a_button() {
+        let ctx = egui::Context::default();
+        super::super::theme::GuiTheme::default().apply(&ctx);
+        super::super::theme::apply_type_scale(&ctx);
+        super::super::theme::install_fonts(&ctx);
+        let size = egui::vec2(900.0, 600.0);
+        let mut shots = super::super::headless_shot::Shooter::default();
+        let mut folded = false;
+        let frame = |shots: &mut super::super::headless_shot::Shooter, folded: &mut bool, events: Vec<egui::Event>| {
+            shots.frame_with_events(&ctx, size, events, |ui| {
+                let _ = folding_panel(ui, folded, |ui| {
+                    ui.label("literature list");
+                    None::<()>
+                });
+                egui::CentralPanel::default().show(ui, |ui| ui.label("paper"));
+            })
+        };
+        let find = |out: &egui::FullOutput, text: &str| {
+            out.shapes.iter().find_map(|c| match &c.shape {
+                egui::Shape::Text(t) if t.galley.job.text == text => Some(t.galley.rect.translate(t.pos.to_vec2())),
+                _ => None,
+            })
+        };
+        let click = |at: egui::Pos2, pressed: bool| {
+            vec![
+                egui::Event::PointerMoved(at),
+                egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::default() },
+            ]
+        };
+        let mut out = frame(&mut shots, &mut folded, Vec::new());
+        out = frame(&mut shots, &mut folded, Vec::new());
+        let paper_open = find(&out, "paper").expect("paper").min.x;
+        assert!(find(&out, "literature list").is_some());
+        let hide = find(&out, super::super::theme::Icon::MoveLeft.glyph()).expect("the fold button").center();
+        let _ = frame(&mut shots, &mut folded, click(hide, true));
+        let _ = frame(&mut shots, &mut folded, click(hide, false));
+        assert!(folded, "folded");
+        let out = frame(&mut shots, &mut folded, Vec::new());
+        assert!(find(&out, "literature list").is_none(), "the list is hidden");
+        let paper_folded = find(&out, "paper").expect("paper").min.x;
+        assert!(paper_folded < paper_open - 100.0, "the paper gets the room: {paper_open} -> {paper_folded}");
+        if let Ok(dir) = std::env::var("KOVAN_SHOT_DIR") {
+            shots.save(&ctx, out.clone(), size, egui::Color32::from_gray(30), &std::path::Path::new(&dir).join("literature-sidebar-folded.png"));
+        }
+        let show = find(&out, super::super::theme::Icon::MoveRight.glyph()).expect("the unfold button").center();
+        let _ = frame(&mut shots, &mut folded, click(show, true));
+        let _ = frame(&mut shots, &mut folded, click(show, false));
+        assert!(!folded);
+        let out = frame(&mut shots, &mut folded, Vec::new());
+        assert!(find(&out, "literature list").is_some(), "the list is back");
+        assert_eq!(find(&out, "paper").expect("paper").min.x, paper_open, "at the same width");
+    }
     use super::*;
     use crate::root::RootConfig;
 

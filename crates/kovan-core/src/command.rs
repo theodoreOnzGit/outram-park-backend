@@ -226,6 +226,18 @@ fn apply_report(ws: &ResearchWorkspace, command: &ReportCommand) -> Result<Appli
             Err(e) => return Err(e),
         }
     }
+    // Files replaced (an edited equation, 2026-12-21): each must exist,
+    // and is based on what was read, so a change on disk is refused.
+    for (key, text) in planned.replaced {
+        match text_of(ws, &key) {
+            Ok(Some(_)) => {
+                let base = ws.document(&key).map(|d| d.base());
+                changes.push(FileChange { key, base, new_text: text });
+            }
+            Ok(None) => return Err(ApplyError::Report(ReportError::NoItem(String::from("the equation's file is missing")))),
+            Err(e) => return Err(e),
+        }
+    }
     let mut set = ChangeSet::of(changes);
     // Binary files (#2136): new files only; the writer refuses one that
     // already exists (`base: None`), so nothing is overwritten.

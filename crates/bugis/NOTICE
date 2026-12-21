@@ -21,3 +21,22 @@ Mono, Regular, embedded by `kopitiam-fonts`
 Fonts patcher: MIT). The licence text travels with it as
 `bugis::style::NERD_FONT_LICENSE` (`kopitiam_fonts::JETBRAINS_MONO_NERD_LICENSE`). The OFL
 governs the font as a separate work; it does not change this crate's licence.
+
+With the `math_fonts` feature (2026-12-21), bugis embeds the STIX Two Math
+and STIX Two Text (Regular, Italic, Bold, Bold Italic) fonts, release
+v2.13b171 of the STIX Fonts project (https://github.com/stipub/stixfonts,
+`fonts/static_otf/`, fetched 2026-12-21), unchanged, in `fonts/stix-two/`.
+They are licensed under the SIL Open Font License 1.1: Copyright 2001-2021
+The STIX Fonts Project Authors (https://github.com/stipub/stixfonts), with
+Reserved Font Name "TM Math". STIX Fonts is a trademark of The Institute of
+Electrical and Electronics Engineers, Inc. The licence text travels with
+them as `fonts/stix-two/OFL.txt` and `bugis::math_fonts::STIX_LICENSE`. The
+OFL governs the fonts as a separate work; it does not change this crate's
+licence. SHA-256 of each file as fetched:
+
+    0c8825913b60d858aacdb33c4ca6660a7d64b0d6464702efbb19313f5765861a  OFL.txt
+    3a5f3f26f40d5698b3c62dd085d48d6663696a3f80825aab8b553d5097518e8c  STIXTwoMath-Regular.otf
+    90e88f2ac79d6c00a5ce2d8446bfdf9457aed6afc1159cde33262979d82c8586  STIXTwoText-BoldItalic.otf
+    7ef76c666a6704f76ed3fa27bcdda55b36e558b5c2c93b49b03d854db96bdeb5  STIXTwoText-Bold.otf
+    cd64481fd10b69469074a3a8172fb5a22cb4116941d8aceafb8c77756b563df8  STIXTwoText-Italic.otf
+    c4864ca6ec071c2d31d0d8309001faa1ee3517fffb53a31a405a697b71f52ca1  STIXTwoText-Regular.otf
