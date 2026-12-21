@@ -21,7 +21,11 @@
 //!   "coming soon" (maintainer, 2026-12-16)~~ (CHANGED 2026-12-16, #2125):
 //!   **Home | Peer Review | Bibliography**. Home is the All Reports page
 //!   (an open report stays open behind it); Peer Review holds Give and
-//!   Respond to Peer Review.
+//!   Respond to Peer Review. **ADDED 2026-12-21** (maintainer): a
+//!   **Current paper** button between Home and Peer Review shows the open
+//!   report, greyed out when none is open. It is drawn by the top bar
+//!   (`DigitiseApp::top_bar`), not listed in [`Group::sub_tabs`]: it is the
+//!   same page as Home, with the report showing instead of the list.
 //! - The global **Home** and **Wiki** tabs are gone. Home's page stays as
 //!   "Open library" (open or create a folder; its recent-folders list is
 //!   deprecated, maintainer 2026-12-16: "too much info"). The Wiki is

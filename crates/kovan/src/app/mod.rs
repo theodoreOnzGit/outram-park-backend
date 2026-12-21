@@ -1434,6 +1434,27 @@ impl DigitiseApp {
                     }
                     self.view = *view;
                 }
+                // Between Home and Peer Review, "Current paper": the open
+                // report's stages, greyed out with none open (maintainer,
+                // 2026-12-21). Not a page of its own: the same View as
+                // Home, with the report showing instead of the list.
+                if *view == View::CraftReport {
+                    let title = self.craft.open_title();
+                    let selected = self.view == View::CraftReport && self.craft.editing();
+                    let tip = match &title {
+                        Some(t) => format!("Back to the report you were working on, as you left it: {t}"),
+                        None => "No report is open: open or create one on Home".to_string(),
+                    };
+                    let clicked = ui
+                        .add_enabled(title.is_some(), egui::Button::selectable(selected, "Current paper"))
+                        .on_hover_text(tip.clone())
+                        .on_disabled_hover_text(tip)
+                        .clicked();
+                    if clicked {
+                        self.craft.show_open_report();
+                        self.view = View::CraftReport;
+                    }
+                }
             }
             if self.group == tab_groups::Group::CodeMap
                 && ui

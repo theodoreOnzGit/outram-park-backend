@@ -132,6 +132,20 @@ fn column_note(section: Section) -> &'static str {
     }
 }
 
+/// `section`'s storyline row as a fold, open by default (maintainer,
+/// 2026-12-21: each row "needs to be able to be vertically collapsed").
+/// One id per section, so a row folded in the full view stays folded under
+/// Headlines only. `columns` is how many storylines the report has.
+fn storyline_fold(section: Section, columns: usize) -> egui::CollapsingHeader {
+    let title = match columns {
+        1 => "Storyline".to_string(),
+        _ => format!("Storyline: {}", column_title(section)),
+    };
+    egui::CollapsingHeader::new(egui::RichText::new(title).strong())
+        .id_salt(("craft-storyline-fold", section.label()))
+        .default_open(true)
+}
+
 /// A storyline node being dragged (#2107).
 struct NodeDrag(String);
 
@@ -635,6 +649,24 @@ impl CraftReportState {
     /// Whether a report's stages are showing (not the All Reports page).
     pub(super) fn editing(&self) -> bool {
         self.open.is_some() && self.report.is_some() && !self.home
+    }
+
+    /// The title of the open report, if one is open: what the second row's
+    /// "Current paper" tab shows, and whether it is enabled (maintainer,
+    /// 2026-12-21: "grey it out if no paper is currently open").
+    pub(super) fn open_title(&self) -> Option<String> {
+        match (&self.open, &self.report) {
+            (Some(_), Some(r)) => Some(r.title().to_string()),
+            _ => None,
+        }
+    }
+
+    /// Show the open report's stages as they were left ("Current paper",
+    /// as the All Reports page's Continue does); nothing without one.
+    pub(super) fn show_open_report(&mut self) {
+        if self.open_title().is_some() {
+            self.home = false;
+        }
     }
 
     /// Show the All Reports page; the open report stays open behind it
@@ -1514,9 +1546,12 @@ impl CraftReportState {
             ui.weak("Prefer a headline that states a finding over one that names a topic.");
             for s in Section::storyline_rows(r.preset()) {
                 if columns.len() > 1 {
-                    ui.label(theme::section_heading(column_title(*s)));
+                    storyline_fold(*s, columns.len()).show(ui, |ui| {
+                        self.storyline_list(ui, root, r, *s);
+                    });
+                } else {
+                    self.storyline_list(ui, root, r, *s);
                 }
-                self.storyline_list(ui, root, r, *s);
             }
             return;
         }
@@ -1544,18 +1579,16 @@ impl CraftReportState {
                 self.section_wizard(ui, root, r, *s);
             }
         }
+        // Each row folds vertically (maintainer, 2026-12-21: "each needs
+        // to be able to be vertically collapsed"); open by default.
         for s in Section::storyline_rows(r.preset()) {
             ui.separator();
-            ui.horizontal_wrapped(|ui| {
-                ui.strong(match columns.len() {
-                    1 => "Storyline".to_string(),
-                    _ => format!("Storyline: {}", column_title(*s)),
-                });
+            storyline_fold(*s, columns.len()).show(ui, |ui| {
                 if egui::DragAndDrop::has_payload_of_type::<NodeDrag>(ui.ctx()) {
                     ui.weak("Drop on a node to make a subnode, between nodes to place it, or anywhere else here to make it the last main node.");
                 }
+                self.storyline_row(ui, root, r, *s);
             });
-            self.storyline_row(ui, root, r, *s);
         }
     }
 
@@ -3106,6 +3139,67 @@ mod tests {
         assert!(r.roots(Section::ResultsDiscussion).is_empty() && r.roots(Section::Methods).is_empty());
     }
 
+    /// Maintainer, 2026-12-21: each of Craft Narrative's three storyline
+    /// rows (intro / literature review, methods, results and discussion)
+    /// folds vertically.
+    ///
+    /// Methodology: the journal storyline drawn headless at 1280 pt; a real
+    /// click on the Methods row's header, frames drawn past the fold's
+    /// animation; then a second click. Pass: all three rows open at first;
+    /// folded, the Methods row's area is gone, the other two stay, and the
+    /// Results row moves up; the second click brings it back.
+    ///
+    /// Result (2026-12-21): passes.
+    #[test]
+    fn each_storyline_row_folds_vertically() {
+        let d = tempfile::tempdir().expect("tempdir");
+        let root = KovanRoot::create(d.path(), crate::root::RootConfig::new("t", "T"), false).expect("root");
+        let (mut s, index, _) = storyline_with(&root, "Main claim");
+        let ctx = egui::Context::default();
+        theme::GuiTheme::default().apply(&ctx);
+        theme::apply_type_scale(&ctx);
+        let frame = |s: &mut CraftReportState, events: Vec<egui::Event>| {
+            let input = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 8000.0))),
+                events,
+                ..Default::default()
+            };
+            ctx.run_ui(input, |ui| {
+                let _ = s.ui(ui, Some(&root), Some(&index));
+            })
+        };
+        let settle = |s: &mut CraftReportState| {
+            let mut out = frame(s, Vec::new());
+            for _ in 0..40 {
+                std::thread::sleep(std::time::Duration::from_millis(5));
+                out = frame(s, Vec::new());
+            }
+            out
+        };
+        let row = |sec: Section| ctx.read_response(egui::Id::new(("craft-storyline-drop", sec.label()))).map(|r| r.rect);
+        let out = settle(&mut s);
+        let open = [Section::Narrative, Section::Methods, Section::ResultsDiscussion].map(row);
+        assert!(open.iter().all(Option::is_some), "all three rows open at first: {open:?}");
+        let header = format!("Storyline: {}", column_title(Section::Methods));
+        let at = out
+            .shapes
+            .iter()
+            .find_map(|c| match &c.shape {
+                egui::Shape::Text(t) if t.galley.job.text == header => Some(t.galley.rect.translate(t.pos.to_vec2()).center()),
+                _ => None,
+            })
+            .unwrap_or_else(|| panic!("{header} is drawn"));
+        let _ = frame(&mut s, click(at));
+        let _ = settle(&mut s);
+        assert!(row(Section::Methods).is_none(), "the Methods row is folded");
+        let (intro, results) = (row(Section::Narrative).expect("intro stays"), row(Section::ResultsDiscussion).expect("results stay"));
+        assert!(results.min.y < open[2].expect("open").min.y - 50.0, "results moves up: {results:?} from {:?}", open[2]);
+        assert!(intro.max.y <= results.min.y, "still in paper order");
+        let _ = frame(&mut s, click(at));
+        let _ = settle(&mut s);
+        assert!(row(Section::Methods).is_some(), "a second click opens it again");
+    }
+
     fn click(at: egui::Pos2) -> Vec<egui::Event> {
         let button = |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
         vec![egui::Event::PointerMoved(at), button(true), button(false)]
@@ -3457,6 +3551,86 @@ mod tests {
         let slug = s.open.clone().expect("open");
         assert!(!store::report_dir(&root, &slug).join("data").join("flow.csv").exists(), "the file is deleted");
         assert!(!s.history.can_undo(), "Undo cannot bring it back, so it is cleared");
+    }
+
+    /// Maintainer, 2026-12-21: Craft Report's second row is Home |
+    /// Current paper | Peer Review | Bibliography; Current paper shows the
+    /// open report and is greyed out when none is open.
+    ///
+    /// Methodology: the app's top bar and the Craft Report page drawn
+    /// headless at 1000 x 700 pt, pressed by real clicks on the drawn
+    /// labels: with no report, Current paper changes nothing; with one open
+    /// and Home showing, it brings back the report's stages, and Home
+    /// returns to the list with the report still open.
+    ///
+    /// Result (2026-12-21): passes.
+    #[test]
+    fn current_paper_shows_the_open_report_and_is_greyed_without_one() {
+        use super::super::{tab_groups::Group, DigitiseApp, View};
+        let d = tempfile::tempdir().expect("tempdir");
+        let root = KovanRoot::create(d.path(), crate::root::RootConfig::new("t", "T"), false).expect("root");
+        let mut app = DigitiseApp::default();
+        app.home.open_dir(root.path());
+        let root = app.home.root().cloned().expect("root");
+        app.group = Group::CraftReport;
+        app.view = View::CraftReport;
+        let ctx = egui::Context::default();
+        theme::GuiTheme::default().apply(&ctx);
+        theme::apply_type_scale(&ctx);
+        let size = egui::vec2(1000.0, 700.0);
+        let mut shots = super::super::headless_shot::Shooter::default();
+        let mut draw = |app: &mut DigitiseApp, events: Vec<egui::Event>| {
+            shots.frame_with_events(&ctx, size, events, |ui| {
+                egui::Panel::top("topbar").show(ui, |ui| app.top_bar(ui));
+                egui::CentralPanel::default().show(ui, |ui| {
+                    let _ = app.craft.ui(ui, Some(&root), None);
+                });
+            })
+        };
+        let at = |out: &egui::FullOutput, label: &str| {
+            out.shapes
+                .iter()
+                .filter_map(|c| match &c.shape {
+                    egui::Shape::Text(t) if t.galley.job.text == label => Some(t.galley.rect.translate(t.pos.to_vec2()).center()),
+                    _ => None,
+                })
+                .next()
+                .unwrap_or_else(|| panic!("{label} is drawn"))
+        };
+        let mut click = |app: &mut DigitiseApp, label: &str| {
+            let mut out = draw(app, Vec::new());
+            for _ in 0..2 {
+                out = draw(app, Vec::new());
+            }
+            let pos = at(&out, label);
+            for pressed in [true, false] {
+                let _ = draw(app, vec![
+                    egui::Event::PointerMoved(pos),
+                    egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::default() },
+                ]);
+            }
+            let tabs = draw(app, Vec::new());
+            let x = |l: &str| at(&tabs, l).x;
+            assert!(x("Home") < x("Current paper") && x("Current paper") < x("Peer Review"), "between Home and Peer Review");
+        };
+        // No report: drawn, greyed, and a click does nothing.
+        click(&mut app, "Current paper");
+        assert!(app.craft.open_title().is_none() && !app.craft.editing() && app.view == View::CraftReport);
+        // A report open, Home showing: Current paper brings it back.
+        assert!(app.craft.create(&root, "Loop", Preset::ScientificJournal).is_some(), "{}", app.craft.message);
+        app.craft.go_home();
+        assert!(!app.craft.editing());
+        click(&mut app, "Current paper");
+        assert!(app.craft.editing(), "the open report's stages show");
+        assert_eq!(app.craft.open_title().as_deref(), Some("Loop"));
+        // Home: the list, the report still open behind it.
+        click(&mut app, "Home");
+        assert!(!app.craft.editing() && app.craft.open_title().is_some());
+        // From another Craft Report tab too.
+        click(&mut app, "Bibliography");
+        assert_eq!(app.view, View::Bibliography);
+        click(&mut app, "Current paper");
+        assert!(app.view == View::CraftReport && app.craft.editing());
     }
 
     /// Maintainer, 2026-12-21: each Dump Results row is `[Delete] [name]
