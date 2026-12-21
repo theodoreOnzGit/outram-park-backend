@@ -176,8 +176,8 @@ Recorded here rather than created, per instructions:
 
 ## 2026-12-21: relation to the graphical codegen editor (gh:#2177, stage 9)
 
-**Status:** proposal. Pending maintainer confirmation before stage 2 is merged
-into `develop` (gh:#2177 acceptance).
+**Status:** accepted: option 3, chosen by the project owner on 2026-12-21.
+Stage 2 may merge into `develop` on the same basis (gh:#2177).
 
 **Context.** ADR 01 to 04 (gh:#2168) describe an editor over live Rust
 source, with one shared buffer and undo history. This crate instead emits
@@ -189,7 +189,7 @@ fixed, byte-identical template files for known numerical methods.
 3. Stay separate: templates keep their own job and the editor is a new
    layer.
 
-**Decision: option 3, with the pure rules of option 2 kept optional.** The
+**Decision: option 3 (accepted 2026-12-21).** The
 template emitter stays as it is, because its guarantee (byte-identical output
 that the crate's own tests compile) is still useful. The editor's rules live
 in `src/project/` (layout, indices, concept-map reconciliation, drag-and-drop
