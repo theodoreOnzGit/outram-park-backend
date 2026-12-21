@@ -642,6 +642,10 @@ impl KvimEditorState {
                     self.text_area(ui, false);
                     self.paint_gutter(ui, gutter);
                 });
+                // Scroll past the end (2026-12-21), so `zz` centres the
+                // last lines without blank lines typed below them.
+                let half = ui.clip_rect().height() * 0.5;
+                ui.add_space(half);
             });
         self.record_top_line(out.state.offset.y);
         ui.horizontal(|ui| {

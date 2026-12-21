@@ -137,6 +137,32 @@ pub(crate) fn block_spans(body: &str) -> Vec<(String, (usize, usize))> {
     out
 }
 
+/// The paragraph of `body` that line `caret_line` is in (on a blank line,
+/// the one above), and how far down it the line is (0 to 1, by line).
+pub(crate) fn paragraph_of(body: &str, caret_line: usize) -> Option<(usize, f32)> {
+    let spans = block_spans(body);
+    let i = spans.iter().rposition(|(_, (first, _))| *first <= caret_line).unwrap_or(0);
+    let (_, (first, last)) = spans.get(i)?;
+    let within = ((caret_line.min(*last).max(*first) - first) as f32 + 0.5) / (last - first + 1) as f32;
+    Some((i, within))
+}
+
+/// Where to centre the window `view` (top, bottom) to show a paragraph
+/// drawn at `para` (top, bottom) with the caret `within` it (0 to 1), or
+/// `None` when it is comfortably in view: inside the middle 60 % of the
+/// window. A paragraph taller than 60 % of the window (a long
+/// derivation) is followed by the caret's line within it instead.
+pub(crate) fn follow_target(para: (f32, f32), within: f32, view: (f32, f32)) -> Option<f32> {
+    let h = (view.1 - view.0).max(1.0);
+    let margin = 0.2 * h;
+    let (top, bottom) = (view.0 + margin, view.1 - margin);
+    if para.1 - para.0 > 0.6 * h {
+        let y = para.0 + within.clamp(0.0, 1.0) * (para.1 - para.0);
+        return if y >= top && y <= bottom { None } else { Some(y) };
+    }
+    if para.0 >= top && para.1 <= bottom { None } else { Some((para.0 + para.1) / 2.0) }
+}
+
 /// Move `cur` into `out`, with its `lines`, when it holds more than
 /// comments and spaces.
 fn push_block(out: &mut Vec<(String, (usize, usize))>, cur: &mut String, lines: (usize, usize)) {
@@ -527,28 +553,6 @@ impl EquationPreview {
         paragraphs
     }
 
-    /// The preview's scroll offset that puts `body`'s 0-based line
-    /// `caret_line` at `fraction` (0 top, 1 bottom) of a window `view`
-    /// points high: where the caret sits in the editor (maintainer,
-    /// 2026-12-21: "autoscrolling that keeps both writer and equation
-    /// preview in sync"). Inside a paragraph it interpolates by line; on a
-    /// blank line it takes the paragraph above. `None` before a paragraph
-    /// has been drawn.
-    pub(crate) fn offset_for(&self, body: &str, caret_line: usize, fraction: f32, view: f32) -> Option<f32> {
-        let spans = block_spans(body);
-        let i = spans.iter().rposition(|(_, (first, _))| *first <= caret_line).unwrap_or(0);
-        let (_, (first, last)) = spans.get(i)?;
-        let (y0, y1) = *self.placed.get(i)?;
-        let within = ((caret_line.min(*last) - first) as f32 + 0.5) / (last - first + 1) as f32;
-        let y = y0 + within * (y1 - y0);
-        Some((y - fraction.clamp(0.0, 1.0) * view).max(0.0))
-    }
-
-    /// Set where paragraphs were drawn, for tests.
-    #[cfg(test)]
-    pub(crate) fn set_placed_for_test(&mut self, placed: Vec<(f32, f32)>) {
-        self.placed = placed;
-    }
 
     /// Whether a job is typesetting.
     pub(crate) fn busy(&self) -> bool {
@@ -604,6 +608,21 @@ impl EquationPreview {
     /// GUI drawing code, exempt from the reaching-test rule; what it shows
     /// is pinned by `craft_report`'s headless equation test.
     pub(crate) fn ui(&mut self, ui: &mut egui::Ui, body: &str) {
+        self.ui_following(ui, body, None);
+    }
+
+    /// [`Self::ui`] for an editor's caret on line `caret.0`: its paragraph
+    /// gets a faint band; when `caret.1` (the caret has rested) and the
+    /// paragraph is not comfortably in view, the preview glides to centre
+    /// it ([`follow_target`]). Half a window of space follows the last
+    /// paragraph, so the last equation can sit mid-window too
+    /// (maintainer, 2026-12-21: "the last equations are still at the
+    /// bottom of the screen").
+    ///
+    /// GUI drawing code, exempt from the reaching-test rule; drawn by
+    /// `vim_extras_in_the_equation_editor`.
+    pub(crate) fn ui_following(&mut self, ui: &mut egui::Ui, body: &str, caret: Option<(usize, bool)>) {
+        let current = caret.and_then(|(line, _)| paragraph_of(body, line));
         let c = ui.visuals().text_color();
         let width = ui.available_width();
         let look = Look {
@@ -643,8 +662,28 @@ impl EquationPreview {
                 }
                 ui.add(egui::Label::new(super::theme::metadata(e.as_str()).color(ui.visuals().error_fg_color)).wrap());
             }
-            self.placed.push((y0, ui.cursor().min.y - top));
+            let y1 = ui.cursor().min.y - top;
+            self.placed.push((y0, y1));
+            if current.map(|(c, _)| c) == Some(i) {
+                let x = ui.max_rect().x_range();
+                ui.painter().rect_filled(
+                    egui::Rect::from_x_y_ranges(x, (top + y0 - 2.0)..=(top + y1 + 2.0)),
+                    2.0,
+                    egui::Color32::from_rgba_unmultiplied(255, 230, 60, 14),
+                );
+            }
             ui.add_space(6.0);
+        }
+        // Scroll past the end, so the last paragraph can be centred.
+        let view = ui.clip_rect();
+        ui.add_space(view.height() * 0.5);
+        if let (Some((_, true)), Some((i, within))) = (caret, current) {
+            if let Some(&(y0, y1)) = self.placed.get(i) {
+                if let Some(y) = follow_target((top + y0, top + y1), within, (view.min.y, view.max.y)) {
+                    let at = egui::Rect::from_center_size(egui::pos2(view.center().x, y), egui::vec2(1.0, 1.0));
+                    ui.scroll_to_rect(at, Some(egui::Align::Center));
+                }
+            }
         }
         if self.busy() {
             ui.ctx().request_repaint_after(std::time::Duration::from_millis(16));

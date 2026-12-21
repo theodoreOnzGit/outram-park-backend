@@ -77,9 +77,6 @@ pub(super) struct VimExtras {
     prev: Option<char>,
     /// Lines the window shows, as last painted.
     pub(super) view_lines: usize,
-    /// Where the caret sits in the window, 0 at the top and 1 at the
-    /// bottom, as last painted: what the preview follows.
-    pub(super) caret_fraction: f32,
 }
 
 /// The character a key types, when it is a plain one.
@@ -116,15 +113,6 @@ impl KvimEditorState {
     /// Whether [`Self::enable_vim_extras`] was called.
     pub(super) fn vim_extras_on(&self) -> bool {
         self.vim.is_some()
-    }
-
-    /// Where the caret sits in the window (0 top, 1 bottom), as last
-    /// painted; 0.5 before the extras are on or painted.
-    pub fn caret_fraction(&self) -> f32 {
-        match &self.vim {
-            Some(v) if v.view_lines > 0 => v.caret_fraction,
-            _ => 0.5,
-        }
     }
 
     /// The caret's 0-based line.
@@ -296,8 +284,6 @@ impl KvimEditorState {
         let request = match self.vim.as_mut() {
             Some(v) => {
                 v.view_lines = view_lines;
-                let y = rect.min.y + caret.line as f32 * line_height;
-                v.caret_fraction = ((y - clip.min.y) / clip.height().max(1.0)).clamp(0.0, 1.0);
                 v.scroll.take()
             }
             None => return,

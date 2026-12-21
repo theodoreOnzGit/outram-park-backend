@@ -1349,8 +1349,10 @@ workbench" ask (epic `op-9c2e`) — the pieces landed so far:
   `relativenumber`, the mode at the bottom left, `zz` `zt` `zb` `<C-e>`
   `<C-y>`, `scrolloff` of 10 lines, `"+y`/`"+p` through the system
   clipboard (Windows included), and `f` hop labels. The preview follows
-  the caret, putting the caret's paragraph at the same height as in the
-  editor, at most every 0.5 s. Additive: a library
+  the caret once typing pauses (0.3 s): it moves only when the caret's
+  paragraph leaves the middle 60 % of the window, glides to centre it,
+  and marks it with a faint band. Editor and preview both scroll half a
+  window past the end, so `zz` centres the last lines. Additive: a library
   without `equations/` is unchanged.
   Craft Report's **Write equation** uses the same editor
   (`src/app/equation_editor.rs`) and the same `.tex` format

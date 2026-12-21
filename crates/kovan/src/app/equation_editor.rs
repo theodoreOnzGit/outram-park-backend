@@ -48,26 +48,21 @@ pub(crate) struct EquationEditor {
     /// The caret line and text the preview last followed: it scrolls only
     /// when either changes, so it can be scrolled by hand between.
     followed: Option<(usize, String)>,
-    /// When the preview last moved to follow the caret.
-    last_follow: Option<std::time::Instant>,
+    /// A caret line and text not followed yet, and when it first showed.
+    changed: Option<((usize, String), std::time::Instant)>,
 }
 
-/// How often, at most, the preview moves to follow the caret (maintainer,
-/// 2026-12-21: "the syncing feels abit jittery ... maybe 0.5s"). Moving on
-/// every keystroke jumped the preview about while typing.
-pub(crate) const FOLLOW_EVERY: std::time::Duration = std::time::Duration::from_millis(500);
+/// How long the caret and text must rest before the preview follows
+/// (2026-12-21: "the syncing feels abit jittery"; a 500 ms throttle the
+/// same day was "slightly better"): it moves once typing pauses, as
+/// markdown-preview.nvim does, never in the middle of a burst.
+pub(crate) const FOLLOW_AFTER: std::time::Duration = std::time::Duration::from_millis(300);
 
-/// Whether the preview may follow again at `now`, having last followed at
-/// `last`: at once the first time, then once [`FOLLOW_EVERY`] has passed;
-/// otherwise how long is left to wait.
-pub(crate) fn follow_due(last: Option<std::time::Instant>, now: std::time::Instant) -> Result<(), std::time::Duration> {
-    match last {
-        None => Ok(()),
-        Some(t) => {
-            let since = now.saturating_duration_since(t);
-            if since >= FOLLOW_EVERY { Ok(()) } else { Err(FOLLOW_EVERY - since) }
-        }
-    }
+/// Whether a change first seen at `since` has rested long enough at
+/// `now`; otherwise how long is left.
+pub(crate) fn follow_due(since: std::time::Instant, now: std::time::Instant) -> Result<(), std::time::Duration> {
+    let rested = now.saturating_duration_since(since);
+    if rested >= FOLLOW_AFTER { Ok(()) } else { Err(FOLLOW_AFTER - rested) }
 }
 
 impl EquationEditor {
@@ -85,7 +80,7 @@ impl EquationEditor {
             // work without clicking into it first.
             kvim.request_focus();
         }
-        Self { id, name, kvim, preview: EquationPreview::default(), note: String::new(), cancel_armed: false, followed: None, last_follow: None }
+        Self { id, name, kvim, preview: EquationPreview::default(), note: String::new(), cancel_armed: false, followed: None, changed: None }
     }
 
     /// The buffer's text.
@@ -217,29 +212,33 @@ impl EquationEditor {
         ui.label(theme::prominent("Preview"));
         let text = self.kvim.text();
         let view = ui.available_height() - 40.0;
-        let mut area = egui::ScrollArea::vertical()
-            .id_salt("equation-editor-preview")
-            .auto_shrink([false, false])
-            .max_height(view);
-        // Follow the caret: its line at the same height as in the editor.
+        // Follow once the caret and text have rested FOLLOW_AFTER.
         let caret = self.kvim.caret_line();
-        // At most every FOLLOW_EVERY; a change in between waits for it.
+        let mut follow = false;
         if self.followed.as_ref().map(|(l, t)| (*l, t.as_str())) != Some((caret, text.as_str())) {
             let now = std::time::Instant::now();
-            match follow_due(self.last_follow, now) {
+            let same = self.changed.as_ref().map(|((l, t), _)| (*l, t.as_str())) == Some((caret, text.as_str()));
+            if !same {
+                self.changed = Some(((caret, text.clone()), now));
+            }
+            let since = self.changed.as_ref().map(|(_, t)| *t).unwrap_or(now);
+            match follow_due(since, now) {
+                // A paragraph still typesetting has no height yet: wait.
+                Ok(()) if self.preview.busy() => ui.ctx().request_repaint_after(FOLLOW_AFTER),
                 Ok(()) => {
-                    if let Some(offset) = self.preview.offset_for(&text, caret, self.kvim.caret_fraction(), view) {
-                        area = area.vertical_scroll_offset(offset);
-                        self.followed = Some((caret, text.clone()));
-                        self.last_follow = Some(now);
-                    }
+                    follow = true;
+                    self.followed = Some((caret, text.clone()));
+                    self.changed = None;
                 }
                 Err(wait) => ui.ctx().request_repaint_after(wait),
             }
         }
-        area
+        egui::ScrollArea::vertical()
+            .id_salt("equation-editor-preview")
+            .auto_shrink([false, false])
+            .max_height(view)
             .show(ui, |ui| {
-                self.preview.ui(ui, &text);
+                self.preview.ui_following(ui, &text, Some((caret, follow)));
             });
         credits(ui);
     }
@@ -403,34 +402,69 @@ mod tests {
         for label in ed.kvim.hop_labels() {
             assert!(drawn.contains(&label), "label {label} drawn: {drawn:?}");
         }
+
+        // Scroll past the end (2026-12-21, "the last equations are still at
+        // the bottom of the screen"): `G` then `zz` brings the last line to
+        // mid-window, with no blank lines typed below it.
+        let long: String = (1..=60).map(|i| format!("line {i}\n")).collect();
+        let mut ed = EquationEditor::new(Some("e".into()), "E".into(), &long);
+        let mut last = egui::Rect::NOTHING;
+        for step in 0..30 {
+            if step == 2 {
+                ed.kvim.vim_feed_for_test("G");
+            }
+            if step == 4 {
+                ed.kvim.vim_feed_for_test("zz");
+            }
+            let out = shots.frame_with_events(&ctx, size, Vec::new(), |ui| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    let _ = ed.ui(ui, "hint", "back");
+                });
+            });
+            if let Some(r) = out.shapes.iter().find_map(|c| match &c.shape {
+                egui::Shape::Text(t) if t.galley.job.text == "line 60" => Some(t.galley.rect.translate(t.pos.to_vec2())),
+                _ => None,
+            }) {
+                last = r;
+            }
+            if step == 29 {
+                if let Some(d) = std::env::var_os("KOVAN_SHOT_DIR") {
+                    shots.save(&ctx, out, size, ctx.global_style().visuals.panel_fill, &std::path::PathBuf::from(d).join("equation-editor-zz-at-end.png"));
+                }
+            }
+        }
+        assert!(last.center().y > 0.3 * size.y && last.center().y < 0.7 * size.y, "the last line mid-window: {last:?}");
     }
 
-    /// The preview follows at most every 0.5 s (2026-12-21, "the syncing
-    /// feels abit jittery"): at once the first time, then not again until
-    /// FOLLOW_EVERY has passed, saying how long is left.
+    /// The preview follows once the caret has rested 0.3 s (2026-12-21,
+    /// "the syncing feels abit jittery"), saying how long is left before.
     #[test]
-    fn the_preview_follows_at_most_every_half_second() {
+    fn the_preview_follows_once_typing_pauses() {
         let t = std::time::Instant::now();
-        assert_eq!(FOLLOW_EVERY, std::time::Duration::from_millis(500));
-        assert_eq!(follow_due(None, t), Ok(()));
-        assert_eq!(follow_due(Some(t), t + std::time::Duration::from_millis(200)), Err(std::time::Duration::from_millis(300)));
-        assert_eq!(follow_due(Some(t), t + FOLLOW_EVERY), Ok(()));
+        assert_eq!(FOLLOW_AFTER, std::time::Duration::from_millis(300));
+        assert_eq!(follow_due(t, t + std::time::Duration::from_millis(100)), Err(std::time::Duration::from_millis(200)));
+        assert_eq!(follow_due(t, t + FOLLOW_AFTER), Ok(()));
     }
 
-    /// The preview follows the caret: its paragraph's line sits at the
-    /// caret's height in the editor (2026-12-21). Paragraphs map to their
-    /// source lines; a caret on a blank line takes the paragraph above.
+    /// The preview moves only when it must (2026-12-21, after "the
+    /// syncing feels abit jittery"): a paragraph inside the middle 60 % of
+    /// the window leaves it still; one outside, or off screen, is centred;
+    /// a paragraph taller than 60 % of the window is followed by the
+    /// caret's line in it. Paragraphs map to their source lines, and a
+    /// blank line takes the paragraph above.
     #[test]
-    fn the_preview_offset_follows_the_caret() {
-        use super::super::equation_render::block_spans;
+    fn the_preview_moves_only_when_the_caret_paragraph_leaves_the_middle() {
+        use super::super::equation_render::{block_spans, follow_target, paragraph_of};
         let body = "a\nb\n\n% only a comment\n\n$$x$$\n";
         let spans: Vec<(usize, usize)> = block_spans(body).into_iter().map(|(_, l)| l).collect();
         assert_eq!(spans, [(0, 1), (5, 5)]);
-        let mut p = EquationPreview::default();
-        p.set_placed_for_test(vec![(0.0, 100.0), (500.0, 600.0)]);
-        assert_eq!(p.offset_for(body, 5, 0.0, 300.0), Some(550.0), "the caret's paragraph at the top");
-        assert_eq!(p.offset_for(body, 5, 0.5, 300.0), Some(400.0), "or mid-window");
-        assert_eq!(p.offset_for(body, 2, 0.0, 300.0), Some(75.0), "a blank line: the paragraph above, at its last line");
-        assert_eq!(p.offset_for(body, 0, 0.5, 300.0), Some(0.0), "never above the top");
+        assert_eq!(paragraph_of(body, 2), Some((0, 0.75)), "a blank line: the paragraph above, its last line");
+        assert_eq!(paragraph_of(body, 5), Some((1, 0.5)));
+        let view = (0.0, 1000.0); // middle 60 %: 200 to 800
+        assert_eq!(follow_target((300.0, 400.0), 0.5, view), None, "comfortably in view: still");
+        assert_eq!(follow_target((750.0, 850.0), 0.5, view), Some(800.0), "near the bottom: centred");
+        assert_eq!(follow_target((1500.0, 1600.0), 0.5, view), Some(1550.0), "off screen: centred");
+        assert_eq!(follow_target((0.0, 2000.0), 0.25, view), None, "a tall paragraph, caret line at 500: still");
+        assert_eq!(follow_target((0.0, 2000.0), 0.75, view), Some(1500.0), "its caret line off screen: that line centred");
     }
 }
