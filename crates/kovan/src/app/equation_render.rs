@@ -163,6 +163,17 @@ pub(crate) fn follow_target(para: (f32, f32), within: f32, view: (f32, f32)) -> 
     if para.0 >= top && para.1 <= bottom { None } else { Some((para.0 + para.1) / 2.0) }
 }
 
+/// The source line (0-based) a click at height `y` on a paragraph drawn
+/// at `para` (top, bottom) means, for a paragraph from source lines
+/// `span` (first, last): the line at the same fraction of the way down
+/// (2026-12-21: "clicking on any equation in the preview should also bring
+/// us to the right line in kvim editor").
+pub(crate) fn line_at(span: (usize, usize), para: (f32, f32), y: f32) -> usize {
+    let lines = span.1.saturating_sub(span.0) + 1;
+    let fraction = ((y - para.0) / (para.1 - para.0).max(1.0)).clamp(0.0, 1.0);
+    (span.0 + (fraction * lines as f32) as usize).min(span.1)
+}
+
 /// Move `cur` into `out`, with its `lines`, when it holds more than
 /// comments and spaces.
 fn push_block(out: &mut Vec<(String, (usize, usize))>, cur: &mut String, lines: (usize, usize)) {
@@ -491,6 +502,8 @@ pub(crate) struct EquationPreview {
     /// Where each paragraph was drawn, top and bottom, from the top of
     /// the preview's content: what [`Self::offset_for`] reads.
     placed: Vec<(f32, f32)>,
+    /// Where each paragraph was drawn on screen last frame: its click area.
+    hit: Vec<egui::Rect>,
 }
 
 impl Default for EquationPreview {
@@ -504,6 +517,7 @@ impl Default for EquationPreview {
             edited: None,
             error_delay: ERROR_DELAY,
             placed: Vec::new(),
+            hit: Vec::new(),
         }
     }
 }
@@ -559,6 +573,12 @@ impl EquationPreview {
         self.job.is_some()
     }
 
+    /// Where paragraph `i` was drawn on screen last frame (tests).
+    #[cfg(test)]
+    pub(crate) fn paragraph_rect(&self, i: usize) -> Option<egui::Rect> {
+        self.hit.get(i).copied()
+    }
+
     /// Wait for the running job and collect it (tests and screenshots).
     #[cfg(test)]
     pub(crate) fn settle(&mut self, body: &str, look: Look) {
@@ -608,7 +628,7 @@ impl EquationPreview {
     /// GUI drawing code, exempt from the reaching-test rule; what it shows
     /// is pinned by `craft_report`'s headless equation test.
     pub(crate) fn ui(&mut self, ui: &mut egui::Ui, body: &str) {
-        self.ui_following(ui, body, None);
+        let _ = self.ui_following(ui, body, None);
     }
 
     /// [`Self::ui`] for an editor's caret on line `caret.0`: its paragraph
@@ -621,8 +641,14 @@ impl EquationPreview {
     ///
     /// GUI drawing code, exempt from the reaching-test rule; drawn by
     /// `vim_extras_in_the_equation_editor`.
-    pub(crate) fn ui_following(&mut self, ui: &mut egui::Ui, body: &str, caret: Option<(usize, bool)>) {
+    ///
+    /// Each paragraph is clickable: the source line clicked
+    /// ([`line_at`]), 0-based, is returned.
+    pub(crate) fn ui_following(&mut self, ui: &mut egui::Ui, body: &str, caret: Option<(usize, bool)>) -> Option<usize> {
         let current = caret.and_then(|(line, _)| paragraph_of(body, line));
+        let spans = block_spans(body);
+        let mut clicked = None;
+        self.hit.clear();
         let c = ui.visuals().text_color();
         let width = ui.available_width();
         let look = Look {
@@ -664,6 +690,17 @@ impl EquationPreview {
             }
             let y1 = ui.cursor().min.y - top;
             self.placed.push((y0, y1));
+            // A click goes to its line in the editor.
+            let rect = egui::Rect::from_x_y_ranges(ui.max_rect().x_range(), (top + y0)..=(top + y1));
+            self.hit.push(rect);
+            let response = ui
+                .interact(rect, ui.id().with(("equation-paragraph", i)), egui::Sense::click())
+                .on_hover_cursor(egui::CursorIcon::PointingHand);
+            if response.clicked() {
+                if let (Some(at), Some((_, span))) = (response.interact_pointer_pos(), spans.get(i)) {
+                    clicked = Some(line_at(*span, (top + y0, top + y1), at.y));
+                }
+            }
             if current.map(|(c, _)| c) == Some(i) {
                 let x = ui.max_rect().x_range();
                 ui.painter().rect_filled(
@@ -690,6 +727,7 @@ impl EquationPreview {
         } else if !settled {
             ui.ctx().request_repaint_after(self.error_delay.saturating_sub(rested));
         }
+        clicked
     }
 }
 

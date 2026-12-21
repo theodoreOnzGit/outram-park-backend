@@ -233,13 +233,17 @@ impl EquationEditor {
                 Err(wait) => ui.ctx().request_repaint_after(wait),
             }
         }
-        egui::ScrollArea::vertical()
+        let clicked = egui::ScrollArea::vertical()
             .id_salt("equation-editor-preview")
             .auto_shrink([false, false])
             .max_height(view)
-            .show(ui, |ui| {
-                self.preview.ui_following(ui, &text, Some((caret, follow)));
-            });
+            .show(ui, |ui| self.preview.ui_following(ui, &text, Some((caret, follow))))
+            .inner;
+        // A click on a paragraph takes the editor to its line (2026-12-21).
+        if let Some(line) = clicked {
+            self.kvim.jump_to_line(line + 1);
+            self.kvim.request_focus();
+        }
         credits(ui);
     }
 }
@@ -466,5 +470,75 @@ mod tests {
         assert_eq!(follow_target((1500.0, 1600.0), 0.5, view), Some(1550.0), "off screen: centred");
         assert_eq!(follow_target((0.0, 2000.0), 0.25, view), None, "a tall paragraph, caret line at 500: still");
         assert_eq!(follow_target((0.0, 2000.0), 0.75, view), Some(1500.0), "its caret line off screen: that line centred");
+    }
+
+    /// Methodology (maintainer, 2026-12-21: "clicking on any equation in
+    /// the preview should also bring us to the right line in kvim editor").
+    /// A body of prose, a displayed equation and a four-line `align` is
+    /// typeset and drawn headless; clicks land on the second paragraph and
+    /// near the top and bottom of the third.
+    /// Pass: the caret goes to the displayed equation's line, and to the
+    /// first and last lines of the `align`; `line_at` maps a click's
+    /// height to the line at the same fraction of the paragraph.
+    ///
+    /// Result (2026-12-21): passes.
+    #[test]
+    fn clicking_a_paragraph_in_the_preview_moves_the_caret_to_its_line() {
+        use super::super::equation_render::line_at;
+        assert_eq!(line_at((4, 7), (100.0, 200.0), 101.0), 4);
+        assert_eq!(line_at((4, 7), (100.0, 200.0), 160.0), 6);
+        assert_eq!(line_at((4, 7), (100.0, 200.0), 260.0), 7, "below: the last line");
+        assert_eq!(line_at((2, 2), (0.0, 50.0), 25.0), 2);
+
+        let body = "Heat flows down the gradient.\n\n$$q = -k \\nabla T$$\n\n\\begin{align}\na &= b \\\\\nc &= d\n\\end{align}\n";
+        let mut ed = EquationEditor::new(Some("e".into()), "E".into(), body);
+        let ctx = egui::Context::default();
+        bugis::style::install_fonts(&ctx);
+        bugis::Theme::GruvboxDark.apply(&ctx);
+        let size = egui::vec2(1200.0, 700.0);
+        let mut shots = crate::app::headless_shot::Shooter::default();
+        let mut frame = |ed: &mut EquationEditor, events: Vec<egui::Event>| {
+            let _ = shots.frame_with_events(&ctx, size, events, |ui| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    let _ = ed.ui(ui, "hint", "back");
+                });
+            });
+        };
+        // Typeset all three paragraphs.
+        for _ in 0..2000 {
+            frame(&mut ed, Vec::new());
+            let drawn = (0..3).all(|i| ed.preview.paragraph_rect(i).is_some_and(|r| r.height() > 4.0));
+            if drawn && !ed.preview.busy() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        frame(&mut ed, Vec::new());
+        let click = |at: egui::Pos2| -> Vec<Vec<egui::Event>> {
+            [true, false]
+                .iter()
+                .map(|pressed| {
+                    vec![
+                        egui::Event::PointerMoved(at),
+                        egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed: *pressed, modifiers: Default::default() },
+                    ]
+                })
+                .collect()
+        };
+        let mut click_at = |ed: &mut EquationEditor, i: usize, fraction: f32| {
+            let r = ed.preview.paragraph_rect(i).unwrap_or_else(|| panic!("paragraph {i} drawn"));
+            for events in click(egui::pos2(r.center().x, r.top() + fraction * r.height())) {
+                frame(ed, events);
+            }
+            // Wait out egui's double-click window between clicks.
+            for _ in 0..40 {
+                frame(ed, Vec::new());
+            }
+            ed.kvim.caret_line()
+        };
+        assert_eq!(click_at(&mut ed, 1, 0.5), 2, "the displayed equation's line");
+        assert_eq!(click_at(&mut ed, 2, 0.05), 4, "the align's first line");
+        assert_eq!(click_at(&mut ed, 2, 0.95), 7, "the align's last line");
+        assert_eq!(click_at(&mut ed, 0, 0.5), 0, "the prose");
     }
 }

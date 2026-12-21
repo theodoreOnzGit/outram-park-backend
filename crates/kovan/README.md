@@ -1351,7 +1351,9 @@ workbench" ask (epic `op-9c2e`) — the pieces landed so far:
   clipboard (Windows included), and `f` hop labels. The preview follows
   the caret once typing pauses (0.3 s): it moves only when the caret's
   paragraph leaves the middle 60 % of the window, glides to centre it,
-  and marks it with a faint band. Editor and preview both scroll half a
+  and marks it with a faint band. Clicking a paragraph in the preview
+  puts the editor's caret on its line (in a multi-line paragraph, the
+  line at the height clicked). Editor and preview both scroll half a
   window past the end, so `zz` centres the last lines. Additive: a library
   without `equations/` is unchanged.
   Craft Report's **Write equation** uses the same editor
