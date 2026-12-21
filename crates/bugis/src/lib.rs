@@ -124,6 +124,11 @@ pub mod app_scaffold;
 #[cfg(feature = "web_demo")]
 pub mod web_demo;
 
+/// The STIX Two maths and text fonts, embedded (feature `math_fonts`,
+/// 2026-12-21).
+#[cfg(feature = "math_fonts")]
+pub mod math_fonts;
+
 /// Fault-tree diagrams (gh:#1720): a plain node/edge type and a
 /// deterministic tidy-tree layout (no_std + alloc), and the egui drawing
 /// (feature `egui`). GUI-free callers such as `raffles` convert into it.

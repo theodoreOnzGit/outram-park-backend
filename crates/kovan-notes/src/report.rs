@@ -852,6 +852,41 @@ pub fn plan_result_import(root: &KovanRoot, slug: &str, path: &Path, now: &str) 
     }
 }
 
+/// Plan a written equation named `name` in report `slug` (maintainer,
+/// 2026-12-21, Dump Results' "Write equation"): a dataset whose file is
+/// `data/<name>.tex`, the name made a slug with `-2`, `-3`, … when taken,
+/// written as a standalone LaTeX document around `body`
+/// (`report::equation_tex`). The caller runs the command; nothing is
+/// written here.
+pub fn plan_new_equation(root: &KovanRoot, slug: &str, name: &str, body: &str, now: &str) -> ReportCommand {
+    let name = if name.trim().is_empty() { "Equation" } else { name.trim() };
+    let mut base = report::slug(name);
+    if base.is_empty() {
+        base = "equation".into();
+    }
+    let data = report_dir(root, slug).join("data");
+    let mut file = format!("{base}.tex");
+    let mut n = 2;
+    while data.join(&file).exists() {
+        file = format!("{base}-{n}.tex");
+        n += 1;
+    }
+    ReportCommand::AddEquation { doc: doc_key(slug), name: name.to_string(), file, body: body.to_string(), now: now.to_string() }
+}
+
+/// The body of a written equation's `.tex` file (`file` relative to report
+/// `slug`): what the editor shows (`report::equation_body`).
+///
+/// # Errors
+///
+/// [`ReportStoreError::Io`].
+pub fn read_equation_body(root: &KovanRoot, slug: &str, file: &str) -> Result<String, ReportStoreError> {
+    match read_dataset(root, slug, file) {
+        Ok(t) => Ok(report::equation_body(&t)),
+        Err(e) => Err(e),
+    }
+}
+
 /// Delete dataset `id` from report `slug`, **with its file** in the
 /// report's `data/` folder (maintainer, 2026-12-17: "Delete should remove
 /// the file on disk"): the item and every link to it go
@@ -1472,6 +1507,65 @@ mod tests {
         assert_eq!(std::fs::read_to_string(root.mindmap_markdown()).unwrap_or_default(), map, "the concept map is untouched");
         let _ = concepts;
         assert_eq!(create(&root, "TUAS", Preset::ScientificJournal, NOW).expect("create"), slug, "the name is free again");
+    }
+
+    /// 2026-12-21: a written equation is saved as a standalone `.tex` in
+    /// `data/` under a free name; editing it rewrites that file through the
+    /// one writer, leaving every other file alone.
+    #[test]
+    fn a_written_equation_is_saved_and_edited_as_a_tex_dataset() {
+        let (_d, root) = root();
+        let slug = create(&root, "TUAS", Preset::ScientificJournal, NOW).expect("create");
+        let id = apply(&root, plan_new_equation(&root, &slug, "Energy balance", "$$a=b$$", NOW)).expect("apply").expect("id");
+        let again = apply(&root, plan_new_equation(&root, &slug, "Energy balance", "$x$", NOW)).expect("apply").expect("id");
+        let r = load(&root, &slug).expect("load");
+        let file = |id: &str| r.get(id).and_then(|i| i.fields.file.clone()).expect("file");
+        assert_eq!(file(&id), "data/energy-balance.tex");
+        assert_eq!(file(&again), "data/energy-balance-2.tex", "a taken name gets -2");
+        let text = read_dataset(&root, &slug, &file(&id)).expect("tex");
+        assert!(text.contains("\\documentclass") && text.contains("$$a=b$$"), "{text}");
+        assert_eq!(read_equation_body(&root, &slug, &file(&id)).expect("body"), "$$a=b$$");
+        apply(&root, ReportCommand::EditEquation { doc: doc_key(&slug), id: id.clone(), body: "so $c=d$.".into(), now: NOW.into() }).expect("edit");
+        assert_eq!(read_equation_body(&root, &slug, &file(&id)).expect("body"), "so $c=d$.");
+        assert_eq!(read_equation_body(&root, &slug, &file(&again)).expect("body"), "$x$", "the other equation is untouched");
+        assert_eq!(plan_new_equation(&root, &slug, "  ", "", NOW), ReportCommand::AddEquation {
+            doc: doc_key(&slug), name: "Equation".into(), file: "equation.tex".into(), body: String::new(), now: NOW.into(),
+        });
+        // A dataset is deleted with its .tex file, as a CSV is.
+        delete_dataset(&root, &slug, &again).expect("delete");
+        assert!(!report_dir(&root, &slug).join("data/energy-balance-2.tex").exists());
+    }
+
+    /// Maintainer, 2026-12-21: a saved equation "should compile using
+    /// standard LaTeX standalone". The `.tex` kovan writes, around a body
+    /// using every form the editor offers (prose, `$…$`, `$$…$$`, `\[…\]`
+    /// with `aligned`, `equation`, `\text`, `\partial`), is compiled by
+    /// `pdflatex` on its own in a fresh folder and must give a PDF. Skipped,
+    /// saying so, where `pdflatex` is not installed.
+    ///
+    /// Result, 2026-12-21 (pdfTeX 1.40.29, TeX Live 2026 from Arch Linux's
+    /// packages, on the maintainer's desktop): compiles, exit 0, a PDF.
+    #[test]
+    fn a_saved_equation_compiles_with_pdflatex_on_its_own() {
+        let (d, root) = root();
+        let slug = create(&root, "TUAS", Preset::ScientificJournal, NOW).expect("create");
+        let body = "The energy balance, with $\\dot m$ the mass flow and 50\\% loss: % a comment\n\n$$\\dot m c_p \\Delta T = Q \\quad\\Rightarrow\\quad \\Delta T = \\frac{Q}{\\dot m c_p}$$\n\nso $\\frac{\\partial T}{\\partial t} = \\alpha \\nabla^2 T$, and\n\\[ \\begin{aligned} Q &= \\dot m c_p (T_\\text{out} - T_\\text{in}) \\\\ &= 1.2\\times10^3\\,\\mathrm{W} \\end{aligned} \\]\n\\begin{equation} E = mc^2 \\end{equation}";
+        let id = apply(&root, plan_new_equation(&root, &slug, "Energy balance", body, NOW)).expect("apply").expect("id");
+        let file = load(&root, &slug).expect("load").get(&id).and_then(|i| i.fields.file.clone()).expect("file");
+        let tex = read_dataset(&root, &slug, &file).expect("tex");
+        let out = d.path().join("latex");
+        std::fs::create_dir_all(&out).expect("dir");
+        std::fs::write(out.join("equation.tex"), &tex).expect("write");
+        let run = std::process::Command::new("pdflatex").args(["-interaction=nonstopmode", "-halt-on-error", "equation.tex"]).current_dir(&out).output();
+        match run {
+            Ok(o) => {
+                let log = String::from_utf8_lossy(&o.stdout);
+                assert!(o.status.success(), "pdflatex failed on\n{tex}\n{log}");
+                assert!(out.join("equation.pdf").is_file(), "{log}");
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => eprintln!("SKIPPED: pdflatex is not installed"),
+            Err(e) => panic!("pdflatex could not run: {e}"),
+        }
     }
 
     /// #2136: a CSV and a PNG are imported as report artifacts, copied

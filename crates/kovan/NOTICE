@@ -174,3 +174,36 @@ ISC License (upstream LICENSE, verbatim):
   WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
   ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
   OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+Equation preview: Typst, MiTeX and the STIX Two fonts (2026-12-21)
+------------------------------------------------------------------
+
+Craft Report's Dump Results "Write equation" live preview
+(`src/app/equation_render.rs`) typesets LaTeX maths without LaTeX:
+
+- Typst 0.15.1 (`typst`, `typst-layout`, `typst-render`),
+  https://github.com/typst/typst, Copyright The Typst Project Developers,
+  Apache-2.0. crates.io dependencies, not vendored. Typst's bundled fonts
+  (`typst-assets`, including New Computer Modern Math under the GUST Font
+  License) are NOT used.
+- MiTeX 0.2.4 (`mitex`, `mitex-spec`, `mitex-spec-gen`),
+  https://github.com/mitex-rs/mitex, by Myriad-Dreamin, OrangeX4,
+  Enter-tainer and the MiTeX contributors, Apache-2.0. crates.io
+  dependencies. MiTeX's Typst scope (`packages/mitex/specs/`, commit
+  f52d6c19ba) is VENDORED in `third_party/mitex-0.2.4/` with its own
+  `LICENSE` (Apache-2.0); `specs/latex/standard.typ` is MODIFIED for
+  Typst 0.15, with a notice at its top and the changes listed in that
+  folder's `README.md` (Apache-2.0 §4(b)). kovan's own correction of the
+  symbol names MiTeX 0.2.4 emits (`RENAMES`) is this crate's code.
+- STIX Two Math and STIX Two Text 2.13 (v2.13b171),
+  https://github.com/stipub/stixfonts, Copyright 2001-2021 The STIX Fonts
+  Project Authors, SIL Open Font License 1.1, Reserved Font Name "TM
+  Math"; STIX Fonts is a trademark of The Institute of Electrical and
+  Electronics Engineers, Inc. Embedded unchanged by `bugis`
+  (`bugis::math_fonts`, feature `math_fonts`), which carries the licence
+  text; see `crates/bugis/NOTICE`.
+
+Apache-2.0 and the OFL are compatible with this crate's AGPL-3.0-only. The
+in-app credit is the "Credits" fold under the preview. Every crate the
+stack pulls in (364, 2026-12-21) is under a permissive licence (MIT,
+Apache-2.0, BSD, Zlib, ISC, Unicode-3.0, CC0, BSL-1.0 or 0BSD).

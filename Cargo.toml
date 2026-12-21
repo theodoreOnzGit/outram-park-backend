@@ -602,6 +602,17 @@ freedraw = "1.0.4"
 # as it stands.
 env_logger = "0.11.10"
 image = { version = "0.25.10", features = ["jpeg", "png"] }
+# Typeset maths for KOVAN's "Write equation" live preview (maintainer,
+# 2026-12-21: "try the typst-mitex stack"). Typst compiles and renders;
+# MiTeX converts LaTeX maths to Typst. All Apache-2.0. MiTeX 0.2.4 (May
+# 2024, the newest on crates.io) was written for Typst 0.11: kovan corrects
+# the symbol names Typst has since renamed (`kovan::app::equation_render`).
+typst          = "0.15.1"
+typst-layout   = "0.15.1"
+typst-render   = "0.15.1"
+mitex          = "0.2.4"
+mitex-spec     = "0.2.4"
+mitex-spec-gen = "0.2.4"
 local-ip-address = "0.6.13"
 # wgpu — cross-platform GPU (Vulkan/Metal/DX12/GL). Version matched to what the
 # egui/eframe 0.36 stack already pulls (avoids a duplicate wgpu in the tree —

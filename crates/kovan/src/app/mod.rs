@@ -19,6 +19,7 @@ mod code_map_view;
 mod code_review_view;
 mod code_sync;
 mod craft_report;
+mod equation_render;
 mod connection_picker;
 mod index_fresh_view;
 mod key_window;
@@ -353,6 +354,8 @@ pub struct DigitiseApp {
     /// The PDF reader's list of the open folder's literature, built on
     /// demand and dropped when the folder's knowledge changes.
     literature: Option<literature_list::LiteratureList>,
+    /// Read Literature's sidebar is folded to its strip (2026-12-21).
+    literature_folded: bool,
     /// Recently opened papers, for the "Recently opened" node beside
     /// Unsorted. Loaded lazily from `.kovan/recent.toml` on first use and
     /// rewritten on every open -- local derived state, never committed.
@@ -569,6 +572,7 @@ impl Default for DigitiseApp {
             downloads: Vec::new(),
             library_clone: None,
             literature: None,
+            literature_folded: false,
             recent: None,
             literature_finder: Default::default(),
             reader_path: None,
@@ -2346,16 +2350,10 @@ impl eframe::App for DigitiseApp {
                 {
                     self.ensure_literature_list();
                     let current = self.reader_path.clone();
-                    let action = egui::Panel::left("pdf_literature")
-                        .resizable(true)
-                        .default_size(260.0)
-                        .min_size(160.0)
-                        .show(ui, |ui| {
-                            self.literature
-                                .as_mut()
-                                .and_then(|l| l.ui(ui, current.as_deref()))
-                        })
-                        .inner;
+                    let literature = &mut self.literature;
+                    let action = literature_list::folding_panel(ui, &mut self.literature_folded, |ui| {
+                        literature.as_mut().and_then(|l| l.ui(ui, current.as_deref()))
+                    });
                     if let Some(action) = action {
                         self.literature_action(action);
                     }
