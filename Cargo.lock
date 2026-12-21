@@ -6297,10 +6297,12 @@ dependencies = [
  "kovan-common",
  "kovan-core",
  "petir",
+ "proc-macro2",
  "quote",
  "serde",
  "serde_json",
  "syn 2.0.119",
+ "tempfile",
 ]
 
 [[package]]

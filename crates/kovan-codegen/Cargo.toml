@@ -48,3 +48,4 @@ serde_json.workspace = true
 # Only the test modules call transcendentals; they route through PETIR for
 # cross-platform bit identity (gh:#985).
 petir = { workspace = true }
+tempfile = { workspace = true }
