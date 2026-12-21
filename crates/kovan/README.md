@@ -1348,7 +1348,10 @@ workbench" ask (epic `op-9c2e`) — the pieces landed so far:
   kvim has (`src/app/kvim_editor/vim.rs`): line numbers with
   `relativenumber`, the mode at the bottom left, `zz` `zt` `zb` `<C-e>`
   `<C-y>`, `scrolloff` of 10 lines, `"+y`/`"+p` through the system
-  clipboard (Windows included), and `f` hop labels. The preview follows
+  clipboard (Windows included), `f` hop labels, and search and ex
+  commands in Visual mode: `:` opens `:{first},{last}` for the selected
+  lines (kvim's ranges take numbers, not `'<,'>`), so `:s///` acts on
+  the selection; `/`, `?`, `n`, `N`, `*` and `#` extend the selection. The preview follows
   the caret once typing pauses (0.3 s): it moves only when the caret's
   paragraph leaves the middle 60 % of the window, glides to centre it,
   and marks it with a faint band. Clicking a paragraph in the preview

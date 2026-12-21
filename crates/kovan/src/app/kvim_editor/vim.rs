@@ -77,6 +77,27 @@ pub(super) struct VimExtras {
     prev: Option<char>,
     /// Lines the window shows, as last painted.
     pub(super) view_lines: usize,
+    /// A Visual-mode search running on the command line: the selection to
+    /// restore around its result.
+    detour: Option<VisualDetour>,
+}
+
+/// The selection a Visual-mode search leaves and returns to: its fixed
+/// end, the caret before the search, and which Visual mode.
+#[derive(Debug, Clone, Copy)]
+struct VisualDetour {
+    anchor: Position,
+    caret: Position,
+    mode: Mode,
+}
+
+/// The key that enters `mode` from Normal.
+fn visual_key(mode: Mode) -> Key {
+    match mode {
+        Mode::VisualLine => Key::char('V'),
+        Mode::VisualBlock => Key::ctrl('v'),
+        _ => Key::char('v'),
+    }
 }
 
 /// The character a key types, when it is a plain one.
@@ -154,6 +175,17 @@ impl KvimEditorState {
             }
             return (Vec::new(), true);
         }
+        // A Visual-mode search on the command line: back to the selection,
+        // extended to the match, once it ends.
+        if let Some(d) = v.detour {
+            let r = self.editor.handle_key(key);
+            if self.editor.mode() != Mode::Command {
+                v.detour = None;
+                let to = if key.code == KeyCode::Esc { d.caret } else { self.editor.cursor() };
+                self.reselect(d, to);
+            }
+            return (vec![r], true);
+        }
         if v.quote {
             v.quote = false;
             if matches!(ch, Some('+') | Some('*')) {
@@ -195,6 +227,36 @@ impl KvimEditorState {
             }
             return (vec![r], false);
         }
+        // Search and ex commands in Visual mode (maintainer, 2026-12-21: "my
+        // search and substitute keybinds don't work in visual mode"); the
+        // engine's Visual mode has neither.
+        if free && mode != Mode::Normal && !v.clip {
+            match ch {
+                Some(':') => {
+                    // `:'<,'>` as line numbers, which the engine's ranges read.
+                    let (from, to) = self.editor.selection().unwrap_or((self.editor.cursor(), self.editor.cursor()));
+                    let _ = self.editor.handle_key(Key::esc());
+                    let mut out = vec![self.editor.handle_key(Key::char(':'))];
+                    for c in format!("{},{}", from.line.min(to.line) + 1, from.line.max(to.line) + 1).chars() {
+                        out.push(self.editor.handle_key(Key::char(c)));
+                    }
+                    return (out, true);
+                }
+                Some('/' | '?' | 'n' | 'N' | '*' | '#') => {
+                    let d = self.visual_detour(mode);
+                    let _ = self.editor.handle_key(Key::esc());
+                    let r = self.editor.handle_key(key);
+                    if self.editor.mode() == Mode::Command {
+                        v.detour = Some(d);
+                    } else {
+                        let to = self.editor.cursor();
+                        self.reselect(d, to);
+                    }
+                    return (vec![r], true);
+                }
+                _ => {}
+            }
+        }
         if free && ch == Some('"') {
             v.quote = true;
             return (Vec::new(), false);
@@ -206,6 +268,29 @@ impl KvimEditorState {
             return (Vec::new(), true);
         }
         (vec![self.editor.handle_key(key)], false)
+    }
+
+    /// The selection now, to come back to after a search.
+    fn visual_detour(&self, mode: Mode) -> VisualDetour {
+        let caret = self.editor.cursor();
+        let anchor = match self.editor.selection() {
+            Some((a, b)) if a == caret => b,
+            Some((a, b)) if b == caret => a,
+            // Linewise selections report whole lines: keep the far line.
+            Some((a, b)) => if a.line == caret.line { b } else { a },
+            None => caret,
+        };
+        VisualDetour { anchor, caret, mode }
+    }
+
+    /// Select again from `d`'s anchor, in `d`'s Visual mode, to `to`.
+    fn reselect(&mut self, d: VisualDetour, to: Position) {
+        if self.editor.mode() != Mode::Normal {
+            let _ = self.editor.handle_key(Key::esc());
+        }
+        self.editor.move_cursor(d.anchor);
+        let _ = self.editor.handle_key(visual_key(d.mode));
+        self.editor.move_cursor(to);
     }
 
     /// The hop targets on the `view_lines` lines from the top of the
@@ -397,6 +482,12 @@ impl KvimEditorState {
             }
         }
         out
+    }
+
+    /// The command line's text, for tests.
+    #[cfg(test)]
+    pub(crate) fn command_line_text(&self) -> Option<String> {
+        self.editor.command_line().map(str::to_string)
     }
 
     /// Take the text `"+y` left for the clipboard, for tests.

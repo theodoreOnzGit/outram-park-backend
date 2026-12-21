@@ -541,4 +541,49 @@ mod tests {
         assert_eq!(click_at(&mut ed, 2, 0.95), 7, "the align's last line");
         assert_eq!(click_at(&mut ed, 0, 0.5), 0, "the prose");
     }
+
+    /// Methodology (maintainer, 2026-12-21: "my search and substitute
+    /// keybinds don't work in visual mode, they should"). Keys are fed
+    /// through the equation editor's kvim.
+    /// Pass: `:` in Visual opens `:{first},{last}` for the selected lines,
+    /// so `s///g` substitutes only there, in V and v; `/` and `?` extend
+    /// the selection to the match (Esc leaves it as it was); `n` and `*`
+    /// extend it too; the selection's mode is kept.
+    ///
+    /// Result (2026-12-21): passes.
+    #[test]
+    fn search_and_substitute_work_in_visual_mode() {
+        let body = "a one\na two\na three\na four\n";
+        let fresh = || EquationEditor::new(Some("e".into()), "E".into(), body);
+
+        let mut ed = fresh();
+        ed.kvim.vim_feed_for_test("jVj:");
+        assert_eq!(ed.kvim.command_line_text().as_deref(), Some("2,3"), "the selection as a range");
+        ed.kvim.vim_feed_for_test("s/a/X/g<CR>");
+        assert_eq!(ed.kvim.text(), "a one\nX two\nX three\na four\n");
+
+        let mut ed = fresh();
+        ed.kvim.vim_feed_for_test("jvj:s/a/X/<CR>");
+        assert_eq!(ed.kvim.text(), "a one\nX two\nX three\na four\n", "charwise: its lines");
+
+        let mut ed = fresh();
+        ed.kvim.vim_feed_for_test("v/thr<CR>");
+        assert_eq!(ed.kvim.mode_label(), "VISUAL");
+        ed.kvim.vim_feed_for_test("d");
+        assert_eq!(ed.kvim.text(), "hree\na four\n", "v/thr then d: up to and on the match");
+
+        let mut ed = fresh();
+        ed.kvim.vim_feed_for_test("3jV?two<CR>d");
+        assert_eq!(ed.kvim.text(), "a one\n", "V?two: the lines back to the match");
+
+        let mut ed = fresh();
+        ed.kvim.vim_feed_for_test("Vj/fou<Esc>d");
+        assert_eq!(ed.kvim.text(), "a three\na four\n", "Esc leaves the selection as it was");
+
+        let mut ed = fresh();
+        ed.kvim.vim_feed_for_test("/o<CR>ggvn");
+        assert_eq!(ed.kvim.mode_label(), "VISUAL");
+        ed.kvim.vim_feed_for_test("d");
+        assert_eq!(ed.kvim.text(), "ne\na two\na three\na four\n", "n extends the selection");
+    }
 }
