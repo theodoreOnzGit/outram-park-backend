@@ -50,6 +50,18 @@ pub enum PreludeError {
     MethodNotReexportable { name: String, owner: String },
 }
 
+/// Whether `text` is exactly what [`render_prelude`] generates: the header
+/// comment, blank lines, and `pub use ...;` lines. Demotion is allowed only
+/// for text like this, so no researcher-written code is lost.
+pub fn is_generated_only(text: &str) -> bool {
+    text.lines().all(|line| {
+        let t = line.trim();
+        t.is_empty()
+            || t == "// Generated: public prelude. Re-exports only."
+            || (t.starts_with("pub use ") && t.ends_with(';'))
+    })
+}
+
 /// Visibility of an item: `pub` when the prelude exposes it, otherwise
 /// `pub(crate)`.
 pub fn visibility(in_prelude: bool) -> &'static str {
@@ -57,6 +69,65 @@ pub fn visibility(in_prelude: bool) -> &'static str {
         "pub"
     } else {
         "pub(crate)"
+    }
+}
+
+/// Why a visibility promotion was refused.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PromoteError {
+    /// No top-level `pub(crate)` declaration of this name was found.
+    NotFound { name: String },
+    /// More than one top-level declaration matches, so the edit is ambiguous.
+    Ambiguous { name: String },
+}
+
+/// Promote one top-level `pub(crate) fn|struct|enum|type NAME` to `pub`,
+/// changing that single line and nothing else. Indented lines (methods) are
+/// not considered. Refuses when the match is missing or ambiguous.
+pub fn promote_visibility(text: &str, name: &str) -> Result<String, PromoteError> {
+    let kinds = ["fn", "struct", "enum", "type"];
+    let is_target = |line: &str| {
+        kinds.iter().any(|kind| {
+            line.strip_prefix("pub(crate) ")
+                .and_then(|rest| rest.strip_prefix(kind))
+                .and_then(|rest| rest.strip_prefix(' '))
+                .map(|rest| {
+                    rest.starts_with(name)
+                        && rest[name.len()..]
+                            .chars()
+                            .next()
+                            .map(|c| !(c.is_alphanumeric() || c == '_'))
+                            .unwrap_or(true)
+                })
+                .unwrap_or(false)
+        })
+    };
+
+    let matches: Vec<usize> = text
+        .lines()
+        .enumerate()
+        .filter(|(_, line)| is_target(line))
+        .map(|(i, _)| i)
+        .collect();
+
+    match matches.as_slice() {
+        [] => Err(PromoteError::NotFound {
+            name: name.to_string(),
+        }),
+        [only] => {
+            let mut out = String::with_capacity(text.len());
+            for (i, line) in text.split_inclusive('\n').enumerate() {
+                if i == *only {
+                    out.push_str(&line.replacen("pub(crate) ", "pub ", 1));
+                } else {
+                    out.push_str(line);
+                }
+            }
+            Ok(out)
+        }
+        _ => Err(PromoteError::Ambiguous {
+            name: name.to_string(),
+        }),
     }
 }
 
@@ -122,6 +193,42 @@ mod tests {
         assert!(text.contains("pub use crate::kinetics::step;"));
         assert!(!text.contains("fn "));
         assert!(!text.contains('{'));
+    }
+
+    #[test]
+    fn generated_only_text_is_recognised() {
+        let generated = "// Generated: public prelude. Re-exports only.\npub use crate::a::f;\n";
+        assert!(is_generated_only(generated));
+        assert!(!is_generated_only("pub use crate::a::f;\nfn helper() {}\n"));
+    }
+
+    #[test]
+    fn promotion_changes_only_the_named_declaration() {
+        let text = "pub(crate) fn heat_flux() {}\npub(crate) fn other() {}\n";
+        match promote_visibility(text, "heat_flux") {
+            Ok(out) => assert_eq!(out, "pub fn heat_flux() {}\npub(crate) fn other() {}\n"),
+            Err(e) => panic!("promotion failed: {e:?}"),
+        }
+    }
+
+    #[test]
+    fn promotion_refuses_missing_or_ambiguous_names() {
+        let text = "pub(crate) fn a() {}\npub(crate) fn ab() {}\n";
+        assert_eq!(
+            promote_visibility(text, "missing"),
+            Err(PromoteError::NotFound {
+                name: "missing".to_string()
+            })
+        );
+        // `a` must not match `ab`, so this is a single match, not ambiguous.
+        assert!(promote_visibility(text, "a").is_ok());
+        let dup = "pub(crate) fn f() {}\npub(crate) fn f() {}\n";
+        assert_eq!(
+            promote_visibility(dup, "f"),
+            Err(PromoteError::Ambiguous {
+                name: "f".to_string()
+            })
+        );
     }
 
     #[test]
