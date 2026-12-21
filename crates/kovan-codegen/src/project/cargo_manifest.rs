@@ -1,8 +1,11 @@
 //! Dependency rules for a generated crate's `Cargo.toml` (gh:#2174, stage 6).
 //!
 //! Pure text rules. Writing the manifest and searching crates.io belong to
-//! the adapter. Usage detection here is textual, so it is a safety check and
-//! not the compiler's authority: Cargo's resolver still decides what builds.
+//! the adapter. ~~Usage detection here is textual~~ **CHANGED 2026-12-21
+//! (gh:#2185):** usage detection scans `proc_macro2` tokens, so comments and
+//! string literals do not count (text is the fallback when a file does not
+//! lex). It is still a safety check, not the compiler's authority: Cargo's
+//! resolver decides what builds.
 
 /// A dependency to add to a crate-local manifest.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -70,6 +73,43 @@ pub fn check_removal(name: &str, sources: &[(&str, &str)]) -> Result<(), Manifes
 }
 
 fn uses_crate(text: &str, name: &str) -> bool {
+    let ident = name.replace('-', "_");
+    match text.parse::<proc_macro2::TokenStream>() {
+        Ok(stream) => tokens_use(stream, &ident),
+        Err(_) => uses_crate_textually(text, name),
+    }
+}
+
+/// `ident ::`, `extern crate ident` or `use ident` anywhere in the tokens.
+fn tokens_use(stream: proc_macro2::TokenStream, ident: &str) -> bool {
+    use proc_macro2::TokenTree;
+    let tts: Vec<TokenTree> = stream.into_iter().collect();
+    for (i, tt) in tts.iter().enumerate() {
+        match tt {
+            TokenTree::Group(g) => {
+                if tokens_use(g.stream(), ident) {
+                    return true;
+                }
+            }
+            TokenTree::Ident(id) if id == ident => {
+                let path = matches!((tts.get(i + 1), tts.get(i + 2)), (Some(TokenTree::Punct(a)), Some(TokenTree::Punct(b))) if a.as_char() == ':' && b.as_char() == ':');
+                // Not `x::ident` after a path separator: that names something else.
+                let after_sep = i >= 1 && matches!(&tts[i - 1], TokenTree::Punct(p) if p.as_char() == ':');
+                let prev_word = match i.checked_sub(1).map(|j| &tts[j]) {
+                    Some(TokenTree::Ident(p)) => p.to_string(),
+                    _ => String::new(),
+                };
+                if (path && !after_sep) || prev_word == "crate" || prev_word == "use" {
+                    return true;
+                }
+            }
+            _ => {}
+        }
+    }
+    false
+}
+
+fn uses_crate_textually(text: &str, name: &str) -> bool {
     let ident = name.replace('-', "_");
     let path = format!("{ident}::");
     let extern_form = format!("extern crate {ident}");
@@ -139,5 +179,19 @@ mod tests {
     fn workspace_dependencies_are_read_only() {
         assert_eq!(check_scope(Scope::Workspace), Err(ManifestError::WorkspaceReadOnly));
         assert_eq!(check_scope(Scope::CrateLocal), Ok(()));
+    }
+
+    #[test]
+    fn usage_ignores_comments_and_strings() {
+        let sources = [("src/lib.rs", "// serde::Serialize was here\nfn f() -> &'static str { \"serde::x\" }\n")];
+        assert_eq!(check_removal("serde", &sources), Ok(()));
+        let used = [("src/lib.rs", "use serde;\n")];
+        assert!(check_removal("serde", &used).is_err());
+        let ext = [("src/lib.rs", "extern crate serde_json;\n")];
+        assert!(check_removal("serde-json", &ext).is_err());
+        let nested = [("src/lib.rs", "fn f() { let v = { serde_json::Value::Null }; }\n")];
+        assert!(check_removal("serde_json", &nested).is_err());
+        let other = [("src/lib.rs", "use crate::serde::x;\n")];
+        assert_eq!(check_removal("serde", &other), Ok(()));
     }
 }

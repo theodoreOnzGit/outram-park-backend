@@ -17,6 +17,7 @@ pub mod drag_drop;
 pub mod implementation_map;
 pub mod indices;
 pub mod layout;
+pub mod manifest_edit;
 pub mod prelude;
 pub mod prelude_fs;
 pub mod prelude_plan;
