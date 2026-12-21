@@ -328,3 +328,45 @@ flux never reads it.
 - The window arm is now ≈ 3.0× OpenMC's 19.0 s.
 - Part of the last step is the idle machine, not the fix. A clean before and
   after on an idle machine was not run.
+
+### Items 1–5 as the default (2026-12-21)
+
+The changes are in `f80dd67b7`:
+- OpenMC's tabulated columns and `(1-f) y0 + f y1` on every tier, with zero
+  below a threshold and no search there;
+- OpenMC's `raytrace_mesh` track walk on regular and rectilinear meshes;
+- a per-history, per-nuclide micro cache, with the uncached lookups removed;
+- `prob >= cutoff`.
+
+Run on an idle machine (Xeon 2.30 GHz, one thread), 150 window particles in
+5 batches:
+
+| | original | after fix 3 | now | OpenMC v0.16.0 |
+|---|---|---|---|---|
+| window arm | 157.8 s | 57.5 s | **30.1 s** | 19.0 s |
+| analog arm, 200 000 particles | 216.2 s | 84.8 s | **42.6 s** | not run |
+
+- The window arm is 5.2× faster than the original and 1.6× OpenMC's time.
+- The windows file is **no longer** byte-identical to the earlier runs'
+  (124 421 cells carry a window, against 124 488). That is expected: the
+  mesh walk and the cross-section arithmetic both changed, which moves the
+  analog flux that MAGIC reads by round-off.
+- The total fluxes printed to 4 figures are unchanged (3.442e8 and 2.575e5).
+- The OpenMC time was measured on the earlier windows file, not this one.
+
+**Profile now** (`perf`, window arm):
+
+| | share |
+|---|---|
+| free-gas target velocity (`sample_target_velocity_openmc`) | 14.6 % |
+| CSG `Cell::contains` | 11.4 % |
+| union-grid `locate` | 9.2 % |
+| `table_xs_at_energy` + `total_at_energy` + `xs_at_energy` + `interpolate_columns` | 13.3 % |
+| malloc/free | ≈ 8.6 % |
+| `bins_crossed` | 4.1 % |
+
+For comparison, OpenMC spent 3.2 % on its target-velocity sampler and
+1.9 % on `Region::distance_to_nearest_surface`. The next candidates are:
+- the target-velocity sampler, against OpenMC's `sample_cxs_target_velocity`;
+- cell containment and neighbour lists;
+- the per-segment allocations still left.
