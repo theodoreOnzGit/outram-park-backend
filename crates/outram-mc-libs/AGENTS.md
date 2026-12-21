@@ -1441,7 +1441,10 @@ they are.
   callers can choose, e.g. OpenMC's own logarithmic energy-grid index
   (#1295) as a new lookup route beside the current per-reaction search.
   **Done 2026-11-24 (gh:#1295):** `material::log_grid` is that route, used by
-  `SpeedTier::Fast`; `Standard` keeps the per-reaction search, and
+  `SpeedTier::Fast`; ~~`Standard` keeps the per-reaction search~~
+  **CHANGED 2026-12-21 (gh:#2154, maintainer: "Change to openmc method"):**
+  every tier reads OpenMC's tabulated columns and `(1-f) y0 + f y1`;
+  `Standard` finds the energy by a plain search instead of the log index, and
   `tests/log_grid_lookup_1295.rs` / `tests/log_grid_routes_1295.rs` pin them
   bit-identical (record: `docs/profiling/log_grid_index_1295.md` at the
   workspace root).

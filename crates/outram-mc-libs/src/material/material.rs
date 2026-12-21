@@ -107,30 +107,9 @@ impl Material {
         self.macro_xs_with(e, nuclides, |nuc, _idx| nuc.xs_at_energy(e, self.temperature_kelvin))
     }
 
-    /// [`Self::macro_xs`] as a neutron carrying the URR stream seed `urr_seed`
-    /// sees it: every nuclide inside its unresolved range contributes its
-    /// **sampled-band** cross sections ([`Nuclide::xs_at_energy_urr`], band
-    /// variate [`urr_xi`]) instead of the infinitely dilute ones. This is the
-    /// set the flight ([`Self::macro_xs_total_urr`]) and the collision used, so
-    /// a tally multiplying by it scores what transport followed. OpenMC does
-    /// the same by reading the micro cross sections `calculate_urr_xs` cached
-    /// (`src/nuclide.cpp:826-865`; `get_nuclide_xs`, `src/tallies/
-    /// tally_scoring.cpp`). Outside the unresolved range, or with the tables
-    /// ablated, it equals [`Self::macro_xs`] bit for bit and draws nothing
-    /// (GitHub #953).
-    pub fn macro_xs_urr(&self, e: f64, nuclides: &[Nuclide], urr_seed: u64) -> MacroXs {
-        self.macro_xs_with(e, nuclides, |nuc, idx| {
-            if nuc.needs_urr_draw(e) {
-                nuc.xs_at_energy_urr(e, self.temperature_kelvin, urr_xi(idx, urr_seed))
-            } else {
-                nuc.xs_at_energy(e, self.temperature_kelvin)
-            }
-        })
-    }
-
-    fn macro_xs_with<F>(&self, e: f64, nuclides: &[Nuclide], micro: F) -> MacroXs
+    fn macro_xs_with<F>(&self, e: f64, nuclides: &[Nuclide], mut micro: F) -> MacroXs
     where
-        F: Fn(&Nuclide, usize) -> crate::material::nuclide::MicroXS,
+        F: FnMut(&Nuclide, usize) -> crate::material::nuclide::MicroXS,
     {
         let mut m = MacroXs::default();
         for c in &self.components {
@@ -187,28 +166,6 @@ impl Material {
         })
     }
 
-    /// `(Σt, Σνf)` \[cm⁻¹\] as [`Self::macro_xs_urr`] gives them, bit for
-    /// bit (the same per-nuclide terms added in the same order from `0.0`),
-    /// without the other channels and the delayed split that function also
-    /// builds. They feed OpenMC's track-length and collision k estimators
-    /// (`keff_tally_tracklength`, `keff_tally_collision`,
-    /// `src/particle.cpp:314,399`; gh:#2150), which read `macro_xs()`.
-    pub fn macro_total_nu_fission_urr(&self, e: f64, nuclides: &[Nuclide], urr_seed: u64) -> (f64, f64) {
-        let mut total = 0.0;
-        let mut nu_fission = 0.0;
-        for c in &self.components {
-            let nuc = &nuclides[c.nuclide_idx];
-            let x = if nuc.needs_urr_draw(e) {
-                nuc.xs_at_energy_urr(e, self.temperature_kelvin, urr_xi(c.nuclide_idx, urr_seed))
-            } else {
-                nuc.xs_at_energy(e, self.temperature_kelvin)
-            };
-            total += c.atom_density * x.total;
-            nu_fission += c.atom_density * x.nu_fission;
-        }
-        (total, nu_fission)
-    }
-
     /// Macroscopic total cross section Σ_t(E) \[cm⁻¹\] = Σ_i N_i·σ_t,i(E).
     pub fn macro_xs_total(&self, e: f64, nuclides: &[Nuclide]) -> f64 {
         self.components
@@ -222,28 +179,6 @@ impl Material {
             .sum()
     }
 
-    /// Σ_t(E) \[cm⁻¹\] as a neutron carrying the URR stream seed `urr_seed`
-    /// sees it: each nuclide in its unresolved range contributes its **band**
-    /// total, the band chosen by `future_prn(nuclide_idx, urr_seed)`
-    /// ([`urr_xi`]), exactly as OpenMC's `Nuclide::calculate_urr_xs` draws it
-    /// (`src/nuclide.cpp`; one stream, `STREAM_URR_PTABLE`, offset by the
-    /// nuclide's global index). Outside the unresolved range this equals
-    /// [`Self::macro_xs_total`] bit for bit. GitHub #407.
-    pub fn macro_xs_total_urr(&self, e: f64, nuclides: &[Nuclide], urr_seed: u64) -> f64 {
-        self.components
-            .iter()
-            .map(|c| {
-                let nuc = &nuclides[c.nuclide_idx];
-                let t = if nuc.needs_urr_draw(e) {
-                    nuc.band_total(e, self.temperature_kelvin, urr_xi(c.nuclide_idx, urr_seed))
-                } else {
-                    nuc.total_at_energy(e, self.temperature_kelvin)
-                };
-                c.atom_density * t
-            })
-            .sum()
-    }
-
     /// An upper bound on Σ_t(E) \[cm⁻¹\] over every URR band, for
     /// delta-tracking majorants (GitHub #407). Equal to
     /// [`Self::macro_xs_total`] outside the unresolved range.
@@ -252,42 +187,6 @@ impl Material {
             .iter()
             .map(|c| c.atom_density * nuclides[c.nuclide_idx].total_upper_bound(e, self.temperature_kelvin))
             .sum()
-    }
-
-    /// [`Self::sample_nuclide`] with each nuclide weighted by its **band**
-    /// total (see [`Self::macro_xs_total_urr`]), as OpenMC's
-    /// `sample_nuclide` weights by the same cached micro total it flew on.
-    /// Identical to `sample_nuclide`, same draw, when no component is in its
-    /// unresolved range. GitHub #407.
-    pub fn sample_nuclide_urr(
-        &self,
-        e: f64,
-        seed: &mut u64,
-        nuclides: &[Nuclide],
-        urr_seed: u64,
-    ) -> usize {
-        if !self.components.iter().any(|c| nuclides[c.nuclide_idx].needs_urr_draw(e)) {
-            return self.sample_nuclide(e, seed, nuclides);
-        }
-        let t = |c: &NuclideComponent| {
-            let nuc = &nuclides[c.nuclide_idx];
-            if nuc.needs_urr_draw(e) {
-                nuc.band_total(e, self.temperature_kelvin, urr_xi(c.nuclide_idx, urr_seed))
-            } else {
-                nuc.selection_total(e, self.temperature_kelvin)
-            }
-        };
-        let totals: Vec<f64> = self.components.iter().map(|c| c.atom_density * t(c)).collect();
-        let sigma_t: f64 = totals.iter().sum();
-        let xi = prn(seed) * sigma_t;
-        let mut acc = 0.0;
-        for (i, st) in totals.iter().enumerate() {
-            acc += st;
-            if xi < acc {
-                return i;
-            }
-        }
-        self.components.len() - 1
     }
 
     /// Sample which nuclide the neutron collides with, weighted by each
@@ -310,7 +209,134 @@ impl Material {
         let mut acc = 0.0;
         for (i, c) in self.components.iter().enumerate() {
             acc += c.atom_density * nuclides[c.nuclide_idx].selection_total(e, self.temperature_kelvin);
-            if xi < acc {
+            // OpenMC's `prob >= cutoff` (`src/physics.cpp:545`).
+            if acc >= xi {
+                return i;
+            }
+        }
+        self.components.len() - 1
+    }
+}
+
+/// **Each nuclide's cross sections at the particle's current energy**
+/// (gh:#2154), OpenMC's per-particle `NuclideMicroXS` cache
+/// (`p.neutron_xs(i_nuclide)`, refreshed by `Nuclide::calculate_xs` only
+/// when `E`, `sqrtkT` or the URR stream changed, `src/material.cpp`
+/// `calculate_neutron_xs`). Keyed per nuclide on `(E, T, urr_seed)`; every
+/// value is the one the uncached call returns, so a hit is the same double.
+#[derive(Debug, Clone, Default)]
+pub struct NuclideXsCache {
+    entries: Vec<Option<CacheEntry>>,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct CacheEntry {
+    key: (u64, u64, u64),
+    total: Option<f64>,
+    micro: Option<crate::material::nuclide::MicroXS>,
+}
+
+impl NuclideXsCache {
+    fn entry(&mut self, idx: usize, key: (u64, u64, u64)) -> &mut CacheEntry {
+        if self.entries.len() <= idx {
+            self.entries.resize(idx + 1, None);
+        }
+        let slot = &mut self.entries[idx];
+        match slot {
+            Some(en) if en.key == key => {}
+            _ => *slot = Some(CacheEntry { key, total: None, micro: None }),
+        }
+        match slot {
+            Some(en) => en,
+            None => unreachable!("slot was just filled"),
+        }
+    }
+
+    /// The total \[b\] [`Material::macro_xs_total_urr`] and
+    /// [`Material::sample_nuclide_urr`] read for nuclide `idx`.
+    pub fn total(&mut self, nuc: &Nuclide, idx: usize, e: f64, temp_k: f64, urr_seed: u64) -> f64 {
+        let en = self.entry(idx, (e.to_bits(), temp_k.to_bits(), urr_seed));
+        if let Some(t) = en.total {
+            return t;
+        }
+        let t = if nuc.needs_urr_draw(e) {
+            nuc.band_total(e, temp_k, urr_xi(idx, urr_seed))
+        } else {
+            nuc.selection_total(e, temp_k)
+        };
+        en.total = Some(t);
+        t
+    }
+
+    /// The micro set [`Material::macro_xs_urr`] reads for nuclide `idx`.
+    pub fn micro(&mut self, nuc: &Nuclide, idx: usize, e: f64, temp_k: f64, urr_seed: u64) -> crate::material::nuclide::MicroXS {
+        let en = self.entry(idx, (e.to_bits(), temp_k.to_bits(), urr_seed));
+        if let Some(m) = en.micro {
+            return m;
+        }
+        let m = if nuc.needs_urr_draw(e) {
+            nuc.xs_at_energy_urr(e, temp_k, urr_xi(idx, urr_seed))
+        } else {
+            nuc.xs_at_energy(e, temp_k)
+        };
+        en.micro = Some(m);
+        m
+    }
+}
+
+impl Material {
+    /// ~~The uncached `macro_xs_total_urr`~~ **REMOVED 2026-12-20** (maintainer: "delete the old uncached lookups"): the lookup through `cache`, OpenMC's per-particle micro cache (gh:#2154).
+    pub fn macro_xs_total_urr(&self, e: f64, nuclides: &[Nuclide], urr_seed: u64, cache: &mut NuclideXsCache) -> f64 {
+        let mut s = 0.0;
+        for c in &self.components {
+            s += c.atom_density * cache.total(&nuclides[c.nuclide_idx], c.nuclide_idx, e, self.temperature_kelvin, urr_seed);
+        }
+        s
+    }
+
+    /// ~~The uncached `macro_xs_urr`~~ **REMOVED 2026-12-20** (maintainer: "delete the old uncached lookups"): the lookup through `cache`, OpenMC's per-particle micro cache (gh:#2154).
+    pub fn macro_xs_urr(&self, e: f64, nuclides: &[Nuclide], urr_seed: u64, cache: &mut NuclideXsCache) -> MacroXs {
+        let t = self.temperature_kelvin;
+        self.macro_xs_with(e, nuclides, |nuc, idx| cache.micro(nuc, idx, e, t, urr_seed))
+    }
+
+    /// ~~The uncached `macro_total_nu_fission_urr`~~ **REMOVED 2026-12-20** (maintainer: "delete the old uncached lookups"): the lookup through `cache`, OpenMC's per-particle micro cache (gh:#2154).
+    pub fn macro_total_nu_fission_urr(
+        &self,
+        e: f64,
+        nuclides: &[Nuclide],
+        urr_seed: u64,
+        cache: &mut NuclideXsCache,
+    ) -> (f64, f64) {
+        let mut total = 0.0;
+        let mut nu_fission = 0.0;
+        for c in &self.components {
+            let x = cache.micro(&nuclides[c.nuclide_idx], c.nuclide_idx, e, self.temperature_kelvin, urr_seed);
+            total += c.atom_density * x.total;
+            nu_fission += c.atom_density * x.nu_fission;
+        }
+        (total, nu_fission)
+    }
+
+    /// OpenMC's `sample_nuclide` (`src/physics.cpp:528-552`) on the cached
+    /// totals, with no allocation (gh:#2154): `cutoff = xi * sigma_t`, the
+    /// first component with `prob >= cutoff`. `sigma_t` is the same sum
+    /// [`Self::macro_xs_total_urr`] gives, as upstream reads the
+    /// flight's `macro_xs().total`.
+    pub fn sample_nuclide_urr(
+        &self,
+        e: f64,
+        seed: &mut u64,
+        nuclides: &[Nuclide],
+        urr_seed: u64,
+        cache: &mut NuclideXsCache,
+    ) -> usize {
+        let sigma_t = self.macro_xs_total_urr(e, nuclides, urr_seed, cache);
+        let cutoff = prn(seed) * sigma_t;
+        let mut prob = 0.0;
+        for (i, c) in self.components.iter().enumerate() {
+            prob += c.atom_density * cache.total(&nuclides[c.nuclide_idx], c.nuclide_idx, e, self.temperature_kelvin, urr_seed);
+            if prob >= cutoff {
                 return i;
             }
         }

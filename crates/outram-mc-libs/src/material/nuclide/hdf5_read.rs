@@ -370,6 +370,7 @@ impl Nuclide {
             xs: XsSource::Pointwise {
                 index: SectionIndex::new(&recon),
                 grid: super::UnionGrid::new(&recon),
+                cols: Default::default(),
                 recon,
                 inel,
                 elastic_angular: laws.elastic,

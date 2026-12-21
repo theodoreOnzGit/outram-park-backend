@@ -2345,6 +2345,9 @@ fn tally_reads_macro_xs(t: &Tally) -> bool {
 /// evaluation on every surface crossing and window split at one energy.
 #[derive(Default)]
 struct XsMemo {
+    /// Per-nuclide values under the material sums (gh:#2154, OpenMC's
+    /// `p.neutron_xs`).
+    nuc: crate::material::material::NuclideXsCache,
     total: Option<(usize, u64, u64, f64)>,
     full: Option<(usize, u64, u64, crate::material::material::MacroXs)>,
     nu_fission: Option<(usize, u64, u64, (f64, f64))>,
@@ -2355,7 +2358,7 @@ impl XsMemo {
         match self.total {
             Some((km, ke, ks, v)) if km == m && ke == e.to_bits() && ks == urr_seed => v,
             _ => {
-                let v = materials[m].macro_xs_total_urr(e, nuclides, urr_seed);
+                let v = materials[m].macro_xs_total_urr(e, nuclides, urr_seed, &mut self.nuc);
                 self.total = Some((m, e.to_bits(), urr_seed, v));
                 v
             }
@@ -2366,7 +2369,7 @@ impl XsMemo {
         match self.full {
             Some((km, ke, ks, v)) if km == m && ke == e.to_bits() && ks == urr_seed => v,
             _ => {
-                let v = materials[m].macro_xs_urr(e, nuclides, urr_seed);
+                let v = materials[m].macro_xs_urr(e, nuclides, urr_seed, &mut self.nuc);
                 self.full = Some((m, e.to_bits(), urr_seed, v));
                 v
             }
@@ -2377,7 +2380,7 @@ impl XsMemo {
         match self.nu_fission {
             Some((km, ke, ks, v)) if km == m && ke == e.to_bits() && ks == urr_seed => v,
             _ => {
-                let v = materials[m].macro_total_nu_fission_urr(e, nuclides, urr_seed);
+                let v = materials[m].macro_total_nu_fission_urr(e, nuclides, urr_seed, &mut self.nuc);
                 self.nu_fission = Some((m, e.to_bits(), urr_seed, v));
                 v
             }
@@ -3148,7 +3151,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                 // above: a per-material quantity read from the wrong source at
                 // the collision site.
                 let mat_temp = material.temperature_kelvin;
-                let ci = material.sample_nuclide_urr(e, seed, nuclides, urr_seed);
+                let ci = material.sample_nuclide_urr(e, seed, nuclides, urr_seed, &mut xs_memo.nuc);
                 let nuc_idx = material.components[ci].nuclide_idx;
                 let ct_e_last = e;
                 // gh:#2150/#2151: OpenMC's `keff_tally_collision`

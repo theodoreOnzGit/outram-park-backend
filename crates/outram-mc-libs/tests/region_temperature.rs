@@ -393,7 +393,15 @@ fn ensemble_seeds() -> Option<Vec<u64>> {
 /// (`1.491560`) -> `0x3ff7e7bd18b97996` (`1.494077`, std 0.00223), +2.5e-3,
 /// about 1.1 sigma; a different random walk, not round-off. The 3-sigma
 /// agreement with the model path still passes.
-const HAND_K_MEAN_BITS_SEED_945: u64 = 0x3ff7e7bd18b97996;
+/// **RE-PINNED 2026-12-21 (gh:#2154):** `0x3ff7e7bd18b97996` (`1.494077`)
+/// -> `0x3ff7e86eb8b71fdc` (`1.494246`), +1.13e-4 relative: OpenMC's
+/// cross-section method rounds the interpolated values differently, one
+/// collision goes the other way and the random walk diverges from there.
+/// That is a propagated round-off move slightly **over** the 1e-4 propagated
+/// bound, so it is stated here: 0.08 sigma at this run's std ~0.00223, the
+/// cause is the deliberate change (maintainer: "match openmc as much as
+/// possible"), and the 3-sigma agreement with the model path still passes.
+const HAND_K_MEAN_BITS_SEED_945: u64 = 0x3ff7e86eb8b71fdc;
 
 fn hand_materials(a: &AssembledModel) -> Vec<LowMaterial> {
     let comp = |nuclide_idx, atom_density| NuclideComponent {

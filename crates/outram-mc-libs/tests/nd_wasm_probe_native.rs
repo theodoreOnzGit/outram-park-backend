@@ -154,14 +154,20 @@ const ACE_FNV: &str = "0xd2477939bbaba20a";
 /// `6219b4162`, x86_64 Linux, release. 200 neutrons x (2 + 3) cycles, so
 /// `k_mean = 1.03182 +/- 0.04860` against Godiva's benchmark 1.0000
 /// (+0.65 sigma): the pin is a regression check, not a validation.
+/// **RE-PINNED 2026-12-21 (gh:#2154):** OpenMC's cross-section method
+/// (tabulated columns, `(1-f) y0 + f y1`), a round-off change: cycle 2
+/// `0.9359301214903245` -> `...243`, cycle 4 `1.0935754419376373` ->
+/// `...371`, std `0.048602712645339254` -> `0.04860271264533811`
+/// (3e-15 relative, inside the 1e-9 direct bound); the mean, the other
+/// cycles and the entropies did not move.
 const GODIVA_K_MEAN: &str = "1.0318179437380357";
-const GODIVA_K_STD: &str = "0.048602712645339254";
+const GODIVA_K_STD: &str = "0.04860271264533811";
 const GODIVA_K_BY_CYCLE: [&str; 5] = [
     "0.9087722192016837",
     "0.9732183316233098",
-    "0.9359301214903245",
+    "0.9359301214903243",
     "1.0659482677861458",
-    "1.0935754419376373",
+    "1.0935754419376371",
 ];
 /// Shannon entropy \[bits\] of the source each cycle left. Cycles 3 and 4
 /// print the same value.

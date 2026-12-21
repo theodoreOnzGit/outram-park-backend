@@ -175,7 +175,7 @@ impl Accum {
         if spec.score == ScoreType::Flux {
             return Ok((d, 0.0));
         }
-        let x = material.macro_xs_urr(e, nuclides, urr_seed);
+        let x = material.macro_xs_urr(e, nuclides, urr_seed, &mut crate::material::material::NuclideXsCache::default());
         let sigma_x = match spec.score {
             ScoreType::Total => x.total,
             ScoreType::Absorption => x.absorption,
@@ -245,7 +245,7 @@ impl Accum {
                             DerivativeVariable::Density => {
                                 let rho: f64 = materials[m].components.iter().map(|c| c.atom_density).sum();
                                 if rho > 0.0 {
-                                    let st = materials[m].macro_xs_urr(self.e_cur, nuclides, self.urr_seed).total;
+                                    let st = materials[m].macro_xs_urr(self.e_cur, nuclides, self.urr_seed, &mut crate::material::material::NuclideXsCache::default()).total;
                                     self.fd.value -= d * st / rho;
                                 } else {
                                     self.err.get_or_insert(format!("material {m} has zero atom density"));

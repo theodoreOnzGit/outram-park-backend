@@ -306,10 +306,16 @@ const TEMP: f64 = 293.6;
 // (now the track-length estimate, not the collision production), last
 // 0.918299 -> 0.966106. Sites are banked with OpenMC's keff, so the walk
 // diverges from the second generation; the std is OpenMC's formula.
-const K_MEAN_PRE_258: f64 = 9.955_469_802_165_962_67e-1;
-const K_STD_PRE_258: f64 = 2.869_806_662_378_982_75e-3;
+// RE-PINNED 2026-12-21 (gh:#2154): OpenMC's cross-section method (tabulated
+// columns, `(1-f) y0 + f y1`), round-off: k_mean 9.95546980216596267e-1 ->
+// ...596489e-1 (2.2e-16 relative), k_std 2.86980666237898275e-3 ->
+// ...237699866e-3 (6.9e-13), last generation 9.66105983559179649e-1 ->
+// ...179538e-1 (1.1e-16); the first generation did not move. Inside the
+// 1e-9 direct bound.
+const K_MEAN_PRE_258: f64 = 9.955_469_802_165_964_89e-1;
+const K_STD_PRE_258: f64 = 2.869_806_662_376_998_66e-3;
 const K_GEN_FIRST_PRE_258: f64 = 8.933_865_604_266_042_48e-1;
-const K_GEN_LAST_PRE_258: f64 = 9.661_059_835_591_796_49e-1;
+const K_GEN_LAST_PRE_258: f64 = 9.661_059_835_591_795_38e-1;
 
 fn heu() -> Option<Vec<Nuclide>> {
     let base =

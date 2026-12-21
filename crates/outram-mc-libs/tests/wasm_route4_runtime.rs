@@ -46,7 +46,12 @@ const U234: &[u8] = include_bytes!("../../../reference-data/endf/n-092_U_234-END
 /// samples. `OUTRAM_MC_LEGACY_XS_DETAILS=1` still gives the old value bit for
 /// bit, and the product-word count (380182) is unchanged, so the move is that
 /// change alone. Not re-checked: the `wasm32-wasip1` run against the new pin.
-const NATIVE_FINGERPRINT: u64 = 0x3d0f_096f_6352_6343;
+/// **RE-PINNED 2026-12-21 (gh:#2154):** `0x3d0f_096f_6352_6343` ->
+/// `0x1306_1bf7_76b0_956d`: `xs_at_energy` now reads OpenMC's tabulated
+/// columns with `(1-f) y0 + f y1`, which rounds differently from the
+/// per-reaction interpolation it replaced; a fingerprint of the bits, so no
+/// size is stated. Not re-checked: the `wasm32-wasip1` run.
+const NATIVE_FINGERPRINT: u64 = 0x1306_1bf7_76b0_956d;
 
 /// FNV-1a over 64-bit words.
 fn fnv(words: impl Iterator<Item = u64>, mut h: u64) -> u64 {

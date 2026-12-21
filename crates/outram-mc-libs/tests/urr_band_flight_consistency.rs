@@ -104,7 +104,7 @@ fn band_total_bound_and_macroscopic_total() {
     };
     for &e in &[1.0, 1.0e3, 5.0e3, 3.0e4, 1.0e5, 2.0e6] {
         for seed in [1_u64, 99, 12345] {
-            let got = mat.macro_xs_total_urr(e, &nucs, seed);
+            let got = mat.macro_xs_total_urr(e, &nucs, seed, &mut outram_mc_libs::material::material::NuclideXsCache::default());
             let want: f64 = mat
                 .components
                 .iter()
@@ -145,7 +145,7 @@ fn nuclide_choice_follows_band_totals() {
         let n = 400_000;
         let mut seed = 0x5E1E_C700 + urr_seed;
         let hits = (0..n)
-            .filter(|_| mat.sample_nuclide_urr(e, &mut seed, &nucs, urr_seed) == 0)
+            .filter(|_| mat.sample_nuclide_urr(e, &mut seed, &nucs, urr_seed, &mut outram_mc_libs::material::material::NuclideXsCache::default()) == 0)
             .count() as f64;
         let z = (hits / n as f64 - p) / (p * (1.0 - p) / n as f64).sqrt();
         println!("urr_seed {urr_seed}: P(U-235) {:.5} vs band weights {p:.5}, z {z:+.2}", hits / n as f64);

@@ -520,7 +520,7 @@ where
             SiteContent::Lost => return FlightEnd::Lost { virtual_collisions },
         };
         let sigma_t = match total {
-            SiteTotal::UrrBand(us) => materials[m].macro_xs_total_urr(energy, nuclides, us),
+            SiteTotal::UrrBand(us) => materials[m].macro_xs_total_urr(energy, nuclides, us, &mut crate::material::material::NuclideXsCache::default()),
             SiteTotal::Smooth => materials[m].macro_xs_total(energy, nuclides),
         };
         // The variate `classify_collision` is about to draw, read off a copy
