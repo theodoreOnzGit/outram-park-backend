@@ -88,8 +88,8 @@ use super::organisations::attestation_choices_in;
 use super::reconfirm::{prepare_reconfirm, sign_reconfirm, ReconfirmContext};
 use super::review_mode::prefill::NoConceptForm;
 use super::{
-    draft_needs_fix_for, draft_stamp, prepare_stamp, register_key, stamp_states, write_needs_fix,
-    write_review, KeyRegistration, StampContext, StampRequest, WrittenEntry, ROOT_FILE,
+    draft_needs_fix_for, draft_stamp, prepare_stamp_in, register_key, stamp_states, write_needs_fix,
+    write_review, KeyRegistration, KovanContext, StampContext, StampRequest, WrittenEntry, ROOT_FILE,
 };
 
 /// A background job: the closure runs on its own thread and leaves its
@@ -639,6 +639,10 @@ pub struct StampFlow {
     /// "Import a key from another machine…" was pressed on the set-up step;
     /// the host opens the signing-key window and clears it.
     pub wants_key_window: bool,
+    /// The stamping caches "Checking the function at HEAD" loads through:
+    /// [`KovanContext::shared`] unless [`Self::with_context`] gives the
+    /// host's own (GitHub #2155).
+    context: KovanContext,
 }
 
 impl Drop for StampFlow {
@@ -677,6 +681,7 @@ impl StampFlow {
             reconfirm_passphrase: String::new(),
             session: SharedKeySession::default(),
             wants_key_window: false,
+            context: KovanContext::shared(),
         };
         f.load_keys();
         f
@@ -686,6 +691,14 @@ impl StampFlow {
     /// session of this dialog's own.
     pub fn with_session(mut self, session: SharedKeySession) -> StampFlow {
         self.session = session;
+        self
+    }
+
+    /// Check the function through the caches of `context` (the host's,
+    /// GitHub #2155) instead of the process-wide shared one, so the check
+    /// reuses the evaluation the host's refresh kept in that context.
+    pub fn with_context(mut self, context: KovanContext) -> StampFlow {
+        self.context = context;
         self
     }
 
@@ -982,9 +995,10 @@ impl StampFlow {
             self.target.function.clone(),
             k.reviewer.clone(),
         );
+        let context = self.context.clone();
         self.step = Step::Preparing;
         self.job = Some(Job::Prepare(Worker::spawn(move || {
-            let ctx = prepare_stamp(&root, &function, &by)?;
+            let ctx = prepare_stamp_in(&context, &root, &function, &by)?;
             Ok((ctx, attestation_choices_in(&root, &by)))
         })));
     }

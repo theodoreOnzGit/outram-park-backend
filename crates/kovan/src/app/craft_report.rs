@@ -132,6 +132,20 @@ fn column_note(section: Section) -> &'static str {
     }
 }
 
+/// `section`'s storyline row as a fold, open by default (maintainer,
+/// 2026-12-21: each row "needs to be able to be vertically collapsed").
+/// One id per section, so a row folded in the full view stays folded under
+/// Headlines only. `columns` is how many storylines the report has.
+fn storyline_fold(section: Section, columns: usize) -> egui::CollapsingHeader {
+    let title = match columns {
+        1 => "Storyline".to_string(),
+        _ => format!("Storyline: {}", column_title(section)),
+    };
+    egui::CollapsingHeader::new(egui::RichText::new(title).strong())
+        .id_salt(("craft-storyline-fold", section.label()))
+        .default_open(true)
+}
+
 /// A storyline node being dragged (#2107).
 struct NodeDrag(String);
 
@@ -249,6 +263,11 @@ pub(super) struct CraftReportState {
     /// Results (2026-12-17, maintainer: "a way to delete my datasets ...
     /// like a delete button").
     confirm_dataset_delete: Option<String>,
+    /// The dataset whose Manage connections panel is open in Dump Results
+    /// (maintainer, 2026-12-21: "[delete button] [name] [empty space]
+    /// [manage connections] ... add or delete connections for the nodes
+    /// and subnodes under results and discussion").
+    manage_connections: Option<String>,
     /// The report (slug) whose Delete on All Reports is waiting for its
     /// confirmation (maintainer, 2026-12-17: "Each report in ... Existing
     /// Reports should have its own Delete button").
@@ -278,6 +297,7 @@ impl CraftReportState {
         self.ingest_claim = None;
         self.confirm_save = false;
         self.confirm_dataset_delete = None;
+        self.manage_connections = None;
         self.history.clear();
         self.reload(root);
     }
@@ -631,6 +651,24 @@ impl CraftReportState {
         self.open.is_some() && self.report.is_some() && !self.home
     }
 
+    /// The title of the open report, if one is open: what the second row's
+    /// "Current paper" tab shows, and whether it is enabled (maintainer,
+    /// 2026-12-21: "grey it out if no paper is currently open").
+    pub(super) fn open_title(&self) -> Option<String> {
+        match (&self.open, &self.report) {
+            (Some(_), Some(r)) => Some(r.title().to_string()),
+            _ => None,
+        }
+    }
+
+    /// Show the open report's stages as they were left ("Current paper",
+    /// as the All Reports page's Continue does); nothing without one.
+    pub(super) fn show_open_report(&mut self) {
+        if self.open_title().is_some() {
+            self.home = false;
+        }
+    }
+
     /// Show the All Reports page; the open report stays open behind it
     /// (#2125: returning Home does not close or reset the report).
     pub(super) fn go_home(&mut self) {
@@ -976,8 +1014,11 @@ impl CraftReportState {
         }
     }
 
-    /// Dump Results' datasets: the import button and the list, each with
-    /// a Delete that asks first (2026-12-17).
+    /// Dump Results' datasets: the import button and the list, each row
+    /// `[Delete] [name] … [Manage connections]`: Delete asks first
+    /// (2026-12-17); Manage connections opens the panel under the row that
+    /// links the dataset to Results & Discussion nodes and subnodes
+    /// (2026-12-21).
     fn dataset_list(&mut self, ui: &mut egui::Ui, root: &KovanRoot, r: &Report, action: &mut Option<CraftAction>) {
         ui.strong("Datasets");
         ui.weak("CSV and PNG files are the authoritative data, kept unchanged in the report; previews only say how to look at them. Drop files here, or:");
@@ -986,17 +1027,36 @@ impl CraftReportState {
         }
         for d in r.of_role(Role::Dataset) {
             let chosen = self.dataset.as_deref() == Some(d.id.as_str());
-            ui.horizontal(|ui| {
-                if theme::icon_button(ui, theme::Icon::Delete, "Delete this dataset (asks first)").clicked() {
-                    self.confirm_dataset_delete = Some(d.id.clone());
-                }
-                if ui.add(egui::Button::selectable(chosen, &d.heading).wrap()).clicked() {
-                    self.dataset = Some(d.id.clone());
-                    self.preview = None;
-                    self.csv = None;
-                    self.image = None;
-                }
-            });
+            let managing = self.manage_connections.as_deref() == Some(d.id.as_str());
+            let (mut delete, mut select, mut manage) = (false, false, false);
+            egui::Sides::new().shrink_left().wrap().show(
+                ui,
+                |ui| {
+                    delete = theme::icon_button(ui, theme::Icon::Delete, "Delete this dataset (asks first)").clicked();
+                    select = ui.add(egui::Button::selectable(chosen, &d.heading).wrap()).clicked();
+                },
+                |ui| {
+                    manage = ui
+                        .add(theme::button("Manage connections").selected(managing))
+                        .on_hover_text("Link this dataset to, or unlink it from, the Results & Discussion nodes and subnodes")
+                        .clicked();
+                },
+            );
+            if delete {
+                self.confirm_dataset_delete = Some(d.id.clone());
+            }
+            if select {
+                self.dataset = Some(d.id.clone());
+                self.preview = None;
+                self.csv = None;
+                self.image = None;
+            }
+            if manage {
+                self.manage_connections = if managing { None } else { Some(d.id.clone()) };
+            }
+            if self.manage_connections.as_deref() == Some(d.id.as_str()) {
+                self.connections_ui(ui, root, r, d);
+            }
             if self.confirm_dataset_delete.as_deref() == Some(d.id.as_str()) {
                 match self.confirm_dataset_delete_ui(ui, &d.heading) {
                     Some(true) => self.delete_dataset(root, &d.id),
@@ -1005,6 +1065,72 @@ impl CraftReportState {
                 }
             }
         }
+    }
+
+    /// The Manage connections panel under dataset `d`'s row: every Results
+    /// & Discussion node and subnode, in storyline order, with a checkbox
+    /// that links `d` to it (as `supports`, the default evidence kind) or
+    /// unlinks it, and the kind of each link it holds.
+    ///
+    /// GUI drawing code, exempt from the reaching-test rule; the edits it
+    /// makes are tested through [`Self::set_dataset_connection`].
+    fn connections_ui(&mut self, ui: &mut egui::Ui, root: &KovanRoot, r: &Report, d: &Item) {
+        let target = format!("#{}", d.id);
+        let mut change: Option<(String, Option<RelationKind>)> = None;
+        let mut close = false;
+        egui::Frame::group(ui.style()).show(ui, |ui| {
+            ui.add(egui::Label::new(theme::prominent(format!("Connections of \"{}\"", d.heading))).wrap());
+            let nodes = results_nodes(r);
+            if nodes.is_empty() {
+                ui.add(
+                    egui::Label::new(theme::supporting(
+                        "Results & Discussion has no nodes yet: add them in 2a. Craft Narrative, then link this dataset here.",
+                    ))
+                    .wrap(),
+                );
+            } else {
+                ui.add(egui::Label::new(theme::supporting("Tick a node to link this dataset to it; untick to remove the link (the dataset stays).")).wrap());
+            }
+            for (n, depth) in nodes {
+                let held = n.links.iter().find(|(t, _)| *t == target).map(|(_, k)| *k);
+                ui.horizontal_wrapped(|ui| {
+                    ui.add_space(depth as f32 * theme::type_scale::ICON_TARGET);
+                    let mut on = held.is_some();
+                    let name = if n.heading.trim().is_empty() { "(untitled node)" } else { n.heading.as_str() };
+                    if ui.add(egui::Checkbox::new(&mut on, name)).changed() {
+                        change = Some((n.id.clone(), on.then_some(RelationKind::Supports)));
+                    }
+                    if let Some(kind) = held {
+                        egui::ComboBox::from_id_salt(("craft-dump-conn", d.id.as_str(), n.id.as_str())).selected_text(kind.label()).show_ui(ui, |ui| {
+                            for k in EVIDENCE_KINDS {
+                                if ui.selectable_label(kind == k, k.label()).clicked() && k != kind {
+                                    change = Some((n.id.clone(), Some(k)));
+                                }
+                            }
+                        });
+                    }
+                });
+            }
+            close = ui.add(theme::button("Done")).clicked();
+        });
+        if let Some((node, kind)) = change {
+            self.set_dataset_connection(root, &node, &d.id, kind);
+        }
+        if close {
+            self.manage_connections = None;
+        }
+    }
+
+    /// Link dataset `dataset` to node `node` with `kind`, or remove that
+    /// link when `kind` is `None`, through `ReportCommand::Link` /
+    /// `Unlink` (so Undo takes it back).
+    fn set_dataset_connection(&mut self, root: &KovanRoot, node: &str, dataset: &str, kind: Option<RelationKind>) {
+        let target = format!("#{dataset}");
+        let command = match kind {
+            Some(kind) => ReportCommand::Link { doc: self.doc(), from: node.to_string(), target, kind, now: now() },
+            None => ReportCommand::Unlink { doc: self.doc(), from: node.to_string(), target, now: now() },
+        };
+        self.run(root, command);
     }
 
     /// Delete report `slug` with its folder ([`store::delete_report`]), after
@@ -1027,6 +1153,7 @@ impl CraftReportState {
                     self.ingest_claim = None;
                     self.confirm_save = false;
                     self.confirm_dataset_delete = None;
+                    self.manage_connections = None;
                     self.history.clear();
                     self.home = true;
                 }
@@ -1078,6 +1205,9 @@ impl CraftReportState {
     /// the undo being unable to restore").
     fn delete_dataset(&mut self, root: &KovanRoot, id: &str) {
         self.confirm_dataset_delete = None;
+        if self.manage_connections.as_deref() == Some(id) {
+            self.manage_connections = None;
+        }
         let slug = self.open.clone().unwrap_or_default();
         match store::delete_dataset(root, &slug, id) {
             Ok(()) => {
@@ -1416,9 +1546,12 @@ impl CraftReportState {
             ui.weak("Prefer a headline that states a finding over one that names a topic.");
             for s in Section::storyline_rows(r.preset()) {
                 if columns.len() > 1 {
-                    ui.label(theme::section_heading(column_title(*s)));
+                    storyline_fold(*s, columns.len()).show(ui, |ui| {
+                        self.storyline_list(ui, root, r, *s);
+                    });
+                } else {
+                    self.storyline_list(ui, root, r, *s);
                 }
-                self.storyline_list(ui, root, r, *s);
             }
             return;
         }
@@ -1446,18 +1579,16 @@ impl CraftReportState {
                 self.section_wizard(ui, root, r, *s);
             }
         }
+        // Each row folds vertically (maintainer, 2026-12-21: "each needs
+        // to be able to be vertically collapsed"); open by default.
         for s in Section::storyline_rows(r.preset()) {
             ui.separator();
-            ui.horizontal_wrapped(|ui| {
-                ui.strong(match columns.len() {
-                    1 => "Storyline".to_string(),
-                    _ => format!("Storyline: {}", column_title(*s)),
-                });
+            storyline_fold(*s, columns.len()).show(ui, |ui| {
                 if egui::DragAndDrop::has_payload_of_type::<NodeDrag>(ui.ctx()) {
                     ui.weak("Drop on a node to make a subnode, between nodes to place it, or anywhere else here to make it the last main node.");
                 }
+                self.storyline_row(ui, root, r, *s);
             });
-            self.storyline_row(ui, root, r, *s);
         }
     }
 
@@ -2326,6 +2457,21 @@ fn saved_message(st: &store::Stored) -> String {
     m
 }
 
+/// Every Results & Discussion node of `r` and its subnodes, depth first in
+/// storyline order, each with its depth below the main node (0 for a main
+/// node).
+fn results_nodes(r: &Report) -> Vec<(&Item, usize)> {
+    let mut out = Vec::new();
+    let mut stack: Vec<(&Item, usize)> = r.roots(Section::ResultsDiscussion).into_iter().rev().map(|n| (n, 0)).collect();
+    while let Some((n, depth)) = stack.pop() {
+        out.push((n, depth));
+        for c in r.children(&n.id).into_iter().rev() {
+            stack.push((c, depth + 1));
+        }
+    }
+    out
+}
+
 fn supports(k: RelationKind) -> bool {
     matches!(k, RelationKind::Supports | RelationKind::Validates | RelationKind::VerifiedAgainst)
 }
@@ -2993,6 +3139,67 @@ mod tests {
         assert!(r.roots(Section::ResultsDiscussion).is_empty() && r.roots(Section::Methods).is_empty());
     }
 
+    /// Maintainer, 2026-12-21: each of Craft Narrative's three storyline
+    /// rows (intro / literature review, methods, results and discussion)
+    /// folds vertically.
+    ///
+    /// Methodology: the journal storyline drawn headless at 1280 pt; a real
+    /// click on the Methods row's header, frames drawn past the fold's
+    /// animation; then a second click. Pass: all three rows open at first;
+    /// folded, the Methods row's area is gone, the other two stay, and the
+    /// Results row moves up; the second click brings it back.
+    ///
+    /// Result (2026-12-21): passes.
+    #[test]
+    fn each_storyline_row_folds_vertically() {
+        let d = tempfile::tempdir().expect("tempdir");
+        let root = KovanRoot::create(d.path(), crate::root::RootConfig::new("t", "T"), false).expect("root");
+        let (mut s, index, _) = storyline_with(&root, "Main claim");
+        let ctx = egui::Context::default();
+        theme::GuiTheme::default().apply(&ctx);
+        theme::apply_type_scale(&ctx);
+        let frame = |s: &mut CraftReportState, events: Vec<egui::Event>| {
+            let input = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 8000.0))),
+                events,
+                ..Default::default()
+            };
+            ctx.run_ui(input, |ui| {
+                let _ = s.ui(ui, Some(&root), Some(&index));
+            })
+        };
+        let settle = |s: &mut CraftReportState| {
+            let mut out = frame(s, Vec::new());
+            for _ in 0..40 {
+                std::thread::sleep(std::time::Duration::from_millis(5));
+                out = frame(s, Vec::new());
+            }
+            out
+        };
+        let row = |sec: Section| ctx.read_response(egui::Id::new(("craft-storyline-drop", sec.label()))).map(|r| r.rect);
+        let out = settle(&mut s);
+        let open = [Section::Narrative, Section::Methods, Section::ResultsDiscussion].map(row);
+        assert!(open.iter().all(Option::is_some), "all three rows open at first: {open:?}");
+        let header = format!("Storyline: {}", column_title(Section::Methods));
+        let at = out
+            .shapes
+            .iter()
+            .find_map(|c| match &c.shape {
+                egui::Shape::Text(t) if t.galley.job.text == header => Some(t.galley.rect.translate(t.pos.to_vec2()).center()),
+                _ => None,
+            })
+            .unwrap_or_else(|| panic!("{header} is drawn"));
+        let _ = frame(&mut s, click(at));
+        let _ = settle(&mut s);
+        assert!(row(Section::Methods).is_none(), "the Methods row is folded");
+        let (intro, results) = (row(Section::Narrative).expect("intro stays"), row(Section::ResultsDiscussion).expect("results stay"));
+        assert!(results.min.y < open[2].expect("open").min.y - 50.0, "results moves up: {results:?} from {:?}", open[2]);
+        assert!(intro.max.y <= results.min.y, "still in paper order");
+        let _ = frame(&mut s, click(at));
+        let _ = settle(&mut s);
+        assert!(row(Section::Methods).is_some(), "a second click opens it again");
+    }
+
     fn click(at: egui::Pos2) -> Vec<egui::Event> {
         let button = |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
         vec![egui::Event::PointerMoved(at), button(true), button(false)]
@@ -3344,6 +3551,160 @@ mod tests {
         let slug = s.open.clone().expect("open");
         assert!(!store::report_dir(&root, &slug).join("data").join("flow.csv").exists(), "the file is deleted");
         assert!(!s.history.can_undo(), "Undo cannot bring it back, so it is cleared");
+    }
+
+    /// Maintainer, 2026-12-21: Craft Report's second row is Home |
+    /// Current paper | Peer Review | Bibliography; Current paper shows the
+    /// open report and is greyed out when none is open.
+    ///
+    /// Methodology: the app's top bar and the Craft Report page drawn
+    /// headless at 1000 x 700 pt, pressed by real clicks on the drawn
+    /// labels: with no report, Current paper changes nothing; with one open
+    /// and Home showing, it brings back the report's stages, and Home
+    /// returns to the list with the report still open.
+    ///
+    /// Result (2026-12-21): passes.
+    #[test]
+    fn current_paper_shows_the_open_report_and_is_greyed_without_one() {
+        use super::super::{tab_groups::Group, DigitiseApp, View};
+        let d = tempfile::tempdir().expect("tempdir");
+        let root = KovanRoot::create(d.path(), crate::root::RootConfig::new("t", "T"), false).expect("root");
+        let mut app = DigitiseApp::default();
+        app.home.open_dir(root.path());
+        let root = app.home.root().cloned().expect("root");
+        app.group = Group::CraftReport;
+        app.view = View::CraftReport;
+        let ctx = egui::Context::default();
+        theme::GuiTheme::default().apply(&ctx);
+        theme::apply_type_scale(&ctx);
+        let size = egui::vec2(1000.0, 700.0);
+        let mut shots = super::super::headless_shot::Shooter::default();
+        let mut draw = |app: &mut DigitiseApp, events: Vec<egui::Event>| {
+            shots.frame_with_events(&ctx, size, events, |ui| {
+                egui::Panel::top("topbar").show(ui, |ui| app.top_bar(ui));
+                egui::CentralPanel::default().show(ui, |ui| {
+                    let _ = app.craft.ui(ui, Some(&root), None);
+                });
+            })
+        };
+        let at = |out: &egui::FullOutput, label: &str| {
+            out.shapes
+                .iter()
+                .filter_map(|c| match &c.shape {
+                    egui::Shape::Text(t) if t.galley.job.text == label => Some(t.galley.rect.translate(t.pos.to_vec2()).center()),
+                    _ => None,
+                })
+                .next()
+                .unwrap_or_else(|| panic!("{label} is drawn"))
+        };
+        let mut click = |app: &mut DigitiseApp, label: &str| {
+            let mut out = draw(app, Vec::new());
+            for _ in 0..2 {
+                out = draw(app, Vec::new());
+            }
+            let pos = at(&out, label);
+            for pressed in [true, false] {
+                let _ = draw(app, vec![
+                    egui::Event::PointerMoved(pos),
+                    egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::default() },
+                ]);
+            }
+            let tabs = draw(app, Vec::new());
+            let x = |l: &str| at(&tabs, l).x;
+            assert!(x("Home") < x("Current paper") && x("Current paper") < x("Peer Review"), "between Home and Peer Review");
+        };
+        // No report: drawn, greyed, and a click does nothing.
+        click(&mut app, "Current paper");
+        assert!(app.craft.open_title().is_none() && !app.craft.editing() && app.view == View::CraftReport);
+        // A report open, Home showing: Current paper brings it back.
+        assert!(app.craft.create(&root, "Loop", Preset::ScientificJournal).is_some(), "{}", app.craft.message);
+        app.craft.go_home();
+        assert!(!app.craft.editing());
+        click(&mut app, "Current paper");
+        assert!(app.craft.editing(), "the open report's stages show");
+        assert_eq!(app.craft.open_title().as_deref(), Some("Loop"));
+        // Home: the list, the report still open behind it.
+        click(&mut app, "Home");
+        assert!(!app.craft.editing() && app.craft.open_title().is_some());
+        // From another Craft Report tab too.
+        click(&mut app, "Bibliography");
+        assert_eq!(app.view, View::Bibliography);
+        click(&mut app, "Current paper");
+        assert!(app.view == View::CraftReport && app.craft.editing());
+    }
+
+    /// Maintainer, 2026-12-21: each Dump Results row is `[Delete] [name]
+    /// … [Manage connections]`, and Manage connections adds and removes the
+    /// dataset's links to Results & Discussion nodes and subnodes.
+    ///
+    /// Methodology: a Scientific Journal report with one imported CSV and a
+    /// subnode added under its first Results & Discussion node; the panel
+    /// drawn headless open at 1000 and 400 pt (set `KOVAN_SHOT_DIR` for the
+    /// pictures); then the panel's edits, through
+    /// [`CraftReportState::set_dataset_connection`]: link the main node and
+    /// the subnode, change the subnode's kind, unlink the main node.
+    ///
+    /// Result (2026-12-21): passes.
+    #[test]
+    fn manage_connections_links_a_dataset_to_results_nodes_and_subnodes() {
+        let d = tempfile::tempdir().expect("tempdir");
+        let root = KovanRoot::create(d.path(), crate::root::RootConfig::new("t", "T"), false).expect("root");
+        let mut s = CraftReportState::default();
+        assert!(s.create(&root, "Loop", Preset::ScientificJournal).is_some(), "{}", s.message);
+        let csv = d.path().join("flow.csv");
+        std::fs::write(&csv, "t,m\n0,1\n1,2\n").expect("csv");
+        s.import_result(&root, &csv);
+        let r = s.report.clone().expect("open");
+        let data = r.of_role(Role::Dataset).first().map(|i| i.id.clone()).expect("dataset");
+        let main = r.roots(Section::ResultsDiscussion).first().map(|i| i.id.clone()).expect("a results node");
+        let sub = s
+            .run(&root, ReportCommand::AddNode {
+                doc: s.doc(), parent: Some(main.clone()), section: Section::ResultsDiscussion, heading: "Mass flow rises".into(),
+                body: String::new(), stance: None, now: now(),
+            })
+            .expect("subnode");
+        let r = s.report.clone().expect("open");
+        let listed: Vec<String> = results_nodes(&r).iter().map(|(n, _)| n.id.clone()).collect();
+        let at = |id: &str| listed.iter().position(|i| i == id).expect("listed");
+        assert_eq!(at(&sub), at(&main) + 1, "the subnode is listed under its main node");
+        assert_eq!(results_nodes(&r)[at(&sub)].1, 1, "one level down");
+        s.stage = Stage::Dump;
+        s.manage_connections = Some(data.clone());
+        for width in [1000.0, 400.0] {
+            let ctx = egui::Context::default();
+            theme::GuiTheme::default().apply(&ctx);
+            theme::apply_type_scale(&ctx);
+            let size = egui::vec2(width, 900.0);
+            let mut shots = super::super::headless_shot::Shooter::default();
+            let mut out = None;
+            for _ in 0..3 {
+                out = Some(shots.frame(&ctx, size, |ui| {
+                    let _ = s.ui(ui, Some(&root), None);
+                }));
+            }
+            if let Ok(dir) = std::env::var("KOVAN_SHOT_DIR") {
+                let path = std::path::Path::new(&dir).join(format!("craft-dataset-connections-{width}.png"));
+                shots.save(&ctx, out.expect("a frame"), size, egui::Color32::from_gray(30), &path);
+            }
+        }
+        assert_eq!(s.manage_connections.as_deref(), Some(data.as_str()), "drawing changes nothing");
+        let target = format!("#{data}");
+        let kind = |s: &CraftReportState, node: &str| {
+            s.report.as_ref().and_then(|r| r.get(node)).and_then(|n| n.links.iter().find(|(t, _)| *t == target).map(|(_, k)| *k))
+        };
+        s.set_dataset_connection(&root, &main, &data, Some(RelationKind::Supports));
+        s.set_dataset_connection(&root, &sub, &data, Some(RelationKind::Supports));
+        assert!(s.message.is_empty(), "{}", s.message);
+        assert_eq!(kind(&s, &main), Some(RelationKind::Supports));
+        assert_eq!(kind(&s, &sub), Some(RelationKind::Supports));
+        s.set_dataset_connection(&root, &sub, &data, Some(RelationKind::Validates));
+        assert_eq!(kind(&s, &sub), Some(RelationKind::Validates), "the kind changes, the link stays one");
+        s.set_dataset_connection(&root, &main, &data, None);
+        assert_eq!(kind(&s, &main), None, "unlinked");
+        assert_eq!(kind(&s, &sub), Some(RelationKind::Validates), "the other link stays");
+        let r = s.report.clone().expect("open");
+        assert_eq!(r.get(&sub).map(|n| n.links.iter().filter(|(t, _)| *t == target).count()), Some(1));
+        assert!(r.get(&data).is_some(), "the dataset stays");
     }
 
     /// Maintainer, 2026-12-17: every report on All Reports has its own

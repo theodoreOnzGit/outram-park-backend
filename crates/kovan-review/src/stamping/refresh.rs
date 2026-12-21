@@ -40,7 +40,7 @@ use kovan_common::review::signing::session::SessionClock;
 use kovan_common::review::state::StateKind;
 
 use super::flow::Worker;
-use super::{stamp_states_timed, RefreshTimings};
+use super::{stamp_states_timed, stamp_states_timed_in, KovanContext, RefreshTimings};
 
 /// How long after the last stamp the refresh starts.
 pub const DEBOUNCE: Duration = Duration::from_millis(1000);
@@ -54,6 +54,10 @@ pub enum RefreshRunner {
     /// [`stamp_states_timed`] over the workspace.
     #[default]
     StampStates,
+    /// [`stamp_states_timed_in`] with the caches of the context given: a
+    /// caller that owns its context (GitHub #2155: a test whose kept
+    /// evaluation other tests' roots cannot evict from the shared one).
+    StampStatesIn(KovanContext),
     /// Tests: wait until the gate opens, then do the real work (a slow
     /// refresh the test controls).
     #[cfg(any(test, feature = "test-support"))]
@@ -64,6 +68,7 @@ impl RefreshRunner {
     fn run(&self, root: &Path) -> Timed {
         match self {
             Self::StampStates => stamp_states_timed(root),
+            Self::StampStatesIn(ctx) => stamp_states_timed_in(ctx, root),
             #[cfg(any(test, feature = "test-support"))]
             Self::Gated(open) => {
                 while !open.load(std::sync::atomic::Ordering::SeqCst) {
