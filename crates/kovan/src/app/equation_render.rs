@@ -105,32 +105,44 @@ const TEXT_PT: f32 = 16.0;
 /// LaTeX, except inside `$$…$$`, `\[…\]` or a `\begin…\end` environment.
 /// A paragraph that is only comments and spaces is dropped.
 pub(crate) fn blocks(body: &str) -> Vec<String> {
+    block_spans(body).into_iter().map(|(text, _)| text).collect()
+}
+
+/// [`blocks`], each with the 0-based source lines it came from (first and
+/// last, inclusive): what the preview follows the caret by (2026-12-21).
+pub(crate) fn block_spans(body: &str) -> Vec<(String, (usize, usize))> {
     let mut out = Vec::new();
     let mut cur = String::new();
+    let mut first = 0;
     let mut display = false;
     let mut bracket = 0i32;
     let mut env = 0i32;
-    for line in body.lines() {
+    for (i, line) in body.lines().enumerate() {
         if line.trim().is_empty() && !display && bracket <= 0 && env <= 0 {
-            push_block(&mut out, &mut cur);
+            push_block(&mut out, &mut cur, (first, i.saturating_sub(1)));
             continue;
         }
         let code = without_comment(line);
         display ^= code.matches("$$").count() % 2 == 1;
         bracket += code.matches("\\[").count() as i32 - code.matches("\\]").count() as i32;
         env += code.matches("\\begin{").count() as i32 - code.matches("\\end{").count() as i32;
+        if cur.is_empty() {
+            first = i;
+        }
         cur.push_str(line);
         cur.push('\n');
     }
-    push_block(&mut out, &mut cur);
+    let last = body.lines().count().saturating_sub(1);
+    push_block(&mut out, &mut cur, (first, last));
     out
 }
 
-/// Move `cur` into `out` when it holds more than comments and spaces.
-fn push_block(out: &mut Vec<String>, cur: &mut String) {
+/// Move `cur` into `out`, with its `lines`, when it holds more than
+/// comments and spaces.
+fn push_block(out: &mut Vec<(String, (usize, usize))>, cur: &mut String, lines: (usize, usize)) {
     let text = std::mem::take(cur);
     if text.lines().any(|l| !without_comment(l).trim().is_empty()) {
-        out.push(text.trim_end().to_string());
+        out.push((text.trim_end().to_string(), lines));
     }
 }
 
@@ -450,6 +462,9 @@ pub(crate) struct EquationPreview {
     edited: Option<std::time::Instant>,
     /// [`ERROR_DELAY`]; a test sets its own.
     error_delay: std::time::Duration,
+    /// Where each paragraph was drawn, top and bottom, from the top of
+    /// the preview's content: what [`Self::offset_for`] reads.
+    placed: Vec<(f32, f32)>,
 }
 
 impl Default for EquationPreview {
@@ -462,6 +477,7 @@ impl Default for EquationPreview {
             last_body: String::new(),
             edited: None,
             error_delay: ERROR_DELAY,
+            placed: Vec::new(),
         }
     }
 }
@@ -509,6 +525,29 @@ impl EquationPreview {
             }
         }
         paragraphs
+    }
+
+    /// The preview's scroll offset that puts `body`'s 0-based line
+    /// `caret_line` at `fraction` (0 top, 1 bottom) of a window `view`
+    /// points high: where the caret sits in the editor (maintainer,
+    /// 2026-12-21: "autoscrolling that keeps both writer and equation
+    /// preview in sync"). Inside a paragraph it interpolates by line; on a
+    /// blank line it takes the paragraph above. `None` before a paragraph
+    /// has been drawn.
+    pub(crate) fn offset_for(&self, body: &str, caret_line: usize, fraction: f32, view: f32) -> Option<f32> {
+        let spans = block_spans(body);
+        let i = spans.iter().rposition(|(_, (first, _))| *first <= caret_line).unwrap_or(0);
+        let (_, (first, last)) = spans.get(i)?;
+        let (y0, y1) = *self.placed.get(i)?;
+        let within = ((caret_line.min(*last) - first) as f32 + 0.5) / (last - first + 1) as f32;
+        let y = y0 + within * (y1 - y0);
+        Some((y - fraction.clamp(0.0, 1.0) * view).max(0.0))
+    }
+
+    /// Set where paragraphs were drawn, for tests.
+    #[cfg(test)]
+    pub(crate) fn set_placed_for_test(&mut self, placed: Vec<(f32, f32)>) {
+        self.placed = placed;
     }
 
     /// Whether a job is typesetting.
@@ -587,7 +626,10 @@ impl EquationPreview {
                 "Write LaTeX on the left: prose, $…$ for inline maths, $$…$$ for a displayed equation. A blank line starts a new paragraph.",
             )).wrap());
         }
+        let top = ui.cursor().min.y;
+        self.placed.clear();
         for (i, p) in paragraphs.iter().enumerate() {
+            let y0 = ui.cursor().min.y - top;
             let shown = self.shown(ui.ctx(), p);
             if let Some(Ok((tex, size))) = &shown {
                 self.steady[i] = Some((tex.clone(), *size));
@@ -601,6 +643,7 @@ impl EquationPreview {
                 }
                 ui.add(egui::Label::new(super::theme::metadata(e.as_str()).color(ui.visuals().error_fg_color)).wrap());
             }
+            self.placed.push((y0, ui.cursor().min.y - top));
             ui.add_space(6.0);
         }
         if self.busy() {

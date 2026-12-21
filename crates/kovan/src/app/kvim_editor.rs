@@ -90,6 +90,8 @@ use kopitiam_neovim::editor::key::{Key as KvimKey, KeyCode as KvimKeyCode, Modif
 use kopitiam_neovim::editor::{Editor, EditorResponse};
 
 use crate::autocomplete::{self, Candidate};
+
+mod vim;
 use crate::index::KnowledgeIndex;
 use crate::research_record::ResearchRecordIndex;
 use crate::root::KovanRoot;
@@ -277,6 +279,9 @@ pub struct KvimEditorState {
     /// Whether the completion list is open. Only Ctrl+N / Ctrl+P open it;
     /// accepting, Esc, leaving Insert mode or running out of matches shut it.
     popup_open: bool,
+    /// The equation editor's Neovim extras ([`vim`], 2026-12-21); `None`
+    /// on every other surface.
+    vim: Option<vim::VimExtras>,
 }
 
 /// A key the completion popup takes before the engine sees it.
@@ -344,6 +349,7 @@ impl Default for KvimEditorState {
             popup_sel: 0,
             popup_start: Position::ORIGIN,
             popup_open: false,
+            vim: None,
         }
     }
 }
@@ -562,6 +568,9 @@ impl KvimEditorState {
         ui: &mut egui::Ui,
         completion: Option<CompletionSource<'_>>,
     ) -> Option<EditorSignal> {
+        if self.vim_extras_on() {
+            return self.ui_vim(ui);
+        }
         ui.horizontal(|ui| {
             ui.strong(self.mode_label());
             let pos = self.editor.cursor();
@@ -610,6 +619,52 @@ impl KvimEditorState {
                 let _ = self.text_area(ui, true);
             });
         self.record_top_line(out.state.offset.y);
+    }
+
+    /// [`Self::ui`] with the [`vim`] extras: line numbers in a gutter, the
+    /// mode and position at the bottom left as in Neovim (maintainer,
+    /// 2026-12-21: "The insert mode/normal mode etc. should be at bottom
+    /// left"), and the clipboard traffic `"+` asked for.
+    ///
+    /// GUI drawing code, exempt from the reaching-test rule; drawn by
+    /// `vim_extras_in_the_equation_editor`.
+    fn ui_vim(&mut self, ui: &mut egui::Ui) -> Option<EditorSignal> {
+        let bar = ui.spacing().interact_size.y * 2.5;
+        let out = egui::ScrollArea::both()
+            .auto_shrink([false, false])
+            .max_height((ui.available_height() - bar).max(80.0))
+            .show(ui, |ui| {
+                ui.horizontal_top(|ui| {
+                    ui.spacing_mut().item_spacing.x = 0.0;
+                    let width = self.gutter_width(ui);
+                    let height = self.editor.buffer().line_count().max(1) as f32 * self.line_height;
+                    let (gutter, _) = ui.allocate_exact_size(Vec2::new(width, height), Sense::hover());
+                    self.text_area(ui, false);
+                    self.paint_gutter(ui, gutter);
+                });
+            });
+        self.record_top_line(out.state.offset.y);
+        ui.horizontal(|ui| {
+            ui.strong(self.mode_label());
+            let pos = self.editor.cursor();
+            ui.weak(format!("{}:{}", pos.line + 1, pos.col + 1));
+            if self.is_modified() {
+                ui.weak("[+]");
+            }
+        });
+        self.refresh_code_popup();
+        self.code_popup_ui(ui);
+        self.command_line_ui(ui);
+        if let Some(v) = self.vim.as_mut() {
+            if let Some(text) = v.copy_out.take() {
+                ui.ctx().copy_text(text);
+                self.last_message = Some("copied to the clipboard".to_string());
+            }
+            if std::mem::take(&mut v.request_paste) {
+                ui.ctx().send_viewport_cmd(egui::ViewportCommand::RequestPaste);
+            }
+        }
+        self.signal.take()
     }
 
     fn record_top_line(&mut self, offset_y: f32) {
@@ -1174,7 +1229,12 @@ impl KvimEditorState {
             });
             for action in clipboard {
                 match action {
-                    ClipboardAction::Paste(text) => self.paste(&text),
+                    ClipboardAction::Paste(text) => {
+                        // `"+p` waiting for the clipboard takes it first.
+                        if !self.vim_paste(&text) {
+                            self.paste(&text)
+                        }
+                    }
                     ClipboardAction::Copy => {
                         let text = self.clipboard_text();
                         if !text.is_empty() {
@@ -1194,10 +1254,38 @@ impl KvimEditorState {
             // 2026-09-02: while typing in Insert mode, `j`/`k` etc. were
             // still reaching the PDF reader's page-turn shortcuts). A
             // focused text editor owns its keystrokes.
-            let editor = &mut self.editor;
             let mut signal = None;
             let mut message = None;
+            if self.vim_extras_on() {
+                let mut keys = Vec::new();
+                ui.input_mut(|i| {
+                    i.events.retain(|event| match map_event(event) {
+                        Some(key) => {
+                            keys.push(key);
+                            false
+                        }
+                        None => true,
+                    });
+                });
+                for key in keys {
+                    for response in self.vim_key(key) {
+                        match response {
+                            Ok(EditorResponse::Scroll(s)) => {
+                                if let Some(v) = self.vim.as_mut() {
+                                    v.scroll = Some(s);
+                                }
+                            }
+                            other => respond(other, &mut signal, &mut message),
+                        }
+                    }
+                }
+            }
+            let editor = &mut self.editor;
+            let extras = self.vim.is_some();
             ui.input_mut(|i| {
+                if extras {
+                    return;
+                }
                 i.events.retain(|event| match map_event(event) {
                     Some(key) => {
                         // `:w`/`:q`/`:wq` do not write anything here -- the
@@ -1253,9 +1341,17 @@ impl KvimEditorState {
         // `Align::None` scrolls the MINIMUM distance to bring the row into
         // view, so a caret already on screen does not recentre the text under
         // the reader's eyes -- the view moves only when it has to.
+        self.vim_view(ui, rect, line_height);
         let caret = self.editor.cursor();
         if self.last_cursor != Some(caret) {
             self.last_cursor = Some(caret);
+            if let Some(target) = self.vim_follow_rect(rect, line_height, self.x_of(ui, caret), char_width) {
+                // `scrolloff`: the caret's line and 10 either side.
+                ui.scroll_to_rect(target, None);
+                self.paint(ui, rect, char_width, line_height, line_count, &response);
+                self.paint_hop(ui, rect, line_height);
+                return None;
+            }
             let target = Rect::from_min_size(
                 Pos2::new(
                     rect.min.x + self.x_of(ui, caret),
@@ -1267,6 +1363,7 @@ impl KvimEditorState {
         }
 
         self.paint(ui, rect, char_width, line_height, line_count, &response);
+        self.paint_hop(ui, rect, line_height);
         None
     }
 
@@ -1402,6 +1499,30 @@ fn clipboard_action(event: &egui::Event) -> Option<ClipboardAction> {
 /// Map one egui input event onto a `kopitiam-neovim` [`KvimKey`], or `None`
 /// for events this adapter does not forward (pointer movement, focus
 /// changes, and a *repeat* of a key already delivered as text).
+/// What an engine response asks of the host: an [`EditorSignal`] or a
+/// message (the extras' key path, [`vim`]; the plain path matches inline).
+fn respond(
+    response: Result<EditorResponse, kopitiam_neovim::Error>,
+    signal: &mut Option<EditorSignal>,
+    message: &mut Option<String>,
+) {
+    match response {
+        Ok(EditorResponse::Write { .. }) => *signal = Some(EditorSignal::Write),
+        Ok(EditorResponse::Quit) | Ok(EditorResponse::QuitAll) => *signal = Some(EditorSignal::Quit),
+        Ok(EditorResponse::WriteThenQuit { .. }) => *signal = Some(EditorSignal::WriteThenQuit),
+        Ok(EditorResponse::WriteAll { then_quit }) => {
+            *signal = Some(if then_quit { EditorSignal::WriteThenQuit } else { EditorSignal::Write })
+        }
+        Ok(EditorResponse::Message(text)) => *message = Some(text),
+        Err(kopitiam_neovim::Error::UnsavedChanges) => {
+            *signal = Some(EditorSignal::QuitUnsaved);
+            *message = Some("no write since last change (use :q! to discard)".to_string());
+        }
+        Err(e) => *message = Some(e.to_string()),
+        Ok(_) => {}
+    }
+}
+
 fn map_event(event: &egui::Event) -> Option<KvimKey> {
     match event {
         egui::Event::Text(text) => text.chars().next().map(KvimKey::char),

@@ -45,6 +45,9 @@ pub(crate) struct EquationEditor {
     /// Cancel was pressed once with unsaved changes: the next press
     /// discards them (2026-12-21).
     cancel_armed: bool,
+    /// The caret line and text the preview last followed: it scrolls only
+    /// when either changes, so it can be scrolled by hand between.
+    followed: Option<(usize, String)>,
 }
 
 impl EquationEditor {
@@ -52,11 +55,17 @@ impl EquationEditor {
     /// a new one starts in Insert mode, ready to type.
     pub(crate) fn new(id: Option<String>, name: String, body: &str) -> Self {
         let mut kvim = KvimEditorState::default();
+        // Line numbers, zz, "+y, f hop, scrolloff (2026-12-21).
+        kvim.enable_vim_extras();
         kvim.load_text(body);
         if id.is_none() {
             kvim.begin_insert();
+        } else {
+            // The keyboard is the editor's from the first frame, so keys
+            // work without clicking into it first.
+            kvim.request_focus();
         }
-        Self { id, name, kvim, preview: EquationPreview::default(), note: String::new(), cancel_armed: false }
+        Self { id, name, kvim, preview: EquationPreview::default(), note: String::new(), cancel_armed: false, followed: None }
     }
 
     /// The buffer's text.
@@ -129,6 +138,10 @@ impl EquationEditor {
             if self.kvim.is_modified() {
                 ui.label(theme::metadata("unsaved"));
             }
+            if ui.add(theme::button("Copy LaTeX")).on_hover_text("Copy the whole LaTeX source to the clipboard").clicked() {
+                ui.ctx().copy_text(self.kvim.text());
+                self.note = "LaTeX copied to the clipboard.".to_string();
+            }
             if offer_delete && self.id.is_some() && ui.add(theme::button("Delete equation")).on_hover_text("Delete this equation's folder and its connections (asks first)").clicked() {
                 intent.delete = true;
             }
@@ -183,10 +196,20 @@ impl EquationEditor {
     fn preview_column(&mut self, ui: &mut egui::Ui) {
         ui.label(theme::prominent("Preview"));
         let text = self.kvim.text();
-        egui::ScrollArea::vertical()
+        let view = ui.available_height() - 40.0;
+        let mut area = egui::ScrollArea::vertical()
             .id_salt("equation-editor-preview")
             .auto_shrink([false, false])
-            .max_height(ui.available_height() - 40.0)
+            .max_height(view);
+        // Follow the caret: its line at the same height as in the editor.
+        let caret = self.kvim.caret_line();
+        if self.followed.as_ref().map(|(l, t)| (*l, t.as_str())) != Some((caret, text.as_str())) {
+            if let Some(offset) = self.preview.offset_for(&text, caret, self.kvim.caret_fraction(), view) {
+                area = area.vertical_scroll_offset(offset);
+                self.followed = Some((caret, text.clone()));
+            }
+        }
+        area
             .show(ui, |ui| {
                 self.preview.ui(ui, &text);
             });
@@ -245,5 +268,129 @@ mod tests {
         assert_eq!(dirty.cancel_intent(), None, "first press only warns");
         assert!(dirty.note.contains("press Cancel again"));
         assert_eq!(dirty.cancel_intent(), left, "second press discards");
+    }
+
+    /// Methodology (maintainer, 2026-12-21: "relative line numbers, line
+    /// numbers, and all my other neovim key bindings ... zz, "+y ... f to
+    /// start the hop keybindings"; "vim.opt.scrolloff ... about 10 lines";
+    /// "for this equation editor"). The equation editor's kvim is driven
+    /// key by key through the extras, and drawn headless.
+    /// Pass: `zz` asks for a scroll and leaves the text; `"+yy` hands the
+    /// line to the clipboard, leaves the text, the caret and `.` alone;
+    /// `"+p` asks for the clipboard and puts what arrives; `f` shows hop
+    /// labels and a label jumps; `f` after an operator and `"` in Insert
+    /// are Vim's own; the gutter shows the caret's line absolute and the
+    /// rest relative; the mode is at the bottom left; Copy LaTeX is there.
+    ///
+    /// Result (2026-12-21): passes.
+    #[test]
+    fn vim_extras_in_the_equation_editor() {
+        use kopitiam_neovim::editor::EditorResponse;
+        let body = "first line\nsecond line\nthird line\n";
+        let mut ed = EquationEditor::new(Some("e".into()), "E".into(), body);
+        let k = &mut ed.kvim;
+
+        assert!(matches!(k.vim_feed_for_test("zz").last(), Some(EditorResponse::Scroll(_))));
+        assert_eq!(k.text(), body);
+
+        k.vim_feed_for_test("j\"+yy");
+        assert_eq!(k.take_copy_for_test().as_deref(), Some("second line\n"), "\"+yy copies the line");
+        assert_eq!((k.text().as_str(), k.caret_line()), (body, 1), "and changes nothing");
+        k.vim_feed_for_test(".");
+        assert_eq!(k.text(), body, "the hidden read leaves nothing for . to repeat");
+
+        k.vim_feed_for_test("\"+p");
+        assert!(k.paste_requested_for_test(), "\"+p asks egui for the clipboard");
+        assert!(k.vim_paste("pasted\n"));
+        assert_eq!(k.text(), "first line\nsecond line\npasted\nthird line\n", "and puts it linewise");
+        assert!(!k.vim_paste("again"), "only the one waiting paste is taken");
+
+        k.vim_feed_for_test("gg\"+yiw");
+        assert_eq!(k.take_copy_for_test().as_deref(), Some("first"), "a charwise yank");
+
+        // f hops: labels on the visible words; typing one jumps there.
+        k.vim_feed_for_test("f");
+        let labels = k.hop_labels();
+        assert_eq!(labels.len(), 7, "a label per word (first line second line pasted third line): {labels:?}");
+        let third = labels[5].clone(); // "third"
+        k.vim_feed_for_test(&third);
+        assert!(k.hop_labels().is_empty());
+        assert_eq!(k.caret_line(), 3, "jumped to the third line's first word");
+        // After an operator, f is Vim's find-char.
+        k.vim_feed_for_test("0dfl");
+        assert_eq!(k.text().lines().nth(3), Some("ine"));
+        // In Insert mode `"` and `f` are typed.
+        k.vim_feed_for_test("i\"f<Esc>");
+        assert_eq!(k.text().lines().nth(3), Some("\"fine"));
+
+        // Drawn: gutter, mode at the bottom left, Copy LaTeX.
+        let mut ed = EquationEditor::new(Some("e".into()), "E".into(), body);
+        ed.kvim.vim_feed_for_test("j");
+        let ctx = egui::Context::default();
+        bugis::style::install_fonts(&ctx);
+        bugis::Theme::GruvboxDark.apply(&ctx);
+        let size = egui::vec2(1200.0, 700.0);
+        let mut shots = crate::app::headless_shot::Shooter::default();
+        let mut texts = Vec::new();
+        for _ in 0..3 {
+            let out = shots.frame_with_events(&ctx, size, Vec::new(), |ui| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    let _ = ed.ui(ui, "hint", "back");
+                });
+            });
+            texts = out
+                .shapes
+                .iter()
+                .filter_map(|c| match &c.shape {
+                    egui::Shape::Text(t) => Some((t.galley.job.text.clone(), t.galley.rect.translate(t.pos.to_vec2()))),
+                    _ => None,
+                })
+                .collect::<Vec<(String, egui::Rect)>>();
+            if let Some(d) = std::env::var_os("KOVAN_SHOT_DIR") {
+                shots.save(&ctx, out, size, ctx.global_style().visuals.panel_fill, &std::path::PathBuf::from(d).join("equation-editor-vim.png"));
+            }
+        }
+        let at = |t: &str| texts.iter().find(|(s, _)| s == t).map(|(_, r)| *r).unwrap_or_else(|| panic!("{t}: {texts:?}"));
+        let (one_above, current, one_below) = (at("1"), at("2"), at("first line"));
+        assert!(one_above.max.x <= one_below.min.x, "the gutter is left of the text");
+        assert!((current.center().y - at("second line").center().y).abs() < 2.0, "the caret's line shows 2, absolute");
+        let mode = at("NORMAL");
+        assert!(mode.min.y > at("third line").max.y && mode.min.x < 40.0, "the mode is at the bottom left: {mode:?}");
+        at("Copy LaTeX");
+
+        // The hop labels are drawn over the words.
+        ed.kvim.vim_feed_for_test("f");
+        let out = shots.frame_with_events(&ctx, size, Vec::new(), |ui| {
+            egui::CentralPanel::default().show(ui, |ui| {
+                let _ = ed.ui(ui, "hint", "back");
+            });
+        });
+        if let Some(d) = std::env::var_os("KOVAN_SHOT_DIR") {
+            shots.save(&ctx, out.clone(), size, ctx.global_style().visuals.panel_fill, &std::path::PathBuf::from(d).join("equation-editor-hop.png"));
+        }
+        let drawn: Vec<String> = out.shapes.iter().filter_map(|c| match &c.shape {
+            egui::Shape::Text(t) => Some(t.galley.job.text.clone()),
+            _ => None,
+        }).collect();
+        for label in ed.kvim.hop_labels() {
+            assert!(drawn.contains(&label), "label {label} drawn: {drawn:?}");
+        }
+    }
+
+    /// The preview follows the caret: its paragraph's line sits at the
+    /// caret's height in the editor (2026-12-21). Paragraphs map to their
+    /// source lines; a caret on a blank line takes the paragraph above.
+    #[test]
+    fn the_preview_offset_follows_the_caret() {
+        use super::super::equation_render::block_spans;
+        let body = "a\nb\n\n% only a comment\n\n$$x$$\n";
+        let spans: Vec<(usize, usize)> = block_spans(body).into_iter().map(|(_, l)| l).collect();
+        assert_eq!(spans, [(0, 1), (5, 5)]);
+        let mut p = EquationPreview::default();
+        p.set_placed_for_test(vec![(0.0, 100.0), (500.0, 600.0)]);
+        assert_eq!(p.offset_for(body, 5, 0.0, 300.0), Some(550.0), "the caret's paragraph at the top");
+        assert_eq!(p.offset_for(body, 5, 0.5, 300.0), Some(400.0), "or mid-window");
+        assert_eq!(p.offset_for(body, 2, 0.0, 300.0), Some(75.0), "a blank line: the paragraph above, at its last line");
+        assert_eq!(p.offset_for(body, 0, 0.5, 300.0), Some(0.0), "never above the top");
     }
 }

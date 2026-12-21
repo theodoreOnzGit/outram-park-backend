@@ -1343,7 +1343,14 @@ workbench" ask (epic `op-9c2e`) — the pieces landed so far:
   first, then removes its whole folder and every connection to it in one
   write; it cannot be undone. **Cancel** (in the editor, here and in
   Craft Report) leaves without saving; with unsaved changes the first
-  press warns and the second discards them. Additive: a library
+  press warns and the second discards them. **Copy LaTeX** copies the
+  whole source. The editor is kvim with the Neovim extras the terminal
+  kvim has (`src/app/kvim_editor/vim.rs`): line numbers with
+  `relativenumber`, the mode at the bottom left, `zz` `zt` `zb` `<C-e>`
+  `<C-y>`, `scrolloff` of 10 lines, `"+y`/`"+p` through the system
+  clipboard (Windows included), and `f` hop labels. The preview follows
+  the caret, putting the caret's paragraph at the same height as in the
+  editor. Additive: a library
   without `equations/` is unchanged.
   Craft Report's **Write equation** uses the same editor
   (`src/app/equation_editor.rs`) and the same `.tex` format
