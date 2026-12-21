@@ -30,6 +30,9 @@ maturity = 1
 kovan-common.workspace = true
 # The shared source edit history and transactions (gh:#2169).
 kovan-core.workspace = true
+# `pub use` re-exports for symbol discovery (gh:#2181); items come from
+# kovan-common's Code Review parser, which already uses syn.
+syn = { workspace = true, features = ["full", "parsing"] }
 # The Zotero schema generator (`zotero` module, GitHub #748) reads schema.json.
 serde.workspace = true
 serde_json.workspace = true

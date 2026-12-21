@@ -10,6 +10,7 @@ pub mod adapter;
 pub mod cargo_manifest;
 pub mod concept_map;
 pub mod diagnostics;
+pub mod discovery;
 pub mod drag_drop;
 pub mod indices;
 pub mod layout;
