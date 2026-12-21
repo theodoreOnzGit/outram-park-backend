@@ -212,6 +212,7 @@ pub(crate) fn fly_delta_region<O: FnMut(TraceEvent)>(
     tentative: Option<(&Tally, &mut [f64])>,
     seed: &mut u64,
     urr_seed: u64,
+    xs: &mut crate::material::material::NuclideXsCache,
     observe: &mut O,
 ) -> RegionFlight {
     let FlightStart { r, u, e, w, time_s } = p;
@@ -238,6 +239,9 @@ pub(crate) fn fly_delta_region<O: FnMut(TraceEvent)>(
     // flux `w/Σ_maj` with no material, as surface tracking's track length
     // scores a void cell.
     let mut majorant_violations = 0_u32;
+    // The tentative scorer's own memo: the flight below holds `xs`. One
+    // per region flight (fixed energy), so every site at it shares lookups.
+    let mut visit_xs = crate::material::material::NuclideXsCache::default();
     let mut visit = |site: TentativeSite| {
         // Counted, never clamped silently (gh:#721). Draws nothing.
         if site.violates_majorant() {
@@ -253,7 +257,7 @@ pub(crate) fn fly_delta_region<O: FnMut(TraceEvent)>(
         }
         let mxs = site
             .material
-            .map(|m| materials[m].macro_xs_urr(e, nuclides, urr_seed, &mut crate::material::material::NuclideXsCache::default()));
+            .map(|m| materials[m].macro_xs_urr(e, nuclides, urr_seed, &mut visit_xs));
         // gh:#677: every coordinate level of the region's path, so a cell or
         // universe filter on a container level matches the site (the site lies
         // inside the start leaf, so the path is the start path).
@@ -313,6 +317,7 @@ pub(crate) fn fly_delta_region<O: FnMut(TraceEvent)>(
         SiteTotal::UrrBand(urr_seed),
         MAX_VIRTUAL_COLLISIONS,
         seed,
+        &mut *xs,
         |ev: TraceEvent| {
             if let TraceEvent::Tentative { site, .. } = &ev {
                 visit(*site);
@@ -379,9 +384,10 @@ pub(crate) fn score_real_collision(
     material: usize,
     urr_seed: u64,
     path: &GeometryPath,
+    xs: &mut crate::material::material::NuclideXsCache,
 ) {
     let FlightStart { r, u, e, w, time_s } = p;
-    let mxs = materials[material].macro_xs_urr(e, nuclides, urr_seed, &mut crate::material::material::NuclideXsCache::default());
+    let mxs = materials[material].macro_xs_urr(e, nuclides, urr_seed, xs);
     if mxs.total > 0.0 {
         // gh:#677: the whole coordinate path, as for the tentative sites.
         let mut hist = EventHistory::default();

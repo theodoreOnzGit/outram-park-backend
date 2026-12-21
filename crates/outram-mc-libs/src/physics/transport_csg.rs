@@ -2337,56 +2337,6 @@ fn tally_reads_macro_xs(t: &Tally) -> bool {
     t.scores.iter().any(|s| !matches!(s, crate::tally::tally::ScoreType::Flux))
 }
 
-/// Per-history memo of the material cross sections the flight loop asks for
-/// (gh:#2154), after OpenMC's `NuclideMicroXS::last_E` / `last_sqrtkT` cache
-/// (`src/nuclide.cpp`, `Nuclide::calculate_xs`). Each lookup is a pure
-/// function of `(material, E, urr_seed)`, so returning the stored value for an
-/// unchanged key is bit-identical to evaluating again; it saves the repeated
-/// evaluation on every surface crossing and window split at one energy.
-#[derive(Default)]
-struct XsMemo {
-    /// Per-nuclide values under the material sums (gh:#2154, OpenMC's
-    /// `p.neutron_xs`).
-    nuc: crate::material::material::NuclideXsCache,
-    total: Option<(usize, u64, u64, f64)>,
-    full: Option<(usize, u64, u64, crate::material::material::MacroXs)>,
-    nu_fission: Option<(usize, u64, u64, (f64, f64))>,
-}
-
-impl XsMemo {
-    fn total(&mut self, materials: &[Material], m: usize, e: f64, nuclides: &[Nuclide], urr_seed: u64) -> f64 {
-        match self.total {
-            Some((km, ke, ks, v)) if km == m && ke == e.to_bits() && ks == urr_seed => v,
-            _ => {
-                let v = materials[m].macro_xs_total_urr(e, nuclides, urr_seed, &mut self.nuc);
-                self.total = Some((m, e.to_bits(), urr_seed, v));
-                v
-            }
-        }
-    }
-
-    fn full(&mut self, materials: &[Material], m: usize, e: f64, nuclides: &[Nuclide], urr_seed: u64) -> crate::material::material::MacroXs {
-        match self.full {
-            Some((km, ke, ks, v)) if km == m && ke == e.to_bits() && ks == urr_seed => v,
-            _ => {
-                let v = materials[m].macro_xs_urr(e, nuclides, urr_seed, &mut self.nuc);
-                self.full = Some((m, e.to_bits(), urr_seed, v));
-                v
-            }
-        }
-    }
-
-    fn nu_fission(&mut self, materials: &[Material], m: usize, e: f64, nuclides: &[Nuclide], urr_seed: u64) -> (f64, f64) {
-        match self.nu_fission {
-            Some((km, ke, ks, v)) if km == m && ke == e.to_bits() && ks == urr_seed => v,
-            _ => {
-                let v = materials[m].macro_total_nu_fission_urr(e, nuclides, urr_seed, &mut self.nuc);
-                self.nu_fission = Some((m, e.to_bits(), urr_seed, v));
-                v
-            }
-        }
-    }
-}
 
 
 /// [`transport_history_vr`] with an explicit start of the URR probability-table
@@ -2532,7 +2482,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
     };
     // Reset for each popped particle before it is read (see the pop below).
     let mut urr_e_last: f64;
-    let mut xs_memo = XsMemo::default();
+    let mut xs_memo = crate::material::material::XsCache::default();
     let mut neg_dist: u64 = 0;
     let mut neg_level: u64 = 0;
     let mut neg_worst = 0.0_f64;
@@ -2920,6 +2870,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                         tentative,
                         seed,
                         urr_seed,
+                        &mut xs_memo.nuc,
                         observe,
                     );
                     // ANCHOR_END: delta_arm
@@ -3091,6 +3042,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                                     m,
                                     urr_seed,
                                     &path,
+                                    &mut xs_memo.nuc,
                                 );
                             }
                         }

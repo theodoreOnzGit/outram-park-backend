@@ -405,6 +405,7 @@ where
         total,
         max_virtual,
         seed,
+        &mut crate::material::material::NuclideXsCache::default(),
         |ev: TraceEvent| {
             if let TraceEvent::Tentative { site, .. } = ev {
                 visit(site);
@@ -443,6 +444,8 @@ pub fn fly_traced<R, O>(
     total: SiteTotal,
     max_virtual: u32,
     seed: &mut u64,
+    // The history's xs cache (pure memo; a hit is the same double).
+    xs: &mut crate::material::material::NuclideXsCache,
     mut observe: O,
 ) -> FlightEnd
 where
@@ -520,7 +523,7 @@ where
             SiteContent::Lost => return FlightEnd::Lost { virtual_collisions },
         };
         let sigma_t = match total {
-            SiteTotal::UrrBand(us) => materials[m].macro_xs_total_urr(energy, nuclides, us, &mut crate::material::material::NuclideXsCache::default()),
+            SiteTotal::UrrBand(us) => materials[m].macro_xs_total_urr(energy, nuclides, us, xs),
             SiteTotal::Smooth => materials[m].macro_xs_total(energy, nuclides),
         };
         // The variate `classify_collision` is about to draw, read off a copy
