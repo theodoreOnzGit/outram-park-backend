@@ -6295,6 +6295,7 @@ name = "kovan-codegen"
 version = "0.0.8"
 dependencies = [
  "kovan-common",
+ "kovan-core",
  "petir",
  "serde",
  "serde_json",

@@ -6,6 +6,7 @@
 //! drag-and-drop rules (#2173), Cargo (#2174), diagnostics (#2175) and
 //! threading (#2176).
 
+pub mod adapter;
 pub mod cargo_manifest;
 pub mod concept_map;
 pub mod diagnostics;
