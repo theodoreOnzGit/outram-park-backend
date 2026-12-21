@@ -60,6 +60,7 @@ pub mod macros_support;
 pub mod nonlinear;
 pub mod ode;
 pub mod patterns;
+pub mod project;
 pub mod pde;
 pub mod root_finding;
 pub mod zotero;
