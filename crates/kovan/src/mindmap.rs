@@ -1411,6 +1411,9 @@ pub struct MindmapState {
     /// The library's equations, re-read when `equations/` changes.
     equations: Vec<crate::equation::EquationEntry>,
     equations_stamp: Option<(std::time::SystemTime, u64)>,
+    /// A pending "Delete equation", awaiting confirmation: its slug, title
+    /// and how many connections go with it.
+    equation_delete: Option<(String, String, usize)>,
 }
 
 #[cfg(all(feature = "gui", not(target_os = "android")))]
@@ -1445,6 +1448,7 @@ impl Default for MindmapState {
             equation: None,
             equations: Vec::new(),
             equations_stamp: None,
+            equation_delete: None,
         }
     }
 }
@@ -1671,6 +1675,67 @@ impl MindmapState {
         self.equation.as_ref().and_then(|o| o.editor.id.as_deref())
     }
 
+    /// Ask to delete equation `slug` (titled `title`): the confirmation
+    /// says what goes with it.
+    pub(crate) fn ask_delete_equation(&mut self, root: &KovanRoot, slug: &str, title: &str) {
+        self.equation_delete = Some((slug.to_string(), title.to_string(), crate::equation::connection_count(root, slug)));
+    }
+
+    /// Delete the equation the confirmation was for (2026-12-21): its
+    /// folder and connections, in one write; the editor closes if it was
+    /// open on it.
+    fn delete_equation(&mut self, root: &KovanRoot) {
+        let Some((slug, title, _)) = self.equation_delete.take() else { return };
+        match crate::equation::delete(root, &slug) {
+            Ok(gone) => {
+                if self.equation.as_ref().and_then(|o| o.editor.id.as_deref()) == Some(slug.as_str()) {
+                    self.equation = None;
+                }
+                self.equations_stamp = None;
+                // Its connections went too: re-read them.
+                self.links = LinkCache::default();
+                self.message = format!("deleted equation {title} ({} file(s), {} connection(s))", gone.files, gone.connections);
+            }
+            Err(e) => self.message = format!("could not delete {title}: {e}"),
+        }
+    }
+
+    /// The delete confirmation (an explicit confirmation for a destructive
+    /// operation, kovan UI rule 5): what goes, that it cannot be undone,
+    /// Delete and Cancel.
+    ///
+    /// GUI drawing code, exempt from the reaching-test rule; clicked by
+    /// `add_equation_here_opens_the_editor_and_saves_a_folder`.
+    fn equation_delete_ui(&mut self, ui: &mut egui::Ui, root: &KovanRoot) {
+        let Some((slug, title, connections)) = self.equation_delete.clone() else { return };
+        let mut delete = false;
+        let mut cancel = false;
+        egui::Window::new("Delete equation?")
+            // Over the map's own canvas layer.
+            .order(egui::Order::Foreground)
+            .collapsible(false)
+            .resizable(false)
+            .anchor(egui::Align2::CENTER_CENTER, egui::vec2(0.0, 0.0))
+            .show(ui.ctx(), |ui| {
+                ui.add(egui::Label::new(bugis::style::supporting(format!(
+                    "Delete \u{201C}{title}\u{201D}? This removes its whole folder, equations/{slug}/ (kovan.toml, kovan.md, {slug}.tex and anything else in it), and {connections} connection(s) to it. It cannot be undone."
+                ))).wrap());
+                ui.horizontal(|ui| {
+                    if ui.add(bugis::style::button("Delete")).clicked() {
+                        delete = true;
+                    }
+                    if ui.add(bugis::style::button("Cancel")).clicked() {
+                        cancel = true;
+                    }
+                });
+            });
+        if delete {
+            self.delete_equation(root);
+        } else if cancel {
+            self.equation_delete = None;
+        }
+    }
+
     /// Open an editor on a new equation filed under `classification`.
     pub(crate) fn new_equation(&mut self, classification: crate::entity::Classification, under: String) {
         self.equation = Some(OpenEquation {
@@ -1735,7 +1800,12 @@ impl MindmapState {
             "An equation under {}, in its own folder (equations/<name>/: kovan.toml, kovan.md and the .tex). LaTeX as it goes inside \\begin{{document}}: prose, $…$ inline, $$…$$ or \\[…\\] displayed; the .tex compiles with pdflatex on its own.",
             open.under
         );
-        let intent = open.editor.ui(ui, &hint, "Save the equation and return to the map");
+        let intent = open.editor.ui_with_delete(ui, &hint, "Save the equation and return to the map", true);
+        if intent.delete {
+            if let Some(slug) = open.editor.id.clone() {
+                self.ask_delete_equation(root, &slug, &open.editor.name_to_save());
+            }
+        }
         let mut back = intent.back;
         if intent.save && !self.save_equation(root, &mut open) {
             back = false;
@@ -1768,6 +1838,7 @@ impl MindmapState {
 
         // An equation open in the editor takes the page (2026-12-21).
         if let Some(r) = root {
+            self.equation_delete_ui(ui, r);
             if self.equation.is_some() && self.equation_ui(ui, r) {
                 return None;
             }
@@ -1778,6 +1849,7 @@ impl MindmapState {
         };
         let mut equation_request: Option<(crate::entity::Classification, String)> = None;
         let mut equation_open: Option<String> = None;
+        let mut equation_delete: Option<(String, String)> = None;
         let mut action = None;
         // Code reviews of the mounted code repositories (#844): collected
         // on a worker; repaint until the result is in.
@@ -2759,6 +2831,10 @@ impl MindmapState {
                         equation_open = Some(eq.slug.clone());
                         ui.close();
                     }
+                    if ui.button("Delete equation\u{2026}").on_hover_text("delete its folder and its connections (asks first)").clicked() {
+                        equation_delete = Some((eq.slug.clone(), eq.title.clone()));
+                        ui.close();
+                    }
                 });
             }
         });
@@ -2786,6 +2862,9 @@ impl MindmapState {
         }
         if let (Some(slug), Some(r)) = (equation_open, root) {
             self.open_equation(r, &slug);
+        }
+        if let (Some((slug, title)), Some(r)) = (equation_delete, root) {
+            self.ask_delete_equation(r, &slug, &title);
         }
         self.subtopic_draft = draft;
         self.literature_draft = literature_draft;
@@ -4294,6 +4373,42 @@ mod tests {
         assert!(shown.iter().any(|(t, _)| t == "\u{2211} Fourier's law"), "the link card names the equation: {shown:?}");
         let (eq_cards_here, _) = (equation_cards_for(&crate::equation::list(&root), None, None), ());
         assert!(eq_cards_here.is_empty(), "both equations are filed, so the top shows none");
+
+        // Delete (maintainer, 2026-12-21: "delete button for equation ...
+        // delete the entire equation folder"): from the card's menu, after
+        // a confirmation that Cancel leaves everything as it was.
+        let heat = crate::equation::equations_dir(&root).join("heat-balance");
+        click(&mut frame, &mut state, Some("\u{2211} Heat balance"), "Delete equation\u{2026}");
+        // A new window's first frame only measures it; then it fades in.
+        for _ in 0..20 {
+            frame(&mut state, vec![], None);
+        }
+        let shown = frame(&mut state, vec![], Some("mindmap-equation-delete-confirm.png"));
+        assert!(shown.iter().any(|(t, _)| t.contains("equations/heat-balance/") && t.contains("cannot be undone")), "the confirmation says what goes: {shown:?}");
+        click(&mut frame, &mut state, None, "Cancel");
+        assert!(heat.join("kovan.toml").is_file(), "Cancel deletes nothing");
+        click(&mut frame, &mut state, Some("\u{2211} Heat balance"), "Delete equation\u{2026}");
+        click(&mut frame, &mut state, None, "Delete");
+        assert!(!heat.exists(), "the whole folder is gone");
+        let shown = frame(&mut state, vec![], None);
+        assert!(!shown.iter().any(|(t, _)| t == "\u{2211} Heat balance"), "and its card");
+
+        // Cancel leaves the editor without saving (2026-12-21).
+        state.open_equation(&root, "fourier-s-law");
+        click(&mut frame, &mut state, None, "Cancel");
+        assert!(state.equation.is_none(), "nothing unsaved: Cancel leaves at once");
+
+        // And from the editor's Delete equation button; its hyperlink goes
+        // with it, and the editor closes.
+        state.open_equation(&root, "fourier-s-law");
+        click(&mut frame, &mut state, None, "Delete equation");
+        frame(&mut state, vec![], None);
+        let shown = frame(&mut state, vec![], None);
+        assert!(shown.iter().any(|(t, _)| t.contains("1 connection(s)")), "the hyperlink is counted: {shown:?}");
+        click(&mut frame, &mut state, None, "Delete");
+        assert!(state.equation.is_none(), "the editor closes");
+        assert!(crate::equation::list(&root).is_empty());
+        assert!(crate::connections::load(&root).is_empty(), "the hyperlink to it went too");
     }
 
     /// Drag and drop end to end, headless: on a map centred on `loops`

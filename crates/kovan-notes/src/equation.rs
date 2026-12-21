@@ -183,6 +183,119 @@ pub fn retitle(root: &KovanRoot, slug: &str, title: &str, now: &str) -> Result<(
     }
 }
 
+/// What [`delete`] removed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Deleted {
+    /// Files removed from the equation's folder.
+    pub files: usize,
+    /// Connections (relations and hyperlinks) with an end at it.
+    pub connections: usize,
+}
+
+/// Whether `node` (a relation's or link's end, in either string form)
+/// names equation `slug`.
+fn names_equation(node: &str, slug: &str) -> bool {
+    node.strip_prefix("equation:").or_else(|| node.strip_prefix("library:equation/")) == Some(slug)
+}
+
+/// How many connections end at equation `slug`: relations in the mind
+/// map document and hyperlinks, for [`delete`]'s confirmation.
+pub fn connection_count(root: &KovanRoot, slug: &str) -> usize {
+    let relations = crate::relation::connections_all(root)
+        .iter()
+        .filter(|r| names_equation(&r.source, slug) || names_equation(&r.target, slug))
+        .count();
+    let node = kovan_core::node_id::NodeId::equation(slug);
+    let links = crate::connections::load(root).iter().filter(|c| c.source == node || c.target == node).count();
+    relations + links
+}
+
+/// Delete equation `slug` (maintainer, 2026-12-21: "it should delete the
+/// entire equation folder, including the kovan md and toml etc."): every
+/// file in `equations/<slug>/`, and every connection with an end at it
+/// (relations with their back-pointers in the papers, and hyperlinks), as
+/// one change set through the one writer, each file checked against what
+/// was read. Nothing else is touched. Cannot be undone.
+///
+/// # Errors
+///
+/// [`EquationStoreError::Io`] for a name that is not a folder, a folder
+/// that is not an equation, or a file that cannot be read;
+/// [`EquationStoreError::Store`] when the writer refuses (a file changed
+/// since it was read).
+pub fn delete(root: &KovanRoot, slug: &str) -> Result<Deleted, EquationStoreError> {
+    use kovan_core::command::{ApplyError, Reply};
+    use kovan_core::workspace::{ChangeSet, DeleteChange, DocKey, FileChange, ResearchWorkspace, Slot};
+    let dir = equations_dir(root).join(slug);
+    let invalid = |why: &str| EquationStoreError::Io(dir.clone(), std::io::Error::new(std::io::ErrorKind::InvalidInput, why.to_string()));
+    if slug.is_empty() || slug == "." || slug == ".." || slug.contains(['/', '\\']) {
+        return Err(invalid("not an equation folder name"));
+    }
+    match EntityConfig::load(&dir) {
+        Ok(c) if c.kind == EntityKind::Equation => {}
+        Ok(_) | Err(_) => return Err(invalid("not an equation")),
+    }
+    let now = crate::util::utc_now_iso8601();
+    let mut ws = ResearchWorkspace::new();
+    // Relations with an end at it, and their back-pointers.
+    let (mut changes, relations) = loop {
+        match kovan_core::research::relation_ops::delete_relations_matching(&ws, |n: &str| names_equation(n, slug), &now) {
+            Ok(applied) => {
+                let removed = match applied.reply {
+                    Reply::Removed(n) => n,
+                    _ => 0,
+                };
+                break (applied.changes.changes, removed);
+            }
+            Err(ApplyError::Missing(key)) => match research_store::load(root, &mut ws, key) {
+                Ok(()) => {}
+                Err(e) => return Err(EquationStoreError::Store(e)),
+            },
+            Err(e) => return Err(EquationStoreError::Entity(e.to_string())),
+        }
+    };
+    // Hyperlinks to or from it.
+    if ws.slot(&DocKey::Connections).is_none() {
+        match research_store::load(root, &mut ws, DocKey::Connections) {
+            Ok(()) => {}
+            Err(e) => return Err(EquationStoreError::Store(e)),
+        }
+    }
+    let mut links = 0;
+    if let Some(Slot::Loaded(doc)) = ws.slot(&DocKey::Connections) {
+        let node = kovan_core::node_id::NodeId::equation(slug);
+        let all = kovan_core::research::links::parse(doc.text());
+        let kept: Vec<_> = all.iter().filter(|c| c.source != node && c.target != node).cloned().collect();
+        links = all.len() - kept.len();
+        if links > 0 {
+            match kovan_core::research::links::render(&kept) {
+                Ok(text) => changes.push(FileChange { key: DocKey::Connections, base: Some(doc.base()), new_text: text }),
+                Err(e) => return Err(EquationStoreError::Entity(e)),
+            }
+        }
+    }
+    // Every file in its folder.
+    let mut files = Vec::new();
+    crate::report::files_under(&dir, &dir, "", &mut files);
+    let mut set = ChangeSet::of(changes);
+    for rel in &files {
+        let path = dir.join(rel);
+        match std::fs::read(&path) {
+            Ok(bytes) => set.deletions.push(DeleteChange {
+                path: format!("{EQUATIONS_DIR}/{slug}/{}", rel.to_string_lossy().replace('\\', "/")),
+                base: kovan_core::document::Revision::of(&bytes),
+            }),
+            Err(e) => return Err(EquationStoreError::Io(path, e)),
+        }
+    }
+    match research_store::run(root, &ResearchCommand::Rewrite(set)) {
+        Ok(_) => {}
+        Err(e) => return Err(EquationStoreError::Store(e)),
+    }
+    crate::report::remove_empty_dirs(&dir);
+    Ok(Deleted { files: files.len(), connections: relations + links })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -223,6 +336,24 @@ mod tests {
         let heat = under(&all, EntityKind::Topic, "heat");
         assert_eq!(heat.iter().map(|e| e.slug.as_str()).collect::<Vec<_>>(), ["fourier-s-law"]);
         assert!(under(&all, EntityKind::Project, "heat").is_empty());
+
+        // Delete (2026-12-21): the whole folder, and every connection to
+        // it, in one write; the other equation is untouched.
+        let other = "fourier-s-law-2";
+        let node = kovan_core::node_id::NodeId::equation(&slug);
+        let concept = kovan_core::node_id::NodeId::concept(kovan_core::node_id::Namespace::Library, "heat");
+        crate::connections::add(&root, &concept, &node).expect("link to it");
+        crate::connections::add(&root, &concept, &kovan_core::node_id::NodeId::equation(other)).expect("link to the other");
+        std::fs::write(equations_dir(&root).join(&slug).join("notes.txt"), "extra").expect("an extra file");
+        assert_eq!(connection_count(&root, &slug), 1);
+        assert!(matches!(delete(&root, "heat"), Err(EquationStoreError::Io(..))), "not an equation: refused");
+        let gone = delete(&root, &slug).expect("delete");
+        assert_eq!(gone, Deleted { files: 4, connections: 1 });
+        assert!(!equations_dir(&root).join(&slug).exists(), "the folder is gone");
+        assert_eq!(list(&root).iter().map(|e| e.slug.as_str()).collect::<Vec<_>>(), [other]);
+        let links = crate::connections::load(&root);
+        assert_eq!(links.len(), 1, "only the link to the other equation is left");
+        assert_eq!(read_body(&root, other).expect("the other is kept"), "");
 
         // Load old data: a topic written before the equation kind.
         let old = "schema_version = 1\nid = \"heat\"\nkind = \"topic\"\nname = \"Heat\"\n";

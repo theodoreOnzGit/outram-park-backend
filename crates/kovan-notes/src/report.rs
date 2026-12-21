@@ -539,7 +539,7 @@ pub fn rename_stored_concept(root: &KovanRoot, concept: &str, name: &str) -> Res
 
 /// Every file under `dir`, relative to `base`, skipping `skip` (a folder
 /// name at any depth).
-fn files_under(dir: &Path, base: &Path, skip: &str, out: &mut Vec<PathBuf>) {
+pub(crate) fn files_under(dir: &Path, base: &Path, skip: &str, out: &mut Vec<PathBuf>) {
     let entries = match std::fs::read_dir(dir) {
         Ok(e) => e,
         Err(_) => return,
@@ -996,7 +996,7 @@ pub fn delete_report(root: &KovanRoot, slug: &str) -> Result<usize, ReportStoreE
 /// Remove `dir` and the folders under it that hold no file, deepest
 /// first; a folder with anything left in it stays. Only empty folders go
 /// (`remove_dir` refuses any other), so no data can be lost here.
-fn remove_empty_dirs(dir: &Path) {
+pub(crate) fn remove_empty_dirs(dir: &Path) {
     if let Ok(entries) = std::fs::read_dir(dir) {
         for e in entries.flatten() {
             if e.path().is_dir() {

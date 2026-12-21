@@ -1338,7 +1338,12 @@ workbench" ask (epic `op-9c2e`) — the pieces landed so far:
   `equation:<slug>`): the PDF reader's **Add connection…** and the map's
   **Add hyperlink…** offer it, and following one opens it in the editor.
   Renaming, moving or deleting its concept carries its filing along
-  (deleting leaves it unfiled, never deleted; #2167). Additive: a library
+  (deleting leaves it unfiled, never deleted; #2167). **Delete
+  equation** (in its editor, or "Delete equation…" on its card) asks
+  first, then removes its whole folder and every connection to it in one
+  write; it cannot be undone. **Cancel** (in the editor, here and in
+  Craft Report) leaves without saving; with unsaved changes the first
+  press warns and the second discards them. Additive: a library
   without `equations/` is unchanged.
   Craft Report's **Write equation** uses the same editor
   (`src/app/equation_editor.rs`) and the same `.tex` format

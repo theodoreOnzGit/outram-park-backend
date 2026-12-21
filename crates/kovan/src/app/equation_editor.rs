@@ -24,6 +24,9 @@ pub(crate) struct EditorIntent {
     /// Leave the editor (after the save, if one was asked for and it went
     /// through; at once for `:q` and `:q!`).
     pub back: bool,
+    /// Delete the equation (the caller confirms first; offered only when
+    /// the caller asks for it and the equation has been saved).
+    pub delete: bool,
 }
 
 /// An equation open in the editor.
@@ -39,6 +42,9 @@ pub(crate) struct EquationEditor {
     pub preview: EquationPreview,
     /// Why the last save or `:q` did not go through.
     pub note: String,
+    /// Cancel was pressed once with unsaved changes: the next press
+    /// discards them (2026-12-21).
+    cancel_armed: bool,
 }
 
 impl EquationEditor {
@@ -50,7 +56,7 @@ impl EquationEditor {
         if id.is_none() {
             kvim.begin_insert();
         }
-        Self { id, name, kvim, preview: EquationPreview::default(), note: String::new() }
+        Self { id, name, kvim, preview: EquationPreview::default(), note: String::new(), cancel_armed: false }
     }
 
     /// The buffer's text.
@@ -93,15 +99,38 @@ impl EquationEditor {
     /// `craft_report`'s `write_equation_saves_a_tex_dataset_and_goes_back`
     /// and `mindmap`'s `add_equation_here_opens_the_editor_and_saves_a_folder`.
     pub(crate) fn ui(&mut self, ui: &mut egui::Ui, hint: &str, back_hover: &str) -> EditorIntent {
+        self.ui_with_delete(ui, hint, back_hover, false)
+    }
+
+    /// [`Self::ui`], with a **Delete equation** button beside the name
+    /// when `offer_delete` and the equation has been saved (the mind map's
+    /// equations, 2026-12-21; Craft Report deletes its datasets its own way).
+    ///
+    /// GUI drawing code, exempt from the reaching-test rule; drawn by the
+    /// tests named on [`Self::ui`].
+    pub(crate) fn ui_with_delete(&mut self, ui: &mut egui::Ui, hint: &str, back_hover: &str, offer_delete: bool) -> EditorIntent {
         let mut intent = EditorIntent::default();
         ui.horizontal_wrapped(|ui| {
             if ui.add(theme::primary_button(ui, "Save and go back")).on_hover_text(back_hover).clicked() {
-                intent = EditorIntent { save: true, back: true };
+                intent = EditorIntent { save: true, back: true, delete: false };
+            }
+            // Leave without saving (maintainer, 2026-12-21: a discard
+            // button in both the mind map and Craft Report). With unsaved
+            // changes the first press warns and the second discards them:
+            // losing work keeps an explicit confirmation (UI rule 5).
+            if ui.add(theme::button("Cancel")).on_hover_text("Leave without saving; unsaved changes are discarded (asks first)").clicked() {
+                match self.cancel_intent() {
+                    Some(i) => intent = i,
+                    None => {}
+                }
             }
             ui.label(theme::prominent("Name"));
             ui.add(egui::TextEdit::singleline(&mut self.name).hint_text("equation name").desired_width(260.0));
             if self.kvim.is_modified() {
                 ui.label(theme::metadata("unsaved"));
+            }
+            if offer_delete && self.id.is_some() && ui.add(theme::button("Delete equation")).on_hover_text("Delete this equation's folder and its connections (asks first)").clicked() {
+                intent.delete = true;
             }
         });
         ui.add(egui::Label::new(theme::supporting(hint)).wrap());
@@ -125,14 +154,26 @@ impl EquationEditor {
         };
         match signal {
             Some(EditorSignal::Write) => intent.save = true,
-            Some(EditorSignal::WriteThenQuit) => intent = EditorIntent { save: true, back: true },
-            Some(EditorSignal::Quit) => intent = EditorIntent { save: false, back: true },
+            Some(EditorSignal::WriteThenQuit) => intent = EditorIntent { save: true, back: true, delete: false },
+            Some(EditorSignal::Quit) => intent = EditorIntent { save: false, back: true, delete: false },
             Some(EditorSignal::QuitUnsaved) => {
                 self.note = "Unsaved changes: Save and go back keeps them, :q! leaves without saving.".to_string();
             }
             None => {}
         }
         intent
+    }
+
+    /// What a press of **Cancel** asks for: leave at once when nothing is
+    /// unsaved, or on the second press; otherwise arm it and say so.
+    pub(crate) fn cancel_intent(&mut self) -> Option<EditorIntent> {
+        if !self.kvim.is_modified() || self.cancel_armed {
+            self.cancel_armed = false;
+            return Some(EditorIntent { save: false, back: true, delete: false });
+        }
+        self.cancel_armed = true;
+        self.note = "Unsaved changes will be lost: press Cancel again to discard them, or Save and go back to keep them.".to_string();
+        None
     }
 
     /// The preview column: the typeset buffer, scrolling, and the credit.
@@ -181,3 +222,28 @@ const CREDITS: [(&str, &str, &str, &str); 3] = [
     ("MiTeX 0.2.4", "Myriad-Dreamin, OrangeX4, Enter-tainer and the MiTeX contributors", "Apache-2.0; its Typst scope vendored and adapted to Typst 0.15", "https://github.com/mitex-rs/mitex"),
     ("STIX Two Math and Text 2.13", "The STIX Fonts Project Authors; STIX Fonts is a trademark of the IEEE", "SIL Open Font License 1.1", "https://github.com/stipub/stixfonts"),
 ];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Methodology (maintainer, 2026-12-21: a discard button in both the
+    /// mind map and Craft Report): **Cancel** leaves at once when nothing
+    /// is unsaved; with unsaved changes the first press warns and leaves
+    /// nothing, the second leaves without saving. Pass: as stated.
+    ///
+    /// Result (2026-12-21): passes.
+    #[test]
+    fn cancel_discards_unsaved_changes_on_the_second_press() {
+        let left = Some(EditorIntent { save: false, back: true, delete: false });
+        let mut clean = EquationEditor::new(None, "E".into(), "$$a$$");
+        assert_eq!(clean.cancel_intent(), left, "nothing unsaved: leave at once");
+
+        let mut dirty = EquationEditor::new(None, "E".into(), "$$a$$");
+        dirty.kvim.paste("x");
+        assert!(dirty.kvim.is_modified());
+        assert_eq!(dirty.cancel_intent(), None, "first press only warns");
+        assert!(dirty.note.contains("press Cancel again"));
+        assert_eq!(dirty.cancel_intent(), left, "second press discards");
+    }
+}
