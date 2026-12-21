@@ -173,6 +173,9 @@ pub enum CandidateKind {
     Topic,
     /// A project collection, identified by [`crate::graph::collection_node`].
     Project,
+    /// A standalone equation (2026-12-21), identified by
+    /// [`crate::graph::equation_node`].
+    Equation,
 }
 
 /// One hit from [`library_candidates`]: a typed node identity plus the
@@ -329,7 +332,7 @@ pub fn library_candidates(
             let detail = match kind {
                 CandidateKind::Topic => "topic",
                 CandidateKind::Project => "project",
-                CandidateKind::Paper | CandidateKind::Artifact => unreachable!(),
+                CandidateKind::Paper | CandidateKind::Artifact | CandidateKind::Equation => unreachable!(),
             };
             out.push(LibraryCandidate {
                 kind,
@@ -393,6 +396,20 @@ pub fn library_candidates(
                         .collect::<Vec<_>>()
                         .join(" \u{2014} "),
                 },
+            });
+        }
+    }
+
+    // Standalone equations (2026-12-21), so a connection can point at one.
+    if want(CandidateKind::Equation) {
+        for eq in crate::equation::list(root) {
+            if !matches_query(query, &[&eq.slug, &eq.title]) {
+                continue;
+            }
+            out.push(LibraryCandidate {
+                kind: CandidateKind::Equation,
+                node: crate::graph::equation_node(&eq.slug),
+                candidate: Candidate { label: eq.title.clone(), insert_text: eq.slug.clone(), detail: "equation".to_string() },
             });
         }
     }
@@ -607,6 +624,20 @@ mod tests {
                 && c.node == "artifact:lee2020corrosion#corrosion-rate"),
             "{hits:?}"
         );
+    }
+
+    /// 2026-12-21: a standalone equation is a candidate (by title or
+    /// slug), so "Add connection…" can point at it; a kind filter without
+    /// `Equation` leaves it out.
+    #[test]
+    fn library_candidates_finds_equations() {
+        let (_dir, root, index) = make_library();
+        let slug = crate::equation::create(&root, "Stefan-Boltzmann radiation", crate::entity::Classification::default(), "$$q = \\sigma T^4$$", "2026-12-21T00:00:00Z")
+            .expect("create");
+        let hits = library_candidates(&root, &index, "boltzmann", &[]);
+        assert!(hits.iter().any(|c| c.kind == CandidateKind::Equation && c.node == format!("equation:{slug}") && c.candidate.detail == "equation"), "{hits:?}");
+        let papers_only = library_candidates(&root, &index, "boltzmann", &[CandidateKind::Paper]);
+        assert!(papers_only.iter().all(|c| c.kind != CandidateKind::Equation));
     }
 
     #[test]

@@ -1331,8 +1331,15 @@ workbench" ask (epic `op-9c2e`) — the pieces landed so far:
   under), `kovan.md` (one `kind = "formula"` artifact naming the file, so
   relations anchor on it as on any artifact) and `<slug>.tex`, a
   standalone LaTeX document that compiles with `pdflatex` on its own and
-  is the authority. The concept's menu lists its equations (∑) and opens
-  them again. Additive: a library without `equations/` is unchanged.
+  is the authority. An equation is a node: a violet ∑ card in its
+  concept's star (unfiled ones at the top of the map), double-click or
+  **Edit equation** to open it; a concept's menu also lists its equations.
+  It is a connection target (`library:equation/<slug>`, graph form
+  `equation:<slug>`): the PDF reader's **Add connection…** and the map's
+  **Add hyperlink…** offer it, and following one opens it in the editor.
+  Renaming, moving or deleting its concept carries its filing along
+  (deleting leaves it unfiled, never deleted; #2167). Additive: a library
+  without `equations/` is unchanged.
   Craft Report's **Write equation** uses the same editor
   (`src/app/equation_editor.rs`) and the same `.tex` format
   (`kovan_core::research::equation`); there the file is a dataset in the

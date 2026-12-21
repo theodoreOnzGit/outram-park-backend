@@ -98,6 +98,12 @@ pub fn collection_node(path: &str) -> String {
     format!("collection:{path}")
 }
 
+/// A standalone equation node identity: `equation:<slug>` (2026-12-21;
+/// `kovan_core::node_id::NodeId::from_graph_id` reads it).
+pub fn equation_node(slug: &str) -> String {
+    format!("equation:{slug}")
+}
+
 /// An artifact node identity: `artifact:<citekey>#<id>` — the literal §33
 /// global identity, e.g. `artifact:wang2018multiphysics#table-4-4`.
 pub fn artifact_node(citekey: &str, id: &str) -> String {

@@ -66,6 +66,10 @@ pub enum EntryKind {
     /// A literature entry (paper, report, book, ...), by its citekey or
     /// corpus id.
     Literature,
+    /// A standalone written equation, by its folder slug
+    /// (`library:equation/<slug>`; the graph form `equation:<slug>`).
+    /// Added 2026-12-21, additive: no earlier id has this kind.
+    Equation,
 }
 
 impl EntryKind {
@@ -73,6 +77,7 @@ impl EntryKind {
         match self {
             Self::Concept => "concept",
             Self::Literature => "literature",
+            Self::Equation => "equation",
         }
     }
 
@@ -80,6 +85,7 @@ impl EntryKind {
         match s {
             "concept" => Some(Self::Concept),
             "literature" => Some(Self::Literature),
+            "equation" => Some(Self::Equation),
             _ => None,
         }
     }
@@ -117,7 +123,7 @@ impl fmt::Display for NodeIdError {
             Self::Namespace(s) => write!(f, "{s:?}: expected corpus: or library: first"),
             Self::Kind(s) => write!(
                 f,
-                "{s:?}: expected concept/ or literature/ after the namespace"
+                "{s:?}: expected concept/, literature/ or equation/ after the namespace"
             ),
             Self::Path(s) => write!(f, "{s:?}: the path is empty or has an invalid character"),
             Self::Artifact(s) => write!(
@@ -173,6 +179,22 @@ impl NodeId {
         }
     }
 
+    /// A standalone equation in the library, by its slug.
+    ///
+    /// # Panics
+    ///
+    /// If `slug` is not a valid path segment; use [`NodeId::parse`] for
+    /// untrusted input.
+    pub fn equation(slug: &str) -> Self {
+        assert!(valid_path(slug) && !slug.contains('/'), "invalid equation slug {slug:?}");
+        Self {
+            namespace: Namespace::Library,
+            kind: EntryKind::Equation,
+            path: slug.to_string(),
+            artifact: None,
+        }
+    }
+
     /// Parse and validate the string form (see the module doc).
     pub fn parse(s: &str) -> Result<Self, NodeIdError> {
         let (ns, rest) = s
@@ -219,6 +241,12 @@ impl NodeId {
             "paper" => Self {
                 namespace: Namespace::Library,
                 kind: EntryKind::Literature,
+                path: rest.to_string(),
+                artifact: None,
+            },
+            "equation" if !rest.contains('/') => Self {
+                namespace: Namespace::Library,
+                kind: EntryKind::Equation,
                 path: rest.to_string(),
                 artifact: None,
             },
@@ -279,11 +307,22 @@ mod tests {
             "library:concept/htgrs",
             "library:literature/wang2018multiphysics",
             "library:literature/wang2018multiphysics#fig-2",
+            "library:equation/fourier-s-law",
             "corpus:literature/nureg-0800",
         ] {
             let id = NodeId::parse(s).unwrap_or_else(|e| panic!("{s}: {e}"));
             assert_eq!(id.to_string(), s);
         }
+    }
+
+    /// 2026-12-21: an equation's graph id reads as its typed id, and an
+    /// artifact on an equation is refused.
+    #[test]
+    fn an_equation_is_a_node() {
+        assert_eq!(NodeId::from_graph_id("equation:fourier-s-law"), Some(NodeId::equation("fourier-s-law")));
+        assert_eq!(NodeId::equation("fourier-s-law").to_string(), "library:equation/fourier-s-law");
+        assert!(NodeId::from_graph_id("equation:a/b").is_none());
+        assert!(NodeId::parse("library:equation/x#y").is_err());
     }
 
     #[test]

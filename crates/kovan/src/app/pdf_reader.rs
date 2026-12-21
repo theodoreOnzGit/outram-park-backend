@@ -1088,6 +1088,9 @@ pub(super) enum ConnectionGoTo {
     Paper(String),
     /// An artifact: open its paper, then go to it.
     Artifact { citekey: String, artifact: String },
+    /// A standalone equation (2026-12-21): the Mindmap, with it open in the
+    /// equation editor.
+    Equation(String),
 }
 
 /// Where `other` (a connection's other end, as `relation_other_end` gives
@@ -1098,6 +1101,9 @@ pub(super) enum ConnectionGoTo {
 /// [`super::craft_report::evidence_opens`]) and the typed node ids
 /// (`library:concept/<path>`, `corpus:literature/<id>#<artifact>`).
 pub(super) fn connection_go_to(other: &str) -> Option<ConnectionGoTo> {
+    if other.starts_with("equation:") {
+        return crate::node_id::NodeId::from_graph_id(other).map(|id| ConnectionGoTo::Equation(id.path));
+    }
     if let Some(path) = other.strip_prefix("collection:") {
         return match crate::node_id::NodeId::parse(&format!("library:concept/{path}")) {
             Ok(id) => Some(ConnectionGoTo::Concept(id)),
@@ -1117,6 +1123,7 @@ pub(super) fn connection_go_to(other: &str) -> Option<ConnectionGoTo> {
                 Some(artifact) => ConnectionGoTo::Artifact { citekey: id.path, artifact },
                 None => ConnectionGoTo::Paper(id.path),
             }),
+            crate::node_id::EntryKind::Equation => Some(ConnectionGoTo::Equation(id.path)),
         },
         Err(_) => None,
     }
@@ -1183,6 +1190,7 @@ pub(super) fn connection_label(index: &KnowledgeIndex, other: &str) -> String {
         }
         Some(ConnectionGoTo::Paper(key)) => format!("Paper: {key}"),
         Some(ConnectionGoTo::Artifact { citekey, artifact }) => format!("Annotation: {artifact} in {citekey}"),
+        Some(ConnectionGoTo::Equation(slug)) => format!("Equation: {slug}"),
         None => other.to_string(),
     }
 }
@@ -7307,6 +7315,8 @@ t_s,power_mw
             Some(ConnectionGoTo::Concept(NodeId::parse("library:concept/htgrs/fuel").unwrap()))
         );
         assert_eq!(connection_go_to("paper:wang2018"), Some(ConnectionGoTo::Paper("wang2018".into())));
+        assert_eq!(connection_go_to("equation:fourier-s-law"), Some(ConnectionGoTo::Equation("fourier-s-law".into())));
+        assert_eq!(connection_go_to("library:equation/fourier-s-law"), Some(ConnectionGoTo::Equation("fourier-s-law".into())));
         assert_eq!(
             connection_go_to("artifact:wang2018#table-4"),
             Some(ConnectionGoTo::Artifact { citekey: "wang2018".into(), artifact: "table-4".into() })

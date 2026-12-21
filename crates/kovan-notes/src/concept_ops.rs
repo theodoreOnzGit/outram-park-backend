@@ -117,6 +117,8 @@ pub struct Plan {
     pub root_dir: PathBuf,
     /// How many papers' own classifications change.
     pub papers_touched: usize,
+    /// How many standalone equations' classifications change (#2167).
+    pub equations_touched: usize,
     /// How many connections (relations in the mindmap) a delete removes
     /// because an end is in the deleted subtree (gh:#2146); 0 otherwise.
     pub connections_removed: usize,
@@ -132,14 +134,19 @@ impl Plan {
     pub fn summary(&self) -> String {
         let concepts = self.moves.len();
         let files = self.edits.len();
+        let equations = if self.equations_touched > 0 {
+            format!(" and {} equation(s)", self.equations_touched)
+        } else {
+            String::new()
+        };
         if self.is_delete() {
             format!(
-                "delete {concepts} concept(s) and {} connection(s), updating {files} file(s) and {} paper classification(s)",
+                "delete {concepts} concept(s) and {} connection(s), updating {files} file(s) and {} paper classification(s){equations}",
                 self.connections_removed, self.papers_touched
             )
         } else {
             format!(
-                "move {concepts} concept(s), updating {files} file(s) and {} paper classification(s)",
+                "move {concepts} concept(s), updating {files} file(s) and {} paper classification(s){equations}",
                 self.papers_touched
             )
         }
@@ -317,6 +324,36 @@ pub fn plan_with_session(
         }
     }
 
+    // 2b. Each standalone equation's classification (#2167): only the list
+    // of this concept's kind, as an equation is filed under one topic or
+    // project. One whose concept is deleted is left unfiled, at the top of
+    // the library: an equation needs no classification.
+    let mut equations_touched = 0;
+    for eq in crate::equation::list(root) {
+        let dir = crate::equation::equations_dir(root).join(&eq.slug);
+        let marker = dir.join(crate::entity::ENTITY_MARKER);
+        let config_base = revision_on_disk(&marker);
+        let Ok(mut config) = EntityConfig::load(&dir) else {
+            continue;
+        };
+        let list = match kind {
+            EntityKind::Project => &mut config.classification.projects,
+            EntityKind::Topic | EntityKind::Paper | EntityKind::Equation => &mut config.classification.topics,
+        };
+        let (out, changed) = retarget_paths(list, change);
+        if !changed {
+            continue;
+        }
+        *list = out;
+        let toml = match config.to_toml() {
+            Ok(t) => t,
+            Err(message) => return Err(ConceptOpError::Document { path: marker, message }),
+        };
+        changes.push(FileChange { key: rel_key(root, &marker), base: config_base, new_text: toml.clone() });
+        edits.push((marker, toml));
+        equations_touched += 1;
+    }
+
     // 3b. A back-pointer the cascade removed in a paper the index does not
     // list (none should be: kept so no removal is silently dropped).
     for c in std::mem::take(&mut cascade) {
@@ -411,6 +448,7 @@ pub fn plan_with_session(
         changes: ChangeSet::of(changes),
         root_dir: root.path().to_path_buf(),
         papers_touched,
+        equations_touched,
         connections_removed,
     })
 }
@@ -606,6 +644,38 @@ mod tests {
             "so did its relation endpoint: {md}"
         );
         assert!(!md.contains("htgrs/"), "nothing still points at the old path");
+    }
+
+    /// #2167: a standalone equation follows its concept through a rename
+    /// and a move, and is left unfiled (not deleted) when its concept is
+    /// deleted; an equation filed elsewhere is untouched.
+    #[test]
+    fn equations_follow_a_renamed_moved_or_deleted_concept() {
+        let (_d, root) = library();
+        let fuel = crate::entity::Classification { topics: vec!["htgrs/fuel".into()], projects: Vec::new() };
+        let thermal = crate::entity::Classification { topics: vec!["htgrs/thermal".into()], projects: Vec::new() };
+        let a = crate::equation::create(&root, "Fuel balance", fuel, "$$a$$", "2026-12-21T00:00:00Z").unwrap();
+        let b = crate::equation::create(&root, "Heat balance", thermal, "$$b$$", "2026-12-21T00:00:00Z").unwrap();
+        let topics = |slug: &str| -> Vec<String> {
+            crate::equation::list(&root).into_iter().find(|e| e.slug == slug).unwrap().classification.topics
+        };
+        let index = KnowledgeIndex::rebuild(&root);
+        let p = plan(&root, &index, "htgrs/fuel", EntityKind::Topic, &ConceptOp::Rename { new_name: "Fuels".into() }).unwrap();
+        assert_eq!(p.equations_touched, 1);
+        assert!(p.summary().contains("1 equation(s)"), "{}", p.summary());
+        apply(&p).unwrap();
+        assert_eq!(topics(&a), ["htgrs/fuels"]);
+        assert_eq!(topics(&b), ["htgrs/thermal"], "filed elsewhere: untouched");
+        let index = KnowledgeIndex::rebuild(&root);
+        let p = plan(&root, &index, "htgrs/fuels", EntityKind::Topic, &ConceptOp::Move { new_parent: "htgrs/thermal".into() }).unwrap();
+        apply(&p).unwrap();
+        assert_eq!(topics(&a), ["htgrs/thermal/fuels"]);
+        let index = KnowledgeIndex::rebuild(&root);
+        let p = plan(&root, &index, "htgrs/thermal/fuels", EntityKind::Topic, &ConceptOp::Delete).unwrap();
+        apply(&p).unwrap();
+        assert!(topics(&a).is_empty(), "unfiled, at the top of the library");
+        assert_eq!(crate::equation::read_body(&root, &a).unwrap(), "$$a$$", "the equation itself is kept");
+        assert_eq!(topics(&b), ["htgrs/thermal"]);
     }
 
     /// Moving a concept to a new parent takes its subtree with it, and a

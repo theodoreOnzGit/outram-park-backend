@@ -397,6 +397,8 @@ fn page_of(lib: &OpenedLibrary, node: &NodeId) -> Option<(Selected, String)> {
             .find(|c| c.path == node.path)
             .map(|c| (Selected::Concept { kind: c.kind, path: c.path.clone() }, c.name.clone())),
         EntryKind::Literature => lib.paper(&node.path).map(|p| (Selected::Paper(p.citekey.clone()), p.citekey.clone())),
+        // Standalone equations (2026-12-21) have no page in the browser yet.
+        EntryKind::Equation => None,
     }
 }
 

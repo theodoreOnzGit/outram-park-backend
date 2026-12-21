@@ -831,6 +831,14 @@ impl DigitiseApp {
             }
             Some(ConnectionGoTo::Paper(citekey)) => self.open_paper_or_corpus_document(&citekey),
             Some(ConnectionGoTo::Artifact { citekey, artifact }) => self.open_paper_then_artifact(&citekey, &artifact),
+            // 2026-12-21: the Mindmap where it is, with the equation open.
+            Some(ConnectionGoTo::Equation(slug)) => {
+                let concept = self.mindmap.current().cloned();
+                self.apply_location(nav::AppLocation { view: View::Mindmap, concept, paper: None });
+                if let Some(root) = self.home.root().cloned() {
+                    self.mindmap.open_equation(&root, &slug);
+                }
+            }
             None => {}
         }
     }
@@ -2167,6 +2175,7 @@ impl eframe::App for DigitiseApp {
                 let mut open_setup = false;
                 let mut knowledge_changed = false;
                 let mut open_review: Option<(std::path::PathBuf, String)> = None;
+                let mut open_equation: Option<String> = None;
                 let (index, graph) = match self.workspace.as_ref() {
                     Some(w) if root.is_some() => (Some(&w.index), Some(&w.graph)),
                     _ => (None, None),
@@ -2197,9 +2206,15 @@ impl eframe::App for DigitiseApp {
                         Some(MindmapAction::OpenCodeReview { repo_dir, entry }) => {
                             open_review = Some((repo_dir, entry))
                         }
+                        Some(MindmapAction::OpenEquation(slug)) => open_equation = Some(slug),
                         None => {}
                     }
                 });
+                // 2026-12-21: a connection to an equation opens it in the
+                // map's editor.
+                if let (Some(slug), Some(root)) = (open_equation, root.as_ref()) {
+                    self.mindmap.open_equation(root, &slug);
+                }
                 // #844: a code review chosen on a concept opens Code Review
                 // on that mounted repository, at that entry.
                 if let Some((repo_dir, entry)) = open_review {
@@ -2871,6 +2886,24 @@ mod tests {
         // Nothing pressed: nothing moves.
         app.take_reader_go_to();
         assert_eq!(app.view, View::PdfReader);
+    }
+
+    /// 2026-12-21: a connection's **Go to** on an equation shows the
+    /// Mindmap, where it was, with that equation open in the editor.
+    #[test]
+    fn a_connections_go_to_an_equation_opens_it_on_the_map() {
+        let (_dir, root) = make_root();
+        let slug = crate::equation::create(&root, "Fick's law", crate::entity::Classification::default(), "$$J = -D \\nabla c$$", "2026-12-21T00:00:00Z")
+            .expect("create");
+        let mut app = DigitiseApp::default();
+        app.home.open_dir(root.path());
+        app.view = View::PdfReader;
+        let here = app.mindmap.current().cloned();
+        app.pdf_reader.press_go_to(pdf_reader::connection_go_to(&format!("equation:{slug}")).expect("an equation end"));
+        app.take_reader_go_to();
+        assert_eq!(app.view, View::Mindmap);
+        assert_eq!(app.mindmap.current(), here.as_ref(), "the map stays where it was");
+        assert_eq!(app.mindmap.open_equation_slug(), Some(slug.as_str()));
     }
 
     /// Step two gives up rather than yank the user back: another paper

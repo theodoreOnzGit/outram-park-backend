@@ -161,6 +161,11 @@ pub enum MindmapAction {
     /// error. An action that needs somewhere to write therefore has to say
     /// so and offer the way out, rather than vanishing from the menu.
     OpenSetup,
+    /// A standalone equation was chosen (a connection to it on a concept's
+    /// menu, or a hyperlink card to it; 2026-12-21): the caller shows the
+    /// Mindmap with that equation open in the editor
+    /// ([`MindmapState::open_equation`]).
+    OpenEquation(String),
 }
 
 /// One paper's mindmap/literature card (§9). Author/year is a **display
@@ -545,9 +550,16 @@ fn subtopic_menu_item(
     }
 }
 
+/// Equation `slug`'s title in `all`, or the slug when it is not there.
+#[cfg(all(feature = "gui", not(target_os = "android")))]
+fn equation_title(all: &[crate::equation::EquationEntry], slug: &str) -> String {
+    all.iter().find(|e| e.slug == slug).map(|e| e.title.clone()).unwrap_or_else(|| slug.to_string())
+}
+
 /// The classification an equation added under concept `path` of `kind`
 /// gets (maintainer, 2026-12-21: "add-equation" on the right-click menu):
 /// that topic or project; none at the top of the library.
+#[cfg(all(feature = "gui", not(target_os = "android")))]
 pub(crate) fn equation_classification(kind: EntityKind, path: &str) -> crate::entity::Classification {
     let mut c = crate::entity::Classification::default();
     if path.is_empty() {
@@ -563,6 +575,7 @@ pub(crate) fn equation_classification(kind: EntityKind, path: &str) -> crate::en
 /// The collection kind of a concept an equation can be added under: a
 /// user topic or project, or a corpus topic (an equation filed under a
 /// corpus topic is the user's own; the corpus stays read-only).
+#[cfg(all(feature = "gui", not(target_os = "android")))]
 fn equation_kind(kind: crate::runtime_graph::ConceptKind) -> Option<EntityKind> {
     match kind {
         crate::runtime_graph::ConceptKind::Topic | crate::runtime_graph::ConceptKind::CorpusTopic => Some(EntityKind::Topic),
@@ -875,6 +888,9 @@ struct LinkedArtifact {
     /// The artifact inside it, when the linked end is an artifact rather
     /// than the whole paper: opening it goes there, not just to the paper.
     artifact: Option<String>,
+    /// The standalone equation (its slug) when the linked end is one
+    /// (2026-12-21); `citekey` is then empty.
+    equation: Option<String>,
 }
 
 /// What double-clicking a [`LinkCard`] does.
@@ -892,6 +908,8 @@ enum LinkTarget {
         citekey: String,
         artifact: String,
     },
+    /// Open a standalone equation in the editor (2026-12-21).
+    Equation(String),
 }
 
 /// The user's links, cached like [`BibCache`]: both files are re-read only
@@ -974,6 +992,18 @@ impl LinkCache {
         index: Option<&KnowledgeIndex>,
         node: &crate::node_id::NodeId,
     ) -> Vec<LinkedArtifact> {
+        self.linked_artifacts_with_equations(root, index, node, &[])
+    }
+
+    /// [`Self::linked_artifacts`], with standalone equations (2026-12-21)
+    /// named by their titles in `equations` (by slug when absent).
+    fn linked_artifacts_with_equations(
+        &mut self,
+        root: &KovanRoot,
+        index: Option<&KnowledgeIndex>,
+        node: &crate::node_id::NodeId,
+        equations: &[crate::equation::EquationEntry],
+    ) -> Vec<LinkedArtifact> {
         self.refresh(root);
         let here = crate::runtime_graph::canonical_concept(node);
         let mut out = Vec::new();
@@ -986,18 +1016,26 @@ impl LinkCache {
                 [Some((_, raw)), Some((canon, _))] if *canon == here => raw,
                 _ => continue,
             };
-            // Only literature ends are artifacts; a concept on the far side
-            // of a relation is someone else's hyperlink, not this menu's
-            // business.
-            if other.kind != crate::node_id::EntryKind::Literature {
-                continue;
+            // Only literature and equation ends are artifacts; a concept on
+            // the far side of a relation is someone else's hyperlink, not
+            // this menu's business.
+            match other.kind {
+                crate::node_id::EntryKind::Literature => out.push(LinkedArtifact {
+                    label: node_title(index, other),
+                    kind: rel.kind.label().to_string(),
+                    citekey: other.path.clone(),
+                    artifact: other.artifact.clone(),
+                    equation: None,
+                }),
+                crate::node_id::EntryKind::Equation => out.push(LinkedArtifact {
+                    label: format!("\u{2211} {}", equation_title(equations, &other.path)),
+                    kind: rel.kind.label().to_string(),
+                    citekey: String::new(),
+                    artifact: None,
+                    equation: Some(other.path.clone()),
+                }),
+                crate::node_id::EntryKind::Concept => {}
             }
-            out.push(LinkedArtifact {
-                label: node_title(index, other),
-                kind: rel.kind.label().to_string(),
-                citekey: other.path.clone(),
-                artifact: other.artifact.clone(),
-            });
         }
         out
     }
@@ -1031,6 +1069,7 @@ fn link_target(node: &crate::node_id::NodeId) -> LinkTarget {
             },
             None => LinkTarget::Paper(node.path.clone()),
         },
+        crate::node_id::EntryKind::Equation => LinkTarget::Equation(node.path.clone()),
     }
 }
 
@@ -1046,6 +1085,7 @@ fn follow_action(target: &LinkTarget) -> Option<MindmapAction> {
             citekey: citekey.clone(),
             artifact: artifact.clone(),
         }),
+        LinkTarget::Equation(slug) => Some(MindmapAction::OpenEquation(slug.clone())),
     }
 }
 
@@ -1053,6 +1093,9 @@ fn follow_action(target: &LinkTarget) -> Option<MindmapAction> {
 /// the artifact when the link names one, the paper otherwise.
 #[cfg(all(feature = "gui", not(target_os = "android")))]
 fn linked_artifact_action(linked: &LinkedArtifact) -> MindmapAction {
+    if let Some(slug) = &linked.equation {
+        return MindmapAction::OpenEquation(slug.clone());
+    }
     match &linked.artifact {
         Some(artifact) => MindmapAction::OpenArtifact {
             citekey: linked.citekey.clone(),
@@ -1249,6 +1292,32 @@ const LINK_FILL: egui::Color32 = egui::Color32::from_rgb(198, 224, 250);
 /// fixed light colour rather than a themed one.
 #[cfg(all(feature = "gui", not(target_os = "android")))]
 const LINK_TEXT: egui::Color32 = egui::Color32::from_rgb(20, 60, 160);
+
+/// An equation card's fill (2026-12-21): a pale violet block, fixed like
+/// [`LINK_FILL`], so an equation reads as neither a concept nor a link.
+#[cfg(all(feature = "gui", not(target_os = "android")))]
+const EQUATION_FILL: egui::Color32 = egui::Color32::from_rgb(232, 222, 248);
+
+/// An equation card's text, border and connector: a dark violet with the
+/// contrast against [`EQUATION_FILL`] in either theme.
+#[cfg(all(feature = "gui", not(target_os = "android")))]
+const EQUATION_TEXT: egui::Color32 = egui::Color32::from_rgb(80, 40, 140);
+
+/// The equations drawn as cards in the star centred on `current` (of
+/// concept kind `centre_kind`): those filed under it, or the unfiled ones
+/// at the top of the library (2026-12-21, maintainer: equations as nodes).
+#[cfg(all(feature = "gui", not(target_os = "android")))]
+fn equation_cards_for(
+    all: &[crate::equation::EquationEntry],
+    current: Option<&crate::node_id::NodeId>,
+    centre_kind: Option<EntityKind>,
+) -> Vec<crate::equation::EquationEntry> {
+    match (current, centre_kind) {
+        (None, _) => all.iter().filter(|e| e.classification.is_empty()).cloned().collect(),
+        (Some(id), Some(kind)) => crate::equation::under(all, kind, &id.path),
+        (Some(_), None) => Vec::new(),
+    }
+}
 
 /// The page's pan/zoom state, kept between frames (GitHub issue #243).
 #[cfg(all(feature = "gui", not(target_os = "android")))]
@@ -1596,6 +1665,12 @@ impl MindmapState {
         });
     }
 
+    /// The slug of the equation open in the editor, if one is saved.
+    #[cfg(test)]
+    pub(crate) fn open_equation_slug(&self) -> Option<&str> {
+        self.equation.as_ref().and_then(|o| o.editor.id.as_deref())
+    }
+
     /// Open an editor on a new equation filed under `classification`.
     pub(crate) fn new_equation(&mut self, classification: crate::entity::Classification, under: String) {
         self.equation = Some(OpenEquation {
@@ -1799,7 +1874,11 @@ impl MindmapState {
                 None => Vec::new(),
             };
             if let (Some(r), Some(current)) = (root, self.current.clone()) {
-                for l in self.links.hyperlinks(r, index, &current) {
+                for mut l in self.links.hyperlinks(r, index, &current) {
+                    // An equation's link card shows its title (2026-12-21).
+                    if l.node.kind == crate::node_id::EntryKind::Equation {
+                        l.label = format!("\u{2211} {}", equation_title(&equations, &l.node.path));
+                    }
                     if !links.iter().any(|k| k.node == l.node) {
                         links.push(l);
                     }
@@ -1817,15 +1896,25 @@ impl MindmapState {
                 .chain(fans.iter().flatten().map(Some))
                 .flatten()
                 .map(|c| {
-                    let found = self.links.linked_artifacts(r, index, &c.concept.id);
+                    let found = self.links.linked_artifacts_with_equations(r, index, &c.concept.id, &equations);
                     (c.concept.id.to_string(), found)
                 })
                 .filter(|(_, found)| !found.is_empty())
                 .collect(),
             None => Default::default(),
         };
+        // 2026-12-21: the equations filed under this concept are cards too,
+        // after the link cards on the ring.
+        let equation_cards: Vec<crate::equation::EquationEntry> = match root {
+            Some(_) => equation_cards_for(
+                &equations,
+                self.current.as_ref(),
+                centre.as_ref().and_then(|c| equation_kind(c.concept.kind)),
+            ),
+            None => Vec::new(),
+        };
         let mut fan_sizes: Vec<usize> = fans.iter().map(Vec::len).collect();
-        fan_sizes.extend(std::iter::repeat_n(0, links.len()));
+        fan_sizes.extend(std::iter::repeat_n(0, links.len() + equation_cards.len()));
         // #283: the ring turns half a step when the parent card is shown, so
         // nothing sits in the corridor the dotted line and the Up button use.
         // 2026-10-14: the corpus root's 19 IAEA issues go in rows instead.
@@ -1865,11 +1954,23 @@ impl MindmapState {
                 (l, pinned.unwrap_or(auto))
             })
             .collect();
+        // Equation cards take the ring slots after the links, pinnable by
+        // their node id like any other card.
+        let eq_cards: Vec<(&crate::equation::EquationEntry, Point)> = equation_cards
+            .iter()
+            .enumerate()
+            .map(|(k, e)| {
+                let auto = auto.ring[ring.len() + links.len() + k];
+                let key = crate::node_id::NodeId::equation(&e.slug).to_string();
+                (e, self.pinned.get(&(here_key.clone(), key)).copied().unwrap_or(auto))
+            })
+            .collect();
         let ring_points: Vec<Point> = cards
             .iter()
             .filter(|(_, _, r)| *r != CardRole::Centre)
             .map(|(_, p, _)| *p)
             .chain(link_cards.iter().map(|(_, p)| *p))
+            .chain(eq_cards.iter().map(|(_, p)| *p))
             // The parent card is part of the map: Fit and the pan limits have
             // to know about it, or it sits outside where the view can go.
             .chain(parent_at)
@@ -2104,6 +2205,17 @@ impl MindmapState {
                         false,
                         egui::Color32::TRANSPARENT,
                         link_stroke,
+                    ));
+                }
+            }
+            let equation_stroke = egui::Stroke::new((1.5 * z).max(0.5), EQUATION_TEXT);
+            for (_, p) in &eq_cards {
+                if let Some(curve) = crate::mindmap_view::connector_from_centre(*p) {
+                    painter.add(egui::epaint::CubicBezierShape::from_points_stroke(
+                        curve.map(at),
+                        false,
+                        egui::Color32::TRANSPARENT,
+                        equation_stroke,
                     ));
                 }
             }
@@ -2604,6 +2716,51 @@ impl MindmapState {
                     }
                 });
             }
+
+            // ── Equation cards (2026-12-21) ─────────────────────────
+            // Double-click (or "Edit equation") opens the equation editor.
+            for (eq, p) in &eq_cards {
+                let node = crate::node_id::NodeId::equation(&eq.slug);
+                let key = node.to_string();
+                let r = egui::Rect::from_center_size(at(*p), card_size);
+                let resp = ui.interact(r, ui.id().with(("mindmap-equation", &key)), egui::Sense::click_and_drag());
+                let rounding = 6.0 * z;
+                painter.rect_filled(r, rounding, EQUATION_FILL);
+                painter.rect_stroke(r, rounding, egui::Stroke::new((1.2 * z).max(0.5), EQUATION_TEXT), egui::StrokeKind::Middle);
+                let text = painter.with_clip_rect(r.shrink(3.0 * z));
+                let left = r.min.x + 12.0 * z;
+                text.text(
+                    egui::pos2(left, r.center().y - 8.0 * z),
+                    egui::Align2::LEFT_CENTER,
+                    format!("\u{2211} {}", eq.title),
+                    egui::FontId::proportional((CARD_FONT_SIZE * zoom) as f32),
+                    EQUATION_TEXT,
+                );
+                text.text(
+                    egui::pos2(left, r.center().y + 12.0 * z),
+                    egui::Align2::LEFT_CENTER,
+                    "equation",
+                    egui::FontId::proportional((CARD_DETAIL_FONT_SIZE * zoom) as f32),
+                    EQUATION_TEXT.gamma_multiply(0.75),
+                );
+                let resp = resp.on_hover_text(format!("{}.tex\ndouble-click to edit", eq.slug));
+                if resp.double_clicked() {
+                    equation_open = Some(eq.slug.clone());
+                }
+                if resp.dragged() {
+                    let d = resp.drag_delta() / z;
+                    pin_moves.push(((here_key.clone(), key.clone()), Point::new(p.x + d.x as f64, p.y + d.y as f64)));
+                }
+                resp.context_menu(|ui| {
+                    ui.strong(&eq.title);
+                    ui.weak(format!("equations/{}/", eq.slug));
+                    ui.separator();
+                    if ui.button("Edit equation").clicked() {
+                        equation_open = Some(eq.slug.clone());
+                        ui.close();
+                    }
+                });
+            }
         });
         let vp = &mut self.viewport;
         vp.last_zoom = zoom;
@@ -2804,7 +2961,7 @@ impl MindmapState {
                 ui.label(format!("Link {source_label} to:"));
                 let field = ui.add(
                     egui::TextEdit::singleline(&mut text)
-                        .hint_text("search topics and projects\u{2026}")
+                        .hint_text("search topics, projects and equations\u{2026}")
                         .desired_width(f32::INFINITY),
                 );
                 if !field.has_focus() && text.is_empty() {
@@ -2815,7 +2972,8 @@ impl MindmapState {
                     root,
                     index,
                     &text,
-                    &[CandidateKind::Topic, CandidateKind::Project],
+                    // 2026-12-21: an equation can be linked to as well.
+                    &[CandidateKind::Topic, CandidateKind::Project, CandidateKind::Equation],
                 );
                 egui::ScrollArea::vertical()
                     .max_height(picker_list_height(ui, 40.0))
@@ -4049,7 +4207,8 @@ mod tests {
         ) {
             let mut shown = frame(state, vec![], None);
             if let Some(card) = card {
-                let at = shown.iter().find(|(t, _)| t == card).map(|(_, r)| r.center()).unwrap_or_else(|| panic!("card {card}: {shown:?}"));
+                // The last match: the card, drawn after the breadcrumb.
+                let at = shown.iter().rev().find(|(t, _)| t == card).map(|(_, r)| r.center()).unwrap_or_else(|| panic!("card {card}: {shown:?}"));
                 frame(state, press(at, egui::PointerButton::Secondary, true), None);
                 frame(state, press(at, egui::PointerButton::Secondary, false), None);
                 shown = frame(state, vec![], None);
@@ -4090,6 +4249,51 @@ mod tests {
         click(&mut frame, &mut state, Some("Alpha"), "\u{2211} Fourier's law");
         let open = state.equation.as_ref().expect("it opens");
         assert_eq!((open.editor.id.as_deref(), open.editor.text()), (Some("fourier-s-law"), body.to_string()));
+        state.equation = None;
+
+        // Equations are cards (maintainer, 2026-12-21: "finish the three
+        // things"): one added on the centre concept is drawn in its star,
+        // and a double-click on the card opens it.
+        click(&mut frame, &mut state, Some("Loops"), "Add equation here\u{2026}");
+        assert_eq!(state.equation.as_ref().expect("editor").classification.topics, ["loops"]);
+        state.equation.as_mut().expect("open").editor.kvim.load_text("$$Q = UA\\,\\Delta T$$");
+        state.equation.as_mut().expect("open").editor.name = "Heat balance".into();
+        click(&mut frame, &mut state, None, "Save and go back");
+        // The view re-fits to the new card over a few frames; and egui
+        // counts a click within 0.6 s of simulated time (1/60 s a frame) of
+        // the Save click as part of a triple click, so wait past that.
+        for _ in 0..45 {
+            frame(&mut state, vec![], None);
+        }
+        let shown = frame(&mut state, vec![], Some("mindmap-equation-card.png"));
+        let at = shown.iter().find(|(t, _)| t == "\u{2211} Heat balance").map(|(_, r)| r.center()).unwrap_or_else(|| panic!("the card: {shown:?}"));
+        assert!(!shown.iter().any(|(t, _)| t == "\u{2211} Fourier's law"), "Alpha's equation is on Alpha's menu, not in this star");
+        for pressed in [true, false, true, false] {
+            frame(&mut state, press(at, egui::PointerButton::Primary, pressed), None);
+        }
+        assert_eq!(state.equation.as_ref().and_then(|o| o.editor.id.as_deref()), Some("heat-balance"), "double-click opens it");
+        state.equation = None;
+        click(&mut frame, &mut state, Some("\u{2211} Heat balance"), "Edit equation");
+        assert_eq!(state.equation.as_ref().and_then(|o| o.editor.id.as_deref()), Some("heat-balance"), "so does the card's menu");
+        state.equation = None;
+
+        // A hyperlink from the concept to an equation is a link card with
+        // the equation's title; following it opens the equation.
+        crate::connections::add(
+            &root,
+            &crate::node_id::NodeId::concept(crate::node_id::Namespace::Library, "loops"),
+            &crate::node_id::NodeId::equation("fourier-s-law"),
+        )
+        .expect("link");
+        assert!(matches!(
+            follow_action(&link_target(&crate::node_id::NodeId::equation("fourier-s-law"))),
+            Some(MindmapAction::OpenEquation(s)) if s == "fourier-s-law"
+        ));
+        let shown = frame(&mut state, vec![], None);
+        let shown = if shown.iter().any(|(t, _)| t == "\u{2211} Fourier's law") { shown } else { frame(&mut state, vec![], None) };
+        assert!(shown.iter().any(|(t, _)| t == "\u{2211} Fourier's law"), "the link card names the equation: {shown:?}");
+        let (eq_cards_here, _) = (equation_cards_for(&crate::equation::list(&root), None, None), ());
+        assert!(eq_cards_here.is_empty(), "both equations are filed, so the top shows none");
     }
 
     /// Drag and drop end to end, headless: on a map centred on `loops`
