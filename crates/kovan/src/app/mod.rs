@@ -47,6 +47,7 @@ mod codegen_prelude;
 mod codegen_view;
 mod kvim_editor;
 mod kvim_tab;
+mod web_cite;
 mod literature_list;
 mod nav;
 mod organisations_view;
@@ -369,6 +370,8 @@ pub struct DigitiseApp {
     literature: Option<literature_list::LiteratureList>,
     /// Read Literature's sidebar is folded to its strip (2026-12-21).
     literature_folded: bool,
+    /// The Save Web Citation window (gh:#2159).
+    web_cite: web_cite::WebCiteForm,
     /// Recently opened papers, for the "Recently opened" node beside
     /// Unsorted. Loaded lazily from `.kovan/recent.toml` on first use and
     /// rewritten on every open -- local derived state, never committed.
@@ -590,6 +593,7 @@ impl Default for DigitiseApp {
             library_clone: None,
             literature: None,
             literature_folded: false,
+            web_cite: Default::default(),
             recent: None,
             literature_finder: Default::default(),
             reader_path: None,
@@ -814,6 +818,21 @@ impl DigitiseApp {
         }
     }
 
+    /// The Save Web Citation window; a saved citation joins the library as
+    /// an ingested paper does, without leaving the page being read.
+    fn web_cite_ui(&mut self, ui: &mut egui::Ui) {
+        let root = self.home.root().cloned();
+        let Some(citekey) = self.web_cite.ui(ui.ctx(), root.as_ref()) else {
+            return;
+        };
+        if let Some(root) = root {
+            self.refresh_knowledge(&root);
+            self.craft.link_ingested(&root, &citekey);
+            self.literature = None;
+            self.set_status(format!("saved the web citation {citekey}"));
+        }
+    }
+
     /// Page context's **Ingest PDF** (#2131): ingest the PDF the reader
     /// shows through the usual ingest form, no second file choice, and
     /// remember the page to come back to. The open PDF stays open whether
@@ -927,6 +946,7 @@ impl DigitiseApp {
             }
             literature_list::LiteratureAction::Refresh => self.literature = None,
             literature_list::LiteratureAction::Find => self.literature_finder.show(),
+            literature_list::LiteratureAction::CiteWeb => self.web_cite.show(),
         }
     }
 
@@ -2052,6 +2072,7 @@ impl eframe::App for DigitiseApp {
         self.take_reader_ingest_request();
         self.take_reader_go_to();
         self.ingest_form_ui(ui);
+        self.web_cite_ui(ui);
         self.sort_form_ui(ui);
         self.poll_library_clone();
         if let Some(request) = self.corpus_folder.ui(ui.ctx()) {
