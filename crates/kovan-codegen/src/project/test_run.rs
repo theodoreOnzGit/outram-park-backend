@@ -6,6 +6,7 @@
 //! never from a render callback. Every run is `--release`. These are
 //! software-testing states, not scientific V&V (see [`super::diagnostics`]).
 
+use super::std_gate::has_std_feature;
 use std::path::Path;
 use std::process::Command;
 
@@ -149,25 +150,51 @@ fn failure(stderr: &[u8]) -> String {
     format!("cargo failed: {}", line.unwrap_or("no message"))
 }
 
+/// The `cargo check` runs for a crate, each with a label for its errors: a
+/// crate with a `std` feature is checked without it and with it. Test code
+/// is only checked with `std`.
+pub fn check_runs(has_std: bool) -> Vec<(Vec<&'static str>, &'static str)> {
+    let base = ["check", "--release", "--lib", "--message-format=short"];
+    let with = |extra: &[&'static str]| base.iter().chain(extra).copied().collect::<Vec<_>>();
+    if has_std {
+        vec![(with(&["--no-default-features"]), "[without std] "), (with(&["--features", "std", "--tests"]), "[with std] ")]
+    } else {
+        vec![(with(&["--tests"]), "")]
+    }
+}
+
 /// Run `cargo check` then the tests `mode` selects, in the crate at `root`.
 /// Blocking: call from a worker thread.
 pub fn run_cargo(root: &Path, mode: &TestWatchMode) -> Result<RunReport, String> {
-    let check = match Command::new("cargo").args(["check", "--release", "--lib", "--tests", "--message-format=short"]).current_dir(root).output() {
-        Ok(o) => o,
-        Err(e) => return Err(format!("cannot run cargo: {e}")),
-    };
-    let errors = parse_check_output(&String::from_utf8_lossy(&check.stderr));
-    // A failure with no located error must not read as "it compiles".
-    if !check.status.success() && errors.is_empty() {
-        return Err(failure(&check.stderr));
+    let has_std = std::fs::read_to_string(root.join("Cargo.toml")).is_ok_and(|m| has_std_feature(&m));
+    let mut errors: Vec<CompileError> = Vec::new();
+    for (args, label) in check_runs(has_std) {
+        let check = match Command::new("cargo").args(&args).current_dir(root).output() {
+            Ok(o) => o,
+            Err(e) => return Err(format!("cannot run cargo: {e}")),
+        };
+        let found = parse_check_output(&String::from_utf8_lossy(&check.stderr));
+        // A failure with no located error must not read as "it compiles".
+        if !check.status.success() && found.is_empty() {
+            return Err(failure(&check.stderr));
+        }
+        for mut e in found {
+            if !errors.iter().any(|seen| seen.file == e.file && seen.line == e.line && seen.message.ends_with(&e.message)) {
+                e.message = format!("{label}{}", e.message);
+                errors.push(e);
+            }
+        }
     }
     if !errors.is_empty() {
         return Ok(RunReport { errors, outcomes: Vec::new() });
     }
-    let args = match cargo_test_args(mode) {
+    let mut args = match cargo_test_args(mode) {
         Some(a) => a,
         None => return Ok(RunReport { errors, outcomes: Vec::new() }),
     };
+    if has_std {
+        args.splice(1..1, ["--features".to_string(), "std".to_string()]);
+    }
     match Command::new("cargo").args(&args).current_dir(root).output() {
         Ok(o) => {
             let outcomes = parse_test_output(&String::from_utf8_lossy(&o.stdout));
@@ -182,6 +209,14 @@ pub fn run_cargo(root: &Path, mode: &TestWatchMode) -> Result<RunReport, String>
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn check_covers_both_configurations() {
+        let runs = super::check_runs(true);
+        assert!(runs[0].0.contains(&"--no-default-features") && !runs[0].0.contains(&"--tests"));
+        assert!(runs[1].0.ends_with(&["--features", "std", "--tests"]));
+        assert_eq!(super::check_runs(false).len(), 1);
+    }
+
     use super::*;
 
     #[test]

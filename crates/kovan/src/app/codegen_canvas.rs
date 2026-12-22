@@ -163,6 +163,10 @@ pub fn canvas_ui(ui: &mut egui::Ui, flow: &Flow, camera: &mut Camera, selected: 
             None => (node.subtitle.as_str(), ink.muted),
         };
         inside.text(Pos2::new(r.center().x, r.min.y + under_y), Align2::CENTER_CENTER, under, FontId::monospace(type_scale::METADATA * z), under_colour);
+        if node.std.is_some() {
+            let corner = r.left_top() + egui::vec2(6.0 * z, 4.0 * z);
+            inside.text(corner, Align2::LEFT_TOP, "std", FontId::monospace(type_scale::METADATA * z), ink.warn);
+        }
         if !port {
             let names = painter.with_clip_rect(r.shrink(2.0).intersect(area));
             for (p, name) in node.inputs.iter().enumerate() {

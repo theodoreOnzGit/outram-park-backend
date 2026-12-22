@@ -24,6 +24,7 @@ pub mod prelude;
 pub mod prelude_fs;
 pub mod prelude_plan;
 pub mod session;
+pub mod std_gate;
 pub mod test_run;
 pub mod threading;
 pub mod threading_codegen;

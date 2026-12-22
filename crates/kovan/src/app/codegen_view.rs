@@ -15,10 +15,12 @@ use std::sync::{Arc, RwLock};
 
 use bugis::egui;
 use bugis::style::type_scale;
-use kovan_codegen::project::canvas_edit::{add_arms, insert_at, set_operand, EditError, Template};
+use kovan_codegen::project::canvas_edit::{add_arms, insert_at, set_operand, with_gate, EditError, Template};
 use kovan_codegen::project::canvas_flow::{file_items, flow, merge_items, Anchor, FileItems, Flow, Node, NodeKind};
 use kovan_codegen::project::diagnostics::TestWatchMode;
-use kovan_codegen::project::manifest_edit::{remove_dependency, set_dependency, workspace_declares};
+use kovan_codegen::project::manifest_edit::{remove_dependency, set_dependency_std, workspace_declares};
+use kovan_codegen::project::std_gate::{gate_function, has_std_feature, make_std_opt_in, Needs};
+use kovan_core::source_transaction::FileEdit;
 use kovan_codegen::project::discovery::discover_symbols;
 use kovan_codegen::project::indices::SymbolKind;
 use kovan_codegen::project::session::CodegenSession;
@@ -484,7 +486,9 @@ impl CodegenView {
             return Some(c.flow.clone());
         }
         let text = l.files.iter().find(|(p, _)| *p == f.file).map(|(_, t)| t.as_str()).unwrap_or("");
-        let drawn = match flow(text, &f.name, &merge_items(l.items.iter())) {
+        let mut context = merge_items(l.items.iter());
+        context.std.crates = Needs::of(l.manifest.as_deref().unwrap_or(""), Vec::new()).crates;
+        let drawn = match flow(text, &f.name, &context) {
             Ok(flow) => Ok(Arc::new(flow)),
             Err(e) => Err(format!("Cannot draw `{}` right now: {e:?}. Keep editing the source.", f.name)),
         };
@@ -529,10 +533,22 @@ impl CodegenView {
             None => return,
         };
         let planned = match &action {
-            DepsAction::Add(dep) => {
+            DepsAction::Add(dep, std_use) => {
                 let declared = l.workspace.as_deref().is_some_and(|w| workspace_declares(w, &dep.name));
-                Ok((set_dependency(MANIFEST, manifest, dep, declared), format!("Added `{}`. Save writes Cargo.toml.", dep.name)))
+                let tx = set_dependency_std(MANIFEST, manifest, dep, declared, *std_use);
+                Ok((tx, format!("Added `{}`. Save writes Cargo.toml.", dep.name)))
             }
+            DepsAction::MakeStd => match l.files.iter().find(|(p, _)| p == "src/lib.rs") {
+                Some((path, lib)) => {
+                    let (new_manifest, new_lib) = make_std_opt_in(manifest, lib);
+                    let edits = vec![FileEdit::new(MANIFEST, Some(manifest), Some(&new_manifest)), FileEdit::new(path, Some(lib), Some(&new_lib))];
+                    Ok((Transaction::new("Make std opt-in", edits), "std is now opt-in. Save, then Check.".to_string()))
+                }
+                None => {
+                    self.status = Some("Only a library (src/lib.rs) can be made no_std here.".to_string());
+                    return;
+                }
+            },
             DepsAction::Remove(name) => {
                 let sources: Vec<(&str, &str)> = l.files.iter().chain(&l.others).map(|(p, t)| (p.as_str(), t.as_str())).collect();
                 remove_dependency(MANIFEST, manifest, name, &sources).map(|tx| (tx, format!("Removed `{name}`. Undo puts it back.")))
@@ -624,10 +640,38 @@ impl CodegenView {
         };
         match insert_at(&file, &text, files, &drawn, anchor.unwrap_or(drawn.append), &template) {
             Ok(tx) => {
+                let tx = match self.std_rules() {
+                    Some((needs, name)) => with_gate(tx, &name, &needs),
+                    None => tx,
+                };
                 self.node = None;
                 self.edit(&tx, "Added a block. Choose its values, or Undo.".to_string());
             }
             Err(e) => self.status = Some(format!("Not added: {}", refusal(&e))),
+        }
+    }
+
+    /// The `std` rules and the selected function, for a crate that has a
+    /// `std` feature.
+    fn std_rules(&self) -> Option<(Needs, String)> {
+        let l = self.loaded.as_ref()?;
+        let manifest = l.manifest.as_deref().filter(|m| has_std_feature(m))?;
+        let gated = merge_items(l.items.iter()).std.gated;
+        Some((Needs::of(manifest, gated), self.selected.as_ref()?.name.clone()))
+    }
+
+    /// Put the selected function, and its `std` imports, under the feature.
+    fn gate(&mut self) {
+        let (_, file, text) = match self.current() {
+            Some(c) => c,
+            None => return,
+        };
+        match self.std_rules().and_then(|(needs, name)| gate_function(&text, &name, &needs)) {
+            Some(after) => {
+                let tx = Transaction::new("Gate with std", vec![FileEdit::new(&file, Some(&text), Some(&after))]);
+                self.edit(&tx, "Now built only with std. Run Check: its callers must be gated too.".to_string());
+            }
+            None => self.status = Some("Nothing to gate.".to_string()),
         }
     }
 
@@ -868,6 +912,9 @@ impl CodegenView {
                 let port = node.inputs.get(e.port).map(String::as_str).unwrap_or("");
                 ui.label(format!("{port}  ←  {}", flow.nodes[e.from].title));
             }
+            if let Some(why) = &node.std {
+                ui.colored_label(ui.visuals().warn_fg_color, format!("Needs std: {why}"));
+            }
             self.operand_choices(ui, i, node);
             if node.missing.is_some() && ui.add(button("Add missing arms")).on_hover_text("One todo!() arm per enum variant left out").clicked() {
                 self.add_arms(i);
@@ -875,6 +922,16 @@ impl CodegenView {
             ui.separator();
         }
         self.check_results(ui);
+        if let Some(f) = flow {
+            if f.gated {
+                ui.weak("This function is built only with std.");
+            } else if let Some(why) = f.std.as_ref().filter(|_| self.std_rules().is_some()) {
+                ui.colored_label(ui.visuals().warn_fg_color, format!("Needs std ({why}) but is not gated."));
+                if ui.add(button("Gate with std")).on_hover_text("Adds #[cfg(feature = \"std\")] to the function and its std imports").clicked() {
+                    self.gate();
+                }
+            }
+        }
         ui.label(egui::RichText::new("Source (Kvim)").size(type_scale::PROMINENT));
         let editing = self.saving.is_none();
         match self.buffer.as_mut() {
@@ -1069,6 +1126,7 @@ fn button(text: &str) -> egui::Button<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use kovan_codegen::project::std_gate::StdUse;
 
     #[test]
     fn module_paths_follow_the_file_layout() {
@@ -1347,7 +1405,48 @@ mod tests {
     }
 
     fn dependency(name: &str) -> DepsAction {
-        DepsAction::Add(kovan_codegen::project::cargo_manifest::Dependency { name: name.to_string(), version: "1.2.3".to_string(), features: Vec::new() })
+        let dep = kovan_codegen::project::cargo_manifest::Dependency { name: name.to_string(), version: "1.2.3".to_string(), features: Vec::new() };
+        DepsAction::Add(dep, StdUse::Plain)
+    }
+
+    #[test]
+    fn a_dropped_call_to_a_gated_function_gates_the_caller_in_one_undo() {
+        let (dir, _) = with_manifest("gate");
+        let lib = "pub fn f() {\n}\n\n#[cfg(feature = \"std\")]\npub fn log() {\n    println!(\"x\");\n}\n";
+        match std::fs::write(dir.join("member/src/lib.rs"), lib) {
+            Ok(()) => {}
+            Err(e) => panic!("{e}"),
+        }
+        let mut view = CodegenView::default();
+        view.loaded = match load_crate(&dir.join("member")) {
+            Ok(l) => Some(l),
+            Err(e) => panic!("{e}"),
+        };
+        // Making std opt-in is what lets gating apply.
+        view.change_dependency(DepsAction::MakeStd);
+        assert!(manifest(&view).contains("std = []"));
+        let text = |v: &CodegenView| v.buffer.as_ref().and_then(|b| b.session().text("src/lib.rs")).unwrap_or("").to_string();
+        let opted = text(&view);
+        assert!(opted.starts_with("#![cfg_attr(not(any(feature = \"std\", test)), no_std)]\n"), "{opted}");
+        let find = |v: &CodegenView, name: &str| match v.loaded.as_ref().and_then(|l| l.functions.iter().find(|e| e.name == name).cloned()) {
+            Some(e) => e,
+            None => panic!("no {name}"),
+        };
+        let f = find(&view, "f");
+        view.select(f);
+        view.insert(Template::Call("log".to_string()), None);
+        assert!(text(&view).contains("#[cfg(feature = \"std\")]\npub fn f() {\n    log();\n}"), "{}", text(&view));
+        match view.diagram() {
+            Some(Ok(d)) => {
+                assert!(d.gated);
+                assert_eq!(d.nodes.iter().find_map(|n| n.std.clone()).as_deref(), Some("log()"));
+            }
+            _ => panic!("not drawn"),
+        }
+        if let Some(b) = view.buffer.as_mut() {
+            b.undo(&mut view.editor);
+        }
+        assert_eq!(text(&view), opted, "one undo removes the call and the gate");
     }
 
     fn manifest(view: &CodegenView) -> String {
@@ -1392,7 +1491,7 @@ mod tests {
         let loaded = view.loaded.as_ref().map(|l| (l.workspace.clone(), l.manifest.clone()));
         let (workspace, _) = loaded.unwrap_or_default();
         let context = DepsContext { manifest: "[dependencies]\n", workspace: workspace.as_deref() };
-        assert!(matches!(view.deps.choose("uom", &context), Some(DepsAction::Add(_))));
+        assert!(matches!(view.deps.choose("uom", &context), Some(DepsAction::Add(_, StdUse::Plain))));
     }
 
     #[test]

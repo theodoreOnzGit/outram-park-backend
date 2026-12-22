@@ -16,8 +16,9 @@ use std::sync::{Arc, RwLock};
 use bugis::egui;
 use bugis::style::type_scale;
 use kovan_codegen::project::cargo_manifest::{Dependency, ManifestError};
-use kovan_codegen::project::crates_io::{parse_search, parse_versions, search_url, versions_url, Found};
+use kovan_codegen::project::crates_io::{has_std_feature_in, parse_search, parse_versions, search_url, versions_url, Found};
 use kovan_codegen::project::manifest_edit::{list_dependencies, removable, select_version, workspace_declares, EditError, Listed};
+use kovan_codegen::project::std_gate::{has_std_feature, std_forwarded, std_only, StdUse};
 use kovan_literature::zotero::search::HttpRequest;
 
 use crate::lookup_net::HttpBackend;
@@ -40,8 +41,10 @@ fn fetch_crates_io(url: &str) -> Result<String, String> {
 /// What the panel asks the view to do.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DepsAction {
-    Add(Dependency),
+    Add(Dependency, StdUse),
     Remove(String),
+    /// Declare `std = []` and make the crate root `no_std` without it.
+    MakeStd,
 }
 
 /// One dependency and whether it can go.
@@ -50,11 +53,14 @@ pub struct Row {
     pub listed: Listed,
     /// Why Remove is off; `None` when it is on.
     pub kept: Option<String>,
+    /// What the crate's `std` feature does with it.
+    pub std: Option<&'static str>,
 }
 
 /// The rows for a manifest. Reads every source, so it runs off the UI thread.
 pub fn rows(manifest: &str, sources: &[(String, String)]) -> Vec<Row> {
     let sources: Vec<(&str, &str)> = sources.iter().map(|(p, t)| (p.as_str(), t.as_str())).collect();
+    let (only, forwarded) = (std_only(manifest), std_forwarded(manifest));
     list_dependencies(manifest)
         .into_iter()
         .map(|listed| {
@@ -68,7 +74,12 @@ pub fn rows(manifest: &str, sources: &[(String, String)]) -> Vec<Row> {
                     Err(e) => Some(format!("{e:?}")),
                 }
             };
-            Row { listed, kept }
+            let std = if only.contains(&listed.name) {
+                Some("only with std")
+            } else {
+                forwarded.contains(&listed.name).then_some("std forwarded")
+            };
+            Row { listed, kept, std }
         })
         .collect()
 }
@@ -76,7 +87,8 @@ pub fn rows(manifest: &str, sources: &[(String, String)]) -> Vec<Row> {
 /// A reply from crates.io.
 enum Reply {
     Search(Result<Vec<Found>, String>),
-    Version { name: String, features: Vec<String>, version: Result<String, String> },
+    /// The chosen version, and whether it has a `std` feature.
+    Version { name: String, features: Vec<String>, version: Result<(String, bool), String> },
 }
 
 type Slot<T> = Arc<RwLock<Option<T>>>;
@@ -111,6 +123,9 @@ pub struct DepsPanel {
     pub query: String,
     /// Features for the next crate added, comma separated.
     pub features: String,
+    /// What `std` does with the next crate added; `None` chooses: forward
+    /// its `std` feature if it has one.
+    pub std_choice: Option<StdUse>,
     results: Option<Result<Vec<Found>, String>>,
     pending: Option<Slot<Reply>>,
     rows: Option<Vec<Row>>,
@@ -136,7 +151,7 @@ pub struct DepsContext<'a> {
 impl DepsPanel {
     /// A panel fetching through `fetch`.
     pub fn with_fetch(fetch: Fetch) -> Self {
-        Self { open: false, allowed: false, query: String::new(), features: String::new(), results: None, pending: None, rows: None, reading: None, error: None, fetch }
+        Self { open: false, allowed: false, query: String::new(), features: String::new(), std_choice: None, results: None, pending: None, rows: None, reading: None, error: None, fetch }
     }
 
     /// Whether a background job is running.
@@ -191,7 +206,9 @@ impl DepsPanel {
         }
         let features = self.feature_list();
         if context.workspace.is_some_and(|w| workspace_declares(w, name)) {
-            return Some(DepsAction::Add(Dependency { name: name.to_string(), version: String::new(), features }));
+            // Whether it has a `std` feature is not known here: not guessed.
+            let std_use = if has_std_feature(context.manifest) { self.std_choice.unwrap_or_default() } else { StdUse::Plain };
+            return Some(DepsAction::Add(Dependency { name: name.to_string(), version: String::new(), features }, std_use));
         }
         let url = match versions_url(name) {
             Some(u) if self.allowed => u,
@@ -200,13 +217,18 @@ impl DepsPanel {
         let (fetch, name) = (self.fetch, name.to_string());
         self.error = None;
         self.pending = Some(background(move || {
-            let version = fetch(&url).and_then(|json| parse_versions(&json)).and_then(|v| select_version(&v).ok_or_else(|| "it has no stable version".to_string()));
+            let version = fetch(&url).and_then(|json| {
+                let all = parse_versions(&json)?;
+                let version = select_version(&all).ok_or_else(|| "it has no stable version".to_string())?;
+                let std = has_std_feature_in(&json, &version);
+                Ok((version, std))
+            });
             Reply::Version { name, features, version }
         }));
         None
     }
 
-    fn poll(&mut self) -> Option<DepsAction> {
+    fn poll(&mut self, context: &DepsContext) -> Option<DepsAction> {
         if let Some(rows) = take(&self.reading) {
             self.reading = None;
             self.rows = Some(rows);
@@ -220,7 +242,11 @@ impl DepsPanel {
             Some(Reply::Version { name, features, version }) => {
                 self.pending = None;
                 match version {
-                    Ok(version) => Some(DepsAction::Add(Dependency { name, version, features })),
+                    Ok((version, has_std)) => {
+                        let automatic = if has_std { StdUse::Forward } else { StdUse::Plain };
+                        let std_use = if has_std_feature(context.manifest) { self.std_choice.unwrap_or(automatic) } else { StdUse::Plain };
+                        Some(DepsAction::Add(Dependency { name, version, features }, std_use))
+                    }
                     Err(e) => {
                         self.error = Some(format!("`{name}` not added: {e}"));
                         None
@@ -232,7 +258,7 @@ impl DepsPanel {
     }
 
     pub fn ui(&mut self, ui: &mut egui::Ui, context: &DepsContext) -> Option<DepsAction> {
-        let mut action = self.poll();
+        let mut action = self.poll(context);
         if self.busy() {
             ui.ctx().request_repaint();
         }
@@ -254,6 +280,9 @@ impl DepsPanel {
                                 action = Some(DepsAction::Remove(row.listed.name.clone()));
                             }
                             ui.label(egui::RichText::new(&row.listed.written).monospace());
+                            if let Some(std) = row.std {
+                                ui.colored_label(ui.visuals().warn_fg_color, std);
+                            }
                             if let Some(why) = &row.kept {
                                 ui.weak(format!("kept: {why}"));
                             }
@@ -262,6 +291,29 @@ impl DepsPanel {
                 }
             }
             ui.add_space(16.0);
+            if has_std_feature(context.manifest) {
+                ui.horizontal_wrapped(|ui| {
+                    ui.label("The next crate added:");
+                    let label = |c: Option<StdUse>| match c {
+                        None => "forward its std feature if it has one",
+                        Some(StdUse::Plain) => "plain, nothing about std",
+                        Some(StdUse::Forward) => "forward its std feature",
+                        Some(StdUse::Only) => "only with std",
+                    };
+                    egui::ComboBox::from_id_salt("codegen_std").width(280.0).selected_text(label(self.std_choice)).show_ui(ui, |ui| {
+                        for choice in [None, Some(StdUse::Plain), Some(StdUse::Forward), Some(StdUse::Only)] {
+                            ui.selectable_value(&mut self.std_choice, choice, label(choice));
+                        }
+                    });
+                });
+            } else {
+                ui.label("This crate has no `std` feature.");
+                let make = egui::Button::new("Make std opt-in").min_size(egui::vec2(40.0, type_scale::BUTTON_HEIGHT));
+                if ui.add(make).on_hover_text("Adds std = [] and makes src/lib.rs no_std without it. Check shows what then needs std; Undo takes it back.").clicked() {
+                    action = Some(DepsAction::MakeStd);
+                }
+            }
+            ui.add_space(8.0);
             ui.label(egui::RichText::new("Add from crates.io").size(type_scale::PROMINENT));
             ui.checkbox(&mut self.allowed, "Allow crates.io requests (sends the words you search for)");
             ui.horizontal_wrapped(|ui| {

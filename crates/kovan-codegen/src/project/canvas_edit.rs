@@ -15,6 +15,7 @@ use kovan_core::source_transaction::{FileEdit, Transaction};
 use super::canvas_flow::{context_of, flow, Anchor, Context, Flow, MissingArms, Node, NodeKind, Operand};
 use super::canvas_model::GraphError;
 use super::drag_drop::Port;
+use super::std_gate::{gate_function, Needs};
 
 /// Why an edit was refused. Nothing is planned on any error.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -74,6 +75,19 @@ fn planned(file: &str, text: &str, after: &str, label: &str) -> Result<Transacti
     match syn::parse_file(after) {
         Ok(_) => Ok(Transaction::new(label, vec![FileEdit::new(file, Some(text), Some(after))])),
         Err(e) => Err(EditError::Parse { file: file.to_string(), message: e.to_string() }),
+    }
+}
+
+/// `tx`, an edit of one file, with `fn_name` there also gated when the
+/// result needs `std`; still one change to undo.
+pub fn with_gate(tx: Transaction, fn_name: &str, needs: &Needs) -> Transaction {
+    let edit = match tx.edits.as_slice() {
+        [edit] => edit,
+        _ => return tx,
+    };
+    match edit.after.as_deref().and_then(|after| gate_function(after, fn_name, needs)) {
+        Some(gated) => Transaction::new("Add block (needs std)", vec![FileEdit::new(&edit.path, edit.before.as_deref(), Some(&gated))]),
+        None => tx,
     }
 }
 

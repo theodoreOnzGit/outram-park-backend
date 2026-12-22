@@ -69,6 +69,13 @@ pub fn parse_search(json: &str) -> Result<Vec<Found>, String> {
         .collect())
 }
 
+/// Whether `version` of the crate in a versions reply has a `std` feature.
+pub fn has_std_feature_in(json: &str, version: &str) -> bool {
+    array(json, "versions").is_ok_and(|all| {
+        all.iter().any(|v| text(v, "num").as_deref() == Some(version) && v.get("features").and_then(|f| f.get("std")).is_some())
+    })
+}
+
 /// The versions in a versions reply.
 pub fn parse_versions(json: &str) -> Result<Vec<Published>, String> {
     let versions = match array(json, "versions") {
@@ -101,6 +108,8 @@ mod tests {
             Ok(v) => assert_eq!(select_version(&v).as_deref(), Some("0.38.0")),
             Err(e) => panic!("{e}"),
         }
+        let with = r#"{"versions":[{"num":"1.0.0","features":{"std":[]}},{"num":"0.9.0","features":{}}]}"#;
+        assert!(has_std_feature_in(with, "1.0.0") && !has_std_feature_in(with, "0.9.0"));
         assert!(parse_search("<html>").is_err());
         assert!(parse_versions("{}").is_err());
         assert_eq!(search_url(" serde json&x "), "https://crates.io/api/v1/crates?q=serde%20json%26x&per_page=20");

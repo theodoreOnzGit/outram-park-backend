@@ -11,6 +11,7 @@
 use kovan_core::source_transaction::{FileEdit, Transaction};
 
 use super::cargo_manifest::{check_removal, render_dependency, Dependency, ManifestError};
+use super::std_gate::{std_lines, strip_std_entries, with_std_entry, StdUse};
 
 /// Why a manifest edit was refused.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -89,7 +90,13 @@ pub fn line_for(dep: &Dependency, workspace_declares: bool) -> String {
 
 /// Add `dep`, or replace its existing line.
 pub fn set_dependency(path: &str, text: &str, dep: &Dependency, workspace_declares: bool) -> Transaction {
-    let line = line_for(dep, workspace_declares);
+    set_dependency_std(path, text, dep, workspace_declares, StdUse::Plain)
+}
+
+/// [`set_dependency`], also saying what the crate's `std` feature does with
+/// it.
+pub fn set_dependency_std(path: &str, text: &str, dep: &Dependency, workspace_declares: bool, std_use: StdUse) -> Transaction {
+    let (line, entry) = std_lines(dep, workspace_declares, std_use);
     let after = match dep_line(text, &dep.name) {
         Some((s, e)) => {
             let nl = if text[s..e].ends_with('\n') { "\n" } else { "" };
@@ -116,6 +123,10 @@ pub fn set_dependency(path: &str, text: &str, dep: &Dependency, workspace_declar
                 format!("{text}{sep}{TABLE}\n{line}\n")
             }
         },
+    };
+    let after = match entry {
+        Some(entry) => with_std_entry(&after, &entry),
+        None => after,
     };
     Transaction::new("Set dependency", vec![FileEdit::new(path, Some(text), Some(&after))])
 }
@@ -187,7 +198,8 @@ pub fn removable(manifest: &str, name: &str, sources: &[(&str, &str)]) -> Result
         Ok(()) => {}
         Err(e) => return Err(EditError::Manifest(e)),
     }
-    match feature_using(manifest, name) {
+    // The crate's own `std` entries go with the dependency.
+    match feature_using(&strip_std_entries(manifest, name), name) {
         Some(feature) => Err(EditError::UsedByFeature { feature }),
         None => Ok(()),
     }
@@ -201,7 +213,7 @@ pub fn remove_dependency(path: &str, text: &str, name: &str, sources: &[(&str, &
     }
     match dep_line(text, name) {
         Some((s, e)) => {
-            let after = format!("{}{}", &text[..s], &text[e..]);
+            let after = strip_std_entries(&format!("{}{}", &text[..s], &text[e..]), name);
             Ok(Transaction::new("Remove dependency", vec![FileEdit::new(path, Some(text), Some(&after))]))
         }
         None => Err(EditError::NotADependency { name: name.to_string() }),
@@ -260,6 +272,17 @@ pub fn select_version(versions: &[Published]) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn removing_a_dependency_strips_its_std_entries() {
+        let m = "[dependencies]\nplot = { version = \"1\", optional = true }\n\n[features]\nstd = [\"dep:plot\", \"uom/std\"]\nfancy = []\n";
+        match super::remove_dependency("Cargo.toml", m, "plot", &[]) {
+            Ok(tx) => assert_eq!(tx.edits[0].after.as_deref(), Some("[dependencies]\n\n[features]\nstd = [\"uom/std\"]\nfancy = []\n")),
+            Err(e) => panic!("{e:?}"),
+        }
+        let kept = m.replace("fancy = []", "fancy = [\"dep:plot\"]");
+        assert_eq!(super::removable(&kept, "plot", &[]), Err(super::EditError::UsedByFeature { feature: "fancy".to_string() }));
+    }
+
     #[test]
     fn dependencies_are_listed_and_a_feature_keeps_one() {
         let m = "[package]\nname = \"a\"\n\n[dependencies]\n# note\nuom = \"0.38\"\nserde.workspace = true\nnd = { version = \"1\", optional = true }\n\n[dependencies.ndarray]\nversion = \"0.16\"\n\n[features]\nfast = [\n    \"dep:nd\",\n]\n";

@@ -24,6 +24,7 @@ use syn::spanned::Spanned;
 
 use super::canvas_model::{construct_of, GraphError};
 use super::drag_drop::{connect, match_is_complete, support, Construct, Port, Support};
+use super::std_gate::{is_gated, needs_std, std_imports, Needs};
 
 pub const PARAM_W: f32 = 130.0;
 pub const PARAM_H: f32 = 44.0;
@@ -44,6 +45,8 @@ const EMPTY_ARM_H: f32 = 30.0;
 pub struct FileItems {
     pub fns: Vec<(String, Vec<Port>)>,
     pub enums: Vec<(String, Vec<(String, &'static str)>)>,
+    /// The functions under `#[cfg(feature = "std")]`.
+    pub gated: Vec<String>,
 }
 
 /// What the crate defines that can be named without ambiguity.
@@ -51,6 +54,8 @@ pub struct FileItems {
 pub struct Context {
     pub fns: HashMap<String, Vec<Port>>,
     pub enums: HashMap<String, Vec<(String, &'static str)>>,
+    /// What makes code need `std`; the caller adds the manifest's crates.
+    pub std: Needs,
 }
 
 /// An input that can be fed from another value.
@@ -129,6 +134,8 @@ pub struct Node {
     pub arm: usize,
     pub arms: Vec<Arm>,
     pub warnings: Vec<String>,
+    /// What in this statement needs `std`.
+    pub std: Option<String>,
     pub missing: Option<MissingArms>,
     /// Where a statement added after this one goes.
     pub insert_after: Option<Anchor>,
@@ -163,6 +170,10 @@ pub struct Flow {
     pub append: Anchor,
     /// How many top-level statements the body has.
     pub statements: usize,
+    /// What in the function needs `std`.
+    pub std: Option<String>,
+    /// The function is under `#[cfg(feature = "std")]`.
+    pub gated: bool,
     pub nodes: Vec<Node>,
     pub edges: Vec<Edge>,
 }
@@ -219,6 +230,9 @@ pub fn file_items(text: &str) -> FileItems {
                     })
                     .collect();
                 out.fns.push((f.sig.ident.to_string(), params));
+                if is_gated(&f.attrs) {
+                    out.gated.push(f.sig.ident.to_string());
+                }
             }
             syn::Item::Enum(e) => {
                 let variants = e
@@ -259,7 +273,8 @@ fn unique<T: Clone>(items: impl Iterator<Item = (String, T)>) -> HashMap<String,
 pub fn merge_items<'a>(files: impl Iterator<Item = &'a FileItems> + Clone) -> Context {
     Context {
         fns: unique(files.clone().flat_map(|f| f.fns.iter().cloned())),
-        enums: unique(files.flat_map(|f| f.enums.iter().cloned())),
+        enums: unique(files.clone().flat_map(|f| f.enums.iter().cloned())),
+        std: Needs { crates: Vec::new(), gated: files.flat_map(|f| f.gated.iter().cloned()).collect() },
     }
 }
 
@@ -394,6 +409,8 @@ struct Builder<'a> {
     nodes: Vec<Node>,
     edges: Vec<Edge>,
     defined: usize,
+    /// Names the file imports that need `std`.
+    imports: Vec<String>,
 }
 
 /// Where a node is being built.
@@ -426,6 +443,7 @@ impl Builder<'_> {
             arm: place.arm,
             arms: Vec::new(),
             warnings: Vec::new(),
+            std: None,
             missing: None,
             insert_after: None,
             col: 0,
@@ -781,6 +799,7 @@ impl Builder<'_> {
                 }
                 syn::Stmt::Item(_) => continue,
             };
+            self.nodes[node].std = needs_std(*stmt, &self.ctx.std, &self.imports);
             let start = stmt.span().byte_range().start;
             self.nodes[node].insert_after = Some(if ends_block(stmt, value_used) {
                 Anchor::Before(start)
@@ -809,7 +828,10 @@ pub fn flow(text: &str, fn_name: &str, ctx: &Context) -> Result<Flow, GraphError
         Some(f) => f,
         None => return Err(GraphError::NotFound { name: fn_name.to_string() }),
     };
-    let mut b = Builder { text, ctx, nodes: Vec::new(), edges: Vec::new(), defined: 0 };
+    let imports = std_imports(&file, &ctx.std);
+    let std = needs_std(f, &ctx.std, &imports);
+    let gated = is_gated(&f.attrs);
+    let mut b = Builder { text, ctx, nodes: Vec::new(), edges: Vec::new(), defined: 0, imports };
     let mut scope = Scope::new();
     let top = Place { parent: None, arm: 0, block: None };
     for arg in &f.sig.inputs {
@@ -858,7 +880,7 @@ pub fn flow(text: &str, fn_name: &str, ctx: &Context) -> Result<Flow, GraphError
             None => String::new(),
         }
     );
-    Ok(Flow { name: f.sig.ident.to_string(), signature, result_ty, statements: stmts.len(), append: append_of(&f.block, matches!(f.sig.output, syn::ReturnType::Type(..))), nodes: b.nodes, edges: b.edges })
+    Ok(Flow { name: f.sig.ident.to_string(), signature, result_ty, statements: stmts.len(), std, gated, append: append_of(&f.block, matches!(f.sig.output, syn::ReturnType::Type(..))), nodes: b.nodes, edges: b.edges })
 }
 
 /// The member of `region` that is `node` or holds it.
