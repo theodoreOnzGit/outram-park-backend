@@ -653,24 +653,9 @@ fn jemima_banks_match_openmc_batch_by_batch() {
     }
 }
 
-/// ENDF tapes of the LCT-008 11-nuclide tier, in OpenMC's `data::nuclides`
-/// order for this deck (first appearance across `materials.xml`).
-const LCT008_TAPES: [(&str, &str); 11] = [
-    ("H1", "n-001_H_001-ENDF8.0-Beta6.endf"),
-    ("O16", "n-008_O_016-ENDF8.0.endf"),
-    ("B10", "n-005_B_010-ENDF8.0.endf"),
-    ("U234", "n-092_U_234-ENDF8.0.endf"),
-    ("U235", "n-092_U_235-ENDF8.0.endf"),
-    ("U238", "n-092_U_238.endf"),
-    ("Al27", "n-013_Al_027-ENDF8.0.endf"),
-    ("Si28", "n-014_Si_028-ENDF8.0.endf"),
-    ("Si29", "n-014_Si_029-ENDF8.0.endf"),
-    ("Si30", "n-014_Si_030-ENDF8.0.endf"),
-    ("Mn55", "n-025_Mn_055-ENDF8.0.endf"),
-];
-
-/// The nuclide as `lct008_keff --via-ace` builds it, the files OpenMC read.
-fn lct008_nuclide(name: &str, tape_file: &str, scratch: &std::path::Path) -> Nuclide {
+/// The nuclide as `lct008_keff --via-ace` builds it, written to `dir` as the
+/// ACE file OpenMC reads, and read back.
+fn lct008_nuclide(name: &str, tape_file: &str, dir: &std::path::Path) -> Nuclide {
     use njoy_outram_park_fork::broadr::broaden_result;
     use njoy_outram_park_fork::endf::tape::Tape;
     use njoy_outram_park_fork::reconr::{reconr, ReconrConfig};
@@ -691,7 +676,7 @@ fn lct008_nuclide(name: &str, tape_file: &str, scratch: &std::path::Path) -> Nuc
         Ok(a) => a,
         Err(e) => fail("ACER", &e),
     };
-    let out = scratch.join(format!("{name}.ace"));
+    let out = dir.join(format!("{name}.ace"));
     if let Err(e) = ace.write_type1(&out) {
         fail("write", &e);
     }
@@ -705,25 +690,24 @@ fn lct008_nuclide(name: &str, tape_file: &str, scratch: &std::path::Path) -> Nuc
     }
 }
 
-/// **LEU-COMP-THERM-008 case 1: the banks of each batch are OpenMC's, bit for
-/// bit** (gh:#2150), each batch restarted from OpenMC's sites.
+/// **LEU-COMP-THERM-008 case 1, all 35 nuclides: the banks of each batch
+/// against OpenMC's** (gh:#2150), each batch restarted from OpenMC's sites.
+///
+/// ~~Run on the 11-nuclide tier.~~ **CHANGED 2026-12-22** (maintainer:
+/// "Deprecate the 11 nuclide test, delete it, only run the full 35 nuclide
+/// model"): the deck's `materials.xml` as committed, nothing dropped.
 ///
 /// # Methodology
 ///
-/// Both codes run the benchmark's `geometry.xml` and its `materials.xml` cut
-/// to the 11-nuclide tier of `lct008_keff --cheap-nuclides`, on the same
-/// data: the ACE files this workspace writes (ENDF/B-VIII.0, 293.6 K, RECONR
-/// + BROADR, no PURR) and NJOY2016's HinH2O table at 283.6 K. No DBRC. OpenMC
-/// through `openmc_inputs/dump_banks_lct008.py` with PETIR's maths; 200
-/// particles, 3 batches, seed 1. Pass: every site bit-identical.
-///
-/// # Results (2026-12-22): does NOT pass yet
-///
-/// Same number of sites and the same parents in every bank, but most values
-/// differ by 3e-13 to 1.4e-12. Flight by flight the first difference is the
-/// distance to the boundary after the first lattice crossing.
+/// Both codes run the benchmark's `geometry.xml` and `materials.xml` on the
+/// same data: the ACE files this workspace writes (ENDF/B-VIII.0, 293.6 K,
+/// RECONR + BROADR, no PURR) and NJOY2016's HinH2O table at 283.6 K. No DBRC,
+/// so neither resonance treatment is compared here. OpenMC through
+/// `openmc_inputs/dump_banks_lct008.py` with PETIR's maths; 200 particles,
+/// 3 batches, seed 1. Pass: every site bit-identical. `OUTRAM_KEEP_ACE_DIR`
+/// keeps the ACE files there for the OpenMC script.
 #[test]
-#[ignore = "gh:#2150 open: OpenMC carries local coordinates level by level, this port re-locates from the root"]
+#[ignore = "gh:#2150 open: not yet bit-identical; processes 35 nuclides from ENDF"]
 fn lct008_banks_match_openmc_batch_by_batch() {
     use outram_mc_libs::material::thermal::ThermalScattering;
     use outram_mc_libs::vv::lct008 as lct;
@@ -737,15 +721,45 @@ fn lct008_banks_match_openmc_batch_by_batch() {
         Ok(t) => t,
         Err(e) => panic!("H(H2O): {e}"),
     };
-    let scratch = std::env::temp_dir().join(format!("bank_parity_lct008_{}", std::process::id()));
-    if let Err(e) = std::fs::create_dir_all(&scratch) {
-        panic!("{}: {e}", scratch.display());
-    }
-    let nuclides: Vec<Nuclide> = LCT008_TAPES.iter().map(|(n, t)| lct008_nuclide(n, t, &scratch)).collect();
-    let _ = std::fs::remove_dir_all(&scratch);
-    let slots: std::collections::BTreeMap<String, usize> =
-        LCT008_TAPES.iter().enumerate().map(|(i, (n, _))| (n.to_string(), i)).collect();
     let spec = lct::parse_materials(lct::MATERIALS_XML_CASE1);
+    // OpenMC's `data::nuclides` order: first appearance in `materials.xml`.
+    let mut names: Vec<String> = Vec::new();
+    for m in &spec {
+        for (n, _) in &m.nuclides {
+            if !names.contains(n) {
+                names.push(n.clone());
+            }
+        }
+    }
+    assert_eq!(names.len(), 35, "{names:?}");
+    let keep = std::env::var_os("OUTRAM_KEEP_ACE_DIR").map(PathBuf::from);
+    let dir = keep
+        .clone()
+        .unwrap_or_else(|| std::env::temp_dir().join(format!("bank_parity_lct008_{}", std::process::id())));
+    if let Err(e) = std::fs::create_dir_all(&dir) {
+        panic!("{}: {e}", dir.display());
+    }
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let built: Vec<std::sync::OnceLock<Nuclide>> = names.iter().map(|_| std::sync::OnceLock::new()).collect();
+    std::thread::scope(|scope| {
+        for _ in 0..std::thread::available_parallelism().map_or(1, |n| n.get()) {
+            scope.spawn(|| loop {
+                let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                let Some(name) = names.get(i) else { break };
+                let Some((_, tape)) = lct::TAPES.iter().find(|(n, _)| n == name) else {
+                    panic!("{name}: no tape");
+                };
+                let _ = built[i].set(lct008_nuclide(name, tape, &dir));
+            });
+        }
+    });
+    let nuclides: Vec<Nuclide> = built.into_iter().filter_map(|c| c.into_inner()).collect();
+    assert_eq!(nuclides.len(), 35);
+    if keep.is_none() {
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+    let slots: std::collections::BTreeMap<String, usize> =
+        names.iter().enumerate().map(|(i, n)| (n.clone(), i)).collect();
     let (mut materials, _) = lct::build_materials(&spec, &slots, &Default::default(), false);
     for m in &mut materials {
         // OpenMC, `units="sum"`: density = sum of ao, then (ao / sum) * sum.

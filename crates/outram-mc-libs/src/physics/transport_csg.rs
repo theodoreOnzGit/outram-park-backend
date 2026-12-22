@@ -77,7 +77,7 @@ pub use crate::physics::delta_tracking::DeltaTallyEstimator;
 use crate::geometry::crossing::GeometryExt;
 use crate::tally::mesh::RegularMeshExt;
 
-use crate::geometry::geometry::{Crossing, Geometry};
+use crate::geometry::geometry::{Crossing, Geometry, GeometryPath};
 use crate::geometry::position::{stream, Direction, Position};
 use crate::material::material::Material;
 use crate::material::nuclide::library_energy_max_ev;
@@ -2345,6 +2345,27 @@ fn tally_reads_macro_xs(t: &Tally) -> bool {
 /// bit-identical; `Some(s)` is OpenMC's `seeds[STREAM_URR_PTABLE]`
 /// ([`crate::rng::openmc_seeding::OpenMcSeeding`], gh:#1386).
 #[allow(clippy::too_many_arguments)]
+/// The path after a collision `d` along the flight, with the new direction
+/// `u`, as OpenMC carries it: every level advanced, then
+/// `reconcile_cell_after_collision` (`src/geometry.cpp`) searching again from
+/// the first level that no longer contains the particle (gh:#2150). `None`
+/// means search from the root.
+fn carry_after_collision(
+    geom: &Geometry,
+    mut path: GeometryPath,
+    d: f64,
+    u: Direction,
+    on_surface: SurfaceToken,
+) -> Option<GeometryPath> {
+    path.advance(d);
+    path.set_direction(u);
+    path.on_surface = on_surface;
+    match geom.first_inconsistent_level(&path) {
+        None => Some(path),
+        Some(level) => geom.relocate(path, level, SurfaceToken::NONE, None),
+    }
+}
+
 pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
     site: Site,
     geom: &Geometry,
@@ -2655,9 +2676,10 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
         // This allows the break 'history; seen later to 
         // break out from the correct loop rather than something unspecified 
         // this is ok
-        // The cell at each level of the last located path, for the neighbor
-        // lists (gh:#2150). One buffer, reused.
-        let mut left: Vec<usize> = Vec::new();
+        // The path the last event left the particle on, as OpenMC carries it
+        // (gh:#2150): `None` means search from the root (birth, a boundary
+        // condition, a lost-particle retry, delta tracking).
+        let mut carried: Option<GeometryPath> = None;
         'history: loop {
             events += 1;
             if events > max_events {
@@ -2690,18 +2712,13 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
             // (`surface() = SURFACE_NONE`, `:722`). ~~The nudge kept the old
             // surface token~~, so the flight after a nudge still treated the
             // particle as coincident with a surface it had left.
-            let located = match if on_surface == SurfaceToken::NONE {
-                geom.locate(r, u, on_surface)
-            } else {
-                // Neighbor list of the cell just left (gh:#2150).
-                let near = match left.get(on_level) {
-                    Some(&cell) => geom.locate_after_crossing(r, u, on_surface, on_level, cell),
-                    None => geom.locate_at_level(r, u, on_surface, on_level),
-                };
-                match near {
+            let located = match match carried.take() {
+                Some(p) => Some(p),
+                None if on_surface == SurfaceToken::NONE => geom.locate(r, u, on_surface),
+                None => match geom.locate_at_level(r, u, on_surface, on_level) {
                     Some(p) => Some(p),
                     None => geom.locate(r, u, on_surface),
-                }
+                },
             } {
                 Some(p) => Some(p),
                 None => {
@@ -2730,8 +2747,6 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                 record_track_state(&mut tracks, observe, r, u, e, time_s, w, TrackEvent::Lost, usize::MAX, None);
                 break 'history;
             };
-            left.clear();
-            left.extend(path.levels.iter().map(|c| c.cell));
             let leaf = *path.leaf();
             let cell_idx = leaf.cell;
             // One walk of the coordinate stack per located path, not per
@@ -3698,6 +3713,9 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     record_track_state(&mut tracks, observe, r, u, e, time_s, w, TrackEvent::Rouletted, cell_idx, Some(m));
                     break 'history;
                 }
+                if matches!(path.tracking, TrackingMethod::Surface) {
+                    carried = carry_after_collision(geom, path, d_col, u, on_surface);
+                }
             } else {
                 // ── Boundary crossing ──────────────────────────────────────
                 hist.crossed_boundary();
@@ -3768,6 +3786,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                             record_track_state(&mut tracks, observe, r, u, e, time_s, w, TrackEvent::Leak, cell_idx, path.material);
                             break 'history;
                         }
+                        let (r_at_surface, u_at_surface) = (r, u);
                         r = crossed.r;
                         u = crossed.u;
                         // Carry which SIDE of the surface the particle landed on,
@@ -3776,6 +3795,16 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                         on_surface = crossed.on_surface;
                         on_level = d_bound.coord_level;
                         record_track_state(&mut tracks, observe, r, u, e, time_s, w, TrackEvent::SurfaceCrossing, cell_idx, path.material);
+                        // A surface that changed neither position nor
+                        // direction: OpenMC searches on from the crossing's
+                        // level (gh:#2150). Otherwise (a boundary condition)
+                        // the next search starts at the root.
+                        let passed = crossed.r.x.to_bits() == r_at_surface.x.to_bits()
+                            && crossed.r.y.to_bits() == r_at_surface.y.to_bits()
+                            && crossed.r.z.to_bits() == r_at_surface.z.to_bits()
+                            && crossed.u.u.to_bits() == u_at_surface.u.to_bits()
+                            && crossed.u.v.to_bits() == u_at_surface.v.to_bits()
+                            && crossed.u.w.to_bits() == u_at_surface.w.to_bits();
                         // `surf_source_` with NO boundary condition: record
                         // AFTER the crossing. The far-side state is what a
                         // replayed particle must start from.
@@ -3808,10 +3837,18 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                             record_track_state(&mut tracks, observe, r, u, e, time_s, w, TrackEvent::Rouletted, cell_idx, path.material);
                             break 'history;
                         }
+                        if passed && matches!(path.tracking, TrackingMethod::Surface) {
+                            let mut moved = path;
+                            moved.advance(d_bound.distance);
+                            carried = geom.relocate(moved, d_bound.coord_level, on_surface, Some(on_level));
+                        }
                     }
                     Crossing::Lattice => {
                         record_track_state(&mut tracks, observe, r, u, e, time_s, w, TrackEvent::SurfaceCrossing, cell_idx, path.material);
                         on_surface = SurfaceToken::NONE;
+                        if matches!(path.tracking, TrackingMethod::Surface) {
+                            carried = geom.cross_lattice(path, d_bound.coord_level, d_bound.distance);
+                        }
                     }
                     Crossing::None => {
                         // Streamed to infinity — a leak at the true escape energy.

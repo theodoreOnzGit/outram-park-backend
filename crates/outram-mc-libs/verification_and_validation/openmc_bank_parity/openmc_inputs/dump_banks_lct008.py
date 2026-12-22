@@ -1,7 +1,6 @@
 """Dump OpenMC v0.16.0's banks after every batch of a LEU-COMP-THERM-008
-case-1 k run (gh:#2150): the benchmark's own `geometry.xml`, and its
-`materials.xml` cut to the 11-nuclide tier this workspace's
-`lct008_keff --cheap-nuclides` runs, on the same data. Same record format as
+case-1 k run (gh:#2150): the benchmark's own `geometry.xml` and its
+`materials.xml` with all 35 nuclides, on this workspace's data. Same record format as
 `dump_banks.py`, written to `openmc_banks_lct008.txt`.
 
 Usage: python3 dump_banks_lct008.py <dir of this workspace's ACE files>
@@ -23,9 +22,10 @@ from openmc.lib.core import _SourceSite, _dll
 N_PARTICLES = int(os.environ.get("BANK_PARITY_PARTICLES", "200"))
 BATCHES = int(os.environ.get("BANK_PARITY_BATCHES", "3"))
 INACTIVE = int(os.environ.get("BANK_PARITY_INACTIVE", "1"))
-NUCLIDES = ["H1", "B10", "O16", "U234", "U235", "U238", "Al27", "Si28", "Si29", "Si30", "Mn55"]
-
 ace_dir, thermal_ace, case_dir = sys.argv[1:4]
+materials = ET.parse(f"{case_dir}/materials.xml")
+NUCLIDES = list(dict.fromkeys(n.get("name") for n in materials.getroot().iter("nuclide")))
+assert len(NUCLIDES) == 35, NUCLIDES
 os.makedirs("lib", exist_ok=True)
 library = openmc.data.DataLibrary()
 for n in NUCLIDES:
@@ -36,11 +36,6 @@ sab.export_to_hdf5("lib/c_H_in_H2O.h5", "w")
 library.register_file("lib/c_H_in_H2O.h5")
 library.export_to_xml("lib/cross_sections.xml")
 
-materials = ET.parse(f"{case_dir}/materials.xml")
-for m in materials.getroot().findall("material"):
-    for nuclide in m.findall("nuclide"):
-        if nuclide.get("name") not in NUCLIDES:
-            m.remove(nuclide)
 cs = ET.SubElement(materials.getroot(), "cross_sections")
 cs.text = os.path.abspath("lib/cross_sections.xml")
 materials.write("materials.xml")

@@ -278,8 +278,8 @@ impl Geometry {
         token_level: Option<usize>,
         from: Option<usize>,
     ) -> Option<GeometryPath> {
-        let mut levels: Vec<Coord> = Vec::new();
-        let mut level = Coord {
+        let levels: Vec<Coord> = Vec::new();
+        let level = Coord {
             universe: self.root_universe,
             cell: usize::MAX,
             r,
@@ -288,7 +288,19 @@ impl Geometry {
             lattice_index: [0; 3],
             offset: Position::ZERO,
         };
+        self.descend(levels, level, on_surface, token_level, from)
+    }
 
+    /// The cell search from `level` downwards, `levels` holding its ancestors
+    /// (`find_cell_inner`, `src/geometry.cpp`).
+    fn descend(
+        &self,
+        mut levels: Vec<Coord>,
+        mut level: Coord,
+        on_surface: SurfaceToken,
+        token_level: Option<usize>,
+        from: Option<usize>,
+    ) -> Option<GeometryPath> {
         // Inheritance: a cell that declares nothing (`None`) keeps whatever the
         // enclosing region chose, so a delta-tracked bed makes its pebble and
         // TRISO universes delta-tracked without each restating it. A cell that
@@ -296,6 +308,12 @@ impl Geometry {
         // how a surface-tracked rod channel sits inside a delta-tracked bed.
         let mut tracking = TrackingMethod::Surface;
         let mut tracking_level = 0_usize;
+        for (i, c) in levels.iter().enumerate() {
+            if let Some(declared) = self.cells[c.cell].tracking {
+                tracking = declared;
+                tracking_level = i;
+            }
+        }
         loop {
             let token = match token_level {
                 Some(l) if l != levels.len() => SurfaceToken::NONE,
@@ -388,6 +406,72 @@ impl Geometry {
         }
     }
 
+    /// **Search again from coordinate level `level`, keeping the levels above
+    /// it and every kept position**, as OpenMC does after a surface crossing
+    /// (`cross_surface`: `neighbor_list_find_cell` with `n_coord` cut to the
+    /// crossing's level, `src/particle.cpp`), gh:#2150. The neighbor list of
+    /// the cell at `level` is searched first. `None` if no cell is found: the
+    /// caller searches from the root, as upstream does.
+    pub fn relocate(
+        &self,
+        mut path: GeometryPath,
+        level: usize,
+        on_surface: SurfaceToken,
+        token_level: Option<usize>,
+    ) -> Option<GeometryPath> {
+        let mut start = *path.levels.get(level)?;
+        let left = start.cell;
+        start.cell = usize::MAX;
+        path.levels.truncate(level);
+        let token_level = token_level.or(Some(level));
+        self.descend(path.levels, start, on_surface, token_level, Some(left))
+    }
+
+    /// **Cross a lattice tile boundary at `level`** (`cross_lattice`,
+    /// `src/geometry.cpp`, gh:#2150): step the tile indices, take the new
+    /// tile's local position from the level above, and search that tile.
+    /// `path` is the path at the START of the flight and `d` its length; the
+    /// kept levels are advanced by `d` here. `None` when the particle left
+    /// the lattice or no cell is found: the caller searches from the root.
+    pub fn cross_lattice(&self, mut path: GeometryPath, level: usize, d: f64) -> Option<GeometryPath> {
+        let coord = *path.levels.get(level)?;
+        let l_idx = coord.lattice?;
+        let lat = &self.lattices[l_idx];
+        let (_, step) = lat.distance(coord.r, coord.u, coord.lattice_index);
+        let idx = [
+            coord.lattice_index[0] + step[0],
+            coord.lattice_index[1] + step[1],
+            coord.lattice_index[2] + step[2],
+        ];
+        path.advance(d);
+        path.levels.truncate(level);
+        let upper = *path.levels.last()?;
+        if !lat.are_valid_indices(idx) {
+            return None;
+        }
+        let cell = &self.cells[upper.cell];
+        let r = upper.r - cell.translation;
+        let child = Coord {
+            universe: lat.universe_at(idx)?,
+            cell: usize::MAX,
+            r: lat.get_local_position(r, idx),
+            u: upper.u,
+            lattice: Some(l_idx),
+            lattice_index: idx,
+            offset: upper.offset + cell.translation + lat.tile_center(idx),
+        };
+        self.descend(path.levels, child, SurfaceToken::NONE, None, None)
+    }
+
+    /// The first level whose cell no longer contains the particle, if any:
+    /// the test of OpenMC's `reconcile_cell_after_collision`
+    /// (`src/geometry.cpp`), for a new direction near a surface.
+    pub fn first_inconsistent_level(&self, path: &GeometryPath) -> Option<usize> {
+        path.levels
+            .iter()
+            .position(|c| !self.cells[c.cell].contains(c.r, c.u, &self.surfaces, SurfaceToken::NONE))
+    }
+
     /// Distance to the nearest boundary — surface or lattice tile — over all
     /// coordinate levels of `path`.
     ///
@@ -457,6 +541,25 @@ impl Geometry {
             }
         }
         best
+    }
+}
+
+impl GeometryPath {
+    /// Move every level along its direction, `r += d * u`
+    /// (`GeometryState::move_distance`, `src/particle_data.cpp`). OpenMC
+    /// carries each level's local position this way; recomputing it from the
+    /// global one rounds differently (gh:#2150).
+    pub fn advance(&mut self, d: f64) {
+        for c in &mut self.levels {
+            c.r = Position::new(c.r.x + d * c.u.u, c.r.y + d * c.u.v, c.r.z + d * c.u.w);
+        }
+    }
+
+    /// Give every level the direction `u` (frames here are pure translations).
+    pub fn set_direction(&mut self, u: Direction) {
+        for c in &mut self.levels {
+            c.u = u;
+        }
     }
 }
 

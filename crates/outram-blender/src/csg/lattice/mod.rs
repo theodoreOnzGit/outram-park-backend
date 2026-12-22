@@ -96,6 +96,14 @@ impl Lattice {
         }
     }
 
+    /// Whether `i` names a tile inside the lattice (not its `outer`).
+    pub fn are_valid_indices(&self, i: [i32; 3]) -> bool {
+        match self {
+            Lattice::Rect(l) => l.are_valid_indices(i),
+            Lattice::Hex(l) => l.are_valid_indices(i),
+        }
+    }
+
     /// Position `r` recentred into tile `i`'s local frame (tile centre at origin).
     pub fn get_local_position(&self, r: Position, i: [i32; 3]) -> Position {
         match self {
