@@ -31,9 +31,10 @@
 //!
 //! - **The law is read.** `continuum_law(5)` must be present, and be the MF=6
 //!   `ZAP=1, LAW=1` subsection the tape carries (a 56-point yield table).
-//! - **The multiplicity's expectation is `y(E)`.** Sample
-//!   `sample_mt5_multiplicity` many times and compare the mean against
-//!   `mt5_yield` at the same energy.
+//! - **The yield acts as OpenMC's** (`src/physics.cpp:1192-1202`): a whole
+//!   `y(E)` adds copies, any other multiplies the particle's weight.
+//!   ~~The sampled multiplicity's mean is `y(E)`.~~ **CHANGED 2026-12-22
+//!   (gh:#2150):** no multiplicity is sampled any more.
 //! - **The channel is closed below threshold.** `MicroXS::mt5` must be exactly
 //!   zero across the fission-spectrum range, which is what makes wiring it
 //!   unable to move any reactor result here.
@@ -52,8 +53,8 @@
 //! | 1.4e7 | 1.465e-2 | — | 1.882643 |
 //! | 2.0e7 | 4.449e-2 | — | 0.465657 |
 //!
-//! Sampled multiplicity against `y(E)`: worst **1.73 sigma** over 400 000 draws
-//! per point. Collision share below 4 MeV: worst **4.0e-7**.
+//! ~~Sampled multiplicity against `y(E)`: worst **1.73 sigma** over 400 000
+//! draws per point.~~ (sampler deleted 2026-12-22.) Collision share below 4 MeV: worst **4.0e-7**.
 //!
 //! # Two things the first draft of this test got wrong
 //!
@@ -82,6 +83,7 @@
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
 use njoy_outram_park_fork::reference_data::reference_file_or_skip;
+use outram_mc_libs::material::nuclide::YieldOutcome;
 use outram_mc_libs::material::nuclide::Nuclide;
 
 const TEMP_K: f64 = 293.6;
@@ -179,8 +181,6 @@ fn mt5_has_a_law_a_tabulated_multiplicity_and_no_reach_below_5_mev() {
         "{:>10} {:>10} {:>12} {:>12} {:>8}",
         "E (eV)", "sigma (b)", "sampled <n>", "y(E)", "sigma"
     );
-    const N: usize = 400_000;
-    let mut worst_z = 0.0f64;
     let mut any_open = false;
     for &e in &[6.0e6_f64, 1.0e7, 1.4e7, 2.0e7] {
         let x = nuc.xs_at_energy(e, TEMP_K);
@@ -189,31 +189,17 @@ fn mt5_has_a_law_a_tabulated_multiplicity_and_no_reach_below_5_mev() {
             continue;
         }
         any_open = true;
-        let mut seed = 0xA5A5_5A5Au64 ^ (e as u64);
-        let mut sum = 0.0f64;
-        let mut sum_sq = 0.0f64;
-        for _ in 0..N {
-            let n = nuc.sample_mt5_multiplicity(e, &mut seed) as f64;
-            sum += n;
-            sum_sq += n * n;
+        // OpenMC's rule (`src/physics.cpp:1192-1202`): a whole yield adds
+        // copies; any other multiplies the weight. No random number.
+        match YieldOutcome::from_yield(y) {
+            YieldOutcome::Copies(n) => assert_eq!(n as f64 + 1.0, y),
+            YieldOutcome::Weight(w) => assert!(w == y && (y.floor() != y || y == 0.0)),
         }
-        let mean = sum / N as f64;
-        let var = (sum_sq / N as f64 - mean * mean).max(0.0);
-        let sem = (var / N as f64).sqrt().max(1.0e-12);
-        let z = (mean - y).abs() / sem;
-        worst_z = worst_z.max(z);
-        println!("{e:10.3e} {:10.5} {mean:12.6} {y:12.6} {z:8.2}", x.mt5);
+        println!("{e:10.3e} {:10.5} y(E) {y:12.6}", x.mt5);
     }
     assert!(
         any_open,
         "MT=5 was zero at every energy tested, so the multiplicity check ran on nothing"
-    );
-    println!("   worst multiplicity deviation = {worst_z:.2} sigma");
-    assert!(
-        worst_z < 4.0,
-        "the sampled MT=5 multiplicity's mean is {worst_z:.2} sigma from the evaluation's y(E). \
-         The stochastic split of the fractional part must have y(E) as its expectation exactly; \
-         anything else biases the neutron balance at high energy."
     );
 
     // 4. The emitted energies are physical.

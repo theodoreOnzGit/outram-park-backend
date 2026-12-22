@@ -1390,6 +1390,9 @@ struct LiveNeutron {
     u: Direction,
     e: f64,
     seed: u64,
+    /// Statistical weight: 1 at birth, changed only by a non-integral
+    /// neutron yield.
+    wgt: f64,
 }
 
 /// **Event-based, batched-flight GPU power iteration** ([`ComputeType::Gpu`]) —
@@ -1506,6 +1509,7 @@ pub fn run_keff_gpu_batched(
                 r: s.r,
                 u: s.u,
                 e: s.e,
+                wgt: 1.0,
                 // OpenMC seeding: OpenMC's tracking seed. The GPU draws are
                 // not OpenMC's values (raw LCG state, no PCG output permutation,
                 // `batched_flight.wgsl`); the seed layout is.
@@ -1572,6 +1576,7 @@ pub fn run_keff_gpu_batched(
                         );
                         let u = live[i].u;
                         let e = live[i].e;
+                        let mut wgt = live[i].wgt;
                         let (prod, result) = collide_batched(
                             r,
                             u,
@@ -1582,44 +1587,23 @@ pub fn run_keff_gpu_batched(
                             k_running,
                             &mut next_bank,
                             &mut seed,
+                            &mut wgt,
                         );
                         production += prod;
                         match result {
                             CollisionResult::Dead => {}
                             CollisionResult::Scatter { e: e2, u: u2 } => {
-                                survivors.push(LiveNeutron {
-                                    r,
-                                    u: u2,
-                                    e: e2,
-                                    seed,
-                                });
+                                survivors.push(LiveNeutron { r, u: u2, e: e2, seed, wgt });
                             }
-                            CollisionResult::ScatterWithSecondaries {
-                                e: e2,
-                                u: u2,
-                                sec,
-                                n_sec,
-                            } => {
-                                survivors.push(LiveNeutron {
-                                    r,
-                                    u: u2,
-                                    e: e2,
-                                    seed,
-                                });
+                            CollisionResult::ScatterWithSecondaries { e: e2, u: u2, copies } => {
+                                survivors.push(LiveNeutron { r, u: u2, e: e2, seed, wgt });
                                 // Each extra neutron gets its own sub-stream
                                 // (jump-ahead off the parent's post-collision
-                                // seed). The multiplier `j + 1` keeps the two
-                                // (n,3n) extras on distinct streams rather than
-                                // an identical one.
-                                for (j, &(sec_e, sec_u)) in sec.iter().take(n_sec).enumerate() {
+                                // seed); `j + 1` keeps two extras apart.
+                                for j in 0..copies {
                                     let sec_seed =
                                         future_seed(BATCH_SECONDARY_STRIDE * (j as u64 + 1), seed);
-                                    survivors.push(LiveNeutron {
-                                        r,
-                                        u: sec_u,
-                                        e: sec_e,
-                                        seed: sec_seed,
-                                    });
+                                    survivors.push(LiveNeutron { r, u: u2, e: e2, seed: sec_seed, wgt });
                                 }
                             }
                         }
@@ -2110,20 +2094,10 @@ enum CollisionResult {
     Dead,
     /// Scattered (elastic or inelastic) → stays live with new energy/direction.
     Scatter { e: f64, u: Direction },
-    /// Scattered **and** emitted extra same-generation neutrons — `(n,2n)`
-    /// (yield 2, one extra) or `(n,3n)` (yield 3, two extra). The
-    /// down-scattered primary and every extra stay live.
-    ///
-    /// The extras are a fixed-size array rather than a `Vec` because this is
-    /// the hot loop and the count is at most three ((n,4n), MT=37, via the
-    /// other-channel arm; GitHub #365 audit); `n_sec` says how many of `sec`
-    /// are live.
-    ScatterWithSecondaries {
-        e: f64,
-        u: Direction,
-        sec: [(f64, Direction); 3],
-        n_sec: usize,
-    },
+    /// Scattered **and** emitted `copies` of itself (same energy, direction
+    /// and weight): `(n,2n)`, `(n,3n)` and any other whole yield, as
+    /// OpenMC makes them (`src/physics.cpp:1195`).
+    ScatterWithSecondaries { e: f64, u: Direction, copies: usize },
 }
 
 /// Resolve one collision at `r` \[cm\] for a neutron of energy `e` \[eV\] and
@@ -2152,6 +2126,7 @@ fn collide_batched(
     k_running: f64,
     next_bank: &mut Vec<Site>,
     seed: &mut u64,
+    wgt: &mut f64,
 ) -> (f64, CollisionResult) {
     // OpenMC's `data::energy_max[neutron]` (GitHub #463 item 2).
     let e_cap_fission = library_energy_max_ev(nuclides);
@@ -2175,7 +2150,7 @@ fn collide_batched(
     // EVERY collision, before the reaction draw, as the CPU drivers do
     // (`transport_history` and the event-path CPU mirror).
     let (pc_production, pc_n) =
-        crate::physics::scatter::per_collision_fission_count(&x, k_running, seed);
+        crate::physics::scatter::per_collision_fission_count(&x, *wgt, k_running, seed);
     let pc_bank_production = pc_production;
     for _ in 0..pc_n {
         let (e_born, u_born) = crate::physics::scatter::sample_fission_neutron_for_driver(
@@ -2208,129 +2183,55 @@ fn collide_batched(
         };
         (pc_bank_production, CollisionResult::Scatter { e: e2, u: u2 })
     } else if group == crate::physics::scatter::ReactionGroup::N2n {
-        // (n,2n): the primary down-scatters and one extra neutron is emitted
-        // sharing the sampled outgoing state (Weisskopf stand-in for the emission
-        // law, as in transport_history).
-        // (n,2n): the MT=16 Q is not carried here, so the cap stays at the
-        // elastic CM energy as before. Sharing the available energy between
-        // the two emitted neutrons is a separate gap (GitHub #192).
-        let (e2, u2) = nuc.sample_inelastic_emission(16, e, u, 0.0, seed);
         // The extra neutrons are copies of the primary, as OpenMC makes them
-        // (`src/physics.cpp:1195`).
-        let (sec_e2, sec_u2) = (e2, u2);
-        // The secondary is drawn above unconditionally and only its EMISSION
-        // is gated, so the yield-2 ablation
-        // (`Nuclide::with_unit_n2n_multiplicity`) leaves both arms' RNG streams
-        // in exact lockstep.
+        // (`src/physics.cpp:1195`). The yield ablation
+        // (`Nuclide::with_unit_n2n_multiplicity`) drops them.
+        let (e2, u2) = nuc.sample_inelastic_emission(16, e, u, 0.0, seed);
         if nuc.emits_n2n_secondary() {
-            (
-                pc_bank_production,
-                CollisionResult::ScatterWithSecondaries {
-                    e: e2,
-                    u: u2,
-                    sec: [(sec_e2, sec_u2); 3],
-                    n_sec: 1,
-                },
-            )
+            (pc_bank_production, CollisionResult::ScatterWithSecondaries { e: e2, u: u2, copies: 1 })
         } else {
             (pc_bank_production, CollisionResult::Scatter { e: e2, u: u2 })
         }
     } else if group == crate::physics::scatter::ReactionGroup::N3n {
-        // (n,3n): yield 3. Kept in lockstep with `transport_history`'s arm --
-        // the two differ only in that this one RETURNS the extras instead of
-        // pushing them onto a local stack. Below the MT=17 threshold `x.n3n` is
-        // exactly 0, so this condition coincides with the old `else` boundary
-        // and the partition is unchanged for any reactor spectrum.
+        // The extra neutrons are copies of the primary, as OpenMC makes them
+        // (`src/physics.cpp:1195`). The yield ablation
+        // (`Nuclide::with_unit_n2n_multiplicity`) drops them.
         let (e2, u2) = nuc.sample_inelastic_emission(17, e, u, 0.0, seed);
-        // Three slots (the array holds (n,4n)'s extras too); two are drawn, as
-        // before, so the RNG stream is unchanged.
-        let sec = [(e2, u2); 3];
         if nuc.emits_n2n_secondary() {
-            (
-                pc_bank_production,
-                CollisionResult::ScatterWithSecondaries {
-                    e: e2,
-                    u: u2,
-                    sec,
-                    n_sec: 2,
-                },
-            )
+            (pc_bank_production, CollisionResult::ScatterWithSecondaries { e: e2, u: u2, copies: 2 })
         } else {
             (pc_bank_production, CollisionResult::Scatter { e: e2, u: u2 })
         }
-    } else if group == crate::physics::scatter::ReactionGroup::Mt5 {
-        // MT=5, "(n,anything)": the lumped high-energy channels. Unlike (n,2n)
-        // and (n,3n) its multiplicity is a TABULATED y(E), so the integer count
-        // is drawn from it (`sample_mt5_multiplicity`) rather than fixed.
-        //
-        // Wired 2026-09-17. Before that MT=5 had no arm at all: it is inside
-        // MT=1, so the collision happened and then fell through to the elastic
-        // branch below, which both mis-scattered it and dropped its extra
-        // neutrons. It is exactly zero below ~5 MeV, so this condition coincides
-        // with the previous boundary for any fission spectrum and no reactor
-        // result moves; at 14 MeV it is 0.27 % of all collisions.
-        let n_emit = nuc.sample_mt5_multiplicity(e, seed);
-        let (e2, u2) = nuc.sample_inelastic_emission(5, e, u, 0.0, seed);
-        // Every extra neutron is an independent draw from the same law, as for
-        // (n,2n)/(n,3n). Drawn unconditionally so the count, not the draw
-        // sequence, is what varies -- keeping the RNG stream aligned between
-        // multiplicities.
-        let mut sec = [(e2, u2); 3];
-        for slot in sec.iter_mut().take(2) {
-            *slot = nuc.sample_inelastic_emission(5, e, u, 0.0, seed);
-        }
-        // `y(E) = 0` is a real state, not an edge case: ENDF/B-VIII.0's U-235
-        // MT=5 emits NO neutron below ~100 keV (it is exothermic, QM = +11.1 MeV,
-        // and is lumping charged-particle channels there), and even at 20 MeV
-        // `y = 0.47`, so more than half of those collisions emit nothing. A
-        // sampled multiplicity of zero must therefore KILL the neutron. Scattering
-        // it instead -- which the first version of this arm did -- would create
-        // neutrons the evaluation says do not exist.
-        if n_emit == 0 {
-            return (pc_bank_production, CollisionResult::Dead);
-        }
-        let n_sec = n_emit.saturating_sub(1).min(2);
-        if n_sec > 0 {
-            (
-                pc_bank_production,
-                CollisionResult::ScatterWithSecondaries {
-                    e: e2,
-                    u: u2,
-                    sec,
-                    n_sec,
-                },
-            )
+    } else if group == crate::physics::scatter::ReactionGroup::Mt5 || group == crate::physics::scatter::ReactionGroup::Other {
+        // MT=5 and the other neutron-emitting reactions (GitHub #365
+        // audit), as OpenMC's `inelastic_scatter` (`src/physics.cpp:1192-1202`,
+        // gh:#2150): one neutron is sampled, a whole yield adds copies of
+        // it, any other yield multiplies the weight.
+        let (e2, u2, outcome) = if group == crate::physics::scatter::ReactionGroup::Mt5 {
+            let (e2, u2) = nuc.sample_inelastic_emission(5, e, u, 0.0, seed);
+            (e2, u2, crate::material::nuclide::YieldOutcome::from_yield(nuc.mt5_yield(e)))
+        } else {
+            let o = nuc.sample_other_emission_at(
+                crate::physics::scatter::other_block_cutoff(&x, xi),
+                e,
+                u,
+                seed,
+            );
+            (o.e, o.u, o.outcome)
+        };
+        let copies = match outcome {
+            crate::material::nuclide::YieldOutcome::Copies(n) => n,
+            crate::material::nuclide::YieldOutcome::Weight(y) => {
+                *wgt *= y;
+                0
+            }
+        };
+        if *wgt == 0.0 {
+            (pc_bank_production, CollisionResult::Dead)
+        } else if copies > 0 {
+            (pc_bank_production, CollisionResult::ScatterWithSecondaries { e: e2, u: u2, copies })
         } else {
             (pc_bank_production, CollisionResult::Scatter { e: e2, u: u2 })
-        }
-    } else if group == crate::physics::scatter::ReactionGroup::Other {
-        // The other neutron-emitting reactions -- (n,n alpha), (n,np), (n,4n),
-        // ... (GitHub #365 audit). Inside MT=1 like the arms above, so before
-        // this they fell through to ELASTIC and lost their extra neutrons.
-        // `x.other` is 0 below their thresholds (>= several MeV on every held
-        // nuclide), so the partition is unchanged for a fission spectrum below.
-        let o = nuc.sample_other_emission_at(
-                    crate::physics::scatter::other_block_cutoff(&x, xi),
-                    e,
-                    u,
-                    seed,
-                );
-        if o.n_emit == 0 {
-            return (pc_bank_production, CollisionResult::Dead);
-        }
-        let n_sec = o.n_emit.saturating_sub(1).min(3);
-        if n_sec > 0 {
-            (
-                pc_bank_production,
-                CollisionResult::ScatterWithSecondaries {
-                    e: o.e,
-                    u: o.u,
-                    sec: o.extras,
-                    n_sec,
-                },
-            )
-        } else {
-            (pc_bank_production, CollisionResult::Scatter { e: o.e, u: o.u })
         }
     } else {
         // Bound-atom S(alpha, beta) below the table cutoff, else free-gas —
@@ -2366,7 +2267,7 @@ fn transport_history(
     let e_cap_fission = library_energy_max_ev(nuclides);
     let mut production = 0.0;
     // Same-generation work stack: the source neutron plus any (n,2n) secondaries.
-    let mut stack: Vec<Site> = vec![site];
+    let mut stack: Vec<(Site, f64)> = vec![(site, 1.0)];
     // The URR probability-table stream, OpenMC's `STREAM_URR_PTABLE`: see
     // `transport_csg::transport_history_vr`, which this mirrors (GitHub #407).
     // It starts from OpenMC's `STREAM_URR_PTABLE` seed.
@@ -2374,7 +2275,10 @@ fn transport_history(
     // Per-history xs memo, as in `transport_csg` (pure: same doubles).
     let mut xs_cache = crate::material::material::NuclideXsCache::default();
 
-    while let Some(start) = stack.pop() {
+    while let Some((start, start_wgt)) = stack.pop() {
+        // Statistical weight: 1 at birth, changed only by a non-integral
+        // neutron yield.
+        let mut wgt = start_wgt;
         counts.tracked += 1;
         let mut r = start.r;
         let mut u = start.u;
@@ -2424,7 +2328,7 @@ fn transport_history(
             // ANCHOR: reaction_choice
             // gh:#1386/#1444 (c): OpenMC `create_fission_sites` at every collision.
             let (pc_production, pc_n) =
-                crate::physics::scatter::per_collision_fission_count(&x, k_running, seed);
+                crate::physics::scatter::per_collision_fission_count(&x, wgt, k_running, seed);
             production += pc_production;
             for _ in 0..pc_n {
                 let (e_born, u_born) = crate::physics::scatter::sample_fission_neutron_for_driver(
@@ -2492,11 +2396,11 @@ fn transport_history(
                 // yield-2 ablation (`Nuclide::with_unit_n2n_multiplicity`)
                 // leaves both arms' RNG streams in exact lockstep.
                 if nuc.emits_n2n_secondary() {
-                    stack.push(Site {
+                    stack.push((Site {
                         r,
                         u: sec_u2,
                         e: sec_e2,
-                    });
+                    }, wgt));
                 }
                 e = e2;
                 u = u2;
@@ -2516,60 +2420,44 @@ fn transport_history(
                 for _ in 0..2 {
                     let (se, su) = (e2, u2);
                     if nuc.emits_n2n_secondary() {
-                        stack.push(Site { r, u: su, e: se });
+                        stack.push((Site { r, u: su, e: se }, wgt));
                     }
                 }
                 e = e2;
                 u = u2;
-            } else if group == crate::physics::scatter::ReactionGroup::Mt5 {
-                // MT=5, "(n,anything)" -- the lumped high-energy channels, wired
-                // 2026-09-17. Same history as the (n,3n) arm above: MT=5 is
-                // inside MT=1, so before this the collision happened and fell
-                // through to the ELASTIC arm, mis-scattering it and dropping its
-                // extra neutrons. Its multiplicity is a TABULATED y(E), not a
-                // fixed integer, so the count is drawn from it.
-                //
-                // `x.mt5` is exactly 0 below ~5 MeV, so this condition coincides
-                // with the previous boundary for any fission spectrum and the
-                // partition is bit-identical there.
-                let n_emit = nuc.sample_mt5_multiplicity(e, seed);
-                let (e2, u2) = nuc.sample_inelastic_emission(5, e, u, 0.0, seed);
-                // Draw both possible extras unconditionally so the RNG stream
-                // depends on the law and not on the sampled multiplicity, then
-                // emit only as many as were drawn.
-                let extras = [
-                    nuc.sample_inelastic_emission(5, e, u, 0.0, seed),
-                    nuc.sample_inelastic_emission(5, e, u, 0.0, seed),
-                ];
-                // `y(E) = 0` kills the neutron -- see the equivalent arm in
-                // `collide`. Below ~100 keV U-235's MT=5 emits nothing at all.
-                if n_emit == 0 {
+            } else if group == crate::physics::scatter::ReactionGroup::Mt5 || group == crate::physics::scatter::ReactionGroup::Other {
+                // MT=5 and the other neutron-emitting reactions (GitHub #365
+                // audit), as OpenMC's `inelastic_scatter` (`src/physics.cpp:1192-1202`,
+                // gh:#2150): one neutron is sampled, a whole yield adds copies of
+                // it, any other yield multiplies the weight.
+                let (e2, u2, outcome) = if group == crate::physics::scatter::ReactionGroup::Mt5 {
+                    let (e2, u2) = nuc.sample_inelastic_emission(5, e, u, 0.0, seed);
+                    (e2, u2, crate::material::nuclide::YieldOutcome::from_yield(nuc.mt5_yield(e)))
+                } else {
+                    let o = nuc.sample_other_emission_at(
+                        crate::physics::scatter::other_block_cutoff(&x, xi),
+                        e,
+                        u,
+                        seed,
+                    );
+                    (o.e, o.u, o.outcome)
+                };
+                let copies = match outcome {
+                    crate::material::nuclide::YieldOutcome::Copies(n) => n,
+                    crate::material::nuclide::YieldOutcome::Weight(y) => {
+                        wgt *= y;
+                        0
+                    }
+                };
+                if wgt == 0.0 {
                     counts.captured += 1; // absorbed without fission
                     break;
                 }
-                for (se, su) in extras.iter().take(n_emit.saturating_sub(1).min(2)) {
-                    stack.push(Site { r, u: *su, e: *se });
+                for _ in 0..copies {
+                    stack.push((Site { r, u: u2, e: e2 }, wgt));
                 }
                 e = e2;
                 u = u2;
-            } else if group == crate::physics::scatter::ReactionGroup::Other {
-                // Other neutron-emitting reactions (GitHub #365 audit); see the
-                // equivalent arm in `collide`.
-                let o = nuc.sample_other_emission_at(
-                    crate::physics::scatter::other_block_cutoff(&x, xi),
-                    e,
-                    u,
-                    seed,
-                );
-                if o.n_emit == 0 {
-                    counts.captured += 1; // absorbed without fission
-                    break;
-                }
-                for (se, su) in o.extras.iter().take(o.n_emit.saturating_sub(1).min(3)) {
-                    stack.push(Site { r, u: *su, e: *se });
-                }
-                e = o.e;
-                u = o.u;
             } else {
                 // Scattering. A moderator nuclide carrying an S(alpha, beta)
                 // table thermalizes via the bound-atom law below its cutoff
@@ -2626,9 +2514,12 @@ fn transport_history_tabulated(
     // Consumed once, on the very first Sigma_t lookup of the whole history (the
     // source neutron's first flight); `None` thereafter.
     let mut first_flight_sigma = first_flight_sigma_t;
-    let mut stack: Vec<Site> = vec![site];
+    let mut stack: Vec<(Site, f64)> = vec![(site, 1.0)];
 
-    while let Some(start) = stack.pop() {
+    while let Some((start, start_wgt)) = stack.pop() {
+        // Statistical weight: 1 at birth, changed only by a non-integral
+        // neutron yield.
+        let mut wgt = start_wgt;
         let mut r = start.r;
         let mut u = start.u;
         let mut e = start.e;
@@ -2667,7 +2558,7 @@ fn transport_history_tabulated(
             // Sigma_t *source* above differs, never the RNG draws below.
             // gh:#1386/#1444 (c): OpenMC `create_fission_sites` at every collision.
             let (pc_production, pc_n) =
-                crate::physics::scatter::per_collision_fission_count(&x, k_running, seed);
+                crate::physics::scatter::per_collision_fission_count(&x, wgt, k_running, seed);
             production += pc_production;
             for _ in 0..pc_n {
                 let (e_born, u_born) = crate::physics::scatter::sample_fission_neutron_for_driver(
@@ -2712,11 +2603,11 @@ fn transport_history_tabulated(
                 // (`Nuclide::with_unit_n2n_multiplicity`) leaves both arms'
                 // RNG streams in exact lockstep.
                 if nuc.emits_n2n_secondary() {
-                    stack.push(Site {
+                    stack.push((Site {
                         r,
                         u: sec_u2,
                         e: sec_e2,
-                    });
+                    }, wgt));
                 }
                 e = e2;
                 u = u2;
@@ -2736,58 +2627,43 @@ fn transport_history_tabulated(
                 for _ in 0..2 {
                     let (se, su) = (e2, u2);
                     if nuc.emits_n2n_secondary() {
-                        stack.push(Site { r, u: su, e: se });
+                        stack.push((Site { r, u: su, e: se }, wgt));
                     }
                 }
                 e = e2;
                 u = u2;
-            } else if group == crate::physics::scatter::ReactionGroup::Mt5 {
-                // MT=5, "(n,anything)" -- the lumped high-energy channels, wired
-                // 2026-09-17. Same history as the (n,3n) arm above: MT=5 is
-                // inside MT=1, so before this the collision happened and fell
-                // through to the ELASTIC arm, mis-scattering it and dropping its
-                // extra neutrons. Its multiplicity is a TABULATED y(E), not a
-                // fixed integer, so the count is drawn from it.
-                //
-                // `x.mt5` is exactly 0 below ~5 MeV, so this condition coincides
-                // with the previous boundary for any fission spectrum and the
-                // partition is bit-identical there.
-                let n_emit = nuc.sample_mt5_multiplicity(e, seed);
-                let (e2, u2) = nuc.sample_inelastic_emission(5, e, u, 0.0, seed);
-                // Draw both possible extras unconditionally so the RNG stream
-                // depends on the law and not on the sampled multiplicity, then
-                // emit only as many as were drawn.
-                let extras = [
-                    nuc.sample_inelastic_emission(5, e, u, 0.0, seed),
-                    nuc.sample_inelastic_emission(5, e, u, 0.0, seed),
-                ];
-                // `y(E) = 0` kills the neutron -- see the equivalent arm in
-                // `collide`. Below ~100 keV U-235's MT=5 emits nothing at all.
-                if n_emit == 0 {
+            } else if group == crate::physics::scatter::ReactionGroup::Mt5 || group == crate::physics::scatter::ReactionGroup::Other {
+                // MT=5 and the other neutron-emitting reactions (GitHub #365
+                // audit), as OpenMC's `inelastic_scatter` (`src/physics.cpp:1192-1202`,
+                // gh:#2150): one neutron is sampled, a whole yield adds copies of
+                // it, any other yield multiplies the weight.
+                let (e2, u2, outcome) = if group == crate::physics::scatter::ReactionGroup::Mt5 {
+                    let (e2, u2) = nuc.sample_inelastic_emission(5, e, u, 0.0, seed);
+                    (e2, u2, crate::material::nuclide::YieldOutcome::from_yield(nuc.mt5_yield(e)))
+                } else {
+                    let o = nuc.sample_other_emission_at(
+                        crate::physics::scatter::other_block_cutoff(&x, xi),
+                        e,
+                        u,
+                        seed,
+                    );
+                    (o.e, o.u, o.outcome)
+                };
+                let copies = match outcome {
+                    crate::material::nuclide::YieldOutcome::Copies(n) => n,
+                    crate::material::nuclide::YieldOutcome::Weight(y) => {
+                        wgt *= y;
+                        0
+                    }
+                };
+                if wgt == 0.0 {
                     break;
                 }
-                for (se, su) in extras.iter().take(n_emit.saturating_sub(1).min(2)) {
-                    stack.push(Site { r, u: *su, e: *se });
+                for _ in 0..copies {
+                    stack.push((Site { r, u: u2, e: e2 }, wgt));
                 }
                 e = e2;
                 u = u2;
-            } else if group == crate::physics::scatter::ReactionGroup::Other {
-                // Other neutron-emitting reactions (GitHub #365 audit); see the
-                // equivalent arm in `collide`.
-                let o = nuc.sample_other_emission_at(
-                    crate::physics::scatter::other_block_cutoff(&x, xi),
-                    e,
-                    u,
-                    seed,
-                );
-                if o.n_emit == 0 {
-                    break;
-                }
-                for (se, su) in o.extras.iter().take(o.n_emit.saturating_sub(1).min(3)) {
-                    stack.push(Site { r, u: *su, e: *se });
-                }
-                e = o.e;
-                u = o.u;
             } else {
                 // Kept in lockstep with [`transport_history`] — the two differ
                 // only in where Sigma_t comes from, so the bound-atom
@@ -2919,6 +2795,7 @@ mod tests {
                 1.0,
                 &mut bank,
                 &mut seed,
+                &mut 1.0,
             );
             production += prod;
             if bank.len() > before && !matches!(result, CollisionResult::Dead) {

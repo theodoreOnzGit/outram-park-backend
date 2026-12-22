@@ -263,6 +263,9 @@ fn timed(geom: &Geometry, materials: &[Material], nuclides: &[Nuclide], source: 
         let t = start.elapsed().as_secs_f64();
         let histories = (n[0] * n[1]) as f64;
         println!("TIMING {spec}: {t:.2} s, {:.0} histories/s, k {:.6} +/- {:.6}, last k_gen {:.6?}", histories / t, r.k_mean, r.k_std, r.k_by_generation.last());
+        if std::env::var_os("OPENMC_TIMING_PER_BATCH").is_some() {
+            println!("BATCH {:.5?}", r.k_by_generation);
+        }
     }
     true
 }
@@ -1178,4 +1181,46 @@ fn fhr_triso_banks_match_openmc_batch_by_batch() {
         }
     }
     assert!(bad.is_empty(), "{bad:#?}");
+}
+
+/// **Godiva with a 14 MeV first source** (gh:#2150): the path where a
+/// reaction's yield is not a whole number (MT=5 and the like), which the
+/// 2 MeV cases never reach. OpenMC multiplies the weight
+/// (`src/physics.cpp:1192-1202`).
+///
+/// # Methodology
+///
+/// The Godiva deck, 500 particles, 3 batches. OpenMC through
+/// `openmc_inputs/dump_banks.py` with `BANK_PARITY_SOURCE_EV=14.0e6` and
+/// PETIR's maths; our source sites are replaced by its, batch by batch.
+/// Pass: every site bit-identical.
+///
+/// # Results (2026-12-22, OpenMC 0.16.0 `617d35a`)
+///
+/// Bit-identical. Before the yield fix this port sampled a whole number of
+/// neutrons and drew each one, and parted from OpenMC.
+#[test]
+fn godiva_14mev_banks_match_openmc_batch_by_batch() {
+    let Some(nuclides) = nuclides_or_skip() else {
+        return;
+    };
+    let (geom, materials, mut settings) = godiva(1, 2);
+    settings.n_particles = 500;
+    let source = SourceBox { lower: Position::new(-R_CM, -R_CM, -R_CM), upper: Position::new(R_CM, R_CM, R_CM) };
+    let omc = reference("openmc_banks_godiva_14mev_petir_libm.txt");
+    let pick = |name: &str, batch: usize| -> Vec<BankedSite> {
+        omc.iter().filter(|s| s.bank == name && s.batch == batch).map(|s| s.site).collect()
+    };
+    let mut it = CsgPowerIteration::new(&geom, &materials, &nuclides, source, &settings).with_bank_capture();
+    for b in 1..=3 {
+        let start = if b == 1 { pick("source", 0) } else { pick("next", b - 1) };
+        for (i, s) in start.iter().enumerate() {
+            assert!(it.replace_source_site(i, s.r, s.u, s.e), "batch {b}: site {i} past the source");
+        }
+        if it.step(&geom, &materials, &nuclides).is_none() {
+            panic!("batch {b} did not run");
+        }
+        let m = compare(&format!("fission bank, batch {b}"), it.fission_bank(), &pick("fission", b), true);
+        assert!(m.ids_match && m.ours > 0 && m.ours == m.theirs && m.identical == m.theirs, "batch {b}: {m:?}");
+    }
 }

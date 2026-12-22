@@ -1236,13 +1236,14 @@ pub fn continuum_angular_mode_from_env() -> ContinuumAngularMode {
 // (`tests/collision_kinematics_vs_openmc_code_to_code.rs`).
 // ---------------------------------------------------------------------------
 
-/// OpenMC `create_fission_sites` count for ONE collision of a unit-weight
-/// neutron (sphere drivers): returns `(expected production nu_sigma_f/sigma_t, n)`
-/// with `nu_t = nu_sigma_f / (keff * sigma_t)`, `n = int(nu_t)` plus one when
+/// OpenMC `create_fission_sites` count for ONE collision of a neutron of
+/// weight `wgt` (sphere and delta drivers): returns `(expected production wgt nu_sigma_f/sigma_t, n)`
+/// with `nu_t = wgt nu_sigma_f / (keff * sigma_t)`, `n = int(nu_t)` plus one when
 /// `prn <= nu_t - n` (`src/physics.cpp:181-189`). Returns `(0.0, 0)` and draws
 /// nothing when the nuclide has no fission. The caller banks `n` sites at the collision point.
 pub fn per_collision_fission_count(
     x: &crate::material::nuclide::MicroXS,
+    wgt: f64,
     keff: f64,
     seed: &mut u64,
 ) -> (f64, usize) {
@@ -1251,12 +1252,12 @@ pub fn per_collision_fission_count(
         return (0.0, 0);
     }
     let k = if keff.is_finite() && keff > 0.0 { keff } else { 1.0 };
-    let nu_t = x.nu_fission / (k * x.total);
+    let nu_t = wgt * x.nu_fission / (k * x.total);
     let mut n = nu_t as usize;
     if prn(seed) <= nu_t - n as f64 {
         n += 1;
     }
-    (x.nu_fission / x.total, n)
+    (wgt * x.nu_fission / x.total, n)
 }
 
 /// One fission neutron `(E', direction)` for the sphere drivers, in the order

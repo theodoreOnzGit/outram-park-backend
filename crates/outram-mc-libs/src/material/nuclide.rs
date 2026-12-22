@@ -3274,9 +3274,9 @@ impl Nuclide {
     /// reaction walk ([`crate::physics::scatter::other_block_cutoff`]); no
     /// draw picks the channel. The extras are copies of the primary.
     ///
-    /// A non-integral yield is still sampled as `floor(y) + [xi < frac]`;
-    /// upstream multiplies the weight instead, so those reactions are not bit
-    /// identical.
+    /// ~~A non-integral yield is sampled as `floor(y) + [xi < frac]`.~~
+    /// **CHANGED 2026-12-22 (gh:#2150):** it multiplies the weight, as upstream
+    /// does ([`YieldOutcome`]).
     pub fn sample_other_emission_at(
         &self,
         within: f64,
@@ -3285,7 +3285,7 @@ impl Nuclide {
         seed: &mut u64,
     ) -> OtherEmission {
         let XsSource::Pointwise { recon, grid, .. } = &self.xs else {
-            return OtherEmission { e, u, extras: [(e, u); 3], n_emit: 1, mt: 0 };
+            return OtherEmission { e, u, outcome: YieldOutcome::Copies(0), mt: 0 };
         };
         let j = self.locate_on(grid, e);
         let mut acc = 0.0;
@@ -3308,13 +3308,7 @@ impl Nuclide {
                 _ => 1.0,
             },
         };
-        let w = y.floor();
-        let n_emit = if y == w {
-            w as usize
-        } else {
-            w as usize + usize::from(prn(seed) < y - w)
-        };
-        OtherEmission { e: e1, u: u1, extras: [(e1, u1); 3], n_emit: n_emit.min(4), mt: ch.mt }
+        OtherEmission { e: e1, u: u1, outcome: YieldOutcome::from_yield(y), mt: ch.mt }
     }
 
     fn emit_other(
@@ -3428,25 +3422,6 @@ impl Nuclide {
             None => 1.0,
         }
     }
-
-    /// Sample an **integer** MT=5 multiplicity at `e` \[eV\] from the tabulated
-    /// average, by splitting the fractional part stochastically:
-    /// `n = floor(y) + [xi < y - floor(y)]`.
-    ///
-    /// This is how a non-integer average multiplicity has to be realised in an
-    /// analogue Monte Carlo — the expectation is `y(E)` exactly, which is the
-    /// property that matters for the neutron balance. The result is **clamped to
-    /// 3** because [`crate::physics::keff::CollisionResult`] carries at most two
-    /// secondaries alongside the primary; U-235's `y` stays near 1 across the
-    /// evaluated range, so the clamp is not reached on any case here, and it
-    /// would under-produce rather than over-produce if it were.
-    pub fn sample_mt5_multiplicity(&self, e: f64, seed: &mut u64) -> usize {
-        let y = self.mt5_yield(e);
-        let whole = y.floor();
-        let n = whole as usize + usize::from(prn(seed) < (y - whole));
-        n.min(3)
-    }
-
     /// Whether the evaluation supplies a real emission law for `mt`, in either
     /// representation — i.e. whether
     /// [`sample_inelastic_emission`](Self::sample_inelastic_emission) will draw
@@ -6083,6 +6058,29 @@ struct OtherChannel {
     law: OtherLaw,
 }
 
+/// What a reaction's neutron yield `y(E)` does to the particle, as OpenMC's
+/// `inelastic_scatter` does it (`src/physics.cpp:1192-1202`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum YieldOutcome {
+    /// A whole yield `y > 0`: the particle goes on and `y - 1` copies of it
+    /// (same energy and direction) join it.
+    Copies(usize),
+    /// Any other yield: no copies; the particle's weight is multiplied by `y`
+    /// (zero ends the history).
+    Weight(f64),
+}
+
+impl YieldOutcome {
+    /// Upstream's test: `floor(y) == y && y > 0`.
+    pub fn from_yield(y: f64) -> Self {
+        if y.floor() == y && y > 0.0 {
+            YieldOutcome::Copies(y.round() as usize - 1)
+        } else {
+            YieldOutcome::Weight(y)
+        }
+    }
+}
+
 /// What an "other"-channel collision produced: the primary's new state, up to
 /// three extra neutrons (drawn unconditionally, so the RNG stream does not
 /// depend on the multiplicity), and how many neutrons in all (`0` kills the
@@ -6093,10 +6091,8 @@ pub struct OtherEmission {
     pub e: f64,
     /// The primary's outgoing direction.
     pub u: crate::geometry::position::Direction,
-    /// Extra neutrons, `(E [eV], direction)`; `n_emit - 1` of them are live.
-    pub extras: [(f64, crate::geometry::position::Direction); 3],
-    /// Neutrons emitted in all (the multiplicity drawn for this collision).
-    pub n_emit: usize,
+    /// Copies or a weight factor, from the yield.
+    pub outcome: YieldOutcome,
     /// The reaction's MT.
     pub mt: i32,
 }

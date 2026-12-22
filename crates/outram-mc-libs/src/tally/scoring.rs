@@ -1015,6 +1015,7 @@ pub fn score_scatter_matrix_full(
     let n_scores = tally.scores.len();
     let value_of = |score: &ScoreType| match (score, emission) {
         (ScoreType::NuScatter, _) => weight,
+        (_, ScatterEmission::YieldExtra) => 0.0,
         _ if !matrix => 0.0,
         (ScoreType::ScatterN | ScoreType::Events, _) => weight,
         (ScoreType::Scatter, ScatterEmission::Primary) => weight,
@@ -1062,6 +1063,10 @@ pub enum ScatterEmission {
     Primary,
     /// An extra neutron emitted by the same collision.
     Secondary,
+    /// The rest of a non-integral yield's neutrons, `w (y - 1)`: they count
+    /// for nu-scatter only (OpenMC scores `scatter` with the weight before
+    /// the collision and `nu-scatter` with the weight after it).
+    YieldExtra,
 }
 
 /// Close a batch (generation): flush every per-batch accumulator into the tally's

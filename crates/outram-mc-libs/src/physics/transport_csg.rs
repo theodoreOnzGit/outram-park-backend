@@ -81,7 +81,7 @@ use crate::geometry::geometry::{Crossing, Geometry, GeometryPath};
 use crate::geometry::position::{stream, Direction, Position};
 use crate::material::material::Material;
 use crate::material::nuclide::library_energy_max_ev;
-use crate::material::nuclide::{Inelastic, Nuclide};
+use crate::material::nuclide::{Inelastic, Nuclide, YieldOutcome};
 use crate::physics::compute::{ComputeType, ThreadCount};
 use crate::physics::keff::{KeffResult, KeffSettings};
 use crate::geometry::distribcell::DistribcellOffsets;
@@ -3428,115 +3428,72 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     }
                     e = e2;
                     u = u2;
-                } else if group == Rg::Mt5 {
-                    // MT=5, "(n,anything)" -- the lumped high-energy channels,
-                    // wired 2026-09-17. Same history as the (n,3n) arm above:
-                    // inside MT=1, so before this the collision fell through to
-                    // the ELASTIC arm, mis-scattering it and dropping its extra
-                    // neutrons. Its multiplicity is a TABULATED y(E), not a
-                    // fixed integer.
-                    //
-                    // `x.mt5` is exactly 0 below ~5 MeV, so this coincides with
-                    // the previous boundary for any fission spectrum.
-                    let n_emit = nuc.sample_mt5_multiplicity(e, seed);
-                    let (e2, u2) = nuc.sample_inelastic_emission(5, e, u, 0.0, seed);
-                    // Both possible extras drawn unconditionally, so the RNG
-                    // stream depends on the law rather than on the sampled
-                    // multiplicity.
-                    let extras = [
-                        nuc.sample_inelastic_emission(5, e, u, 0.0, seed),
-                        nuc.sample_inelastic_emission(5, e, u, 0.0, seed),
-                    ];
-                    // `y(E) = 0` kills the neutron: U-235's MT=5 emits nothing
-                    // below ~100 keV, and even at 20 MeV `y = 0.47`. Scattering
-                    // it instead would create neutrons the evaluation says do
-                    // not exist.
-                    if n_emit == 0 {
-                        break;
-                    }
-                    for (se, su) in extras.iter().take(n_emit.saturating_sub(1).min(2)) {
+                } else if group == Rg::Mt5 || group == Rg::Other {
+                    // MT=5 "(n,anything)" and the other neutron-emitting
+                    // reactions (GitHub #365 audit), as OpenMC's
+                    // `inelastic_scatter`: one neutron is sampled, a whole
+                    // yield adds copies of it, any other yield multiplies the
+                    // weight (`src/physics.cpp:1192-1202`, gh:#2150).
+                    let (e2, u2, outcome) = if group == Rg::Mt5 {
+                        let (e2, u2) = nuc.sample_inelastic_emission(5, e, u, 0.0, seed);
+                        (e2, u2, YieldOutcome::from_yield(nuc.mt5_yield(e)))
+                    } else {
+                        let o = nuc.sample_other_emission_at(
+                            crate::physics::scatter::other_block_cutoff(&x, xi),
+                            e,
+                            u,
+                            seed,
+                        );
+                        ct_mt = o.mt;
+                        (o.e, o.u, o.outcome)
+                    };
+                    // The yield's weight before and after, and the neutrons
+                    // beyond the primary that nu-scatter counts.
+                    let w_in = w;
+                    let (copies, extra_nu) = match outcome {
+                        YieldOutcome::Copies(n) => (n, None),
+                        YieldOutcome::Weight(y) => {
+                            w *= y;
+                            (0, Some(w_in * (y - 1.0)))
+                        }
+                    };
+                    let mu2 = u.u * u2.u + u.v * u2.v + u.w * u2.w;
+                    for _ in 0..copies {
                         stack.push((
-                            Site {
-                                r,
-                                u: *su,
-                                e: *se,
-                                delayed_group: my_group,
-                                parent_lifetime_s: 0.0,
-                                wgt: 1.0,
-                            },
+                            Site { r, u: u2, e: e2, delayed_group: my_group, parent_lifetime_s: 0.0, wgt: 1.0 },
                             w,
                             None,
                             ww_state,
                             time_s,
                         ));
                         if let Some(t) = tally {
-                            score_scatter_matrix_full(batch, t, cell_idx, m, leaf.universe, e, *se, r, w, ScatterEmission::Secondary, u.u * (*su).u + u.v * (*su).v + u.w * (*su).w, &hist);
+                            score_scatter_matrix_full(batch, t, cell_idx, m, leaf.universe, e, e2, r, w, ScatterEmission::Secondary, mu2, &hist);
                         }
                         if let Some(x) = extra.as_deref_mut() {
                             x.each_tally(|t, batch| {
-                            score_scatter_matrix_full(batch, t, cell_idx, m, leaf.universe, e, *se, r, w, ScatterEmission::Secondary, u.u * (*su).u + u.v * (*su).v + u.w * (*su).w, &hist);
-                        });
+                                score_scatter_matrix_full(batch, t, cell_idx, m, leaf.universe, e, e2, r, w, ScatterEmission::Secondary, mu2, &hist);
+                            });
                         }
                     }
                     if let Some(t) = tally {
-                        score_scatter_matrix_full(batch, t, cell_idx, m, leaf.universe, e, e2, r, w, ScatterEmission::Primary, u.u * u2.u + u.v * u2.v + u.w * u2.w, &hist);
+                        score_scatter_matrix_full(batch, t, cell_idx, m, leaf.universe, e, e2, r, w_in, ScatterEmission::Primary, mu2, &hist);
+                        if let Some(wx) = extra_nu {
+                            score_scatter_matrix_full(batch, t, cell_idx, m, leaf.universe, e, e2, r, wx, ScatterEmission::YieldExtra, mu2, &hist);
+                        }
                     }
                     if let Some(x) = extra.as_deref_mut() {
                         x.each_tally(|t, batch| {
-                        score_scatter_matrix_full(batch, t, cell_idx, m, leaf.universe, e, e2, r, w, ScatterEmission::Primary, u.u * u2.u + u.v * u2.v + u.w * u2.w, &hist);
-                    });
+                            score_scatter_matrix_full(batch, t, cell_idx, m, leaf.universe, e, e2, r, w_in, ScatterEmission::Primary, mu2, &hist);
+                            if let Some(wx) = extra_nu {
+                                score_scatter_matrix_full(batch, t, cell_idx, m, leaf.universe, e, e2, r, wx, ScatterEmission::YieldExtra, mu2, &hist);
+                            }
+                        });
                     }
                     e = e2;
                     u = u2;
-                } else if group == Rg::Other {
-                    // The other neutron-emitting reactions -- (n,n alpha),
-                    // (n,np), (n,4n), ... (GitHub #365 audit). Inside MT=1, so
-                    // before this they fell through to ELASTIC and lost their
-                    // extra neutrons. Kept in lockstep with the MT=5 arm above.
-                    let o = nuc.sample_other_emission_at(
-                    crate::physics::scatter::other_block_cutoff(&x, xi),
-                    e,
-                    u,
-                    seed,
-                );
-                    ct_mt = o.mt;
-                    if o.n_emit == 0 {
-                        break;
+                    if w == 0.0 {
+                        break; // a zero yield ends the history
                     }
-                    for (se, su) in o.extras.iter().take(o.n_emit.saturating_sub(1).min(3)) {
-                        stack.push((
-                            Site {
-                                r,
-                                u: *su,
-                                e: *se,
-                                delayed_group: my_group,
-                                parent_lifetime_s: 0.0,
-                                wgt: 1.0,
-                            },
-                            w,
-                            None,
-                            ww_state,
-                            time_s,
-                        ));
-                        if let Some(t) = tally {
-                            score_scatter_matrix_full(batch, t, cell_idx, m, leaf.universe, e, *se, r, w, ScatterEmission::Secondary, u.u * (*su).u + u.v * (*su).v + u.w * (*su).w, &hist);
-                        }
-                        if let Some(x) = extra.as_deref_mut() {
-                            x.each_tally(|t, batch| {
-                            score_scatter_matrix_full(batch, t, cell_idx, m, leaf.universe, e, *se, r, w, ScatterEmission::Secondary, u.u * (*su).u + u.v * (*su).v + u.w * (*su).w, &hist);
-                        });
-                        }
-                    }
-                    if let Some(t) = tally {
-                        score_scatter_matrix_full(batch, t, cell_idx, m, leaf.universe, e, o.e, r, w, ScatterEmission::Primary, u.u * o.u.u + u.v * o.u.v + u.w * o.u.w, &hist);
-                    }
-                    if let Some(x) = extra.as_deref_mut() {
-                        x.each_tally(|t, batch| {
-                        score_scatter_matrix_full(batch, t, cell_idx, m, leaf.universe, e, o.e, r, w, ScatterEmission::Primary, u.u * o.u.u + u.v * o.u.v + u.w * o.u.w, &hist);
-                    });
-                    }
-                    e = o.e;
-                    u = o.u;
                 } else {
                     // Scattering. Below its cutoff a moderator nuclide carrying an
                     // S(α,β) table thermalizes via the bound-atom law (lab-frame

@@ -51,7 +51,7 @@ settings.survival_biasing = False
 settings.source = openmc.IndependentSource(
     space=openmc.stats.Box([-R, -R, -R], [R, R, R]),
     angle=openmc.stats.Isotropic(),
-    energy=openmc.stats.Discrete([2.0e6], [1.0]),
+    energy=openmc.stats.Discrete([float(os.environ.get("BANK_PARITY_SOURCE_EV", "2.0e6"))], [1.0]),
     constraints={"fissionable": True},
 )
 settings.output = {"summary": False, "tallies": False}
