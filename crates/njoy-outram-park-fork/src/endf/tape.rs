@@ -448,6 +448,16 @@ impl Tape {
         }
     }
 
+    /// Drop every section of file `mf` from the tape.
+    pub(crate) fn remove_file(&mut self, mf: i32) {
+        self.sections.retain(|s| s.key.mf != mf);
+        self.raw_mf32.retain(|k, _| k.mf != mf);
+        self.index.clear();
+        for (i, s) in self.sections.iter().enumerate() {
+            self.index.entry(s.key).or_insert(i);
+        }
+    }
+
     /// Set the raw text (columns 1-66, one entry per row) of a section whose
     /// lines the six-float rows cannot carry: MF=1/MT=451's description, for a
     /// PENDF a deck driver builds (gh:#1369, `deck::pendf`).
