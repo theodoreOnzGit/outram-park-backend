@@ -72,8 +72,8 @@ const CTRL_HEADER_WORDS: usize = 4;
 /// The event-path twin of [`crate::physics::scatter::FissionBanking`], with the
 /// `keff` the per-collision count needs.
 /// [`EventFissionBanking::from_env`] follows the CPU default and its legacy switch
-/// `OUTRAM_MC_LEGACY_FISSION_BANKING` (via
-/// [`crate::physics::scatter::fission_banking_from_env`]).
+/// The CPU drivers bank per collision; `AtFission` remains for the GPU
+/// kernel entry points that take no `k`.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum EventFissionBanking {
     /// Bank only when the sampled reaction is fission (the earlier behaviour).
@@ -87,14 +87,11 @@ pub enum EventFissionBanking {
 }
 
 impl EventFissionBanking {
-    /// The mode the CPU default selects (`keff` guarded to 1 when not finite and
+    /// The CPU drivers' mode (`keff` guarded to 1 when not finite and
     /// positive, as [`crate::physics::scatter::per_collision_fission_count`]).
-    pub fn from_env(keff: f64) -> Self {
-        match crate::physics::scatter::fission_banking_from_env() {
-            crate::physics::scatter::FissionBanking::AtFission => Self::AtFission,
-            crate::physics::scatter::FissionBanking::PerCollision => Self::PerCollision {
-                keff: if keff.is_finite() && keff > 0.0 { keff as f32 } else { 1.0 },
-            },
+    pub fn per_collision(keff: f64) -> Self {
+        Self::PerCollision {
+            keff: if keff.is_finite() && keff > 0.0 { keff as f32 } else { 1.0 },
         }
     }
 

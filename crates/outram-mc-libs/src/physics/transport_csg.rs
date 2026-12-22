@@ -83,7 +83,6 @@ use crate::material::material::Material;
 use crate::material::nuclide::library_energy_max_ev;
 use crate::material::nuclide::{Inelastic, Nuclide};
 use crate::physics::compute::{ComputeType, ThreadCount};
-use crate::physics::fission::sample_num_neutrons;
 use crate::physics::keff::{KeffResult, KeffSettings};
 use crate::geometry::distribcell::DistribcellOffsets;
 use crate::geometry::surface::BoundaryType;
@@ -94,7 +93,6 @@ use crate::physics::weight_windows::{apply as apply_window, WindowOutcome, Windo
 use crate::physics::variance_reduction::{
     russian_roulette, survival_bias_absorption, VarianceReduction,
 };
-use crate::rng::distributions::isotropic_direction;
 use crate::rng::lcg::{future_seed, prn};
 use crate::rng::openmc_seeding::{comb_resample_openmc, OpenMcRunLayout};
 use crate::tally::history_events::{score_crossing, score_mesh_surface_segment, EventHistory};
@@ -2471,23 +2469,6 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
     // score already uses, so the two cannot disagree with each other.
     // Set from each popped particle's birth time before it is read.
     let mut time_s: f64;
-    // **Sampled on a SEPARATE stream, by jump-ahead**
-    // (gh:#262). Drawing the precursor group from the
-    // main stream would consume two variates per
-    // fission neutron and shift every downstream draw,
-    // moving EVERY recorded eigenvalue in this crate
-    // for no physical reason. `future_seed` gives a
-    // disjoint sub-stream -- the same mechanism a
-    // weight-window split child uses, and the same
-    // `op-rbo` lesson: a quoted sigma only means
-    // something if the streams behind it are
-    // independent.
-    //
-    // The sub-stream is derived ONCE per fission and
-    // advanced by each draw, so the `n` neutrons of one
-    // fission get independent groups rather than `n`
-    // copies of the same one.
-    let mut delayed_seed = crate::rng::lcg::future_seed(DELAYED_STRIDE, *seed);
     // **The URR probability-table stream** (GitHub #407), OpenMC's
     // `STREAM_URR_PTABLE`: one per history, separate from the transport
     // stream, so a band draw never shifts it. A nuclide's band at the current
@@ -2509,11 +2490,6 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
     let mut neg_worst = 0.0_f64;
     let mut neg_from_lattice: u64 = 0;
     let mut neg_from_surface: u64 = 0;
-    /// Jump-ahead distance for the delayed-group sub-stream. A different
-    /// multiple of the per-particle stride from `SPLIT_STRIDE`, so a split
-    /// child's stream and the delayed-group stream of the same history cannot
-    /// land on each other.
-    const DELAYED_STRIDE: u64 = 3 * crate::rng::lcg::DEFAULT_STRIDE;
     /// Jump-ahead distance for the URR stream, another multiple of the
     /// per-particle stride, disjoint from the two above.
     const URR_STRIDE: u64 = 5 * crate::rng::lcg::DEFAULT_STRIDE;
@@ -3177,9 +3153,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                 // gh:#1386/#1444 (c): OpenMC `create_fission_sites` at EVERY collision with
                 // a fissionable nuclide (src/physics.cpp:120-123), before the reaction draw.
                 // Survival biasing always banks this way; analog does by default.
-                let per_collision_banking = crate::physics::scatter::fission_banking_from_env()
-                    == crate::physics::scatter::FissionBanking::PerCollision;
-                if (vr.survival_biasing || per_collision_banking) && x.nu_fission > 0.0 && x.total > 0.0 {
+                if x.nu_fission > 0.0 && x.total > 0.0 {
                     // OpenMC `sample_fission()` runs before `create_fission_sites`:
                     // single-MT nuclides draw nothing; partial-fission nuclides
                     // (e.g. U234 MT=19/20/21/38) draw once to pick the reaction.
@@ -3204,23 +3178,14 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                         n += 1;
                     }
                     for _ in 0..n {
-                        let fission_legacy = crate::physics::scatter::fission_neutron_order_from_env()
-                            == crate::physics::scatter::FissionNeutronOrder::Legacy;
-                        // OpenMC `sample_fission_neutron` order (gh:#1386/#1444 d), or the legacy
-                        // direction-then-energy order.
-                        let (g_born, e_born, u_born) = if fission_legacy {
-                            let (dx, dy, dz) = isotropic_direction(seed);
-                            let e_born = nuc.sample_fission_energy_below(e, e_cap_fission, seed);
-                            (None, e_born, Direction::new(dx, dy, dz))
-                        } else {
+                        let (g_born, e_born, u_born) =
                             nuc.sample_fission_neutron_openmc_partial(
                                 e,
                                 e_cap_fission,
                                 u,
                                 partial_idx,
                                 seed,
-                            )
-                        };
+                            );
                         if let Some(t) = tally {
                             score_fission_birth_hist(batch, t, cell_idx, m, leaf.universe, e, e_born, r, w, &hist);
                         }
@@ -3233,15 +3198,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                             r,
                             u: u_born,
                             e: e_born,
-                            delayed_group: if !fission_legacy {
-                                g_born
-                            } else if urr_start.is_some() {
-                                // OpenMC seeding: STREAM_TRACKING, as OpenMC's
-                                // `sample_fission_neutron` (`seed = p.current_seed()`)
-                                nuc.sample_delayed_group(e, seed)
-                            } else {
-                                nuc.sample_delayed_group(e, &mut delayed_seed)
-                            },
+                            delayed_group: g_born,
                             parent_lifetime_s: time_s,
                             wgt: 1.0 / ufs_w,
                         });
@@ -3298,18 +3255,14 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                 } else {
                     // OpenMC's two-draw order: absorption check, then
                     // `scatter()`'s own `prn * (total - absorption)`.
-                    crate::physics::scatter::scatter_ladder_xi(
-                        nuc.scatter_kernels(),
-                        prn(seed) * x.total,
+                    crate::physics::scatter::scatter_ladder_xi(prn(seed) * x.total,
                         x.absorption,
                         x.total,
                         seed,
                     )
                 };
 
-                let group = crate::physics::scatter::classify_reaction(
-                    crate::physics::scatter::reaction_order_from_env(),
-                    &x,
+                let group = crate::physics::scatter::classify_reaction(&x,
                     xi,
                 );
                 use crate::physics::scatter::ReactionGroup as Rg;
@@ -3324,61 +3277,6 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     }
                 }
                 if group == Rg::Fission {
-                    let nu_bar = if x.fission > 0.0 {
-                        x.nu_fission / x.fission
-                    } else {
-                        0.0
-                    };
-                    // Weighted, as OpenMC's `create_fission_sites`
-                    // (`nu_t = wgt / keff * ...`, `src/physics.cpp:180`),
-                    // GitHub #461. Analog `w` is exactly 1.0, so this is
-                    // bit-identical there; under weight windows the split and
-                    // rouletted particles used to bank as if at weight 1.
-                    let ufs_w = ufs_weight(vr, r);
-                    let n = if per_collision_banking {
-                        0 // already banked above, as OpenMC's create_fission_sites
-                    } else {
-                        production += w * nu_bar;
-                        sample_num_neutrons(w * nu_bar * ufs_w, k_running, seed)
-                    };
-                    for _ in 0..n {
-                        let fission_legacy = crate::physics::scatter::fission_neutron_order_from_env()
-                            == crate::physics::scatter::FissionNeutronOrder::Legacy;
-                        // OpenMC `sample_fission_neutron` order (gh:#1386/#1444 d), or the legacy
-                        // direction-then-energy order.
-                        let (g_born, e_born, u_born) = if fission_legacy {
-                            let (dx, dy, dz) = isotropic_direction(seed);
-                            let e_born = nuc.sample_fission_energy_below(e, e_cap_fission, seed);
-                            (None, e_born, Direction::new(dx, dy, dz))
-                        } else {
-                            nuc.sample_fission_neutron_openmc(e, e_cap_fission, u, seed)
-                        };
-                        // Fission-spectrum estimator: chi is MEASURED from the
-                        // energies neutrons are actually born with, rather than
-                        // assumed from an analytic Watt form.
-                        if let Some(t) = tally {
-                            score_fission_birth_hist(batch, t, cell_idx, m, leaf.universe, e, e_born, r, w, &hist);
-                        }
-                        if let Some(x) = extra.as_deref_mut() {
-                            x.each_tally(|t, batch| {
-                            score_fission_birth_hist(batch, t, cell_idx, m, leaf.universe, e, e_born, r, w, &hist);
-                        });
-                        }
-                        next_bank.push(Site {
-                            r,
-                            u: u_born,
-                            e: e_born,
-                            delayed_group: if !fission_legacy {
-                                g_born
-                            } else if urr_start.is_some() {
-                                nuc.sample_delayed_group(e, seed)
-                            } else {
-                                nuc.sample_delayed_group(e, &mut delayed_seed)
-                            },
-                            parent_lifetime_s: time_s,
-                            wgt: 1.0 / ufs_w,
-                        });
-                    }
                     ends.record_fission_end(e);
                     record_track_state(&mut tracks, observe, r, u, e, time_s, w, TrackEvent::Fission, cell_idx, Some(m));
                     if ct_on {
@@ -3401,7 +3299,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     }
                     break 'history; // capture
                 } else if let Rg::Inelastic(level_cutoff) = group {
-                    let (e2, u2) = match nuc.sample_inelastic_at(e, level_cutoff, seed) {
+                    let (e2, u2) = match nuc.sample_inelastic_at(e, Some(level_cutoff), seed) {
                         // Discrete level: the CM angular law is the level's own ENDF
                         // MF=4 (op-tm9f). Isotropic-CM only when the evaluation
                         // carries none for this level -- sampling every inelastic
@@ -3433,7 +3331,6 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     // (n,2n): the MT=16 Q is not carried here, so the cap stays at the
                     // elastic CM energy as before. Sharing the available energy between
                     // the two emitted neutrons is a separate gap (GitHub #192).
-                    let has16 = nuc.has_evaluated_emission(16);
                     let (e2, u2) = nuc.sample_inelastic_emission(16, e, u, 0.0, seed);
                     // CHANGED 2026-12-20 (gh:#2150): only with OUTRAM_MC_INDEPENDENT_NXN=1; by
                     // default the copy of the primary, as OpenMC (`src/physics.cpp:1195`).
@@ -3446,11 +3343,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     // second open item.
                     // ~~Always independent~~ until 2026-12-20: OpenMC copies the
                     // primary (`src/physics.cpp:1195`); independent only by opt-in.
-                    let (sec_e2, sec_u2) = if has16 && crate::physics::scatter::nxn_secondaries_independent_from_env() {
-                        nuc.sample_inelastic_emission(16, e, u, 0.0, seed)
-                    } else {
-                        (e2, u2)
-                    };
+                    let (sec_e2, sec_u2) = (e2, u2);
                     // The secondary is drawn above unconditionally and only its
                     // EMISSION is gated, so the yield-2 ablation
                     // (`Nuclide::with_unit_n2n_multiplicity`) leaves both arms'
@@ -3504,18 +3397,13 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     // coincides with the old `else` boundary and the partition is
                     // bit-identical to before -- which is why adding it does not move any
                     // reactor-spectrum result.
-                    let has17 = nuc.has_evaluated_emission(17);
                     let (e2, u2) = nuc.sample_inelastic_emission(17, e, u, 0.0, seed);
                     // CHANGED 2026-12-20 (gh:#2150): opt-in only (OUTRAM_MC_INDEPENDENT_NXN=1).
                     // Two independent draws from the same evaluated law, for the same
                     // reason the (n,2n) pair is drawn independently: ENDF MF=6 tabulates
                     // `f0` per emitted neutron.
                     for _ in 0..2 {
-                        let (se, su) = if has17 && crate::physics::scatter::nxn_secondaries_independent_from_env() {
-                            nuc.sample_inelastic_emission(17, e, u, 0.0, seed)
-                        } else {
-                            (e2, u2)
-                        };
+                        let (se, su) = (e2, u2);
                         if nuc.emits_n2n_secondary() {
                             stack.push((
                                 Site {
@@ -3617,7 +3505,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     // before this they fell through to ELASTIC and lost their
                     // extra neutrons. Kept in lockstep with the MT=5 arm above.
                     let o = nuc.sample_other_emission_at(
-                    crate::physics::scatter::other_block_cutoff(crate::physics::scatter::reaction_order_from_env(), &x, xi),
+                    crate::physics::scatter::other_block_cutoff(&x, xi),
                     e,
                     u,
                     seed,

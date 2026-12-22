@@ -74,7 +74,6 @@ use crate::physics::track_output::{TrackEvent, TrackState};
 use crate::physics::tracking_trace::{no_trace, TraceEvent};
 use crate::physics::delta_tracking::Majorant;
 use crate::physics::compute::{ComputeType, ThreadCount};
-use crate::physics::fission::sample_num_neutrons;
 use crate::physics::keff::{KeffResult, KeffSettings};
 use crate::physics::scatter::continuum_inelastic_scatter_evaluated;
 use crate::rng::distributions::{isotropic_direction, watt};
@@ -1317,49 +1316,22 @@ where
                 );
                 next_bank.push(Site { r, u: u_born, e: e_born });
             }
-            let xi = crate::physics::scatter::scatter_ladder_xi(
-                nuc.scatter_kernels(),
-                prn(seed) * x.total,
+            let xi = crate::physics::scatter::scatter_ladder_xi(prn(seed) * x.total,
                 x.absorption,
                 x.total,
                 seed,
             );
-            let group = crate::physics::scatter::classify_reaction(
-                crate::physics::scatter::reaction_order_from_env(),
-                &x,
+            let group = crate::physics::scatter::classify_reaction(&x,
                 xi,
             );
             if group == crate::physics::scatter::ReactionGroup::Fission {
-                let nu_bar = if x.fission > 0.0 {
-                    x.nu_fission / x.fission
-                } else {
-                    0.0
-                };
-                let per_collision = crate::physics::scatter::fission_banking_from_env()
-                    == crate::physics::scatter::FissionBanking::PerCollision;
-                let n = if per_collision {
-                    0 // banked before the reaction draw, as OpenMC
-                } else {
-                    production += nu_bar;
-                    sample_num_neutrons(nu_bar, k_running, seed)
-                };
-                for _ in 0..n {
-                    let (e_born, u_born) = crate::physics::scatter::sample_fission_neutron_for_driver(
-                    nuc, e, e_cap_fission, u, seed,
-                );
-                    next_bank.push(Site {
-                        r,
-                        u: u_born,
-                        e: e_born,
-                    });
-                }
                 record_outcome(observe, r, u, e, TrackEvent::Fission, Some(m));
                 break 'history; // fission absorbs the incident neutron
             } else if group == crate::physics::scatter::ReactionGroup::Capture {
                 record_outcome(observe, r, u, e, TrackEvent::Absorption, Some(m));
                 break 'history; // radiative capture
             } else if let crate::physics::scatter::ReactionGroup::Inelastic(level_cutoff) = group {
-                let (e2, u2) = match nuc.sample_inelastic_at(e, level_cutoff, seed) {
+                let (e2, u2) = match nuc.sample_inelastic_at(e, Some(level_cutoff), seed) {
                     // Discrete level: the CM angular law is the level's own ENDF
                     // MF=4 (op-tm9f). Isotropic-CM only when the evaluation
                     // carries none for this level -- sampling every inelastic
@@ -1460,7 +1432,7 @@ where
             } else if group == crate::physics::scatter::ReactionGroup::Other {
                 // The other neutron-emitting reactions (GitHub #365 audit).
                 let o = nuc.sample_other_emission_at(
-                    crate::physics::scatter::other_block_cutoff(crate::physics::scatter::reaction_order_from_env(), &x, xi),
+                    crate::physics::scatter::other_block_cutoff(&x, xi),
                     e,
                     u,
                     seed,

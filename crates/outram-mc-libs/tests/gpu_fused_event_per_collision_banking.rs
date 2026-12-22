@@ -1,6 +1,6 @@
 //! gh:#1444 (e): the fused-event WGSL kernel (`gpu/shaders/batched_event.wgsl`)
 //! and its CPU mirror bank fission sites PER COLLISION, as the CPU default does
-//! (OpenMC `create_fission_sites`; legacy `OUTRAM_MC_LEGACY_FISSION_BANKING`).
+//! (OpenMC `create_fission_sites`).
 //!
 //! # Methodology
 //! Godiva (bare HEU sphere, R = 8.7407 cm, LOW-tier `from_core` U-234/235/238,

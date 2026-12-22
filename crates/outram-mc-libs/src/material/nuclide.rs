@@ -210,36 +210,6 @@ impl SectionIndex {
     }
 }
 
-/// **The pre-2026-11-14 cross-section details**, selected with
-/// `OUTRAM_MC_LEGACY_XS_DETAILS=1` (cached on first use, like
-/// `OUTRAM_MC_LEGACY_SCATTER_KERNELS`). GitHub #463 items 5, 6, 7 and 11, each
-/// now OpenMC's rule by default and kept callable so a paired run can price it:
-///
-/// - 5: `nu_fission` tabulated as `nu(E_i) sigma_f(E_i)` and interpolated
-///   (`nuclide.cpp:438-445`, `:760-761`), not `sigma_f(E) nu(E)` at the exact
-///   energy (the URR branch keeps the exact product, as upstream, `:994`);
-/// - 6: outside the energy grid the cross section extrapolates with `f < 0` or
-///   `f > 1` (`nuclide.cpp:718-744`), not clamped to the end point;
-/// - 7: S(a,b) is dropped only for `E > energy_max` (`material.cpp:866`), not at
-///   `E >= cutoff`;
-/// - 11: with S(a,b) the total is `total + thermal - sab_frac * elastic`
-///   (`nuclide.cpp:857`, `sab_frac = 1` here), not rebuilt as
-///   `absorption + inelastic + n2n + thermal`.
-pub(crate) fn legacy_xs_details() -> bool {
-    use core::sync::atomic::{AtomicU8, Ordering};
-    static FLAG: AtomicU8 = AtomicU8::new(u8::MAX);
-    let cached = FLAG.load(Ordering::Relaxed);
-    if cached != u8::MAX {
-        return cached == 1;
-    }
-    let on = match crate::env::var("OUTRAM_MC_LEGACY_XS_DETAILS") {
-        Ok(v) => !v.is_empty() && v != "0",
-        Err(_) => false,
-    };
-    FLAG.store(on as u8, Ordering::Relaxed);
-    on
-}
-
 use crate::material::log_grid::{eval_section_located, UnionGrid};
 
 /// [`eval_section_x`] at a position found once by [`UnionGrid::locate`]
@@ -264,9 +234,6 @@ fn eval_loc(recon: &ReconrResult, grid: &UnionGrid, idx: Option<usize>, e: f64, 
 /// clamp the result at zero, and neither does this.
 fn eval_section_x(recon: &ReconrResult, idx: usize, e: f64) -> f64 {
     let v = recon.eval_section(idx, e);
-    if legacy_xs_details() {
-        return v;
-    }
     let p = &recon.sections[idx].pairs;
     let n = p.len();
     if n < 2 {
@@ -420,11 +387,6 @@ pub struct Nuclide {
     /// [`Nuclide::with_target_at_rest`] and [`Nuclide::free_gas_kt`]. `false`
     /// (the default, and what every constructor produces) is the physics.
     target_at_rest: bool,
-    /// `true` after [`Nuclide::with_legacy_scatter_kernels`]: collisions on this
-    /// nuclide use the pre-2026-11-11 kernels and the single-variate reaction
-    /// ladder instead of the OpenMC-faithful defaults
-    /// ([`crate::physics::scatter::ScatterKernels`]).
-    legacy_scatter_kernels: bool,
     /// kT \[eV\] of the temperature this nuclide's pointwise data were
     /// broadened to: an ACE table's own `kT`, or `k_B * T` for a nuclide built
     /// from ENDF at `T`. `None` on the LOW (`Core`, multipole) tier, whose
@@ -752,7 +714,6 @@ impl Nuclide {
             // LOW tier reads no tape, so there is no MF=6 to carry.
             continuum: ContinuumLaws::default(),
             target_at_rest: false,
-            legacy_scatter_kernels: false,
             data_kt_ev: None,
             nu_frozen_at: None,
             chi_frozen_at: None,
@@ -1048,29 +1009,6 @@ impl Nuclide {
         self
     }
 
-    /// Select the **legacy** collision kernels for this nuclide (the named
-    /// alternative to the OpenMC-faithful default,
-    /// [`crate::physics::scatter::ScatterKernels::Legacy`]): `two_body_scatter_with_mu`,
-    /// `free_gas_elastic_scatter_dbrc`, `rotate_direction`, `cm_to_lab`, and the
-    /// single-variate reaction ladder. For reproducing a number recorded before
-    /// the 2026-11-11 switch (gh:#1386); the same distributions, a different
-    /// last bit and draw order.
-    pub fn with_legacy_scatter_kernels(mut self) -> Self {
-        self.legacy_scatter_kernels = true;
-        self
-    }
-
-    /// The collision kernels transport uses on this nuclide: the legacy set when
-    /// [`with_legacy_scatter_kernels`](Self::with_legacy_scatter_kernels) was
-    /// applied or `OUTRAM_MC_LEGACY_SCATTER_KERNELS` is set, else OpenMC's.
-    pub fn scatter_kernels(&self) -> crate::physics::scatter::ScatterKernels {
-        if self.legacy_scatter_kernels {
-            crate::physics::scatter::ScatterKernels::Legacy
-        } else {
-            crate::physics::scatter::scatter_kernels_from_env()
-        }
-    }
-
     /// A discrete-level inelastic collision (MT 51..90): `(E', u')`.
     ///
     /// OpenMC kernels (default): the level's CM cosine from its MF=4 law (else
@@ -1086,37 +1024,28 @@ impl Nuclide {
         seed: &mut u64,
     ) -> (f64, crate::geometry::position::Direction) {
         use crate::physics::scatter::{
-            level_inelastic_scatter_openmc, two_body_scatter, two_body_scatter_with_mu,
-            uniform_pm1, ScatterKernels,
+            level_inelastic_scatter_openmc, uniform_pm1,
         };
         let mu_cm = self.sample_inelastic_mu_cm(mt, e, seed);
-        match self.scatter_kernels() {
-            ScatterKernels::OpenMc => {
-                let mu = mu_cm.unwrap_or_else(|| uniform_pm1(seed));
-                let params = match &self.xs {
-                    XsSource::Pointwise { inel, .. } => inel
-                        .iter()
-                        .find(|l| l.mt.number() == mt)
-                        .and_then(|l| l.level_params),
-                    _ => None,
-                };
-                if let Some((threshold, mass_ratio)) = params {
-                    let e_cm = mass_ratio * (e - threshold);
-                    let (e_lab, mu_lab) = crate::physics::scatter::inelastic_cm_to_lab_openmc(
-                        e, e_cm, mu, self.awr,
-                    );
-                    (
-                        e_lab,
-                        crate::physics::scatter::rotate_angle_openmc(u, mu_lab, None, seed),
-                    )
-                } else {
-                    level_inelastic_scatter_openmc(e, u, self.awr, q, mu, seed)
-                }
-            }
-            ScatterKernels::Legacy => match mu_cm {
-                Some(mu) => two_body_scatter_with_mu(e, u, self.awr, q, mu, seed),
-                None => two_body_scatter(e, u, self.awr, q, seed),
-            },
+        let mu = mu_cm.unwrap_or_else(|| uniform_pm1(seed));
+        let params = match &self.xs {
+            XsSource::Pointwise { inel, .. } => inel
+                .iter()
+                .find(|l| l.mt.number() == mt)
+                .and_then(|l| l.level_params),
+            _ => None,
+        };
+        if let Some((threshold, mass_ratio)) = params {
+            let e_cm = mass_ratio * (e - threshold);
+            let (e_lab, mu_lab) = crate::physics::scatter::inelastic_cm_to_lab_openmc(
+                e, e_cm, mu, self.awr,
+            );
+            (
+                e_lab,
+                crate::physics::scatter::rotate_angle_openmc(u, mu_lab, None, seed),
+            )
+        } else {
+            level_inelastic_scatter_openmc(e, u, self.awr, q, mu, seed)
         }
     }
 
@@ -1137,36 +1066,24 @@ impl Nuclide {
         seed: &mut u64,
     ) -> (f64, crate::geometry::position::Direction) {
         use crate::physics::scatter::{
-            elastic_scatter_openmc, free_gas_elastic_scatter_dbrc, rotate_kernel, uniform_pm1,
-            ScatterKernels,
+            elastic_scatter_openmc, rotate_angle_openmc, uniform_pm1,
         };
-        let kernels = self.scatter_kernels();
         if let Some((e_out, mu_lab)) = self.sample_thermal(e, seed) {
-            return (e_out, rotate_kernel(kernels, u, mu_lab, seed));
+            return (e_out, rotate_angle_openmc(u, mu_lab, None, seed));
         }
         let kt = self.free_gas_kt(mat_temp_k);
-        match kernels {
-            ScatterKernels::OpenMc => {
-                let use_ptable = self.target_at_rest || self.needs_urr_draw(e);
-                let (e_out, u_out, _mu_lab) = elastic_scatter_openmc(
-                    e,
-                    u,
-                    self.awr,
-                    kt,
-                    self.dbrc_table(),
-                    use_ptable,
-                    |s| self.sample_elastic_mu_cm(e, s).unwrap_or_else(|| uniform_pm1(s)),
-                    seed,
-                );
-                (e_out, u_out)
-            }
-            ScatterKernels::Legacy => {
-                let mu_cm = self
-                    .sample_elastic_mu_cm(e, seed)
-                    .unwrap_or_else(|| 2.0 * crate::rng::lcg::prn(seed) - 1.0);
-                free_gas_elastic_scatter_dbrc(e, u, self.awr, kt, mu_cm, seed, self.dbrc_table())
-            }
-        }
+        let use_ptable = self.target_at_rest || self.needs_urr_draw(e);
+        let (e_out, u_out, _mu_lab) = elastic_scatter_openmc(
+            e,
+            u,
+            self.awr,
+            kt,
+            self.dbrc_table(),
+            use_ptable,
+            |s| self.sample_elastic_mu_cm(e, s).unwrap_or_else(|| uniform_pm1(s)),
+            seed,
+        );
+        (e_out, u_out)
     }
 
     /// Whether [`with_target_at_rest`](Self::with_target_at_rest) has been
@@ -1283,7 +1200,7 @@ impl Nuclide {
         fission: f64,
     ) -> f64 {
         let exact = fission * self.nu_bar(e);
-        if legacy_xs_details() || !(fission > 0.0) {
+        if !(fission > 0.0) {
             return exact;
         }
         let Some(i) = section else {
@@ -2603,7 +2520,6 @@ impl Nuclide {
                 mt5,
             },
             target_at_rest: false,
-            legacy_scatter_kernels: false,
             data_kt_ev: Some(ace.kt_ev),
             nu_frozen_at: None,
             chi_frozen_at: None,
@@ -3171,7 +3087,6 @@ impl Nuclide {
             thermal: None,
             continuum,
             target_at_rest: false,
-            legacy_scatter_kernels: false,
             data_kt_ev: Some(crate::physics::scatter::K_BOLTZMANN_EV_PER_K * temp_k),
             nu_frozen_at: None,
             chi_frozen_at: None,
@@ -3307,14 +3222,11 @@ impl Nuclide {
         seed: &mut u64,
     ) -> (f64, crate::geometry::position::Direction) {
         use crate::physics::scatter::{
-            cm_lab_rotate, continuum_inelastic_scatter_evaluated_kernels,
-            continuum_inelastic_scatter_kernels, rotate_kernel,
+            continuum_inelastic_scatter, continuum_inelastic_scatter_evaluated,
+            inelastic_cm_to_lab_openmc, rotate_angle_openmc,
         };
-        let kernels = self.scatter_kernels();
         if let Some(law) = self.continuum_law(mt) {
-            return continuum_inelastic_scatter_evaluated_kernels(
-                e, u, self.awr, q, Some(law), kernels, seed,
-            );
+            return continuum_inelastic_scatter_evaluated(e, u, self.awr, q, Some(law), seed);
         }
         if let Some(law) = self.uncorrelated_law(mt) {
             let (e_out, mu) = sample_uncorrelated_emission(law, e, seed);
@@ -3327,13 +3239,16 @@ impl Nuclide {
                 // exactly `cm_to_lab`. ~~`lct == 1` is guaranteed by
                 // `UncorrelatedEmission::from_endf`~~ CORRECTED 2026-09-29: no
                 // longer; see that function.
-                return cm_lab_rotate(kernels, u, e, e_out, mu, self.awr, seed);
+                return {
+                    let (e_lab, mu_lab) = inelastic_cm_to_lab_openmc(e, e_out, mu, self.awr);
+                    (e_lab, rotate_angle_openmc(u, mu_lab, None, seed))
+                };
             }
             // Laboratory law: both halves are already lab-frame and only the
             // rotation about the incident direction is needed.
-            return (e_out, rotate_kernel(kernels, u, mu, seed));
+            return (e_out, rotate_angle_openmc(u, mu, None, seed));
         }
-        continuum_inelastic_scatter_kernels(e, u, self.awr, q, kernels, seed)
+        continuum_inelastic_scatter(e, u, self.awr, q, seed)
     }
 
     /// Σ of the "other" neutron-emitting channels at `e` \[eV\] on the
@@ -3357,21 +3272,21 @@ impl Nuclide {
     /// primary once and emits an integral yield as copies of it (`:1192-1196`).
     ///
     /// `within` is the cutoff measured from the start of this block of the
-    /// reaction walk, or `None` in the legacy order, which falls back to
-    /// [`Self::sample_other_emission`].
+    /// reaction walk ([`crate::physics::scatter::other_block_cutoff`]); no
+    /// draw picks the channel. The extras are copies of the primary.
     ///
     /// A non-integral yield is still sampled as `floor(y) + [xi < frac]`;
     /// upstream multiplies the weight instead, so those reactions are not bit
     /// identical.
     pub fn sample_other_emission_at(
         &self,
-        within: Option<f64>,
+        within: f64,
         e: f64,
         u: crate::geometry::position::Direction,
         seed: &mut u64,
     ) -> OtherEmission {
-        let (Some(within), XsSource::Pointwise { recon, grid, .. }) = (within, &self.xs) else {
-            return self.sample_other_emission(e, u, seed);
+        let XsSource::Pointwise { recon, grid, .. } = &self.xs else {
+            return OtherEmission { e, u, extras: [(e, u); 3], n_emit: 1, mt: 0 };
         };
         let j = self.locate_on(grid, e);
         let mut acc = 0.0;
@@ -3403,77 +3318,6 @@ impl Nuclide {
         OtherEmission { e: e1, u: u1, extras: [(e1, u1); 3], n_emit: n_emit.min(4), mt: ch.mt }
     }
 
-    /// Sample a collision on the **other neutron-emitting reactions** at `e`
-    /// \[eV\], direction `u` — GitHub #365 audit. A port of OpenMC's reaction
-    /// choice (by cross section, `src/physics.cpp` `sample_scatter`) and
-    /// `inelastic_scatter`:
-    ///
-    /// 1. the reaction, in proportion to its cross section (one uniform);
-    /// 2. the primary's `(E', direction)` from the reaction's own law, with the
-    ///    CM→lab transform the law's frame calls for;
-    /// 3. three extra draws from the same law, unconditionally;
-    /// 4. the multiplicity: the integer yield, or `floor(y) + [xi < frac]` for a
-    ///    tabulated one. OpenMC multiplies the weight by a non-integer yield
-    ///    instead; the expectation is the same, and this is how MT=5 is already
-    ///    sampled here.
-    ///
-    /// Where OpenMC emits the extras as copies of the primary's state, these
-    /// are independent draws from the law, as this crate's (n,2n)/(n,3n) arms
-    /// do; the expectation is the same. At most three extras are kept, which
-    /// covers every multiplicity ENDF defines (MT=37, (n,4n), is 4).
-    pub fn sample_other_emission(
-        &self,
-        e: f64,
-        u: crate::geometry::position::Direction,
-        seed: &mut u64,
-    ) -> OtherEmission {
-        let XsSource::Pointwise { recon, grid, .. } = &self.xs else {
-            return OtherEmission { e, u, extras: [(e, u); 3], n_emit: 1, mt: 0 };
-        };
-        // `SpeedTier::Fast`: one union-grid position for every channel
-        // (gh:#1295); `Standard` searches each. Same values.
-        let xs: Vec<f64> = if true {
-            let j = self.locate_on(grid, e);
-            self.other_channels.iter().map(|c| eval_loc(recon, grid, Some(c.section), e, j)).collect()
-        } else {
-            self.other_channels.iter().map(|c| eval_section_x(recon, c.section, e)).collect()
-        };
-        let total: f64 = xs.iter().sum();
-        let target = prn(seed) * total;
-        let mut acc = 0.0;
-        let mut pick = self.other_channels.len() - 1;
-        for (k, x) in xs.iter().enumerate() {
-            acc += x;
-            if target < acc {
-                pick = k;
-                break;
-            }
-        }
-        let ch = &self.other_channels[pick];
-        let (e1, u1) = self.emit_other(ch, e, u, seed);
-        let mut extras = [(e1, u1); 3];
-        for slot in extras.iter_mut() {
-            *slot = self.emit_other(ch, e, u, seed);
-        }
-        let n_emit = match &ch.yield_ {
-            OtherYield::Fixed(n) => *n as usize,
-            OtherYield::Tabulated { pairs, interp } => {
-                let y = yield_table_at(pairs, interp, e).max(0.0);
-                let w = y.floor();
-                w as usize + usize::from(prn(seed) < y - w)
-            }
-            OtherYield::FromLaw => {
-                let y = match &ch.law {
-                    OtherLaw::Correlated(law) => law.total_yield_at(e).max(0.0),
-                    _ => 1.0,
-                };
-                let w = y.floor();
-                w as usize + usize::from(prn(seed) < y - w)
-            }
-        };
-        OtherEmission { e: e1, u: u1, extras, n_emit: n_emit.min(4), mt: ch.mt }
-    }
-
     fn emit_other(
         &self,
         ch: &OtherChannel,
@@ -3482,21 +3326,21 @@ impl Nuclide {
         seed: &mut u64,
     ) -> (f64, crate::geometry::position::Direction) {
         use crate::physics::scatter::{
-            cm_lab_rotate, continuum_inelastic_scatter_evaluated_kernels,
-            continuum_inelastic_scatter_kernels, rotate_kernel, two_body_scatter,
+            continuum_inelastic_scatter, continuum_inelastic_scatter_evaluated,
+            inelastic_cm_to_lab_openmc, rotate_angle_openmc, two_body_scatter,
             two_body_scatter_with_mu,
         };
-        let kernels = self.scatter_kernels();
         match &ch.law {
-            OtherLaw::Correlated(law) => continuum_inelastic_scatter_evaluated_kernels(
-                e, u, self.awr, ch.q, Some(law), kernels, seed,
-            ),
+            OtherLaw::Correlated(law) => continuum_inelastic_scatter_evaluated(e, u, self.awr, ch.q, Some(law), seed),
             OtherLaw::Uncorrelated(law) => {
                 let (e_out, mu) = sample_uncorrelated_emission(law, e, seed);
                 if law.lct >= 2 {
-                    cm_lab_rotate(kernels, u, e, e_out, mu, self.awr, seed)
+                    {
+                    let (e_lab, mu_lab) = inelastic_cm_to_lab_openmc(e, e_out, mu, self.awr);
+                    (e_lab, rotate_angle_openmc(u, mu_lab, None, seed))
+                }
                 } else {
-                    (e_out, rotate_kernel(kernels, u, mu, seed))
+                    (e_out, rotate_angle_openmc(u, mu, None, seed))
                 }
             }
             OtherLaw::TwoBody(ang) => match sample_mf4_mu_cm(ang, e, seed) {
@@ -3504,7 +3348,7 @@ impl Nuclide {
                 None => two_body_scatter(e, u, self.awr, ch.q, seed),
             },
             OtherLaw::StandIn => {
-                continuum_inelastic_scatter_kernels(e, u, self.awr, ch.q, kernels, seed)
+                continuum_inelastic_scatter(e, u, self.awr, ch.q, seed)
             }
         }
     }
@@ -3683,11 +3527,7 @@ impl Nuclide {
                 // GitHub #463 item 11: OpenMC corrects the tabulated total,
                 // `total + thermal - sab_frac * elastic` (`nuclide.cpp:857`;
                 // `sab_frac = 1` here), instead of rebuilding it from channels.
-                x.total = if legacy_xs_details() {
-                    x.absorption + x.inelastic + x.n2n + sab
-                } else {
-                    base.total + sab - base.elastic
-                };
+                x.total = base.total + sab - base.elastic;
                 x.elastic = sab;
                 return x;
             }
@@ -3750,10 +3590,6 @@ impl Nuclide {
         if let Some(th) = &self.thermal {
             let sab = th.total_xs(e);
             if sab > 0.0 {
-                if legacy_xs_details() {
-                    let x = self.base_xs_at_energy(e, temp_k);
-                    return x.absorption + x.inelastic + x.n2n + sab;
-                }
                 // Item 11: `total + thermal - elastic`, two section lookups
                 // where the channel rebuild needed ~46.
                 let (total, elastic) = match &self.xs {
@@ -3787,7 +3623,7 @@ impl Nuclide {
                 // gh:#2154: the tabulated total column, as `table_xs_at_energy`.
                 let j = self.locate_on(grid, e);
                 match crate::material::log_grid::grid_position(grid, e, j) {
-                    Some((i, f)) if !legacy_xs_details() => {
+                    Some((i, f)) => {
                         let c = cols.get_or_build(|| self.build_xs_columns());
                         (1.0 - f) * c[i][0] + f * c[i + 1][0]
                     }
@@ -3942,8 +3778,8 @@ impl Nuclide {
                 }
             }
             XsSource::Pointwise {
-                recon, inel, index, grid, cols, ..
-            } if !legacy_xs_details() => {
+                recon, index, grid, cols, ..
+            } => {
                 // gh:#2154: OpenMC's lookup, one interpolation of the
                 // tabulated columns at the grid position (`calculate_xs`).
                 let j = self.locate_on(grid, e);
@@ -3964,65 +3800,7 @@ impl Nuclide {
                         nu_fission: self.nu_fission_openmc(recon, Some((grid, j)), index.mt18, e, fission),
                     };
                 }
-                let _ = inel;
                 self.table_xs_per_reaction(e)
-            }
-            XsSource::Pointwise {
-                recon, inel, index, grid, ..
-            } if self.speed.indexed_lookup() => {
-                // SpeedTier::Fast: the Standard arm below, term for term, with
-                // each section found by its precomputed position instead of a
-                // search, and the energy found ONCE on the union grid for all
-                // of them (gh:#1295). Same values, same summation order.
-                let j = self.locate_on(grid, e);
-                let total = eval_loc(recon, grid, index.mt1, e, j);
-                let elastic = eval_loc(recon, grid, index.mt2, e, j);
-                let fission = eval_loc(recon, grid, index.mt18, e, j);
-                let inelastic: f64 = inel.iter().map(|l| eval_loc(recon, grid, Some(l.section), e, j)).sum();
-                let n2n = eval_loc(recon, grid, index.mt16, e, j);
-                let n3n = eval_loc(recon, grid, index.mt17, e, j);
-                let mt5 = eval_loc(recon, grid, index.mt5, e, j);
-                MicroXS {
-                    total,
-                    elastic,
-                    fission,
-                    absorption: absorption_mt27_indexed(recon, index, grid, j, fission, e),
-                    inelastic,
-                    n2n,
-                    n3n,
-                    mt5,
-                    other: self.other_xs(recon, Some((grid, j)), e),
-                    nu_fission: self.nu_fission_openmc(recon, Some((grid, j)), index.mt18, e, fission),
-                }
-            }
-            XsSource::Pointwise { recon, inel, .. } => {
-                let total = eval_mt_x(recon, MtReaction::Mt1Total, e);
-                let elastic = eval_mt_x(recon, MtReaction::Mt2Elastic, e);
-                let fission = eval_mt_x(recon, MtReaction::Mt18Fission, e);
-                let inelastic: f64 = inel.iter().map(|l| eval_mt_x(recon, l.mt, e)).sum();
-                // (n,2n) from the reconstructed MF=3 background (threshold reaction,
-                // no resonance contribution). Carried separately so the transport
-                // kernel can give it its yield-2 multiplicity. 0.0 below threshold
-                // or if the evaluation has no MT=16 section.
-                let n2n = eval_mt_x(recon, MtReaction::Mt16N2n, e);
-                // (n,3n). Inside MT=1 like (n,2n), so branching on it
-                // re-partitions the collision rather than adding to it.
-                let n3n = eval_mt_x(recon, MtReaction::Mt17N3n, e);
-                // MT=5 is inside MT=1 like (n,2n)/(n,3n), so branching on it
-                // re-partitions the collision rather than adding to it.
-                let mt5 = eval_mt_x(recon, MtReaction::Mt5NAny, e);
-                MicroXS {
-                    total,
-                    elastic,
-                    fission,
-                    absorption: absorption_mt27(recon, fission, e),
-                    inelastic,
-                    n2n,
-                    n3n,
-                    mt5,
-                    other: self.other_xs(recon, None, e),
-                    nu_fission: self.nu_fission_openmc(recon, None, recon.section_index(MtReaction::Mt18Fission), e, fission),
-                }
             }
         }
     }
@@ -5087,52 +4865,6 @@ pub fn thin_energy_nodes(
     Ok(grid)
 }
 
-/// Total absorption σ_a(E) \[barn\] — the ENDF **MT=27** quantity: every
-/// reaction that removes the incident neutron with no neutron in the exit
-/// channel (radiative capture + charged-particle emission) **plus fission**.
-///
-/// This is the OpenMC `Nuclide::create_derived` sum
-/// (`src/nuclide.cpp:409-417`): every non-redundant reaction with
-/// `is_disappearance(mt)` (`src/endf.cpp:59` — MT 101–117, 155, 182,
-/// 191–193, 197, 600–849) plus fission.
-///
-/// # Redundant-section handling
-///
-/// [`crate::material::nuclide::Nuclide::from_endf_file`]'s RECONR path linearises
-/// every MF=3 section as it appears on the tape, without stripping the aggregate
-/// (\"redundant\") sums the way OpenMC's ACE reader marks `redundant_`. So this
-/// takes the **most aggregated** section available and never adds a partial on
-/// top of a sum that already contains it:
-///
-/// 1. MF=3 **MT=27** present ⇒ use it directly (already includes fission).
-/// 2. else MF=3 **MT=101** (neutron-disappearance total, excludes fission)
-///    present ⇒ `fission + MT101`.
-/// 3. else ⇒ `fission + MT102 (n,γ) + Σ MT103…117, 155, 182, 191–193, 197`
-///    (the individual charged-particle-emission partials that are present;
-///    [`DISAPPEARANCE_MTS`]).
-///
-/// Was previously `fission + MT102` only, which classified e.g. the ~940 b
-/// Li-6(n,t)α (MT=105) as *scattering* (GitHub #169).
-fn absorption_mt27(recon: &ReconrResult, fission: f64, e: f64) -> f64 {
-    use njoy_outram_park_fork::MtReaction as Mt;
-
-    let mt27 = eval_mt_x(recon, Mt::Mt27Absorption, e);
-    if mt27 > 0.0 {
-        return mt27;
-    }
-    let mt101 = eval_mt_x(recon, Mt::Mt101AbsorptionTotal, e);
-    if mt101 > 0.0 {
-        return fission + mt101;
-    }
-    // MT 102 (n,γ) plus every charged-particle disappearance partial present
-    // (the list is module-level, [`DISAPPEARANCE_MTS`], so the indexed path shares it).
-    fission
-        + disappearance()
-            .iter()
-            .map(|&mt| eval_mt_x(recon, mt, e))
-            .sum::<f64>()
-}
-
 /// An ACE-shaped table as this crate's cross sections, **by OpenMC's rules**
 /// (gh:#2150), for both [`Nuclide::from_ace`] and `from_hdf5`:
 ///
@@ -5365,6 +5097,53 @@ fn openmc_total_and_absorption(
         }
     }
     (total, absorption)
+}
+
+/// Total absorption σ_a(E) \[barn\] — the ENDF **MT=27** quantity: every
+/// reaction that removes the incident neutron with no neutron in the exit
+/// channel (radiative capture + charged-particle emission) **plus fission**.
+///
+/// This is the OpenMC `Nuclide::create_derived` sum
+/// (`src/nuclide.cpp:409-417`): every non-redundant reaction with
+/// `is_disappearance(mt)` (`src/endf.cpp:59` — MT 101–117, 155, 182,
+/// 191–193, 197, 600–849) plus fission.
+///
+/// # Redundant-section handling
+///
+/// [`crate::material::nuclide::Nuclide::from_endf_file`]'s RECONR path linearises
+/// every MF=3 section as it appears on the tape, without stripping the aggregate
+/// (\"redundant\") sums the way OpenMC's ACE reader marks `redundant_`. So this
+/// takes the **most aggregated** section available and never adds a partial on
+/// top of a sum that already contains it:
+///
+/// 1. MF=3 **MT=27** present ⇒ use it directly (already includes fission).
+/// 2. else MF=3 **MT=101** (neutron-disappearance total, excludes fission)
+///    present ⇒ `fission + MT101`.
+/// 3. else ⇒ `fission + MT102 (n,γ) + Σ MT103…117, 155, 182, 191–193, 197`
+///    (the individual charged-particle-emission partials that are present;
+///    [`DISAPPEARANCE_MTS`]).
+///
+/// Was previously `fission + MT102` only, which classified e.g. the ~940 b
+/// Li-6(n,t)α (MT=105) as *scattering* (GitHub #169).
+#[cfg(test)]
+fn absorption_mt27(recon: &ReconrResult, fission: f64, e: f64) -> f64 {
+    use njoy_outram_park_fork::MtReaction as Mt;
+
+    let mt27 = eval_mt_x(recon, Mt::Mt27Absorption, e);
+    if mt27 > 0.0 {
+        return mt27;
+    }
+    let mt101 = eval_mt_x(recon, Mt::Mt101AbsorptionTotal, e);
+    if mt101 > 0.0 {
+        return fission + mt101;
+    }
+    // MT 102 (n,γ) plus every charged-particle disappearance partial present
+    // (the list is module-level, [`DISAPPEARANCE_MTS`], so the indexed path shares it).
+    fission
+        + disappearance()
+            .iter()
+            .map(|&mt| eval_mt_x(recon, mt, e))
+            .sum::<f64>()
 }
 
 /// [`absorption_mt27`] with the section positions resolved in advance

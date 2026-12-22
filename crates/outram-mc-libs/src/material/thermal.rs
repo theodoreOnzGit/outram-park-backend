@@ -1324,15 +1324,9 @@ impl ThermalScattering {
 
     /// Whether `e` is past the S(α,β) treatment. OpenMC drops the table only
     /// when `E > energy_max` (`src/material.cpp:866`), so a neutron at exactly
-    /// the cutoff is still scattered by it; `>=` (the rule before 2026-11-14,
-    /// still selectable with `OUTRAM_MC_LEGACY_XS_DETAILS`) dropped it one
-    /// energy early. GitHub #463 item 7.
+    /// the cutoff is still scattered by it (GitHub #463 item 7).
     fn beyond_cutoff(&self, e: f64) -> bool {
-        if crate::material::nuclide::legacy_xs_details() {
-            e >= self.cutoff_ev
-        } else {
-            e > self.cutoff_ev
-        }
+        e > self.cutoff_ev
     }
 
     /// Every energy \[eV\] at which [`Self::total_xs`] changes form: the

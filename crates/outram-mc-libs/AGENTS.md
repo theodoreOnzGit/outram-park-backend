@@ -230,7 +230,8 @@ maturity gate in that file for what this means and how the bar is revised.
   (`ContinuumEmission` in `njoy-outram-park-fork`), and the second (n,2n)
   neutron is an independent draw from it rather than a copy of the primary.
   (**CHANGED 2026-12-20, gh:#2150:** the copy is the default again, as OpenMC
-  does it; the independent draw is opt-in, `OUTRAM_MC_INDEPENDENT_NXN=1`.)
+  does it; ~~the independent draw is opt-in, `OUTRAM_MC_INDEPENDENT_NXN=1`~~
+  deleted 2026-12-22.)
 
   **Worth, measured rather than asserted:** a paired 64-seed ensemble with the
   law switched off in one arm (`examples/godiva_mf6_continuum_ensemble.rs`,
@@ -1285,8 +1286,9 @@ level_inelastic_scatter_openmc, elastic_scatter_openmc}`) and
 bit for bit (`tests/collision_kinematics_vs_openmc_code_to_code.rs`,
 `verification_and_validation/upstream_openmc_samplers/`) ~~but are **not wired into
 transport**~~ **CORRECTED 2026-11-11 (maintainer decision): they ARE the transport
-default now** (`ScatterKernels::OpenMc`; legacy kernels via
-`Nuclide::with_legacy_scatter_kernels` or `OUTRAM_MC_LEGACY_SCATTER_KERNELS=1`);
+default now** (~~`ScatterKernels::OpenMc`; legacy kernels via
+`Nuclide::with_legacy_scatter_kernels` or `OUTRAM_MC_LEGACY_SCATTER_KERNELS=1`~~
+**CHANGED 2026-12-22, gh:#2150:** the only kernels, see "Deleted legacy paths");
 the pins that moved are re-pinned with old/new/sigma in their test docs. **Direction-norm guard
 (2026-11-11, gh:#1497):** `rotate_angle_openmc` and `rotate_direction` renormalise
 a direction whose `|u|^2 - 1` exceeds `sqrt(f64::EPSILON)`
@@ -1336,8 +1338,8 @@ combined (collision/absorption/track-length) estimator is not computed yet.~~
 fixed and now follow OpenMC by default: inside the URR tables a partial-fission
 nuclide takes the first fission reaction without a draw (`src/physics.cpp:594`;
 we drew one on U-234), and the extra neutrons of `(n,2n)`/`(n,3n)` are copies
-of the primary (`src/physics.cpp:1195`; we drew them independently, now opt-in
-by `OUTRAM_MC_INDEPENDENT_NXN=1`). With both, a 10-batch Godiva run (2
+of the primary (`src/physics.cpp:1195`; we drew them independently, ~~now opt-in
+by `OUTRAM_MC_INDEPENDENT_NXN=1`~~ deleted 2026-12-22). With both, a 10-batch Godiva run (2
 inactive) gives every generation's k within 10 ulp of OpenMC and the combined
 k within 5e-15 (`godiva_k_generation_and_combined_k_match_openmc_over_10_batches`).
 
@@ -1484,3 +1486,21 @@ they are.
 - Fixing a genuine defect in the port is a separate matter: it follows the
   root `CLAUDE.md` rules ("read upstream first", and the closed-to-modification
   rule for kovan-reviewed functions), not this one.
+
+## Deleted legacy paths (2026-12-22, gh:#2150)
+
+Maintainer: once a path is replaced by one tested bit for bit against OpenMC,
+delete the old one. Gone, with their environment variables: the legacy scatter
+kernels, reaction order, fission-neutron order, at-fission banking (CPU
+drivers), independent (n,2n)/(n,3n) secondaries, `sample_other_emission` and
+the pre-#463 cross-section details (`OUTRAM_MC_LEGACY_SCATTER_KERNELS`,
+`_REACTION_ORDER`, `_FISSION_NEUTRON_ORDER`, `_FISSION_BANKING`,
+`_XS_DETAILS`, `OUTRAM_MC_INDEPENDENT_NXN`). Older test docs and V&V records
+that say one of these "reproduces the old pin" describe the build they were run
+on; to reproduce it now, check out a commit before the deletion.
+
+**Kept:** the physics ablations (`OUTRAM_MC_NO_TWO_BODY_CAP`,
+`OUTRAM_MC_ISOTROPIC_CONTINUUM`); `OUTRAM_MC_LEGACY_WW_GAME` and the legacy
+equiprobable thermal sampling, whose replacements have no bit-for-bit OpenMC
+test; `SpeedTier::Standard`, the oracle for `Fast`; and
+`EventFissionBanking::AtFission` on the GPU kernel entry points.

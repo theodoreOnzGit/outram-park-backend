@@ -29,9 +29,6 @@ use petir::mathf::RealMath;
 
 #[test]
 fn the_interpolated_product_differs_from_the_exact_product_by_a_small_amount() {
-    if std::env::var("OUTRAM_MC_LEGACY_XS_DETAILS").is_ok_and(|v| !v.is_empty() && v != "0") {
-        return;
-    }
     let Some(p) = reference_endf("n-092_U_235-ENDF8.0.endf") else {
         println!("U-235 tape absent: skipping");
         return;

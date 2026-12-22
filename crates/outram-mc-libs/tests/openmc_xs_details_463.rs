@@ -13,11 +13,10 @@
 //! | 7 | S(a,b) is dropped only for `E > energy_max` (`material.cpp:866`) | dropped at `E >= cutoff` |
 //! | 11 | with S(a,b): `total = total + thermal - sab_frac * elastic` (`nuclide.cpp:857`) | rebuilt as `absorption + inelastic + n2n + thermal` |
 //!
-//! `OUTRAM_MC_LEGACY_XS_DETAILS=1` restores the previous behaviour for all four
-//! (a cached environment knob, like `OUTRAM_MC_LEGACY_SCATTER_KERNELS`), so a
-//! paired run can price them. These tests pin the **new** default against
-//! values computed here from the formulas above, not from the code under test.
-//! They do not run under the legacy knob.
+//! ~~`OUTRAM_MC_LEGACY_XS_DETAILS=1` restores the previous behaviour.~~
+//! **CHANGED 2026-12-22 (gh:#2150):** the knob and the old code are deleted.
+//! These tests pin the behaviour against values computed here from the
+//! formulas above, not from the code under test.
 //!
 //! # Results (2026-11-14)
 //!
@@ -34,10 +33,6 @@ use njoy_outram_park_fork::hdf5::nuclide_write::{write_nuclide, NuclideData, Rea
 use petir::mathf::RealMath;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::material::thermal::ThermalScattering;
-
-fn legacy() -> bool {
-    std::env::var("OUTRAM_MC_LEGACY_XS_DETAILS").is_ok_and(|v| !v.is_empty() && v != "0")
-}
 
 /// A fissile nuclide whose elastic, fission and total vary linearly between
 /// four grid points, with a ν̄ that varies too, so every rule above gives a
@@ -131,9 +126,6 @@ fn nu_of(e: f64) -> f64 {
 /// `f (1-f) dnu ds`.
 #[test]
 fn nu_fission_is_the_interpolated_product() {
-    if legacy() {
-        return;
-    }
     let (n, energy, s) = varying_nuclide();
     let e = 1.0e6; // inside [1e5, 2e6]
     let f = (e - energy[1]) / (energy[2] - energy[1]);
@@ -153,9 +145,6 @@ fn nu_fission_is_the_interpolated_product() {
 /// through the last two.
 #[test]
 fn outside_the_grid_the_cross_section_extrapolates() {
-    if legacy() {
-        return;
-    }
     let (n, e, _) = varying_nuclide();
     // Elastic 10.0 at 1e-5 eV and 9.0 at 1e5 eV.
     let below = 0.5 * e[0];
@@ -182,9 +171,6 @@ fn thermal() -> Option<ThermalScattering> {
 /// the drop condition) and gone above it.
 #[test]
 fn sab_is_in_force_at_exactly_its_cutoff() {
-    if legacy() {
-        return;
-    }
     let Some(th) = thermal() else {
         println!("tsl-HinH2O.endf absent: skipping");
         return;
@@ -204,9 +190,6 @@ fn sab_is_in_force_at_exactly_its_cutoff() {
 /// elastic` bit for bit, on both the full and the fast path.
 #[test]
 fn the_sab_total_is_upstreams_rule() {
-    if legacy() {
-        return;
-    }
     let Some(tape) = njoy_outram_park_fork::reference_data::reference_endf("n-001_H_001-ENDF8.0-Beta6.endf")
     else {
         println!("H-1 tape absent: skipping");

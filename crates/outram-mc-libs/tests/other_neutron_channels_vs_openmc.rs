@@ -54,6 +54,7 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+use outram_mc_libs::material::nuclide::OtherEmission;
 use njoy_outram_park_fork::reference_data::reference_endf;
 use outram_mc_libs::geometry::position::Direction;
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -100,12 +101,20 @@ fn ks_two(a: &mut [f64], b: &mut [f64]) -> f64 {
     d
 }
 
+/// A collision on the other neutron-emitting reactions alone: the cutoff is
+/// drawn uniformly over their summed cross section, as the reaction walk's is
+/// when it falls in that block.
+fn other_collision(n: &Nuclide, e: f64, u: Direction, seed: &mut u64) -> OtherEmission {
+    let within = outram_mc_libs::rng::lcg::prn(seed) * n.xs_at_energy(e, 293.6).other;
+    n.sample_other_emission_at(within, e, u, seed)
+}
+
 fn draws(n: &Nuclide, mt: i32, e: f64, count: usize, seed0: u64) -> Vec<f64> {
     let mut seed = seed0;
     let u = Direction::new(0.0, 0.0, 1.0);
     let mut out = Vec::new();
     while out.len() < count {
-        let o = n.sample_other_emission(e, u, &mut seed);
+        let o = other_collision(n, e, u, &mut seed);
         if o.mt == mt {
             out.push(o.e);
         }
@@ -245,7 +254,7 @@ fn other_channels_match_openmc_on_both_routes() {
     let mut seed = 0x0773_0000u64;
     let u = Direction::new(0.0, 0.0, 1.0);
     let hits = (0..n)
-        .filter(|_| f19.sample_other_emission(1.8e7, u, &mut seed).mt == 22)
+        .filter(|_| other_collision(f19, 1.8e7, u, &mut seed).mt == 22)
         .count();
     let (fr, sg) = (hits as f64 / n as f64, (p * (1.0 - p) / n as f64).sqrt());
     println!(

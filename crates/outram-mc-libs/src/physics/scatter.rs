@@ -880,19 +880,6 @@ pub fn continuum_inelastic_scatter(
     q: f64,
     seed: &mut u64,
 ) -> (f64, Direction) {
-    continuum_inelastic_scatter_kernels(e, u, awr, q, scatter_kernels_from_env(), seed)
-}
-
-/// [`continuum_inelastic_scatter`] with the CM-to-lab kernel chosen explicitly
-/// ([`ScatterKernels`]).
-pub fn continuum_inelastic_scatter_kernels(
-    e: f64,
-    u: Direction,
-    awr: f64,
-    q: f64,
-    kernels: ScatterKernels,
-    seed: &mut u64,
-) -> (f64, Direction) {
     let a = awr;
     let ap1 = a + 1.0;
     // Max neutron CM energy allowed by two-body energy balance for this channel.
@@ -915,7 +902,8 @@ pub fn continuum_inelastic_scatter_kernels(
     }
 
     let mu_cm = 2.0 * prn(seed) - 1.0; // isotropic in CM
-    cm_lab_rotate(kernels, u, e, e_cm_out, mu_cm, a, seed)
+    let (e_lab, mu_lab) = inelastic_cm_to_lab_openmc(e, e_cm_out, mu_cm, a);
+    (e_lab, rotate_angle_openmc(u, mu_lab, None, seed))
 }
 
 /// Continuum inelastic (MT=91) or (n,2n) (MT=16) scatter using the
@@ -1003,21 +991,6 @@ pub fn continuum_inelastic_scatter_evaluated(
     )
 }
 
-/// [`continuum_inelastic_scatter_evaluated`] with the CM-to-lab and rotation
-/// kernels chosen explicitly ([`ScatterKernels`]); this is what a nuclide that
-/// carries `Nuclide::with_legacy_scatter_kernels` calls.
-pub fn continuum_inelastic_scatter_evaluated_kernels(
-    e: f64,
-    u: Direction,
-    awr: f64,
-    q: f64,
-    law: Option<&ContinuumEmission>,
-    kernels: ScatterKernels,
-    seed: &mut u64,
-) -> (f64, Direction) {
-    continuum_evaluated_impl(e, u, awr, q, law, continuum_angular_mode_from_env(), kernels, seed)
-}
-
 /// Whether the evaluated continuum angular law is sampled, or ablated away.
 ///
 /// The ablation arm of a paired worth measurement. Separating it from the
@@ -1054,7 +1027,7 @@ pub fn continuum_inelastic_scatter_evaluated_with(
     mode: ContinuumAngularMode,
     seed: &mut u64,
 ) -> (f64, Direction) {
-    continuum_evaluated_impl(e, u, awr, q, law, mode, scatter_kernels_from_env(), seed)
+    continuum_evaluated_impl(e, u, awr, q, law, mode, seed)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -1065,11 +1038,10 @@ fn continuum_evaluated_impl(
     q: f64,
     law: Option<&ContinuumEmission>,
     mode: ContinuumAngularMode,
-    kernels: ScatterKernels,
     seed: &mut u64,
 ) -> (f64, Direction) {
     let Some(law) = law else {
-        return continuum_inelastic_scatter_kernels(e, u, awr, q, kernels, seed);
+        return continuum_inelastic_scatter(e, u, awr, q, seed);
     };
 
     let branch = if law.branches.len() == 1 {
@@ -1097,11 +1069,12 @@ fn continuum_evaluated_impl(
         let e_cm_out = if continuum_two_body_cap_enabled() { sampled.min(cap) } else { sampled };
         // `mu` is a CM cosine here (ENDF LCT=2), so it goes through the same
         // frame transform as the energy.
-        cm_lab_rotate(kernels, u, e, e_cm_out, mu, awr, seed)
+        let (e_lab, mu_lab) = inelastic_cm_to_lab_openmc(e, e_cm_out, mu, awr);
+        (e_lab, rotate_angle_openmc(u, mu_lab, None, seed))
     } else {
         // Laboratory-frame law (LCT=1): the sampled energy is already the
         // outgoing lab energy and `mu` is already a lab cosine.
-        (sampled, rotate_kernel(kernels, u, mu, seed))
+        (sampled, rotate_angle_openmc(u, mu, None, seed))
     }
 }
 
@@ -1264,221 +1237,6 @@ pub fn continuum_angular_mode_from_env() -> ContinuumAngularMode {
 // (`tests/collision_kinematics_vs_openmc_code_to_code.rs`).
 // ---------------------------------------------------------------------------
 
-/// Which collision kernels transport uses (maintainer decision, 2026-11-11, gh:#1386).
-///
-/// [`ScatterKernels::OpenMc`] is the **default**: the translations of OpenMC's
-/// `rotate_angle`, the CM-to-lab block of `inelastic_scatter`, `LevelInelastic`,
-/// `elastic_scatter` and `sample_target_velocity` (free gas CXS, RVS, DBRC),
-/// bit-identical to OpenMC given the same xi
-/// (`tests/collision_kinematics_vs_openmc_code_to_code.rs`), and OpenMC's
-/// two-variate reaction ladder (`sample_reaction` then `scatter`).
-/// [`ScatterKernels::Legacy`] is the named alternative: the earlier kernels
-/// ([`two_body_scatter_with_mu`], [`free_gas_elastic_scatter_dbrc`],
-/// [`rotate_direction`], [`cm_to_lab`]) and the single-variate ladder, kept so a
-/// result recorded before the switch can be reproduced. Select it per nuclide
-/// with `Nuclide::with_legacy_scatter_kernels` or process-wide with
-/// `OUTRAM_MC_LEGACY_SCATTER_KERNELS=1`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum ScatterKernels {
-    /// OpenMC-faithful kernels and draw order (default).
-    #[default]
-    OpenMc,
-    /// The earlier kernels, before 2026-11-11.
-    Legacy,
-}
-
-/// `OUTRAM_MC_LEGACY_SCATTER_KERNELS` (cached on first read): [`ScatterKernels::Legacy`]
-/// when set to anything but `""`/`"0"`, else [`ScatterKernels::OpenMc`].
-pub fn scatter_kernels_from_env() -> ScatterKernels {
-    use core::sync::atomic::{AtomicU8, Ordering};
-    static FLAG: AtomicU8 = AtomicU8::new(u8::MAX);
-    let cached = FLAG.load(Ordering::Relaxed);
-    let legacy = if cached != u8::MAX {
-        cached == 1
-    } else {
-        let on = match crate::env::var("OUTRAM_MC_LEGACY_SCATTER_KERNELS") {
-            Ok(v) => !v.is_empty() && v != "0",
-            Err(_) => false,
-        };
-        FLAG.store(on as u8, Ordering::Relaxed);
-        on
-    };
-    if legacy {
-        ScatterKernels::Legacy
-    } else {
-        ScatterKernels::OpenMc
-    }
-}
-
-/// Which order the scattering reactions of a collision are walked in
-/// (maintainer task, gh:#1386/#1444, 2026-11-11).
-///
-/// [`ReactionOrder::OpenMc`] is the **default**: OpenMC `scatter()`
-/// (`src/physics.cpp:712`, commit `8f79d9d0`) walks the scattering reactions in
-/// MT order, elastic first, then (5, 16, 17, the other neutron-emitting MTs below
-/// 51, the discrete levels 51..90, the MT=91 continuum), against ONE cutoff
-/// `prn * (total - absorption)`, and the discrete level is chosen by that SAME
-/// cutoff (no extra draw). [`ReactionOrder::Legacy`] is the earlier ladder
-/// (absorb, inelastic levels + MT91, (n,2n), (n,3n), MT5, other, elastic last, with
-/// one more draw for the level), kept so recorded results can be reproduced;
-/// select it with `OUTRAM_MC_LEGACY_REACTION_ORDER=1`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum ReactionOrder {
-    /// OpenMC `scatter()` order and single-cutoff level pick (default).
-    #[default]
-    OpenMc,
-    /// The earlier ladder.
-    Legacy,
-}
-
-/// `OUTRAM_MC_LEGACY_REACTION_ORDER` (cached on first read).
-pub fn reaction_order_from_env() -> ReactionOrder {
-    use core::sync::atomic::{AtomicU8, Ordering};
-    static FLAG: AtomicU8 = AtomicU8::new(u8::MAX);
-    let cached = FLAG.load(Ordering::Relaxed);
-    let legacy = if cached != u8::MAX {
-        cached == 1
-    } else {
-        let on = match crate::env::var("OUTRAM_MC_LEGACY_REACTION_ORDER") {
-            Ok(v) => !v.is_empty() && v != "0",
-            Err(_) => false,
-        };
-        FLAG.store(on as u8, Ordering::Relaxed);
-        on
-    };
-    if legacy {
-        ReactionOrder::Legacy
-    } else {
-        ReactionOrder::OpenMc
-    }
-}
-
-/// Order in which a fission neutron's quantities are drawn (gh:#1386, #1444 d).
-///
-/// [`FissionNeutronOrder::OpenMc`] is the **default**: OpenMC's
-/// `sample_fission_neutron` (`src/physics.cpp:1081`): delayed-group choice, then
-/// `mu` and `E'` from the fission distribution, then `rotate_angle(u, mu)`
-/// ([`crate::material::nuclide::Nuclide::sample_fission_neutron_openmc`]).
-/// [`FissionNeutronOrder::Legacy`] draws an isotropic direction first, then the
-/// energy, and the delayed-group tag from a separate draw. Legacy is selected by
-/// `OUTRAM_MC_LEGACY_FISSION_NEUTRON_ORDER=1` or by the master
-/// `OUTRAM_MC_LEGACY_REACTION_ORDER=1`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum FissionNeutronOrder {
-    /// OpenMC `sample_fission_neutron` order (default).
-    #[default]
-    OpenMc,
-    /// The earlier order.
-    Legacy,
-}
-
-/// Whether the extra neutrons of an `(n,2n)` / `(n,3n)` collision are copies
-/// of the primary's outgoing state, as OpenMC's `inelastic_scatter` makes them
-/// (`p.create_secondary(p.wgt(), p.u(), p.E(), ..)`, `src/physics.cpp:1190-1196`
-/// at v0.16.0; no random number drawn), or independent draws from the MF=6 law.
-///
-/// **OpenMC's copy is the default since 2026-12-20 (gh:#2150, maintainer:
-/// "getting it to openmc parity is the priority").** `OUTRAM_MC_INDEPENDENT_NXN=1`
-/// (or the master `OUTRAM_MC_LEGACY_REACTION_ORDER`) restores the independent
-/// draws this crate used from 2026-09-13 (gh:#192), which decorrelate the pair
-/// as the per-neutron `f₀` tabulation suggests. Cached on first read.
-pub fn nxn_secondaries_independent_from_env() -> bool {
-    use core::sync::atomic::{AtomicU8, Ordering};
-    static FLAG: AtomicU8 = AtomicU8::new(u8::MAX);
-    let cached = FLAG.load(Ordering::Relaxed);
-    if cached != u8::MAX {
-        return cached == 1;
-    }
-    let set = |k: &str| match crate::env::var(k) {
-        Ok(v) => !v.is_empty() && v != "0",
-        Err(_) => false,
-    };
-    let on = set("OUTRAM_MC_INDEPENDENT_NXN") || set("OUTRAM_MC_LEGACY_REACTION_ORDER");
-    FLAG.store(on as u8, Ordering::Relaxed);
-    on
-}
-
-/// Read `OUTRAM_MC_LEGACY_FISSION_NEUTRON_ORDER` / the master legacy switch
-/// (cached on first read).
-pub fn fission_neutron_order_from_env() -> FissionNeutronOrder {
-    use core::sync::atomic::{AtomicU8, Ordering};
-    static FLAG: AtomicU8 = AtomicU8::new(u8::MAX);
-    let cached = FLAG.load(Ordering::Relaxed);
-    let legacy = if cached != u8::MAX {
-        cached == 1
-    } else {
-        let set = |k: &str| match crate::env::var(k) {
-            Ok(v) => !v.is_empty() && v != "0",
-            Err(_) => false,
-        };
-        let on = set("OUTRAM_MC_LEGACY_FISSION_NEUTRON_ORDER") || set("OUTRAM_MC_LEGACY_REACTION_ORDER");
-        FLAG.store(on as u8, Ordering::Relaxed);
-        on
-    };
-    if legacy {
-        FissionNeutronOrder::Legacy
-    } else {
-        FissionNeutronOrder::OpenMc
-    }
-}
-
-/// Where fission sites are banked (gh:#1386, #1444 c).
-///
-/// [`FissionBanking::PerCollision`] follows OpenMC `sample_neutron_reaction`
-/// (`src/physics.cpp:105-139`): at EVERY collision with a nuclide that has
-/// `fission > 0`, `create_fission_sites` banks `nu = int(nu_t)` (+1 with
-/// probability `nu_t - nu`) sites, `nu_t = wgt/keff * nu_sigma_f/sigma_t`, one
-/// `prn` draw before the reaction draw, whether or not the collision then "is" a
-/// fission. [`FissionBanking::AtFission`] banks only when the sampled reaction is
-/// fission (`nu_bar` sites). Legacy is `OUTRAM_MC_LEGACY_FISSION_BANKING=1` or
-/// the master `OUTRAM_MC_LEGACY_REACTION_ORDER=1`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum FissionBanking {
-    /// OpenMC `create_fission_sites` at every collision (default).
-    #[default]
-    PerCollision,
-    /// Bank at the sampled fission event only (the earlier behaviour).
-    AtFission,
-}
-
-static FISSION_BANKING_OVERRIDE: core::sync::atomic::AtomicU8 = core::sync::atomic::AtomicU8::new(u8::MAX);
-
-/// Force a banking mode for the whole process (`None` = back to the environment
-/// switch). For paired A/B tests that run both modes in one process; not for
-/// concurrent use with other runs in the same process.
-pub fn set_fission_banking_override(mode: Option<FissionBanking>) {
-    let v = match mode {
-        Some(FissionBanking::PerCollision) => 0,
-        Some(FissionBanking::AtFission) => 1,
-        None => u8::MAX,
-    };
-    FISSION_BANKING_OVERRIDE.store(v, core::sync::atomic::Ordering::Relaxed);
-}
-
-/// Read `OUTRAM_MC_LEGACY_FISSION_BANKING` / the master legacy switch (cached).
-pub fn fission_banking_from_env() -> FissionBanking {
-    use core::sync::atomic::{AtomicU8, Ordering};
-    match FISSION_BANKING_OVERRIDE.load(Ordering::Relaxed) {
-        0 => return FissionBanking::PerCollision,
-        1 => return FissionBanking::AtFission,
-        _ => {}
-    }
-    static FLAG: AtomicU8 = AtomicU8::new(u8::MAX);
-    let cached = FLAG.load(Ordering::Relaxed);
-    let legacy = if cached != u8::MAX {
-        cached == 1
-    } else {
-        let set = |k: &str| match crate::env::var(k) {
-            Ok(v) => !v.is_empty() && v != "0",
-            Err(_) => false,
-        };
-        let on = set("OUTRAM_MC_LEGACY_FISSION_BANKING") || set("OUTRAM_MC_LEGACY_REACTION_ORDER");
-        FLAG.store(on as u8, Ordering::Relaxed);
-        on
-    };
-    if legacy { FissionBanking::AtFission } else { FissionBanking::PerCollision }
-}
-
 /// OpenMC `create_fission_sites` count for ONE collision of a unit-weight
 /// neutron (sphere drivers): returns `(expected production nu_sigma_f/sigma_t, n)`
 /// with `nu_t = nu_sigma_f / (keff * sigma_t)`, `n = int(nu_t)` plus one when
@@ -1490,8 +1248,7 @@ pub fn per_collision_fission_count(
     keff: f64,
     seed: &mut u64,
 ) -> (f64, usize) {
-    if fission_banking_from_env() != FissionBanking::PerCollision
-        || !(x.nu_fission > 0.0 && x.total > 0.0)
+    if !(x.nu_fission > 0.0 && x.total > 0.0)
     {
         return (0.0, 0);
     }
@@ -1514,17 +1271,8 @@ pub fn sample_fission_neutron_for_driver(
     u: Direction,
     seed: &mut u64,
 ) -> (f64, Direction) {
-    match fission_neutron_order_from_env() {
-        FissionNeutronOrder::OpenMc => {
-            let (_g, e_born, dir) = nuc.sample_fission_neutron_openmc(e, e_cap, u, seed);
-            (e_born, dir)
-        }
-        FissionNeutronOrder::Legacy => {
-            let (dx, dy, dz) = crate::rng::distributions::isotropic_direction(seed);
-            let e_born = nuc.sample_fission_energy_below(e, e_cap, seed);
-            (e_born, Direction::new(dx, dy, dz))
-        }
-    }
+    let (_g, e_born, dir) = nuc.sample_fission_neutron_openmc(e, e_cap, u, seed);
+    (e_born, dir)
 }
 
 /// The reaction group one collision resolved to.
@@ -1537,9 +1285,8 @@ pub enum ReactionGroup {
     /// Elastic (free atom or S(alpha,beta)).
     Elastic,
     /// Discrete-level or continuum inelastic; carries the cutoff measured from the
-    /// START of the inelastic block (the level pick reuses it: no extra draw), or
-    /// `None` in the legacy order (the level draws its own variate).
-    Inelastic(Option<f64>),
+    /// START of the inelastic block (the level pick reuses it: no extra draw).
+    Inelastic(f64),
     /// (n,2n).
     N2n,
     /// (n,3n).
@@ -1554,75 +1301,51 @@ pub enum ReactionGroup {
 /// [`ReactionGroup`] in the chosen `order`. The absorption arms are identical in
 /// both orders; the scattering block `xi - absorption` is walked in OpenMC's MT
 /// order or in the legacy order.
-pub fn classify_reaction(order: ReactionOrder, x: &crate::material::nuclide::MicroXS, xi: f64) -> ReactionGroup {
+pub fn classify_reaction(x: &crate::material::nuclide::MicroXS, xi: f64) -> ReactionGroup {
     if xi < x.fission {
         return ReactionGroup::Fission;
     }
     if xi < x.absorption {
         return ReactionGroup::Capture;
     }
-    match order {
-        ReactionOrder::Legacy => {
-            if xi < x.absorption + x.inelastic {
-                ReactionGroup::Inelastic(None)
-            } else if xi < x.absorption + x.inelastic + x.n2n {
-                ReactionGroup::N2n
-            } else if xi < x.absorption + x.inelastic + x.n2n + x.n3n {
-                ReactionGroup::N3n
-            } else if xi < x.absorption + x.inelastic + x.n2n + x.n3n + x.mt5 {
-                ReactionGroup::Mt5
-            } else if xi < x.absorption + x.inelastic + x.n2n + x.n3n + x.mt5 + x.other {
-                ReactionGroup::Other
-            } else {
-                ReactionGroup::Elastic
-            }
-        }
-        ReactionOrder::OpenMc => {
-            // cutoff = prn * (total - absorption); elastic is walked first.
-            let cutoff = xi - x.absorption;
-            let el = x.total - x.absorption - x.inelastic - x.n2n - x.n3n - x.mt5 - x.other;
-            if cutoff < el {
-                return ReactionGroup::Elastic;
-            }
-            let mut prob = el;
-            prob += x.mt5;
-            if prob >= cutoff && x.mt5 > 0.0 {
-                return ReactionGroup::Mt5;
-            }
-            prob += x.n2n;
-            if prob >= cutoff && x.n2n > 0.0 {
-                return ReactionGroup::N2n;
-            }
-            prob += x.n3n;
-            if prob >= cutoff && x.n3n > 0.0 {
-                return ReactionGroup::N3n;
-            }
-            prob += x.other;
-            if prob >= cutoff && x.other > 0.0 {
-                return ReactionGroup::Other;
-            }
-            // levels 51..90 and the MT=91 continuum: the remainder of the walk
-            ReactionGroup::Inelastic(Some((cutoff - prob).max(0.0)))
-        }
+    // cutoff = prn * (total - absorption); elastic is walked first.
+    let cutoff = xi - x.absorption;
+    let el = x.total - x.absorption - x.inelastic - x.n2n - x.n3n - x.mt5 - x.other;
+    if cutoff < el {
+        return ReactionGroup::Elastic;
     }
+    let mut prob = el;
+    prob += x.mt5;
+    if prob >= cutoff && x.mt5 > 0.0 {
+        return ReactionGroup::Mt5;
+    }
+    prob += x.n2n;
+    if prob >= cutoff && x.n2n > 0.0 {
+        return ReactionGroup::N2n;
+    }
+    prob += x.n3n;
+    if prob >= cutoff && x.n3n > 0.0 {
+        return ReactionGroup::N3n;
+    }
+    prob += x.other;
+    if prob >= cutoff && x.other > 0.0 {
+        return ReactionGroup::Other;
+    }
+    // levels 51..90 and the MT=91 continuum: the remainder of the walk
+    ReactionGroup::Inelastic((cutoff - prob).max(0.0))
 }
 
 /// The cutoff of [`classify_reaction`]'s walk measured from the start of the
 /// [`ReactionGroup::Other`] block, for
 /// [`crate::material::nuclide::Nuclide::sample_other_emission_at`]: the same
-/// sums in the same order. `None` in the legacy order.
-pub fn other_block_cutoff(order: ReactionOrder, x: &crate::material::nuclide::MicroXS, xi: f64) -> Option<f64> {
-    match order {
-        ReactionOrder::Legacy => None,
-        ReactionOrder::OpenMc => {
-            let el = x.total - x.absorption - x.inelastic - x.n2n - x.n3n - x.mt5 - x.other;
-            let mut prob = el;
-            prob += x.mt5;
-            prob += x.n2n;
-            prob += x.n3n;
-            Some(((xi - x.absorption) - prob).max(0.0))
-        }
-    }
+/// sums in the same order.
+pub fn other_block_cutoff(x: &crate::material::nuclide::MicroXS, xi: f64) -> f64 {
+    let el = x.total - x.absorption - x.inelastic - x.n2n - x.n3n - x.mt5 - x.other;
+    let mut prob = el;
+    prob += x.mt5;
+    prob += x.n2n;
+    prob += x.n3n;
+    ((xi - x.absorption) - prob).max(0.0)
 }
 
 /// `uniform_distribution(-1, 1, seed)` (`random_dist.h`): `-1 + 2 * prn`.
@@ -1637,50 +1360,18 @@ pub fn uniform_pm1(seed: &mut u64) -> f64 {
 /// `scatter()` (`cutoff = prn * (sigma_t - sigma_a)`), which selects the
 /// scattering reaction; this returns `sigma_a + prn * (sigma_t - sigma_a)` for it
 /// so the ladder `xi < sigma_a + sigma_inelastic + ...` is reused unchanged.
-/// An absorbed collision, a pure absorber or the [`ScatterKernels::Legacy`]
-/// kernels return `xi0` and consume no further draw (the single-variate ladder).
+/// An absorbed collision or a pure absorber returns `xi0` and consumes no
+/// further draw.
 pub fn scatter_ladder_xi(
-    kernels: ScatterKernels,
     xi0: f64,
     absorption: f64,
     total: f64,
     seed: &mut u64,
 ) -> f64 {
-    if kernels == ScatterKernels::OpenMc && xi0 >= absorption && total > absorption {
+    if xi0 >= absorption && total > absorption {
         absorption + prn(seed) * (total - absorption)
     } else {
         xi0
-    }
-}
-
-/// Rotate `u` by the lab cosine `mu` with the kernel `kernels` selects.
-pub fn rotate_kernel(kernels: ScatterKernels, u: Direction, mu: f64, seed: &mut u64) -> Direction {
-    match kernels {
-        ScatterKernels::OpenMc => rotate_angle_openmc(u, mu, None, seed),
-        ScatterKernels::Legacy => rotate_direction(u, mu, seed),
-    }
-}
-
-/// CM -> lab transform followed by the rotation, with the kernel `kernels` selects:
-/// `(E_lab, u_out)` from the incident `e`, outgoing CM energy `e_cm`, CM cosine `mu`.
-pub fn cm_lab_rotate(
-    kernels: ScatterKernels,
-    u: Direction,
-    e: f64,
-    e_cm: f64,
-    mu: f64,
-    awr: f64,
-    seed: &mut u64,
-) -> (f64, Direction) {
-    match kernels {
-        ScatterKernels::OpenMc => {
-            let (e_lab, mu_lab) = inelastic_cm_to_lab_openmc(e, e_cm, mu, awr);
-            (e_lab, rotate_angle_openmc(u, mu_lab, None, seed))
-        }
-        ScatterKernels::Legacy => {
-            let (e_lab, mu_lab) = cm_to_lab(e, e_cm, mu, awr);
-            (e_lab, rotate_direction(u, mu_lab, seed))
-        }
     }
 }
 

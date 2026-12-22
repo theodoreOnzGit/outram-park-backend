@@ -362,7 +362,6 @@ impl Nuclide {
             thermal: None,
             continuum: laws.continuum,
             target_at_rest: false,
-            legacy_scatter_kernels: false,
             data_kt_ev: Some(ace.kt_ev),
             nu_frozen_at: None,
             chi_frozen_at: None,

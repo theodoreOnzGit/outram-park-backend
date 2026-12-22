@@ -2011,7 +2011,7 @@ fn run_event_power_iteration(
         // gh:#1444 (e): the CPU default's fission banking (OpenMC per-collision
         // `create_fission_sites`, legacy switch OUTRAM_MC_LEGACY_FISSION_BANKING)
         // is carried into the kernel, which appends site records.
-        let banking = crate::gpu::batched_event::EventFissionBanking::from_env(k_running);
+        let banking = crate::gpu::batched_event::EventFissionBanking::per_collision(k_running);
         let mut site_records: Vec<crate::gpu::batched_event::EventSiteRecord> = Vec::new();
         #[cfg(all(feature = "std", not(target_os = "android")))]
         {
@@ -2180,7 +2180,7 @@ fn collide_batched(
     // only at fission events below.
     let (pc_production, pc_n) =
         crate::physics::scatter::per_collision_fission_count(&x, k_running, seed);
-    let mut pc_bank_production = pc_production;
+    let pc_bank_production = pc_production;
     for _ in 0..pc_n {
         let (e_born, u_born) = crate::physics::scatter::sample_fission_neutron_for_driver(
             nuc, e, e_cap_fission, u, seed,
@@ -2188,47 +2188,20 @@ fn collide_batched(
         next_bank.push(Site { r, u: u_born, e: e_born });
     }
 
-    let xi = crate::physics::scatter::scatter_ladder_xi(
-                nuc.scatter_kernels(),
-                prn(seed) * x.total,
+    let xi = crate::physics::scatter::scatter_ladder_xi(prn(seed) * x.total,
                 x.absorption,
                 x.total,
                 seed,
             );
-    let group = crate::physics::scatter::classify_reaction(
-        crate::physics::scatter::reaction_order_from_env(),
-        &x,
+    let group = crate::physics::scatter::classify_reaction(&x,
         xi,
     );
     if group == crate::physics::scatter::ReactionGroup::Fission {
-        let nu_bar = if x.fission > 0.0 {
-            x.nu_fission / x.fission
-        } else {
-            0.0
-        };
-        let per_collision = crate::physics::scatter::fission_banking_from_env()
-            == crate::physics::scatter::FissionBanking::PerCollision;
-        let n = if per_collision {
-            0 // banked before the reaction draw, as OpenMC
-        } else {
-            pc_bank_production += nu_bar;
-            sample_num_neutrons(nu_bar, k_running, seed)
-        };
-        for _ in 0..n {
-            let (e_born, u_born) = crate::physics::scatter::sample_fission_neutron_for_driver(
-            nuc, e, e_cap_fission, u, seed,
-        );
-            next_bank.push(Site {
-                r,
-                u: u_born,
-                e: e_born,
-            });
-        }
         (pc_bank_production, CollisionResult::Dead)
     } else if group == crate::physics::scatter::ReactionGroup::Capture {
         (pc_bank_production, CollisionResult::Dead) // radiative capture
     } else if let crate::physics::scatter::ReactionGroup::Inelastic(level_cutoff) = group {
-        let (e2, u2) = match nuc.sample_inelastic_at(e, level_cutoff, seed) {
+        let (e2, u2) = match nuc.sample_inelastic_at(e, Some(level_cutoff), seed) {
             // Discrete level: the CM angular law is the level's own ENDF
             // MF=4 (op-tm9f). Isotropic-CM only when the evaluation
             // carries none for this level -- sampling every inelastic
@@ -2245,7 +2218,6 @@ fn collide_batched(
         // (n,2n): the MT=16 Q is not carried here, so the cap stays at the
         // elastic CM energy as before. Sharing the available energy between
         // the two emitted neutrons is a separate gap (GitHub #192).
-        let has16 = nuc.has_evaluated_emission(16);
         let (e2, u2) = nuc.sample_inelastic_emission(16, e, u, 0.0, seed);
         // CHANGED 2026-12-20 (gh:#2150): only with OUTRAM_MC_INDEPENDENT_NXN=1; by
         // default the copy of the primary, as OpenMC (`src/physics.cpp:1195`).
@@ -2256,11 +2228,7 @@ fn collide_batched(
         // did before, and what it still does with no MF=6 law to
         // read) correlates the pair perfectly and is GitHub #192's
         // second open item.
-        let (sec_e2, sec_u2) = if has16 && crate::physics::scatter::nxn_secondaries_independent_from_env() {
-            nuc.sample_inelastic_emission(16, e, u, 0.0, seed)
-        } else {
-            (e2, u2)
-        };
+        let (sec_e2, sec_u2) = (e2, u2);
         // The secondary is drawn above unconditionally and only its EMISSION
         // is gated, so the yield-2 ablation
         // (`Nuclide::with_unit_n2n_multiplicity`) leaves both arms' RNG streams
@@ -2284,16 +2252,10 @@ fn collide_batched(
         // pushing them onto a local stack. Below the MT=17 threshold `x.n3n` is
         // exactly 0, so this condition coincides with the old `else` boundary
         // and the partition is unchanged for any reactor spectrum.
-        let has17 = nuc.has_evaluated_emission(17);
         let (e2, u2) = nuc.sample_inelastic_emission(17, e, u, 0.0, seed);
         // Three slots (the array holds (n,4n)'s extras too); two are drawn, as
         // before, so the RNG stream is unchanged.
-        let mut sec = [(e2, u2); 3];
-        for slot in sec.iter_mut().take(2) {
-            if has17 && crate::physics::scatter::nxn_secondaries_independent_from_env() {
-                *slot = nuc.sample_inelastic_emission(17, e, u, 0.0, seed);
-            }
-        }
+        let sec = [(e2, u2); 3];
         if nuc.emits_n2n_secondary() {
             (
                 pc_bank_production,
@@ -2359,7 +2321,7 @@ fn collide_batched(
         // `x.other` is 0 below their thresholds (>= several MeV on every held
         // nuclide), so the partition is unchanged for a fission spectrum below.
         let o = nuc.sample_other_emission_at(
-                    crate::physics::scatter::other_block_cutoff(crate::physics::scatter::reaction_order_from_env(), &x, xi),
+                    crate::physics::scatter::other_block_cutoff(&x, xi),
                     e,
                     u,
                     seed,
@@ -2481,43 +2443,15 @@ fn transport_history(
                 );
                 next_bank.push(Site { r, u: u_born, e: e_born });
             }
-            let xi = crate::physics::scatter::scatter_ladder_xi(
-                nuc.scatter_kernels(),
-                prn(seed) * x.total,
+            let xi = crate::physics::scatter::scatter_ladder_xi(prn(seed) * x.total,
                 x.absorption,
                 x.total,
                 seed,
             );
-            let group = crate::physics::scatter::classify_reaction(
-                crate::physics::scatter::reaction_order_from_env(),
-                &x,
+            let group = crate::physics::scatter::classify_reaction(&x,
                 xi,
             );
             if group == crate::physics::scatter::ReactionGroup::Fission {
-                // ANCHOR: fission_bank
-                let nu_bar = if x.fission > 0.0 {
-                    x.nu_fission / x.fission
-                } else {
-                    0.0
-                };
-                let per_collision = crate::physics::scatter::fission_banking_from_env()
-                    == crate::physics::scatter::FissionBanking::PerCollision;
-                let n = if per_collision {
-                    0 // banked before the reaction draw, as OpenMC
-                } else {
-                    production += nu_bar;
-                    sample_num_neutrons(nu_bar, k_running, seed)
-                };
-                for _ in 0..n {
-                    let (e_born, u_born) = crate::physics::scatter::sample_fission_neutron_for_driver(
-                    nuc, e, e_cap_fission, u, seed,
-                );
-                    next_bank.push(Site {
-                        r,
-                        u: u_born,
-                        e: e_born,
-                    });
-                }
                 // ANCHOR_END: fission_bank
                 counts.record_fission(e);
                 break; // fission is a terminal absorption for the incident neutron
@@ -2530,7 +2464,7 @@ fn transport_history(
                 // two-body kinematics (Q-value) or continuum evaporation. This is
                 // the dominant fast-spectrum down-scatter off heavy nuclei.
                 // ANCHOR: inelastic
-                let (e2, u2) = match nuc.sample_inelastic_at(e, level_cutoff, seed) {
+                let (e2, u2) = match nuc.sample_inelastic_at(e, Some(level_cutoff), seed) {
                     // Discrete level: the CM angular law is the level's own ENDF
                     // MF=4 (op-tm9f). Isotropic-CM only when the evaluation
                     // carries none for this level -- sampling every inelastic
@@ -2560,7 +2494,6 @@ fn transport_history(
                 // (n,2n): the MT=16 Q is not carried here, so the cap stays at the
                 // elastic CM energy as before. Sharing the available energy between
                 // the two emitted neutrons is a separate gap (GitHub #192).
-                let has16 = nuc.has_evaluated_emission(16);
                 let (e2, u2) = nuc.sample_inelastic_emission(16, e, u, 0.0, seed);
                 // CHANGED 2026-12-20 (gh:#2150): only with OUTRAM_MC_INDEPENDENT_NXN=1; by
                 // default the copy of the primary, as OpenMC (`src/physics.cpp:1195`).
@@ -2571,11 +2504,7 @@ fn transport_history(
                 // did before, and what it still does with no MF=6 law to
                 // read) correlates the pair perfectly and is GitHub #192's
                 // second open item.
-                let (sec_e2, sec_u2) = if has16 && crate::physics::scatter::nxn_secondaries_independent_from_env() {
-                    nuc.sample_inelastic_emission(16, e, u, 0.0, seed)
-                } else {
-                    (e2, u2)
-                };
+                let (sec_e2, sec_u2) = (e2, u2);
                 // yield − 1 = 1 secondary. The secondary is drawn above
                 // unconditionally and only its EMISSION is gated, so the
                 // yield-2 ablation (`Nuclide::with_unit_n2n_multiplicity`)
@@ -2599,18 +2528,13 @@ fn transport_history(
                 // coincides with the old `else` boundary and the partition is
                 // bit-identical to before -- which is why adding it does not move any
                 // reactor-spectrum result.
-                let has17 = nuc.has_evaluated_emission(17);
                 let (e2, u2) = nuc.sample_inelastic_emission(17, e, u, 0.0, seed);
                 // CHANGED 2026-12-20 (gh:#2150): opt-in only (OUTRAM_MC_INDEPENDENT_NXN=1).
                 // Two independent draws from the same evaluated law, for the same
                 // reason the (n,2n) pair is drawn independently: ENDF MF=6 tabulates
                 // `f0` per emitted neutron.
                 for _ in 0..2 {
-                    let (se, su) = if has17 && crate::physics::scatter::nxn_secondaries_independent_from_env() {
-                        nuc.sample_inelastic_emission(17, e, u, 0.0, seed)
-                    } else {
-                        (e2, u2)
-                    };
+                    let (se, su) = (e2, u2);
                     if nuc.emits_n2n_secondary() {
                         stack.push(Site { r, u: su, e: se });
                     }
@@ -2652,7 +2576,7 @@ fn transport_history(
                 // Other neutron-emitting reactions (GitHub #365 audit); see the
                 // equivalent arm in `collide`.
                 let o = nuc.sample_other_emission_at(
-                    crate::physics::scatter::other_block_cutoff(crate::physics::scatter::reaction_order_from_env(), &x, xi),
+                    crate::physics::scatter::other_block_cutoff(&x, xi),
                     e,
                     u,
                     seed,
@@ -2771,47 +2695,20 @@ fn transport_history_tabulated(
                 );
                 next_bank.push(Site { r, u: u_born, e: e_born });
             }
-            let xi = crate::physics::scatter::scatter_ladder_xi(
-                nuc.scatter_kernels(),
-                prn(seed) * x.total,
+            let xi = crate::physics::scatter::scatter_ladder_xi(prn(seed) * x.total,
                 x.absorption,
                 x.total,
                 seed,
             );
-            let group = crate::physics::scatter::classify_reaction(
-                crate::physics::scatter::reaction_order_from_env(),
-                &x,
+            let group = crate::physics::scatter::classify_reaction(&x,
                 xi,
             );
             if group == crate::physics::scatter::ReactionGroup::Fission {
-                let nu_bar = if x.fission > 0.0 {
-                    x.nu_fission / x.fission
-                } else {
-                    0.0
-                };
-                let per_collision = crate::physics::scatter::fission_banking_from_env()
-                    == crate::physics::scatter::FissionBanking::PerCollision;
-                let n = if per_collision {
-                    0 // banked before the reaction draw, as OpenMC
-                } else {
-                    production += nu_bar;
-                    sample_num_neutrons(nu_bar, k_running, seed)
-                };
-                for _ in 0..n {
-                    let (e_born, u_born) = crate::physics::scatter::sample_fission_neutron_for_driver(
-                    nuc, e, e_cap_fission, u, seed,
-                );
-                    next_bank.push(Site {
-                        r,
-                        u: u_born,
-                        e: e_born,
-                    });
-                }
                 break;
             } else if group == crate::physics::scatter::ReactionGroup::Capture {
                 break;
             } else if let crate::physics::scatter::ReactionGroup::Inelastic(level_cutoff) = group {
-                let (e2, u2) = match nuc.sample_inelastic_at(e, level_cutoff, seed) {
+                let (e2, u2) = match nuc.sample_inelastic_at(e, Some(level_cutoff), seed) {
                     // Discrete level: the CM angular law is the level's own ENDF
                     // MF=4 (op-tm9f). Isotropic-CM only when the evaluation
                     // carries none for this level -- sampling every inelastic
@@ -2826,7 +2723,6 @@ fn transport_history_tabulated(
                 // (n,2n): the MT=16 Q is not carried here, so the cap stays at the
                 // elastic CM energy as before. Sharing the available energy between
                 // the two emitted neutrons is a separate gap (GitHub #192).
-                let has16 = nuc.has_evaluated_emission(16);
                 let (e2, u2) = nuc.sample_inelastic_emission(16, e, u, 0.0, seed);
                 // CHANGED 2026-12-20 (gh:#2150): only with OUTRAM_MC_INDEPENDENT_NXN=1; by
                 // default the copy of the primary, as OpenMC (`src/physics.cpp:1195`).
@@ -2837,11 +2733,7 @@ fn transport_history_tabulated(
                 // did before, and what it still does with no MF=6 law to
                 // read) correlates the pair perfectly and is GitHub #192's
                 // second open item.
-                let (sec_e2, sec_u2) = if has16 && crate::physics::scatter::nxn_secondaries_independent_from_env() {
-                    nuc.sample_inelastic_emission(16, e, u, 0.0, seed)
-                } else {
-                    (e2, u2)
-                };
+                let (sec_e2, sec_u2) = (e2, u2);
                 // The secondary is drawn above unconditionally and only its
                 // EMISSION is gated, so the yield-2 ablation
                 // (`Nuclide::with_unit_n2n_multiplicity`) leaves both arms'
@@ -2865,18 +2757,13 @@ fn transport_history_tabulated(
                 // coincides with the old `else` boundary and the partition is
                 // bit-identical to before -- which is why adding it does not move any
                 // reactor-spectrum result.
-                let has17 = nuc.has_evaluated_emission(17);
                 let (e2, u2) = nuc.sample_inelastic_emission(17, e, u, 0.0, seed);
                 // CHANGED 2026-12-20 (gh:#2150): opt-in only (OUTRAM_MC_INDEPENDENT_NXN=1).
                 // Two independent draws from the same evaluated law, for the same
                 // reason the (n,2n) pair is drawn independently: ENDF MF=6 tabulates
                 // `f0` per emitted neutron.
                 for _ in 0..2 {
-                    let (se, su) = if has17 && crate::physics::scatter::nxn_secondaries_independent_from_env() {
-                        nuc.sample_inelastic_emission(17, e, u, 0.0, seed)
-                    } else {
-                        (e2, u2)
-                    };
+                    let (se, su) = (e2, u2);
                     if nuc.emits_n2n_secondary() {
                         stack.push(Site { r, u: su, e: se });
                     }
@@ -2917,7 +2804,7 @@ fn transport_history_tabulated(
                 // Other neutron-emitting reactions (GitHub #365 audit); see the
                 // equivalent arm in `collide`.
                 let o = nuc.sample_other_emission_at(
-                    crate::physics::scatter::other_block_cutoff(crate::physics::scatter::reaction_order_from_env(), &x, xi),
+                    crate::physics::scatter::other_block_cutoff(&x, xi),
                     e,
                     u,
                     seed,
@@ -3044,11 +2931,6 @@ mod tests {
     #[cfg(all(feature = "std", not(target_os = "android")))]
     #[test]
     fn collide_batched_banks_fission_sites_at_every_collision() {
-        if crate::physics::scatter::fission_banking_from_env()
-            != crate::physics::scatter::FissionBanking::PerCollision
-        {
-            return; // legacy switch set in the environment: nothing to pin
-        }
         let (material, nuclides) = godiva();
         let mut bank: Vec<Site> = Vec::new();
         let mut production = 0.0;

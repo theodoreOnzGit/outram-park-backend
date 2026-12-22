@@ -43,8 +43,8 @@ const U234: &[u8] = include_bytes!("../../../reference-data/endf/n-092_U_234-END
 /// ~~`0x871c_dd4d_51d2_06f2` (2026-10-17)~~ **RE-PINNED 2026-11-14**: GitHub
 /// #463 items 5 and 6 made OpenMC's `nu_fission` interpolation and grid
 /// extrapolation the default in `xs_at_energy`, which this fingerprint
-/// samples. `OUTRAM_MC_LEGACY_XS_DETAILS=1` still gives the old value bit for
-/// bit, and the product-word count (380182) is unchanged, so the move is that
+/// samples. ~~`OUTRAM_MC_LEGACY_XS_DETAILS=1` still gives the old value bit for
+/// bit~~ (knob deleted 2026-12-22, gh:#2150; it did when checked), and the product-word count (380182) is unchanged, so the move is that
 /// change alone. Not re-checked: the `wasm32-wasip1` run against the new pin.
 /// **RE-PINNED 2026-12-21 (gh:#2154):** `0x3d0f_096f_6352_6343` ->
 /// `0x1306_1bf7_76b0_956d`: `xs_at_energy` now reads OpenMC's tabulated

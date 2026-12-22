@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-//! `classify_reaction` (default `ReactionOrder::OpenMc`) against OpenMC `8f79d9d0`
+//! `classify_reaction`  against OpenMC `8f79d9d0`
 //! `scatter()`'s reaction walk (`physics.cpp:732-775`, extracted verbatim, 1600
 //! fixed-xi cases from the real OpenMC LCG; harness
 //! `verification_and_validation/upstream_openmc_reaction_walk/`).
@@ -10,7 +10,7 @@
 //! test; recorded in the harness README.
 
 use outram_mc_libs::material::nuclide::MicroXS;
-use outram_mc_libs::physics::scatter::{classify_reaction, ReactionGroup, ReactionOrder};
+use outram_mc_libs::physics::scatter::{classify_reaction, ReactionGroup};
 
 const REF: &str = include_str!(
     "../verification_and_validation/upstream_openmc_reaction_walk/reference.txt"
@@ -60,17 +60,17 @@ fn reaction_walk_matches_openmc_scatter() {
         let c = case(f[0]);
         let cutoff = f64::from_bits(u64::from_str_radix(f[2], 16).unwrap());
         let mt: i32 = f[4].parse().unwrap();
-        let g = classify_reaction(ReactionOrder::OpenMc, &c.xs, c.abs + cutoff);
+        let g = classify_reaction(&c.xs, c.abs + cutoff);
         let want = match mt {
             2 => ReactionGroup::Elastic,
             5 => ReactionGroup::Mt5,
             16 => ReactionGroup::N2n,
             17 => ReactionGroup::N3n,
             22 => ReactionGroup::Other,
-            _ => ReactionGroup::Inelastic(None),
+            _ => ReactionGroup::Inelastic(0.0),
         };
         match (g, want) {
-            (ReactionGroup::Inelastic(Some(lc)), ReactionGroup::Inelastic(None)) => {
+            (ReactionGroup::Inelastic(lc), ReactionGroup::Inelastic(_)) => {
                 let mut cum = 0.0;
                 let mut got = -1;
                 for (m, x) in &c.levels {
@@ -88,14 +88,4 @@ fn reaction_walk_matches_openmc_scatter() {
     }
     assert_eq!(n, 1600);
     println!("reaction walk: {n}/{n} agree with OpenMC");
-}
-
-/// Legacy order keeps the old partition: elastic is the remainder, inelastic first.
-#[test]
-fn legacy_order_is_the_old_ladder() {
-    let c = case("heavy");
-    let g = classify_reaction(ReactionOrder::Legacy, &c.xs, c.abs + 0.1);
-    assert_eq!(g, ReactionGroup::Inelastic(None));
-    let g = classify_reaction(ReactionOrder::Legacy, &c.xs, c.xs.total - 1e-9);
-    assert_eq!(g, ReactionGroup::Elastic);
 }
