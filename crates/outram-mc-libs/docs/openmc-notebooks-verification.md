@@ -26,7 +26,12 @@ verification tests"). This is the notebook → test → required-API mapping doc
 
 - **Source:** <https://github.com/openmc-dev/openmc-notebooks>
 - **Commit pinned:** `cf1e5db2cd77d53a4fa76ffd9af7ab638f468713` (committed 2024-07-10)
-- **License:** the openmc-notebooks repository is MIT-licensed (OpenMC project).
+- **Submodule:** `upstream/openmc-notebooks` (added 2026-12-22), at
+  `bb39f2509d47d8f4c997cc320685ad06207fdcc9` (2025-02-27). The mapping below was
+  made against the older commit above and has not been re-checked against this one.
+- **License:** ~~the openmc-notebooks repository is MIT-licensed (OpenMC project).~~
+  **CORRECTED 2026-12-22:** the checked-out repository holds no licence file and
+  its README states none, so nothing from it is copied into this tree.
   Only notebook *structure and API usage* are referenced here; no notebook text
   is copied. Cross-section inputs used by any live test are the crate's own
   embedded/open data, not notebook data. Data policy (`DATA_POLICY.md`): all
