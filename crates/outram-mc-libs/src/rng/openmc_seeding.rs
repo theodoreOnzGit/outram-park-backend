@@ -95,6 +95,9 @@
 //! `index_source` at 1. With `gen_per_batch = 1` (this crate's generation
 //! loop) generation `g` (0-based) is batch `g + 1`, so the transport seed of
 //! history `i` (0-based) is `g * n_particles + (i + 1)` on a single rank.
+//!
+//! **CHANGED 2026-12-22 (gh:#2150):** the legacy orders, kernels and environment
+//! switches named above are deleted; OpenMC's are the only ones.
 
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]

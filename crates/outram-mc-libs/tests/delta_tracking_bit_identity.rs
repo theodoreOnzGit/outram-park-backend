@@ -54,6 +54,19 @@
 //! 2. `bcc63cfc0` / `5694a3c2f` (OpenMC track parity): no nudge on a
 //!    transmissive crossing, and the S(alpha,beta) elastic/inelastic draw.
 //!
+//! **Re-pinned 2026-12-22 (gh:#2150):** the reflective wall leaves the particle
+//! on the surface and reflects as OpenMC does, and the extra-neutron channel
+//! draws as OpenMC does. `surface_seq` k 1.34271 +/- 0.02423 -> 1.30425 +/-
+//! 0.04499 (-0.75 sigma); the hybrid rows k 1.27339 +/- 0.02187 -> 1.26537 +/-
+//! 0.01988 (-0.27 sigma), virtual 1469651 -> 1550877. Unchanged by the deletion
+//! of the legacy paths the same day. Old -> new:
+//! `0x7b2b157c0e4d9d09` -> `0x3cfb55ea2965c247`
+//! `0x35ebcd2d1c8d193d` -> `0xfec34c32099e3cb1`
+//! `0xff212a16143a0d26` -> `0x24d3e3cf6da443a2`
+//! `0x5c185fb0a1a2eab7` -> `0x004c109365b460a7`
+//! `0x603da6ddf7d3ff78` -> `0xf38075bcfc57630b`
+//! `0x6b8e965192dc219b` -> `0xabf3f6d1d1fa2de3`
+//!
 //! **Re-pinned 2026-12-20 (gh:#2150):** `surface_seq` `0x5de2f79b5dcab258` ->
 //! `0x7b2b157c0e4d9d09` (k 1.32526 +/- 0.00893 -> 1.34271 +/- 0.02423): the CSG
 //! surface driver now banks with OpenMC's `keff` and reports OpenMC's
@@ -533,7 +546,7 @@ fn hybrid_csg_paths_are_bit_identical() {
     );
     let mut fp = Fp::new();
     fp.keff(&surf);
-    check("surface_seq", fp.0, 0x7b2b157c0e4d9d09, &describe(&surf));
+    check("surface_seq", fp.0, 0x3cfb55ea2965c247, &describe(&surf));
 
     let a = run_keff_csg_hybrid(
         &geom,
@@ -547,18 +560,18 @@ fn hybrid_csg_paths_are_bit_identical() {
     );
     let mut fp = Fp::new();
     fp.keff(&a);
-    check("hybrid_seq_no_tally", fp.0, 0x35ebcd2d1c8d193d, &describe(&a));
+    check("hybrid_seq_no_tally", fp.0, 0xfec34c32099e3cb1, &describe(&a));
 
     for (name, est, pin) in [
         (
             "hybrid_seq_tentative",
             DeltaTallyEstimator::TentativeCollision,
-            0xff212a16143a0d26_u64,
+            0x24d3e3cf6da443a2_u64,
         ),
         (
             "hybrid_seq_real",
             DeltaTallyEstimator::RealCollision,
-            0x5c185fb0a1a2eab7,
+            0x004c109365b460a7,
         ),
     ] {
         let mut t = tally();
@@ -593,7 +606,7 @@ fn hybrid_csg_paths_are_bit_identical() {
     let mut fp = Fp::new();
     fp.keff(&r);
     fp.fs(&ks);
-    check("hybrid_seq_progress", fp.0, 0x603da6ddf7d3ff78, &describe(&r));
+    check("hybrid_seq_progress", fp.0, 0xf38075bcfc57630b, &describe(&r));
 
     let mut t = tally();
     let r = run_keff_csg_hybrid(
@@ -616,7 +629,7 @@ fn hybrid_csg_paths_are_bit_identical() {
     // (1.25160 +/- 0.02114), every counter and the sequential pins are unchanged:
     // restoring the old per-history summation alone reproduces
     // 0x5b8d4e1880b21e77. The hash moves only through the tally means/errors.
-    check("hybrid_par2_tentative", fp.0, 0x6b8e965192dc219b, &describe(&r));
+    check("hybrid_par2_tentative", fp.0, 0xabf3f6d1d1fa2de3, &describe(&r));
 }
 
 #[test]

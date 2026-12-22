@@ -224,7 +224,7 @@ fn eval_loc(recon: &ReconrResult, grid: &UnionGrid, idx: Option<usize>, e: f64, 
 }
 
 /// `recon.eval_section(idx, e)` with OpenMC's extrapolation outside the
-/// nuclide's energy grid (GitHub #463 item 6; see [`legacy_xs_details`]).
+/// nuclide's energy grid (GitHub #463 item 6).
 ///
 /// Inside the grid, and for a threshold section below its first point, this is
 /// [`ReconrResult::eval_section`] to the bit. Outside, OpenMC clamps the grid
@@ -1189,8 +1189,7 @@ impl Nuclide {
     /// The grid here is the fission section's own: for an ACE table that is
     /// ESZ's grid from the threshold, for the ENDF route RECONR's union grid.
     /// Falls back to the exact product (`fission * nu(E)`) where there is no
-    /// interval to interpolate in: no fission section, `e` outside the grid, or
-    /// `OUTRAM_MC_LEGACY_XS_DETAILS`.
+    /// interval to interpolate in: no fission section, or `e` outside the grid.
     fn nu_fission_openmc(
         &self,
         recon: &ReconrResult,
@@ -3266,7 +3265,7 @@ impl Nuclide {
         }
     }
 
-    /// [`Self::sample_other_emission`] as OpenMC samples these reactions
+    /// A collision on the other neutron-emitting reactions (GitHub #365 audit), as OpenMC samples these reactions
     /// (gh:#2150). `scatter()` (`src/physics.cpp:754-766`) picks the reaction
     /// with the cutoff it already drew, and `inelastic_scatter` draws the
     /// primary once and emits an integral yield as copies of it (`:1192-1196`).
@@ -6040,7 +6039,7 @@ fn partial_fission_chi(
 }
 
 /// The emission law of one "other" neutron-emitting reaction — see
-/// [`Nuclide::sample_other_emission`]. An enum per the workspace design rules.
+/// [`Nuclide::sample_other_emission_at`]. An enum per the workspace design rules.
 #[derive(Debug, Clone)]
 enum OtherLaw {
     /// A correlated energy-angle law (ENDF MF=6 LAW=1/6/7; ACE 44/61/66 or

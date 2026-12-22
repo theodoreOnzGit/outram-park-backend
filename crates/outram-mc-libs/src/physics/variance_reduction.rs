@@ -107,7 +107,7 @@ pub struct VarianceReduction {
 
 /// `OUTRAM_MC_LEGACY_WW_GAME=1` makes [`VarianceReduction::default`] carry the
 /// pre-2026-11-15 weight-window game ([`VarianceReduction::with_legacy_weight_window_game`]).
-/// Cached on first use, like `OUTRAM_MC_LEGACY_XS_DETAILS`. gh:#1582.
+/// Cached on first use. gh:#1582.
 fn legacy_weight_window_game() -> bool {
     use core::sync::atomic::{AtomicU8, Ordering};
     static FLAG: AtomicU8 = AtomicU8::new(u8::MAX);

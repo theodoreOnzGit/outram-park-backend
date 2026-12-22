@@ -44,7 +44,7 @@
 //! "bit-identical by construction" heading below no longer holds against the
 //! per-reaction search; the lookup also reads [`XsColumns`], OpenMC's
 //! tabulated totals, instead of evaluating each reaction. Every other case (below or
-//! above the section, thresholds, extrapolation, `legacy_xs_details`) is
+//! above the section, thresholds, extrapolation, the pre-#463 details, since deleted,) is
 //! handed to the existing `eval_section_x`, so the value is the same double in
 //! every case. `locate` also verifies its bracket and falls back to a full
 //! search if the log-bin guess were ever off.

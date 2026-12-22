@@ -1227,9 +1227,8 @@ pub fn continuum_angular_mode_from_env() -> ContinuumAngularMode {
 //
 // ~~These sit BESIDE the older kernels above, which keep every recorded pin~~
 // **CORRECTED 2026-11-11 (maintainer decision, gh:#1386): the functions below are
-// now the transport DEFAULT (`ScatterKernels::OpenMc`); the older kernels
-// (`two_body_scatter_with_mu`, `free_gas_elastic_scatter_dbrc`, `rotate_direction`)
-// stay callable as `ScatterKernels::Legacy`, and reproduce the old pins exactly.**
+// what transport runs.** ~~The older kernels stay callable as
+// `ScatterKernels::Legacy`~~ (deleted 2026-12-22, gh:#2150).
 // They are the same physics with different operation
 // order, a different order of the CM-cosine draw against the target-velocity
 // draws, and (for `rotate_direction`) a different pole branch. The functions
@@ -1241,8 +1240,7 @@ pub fn continuum_angular_mode_from_env() -> ContinuumAngularMode {
 /// neutron (sphere drivers): returns `(expected production nu_sigma_f/sigma_t, n)`
 /// with `nu_t = nu_sigma_f / (keff * sigma_t)`, `n = int(nu_t)` plus one when
 /// `prn <= nu_t - n` (`src/physics.cpp:181-189`). Returns `(0.0, 0)` and draws
-/// nothing when [`fission_banking_from_env`] is [`FissionBanking::AtFission`] or
-/// the nuclide has no fission. The caller banks `n` sites at the collision point.
+/// nothing when the nuclide has no fission. The caller banks `n` sites at the collision point.
 pub fn per_collision_fission_count(
     x: &crate::material::nuclide::MicroXS,
     keff: f64,

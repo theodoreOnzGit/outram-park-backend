@@ -3332,17 +3332,8 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     // elastic CM energy as before. Sharing the available energy between
                     // the two emitted neutrons is a separate gap (GitHub #192).
                     let (e2, u2) = nuc.sample_inelastic_emission(16, e, u, 0.0, seed);
-                    // CHANGED 2026-12-20 (gh:#2150): only with OUTRAM_MC_INDEPENDENT_NXN=1; by
-                    // default the copy of the primary, as OpenMC (`src/physics.cpp:1195`).
-                    // Second neutron: an **independent draw** from the same
-                    // evaluated law. ENDF MF=6 tabulates `f₀` per emitted
-                    // neutron, so two independent draws is what the evaluation
-                    // means — duplicating the primary's outgoing state (what this
-                    // did before, and what it still does with no MF=6 law to
-                    // read) correlates the pair perfectly and is GitHub #192's
-                    // second open item.
-                    // ~~Always independent~~ until 2026-12-20: OpenMC copies the
-                    // primary (`src/physics.cpp:1195`); independent only by opt-in.
+                    // The extra neutrons are copies of the primary, as OpenMC makes them
+                    // (`src/physics.cpp:1195`).
                     let (sec_e2, sec_u2) = (e2, u2);
                     // The secondary is drawn above unconditionally and only its
                     // EMISSION is gated, so the yield-2 ablation
@@ -3398,10 +3389,8 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     // bit-identical to before -- which is why adding it does not move any
                     // reactor-spectrum result.
                     let (e2, u2) = nuc.sample_inelastic_emission(17, e, u, 0.0, seed);
-                    // CHANGED 2026-12-20 (gh:#2150): opt-in only (OUTRAM_MC_INDEPENDENT_NXN=1).
-                    // Two independent draws from the same evaluated law, for the same
-                    // reason the (n,2n) pair is drawn independently: ENDF MF=6 tabulates
-                    // `f0` per emitted neutron.
+                    // The extra neutrons are copies of the primary, as OpenMC makes them
+                    // (`src/physics.cpp:1195`).
                     for _ in 0..2 {
                         let (se, su) = (e2, u2);
                         if nuc.emits_n2n_secondary() {

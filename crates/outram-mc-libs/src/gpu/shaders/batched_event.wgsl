@@ -89,7 +89,7 @@
 // nuclide); n = floor(nu_t) + (xi <= nu_t - floor(nu_t)). The expected production
 // nu_sigma_f / sigma_t is accumulated in fstate production[i]. n > 0 -> a record
 // is appended; the CPU samples the daughters' (E', direction) per generation.
-// keff_bits == 0 is the legacy bank-at-fission mode (OUTRAM_MC_LEGACY_FISSION_BANKING).
+// keff_bits == 0 is the bank-at-fission mode (`EventFissionBanking::AtFission`).
 //
 // xs packing (G = n_grid, NN = n_nuclide), all f32:
 //   grid[0..G] ++ macro_total[0..G]
