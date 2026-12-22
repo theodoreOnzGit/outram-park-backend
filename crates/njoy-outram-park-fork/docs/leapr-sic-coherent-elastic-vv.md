@@ -168,6 +168,46 @@ flat ~2 % offset left above, and it is not root-caused. It is the obvious next
 thing to look at, and unlike Result 2 it is a question about *this port*, not
 about the evaluation.
 
+## Result 4 — ENDF/B-VIII.1 drops the extra reflections (2026-12-22)
+
+**Methodology.** ENDF/B-VIII.1 re-evaluated both SiC materials with NC State's
+FLASSH code and ships the crystal input that VIII.0 did not
+(`tsl-*_flassh-Crystal.txt`): zinc-blende, `a = 4.360` A. Downloaded
+2026-12-22 from
+`https://www.nndc.bnl.gov/endf-releases/releases/B-VIII.1/thermal_scatt/thermal_scatt-version.VIII.1.tar.gz`
+(MD5 `55f8488710bc3ac59470d91f52d2d395`, matching NNDC's metadata; public
+data; the tapes are **not committed** here). MF=7/MT=2 of each tape at its
+first temperature (296 K) was split into edge heights up to `n = 100`,
+`E = n E_1`. The model is `height = C * multiplicity * |F_n|^2 / sqrt(n) *
+exp(-4 W' n E_1)` for zinc-blende with this crate's scattering lengths; only
+`C` and `W'` are fitted, on the sum and odd reflections. This was a one-off
+script, so **no test pins these numbers yet**.
+
+**Results** (identical for MAT 43 and MAT 44):
+
+| Quantity | VIII.1 |
+|---|---|
+| first live edge | 3.2275 meV, `(111)`; no `(100)` |
+| edges zinc-blende forbids / edges missing, `n <= 100` | 0 / 0 |
+| sum reflections (12), tape / model - 1 | -0.04 % to +0.50 % |
+| odd reflections (13) | -0.43 % to +0.05 % |
+| difference reflections (10) | +2.1 % at `n = 4`, falling steadily to -18.4 % at `n = 100` |
+| fitted `4W'` at 296 K | 5.518 /eV |
+
+**Interpretation.**
+
+- The newer evaluation by the same laboratory has the zinc-blende selection
+  rule, which supports Result 2: the VIII.0 extra reflections are an error in
+  that evaluation. The VIII.1 README says the coherent elastic calculation was
+  "improved"; it does **not** say VIII.0 was wrong, so this is an inference.
+- The difference reflections have the same sign of trend as Result 3, so
+  VIII.1 looks to carry per-atom Debye-Waller factors, although its control
+  file says "cubic approximation". Not tested.
+- The fitted `4W'` is 2.5 % from this crate's 5.382 /eV, against 11 % for
+  VIII.0 (5.977 /eV). Indicative only: VIII.1 also has a new phonon DOS.
+- VIII.1 SiC cannot be matched bit for bit with LEAPR: it was made by FLASSH,
+  on automatic grids.
+
 ## What is still open
 
 - Confirming Result 2 against the Zhu & Hawari ICNC 2015 paper, which
