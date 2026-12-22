@@ -652,3 +652,144 @@ fn jemima_banks_match_openmc_batch_by_batch() {
         }
     }
 }
+
+/// ENDF tapes of the LCT-008 11-nuclide tier, in OpenMC's `data::nuclides`
+/// order for this deck (first appearance across `materials.xml`).
+const LCT008_TAPES: [(&str, &str); 11] = [
+    ("H1", "n-001_H_001-ENDF8.0-Beta6.endf"),
+    ("O16", "n-008_O_016-ENDF8.0.endf"),
+    ("B10", "n-005_B_010-ENDF8.0.endf"),
+    ("U234", "n-092_U_234-ENDF8.0.endf"),
+    ("U235", "n-092_U_235-ENDF8.0.endf"),
+    ("U238", "n-092_U_238.endf"),
+    ("Al27", "n-013_Al_027-ENDF8.0.endf"),
+    ("Si28", "n-014_Si_028-ENDF8.0.endf"),
+    ("Si29", "n-014_Si_029-ENDF8.0.endf"),
+    ("Si30", "n-014_Si_030-ENDF8.0.endf"),
+    ("Mn55", "n-025_Mn_055-ENDF8.0.endf"),
+];
+
+/// The nuclide as `lct008_keff --via-ace` builds it, the files OpenMC read.
+fn lct008_nuclide(name: &str, tape_file: &str, scratch: &std::path::Path) -> Nuclide {
+    use njoy_outram_park_fork::broadr::broaden_result;
+    use njoy_outram_park_fork::endf::tape::Tape;
+    use njoy_outram_park_fork::reconr::{reconr, ReconrConfig};
+    let fail = |what: &str, e: &dyn std::fmt::Debug| -> ! { panic!("{name}: {what}: {e:?}") };
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../reference-data/endf").join(tape_file);
+    let tape = match Tape::read_file(&path) {
+        Ok(t) => t,
+        Err(e) => fail("tape", &e),
+    };
+    let mat = tape.materials()[0];
+    let recon0 = match reconr(&tape, &ReconrConfig { mat, tolerance: 1.0e-3, temperature: 0.0 }) {
+        Ok(r) => r,
+        Err(e) => fail("RECONR", &e),
+    };
+    let recon = broaden_result(&recon0, TEMP_K);
+    let kt_mev = 8.617_333_262e-5 * TEMP_K * 1.0e-6;
+    let ace = match njoy_outram_park_fork::acer::build_full(&tape, mat, &recon, kt_mev, 0) {
+        Ok(a) => a,
+        Err(e) => fail("ACER", &e),
+    };
+    let out = scratch.join(format!("{name}.ace"));
+    if let Err(e) = ace.write_type1(&out) {
+        fail("write", &e);
+    }
+    let raw = match read::read(&out) {
+        Ok(r) => r,
+        Err(e) => fail("read", &e),
+    };
+    match Nuclide::from_ace(&raw, name) {
+        Ok(n) => n,
+        Err(e) => fail("from_ace", &e),
+    }
+}
+
+/// **LEU-COMP-THERM-008 case 1: the banks of each batch are OpenMC's, bit for
+/// bit** (gh:#2150), each batch restarted from OpenMC's sites.
+///
+/// # Methodology
+///
+/// Both codes run the benchmark's `geometry.xml` and its `materials.xml` cut
+/// to the 11-nuclide tier of `lct008_keff --cheap-nuclides`, on the same
+/// data: the ACE files this workspace writes (ENDF/B-VIII.0, 293.6 K, RECONR
+/// + BROADR, no PURR) and NJOY2016's HinH2O table at 283.6 K. No DBRC. OpenMC
+/// through `openmc_inputs/dump_banks_lct008.py` with PETIR's maths; 200
+/// particles, 3 batches, seed 1. Pass: every site bit-identical.
+///
+/// # Results (2026-12-22): does NOT pass yet
+///
+/// Same number of sites and the same parents in every bank, but most values
+/// differ by 3e-13 to 1.4e-12. Flight by flight the first difference is the
+/// distance to the boundary after the first lattice crossing.
+#[test]
+#[ignore = "gh:#2150 open: OpenMC carries local coordinates level by level, this port re-locates from the root"]
+fn lct008_banks_match_openmc_batch_by_batch() {
+    use outram_mc_libs::material::thermal::ThermalScattering;
+    use outram_mc_libs::vv::lct008 as lct;
+    let Some(h2o) = ace_reference_file_or_skip(
+        "reference-njoy/endf-b-viii.0/thermal/HinH2O_283.6K_64b_iwt2.ace.gz",
+        "bank parity/LCT-008",
+    ) else {
+        return;
+    };
+    let sab = match read::read(&h2o).and_then(|raw| ThermalScattering::from_ace(&raw, "c_H_in_H2O")) {
+        Ok(t) => t,
+        Err(e) => panic!("H(H2O): {e}"),
+    };
+    let scratch = std::env::temp_dir().join(format!("bank_parity_lct008_{}", std::process::id()));
+    if let Err(e) = std::fs::create_dir_all(&scratch) {
+        panic!("{}: {e}", scratch.display());
+    }
+    let nuclides: Vec<Nuclide> = LCT008_TAPES.iter().map(|(n, t)| lct008_nuclide(n, t, &scratch)).collect();
+    let _ = std::fs::remove_dir_all(&scratch);
+    let slots: std::collections::BTreeMap<String, usize> =
+        LCT008_TAPES.iter().enumerate().map(|(i, (n, _))| (n.to_string(), i)).collect();
+    let spec = lct::parse_materials(lct::MATERIALS_XML_CASE1);
+    let (mut materials, _) = lct::build_materials(&spec, &slots, &Default::default(), false);
+    for m in &mut materials {
+        // OpenMC, `units="sum"`: density = sum of ao, then (ao / sum) * sum.
+        let sum = m.components.iter().fold(0.0, |a, c| a + c.atom_density);
+        for c in &mut m.components {
+            c.atom_density = c.atom_density / sum * sum;
+        }
+    }
+    let (geom, _) = lct::build_geometry_and_model(lct::Case::One, &materials, true);
+    let (materials, nuclides) = lct::assign_spec_sab(&spec, &materials, &nuclides, &slots, Some(&sab));
+    let (_, _, settings) = godiva(1, 2);
+    let source = SourceBox {
+        lower: Position::new(-12.2682, -12.2682, -50.0),
+        upper: Position::new(12.2682, 12.2682, 50.0),
+    };
+    let mut it = CsgPowerIteration::new(&geom, &materials, &nuclides, source, &settings).with_bank_capture();
+    let petir = reference("openmc_banks_lct008_petir_libm.txt");
+    let pick = |name: &str, batch: usize| -> Vec<BankedSite> {
+        petir.iter().filter(|s| s.bank == name && s.batch == batch).map(|s| s.site).collect()
+    };
+    // Every bank is checked before failing, so the report names the first
+    // that differs and how far the later ones are off.
+    let mut bad = Vec::new();
+    let mut check = |label: &str, ours: &[BankedSite], theirs: &[BankedSite], ids: bool| {
+        let m = compare(label, ours, theirs, ids);
+        if !(m.ids_match && m.ours > 0 && m.ours == m.theirs && m.identical == m.theirs) {
+            bad.push(format!("{label}: {m:?}"));
+        }
+    };
+    check("source before batch 1", &it.source_sites(), &pick("source", 0), false);
+    for b in 1..=3 {
+        if b > 1 {
+            for (i, s) in pick("next", b - 1).iter().enumerate() {
+                assert!(it.replace_source_site(i, s.r, s.u, s.e), "batch {b}: site {i} past the source");
+            }
+        }
+        match it.step(&geom, &materials, &nuclides) {
+            Some(r) => println!("batch {b}: k_gen {:.17e}, bank {}", r.k, r.bank_size),
+            None => panic!("batch {b} did not run"),
+        }
+        check(&format!("fission bank, batch {b}"), it.fission_bank(), &pick("fission", b), true);
+        if b < 3 {
+            check(&format!("source after batch {b}"), &it.source_sites(), &pick("next", b), false);
+        }
+    }
+    assert!(bad.is_empty(), "{bad:#?}");
+}
