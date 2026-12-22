@@ -142,6 +142,13 @@ pub struct RunReport {
     pub outcomes: Vec<TestOutcome>,
 }
 
+/// What cargo said last, when it failed without a located error.
+fn failure(stderr: &[u8]) -> String {
+    let text = String::from_utf8_lossy(stderr);
+    let line = text.lines().find(|l| l.starts_with("error")).or_else(|| text.lines().rev().find(|l| !l.trim().is_empty()));
+    format!("cargo failed: {}", line.unwrap_or("no message"))
+}
+
 /// Run `cargo check` then the tests `mode` selects, in the crate at `root`.
 /// Blocking: call from a worker thread.
 pub fn run_cargo(root: &Path, mode: &TestWatchMode) -> Result<RunReport, String> {
@@ -150,6 +157,10 @@ pub fn run_cargo(root: &Path, mode: &TestWatchMode) -> Result<RunReport, String>
         Err(e) => return Err(format!("cannot run cargo: {e}")),
     };
     let errors = parse_check_output(&String::from_utf8_lossy(&check.stderr));
+    // A failure with no located error must not read as "it compiles".
+    if !check.status.success() && errors.is_empty() {
+        return Err(failure(&check.stderr));
+    }
     if !errors.is_empty() {
         return Ok(RunReport { errors, outcomes: Vec::new() });
     }
@@ -158,7 +169,13 @@ pub fn run_cargo(root: &Path, mode: &TestWatchMode) -> Result<RunReport, String>
         None => return Ok(RunReport { errors, outcomes: Vec::new() }),
     };
     match Command::new("cargo").args(&args).current_dir(root).output() {
-        Ok(o) => Ok(RunReport { errors, outcomes: parse_test_output(&String::from_utf8_lossy(&o.stdout)) }),
+        Ok(o) => {
+            let outcomes = parse_test_output(&String::from_utf8_lossy(&o.stdout));
+            if !o.status.success() && !outcomes.iter().any(|t| t.passed == Some(false)) {
+                return Err(failure(&o.stderr));
+            }
+            Ok(RunReport { errors, outcomes })
+        }
         Err(e) => Err(format!("cannot run cargo: {e}")),
     }
 }
@@ -244,6 +261,20 @@ mod tests {
         match run_cargo(root, &TestWatchMode::Crate) {
             Ok(r) => assert!(r.errors.iter().any(|e| e.file == "src/lib.rs" && e.line == 1) && r.outcomes.is_empty(), "{r:?}"),
             Err(e) => panic!("{e}"),
+        }
+    }
+
+    #[test]
+    fn a_cargo_failure_without_a_located_error_is_not_a_pass() {
+        // No Cargo.toml anywhere above a fresh directory's own path.
+        let dir = std::env::temp_dir().join(format!("kovan-no-crate-{}", std::process::id()));
+        match std::fs::create_dir_all(&dir) {
+            Ok(()) => {}
+            Err(e) => panic!("{e}"),
+        }
+        match run_cargo(&dir, &TestWatchMode::Off) {
+            Err(message) => assert!(message.starts_with("cargo failed"), "{message}"),
+            Ok(report) => panic!("reported {report:?}"),
         }
     }
 }

@@ -78,7 +78,7 @@ pub struct CanvasDrawn {
 }
 
 /// Draw `flow` filling `ui`, with `selected` outlined.
-pub fn canvas_ui(ui: &mut egui::Ui, flow: &Flow, camera: &mut Camera, selected: Option<usize>) -> CanvasDrawn {
+pub fn canvas_ui(ui: &mut egui::Ui, flow: &Flow, camera: &mut Camera, selected: Option<usize>, failing: &[usize]) -> CanvasDrawn {
     let ink = Ink::of_ui(ui);
     let wire_colour = ink.ok;
     let chosen = ui.visuals().selection.bg_fill;
@@ -136,7 +136,9 @@ pub fn canvas_ui(ui: &mut egui::Ui, flow: &Flow, camera: &mut Camera, selected: 
         let port = node.kind != NodeKind::Block;
         let fill = if greyed { ink.bg } else { ink.card };
         let text = if greyed { ink.muted } else { ink.text };
-        let border = if selected == Some(i) {
+        let border = if failing.contains(&i) {
+            Stroke::new(3.0, ink.error)
+        } else if selected == Some(i) {
             Stroke::new(3.0, chosen)
         } else if port {
             Stroke::new(1.5, wire_colour)
@@ -208,6 +210,7 @@ pub fn canvas_ui(ui: &mut egui::Ui, flow: &Flow, camera: &mut Camera, selected: 
             }
         }
     }
+    overview(ui, flow, camera, area, &ink, chosen);
     drawn
 }
 
@@ -227,6 +230,36 @@ fn call_input_at(flow: &Flow, p: Pos2, z: f32, at: &impl Fn(f32, f32) -> Pos2) -
             slot.contains(p).then_some((i, k))
         })
     })
+}
+
+const OVERVIEW: Vec2 = egui::vec2(160.0, 90.0);
+
+/// A small map of the whole diagram with the part in view outlined; click or
+/// drag it to move there. Shown only when something is out of view.
+fn overview(ui: &mut egui::Ui, flow: &Flow, camera: &mut Camera, area: Rect, ink: &Ink, chosen: Color32) {
+    let (min, max) = flow.bounds();
+    let z = camera.zoom;
+    let view = Rect::from_min_size((-camera.pan / z).to_pos2(), area.size() / z);
+    let all = Rect::from_min_max(Pos2::new(min.0, min.1), Pos2::new(max.0, max.1));
+    if view.contains_rect(all) || area.width() < 2.0 * OVERVIEW.x {
+        return;
+    }
+    let frame = Rect::from_min_size(area.left_bottom() + egui::vec2(8.0, -OVERVIEW.y - 8.0), OVERVIEW);
+    let scale = ((OVERVIEW.x - 8.0) / all.width()).min((OVERVIEW.y - 8.0) / all.height());
+    let to_map = |p: Pos2| frame.min + Vec2::splat(4.0) + (p - all.min) * scale;
+    let painter = ui.painter_at(frame);
+    painter.rect_filled(frame, 4.0, ink.backing);
+    painter.rect_stroke(frame, 4.0, Stroke::new(1.0, ink.border), egui::StrokeKind::Inside);
+    for n in &flow.nodes {
+        let r = Rect::from_min_size(to_map(Pos2::new(n.x, n.y)), egui::vec2(n.w, n.h) * scale);
+        painter.rect_filled(r, 1.0, ink.muted);
+    }
+    painter.rect_stroke(Rect::from_min_max(to_map(view.min), to_map(view.max)), 1.0, Stroke::new(1.5, chosen), egui::StrokeKind::Inside);
+    let response = ui.interact(frame, ui.id().with("codegen_overview"), egui::Sense::click_and_drag());
+    if let Some(p) = response.interact_pointer_pos() {
+        let wanted = all.min + (p - frame.min - Vec2::splat(4.0)) / scale;
+        camera.pan = area.size() * 0.5 - wanted.to_vec2() * z;
+    }
 }
 
 /// An input arrowhead with its point on `tip`.
@@ -261,7 +294,7 @@ mod tests {
         let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(500.0, 300.0))), ..Default::default() };
         let _ = ctx.run_ui(input, |ctx| {
             egui::CentralPanel::default().show(ctx, |ui| {
-                drawn = canvas_ui(ui, &flow, &mut camera, Some(1));
+                drawn = canvas_ui(ui, &flow, &mut camera, Some(1), &[]);
             });
         });
         assert_eq!((drawn.blocks, drawn.greyed, drawn.wires), (3, 1, flow.edges.len()));
@@ -292,7 +325,7 @@ mod tests {
             let _ = ctx.run_ui(input, |ctx| {
                 egui::CentralPanel::default().show(ctx, |ui| {
                     origin = ui.cursor().min;
-                    drawn = canvas_ui(ui, &flow, camera, None);
+                    drawn = canvas_ui(ui, &flow, camera, None, &[]);
                 });
             });
             (drawn.wired, origin)
@@ -305,6 +338,29 @@ mod tests {
         frame(&mut camera, vec![egui::Event::PointerMoved(to)], 0.2);
         let (wired, _) = frame(&mut camera, vec![button(to, false)], 0.3);
         assert_eq!(wired, Some((param, call, 0)));
+    }
+
+    #[test]
+    fn pressing_the_overview_moves_the_view_there() {
+        let flow = diagram();
+        let ctx = egui::Context::default();
+        let mut camera = Camera { pan: egui::vec2(0.0, 0.0), zoom: 2.0, fit: None };
+        let mut area = Rect::ZERO;
+        let mut frame = |camera: &mut Camera, events: Vec<egui::Event>, time: f64| {
+            let input = egui::RawInput { time: Some(time), screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(600.0, 400.0))), events, ..Default::default() };
+            let _ = ctx.run_ui(input, |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| {
+                    area = canvas_ui(ui, &flow, camera, None, &[]).area.unwrap_or(Rect::ZERO);
+                });
+            });
+            area
+        };
+        let area = frame(&mut camera, Vec::new(), 0.0);
+        // The right-hand end of the map.
+        let at = area.left_bottom() + egui::vec2(8.0 + OVERVIEW.x - 6.0, -8.0 - OVERVIEW.y / 2.0);
+        let button = egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed: true, modifiers: Default::default() };
+        frame(&mut camera, vec![egui::Event::PointerMoved(at), button], 0.1);
+        assert!(camera.pan.x < -100.0, "the view moved right: {:?}", camera.pan);
     }
 
     #[test]

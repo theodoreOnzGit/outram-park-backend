@@ -17,9 +17,11 @@ use bugis::egui;
 use bugis::style::type_scale;
 use kovan_codegen::project::canvas_edit::{add_missing_arms, insert_block, rewire, sources, EditError, Source, Template};
 use kovan_codegen::project::canvas_flow::{file_functions, flow, merge_functions, FileFns, Flow, Node, NodeKind};
+use kovan_codegen::project::diagnostics::TestWatchMode;
 use kovan_codegen::project::discovery::discover_symbols;
 use kovan_codegen::project::indices::SymbolKind;
 use kovan_codegen::project::session::CodegenSession;
+use kovan_codegen::project::test_run::{run_cargo, RunReport};
 use kovan_core::source_transaction::Transaction;
 
 use super::codegen_buffer::CodegenBuffer;
@@ -153,7 +155,14 @@ pub struct CodegenView {
     cache: Option<Cache>,
     /// A block being dragged from the left panel.
     dragging: Option<Dragged>,
+    /// A `cargo` run in the background.
+    checking: Option<Checking>,
+    /// What the last run said; dropped as soon as a file changes.
+    report: Option<(Result<RunReport, String>, bool)>,
 }
+
+/// The slot a run fills, and whether it ran the tests.
+type Checking = (Arc<RwLock<Option<Result<RunReport, String>>>>, bool);
 
 /// What the left panel offers to drop on the canvas.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -207,11 +216,24 @@ impl CodegenView {
                     self.selected = None;
                     self.node = None;
                     self.cache = None;
+                    self.report = None;
+                    self.checking = None;
                     self.editor.set_hover_band(None);
                     self.loaded = Some(loaded);
                 }
                 Err(e) => self.error = Some(e),
             }
+        }
+        let ran = match &self.checking {
+            Some((slot, tests)) => match slot.write() {
+                Ok(mut guard) => guard.take().map(|r| (r, *tests)),
+                Err(_) => Some((Err("the run stopped".to_string()), *tests)),
+            },
+            None => None,
+        };
+        if let Some(report) = ran {
+            self.checking = None;
+            self.report = Some(report);
         }
         let saved = match &self.saving {
             Some(s) => match s.write() {
@@ -280,6 +302,90 @@ impl CodegenView {
         self.saving = Some(slot);
     }
 
+    /// Run `cargo check` (and the library tests) on the saved files.
+    fn check(&mut self, tests: bool) {
+        let root = match &self.loaded {
+            Some(l) => l.root.clone(),
+            None => return,
+        };
+        let slot = Arc::new(RwLock::new(None));
+        let out = Arc::clone(&slot);
+        std::thread::spawn(move || {
+            let mode = if tests { TestWatchMode::Crate } else { TestWatchMode::Off };
+            let result = run_cargo(&root, &mode);
+            match out.write() {
+                Ok(mut guard) => *guard = Some(result),
+                Err(_) => {}
+            }
+        });
+        self.report = None;
+        self.checking = Some((slot, tests));
+    }
+
+    /// Whether the last run found an error in `file`.
+    fn file_fails(&self, file: &str) -> bool {
+        match &self.report {
+            Some((Ok(r), _)) => r.errors.iter().any(|e| in_file(&e.file, file)),
+            _ => false,
+        }
+    }
+
+    /// The nodes drawn from a line the last run found an error on.
+    fn failing_nodes(&self, flow: &Flow) -> Vec<usize> {
+        let (file, errors) = match (&self.selected, &self.report) {
+            (Some(f), Some((Ok(r), _))) => (&f.file, &r.errors),
+            _ => return Vec::new(),
+        };
+        flow.nodes
+            .iter()
+            .enumerate()
+            .filter(|(_, n)| errors.iter().any(|e| in_file(&e.file, file) && e.line >= 1 && n.lines.contains(&(e.line - 1))))
+            .map(|(i, _)| i)
+            .collect()
+    }
+
+    fn check_results(&self, ui: &mut egui::Ui) {
+        if let Some((_, tests)) = &self.checking {
+            ui.spinner();
+            ui.weak(if *tests { "Running the tests…" } else { "Checking…" });
+            return;
+        }
+        let (result, tests) = match &self.report {
+            Some(r) => r,
+            None => return,
+        };
+        ui.label(egui::RichText::new("Checks").size(type_scale::PROMINENT));
+        let ink = bugis::Ink::of_ui(ui);
+        match result {
+            Err(e) => {
+                ui.colored_label(ink.error, e);
+            }
+            Ok(r) if !r.errors.is_empty() => {
+                egui::ScrollArea::vertical().id_salt("codegen_errors").max_height(120.0).show(ui, |ui| {
+                    for e in &r.errors {
+                        ui.colored_label(ink.error, format!("{}:{}  {}", e.file, e.line, e.message));
+                    }
+                });
+            }
+            Ok(r) => {
+                ui.colored_label(ink.ok, "Compiles.");
+                if *tests {
+                    let passed = r.outcomes.iter().filter(|t| t.passed == Some(true)).count();
+                    let failed: Vec<&str> = r.outcomes.iter().filter(|t| t.passed == Some(false)).map(|t| t.name.as_str()).collect();
+                    if r.outcomes.is_empty() {
+                        ui.colored_label(ink.warn, "This crate has no library tests.");
+                    } else {
+                        ui.label(format!("{passed} test(s) passed, {} failed", failed.len()));
+                    }
+                    for name in failed {
+                        ui.colored_label(ink.error, name);
+                    }
+                }
+            }
+        }
+        ui.separator();
+    }
+
     fn discard(&mut self) {
         self.commit_typing();
         if let Some(b) = self.buffer.as_mut() {
@@ -306,6 +412,10 @@ impl CodegenView {
                     changed = true;
                 }
             }
+        }
+        if changed {
+            // Results describe the text they ran on.
+            self.report = None;
         }
         changed
     }
@@ -452,6 +562,14 @@ impl CodegenView {
             if ui.add_enabled(unsaved && idle, button("Discard")).on_hover_text("Go back to the saved text; Undo brings it back").clicked() {
                 self.discard();
             }
+            let ready = self.loaded.is_some() && self.checking.is_none() && !unsaved;
+            let why = if unsaved { "Save first: cargo reads the files on disk" } else { "Open a crate first" };
+            if ui.add_enabled(ready, button("Check")).on_hover_text("cargo check").on_disabled_hover_text(why).clicked() {
+                self.check(false);
+            }
+            if ui.add_enabled(ready, button("Run tests")).on_hover_text("cargo test --release --lib").on_disabled_hover_text(why).clicked() {
+                self.check(true);
+            }
             ui.separator();
             let drawable = matches!(diagram, Some(Ok(_)));
             if ui.add_enabled(drawable, button("−")).on_hover_text("Zoom out").clicked() {
@@ -511,7 +629,11 @@ impl CodegenView {
             ui.with_layout(egui::Layout::top_down_justified(egui::Align::LEFT), |ui| {
                 for f in loaded.functions.iter().filter(|f| f.name.to_lowercase().contains(&wanted)) {
                     let on = self.selected.as_ref() == Some(f);
-                    let item = ui.add(egui::Button::selectable(on, &f.name).sense(egui::Sense::click_and_drag())).on_hover_text(format!("{} ({})", f.module, f.file));
+                    let mut name = egui::RichText::new(&f.name);
+                    if self.file_fails(&f.file) {
+                        name = name.color(ui.visuals().error_fg_color);
+                    }
+                    let item = ui.add(egui::Button::selectable(on, name).sense(egui::Sense::click_and_drag())).on_hover_text(format!("{} ({})", f.module, f.file));
                     if item.clicked() {
                         pick = Some(f.clone());
                     }
@@ -576,6 +698,7 @@ impl CodegenView {
             }
             ui.separator();
         }
+        self.check_results(ui);
         ui.label(egui::RichText::new("Source (Kvim)").size(type_scale::PROMINENT));
         let editing = self.saving.is_none();
         match self.buffer.as_mut() {
@@ -618,7 +741,7 @@ impl CodegenView {
 
     pub fn ui(&mut self, ui: &mut egui::Ui) -> Option<CodegenRequest> {
         self.poll();
-        if self.loading.is_some() || self.saving.is_some() {
+        if self.loading.is_some() || self.saving.is_some() || self.checking.is_some() {
             ui.ctx().request_repaint();
         }
         let diagram = self.diagram();
@@ -660,7 +783,10 @@ impl CodegenView {
         });
         let mut drawn = None;
         egui::CentralPanel::default().show(ui, |ui| match &diagram {
-            Some(Ok(f)) => drawn = Some(canvas_ui(ui, f, &mut self.camera, self.node)),
+            Some(Ok(f)) => {
+                let failing = self.failing_nodes(f);
+                drawn = Some(canvas_ui(ui, f, &mut self.camera, self.node, &failing));
+            }
             // Editing never blocks on analysis: the source stays editable.
             Some(Err(e)) => {
                 ui.colored_label(ui.visuals().warn_fg_color, e);
@@ -709,6 +835,11 @@ impl CodegenView {
         }
         request
     }
+}
+
+/// Whether cargo's path `reported` is the crate's `file`.
+fn in_file(reported: &str, file: &str) -> bool {
+    reported == file || reported.ends_with(&format!("/{file}"))
 }
 
 /// Why an edit was refused, in words.
@@ -906,6 +1037,41 @@ mod tests {
             b.undo(&mut view.editor);
         }
         assert_eq!(text(&view), src);
+    }
+
+    #[test]
+    fn a_failing_check_marks_the_function_and_never_blocks_editing() {
+        use kovan_codegen::project::test_run::CompileError;
+        let dir = fixture("check");
+        let ctx = egui::Context::default();
+        let mut view = CodegenView::default();
+        view.loaded = match load_crate(&dir) {
+            Ok(l) => Some(l),
+            Err(e) => panic!("{e}"),
+        };
+        let decay = match view.loaded.as_ref().and_then(|l| l.functions.iter().find(|f| f.name == "decay").cloned()) {
+            Some(f) => f,
+            None => panic!("no decay"),
+        };
+        view.select(decay);
+        frame(&ctx, &mut view, 0, Vec::new());
+        let error = CompileError { file: "src/kinetics.rs".to_string(), line: 1, message: "mismatched types".to_string() };
+        let slot = Arc::new(RwLock::new(Some(Ok(RunReport { errors: vec![error], outcomes: Vec::new() }))));
+        view.checking = Some((slot, false));
+        frame(&ctx, &mut view, 1, Vec::new());
+        assert!(view.file_fails("src/kinetics.rs") && !view.file_fails("src/lib.rs"));
+        let failing = match view.diagram() {
+            Some(Ok(d)) => view.failing_nodes(&d),
+            _ => panic!("still drawn"),
+        };
+        assert!(!failing.is_empty());
+        // Editing carries on, and the old result goes.
+        match view.buffer.as_mut().map(|b| b.session_mut().edit_text("src/kinetics.rs", "pub(crate) fn decay(x: f64) -> f64 { x }\n")) {
+            Some(Ok(())) => {}
+            other => panic!("edit refused: {other:?}"),
+        }
+        frame(&ctx, &mut view, 2, Vec::new());
+        assert!(!view.file_fails("src/kinetics.rs"), "stale results are dropped");
     }
 
     /// Open (background), pick a function, edit it, see the leave gate, save
