@@ -2344,20 +2344,23 @@ fn tally_reads_macro_xs(t: &Tally) -> bool {
 /// ([`crate::rng::openmc_seeding::OpenMcSeeding`], gh:#1386).
 #[allow(clippy::too_many_arguments)]
 /// The path after a collision `d` along the flight, with the new direction
-/// `u`, as OpenMC carries it: every level advanced, then
-/// `reconcile_cell_after_collision` (`src/geometry.cpp`) searching again from
-/// the first level that no longer contains the particle (gh:#2150). `None`
-/// means search from the root.
+/// `u`, as OpenMC carries it: every level advanced, the surface cleared, and,
+/// only for a collision `near_surface`, `reconcile_cell_after_collision`
+/// (`src/geometry.cpp`) searching again from the first level that no longer
+/// contains the particle (gh:#2150). `None` means search from the root.
 fn carry_after_collision(
     geom: &Geometry,
     mut path: GeometryPath,
     d: f64,
     u: Direction,
-    on_surface: SurfaceToken,
+    near_surface: bool,
 ) -> Option<GeometryPath> {
     path.advance(d);
     path.set_direction(u);
-    path.on_surface = on_surface;
+    path.on_surface = SurfaceToken::NONE;
+    if !near_surface {
+        return Some(path);
+    }
     match geom.first_inconsistent_level(&path) {
         None => Some(path),
         Some(level) => geom.relocate(path, level, SurfaceToken::NONE, None),
@@ -3069,13 +3072,16 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                 // ── Collision ──────────────────────────────────────────────
                 time_s += flight_time(d_col, e);
                 r = stream(r, u, d_col);
-                // CHANGED 2026-12-20 (gh:#2150): upstream clears the surface only
-                // after a flight longer than `TINY_BIT` (`event_advance`,
-                // `particle.cpp:328-329`), so a collision within 1e-8 cm of the
-                // surface keeps it. ~~Cleared on every collision.~~
-                if d_col > OPENMC_TINY_BIT {
-                    on_surface = SurfaceToken::NONE;
-                }
+                // OpenMC in two steps: `event_advance` clears the surface after
+                // a flight longer than `TINY_BIT` (`particle.cpp:328-329`), and
+                // `event_collide` then clears it at EVERY collision, remembering
+                // only that the collision was near a surface (`:413`), which
+                // decides whether the cell is re-checked afterwards (`:487`).
+                // ~~A collision within 1e-8 cm of the surface keeps it.~~
+                // **CORRECTED 2026-12-22**: that missed `event_collide`, and hid
+                // the surface from the next flight (LCT-008 free run, batch 20).
+                let near_surface = d_col <= OPENMC_TINY_BIT && on_surface != SurfaceToken::NONE;
+                on_surface = SurfaceToken::NONE;
                 // The material the DISPATCH resolved, not the one `locate`
                 // reported at the start of the flight. Identical under surface
                 // tracking; under delta tracking a flight crosses materials
@@ -3553,7 +3559,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     break 'history;
                 }
                 if matches!(path.tracking, TrackingMethod::Surface) {
-                    carried = carry_after_collision(geom, path, d_col, u, on_surface);
+                    carried = carry_after_collision(geom, path, d_col, u, near_surface);
                 }
             } else {
                 // ── Boundary crossing ──────────────────────────────────────
