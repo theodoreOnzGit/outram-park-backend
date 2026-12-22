@@ -1509,9 +1509,13 @@ test; `SpeedTier::Standard`, the oracle for `Fast`; and
 
 ~~CM continuum emission is clamped to the two-body energy bound.~~ Maintainer:
 "turn the cap off by default to match openmc". OpenMC applies no clamp, so a
-draw can exceed what energy balance allows (1.78 % of U-238 MT=91 draws at
-1 MeV); that is recorded as an OpenMC finding under the epic for those, not
-fixed here. `OUTRAM_MC_TWO_BODY_CAP=1` switches the clamp on. This is a
+continuum draw can exceed the two-body bound for the evaluation's continuum
+`Q` (1.78 % of U-238 MT=91 draws at 1 MeV). No energy is created: the neutron
+stays below the elastic limit, and the nucleus is left with less excitation
+than the continuum's lower edge. Recorded as OpenMC finding gh:#2195 under epic gh:#2194
+, not fixed here. Order of work (maintainer, 2026-12-22):
+trustworthiness first, by matching OpenMC; each improvement is added later,
+states how it was done, and gets a focused review. `OUTRAM_MC_TWO_BODY_CAP=1` switches the clamp on. This is a
 deliberate, maintainer-made exception to "correct physics is the default".
 Older V&V numbers for runs with fast neutrons on heavy nuclei were taken with
 the clamp on; the ICSBEP residuals have **not** been re-measured.

@@ -811,7 +811,12 @@ fn sample_cxs_target(beta_vn: f64, alpha: f64, seed: &mut u64) -> (f64, f64) {
 /// ~~On by default (energy balance).~~ **CHANGED 2026-12-22** (maintainer:
 /// "turn the cap off by default to match openmc"), superseding the decision of
 /// 2026-11-20 on gh:#690. The overshoot it removed is recorded as an OpenMC
-/// finding: a draw can exceed what energy balance allows.
+/// finding (gh:#2195, epic gh:#2194).
+///
+/// **What the bound is, and is not** (corrected 2026-12-22): it uses the `Q`
+/// where the evaluation's *continuum* starts. A draw above it still leaves the
+/// neutron below the elastic limit, so no energy is created; the nucleus is
+/// left with less excitation than the continuum's lower edge.
 ///
 /// Cached on first use, like the other `OUTRAM_MC_*` switches. Measured extent
 /// of the overshoot: 1.78 % of U-238 MT=91 draws at 1 MeV, none from 3 MeV
