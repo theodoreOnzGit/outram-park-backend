@@ -99,3 +99,10 @@ mod tests {
         assert_eq!(AMASSN_AMU / AMASSN_AMU, 1.0);
     }
 }
+
+/// `kT` in MeV of an ACE table at `temp_k`, in NJOY's order of operations:
+/// `tz=tempd*bk/emev` (`acefc.f90:4950`, `aceth.f90:663`). Multiplying by the
+/// constant `8.617333262e-11` instead rounds the last bit differently.
+pub fn ace_kt_mev(temp_k: f64) -> f64 {
+    temp_k * BK_EV_PER_K / 1.0e6
+}

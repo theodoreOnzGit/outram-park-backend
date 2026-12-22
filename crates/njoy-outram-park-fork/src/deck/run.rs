@@ -683,7 +683,7 @@ fn purr_tables_after_heatr(
         .with_purr(m.nbin as usize, m.nladr as usize, 10_000)
         .with_purr_nunx(m.nunx.max(0) as usize)
         .with_temperature(m.temps[0]);
-    let kt_mev = 8.617_333_262e-11 * m.temps[0];
+    let kt_mev = crate::common::phys::ace_kt_mev(m.temps[0]);
     Ok(crate::acer::deck_modules(endf, m.mat, res, kt_mev, &deck)?.urr)
 }
 
@@ -843,7 +843,7 @@ fn run_acer(c: &AcerCards, units: &mut TapeUnits, notes: &mut Vec<String>) -> Re
         if crate::acer::charged::incident_particle(&endf, c.matd) == 1 {
             return Err(NjoyError::NotPorted("ACER from a PENDF unit no module in this run wrote (incident neutron)"));
         }
-        let kt_mev = 8.617_333_262e-11 * c.tempd;
+        let kt_mev = crate::common::phys::ace_kt_mev(c.tempd);
         let suffix = (c.suff * 100.0).round() as u32;
         let mut table = crate::acer::charged::build_charged(&endf, c.matd, kt_mev, suffix, c.npend > 0, c.nendf > 0)?;
         table.comment = c.hk.clone();
@@ -913,7 +913,7 @@ fn run_acer(c: &AcerCards, units: &mut TapeUnits, notes: &mut Vec<String>) -> Re
         let text = units.text(c.ngend).ok_or_else(|| NjoyError::InvalidInput(format!("acer: ngend unit {} holds no GENDF", c.ngend)))?;
         deck = deck.with_photon_matrix(Some(crate::acer::gamout::photon_spectra(text, c.matd)?));
     }
-    let kt_mev = 8.617_333_262e-11 * c.tempd;
+    let kt_mev = crate::common::phys::ace_kt_mev(c.tempd);
     let suffix = (c.suff * 100.0).round() as u32;
     let mut table = match gamsum_block(&pend.meta, &pend.tape, c.matd, c.tempd) {
         None => build_deck(&endf, c.matd, res, kt_mev, suffix, &deck)?,

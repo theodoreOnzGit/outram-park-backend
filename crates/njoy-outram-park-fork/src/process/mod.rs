@@ -100,9 +100,6 @@ use crate::reconr::{reconr, ReconrConfig, ReconrResult, ReconrSection};
 use crate::units::Temperature;
 use crate::NjoyError;
 
-/// Boltzmann's constant \[MeV/K\], NJOY2016's (`phys.f90`, CODATA 2018).
-const K_B_MEV: f64 = 8.617_333_262e-11;
-
 /// An incident nuclide's processed cross sections at one temperature: what
 /// NJOY's `reconr → broadr → purr → heatr` leaves on its PENDF, and what
 /// ACER reads. Made by [`cross_sections`].
@@ -188,7 +185,7 @@ impl NuclearCrossSections {
             ismooth: true,
             gamsum_pendf: None,
         };
-        crate::acer::assemble(&self.tape, self.mat, &self.pendf, K_B_MEV * t_k, self.settings.ace_suffix, &modules)
+        crate::acer::assemble(&self.tape, self.mat, &self.pendf, crate::common::phys::ace_kt_mev(t_k), self.settings.ace_suffix, &modules)
     }
 
     /// What THERMR reads from this PENDF: the MAT, AWR, ZA and the elastic
@@ -332,7 +329,7 @@ pub fn cross_sections_at(
     if let (Some(p), true) = (settings.purr, t_k > 0.0) {
         deck = deck.with_purr(p.bands, p.ladders, p.samples);
     }
-    let modules = crate::acer::deck_modules(endf, mat, &pendf, K_B_MEV * t_k, &deck)?;
+    let modules = crate::acer::deck_modules(endf, mat, &pendf, crate::common::phys::ace_kt_mev(t_k), &deck)?;
     Ok(NuclearCrossSections {
         tape: Arc::clone(&recon.tape),
         mat,
