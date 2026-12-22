@@ -979,7 +979,9 @@ fn csg_nested_lattice_navigation_is_bit_identical() {
         // crossing keeps r exact, no nudge, as OpenMC Particle::cross_surface): was
         // 0x652daec672ff2e60. Counts unchanged (3104 located, 17220 events). Not moved
         // by the seeding change 46cc01d9f (checked by reverting bcc63cfc0's src/ diff).
-        0xc3e434458ce15f99,
+        // Re-pinned 2026-12-22 (gh:#2150, same changes; counts unchanged): was
+        // 0xc3e434458ce15f99.
+        0x3731b877212f7a8a,
         &format!("{n_located} of 4000 points located, {n_events} flight events"),
     );
 }
@@ -1062,7 +1064,10 @@ fn csg_nested_lattice_keff_is_bit_identical() {
         // from the old pin.
         // RE-PINNED 2026-12-20 (gh:#2150, OpenMC banking keff and k): was
         // 0xb28f89cc90e963f5; now k = 0x3ffb355d280db5f8 +/- 0x3f92f8919b40e9a7.
-        0x386271b30b4ab1be,
+        // RE-PINNED 2026-12-22 (gh:#2150, OpenMC reflective wall, reflection and
+        // tile crossing): was 0x386271b30b4ab1be (k 1.70053 +/- 0.01853), now
+        // k 1.75466 +/- 0.02533, +1.7 sigma.
+        0x1e9672e293568ad0,
         &format!(
             "k = {:#018x} +/- {:#018x}",
             r.k_mean.to_bits(),
