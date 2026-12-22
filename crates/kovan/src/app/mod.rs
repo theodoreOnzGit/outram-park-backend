@@ -21,6 +21,7 @@ mod code_sync;
 mod craft_report;
 mod equation_render;
 pub(crate) mod equation_editor;
+mod latex_complete;
 mod connection_picker;
 mod index_fresh_view;
 mod key_window;

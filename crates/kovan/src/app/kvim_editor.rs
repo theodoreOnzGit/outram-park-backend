@@ -96,6 +96,7 @@ use crate::index::KnowledgeIndex;
 use crate::research_record::ResearchRecordIndex;
 use crate::root::KovanRoot;
 use crate::session::PaperSession;
+use super::latex_complete;
 use crate::stamping::review_mode::code_words::{self, CodeWord, CodeWords};
 
 const CHAR_SIZE: f32 = super::theme::type_scale::CODE;
@@ -272,6 +273,13 @@ pub struct KvimEditorState {
     /// The completion list for the name being typed, refreshed every frame
     /// by [`Self::refresh_code_popup`]; empty: no popup.
     popup: Vec<CodeWord>,
+    /// Whether the popup offers LaTeX as it is typed (the equation editor).
+    latex: bool,
+    /// What accepting each entry of [`Self::popup`] does, in LaTeX mode.
+    latex_offers: Vec<latex_complete::Candidate>,
+    /// The text before the caret when Esc shut the LaTeX list: it stays
+    /// shut until that changes.
+    latex_dismissed: Option<String>,
     /// Which of [`Self::popup`] Tab accepts.
     popup_sel: usize,
     /// Where the name being typed starts.
@@ -345,6 +353,9 @@ impl Default for KvimEditorState {
             top_line: 0,
             language: None,
             code_words: None,
+            latex: false,
+            latex_offers: Vec::new(),
+            latex_dismissed: None,
             popup: Vec::new(),
             popup_sel: 0,
             popup_start: Position::ORIGIN,
@@ -415,6 +426,10 @@ impl KvimEditorState {
     /// is something to offer for the name before the cursor. While open it
     /// follows the typing; it shuts itself when nothing matches any more.
     fn refresh_code_popup(&mut self) {
+        if self.latex {
+            self.refresh_latex_popup();
+            return;
+        }
         let was = std::mem::take(&mut self.popup);
         let Some(words) = self.code_words.clone().filter(|_| self.popup_open) else {
             self.popup_open = false;
@@ -438,8 +453,78 @@ impl KvimEditorState {
         self.popup_open = !self.popup.is_empty();
     }
 
+    /// Offer LaTeX commands and environments as they are typed (gh:#2163).
+    pub(crate) fn enable_latex_completion(&mut self) {
+        self.latex = true;
+    }
+
+    /// All the text before the caret.
+    fn before_caret(&self) -> String {
+        let cursor = self.editor.cursor();
+        let text = self.text();
+        let mut before: String = text.split_inclusive('\n').take(cursor.line).collect();
+        before.push_str(&self.prefix(cursor));
+        before
+    }
+
+    /// [`Self::refresh_code_popup`] for LaTeX: the list opens by itself in
+    /// Insert mode, after `\\` and inside `\\begin{` / `\\end{`.
+    fn refresh_latex_popup(&mut self) {
+        let was = std::mem::take(&mut self.popup);
+        self.latex_offers.clear();
+        self.popup_open = false;
+        if self.editor.mode() != Mode::Insert {
+            return;
+        }
+        let before = self.before_caret();
+        if self.latex_dismissed.as_ref() == Some(&before) {
+            return;
+        }
+        self.latex_dismissed = None;
+        let cursor = self.editor.cursor();
+        let line = self.editor.buffer().line(cursor.line).unwrap_or_default();
+        let after: String = line.chars().skip(self.prefix(cursor).chars().count()).collect();
+        self.latex_offers = latex_complete::complete(&before, &after);
+        self.popup = self.latex_offers.iter().map(|c| CodeWord { name: c.label.clone(), detail: c.detail.clone(), rank: 0 }).collect();
+        if self.popup != was {
+            self.popup_sel = 0;
+        }
+        self.popup_sel = self.popup_sel.min(self.popup.len().saturating_sub(1));
+        let replaced = self.latex_offers.first().map_or(0, |c| c.replace);
+        self.popup_start = Position::new(cursor.line, cursor.col.saturating_sub(replaced));
+        self.popup_open = !self.popup.is_empty();
+    }
+
+    /// Put LaTeX offer `index` in, with the caret where it asks for it.
+    fn accept_latex(&mut self, index: usize) {
+        let Some(offer) = self.latex_offers.get(index).cloned() else {
+            return;
+        };
+        let cursor = self.editor.cursor();
+        let start = Position::new(cursor.line, cursor.col.saturating_sub(offer.replace));
+        self.editor.replace_range(Range::new(start, cursor), &offer.insert);
+        let head: String = offer.insert.chars().take(offer.caret).collect();
+        let end = match head.rsplit_once('\n') {
+            Some((above, last)) => Position::new(start.line + above.matches('\n').count() + 1, last.chars().count()),
+            None => Position::new(start.line, start.col + head.chars().count()),
+        };
+        if self.editor.mode() != Mode::Insert {
+            let _ = self.editor.handle_key(KvimKey::esc());
+            let _ = self.editor.handle_key(KvimKey::char('i'));
+        }
+        self.editor.move_cursor(end);
+        self.popup.clear();
+        self.latex_offers.clear();
+        self.popup_open = false;
+        self.latex_dismissed = Some(self.before_caret());
+    }
+
     /// Replace the name being typed with completion `index` of the popup.
     fn accept_completion(&mut self, index: usize) {
+        if self.latex {
+            self.accept_latex(index);
+            return;
+        }
         let Some(word) = self.popup.get(index).cloned() else {
             return;
         };
@@ -468,8 +553,15 @@ impl KvimEditorState {
         let mut chosen = None;
         egui::Area::new(ui.id().with("kvim-code-popup")).fixed_pos(anchor).order(egui::Order::Foreground).show(ui.ctx(), |ui| {
             egui::Frame::popup(ui.style()).show(ui, |ui| {
+                let font = egui::TextStyle::Monospace.resolve(ui.style());
                 for (i, w) in self.popup.iter().enumerate() {
-                    let label = format!("{}  —  {}", w.name, w.detail);
+                    // A symbol the font lacks would draw as a box.
+                    let drawable: String = w.detail.chars().filter(|c| ui.fonts_mut(|f| f.has_glyph(&font, *c))).collect();
+                    let detail = drawable.trim();
+                    let label = match detail.is_empty() {
+                        true => w.name.clone(),
+                        false => format!("{}  —  {}", w.name, detail),
+                    };
                     if ui.selectable_label(i == self.popup_sel, egui::RichText::new(label).monospace()).clicked() {
                         chosen = Some(i);
                     }
@@ -1180,12 +1272,14 @@ impl KvimEditorState {
             }
         }
 
-        if response.has_focus() && self.code_words.is_some() && self.editor.mode() == Mode::Insert {
+        if response.has_focus() && (self.code_words.is_some() || self.latex) && self.editor.mode() == Mode::Insert {
             // The completion list takes its keys before the engine does.
             let open = self.popup_open;
+            // Enter on a command already typed in full starts a new line.
+            let typed = self.latex && open && self.latex_offers.get(self.popup_sel).is_some_and(|c| c.changes_nothing(&self.before_caret()));
             let mut actions = Vec::new();
             ui.input_mut(|i| {
-                i.events.retain(|event| match popup_action(event, open) {
+                i.events.retain(|event| match popup_action(event, open).filter(|a| !(typed && *a == PopupAction::Accept)) {
                     // Esc shuts the list and still reaches the engine.
                     Some(PopupAction::Dismiss) => {
                         actions.push(PopupAction::Dismiss);
@@ -1215,6 +1309,9 @@ impl KvimEditorState {
                     PopupAction::Next => self.popup_sel = (self.popup_sel + 1) % n,
                     PopupAction::Previous => self.popup_sel = (self.popup_sel + n - 1) % n,
                     PopupAction::Dismiss => {
+                        if self.latex {
+                            self.latex_dismissed = Some(self.before_caret());
+                        }
                         self.popup.clear();
                         self.popup_open = false;
                     }

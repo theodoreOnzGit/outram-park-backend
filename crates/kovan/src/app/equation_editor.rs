@@ -72,6 +72,8 @@ impl EquationEditor {
         let mut kvim = KvimEditorState::default();
         // Line numbers, zz, "+y, f hop, scrolloff (2026-12-21).
         kvim.enable_vim_extras();
+        // LaTeX commands and environments, offered as typed (gh:#2163).
+        kvim.enable_latex_completion();
         kvim.load_text(body);
         if id.is_none() {
             kvim.begin_insert();
@@ -271,7 +273,8 @@ fn credits(ui: &mut egui::Ui) {
 }
 
 /// `(project, authors, licence, home page)` for [`credits`].
-const CREDITS: [(&str, &str, &str, &str); 3] = [
+const CREDITS: [(&str, &str, &str, &str); 4] = [
+    ("texlab 5.26.0 (LaTeX completion)", "Eric Förster, Patrick Förster and the texlab contributors", "GPL-3.0; command lists and providers ported", "https://github.com/latex-lsp/texlab"),
     ("Typst 0.15.1", "The Typst Project Developers", "Apache-2.0", "https://github.com/typst/typst"),
     ("MiTeX 0.2.4", "Myriad-Dreamin, OrangeX4, Enter-tainer and the MiTeX contributors", "Apache-2.0; its Typst scope vendored and adapted to Typst 0.15", "https://github.com/mitex-rs/mitex"),
     ("STIX Two Math and Text 2.13", "The STIX Fonts Project Authors; STIX Fonts is a trademark of the IEEE", "SIL Open Font License 1.1", "https://github.com/stipub/stixfonts"),
@@ -585,5 +588,62 @@ mod tests {
         assert_eq!(ed.kvim.mode_label(), "VISUAL");
         ed.kvim.vim_feed_for_test("d");
         assert_eq!(ed.kvim.text(), "ne\na two\na three\na four\n", "n extends the selection");
+    }
+
+    /// gh:#2166, by real events: `\\fr` then Enter gives `\\frac{}{}` with
+    /// the caret in the first brace; `\\begin{al` gives `aligned` with its
+    /// `\\end`; Esc shuts the list; Enter after a whole command is a new line.
+    #[test]
+    fn latex_is_completed_as_it_is_typed() {
+        let ctx = egui::Context::default();
+        bugis::style::install_fonts(&ctx);
+        bugis::Theme::GruvboxDark.apply(&ctx);
+        // `KOVAN_SHOT_WIDTH` draws it narrow for a phone-width picture.
+        let width = std::env::var("KOVAN_SHOT_WIDTH").ok().and_then(|w| w.parse().ok()).unwrap_or(1200.0);
+        let size = egui::vec2(width, 700.0);
+        let mut shots = crate::app::headless_shot::Shooter::default();
+        let mut ed = EquationEditor::new(None, "E".into(), "");
+        let mut frame = |ed: &mut EquationEditor, events: Vec<egui::Event>, shot: Option<&str>| {
+            let out = shots.frame_with_events(&ctx, size, events, |ui| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    let _ = ed.ui(ui, "hint", "back");
+                });
+            });
+            if let (Some(name), Some(d)) = (shot, std::env::var_os("KOVAN_SHOT_DIR")) {
+                shots.save(&ctx, out, size, ctx.global_style().visuals.panel_fill, &std::path::PathBuf::from(d).join(name));
+            }
+        };
+        // One event a character, as a keyboard sends them.
+        let text = |t: &str| t.chars().map(|c| egui::Event::Text(c.to_string())).collect::<Vec<_>>();
+        let key = |k| vec![egui::Event::Key { key: k, physical_key: None, pressed: true, repeat: false, modifiers: Default::default() }];
+        for _ in 0..3 {
+            frame(&mut ed, Vec::new(), None);
+        }
+        frame(&mut ed, text("$$\\fr"), None);
+        for _ in 0..12 {
+            frame(&mut ed, Vec::new(), None);
+        }
+        frame(&mut ed, Vec::new(), Some("latex-popup.png"));
+        frame(&mut ed, key(egui::Key::Enter), None);
+        assert_eq!(ed.text(), "$$\\frac{}{}");
+        frame(&mut ed, text("a"), None);
+        assert_eq!(ed.text(), "$$\\frac{a}{}", "the caret is in the first brace");
+
+        let mut ed = EquationEditor::new(None, "E".into(), "");
+        for _ in 0..3 {
+            frame(&mut ed, Vec::new(), None);
+        }
+        frame(&mut ed, text("$$\\begin{al"), None);
+        frame(&mut ed, Vec::new(), None);
+        frame(&mut ed, key(egui::Key::Enter), None);
+        assert_eq!(ed.text(), "$$\\begin{aligned}\n\n\\end{aligned}");
+        frame(&mut ed, text("x \\alpha"), None);
+        frame(&mut ed, Vec::new(), None);
+        frame(&mut ed, key(egui::Key::Enter), None);
+        assert_eq!(ed.text(), "$$\\begin{aligned}\nx \\alpha\n\n\\end{aligned}", "a whole command: Enter is a new line");
+        frame(&mut ed, text("\\be"), None);
+        frame(&mut ed, Vec::new(), None);
+        frame(&mut ed, key(egui::Key::Escape), None);
+        assert!(!ed.text().contains("\\beta"), "Esc completes nothing");
     }
 }

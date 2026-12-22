@@ -130,6 +130,13 @@ diagrams read from left to right, and an overview of the whole diagram.
 kovan is not affiliated with or endorsed by them. Scilab is free software
 under its own licence, GPLv2.
 
+## Credit: texlab
+
+The equation writer's LaTeX completion (type `\` or `\begin{` in Insert
+mode; Enter accepts) is ported from **texlab**
+(<https://github.com/latex-lsp/texlab>, Eric and Patrick Förster and
+contributors, GPL-3.0). Details and the data's provenance: `NOTICE`.
+
 ## The concept tree: four levels
 
 **Decided by the maintainer on 2026-10-06 (GitHub #724, #726, #727, #729).**

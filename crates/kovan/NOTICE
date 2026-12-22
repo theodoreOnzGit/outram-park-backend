@@ -217,3 +217,15 @@ https://www.scilab.org: a block palette beside the canvas, left-to-right
 diagrams and an overview map. No Scilab or Xcos source code, icons or other
 files are used or distributed, so no Scilab licence terms attach to kovan.
 Kovan is not affiliated with or endorsed by the Scilab project.
+
+LaTeX completion: ported from texlab (GPL-3.0)
+------------------------------------------------
+
+src/app/latex_complete.rs ports the command and environment completion of
+texlab v5.26.0 (commit 45c3ced6, https://github.com/latex-lsp/texlab, by
+the texlab contributors, GPL-3.0), and data/latex_completion.tsv is
+extracted from its crates/completion-data/data/completion.json.gz (SHA-256
+8f7909ec2ccd27c7b025043826bafea93dcaea0263a6c48abaed6abaa25f780b): the
+LaTeX kernel, amsmath, amssymb and what they pull in; images dropped. Both
+files keep GPL-3.0; kovan conveys them in an AGPL-3.0 combined work
+(GPLv3 section 13 / AGPLv3 section 13).
