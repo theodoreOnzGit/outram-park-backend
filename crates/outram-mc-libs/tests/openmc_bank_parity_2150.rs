@@ -122,7 +122,10 @@ fn reference_text(file: &str) -> String {
 }
 
 fn reference(file: &str) -> Vec<RefSite> {
-    let text = reference_text(file);
+    parse_reference(&reference_text(file))
+}
+
+fn parse_reference(text: &str) -> Vec<RefSite> {
     let mut out = Vec::new();
     for l in text.lines().filter(|l| !l.starts_with('#') && !l.is_empty()) {
         let w: Vec<&str> = l.split_whitespace().collect();
@@ -238,12 +241,49 @@ fn nuclides_or_skip() -> Option<Vec<Nuclide>> {
     Some(nuclides)
 }
 
+/// A longer comparison than the committed references hold (gh:#2150). With
+/// `OPENMC_FREERUN="particles,batches,inactive,<OpenMC bank file>"` set, a
+/// parity test runs its deck freely (no restart from OpenMC's sites) and
+/// requires every fission site of every batch to be OpenMC's, bit for bit.
+/// The bank file is written by the `openmc_inputs/dump_banks*.py` scripts.
+/// Returns whether it did.
+fn free_run(geom: &Geometry, materials: &[Material], nuclides: &[Nuclide], source: SourceBox, settings: &KeffSettings) -> bool {
+    let Ok(spec) = std::env::var("OPENMC_FREERUN") else {
+        return false;
+    };
+    let w: Vec<&str> = spec.splitn(4, ',').collect();
+    assert_eq!(w.len(), 4, "OPENMC_FREERUN=particles,batches,inactive,file");
+    let mut settings = settings.clone();
+    settings.n_particles = int(w[0]) as usize;
+    settings.n_inactive = int(w[2]) as usize;
+    settings.n_active = int(w[1]) as usize - settings.n_inactive;
+    let text = match std::fs::read_to_string(w[3]) {
+        Ok(t) => t,
+        Err(e) => panic!("{}: {e}", w[3]),
+    };
+    let theirs = parse_reference(&text);
+    let mut it = CsgPowerIteration::new(geom, materials, nuclides, source, &settings).with_bank_capture();
+    for b in 1..=int(w[1]) as usize {
+        let k = match it.step(geom, materials, nuclides) {
+            Some(r) => r.k,
+            None => panic!("batch {b} did not run"),
+        };
+        let t: Vec<BankedSite> = theirs.iter().filter(|s| s.bank == "fission" && s.batch == b).map(|s| s.site).collect();
+        let m = compare(&format!("free run, batch {b}, k_gen {k:.5}"), it.fission_bank(), &t, true);
+        assert!(m.ids_match && m.ours == m.theirs && m.identical == m.theirs && m.ours > 0, "batch {b}: {m:?}");
+    }
+    true
+}
+
 /// Timing of the same deck against OpenMC (gh:#2154). With
 /// `OPENMC_TIMING="particles,batches,inactive,threads"` set, a parity test
 /// times a plain k run of its deck (data already loaded) and stops; the
 /// matching OpenMC run is the deck of `openmc_inputs/` with the same numbers.
 /// Returns whether it did.
 fn timed(geom: &Geometry, materials: &[Material], nuclides: &[Nuclide], source: SourceBox, settings: &KeffSettings) -> bool {
+    if free_run(geom, materials, nuclides, source, settings) {
+        return true;
+    }
     let Ok(specs) = std::env::var("OPENMC_TIMING") else {
         return false;
     };
@@ -661,6 +701,9 @@ fn jemima_banks_match_openmc_batch_by_batch() {
         return;
     };
     let (geom, materials, settings, source) = jemima();
+    if timed(&geom, &materials, &nuclides, source, &settings) {
+        return;
+    }
     let mut it = CsgPowerIteration::new(&geom, &materials, &nuclides, source, &settings).with_bank_capture();
     let petir = reference("openmc_banks_jemima_petir_libm.txt");
     let pick = |name: &str, batch: usize| -> Vec<BankedSite> {
