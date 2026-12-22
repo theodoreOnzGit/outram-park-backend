@@ -18,3 +18,11 @@
 	url = https://github.com/theodoreOnzGit/openfoam-esi-fork.git
 	branch = main
 	shallow = true
+[submodule "upstream/mit-crpg-benchmarks"]
+	path = upstream/mit-crpg-benchmarks
+	url = https://github.com/mit-crpg/benchmarks.git
+	shallow = true
+[submodule "upstream/openmc-validation"]
+	path = upstream/openmc-validation
+	url = https://github.com/openmc-dev/validation.git
+	shallow = true
