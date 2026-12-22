@@ -51,7 +51,7 @@ use njoy_outram_park_fork::reference_data::ace_reference_file_or_skip;
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind, ZCylinder, ZPlane};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -548,4 +548,107 @@ fn godiva_k_generation_and_combined_k_match_openmc_over_10_batches() {
     assert_eq!(ulps, vec![0; 10], "k_generation differs from OpenMC's");
     assert_eq!(combined.0.to_bits(), theirs_c.0.to_bits(), "combined k");
     assert!(rel(combined.1, theirs_c.1) <= 1.0e-12, "combined sigma");
+}
+
+/// Jemima (IEU-MET-FAST-002), the deck of `openmc_inputs/dump_banks_jemima.py`:
+/// an oralloy cylinder in a natural-uranium reflector, four cells. Surfaces and
+/// half-spaces are in the deck's order.
+fn jemima() -> (Geometry, Vec<Material>, KeffSettings, SourceBox) {
+    let material = |id, name: &str, ao: [f64; 3]| {
+        let sum = ao[0] + ao[1] + ao[2];
+        Material {
+            id,
+            name: name.to_string(),
+            temperature_kelvin: TEMP_K,
+            components: ao
+                .iter()
+                .enumerate()
+                .map(|(i, a)| NuclideComponent { nuclide_idx: i, atom_density: sum * (a / sum) })
+                .collect(),
+        }
+    };
+    let materials = vec![
+        material(1, "oralloy core", [8.4430e-05, 7.7777e-03, 3.9671e-02]),
+        material(2, "natural uranium reflector", [2.6433e-06, 3.4603e-04, 4.7711e-02]),
+    ];
+    let (vac, pass) = (BoundaryType::Vacuum, BoundaryType::Transmissive);
+    let plane = |z0, bc| SurfaceKind::ZPlane(ZPlane { z0, bc });
+    let cylinder = |r, bc| SurfaceKind::ZCylinder(ZCylinder { x0: 0.0, y0: 0.0, r, bc });
+    let surfaces = vec![
+        plane(0.0, vac),
+        plane(7.62, pass),
+        plane(39.571, pass),
+        plane(47.0894, vac),
+        cylinder(19.05, pass),
+        cylinder(26.6446, vac),
+    ];
+    let above = |i| RegionToken::HalfSpace { surface_idx: i, sense: HalfSpaceSense::Outside };
+    let below = |i| RegionToken::HalfSpace { surface_idx: i, sense: HalfSpaceSense::Inside };
+    let and = |tokens: Vec<RegionToken>| {
+        let mut out = Vec::new();
+        for (n, t) in tokens.into_iter().enumerate() {
+            out.push(t);
+            if n > 0 {
+                out.push(RegionToken::Intersection);
+            }
+        }
+        out
+    };
+    let cells = vec![
+        Cell::material(1, and(vec![above(0), below(1), below(5)]), 1, TEMP_K),
+        Cell::material(2, and(vec![above(1), below(2), below(4)]), 0, TEMP_K),
+        Cell::material(3, and(vec![above(1), below(2), above(4), below(5)]), 1, TEMP_K),
+        Cell::material(4, and(vec![above(2), below(3), below(5)]), 1, TEMP_K),
+    ];
+    let geom = Geometry {
+        surfaces,
+        cells,
+        universes: vec![Universe { id: 0, cell_indices: vec![0, 1, 2, 3] }],
+        lattices: vec![],
+        root_universe: 0,
+    };
+    let (_, _, settings) = godiva(1, 2);
+    let source = SourceBox { lower: Position::new(-19.05, -19.05, 7.62), upper: Position::new(19.05, 19.05, 39.571) };
+    (geom, materials, settings, source)
+}
+
+/// **Jemima's source, fission banks of batches 1 to 3 and combed sources are
+/// OpenMC's, bit for bit** (gh:#2150), each batch restarted from OpenMC's
+/// sites. Same method and data as the Godiva case; the geometry has planes,
+/// cylinders, two materials and crossings between cells.
+///
+/// # Results (2026-12-22, OpenMC 0.16.0 `617d35a`, PETIR maths, one thread)
+///
+/// Every site bit-identical (fission banks 229, 219, 208).
+#[test]
+fn jemima_banks_match_openmc_batch_by_batch() {
+    let Some(nuclides) = nuclides_or_skip() else {
+        return;
+    };
+    let (geom, materials, settings, source) = jemima();
+    let mut it = CsgPowerIteration::new(&geom, &materials, &nuclides, source, &settings).with_bank_capture();
+    let petir = reference("openmc_banks_jemima_petir_libm.txt");
+    let pick = |name: &str, batch: usize| -> Vec<BankedSite> {
+        petir.iter().filter(|s| s.bank == name && s.batch == batch).map(|s| s.site).collect()
+    };
+    let check = |label: &str, ours: &[BankedSite], theirs: &[BankedSite], ids: bool| {
+        let m = compare(label, ours, theirs, ids);
+        assert!(m.ids_match && m.ours > 0 && m.ours == m.theirs && m.identical == m.theirs, "{label}: {m:?}");
+    };
+    check("source before batch 1", &it.source_sites(), &pick("source", 0), false);
+    for b in 1..=3 {
+        if b > 1 {
+            for (i, s) in pick("next", b - 1).iter().enumerate() {
+                assert!(it.replace_source_site(i, s.r, s.u, s.e), "batch {b}: site {i} past the source");
+            }
+        }
+        match it.step(&geom, &materials, &nuclides) {
+            Some(r) => println!("batch {b}: k_gen {:.17e}, bank {}", r.k, r.bank_size),
+            None => panic!("batch {b} did not run"),
+        }
+        check(&format!("fission bank, batch {b}"), it.fission_bank(), &pick("fission", b), true);
+        if b < 3 {
+            check(&format!("source after batch {b}"), &it.source_sites(), &pick("next", b), false);
+        }
+    }
 }
