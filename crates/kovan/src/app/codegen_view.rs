@@ -15,7 +15,7 @@ use std::sync::{Arc, RwLock};
 
 use bugis::egui;
 use bugis::style::type_scale;
-use kovan_codegen::project::canvas_edit::{add_missing_arms, rewire, sources, EditError, Source};
+use kovan_codegen::project::canvas_edit::{add_missing_arms, insert_block, rewire, sources, EditError, Source, Template};
 use kovan_codegen::project::canvas_flow::{file_functions, flow, merge_functions, FileFns, Flow, Node, NodeKind};
 use kovan_codegen::project::discovery::discover_symbols;
 use kovan_codegen::project::indices::SymbolKind;
@@ -23,7 +23,7 @@ use kovan_codegen::project::session::CodegenSession;
 use kovan_core::source_transaction::Transaction;
 
 use super::codegen_buffer::CodegenBuffer;
-use super::codegen_canvas::{canvas_ui, Camera, MIN_ZOOM};
+use super::codegen_canvas::{canvas_ui, node_at, Camera, MIN_ZOOM};
 use super::kvim_editor::KvimEditorState;
 
 /// One free function the crate defines.
@@ -151,6 +151,15 @@ pub struct CodegenView {
     node: Option<usize>,
     search: String,
     cache: Option<Cache>,
+    /// A block being dragged from the left panel.
+    dragging: Option<Dragged>,
+}
+
+/// What the left panel offers to drop on the canvas.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Dragged {
+    Block(Template),
+    Function(FnEntry),
 }
 
 impl CodegenView {
@@ -368,6 +377,42 @@ impl CodegenView {
         }
     }
 
+    /// The statement to write for `dragged`, calling by the path this file
+    /// needs.
+    fn template_of(&self, dragged: &Dragged) -> Template {
+        match dragged {
+            Dragged::Block(t) => t.clone(),
+            Dragged::Function(e) => {
+                let here = self.selected.as_ref().is_some_and(|s| s.file == e.file);
+                Template::Call(if here { e.name.clone() } else { format!("{}::{}", e.module, e.name) })
+            }
+        }
+    }
+
+    /// Add a block after statement `after` (the end when `None`).
+    fn insert(&mut self, template: Template, after: Option<usize>) {
+        self.commit_typing();
+        self.refresh_texts();
+        let (f, l) = match (&self.selected, &self.loaded) {
+            (Some(f), Some(l)) => (f, l),
+            _ => return,
+        };
+        let text = l.files.iter().find(|(p, _)| *p == f.file).map(|(_, t)| t.as_str()).unwrap_or("");
+        match insert_block(&f.file, text, &l.files, &f.name, after, &template) {
+            Ok(tx) => {
+                self.node = None;
+                self.edit(&tx, "Added a block. Choose its values, or Undo.".to_string());
+            }
+            Err(e) => self.status = Some(format!("Not added: {}", refusal(&e))),
+        }
+    }
+
+    /// The statement of the selected block.
+    fn selected_block(&self) -> Option<usize> {
+        let flow = self.cache.as_ref().and_then(|c| c.flow.as_ref().ok());
+        flow.zip(self.node).and_then(|(f, i)| f.nodes.get(i)).and_then(|n| n.block)
+    }
+
     /// Select a diagram node: outline it, highlight its source and put the
     /// caret on its first line.
     fn select_node(&mut self, i: usize, node: &Node) {
@@ -457,18 +502,46 @@ impl CodegenView {
         }
         let wanted = self.search.to_lowercase();
         let mut pick = None;
+        let mut add = None;
+        let drawing = self.selected.is_some();
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+            if drawing {
+                ui.weak("Click to open, drag to call");
+            }
             ui.with_layout(egui::Layout::top_down_justified(egui::Align::LEFT), |ui| {
                 for f in loaded.functions.iter().filter(|f| f.name.to_lowercase().contains(&wanted)) {
                     let on = self.selected.as_ref() == Some(f);
-                    if ui.selectable_label(on, &f.name).on_hover_text(format!("{} ({})", f.module, f.file)).clicked() {
+                    let item = ui.add(egui::Button::selectable(on, &f.name).sense(egui::Sense::click_and_drag())).on_hover_text(format!("{} ({})", f.module, f.file));
+                    if item.clicked() {
                         pick = Some(f.clone());
+                    }
+                    if item.drag_started() && drawing {
+                        self.dragging = Some(Dragged::Function(f.clone()));
                     }
                 }
             });
+            if drawing {
+                ui.add_space(12.0);
+                ui.label(egui::RichText::new("Add a block").size(type_scale::PROMINENT));
+                ui.weak("Drag onto a block to add after it");
+                ui.with_layout(egui::Layout::top_down_justified(egui::Align::LEFT), |ui| {
+                    for (name, template) in [("let value", Template::Let), ("if", Template::If), ("for loop", Template::For), ("return", Template::Return)] {
+                        let item = ui.add(button(name).sense(egui::Sense::click_and_drag()));
+                        if item.clicked() {
+                            add = Some(template.clone());
+                        }
+                        if item.drag_started() {
+                            self.dragging = Some(Dragged::Block(template));
+                        }
+                    }
+                });
+            }
         });
         if let Some(f) = pick {
             self.select(f);
+        }
+        if let Some(template) = add {
+            self.insert(template, self.selected_block());
         }
     }
 
@@ -601,6 +674,18 @@ impl CodegenView {
                 self.select_node(node.0, node.1);
                 ui.ctx().request_repaint();
             }
+            // A block dragged from the left panel and let go over the canvas.
+            if self.dragging.is_some() && ui.input(|i| i.pointer.any_released()) {
+                let at = ui.input(|i| i.pointer.latest_pos());
+                if let (Some(dragged), Some(area), Some(at)) = (self.dragging.take(), d.area, at) {
+                    if area.contains(at) {
+                        let after = node_at(f, &self.camera, area, at).and_then(|i| f.nodes[i].block);
+                        let template = self.template_of(&dragged);
+                        self.insert(template, after);
+                        ui.ctx().request_repaint();
+                    }
+                }
+            }
             if let Some((from, to, input)) = d.wired {
                 let value = f.nodes.get(from).and_then(|n| n.binds.clone());
                 match (value, f.nodes.get(to).and_then(|n| n.block)) {
@@ -613,6 +698,13 @@ impl CodegenView {
             let callee = d.opened.and_then(|i| f.nodes.get(i)).filter(|n| n.subtitle == "ƒ this crate");
             if let Some(entry) = callee.and_then(|n| loaded.functions.iter().find(|e| e.name == n.title)) {
                 self.select(entry.clone());
+            }
+        }
+        if self.dragging.is_some() {
+            ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
+            // Let go anywhere else: nothing happens.
+            if ui.input(|i| i.pointer.any_released()) {
+                self.dragging = None;
             }
         }
         request
@@ -774,6 +866,46 @@ mod tests {
         }
         assert_eq!(text(&view), src, "undo restores the bytes");
         assert_eq!(call_arg(&mut view).as_deref(), Some("x"));
+    }
+
+    #[test]
+    fn a_dragged_block_inserts_one_statement_and_undo_removes_it() {
+        let dir = fixture("drag");
+        let src = "pub(crate) fn decay(x: f64) -> f64 {\n    x * 2.0\n}\n";
+        match std::fs::write(dir.join("src/kinetics.rs"), src) {
+            Ok(()) => {}
+            Err(e) => panic!("{e}"),
+        }
+        let ctx = egui::Context::default();
+        let mut view = CodegenView::default();
+        view.loaded = match load_crate(&dir) {
+            Ok(l) => Some(l),
+            Err(e) => panic!("{e}"),
+        };
+        let find = |v: &CodegenView, name: &str| match v.loaded.as_ref().and_then(|l| l.functions.iter().find(|e| e.name == name).cloned()) {
+            Some(e) => e,
+            None => panic!("no {name}"),
+        };
+        let decay = find(&view, "decay");
+        view.select(decay);
+        frame(&ctx, &mut view, 0, Vec::new());
+        // A function from another file is called by its full path.
+        let top = find(&view, "top");
+        let template = view.template_of(&Dragged::Function(top));
+        assert_eq!(template, Template::Call("crate::top".to_string()));
+        // Drag it in through the real canvas: let go over an empty part.
+        view.dragging = Some(Dragged::Function(find(&view, "top")));
+        let at = egui::pos2(600.0, 700.0);
+        let button = |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
+        frame(&ctx, &mut view, 1, vec![egui::Event::PointerMoved(at), button(true)]);
+        frame(&ctx, &mut view, 2, vec![button(false)]);
+        let text = |v: &CodegenView| v.buffer.as_ref().and_then(|b| b.session().text("src/kinetics.rs")).unwrap_or("").to_string();
+        assert_eq!(text(&view), src.replace("    x * 2.0", "    crate::top();\n    x * 2.0"));
+        assert!(view.dragging.is_none());
+        if let Some(b) = view.buffer.as_mut() {
+            b.undo(&mut view.editor);
+        }
+        assert_eq!(text(&view), src);
     }
 
     /// Open (background), pick a function, edit it, see the leave gate, save

@@ -251,6 +251,139 @@ pub fn rewire(
     Ok(Transaction::new("Wire", vec![FileEdit::new(file, Some(text), Some(&after))]))
 }
 
+/// A block the user can add. Each becomes one statement with `todo!()`
+/// where a value is still to be chosen, so the file keeps compiling.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Template {
+    Let,
+    If,
+    For,
+    Return,
+    /// A call, by the path to write (`decay` or `crate::kinetics::decay`).
+    Call(String),
+}
+
+/// `base`, or `base2`, `base3`, …: the first that `text` does not mention.
+fn fresh_name(text: &str, base: &str) -> String {
+    let used = |name: &str| text.split(|c: char| !(c.is_alphanumeric() || c == '_')).any(|word| word == name);
+    let mut name = base.to_string();
+    let mut n = 1;
+    while used(&name) {
+        n += 1;
+        name = format!("{base}{n}");
+    }
+    name
+}
+
+/// The statement `template` stands for inside `f`.
+fn statement_of(template: &Template, text: &str, f: &syn::ItemFn, crate_files: &[(String, String)]) -> Result<String, EditError> {
+    let written = |ty: &syn::Type| text.get(range(ty.span())).unwrap_or("f64").to_string();
+    Ok(match template {
+        Template::Let => {
+            let ty = match &f.sig.output {
+                syn::ReturnType::Type(_, ty) => written(ty),
+                syn::ReturnType::Default => "f64".to_string(),
+            };
+            format!("let {}: {ty} = todo!();", fresh_name(text, "value"))
+        }
+        Template::If => "if todo!() {}".to_string(),
+        Template::For => format!("for {} in 0..todo!() {{}}", fresh_name(text, "i")),
+        Template::Return => "return todo!();".to_string(),
+        Template::Call(path) => {
+            let name = path.rsplit("::").next().unwrap_or(path);
+            let mut found = Vec::new();
+            for (_, source) in crate_files {
+                let file = match syn::parse_file(source) {
+                    Ok(file) => file,
+                    Err(_) => continue,
+                };
+                for item in &file.items {
+                    if let syn::Item::Fn(g) = item {
+                        if g.sig.ident == name {
+                            let output = match &g.sig.output {
+                                syn::ReturnType::Type(_, ty) => source.get(range(ty.span())).map(str::to_string),
+                                syn::ReturnType::Default => None,
+                            };
+                            found.push((g.sig.inputs.len(), output));
+                        }
+                    }
+                }
+            }
+            let (args, output) = match found.as_slice() {
+                [one] => one.clone(),
+                _ => return Err(EditError::FunctionNotFound { name: name.to_string() }),
+            };
+            let args = vec!["todo!()"; args].join(", ");
+            match output {
+                Some(ty) => format!("let {}: {ty} = {path}({args});", fresh_name(text, &format!("{name}_result"))),
+                None => format!("{path}({args});"),
+            }
+        }
+    })
+}
+
+/// Add `template` to `fn_name` as one new line: after statement `after`, or
+/// at the end of the body. It never goes after the value or `return` the
+/// function ends with.
+pub fn insert_block(
+    file: &str,
+    text: &str,
+    crate_files: &[(String, String)],
+    fn_name: &str,
+    after: Option<usize>,
+    template: &Template,
+) -> Result<Transaction, EditError> {
+    let parsed = match parse(file, text) {
+        Ok(p) => p,
+        Err(e) => return Err(e),
+    };
+    let f = match find_fn(&parsed, fn_name) {
+        Ok(f) => f,
+        Err(e) => return Err(e),
+    };
+    let statement = match statement_of(template, text, f, crate_files) {
+        Ok(s) => s,
+        Err(e) => return Err(e),
+    };
+    let stmts = blocks(f);
+    let ends = |s: &syn::Stmt| matches!(s, syn::Stmt::Expr(syn::Expr::Return(_), _) | syn::Stmt::Expr(_, None));
+    let last_is_end = matches!(f.sig.output, syn::ReturnType::Type(..)) && stmts.last().is_some_and(|s| ends(s));
+    // The index of the statement to go before, if not at the end.
+    let before = match after {
+        Some(k) if k >= stmts.len() => return Err(EditError::NoSuchBlock { block: k }),
+        Some(k) if k + 1 < stmts.len() => Some(k + 1),
+        _ if last_is_end => Some(stmts.len() - 1),
+        _ => None,
+    };
+    let line_start = |at: usize| text[..at].rfind('\n').map_or(0, |i| i + 1);
+    let indent_at = |at: usize| text[line_start(at)..].chars().take_while(|c| *c == ' ' || *c == '\t').collect::<String>();
+    let after_text = match before.and_then(|i| stmts.get(i)) {
+        Some(next) => {
+            let at = range(next.span()).start;
+            let lead = &text[line_start(at)..at];
+            if lead.trim().is_empty() {
+                splice(text, line_start(at)..line_start(at), &format!("{lead}{statement}\n"))
+            } else {
+                splice(text, at..at, &format!("{statement} "))
+            }
+        }
+        None => {
+            // Just inside the closing brace.
+            let close = range(f.block.span()).end.saturating_sub(1);
+            let inner = stmts.first().map_or_else(|| format!("{}    ", indent_at(close)), |s| indent_at(range(s.span()).start));
+            if text[line_start(close)..close].trim().is_empty() {
+                splice(text, line_start(close)..line_start(close), &format!("{inner}{statement}\n"))
+            } else {
+                splice(text, close..close, &format!("\n{inner}{statement}\n{}", indent_at(close)))
+            }
+        }
+    };
+    match parse(file, &after_text) {
+        Ok(_) => Ok(Transaction::new("Add block", vec![FileEdit::new(file, Some(text), Some(&after_text))])),
+        Err(e) => Err(e),
+    }
+}
+
 /// `(enum path segments, variant)` of an arm pattern like `Shape::Circle(..)`.
 fn variant_of(pat: &syn::Pat) -> Option<(Vec<String>, String)> {
     let path = match pat {
@@ -479,5 +612,30 @@ mod tests {
         assert_eq!(ok(add_missing_arms("src/main_fn.rs", wild, &crate_with(wild), "w", 0)), None);
         let not_enum = "fn x(v: u8) { match v { 1 => {} } }";
         assert_eq!(add_missing_arms("src/main_fn.rs", not_enum, &crate_with(not_enum), "x", 0), Err(EditError::NotAnEnumMatch { block: 0 }));
+    }
+
+    #[test]
+    fn a_block_is_added_as_one_line_and_never_after_the_value() {
+        let src = "fn g(a: f64, b: f64) -> f64 { a + b }\npub fn f(x: f64) -> f64 {\n    let v: f64 = x;\n    v\n}\n";
+        let files = vec![("a.rs".to_string(), src.to_string())];
+        let added = |after, template: Template| match insert_block("a.rs", src, &files, "f", after, &template) {
+            Ok(tx) => {
+                let mut set = kovan_core::source_transaction::SourceSet::new();
+                set.insert("a.rs", src);
+                match kovan_core::source_transaction::apply(&mut set, &tx) {
+                    Ok(_) => set.read("a.rs").unwrap_or_default().to_string(),
+                    Err(e) => panic!("{e:?}"),
+                }
+            }
+            Err(e) => panic!("{e:?}"),
+        };
+        let call = added(Some(0), Template::Call("g".to_string()));
+        assert_eq!(call, src.replace("    v\n", "    let g_result: f64 = g(todo!(), todo!());\n    v\n"));
+        // Dropping on the value, or on nothing, still goes before it.
+        for after in [Some(1), None] {
+            assert_eq!(added(after, Template::Let), src.replace("    v\n", "    let value: f64 = todo!();\n    v\n"));
+        }
+        assert!(added(None, Template::For).contains("for i in 0..todo!() {}\n    v"));
+        assert!(matches!(insert_block("a.rs", src, &files, "f", Some(9), &Template::If), Err(EditError::NoSuchBlock { .. })));
     }
 }

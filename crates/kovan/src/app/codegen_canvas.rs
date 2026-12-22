@@ -71,6 +71,8 @@ pub struct CanvasDrawn {
     pub clicked: Option<usize>,
     /// A node the user double-clicked.
     pub opened: Option<usize>,
+    /// Where the canvas is on screen.
+    pub area: Option<Rect>,
     /// A wire dragged from a node's output onto `(node, input)`.
     pub wired: Option<(usize, usize, usize)>,
 }
@@ -97,6 +99,7 @@ pub fn canvas_ui(ui: &mut egui::Ui, flow: &Flow, camera: &mut Camera, selected: 
     }
     let (pan, z) = (camera.pan, camera.zoom);
     let at = |x: f32, y: f32| area.min + pan + egui::vec2(x, y) * z;
+    drawn.area = Some(area);
     let painter = ui.painter_at(area);
 
     // Dotted grid, thinned out when zoomed far out.
@@ -206,6 +209,12 @@ pub fn canvas_ui(ui: &mut egui::Ui, flow: &Flow, camera: &mut Camera, selected: 
         }
     }
     drawn
+}
+
+/// The node drawn at screen position `p`.
+pub fn node_at(flow: &Flow, camera: &Camera, area: Rect, p: Pos2) -> Option<usize> {
+    let q = (p - area.min - camera.pan) / camera.zoom;
+    flow.nodes.iter().position(|n| q.x >= n.x && q.x <= n.x + n.w && q.y >= n.y && q.y <= n.y + n.h)
 }
 
 /// The call input under `p`: on the port or on its name beside it.

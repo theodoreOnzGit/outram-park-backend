@@ -65,6 +65,8 @@ pub(super) fn construct_of(expr: &syn::Expr) -> Construct {
         syn::Expr::Paren(p) => construct_of(&p.expr),
         syn::Expr::Path(_) => Construct::Literal,
         syn::Expr::Try(_) => Construct::Other("the `?` operator".to_string()),
+        // A placeholder value, as added blocks have until wired.
+        syn::Expr::Macro(m) if m.mac.path.is_ident("todo") => Construct::Literal,
         syn::Expr::Macro(m) => Construct::Other(format!("macro `{}!`", tokens(&m.mac.path))),
         other => Construct::Other(format!("`{}`", short(&tokens(other)))),
     }
