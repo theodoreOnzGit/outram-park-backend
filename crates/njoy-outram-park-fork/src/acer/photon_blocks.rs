@@ -1104,9 +1104,10 @@ fn convr_corrected_total(sec: &crate::endf::tape::Section, mf: i32, text_endf: b
 }
 
 /// `convr`'s energy discontinuities in the photon files (`disc`,
-/// `acefc.f90:4067-4078` and `aordr`): every repeated energy in the total of
-/// an MF=12 (`LO = 1`) or MF=13 section with `NK > 1`, taken before `convr`
-/// splits it, sorted and de-duplicated within 1e-10. `unionx` puts each one
+/// `acefc.f90:4067-4078`, `:4156-4164` and `aordr`): every repeated energy in
+/// an MF=12 (`LO = 1`) or MF=13 section's total (`NK > 1`, taken before
+/// `convr` splits it) or single subsection (`NK = 1`, U-235 ENDF/B-VII.0's
+/// 1.09 MeV), sorted and de-duplicated within 1e-10. `unionx` puts each one
 /// into the ACE energy grid (B-10's MT=601 photon threshold at 3.458281 MeV,
 /// GitHub #872).
 pub fn gamma_discontinuities(tape: &Tape, mat: i32) -> Vec<f64> {
@@ -1118,16 +1119,21 @@ pub fn gamma_discontinuities(tape: &Tape, mat: i32) -> Vec<f64> {
         }
         let mut cur = SectionCursor::new(&sec.rows);
         let Ok(head) = cur.read_cont() else { continue };
-        if (sec.key.mf == 12 && head.l1 != 1) || head.n1 <= 1 {
+        if (sec.key.mf == 12 && head.l1 != 1) || head.n1 < 1 {
             continue;
         }
         let Ok(tot) = cur.read_tab1() else { continue };
         let mut x: Vec<f64> = tot.pairs.iter().map(|p| p.0).collect();
+        // With `NK = 1` the TAB1 is the single subsection: its repeats are
+        // recorded but left in the file as they are (label 180).
+        let single = head.n1 == 1;
         for i in 1..x.len() {
             if x[i] == x[i - 1] {
                 disc.push(x[i - 1]);
-                x[i - 1] = sigfig(x[i - 1], 7, -1);
-                x[i] = sigfig(x[i], 7, 1);
+                if !single {
+                    x[i - 1] = sigfig(x[i - 1], 7, -1);
+                    x[i] = sigfig(x[i], 7, 1);
+                }
             }
         }
     }

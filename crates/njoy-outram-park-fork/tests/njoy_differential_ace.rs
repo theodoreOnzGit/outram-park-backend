@@ -15,7 +15,25 @@
 //! `NJOY2016_BIN` names the NJOY2016 executable, built from commit `ab27c641`
 //! (the one this crate tracks). `NJOY_DIFF_ONLY=Cu63,U238` limits the
 //! nuclides; `NJOY_DIFF_JOBS` sets the worker count; `NJOY_DIFF_REPORT` names
-//! a file the table of results is written to.
+//! a file the table of results is written to; `NJOY_DIFF_KEEP` keeps each work
+//! directory (tapes and both tables).
+//!
+//! # Results (2026-12-22, NJOY2016 `ab27c641`, gfortran, Linux x86-64)
+//!
+//! **140 of 140 tables (70 tapes at 0 K and 293.6 K) are identical in every
+//! bit**, 134 043 699 words in all. The first full run had 8 that differed,
+//! each a port defect read out of upstream and fixed:
+//!
+//! | tape | difference | upstream |
+//! |---|---|---|
+//! | He-4 | JXS photon locators with no reactions | `acefc.f90:5378-5383` |
+//! | O-17 | first grid point of a cross section | `acefc.f90:1797-1799` (`unionx`) |
+//! | Cl-35 (ENDF/B-VII.1) | MF=6 `LANG = 11..15` dropped the angles of 13 levels | `acecm.f90:423-426` |
+//! | U-235 (ENDF/B-VII.0) | a photon discontinuity in an `NK = 1` section | `acefc.f90:4156-4164` |
+//!
+//! Also fixed on the way: `kT`'s operation order, and `a11`'s decimal scale
+//! shift. The table is of neutron ACE only; thermal (LEAPR/THERMR) tables are
+//! not compared here.
 
 use njoy_outram_park_fork::acer::read::{self, RawAceTable};
 use njoy_outram_park_fork::endf::tape::Tape;
@@ -195,7 +213,11 @@ fn ace_tables_are_njoy2016s_bit_for_bit() {
                         }
                     }
                 };
-                let _ = std::fs::remove_dir_all(&dir);
+                if std::env::var_os("NJOY_DIFF_KEEP").is_some() {
+                    println!("kept {}", dir.display());
+                } else {
+                    let _ = std::fs::remove_dir_all(&dir);
+                }
                 let line = format!("{}\t{temp_k} K\t{}\t{what}", label(file), if ok { "OK" } else { "DIFF" });
                 println!("{line}");
                 if let Ok(mut r) = results.lock() {

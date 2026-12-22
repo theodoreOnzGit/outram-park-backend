@@ -347,7 +347,8 @@ pub fn parse_mf4_for_acer_newfor(section: &Section, newfor: i32) -> Result<Elast
 /// (`acefc.f90:5838-5876` and `acensd`'s `mfh = 6` branch, `:6371-6391`).
 ///
 /// - `LANG = 0`: the Legendre series through `ptleg2`;
-/// - `LANG = 12`: the tabulated `(mu, f)` pairs through `pttab2`, lin-lin.
+/// - `LANG = 11-15`: the tabulated `(mu, f)` pairs through `pttab2`, which
+///   makes every one of them lin-lin.
 ///
 /// Every incident energy is written, isotropic or not, as `newfor = 1` does.
 /// `Ok(None)` for `LAW = 3` (isotropic two-body: upstream sets `iso = 1`
@@ -355,8 +356,7 @@ pub fn parse_mf4_for_acer_newfor(section: &Section, newfor: i32) -> Result<Elast
 /// subsection. `LCT` comes from the section's HEAD.
 ///
 /// # Errors
-/// `NotPorted` for `LANG = 11, 13-15` (histogram and log interpolations of
-/// a tabulated law), which no held evaluation uses; record-structure errors.
+/// `NotPorted` for any other `LANG`; record-structure errors.
 pub fn parse_mf6_law2_for_acer(section: &Section) -> Result<Option<ElasticAngular>, NjoyError> {
     let mut cur = SectionCursor::new(&section.rows);
     let head = cur.read_cont()?; // ZA, AWR, JP, LCT, NK, 0
@@ -379,13 +379,17 @@ pub fn parse_mf6_law2_for_acer(section: &Section) -> Result<Option<ElasticAngula
             let nl = l.head.n2.max(0) as usize;
             let (mu, p) = match lang {
                 0 => ptleg2(&l.data[..nl.min(l.data.len())])?,
-                12 => {
+                // Every tabulated form: `acensd` hands `INT = LANG - 10` to
+                // `pttab2`, which ignores it and returns lin-lin
+                // (`acefc.f90:6385-6401`, `acecm.f90:423-426`). Cl-35
+                // ENDF/B-VII.1 uses 14 for MT=51-63.
+                11..=15 => {
                     let pairs: Vec<(f64, f64)> = l.data.chunks_exact(2).take(nl).map(|c| (c[0], c[1])).collect();
                     pttab2(&pairs)
                 }
                 _ => {
                     return Err(NjoyError::NotPorted(
-                        "MF=6 LAW=2 neutron angular data with LANG other than 0 or 12",
+                        "MF=6 LAW=2 neutron angular data with LANG other than 0 or 11-15",
                     ))
                 }
             };

@@ -863,7 +863,7 @@ pub(crate) fn assemble(
     let delayed = crate::acer::delayed_blocks::build(nu_tape, mat, modules.ismooth)?;
     // `iopp = 0`: no photon production at all (`acefc.f90:209`, `:6256`).
     let photons = if modules.iopp { crate::acer::photon_blocks::build_with_pendf_units(tape, mat, recon, !modules.endf_binary, !modules.pendf_binary) } else { None };
-    let mut table = AceTable::from_reconr_full_with_extras_disc(
+    let mut table = AceTable::from_reconr_on_pendf(
         recon,
         kt_mev,
         suffix,
@@ -876,6 +876,7 @@ pub(crate) fn assemble(
         urr,
         delayed.as_ref(),
         &crate::acer::photon_blocks::gamma_discontinuities(tape, mat),
+        !modules.pendf_binary,
     );
     let gpd = if modules.iopp {
         // GPD is evaluated on this table's grid (`gpd_on_grid_units`); only the

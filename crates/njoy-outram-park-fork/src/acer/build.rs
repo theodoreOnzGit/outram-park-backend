@@ -284,7 +284,7 @@ impl AceTable {
     /// To include the elastic angular distribution, use
     /// [`from_reconr_with_angular`][Self::from_reconr_with_angular].
     pub fn from_reconr(result: &ReconrResult, kt_mev: f64, suffix: u32) -> Self {
-        Self::build(result, kt_mev, suffix, None, &[], None, None, false, None, None, None, &[])
+        Self::build(result, kt_mev, suffix, None, &[], None, None, false, None, None, None, &[], false)
     }
 
     /// Assemble an ACE table including the **elastic** angular distribution.
@@ -311,7 +311,7 @@ impl AceTable {
             false,
             None,
             None,
-            None, &[])
+            None, &[], false)
     }
 
     /// Assemble a full ACE table: cross sections, the elastic angular
@@ -348,7 +348,7 @@ impl AceTable {
         photons: Option<&[super::photon_blocks::PhotonEntry]>,
     ) -> Self {
         Self::build(
-            result, kt_mev, suffix, angular, emissions, heating, nu, mt19, photons, None, None, &[])
+            result, kt_mev, suffix, angular, emissions, heating, nu, mt19, photons, None, None, &[], false)
     }
 
     /// [`from_reconr_full`][Self::from_reconr_full] **plus the UNR block** —
@@ -380,7 +380,7 @@ impl AceTable {
     ) -> Self {
         Self::build(
             result, kt_mev, suffix, angular, emissions, heating, nu, mt19, photons, Some(urr),
-            None, &[])
+            None, &[], false)
     }
 
     /// [`from_reconr_full`][Self::from_reconr_full] plus the optional blocks a
@@ -430,7 +430,32 @@ impl AceTable {
         gamma_disc: &[f64],
     ) -> Self {
         Self::build(
-            result, kt_mev, suffix, angular, emissions, heating, nu, mt19, photons, urr, delayed, gamma_disc,
+            result, kt_mev, suffix, angular, emissions, heating, nu, mt19, photons, urr, delayed, gamma_disc, false,
+        )
+    }
+
+    /// [`Self::from_reconr_full_with_extras_disc`] for a deck: on a coded
+    /// (text) PENDF unit (`coded_pendf`), `unionx` writes its redistributed
+    /// sections as text too (`acefc.f90:1110`), and `acelod` reads each value back with
+    /// `a11`'s precision.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn from_reconr_on_pendf(
+        result: &ReconrResult,
+        kt_mev: f64,
+        suffix: u32,
+        angular: Option<&ElasticAngular>,
+        emissions: &[Emission],
+        heating: Option<&crate::heatr::Kerma>,
+        nu: Option<&[f64]>,
+        mt19: bool,
+        photons: Option<&[super::photon_blocks::PhotonEntry]>,
+        urr: Option<&crate::purr::UrrProbabilityTables>,
+        delayed: Option<&super::delayed_blocks::DelayedBlocks>,
+        gamma_disc: &[f64],
+        coded_pendf: bool,
+    ) -> Self {
+        Self::build(
+            result, kt_mev, suffix, angular, emissions, heating, nu, mt19, photons, urr, delayed, gamma_disc, coded_pendf,
         )
     }
 
@@ -448,6 +473,7 @@ impl AceTable {
         urr: Option<&crate::purr::UrrProbabilityTables>,
         delayed: Option<&super::delayed_blocks::DelayedBlocks>,
         gamma_disc: &[f64],
+        coded_pendf: bool,
     ) -> Self {
         let za = result.material.za.round() as i32;
         let awr = result.material.awr;
@@ -583,9 +609,24 @@ impl AceTable {
 
         // ── ESZ block: energy, total, disappearance, elastic, heating ───────
         // Evaluate elastic and each partial once per grid energy.
+        // `unionx` re-tabulates every section on the union grid, reading the
+        // first point at `E*(1+eps)` (`acefc.f90:1797-1799`). It shows where
+        // a section starts from zero there: Cl-35 ENDF/B-VII.1's MT=801 and
+        // 802 are 3.95e-34 b at 1e-5 eV, not 0.
+        let read_at = |j: usize, e: f64| if j == 0 { e * (1.0 + UNIONX_EPS) } else { e };
+        // On a coded PENDF the value is read back from that scratch tape, so
+        // it has `a11`'s figures (6 for a two-digit exponent).
+        let value = |sec: &ReconrSection, j: usize, e: f64| -> f64 {
+            let y = eval_partial(sec, read_at(j, e));
+            if !coded_pendf {
+                return y;
+            }
+            crate::endf::parse::parse_endf_float(&crate::endf::parse::format_endf_float(y)).unwrap_or(y)
+        };
         let elastic_xs: Vec<f64> = egrid
             .iter()
-            .map(|&e| elastic.map_or(0.0, |s| sigfig(eval_partial(s, e), 7)))
+            .enumerate()
+            .map(|(j, &e)| elastic.map_or(0.0, |s| sigfig(value(s, j, e), 7)))
             .collect();
 
         // Pre-evaluate every partial on the grid (reused for total/disappearance
@@ -595,12 +636,13 @@ impl AceTable {
             .map(|sec| {
                 egrid
                     .iter()
-                    .map(|&e| {
+                    .enumerate()
+                    .map(|(j, &e)| {
                         // MT=444 is stored as `sigfig(s/emev,7,0)` (`acefc.f90:5664`).
                         if i32::from(sec.mt) == 444 {
-                            sigfig(eval_partial(sec, e) / EMEV, 7)
+                            sigfig(value(sec, j, e) / EMEV, 7)
                         } else {
-                            sigfig(eval_partial(sec, e), 7)
+                            sigfig(value(sec, j, e), 7)
                         }
                     })
                     .collect()
@@ -822,6 +864,12 @@ impl AceTable {
                 b.int(ie as i32); // IE — threshold grid index (1-based)
                 b.int((nes + 1 - ie) as i32); // NE
                 xs[ie - 1..].iter().for_each(|&v| b.real(v));
+            }
+        } else {
+            // No reaction besides elastic (He-4): `acelod` still sets the
+            // five locators to the next word (`acefc.f90:5378-5383`).
+            for k in [jxs::MTR, jxs::LQR, jxs::TYR, jxs::LSIG, jxs::SIG] {
+                jxs[k] = b.next_locator();
             }
         }
 

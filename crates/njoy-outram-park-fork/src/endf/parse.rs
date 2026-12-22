@@ -293,8 +293,12 @@ fn format_a11_extended(x: f64) -> String {
     // decimal digits = 8 - max(n,0), field width always 11.
     let scale = n.max(0);
     let decimals = (8 - scale) as usize;
-    let displayed = f * TEN.r_powi(scale);
-    let mut hx = format!("{:11.decimals$}", displayed);
+    // gfortran applies the `kP` factor to the decimal digits of `f`, not by
+    // multiplying: `f = 1.0913075549999999...` is written `10.9130755`, where
+    // the binary product `f * 10` would round to `10.9130756` (checked against
+    // gfortran; O-17 ENDF/B-VIII.0 ACE energies differed by it).
+    let digits = format!("{:.*}", decimals + scale as usize, f);
+    let mut hx = format!("{:>11}", shift_point(&digits, scale as usize));
 
     // endf.f90:976 — relabel the exponent before the fallback checks below.
     if n == -1 {
@@ -313,6 +317,23 @@ fn format_a11_extended(x: f64) -> String {
     }
 
     hx
+}
+
+/// Move the decimal point of a plain decimal number `places` to the right
+/// (Fortran's `kP` scale factor on output). `digits` has at least `places`
+/// digits after its point.
+fn shift_point(digits: &str, places: usize) -> String {
+    let mut out: Vec<u8> = digits.bytes().collect();
+    let Some(mut dot) = out.iter().position(|&c| c == b'.') else {
+        return digits.to_string();
+    };
+    for _ in 0..places {
+        if dot + 1 < out.len() {
+            out.swap(dot, dot + 1);
+            dot += 1;
+        }
+    }
+    out.iter().map(|&c| char::from(c)).collect()
 }
 
 /// Format one ENDF data line (six fields + MAT/MF/MT + sequence number) —
