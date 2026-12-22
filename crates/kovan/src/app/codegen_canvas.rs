@@ -71,6 +71,8 @@ pub struct CanvasDrawn {
     pub clicked: Option<usize>,
     /// A node the user double-clicked.
     pub opened: Option<usize>,
+    /// A wire dragged from a node's output onto `(node, input)`.
+    pub wired: Option<(usize, usize, usize)>,
 }
 
 /// Draw `flow` filling `ui`, with `selected` outlined.
@@ -158,7 +160,8 @@ pub fn canvas_ui(ui: &mut egui::Ui, flow: &Flow, camera: &mut Camera, selected: 
             let (px, py) = flow.in_port(i, 0);
             arrow(&painter, at(px, py), z, wire_colour);
         }
-        if flow.edges.iter().any(|e| e.from == i && !e.control) {
+        let used = flow.edges.iter().any(|e| e.from == i && !e.control);
+        if used || node.binds.is_some() {
             let (px, py) = flow.out_port(i);
             painter.circle_filled(at(px, py), 4.0 * z, wire_colour);
         }
@@ -175,6 +178,26 @@ pub fn canvas_ui(ui: &mut egui::Ui, flow: &Flow, camera: &mut Camera, selected: 
                 drawn.opened = Some(i);
             }
         }
+        // Drag from a value's output port onto a call's input to rewire it.
+        if node.binds.is_some() {
+            let (px, py) = flow.out_port(i);
+            let from = at(px, py);
+            if area.contains(from) {
+                let grab = Rect::from_center_size(from, Vec2::splat((18.0 * z).max(14.0)));
+                let port = ui
+                    .interact(grab, ui.id().with(("codegen_out", i)), egui::Sense::drag())
+                    .on_hover_and_drag_cursor(egui::CursorIcon::Crosshair);
+                let pointer = ui.input(|input| input.pointer.latest_pos());
+                if let Some(p) = pointer {
+                    if port.dragged() {
+                        painter.line_segment([from, p], Stroke::new(2.0, chosen));
+                    }
+                    if port.drag_stopped() {
+                        drawn.wired = call_input_at(flow, p, z, &at).map(|(to, input)| (i, to, input));
+                    }
+                }
+            }
+        }
         if node.kind == NodeKind::Block {
             drawn.blocks += 1;
             if greyed {
@@ -183,6 +206,18 @@ pub fn canvas_ui(ui: &mut egui::Ui, flow: &Flow, camera: &mut Camera, selected: 
         }
     }
     drawn
+}
+
+/// The call input under `p`: on the port or on its name beside it.
+fn call_input_at(flow: &Flow, p: Pos2, z: f32, at: &impl Fn(f32, f32) -> Pos2) -> Option<(usize, usize)> {
+    flow.nodes.iter().enumerate().filter(|(_, n)| !n.args.is_empty()).find_map(|(i, n)| {
+        (0..n.args.len()).find_map(|k| {
+            let (x, y) = flow.in_port(i, k);
+            let tip = at(x, y);
+            let slot = Rect::from_min_max(tip - egui::vec2(14.0, 12.0 * z), tip + egui::vec2(n.w * z * 0.6, 12.0 * z));
+            slot.contains(p).then_some((i, k))
+        })
+    })
 }
 
 /// An input arrowhead with its point on `tip`.
@@ -226,6 +261,41 @@ mod tests {
         camera.fit = Some(MIN_ZOOM);
         camera.fit_to(&flow, egui::vec2(500.0, 300.0), MIN_ZOOM);
         assert!(camera.zoom < READABLE_ZOOM, "Fit shows it all: {}", camera.zoom);
+    }
+
+    #[test]
+    fn a_wire_dragged_from_a_value_to_a_call_input_is_reported() {
+        let flow = diagram();
+        let ctx = egui::Context::default();
+        let mut camera = Camera { pan: egui::vec2(20.0, 60.0), zoom: 1.0, fit: None };
+        let param = match flow.nodes.iter().position(|n| n.binds.as_deref() == Some("x")) {
+            Some(i) => i,
+            None => panic!("no x"),
+        };
+        let call = match flow.nodes.iter().position(|n| !n.args.is_empty()) {
+            Some(i) => i,
+            None => panic!("no call"),
+        };
+        let mut drawn = CanvasDrawn::default();
+        let mut origin = Pos2::ZERO;
+        let mut frame = |camera: &mut Camera, events: Vec<egui::Event>, time: f64| {
+            let input = egui::RawInput { time: Some(time), screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(900.0, 500.0))), events, ..Default::default() };
+            let _ = ctx.run_ui(input, |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| {
+                    origin = ui.cursor().min;
+                    drawn = canvas_ui(ui, &flow, camera, None);
+                });
+            });
+            (drawn.wired, origin)
+        };
+        let (_, origin) = frame(&mut camera, Vec::new(), 0.0);
+        let on = |p: (f32, f32)| origin + camera.pan + egui::vec2(p.0, p.1);
+        let (from, to) = (on(flow.out_port(param)), on(flow.in_port(call, 0)));
+        let button = |pos: Pos2, pressed: bool| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
+        frame(&mut camera, vec![egui::Event::PointerMoved(from), button(from, true)], 0.1);
+        frame(&mut camera, vec![egui::Event::PointerMoved(to)], 0.2);
+        let (wired, _) = frame(&mut camera, vec![button(to, false)], 0.3);
+        assert_eq!(wired, Some((param, call, 0)));
     }
 
     #[test]

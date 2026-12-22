@@ -15,10 +15,12 @@ use std::sync::{Arc, RwLock};
 
 use bugis::egui;
 use bugis::style::type_scale;
-use kovan_codegen::project::canvas_flow::{crate_functions, flow, Flow, Node, NodeKind};
+use kovan_codegen::project::canvas_edit::{add_missing_arms, rewire, sources, EditError, Source};
+use kovan_codegen::project::canvas_flow::{file_functions, flow, merge_functions, FileFns, Flow, Node, NodeKind};
 use kovan_codegen::project::discovery::discover_symbols;
 use kovan_codegen::project::indices::SymbolKind;
 use kovan_codegen::project::session::CodegenSession;
+use kovan_core::source_transaction::Transaction;
 
 use super::codegen_buffer::CodegenBuffer;
 use super::codegen_canvas::{canvas_ui, Camera, MIN_ZOOM};
@@ -40,6 +42,17 @@ pub struct Loaded {
     pub functions: Vec<FnEntry>,
     /// Files that did not parse: shown, never guessed at.
     pub unparsed: Vec<String>,
+    /// Each file's functions, in the order of `files`; read with the crate so
+    /// drawing never parses the whole of it.
+    pub fns: Vec<FileFns>,
+}
+
+/// The selected function's diagram, rebuilt only when a file's text changes.
+struct Cache {
+    name: String,
+    file: String,
+    flow: Result<Arc<Flow>, String>,
+    sources: Vec<Source>,
 }
 
 /// The module path a crate-relative source file defines.
@@ -107,7 +120,8 @@ pub fn load_crate(root: &Path) -> Result<Loaded, String> {
             Err(_) => unparsed.push(file.clone()),
         }
     }
-    Ok(Loaded { root: root.to_path_buf(), files, functions, unparsed })
+    let fns = files.iter().map(|(_, text)| file_functions(text)).collect();
+    Ok(Loaded { root: root.to_path_buf(), files, functions, unparsed, fns })
 }
 
 /// What the tab asks of the app.
@@ -136,6 +150,7 @@ pub struct CodegenView {
     /// The selected node of the diagram.
     node: Option<usize>,
     search: String,
+    cache: Option<Cache>,
 }
 
 impl CodegenView {
@@ -182,6 +197,7 @@ impl CodegenView {
                     self.buffer = None;
                     self.selected = None;
                     self.node = None;
+                    self.cache = None;
                     self.editor.set_hover_band(None);
                     self.loaded = Some(loaded);
                 }
@@ -265,19 +281,91 @@ impl CodegenView {
         }
     }
 
+    /// Bring the session's texts into `loaded`, parsing only what changed,
+    /// and say whether anything did.
+    fn refresh_texts(&mut self) -> bool {
+        let (b, l) = match (&self.buffer, &mut self.loaded) {
+            (Some(b), Some(l)) => (b, l),
+            _ => return false,
+        };
+        let mut changed = false;
+        for ((path, text), fns) in l.files.iter_mut().zip(l.fns.iter_mut()) {
+            if let Some(now) = b.session().text(path) {
+                if now != text {
+                    *text = now.to_string();
+                    *fns = file_functions(now);
+                    changed = true;
+                }
+            }
+        }
+        changed
+    }
+
     /// The diagram of the selected function, from the session's current
     /// text, so unsaved edits show.
-    fn diagram(&self) -> Option<Result<Flow, String>> {
-        let (f, b, l) = match (&self.selected, &self.buffer, &self.loaded) {
-            (Some(f), Some(b), Some(l)) => (f, b, l),
+    fn diagram(&mut self) -> Option<Result<Arc<Flow>, String>> {
+        let changed = self.refresh_texts();
+        let (f, l) = match (&self.selected, &self.loaded) {
+            (Some(f), Some(l)) => (f, l),
             _ => return None,
         };
-        let files: Vec<(String, String)> = l.files.iter().map(|(p, t)| (p.clone(), b.session().text(p).unwrap_or(t).to_string())).collect();
-        let text = b.session().text(&f.file).unwrap_or("");
-        Some(match flow(text, &f.name, &crate_functions(&files)) {
-            Ok(flow) => Ok(flow),
+        let cached = self.cache.as_ref().filter(|c| !changed && c.name == f.name && c.file == f.file);
+        if let Some(c) = cached {
+            return Some(c.flow.clone());
+        }
+        let text = l.files.iter().find(|(p, _)| *p == f.file).map(|(_, t)| t.as_str()).unwrap_or("");
+        let drawn = match flow(text, &f.name, &merge_functions(l.fns.iter())) {
+            Ok(flow) => Ok(Arc::new(flow)),
             Err(e) => Err(format!("Cannot draw `{}` right now: {e:?}. Keep editing the source.", f.name)),
-        })
+        };
+        let values = match sources(&f.file, text, &f.name) {
+            Ok(v) => v,
+            // The diagram already says why it cannot be read.
+            Err(_) => Vec::new(),
+        };
+        self.cache = Some(Cache { name: f.name.clone(), file: f.file.clone(), flow: drawn.clone(), sources: values });
+        Some(drawn)
+    }
+
+    /// Apply a graphical edit of the selected function to the shared session.
+    fn edit(&mut self, tx: &Transaction, done: String) {
+        if let Some(b) = self.buffer.as_mut() {
+            self.status = Some(match b.apply(tx, &mut self.editor) {
+                Ok(()) => done,
+                Err(e) => format!("Not changed: {e:?}"),
+            });
+        }
+    }
+
+    /// Feed argument `arg` of statement `block` from the variable `source`.
+    fn rewire(&mut self, block: usize, arg: usize, source: &str) {
+        self.commit_typing();
+        self.refresh_texts();
+        let (f, l) = match (&self.selected, &self.loaded) {
+            (Some(f), Some(l)) => (f, l),
+            _ => return,
+        };
+        let text = l.files.iter().find(|(p, _)| *p == f.file).map(|(_, t)| t.as_str()).unwrap_or("");
+        match rewire(&f.file, text, &l.files, &f.name, block, arg, source) {
+            Ok(tx) => self.edit(&tx, format!("Wired `{source}`. Undo takes it back.")),
+            Err(e) => self.status = Some(format!("Not wired: {}", refusal(&e))),
+        }
+    }
+
+    /// Add `todo!()` arms to the `match` in statement `block`.
+    fn add_arms(&mut self, block: usize) {
+        self.commit_typing();
+        self.refresh_texts();
+        let (f, l) = match (&self.selected, &self.loaded) {
+            (Some(f), Some(l)) => (f, l),
+            _ => return,
+        };
+        let text = l.files.iter().find(|(p, _)| *p == f.file).map(|(_, t)| t.as_str()).unwrap_or("");
+        match add_missing_arms(&f.file, text, &l.files, &f.name, block) {
+            Ok(Some(tx)) => self.edit(&tx, "Added the missing arms as todo!().".to_string()),
+            Ok(None) => self.status = Some("Every variant already has an arm.".to_string()),
+            Err(e) => self.status = Some(format!("No arms added: {}", refusal(&e))),
+        }
     }
 
     /// Select a diagram node: outline it, highlight its source and put the
@@ -291,7 +379,7 @@ impl CodegenView {
         }
     }
 
-    fn toolbar(&mut self, ui: &mut egui::Ui, diagram: &Option<Result<Flow, String>>) -> Option<CodegenRequest> {
+    fn toolbar(&mut self, ui: &mut egui::Ui, diagram: &Option<Result<Arc<Flow>, String>>) -> Option<CodegenRequest> {
         let mut request = None;
         ui.horizontal_wrapped(|ui| {
             if ui.add(button("Open crate…")).on_hover_text("Choose a crate folder (one with src/)").clicked() {
@@ -384,7 +472,7 @@ impl CodegenView {
         }
     }
 
-    fn inspector(&mut self, ui: &mut egui::Ui, diagram: &Option<Result<Flow, String>>) {
+    fn inspector(&mut self, ui: &mut egui::Ui, diagram: &Option<Result<Arc<Flow>, String>>) {
         ui.set_min_width(ui.available_width());
         let flow = match diagram {
             Some(Ok(f)) => Some(f),
@@ -399,9 +487,19 @@ impl CodegenView {
                 NodeKind::Block | NodeKind::Result => node.subtitle.as_str(),
             };
             ui.weak(kind);
-            for e in flow.edges.iter().filter(|e| e.to == i && !e.control) {
-                let port = node.inputs.get(e.port).map(String::as_str).unwrap_or("");
-                ui.label(format!("{port}  ←  {}", flow.nodes[e.from].title));
+            match node.block {
+                Some(block) if !node.args.is_empty() => self.argument_choices(ui, block, node),
+                _ => {
+                    for e in flow.edges.iter().filter(|e| e.to == i && !e.control) {
+                        let port = node.inputs.get(e.port).map(String::as_str).unwrap_or("");
+                        ui.label(format!("{port}  ←  {}", flow.nodes[e.from].title));
+                    }
+                }
+            }
+            if let Some(block) = node.block.filter(|_| node.subtitle == "match") {
+                if ui.add(button("Add missing arms")).on_hover_text("One todo!() arm per enum variant left out").clicked() {
+                    self.add_arms(block);
+                }
             }
             ui.separator();
         }
@@ -414,6 +512,34 @@ impl CodegenView {
             Some(_) | None => {
                 ui.weak(if editing { "Pick a function" } else { "Saving…" });
             }
+        }
+    }
+
+    /// A drop-down per argument, offering only values of the same type that
+    /// exist by that statement.
+    fn argument_choices(&mut self, ui: &mut egui::Ui, block: usize, node: &Node) {
+        let mut pick = None;
+        for (arg, (name, a)) in node.inputs.iter().zip(&node.args).enumerate() {
+            let offered: Vec<&str> = match &self.cache {
+                Some(c) => c.sources.iter().filter(|s| s.available_from <= block && s.port.ty == a.ty).map(|s| s.port.name.as_str()).collect(),
+                None => Vec::new(),
+            };
+            ui.horizontal(|ui| {
+                ui.label(egui::RichText::new(format!("{name} : {}", a.ty)).monospace());
+                egui::ComboBox::from_id_salt(("codegen_arg", block, arg)).selected_text(&a.text).show_ui(ui, |ui| {
+                    if offered.is_empty() {
+                        ui.weak("No value of this type is in scope");
+                    }
+                    for value in &offered {
+                        if ui.selectable_label(*value == a.text, *value).clicked() && *value != a.text {
+                            pick = Some((arg, value.to_string()));
+                        }
+                    }
+                });
+            });
+        }
+        if let Some((arg, value)) = pick {
+            self.rewire(block, arg, &value);
         }
     }
 
@@ -475,6 +601,14 @@ impl CodegenView {
                 self.select_node(node.0, node.1);
                 ui.ctx().request_repaint();
             }
+            if let Some((from, to, input)) = d.wired {
+                let value = f.nodes.get(from).and_then(|n| n.binds.clone());
+                match (value, f.nodes.get(to).and_then(|n| n.block)) {
+                    (Some(value), Some(block)) => self.rewire(block, input, &value),
+                    _ => {}
+                }
+                ui.ctx().request_repaint();
+            }
             // Double-clicking a call to one of the crate's functions opens it.
             let callee = d.opened.and_then(|i| f.nodes.get(i)).filter(|n| n.subtitle == "ƒ this crate");
             if let Some(entry) = callee.and_then(|n| loaded.functions.iter().find(|e| e.name == n.title)) {
@@ -482,6 +616,19 @@ impl CodegenView {
             }
         }
         request
+    }
+}
+
+/// Why an edit was refused, in words.
+fn refusal(e: &EditError) -> String {
+    match e {
+        EditError::TypeMismatch { from_ty, to_ty } => format!("a `{from_ty}` value cannot feed a `{to_ty}` input; wires never convert."),
+        EditError::SourceAfterBlock { name } => format!("`{name}` is not defined yet at that line."),
+        EditError::UnknownSource { name } => format!("`{name}` has no written type; add one in the source to wire it."),
+        EditError::Parse { file, message } => format!("{file} does not parse: {message}"),
+        EditError::NoSuchSlot { .. } | EditError::NoSuchBlock { .. } => "only a call to a function of this crate can be rewired.".to_string(),
+        EditError::NotAnEnumMatch { .. } => "this is not a match on one of the crate's enums.".to_string(),
+        EditError::FunctionNotFound { name } => format!("`{name}` is no longer in the file."),
     }
 }
 
@@ -576,16 +723,57 @@ mod tests {
             Some(Ok(())) => {}
             other => panic!("edit failed: {other:?}"),
         }
-        let blocks = |v: &CodegenView| match v.diagram() {
+        let blocks = |v: &mut CodegenView| match v.diagram() {
             Some(Ok(f)) => f.nodes.iter().filter(|n| n.kind == NodeKind::Block).count(),
             _ => 0,
         };
-        assert_eq!(blocks(&view), 2);
+        assert_eq!(blocks(&mut view), 2);
         frame(&ctx, &mut view, 2, Vec::new());
         if let Some(b) = view.buffer.as_mut() {
             b.undo(&mut view.editor);
         }
-        assert_eq!(blocks(&view), 1);
+        assert_eq!(blocks(&mut view), 1);
+    }
+
+    #[test]
+    fn canvas_edits_go_through_the_session_and_undo() {
+        let dir = fixture("edits");
+        let src = "pub enum K { A, B }\nfn g(a: f64) -> f64 { a }\npub fn f(x: f64, y: f64, n: u32, k: K) -> f64 {\n    let v: f64 = g(x);\n    match k { K::A => {} }\n    v\n}\n";
+        match std::fs::write(dir.join("src/kinetics.rs"), src) {
+            Ok(()) => {}
+            Err(e) => panic!("{e}"),
+        }
+        let ctx = egui::Context::default();
+        let mut view = CodegenView::default();
+        view.loaded = match load_crate(&dir) {
+            Ok(l) => Some(l),
+            Err(e) => panic!("{e}"),
+        };
+        let entry = match view.loaded.as_ref().and_then(|l| l.functions.iter().find(|e| e.name == "f").cloned()) {
+            Some(e) => e,
+            None => panic!("no f"),
+        };
+        view.select(entry);
+        frame(&ctx, &mut view, 0, Vec::new());
+        let text = |v: &CodegenView| v.buffer.as_ref().and_then(|b| b.session().text("src/kinetics.rs")).unwrap_or("").to_string();
+        let call_arg = |v: &mut CodegenView| match v.diagram() {
+            Some(Ok(d)) => d.nodes.iter().find(|n| !n.args.is_empty()).map(|n| n.args[0].text.clone()),
+            _ => None,
+        };
+        view.rewire(0, 0, "n");
+        assert_eq!(text(&view), src, "a u32 never feeds an f64");
+        assert!(view.status.as_deref().is_some_and(|s| s.contains("wires never convert")), "{:?}", view.status);
+        view.rewire(0, 0, "y");
+        assert_eq!(text(&view), src.replace("g(x)", "g(y)"));
+        assert_eq!(call_arg(&mut view).as_deref(), Some("y"));
+        view.add_arms(1);
+        assert!(text(&view).contains("K::B => todo!()"), "{}", text(&view));
+        if let Some(b) = view.buffer.as_mut() {
+            b.undo(&mut view.editor);
+            b.undo(&mut view.editor);
+        }
+        assert_eq!(text(&view), src, "undo restores the bytes");
+        assert_eq!(call_arg(&mut view).as_deref(), Some("x"));
     }
 
     /// Open (background), pick a function, edit it, see the leave gate, save

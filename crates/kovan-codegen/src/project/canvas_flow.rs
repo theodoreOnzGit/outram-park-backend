@@ -18,7 +18,21 @@ use quote::ToTokens;
 use syn::spanned::Spanned;
 
 use super::canvas_model::{construct_of, GraphError};
-use super::drag_drop::{support, Construct, Support};
+use super::drag_drop::{support, Construct, Port, Support};
+
+/// The top-level functions of one file, with their parameter ports.
+pub type FileFns = Vec<(String, Vec<Port>)>;
+/// The crate's functions that can be named without ambiguity.
+pub type CrateFns = HashMap<String, Vec<Port>>;
+
+/// One argument of a call to a function of this crate.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Arg {
+    /// The parameter's written type.
+    pub ty: String,
+    /// The argument as written now.
+    pub text: String,
+}
 
 pub const PARAM_W: f32 = 130.0;
 pub const PARAM_H: f32 = 44.0;
@@ -43,6 +57,14 @@ pub struct Node {
     /// What the block is, or a port's type.
     pub subtitle: String,
     pub inputs: Vec<String>,
+    /// For a call to a function of this crate, one per parameter, in the
+    /// order of `inputs`; empty for every other node.
+    pub args: Vec<Arg>,
+    /// The statement this node draws, numbered as
+    /// [`super::canvas_edit`] numbers blocks.
+    pub block: Option<usize>,
+    /// The variable this node defines, if it defines exactly one.
+    pub binds: Option<String>,
     pub support: Support,
     /// 0-based source lines, for highlighting; empty for ports.
     pub lines: Range<usize>,
@@ -145,8 +167,8 @@ fn pattern_names(pat: &syn::Pat, out: &mut Vec<String>) {
 }
 
 /// The name of the crate function `expr` calls directly, with its
-/// parameter names.
-fn crate_call<'a>(expr: &syn::Expr, crate_fns: &'a HashMap<String, Vec<String>>) -> Option<(String, &'a Vec<String>, Vec<syn::Expr>)> {
+/// parameters.
+fn crate_call<'a>(expr: &syn::Expr, crate_fns: &'a CrateFns) -> Option<(String, &'a Vec<Port>, Vec<syn::Expr>)> {
     let call = match expr {
         syn::Expr::Call(c) => c,
         _ => return None,
@@ -162,37 +184,52 @@ fn crate_call<'a>(expr: &syn::Expr, crate_fns: &'a HashMap<String, Vec<String>>)
     Some((name, params, call.args.iter().cloned().collect()))
 }
 
-/// Parameter names of every top-level function in the crate's files, for
-/// labelling call ports. A name defined twice is left out.
-pub fn crate_functions(files: &[(String, String)]) -> HashMap<String, Vec<String>> {
-    let mut out: HashMap<String, Vec<String>> = HashMap::new();
+/// The top-level functions one file defines; none if it does not parse.
+pub fn file_functions(text: &str) -> FileFns {
+    let file = match syn::parse_file(text) {
+        Ok(f) => f,
+        Err(_) => return Vec::new(),
+    };
+    file.items
+        .iter()
+        .filter_map(|item| match item {
+            syn::Item::Fn(f) => Some(f),
+            _ => None,
+        })
+        .map(|f| {
+            let params = f
+                .sig
+                .inputs
+                .iter()
+                .map(|a| match a {
+                    syn::FnArg::Typed(t) => Port { name: t.pat.to_token_stream().to_string(), ty: t.ty.to_token_stream().to_string() },
+                    syn::FnArg::Receiver(r) => Port { name: "self".to_string(), ty: r.ty.to_token_stream().to_string() },
+                })
+                .collect();
+            (f.sig.ident.to_string(), params)
+        })
+        .collect()
+}
+
+/// The functions of all files, leaving out any name defined twice.
+pub fn merge_functions<'a>(files: impl Iterator<Item = &'a FileFns>) -> CrateFns {
+    let mut out = CrateFns::new();
     let mut twice = Vec::new();
-    for (_, text) in files {
-        let file = match syn::parse_file(text) {
-            Ok(f) => f,
-            Err(_) => continue,
-        };
-        for item in &file.items {
-            if let syn::Item::Fn(f) = item {
-                let params = f
-                    .sig
-                    .inputs
-                    .iter()
-                    .map(|a| match a {
-                        syn::FnArg::Typed(t) => t.pat.to_token_stream().to_string(),
-                        syn::FnArg::Receiver(_) => "self".to_string(),
-                    })
-                    .collect();
-                if out.insert(f.sig.ident.to_string(), params).is_some() {
-                    twice.push(f.sig.ident.to_string());
-                }
-            }
+    for (name, params) in files.flatten() {
+        if out.insert(name.clone(), params.clone()).is_some() {
+            twice.push(name.clone());
         }
     }
     for name in twice {
         out.remove(&name);
     }
     out
+}
+
+/// [`merge_functions`] over `(path, text)` files.
+pub fn crate_functions(files: &[(String, String)]) -> CrateFns {
+    let each: Vec<FileFns> = files.iter().map(|(_, text)| file_functions(text)).collect();
+    merge_functions(each.iter())
 }
 
 struct Builder {
@@ -207,16 +244,20 @@ impl Builder {
             NodeKind::Param | NodeKind::Result => (PARAM_W, PARAM_H),
             NodeKind::Block => (BLOCK_W, HEAD_H + 12.0),
         };
-        self.nodes.push(Node { kind, title, subtitle, inputs: Vec::new(), support, lines, col: 0, x: 0.0, y: 0.0, w, h });
+        self.nodes.push(Node { kind, title, subtitle, inputs: Vec::new(), args: Vec::new(), block: None, binds: None, support, lines, col: 0, x: 0.0, y: 0.0, w, h });
         self.nodes.len() - 1
     }
 
-    fn wire(&mut self, from: usize, to: usize, port_label: &str, label: &str) {
-        let port = self.nodes[to].inputs.len();
-        self.nodes[to].inputs.push(port_label.to_string());
+    fn port(&mut self, to: usize, name: &str) -> usize {
+        self.nodes[to].inputs.push(name.to_string());
         if self.nodes[to].kind == NodeKind::Block {
             self.nodes[to].h = HEAD_H + PORT_STEP * self.nodes[to].inputs.len() as f32 + 4.0;
         }
+        self.nodes[to].inputs.len() - 1
+    }
+
+    fn wire(&mut self, from: usize, to: usize, port_label: &str, label: &str) {
+        let port = self.port(to, port_label);
         self.edges.push(Edge { from, to, port, label: label.to_string(), control: false });
     }
 
@@ -233,16 +274,20 @@ impl Builder {
     }
 
     /// A block for `expr`, fed by what it reads.
-    fn block(&mut self, text: &str, expr: &syn::Expr, construct: &Construct, lines: Range<usize>, crate_fns: &HashMap<String, Vec<String>>) -> usize {
+    fn block(&mut self, text: &str, expr: &syn::Expr, construct: &Construct, lines: Range<usize>, crate_fns: &CrateFns) -> usize {
         let support = support(construct);
         if let Some((name, params, args)) = crate_call(expr, crate_fns) {
             let node = self.push(NodeKind::Block, name, "ƒ this crate".to_string(), support, lines);
             for (param, arg) in params.iter().zip(args) {
+                // One port per parameter, wired or not, so a literal
+                // argument can be rewired too.
+                let port = self.port(node, &param.name);
+                self.nodes[node].args.push(Arg { ty: param.ty.clone(), text: source(text, &arg, 24) });
                 let (mut reads, mut writes) = (Vec::new(), Vec::new());
                 scan(arg.to_token_stream(), &self.scope, &mut reads, &mut writes);
                 for var in reads {
                     if let Some(&from) = self.scope.get(&var) {
-                        self.wire(from, node, param, &var);
+                        self.edges.push(Edge { from, to: node, port, label: var.clone(), control: false });
                     }
                 }
             }
@@ -282,7 +327,7 @@ fn early_exit(expr: &syn::Expr) -> Option<(&syn::Expr, &syn::ExprReturn)> {
 }
 
 /// The diagram of the top-level function `fn_name` in `text`.
-pub fn flow(text: &str, fn_name: &str, crate_fns: &HashMap<String, Vec<String>>) -> Result<Flow, GraphError> {
+pub fn flow(text: &str, fn_name: &str, crate_fns: &CrateFns) -> Result<Flow, GraphError> {
     let file = match syn::parse_file(text) {
         Ok(f) => f,
         Err(e) => return Err(GraphError::Parse(e.to_string())),
@@ -302,6 +347,7 @@ pub fn flow(text: &str, fn_name: &str, crate_fns: &HashMap<String, Vec<String>>)
             syn::FnArg::Receiver(r) => ("self".to_string(), source(text, &*r.ty, 18)),
         };
         let node = b.push(NodeKind::Param, name.clone(), ty, Support::Graphical, 0..0);
+        b.nodes[node].binds = Some(name.clone());
         let mut names = Vec::new();
         match arg {
             syn::FnArg::Typed(t) => pattern_names(&t.pat, &mut names),
@@ -330,6 +376,10 @@ pub fn flow(text: &str, fn_name: &str, crate_fns: &HashMap<String, Vec<String>>)
                     Some(init) => b.block(text, &init.expr, &construct_of(&init.expr), lines, crate_fns),
                     None => b.push(NodeKind::Block, source(text, local, 22), "declaration".to_string(), Support::Graphical, lines),
                 };
+                b.nodes[node].block = Some(i);
+                if let [name] = names.as_slice() {
+                    b.nodes[node].binds = Some(name.clone());
+                }
                 for n in names {
                     b.scope.insert(n, node);
                 }
@@ -338,6 +388,7 @@ pub fn flow(text: &str, fn_name: &str, crate_fns: &HashMap<String, Vec<String>>)
                 let is_tail = i + 1 == stmts.len() && semi.is_none() && result_ty.is_some();
                 if let Some((cond, ret)) = early_exit(expr) {
                     let test = b.push(NodeKind::Block, format!("if {}", source(text, cond, 22)), "condition".to_string(), Support::Graphical, lines.clone());
+                    b.nodes[test].block = Some(i);
                     b.feed(test, cond.to_token_stream());
                     let title = source(text, ret, 22);
                     let exit = b.push(NodeKind::Block, title, "early exit".to_string(), Support::Graphical, lines_of(ret));
@@ -359,6 +410,7 @@ pub fn flow(text: &str, fn_name: &str, crate_fns: &HashMap<String, Vec<String>>)
                     }
                 }
                 let node = b.block(text, expr, &construct_of(expr), lines, crate_fns);
+                b.nodes[node].block = Some(i);
                 if is_tail {
                     value = Some((node, String::new()));
                 }
@@ -366,6 +418,7 @@ pub fn flow(text: &str, fn_name: &str, crate_fns: &HashMap<String, Vec<String>>)
             syn::Stmt::Macro(m) => {
                 let construct = Construct::Other(format!("macro `{}!`", m.mac.path.to_token_stream()));
                 let node = b.push(NodeKind::Block, source(text, m, 22), "edit in Kvim".to_string(), support(&construct), lines);
+                b.nodes[node].block = Some(i);
                 b.feed(node, m.mac.tokens.clone());
             }
             syn::Stmt::Item(_) => {}
@@ -520,6 +573,8 @@ mod tests {
         assert_eq!(call.inputs, ["half_life"]);
         assert_eq!(call.subtitle, "ƒ this crate");
         assert_eq!(call.lines, 5..6);
+        assert_eq!(call.args, [Arg { ty: "f64".to_string(), text: "half_life".to_string() }]);
+        assert_eq!((call.block, call.binds.as_deref()), (Some(0), Some("lambda")));
     }
 
     #[test]
@@ -549,7 +604,7 @@ mod tests {
     #[test]
     fn reassignment_moves_the_source_and_unsupported_blocks_stay() {
         let src = "fn f(n: u32) -> u32 { let mut sum: u32 = 0; for i in 0..n { sum += i; } println!(\"{}\", sum); sum }";
-        let f = match flow(src, "f", &HashMap::new()) {
+        let f = match flow(src, "f", &CrateFns::new()) {
             Ok(f) => f,
             Err(e) => panic!("{e:?}"),
         };
@@ -557,6 +612,6 @@ mod tests {
         let result = f.nodes.iter().position(|n| n.kind == NodeKind::Result);
         assert!(f.edges.iter().any(|e| Some(e.from) == loop_node && Some(e.to) == result && e.label == "sum"));
         assert!(f.nodes.iter().any(|n| matches!(n.support, Support::Unsupported { .. })));
-        assert!(matches!(flow(src, "missing", &HashMap::new()), Err(GraphError::NotFound { .. })));
+        assert!(matches!(flow(src, "missing", &CrateFns::new()), Err(GraphError::NotFound { .. })));
     }
 }

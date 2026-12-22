@@ -13,6 +13,7 @@
 //! the caret goes back to the top of the file (`KvimEditorState::load_text`).
 
 use eframe::egui;
+use kovan_core::source_transaction::{Transaction, TxError};
 use kovan_codegen::project::session::{CodegenSession, SwitchRefused};
 
 use super::kvim_editor::{CompletionSource, EditorSignal, KvimEditorState};
@@ -110,6 +111,19 @@ impl CodegenBuffer {
         }
     }
 
+    /// A graphical edit: anything typed is recorded first, then `tx` is
+    /// applied and shown, in any editor mode.
+    pub fn apply(&mut self, tx: &Transaction, editor: &mut KvimEditorState) -> Result<(), TxError> {
+        self.commit(editor);
+        match self.session.apply(tx) {
+            Ok(()) => {
+                self.load(editor);
+                Ok(())
+            }
+            Err(e) => Err(e),
+        }
+    }
+
     /// The toolbar's Undo, on the history both editors share.
     pub fn undo(&mut self, editor: &mut KvimEditorState) {
         self.step(HistoryKey::Undo, editor);
@@ -156,7 +170,7 @@ impl CodegenBuffer {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use kovan_core::source_transaction::{FileEdit, Transaction};
+    use kovan_core::source_transaction::FileEdit;
 
     #[test]
     fn toolbar_undo_records_unfinished_typing_first_and_redo_restores_it() {
