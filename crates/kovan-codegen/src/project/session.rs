@@ -60,6 +60,11 @@ impl CodegenSession {
         self.current.read(path)
     }
 
+    /// Every file the session holds now, in first-seen order.
+    pub fn files(&self) -> Vec<(String, String)> {
+        self.paths.iter().filter_map(|p| self.current.read(p).map(|t| (p.clone(), t.to_string()))).collect()
+    }
+
     /// Record a Kvim edit: the whole new text of one file. No-op when the
     /// text is unchanged.
     pub fn edit_text(&mut self, path: &str, new_text: &str) -> Result<(), TxError> {

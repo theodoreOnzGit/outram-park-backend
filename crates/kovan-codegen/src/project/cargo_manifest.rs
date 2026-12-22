@@ -94,7 +94,9 @@ fn tokens_use(stream: proc_macro2::TokenStream, ident: &str) -> bool {
             TokenTree::Ident(id) if id == ident => {
                 let path = matches!((tts.get(i + 1), tts.get(i + 2)), (Some(TokenTree::Punct(a)), Some(TokenTree::Punct(b))) if a.as_char() == ':' && b.as_char() == ':');
                 // Not `x::ident` after a path separator: that names something else.
-                let after_sep = i >= 1 && matches!(&tts[i - 1], TokenTree::Punct(p) if p.as_char() == ':');
+                // `x::ident` names something else; a leading `::ident` is
+                // the crate itself.
+                let after_sep = i >= 1 && matches!(&tts[i - 1], TokenTree::Punct(p) if p.as_char() == ':') && follows_a_segment(&tts, i);
                 let prev_word = match i.checked_sub(1).map(|j| &tts[j]) {
                     Some(TokenTree::Ident(p)) => p.to_string(),
                     _ => String::new(),
@@ -107,6 +109,18 @@ fn tokens_use(stream: proc_macro2::TokenStream, ident: &str) -> bool {
         }
     }
     false
+}
+
+/// Whether the `::` before token `i` continues a path: after a name, or
+/// after the `>` of `<T as Trait>`.
+fn follows_a_segment(tts: &[proc_macro2::TokenTree], i: usize) -> bool {
+    use proc_macro2::TokenTree;
+    let punct = |j: usize, c: char| matches!(&tts[j], TokenTree::Punct(p) if p.as_char() == c);
+    match i.checked_sub(3).map(|j| (j, &tts[j])) {
+        Some((_, TokenTree::Ident(id))) => !["use", "as", "return", "in", "match", "if", "while", "else", "break"].iter().any(|k| id == k),
+        Some((j, TokenTree::Punct(p))) => p.as_char() == '>' && !(j >= 1 && (punct(j - 1, '-') || punct(j - 1, '='))),
+        _ => false,
+    }
 }
 
 fn uses_crate_textually(text: &str, name: &str) -> bool {
@@ -179,6 +193,16 @@ mod tests {
     fn workspace_dependencies_are_read_only() {
         assert_eq!(check_scope(Scope::Workspace), Err(ManifestError::WorkspaceReadOnly));
         assert_eq!(check_scope(Scope::CrateLocal), Ok(()));
+    }
+
+    #[test]
+    fn a_leading_colon_path_counts_as_a_use() {
+        for text in ["fn f() { ::serde::x(); }\n", "use ::serde::Serialize;\n", "fn f() { g(::serde::x) }\n", "type A = Vec<::serde::X>;\n", "fn f() { let v = ::serde::x(); }\n"] {
+            assert!(check_removal("serde", &[("src/lib.rs", text)]).is_err(), "{text}");
+        }
+        for text in ["fn f() { a::serde::x(); }\n", "fn f() { <T as U>::serde::x(); }\n"] {
+            assert_eq!(check_removal("serde", &[("src/lib.rs", text)]), Ok(()), "{text}");
+        }
     }
 
     #[test]

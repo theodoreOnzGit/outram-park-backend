@@ -28,6 +28,40 @@ pub fn cargo_test_args(mode: &TestWatchMode) -> Option<Vec<String>> {
     Some(args)
 }
 
+/// The `cargo` arguments running exactly the named library tests.
+pub fn named_test_args(names: &[String]) -> Vec<String> {
+    let mut args: Vec<String> = ["test", "--release", "--lib", "--"].iter().map(|s| s.to_string()).collect();
+    args.extend(names.iter().map(|n| strip_crate(n)));
+    args.push("--exact".to_string());
+    args
+}
+
+/// What a watch mode re-runs after a save.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub enum Watch {
+    #[default]
+    Off,
+    /// The tests reaching one function.
+    Function,
+    /// Every test under the open file's module.
+    Module,
+    Crate,
+}
+
+/// The test arguments `watch` runs for a function of `module` reached by
+/// `tests`; `None` runs nothing.
+pub fn watch_args(watch: &Watch, module: &str, tests: &[String]) -> Option<Vec<String>> {
+    match watch {
+        Watch::Off => None,
+        Watch::Function if tests.is_empty() => None,
+        Watch::Function => Some(named_test_args(tests)),
+        // The crate root's module holds everything.
+        Watch::Module if module == "crate" => cargo_test_args(&TestWatchMode::Crate),
+        Watch::Module => cargo_test_args(&TestWatchMode::Module(module.to_string())),
+        Watch::Crate => cargo_test_args(&TestWatchMode::Crate),
+    }
+}
+
 /// libtest names tests without the `crate::` prefix.
 fn strip_crate(id: &str) -> String {
     match id.strip_prefix("crate::") {
@@ -166,6 +200,11 @@ pub fn check_runs(has_std: bool) -> Vec<(Vec<&'static str>, &'static str)> {
 /// Run `cargo check` then the tests `mode` selects, in the crate at `root`.
 /// Blocking: call from a worker thread.
 pub fn run_cargo(root: &Path, mode: &TestWatchMode) -> Result<RunReport, String> {
+    run_checked(root, cargo_test_args(mode))
+}
+
+/// [`run_cargo`] with the test arguments already chosen; `None` only checks.
+pub fn run_checked(root: &Path, tests: Option<Vec<String>>) -> Result<RunReport, String> {
     let has_std = std::fs::read_to_string(root.join("Cargo.toml")).is_ok_and(|m| has_std_feature(&m));
     let mut errors: Vec<CompileError> = Vec::new();
     for (args, label) in check_runs(has_std) {
@@ -188,7 +227,7 @@ pub fn run_cargo(root: &Path, mode: &TestWatchMode) -> Result<RunReport, String>
     if !errors.is_empty() {
         return Ok(RunReport { errors, outcomes: Vec::new() });
     }
-    let mut args = match cargo_test_args(mode) {
+    let mut args = match tests {
         Some(a) => a,
         None => return Ok(RunReport { errors, outcomes: Vec::new() }),
     };
@@ -209,6 +248,19 @@ pub fn run_cargo(root: &Path, mode: &TestWatchMode) -> Result<RunReport, String>
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn watch_mode_picks_what_runs_after_save() {
+        use super::{watch_args, Watch};
+        let tests = ["kinetics::tests::decays".to_string()];
+        let run = |w: &Watch, t: &[String]| watch_args(w, "crate::kinetics", t).map(|a| a.join(" "));
+        assert_eq!(run(&Watch::Off, &tests), None);
+        assert_eq!(run(&Watch::Function, &tests).as_deref(), Some("test --release --lib -- kinetics::tests::decays --exact"));
+        assert_eq!(run(&Watch::Function, &[]), None, "no test reaches it");
+        assert_eq!(run(&Watch::Module, &tests).as_deref(), Some("test --release --lib -- kinetics::"));
+        assert_eq!(watch_args(&Watch::Module, "crate", &tests).map(|a| a.join(" ")).as_deref(), Some("test --release --lib"));
+        assert_eq!(run(&Watch::Crate, &tests).as_deref(), Some("test --release --lib"));
+    }
+
     #[test]
     fn check_covers_both_configurations() {
         let runs = super::check_runs(true);

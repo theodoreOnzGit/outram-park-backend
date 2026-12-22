@@ -122,6 +122,8 @@ pub struct Node {
     pub support: Support,
     /// 0-based source lines, for highlighting; empty for ports.
     pub lines: Range<usize>,
+    /// The bytes of the statement this node draws; empty for ports.
+    pub span: Range<usize>,
     /// The top-level statement this node draws.
     pub block: Option<usize>,
     /// The variable this node defines, if it defines exactly one, its
@@ -435,6 +437,7 @@ impl Builder<'_> {
             operands: Vec::new(),
             support,
             lines,
+            span: 0..0,
             block: place.block,
             binds: None,
             binds_ty: None,
@@ -800,6 +803,7 @@ impl Builder<'_> {
                 syn::Stmt::Item(_) => continue,
             };
             self.nodes[node].std = needs_std(*stmt, &self.ctx.std, &self.imports);
+            self.nodes[node].span = stmt.span().byte_range();
             let start = stmt.span().byte_range().start;
             self.nodes[node].insert_after = Some(if ends_block(stmt, value_used) {
                 Anchor::Before(start)

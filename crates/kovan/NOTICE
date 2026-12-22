@@ -207,3 +207,13 @@ Apache-2.0 and the OFL are compatible with this crate's AGPL-3.0-only. The
 in-app credit is the "Credits" fold under the preview. Every crate the
 stack pulls in (364, 2026-12-21) is under a permissive licence (MIT,
 Apache-2.0, BSD, Zlib, ISC, Unicode-3.0, CC0, BSL-1.0 or 0BSD).
+
+Credit: Scilab and Xcos (design ideas, no code)
+------------------------------------------------
+
+The Codegen tab's layout takes ideas from Scilab and its block-diagram editor
+Xcos (Dassault Systèmes and the Scilab contributors; originally INRIA),
+https://www.scilab.org: a block palette beside the canvas, left-to-right
+diagrams and an overview map. No Scilab or Xcos source code, icons or other
+files are used or distributed, so no Scilab licence terms attach to kovan.
+Kovan is not affiliated with or endorsed by the Scilab project.

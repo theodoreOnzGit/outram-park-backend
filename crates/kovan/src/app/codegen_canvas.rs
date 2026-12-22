@@ -10,6 +10,10 @@
 //! dashes and words carry the meaning without colour. Drag the background or scroll to pan; Ctrl + scroll or
 //! pinch to zoom. The layout follows Xcos's left-to-right diagrams (idea
 //! only; no Scilab code is used).
+//!
+//! Right-clicking a block offers the changes that can be made to it, and the
+//! methods of the value it defines. A block can be dragged: the view decides
+//! whether that moves its code or only its place in the picture.
 
 use bugis::egui::{self, Align2, Color32, FontId, Pos2, Rect, Stroke, Vec2};
 use bugis::style::type_scale;
@@ -64,8 +68,74 @@ impl Camera {
     }
 }
 
+/// A change picked from a block's right-click menu.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MenuItem {
+    /// The index into [`Extras::blocks`].
+    AddBefore(usize),
+    AddAfter(usize),
+    Edit,
+    Duplicate,
+    Earlier,
+    Later,
+    Delete,
+    /// The index into the node's [`Extras::methods`].
+    Method(usize),
+}
+
+/// What the view knows about the nodes that the diagram does not.
+#[derive(Debug, Default)]
+pub struct Extras {
+    /// A word at a node's top right, such as a test result.
+    pub tags: Vec<(usize, String, Color32)>,
+    /// The blocks that can be added beside a statement.
+    pub blocks: Vec<String>,
+    /// The methods of the value each node defines; empty for most.
+    pub methods: Vec<Vec<String>>,
+}
+
+/// The right-click menu of one node.
+fn menu(ui: &mut egui::Ui, node: usize, statement: bool, extras: &Extras) -> Option<MenuItem> {
+    let mut picked = None;
+    let methods = extras.methods.get(node).map(Vec::as_slice).unwrap_or(&[]);
+    let mut item = |ui: &mut egui::Ui, label: &str, what: MenuItem| {
+        if ui.button(label).clicked() {
+            picked = Some(what);
+            ui.close();
+        }
+    };
+    if !methods.is_empty() {
+        ui.menu_button("Call a method", |ui| {
+            egui::ScrollArea::vertical().max_height(320.0).show(ui, |ui| {
+                for (k, label) in methods.iter().enumerate() {
+                    item(ui, label, MenuItem::Method(k));
+                }
+            });
+        });
+    }
+    if statement {
+        item(ui, "Edit…", MenuItem::Edit);
+        ui.menu_button("Add before", |ui| {
+            for (k, label) in extras.blocks.iter().enumerate() {
+                item(ui, label, MenuItem::AddBefore(k));
+            }
+        });
+        ui.menu_button("Add after", |ui| {
+            for (k, label) in extras.blocks.iter().enumerate() {
+                item(ui, label, MenuItem::AddAfter(k));
+            }
+        });
+        item(ui, "Duplicate", MenuItem::Duplicate);
+        item(ui, "Move earlier", MenuItem::Earlier);
+        item(ui, "Move later", MenuItem::Later);
+        ui.separator();
+        ui.menu_button("Delete", |ui| item(ui, "Delete this block (Undo brings it back)", MenuItem::Delete));
+    }
+    picked
+}
+
 /// What one frame drew and what was clicked.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct CanvasDrawn {
     pub blocks: usize,
     pub greyed: usize,
@@ -78,10 +148,17 @@ pub struct CanvasDrawn {
     pub area: Option<Rect>,
     /// A wire dragged from a node's output onto `(node, input)`.
     pub wired: Option<(usize, usize, usize)>,
+    /// A block being dragged, and how far it went this frame, in diagram
+    /// units.
+    pub dragged: Option<(usize, Vec2)>,
+    /// A dragged block let go.
+    pub dropped: Option<usize>,
+    /// A change picked from a block's menu.
+    pub menu: Option<(usize, MenuItem)>,
 }
 
 /// Draw `flow` filling `ui`, with `selected` outlined.
-pub fn canvas_ui(ui: &mut egui::Ui, flow: &Flow, camera: &mut Camera, selected: Option<usize>, failing: &[usize]) -> CanvasDrawn {
+pub fn canvas_ui(ui: &mut egui::Ui, flow: &Flow, camera: &mut Camera, selected: Option<usize>, failing: &[usize], extras: &Extras) -> CanvasDrawn {
     let ink = Ink::of_ui(ui);
     let wire_colour = ink.text;
     let chosen = ui.visuals().selection.bg_fill;
@@ -167,6 +244,10 @@ pub fn canvas_ui(ui: &mut egui::Ui, flow: &Flow, camera: &mut Camera, selected: 
             let corner = r.left_top() + egui::vec2(6.0 * z, 4.0 * z);
             inside.text(corner, Align2::LEFT_TOP, "std", FontId::monospace(type_scale::METADATA * z), ink.warn);
         }
+        for (_, word, colour) in extras.tags.iter().filter(|t| t.0 == i) {
+            let corner = r.right_top() + egui::vec2(-6.0 * z, 4.0 * z);
+            inside.text(corner, Align2::RIGHT_TOP, word, FontId::monospace(type_scale::METADATA * z), *colour);
+        }
         if !port {
             let names = painter.with_clip_rect(r.shrink(2.0).intersect(area));
             for (p, name) in node.inputs.iter().enumerate() {
@@ -188,7 +269,14 @@ pub fn canvas_ui(ui: &mut egui::Ui, flow: &Flow, camera: &mut Camera, selected: 
         }
         let hit = r.intersect(area);
         if hit.is_positive() {
-            let mut response = ui.interact(hit, ui.id().with(("codegen_node", i)), egui::Sense::click());
+            let sense = if port { egui::Sense::click() } else { egui::Sense::click_and_drag() };
+            let mut response = ui.interact(hit, ui.id().with(("codegen_node", i)), sense);
+            if response.dragged_by(egui::PointerButton::Primary) {
+                drawn.dragged = Some((i, response.drag_delta() / z));
+            }
+            if response.drag_stopped_by(egui::PointerButton::Primary) {
+                drawn.dropped = Some(i);
+            }
             if let Support::Unsupported { reason } = &node.support {
                 response = response.on_hover_text(reason.as_str());
             } else if warned {
@@ -199,6 +287,17 @@ pub fn canvas_ui(ui: &mut egui::Ui, flow: &Flow, camera: &mut Camera, selected: 
             }
             if response.double_clicked() {
                 drawn.opened = Some(i);
+            }
+            let has_menu = !port || extras.methods.get(i).is_some_and(|m| !m.is_empty());
+            if has_menu {
+                if response.secondary_clicked() {
+                    drawn.clicked = Some(i);
+                }
+                response.context_menu(|ui| {
+                    if let Some(picked) = menu(ui, i, !port, extras) {
+                        drawn.menu = Some((i, picked));
+                    }
+                });
             }
         }
         // Drag from a value's output port onto a call's input to rewire it.
@@ -351,7 +450,7 @@ mod tests {
         let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(500.0, 300.0))), ..Default::default() };
         let _ = ctx.run_ui(input, |ctx| {
             egui::CentralPanel::default().show(ctx, |ui| {
-                drawn = canvas_ui(ui, &flow, &mut camera, Some(1), &[]);
+                drawn = canvas_ui(ui, &flow, &mut camera, Some(1), &[], &Extras::default());
             });
         });
         assert_eq!((drawn.blocks, drawn.greyed, drawn.wires), (5, 1, flow.edges.len()));
@@ -382,7 +481,7 @@ mod tests {
             let _ = ctx.run_ui(input, |ctx| {
                 egui::CentralPanel::default().show(ctx, |ui| {
                     origin = ui.cursor().min;
-                    drawn = canvas_ui(ui, &flow, camera, None, &[]);
+                    drawn = canvas_ui(ui, &flow, camera, None, &[], &Extras::default());
                 });
             });
             (drawn.wired, origin)
@@ -407,7 +506,7 @@ mod tests {
             let input = egui::RawInput { time: Some(time), screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(600.0, 400.0))), events, ..Default::default() };
             let _ = ctx.run_ui(input, |ctx| {
                 egui::CentralPanel::default().show(ctx, |ui| {
-                    area = canvas_ui(ui, &flow, camera, None, &[]).area.unwrap_or(Rect::ZERO);
+                    area = canvas_ui(ui, &flow, camera, None, &[], &Extras::default()).area.unwrap_or(Rect::ZERO);
                 });
             });
             area

@@ -7,6 +7,7 @@
 //! threading (#2176).
 
 pub mod adapter;
+pub mod block_ops;
 pub mod canvas_edit;
 pub mod canvas_flow;
 pub mod canvas_model;
@@ -20,9 +21,13 @@ pub mod implementation_map;
 pub mod indices;
 pub mod layout;
 pub mod manifest_edit;
+pub mod methods;
+pub mod new_item;
 pub mod prelude;
 pub mod prelude_fs;
 pub mod prelude_plan;
+pub mod prelude_view;
+pub mod reaching;
 pub mod session;
 pub mod std_gate;
 pub mod test_run;

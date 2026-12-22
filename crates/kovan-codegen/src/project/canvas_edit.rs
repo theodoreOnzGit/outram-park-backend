@@ -236,6 +236,8 @@ pub enum Template {
     Call(String),
     /// `match` on the variable `on` of the crate enum `of`, an arm each.
     Match { on: String, of: String },
+    /// A statement already written, such as a method call.
+    Line(String),
 }
 
 /// `base`, or `base2`, `base3`, …: the first that `text` does not mention.
@@ -296,6 +298,7 @@ fn statement_of(template: &Template, text: &str, drawn: &Flow, crate_files: &[(S
         Template::While => one("while todo!() {}".to_string()),
         Template::Loop => Ok(vec!["loop {".to_string(), "    break;".to_string(), "}".to_string()]),
         Template::Return => one("return todo!();".to_string()),
+        Template::Line(statement) => one(statement.clone()),
         Template::Call(path) => {
             let name = path.rsplit("::").next().unwrap_or(path);
             let (args, output) = match callee(crate_files, name) {

@@ -166,6 +166,135 @@ pub fn discover_symbols(module: &str, text: &str) -> Result<Discovered, String> 
     Ok(Discovered { symbols, reexports })
 }
 
+/// One re-exported name and the item behind it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Exported {
+    /// The path it is visible at, e.g. `crate::api::decay`.
+    pub path: String,
+    /// The path of the item's own declaration, `None` when it is not one of
+    /// the crate's items (another crate, or nothing by that name).
+    pub item: Option<String>,
+}
+
+/// `path` as written in `module`, made to start at `crate` when it can.
+fn absolute(module: &str, path: &str) -> String {
+    let mut base: Vec<&str> = module.split("::").collect();
+    let mut parts = path.split("::").peekable();
+    match parts.peek() {
+        Some(&"crate") => return path.to_string(),
+        Some(&"self") => {
+            parts.next();
+        }
+        Some(&"super") => {
+            while parts.peek() == Some(&"super") {
+                parts.next();
+                base.pop();
+            }
+        }
+        _ => {}
+    }
+    base.extend(parts);
+    base.join("::")
+}
+
+/// Follow every `pub use` of the crate to the items it names, expanding a
+/// glob of one of the crate's modules. Methods are not re-exportable.
+pub fn resolve_reexports(files: &[Discovered]) -> Vec<Exported> {
+    let items: Vec<String> = files
+        .iter()
+        .flat_map(|d| &d.symbols)
+        .filter(|s| !matches!(s.kind, SymbolKind::Method { .. }))
+        .map(|s| format!("{}::{}", s.module, s.name))
+        .collect();
+    let uses: Vec<&ReExport> = files.iter().flat_map(|d| &d.reexports).collect();
+    // `a::b` written plainly is a child module first, else from the root.
+    let under = |module: &str, target: &str| {
+        let here = absolute(module, target);
+        let known = |p: &str| items.iter().any(|i| i == p || i.starts_with(&format!("{p}::"))) || uses.iter().any(|u| u.module == p);
+        match known(&here) || target.starts_with("crate") || target.starts_with("self") || target.starts_with("super") {
+            true => here,
+            false => absolute("crate", target),
+        }
+    };
+    let mut out: Vec<Exported> = Vec::new();
+    // Each pass follows one more link; a cycle adds nothing and stops it.
+    loop {
+        let before = out.len();
+        let found = |path: &str, out: &[Exported]| {
+            items.iter().find(|i| i.as_str() == path).cloned().or_else(|| out.iter().find(|e| e.path == path).and_then(|e| e.item.clone()))
+        };
+        for u in &uses {
+            let target = under(&u.module, &u.target);
+            if u.name == "*" {
+                let prefix = format!("{target}::");
+                let named: Vec<(String, String)> = items
+                    .iter()
+                    .map(|i| (i.clone(), i.clone()))
+                    .chain(out.iter().filter_map(|e| e.item.clone().map(|i| (e.path.clone(), i))))
+                    .filter_map(|(path, item)| path.strip_prefix(&prefix).filter(|n| !n.contains("::")).map(|n| (format!("{}::{n}", u.module), item)))
+                    .collect();
+                for (path, item) in named {
+                    if !out.iter().any(|e| e.path == path) {
+                        out.push(Exported { path, item: Some(item) });
+                    }
+                }
+            } else {
+                let path = format!("{}::{}", u.module, u.name);
+                let item = found(&target, &out);
+                match out.iter_mut().find(|e| e.path == path) {
+                    Some(e) if e.item.is_none() => e.item = item,
+                    Some(_) => {}
+                    None => out.push(Exported { path, item }),
+                }
+            }
+        }
+        if out.len() == before {
+            break;
+        }
+    }
+    // A glob of something outside the crate stays as one unresolved entry.
+    for u in uses.iter().filter(|u| u.name == "*") {
+        let target = under(&u.module, &u.target);
+        let prefix = format!("{target}::");
+        if !items.iter().any(|i| i.starts_with(&prefix)) && !out.iter().any(|e| e.path.starts_with(&prefix)) {
+            out.push(Exported { path: format!("{}::*", u.module), item: None });
+        }
+    }
+    out.sort_by(|a, b| a.path.cmp(&b.path));
+    out
+}
+
+/// The free functions the compiler built that the parser did not list, from
+/// the `fn` paths of the crate's MIR: functions written by macros. Methods,
+/// closures, constructors and functions nested in a listed one are left out.
+///
+/// rustc writes a path as short as is unambiguous, so a bare name is matched
+/// against every listed function: one a macro writes under the same name as a
+/// written one is not reported.
+pub fn only_in_compiler(headers: &[String], files: &[Discovered]) -> Vec<String> {
+    let functions: Vec<&Symbol> = files.iter().flat_map(|d| &d.symbols).filter(|s| s.kind == SymbolKind::FreeFunction).collect();
+    let named = |name: &str| functions.iter().any(|s| s.name == name);
+    let known = |path: &str| {
+        let full = format!("crate::{path}");
+        match path.contains("::") {
+            true => functions.iter().any(|s| format!("{}::{}", s.module, s.name) == full),
+            false => named(path),
+        }
+    };
+    let lower = |p: &str| p.starts_with(|c: char| c.is_lowercase() || c == '_');
+    let mut out: Vec<String> = headers
+        .iter()
+        .filter(|h| h.split("::").all(|p| !p.is_empty() && p.chars().all(|c| c.is_alphanumeric() || c == '_')))
+        // `Type::method` and tuple constructors are not free functions.
+        .filter(|h| h.rsplit("::").next().is_some_and(lower) && h.rsplit("::").nth(1).is_none_or(lower))
+        .filter(|h| !known(h) && !h.rsplit("::").nth(1).is_some_and(named) && !h.split("::").any(|p| p == "tests"))
+        .cloned()
+        .collect();
+    out.sort();
+    out.dedup();
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::super::adapter::scan_symbols;
@@ -245,5 +374,24 @@ mod tests {
             files += 1;
         }
         assert!(files >= 10, "expected the project files, found {files}");
+    }
+
+    #[test]
+    fn glob_and_named_reexports_resolve_to_items() {
+        let files: Vec<Discovered> = [
+            ("crate", "pub mod kinetics;\npub mod api;\npub use api::decay as top;\n"),
+            ("crate::kinetics", "pub fn decay() {}\npub struct Cell;\nfn x() {}\n"),
+            ("crate::api", "pub use crate::kinetics::*;\npub use std::fmt::*;\npub use crate::kinetics::gone;\npub use super::api::*;\n"),
+        ]
+        .iter()
+        .filter_map(|(m, t)| discover_symbols(m, t).ok())
+        .collect();
+        let found = resolve_reexports(&files);
+        let of = |p: &str| found.iter().find(|e| e.path == p).map(|e| e.item.clone());
+        assert_eq!(of("crate::api::decay"), Some(Some("crate::kinetics::decay".to_string())), "{found:?}");
+        assert_eq!(of("crate::api::Cell"), Some(Some("crate::kinetics::Cell".to_string())));
+        assert_eq!(of("crate::top"), Some(Some("crate::kinetics::decay".to_string())), "through a glob");
+        assert_eq!(of("crate::api::gone"), Some(None), "nothing by that name");
+        assert_eq!(of("crate::api::*"), Some(None), "another crate's glob");
     }
 }

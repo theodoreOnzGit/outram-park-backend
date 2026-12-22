@@ -57,3 +57,11 @@ takes it under AGPL-3.0-only.
                  a submodule of the AGPL client.)
 
 Upstream code was read, not run.
+
+Credit: Scilab and Xcos (design ideas, no code)
+------------------------------------------------
+
+The block layout in src/project/canvas_flow.rs follows the left-to-right
+diagrams of Scilab's Xcos editor (Dassault Systèmes and the Scilab
+contributors; originally INRIA), https://www.scilab.org. No Scilab or Xcos
+code or files are used.

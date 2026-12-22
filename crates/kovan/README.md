@@ -120,6 +120,16 @@ relicense record, `kopitiam-pdf`'s provenance, and — importantly — the
 workspace-boundary rule it sets: no other crate in this repository may take
 `kovan` as a dependency without re-examining that boundary first.
 
+## Credit: Scilab and Xcos
+
+The Codegen tab's layout takes ideas from **Scilab** and its block-diagram
+editor **Xcos** (Dassault Systèmes and the Scilab contributors; originally
+INRIA), <https://www.scilab.org>: a palette of blocks beside the canvas,
+diagrams read from left to right, and an overview of the whole diagram.
+**Ideas only: no Scilab or Xcos code, icons or other files are used**, and
+kovan is not affiliated with or endorsed by them. Scilab is free software
+under its own licence, GPLv2.
+
 ## The concept tree: four levels
 
 **Decided by the maintainer on 2026-10-06 (GitHub #724, #726, #727, #729).**
