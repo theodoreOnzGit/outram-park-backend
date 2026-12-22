@@ -300,26 +300,33 @@ impl SurfaceKind {
     /// Specular reflection of direction `u` off this surface at `r`.
     #[inline]
     pub fn reflect(&self, r: Position, u: Direction) -> Direction {
-        match self {
-            Self::XPlane(s) => s.reflect(r, u),
-            Self::YPlane(s) => s.reflect(r, u),
-            Self::ZPlane(s) => s.reflect(r, u),
-            Self::Plane(s) => s.reflect(r, u),
-            Self::Sphere(s) => s.reflect(r, u),
-            Self::XCylinder(s) => s.reflect(r, u),
-            Self::YCylinder(s) => s.reflect(r, u),
-            Self::ZCylinder(s) => s.reflect(r, u),
-            Self::XCone(s) => s.reflect(r, u),
-            Self::YCone(s) => s.reflect(r, u),
-            Self::ZCone(s) => s.reflect(r, u),
-            Self::Quadric(s) => s.reflect(r, u),
-            Self::XTorus(s) => s.reflect(r, u),
-            Self::YTorus(s) => s.reflect(r, u),
-            Self::ZTorus(s) => s.reflect(r, u),
-        }
+        // `Surface::reflect` -> `Position::reflect` (OpenMC `position.h`): with
+        // the **unnormalised** gradient `n`, `u - n (2 n.u / n.n)`. The unit
+        // normal gives the same direction to an ulp, not bit for bit
+        // (gh:#2150). The cone, quadric and torus kinds keep the unit normal.
+        let n = match self {
+            Self::XPlane(_) => [1.0, 0.0, 0.0],
+            Self::YPlane(_) => [0.0, 1.0, 0.0],
+            Self::ZPlane(_) => [0.0, 0.0, 1.0],
+            Self::Plane(s) => [s.a, s.b, s.c],
+            Self::Sphere(s) => [2.0 * (r.x - s.x0), 2.0 * (r.y - s.y0), 2.0 * (r.z - s.z0)],
+            Self::XCylinder(s) => [0.0, 2.0 * (r.y - s.y0), 2.0 * (r.z - s.z0)],
+            Self::YCylinder(s) => [2.0 * (r.x - s.x0), 0.0, 2.0 * (r.z - s.z0)],
+            Self::ZCylinder(s) => [2.0 * (r.x - s.x0), 2.0 * (r.y - s.y0), 0.0],
+            Self::XCone(s) => return s.reflect(r, u),
+            Self::YCone(s) => return s.reflect(r, u),
+            Self::ZCone(s) => return s.reflect(r, u),
+            Self::Quadric(s) => return s.reflect(r, u),
+            Self::XTorus(s) => return s.reflect(r, u),
+            Self::YTorus(s) => return s.reflect(r, u),
+            Self::ZTorus(s) => return s.reflect(r, u),
+        };
+        let projection = n[0] * u.u + n[1] * u.v + n[2] * u.w;
+        let magnitude = n[0] * n[0] + n[1] * n[1] + n[2] * n[2];
+        let k = 2.0 * projection / magnitude;
+        Direction::new(u.u - n[0] * k, u.v - n[1] * k, u.w - n[2] * k)
     }
 
-    /// This surface's boundary condition.
     #[inline]
     pub fn bc(&self) -> BoundaryType {
         match self {

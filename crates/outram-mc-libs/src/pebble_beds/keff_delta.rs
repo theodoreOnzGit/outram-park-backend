@@ -1459,7 +1459,12 @@ where
                 u = u2;
             } else if group == crate::physics::scatter::ReactionGroup::Other {
                 // The other neutron-emitting reactions (GitHub #365 audit).
-                let o = nuc.sample_other_emission(e, u, seed);
+                let o = nuc.sample_other_emission_at(
+                    crate::physics::scatter::other_block_cutoff(crate::physics::scatter::reaction_order_from_env(), &x, xi),
+                    e,
+                    u,
+                    seed,
+                );
                 if o.n_emit == 0 {
                     record_outcome(observe, r, u, e, TrackEvent::Absorption, Some(m));
                     break 'history;

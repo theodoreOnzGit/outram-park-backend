@@ -3351,6 +3351,58 @@ impl Nuclide {
         }
     }
 
+    /// [`Self::sample_other_emission`] as OpenMC samples these reactions
+    /// (gh:#2150). `scatter()` (`src/physics.cpp:754-766`) picks the reaction
+    /// with the cutoff it already drew, and `inelastic_scatter` draws the
+    /// primary once and emits an integral yield as copies of it (`:1192-1196`).
+    ///
+    /// `within` is the cutoff measured from the start of this block of the
+    /// reaction walk, or `None` in the legacy order, which falls back to
+    /// [`Self::sample_other_emission`].
+    ///
+    /// A non-integral yield is still sampled as `floor(y) + [xi < frac]`;
+    /// upstream multiplies the weight instead, so those reactions are not bit
+    /// identical.
+    pub fn sample_other_emission_at(
+        &self,
+        within: Option<f64>,
+        e: f64,
+        u: crate::geometry::position::Direction,
+        seed: &mut u64,
+    ) -> OtherEmission {
+        let (Some(within), XsSource::Pointwise { recon, grid, .. }) = (within, &self.xs) else {
+            return self.sample_other_emission(e, u, seed);
+        };
+        let j = self.locate_on(grid, e);
+        let mut acc = 0.0;
+        let mut pick = self.other_channels.len() - 1;
+        for (k, c) in self.other_channels.iter().enumerate() {
+            let x = eval_loc(recon, grid, Some(c.section), e, j);
+            acc += x;
+            if x > 0.0 && acc >= within {
+                pick = k;
+                break;
+            }
+        }
+        let ch = &self.other_channels[pick];
+        let (e1, u1) = self.emit_other(ch, e, u, seed);
+        let y = match &ch.yield_ {
+            OtherYield::Fixed(n) => f64::from(*n),
+            OtherYield::Tabulated { pairs, interp } => yield_table_at(pairs, interp, e).max(0.0),
+            OtherYield::FromLaw => match &ch.law {
+                OtherLaw::Correlated(law) => law.total_yield_at(e).max(0.0),
+                _ => 1.0,
+            },
+        };
+        let w = y.floor();
+        let n_emit = if y == w {
+            w as usize
+        } else {
+            w as usize + usize::from(prn(seed) < y - w)
+        };
+        OtherEmission { e: e1, u: u1, extras: [(e1, u1); 3], n_emit: n_emit.min(4), mt: ch.mt }
+    }
+
     /// Sample a collision on the **other neutron-emitting reactions** at `e`
     /// \[eV\], direction `u` — GitHub #365 audit. A port of OpenMC's reaction
     /// choice (by cross section, `src/physics.cpp` `sample_scatter`) and

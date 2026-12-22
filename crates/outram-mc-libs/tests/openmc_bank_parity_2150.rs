@@ -816,3 +816,328 @@ fn lct008_banks_match_openmc_batch_by_batch() {
     }
     assert!(bad.is_empty(), "{bad:#?}");
 }
+
+/// Temperature of the FHR pebble, every cell and nuclide \[K\].
+const FHR_TEMP_K: f64 = 600.0;
+/// OpenMC's `data::nuclides` order for the pebble: first appearance.
+const FHR_NUCLIDES: [(&str, &str); 12] = [
+    ("U235", "n-092_U_235-ENDF8.0.endf"),
+    ("U238", "n-092_U_238.endf"),
+    ("O16", "n-008_O_016-ENDF8.0.endf"),
+    ("C12", "n-006_C_012-ENDF8.0.endf"),
+    ("C13", "n-006_C_013-ENDF8.0.endf"),
+    ("Si28", "n-014_Si_028-ENDF8.0.endf"),
+    ("Si29", "n-014_Si_029-ENDF8.0.endf"),
+    ("Si30", "n-014_Si_030-ENDF8.0.endf"),
+    ("F19", "n-009_F_019-ENDF8.0.endf"),
+    ("Li7", "n-003_Li_007-ENDF8.0.endf"),
+    ("Li6", "n-003_Li_006-ENDF8.0.endf"),
+    ("Be9", "n-004_Be_009-ENDF8.0.endf"),
+];
+
+/// The deck's seven materials (`openmc_inputs/triso.py`), in the order kernel,
+/// buffer, IPyC, SiC, OPyC, graphite, FLiBe, written atom by atom as
+/// `examples/fhr_ring_rpt_endf.rs` writes them.
+fn fhr_materials() -> Vec<Material> {
+    let index = |name: &str| match FHR_NUCLIDES.iter().position(|n| n.0 == name) {
+        Some(i) => i,
+        None => panic!("{name}: not in the pebble's nuclides"),
+    };
+    let make = |id: i32, name: &str, rho: f64, parts: &[(&str, f64, f64)]| {
+        let m_bar: f64 = parts.iter().map(|p| p.1 * p.2).sum();
+        let n_tot = rho * 0.602_214_076 / m_bar;
+        let ao: Vec<f64> = parts.iter().map(|p| p.1 * n_tot).collect();
+        // OpenMC, `units="sum"`: density = sum of ao, then (ao / sum) * sum.
+        let sum = ao.iter().fold(0.0, |a, x| a + x);
+        Material {
+            id,
+            name: name.to_string(),
+            temperature_kelvin: FHR_TEMP_K,
+            components: parts
+                .iter()
+                .zip(&ao)
+                .map(|(p, a)| NuclideComponent { nuclide_idx: index(p.0), atom_density: a / sum * sum })
+                .collect(),
+        }
+    };
+    let c = |f: f64| [("C12", f * 0.9893, 12.0), ("C13", f * 0.0107, 13.0034)];
+    let u = 1.0 - 0.5 - 1.0 / 6.0;
+    let kc = c(1.0 / 6.0);
+    let pure = c(1.0);
+    let half = c(0.5);
+    let flibe_rho = (2416.0 - 0.49072 * FHR_TEMP_K) / 1000.0;
+    let (li7, li6) = (2.0 * 0.99995, 2.0 * (1.0 - 0.99995));
+    let s = 4.0 + li7 + li6 + 1.0;
+    vec![
+        make(1, "kernel", 10.5, &[("U235", 0.199 * u, 235.0439), ("U238", (1.0 - 0.199) * u, 238.0508), ("O16", 0.5, 15.9949), kc[0], kc[1]]),
+        make(2, "buffer", 1.0, &pure),
+        make(3, "IPyC", 1.9, &pure),
+        make(4, "SiC", 3.2, &[half[0], half[1], ("Si28", 0.5 * 0.92223, 27.9769), ("Si29", 0.5 * 0.04685, 28.9765), ("Si30", 0.5 * 0.03092, 29.9738)]),
+        make(5, "OPyC", 1.87, &pure),
+        make(6, "graphite", 1.1995, &pure),
+        make(7, "FLiBe", flibe_rho, &[("F19", 4.0 / s, 18.9984), ("Li7", li7 / s, 7.0160), ("Li6", li6 / s, 6.0151), ("Be9", 1.0 / s, 9.0122)]),
+    ]
+}
+
+/// The explicit TRISO pebble nested as the OpenMC deck nests it
+/// (`triso_pebble.py::buildNonAnnularPebbleUniv`, `triso.py::triso_fill`):
+/// reflective sphere r = 3 -> pebble universe (fuel zone r < 1.9, graphite to
+/// 2.0, FLiBe) -> a 4x4x4 `create_triso_lattice` -> the particle.
+fn fhr_geometry(centres: &[Position]) -> Geometry {
+    use outram_mc_libs::geometry::cell::CellFill;
+    use outram_mc_libs::geometry::lattice::Lattice;
+    use outram_mc_libs::pebble_beds::triso_lattice::{create_triso_lattice, TrisoLatticeBase};
+    let (inside, outside) = (HalfSpaceSense::Inside, HalfSpaceSense::Outside);
+    let h = |surface_idx: usize, sense| RegionToken::HalfSpace { surface_idx, sense };
+    let both = |a, b| vec![a, b, RegionToken::Intersection];
+    let sphere = |r: f64, bc| SurfaceKind::Sphere(Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r, bc });
+    // 0 fuel zone, 1 pebble, 2 the deck's outermost (never reached), 3 the
+    // reflective boundary, 4..=8 the particle's layers.
+    let mut surfaces = vec![
+        sphere(1.9, BoundaryType::Transmissive),
+        sphere(2.0, BoundaryType::Transmissive),
+        sphere(4.0, BoundaryType::Vacuum),
+        sphere(3.0, BoundaryType::Reflective),
+    ];
+    for r_um in [215.0, 315.0, 350.0, 385.0, 700.0] {
+        surfaces.push(sphere(1e-4 * r_um, BoundaryType::Transmissive));
+    }
+    let t = FHR_TEMP_K;
+    let origin = Position::new(0.0, 0.0, 0.0);
+    let mut cells = vec![
+        Cell::fill(1, vec![h(3, inside)], CellFill::Universe(1), origin),
+        Cell::fill(2, vec![h(0, inside)], CellFill::Universe(2), origin),
+        Cell::material(3, both(h(1, inside), h(0, outside)), 5, t),
+        Cell::material(4, both(h(1, outside), h(2, inside)), 6, t),
+        Cell::fill(5, vec![h(0, inside)], CellFill::Lattice(0), origin),
+        Cell::material(6, vec![h(4, inside)], 0, t),
+        Cell::material(7, both(h(4, outside), h(5, inside)), 1, t),
+        Cell::material(8, both(h(5, outside), h(6, inside)), 2, t),
+        Cell::material(9, both(h(6, outside), h(7, inside)), 3, t),
+        Cell::material(10, both(h(7, outside), h(8, inside)), 4, t),
+    ];
+    let pitch = (1.9 - -1.9) / 4.0;
+    let lattice = create_triso_lattice(
+        centres,
+        425.0e-4,
+        3,
+        Position::new(-1.9, -1.9, -1.9),
+        [pitch; 3],
+        [4, 4, 4],
+        5,
+        t,
+        TrisoLatticeBase { surface: surfaces.len(), cell: cells.len(), universe: 4 },
+        1,
+    );
+    assert_eq!(lattice.partly_outside, 0);
+    let mut universes = vec![
+        Universe { id: 0, cell_indices: vec![0] },
+        Universe { id: 1, cell_indices: vec![1, 2, 3] },
+        Universe { id: 2, cell_indices: vec![4] },
+        Universe { id: 3, cell_indices: vec![5, 6, 7, 8, 9] },
+    ];
+    surfaces.extend(lattice.surfaces);
+    cells.extend(lattice.cells);
+    universes.extend(lattice.universes);
+    Geometry {
+        surfaces,
+        cells,
+        universes,
+        lattices: vec![Lattice::Rect(lattice.lattice)],
+        root_universe: 0,
+    }
+}
+
+/// One nuclide processed by the port at 600 K, written to `dir` as ACE (the
+/// same bytes OpenMC is given) and read back.
+fn fhr_nuclide(name: &str, tape_file: &str, dir: &std::path::Path) -> Nuclide {
+    use njoy_outram_park_fork::endf::tape::Tape;
+    use njoy_outram_park_fork::process::{self, CrossSectionSettings};
+    use njoy_outram_park_fork::units::Temperature;
+    use uom::si::thermodynamic_temperature::kelvin;
+    let fail = |what: &str, e: &dyn std::fmt::Debug| -> ! { panic!("{name}: {what}: {e:?}") };
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../reference-data/endf").join(tape_file);
+    let tape = match Tape::read_file(&path) {
+        Ok(t) => t,
+        Err(e) => fail("tape", &e),
+    };
+    let settings = CrossSectionSettings::default().with_reconr_tolerance(1.0e-3).with_purr(20, 64, 10_000);
+    let hot = Temperature::new::<kelvin>(FHR_TEMP_K);
+    let ace = match process::reconstruct(&tape, &settings)
+        .and_then(|r| process::cross_sections_at(&r, hot, &settings))
+        .and_then(|x| x.to_ace())
+    {
+        Ok(a) => a,
+        Err(e) => fail("ACE", &e),
+    };
+    let out = dir.join(format!("{name}.ace"));
+    if let Err(e) = ace.write_type1(&out) {
+        fail("write", &e);
+    }
+    match read::read(&out).and_then(|raw| Nuclide::from_ace(&raw, name)) {
+        Ok(n) => n,
+        Err(e) => fail("from_ace", &e),
+    }
+}
+
+/// Crystalline graphite S(a,b) at 600 K from the port's LEAPR deck, through
+/// the same ACE file OpenMC is given.
+fn fhr_graphite(dir: &std::path::Path) -> outram_mc_libs::material::thermal::ThermalScattering {
+    use njoy_outram_park_fork::endf::tape::Tape;
+    use njoy_outram_park_fork::leapr::decks::{embedded_deck_text, SabMaterial};
+    use njoy_outram_park_fork::process::{self, ThermalSettings};
+    use njoy_outram_park_fork::units::Temperature;
+    use uom::si::thermodynamic_temperature::kelvin;
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../reference-data/endf/n-006_C_012-ENDF8.0.endf");
+    let tape = match Tape::read_file(&path) {
+        Ok(t) => t,
+        Err(e) => panic!("C12: {e}"),
+    };
+    let Some(deck) = embedded_deck_text(SabMaterial::CrystallineGraphite) else {
+        panic!("no graphite LEAPR deck");
+    };
+    let hot = Temperature::new::<kelvin>(FHR_TEMP_K);
+    let out = dir.join("graphite.ace");
+    let table = match process::thermal_ace(&tape, deck, hot, &ThermalSettings::default()) {
+        Ok(a) => a,
+        Err(e) => panic!("graphite thermal ACE: {e}"),
+    };
+    if let Err(e) = table.write_type1(&out) {
+        panic!("{}: {e}", out.display());
+    }
+    match read::read(&out).and_then(|raw| outram_mc_libs::material::thermal::ThermalScattering::from_ace(&raw, "c_Graphite")) {
+        Ok(t) => t,
+        Err(e) => panic!("graphite S(a,b): {e}"),
+    }
+}
+
+/// The inputs `openmc_inputs/dump_banks_fhr_triso.py` reads: the particle
+/// centres and each material's atom densities, all as `f64` bit patterns.
+fn fhr_write_inputs(dir: &std::path::Path, centres: &[Position], materials: &[Material]) {
+    let hex = |x: f64| format!("{:016x}", x.to_bits());
+    let c: String = centres.iter().map(|p| format!("{} {} {}\n", hex(p.x), hex(p.y), hex(p.z))).collect();
+    let m: String = materials
+        .iter()
+        .map(|m| {
+            let parts: Vec<String> = m.components.iter().map(|x| format!("{}:{}", FHR_NUCLIDES[x.nuclide_idx].0, hex(x.atom_density))).collect();
+            format!("{} {}\n", m.name, parts.join(" "))
+        })
+        .collect();
+    for (name, text) in [("centres.txt", c), ("materials.txt", m)] {
+        if let Err(e) = std::fs::write(dir.join(name), text) {
+            panic!("{name}: {e}");
+        }
+    }
+}
+
+/// **The explicit FHR TRISO pebble, surface tracked, against OpenMC v0.16.0,
+/// batch by batch** (gh:#2150).
+///
+/// The maintainer's deck: whole TRISO particles (30 % by volume) randomly
+/// packed in r < 1.9 cm, graphite to 2 cm, FLiBe inside a reflective sphere of
+/// r = 3, 600 K, graphite S(a,b) on the coating, matrix and shell carbon.
+/// Both codes are given the same particle centres, atom densities and ACE
+/// files (made by this port, as in the LCT-008 case), and the same 4x4x4
+/// `create_triso_lattice` nesting. 200 histories a batch; batches 2 and 3
+/// start from OpenMC's sites, so a difference cannot carry over.
+///
+/// `OUTRAM_KEEP_ACE_DIR` keeps the ACE files and writes the inputs the OpenMC
+/// script reads.
+///
+/// # Results (2026-12-22, OpenMC 0.16.0 `617d35a`, PETIR libm shim)
+///
+/// Bit for bit in all three batches: fission banks of 283, 197 and 232 sites
+/// and the three source banks; a flight-by-flight trace agreed over all
+/// 1 924 348 flights. Four differences had to be removed first:
+///
+/// 1. a surface inside a lattice tile moved the global position by an ulp
+///    (local and back), so the particle was searched again from the root;
+/// 2. a reflective boundary nudged the particle 1e-9 cm, where
+///    `cross_reflective_bc` leaves it on the surface;
+/// 3. reflection used the unit normal, not the gradient and `u.norm()`;
+/// 4. (n,n alpha) and the other such reactions drew again to pick the channel
+///    and three more times for extra neutrons (`sample_other_emission`).
+#[test]
+#[cfg_attr(not(feature = "long-tests"), ignore = "processes 12 nuclides from ENDF")]
+fn fhr_triso_banks_match_openmc_batch_by_batch() {
+    use outram_mc_libs::material::material_sab::{assign_material_sab, MaterialSab};
+    let keep = std::env::var_os("OUTRAM_KEEP_ACE_DIR").map(PathBuf::from);
+    let dir = keep
+        .clone()
+        .unwrap_or_else(|| std::env::temp_dir().join(format!("bank_parity_fhr_{}", std::process::id())));
+    if let Err(e) = std::fs::create_dir_all(&dir) {
+        panic!("{}: {e}", dir.display());
+    }
+    let centres: Vec<Position> = match outram_mc_libs::dh_universe::pack_in_ball(425.0e-4, 1.9, 0.30, 20_260_910) {
+        Ok(p) => p.packing.spheres().iter().map(|s| s.center).collect(),
+        Err(e) => panic!("packing: {e:?}"),
+    };
+    let materials = fhr_materials();
+    if keep.is_some() {
+        fhr_write_inputs(&dir, &centres, &materials);
+    }
+    let built: Vec<std::sync::OnceLock<Nuclide>> = FHR_NUCLIDES.iter().map(|_| std::sync::OnceLock::new()).collect();
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    std::thread::scope(|scope| {
+        for _ in 0..std::thread::available_parallelism().map_or(1, |n| n.get()) {
+            scope.spawn(|| loop {
+                let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                let Some((name, tape)) = FHR_NUCLIDES.get(i) else { break };
+                let _ = built[i].set(fhr_nuclide(name, tape, &dir));
+            });
+        }
+    });
+    let nuclides: Vec<Nuclide> = built.into_iter().filter_map(|c| c.into_inner()).collect();
+    assert_eq!(nuclides.len(), FHR_NUCLIDES.len());
+    let sab = fhr_graphite(&dir);
+    if keep.is_none() {
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+    // Graphite law on the buffer, IPyC, OPyC and matrix/shell carbon.
+    let entries: Vec<MaterialSab> = [1, 2, 4, 5]
+        .iter()
+        .flat_map(|&material| {
+            [3, 4].map(|nuclide| MaterialSab { material, nuclide, table: 0, fraction: 1.0 })
+        })
+        .collect();
+    let (materials, nuclides) = match assign_material_sab(&materials, &nuclides, &[sab], &entries) {
+        Ok(x) => x,
+        Err(e) => panic!("S(a,b): {e}"),
+    };
+    let geom = fhr_geometry(&centres);
+    let (_, _, mut settings) = godiva(1, 2);
+    settings.temperature_k = FHR_TEMP_K;
+    let source = SourceBox {
+        lower: Position::new(-1.9, -1.9, -1.9),
+        upper: Position::new(1.9, 1.9, 1.9),
+    };
+    let mut it = CsgPowerIteration::new(&geom, &materials, &nuclides, source, &settings).with_bank_capture();
+    let petir = reference("openmc_banks_fhr_triso_petir_libm.txt");
+    let pick = |name: &str, batch: usize| -> Vec<BankedSite> {
+        petir.iter().filter(|s| s.bank == name && s.batch == batch).map(|s| s.site).collect()
+    };
+    let mut bad = Vec::new();
+    let mut check = |label: &str, ours: &[BankedSite], theirs: &[BankedSite], ids: bool| {
+        let m = compare(label, ours, theirs, ids);
+        if !(m.ids_match && m.ours > 0 && m.ours == m.theirs && m.identical == m.theirs) {
+            bad.push(format!("{label}: {m:?}"));
+        }
+    };
+    check("source before batch 1", &it.source_sites(), &pick("source", 0), false);
+    for b in 1..=3 {
+        if b > 1 {
+            for (i, s) in pick("next", b - 1).iter().enumerate() {
+                assert!(it.replace_source_site(i, s.r, s.u, s.e), "batch {b}: site {i} past the source");
+            }
+        }
+        match it.step(&geom, &materials, &nuclides) {
+            Some(r) => println!("batch {b}: k_gen {:.17e}, bank {}", r.k, r.bank_size),
+            None => panic!("batch {b} did not run"),
+        }
+        check(&format!("fission bank, batch {b}"), it.fission_bank(), &pick("fission", b), true);
+        if b < 3 {
+            check(&format!("source after batch {b}"), &it.source_sites(), &pick("next", b), false);
+        }
+    }
+    assert!(bad.is_empty(), "{bad:#?}");
+}

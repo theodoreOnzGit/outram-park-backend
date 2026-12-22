@@ -588,11 +588,14 @@ impl GeometryExt for Geometry {
                 // with `r` (corner/edge handling — see
                 // [`Geometry::compose_corner_reflection`]); for a lone wall this
                 // reduces exactly to `surf.reflect(r, u)`.
-                let u_new = compose_corner_reflection(self, i_surf, r, u);
-                // The particle bounces back to the side it came from.
-                let p = nudge_across(surf, r, u, u_new, false);
+                // `ReflectiveBC::handle_particle`: `u /= u.norm()`.
+                let u_new = unit_direction(compose_corner_reflection(self, i_surf, r, u));
+                // ~~The particle was nudged 1e-9 cm back inside.~~ **CHANGED
+                // 2026-12-22 (gh:#2150):** `cross_reflective_bc` leaves the
+                // position on the surface and flips the surface token, as the
+                // transmissive arm below does.
                 SurfaceCrossing {
-                    r: p,
+                    r,
                     u: u_new,
                     alive: true,
                     on_surface: outgoing_side(surf, r, u_new, i_surf),
@@ -632,9 +635,17 @@ impl GeometryExt for Geometry {
         // cancellation and its ~1e-16 error is amplified to 1e-9 by the
         // `dot == 0.0` branch in `nudge_across` — see [`Coord::offset`].
         let offset = path.levels[coord_level].offset;
-        let crossed = self.cross_surface(i_surf, r_global - offset, u, seed);
+        let local = r_global - offset;
+        let crossed = self.cross_surface(i_surf, local, u, seed);
+        // A crossing that did not move the point keeps the global position bit
+        // for bit: `(r - offset) + offset` can differ from `r` by an ulp, which
+        // made the transport loop search again from the root and re-derive the
+        // tile-local position, where OpenMC keeps each level's (gh:#2150).
+        let unmoved = crossed.r.x.to_bits() == local.x.to_bits()
+            && crossed.r.y.to_bits() == local.y.to_bits()
+            && crossed.r.z.to_bits() == local.z.to_bits();
         SurfaceCrossing {
-            r: crossed.r + offset,
+            r: if unmoved { r_global } else { crossed.r + offset },
             ..crossed
         }
     }

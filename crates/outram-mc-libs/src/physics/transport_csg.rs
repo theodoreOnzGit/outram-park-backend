@@ -3616,7 +3616,12 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     // (n,np), (n,4n), ... (GitHub #365 audit). Inside MT=1, so
                     // before this they fell through to ELASTIC and lost their
                     // extra neutrons. Kept in lockstep with the MT=5 arm above.
-                    let o = nuc.sample_other_emission(e, u, seed);
+                    let o = nuc.sample_other_emission_at(
+                    crate::physics::scatter::other_block_cutoff(crate::physics::scatter::reaction_order_from_env(), &x, xi),
+                    e,
+                    u,
+                    seed,
+                );
                     ct_mt = o.mt;
                     if o.n_emit == 0 {
                         break;

@@ -1607,6 +1607,24 @@ pub fn classify_reaction(order: ReactionOrder, x: &crate::material::nuclide::Mic
     }
 }
 
+/// The cutoff of [`classify_reaction`]'s walk measured from the start of the
+/// [`ReactionGroup::Other`] block, for
+/// [`crate::material::nuclide::Nuclide::sample_other_emission_at`]: the same
+/// sums in the same order. `None` in the legacy order.
+pub fn other_block_cutoff(order: ReactionOrder, x: &crate::material::nuclide::MicroXS, xi: f64) -> Option<f64> {
+    match order {
+        ReactionOrder::Legacy => None,
+        ReactionOrder::OpenMc => {
+            let el = x.total - x.absorption - x.inelastic - x.n2n - x.n3n - x.mt5 - x.other;
+            let mut prob = el;
+            prob += x.mt5;
+            prob += x.n2n;
+            prob += x.n3n;
+            Some(((xi - x.absorption) - prob).max(0.0))
+        }
+    }
+}
+
 /// `uniform_distribution(-1, 1, seed)` (`random_dist.h`): `-1 + 2 * prn`.
 pub fn uniform_pm1(seed: &mut u64) -> f64 {
     -1.0 + (1.0 - (-1.0)) * prn(seed)

@@ -2358,7 +2358,12 @@ fn collide_batched(
         // this they fell through to ELASTIC and lost their extra neutrons.
         // `x.other` is 0 below their thresholds (>= several MeV on every held
         // nuclide), so the partition is unchanged for a fission spectrum below.
-        let o = nuc.sample_other_emission(e, u, seed);
+        let o = nuc.sample_other_emission_at(
+                    crate::physics::scatter::other_block_cutoff(crate::physics::scatter::reaction_order_from_env(), &x, xi),
+                    e,
+                    u,
+                    seed,
+                );
         if o.n_emit == 0 {
             return (pc_bank_production, CollisionResult::Dead);
         }
@@ -2646,7 +2651,12 @@ fn transport_history(
             } else if group == crate::physics::scatter::ReactionGroup::Other {
                 // Other neutron-emitting reactions (GitHub #365 audit); see the
                 // equivalent arm in `collide`.
-                let o = nuc.sample_other_emission(e, u, seed);
+                let o = nuc.sample_other_emission_at(
+                    crate::physics::scatter::other_block_cutoff(crate::physics::scatter::reaction_order_from_env(), &x, xi),
+                    e,
+                    u,
+                    seed,
+                );
                 if o.n_emit == 0 {
                     counts.captured += 1; // absorbed without fission
                     break;
@@ -2906,7 +2916,12 @@ fn transport_history_tabulated(
             } else if group == crate::physics::scatter::ReactionGroup::Other {
                 // Other neutron-emitting reactions (GitHub #365 audit); see the
                 // equivalent arm in `collide`.
-                let o = nuc.sample_other_emission(e, u, seed);
+                let o = nuc.sample_other_emission_at(
+                    crate::physics::scatter::other_block_cutoff(crate::physics::scatter::reaction_order_from_env(), &x, xi),
+                    e,
+                    u,
+                    seed,
+                );
                 if o.n_emit == 0 {
                     break;
                 }
