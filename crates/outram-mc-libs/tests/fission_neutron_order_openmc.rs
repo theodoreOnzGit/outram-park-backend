@@ -12,7 +12,8 @@
 //! laws) ARE bit-identical to upstream there. This test pins the composition by
 //! REPLAY with the same LCG on U-235 (ACE, 293.6 K):
 //! 1. prompt path (nuclide with delayed spectra ablated, so beta = 0 but the
-//!    `prn < beta` draw is still consumed): replay `prn`, `mu = -1 + 2 prn`,
+//!    `prn < beta` draw is still consumed): replay `prn`, then OpenMC's angle
+//!    table (one `prn` for the energy bracket, `mu = -1 + 2 prn`),
 //!    `E'` from the ablated nuclide's own chi sampler, `rotate_angle(u, mu)`;
 //!    pass: `E'`, direction and final RNG state bit-identical, 2000 seeds;
 //! 2. delayed path (full nuclide): the fraction delayed matches `nu_d/nu_t` and
@@ -22,6 +23,12 @@
 //! # Results (2026-11-11)
 //!
 //! Printed by the test.
+//!
+//! **CHANGED 2026-12-22 (gh:#2150):** the replay drew no bracket variate, as
+//! `from_ace` then attached no prompt-fission angle table. OpenMC carries an
+//! isotropic table and draws for it (`AngleDistribution::sample`), confirmed
+//! by the bit-identical banks of `openmc_bank_parity_2150.rs`; `from_ace`
+//! does too now. 2000/2000 on 2026-12-22.
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
@@ -53,6 +60,7 @@ fn prompt_path_replays_openmc_draw_order() {
         assert!(g.is_none());
         let mut b = seed0;
         let _beta_draw = prn(&mut b);
+        let _bracket_draw = prn(&mut b);
         let mu = -1.0 + 2.0 * prn(&mut b);
         let e_ref = abl.sample_fission_energy_below(1.0e6, f64::INFINITY, &mut b);
         let d_ref = rotate_angle_openmc(u, mu, None, &mut b);

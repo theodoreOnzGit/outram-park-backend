@@ -11,8 +11,10 @@
 //!
 //! An OpenMC library built from NJOY's ACE
 //! (`IncidentNeutron.from_ace(...).export_to_hdf5(...)`) carries the ACE
-//! table's own arrays: MT=1 is ESZ's total, MT=2 is ESZ's elastic, every other
-//! reaction is its SIG block from its threshold. So the file is first re-cast
+//! table's own arrays: MT=2 is ESZ's elastic and every other reaction is its
+//! SIG block from its threshold. The total is summed from those by
+//! [`ace_cross_sections`], as OpenMC sums it; ~~MT=1 is ESZ's total~~ (neither
+//! is read since 2026-12-22, gh:#2150). So the file is first re-cast
 //! as the decoded ACE table, [`CeNeutronAce`], and its cross sections are then
 //! built by [`ace_cross_sections`], **the function `from_ace` itself calls**:
 //! one rule for which MTs are sampled as channels, one rule for a missing
@@ -52,11 +54,10 @@
 use crate::nostd_prelude::*;
 use super::hdf5_laws::{delayed_data, secondary_laws};
 use super::{
-    build_inelastic_levels, InelasticLevel, Nuclide, OtherChannel, SectionIndex, SpeedTier,
+    ace_cross_sections, Nuclide, OtherChannel, SectionIndex, SpeedTier,
     XsSource, DBRC_DEFAULT_E_MAX_EV, DBRC_GRID_MAX_EV,
 };
 use super::nubar_for;
-use njoy_outram_park_fork::reconr::{ReconrResult, ReconrSection};
 use njoy_outram_park_fork::MtReaction;
 use njoy_outram_park_fork::acer::angular::{ElasticAngular, EnergyAngular};
 use njoy_outram_park_fork::acer::ce_decode::{
@@ -166,25 +167,6 @@ fn as_decoded_ace(read: &ReadNuclide) -> Result<CeNeutronAce, NjoyError> {
         .ok_or_else(|| refuse(format!("{} carries no energy grid", read.name)))?;
     let n = energy.len();
     let on_grid = |mt: i32| read.reactions.get(&mt).map(|r| r.xs_on_grid(n));
-    // **MT=1 is usually NOT in an OpenMC library.** `export_to_hdf5` skips a
-    // redundant reaction unless its MT is in `keep_mts` (1 is not,
-    // `neutron.py:423-428`), and OpenMC itself builds the total by summing the
-    // non-redundant reactions (`nuclide.cpp:409`). So a file that does carry
-    // MT=1 gives it exactly (the bit-identical route to ACE's ESZ total);
-    // otherwise the total is OpenMC's own sum, which equals ESZ only to the
-    // rounding ACER applied to the partials.
-    let total = match on_grid(1) {
-        Some(t) => t,
-        None => {
-            let mut sum = vec![0.0; n];
-            for r in read.reactions.values().filter(|r| !r.redundant) {
-                for (s, x) in sum.iter_mut().zip(r.xs_on_grid(n)) {
-                    *s += x;
-                }
-            }
-            sum
-        }
-    };
     let elastic = on_grid(2)
         .ok_or_else(|| refuse(format!("{}: no MT=2 (elastic) reaction", read.name)))?;
     let absorption = on_grid(101).unwrap_or_else(|| vec![0.0; n]);
@@ -215,7 +197,8 @@ fn as_decoded_ace(read: &ReadNuclide) -> Result<CeNeutronAce, NjoyError> {
         awr: read.atomic_weight_ratio,
         kt_ev,
         energy,
-        total,
+        // Not read: [`ace_cross_sections`] sums the total, as OpenMC does.
+        total: Vec::new(),
         absorption,
         elastic,
         heating: vec![0.0; n],
@@ -304,7 +287,7 @@ impl Nuclide {
             None => nubar_for(name, false),
         };
 
-        let (recon, mut inel) = ace_cross_sections(&ace);
+        let (mut recon, mut inel) = ace_cross_sections(&ace);
         for level in &mut inel {
             if !level.continuum {
                 let mt = level.mt.number();
@@ -428,194 +411,6 @@ fn elastic_0k_from_hdf5(read: &ReadNuclide) -> Vec<(f64, f64)> {
         .collect()
 }
 
-/// **The pointwise cross-section half of `Nuclide::from_ace`, as a function of the
-/// decoded table** (GitHub #303): ACE's grid becomes a [`ReconrResult`] and the
-/// inelastic level list is built from it.
-///
-/// Moved out of `from_ace` unchanged so that `Nuclide::from_hdf5` builds its
-/// sections by the **same code**, which is what makes an `.h5` read through it
-/// bit-identical to the ACE route on the cross sections: there is one rule for
-/// which MTs are sampled as channels, how a missing absorption lump is
-/// synthesised and how partial fissions collapse into MT=18, and both routes use
-/// it.
-fn ace_cross_sections(
-    ace: &njoy_outram_park_fork::acer::ce_decode::CeNeutronAce,
-) -> (ReconrResult, Vec<InelasticLevel>) {
-    use njoy_outram_park_fork::acer::ce_decode::PARTIAL_FISSION_MTS;
-    // ── Cross sections: ACE's grid becomes a ReconrResult ──────────────
-    //
-    // `ReconrSection.pairs` is a lin-lin (E, sigma) grid per MT, exactly
-    // what ESZ + SIG supply. Elastic comes from ESZ, not MTR -- ACE does
-    // not list MT=2 in MTR at all, and a reader looking for it there finds
-    // nothing and builds a nuclide that cannot scatter.
-    let mut sections: Vec<ReconrSection> = Vec::with_capacity(ace.reactions.len() + 2);
-    // **MT=1 is required, and ACE does not list it in MTR either.**
-    //
-    // `xs_at_energy` reads the total as `eval_mt(Mt1Total)`. RECONR emits an
-    // MT=1 section; ACE carries the total in ESZ instead. Without this the
-    // nuclide reports `total = 0` at every energy while every partial is
-    // correct -- which is worse than an obvious failure, because a
-    // macroscopic total of zero makes the distance-to-collision sampler
-    // return infinity and every particle streams straight out.
-    sections.push(ReconrSection {
-        lr: 0,
-        mt: MtReaction::from_any(1),
-        qi: 0.0,
-        pairs: ace.energy.iter().copied().zip(ace.total.iter().copied()).collect(),
-    });
-    sections.push(ReconrSection {
-        lr: 0,
-        mt: MtReaction::from_any(2),
-        qi: 0.0,
-        pairs: ace.energy.iter().copied().zip(ace.elastic.iter().copied()).collect(),
-    });
-    // ~~`channel_mts` drops the lumps' own levels, so MT=4 and MT=51..91 are
-    // never both present -- see `ce_decode::channel_mts` for why that
-    // matters (U-235 sums 30 % high without it).~~
-    // **CORRECTED 2026-09-29 (GitHub #366).** `channel_mts` is the rule for
-    // reconstructing the TOTAL, and it keeps the lump: on U-235 it kept
-    // MT=4 (`LQR = 0`, no law of its own) and dropped the 40 levels and the
-    // MT=91 continuum, so every inelastic collision was sampled with Q = 0
-    // -- +1853 pcm on Godiva against OpenMC on the same tables. Transport
-    // takes `transport_channel_mts`, OpenMC's redundancy rule: the levels
-    // when present (MT=4 then dropped, so the two are still never both
-    // here), the partial fissions when present (collapsed to one MT=18
-    // below). The total itself is ESZ's, above, and never summed from these.
-    let transport_mts = ace.transport_channel_mts();
-    let partial_fission: Vec<i32> = transport_mts
-        .iter()
-        .copied()
-        .filter(|mt| PARTIAL_FISSION_MTS.contains(mt))
-        .collect();
-    for mt in transport_mts {
-        // Partial fissions are collapsed into one MT=18 section below: the
-        // pointwise tier has one fission channel, and ACE gives every
-        // partial the same total nu-bar, so only their spectra differ --
-        // and those become the chi mixture after the reaction loop.
-        if PARTIAL_FISSION_MTS.contains(&mt) {
-            continue;
-        }
-        let Some(rx) = ace.reactions.iter().find(|r| r.mt == mt) else {
-            continue;
-        };
-        let pairs: Vec<(f64, f64)> = ace.energy[rx.threshold_index..]
-            .iter()
-            .copied()
-            .zip(rx.xs.iter().copied())
-            .collect();
-        sections.push(ReconrSection {
-            lr: 0,
-            mt: MtReaction::from_any(mt),
-            qi: rx.q_value,
-            pairs,
-        });
-    }
-    // **Absorption levels without their lump** -- GitHub #365 audit. The
-    // pointwise tier counts (n,p)/(n,d)/(n,t)/(n,He-3)/(n,alpha) through
-    // the lumps MT=103..107 only. A table carrying the levels 600..849
-    // but not the lump (legal ACE; NJOY happens to write the lumps) used to
-    // lose that absorption into the elastic remainder. OpenMC builds the
-    // lump from its components in that case (`neutron.py:617-630`), so the
-    // lump is synthesised here as the sum of the levels present.
-    for (lump, lo, hi) in [
-        (103, 600, 649),
-        (104, 650, 699),
-        (105, 700, 749),
-        (106, 750, 799),
-        (107, 800, 849),
-    ] {
-        if ace.reactions.iter().any(|r| r.mt == lump) {
-            continue;
-        }
-        let levels: Vec<&njoy_outram_park_fork::acer::ce_decode::AceReaction> = ace
-            .reactions
-            .iter()
-            .filter(|r| (lo..=hi).contains(&r.mt))
-            .collect();
-        let Some(first) = levels.iter().map(|r| r.threshold_index).min() else {
-            continue;
-        };
-        let n = ace.energy.len();
-        let mut sum = vec![0.0; n];
-        for r in &levels {
-            for (k, x) in r.xs.iter().enumerate() {
-                sum[r.threshold_index + k] += x;
-            }
-        }
-        sections.push(ReconrSection {
-            lr: 0,
-            mt: MtReaction::from_any(lump),
-            qi: levels[0].q_value,
-            pairs: ace.energy[first..n]
-                .iter()
-                .copied()
-                .zip(sum[first..n].iter().copied())
-                .collect(),
-        });
-    }
-
-    // **Fission from the partials (GitHub #366).** U-234's ACE table has
-    // MT=19/20/21/38 and no MT=18; the pointwise tier reads fission from
-    // MT=18 only, so the nuclide could not fission at all on the ACE route
-    // (1.09 b at 1 MeV on the ENDF route, 0 here). OpenMC marks MT=18
-    // redundant whenever a partial is present and samples the partials;
-    // one MT=18 section equal to their sum carries the same cross section,
-    // and `ce_decode::fission_xs` already computes exactly that sum.
-    if !partial_fission.is_empty() {
-        if let Some(sum) = ace.fission_xs() {
-            let first = partial_fission
-                .iter()
-                .filter_map(|&mt| ace.reactions.iter().find(|r| r.mt == mt))
-                .map(|r| r.threshold_index)
-                .min()
-                .unwrap_or(0);
-            let q = ace
-                .reactions
-                .iter()
-                .find(|r| r.mt == partial_fission[0])
-                .map(|r| r.q_value)
-                .unwrap_or(0.0);
-            sections.push(ReconrSection {
-                lr: 0,
-                mt: MtReaction::from_any(18),
-                qi: q,
-                pairs: ace.energy[first..]
-                    .iter()
-                    .copied()
-                    .zip(sum[first..].iter().copied())
-                    .collect(),
-            });
-        }
-    }
-    sections.sort_by_key(|sec| sec.mt.number());
-
-    let recon = ReconrResult {
-        material: njoy_outram_park_fork::reconr::mf1::MaterialInfo {
-            za: ace.za as f64,
-            awr: ace.awr,
-            lrp: 0,
-            lfi: i32::from(ace.is_fissionable()),
-            nlib: 0,
-            elis: 0.0,
-            nfor: 6,
-            emax: *ace.energy.last().unwrap_or(&2.0e7),
-        },
-        sections,
-        resonance_upper_limit: None,
-        // ACE carries the unresolved range as probability TABLES (the UNR
-        // block), not as the MF=2 parameter list this field holds, so
-        // there is nothing to put here. ~~`urr` below is `None` for the same
-        // reason and is documented as an omission, not a zero.~~
-        // **CORRECTED 2026-09-29**: `urr` is decoded from the UNR block
-        // (GitHub #307) and attached below; only this MF=2-shaped field is
-        // empty.
-        unresolved_table: None,
-        // The ACE table's own temperature (its `TEMP` word, kT in eV here).
-        temperature_k: ace.kt_ev / crate::physics::scatter::K_BOLTZMANN_EV_PER_K,
-    };
-    let inel = build_inelastic_levels(&recon);
-    (recon, inel)
-}
 
 
 #[cfg(test)]

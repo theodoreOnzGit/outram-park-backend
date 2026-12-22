@@ -935,6 +935,8 @@ impl ThermalScattering {
 
     /// Build a [`ThermalScattering`] table from a decoded OpenMC `data_thermal`
     /// HDF5 file (see `njoy_outram_park_fork::hdf5::thermal_read`).
+    /// `std` only, as the HDF5 reader is.
+    #[cfg(feature = "std")]
     pub fn from_hdf5_thermal(
         t: njoy_outram_park_fork::hdf5::thermal_read::ReadThermal,
     ) -> Self {

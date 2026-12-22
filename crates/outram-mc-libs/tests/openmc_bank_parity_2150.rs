@@ -6,19 +6,21 @@
 //! Godiva (HEU-MET-FAST-001: bare sphere, r = 8.7407 cm, U-234/235/238 at
 //! the ICSBEP densities, 293.6 K), seed 1, 200 particles, 3 batches
 //! (1 inactive), 2 MeV source uniform in the bounding box and kept where
-//! fissionable, ptables on, survival biasing off, one thread. Both codes read
-//! the same data: NJOY2016's 293.6 K ACE for the three uraniums
-//! (`reference-data/ace/reference-njoy/endf-b-viii.0/293.6K`), here through
-//! `Nuclide::from_ace`, and in OpenMC through `.h5` files that
-//! `openmc.data.IncidentNeutron.from_ace(..).export_to_hdf5` wrote from the
-//! same ACE. No 0 K table is loaded on either side, so neither does
-//! resonance scattering.
+//! fissionable, ptables on, survival biasing off, one thread. Both codes use
+//! the same data, NJOY2016's 293.6 K ACE for the three uraniums
+//! (`reference-data/ace/reference-njoy/endf-b-viii.0/293.6K`): here through
+//! [`Nuclide::from_ace`], in OpenMC through the `.h5` that
+//! `openmc.data.IncidentNeutron.from_ace(..).export_to_hdf5` wrote from it.
+//! `OPENMC_BANK_PARITY_LIB=<that directory>` reads the `.h5` here instead;
+//! the assertions are the same.
 //!
-//! The reference, `verification_and_validation/openmc_bank_parity/
-//! openmc_banks.txt`, was written by `openmc_inputs/dump_banks.py` through
-//! `openmc.lib`: the source bank before batch 1 and, after each batch, the
-//! fission bank (sorted by OpenMC's `sort_bank`) and the source bank
-//! `synchronize_bank` combed from it. Every float is its bit pattern.
+//! **Two references**, written by `openmc_inputs/dump_*.py`:
+//!
+//! - `*_petir_libm.txt`: OpenMC with its `cos`, `sin`, `exp`, `log`, `pow`
+//!   answered by PETIR (`openmc_inputs/petir_libm_shim.rs`, `LD_PRELOAD`), so
+//!   the maths library is held fixed. **Everything is asserted bit for bit.**
+//! - the unsuffixed files: OpenMC as built, against glibc. The only allowed
+//!   difference is the libm drift, asserted below 1e-12 relative.
 //!
 //! Compared, every field bit for bit (r, u, E, wgt, delayed group):
 //!
@@ -28,19 +30,18 @@
 //! - **(10, 11)** the source the comb makes for the next batch (batches 1
 //!   and 2; this iteration does not comb after its last generation).
 //!
-//! # Prediction (written before the first run, 2026-12-19)
+//! # Results (2026-12-22, OpenMC 0.16.0 `617d35a`, x86_64 Linux, one thread)
 //!
-//! Batch 1 identical: both codes start with `keff = 1` and the 80/80 track
-//! lockstep is exact on Godiva. Batch 2 differs in site counts: OpenMC
-//! banks with `simulation::keff`, which after batch 1 is batch 1's
-//! TRACK-LENGTH k (`calculate_generation_keff`, `src/eigenvalue.cpp:47`),
-//! and in active batches the running mean (`calculate_average_keff`,
-//! `:375`); this iteration banks with the previous generation's
-//! collision-estimate k. So `nu_t` differs from batch 2 on.
+//! Against PETIR-libm OpenMC: every site of the source, the three fission
+//! banks and both combed sources is bit-identical (200, 178, 200, 255, 200,
+//! 189); `k_generation` is bit-identical for all 10 batches; the three batch-1
+//! k estimators are bit-identical; 12 of 16 tally sums are, the flux of two
+//! bins differing by 1-3e-16 (not yet located). Against glibc OpenMC the
+//! worst relative difference is at round-off (1.1e-15 in the batch-1 banks,
+//! 3.0e-13 by batch 3).
 //!
-//! # Results
-//!
-//! See the gh:#2150 comment and the `README.md` beside the reference.
+//! **Not covered:** Jemima, HST-009 and LCT-008 banks; (n,xn) by MT=5; more
+//! than one thread.
 
 use njoy_outram_park_fork::acer::read;
 use njoy_outram_park_fork::reference_data::ace_reference_file_or_skip;
@@ -106,13 +107,19 @@ fn int(s: &str) -> i64 {
     }
 }
 
-fn reference() -> Vec<RefSite> {
+/// A reference file of `openmc_bank_parity/`.
+fn reference_text(file: &str) -> String {
     let p = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("verification_and_validation/openmc_bank_parity/openmc_banks.txt");
-    let text = match std::fs::read_to_string(&p) {
+        .join("verification_and_validation/openmc_bank_parity")
+        .join(file);
+    match std::fs::read_to_string(&p) {
         Ok(t) => t,
         Err(e) => panic!("{}: {e}", p.display()),
-    };
+    }
+}
+
+fn reference(file: &str) -> Vec<RefSite> {
+    let text = reference_text(file);
     let mut out = Vec::new();
     for l in text.lines().filter(|l| !l.starts_with('#') && !l.is_empty()) {
         let w: Vec<&str> = l.split_whitespace().collect();
@@ -264,52 +271,18 @@ fn godiva(n_inactive: usize, n_active: usize) -> (Geometry, Vec<Material>, KeffS
     (geom, materials, settings)
 }
 
-/// **Batches 1 to 3 and their combs agree with OpenMC** (gh:#2150); ~~batch 2
-/// does not, by design of the normalisation~~ until 2026-12-19. Needs `OPENMC_BANK_PARITY_LIB` (the
-/// directory of `mklib.py`'s `.h5` files, the files OpenMC read); without it
-/// the test prints what it measures on the ACE route and asserts nothing.
+/// **The source, the fission banks of batches 1 to 3 and the combed sources
+/// are OpenMC's, bit for bit** (gh:#2150). Method and results in the module
+/// documentation.
 ///
-/// # Results (2026-12-19, OpenMC 0.16.0 `617d35a`, x86_64 Linux, one thread)
-///
-/// Through the `.h5` files OpenMC read (`Nuclide::from_hdf5`):
-///
-/// | bank | ours | OpenMC | bit-identical | worst rel |
-/// |---|---|---|---|---|
-/// | (2) source before batch 1 | 200 | 200 | 193 | 2.3e-16 |
-/// | (5, 7) fission bank, batch 1 | 178 | 178 | 145 | 8.9e-15 |
-/// | (10, 11) combed source after batch 1 | 200 | 200 | 166 | 8.9e-15 |
-/// | fission bank, batch 2 | 255 | 255 | 140 | 7.8e-14 |
-/// | combed source after batch 2 | 200 | 200 | 112 | 7.8e-14 |
-/// | fission bank, batch 3 | 189 | 189 | 81 | 3.0e-13 |
-/// | `k_generation`, batches 1-3 | | | batch 1; batch 2 +1 ulp, batch 3 +10 ulp | 1.2e-15 |
-///
-/// ~~Batch 2: 233 against 255, batch 3: 219 against 189~~ until the banking
-/// `keff` became OpenMC's (gh:#2150, 2026-12-19, maintainer-confirmed).
-///
-/// In batch 1 every site has OpenMC's parent, order and delayed group, and
-/// the comb picks the same sites. The non-identical sites start from 1-2 ulp
-/// in a direction: `petir::mathf::RealMath` `cos`/`sin` against glibc's,
-/// the same drift `openmc_bit_drift_is_petir_vs_libm.rs` pins on the tracks
-/// (library code stays on PETIR; the test-only libm exception does not reach
-/// `src/`).
-///
-/// **CORRECTED 2026-12-19: resolved, see the table.** ~~**Batch 2 differs, as predicted.** OpenMC banks batch 2 with its batch-1
-/// TRACK-LENGTH k, 0.750437 (`statepoint.3.h5` `k_generation`); this
-/// iteration with its batch-1 collision estimate, 0.791534. `nu_t` is 5.5 %
-/// higher in OpenMC, and the bank is 255 against 233. Matching it means
-/// banking with OpenMC's `simulation::keff` (track-length k while inactive,
-/// the running mean once active) in the kovan-reviewed drivers; that waits
-/// for the maintainer (gh:#2150).~~ Every site of batches 2 and 3 now has
-/// OpenMC's parent and order; the bit-identical share falls batch by batch
-/// as the 1-2 ulp direction drift propagates (worst 3.0e-13 by batch 3).
-///
-/// **On the ACE route** (`Nuclide::from_ace` on the NJOY ACE the `.h5` came
-/// from) batch 1 already differs: 160 sites against 178. So `from_ace` and
-/// `from_hdf5` do not build the same transport nuclide from one evaluation,
-/// whatever their cross sections share (filed on gh:#2150).
+/// History: ~~160 sites against 178 on the ACE route~~ (`from_ace` took ESZ's
+/// total and no prompt-fission angle table; it follows OpenMC since
+/// 2026-12-22); ~~batch 3 one site differing by 3.0e-13~~ (the MT=4 and
+/// level competition terms in the unresolved range, 2026-12-22); ~~the
+/// absorption estimator off by 2.7e-15~~ (the redundant (n,p)/(n,a) lumps
+/// summed where OpenMC sums the levels, 2026-12-22).
 #[test]
 fn godiva_banks_match_openmc_through_batch_1() {
-    let h5 = std::env::var_os("OPENMC_BANK_PARITY_LIB").is_some();
     let Some(nuclides) = nuclides_or_skip() else {
         return; // reference-data/ace not fetched: skipped, printed
     };
@@ -317,25 +290,27 @@ fn godiva_banks_match_openmc_through_batch_1() {
     let source = SourceBox { lower: Position::new(-R_CM, -R_CM, -R_CM), upper: Position::new(R_CM, R_CM, R_CM) };
     let mut it = CsgPowerIteration::new(&geom, &materials, &nuclides, source, &settings).with_bank_capture();
 
-    let reference = reference();
-    let bank = |name: &str, batch: usize| -> Vec<BankedSite> {
-        reference.iter().filter(|s| s.bank == name && s.batch == batch).map(|s| s.site).collect()
+    let petir = reference("openmc_banks_petir_libm.txt");
+    let glibc = reference("openmc_banks.txt");
+    let pick = |r: &[RefSite], name: &str, batch: usize| -> Vec<BankedSite> {
+        r.iter().filter(|s| s.bank == name && s.batch == batch).map(|s| s.site).collect()
     };
-    let src = compare("(2) source before batch 1", &it.source_sites(), &bank("source", 0), false);
-    let mut fission = Vec::new();
-    let mut next = Vec::new();
-    let mut k_gen = Vec::new();
+    // Ours against both references: bit for bit, and within round-off.
+    let check = |label: &str, ours: &[BankedSite], name: &str, batch: usize, ids: bool| {
+        let m = compare(label, ours, &pick(&petir, name, batch), ids);
+        assert!(m.ids_match && m.ours > 0 && m.identical == m.theirs, "{label}: {m:?}");
+        let g = compare(&format!("{label}, glibc"), ours, &pick(&glibc, name, batch), ids);
+        assert!(g.ids_match && g.worst_rel <= 1.0e-12, "{label}, glibc: {g:?}");
+    };
+    check("(2) source before batch 1", &it.source_sites(), "source", 0, false);
     for b in 1..=3 {
         match it.step(&geom, &materials, &nuclides) {
-            Some(r) => {
-                println!("batch {b}: k_gen {:.17e}, bank {}", r.k, r.bank_size);
-                k_gen.push(r.k);
-            }
+            Some(r) => println!("batch {b}: k_gen {:.17e}, bank {}", r.k, r.bank_size),
             None => panic!("batch {b} did not run"),
         }
-        fission.push(compare(&format!("(5, 7) fission bank, batch {b}"), it.fission_bank(), &bank("fission", b), true));
+        check(&format!("(5, 7) fission bank, batch {b}"), it.fission_bank(), "fission", b, true);
         if b < 3 {
-            next.push(compare(&format!("(10, 11) source after batch {b}"), &it.source_sites(), &bank("next", b), false));
+            check(&format!("(10, 11) source after batch {b}"), &it.source_sites(), "next", b, false);
         }
     }
     // Capturing draws no random number: the same run without it gives the
@@ -350,44 +325,12 @@ fn godiva_banks_match_openmc_through_batch_1() {
         assert_eq!(a.k.to_bits(), b.k.to_bits(), "bank capture moved k");
     }
     assert!(plain.fission_bank().is_empty(), "no capture asked, none kept");
-    if !h5 {
-        println!("OPENMC_BANK_PARITY_LIB unset: ACE route, measured above, nothing asserted");
-        return;
-    }
-    // Pinned 2026-12-19 (table above). Bit-identical counts are pins: a
-    // change either way is a finding. 1e-12 bounds the libm drift at ~100x
-    // its measured worst; it is not a tolerance for anything else.
-    assert!(src.ids_match && src.identical == 193 && src.worst_rel <= 1.0e-12, "{src:?}");
-    let f1 = &fission[0];
-    assert!(f1.ids_match && f1.ours == 178 && f1.identical == 145 && f1.worst_rel <= 1.0e-12, "{f1:?}");
-    let n1 = &next[0];
-    assert!(n1.ids_match && n1.identical == 166 && n1.worst_rel <= 1.0e-12, "{n1:?}");
-    // OpenMC's `k_generation` from `dump_banks.py`'s `statepoint.3.h5`:
-    // 0x3fe803944f27ee4d, 0x3ff01eb4daccb018, 0x3fed4d86eb123fe0. Batch 1
-    // bit-identical; batch 2 +1 ulp, batch 3 +10 ulp (the propagated drift).
-    let openmc_k = [0x3fe8_0394_4f27_ee4d_u64, 0x3ff0_1eb4_dacc_b018, 0x3fed_4d86_eb12_3fe0];
-    assert_eq!(k_gen[0].to_bits(), openmc_k[0], "batch 1 k_gen");
-    assert_eq!(k_gen[1].to_bits(), openmc_k[1] + 1, "batch 2 k_gen (OpenMC ...b018)");
-    assert_eq!(k_gen[2].to_bits(), openmc_k[2] + 10, "batch 3 k_gen (OpenMC ...3fe0)");
-    // Since OpenMC's banking keff (gh:#2150, 2026-12-19): batches 2 and 3
-    // bank OpenMC's sites too. ~~(233, 255)~~ before it.
-    let f2 = &fission[1];
-    assert!(f2.ids_match && f2.ours == 255 && f2.identical == 140 && f2.worst_rel <= 1.0e-12, "{f2:?}");
-    let n2 = &next[1];
-    assert!(n2.ids_match && n2.identical == 112 && n2.worst_rel <= 1.0e-12, "{n2:?}");
-    let f3 = &fission[2];
-    assert!(f3.ids_match && f3.ours == 189 && f3.identical == 81 && f3.worst_rel <= 1.0e-12, "{f3:?}");
 }
 
 /// One line of `openmc_batch1.txt`'s named values, as bits.
 fn batch1_reference() -> Vec<(String, Vec<String>)> {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("verification_and_validation/openmc_bank_parity/openmc_batch1.txt");
-    let text = match std::fs::read_to_string(&path) {
-        Ok(t) => t,
-        Err(e) => panic!("{}: {e}", path.display()),
-    };
-    text.lines()
+    reference_text("openmc_batch1_petir_libm.txt")
+        .lines()
         .filter(|l| !l.starts_with('#'))
         .map(|l| {
             let mut w = l.split_whitespace().map(str::to_string);
@@ -406,9 +349,8 @@ fn pair(ours: f64, theirs: f64) -> (bool, f64) {
 /// (gh:#2151, items 8, 12 and 13). Same Godiva deck as above, one batch,
 /// not inactive in OpenMC (`dump_batch1.py`), so batch 1 is accumulated
 /// there; here the same batch is stepped with an [`ExtraScoring`] carrying
-/// OpenMC's three k estimators and the same energy tally. Needs
-/// `OPENMC_BANK_PARITY_LIB`, as above; without it it prints and asserts only
-/// that scoring leaves `k` bit-identical.
+/// OpenMC's three k estimators and the same energy tally. Reference:
+/// `openmc_batch1_petir_libm.txt` (PETIR's maths on both sides).
 ///
 /// # Method
 ///
@@ -422,39 +364,13 @@ fn pair(ours: f64, theirs: f64) -> (bool, f64) {
 ///   track-length k; its tallies are read back. Ours is a
 ///   [`StatePoint`] filled from the run; the HDF5 bytes are not compared.
 ///
-/// # Prediction (written before the run)
+/// # Results (2026-12-22, OpenMC 0.16.0 `617d35a`, x86_64 Linux, one thread)
 ///
-/// The batch-1 banks agree with OpenMC site for site with 1-2 ulp direction
-/// drift on some sites (gh:#2150), so the estimators agree to round-off,
-/// well inside 1e-12, but not every one bit for bit. The analog absorption
-/// estimator sums the fewest terms (one per absorption) and is the likeliest
-/// to be bit-identical.
-///
-/// # Results (2026-12-19, OpenMC 0.16.0 `617d35a`, x86_64 Linux, one thread)
-///
-/// Through the `.h5` files OpenMC read:
-///
-/// | quantity | OpenMC | ours | bit-identical |
-/// |---|---|---|---|
-/// | (8) k collision | 0.806564 | 0.806564 | yes |
-/// | (8) k absorption | 0.914060 | 0.914060 | no, rel 2.7e-15 |
-/// | (8) k track length | 0.750437 | 0.750437 | yes |
-/// | (12) tally sum and sum_sq, 4 bins x 2 scores | — | — | 12 of 16; the flux of bins 0 and 2 (sum and sum_sq) off by 1-3e-16 rel, nu-fission identical everywhere |
-/// | (13) `k_generation[0]` | 0.750437 | 0.750437 | yes |
-/// | (13) state-point source, 200 sites | — | — | 166, worst 8.9e-15 (the comb of gh:#2150) |
-/// | (13) state-point tallies | equal to OpenMC's in-memory tallies bit for bit, so (12) covers them |
-///
-/// The prediction held on the size (round-off, far inside 1e-12) and missed
-/// on which estimator: the absorption estimator, predicted likeliest to be
-/// bit-identical, is the one that is not; the collision and track-length
-/// sums, with hundreds of terms each, are. The absorption difference is not
-/// located yet; it follows from the 1-2 ulp direction drift (PETIR against
-/// glibc `cos`/`sin`, gh:#2150) moving some absorption's energy or ordering
-/// by an ulp, a hypothesis not tested. On the ACE route every quantity
-/// differs at percent level, as the banks do (gh:#2150).
+/// All three estimators, `k_generation` and all 200 state-point source sites
+/// bit-identical; 12 of 16 tally sum / sum_sq values identical, the flux of
+/// bins 0 and 2 off by 1-3e-16 relative (cause not located).
 #[test]
 fn godiva_batch1_estimators_tallies_statepoint_match_openmc() {
-    let h5 = std::env::var_os("OPENMC_BANK_PARITY_LIB").is_some();
     let Some(nuclides) = nuclides_or_skip() else {
         return;
     };
@@ -553,9 +469,6 @@ fn godiva_batch1_estimators_tallies_statepoint_match_openmc() {
     println!("(12) tally sum/sum_sq: {tally_match:?}");
     println!("(13) k_generation {kg:?}; source {src_identical}/{} identical, worst {src_worst:.2e}; \
               statepoint tallies equal the in-memory ones: {sp_tally_same}", sp_src.len());
-    if !h5 {
-        return;
-    }
     let k_ident = k_match.iter().filter(|m| m.0).count();
     let k_worst = k_match.iter().map(|m| m.1).fold(0.0_f64, f64::max);
     let t_ident = tally_match.iter().filter(|m| m.0).count();
@@ -565,40 +478,27 @@ fn godiva_batch1_estimators_tallies_statepoint_match_openmc() {
     assert!(sp_tally_same, "OpenMC's statepoint tallies differ from its in-memory ones");
     assert_eq!(sp_src.len(), sp.source_bank.len());
     println!("PINS k {k_ident}/3 worst {k_worst:.2e}; tally {t_ident}/16 worst {t_worst:.2e}; src {src_identical}");
-    // Pinned 2026-12-19 (table above): counts are pins, 1e-12 bounds the
-    // round-off at ~100x its measured worst.
-    assert!(k_match[0].0 && k_match[2].0 && !k_match[1].0, "{k_match:?}");
-    assert_eq!(t_ident, 12, "{tally_match:?}");
+    assert_eq!(k_ident, 3, "{k_match:?}");
     assert!(kg.0, "k_generation {kg:?}");
-    assert_eq!(src_identical, 166);
-    assert!(k_worst <= 1.0e-12 && t_worst <= 1.0e-12 && src_worst <= 1.0e-12);
+    assert_eq!(src_identical, sp_src.len());
+    // Pinned 2026-12-22: the two flux bins' 1-3e-16 is not located.
+    assert!(t_ident >= 12 && t_worst <= 3.1e-16, "{tally_match:?}");
 }
 
 /// **Every batch's `k` and OpenMC's combined estimate over 10 batches**
 /// (gh:#2150). `dump_combined.py`: the Godiva deck above, 200 particles,
-/// 2 inactive + 8 active; reference `openmc_combined.txt`. Ours through
-/// [`CsgPowerIteration::step`] and [`CsgPowerIteration::k_combined`], which
-/// ports `openmc_get_keff` operation for operation. Needs
-/// `OPENMC_BANK_PARITY_LIB`, as above; without it it prints only.
+/// 2 inactive + 8 active; reference `openmc_combined_petir_libm.txt`. Ours
+/// through [`CsgPowerIteration::step`] and
+/// [`CsgPowerIteration::k_combined`], which ports `openmc_get_keff` operation
+/// for operation.
 ///
-/// # Prediction (before the run)
+/// # Results (2026-12-22, OpenMC 0.16.0 `617d35a`, x86_64 Linux, one thread)
 ///
-/// Batch k agrees to round-off with the ulp count growing batch by batch
-/// (1 ulp at batch 2, 10 at batch 3 above), and the combined estimate,
-/// a smooth function of those sums, to a similar relative size (~1e-14).
-///
-/// # Results (2026-12-20, OpenMC 0.16.0 `617d35a`, x86_64 Linux, one thread)
-///
-/// `k_generation` ulps (ours - OpenMC) `[0, 1, 10, 5, 2, 2, 3, 0, 2, 0]`,
-/// worst 1.21e-15 relative; combined k 0.973690089906952827 against
-/// 0.973690089906957712 (5.0e-15), sigma 6.0e-14. The prediction held. The
-/// first run did not: batch 4 missed by 1.8e12 ulp until two port defects
-/// were fixed (U-234's partial-fission draw inside the URR tables, and the
-/// (n,2n) secondary drawn instead of copied); details in the README of
-/// `verification_and_validation/openmc_bank_parity/`.
+/// All 10 `k_generation` values and the combined k bit-identical. Against
+/// glibc OpenMC: ulps `[0, 1, 0, 3, 1, 2, 3, 0, 2, 0]`, worst 6.2e-16. Two
+/// port defects were found by this case on 2026-12-20 (README).
 #[test]
 fn godiva_k_generation_and_combined_k_match_openmc_over_10_batches() {
-    let h5 = std::env::var_os("OPENMC_BANK_PARITY_LIB").is_some();
     let Some(nuclides) = nuclides_or_skip() else {
         return;
     };
@@ -613,12 +513,7 @@ fn godiva_k_generation_and_combined_k_match_openmc_over_10_batches() {
         Some(c) => c,
         None => panic!("a surface-tracked run combines its estimators"),
     };
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("verification_and_validation/openmc_bank_parity/openmc_combined.txt");
-    let text = match std::fs::read_to_string(&path) {
-        Ok(t) => t,
-        Err(e) => panic!("{}: {e}", path.display()),
-    };
+    let text = reference_text("openmc_combined_petir_libm.txt");
     let mut theirs = Vec::new();
     let mut theirs_c = (0.0, 0.0);
     for l in text.lines() {
@@ -636,14 +531,8 @@ fn godiva_k_generation_and_combined_k_match_openmc_over_10_batches() {
         "combined ours {:.17e} +- {:.17e}\n combined OpenMC {:.17e} +- {:.17e}; rel {:.2e} / {:.2e}",
         combined.0, combined.1, theirs_c.0, theirs_c.1, rel(combined.0, theirs_c.0), rel(combined.1, theirs_c.1)
     );
-    if !h5 {
-        return;
-    }
-    assert_eq!(ours.len(), 10);
-    assert!(worst <= 1.0e-12, "{ulps:?}");
-    // Pinned 2026-12-20: the drift is PETIR cos/sin against glibc (1-2 ulp
-    // per rotation), carried batch to batch through the banks.
-    assert_eq!(ulps, vec![0, 1, 10, 5, 2, 2, 3, 0, 2, 0], "k_generation ulps moved");
-    assert!(rel(combined.0, theirs_c.0) <= 1.0e-12 && rel(combined.1, theirs_c.1) <= 1.0e-10);
+    assert_eq!((ours.len(), theirs.len()), (10, 10));
+    assert_eq!(ulps, vec![0; 10], "k_generation differs from OpenMC's");
+    assert_eq!(combined.0.to_bits(), theirs_c.0.to_bits(), "combined k");
+    assert!(rel(combined.1, theirs_c.1) <= 1.0e-12, "combined sigma");
 }
-

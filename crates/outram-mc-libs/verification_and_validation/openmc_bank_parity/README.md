@@ -34,6 +34,42 @@ To regenerate: `python3 mklib.py <ACE dir>`, then
 counts differ because OpenMC banks with its track-length k (`simulation::keff`),
 this crate with its previous-generation collision k.
 
+## Results (2026-12-22): bit-identical with the maths library held fixed
+
+`openmc_inputs/petir_libm_shim.rs` (test-only, `LD_PRELOAD`) answers OpenMC's
+`cos` / `sin` / `exp` / `log` / `pow` with PETIR. References:
+`openmc_*_petir_libm.txt`. This crate now runs from the committed ACE files
+through `Nuclide::from_ace`, so the test asserts by default (it
+skips only when `reference-data/ace` is not fetched).
+
+| quantity | bit-identical |
+|---|---|
+| source, fission banks of batches 1-3, combed sources | every site |
+| `k_generation`, 10 batches, and the combined k | all |
+| batch-1 collision / absorption / track-length k | all |
+| batch-1 tally sum and sum_sq | 12 of 16 (flux of two bins: 1-3e-16, not located) |
+
+Against OpenMC as built (glibc) the worst relative difference is at round-off
+(1.1e-15 in batch 1, 3.0e-13 by batch 3).
+
+**Three differences found and removed on the way**, each traced against an
+OpenMC 0.16.0 build with its flights and absorptions printed:
+
+1. Absorption: OpenMC adds the non-redundant reactions one at a time, so
+   (n,p)/(n,a) come from their levels; the HDF5 route added the separately
+   rounded lumps MT=103-107 (739 of 770 absorptions differed, up to 4e-14).
+2. Unresolved range, competing inelastic: U-235 (`ILF=4`) now reads the MT=4
+   table (was the sum of the levels, 6e-13 in the total), and U-238
+   (`ILF=51`) interpolates as `(1-f) y0 + f y1` (1 ulp).
+3. `from_ace` itself (160 bank sites against 178): it takes ESZ's total where
+   OpenMC re-sums, drops the isotropic prompt-fission angle table OpenMC draws
+   for, and evaluates levels from `awr` and Q. `from_ace` now follows
+   OpenMC in all of these (maintainer, 2026-12-22: one algorithm), and shares
+   `ace_cross_sections` with `from_hdf5`. Every ACE-route number moves.
+
+The 2026-12-19 record below is history; its ~~ACE route does not agree~~ and
+~~batch 2 and 3 differ~~ findings are resolved.
+
 ## Results (2026-12-19, x86_64 Linux, one thread)
 
 | bank | ours | OpenMC | bit-identical | worst relative difference |

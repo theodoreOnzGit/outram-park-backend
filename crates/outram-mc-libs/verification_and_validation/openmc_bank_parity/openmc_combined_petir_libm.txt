@@ -1,0 +1,24 @@
+# OpenMC 0.16.0, Godiva, seed 1, 200 particles, 10 batches (2 inactive); transcendentals from PETIR via openmc_inputs/petir_libm_shim.rs
+k_generation 0 3fe803944f27ee4d
+k_generation 1 3ff01eb4daccb019
+k_generation 2 3fed4d86eb123fe0
+k_generation 3 3ff148ed3e39ec4f
+k_generation 4 3fefce40de1e5b37
+k_generation 5 3ff0203a46f76313
+k_generation 6 3fed7c6ddfeebaf6
+k_generation 7 3feee23dad49bb7a
+k_generation 8 3ff06fa56cf507a6
+k_generation 9 3fedcaac22deff3c
+global 0 0 0000000000000000
+global 0 1 401eda1e6032372a
+global 0 2 401de60d55f65295
+global 1 0 0000000000000000
+global 1 1 401d014fd1051215
+global 1 2 401a88ab424e6ad8
+global 2 0 0000000000000000
+global 2 1 401f5ed72bb297da
+global 2 2 401ed8dd211d7d25
+global 3 0 0000000000000000
+global 3 1 4013a3d70a3d70a4
+global 3 2 40083126e978d4fe
+combined 3fef28781e92de98 3fa136fd4713f0fd
