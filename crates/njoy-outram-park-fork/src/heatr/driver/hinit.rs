@@ -372,10 +372,9 @@ impl Heatr {
             // MT=55 yield 1.7845837955e-3 is 1.784584e-3 there, which moved
             // MT=301 by one unit in the 7th figure at 3.82 and 5.70 MeV
             // against NJOY2016 (2026-10-15, found with an instrumented build).
-            // HEATR reads no covariances, and `Tape::to_text` writes MF=32's
-            // INTG cards as floats, which the strict re-read refuses (Cu63/65,
-            // gh:#2150). So the scratch copy goes without MF=32.
-            self.conv.remove_file(32);
+            // `hconvr` copies MF=32 line for line (`tosend`, `heatr.f90`), so
+            // the copy keeps the card text (Cu63/65, gh:#2150).
+            self.conv.copy_raw_mf32_from(endf);
             let text = self.conv.to_text()?;
             self.conv = Tape::from_bytes(text.as_bytes())?;
         }

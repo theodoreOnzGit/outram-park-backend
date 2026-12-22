@@ -1970,7 +1970,10 @@ fn interp_linear(xs: &[f64], ys: &[f64], x: f64) -> f64 {
     let (x0, x1) = (xs[i], xs[i + 1]);
     let (y0, y1) = (ys[i], ys[i + 1]);
     if x1 > x0 {
-        y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+        // OpenMC's order (`Tabulated1D::operator()`, `src/endf.cpp`): the
+        // factor first. The other order differs by a bit (gh:#2150).
+        let r = (x - x0) / (x1 - x0);
+        y0 + r * (y1 - y0)
     } else {
         y0
     }

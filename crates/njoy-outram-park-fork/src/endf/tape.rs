@@ -273,7 +273,8 @@ impl Tape {
                     });
                     current_full.push(line.clone());
                     current_rows.push(fields);
-                    current_raw.push(line.chars().take(66).collect());
+                    // 67 data columns on this card (MAT in 68-71).
+                    current_raw.push(line.chars().take(67).collect());
                     continue;
                 }
             }
@@ -444,17 +445,11 @@ impl Tape {
     /// gh:#1369). Out-of-range `i` does nothing.
     pub fn set_section_rows(&mut self, i: usize, rows: Vec<[f64; 6]>) {
         if let Some(s) = self.sections.get_mut(i) {
+            // New MF=32 rows make the kept card text stale.
+            if s.key.mf == 32 {
+                self.raw_mf32.remove(&s.key);
+            }
             s.rows = rows;
-        }
-    }
-
-    /// Drop every section of file `mf` from the tape.
-    pub(crate) fn remove_file(&mut self, mf: i32) {
-        self.sections.retain(|s| s.key.mf != mf);
-        self.raw_mf32.retain(|k, _| k.mf != mf);
-        self.index.clear();
-        for (i, s) in self.sections.iter().enumerate() {
-            self.index.entry(s.key).or_insert(i);
         }
     }
 
@@ -650,7 +645,16 @@ impl Tape {
                 section_layout(k.mf, k.mt, &sec.rows, iverf).filter(|l| layout_keeps_every_value(&sec.rows, l))
             };
             let raw = self.raw_mf32.get(&k);
+            // MF=32 is written as its card text where that was kept: NJOY
+            // copies the section line for line (`tosend`, `endf.f90`), and its
+            // INTG cards cannot be rebuilt from six floats (Cu63/65).
+            let verbatim = raw.filter(|r| k.mf == 32 && r.len() == sec.rows.len());
             for (i, row) in sec.rows.iter().enumerate() {
+                if let Some(t) = verbatim.and_then(|r| r.get(i)) {
+                    writeln!(w, "{t:<66}{:4}{:2}{:3}{:5}", k.mat, k.mf, k.mt, seq)?;
+                    seq = if seq >= 99_999 { 1 } else { seq + 1 };
+                    continue;
+                }
                 let body: String = match layout.as_ref().map(|l| l[i]) {
                     Some(LineKind::Cont) => {
                         let mut b = format_endf_float(row[0]);

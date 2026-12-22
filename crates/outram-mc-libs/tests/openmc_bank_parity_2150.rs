@@ -709,8 +709,14 @@ fn lct008_nuclide(name: &str, tape_file: &str, dir: &std::path::Path) -> Nuclide
 /// `openmc_inputs/dump_banks_lct008.py` with PETIR's maths; 200 particles,
 /// 3 batches, seed 1. Pass: every site bit-identical. `OUTRAM_KEEP_ACE_DIR`
 /// keeps the ACE files there for the OpenMC script.
+/// # Results (2026-12-22): every site bit-identical
+///
+/// Banks of 237, 221 and 196 sites, and the source after batches 1 and 2.
+/// Two causes of difference were fixed to get there: the port re-located each
+/// particle from the root instead of carrying each level's coordinates, and
+/// interpolated the thermal cross section in another order.
 #[test]
-#[ignore = "gh:#2150 open: not yet bit-identical; processes 35 nuclides from ENDF"]
+#[cfg_attr(not(feature = "long-tests"), ignore = "processes 35 nuclides from ENDF (~2 min)")]
 fn lct008_banks_match_openmc_batch_by_batch() {
     use outram_mc_libs::material::thermal::ThermalScattering;
     use outram_mc_libs::vv::lct008 as lct;

@@ -37,3 +37,27 @@ fn cu63_processes_to_ace_with_its_mf32_intg_cards() {
         panic!("ACER: {e}");
     }
 }
+
+/// Writing a tape and reading it back keeps every MF=32 card's text, as
+/// NJOY2016's line-for-line copy (`tosend`) does.
+#[test]
+fn a_written_tape_keeps_its_mf32_card_text() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../reference-data/endf/n-029_Cu_063-ENDF8.0.endf");
+    let tape = match Tape::read_file(&path) {
+        Ok(t) => t,
+        Err(e) => panic!("{e}"),
+    };
+    let text = match tape.to_text() {
+        Ok(t) => t,
+        Err(e) => panic!("{e}"),
+    };
+    let back = match Tape::from_bytes(text.as_bytes()) {
+        Ok(t) => t,
+        Err(e) => panic!("re-read: {e}"),
+    };
+    let mat = tape.materials()[0];
+    let before = tape.raw_mf32_lines(mat, 151);
+    assert!(before.is_some_and(|l| l.len() > 100));
+    let pad = |l: Option<&[String]>| l.map(|l| l.iter().map(|c| format!("{c:<66}")).collect::<Vec<_>>());
+    assert_eq!(pad(back.raw_mf32_lines(mat, 151)), pad(before));
+}
