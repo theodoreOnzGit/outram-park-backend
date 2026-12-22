@@ -327,6 +327,27 @@ lost its answers to a process-wide cache other tests clear (gh:#1880,
 gh:#1896). Both pass alone. A red release test blocks the crate and every
 crate above it, so a race costs a release, not just a re-run.
 
+## Contain an upstream API our design rules forbid (HARD RULE)
+
+**Maintainer direction, 2026-12-22:** "Hard rule for the box dyn or whatever
+else, contain their undesirable API in wrapper functions or objects".
+
+When a dependency's API forces something the design rules forbid (`Box<dyn …>`
+or other trait objects, `Box<T>`, a lifetime on a struct, a macro we would have
+to write, shared mutability of another kind), **keep it inside wrapper
+functions or objects of our own**:
+
+- **One place.** The forbidden construct appears only in that wrapper module,
+  which says in its doc comment which upstream API forces it.
+- **Nothing leaks.** The wrapper's public signatures follow the workspace rules
+  (owned types, enums, `Arc<RwLock<_>>`, `Result` with our error types). No
+  caller names the upstream type that forced it.
+- **Only when forced.** It is no licence to use the construct in our own
+  design; where upstream offers a plain route, take it.
+
+This settles the design rules only. One version of every dependency, licences,
+portability and data policy still bind as written.
+
 ## Crate-level interfaces may follow SOLID principles (maintainer, 2026-11-03)
 
 **Maintainer direction:** "At the crate level I am ok with interfaces using

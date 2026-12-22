@@ -62,6 +62,8 @@ pub(super) enum LiteratureAction {
     Refresh,
     /// Open the fuzzy finder ([`LiteratureFinder`]).
     Find,
+    /// Cite a web page from its address (gh:#2159).
+    CiteWeb,
 }
 
 impl LiteratureItem {
@@ -406,6 +408,9 @@ impl LiteratureList {
                 action = Some(LiteratureAction::Refresh);
             }
         });
+        if ui.button("Cite a web page").on_hover_text("Paste an address and save it as a source").clicked() {
+            action = Some(LiteratureAction::CiteWeb);
+        }
         ui.add(
             egui::TextEdit::singleline(&mut self.filter)
                 .hint_text("filter")

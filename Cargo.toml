@@ -570,6 +570,7 @@ egui = "0.36.1"
 eframe = { version = "0.36.1", default-features = false, features = [
     "accesskit",     # Make egui compatible with screen readers.
     "default_fonts", # Embed the default egui fonts.
+    "links",         # `ctx.open_url` opens the OS default browser (kovan, gh:#2160).
     "wgpu",          # Use the wgpu rendering backend (Vulkan/Metal/DX12; Wayland-native).
     "persistence",   # Enable restoring app state when restarting the app.
 ] }

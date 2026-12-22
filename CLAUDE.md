@@ -789,6 +789,9 @@ Full rules, tiers and CI triggers: [`docs/claude-md/long-tests-and-ci.md`](docs/
 
 - **No trait objects** (`Box<dyn …>`, `&dyn …`, `Arc<dyn …>`): dispatch with
   enums. Traits remain as compile-time contracts on each concrete type.
+  Where an upstream API forces one, contain it in our own wrapper
+  ([`AGENTS.md`](AGENTS.md#contain-an-upstream-api-our-design-rules-forbid-hard-rule),
+  2026-12-22).
 - **No `Box<T>`** (recursive structures excepted): own by value or `Arc<T>`.
 - **No lifetime parameters** on structs, traits or impls: own, `Arc`, or index.
 - **Shared mutable simulation state is `Arc<RwLock<T>>`**, read-only data is

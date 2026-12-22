@@ -5,6 +5,10 @@
 
 ### No trait objects — use enums for dispatch
 
+**Where an upstream API forces one** (2026-12-22), contain it in a wrapper
+function or object: [`AGENTS.md`, "Contain an upstream API our design rules
+forbid"](../../AGENTS.md#contain-an-upstream-api-our-design-rules-forbid-hard-rule).
+
 Do not use `Box<dyn Trait>`, `&dyn Trait`, or `Arc<dyn Trait>` for dispatch.
 Use enums instead. The set of physics models (EOS, turbulence models, numerical
 schemes, boundary conditions) is closed and known at compile time — enums are

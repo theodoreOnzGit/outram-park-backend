@@ -910,8 +910,8 @@ enum LinkTarget {
     },
     /// Open a standalone equation in the editor (2026-12-21).
     Equation(String),
-    /// A code item of the implementation map (gh:#2178), by Rust path.
-    /// No code view is wired yet, so following it does nothing.
+    /// A code item of the implementation map (gh:#2178), by Rust path;
+    /// followed into Code Review where the source has it.
     Code(String),
 }
 
@@ -1095,7 +1095,8 @@ fn follow_action(target: &LinkTarget) -> Option<MindmapAction> {
             artifact: artifact.clone(),
         }),
         LinkTarget::Equation(slug) => Some(MindmapAction::OpenEquation(slug.clone())),
-        // No code view yet (gh:#2178): following a code link does nothing.
+        // Needs the collected source to say where it is (gh:#2178): the card
+        // asks for Code Review itself.
         LinkTarget::Code(_) => None,
     }
 }
@@ -1416,6 +1417,9 @@ pub struct MindmapState {
     /// The Kovan folder `code_reviews` was collected for; `None` asks for a
     /// fresh collection.
     code_reviews_for: Option<std::path::PathBuf>,
+    /// The code items of those repositories (gh:#2178); `None` until read.
+    code: Option<crate::mindmap_code::CodeIndex>,
+    code_job: Option<crate::stamping::flow::Worker<crate::mindmap_code::CodeIndex>>,
     /// The equation open in the editor (2026-12-21); while it is, the
     /// editor is drawn in place of the map.
     equation: Option<OpenEquation>,
@@ -1456,6 +1460,8 @@ impl Default for MindmapState {
             code_reviews: Vec::new(),
             code_reviews_job: None,
             code_reviews_for: None,
+            code: None,
+            code_job: None,
             equation: None,
             equations: Vec::new(),
             equations_stamp: None,
@@ -1544,8 +1550,13 @@ impl MindmapState {
             self.code_reviews = found;
             self.code_reviews_job = None;
         }
+        if let Some(found) = self.code_job.as_ref().and_then(|j| j.try_take()) {
+            self.code = Some(found);
+            self.code_job = None;
+        }
         let Some(root) = root else {
             self.code_reviews.clear();
+            self.code = None;
             self.code_reviews_for = None;
             return false;
         };
@@ -1554,12 +1565,15 @@ impl MindmapState {
             let repos = root.code_repos();
             if repos.is_empty() {
                 self.code_reviews.clear();
+                self.code = None;
             } else {
+                let code_repos = repos.clone();
+                self.code_job = Some(crate::stamping::flow::Worker::spawn(move || crate::mindmap_code::collect(&code_repos)));
                 self.code_reviews_job =
                     Some(crate::stamping::flow::Worker::spawn(move || crate::code_review_artifacts::collect(&repos)));
             }
         }
-        self.code_reviews_job.is_some()
+        self.code_reviews_job.is_some() || self.code_job.is_some()
     }
 
     /// The concept at the centre (`None` is the top). Read by the app's
@@ -1962,6 +1976,10 @@ impl MindmapState {
                     if l.node.kind == crate::node_id::EntryKind::Equation {
                         l.label = format!("\u{2211} {}", equation_title(&equations, &l.node.path));
                     }
+                    // A code card shows the item and its module (gh:#2178).
+                    if l.node.kind == crate::node_id::EntryKind::Code {
+                        l.label = l.node.path.rsplit('/').take(2).collect::<Vec<_>>().into_iter().rev().collect::<Vec<_>>().join("::");
+                    }
                     if !links.iter().any(|k| k.node == l.node) {
                         links.push(l);
                     }
@@ -2289,6 +2307,29 @@ impl MindmapState {
                         egui::Color32::TRANSPARENT,
                         link_stroke,
                     ));
+                }
+            }
+            // gh:#2178: calls between the code cards drawn here, faint and
+            // read-only, as Code Review's graph has them.
+            if let Some(code) = &self.code {
+                for (from, to) in &code.calls {
+                    let found = |id| link_cards.iter().find(|(l, _)| &l.node == id);
+                    let (Some((a, pa)), Some((b, pb))) = (found(from), found(to)) else {
+                        continue;
+                    };
+                    let (pa, pb) = (at(*pa), at(*pb));
+                    // Grey, so it does not read as one of the hyperlinks.
+                    let call = egui::Stroke::new((1.0 * z).max(0.5), egui::Color32::from_gray(130));
+                    painter.line_segment([pa, pb], call);
+                    let middle = egui::Rect::from_center_size(pa + (pb - pa) * 0.5, egui::Vec2::splat(16.0 * z));
+                    // The arrowhead points at the callee.
+                    let along = (pb - pa).normalized() * 8.0 * z;
+                    let side = egui::vec2(-along.y, along.x) * 0.6;
+                    for wing in [side, -side] {
+                        painter.line_segment([middle.center(), middle.center() - along + wing], call);
+                    }
+                    ui.interact(middle, ui.id().with(("code_call", &a.node, &b.node)), egui::Sense::hover())
+                        .on_hover_text(format!("{} calls {}", a.label, b.label));
                 }
             }
             let equation_stroke = egui::Stroke::new((1.5 * z).max(0.5), EQUATION_TEXT);
@@ -2754,22 +2795,43 @@ impl MindmapState {
                     ],
                     egui::Stroke::new((1.0 * z).max(0.5), LINK_TEXT),
                 );
+                // gh:#2178: a code item is followed into Code Review; one the
+                // source no longer has stays, marked, until the link goes.
+                let is_code = link.node.kind == crate::node_id::EntryKind::Code;
+                let places: Vec<crate::mindmap_code::CodePlace> = match (&self.code, is_code) {
+                    (Some(code), true) => code.places(&link.node).to_vec(),
+                    _ => Vec::new(),
+                };
+                let missing = is_code && self.code.is_some() && places.is_empty();
+                let detail = match (is_code, places.len()) {
+                    _ if missing => "missing: not in the source".to_string(),
+                    (true, 0 | 1) => "code".to_string(),
+                    (true, n) => format!("code, in {n} places"),
+                    (false, _) if link.origin.user_editable() => "\u{1F517} hyperlink".to_string(),
+                    (false, _) => "\u{1F517} cross-link (built-in)".to_string(),
+                };
                 text.text(
                     egui::pos2(left, r.center().y + 12.0 * z),
                     egui::Align2::LEFT_CENTER,
-                    if link.origin.user_editable() {
-                        "\u{1F517} hyperlink"
-                    } else {
-                        "\u{1F517} cross-link (built-in)"
-                    },
+                    detail,
                     egui::FontId::proportional((CARD_DETAIL_FONT_SIZE * zoom) as f32),
-                    LINK_TEXT.gamma_multiply(0.75),
+                    if missing { egui::Color32::from_rgb(204, 72, 60) } else { LINK_TEXT.gamma_multiply(0.75) },
                 );
+                let open = |place: &crate::mindmap_code::CodePlace| MindmapAction::OpenCodeReview {
+                    repo_dir: place.repo_dir.clone(),
+                    entry: place.entry.clone(),
+                };
 
-                let resp = resp.on_hover_text(format!("{}\ndouble-click to follow", link.node));
+                let mut hover = link.node.to_string();
+                for place in &places {
+                    hover.push('\n');
+                    hover.push_str(&place.entry);
+                }
+                let resp = resp.on_hover_text(format!("{hover}\ndouble-click to follow"));
                 if resp.double_clicked() {
                     match &link.target {
                         LinkTarget::Concept(id) => drilled = Some(id.clone()),
+                        LinkTarget::Code(_) => followed = places.first().map(open),
                         other => followed = follow_action(other),
                     }
                 }
@@ -2784,9 +2846,17 @@ impl MindmapState {
                     ui.strong(&link.label);
                     ui.weak(link.node.to_string());
                     ui.separator();
-                    if ui.button("Follow").clicked() {
+                    if places.len() > 1 {
+                        for place in &places {
+                            if ui.button(format!("Open {}", place.entry)).clicked() {
+                                followed = Some(open(place));
+                                ui.close();
+                            }
+                        }
+                    } else if ui.add_enabled(!missing, egui::Button::new("Follow")).clicked() {
                         match &link.target {
                             LinkTarget::Concept(id) => drilled = Some(id.clone()),
+                            LinkTarget::Code(_) => followed = places.first().map(open),
                             other => followed = follow_action(other),
                         }
                         ui.close();
@@ -3051,7 +3121,7 @@ impl MindmapState {
                 ui.label(format!("Link {source_label} to:"));
                 let field = ui.add(
                     egui::TextEdit::singleline(&mut text)
-                        .hint_text("search topics, projects and equations\u{2026}")
+                        .hint_text("search topics, projects, equations and code\u{2026}")
                         .desired_width(f32::INFINITY),
                 );
                 if !field.has_focus() && text.is_empty() {
@@ -3069,8 +3139,23 @@ impl MindmapState {
                     .max_height(picker_list_height(ui, 40.0))
                     .auto_shrink(false)
                     .show(ui, |ui| {
-                        if candidates.is_empty() {
+                        // gh:#2178: functions and types of the mounted code.
+                        let code = self.code.as_ref().map(|c| c.search(&text, 20)).unwrap_or_default();
+                        if candidates.is_empty() && code.is_empty() {
                             ui.weak("no matches");
+                        }
+                        for target in &code {
+                            let name = target.rust_path().unwrap_or_else(|| target.path.clone());
+                            if ui.small_button(format!("code: {name}")).clicked() {
+                                match crate::connections::add(root, &source, target) {
+                                    Ok(()) => {
+                                        self.message = format!("linked {source_label} to {name}");
+                                        added = true;
+                                    }
+                                    Err(e) => self.message = format!("could not link: {e}"),
+                                }
+                                close = true;
+                            }
                         }
                         for c in &candidates {
                             let Some(target) = candidate_node_id(&c.node) else {
@@ -4420,6 +4505,114 @@ mod tests {
         assert!(state.equation.is_none(), "the editor closes");
         assert!(crate::equation::list(&root).is_empty());
         assert!(crate::connections::load(&root).is_empty(), "the hyperlink to it went too");
+    }
+
+    /// gh:#2178, headless with real clicks: "Add hyperlink…" offers code
+    /// items; linked ones are cards; double-click asks for Code Review at
+    /// that function; a deleted one is marked missing and follows nowhere.
+    #[test]
+    fn a_linked_function_is_drawn_and_opens_in_code_review() {
+        use crate::node_id::{Namespace, NodeId};
+        // A folder that mounts a code repository, read as the app reads it.
+        let mut config = crate::root::RootConfig::new("t", "T");
+        config.repos.code.push(crate::corpus_tiers::CorpusRepoConfig {
+            name: "demo".to_string(),
+            path: "code/demo".into(),
+            remote: None,
+            branch: None,
+            default: false,
+            writable: false,
+        });
+        let dir = tempfile::tempdir().expect("tempdir");
+        let root = KovanRoot::create(dir.path(), config, false).expect("root");
+        EntityConfig::topic("loops", "Loops").save(&root.topics_dir().join("loops")).unwrap();
+        crate::mindmap_code::tests::repo(&dir.path().join("code/demo"));
+        let here = NodeId::concept(Namespace::Library, "loops");
+        for code in ["library:code/kinetics/decay", "library:code/Mesh.cells", "library:code/kinetics/gone"] {
+            crate::connections::add(&root, &here, &NodeId::parse(code).expect("id")).expect("link");
+        }
+        let index = KnowledgeIndex::rebuild(&root);
+        let graph = KnowledgeGraph::rebuild(&root, &index);
+        let mut state = MindmapState::default();
+        state.set_current(Some(here.clone()));
+        let ctx = egui::Context::default();
+        bugis::style::install_fonts(&ctx);
+        bugis::Theme::GruvboxDark.apply(&ctx);
+        let width = std::env::var("KOVAN_SHOT_WIDTH").ok().and_then(|w| w.parse().ok()).unwrap_or(1400.0);
+        let size = egui::vec2(width, 900.0);
+        let out_dir = std::env::var_os("KOVAN_SHOT_DIR").map(std::path::PathBuf::from);
+        let mut shots = crate::app::headless_shot::Shooter::default();
+        let mut frame = |state: &mut MindmapState, events: Vec<egui::Event>, shot: bool| {
+            let mut action = None;
+            let out = shots.frame_with_events(&ctx, size, events, |ui| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    action = state.ui(ui, Some(&root), Some(&index), Some(&graph), None, None);
+                });
+            });
+            let texts: Vec<String> = out
+                .shapes
+                .iter()
+                .filter_map(|c| match &c.shape {
+                    egui::Shape::Text(t) => Some(t.galley.text().to_string()),
+                    _ => None,
+                })
+                .collect();
+            if let (Some(d), true) = (&out_dir, shot) {
+                shots.save(&ctx, out, size, ctx.global_style().visuals.panel_fill, &d.join("mindmap-code.png"));
+            }
+            (action, texts)
+        };
+        frame(&mut state, vec![], false);
+        for _ in 0..400 {
+            if !state.poll_code_reviews(Some(&root)) {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        for _ in 0..4 {
+            frame(&mut state, vec![], false);
+        }
+        let (_, texts) = frame(&mut state, vec![], true);
+        for want in ["kinetics::decay", "Mesh.cells", "kinetics::gone", "code", "missing: not in the source"] {
+            assert!(texts.iter().any(|t| t == want), "{want}: {texts:?}");
+        }
+
+        // Double-click every card; the two the source has ask for Code Review.
+        let cards: Vec<egui::Rect> = ctx.viewport(|v| {
+            v.prev_pass
+                .widgets
+                .layers()
+                .flat_map(|(_, ws)| ws.iter())
+                .filter(|w| w.sense.senses_drag() && w.sense.senses_click() && w.rect.height() < 120.0 && w.rect.width() > 150.0 && w.rect.width() < 450.0)
+                .map(|w| w.rect)
+                .collect()
+        });
+        let mut asked = Vec::new();
+        for card in &cards {
+            let at = card.center();
+            for pressed in [true, false, true, false] {
+                let events = vec![
+                    egui::Event::PointerMoved(at),
+                    egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() },
+                ];
+                if let (Some(MindmapAction::OpenCodeReview { entry, .. }), _) = frame(&mut state, events, false) {
+                    asked.push(entry);
+                }
+            }
+            // Let the double-click window close before the next card.
+            for _ in 0..60 {
+                frame(&mut state, vec![], false);
+            }
+        }
+        asked.sort();
+        assert_eq!(asked, ["src/kinetics.rs::decay", "src/lib.rs::Mesh::cells"], "cards: {cards:?}");
+
+        state.hyperlink_draft = Some((here, "mesh".to_string()));
+        for _ in 0..4 {
+            frame(&mut state, vec![], false);
+        }
+        let (_, texts) = frame(&mut state, vec![], false);
+        assert!(texts.iter().any(|t| t == "code: crate::Mesh"), "{texts:?}");
     }
 
     /// Drag and drop end to end, headless: on a map centred on `loops`
