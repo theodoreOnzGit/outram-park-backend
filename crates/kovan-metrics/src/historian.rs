@@ -19,6 +19,7 @@
 //! `<base>`" (i.e. `base..branch`), which is exactly what the pending merge
 //! would deliver.
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use crate::date::Date;
@@ -37,6 +38,70 @@ struct Row {
     tokens: TokenCounts,
     recorded_total: u64,
     has_token_data: bool,
+}
+
+/// Run `git -C dir` and return its stdout, or the reason it failed.
+fn git_in(dir: &Path, args: &[&str]) -> Result<String, String> {
+    match std::process::Command::new("git").arg("-C").arg(dir).args(args).output() {
+        Ok(o) if o.status.success() => Ok(String::from_utf8_lossy(&o.stdout).into_owned()),
+        Ok(o) => Err(format!(
+            "git {} failed: {}",
+            args.join(" "),
+            String::from_utf8_lossy(&o.stderr).trim()
+        )),
+        Err(e) => Err(format!("cannot run git: {e}")),
+    }
+}
+
+/// A shallow clone's boundary commits have no parents, so their numstat
+/// counts the whole tree as added. Refuse it (gh:#1301).
+fn refuse_shallow(dir: &Path) -> Result<(), String> {
+    match git_in(dir, &["rev-parse", "--is-shallow-repository"]) {
+        Ok(answer) if answer.trim() == "true" => Err(
+            "this is a shallow clone, so the line totals would be inflated; \
+             run `git fetch --unshallow` first"
+                .to_string(),
+        ),
+        Ok(_) => Ok(()),
+        Err(e) => Err(e),
+    }
+}
+
+/// Abbreviated hashes of the commits on `main_ref`'s first-parent line that
+/// squash another branch in, whose lines are therefore already counted on
+/// that branch (gh:#1301). A squash is told by its tree: it already exists on
+/// a commit that does not contain the squash. A later merge of `main` back
+/// does contain it, so a commit made on `main` itself is kept.
+fn squash_commits(dir: &Path, main_ref: &str) -> Result<Vec<String>, String> {
+    let main = match git_in(dir, &["log", "--first-parent", "--format=%h %T", main_ref]) {
+        Ok(text) => text,
+        // No such branch: nothing was squashed.
+        Err(_) => return Ok(Vec::new()),
+    };
+    let all = match git_in(dir, &["log", "--all", "--format=%h %T"]) {
+        Ok(text) => text,
+        Err(e) => return Err(e),
+    };
+    let mut by_tree: HashMap<&str, Vec<&str>> = HashMap::new();
+    for (commit, tree) in all.lines().filter_map(|l| l.split_once(' ')) {
+        by_tree.entry(tree).or_default().push(commit);
+    }
+    let mut squashes = Vec::new();
+    for (commit, tree) in main.lines().filter_map(|l| l.split_once(' ')) {
+        let twins = match by_tree.get(tree) {
+            Some(t) => t,
+            None => continue,
+        };
+        // `merge-base --is-ancestor` fails when `twin` does not contain it.
+        let copied = twins.iter().any(|twin| {
+            *twin != commit
+                && git_in(dir, &["merge-base", "--is-ancestor", commit, twin]).is_err()
+        });
+        if copied {
+            squashes.push(commit.to_string());
+        }
+    }
+    Ok(squashes)
 }
 
 /// Collect the commits in the window, newest-last, with their statistics.
@@ -267,10 +332,34 @@ pub fn generate(
         None
     };
 
-    let rows = collect(&branch_ref, base_ref.as_deref(), from, to);
-    let md = render(from, to, &branch_ref, base_ref.as_deref(), &rows);
-
     let root = git::repo_root();
+    match refuse_shallow(&root) {
+        Ok(()) => {}
+        Err(e) => return Err(e),
+    }
+    let squashes = match squash_commits(&root, &git::ref_for_branch("main")) {
+        Ok(found) => found,
+        Err(e) => return Err(e),
+    };
+
+    let mut rows = collect(&branch_ref, base_ref.as_deref(), from, to);
+    let mut excluded = Vec::new();
+    rows.retain(|row| {
+        let squash = squashes.contains(&row.short);
+        if squash {
+            excluded.push(row.short.clone());
+        }
+        !squash
+    });
+    let mut md = render(from, to, &branch_ref, base_ref.as_deref(), &rows);
+    if !excluded.is_empty() {
+        md.push_str(&format!(
+            "\nExcluded as squash merges into `main` (their lines are counted on the branch \
+             they squashed): {}.\n",
+            excluded.join(", ")
+        ));
+    }
+
     let path = match outfile {
         Some(p) => p,
         None => {
@@ -385,6 +474,58 @@ mod tests {
         let rows = vec![row("2026-08-13", &long, 1, 0, Some(1))];
         let md = render(None, None, "develop", None, &rows);
         assert!(md.contains(&format!("{}...", "x".repeat(61))));
+    }
+
+    #[test]
+    fn squash_merges_into_main_are_found_and_shallow_clones_refused() {
+        let tmp = match tempfile::tempdir() {
+            Ok(t) => t,
+            Err(e) => panic!("no temp dir: {e}"),
+        };
+        let repo = tmp.path().join("repo");
+        match std::fs::create_dir(&repo) {
+            Ok(()) => {}
+            Err(e) => panic!("cannot make the repository folder: {e}"),
+        }
+        let git = |dir: &Path, args: &[&str]| {
+            let mut all = vec!["-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                "-c", "commit.gpgsign=false", "-c", "core.hooksPath=none"];
+            all.extend_from_slice(args);
+            match git_in(dir, &all) {
+                Ok(out) => out.trim().to_string(),
+                Err(e) => panic!("{e}"),
+            }
+        };
+        let commit = |name: &str| {
+            match std::fs::write(repo.join(name), name) {
+                Ok(()) => {}
+                Err(e) => panic!("cannot write {name}: {e}"),
+            }
+            git(&repo, &["add", "-A"]);
+            git(&repo, &["commit", "-qm", name]);
+        };
+        git(&repo, &["init", "-q", "-b", "main"]);
+        commit("a");
+        git(&repo, &["checkout", "-qb", "develop"]);
+        commit("b");
+        commit("c");
+        git(&repo, &["checkout", "-q", "main"]);
+        git(&repo, &["merge", "-q", "--squash", "develop"]);
+        git(&repo, &["commit", "-qm", "squash"]);
+        let squash = git(&repo, &["log", "-1", "--format=%h"]);
+        // Work made on main itself, then merged back into develop with its
+        // own merge commit, is not a squash.
+        commit("hotfix");
+        git(&repo, &["checkout", "-q", "develop"]);
+        git(&repo, &["merge", "-q", "--no-ff", "main", "-m", "back"]);
+
+        assert_eq!(squash_commits(&repo, "main"), Ok(vec![squash]));
+        assert_eq!(squash_commits(&repo, "no-such-branch"), Ok(Vec::new()));
+
+        assert_eq!(refuse_shallow(&repo), Ok(()));
+        let url = format!("file://{}", repo.display());
+        git(tmp.path(), &["clone", "-q", "--depth", "1", &url, "shallow"]);
+        assert!(refuse_shallow(&tmp.path().join("shallow")).is_err());
     }
 
     #[test]

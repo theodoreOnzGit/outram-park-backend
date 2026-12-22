@@ -55,9 +55,9 @@ pub fn is_workspace_root(path: &Path) -> bool {
     manifest.lines().any(|line| line.trim() == "[workspace]")
 }
 
-/// The current directory or the nearest ancestor that is a workspace root.
-fn from_current_directory() -> Option<PathBuf> {
-    let mut current = std::env::current_dir().ok()?;
+/// `start` or its nearest ancestor that is a workspace root.
+fn from_directory(start: Option<&Path>) -> Option<PathBuf> {
+    let mut current = start?.to_path_buf();
     loop {
         if is_workspace_root(&current) {
             return Some(current);
@@ -69,8 +69,8 @@ fn from_current_directory() -> Option<PathBuf> {
 }
 
 /// Every candidate path the search considers, in order, for reporting.
-fn home_candidates() -> Vec<PathBuf> {
-    let Some(home) = std::env::var_os("HOME").map(PathBuf::from) else {
+fn home_candidates(home: Option<&Path>) -> Vec<PathBuf> {
+    let Some(home) = home else {
         return Vec::new();
     };
     HOME_SUBDIRS
@@ -94,6 +94,27 @@ fn home_candidates() -> Vec<PathBuf> {
 /// command can say which tree it is about to write into — discovery that does
 /// not announce its result is discovery you cannot trust.
 pub fn resolve(explicit: Option<&Path>) -> io::Result<(PathBuf, String)> {
+    let (start, home) = process_places();
+    resolve_from(explicit, start.as_deref(), home.as_deref())
+}
+
+/// The current directory and `HOME`, as this process has them.
+fn process_places() -> (Option<PathBuf>, Option<PathBuf>) {
+    let start = match std::env::current_dir() {
+        Ok(dir) => Some(dir),
+        Err(_) => None,
+    };
+    (start, std::env::var_os("HOME").map(PathBuf::from))
+}
+
+/// [`resolve`] with the starting directory and home given, so tests never
+/// change the process's working directory: it is process-wide, and a parallel
+/// test spawning `git` would inherit it (gh:#1308).
+fn resolve_from(
+    explicit: Option<&Path>,
+    start: Option<&Path>,
+    home: Option<&Path>,
+) -> io::Result<(PathBuf, String)> {
     if let Some(root) = explicit {
         if !is_workspace_root(root) {
             return Err(io::Error::new(
@@ -108,11 +129,11 @@ pub fn resolve(explicit: Option<&Path>) -> io::Result<(PathBuf, String)> {
         return Ok((root.to_path_buf(), "given by --root".to_string()));
     }
 
-    if let Some(root) = from_current_directory() {
+    if let Some(root) = from_directory(start) {
         return Ok((root, "found from the current directory".to_string()));
     }
 
-    let candidates = home_candidates();
+    let candidates = home_candidates(home);
     for candidate in &candidates {
         if is_workspace_root(candidate) {
             return Ok((
@@ -195,20 +216,31 @@ pub fn fetch_literature(root: &Path) {
 /// bundle is several megabytes of generated copies; if it is placed inside some
 /// *other* repository, that repository will see it as new files to commit.
 pub fn output_dir(explicit: Option<&Path>, name: &str) -> io::Result<(PathBuf, String)> {
+    let (start, home) = process_places();
+    output_dir_from(explicit, name, start.as_deref(), home.as_deref())
+}
+
+/// [`output_dir`] with the starting directory and home given (gh:#1308).
+fn output_dir_from(
+    explicit: Option<&Path>,
+    name: &str,
+    start: Option<&Path>,
+    home: Option<&Path>,
+) -> io::Result<(PathBuf, String)> {
     if let Some(out) = explicit {
         return Ok((out.to_path_buf(), "given by --out".to_string()));
     }
 
-    if let Some(root) = from_current_directory() {
+    if let Some(root) = from_directory(start) {
         return Ok((root.join(name), "in the workspace".to_string()));
     }
-    for candidate in home_candidates() {
+    for candidate in home_candidates(home) {
         if is_workspace_root(&candidate) {
             return Ok((candidate.join(name), "in the workspace".to_string()));
         }
     }
 
-    let Some(home) = std::env::var_os("HOME").map(PathBuf::from) else {
+    let Some(home) = home else {
         return Err(io::Error::new(
             io::ErrorKind::NotFound,
             "no workspace found and no HOME set -- pass --out <path>",
@@ -300,37 +332,16 @@ mod tests {
         );
     }
 
-    /// Held by every test that changes the process's working directory or
-    /// `HOME`: both are process-wide, and tests run in parallel, so without it
-    /// one test's directory leaks into another's (seen 2026-09-22 as an
-    /// intermittent failure of the workspace-preference test).
-    static PROCESS_STATE: std::sync::Mutex<()> = std::sync::Mutex::new(());
-
     /// The failure must name what it tried, or "not found" is unactionable.
     #[test]
     fn a_failed_search_names_every_path_it_tried() {
-        let _guard = PROCESS_STATE.lock().unwrap_or_else(|e| e.into_inner());
         // Point HOME somewhere empty so the search cannot succeed, and run from
         // a directory with no workspace above it.
         let tmp = tempfile::tempdir().unwrap();
         let empty_home = tmp.path().join("home");
         fs::create_dir_all(&empty_home).unwrap();
 
-        let previous_home = std::env::var_os("HOME");
-        let previous_dir = std::env::current_dir().ok();
-        // SAFETY-adjacent: this test mutates process-global state, so it must
-        // restore both before returning.
-        unsafe { std::env::set_var("HOME", &empty_home) };
-        std::env::set_current_dir(&empty_home).unwrap();
-
-        let error = resolve(None).unwrap_err();
-
-        if let Some(home) = previous_home {
-            unsafe { std::env::set_var("HOME", home) };
-        }
-        if let Some(dir) = previous_dir {
-            let _ = std::env::set_current_dir(dir);
-        }
+        let error = resolve_from(None, Some(&empty_home), Some(&empty_home)).unwrap_err();
 
         let text = error.to_string();
         assert!(text.contains("could not find the OUTRAM PARK workspace"));
@@ -352,40 +363,21 @@ mod tests {
     /// the repository's .gitignore already covers it.
     #[test]
     fn the_workspace_is_preferred_when_one_can_be_found() {
-        let _guard = PROCESS_STATE.lock().unwrap_or_else(|e| e.into_inner());
         let tmp = tempfile::tempdir().unwrap();
         let root = tmp.path().join("ws");
         make_workspace(&root);
 
-        let previous_dir = std::env::current_dir().ok();
-        std::env::set_current_dir(&root).unwrap();
-        let resolved = output_dir(None, "agent-docs");
-        if let Some(dir) = previous_dir {
-            let _ = std::env::set_current_dir(dir);
-        }
+        let resolved = output_dir_from(None, "agent-docs", Some(&root), None);
 
         let (dir, how) = resolved.unwrap();
         assert_eq!(dir.file_name().unwrap(), "agent-docs");
 
         // Compare CANONICAL paths, not the raw tempdir path.
         //
-        // `output_dir` resolves through `current_dir()`, and macOS returns that
-        // canonicalised: `/var/folders/...` comes back as `/private/var/folders/...`
-        // because `/var` is a symlink to `/private/var`. `root` is the raw
-        // `tempfile` path, so `starts_with` compared a canonical path against a
-        // non-canonical one and failed on macOS alone -- the whole macOS CI job,
-        // on every run, for a reason that has nothing to do with this code.
-        //
-        // Canonicalise `root` rather than `dir`: `dir` need not exist yet (it is
-        // an output directory this function only resolves, never creates), and
-        // `canonicalize` errors on a missing path. Falling back to `root` keeps
-        // the assertion meaningful on any platform where canonicalisation fails.
-        //
-        // Canonicalise `dir`'s parent too (it is the workspace root, which
-        // exists): on Windows `current_dir()` keeps the 8.3 short form the
-        // runner's TEMP holds (`C:\Users\RUNNER~1\...`) while canonicalising
-        // `root` expands it (`C:\Users\runneradmin\...`), the same folder
-        // spelled two ways (kovan CI, Windows runner, 2026-10-22).
+        // The two can be one folder spelled two ways: `/var` is a symlink to
+        // `/private/var` on macOS, and a Windows runner's TEMP holds an 8.3
+        // short name (kovan CI, 2026-10-22). Canonicalise `dir`'s parent
+        // (it exists; `dir` itself need not) and `root`.
         let root_canonical = dunce::canonicalize(&root).unwrap_or_else(|_| root.clone());
         let parent = dir.parent().unwrap();
         let parent_canonical = dunce::canonicalize(parent).unwrap_or_else(|_| parent.to_path_buf());
