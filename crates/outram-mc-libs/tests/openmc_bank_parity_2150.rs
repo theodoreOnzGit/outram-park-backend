@@ -1300,3 +1300,96 @@ fn an_isotropic_ace_reaction_draws_as_openmc_does() {
     cr50.sample_level_inelastic_scatter(51, -783.0e3, 1_548_949.814_324_517, u, &mut seed);
     assert_eq!(seed, expected);
 }
+
+/// **HEU-SOL-THERM-009 case 1: the banks of each batch are OpenMC's**
+/// (gh:#2150): a water-reflected sphere of highly enriched uranium
+/// oxyfluoride solution, `vv::hst009`'s 12 nuclides.
+///
+/// # Methodology
+/// As the LCT-008 test: nuclides through this workspace's ACE files
+/// (ENDF/B-VIII.0, 293.6 K, PURR tables on), NJOY2016's HinH2O table at
+/// 283.6 K, URR on, DBRC not compared. OpenMC through
+/// `openmc_inputs/dump_banks_hst009.py` with PETIR's maths; 200 particles,
+/// 3 batches, seed 1, each batch started from OpenMC's source sites. Pass:
+/// every site bit-identical. `OUTRAM_KEEP_ACE_DIR` keeps the ACE files for
+/// the OpenMC script; `OPENMC_FREERUN` runs the longer free comparison.
+///
+/// # Results (2026-12-22): every site bit-identical
+/// Banks of 182, 228 and 179 sites, and the source after batches 1 and 2.
+/// The free run of 5000 particles is bit-identical over all 20 batches.
+#[test]
+#[cfg_attr(not(feature = "long-tests"), ignore = "processes 12 nuclides from ENDF")]
+fn hst009_banks_match_openmc_batch_by_batch() {
+    use outram_mc_libs::material::material_sab::{assign_material_sab, MaterialSab};
+    use outram_mc_libs::material::thermal::ThermalScattering;
+    use outram_mc_libs::vv::hst009;
+    let Some(h2o) = ace_reference_file_or_skip(
+        "reference-njoy/endf-b-viii.0/thermal/HinH2O_283.6K_64b_iwt2.ace.gz",
+        "bank parity/HST-009",
+    ) else {
+        return;
+    };
+    let sab = match read::read(&h2o).and_then(|raw| ThermalScattering::from_ace(&raw, "c_H_in_H2O")) {
+        Ok(t) => t,
+        Err(e) => panic!("H(H2O): {e}"),
+    };
+    let keep = std::env::var_os("OUTRAM_KEEP_ACE_DIR").map(PathBuf::from);
+    let dir = keep
+        .clone()
+        .unwrap_or_else(|| std::env::temp_dir().join(format!("bank_parity_hst009_{}", std::process::id())));
+    if let Err(e) = std::fs::create_dir_all(&dir) {
+        panic!("{}: {e}", dir.display());
+    }
+    let nuclides: Vec<Nuclide> = hst009::NUCLIDES.iter().map(|(n, tape)| lct008_nuclide(n, tape, &dir)).collect();
+    if keep.is_none() {
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+    let mut materials = hst009::materials();
+    for m in &mut materials {
+        // OpenMC, `units="sum"`: density = sum of ao, then (ao / sum) * sum.
+        let sum = m.components.iter().fold(0.0, |a, c| a + c.atom_density);
+        for c in &mut m.components {
+            c.atom_density = c.atom_density / sum * sum;
+        }
+    }
+    let entries = MaterialSab::for_materials_containing(&materials, hst009::N_H1, 0, &[]);
+    let (materials, nuclides) = match assign_material_sab(&materials, &nuclides, &[sab], &entries) {
+        Ok(p) => p,
+        Err(e) => panic!("S(a,b): {e:?}"),
+    };
+    let geom = hst009::geometry();
+    let (_, _, settings) = godiva(1, 2);
+    let source = hst009::source_box();
+    if timed(&geom, &materials, &nuclides, source, &settings) {
+        return;
+    }
+    let mut it = CsgPowerIteration::new(&geom, &materials, &nuclides, source, &settings).with_bank_capture();
+    let petir = reference("openmc_banks_hst009_petir_libm.txt");
+    let pick = |name: &str, batch: usize| -> Vec<BankedSite> {
+        petir.iter().filter(|s| s.bank == name && s.batch == batch).map(|s| s.site).collect()
+    };
+    let mut bad = Vec::new();
+    let mut check = |label: &str, ours: &[BankedSite], theirs: &[BankedSite], ids: bool| {
+        let m = compare(label, ours, theirs, ids);
+        if !(m.ids_match && m.ours > 0 && m.ours == m.theirs && m.identical == m.theirs) {
+            bad.push(format!("{label}: {m:?}"));
+        }
+    };
+    check("source before batch 1", &it.source_sites(), &pick("source", 0), false);
+    for b in 1..=3 {
+        if b > 1 {
+            for (i, s) in pick("next", b - 1).iter().enumerate() {
+                assert!(it.replace_source_site(i, s.r, s.u, s.e), "batch {b}: site {i} past the source");
+            }
+        }
+        match it.step(&geom, &materials, &nuclides) {
+            Some(r) => println!("batch {b}: k_gen {:.17e}, bank {}", r.k, r.bank_size),
+            None => panic!("batch {b} did not run"),
+        }
+        check(&format!("fission bank, batch {b}"), it.fission_bank(), &pick("fission", b), true);
+        if b < 3 {
+            check(&format!("source after batch {b}"), &it.source_sites(), &pick("next", b), false);
+        }
+    }
+    assert!(bad.is_empty(), "{bad:#?}");
+}

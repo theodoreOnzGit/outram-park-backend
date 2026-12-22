@@ -204,3 +204,25 @@ past that collision. Both held, and after the second fix all 10 batches agree.
 **Not covered:** MT=5 (non-integer yield; OpenMC scales the weight, this crate
 emits a sampled count of independent neutrons) does not occur in this run and
 is still this crate's own treatment.
+
+## Long free runs (2026-12-22, gh:#2150)
+
+No restart from OpenMC's sites: each code starts from the same source and
+every fission site of every batch is compared (`OPENMC_FREERUN`, OpenMC
+0.16.0 with PETIR's maths, this workspace's data, DBRC not compared).
+
+| Case | Particles x batches | Result |
+|---|---|---|
+| Godiva | 20000 x 30 | every batch bit-identical |
+| Jemima (IEU-MET-FAST-002) | 20000 x 30 | every batch bit-identical |
+| LEU-COMP-THERM-008 case 1 | 5000 x 20 | every batch bit-identical |
+| HEU-SOL-THERM-009 case 1 | 5000 x 20 | every batch bit-identical |
+| FHR TRISO pebble | 500 x 12 | every batch bit-identical |
+
+Godiva was run before the two fixes below and with the two-body cap switched
+off; neither fix touches its reactions, but it has not been re-run.
+
+What they found, which the 200-particle tests had not: a non-integral yield
+(MT=5) must multiply the weight; an isotropic reaction (`LAND = 0`) spends two
+draws, not one; and the surface is cleared at every collision.
+
