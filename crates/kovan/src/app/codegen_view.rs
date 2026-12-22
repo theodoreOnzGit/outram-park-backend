@@ -15,13 +15,13 @@ use std::sync::{Arc, RwLock};
 
 use bugis::egui;
 use bugis::style::type_scale;
-use kovan_codegen::project::canvas_model::function_graph;
+use kovan_codegen::project::canvas_flow::{crate_functions, flow, Flow, Node, NodeKind};
 use kovan_codegen::project::discovery::discover_symbols;
 use kovan_codegen::project::indices::SymbolKind;
 use kovan_codegen::project::session::CodegenSession;
 
 use super::codegen_buffer::CodegenBuffer;
-use super::codegen_canvas::canvas_ui;
+use super::codegen_canvas::{canvas_ui, Camera, MIN_ZOOM};
 use super::kvim_editor::KvimEditorState;
 
 /// One free function the crate defines.
@@ -132,6 +132,10 @@ pub struct CodegenView {
     /// Set when the app refused a tab switch; shown as a banner.
     pub leave_refused: bool,
     status: Option<String>,
+    camera: Camera,
+    /// The selected node of the diagram.
+    node: Option<usize>,
+    search: String,
 }
 
 impl CodegenView {
@@ -177,6 +181,8 @@ impl CodegenView {
                 Ok(loaded) => {
                     self.buffer = None;
                     self.selected = None;
+                    self.node = None;
+                    self.editor.set_hover_band(None);
                     self.loaded = Some(loaded);
                 }
                 Err(e) => self.error = Some(e),
@@ -200,6 +206,7 @@ impl CodegenView {
     }
 
     fn select(&mut self, entry: FnEntry) {
+        self.commit_typing();
         let loaded = match &self.loaded {
             Some(l) => l,
             None => return,
@@ -211,9 +218,20 @@ impl CodegenView {
         };
         self.buffer = Some(CodegenBuffer::open(session, &entry.file, &mut self.editor));
         self.selected = Some(entry);
+        self.node = None;
+        self.camera = Camera::default();
+        self.editor.set_hover_band(None);
+    }
+
+    /// Record anything typed in Kvim but not yet in the session.
+    fn commit_typing(&mut self) {
+        if let Some(b) = self.buffer.as_mut() {
+            b.commit(&self.editor);
+        }
     }
 
     fn save(&mut self) {
+        self.commit_typing();
         let (buffer, root) = match (self.buffer.take(), &self.loaded) {
             (Some(b), Some(l)) => (b, l.root.clone()),
             (b, _) => {
@@ -238,6 +256,7 @@ impl CodegenView {
     }
 
     fn discard(&mut self) {
+        self.commit_typing();
         if let Some(b) = self.buffer.as_mut() {
             match b.session_mut().discard() {
                 Ok(()) => self.status = Some("Unsaved changes discarded (Undo brings them back).".to_string()),
@@ -246,40 +265,165 @@ impl CodegenView {
         }
     }
 
-    pub fn ui(&mut self, ui: &mut egui::Ui) -> Option<CodegenRequest> {
-        self.poll();
-        let mut request = None;
-        if self.loading.is_some() || self.saving.is_some() {
-            ui.ctx().request_repaint();
+    /// The diagram of the selected function, from the session's current
+    /// text, so unsaved edits show.
+    fn diagram(&self) -> Option<Result<Flow, String>> {
+        let (f, b, l) = match (&self.selected, &self.buffer, &self.loaded) {
+            (Some(f), Some(b), Some(l)) => (f, b, l),
+            _ => return None,
+        };
+        let files: Vec<(String, String)> = l.files.iter().map(|(p, t)| (p.clone(), b.session().text(p).unwrap_or(t).to_string())).collect();
+        let text = b.session().text(&f.file).unwrap_or("");
+        Some(match flow(text, &f.name, &crate_functions(&files)) {
+            Ok(flow) => Ok(flow),
+            Err(e) => Err(format!("Cannot draw `{}` right now: {e:?}. Keep editing the source.", f.name)),
+        })
+    }
+
+    /// Select a diagram node: outline it, highlight its source and put the
+    /// caret on its first line.
+    fn select_node(&mut self, i: usize, node: &Node) {
+        self.node = Some(i);
+        if node.lines.is_empty() {
+            self.editor.set_hover_band(None);
+        } else {
+            self.editor.jump_to_line(node.lines.start + 1);
         }
+    }
+
+    fn toolbar(&mut self, ui: &mut egui::Ui, diagram: &Option<Result<Flow, String>>) -> Option<CodegenRequest> {
+        let mut request = None;
         ui.horizontal_wrapped(|ui| {
-            if ui.button("Open crate…").on_hover_text("Choose a crate folder (one with src/)").clicked() {
+            if ui.add(button("Open crate…")).on_hover_text("Choose a crate folder (one with src/)").clicked() {
                 request = Some(CodegenRequest::ChooseCrate);
             }
+            let idle = self.saving.is_none();
+            let (undo, redo) = match &self.buffer {
+                Some(b) => (idle && b.session().can_undo(), idle && b.session().can_redo()),
+                None => (false, false),
+            };
+            if ui.add_enabled(undo, button("Undo")).clicked() {
+                if let Some(b) = self.buffer.as_mut() {
+                    b.undo(&mut self.editor);
+                }
+            }
+            if ui.add_enabled(redo, button("Redo")).clicked() {
+                if let Some(b) = self.buffer.as_mut() {
+                    b.redo(&mut self.editor);
+                }
+            }
+            let unsaved = self.has_unsaved();
+            if ui.add_enabled(unsaved && idle, button("Save")).on_hover_text("Write the changed files. No git commit.").clicked() {
+                self.save();
+            }
+            if ui.add_enabled(unsaved && idle, button("Discard")).on_hover_text("Go back to the saved text; Undo brings it back").clicked() {
+                self.discard();
+            }
+            ui.separator();
+            let drawable = matches!(diagram, Some(Ok(_)));
+            if ui.add_enabled(drawable, button("−")).on_hover_text("Zoom out").clicked() {
+                self.camera.zoom_about(egui::vec2(300.0, 300.0), 1.0 / 1.2);
+            }
+            if ui.add_enabled(drawable, button("+")).on_hover_text("Zoom in").clicked() {
+                self.camera.zoom_about(egui::vec2(300.0, 300.0), 1.2);
+            }
+            if ui.add_enabled(drawable, button("Fit")).on_hover_text("Show the whole function").clicked() {
+                self.camera.fit = Some(MIN_ZOOM);
+            }
+            ui.separator();
             match &self.loaded {
                 Some(l) => {
-                    ui.label(egui::RichText::new(l.root.display().to_string()).monospace());
+                    let name = l.root.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                    let title = match &self.selected {
+                        Some(f) => format!("{name} › {}", f.name),
+                        None => name,
+                    };
+                    ui.label(egui::RichText::new(title).size(type_scale::NAVIGATION)).on_hover_text(l.root.display().to_string());
                 }
                 None => {
                     ui.weak("No crate open");
                 }
             }
+            if let Some(Ok(d)) = diagram {
+                ui.label(egui::RichText::new(&d.signature).monospace().size(type_scale::METADATA).weak());
+            }
             if self.loading.is_some() {
                 ui.spinner();
                 ui.weak("Reading the crate…");
-            }
-            let unsaved = self.has_unsaved();
-            if ui.add_enabled(unsaved && self.saving.is_none(), egui::Button::new("Save")).on_hover_text("Write the changed files. No git commit.").clicked() {
-                self.save();
-            }
-            if ui.add_enabled(unsaved && self.saving.is_none(), egui::Button::new("Discard")).on_hover_text("Go back to the saved text; Undo brings it back").clicked() {
-                self.discard();
             }
             if self.saving.is_some() {
                 ui.spinner();
                 ui.weak("Saving…");
             }
         });
+        request
+    }
+
+    fn function_list(&mut self, ui: &mut egui::Ui, loaded: &Loaded) {
+        ui.set_min_width(ui.available_width());
+        ui.label(egui::RichText::new("Functions").size(type_scale::PROMINENT));
+        ui.add(egui::TextEdit::singleline(&mut self.search).hint_text("Search functions…").desired_width(f32::INFINITY));
+        if !loaded.unparsed.is_empty() {
+            ui.colored_label(ui.visuals().warn_fg_color, format!("{} file(s) did not parse", loaded.unparsed.len()))
+                .on_hover_text(loaded.unparsed.join("\n"));
+        }
+        let wanted = self.search.to_lowercase();
+        let mut pick = None;
+        egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+            ui.with_layout(egui::Layout::top_down_justified(egui::Align::LEFT), |ui| {
+                for f in loaded.functions.iter().filter(|f| f.name.to_lowercase().contains(&wanted)) {
+                    let on = self.selected.as_ref() == Some(f);
+                    if ui.selectable_label(on, &f.name).on_hover_text(format!("{} ({})", f.module, f.file)).clicked() {
+                        pick = Some(f.clone());
+                    }
+                }
+            });
+        });
+        if let Some(f) = pick {
+            self.select(f);
+        }
+    }
+
+    fn inspector(&mut self, ui: &mut egui::Ui, diagram: &Option<Result<Flow, String>>) {
+        ui.set_min_width(ui.available_width());
+        let flow = match diagram {
+            Some(Ok(f)) => Some(f),
+            _ => None,
+        };
+        if let Some((flow, i)) = flow.zip(self.node).filter(|(f, i)| *i < f.nodes.len()) {
+            let node = &flow.nodes[i];
+            ui.label(egui::RichText::new("Selected block").size(type_scale::PROMINENT));
+            ui.label(egui::RichText::new(&node.title).monospace());
+            let kind = match node.kind {
+                NodeKind::Param => "parameter",
+                NodeKind::Block | NodeKind::Result => node.subtitle.as_str(),
+            };
+            ui.weak(kind);
+            for e in flow.edges.iter().filter(|e| e.to == i && !e.control) {
+                let port = node.inputs.get(e.port).map(String::as_str).unwrap_or("");
+                ui.label(format!("{port}  ←  {}", flow.nodes[e.from].title));
+            }
+            ui.separator();
+        }
+        ui.label(egui::RichText::new("Source (Kvim)").size(type_scale::PROMINENT));
+        let editing = self.saving.is_none();
+        match self.buffer.as_mut() {
+            Some(b) if editing => {
+                let _ = b.ui(ui, &mut self.editor, None);
+            }
+            Some(_) | None => {
+                ui.weak(if editing { "Pick a function" } else { "Saving…" });
+            }
+        }
+    }
+
+    pub fn ui(&mut self, ui: &mut egui::Ui) -> Option<CodegenRequest> {
+        self.poll();
+        if self.loading.is_some() || self.saving.is_some() {
+            ui.ctx().request_repaint();
+        }
+        let diagram = self.diagram();
+        let request = self.toolbar(ui, &diagram);
         if self.leave_refused {
             ui.horizontal_wrapped(|ui| {
                 ui.colored_label(ui.visuals().warn_fg_color, "Unsaved changes: Save or Discard before leaving Codegen.");
@@ -302,53 +446,48 @@ impl CodegenView {
                 return request;
             }
         };
-        let mut pick = None;
-        egui::Panel::left("codegen_functions").resizable(true).default_size(220.0).max_size((ui.available_width() * 0.4).max(160.0)).show(ui, |ui| {
-            ui.label(egui::RichText::new("Functions").size(type_scale::PROMINENT));
-            if !loaded.unparsed.is_empty() {
-                ui.colored_label(ui.visuals().warn_fg_color, format!("{} file(s) did not parse", loaded.unparsed.len()))
-                    .on_hover_text(loaded.unparsed.join("\n"));
-            }
-            egui::ScrollArea::vertical().show(ui, |ui| {
-                for f in &loaded.functions {
-                    let on = self.selected.as_ref() == Some(f);
-                    if ui.selectable_label(on, &f.name).on_hover_text(format!("{} ({})", f.module, f.file)).clicked() {
-                        pick = Some(f.clone());
-                    }
-                }
-            });
+        let width = ui.available_width();
+        egui::Panel::left("codegen_functions").resizable(true).default_size((width * 0.16).max(140.0)).max_size((width * 0.22).max(150.0)).show(ui, |ui| {
+            self.function_list(ui, &loaded);
         });
-        if let Some(f) = pick {
-            self.select(f);
-        }
-        let editing = self.saving.is_none();
-        egui::Panel::right("codegen_source").resizable(true).default_size(420.0).max_size((ui.available_width() * 0.6).max(200.0)).show(ui, |ui| {
-            ui.label(egui::RichText::new("Source (Kvim)").size(type_scale::PROMINENT));
-            match self.buffer.as_mut() {
-                Some(b) if editing => {
-                    let _ = b.ui(ui, &mut self.editor, None);
-                }
-                Some(_) | None => {
-                    ui.weak(if editing { "Pick a function" } else { "Saving…" });
-                }
-            }
+        // Highlight the selected block's lines, following edits to the source.
+        let band = match (&diagram, self.node) {
+            (Some(Ok(f)), Some(i)) => f.nodes.get(i).map(|n| n.lines.clone()).filter(|l| !l.is_empty()),
+            _ => None,
+        };
+        self.editor.set_hover_band(band);
+        egui::Panel::right("codegen_source").resizable(true).default_size((width * 0.3).max(220.0)).max_size((width * 0.42).max(240.0)).show(ui, |ui| {
+            self.inspector(ui, &diagram);
         });
-        egui::CentralPanel::default().show(ui, |ui| match (&self.selected, &self.buffer) {
-            (Some(f), Some(b)) => match function_graph(b.session().text(&f.file).unwrap_or(""), &f.name) {
-                Ok(graph) => {
-                    let _ = canvas_ui(ui, &graph);
-                }
-                // Editing never blocks on analysis: the source stays editable.
-                Err(e) => {
-                    ui.colored_label(ui.visuals().warn_fg_color, format!("Cannot draw `{}` right now: {e:?}. Keep editing the source.", f.name));
-                }
-            },
-            _ => {
+        let mut drawn = None;
+        egui::CentralPanel::default().show(ui, |ui| match &diagram {
+            Some(Ok(f)) => drawn = Some(canvas_ui(ui, f, &mut self.camera, self.node)),
+            // Editing never blocks on analysis: the source stays editable.
+            Some(Err(e)) => {
+                ui.colored_label(ui.visuals().warn_fg_color, e);
+            }
+            None => {
                 ui.weak("Pick a function on the left.");
             }
         });
+        if let (Some(d), Some(Ok(f))) = (drawn, &diagram) {
+            if let Some(node) = d.clicked.and_then(|i| f.nodes.get(i).map(|n| (i, n))) {
+                self.select_node(node.0, node.1);
+                ui.ctx().request_repaint();
+            }
+            // Double-clicking a call to one of the crate's functions opens it.
+            let callee = d.opened.and_then(|i| f.nodes.get(i)).filter(|n| n.subtitle == "ƒ this crate");
+            if let Some(entry) = callee.and_then(|n| loaded.functions.iter().find(|e| e.name == n.title)) {
+                self.select(entry.clone());
+            }
+        }
         request
     }
+}
+
+/// A toolbar button at BUGIS's size.
+fn button(text: &str) -> egui::Button<'_> {
+    egui::Button::new(egui::RichText::new(text).size(type_scale::BODY)).min_size(egui::vec2(40.0, type_scale::BUTTON_HEIGHT))
 }
 
 #[cfg(test)]
@@ -402,6 +541,51 @@ mod tests {
                 let _ = view.ui(ui);
             });
         });
+    }
+
+    #[test]
+    fn selecting_a_block_moves_the_caret_and_the_diagram_follows_edits() {
+        let dir = fixture("select");
+        let ctx = egui::Context::default();
+        let mut view = CodegenView::default();
+        view.loaded = match load_crate(&dir) {
+            Ok(l) => Some(l),
+            Err(e) => panic!("{e}"),
+        };
+        let decay = match view.loaded.as_ref().and_then(|l| l.functions.iter().find(|f| f.name == "decay").cloned()) {
+            Some(f) => f,
+            None => panic!("no decay"),
+        };
+        view.select(decay);
+        frame(&ctx, &mut view, 0, Vec::new());
+        let block = match view.diagram() {
+            Some(Ok(f)) => f.nodes.iter().position(|n| n.kind == NodeKind::Block).map(|i| (i, f.nodes[i].clone())),
+            _ => None,
+        };
+        let (i, node) = match block {
+            Some(b) => b,
+            None => panic!("no block"),
+        };
+        view.select_node(i, &node);
+        frame(&ctx, &mut view, 1, Vec::new());
+        assert_eq!(view.node, Some(i));
+        assert_eq!(node.lines, 0..1);
+        // An unsaved edit shows in the diagram, and Undo takes it back.
+        let session = view.buffer.as_mut().map(|b| b.session_mut());
+        match session.map(|s| s.edit_text("src/kinetics.rs", "pub(crate) fn decay(x: f64) -> f64 { let y = x; y * 3.0 }\n")) {
+            Some(Ok(())) => {}
+            other => panic!("edit failed: {other:?}"),
+        }
+        let blocks = |v: &CodegenView| match v.diagram() {
+            Some(Ok(f)) => f.nodes.iter().filter(|n| n.kind == NodeKind::Block).count(),
+            _ => 0,
+        };
+        assert_eq!(blocks(&view), 2);
+        frame(&ctx, &mut view, 2, Vec::new());
+        if let Some(b) = view.buffer.as_mut() {
+            b.undo(&mut view.editor);
+        }
+        assert_eq!(blocks(&view), 1);
     }
 
     /// Open (background), pick a function, edit it, see the leave gate, save

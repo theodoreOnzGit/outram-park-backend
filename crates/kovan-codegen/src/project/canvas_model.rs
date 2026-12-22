@@ -1,6 +1,10 @@
 //! The graphical view of one function (gh:#2179, slice 1). Pure and
 //! read-only: the canvas draws this, and edits go through the session.
 //!
+//! CHANGED 2026-12-22: the canvas now draws [`super::canvas_flow`], which has
+//! the data wires; this statement-per-block view is what
+//! [`super::canvas_edit`] indexes blocks by.
+//!
 //! A function becomes typed input ports (its parameters), an output port
 //! (its return type) and one block per statement, each classified by
 //! [`super::drag_drop::support`]. Constructs outside the graphical subset
@@ -46,7 +50,7 @@ fn tokens(t: &impl ToTokens) -> String {
     t.to_token_stream().to_string()
 }
 
-fn construct_of(expr: &syn::Expr) -> Construct {
+pub(super) fn construct_of(expr: &syn::Expr) -> Construct {
     match expr {
         syn::Expr::Call(_) | syn::Expr::MethodCall(_) => Construct::Call,
         syn::Expr::Lit(_) => Construct::Literal,

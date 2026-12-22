@@ -8,6 +8,7 @@
 
 pub mod adapter;
 pub mod canvas_edit;
+pub mod canvas_flow;
 pub mod canvas_model;
 pub mod cargo_manifest;
 pub mod concept_map;

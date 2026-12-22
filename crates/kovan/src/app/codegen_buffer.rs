@@ -39,6 +39,9 @@ fn history_key(event: &egui::Event) -> Option<HistoryKey> {
 pub struct CodegenBuffer {
     session: CodegenSession,
     path: String,
+    /// The text last shared between editor and session; anything else in the
+    /// editor was typed there and is not yet recorded.
+    shown: String,
     /// The last message from the shared history (a refused undo).
     pub message: Option<String>,
 }
@@ -46,8 +49,9 @@ pub struct CodegenBuffer {
 impl CodegenBuffer {
     /// Bind `editor` to `path` in `session`, loading the session's text.
     pub fn open(session: CodegenSession, path: &str, editor: &mut KvimEditorState) -> Self {
-        editor.load_text(session.text(path).unwrap_or(""));
-        Self { session, path: path.to_string(), message: None }
+        let shown = session.text(path).unwrap_or("").to_string();
+        editor.load_text(&shown);
+        Self { session, path: path.to_string(), shown, message: None }
     }
 
     pub fn session(&self) -> &CodegenSession {
@@ -63,23 +67,37 @@ impl CodegenBuffer {
         if editor.mode_label() == "INSERT" {
             return;
         }
+        self.commit(editor);
+    }
+
+    /// Record what was typed in the editor, in any mode: before anything
+    /// that would reload or replace its text.
+    pub fn commit(&mut self, editor: &KvimEditorState) {
         let text = editor.text();
+        if text == self.shown {
+            return;
+        }
         match self.session.edit_text(&self.path, &text) {
-            Ok(()) => {}
+            Ok(()) => self.shown = text,
             Err(e) => self.message = Some(format!("not recorded: {e:?}")),
         }
     }
 
+    fn load(&mut self, editor: &mut KvimEditorState) {
+        self.shown = self.session.text(&self.path).unwrap_or("").to_string();
+        editor.load_text(&self.shown);
+    }
+
     fn step(&mut self, key: HistoryKey, editor: &mut KvimEditorState) {
         // Anything typed since the last record is a change of its own first.
-        self.record(editor);
+        self.commit(editor);
         let result = match key {
             HistoryKey::Undo => self.session.undo(),
             HistoryKey::Redo => self.session.redo(),
         };
         match result {
             Ok(true) => {
-                editor.load_text(self.session.text(&self.path).unwrap_or(""));
+                self.load(editor);
                 self.message = None;
             }
             Ok(false) => {
@@ -92,13 +110,21 @@ impl CodegenBuffer {
         }
     }
 
+    /// The toolbar's Undo, on the history both editors share.
+    pub fn undo(&mut self, editor: &mut KvimEditorState) {
+        self.step(HistoryKey::Undo, editor);
+    }
+
+    pub fn redo(&mut self, editor: &mut KvimEditorState) {
+        self.step(HistoryKey::Redo, editor);
+    }
+
     /// Draw the editor. In Normal mode `u` / `Ctrl-R` are taken out of the
     /// input before the engine sees them and run on the shared history.
     pub fn ui(&mut self, ui: &mut egui::Ui, editor: &mut KvimEditorState, completion: Option<CompletionSource<'_>>) -> Option<EditorSignal> {
         // A graphical edit may have changed this file since the last frame.
-        let session_text = self.session.text(&self.path).unwrap_or("").to_string();
-        if editor.mode_label() != "INSERT" && editor.text() != session_text {
-            editor.load_text(&session_text);
+        if editor.mode_label() != "INSERT" && editor.text() != self.session.text(&self.path).unwrap_or("") {
+            self.load(editor);
         }
         if editor.mode_label() == "NORMAL" {
             let keys: Vec<HistoryKey> = ui.input_mut(|i| {
@@ -131,6 +157,19 @@ impl CodegenBuffer {
 mod tests {
     use super::*;
     use kovan_core::source_transaction::{FileEdit, Transaction};
+
+    #[test]
+    fn toolbar_undo_records_unfinished_typing_first_and_redo_restores_it() {
+        let session = CodegenSession::open(&[("src/lib.rs".to_string(), "fn a() {}\n".to_string())]);
+        let mut editor = KvimEditorState::default();
+        let mut buffer = CodegenBuffer::open(session, "src/lib.rs", &mut editor);
+        editor.feed_for_test("ix");
+        assert_eq!(editor.mode_label(), "INSERT");
+        buffer.undo(&mut editor);
+        assert_eq!(editor.text(), "fn a() {}\n");
+        buffer.redo(&mut editor);
+        assert_eq!(editor.text(), "xfn a() {}\n", "the typing was kept, not lost");
+    }
 
     fn key(key: egui::Key, modifiers: egui::Modifiers) -> egui::Event {
         egui::Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers }
