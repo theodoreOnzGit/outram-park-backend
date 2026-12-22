@@ -48,6 +48,12 @@
 //! off by 9.4e-4). Record, including the k_eff effect (consistent with zero,
 //! as predicted before measuring):
 //! `verification_and_validation/ace_route_physics/urr_sampling_2026-09-29.md`.
+//!
+//! **CORRECTED 2026-12-22 (gh:#2150):** for `ILF = 4` (U-235) the reference
+//! summed the levels; OpenMC reads the MT=4 table (`nuclide.cpp:954`), and so
+//! does this port now. The csv was regenerated (openmc 0.16.0): only U-235's
+//! inelastic (18 rows, up to 6.2e-8) and total (2.1e-11) moved. 186 rows,
+//! worst relative difference printed by the test.
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 

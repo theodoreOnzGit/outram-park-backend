@@ -79,8 +79,11 @@ def main(d, out):
                     inel = 0.0
                 elif 51 <= ilf <= 91:
                     inel = float(rx[ilf].xs[T](e)) if ilf in rx else 0.0
-                else:  # 4: the lump, i.e. the sum of the levels
-                    inel = sum(float(rx[m].xs[T](e)) for m in rx if 51 <= m <= 91)
+                else:  # 4: the MT=4 table itself, `reactions_[urr_inelastic_]`
+                    # (`Nuclide::calculate_urr_xs`, `src/nuclide.cpp:954`).
+                    # ~~The sum of the levels~~ CORRECTED 2026-12-22: it
+                    # differs from the table by the table's rounding.
+                    inel = float(rx[4].xs[T](e))
                 if u.multiply_smooth:
                     sel, sf, sab = smooth(e)
                     el, ca, fi = el * sel, ca * (sab - sf), fi * sf
