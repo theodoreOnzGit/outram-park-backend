@@ -230,3 +230,6 @@ pub use crate::inventory::{
     za, zai, Amount, InventoryError, InventoryPoint, InventorySource, NuclideEntry,
     RadionuclideInventory, Regions,
 };
+
+// OpenMC's Python API under its own names (`api::openmc::...`).
+pub mod api;
