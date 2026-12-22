@@ -2153,7 +2153,8 @@ impl Nuclide {
         // ── Angular: LAND index 0 is elastic, 1..=NR the neutron-producing
         // reactions in MTR order. Elastic is centre-of-mass by ACE convention;
         // for the rest the frame is the SIGN of TYR.
-        let elastic_angular = decode_angular(table, 0, 2)?.unwrap_or_default();
+        let top_mev = ace.energy.last().copied().unwrap_or(2.0e7) / 1.0e6;
+        let elastic_angular = openmc_ace_angle(table, 0, 2, top_mev)?.unwrap_or_default();
         let n_rx = n_neutron_reactions(table);
         let mut inelastic_angular: Vec<(u32, ElasticAngular)> = Vec::new();
         let mut chi = FissionSpectrum::default();
@@ -2179,10 +2180,10 @@ impl Nuclide {
             };
             let lct = if rx.ty < 0 { 2 } else { 1 };
             if (51..=90).contains(&rx.mt) {
-                if let Some(ang) = decode_angular(table, i + 1, lct)? {
-                    if !ang.is_all_isotropic() {
-                        inelastic_angular.push((rx.mt as u32, ang));
-                    }
+                // Isotropic tables are kept: OpenMC samples them, and the
+                // draws they spend are part of the stream (gh:#2150).
+                if let Some(ang) = openmc_ace_angle(table, i + 1, lct, top_mev)? {
+                    inelastic_angular.push((rx.mt as u32, ang));
                 }
             }
             let decoded = decode_energy_law(table, i)?;
@@ -2399,7 +2400,7 @@ impl Nuclide {
                                 17 => 3,
                                 _ => 1,
                             };
-                            let angular = decode_angular(table, i + 1, lct)?.unwrap_or_default();
+                            let angular = openmc_ace_angle(table, i + 1, lct, top_mev)?.unwrap_or_default();
                             let emission = UncorrelatedEmission {
                                 energy: spectrum,
                                 angular,
@@ -2977,24 +2978,27 @@ impl Nuclide {
             .section(mat, 4, 2)
             .map(njoy_outram_park_fork::acer::angular::parse_mf4_angular)
             .transpose()?
-            .unwrap_or_default();
+            .filter(|a| !a.energies.is_empty())
+            .unwrap_or_else(|| openmc_isotropic_angle(2, ENDF_ISOTROPIC_TOP_MEV));
 
         // 6b. Discrete-level inelastic angular distributions, MF=4/MT=51…90 —
         //     the same parser, because MF=4 has one record structure whatever
-        //     the reaction. Levels the evaluation leaves out, or that parse to
-        //     an all-isotropic distribution, are dropped here rather than
-        //     stored: `sample_inelastic_mu_cm` returning `None` and an
-        //     all-isotropic table give the same physics, and not storing them
-        //     keeps the lookup small. Ascending in MT, which
+        //     the reaction. A level with no MF=4, or an isotropic one, gets the
+        //     two-point uniform table ACER and OpenMC give it (`LAND = 0`), so
+        //     it spends the same draws (gh:#2150). Ascending in MT, which
         //     `sample_inelastic_mu_cm`'s binary search relies on.
         let mut inelastic_angular: Vec<(u32, ElasticAngular)> = Vec::new();
         for mt in 51..=90u32 {
-            let Some(sec) = tape.section(mat, 4, mt as i32) else {
-                continue;
+            let parsed = match tape.section(mat, 4, mt as i32) {
+                Some(sec) => Some(njoy_outram_park_fork::acer::angular::parse_mf4_angular(sec)?),
+                None => None,
             };
-            let ang = njoy_outram_park_fork::acer::angular::parse_mf4_angular(sec)?;
-            if !ang.is_all_isotropic() {
-                inelastic_angular.push((mt, ang));
+            match parsed.filter(|a| !a.energies.is_empty()) {
+                Some(ang) => inelastic_angular.push((mt, ang)),
+                None if inel.iter().any(|l| !l.continuum && l.mt.number() == mt as i32) => {
+                    inelastic_angular.push((mt, openmc_isotropic_angle(2, ENDF_ISOTROPIC_TOP_MEV)))
+                }
+                None => {}
             }
         }
 
@@ -5838,6 +5842,51 @@ fn langevin_inverse(mu_bar: f64) -> f64 {
     }
 }
 
+/// Top of the two-point isotropic table on the ENDF route \[MeV\]. Only the
+/// neighbour pick reads it, and both neighbours are the same law.
+const ENDF_ISOTROPIC_TOP_MEV: f64 = 20.0;
+
+/// The table OpenMC builds for a reaction that ACE flags isotropic
+/// (`LAND = 0`): uniform in the cosine at two incident energies, `0` and the
+/// top of the grid (`openmc/data/reaction.py`, `Reaction.from_ace`).
+///
+/// **It is not the same as no table.** `AngleDistribution::sample` draws once
+/// to pick a neighbouring energy and once for the cosine, where a missing
+/// table draws once. Treating the two alike shifted the random stream at every
+/// such collision (found 2026-12-22 on Cr-50 MT=51, LEU-COMP-THERM-008).
+fn openmc_isotropic_angle(lct: i32, top_mev: f64) -> ElasticAngular {
+    let at = |e_mev: f64| njoy_outram_park_fork::acer::angular::EnergyAngular {
+        e_mev,
+        cosines: Vec::new(),
+        pdf: Vec::new(),
+        cdf: Vec::new(),
+        histogram: false,
+    };
+    ElasticAngular { energies: vec![at(0.0), at(top_mev)], lct }
+}
+
+/// Reaction `i`'s AND cosine as OpenMC reads it: the stored table, the
+/// two-point isotropic one for `LAND = 0`, or `None` when there is no AND block
+/// or the cosine is inside the energy law (`LAND < 0`).
+fn openmc_ace_angle(
+    table: &njoy_outram_park_fork::acer::read::RawAceTable,
+    i: usize,
+    lct: i32,
+    top_mev: f64,
+) -> Result<Option<ElasticAngular>, NjoyError> {
+    if let Some(angle) = njoy_outram_park_fork::acer::ce_laws::decode_angular(table, i, lct)? {
+        return Ok(Some(angle));
+    }
+    let land = table.jxs[njoy_outram_park_fork::acer::jxs::LAND];
+    if land <= 0 {
+        return Ok(None);
+    }
+    match table.xss.get((land - 1) as usize + i) {
+        Some(&loc) if loc as i64 == 0 => Ok(Some(openmc_isotropic_angle(lct, top_mev))),
+        _ => Ok(None),
+    }
+}
+
 /// Extract the inelastic scattering channels (MT=51…91) from a reconstructed
 /// evaluation, for energy-loss scattering in transport.
 ///
@@ -6145,7 +6194,7 @@ fn ace_other_law(
     ctx: &AceLawContext,
 ) -> Result<OtherLaw, NjoyError> {
     use njoy_outram_park_fork::acer::ce_laws::{
-        ace_phase_space_chi, decode_angular, to_chi_and_angular, AceEnergyLaw,
+        ace_phase_space_chi, to_chi_and_angular, AceEnergyLaw,
     };
     let lct = if ty < 0 { 2 } else { 1 };
     let cm_frame = ty < 0;
@@ -6173,13 +6222,13 @@ fn ace_other_law(
             }
         }
         AceEnergyLaw::TwoBodyLevel { .. } => {
-            OtherLaw::TwoBody(decode_angular(table, i + 1, lct)?.unwrap_or_default())
+            OtherLaw::TwoBody(openmc_ace_angle(table, i + 1, lct, ctx.e_hi / 1.0e6)?.unwrap_or_default())
         }
         AceEnergyLaw::DiscretePhoton { .. } => OtherLaw::StandIn,
         other => match other.as_fission_spectrum() {
             Some(energy) => OtherLaw::Uncorrelated(UncorrelatedEmission {
                 energy,
-                angular: decode_angular(table, i + 1, lct)?.unwrap_or_default(),
+                angular: openmc_ace_angle(table, i + 1, lct, ctx.e_hi / 1.0e6)?.unwrap_or_default(),
                 lct,
                 yield_n: 1,
             }),

@@ -1267,3 +1267,36 @@ fn godiva_14mev_banks_match_openmc_batch_by_batch() {
         assert!(m.ids_match && m.ours > 0 && m.ours == m.theirs && m.identical == m.theirs, "batch {b}: {m:?}");
     }
 }
+
+/// **An isotropic reaction spends the draws OpenMC spends** (gh:#2150).
+///
+/// # Methodology
+/// Cr-50 from ENDF/B-VIII.0 through RECONR, BROADR, PURR and ACER, whose
+/// MT=51 has `LAND = 0`. One level scatter at 1.548949814324517 MeV must
+/// advance the seed by three draws: the neighbouring-energy pick and the cosine
+/// of OpenMC's two-point table, then the azimuth.
+///
+/// # Results (2026-12-22)
+/// Three draws. Before the fix it was two, which parted the LCT-008 free run
+/// (5000 particles) from OpenMC in batch 3.
+#[test]
+fn an_isotropic_ace_reaction_draws_as_openmc_does() {
+    let dir = std::env::temp_dir().join(format!("bank_parity_cr50_{}", std::process::id()));
+    if let Err(e) = std::fs::create_dir_all(&dir) {
+        panic!("{}: {e}", dir.display());
+    }
+    let tape = "n-024_Cr_050-ENDF8.0.endf";
+    if !PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../reference-data/endf").join(tape).exists() {
+        eprintln!("skipped: {tape} is absent");
+        return;
+    }
+    let cr50 = lct008_nuclide("Cr50", tape, &dir);
+    let u = outram_mc_libs::geometry::position::Direction { u: 0.0, v: 0.0, w: 1.0 };
+    let mut seed = 12345u64;
+    let mut expected = seed;
+    for _ in 0..3 {
+        outram_mc_libs::prelude::prn(&mut expected);
+    }
+    cr50.sample_level_inelastic_scatter(51, -783.0e3, 1_548_949.814_324_517, u, &mut seed);
+    assert_eq!(seed, expected);
+}
