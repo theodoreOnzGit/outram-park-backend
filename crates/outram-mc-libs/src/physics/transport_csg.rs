@@ -2655,6 +2655,9 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
         // This allows the break 'history; seen later to 
         // break out from the correct loop rather than something unspecified 
         // this is ok
+        // The cell at each level of the last located path, for the neighbor
+        // lists (gh:#2150). One buffer, reused.
+        let mut left: Vec<usize> = Vec::new();
         'history: loop {
             events += 1;
             if events > max_events {
@@ -2690,7 +2693,12 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
             let located = match if on_surface == SurfaceToken::NONE {
                 geom.locate(r, u, on_surface)
             } else {
-                match geom.locate_at_level(r, u, on_surface, on_level) {
+                // Neighbor list of the cell just left (gh:#2150).
+                let near = match left.get(on_level) {
+                    Some(&cell) => geom.locate_after_crossing(r, u, on_surface, on_level, cell),
+                    None => geom.locate_at_level(r, u, on_surface, on_level),
+                };
+                match near {
                     Some(p) => Some(p),
                     None => geom.locate(r, u, on_surface),
                 }
@@ -2722,6 +2730,8 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                 record_track_state(&mut tracks, observe, r, u, e, time_s, w, TrackEvent::Lost, usize::MAX, None);
                 break 'history;
             };
+            left.clear();
+            left.extend(path.levels.iter().map(|c| c.cell));
             let leaf = *path.leaf();
             let cell_idx = leaf.cell;
             // One walk of the coordinate stack per located path, not per

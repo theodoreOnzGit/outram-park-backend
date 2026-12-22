@@ -160,14 +160,20 @@ const ACE_FNV: &str = "0xd2477939bbaba20a";
 /// `...371`, std `0.048602712645339254` -> `0.04860271264533811`
 /// (3e-15 relative, inside the 1e-9 direct bound); the mean, the other
 /// cycles and the entropies did not move.
-const GODIVA_K_MEAN: &str = "1.0318179437380357";
-const GODIVA_K_STD: &str = "0.04860271264533811";
+/// **RE-PINNED 2026-12-22 (gh:#2150):** the unresolved range's competing
+/// inelastic term reads the MT=4 table and interpolates as OpenMC does, a
+/// round-off change. mean `...357` -> `...346`, std `0.04860271264533811` ->
+/// `...4039`, cycle 1 `0.9732183316233098` -> `...254`, cycle 2 `...243` ->
+/// `...231`, cycle 3 `...458` -> `...447`, cycle 4 `...371` -> `...364`; worst
+/// relative change 5e-14, inside the 1e-9 direct bound. Entropies unmoved.
+const GODIVA_K_MEAN: &str = "1.0318179437380346";
+const GODIVA_K_STD: &str = "0.04860271264534039";
 const GODIVA_K_BY_CYCLE: [&str; 5] = [
     "0.9087722192016837",
-    "0.9732183316233098",
-    "0.9359301214903243",
-    "1.0659482677861458",
-    "1.0935754419376371",
+    "0.9732183316233254",
+    "0.9359301214903231",
+    "1.0659482677861447",
+    "1.0935754419376364",
 ];
 /// Shannon entropy \[bits\] of the source each cycle left. Cycles 3 and 4
 /// print the same value.

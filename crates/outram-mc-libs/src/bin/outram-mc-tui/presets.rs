@@ -500,6 +500,7 @@ fn build_lwr_cell() -> Result<BuiltCase, String> {
         T,
     );
     let gap = Cell {
+        neighbors: Default::default(),
         id: 2,
         region: vec![
             RegionToken::HalfSpace {

@@ -39,7 +39,7 @@ this crate with its previous-generation collision k.
 `openmc_inputs/petir_libm_shim.rs` (test-only, `LD_PRELOAD`) answers OpenMC's
 `cos` / `sin` / `exp` / `log` / `pow` with PETIR. References:
 `openmc_*_petir_libm.txt`. This crate now runs from the committed ACE files
-through `Nuclide::from_ace`, so the test asserts by default (it
+through `Nuclide::from_ace`, each batch starting from OpenMC's source sites, so the test asserts by default (it
 skips only when `reference-data/ace` is not fetched).
 
 | quantity | bit-identical |
@@ -47,7 +47,7 @@ skips only when `reference-data/ace` is not fetched).
 | source, fission banks of batches 1-3, combed sources | every site |
 | `k_generation`, 10 batches, and the combined k | all |
 | batch-1 collision / absorption / track-length k | all |
-| batch-1 tally sum and sum_sq | 12 of 16 (flux of two bins: 1-3e-16, not located) |
+| batch-1 tally sum and sum_sq | all 16 (normalised as OpenMC does, `v * (1.0 / 200)`) |
 
 Against OpenMC as built (glibc) the worst relative difference is at round-off
 (1.1e-15 in batch 1, 3.0e-13 by batch 3).

@@ -234,7 +234,7 @@ impl Geometry {
         u: Direction,
         on_surface: SurfaceToken,
     ) -> Option<GeometryPath> {
-        self.locate_impl(r, u, on_surface, None)
+        self.locate_impl(r, u, on_surface, None, None)
     }
 
     /// [`Self::locate`] with `on_surface` applied only at coordinate level
@@ -252,7 +252,22 @@ impl Geometry {
         on_surface: SurfaceToken,
         token_level: usize,
     ) -> Option<GeometryPath> {
-        self.locate_impl(r, u, on_surface, Some(token_level))
+        self.locate_impl(r, u, on_surface, Some(token_level), None)
+    }
+
+    /// [`Self::locate_at_level`] after a surface crossing out of cell `left`
+    /// (the cell at `token_level` before the flight), searching that cell's
+    /// neighbor list first: `neighbor_list_find_cell`, `src/geometry.cpp` (gh:#2150).
+    /// On a miss the whole universe is searched and the cell found is recorded.
+    pub fn locate_after_crossing(
+        &self,
+        r: Position,
+        u: Direction,
+        on_surface: SurfaceToken,
+        token_level: usize,
+        left: usize,
+    ) -> Option<GeometryPath> {
+        self.locate_impl(r, u, on_surface, Some(token_level), Some(left))
     }
 
     fn locate_impl(
@@ -261,6 +276,7 @@ impl Geometry {
         u: Direction,
         on_surface: SurfaceToken,
         token_level: Option<usize>,
+        from: Option<usize>,
     ) -> Option<GeometryPath> {
         let mut levels: Vec<Coord> = Vec::new();
         let mut level = Coord {
@@ -281,16 +297,31 @@ impl Geometry {
         let mut tracking = TrackingMethod::Surface;
         let mut tracking_level = 0_usize;
         loop {
-            let i_cell = self.universes[level.universe].find_cell(
-                level.r,
-                level.u,
-                &self.surfaces,
-                &self.cells,
-                match token_level {
-                    Some(l) if l != levels.len() => SurfaceToken::NONE,
-                    _ => on_surface,
-                },
-            )?;
+            let token = match token_level {
+                Some(l) if l != levels.len() => SurfaceToken::NONE,
+                _ => on_surface,
+            };
+            // The cell left behind at the crossing's level, if the particle
+            // is still in its universe.
+            let universe = &self.universes[level.universe];
+            let left = from
+                .filter(|i| token_level == Some(levels.len()) && universe.cell_indices.contains(i));
+            let near = left.and_then(|i| {
+                self.cells[i].neighbors.iter().find(|&n| {
+                    universe.cell_indices.contains(&n)
+                        && self.cells[n].contains(level.r, level.u, &self.surfaces, token)
+                })
+            });
+            let i_cell = match near {
+                Some(n) => n,
+                None => {
+                    let n = universe.find_cell(level.r, level.u, &self.surfaces, &self.cells, token)?;
+                    if let Some(i) = left {
+                        self.cells[i].neighbors.push(n);
+                    }
+                    n
+                }
+            };
             level.cell = i_cell;
             let cell = &self.cells[i_cell];
             if let Some(declared) = cell.tracking {
@@ -690,5 +721,84 @@ mod tests {
         assert_eq!(p.material, Some(7), "the inside pin cell");
         assert_eq!(p.token_at(0), SurfaceToken::NONE);
         assert_eq!(p.token_at(1), token);
+    }
+}
+
+#[cfg(test)]
+mod openmc_search_tests {
+    //! OpenMC's two cell-search shortcuts give what the long way gives
+    //! (gh:#2150): `contains_simple` against the RPN stack evaluator, and the
+    //! neighbor lists against the exhaustive search. Result 2026-12-22: every
+    //! one of 20 000 points agrees in both.
+    use super::*;
+    use crate::csg::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
+    use crate::csg::position::{Direction, Position};
+    use crate::csg::surface::{BoundaryType, SurfaceKind, XPlane, ZCylinder};
+    use crate::csg::universe::Universe;
+
+    fn half(surface_idx: usize, sense: HalfSpaceSense) -> RegionToken {
+        RegionToken::HalfSpace { surface_idx, sense }
+    }
+
+    /// A pin and three slabs of moderator around it, four cells.
+    fn model() -> Geometry {
+        use HalfSpaceSense::{Inside, Outside};
+        let bc = BoundaryType::Transmissive;
+        let surfaces = vec![
+            SurfaceKind::ZCylinder(ZCylinder { x0: 0.0, y0: 0.0, r: 1.0, bc }),
+            SurfaceKind::XPlane(XPlane { x0: -1.5, bc }),
+            SurfaceKind::XPlane(XPlane { x0: 1.5, bc }),
+        ];
+        let and = RegionToken::Intersection;
+        let cells = vec![
+            Cell::material(1, vec![half(0, Inside)], 0, None),
+            Cell::material(2, vec![half(1, Inside)], 1, None),
+            Cell::material(3, vec![half(2, Outside)], 1, None),
+            Cell::material(4, vec![half(0, Outside), half(1, Outside), and, half(2, Inside), and], 1, None),
+        ];
+        Geometry {
+            surfaces,
+            cells,
+            universes: vec![Universe { id: 0, cell_indices: vec![0, 1, 2, 3] }],
+            lattices: Vec::new(),
+            root_universe: 0,
+        }
+    }
+
+    #[test]
+    fn neighbor_lists_and_simple_regions_change_no_answer() {
+        let g = model();
+        // A complement of a complement forces the stack evaluator.
+        let long: Vec<Cell> = g
+            .cells
+            .iter()
+            .map(|c| {
+                let mut c = c.clone();
+                c.region.push(RegionToken::Complement);
+                c.region.push(RegionToken::Complement);
+                c
+            })
+            .collect();
+        let mut seed = 1_u64;
+        let mut next = move || {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+            (seed >> 11) as f64 / (1_u64 << 53) as f64
+        };
+        for _ in 0..20_000 {
+            let r = Position::new(6.0 * next() - 3.0, 4.0 * next() - 2.0, 0.0);
+            let phi = 6.283185307179586 * next();
+            let u = Direction::new(petir::real::Real::cos(phi), petir::real::Real::sin(phi), 0.0);
+            for (short, long) in g.cells.iter().zip(&long) {
+                assert_eq!(
+                    short.contains(r, u, &g.surfaces, SurfaceToken::NONE),
+                    long.contains(r, u, &g.surfaces, SurfaceToken::NONE)
+                );
+            }
+            let left = (next() * 4.0) as usize;
+            let near = g.locate_after_crossing(r, u, SurfaceToken::NONE, 0, left);
+            let full = g.locate_at_level(r, u, SurfaceToken::NONE, 0);
+            assert_eq!(near.map(|p| p.leaf().cell), full.map(|p| p.leaf().cell));
+        }
+        assert!(g.cells.iter().all(|c| c.neighbors.iter().count() > 0), "the lists were filled");
     }
 }

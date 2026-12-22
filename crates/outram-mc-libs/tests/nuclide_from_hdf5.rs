@@ -110,6 +110,10 @@ fn nuclide_data_from_ace(
         ReactionData::elastic(ace.elastic.clone(), angle_of(raw, 0, 2, lo, hi), lo, hi).unwrap(),
     );
     let sampled = ace.channel_mts();
+    let has_levels = |lump: i32| {
+        let lo = 600 + 50 * (lump - 103);
+        ace.reactions.iter().any(|r| (lo..lo + 50).contains(&r.mt))
+    };
     for (i, rx) in ace.reactions.iter().enumerate() {
         let mut products = vec![];
         if (51..=90).contains(&rx.mt) {
@@ -143,8 +147,14 @@ fn nuclide_data_from_ace(
             center_of_mass: rx.ty < 0,
             xs: rx.xs.clone(),
             threshold_idx: rx.threshold_index as i64,
-            // Redundant = not a member of the non-double-counting set that reconstructs the total (`channel_mts`).
-            redundant: !sampled.contains(&rx.mt),
+            // OpenMC's rule: a lump MT=103..107 is redundant when its levels
+            // are present, and the levels are not (its absorption is summed
+            // from them). Otherwise, not a member of `channel_mts`.
+            redundant: match rx.mt {
+                103..=107 => has_levels(rx.mt),
+                600..=849 => false,
+                mt => !sampled.contains(&mt),
+            },
             products,
         });
     }

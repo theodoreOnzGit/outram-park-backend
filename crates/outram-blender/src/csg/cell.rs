@@ -43,6 +43,7 @@
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
+use core::sync::atomic::{AtomicUsize, Ordering};
 use super::position::{Direction, Position};
 use super::surface::{SurfaceKind, FP_COINCIDENT};
 
@@ -235,6 +236,56 @@ pub struct Cell {
     ///
     /// NEW WORK, no OpenMC counterpart.
     pub tracking: Option<TrackingMethod>,
+    /// Cells found on the far side of this one's surfaces so far: OpenMC's
+    /// `Cell::neighbors_`. Filled during transport; start it empty
+    /// (`Default::default()`).
+    pub neighbors: NeighborList,
+}
+
+/// Capacity of a [`NeighborList`]. A cell with more neighbors than this finds
+/// the rest by the exhaustive search, with the same result.
+const NEIGHBOR_SLOTS: usize = 16;
+
+/// **OpenMC's `NeighborList`** (`include/openmc/neighbor_list.h`): the cells a
+/// particle leaving a cell has turned up in, searched before the whole
+/// universe (`neighbor_list_find_cell`, `src/geometry.cpp`). Shared by every
+/// history and thread. Lock-free: each slot is written once, holding the cell
+/// index plus one (0 is empty).
+#[derive(Default)]
+pub struct NeighborList([AtomicUsize; NEIGHBOR_SLOTS]);
+
+impl NeighborList {
+    /// The recorded cell indices, in the order they were added.
+    pub fn iter(&self) -> impl Iterator<Item = usize> + '_ {
+        self.0
+            .iter()
+            .map_while(|slot| slot.load(Ordering::Relaxed).checked_sub(1))
+    }
+
+    /// Record `cell`, once. Dropped when the list is full.
+    pub fn push(&self, cell: usize) {
+        for slot in &self.0 {
+            match slot.compare_exchange(0, cell + 1, Ordering::Relaxed, Ordering::Relaxed) {
+                Ok(_) => return,
+                Err(held) if held == cell + 1 => return,
+                Err(_) => {}
+            }
+        }
+    }
+}
+
+impl Clone for NeighborList {
+    fn clone(&self) -> Self {
+        let out = Self::default();
+        self.iter().for_each(|c| out.push(c));
+        out
+    }
+}
+
+impl core::fmt::Debug for NeighborList {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_list().entries(self.iter()).finish()
+    }
 }
 
 impl Cell {
@@ -252,6 +303,7 @@ impl Cell {
             temperature: temperature.into(),
             translation: Position::ZERO,
             tracking: None,
+            neighbors: Default::default(),
         }
     }
 
@@ -264,6 +316,7 @@ impl Cell {
             temperature: None,
             translation,
             tracking: None,
+            neighbors: Default::default(),
         }
     }
 
@@ -348,6 +401,9 @@ impl Cell {
         if self.region.is_empty() {
             return true;
         }
+        if self.is_simple() {
+            return self.contains_simple(r, u, surfaces, on_surface);
+        }
         let mut stack: Vec<bool> = Vec::with_capacity(self.region.len());
         for tok in &self.region {
             match tok {
@@ -397,6 +453,48 @@ impl Cell {
         // **CORRECTED 2026-11-14**: a region of bare half-spaces was judged by
         // its final half-space alone.
         !stack.is_empty() && stack.iter().all(|&b| b)
+    }
+
+    /// `Region::contains_simple` (`src/cell.cpp:1046`), OpenMC's fast path for a
+    /// pure intersection: stop at the first half-space that fails, with no
+    /// stack (gh:#2150). The answer is the stack evaluator's, including `false`
+    /// for a token stream with too few operands for its `Intersection`s.
+    #[inline]
+    fn contains_simple(
+        &self,
+        r: Position,
+        u: Direction,
+        surfaces: &[SurfaceKind],
+        on_surface: SurfaceToken,
+    ) -> bool {
+        let mut operands = 0_usize;
+        for tok in &self.region {
+            let RegionToken::HalfSpace { surface_idx, sense } = tok else {
+                if operands < 2 {
+                    return false;
+                }
+                operands -= 1;
+                continue;
+            };
+            let inside = match on_surface {
+                SurfaceToken::On {
+                    surface_idx: i,
+                    sense: on_sense,
+                } if i == *surface_idx => on_sense == *sense,
+                _ => {
+                    let positive = surfaces[*surface_idx].sense(r, u);
+                    match sense {
+                        HalfSpaceSense::Outside => positive,
+                        HalfSpaceSense::Inside => !positive,
+                    }
+                }
+            };
+            if !inside {
+                return false;
+            }
+            operands += 1;
+        }
+        operands > 0
     }
 
     /// Whether the region has no union or complement, i.e. it is a pure

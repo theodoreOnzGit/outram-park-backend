@@ -170,6 +170,7 @@ mod tests {
             });
         }
         Cell {
+            neighbors: Default::default(),
             id,
             region,
             fill: CellFill::Void,

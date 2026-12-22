@@ -1418,6 +1418,7 @@ pub fn to_csg_geometry(mesh: &Mesh) -> Result<crate::csg::geometry::Geometry, Ex
 
     // One geometry-only cell; the caller reassigns the fill/material/temperature.
     let cell = Cell {
+        neighbors: Default::default(),
         id: 1,
         region,
         fill: CellFill::Void,

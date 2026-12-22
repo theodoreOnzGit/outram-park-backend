@@ -14,6 +14,10 @@
 //! `OPENMC_BANK_PARITY_LIB=<that directory>` reads the `.h5` here instead;
 //! the assertions are the same.
 //!
+//! **Each batch starts from OpenMC's source sites**
+//! (`replace_source_site`, maintainer direction 2026-12-22): a mismatch then
+//! belongs to the batch where it shows.
+//!
 //! **Two references**, written by `openmc_inputs/dump_*.py`:
 //!
 //! - `*_petir_libm.txt`: OpenMC with its `cos`, `sin`, `exp`, `log`, `pow`
@@ -35,8 +39,7 @@
 //! Against PETIR-libm OpenMC: every site of the source, the three fission
 //! banks and both combed sources is bit-identical (200, 178, 200, 255, 200,
 //! 189); `k_generation` is bit-identical for all 10 batches; the three batch-1
-//! k estimators are bit-identical; 12 of 16 tally sums are, the flux of two
-//! bins differing by 1-3e-16 (not yet located). Against glibc OpenMC the
+//! k estimators and all 16 batch-1 tally sums are bit-identical. Against glibc OpenMC the
 //! worst relative difference is at round-off (1.1e-15 in the batch-1 banks,
 //! 3.0e-13 by batch 3).
 //!
@@ -304,6 +307,13 @@ fn godiva_banks_match_openmc_through_batch_1() {
     };
     check("(2) source before batch 1", &it.source_sites(), "source", 0, false);
     for b in 1..=3 {
+        // Each batch starts from OpenMC's sites, so no difference carries
+        // from one batch into the next (AGENTS.md, gh:#2150).
+        if b > 1 {
+            for (i, s) in pick(&petir, "next", b - 1).iter().enumerate() {
+                assert!(it.replace_source_site(i, s.r, s.u, s.e), "batch {b}: site {i} past the source");
+            }
+        }
         match it.step(&geom, &materials, &nuclides) {
             Some(r) => println!("batch {b}: k_gen {:.17e}, bank {}", r.k, r.bank_size),
             None => panic!("batch {b} did not run"),
@@ -366,9 +376,9 @@ fn pair(ours: f64, theirs: f64) -> (bool, f64) {
 ///
 /// # Results (2026-12-22, OpenMC 0.16.0 `617d35a`, x86_64 Linux, one thread)
 ///
-/// All three estimators, `k_generation` and all 200 state-point source sites
-/// bit-identical; 12 of 16 tally sum / sum_sq values identical, the flux of
-/// bins 0 and 2 off by 1-3e-16 relative (cause not located).
+/// All three estimators, `k_generation`, all 200 state-point source sites and
+/// all 16 tally sum / sum_sq values bit-identical. ~~12 of 16~~ (the test
+/// divided by 200 where OpenMC multiplies by `1.0 / 200`).
 #[test]
 fn godiva_batch1_estimators_tallies_statepoint_match_openmc() {
     let Some(nuclides) = nuclides_or_skip() else {
@@ -405,7 +415,11 @@ fn godiva_batch1_estimators_tallies_statepoint_match_openmc() {
         None => panic!("k estimators were asked for"),
     };
     let ours_k = [k.collision / tw, k.absorption / tw, k.tracklength / tw];
-    let batch: Vec<f64> = extra.batch(t).iter().map(|v| v / tw).collect();
+    // OpenMC multiplies by `norm = 1.0 / (particles * gen_per_batch)`
+    // (`Tally::accumulate`, `src/tallies/tally.cpp`); `v / tw` rounds 1 ulp
+    // differently for some `v`.
+    let norm = 1.0 / tw;
+    let batch: Vec<f64> = extra.batch(t).iter().map(|v| v * norm).collect();
     // (13) our state point after batch 1.
     let sp = StatePoint {
         generations_done: 1,
@@ -481,8 +495,7 @@ fn godiva_batch1_estimators_tallies_statepoint_match_openmc() {
     assert_eq!(k_ident, 3, "{k_match:?}");
     assert!(kg.0, "k_generation {kg:?}");
     assert_eq!(src_identical, sp_src.len());
-    // Pinned 2026-12-22: the two flux bins' 1-3e-16 is not located.
-    assert!(t_ident >= 12 && t_worst <= 3.1e-16, "{tally_match:?}");
+    assert_eq!(t_ident, 16, "{tally_match:?}");
 }
 
 /// **Every batch's `k` and OpenMC's combined estimate over 10 batches**

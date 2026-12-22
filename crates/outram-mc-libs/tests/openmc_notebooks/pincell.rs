@@ -671,6 +671,7 @@ fn uo2_pincell_geometry() -> Geometry {
     );
     // Void gap: outside fuel_or ∩ inside gap_or.
     let gap = Cell {
+        neighbors: Default::default(),
         id: 2,
         region: vec![
             RegionToken::HalfSpace {

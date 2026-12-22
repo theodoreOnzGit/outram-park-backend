@@ -1428,6 +1428,33 @@ generics, enums and plain `match` arms. Using std and dependency macros
 (`vec!`, `format!`, derives) is fine. Full rule: root `CLAUDE.md`, "Avoid
 writing macros".
 
+## Comparing with OpenMC: restart every batch from OpenMC's sites (HARD RULE)
+
+**Maintainer direction, 2026-12-22.** A batch-by-batch comparison starts each
+batch from the same point: **batch `n+1` is run from OpenMC's source sites**,
+not from ours (`CsgPowerIteration::replace_source_site`). No difference then
+carries from one batch into the next, so a mismatch belongs to the batch where
+it shows, and round-off cannot be confused with a real difference that has
+propagated.
+
+Within each batch, check in this order:
+
+1. **The flight path is the same**: every flight's position, direction, energy,
+   cross section and distances.
+2. **Absorption sites, leakage sites and the reaction chosen are the same.**
+3. **The fission bank updates and the birth sites are the same.**
+4. **The end states are the same.**
+5. **The tallies are the same**, within that batch.
+
+The first item that differs is where to look. Bit equality is the target. A
+residual is called round-off only once its origin is located, under the root
+`CLAUDE.md` bounds; with the starting point fixed, "it was propagated" is not
+an explanation across batches.
+
+OpenMC is run with PETIR answering its maths calls
+(`verification_and_validation/openmc_bank_parity/openmc_inputs/petir_libm_shim.rs`),
+so the maths library is not a source of differences.
+
 ## The port is the oracle: speed work goes beside it, never into it (HARD RULE, 2026-11-05)
 
 Maintainer direction (gh:#1296): "we want not to modify any NJOY code, but
