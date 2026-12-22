@@ -855,6 +855,12 @@ impl KvimEditorState {
         }
     }
 
+    /// Whether the editable text area holds the keyboard. A host that takes
+    /// keys for itself must ask, or it steals them from other widgets.
+    pub fn has_focus(&self, ctx: &egui::Context) -> bool {
+        self.text_area_id.is_some_and(|id| ctx.memory(|m| m.has_focus(id)))
+    }
+
     /// The current mode's label — "NORMAL", "INSERT", "VISUAL", … — as shown
     /// in the editor's own status line. The one reading of the engine's mode
     /// a caller outside this module gets, so nothing else has to reach into

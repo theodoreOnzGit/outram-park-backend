@@ -133,14 +133,15 @@ impl CodegenBuffer {
         self.step(HistoryKey::Redo, editor);
     }
 
-    /// Draw the editor. In Normal mode `u` / `Ctrl-R` are taken out of the
-    /// input before the engine sees them and run on the shared history.
+    /// Draw the editor. In Normal mode, **and only while it has the
+    /// keyboard**, `u` / `Ctrl-R` are taken out of the input before the
+    /// engine sees them and run on the shared history.
     pub fn ui(&mut self, ui: &mut egui::Ui, editor: &mut KvimEditorState, completion: Option<CompletionSource<'_>>) -> Option<EditorSignal> {
         // A graphical edit may have changed this file since the last frame.
         if editor.mode_label() != "INSERT" && editor.text() != self.session.text(&self.path).unwrap_or("") {
             self.load(editor);
         }
-        if editor.mode_label() == "NORMAL" {
+        if editor.mode_label() == "NORMAL" && editor.has_focus(ui.ctx()) {
             let keys: Vec<HistoryKey> = ui.input_mut(|i| {
                 let mut found = Vec::new();
                 i.events.retain(|e| match history_key(e) {
@@ -235,6 +236,35 @@ mod tests {
         drive(&ctx, &mut buf, &mut editor, vec![vec![key(egui::Key::R, egui::Modifiers::CTRL)], vec![key(egui::Key::R, egui::Modifiers::CTRL)]]);
         assert_eq!(editor.text(), "Xfn a() { b() }\n", "Ctrl-R redoes both");
         assert!(buf.may_switch_tab().is_err(), "unsaved changes block a tab switch");
+    }
+
+    /// `u` belongs to whatever has the keyboard: with Kvim in Normal mode
+    /// but not focused, a search box beside it still receives the letter.
+    #[test]
+    fn u_reaches_a_text_box_when_kvim_is_not_focused() {
+        let mut editor = KvimEditorState::default();
+        let session = CodegenSession::open(&[("src/a.rs".to_string(), "fn a() {}\n".to_string())]);
+        let mut buf = CodegenBuffer::open(session, "src/a.rs", &mut editor);
+        let ctx = egui::Context::default();
+        let mut typed = String::new();
+        let search = egui::Id::new("search");
+        for (n, events) in [Vec::new(), vec![egui::Event::Text("u".into())], vec![egui::Event::Text("o".into())]].into_iter().enumerate() {
+            let input = egui::RawInput {
+                time: Some(n as f64 * 0.1),
+                screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, 600.0))),
+                events,
+                ..Default::default()
+            };
+            let _ = ctx.run_ui(input, |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| {
+                    // Kvim first, as the codegen tab draws its panels.
+                    let _ = buf.ui(ui, &mut editor, None);
+                    ui.add(egui::TextEdit::singleline(&mut typed).id(search)).request_focus();
+                });
+            });
+        }
+        assert_eq!(typed, "uo");
+        assert_eq!(editor.text(), "fn a() {}\n");
     }
 
     #[test]
