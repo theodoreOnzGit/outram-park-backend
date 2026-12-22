@@ -2,8 +2,9 @@
 //! read-only: the canvas draws this, and edits go through the session.
 //!
 //! CHANGED 2026-12-22: the canvas now draws [`super::canvas_flow`], which has
-//! the data wires; this statement-per-block view is what
-//! [`super::canvas_edit`] indexes blocks by.
+//! the data wires and control-flow containers, and [`super::canvas_edit`]
+//! plans its edits from that. This statement-per-block view has no user in
+//! the app; `canvas_flow` still takes its classification of expressions.
 //!
 //! A function becomes typed input ports (its parameters), an output port
 //! (its return type) and one block per statement, each classified by

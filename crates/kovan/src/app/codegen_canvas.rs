@@ -4,14 +4,17 @@
 //! The model and its layout are `kovan_codegen::project::canvas_flow` (pure,
 //! tested there); this module only draws them, with BUGIS's ink and type
 //! scale. Unsupported constructs are greyed with their reason on hover, never
-//! hidden (ADR 02). Drag the background or scroll to pan; Ctrl + scroll or
+//! hidden (ADR 02). `if`, `match` and loops are containers with a region per
+//! arm. A wire is plain for immutable access, red and dashed for mutable
+//! access, and dotted with "wrong type" when a signature no longer fits; the
+//! dashes and words carry the meaning without colour. Drag the background or scroll to pan; Ctrl + scroll or
 //! pinch to zoom. The layout follows Xcos's left-to-right diagrams (idea
 //! only; no Scilab code is used).
 
 use bugis::egui::{self, Align2, Color32, FontId, Pos2, Rect, Stroke, Vec2};
 use bugis::style::type_scale;
 use bugis::Ink;
-use kovan_codegen::project::canvas_flow::{Flow, NodeKind};
+use kovan_codegen::project::canvas_flow::{Edge, Flow, NodeKind, ARM_HEAD, HEAD_H, PAD};
 use kovan_codegen::project::drag_drop::Support;
 
 pub const MIN_ZOOM: f32 = 0.25;
@@ -80,7 +83,7 @@ pub struct CanvasDrawn {
 /// Draw `flow` filling `ui`, with `selected` outlined.
 pub fn canvas_ui(ui: &mut egui::Ui, flow: &Flow, camera: &mut Camera, selected: Option<usize>, failing: &[usize]) -> CanvasDrawn {
     let ink = Ink::of_ui(ui);
-    let wire_colour = ink.ok;
+    let wire_colour = ink.text;
     let chosen = ui.visuals().selection.bg_fill;
     let mut drawn = CanvasDrawn::default();
     let (area, background) = ui.allocate_exact_size(ui.available_size(), egui::Sense::click_and_drag());
@@ -114,32 +117,20 @@ pub fn canvas_ui(ui: &mut egui::Ui, flow: &Flow, camera: &mut Camera, selected: 
         x += step;
     }
 
-    for edge in &flow.edges {
-        let points: Vec<Pos2> = flow.route(edge).iter().map(|p| at(p.0, p.1)).collect();
-        let lit = selected == Some(edge.from) || selected == Some(edge.to);
-        let colour = if edge.control { ui.visuals().warn_fg_color } else { wire_colour };
-        let width = if lit { 3.0 } else { 1.5 };
-        for pair in points.windows(2) {
-            painter.line_segment([pair[0], pair[1]], Stroke::new(width, colour));
-        }
-        if edge.control {
-            if let Some(p) = points.first() {
-                painter.text(*p + egui::vec2(6.0, 4.0), Align2::LEFT_TOP, &edge.label, FontId::monospace(type_scale::METADATA * z), colour);
-            }
-        }
-        drawn.wires += 1;
-    }
-
     for (i, node) in flow.nodes.iter().enumerate() {
         let r = Rect::from_min_size(at(node.x, node.y), egui::vec2(node.w, node.h) * z);
         let greyed = matches!(node.support, Support::Unsupported { .. });
-        let port = node.kind != NodeKind::Block;
-        let fill = if greyed { ink.bg } else { ink.card };
+        let port = matches!(node.kind, NodeKind::Param | NodeKind::Result);
+        let holder = node.kind == NodeKind::Container;
+        let warned = !node.warnings.is_empty();
+        let fill = if greyed || holder { ink.bg } else { ink.card };
         let text = if greyed { ink.muted } else { ink.text };
         let border = if failing.contains(&i) {
             Stroke::new(3.0, ink.error)
         } else if selected == Some(i) {
             Stroke::new(3.0, chosen)
+        } else if warned {
+            Stroke::new(2.0, ink.warn)
         } else if port {
             Stroke::new(1.5, wire_colour)
         } else {
@@ -148,24 +139,45 @@ pub fn canvas_ui(ui: &mut egui::Ui, flow: &Flow, camera: &mut Camera, selected: 
         let round = if port { r.height() / 2.0 } else { 8.0 * z };
         painter.rect_filled(r, round, fill);
         painter.rect_stroke(r, round, border, egui::StrokeKind::Inside);
+        if holder {
+            for (k, arm) in node.arms.iter().enumerate() {
+                let top = r.min.y + arm.y * z;
+                painter.line_segment([Pos2::new(r.min.x, top), Pos2::new(r.max.x, top)], Stroke::new(1.0, ink.border));
+                let label = Pos2::new(r.min.x + PAD * z, top + ARM_HEAD * z / 2.0);
+                let room = painter.with_clip_rect(r.shrink(3.0).intersect(area));
+                room.text(label, Align2::LEFT_CENTER, &arm.label, FontId::monospace(type_scale::METADATA * z), ink.muted);
+                if node.arms.get(k).is_some_and(|_| !flow.nodes.iter().any(|n| n.parent == Some(i) && n.arm == k)) {
+                    let middle = Pos2::new(r.center().x, top + (ARM_HEAD + (arm.h - ARM_HEAD) / 2.0 - PAD / 2.0) * z);
+                    room.text(middle, Align2::CENTER_CENTER, "empty", FontId::proportional(type_scale::METADATA * z), ink.muted);
+                }
+            }
+        }
         // Text never spills out of its node.
-        let inside = painter.with_clip_rect(r.shrink(3.0).intersect(area));
+        let head = if holder { Rect::from_min_size(r.min, egui::vec2(r.width(), HEAD_H * z)) } else { r };
+        let inside = painter.with_clip_rect(head.shrink(3.0).intersect(area));
         let title_y = if port { r.height() * 0.34 } else { 20.0 * z };
         let under_y = if port { r.height() * 0.72 } else { 40.0 * z };
         inside.text(Pos2::new(r.center().x, r.min.y + title_y), Align2::CENTER_CENTER, &node.title, FontId::proportional(type_scale::BODY * z), text);
-        inside.text(Pos2::new(r.center().x, r.min.y + under_y), Align2::CENTER_CENTER, &node.subtitle, FontId::monospace(type_scale::METADATA * z), ink.muted);
-        if node.kind == NodeKind::Block {
+        let (under, under_colour) = match node.warnings.first() {
+            Some(w) => (w.as_str(), ink.warn),
+            None => (node.subtitle.as_str(), ink.muted),
+        };
+        inside.text(Pos2::new(r.center().x, r.min.y + under_y), Align2::CENTER_CENTER, under, FontId::monospace(type_scale::METADATA * z), under_colour);
+        if !port {
+            let names = painter.with_clip_rect(r.shrink(2.0).intersect(area));
             for (p, name) in node.inputs.iter().enumerate() {
                 let (px, py) = flow.in_port(i, p);
                 let tip = at(px, py);
-                arrow(&painter, tip, z, wire_colour);
-                inside.text(tip + egui::vec2(8.0 * z, 0.0), Align2::LEFT_CENTER, name, FontId::monospace(type_scale::METADATA * z), ink.muted);
+                let settable = node.operands.get(p).is_some_and(Option::is_some);
+                arrow(&painter, tip, z, wire_colour, settable);
+                let shown = if name == "?" { "todo!()" } else { name.as_str() };
+                names.text(tip + egui::vec2(8.0 * z, 0.0), Align2::LEFT_CENTER, shown, FontId::monospace(type_scale::METADATA * z), ink.muted);
             }
         } else if node.kind == NodeKind::Result {
             let (px, py) = flow.in_port(i, 0);
-            arrow(&painter, at(px, py), z, wire_colour);
+            arrow(&painter, at(px, py), z, wire_colour, true);
         }
-        let used = flow.edges.iter().any(|e| e.from == i && !e.control);
+        let used = flow.edges.iter().any(|e| e.from == i);
         if used || node.binds.is_some() {
             let (px, py) = flow.out_port(i);
             painter.circle_filled(at(px, py), 4.0 * z, wire_colour);
@@ -175,6 +187,8 @@ pub fn canvas_ui(ui: &mut egui::Ui, flow: &Flow, camera: &mut Camera, selected: 
             let mut response = ui.interact(hit, ui.id().with(("codegen_node", i)), egui::Sense::click());
             if let Support::Unsupported { reason } = &node.support {
                 response = response.on_hover_text(reason.as_str());
+            } else if warned {
+                response = response.on_hover_text(node.warnings.join("\n"));
             }
             if response.clicked() {
                 drawn.clicked = Some(i);
@@ -198,35 +212,72 @@ pub fn canvas_ui(ui: &mut egui::Ui, flow: &Flow, camera: &mut Camera, selected: 
                         painter.line_segment([from, p], Stroke::new(2.0, chosen));
                     }
                     if port.drag_stopped() {
-                        drawn.wired = call_input_at(flow, p, z, &at).map(|(to, input)| (i, to, input));
+                        drawn.wired = input_at(flow, p, z, &at).map(|(to, input)| (i, to, input));
                     }
                 }
             }
         }
-        if node.kind == NodeKind::Block {
+        if matches!(node.kind, NodeKind::Block | NodeKind::Container) {
             drawn.blocks += 1;
             if greyed {
                 drawn.greyed += 1;
             }
         }
     }
+    // Wires last, so a container's fill never hides them.
+    for edge in &flow.edges {
+        let lit = selected == Some(edge.from) || selected == Some(edge.to);
+        wire(&painter, flow, edge, &at, z, lit, &ink);
+        drawn.wires += 1;
+    }
     overview(ui, flow, camera, area, &ink, chosen);
     drawn
 }
 
-/// The node drawn at screen position `p`.
-pub fn node_at(flow: &Flow, camera: &Camera, area: Rect, p: Pos2) -> Option<usize> {
-    let q = (p - area.min - camera.pan) / camera.zoom;
-    flow.nodes.iter().position(|n| q.x >= n.x && q.x <= n.x + n.w && q.y >= n.y && q.y <= n.y + n.h)
+/// One wire. Mutable access is red and dashed; a type that no longer fits
+/// is dotted and says so.
+fn wire(painter: &egui::Painter, flow: &Flow, edge: &Edge, at: &impl Fn(f32, f32) -> Pos2, z: f32, lit: bool, ink: &Ink) {
+    let points: Vec<Pos2> = flow.route(edge).iter().map(|p| at(p.0, p.1)).collect();
+    let width = if lit { 3.0 } else { 1.5 };
+    let (colour, dash) = if edge.broken {
+        (ink.warn, Some((2.0, 4.0)))
+    } else if edge.mutable {
+        (ink.error, Some((8.0, 4.0)))
+    } else {
+        (ink.text, None)
+    };
+    let stroke = Stroke::new(width, colour);
+    match dash {
+        Some((on, off)) => {
+            painter.extend(egui::Shape::dashed_line(&points, stroke, on, off));
+        }
+        None => {
+            for pair in points.windows(2) {
+                painter.line_segment([pair[0], pair[1]], stroke);
+            }
+        }
+    }
+    if edge.broken {
+        if let Some(end) = points.last() {
+            painter.text(*end + egui::vec2(-14.0 * z, -4.0 * z), Align2::RIGHT_BOTTOM, "wrong type", FontId::proportional(type_scale::METADATA * z), colour);
+        }
+    }
 }
 
-/// The call input under `p`: on the port or on its name beside it.
-fn call_input_at(flow: &Flow, p: Pos2, z: f32, at: &impl Fn(f32, f32) -> Pos2) -> Option<(usize, usize)> {
-    flow.nodes.iter().enumerate().filter(|(_, n)| !n.args.is_empty()).find_map(|(i, n)| {
-        (0..n.args.len()).find_map(|k| {
+/// The point of the diagram under screen position `p`.
+pub fn to_diagram(camera: &Camera, area: Rect, p: Pos2) -> (f32, f32) {
+    let q = (p - area.min - camera.pan) / camera.zoom;
+    (q.x, q.y)
+}
+
+/// The settable input under `p`: on the port or on its name beside it. The
+/// innermost node wins.
+fn input_at(flow: &Flow, p: Pos2, z: f32, at: &impl Fn(f32, f32) -> Pos2) -> Option<(usize, usize)> {
+    flow.nodes.iter().enumerate().rev().find_map(|(i, n)| {
+        n.operands.iter().enumerate().filter(|(_, o)| o.is_some()).find_map(|(k, _)| {
             let (x, y) = flow.in_port(i, k);
             let tip = at(x, y);
-            let slot = Rect::from_min_max(tip - egui::vec2(14.0, 12.0 * z), tip + egui::vec2(n.w * z * 0.6, 12.0 * z));
+            let slot = Rect::from_min_max(tip - egui::vec2(14.0, 12.0 * z), tip + egui::vec2(100.0 * z, 12.0 * z));
             slot.contains(p).then_some((i, k))
         })
     })
@@ -252,7 +303,11 @@ fn overview(ui: &mut egui::Ui, flow: &Flow, camera: &mut Camera, area: Rect, ink
     painter.rect_stroke(frame, 4.0, Stroke::new(1.0, ink.border), egui::StrokeKind::Inside);
     for n in &flow.nodes {
         let r = Rect::from_min_size(to_map(Pos2::new(n.x, n.y)), egui::vec2(n.w, n.h) * scale);
-        painter.rect_filled(r, 1.0, ink.muted);
+        if n.kind == NodeKind::Container {
+            painter.rect_stroke(r, 1.0, Stroke::new(1.0, ink.muted), egui::StrokeKind::Inside);
+        } else {
+            painter.rect_filled(r, 1.0, ink.muted);
+        }
     }
     painter.rect_stroke(Rect::from_min_max(to_map(view.min), to_map(view.max)), 1.0, Stroke::new(1.5, chosen), egui::StrokeKind::Inside);
     let response = ui.interact(frame, ui.id().with("codegen_overview"), egui::Sense::click_and_drag());
@@ -262,24 +317,22 @@ fn overview(ui: &mut egui::Ui, flow: &Flow, camera: &mut Camera, area: Rect, ink
     }
 }
 
-/// An input arrowhead with its point on `tip`.
-fn arrow(painter: &egui::Painter, tip: Pos2, z: f32, colour: Color32) {
+/// An input arrowhead with its point on `tip`: filled where a value can be
+/// wired, outlined where it cannot.
+fn arrow(painter: &egui::Painter, tip: Pos2, z: f32, colour: Color32, settable: bool) {
     let back = tip - egui::vec2(9.0 * z, 0.0);
-    painter.add(egui::Shape::convex_polygon(
-        vec![tip, back + egui::vec2(0.0, 6.0 * z), back - egui::vec2(0.0, 6.0 * z)],
-        colour,
-        Stroke::NONE,
-    ));
+    let (fill, line) = if settable { (colour, Stroke::NONE) } else { (Color32::TRANSPARENT, Stroke::new(1.0, colour)) };
+    painter.add(egui::Shape::convex_polygon(vec![tip, back + egui::vec2(0.0, 6.0 * z), back - egui::vec2(0.0, 6.0 * z)], fill, line));
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use kovan_codegen::project::canvas_flow::{crate_functions, flow};
+    use kovan_codegen::project::canvas_flow::{context_of, flow};
 
     fn diagram() -> Flow {
-        let src = "fn g(a: f64) -> f64 { a }\nfn f(x: f64) -> f64 { let y = g(x); println!(\"{}\", y); y * 2.0 }\n";
-        match flow(src, "f", &crate_functions(&[("src/lib.rs".to_string(), src.to_string())])) {
+        let src = "fn g(a: f64) -> f64 { a }\nfn f(mut x: f64) -> f64 { let y = g(x); println!(\"{}\", y); if y > 0.0 { x += y; } y * 2.0 }\n";
+        match flow(src, "f", &context_of(&[("src/lib.rs".to_string(), src.to_string())])) {
             Ok(f) => f,
             Err(e) => panic!("{e:?}"),
         }
@@ -297,7 +350,7 @@ mod tests {
                 drawn = canvas_ui(ui, &flow, &mut camera, Some(1), &[]);
             });
         });
-        assert_eq!((drawn.blocks, drawn.greyed, drawn.wires), (3, 1, flow.edges.len()));
+        assert_eq!((drawn.blocks, drawn.greyed, drawn.wires), (5, 1, flow.edges.len()));
         assert_eq!(camera.zoom, READABLE_ZOOM, "the first view stays readable");
         assert_eq!(camera.fit, None);
         camera.fit = Some(MIN_ZOOM);
@@ -314,7 +367,7 @@ mod tests {
             Some(i) => i,
             None => panic!("no x"),
         };
-        let call = match flow.nodes.iter().position(|n| !n.args.is_empty()) {
+        let call = match flow.nodes.iter().position(|n| n.title == "g") {
             Some(i) => i,
             None => panic!("no call"),
         };

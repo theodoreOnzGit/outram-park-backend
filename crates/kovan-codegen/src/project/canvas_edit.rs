@@ -1,23 +1,20 @@
-//! Edits from the canvas, as targeted source changes (gh:#2179 slice 3).
+//! Edits from the canvas, as targeted source changes (gh:#2179).
 //!
 //! Each edit is pure, touches only the bytes it changes, and returns a
 //! [`Transaction`] for [`super::session::CodegenSession::apply`], so either
 //! editor can undo it. Nothing is ever converted: a wire joins identical
 //! types through [`super::drag_drop::connect`] or is refused (ADR 02).
 //!
-//! Types come from what is written: callee signatures in the crate, the
-//! function's parameters and `let` annotations. A `let` without a written
-//! type, or a method call, has no known type here (that needs LSP), so it
-//! is never offered as a wire end. Block numbers are
-//! [`super::canvas_model`]'s.
-
-use proc_macro2::Span;
-use quote::ToTokens;
-use syn::spanned::Spanned;
+//! What can change, and where, is read from [`super::canvas_flow`]: an
+//! operand's bytes, a statement's insertion point, a match's missing arms.
+//! The functions that take a top-level statement number are thin forms of
+//! the same edits.
 
 use kovan_core::source_transaction::{FileEdit, Transaction};
 
-use super::drag_drop::{connect, match_is_complete, Port};
+use super::canvas_flow::{context_of, flow, Anchor, Context, Flow, MissingArms, Node, NodeKind, Operand};
+use super::canvas_model::GraphError;
+use super::drag_drop::Port;
 
 /// Why an edit was refused. Nothing is planned on any error.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -55,145 +52,12 @@ pub struct Source {
     pub available_from: usize,
 }
 
-fn tokens(t: &impl ToTokens) -> String {
-    t.to_token_stream().to_string()
-}
-
-fn parse(file: &str, text: &str) -> Result<syn::File, EditError> {
-    match syn::parse_file(text) {
+fn drawn(file: &str, text: &str, ctx: &Context, fn_name: &str) -> Result<Flow, EditError> {
+    match flow(text, fn_name, ctx) {
         Ok(f) => Ok(f),
-        Err(e) => Err(EditError::Parse { file: file.to_string(), message: e.to_string() }),
+        Err(GraphError::Parse(message)) => Err(EditError::Parse { file: file.to_string(), message }),
+        Err(GraphError::NotFound { name }) => Err(EditError::FunctionNotFound { name }),
     }
-}
-
-fn find_fn<'a>(file: &'a syn::File, name: &str) -> Result<&'a syn::ItemFn, EditError> {
-    for item in &file.items {
-        if let syn::Item::Fn(f) = item {
-            if f.sig.ident == name {
-                return Ok(f);
-            }
-        }
-    }
-    Err(EditError::FunctionNotFound { name: name.to_string() })
-}
-
-/// The body statements as canvas blocks (items declared inside skipped).
-fn blocks(f: &syn::ItemFn) -> Vec<&syn::Stmt> {
-    f.block.stmts.iter().filter(|s| !matches!(s, syn::Stmt::Item(_))).collect()
-}
-
-/// The expression a block evaluates: a `let`'s initialiser or the expression.
-fn block_expr(stmt: &syn::Stmt) -> Option<&syn::Expr> {
-    match stmt {
-        syn::Stmt::Local(l) => l.init.as_ref().map(|i| &*i.expr),
-        syn::Stmt::Expr(e, _) => Some(e),
-        _ => None,
-    }
-}
-
-/// The parameter ports of the one top-level `fn name` among `crate_files`;
-/// `None` when there is none or more than one.
-fn callee_ports(crate_files: &[(String, String)], name: &str) -> Option<Vec<Port>> {
-    let mut found = Vec::new();
-    for (_, text) in crate_files {
-        let file = match syn::parse_file(text) {
-            Ok(f) => f,
-            Err(_) => continue,
-        };
-        for item in &file.items {
-            if let syn::Item::Fn(f) = item {
-                if f.sig.ident == name {
-                    let ports: Vec<Port> = f
-                        .sig
-                        .inputs
-                        .iter()
-                        .map(|a| match a {
-                            syn::FnArg::Typed(t) => Port { name: tokens(&t.pat), ty: tokens(&t.ty) },
-                            syn::FnArg::Receiver(r) => Port { name: "self".to_string(), ty: tokens(&r.ty) },
-                        })
-                        .collect();
-                    found.push(ports);
-                }
-            }
-        }
-    }
-    if found.len() == 1 {
-        found.pop()
-    } else {
-        None
-    }
-}
-
-fn call_of(expr: &syn::Expr) -> Option<(&syn::ExprCall, String)> {
-    match expr {
-        syn::Expr::Call(c) => match &*c.func {
-            syn::Expr::Path(p) => p.path.segments.last().map(|s| (c, s.ident.to_string())),
-            _ => None,
-        },
-        _ => None,
-    }
-}
-
-/// Every argument slot of the call blocks in `fn_name`.
-pub fn call_slots(file: &str, text: &str, crate_files: &[(String, String)], fn_name: &str) -> Result<Vec<Slot>, EditError> {
-    let parsed = match parse(file, text) {
-        Ok(p) => p,
-        Err(e) => return Err(e),
-    };
-    let f = match find_fn(&parsed, fn_name) {
-        Ok(f) => f,
-        Err(e) => return Err(e),
-    };
-    let mut slots = Vec::new();
-    for (block, stmt) in blocks(f).into_iter().enumerate() {
-        let (call, callee) = match block_expr(stmt).and_then(call_of) {
-            Some(c) => c,
-            None => continue,
-        };
-        let ports = match callee_ports(crate_files, &callee) {
-            Some(p) if p.len() == call.args.len() => p,
-            _ => continue,
-        };
-        for (arg, (port, expr)) in ports.into_iter().zip(call.args.iter()).enumerate() {
-            slots.push(Slot { block, arg, port, current: tokens(expr) });
-        }
-    }
-    Ok(slots)
-}
-
-/// Every wire source in `fn_name`: its parameters, and its annotated `let`s.
-pub fn sources(file: &str, text: &str, fn_name: &str) -> Result<Vec<Source>, EditError> {
-    let parsed = match parse(file, text) {
-        Ok(p) => p,
-        Err(e) => return Err(e),
-    };
-    let f = match find_fn(&parsed, fn_name) {
-        Ok(f) => f,
-        Err(e) => return Err(e),
-    };
-    let mut out: Vec<Source> = f
-        .sig
-        .inputs
-        .iter()
-        .filter_map(|a| match a {
-            syn::FnArg::Typed(t) => Some(Source { port: Port { name: tokens(&t.pat), ty: tokens(&t.ty) }, available_from: 0 }),
-            syn::FnArg::Receiver(_) => None,
-        })
-        .collect();
-    for (k, stmt) in blocks(f).into_iter().enumerate() {
-        if let syn::Stmt::Local(l) = stmt {
-            if let syn::Pat::Type(pt) = &l.pat {
-                if let syn::Pat::Ident(id) = &*pt.pat {
-                    out.push(Source { port: Port { name: id.ident.to_string(), ty: tokens(&pt.ty) }, available_from: k + 1 });
-                }
-            }
-        }
-    }
-    Ok(out)
-}
-
-fn range(span: Span) -> std::ops::Range<usize> {
-    span.byte_range()
 }
 
 fn splice(text: &str, at: std::ops::Range<usize>, with: &str) -> String {
@@ -202,6 +66,70 @@ fn splice(text: &str, at: std::ops::Range<usize>, with: &str) -> String {
     out.push_str(with);
     out.push_str(&text[at.end..]);
     out
+}
+
+/// The transaction replacing `text` with `after`, refused if `after` no
+/// longer parses.
+fn planned(file: &str, text: &str, after: &str, label: &str) -> Result<Transaction, EditError> {
+    match syn::parse_file(after) {
+        Ok(_) => Ok(Transaction::new(label, vec![FileEdit::new(file, Some(text), Some(after))])),
+        Err(e) => Err(EditError::Parse { file: file.to_string(), message: e.to_string() }),
+    }
+}
+
+/// Feed `operand` from the variable `source`, one of its choices.
+pub fn set_operand(file: &str, text: &str, operand: &Operand, source: &str) -> Result<Transaction, EditError> {
+    if !operand.choices.iter().any(|c| c == source) {
+        return Err(EditError::UnknownSource { name: source.to_string() });
+    }
+    planned(file, text, &splice(text, operand.span.clone(), source), "Wire")
+}
+
+/// The top-level call node of statement `block`.
+fn call_node(flow: &Flow, block: usize) -> Option<&Node> {
+    flow.nodes.iter().find(|n| n.parent.is_none() && n.block == Some(block) && n.subtitle == "ƒ this crate")
+}
+
+/// Every argument slot of the call blocks in `fn_name`.
+pub fn call_slots(file: &str, text: &str, crate_files: &[(String, String)], fn_name: &str) -> Result<Vec<Slot>, EditError> {
+    let drawn = match drawn(file, text, &context_of(crate_files), fn_name) {
+        Ok(f) => f,
+        Err(e) => return Err(e),
+    };
+    let mut slots = Vec::new();
+    for node in drawn.nodes.iter().filter(|n| n.parent.is_none() && n.subtitle == "ƒ this crate") {
+        let block = match node.block {
+            Some(b) => b,
+            None => continue,
+        };
+        for (arg, (name, operand)) in node.inputs.iter().zip(&node.operands).enumerate() {
+            if let Some(o) = operand {
+                slots.push(Slot { block, arg, port: Port { name: name.clone(), ty: o.ty.clone() }, current: o.text.clone() });
+            }
+        }
+    }
+    Ok(slots)
+}
+
+/// Every wire source at the top level of `fn_name`: its parameters, and its
+/// annotated `let`s.
+pub fn sources(file: &str, text: &str, fn_name: &str) -> Result<Vec<Source>, EditError> {
+    let drawn = match drawn(file, text, &Context::default(), fn_name) {
+        Ok(f) => f,
+        Err(e) => return Err(e),
+    };
+    Ok(drawn
+        .nodes
+        .iter()
+        .filter(|n| n.parent.is_none())
+        .filter_map(|n| {
+            let available_from = match n.kind {
+                NodeKind::Param => 0,
+                _ => n.block? + 1,
+            };
+            Some(Source { port: Port { name: n.binds.clone()?, ty: n.binds_ty.clone()? }, available_from })
+        })
+        .collect())
 }
 
 /// Feed argument `arg` of call block `block` from the source named `source`.
@@ -214,41 +142,68 @@ pub fn rewire(
     arg: usize,
     source: &str,
 ) -> Result<Transaction, EditError> {
-    let slot = match call_slots(file, text, crate_files, fn_name) {
-        Ok(slots) => match slots.into_iter().find(|s| s.block == block && s.arg == arg) {
-            Some(s) => s,
-            None => return Err(EditError::NoSuchSlot { block, arg }),
-        },
-        Err(e) => return Err(e),
-    };
-    let src = match sources(file, text, fn_name) {
-        Ok(all) => match all.into_iter().find(|s| s.port.name == source) {
-            Some(s) => s,
-            None => return Err(EditError::UnknownSource { name: source.to_string() }),
-        },
-        Err(e) => return Err(e),
-    };
-    if src.available_from > block {
-        return Err(EditError::SourceAfterBlock { name: source.to_string() });
-    }
-    match connect(&src.port, &slot.port) {
-        Ok(_) => {}
-        Err(super::drag_drop::WireError::TypeMismatch { from_ty, to_ty }) => return Err(EditError::TypeMismatch { from_ty, to_ty }),
-    }
-    let parsed = match parse(file, text) {
-        Ok(p) => p,
-        Err(e) => return Err(e),
-    };
-    let f = match find_fn(&parsed, fn_name) {
+    let flow = match drawn(file, text, &context_of(crate_files), fn_name) {
         Ok(f) => f,
         Err(e) => return Err(e),
     };
-    let expr = match blocks(f).get(block).and_then(|s| block_expr(s)).and_then(call_of).and_then(|(c, _)| c.args.iter().nth(arg)) {
-        Some(e) => e,
+    let operand = match call_node(&flow, block).and_then(|n| n.operands.get(arg)).and_then(Option::as_ref) {
+        Some(o) => o,
         None => return Err(EditError::NoSuchSlot { block, arg }),
     };
-    let after = splice(text, range(expr.span()), source);
-    Ok(Transaction::new("Wire", vec![FileEdit::new(file, Some(text), Some(&after))]))
+    if operand.choices.iter().any(|c| c == source) {
+        return set_operand(file, text, operand, source);
+    }
+    // Say why it is not offered.
+    let all = match sources(file, text, fn_name) {
+        Ok(all) => all,
+        Err(e) => return Err(e),
+    };
+    Err(match all.into_iter().find(|s| s.port.name == source) {
+        Some(s) if s.available_from > block => EditError::SourceAfterBlock { name: source.to_string() },
+        Some(s) => EditError::TypeMismatch { from_ty: s.port.ty, to_ty: operand.ty.clone() },
+        None => EditError::UnknownSource { name: source.to_string() },
+    })
+}
+
+/// Add a `todo!()` arm for each missing pattern, just inside the match's
+/// closing brace, with a comma after the arm before if it needs one.
+pub fn add_arms(file: &str, text: &str, missing: &MissingArms) -> Result<Transaction, EditError> {
+    let close = missing.span.end.saturating_sub(1);
+    let line_start = |at: usize| text[..at].rfind('\n').map_or(0, |i| i + 1);
+    let indent_at = |at: usize| text[line_start(at)..].chars().take_while(|c| *c == ' ' || *c == '\t').collect::<String>();
+    let base = indent_at(missing.span.start);
+    let inner = format!("{base}    ");
+    let before = text[..close].trim_end();
+    // The last arm ends with a comma or a block; a bare expression needs one.
+    let comma = if before.ends_with(',') || before.ends_with('{') || before.ends_with('}') { "" } else { "," };
+    let arms: String = missing.patterns.iter().map(|p| format!("{inner}{p} => todo!(),\n")).collect();
+    let multiline = text[before.len()..close].contains('\n');
+    let lead = if multiline { "\n" } else { "\n" };
+    let after = splice(text, before.len()..close, &format!("{comma}{lead}{arms}{base}"));
+    planned(file, text, &after, "Add match arms")
+}
+
+/// Add a `todo!()` arm for each variant the match in block `block` leaves
+/// out. `Ok(None)` when it is already complete or has a catch-all arm.
+pub fn add_missing_arms(file: &str, text: &str, crate_files: &[(String, String)], fn_name: &str, block: usize) -> Result<Option<Transaction>, EditError> {
+    let flow = match drawn(file, text, &context_of(crate_files), fn_name) {
+        Ok(f) => f,
+        Err(e) => return Err(e),
+    };
+    let node = match flow.nodes.iter().find(|n| n.parent.is_none() && n.block == Some(block)) {
+        Some(n) => n,
+        None => return Err(EditError::NoSuchBlock { block }),
+    };
+    if let Some(missing) = &node.missing {
+        return add_arms(file, text, missing).map(Some);
+    }
+    // Complete, or caught by `_`, only if the crate knows the enum.
+    let known = node.subtitle == "match" && node.arms.iter().any(|a| a.label.contains("::"));
+    if known {
+        Ok(None)
+    } else {
+        Err(EditError::NotAnEnumMatch { block })
+    }
 }
 
 /// A block the user can add. Each becomes one statement with `todo!()`
@@ -256,11 +211,17 @@ pub fn rewire(
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Template {
     Let,
+    /// `let value: T = todo!() ⊕ todo!();` for `+`, `-`, `*` or `/`.
+    Arithmetic(char),
     If,
     For,
+    While,
+    Loop,
     Return,
     /// A call, by the path to write (`decay` or `crate::kinetics::decay`).
     Call(String),
+    /// `match` on the variable `on` of the crate enum `of`, an arm each.
+    Match { on: String, of: String },
 }
 
 /// `base`, or `base2`, `base3`, …: the first that `text` does not mention.
@@ -275,156 +236,23 @@ fn fresh_name(text: &str, base: &str) -> String {
     name
 }
 
-/// The statement `template` stands for inside `f`.
-fn statement_of(template: &Template, text: &str, f: &syn::ItemFn, crate_files: &[(String, String)]) -> Result<String, EditError> {
-    let written = |ty: &syn::Type| text.get(range(ty.span())).unwrap_or("f64").to_string();
-    Ok(match template {
-        Template::Let => {
-            let ty = match &f.sig.output {
-                syn::ReturnType::Type(_, ty) => written(ty),
-                syn::ReturnType::Default => "f64".to_string(),
-            };
-            format!("let {}: {ty} = todo!();", fresh_name(text, "value"))
-        }
-        Template::If => "if todo!() {}".to_string(),
-        Template::For => format!("for {} in 0..todo!() {{}}", fresh_name(text, "i")),
-        Template::Return => "return todo!();".to_string(),
-        Template::Call(path) => {
-            let name = path.rsplit("::").next().unwrap_or(path);
-            let mut found = Vec::new();
-            for (_, source) in crate_files {
-                let file = match syn::parse_file(source) {
-                    Ok(file) => file,
-                    Err(_) => continue,
-                };
-                for item in &file.items {
-                    if let syn::Item::Fn(g) = item {
-                        if g.sig.ident == name {
-                            let output = match &g.sig.output {
-                                syn::ReturnType::Type(_, ty) => source.get(range(ty.span())).map(str::to_string),
-                                syn::ReturnType::Default => None,
-                            };
-                            found.push((g.sig.inputs.len(), output));
-                        }
-                    }
-                }
-            }
-            let (args, output) = match found.as_slice() {
-                [one] => one.clone(),
-                _ => return Err(EditError::FunctionNotFound { name: name.to_string() }),
-            };
-            let args = vec!["todo!()"; args].join(", ");
-            match output {
-                Some(ty) => format!("let {}: {ty} = {path}({args});", fresh_name(text, &format!("{name}_result"))),
-                None => format!("{path}({args});"),
-            }
-        }
-    })
-}
-
-/// Add `template` to `fn_name` as one new line: after statement `after`, or
-/// at the end of the body. It never goes after the value or `return` the
-/// function ends with.
-pub fn insert_block(
-    file: &str,
-    text: &str,
-    crate_files: &[(String, String)],
-    fn_name: &str,
-    after: Option<usize>,
-    template: &Template,
-) -> Result<Transaction, EditError> {
-    let parsed = match parse(file, text) {
-        Ok(p) => p,
-        Err(e) => return Err(e),
-    };
-    let f = match find_fn(&parsed, fn_name) {
-        Ok(f) => f,
-        Err(e) => return Err(e),
-    };
-    let statement = match statement_of(template, text, f, crate_files) {
-        Ok(s) => s,
-        Err(e) => return Err(e),
-    };
-    let stmts = blocks(f);
-    let ends = |s: &syn::Stmt| matches!(s, syn::Stmt::Expr(syn::Expr::Return(_), _) | syn::Stmt::Expr(_, None));
-    let last_is_end = matches!(f.sig.output, syn::ReturnType::Type(..)) && stmts.last().is_some_and(|s| ends(s));
-    // The index of the statement to go before, if not at the end.
-    let before = match after {
-        Some(k) if k >= stmts.len() => return Err(EditError::NoSuchBlock { block: k }),
-        Some(k) if k + 1 < stmts.len() => Some(k + 1),
-        _ if last_is_end => Some(stmts.len() - 1),
-        _ => None,
-    };
-    let line_start = |at: usize| text[..at].rfind('\n').map_or(0, |i| i + 1);
-    let indent_at = |at: usize| text[line_start(at)..].chars().take_while(|c| *c == ' ' || *c == '\t').collect::<String>();
-    let after_text = match before.and_then(|i| stmts.get(i)) {
-        Some(next) => {
-            let at = range(next.span()).start;
-            let lead = &text[line_start(at)..at];
-            if lead.trim().is_empty() {
-                splice(text, line_start(at)..line_start(at), &format!("{lead}{statement}\n"))
-            } else {
-                splice(text, at..at, &format!("{statement} "))
-            }
-        }
-        None => {
-            // Just inside the closing brace.
-            let close = range(f.block.span()).end.saturating_sub(1);
-            let inner = stmts.first().map_or_else(|| format!("{}    ", indent_at(close)), |s| indent_at(range(s.span()).start));
-            if text[line_start(close)..close].trim().is_empty() {
-                splice(text, line_start(close)..line_start(close), &format!("{inner}{statement}\n"))
-            } else {
-                splice(text, close..close, &format!("\n{inner}{statement}\n{}", indent_at(close)))
-            }
-        }
-    };
-    match parse(file, &after_text) {
-        Ok(_) => Ok(Transaction::new("Add block", vec![FileEdit::new(file, Some(text), Some(&after_text))])),
-        Err(e) => Err(e),
-    }
-}
-
-/// `(enum path segments, variant)` of an arm pattern like `Shape::Circle(..)`.
-fn variant_of(pat: &syn::Pat) -> Option<(Vec<String>, String)> {
-    let path = match pat {
-        syn::Pat::Path(p) => &p.path,
-        syn::Pat::TupleStruct(p) => &p.path,
-        syn::Pat::Struct(p) => &p.path,
-        _ => return None,
-    };
-    let segs: Vec<String> = path.segments.iter().map(|s| s.ident.to_string()).collect();
-    if segs.len() < 2 {
-        return None;
-    }
-    let variant = segs[segs.len() - 1].clone();
-    Some((segs[..segs.len() - 1].to_vec(), variant))
-}
-
-/// Variants of the one enum named `name` in the crate, with their pattern
-/// suffix (`""`, `(..)` or ` { .. }`).
-fn enum_variants(crate_files: &[(String, String)], name: &str) -> Option<Vec<(String, &'static str)>> {
+/// The written return type of the one function `name` in the crate, and
+/// its parameter count.
+fn callee(crate_files: &[(String, String)], name: &str) -> Option<(usize, Option<String>)> {
     let mut found = Vec::new();
-    for (_, text) in crate_files {
-        let file = match syn::parse_file(text) {
-            Ok(f) => f,
+    for (_, source) in crate_files {
+        let file = match syn::parse_file(source) {
+            Ok(file) => file,
             Err(_) => continue,
         };
         for item in &file.items {
-            if let syn::Item::Enum(e) = item {
-                if e.ident == name {
-                    found.push(
-                        e.variants
-                            .iter()
-                            .map(|v| {
-                                let suffix = match v.fields {
-                                    syn::Fields::Unit => "",
-                                    syn::Fields::Unnamed(_) => "(..)",
-                                    syn::Fields::Named(_) => " { .. }",
-                                };
-                                (v.ident.to_string(), suffix)
-                            })
-                            .collect::<Vec<_>>(),
-                    );
+            if let syn::Item::Fn(g) = item {
+                if g.sig.ident == name {
+                    let output = match &g.sig.output {
+                        syn::ReturnType::Type(_, ty) => source.get(syn::spanned::Spanned::span(&**ty).byte_range()).map(str::to_string),
+                        syn::ReturnType::Default => None,
+                    };
+                    found.push((g.sig.inputs.len(), output));
                 }
             }
         }
@@ -436,96 +264,102 @@ fn enum_variants(crate_files: &[(String, String)], name: &str) -> Option<Vec<(St
     }
 }
 
-/// Add a `todo!()` arm for each variant the match in block `block` leaves
-/// out. `Ok(None)` when it is already complete or has a catch-all arm.
-pub fn add_missing_arms(file: &str, text: &str, crate_files: &[(String, String)], fn_name: &str, block: usize) -> Result<Option<Transaction>, EditError> {
-    let parsed = match parse(file, text) {
-        Ok(p) => p,
+/// The statement `template` stands for, as lines without indentation.
+fn statement_of(template: &Template, text: &str, drawn: &Flow, crate_files: &[(String, String)]) -> Result<Vec<String>, EditError> {
+    let one = |s: String| Ok(vec![s]);
+    match template {
+        Template::Let => {
+            let ty = drawn.result_ty.clone().unwrap_or_else(|| "f64".to_string());
+            one(format!("let {}: {ty} = todo!();", fresh_name(text, "value")))
+        }
+        Template::Arithmetic(op) => {
+            // Operand and result share a type only for plain numbers.
+            let ty = drawn.result_ty.clone().filter(|t| t == "f32" || t.starts_with('i') || t.starts_with('u')).unwrap_or_else(|| "f64".to_string());
+            one(format!("let {}: {ty} = todo!() {op} todo!();", fresh_name(text, "value")))
+        }
+        Template::If => one("if todo!() {}".to_string()),
+        Template::For => one(format!("for {} in 0..todo!() {{}}", fresh_name(text, "i"))),
+        Template::While => one("while todo!() {}".to_string()),
+        Template::Loop => Ok(vec!["loop {".to_string(), "    break;".to_string(), "}".to_string()]),
+        Template::Return => one("return todo!();".to_string()),
+        Template::Call(path) => {
+            let name = path.rsplit("::").next().unwrap_or(path);
+            let (args, output) = match callee(crate_files, name) {
+                Some(found) => found,
+                None => return Err(EditError::FunctionNotFound { name: name.to_string() }),
+            };
+            let args = vec!["todo!()"; args].join(", ");
+            one(match output {
+                Some(ty) => format!("let {}: {ty} = {path}({args});", fresh_name(text, &format!("{name}_result"))),
+                None => format!("{path}({args});"),
+            })
+        }
+        Template::Match { on, of } => {
+            let variants = match context_of(crate_files).enums.get(of) {
+                Some(v) => v.clone(),
+                None => return Err(EditError::UnknownSource { name: of.clone() }),
+            };
+            let mut lines = vec![format!("match {on} {{")];
+            lines.extend(variants.iter().map(|(v, suffix)| format!("    {of}::{v}{suffix} => todo!(),")));
+            lines.push("}".to_string());
+            Ok(lines)
+        }
+    }
+}
+
+/// Add `template` at `anchor` (from `drawn`, the diagram of this very
+/// `text`), on its own lines.
+pub fn insert_at(file: &str, text: &str, crate_files: &[(String, String)], drawn: &Flow, anchor: Anchor, template: &Template) -> Result<Transaction, EditError> {
+    let lines = match statement_of(template, text, drawn, crate_files) {
+        Ok(l) => l,
         Err(e) => return Err(e),
     };
-    let f = match find_fn(&parsed, fn_name) {
+    let line_start = |at: usize| text[..at].rfind('\n').map_or(0, |i| i + 1);
+    let indent_at = |at: usize| text[line_start(at)..].chars().take_while(|c| *c == ' ' || *c == '\t').collect::<String>();
+    let indented = |indent: &str| lines.iter().map(|l| format!("{indent}{l}\n")).collect::<String>();
+    let after = match anchor {
+        Anchor::Before(at) => {
+            let lead = &text[line_start(at)..at];
+            if lead.trim().is_empty() {
+                splice(text, line_start(at)..line_start(at), &indented(lead))
+            } else {
+                splice(text, at..at, &format!("{} ", lines.join(" ")))
+            }
+        }
+        Anchor::End(end) => {
+            let close = end.saturating_sub(1);
+            let inner = format!("{}    ", indent_at(close));
+            if text[line_start(close)..close].trim().is_empty() {
+                splice(text, line_start(close)..line_start(close), &indented(&inner))
+            } else {
+                splice(text, close..close, &format!("\n{}{}", indented(&inner), indent_at(close)))
+            }
+        }
+    };
+    planned(file, text, &after, "Add block")
+}
+
+/// [`insert_at`] after top-level statement `after`, or at the end of the
+/// body.
+pub fn insert_block(
+    file: &str,
+    text: &str,
+    crate_files: &[(String, String)],
+    fn_name: &str,
+    after: Option<usize>,
+    template: &Template,
+) -> Result<Transaction, EditError> {
+    let flow = match drawn(file, text, &context_of(crate_files), fn_name) {
         Ok(f) => f,
         Err(e) => return Err(e),
     };
-    let stmt = match blocks(f).get(block) {
-        Some(s) => *s,
-        None => return Err(EditError::NoSuchBlock { block }),
+    let anchor = match after {
+        Some(k) if k >= flow.statements => return Err(EditError::NoSuchBlock { block: k }),
+        // A bare variable at the end draws no node: add before it.
+        Some(k) => flow.nodes.iter().find(|n| n.parent.is_none() && n.block == Some(k)).and_then(|n| n.insert_after).unwrap_or(flow.append),
+        None => flow.append,
     };
-    let m = match block_expr(stmt) {
-        Some(syn::Expr::Match(m)) => m,
-        _ => return Err(EditError::NotAnEnumMatch { block }),
-    };
-    // A catch-all arm (`_` or a binding) already covers the rest.
-    if m.arms.iter().any(|a| matches!(&a.pat, syn::Pat::Wild(_) | syn::Pat::Ident(_))) {
-        return Ok(None);
-    }
-    let mut prefix: Option<Vec<String>> = None;
-    let mut handled: Vec<String> = Vec::new();
-    for arm in &m.arms {
-        let pats: Vec<&syn::Pat> = match &arm.pat {
-            syn::Pat::Or(o) => o.cases.iter().collect(),
-            p => vec![p],
-        };
-        for p in pats {
-            match variant_of(p) {
-                Some((pre, v)) => {
-                    prefix = Some(pre);
-                    handled.push(v);
-                }
-                None => return Err(EditError::NotAnEnumMatch { block }),
-            }
-        }
-    }
-    let prefix = match prefix {
-        Some(p) => p,
-        None => return Err(EditError::NotAnEnumMatch { block }),
-    };
-    let enum_name = prefix[prefix.len() - 1].clone();
-    let variants = match enum_variants(crate_files, &enum_name) {
-        Some(v) => v,
-        None => return Err(EditError::NotAnEnumMatch { block }),
-    };
-    let names: Vec<&str> = variants.iter().map(|(n, _)| n.as_str()).collect();
-    let handled_refs: Vec<&str> = handled.iter().map(String::as_str).collect();
-    if match_is_complete(&names, &handled_refs) {
-        return Ok(None);
-    }
-    // Indent like the first arm.
-    let first_start = range(m.arms[0].pat.span()).start;
-    let line_start = text[..first_start].rfind('\n').map_or(0, |i| i + 1);
-    let indent: String = text[line_start..first_start].chars().take_while(|c| c.is_whitespace()).collect();
-    let path = prefix.join("::");
-    let mut insert = String::new();
-    // The last arm needs a comma, right after its body, unless the body is a block.
-    let mut comma_at: Option<usize> = None;
-    if let Some(last) = m.arms.last() {
-        if last.comma.is_none() && !matches!(&*last.body, syn::Expr::Block(_)) {
-            comma_at = Some(range(last.body.span()).end);
-        }
-    }
-    let text_owned: String = match comma_at {
-        Some(c) => splice(text, c..c, ","),
-        None => text.to_string(),
-    };
-    let shift = usize::from(comma_at.is_some());
-    let original = text;
-    let text = text_owned.as_str();
-    let close = range(m.brace_token.span.close());
-    let close = (close.start + shift)..(close.end + shift);
-    let before_close = text[..close.start].trim_end_matches([' ', '\t']);
-    let at = before_close.len();
-    if !text[..at].ends_with('\n') {
-        insert.push('\n');
-    }
-    for (v, suffix) in &variants {
-        if !handled.iter().any(|h| h == v) {
-            insert.push_str(&format!("{indent}{path}::{v}{suffix} => todo!(),\n"));
-        }
-    }
-    // Keep the closing brace's own indentation.
-    let brace_indent = &text[at..close.start];
-    let after = format!("{}{}{}{}", &text[..at], insert, brace_indent, &text[close.start..]);
-    Ok(Some(Transaction::new("Add missing arms", vec![FileEdit::new(file, Some(original), Some(&after))])))
+    insert_at(file, text, crate_files, &flow, anchor, template)
 }
 
 #[cfg(test)]
@@ -612,6 +446,27 @@ mod tests {
         assert_eq!(ok(add_missing_arms("src/main_fn.rs", wild, &crate_with(wild), "w", 0)), None);
         let not_enum = "fn x(v: u8) { match v { 1 => {} } }";
         assert_eq!(add_missing_arms("src/main_fn.rs", not_enum, &crate_with(not_enum), "x", 0), Err(EditError::NotAnEnumMatch { block: 0 }));
+    }
+
+    #[test]
+    fn a_block_can_be_added_inside_an_arm() {
+        let src = "fn f(x: f64) -> f64 {\n    let mut y: f64 = x;\n    if x > 0.0 {\n        y += 1.0;\n    } else {\n    }\n    y\n}\n";
+        let ctx = context_of(&[]);
+        let drawn = ok(flow(src, "f", &ctx));
+        let branch = match drawn.nodes.iter().find(|n| n.title.starts_with("if ")) {
+            Some(n) => n,
+            None => panic!("no if"),
+        };
+        let add = |anchor: Anchor| match &ok(insert_at("a.rs", src, &[], &drawn, anchor, &Template::Return)).edits[0].after {
+            Some(t) => t.clone(),
+            None => panic!("no text"),
+        };
+        let (then, other) = match (branch.arms[0].append, branch.arms[1].append) {
+            (Some(a), Some(b)) => (a, b),
+            _ => panic!("arms take blocks"),
+        };
+        assert_eq!(add(then), src.replace("y += 1.0;\n", "y += 1.0;\n        return todo!();\n"));
+        assert_eq!(add(other), src.replace("    } else {\n    }", "    } else {\n        return todo!();\n    }"));
     }
 
     #[test]
