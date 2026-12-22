@@ -749,9 +749,18 @@ fn unbound_cells_leave_the_delta_driver_bit_identical() {
 /// the CSG drivers bank with OpenMC's `keff` and average k as OpenMC does, so
 /// the sites, and the mean, moved (1.0655516 -> 1.0384740). Both arms still
 /// equal each other, which is what this test is about.
-const PRE_FIX_K_BITS: u64 = 0x3ff0_9d96_dccb_1025;
-/// ~~`2_084_393`~~ re-pinned 2026-12-20 (gh:#2150), same cause as the k above.
-const PRE_FIX_VIRTUAL: u64 = 2_000_022;
+///
+/// ~~`0x3ff0_9d96_dccb_1025` (1.0384740), `2_000_022` virtual~~ **RE-PINNED
+/// 2026-12-22 (gh:#2150):** the reflective wall now leaves the particle on the
+/// surface and reflects as OpenMC does, and the extra-neutron channel draws as
+/// OpenMC does, so the random walk differs (k 1.0384740 -> 1.0810556 on this
+/// 3 500-history run). Checked at 5000 x [10 + 60], seed 13, cells unset:
+/// delta-tracked k = 1.062657 +- 0.002026 after, 1.064002 +- 0.001956 before
+/// (-134 +- 282 pcm); surface-tracked 1.064101 +- 0.002654 after. No lost
+/// particles, no majorant violations. The move is noise, not a shift.
+const PRE_FIX_K_BITS: u64 = 0x3ff1_4c00_e748_5ce8;
+/// ~~`2_084_393`, `2_000_022`~~ re-pinned 2026-12-22, same cause as the k above.
+const PRE_FIX_VIRTUAL: u64 = 2_175_036;
 
 /// **Control for gh:#1577: the violation rate of an ordinary majorant with no
 /// rebinding.** Materials at 293.6 K, cells unset, majorant built over those

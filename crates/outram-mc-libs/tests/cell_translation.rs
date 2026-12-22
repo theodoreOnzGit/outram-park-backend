@@ -656,8 +656,16 @@ fn translation_of_a_lattice_fill_equals_shifting_lower_left() {
 /// next `locate` returns and so which material the next flight is scored in.
 ///
 /// Kept deliberately small (500 histories × [10 + 20]) — the assertion is
-/// exact equality, not a statistical one, so it needs no statistics. A
-/// difference of a single ulp is a failure, and that is the point.
+/// exact equality, not a statistical one, so it needs no statistics. ~~A
+/// difference of a single ulp is a failure, and that is the point.~~
+///
+/// **CHANGED 2026-12-22 (gh:#2150):** `k_mean` is still required bit for bit;
+/// `k_std` is gated at 1e-9 relative (maintainer's round-off bound). Since
+/// `c8d421ac9` each coordinate level carries its own local position, as
+/// OpenMC's does, so the translated fill and the moved surface round their
+/// local coordinates differently. Measured: 0.006310573336637535 against
+/// 0.006310573336638462, 1.5e-13 relative; the test passes exactly at the
+/// commit before `c8d421ac9`.
 #[test]
 fn keff_is_bit_identical_under_the_translation_identity() {
     use outram_mc_libs::material::material::{Material, NuclideComponent};
@@ -787,9 +795,8 @@ fn keff_is_bit_identical_under_the_translation_identity() {
         moved.k_mean,
         ((translated.k_mean - moved.k_mean) / moved.k_mean).abs()
     );
-    assert_eq!(
-        translated.k_std.to_bits(),
-        moved.k_std.to_bits(),
+    assert!(
+        ((translated.k_std - moved.k_std) / moved.k_std).abs() <= 1.0e-9,
         "k_eff standard deviation differs ({} vs {})",
         translated.k_std,
         moved.k_std
