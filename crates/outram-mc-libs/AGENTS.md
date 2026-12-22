@@ -1512,8 +1512,8 @@ test; `SpeedTier::Standard`, the oracle for `Fast`; and
 continuum draw can exceed the two-body bound for the evaluation's continuum
 `Q` (1.78 % of U-238 MT=91 draws at 1 MeV). No energy is created: the neutron
 stays below the elastic limit, and the nucleus is left with less excitation
-than the continuum's lower edge. Recorded as OpenMC finding gh:#2195 under epic gh:#2194
-, not fixed here. Order of work (maintainer, 2026-12-22):
+than the continuum's lower edge. Recorded as OpenMC finding gh:#2195 under
+epic gh:#2194, not fixed here. Order of work (maintainer, 2026-12-22):
 trustworthiness first, by matching OpenMC; each improvement is added later,
 states how it was done, and gets a focused review. `OUTRAM_MC_TWO_BODY_CAP=1` switches the clamp on. This is a
 deliberate, maintainer-made exception to "correct physics is the default".
