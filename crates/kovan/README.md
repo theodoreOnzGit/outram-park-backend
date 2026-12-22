@@ -130,6 +130,13 @@ diagrams read from left to right, and an overview of the whole diagram.
 kovan is not affiliated with or endorsed by them. Scilab is free software
 under its own licence, GPLv2.
 
+## Code on the Mindmap
+
+A concept's **Add hyperlink** also offers the functions and types of the
+mounted code repositories. Double-click a code card to open it in Code
+Review; calls between linked cards are drawn from Code Review's built graph,
+and a card whose function is gone is marked missing.
+
 ## Credit: texlab
 
 The equation writer's LaTeX completion (type `\` or `\begin{` in Insert

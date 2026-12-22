@@ -85,6 +85,7 @@ pub use kovan_notes::graph;
 pub use kovan_notes::index;
 pub use kovan_review::index_fresh;
 pub mod mindmap;
+pub mod mindmap_code;
 pub mod mindmap_layout;
 pub mod mindmap_model;
 /// Moved 2026-10-06 to the wasm-clean [`kovan_common::mindmap_view`] for
