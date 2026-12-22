@@ -199,8 +199,8 @@ hash = "sha256:d00aee9588cee3867da8b5d9354a60572fe007773c9689abbf3d4e3e2c3706de"
 doc_hash = "sha256:1181c492bd4ac91ee36264ae4bb815e744b9c07abfa5943e4dd1de653feeb071"
 
 [targeted_run]
-commit = "5ed94d99b764f9c249037a946147877389adcf04"
-cargo_lock = "sha256:ece860edafc889afe222c370b580ff1b4e91e2d4c52349a9fbb4158d22f0cb33"
+commit = "d9ba17c0859f7fed50fec558e0a4cca148004608"
+cargo_lock = "sha256:0b14b234998aa32839ac86077b32154437a14899cde338502cedf1d2bc00101a"
 suite = "targeted"
 passed = [
     "#1",

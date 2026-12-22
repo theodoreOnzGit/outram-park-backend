@@ -60,6 +60,9 @@ test_ids = [
     "crates/outram-mc-libs/src/depletion/spectrum_depletion/tests.rs::zinc68_isomer_branching_is_the_default",
     "crates/outram-mc-libs/tests/collision_track_output.rs::the_bank_writes_hdf5_and_mcpl_and_reads_back",
     "crates/outram-mc-libs/tests/nuclide_from_hdf5_fissile.rs::a_fissile_nuclide_from_the_writer_converts_and_transports",
+    "crates/outram-mc-libs/tests/openmc_bank_parity_2150.rs::godiva_banks_match_openmc_through_batch_1",
+    "crates/outram-mc-libs/tests/openmc_bank_parity_2150.rs::godiva_batch1_estimators_tallies_statepoint_match_openmc",
+    "crates/outram-mc-libs/tests/openmc_bank_parity_2150.rs::godiva_k_generation_and_combined_k_match_openmc_over_10_batches",
     "crates/punggol/src/decay_spectrum.rs::resolved_spectrum_integral_ignores_and_sampling",
 ]
 
@@ -1885,8 +1888,8 @@ doc_hash = "sha256:d860e4f34495090999f9ca7dd98dfef371cc34141314ebfe8065fd7a22154
 test = true
 
 [test_run]
-commit = "5ed94d99b764f9c249037a946147877389adcf04"
-cargo_lock = "sha256:ece860edafc889afe222c370b580ff1b4e91e2d4c52349a9fbb4158d22f0cb33"
+commit = "d9ba17c0859f7fed50fec558e0a4cca148004608"
+cargo_lock = "sha256:0b14b234998aa32839ac86077b32154437a14899cde338502cedf1d2bc00101a"
 suite = "full"
 passed = [
     "#0",
@@ -1945,8 +1948,8 @@ passed = [
 failed = []
 
 [targeted_run]
-commit = "5ed94d99b764f9c249037a946147877389adcf04"
-cargo_lock = "sha256:ece860edafc889afe222c370b580ff1b4e91e2d4c52349a9fbb4158d22f0cb33"
+commit = "d9ba17c0859f7fed50fec558e0a4cca148004608"
+cargo_lock = "sha256:0b14b234998aa32839ac86077b32154437a14899cde338502cedf1d2bc00101a"
 suite = "targeted"
 passed = [
     "#52",
@@ -1954,7 +1957,7 @@ passed = [
     "#54",
     "#55",
     "#56",
-    "#57",
+    "#60",
 ]
 failed = []
 targets = [
@@ -1964,4 +1967,7 @@ targets = [
     "#55",
     "#56",
     "#57",
+    "#58",
+    "#59",
+    "#60",
 ]
