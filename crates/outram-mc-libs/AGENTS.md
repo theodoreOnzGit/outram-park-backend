@@ -1499,8 +1499,19 @@ the pre-#463 cross-section details (`OUTRAM_MC_LEGACY_SCATTER_KERNELS`,
 that say one of these "reproduces the old pin" describe the build they were run
 on; to reproduce it now, check out a commit before the deletion.
 
-**Kept:** the physics ablations (`OUTRAM_MC_NO_TWO_BODY_CAP`,
+**Kept:** the physics switches (~~`OUTRAM_MC_NO_TWO_BODY_CAP`~~,
 `OUTRAM_MC_ISOTROPIC_CONTINUUM`); `OUTRAM_MC_LEGACY_WW_GAME` and the legacy
 equiprobable thermal sampling, whose replacements have no bit-for-bit OpenMC
 test; `SpeedTier::Standard`, the oracle for `Fast`; and
 `EventFissionBanking::AtFission` on the GPU kernel entry points.
+
+## The two-body energy cap is OFF by default (2026-12-22, gh:#690)
+
+~~CM continuum emission is clamped to the two-body energy bound.~~ Maintainer:
+"turn the cap off by default to match openmc". OpenMC applies no clamp, so a
+draw can exceed what energy balance allows (1.78 % of U-238 MT=91 draws at
+1 MeV); that is recorded as an OpenMC finding under the epic for those, not
+fixed here. `OUTRAM_MC_TWO_BODY_CAP=1` switches the clamp on. This is a
+deliberate, maintainer-made exception to "correct physics is the default".
+Older V&V numbers for runs with fast neutrons on heavy nuclei were taken with
+the clamp on; the ICSBEP residuals have **not** been re-measured.
