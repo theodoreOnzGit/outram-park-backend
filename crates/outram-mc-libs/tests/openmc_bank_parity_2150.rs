@@ -653,26 +653,29 @@ fn jemima_banks_match_openmc_batch_by_batch() {
     }
 }
 
-/// The nuclide as `lct008_keff --via-ace` builds it, written to `dir` as the
-/// ACE file OpenMC reads, and read back.
+/// The nuclide from the ACE table the tutorial library holds
+/// (`examples/common/lct008_ace_library.sh`: RECONR, BROADR, HEATR, PURR
+/// 20/64/10000, ACER), written to `dir` for OpenMC to read, and read back.
 fn lct008_nuclide(name: &str, tape_file: &str, dir: &std::path::Path) -> Nuclide {
-    use njoy_outram_park_fork::broadr::broaden_result;
     use njoy_outram_park_fork::endf::tape::Tape;
-    use njoy_outram_park_fork::reconr::{reconr, ReconrConfig};
+    use njoy_outram_park_fork::process::{self, CrossSectionSettings};
+    use njoy_outram_park_fork::units::Temperature;
+    use uom::si::thermodynamic_temperature::kelvin;
     let fail = |what: &str, e: &dyn std::fmt::Debug| -> ! { panic!("{name}: {what}: {e:?}") };
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../reference-data/endf").join(tape_file);
     let tape = match Tape::read_file(&path) {
         Ok(t) => t,
         Err(e) => fail("tape", &e),
     };
-    let mat = tape.materials()[0];
-    let recon0 = match reconr(&tape, &ReconrConfig { mat, tolerance: 1.0e-3, temperature: 0.0 }) {
+    let settings = CrossSectionSettings::default()
+        .with_reconr_tolerance(1.0e-3)
+        .with_purr(20, 64, 10_000);
+    let recon0 = match process::reconstruct(&tape, &settings) {
         Ok(r) => r,
         Err(e) => fail("RECONR", &e),
     };
-    let recon = broaden_result(&recon0, TEMP_K);
-    let kt_mev = 8.617_333_262e-5 * TEMP_K * 1.0e-6;
-    let ace = match njoy_outram_park_fork::acer::build_full(&tape, mat, &recon, kt_mev, 0) {
+    let hot = Temperature::new::<kelvin>(TEMP_K);
+    let ace = match process::cross_sections_at(&recon0, hot, &settings).and_then(|x| x.to_ace()) {
         Ok(a) => a,
         Err(e) => fail("ACER", &e),
     };
@@ -701,8 +704,8 @@ fn lct008_nuclide(name: &str, tape_file: &str, dir: &std::path::Path) -> Nuclide
 ///
 /// Both codes run the benchmark's `geometry.xml` and `materials.xml` on the
 /// same data: the ACE files this workspace writes (ENDF/B-VIII.0, 293.6 K,
-/// RECONR + BROADR, no PURR) and NJOY2016's HinH2O table at 283.6 K. No DBRC,
-/// so neither resonance treatment is compared here. OpenMC through
+/// with PURR's probability tables) and NJOY2016's HinH2O table at 283.6 K. URR
+/// is therefore on in both; DBRC is not compared. OpenMC through
 /// `openmc_inputs/dump_banks_lct008.py` with PETIR's maths; 200 particles,
 /// 3 batches, seed 1. Pass: every site bit-identical. `OUTRAM_KEEP_ACE_DIR`
 /// keeps the ACE files there for the OpenMC script.
