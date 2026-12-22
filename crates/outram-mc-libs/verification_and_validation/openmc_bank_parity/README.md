@@ -219,8 +219,7 @@ every fission site of every batch is compared (`OPENMC_FREERUN`, OpenMC
 | HEU-SOL-THERM-009 case 1 | 5000 x 20 | every batch bit-identical |
 | FHR TRISO pebble | 500 x 12 | every batch bit-identical |
 
-Godiva was run before the two fixes below and with the two-body cap switched
-off; neither fix touches its reactions, but it has not been re-run.
+All five were run on the final code, with the two-body cap off (the default).
 
 What they found, which the 200-particle tests had not: a non-integral yield
 (MT=5) must multiply the weight; an isotropic reaction (`LAND = 0`) spends two
