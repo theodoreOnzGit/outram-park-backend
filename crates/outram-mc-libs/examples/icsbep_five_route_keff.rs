@@ -15,7 +15,7 @@
 //! # Why one driver and not a flag on each existing example
 //!
 //! The models are the ones in `godiva_keff_endf_local.rs`, `jemima_keff.rs`,
-//! `hst009_keff.rs` and `lct008_ace_roundtrip.rs`, transcribed here with their
+//! `hst009_keff.rs` and `lct008_keff.rs`, transcribed here with their
 //! atom densities and radii unchanged (each constant block cites its source).
 //! A route flag on four programs would have meant four copies of the ACE-loading
 //! and per-seed CSV code; this way there is one, and every case × route row in
@@ -62,17 +62,11 @@
 //! was **deleted 2026-09-29 at the maintainer's direction** because it was the
 //! wrong model.
 //!
-//! ~~It runs on that example's `--cheap-nuclides` tier (11 nuclides);
-//! `--full-nuclides` (route `endf` only) was a study arm.~~ **CHANGED
-//! 2026-10-14 (maintainer direction): the FULL nuclide list (`TAPES`, 35
-//! nuclides) is the default on every route**, the ACE routes included (their
-//! libraries carry all 35, `five_route_keff/nuclides.tsv`). Its CSV rows are
-//! labelled case **`lct008-full`** (35 nuclides: case 1 uses 35 of
-//! `TAPES`' 36), so they never pool with the 11-nuclide
-//! rows recorded before, which keep the label `lct008`. `--cheap-nuclides` runs
-//! the **retired** 11-nuclide tier (label `lct008`), kept as a smoke test only
-//! (maintainer direction 2026-10-14; the acceptance check's LCT-008 case);
-//! `--full-nuclides` is accepted and changes nothing.
+//! Every nuclide of `TAPES` that case 1 uses (35) is kept, on every route (the
+//! ACE libraries carry all 35, `five_route_keff/nuclides.tsv`). CSV rows are
+//! labelled case `lct008-full`; rows labelled `lct008` are the older
+//! 11-nuclide records.
+//! **REMOVED 2026-12-22** (maintainer): the 11-nuclide tier and `--cheap-nuclides`.
 //!
 //! # Usage
 //!
@@ -266,7 +260,7 @@ fn case(name: &str) -> Case {
             model: Model::Csg(vv::hst009::geometry(), vv::hst009::source_box()),
             defaults: (5000, 40, 120),
         },
-        "lct008" => lct008_lattice_case(true),
+        "lct008" => lct008_lattice_case(),
         "msre" => msre_cell_case(),
         other => panic!("--case must be godiva|jemima|hst009|lct008|msre, got {other}"),
     }
@@ -391,22 +385,12 @@ fn msre_cell_case() -> Case {
 /// `mit-crpg/benchmarks` OpenMC cards parsed at run time, CSG lattice, geometry
 /// self-check).
 ///
-/// `full = true`, **the default since 2026-10-14** (maintainer direction),
-/// keeps every nuclide of `lct008_keff.rs`'s default `TAPES` (35). `full =
-/// false` (`--cheap-nuclides`, a smoke test only: the 11-nuclide model is
-/// retired, 2026-10-14) restricts the model to
-/// `TAPES_CHEAP` (11 nuclides), the tier every LCT-008 row before 2026-10-14
-/// was run on: model nuclides outside it are **dropped, not renormalised**,
-/// exactly as `lct008_keff.rs --cheap-nuclides` does. Either way the dropped
-/// list (empty on the full tier) is printed on every run.
-fn lct008_lattice_case(full: bool) -> Case {
+/// Keeps every nuclide of `lct008_keff.rs`'s `TAPES` that case 1 uses (35).
+/// **REMOVED 2026-12-22** (maintainer): the 11-nuclide tier and `--cheap-nuclides`.
+fn lct008_lattice_case() -> Case {
     let _ = lct008_model::ACTIVE_CASE.set(1);
     let spec = lct008_model::parse_materials(lct008_model::materials_xml());
-    let tier = if full {
-        lct008_model::TAPES
-    } else {
-        lct008_model::TAPES_CHEAP
-    };
+    let tier = lct008_model::TAPES;
     let keep = |n: &str| tier.iter().any(|(m, _)| *m == n);
     let mut slots: BTreeMap<String, usize> = BTreeMap::new();
     let mut omitted: BTreeMap<String, f64> = BTreeMap::new();
@@ -576,9 +560,9 @@ fn accept_row(a: &Acceptance, case: &str, label: &str, run: (usize, usize, usize
 /// 2026-10-14), which is `lct008-full` so it never pools with the
 /// 11-nuclide rows recorded before as `lct008`. CLI glue: reached by
 /// `draw_tests::lct008_runs_its_full_nuclide_list_under_its_own_label`.
-fn case_label(case_name: &str, cheap: bool) -> String {
-    match (case_name, cheap) {
-        ("lct008", false) => "lct008-full".to_string(),
+fn case_label(case_name: &str) -> String {
+    match case_name {
+        "lct008" => "lct008-full".to_string(),
         _ => case_name.to_string(),
     }
 }
@@ -776,22 +760,11 @@ fn main() {
         .filter(|s| !s.is_empty())
         .map(|s| s.parse().expect("seed"))
         .collect();
-    // LCT-008's tier: the full list is the default (2026-10-14);
-    // `--cheap-nuclides` is the retired 11-nuclide tier, a smoke test only.
-    let cheap = args.iter().any(|a| a == "--cheap-nuclides");
-    if cheap || args.iter().any(|a| a == "--full-nuclides") {
-        assert_eq!(case_name, "lct008", "--cheap-nuclides / --full-nuclides are defined for lct008 only");
-    }
-    let mut c = if cheap {
-        eprintln!("  SMOKE TEST: lct008 on the retired 11-nuclide tier (--cheap-nuclides); not the lattice's k");
-        lct008_lattice_case(false)
-    } else {
-        case(&case_name)
-    };
+    let mut c = case(&case_name);
     // The case's label in the CSV and the acceptance summary: full-tier
     // LCT-008 rows are `lct008-full`, never pooled with the 11-nuclide rows
     // labelled `lct008`.
-    let case_label = case_label(&case_name, cheap);
+    let case_label = case_label(&case_name);
     // `--variant solution-inf|solution-bare` (diagnostic A/B, GitHub #367, HST-009
     // only): the solution sphere alone, with a REFLECTIVE boundary (its k_inf) or
     // with vacuum outside (no tank, no water). Splits a residual between the
@@ -1223,10 +1196,8 @@ mod draw_tests {
         assert!(row.contains(",UNRESOLVED,") && row.ends_with(",abc"));
     }
 
-    /// LCT-008 runs its full nuclide list by default (2026-10-14), under the
-    /// label `lct008-full`; `--cheap-nuclides` is the retired 11-nuclide tier, a smoke test,
-    /// under the label every earlier row carries. Each tier is judged
-    /// against its own route-1 row, never the other's.
+    /// LCT-008 runs its full nuclide list, under the label `lct008-full`,
+    /// judged against that label's own route-1 row.
     #[test]
     fn lct008_runs_its_full_nuclide_list_under_its_own_label() {
         let nuclides = |c: &Case| {
@@ -1237,12 +1208,10 @@ mod draw_tests {
         };
         // Case 1 uses 35 of the 36 tapes in `TAPES`.
         assert_eq!(nuclides(&case("lct008")), 35);
-        assert_eq!(nuclides(&lct008_lattice_case(false)), lct008_model::TAPES_CHEAP.len());
-        assert_eq!(case_label("lct008", false), "lct008-full");
-        assert_eq!(case_label("lct008", true), "lct008");
-        assert_eq!(case_label("hst009", false), "hst009");
+        assert_eq!(case_label("lct008"), "lct008-full");
+        assert_eq!(case_label("hst009"), "hst009");
         let summary = include_str!("../verification_and_validation/icsbep/five_route_keff/data/summary_keff.csv");
-        // The full model's own route-1 row, never the 11-nuclide one.
+        // The full model's own route-1 row.
         // ~~(2026-10-14, 8 seeds): (1.001682, 0.000227)~~ **RE-PINNED
         // 2026-11-18 (gh:#1647):** the row was re-run at 32 seeds on
         // 2026-10-15 (a084bdf62) and this pin was not moved with it; the
@@ -1250,11 +1219,9 @@ mod draw_tests {
         // code change.
         let (k, sem) = route1_reference(summary, "lct008-full").expect("lct008-full route 1");
         assert_eq!((k, sem), (1.001606, 0.000128));
-        assert_ne!(route1_reference(summary, "lct008").unwrap().0, k);
         // Run size by default: 10 000 × [40 + 120] since 2026-10-15
         // (maintainer direction), the other cases 5000 × [40 + 120].
         assert_eq!(case("lct008").defaults, (10_000, 40, 120));
-        assert_eq!(lct008_lattice_case(false).defaults, (10_000, 40, 120));
         for c in ["godiva", "jemima", "hst009"] {
             assert_eq!(case(c).defaults, (5000, 40, 120), "{c}");
         }

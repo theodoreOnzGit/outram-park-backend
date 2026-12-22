@@ -139,15 +139,16 @@ pub const PIN_SHELLS: &[(i32, &[(f64, i32)], i32)] = &[
 ///
 /// Correct physics is the DEFAULT, not an opt-in (`develop`, 2026-09-20). The
 /// clad's trace alloying elements are part of the model, so they are loaded
-/// unless someone deliberately asks for less with `--cheap-nuclides`.
+/// always.
+/// ~~A `--cheap-nuclides` option loaded an 11-nuclide subset.~~ **REMOVED
+/// 2026-12-22** (maintainer).
 ///
 /// # Cost
 ///
 /// Each tape is resonance-reconstructed and Doppler-broadened on device
 /// (RECONR + BROADR); the iron and chromium evaluations alone are 8-24 MB of
 /// ENDF text apiece, and reconstruction dominates the run before a single
-/// neutron moves. [`TAPES_CHEAP`] exists for iterating on geometry, tallies or
-/// statistics, where the clad's trace elements change nothing being looked at.
+/// neutron moves.
 ///
 /// # ~~Known ACE differences~~ Fixed (gh:#875)
 ///
@@ -161,7 +162,7 @@ pub const PIN_SHELLS: &[(i32, &[(f64, i32)], i32)] = &[
 /// `lct008-full` rows of 2026-10-14 were taken before the fixes and have not
 /// been re-measured.
 pub const TAPES: &[(&str, &str)] = &[
-    // Everything in the cheap tier ...
+    // Fuel, moderator, poison and the main clad nuclides ...
     ("H1", "n-001_H_001-ENDF8.0-Beta6.endf"),
     ("B10", "n-005_B_010-ENDF8.0.endf"),
     ("O16", "n-008_O_016-ENDF8.0.endf"),
@@ -201,32 +202,6 @@ pub const TAPES: &[(&str, &str)] = &[
     ("Zn67", "n-030_Zn_067-ENDF8.0.endf"),
     ("Zn68", "n-030_Zn_068-ENDF8.0.endf"),
     ("Zn70", "n-030_Zn_070-ENDF8.0.endf"),
-];
-
-/// The **cheap** subset — fuel, moderator, soluble-boron poison, and the three
-/// clad nuclides the clad cannot do without. Selected with `--cheap-nuclides`.
-///
-/// **A smoke test only, since 2026-10-14 (maintainer direction): the
-/// 11-nuclide model is retired.** It exercises the identical transport path
-/// at a fraction of the reconstruction cost, so it serves to check that the
-/// code runs (the acceptance check's LCT-008 case) and to iterate on
-/// geometry, tallies or statistics. No result on it is quoted as the
-/// lattice's `k`: the model it describes is incomplete (the 24 dropped
-/// nuclides are worth −75 ± 14 pcm, gh:#533), and correct physics is the
-/// default here.
-pub const TAPES_CHEAP: &[(&str, &str)] = &[
-    ("H1", "n-001_H_001-ENDF8.0-Beta6.endf"),
-    ("B10", "n-005_B_010-ENDF8.0.endf"),
-    ("O16", "n-008_O_016-ENDF8.0.endf"),
-    ("U234", "n-092_U_234-ENDF8.0.endf"),
-    ("U235", "n-092_U_235-ENDF8.0.endf"),
-    ("U238", "n-092_U_238.endf"),
-    // ── Clad, CHEAP tier: the three the clad cannot do without ───────────
-    ("Al27", "n-013_Al_027-ENDF8.0.endf"),
-    ("Si28", "n-014_Si_028-ENDF8.0.endf"),
-    ("Si29", "n-014_Si_029-ENDF8.0.endf"),
-    ("Si30", "n-014_Si_030-ENDF8.0.endf"),
-    ("Mn55", "n-025_Mn_055-ENDF8.0.endf"),
 ];
 
 /// Every `<tag …>` element in `xml`, as `(attributes, body)`. `body` is empty

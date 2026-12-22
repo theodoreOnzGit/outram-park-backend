@@ -551,7 +551,7 @@ use std::time::Instant;
 
 // The lattice model -- XML cards, parser, materials, CSG builder and geometry
 // self-check -- lives in `common/lct008_model.rs` since 2026-09-29, shared with
-// `lct008_ace_roundtrip.rs` and `icsbep_five_route_keff.rs` so all three run
+// `icsbep_five_route_keff.rs` so both run
 // one model. Moved verbatim; this file's docs remain the model's authority.
 #[path = "common/lct008_model.rs"]
 mod lct008_model;
@@ -568,20 +568,7 @@ fn main() {
 
     eprintln!("LEU-COMP-THERM-008 — B&W critical lattices, Core XI, 2.459 w/o UO₂");
     eprintln!("  specification: mit-crpg/benchmarks OpenMC model, parsed from XML at run time");
-    eprintln!(
-        "  nuclide tier: {} ({} tapes){}\n",
-        if tapes().len() == TAPES.len() {
-            "FULL"
-        } else {
-            "CHEAP"
-        },
-        tapes().len(),
-        if tapes().len() == TAPES.len() {
-            " -- every nuclide the OpenMC cards name (default); slow to reconstruct"
-        } else {
-            " -- fuel/moderator/poison + Al,Si,Mn clad (--cheap-nuclides)"
-        }
-    );
+    eprintln!("  {} tapes: every nuclide the OpenMC cards name\n", tapes().len());
 
     let case: u32 = arg_usize(&args, "--case").unwrap_or(1) as u32;
     assert!(
@@ -849,19 +836,10 @@ struct ResonanceOptions {
     urr: bool,
 }
 
-/// Which tape set this run uses. **Full by default** — every nuclide the
-/// OpenMC material cards name, because correct physics is the default and not
-/// an opt-in. `--cheap-nuclides` drops to the 11-nuclide subset, which is
-/// retired as a model (maintainer direction 2026-10-14) and kept as a smoke
-/// test and for iteration: it runs an incomplete model.
+/// The tape set: every nuclide the OpenMC material cards name.
+/// **REMOVED 2026-12-22** (maintainer): the 11-nuclide tier and `--cheap-nuclides`.
 fn tapes() -> &'static [(&'static str, &'static str)] {
-    static CHEAP: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    let cheap = *CHEAP.get_or_init(|| std::env::args().any(|a| a == "--cheap-nuclides"));
-    if cheap {
-        TAPES_CHEAP
-    } else {
-        TAPES
-    }
+    TAPES
 }
 
 /// The tape to load for `name`: the active tier's entry, unless the U-238
@@ -870,8 +848,7 @@ fn tapes() -> &'static [(&'static str, &'static str)] {
 /// `OUTRAM_U238_ENDF7=1` swaps U-238 **alone** to ENDF/B-VII.0, every other
 /// nuclide held at VIII.0. Resolved here rather than in the `TAPES_*` tables
 /// because those are `const` and `std::env::var` is not const-callable, and it
-/// wraps [`tapes()`] rather than either table directly so the ablation composes
-/// with `--cheap-nuclides` instead of silently ignoring the tier.
+/// wraps [`tapes()`] rather than the table directly.
 ///
 /// Isolating a single nuclide is the point. The four pooled ICSBEP residuals
 /// split by U-238 content, and the two U-238-heavy cases disagree in SIGN. A
@@ -994,7 +971,7 @@ const KT_MEV: f64 = 8.617_333_262e-5 * TEMP_K * 1.0e-6;
 /// cost and whether transport through them lands on the same `k`.
 ///
 /// The assembly order lives in `njoy_outram_park_fork::acer::build_full` so
-/// this cannot drift from `lct008_ace_roundtrip.rs` or `njoy`'s own
+/// this cannot drift from `njoy`'s own
 /// `write_ace.rs`.
 ///
 /// The file is deleted as soon as it is read: U-235 alone is ~256 MB of

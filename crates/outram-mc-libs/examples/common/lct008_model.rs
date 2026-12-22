@@ -6,7 +6,7 @@
 //! whole. What stays is what needs `std`: the process-wide `--case` switch
 //! ([`ACTIVE_CASE`]), the stashed lattice bookkeeping ([`MODEL`]) and the
 //! lines the examples print. The call sites of `lct008_keff.rs`,
-//! `lct008_ace_roundtrip.rs`, `lct008_pitch_sweep.rs`,
+//! `lct008_pitch_sweep.rs`,
 //! `icsbep_five_route_keff.rs`, `tutorial_lct008.rs` and `dhoby-ghaut`'s web
 //! rung are unchanged.
 //!

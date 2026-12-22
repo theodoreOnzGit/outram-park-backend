@@ -8,8 +8,8 @@
 #   scripts/profile-icsbep.sh callgrind [out-dir] [case ...]  # valgrind callgrind
 #
 # Cases: godiva jemima hst009 lct008 (default: all four).
-# LCT008_ARGS: extra arguments for lct008_keff; default --cheap-nuclides
-# (the full tape set runs out of memory at Fe-57 on 16 GB, GitHub #339).
+# LCT008_ARGS: extra arguments for lct008_keff. It runs the full tape set,
+# which ran out of memory at Fe-57 on 16 GB when last tried (GitHub #339).
 #
 # flame: `perf record` with the software `cpu-clock` event, because hardware
 # PMUs are often absent in VMs; frame-pointer stacks. Each run is the
@@ -61,13 +61,9 @@ RUSTFLAGS="${RUSTFLAGS:-} -C force-frame-pointers=yes" \
 
 bin() { echo "target/profiling/examples/$(example_of "$1")"; }
 
-# Extra arguments for LCT-008 only. Profiling uses `--cheap-nuclides` by
-# default (maintainer direction, 2026-09-27): the example's own default tape
-# set includes Fe-57, whose LRF=7 reconstruction exhausts 16 GB (GitHub #339),
-# so the default run cannot finish on a 16 GB machine. Set LCT008_ARGS= (empty)
-# to profile the full tape set on a machine that can hold it.
-read -r -a lct_extra <<< "${LCT008_ARGS---cheap-nuclides}"
-extra_of() { [ "$1" = lct008 ] && printf '%s\n' "${lct_extra[@]}"; true; }
+# Extra arguments for LCT-008 only (none by default).
+read -r -a lct_extra <<< "${LCT008_ARGS-}"
+extra_of() { [ "$1" = lct008 ] && printf '%s\n' ${lct_extra[@]+"${lct_extra[@]}"}; true; }
 
 for c in "${cases[@]}"; do
   case "$mode" in

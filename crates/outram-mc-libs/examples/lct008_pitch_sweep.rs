@@ -31,11 +31,9 @@
 //!   the `H(H2O)` law) through `Nuclide::from_endf_file_with_speed`, which
 //!   applies URR probability tables and DBRC **by default**. H-1 in the water
 //!   carries the ENDF/B-VIII.0 `H in H2O` S(α,β) law (`tsl-HinH2O.endf`).
-//! - **Nuclide tier:** every nuclide the model names (`lct008_model::TAPES`, 36)
-//!   by default; `--cheap-nuclides` selects the 11-nuclide `TAPES_CHEAP` tier
-//!   that the five-route study and the OpenMC NJOY2016 library use, for the
-//!   code-to-code points. Nuclides outside the tier are dropped, not
-//!   renormalised, exactly as in `lct008_keff.rs`.
+//! - **Nuclides:** every one the model names (`lct008_model::TAPES`).
+//!   **REMOVED 2026-12-22** (maintainer): the 11-nuclide tier and `--cheap-nuclides`. Results below marked
+//!   11-nuclide were taken with it.
 //!
 //! The loader below mirrors `lct008_keff.rs::load_nuclides` (no ACE route, no
 //! resonance-flag rebuild); that file is the authority for the LCT-008 data path.
@@ -89,7 +87,7 @@
 //! cargo run --release -p outram-mc-libs --features endf-pebble-cases \
 //!     --example lct008_pitch_sweep -- [--pitches 1.25,1.63576,2.4] \
 //!     [--particles 4000 --inactive 50 --active 150] [--seed 1] \
-//!     [--cheap-nuclides] [--no-soluble-boron] [--csv out.csv] [--plots DIR] \
+//!     [--no-soluble-boron] [--csv out.csv] [--plots DIR] \
 //!     [--hdf5-dir DIR_WITH_h5]   # start from an OpenMC library (gh:#303) \
 //!     [--hdf5-nuclides H1,U238]  # with --hdf5-dir: only these from the .h5,
 //!                                # the rest from the ENDF tapes (gh:#550 swap) \
@@ -146,7 +144,6 @@ fn main() {
         args.get(i + 1).map(String::as_str)
     };
     let usize_of = |f: &str, d: usize| value(f).map_or(d, |v| v.parse().expect(f));
-    let cheap = flag("--cheap-nuclides");
     let no_boron = flag("--no-soluble-boron");
     let n_particles = usize_of("--particles", 4000);
     let n_inactive = usize_of("--inactive", 50);
@@ -175,19 +172,10 @@ fn main() {
         assert!(*p > 2.0 * R_CLAD, "pitch {p} cm is below the rod diameter");
     }
 
-    let tier = if cheap {
-        lct008_model::TAPES_CHEAP
-    } else {
-        lct008_model::TAPES
-    };
+    let tier = lct008_model::TAPES;
     eprintln!("LEU-COMP-THERM-008 pin cell, reflective square lattice: k∞ against pitch");
     eprintln!(
-        "  nuclide tier: {} ({} tapes); soluble boron: {}",
-        if cheap {
-            "CHEAP (--cheap-nuclides)"
-        } else {
-            "FULL (default)"
-        },
+        "  {} tapes; soluble boron: {}",
         tier.len(),
         if no_boron {
             "REMOVED (--no-soluble-boron ablation)"
@@ -376,7 +364,7 @@ fn main() {
                  {:.6},{:.6},{:.6},{:.6},{:.6},{:.6},{:.6},{:.6},{:.6},{:.6},{:.6},{:.6},\
                  {:.6},{:.5},{:.3e},{secs:.1}",
                 pitch / (2.0 * R_CLAD),
-                if cheap { "cheap11" } else { "full36" },
+                "full36",
                 if no_boron { "none" } else { "case1" },
                 rep.keff.k_mean,
                 rep.keff.k_std,
