@@ -18,6 +18,8 @@ pub enum EditError {
     Manifest(ManifestError),
     /// No `[dependencies]` line names this crate.
     NotADependency { name: String },
+    /// The `[features]` table still names this crate.
+    UsedByFeature { feature: String },
 }
 
 const TABLE: &str = "[dependencies]";
@@ -118,11 +120,84 @@ pub fn set_dependency(path: &str, text: &str, dep: &Dependency, workspace_declar
     Transaction::new("Set dependency", vec![FileEdit::new(path, Some(text), Some(&after))])
 }
 
-/// Remove the dependency `name`, refused while a source file uses it.
-pub fn remove_dependency(path: &str, text: &str, name: &str, sources: &[(&str, &str)]) -> Result<Transaction, EditError> {
+/// One entry of the crate's `[dependencies]`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Listed {
+    pub name: String,
+    /// The line, or the table header, as written.
+    pub written: String,
+    /// Written as its own `[dependencies.name]` table: edited in the source.
+    pub own_table: bool,
+}
+
+/// The crate's dependencies, in the order written.
+pub fn list_dependencies(manifest: &str) -> Vec<Listed> {
+    let mut out = Vec::new();
+    let mut inside = false;
+    for line in manifest.lines() {
+        let t = line.trim();
+        if t.starts_with('[') {
+            inside = t == TABLE;
+            if let Some(name) = t.strip_prefix("[dependencies.").and_then(|r| r.strip_suffix(']')) {
+                out.push(Listed { name: name.trim_matches('"').to_string(), written: t.to_string(), own_table: true });
+            }
+            continue;
+        }
+        if inside && key_of(line).is_some() {
+            let end = t.find(|c: char| c == '=' || c == '.' || c.is_whitespace()).unwrap_or(t.len());
+            out.push(Listed { name: t[..end].trim_matches('"').to_string(), written: t.to_string(), own_table: false });
+        }
+    }
+    out
+}
+
+/// The `[features]` entry naming `name` as `dep:name`, `name/…` or `name`.
+fn feature_using(manifest: &str, name: &str) -> Option<String> {
+    let mut inside = false;
+    let mut feature = String::new();
+    for line in manifest.lines() {
+        let t = line.trim();
+        if t.starts_with('[') {
+            inside = t == "[features]";
+            continue;
+        }
+        if !inside || t.starts_with('#') {
+            continue;
+        }
+        if let Some((key, _)) = t.split_once('=') {
+            feature = key.trim().trim_matches('"').to_string();
+        }
+        // Every other quoted piece is inside quotes.
+        let uses = t.split('"').skip(1).step_by(2).any(|value| {
+            let value = value.strip_prefix("dep:").unwrap_or(value);
+            let value = value.split(['/', '?']).next().unwrap_or(value);
+            value == name
+        });
+        if uses {
+            return Some(feature);
+        }
+    }
+    None
+}
+
+/// Whether `name` can be removed: no source file and no feature names it.
+/// `sources` must include tests, examples and build scripts.
+pub fn removable(manifest: &str, name: &str, sources: &[(&str, &str)]) -> Result<(), EditError> {
     match check_removal(name, sources) {
         Ok(()) => {}
         Err(e) => return Err(EditError::Manifest(e)),
+    }
+    match feature_using(manifest, name) {
+        Some(feature) => Err(EditError::UsedByFeature { feature }),
+        None => Ok(()),
+    }
+}
+
+/// Remove the dependency `name`, refused unless [`removable`].
+pub fn remove_dependency(path: &str, text: &str, name: &str, sources: &[(&str, &str)]) -> Result<Transaction, EditError> {
+    match removable(text, name, sources) {
+        Ok(()) => {}
+        Err(e) => return Err(e),
     }
     match dep_line(text, name) {
         Some((s, e)) => {
@@ -185,6 +260,16 @@ pub fn select_version(versions: &[Published]) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn dependencies_are_listed_and_a_feature_keeps_one() {
+        let m = "[package]\nname = \"a\"\n\n[dependencies]\n# note\nuom = \"0.38\"\nserde.workspace = true\nnd = { version = \"1\", optional = true }\n\n[dependencies.ndarray]\nversion = \"0.16\"\n\n[features]\nfast = [\n    \"dep:nd\",\n]\n";
+        let names: Vec<(String, bool)> = super::list_dependencies(m).into_iter().map(|d| (d.name, d.own_table)).collect();
+        assert_eq!(names, [("uom".to_string(), false), ("serde".to_string(), false), ("nd".to_string(), false), ("ndarray".to_string(), true)]);
+        assert_eq!(super::removable(m, "nd", &[]), Err(super::EditError::UsedByFeature { feature: "fast".to_string() }));
+        assert_eq!(super::removable(m, "uom", &[]), Ok(()));
+        assert!(super::removable(m, "uom", &[("tests/t.rs", "use uom::si::f64::Power;")]).is_err());
+    }
+
     use super::*;
 
     const MANIFEST: &str = "[package]\nname = \"demo\" # the crate\n\n[dependencies]\n# units\nuom = \"0.36\"\n\n[dev-dependencies]\ntempfile = \"3\"\n";

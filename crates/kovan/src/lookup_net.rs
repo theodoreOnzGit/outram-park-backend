@@ -1,6 +1,9 @@
 //! The network behind identifier lookup (GitHub #756): the ONE place kovan
 //! sends the requests `kovan_literature::zotero::search` asks for.
 //!
+//! The Codegen dependency manager's crates.io requests (gh:#2185) use the
+//! same backend, through [`HttpBackend::for_agent`].
+//!
 //! **Network is opt-in.** Nothing here runs unless the user asks for a
 //! lookup (`kovan-cli zotero lookup`, `kovan-cli lit import --lookup`).
 //! The library stays network-free and wasm32-clean: it hands this module an
@@ -69,6 +72,19 @@ impl HttpBackend {
             } else {
                 "this kovan was built without the `lookup-net` feature".to_owned()
             })
+        }
+    }
+
+    /// [`HttpBackend::for_this_build`] under another `User-Agent`, for
+    /// services that are not the identifier lookup.
+    pub fn for_agent(user_agent: &str) -> HttpBackend {
+        match HttpBackend::for_this_build(None) {
+            #[cfg(all(feature = "lookup-net", not(target_os = "android")))]
+            HttpBackend::Native(_) => HttpBackend::Native(NativeHttp::new(user_agent)),
+            other => {
+                let _ = user_agent;
+                other
+            }
         }
     }
 

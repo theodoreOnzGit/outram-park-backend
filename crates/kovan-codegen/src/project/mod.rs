@@ -10,6 +10,7 @@ pub mod adapter;
 pub mod canvas_edit;
 pub mod canvas_flow;
 pub mod canvas_model;
+pub mod crates_io;
 pub mod cargo_manifest;
 pub mod concept_map;
 pub mod diagnostics;

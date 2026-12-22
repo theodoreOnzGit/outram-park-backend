@@ -39,6 +39,7 @@ mod gfm_preview;
 mod home;
 mod codegen_buffer;
 mod codegen_canvas;
+mod codegen_deps;
 mod codegen_view;
 mod kvim_editor;
 mod kvim_tab;

@@ -18,6 +18,7 @@ use bugis::style::type_scale;
 use kovan_codegen::project::canvas_edit::{add_arms, insert_at, set_operand, EditError, Template};
 use kovan_codegen::project::canvas_flow::{file_items, flow, merge_items, Anchor, FileItems, Flow, Node, NodeKind};
 use kovan_codegen::project::diagnostics::TestWatchMode;
+use kovan_codegen::project::manifest_edit::{remove_dependency, set_dependency, workspace_declares};
 use kovan_codegen::project::discovery::discover_symbols;
 use kovan_codegen::project::indices::SymbolKind;
 use kovan_codegen::project::session::CodegenSession;
@@ -26,6 +27,7 @@ use kovan_core::source_transaction::Transaction;
 
 use super::codegen_buffer::CodegenBuffer;
 use super::codegen_canvas::{canvas_ui, to_diagram, Camera, MIN_ZOOM};
+use super::codegen_deps::{DepsAction, DepsContext, DepsPanel};
 use super::kvim_editor::KvimEditorState;
 
 /// One free function the crate defines.
@@ -47,6 +49,33 @@ pub struct Loaded {
     /// Each file's functions and enums, in the order of `files`; read with
     /// the crate so drawing never parses the whole of it.
     pub items: Vec<FileItems>,
+    /// `Cargo.toml`, edited through the same session.
+    pub manifest: Option<String>,
+    /// The workspace root's `Cargo.toml`, if the crate is in one: read only.
+    pub workspace: Option<String>,
+    /// Tests, examples, benches and the build script: read only, so a
+    /// dependency they use is not removed.
+    pub others: Vec<(String, String)>,
+}
+
+impl Loaded {
+    /// The files the shared session holds: the sources and the manifest.
+    fn session_files(&self) -> Vec<(String, String)> {
+        let mut files = self.files.clone();
+        files.extend(self.manifest.iter().map(|m| (MANIFEST.to_string(), m.clone())));
+        files
+    }
+}
+
+const MANIFEST: &str = "Cargo.toml";
+
+/// The manifest of the workspace holding `root`: the nearest one at or above
+/// it with a `[workspace]` table.
+fn workspace_manifest(root: &Path) -> Option<String> {
+    root.ancestors().find_map(|dir| {
+        let text = std::fs::read_to_string(dir.join(MANIFEST)).ok()?;
+        text.lines().any(|l| l.trim().starts_with("[workspace")).then_some(text)
+    })
 }
 
 /// The selected function's diagram, rebuilt only when a file's text changes.
@@ -122,7 +151,20 @@ pub fn load_crate(root: &Path) -> Result<Loaded, String> {
         }
     }
     let items = files.iter().map(|(_, text)| file_items(text)).collect();
-    Ok(Loaded { root: root.to_path_buf(), files, functions, unparsed, items })
+    let manifest = std::fs::read_to_string(root.join(MANIFEST)).ok();
+    let mut others = Vec::new();
+    for dir in ["tests", "examples", "benches"] {
+        if root.join(dir).is_dir() {
+            match collect(&root.join(dir), root, &mut others) {
+                Ok(()) => {}
+                Err(e) => return Err(e),
+            }
+        }
+    }
+    if let Ok(build) = std::fs::read_to_string(root.join("build.rs")) {
+        others.push(("build.rs".to_string(), build));
+    }
+    Ok(Loaded { root: root.to_path_buf(), files, functions, unparsed, items, manifest, workspace: workspace_manifest(root), others })
 }
 
 /// What the tab asks of the app.
@@ -158,6 +200,8 @@ pub struct CodegenView {
     checking: Option<Checking>,
     /// What the last run said; dropped as soon as a file changes.
     report: Option<(Result<RunReport, String>, bool)>,
+    /// The dependency manager.
+    deps: DepsPanel,
 }
 
 /// The slot a run fills, and whether it ran the tests.
@@ -217,6 +261,7 @@ impl CodegenView {
                     self.cache = None;
                     self.report = None;
                     self.checking = None;
+                    self.deps.invalidate();
                     self.editor.set_hover_band(None);
                     self.loaded = Some(loaded);
                 }
@@ -260,7 +305,7 @@ impl CodegenView {
         // One session per crate: keep it when moving between functions.
         let session = match self.buffer.take() {
             Some(b) => b.session().clone(),
-            None => CodegenSession::open(&loaded.files),
+            None => CodegenSession::open(&loaded.session_files()),
         };
         self.buffer = Some(CodegenBuffer::open(session, &entry.file, &mut self.editor));
         self.selected = Some(entry);
@@ -412,9 +457,16 @@ impl CodegenView {
                 }
             }
         }
+        if let (Some(manifest), Some(now)) = (&mut l.manifest, b.session().text(MANIFEST)) {
+            if now != manifest {
+                *manifest = now.to_string();
+                changed = true;
+            }
+        }
         if changed {
             // Results describe the text they ran on.
             self.report = None;
+            self.deps.invalidate();
         }
         changed
     }
@@ -447,6 +499,53 @@ impl CodegenView {
                 Ok(()) => done,
                 Err(e) => format!("Not changed: {e:?}"),
             });
+        }
+    }
+
+    /// A session is needed to edit the manifest even before a function is
+    /// picked.
+    fn ensure_session(&mut self) {
+        if self.buffer.is_some() {
+            return;
+        }
+        if let Some(l) = &self.loaded {
+            if let Some((first, _)) = l.files.first() {
+                self.buffer = Some(CodegenBuffer::open(CodegenSession::open(&l.session_files()), first, &mut self.editor));
+            }
+        }
+    }
+
+    /// Add or remove a dependency in the shared session.
+    fn change_dependency(&mut self, action: DepsAction) {
+        self.ensure_session();
+        self.commit_typing();
+        self.refresh_texts();
+        let l = match &self.loaded {
+            Some(l) => l,
+            None => return,
+        };
+        let manifest = match &l.manifest {
+            Some(m) => m,
+            None => return,
+        };
+        let planned = match &action {
+            DepsAction::Add(dep) => {
+                let declared = l.workspace.as_deref().is_some_and(|w| workspace_declares(w, &dep.name));
+                Ok((set_dependency(MANIFEST, manifest, dep, declared), format!("Added `{}`. Save writes Cargo.toml.", dep.name)))
+            }
+            DepsAction::Remove(name) => {
+                let sources: Vec<(&str, &str)> = l.files.iter().chain(&l.others).map(|(p, t)| (p.as_str(), t.as_str())).collect();
+                remove_dependency(MANIFEST, manifest, name, &sources).map(|tx| (tx, format!("Removed `{name}`. Undo puts it back.")))
+            }
+        };
+        match planned {
+            Ok((tx, done)) => {
+                self.edit(&tx, done);
+                self.refresh_texts();
+            }
+            // The panel only offers Remove where this succeeds; a change
+            // since then is the usual cause.
+            Err(_) => self.status = Some("Not removed: something uses it now.".to_string()),
         }
     }
 
@@ -627,8 +726,14 @@ impl CodegenView {
             if ui.add_enabled(ready, button("Run tests")).on_hover_text("cargo test --release --lib").on_disabled_hover_text(why).clicked() {
                 self.check(true);
             }
+            let has_manifest = self.loaded.as_ref().is_some_and(|l| l.manifest.is_some());
+            let label = if self.deps.open { "Back to diagram" } else { "Dependencies…" };
+            if ui.add_enabled(has_manifest, button(label)).on_disabled_hover_text("Open a crate with a Cargo.toml").clicked() {
+                self.deps.open = !self.deps.open;
+                self.deps.invalidate();
+            }
             ui.separator();
-            let drawable = matches!(diagram, Some(Ok(_)));
+            let drawable = matches!(diagram, Some(Ok(_))) && !self.deps.open;
             if ui.add_enabled(drawable, button("−")).on_hover_text("Zoom out").clicked() {
                 self.camera.zoom_about(egui::vec2(300.0, 300.0), 1.0 / 1.2);
             }
@@ -782,6 +887,30 @@ impl CodegenView {
         }
     }
 
+    /// The dependency manager in place of the diagram.
+    fn dependencies(&mut self, ui: &mut egui::Ui) {
+        self.refresh_texts();
+        let l = match &self.loaded {
+            Some(l) => l,
+            None => return,
+        };
+        let manifest = match &l.manifest {
+            Some(m) => m.clone(),
+            None => return,
+        };
+        if self.deps.needs_rows() {
+            self.deps.read_rows(manifest.clone(), l.files.iter().chain(&l.others).cloned().collect());
+        }
+        let context = DepsContext { manifest: &manifest, workspace: l.workspace.as_deref() };
+        let deps = &mut self.deps;
+        let mut action = None;
+        egui::CentralPanel::default().show(ui, |ui| action = deps.ui(ui, &context));
+        if let Some(action) = action {
+            self.change_dependency(action);
+            ui.ctx().request_repaint();
+        }
+    }
+
     /// A drop-down per settable input, offering only values of the same
     /// type that exist by that line.
     fn operand_choices(&mut self, ui: &mut egui::Ui, at: usize, node: &Node) {
@@ -854,6 +983,11 @@ impl CodegenView {
             self.inspector(ui, &diagram);
         });
         let mut drawn = None;
+        if self.deps.open {
+            self.dependencies(ui);
+            self.dragging = None;
+            return request;
+        }
         egui::CentralPanel::default().show(ui, |ui| match &diagram {
             Some(Ok(f)) => {
                 let failing = self.failing_nodes(f);
@@ -1150,6 +1284,133 @@ mod tests {
         }
         frame(&ctx, &mut view, 2, Vec::new());
         assert!(!view.file_fails("src/kinetics.rs"), "stale results are dropped");
+    }
+
+    fn with_manifest(name: &str) -> (PathBuf, CodegenView) {
+        let dir = fixture(name);
+        for (p, t) in [
+            ("Cargo.toml", "[workspace]\n\n[workspace.dependencies]\nuom = \"0.38\"\n"),
+            ("member/Cargo.toml", "[package]\nname = \"member\"\n\n[dependencies]\n# kept\nrand = \"0.9\"\nidle = \"1\"\n"),
+            ("member/src/lib.rs", "pub fn f() {}\n"),
+            ("member/tests/t.rs", "use rand::Rng;\n"),
+        ] {
+            let path = dir.join(p);
+            match std::fs::create_dir_all(path.parent().unwrap_or(&dir)).and_then(|_| std::fs::write(&path, t)) {
+                Ok(()) => {}
+                Err(e) => panic!("fixture: {e}"),
+            }
+        }
+        let mut view = CodegenView::default();
+        view.loaded = match load_crate(&dir.join("member")) {
+            Ok(l) => Some(l),
+            Err(e) => panic!("{e}"),
+        };
+        (dir, view)
+    }
+
+    static FETCHED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+    fn fake(url: &str) -> Result<String, String> {
+        FETCHED.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        Ok(if url.ends_with("/versions") {
+            r#"{"versions":[{"num":"2.0.1","yanked":false}]}"#.to_string()
+        } else {
+            r#"{"crates":[{"name":"thing","max_stable_version":"2.0.1"}]}"#.to_string()
+        })
+    }
+
+    #[test]
+    fn nothing_is_fetched_until_the_network_is_allowed() {
+        use std::sync::atomic::Ordering::SeqCst;
+        let (_dir, mut view) = with_manifest("network");
+        view.deps = DepsPanel::with_fetch(fake);
+        view.deps.open = true;
+        view.deps.query = "thing".to_string();
+        let ctx = egui::Context::default();
+        let context = DepsContext { manifest: "[dependencies]\n", workspace: None };
+        view.deps.search();
+        assert_eq!(view.deps.choose("thing", &context), None);
+        frame(&ctx, &mut view, 0, Vec::new());
+        assert_eq!(FETCHED.load(SeqCst), 0);
+        assert!(!view.deps.allowed, "off by default");
+        view.deps.allowed = true;
+        assert_eq!(view.deps.choose("thing", &context), None);
+        let mut n = 1;
+        let added = |v: &CodegenView| v.buffer.as_ref().and_then(|b| b.session().text(MANIFEST)).is_some_and(|m| m.contains("thing = \"2.0.1\""));
+        while !added(&view) && n < 400 {
+            frame(&ctx, &mut view, n, Vec::new());
+            std::thread::sleep(std::time::Duration::from_millis(5));
+            n += 1;
+        }
+        assert_eq!(FETCHED.load(SeqCst), 1);
+        assert!(added(&view), "{:?}", view.status);
+    }
+
+    fn dependency(name: &str) -> DepsAction {
+        DepsAction::Add(kovan_codegen::project::cargo_manifest::Dependency { name: name.to_string(), version: "1.2.3".to_string(), features: Vec::new() })
+    }
+
+    fn manifest(view: &CodegenView) -> String {
+        view.buffer.as_ref().and_then(|b| b.session().text(MANIFEST)).unwrap_or("").to_string()
+    }
+
+    #[test]
+    fn adding_and_removing_a_dependency_goes_through_the_session_and_undoes() {
+        let (dir, mut view) = with_manifest("deps");
+        let before = view.loaded.as_ref().and_then(|l| l.manifest.clone()).unwrap_or_default();
+        view.change_dependency(dependency("extra"));
+        view.change_dependency(DepsAction::Remove("idle".to_string()));
+        let now = manifest(&view);
+        assert_eq!(now, before.replace("idle = \"1\"\n", "extra = \"1.2.3\"\n"));
+        assert!(view.has_unsaved());
+        if let Some(b) = view.buffer.as_mut() {
+            b.undo(&mut view.editor);
+            b.undo(&mut view.editor);
+        }
+        assert_eq!(manifest(&view), before, "undo restores the bytes");
+        view.change_dependency(dependency("extra"));
+        view.save();
+        let ctx = egui::Context::default();
+        let mut n = 0;
+        while view.saving.is_some() && n < 400 {
+            frame(&ctx, &mut view, n, Vec::new());
+            std::thread::sleep(std::time::Duration::from_millis(5));
+            n += 1;
+        }
+        match std::fs::read_to_string(dir.join("member/Cargo.toml")) {
+            Ok(t) => assert!(t.contains("# kept") && t.contains("extra = \"1.2.3\""), "{t}"),
+            Err(e) => panic!("{e}"),
+        }
+    }
+
+    #[test]
+    fn a_workspace_crate_is_added_as_workspace_true() {
+        let (_dir, mut view) = with_manifest("workspace");
+        view.change_dependency(dependency("uom"));
+        assert!(manifest(&view).contains("uom.workspace = true\n"), "{}", manifest(&view));
+        // And the panel needs no network for it.
+        let loaded = view.loaded.as_ref().map(|l| (l.workspace.clone(), l.manifest.clone()));
+        let (workspace, _) = loaded.unwrap_or_default();
+        let context = DepsContext { manifest: "[dependencies]\n", workspace: workspace.as_deref() };
+        assert!(matches!(view.deps.choose("uom", &context), Some(DepsAction::Add(_))));
+    }
+
+    #[test]
+    fn removal_is_disabled_while_the_crate_is_used() {
+        let (_dir, mut view) = with_manifest("used");
+        view.deps.open = true;
+        let ctx = egui::Context::default();
+        let mut n = 0;
+        while view.deps.rows().is_none() && n < 400 {
+            frame(&ctx, &mut view, n, Vec::new());
+            std::thread::sleep(std::time::Duration::from_millis(5));
+            n += 1;
+        }
+        let kept: Vec<(String, bool)> = view.deps.rows().unwrap_or(&[]).iter().map(|r| (r.listed.name.clone(), r.kept.is_some())).collect();
+        assert_eq!(kept, [("rand".to_string(), true), ("idle".to_string(), false)], "a test uses rand");
+        let before = view.loaded.as_ref().and_then(|l| l.manifest.clone()).unwrap_or_default();
+        view.change_dependency(DepsAction::Remove("rand".to_string()));
+        assert_eq!(manifest(&view), before);
     }
 
     /// Open (background), pick a function, edit it, see the leave gate, save
