@@ -157,6 +157,9 @@ test_ids = [
     "crates/outram-mc-libs/tests/model_seker_bed.rs::the_beginner_bed_lowers_to_the_hand_built_hexagonal_lattice",
     "crates/outram-mc-libs/tests/model_seker_layer.rs::a_delta_zone_cut_by_the_layer_faces_does_not_lose_histories",
     "crates/outram-mc-libs/tests/model_seker_layer.rs::the_beginner_layer_lowers_to_the_hand_built_hexagonal_lattice",
+    "crates/outram-mc-libs/tests/openmc_bank_parity_2150.rs::godiva_banks_match_openmc_through_batch_1",
+    "crates/outram-mc-libs/tests/openmc_bank_parity_2150.rs::godiva_batch1_estimators_tallies_statepoint_match_openmc",
+    "crates/outram-mc-libs/tests/openmc_bank_parity_2150.rs::godiva_k_generation_and_combined_k_match_openmc_over_10_batches",
     "crates/outram-mc-libs/tests/openmc_notebooks/candu.rs::candu_cluster_per_pin_flux_tally",
     "crates/outram-mc-libs/tests/openmc_notebooks/capi.rs::capi_in_memory_build_run_edit_rerun",
     "crates/outram-mc-libs/tests/openmc_notebooks/expansion_filters.rs::expansion_moment_filters",
@@ -1299,8 +1302,8 @@ hash = "sha256:f919632acb844db61fe6e832708d13876d4d3b1eff0cdb4180e5a27e7629ccb7"
 doc_hash = "sha256:56d42217156c032b498d3cb0a58b947fe0e2567390b75ec79e943a590c0d9829"
 
 [test_run]
-commit = "5ed94d99b764f9c249037a946147877389adcf04"
-cargo_lock = "sha256:ece860edafc889afe222c370b580ff1b4e91e2d4c52349a9fbb4158d22f0cb33"
+commit = "d9ba17c0859f7fed50fec558e0a4cca148004608"
+cargo_lock = "sha256:0b14b234998aa32839ac86077b32154437a14899cde338502cedf1d2bc00101a"
 suite = "full"
 passed = [
     "#46",
@@ -1322,8 +1325,8 @@ passed = [
 failed = []
 
 [targeted_run]
-commit = "5ed94d99b764f9c249037a946147877389adcf04"
-cargo_lock = "sha256:ece860edafc889afe222c370b580ff1b4e91e2d4c52349a9fbb4158d22f0cb33"
+commit = "d9ba17c0859f7fed50fec558e0a4cca148004608"
+cargo_lock = "sha256:0b14b234998aa32839ac86077b32154437a14899cde338502cedf1d2bc00101a"
 suite = "targeted"
 passed = [
     "#8",
@@ -1443,9 +1446,6 @@ passed = [
     "#151",
     "#152",
     "#153",
-    "#154",
-    "#155",
-    "#156",
     "#157",
     "#158",
     "#159",
@@ -1454,15 +1454,15 @@ passed = [
     "#162",
     "#163",
     "#164",
-    "#169",
-    "#170",
-    "#171",
+    "#165",
+    "#166",
+    "#167",
     "#172",
     "#173",
     "#174",
+    "#175",
     "#176",
     "#177",
-    "#178",
     "#179",
     "#180",
     "#181",
@@ -1530,12 +1530,12 @@ passed = [
     "#243",
     "#244",
     "#245",
+    "#246",
     "#247",
     "#248",
-    "#249",
+    "#250",
     "#251",
     "#252",
-    "#253",
     "#254",
     "#255",
     "#256",
@@ -1545,6 +1545,9 @@ passed = [
     "#260",
     "#261",
     "#262",
+    "#263",
+    "#264",
+    "#265",
 ]
 failed = [
     "#25",
@@ -1801,4 +1804,7 @@ targets = [
     "#261",
     "#262",
     "#263",
+    "#264",
+    "#265",
+    "#266",
 ]

@@ -942,11 +942,11 @@ callees = [
     "fn:9d1821b1c0933a90",
     "fn:a5d962c731a1e18c",
     "fn:ad084c31d4e6ab60",
+    "fn:aea75036f8d1ad4b",
     "fn:ba62f7263371ed0b",
     "fn:c3f67069af8569a9",
     "fn:c5011e8cbdc0dc98",
     "fn:c8df696de2995cd0",
-    "fn:cbd854f0cac27743",
     "fn:cee6d34201e1fcab",
     "fn:d427b7e9ab874c91",
     "fn:d94c02f429042553",
@@ -956,6 +956,7 @@ callees = [
     "fn:f8a9269e53dc9d00",
 ]
 uses = [
+    "fn:1ef01d4f556f9d5c",
     "fn:4f76e6b26742b201",
     "fn:506f69084d271541",
     "fn:53ba2c2c758a17f4",
@@ -967,7 +968,6 @@ uses = [
     "fn:b3390d1660e08cdc",
     "fn:bda5c77a17ef0158",
     "fn:be5bf39cad506601",
-    "fn:bf20f6e3d17a2b70",
     "fn:c60ee79ac0406f0e",
     "fn:f0947f9f757d92d2",
 ]
@@ -1253,15 +1253,15 @@ hash = "sha256:e37da3e96b80b0e08a974c6fbc8bb3dba8d3a7167c82ed0874b82b893e686c6c"
 doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add015"
 
 [test_run]
-commit = "5ed94d99b764f9c249037a946147877389adcf04"
-cargo_lock = "sha256:ece860edafc889afe222c370b580ff1b4e91e2d4c52349a9fbb4158d22f0cb33"
+commit = "d9ba17c0859f7fed50fec558e0a4cca148004608"
+cargo_lock = "sha256:0b14b234998aa32839ac86077b32154437a14899cde338502cedf1d2bc00101a"
 suite = "full"
 passed = []
 failed = []
 
 [targeted_run]
-commit = "5ed94d99b764f9c249037a946147877389adcf04"
-cargo_lock = "sha256:ece860edafc889afe222c370b580ff1b4e91e2d4c52349a9fbb4158d22f0cb33"
+commit = "d9ba17c0859f7fed50fec558e0a4cca148004608"
+cargo_lock = "sha256:0b14b234998aa32839ac86077b32154437a14899cde338502cedf1d2bc00101a"
 suite = "targeted"
 passed = []
 failed = []

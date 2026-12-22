@@ -149,6 +149,9 @@ test_ids = [
     "crates/outram-mc-libs/tests/model_seker_bed.rs::the_beginner_bed_lowers_to_the_hand_built_hexagonal_lattice",
     "crates/outram-mc-libs/tests/model_seker_layer.rs::a_delta_zone_cut_by_the_layer_faces_does_not_lose_histories",
     "crates/outram-mc-libs/tests/model_seker_layer.rs::the_beginner_layer_lowers_to_the_hand_built_hexagonal_lattice",
+    "crates/outram-mc-libs/tests/openmc_bank_parity_2150.rs::godiva_banks_match_openmc_through_batch_1",
+    "crates/outram-mc-libs/tests/openmc_bank_parity_2150.rs::godiva_batch1_estimators_tallies_statepoint_match_openmc",
+    "crates/outram-mc-libs/tests/openmc_bank_parity_2150.rs::godiva_k_generation_and_combined_k_match_openmc_over_10_batches",
     "crates/outram-mc-libs/tests/openmc_notebooks/candu.rs::candu_cluster_per_pin_flux_tally",
     "crates/outram-mc-libs/tests/openmc_notebooks/capi.rs::capi_in_memory_build_run_edit_rerun",
     "crates/outram-mc-libs/tests/openmc_notebooks/expansion_filters.rs::expansion_moment_filters",
@@ -1284,16 +1287,16 @@ passed = [
     "#85",
     "#86",
     "#87",
-    "#239",
-    "#240",
-    "#241",
     "#242",
+    "#243",
+    "#244",
+    "#245",
 ]
 failed = []
 
 [targeted_run]
-commit = "5ed94d99b764f9c249037a946147877389adcf04"
-cargo_lock = "sha256:ece860edafc889afe222c370b580ff1b4e91e2d4c52349a9fbb4158d22f0cb33"
+commit = "d9ba17c0859f7fed50fec558e0a4cca148004608"
+cargo_lock = "sha256:0b14b234998aa32839ac86077b32154437a14899cde338502cedf1d2bc00101a"
 suite = "targeted"
 passed = [
     "#8",
@@ -1412,9 +1415,6 @@ passed = [
     "#143",
     "#144",
     "#145",
-    "#146",
-    "#147",
-    "#148",
     "#149",
     "#150",
     "#151",
@@ -1423,15 +1423,15 @@ passed = [
     "#154",
     "#155",
     "#156",
-    "#161",
-    "#162",
-    "#163",
+    "#157",
+    "#158",
+    "#159",
     "#164",
     "#165",
     "#166",
+    "#167",
     "#168",
     "#169",
-    "#170",
     "#171",
     "#172",
     "#173",
@@ -1499,12 +1499,12 @@ passed = [
     "#235",
     "#236",
     "#237",
+    "#238",
+    "#239",
     "#240",
-    "#241",
-    "#242",
+    "#243",
     "#244",
     "#245",
-    "#246",
     "#247",
     "#248",
     "#249",
@@ -1514,6 +1514,9 @@ passed = [
     "#253",
     "#254",
     "#255",
+    "#256",
+    "#257",
+    "#258",
 ]
 failed = [
     "#25",
@@ -1752,9 +1755,9 @@ targets = [
     "#236",
     "#237",
     "#238",
+    "#239",
     "#240",
     "#241",
-    "#242",
     "#243",
     "#244",
     "#245",
@@ -1769,4 +1772,7 @@ targets = [
     "#254",
     "#255",
     "#256",
+    "#257",
+    "#258",
+    "#259",
 ]
