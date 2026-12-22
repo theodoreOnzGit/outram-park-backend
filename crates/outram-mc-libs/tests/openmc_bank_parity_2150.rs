@@ -238,6 +238,35 @@ fn nuclides_or_skip() -> Option<Vec<Nuclide>> {
     Some(nuclides)
 }
 
+/// Timing of the same deck against OpenMC (gh:#2154). With
+/// `OPENMC_TIMING="particles,batches,inactive,threads"` set, a parity test
+/// times a plain k run of its deck (data already loaded) and stops; the
+/// matching OpenMC run is the deck of `openmc_inputs/` with the same numbers.
+/// Returns whether it did.
+fn timed(geom: &Geometry, materials: &[Material], nuclides: &[Nuclide], source: SourceBox, settings: &KeffSettings) -> bool {
+    let Ok(specs) = std::env::var("OPENMC_TIMING") else {
+        return false;
+    };
+    for spec in specs.split(';') {
+        let n: Vec<usize> = spec.split(',').map(|w| int(w) as usize).collect();
+        assert_eq!(n.len(), 4, "OPENMC_TIMING=particles,batches,inactive,threads[;...]");
+        let mut settings = settings.clone();
+        settings.n_particles = n[0];
+        settings.n_inactive = n[2];
+        settings.n_active = n[1] - n[2];
+        settings.compute = match n[3] {
+            1 => ComputeType::CpuSingleThread,
+            t => ComputeType::CpuMultiThread(outram_mc_libs::physics::compute::ThreadCount::Fixed(t)),
+        };
+        let start = std::time::Instant::now();
+        let r = outram_mc_libs::physics::transport_csg::run_keff_csg(geom, materials, nuclides, source, &settings, None);
+        let t = start.elapsed().as_secs_f64();
+        let histories = (n[0] * n[1]) as f64;
+        println!("TIMING {spec}: {t:.2} s, {:.0} histories/s, k {:.6} +/- {:.6}, last k_gen {:.6?}", histories / t, r.k_mean, r.k_std, r.k_by_generation.last());
+    }
+    true
+}
+
 /// The Godiva deck of `dump_banks.py`: geometry, material and settings.
 fn godiva(n_inactive: usize, n_active: usize) -> (Geometry, Vec<Material>, KeffSettings) {
     let materials = vec![Material {
@@ -291,6 +320,9 @@ fn godiva_banks_match_openmc_through_batch_1() {
     };
     let (geom, materials, settings) = godiva(1, 2);
     let source = SourceBox { lower: Position::new(-R_CM, -R_CM, -R_CM), upper: Position::new(R_CM, R_CM, R_CM) };
+    if timed(&geom, &materials, &nuclides, source, &settings) {
+        return;
+    }
     let mut it = CsgPowerIteration::new(&geom, &materials, &nuclides, source, &settings).with_bank_capture();
 
     let petir = reference("openmc_banks_petir_libm.txt");
@@ -784,6 +816,9 @@ fn lct008_banks_match_openmc_batch_by_batch() {
         lower: Position::new(-12.2682, -12.2682, -50.0),
         upper: Position::new(12.2682, 12.2682, 50.0),
     };
+    if timed(&geom, &materials, &nuclides, source, &settings) {
+        return;
+    }
     let mut it = CsgPowerIteration::new(&geom, &materials, &nuclides, source, &settings).with_bank_capture();
     let petir = reference("openmc_banks_lct008_petir_libm.txt");
     let pick = |name: &str, batch: usize| -> Vec<BankedSite> {
@@ -1111,6 +1146,9 @@ fn fhr_triso_banks_match_openmc_batch_by_batch() {
         lower: Position::new(-1.9, -1.9, -1.9),
         upper: Position::new(1.9, 1.9, 1.9),
     };
+    if timed(&geom, &materials, &nuclides, source, &settings) {
+        return;
+    }
     let mut it = CsgPowerIteration::new(&geom, &materials, &nuclides, source, &settings).with_bank_capture();
     let petir = reference("openmc_banks_fhr_triso_petir_libm.txt");
     let pick = |name: &str, batch: usize| -> Vec<BankedSite> {
