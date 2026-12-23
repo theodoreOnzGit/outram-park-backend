@@ -1,0 +1,118 @@
+# ICSBEP code-to-code suite: outram-mc against OpenMC's pinned results (2026-12-23).
+#
+# Runs `crates/outram-mc-libs/tests/icsbep/` on the mit-crpg/benchmarks models,
+# on the same ENDF/B-VIII.0 HDF5 library OpenMC used. Method and results:
+# `crates/outram-mc-libs/verification_and_validation/icsbep/openmc_suite/README.md`.
+#
+# Run it on demand, from any branch:
+#
+#     git push -f origin develop:ci-run/icsbep/develop
+#
+# (`workflow_dispatch` works too, but GitHub offers it only once this file is
+# on `main`.) Never an ordinary push or pull_request trigger: a run takes hours.
+
+name: icsbep
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "ci-run/icsbep/**"
+
+permissions:
+  contents: read
+
+env:
+  # openmc.org's "ENDF/B-VIII.0" library, hosted by ANL.
+  XS_URL: https://anl.box.com/shared/static/uhbxlrx7hvxqw27psymfbhi7bx7s6u6a.xz
+  XS_SHA256: 200cc6b97aa8cacc3f70ebc169bb91cf39381875fc80fb91ec5d84292da9b970
+  XS_KEY: endfb80-hdf5-200cc6b9
+
+jobs:
+  # Fetch the library once; the shards restore it from the cache.
+  library:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/cache@v4
+        id: cache
+        with:
+          path: xs
+          key: ${{ env.XS_KEY }}
+          lookup-only: true
+      # Neutron data and the seven S(a,b) tables only: the whole library does
+      # not fit on the runner's disk.
+      - name: Download and unpack
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          set -o pipefail
+          mkdir -p xs
+          curl -sSL --retry 4 "$XS_URL" \
+            | tee >(sha256sum | cut -d' ' -f1 > sha) \
+            | tar -xJf - -C xs --wildcards \
+                'endfb-viii.0-hdf5/neutron/*' \
+                'endfb-viii.0-hdf5/thermal/c_H_in_H2O.h5' \
+                'endfb-viii.0-hdf5/thermal/c_H_in_CH2.h5' \
+                'endfb-viii.0-hdf5/thermal/c_D_in_D2O.h5' \
+                'endfb-viii.0-hdf5/thermal/c_Graphite.h5' \
+                'endfb-viii.0-hdf5/thermal/c_Be.h5' \
+                'endfb-viii.0-hdf5/thermal/c_Be_in_BeO.h5' \
+                'endfb-viii.0-hdf5/thermal/c_O_in_BeO.h5'
+          sleep 5
+          test "$(cat sha)" = "$XS_SHA256"
+
+  icsbep:
+    needs: library
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    env:
+      SHARDS: 12
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Benchmark models
+        run: git submodule update --init --depth 1 upstream/mit-crpg-benchmarks
+
+      - uses: actions/cache/restore@v4
+        with:
+          path: xs
+          key: ${{ env.XS_KEY }}
+          fail-on-cache-miss: true
+
+      # rust-toolchain.toml pins the workspace toolchain; this installs it.
+      - name: Rust toolchain
+        run: rustup toolchain install && cargo --version
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: icsbep
+          cache-on-failure: true
+
+      - name: Build
+        run: cargo test --release -p outram-mc-libs --features icsbep-suite --test icsbep --no-run
+
+      - name: Run this shard
+        env:
+          OUTRAM_ICSBEP_XS: ${{ github.workspace }}/xs/endfb-viii.0-hdf5
+        run: |
+          set -o pipefail
+          suite() { cargo test --release -q -p outram-mc-libs --features icsbep-suite --test icsbep -- "$@"; }
+          echo "hardware: $(nproc) logical cores, $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2), $(free -g | awk '/Mem/ {print $2}') GB"
+          # Every SHARDS-th test, so each shard gets a share of every family.
+          mapfile -t tests < <(suite --list | sed -n 's/: test$//p' | awk "NR % $SHARDS == ${{ matrix.shard }}")
+          suite --ignored --exact --nocapture --test-threads=1 "${tests[@]}" 2>&1 | tee icsbep.log
+
+      - name: Collect the result lines
+        if: always()
+        run: grep -o 'ICSBEP\s.*' icsbep.log > icsbep-${{ matrix.shard }}.tsv || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: icsbep-shard-${{ matrix.shard }}
+          path: icsbep-${{ matrix.shard }}.tsv
+          if-no-files-found: warn

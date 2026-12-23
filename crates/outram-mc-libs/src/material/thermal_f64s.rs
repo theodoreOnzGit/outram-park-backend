@@ -126,6 +126,14 @@ impl ThermalScattering {
                 coh(&mut v, c);
                 inc(&mut v, i);
             }
+            ThermalElastic::IncoherentDebyeWaller {
+                bound_xs,
+                debye_waller,
+            } => {
+                v.push(4.0);
+                v.push(*bound_xs);
+                v.push(*debye_waller);
+            }
         }
         v
     }
@@ -197,6 +205,13 @@ impl ThermalScattering {
             3 => {
                 let c = coh(&mut r)?;
                 ThermalElastic::Mixed(c, inc(&mut r)?)
+            }
+            4 => {
+                let w = r.take(2)?;
+                ThermalElastic::IncoherentDebyeWaller {
+                    bound_xs: w[0],
+                    debye_waller: w[1],
+                }
             }
             _ => return Err(Reader::bad("unknown elastic kind")),
         };

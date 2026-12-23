@@ -1,0 +1,97 @@
+# ICSBEP suite: outram-mc against OpenMC, code to code
+
+Every model in [`mit-crpg/benchmarks`](https://github.com/mit-crpg/benchmarks)
+(MIT licence, submodule `upstream/mit-crpg-benchmarks` at `ba41bee5`) is one
+ignored test in `crates/outram-mc-libs/tests/icsbep/`, with OpenMC's own result
+pinned in it. Research, education and V&V only.
+
+## Run it
+
+On GitHub Actions, from any branch (hours, 12 parallel jobs):
+
+```bash
+git push -f origin develop:ci-run/icsbep/develop
+```
+
+One case locally, with OpenMC's HDF5 library unpacked somewhere:
+
+```bash
+OUTRAM_ICSBEP_XS=/path/to/endfb-viii.0-hdf5 cargo test --release -p outram-mc-libs \
+  --features icsbep-suite --test icsbep -- --ignored --nocapture heu_met_fast_002_case_1
+```
+
+The target needs the `icsbep-suite` feature and every test is `#[ignore]`d, so
+no ordinary test run builds or starts it. `OUTRAM_ICSBEP_PLOTS=<folder>` draws
+x-y and x-z slices of each model as built. Each test prints one tab-separated
+`ICSBEP` line: model, our k and sigma, OpenMC's k and sigma, difference in pcm,
+difference in sigmas, our leakage, OpenMC's leakage, seconds.
+
+## Which models
+
+380 model folders. Left out because this crate already runs them elsewhere:
+`heu-met-fast-001` (Godiva), `ieu-met-fast-002` (Jemima), `heu-sol-therm-009`,
+`leu-comp-therm-008`. These are the upstream authors' models; they have not been
+checked here against the ICSBEP handbook. **The suite compares the two codes,
+not either code with experiment.**
+
+## Method
+
+Fixed before the full comparison was run.
+
+| | both codes |
+|---|---|
+| Data | openmc.org ENDF/B-VIII.0 HDF5 library, `uhbxlrx7hvxqw27psymfbhi7bx7s6u6a.xz`, sha256 `200cc6b97aa8cacc3f70ebc169bb91cf39381875fc80fb91ec5d84292da9b970` |
+| Histories | 10 000 per batch, 25 inactive + 100 active (not the models' own counts) |
+| Temperature | 293.6 K, nearest table (294 K) |
+| Geometry, materials, source box | the model's XML |
+| Natural carbon (`C0`) | split into C12 0.9893 and C13 0.0107, since VIII.0 has no C0 |
+
+Where a model gives no `box` source, outram-mc samples over the extent of the
+bounded surfaces and OpenMC uses its default point source. Both converge to the
+same source over the inactive batches.
+
+**Pass:** `|k - k_OpenMC| <= 3 * sqrt(sigma^2 + sigma_OpenMC^2)` on the combined
+estimator. Over 380 cases about one is expected to exceed this by chance. A
+failure is a finding to investigate, not a threshold to widen.
+
+The pins (`pins.tsv`: combined, collision, track-length and absorption k, and
+leakage) come from OpenMC v0.16.0, commit `617d35a`, the binary in
+`upstream/openmc/prebuilt/`, seed 1. The driver is
+[`openmc_inputs/run_openmc.py`](openmc_inputs/run_openmc.py). To regenerate:
+
+```bash
+python3 openmc_inputs/run_openmc.py run --openmc <openmc> --xs <cross_sections.xml> --work <dir>
+python3 openmc_inputs/run_openmc.py emit
+```
+
+The driver's core, inline:
+
+```python
+for tag, value in (("run_mode", "eigenvalue"), ("particles", 10000),
+                   ("inactive", 25), ("batches", 125), ("seed", 1),
+                   ("temperature_default", 293.6), ("temperature_method", "nearest")):
+    ET.SubElement(root, tag).text = str(value)   # settings.xml
+subprocess.run([openmc], cwd=work, env={"OPENMC_CROSS_SECTIONS": xs, ...})
+```
+
+## Geometry pictures
+
+Drawn from the assembled outram-mc geometry, one x-z slice per benchmark:
+`geometry/xz_sheet_1.png` to `_4.png`, plus the U233 pin lattice from above.
+Dimensions were not checked against the handbook. IEU-MET-FAST-001 shows a few
+overlap pixels, not yet traced.
+
+## Defects the suite found while being built
+
+1. **HDF5 totals included MT=901** (damage energy, flagged redundant), so H-1
+   read 5.5e7 b at 0.0253 eV and histories barely moved. Fixed: flagged
+   reactions are dropped as OpenMC drops them (`hdf5_read.rs`,
+   `is_derived_quantity`). Affected `Nuclide::from_hdf5` with official
+   libraries only.
+2. **The HDF5 thermal reader had no elastic scattering**, so Be, graphite, BeO
+   and polyethylene had none. Added: coherent (Bragg) and analytic incoherent
+   elastic, after OpenMC's `secondary_thermal.cpp`.
+
+## Results
+
+Not yet complete.
