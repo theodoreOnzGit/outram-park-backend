@@ -37,7 +37,6 @@ use std::time::{Duration, Instant};
 
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::physics::compute::ComputeType;
-use outram_mc_libs::physics::transport_csg::run_keff_csg;
 use outram_mc_libs::pebble_beds::keff_delta::run_keff_delta;
 
 use crate::presets::{BuiltCase, GeometryPreset};
@@ -91,14 +90,7 @@ pub fn run_case(preset: GeometryPreset, settings: RunSettings) -> Result<RunOutc
             source,
         } => {
             let (mut tally, edges) = new_spectrum_tally();
-            let result = run_keff_csg(
-                &geom,
-                &materials,
-                &nuclides,
-                source,
-                &keff_settings,
-                Some(&mut tally),
-            );
+            let result = outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, source, &keff_settings).run_tallied(&nuclides, Some(&mut tally));
             let overlay = SpectrumOverlay::finish(
                 &tally,
                 &edges,

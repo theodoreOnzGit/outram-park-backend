@@ -301,7 +301,7 @@ fn reflective_concentric_shells_do_not_leak() {
     use crate::material::material::{Material, NuclideComponent};
     use crate::material::nuclide::Nuclide;
     use crate::physics::keff::KeffSettings;
-    use crate::physics::transport_csg::{run_keff_csg_reactor_physics, SourceBox};
+    use crate::physics::transport_csg::{SourceBox};
     use crate::tally::filter::{EnergyFilter, FilterKind};
     use crate::tally::tally::{ScoreType, Tally, TallyBin};
 
@@ -348,9 +348,7 @@ fn reflective_concentric_shells_do_not_leak() {
         lower: Position::new(-3.5, -3.5, -3.5),
         upper: Position::new(3.5, 3.5, 3.5),
     };
-    let res = run_keff_csg_reactor_physics(
-        &geom, &materials, &nuclides, source, &settings, &mut tally, &edges, &mut leak,
-    );
+    let res = crate::outrammc::Model::from_parts(&geom, &materials, source, &settings).run_full(&nuclides, Some(&mut tally), &edges, Some(&mut leak), |_| {});
     let leaked = leak
         .iter()
         .map(|b| b.mean(settings.n_active as u64))

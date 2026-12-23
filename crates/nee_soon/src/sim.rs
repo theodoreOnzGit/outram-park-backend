@@ -85,7 +85,6 @@ use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::run_keff;
-use outram_mc_libs::physics::transport_csg::run_keff_csg;
 use outram_mc_libs::prelude::{CellFill, Geometry, Tally};
 
 // Re-export the run-configuration and result types so a GUI/consumer needs only
@@ -279,14 +278,7 @@ impl McSimSetup {
                     lower: source.lower,
                     upper: source.upper,
                 };
-                Ok(run_keff_csg(
-                    geometry,
-                    &materials,
-                    &nuclides,
-                    src,
-                    &self.settings,
-                    tally,
-                ))
+                Ok(outram_mc_libs::outrammc::Model::from_parts(geometry, &materials, src, &self.settings).run_tallied(&nuclides, tally))
             }
         }
     }

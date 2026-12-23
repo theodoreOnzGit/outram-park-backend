@@ -24,7 +24,7 @@ use crate::time::Instant;
 
 use outram_mc_libs::physics::keff::{ComputeType, KeffResult, KeffSettings, ThreadCount};
 use outram_mc_libs::physics::transport_csg::{
-    run_keff_csg_hybrid_with_progress, GenerationProgress,
+    GenerationProgress,
 };
 #[cfg(feature = "std")]
 use outram_mc_libs::run_diagnostics::RunDiagnostics;
@@ -235,16 +235,7 @@ fn transport(
 ) -> (KeffResult, f64) {
     let t = Instant::now();
     let step = (generations / 10).max(1);
-    let res = run_keff_csg_hybrid_with_progress(
-        geometry,
-        mats,
-        nucs,
-        core::slice::from_ref(majorant),
-        Some(entropy),
-        source,
-        settings,
-        Some(tally),
-        |g: GenerationProgress| {
+    let res = outram_mc_libs::outrammc::Model::from_parts(geometry, mats, source, settings).majorants(core::slice::from_ref(majorant)).entropy_mesh(Some(entropy)).run_with_progress(nucs, Some(tally), |g: GenerationProgress| {
             if (g.index + 1) % step == 0 {
                 say(&format!(
                     "{label} pass: generation {}/{generations}, k {:.5}, {:.0} s",
@@ -253,8 +244,7 @@ fn transport(
                     t.elapsed().as_secs_f64()
                 ));
             }
-        },
-    );
+        });
     (res, t.elapsed().as_secs_f64())
 }
 

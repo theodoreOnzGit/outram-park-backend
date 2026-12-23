@@ -306,7 +306,7 @@ use outram_mc_libs::geometry::surface::{XPlane, YPlane, ZPlane};
 use outram_mc_libs::physics::delta_tracking::Majorant;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings};
 use outram_mc_libs::physics::transport_csg::{
-    run_keff_csg, run_keff_csg_hybrid, DeltaTallyEstimator, SourceBox,
+    DeltaTallyEstimator, SourceBox,
 };
 
 /// A reflective cube of side `a` holding material 0; `delta` delta-tracks it.
@@ -440,36 +440,11 @@ fn delta_collision_estimators_agree_with_track_length_in_the_urr() {
     let t0 = std::time::Instant::now();
 
     let mut t_surf = window_tally();
-    let surf = run_keff_csg(
-        &uo2_cube(a, false),
-        &mats,
-        &nucs,
-        source,
-        &settings(DeltaTallyEstimator::default()),
-        Some(&mut t_surf),
-    );
+    let surf = outram_mc_libs::outrammc::Model::from_parts(&uo2_cube(a, false), &mats, source, &settings(DeltaTallyEstimator::default())).run_tallied(&nucs, Some(&mut t_surf));
     let mut t_tent = window_tally();
-    let tent = run_keff_csg_hybrid(
-        &uo2_cube(a, true),
-        &mats,
-        &nucs,
-        std::slice::from_ref(&maj),
-        None,
-        source,
-        &settings(DeltaTallyEstimator::TentativeCollision),
-        Some(&mut t_tent),
-    );
+    let tent = outram_mc_libs::outrammc::Model::from_parts(&uo2_cube(a, true), &mats, source, &settings(DeltaTallyEstimator::TentativeCollision)).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t_tent));
     let mut t_real = window_tally();
-    let real = run_keff_csg_hybrid(
-        &uo2_cube(a, true),
-        &mats,
-        &nucs,
-        std::slice::from_ref(&maj),
-        None,
-        source,
-        &settings(DeltaTallyEstimator::RealCollision),
-        Some(&mut t_real),
-    );
+    let real = outram_mc_libs::outrammc::Model::from_parts(&uo2_cube(a, true), &mats, source, &settings(DeltaTallyEstimator::RealCollision)).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t_real));
     let (rs, rt, rr) = (
         window_ratio(&t_surf, n),
         window_ratio(&t_tent, n),

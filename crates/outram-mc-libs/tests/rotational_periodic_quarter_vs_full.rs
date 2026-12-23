@@ -48,7 +48,7 @@ use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::KeffSettings;
-use outram_mc_libs::physics::transport_csg::{run_keff_csg_seq, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 
 const R: f64 = 7.0;
 const HALF_H: f64 = 7.0;
@@ -176,7 +176,7 @@ fn ensemble(arm: Arm) -> (f64, f64) {
                 seed,
                 ..Default::default()
             };
-            run_keff_csg_seq(&geom, &mats, &nucs, &[], None, sb, &settings, None, &[], None)
+            outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &settings).sequential().run(&nucs)
                 .k_mean
         })
         .collect();

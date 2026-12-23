@@ -88,7 +88,7 @@ use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::KeffSettings;
 use outram_mc_libs::physics::physics_mg::{run_keff_mg, MgSettings};
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 
 const SEED: u64 = 20_261_013;
 const HALF: f64 = 5.0;
@@ -182,9 +182,9 @@ fn multiplicity_closes_the_infinite_medium_eigenvalue() {
     };
     let groups = GroupStructure::log_spaced(1.0e-3, 2.0e7, 4).expect("groups");
     let mut scalar = scalar_tally(1, &groups, vec![0]);
-    let ce = run_keff_csg(&geom, &mats, &nucs, src, &ce_settings, Some(&mut scalar));
+    let ce = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &ce_settings).run_tallied(&nucs, Some(&mut scalar));
     let mut matrix = matrix_tally(2, &groups, vec![0]);
-    run_keff_csg(&geom, &mats, &nucs, src, &ce_settings, Some(&mut matrix));
+    outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &ce_settings).run_tallied(&nucs, Some(&mut matrix));
     let lib = condense(
         &groups,
         &["HEU + Be".to_string()],

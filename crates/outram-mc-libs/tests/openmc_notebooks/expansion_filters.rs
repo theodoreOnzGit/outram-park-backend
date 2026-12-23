@@ -96,7 +96,7 @@ use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::KeffSettings;
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::tally::filter::{LegendreAxis, SpatialLegendreFilter};
 use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
 use std::io::Write;
@@ -318,14 +318,7 @@ fn expansion_moment_filters() {
     };
 
     let t0 = std::time::Instant::now();
-    let result = run_keff_csg(
-        &geom,
-        &materials,
-        &nuclides,
-        src,
-        &settings,
-        Some(&mut tally),
-    );
+    let result = outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run_tallied(&nuclides, Some(&mut tally));
     let dt = t0.elapsed();
 
     let n_active = settings.n_active as u64;

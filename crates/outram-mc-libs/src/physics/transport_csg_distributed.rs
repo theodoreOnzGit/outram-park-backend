@@ -1006,19 +1006,7 @@ mod tests {
             lower: Position::new(-6.0, -6.0, -6.0),
             upper: Position::new(6.0, 6.0, 6.0),
         };
-        let reference = super::super::run_keff_csg_par(
-            &geom,
-            &mats,
-            &nucs,
-            &maj,
-            Some(&mesh),
-            box_,
-            &settings(),
-            None,
-            &[],
-            None,
-            ThreadCount::Fixed(1),
-        );
+        let reference = crate::outrammc::Model::from_parts(&geom, &mats, box_, &settings()).threads(ThreadCount::Fixed(1)).majorants(&maj).entropy_mesh(Some(&mesh)).run(&nucs);
         assert!(
             reference.virtual_collisions > 0,
             "the delta region must be exercised"

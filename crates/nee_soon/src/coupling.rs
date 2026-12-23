@@ -87,7 +87,7 @@ use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
 use outram_mc_libs::physics::keff::KeffSettings;
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, run_keff_csg_hybrid, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 use uom::si::area::square_meter;
 use uom::si::f64::{Area, Length};
 use uom::si::length::meter;
@@ -265,25 +265,9 @@ impl McToGenFoam {
         tally: &mut outram_mc_libs::tally::tally::Tally,
     ) -> outram_mc_libs::physics::keff::KeffResult {
         if self.majorants.is_empty() {
-            run_keff_csg(
-                &self.geometry,
-                &self.materials,
-                &self.nuclides,
-                self.source,
-                &self.settings,
-                Some(tally),
-            )
+            outram_mc_libs::outrammc::Model::from_parts(&self.geometry, &self.materials, self.source, &self.settings).run_tallied(&self.nuclides, Some(tally))
         } else {
-            run_keff_csg_hybrid(
-                &self.geometry,
-                &self.materials,
-                &self.nuclides,
-                &self.majorants,
-                None,
-                self.source,
-                &self.settings,
-                Some(tally),
-            )
+            outram_mc_libs::outrammc::Model::from_parts(&self.geometry, &self.materials, self.source, &self.settings).majorants(&self.majorants).run_tallied(&self.nuclides, Some(tally))
         }
     }
 

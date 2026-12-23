@@ -23,7 +23,7 @@ use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings};
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, run_keff_csg_hybrid, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::tally::filter::{EnergyFilter, FilterEvent, FilterKind};
 use outram_mc_libs::tally::filter_extra::{EnergyFunctionFilter, MeshSurfaceFilter};
 use outram_mc_libs::tally::history_events::{
@@ -258,19 +258,10 @@ fn delta_and_surface_tracking_give_the_same_mesh_surface_currents() {
     let n = 20_u64;
     let cube = SourceBox { lower: Position::new(-5.0, -5.0, -5.0), upper: Position::new(5.0, 5.0, 5.0) };
     let mut t_surf = mesh_tally();
-    let surf = run_keff_csg(&shells(false), &mats, &nucs, cube, &s, Some(&mut t_surf));
+    let surf = outram_mc_libs::outrammc::Model::from_parts(&shells(false), &mats, cube, &s).run_tallied(&nucs, Some(&mut t_surf));
     let mut t_delta = mesh_tally();
-    let delta = run_keff_csg_hybrid(
-        &shells(true),
-        &mats,
-        &nucs,
-        std::slice::from_ref(&maj),
-        None,
-        cube,
-        &s,
-        Some(&mut t_delta),
-    );
-    let bare = run_keff_csg_hybrid(&shells(true), &mats, &nucs, std::slice::from_ref(&maj), None, cube, &s, None);
+    let delta = outram_mc_libs::outrammc::Model::from_parts(&shells(true), &mats, cube, &s).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t_delta));
+    let bare = outram_mc_libs::outrammc::Model::from_parts(&shells(true), &mats, cube, &s).majorants(std::slice::from_ref(&maj)).run(&nucs);
     assert_eq!(delta.k_mean.to_bits(), bare.k_mean.to_bits(), "a mesh-surface tally moved k");
     assert_eq!(delta.k_std.to_bits(), bare.k_std.to_bits(), "a mesh-surface tally moved sigma_k");
 
@@ -296,7 +287,7 @@ fn delta_and_surface_tracking_give_the_same_mesh_surface_currents() {
     // Amendment 1 control: two independent surface-tracked arms, the same
     // statistic. Reported beside the gate, not gating.
     let mut t_ctrl = mesh_tally();
-    let _ = run_keff_csg(&shells(false), &mats, &nucs, cube, &KeffSettings { seed: 4, ..s.clone() }, Some(&mut t_ctrl));
+    let _ = outram_mc_libs::outrammc::Model::from_parts(&shells(false), &mats, cube, &KeffSettings { seed: 4, ..s.clone() }).run_tallied(&nucs, Some(&mut t_ctrl));
     let cc = compare(&t_surf, &t_ctrl, n);
     println!(
         "control, surface seed 3 vs surface seed 4: bins {}, chi2/N {:.4}, max |z| {:.3}",
@@ -312,7 +303,7 @@ fn delta_and_surface_tracking_give_the_same_mesh_surface_currents() {
         FilterKind::Cell(outram_mc_libs::tally::filter::CellFilter { cell_indices: vec![0, 1, 2] }),
         mesh_tally().filters.remove(0),
     ]);
-    let surf2 = run_keff_csg(&shells(false), &mats, &nucs, cube, &s, Some(&mut t_cell));
+    let surf2 = outram_mc_libs::outrammc::Model::from_parts(&shells(false), &mats, cube, &s).run_tallied(&nucs, Some(&mut t_cell));
     assert_eq!(surf2.k_mean.to_bits(), surf.k_mean.to_bits());
     let n_ms = t_surf.bins.len();
     let mut per_cell = [0.0f64; 3];

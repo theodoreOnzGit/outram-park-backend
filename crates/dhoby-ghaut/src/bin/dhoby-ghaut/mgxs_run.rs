@@ -60,7 +60,7 @@ use outram_blender::unstructured::UnstructuredMesh;
 use outram_foam_appbuilder_lib::genfoam::neutronics::xs::input::NuclearDataInput;
 use outram_foam_appbuilder_lib::genfoam::neutronics::xs::variables::{VariableLaw, XsVariable};
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings, ThreadCount};
-use outram_mc_libs::physics::transport_csg::{run_keff_csg_hybrid_with_progress, GenerationProgress};
+use outram_mc_libs::physics::transport_csg::{GenerationProgress};
 use outram_mc_libs::run_diagnostics::RunDiagnostics;
 use outram_mc_libs::tally::filter::{EnergyFilter, EnergyOutFilter, FilterKind, MeshFilter};
 use outram_mc_libs::tally::mesh::MeshKind;
@@ -244,21 +244,11 @@ pub fn run(job: &MgxsJob, post: &mut impl FnMut(MgxsProgress)) -> Result<MgxsSet
                 ),
             });
             let live = job.live.clone();
-            let res = run_keff_csg_hybrid_with_progress(
-                &core.geometry,
-                &materials,
-                &nuclides,
-                std::slice::from_ref(&majorant),
-                Some(&entropy),
-                fissile_source_box(core),
-                &settings,
-                Some(tally),
-                move |g| {
+            let res = outram_mc_libs::outrammc::Model::from_parts(&core.geometry, &materials, fissile_source_box(core), &settings).majorants(std::slice::from_ref(&majorant)).entropy_mesh(Some(&entropy)).run_with_progress(&nuclides, Some(tally), move |g| {
                     if let Ok(mut l) = live.write() {
                         l.push((si, pass, g));
                     }
-                },
-            );
+                });
             ks[pass] = res.k_mean;
             kstd = res.k_std;
             histories = res.histories;

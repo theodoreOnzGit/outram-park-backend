@@ -262,7 +262,7 @@ fn depletion_collapses_against_a_transport_solved_spectrum_each_step() {
             lower: Position::new(-r_fuel, -r_fuel, -1.0),
             upper: Position::new(r_fuel, r_fuel, 1.0),
         };
-        let _ = run_keff_csg(&geom, &materials, &nuclides, src, &ks, Some(&mut tally));
+        let _ = outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &ks).run_tallied(&nuclides, Some(&mut tally));
         let phi: Vec<f64> = tally
             .bins
             .iter()

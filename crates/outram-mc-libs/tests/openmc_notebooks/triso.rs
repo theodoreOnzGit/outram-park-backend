@@ -132,7 +132,7 @@ use outram_mc_libs::pebble_beds::delta_tracking::{track_to_collision, Majorant};
 use outram_mc_libs::pebble_beds::keff_delta::run_keff_delta;
 use outram_mc_libs::pebble_beds::sphere_packing::PackedSpheres;
 use outram_mc_libs::physics::keff::KeffSettings;
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::geometry::crossing::GeometryExt;
 
 // ── Regular-lattice geometry (for the nested-navigation test) ──────────────────
@@ -536,7 +536,7 @@ fn triso_nested_lattice_surface_vs_delta_keff() {
         lower: Position::new(-HALF, -HALF, -HALF),
         upper: Position::new(HALF, HALF, HALF),
     };
-    let ks = run_keff_csg(&geom, &materials, &nuclides, src, &settings, None);
+    let ks = outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run(&nuclides);
 
     // Delta tracking over the identical medium: a point is fuel (material 0) iff it
     // lies inside the kernel sphere of its lattice tile, else matrix (material 1) —
@@ -692,7 +692,7 @@ fn triso_delta_tracking_unbiased_vs_surface_tracking() {
         lower: Position::new(-half, -half, -half),
         upper: Position::new(half, half, half),
     };
-    let ks = run_keff_csg(&geom, &materials, &nuclides, src, &settings, None);
+    let ks = outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run(&nuclides);
 
     // Delta tracking over the *same* geometry (homogeneous ⇒ material_at ≡ 0).
     let kd = run_keff_delta(
@@ -1070,7 +1070,7 @@ fn corner_reflective_cube_surface_tracking_unbiased() {
         upper: Position::new(half, half, half),
     };
     let t0 = std::time::Instant::now();
-    let ks = run_keff_csg(&geom, &materials, &nuclides, src, &settings, None);
+    let ks = outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run(&nuclides);
     let elapsed = t0.elapsed();
 
     let kd = run_keff_delta(

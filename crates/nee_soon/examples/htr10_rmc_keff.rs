@@ -168,7 +168,6 @@ use nee_soon::htr10_rmc::materials::GraphiteLaw;
 use outram_mc_libs::run_diagnostics::RunDiagnostics;
 use outram_mc_libs::pebble_beds::htr10::BoronReading;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings, ThreadCount};
-use outram_mc_libs::physics::transport_csg::run_keff_csg_hybrid;
 
 const TEMP_K: f64 = 300.15;
 /// RMC's value at the **123.576 cm** loading height.
@@ -659,20 +658,11 @@ fn main() {
     );
     let t = Instant::now();
     let res = diag.time_phase("transport (k-eigenvalue)", || {
-        run_keff_csg_hybrid(
-            &core.geometry,
-            &mats,
-            &nucs,
-            if surface_only {
+        outram_mc_libs::outrammc::Model::from_parts(&core.geometry, &mats, src, &settings).majorants(if surface_only {
                 &[]
             } else {
                 std::slice::from_ref(&maj)
-            },
-            Some(&entropy_mesh),
-            src,
-            &settings,
-            None,
-        )
+            }).entropy_mesh(Some(&entropy_mesh)).run(&nucs)
     });
     let secs = t.elapsed().as_secs_f64();
 
@@ -692,20 +682,11 @@ fn main() {
                 seed: settings.seed + seed,
                 ..settings.clone()
             };
-            let r2 = run_keff_csg_hybrid(
-                &core.geometry,
-                &mats,
-                &nucs,
-                if surface_only {
+            let r2 = outram_mc_libs::outrammc::Model::from_parts(&core.geometry, &mats, src, &sset).majorants(if surface_only {
                     &[]
                 } else {
                     std::slice::from_ref(&maj)
-                },
-                Some(&entropy_mesh),
-                src,
-                &sset,
-                None,
-            );
+                }).entropy_mesh(Some(&entropy_mesh)).run(&nucs);
             eprintln!("    seed {seed}: k = {:.6} +/- {:.6}", r2.k_mean, r2.k_std);
             ens.push((r2.k_mean - RMC_KEFF) * 1.0e5);
         }

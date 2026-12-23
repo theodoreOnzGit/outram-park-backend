@@ -109,7 +109,7 @@ mod desktop {
     use outram_mc_libs::vv::godiva;
     use outram_mc_libs::material::nuclide::Nuclide;
     use outram_mc_libs::physics::keff::KeffSettings;
-    use outram_mc_libs::physics::transport_csg::{run_keff_csg, SourceBox};
+    use outram_mc_libs::physics::transport_csg::{SourceBox};
     use outram_mc_libs::tally::filter::{EnergyFilter, FilterKind};
     use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
     use std::time::Instant;
@@ -230,14 +230,7 @@ mod desktop {
             "{HISTORIES} histories x [{INACTIVE} + {ACTIVE}], tallying flux in {N_BINS} log bins…"
         );
         let t = Instant::now();
-        let k = run_keff_csg(
-            &godiva_geometry(),
-            &materials,
-            &nuclides,
-            src,
-            &settings,
-            Some(&mut tally),
-        );
+        let k = outram_mc_libs::outrammc::Model::from_parts(&godiva_geometry(), &materials, src, &settings).run_tallied(&nuclides, Some(&mut tally));
         println!(
             "  k_eff = {:.5} ± {:.5}   ({:.1} s)",
             k.k_mean,

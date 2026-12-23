@@ -68,7 +68,7 @@ use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::pebble_beds::delta_tracking::{bounded_delta_flight_visiting, DeltaStep, Majorant};
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings};
 use outram_mc_libs::physics::transport_csg::{
-    run_keff_csg, run_keff_csg_hybrid, DeltaTallyEstimator, SourceBox,
+    DeltaTallyEstimator, SourceBox,
 };
 use outram_mc_libs::rng::distributions::isotropic_direction;
 use outram_mc_libs::rng::lcg::prn;
@@ -600,36 +600,11 @@ fn delta_tally_matches_surface_track_length_on_a_bcc_cell() {
     let n = 30_u64;
 
     let mut t_surf = region_tally(a);
-    let surf = run_keff_csg(
-        &bcc_cell_geometry(a, false),
-        &mats,
-        &nucs,
-        source,
-        &settings(DeltaTallyEstimator::default()),
-        Some(&mut t_surf),
-    );
+    let surf = outram_mc_libs::outrammc::Model::from_parts(&bcc_cell_geometry(a, false), &mats, source, &settings(DeltaTallyEstimator::default())).run_tallied(&nucs, Some(&mut t_surf));
     let mut t_tent = region_tally(a);
-    let tent = run_keff_csg_hybrid(
-        &bcc_cell_geometry(a, true),
-        &mats,
-        &nucs,
-        std::slice::from_ref(&maj),
-        None,
-        source,
-        &settings(DeltaTallyEstimator::TentativeCollision),
-        Some(&mut t_tent),
-    );
+    let tent = outram_mc_libs::outrammc::Model::from_parts(&bcc_cell_geometry(a, true), &mats, source, &settings(DeltaTallyEstimator::TentativeCollision)).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t_tent));
     let mut t_real = region_tally(a);
-    let real = run_keff_csg_hybrid(
-        &bcc_cell_geometry(a, true),
-        &mats,
-        &nucs,
-        std::slice::from_ref(&maj),
-        None,
-        source,
-        &settings(DeltaTallyEstimator::RealCollision),
-        Some(&mut t_real),
-    );
+    let real = outram_mc_libs::outrammc::Model::from_parts(&bcc_cell_geometry(a, true), &mats, source, &settings(DeltaTallyEstimator::RealCollision)).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t_real));
 
     let (s, d, rc) = (
         sigma_t(&t_surf, n),

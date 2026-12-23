@@ -27,7 +27,7 @@ use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings};
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, run_keff_csg_hybrid, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::tally::mesh::RegularMesh;
 
 const R: f64 = 8.7407;
@@ -124,8 +124,8 @@ fn entropy_is_reported_and_plateaus() {
         upper: Position::new(R, R, R),
     };
 
-    let with = run_keff_csg_hybrid(&geom, &mats, &nucs, &[], Some(&mesh), src, &s, None);
-    let without = run_keff_csg(&geom, &mats, &nucs, src, &s, None);
+    let with = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &s).entropy_mesh(Some(&mesh)).run(&nucs);
+    let without = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &s).run(&nucs);
 
     let ceiling = (mesh.n_bins() as f64).r_log2();
     println!("k = {:.6} +/- {:.6}", with.k_mean, with.k_std);

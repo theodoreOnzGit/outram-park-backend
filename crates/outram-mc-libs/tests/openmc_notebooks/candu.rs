@@ -91,7 +91,7 @@ use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::KeffSettings;
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::tally::filter::CellFilter;
 use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
 
@@ -304,7 +304,7 @@ fn candu_cluster_per_pin_flux_tally() {
     };
 
     let t0 = std::time::Instant::now();
-    let result = run_keff_csg(&geom, &mats, &nuclides, src, &settings, Some(&mut tally));
+    let result = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings).run_tallied(&nuclides, Some(&mut tally));
     let dt = t0.elapsed();
 
     // bins layout: cell-major, [pin0-flux, pin0-nufis, pin1-flux, pin1-nufis, …].

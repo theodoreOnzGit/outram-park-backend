@@ -65,7 +65,7 @@ pub use crate::physics::search_grsecant::{
     grsecant_search_for_keff, GrSecantError, GrSecantFlag, GrSecantResult, GrSecantSettings,
 };
 pub use crate::physics::transport_csg::{
-    run_keff_csg, run_keff_csg_reactor_physics, try_run_keff_csg, DeltaTallyEstimator,
+    DeltaTallyEstimator,
     EmptyFissionBank, SourceBox,
 };
 pub use crate::physics::transport_csg::distributed::{

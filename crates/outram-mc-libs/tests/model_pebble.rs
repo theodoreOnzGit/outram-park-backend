@@ -70,7 +70,6 @@ use outram_mc_libs::pebble_beds::sphere_packing::cubic_array_in_ball;
 use outram_mc_libs::pebble_beds::triso_lattice::{create_triso_lattice, TrisoLatticeBase};
 use outram_mc_libs::physics::keff::KeffSettings as LowKeffSettings;
 use outram_mc_libs::physics::keff::{ComputeType, ThreadCount};
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, run_keff_csg_hybrid};
 use uom::si::f64::{Length, Ratio, ThermodynamicTemperature};
 use uom::si::length::centimeter;
 use uom::si::ratio::ratio;
@@ -279,18 +278,9 @@ fn assert_same_k(a: &AssembledModel, hand: &Geometry) {
     let majorants = a.majorants(&nuclides);
     let reference_on = |low: &LowKeffSettings| {
         if majorants.is_empty() {
-            run_keff_csg(hand, &a.materials, &nuclides, a.source_box, low, None)
+            outram_mc_libs::outrammc::Model::from_parts(hand, &a.materials, a.source_box, low).run(&nuclides)
         } else {
-            run_keff_csg_hybrid(
-                hand,
-                &a.materials,
-                &nuclides,
-                &majorants,
-                None,
-                a.source_box,
-                low,
-                None,
-            )
+            outram_mc_libs::outrammc::Model::from_parts(hand, &a.materials, a.source_box, low).majorants(&majorants).run(&nuclides)
         }
     };
     let reference = reference_on(&LowKeffSettings {

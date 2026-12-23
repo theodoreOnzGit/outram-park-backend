@@ -46,7 +46,7 @@ use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::compute::ThreadCount;
 use outram_mc_libs::physics::keff::{ComputeType, KeffResult, KeffSettings};
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::rng::lcg::{init_seed, prn};
 use outram_mc_libs::rng::openmc_seeding::{
     init_particle_seeds, OpenMcRunLayout, OpenMcSeeding, DEFAULT_STRIDE, N_STREAMS,
@@ -222,7 +222,7 @@ fn run(settings: &KeffSettings) -> KeffResult {
         lower: Position::new(-R, -R, -R),
         upper: Position::new(R, R, R),
     };
-    run_keff_csg(&geom, &mats, &nucs, src, settings, None)
+    outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, settings).run(&nucs)
 }
 
 fn base(threads: usize, seeding: Option<OpenMcSeeding>) -> KeffSettings {

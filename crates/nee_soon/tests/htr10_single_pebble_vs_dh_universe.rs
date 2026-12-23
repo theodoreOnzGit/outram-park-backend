@@ -108,7 +108,6 @@ use nee_soon::htr10_rmc::keff_vs_height::bed_majorant;
 use nee_soon::htr10_rmc::materials::{htr10_material_set, Htr10MaterialConfig};
 use outram_mc_libs::dh_universe::{DhTreatment, DhUniverse, PebbleParams};
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings, ThreadCount};
-use outram_mc_libs::physics::transport_csg::run_keff_csg_hybrid;
 use outram_mc_libs::run_diagnostics::RunDiagnostics;
 use uom::si::thermodynamic_temperature::kelvin;
 
@@ -175,16 +174,7 @@ fn csg_single_pebble_matches_the_dh_universe_pebble() {
     let cell = Htr10Cell::single_pebble_like_dh_universe(&params, 0);
     let majorant = bed_majorant(&mats, &nucs);
     let t = std::time::Instant::now();
-    let csg = run_keff_csg_hybrid(
-        &cell.geometry,
-        &mats,
-        &nucs,
-        std::slice::from_ref(&majorant),
-        Some(&cell.entropy_mesh()),
-        cell.source_box(),
-        &settings,
-        None,
-    );
+    let csg = outram_mc_libs::outrammc::Model::from_parts(&cell.geometry, &mats, cell.source_box(), &settings).majorants(std::slice::from_ref(&majorant)).entropy_mesh(Some(&cell.entropy_mesh())).run(&nucs);
     let t_csg = t.elapsed().as_secs_f64();
 
     // DH arm.

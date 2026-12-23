@@ -79,18 +79,16 @@
 
 use petir::mathf::RealMath;
 use outram_mc_libs::tally::filter::FilterKind;
-use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::outrammc::{self, cm, BoundaryType::Reflective};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::KeffSettings;
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, SourceBox};
 use outram_mc_libs::tally::filter::EnergyFilter;
 use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
 
 /// Square reflective pin cell, written with `outrammc`: a Godiva HEU cylinder
 /// (radius `r_fuel`, HEU-MET-FAST-001 atom densities) in free-gas H-1,
 /// `2·half` wide, reflective x/y planes, infinite in z.
-fn pincell(r_fuel: f64, half: f64) -> outrammc::Lowered {
+fn pincell(r_fuel: f64, half: f64) -> outrammc::Geometry {
     let fuel = outrammc::Material::new("Godiva HEU")
         .add_nuclide("U234", 4.9184e-4)
         .add_nuclide("U235", 4.4994e-2)
@@ -105,7 +103,6 @@ fn pincell(r_fuel: f64, half: f64) -> outrammc::Lowered {
         outrammc::Cell::new(&fuel, -&fuel_or),
         outrammc::Cell::new(&moderator, !&fuel_or & cell),
     ])
-    .lower()
 }
 
 /// `n`-bin log-spaced energy grid from `e_lo` to `e_hi` \[eV\] (returns `n+1`
@@ -125,15 +122,6 @@ fn log_energy_grid(e_lo: f64, e_hi: f64, n: usize) -> Vec<f64> {
 fn flux_energy_spectrum() {
     let half = 0.63;
     let r_fuel = 0.4;
-    // Low-tier embedded data (windowed multipole), free-gas hydrogen.
-    let outrammc::Lowered { geometry: geom, materials, nuclide_names } = pincell(r_fuel, half);
-    let nuclides: Vec<Nuclide> = nuclide_names
-        .iter()
-        .map(|name| match Nuclide::from_core(name) {
-            Ok(n) => n,
-            Err(e) => panic!("{name} is in the CORE WMP library: {e:?}"),
-        })
-        .collect();
 
     // Energy filter: 50 log bins, 1e-3 eV .. 20 MeV (spans thermal → fast).
     let n_bins = 50usize;
@@ -141,7 +129,7 @@ fn flux_energy_spectrum() {
     let filter = EnergyFilter {
         bins: edges.clone(),
     };
-    let mut tally = Tally {
+    let tally = Tally {
         id: 1,
         name: "flux spectrum".into(),
         filters: vec![FilterKind::Energy(filter)],
@@ -149,29 +137,27 @@ fn flux_energy_spectrum() {
         bins: vec![TallyBin::default(); n_bins], derivative: None,
     };
 
-    let settings = KeffSettings {
-        n_particles: 400,
-        n_inactive: 15,
-        n_active: 30,
-        ..KeffSettings::default()
-    };
-    let src = SourceBox {
-        lower: Position::new(-r_fuel, -r_fuel, -1.0),
-        upper: Position::new(r_fuel, r_fuel, 1.0),
-    };
+    let mut settings = outrammc::Settings::new(
+        400,
+        45,
+        15,
+        [cm(-r_fuel), cm(-r_fuel), cm(-1.0)],
+        [cm(r_fuel), cm(r_fuel), cm(1.0)],
+    );
+    settings.seed = KeffSettings::default().seed;
+    let model = outrammc::Model::new(pincell(r_fuel, half), settings);
+    let mut tally = tally;
 
     let t0 = std::time::Instant::now();
-    let result = run_keff_csg(
-        &geom,
-        &materials,
-        &nuclides,
-        src,
-        &settings,
-        Some(&mut tally),
-    );
+    // Low-tier embedded data (windowed multipole), free-gas hydrogen.
+    let nuclides = match model.load(Nuclide::from_core) {
+        Ok(n) => n,
+        Err(e) => panic!("the pin cell's nuclides are in the CORE WMP library: {e:?}"),
+    };
+    let result = model.run_tallied(&nuclides, Some(&mut tally));
     let dt = t0.elapsed();
 
-    let n_active = settings.n_active as u64;
+    let n_active = 30_u64;
 
     // ── Validity: every bin finite and non-negative ────────────────────────────
     for (i, b) in tally.bins.iter().enumerate() {
@@ -236,9 +222,9 @@ fn flux_energy_spectrum() {
         edges[peak_idx],
         edges[peak_idx + 1],
         peak_rel_sd,
-        settings.n_particles,
-        settings.n_inactive,
-        settings.n_active,
+        model.settings.particles,
+        model.settings.inactive,
+        model.settings.batches - model.settings.inactive,
         dt
     );
 

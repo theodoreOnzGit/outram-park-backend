@@ -73,7 +73,7 @@ use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings};
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 
 const R: f64 = 8.7407;
 const T_REF: f64 = 293.6;
@@ -162,7 +162,7 @@ fn k(nucs: &[Nuclide], cell_t: f64, mat_t: f64, run_t: f64) -> (f64, f64) {
         lower: Position::new(-R, -R, -R),
         upper: Position::new(R, R, R),
     };
-    let r = run_keff_csg(&geom, &mats, nucs, src, &s, None);
+    let r = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &s).run(nucs);
     (r.k_mean, r.k_std)
 }
 

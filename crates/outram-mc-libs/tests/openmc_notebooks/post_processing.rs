@@ -114,7 +114,7 @@ use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::KeffSettings;
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::tally::filter::MeshFilter;
 use outram_mc_libs::tally::mesh::RegularMesh;
 use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
@@ -343,14 +343,7 @@ fn post_processing_statepoint() {
     };
 
     let t0 = std::time::Instant::now();
-    let result = run_keff_csg(
-        &geom,
-        &materials,
-        &nuclides,
-        src,
-        &settings,
-        Some(&mut tally),
-    );
+    let result = outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run_tallied(&nuclides, Some(&mut tally));
     let dt = t0.elapsed();
 
     let n_active = settings.n_active as u64;
@@ -530,7 +523,7 @@ fn post_processing_mesh_structure_matches_the_cell_resolved_flux() {
         bins: vec![TallyBin::default(); n * n], derivative: None,
     };
     let mut mesh = mesh_tally(4);
-    run_keff_csg(&geom, &materials, &nuclides, src, &settings, Some(&mut mesh));
+    outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run_tallied(&nuclides, Some(&mut mesh));
     let mut cells = Tally {
         id: 2,
         name: "cells".into(),
@@ -538,7 +531,7 @@ fn post_processing_mesh_structure_matches_the_cell_resolved_flux() {
         scores: vec![ScoreType::Flux],
         bins: vec![TallyBin::default(); 2], derivative: None,
     };
-    run_keff_csg(&geom, &materials, &nuclides, src, &settings, Some(&mut cells));
+    outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run_tallied(&nuclides, Some(&mut cells));
 
     let m: Vec<f64> = mesh.bins.iter().map(|b| b.mean(n_active)).collect();
     let c: Vec<f64> = cells.bins.iter().map(|b| b.mean(n_active)).collect();

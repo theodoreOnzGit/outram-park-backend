@@ -52,7 +52,7 @@ use outram_mc_libs::material::speed::SpeedTier;
 use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
 use outram_mc_libs::pebble_beds::keff_delta::{run_keff_delta_par_in, DeltaDomain};
 use outram_mc_libs::physics::keff::{run_keff, ComputeType, KeffResult, KeffSettings, ThreadCount};
-use outram_mc_libs::physics::transport_csg::{run_keff_csg_par, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::vv::godiva;
 use petir::mathf::RealMath;
 
@@ -96,7 +96,7 @@ fn routes(nucs: &[Nuclide]) -> Vec<(&'static str, KeffResult)> {
     vec![
         ("run_keff single", run_keff(r, &mat, nucs, &single)),
         ("run_keff multi(3)", run_keff(r, &mat, nucs, &multi)),
-        ("run_keff_csg_par(3)", run_keff_csg_par(&sphere(r), &mats, nucs, &[], None, src, &base, None, &[], None, ThreadCount::Fixed(3))),
+        ("run_keff_csg_par(3)", outram_mc_libs::outrammc::Model::from_parts(&sphere(r), &mats, src, &base).threads(ThreadCount::Fixed(3)).run(nucs)),
         (
             "run_keff_delta_par_in(3)",
             run_keff_delta_par_in(DeltaDomain::Sphere { radius: r }, &mats, nucs, &maj, zone, &base, ThreadCount::Fixed(3)),

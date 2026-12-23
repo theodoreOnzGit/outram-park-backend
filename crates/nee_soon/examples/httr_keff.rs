@@ -35,7 +35,6 @@ use nee_soon::httr::{
     RodPositions, BENCHMARK_CRITICAL, BENCHMARK_SUBCRITICAL, BENCHMARK_TEMPERATURE_K, MCNP5_R1,
 };
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings, ThreadCount};
-use outram_mc_libs::physics::transport_csg::run_keff_csg_hybrid;
 use outram_mc_libs::run_diagnostics::RunDiagnostics;
 
 fn env<T: std::str::FromStr>(k: &str, d: T) -> T {
@@ -138,16 +137,7 @@ fn main() {
         };
         let t = Instant::now();
         let r = diag.time_phase("transport (k-eigenvalue)", || {
-            run_keff_csg_hybrid(
-                &core.geometry,
-                &mats,
-                &nucs,
-                std::slice::from_ref(&maj),
-                Some(&mesh),
-                fuel_source_box(),
-                &settings,
-                None,
-            )
+            outram_mc_libs::outrammc::Model::from_parts(&core.geometry, &mats, fuel_source_box(), &settings).majorants(std::slice::from_ref(&maj)).entropy_mesh(Some(&mesh)).run(&nucs)
         });
         let h_last = r.entropy.last().copied().unwrap_or(f64::NAN);
         println!(

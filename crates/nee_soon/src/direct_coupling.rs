@@ -78,7 +78,7 @@ use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
 use outram_mc_libs::physics::keff::KeffSettings;
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, run_keff_csg_hybrid, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 use uom::si::f64::{Power, Ratio, TemperatureInterval, Time, Volume};
 use uom::si::ratio::ratio;
 use uom::si::temperature_interval;
@@ -363,25 +363,9 @@ impl McGenFoamDirect {
             // 1. Transport at the current fuel temperature.
             let t_before = self.settings.temperature_k;
             let mc = if self.majorants.is_empty() {
-                run_keff_csg(
-                    &self.geometry,
-                    &self.materials,
-                    &self.nuclides,
-                    self.source,
-                    &self.settings,
-                    None,
-                )
+                outram_mc_libs::outrammc::Model::from_parts(&self.geometry, &self.materials, self.source, &self.settings).run(&self.nuclides)
             } else {
-                run_keff_csg_hybrid(
-                    &self.geometry,
-                    &self.materials,
-                    &self.nuclides,
-                    &self.majorants,
-                    None,
-                    self.source,
-                    &self.settings,
-                    None,
-                )
+                outram_mc_libs::outrammc::Model::from_parts(&self.geometry, &self.materials, self.source, &self.settings).majorants(&self.majorants).run(&self.nuclides)
             };
 
             // 2. Hand the power density to the coupling region, in the field

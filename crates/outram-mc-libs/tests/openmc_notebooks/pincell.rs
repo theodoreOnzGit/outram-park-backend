@@ -91,7 +91,7 @@ use outram_mc_libs::material::material_sab::{assign_material_sab, MaterialSab};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::material::thermal::ThermalScattering;
 use outram_mc_libs::physics::keff::{run_keff, KeffSettings};
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::tally::filter::CellFilter;
 use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
 
@@ -293,7 +293,7 @@ fn pincell_reflective_cell_suppresses_leakage() {
         upper: Position::new(half, half, 1.0),
     };
     let materials = vec![godiva_material()];
-    let refl = run_keff_csg(&geom, &materials, &nuclides, src, &settings, None);
+    let refl = outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run(&nuclides);
 
     // Same-material finite bare sphere (inscribed radius of the cell) for contrast.
     let sphere = run_keff(half, &material, &nuclides, &settings);
@@ -380,14 +380,7 @@ fn pincell_heterogeneous_csg_with_cell_flux_tally() {
         lower: Position::new(-r_fuel, -r_fuel, -1.0),
         upper: Position::new(r_fuel, r_fuel, 1.0),
     };
-    let result = run_keff_csg(
-        &geom,
-        &materials,
-        &nuclides,
-        src,
-        &settings,
-        Some(&mut tally),
-    );
+    let result = outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run_tallied(&nuclides, Some(&mut tally));
 
     assert!(
         !result.k_by_generation.is_empty(),
@@ -830,7 +823,7 @@ fn pincell_lwr_thermal_pin_benchmark() {
     };
 
     let t_run = std::time::Instant::now();
-    let result = run_keff_csg(&geom, &materials, &nuclides, src, &settings, None);
+    let result = outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run(&nuclides);
     let dt = t_run.elapsed();
 
     eprintln!(
@@ -916,39 +909,18 @@ fn csg_multithread_agrees_with_single_thread() {
         ..KeffSettings::default()
     };
 
-    let seq = run_keff_csg(
-        &geom,
-        &materials,
-        &nuclides,
-        src,
-        &KeffSettings {
+    let seq = outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &KeffSettings {
             compute: ComputeType::CpuSingleThread,
             ..base.clone()
-        },
-        None,
-    );
-    let par1 = run_keff_csg(
-        &geom,
-        &materials,
-        &nuclides,
-        src,
-        &KeffSettings {
+        }).run(&nuclides);
+    let par1 = outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &KeffSettings {
             compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(1)),
             ..base.clone()
-        },
-        None,
-    );
-    let par4 = run_keff_csg(
-        &geom,
-        &materials,
-        &nuclides,
-        src,
-        &KeffSettings {
+        }).run(&nuclides);
+    let par4 = outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &KeffSettings {
             compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(4)),
             ..base.clone()
-        },
-        None,
-    );
+        }).run(&nuclides);
 
     assert_eq!(
         par1.k_mean, par4.k_mean,

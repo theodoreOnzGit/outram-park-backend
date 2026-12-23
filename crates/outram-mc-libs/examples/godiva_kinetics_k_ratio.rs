@@ -49,7 +49,7 @@ use outram_mc_libs::vv::godiva;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings};
 use outram_mc_libs::physics::kinetics;
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::tally::filter::{CellFilter, FilterKind};
 use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
 
@@ -213,8 +213,8 @@ fn main() {
         let seed = 20_260_922 + s * 7919;
         let st = settings(seed);
         let mut t = lambda_tally();
-        let a = run_keff_csg(&geom, &mats, &nucs, src, &st, Some(&mut t));
-        let b = run_keff_csg(&geom, &mats, &prompt_nucs, src, &st, None);
+        let a = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &st).run_tallied(&nucs, Some(&mut t));
+        let b = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &st).run(&prompt_nucs);
 
         let n_real = st.n_active as u64;
         let inv_v = t.bins[0].mean(n_real);

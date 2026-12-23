@@ -69,7 +69,7 @@ use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::KeffSettings;
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::tally::filter::{EnergyFilter, EnergyOutFilter, FilterKind};
 use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
 
@@ -244,14 +244,7 @@ fn scatter_matrix_conserves_events_and_admits_upscatter() {
         scores: vec![ScoreType::ScatterN],
         bins: vec![TallyBin::default(); N_GROUPS * N_GROUPS], derivative: None,
     };
-    run_keff_csg(
-        &geom,
-        &mats,
-        &nucs,
-        source(r_fuel),
-        &settings(),
-        Some(&mut matrix),
-    );
+    outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(r_fuel), &settings()).run_tallied(&nucs, Some(&mut matrix));
 
     // ── Run 2: one bin spanning everything, same seed ────────────────────────
     //
@@ -276,14 +269,7 @@ fn scatter_matrix_conserves_events_and_admits_upscatter() {
         scores: vec![ScoreType::ScatterN],
         bins: vec![TallyBin::default(); 1], derivative: None,
     };
-    run_keff_csg(
-        &geom,
-        &mats,
-        &nucs,
-        source(r_fuel),
-        &settings(),
-        Some(&mut total),
-    );
+    outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(r_fuel), &settings()).run_tallied(&nucs, Some(&mut total));
 
     let n_active = settings().n_active as u64;
     let m: Vec<f64> = matrix.bins.iter().map(|b| b.mean(n_active)).collect();

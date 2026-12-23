@@ -70,7 +70,7 @@ use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::KeffSettings;
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 
 const SEED: u64 = 20_260_919;
 const N_GROUPS: usize = 4;
@@ -220,10 +220,10 @@ fn mgxs_from_a_monte_carlo_run_satisfies_neutron_balance() {
 
     // Two passes over the same model at the same seed.
     let mut scalar = scalar_tally(1, &groups, vec![0, 1]);
-    let mc = run_keff_csg(&geom, &mats, &nucs, src, &settings(), Some(&mut scalar));
+    let mc = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings()).run_tallied(&nucs, Some(&mut scalar));
 
     let mut matrix = matrix_tally(2, &groups, vec![0, 1]);
-    run_keff_csg(&geom, &mats, &nucs, src, &settings(), Some(&mut matrix));
+    outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings()).run_tallied(&nucs, Some(&mut matrix));
 
     let lib = condense(
         &groups,
@@ -437,9 +437,9 @@ fn condensed_constants_run_through_the_multigroup_kernel() {
         upper: Position::new(r_fuel, r_fuel, 1.0),
     };
     let mut scalar = scalar_tally(1, &groups, vec![0, 1]);
-    let ce = run_keff_csg(&geom, &mats, &nucs, src, &settings(), Some(&mut scalar));
+    let ce = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings()).run_tallied(&nucs, Some(&mut scalar));
     let mut matrix = matrix_tally(2, &groups, vec![0, 1]);
-    run_keff_csg(&geom, &mats, &nucs, src, &settings(), Some(&mut matrix));
+    outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings()).run_tallied(&nucs, Some(&mut matrix));
     let lib = condense(&groups, &names, &scalar, &matrix, settings().n_active as u64)
         .expect("condensation");
     assert!(lib.zones.iter().all(|z| z.sigma.is_some()), "condense carries sigma");

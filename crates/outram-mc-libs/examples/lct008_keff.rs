@@ -545,7 +545,7 @@ use outram_mc_libs::material::thermal::ThermalScattering;
 use outram_mc_libs::physics::compute::ComputeType;
 use outram_mc_libs::physics::keff::KeffSettings;
 use outram_mc_libs::physics::reactor_physics::{run_keff_reactor_physics, ReactorPhysicsConfig};
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 use std::collections::BTreeMap;
 use std::time::Instant;
 
@@ -660,7 +660,7 @@ fn main() {
     // multi-threaded, so seeds run sequentially and each uses every core.
     let n_seeds = outram_mc_libs::vv::bench_seeds();
     let mut ens: Vec<f64> = Vec::with_capacity(n_seeds);
-    let mut result = run_keff_csg(&geom, &materials, &nuclides, src, &settings, None);
+    let mut result = outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run(&nuclides);
     ens.push((result.k_mean - 1.0) * 1.0e5);
     // Pool the active-phase drift across seeds. LCT-008 is the large, loosely
     // coupled lattice in this set -- the case where a dominance ratio near 1
@@ -676,7 +676,7 @@ fn main() {
             seed,
             ..settings.clone()
         };
-        let r = run_keff_csg(&geom, &materials, &nuclides, src, &s, None);
+        let r = outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &s).run(&nuclides);
         eprintln!("    seed {seed}: k = {:.5} +/- {:.5}", r.k_mean, r.k_std);
         ens.push((r.k_mean - 1.0) * 1.0e5);
         drifts.push(outram_mc_libs::vv::source_convergence_drift_pcm(
@@ -765,7 +765,7 @@ fn main() {
             lower: Position::new(-R_CORE, -R_CORE, Z_LO),
             upper: Position::new(R_CORE, R_CORE, Z_HI),
         };
-        let r2 = run_keff_csg(&geom2, &bounded, &nuclides, src2, &settings, None);
+        let r2 = outram_mc_libs::outrammc::Model::from_parts(&geom2, &bounded, src2, &settings).run(&nuclides);
         println!(
             "\n  clad-omission bound: k = {:.5} ± {:.5}, Δ = {:+.0} ± {:.0} pcm",
             r2.k_mean,

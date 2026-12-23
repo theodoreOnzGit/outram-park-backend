@@ -154,7 +154,6 @@ use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::compute::ComputeType;
 use outram_mc_libs::physics::keff::KeffSettings;
-use outram_mc_libs::physics::transport_csg::run_keff_csg;
 use std::time::Instant;
 
 // The model (dimensions, materials, CSG, source box) is the library's
@@ -321,7 +320,7 @@ fn main() {
     // multi-threaded, so seeds run sequentially and each uses every core.
     let n_seeds = outram_mc_libs::vv::bench_seeds();
     let mut ens: Vec<f64> = Vec::with_capacity(n_seeds);
-    let mut result = run_keff_csg(&geom, &materials, &nuclides, src, &settings, None);
+    let mut result = outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run(&nuclides);
     ens.push((result.k_mean - 1.0) * 1.0e5);
     outram_mc_libs::vv::report_transport_losses("jemima_keff seed 1", &result);
     outram_mc_libs::vv::report_source_convergence("jemima_keff seed 1", &result, settings.n_inactive);
@@ -334,7 +333,7 @@ fn main() {
             seed,
             ..settings.clone()
         };
-        let r = run_keff_csg(&geom, &materials, &nuclides, src, &s, None);
+        let r = outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &s).run(&nuclides);
         eprintln!("    seed {seed}: k = {:.5} +/- {:.5}", r.k_mean, r.k_std);
         ens.push((r.k_mean - 1.0) * 1.0e5);
         drifts.push(outram_mc_libs::vv::source_convergence_drift_pcm(&r, s.n_inactive));

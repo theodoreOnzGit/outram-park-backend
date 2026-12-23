@@ -107,7 +107,7 @@ use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::KeffSettings;
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 
 // ── Notebook constants ───────────────────────────────────────────────────────
 const N_RINGS: usize = 4;
@@ -482,7 +482,7 @@ fn hexagonal_lattice_keff_smoke() {
     };
 
     let t = std::time::Instant::now();
-    let result = run_keff_csg(&geom, &mats, &nucs, src, &settings, None);
+    let result = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings).run(&nucs);
     let dt = t.elapsed();
 
     eprintln!(

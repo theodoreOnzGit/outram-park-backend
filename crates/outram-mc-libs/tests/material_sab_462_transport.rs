@@ -31,7 +31,7 @@ use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::material::thermal::ThermalScattering;
 use outram_mc_libs::physics::keff::KeffSettings;
 use outram_mc_libs::physics::compute::ThreadCount;
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, run_keff_csg_hybrid, run_keff_csg_par, run_keff_csg_seq, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 
 const T: f64 = 293.6;
 const U235: usize = 0;
@@ -136,7 +136,7 @@ fn bit_identical(endf: bool) {
     {
         old_nucs[H1] = old_nucs[H1].clone().with_thermal_scattering(table.clone());
     }
-    let old = run_keff_csg_seq(&geom, &materials, &old_nucs, &[], None, src, &settings, None, &[], None);
+    let old = outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).sequential().run(&old_nucs);
 
     // New: the same two materials name the table.
     let entries = MaterialSab::for_materials_containing(&materials, H1, 0, &[]);
@@ -149,7 +149,7 @@ fn bit_identical(endf: bool) {
         new_mats[1].components.iter().all(|c| !new_nucs[c.nuclide_idx].has_thermal_scattering()),
         "the hydrogen-free shell references no bound entry"
     );
-    let new = run_keff_csg_seq(&geom, &new_mats, &new_nucs, &[], None, src, &settings, None, &[], None);
+    let new = outram_mc_libs::outrammc::Model::from_parts(&geom, &new_mats, src, &settings).sequential().run(&new_nucs);
 
     println!(
         "old (nuclide-level) k = {:.5} +/- {:.5}; new (per-material) k = {:.5} +/- {:.5}",
@@ -160,14 +160,14 @@ fn bit_identical(endf: bool) {
 
     // The other drivers too (hst009_keff runs `run_keff_csg`).
     let tc = ThreadCount::Fixed(2);
-    let op = run_keff_csg_par(&geom, &materials, &old_nucs, &[], None, src, &settings, None, &[], None, tc);
-    let np = run_keff_csg_par(&geom, &new_mats, &new_nucs, &[], None, src, &settings, None, &[], None, tc);
+    let op = outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).threads(tc).run(&old_nucs);
+    let np = outram_mc_libs::outrammc::Model::from_parts(&geom, &new_mats, src, &settings).threads(tc).run(&new_nucs);
     assert_eq!(op.k_by_generation, np.k_by_generation, "par");
-    let oh = run_keff_csg_hybrid(&geom, &materials, &old_nucs, &[], None, src, &settings, None);
-    let nh = run_keff_csg_hybrid(&geom, &new_mats, &new_nucs, &[], None, src, &settings, None);
+    let oh = outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run(&old_nucs);
+    let nh = outram_mc_libs::outrammc::Model::from_parts(&geom, &new_mats, src, &settings).run(&new_nucs);
     assert_eq!(oh.k_by_generation, nh.k_by_generation, "hybrid");
-    let oc = run_keff_csg(&geom, &materials, &old_nucs, src, &settings, None);
-    let nc = run_keff_csg(&geom, &new_mats, &new_nucs, src, &settings, None);
+    let oc = outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run(&old_nucs);
+    let nc = outram_mc_libs::outrammc::Model::from_parts(&geom, &new_mats, src, &settings).run(&new_nucs);
     assert_eq!(oc.k_by_generation, nc.k_by_generation, "run_keff_csg");
 }
 

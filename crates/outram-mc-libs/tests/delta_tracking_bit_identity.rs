@@ -286,7 +286,7 @@ use outram_mc_libs::pebble_beds::keff_delta::{
 use outram_mc_libs::physics::compute::ThreadCount;
 use outram_mc_libs::physics::keff::{ComputeType, KeffResult, KeffSettings};
 use outram_mc_libs::physics::transport_csg::{
-    run_keff_csg, run_keff_csg_hybrid, run_keff_csg_hybrid_with_progress, DeltaTallyEstimator,
+    DeltaTallyEstimator,
     SourceBox,
 };
 use outram_mc_libs::rng::distributions::isotropic_direction;
@@ -536,28 +536,12 @@ fn hybrid_csg_paths_are_bit_identical() {
     let n_active = 5_u64;
 
     // Surface tracking on the identical model: the unbiased reference.
-    let surf = run_keff_csg(
-        &geometry(false),
-        &mats,
-        &nucs,
-        source(),
-        &settings(seq, DeltaTallyEstimator::default()),
-        None,
-    );
+    let surf = outram_mc_libs::outrammc::Model::from_parts(&geometry(false), &mats, source(), &settings(seq, DeltaTallyEstimator::default())).run(&nucs);
     let mut fp = Fp::new();
     fp.keff(&surf);
     check("surface_seq", fp.0, 0x3cfb55ea2965c247, &describe(&surf));
 
-    let a = run_keff_csg_hybrid(
-        &geom,
-        &mats,
-        &nucs,
-        std::slice::from_ref(&maj),
-        None,
-        source(),
-        &settings(seq, DeltaTallyEstimator::default()),
-        None,
-    );
+    let a = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(), &settings(seq, DeltaTallyEstimator::default())).majorants(std::slice::from_ref(&maj)).run(&nucs);
     let mut fp = Fp::new();
     fp.keff(&a);
     check("hybrid_seq_no_tally", fp.0, 0xfec34c32099e3cb1, &describe(&a));
@@ -575,16 +559,7 @@ fn hybrid_csg_paths_are_bit_identical() {
         ),
     ] {
         let mut t = tally();
-        let r = run_keff_csg_hybrid(
-            &geom,
-            &mats,
-            &nucs,
-            std::slice::from_ref(&maj),
-            None,
-            source(),
-            &settings(seq, est),
-            Some(&mut t),
-        );
+        let r = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(), &settings(seq, est)).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t));
         let mut fp = Fp::new();
         fp.keff(&r);
         fp.tally(&t, n_active);
@@ -592,33 +567,14 @@ fn hybrid_csg_paths_are_bit_identical() {
     }
 
     let mut ks = Vec::new();
-    let r = run_keff_csg_hybrid_with_progress(
-        &geom,
-        &mats,
-        &nucs,
-        std::slice::from_ref(&maj),
-        None,
-        source(),
-        &settings(seq, DeltaTallyEstimator::default()),
-        None,
-        |g| ks.push(g.k),
-    );
+    let r = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(), &settings(seq, DeltaTallyEstimator::default())).majorants(std::slice::from_ref(&maj)).run_with_progress(&nucs, None, |g| ks.push(g.k));
     let mut fp = Fp::new();
     fp.keff(&r);
     fp.fs(&ks);
     check("hybrid_seq_progress", fp.0, 0xf38075bcfc57630b, &describe(&r));
 
     let mut t = tally();
-    let r = run_keff_csg_hybrid(
-        &geom,
-        &mats,
-        &nucs,
-        std::slice::from_ref(&maj),
-        None,
-        source(),
-        &settings(par, DeltaTallyEstimator::default()),
-        Some(&mut t),
-    );
+    let r = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(), &settings(par, DeltaTallyEstimator::default())).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t));
     let mut fp = Fp::new();
     fp.keff(&r);
     fp.tally(&t, n_active);
@@ -786,16 +742,7 @@ fn a_container_cell_filter_scores_inside_a_delta_region() {
             bins: vec![TallyBin::default(); n],
             derivative: None,
         };
-        run_keff_csg_hybrid(
-            &geom,
-            &mats,
-            &nucs,
-            std::slice::from_ref(&maj),
-            None,
-            source(),
-            &settings(ComputeType::CpuSingleThread, est),
-            Some(&mut t),
-        );
+        outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(), &settings(ComputeType::CpuSingleThread, est)).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t));
         t.bins.iter().map(|b| b.sum).collect::<Vec<f64>>()
     };
     for est in [DeltaTallyEstimator::TentativeCollision, DeltaTallyEstimator::RealCollision] {

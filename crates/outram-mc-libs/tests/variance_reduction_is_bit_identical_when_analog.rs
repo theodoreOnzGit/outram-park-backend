@@ -236,7 +236,7 @@ use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings};
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::physics::variance_reduction::VarianceReduction;
 
 const R_FUEL: f64 = 8.7407;
@@ -413,7 +413,7 @@ fn the_analog_path_is_bit_identical_to_the_pre_258_build() {
          maintainer decision and every recorded V&V number needs re-measuring"
     );
 
-    let r = run_keff_csg(&geom, &mats, &nucs, source(), &st, None);
+    let r = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(), &st).run(&nucs);
     println!("k_mean = {:.17e} (recorded {K_MEAN_PRE_258:.17e})", r.k_mean);
     println!("k_std = {:.17e} (recorded {K_STD_PRE_258:.17e})", r.k_std);
     println!("first generation = {:.17e} (recorded {K_GEN_FIRST_PRE_258:.17e})", r.k_by_generation[0]);
@@ -456,7 +456,7 @@ fn survival_biasing_is_actually_reachable_from_settings() {
     };
     let (geom, mats) = model();
 
-    let analog = run_keff_csg(&geom, &mats, &nucs, source(), &settings(), None);
+    let analog = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(), &settings()).run(&nucs);
     let biased_settings = KeffSettings {
         variance_reduction: VarianceReduction {
             survival_biasing: true,
@@ -465,7 +465,7 @@ fn survival_biasing_is_actually_reachable_from_settings() {
         ..settings()
     };
     assert!(!biased_settings.variance_reduction.is_analog());
-    let biased = run_keff_csg(&geom, &mats, &nucs, source(), &biased_settings, None);
+    let biased = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(), &biased_settings).run(&nucs);
 
     println!(
         "analog k = {:.6} +/- {:.6}; survival-biased k = {:.6} +/- {:.6}",

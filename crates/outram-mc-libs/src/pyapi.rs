@@ -36,7 +36,7 @@
 //! Atom densities only (no `add_element`, `enrichment` or `set_density`; the
 //! beginner [`model`](crate::model) API has those), no hex lattices, and no
 //! S(alpha, beta) by name: bind the table in the loader given to
-//! [`Model::run`].
+//! [`Model::load`].
 
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
@@ -57,8 +57,13 @@ use crate::geometry::universe::Universe as CsgUniverse;
 use crate::material::material::{Material as CsgMaterial, NuclideComponent};
 use crate::material::nuclide::Nuclide;
 use crate::physics::keff::{KeffResult, KeffSettings};
-use crate::physics::transport_csg::{run_keff_csg, SourceBox};
-use crate::tally::tally::Tally;
+use crate::physics::compute::{ComputeType, ThreadCount};
+use crate::physics::delta_tracking::Majorant;
+use crate::physics::transport_csg::{
+    check_fission_bank_survived, EmptyFissionBank, GenerationProgress, SourceBox,
+};
+use crate::tally::mesh::RegularMesh;
+use crate::tally::tally::{Tally, TallyBin};
 
 pub use crate::geometry::surface::BoundaryType;
 
@@ -541,42 +546,242 @@ impl Geometry {
 
 // -------------------------------------------------------------------- model
 
-/// `openmc.model.Model(geometry, settings)`, for a k-eigenvalue run.
+/// `openmc.Settings`, for a k-eigenvalue run.
 #[derive(Debug, Clone)]
-pub struct Model {
-    pub geometry: Geometry,
-    pub settings: KeffSettings,
+pub struct Settings {
+    /// Particles per batch.
+    pub particles: usize,
+    /// All batches, inactive ones included (OpenMC's meaning).
+    pub batches: usize,
+    pub inactive: usize,
+    pub seed: u64,
+    /// Sequential or multi-threaded; the result is the same.
+    pub compute: ComputeType,
     /// Initial fission source, uniform in this box.
     pub source: SourceBox,
+    /// Every other knob (variance reduction, k trigger, ...). The fields above
+    /// override it.
+    pub options: KeffSettings,
+}
+
+impl Settings {
+    /// `particles`, `batches` of which `inactive` are discarded, and a
+    /// starting source uniform between `lower_left` and `upper_right`.
+    #[must_use]
+    pub fn new(
+        particles: usize,
+        batches: usize,
+        inactive: usize,
+        lower_left: [Length; 3],
+        upper_right: [Length; 3],
+    ) -> Self {
+        let [x0, y0, z0] = lower_left.map(in_cm);
+        let [x1, y1, z1] = upper_right.map(in_cm);
+        let options = KeffSettings::default();
+        Settings {
+            particles,
+            batches,
+            inactive,
+            seed: options.seed,
+            compute: ComputeType::CpuSingleThread,
+            source: SourceBox { lower: Position::new(x0, y0, z0), upper: Position::new(x1, y1, z1) },
+            options,
+        }
+    }
+
+    /// Settings from a [`KeffSettings`] and a source, changing nothing.
+    #[must_use]
+    pub fn from_keff(options: &KeffSettings, source: SourceBox) -> Self {
+        Settings {
+            particles: options.n_particles,
+            batches: options.n_inactive + options.n_active,
+            inactive: options.n_inactive,
+            seed: options.seed,
+            compute: options.compute,
+            source,
+            options: options.clone(),
+        }
+    }
+
+    fn keff_settings(&self) -> KeffSettings {
+        KeffSettings {
+            n_particles: self.particles,
+            n_inactive: self.inactive,
+            n_active: self.batches.saturating_sub(self.inactive),
+            seed: self.seed,
+            compute: self.compute,
+            ..self.options.clone()
+        }
+    }
+}
+
+/// `openmc.model.Model`: geometry, materials and settings; then
+/// [`Model::run`]. **The one way to run a CSG k-eigenvalue problem.**
+///
+/// The `run*` methods panic if the fission source dies out, where OpenMC
+/// aborts; [`Model::try_run`] returns that as an error.
+#[derive(Debug, Clone)]
+pub struct Model {
+    pub geometry: CsgGeometry,
+    pub materials: Vec<CsgMaterial>,
+    /// Nuclide names the materials index, for [`Model::load`]; empty for a
+    /// model made with [`Model::from_parts`].
+    pub nuclide_names: Vec<String>,
+    pub settings: Settings,
+    /// Majorants for `TrackingMethod::Delta` regions; empty for none.
+    pub majorants: Vec<Majorant>,
+    /// Mesh for the Shannon-entropy diagnostic.
+    pub entropy_mesh: Option<RegularMesh>,
 }
 
 impl Model {
-    /// `model.run()`: lower, load each named nuclide with `load`, and run.
+    /// A model of a `geometry` written with this module's types.
+    #[must_use]
+    pub fn new(geometry: Geometry, settings: Settings) -> Self {
+        let lowered = geometry.lower();
+        Model {
+            geometry: lowered.geometry,
+            materials: lowered.materials,
+            nuclide_names: lowered.nuclide_names,
+            settings,
+            majorants: Vec::new(),
+            entropy_mesh: None,
+        }
+    }
+
+    /// A model of an index-based geometry and its materials.
+    #[must_use]
+    pub fn from_parts(
+        geometry: &CsgGeometry,
+        materials: &[CsgMaterial],
+        source: SourceBox,
+        settings: &KeffSettings,
+    ) -> Self {
+        Model {
+            geometry: geometry.clone(),
+            materials: materials.to_vec(),
+            nuclide_names: Vec::new(),
+            settings: Settings::from_keff(settings, source),
+            majorants: Vec::new(),
+            entropy_mesh: None,
+        }
+    }
+
+    /// Run on one thread.
+    #[must_use]
+    pub fn sequential(mut self) -> Self {
+        self.settings.compute = ComputeType::CpuSingleThread;
+        self
+    }
+
+    /// Run on `threads` threads.
+    #[must_use]
+    pub fn threads(mut self, threads: ThreadCount) -> Self {
+        self.settings.compute = ComputeType::CpuMultiThread(threads);
+        self
+    }
+
+    #[must_use]
+    pub fn majorants(mut self, majorants: &[Majorant]) -> Self {
+        self.majorants = majorants.to_vec();
+        self
+    }
+
+    #[must_use]
+    pub fn entropy_mesh(mut self, mesh: Option<&RegularMesh>) -> Self {
+        self.entropy_mesh = mesh.cloned();
+        self
+    }
+
+    /// Load the nuclides [`Model::nuclide_names`] lists.
     ///
     /// # Errors
     ///
     /// The first error `load` returns.
-    pub fn run<E>(
-        &self,
-        mut load: impl FnMut(&str) -> Result<Nuclide, E>,
-        tally: Option<&mut Tally>,
-    ) -> Result<KeffResult, E> {
-        let lowered = self.geometry.lower();
-        let mut nuclides = Vec::with_capacity(lowered.nuclide_names.len());
-        for name in &lowered.nuclide_names {
+    pub fn load<E>(&self, mut load: impl FnMut(&str) -> Result<Nuclide, E>) -> Result<Vec<Nuclide>, E> {
+        let mut nuclides = Vec::with_capacity(self.nuclide_names.len());
+        for name in &self.nuclide_names {
             match load(name) {
                 Ok(n) => nuclides.push(n),
                 Err(e) => return Err(e),
             }
         }
-        Ok(run_keff_csg(
-            &lowered.geometry,
-            &lowered.materials,
-            &nuclides,
-            self.source,
-            &self.settings,
-            tally,
-        ))
+        Ok(nuclides)
+    }
+
+    /// `model.run()`.
+    pub fn run(&self, nuclides: &[Nuclide]) -> KeffResult {
+        self.run_tallied(nuclides, None)
+    }
+
+    /// [`Model::run`], scoring `tally`.
+    pub fn run_tallied(&self, nuclides: &[Nuclide], tally: Option<&mut Tally>) -> KeffResult {
+        match self.try_run(nuclides, tally) {
+            Ok(result) => result,
+            // OpenMC's fatal error: the fission source died out.
+            Err(e) => panic!("{e}"),
+        }
+    }
+
+    /// [`Model::run_tallied`], reporting each generation as it finishes.
+    pub fn run_with_progress<G: FnMut(GenerationProgress) + Send>(
+        &self,
+        nuclides: &[Nuclide],
+        tally: Option<&mut Tally>,
+        on_generation: G,
+    ) -> KeffResult {
+        self.run_full(nuclides, tally, &[], None, on_generation)
+    }
+
+    /// Everything: a tally, a leakage spectrum on `leak_edges` \[eV\] into
+    /// `leak_bins`, and progress.
+    pub fn run_full<G: FnMut(GenerationProgress) + Send>(
+        &self,
+        nuclides: &[Nuclide],
+        tally: Option<&mut Tally>,
+        leak_edges: &[f64],
+        leak_bins: Option<&mut Vec<TallyBin>>,
+        on_generation: G,
+    ) -> KeffResult {
+        let result = self.drive(nuclides, tally, leak_edges, leak_bins, on_generation);
+        match check_fission_bank_survived(&self.settings.keff_settings(), result) {
+            Ok(result) => result,
+            Err(e) => panic!("{e}"),
+        }
+    }
+
+    /// [`Model::run_tallied`] returning a dead fission source as an error.
+    ///
+    /// # Errors
+    ///
+    /// [`EmptyFissionBank`].
+    pub fn try_run(
+        &self,
+        nuclides: &[Nuclide],
+        tally: Option<&mut Tally>,
+    ) -> Result<KeffResult, EmptyFissionBank> {
+        let result = self.drive(nuclides, tally, &[], None, |_| {});
+        check_fission_bank_survived(&self.settings.keff_settings(), result)
+    }
+
+    fn drive<G: FnMut(GenerationProgress) + Send>(
+        &self,
+        nuclides: &[Nuclide],
+        tally: Option<&mut Tally>,
+        leak_edges: &[f64],
+        leak_bins: Option<&mut Vec<TallyBin>>,
+        mut on_generation: G,
+    ) -> KeffResult {
+        let settings = self.settings.keff_settings();
+        let threads = match settings.compute {
+            ComputeType::CpuSingleThread => {
+                return crate::outrammc::Model::from_parts(&self.geometry, &self.materials, self.settings.source, &settings).sequential().majorants(&self.majorants).entropy_mesh(self.entropy_mesh.as_ref()).run_full(nuclides, tally, leak_edges, leak_bins, &mut on_generation);
+            }
+            ComputeType::CpuMultiThread(threads) => threads,
+            // There is no GPU kernel for general CSG geometry.
+            ComputeType::Gpu => ThreadCount::Auto,
+        };
+        crate::outrammc::Model::from_parts(&self.geometry, &self.materials, self.settings.source, &settings).threads(threads).majorants(&self.majorants).entropy_mesh(self.entropy_mesh.as_ref()).run_full(nuclides, tally, leak_edges, leak_bins, &mut on_generation)
     }
 }
 
@@ -643,18 +848,13 @@ mod tests {
     }
 
     #[test]
-    fn a_model_runs_and_reports_the_loader_error() {
+    fn a_model_keeps_its_settings_and_reports_the_loader_error() {
         let fuel = Material::new("fuel").add_nuclide("Nope1", 4.5e-2);
         let s = Sphere(cm(8.7));
-        let model = Model {
-            geometry: Geometry::new(vec![Cell::new(&fuel, -&s)]),
-            settings: KeffSettings::default(),
-            source: SourceBox {
-                lower: crate::geometry::position::Position::new(-1.0, -1.0, -1.0),
-                upper: crate::geometry::position::Position::new(1.0, 1.0, 1.0),
-            },
-        };
-        let error = model.run(|n| Err::<Nuclide, String>(n.into()), None).map(|_| ());
+        let settings = Settings::new(100, 5, 2, [cm(-1.0); 3], [cm(1.0); 3]);
+        assert_eq!(settings.keff_settings().n_active, 3);
+        let model = Model::new(Geometry::new(vec![Cell::new(&fuel, -&s)]), settings);
+        let error = model.load(|n| Err::<Nuclide, String>(n.into())).map(|_| ());
         assert_eq!(error, Err("Nope1".to_string()));
     }
 }

@@ -37,7 +37,7 @@ use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::compute::ThreadCount;
 use outram_mc_libs::physics::fixed_source::{run_fixed_source, FixedSource, FixedSourceSettings};
 use outram_mc_libs::physics::keff::{KeffResult, KeffSettings};
-use outram_mc_libs::physics::transport_csg::{run_keff_csg_par, run_keff_csg_seq, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::stats::correlated_sigma::{TallyBatchLog, TallyBatchRecorder};
 use outram_mc_libs::tally::filter::{CellFilter, FilterKind};
 use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
@@ -111,23 +111,11 @@ fn source_box() -> SourceBox {
 type Driver = fn(&KeffSettings, &mut Tally) -> KeffResult;
 
 fn seq(s: &KeffSettings, t: &mut Tally) -> KeffResult {
-    run_keff_csg_seq(&geometry(), &[heu()], &nuclides(), &[], None, source_box(), s, Some(t), &[], None)
+    outram_mc_libs::outrammc::Model::from_parts(&geometry(), &[heu()], source_box(), s).sequential().run_tallied(&nuclides(), Some(t))
 }
 
 fn par(s: &KeffSettings, t: &mut Tally) -> KeffResult {
-    run_keff_csg_par(
-        &geometry(),
-        &[heu()],
-        &nuclides(),
-        &[],
-        None,
-        source_box(),
-        s,
-        Some(t),
-        &[],
-        None,
-        ThreadCount::Fixed(2),
-    )
+    outram_mc_libs::outrammc::Model::from_parts(&geometry(), &[heu()], source_box(), s).threads(ThreadCount::Fixed(2)).run_tallied(&nuclides(), Some(t))
 }
 
 fn bits(t: &Tally) -> Vec<(u64, u64, u64)> {

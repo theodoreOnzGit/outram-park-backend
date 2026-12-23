@@ -76,7 +76,7 @@ pub fn get_microxs_and_flux(
         scores: vec![ScoreType::Flux],
         bins: vec![TallyBin::default(); domains.len() * groups], derivative: None,
     };
-    crate::physics::transport_csg::try_run_keff_csg(geom, materials, nuclides, source, settings, Some(&mut tally))
+    crate::outrammc::Model::from_parts(geom, materials, source, settings).try_run(nuclides, Some(&mut tally))
         .map_err(|e| e.to_string())?;
     let n = settings.n_active as u64;
     let mut out = Vec::with_capacity(domains.len());

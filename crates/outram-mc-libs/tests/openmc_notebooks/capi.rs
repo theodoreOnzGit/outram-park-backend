@@ -93,7 +93,7 @@ use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::KeffSettings;
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::tally::filter::CellFilter;
 use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
 
@@ -198,7 +198,7 @@ fn run_and_read(
         lower: Position::new(-R_CYL, -R_CYL, -1.0),
         upper: Position::new(R_CYL, R_CYL, 1.0),
     };
-    let result = run_keff_csg(&geom, &materials, nuclides, src, settings, Some(&mut tally));
+    let result = outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, settings).run_tallied(nuclides, Some(&mut tally));
     // bins: [flux, nu_fission]
     (
         result.k_mean,

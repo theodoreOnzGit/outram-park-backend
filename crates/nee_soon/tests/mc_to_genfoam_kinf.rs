@@ -71,7 +71,7 @@ use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::KeffSettings;
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 use uom::si::area::square_meter;
 use uom::si::f64::{Area, Length};
 use uom::si::length::meter;
@@ -219,10 +219,10 @@ fn genfoam_reproduces_the_monte_carlo_kinf_from_its_own_mgxs() {
 
     // ── 1. Monte Carlo: the reference eigenvalue, and the MGXS ───────────────
     let mut scalar = scalar_tally(1, &groups, vec![0]);
-    let mc = run_keff_csg(&geom, &mats, &nucs, src, &settings(), Some(&mut scalar));
+    let mc = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings()).run_tallied(&nucs, Some(&mut scalar));
 
     let mut matrix = matrix_tally(2, &groups, vec![0]);
-    run_keff_csg(&geom, &mats, &nucs, src, &settings(), Some(&mut matrix));
+    outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings()).run_tallied(&nucs, Some(&mut matrix));
 
     let lib = condense(
         &groups,

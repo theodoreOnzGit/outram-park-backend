@@ -47,7 +47,7 @@ use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::vv::godiva;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings};
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::physics::variance_reduction::VarianceReduction;
 
 // Radius, temperature and the U-235/U-238 rows are `vv::godiva`'s (this
@@ -179,17 +179,11 @@ fn main() {
         let seed = 20_260_922 + s * 7919;
 
         let t0 = Instant::now();
-        let a = run_keff_csg(
-            &geom, &mats, &nucs, src,
-            &settings(seed, n_particles, VarianceReduction::default()), None,
-        );
+        let a = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings(seed, n_particles, VarianceReduction::default())).run(&nucs);
         t_analog += t0.elapsed().as_secs_f64();
 
         let t0 = Instant::now();
-        let b = run_keff_csg(
-            &geom, &mats, &nucs, src,
-            &settings(seed, n_particles, survival.clone()), None,
-        );
+        let b = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings(seed, n_particles, survival.clone())).run(&nucs);
         t_survival += t0.elapsed().as_secs_f64();
 
         k_analog.push(a.k_mean);

@@ -75,7 +75,7 @@ use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings};
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, run_keff_csg_hybrid, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 
 const R_FUEL: f64 = 8.7407; // Godiva's critical radius, a known-multiplying body
 const TEMP: f64 = 293.6;
@@ -181,24 +181,8 @@ fn hybrid_and_surface_tracking_agree() {
     let mats = vec![fuel()];
     let maj = Majorant::over_indices(&mats, &[0], &nucs, &energy_grid(), 0.3);
 
-    let surf = run_keff_csg(
-        &sphere_geometry(false),
-        &mats,
-        &nucs,
-        source(),
-        &settings(1),
-        None,
-    );
-    let hyb = run_keff_csg_hybrid(
-        &sphere_geometry(true),
-        &mats,
-        &nucs,
-        &[maj],
-        None,
-        source(),
-        &settings(1),
-        None,
-    );
+    let surf = outram_mc_libs::outrammc::Model::from_parts(&sphere_geometry(false), &mats, source(), &settings(1)).run(&nucs);
+    let hyb = outram_mc_libs::outrammc::Model::from_parts(&sphere_geometry(true), &mats, source(), &settings(1)).majorants(&[maj]).run(&nucs);
 
     let dk = (hyb.k_mean - surf.k_mean) * 1.0e5;
     let sigma = ((surf.k_std.r_powi(2) + hyb.k_std.r_powi(2)).sqrt()) * 1.0e5;
@@ -255,26 +239,8 @@ fn an_absorber_outside_the_region_does_not_raise_its_cost() {
     let global = Majorant::from_materials(&[mats[0].clone(), absorber], &nucs, &grid, 0.3);
 
     let geom = sphere_geometry(true);
-    let a = run_keff_csg_hybrid(
-        &geom,
-        &mats,
-        &nucs,
-        &[local],
-        None,
-        source(),
-        &settings(2),
-        None,
-    );
-    let b = run_keff_csg_hybrid(
-        &geom,
-        &mats,
-        &nucs,
-        &[global],
-        None,
-        source(),
-        &settings(2),
-        None,
-    );
+    let a = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(), &settings(2)).majorants(&[local]).run(&nucs);
+    let b = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(), &settings(2)).majorants(&[global]).run(&nucs);
 
     println!(
         "region-local majorant : {:>12} virtual collisions",

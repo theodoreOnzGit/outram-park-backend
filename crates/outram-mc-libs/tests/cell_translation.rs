@@ -671,7 +671,7 @@ fn keff_is_bit_identical_under_the_translation_identity() {
     use outram_mc_libs::material::material::{Material, NuclideComponent};
     use outram_mc_libs::material::nuclide::Nuclide;
     use outram_mc_libs::physics::keff::KeffSettings;
-    use outram_mc_libs::physics::transport_csg::{run_keff_csg, SourceBox};
+    use outram_mc_libs::physics::transport_csg::{SourceBox};
 
     /// ICSBEP HEU-MET-FAST-001 sphere radius \[cm\].
     const R_FUEL: f64 = 8.7407;
@@ -767,22 +767,8 @@ fn keff_is_bit_identical_under_the_translation_identity() {
         upper: Position::new(t.x + R_FUEL, t.y + R_FUEL, t.z + R_FUEL),
     };
 
-    let translated = run_keff_csg(
-        &ball(Position::ZERO, t),
-        &materials,
-        &nuclides,
-        src,
-        &settings,
-        None,
-    );
-    let moved = run_keff_csg(
-        &ball(t, Position::ZERO),
-        &materials,
-        &nuclides,
-        src,
-        &settings,
-        None,
-    );
+    let translated = outram_mc_libs::outrammc::Model::from_parts(&ball(Position::ZERO, t), &materials, src, &settings).run(&nuclides);
+    let moved = outram_mc_libs::outrammc::Model::from_parts(&ball(t, Position::ZERO), &materials, src, &settings).run(&nuclides);
 
     assert_eq!(
         translated.k_mean.to_bits(),
@@ -804,14 +790,7 @@ fn keff_is_bit_identical_under_the_translation_identity() {
 
     // Negative control at the transport level: the untranslated geometry must
     // NOT reproduce this k, or the whole comparison is vacuous.
-    let untranslated = run_keff_csg(
-        &ball(Position::ZERO, Position::ZERO),
-        &materials,
-        &nuclides,
-        src,
-        &settings,
-        None,
-    );
+    let untranslated = outram_mc_libs::outrammc::Model::from_parts(&ball(Position::ZERO, Position::ZERO), &materials, src, &settings).run(&nuclides);
     assert_ne!(
         untranslated.k_mean.to_bits(),
         translated.k_mean.to_bits(),

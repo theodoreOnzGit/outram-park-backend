@@ -92,7 +92,7 @@ use outram_mc_libs::material::speed::SpeedTier;
 use outram_mc_libs::material::thermal::ThermalScattering;
 use outram_mc_libs::model::prelude::*;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings as LowKeffSettings, ThreadCount};
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 use uom::si::f64::{Length, ThermodynamicTemperature};
 use uom::si::length::centimeter;
 use uom::si::thermodynamic_temperature::kelvin;
@@ -507,7 +507,7 @@ fn leu_cell_two_regions_match_the_low_level_path_and_doppler_lowers_k() {
                 .keff();
             let (g, sb) = hand_built_cell();
             let ls = LowKeffSettings { seed: s, ..low.clone() };
-            let h = run_keff_csg(&g, &hand_mats, &nuc, sb, &ls, None);
+            let h = outram_mc_libs::outrammc::Model::from_parts(&g, &hand_mats, sb, &ls).run(&nuc);
             println!(
                 "ENS {s} {:.6} {:.6} {:.6} {:.6} {:016x}",
                 m.mean, m.std, h.k_mean, h.k_std, h.k_mean.to_bits()
@@ -517,7 +517,7 @@ fn leu_cell_two_regions_match_the_low_level_path_and_doppler_lowers_k() {
             return;
         }
     }
-    let reference = run_keff_csg(&geometry, &hand_mats, &nuc, src, &low, None);
+    let reference = outram_mc_libs::outrammc::Model::from_parts(&geometry, &hand_mats, src, &low).run(&nuc);
     println!(
         "hot through run_keff_csg by hand: {:.5} +/- {:.5}",
         reference.k_mean, reference.k_std

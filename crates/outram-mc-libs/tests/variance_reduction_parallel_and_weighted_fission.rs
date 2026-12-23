@@ -46,7 +46,7 @@ use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::compute::ThreadCount;
 use outram_mc_libs::physics::keff::{ComputeType, KeffResult, KeffSettings};
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::physics::variance_reduction::VarianceReduction;
 use outram_mc_libs::physics::weight_windows::WeightWindows;
 use outram_mc_libs::tally::mesh::RegularMesh;
@@ -107,7 +107,7 @@ fn run(settings: &KeffSettings) -> KeffResult {
         lower: Position::new(-R, -R, -R),
         upper: Position::new(R, R, R),
     };
-    run_keff_csg(&geom, &mats, &nucs, src, settings, None)
+    outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, settings).run(&nucs)
 }
 
 fn base(compute: ComputeType) -> KeffSettings {

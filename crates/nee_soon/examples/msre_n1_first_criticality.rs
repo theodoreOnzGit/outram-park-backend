@@ -52,7 +52,6 @@ use outram_mc_libs::material::thermal::ThermalScattering;
 use outram_mc_libs::physics::compute::{ComputeType, ThreadCount};
 use outram_mc_libs::physics::keff::KeffSettings;
 use outram_mc_libs::physics::keff::KeffResult;
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, run_keff_csg_hybrid};
 use outram_mc_libs::stats::convergence::SourceConvergence;
 use outram_mc_libs::tally::mesh::RegularMesh;
 use outram_mc_libs::tally::tally::Tally;
@@ -573,7 +572,7 @@ fn main() {
             axial = Some(salt_spectrum_tally());
         }
         let r = match &entropy_csv {
-            None => run_keff_csg(&g, &materials, &nuclides, m::source_box(), &s, axial.as_mut()),
+            None => outram_mc_libs::outrammc::Model::from_parts(&g, &materials, m::source_box(), &s).run_tallied(&nuclides, axial.as_mut()),
             Some(_) => {
                 let b = m::source_box();
                 let mesh = RegularMesh {
@@ -581,7 +580,7 @@ fn main() {
                     upper_right: [b.upper.x, b.upper.y, b.upper.z],
                     dimension: [8, 8, 8],
                 };
-                run_keff_csg_hybrid(&g, &materials, &nuclides, &[], Some(&mesh), b, &s, axial.as_mut())
+                outram_mc_libs::outrammc::Model::from_parts(&g, &materials, b, &s).entropy_mesh(Some(&mesh)).run_tallied(&nuclides, axial.as_mut())
             }
         };
         if let Some(path) = &entropy_csv {

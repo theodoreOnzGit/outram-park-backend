@@ -255,7 +255,7 @@ use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::{run_keff, KeffResult, KeffSettings};
 use outram_mc_libs::physics::physics_mg::{run_keff_mg, MgSettings, Mgxs, MgxsLibrary};
-use outram_mc_libs::physics::transport_csg::{run_keff_csg_hybrid, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::tally::mesh::RegularMesh;
 use outram_mc_libs::geometry::crossing::GeometryExt;
 use outram_mc_libs::tally::mesh::MeshKindExt;
@@ -410,16 +410,7 @@ fn godiva_csg_with_entropy_and_trigger_is_bit_identical() {
         lower: Position::new(-3.0, -3.0, -3.0),
         upper: Position::new(3.0, 3.0, 3.0),
     };
-    let r = run_keff_csg_hybrid(
-        &sphere(8.7407),
-        &[material],
-        &nuclides,
-        &[],
-        Some(&mesh),
-        src,
-        &settings,
-        None,
-    );
+    let r = outram_mc_libs::outrammc::Model::from_parts(&sphere(8.7407), &[material], src, &settings).entropy_mesh(Some(&mesh)).run(&nuclides);
     let mut fp = Fp::new();
     fp.keff(&r);
     check(
@@ -1026,14 +1017,7 @@ fn csg_nested_lattice_keff_is_bit_identical() {
         lower: Position::new(-2.0, -2.0, -0.8),
         upper: Position::new(2.0, 2.0, 0.8),
     };
-    let r = outram_mc_libs::physics::transport_csg::run_keff_csg(
-        &hex_pebble_triso_geometry(),
-        &materials,
-        &nuclides,
-        src,
-        &settings,
-        None,
-    );
+    let r = outram_mc_libs::outrammc::Model::from_parts(&hex_pebble_triso_geometry(), &materials, src, &settings).run(&nuclides);
     let mut fp = Fp::new();
     fp.keff(&r);
     check(

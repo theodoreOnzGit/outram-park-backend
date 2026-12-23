@@ -38,7 +38,7 @@ use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings, ThreadCount};
-use outram_mc_libs::physics::transport_csg::{run_keff_csg_hybrid_with_progress, GenerationProgress};
+use outram_mc_libs::physics::transport_csg::{GenerationProgress};
 use outram_mc_libs::run_diagnostics::RunDiagnostics;
 use outram_mc_libs::tally::filter::{EnergyFilter, FilterKind};
 use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
@@ -519,21 +519,11 @@ impl Engine {
             l.clear();
         }
         let live = job.live.clone();
-        let res = run_keff_csg_hybrid_with_progress(
-            &core.geometry,
-            &data.materials,
-            &data.nuclides,
-            std::slice::from_ref(&majorant),
-            Some(&mesh),
-            fissile_source_box(core),
-            &settings,
-            Some(&mut tally),
-            move |g| {
+        let res = outram_mc_libs::outrammc::Model::from_parts(&core.geometry, &data.materials, fissile_source_box(core), &settings).majorants(std::slice::from_ref(&majorant)).entropy_mesh(Some(&mesh)).run_with_progress(&data.nuclides, Some(&mut tally), move |g| {
                 if let Ok(mut l) = live.write() {
                     l.push(g);
                 }
-            },
-        );
+            });
         let transport_s = t.elapsed().as_secs_f64();
         let n = job.active as u64;
         let total: f64 = tally

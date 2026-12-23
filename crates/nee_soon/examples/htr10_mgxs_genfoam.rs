@@ -75,7 +75,7 @@ use outram_mc_libs::material::thermal::ThermalScattering;
 use outram_mc_libs::pebble_beds::htr10::Htr10Nuclides;
 use outram_mc_libs::physics::keff::KeffSettings;
 use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
-use outram_mc_libs::physics::transport_csg::{run_keff_csg_hybrid, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 use uom::si::area::square_meter;
 use uom::si::f64::{Area, Length};
 use uom::si::length::meter;
@@ -220,28 +220,10 @@ fn main() {
 
     println!("\n  Monte Carlo pass 1/2 (scalar reaction rates)...");
     let mut scalar = scalar_tally(1, &groups, all.clone());
-    let mc = run_keff_csg_hybrid(
-        &core.geometry,
-        &mats,
-        &nucs,
-        &[maj.clone()],
-        None,
-        src,
-        &settings,
-        Some(&mut scalar),
-    );
+    let mc = outram_mc_libs::outrammc::Model::from_parts(&core.geometry, &mats, src, &settings).majorants(&[maj.clone()]).run_tallied(&nucs, Some(&mut scalar));
     println!("  Monte Carlo pass 2/2 (scatter matrix + fission spectrum)...");
     let mut matrix = matrix_tally(2, &groups, all);
-    run_keff_csg_hybrid(
-        &core.geometry,
-        &mats,
-        &nucs,
-        &[maj],
-        None,
-        src,
-        &settings,
-        Some(&mut matrix),
-    );
+    outram_mc_libs::outrammc::Model::from_parts(&core.geometry, &mats, src, &settings).majorants(&[maj]).run_tallied(&nucs, Some(&mut matrix));
 
     println!(
         "\n  Monte Carlo k_eff = {:.6} +/- {:.6}",

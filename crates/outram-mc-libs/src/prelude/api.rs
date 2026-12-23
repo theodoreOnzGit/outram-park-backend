@@ -32,7 +32,7 @@
 
 /// Upstream's names, in upstream's module layout.
 pub mod outrammc {
-    pub use crate::pyapi::{cm, rectangular_prism, BoundaryType, Fill, Lowered, SphereAt, ZCylinderAt};
+    pub use crate::pyapi::{cm, rectangular_prism, BoundaryType, Fill, Lowered, Model, SphereAt, ZCylinderAt};
     pub use crate::physics::physics_mg::Mgxs as XSdata;
     pub use crate::physics::physics_mg::MgxsLibrary as MGXSLibrary;
     pub use crate::particle::particle::ParticleType;
@@ -40,7 +40,7 @@ pub mod outrammc {
     pub use crate::source::extra::FileSource;
     pub use crate::source::extra::MeshSource;
     pub use crate::geometry::volume_calc::VolumeCalculation;
-    pub use crate::physics::keff::KeffSettings as Settings;
+    pub use crate::pyapi::Settings;
     pub use crate::pyapi::Material;
     #[cfg(feature = "std")]
     pub use crate::plotter::xs::plot_xs;
@@ -113,7 +113,6 @@ pub mod outrammc {
     pub use crate::geometry::plot::SlicePlot;
     pub use crate::geometry::plot::WireframeRayTracePlot;
     pub use crate::geometry::plot::SolidRayTracePlot;
-    pub use crate::physics::transport_csg::run_keff_csg as run;
     pub use crate::physics::search::search_for_keff;
     pub use crate::particle::particle::Particle;
     #[cfg(feature = "std")]
@@ -285,7 +284,7 @@ pub struct Entry {
 ///
 /// | module | aliased | equivalent | missing |
 /// |---|---|---|---|
-/// | `openmc` | 85 | 15 | 27 |
+/// | `openmc` | 84 | 15 | 28 |
 /// | `openmc.lib` | 0 | 58 | 24 |
 /// | `openmc.data` | 12 | 30 | 52 |
 /// | `openmc.deplete` | 13 | 8 | 28 |
@@ -294,7 +293,7 @@ pub struct Entry {
 /// | `openmc.model` | 11 | 3 | 7 |
 /// | `openmc.openmoc_compatible` | 0 | 0 | 12 |
 /// | `openmc.stats` | 10 | 13 | 5 |
-/// | **total (451)** | 131 | 138 | 182 |
+/// | **total (451)** | 130 | 138 | 183 |
 pub const COVERAGE: &[Entry] = &[
     Entry { module: "openmc", name: "XSdata", status: Status::Aliased, rust: "crate::physics::physics_mg::Mgxs" },
     Entry { module: "openmc", name: "MGXSLibrary", status: Status::Aliased, rust: "crate::physics::physics_mg::MgxsLibrary" },
@@ -307,7 +306,7 @@ pub const COVERAGE: &[Entry] = &[
     Entry { module: "openmc", name: "TokamakSource", status: Status::Missing, rust: "" },
     Entry { module: "openmc", name: "SourceParticle", status: Status::Equivalent, rust: "`SourceSite`" },
     Entry { module: "openmc", name: "VolumeCalculation", status: Status::Aliased, rust: "crate::geometry::volume_calc::VolumeCalculation" },
-    Entry { module: "openmc", name: "Settings", status: Status::Aliased, rust: "crate::physics::keff::KeffSettings" },
+    Entry { module: "openmc", name: "Settings", status: Status::Aliased, rust: "crate::pyapi::Settings" },
     Entry { module: "openmc", name: "read_source_file", status: Status::Missing, rust: "" },
     Entry { module: "openmc", name: "write_source_file", status: Status::Equivalent, rust: "`njoy_outram_park_fork::hdf5::statepoint_write::write_source`" },
     Entry { module: "openmc", name: "Material", status: Status::Aliased, rust: "crate::pyapi::Material" },
@@ -392,7 +391,7 @@ pub const COVERAGE: &[Entry] = &[
     Entry { module: "openmc", name: "WireframeRayTracePlot", status: Status::Aliased, rust: "crate::geometry::plot::WireframeRayTracePlot" },
     Entry { module: "openmc", name: "SolidRayTracePlot", status: Status::Aliased, rust: "crate::geometry::plot::SolidRayTracePlot" },
     Entry { module: "openmc", name: "Plots", status: Status::Equivalent, rust: "`Vec` of plots" },
-    Entry { module: "openmc", name: "run", status: Status::Aliased, rust: "crate::physics::transport_csg::run_keff_csg" },
+    Entry { module: "openmc", name: "run", status: Status::Missing, rust: "" },
     Entry { module: "openmc", name: "calculate_volumes", status: Status::Equivalent, rust: "`VolumeCalculation::run`" },
     Entry { module: "openmc", name: "plot_geometry", status: Status::Missing, rust: "" },
     Entry { module: "openmc", name: "plot_inline", status: Status::Missing, rust: "" },
@@ -449,7 +448,7 @@ pub const COVERAGE: &[Entry] = &[
     Entry { module: "openmc.lib", name: "property_map", status: Status::Missing, rust: "" },
     Entry { module: "openmc.lib", name: "reset", status: Status::Equivalent, rust: "dropping the Rust value; nothing to finalise" },
     Entry { module: "openmc.lib", name: "reset_timers", status: Status::Missing, rust: "" },
-    Entry { module: "openmc.lib", name: "run", status: Status::Equivalent, rust: "`run_keff_csg`" },
+    Entry { module: "openmc.lib", name: "run", status: Status::Equivalent, rust: "`Model::run`" },
     Entry { module: "openmc.lib", name: "run_in_memory", status: Status::Equivalent, rust: "dropping the Rust value; nothing to finalise" },
     Entry { module: "openmc.lib", name: "run_random_ray", status: Status::Missing, rust: "" },
     Entry { module: "openmc.lib", name: "sample_external_source", status: Status::Missing, rust: "" },

@@ -44,7 +44,7 @@ use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::compute::ThreadCount;
 use outram_mc_libs::physics::keff::KeffSettings;
 use outram_mc_libs::physics::transport_csg::{
-    run_keff_csg_par, run_keff_csg_seq, CsgPowerIteration, SourceBox,
+    CsgPowerIteration, SourceBox,
 };
 
 const R: f64 = 12.0;
@@ -96,35 +96,12 @@ fn source_box() -> SourceBox {
 }
 
 fn k_seq(g: &Geometry, m: &Material) -> f64 {
-    run_keff_csg_seq(
-        g,
-        std::slice::from_ref(m),
-        &nuclides(),
-        &[],
-        None,
-        source_box(),
-        &settings(),
-        None,
-        &[],
-        None,
-    )
+    outram_mc_libs::outrammc::Model::from_parts(g, std::slice::from_ref(m), source_box(), &settings()).sequential().run(&nuclides())
     .k_mean
 }
 
 fn k_par(g: &Geometry, m: &Material) -> f64 {
-    run_keff_csg_par(
-        g,
-        std::slice::from_ref(m),
-        &nuclides(),
-        &[],
-        None,
-        source_box(),
-        &settings(),
-        None,
-        &[],
-        None,
-        ThreadCount::Fixed(2),
-    )
+    outram_mc_libs::outrammc::Model::from_parts(g, std::slice::from_ref(m), source_box(), &settings()).threads(ThreadCount::Fixed(2)).run(&nuclides())
     .k_mean
 }
 

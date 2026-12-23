@@ -43,7 +43,7 @@ use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::model::prelude::*;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings as LowKeffSettings, ThreadCount};
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::vv::godiva;
 use uom::si::f64::{Length, ThermodynamicTemperature};
 use uom::si::length::centimeter;
@@ -137,12 +137,12 @@ fn godiva_through_the_model_matches_the_hand_built_csg_bit_for_bit() {
         lower: Position::new(-r, -r, -r),
         upper: Position::new(r, r, r),
     };
-    let reference_seq = run_keff_csg(&hand, &[godiva::material()], &nuclides, src, &low, None);
+    let reference_seq = outram_mc_libs::outrammc::Model::from_parts(&hand, &[godiva::material()], src, &low).run(&nuclides);
     let low_par = LowKeffSettings {
         compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(3)),
         ..low.clone()
     };
-    let reference = run_keff_csg(&hand, &[godiva::material()], &nuclides, src, &low_par, None);
+    let reference = outram_mc_libs::outrammc::Model::from_parts(&hand, &[godiva::material()], src, &low_par).run(&nuclides);
 
     let assembled = godiva_model(header_only_library())
         .assemble()

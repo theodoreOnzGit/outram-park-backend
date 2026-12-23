@@ -62,7 +62,6 @@ use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::model::prelude::*;
 use outram_mc_libs::physics::keff::KeffSettings as LowKeffSettings;
 use outram_mc_libs::physics::keff::{ComputeType, ThreadCount};
-use outram_mc_libs::physics::transport_csg::run_keff_csg;
 use outram_mc_libs::pebble_beds::htr10::seker::layer as seker;
 use uom::si::volume::cubic_centimeter;
 
@@ -538,18 +537,11 @@ fn the_beginner_layer_lowers_to_the_hand_built_hexagonal_lattice() {
         seed,
         ..LowKeffSettings::default()
     };
-    let reference_seq = run_keff_csg(&hand, &a.materials, &nuclides, a.source_box, &low, None);
-    let reference = run_keff_csg(
-        &hand,
-        &a.materials,
-        &nuclides,
-        a.source_box,
-        &LowKeffSettings {
+    let reference_seq = outram_mc_libs::outrammc::Model::from_parts(&hand, &a.materials, a.source_box, &low).run(&nuclides);
+    let reference = outram_mc_libs::outrammc::Model::from_parts(&hand, &a.materials, a.source_box, &LowKeffSettings {
             compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(3)),
             ..low.clone()
-        },
-        None,
-    );
+        }).run(&nuclides);
     let custom = KeffSettings::new(
         MCSettings::Custom(CustomRun {
             particles: n,
