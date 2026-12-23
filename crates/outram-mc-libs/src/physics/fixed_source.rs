@@ -220,6 +220,8 @@ pub struct FixedSourceSettings {
     /// `STREAM_TRACKING`, the URR bands from `STREAM_URR_PTABLE`
     /// (gh:#1386, `initialize_history`, `src/simulation.cpp`).
     pub seeding: crate::rng::openmc_seeding::OpenMcSeeding,
+    /// As [`crate::physics::keff::KeffSettings::two_body_cap`].
+    pub two_body_cap: bool,
     /// Report-only log of each batch's tally bin sums (GitHub #506); `None`
     /// (the default) records nothing. Never read by transport.
     pub tally_batch_log: Option<crate::stats::correlated_sigma::TallyBatchLog>,
@@ -245,6 +247,7 @@ impl Default for FixedSourceSettings {
             cumulative_secondary_cap: true,
             normalise_tallies: true,
             seeding: Default::default(),
+            two_body_cap: false,
             tally_batch_log: None,
         }
     }
@@ -457,8 +460,7 @@ pub(crate) fn run_fixed_source_traced(
                     // fission secondary is born at 1 like any other.
                     if is_source_particle { birth_weight } else { 1.0 },
                     urr_start,
-                    &mut crate::physics::tracking_trace::no_trace,
-                );
+                    &mut crate::physics::tracking_trace::no_trace, settings.two_body_cap);
                 is_source_particle = false;
                 production_sum += prod.production;
                 for s in next {

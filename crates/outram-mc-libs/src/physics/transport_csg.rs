@@ -435,8 +435,7 @@ pub fn trace_csg_history<O: FnMut(TraceEvent)>(
         None,
         None,
         1.0,
-        &mut observe,
-    )
+        &mut observe, false)
     .production
 }
 
@@ -603,8 +602,7 @@ pub(crate) fn run_keff_csg_seq_progress<G: FnMut(GenerationProgress) + Send>(
                     // weight it was banked with: 1, or `1 / ufs_weight` (gh:#692).
                     site.wgt,
                     urr_start,
-                    &mut no_trace,
-                );
+                    &mut no_trace, settings.two_body_cap);
                 if openmc.is_none() {
                     seed = hseed;
                 }
@@ -651,6 +649,7 @@ pub(crate) fn run_keff_csg_seq_progress<G: FnMut(GenerationProgress) + Send>(
             settings.n_particles,
             any_delta,
             !next_bank.is_empty(),
+            settings.k_normalisation,
         );
         // Shannon entropy of THIS generation's fission source, before the
         // bank is resampled. Ported from OpenMC `src/eigenvalue.cpp:587` --
@@ -1036,6 +1035,7 @@ pub(crate) fn run_keff_csg_par_progress<G: FnMut(GenerationProgress) + Send>(
                 settings.n_particles,
                 any_delta,
                 !next_bank.is_empty(),
+                settings.k_normalisation,
             ); // gh:#2150, see the sequential driver
             // Shannon entropy of THIS generation's fission source, before the
             // bank is resampled. Ported from OpenMC `src/eigenvalue.cpp:587` --
@@ -1212,8 +1212,7 @@ pub(crate) fn transport_generation_par(
                         None,
                         source[hist_idx].wgt,
                         urr_start,
-                        &mut no_trace,
-                    );
+                        &mut no_trace, settings.two_body_cap);
                     ParHistory {
                         outcome,
                         bank,
@@ -1412,6 +1411,7 @@ impl OpenMcKeff {
         n_particles: usize,
         any_delta: bool,
         banked: bool,
+        normalisation: crate::physics::keff::KNormalisation,
     ) -> f64 {
         if !banked {
             // Nothing banked: OpenMC aborts in `synchronize_bank`; we record
@@ -1420,13 +1420,11 @@ impl OpenMcKeff {
         } else if any_delta {
             production / source_weight
         } else {
-            // OpenMC divides by `n_particles` (`eigenvalue.cpp:73`, with a
-            // TODO to use the source weight). Without uniform fission-site
-            // weighting the weight is a sum of ones, exactly `n_particles`,
-            // so this is OpenMC's value bit for bit; with UFS (gh:#692) the
-            // weight is what keeps k unbiased (n_particles gave -10 sigma).
-            let _ = n_particles;
-            tracklength / source_weight
+            use crate::physics::keff::KNormalisation;
+            match normalisation {
+                KNormalisation::OpenMc => tracklength / n_particles as f64,
+                KNormalisation::SourceWeight => tracklength / source_weight,
+            }
         }
     }
 
@@ -1818,12 +1816,12 @@ pub(crate) fn transport_history_vr<O: FnMut(TraceEvent)>(
     distribcell: Option<&DistribcellOffsets>,
     birth_weight: f64,
     observe: &mut O,
+    two_body_cap: bool,
 ) -> HistoryOutcome {
     transport_history_vr_urr(
         site, geom, materials, nuclides, majorants, k_running, next_bank, seed, tally, batch,
         leak_edges, leak_batch, extra, vr, delta_estimator, tracks, surface_source, distribcell,
-        birth_weight, None, observe,
-    )
+        birth_weight, None, observe, two_body_cap)
 }
 
 /// OpenMC's `TINY_BIT` (`include/openmc/constants.h:50`): the distance a
@@ -1926,6 +1924,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
     // untraced caller passes `no_trace`; observing draws no random number,
     // so a traced history is the untraced one bit for bit.
     observe: &mut O,
+    two_body_cap: bool,
 ) -> HistoryOutcome {
     // OpenMC's `data::energy_max[neutron]` (GitHub #463 item 2).
     let e_cap_fission = library_energy_max_ev(nuclides);
@@ -2819,7 +2818,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                             nuc.sample_level_inelastic_scatter(mt, q, e, u, seed)
                         }
                         Inelastic::Continuum { q } => {
-                            nuc.sample_inelastic_emission(91, e, u, q, seed)
+                            nuc.sample_inelastic_emission_capped(91, e, u, q, two_body_cap, seed)
                         }
                     };
                     // Inelastic is a scattering reaction and belongs in the
@@ -2840,7 +2839,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     // (n,2n): the MT=16 Q is not carried here, so the cap stays at the
                     // elastic CM energy as before. Sharing the available energy between
                     // the two emitted neutrons is a separate gap (GitHub #192).
-                    let (e2, u2) = nuc.sample_inelastic_emission(16, e, u, 0.0, seed);
+                    let (e2, u2) = nuc.sample_inelastic_emission_capped(16, e, u, 0.0, two_body_cap, seed);
                     // The extra neutrons are copies of the primary, as OpenMC makes them
                     // (`src/physics.cpp:1195`).
                     let (sec_e2, sec_u2) = (e2, u2);
@@ -2897,7 +2896,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     // coincides with the old `else` boundary and the partition is
                     // bit-identical to before -- which is why adding it does not move any
                     // reactor-spectrum result.
-                    let (e2, u2) = nuc.sample_inelastic_emission(17, e, u, 0.0, seed);
+                    let (e2, u2) = nuc.sample_inelastic_emission_capped(17, e, u, 0.0, two_body_cap, seed);
                     // The extra neutrons are copies of the primary, as OpenMC makes them
                     // (`src/physics.cpp:1195`).
                     for _ in 0..2 {
@@ -2944,15 +2943,10 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     // yield adds copies of it, any other yield multiplies the
                     // weight (`src/physics.cpp:1192-1202`, gh:#2150).
                     let (e2, u2, outcome) = if group == Rg::Mt5 {
-                        let (e2, u2) = nuc.sample_inelastic_emission(5, e, u, 0.0, seed);
+                        let (e2, u2) = nuc.sample_inelastic_emission_capped(5, e, u, 0.0, two_body_cap, seed);
                         (e2, u2, YieldOutcome::from_yield(nuc.mt5_yield(e)))
                     } else {
-                        let o = nuc.sample_other_emission_at(
-                            crate::physics::scatter::other_block_cutoff(&x, xi),
-                            e,
-                            u,
-                            seed,
-                        );
+                        let o = nuc.sample_other_emission_capped(crate::physics::scatter::other_block_cutoff(&x, xi), e, u, two_body_cap, seed);
                         ct_mt = o.mt;
                         (o.e, o.u, o.outcome)
                     };
@@ -3701,7 +3695,13 @@ mod leakage_tests {
         let ens = |vr: VarianceReduction| -> (f64, f64) {
             let ks: Vec<f64> = (1..=10u64)
                 .map(|seed| {
-                    let s = KeffSettings { variance_reduction: vr.clone(), ..KeffSettings::new(400, 5, 15).seed(seed) };
+                    // Source-weight normalisation: with OpenMC's n_particles the
+                    // UFS run is biased (the module's `TODO` note).
+                    let s = KeffSettings {
+                        variance_reduction: vr.clone(),
+                        k_normalisation: crate::physics::keff::KNormalisation::SourceWeight,
+                        ..KeffSettings::new(400, 5, 15).seed(seed)
+                    };
                     (match crate::outrammc::Model::from_parts(&geom, &mats, src(), &s).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }).k_mean
                 })
                 .collect();
@@ -3787,7 +3787,11 @@ mod leakage_tests {
         let geom = heu_sphere(8.7407, BoundaryType::Vacuum);
         let mesh = |n: usize| RegularMesh { lower_left: [-9.0; 3], upper_right: [9.0; 3], dimension: [n; 3] };
         let run = |vr: crate::physics::variance_reduction::VarianceReduction| {
-            let s = KeffSettings { variance_reduction: vr, ..KeffSettings::new(400, 5, 15) };
+            let s = KeffSettings {
+                variance_reduction: vr,
+                k_normalisation: crate::physics::keff::KNormalisation::SourceWeight,
+                ..KeffSettings::new(400, 5, 15)
+            };
             match crate::outrammc::Model::from_parts(&geom, &mats, src(), &s).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }
         };
         let base = run(crate::physics::variance_reduction::VarianceReduction::default());
@@ -4555,8 +4559,7 @@ impl CsgPowerIteration {
                 None,
                 site.wgt,
                 urr_start,
-                observe,
-            );
+                observe, self.settings.two_body_cap);
             if openmc.is_none() {
                 self.seed = hseed;
             }
@@ -4707,6 +4710,7 @@ impl CsgPowerIteration {
             n,
             any_delta,
             !next_bank.is_empty(),
+            self.settings.k_normalisation,
         );
         self.openmc_keff.add_estimators(est, source_weight, any_delta, active);
         self.k_running = self.openmc_keff.after_generation(k_gen, active);
@@ -5296,10 +5300,11 @@ mod openmc_keff_tests {
         assert_eq!(std.to_bits(), ((s2 / 2.0 - m * m) / 1.0).sqrt().to_bits());
         // A generation that banked nothing records 0; otherwise track length
         // over n_particles, and production over weight only with delta flights.
-        assert_eq!(OpenMcKeff::generation_k(150.0, 160.0, 200.0, 200, false, false), 0.0);
-        assert_eq!(OpenMcKeff::generation_k(150.0, 160.0, 200.0, 200, false, true), 0.75);
-        assert_eq!(OpenMcKeff::generation_k(150.0, 160.0, 300.0, 200, false, true), 0.5, "UFS: by the weight");
-        assert_eq!(OpenMcKeff::generation_k(150.0, 160.0, 200.0, 200, true, true), 0.8);
+        assert_eq!(OpenMcKeff::generation_k(150.0, 160.0, 200.0, 200, false, false, crate::physics::keff::KNormalisation::OpenMc), 0.0);
+        assert_eq!(OpenMcKeff::generation_k(150.0, 160.0, 200.0, 200, false, true, crate::physics::keff::KNormalisation::OpenMc), 0.75);
+        assert_eq!(OpenMcKeff::generation_k(150.0, 160.0, 300.0, 200, false, true, crate::physics::keff::KNormalisation::SourceWeight), 0.5, "by the weight");
+        assert_eq!(OpenMcKeff::generation_k(150.0, 160.0, 300.0, 200, false, true, crate::physics::keff::KNormalisation::OpenMc), 0.75, "OpenMC: by n");
+        assert_eq!(OpenMcKeff::generation_k(150.0, 160.0, 200.0, 200, true, true, crate::physics::keff::KNormalisation::OpenMc), 0.8);
         // The banking keff never reaches zero.
         assert_eq!(OpenMcKeff::default().after_generation(0.0, false), 1.0e-6);
     }

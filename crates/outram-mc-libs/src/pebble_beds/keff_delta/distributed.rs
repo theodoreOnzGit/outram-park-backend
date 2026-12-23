@@ -93,6 +93,7 @@ pub fn transport_chunk<Q: MaterialQuery>(
             &mut bank,
             &mut seed,
             &mut no_trace,
+            chunk.two_body_cap,
         ));
     }
     ChunkResult {

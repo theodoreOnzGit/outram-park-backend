@@ -1038,7 +1038,24 @@ pub fn continuum_inelastic_scatter_evaluated_with(
     mode: ContinuumAngularMode,
     seed: &mut u64,
 ) -> (f64, Direction) {
-    continuum_evaluated_impl(e, u, awr, q, law, mode, seed)
+    continuum_evaluated_impl(e, u, awr, q, law, mode, continuum_two_body_cap_enabled(), seed)
+}
+
+/// [`continuum_inelastic_scatter_evaluated`] with the two-body clamp chosen by
+/// the run (`Settings::two_body_cap`); `OUTRAM_MC_TWO_BODY_CAP=1` still turns
+/// it on.
+#[allow(clippy::too_many_arguments)]
+pub fn continuum_inelastic_scatter_evaluated_capped(
+    e: f64,
+    u: Direction,
+    awr: f64,
+    q: f64,
+    law: Option<&ContinuumEmission>,
+    two_body_cap: bool,
+    seed: &mut u64,
+) -> (f64, Direction) {
+    let cap = two_body_cap || continuum_two_body_cap_enabled();
+    continuum_evaluated_impl(e, u, awr, q, law, continuum_angular_mode_from_env(), cap, seed)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -1049,6 +1066,7 @@ fn continuum_evaluated_impl(
     q: f64,
     law: Option<&ContinuumEmission>,
     mode: ContinuumAngularMode,
+    two_body_cap: bool,
     seed: &mut u64,
 ) -> (f64, Direction) {
     let Some(law) = law else {
@@ -1067,10 +1085,11 @@ fn continuum_evaluated_impl(
         // scaling between neighbouring incident tables can land a fraction
         // above it. OpenMC applies no clamp (`inelastic_scatter`,
         // `src/physics.cpp:1160-1175`), so none is applied by default
-        // (gh:#690, changed 2026-12-22); `OUTRAM_MC_TWO_BODY_CAP=1` clamps.
+        // (gh:#690, changed 2026-12-22); `Settings::two_body_cap` or
+        // `OUTRAM_MC_TWO_BODY_CAP=1` clamps.
         let ap1 = awr + 1.0;
         let cap = (e * (awr / ap1).r_powi(2) + q * awr / ap1).max(0.0);
-        let e_cm_out = if continuum_two_body_cap_enabled() { sampled.min(cap) } else { sampled };
+        let e_cm_out = if two_body_cap { sampled.min(cap) } else { sampled };
         // `mu` is a CM cosine here (ENDF LCT=2), so it goes through the same
         // frame transform as the energy.
         let (e_lab, mu_lab) = inelastic_cm_to_lab_openmc(e, e_cm_out, mu, awr);

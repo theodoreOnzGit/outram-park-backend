@@ -128,3 +128,29 @@ fn how_often_the_two_body_cap_is_exceeded_on_mt16_of_o16_and_al27() {
         }
     }
 }
+
+/// `Settings::two_body_cap` changes what the transport samples, and only
+/// downwards. U-238 MT=91 at 1 MeV, where 1.78 % of draws are over the bound
+/// (table above), the same seed for both.
+///
+/// **Results (2026-12-23):** passes; some of 20 000 draws are clamped and none
+/// comes out higher.
+#[test]
+fn the_cap_setting_lowers_only_the_draws_above_the_bound() {
+    let Some(path) = reference_file_or_skip("endf", "n-092_U_238.endf", "U-238 (gh:#2195 cap setting)") else {
+        return;
+    };
+    let t = uom::si::f64::ThermodynamicTemperature::new::<uom::si::thermodynamic_temperature::kelvin>(293.6);
+    let nuc = Nuclide::from_endf_file(&path, "U238", t, 1.0e-2).expect("evaluation");
+    let u = outram_mc_libs::geometry::position::Direction::new(0.0, 0.0, 1.0);
+    let (mut a, mut b) = (7u64, 7u64);
+    let mut clamped = 0;
+    for _ in 0..20_000 {
+        let (free, _) = nuc.sample_inelastic_emission_capped(91, 1.0e6, u, -4.3376e5, false, &mut a);
+        let (capped, _) = nuc.sample_inelastic_emission_capped(91, 1.0e6, u, -4.3376e5, true, &mut b);
+        assert!(capped <= free, "{capped} over {free}");
+        clamped += usize::from(capped < free);
+    }
+    println!("clamped {clamped} of 20000");
+    assert!(clamped > 0, "the setting changed nothing");
+}

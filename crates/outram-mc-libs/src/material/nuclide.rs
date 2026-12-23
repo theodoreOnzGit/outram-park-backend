@@ -3224,12 +3224,27 @@ impl Nuclide {
         q: f64,
         seed: &mut u64,
     ) -> (f64, crate::geometry::position::Direction) {
+        self.sample_inelastic_emission_capped(mt, e, u, q, false, seed)
+    }
+
+    /// [`Self::sample_inelastic_emission`] with the two-body clamp of a
+    /// centre-of-mass continuum law chosen by the run (`Settings::two_body_cap`).
+    #[allow(clippy::too_many_arguments)]
+    pub fn sample_inelastic_emission_capped(
+        &self,
+        mt: i32,
+        e: f64,
+        u: crate::geometry::position::Direction,
+        q: f64,
+        two_body_cap: bool,
+        seed: &mut u64,
+    ) -> (f64, crate::geometry::position::Direction) {
         use crate::physics::scatter::{
-            continuum_inelastic_scatter, continuum_inelastic_scatter_evaluated,
+            continuum_inelastic_scatter, continuum_inelastic_scatter_evaluated_capped,
             inelastic_cm_to_lab_openmc, rotate_angle_openmc,
         };
         if let Some(law) = self.continuum_law(mt) {
-            return continuum_inelastic_scatter_evaluated(e, u, self.awr, q, Some(law), seed);
+            return continuum_inelastic_scatter_evaluated_capped(e, u, self.awr, q, Some(law), two_body_cap, seed);
         }
         if let Some(law) = self.uncorrelated_law(mt) {
             let (e_out, mu) = sample_uncorrelated_emission(law, e, seed);
@@ -3288,6 +3303,19 @@ impl Nuclide {
         u: crate::geometry::position::Direction,
         seed: &mut u64,
     ) -> OtherEmission {
+        self.sample_other_emission_capped(within, e, u, false, seed)
+    }
+
+    /// [`Self::sample_other_emission_at`] with the run's two-body clamp.
+    #[allow(clippy::too_many_arguments)]
+    pub fn sample_other_emission_capped(
+        &self,
+        within: f64,
+        e: f64,
+        u: crate::geometry::position::Direction,
+        two_body_cap: bool,
+        seed: &mut u64,
+    ) -> OtherEmission {
         let XsSource::Pointwise { recon, grid, .. } = &self.xs else {
             return OtherEmission { e, u, outcome: YieldOutcome::Copies(0), mt: 0 };
         };
@@ -3303,7 +3331,7 @@ impl Nuclide {
             }
         }
         let ch = &self.other_channels[pick];
-        let (e1, u1) = self.emit_other(ch, e, u, seed);
+        let (e1, u1) = self.emit_other(ch, e, u, two_body_cap, seed);
         let y = match &ch.yield_ {
             OtherYield::Fixed(n) => f64::from(*n),
             OtherYield::Tabulated { pairs, interp } => yield_table_at(pairs, interp, e).max(0.0),
@@ -3320,15 +3348,16 @@ impl Nuclide {
         ch: &OtherChannel,
         e: f64,
         u: crate::geometry::position::Direction,
+        two_body_cap: bool,
         seed: &mut u64,
     ) -> (f64, crate::geometry::position::Direction) {
         use crate::physics::scatter::{
-            continuum_inelastic_scatter, continuum_inelastic_scatter_evaluated,
+            continuum_inelastic_scatter, continuum_inelastic_scatter_evaluated_capped,
             inelastic_cm_to_lab_openmc, rotate_angle_openmc, two_body_scatter,
             two_body_scatter_with_mu,
         };
         match &ch.law {
-            OtherLaw::Correlated(law) => continuum_inelastic_scatter_evaluated(e, u, self.awr, ch.q, Some(law), seed),
+            OtherLaw::Correlated(law) => continuum_inelastic_scatter_evaluated_capped(e, u, self.awr, ch.q, Some(law), two_body_cap, seed),
             OtherLaw::Uncorrelated(law) => {
                 let (e_out, mu) = sample_uncorrelated_emission(law, e, seed);
                 if law.lct >= 2 {

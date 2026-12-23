@@ -75,7 +75,7 @@ use crate::physics::tracking_trace::{no_trace, TraceEvent};
 use crate::physics::delta_tracking::Majorant;
 use crate::physics::compute::{ComputeType, ThreadCount};
 use crate::physics::keff::{KeffResult, KeffSettings};
-use crate::physics::scatter::continuum_inelastic_scatter_evaluated;
+use crate::physics::scatter::continuum_inelastic_scatter_evaluated_capped;
 use crate::rng::distributions::{isotropic_direction, watt};
 use crate::rng::lcg::{future_seed, prn};
 
@@ -744,8 +744,7 @@ where
                 &mut state,
                 &mut next_bank,
                 &mut seed,
-                &mut no_trace,
-            );
+                &mut no_trace, settings.two_body_cap);
         }
 
         let k_gen = production / settings.n_particles as f64;
@@ -909,8 +908,7 @@ impl DeltaPowerIteration {
                 &mut *state,
                 &mut next_bank,
                 &mut self.seed,
-                &mut observe,
-            );
+                &mut observe, self.settings.two_body_cap);
         }
         let k_gen = production / n as f64;
         self.k_running = k_gen.max(1.0e-6);
@@ -978,8 +976,7 @@ where
         &mut state,
         &mut bank,
         seed,
-        &mut observe,
-    )
+        &mut observe, false)
 }
 
 /// Rayon-parallel delta-tracked power iteration ([`ComputeType::CpuMultiThread`]).
@@ -1088,8 +1085,7 @@ where
                         &mut state,
                         &mut local_bank,
                         &mut seed,
-                        &mut no_trace,
-                    );
+                        &mut no_trace, settings.two_body_cap);
                     (production, local_bank)
                 })
                 .collect();
@@ -1168,6 +1164,7 @@ fn transport_history<Q, O>(
     // Step-level events (gh:#784). Every untraced caller passes `no_trace`;
     // observing draws no random number, so the history is the same either way.
     observe: &mut O,
+    two_body_cap: bool,
 ) -> f64
 where
     Q: MaterialQuery,
@@ -1303,14 +1300,7 @@ where
                     // collision isotropically understates <mu>, inflating
                     // Sigma_tr, suppressing leakage and raising k.
                     Inelastic::Level { q, mt } => nuc.sample_level_inelastic_scatter(mt, q, e, u, seed),
-                    Inelastic::Continuum { q } => continuum_inelastic_scatter_evaluated(
-                        e,
-                        u,
-                        nuc.awr,
-                        q,
-                        nuc.continuum_law(91),
-                        seed,
-                    ),
+                    Inelastic::Continuum { q } => continuum_inelastic_scatter_evaluated_capped(e, u, nuc.awr, q, nuc.continuum_law(91), two_body_cap, seed),
                 };
                 e = e2;
                 u = u2;
@@ -1320,7 +1310,7 @@ where
                 // the two emitted neutrons is a separate gap (GitHub #192).
                 let law16 = nuc.continuum_law(16);
                 let (e2, u2) =
-                    continuum_inelastic_scatter_evaluated(e, u, nuc.awr, 0.0, law16, seed);
+                    continuum_inelastic_scatter_evaluated_capped(e, u, nuc.awr, 0.0, law16, two_body_cap, seed);
                 // Second neutron: an **independent draw** from the same
                 // evaluated law. ENDF MF=6 tabulates `f₀` per emitted
                 // neutron, so two independent draws is what the evaluation
@@ -1329,7 +1319,7 @@ where
                 // read) correlates the pair perfectly and is GitHub #192's
                 // second open item.
                 let (sec_e2, sec_u2) = if law16.is_some() {
-                    continuum_inelastic_scatter_evaluated(e, u, nuc.awr, 0.0, law16, seed)
+                    continuum_inelastic_scatter_evaluated_capped(e, u, nuc.awr, 0.0, law16, two_body_cap, seed)
                 } else {
                     (e2, u2)
                 };
@@ -1358,13 +1348,13 @@ where
                 // reactor-spectrum result.
                 let law17 = nuc.continuum_law(17);
                 let (e2, u2) =
-                    continuum_inelastic_scatter_evaluated(e, u, nuc.awr, 0.0, law17, seed);
+                    continuum_inelastic_scatter_evaluated_capped(e, u, nuc.awr, 0.0, law17, two_body_cap, seed);
                 // Two independent draws from the same evaluated law, for the same
                 // reason the (n,2n) pair is drawn independently: ENDF MF=6 tabulates
                 // `f0` per emitted neutron.
                 for _ in 0..2 {
                     let (se, su) = if law17.is_some() {
-                        continuum_inelastic_scatter_evaluated(e, u, nuc.awr, 0.0, law17, seed)
+                        continuum_inelastic_scatter_evaluated_capped(e, u, nuc.awr, 0.0, law17, two_body_cap, seed)
                     } else {
                         (e2, u2)
                     };
@@ -1380,15 +1370,10 @@ where
                 // gh:#2150): one neutron is sampled, a whole yield adds copies of
                 // it, any other yield multiplies the weight.
                 let (e2, u2, outcome) = if group == crate::physics::scatter::ReactionGroup::Mt5 {
-                    let (e2, u2) = nuc.sample_inelastic_emission(5, e, u, 0.0, seed);
+                    let (e2, u2) = nuc.sample_inelastic_emission_capped(5, e, u, 0.0, two_body_cap, seed);
                     (e2, u2, crate::material::nuclide::YieldOutcome::from_yield(nuc.mt5_yield(e)))
                 } else {
-                    let o = nuc.sample_other_emission_at(
-                        crate::physics::scatter::other_block_cutoff(&x, xi),
-                        e,
-                        u,
-                        seed,
-                    );
+                    let o = nuc.sample_other_emission_capped(crate::physics::scatter::other_block_cutoff(&x, xi), e, u, two_body_cap, seed);
                     (o.e, o.u, o.outcome)
                 };
                 let copies = match outcome {

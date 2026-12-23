@@ -1515,6 +1515,13 @@ use it inside the crate too. Use these in new code:
   `Universe::new`, `RectLattice::new(..).outer(u)`, `HexLattice::new`,
   `Geometry::new`, `Tally::new` (sizes its bins), `KeffSettings::new(..).seed(s)`.
 
+**Choices that depart from OpenMC are settings, off by default** (maintainer,
+2026-12-23): `two_body_cap` (gh:#2195), `source_weighting`
+(`UniformFissionSite(mesh)`) and `k_normalisation` (`SourceWeight`, OpenMC's
+`TODO` at `src/eigenvalue.cpp:75`). The default `KNormalisation::OpenMc`
+divides by `n_particles`, so a UFS run without `SourceWeight` carries OpenMC's
+bias (gh:#692 measured -10 sigma).
+
 ## Deleted legacy paths (2026-12-22, gh:#2150)
 
 Maintainer: once a path is replaced by one tested bit for bit against OpenMC,

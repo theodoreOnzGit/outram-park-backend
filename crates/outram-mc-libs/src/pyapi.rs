@@ -58,6 +58,7 @@ use crate::geometry::surface::SurfaceKind;
 use crate::geometry::universe::Universe as CsgUniverse;
 use crate::material::material::{Material as CsgMaterial, NuclideComponent};
 use crate::material::nuclide::Nuclide;
+pub use crate::physics::keff::KNormalisation;
 use crate::physics::keff::{KeffResult, KeffSettings};
 use crate::physics::compute::{ComputeType, ThreadCount};
 use crate::physics::delta_tracking::Majorant;
@@ -810,6 +811,19 @@ pub enum TrackingMode {
     Delta,
 }
 
+/// How a k-eigenvalue run weights its fission sites.
+#[derive(Debug, Clone, Default)]
+pub enum SourceWeighting {
+    /// OpenMC's default: every site at weight 1 (or whatever
+    /// `options.variance_reduction` already asks for).
+    #[default]
+    OpenMc,
+    /// Uniform fission site weighting over a mesh (`settings.ufs_mesh`):
+    /// more sites where the source is thin, each at a lower weight. Pair it
+    /// with [`KNormalisation::SourceWeight`] for an unbiased `k`.
+    UniformFissionSite(RegularMesh),
+}
+
 /// `openmc.Settings`, for a k-eigenvalue run.
 #[derive(Debug, Clone)]
 pub struct Settings {
@@ -824,6 +838,13 @@ pub struct Settings {
     /// Initial fission source, uniform in this box.
     pub source: SourceBox,
     pub tracking: TrackingMode,
+    /// Clamp continuum inelastic energies to the two-body bound (gh:#2195);
+    /// `false` as OpenMC.
+    pub two_body_cap: bool,
+    /// How fission sites are weighted.
+    pub source_weighting: SourceWeighting,
+    /// What a generation's `k` is divided by.
+    pub k_normalisation: KNormalisation,
     /// Every other knob (variance reduction, k trigger, ...). The fields above
     /// override it.
     pub options: KeffSettings,
@@ -851,6 +872,9 @@ impl Settings {
             compute: ComputeType::CpuSingleThread,
             source: SourceBox { lower: Position::new(x0, y0, z0), upper: Position::new(x1, y1, z1) },
             tracking: TrackingMode::Hybrid,
+            two_body_cap: options.two_body_cap,
+            source_weighting: SourceWeighting::OpenMc,
+            k_normalisation: options.k_normalisation,
             options,
         }
     }
@@ -866,12 +890,22 @@ impl Settings {
             compute: options.compute,
             source,
             tracking: TrackingMode::Hybrid,
+            two_body_cap: options.two_body_cap,
+            source_weighting: SourceWeighting::OpenMc,
+            k_normalisation: options.k_normalisation,
             options: options.clone(),
         }
     }
 
     fn keff_settings(&self) -> KeffSettings {
+        let mut variance_reduction = self.options.variance_reduction.clone();
+        if let SourceWeighting::UniformFissionSite(mesh) = &self.source_weighting {
+            variance_reduction.ufs_mesh = Some(mesh.clone());
+        }
         KeffSettings {
+            variance_reduction,
+            two_body_cap: self.two_body_cap,
+            k_normalisation: self.k_normalisation,
             n_particles: self.particles,
             n_inactive: self.inactive,
             n_active: self.batches.saturating_sub(self.inactive),

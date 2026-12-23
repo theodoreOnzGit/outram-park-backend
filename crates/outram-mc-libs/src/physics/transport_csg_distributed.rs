@@ -156,13 +156,16 @@ pub struct GenerationChunk {
     /// (every state recorded, for drawing). Recording draws no random
     /// numbers, so it changes nothing else.
     pub trace_first: usize,
+    /// The run's [`KeffSettings::two_body_cap`]; the delta-tracked worker
+    /// takes no settings, so it travels with the chunk.
+    pub two_body_cap: bool,
     /// The source neutrons, in history order.
     pub sites: Vec<SourceSite>,
 }
 
 impl GenerationChunk {
     /// `[generation, first_index, seed_hi, seed_lo, k_running, trace_first,
-    /// sites...]`.
+    /// two_body_cap, sites...]`.
     pub fn to_f64s(&self) -> Vec<f64> {
         let s = seed_words(self.run_seed);
         let mut v = vec![
@@ -172,6 +175,7 @@ impl GenerationChunk {
             s[1],
             self.k_running,
             self.trace_first as f64,
+            f64::from(u8::from(self.two_body_cap)),
         ];
         v.extend(SourceSite::encode(&self.sites));
         v
@@ -183,7 +187,7 @@ impl GenerationChunk {
     ///
     /// Too short, or a site list that is not whole.
     pub fn from_f64s(v: &[f64]) -> Result<Self, String> {
-        if v.len() < 6 {
+        if v.len() < 7 {
             return Err("generation chunk: too short".into());
         }
         Ok(Self {
@@ -192,7 +196,8 @@ impl GenerationChunk {
             run_seed: seed_from_words(v[2], v[3]),
             k_running: v[4],
             trace_first: v[5] as usize,
-            sites: SourceSite::decode(&v[6..])?,
+            two_body_cap: v[6] != 0.0,
+            sites: SourceSite::decode(&v[7..])?,
         })
     }
 }
@@ -509,8 +514,7 @@ pub fn transport_chunk(
             None,
             1.0,
             Some(urr),
-            &mut crate::physics::tracking_trace::no_trace,
-        );
+            &mut crate::physics::tracking_trace::no_trace, settings.two_body_cap);
         production.push(o.production);
         estimators.push([o.k_collision, o.k_absorption, o.k_tracklength]);
         delta_flight |= o.delta_flight;
@@ -676,6 +680,7 @@ impl DistributedPowerIteration {
                 run_seed: self.settings.seed,
                 k_running: self.k_running,
                 trace_first,
+                two_body_cap: self.settings.two_body_cap,
                 sites: self.source[a..b]
                     .iter()
                     .map(SourceSite::from_site)
@@ -758,6 +763,7 @@ impl DistributedPowerIteration {
                 self.settings.n_particles,
                 any_delta,
                 !next_bank.is_empty(),
+                self.settings.k_normalisation,
             )
         } else {
             production / self.settings.n_particles as f64

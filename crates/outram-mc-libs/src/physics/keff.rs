@@ -116,6 +116,21 @@ use crate::rng::distributions::{isotropic_direction, watt};
 use crate::rng::lcg::{future_seed, prn};
 use crate::mathf::RealMath;
 
+/// What one generation's track-length `k` is divided by.
+///
+/// The two agree bit for bit unless uniform fission site weighting is on: an
+/// unweighted source's weights sum to the particle count exactly.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum KNormalisation {
+    /// OpenMC's `n_particles` (`src/eigenvalue.cpp:73-77`). Its own `TODO`
+    /// there says it should be the total source weight; with uniform fission
+    /// site weighting this biases `k` (measured here: -10 sigma, gh:#692).
+    #[default]
+    OpenMc,
+    /// The total source weight, which OpenMC's `TODO` asks for.
+    SourceWeight,
+}
+
 /// Settings for a [`run_keff`] power iteration.
 /// Not `Copy`: since GitHub #258 this carries an optional `Arc` to a weight
 /// window set, which is bulk data rather than a scalar setting. Clone it
@@ -240,6 +255,11 @@ pub struct KeffSettings {
     /// OpenMC's layout is the only one. See `crate::rng::openmc_seeding` for
     /// what it does and does not make identical to OpenMC.
     pub seeding: crate::rng::openmc_seeding::OpenMcSeeding,
+    /// Clamp a centre-of-mass continuum inelastic draw to the two-body bound
+    /// (gh:#2195). `false` as OpenMC, which applies no clamp.
+    pub two_body_cap: bool,
+    /// What a generation's `k` is divided by.
+    pub k_normalisation: KNormalisation,
     /// Report-only log of each active batch's tally bin sums (GitHub #506);
     /// `None` (the default) records nothing. See
     /// [`crate::stats::correlated_sigma::TallyBatchLog`]. Never read by
@@ -280,6 +300,8 @@ impl Default for KeffSettings {
             rel_max_lost_particles: 1.0e-6,
             delta_tally_estimator: Default::default(),
             seeding: Default::default(),
+            two_body_cap: false,
+            k_normalisation: KNormalisation::OpenMc,
             tally_batch_log: None,
         }
     }
@@ -818,8 +840,7 @@ impl PowerIteration {
                 &mut next_bank,
                 &mut hs,
                 st.map(|s| s.1),
-                &mut counts,
-            );
+                &mut counts, self.settings.two_body_cap);
             if st.is_none() {
                 self.seed = hs;
             }
@@ -1091,8 +1112,7 @@ pub(crate) fn run_keff_cpu_multi(
                         &mut seed,
                         st.map(|s| s.1),
                         // Not reported by this backend (see `PowerIteration`).
-                        &mut HistoryCounts::default(),
-                    );
+                        &mut HistoryCounts::default(), settings.two_body_cap);
                     (production, local_bank)
                 })
                 .collect();
@@ -1307,8 +1327,7 @@ pub fn run_keff_gpu_inner(
                 temp,
                 k_running,
                 &mut next_bank,
-                &mut hs,
-            );
+                &mut hs, settings.two_body_cap);
             if st.is_none() {
                 seed = hs;
             }
@@ -1587,8 +1606,7 @@ pub fn run_keff_gpu_batched(
                             k_running,
                             &mut next_bank,
                             &mut seed,
-                            &mut wgt,
-                        );
+                            &mut wgt, settings.two_body_cap);
                         production += prod;
                         match result {
                             CollisionResult::Dead => {}
@@ -2127,6 +2145,7 @@ fn collide_batched(
     next_bank: &mut Vec<Site>,
     seed: &mut u64,
     wgt: &mut f64,
+    two_body_cap: bool,
 ) -> (f64, CollisionResult) {
     // OpenMC's `data::energy_max[neutron]` (GitHub #463 item 2).
     let e_cap_fission = library_energy_max_ev(nuclides);
@@ -2179,14 +2198,14 @@ fn collide_batched(
             // collision isotropically understates <mu>, inflating
             // Sigma_tr, suppressing leakage and raising k.
             Inelastic::Level { q, mt } => nuc.sample_level_inelastic_scatter(mt, q, e, u, seed),
-            Inelastic::Continuum { q } => nuc.sample_inelastic_emission(91, e, u, q, seed),
+            Inelastic::Continuum { q } => nuc.sample_inelastic_emission_capped(91, e, u, q, two_body_cap, seed),
         };
         (pc_bank_production, CollisionResult::Scatter { e: e2, u: u2 })
     } else if group == crate::physics::scatter::ReactionGroup::N2n {
         // The extra neutrons are copies of the primary, as OpenMC makes them
         // (`src/physics.cpp:1195`). The yield ablation
         // (`Nuclide::with_unit_n2n_multiplicity`) drops them.
-        let (e2, u2) = nuc.sample_inelastic_emission(16, e, u, 0.0, seed);
+        let (e2, u2) = nuc.sample_inelastic_emission_capped(16, e, u, 0.0, two_body_cap, seed);
         if nuc.emits_n2n_secondary() {
             (pc_bank_production, CollisionResult::ScatterWithSecondaries { e: e2, u: u2, copies: 1 })
         } else {
@@ -2196,7 +2215,7 @@ fn collide_batched(
         // The extra neutrons are copies of the primary, as OpenMC makes them
         // (`src/physics.cpp:1195`). The yield ablation
         // (`Nuclide::with_unit_n2n_multiplicity`) drops them.
-        let (e2, u2) = nuc.sample_inelastic_emission(17, e, u, 0.0, seed);
+        let (e2, u2) = nuc.sample_inelastic_emission_capped(17, e, u, 0.0, two_body_cap, seed);
         if nuc.emits_n2n_secondary() {
             (pc_bank_production, CollisionResult::ScatterWithSecondaries { e: e2, u: u2, copies: 2 })
         } else {
@@ -2208,15 +2227,10 @@ fn collide_batched(
         // gh:#2150): one neutron is sampled, a whole yield adds copies of
         // it, any other yield multiplies the weight.
         let (e2, u2, outcome) = if group == crate::physics::scatter::ReactionGroup::Mt5 {
-            let (e2, u2) = nuc.sample_inelastic_emission(5, e, u, 0.0, seed);
+            let (e2, u2) = nuc.sample_inelastic_emission_capped(5, e, u, 0.0, two_body_cap, seed);
             (e2, u2, crate::material::nuclide::YieldOutcome::from_yield(nuc.mt5_yield(e)))
         } else {
-            let o = nuc.sample_other_emission_at(
-                crate::physics::scatter::other_block_cutoff(&x, xi),
-                e,
-                u,
-                seed,
-            );
+            let o = nuc.sample_other_emission_capped(crate::physics::scatter::other_block_cutoff(&x, xi), e, u, two_body_cap, seed);
             (o.e, o.u, o.outcome)
         };
         let copies = match outcome {
@@ -2262,6 +2276,7 @@ fn transport_history(
     seed: &mut u64,
     urr_start: Option<u64>,
     counts: &mut HistoryCounts,
+    two_body_cap: bool,
 ) -> f64 {
     // OpenMC's `data::energy_max[neutron]` (GitHub #463 item 2).
     let e_cap_fission = library_energy_max_ev(nuclides);
@@ -2364,7 +2379,7 @@ fn transport_history(
                     // collision isotropically understates <mu>, inflating
                     // Sigma_tr, suppressing leakage and raising k.
                     Inelastic::Level { q, mt } => nuc.sample_level_inelastic_scatter(mt, q, e, u, seed),
-                    Inelastic::Continuum { q } => nuc.sample_inelastic_emission(91, e, u, q, seed),
+                    Inelastic::Continuum { q } => nuc.sample_inelastic_emission_capped(91, e, u, q, two_body_cap, seed),
                 };
                 // ANCHOR_END: inelastic
                 e = e2;
@@ -2387,7 +2402,7 @@ fn transport_history(
                 // (n,2n): the MT=16 Q is not carried here, so the cap stays at the
                 // elastic CM energy as before. Sharing the available energy between
                 // the two emitted neutrons is a separate gap (GitHub #192).
-                let (e2, u2) = nuc.sample_inelastic_emission(16, e, u, 0.0, seed);
+                let (e2, u2) = nuc.sample_inelastic_emission_capped(16, e, u, 0.0, two_body_cap, seed);
                 // The extra neutrons are copies of the primary, as OpenMC makes them
                 // (`src/physics.cpp:1195`).
                 let (sec_e2, sec_u2) = (e2, u2);
@@ -2414,7 +2429,7 @@ fn transport_history(
                 // coincides with the old `else` boundary and the partition is
                 // bit-identical to before -- which is why adding it does not move any
                 // reactor-spectrum result.
-                let (e2, u2) = nuc.sample_inelastic_emission(17, e, u, 0.0, seed);
+                let (e2, u2) = nuc.sample_inelastic_emission_capped(17, e, u, 0.0, two_body_cap, seed);
                 // The extra neutrons are copies of the primary, as OpenMC makes them
                 // (`src/physics.cpp:1195`).
                 for _ in 0..2 {
@@ -2431,15 +2446,10 @@ fn transport_history(
                 // gh:#2150): one neutron is sampled, a whole yield adds copies of
                 // it, any other yield multiplies the weight.
                 let (e2, u2, outcome) = if group == crate::physics::scatter::ReactionGroup::Mt5 {
-                    let (e2, u2) = nuc.sample_inelastic_emission(5, e, u, 0.0, seed);
+                    let (e2, u2) = nuc.sample_inelastic_emission_capped(5, e, u, 0.0, two_body_cap, seed);
                     (e2, u2, crate::material::nuclide::YieldOutcome::from_yield(nuc.mt5_yield(e)))
                 } else {
-                    let o = nuc.sample_other_emission_at(
-                        crate::physics::scatter::other_block_cutoff(&x, xi),
-                        e,
-                        u,
-                        seed,
-                    );
+                    let o = nuc.sample_other_emission_capped(crate::physics::scatter::other_block_cutoff(&x, xi), e, u, two_body_cap, seed);
                     (o.e, o.u, o.outcome)
                 };
                 let copies = match outcome {
@@ -2507,6 +2517,7 @@ fn transport_history_tabulated(
     k_running: f64,
     next_bank: &mut Vec<Site>,
     seed: &mut u64,
+    two_body_cap: bool,
 ) -> f64 {
     // OpenMC's `data::energy_max[neutron]` (GitHub #463 item 2).
     let e_cap_fission = library_energy_max_ev(nuclides);
@@ -2586,7 +2597,7 @@ fn transport_history_tabulated(
                     // collision isotropically understates <mu>, inflating
                     // Sigma_tr, suppressing leakage and raising k.
                     Inelastic::Level { q, mt } => nuc.sample_level_inelastic_scatter(mt, q, e, u, seed),
-                    Inelastic::Continuum { q } => nuc.sample_inelastic_emission(91, e, u, q, seed),
+                    Inelastic::Continuum { q } => nuc.sample_inelastic_emission_capped(91, e, u, q, two_body_cap, seed),
                 };
                 e = e2;
                 u = u2;
@@ -2594,7 +2605,7 @@ fn transport_history_tabulated(
                 // (n,2n): the MT=16 Q is not carried here, so the cap stays at the
                 // elastic CM energy as before. Sharing the available energy between
                 // the two emitted neutrons is a separate gap (GitHub #192).
-                let (e2, u2) = nuc.sample_inelastic_emission(16, e, u, 0.0, seed);
+                let (e2, u2) = nuc.sample_inelastic_emission_capped(16, e, u, 0.0, two_body_cap, seed);
                 // The extra neutrons are copies of the primary, as OpenMC makes them
                 // (`src/physics.cpp:1195`).
                 let (sec_e2, sec_u2) = (e2, u2);
@@ -2621,7 +2632,7 @@ fn transport_history_tabulated(
                 // coincides with the old `else` boundary and the partition is
                 // bit-identical to before -- which is why adding it does not move any
                 // reactor-spectrum result.
-                let (e2, u2) = nuc.sample_inelastic_emission(17, e, u, 0.0, seed);
+                let (e2, u2) = nuc.sample_inelastic_emission_capped(17, e, u, 0.0, two_body_cap, seed);
                 // The extra neutrons are copies of the primary, as OpenMC makes them
                 // (`src/physics.cpp:1195`).
                 for _ in 0..2 {
@@ -2638,15 +2649,10 @@ fn transport_history_tabulated(
                 // gh:#2150): one neutron is sampled, a whole yield adds copies of
                 // it, any other yield multiplies the weight.
                 let (e2, u2, outcome) = if group == crate::physics::scatter::ReactionGroup::Mt5 {
-                    let (e2, u2) = nuc.sample_inelastic_emission(5, e, u, 0.0, seed);
+                    let (e2, u2) = nuc.sample_inelastic_emission_capped(5, e, u, 0.0, two_body_cap, seed);
                     (e2, u2, crate::material::nuclide::YieldOutcome::from_yield(nuc.mt5_yield(e)))
                 } else {
-                    let o = nuc.sample_other_emission_at(
-                        crate::physics::scatter::other_block_cutoff(&x, xi),
-                        e,
-                        u,
-                        seed,
-                    );
+                    let o = nuc.sample_other_emission_capped(crate::physics::scatter::other_block_cutoff(&x, xi), e, u, two_body_cap, seed);
                     (o.e, o.u, o.outcome)
                 };
                 let copies = match outcome {
@@ -2781,8 +2787,7 @@ mod tests {
                 1.0,
                 &mut bank,
                 &mut seed,
-                &mut 1.0,
-            );
+                &mut 1.0, false);
             production += prod;
             if bank.len() > before && !matches!(result, CollisionResult::Dead) {
                 nonfission_with_sites += 1;
