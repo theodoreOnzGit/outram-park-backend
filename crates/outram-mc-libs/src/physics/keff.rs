@@ -258,6 +258,12 @@ pub struct KeffSettings {
     /// Clamp a centre-of-mass continuum inelastic draw to the two-body bound
     /// (gh:#2195). `false` as OpenMC, which applies no clamp.
     pub two_body_cap: bool,
+    /// Keep only initial-source points that lie in fissionable material
+    /// (OpenMC's `only_fissionable` source constraint, which its `fission`
+    /// spatial distribution has). `true` by default. OpenMC's `box` and
+    /// `point` sources are **not** restricted: set `false` to reproduce them,
+    /// or a source box holding little or no fuel loses sites (gh:#2197).
+    pub source_only_fissionable: bool,
     /// What a generation's `k` is divided by.
     pub k_normalisation: KNormalisation,
     /// Report-only log of each active batch's tally bin sums (GitHub #506);
@@ -301,6 +307,7 @@ impl Default for KeffSettings {
             delta_tally_estimator: Default::default(),
             seeding: Default::default(),
             two_body_cap: false,
+            source_only_fissionable: true,
             k_normalisation: KNormalisation::OpenMc,
             tally_batch_log: None,
         }

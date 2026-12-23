@@ -45,6 +45,8 @@ pub struct Model {
     pub bounds: (Position, Position),
     /// Where the first generation is sampled.
     pub source_box: (Position, Position),
+    /// Whether OpenMC keeps only the source's fissionable points.
+    pub source_only_fissionable: bool,
 }
 
 fn read(dir: &Path, file: &str) -> String {
@@ -345,28 +347,32 @@ fn geometry(xml: &str, cards: &[MaterialCard]) -> (Geometry, (Position, Position
     (geometry, bounds)
 }
 
-/// The model's own `box` source, when `settings.xml` gives one.
-fn source_box(settings: &str) -> Option<(Position, Position)> {
+/// The model's own source region, when `settings.xml` gives one, and whether
+/// OpenMC keeps only its fissionable points: a `fission` space does, a `box` or
+/// a `point` does not.
+fn source_box(settings: &str) -> Option<((Position, Position), bool)> {
     let (a, body) = *elements(settings, "space").first()?;
-    if field(a, body, "type") != Some("box") {
+    let kind = field(a, body, "type")?;
+    if !["box", "fission", "point"].contains(&kind) {
         return None;
     }
-    let p: Vec<f64> = numbers(field(a, body, "parameters")?, "source box");
-    Some((
-        Position::new(p[0], p[1], p[2]),
-        Position::new(p[3], p[4], p[5]),
-    ))
+    let p: Vec<f64> = numbers(field(a, body, "parameters")?, "source");
+    let lower = Position::new(p[0], p[1], p[2]);
+    let upper = if kind == "point" { lower } else { Position::new(p[3], p[4], p[5]) };
+    Some(((lower, upper), kind == "fission"))
 }
 
 /// Read the model in `dir`.
 pub fn load(dir: &Path) -> Model {
     let cards = materials(&read(dir, "materials.xml"));
     let (geometry, bounds) = geometry(&read(dir, "geometry.xml"), &cards);
-    let source_box = source_box(&read(dir, "settings.xml")).unwrap_or(bounds);
+    let (source_box, source_only_fissionable) =
+        source_box(&read(dir, "settings.xml")).unwrap_or((bounds, true));
     Model {
         geometry,
         materials: cards,
         bounds,
         source_box,
+        source_only_fissionable,
     }
 }

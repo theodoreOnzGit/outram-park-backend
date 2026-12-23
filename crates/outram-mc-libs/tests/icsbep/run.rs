@@ -207,6 +207,7 @@ pub fn check(pin: &Pin) {
         n_particles: PARTICLES,
         n_inactive: INACTIVE,
         n_active: ACTIVE,
+        source_only_fissionable: model.source_only_fissionable,
         ..KeffSettings::default()
     };
     let source = SourceBox {

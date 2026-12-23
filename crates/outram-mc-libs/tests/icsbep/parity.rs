@@ -212,6 +212,7 @@ fn compare(model_name: &str, reference: &Reference) -> Outcome {
         n_particles: PARTICLES,
         n_inactive: INACTIVE,
         n_active: ACTIVE,
+        source_only_fissionable: model.source_only_fissionable,
         ..KeffSettings::default()
     };
     let geometry = &model.geometry;
@@ -231,21 +232,14 @@ fn compare(model_name: &str, reference: &Reference) -> Outcome {
         false,
     );
     // For transport the iteration only has to have 100 places, since every one
-    // is then overwritten with OpenMC's site. A point box in fuel gives them:
-    // this crate's box source always rejects non-fissionable points, which an
-    // OpenMC `box` or `point` source does not. Fission sites are in fuel.
-    let Some(mut it) = reference
-        .source
-        .iter()
-        .chain(reference.fission.iter().flatten())
-        .map(|s| start_from(s.r, s.r))
-        .find(|it| it.source_sites().len() == PARTICLES)
-    else {
+    // is then overwritten with OpenMC's site: a point box on the first of them.
+    let Some(point) = reference.source.first().map(|s| s.r) else {
         return Outcome {
             initial_source,
-            transport: Some("no OpenMC source or fission site lies in fissionable material".to_string()),
+            transport: Some("OpenMC recorded no source".to_string()),
         };
     };
+    let mut it = start_from(point, point);
     let batches = INACTIVE + ACTIVE;
     let mut start = &reference.source;
     let mut transport = None;

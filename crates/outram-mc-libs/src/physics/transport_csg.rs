@@ -3281,7 +3281,7 @@ fn initial_source(
     // `seed` is not drawn from: OpenMC's STREAM_SOURCE seeds each particle
     let _ = seed;
     let layout = settings.seeding.layout(settings.seed, settings.n_particles);
-    sample_box_source_openmc(geom, materials, nuclides, source_box, &layout)
+    sample_box_source_openmc(geom, materials, nuclides, source_box, &layout, settings.source_only_fissionable)
 }
 
 /// The next generation's source from the fission bank of generation `gen`
@@ -3306,8 +3306,8 @@ pub(crate) fn resample_for_generation(
 /// seeding that drew it~~) with OpenMC's streams: source particle `i` (0-based) is
 /// sampled on its own `seeds[STREAM_SOURCE]` ([`OpenMcRunLayout::source_seed`]),
 /// as `initialize_source` does (`src/eigenvalue.cpp`), `SpatialBox::sample`
-/// (x, y, z in that order), the rejection on a fissionable material
-/// (`IndependentSource::sample`, `only_fissionable`), then OpenMC's isotropic
+/// (x, y, z in that order), the rejection on a fissionable material when
+/// `only_fissionable` (`IndependentSource::sample`), then OpenMC's isotropic
 /// direction ([`isotropic_direction_openmc`], azimuth first). The energy is the
 /// fixed 2 MeV of the synthetic source (an OpenMC `discrete` energy draws
 /// nothing). Gives up on a site after `10 000` rejections, as
@@ -3318,6 +3318,7 @@ fn sample_box_source_openmc(
     nuclides: &[Nuclide],
     source_box: SourceBox,
     layout: &OpenMcRunLayout,
+    only_fissionable: bool,
 ) -> Vec<Site> {
     use crate::rng::distributions::isotropic_direction_openmc;
     let n = layout.n_particles as usize;
@@ -3330,12 +3331,17 @@ fn sample_box_source_openmc(
                 source_box.lower.y + prn(&mut seed) * (source_box.upper.y - source_box.lower.y),
                 source_box.lower.z + prn(&mut seed) * (source_box.upper.z - source_box.lower.z),
             );
-            let fissile = geom
-                .locate(r, Direction::new(0.0, 0.0, 1.0), SurfaceToken::NONE)
-                .and_then(|p| p.material)
-                .map(|m| materials[m].macro_xs(1.0e6, nuclides).nu_fission > 0.0)
-                .unwrap_or(false);
-            if !fissile {
+            // A point outside the geometry is rejected either way, as OpenMC
+            // rejects a source site it cannot find a cell for.
+            let Some(path) = geom.locate(r, Direction::new(0.0, 0.0, 1.0), SurfaceToken::NONE) else {
+                continue;
+            };
+            let fissile = || {
+                path.material
+                    .map(|m| materials[m].macro_xs(1.0e6, nuclides).nu_fission > 0.0)
+                    .unwrap_or(false)
+            };
+            if only_fissionable && !fissile() {
                 continue;
             }
             let (dx, dy, dz) = isotropic_direction_openmc(&mut seed);
