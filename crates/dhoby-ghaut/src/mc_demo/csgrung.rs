@@ -53,7 +53,7 @@ use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::material_sab::{assign_material_sab, MaterialSab};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::material::thermal::ThermalScattering;
-use outram_mc_libs::physics::fixed_source::{run_fixed_source_traced, FixedSource, FixedSourceSettings};
+use outram_mc_libs::physics::fixed_source::{FixedSource, FixedSourceSettings};
 use outram_mc_libs::physics::keff::{GenerationReport, HistoryCounts, KeffSettings};
 use outram_mc_libs::physics::track_output::{TrackEvent, TrackRecorder};
 use outram_mc_libs::physics::transport_csg::{CsgGenerationReport, CsgPowerIteration, SourceBox};
@@ -193,17 +193,7 @@ impl Chain {
             ..Default::default()
         };
         let mut recorder = TrackRecorder::new(1, C::MAX_STATES);
-        run_fixed_source_traced(
-            &phys.geometry,
-            &phys.materials,
-            &phys.nuclides,
-            &FixedSource::Point { r: birth, energy_ev: birth_energy_ev },
-            &settings,
-            None,
-            Some(&mut recorder),
-            None,
-            None,
-        );
+        outram_mc_libs::outrammc::Model::from_geometry(&phys.geometry, &phys.materials).run_fixed_source_traced(&phys.nuclides, &FixedSource::Point { r: birth, energy_ev: birth_energy_ev }, &settings, None, Some(&mut recorder), None, None);
         let track = recorder.tracks.into_iter().next().unwrap_or_default();
         let h = History::from_track(self.next_index, birth, birth_energy_ev, from_fission, track);
         self.next_index += 1;

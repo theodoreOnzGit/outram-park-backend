@@ -59,6 +59,13 @@ use crate::material::nuclide::Nuclide;
 use crate::physics::keff::{KeffResult, KeffSettings};
 use crate::physics::compute::{ComputeType, ThreadCount};
 use crate::physics::delta_tracking::Majorant;
+use crate::geometry::distribcell::DistribcellOffsets;
+use crate::physics::fixed_source::{
+    run_fixed_source, run_fixed_source_traced, FixedSource, FixedSourceResult, FixedSourceSettings,
+};
+use crate::physics::physics_mg::{run_keff_mg, MgSettings, MgxsLibrary};
+use crate::physics::track_output::TrackRecorder;
+use crate::source::extra::SurfaceSource;
 use crate::physics::transport_csg::{run_keff_csg_par_progress, run_keff_csg_seq_progress};
 use crate::physics::transport_csg::{
     check_fission_bank_survived, EmptyFissionBank, GenerationProgress, SourceBox,
@@ -624,6 +631,53 @@ pub struct Model {
 }
 
 impl Model {
+    /// A model of an existing CSG `geometry` and its `materials`, for the run
+    /// modes that carry their own settings ([`Model::run_fixed_source`],
+    /// [`Model::run_mg`]). Both are copied into the model.
+    #[must_use]
+    pub fn from_geometry(geometry: &CsgGeometry, materials: &[CsgMaterial]) -> Self {
+        let source = SourceBox { lower: Position::ZERO, upper: Position::ZERO };
+        Model::from_parts(geometry, materials, source, &KeffSettings::default())
+    }
+
+    /// Fixed-source run (`settings.run_mode = "fixed source"`). Deposits into
+    /// `tally` if given.
+    pub fn run_fixed_source(
+        &self,
+        nuclides: &[Nuclide],
+        source: &FixedSource,
+        settings: &FixedSourceSettings,
+        tally: Option<&mut Tally>,
+    ) -> FixedSourceResult {
+        run_fixed_source(&self.geometry, &self.materials, nuclides, source, settings, tally)
+    }
+
+    /// [`Model::run_fixed_source`] with track capture (GitHub #271), a surface
+    /// source bank and distribcell offset tables; see
+    /// [`crate::physics::fixed_source`] for what each records.
+    #[allow(clippy::too_many_arguments)]
+    pub fn run_fixed_source_traced(
+        &self,
+        nuclides: &[Nuclide],
+        source: &FixedSource,
+        settings: &FixedSourceSettings,
+        tally: Option<&mut Tally>,
+        tracks: Option<&mut TrackRecorder>,
+        surface_source: Option<&mut SurfaceSource>,
+        offsets: Option<&DistribcellOffsets>,
+    ) -> FixedSourceResult {
+        run_fixed_source_traced(
+            &self.geometry, &self.materials, nuclides, source, settings, tally, tracks,
+            surface_source, offsets,
+        )
+    }
+
+    /// Multigroup k-eigenvalue run (`settings.energy_mode = "multi-group"`):
+    /// cell fills index `lib`, and the source starts in `source_box`.
+    pub fn run_mg(&self, lib: &MgxsLibrary, source_box: SourceBox, settings: &MgSettings) -> KeffResult {
+        run_keff_mg(&self.geometry, lib, source_box, settings)
+    }
+
     /// A model of a `geometry` written with this module's types.
     #[must_use]
     pub fn new(geometry: Geometry, settings: Settings) -> Self {

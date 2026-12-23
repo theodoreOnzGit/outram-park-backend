@@ -29,7 +29,7 @@ use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{
     BoundaryType, SurfaceKind, };
 use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::physics::physics_mg::{run_keff_mg, MgSettings, Mgxs, MgxsLibrary};
+use outram_mc_libs::physics::physics_mg::{MgSettings, Mgxs, MgxsLibrary};
 use outram_mc_libs::physics::transport_csg::SourceBox;
 
 const PARTICLES: usize = 20_000;
@@ -225,7 +225,7 @@ fn run_one(c: &Config, seed: u64) -> f64 {
         n_active: env_usize("OUTRAM_BC259_ACTIVE", ACTIVE),
         seed,
     };
-    run_keff_mg(&c.geom, &c.lib, SourceBox { lower: c.src.lower, upper: c.src.upper }, &settings)
+    outram_mc_libs::outrammc::Model::from_geometry(&c.geom, &[]).run_mg(&c.lib, SourceBox { lower: c.src.lower, upper: c.src.upper }, &settings)
         .k_mean
 }
 

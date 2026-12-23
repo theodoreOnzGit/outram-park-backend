@@ -59,7 +59,7 @@ use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::physics::physics_mg::{run_keff_mg, MgSettings, Mgxs, MgxsLibrary};
+use outram_mc_libs::physics::physics_mg::{MgSettings, Mgxs, MgxsLibrary};
 use outram_mc_libs::physics::transport_csg::SourceBox;
 
 /// Analytic infinite-medium eigenvalue of [`two_group_set`] (see module docs).
@@ -115,7 +115,7 @@ fn mg_mode_run() {
         upper: Position::new(5.0, 5.0, 5.0),
     };
 
-    let result = run_keff_mg(&geom, &lib, src, &settings);
+    let result = outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).run_mg(&lib, src, &settings);
 
     eprintln!(
         "[mg-mode-part-i] k∞ = {:.5} ± {:.5}  (analytic {:.5})",
@@ -160,7 +160,7 @@ fn mg_mode_leakage_smoke() {
             lower: Position::new(-a * 0.5, -a * 0.5, -a * 0.5),
             upper: Position::new(a * 0.5, a * 0.5, a * 0.5),
         };
-        run_keff_mg(&geom, &lib, src, &settings).k_mean
+        outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).run_mg(&lib, src, &settings).k_mean
     };
 
     let k_big = run(30.0);

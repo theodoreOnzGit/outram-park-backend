@@ -27,7 +27,7 @@ use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
-use outram_mc_libs::physics::fixed_source::{run_fixed_source_traced, FixedSource, FixedSourceSettings};
+use outram_mc_libs::physics::fixed_source::{FixedSource, FixedSourceSettings};
 use outram_mc_libs::physics::track_output::{TrackEvent, TrackRecorder};
 
 /// Incident energy for a fresh chain's birth spectrum: thermal fission, eV.
@@ -83,17 +83,7 @@ impl Chain {
             ..Default::default()
         };
         let mut recorder = TrackRecorder::new(1, MAX_STATES);
-        run_fixed_source_traced(
-            &phys.geometry,
-            &phys.materials,
-            &phys.nuclides,
-            &FixedSource::Point { r: birth, energy_ev: birth_energy_ev },
-            &settings,
-            None,
-            Some(&mut recorder),
-            None,
-            None,
-        );
+        outram_mc_libs::outrammc::Model::from_geometry(&phys.geometry, &phys.materials).run_fixed_source_traced(&phys.nuclides, &FixedSource::Point { r: birth, energy_ev: birth_energy_ev }, &settings, None, Some(&mut recorder), None, None);
         let track = recorder.tracks.into_iter().next().unwrap_or_default();
         let h = History::from_track(self.next_index, birth, birth_energy_ev, from_fission, track);
         self.next_index += 1;

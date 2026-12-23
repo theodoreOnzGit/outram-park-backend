@@ -28,7 +28,7 @@ use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::physics::fixed_source::{run_fixed_source, FixedSource, FixedSourceSettings};
+use outram_mc_libs::physics::fixed_source::{FixedSource, FixedSourceSettings};
 use outram_mc_libs::physics::variance_reduction::VarianceReduction;
 use outram_mc_libs::physics::weight_windows::WeightWindows;
 use outram_mc_libs::stats::learned_source_bias::with_learned_source_bias;
@@ -87,7 +87,7 @@ fn arm(src: &FixedSource, seed0: u64) -> Vec<f64> {
                 seed: seed0 + 1_000_003 * s,
                 ..FixedSourceSettings::default()
             };
-            run_fixed_source(&void_sphere(), &[], &[], src, &settings, Some(&mut t));
+            outram_mc_libs::outrammc::Model::from_geometry(&void_sphere(), &[]).run_fixed_source(&[], src, &settings, Some(&mut t));
             t.bins[0].mean(N_BATCHES as u64) / (N_PER_SEED / N_BATCHES) as f64
         })
         .collect()

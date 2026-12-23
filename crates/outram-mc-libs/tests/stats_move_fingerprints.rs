@@ -255,7 +255,7 @@ use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::{run_keff, KeffResult, KeffSettings};
-use outram_mc_libs::physics::physics_mg::{run_keff_mg, MgSettings, Mgxs, MgxsLibrary};
+use outram_mc_libs::physics::physics_mg::{MgSettings, Mgxs, MgxsLibrary};
 use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::tally::mesh::RegularMesh;
 use outram_mc_libs::geometry::crossing::GeometryExt;
@@ -421,7 +421,7 @@ fn two_group_mg_sphere_is_bit_identical() {
         lower: Position::new(-10.0, -10.0, -10.0),
         upper: Position::new(10.0, 10.0, 10.0),
     };
-    let r = run_keff_mg(&sphere(40.0), &lib, src, &settings);
+    let r = outram_mc_libs::outrammc::Model::from_geometry(&sphere(40.0), &[]).run_mg(&lib, src, &settings);
     let mut fp = Fp::new();
     fp.keff(&r);
     check(

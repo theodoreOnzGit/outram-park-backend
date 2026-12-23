@@ -67,7 +67,7 @@ use outram_mc_libs::geometry::position::{Direction, Position};
 use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::physics::fixed_source::{
-    run_fixed_source, FixedSource, FixedSourceSettings,
+    FixedSource, FixedSourceSettings,
 };
 use outram_mc_libs::prelude::{
     AngleKind, Distribution, EnergyKind, IndependentSource, SpatialDistribution, SpatialKind,
@@ -201,14 +201,7 @@ fn fixed_source_run_reproduces_path_and_energy_split() {
     let src = FixedSource::Independent(Arc::new(beam_source()));
     let n = 200_000usize;
     let mut total = flux_tally(vec![FilterKind::cell(vec![0])], 1);
-    let res = run_fixed_source(
-        &geom,
-        &[],
-        &[],
-        &src,
-        &FixedSourceSettings { n_particles: n, n_batches: 10, seed: 13_880_002, ..Default::default() }.with_seeding(OpenMcSeeding { total_gen: 0 }),
-        Some(&mut total),
-    );
+    let res = outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).run_fixed_source(&[], &src, &FixedSourceSettings { n_particles: n, n_batches: 10, seed: 13_880_002, ..Default::default() }.with_seeding(OpenMcSeeding { total_gen: 0 }), Some(&mut total));
     assert_eq!(res.total_histories, n);
     // gh:#675: batches are normalised per source particle by default.
     let mean_l = total.bins[0].mean_realized();
@@ -221,14 +214,7 @@ fn fixed_source_run_reproduces_path_and_energy_split() {
         vec![FilterKind::energy(vec![0.0, 2.0e6, 5.0e6])],
         2,
     );
-    run_fixed_source(
-        &geom,
-        &[],
-        &[],
-        &src,
-        &FixedSourceSettings { n_particles: n, n_batches: 10, seed: 13_880_003, ..Default::default() }.with_seeding(OpenMcSeeding { total_gen: 0 }),
-        Some(&mut split),
-    );
+    outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).run_fixed_source(&[], &src, &FixedSourceSettings { n_particles: n, n_batches: 10, seed: 13_880_003, ..Default::default() }.with_seeding(OpenMcSeeding { total_gen: 0 }), Some(&mut split));
     let (lo, hi) = (split.bins[0].sum, split.bins[1].sum);
     let p = lo / (lo + hi);
     let e_l2 = var_l + el * el;
@@ -255,14 +241,7 @@ fn biased_point_cloud_weights_reach_the_tally() {
     };
     let n = 200_000usize;
     let mut t = flux_tally(vec![FilterKind::cell(vec![0])], 1);
-    run_fixed_source(
-        &geom,
-        &[],
-        &[],
-        &FixedSource::Independent(Arc::new(src)),
-        &FixedSourceSettings { n_particles: n, n_batches: 10, seed: 13_880_004, ..Default::default() }.with_seeding(OpenMcSeeding { total_gen: 0 }),
-        Some(&mut t),
-    );
+    outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).run_fixed_source(&[], &FixedSource::Independent(Arc::new(src)), &FixedSourceSettings { n_particles: n, n_batches: 10, seed: 13_880_004, ..Default::default() }.with_seeding(OpenMcSeeding { total_gen: 0 }), Some(&mut t));
     let mean = t.bins[0].mean_realized();
     println!("MEASURED weighted mean path {mean:.5} analytic 10 sigma {:.5}", (12.0 / n as f64).sqrt());
     assert!((mean - 10.0).abs() < five_sigma(12.0, n), "weighted mean path {mean}");

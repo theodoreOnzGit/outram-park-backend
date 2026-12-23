@@ -308,12 +308,13 @@ impl FixedSourceResult {
 ///
 /// # Example — void streaming (the analytic check)
 /// ```
-/// use outram_mc_libs::physics::fixed_source::{run_fixed_source, FixedSource, FixedSourceSettings};
+/// use outram_mc_libs::physics::fixed_source::{FixedSource, FixedSourceSettings};
 /// use outram_mc_libs::geometry::position::Position;
 /// use outram_mc_libs::geometry::surface::{Sphere, SurfaceKind, BoundaryType};
 /// use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
 /// use outram_mc_libs::geometry::universe::Universe;
 /// use outram_mc_libs::geometry::geometry::Geometry;
+/// use outram_mc_libs::outrammc::Model;
 ///
 /// // A vacuum sphere of radius R: a point source at the centre streams straight
 /// // out, so every neutron travels exactly R — the mean path length is R.
@@ -326,10 +327,11 @@ impl FixedSourceResult {
 ///     root_universe: 0,
 /// };
 /// let src = FixedSource::Point { r: Position::ZERO, energy_ev: 2.0e6 };
-/// let res = run_fixed_source(&geom, &[], &[], &src, &FixedSourceSettings { n_particles: 1000, ..Default::default() }, None);
+/// let settings = FixedSourceSettings { n_particles: 1000, ..Default::default() };
+/// let res = Model::from_geometry(&geom, &[]).run_fixed_source(&[], &src, &settings, None);
 /// assert_eq!(res.total_histories, 1000); // void: no collisions, no secondaries
 /// ```
-pub fn run_fixed_source(
+pub(crate) fn run_fixed_source(
     geom: &Geometry,
     materials: &[Material],
     nuclides: &[Nuclide],
@@ -337,19 +339,17 @@ pub fn run_fixed_source(
     settings: &FixedSourceSettings,
     tally: Option<&mut Tally>,
 ) -> FixedSourceResult {
-    run_fixed_source_traced(
-        geom, materials, nuclides, source, settings, tally, None, None, None,
-    )
+    run_fixed_source_traced(geom, materials, nuclides, source, settings, tally, None, None, None)
 }
 
-/// [`run_fixed_source`] with **particle track capture** — GitHub #271.
+/// `run_fixed_source` with **particle track capture** — GitHub #271.
 ///
 /// Every phase-space state of the first `recorder.max_tracks` histories is
 /// recorded. Recording draws no randomness, so this returns exactly the same
-/// result as [`run_fixed_source`] with the same inputs — pinned by
+/// result as `run_fixed_source` with the same inputs — pinned by
 /// `track_capture_does_not_perturb_the_run`, because a debugging instrument
 /// that changes the thing being debugged is worse than none.
-pub fn run_fixed_source_traced(
+pub(crate) fn run_fixed_source_traced(
     geom: &Geometry,
     materials: &[Material],
     nuclides: &[Nuclide],
@@ -573,18 +573,11 @@ mod tests {
         };
         let n = 2000usize;
         let mut tally = flux_tally();
-        let res = run_fixed_source(
-            &geom,
-            &[],
-            &[],
-            &src,
-            &FixedSourceSettings {
+        let res = crate::outrammc::Model::from_geometry(&geom, &[]).run_fixed_source(&[], &src, &FixedSourceSettings {
                 n_particles: n,
                 n_batches: 10,
                 ..Default::default()
-            },
-            Some(&mut tally),
-        );
+            }, Some(&mut tally));
 
         assert_eq!(
             res.total_histories, n,
@@ -630,18 +623,11 @@ mod tests {
             energy_ev: 2.0e6,
         };
         let mut tally = flux_tally();
-        let res = run_fixed_source(
-            &geom,
-            &[heu],
-            &nuclides,
-            &src,
-            &FixedSourceSettings {
+        let res = crate::outrammc::Model::from_geometry(&geom, &[heu]).run_fixed_source(&nuclides, &src, &FixedSourceSettings {
                 n_particles: 500,
                 n_batches: 5,
                 ..Default::default()
-            },
-            Some(&mut tally),
-        );
+            }, Some(&mut tally));
 
         assert!(
             res.multiplication > 0.0,
@@ -665,11 +651,7 @@ mod tests {
         let src = FixedSource::Point { r: Position::ZERO, energy_ev: 1.0e6 };
         let run = |norm: bool| {
             let mut tally = flux_tally();
-            let res = run_fixed_source(
-                &geom, &[], &[], &src,
-                &FixedSourceSettings { n_particles: 100, n_batches: 4, normalise_tallies: norm, ..Default::default() },
-                Some(&mut tally),
-            );
+            let res = crate::outrammc::Model::from_geometry(&geom, &[]).run_fixed_source(&[], &src, &FixedSourceSettings { n_particles: 100, n_batches: 4, normalise_tallies: norm, ..Default::default() }, Some(&mut tally));
             (res.total_histories, tally.bins[0].mean_realized())
         };
         let (h_raw, raw) = run(false);
@@ -688,14 +670,7 @@ mod tests {
         let src = FixedSource::Point { r: Position::ZERO, energy_ev: 1.0e6 };
         for (n, nb) in [(100usize, 40usize), (10, 6), (1000, 20), (7, 7)] {
             let mut tally = flux_tally();
-            let res = run_fixed_source(
-                &geom,
-                &[],
-                &[],
-                &src,
-                &FixedSourceSettings { n_particles: n, n_batches: nb, ..Default::default() },
-                Some(&mut tally),
-            );
+            let res = crate::outrammc::Model::from_geometry(&geom, &[]).run_fixed_source(&[], &src, &FixedSourceSettings { n_particles: n, n_batches: nb, ..Default::default() }, Some(&mut tally));
             assert_eq!(res.source_particles, n);
             assert_eq!(tally.bins[0].count, nb as u64, "n = {n}, n_batches = {nb}");
         }
@@ -721,38 +696,24 @@ mod tests {
         let geom = sphere_geom(4.0, BoundaryType::Vacuum, CellFill::Material(0));
         let src = FixedSource::Point { r: Position::ZERO, energy_ev: 2.0e6 };
         let run = |cap: usize| {
-            run_fixed_source(
-                &geom,
-                &[heu.clone()],
-                &nuclides,
-                &src,
-                &FixedSourceSettings { n_particles: 200, n_batches: 2, max_secondaries: cap, ..Default::default() },
-                None,
-            )
+            crate::outrammc::Model::from_geometry(&geom, &[heu.clone()]).run_fixed_source(&nuclides, &src, &FixedSourceSettings { n_particles: 200, n_batches: 2, max_secondaries: cap, ..Default::default() }, None)
         };
         let capped = run(1);
         assert!(capped.dropped_secondaries > 0, "cap of 1 must truncate");
         let small = FixedSourceSettings { n_particles: 200, n_batches: 2, max_secondaries: 1, ..Default::default() };
-        let refused = run_fixed_source(&geom, &[heu.clone()], &nuclides, &src, &small, None).checked(&small);
+        let refused = crate::outrammc::Model::from_geometry(&geom, &[heu.clone()]).run_fixed_source(&nuclides, &src, &small, None).checked(&small);
         assert!(refused.unwrap_err().contains("dropped"), "a truncated run is refused");
         assert_eq!(run(10_000).dropped_secondaries, 0);
         // gh:#685: the cap is on the LIVE bank, so it never drops more than the
         // old cumulative cap does (the live bank is at most the cumulative count),
         // and the cumulative meaning stays available as an option.
-        let cumulative = run_fixed_source(
-            &geom,
-            &[heu.clone()],
-            &nuclides,
-            &src,
-            &FixedSourceSettings {
+        let cumulative = crate::outrammc::Model::from_geometry(&geom, &[heu.clone()]).run_fixed_source(&nuclides, &src, &FixedSourceSettings {
                 n_particles: 200,
                 n_batches: 2,
                 max_secondaries: 1,
                 cumulative_secondary_cap: true,
                 ..Default::default()
-            },
-            None,
-        );
+            }, None);
         assert!(cumulative.dropped_secondaries >= capped.dropped_secondaries);
     }
 

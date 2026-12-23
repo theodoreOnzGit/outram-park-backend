@@ -87,7 +87,7 @@ use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::KeffSettings;
-use outram_mc_libs::physics::physics_mg::{run_keff_mg, MgSettings};
+use outram_mc_libs::physics::physics_mg::{MgSettings};
 use outram_mc_libs::physics::transport_csg::{SourceBox};
 
 const SEED: u64 = 20_261_013;
@@ -200,8 +200,8 @@ fn multiplicity_closes_the_infinite_medium_eigenvalue() {
             .map(|m| m.without_scattering_multiplicity())
             .collect(),
     );
-    let on = run_keff_mg(&geom, &on_lib, src, &mg_settings);
-    let off = run_keff_mg(&geom, &off_lib, src, &mg_settings);
+    let on = outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).run_mg(&on_lib, src, &mg_settings);
+    let off = outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).run_mg(&off_lib, src, &mg_settings);
     let pcm = |a: f64| a * 1e5;
     let sig = |a: f64, b: f64| (a * a + b * b).sqrt();
     println!(

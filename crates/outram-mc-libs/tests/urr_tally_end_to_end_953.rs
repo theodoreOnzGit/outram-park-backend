@@ -76,7 +76,7 @@ use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
-use outram_mc_libs::physics::fixed_source::{run_fixed_source_traced, FixedSource, FixedSourceSettings};
+use outram_mc_libs::physics::fixed_source::{FixedSource, FixedSourceSettings};
 use outram_mc_libs::physics::track_output::{TrackEvent, TrackRecorder};
 use outram_mc_libs::tally::filter::FilterKind;
 use outram_mc_libs::tally::tally::{ScoreType, Tally};
@@ -195,17 +195,7 @@ fn fixed_source_batches(nuclides: &[Nuclide], n_batches: usize, per_batch: usize
                 seed: 0x9E37_79B9_7F4A_7C15u64.wrapping_mul(b as u64 + 1) | 1,
                 ..FixedSourceSettings::default()
             };
-            let res = run_fixed_source_traced(
-                &geom,
-                &mats,
-                nuclides,
-                &source,
-                &settings,
-                Some(&mut tally),
-                Some(&mut rec),
-                None,
-                None,
-            );
+            let res = outram_mc_libs::outrammc::Model::from_geometry(&geom, &mats).run_fixed_source_traced(nuclides, &source, &settings, Some(&mut tally), Some(&mut rec), None, None);
             // Every history (source neutron or fission secondary) is recorded;
             // both estimators below count all of them per SOURCE neutron.
             assert_eq!(rec.dropped_tracks, 0);

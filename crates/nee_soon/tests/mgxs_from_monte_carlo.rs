@@ -343,7 +343,7 @@ fn mgxs_from_a_monte_carlo_run_satisfies_neutron_balance() {
 /// it shows the chain is wired, not how well 4-group constants do.
 #[test]
 fn condensed_constants_run_through_the_multigroup_kernel() {
-    use outram_mc_libs::physics::physics_mg::{run_keff_mg, MgSettings};
+    use outram_mc_libs::physics::physics_mg::{MgSettings};
     let (r_fuel, half) = (0.4, 0.63);
     let geom = pincell(r_fuel, half);
     let mats = materials();
@@ -385,12 +385,12 @@ fn condensed_constants_run_through_the_multigroup_kernel() {
         n_active: 50,
         seed: SEED,
     };
-    let mg = run_keff_mg(&geom, &mg_lib, src, &mg_settings);
+    let mg = outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).run_mg(&mg_lib, src, &mg_settings);
     // The ablation, for the multiplicity's worth on this cell.
     let ablated = lib
         .to_physics_mg_without_multiplicity()
         .expect("ablation converts");
-    let mg_off = run_keff_mg(&geom, &ablated, src, &mg_settings);
+    let mg_off = outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).run_mg(&ablated, src, &mg_settings);
     println!(
         "MG k without multiplicity = {:.5} +/- {:.5}; with minus without = {:+.0} pcm",
         mg_off.k_mean,

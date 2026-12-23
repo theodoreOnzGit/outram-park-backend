@@ -42,7 +42,7 @@ use outram_mc_libs::geometry::surface::{
     BoundaryType, SurfaceKind, };
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::physics::fixed_source::{
-    run_fixed_source_traced, FixedSource, FixedSourceSettings,
+    FixedSource, FixedSourceSettings,
 };
 use outram_mc_libs::tally::filter::FilterKind;
 use outram_mc_libs::tally::filter_extra::DistribcellFilter;
@@ -104,21 +104,11 @@ fn a_distribcell_tally_distinguishes_lattice_instances() {
         r: Position::new(0.0, -half_y + 0.5 * PITCH, 0.0),
         energy_ev: 2.0e6,
     };
-    run_fixed_source_traced(
-        &geom,
-        &[],
-        &[],
-        &src,
-        &FixedSourceSettings {
+    outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).run_fixed_source_traced(&[], &src, &FixedSourceSettings {
             n_particles: 20_000,
             n_batches: 10,
             ..Default::default()
-        },
-        Some(&mut tally),
-        None,
-        None,
-        Some(&offsets),
-    );
+        }, Some(&mut tally), None, None, Some(&offsets));
 
     let flux: Vec<f64> = tally.bins.iter().map(|b| b.sum).collect();
     println!("per-instance flux: {flux:?}");
@@ -154,24 +144,14 @@ fn without_the_tables_a_distribcell_tally_scores_nothing() {
             n_instances: N_TILES,
         })], vec![ScoreType::Flux]);
     let half_y = 0.5 * PITCH * N_TILES as f64;
-    run_fixed_source_traced(
-        &geom,
-        &[],
-        &[],
-        &FixedSource::Point {
+    outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).run_fixed_source_traced(&[], &FixedSource::Point {
             r: Position::new(0.0, -half_y + 0.5 * PITCH, 0.0),
             energy_ev: 2.0e6,
-        },
-        &FixedSourceSettings {
+        }, &FixedSourceSettings {
             n_particles: 2_000,
             n_batches: 5,
             ..Default::default()
-        },
-        Some(&mut tally),
-        None,
-        None,
-        None, // no tables
-    );
+        }, Some(&mut tally), None, None, None); // no tables
     let flux: Vec<f64> = tally.bins.iter().map(|b| b.sum).collect();
     println!("without tables: {flux:?}");
     assert!(

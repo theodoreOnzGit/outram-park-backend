@@ -36,7 +36,7 @@ use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
-use outram_mc_libs::physics::fixed_source::{run_fixed_source, FixedSource, FixedSourceSettings};
+use outram_mc_libs::physics::fixed_source::{FixedSource, FixedSourceSettings};
 use outram_mc_libs::tally::filter::FilterKind;
 use outram_mc_libs::tally::filter_extra::LegendreFilter;
 use outram_mc_libs::tally::tally::{ScoreType, Tally};
@@ -65,7 +65,7 @@ fn hydrogen_p1_over_p0_is_two_thirds_through_transport() {
         normalise_tallies: false,
         ..Default::default()
     };
-    run_fixed_source(&geom, &mats, &nuclides, &src, &settings, Some(&mut tally));
+    outram_mc_libs::outrammc::Model::from_geometry(&geom, &mats).run_fixed_source(&nuclides, &src, &settings, Some(&mut tally));
 
     let (p0, p1) = (tally.bins[0].sum, tally.bins[1].sum);
     assert!(p0 > 1000.0, "scatters counted: {p0}");

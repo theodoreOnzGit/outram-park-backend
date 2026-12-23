@@ -110,7 +110,7 @@ use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::physics::physics_mg::{run_keff_mg, MgSettings, Mgxs, MgxsLibrary};
+use outram_mc_libs::physics::physics_mg::{MgSettings, Mgxs, MgxsLibrary};
 use outram_mc_libs::physics::transport_csg::SourceBox;
 use outram_mc_libs::geometry::crossing::GeometryExt;
 
@@ -168,7 +168,7 @@ fn keff(t: f64, bc: BoundaryType) -> (f64, f64) {
         lower: Position::new(0.0, -1.0, -1.0),
         upper: Position::new(t, 1.0, 1.0),
     };
-    let r = run_keff_mg(&geom, &lib, src, &settings);
+    let r = outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).run_mg(&lib, src, &settings);
     (r.k_mean, r.k_std)
 }
 
