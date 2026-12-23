@@ -166,23 +166,29 @@ const ACE_FNV: &str = "0xd2477939bbaba20a";
 /// `...4039`, cycle 1 `0.9732183316233098` -> `...254`, cycle 2 `...243` ->
 /// `...231`, cycle 3 `...458` -> `...447`, cycle 4 `...371` -> `...364`; worst
 /// relative change 5e-14, inside the 1e-9 direct bound. Entropies unmoved.
-const GODIVA_K_MEAN: &str = "1.0318179437380346";
-const GODIVA_K_STD: &str = "0.04860271264534039";
+/// **RE-PINNED 2026-12-23 (gh:#2201):** cause `cc6ff987d` (the value moved
+/// there and at no commit since). mean `1.0318179437380346` ->
+/// `1.0373609564195847`, std `0.04860271264534039` -> `0.022812986276391382`;
+/// every cycle and entropy moved, so no sigma is stated for the trace.
+/// `k_mean = 1.03736 +/- 0.02281`, +1.64 sigma from the benchmark. The browser
+/// leg (`examples/nd_wasm_probe`) has not been re-run since.
+const GODIVA_K_MEAN: &str = "1.0373609564195847";
+const GODIVA_K_STD: &str = "0.022812986276391382";
 const GODIVA_K_BY_CYCLE: [&str; 5] = [
-    "0.9087722192016837",
-    "0.9732183316233254",
-    "0.9359301214903231",
-    "1.0659482677861447",
-    "1.0935754419376364",
+    "0.8843876095697315",
+    "0.918270606796353",
+    "1.0188359545344041",
+    "1.0827332241490923",
+    "1.0105136905752579",
 ];
 /// Shannon entropy \[bits\] of the source each cycle left. Cycles 3 and 4
 /// print the same value.
 const GODIVA_ENTROPY_BY_CYCLE: [&str; 5] = [
-    "5.858964958088527",
-    "5.8055659862354565",
-    "5.788500181118614",
-    "5.719337886113809",
-    "5.719337886113809",
+    "5.773678818712767",
+    "5.546889298767909",
+    "5.728804008382624",
+    "5.658270130651439",
+    "5.658270130651439",
 ];
 const ACE_XSS_FNV: &str = "0x9a9dbebd27900700";
 

@@ -85,19 +85,30 @@ fn openmc_kernels_are_what_transport_runs() {
     assert!(n_elastic > 0);
 }
 
-/// The reaction ladder: OpenMC's second draw in `scatter()` is taken by default
-/// for a surviving collision and skipped for an absorbed one.
+/// The reaction ladder draws as OpenMC does: an absorption variate only when
+/// the absorption cross section is above zero (`src/physics.cpp:146`,
+/// gh:#2201), and a scattering variate only for a surviving collision.
 #[test]
 fn the_two_draw_reaction_ladder() {
     let (abs, tot) = (0.3_f64, 1.0_f64);
-    let mut s = 99_u64;
-    // absorbed: no further draw
-    let before = s;
-    assert_eq!(scatter_ladder_xi(0.1, abs, tot, &mut s), 0.1);
-    assert_eq!(s, before);
-    // survivor: second draw in [abs, tot)
-    let xi = scatter_ladder_xi(0.6, abs, tot, &mut s);
-    assert!(xi >= abs && xi < tot && s != before);
-    let mut t = 99_u64;
-    assert_eq!(xi.to_bits(), (abs + prn(&mut t) * (tot - abs)).to_bits());
+    let (mut ours, mut reference) = (99_u64, 99_u64);
+    let (mut absorbed, mut scattered) = (0, 0);
+    for _ in 0..200 {
+        let xi = scatter_ladder_xi(abs, tot, &mut ours);
+        let first = prn(&mut reference) * tot;
+        let expected = if first < abs {
+            absorbed += 1;
+            first
+        } else {
+            scattered += 1;
+            abs + prn(&mut reference) * (tot - abs)
+        };
+        assert_eq!(xi.to_bits(), expected.to_bits());
+        assert_eq!(ours, reference);
+    }
+    assert!(absorbed > 0 && scattered > 0);
+    // No absorption: one draw, the scattering one.
+    let xi = scatter_ladder_xi(0.0, tot, &mut ours);
+    assert_eq!(xi.to_bits(), (prn(&mut reference) * tot).to_bits());
+    assert_eq!(ours, reference);
 }

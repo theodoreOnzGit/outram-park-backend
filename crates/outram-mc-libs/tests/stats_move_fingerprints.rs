@@ -261,6 +261,8 @@ use outram_mc_libs::tally::mesh::RegularMesh;
 use outram_mc_libs::geometry::crossing::GeometryExt;
 use outram_mc_libs::tally::mesh::MeshKindExt;
 use outram_mc_libs::tally::mesh::RegularMeshExt;
+#[cfg(feature = "std")]
+use njoy_outram_park_fork::hdf5::nuclide_read::read_nuclide_selected;
 
 /// FNV-1a over a stream of `f64` bit patterns.
 struct Fp(u64);
@@ -339,7 +341,10 @@ fn godiva_run_keff_is_bit_identical() {
         // Re-pinned 2026-12-19 (46cc01d9f (maintainer direction: OpenMC seeding is the default and only seeding)): was 0xa321f4c29fbe1d08 (k 1.00581 +/- 0.00373),
         // now k 1.01060 +/- 0.00363, +0.92 sigma. The track-parity commits bcc63cfc0 /
         // 5694a3c2f do not move it (checked by reverting their src/ diff).
-        0x32383ff37c2253ec,
+        // Re-pinned 2026-12-23, was 0x32383ff37c2253ec.
+        // gh:#2201: the absorption variate is drawn only when the absorption cross section is above zero, as OpenMC does (`src/physics.cpp:146`)
+        // (it is exactly zero at some collisions here). k = 0x3ff01c72aad761a8.
+        0x70e11887aacd5339,
         &format!(
             "k = {:#018x} +/- {:#018x}",
             r.k_mean.to_bits(),
@@ -388,7 +393,11 @@ fn godiva_csg_with_entropy_and_trigger_is_bit_identical() {
         // now k 1.01959 +/- 0.00989, 30 gen, +0.96 sigma. Not moved by bcc63cfc0 / 5694a3c2f.
         // RE-PINNED 2026-12-20 (gh:#2150, OpenMC banking keff and k): was
         // 0xbf56b9379776a240; now k = 0x3ff028f86b17662c +/- 0x3f8249734597f3ad.
-        0xdc137567a167c475,
+        // Re-pinned 2026-12-23, was 0xdc137567a167c475.
+        // gh:#2201. Two causes: cc6ff987d (the case passes at its parent),
+        // and the absorption variate is drawn only when the absorption cross section is above zero, as OpenMC does (`src/physics.cpp:146`).
+        // k = 0x3ff05a93f01a6323 +/- 0x3f83cdcf59353ad0, 30 generations.
+        0x962eeb37d82c7b99,
         &format!(
             "k = {:#018x} +/- {:#018x}, {} generations, {} entropy values",
             r.k_mean.to_bits(),
@@ -535,7 +544,10 @@ fn fhr_explicit_triso_delta_is_bit_identical() {
         // was 0x173834441cc42ed4 (k 1.52732 +/- 0.00833), now k 1.53753 +/- 0.00859, 0.85 sigma.
         // Re-pinned 2026-11-11 (gh:#1386, #1444 d, fission-neutron order): was 0x127cc36551eda56c (k 1.53753 +/- 0.00859), now k 1.53072 +/- 0.00739, 0.60 sigma. Legacy switch reproduces the old pin.
                 // Re-pinned 2026-11-11 (gh:#1386, #1444 c): was 0x929a8bdd1db4f844 (k 1.53072 +/- 0.00739), now k 1.54155 +/- 0.00604, +1.13 sigma. Legacy switch reproduces the old pin (to verify).
-        0x6280ad5b7b0d0c9f,
+        // Re-pinned 2026-12-23, was 0x6280ad5b7b0d0c9f.
+        // gh:#2201: the absorption variate is drawn only when the absorption cross section is above zero, as OpenMC does (`src/physics.cpp:146`)
+        // (exactly zero thousands of times here). k = 0x3ff86e1ab4d81437.
+        0xe186e24459260ba4,
         &format!(
             "k = {:#018x} +/- {:#018x}",
             r.k_mean.to_bits(),
@@ -719,9 +731,10 @@ fn hex_pebble_triso_geometry() -> Geometry {
     cells.push(Cell::fill(21, inside(5).tokens(), CellFill::Lattice(1), Position::ZERO));
     cells.push(Cell::material(22, outside(5).tokens(), 6, 900.0));
     universes.push(Universe::new(1, vec![c_pebble, c_pebble + 1]));
-    // Universe index 2: coolant only (the hex lattice's outer universe). An
-    // empty region contains nothing here (`Cell::contains` returns `false` on
-    // an empty stack), so "everywhere" is written as `-5 | +5`.
+    // Universe index 2: coolant only (the hex lattice's outer universe),
+    // written `-5 | +5`. ~~An empty region contains nothing~~ **CORRECTED
+    // 2026-12-23**: an empty region is all space (gh:#504); the form is kept
+    // because the pins below were taken with it.
     let c_cool = cells.len();
     cells.push(Cell::material(
         23,
@@ -868,9 +881,103 @@ fn csg_nested_lattice_navigation_is_bit_identical() {
         // by the seeding change 46cc01d9f (checked by reverting bcc63cfc0's src/ diff).
         // Re-pinned 2026-12-22 (gh:#2150, same changes; counts unchanged): was
         // 0xc3e434458ce15f99.
-        0x3731b877212f7a8a,
+        // Re-pinned 2026-12-23, was 0x3731b877212f7a8a.
+        // gh:#2201: a hex lattice distance takes x, y from the level above, as OpenMC calls it (`src/geometry.cpp:449-458`);
+        // this case has no collisions.
+        0xce7130bdcc2d3c93,
         &format!("{n_located} of 4000 points located, {n_events} flight events"),
     );
+}
+
+/// OpenMC v0.16.0's generation `k` (bit patterns) for this model.
+const NESTED_LATTICE_OPENMC_K: [u64; 24] = [
+    0x3ffd80e9a0b25f61,
+    0x3ffcb8eddfd5c263,
+    0x3ffa2fcdd7240057,
+    0x3ffbf255cf175e68,
+    0x3ff83dfcba638af3,
+    0x3ffbaab69c7b5121,
+    0x3ffe4a18053427ff,
+    0x3ffc999479e7700d,
+    0x3ffb1f6f6ca411d6,
+    0x3ffd0c9a7e055b61,
+    0x3ffa3ede406305ea,
+    0x3ffb1e4f5388e25b,
+    0x3ffc496229afc984,
+    0x3ffbcab5a925fcf1,
+    0x3ffb3c44c0bb6d89,
+    0x3ffa52777d453fa0,
+    0x3ffe8d58116d644d,
+    0x3ffab2ba402fad8a,
+    0x3ffc47ea5d7770e0,
+    0x3ffae49f09afcbd2,
+    0x3ffbeeedad84f4c0,
+    0x3ffb739c862d7b9c,
+    0x3ffa1d15912231c0,
+    0x3ff8effd8d9caba6,
+];
+
+/// **The nested-lattice model against OpenMC itself** (gh:#2201; maintainer,
+/// 2026-12-23: the nested-lattice pin follows OpenMC).
+///
+/// Methodology: [`hex_pebble_triso_geometry`] with the materials, source box
+/// and settings of the fingerprint test above, but on the openmc.org
+/// ENDF/B-VIII.0 HDF5 library with C12 for natural carbon, run by both codes
+/// (400 x 8 inactive + 16 active, seed 1, one thread). OpenMC v0.16.0
+/// `617d35a` with PETIR's maths shim; deck:
+/// `verification_and_validation/nested_lattice_vs_openmc/`. Pass: every
+/// generation's `k` bit for bit.
+///
+/// Run with `OUTRAM_ICSBEP_XS=<endfb-viii.0-hdf5> cargo test --release -p
+/// outram-mc-libs --test stats_move_fingerprints -- --ignored`.
+#[cfg(feature = "std")]
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn csg_nested_lattice_matches_openmc() {
+    let library = match std::env::var("OUTRAM_ICSBEP_XS") {
+        Ok(dir) => std::path::PathBuf::from(dir),
+        Err(e) => panic!("OUTRAM_ICSBEP_XS: {e}"),
+    };
+    let nuclides: Vec<Nuclide> = ["U235", "U238", "O16", "C12", "Si28"]
+        .iter()
+        .map(|name| {
+            let path = library.join("neutron").join(format!("{name}.h5"));
+            let read = match read_nuclide_selected(&path, Some("900K"), &["0K"]) {
+                Ok(read) => read,
+                Err(_) => match read_nuclide_selected(&path, Some("900K"), &[]) {
+                    Ok(read) => read,
+                    Err(e) => panic!("{}: {e}", path.display()),
+                },
+            };
+            match Nuclide::from_hdf5(&read, name) {
+                Ok(built) => built,
+                Err(e) => panic!("{name}: {e}"),
+            }
+        })
+        .collect();
+    // OpenMC's `set_density('sum')`: each density becomes `(a / sum) * sum`.
+    let mat = |id: i32, parts: &[(usize, f64)]| {
+        let sum: f64 = parts.iter().map(|p| p.1).sum();
+        let parts = parts.iter().map(|&(i, a)| NuclideComponent::new(i, a / sum * sum)).collect();
+        Material::new(id, format!("m{id}"), parts, 900.0)
+    };
+    let materials = vec![
+        mat(1, &[(0, 0.0047), (1, 0.0188), (2, 0.047)]),
+        mat(2, &[(3, 0.0501)]),
+        mat(3, &[(3, 0.0953)]),
+        mat(4, &[(4, 0.0481), (3, 0.0481)]),
+        mat(5, &[(3, 0.0938)]),
+        mat(6, &[(3, 0.0852)]),
+        mat(7, &[(3, 0.0050)]),
+    ];
+    let settings = KeffSettings { temperature_k: 900.0, ..KeffSettings::new(400, 8, 16) };
+    let src = SourceBox {
+        lower: Position::new(-2.0, -2.0, -0.8),
+        upper: Position::new(2.0, 2.0, 0.8),
+    };
+    let r = match outram_mc_libs::outrammc::Model::from_parts(&hex_pebble_triso_geometry(), &materials, src, &settings).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let ours: Vec<u64> = r.k_by_generation.iter().map(|k| k.to_bits()).collect();
+    assert_eq!(ours, NESTED_LATTICE_OPENMC_K, "k by generation");
 }
 
 /// k-eigenvalue transport through the nested hex/rect lattice model (#486).
@@ -933,7 +1040,15 @@ fn csg_nested_lattice_keff_is_bit_identical() {
         // RE-PINNED 2026-12-22 (gh:#2150, OpenMC reflective wall, reflection and
         // tile crossing): was 0x386271b30b4ab1be (k 1.70053 +/- 0.01853), now
         // k 1.75466 +/- 0.02533, +1.7 sigma.
-        0x1e9672e293568ad0,
+        // Re-pinned 2026-12-23, was 0x1e9672e293568ad0.
+        // gh:#2201. k = 0x3ffb1e2886e0cd51. Causes: d137de204 (first bad commit by
+        // bisect: k is again divided by n_particles, while the source box then gave
+        // 383 of 400 sites); the source retry limit is now OpenMC's 10^6, which gives
+        // 400; a hex lattice distance takes x, y from the level above, as OpenMC calls it (`src/geometry.cpp:449-458`);
+        // and the absorption variate is drawn only when the absorption cross section is above zero, as OpenMC does (`src/physics.cpp:146`).
+        // The same model on the HDF5 library now matches OpenMC bit for bit
+        // (`csg_nested_lattice_matches_openmc` below).
+        0x78471775addc5137,
         &format!(
             "k = {:#018x} +/- {:#018x}",
             r.k_mean.to_bits(),

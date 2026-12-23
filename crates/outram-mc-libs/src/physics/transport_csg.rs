@@ -602,7 +602,8 @@ pub(crate) fn run_keff_csg_seq_progress<G: FnMut(GenerationProgress) + Send>(
                     // weight it was banked with: 1, or `1 / ufs_weight` (gh:#692).
                     site.wgt,
                     urr_start,
-                    &mut no_trace, settings.two_body_cap);
+                    &mut no_trace, settings.two_body_cap,
+                    openmc_bank_capacity(settings.n_particles));
                 if openmc.is_none() {
                     seed = hseed;
                 }
@@ -641,7 +642,6 @@ pub(crate) fn run_keff_csg_seq_progress<G: FnMut(GenerationProgress) + Send>(
         // gh:#2150: OpenMC's generation k (track length over n_particles)
         // and its banking keff; the collision production over the source
         // weight (gh:#692) only when a flight was delta-tracked.
-        next_bank.truncate(openmc_bank_capacity(settings.n_particles));
         let source_weight = source.iter().map(|s| s.wgt).sum::<f64>();
         let k_gen = OpenMcKeff::generation_k(
             est[2],
@@ -1028,7 +1028,6 @@ pub(crate) fn run_keff_csg_par_progress<G: FnMut(GenerationProgress) + Send>(
                 }
             }
 
-            next_bank.truncate(openmc_bank_capacity(settings.n_particles));
             let source_weight = source.iter().map(|s| s.wgt).sum::<f64>();
             let k_gen = OpenMcKeff::generation_k(
                 est[2],
@@ -1149,11 +1148,10 @@ pub(crate) fn transport_generation_par(
     let n_bins = tally_def.map_or(0, Tally::n_bins);
     let n_leak = leak_edges_gen.len().saturating_sub(1);
     let n_chunks = source.len().div_ceil(PAR_CHUNK);
-    (0..n_chunks)
-        .into_par_iter()
-        .map(|c| {
-            let lo = c * PAR_CHUNK;
-            let hi = (lo + PAR_CHUNK).min(source.len());
+    let capacity = openmc_bank_capacity(settings.n_particles);
+    // Histories `lo..hi` in order, sharing the room left in the fission bank.
+    let run_chunk = |lo: usize, hi: usize| {
+            let mut banked = 0_usize;
             let mut scratch = extra.map(ExtraScoring::scratch);
             let histories: Vec<ParHistory> = (lo..hi)
                 .map(|hist_idx| {
@@ -1214,7 +1212,9 @@ pub(crate) fn transport_generation_par(
                         None,
                         source[hist_idx].wgt,
                         urr_start,
-                        &mut no_trace, settings.two_body_cap);
+                        &mut no_trace, settings.two_body_cap,
+                        capacity.saturating_sub(banked));
+                    banked += bank.len();
                     ParHistory {
                         outcome,
                         bank,
@@ -1260,8 +1260,18 @@ pub(crate) fn transport_generation_par(
                 batch: chunk_batch,
                 leak: chunk_leak,
             }
-        })
-        .collect()
+    };
+    let chunks: Vec<ParChunk> = (0..n_chunks)
+        .into_par_iter()
+        .map(|c| run_chunk(c * PAR_CHUNK, ((c + 1) * PAR_CHUNK).min(source.len())))
+        .collect();
+    let sites: usize = chunks.iter().flat_map(|c| &c.histories).map(|h| h.bank.len()).sum();
+    if sites <= capacity {
+        return chunks;
+    }
+    // The bank filled: which history stops sampling depends on every history
+    // before it, so the generation is run again in order.
+    vec![run_chunk(0, source.len())]
 }
 
 /// Bin one leaked neutron of weight `w` into the per-generation leakage
@@ -1823,7 +1833,7 @@ pub(crate) fn transport_history_vr<O: FnMut(TraceEvent)>(
     transport_history_vr_urr(
         site, geom, materials, nuclides, majorants, k_running, next_bank, seed, tally, batch,
         leak_edges, leak_batch, extra, vr, delta_estimator, tracks, surface_source, distribcell,
-        birth_weight, None, observe, two_body_cap)
+        birth_weight, None, observe, two_body_cap, usize::MAX)
 }
 
 /// OpenMC's `TINY_BIT` (`include/openmc/constants.h:50`): the distance a
@@ -1927,6 +1937,9 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
     // so a traced history is the untraced one bit for bit.
     observe: &mut O,
     two_body_cap: bool,
+    // The most sites `next_bank` may hold ([`openmc_bank_capacity`]);
+    // `usize::MAX` where there is no fission bank to fill.
+    bank_capacity: usize,
 ) -> HistoryOutcome {
     // OpenMC's `data::energy_max[neutron]` (GitHub #463 item 2).
     let e_cap_fission = library_energy_max_ev(nuclides);
@@ -2696,6 +2709,13 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                                 partial_idx,
                                 seed,
                             );
+                        // OpenMC samples the site, finds the shared bank full
+                        // and stops this collision there
+                        // (`create_fission_sites`, `src/physics.cpp`): the
+                        // later sites draw no random number and score nothing.
+                        if next_bank.len() >= bank_capacity {
+                            break;
+                        }
                         if let Some(t) = tally {
                             score_fission_birth_hist(batch, t, cell_idx, m, leaf.universe, e, e_born, r, w, &hist);
                         }
@@ -2765,11 +2785,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                 } else {
                     // OpenMC's two-draw order: absorption check, then
                     // `scatter()`'s own `prn * (total - absorption)`.
-                    crate::physics::scatter::scatter_ladder_xi(prn(seed) * x.total,
-                        x.absorption,
-                        x.total,
-                        seed,
-                    )
+                    crate::physics::scatter::scatter_ladder_xi(x.absorption, x.total, seed)
                 };
 
                 let group = crate::physics::scatter::classify_reaction(&x,
@@ -3312,6 +3328,9 @@ pub(crate) fn resample_for_generation(
     comb_resample_openmc(bank, n, &mut s)
 }
 
+/// OpenMC's `MAX_SOURCE_REJECTIONS_PER_SAMPLE` (`include/openmc/source.h:33`).
+const MAX_SOURCE_REJECTIONS_PER_SAMPLE: usize = 1_000_000;
+
 /// OpenMC's initial source: source particle `i` (0-based) is sampled on its own
 /// `seeds[STREAM_SOURCE]` ([`OpenMcRunLayout::source_seed`]), as
 /// `initialize_source` does (`src/eigenvalue.cpp`), in
@@ -3331,7 +3350,10 @@ pub(crate) fn resample_for_generation(
 /// ~~The energy was a fixed 2 MeV and a point drew three numbers~~
 /// **CORRECTED 2026-12-23**: neither matched OpenMC, so no run started from the
 /// same neutrons (gh:#2201). Other source energy distributions are not
-/// supported. Gives up on a site after `10 000` rejections.
+/// supported. Gives up on a site after
+/// [`MAX_SOURCE_REJECTIONS_PER_SAMPLE`] rejections, where OpenMC aborts.
+/// ~~10 000~~ **CORRECTED 2026-12-23**: that dropped sites OpenMC finds, when
+/// the fuel is a tiny part of the source box (17 of 400 on a TRISO lattice).
 fn sample_box_source_openmc(
     geom: &Geometry,
     materials: &[Material],
@@ -3349,7 +3371,7 @@ fn sample_box_source_openmc(
     let e_max = nuclides.iter().map(|n| n.data_energy_max()).fold(f64::INFINITY, f64::min);
     for i in 0..n {
         let mut seed = layout.source_seed(i as i64);
-        for _ in 0..10_000 {
+        for _ in 0..MAX_SOURCE_REJECTIONS_PER_SAMPLE {
             let r = if point {
                 source_box.lower
             } else {
@@ -3380,7 +3402,7 @@ fn sample_box_source_openmc(
             // A `Discrete` distribution of one value draws nothing.
             let e = energy_ev.unwrap_or_else(|| {
                 let mut e = watt(&mut seed, 0.988e6, 2.249e-6);
-                for _ in 0..10_000 {
+                for _ in 0..MAX_SOURCE_REJECTIONS_PER_SAMPLE {
                     if e < e_max {
                         break;
                     }
@@ -4608,7 +4630,8 @@ impl CsgPowerIteration {
                 None,
                 site.wgt,
                 urr_start,
-                observe, self.settings.two_body_cap);
+                observe, self.settings.two_body_cap,
+                openmc_bank_capacity(self.settings.n_particles));
             if openmc.is_none() {
                 self.seed = hseed;
             }
@@ -4629,9 +4652,7 @@ impl CsgPowerIteration {
         }
         totals.ifp = ifp_scores;
         if self.captured_bank.is_some() {
-            let mut captured = banked_sites(&next_bank, &history_starts);
-            captured.truncate(openmc_bank_capacity(self.settings.n_particles));
-            self.captured_bank = Some(captured);
+            self.captured_bank = Some(banked_sites(&next_bank, &history_starts));
         }
         Some(self.close_generation(production, sums, next_bank, next_lineage, totals))
     }
@@ -4745,14 +4766,12 @@ impl CsgPowerIteration {
         &mut self,
         production: f64,
         (est, any_delta): ([f64; 3], bool),
-        mut next_bank: Vec<Site>,
-        mut next_lineage: Vec<crate::physics::ifp::IfpLineage>,
+        next_bank: Vec<Site>,
+        next_lineage: Vec<crate::physics::ifp::IfpLineage>,
         totals: GenerationTotals,
     ) -> (CsgGenerationReport, GenerationTotals) {
         let gen = self.generation;
         let n = self.settings.n_particles;
-        next_bank.truncate(openmc_bank_capacity(n));
-        next_lineage.truncate(openmc_bank_capacity(n));
         let active = gen >= self.settings.n_inactive;
         // gh:#2150: OpenMC's generation k and banking keff (`OpenMcKeff`).
         let source_weight = self.source.iter().map(|s| s.wgt).sum::<f64>(); // gh:#692
@@ -5038,6 +5057,41 @@ mod scored_step_tests {
         both.discard();
     }
 
+    /// **A full fission bank keeps the first `3 n` sites**, as OpenMC's
+    /// `thread_safe_append` does on one thread (gh:#2201), even though the
+    /// generation is transported in chunks.
+    ///
+    /// Methodology: one generation banked with `keff = 0.2`, so about five
+    /// times more sites are born than the source holds, against the same
+    /// generation with room for all of them. A site stored before the bank
+    /// filled cannot depend on the limit, so the capped bank must be exactly
+    /// the first `3 n` sites of the other. Result 2026-12-23: passes.
+    #[cfg(all(feature = "std", not(target_arch = "wasm32")))]
+    #[test]
+    fn a_full_fission_bank_keeps_the_first_sites() {
+        let (g, m, n) = godiva_core();
+        let settings = KeffSettings::new(150, 0, 1).seed(3);
+        let source_box = SourceBox {
+            lower: Position::new(-8.7, -8.7, -8.7),
+            upper: Position::new(8.7, 8.7, 8.7),
+        };
+        let it = CsgPowerIteration::new(&g, &m, &n, source_box, &settings);
+        let bank = |n_particles: usize| -> Vec<(u64, u64, u64, u64)> {
+            let limit = KeffSettings { n_particles, ..settings.clone() };
+            transport_generation_par(&it.source, &g, &m, &n, &[], 0.2, limit.seed, 1, &limit, None, &[], None)
+                .iter()
+                .flat_map(|chunk| chunk.histories.iter().flat_map(|h| h.bank.iter()))
+                .map(|s| (s.r.x.to_bits(), s.r.y.to_bits(), s.r.z.to_bits(), s.e.to_bits()))
+                .collect()
+        };
+        let all = bank(1_000_000);
+        let capped = bank(it.source.len());
+        let capacity = openmc_bank_capacity(it.source.len());
+        assert!(all.len() > capacity, "the bank must overflow: {} sites", all.len());
+        assert_eq!(capped.len(), capacity);
+        assert_eq!(capped, all[..capacity]);
+    }
+
     /// **`step_par` is `outrammc::Model::run`, on any pool** (gh #955): at a
     /// fixed population its per-generation `k` equals `outrammc::Model::run`'s
     /// bit for bit, on pools of 1, 2 and 4 threads; with a tally, two leak
@@ -5283,15 +5337,19 @@ fn banked_site(s: &Site, parent_id: i64, progeny_id: i64) -> BankedSite {
 }
 
 /// **How many fission sites one generation can bank**: OpenMC's shared fission
-/// bank holds `3 * n_particles` (`init_fission_bank`, `src/simulation.cpp`) and
-/// drops what does not fit, so the first `3 n` in history order are kept
-/// (gh:#2197). Reached only with very few particles per generation.
+/// bank holds `3 * n_particles` (`init_fission_bank`, `src/simulation.cpp`).
+/// Once full, a collision still samples one site, fails to store it and stops
+/// (`create_fission_sites`, `src/physics.cpp`), so the rest of that history
+/// draws different random numbers from one with room (gh:#2197, gh:#2201).
+/// Reached only with very few particles per generation.
 ///
-/// One difference remains: OpenMC also stops *sampling* sites once the bank is
-/// full, which shifts the random stream of a history that overflows it. We
-/// sample every site and drop the excess afterwards, so that the result does
-/// not depend on the thread count.
-fn openmc_bank_capacity(n_particles: usize) -> usize {
+/// ~~We sample every site and drop the excess afterwards.~~ **CORRECTED
+/// 2026-12-23:** the history loop now stops as OpenMC does. The parallel
+/// drivers rerun an overflowing generation in history order, so the result is
+/// still independent of the thread count, and equals OpenMC on **one** thread
+/// (on several, OpenMC itself warns that a full bank is non-deterministic).
+/// The distributed driver applies the limit per chunk of histories only.
+pub(crate) fn openmc_bank_capacity(n_particles: usize) -> usize {
     n_particles.saturating_mul(3)
 }
 

@@ -76,8 +76,12 @@ Differences found on the way to this result, all fixed:
 | `pu-met-fast-023` case 1 | a near-pole elastic velocity renormalised, changing the energy |
 | `pu-met-fast-008` | Th-232 correlated prompt fission sampled as uncorrelated (also Pa-231, Pa-233) |
 
-One known departure that no model here has reached: OpenMC stops sampling sites
-once the bank is full, we sample and then truncate. ~~Our source before batch 1
+~~One known departure that no model here has reached: OpenMC stops sampling sites
+once the bank is full, we sample and then truncate.~~ **CORRECTED 2026-12-23:**
+we now stop as OpenMC does. Checked by running 132 models with 20 particles,
+where 6 filled the bank of 60: all 132 identical, the 6 included
+(`physics::transport_csg::scored_step_tests::a_full_fission_bank_keeps_the_first_sites`
+pins it). ~~Our source before batch 1
 uses a fixed 2 MeV.~~ **CORRECTED 2026-12-23:** the initial source is now
 OpenMC's (position, direction, Watt energy).
 

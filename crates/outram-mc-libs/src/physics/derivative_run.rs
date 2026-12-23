@@ -444,6 +444,7 @@ pub fn run_fixed_source_derivative(
                     None, None, None, if is_source { birth_w } else { 1.0 }, None,
                     &mut |ev| acc.event(ev, spec, materials, nuclides),
                     settings.two_body_cap,
+                    usize::MAX,
                 );
                 is_source = false;
                 bank.extend(next);

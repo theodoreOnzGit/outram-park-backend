@@ -41,7 +41,7 @@ use crate::nostd_prelude::*;
 use raffles::estimators::mean_and_stderr;
 use super::{
     bank_entropy, initial_source as csg_initial_source, resample, resample_for_generation,
-    transport_history_vr_urr, Site, SourceBox,
+    openmc_bank_capacity, transport_history_vr_urr, Site, SourceBox,
 };
 use crate::geometry::geometry::Geometry;
 use crate::geometry::position::{Direction, Position};
@@ -514,7 +514,7 @@ pub fn transport_chunk(
             None,
             1.0,
             Some(urr),
-            &mut crate::physics::tracking_trace::no_trace, settings.two_body_cap);
+            &mut crate::physics::tracking_trace::no_trace, settings.two_body_cap, openmc_bank_capacity(settings.n_particles));
         production.push(o.production);
         estimators.push([o.k_collision, o.k_absorption, o.k_tracklength]);
         delta_flight |= o.delta_flight;
