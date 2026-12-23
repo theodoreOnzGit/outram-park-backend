@@ -1166,7 +1166,7 @@ impl Nuclide {
     /// Every site that needs ν̄ goes through here, so the ablation cannot reach
     /// one cross-section branch and miss another.
     pub fn nu_bar(&self, e: f64) -> f64 {
-        let total = self.nu.at(self.nu_frozen_at.unwrap_or(e));
+        let total = self.nu.at_openmc(self.nu_frozen_at.unwrap_or(e));
         if self.prompt_only {
             // Prompt-only ablation (GitHub #262): the delayed yield is removed
             // from production. This is what makes the second eigenvalue solve
@@ -4365,7 +4365,7 @@ impl Nuclide {
                 // ablation of production, does not move the birth spectrum).
                 // With no hook in force this is exactly OpenMC's
                 // nu_d(E)/nu_t(E).
-                let nu_t = self.nu.at(e_chi);
+                let nu_t = self.nu.at_openmc(e_chi);
                 let nu_d = d.nu_delayed_at(e_chi);
                 if nu_t > 0.0 && prn(seed) < nu_d / nu_t {
                     let n = d.spectra.len();
@@ -4466,7 +4466,7 @@ impl Nuclide {
             .delayed
             .as_ref()
             .filter(|d| !d.spectra.is_empty() && !self.delayed_spectra_ablated && !self.prompt_only);
-        let nu_t = self.nu.at(e_chi);
+        let nu_t = self.nu.at_openmc(e_chi);
         let nu_d = delayed.map_or(0.0, |d| d.nu_delayed_at(e_chi));
         let beta = if nu_t > 0.0 { nu_d / nu_t } else { 0.0 };
         let mut group: Option<usize> = None;

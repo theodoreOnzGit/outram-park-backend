@@ -221,6 +221,27 @@ impl NuBar {
             }
         }
     }
+
+    /// [`Self::at`] in OpenMC's operation order, which a transport kernel needs
+    /// to match it to the bit (gh:#2197): `Tabulated1D::operator()`
+    /// (`src/endf.cpp`) forms `r = (x - x0) / (x1 - x0)` and returns
+    /// `y0 + r * (y1 - y0)`. [`Self::at`] multiplies before dividing and can
+    /// differ by an ulp. Identical for polynomial and non-lin-lin tables.
+    pub fn at_openmc(&self, e: f64) -> f64 {
+        if self.poly.is_some() || !is_lin_lin(&self.interp) {
+            return self.at(e);
+        }
+        let n = self.energy.len();
+        if n < 2 || e <= self.energy[0] || e >= self.energy[n - 1] {
+            return self.at(e);
+        }
+        // The first point at or above `e`, so `x0 < e <= x1`.
+        let hi = self.energy.partition_point(|&x| x < e);
+        let (x0, x1) = (self.energy[hi - 1], self.energy[hi]);
+        let (y0, y1) = (self.nu_total[hi - 1], self.nu_total[hi]);
+        let r = (e - x0) / (x1 - x0);
+        y0 + r * (y1 - y0)
+    }
 }
 
 /// Fission-neutron energy spectrum χ(E').
@@ -2705,5 +2726,30 @@ mod mf5_lf_survey {
              NJOY DOES support LF=5 (groupr.f90:12355, 'law 5. general evaporation spectrum') \
              -- a comment in this file claiming otherwise was wrong and has been corrected."
         );
+    }
+}
+
+#[cfg(test)]
+mod at_openmc_tests {
+    use super::*;
+
+    /// `at_openmc` is OpenMC's `y0 + r * (y1 - y0)` to the bit, and `at` at the
+    /// end points and outside the grid.
+    #[test]
+    fn at_openmc_takes_openmc_order() {
+        let nu = NuBar {
+            energy: vec![1.0, 3.0, 10.0],
+            nu_total: vec![2.0, 2.3, 3.1],
+            poly: None,
+            interp: Vec::new(),
+        };
+        for e in [1.3, 2.9, 4.7, 9.99] {
+            let (x0, x1, y0, y1) = if e <= 3.0 { (1.0, 3.0, 2.0, 2.3) } else { (3.0, 10.0, 2.3, 3.1) };
+            let r: f64 = (e - x0) / (x1 - x0);
+            assert_eq!(nu.at_openmc(e).to_bits(), (y0 + r * (y1 - y0)).to_bits());
+        }
+        for e in [0.5, 1.0, 10.0, 20.0] {
+            assert_eq!(nu.at_openmc(e).to_bits(), nu.at(e).to_bits());
+        }
     }
 }
