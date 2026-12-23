@@ -2310,7 +2310,7 @@ impl Nuclide {
                                 yield_pairs: Vec::new(),
                                 yield_interp: Vec::new(),
                                 applicability: None,
-                                angular: ContinuumAngular::EvaluatedIsotropic,
+                                angular: ContinuumAngular::NBodyPhaseSpace { n_bodies: npsx, mass_ratio: apsx, awr: ace.awr, q_value: rx.q_value },
                             }],
                             cm_frame: rx.ty < 0,
                         });
@@ -6246,7 +6246,7 @@ fn ace_other_law(
         }
         AceEnergyLaw::PhaseSpace { npsx, apsx } => {
             match ace_phase_space_chi(*npsx, *apsx, ctx.awr, ctx.q, ctx.e_lo, ctx.e_hi) {
-                Some(chi) => single(chi, ContinuumAngular::EvaluatedIsotropic),
+                Some(chi) => single(chi, ContinuumAngular::NBodyPhaseSpace { n_bodies: *npsx, mass_ratio: *apsx, awr: ctx.awr, q_value: ctx.q }),
                 None => OtherLaw::StandIn,
             }
         }
@@ -6378,7 +6378,7 @@ fn ace_lnw_mixture(
                          would renormalise the others",
                     ));
                 };
-                (chi, ContinuumAngular::EvaluatedIsotropic)
+                (chi, ContinuumAngular::NBodyPhaseSpace { n_bodies: *npsx, mass_ratio: *apsx, awr: ctx.awr, q_value: ctx.q })
             }
             AceEnergyLaw::Analytic { .. } => {
                 return Err(NjoyError::NotPorted(

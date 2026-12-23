@@ -1119,6 +1119,17 @@ pub fn sample_continuum_branch(
     mode: ContinuumAngularMode,
     seed: &mut u64,
 ) -> (f64, f64) {
+    // LAW=66 is sampled analytically, cosine then energy, as OpenMC does; its
+    // angle is isotropic by definition, so the ablation changes nothing.
+    if let njoy_outram_park_fork::nuclear_data::secondary::ContinuumAngular::NBodyPhaseSpace {
+        n_bodies,
+        mass_ratio,
+        awr,
+        q_value,
+    } = branch.angular
+    {
+        return crate::physics::nbody::NBodyPhaseSpace { n_bodies, mass_ratio, awr, q_value }.sample(e, seed);
+    }
     let (sampled, table, pick) = sample_continuous_tabular_indexed_with(&branch.spectrum, e, seed, false);
     // One variate, spent either on inverting the row's cosine CDF or on the flat
     // map — so the ablation does not shift the RNG stream.

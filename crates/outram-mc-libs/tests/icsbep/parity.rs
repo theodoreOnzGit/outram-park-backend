@@ -231,18 +231,19 @@ fn compare(model_name: &str, reference: &Reference) -> Outcome {
         false,
     );
     // For transport the iteration only has to have 100 places, since every one
-    // is then overwritten with OpenMC's site. A point box on the first of those
-    // sites that is in fuel gives them: this crate's box source always rejects
-    // non-fissionable points, which an OpenMC `box` source does not.
+    // is then overwritten with OpenMC's site. A point box in fuel gives them:
+    // this crate's box source always rejects non-fissionable points, which an
+    // OpenMC `box` or `point` source does not. Fission sites are in fuel.
     let Some(mut it) = reference
         .source
         .iter()
+        .chain(reference.fission.iter().flatten())
         .map(|s| start_from(s.r, s.r))
         .find(|it| it.source_sites().len() == PARTICLES)
     else {
         return Outcome {
             initial_source,
-            transport: Some("no OpenMC source site lies in fissionable material".to_string()),
+            transport: Some("no OpenMC source or fission site lies in fissionable material".to_string()),
         };
     };
     let batches = INACTIVE + ACTIVE;

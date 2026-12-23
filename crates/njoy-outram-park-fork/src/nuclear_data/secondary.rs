@@ -765,6 +765,21 @@ pub enum ContinuumAngular {
     /// sampled via [`ContinuumAngular::KalbachMann`]. No evaluation in
     /// `reference-data/endf/` currently reaches this variant.
     Unported(crate::acer::energy::Mf6AngularLaw),
+    /// **ACE LAW=66, the N-body phase space.** The cosine is isotropic by
+    /// definition, and the outgoing energy has an analytic sampler (OpenMC
+    /// `NBodyPhaseSpace`, `src/secondary_nbody.cpp`). The parameters are kept
+    /// so a transport kernel can sample it directly instead of the tabulated
+    /// spectrum beside it, which spends different random numbers (gh:#2197).
+    NBodyPhaseSpace {
+        /// `NPSX`, the number of outgoing bodies (3 to 5).
+        n_bodies: i32,
+        /// `APSX`, the total mass ratio of the outgoing particles.
+        mass_ratio: f64,
+        /// The target's atomic weight ratio.
+        awr: f64,
+        /// The reaction `Q` \[eV\].
+        q_value: f64,
+    },
     /// The law was read and then **deliberately switched off**, by
     /// [`ContinuumEmission::with_isotropic_angle`]. The ablation arm of a paired
     /// worth measurement.
@@ -1058,6 +1073,7 @@ impl ContinuumAngular {
             ContinuumAngular::EvaluatedIsotropic
             | ContinuumAngular::Unported(_)
             | ContinuumAngular::Ablated
+            | ContinuumAngular::NBodyPhaseSpace { .. }
             | ContinuumAngular::KalbachMann(_) => None,
             ContinuumAngular::Legendre(tables) | ContinuumAngular::LabTabulated(tables) => {
                 tables.get(table)?.rows.get(row)
@@ -1092,7 +1108,8 @@ impl ContinuumAngular {
         match self {
             ContinuumAngular::EvaluatedIsotropic
             | ContinuumAngular::Unported(_)
-            | ContinuumAngular::Ablated => None,
+            | ContinuumAngular::Ablated
+            | ContinuumAngular::NBodyPhaseSpace { .. } => None,
             ContinuumAngular::Legendre(tables) | ContinuumAngular::LabTabulated(tables) => {
                 let rows = &tables.get(table)?.rows;
                 let r = if pick.upper && pick.row + 1 < rows.len() {
@@ -1123,7 +1140,8 @@ impl ContinuumAngular {
         match self {
             ContinuumAngular::EvaluatedIsotropic
             | ContinuumAngular::Unported(_)
-            | ContinuumAngular::Ablated => None,
+            | ContinuumAngular::Ablated
+            | ContinuumAngular::NBodyPhaseSpace { .. } => None,
             ContinuumAngular::Legendre(tables) | ContinuumAngular::LabTabulated(tables) => {
                 Some(tables.get(table)?.rows.get(row)?.sample_mu(xi))
             }
@@ -1143,7 +1161,8 @@ impl ContinuumAngular {
         match self {
             ContinuumAngular::EvaluatedIsotropic
             | ContinuumAngular::Unported(_)
-            | ContinuumAngular::Ablated => None,
+            | ContinuumAngular::Ablated
+            | ContinuumAngular::NBodyPhaseSpace { .. } => None,
             ContinuumAngular::Legendre(tables) | ContinuumAngular::LabTabulated(tables) => {
                 Some(tables.get(table)?.rows.get(row)?.mubar)
             }
@@ -1162,7 +1181,8 @@ impl ContinuumAngular {
         match self {
             ContinuumAngular::EvaluatedIsotropic
             | ContinuumAngular::Unported(_)
-            | ContinuumAngular::Ablated => false,
+            | ContinuumAngular::Ablated
+            | ContinuumAngular::NBodyPhaseSpace { .. } => false,
             ContinuumAngular::Legendre(tables) | ContinuumAngular::LabTabulated(tables) => tables
                 .iter()
                 .any(|t| t.rows.iter().any(|r| !r.is_isotropic())),
@@ -1177,7 +1197,8 @@ impl ContinuumAngular {
         match self {
             ContinuumAngular::EvaluatedIsotropic
             | ContinuumAngular::Unported(_)
-            | ContinuumAngular::Ablated => 0.0,
+            | ContinuumAngular::Ablated
+            | ContinuumAngular::NBodyPhaseSpace { .. } => 0.0,
             ContinuumAngular::Legendre(tables) | ContinuumAngular::LabTabulated(tables) => tables
                 .iter()
                 .flat_map(|t| t.rows.iter().map(|r| r.mubar.abs()))
