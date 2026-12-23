@@ -286,16 +286,16 @@ pub struct Entry {
 ///
 /// | module | aliased | equivalent | missing |
 /// |---|---|---|---|
-/// | `openmc` | 84 | 15 | 28 |
+/// | `openmc` | 84 | 16 | 27 |
 /// | `openmc.lib` | 0 | 58 | 24 |
 /// | `openmc.data` | 12 | 30 | 52 |
-/// | `openmc.deplete` | 13 | 8 | 28 |
+/// | `openmc.deplete` | 13 | 10 | 26 |
 /// | `openmc.examples` | 0 | 0 | 7 |
 /// | `openmc.mgxs` | 0 | 11 | 20 |
 /// | `openmc.model` | 11 | 3 | 7 |
 /// | `openmc.openmoc_compatible` | 0 | 0 | 12 |
 /// | `openmc.stats` | 10 | 13 | 5 |
-/// | **total (451)** | 130 | 138 | 183 |
+/// | **total (451)** | 130 | 141 | 180 |
 pub const COVERAGE: &[Entry] = &[
     Entry { module: "openmc", name: "XSdata", status: Status::Aliased, rust: "crate::physics::physics_mg::Mgxs" },
     Entry { module: "openmc", name: "MGXSLibrary", status: Status::Aliased, rust: "crate::physics::physics_mg::MgxsLibrary" },
@@ -419,7 +419,7 @@ pub const COVERAGE: &[Entry] = &[
     Entry { module: "openmc", name: "arithmetic.AggregateFilter", status: Status::Missing, rust: "" },
     Entry { module: "openmc", name: "WeightWindows", status: Status::Aliased, rust: "crate::physics::weight_windows::WeightWindows" },
     Entry { module: "openmc", name: "WeightWindowsList", status: Status::Missing, rust: "" },
-    Entry { module: "openmc", name: "WeightWindowGenerator", status: Status::Missing, rust: "" },
+    Entry { module: "openmc", name: "WeightWindowGenerator", status: Status::Equivalent, rust: "`crate::physics::weight_windows::WeightWindows::update_magic` (MAGIC only, no FW-CADIS)" },
     Entry { module: "openmc", name: "hdf5_to_wws", status: Status::Missing, rust: "" },
     Entry { module: "openmc", name: "wwinp_to_wws", status: Status::Missing, rust: "" },
     Entry { module: "openmc", name: "cmfd.CMFDMesh", status: Status::Missing, rust: "" },
@@ -609,7 +609,7 @@ pub const COVERAGE: &[Entry] = &[
     Entry { module: "openmc.deplete", name: "SICELIIntegrator", status: Status::Equivalent, rust: "a variant of `abc::Integrator`" },
     Entry { module: "openmc.deplete", name: "SILEQIIntegrator", status: Status::Equivalent, rust: "a variant of `abc::Integrator`" },
     Entry { module: "openmc.deplete", name: "CoupledOperator", status: Status::Aliased, rust: "crate::depletion::coupled_operator::CoupledOperator" },
-    Entry { module: "openmc.deplete", name: "IndependentOperator", status: Status::Missing, rust: "" },
+    Entry { module: "openmc.deplete", name: "IndependentOperator", status: Status::Equivalent, rust: "`crate::depletion::integrators::OneGroupOperator` (one material, one group)" },
     Entry { module: "openmc.deplete", name: "get_microxs_and_flux", status: Status::Aliased, rust: "crate::depletion::microxs_transport::get_microxs_and_flux" },
     Entry { module: "openmc.deplete", name: "Chain", status: Status::Aliased, rust: "crate::depletion::chain::DepletionChain" },
     Entry { module: "openmc.deplete", name: "DecayTuple", status: Status::Missing, rust: "" },
@@ -623,7 +623,7 @@ pub const COVERAGE: &[Entry] = &[
     Entry { module: "openmc.deplete", name: "ReactionRates", status: Status::Aliased, rust: "crate::depletion::ReactionRates" },
     Entry { module: "openmc.deplete", name: "Results", status: Status::Missing, rust: "" },
     Entry { module: "openmc.deplete", name: "StepResult", status: Status::Missing, rust: "" },
-    Entry { module: "openmc.deplete", name: "cram.IPFCramSolver", status: Status::Missing, rust: "" },
+    Entry { module: "openmc.deplete", name: "cram.IPFCramSolver", status: Status::Equivalent, rust: "`petir::depletion::cram` (IPF CRAM)" },
     Entry { module: "openmc.deplete", name: "cram.CRAM16", status: Status::Aliased, rust: "crate::depletion::cram::cram16" },
     Entry { module: "openmc.deplete", name: "cram.CRAM48", status: Status::Aliased, rust: "crate::depletion::cram::cram48" },
     Entry { module: "openmc.deplete", name: "pool.deplete", status: Status::Missing, rust: "" },
