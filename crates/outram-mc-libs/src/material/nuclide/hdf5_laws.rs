@@ -42,6 +42,7 @@
 use crate::nostd_prelude::*;
 use super::hdf5_read::{elastic_angular, tab1};
 use super::{
+    correlated_fission,
     ace_lnw_fission_mixture, is_other_neutron_mt, partial_fission_chi, take_fission_law,
     AceLawContext, ContinuumLaws, DelayedData, OtherLaw, OtherYield,
 };
@@ -83,6 +84,8 @@ pub(super) struct SecondaryLaws {
     pub other_raw: Vec<(i32, f64, OtherYield, OtherLaw)>,
     /// Explicit `angle` group on the prompt fission product (MT=18 or MT=19), if present.
     pub prompt_fission_angle: Option<ElasticAngular>,
+    /// MT=18's law when correlated in angle and energy (gh:#2197).
+    pub prompt_fission_correlated: Option<ContinuumBranch>,
     /// Whether any fission reaction was seen.
     pub fissile: bool,
 }
@@ -502,6 +505,7 @@ pub(super) fn secondary_laws(
     let mut other_raw: Vec<(i32, f64, OtherYield, OtherLaw)> = Vec::new();
     let mut fissile = false;
     let mut prompt_fission_angle: Option<ElasticAngular> = None;
+    let mut prompt_fission_correlated: Option<ContinuumBranch> = None;
 
     if let Some(rx) = read.reactions.get(&2) {
         let prods = prompt_neutron(rx);
@@ -587,6 +591,9 @@ pub(super) fn secondary_laws(
                     }
                 }
                 let (chi_tab, ang) = to_chi_and_angular(rows, law, incident_interp);
+                if mt == 18 && matches!(law, 44 | 61) {
+                    prompt_fission_correlated = Some(correlated_fission(&chi_tab, &ang));
+                }
                 if is_fission {
                     take_fission_law(
                         &mut chi,
@@ -711,6 +718,7 @@ pub(super) fn secondary_laws(
         other_raw,
         fissile,
         prompt_fission_angle,
+        prompt_fission_correlated,
     })
 }
 

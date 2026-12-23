@@ -453,6 +453,12 @@ pub struct Nuclide {
     /// OpenMC's `UncorrelatedAngleEnergy::sample` calls `angle_.sample()` when
     /// present, consuming an extra energy-bin `prn()` even when isotropic.
     prompt_fission_angle: Option<ElasticAngular>,
+    /// MT=18's prompt law when it is **correlated** in angle and energy (ACE
+    /// LAW=44/61): Th-232, Pa-231 and Pa-233 in ENDF/B-VIII.0. The outgoing
+    /// energy and cosine come from this one law, energy first, as OpenMC's
+    /// `CorrelatedAngleEnergy::sample` does (gh:#2197). ~~The spectrum was
+    /// kept and the cosine drawn isotropically first.~~
+    prompt_fission_correlated: Option<ContinuumBranch>,
     /// Delayed-neutron data from ENDF **MF=1/455** and **MF=5/455** — the
     /// precursor decay constants λ_k, the delayed yield ν̄_d(E) and each
     /// group's share p_k(E). GitHub #262.
@@ -728,6 +734,7 @@ impl Nuclide {
             delayed: None,
             prompt_only: false,
             prompt_fission_angle: None,
+            prompt_fission_correlated: None,
             speed: SpeedTier::default(),
             multipole: None,
         })
@@ -2158,6 +2165,7 @@ impl Nuclide {
         let n_rx = n_neutron_reactions(table);
         let mut inelastic_angular: Vec<(u32, ElasticAngular)> = Vec::new();
         let mut chi = FissionSpectrum::default();
+        let mut prompt_fission_correlated = None;
         let mut mt91 = None;
         let mut mt16 = None;
         let mut mt17 = None;
@@ -2256,6 +2264,10 @@ impl Nuclide {
                         }
                     }
                     let (chi_tab, angular) = to_chi_and_angular(rows, law, incident_interp);
+                    if rx.mt == 18 && matches!(law, 44 | 61) {
+                        prompt_fission_correlated =
+                            Some(correlated_fission(&chi_tab, &angular));
+                    }
                     if is_fission {
                         // ~~The first fission law encountered defines chi. With
                         // partial fission the partials share a spectrum in every
@@ -2564,6 +2576,7 @@ impl Nuclide {
             elastic_0k: elastic_0k_from_ace(&ace),
             prompt_only: false,
             prompt_fission_angle,
+            prompt_fission_correlated,
             // **Delayed neutrons ARE decoded now (GitHub #307 item 1).** The
             // DNU/BDD blocks were not read, so this was `None` and the ACE route
             // could not do kinetics at all while the ENDF route could -- the
@@ -3107,6 +3120,7 @@ impl Nuclide {
             delayed: DelayedData::from_tape(tape, mat)?,
             prompt_only: false,
             prompt_fission_angle: None,
+            prompt_fission_correlated: None,
             speed: SpeedTier::default(),
             multipole: None,
         };
@@ -4496,7 +4510,22 @@ impl Nuclide {
             },
         };
         let e_top = self.pointwise_energy_max_ev().unwrap_or(f64::INFINITY).min(e_cap);
+        // A correlated prompt law gives the energy and its cosine together.
+        let correlated = self.prompt_fission_correlated.as_ref().filter(|_| group.is_none());
         for _ in 0..MAX_SAMPLE {
+            if let Some(law) = correlated {
+                let (e, mu) = crate::physics::scatter::sample_continuum_branch(
+                    law,
+                    e_chi,
+                    crate::physics::scatter::ContinuumAngularMode::Evaluated,
+                    seed,
+                );
+                if e < e_top {
+                    let dir = crate::physics::scatter::rotate_angle_openmc(u, mu, None, seed);
+                    return (group, e, dir);
+                }
+                continue;
+            }
             let mu = match self.prompt_fission_angle.as_ref().filter(|_| group.is_none()) {
                 Some(ang) => sample_mf4_mu_cm(ang, e_chi, seed)
                     .unwrap_or_else(|| -1.0 + 2.0 * prn(seed)),
@@ -5342,6 +5371,17 @@ fn sample_chi(chi: &FissionSpectrum, e_in: f64, seed: &mut u64) -> f64 {
             }
             sample_chi(&parts.last().unwrap().1, e_in, seed)
         }
+    }
+}
+
+/// The prompt-fission branch of a correlated (LAW=44/61) MT=18 law.
+pub(crate) fn correlated_fission(spectrum: &ChiTabular, angular: &ContinuumAngular) -> ContinuumBranch {
+    ContinuumBranch {
+        spectrum: spectrum.clone(),
+        yield_pairs: Vec::new(),
+        yield_interp: Vec::new(),
+        applicability: None,
+        angular: angular.clone(),
     }
 }
 
@@ -7456,6 +7496,48 @@ mod uncorrelated_mixture_tests {
             assert_eq!(mu.to_bits(), (2.0 * prn(&mut expect) - 1.0).to_bits());
             let scale = if low { 1.0e5 } else { 1.0e6 };
             assert!(e_out >= scale && e_out <= 2.0 * scale);
+        }
+    }
+}
+
+#[cfg(test)]
+mod correlated_fission_tests {
+    use super::*;
+
+    /// gh:#2197: a correlated prompt-fission law gives the energy and the
+    /// cosine from one draw sequence, energy first, as OpenMC's
+    /// `CorrelatedAngleEnergy::sample` does.
+    #[test]
+    fn a_correlated_prompt_law_is_sampled_energy_first() {
+        let mut nuc = match Nuclide::from_core("U235") {
+            Ok(n) => n,
+            Err(e) => panic!("U235 is core data: {e:?}"),
+        };
+        let table = ChiEout {
+            e_out: vec![1.0e6, 3.0e6],
+            pdf: vec![5.0e-7, 5.0e-7],
+            cdf: vec![0.0, 1.0],
+            linlin: false,
+            n_discrete: 0,
+        };
+        let spectrum = ChiTabular { incident: vec![0.0, 2.0e7], tables: vec![table.clone(), table], incident_interp: Vec::new() };
+        let law = correlated_fission(&spectrum, &ContinuumAngular::EvaluatedIsotropic);
+        nuc.prompt_fission_correlated = Some(law.clone());
+        nuc.delayed_spectra_ablated = true;
+        let u = crate::geometry::position::Direction::new(0.0, 0.6, 0.8);
+        for start in 1..20u64 {
+            let (mut seed, mut expect) = (start, start);
+            let (_, e, dir) = nuc.sample_fission_neutron_openmc_partial(2.0e6, 2.0e7, u, None, &mut seed);
+            let _delayed_test = prn(&mut expect);
+            let (want_e, mu) = crate::physics::scatter::sample_continuum_branch(
+                &law,
+                2.0e6,
+                crate::physics::scatter::ContinuumAngularMode::Evaluated,
+                &mut expect,
+            );
+            let want_dir = crate::physics::scatter::rotate_angle_openmc(u, mu, None, &mut expect);
+            assert_eq!(e.to_bits(), want_e.to_bits());
+            assert_eq!((dir.u.to_bits(), seed), (want_dir.u.to_bits(), expect));
         }
     }
 }
