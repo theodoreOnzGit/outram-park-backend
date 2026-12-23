@@ -721,22 +721,10 @@ pub fn assemble_explicit_triso_from_centres_with(
                 seed.wrapping_add(k as u64),
             )
             .unwrap_or_else(|e| panic!("random TRISO packing {k}: {e}"));
-            let out = outram_mc_libs::pebble_beds::triso_lattice::create_triso_lattice(
-                &centres,
-                r_part,
-                TRISO_PARTICLE_UNIVERSE,
-                Position::new(-r_fz, -r_fz, -r_fz),
-                [pitch; 3],
-                [TILES; 3],
-                mat::GRAPHITE,
-                None,
-                outram_mc_libs::pebble_beds::triso_lattice::TrisoLatticeBase {
+            let out = outram_mc_libs::pebble_beds::triso_lattice::create_triso_lattice(&outram_mc_libs::pebble_beds::triso_lattice::Trisos { centres: centres.to_vec(), radius: r_part, universe: TRISO_PARTICLE_UNIVERSE }, &outram_mc_libs::pebble_beds::triso_lattice::TrisoGrid { lower_left: Position::new(-r_fz, -r_fz, -r_fz), pitch: [pitch; 3], shape: [TILES; 3] }, mat::GRAPHITE, None, outram_mc_libs::pebble_beds::triso_lattice::TrisoLatticeBase {
                     surface: surfaces.len(),
                     cell: cells.len(),
-                    universe: universes.len(),
-                },
-                RANDOM_TRISO_LATTICE_ID + k as i32,
-            );
+                    universe: universes.len(), lattice_id: RANDOM_TRISO_LATTICE_ID + k as i32 });
             surfaces.extend(out.surfaces);
             cells.extend(out.cells);
             universes.extend(out.universes);

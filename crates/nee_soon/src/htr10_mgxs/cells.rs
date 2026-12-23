@@ -293,22 +293,10 @@ impl Htr10Cell {
             Lattice::Rect(l) => l.id,
             Lattice::Hex(l) => l.id,
         };
-        let out = outram_mc_libs::pebble_beds::triso_lattice::create_triso_lattice(
-            centres,
-            r_part,
-            TRISO_PARTICLE_UNIVERSE,
-            Position::new(-r_fz, -r_fz, -r_fz),
-            [pitch; 3],
-            [TILES; 3],
-            mat::GRAPHITE,
-            None,
-            outram_mc_libs::pebble_beds::triso_lattice::TrisoLatticeBase {
+        let out = outram_mc_libs::pebble_beds::triso_lattice::create_triso_lattice(&outram_mc_libs::pebble_beds::triso_lattice::Trisos { centres: centres.to_vec(), radius: r_part, universe: TRISO_PARTICLE_UNIVERSE }, &outram_mc_libs::pebble_beds::triso_lattice::TrisoGrid { lower_left: Position::new(-r_fz, -r_fz, -r_fz), pitch: [pitch; 3], shape: [TILES; 3] }, mat::GRAPHITE, None, outram_mc_libs::pebble_beds::triso_lattice::TrisoLatticeBase {
                 surface: g.surfaces.len(),
                 cell: g.cells.len(),
-                universe: g.universes.len(),
-            },
-            lattice_id,
-        );
+                universe: g.universes.len(), lattice_id: lattice_id });
         assert_eq!(out.partly_outside, 0, "a TRISO particle leaves the fuel-zone lattice");
         g.surfaces.extend(out.surfaces);
         g.cells.extend(out.cells);

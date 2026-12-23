@@ -31,6 +31,7 @@
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
+use crate::physics::delta_tracking::Majorant;
 use crate::geometry::geometry::Geometry;
 use crate::geometry::position::{Direction, Position};
 use crate::material::material::Material;
@@ -338,8 +339,11 @@ pub(crate) fn run_fixed_source(
     source: &FixedSource,
     settings: &FixedSourceSettings,
     tally: Option<&mut Tally>,
+    majorants: &[Majorant],
 ) -> FixedSourceResult {
-    run_fixed_source_traced(geom, materials, nuclides, source, settings, tally, None, None, None)
+    run_fixed_source_traced(
+        geom, materials, nuclides, source, settings, tally, None, None, None, majorants,
+    )
 }
 
 /// `run_fixed_source` with **particle track capture** — GitHub #271.
@@ -365,6 +369,9 @@ pub(crate) fn run_fixed_source_traced(
     // the tables are built PER TARGET CELL, and only the caller knows which
     // cell its tally is about.
     distribcell: Option<&crate::geometry::distribcell::DistribcellOffsets>,
+    // Majorants indexed by the cells' `TrackingMethod::Delta`; empty for a
+    // surface-tracked geometry. `Model` supplies them from `settings.tracking`.
+    majorants: &[Majorant],
 ) -> FixedSourceResult {
     // Cell temperatures are the default (GitHub #313): see `run_keff_csg_par_progress`.
     let bound = crate::material::cell_temperature::with_cell_temperatures(geom, materials);
@@ -429,8 +436,7 @@ pub(crate) fn run_fixed_source_traced(
                     geom,
                     materials,
                     nuclides,
-                    // No delta-tracked regions in the fixed-source path (yet).
-                    &[],
+                    majorants,
                     1.0,
                     &mut next,
                     &mut hseed,
@@ -443,7 +449,6 @@ pub(crate) fn run_fixed_source_traced(
                     &mut [],
                     None,
                     &settings.variance_reduction,
-                    // No delta regions here (`&[]` above); the default.
                     crate::physics::transport_csg::DeltaTallyEstimator::default(),
                     tracks.as_deref_mut(),
                     surface_source.as_deref_mut(),

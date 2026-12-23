@@ -949,18 +949,7 @@ fn fhr_geometry(centres: &[Position]) -> Geometry {
         Cell::material(10, both(h(7, outside), h(8, inside)), 4, t),
     ];
     let pitch = (1.9 - -1.9) / 4.0;
-    let lattice = create_triso_lattice(
-        centres,
-        425.0e-4,
-        3,
-        Position::new(-1.9, -1.9, -1.9),
-        [pitch; 3],
-        [4, 4, 4],
-        5,
-        t,
-        TrisoLatticeBase { surface: surfaces.len(), cell: cells.len(), universe: 4 },
-        1,
-    );
+    let lattice = create_triso_lattice(&outram_mc_libs::pebble_beds::triso_lattice::Trisos { centres: centres.to_vec(), radius: 425.0e-4, universe: 3 }, &outram_mc_libs::pebble_beds::triso_lattice::TrisoGrid { lower_left: Position::new(-1.9, -1.9, -1.9), pitch: [pitch; 3], shape: [4, 4, 4] }, 5, t, TrisoLatticeBase { surface: surfaces.len(), cell: cells.len(), universe: 4, lattice_id: 1 });
     assert_eq!(lattice.partly_outside, 0);
     let mut universes = vec![
         Universe::new(0, vec![0]),

@@ -543,22 +543,10 @@ fn hand_random() -> (Geometry, usize) {
     let v_p = 4.0 / 3.0 * std::f64::consts::PI * R_P.r_powi(3);
     let p = (v_p / PF).r_cbrt();
     let axes = [0.5; 3].map(|o| covering_axis(R_ZONE, p, o));
-    let t = create_triso_lattice(
-        &centres,
-        R_P,
-        0,
-        Position::new(axes[0].1 + 0.0, axes[1].1 + 0.0, axes[2].1 + 0.0),
-        [p; 3],
-        axes.map(|a| a.0),
-        HAND_MATS.matrix,
-        T,
-        TrisoLatticeBase {
+    let t = create_triso_lattice(&outram_mc_libs::pebble_beds::triso_lattice::Trisos { centres: centres.to_vec(), radius: R_P, universe: 0 }, &outram_mc_libs::pebble_beds::triso_lattice::TrisoGrid { lower_left: Position::new(axes[0].1 + 0.0, axes[1].1 + 0.0, axes[2].1 + 0.0), pitch: [p; 3], shape: axes.map(|a| a.0) }, HAND_MATS.matrix, T, TrisoLatticeBase {
             surface: 5,
             cell: 6,
-            universe: 1,
-        },
-        1,
-    );
+            universe: 1, lattice_id: 1 });
     assert_eq!(t.partly_outside, 0);
     let mut surfaces = triso.surfaces.clone();
     surfaces.extend(t.surfaces);

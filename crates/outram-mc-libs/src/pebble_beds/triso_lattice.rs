@@ -48,6 +48,27 @@ use crate::geometry::position::Position;
 use crate::geometry::surface::{BoundaryType, SurfaceKind};
 use crate::geometry::universe::Universe;
 
+/// The particles to place: one shape, many centres. OpenMC's `trisos`.
+#[derive(Debug, Clone)]
+pub struct Trisos {
+    /// Particle centres, in the frame the lattice is placed in.
+    pub centres: Vec<Position>,
+    /// Radius of the region each copy fills (the particle's outermost sphere).
+    pub radius: f64,
+    /// Universe of one particle centred at its origin (its layers, and a
+    /// matrix cell outside them so a point on the outer surface is never lost,
+    /// as `build_triso_particle`'s matrix cell does).
+    pub universe: usize,
+}
+
+/// The rectangular grid the particles are binned into.
+#[derive(Debug, Clone, Copy)]
+pub struct TrisoGrid {
+    pub lower_left: Position,
+    pub pitch: [f64; 3],
+    pub shape: [usize; 3],
+}
+
 /// Where the output starts in the caller's arrays, so it can be appended
 /// as is: every surface, cell and universe index in the output is absolute.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -58,6 +79,8 @@ pub struct TrisoLatticeBase {
     pub cell: usize,
     /// Index of the first universe the output adds.
     pub universe: usize,
+    /// The new lattice's id.
+    pub lattice_id: i32,
 }
 
 /// What [`create_triso_lattice`] builds, to append to a geometry.
@@ -86,30 +109,20 @@ pub struct TrisoLattice {
 
 /// **OpenMC's `create_triso_lattice`** (see the module docs).
 ///
-/// - `centres`: the particle centres, in the frame the lattice is placed in.
-/// - `particle_radius`: the radius of the region each copy fills (the
-///   particle's outermost sphere).
-/// - `particle_universe`: the universe of one particle centred at its origin
-///   (its layers, and a matrix cell outside them so a point on the outer
-///   surface is never lost, as `build_triso_particle`'s matrix cell does).
-/// - `lower_left`, `pitch`, `shape`: the lattice.
+/// - `trisos`: what to place; `grid`: the lattice to bin it into.
 /// - `background`: the matrix material index; `temperature` \[K\] for the
 ///   cells (`None` = the material's own, GitHub #313).
-/// - `base`, `lattice_id`: where the output starts (see
-///   [`TrisoLatticeBase`]).
-#[allow(clippy::too_many_arguments)]
+/// - `base`: where the output starts (see [`TrisoLatticeBase`]).
 pub fn create_triso_lattice(
-    centres: &[Position],
-    particle_radius: f64,
-    particle_universe: usize,
-    lower_left: Position,
-    pitch: [f64; 3],
-    shape: [usize; 3],
+    trisos: &Trisos,
+    grid: &TrisoGrid,
     background: usize,
     temperature: impl Into<Option<f64>>,
     base: TrisoLatticeBase,
-    lattice_id: i32,
 ) -> TrisoLattice {
+    let (centres, particle_radius, particle_universe) =
+        (trisos.centres.as_slice(), trisos.radius, trisos.universe);
+    let (lower_left, pitch, shape, lattice_id) = (grid.lower_left, grid.pitch, grid.shape, base.lattice_id);
     // `None`: the background cells take their material's temperature (GitHub #313).
     let temperature: Option<f64> = temperature.into();
     let n_tiles = shape[0] * shape[1] * shape[2];
@@ -258,22 +271,10 @@ mod tests {
             Position::new(0.0, 0.25, 0.25),
             Position::new(0.75, 0.75, 0.25),
         ];
-        let t = create_triso_lattice(
-            &centres,
-            r,
-            0,
-            Position::new(-0.5, 0.0, 0.0),
-            [0.5; 3],
-            [3, 2, 1],
-            0,
-            300.0,
-            TrisoLatticeBase {
+        let t = create_triso_lattice(&crate::pebble_beds::triso_lattice::Trisos { centres: centres.to_vec(), radius: r, universe: 0 }, &crate::pebble_beds::triso_lattice::TrisoGrid { lower_left: Position::new(-0.5, 0.0, 0.0), pitch: [0.5; 3], shape: [3, 2, 1] }, 0, 300.0, TrisoLatticeBase {
                 surface: 1,
                 cell: 2,
-                universe: 1,
-            },
-            1,
-        );
+                universe: 1, lattice_id: 1 });
         assert_eq!(t.partly_outside, 0);
         // Particle 0 sits on the face x = 0 between tiles (0,0) and (1,0):
         // two copies. Particle 1 is inside tile (2,1).

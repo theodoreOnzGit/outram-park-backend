@@ -9,12 +9,23 @@
 //! batches, one seed each. Pass: (b) and (c) each within 4 combined standard
 //! errors of (a). Delta tracking is unbiased, so a larger gap is a defect.
 //!
+//! `fixed_source_and_multigroup_follow_the_setting` runs the same two modes on
+//! a fixed source (flux tally) and on a one-group multigroup sphere.
+//!
 //! **Results** (2026-12-23, release, one seed): surface 0.12775 +/- 0.00048,
 //! hybrid 0.12918 +/- 0.00112 (+1.2 combined standard errors), delta
 //! 0.12661 +/- 0.00137 (-0.8). Both inside the gate. One seed at modest
 //! statistics: it shows no gross bias, not agreement to tens of pcm.
+//! Same date: fixed-source flux 15.978 (surface) and 16.021 (delta), +0.3 %
+//! against a 5 % gate (no batch error is taken); multigroup k 1.8792 +/- 0.0030
+//! and 1.8750 +/- 0.0031, -1.0 combined standard errors.
 
+use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::material::nuclide::Nuclide;
+use outram_mc_libs::physics::fixed_source::{FixedSource, FixedSourceSettings};
+use outram_mc_libs::physics::physics_mg::{Mgxs, MgxsLibrary, MgSettings};
+use outram_mc_libs::physics::transport_csg::SourceBox;
+use outram_mc_libs::tally::tally::{ScoreType, Tally};
 use outram_mc_libs::outrammc::{
     cm, BoundaryType, Cell, Geometry, Material, Model, RectLattice, Settings, Sphere, TrackingMode,
     Universe,
@@ -63,4 +74,48 @@ fn hybrid_and_delta_agree_with_surface_tracking() {
         assert!(sigma > 0.0 && (other.0 - surface.0).abs() < 4.0 * sigma, "{name}: {other:?} against {surface:?}");
     }
     assert_ne!(surface.0, hybrid.0, "the DH universe changed how it was tracked");
+}
+
+#[test]
+fn fixed_source_and_multigroup_follow_the_setting() {
+    let flux = |tracking| {
+        let model = model(false, tracking);
+        let nuclides = match model.load(Nuclide::from_core) {
+            Ok(n) => n,
+            Err(e) => panic!("embedded data: {e:?}"),
+        };
+        let mut tally = Tally::new(1, "flux", vec![], vec![ScoreType::Flux]);
+        let source = FixedSource::Point { r: Position::ZERO, energy_ev: 2.0e6 };
+        let settings = FixedSourceSettings { n_particles: 4000, n_batches: 10, ..Default::default() };
+        model.run_fixed_source(&nuclides, &source, &settings, Some(&mut tally));
+        tally.bins[0].sum / 10.0
+    };
+    let (surface, delta) = (flux(TrackingMode::Hybrid), flux(TrackingMode::Delta));
+    println!("fixed source flux: surface {surface}, delta {delta}");
+    assert_ne!(surface, delta, "the setting reached the fixed-source run");
+    assert!((delta / surface - 1.0).abs() < 0.05, "{delta} against {surface}");
+
+    let one_group = Mgxs::new(
+        "g",
+        vec![1.0],
+        vec![0.5],
+        vec![0.4],
+        vec![1.0],
+        vec![1.0],
+        vec![0.5],
+    );
+    let lib = MgxsLibrary::new(vec![one_group.clone(), one_group]);
+    let mg = |tracking| {
+        let model = model(false, tracking);
+        let h = 3.0;
+        let source = SourceBox { lower: Position::new(-h, -h, -h), upper: Position::new(h, h, h) };
+        let settings = MgSettings { n_particles: 4000, n_inactive: 10, n_active: 30, seed: 1 };
+        let r = model.run_mg(&lib, source, &settings);
+        (r.k_mean, r.k_std)
+    };
+    let (surface, delta) = (mg(TrackingMode::Hybrid), mg(TrackingMode::Delta));
+    println!("multigroup k: surface {surface:?}, delta {delta:?}");
+    assert_ne!(surface.0, delta.0, "the setting reached the multigroup run");
+    let sigma = (surface.1 * surface.1 + delta.1 * delta.1).sqrt();
+    assert!((delta.0 - surface.0).abs() < 4.0 * sigma, "{delta:?} against {surface:?}");
 }

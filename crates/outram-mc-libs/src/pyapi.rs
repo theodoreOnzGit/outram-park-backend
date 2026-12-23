@@ -802,9 +802,11 @@ pub enum TrackingMode {
     #[default]
     Hybrid,
     /// Delta (Woodcock) tracking in the whole geometry, against one majorant
-    /// over every material. The root universe's cell surfaces are still
-    /// tracked, so boundary conditions apply. Every per-region declaration is
-    /// ignored.
+    /// over every material; every per-region declaration is ignored.
+    ///
+    /// **Correct, not fast:** the history loop still hands the particle back at
+    /// the nearest surface of any level (`physics::delta_tracking::handoff`),
+    /// so no surface is skipped yet.
     Delta,
 }
 
@@ -821,8 +823,6 @@ pub struct Settings {
     pub compute: ComputeType,
     /// Initial fission source, uniform in this box.
     pub source: SourceBox,
-    /// Read by the k-eigenvalue runs only: fixed-source and multigroup runs are
-    /// surface tracked.
     pub tracking: TrackingMode,
     /// Every other knob (variance reduction, k trigger, ...). The fields above
     /// override it.
@@ -921,7 +921,11 @@ impl Model {
         settings: &FixedSourceSettings,
         tally: Option<&mut Tally>,
     ) -> FixedSourceResult {
-        run_fixed_source(&self.geometry, &self.materials, nuclides, source, settings, tally)
+        let (geometry, majorants) = self.tracked(nuclides);
+        run_fixed_source(
+            geometry.as_ref().unwrap_or(&self.geometry), &self.materials, nuclides, source, settings, tally,
+            majorants.as_deref().unwrap_or(&self.majorants),
+        )
     }
 
     /// [`Model::run_fixed_source`] with track capture (GitHub #271), a surface
@@ -938,16 +942,27 @@ impl Model {
         surface_source: Option<&mut SurfaceSource>,
         offsets: Option<&DistribcellOffsets>,
     ) -> FixedSourceResult {
+        let (geometry, majorants) = self.tracked(nuclides);
         run_fixed_source_traced(
-            &self.geometry, &self.materials, nuclides, source, settings, tally, tracks,
-            surface_source, offsets,
+            geometry.as_ref().unwrap_or(&self.geometry), &self.materials, nuclides, source, settings, tally,
+            tracks, surface_source, offsets, majorants.as_deref().unwrap_or(&self.majorants),
         )
     }
 
     /// Multigroup k-eigenvalue run (`settings.energy_mode = "multi-group"`):
     /// cell fills index `lib`, and the source starts in `source_box`.
     pub fn run_mg(&self, lib: &MgxsLibrary, source_box: SourceBox, settings: &MgSettings) -> KeffResult {
-        run_keff_mg(&self.geometry, lib, source_box, settings)
+        let (geometry, regions) = self.delta_regions(lib.materials.len());
+        let majorants: Vec<Vec<f64>> = regions
+            .iter()
+            .map(|pairs| {
+                let groups = pairs.first().map_or(0, |&(m, _)| lib.material(m).n_groups);
+                (0..groups)
+                    .map(|g| pairs.iter().map(|&(m, _)| lib.material(m).total[g]).fold(0.0, f64::max))
+                    .collect()
+            })
+            .collect();
+        run_keff_mg(geometry.as_ref().unwrap_or(&self.geometry), lib, source_box, settings, &majorants)
     }
 
     /// A model of a `geometry` written with this module's types.
@@ -1070,30 +1085,13 @@ impl Model {
         check_fission_bank_survived(&self.settings.keff_settings(), result)
     }
 
-    /// The geometry and majorants `settings.tracking` runs on `nuclides`;
-    /// `None` for "the model's own".
-    fn tracked(&self, nuclides: &[Nuclide]) -> (Option<CsgGeometry>, Option<Vec<Majorant>>) {
-        let bound = |pairs: &[(usize, Option<f64>)]| {
-            let materials: Vec<CsgMaterial> = pairs
-                .iter()
-                .map(|&(m, temperature)| {
-                    let mut material = self.materials[m].clone();
-                    if let Some(t) = temperature {
-                        material.temperature_kelvin = t;
-                    }
-                    material
-                })
-                .collect();
-            Majorant::bounding(&materials, nuclides, 1.0e-4, 2.0e7, 4096, 32, 0.3)
-        };
+    /// The geometry `settings.tracking` runs (`None` for the model's own) and,
+    /// per delta region it declares, the `(material, temperature)` pairs that
+    /// region's majorant must bound.
+    #[allow(clippy::type_complexity)]
+    fn delta_regions(&self, n_materials: usize) -> (Option<CsgGeometry>, Vec<Vec<(usize, Option<f64>)>>) {
         match self.settings.tracking {
-            TrackingMode::Hybrid => {
-                if self.dh_regions.is_empty() {
-                    (None, None)
-                } else {
-                    (None, Some(self.dh_regions.iter().map(|r| bound(r)).collect()))
-                }
-            }
+            TrackingMode::Hybrid => (None, self.dh_regions.clone()),
             TrackingMode::Delta => {
                 let mut geometry = self.geometry.clone();
                 for cell in &mut geometry.cells {
@@ -1102,16 +1100,41 @@ impl Model {
                 for &c in &geometry.universes[geometry.root_universe].cell_indices {
                     geometry.cells[c].tracking = Some(TrackingMethod::Delta { majorant: 0 });
                 }
-                let mut pairs: Vec<(usize, Option<f64>)> =
-                    (0..self.materials.len()).map(|m| (m, None)).collect();
+                let mut pairs: Vec<(usize, Option<f64>)> = (0..n_materials).map(|m| (m, None)).collect();
                 for cell in &self.geometry.cells {
                     if let (CellFill::Material(m), Some(t)) = (&cell.fill, cell.temperature) {
                         pairs.push((*m, Some(t)));
                     }
                 }
-                (Some(geometry), Some(vec![bound(&pairs)]))
+                (Some(geometry), vec![pairs])
             }
         }
+    }
+
+    /// The geometry and majorants of a continuous-energy run on `nuclides`;
+    /// `None` for "the model's own".
+    fn tracked(&self, nuclides: &[Nuclide]) -> (Option<CsgGeometry>, Option<Vec<Majorant>>) {
+        let (geometry, regions) = self.delta_regions(self.materials.len());
+        if regions.is_empty() {
+            return (geometry, None);
+        }
+        let majorants = regions
+            .iter()
+            .map(|pairs| {
+                let materials: Vec<CsgMaterial> = pairs
+                    .iter()
+                    .map(|&(m, temperature)| {
+                        let mut material = self.materials[m].clone();
+                        if let Some(t) = temperature {
+                            material.temperature_kelvin = t;
+                        }
+                        material
+                    })
+                    .collect();
+                Majorant::bounding(&materials, nuclides, 1.0e-4, 2.0e7, 4096, 32, 0.3)
+            })
+            .collect();
+        (geometry, Some(majorants))
     }
 
     fn drive<G: FnMut(GenerationProgress) + Send>(

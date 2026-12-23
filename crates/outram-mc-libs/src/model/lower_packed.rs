@@ -521,20 +521,9 @@ impl Lowering {
         let base = TrisoLatticeBase {
             surface: self.surfaces.len(),
             cell: self.cells.len(),
-            universe: self.universes.len(),
+            universe: self.universes.len(), lattice_id: self.lattices.len() as i32 + 1
         };
-        let built = create_triso_lattice(
-            &centres,
-            r,
-            particle_universe,
-            Position::new(lower[0], lower[1], lower[2]),
-            pitch,
-            n,
-            m,
-            t,
-            base,
-            self.lattices.len() as i32 + 1,
-        );
+        let built = create_triso_lattice(&crate::pebble_beds::triso_lattice::Trisos { centres: centres.to_vec(), radius: r, universe: particle_universe }, &crate::pebble_beds::triso_lattice::TrisoGrid { lower_left: Position::new(lower[0], lower[1], lower[2]), pitch: pitch, shape: n }, m, t, crate::pebble_beds::triso_lattice::TrisoLatticeBase { lattice_id: self.lattices.len() as i32 + 1, ..base });
         if built.partly_outside > 0 {
             return Err(ModelError::BadValue(format!(
                 "{} particles reach outside the tracking lattice; this is a defect (the grid \

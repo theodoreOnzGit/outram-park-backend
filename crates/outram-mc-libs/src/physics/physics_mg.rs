@@ -92,6 +92,7 @@
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
+use crate::geometry::cell::TrackingMethod;
 use crate::geometry::cell::SurfaceToken;
 use crate::geometry::geometry::{Crossing, Geometry};
 use crate::geometry::position::{stream, Direction, Position};
@@ -660,6 +661,9 @@ pub(crate) fn run_keff_mg(
     lib: &MgxsLibrary,
     source_box: SourceBox,
     settings: &MgSettings,
+    // Per delta region, the majorant \[cm⁻¹\] in each group; empty for a
+    // surface-tracked geometry.
+    majorants: &[Vec<f64>],
 ) -> KeffResult {
     let mut seed = settings.seed;
 
@@ -701,7 +705,7 @@ pub(crate) fn run_keff_mg(
         let mut production = 0.0_f64;
 
         for site in &source {
-            production += transport_history(*site, geom, lib, k_running, &mut next_bank, &mut seed);
+            production += transport_history(*site, geom, lib, majorants, k_running, &mut next_bank, &mut seed);
         }
 
         let k_gen = production / settings.n_particles as f64;
@@ -758,6 +762,7 @@ fn transport_history(
     site: Site,
     geom: &Geometry,
     lib: &MgxsLibrary,
+    majorants: &[Vec<f64>],
     k_running: f64,
     next_bank: &mut Vec<Site>,
     seed: &mut u64,
@@ -787,23 +792,58 @@ fn transport_history(
             break 'history; // lost/leaked
         };
 
-        let sigma_t = match path.material {
-            Some(m) => lib.material(m).total[g],
-            None => 0.0, // void: stream freely to the next boundary
-        };
-
         let d_bound = geom.distance_to_boundary(&path);
-        let d_col = if sigma_t > 0.0 {
-            -prn(seed).max(f64::MIN_POSITIVE).r_ln() / sigma_t
-        } else {
-            f64::INFINITY
+        // A delta region without a majorant is surface tracked, which is
+        // unbiased too.
+        let majorant = match path.tracking {
+            TrackingMethod::Delta { majorant } => majorants.get(majorant).map(|m| m[g]),
+            TrackingMethod::Surface => None,
+        };
+        // Distance to the next real collision, its material and its Σ_t.
+        let (d_col, col_material, sigma_t) = match majorant {
+            Some(maj) => {
+                // Woodcock flight, handed back at the nearest surface as
+                // `delta_tracking::handoff` does (memoryless, so unbiased).
+                let mut s = 0.0_f64;
+                loop {
+                    if !(maj > 0.0) {
+                        break (f64::INFINITY, path.material, 0.0);
+                    }
+                    s += -prn(seed).max(f64::MIN_POSITIVE).r_ln() / maj;
+                    if s >= d_bound.distance {
+                        break (f64::INFINITY, path.material, 0.0);
+                    }
+                    let Some(site) = geom.locate(stream(r, u, s), u, SurfaceToken::NONE) else {
+                        break 'history; // lost
+                    };
+                    let Some(m) = site.material else {
+                        continue; // void: always virtual
+                    };
+                    let total = lib.material(m).total[g];
+                    if prn(seed) * maj < total {
+                        break (s, Some(m), total);
+                    }
+                }
+            }
+            None => {
+                let sigma_t = match path.material {
+                    Some(m) => lib.material(m).total[g],
+                    None => 0.0, // void: stream freely to the next boundary
+                };
+                let d_col = if sigma_t > 0.0 {
+                    -prn(seed).max(f64::MIN_POSITIVE).r_ln() / sigma_t
+                } else {
+                    f64::INFINITY
+                };
+                (d_col, path.material, sigma_t)
+            }
         };
 
         if d_col < d_bound.distance {
             // ── Collision ──────────────────────────────────────────────────
             r = stream(r, u, d_col);
             on_surface = SurfaceToken::NONE;
-            let m = path.material.expect("collision requires a material");
+            let m = col_material.expect("collision requires a material");
             let mat = lib.material(m);
 
             // Reaction partition on the group total: fission | capture | scatter.

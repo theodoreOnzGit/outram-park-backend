@@ -1502,8 +1502,10 @@ use it inside the crate too. Use these in new code:
   thread backend is `settings.compute`.
 - **Tracking:** `settings.tracking` is `TrackingMode::Hybrid` (default: surface
   tracking, with delta tracking inside `Universe::dh` regions) or `Delta` (the
-  whole geometry). Maintainer, 2026-12-23: no separate surface option. It is
-  read by eigenvalue runs only. `set_dh_tracking` takes a `DhTreatment`; only
+  whole geometry). Maintainer, 2026-12-23: no separate surface option, and
+  every run mode (eigenvalue, fixed source, multigroup) follows it. **Delta
+  is not yet fast:** flights still stop at every surface
+  (`delta_tracking::handoff`). `set_dh_tracking` takes a `DhTreatment`; only
   `DeltaTracking` runs in the CSG transport, the rest return an error.
 - **Fixed source and multigroup** also go through `Model`
   (`run_fixed_source`, `run_mg`).
