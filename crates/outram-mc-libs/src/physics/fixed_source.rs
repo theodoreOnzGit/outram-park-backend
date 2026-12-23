@@ -653,7 +653,10 @@ mod tests {
         let src = FixedSource::Point { r: Position::ZERO, energy_ev: 1.0e6 };
         for (n, nb) in [(100usize, 40usize), (10, 6), (1000, 20), (7, 7)] {
             let mut tally = flux_tally();
-            let res = crate::outrammc::Model::from_geometry(&geom, &[]).with_settings({ assert_eq!((n) % (nb), 0, "a whole number of particles per batch"); crate::outrammc::Settings::fixed_source((n) / (nb), nb) }).run_fixed_source(&[], &src, Some(&mut tally));
+            // The engine itself: `Settings` gives particles per batch, so it
+            // cannot express the uneven splits this checks.
+            let settings = FixedSourceSettings { n_particles: n, n_batches: nb, ..Default::default() };
+            let res = run_fixed_source(&geom, &[], &[], &src, &settings, Some(&mut tally), &[]);
             assert_eq!(res.source_particles, n);
             assert_eq!(tally.bins[0].count, nb as u64, "n = {n}, n_batches = {nb}");
         }
