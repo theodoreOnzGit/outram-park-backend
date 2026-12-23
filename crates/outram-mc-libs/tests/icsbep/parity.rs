@@ -8,7 +8,8 @@
 //! and generation `k` for 10 batches of 100 particles, its maths calls answered
 //! by PETIR. Each of our batches starts from **OpenMC's** source sites, so a
 //! difference belongs to the batch where it shows. Compared bit for bit, in
-//! order, per batch: the fission bank (position,
+//! order, per batch: the flight path (every track state's position, direction
+//! and energy, as OpenMC's track file records them), the fission bank (position,
 //! direction, energy, weight, delayed group, parent, order within the parent),
 //! `k`, and (except after the last batch) the next source. The source before
 //! batch 1 is compared too and reported in its own column: it comes from each
@@ -18,13 +19,15 @@
 //! maths, so a remaining ulp difference is **not** explained by the maths
 //! library and counts as a difference.
 //!
-//! Not compared here: the flight-by-flight tracks. Results are recorded in
+//! Not compared: cross sections and distances along the path, and tallies.
+//! Results are recorded in
 //! `verification_and_validation/icsbep/openmc_suite/README.md`.
 
 use std::path::PathBuf;
 
 use outram_mc_libs::geometry::position::{Direction, Position};
 use outram_mc_libs::physics::keff::KeffSettings;
+use outram_mc_libs::physics::tracking_trace::TraceEvent;
 use outram_mc_libs::physics::transport_csg::{BankedSite, CsgPowerIteration, SourceBox};
 
 use crate::model;
@@ -41,6 +44,14 @@ struct Reference {
     fission: Vec<Vec<BankedSite>>,
     next: Vec<Vec<BankedSite>>,
     k: Vec<f64>,
+    /// Per batch, every track state in history order.
+    tracks: Vec<Vec<Step>>,
+}
+
+/// One track state: the history it belongs to and `x y z u v w E`.
+struct Step {
+    particle: i64,
+    state: [f64; 7],
 }
 
 fn float(hex: &str) -> f64 {
@@ -62,6 +73,7 @@ fn parse(text: &str) -> Reference {
     let mut out = Reference {
         fission: vec![Vec::new(); batches],
         next: vec![Vec::new(); batches],
+        tracks: (0..batches).map(|_| Vec::new()).collect(),
         ..Reference::default()
     };
     for line in text.lines() {
@@ -69,6 +81,14 @@ fn parse(text: &str) -> Reference {
         let batch = integer(w[1]) as usize;
         if w[0] == "k" {
             out.k.push(float(w[2]));
+            continue;
+        }
+        if w[0] == "t" {
+            assert_eq!(w.len(), 10, "line {line}");
+            out.tracks[batch - 1].push(Step {
+                particle: integer(w[2]),
+                state: std::array::from_fn(|i| float(w[3 + i])),
+            });
             continue;
         }
         assert_eq!(w.len(), 14, "line {line}");
@@ -147,6 +167,33 @@ fn bank_difference(ours: &[BankedSite], theirs: &[BankedSite], ids: bool) -> Opt
         .then(|| format!("{} sites against OpenMC's {}", ours.len(), theirs.len()))
 }
 
+/// The first track state at which the flight paths part, or `None`.
+fn path_difference(ours: &[[f64; 7]], theirs: &[Step]) -> Option<String> {
+    const NAMES: [&str; 7] = ["x", "y", "z", "u", "v", "w", "E"];
+    let mut step = 0;
+    for (i, (a, b)) in ours.iter().zip(theirs).enumerate() {
+        step = if i > 0 && theirs[i - 1].particle == b.particle {
+            step + 1
+        } else {
+            0
+        };
+        if let Some(n) = (0..7).find(|&n| a[n].to_bits() != b.state[n].to_bits()) {
+            let worst = (0..7).map(|n| ulps(a[n], b.state[n])).max().unwrap_or(0);
+            return Some(format!(
+                "history {} state {step} {} ours {:e} OpenMC {:e} (worst {worst} ulp)",
+                b.particle, NAMES[n], a[n], b.state[n]
+            ));
+        }
+    }
+    (ours.len() != theirs.len()).then(|| {
+        format!(
+            "{} track states against OpenMC's {}",
+            ours.len(),
+            theirs.len()
+        )
+    })
+}
+
 /// What one model's comparison found. `None` means bit for bit identical.
 struct Outcome {
     /// The source before batch 1, each side reading the model's source box.
@@ -183,15 +230,21 @@ fn compare(model_name: &str, reference: &Reference) -> Outcome {
         &reference.source,
         false,
     );
-    // For transport, a point box on one of OpenMC's (fissile) sites gives the
-    // iteration all its places; every one is then overwritten.
-    let Some(point) = reference.source.first().map(|s| s.r) else {
+    // For transport the iteration only has to have 100 places, since every one
+    // is then overwritten with OpenMC's site. A point box on the first of those
+    // sites that is in fuel gives them: this crate's box source always rejects
+    // non-fissionable points, which an OpenMC `box` source does not.
+    let Some(mut it) = reference
+        .source
+        .iter()
+        .map(|s| start_from(s.r, s.r))
+        .find(|it| it.source_sites().len() == PARTICLES)
+    else {
         return Outcome {
             initial_source,
-            transport: Some("OpenMC recorded no source".to_string()),
+            transport: Some("no OpenMC source site lies in fissionable material".to_string()),
         };
     };
-    let mut it = start_from(point, point);
     let batches = INACTIVE + ACTIVE;
     let mut start = &reference.source;
     let mut transport = None;
@@ -204,14 +257,27 @@ fn compare(model_name: &str, reference: &Reference) -> Outcome {
         if transport.is_some() {
             break;
         }
-        let Some(report) = it.step(geometry, &materials, &nuclides) else {
+        let mut path = Vec::new();
+        // A birth is `Start` here and the first state of a track in OpenMC.
+        let observe = |event| match event {
+            TraceEvent::Start { r, u, e } => path.push([r.x, r.y, r.z, u.u, u.v, u.w, e]),
+            TraceEvent::State(s) => {
+                path.push([s.r.x, s.r.y, s.r.z, s.u.u, s.u.v, s.u.w, s.energy]);
+            }
+            _ => {}
+        };
+        let Some(report) = it.step_traced(geometry, &materials, &nuclides, observe) else {
             transport = Some(format!("batch {batch} did not run"));
             break;
         };
         let k_openmc = reference.k[batch - 1];
         let next = &reference.next[batch - 1];
-        transport = bank_difference(it.fission_bank(), &reference.fission[batch - 1], true)
-            .map(|d| format!("batch {batch} fission bank: {d}"))
+        transport = path_difference(&path, &reference.tracks[batch - 1])
+            .map(|d| format!("batch {batch} flight path: {d}"))
+            .or_else(|| {
+                bank_difference(it.fission_bank(), &reference.fission[batch - 1], true)
+                    .map(|d| format!("batch {batch} fission bank: {d}"))
+            })
             .or_else(|| {
                 (report.k.to_bits() != k_openmc.to_bits()).then(|| {
                     format!(

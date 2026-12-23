@@ -73,7 +73,7 @@ fn refuse(msg: String) -> NjoyError {
 pub(super) struct SecondaryLaws {
     /// MT=2 angular table.
     pub elastic: ElasticAngular,
-    /// MT=51..90 angular tables that are not all isotropic.
+    /// MT=51..90 angular tables, isotropic ones included.
     pub inelastic_angular: Vec<(u32, ElasticAngular)>,
     /// The fission spectrum (a mixture when fission is carried by partials).
     pub chi: FissionSpectrum,
@@ -548,10 +548,11 @@ pub(super) fn secondary_laws(
             }
         }
         if (51..=90).contains(&mt) {
+            // Isotropic tables are kept: OpenMC samples them
+            // (`AngleDistribution::sample`, two draws), so dropping one leaves
+            // the stream a variate short, as on the ACE route (gh:#2150).
             if let Some(ang) = &angular {
-                if !ang.is_all_isotropic() {
-                    inelastic_angular.push((mt as u32, ang.clone()));
-                }
+                inelastic_angular.push((mt as u32, ang.clone()));
             }
         }
         let ctx = AceLawContext {

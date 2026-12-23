@@ -89,16 +89,29 @@ fn materials(xml: &str) -> Vec<MaterialCard> {
             .and_then(|(d, _)| attr(d, "units"));
         assert_eq!(units, Some("sum"), "material {id}: only `sum` densities");
         let mut nuclides = Vec::new();
+        // Natural carbon's isotopes go to the END of the material, where the
+        // OpenMC deck (`run_openmc.py`) puts them. The order is physics here:
+        // it sets each nuclide's index, which keys its URR random stream
+        // (OpenMC `future_prn(index_, ..)`), and the collision-nuclide loop.
+        let mut carbon = Vec::new();
         for (n, _) in elements(body, "nuclide") {
             let name = required(n, "", "name", "nuclide");
             let density: f64 = number(required(n, "", "ao", name), "ao");
             if name == "C0" {
                 for (isotope, fraction) in CARBON {
-                    nuclides.push((isotope.to_string(), density * fraction));
+                    carbon.push((isotope.to_string(), density * fraction));
                 }
             } else {
                 nuclides.push((name.to_string(), density));
             }
+        }
+        nuclides.append(&mut carbon);
+        // OpenMC's `Material::normalize_density` (`src/material.cpp`) divides
+        // by the sum and multiplies it back, which can move a density by an
+        // ulp; do the same, in the same order.
+        let total: f64 = nuclides.iter().fold(0.0, |s, (_, a)| s + a);
+        for (_, a) in &mut nuclides {
+            *a = *a / total * total;
         }
         let sab = elements(body, "sab")
             .iter()

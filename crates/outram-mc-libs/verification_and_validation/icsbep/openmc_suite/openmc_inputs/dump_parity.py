@@ -4,7 +4,7 @@
 For each model: 10 batches (5 inactive) of 100 particles, seed 1, one thread,
 with `LD_PRELOAD` set by the caller to PETIR's maths shim
 (`openmc_bank_parity/openmc_inputs/petir_libm_shim.rs`). Every batch's fission
-bank, next source and generation k are written bit for bit to
+bank, next source, track states and generation k are written bit for bit to
 `<out>/<model>.txt`. Drives `libopenmc.so` through its C API, so it needs no
 `openmc` Python package; needs numpy and h5py.
 
@@ -90,8 +90,9 @@ def one(args):
                    f"{int(s['parent_id'])} {int(s['progeny_id'])}")
 
     os.chdir(args.one)
-    argv = (ctypes.c_char_p * 3)(b"openmc", b"-s", b"1")
-    check(lib.openmc_init(3, argv, None), "openmc_init")
+    # -t: a track file of every history (up to OpenMC's default of 1000).
+    argv = (ctypes.c_char_p * 4)(b"openmc", b"-s", b"1", b"-t")
+    check(lib.openmc_init(4, argv, None), "openmc_init")
     check(lib.openmc_simulation_init(), "openmc_simulation_init")
     out = list(lines("source", 0, bank("openmc_source_bank")))
     status = ctypes.c_int()
@@ -103,6 +104,16 @@ def one(args):
     check(lib.openmc_finalize(), "openmc_finalize")
     with h5py.File(f"statepoint.{BATCHES:02d}.h5") as statepoint:
         out += [f"k {b} {bits(k)}" for b, k in enumerate(statepoint["k_generation"][:], 1)]
+    # One line per track state, in history order (secondaries follow their
+    # primary): `t batch particle x y z u v w E`.
+    with h5py.File("tracks.h5") as tracks:
+        def order(name):
+            return tuple(int(x) for x in name.split("_")[1:])
+        for name in sorted(tracks, key=order):
+            batch, _, particle = order(name)
+            for s in tracks[name][:]:
+                fields = [bits(x) for x in (*s["r"].tolist(), *s["u"].tolist(), s["E"])]
+                out.append(f"t {batch} {particle} {' '.join(fields)}")
     Path(args.ref).write_text("\n".join(out) + "\n")
 
 
