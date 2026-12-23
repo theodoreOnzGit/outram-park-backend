@@ -36,7 +36,7 @@ use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken, SurfaceT
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::plot::{render_material_slice, PlotBasis, Rgb, SlicePlot};
 use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind, ZCylinder, ZPlane};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 
 const R: f64 = 3.0;
@@ -48,9 +48,9 @@ fn hs(i: usize, s: HalfSpaceSense) -> RegionToken {
 
 fn model(implicit: bool) -> Geometry {
     let surfaces = vec![
-        SurfaceKind::ZCylinder(ZCylinder { x0: 0.0, y0: 0.0, r: R, bc: BoundaryType::Vacuum }),
-        SurfaceKind::ZPlane(ZPlane { z0: -HALF_H, bc: BoundaryType::Vacuum }),
-        SurfaceKind::ZPlane(ZPlane { z0: HALF_H, bc: BoundaryType::Vacuum }),
+        SurfaceKind::z_cylinder(0.0, 0.0, R, BoundaryType::Vacuum),
+        SurfaceKind::z_plane(-HALF_H, BoundaryType::Vacuum),
+        SurfaceKind::z_plane(HALF_H, BoundaryType::Vacuum),
     ];
     let mut region = vec![
         hs(0, HalfSpaceSense::Inside),
@@ -61,13 +61,7 @@ fn model(implicit: bool) -> Geometry {
         region.insert(2, RegionToken::Intersection);
         region.push(RegionToken::Intersection);
     }
-    Geometry {
-        surfaces,
-        cells: vec![Cell::material(1, region, 0, 293.6)],
-        universes: vec![Universe { id: 0, cell_indices: vec![0] }],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, vec![Cell::material(1, region, 0, 293.6)], vec![Universe::new(0, vec![0])], vec![], 0)
 }
 
 #[test]

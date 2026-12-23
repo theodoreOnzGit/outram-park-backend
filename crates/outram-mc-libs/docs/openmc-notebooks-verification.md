@@ -26,7 +26,12 @@ verification tests"). This is the notebook → test → required-API mapping doc
 
 - **Source:** <https://github.com/openmc-dev/openmc-notebooks>
 - **Commit pinned:** `cf1e5db2cd77d53a4fa76ffd9af7ab638f468713` (committed 2024-07-10)
-- **License:** the openmc-notebooks repository is MIT-licensed (OpenMC project).
+- **Submodule:** `upstream/openmc-notebooks` (added 2026-12-22), at
+  `bb39f2509d47d8f4c997cc320685ad06207fdcc9` (2025-02-27). The mapping below was
+  made against the older commit above and has not been re-checked against this one.
+- **License:** ~~the openmc-notebooks repository is MIT-licensed (OpenMC project).~~
+  **CORRECTED 2026-12-22:** the checked-out repository holds no licence file and
+  its README states none, so nothing from it is copied into this tree.
   Only notebook *structure and API usage* are referenced here; no notebook text
   is copied. Cross-section inputs used by any live test are the crate's own
   embedded/open data, not notebook data. Data policy (`DATA_POLICY.md`): all
@@ -52,14 +57,14 @@ verification tests"). This is the notebook → test → required-API mapping doc
 ## Current outram-mc API reality (assessed 2026-07-16)
 
 The **general CSG k-eigenvalue path is now live**:
-`physics::transport_csg::run_keff_csg` navigates the full geometry
+`physics::outrammc::Model::run` navigates the full geometry
 (surfaces → cells → universes → lattices), samples collisions, scatters, and
 banks fission sites. The earlier `physics::keff::run_keff` homogeneous
 bare-sphere path is still present (it powers the Godiva validation), but the
 general machinery below is now implemented, not stubbed:
 
 - `geometry::geometry::Geometry::locate` — nested lattice descent (implemented).
-- `physics::transport_csg::run_keff_csg` — the live CSG k-eigenvalue loop.
+- `physics::outrammc::Model::run` — the live CSG k-eigenvalue loop.
 - `tally::scoring` — flux / reaction-rate scoring (implemented): both the
   collision estimator (`score_collision`) and a **track-length estimator**
   (`score_track_length` + per-batch `flush_batch`), the latter now driving the
@@ -79,7 +84,7 @@ general machinery below is now implemented, not stubbed:
 
 The **multigroup (MG) k-eigenvalue path is now live** too:
 `physics::physics_mg` supplies the MGXS data types (`Mgxs` = `XSdata`/`Macroscopic`,
-`MgxsLibrary` = `MGXSLibrary`) and `run_keff_mg`, the MG twin of `run_keff_csg`
+`MgxsLibrary` = `MGXSLibrary`) and `run_keff_mg`, the MG twin of `outrammc::Model::run`
 (group-indexed collision physics — group total, absorption/fission split, χ birth
 spectrum, scatter-matrix group transfer — over the same CSG geometry). It consumes
 a supplied MGXS set; MGXS *generation* stays njoy-side.

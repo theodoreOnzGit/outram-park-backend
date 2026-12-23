@@ -348,3 +348,27 @@ impl SurfaceKind {
         }
     }
 }
+
+/// Short constructors, named as OpenMC names its surfaces (lengths in cm).
+impl SurfaceKind {
+    #[must_use]
+    pub fn x_plane(x0: f64, bc: BoundaryType) -> Self {
+        SurfaceKind::XPlane(XPlane { x0, bc })
+    }
+    #[must_use]
+    pub fn y_plane(y0: f64, bc: BoundaryType) -> Self {
+        SurfaceKind::YPlane(YPlane { y0, bc })
+    }
+    #[must_use]
+    pub fn z_plane(z0: f64, bc: BoundaryType) -> Self {
+        SurfaceKind::ZPlane(ZPlane { z0, bc })
+    }
+    #[must_use]
+    pub fn z_cylinder(x0: f64, y0: f64, r: f64, bc: BoundaryType) -> Self {
+        SurfaceKind::ZCylinder(ZCylinder { x0, y0, r, bc })
+    }
+    #[must_use]
+    pub fn sphere(x0: f64, y0: f64, z0: f64, r: f64, bc: BoundaryType) -> Self {
+        SurfaceKind::Sphere(Sphere { x0, y0, z0, r, bc })
+    }
+}

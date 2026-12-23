@@ -123,18 +123,9 @@ fn godiva_material() -> Material {
         name: "Godiva HEU".into(),
         temperature_kelvin: 293.6,
         components: vec![
-            NuclideComponent {
-                nuclide_idx: 0,
-                atom_density: 4.9184e-4,
-            }, // U-234
-            NuclideComponent {
-                nuclide_idx: 1,
-                atom_density: 4.4994e-2,
-            }, // U-235
-            NuclideComponent {
-                nuclide_idx: 2,
-                atom_density: 2.4984e-3,
-            }, // U-238
+            NuclideComponent::new(0, 4.9184e-4), // U-234
+            NuclideComponent::new(1, 4.4994e-2), // U-235
+            NuclideComponent::new(2, 2.4984e-3), // U-238
         ],
     }
 }
@@ -160,13 +151,7 @@ fn godiva_nuclides() -> Vec<Nuclide> {
 fn search_for_critical_radius_godiva_bisection() {
     let nuclides = godiva_nuclides();
     let material = godiva_material();
-    let keff_settings = KeffSettings {
-        n_particles: 1500,
-        n_inactive: 20,
-        n_active: 40,
-        seed: 12345,
-        ..KeffSettings::default()
-    };
+    let keff_settings = KeffSettings::new(1500, 20, 40).seed(12345);
 
     // Model closure: radius [cm] -> k-eigenvalue solve. This is the OUTRAM PARK
     // equivalent of the notebook's `build_model(boron_ppm)`.
@@ -244,13 +229,7 @@ fn search_for_critical_radius_godiva_bisection() {
 fn search_for_critical_radius_godiva_secant() {
     let nuclides = godiva_nuclides();
     let material = godiva_material();
-    let keff_settings = KeffSettings {
-        n_particles: 1500,
-        n_inactive: 20,
-        n_active: 40,
-        seed: 12345,
-        ..KeffSettings::default()
-    };
+    let keff_settings = KeffSettings::new(1500, 20, 40).seed(12345);
 
     let settings = SearchSettings {
         target: 1.0,

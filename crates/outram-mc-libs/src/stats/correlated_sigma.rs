@@ -194,8 +194,8 @@ impl TallyBatchRecorder {
 /// random number and nothing here is read back, so a run with a log is the
 /// run without one, bit for bit (`tests/tally_batch_log_506.rs`).
 ///
-/// Only drivers that take a `tally` argument record (`run_keff_csg_seq*`,
-/// `run_keff_csg_par*` and what routes to them, `run_fixed_source*`);
+/// Only drivers that take a `tally` argument record (`outrammc::Model::run*`,
+/// `outrammc::Model::run*` and what routes to them, `run_fixed_source*`);
 /// `ExtraScoring` tallies of the stepped `CsgPowerIteration` do not.
 #[derive(Debug, Clone, Default)]
 pub struct TallyBatchLog {

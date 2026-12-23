@@ -195,10 +195,7 @@ fn b4c_rod(id: i32) -> Material {
         id,
         name: "B4C control rod (illustrative)".into(),
         // Natural carbon, C-12 / C-13 (gh:#425, 2026-10-01).
-        components: [NuclideComponent {
-            nuclide_idx: NUCLIDES.b10,
-            atom_density: n_boron * B10_ATOM_FRACTION,
-        }]
+        components: [NuclideComponent::new(NUCLIDES.b10, n_boron * B10_ATOM_FRACTION)]
         .into_iter()
         .chain(NUCLIDES.c_free.components(N_B4C))
         .collect(),

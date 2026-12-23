@@ -111,6 +111,7 @@
 //! 0.000962, −583 ± 143 pcm from the lattice at N = 12, on one pour
 //! (`verification_and_validation/htr10_dem_bed_keff_2026_10_08/`).
 
+use outram_mc_libs::geometry::cell::{inside};
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
@@ -120,7 +121,7 @@ use alloc::collections::BTreeMap;
 use outram_mc_libs::geometry::cell::{Cell, CellFill, RegionToken};
 use outram_mc_libs::geometry::lattice::{HexLattice, HexOrientation};
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Plane, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, Plane, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use uom::si::f64::Length;
 use uom::si::length::centimeter;
@@ -771,23 +772,14 @@ pub fn assemble_explicit_triso_from_centres_with(
             None,
         ));
     }
-    universes.push(Universe {
-        id: helium_u as i32,
-        cell_indices: idx,
-    });
+    universes.push(Universe::new(helium_u as i32, idx));
 
     let mut partners: Vec<Vec<usize>> = vec![Vec::new(); bed.centres.len()];
     for &(i, j) in &bed.overlaps {
         partners[i].push(j);
     }
     let sphere = |c: [f64; 3], rad: f64| {
-        SurfaceKind::Sphere(Sphere {
-            x0: c[0],
-            y0: c[1],
-            z0: c[2],
-            r: rad,
-            bc: BoundaryType::Transmissive,
-        })
+        SurfaceKind::sphere(c[0], c[1], c[2], rad, BoundaryType::Transmissive)
     };
     let mut tile_universe: Vec<((i32, i32, i32), usize)> = Vec::with_capacity(bed.tile_balls.len());
     for (ord, (&(a, b, l), balls)) in bed.tile_balls.iter().enumerate() {
@@ -854,7 +846,7 @@ pub fn assemble_explicit_triso_from_centres_with(
                 let lattice = if n_random == 0 { 1 } else { 2 + fuel_ordinal[i] % n_random };
                 cells.push(Cell::fill(
                     TILE_FUEL_ZONE_CELL_ID + id,
-                    vec![ins(fz)],
+                    inside(fz).tokens(),
                     CellFill::Lattice(lattice),
                     Position::new(lc[0], lc[1], lc[2]),
                 ));
@@ -888,10 +880,7 @@ pub fn assemble_explicit_triso_from_centres_with(
             None,
         ));
         let u = universes.len();
-        universes.push(Universe {
-            id: u as i32,
-            cell_indices: idx,
-        });
+        universes.push(Universe::new(u as i32, idx));
         tile_universe.push(((a, b, l), u));
     }
 

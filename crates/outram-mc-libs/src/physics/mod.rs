@@ -7,7 +7,7 @@
 //!   sphere (the reference criticality driver; `CPU`/`GPU` backends).
 //!   [`keff::PowerIteration`] is its single-thread backend one generation at
 //!   a time, for live output and convergence plots.
-//! - [`transport_csg::run_keff_csg`] — k-eigenvalue power iteration over
+//! - `outrammc::Model::run` — k-eigenvalue power iteration over
 //!   **general CSG geometry** (surfaces/cells/universes/lattices), with track-
 //!   length tallies. Generalises `keff`.
 //! - [`fixed_source::run_fixed_source`] — **fixed-source** transport: an
@@ -22,7 +22,7 @@
 //! - [`reactor_physics::run_keff_reactor_physics`] — k-eigenvalue **plus**
 //!   auto-captured 3-group six-factor decomposition (η, f, p, ε, P_FNL, P_TNL)
 //!   and lethargy-normalised flux spectrum, from one combined tally + explicit
-//!   leakage accounting. Built on [`transport_csg::run_keff_csg_reactor_physics`].
+//!   leakage accounting. Built on `outrammc::Model::run`.
 //!
 //! # Collision-level kernels (the per-collision physics the drivers call)
 //!

@@ -8,7 +8,7 @@
 //!    domain of the geometry.
 //!
 //! Both come from a **single** combined track-length [`Tally`] scored by one
-//! [`run_keff_csg_reactor_physics`] call, plus the per-energy leakage spectrum
+//! `outrammc::Model::run` call, plus the per-energy leakage spectrum
 //! that same driver accumulates (see [`crate::physics::transport_csg`]). There
 //! is no second transport run.
 //!
@@ -62,8 +62,8 @@ use crate::geometry::geometry::Geometry;
 use crate::material::material::Material;
 use crate::material::nuclide::Nuclide;
 use crate::physics::keff::{KeffResult, KeffSettings};
-use crate::physics::transport_csg::{run_keff_csg_reactor_physics, SourceBox};
-use crate::tally::filter::{EnergyFilter, FilterKind, MaterialFilter};
+use crate::physics::transport_csg::{SourceBox};
+use crate::tally::filter::FilterKind;
 use crate::tally::tally::{ScoreType, Tally, TallyBin};
 use crate::mathf::RealMath;
 
@@ -612,33 +612,14 @@ pub fn run_keff_reactor_physics(
 
     // scores: 0 = Flux, 1 = Absorption, 2 = NuFission
     const N_SCORES: usize = 3;
-    let mut tally = Tally {
-        id: 0,
-        name: "reactor_physics".into(),
-        filters: vec![
-            FilterKind::Energy(EnergyFilter {
-                bins: edges.clone(),
-            }),
-            FilterKind::Material(MaterialFilter {
-                material_indices: all_mats,
-            }),
-        ],
-        scores: vec![ScoreType::Flux, ScoreType::Absorption, ScoreType::NuFission],
-        bins: vec![TallyBin::default(); n_e * n_mat * N_SCORES], derivative: None,
-    };
+    let mut tally = Tally::new(0, "reactor_physics", vec![
+            FilterKind::energy(edges.clone()),
+            FilterKind::material(all_mats),
+        ], vec![ScoreType::Flux, ScoreType::Absorption, ScoreType::NuFission]);
     let mut leak_bins: Vec<TallyBin> = vec![TallyBin::default(); n_e];
 
     // ── Transport ────────────────────────────────────────────────────────────
-    let keff = run_keff_csg_reactor_physics(
-        geom,
-        materials,
-        nuclides,
-        config.source_box,
-        &config.keff,
-        &mut tally,
-        &edges,
-        &mut leak_bins,
-    );
+    let keff = match crate::outrammc::Model::from_parts(geom, materials, config.source_box, &config.keff).run_full(nuclides, Some(&mut tally), &edges, Some(&mut leak_bins), |_| {}) { Ok(r) => r, Err(e) => e.partial };
     let n_active = config.keff.n_active as u64;
     // gh:#675: with `normalise_tallies` (the default since 2026-11-20) every
     // realization is already per source particle; dividing again by
@@ -785,36 +766,23 @@ pub fn run_keff_reactor_physics(
 
 #[cfg(test)]
 mod tests {
+    use crate::geometry::cell::{inside, outside};
     use super::*;
     use crate::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
     use crate::geometry::geometry::Geometry;
     use crate::geometry::position::Position;
-    use crate::geometry::surface::{BoundaryType, SurfaceKind, XPlane, YPlane, ZCylinder};
+    use crate::geometry::surface::{BoundaryType, SurfaceKind};
     use crate::geometry::universe::Universe;
     use crate::material::material::{Material, NuclideComponent};
     use crate::material::nuclide::Nuclide;
 
     /// Godiva HEU (HEU-MET-FAST-001) atom densities as the fissile fuel.
     fn heu_fuel() -> Material {
-        Material {
-            id: 1,
-            name: "Godiva HEU".into(),
-            temperature_kelvin: 293.6,
-            components: vec![
-                NuclideComponent {
-                    nuclide_idx: 0,
-                    atom_density: 4.9184e-4,
-                },
-                NuclideComponent {
-                    nuclide_idx: 1,
-                    atom_density: 4.4994e-2,
-                },
-                NuclideComponent {
-                    nuclide_idx: 2,
-                    atom_density: 2.4984e-3,
-                },
-            ],
-        }
+        Material::new(1, "Godiva HEU", vec![
+                NuclideComponent::new(0, 4.9184e-4),
+                NuclideComponent::new(1, 4.4994e-2),
+                NuclideComponent::new(2, 2.4984e-3),
+            ], 293.6)
     }
 
     /// `0 U234, 1 U235, 2 U238, 3 H1` (free-gas H).
@@ -834,67 +802,25 @@ mod tests {
     /// (thick moderator) softens the spectrum toward thermal.
     fn pincell_sized(bc: BoundaryType, r_fuel: f64, half: f64) -> Geometry {
         let surfaces = vec![
-            SurfaceKind::ZCylinder(ZCylinder {
-                x0: 0.0,
-                y0: 0.0,
-                r: r_fuel,
-                bc: BoundaryType::Transmissive,
-            }),
-            SurfaceKind::XPlane(XPlane { x0: -half, bc }),
-            SurfaceKind::XPlane(XPlane { x0: half, bc }),
-            SurfaceKind::YPlane(YPlane { y0: -half, bc }),
-            SurfaceKind::YPlane(YPlane { y0: half, bc }),
+            SurfaceKind::z_cylinder(0.0, 0.0, r_fuel, BoundaryType::Transmissive),
+            SurfaceKind::x_plane(-half, bc),
+            SurfaceKind::x_plane(half, bc),
+            SurfaceKind::y_plane(-half, bc),
+            SurfaceKind::y_plane(half, bc),
         ];
         let fuel = Cell::material(
             1,
-            vec![RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Inside,
-            }],
+            inside(0).tokens(),
             0,
             293.6,
         );
         let moder = Cell::material(
             2,
-            vec![
-                RegionToken::HalfSpace {
-                    surface_idx: 0,
-                    sense: HalfSpaceSense::Outside,
-                },
-                RegionToken::HalfSpace {
-                    surface_idx: 1,
-                    sense: HalfSpaceSense::Outside,
-                },
-                RegionToken::Intersection,
-                RegionToken::HalfSpace {
-                    surface_idx: 2,
-                    sense: HalfSpaceSense::Inside,
-                },
-                RegionToken::Intersection,
-                RegionToken::HalfSpace {
-                    surface_idx: 3,
-                    sense: HalfSpaceSense::Outside,
-                },
-                RegionToken::Intersection,
-                RegionToken::HalfSpace {
-                    surface_idx: 4,
-                    sense: HalfSpaceSense::Inside,
-                },
-                RegionToken::Intersection,
-            ],
+            (outside(0) & outside(1) & inside(2) & outside(3) & inside(4)).tokens(),
             1,
             293.6,
         );
-        Geometry {
-            surfaces,
-            cells: vec![fuel, moder],
-            universes: vec![Universe {
-                id: 0,
-                cell_indices: vec![0, 1],
-            }],
-            lattices: vec![],
-            root_universe: 0,
-        }
+        Geometry::new(surfaces, vec![fuel, moder], vec![Universe::new(0, vec![0, 1])], vec![], 0)
     }
 
     /// The tight fast pin cell from `flux_spectrum.rs` (r = 0.4, half = 0.63).
@@ -905,25 +831,12 @@ mod tests {
     fn materials() -> Vec<Material> {
         vec![
             heu_fuel(),
-            Material {
-                id: 2,
-                name: "H moderator".into(),
-                temperature_kelvin: 293.6,
-                components: vec![NuclideComponent {
-                    nuclide_idx: 3,
-                    atom_density: 6.6e-2,
-                }],
-            },
+            Material::new(2, "H moderator", vec![NuclideComponent::new(3, 6.6e-2)], 293.6),
         ]
     }
 
     fn cheap_keff() -> KeffSettings {
-        KeffSettings {
-            n_particles: 250,
-            n_inactive: 8,
-            n_active: 12,
-            ..KeffSettings::default()
-        }
+        KeffSettings::new(250, 8, 12)
     }
 
     fn config_for(r_fuel: f64) -> ReactorPhysicsConfig {
@@ -1129,15 +1042,7 @@ mod tests {
     /// a zero fuel absorption.
     #[test]
     fn no_fuel_material_errors() {
-        let moderator = Material {
-            id: 1,
-            name: "graphite".into(),
-            temperature_kelvin: 293.6,
-            components: vec![NuclideComponent {
-                nuclide_idx: 0,
-                atom_density: 8.0e-2,
-            }],
-        };
+        let moderator = Material::new(1, "graphite", vec![NuclideComponent::new(0, 8.0e-2)], 293.6);
         let nucs = vec![Nuclide::from_core("C0").unwrap()];
         let geom = pincell(BoundaryType::Reflective);
         let err =

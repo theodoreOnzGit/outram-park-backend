@@ -65,7 +65,7 @@ of `src/geometry.cpp` stays in this crate as `src/geometry/crossing/`.
 | Rust file | C++ source |
 |---|---|
 | `src/physics/transport.rs` | `src/physics.cpp` (1249 LOC) — history-based loop notes (still a stub; the live loop is `transport_csg.rs`) |
-| `src/physics/transport_csg.rs` | `src/physics.cpp`, `src/geometry.cpp` — the **live** CSG k-eigenvalue transport loop (`run_keff_csg`); its `transport_history_vr` is the per-history kernel reused by the fixed-source driver |
+| `src/physics/transport_csg.rs` | `src/physics.cpp`, `src/geometry.cpp` — the **live** CSG k-eigenvalue transport loop (`outrammc::Model::run`); its `transport_history_vr` is the per-history kernel reused by the fixed-source driver |
 | `src/physics/fixed_source.rs` | new orchestration (not a direct port) over `transport_csg::transport_history` — **fixed-source** driver (`run_fixed_source`): external point/box source, sub-critical multiplication, no `k_eff`; analytic void-streaming V&V |
 | `src/physics/scatter.rs` | `src/physics_common.cpp`, `src/physics.cpp` |
 | `src/physics/fission.rs` | `src/physics.cpp` — `fission()`, `create_fission_sites()` |
@@ -112,7 +112,7 @@ of `src/geometry.cpp` stays in this crate as `src/geometry/crossing/`.
 21. `tally/scoring.rs` — depends on particle + tally (✅; flux/reaction-rate scoring)
 22. `physics/scatter.rs` — depends on particle + nuclide (✅; elastic + CM-frame kinematics)
 23. `physics/fission.rs` — depends on particle + bank + nuclide (✅; ν sampling + fission-site banking)
-24. `physics/transport_csg.rs` — depends on all of the above (✅; live CSG k-eigenvalue loop, `run_keff_csg`). The generic history-based `physics/transport.rs` variant is still a stub.
+24. `physics/transport_csg.rs` — depends on all of the above (✅; live CSG k-eigenvalue loop, `outrammc::Model::run`). The generic history-based `physics/transport.rs` variant is still a stub.
 25. `physics/physics_mg.rs` — depends on transport (~~still a stub — last; multigroup mode pending~~ **CORRECTED 2026-09-22** — implemented, 771 lines: `Mgxs` / `MgxsLibrary` group constants and `run_keff_mg`, the MG twin of `run_keff_csg`. The `mg-mode-part-i` notebook harness runs it live. What is still absent is *generating* MGXS from CE data — that is the `njoy-outram-park-fork` track — and anisotropic MG scattering (`src/scattdata.cpp`: Legendre/tabular/histogram `max_order`), which is fixed at isotropic-in-lab here)
 
 ---
@@ -141,7 +141,7 @@ of `src/geometry.cpp` stays in this crate as `src/geometry/crossing/`.
 
 ## End-to-end status
 
-The full CSG k-eigenvalue path is **live**: `physics::transport_csg::run_keff_csg`
+The full CSG k-eigenvalue path is **live**: `physics::outrammc::Model::run`
 navigates surfaces/cells/universes/lattices (rect **and** hex), samples collisions,
 scatters, and banks fission sites. It is validated against the **Godiva bare-sphere**
 benchmark (ICSBEP HEU-MET-FAST-001), see `docs/validation.md`. The

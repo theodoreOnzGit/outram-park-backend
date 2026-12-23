@@ -468,32 +468,19 @@ pub fn run_fixed_source_derivative(
 /// transported by [`CsgPowerIteration`] and observed. The derivative is for a
 /// fixed fission source (module docs).
 ///
+/// `majorants` is empty for surface tracking throughout. With **delta-tracked
+/// regions**, `majorants[i]` bounds `Sigma_t` over every material a cell
+/// declaring `TrackingMethod::Delta { majorant: i }` can present, as in
+/// `CsgPowerIteration::with_majorants`; the delta-tracking derivative terms are
+/// described at `Accum::tentative`, and in a delta region the score is the
+/// tentative-collision estimator. The majorant must still bound the perturbed
+/// cross section (give it headroom).
+///
 /// # Errors
 ///
-/// A temperature derivative, an unsupported score, or an accumulator error.
+/// A temperature derivative (including one that reaches a delta region), an
+/// unsupported score, or an accumulator error.
 pub fn run_keff_derivative(
-    geom: &Geometry,
-    materials: &[Material],
-    nuclides: &[Nuclide],
-    source_box: SourceBox,
-    settings: &KeffSettings,
-    spec: &DerivativeSpec,
-) -> Result<DerivativeResult, String> {
-    run_keff_derivative_with_majorants(geom, materials, nuclides, &[], source_box, settings, spec)
-}
-
-/// [`run_keff_derivative`] with **delta-tracked regions**: `majorants[i]` bounds
-/// `Sigma_t` over every material a cell declaring `TrackingMethod::Delta {
-/// majorant: i }` can present, as in `CsgPowerIteration::with_majorants`. The
-/// delta-tracking derivative terms are described at `Accum::tentative`; in a delta
-/// region the score is the tentative-collision estimator. The majorant must still
-/// bound the perturbed cross section (give it headroom).
-///
-/// # Errors
-///
-/// As [`run_keff_derivative`]; a temperature derivative that reaches a delta
-/// region is an error.
-pub fn run_keff_derivative_with_majorants(
     geom: &Geometry,
     materials: &[Material],
     nuclides: &[Nuclide],
@@ -543,20 +530,13 @@ pub fn run_keff_derivative_with_majorants(
 #[cfg(test)]
 mod for_tally_tests {
     use super::*;
-    use crate::tally::tally::{Tally, TallyBin};
+    use crate::tally::tally::{Tally};
 
     /// A tally's declared derivative becomes a spec; an undeclared one, or a bad
     /// score index, is an error.
     #[test]
     fn a_tally_declares_its_derivative() {
-        let mut t = Tally {
-            id: 7,
-            name: "t".into(),
-            filters: vec![],
-            scores: vec![ScoreType::Flux, ScoreType::Absorption],
-            bins: vec![TallyBin::default(); 2],
-            derivative: None,
-        };
+        let mut t = Tally::new(7, "t", vec![], vec![ScoreType::Flux, ScoreType::Absorption]);
         assert!(DerivativeSpec::for_tally(&t, 0, 0).unwrap_err().contains("no derivative"));
         let d = TallyDerivative { material_idx: 1, variable: DerivativeVariable::Density };
         t.derivative = Some(d);

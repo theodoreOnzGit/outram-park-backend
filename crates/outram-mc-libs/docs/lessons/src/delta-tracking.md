@@ -90,7 +90,7 @@ it returns the next TRISO surface, ~~which is exactly what a delta tracker exist
 to ignore~~ **CORRECTED 2026-10-17:** and since gh:#599 the tracker stops there
 too rather than ignoring it, so internal surfaces are not skipped: correct, and
 measured 2.5× slower than surface tracking on a three-shell sphere (the
-`run_keff_csg_hybrid` doc comment).
+`outrammc::Model::run` doc comment).
 
 ## Case study: the right estimator for the method
 

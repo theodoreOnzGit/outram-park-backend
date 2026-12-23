@@ -62,11 +62,12 @@
 //! - **Nothing about rotation.** `Cell::rotation_` is not ported; see
 //!   `docs/openmc-cell-transform-port-scope.md`.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken, SurfaceToken};
 use outram_mc_libs::geometry::geometry::{Crossing, Geometry};
 use outram_mc_libs::geometry::lattice::{Lattice, RectLattice};
 use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::geometry::crossing::GeometryExt;
 
@@ -76,7 +77,7 @@ const R_INNER: f64 = 1.0;
 const R_ROOT: f64 = 10.0;
 
 fn sphere(x0: f64, y0: f64, z0: f64, r: f64, bc: BoundaryType) -> SurfaceKind {
-    SurfaceKind::Sphere(Sphere { x0, y0, z0, r, bc })
+    SurfaceKind::sphere(x0, y0, z0, r, bc)
 }
 
 fn half(surface_idx: usize, sense: HalfSpaceSense) -> RegionToken {
@@ -107,25 +108,19 @@ fn nested(surface_centre: Position, translation: Position) -> Geometry {
             // 0 — root fill cell, inside surface 0, filled by universe 1.
             Cell::fill(
                 1,
-                vec![half(0, HalfSpaceSense::Inside)],
+                inside(0).tokens(),
                 CellFill::Universe(1),
                 translation,
             ),
             // 1 — inner: material 0.
-            Cell::material(2, vec![half(1, HalfSpaceSense::Inside)], 0, 293.6),
+            Cell::material(2, inside(1).tokens(), 0, 293.6),
             // 2 — outer: material 1. Unbounded in the nested universe; clipped
             //     by cell 0's own region, exactly as OpenMC does it.
-            Cell::material(3, vec![half(1, HalfSpaceSense::Outside)], 1, 293.6),
+            Cell::material(3, outside(1).tokens(), 1, 293.6),
         ],
         universes: vec![
-            Universe {
-                id: 0,
-                cell_indices: vec![0],
-            },
-            Universe {
-                id: 1,
-                cell_indices: vec![1, 2],
-            },
+            Universe::new(0, vec![0]),
+            Universe::new(1, vec![1, 2]),
         ],
         lattices: vec![],
         root_universe: 0,
@@ -546,7 +541,7 @@ fn translation_of_a_lattice_fill_equals_shifting_lower_left() {
             cells: vec![
                 Cell::fill(
                     1,
-                    vec![half(0, HalfSpaceSense::Inside)],
+                    inside(0).tokens(),
                     CellFill::Lattice(0),
                     translation,
                 ),
@@ -556,18 +551,9 @@ fn translation_of_a_lattice_fill_equals_shifting_lower_left() {
                 Cell::material(3, vec![], 1, 293.6),
             ],
             universes: vec![
-                Universe {
-                    id: 0,
-                    cell_indices: vec![0],
-                },
-                Universe {
-                    id: 1,
-                    cell_indices: vec![1],
-                },
-                Universe {
-                    id: 2,
-                    cell_indices: vec![2],
-                },
+                Universe::new(0, vec![0]),
+                Universe::new(1, vec![1]),
+                Universe::new(2, vec![2]),
             ],
             lattices: vec![Lattice::Rect(RectLattice {
                 id: 1,
@@ -671,7 +657,7 @@ fn keff_is_bit_identical_under_the_translation_identity() {
     use outram_mc_libs::material::material::{Material, NuclideComponent};
     use outram_mc_libs::material::nuclide::Nuclide;
     use outram_mc_libs::physics::keff::KeffSettings;
-    use outram_mc_libs::physics::transport_csg::{run_keff_csg, SourceBox};
+    use outram_mc_libs::physics::transport_csg::{SourceBox};
 
     /// ICSBEP HEU-MET-FAST-001 sphere radius \[cm\].
     const R_FUEL: f64 = 8.7407;
@@ -681,8 +667,7 @@ fn keff_is_bit_identical_under_the_translation_identity() {
     /// A bare HEU ball living in a nested universe, either translated by `t` or
     /// declared at `t` — the same two constructions as everywhere above.
     fn ball(surface_centre: Position, translation: Position) -> Geometry {
-        Geometry {
-            surfaces: vec![
+        Geometry::new(vec![
                 sphere(0.0, 0.0, 0.0, R_OUTER, BoundaryType::Vacuum),
                 sphere(
                     surface_centre.x,
@@ -691,35 +676,24 @@ fn keff_is_bit_identical_under_the_translation_identity() {
                     R_FUEL,
                     BoundaryType::Transmissive,
                 ),
-            ],
-            cells: vec![
+            ], vec![
                 Cell::fill(
                     1,
-                    vec![half(0, HalfSpaceSense::Inside)],
+                    inside(0).tokens(),
                     CellFill::Universe(1),
                     translation,
                 ),
-                Cell::material(2, vec![half(1, HalfSpaceSense::Inside)], 0, 293.6),
+                Cell::material(2, inside(1).tokens(), 0, 293.6),
                 Cell::fill(
                     3,
-                    vec![half(1, HalfSpaceSense::Outside)],
+                    outside(1).tokens(),
                     CellFill::Void,
                     Position::ZERO,
                 ),
-            ],
-            universes: vec![
-                Universe {
-                    id: 0,
-                    cell_indices: vec![0],
-                },
-                Universe {
-                    id: 1,
-                    cell_indices: vec![1, 2],
-                },
-            ],
-            lattices: vec![],
-            root_universe: 0,
-        }
+            ], vec![
+                Universe::new(0, vec![0]),
+                Universe::new(1, vec![1, 2]),
+            ], vec![], 0)
     }
 
     let nuclides = vec![
@@ -727,39 +701,18 @@ fn keff_is_bit_identical_under_the_translation_identity() {
         Nuclide::from_core("U235").unwrap(),
         Nuclide::from_core("U238").unwrap(),
     ];
-    let materials = vec![Material {
-        id: 1,
-        name: "Godiva HEU".into(),
-        temperature_kelvin: 293.6,
-        components: vec![
-            NuclideComponent {
-                nuclide_idx: 0,
-                atom_density: 4.9184e-4,
-            },
-            NuclideComponent {
-                nuclide_idx: 1,
-                atom_density: 4.4994e-2,
-            },
-            NuclideComponent {
-                nuclide_idx: 2,
-                atom_density: 2.4984e-3,
-            },
-        ],
-    }];
+    let materials = vec![Material::new(1, "Godiva HEU", vec![
+            NuclideComponent::new(0, 4.9184e-4),
+            NuclideComponent::new(1, 4.4994e-2),
+            NuclideComponent::new(2, 2.4984e-3),
+        ], 293.6)];
 
     // A translation big enough that the ball is nowhere near the origin, so the
     // cancellation in the old reconstruction is large, and asymmetric so no
     // axis is accidentally exact.
     let t = Position::new(3.5, -2.25, 1.75);
 
-    let settings = KeffSettings {
-        n_particles: 500,
-        n_inactive: 10,
-        n_active: 20,
-        temperature_k: 293.6,
-        seed: 20_260_917,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings { temperature_k: 293.6, ..KeffSettings::new(500, 10, 20).seed(20_260_917) };
     // The source box follows the ball, and is identical in global coordinates
     // for both constructions — so any difference is the geometry, not the source.
     let src = SourceBox {
@@ -767,22 +720,8 @@ fn keff_is_bit_identical_under_the_translation_identity() {
         upper: Position::new(t.x + R_FUEL, t.y + R_FUEL, t.z + R_FUEL),
     };
 
-    let translated = run_keff_csg(
-        &ball(Position::ZERO, t),
-        &materials,
-        &nuclides,
-        src,
-        &settings,
-        None,
-    );
-    let moved = run_keff_csg(
-        &ball(t, Position::ZERO),
-        &materials,
-        &nuclides,
-        src,
-        &settings,
-        None,
-    );
+    let translated = match outram_mc_libs::outrammc::Model::from_parts(&ball(Position::ZERO, t), &materials, src, &settings).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let moved = match outram_mc_libs::outrammc::Model::from_parts(&ball(t, Position::ZERO), &materials, src, &settings).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     assert_eq!(
         translated.k_mean.to_bits(),
@@ -804,14 +743,7 @@ fn keff_is_bit_identical_under_the_translation_identity() {
 
     // Negative control at the transport level: the untranslated geometry must
     // NOT reproduce this k, or the whole comparison is vacuous.
-    let untranslated = run_keff_csg(
-        &ball(Position::ZERO, Position::ZERO),
-        &materials,
-        &nuclides,
-        src,
-        &settings,
-        None,
-    );
+    let untranslated = match outram_mc_libs::outrammc::Model::from_parts(&ball(Position::ZERO, Position::ZERO), &materials, src, &settings).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
     assert_ne!(
         untranslated.k_mean.to_bits(),
         translated.k_mean.to_bits(),

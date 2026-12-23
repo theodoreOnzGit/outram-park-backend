@@ -41,7 +41,7 @@ use crate::geometry::cell::CellFill;
 use crate::physics::ifp::IfpSettings;
 use crate::physics::reactor_physics::{assemble_six_factors, Estimate};
 use crate::physics::transport_csg::{ExtraScoring, GenerationTotals};
-use crate::tally::filter::{CellFilter, EnergyFilter, FilterKind, MaterialFilter, MeshFilter};
+use crate::tally::filter::FilterKind;
 use crate::tally::mesh::{MeshKind, RegularMesh};
 use crate::tally::tally::{ScoreType, Tally, TallyBin};
 
@@ -571,9 +571,7 @@ impl Collector {
                 MCDiagnostic::NeutronBalance { by } => {
                     let tally = add_tally(
                         &mut extra,
-                        vec![FilterKind::Cell(CellFilter {
-                            cell_indices: all_cells.clone(),
-                        })],
+                        vec![FilterKind::cell(all_cells.clone())],
                         vec![
                             ScoreType::Flux,
                             ScoreType::Absorption,
@@ -646,7 +644,7 @@ impl Collector {
                         .fold(0.0, f64::max);
                     let tally = add_tally(
                         &mut extra,
-                        vec![FilterKind::Energy(EnergyFilter { bins: full })],
+                        vec![FilterKind::energy(full)],
                         vec![ScoreType::Fission],
                     );
                     Plan::Ealf {
@@ -681,12 +679,8 @@ impl Collector {
                     let tally = add_tally(
                         &mut extra,
                         vec![
-                            FilterKind::Energy(EnergyFilter {
-                                bins: edges.clone(),
-                            }),
-                            FilterKind::Material(MaterialFilter {
-                                material_indices: (0..n_mat).collect(),
-                            }),
+                            FilterKind::energy(edges.clone()),
+                            FilterKind::material((0..n_mat).collect()),
                         ],
                         vec![ScoreType::Absorption, ScoreType::NuFission],
                     );
@@ -729,10 +723,8 @@ impl Collector {
                     let tally = add_tally(
                         &mut extra,
                         vec![
-                            FilterKind::Energy(EnergyFilter { bins: full.clone() }),
-                            FilterKind::Cell(CellFilter {
-                                cell_indices: cells,
-                            }),
+                            FilterKind::energy(full.clone()),
+                            FilterKind::cell(cells),
                         ],
                         vec![ScoreType::Flux],
                     );
@@ -771,9 +763,7 @@ impl Collector {
                     let mesh = mesh.resolve(a.bounds)?;
                     let tally = add_tally(
                         &mut extra,
-                        vec![FilterKind::Mesh(MeshFilter {
-                            mesh: MeshKind::Regular(mesh.clone()),
-                        })],
+                        vec![FilterKind::mesh(MeshKind::Regular(mesh.clone()))],
                         vec![ScoreType::Fission],
                     );
                     Plan::Map {
@@ -790,12 +780,8 @@ impl Collector {
                     let tally = add_tally(
                         &mut extra,
                         vec![
-                            FilterKind::Mesh(MeshFilter {
-                                mesh: MeshKind::Regular(mesh.clone()),
-                            }),
-                            FilterKind::Energy(EnergyFilter {
-                                bins: groups.clone(),
-                            }),
+                            FilterKind::mesh(MeshKind::Regular(mesh.clone())),
+                            FilterKind::energy(groups.clone()),
                         ],
                         vec![ScoreType::Flux],
                     );

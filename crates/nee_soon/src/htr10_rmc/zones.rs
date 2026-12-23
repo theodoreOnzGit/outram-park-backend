@@ -343,12 +343,7 @@ pub fn zoned_material_set(
         },
     );
     debug_assert_eq!(mats.len(), mat::COUNT);
-    let copy = |src: &Material, id: i32, what: &str| Material {
-        id,
-        name: format!("{} ({what})", src.name),
-        components: src.components.clone(),
-        temperature_kelvin: src.temperature_kelvin,
-    };
+    let copy = |src: &Material, id: i32, what: &str| Material::new(id, format!("{} ({what})", src.name), src.components.clone(), src.temperature_kelvin);
     mats.push(copy(&mats[mat::GRAPHITE], 75, "moderator balls"));
     for (r, what) in ["top reflector", "side reflector", "bottom reflector"]
         .into_iter()
@@ -412,10 +407,7 @@ pub fn split_by_temperature(mats: &mut [Material], n_slots: usize) -> Vec<(usize
                 .iter()
                 .position(|x| x.to_bits() == t.to_bits())
                 .expect("every material temperature of a slot has an entry");
-            *c = NuclideComponent {
-                nuclide_idx: first[k] + j,
-                atom_density: c.atom_density,
-            };
+            *c = NuclideComponent::new(first[k] + j, c.atom_density);
         }
     }
     entries
@@ -547,18 +539,10 @@ mod tests {
     }
 
     fn m(t: f64, idx: &[usize]) -> Material {
-        Material {
-            id: 1,
-            name: "m".into(),
-            components: idx
+        Material::new(1, "m", idx
                 .iter()
-                .map(|&i| NuclideComponent {
-                    nuclide_idx: i,
-                    atom_density: 1.0 + i as f64,
-                })
-                .collect(),
-            temperature_kelvin: t,
-        }
+                .map(|&i| NuclideComponent::new(i, 1.0 + i as f64))
+                .collect(), t)
     }
 
     /// One temperature: the identity. Two: a slot used at both gets two

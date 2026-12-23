@@ -52,7 +52,6 @@ use outram_mc_libs::material::thermal::ThermalScattering;
 use outram_mc_libs::physics::compute::{ComputeType, ThreadCount};
 use outram_mc_libs::physics::keff::KeffSettings;
 use outram_mc_libs::physics::keff::KeffResult;
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, run_keff_csg_hybrid};
 use outram_mc_libs::stats::convergence::SourceConvergence;
 use outram_mc_libs::tally::mesh::RegularMesh;
 use outram_mc_libs::tally::tally::Tally;
@@ -487,12 +486,7 @@ fn main() {
     let materials: Vec<Material> = mats
         .iter()
         .enumerate()
-        .map(|(i, (mname, comps))| Material {
-            id: i as i32 + 1,
-            name: (*mname).into(),
-            temperature_kelvin: if i == m::GRAPHITE_IDX { t_g } else if i >= base_materials && i < first_rod_material { m::SHIELD_TEMPERATURE_K } else { t_k },
-            components: comps.iter().map(|(n, d)| NuclideComponent { nuclide_idx: idx(n), atom_density: *d }).collect(),
-        })
+        .map(|(i, (mname, comps))| Material::new(i as i32 + 1, *mname, comps.iter().map(|(n, d)| NuclideComponent::new(idx(n), *d)).collect(), if i == m::GRAPHITE_IDX { t_g } else if i >= base_materials && i < first_rod_material { m::SHIELD_TEMPERATURE_K } else { t_k }))
         .collect();
     // Per-material S(a,b), as OpenMC does (gh:#462, #1581). Audited
     // 2026-11-14: C-12 / C-13 are only in the graphite compositions (core
@@ -548,18 +542,10 @@ fn main() {
         writeln!(f, "arm,seed,k,k_std,particles,inactive,active,threads,wall_s,load_s,hardware").expect("csv");
     }
     for seed in seeds {
-        let s = KeffSettings {
-            n_particles: np,
-            n_inactive: ni,
-            n_active: na,
-            temperature_k: t_k,
-            seed,
-            compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(threads)),
-            ..KeffSettings::default()
-        };
+        let s = KeffSettings { temperature_k: t_k, compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(threads)), ..KeffSettings::new(np, ni, na).seed(seed) };
         let t = Instant::now();
         // `--entropy-csv`: the same run through the hybrid driver with no
-        // majorants (exactly `run_keff_csg`, per its docs) plus an 8x8x8
+        // majorants (exactly `outrammc::Model::run`, per its docs) plus an 8x8x8
         // entropy mesh over the source box, writing k and H per generation.
         // `--axial-csv`: tally fission and flux on an R-Z mesh (inside the
         // graphite radius, and the ring out to the vessel) through the
@@ -573,7 +559,7 @@ fn main() {
             axial = Some(salt_spectrum_tally());
         }
         let r = match &entropy_csv {
-            None => run_keff_csg(&g, &materials, &nuclides, m::source_box(), &s, axial.as_mut()),
+            None => match outram_mc_libs::outrammc::Model::from_parts(&g, &materials, m::source_box(), &s).run_tallied(&nuclides, axial.as_mut()) { Ok(r) => r, Err(e) => panic!("{e}") },
             Some(_) => {
                 let b = m::source_box();
                 let mesh = RegularMesh {
@@ -581,7 +567,7 @@ fn main() {
                     upper_right: [b.upper.x, b.upper.y, b.upper.z],
                     dimension: [8, 8, 8],
                 };
-                run_keff_csg_hybrid(&g, &materials, &nuclides, &[], Some(&mesh), b, &s, axial.as_mut())
+                match outram_mc_libs::outrammc::Model::from_parts(&g, &materials, b, &s).entropy_mesh(Some(&mesh)).run_tallied(&nuclides, axial.as_mut()) { Ok(r) => r, Err(e) => panic!("{e}") }
             }
         };
         if let Some(path) = &entropy_csv {

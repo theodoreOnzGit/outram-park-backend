@@ -5,7 +5,7 @@
 //! 2026-09-27: *"it is good to check and document which one takes
 //! precedence. Otherwise user will be confused."*
 //!
-//! A model carries up to five temperatures. `run_keff_csg` reads them as
+//! A model carries up to five temperatures. `outrammc::Model::run` reads them as
 //! follows (verified by reading `physics/transport_csg.rs` and
 //! `material/nuclide.rs` on 2026-09-27):
 //!
@@ -65,15 +65,16 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::{inside};
+use outram_mc_libs::geometry::cell::Cell;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings};
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 
 const R: f64 = 8.7407;
 const T_REF: f64 = 293.6;
@@ -101,68 +102,28 @@ fn nuclides_with_h1_at(h1_t: f64) -> Option<Vec<Nuclide>> {
 }
 
 fn model(cell_t: f64, mat_t: f64) -> (Geometry, Vec<Material>) {
-    let geom = Geometry {
-        surfaces: vec![SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r: R,
-            bc: BoundaryType::Vacuum,
-        })],
-        cells: vec![Cell::material(
+    let geom = Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, R, BoundaryType::Vacuum)], vec![Cell::material(
             1,
-            vec![RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Inside,
-            }],
+            inside(0).tokens(),
             0,
             cell_t,
-        )],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0],
-        }],
-        lattices: vec![],
-        root_universe: 0,
-    };
-    let mats = vec![Material {
-        id: 1,
-        name: "HEU".into(),
-        components: vec![
-            NuclideComponent {
-                nuclide_idx: 0,
-                atom_density: 4.4994e-2,
-            },
-            NuclideComponent {
-                nuclide_idx: 1,
-                atom_density: 2.4984e-3,
-            },
-            NuclideComponent {
-                nuclide_idx: 2,
-                atom_density: 5.0e-3,
-            },
-        ],
-        temperature_kelvin: mat_t,
-    }];
+        )], vec![Universe::new(0, vec![0])], vec![], 0);
+    let mats = vec![Material::new(1, "HEU", vec![
+            NuclideComponent::new(0, 4.4994e-2),
+            NuclideComponent::new(1, 2.4984e-3),
+            NuclideComponent::new(2, 5.0e-3),
+        ], mat_t)];
     (geom, mats)
 }
 
 fn k(nucs: &[Nuclide], cell_t: f64, mat_t: f64, run_t: f64) -> (f64, f64) {
     let (geom, mats) = model(cell_t, mat_t);
-    let s = KeffSettings {
-        n_particles: 1000,
-        n_inactive: 5,
-        n_active: 10,
-        temperature_k: run_t,
-        seed: 20260927,
-        compute: ComputeType::CpuSingleThread,
-        ..KeffSettings::default()
-    };
+    let s = KeffSettings { temperature_k: run_t, compute: ComputeType::CpuSingleThread, ..KeffSettings::new(1000, 5, 10).seed(20260927) };
     let src = SourceBox {
         lower: Position::new(-R, -R, -R),
         upper: Position::new(R, R, R),
     };
-    let r = run_keff_csg(&geom, &mats, nucs, src, &s, None);
+    let r = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &s).run(nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     (r.k_mean, r.k_std)
 }
 

@@ -41,7 +41,7 @@ use crate::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken, Surface
 use crate::geometry::geometry::Geometry;
 use crate::geometry::lattice::{Lattice, RectLattice};
 use crate::geometry::position::{Direction, Position};
-use crate::geometry::surface::{BoundaryType, Sphere, SurfaceKind, XPlane, YPlane, ZCylinder, ZPlane};
+use crate::geometry::surface::{BoundaryType, SurfaceKind};
 use crate::geometry::universe::Universe;
 use crate::material::material::{Material, NuclideComponent};
 use crate::material::material_sab::{assign_material_sab, MaterialSab};
@@ -341,10 +341,7 @@ pub fn build_materials(
                 .nuclides
                 .iter()
                 .filter_map(|(name, ao)| {
-                    slots.get(name).map(|&nuclide_idx| NuclideComponent {
-                        nuclide_idx,
-                        atom_density: *ao,
-                    })
+                    slots.get(name).map(|&nuclide_idx| NuclideComponent::new(nuclide_idx, *ao))
                 })
                 .collect();
             if m.name.contains("Aluminum") || m.name.contains("Cladding") {
@@ -364,12 +361,7 @@ pub fn build_materials(
                     }
                 }
             }
-            Material {
-                id: m.id,
-                name: m.name.clone(),
-                temperature_kelvin: TEMP_K,
-                components,
-            }
+            Material::new(m.id, m.name.clone(), components, TEMP_K)
         })
         .collect();
     (materials, clad_idx)
@@ -496,20 +488,9 @@ pub fn build_geometry_and_model(case: Case, materials: &[Material], reverse_rows
             None => BoundaryType::Transmissive,
         };
         let s = match ty {
-            "z-cylinder" => SurfaceKind::ZCylinder(ZCylinder {
-                x0: c[0],
-                y0: c[1],
-                r: c[2],
-                bc,
-            }),
-            "z-plane" => SurfaceKind::ZPlane(ZPlane { z0: c[0], bc }),
-            "sphere" => SurfaceKind::Sphere(Sphere {
-                x0: c[0],
-                y0: c[1],
-                z0: c[2],
-                r: c[3],
-                bc,
-            }),
+            "z-cylinder" => SurfaceKind::z_cylinder(c[0], c[1], c[2], bc),
+            "z-plane" => SurfaceKind::z_plane(c[0], bc),
+            "sphere" => SurfaceKind::sphere(c[0], c[1], c[2], c[3], bc),
             other => panic!("unhandled surface type {other:?} on surface {id}"),
         };
         surf_index.insert(id, surfaces.len());
@@ -578,14 +559,7 @@ pub fn build_geometry_and_model(case: Case, materials: &[Material], reverse_rows
                     .unwrap_or_else(|| panic!("lattice {id} names unknown universe {uid}"));
             }
         }
-        let rect = RectLattice {
-            id,
-            n: [nx, ny, 1],
-            lower_left: Position::new(ll[0], ll[1], 0.0),
-            pitch: [pitch[0], pitch[1], 1.0],
-            universes,
-            outer: None,
-        };
+        let rect = RectLattice::new(id, [nx, ny, 1], Position::new(ll[0], ll[1], 0.0), [pitch[0], pitch[1], 1.0], universes);
         model_lattices.insert(id, rect.clone());
         lat_index.insert(id, lattices.len());
         lattices.push(Lattice::Rect(rect));
@@ -600,10 +574,7 @@ pub fn build_geometry_and_model(case: Case, materials: &[Material], reverse_rows
     let mut cells: Vec<Cell> = Vec::new();
     let mut universes: Vec<Universe> = uni_ids
         .iter()
-        .map(|&id| Universe {
-            id,
-            cell_indices: Vec::new(),
-        })
+        .map(|&id| Universe::new(id, Vec::new()))
         .collect();
     let mut wrapper: BTreeMap<i32, i32> = BTreeMap::new();
     let mut uni_fill: BTreeMap<i32, i32> = BTreeMap::new();
@@ -660,13 +631,7 @@ pub fn build_geometry_and_model(case: Case, materials: &[Material], reverse_rows
 
     let root = uni_index[&0];
     (
-        Geometry {
-            surfaces,
-            cells,
-            universes,
-            lattices,
-            root_universe: root,
-        },
+        Geometry::new(surfaces, cells, universes, lattices, root),
         model,
     )
 }
@@ -985,17 +950,17 @@ pub fn pin_cell(half: f64, r_fuel: f64, r_clad: f64, temp_k: f64) -> Geometry {
         surface_idx,
         sense: if inside { HalfSpaceSense::Inside } else { HalfSpaceSense::Outside },
     };
-    let cyl = |r: f64| SurfaceKind::ZCylinder(ZCylinder { x0: 0.0, y0: 0.0, r, bc: BoundaryType::Transmissive });
+    let cyl = |r: f64| SurfaceKind::z_cylinder(0.0, 0.0, r, BoundaryType::Transmissive);
     let refl = BoundaryType::Reflective;
     let surfaces = vec![
         cyl(r_fuel),                                           // 0
         cyl(r_clad),                                           // 1
-        SurfaceKind::XPlane(XPlane { x0: -half, bc: refl }),   // 2
-        SurfaceKind::XPlane(XPlane { x0: half, bc: refl }),    // 3
-        SurfaceKind::YPlane(YPlane { y0: -half, bc: refl }),   // 4
-        SurfaceKind::YPlane(YPlane { y0: half, bc: refl }),    // 5
-        SurfaceKind::ZPlane(ZPlane { z0: -HALF_Z, bc: refl }), // 6
-        SurfaceKind::ZPlane(ZPlane { z0: HALF_Z, bc: refl }),  // 7
+        SurfaceKind::x_plane(-half, refl),   // 2
+        SurfaceKind::x_plane(half, refl),    // 3
+        SurfaceKind::y_plane(-half, refl),   // 4
+        SurfaceKind::y_plane(half, refl),    // 5
+        SurfaceKind::z_plane(-HALF_Z, refl), // 6
+        SurfaceKind::z_plane(HALF_Z, refl),  // 7
     ];
     // Every cell is bounded by the box, so nothing is defined outside it.
     let in_box = |mut r: Vec<RegionToken>| {
@@ -1010,13 +975,7 @@ pub fn pin_cell(half: f64, r_fuel: f64, r_clad: f64, temp_k: f64) -> Geometry {
         Cell::material(2, in_box(vec![hs(0, false), hs(1, true), RegionToken::Intersection]), 2, temp_k),
         Cell::material(3, in_box(vec![hs(1, false)]), 0, temp_k),
     ];
-    Geometry {
-        surfaces,
-        cells,
-        universes: vec![Universe { id: 0, cell_indices: vec![0, 1, 2] }],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, cells, vec![Universe::new(0, vec![0, 1, 2])], vec![], 0)
 }
 
 #[cfg(test)]

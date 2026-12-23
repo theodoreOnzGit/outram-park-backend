@@ -1,8 +1,8 @@
 //! **The delta-tracked power iteration, taken apart for a pool of workers**
-//! (gh:#908): the worker half of [`super::run_keff_delta_par_in`], speaking
+//! (gh:#908): the worker half of [`super::run_keff_delta_in`], speaking
 //! the chunk protocol of [`crate::physics::transport_csg::distributed`].
 //!
-//! Nothing here is new physics. [`super::run_keff_delta_par_in`] already
+//! Nothing here is new physics. [`super::run_keff_delta_in`] already
 //! gives every history its own stream, `future_seed(hist ·
 //! HIST_STRIDE, future_seed(gen · GEN_STRIDE, seed))`, sums the productions
 //! and concatenates the banks in history order, and resamples on a separate
@@ -18,7 +18,7 @@
 //!   this module's own `transport_history`, the same call the parallel
 //!   driver makes.
 //!
-//! The result is `run_keff_delta_par_in`'s, bit for bit, for any chunking;
+//! The result is `run_keff_delta_in`'s, bit for bit, for any chunking;
 //! `tests::any_chunking_reproduces_run_keff_delta_par_in_bit_for_bit` pins
 //! it. Delta-tracked histories are not traced here and their ends are not
 //! counted (the chunk reports how many histories it ran).
@@ -44,7 +44,7 @@ fn from_wire(s: &SourceSite) -> Site {
     Site { r: Position::new(s.r[0], s.r[1], s.r[2]), u: Direction { u: s.u[0], v: s.u[1], w: s.u[2] }, e: s.e }
 }
 
-/// The first generation's source, sampled as [`super::run_keff_delta_par_in`]
+/// The first generation's source, sampled as [`super::run_keff_delta_in`]
 /// samples it (on the source stream, which starts at `settings.seed`), and
 /// that stream's state after it: what
 /// `DistributedPowerIteration::from_initial_source_delta` starts from.
@@ -64,7 +64,7 @@ pub fn initial_source<Q: MaterialQuery>(
 }
 
 /// **Worker side**: delta-track the histories of `chunk`, each on the stream
-/// `run_keff_delta_par_in` gives it, and return their productions and banks
+/// `run_keff_delta_in` gives it, and return their productions and banks
 /// in history order.
 pub fn transport_chunk<Q: MaterialQuery>(
     domain: DeltaDomain,
@@ -121,12 +121,7 @@ mod tests {
     /// data: no tapes needed.
     fn model() -> (DeltaDomain, Vec<Material>, Vec<Nuclide>, Majorant) {
         let nucs = vec![Nuclide::from_core("U235").expect("U235"), Nuclide::from_core("U238").expect("U238")];
-        let mat = |id: i32, a: f64, b: f64| Material {
-            id,
-            name: format!("m{id}"),
-            components: vec![NuclideComponent { nuclide_idx: 0, atom_density: a }, NuclideComponent { nuclide_idx: 1, atom_density: b }],
-            temperature_kelvin: 293.6,
-        };
+        let mat = |id: i32, a: f64, b: f64| Material::new(id, format!("m{id}"), vec![NuclideComponent::new(0, a), NuclideComponent::new(1, b)], 293.6);
         let mats = vec![mat(1, 4.4994e-2, 2.4984e-3), mat(2, 1.0e-4, 4.7e-2)];
         let grid: Vec<f64> = (0..400).map(|i| 1.0e-5 * (2.0e7_f64 / 1.0e-5).r_powf(i as f64 / 399.0)).collect();
         let maj = Majorant::over_indices(&mats, &[0, 1], &nucs, &grid, 0.3);
@@ -139,12 +134,12 @@ mod tests {
 
     /// One chunk, three and seven, each crossing as `f64`s and reduced in
     /// reverse order by the CSG coordinator: every generation's `k` and the
-    /// mean are `run_keff_delta_par_in`'s bit for bit.
+    /// mean are `run_keff_delta_in`'s bit for bit.
     #[test]
     fn any_chunking_reproduces_run_keff_delta_par_in_bit_for_bit() {
         let (domain, mats, nucs, maj) = model();
-        let settings = KeffSettings { n_particles: 300, n_inactive: 2, n_active: 4, seed: 0x0123_4567_89AB_CDEF, temperature_k: 293.6, ..KeffSettings::default() };
-        let reference = super::super::run_keff_delta_par_in(domain, &mats, &nucs, &maj, query, &settings, ThreadCount::Fixed(1));
+        let settings = KeffSettings { temperature_k: 293.6, ..KeffSettings::new(300, 2, 4).seed(0x0123_4567_89AB_CDEF) };
+        let reference = super::super::run_keff_delta_in(domain, &mats, &nucs, &maj, query, &crate::physics::keff::KeffSettings { compute: crate::physics::compute::ComputeType::CpuMultiThread(ThreadCount::Fixed(1)), ..settings.clone() });
         let bits = |v: &[f64]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
         for n_chunks in [1, 3, 7] {
             let (sites, seed) = initial_source(domain, &mats, &nucs, &query, &settings);

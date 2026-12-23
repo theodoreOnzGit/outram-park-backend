@@ -11,7 +11,7 @@
 use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::tally::filter::{EnergyFilter, FilterKind};
-use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
+use outram_mc_libs::tally::tally::{ScoreType, Tally};
 use outram_mc_libs::mathf::RealMath;
 
 /// Number of log-spaced energy bins the spectrum/XS overlay tallies and plots.
@@ -31,19 +31,13 @@ fn log_energy_grid(e_lo: f64, e_hi: f64, n: usize) -> Vec<f64> {
 }
 
 /// A fresh, empty spectrum tally over the standard log-energy grid, ready to
-/// pass to `run_keff_csg`'s `tally: Option<&mut Tally>` parameter.
+/// pass to `outrammc::Model::run`'s `tally: Option<&mut Tally>` parameter.
 pub fn new_spectrum_tally() -> (Tally, Vec<f64>) {
     let edges = log_energy_grid(E_LO, E_HI, N_SPECTRUM_BINS);
     let filter = EnergyFilter {
         bins: edges.clone(),
     };
-    let tally = Tally {
-        id: 1,
-        name: "spectrum overlay".into(),
-        filters: vec![FilterKind::Energy(filter)],
-        scores: vec![ScoreType::Flux],
-        bins: vec![TallyBin::default(); N_SPECTRUM_BINS], derivative: None,
-    };
+    let tally = Tally::new(1, "spectrum overlay", vec![FilterKind::Energy(filter)], vec![ScoreType::Flux]);
     (tally, edges)
 }
 

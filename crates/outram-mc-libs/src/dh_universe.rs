@@ -1529,7 +1529,7 @@ impl DhUniverse {
     /// [`Self::keff`] **one generation at a time**, for a caller that must
     /// stream the run (the GitHub #785 web demo, one generation per worker
     /// message). The same majorant arguments and SCLS window as `keff`, then
-    /// [`DeltaPowerIteration`], which is `run_keff_delta_seq_in` stepped.
+    /// [`DeltaPowerIteration`], which is `run_keff_delta_in` stepped.
     ///
     /// With `settings.compute` at its default
     /// ([`ComputeType::CpuSingleThread`](crate::physics::compute::ComputeType))
@@ -2360,15 +2360,7 @@ mod tests {
     /// the indexing are under test.
     fn dummy_materials(n: usize) -> Vec<Material> {
         (0..n)
-            .map(|i| Material {
-                id: i as i32,
-                name: format!("m{i}"),
-                temperature_kelvin: 293.6,
-                components: vec![NuclideComponent {
-                    nuclide_idx: 0,
-                    atom_density: 8.0e-2,
-                }],
-            })
+            .map(|i| Material::new(i as i32, format!("m{i}"), vec![NuclideComponent::new(0, 8.0e-2)], 293.6))
             .collect()
     }
 
@@ -3010,18 +3002,10 @@ mod tests {
             .iter()
             .map(|n| Nuclide::from_core(n).unwrap())
             .collect();
-        let mat = |id: i32, comps: &[(usize, f64)]| Material {
-            id,
-            name: format!("m{id}"),
-            temperature_kelvin: 293.6,
-            components: comps
+        let mat = |id: i32, comps: &[(usize, f64)]| Material::new(id, format!("m{id}"), comps
                 .iter()
-                .map(|&(nuclide_idx, atom_density)| NuclideComponent {
-                    nuclide_idx,
-                    atom_density,
-                })
-                .collect(),
-        };
+                .map(|&(nuclide_idx, atom_density)| NuclideComponent::new(nuclide_idx, atom_density))
+                .collect(), 293.6);
         let materials = vec![
             mat(0, &[(0, 4.40e-3), (1, 1.77e-2), (2, 2.27e-2), (3, 9.10e-3)]),
             mat(1, &[(3, 5.02e-2)]),
@@ -3031,12 +3015,7 @@ mod tests {
             mat(5, &[(3, 8.53e-2)]),
             mat(6, &[(3, 8.78e-2)]),
         ];
-        let settings = KeffSettings {
-            n_particles: 150,
-            n_inactive: 2,
-            n_active: 3,
-            ..KeffSettings::default()
-        };
+        let settings = KeffSettings::new(150, 2, 3);
         for t in [DhTreatment::DeltaTracking, DhTreatment::ChordLength] {
             let build = || {
                 DhUniverse::pebble(

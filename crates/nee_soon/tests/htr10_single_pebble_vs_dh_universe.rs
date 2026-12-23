@@ -57,7 +57,7 @@
 //!   reflective there.
 //! - **CSG arm:** that packing wrapped in a 10³ tracking lattice over the
 //!   fuel zone (`create_triso_lattice`), delta-tracked with the core's
-//!   `bed_majorant`, `run_keff_csg_hybrid`.
+//!   `bed_majorant`, `outrammc::Model::run`.
 //! - **DH arm:** `DhUniverse::pebble(params, DhTreatment::DeltaTracking)`.
 //! - **Same settings** for both: 4000 × \[10 + 50\] by default
 //!   (`OUTRAM_CELL_PARTICLES` / `_INACTIVE` / `_ACTIVE` override), 300.15 K,
@@ -108,7 +108,6 @@ use nee_soon::htr10_rmc::keff_vs_height::bed_majorant;
 use nee_soon::htr10_rmc::materials::{htr10_material_set, Htr10MaterialConfig};
 use outram_mc_libs::dh_universe::{DhTreatment, DhUniverse, PebbleParams};
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings, ThreadCount};
-use outram_mc_libs::physics::transport_csg::run_keff_csg_hybrid;
 use outram_mc_libs::run_diagnostics::RunDiagnostics;
 use uom::si::thermodynamic_temperature::kelvin;
 
@@ -144,15 +143,7 @@ fn csg_single_pebble_matches_the_dh_universe_pebble() {
     };
     let mats = htr10_material_set(&layout, Htr10MaterialConfig::benchmark_default(t_k));
     let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
-    let settings = KeffSettings {
-        n_particles: env_usize("OUTRAM_CELL_PARTICLES", 4_000),
-        n_inactive: env_usize("OUTRAM_CELL_INACTIVE", 10),
-        n_active: env_usize("OUTRAM_CELL_ACTIVE", 50),
-        temperature_k: t_k,
-        seed: 20_261_013,
-        compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(threads)),
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings { temperature_k: t_k, compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(threads)), ..KeffSettings::new(env_usize("OUTRAM_CELL_PARTICLES", 4_000), env_usize("OUTRAM_CELL_INACTIVE", 10), env_usize("OUTRAM_CELL_ACTIVE", 50)).seed(20_261_013) };
 
     // The shared pebble: DH's parameters with the CSG's materials in DH's
     // order, helium to the old 6 cm cube's equal-volume sphere.
@@ -175,16 +166,7 @@ fn csg_single_pebble_matches_the_dh_universe_pebble() {
     let cell = Htr10Cell::single_pebble_like_dh_universe(&params, 0);
     let majorant = bed_majorant(&mats, &nucs);
     let t = std::time::Instant::now();
-    let csg = run_keff_csg_hybrid(
-        &cell.geometry,
-        &mats,
-        &nucs,
-        std::slice::from_ref(&majorant),
-        Some(&cell.entropy_mesh()),
-        cell.source_box(),
-        &settings,
-        None,
-    );
+    let csg = match outram_mc_libs::outrammc::Model::from_parts(&cell.geometry, &mats, cell.source_box(), &settings).majorants(std::slice::from_ref(&majorant)).entropy_mesh(Some(&cell.entropy_mesh())).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     let t_csg = t.elapsed().as_secs_f64();
 
     // DH arm.

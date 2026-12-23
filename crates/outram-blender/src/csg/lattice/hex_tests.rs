@@ -136,16 +136,7 @@ fn distance_from_center_matches_hex_face_geometry() {
 fn x_flat_id_lattice() -> HexLattice {
     let n_rings = 2usize;
     let n_side = 2 * n_rings - 1;
-    let mut lat = HexLattice {
-        id: 7,
-        orientation: HexOrientation::X,
-        n_rings,
-        n_axial: 1,
-        center: Position::ZERO,
-        pitch: [1.0, 0.0],
-        universes: vec![HEX_NONE; n_side * n_side],
-        outer: Some(999),
-    };
+    let mut lat = HexLattice::new(7, HexOrientation::X, Position::ZERO, [1.0, 0.0], n_rings, 1, vec![HEX_NONE; n_side * n_side]).outer(999);
     let n = n_side as i32;
     for iy in 0..n {
         for ix in 0..n {

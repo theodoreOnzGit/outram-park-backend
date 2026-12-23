@@ -6,7 +6,7 @@
 //! self-contained job. A k_eff run is the longest. ~~The CSG driver returns
 //! the per-generation k only at the end, so the console fills then (gh:#579).~~
 //! **UPDATED 2026-10-05:** it now runs through
-//! `run_keff_csg_hybrid_with_progress`, which reports every generation as it
+//! `outrammc::Model::run`, which reports every generation as it
 //! finishes (as `openmc.run()` prints one), so the console fills live.
 //!
 //! Two engines run: a **geometry** engine (assembly, slices, PDF pages) and a
@@ -38,10 +38,10 @@ use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings, ThreadCount};
-use outram_mc_libs::physics::transport_csg::{run_keff_csg_hybrid_with_progress, GenerationProgress};
+use outram_mc_libs::physics::transport_csg::{GenerationProgress};
 use outram_mc_libs::run_diagnostics::RunDiagnostics;
-use outram_mc_libs::tally::filter::{EnergyFilter, FilterKind};
-use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
+use outram_mc_libs::tally::filter::FilterKind;
+use outram_mc_libs::tally::tally::{ScoreType, Tally};
 use uom::si::f64::ThermodynamicTemperature;
 use uom::si::thermodynamic_temperature::kelvin;
 
@@ -488,25 +488,9 @@ impl Engine {
 
         // The spectrum tally: track-length flux on log bins, 1e-5 eV - 20 MeV.
         let edges = log_edges(1.0e-5, 2.0e7, job.bins_per_decade.max(1));
-        let n_bins = edges.len() - 1;
-        let mut tally = Tally {
-            id: 1,
-            name: "workbench spectrum".into(),
-            filters: vec![FilterKind::Energy(EnergyFilter {
-                bins: edges.clone(),
-            })],
-            scores: vec![ScoreType::Flux],
-            bins: vec![TallyBin::default(); n_bins], derivative: None,
-        };
-        let settings = KeffSettings {
-            n_particles: job.particles,
-            n_inactive: job.inactive,
-            n_active: job.active,
-            temperature_k: job.temperature_k,
-            seed: job.seed,
-            compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(job.threads.max(1))),
-            ..KeffSettings::default()
-        };
+        let _n_bins = edges.len() - 1;
+        let mut tally = Tally::new(1, "workbench spectrum", vec![FilterKind::energy(edges.clone())], vec![ScoreType::Flux]);
+        let settings = KeffSettings { temperature_k: job.temperature_k, compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(job.threads.max(1))), ..KeffSettings::new(job.particles, job.inactive, job.active).seed(job.seed) };
         post(Ev::KeffStarted {
             planned_histories: (job.particles * (job.inactive + job.active)) as u64,
         });
@@ -519,21 +503,11 @@ impl Engine {
             l.clear();
         }
         let live = job.live.clone();
-        let res = run_keff_csg_hybrid_with_progress(
-            &core.geometry,
-            &data.materials,
-            &data.nuclides,
-            std::slice::from_ref(&majorant),
-            Some(&mesh),
-            fissile_source_box(core),
-            &settings,
-            Some(&mut tally),
-            move |g| {
+        let res = match outram_mc_libs::outrammc::Model::from_parts(&core.geometry, &data.materials, fissile_source_box(core), &settings).majorants(std::slice::from_ref(&majorant)).entropy_mesh(Some(&mesh)).run_with_progress(&data.nuclides, Some(&mut tally), move |g| {
                 if let Ok(mut l) = live.write() {
                     l.push(g);
                 }
-            },
-        );
+            }) { Ok(r) => r, Err(e) => e.partial };
         let transport_s = t.elapsed().as_secs_f64();
         let n = job.active as u64;
         let total: f64 = tally

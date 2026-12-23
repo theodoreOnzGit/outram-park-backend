@@ -50,7 +50,7 @@
 //! Two otherwise-identical doubly-heterogeneous k-eigenvalue runs. HEU kernels
 //! (U-234/235/238, `triso.rs`'s densities) randomly packed by RSA at
 //! **pf = 5e-4, r = 0.04 cm** in a **6 cm reflective cube**, transported by
-//! delta (Woodcock) tracking through `run_keff_delta`. The *only* difference
+//! delta (Woodcock) tracking through `run_keff_delta_in`. The *only* difference
 //! between the runs is the matrix nuclide's thermal treatment:
 //!
 //! - **Free-gas** — `Nuclide::from_core("C0")`, no thermal law attached.
@@ -189,6 +189,7 @@
 // associated per material in `model`, so the deprecated nuclide-level binding is
 // no longer used here (its `#![allow(deprecated)]` marker was removed).
 
+use outram_mc_libs::pebble_beds::keff_delta::DeltaDomain;
 use petir::mathf::RealMath;
 use njoy_outram_park_fork::leapr::deck::LeaprDeck;
 use njoy_outram_park_fork::leapr::decks::{locate_deck, SabMaterial};
@@ -199,7 +200,7 @@ use outram_mc_libs::material::material_sab::{assign_material_sab, MaterialSab};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::material::thermal::ThermalScattering;
 use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
-use outram_mc_libs::pebble_beds::keff_delta::run_keff_delta;
+use outram_mc_libs::pebble_beds::keff_delta::run_keff_delta_in;
 use outram_mc_libs::pebble_beds::sphere_packing::PackedSpheres;
 use outram_mc_libs::physics::keff::KeffSettings;
 use uom::si::thermodynamic_temperature::kelvin;
@@ -302,36 +303,14 @@ fn matrix_nuclide<'a>(mats: &[Material], nucs: &'a [Nuclide]) -> &'a Nuclide {
 /// `[fuel kernel (HEU) = material 0, graphite matrix = material 1]` — same
 /// kernel densities as `tests/openmc_notebooks/triso.rs::triso_materials`.
 fn materials() -> Vec<Material> {
-    let fuel = Material {
-        id: 1,
-        name: "HEU kernel".into(),
-        temperature_kelvin: TEMPERATURE_K,
-        components: vec![
-            NuclideComponent {
-                nuclide_idx: 0,
-                atom_density: 4.9184e-4,
-            },
-            NuclideComponent {
-                nuclide_idx: 1,
-                atom_density: 4.4994e-2,
-            },
-            NuclideComponent {
-                nuclide_idx: 2,
-                atom_density: 2.4984e-3,
-            },
-        ],
-    };
+    let fuel = Material::new(1, "HEU kernel", vec![
+            NuclideComponent::new(0, 4.9184e-4),
+            NuclideComponent::new(1, 4.4994e-2),
+            NuclideComponent::new(2, 2.4984e-3),
+        ], TEMPERATURE_K);
     // Graphite: 1.7 g/cm^3, atomic mass 12.011 -> N = rho*N_A/M = 8.52e22 /cm^3
     // = 8.52e-2 atoms/barn-cm -- a standard nuclear-graphite number density.
-    let matrix = Material {
-        id: 2,
-        name: "graphite matrix".into(),
-        temperature_kelvin: TEMPERATURE_K,
-        components: vec![NuclideComponent {
-            nuclide_idx: 3,
-            atom_density: 8.52e-2,
-        }],
-    };
+    let matrix = Material::new(2, "graphite matrix", vec![NuclideComponent::new(3, 8.52e-2)], TEMPERATURE_K);
     vec![fuel, matrix]
 }
 
@@ -347,13 +326,8 @@ fn run_keff(model: &(Vec<Material>, Vec<Nuclide>)) -> outram_mc_libs::physics::k
             1usize
         })
     };
-    let settings = KeffSettings {
-        n_particles: 300,
-        n_inactive: 8,
-        n_active: 15,
-        ..KeffSettings::default()
-    };
-    run_keff_delta(PACK_HALF, mats, nuclides, &maj, material_at, &settings)
+    let settings = KeffSettings::new(300, 8, 15);
+    run_keff_delta_in(DeltaDomain::Cube { half: PACK_HALF }, mats, nuclides, &maj, material_at, &settings)
 }
 
 /// LIVE: with the free-gas target velocity sampled, the bound-atom graphite law
@@ -664,23 +638,12 @@ fn diagnose_thermal_spectrum_reach() {
     // Volume-homogenize: fuel occupies PACK_PF of the box, matrix the rest.
     let mut comps = Vec::new();
     for c in &mats[0].components {
-        comps.push(NuclideComponent {
-            nuclide_idx: c.nuclide_idx,
-            atom_density: c.atom_density * PACK_PF,
-        });
+        comps.push(NuclideComponent::new(c.nuclide_idx, c.atom_density * PACK_PF));
     }
     for c in &mats[1].components {
-        comps.push(NuclideComponent {
-            nuclide_idx: c.nuclide_idx,
-            atom_density: c.atom_density * (1.0 - PACK_PF),
-        });
+        comps.push(NuclideComponent::new(c.nuclide_idx, c.atom_density * (1.0 - PACK_PF)));
     }
-    let homog = Material {
-        id: 99,
-        name: "homogenized fuel+graphite".into(),
-        temperature_kelvin: TEMPERATURE_K,
-        components: comps,
-    };
+    let homog = Material::new(99, "homogenized fuel+graphite", comps, TEMPERATURE_K);
 
     let n_hist = 20_000usize;
     let mut seed = 987_654_321u64;

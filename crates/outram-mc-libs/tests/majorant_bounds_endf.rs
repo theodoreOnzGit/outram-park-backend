@@ -102,18 +102,10 @@ fn load(file: &str, name: &str, temp_k: f64) -> Option<Nuclide> {
 }
 
 fn mat(id: i32, name: &str, temp: f64, comps: &[(usize, f64)]) -> Material {
-    Material {
-        id,
-        name: name.into(),
-        temperature_kelvin: temp,
-        components: comps
+    Material::new(id, name, comps
             .iter()
-            .map(|&(nuclide_idx, atom_density)| NuclideComponent {
-                nuclide_idx,
-                atom_density,
-            })
-            .collect(),
-    }
+            .map(|&(nuclide_idx, atom_density)| NuclideComponent::new(nuclide_idx, atom_density))
+            .collect(), temp)
 }
 
 fn report(label: &str, m: &Majorant, a: &MajorantAudit, mats: &[Material]) {

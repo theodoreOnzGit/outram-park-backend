@@ -168,7 +168,6 @@ use nee_soon::htr10_rmc::materials::GraphiteLaw;
 use outram_mc_libs::run_diagnostics::RunDiagnostics;
 use outram_mc_libs::pebble_beds::htr10::BoronReading;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings, ThreadCount};
-use outram_mc_libs::physics::transport_csg::run_keff_csg_hybrid;
 
 const TEMP_K: f64 = 300.15;
 /// RMC's value at the **123.576 cm** loading height.
@@ -606,7 +605,7 @@ fn main() {
         // `OUTRAM_HTR10_THREADS=n` pins the thread count; default stays Auto.
         //
         // This exists because thread-count independence is **tested for
-        // `run_keff` and merely assumed for `run_keff_csg_hybrid`**, which is
+        // `run_keff` and merely assumed for `outrammc::Model::run`**, which is
         // the driver this case actually uses.
         // `physics::keff::tests::cpu_multi_is_reproducible` asserts bit-identity
         // between 1 and 4 threads -- on the simple sphere path, through
@@ -659,20 +658,11 @@ fn main() {
     );
     let t = Instant::now();
     let res = diag.time_phase("transport (k-eigenvalue)", || {
-        run_keff_csg_hybrid(
-            &core.geometry,
-            &mats,
-            &nucs,
-            if surface_only {
+        match outram_mc_libs::outrammc::Model::from_parts(&core.geometry, &mats, src, &settings).majorants(if surface_only {
                 &[]
             } else {
                 std::slice::from_ref(&maj)
-            },
-            Some(&entropy_mesh),
-            src,
-            &settings,
-            None,
-        )
+            }).entropy_mesh(Some(&entropy_mesh)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }
     });
     let secs = t.elapsed().as_secs_f64();
 
@@ -682,7 +672,7 @@ fn main() {
     // This case scatters seed-to-seed by far more than most of the effects
     // being argued about, so a single pair CANNOT resolve anything much below
     // ~300 pcm. Anything smaller must be quoted as a pooled mean with its sem,
-    // or not quoted at all. `run_keff_csg_hybrid` is already internally
+    // or not quoted at all. `outrammc::Model::run` is already internally
     // multi-threaded, so seeds run sequentially and each uses every core.
     let n_seeds = outram_mc_libs::vv::bench_seeds();
     if n_seeds > 1 {
@@ -692,20 +682,11 @@ fn main() {
                 seed: settings.seed + seed,
                 ..settings.clone()
             };
-            let r2 = run_keff_csg_hybrid(
-                &core.geometry,
-                &mats,
-                &nucs,
-                if surface_only {
+            let r2 = match outram_mc_libs::outrammc::Model::from_parts(&core.geometry, &mats, src, &sset).majorants(if surface_only {
                     &[]
                 } else {
                     std::slice::from_ref(&maj)
-                },
-                Some(&entropy_mesh),
-                src,
-                &sset,
-                None,
-            );
+                }).entropy_mesh(Some(&entropy_mesh)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
             eprintln!("    seed {seed}: k = {:.6} +/- {:.6}", r2.k_mean, r2.k_std);
             ens.push((r2.k_mean - RMC_KEFF) * 1.0e5);
         }

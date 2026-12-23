@@ -31,11 +31,12 @@
 //! `--nocapture`; the pass criterion is |Δk| ≤ 4 σ_combined. The value
 //! recorded on the first run is in that test's doc comment.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::{Cell, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -60,29 +61,11 @@ fn nuclides() -> Vec<Nuclide> {
 }
 
 fn materials() -> Vec<Material> {
-    let comp = |nuclide_idx, atom_density| NuclideComponent {
-        nuclide_idx,
-        atom_density,
-    };
+    let comp = |nuclide_idx, atom_density| NuclideComponent::new(nuclide_idx, atom_density);
     vec![
-        Material {
-            id: 1,
-            name: "fuel".into(),
-            temperature_kelvin: TEMP,
-            components: vec![comp(0, 1.0e-3), comp(1, 4.0e-3), comp(2, 5.0e-2)],
-        },
-        Material {
-            id: 2,
-            name: "graphite".into(),
-            temperature_kelvin: TEMP,
-            components: vec![comp(2, 8.0e-2)],
-        },
-        Material {
-            id: 3,
-            name: "dilute gas".into(),
-            temperature_kelvin: TEMP,
-            components: vec![comp(2, 1.0e-5)],
-        },
+        Material::new(1, "fuel", vec![comp(0, 1.0e-3), comp(1, 4.0e-3), comp(2, 5.0e-2)], TEMP),
+        Material::new(2, "graphite", vec![comp(2, 8.0e-2)], TEMP),
+        Material::new(3, "dilute gas", vec![comp(2, 1.0e-5)], TEMP),
     ]
 }
 
@@ -100,51 +83,28 @@ fn zone(p: Position) -> Option<usize> {
 /// The same three zones as CSG, surface-tracked throughout.
 fn geometry() -> Geometry {
     let sphere = |r, bc| {
-        SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r,
-            bc,
-        })
+        SurfaceKind::sphere(0.0, 0.0, 0.0, r, bc)
     };
-    let hs = |surface_idx, sense| RegionToken::HalfSpace { surface_idx, sense };
-    Geometry {
-        surfaces: vec![
+    let _hs = |surface_idx, sense| RegionToken::HalfSpace { surface_idx, sense };
+    Geometry::new(vec![
             sphere(R_OUT, BoundaryType::Reflective),
             sphere(R_FUEL, BoundaryType::Transmissive),
             sphere(R_GRAPHITE, BoundaryType::Transmissive),
-        ],
-        cells: vec![
-            Cell::material(10, vec![hs(1, HalfSpaceSense::Inside)], 0, TEMP),
+        ], vec![
+            Cell::material(10, inside(1).tokens(), 0, TEMP),
             Cell::material(
                 11,
-                vec![
-                    hs(1, HalfSpaceSense::Outside),
-                    hs(2, HalfSpaceSense::Inside),
-                    RegionToken::Intersection,
-                ],
+                (outside(1) & inside(2)).tokens(),
                 1,
                 TEMP,
             ),
             Cell::material(
                 12,
-                vec![
-                    hs(2, HalfSpaceSense::Outside),
-                    hs(0, HalfSpaceSense::Inside),
-                    RegionToken::Intersection,
-                ],
+                (outside(2) & inside(0)).tokens(),
                 2,
                 TEMP,
             ),
-        ],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0, 1, 2],
-        }],
-        lattices: vec![],
-        root_universe: 0,
-    }
+        ], vec![Universe::new(0, vec![0, 1, 2])], vec![], 0)
 }
 
 fn majorant(mats: &[Material], nucs: &[Nuclide]) -> Majorant {
@@ -156,14 +116,7 @@ fn majorant(mats: &[Material], nucs: &[Nuclide]) -> Majorant {
 }
 
 fn settings(n: usize, inactive: usize, active: usize, seed: u64) -> KeffSettings {
-    KeffSettings {
-        n_particles: n,
-        n_inactive: inactive,
-        n_active: active,
-        temperature_k: TEMP,
-        seed,
-        ..KeffSettings::default()
-    }
+    KeffSettings { temperature_k: TEMP, ..KeffSettings::new(n, inactive, active).seed(seed) }
 }
 
 fn source_box() -> SourceBox {

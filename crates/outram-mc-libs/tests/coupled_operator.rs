@@ -4,6 +4,7 @@
 //! zero-source short cut, and one Predictor step driven through it. Its
 //! comparison against OpenMC is `tests/pincell_depletion_vs_openmc.rs`.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use outram_mc_libs::depletion::chain::DepletionChain;
 use outram_mc_libs::depletion::coupled_operator::{ChainNuclideData, CoupledNormalization, CoupledOperator};
@@ -21,79 +22,25 @@ fn log_grid(lo: f64, hi: f64, n: usize) -> Vec<f64> {
 
 fn pincell(r_fuel: f64, half: f64) -> Geometry {
     let surfaces = vec![
-        SurfaceKind::ZCylinder(ZCylinder {
-            x0: 0.0,
-            y0: 0.0,
-            r: r_fuel,
-            bc: BoundaryType::Transmissive,
-        }),
-        SurfaceKind::XPlane(XPlane {
-            x0: -half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::XPlane(XPlane {
-            x0: half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: -half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: half,
-            bc: BoundaryType::Reflective,
-        }),
+        SurfaceKind::z_cylinder(0.0, 0.0, r_fuel, BoundaryType::Transmissive),
+        SurfaceKind::x_plane(-half, BoundaryType::Reflective),
+        SurfaceKind::x_plane(half, BoundaryType::Reflective),
+        SurfaceKind::y_plane(-half, BoundaryType::Reflective),
+        SurfaceKind::y_plane(half, BoundaryType::Reflective),
     ];
     let fuel = Cell::material(
         1,
-        vec![RegionToken::HalfSpace {
-            surface_idx: 0,
-            sense: HalfSpaceSense::Inside,
-        }],
+        inside(0).tokens(),
         0,
         293.6,
     );
     let moder = Cell::material(
         2,
-        vec![
-            RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::HalfSpace {
-                surface_idx: 1,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 2,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 3,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 4,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-        ],
+        (outside(0) & outside(1) & inside(2) & outside(3) & inside(4)).tokens(),
         1,
         293.6,
     );
-    Geometry {
-        surfaces,
-        cells: vec![fuel, moder],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0, 1],
-        }],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, vec![fuel, moder], vec![Universe::new(0, vec![0, 1])], vec![], 0)
 }
 
 
@@ -104,12 +51,12 @@ fn operator(normalization: CoupledNormalization) -> (CoupledOperator, Vec<f64>) 
         Nuclide::from_core("H1").expect("H1 in CORE"),
     ];
     let (r_fuel, half) = (0.4_f64, 0.63_f64);
-    let comp = |i: usize, d: f64| NuclideComponent { nuclide_idx: i, atom_density: d };
+    let comp = |i: usize, d: f64| NuclideComponent::new(i, d);
     let materials = vec![
-        Material { id: 1, name: "fuel".into(), temperature_kelvin: 293.6, components: vec![comp(0, 1.0e-3), comp(1, 2.2e-2)] },
-        Material { id: 2, name: "moderator".into(), temperature_kelvin: 293.6, components: vec![comp(2, 6.6e-2)] },
+        Material::new(1, "fuel", vec![comp(0, 1.0e-3), comp(1, 2.2e-2)], 293.6),
+        Material::new(2, "moderator", vec![comp(2, 6.6e-2)], 293.6),
     ];
-    let ks = KeffSettings { n_particles: 300, n_inactive: 5, n_active: 10, ..KeffSettings::default() };
+    let ks = KeffSettings::new(300, 5, 10);
     let src = SourceBox { lower: Position::new(-r_fuel, -r_fuel, -1.0), upper: Position::new(r_fuel, r_fuel, 1.0) };
     let grid = log_grid(1.0e-4, 3.0e7, 200);
     let constant = |b: f64| Some(NuclideReaction { low: ReactionTable { grid: grid.clone(), xs: vec![b; grid.len()], threshold: 0 }, high: None });

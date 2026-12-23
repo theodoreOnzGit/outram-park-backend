@@ -17,7 +17,7 @@
 //! read graphite and SiC from the tapes: at 300.15 K that is graphite at the
 //! tape's 296 K). Bed delta-tracked against the study's majorant (the bed's
 //! materials and the moderator balls' slot), everything else surface-tracked.
-//! The run is `run_keff_csg_par`'s power iteration, which the recorded runs
+//! The run is `outrammc::Model::run`'s power iteration, which the recorded runs
 //! used, taken apart by `outram_mc_libs::physics::transport_csg::distributed`.
 //!
 //! **Why a pool, and how it shares the work** (no `SharedArrayBuffer` on
@@ -209,15 +209,7 @@ pub fn job_cost(job: &TemperedJob) -> f64 {
 /// The transport settings of a run (as the recorded runs': analog, the
 /// default delta-region estimator; the thread count is not used here).
 pub fn run_settings(cfg: &KeffConfig) -> KeffSettings {
-    KeffSettings {
-        n_particles: cfg.n_particles,
-        n_inactive: cfg.n_inactive,
-        n_active: cfg.n_active,
-        seed: cfg.seed,
-        temperature_k: TEMP_K,
-        compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(1)),
-        ..KeffSettings::default()
-    }
+    KeffSettings { temperature_k: TEMP_K, compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(1)), ..KeffSettings::new(cfg.n_particles, cfg.n_inactive, cfg.n_active).seed(cfg.seed) }
 }
 
 /// Where the browser downloads a tape (`--prepare-web-data` writes it).

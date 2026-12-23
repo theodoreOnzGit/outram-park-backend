@@ -104,10 +104,11 @@
 //!   follow-up (tracked in `op-jw4a`, not yet done): a tighter-tolerance
 //!   edge-by-edge validation, and root-causing the residual ~3% gap.
 
+use crate::csg::cell::{inside, outside};
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
-use super::cell::{Cell, HalfSpaceSense, RegionToken};
+use super::cell::Cell;
 use super::geometry::Geometry;
 use super::position::Position;
 use super::surface::{BoundaryType, Sphere, SurfaceKind};
@@ -241,13 +242,7 @@ impl TrisoParticle {
     /// [`triso_particle`]); otherwise the internal indices would not line up with
     /// the fresh single-universe arrays.
     pub fn into_geometry(self) -> Geometry {
-        Geometry {
-            surfaces: self.surfaces,
-            cells: self.cells,
-            universes: vec![self.universe],
-            lattices: vec![],
-            root_universe: 0,
-        }
+        Geometry::new(self.surfaces, self.cells, vec![self.universe], vec![], 0)
     }
 }
 
@@ -294,26 +289,12 @@ pub fn build_triso_particle(
         .as_array()
         .into_iter()
         .map(|r| {
-            SurfaceKind::Sphere(Sphere {
-                x0: center.x,
-                y0: center.y,
-                z0: center.z,
-                r,
-                bc: BoundaryType::Transmissive,
-            })
+            SurfaceKind::sphere(center.x, center.y, center.z, r, BoundaryType::Transmissive)
         })
         .collect();
 
     // Global surface index of the i-th sphere once spliced in.
     let surf = |i: usize| surface_base + i;
-    let inside = |i: usize| RegionToken::HalfSpace {
-        surface_idx: surf(i),
-        sense: HalfSpaceSense::Inside,
-    };
-    let outside = |i: usize| RegionToken::HalfSpace {
-        surface_idx: surf(i),
-        sense: HalfSpaceSense::Outside,
-    };
 
     let shell_mats = materials.shells();
     let mut cells: Vec<Cell> = Vec::with_capacity(6);
@@ -321,7 +302,7 @@ pub fn build_triso_particle(
     // Cell 0: fuel kernel — the −sense ball of sphere 0.
     cells.push(Cell::material(
         universe_id * 10 + 1,
-        vec![inside(0)],
+        inside(surf(0)).tokens(),
         shell_mats[0],
         temperature,
     ));
@@ -331,7 +312,7 @@ pub fn build_triso_particle(
     for i in 1..5 {
         cells.push(Cell::material(
             universe_id * 10 + 1 + i as i32,
-            vec![outside(i - 1), inside(i), RegionToken::Intersection],
+            (outside(surf(i - 1)) & inside(surf(i))).tokens(),
             shell_mats[i],
             temperature,
         ));
@@ -341,15 +322,12 @@ pub fn build_triso_particle(
     // the universe.
     cells.push(Cell::material(
         universe_id * 10 + 6,
-        vec![outside(4)],
+        outside(surf(4)).tokens(),
         materials.matrix,
         temperature,
     ));
 
-    let universe = Universe {
-        id: universe_id,
-        cell_indices: (0..6).map(|i| cell_base + i).collect(),
-    };
+    let universe = Universe::new(universe_id, (0..6).map(|i| cell_base + i).collect());
 
     TrisoParticle {
         surfaces,
@@ -515,7 +493,7 @@ mod tests {
             "cell indices offset by cell_base"
         );
         // The kernel cell's half-space must reference the sphere at surface_base (100).
-        let RegionToken::HalfSpace { surface_idx, .. } = particle.cells[0].region[0] else {
+        let crate::csg::cell::RegionToken::HalfSpace { surface_idx, .. } = particle.cells[0].region[0] else {
             panic!("kernel region should be a single half-space");
         };
         assert_eq!(surface_idx, 100, "region token offset by surface_base");

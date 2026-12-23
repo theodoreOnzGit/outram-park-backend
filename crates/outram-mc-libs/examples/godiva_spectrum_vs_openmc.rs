@@ -18,7 +18,7 @@
 //!
 //! ICSBEP HEU-MET-FAST-001 as CSG — one vacuum-bounded sphere, `r = 8.7407 cm`,
 //! the three ICSBEP nuclides at their densities — run through
-//! [`run_keff_csg`] with a 50-bin log-energy track-length flux tally over
+//! `outrammc::Model::run` with a 50-bin log-energy track-length flux tally over
 //! `1e-3 … 2e7 eV`. That is the same grid and the same
 //! [`EnergyFilter`]/[`ScoreType::Flux`] construction
 //! `tests/openmc_notebooks/flux_spectrum.rs` and the TUI's spectrum overlay
@@ -99,19 +99,20 @@ fn main() {
 
 #[cfg(not(target_os = "android"))]
 mod desktop {
+    use outram_mc_libs::geometry::cell::{inside};
     use petir::mathf::RealMath;
     use njoy_outram_park_fork::reference_data::reference_endf;
-    use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
+    use outram_mc_libs::geometry::cell::Cell;
     use outram_mc_libs::geometry::geometry::Geometry;
     use outram_mc_libs::geometry::position::Position;
-    use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+    use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
     use outram_mc_libs::geometry::universe::Universe;
     use outram_mc_libs::vv::godiva;
     use outram_mc_libs::material::nuclide::Nuclide;
     use outram_mc_libs::physics::keff::KeffSettings;
-    use outram_mc_libs::physics::transport_csg::{run_keff_csg, SourceBox};
-    use outram_mc_libs::tally::filter::{EnergyFilter, FilterKind};
-    use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
+    use outram_mc_libs::physics::transport_csg::{SourceBox};
+    use outram_mc_libs::tally::filter::FilterKind;
+    use outram_mc_libs::tally::tally::{ScoreType, Tally};
     use std::time::Instant;
 
     const TEMP_K: f64 = godiva::TEMPERATURE_K;
@@ -151,34 +152,16 @@ mod desktop {
     /// matching arm on the OpenMC side, and sets its sphere the same way.
     fn godiva_geometry() -> Geometry {
         let reflective = std::env::var("OURS_KINF").is_ok_and(|v| !v.is_empty() && v != "0");
-        Geometry {
-            surfaces: vec![SurfaceKind::Sphere(Sphere {
-                x0: 0.0,
-                y0: 0.0,
-                z0: 0.0,
-                r: RADIUS_CM,
-                bc: if reflective {
+        Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, RADIUS_CM, if reflective {
                     BoundaryType::Reflective
                 } else {
                     BoundaryType::Vacuum
-                },
-            })],
-            cells: vec![Cell::material(
+                })], vec![Cell::material(
                 1,
-                vec![RegionToken::HalfSpace {
-                    surface_idx: 0,
-                    sense: HalfSpaceSense::Inside,
-                }],
+                inside(0).tokens(),
                 0,
                 TEMP_K,
-            )],
-            universes: vec![Universe {
-                id: 0,
-                cell_indices: vec![0],
-            }],
-            lattices: vec![],
-            root_universe: 0,
-        }
+            )], vec![Universe::new(0, vec![0])], vec![], 0)
     }
 
     pub fn run() {
@@ -200,27 +183,12 @@ mod desktop {
         let materials = vec![godiva::material()];
 
         let edges = log_grid(N_BINS);
-        let mut tally = Tally {
-            id: 1,
-            name: "godiva flux spectrum".into(),
-            filters: vec![FilterKind::Energy(EnergyFilter {
-                bins: edges.clone(),
-            })],
-            scores: vec![ScoreType::Flux],
-            bins: vec![TallyBin::default(); N_BINS], derivative: None,
-        };
+        let mut tally = Tally::new(1, "godiva flux spectrum", vec![FilterKind::energy(edges.clone())], vec![ScoreType::Flux]);
 
-        let settings = KeffSettings {
-            n_particles: HISTORIES,
-            n_inactive: INACTIVE,
-            n_active: ACTIVE,
-            temperature_k: TEMP_K,
-            seed: std::env::var("OURS_SEED")
+        let settings = KeffSettings { temperature_k: TEMP_K, ..KeffSettings::new(HISTORIES, INACTIVE, ACTIVE).seed(std::env::var("OURS_SEED")
                 .ok()
                 .and_then(|v| v.parse().ok())
-                .unwrap_or(1),
-            ..KeffSettings::default()
-        };
+                .unwrap_or(1)) };
         let src = SourceBox {
             lower: Position::new(-RADIUS_CM, -RADIUS_CM, -RADIUS_CM),
             upper: Position::new(RADIUS_CM, RADIUS_CM, RADIUS_CM),
@@ -230,14 +198,7 @@ mod desktop {
             "{HISTORIES} histories x [{INACTIVE} + {ACTIVE}], tallying flux in {N_BINS} log bins…"
         );
         let t = Instant::now();
-        let k = run_keff_csg(
-            &godiva_geometry(),
-            &materials,
-            &nuclides,
-            src,
-            &settings,
-            Some(&mut tally),
-        );
+        let k = match outram_mc_libs::outrammc::Model::from_parts(&godiva_geometry(), &materials, src, &settings).run_tallied(&nuclides, Some(&mut tally)) { Ok(r) => r, Err(e) => panic!("{e}") };
         println!(
             "  k_eff = {:.5} ± {:.5}   ({:.1} s)",
             k.k_mean,

@@ -10,7 +10,7 @@
 //! `ParametricStudy` at N = 10 with every zone at 300.15 K and the published
 //! tapes' graphite and SiC laws (`ThermalLawSource::Tapes`, the recorded
 //! runs' laws) processes its jobs once. The same nuclide array then runs
-//! twice with `run_keff_csg_hybrid`, 300 particles × [2 + 3] cycles, seed
+//! twice with `outrammc::Model::run`, 300 particles × [2 + 3] cycles, seed
 //! 20 260 917, one thread:
 //!
 //! - **record path**: `htr10_material_set` at 300.15 K, the record's
@@ -39,7 +39,6 @@ use nee_soon::htr10_rmc::keff_vs_height::{
 };
 use nee_soon::htr10_rmc::materials::{htr10_material_set, Htr10MaterialConfig};
 use nee_soon::htr10_rmc::parametric::{ParametricStudy, StudyBed};
-use outram_mc_libs::physics::transport_csg::run_keff_csg_hybrid;
 
 #[test]
 fn one_zone_temperature_transports_as_the_record_bit_for_bit() {
@@ -76,16 +75,7 @@ fn one_zone_temperature_transports_as_the_record_bit_for_bit() {
     let core = assemble_explicit_triso(14, 10, 0);
     let majorant = bed_majorant(&mats, &nuclides);
     let mesh = fissile_entropy_mesh(&core);
-    let record = run_keff_csg_hybrid(
-        &core.geometry,
-        &mats,
-        &nuclides,
-        std::slice::from_ref(&majorant),
-        Some(&mesh),
-        fissile_source_box(&core),
-        &study.statistics.keff_settings(1),
-        None,
-    );
+    let record = match outram_mc_libs::outrammc::Model::from_parts(&core.geometry, &mats, fissile_source_box(&core), &study.statistics.keff_settings(1)).majorants(std::slice::from_ref(&majorant)).entropy_mesh(Some(&mesh)).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
     eprintln!(
         "record k = {:.17} ± {:.5}, zoned k = {:.17} ± {:.5}",
         record.k_mean, record.k_std, zoned.k_mean, zoned.k_std

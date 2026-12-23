@@ -383,16 +383,11 @@ pub mod godiva {
 
     /// The Godiva material, indexing nuclides `0, 1, 2` in [`NUCLIDES`] order.
     pub fn material() -> Material {
-        Material {
-            id: 1,
-            name: "Godiva HEU".into(),
-            temperature_kelvin: TEMPERATURE_K,
-            components: NUCLIDES
+        Material::new(1, "Godiva HEU", NUCLIDES
                 .iter()
                 .enumerate()
-                .map(|(i, &(_, _, n))| NuclideComponent { nuclide_idx: i, atom_density: n })
-                .collect(),
-        }
+                .map(|(i, &(_, _, n))| NuclideComponent::new(i, n))
+                .collect(), TEMPERATURE_K)
     }
 }
 
@@ -411,21 +406,13 @@ fn materials_from(
     use crate::material::material::{Material, NuclideComponent};
     rows.iter()
         .enumerate()
-        .map(|(i, (name, comps))| Material {
-            id: i as i32 + 1,
-            name: (*name).into(),
-            temperature_kelvin: temperature_k,
-            components: comps
+        .map(|(i, (name, comps))| Material::new(i as i32 + 1, *name, comps
                 .iter()
-                .map(|(n, d)| NuclideComponent {
-                    nuclide_idx: nuclides
+                .map(|(n, d)| NuclideComponent::new(nuclides
                         .iter()
                         .position(|(m, _)| m == n)
-                        .unwrap_or_else(|| panic!("material {name} names nuclide {n}, not in the model's list")),
-                    atom_density: *d,
-                })
-                .collect(),
-        })
+                        .unwrap_or_else(|| panic!("material {name} names nuclide {n}, not in the model's list")), *d))
+                .collect(), temperature_k))
         .collect()
 }
 
@@ -454,7 +441,7 @@ pub mod jemima {
     use crate::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
     use crate::geometry::geometry::Geometry;
     use crate::geometry::position::Position;
-    use crate::geometry::surface::{BoundaryType, SurfaceKind, ZCylinder, ZPlane};
+    use crate::geometry::surface::{BoundaryType, SurfaceKind};
     use crate::geometry::universe::Universe;
     use crate::material::material::Material;
     use crate::physics::transport_csg::SourceBox;
@@ -509,8 +496,8 @@ pub mod jemima {
     /// Six surfaces and four cells, as the ICSBEP model's XML lists them:
     /// cell 0 bottom reflector, 1 core, 2 radial reflector, 3 top reflector.
     pub fn geometry() -> Geometry {
-        let zp = |z0: f64, bc: BoundaryType| SurfaceKind::ZPlane(ZPlane { z0, bc });
-        let zc = |r: f64, bc: BoundaryType| SurfaceKind::ZCylinder(ZCylinder { x0: 0.0, y0: 0.0, r, bc });
+        let zp = |z0: f64, bc: BoundaryType| SurfaceKind::z_plane(z0, bc);
+        let zc = |r: f64, bc: BoundaryType| SurfaceKind::z_cylinder(0.0, 0.0, r, bc);
         // 0..5 mirror the model's surfaces 1..6.
         let surfaces = vec![
             zp(Z_BOT, BoundaryType::Vacuum),
@@ -535,7 +522,7 @@ pub mod jemima {
             Cell::material(4, vec![out(2), ins(3), and, ins(5), and], MAT_REFLECTOR, TEMPERATURE_K),
         ];
         let cell_indices = (0..cells.len()).collect();
-        Geometry { surfaces, cells, universes: vec![Universe { id: 0, cell_indices }], lattices: vec![], root_universe: 0 }
+        Geometry::new(surfaces, cells, vec![Universe::new(0, cell_indices)], vec![], 0)
     }
 
     /// Where the first generation starts: the core's bounding box.

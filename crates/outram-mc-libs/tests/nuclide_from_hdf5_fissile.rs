@@ -177,24 +177,9 @@ fn a_fissile_nuclide_from_the_writer_converts_and_transports() {
     println!("Watt mean {mean:.0} +- {sem:.0} eV, expected {expect:.0}");
     assert!((mean - expect).abs() < 3.0 * sem, "mean {mean} vs {expect}");
 
-    let material = Material {
-        id: 1,
-        name: "syn".into(),
-        temperature_kelvin: 293.6,
-        components: vec![NuclideComponent {
-            nuclide_idx: 0,
-            atom_density: 0.04,
-        }],
-    };
+    let material = Material::new(1, "syn", vec![NuclideComponent::new(0, 0.04)], 293.6);
     let run = |seed: u64| {
-        let settings = KeffSettings {
-            n_particles: 400,
-            n_inactive: 5,
-            n_active: 10,
-            temperature_k: 293.6,
-            seed,
-            ..KeffSettings::default()
-        };
+        let settings = KeffSettings { temperature_k: 293.6, ..KeffSettings::new(400, 5, 10).seed(seed) };
         run_keff(12.0, &material, std::slice::from_ref(&n), &settings).k_mean
     };
     let (k1, k2) = (run(7), run(7));

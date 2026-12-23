@@ -82,7 +82,7 @@ use crate::geometry::position::{stream, Direction, Position};
 use crate::material::material::Material;
 use crate::material::nuclide::library_energy_max_ev;
 use crate::material::nuclide::{Inelastic, Nuclide, YieldOutcome};
-use crate::physics::compute::{ComputeType, ThreadCount};
+use crate::physics::compute::ThreadCount;
 use crate::physics::keff::{KeffResult, KeffSettings};
 use crate::geometry::distribcell::DistribcellOffsets;
 use crate::geometry::surface::BoundaryType;
@@ -242,115 +242,6 @@ const HIST_STRIDE: u64 = crate::rng::lcg::DEFAULT_STRIDE;
 /// generation's sub-streams overlap the next generation's.
 const GEN_STRIDE: u64 = 1 << 40;
 
-/// **Hybrid k-eigenvalue: delta tracking where a region asks for it, surface
-/// tracking everywhere else** (`bn:op-867c`, gh #214).
-///
-/// Identical to [`run_keff_csg`] except that it takes a majorant table.
-/// A cell declares `Cell::delta_tracked(i)` to be transported by delta
-/// (Woodcock) tracking against `majorants[i]`, and everything else -- including
-/// regions nested inside it that declare `surface_tracked()` -- uses ordinary
-/// surface tracking.
-///
-/// # The majorant must bound its region, or the answer is silently wrong
-///
-/// Build each entry with [`Majorant::over_indices`] over **every** material the
-/// region's geometry can present. An under-bound majorant does not crash: delta
-/// tracking rejects collisions it should have accepted and returns a biased `k`.
-/// Over-bounding only costs time, and [`KeffResult::virtual_collisions`]
-/// reports how much.
-///
-/// # Why scope it at all
-///
-/// Measured 2026-09-17 (`examples/majorant_absorber_price.rs`): adding one B4C
-/// control rod to a globally-bounded material set costs **26.3x** in tracking
-/// steps at the thermal peak, and it costs that in reflector graphite metres
-/// from the rod as much as inside it. Above ~1 keV it costs nothing.
-///
-/// # How delta and surface tracking hand off, and what it costs
-///
-/// See [`crate::physics::delta_tracking::handoff`]: each flight inside a
-/// delta region is sampled on the majorant but stops at the nearest surface
-/// over every level, so the answer is exact while internal surfaces are NOT
-/// skipped. Measured 2026-10-06 (gh:#599 audit, `tests/delta_tracking_audit.rs`,
-/// i9-13900K, 1 thread, machine loaded): 2.5x the wall time of surface
-/// tracking on a three-shell sphere, at equal `k`.
-///
-/// Passing an empty table makes this exactly [`run_keff_csg`].
-pub fn run_keff_csg_hybrid(
-    geom: &Geometry,
-    materials: &[Material],
-    nuclides: &[Nuclide],
-    majorants: &[Majorant],
-    entropy_mesh: Option<&crate::tally::mesh::RegularMesh>,
-    source_box: SourceBox,
-    settings: &KeffSettings,
-    tally: Option<&mut Tally>,
-) -> KeffResult {
-    run_keff_csg_inner(
-        geom,
-        materials,
-        nuclides,
-        majorants,
-        entropy_mesh,
-        source_box,
-        settings,
-        tally,
-    )
-}
-
-/// Run fission-source power iteration over an arbitrary CSG [`Geometry`].
-///
-/// # Parameters
-/// - `geom` — the CSG model (surfaces/cells/universes/lattices + root universe).
-/// - `materials` — global material array the geometry's cells index into.
-/// - `nuclides` — global nuclide array the materials index into.
-/// - `source_box` — box the initial source is rejection-sampled into (must
-///   overlap the fissile region).
-/// - `settings` — power-iteration controls (see [`KeffSettings`]).
-/// - `tally` — optional track-length tally scored on active generations. Its
-///   `bins` are accumulated in place, one realization per active generation.
-///
-/// Returns the mean eigenvalue and standard error over the active generations
-/// (a [`KeffResult`], same type as the bare-sphere driver). If a `tally` is
-/// supplied its bins are accumulated in place.
-///
-/// # Compute backend
-///
-/// This is a thin **dispatcher** over [`settings.compute`](KeffSettings::compute),
-/// mirroring [`crate::physics::keff::run_keff`]. The physics is identical across
-/// backends; only the execution strategy differs:
-///
-/// - [`ComputeType::CpuSingleThread`] → [`run_keff_csg_seq`], the scalar,
-///   single-RNG-stream **reference** — deterministic and bit-reproducible for a
-///   fixed seed.
-/// - [`ComputeType::CpuMultiThread`] → [`run_keff_csg_par`], [`rayon`]-parallel
-///   histories per generation, each with an independent jump-ahead RNG stream so
-///   the result is reproducible independent of thread count. It does **not**
-///   bit-match the single-thread reference but agrees within combined statistical
-///   uncertainty.
-/// - [`ComputeType::Gpu`] → **no GPU kernel exists for general CSG geometry** (the
-///   crate's GPU transport, [`crate::physics::keff::run_keff_gpu`], is bare-sphere
-///   only), so this transparently runs the multi-threaded CPU path and emits a
-///   `log::debug!` line. It never errors on the selection. Wiring a genuine GPU
-///   Sigma_t lookup into CSG/delta transport is tracked as follow-up work
-///   (bead op-fla).
-pub fn run_keff_csg(
-    geom: &Geometry,
-    materials: &[Material],
-    nuclides: &[Nuclide],
-    source_box: SourceBox,
-    settings: &KeffSettings,
-    tally: Option<&mut Tally>,
-) -> KeffResult {
-    // ~~Returned `k = 0 ± 0` when the fission bank died before the active
-    // generations.~~ **CORRECTED 2026-11-14 (GitHub #467):** that is now a
-    // panic carrying upstream's fatal message, as OpenMC aborts there
-    // (`synchronize_bank`, `src/eigenvalue.cpp:122`). Use
-    // [`try_run_keff_csg`] to get it as an error value instead.
-    try_run_keff_csg(geom, materials, nuclides, source_box, settings, tally)
-        .unwrap_or_else(|e| panic!("{e}"))
-}
-
 /// The fission bank was empty before the requested generations completed
 /// (GitHub #467): OpenMC's `fatal_error("No fission sites banked ...")` in
 /// `synchronize_bank` (`src/eigenvalue.cpp:122`).
@@ -367,7 +258,7 @@ pub struct EmptyFissionBank {
     pub partial: KeffResult,
     /// `Some((lost, simulated))` when the run was refused for exceeding the
     /// lost-particle limit (gh:#699) rather than for an empty bank; `None` for
-    /// an empty bank. One error type so the `try_run_keff_csg*` signatures and
+    /// an empty bank. One error type so the `outrammc::Model::run*` signatures and
     /// their callers are unchanged.
     pub lost_particles: Option<(u64, u64)>,
 }
@@ -397,145 +288,7 @@ impl core::fmt::Display for EmptyFissionBank {
 
 impl core::error::Error for EmptyFissionBank {}
 
-/// [`run_keff_csg`], returning an empty fission bank as an error rather than
-/// a `k` (GitHub #467).
-///
-/// NEW WORK beside the kovan-reviewed drivers, which are closed to
-/// modification: the drivers stop on an empty bank and report what ran. A
-/// run stopped early for any other reason can only be its `k` trigger
-/// (`keff_trigger_met`); so a run with fewer generations than asked for and
-/// no trigger met had an empty bank (or an empty initial source).
-///
-/// A bank that empties in the LAST requested generation is detected too (see
-/// [`check_fission_bank_survived`]).
-///
-/// # Errors
-///
-/// [`EmptyFissionBank`] as described.
-pub fn try_run_keff_csg(
-    geom: &Geometry,
-    materials: &[Material],
-    nuclides: &[Nuclide],
-    source_box: SourceBox,
-    settings: &KeffSettings,
-    tally: Option<&mut Tally>,
-) -> Result<KeffResult, EmptyFissionBank> {
-    let result = run_keff_csg_inner(
-        geom,
-        materials,
-        nuclides,
-        &[],
-        None,
-        source_box,
-        settings,
-        tally,
-    );
-    check_fission_bank_survived(settings, result)
-}
-
-/// [`run_keff_csg_seq`] returning an empty fission bank as an error rather
-/// than a partial result (GitHub #467, the entry points the first fix left).
-///
-/// NEW WORK beside the driver: same arguments, same run (so `Ok` is
-/// bit-identical to [`run_keff_csg_seq`]), then [`check_fission_bank_survived`].
-///
-/// # Errors
-///
-/// [`EmptyFissionBank`], as [`try_run_keff_csg`].
-#[allow(clippy::too_many_arguments)]
-pub fn try_run_keff_csg_seq(
-    geom: &Geometry,
-    materials: &[Material],
-    nuclides: &[Nuclide],
-    majorants: &[Majorant],
-    entropy_mesh: Option<&crate::tally::mesh::RegularMesh>,
-    source_box: SourceBox,
-    settings: &KeffSettings,
-    tally: Option<&mut Tally>,
-    leak_edges: &[f64],
-    leak_bins: Option<&mut Vec<TallyBin>>,
-) -> Result<KeffResult, EmptyFissionBank> {
-    let result = run_keff_csg_seq(
-        geom,
-        materials,
-        nuclides,
-        majorants,
-        entropy_mesh,
-        source_box,
-        settings,
-        tally,
-        leak_edges,
-        leak_bins,
-    );
-    check_fission_bank_survived(settings, result)
-}
-
-/// [`run_keff_csg_par`] returning an empty fission bank as an error rather
-/// than a partial result (GitHub #467). See [`try_run_keff_csg_seq`].
-///
-/// # Errors
-///
-/// [`EmptyFissionBank`], as [`try_run_keff_csg`].
-#[allow(clippy::too_many_arguments)]
-pub fn try_run_keff_csg_par(
-    geom: &Geometry,
-    materials: &[Material],
-    nuclides: &[Nuclide],
-    majorants: &[Majorant],
-    entropy_mesh: Option<&crate::tally::mesh::RegularMesh>,
-    source_box: SourceBox,
-    settings: &KeffSettings,
-    tally: Option<&mut Tally>,
-    leak_edges: &[f64],
-    leak_bins: Option<&mut Vec<TallyBin>>,
-    thread_count: ThreadCount,
-) -> Result<KeffResult, EmptyFissionBank> {
-    let result = run_keff_csg_par(
-        geom,
-        materials,
-        nuclides,
-        majorants,
-        entropy_mesh,
-        source_box,
-        settings,
-        tally,
-        leak_edges,
-        leak_bins,
-        thread_count,
-    );
-    check_fission_bank_survived(settings, result)
-}
-
-/// [`run_keff_csg_hybrid`] returning an empty fission bank as an error rather
-/// than a partial result (GitHub #467). See [`try_run_keff_csg_seq`].
-///
-/// # Errors
-///
-/// [`EmptyFissionBank`], as [`try_run_keff_csg`].
-pub fn try_run_keff_csg_hybrid(
-    geom: &Geometry,
-    materials: &[Material],
-    nuclides: &[Nuclide],
-    majorants: &[Majorant],
-    entropy_mesh: Option<&crate::tally::mesh::RegularMesh>,
-    source_box: SourceBox,
-    settings: &KeffSettings,
-    tally: Option<&mut Tally>,
-) -> Result<KeffResult, EmptyFissionBank> {
-    let result = run_keff_csg_hybrid(
-        geom,
-        materials,
-        nuclides,
-        majorants,
-        entropy_mesh,
-        source_box,
-        settings,
-        tally,
-    );
-    check_fission_bank_survived(settings, result)
-}
-
-/// The check behind [`try_run_keff_csg`] and its `_seq` / `_par` / `_hybrid`
+/// The check behind `outrammc::Model::run` and its `_seq` / `_par` / `_hybrid`
 /// siblings, on a finished run's result; use it directly on the result of a
 /// `_progress` driver.
 ///
@@ -631,7 +384,7 @@ fn lost_limit_hit(settings: &KeffSettings, lost: u64, simulated: u64) -> bool {
 }
 
 /// **One surface-tracked history, step by step** (gh:#784): the neutron at
-/// `r`, `u`, `e` is transported by the same kernel a [`run_keff_csg`]
+/// `r`, `u`, `e` is transported by the same kernel a `outrammc::Model::run`
 /// generation uses (analog, at `k = 1`, no tally), and every step is
 /// reported to `observe`: each [`Geometry::locate`], each
 /// distance-to-boundary query with the collision distance it was compared
@@ -689,12 +442,12 @@ pub fn trace_csg_history<O: FnMut(TraceEvent)>(
 
 /// The power iteration with each generation's histories handed out in
 /// chunks to workers that share only messages (gh:#786); bit for bit
-/// [`run_keff_csg_par`] whatever the chunking.
+/// `outrammc::Model::run` whatever the chunking.
 #[path = "transport_csg_distributed.rs"]
 pub mod distributed;
 
 /// One finished generation, reported to the `on_generation` callback of
-/// [`run_keff_csg_hybrid_with_progress`] as the run goes, so a UI can print
+/// `outrammc::Model::run` as the run goes, so a UI can print
 /// an `openmc.run()`-style console line while transport continues, as
 /// upstream OpenMC prints one per generation (dhoby-ghaut workbench,
 /// gh:#579). Purely an observer: the run, its RNG streams and its result are
@@ -712,263 +465,13 @@ pub struct GenerationProgress {
     pub active: bool,
 }
 
-/// [`run_keff_csg_hybrid`], calling `on_generation` after every generation.
-/// The callback runs between generations, never inside the parallel history
-/// loop; it must be `Send` because the multi-thread path runs the generation
-/// loop inside its rayon pool.
-#[allow(clippy::too_many_arguments)]
-pub fn run_keff_csg_hybrid_with_progress<G: FnMut(GenerationProgress) + Send>(
-    geom: &Geometry,
-    materials: &[Material],
-    nuclides: &[Nuclide],
-    majorants: &[Majorant],
-    entropy_mesh: Option<&crate::tally::mesh::RegularMesh>,
-    source_box: SourceBox,
-    settings: &KeffSettings,
-    tally: Option<&mut Tally>,
-    mut on_generation: G,
-) -> KeffResult {
-    let threads = match settings.compute {
-        ComputeType::CpuSingleThread => {
-            return run_keff_csg_seq_progress(
-                geom,
-                materials,
-                nuclides,
-                majorants,
-                entropy_mesh,
-                source_box,
-                settings,
-                tally,
-                &[],
-                None,
-                &mut on_generation,
-            );
-        }
-        ComputeType::CpuMultiThread(tc) => tc,
-        ComputeType::Gpu => ThreadCount::Auto,
-    };
-    run_keff_csg_par_progress(
-        geom,
-        materials,
-        nuclides,
-        majorants,
-        entropy_mesh,
-        source_box,
-        settings,
-        tally,
-        &[],
-        None,
-        threads,
-        &mut on_generation,
-    )
-}
-
-/// [`run_keff_csg_seq_progress`] without a progress callback: the scalar,
-/// bit-reproducible reference path (its full documentation is there).
-#[allow(clippy::too_many_arguments)]
-pub fn run_keff_csg_seq(
-    geom: &Geometry,
-    materials: &[Material],
-    nuclides: &[Nuclide],
-    majorants: &[Majorant],
-    entropy_mesh: Option<&crate::tally::mesh::RegularMesh>,
-    source_box: SourceBox,
-    settings: &KeffSettings,
-    tally: Option<&mut Tally>,
-    leak_edges: &[f64],
-    leak_bins: Option<&mut Vec<TallyBin>>,
-) -> KeffResult {
-    run_keff_csg_seq_progress(
-        geom,
-        materials,
-        nuclides,
-        majorants,
-        entropy_mesh,
-        source_box,
-        settings,
-        tally,
-        leak_edges,
-        leak_bins,
-        &mut |_| {},
-    )
-}
-
-/// [`run_keff_csg_par_progress`] without a progress callback (its full
-/// documentation is there).
-#[allow(clippy::too_many_arguments)]
-pub fn run_keff_csg_par(
-    geom: &Geometry,
-    materials: &[Material],
-    nuclides: &[Nuclide],
-    majorants: &[Majorant],
-    entropy_mesh: Option<&crate::tally::mesh::RegularMesh>,
-    source_box: SourceBox,
-    settings: &KeffSettings,
-    tally: Option<&mut Tally>,
-    leak_edges: &[f64],
-    leak_bins: Option<&mut Vec<TallyBin>>,
-    thread_count: ThreadCount,
-) -> KeffResult {
-    run_keff_csg_par_progress(
-        geom,
-        materials,
-        nuclides,
-        majorants,
-        entropy_mesh,
-        source_box,
-        settings,
-        tally,
-        leak_edges,
-        leak_bins,
-        thread_count,
-        &mut |_| {},
-    )
-}
-
-fn run_keff_csg_inner(
-    geom: &Geometry,
-    materials: &[Material],
-    nuclides: &[Nuclide],
-    majorants: &[Majorant],
-    entropy_mesh: Option<&crate::tally::mesh::RegularMesh>,
-    source_box: SourceBox,
-    settings: &KeffSettings,
-    tally: Option<&mut Tally>,
-) -> KeffResult {
-    match settings.compute {
-        ComputeType::CpuSingleThread => run_keff_csg_seq(
-            geom,
-            materials,
-            nuclides,
-            majorants,
-            entropy_mesh,
-            source_box,
-            settings,
-            tally,
-            &[],
-            None,
-        ),
-        ComputeType::CpuMultiThread(tc) => run_keff_csg_par(
-            geom,
-            materials,
-            nuclides,
-            majorants,
-            entropy_mesh,
-            source_box,
-            settings,
-            tally,
-            &[],
-            None,
-            tc,
-        ),
-        ComputeType::Gpu => {
-            log::debug!(
-                "ComputeType::Gpu requested for run_keff_csg, but no GPU kernel exists for \
-                 general CSG geometry (GPU transport is bare-sphere only) — running the \
-                 multi-threaded CPU path instead"
-            );
-            run_keff_csg_par(
-                geom,
-                materials,
-                nuclides,
-                majorants,
-                entropy_mesh,
-                source_box,
-                settings,
-                tally,
-                &[],
-                None,
-                ThreadCount::Auto,
-            )
-        }
-    }
-}
-
-/// Like [`run_keff_csg`], but also accumulates a **leakage spectrum** on the
-/// energy grid `leak_edges` into `leak_bins` — one [`TallyBin`] per energy bin,
-/// one Monte-Carlo realization per active generation, exactly like the track-
-/// length `tally`. This is the extra bookkeeping
-/// [`crate::physics::reactor_physics`] needs to build the fast / thermal
-/// non-leakage factors from tallied leakage rather than an assumption.
-///
-/// # Parameters
-/// - `tally` — the combined track-length tally (scored on active generations).
-/// - `leak_edges` — ascending energy bin edges \[eV\], `n + 1` edges ⇒ `n` bins;
-///   a leaked neutron whose escape energy is off-grid is dropped (same tail
-///   convention as [`crate::tally::filter::EnergyFilter`]).
-/// - `leak_bins` — persistent per-bin leakage accumulators, length
-///   `leak_edges.len() - 1`, filled in place (`count` == number of active
-///   generations on return).
-///
-/// `run_keff_csg` itself is unchanged and its callers are unaffected — the
-/// leakage path is opt-in through this entry point only. Compute-backend
-/// dispatch mirrors [`run_keff_csg`] (`Gpu` ⇒ multi-threaded CPU).
-#[allow(clippy::too_many_arguments)]
-pub fn run_keff_csg_reactor_physics(
-    geom: &Geometry,
-    materials: &[Material],
-    nuclides: &[Nuclide],
-    source_box: SourceBox,
-    settings: &KeffSettings,
-    tally: &mut Tally,
-    leak_edges: &[f64],
-    leak_bins: &mut Vec<TallyBin>,
-) -> KeffResult {
-    match settings.compute {
-        ComputeType::CpuSingleThread => run_keff_csg_seq(
-            geom,
-            materials,
-            nuclides,
-            &[],
-            None,
-            source_box,
-            settings,
-            Some(tally),
-            leak_edges,
-            Some(leak_bins),
-        ),
-        ComputeType::CpuMultiThread(tc) => run_keff_csg_par(
-            geom,
-            materials,
-            nuclides,
-            &[],
-            None,
-            source_box,
-            settings,
-            Some(tally),
-            leak_edges,
-            Some(leak_bins),
-            tc,
-        ),
-        ComputeType::Gpu => {
-            log::debug!(
-                "ComputeType::Gpu requested for run_keff_csg_reactor_physics, but no GPU kernel \
-                 exists for general CSG geometry — running the multi-threaded CPU path instead"
-            );
-            run_keff_csg_par(
-                geom,
-                materials,
-                nuclides,
-                &[],
-                None,
-                source_box,
-                settings,
-                Some(tally),
-                leak_edges,
-                Some(leak_bins),
-                ThreadCount::Auto,
-            )
-        }
-    }
-}
-
 /// Scalar, single-thread CSG power iteration — the **trusted, deterministic,
 /// bit-reproducible reference** backend ([`ComputeType::CpuSingleThread`]).
 ///
 /// One `f64` RNG stream is threaded sequentially through the whole run (initial
 /// source rejection-sampling, every history's transport, every resample), so a
 /// fixed [`KeffSettings::seed`] yields the same eigenvalue — and the same tally
-/// realizations — bit-for-bit on every machine. [`run_keff_csg_par`] is
+/// realizations — bit-for-bit on every machine. `outrammc::Model::run` is
 /// acceleration only and is validated against this reference.
 ///
 /// `leak_edges` / `leak_bins`: optional per-energy leakage spectrum. When
@@ -976,9 +479,9 @@ pub fn run_keff_csg_reactor_physics(
 /// generation deposits its weight into the bin of `leak_edges` matching its
 /// escape energy, flushed once per active generation exactly like the tally
 /// (one realization per bin). Pass `&[]` / `None` to disable it — the path
-/// [`run_keff_csg`] takes.
+/// `outrammc::Model::run` takes.
 #[allow(clippy::too_many_arguments)]
-pub fn run_keff_csg_seq_progress<G: FnMut(GenerationProgress) + Send>(
+pub(crate) fn run_keff_csg_seq_progress<G: FnMut(GenerationProgress) + Send>(
     geom: &Geometry,
     materials: &[Material],
     nuclides: &[Nuclide],
@@ -1177,7 +680,7 @@ pub fn run_keff_csg_seq_progress<G: FnMut(GenerationProgress) + Send>(
             break;
         }
         // gh:#699: stop as soon as the lost-particle limit is hit, as upstream
-        // aborts mid-run; the `try_run_keff_csg*` entry points then report it.
+        // aborts mid-run; the `outrammc::Model::run*` entry points then report it.
         if lost_limit_hit(settings, totals.lost_locate, (gen as u64 + 1) * settings.n_particles as u64) {
             break;
         }
@@ -1209,14 +712,14 @@ pub struct CsgGenerationReport {
     pub bank_size: usize,
 }
 
-/// The single-thread CSG power iteration of [`run_keff_csg_seq`], **one
+/// The single-thread CSG power iteration of `outrammc::Model::run`, **one
 /// generation at a time** (gh:#549), for callers that must stream a run as it
 /// happens and stop it between generations: the `dhoby-ghaut` Monte Carlo web
 /// demo runs its pitch slider's pin-cell `k_inf` this way, in a browser worker.
 ///
 /// It draws the same random numbers in the same order as
-/// [`run_keff_csg_seq`] with no majorants, no entropy mesh, no tally and no
-/// leakage spectrum (the [`run_keff_csg`] path with
+/// `outrammc::Model::run` with no majorants, no entropy mesh, no tally and no
+/// leakage spectrum (the `outrammc::Model::run` path with
 /// [`ComputeType::CpuSingleThread`]), so its `k` is bit-for-bit that
 /// function's; `stepping_matches_run_keff_csg_seq_bit_for_bit` pins it. The
 /// `k_eff` trigger is not supported (a run always goes to its last
@@ -1240,7 +743,7 @@ pub struct CsgPowerIteration {
     /// `None` unless [`Self::enable_ifp`] was called.
     ifp: Option<(crate::physics::ifp::IfpSettings, Vec<crate::physics::ifp::IfpLineage>)>,
     /// Majorants indexed by the cells' `TrackingMethod::Delta`, as
-    /// [`run_keff_csg_hybrid`] takes them. Empty unless
+    /// `outrammc::Model::run` takes them. Empty unless
     /// [`Self::with_majorants`] was called, which is every run before
     /// gh #926 and keeps them bit for bit.
     majorants: Vec<Majorant>,
@@ -1251,7 +754,7 @@ pub struct CsgPowerIteration {
 }
 
 impl CsgPowerIteration {
-    /// Sample the initial source as [`run_keff_csg_seq`] does: points
+    /// Sample the initial source as `outrammc::Model::run` does: points
     /// uniform in `source_box`, kept where the cell's material can fission.
     pub fn new(
         geom: &Geometry,
@@ -1283,7 +786,7 @@ impl CsgPowerIteration {
     /// **Delta-track the regions that ask for it** (gh #926, the beginner
     /// `DhRegion`): `majorants[i]` bounds `Σ_t` over every material a cell
     /// declaring `TrackingMethod::Delta { majorant: i }` can present, as in
-    /// [`run_keff_csg_hybrid`]. An empty list changes nothing: with no delta
+    /// `outrammc::Model::run`. An empty list changes nothing: with no delta
     /// region declared the history draws exactly what it drew before. Extra
     /// tallies ([`Self::step_scored`]) are not scored inside a delta region.
     pub fn with_majorants(mut self, majorants: Vec<Majorant>) -> Self {
@@ -1332,7 +835,7 @@ impl CsgPowerIteration {
 
 /// Rayon-parallel CSG power iteration ([`ComputeType::CpuMultiThread`]).
 ///
-/// Same physics and power-iteration structure as [`run_keff_csg_seq`], but the
+/// Same physics and power-iteration structure as `outrammc::Model::run`, but the
 /// histories **within each generation** are transported in parallel with
 /// [`rayon`] in a dedicated pool sized to `thread_count` (never the implicit
 /// global pool). The generation loop stays sequential — generation `g+1`'s source
@@ -1344,12 +847,12 @@ impl CsgPowerIteration {
 /// derived only from `(settings.seed, generation, history index)` via the LCG
 /// jump-ahead ([`crate::rng::lcg::future_seed`]) — never a shared mutable seed —
 /// so the result never races and is identical regardless of how rayon schedules
-/// the work. This mirrors [`crate::physics::keff::run_keff_cpu_multi`]; see its
+/// the work. This mirrors `crate::physics::keff::run_keff_cpu_multi`; see its
 /// docs for the `HIST_STRIDE` / `GEN_STRIDE` non-overlap argument. The initial
 /// source sampling and each resample run on a separate sequential `src_seed`
 /// stream, kept off the parallel path. Because the per-history stream structure
 /// differs from the single sequential stream, this backend does **not** bit-match
-/// [`run_keff_csg_seq`] — it is a statistically independent estimate of the same
+/// `outrammc::Model::run` — it is a statistically independent estimate of the same
 /// eigenvalue and tally, agreeing within combined uncertainty.
 ///
 /// # Tally
@@ -1358,15 +861,15 @@ impl CsgPowerIteration {
 /// into a **private per-history batch**; the batches are summed in history-index
 /// order into the generation batch (a deterministic reduction) and flushed as one
 /// realization per active generation — the same batch/flush contract as
-/// [`run_keff_csg_seq`], just reduced in parallel.
+/// `outrammc::Model::run`, just reduced in parallel.
 ///
 /// `leak_edges` / `leak_bins`: the per-energy leakage spectrum, identical
-/// contract to [`run_keff_csg_seq`] — each history's escape (if any) accumulates
+/// contract to `outrammc::Model::run` — each history's escape (if any) accumulates
 /// into a private `local_leak`, the per-history vectors are summed in
 /// history-index order (a deterministic reduction) into the generation leak
 /// batch, and flushed once per active generation. `&[]` / `None` disables it.
 #[allow(clippy::too_many_arguments)]
-pub fn run_keff_csg_par_progress<G: FnMut(GenerationProgress) + Send>(
+pub(crate) fn run_keff_csg_par_progress<G: FnMut(GenerationProgress) + Send>(
     geom: &Geometry,
     materials: &[Material],
     nuclides: &[Nuclide],
@@ -1610,7 +1113,7 @@ pub(crate) struct ParChunk {
 ///
 /// History `i` of generation `generation` runs on its own stream,
 /// `future_seed(i * HIST_STRIDE, future_seed(generation * GEN_STRIDE,
-/// run_seed))`, exactly as before the factoring, so `run_keff_csg_par` is
+/// run_seed))`, exactly as before the factoring, so `outrammc::Model::run` is
 /// unchanged bit for bit. Histories go to rayon's **current** pool (the
 /// caller's `install`, or the global pool) in fixed chunks of
 /// [`PAR_CHUNK`]; the chunks come back in history order. Nothing here
@@ -3973,6 +3476,7 @@ impl RunTotals {
 
 #[cfg(test)]
 mod leakage_tests {
+    use crate::geometry::cell::{inside};
     use super::*;
     use crate::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
     use crate::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
@@ -3990,84 +3494,37 @@ mod leakage_tests {
             Nuclide::from_core("U235").unwrap(),
             Nuclide::from_core("U238").unwrap(),
         ];
-        let m = Material {
-            id: 1,
-            name: "Godiva".into(),
-            temperature_kelvin: 293.6,
-            components: vec![
-                NuclideComponent {
-                    nuclide_idx: 0,
-                    atom_density: 4.9184e-4,
-                },
-                NuclideComponent {
-                    nuclide_idx: 1,
-                    atom_density: 4.4994e-2,
-                },
-                NuclideComponent {
-                    nuclide_idx: 2,
-                    atom_density: 2.4984e-3,
-                },
-            ],
-        };
+        let m = Material::new(1, "Godiva", vec![
+                NuclideComponent::new(0, 4.9184e-4),
+                NuclideComponent::new(1, 4.4994e-2),
+                NuclideComponent::new(2, 2.4984e-3),
+            ], 293.6);
         (vec![m], nuclides)
     }
 
     /// Single HEU sphere of radius `r_cm` with boundary condition `bc`.
     fn heu_sphere(r_cm: f64, bc: BoundaryType) -> Geometry {
-        Geometry {
-            surfaces: vec![SurfaceKind::Sphere(Sphere {
-                x0: 0.0,
-                y0: 0.0,
-                z0: 0.0,
-                r: r_cm,
-                bc,
-            })],
-            cells: vec![Cell::material(
+        Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, r_cm, bc)], vec![Cell::material(
                 1,
-                vec![RegionToken::HalfSpace {
-                    surface_idx: 0,
-                    sense: HalfSpaceSense::Inside,
-                }],
+                inside(0).tokens(),
                 0,
                 293.6,
-            )],
-            universes: vec![Universe {
-                id: 0,
-                cell_indices: vec![0],
-            }],
-            lattices: vec![],
-            root_universe: 0,
-        }
+            )], vec![Universe::new(0, vec![0])], vec![], 0)
     }
 
     /// A 2-group (thermal/fast) energy × 1-material flux tally + a matching
     /// coarse leak grid, as the reactor-physics helper will build them.
     fn tally_and_leak_grid() -> (Tally, Vec<f64>) {
         let edges = vec![0.0, 0.625, 2.0e7];
-        let tally = Tally {
-            id: 0,
-            name: "rp".into(),
-            filters: vec![
-                FilterKind::Energy(EnergyFilter {
-                    bins: edges.clone(),
-                }),
-                FilterKind::Material(MaterialFilter {
-                    material_indices: vec![0],
-                }),
-            ],
-            scores: vec![ScoreType::Flux, ScoreType::Absorption, ScoreType::NuFission],
-            bins: vec![TallyBin::default(); 2 * 1 * 3], derivative: None,
-        };
+        let tally = Tally::new(0, "rp", vec![
+                FilterKind::energy(edges.clone()),
+                FilterKind::material(vec![0]),
+            ], vec![ScoreType::Flux, ScoreType::Absorption, ScoreType::NuFission]);
         (tally, edges)
     }
 
     fn settings() -> KeffSettings {
-        KeffSettings {
-            n_particles: 400,
-            n_inactive: 10,
-            n_active: 20,
-            ..KeffSettings::default()
-        }
+        KeffSettings::new(400, 10, 20)
     }
 
     fn src() -> SourceBox {
@@ -4085,9 +3542,9 @@ mod leakage_tests {
     #[test]
     fn a_model_with_a_hole_is_refused_not_returned_as_k() {
         let (mats, nucs) = godiva();
-        let s = KeffSettings { n_particles: 100, n_inactive: 2, n_active: 3, ..KeffSettings::default() };
+        let s = KeffSettings::new(100, 2, 3);
         let holed = heu_sphere(8.7407, BoundaryType::Transmissive);
-        let err = try_run_keff_csg(&holed, &mats, &nucs, src(), &s, None).unwrap_err();
+        let err = crate::outrammc::Model::from_parts(&holed, &mats, src(), &s).run_tallied(&nucs, None).unwrap_err();
         let (lost, simulated) = err.lost_particles.expect("refused for lost particles");
         // gh:#699: stopped MID-RUN, at the first generation where the limit holds
         // (every history of the holed model is lost), not after all five.
@@ -4095,11 +3552,11 @@ mod leakage_tests {
         assert!(err.to_string().contains("lost particles"), "{err}");
 
         let tolerant = KeffSettings { max_lost_particles: u64::MAX, ..s.clone() };
-        let r = try_run_keff_csg(&holed, &mats, &nucs, src(), &tolerant, None).expect("tolerant");
+        let r = crate::outrammc::Model::from_parts(&holed, &mats, src(), &tolerant).run_tallied(&nucs, None).expect("tolerant");
         assert!(r.lost_locate >= 10, "lost_locate {}", r.lost_locate);
 
         let closed = heu_sphere(8.7407, BoundaryType::Vacuum);
-        let ok = try_run_keff_csg(&closed, &mats, &nucs, src(), &s, None).expect("vacuum loses none");
+        let ok = crate::outrammc::Model::from_parts(&closed, &mats, src(), &s).run_tallied(&nucs, None).expect("vacuum loses none");
         assert_eq!(ok.lost_locate, 0);
     }
 
@@ -4115,8 +3572,8 @@ mod leakage_tests {
         for compute in [ComputeType::CpuSingleThread, ComputeType::CpuMultiThread(ThreadCount::Fixed(2))] {
             let run = |norm: bool| {
                 let (mut t, _) = tally_and_leak_grid();
-                let s = KeffSettings { n_particles: 300, n_inactive: 2, n_active: 4, compute, normalise_tallies: norm, ..KeffSettings::default() };
-                let r = run_keff_csg_hybrid(&geom, &mats, &nucs, &[], None, src(), &s, Some(&mut t));
+                let s = KeffSettings { compute, normalise_tallies: norm, ..KeffSettings::new(300, 2, 4) };
+                let r = match crate::outrammc::Model::from_parts(&geom, &mats, src(), &s).run_tallied(&nucs, Some(&mut t)) { Ok(r) => r, Err(e) => panic!("{e}") };
                 (r.k_by_generation, t.bins.iter().map(|b| b.mean_realized()).collect::<Vec<f64>>())
             };
             let (k_raw, raw) = run(false);
@@ -4140,14 +3597,8 @@ mod leakage_tests {
         let geom = heu_sphere(8.7407, BoundaryType::Vacuum);
         let run = |threads: usize| {
             let (mut t, _) = tally_and_leak_grid();
-            let s = KeffSettings {
-                n_particles: 700,
-                n_inactive: 2,
-                n_active: 3,
-                compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(threads)),
-                ..KeffSettings::default()
-            };
-            let r = run_keff_csg_hybrid(&geom, &mats, &nucs, &[], None, src(), &s, Some(&mut t));
+            let s = KeffSettings { compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(threads)), ..KeffSettings::new(700, 2, 3) };
+            let r = match crate::outrammc::Model::from_parts(&geom, &mats, src(), &s).run_tallied(&nucs, Some(&mut t)) { Ok(r) => r, Err(e) => panic!("{e}") };
             (r.k_by_generation, t.bins.iter().map(|b| (b.sum, b.sum_sq)).collect::<Vec<_>>())
         };
         let (k1, b1) = run(1);
@@ -4165,12 +3616,12 @@ mod leakage_tests {
         use crate::tally::trigger::{Trigger, TriggerMetric};
         let (mats, nucs) = godiva();
         let geom = heu_sphere(8.7407, BoundaryType::Vacuum);
-        let plain = KeffSettings { n_particles: 100, n_inactive: 2, n_active: 30, ..KeffSettings::default() };
-        let r = run_keff_csg(&geom, &mats, &nucs, src(), &plain, None);
+        let plain = KeffSettings::new(100, 2, 30);
+        let r = match crate::outrammc::Model::from_parts(&geom, &mats, src(), &plain).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
         assert_eq!(r.active_generations(&plain), 30);
         let trig = Trigger { metric: TriggerMetric::StandardDeviation, threshold: 1.0, ignore_zeros: false };
         let trg = KeffSettings { keff_trigger: Some(trig), keff_trigger_min_active: 5, ..plain.clone() };
-        let r = run_keff_csg(&geom, &mats, &nucs, src(), &trg, None);
+        let r = match crate::outrammc::Model::from_parts(&geom, &mats, src(), &trg).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
         assert_eq!(r.active_generations(&trg), 5, "stopped at the minimum, far below n_active");
     }
 
@@ -4184,10 +3635,10 @@ mod leakage_tests {
         let geom = heu_sphere(8.7407, BoundaryType::Vacuum);
         let mut vr = crate::physics::variance_reduction::VarianceReduction::default();
         vr.max_particle_events = 1;
-        let s = KeffSettings { n_particles: 50, n_inactive: 1, n_active: 1, variance_reduction: vr, ..KeffSettings::default() };
-        let r = run_keff_csg(&geom, &mats, &nucs, src(), &s, None);
+        let s = KeffSettings { variance_reduction: vr, ..KeffSettings::new(50, 1, 1) };
+        let r = match crate::outrammc::Model::from_parts(&geom, &mats, src(), &s).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
         assert!(r.stuck_events > 0, "a 1-event cap cuts histories off");
-        let d = run_keff_csg(&geom, &mats, &nucs, src(), &KeffSettings { n_particles: 50, n_inactive: 1, n_active: 1, ..KeffSettings::default() }, None);
+        let d = match crate::outrammc::Model::from_parts(&geom, &mats, src(), &KeffSettings::new(50, 1, 1)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
         assert_eq!(d.stuck_events, 0, "the default cap cuts nothing off");
     }
 
@@ -4200,11 +3651,10 @@ mod leakage_tests {
     fn a_lattice_of_tile_bounded_pins_loses_no_histories() {
         use crate::geometry::cell::CellFill;
         use crate::geometry::lattice::{Lattice, RectLattice};
-        use crate::geometry::surface::{XPlane, YPlane};
         let (mats, nucs) = godiva();
         let (pitch, h) = (1.26_f64, 0.63_f64);
-        let xp = |x0: f64, bc| SurfaceKind::XPlane(XPlane { x0, bc });
-        let yp = |y0: f64, bc| SurfaceKind::YPlane(YPlane { y0, bc });
+        let xp = |x0: f64, bc| SurfaceKind::x_plane(x0, bc);
+        let yp = |y0: f64, bc| SurfaceKind::y_plane(y0, bc);
         let (v, t) = (BoundaryType::Vacuum, BoundaryType::Transmissive);
         let surfaces = vec![
             xp(0.0, v), xp(2.0 * pitch, v), yp(0.0, v), yp(2.0 * pitch, v),
@@ -4224,26 +3674,13 @@ mod leakage_tests {
             0,
             293.6,
         );
-        let geom = Geometry {
-            surfaces,
-            cells: vec![root, pin],
-            universes: vec![
-                Universe { id: 0, cell_indices: vec![0] },
-                Universe { id: 1, cell_indices: vec![1] },
-            ],
-            lattices: vec![Lattice::Rect(RectLattice {
-                id: 1,
-                n: [2, 2, 1],
-                lower_left: Position::new(0.0, 0.0, -0.5),
-                pitch: [pitch, pitch, 1.0],
-                universes: vec![1, 1, 1, 1],
-                outer: None,
-            })],
-            root_universe: 0,
-        };
+        let geom = Geometry::new(surfaces, vec![root, pin], vec![
+                Universe::new(0, vec![0]),
+                Universe::new(1, vec![1]),
+            ], vec![Lattice::Rect(RectLattice::new(1, [2, 2, 1], Position::new(0.0, 0.0, -0.5), [pitch, pitch, 1.0], vec![1, 1, 1, 1]))], 0);
         let source = SourceBox { lower: Position::new(0.2, 0.2, -0.3), upper: Position::new(2.3, 2.3, 0.3) };
-        let s = KeffSettings { n_particles: 300, n_inactive: 2, n_active: 3, ..KeffSettings::default() };
-        let r = try_run_keff_csg(&geom, &mats, &nucs, source, &s, None).expect("no lost-particle refusal");
+        let s = KeffSettings::new(300, 2, 3);
+        let r = crate::outrammc::Model::from_parts(&geom, &mats, source, &s).run_tallied(&nucs, None).expect("no lost-particle refusal");
         assert_eq!(r.lost_locate, 0, "no history may be lost in a tile-bounded lattice");
         assert_eq!(r.neg_dist, 0);
         assert!(r.k_mean > 0.0);
@@ -4264,8 +3701,8 @@ mod leakage_tests {
         let ens = |vr: VarianceReduction| -> (f64, f64) {
             let ks: Vec<f64> = (1..=10u64)
                 .map(|seed| {
-                    let s = KeffSettings { n_particles: 400, n_inactive: 5, n_active: 15, seed, variance_reduction: vr.clone(), ..KeffSettings::default() };
-                    run_keff_csg(&geom, &mats, &nucs, src(), &s, None).k_mean
+                    let s = KeffSettings { variance_reduction: vr.clone(), ..KeffSettings::new(400, 5, 15).seed(seed) };
+                    (match crate::outrammc::Model::from_parts(&geom, &mats, src(), &s).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }).k_mean
                 })
                 .collect();
             let m = ks.iter().sum::<f64>() / ks.len() as f64;
@@ -4307,7 +3744,7 @@ mod leakage_tests {
             (c(i), c(j), c(k))
         };
         let cv = |vr: VarianceReduction| -> f64 {
-            let s = KeffSettings { n_particles: 20000, n_inactive: 30, n_active: 0, seed: 3, variance_reduction: vr, ..KeffSettings::default() };
+            let s = KeffSettings { variance_reduction: vr, ..KeffSettings::new(20000, 30, 0).seed(3) };
             let mut it = CsgPowerIteration::new(&geom, &mats, &nucs, src(), &s);
             for _ in 0..30 {
                 if it.step(&geom, &mats, &nucs).is_none() {
@@ -4350,8 +3787,8 @@ mod leakage_tests {
         let geom = heu_sphere(8.7407, BoundaryType::Vacuum);
         let mesh = |n: usize| RegularMesh { lower_left: [-9.0; 3], upper_right: [9.0; 3], dimension: [n; 3] };
         let run = |vr: crate::physics::variance_reduction::VarianceReduction| {
-            let s = KeffSettings { n_particles: 400, n_inactive: 5, n_active: 15, variance_reduction: vr, ..KeffSettings::default() };
-            run_keff_csg(&geom, &mats, &nucs, src(), &s, None)
+            let s = KeffSettings { variance_reduction: vr, ..KeffSettings::new(400, 5, 15) };
+            match crate::outrammc::Model::from_parts(&geom, &mats, src(), &s).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }
         };
         let base = run(crate::physics::variance_reduction::VarianceReduction::default());
         let one = run(crate::physics::variance_reduction::VarianceReduction::default().with_ufs(mesh(1)));
@@ -4396,8 +3833,8 @@ mod leakage_tests {
             if windowed {
                 vr = vr.with_weight_windows(ww.clone());
             }
-            let s = KeffSettings { n_particles: 100, n_inactive: 1, n_active: 2, variance_reduction: vr, ..KeffSettings::default() };
-            run_keff_csg(&geom, &mats, &nucs, src(), &s, None).k_by_generation
+            let s = KeffSettings { variance_reduction: vr, ..KeffSettings::new(100, 1, 2) };
+            (match crate::outrammc::Model::from_parts(&geom, &mats, src(), &s).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }).k_by_generation
         };
         assert_eq!(run(1.0, true), run(0.0, true), "windows on: the cutoff must not act");
         assert_ne!(run(1.0, false), run(0.0, false), "control: windows off, it does");
@@ -4423,7 +3860,7 @@ mod leakage_tests {
     }
 
     /// [`CsgPowerIteration`] IS the single-thread reference, stepped: its
-    /// per-generation `k` and its final mean match [`run_keff_csg_seq`] (no
+    /// per-generation `k` and its final mean match `outrammc::Model::run` (no
     /// tally) bit for bit, on a vacuum and on a reflective sphere (gh:#549).
     #[test]
     fn stepping_matches_run_keff_csg_seq_bit_for_bit() {
@@ -4431,7 +3868,7 @@ mod leakage_tests {
         for bc in [BoundaryType::Vacuum, BoundaryType::Reflective] {
             let g = heu_sphere(8.7407, bc);
             let s = settings();
-            let whole = run_keff_csg_seq(&g, &mats, &nucs, &[], None, src(), &s, None, &[], None);
+            let whole = match crate::outrammc::Model::from_parts(&g, &mats, src(), &s).sequential().run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
             let mut it = CsgPowerIteration::new(&g, &mats, &nucs, src(), &s);
             let mut ks = Vec::new();
             let mut last = None;
@@ -4462,16 +3899,7 @@ mod leakage_tests {
         let (mut tally, edges) = tally_and_leak_grid();
         let mut leak = vec![TallyBin::default(); edges.len() - 1];
         let s = settings();
-        let res = run_keff_csg_reactor_physics(
-            &geom,
-            &mats,
-            &nucs,
-            src(),
-            &s,
-            &mut tally,
-            &edges,
-            &mut leak,
-        );
+        let res = match crate::outrammc::Model::from_parts(&geom, &mats, src(), &s).run_full(&nucs, Some(&mut tally), &edges, Some(&mut leak), |_| {}) { Ok(r) => r, Err(e) => e.partial };
         assert!(
             res.k_mean > 0.5,
             "reflective HEU sphere should be supercritical-ish, k={}",
@@ -4496,16 +3924,7 @@ mod leakage_tests {
         let (mut tally, edges) = tally_and_leak_grid();
         let mut leak = vec![TallyBin::default(); edges.len() - 1];
         let s = settings();
-        let _res = run_keff_csg_reactor_physics(
-            &geom,
-            &mats,
-            &nucs,
-            src(),
-            &s,
-            &mut tally,
-            &edges,
-            &mut leak,
-        );
+        let _res = match crate::outrammc::Model::from_parts(&geom, &mats, src(), &s).run_full(&nucs, Some(&mut tally), &edges, Some(&mut leak), |_| {}) { Ok(r) => r, Err(e) => e.partial };
         let leaked = total_leak(&leak, s.n_active as u64);
         assert!(
             leaked > 0.05,
@@ -4518,18 +3937,18 @@ mod leakage_tests {
         );
     }
 
-    /// `run_keff_csg` (no leakage sink) is byte-identical to before — the new
+    /// `outrammc::Model::run` (no leakage sink) is byte-identical to before — the new
     /// path is opt-in only. Cross-check the single-thread eigenvalue is stable.
     #[test]
     fn plain_run_keff_csg_unchanged() {
         let (mats, nucs) = godiva();
         let geom = heu_sphere(8.0, BoundaryType::Vacuum);
         let s = settings();
-        let a = run_keff_csg(&geom, &mats, &nucs, src(), &s, None);
-        let b = run_keff_csg(&geom, &mats, &nucs, src(), &s, None);
+        let a = match crate::outrammc::Model::from_parts(&geom, &mats, src(), &s).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+        let b = match crate::outrammc::Model::from_parts(&geom, &mats, src(), &s).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
         assert_eq!(
             a.k_by_generation, b.k_by_generation,
-            "single-thread run_keff_csg must be bit-reproducible"
+            "single-thread outrammc::Model::run must be bit-reproducible"
         );
     }
 
@@ -4551,19 +3970,9 @@ mod leakage_tests {
                 compute,
                 ..settings()
             };
-            let plain = run_keff_csg_hybrid(&geom, &mats, &nucs, &[], None, src(), &s, None);
+            let plain = match crate::outrammc::Model::from_parts(&geom, &mats, src(), &s).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
             let mut seen = Vec::new();
-            let watched = run_keff_csg_hybrid_with_progress(
-                &geom,
-                &mats,
-                &nucs,
-                &[],
-                None,
-                src(),
-                &s,
-                None,
-                |g| seen.push(g),
-            );
+            let watched = match crate::outrammc::Model::from_parts(&geom, &mats, src(), &s).run_with_progress(&nucs, None, |g| seen.push(g)) { Ok(r) => r, Err(e) => e.partial };
             assert_eq!(plain.k_by_generation, watched.k_by_generation, "{compute:?}");
             assert_eq!(plain.k_mean, watched.k_mean, "{compute:?}");
             assert_eq!(seen.len(), s.n_inactive + s.n_active);
@@ -5178,9 +4587,9 @@ impl CsgPowerIteration {
     /// `RAYON_NUM_THREADS`, or the pool the caller `install`s. On `wasm32`
     /// it runs serially (`crate::wasm_par`), with the same answer.
     ///
-    /// The histories are those of [`run_keff_csg_par`]
+    /// The histories are those of `outrammc::Model::run`
     /// ([`ComputeType::CpuMultiThread`]; with [`Self::with_majorants`],
-    /// [`run_keff_csg_hybrid`]'s multi-thread route, delta tracking
+    /// `outrammc::Model::run`'s multi-thread route, delta tracking
     /// included): history `i` of generation `g`
     /// runs on its own stream derived from `(settings.seed, g, i)`, and the
     /// source is sampled and combed on this iteration's sequential stream.
@@ -5190,7 +4599,7 @@ impl CsgPowerIteration {
     ///   history draws the same numbers and the generation is reduced in
     ///   history order (productions summed, banks concatenated, IFP lineage
     ///   extended) on any pool;
-    /// - at a fixed population it is **`run_keff_csg_par`'s `k` bit for
+    /// - at a fixed population it is **`outrammc::Model::run`'s `k` bit for
     ///   bit** (pinned by `step_par_matches_run_keff_csg_par_on_any_pool`);
     /// - it is **not** [`Self::step`]'s `k`: a different, statistically
     ///   equivalent set of random streams.
@@ -5363,11 +4772,11 @@ impl CsgPowerIteration {
     /// the inactive count at run time (the beginner `model` route): every
     /// generation from the next one on is active, so its `k` enters OpenMC's
     /// running mean and fission sites are banked with that mean, as
-    /// `run_keff_csg` does after its `n_inactive`. The total number of
+    /// `outrammc::Model::run` does after its `n_inactive`. The total number of
     /// generations is unchanged. Before gh:#2150 the active flag only chose
     /// what was recorded; now it changes the banking `keff`, so a caller that
     /// built the iteration with `n_inactive: 0` banked with the mean from the
-    /// first generation and stopped matching `run_keff_csg` bit for bit.
+    /// first generation and stopped matching `outrammc::Model::run` bit for bit.
     pub fn begin_active(&mut self) {
         let total = self.settings.n_inactive + self.settings.n_active;
         self.settings.n_inactive = self.generation.min(total);
@@ -5458,6 +4867,7 @@ fn account_history(
 
 #[cfg(test)]
 mod scored_step_tests {
+    use crate::geometry::cell::{inside};
     use super::*;
     use crate::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
     use crate::geometry::surface::{Sphere, SurfaceKind};
@@ -5468,45 +4878,16 @@ mod scored_step_tests {
     use crate::tally::tally::ScoreType;
 
     fn godiva_core() -> (Geometry, Vec<Material>, Vec<Nuclide>) {
-        let g = Geometry {
-            surfaces: vec![SurfaceKind::Sphere(Sphere {
-                x0: 0.0,
-                y0: 0.0,
-                z0: 0.0,
-                r: 8.7407,
-                bc: BoundaryType::Vacuum,
-            })],
-            cells: vec![Cell::material(
+        let g = Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 8.7407, BoundaryType::Vacuum)], vec![Cell::material(
                 1,
-                vec![RegionToken::HalfSpace {
-                    surface_idx: 0,
-                    sense: HalfSpaceSense::Inside,
-                }],
+                inside(0).tokens(),
                 0,
                 293.6,
-            )],
-            universes: vec![Universe {
-                id: 0,
-                cell_indices: vec![0],
-            }],
-            lattices: vec![],
-            root_universe: 0,
-        };
-        let m = Material {
-            id: 1,
-            name: "HEU".into(),
-            temperature_kelvin: 293.6,
-            components: vec![
-                NuclideComponent {
-                    nuclide_idx: 0,
-                    atom_density: 4.4994e-2,
-                },
-                NuclideComponent {
-                    nuclide_idx: 1,
-                    atom_density: 2.4984e-3,
-                },
-            ],
-        };
+            )], vec![Universe::new(0, vec![0])], vec![], 0);
+        let m = Material::new(1, "HEU", vec![
+                NuclideComponent::new(0, 4.4994e-2),
+                NuclideComponent::new(1, 2.4984e-3),
+            ], 293.6);
         let n = vec![
             Nuclide::from_core("U235").unwrap(),
             Nuclide::from_core("U238").unwrap(),
@@ -5519,10 +4900,8 @@ mod scored_step_tests {
             id: 0,
             name: "t".into(),
             filters: vec![
-                FilterKind::Energy(EnergyFilter { bins: edges }),
-                FilterKind::Material(MaterialFilter {
-                    material_indices: vec![0],
-                }),
+                FilterKind::energy(edges),
+                FilterKind::material(vec![0]),
             ],
             scores: vec![ScoreType::Flux, ScoreType::NuFission],
             bins: vec![], derivative: None,
@@ -5538,13 +4917,7 @@ mod scored_step_tests {
     #[test]
     fn extra_scoring_changes_nothing_and_matches_a_lone_tally() {
         let (g, m, n) = godiva_core();
-        let s = KeffSettings {
-            n_particles: 300,
-            n_inactive: 0,
-            n_active: 8,
-            seed: 7,
-            ..KeffSettings::default()
-        };
+        let s = KeffSettings::new(300, 0, 8).seed(7);
         let sb = SourceBox {
             lower: Position::new(-8.7, -8.7, -8.7),
             upper: Position::new(8.7, 8.7, 8.7),
@@ -5608,8 +4981,8 @@ mod scored_step_tests {
         both.discard();
     }
 
-    /// **`step_par` is `run_keff_csg_par`, on any pool** (gh #955): at a
-    /// fixed population its per-generation `k` equals `run_keff_csg_par`'s
+    /// **`step_par` is `outrammc::Model::run`, on any pool** (gh #955): at a
+    /// fixed population its per-generation `k` equals `outrammc::Model::run`'s
     /// bit for bit, on pools of 1, 2 and 4 threads; with a tally, two leak
     /// grids and IFP attached, `k` is unchanged and every tally bin, leak
     /// bin and IFP score is equal bit for bit between 1 and 4 threads. A
@@ -5618,30 +4991,12 @@ mod scored_step_tests {
     #[test]
     fn step_par_matches_run_keff_csg_par_on_any_pool() {
         let (g, m, n) = godiva_core();
-        let s = KeffSettings {
-            n_particles: 300,
-            n_inactive: 2,
-            n_active: 6,
-            seed: 7,
-            ..KeffSettings::default()
-        };
+        let s = KeffSettings::new(300, 2, 6).seed(7);
         let sb = SourceBox {
             lower: Position::new(-8.7, -8.7, -8.7),
             upper: Position::new(8.7, 8.7, 8.7),
         };
-        let reference = run_keff_csg_par(
-            &g,
-            &m,
-            &n,
-            &[],
-            None,
-            sb,
-            &s,
-            None,
-            &[],
-            None,
-            ThreadCount::Fixed(3),
-        );
+        let reference = match crate::outrammc::Model::from_parts(&g, &m, sb, &s).threads(ThreadCount::Fixed(3)).run(&n) { Ok(r) => r, Err(e) => panic!("{e}") };
         let pool = |t: usize| {
             rayon::ThreadPoolBuilder::new()
                 .num_threads(t)

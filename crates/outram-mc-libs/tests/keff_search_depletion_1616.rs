@@ -7,7 +7,7 @@
 //! # Methodology
 //!
 //! A reflective PWR-like pin cell (fuel radius 0.4096 cm, half-pitch 0.63 cm,
-//! no clad, water at 1.0 g/cm3, 293.6 K), run on `run_keff_csg` with the
+//! no clad, water at 1.0 g/cm3, 293.6 K), run on `outrammc::Model::run` with the
 //! embedded CORE data, 2500 histories x (8 inactive + 25 active) per solve,
 //! fixed seed (so every solve of one search shares random numbers, which makes
 //! `k(p)` smooth in `p`). The fuel is 4.25 wt% UO2 at 10.4 g/cm3. The burnable
@@ -84,6 +84,7 @@
 //!    for the first iterations, and `k(p)` is convex there, so early proposals
 //!    are biased.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use outram_mc_libs::depletion::chain::DepletionChain;
 use outram_mc_libs::depletion::integrators::{deplete_independent, Integrator, MicroXs};
 use outram_mc_libs::depletion::keff_search::{
@@ -109,41 +110,20 @@ fn half_space(surface_idx: usize, sense: HalfSpaceSense) -> RegionToken {
 /// Reflective square cell with a fuel cylinder (cell 0) in water (cell 1).
 fn pincell(r_fuel: f64, half: f64) -> Geometry {
     let surfaces = vec![
-        SurfaceKind::ZCylinder(ZCylinder {
-            x0: 0.0,
-            y0: 0.0,
-            r: r_fuel,
-            bc: BoundaryType::Transmissive,
-        }),
-        SurfaceKind::XPlane(XPlane { x0: -half, bc: BoundaryType::Reflective }),
-        SurfaceKind::XPlane(XPlane { x0: half, bc: BoundaryType::Reflective }),
-        SurfaceKind::YPlane(YPlane { y0: -half, bc: BoundaryType::Reflective }),
-        SurfaceKind::YPlane(YPlane { y0: half, bc: BoundaryType::Reflective }),
+        SurfaceKind::z_cylinder(0.0, 0.0, r_fuel, BoundaryType::Transmissive),
+        SurfaceKind::x_plane(-half, BoundaryType::Reflective),
+        SurfaceKind::x_plane(half, BoundaryType::Reflective),
+        SurfaceKind::y_plane(-half, BoundaryType::Reflective),
+        SurfaceKind::y_plane(half, BoundaryType::Reflective),
     ];
-    let fuel = Cell::material(1, vec![half_space(0, HalfSpaceSense::Inside)], 0, 293.6);
+    let fuel = Cell::material(1, inside(0).tokens(), 0, 293.6);
     let moder = Cell::material(
         2,
-        vec![
-            half_space(0, HalfSpaceSense::Outside),
-            half_space(1, HalfSpaceSense::Outside),
-            RegionToken::Intersection,
-            half_space(2, HalfSpaceSense::Inside),
-            RegionToken::Intersection,
-            half_space(3, HalfSpaceSense::Outside),
-            RegionToken::Intersection,
-            half_space(4, HalfSpaceSense::Inside),
-            RegionToken::Intersection,
-        ],
+        (outside(0) & outside(1) & inside(2) & outside(3) & inside(4)).tokens(),
         1,
         293.6,
     );
-    Geometry {
-        surfaces,
-        cells: vec![fuel, moder],
-        universes: vec![Universe { id: 0, cell_indices: vec![0, 1] }],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, vec![fuel, moder], vec![Universe::new(0, vec![0, 1])], vec![], 0)
 }
 
 /// The pin cell for one burnable inventory, one boron concentration and a
@@ -160,11 +140,11 @@ fn pin_cell_k(ppm: f64, inventory: &[(String, f64)], n_active: usize) -> KeffRes
             if name.starts_with('U') {
                 n_heavy += dens;
             }
-            fuel.push(NuclideComponent { nuclide_idx: nuclides.len(), atom_density: *dens });
+            fuel.push(NuclideComponent::new(nuclides.len(), *dens));
             nuclides.push(nuc);
         }
     }
-    fuel.push(NuclideComponent { nuclide_idx: nuclides.len(), atom_density: 2.0 * n_heavy });
+    fuel.push(NuclideComponent::new(nuclides.len(), 2.0 * n_heavy));
     let i_o = nuclides.len();
     nuclides.push(Nuclide::from_core("O16").expect("O16 in CORE"));
     let i_h = nuclides.len();
@@ -172,29 +152,19 @@ fn pin_cell_k(ppm: f64, inventory: &[(String, f64)], n_active: usize) -> KeffRes
     let i_b = nuclides.len();
     nuclides.push(Nuclide::from_core("B10").expect("B10 in CORE"));
     let materials = vec![
-        Material { id: 1, name: "fuel".into(), temperature_kelvin: 293.6, components: fuel },
-        Material {
-            id: 2,
-            name: "water".into(),
-            temperature_kelvin: 293.6,
-            components: vec![
-                NuclideComponent { nuclide_idx: i_h, atom_density: 6.69e-2 },
-                NuclideComponent { nuclide_idx: i_o, atom_density: 3.345e-2 },
-                NuclideComponent { nuclide_idx: i_b, atom_density: ppm * B10_PER_PPM },
-            ],
-        },
+        Material::new(1, "fuel", fuel, 293.6),
+        Material::new(2, "water", vec![
+                NuclideComponent::new(i_h, 6.69e-2),
+                NuclideComponent::new(i_o, 3.345e-2),
+                NuclideComponent::new(i_b, ppm * B10_PER_PPM),
+            ], 293.6),
     ];
-    let ks = KeffSettings {
-        n_particles: 2500,
-        n_inactive: 8,
-        n_active,
-        ..KeffSettings::default()
-    };
+    let ks = KeffSettings::new(2500, 8, n_active);
     let src = SourceBox {
         lower: Position::new(-R_FUEL, -R_FUEL, -1.0),
         upper: Position::new(R_FUEL, R_FUEL, 1.0),
     };
-    run_keff_csg(&pincell(R_FUEL, HALF), &materials, &nuclides, src, &ks, None)
+    match outram_mc_libs::outrammc::Model::from_parts(&pincell(R_FUEL, HALF), &materials, src, &ks).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") }
 }
 
 fn run_and_gate(control: KeffSearchControl) -> Vec<KeffSearchStep> {

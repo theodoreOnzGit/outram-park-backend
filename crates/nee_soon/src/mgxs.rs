@@ -1762,20 +1762,12 @@ pub fn condense(
 /// what `condense` indexes.
 #[must_use]
 pub fn scalar_tally(id: i32, groups: &GroupStructure, material_indices: Vec<usize>) -> Tally {
-    use outram_mc_libs::tally::filter::{EnergyFilter, FilterKind, MaterialFilter};
-    let n = material_indices.len() * groups.n_groups() * SCALAR_SCORES.len();
-    Tally {
-        id,
-        name: "mgxs scalar".into(),
-        filters: vec![
-            FilterKind::Material(MaterialFilter { material_indices }),
-            FilterKind::Energy(EnergyFilter {
-                bins: groups.edges().to_vec(),
-            }),
-        ],
-        scores: SCALAR_SCORES.to_vec(),
-        bins: vec![TallyBin::default(); n], derivative: None,
-    }
+    use outram_mc_libs::tally::filter::FilterKind;
+    let _n = material_indices.len() * groups.n_groups() * SCALAR_SCORES.len();
+    Tally::new(id, "mgxs scalar", vec![
+            FilterKind::material(material_indices),
+            FilterKind::energy(groups.edges().to_vec()),
+        ], SCALAR_SCORES.to_vec())
 }
 
 /// Build the empty scattering-matrix tally for `n_zones` materials on `groups`.
@@ -1785,20 +1777,16 @@ pub fn scalar_tally(id: i32, groups: &GroupStructure, material_indices: Vec<usiz
 /// `score_scatter_matrix`.
 #[must_use]
 pub fn matrix_tally(id: i32, groups: &GroupStructure, material_indices: Vec<usize>) -> Tally {
-    use outram_mc_libs::tally::filter::{EnergyFilter, EnergyOutFilter, FilterKind, MaterialFilter};
+    use outram_mc_libs::tally::filter::FilterKind;
     let n_g = groups.n_groups();
     let n = material_indices.len() * n_g * n_g;
     Tally {
         id,
         name: "mgxs scatter matrix".into(),
         filters: vec![
-            FilterKind::Material(MaterialFilter { material_indices }),
-            FilterKind::Energy(EnergyFilter {
-                bins: groups.edges().to_vec(),
-            }),
-            FilterKind::EnergyOut(EnergyOutFilter {
-                bins: groups.edges().to_vec(),
-            }),
+            FilterKind::material(material_indices),
+            FilterKind::energy(groups.edges().to_vec()),
+            FilterKind::energy_out(groups.edges().to_vec()),
         ],
         // Three scores on one filter set: ScatterN (every emitted neutron)
         // and Scatter (once per collision) are filled by the analog scatter

@@ -65,7 +65,7 @@ pub use crate::physics::search_grsecant::{
     grsecant_search_for_keff, GrSecantError, GrSecantFlag, GrSecantResult, GrSecantSettings,
 };
 pub use crate::physics::transport_csg::{
-    run_keff_csg, run_keff_csg_reactor_physics, try_run_keff_csg, DeltaTallyEstimator,
+    DeltaTallyEstimator,
     EmptyFissionBank, SourceBox,
 };
 pub use crate::physics::transport_csg::distributed::{
@@ -76,7 +76,7 @@ pub use crate::physics::reactor_physics::{
     ReactorPhysicsConfig, ReactorPhysicsError, ReactorPhysicsReport, SixFactors, CONSISTENCY_BAND,
 };
 pub use crate::physics::fixed_source::{
-    run_fixed_source, FixedSource, FixedSourceResult, FixedSourceSettings,
+    FixedSource, FixedSourceResult, FixedSourceSettings,
 };
 // General external sources: OpenMC's `openmc.stats` distributions wired into
 // `IndependentSource` and `FixedSource::Independent` (gh:#1388).
@@ -94,7 +94,7 @@ pub use crate::pebble_beds::fhr_pebble::{
     fhr_pebble_geometry, homogeneous_cube, homogenise_by_volume, rpt_fuel_outer_radius,
     triso_layer_at, ExplicitTrisoPebble, TrisoLayer, TrisoSpec,
 };
-pub use crate::pebble_beds::keff_delta::{run_keff_delta, MaterialQuery};
+pub use crate::pebble_beds::keff_delta::{run_keff_delta_in, DeltaDomain, MaterialQuery};
 pub use crate::physics::tracking_trace::{TraceCounts, TraceEvent};
 pub use crate::physics::collision_track::{
     CollisionTrackBank, CollisionTrackConfig, CollisionTrackFile, CollisionTrackSite,
@@ -230,3 +230,6 @@ pub use crate::inventory::{
     za, zai, Amount, InventoryError, InventoryPoint, InventorySource, NuclideEntry,
     RadionuclideInventory, Regions,
 };
+
+// OpenMC's Python API under its own names (`api::openmc::...`).
+pub mod api;

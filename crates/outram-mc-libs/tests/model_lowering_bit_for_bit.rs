@@ -5,7 +5,7 @@
 //! 1. **Bit for bit.** Godiva (ICSBEP HEU-MET-FAST-001, `vv::godiva`) built
 //!    through `model::Model` and run with `MCSettings::Custom` gives the
 //!    same `k` per generation, to the last bit, as the hand-built CSG model
-//!    (one vacuum sphere, `vv::godiva::material()`) through `run_keff_csg` on
+//!    (one vacuum sphere, `vv::godiva::material()`) through `outrammc::Model::run` on
 //!    ~~the single-thread backend~~ the matching backend (**since
 //!    2026-10-18, gh #955**: the default multi-thread run against
 //!    `ComputeType::CpuMultiThread`, and `.single_thread()` against
@@ -34,8 +34,9 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+use outram_mc_libs::geometry::cell::{inside};
 use njoy_outram_park_fork::reference_data::reference_endf_dir;
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::Cell;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{BoundaryType, Sphere as SphereSurface, SurfaceKind};
@@ -43,7 +44,7 @@ use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::model::prelude::*;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings as LowKeffSettings, ThreadCount};
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::vv::godiva;
 use uom::si::f64::{Length, ThermodynamicTemperature};
 use uom::si::length::centimeter;
@@ -99,30 +100,18 @@ fn low_tier() -> Vec<Nuclide> {
 #[test]
 fn godiva_through_the_model_matches_the_hand_built_csg_bit_for_bit() {
     let r = godiva::RADIUS_CM;
-    let hand = Geometry {
-        surfaces: vec![SurfaceKind::Sphere(SphereSurface {
+    let hand = Geometry::new(vec![SurfaceKind::Sphere(SphereSurface {
             x0: 0.0,
             y0: 0.0,
             z0: 0.0,
             r,
             bc: BoundaryType::Vacuum,
-        })],
-        cells: vec![Cell::material(
+        })], vec![Cell::material(
             1,
-            vec![RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Inside,
-            }],
+            inside(0).tokens(),
             0,
             godiva::TEMPERATURE_K,
-        )],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0],
-        }],
-        lattices: vec![],
-        root_universe: 0,
-    };
+        )], vec![Universe::new(0, vec![0])], vec![], 0);
     let nuclides = low_tier();
     let (n, inactive, active, seed) = (400, 5, 10, 7);
     let low = LowKeffSettings {
@@ -137,12 +126,12 @@ fn godiva_through_the_model_matches_the_hand_built_csg_bit_for_bit() {
         lower: Position::new(-r, -r, -r),
         upper: Position::new(r, r, r),
     };
-    let reference_seq = run_keff_csg(&hand, &[godiva::material()], &nuclides, src, &low, None);
+    let reference_seq = match outram_mc_libs::outrammc::Model::from_parts(&hand, &[godiva::material()], src, &low).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
     let low_par = LowKeffSettings {
         compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(3)),
         ..low.clone()
     };
-    let reference = run_keff_csg(&hand, &[godiva::material()], &nuclides, src, &low_par, None);
+    let reference = match outram_mc_libs::outrammc::Model::from_parts(&hand, &[godiva::material()], src, &low_par).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     let assembled = godiva_model(header_only_library())
         .assemble()

@@ -88,12 +88,7 @@ fn main() {
     let material = godiva::material();
 
     // ── Power iteration. ──────────────────────────────────────────────────────
-    let settings = KeffSettings {
-        n_particles: 5000,
-        n_inactive: 40,
-        n_active: 110,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings::new(5000, 40, 110);
 
     let radius_cm = godiva::RADIUS_CM;
     println!("Godiva bare-sphere Keff  (r = {radius_cm} cm)");

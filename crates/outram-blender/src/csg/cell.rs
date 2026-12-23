@@ -131,6 +131,60 @@ pub enum RegionToken {
     Complement,
 }
 
+/// A region written as algebra: `inside(0) & outside(1)`, `|` for union and
+/// `!` for complement, ending in [`Rpn::tokens`]. The operators append in the
+/// order written, so the token list is the one a hand-written RPN list gives.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Rpn(Vec<RegionToken>);
+
+impl Rpn {
+    /// The RPN token list a [`Cell`] holds.
+    #[must_use]
+    pub fn tokens(self) -> Vec<RegionToken> {
+        self.0
+    }
+
+    fn join(mut self, mut other: Rpn, operator: RegionToken) -> Rpn {
+        self.0.append(&mut other.0);
+        self.0.push(operator);
+        self
+    }
+}
+
+/// The negative side of surface `surface_idx` (OpenMC's `-surface`).
+#[must_use]
+pub fn inside(surface_idx: usize) -> Rpn {
+    Rpn([RegionToken::HalfSpace { surface_idx, sense: HalfSpaceSense::Inside }].to_vec())
+}
+
+/// The positive side of surface `surface_idx` (OpenMC's `+surface`).
+#[must_use]
+pub fn outside(surface_idx: usize) -> Rpn {
+    Rpn([RegionToken::HalfSpace { surface_idx, sense: HalfSpaceSense::Outside }].to_vec())
+}
+
+impl core::ops::BitAnd for Rpn {
+    type Output = Rpn;
+    fn bitand(self, other: Rpn) -> Rpn {
+        self.join(other, RegionToken::Intersection)
+    }
+}
+
+impl core::ops::BitOr for Rpn {
+    type Output = Rpn;
+    fn bitor(self, other: Rpn) -> Rpn {
+        self.join(other, RegionToken::Union)
+    }
+}
+
+impl core::ops::Not for Rpn {
+    type Output = Rpn;
+    fn not(mut self) -> Rpn {
+        self.0.push(RegionToken::Complement);
+        self
+    }
+}
+
 /// What fills a cell. Maps to OpenMC's `Cell::type_` / `Fill`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CellFill {
@@ -208,7 +262,7 @@ pub struct Cell {
     /// did not read this field.** ~~Changing it to 1200 K leaves `k`
     /// bit-identical (`tests/temperature_precedence.rs`).~~ **CHANGED
     /// 2026-11-14 (GitHub #313, maintainer direction): cell temperature is the
-    /// transport default.** The `run_keff_csg*` drivers and `CsgPowerIteration`
+    /// transport default.** The `outrammc::Model::run*` drivers and `CsgPowerIteration`
     /// lower it through
     /// `outram_mc_libs::material::cell_temperature::bind_cell_temperatures`:
     /// a material cell whose `Some(t)` differs from its material's points at a
@@ -641,7 +695,7 @@ const FP_PRECISION: f64 = 1.0e-14;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::csg::surface::{BoundaryType, Sphere};
+    use crate::csg::surface::{BoundaryType};
 
     /// **GitHub #504: an empty region is all space, as in OpenMC.**
     ///
@@ -651,13 +705,7 @@ mod tests {
     /// with and without an `on_surface` token, it must always answer `true`.
     #[test]
     fn an_empty_region_contains_every_point() {
-        let surfaces = vec![SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r: 1.0,
-            bc: BoundaryType::Transmissive,
-        })];
+        let surfaces = vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 1.0, BoundaryType::Transmissive)];
         let everywhere = Cell::material(7, vec![], 0, 293.6);
         let u = Direction::new(0.0, 0.0, 1.0);
         for r in [
@@ -688,13 +736,7 @@ mod tests {
     #[test]
     fn on_surface_token_overrides_a_roundoff_sense() {
         let sphere = |r: f64| {
-            SurfaceKind::Sphere(Sphere {
-                x0: 0.0,
-                y0: 0.0,
-                z0: 0.0,
-                r,
-                bc: BoundaryType::Transmissive,
-            })
+            SurfaceKind::sphere(0.0, 0.0, 0.0, r, BoundaryType::Transmissive)
         };
         let surfaces = vec![sphere(1.0), sphere(2.0)];
         let shell = Cell::material(
@@ -746,13 +788,7 @@ mod tests {
     /// normally — the override must not change ordinary membership.
     #[test]
     fn membership_away_from_surfaces_is_unaffected() {
-        let surfaces = vec![SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r: 1.0,
-            bc: BoundaryType::Transmissive,
-        })];
+        let surfaces = vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 1.0, BoundaryType::Transmissive)];
         let ball = Cell::material(
             1,
             vec![RegionToken::HalfSpace {
@@ -786,7 +822,7 @@ mod tests {
     #[test]
     fn a_union_skips_virtual_crossings_like_openmc_3934() {
         let sphere = |x0: f64| {
-            SurfaceKind::Sphere(Sphere { x0, y0: 0.0, z0: 0.0, r: 2.0, bc: BoundaryType::Transmissive })
+            SurfaceKind::sphere(x0, 0.0, 0.0, 2.0, BoundaryType::Transmissive)
         };
         let surfaces = vec![sphere(0.0), sphere(2.0)];
         let inside = |i: usize| RegionToken::HalfSpace { surface_idx: i, sense: HalfSpaceSense::Inside };
@@ -833,13 +869,7 @@ mod tests {
     #[test]
     fn bare_halfspaces_are_an_implicit_intersection() {
         let sphere = |r: f64| {
-            SurfaceKind::Sphere(Sphere {
-                x0: 0.0,
-                y0: 0.0,
-                z0: 0.0,
-                r,
-                bc: BoundaryType::Transmissive,
-            })
+            SurfaceKind::sphere(0.0, 0.0, 0.0, r, BoundaryType::Transmissive)
         };
         let surfaces = vec![sphere(1.0), sphere(2.0)];
         let outside = |i| RegionToken::HalfSpace { surface_idx: i, sense: HalfSpaceSense::Outside };
@@ -861,5 +891,25 @@ mod tests {
         let (nodes, root) =
             crate::csg::plot::model_plot::bounds::region_tree(&implicit.region).unwrap();
         assert!(matches!(nodes[root], crate::csg::plot::model_plot::bounds::Node::And(..)));
+    }
+}
+
+#[cfg(test)]
+mod rpn_tests {
+    use super::*;
+
+    #[test]
+    fn the_algebra_writes_tokens_in_reading_order() {
+        use RegionToken::{Complement, Intersection, Union};
+        let h = |surface_idx, sense| RegionToken::HalfSpace { surface_idx, sense };
+        let (i, o) = (HalfSpaceSense::Inside, HalfSpaceSense::Outside);
+        assert_eq!(
+            (inside(0) & outside(1) | !inside(2)).tokens(),
+            [h(0, i), h(1, o), Intersection, h(2, i), Complement, Union]
+        );
+        assert_eq!(
+            (inside(0) & (outside(1) & inside(2))).tokens(),
+            [h(0, i), h(1, o), h(2, i), Intersection, Intersection]
+        );
     }
 }

@@ -27,20 +27,21 @@
 //!
 //! All three predictions held; see the assertions.
 
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::{inside};
+use outram_mc_libs::geometry::cell::Cell;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::compute::ThreadCount;
-use outram_mc_libs::physics::fixed_source::{run_fixed_source, FixedSource, FixedSourceSettings};
+use outram_mc_libs::physics::fixed_source::{FixedSource, FixedSourceSettings};
 use outram_mc_libs::physics::keff::{KeffResult, KeffSettings};
-use outram_mc_libs::physics::transport_csg::{run_keff_csg_par, run_keff_csg_seq, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::stats::correlated_sigma::{TallyBatchLog, TallyBatchRecorder};
-use outram_mc_libs::tally::filter::{CellFilter, FilterKind};
-use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
+use outram_mc_libs::tally::filter::FilterKind;
+use outram_mc_libs::tally::tally::{ScoreType, Tally};
 
 const R: f64 = 8.7407;
 const N_ACTIVE: usize = 6;
@@ -54,53 +55,30 @@ fn nuclides() -> Vec<Nuclide> {
 }
 
 fn heu() -> Material {
-    Material {
-        id: 1,
-        name: "HEU".into(),
-        temperature_kelvin: 293.6,
-        components: vec![
-            NuclideComponent { nuclide_idx: 0, atom_density: 4.9184e-4 },
-            NuclideComponent { nuclide_idx: 1, atom_density: 4.4994e-2 },
-            NuclideComponent { nuclide_idx: 2, atom_density: 2.4984e-3 },
-        ],
-    }
+    Material::new(1, "HEU", vec![
+            NuclideComponent::new(0, 4.9184e-4),
+            NuclideComponent::new(1, 4.4994e-2),
+            NuclideComponent::new(2, 2.4984e-3),
+        ], 293.6)
 }
 
 fn geometry() -> Geometry {
-    Geometry {
-        surfaces: vec![SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r: R,
-            bc: BoundaryType::Vacuum,
-        })],
-        cells: vec![Cell::material(
+    Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, R, BoundaryType::Vacuum)], vec![Cell::material(
             1,
-            vec![RegionToken::HalfSpace { surface_idx: 0, sense: HalfSpaceSense::Inside }],
+            inside(0).tokens(),
             0,
             None,
-        )],
-        universes: vec![Universe { id: 0, cell_indices: vec![0] }],
-        lattices: vec![],
-        root_universe: 0,
-    }
+        )], vec![Universe::new(0, vec![0])], vec![], 0)
 }
 
 fn flux_tally() -> Tally {
-    Tally {
-        id: 1,
-        name: "flux".into(),
-        filters: vec![FilterKind::Cell(CellFilter { cell_indices: vec![0] })],
-        scores: vec![ScoreType::Flux],
-        bins: vec![TallyBin::default(); 1], derivative: None,
-    }
+    Tally::new(1, "flux", vec![FilterKind::cell(vec![0])], vec![ScoreType::Flux])
 }
 
 // gh:#675: the log always holds RAW per-batch sums, so these tests compare it with
 // raw tally sums (`normalise_tallies: false`); the default now normalises.
 fn settings() -> KeffSettings {
-    KeffSettings { n_particles: 200, n_inactive: 2, n_active: N_ACTIVE, seed: 11, normalise_tallies: false, ..Default::default() }
+    KeffSettings { normalise_tallies: false, ..KeffSettings::new(200, 2, N_ACTIVE).seed(11) }
 }
 
 fn source_box() -> SourceBox {
@@ -111,23 +89,11 @@ fn source_box() -> SourceBox {
 type Driver = fn(&KeffSettings, &mut Tally) -> KeffResult;
 
 fn seq(s: &KeffSettings, t: &mut Tally) -> KeffResult {
-    run_keff_csg_seq(&geometry(), &[heu()], &nuclides(), &[], None, source_box(), s, Some(t), &[], None)
+    match outram_mc_libs::outrammc::Model::from_parts(&geometry(), &[heu()], source_box(), s).sequential().run_tallied(&nuclides(), Some(t)) { Ok(r) => r, Err(e) => panic!("{e}") }
 }
 
 fn par(s: &KeffSettings, t: &mut Tally) -> KeffResult {
-    run_keff_csg_par(
-        &geometry(),
-        &[heu()],
-        &nuclides(),
-        &[],
-        None,
-        source_box(),
-        s,
-        Some(t),
-        &[],
-        None,
-        ThreadCount::Fixed(2),
-    )
+    match outram_mc_libs::outrammc::Model::from_parts(&geometry(), &[heu()], source_box(), s).threads(ThreadCount::Fixed(2)).run_tallied(&nuclides(), Some(t)) { Ok(r) => r, Err(e) => panic!("{e}") }
 }
 
 fn bits(t: &Tally) -> Vec<(u64, u64, u64)> {
@@ -177,12 +143,12 @@ fn the_fixed_source_driver_logs_each_batch_without_changing_the_tally() {
     let src = FixedSource::Point { r: Position::ZERO, energy_ev: 1.0e6 };
     let s = FixedSourceSettings { n_particles: 400, n_batches: 5, seed: 3, normalise_tallies: false, ..Default::default() };
     let mut plain = flux_tally();
-    run_fixed_source(&geometry(), &[heu()], &nuclides(), &src, &s, Some(&mut plain));
+    outram_mc_libs::outrammc::Model::from_geometry(&geometry(), &[heu()]).run_fixed_source(&nuclides(), &src, &s, Some(&mut plain));
 
     let log = TallyBatchLog::new();
     let logged_settings = FixedSourceSettings { tally_batch_log: Some(log.clone()), ..s };
     let mut logged = flux_tally();
-    run_fixed_source(&geometry(), &[heu()], &nuclides(), &src, &logged_settings, Some(&mut logged));
+    outram_mc_libs::outrammc::Model::from_geometry(&geometry(), &[heu()]).run_fixed_source(&nuclides(), &src, &logged_settings, Some(&mut logged));
 
     assert_eq!(bits(&plain), bits(&logged));
     assert_eq!(log.len(), 5);

@@ -82,13 +82,13 @@ use njoy_outram_park_fork::reference_data::reference_endf_or_skip;
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind, XPlane, YPlane, ZPlane};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::KeffSettings;
-use outram_mc_libs::physics::physics_mg::{run_keff_mg, MgSettings};
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, SourceBox};
+use outram_mc_libs::physics::physics_mg::{MgSettings};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 
 const SEED: u64 = 20_261_013;
 const HALF: f64 = 5.0;
@@ -97,9 +97,9 @@ fn cube() -> Geometry {
     let p = |k: usize, v: f64| -> SurfaceKind {
         let bc = BoundaryType::Reflective;
         match k {
-            0 => SurfaceKind::XPlane(XPlane { x0: v, bc }),
-            1 => SurfaceKind::YPlane(YPlane { y0: v, bc }),
-            _ => SurfaceKind::ZPlane(ZPlane { z0: v, bc }),
+            0 => SurfaceKind::x_plane(v, bc),
+            1 => SurfaceKind::y_plane(v, bc),
+            _ => SurfaceKind::z_plane(v, bc),
         }
     };
     let surfaces = vec![
@@ -124,16 +124,7 @@ fn cube() -> Geometry {
             region.push(RegionToken::Intersection);
         }
     }
-    Geometry {
-        surfaces,
-        cells: vec![Cell::material(1, region, 0, 293.6)],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0],
-        }],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, vec![Cell::material(1, region, 0, 293.6)], vec![Universe::new(0, vec![0])], vec![], 0)
 }
 
 /// Behind `long-tests` for its reference data (the Be-9 ENDF tape), not its
@@ -153,38 +144,24 @@ fn multiplicity_closes_the_infinite_medium_eigenvalue() {
         Nuclide::from_core("U238").expect("U238"),
         Nuclide::from_endf_file(&be9, "Be9", uom::si::f64::ThermodynamicTemperature::new::<uom::si::thermodynamic_temperature::kelvin>(293.6), 1.0e-3).expect("Be-9 processes"),
     ];
-    let comp = |i: usize, n: f64| NuclideComponent {
-        nuclide_idx: i,
-        atom_density: n,
-    };
-    let mats = vec![Material {
-        id: 1,
-        name: "HEU + Be".into(),
-        temperature_kelvin: 293.6,
-        components: vec![
+    let comp = |i: usize, n: f64| NuclideComponent::new(i, n);
+    let mats = vec![Material::new(1, "HEU + Be", vec![
             comp(0, 4.9184e-5),
             comp(1, 4.4994e-3),
             comp(2, 2.4984e-4),
             comp(3, 0.1),
-        ],
-    }];
+        ], 293.6)];
     let geom = cube();
     let src = SourceBox {
         lower: Position::new(-HALF, -HALF, -HALF),
         upper: Position::new(HALF, HALF, HALF),
     };
-    let ce_settings = KeffSettings {
-        n_particles: 2000,
-        n_inactive: 20,
-        n_active: 80,
-        seed: SEED,
-        ..KeffSettings::default()
-    };
+    let ce_settings = KeffSettings::new(2000, 20, 80).seed(SEED);
     let groups = GroupStructure::log_spaced(1.0e-3, 2.0e7, 4).expect("groups");
     let mut scalar = scalar_tally(1, &groups, vec![0]);
-    let ce = run_keff_csg(&geom, &mats, &nucs, src, &ce_settings, Some(&mut scalar));
+    let ce = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &ce_settings).run_tallied(&nucs, Some(&mut scalar)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let mut matrix = matrix_tally(2, &groups, vec![0]);
-    run_keff_csg(&geom, &mats, &nucs, src, &ce_settings, Some(&mut matrix));
+    match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &ce_settings).run_tallied(&nucs, Some(&mut matrix)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let lib = condense(
         &groups,
         &["HEU + Be".to_string()],
@@ -223,8 +200,8 @@ fn multiplicity_closes_the_infinite_medium_eigenvalue() {
             .map(|m| m.without_scattering_multiplicity())
             .collect(),
     );
-    let on = run_keff_mg(&geom, &on_lib, src, &mg_settings);
-    let off = run_keff_mg(&geom, &off_lib, src, &mg_settings);
+    let on = outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).run_mg(&on_lib, src, &mg_settings);
+    let off = outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).run_mg(&off_lib, src, &mg_settings);
     let pcm = |a: f64| a * 1e5;
     let sig = |a: f64, b: f64| (a * a + b * b).sqrt();
     println!(

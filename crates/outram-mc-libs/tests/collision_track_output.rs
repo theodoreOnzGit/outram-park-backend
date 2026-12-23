@@ -36,10 +36,11 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::{inside, outside};
+use outram_mc_libs::geometry::cell::Cell;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -56,36 +57,18 @@ const R_CORE: f64 = 7.0;
 const R_OUT: f64 = 10.0;
 
 fn sphere(r: f64, bc: BoundaryType) -> SurfaceKind {
-    SurfaceKind::Sphere(Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r, bc })
+    SurfaceKind::sphere(0.0, 0.0, 0.0, r, bc)
 }
 
 fn model() -> (Geometry, Vec<Material>, Vec<Nuclide>) {
-    let inside = |s| RegionToken::HalfSpace { surface_idx: s, sense: HalfSpaceSense::Inside };
-    let outside = |s| RegionToken::HalfSpace { surface_idx: s, sense: HalfSpaceSense::Outside };
-    let geom = Geometry {
-        surfaces: vec![sphere(R_CORE, BoundaryType::Transmissive), sphere(R_OUT, BoundaryType::Vacuum)],
-        cells: vec![
-            Cell::material(22, vec![inside(0)], 0, 293.6),
-            Cell::material(33, vec![outside(0), inside(1), RegionToken::Intersection], 1, 293.6),
-        ],
-        universes: vec![Universe { id: 77, cell_indices: vec![0, 1] }],
-        lattices: vec![],
-        root_universe: 0,
-    };
-    let comp = |i, d| NuclideComponent { nuclide_idx: i, atom_density: d };
+    let geom = Geometry::new(vec![sphere(R_CORE, BoundaryType::Transmissive), sphere(R_OUT, BoundaryType::Vacuum)], vec![
+            Cell::material(22, inside(0).tokens(), 0, 293.6),
+            Cell::material(33, (outside(0) & inside(1)).tokens(), 1, 293.6),
+        ], vec![Universe::new(77, vec![0, 1])], vec![], 0);
+    let comp = |i, d| NuclideComponent::new(i, d);
     let mats = vec![
-        Material {
-            id: 1,
-            name: "HEU".into(),
-            components: vec![comp(0, 4.4994e-2), comp(1, 2.4984e-3)],
-            temperature_kelvin: 293.6,
-        },
-        Material {
-            id: 11,
-            name: "water".into(),
-            components: vec![comp(2, 6.687e-2), comp(3, 3.3435e-2)],
-            temperature_kelvin: 293.6,
-        },
+        Material::new(1, "HEU", vec![comp(0, 4.4994e-2), comp(1, 2.4984e-3)], 293.6),
+        Material::new(11, "water", vec![comp(2, 6.687e-2), comp(3, 3.3435e-2)], 293.6),
     ];
     let nucs = ["U235", "U238", "H1", "O16"]
         .iter()
@@ -95,14 +78,7 @@ fn model() -> (Geometry, Vec<Material>, Vec<Nuclide>) {
 }
 
 fn settings() -> KeffSettings {
-    KeffSettings {
-        n_particles: 300,
-        n_inactive: 2,
-        n_active: 4,
-        temperature_k: 293.6,
-        seed: 1392,
-        ..KeffSettings::default()
-    }
+    KeffSettings { temperature_k: 293.6, ..KeffSettings::new(300, 2, 4).seed(1392) }
 }
 
 fn src() -> SourceBox {

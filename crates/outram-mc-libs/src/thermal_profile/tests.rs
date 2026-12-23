@@ -18,6 +18,7 @@
 //! Tests of the beginner thermal profile (gh:#949). Numbers in the doc
 //! comments were measured by running these tests.
 
+use crate::geometry::cell::{inside};
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
@@ -34,17 +35,11 @@ use uom::si::volumetric_power_density::watt_per_cubic_meter;
 
 use super::*;
 use crate::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
-use crate::geometry::surface::{BoundaryType, Sphere, SurfaceKind, ZCylinder, ZPlane};
+use crate::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
 use crate::geometry::universe::Universe;
 
 fn sphere(r: f64, bc: BoundaryType) -> SurfaceKind {
-    SurfaceKind::Sphere(Sphere {
-        x0: 0.0,
-        y0: 0.0,
-        z0: 0.0,
-        r,
-        bc,
-    })
+    SurfaceKind::sphere(0.0, 0.0, 0.0, r, bc)
 }
 
 fn half(s: usize, sense: HalfSpaceSense) -> RegionToken {
@@ -68,24 +63,15 @@ fn and(tokens: &[RegionToken]) -> Vec<RegionToken> {
 /// `r_shell`), in a coolant (material 2) out to 3 cm.
 fn nested_spheres(r_fuel: f64, r_shell: f64) -> Geometry {
     use HalfSpaceSense::{Inside, Outside};
-    Geometry {
-        surfaces: vec![
+    Geometry::new(vec![
             sphere(r_fuel, BoundaryType::Transmissive),
             sphere(r_shell, BoundaryType::Transmissive),
             sphere(3.0, BoundaryType::Vacuum),
-        ],
-        cells: vec![
-            Cell::material(1, vec![half(0, Inside)], 0, 293.6),
+        ], vec![
+            Cell::material(1, inside(0).tokens(), 0, 293.6),
             Cell::material(2, and(&[half(0, Outside), half(1, Inside)]), 1, 293.6),
             Cell::material(3, and(&[half(1, Outside), half(2, Inside)]), 2, 293.6),
-        ],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0, 1, 2],
-        }],
-        lattices: vec![],
-        root_universe: 0,
-    }
+        ], vec![Universe::new(0, vec![0, 1, 2])], vec![], 0)
 }
 
 fn box_of(half_width: f64, voxels_across: usize) -> ThermalMesh {
@@ -233,25 +219,12 @@ fn nested_uo2_in_steel_air_cooled_runs_and_reports_out_of_range() {
 #[test]
 fn finite_cylinder_fixed_surface_balances() {
     use HalfSpaceSense::{Inside, Outside};
-    let geometry = Geometry {
-        surfaces: vec![
-            SurfaceKind::ZCylinder(ZCylinder {
-                x0: 0.0,
-                y0: 0.0,
-                r: 0.5,
-                bc: BoundaryType::Transmissive,
-            }),
-            SurfaceKind::ZPlane(ZPlane {
-                z0: -1.0,
-                bc: BoundaryType::Transmissive,
-            }),
-            SurfaceKind::ZPlane(ZPlane {
-                z0: 1.0,
-                bc: BoundaryType::Transmissive,
-            }),
+    let geometry = Geometry::new(vec![
+            SurfaceKind::z_cylinder(0.0, 0.0, 0.5, BoundaryType::Transmissive),
+            SurfaceKind::z_plane(-1.0, BoundaryType::Transmissive),
+            SurfaceKind::z_plane(1.0, BoundaryType::Transmissive),
             sphere(5.0, BoundaryType::Vacuum),
-        ],
-        cells: vec![
+        ], vec![
             Cell::material(
                 1,
                 and(&[half(0, Inside), half(1, Outside), half(2, Inside)]),
@@ -276,14 +249,7 @@ fn finite_cylinder_fixed_surface_balances() {
                 CellFill::Void,
                 Position::ZERO,
             ),
-        ],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0, 1, 2, 3],
-        }],
-        lattices: vec![],
-        root_universe: 0,
-    };
+        ], vec![Universe::new(0, vec![0, 1, 2, 3])], vec![], 0);
     let t_s = ThermodynamicTemperature::new::<kelvin>(600.0);
     let profile = ThermalProblem::uniform_heat(Power::new::<watt>(100.0))
         .removed_by(HeatRemoval::FixedSurfaceTemperature(t_s))

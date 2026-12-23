@@ -152,27 +152,16 @@ fn godiva() -> (Material, Vec<Nuclide>) {
         Nuclide::from_core("U235").unwrap(),
         Nuclide::from_core("U238").unwrap(),
     ];
-    let material = Material {
-        id: 1,
-        name: "Godiva".into(),
-        temperature_kelvin: 293.6,
-        components: vec![
-            NuclideComponent { nuclide_idx: 0, atom_density: 4.9184e-4 },
-            NuclideComponent { nuclide_idx: 1, atom_density: 4.4994e-2 },
-            NuclideComponent { nuclide_idx: 2, atom_density: 2.4984e-3 },
-        ],
-    };
+    let material = Material::new(1, "Godiva", vec![
+            NuclideComponent::new(0, 4.9184e-4),
+            NuclideComponent::new(1, 4.4994e-2),
+            NuclideComponent::new(2, 2.4984e-3),
+        ], 293.6);
     (material, nuclides)
 }
 
 fn settings() -> KeffSettings {
-    KeffSettings {
-        n_particles: 2000,
-        n_inactive: 20,
-        n_active: 100,
-        seed: 12345,
-        ..KeffSettings::default()
-    }
+    KeffSettings::new(2000, 20, 100).seed(12345)
 }
 
 /// Per-generation (production, bank_size) of one arm.

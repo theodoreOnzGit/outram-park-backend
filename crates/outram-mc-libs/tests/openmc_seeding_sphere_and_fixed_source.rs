@@ -33,21 +33,19 @@
 //! See the `println!` lines (`--nocapture`) and the 2026-11-11 run recorded in
 //! the commit message.
 
-use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::{inside};
+use outram_mc_libs::geometry::cell::{Cell, CellFill};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::compute::ThreadCount;
 use outram_mc_libs::physics::fixed_source::{
-    run_fixed_source_traced, FixedSource, FixedSourceSettings,
+    FixedSource, FixedSourceSettings,
 };
-use outram_mc_libs::physics::keff::{
-    run_keff_cpu_multi, run_keff_cpu_single, ComputeType, KeffResult, KeffSettings,
-    PowerIteration,
-};
+use outram_mc_libs::physics::keff::{run_keff, ComputeType, KeffResult, KeffSettings, PowerIteration};
 use outram_mc_libs::physics::track_output::TrackRecorder;
 use outram_mc_libs::rng::distributions::{isotropic_direction, watt};
 use outram_mc_libs::rng::lcg::prn;
@@ -61,15 +59,10 @@ const SEED: u64 = 20261111;
 
 fn heu() -> (Material, Vec<Nuclide>) {
     (
-        Material {
-            id: 1,
-            name: "HEU".into(),
-            components: vec![
-                NuclideComponent { nuclide_idx: 0, atom_density: 4.4994e-2 },
-                NuclideComponent { nuclide_idx: 1, atom_density: 2.4984e-3 },
-            ],
-            temperature_kelvin: 293.6,
-        },
+        Material::new(1, "HEU", vec![
+                NuclideComponent::new(0, 4.4994e-2),
+                NuclideComponent::new(1, 2.4984e-3),
+            ], 293.6),
         vec![
             Nuclide::from_core("U235").expect("U235 in CORE"),
             Nuclide::from_core("U238").expect("U238 in CORE"),
@@ -78,15 +71,7 @@ fn heu() -> (Material, Vec<Nuclide>) {
 }
 
 fn settings(compute: ComputeType) -> KeffSettings {
-    KeffSettings {
-        n_particles: 300,
-        n_inactive: 3,
-        n_active: 5,
-        temperature_k: 293.6,
-        seed: SEED,
-        compute,
-        ..KeffSettings::default()
-    }
+    KeffSettings { temperature_k: 293.6, compute, ..KeffSettings::new(300, 3, 5).seed(SEED) }
     .with_seeding(OpenMcSeeding { total_gen: 0 })
 }
 
@@ -126,15 +111,9 @@ fn sphere_serial_and_parallel_drivers_are_bit_identical_under_openmc_seeding() {
     let bits = |r: &KeffResult| -> Vec<u64> {
         r.k_by_generation.iter().map(|k| k.to_bits()).collect()
     };
-    let seq = run_keff_cpu_single(R, &mat, &nucs, &settings(ComputeType::CpuSingleThread));
+    let seq = run_keff(R, &mat, &nucs, &outram_mc_libs::physics::keff::KeffSettings { compute: outram_mc_libs::physics::compute::ComputeType::CpuSingleThread, ..settings(ComputeType::CpuSingleThread).clone() });
     for n in [1usize, 3] {
-        let par = run_keff_cpu_multi(
-            R,
-            &mat,
-            &nucs,
-            &settings(ComputeType::CpuMultiThread(ThreadCount::Fixed(n))),
-            ThreadCount::Fixed(n),
-        );
+        let par = run_keff(R, &mat, &nucs, &outram_mc_libs::physics::keff::KeffSettings { compute: outram_mc_libs::physics::compute::ComputeType::CpuMultiThread(ThreadCount::Fixed(n)), ..settings(ComputeType::CpuMultiThread(ThreadCount::Fixed(n))).clone() });
         println!(
             "sphere k: serial {:.5} +/- {:.5}, {n}-thread {:.5} +/- {:.5}; per-generation bit-identical: {}",
             seq.k_mean, seq.k_std, par.k_mean, par.k_std, bits(&seq) == bits(&par)
@@ -145,31 +124,19 @@ fn sphere_serial_and_parallel_drivers_are_bit_identical_under_openmc_seeding() {
     // really changed the run~~, OpenMC's seeding is the default and only one)
     let mut d = settings(ComputeType::CpuSingleThread);
     d.seeding = OpenMcSeeding::default();
-    let def = run_keff_cpu_single(R, &mat, &nucs, &d);
+    let def = run_keff(R, &mat, &nucs, &outram_mc_libs::physics::keff::KeffSettings { compute: outram_mc_libs::physics::compute::ComputeType::CpuSingleThread, ..d.clone() });
     assert_eq!(bits(&seq), bits(&def));
 }
 
 /// FixedSource seed layout (methodology item 2).
 #[test]
 fn fixed_source_samples_on_openmc_source_stream_seeds() {
-    let geom = Geometry {
-        surfaces: vec![SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r: 50.0,
-            bc: BoundaryType::Vacuum,
-        })],
-        cells: vec![Cell::fill(
+    let geom = Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 50.0, BoundaryType::Vacuum)], vec![Cell::fill(
             1,
-            vec![RegionToken::HalfSpace { surface_idx: 0, sense: HalfSpaceSense::Inside }],
+            inside(0).tokens(),
             CellFill::Void,
             Position::ZERO,
-        )],
-        universes: vec![Universe { id: 0, cell_indices: vec![0] }],
-        lattices: vec![],
-        root_universe: 0,
-    };
+        )], vec![Universe::new(0, vec![0])], vec![], 0);
     let (lo, hi) = (Position::new(-2.0, -3.0, -4.0), Position::new(2.0, 3.0, 4.0));
     let src = FixedSource::Box { lower: lo, upper: hi, energy_ev: 2.0e6 };
     let st = FixedSourceSettings {
@@ -179,7 +146,7 @@ fn fixed_source_samples_on_openmc_source_stream_seeds() {
         ..Default::default()
     };
     let mut rec = TrackRecorder::new(100, 100);
-    run_fixed_source_traced(&geom, &[], &[], &src, &st, None, Some(&mut rec), None, None);
+    outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).run_fixed_source_traced(&[], &src, &st, None, Some(&mut rec), None, None);
     assert_eq!(rec.tracks.len(), 6);
     for (p, t) in rec.tracks.iter().enumerate() {
         let mut seed = init_particle_seeds(p as i64 + 1, SEED as i64, DEFAULT_STRIDE)[STREAM_SOURCE];

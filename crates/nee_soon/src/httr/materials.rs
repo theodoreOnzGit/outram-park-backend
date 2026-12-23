@@ -413,19 +413,11 @@ impl Mix {
         }
     }
     fn build(self, id: usize, t: f64) -> Material {
-        Material {
-            id: id as i32 + 1,
-            name: self.name.to_string(),
-            components: self
+        Material::new(id as i32 + 1, self.name.to_string(), self
                 .parts
                 .into_iter()
-                .map(|(nuclide_idx, atom_density)| NuclideComponent {
-                    nuclide_idx,
-                    atom_density,
-                })
-                .collect(),
-            temperature_kelvin: t,
-        }
+                .map(|(nuclide_idx, atom_density)| NuclideComponent::new(nuclide_idx, atom_density))
+                .collect(), t)
     }
 }
 

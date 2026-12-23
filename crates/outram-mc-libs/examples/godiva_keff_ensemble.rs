@@ -346,14 +346,7 @@ mod desktop {
             &seeds,
             default_workers(),
             |seed| {
-                let settings = KeffSettings {
-                    n_particles: 5000,
-                    n_inactive: 40,
-                    n_active: 120,
-                    temperature_k: TEMP_K,
-                    seed,
-                    ..KeffSettings::default()
-                };
+                let settings = KeffSettings { temperature_k: TEMP_K, ..KeffSettings::new(5000, 40, 120).seed(seed) };
                 let r = run_keff(RADIUS_CM, &material, &nuclides, &settings);
                 ((r.k_mean - 1.0) * 1.0e5, r.k_std * 1.0e5)
             },

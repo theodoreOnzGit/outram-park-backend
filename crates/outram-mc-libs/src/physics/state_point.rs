@@ -237,7 +237,7 @@ impl RunSummary {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tally::tally::{ScoreType, TallyBin};
+    use crate::tally::tally::{ScoreType};
 
     fn sp(gens: usize, inactive: usize, bank: usize) -> StatePoint {
         StatePoint {
@@ -288,13 +288,7 @@ mod tests {
         assert!(big.approx_bytes() > 50 * small.approx_bytes());
 
         let mut with_tally = sp(10, 5, 100);
-        with_tally.tallies.push(Tally {
-            id: 1,
-            name: "t".into(),
-            filters: vec![],
-            scores: vec![ScoreType::Flux],
-            bins: vec![TallyBin::default(); 1000], derivative: None,
-        });
+        with_tally.tallies.push(Tally::new(1, "t", vec![], vec![ScoreType::Flux]));
         assert!(with_tally.approx_bytes() > small.approx_bytes());
     }
 

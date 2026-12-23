@@ -34,13 +34,14 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use outram_mc_libs::geometry::cell::{
-    Cell, CellFill, HalfSpaceSense, RegionToken, SurfaceToken, TrackingMethod,
+    Cell, CellFill, SurfaceToken, TrackingMethod,
 };
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind, XPlane, YPlane, ZPlane};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -56,91 +57,35 @@ const ROD_R: f64 = 0.5;
 /// a delta-tracked bed with a surface-tracked control-rod channel through it.
 fn geometry_with_rod_channel() -> Geometry {
     let surfaces = vec![
-        SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r: BED_R,
-            bc: BoundaryType::Transmissive,
-        }),
-        SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r: ROD_R,
-            bc: BoundaryType::Transmissive,
-        }),
-        SurfaceKind::XPlane(XPlane {
-            x0: -BOX_HALF,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::XPlane(XPlane {
-            x0: BOX_HALF,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: -BOX_HALF,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: BOX_HALF,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::ZPlane(ZPlane {
-            z0: -BOX_HALF,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::ZPlane(ZPlane {
-            z0: BOX_HALF,
-            bc: BoundaryType::Reflective,
-        }),
+        SurfaceKind::sphere(0.0, 0.0, 0.0, BED_R, BoundaryType::Transmissive),
+        SurfaceKind::sphere(0.0, 0.0, 0.0, ROD_R, BoundaryType::Transmissive),
+        SurfaceKind::x_plane(-BOX_HALF, BoundaryType::Reflective),
+        SurfaceKind::x_plane(BOX_HALF, BoundaryType::Reflective),
+        SurfaceKind::y_plane(-BOX_HALF, BoundaryType::Reflective),
+        SurfaceKind::y_plane(BOX_HALF, BoundaryType::Reflective),
+        SurfaceKind::z_plane(-BOX_HALF, BoundaryType::Reflective),
+        SurfaceKind::z_plane(BOX_HALF, BoundaryType::Reflective),
     ];
-    let inside = |i: usize| RegionToken::HalfSpace {
-        surface_idx: i,
-        sense: HalfSpaceSense::Inside,
-    };
-    let outside = |i: usize| RegionToken::HalfSpace {
-        surface_idx: i,
-        sense: HalfSpaceSense::Outside,
-    };
 
-    let box_region = vec![
-        outside(2),
-        inside(3),
-        RegionToken::Intersection,
-        outside(4),
-        RegionToken::Intersection,
-        inside(5),
-        RegionToken::Intersection,
-        outside(6),
-        RegionToken::Intersection,
-        inside(7),
-        RegionToken::Intersection,
-    ];
+    let box_region = (outside(2) & inside(3) & outside(4) & inside(5) & outside(6) & inside(7)).tokens();
 
     // Root: reflector, surface-tracked by default (declares nothing).
     let root_reflector = Cell::material(1, box_region.clone(), 2, 293.6);
     // The bed: a nested universe, DELTA-tracked.
     let bed =
-        Cell::fill(2, vec![inside(0)], CellFill::Universe(1), Position::ZERO).delta_tracked(0);
+        Cell::fill(2, inside(0).tokens(), CellFill::Universe(1), Position::ZERO).delta_tracked(0);
 
     // Inside the bed universe: fuel everywhere (declares NOTHING -> inherits
     // delta), and a rod channel that declares surface tracking explicitly.
-    let bed_fuel = Cell::material(3, vec![outside(1)], 0, 293.6);
-    let rod = Cell::material(4, vec![inside(1)], 1, 293.6).surface_tracked();
+    let bed_fuel = Cell::material(3, outside(1).tokens(), 0, 293.6);
+    let rod = Cell::material(4, inside(1).tokens(), 1, 293.6).surface_tracked();
 
     Geometry {
         surfaces,
         cells: vec![root_reflector, bed, bed_fuel, rod],
         universes: vec![
-            Universe {
-                id: 0,
-                cell_indices: vec![1, 0],
-            }, // bed tried before reflector
-            Universe {
-                id: 1,
-                cell_indices: vec![3, 2],
-            }, // rod tried before fuel
+            Universe::new(0, vec![1, 0]), // bed tried before reflector
+            Universe::new(1, vec![3, 2]), // rod tried before fuel
         ],
         lattices: vec![],
         root_universe: 0,
@@ -256,15 +201,7 @@ fn a_region_local_majorant_ignores_materials_outside_its_index_list() {
         eprintln!("SKIP: reference-data/endf/n-005_B_010 not in this checkout");
         return;
     };
-    let mat = |id: i32, dens: f64| Material {
-        id,
-        name: format!("m{id}"),
-        components: vec![NuclideComponent {
-            nuclide_idx: 0,
-            atom_density: dens,
-        }],
-        temperature_kelvin: 293.6,
-    };
+    let mat = |id: i32, dens: f64| Material::new(id, format!("m{id}"), vec![NuclideComponent::new(0, dens)], 293.6);
     // m3 is 100x m1 — the "control rod" of this miniature.
     let all = vec![mat(1, 1.0e-5), mat(2, 1.0e-4), mat(3, 1.0e-2)];
     let grid: Vec<f64> = (0..24)

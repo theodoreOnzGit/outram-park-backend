@@ -42,13 +42,12 @@ use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::plot::{render_material_slice, PlotBasis, Rgb, SlicePlot};
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{
-    BoundaryType, SurfaceKind, XPlane, YPlane, ZCylinder, ZPlane,
-};
+    BoundaryType, SurfaceKind, };
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::KeffSettings;
-use outram_mc_libs::physics::transport_csg::{run_keff_csg_seq, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 
 const R: f64 = 7.0;
 const HALF_H: f64 = 7.0;
@@ -80,15 +79,13 @@ fn all_of(tokens: Vec<RegionToken>) -> Vec<RegionToken> {
 }
 
 fn model(arm: Arm) -> (Geometry, SourceBox) {
-    let cyl = SurfaceKind::ZCylinder(ZCylinder { x0: 0.0, y0: 0.0, r: R, bc: BoundaryType::Vacuum });
-    let zlo = SurfaceKind::ZPlane(ZPlane { z0: -HALF_H, bc: BoundaryType::Vacuum });
-    let zhi = SurfaceKind::ZPlane(ZPlane { z0: HALF_H, bc: BoundaryType::Vacuum });
+    let cyl = SurfaceKind::z_cylinder(0.0, 0.0, R, BoundaryType::Vacuum);
+    let zlo = SurfaceKind::z_plane(-HALF_H, BoundaryType::Vacuum);
+    let zhi = SurfaceKind::z_plane(HALF_H, BoundaryType::Vacuum);
     let h = 4.0;
     match arm {
         Arm::Full => {
-            let g = Geometry {
-                surfaces: vec![cyl, zlo, zhi],
-                cells: vec![Cell::material(
+            let g = Geometry::new(vec![cyl, zlo, zhi], vec![Cell::material(
                     1,
                     all_of(vec![
                         hs(0, HalfSpaceSense::Inside),
@@ -97,11 +94,7 @@ fn model(arm: Arm) -> (Geometry, SourceBox) {
                     ]),
                     0,
                     293.6,
-                )],
-                universes: vec![Universe { id: 0, cell_indices: vec![0] }],
-                lattices: vec![],
-                root_universe: 0,
-            };
+                )], vec![Universe::new(0, vec![0])], vec![], 0);
             (g, SourceBox { lower: Position::new(-h, -h, -h), upper: Position::new(h, h, h) })
         }
         Arm::QuarterPeriodic | Arm::QuarterVacuum => {
@@ -109,15 +102,13 @@ fn model(arm: Arm) -> (Geometry, SourceBox) {
                 Arm::QuarterPeriodic => (BoundaryType::PeriodicWith(4), BoundaryType::PeriodicWith(3)),
                 _ => (BoundaryType::Vacuum, BoundaryType::Vacuum),
             };
-            let g = Geometry {
-                surfaces: vec![
+            let g = Geometry::new(vec![
                     cyl,
                     zlo,
                     zhi,
-                    SurfaceKind::YPlane(YPlane { y0: 0.0, bc: bc_y }),
-                    SurfaceKind::XPlane(XPlane { x0: 0.0, bc: bc_x }),
-                ],
-                cells: vec![Cell::material(
+                    SurfaceKind::y_plane(0.0, bc_y),
+                    SurfaceKind::x_plane(0.0, bc_x),
+                ], vec![Cell::material(
                     1,
                     all_of(vec![
                         hs(0, HalfSpaceSense::Inside),
@@ -128,11 +119,7 @@ fn model(arm: Arm) -> (Geometry, SourceBox) {
                     ]),
                     0,
                     293.6,
-                )],
-                universes: vec![Universe { id: 0, cell_indices: vec![0] }],
-                lattices: vec![],
-                root_universe: 0,
-            };
+                )], vec![Universe::new(0, vec![0])], vec![], 0);
             (g, SourceBox { lower: Position::new(0.0, 0.0, -h), upper: Position::new(h, h, h) })
         }
     }
@@ -144,16 +131,11 @@ fn materials() -> (Vec<Material>, Vec<Nuclide>) {
         Nuclide::from_core("U235").unwrap(),
         Nuclide::from_core("U238").unwrap(),
     ];
-    let heu = Material {
-        id: 1,
-        name: "HEU".into(),
-        temperature_kelvin: 293.6,
-        components: vec![
-            NuclideComponent { nuclide_idx: 0, atom_density: 4.9184e-4 },
-            NuclideComponent { nuclide_idx: 1, atom_density: 4.4994e-2 },
-            NuclideComponent { nuclide_idx: 2, atom_density: 2.4984e-3 },
-        ],
-    };
+    let heu = Material::new(1, "HEU", vec![
+            NuclideComponent::new(0, 4.9184e-4),
+            NuclideComponent::new(1, 4.4994e-2),
+            NuclideComponent::new(2, 2.4984e-3),
+        ], 293.6);
     (vec![heu], nuclides)
 }
 
@@ -169,14 +151,8 @@ fn ensemble(arm: Arm) -> (f64, f64) {
     let n = n_seeds();
     let ks: Vec<f64> = (1..=n as u64)
         .map(|seed| {
-            let settings = KeffSettings {
-                n_particles: 1000,
-                n_inactive: 10,
-                n_active: 30,
-                seed,
-                ..Default::default()
-            };
-            run_keff_csg_seq(&geom, &mats, &nucs, &[], None, sb, &settings, None, &[], None)
+            let settings = KeffSettings::new(1000, 10, 30).seed(seed);
+            match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &settings).sequential().run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }
                 .k_mean
         })
         .collect();

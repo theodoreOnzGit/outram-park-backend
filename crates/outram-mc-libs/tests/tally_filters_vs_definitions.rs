@@ -446,33 +446,23 @@ fn filterkind_dispatch_matches_the_concrete_filters() {
 
     let kinds = vec![
         (
-            FilterKind::Cell(CellFilter {
-                cell_indices: vec![0, 1],
-            }),
+            FilterKind::cell(vec![0, 1]),
             Some(1),
         ),
         (
-            FilterKind::Surface(SurfaceFilter {
-                surface_indices: vec![2],
-            }),
+            FilterKind::surface(vec![2]),
             Some(0),
         ),
         (
-            FilterKind::Mu(MuFilter {
-                bounds: vec![-1.0, 0.0, 1.0],
-            }),
+            FilterKind::mu(vec![-1.0, 0.0, 1.0]),
             Some(1),
         ),
         (
-            FilterKind::Time(TimeFilter {
-                bounds: vec![0.0, 1.0e-6],
-            }),
+            FilterKind::time(vec![0.0, 1.0e-6]),
             Some(0),
         ),
         (
-            FilterKind::Particle(ParticleFilter {
-                particles: vec![ParticleType::Neutron],
-            }),
+            FilterKind::particle(vec![ParticleType::Neutron]),
             Some(0),
         ),
         (
@@ -481,18 +471,14 @@ fn filterkind_dispatch_matches_the_concrete_filters() {
         ),
         // Incoming energy 1 MeV -> bin 1 of [1 eV, 1 keV, 10 MeV).
         (
-            FilterKind::Energy(EnergyFilter {
-                bins: vec![1.0, 1.0e3, 1.0e7],
-            }),
+            FilterKind::energy(vec![1.0, 1.0e3, 1.0e7]),
             Some(1),
         ),
         // Outgoing energy 1 eV -> bin 0 of the SAME structure. The two disagree
         // on purpose: it is what proves the outgoing filter reads `energy_out`
         // rather than `energy`.
         (
-            FilterKind::EnergyOut(EnergyOutFilter {
-                bins: vec![1.0, 1.0e3, 1.0e7],
-            }),
+            FilterKind::energy_out(vec![1.0, 1.0e3, 1.0e7]),
             Some(0),
         ),
     ];

@@ -8,7 +8,7 @@
 //! OpenMC resolves temperature at the cell (`Cell::sqrtkT_`,
 //! `assign_temperatures`, `src/geometry_aux.cpp:170-198`): a cell with a
 //! `temperature` overrides its material's, a cell without takes the
-//! material's. Here `Cell::temperature` is `Option<f64>` and the `run_keff_csg*`
+//! material's. Here `Cell::temperature` is `Option<f64>` and the `outrammc::Model::run*`
 //! drivers apply it with no flag. A bare Godiva-composition HEU sphere
 //! ... **A first version used bare Godiva and its 1200 K control was blind**
 //! (three arms bit-identical at 1200 K and 293.6 K: a fast sphere has no
@@ -34,17 +34,18 @@
 //!
 //! See the assertions' printed k values and the note on gh:#313.
 
-use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::{inside};
+use outram_mc_libs::geometry::cell::{Cell, CellFill};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::compute::ThreadCount;
 use outram_mc_libs::physics::keff::KeffSettings;
 use outram_mc_libs::physics::transport_csg::{
-    run_keff_csg_par, run_keff_csg_seq, CsgPowerIteration, SourceBox,
+    CsgPowerIteration, SourceBox,
 };
 
 const R: f64 = 12.0;
@@ -54,40 +55,23 @@ fn nuclides() -> Vec<Nuclide> {
 }
 
 fn heu(t: f64) -> Material {
-    Material {
-        id: 1,
-        name: "U235 + H1".into(),
-        temperature_kelvin: t,
-        components: vec![
-            NuclideComponent { nuclide_idx: 0, atom_density: 4.5e-3 },
-            NuclideComponent { nuclide_idx: 1, atom_density: 3.0e-2 },
-        ],
-    }
+    Material::new(1, "U235 + H1", vec![
+            NuclideComponent::new(0, 4.5e-3),
+            NuclideComponent::new(1, 3.0e-2),
+        ], t)
 }
 
 fn sphere(cell_t: Option<f64>) -> Geometry {
-    Geometry {
-        surfaces: vec![SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r: R,
-            bc: BoundaryType::Vacuum,
-        })],
-        cells: vec![Cell::material(
+    Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, R, BoundaryType::Vacuum)], vec![Cell::material(
             1,
-            vec![RegionToken::HalfSpace { surface_idx: 0, sense: HalfSpaceSense::Inside }],
+            inside(0).tokens(),
             0,
             cell_t,
-        )],
-        universes: vec![Universe { id: 0, cell_indices: vec![0] }],
-        lattices: vec![],
-        root_universe: 0,
-    }
+        )], vec![Universe::new(0, vec![0])], vec![], 0)
 }
 
 fn settings() -> KeffSettings {
-    KeffSettings { n_particles: 300, n_inactive: 2, n_active: 3, seed: 7, ..Default::default() }
+    KeffSettings::new(300, 2, 3).seed(7)
 }
 
 fn source_box() -> SourceBox {
@@ -96,35 +80,12 @@ fn source_box() -> SourceBox {
 }
 
 fn k_seq(g: &Geometry, m: &Material) -> f64 {
-    run_keff_csg_seq(
-        g,
-        std::slice::from_ref(m),
-        &nuclides(),
-        &[],
-        None,
-        source_box(),
-        &settings(),
-        None,
-        &[],
-        None,
-    )
+    match outram_mc_libs::outrammc::Model::from_parts(g, std::slice::from_ref(m), source_box(), &settings()).sequential().run(&nuclides()) { Ok(r) => r, Err(e) => panic!("{e}") }
     .k_mean
 }
 
 fn k_par(g: &Geometry, m: &Material) -> f64 {
-    run_keff_csg_par(
-        g,
-        std::slice::from_ref(m),
-        &nuclides(),
-        &[],
-        None,
-        source_box(),
-        &settings(),
-        None,
-        &[],
-        None,
-        ThreadCount::Fixed(2),
-    )
+    match outram_mc_libs::outrammc::Model::from_parts(g, std::slice::from_ref(m), source_box(), &settings()).threads(ThreadCount::Fixed(2)).run(&nuclides()) { Ok(r) => r, Err(e) => panic!("{e}") }
     .k_mean
 }
 

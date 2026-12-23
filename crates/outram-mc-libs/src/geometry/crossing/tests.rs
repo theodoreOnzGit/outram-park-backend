@@ -2,6 +2,7 @@
 //! reflections and the GitHub #168 shell regression. Moved with that code
 //! from the former `geometry/geometry.rs` on 2026-10-02 (GitHub #486).
 
+use crate::geometry::cell::{inside, outside};
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
@@ -9,36 +10,21 @@ use super::*;
 use crate::geometry::cell::{Cell, HalfSpaceSense, RegionToken, SurfaceToken};
 use crate::geometry::geometry::{Crossing, Geometry};
 use crate::geometry::position::{Direction, Position};
-use crate::geometry::surface::{BoundaryType, Sphere, SurfaceKind, XPlane};
+use crate::geometry::surface::{BoundaryType, SurfaceKind, XPlane};
 use crate::geometry::universe::Universe;
 
 /// A reflective XPlane must send a +x particle back along −x.
 #[test]
 fn reflective_plane_flips_direction() {
-    let surfaces = vec![SurfaceKind::XPlane(XPlane {
-        x0: 1.0,
-        bc: BoundaryType::Reflective,
-    })];
+    let surfaces = vec![SurfaceKind::x_plane(1.0, BoundaryType::Reflective)];
     let cells = vec![Cell::material(
         1,
-        vec![RegionToken::HalfSpace {
-            surface_idx: 0,
-            sense: HalfSpaceSense::Inside,
-        }],
+        inside(0).tokens(),
         0,
         293.6,
     )];
-    let universes = vec![Universe {
-        id: 0,
-        cell_indices: vec![0],
-    }];
-    let geom = Geometry {
-        surfaces,
-        cells,
-        universes,
-        lattices: vec![],
-        root_universe: 0,
-    };
+    let universes = vec![Universe::new(0, vec![0])];
+    let geom = Geometry::new(surfaces, cells, universes, vec![], 0);
     let crossed = geom.cross_surface(
         0,
         Position::new(1.0, 0.0, 0.0),
@@ -61,33 +47,15 @@ fn reflective_plane_flips_direction() {
 /// A sphere with a vacuum BC must kill the particle on crossing.
 #[test]
 fn vacuum_sphere_leaks() {
-    let surfaces = vec![SurfaceKind::Sphere(Sphere {
-        x0: 0.0,
-        y0: 0.0,
-        z0: 0.0,
-        r: 5.0,
-        bc: BoundaryType::Vacuum,
-    })];
+    let surfaces = vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 5.0, BoundaryType::Vacuum)];
     let cells = vec![Cell::material(
         1,
-        vec![RegionToken::HalfSpace {
-            surface_idx: 0,
-            sense: HalfSpaceSense::Inside,
-        }],
+        inside(0).tokens(),
         0,
         293.6,
     )];
-    let universes = vec![Universe {
-        id: 0,
-        cell_indices: vec![0],
-    }];
-    let geom = Geometry {
-        surfaces,
-        cells,
-        universes,
-        lattices: vec![],
-        root_universe: 0,
-    };
+    let universes = vec![Universe::new(0, vec![0])];
+    let geom = Geometry::new(surfaces, cells, universes, vec![], 0);
     let crossed = geom.cross_surface(
         0,
         Position::new(5.0, 0.0, 0.0),
@@ -117,50 +85,27 @@ fn vacuum_sphere_leaks() {
 fn concentric_shells() -> Geometry {
     let tr = BoundaryType::Transmissive;
     let sphere = |r: f64, bc| {
-        SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r,
-            bc,
-        })
-    };
-    let inside = |i| RegionToken::HalfSpace {
-        surface_idx: i,
-        sense: HalfSpaceSense::Inside,
-    };
-    let outside = |i| RegionToken::HalfSpace {
-        surface_idx: i,
-        sense: HalfSpaceSense::Outside,
+        SurfaceKind::sphere(0.0, 0.0, 0.0, r, bc)
     };
     let shell = |id, i_in, i_out, mat| {
         Cell::material(
             id,
-            vec![outside(i_in), inside(i_out), RegionToken::Intersection],
+            (outside(i_in) & inside(i_out)).tokens(),
             mat,
             293.6,
         )
     };
-    Geometry {
-        surfaces: vec![
+    Geometry::new(vec![
             sphere(1.0, tr),
             sphere(2.0, tr),
             sphere(3.0, tr),
             sphere(4.0, BoundaryType::Reflective),
-        ],
-        cells: vec![
-            Cell::material(1, vec![inside(0)], 0, 293.6),
+        ], vec![
+            Cell::material(1, inside(0).tokens(), 0, 293.6),
             shell(2, 0, 1, 1),
             shell(3, 1, 2, 2),
             shell(4, 2, 3, 3),
-        ],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0, 1, 2, 3],
-        }],
-        lattices: vec![],
-        root_universe: 0,
-    }
+        ], vec![Universe::new(0, vec![0, 1, 2, 3])], vec![], 0)
 }
 
 /// **GitHub #168 regression.** Crossing every internal transmissive boundary
@@ -264,7 +209,7 @@ fn reflecting_off_the_outer_sphere_stays_in_the_outer_shell() {
     }
 }
 
-/// **GitHub #168 regression, end to end.** A full `run_keff_csg` power
+/// **GitHub #168 regression, end to end.** A full `outrammc::Model::run` power
 /// iteration over an all-reflective concentric-shell geometry must lose
 /// essentially no neutrons.
 ///
@@ -272,7 +217,7 @@ fn reflecting_off_the_outer_sphere_stays_in_the_outer_shell() {
 ///
 /// The [`concentric_shells`] model with fissile Godiva-like HEU in every
 /// region (so a lost history is not masked by absorption), transported
-/// through [`crate::physics::transport_csg::run_keff_csg_reactor_physics`]
+/// through `outrammc::Model::run`
 /// with the leakage spectrum enabled — 400 particles, 5 inactive + 10 active
 /// generations. Every surface but the outermost is transmissive and the
 /// outermost is reflective, so the *only* way to score leakage is a tracking
@@ -301,7 +246,7 @@ fn reflective_concentric_shells_do_not_leak() {
     use crate::material::material::{Material, NuclideComponent};
     use crate::material::nuclide::Nuclide;
     use crate::physics::keff::KeffSettings;
-    use crate::physics::transport_csg::{run_keff_csg_reactor_physics, SourceBox};
+    use crate::physics::transport_csg::{SourceBox};
     use crate::tally::filter::{EnergyFilter, FilterKind};
     use crate::tally::tally::{ScoreType, Tally, TallyBin};
 
@@ -309,48 +254,22 @@ fn reflective_concentric_shells_do_not_leak() {
         Nuclide::from_core("U235").unwrap(),
         Nuclide::from_core("U238").unwrap(),
     ];
-    let heu = |id| Material {
-        id,
-        name: "HEU".into(),
-        temperature_kelvin: 293.6,
-        components: vec![
-            NuclideComponent {
-                nuclide_idx: 0,
-                atom_density: 4.4994e-2,
-            },
-            NuclideComponent {
-                nuclide_idx: 1,
-                atom_density: 2.4984e-3,
-            },
-        ],
-    };
+    let heu = |id| Material::new(id, "HEU", vec![
+            NuclideComponent::new(0, 4.4994e-2),
+            NuclideComponent::new(1, 2.4984e-3),
+        ], 293.6);
     let materials = vec![heu(1), heu(2), heu(3), heu(4)];
 
     let geom = concentric_shells();
     let edges = vec![0.0, 0.625, 2.0e7];
-    let mut tally = Tally {
-        id: 0,
-        name: "shells".into(),
-        filters: vec![FilterKind::Energy(EnergyFilter {
-            bins: edges.clone(),
-        })],
-        scores: vec![ScoreType::Flux],
-        bins: vec![TallyBin::default(); 2], derivative: None,
-    };
+    let mut tally = Tally::new(0, "shells", vec![FilterKind::energy(edges.clone())], vec![ScoreType::Flux]);
     let mut leak = vec![TallyBin::default(); edges.len() - 1];
-    let settings = KeffSettings {
-        n_particles: 400,
-        n_inactive: 5,
-        n_active: 10,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings::new(400, 5, 10);
     let source = SourceBox {
         lower: Position::new(-3.5, -3.5, -3.5),
         upper: Position::new(3.5, 3.5, 3.5),
     };
-    let res = run_keff_csg_reactor_physics(
-        &geom, &materials, &nuclides, source, &settings, &mut tally, &edges, &mut leak,
-    );
+    let res = match crate::outrammc::Model::from_parts(&geom, &materials, source, &settings).run_full(&nuclides, Some(&mut tally), &edges, Some(&mut leak), |_| {}) { Ok(r) => r, Err(e) => e.partial };
     let leaked = leak
         .iter()
         .map(|b| b.mean(settings.n_active as u64))

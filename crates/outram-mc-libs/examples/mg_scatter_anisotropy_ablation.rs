@@ -47,13 +47,14 @@
 //! cargo run --release -p outram-mc-libs --example mg_scatter_anisotropy_ablation -- 48
 //! ```
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind, XPlane, YPlane, ZPlane};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::physics::physics_mg::{run_keff_mg, MgSettings, Mgxs, MgxsLibrary};
+use outram_mc_libs::physics::physics_mg::{MgSettings, Mgxs, MgxsLibrary};
 use outram_mc_libs::physics::transport_csg::SourceBox;
 
 /// The P3 kernel attached to every transfer in the ANISO arm.
@@ -81,18 +82,14 @@ fn two_group(aniso: bool) -> Mgxs {
 /// A cube `[-a, a]³` of material 0 with boundary `bc` on all six faces.
 fn cube(a: f64, bc: BoundaryType) -> Geometry {
     let surfaces = vec![
-        SurfaceKind::XPlane(XPlane { x0: -a, bc }),
-        SurfaceKind::XPlane(XPlane { x0: a, bc }),
-        SurfaceKind::YPlane(YPlane { y0: -a, bc }),
-        SurfaceKind::YPlane(YPlane { y0: a, bc }),
-        SurfaceKind::ZPlane(ZPlane { z0: -a, bc }),
-        SurfaceKind::ZPlane(ZPlane { z0: a, bc }),
+        SurfaceKind::x_plane(-a, bc),
+        SurfaceKind::x_plane(a, bc),
+        SurfaceKind::y_plane(-a, bc),
+        SurfaceKind::y_plane(a, bc),
+        SurfaceKind::z_plane(-a, bc),
+        SurfaceKind::z_plane(a, bc),
     ];
-    let mut region = vec![
-        RegionToken::HalfSpace { surface_idx: 0, sense: HalfSpaceSense::Outside },
-        RegionToken::HalfSpace { surface_idx: 1, sense: HalfSpaceSense::Inside },
-        RegionToken::Intersection,
-    ];
+    let mut region = (outside(0) & inside(1)).tokens();
     for s in 2..6 {
         region.push(RegionToken::HalfSpace {
             surface_idx: s,
@@ -100,13 +97,7 @@ fn cube(a: f64, bc: BoundaryType) -> Geometry {
         });
         region.push(RegionToken::Intersection);
     }
-    Geometry {
-        surfaces,
-        cells: vec![Cell::material(1, region, 0, 293.6)],
-        universes: vec![Universe { id: 0, cell_indices: vec![0] }],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, vec![Cell::material(1, region, 0, 293.6)], vec![Universe::new(0, vec![0])], vec![], 0)
 }
 
 fn source_box(a: f64) -> SourceBox {
@@ -140,8 +131,8 @@ fn ablate(label: &str, geom: &Geometry, a: f64, n_seeds: u64, settings: &MgSetti
     for s in 0..n_seeds {
         let mut st = settings.clone();
         st.seed = 1 + s * 7919; // distinct, shared by both arms
-        let a_k = run_keff_mg(geom, &lib_aniso, src, &st).k_mean;
-        let i_k = run_keff_mg(geom, &lib_iso, src, &st).k_mean;
+        let a_k = outram_mc_libs::outrammc::Model::from_geometry(geom, &[]).run_mg(&lib_aniso, src, &st).k_mean;
+        let i_k = outram_mc_libs::outrammc::Model::from_geometry(geom, &[]).run_mg(&lib_iso, src, &st).k_mean;
         k_aniso.push(a_k);
         k_iso.push(i_k);
         diff.push(a_k - i_k);

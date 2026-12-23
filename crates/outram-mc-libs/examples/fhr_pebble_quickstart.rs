@@ -97,16 +97,8 @@ fn main() {
     // fuel kernel, graphite coatings at increasing density (buffer < OPyC <
     // IPyC, the real TRISO ordering), a SiC layer, and a FLiBe coolant.
     // Two tiny helpers so the eight materials below read as one line each.
-    let nc = |nuclide_idx: usize, atom_density: f64| NuclideComponent {
-        nuclide_idx,
-        atom_density,
-    };
-    let mat = |id: i32, name: &str, comps: Vec<NuclideComponent>| Material {
-        id,
-        name: name.into(),
-        temperature_kelvin: TEMP_K,
-        components: comps,
-    };
+    let nc = |nuclide_idx: usize, atom_density: f64| NuclideComponent::new(nuclide_idx, atom_density);
+    let mat = |id: i32, name: &str, comps: Vec<NuclideComponent>| Material::new(id, name, comps, TEMP_K);
 
     let fuel = mat(
         1,
@@ -249,13 +241,7 @@ fn main() {
 
     // ── 6. k-eigenvalue by delta tracking ───────────────────────────────────
     let domain = DeltaDomain::Sphere { radius: R_ROOT };
-    let settings = KeffSettings {
-        n_particles: 500,
-        n_inactive: 15,
-        n_active: 35,
-        temperature_k: TEMP_K,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings { temperature_k: TEMP_K, ..KeffSettings::new(500, 15, 35) };
 
     let k_explicit = run_keff_delta_in(
         domain,

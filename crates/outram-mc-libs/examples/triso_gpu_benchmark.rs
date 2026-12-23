@@ -166,7 +166,7 @@ fn main() {
     use outram_mc_libs::material::material::{Material, NuclideComponent};
     use outram_mc_libs::material::nuclide::Nuclide;
     use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
-    use outram_mc_libs::pebble_beds::keff_delta::run_keff_delta;
+    use outram_mc_libs::pebble_beds::keff_delta::run_keff_delta_in;
     use outram_mc_libs::pebble_beds::sphere_packing::PackedSpheres;
     use outram_mc_libs::physics::keff::KeffSettings;
     use outram_mc_libs::rng::distributions::watt;
@@ -243,29 +243,12 @@ fn main() {
         name: "HEU kernel".into(),
         temperature_kelvin: temp_k,
         components: vec![
-            NuclideComponent {
-                nuclide_idx: 0,
-                atom_density: 4.9184e-4,
-            }, // U-234
-            NuclideComponent {
-                nuclide_idx: 1,
-                atom_density: 4.4994e-2,
-            }, // U-235
-            NuclideComponent {
-                nuclide_idx: 2,
-                atom_density: 2.4984e-3,
-            }, // U-238
+            NuclideComponent::new(0, 4.9184e-4), // U-234
+            NuclideComponent::new(1, 4.4994e-2), // U-235
+            NuclideComponent::new(2, 2.4984e-3), // U-238
         ],
     };
-    let moderator = Material {
-        id: 2,
-        name: "H-1 matrix".into(),
-        temperature_kelvin: temp_k,
-        components: vec![NuclideComponent {
-            nuclide_idx: 3,
-            atom_density: 4.0e-2,
-        }],
-    };
+    let moderator = Material::new(2, "H-1 matrix", vec![NuclideComponent::new(3, 4.0e-2)], temp_k);
     let materials = vec![fuel, moderator];
 
     // ── 3. Distinct HIGH-tier geometry: coarser packing, larger kernel, new seed.
@@ -295,26 +278,13 @@ fn main() {
     };
 
     // ── 5. Delta-tracking fission-source power iteration (CPU f64 reference).
-    let settings = KeffSettings {
-        n_particles: 2000,
-        n_inactive: 25,
-        n_active: 75,
-        temperature_k: temp_k,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings { temperature_k: temp_k, ..KeffSettings::new(2000, 25, 75) };
     println!(
         "\nDelta-tracking k∞  —  {} histories/gen, {} inactive + {} active generations",
         settings.n_particles, settings.n_inactive, settings.n_active
     );
     let t_mc = Instant::now();
-    let result = run_keff_delta(
-        half,
-        &materials,
-        &nuclides,
-        &majorant,
-        material_at,
-        &settings,
-    );
+    let result = run_keff_delta_in(DeltaDomain::Cube { half: half }, &materials, &nuclides, &majorant, material_at, &settings);
     let mc_secs = t_mc.elapsed().as_secs_f64();
     let histories = settings.n_particles * (settings.n_inactive + settings.n_active);
     let hist_per_s = histories as f64 / mc_secs;

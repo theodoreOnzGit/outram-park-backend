@@ -33,7 +33,7 @@
 //!
 //! # The transport kernel
 //!
-//! [`run_keff_mg`] is the MG twin of [`run_keff_csg`](crate::physics::transport_csg::run_keff_csg):
+//! `run_keff_mg` is the MG twin of `outrammc::Model::run`:
 //! the same surface-tracking fission-source power iteration over an arbitrary CSG
 //! [`Geometry`], but with group-indexed collision physics instead of CE lookups.
 //! At each collision in group `g` the reaction is partitioned on the group total
@@ -153,7 +153,7 @@ pub struct Mgxs {
     /// Scattering multiplicity, the (n,xn) gain of a **nu**-scatter matrix
     /// (gh:#682). `None` (what [`Mgxs::new`] builds) means every transfer
     /// emits one neutron. Attached by [`Mgxs::with_scattering_multiplicity`]
-    /// and, once attached, applied by [`run_keff_mg`] with no further
+    /// and, once attached, applied by `run_keff_mg` with no further
     /// opt-in; [`Mgxs::without_scattering_multiplicity`] is the ablation.
     pub multiplicity: Option<ScatterMultiplicity>,
 }
@@ -331,7 +331,7 @@ impl Mgxs {
     /// Attach the per-transfer scattering multiplicity, row-major `G * G`,
     /// `mult[g * G + g'] = nu-scatter / scatter` (OpenMC's
     /// `multiplicity_matrix`), declaring [`Self::scatter`] to be the
-    /// **nu**-scatter matrix. Used by [`run_keff_mg`] from here on with no
+    /// **nu**-scatter matrix. Used by `run_keff_mg` from here on with no
     /// further opt-in (gh:#682); see [`ScatterMultiplicity`] for how.
     ///
     /// A zero entry is read as 1, as upstream's `base_init` does
@@ -563,7 +563,7 @@ impl Mgxs {
 ///
 /// The `i`-th entry supplies the group constants for the material a
 /// [`Geometry`] cell fills with material index `i`, so a [`Geometry`] built for
-/// CE transport can be reused unchanged under [`run_keff_mg`] as long as this
+/// CE transport can be reused unchanged under `run_keff_mg` as long as this
 /// library has an entry for every material index the geometry references.
 ///
 /// All entries must share the same group count `G` (asserted on construction).
@@ -604,7 +604,7 @@ impl MgxsLibrary {
     }
 }
 
-/// Settings for a [`run_keff_mg`] power iteration. The MG twin of the CE
+/// Settings for a `run_keff_mg` power iteration. The MG twin of the CE
 /// [`KeffSettings`](crate::physics::keff::KeffSettings), without the
 /// energy/temperature fields (MGXS is already collapsed and temperature-fixed).
 #[derive(Debug, Clone, Copy)]
@@ -641,7 +641,7 @@ struct Site {
 
 /// Run multigroup fission-source power iteration over a CSG [`Geometry`].
 ///
-/// The MG twin of [`run_keff_csg`](crate::physics::transport_csg::run_keff_csg):
+/// The MG twin of `outrammc::Model::run`:
 /// identical surface-tracking transport and power-iteration bookkeeping, but the
 /// particle carries a group index and every cross section comes from `lib`
 /// (indexed by the geometry's material indices) instead of CE nuclide data.
@@ -655,7 +655,7 @@ struct Site {
 ///
 /// Returns the mean eigenvalue and standard error over the active generations (a
 /// [`KeffResult`], the same type as the CE drivers).
-pub fn run_keff_mg(
+pub(crate) fn run_keff_mg(
     geom: &Geometry,
     lib: &MgxsLibrary,
     source_box: SourceBox,
@@ -904,9 +904,10 @@ use raffles::estimators::mean_and_stderr;
 
 #[cfg(test)]
 mod tests {
+    use crate::geometry::cell::{inside, outside};
     use super::*;
     use crate::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
-    use crate::geometry::surface::{BoundaryType, SurfaceKind, XPlane, YPlane, ZPlane};
+    use crate::geometry::surface::{BoundaryType, SurfaceKind};
     use crate::geometry::universe::Universe;
 
     /// A canonical 2-group set with a **closed-form** infinite-medium eigenvalue.
@@ -951,74 +952,17 @@ mod tests {
     /// stand-in for an infinite homogeneous medium (zero leakage), so MC → k∞.
     fn infinite_medium_cube(a: f64) -> Geometry {
         let surfaces = vec![
-            SurfaceKind::XPlane(XPlane {
-                x0: -a,
-                bc: BoundaryType::Reflective,
-            }),
-            SurfaceKind::XPlane(XPlane {
-                x0: a,
-                bc: BoundaryType::Reflective,
-            }),
-            SurfaceKind::YPlane(YPlane {
-                y0: -a,
-                bc: BoundaryType::Reflective,
-            }),
-            SurfaceKind::YPlane(YPlane {
-                y0: a,
-                bc: BoundaryType::Reflective,
-            }),
-            SurfaceKind::ZPlane(ZPlane {
-                z0: -a,
-                bc: BoundaryType::Reflective,
-            }),
-            SurfaceKind::ZPlane(ZPlane {
-                z0: a,
-                bc: BoundaryType::Reflective,
-            }),
+            SurfaceKind::x_plane(-a, BoundaryType::Reflective),
+            SurfaceKind::x_plane(a, BoundaryType::Reflective),
+            SurfaceKind::y_plane(-a, BoundaryType::Reflective),
+            SurfaceKind::y_plane(a, BoundaryType::Reflective),
+            SurfaceKind::z_plane(-a, BoundaryType::Reflective),
+            SurfaceKind::z_plane(a, BoundaryType::Reflective),
         ];
         // Interior of the box: x>-a ∧ x<a ∧ y>-a ∧ y<a ∧ z>-a ∧ z<a.
-        let region = vec![
-            RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::HalfSpace {
-                surface_idx: 1,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 2,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 3,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 4,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 5,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-        ];
+        let region = (outside(0) & inside(1) & outside(2) & inside(3) & outside(4) & inside(5)).tokens();
         let cell = Cell::material(1, region, 0, 293.6);
-        Geometry {
-            surfaces,
-            cells: vec![cell],
-            universes: vec![Universe {
-                id: 0,
-                cell_indices: vec![0],
-            }],
-            lattices: vec![],
-            root_universe: 0,
-        }
+        Geometry::new(surfaces, vec![cell], vec![Universe::new(0, vec![0])], vec![], 0)
     }
 
     /// The MGXS invariants hold and the set is self-consistent (Σ_t = Σ_a + Σ_s-out).
@@ -1067,7 +1011,7 @@ mod tests {
             lower: Position::new(-5.0, -5.0, -5.0),
             upper: Position::new(5.0, 5.0, 5.0),
         };
-        let result = run_keff_mg(&geom, &lib, src, &settings);
+        let result = crate::outrammc::Model::from_geometry(&geom, &[]).run_mg(&lib, src, &settings);
 
         #[cfg(feature = "std")]
         eprintln!(
@@ -1210,13 +1154,8 @@ mod tests {
             lower: Position::new(-5.0, -5.0, -5.0),
             upper: Position::new(5.0, 5.0, 5.0),
         };
-        let on = run_keff_mg(&geom, &MgxsLibrary::new(vec![m.clone()]), src, &settings);
-        let off = run_keff_mg(
-            &geom,
-            &MgxsLibrary::new(vec![m.without_scattering_multiplicity()]),
-            src,
-            &settings,
-        );
+        let on = crate::outrammc::Model::from_geometry(&geom, &[]).run_mg(&MgxsLibrary::new(vec![m.clone()]), src, &settings);
+        let off = crate::outrammc::Model::from_geometry(&geom, &[]).run_mg(&MgxsLibrary::new(vec![m.without_scattering_multiplicity()]), src, &settings);
         #[cfg(feature = "std")]
         eprintln!(
             "[mg mult] on k = {:.5} ± {:.5} (analytic {K_TRUE:.5}); ablated k = {:.5} ± {:.5} (analytic {K_ABLATED:.5})",

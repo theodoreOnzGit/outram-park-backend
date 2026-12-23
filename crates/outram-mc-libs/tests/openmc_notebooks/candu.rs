@@ -14,7 +14,7 @@
 //! `ZCylinder` cell, with the moderator as the boolean complement of all pins
 //! inside a **vacuum** calandria-tube `ZCylinder` boundary (so this is a finite,
 //! leakage k_eff calc). The k-eigenvalue
-//! ([`outram_mc_libs::physics::transport_csg::run_keff_csg`]) transports over the
+//! (`outrammc::Model::run`) transports over the
 //! cluster and a per-pin [`CellFilter`] flux + ν-fission tally reads back each
 //! pin's reaction rates. So the notebook's **concentric-ring pin-cluster geometry
 //! and its per-pin fuel tally are real here.**
@@ -81,17 +81,18 @@
 //! Superseded: **k_eff = 0.21486 ± 0.00489**, total fuel track-length
 //! flux = 2.03e4, central pin = 3.64e3, total fuel ν-fission = 3.52e3.
 
+use outram_mc_libs::geometry::cell::{inside};
 use petir::mathf::RealMath;
 use outram_mc_libs::tally::filter::FilterKind;
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind, ZCylinder};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::KeffSettings;
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::tally::filter::CellFilter;
 use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
 
@@ -116,18 +117,9 @@ fn fuel_material() -> Material {
         name: "HEU fuel (CANDU-cluster substitute)".into(),
         temperature_kelvin: TEMP,
         components: vec![
-            NuclideComponent {
-                nuclide_idx: 0,
-                atom_density: 4.9184e-4,
-            }, // U-234
-            NuclideComponent {
-                nuclide_idx: 1,
-                atom_density: 4.4994e-2,
-            }, // U-235
-            NuclideComponent {
-                nuclide_idx: 2,
-                atom_density: 2.4984e-3,
-            }, // U-238
+            NuclideComponent::new(0, 4.9184e-4), // U-234
+            NuclideComponent::new(1, 4.4994e-2), // U-235
+            NuclideComponent::new(2, 2.4984e-3), // U-238
         ],
     }
 }
@@ -141,14 +133,8 @@ fn moderator_material() -> Material {
         name: "light-water moderator (D2O substitute)".into(),
         temperature_kelvin: TEMP,
         components: vec![
-            NuclideComponent {
-                nuclide_idx: 3,
-                atom_density: 0.066854,
-            }, // H-1
-            NuclideComponent {
-                nuclide_idx: 4,
-                atom_density: 0.033427,
-            }, // O-16
+            NuclideComponent::new(3, 0.066854), // H-1
+            NuclideComponent::new(4, 0.033427), // O-16
         ],
     }
 }
@@ -193,32 +179,19 @@ fn cluster_geometry() -> Geometry {
     let mut surfaces: Vec<SurfaceKind> = (0..N_PINS)
         .map(|i| {
             let (x0, y0) = pin_center(i);
-            SurfaceKind::ZCylinder(ZCylinder {
-                x0,
-                y0,
-                r: R_PIN,
-                bc: BoundaryType::Transmissive,
-            })
+            SurfaceKind::z_cylinder(x0, y0, R_PIN, BoundaryType::Transmissive)
         })
         .collect();
     // Calandria tube: vacuum ZCylinder (surface 7).
     let s_tube = surfaces.len(); // 7
-    surfaces.push(SurfaceKind::ZCylinder(ZCylinder {
-        x0: 0.0,
-        y0: 0.0,
-        r: R_TUBE,
-        bc: BoundaryType::Vacuum,
-    }));
+    surfaces.push(SurfaceKind::z_cylinder(0.0, 0.0, R_TUBE, BoundaryType::Vacuum));
 
     // Fuel-pin cells: cell i = inside pin cylinder i.
     let mut cells: Vec<Cell> = (0..N_PINS)
         .map(|i| {
             Cell::material(
                 (i + 1) as i32,
-                vec![RegionToken::HalfSpace {
-                    surface_idx: i,
-                    sense: HalfSpaceSense::Inside,
-                }],
+                inside(i).tokens(),
                 MAT_FUEL,
                 TEMP,
             )
@@ -255,16 +228,7 @@ fn cluster_geometry() -> Geometry {
     ));
 
     let cell_indices: Vec<usize> = (0..cells.len()).collect();
-    Geometry {
-        surfaces,
-        cells,
-        universes: vec![Universe {
-            id: 0,
-            cell_indices,
-        }],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, cells, vec![Universe::new(0, cell_indices)], vec![], 0)
 }
 
 /// PARTIAL-LIVE (op-6tz.11 / op-6tz.7): a CANDU-like concentric-ring fuel-pin
@@ -291,12 +255,7 @@ fn candu_cluster_per_pin_flux_tally() {
         derivative: None,
     };
 
-    let settings = KeffSettings {
-        n_particles: 400,
-        n_inactive: 20,
-        n_active: 40,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings::new(400, 20, 40);
     // Source box covers the fuelled cluster; rejection-sampled into fissile pins.
     let src = SourceBox {
         lower: Position::new(-2.0, -2.0, -1.0),
@@ -304,7 +263,7 @@ fn candu_cluster_per_pin_flux_tally() {
     };
 
     let t0 = std::time::Instant::now();
-    let result = run_keff_csg(&geom, &mats, &nuclides, src, &settings, Some(&mut tally));
+    let result = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings).run_tallied(&nuclides, Some(&mut tally)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let dt = t0.elapsed();
 
     // bins layout: cell-major, [pin0-flux, pin0-nufis, pin1-flux, pin1-nufis, …].

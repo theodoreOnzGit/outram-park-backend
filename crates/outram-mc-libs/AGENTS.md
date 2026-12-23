@@ -1276,7 +1276,7 @@ history of the CSG drivers OpenMC's own stream seeds
 `8f79d9d0`). **Extended 2026-11-11:** the mode now covers every stream OpenMC
 uses for a k-eigenvalue run (tracking including the delayed-group draw, source,
 URR, the `synchronize_bank` comb; volume always did) and the sequential
-`run_keff_csg_seq` / `CsgPowerIteration::step` as well as the parallel drivers
+`outrammc::Model::run` / `CsgPowerIteration::step` as well as the parallel drivers
 (scalar and parallel k bit-identical under it); ~~the GPU batched drivers and the
 sphere drivers do not read it~~ **CORRECTED 2026-11-11:** the sphere drivers,
 the GPU batched drivers (seed layout only) and `FixedSource` read it too. The OpenMC-faithful collision kernels
@@ -1318,8 +1318,8 @@ pebble-bed drivers never read the setting and keep their own seed layout.
 **OpenMC's eigenvalue bookkeeping is the default too (2026-12-19, gh:#2150,
 maintainer: "change the banking k to openmc's and re-pin ... our estimators
 and fission bank codes to use OpenMC's algorithms by default ... as close to
-bit identical as possible").** In the CSG drivers (`run_keff_csg_seq*`,
-`run_keff_csg_par*`, `CsgPowerIteration`), `transport_csg::OpenMcKeff` ports
+bit identical as possible").** In the CSG drivers (`outrammc::Model::run`,
+`outrammc::Model::run`, `CsgPowerIteration`), `transport_csg::OpenMcKeff` ports
 `calculate_generation_keff` / `calculate_average_keff`: a generation's `k` is
 the **track-length** estimate over ~~`n_particles`~~ the source weight
 (equal to `n_particles` without uniform fission sites; under UFS
@@ -1419,7 +1419,7 @@ cargo test  -p outram-mc-libs --lib --release
 
 ## Porting workflow (mandatory)
 
-After implementing any module, update `src/prelude.rs` with new public items,
+After implementing any module, update `src/prelude/mod.rs` with new public items,
 then `cargo check -p outram-mc-libs` to verify.
 
 ## Avoid writing macros (workspace rule, 2026-11-05)
@@ -1486,6 +1486,32 @@ they are.
 - Fixing a genuine defect in the port is a separate matter: it follows the
   root `CLAUDE.md` rules ("read upstream first", and the closed-to-modification
   rule for kovan-reviewed functions), not this one.
+
+## The short API: `outrammc` (2026-12-23)
+
+Maintainer: trim the verbosity, make the API read like OpenMC's Python one, and
+use it inside the crate too. Use these in new code:
+
+- **Run a CSG k-eigenvalue problem only through `outrammc::Model`**
+  (`from_parts(..)` or `new(geometry, settings)`, then `run`, `run_tallied`,
+  `run_with_progress` or `run_full`). Every `run*` returns
+  `Result<KeffResult, EmptyFissionBank>`; a dead fission source or too many
+  lost particles is an `Err`, where OpenMC aborts. The old `run_keff_csg*`
+  functions are deleted.
+- **Delta tracking:** `run_keff_delta_in`; **bare sphere:** `run_keff`. The
+  thread backend is `settings.compute`.
+- **Tracking:** `settings.tracking` is `TrackingMode::Hybrid` (default: surface
+  tracking, with delta tracking inside `Universe::dh` regions) or `Delta` (the
+  whole geometry). Maintainer, 2026-12-23: no separate surface option. It is
+  read by eigenvalue runs only. `set_dh_tracking` takes a `DhTreatment`; only
+  `DeltaTracking` runs in the CSG transport, the rest return an error.
+- **Fixed source and multigroup** also go through `Model`
+  (`run_fixed_source`, `run_mg`).
+- **Regions:** `inside(i) & outside(j)`, `|`, `!`, then `.tokens()`
+  (`geometry::cell`), not hand-written `RegionToken` lists.
+- **Constructors:** `SurfaceKind::{x,y,z}_plane / z_cylinder / sphere`,
+  `Universe::new`, `RectLattice::new(..).outer(u)`, `HexLattice::new`,
+  `Geometry::new`, `Tally::new` (sizes its bins), `KeffSettings::new(..).seed(s)`.
 
 ## Deleted legacy paths (2026-12-22, gh:#2150)
 

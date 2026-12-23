@@ -30,7 +30,7 @@
 //! 3. **Lookups.** 300 000 random points of the prism: the same material (by
 //!    name) in both geometries.
 //! 4. **Transport.** The CSG power iteration on the hand-built geometry
-//!    (`run_keff_csg`) and the beginner run (`keff_with`,
+//!    (`outrammc::Model::run`) and the beginner run (`keff_with`,
 //!    `MCSettings::Custom`) at the same seed, source box and data: `k` in
 //!    every generation to the last bit, on both backends.
 //! 5. **The TRISO layer against the site table.** The real model (tutorial
@@ -48,6 +48,7 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 
 use outram_mc_libs::geometry::cell::{
@@ -56,13 +57,12 @@ use outram_mc_libs::geometry::cell::{
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::lattice::{HexLattice, HexOrientation, Lattice as CsgLattice};
 use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::geometry::surface::{BoundaryType, Plane, Sphere as CsgSphere, SurfaceKind, ZPlane};
+use outram_mc_libs::geometry::surface::{BoundaryType, Plane, Sphere as CsgSphere, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::model::prelude::*;
 use outram_mc_libs::physics::keff::KeffSettings as LowKeffSettings;
 use outram_mc_libs::physics::keff::{ComputeType, ThreadCount};
-use outram_mc_libs::physics::transport_csg::run_keff_csg;
 use outram_mc_libs::pebble_beds::htr10::seker::layer as seker;
 use uom::si::volume::cubic_centimeter;
 
@@ -294,57 +294,33 @@ fn hand_built(a: &AssembledModel, fuel: &[bool]) -> Geometry {
             bc: BoundaryType::Reflective,
         }));
     }
-    surfaces.push(SurfaceKind::ZPlane(ZPlane {
-        z0: -0.5 * h,
-        bc: BoundaryType::Reflective,
-    }));
-    surfaces.push(SurfaceKind::ZPlane(ZPlane {
-        z0: 0.5 * h,
-        bc: BoundaryType::Reflective,
-    }));
+    surfaces.push(SurfaceKind::z_plane(-0.5 * h, BoundaryType::Reflective));
+    surfaces.push(SurfaceKind::z_plane(0.5 * h, BoundaryType::Reflective));
     // Cells 0..23: the pieces. Cell 23: helium outside every ball.
     let mut cells: Vec<Cell> = sites
         .iter()
         .enumerate()
         .map(|(i, (_, ball))| {
             let mat = if fuel[*ball] { fuel_m } else { mod_m };
-            Cell::material(i as i32 + 1, vec![half(i, HalfSpaceSense::Inside)], mat, T)
+            Cell::material(i as i32 + 1, inside(i).tokens(), mat, T)
         })
         .collect();
-    let mut region = vec![
-        half(0, HalfSpaceSense::Outside),
-        half(1, HalfSpaceSense::Outside),
-        RegionToken::Intersection,
-    ];
+    let mut region = (outside(0) & outside(1)).tokens();
     for i in 2..sites.len() {
         region.push(half(i, HalfSpaceSense::Outside));
         region.push(RegionToken::Intersection);
     }
     cells.push(Cell::material(24, region, gas_m, T));
-    let tile = Universe {
-        id: 0,
-        cell_indices: (0..24).collect(),
-    };
+    let tile = Universe::new(0, (0..24).collect());
     // The outer universe (never reached), and the container.
     cells.push(Cell::material(
         25,
-        vec![
-            half(first_plane, HalfSpaceSense::Inside),
-            half(first_plane, HalfSpaceSense::Outside),
-            RegionToken::Union,
-        ],
+        (inside(first_plane) | outside(first_plane)).tokens(),
         gas_m,
         T,
     ));
-    let outer = Universe {
-        id: 1,
-        cell_indices: vec![24],
-    };
-    let mut inside = vec![
-        half(first_plane, HalfSpaceSense::Inside),
-        half(first_plane + 1, HalfSpaceSense::Inside),
-        RegionToken::Intersection,
-    ];
+    let outer = Universe::new(1, vec![24]);
+    let mut inside = (inside(first_plane) & inside(first_plane + 1)).tokens();
     for k in 2..6 {
         inside.push(half(first_plane + k, HalfSpaceSense::Inside));
         inside.push(RegionToken::Intersection);
@@ -354,10 +330,7 @@ fn hand_built(a: &AssembledModel, fuel: &[bool]) -> Geometry {
     inside.push(half(first_plane + 7, HalfSpaceSense::Inside));
     inside.push(RegionToken::Intersection);
     cells.push(Cell::fill(26, inside, CellFill::Lattice(0), Position::ZERO));
-    let root = Universe {
-        id: 2,
-        cell_indices: vec![25],
-    };
+    let root = Universe::new(2, vec![25]);
     let lattice = HexLattice::from_rings(
         1,
         HexOrientation::Y,
@@ -366,13 +339,7 @@ fn hand_built(a: &AssembledModel, fuel: &[bool]) -> Geometry {
         &[vec![0]],
         Some(1),
     );
-    Geometry {
-        surfaces,
-        cells,
-        universes: vec![tile, outer, root],
-        lattices: vec![CsgLattice::Hex(lattice)],
-        root_universe: 2,
-    }
+    Geometry::new(surfaces, cells, vec![tile, outer, root], vec![CsgLattice::Hex(lattice)], 2)
 }
 
 #[test]
@@ -538,18 +505,11 @@ fn the_beginner_layer_lowers_to_the_hand_built_hexagonal_lattice() {
         seed,
         ..LowKeffSettings::default()
     };
-    let reference_seq = run_keff_csg(&hand, &a.materials, &nuclides, a.source_box, &low, None);
-    let reference = run_keff_csg(
-        &hand,
-        &a.materials,
-        &nuclides,
-        a.source_box,
-        &LowKeffSettings {
+    let reference_seq = match outram_mc_libs::outrammc::Model::from_parts(&hand, &a.materials, a.source_box, &low).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let reference = match outram_mc_libs::outrammc::Model::from_parts(&hand, &a.materials, a.source_box, &LowKeffSettings {
             compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(3)),
             ..low.clone()
-        },
-        None,
-    );
+        }).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
     let custom = KeffSettings::new(
         MCSettings::Custom(CustomRun {
             particles: n,

@@ -39,12 +39,13 @@
 //! lumped thermal parameters below are illustrative, not an HTR-10 or any other
 //! real plant's.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use nee_soon::direct_coupling::{Convergence, McGenFoamDirect};
 use outram_foam_appbuilder_lib::genfoam::multi_region::outer_iteration::LumpedThermal;
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::Cell;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind, XPlane, YPlane, ZPlane};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -66,85 +67,26 @@ const VOLUME_M3: f64 = 0.008;
 fn model() -> (Geometry, Vec<Material>, Vec<Nuclide>, SourceBox) {
     let refl = BoundaryType::Reflective;
     let surfaces = vec![
-        SurfaceKind::XPlane(XPlane {
-            x0: -HALF,
-            bc: refl,
-        }),
-        SurfaceKind::XPlane(XPlane { x0: HALF, bc: refl }),
-        SurfaceKind::YPlane(YPlane {
-            y0: -HALF,
-            bc: refl,
-        }),
-        SurfaceKind::YPlane(YPlane { y0: HALF, bc: refl }),
-        SurfaceKind::ZPlane(ZPlane {
-            z0: -HALF,
-            bc: refl,
-        }),
-        SurfaceKind::ZPlane(ZPlane { z0: HALF, bc: refl }),
+        SurfaceKind::x_plane(-HALF, refl),
+        SurfaceKind::x_plane(HALF, refl),
+        SurfaceKind::y_plane(-HALF, refl),
+        SurfaceKind::y_plane(HALF, refl),
+        SurfaceKind::z_plane(-HALF, refl),
+        SurfaceKind::z_plane(HALF, refl),
     ];
     let cell = Cell::material(
         1,
-        vec![
-            RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::HalfSpace {
-                surface_idx: 1,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 2,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 3,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 4,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 5,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-        ],
+        (outside(0) & inside(1) & outside(2) & inside(3) & outside(4) & inside(5)).tokens(),
         0,
         293.6,
     );
-    let geometry = Geometry {
-        surfaces,
-        cells: vec![cell],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0],
-        }],
-        lattices: vec![],
-        root_universe: 0,
-    };
+    let geometry = Geometry::new(surfaces, vec![cell], vec![Universe::new(0, vec![0])], vec![], 0);
     // Enough U-238 that Doppler has something to act on: a resonance absorber
     // is what makes the feedback coefficient negative and measurable.
-    let materials = vec![Material {
-        id: 1,
-        name: "uranium".into(),
-        temperature_kelvin: 293.6,
-        components: vec![
-            NuclideComponent {
-                nuclide_idx: 0,
-                atom_density: 2.0e-2,
-            },
-            NuclideComponent {
-                nuclide_idx: 1,
-                atom_density: 2.5e-2,
-            },
-        ],
-    }];
+    let materials = vec![Material::new(1, "uranium", vec![
+            NuclideComponent::new(0, 2.0e-2),
+            NuclideComponent::new(1, 2.5e-2),
+        ], 293.6)];
     let nuclides = vec![
         Nuclide::from_core("U235").expect("U235 in CORE WMP library"),
         Nuclide::from_core("U238").expect("U238 in CORE WMP library"),

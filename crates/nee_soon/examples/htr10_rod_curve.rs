@@ -7,7 +7,7 @@
 //! Orchestration only: the core is `assemble_explicit_triso_with` at a
 //! [`Htr10CoreDesign`] whose rods sit where each case puts them, transported
 //! by [`keff_vs_height::run_core`] (the 2026-10-07 record's driver,
-//! `run_keff_csg_hybrid`, bed majorant, whole-fissile-region source box and
+//! `outrammc::Model::run`, bed majorant, whole-fissile-region source box and
 //! entropy mesh). Nuclear data, materials and the bed majorant are built ONCE
 //! (they do not depend on the rods: the majorant covers the bed's materials
 //! only, and the rods are surface-tracked in the reflector), then every case

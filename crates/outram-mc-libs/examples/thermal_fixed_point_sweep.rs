@@ -137,7 +137,7 @@ fn equilibrium(law: &ThermalScattering, e_start: f64, seed0: u64) -> (f64, f64, 
     for c in 0..N_CHAINS {
         let mut seed = seed0.wrapping_add((c as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15));
         let mut e = e_start;
-        let mut collide = |e: f64, seed: &mut u64, escapes: &mut usize| -> f64 {
+        let collide = |e: f64, seed: &mut u64, escapes: &mut usize| -> f64 {
             match law.sample(e, seed) {
                 Some((ep, _)) if ep > 0.0 && ep.is_finite() => ep,
                 _ => {

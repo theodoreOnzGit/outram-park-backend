@@ -22,41 +22,30 @@
 //! Printed with `--nocapture`; the shielded-room measurement is in
 //! `verification_and_validation/stats_epic_493/497_learned_importance.md`.
 
-use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::{inside};
+use outram_mc_libs::geometry::cell::{Cell, CellFill};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::physics::fixed_source::{run_fixed_source, FixedSource, FixedSourceSettings};
+use outram_mc_libs::physics::fixed_source::{FixedSource, FixedSourceSettings};
 use outram_mc_libs::physics::variance_reduction::VarianceReduction;
 use outram_mc_libs::physics::weight_windows::WeightWindows;
 use outram_mc_libs::stats::learned_source_bias::with_learned_source_bias;
-use outram_mc_libs::tally::filter::{FilterKind, MeshFilter};
+use outram_mc_libs::tally::filter::FilterKind;
 use outram_mc_libs::tally::mesh::{MeshKind, RegularMesh};
-use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
+use outram_mc_libs::tally::tally::{ScoreType, Tally};
 
 const N_BATCHES: usize = 10;
 const N_PER_SEED: usize = 20_000;
 
 fn void_sphere() -> Geometry {
-    Geometry {
-        surfaces: vec![SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r: 6.0,
-            bc: BoundaryType::Vacuum,
-        })],
-        cells: vec![Cell::fill(
+    Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 6.0, BoundaryType::Vacuum)], vec![Cell::fill(
             1,
-            vec![RegionToken::HalfSpace { surface_idx: 0, sense: HalfSpaceSense::Inside }],
+            inside(0).tokens(),
             CellFill::Void,
             Position::ZERO,
-        )],
-        universes: vec![Universe { id: 0, cell_indices: vec![0] }],
-        lattices: vec![],
-        root_universe: 0,
-    }
+        )], vec![Universe::new(0, vec![0])], vec![], 0)
 }
 
 fn analog_box() -> FixedSource {
@@ -73,13 +62,7 @@ fn tally() -> Tally {
         upper_right: [6.0, 6.0, 6.0],
         dimension: [1, 1, 1],
     };
-    Tally {
-        id: 1,
-        name: "chord".into(),
-        filters: vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(mesh) })],
-        scores: vec![ScoreType::Flux],
-        bins: vec![TallyBin::default(); 1], derivative: None,
-    }
+    Tally::new(1, "chord", vec![FilterKind::mesh(MeshKind::Regular(mesh))], vec![ScoreType::Flux])
 }
 
 /// Importance windows: 6 cells along x over `[-3, 3]`, `lower = 1,2,4,8,16,32`.
@@ -104,7 +87,7 @@ fn arm(src: &FixedSource, seed0: u64) -> Vec<f64> {
                 seed: seed0 + 1_000_003 * s,
                 ..FixedSourceSettings::default()
             };
-            run_fixed_source(&void_sphere(), &[], &[], src, &settings, Some(&mut t));
+            outram_mc_libs::outrammc::Model::from_geometry(&void_sphere(), &[]).run_fixed_source(&[], src, &settings, Some(&mut t));
             t.bins[0].mean(N_BATCHES as u64) / (N_PER_SEED / N_BATCHES) as f64
         })
         .collect()

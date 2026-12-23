@@ -9,7 +9,7 @@
 //! ~~the single-thread CSG power iteration that is bit for bit
 //! `run_keff_csg` (gh:#549)~~ **CORRECTED 2026-10-18 (gh #955)**: the CSG
 //! power iteration stepped in parallel by default (bit for bit
-//! `run_keff_csg` with `ComputeType::CpuMultiThread`, the same k on any
+//! `outrammc::Model::run` with `ComputeType::CpuMultiThread`, the same k on any
 //! number of threads), or on one thread when asked (bit for bit
 //! `ComputeType::CpuSingleThread`); see `run`'s "Run backend".
 //!
@@ -27,6 +27,7 @@
 //! another. Materials are numbered in first-use order (equal materials share
 //! one entry), nuclides likewise, keyed by nuclide and thermal law.
 
+use crate::geometry::cell::{inside};
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
@@ -488,19 +489,10 @@ impl Model {
         for r in &lw.image_pools {
             pool_images[r.clone()].iter_mut().for_each(|b| *b = true);
         }
-        lw.universes.push(Universe {
-            id: lw.universes.len() as i32,
-            cell_indices: root_cells,
-        });
+        lw.universes.push(Universe::new(lw.universes.len() as i32, root_cells));
         let root_universe = lw.universes.len() - 1;
         Ok(AssembledModel {
-            geometry: Geometry {
-                surfaces: lw.surfaces,
-                cells: lw.cells,
-                universes: lw.universes,
-                lattices: lw.lattices,
-                root_universe,
-            },
+            geometry: Geometry::new(lw.surfaces, lw.cells, lw.universes, lw.lattices, root_universe),
             materials: lw.materials,
             resolved: lw.resolved,
             nuclides: lw.nuclides,
@@ -923,13 +915,7 @@ fn problem(a: &Solid, b: &Solid, message: String) -> GeometryProblem {
 }
 
 fn sphere_surface(c: [f64; 3], r: f64, bc: BoundaryType) -> SurfaceKind {
-    SurfaceKind::Sphere(crate::geometry::surface::Sphere {
-        x0: c[0],
-        y0: c[1],
-        z0: c[2],
-        r,
-        bc,
-    })
+    SurfaceKind::sphere(c[0], c[1], c[2], r, bc)
 }
 
 fn set_bc(s: &mut SurfaceKind, bc: BoundaryType) {
@@ -1222,10 +1208,7 @@ pub(crate) mod tests {
         assert_eq!(a.geometry.cells.len(), 1);
         assert_eq!(
             a.geometry.cells[0].region,
-            vec![RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Inside
-            }]
+            inside(0).tokens()
         );
         assert_eq!(a.materials.len(), 1);
         let c: Vec<(usize, f64)> = a.materials[0]

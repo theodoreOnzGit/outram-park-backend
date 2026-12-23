@@ -1,4 +1,3 @@
-use petir::mathf::RealMath;
 use tuas_boussinesq_solver::array_fluid_collections::fluid_array_lateral_coupling::fluid_component_calculation::DimensionlessDarcyLossCorrelations;
 use tuas_boussinesq_solver::boussinesq_thermophysical_properties::{LiquidMaterial, SolidMaterial};
 use tuas_boussinesq_solver::heat_transfer_correlations::nusselt_number_correlations::enums::NusseltCorrelation;
@@ -15,7 +14,6 @@ use uom::si::heat_transfer::watt_per_square_meter_kelvin;
 use uom::si::length::{centimeter, inch, meter, micron, millimeter};
 use uom::si::mass_density::gram_per_cubic_centimeter;
 use uom::si::ratio::ratio;
-use uom::si::specific_heat_capacity::calorie_per_gram_kelvin;
 use uom::si::thermal_conductivity::watt_per_meter_kelvin;
 use uom::si::thermodynamic_temperature::{degree_celsius, kelvin};
 use uom::si::pressure::atmosphere;

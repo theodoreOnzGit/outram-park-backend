@@ -4,16 +4,16 @@
 //!
 //! # Which entry point runs which case
 //!
-//! - [`crate::presets::BuiltCase::Csg`] -> [`run_keff_csg`], with an
+//! - [`crate::presets::BuiltCase::Csg`] -> `outrammc::Model::run`, with an
 //!   [`crate::spectrum`] energy-flux tally attached (these are exactly the
 //!   presets [`crate::presets::GeometryPreset::supports_spectrum`] reports
 //!   `true` for).
-//! - [`crate::presets::BuiltCase::Delta`] -> [`run_keff_delta`], no tally (the
+//! - [`crate::presets::BuiltCase::Delta`] -> [`run_keff_delta_in`], no tally (the
 //!   driver has no tally parameter in this crate version).
 //!
 //! # "Live" convergence, honestly described
 //!
-//! Neither `run_keff_csg`, `run_keff_delta`, nor the bare-sphere `run_keff`
+//! Neither `outrammc::Model::run`, `run_keff_delta_in`, nor the bare-sphere `run_keff`
 //! expose a per-generation progress callback in this crate version — a whole
 //! run is one blocking call that returns [`KeffResult::k_by_generation`] only
 //! at completion. So "live" here means two real things, not a simulated one:
@@ -31,14 +31,14 @@
 //! drivers could replace step 2 with genuinely incremental data; documented
 //! here so this isn't overclaimed as continuous per-generation streaming.
 
+use outram_mc_libs::pebble_beds::keff_delta::DeltaDomain;
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::physics::compute::ComputeType;
-use outram_mc_libs::physics::transport_csg::run_keff_csg;
-use outram_mc_libs::pebble_beds::keff_delta::run_keff_delta;
+use outram_mc_libs::pebble_beds::keff_delta::run_keff_delta_in;
 
 use crate::presets::{BuiltCase, GeometryPreset};
 use crate::settings::RunSettings;
@@ -91,14 +91,7 @@ pub fn run_case(preset: GeometryPreset, settings: RunSettings) -> Result<RunOutc
             source,
         } => {
             let (mut tally, edges) = new_spectrum_tally();
-            let result = run_keff_csg(
-                &geom,
-                &materials,
-                &nuclides,
-                source,
-                &keff_settings,
-                Some(&mut tally),
-            );
+            let result = match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, source, &keff_settings).run_tallied(&nuclides, Some(&mut tally)) { Ok(r) => r, Err(e) => panic!("{e}") };
             let overlay = SpectrumOverlay::finish(
                 &tally,
                 &edges,
@@ -129,14 +122,7 @@ pub fn run_case(preset: GeometryPreset, settings: RunSettings) -> Result<RunOutc
                     matrix_material_idx
                 })
             };
-            let result = run_keff_delta(
-                half_width,
-                &materials,
-                &nuclides,
-                &majorant,
-                material_at,
-                &keff_settings,
-            );
+            let result = run_keff_delta_in(DeltaDomain::Cube { half: half_width }, &materials, &nuclides, &majorant, material_at, &keff_settings);
             (result.k_mean, result.k_std, result.k_by_generation, None)
         }
     };

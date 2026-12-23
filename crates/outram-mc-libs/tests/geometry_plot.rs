@@ -32,12 +32,13 @@
 //! one that does and skips with a printed note otherwise, so it cannot pass
 //! silently by never having run anything.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken, SurfaceToken};
+use outram_mc_libs::geometry::cell::{Cell, SurfaceToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::plot::{emit_python, sample_slice, ColourBy, Slice};
 use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 
 /// Three concentric shells: r<1, 1<r<2, 2<r<3.
@@ -47,54 +48,29 @@ fn shells() -> Geometry {
         .iter()
         .enumerate()
         .map(|(i, &r)| {
-            SurfaceKind::Sphere(Sphere {
-                x0: 0.0,
-                y0: 0.0,
-                z0: 0.0,
-                r,
-                bc: if i + 1 == radii.len() {
+            SurfaceKind::sphere(0.0, 0.0, 0.0, r, if i + 1 == radii.len() {
                     BoundaryType::Vacuum
                 } else {
                     BoundaryType::Transmissive
-                },
-            })
+                })
         })
         .collect();
     let mut cells = vec![Cell::material(
         1,
-        vec![RegionToken::HalfSpace {
-            surface_idx: 0,
-            sense: HalfSpaceSense::Inside,
-        }],
+        inside(0).tokens(),
         0,
         293.6,
     )];
     for i in 1..radii.len() {
         cells.push(Cell::material(
             (i + 1) as i32,
-            vec![
-                RegionToken::HalfSpace {
-                    surface_idx: i - 1,
-                    sense: HalfSpaceSense::Outside,
-                },
-                RegionToken::HalfSpace {
-                    surface_idx: i,
-                    sense: HalfSpaceSense::Inside,
-                },
-                RegionToken::Intersection,
-            ],
+            (outside(i - 1) & inside(i)).tokens(),
             0,
             293.6,
         ));
     }
     let cell_indices = (0..cells.len()).collect();
-    Geometry {
-        surfaces,
-        cells,
-        universes: vec![Universe { id: 0, cell_indices }],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, cells, vec![Universe::new(0, cell_indices)], vec![], 0)
 }
 
 fn xy_slice(n: usize) -> Slice {
@@ -269,8 +245,8 @@ fn the_emitted_script_runs_on_a_bare_interpreter() {
 /// analytic circle fraction `pi r^2 / 24^2` = **41.68 %**.
 #[test]
 fn our_godiva_slice_matches_openmcs_own_rasteriser() {
-    use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
-    use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+    use outram_mc_libs::geometry::cell::{Cell, CellFill};
+    use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
     use outram_mc_libs::geometry::universe::Universe;
 
     // Must match the reference script's constants exactly.
@@ -292,30 +268,12 @@ fn our_godiva_slice_matches_openmcs_own_rasteriser() {
     assert_eq!(theirs.len(), PIXELS, "reference row count");
     assert!(theirs.iter().all(|r| r.len() == PIXELS), "reference row widths");
 
-    let geom = Geometry {
-        surfaces: vec![SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r: R_CM,
-            bc: BoundaryType::Vacuum,
-        })],
-        cells: vec![Cell::fill(
+    let geom = Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, R_CM, BoundaryType::Vacuum)], vec![Cell::fill(
             1,
-            vec![RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Inside,
-            }],
+            inside(0).tokens(),
             CellFill::Void,
             Position::ZERO,
-        )],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0],
-        }],
-        lattices: vec![],
-        root_universe: 0,
-    };
+        )], vec![Universe::new(0, vec![0])], vec![], 0);
     let slice = Slice {
         origin: Position::ZERO,
         basis_u: Direction::new(1.0, 0.0, 0.0),

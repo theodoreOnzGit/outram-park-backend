@@ -52,8 +52,7 @@ use outram_mc_libs::geometry::plot::{
 };
 use outram_mc_libs::geometry::position::{Direction, Position};
 use outram_mc_libs::geometry::surface::{
-    BoundaryType, Sphere, SurfaceKind, XPlane, YPlane, ZCylinder, ZPlane,
-};
+    BoundaryType, SurfaceKind, };
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::tally::mesh::RegularMesh;
 
@@ -79,30 +78,19 @@ const T: BoundaryType = BoundaryType::Transmissive;
 const V: BoundaryType = BoundaryType::Vacuum;
 
 fn xp(x0: f64, bc: BoundaryType) -> SurfaceKind {
-    SurfaceKind::XPlane(XPlane { x0, bc })
+    SurfaceKind::x_plane(x0, bc)
 }
 fn yp(y0: f64, bc: BoundaryType) -> SurfaceKind {
-    SurfaceKind::YPlane(YPlane { y0, bc })
+    SurfaceKind::y_plane(y0, bc)
 }
 fn zp(z0: f64, bc: BoundaryType) -> SurfaceKind {
-    SurfaceKind::ZPlane(ZPlane { z0, bc })
+    SurfaceKind::z_plane(z0, bc)
 }
 fn zcyl(r: f64) -> SurfaceKind {
-    SurfaceKind::ZCylinder(ZCylinder {
-        x0: 0.0,
-        y0: 0.0,
-        r,
-        bc: T,
-    })
+    SurfaceKind::z_cylinder(0.0, 0.0, r, T)
 }
 fn sph(x0: f64, y0: f64, r: f64, bc: BoundaryType) -> SurfaceKind {
-    SurfaceKind::Sphere(Sphere {
-        x0,
-        y0,
-        z0: 0.0,
-        r,
-        bc,
-    })
+    SurfaceKind::sphere(x0, y0, 0.0, r, bc)
 }
 fn mat(id: i32, region: Vec<RegionToken>, m: usize) -> Cell {
     Cell::material(id, region, m, 293.6)
@@ -111,16 +99,7 @@ fn mat(id: i32, region: Vec<RegionToken>, m: usize) -> Cell {
 // ─── The four models, mirroring make_references.py ─────────────────────────
 
 fn godiva() -> Geometry {
-    Geometry {
-        surfaces: vec![sph(0.0, 0.0, 8.7407, V)],
-        cells: vec![mat(1, and(&[(0, In)]), 0)],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0],
-        }],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(vec![sph(0.0, 0.0, 8.7407, V)], vec![mat(1, and(&[(0, In)]), 0)], vec![Universe::new(0, vec![0])], vec![], 0)
 }
 
 /// Materials: 0 fuel, 1 clad, 2 water. Cells by ascending id 1..=11.
@@ -166,36 +145,14 @@ fn pin_lattice() -> Geometry {
         mat(11, with_z(&[(4, Out), (5, In), (12, Out), (6, In)]), 2),
     ];
     let universes = vec![
-        Universe {
-            id: 0,
-            cell_indices: vec![6, 7, 8, 9, 10],
-        },
-        Universe {
-            id: 1,
-            cell_indices: vec![0, 1, 2],
-        },
-        Universe {
-            id: 2,
-            cell_indices: vec![3, 4, 5],
-        },
+        Universe::new(0, vec![6, 7, 8, 9, 10]),
+        Universe::new(1, vec![0, 1, 2]),
+        Universe::new(2, vec![3, 4, 5]),
     ];
     let mut u = vec![1usize; 9];
     u[4] = 2;
-    let lat = RectLattice {
-        id: 10,
-        n: [3, 3, 1],
-        lower_left: Position::new(-1.89, -1.89, 0.0),
-        pitch: [1.26, 1.26, 1.0],
-        universes: u,
-        outer: None,
-    };
-    Geometry {
-        surfaces,
-        cells,
-        universes,
-        lattices: vec![Lattice::Rect(lat)],
-        root_universe: 0,
-    }
+    let lat = RectLattice::new(10, [3, 3, 1], Position::new(-1.89, -1.89, 0.0), [1.26, 1.26, 1.0], u);
+    Geometry::new(surfaces, cells, universes, vec![Lattice::Rect(lat)], 0)
 }
 
 /// Materials a, b, c = 0, 1, 2. Cells 1 and 2 overlap on purpose; cell 4 is void.
@@ -231,16 +188,7 @@ fn overlap() -> Geometry {
         ),
         Cell::fill(4, and(&[(2, In)]), CellFill::Void, Position::ZERO),
     ];
-    Geometry {
-        surfaces,
-        cells,
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0, 1, 2, 3],
-        }],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, cells, vec![Universe::new(0, vec![0, 1, 2, 3])], vec![], 0)
 }
 
 /// Materials ball, box = 0, 1.
@@ -270,16 +218,7 @@ fn sphere_in_box() -> Geometry {
             1,
         ),
     ];
-    Geometry {
-        surfaces,
-        cells,
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0, 1],
-        }],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, cells, vec![Universe::new(0, vec![0, 1])], vec![], 0)
 }
 
 // ─── Comparison harness ─────────────────────────────────────────────────────

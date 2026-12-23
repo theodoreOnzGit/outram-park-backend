@@ -16,7 +16,7 @@
 //! fission rate `w·d·Σ_f` by a documented recoverable energy per fission
 //! [`Q_FISSION_J`](outram_mc_libs::tally::scoring::Q_FISSION_J) ≈ 193.4 MeV =
 //! 3.0982e-11 J. The CSG k-eigenvalue loop
-//! ([`run_keff_csg`](outram_mc_libs::physics::transport_csg::run_keff_csg)) scores a
+//! (`outrammc::Model::run`) scores a
 //! single-cell [`CellFilter`](outram_mc_libs::tally::filter::CellFilter) tally over
 //! the fuel with scores `[Flux, Fission, KappaFission]`, and the power
 //! normalization is then computed and its round-trip asserted.
@@ -75,21 +75,22 @@
 //! the 174 W round-trip is exact by construction — neither moved**, and no
 //! tolerance changed.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use outram_mc_libs::tally::filter::FilterKind;
 use std::io::Write;
 
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::Cell;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind, XPlane, YPlane, ZCylinder};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::KeffSettings;
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::tally::filter::CellFilter;
 use outram_mc_libs::tally::scoring::Q_FISSION_J;
-use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
+use outram_mc_libs::tally::tally::{ScoreType, Tally};
 
 /// Godiva atom densities (HEU-MET-FAST-001), atoms/barn-cm, as the fissile fuel.
 fn heu_fuel() -> Material {
@@ -98,18 +99,9 @@ fn heu_fuel() -> Material {
         name: "Godiva HEU".into(),
         temperature_kelvin: 293.6,
         components: vec![
-            NuclideComponent {
-                nuclide_idx: 0,
-                atom_density: 4.9184e-4,
-            }, // U-234
-            NuclideComponent {
-                nuclide_idx: 1,
-                atom_density: 4.4994e-2,
-            }, // U-235
-            NuclideComponent {
-                nuclide_idx: 2,
-                atom_density: 2.4984e-3,
-            }, // U-238
+            NuclideComponent::new(0, 4.9184e-4), // U-234
+            NuclideComponent::new(1, 4.4994e-2), // U-235
+            NuclideComponent::new(2, 2.4984e-3), // U-238
         ],
     }
 }
@@ -129,79 +121,25 @@ fn nuclides() -> Vec<Nuclide> {
 /// (material 0), cell 1 = moderator (material 1).
 fn pincell_geometry(r_fuel: f64, half: f64) -> Geometry {
     let surfaces = vec![
-        SurfaceKind::ZCylinder(ZCylinder {
-            x0: 0.0,
-            y0: 0.0,
-            r: r_fuel,
-            bc: BoundaryType::Transmissive,
-        }),
-        SurfaceKind::XPlane(XPlane {
-            x0: -half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::XPlane(XPlane {
-            x0: half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: -half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: half,
-            bc: BoundaryType::Reflective,
-        }),
+        SurfaceKind::z_cylinder(0.0, 0.0, r_fuel, BoundaryType::Transmissive),
+        SurfaceKind::x_plane(-half, BoundaryType::Reflective),
+        SurfaceKind::x_plane(half, BoundaryType::Reflective),
+        SurfaceKind::y_plane(-half, BoundaryType::Reflective),
+        SurfaceKind::y_plane(half, BoundaryType::Reflective),
     ];
     let fuel = Cell::material(
         1,
-        vec![RegionToken::HalfSpace {
-            surface_idx: 0,
-            sense: HalfSpaceSense::Inside,
-        }],
+        inside(0).tokens(),
         0,
         293.6,
     );
     let moder = Cell::material(
         2,
-        vec![
-            RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::HalfSpace {
-                surface_idx: 1,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 2,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 3,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 4,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-        ],
+        (outside(0) & outside(1) & inside(2) & outside(3) & inside(4)).tokens(),
         1,
         293.6,
     );
-    Geometry {
-        surfaces,
-        cells: vec![fuel, moder],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0, 1],
-        }],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, vec![fuel, moder], vec![Universe::new(0, vec![0, 1])], vec![], 0)
 }
 
 /// Write comparison rows to the (gitignored) V&V comparison folder.
@@ -228,15 +166,7 @@ fn write_csv(rows: &[String]) {
 fn tally_power_normalization() {
     let nuclides = nuclides();
     let fuel = heu_fuel();
-    let moderator = Material {
-        id: 2,
-        name: "H moderator".into(),
-        temperature_kelvin: 293.6,
-        components: vec![NuclideComponent {
-            nuclide_idx: 3,
-            atom_density: 6.6e-2,
-        }],
-    };
+    let moderator = Material::new(2, "H moderator", vec![NuclideComponent::new(3, 6.6e-2)], 293.6);
     let materials = vec![fuel, moderator];
 
     let half = 0.63;
@@ -248,34 +178,16 @@ fn tally_power_normalization() {
     let filter = CellFilter {
         cell_indices: vec![0],
     };
-    let mut tally = Tally {
-        id: 1,
-        name: "fuel power".into(),
-        filters: vec![FilterKind::Cell(filter)],
-        scores: vec![ScoreType::Flux, ScoreType::Fission, ScoreType::KappaFission],
-        bins: vec![TallyBin::default(); 3], derivative: None,
-    };
+    let mut tally = Tally::new(1, "fuel power", vec![FilterKind::Cell(filter)], vec![ScoreType::Flux, ScoreType::Fission, ScoreType::KappaFission]);
 
-    let settings = KeffSettings {
-        n_particles: 500,
-        n_inactive: 20,
-        n_active: 30,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings::new(500, 20, 30);
     let src = SourceBox {
         lower: Position::new(-r_fuel, -r_fuel, -1.0),
         upper: Position::new(r_fuel, r_fuel, 1.0),
     };
 
     let t0 = std::time::Instant::now();
-    let result = run_keff_csg(
-        &geom,
-        &materials,
-        &nuclides,
-        src,
-        &settings,
-        Some(&mut tally),
-    );
+    let result = match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run_tallied(&nuclides, Some(&mut tally)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let dt = t0.elapsed();
 
     let n_active = settings.n_active as u64;

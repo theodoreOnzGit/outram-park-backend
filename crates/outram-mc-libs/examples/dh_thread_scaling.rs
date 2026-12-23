@@ -87,18 +87,10 @@ fn nuclides() -> Vec<Nuclide> {
 }
 
 fn materials() -> Vec<Material> {
-    let m = |id: i32, name: &str, c: Vec<(usize, f64)>| Material {
-        id,
-        name: name.into(),
-        temperature_kelvin: TEMP_K,
-        components: c
+    let m = |id: i32, name: &str, c: Vec<(usize, f64)>| Material::new(id, name, c
             .into_iter()
-            .map(|(nuclide_idx, atom_density)| NuclideComponent {
-                nuclide_idx,
-                atom_density,
-            })
-            .collect(),
-    };
+            .map(|(nuclide_idx, atom_density)| NuclideComponent::new(nuclide_idx, atom_density))
+            .collect(), TEMP_K);
     vec![
         m(
             0,
@@ -123,14 +115,7 @@ fn run(
 ) -> (f64, f64, f64) {
     let params = PebbleParams::fhr_reference().with_materials(mats.to_vec());
     let u = DhUniverse::pebble(params, t).expect("universe builds");
-    let settings = KeffSettings {
-        n_particles: n,
-        n_inactive: 8,
-        n_active: 20,
-        temperature_k: TEMP_K,
-        compute,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings { temperature_k: TEMP_K, compute, ..KeffSettings::new(n, 8, 20) };
     let t0 = Instant::now();
     let r = u.keff(nucs, &settings);
     (r.k_mean, r.k_std, t0.elapsed().as_secs_f64())

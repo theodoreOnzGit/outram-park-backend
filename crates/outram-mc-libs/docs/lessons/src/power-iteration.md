@@ -10,7 +10,7 @@ from a guessed source, and every generation's source depends on the one before.
 
 ## The loop
 
-[`run_keff_csg_seq`](https://github.com/theodoreOnzGit/outram-park-backend/blob/@@COMMIT@@/crates/outram-mc-libs/src/physics/transport_csg.rs#L537-L642)
+[`run_keff_csg_seq_progress`](https://github.com/theodoreOnzGit/outram-park-backend/blob/@@COMMIT@@/crates/outram-mc-libs/src/physics/transport_csg.rs#L537-L642)
 is the whole algorithm:
 
 1. transport every source neutron, collecting fission sites into `next_bank`

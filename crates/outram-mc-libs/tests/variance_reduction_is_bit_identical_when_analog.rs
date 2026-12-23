@@ -227,16 +227,17 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+use outram_mc_libs::geometry::cell::{inside};
 use petir::mathf::RealMath;
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::Cell;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings};
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::physics::variance_reduction::VarianceReduction;
 
 const R_FUEL: f64 = 8.7407;
@@ -332,58 +333,21 @@ fn heu() -> Option<Vec<Nuclide>> {
 }
 
 fn model() -> (Geometry, Vec<Material>) {
-    let geom = Geometry {
-        surfaces: vec![SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r: R_FUEL,
-            bc: BoundaryType::Vacuum,
-        })],
-        cells: vec![Cell::material(
+    let geom = Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, R_FUEL, BoundaryType::Vacuum)], vec![Cell::material(
             1,
-            vec![RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Inside,
-            }],
+            inside(0).tokens(),
             0,
             TEMP,
-        )],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0],
-        }],
-        lattices: vec![],
-        root_universe: 0,
-    };
-    let mats = vec![Material {
-        id: 1,
-        name: "HEU".into(),
-        components: vec![
-            NuclideComponent {
-                nuclide_idx: 0,
-                atom_density: 4.4994e-2,
-            },
-            NuclideComponent {
-                nuclide_idx: 1,
-                atom_density: 2.4984e-3,
-            },
-        ],
-        temperature_kelvin: TEMP,
-    }];
+        )], vec![Universe::new(0, vec![0])], vec![], 0);
+    let mats = vec![Material::new(1, "HEU", vec![
+            NuclideComponent::new(0, 4.4994e-2),
+            NuclideComponent::new(1, 2.4984e-3),
+        ], TEMP)];
     (geom, mats)
 }
 
 fn settings() -> KeffSettings {
-    KeffSettings {
-        n_particles: 2000,
-        n_inactive: 15,
-        n_active: 40,
-        temperature_k: TEMP,
-        seed: 20260922,
-        compute: ComputeType::CpuSingleThread,
-        ..KeffSettings::default()
-    }
+    KeffSettings { temperature_k: TEMP, compute: ComputeType::CpuSingleThread, ..KeffSettings::new(2000, 15, 40).seed(20260922) }
 }
 
 fn source() -> SourceBox {
@@ -413,7 +377,7 @@ fn the_analog_path_is_bit_identical_to_the_pre_258_build() {
          maintainer decision and every recorded V&V number needs re-measuring"
     );
 
-    let r = run_keff_csg(&geom, &mats, &nucs, source(), &st, None);
+    let r = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(), &st).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     println!("k_mean = {:.17e} (recorded {K_MEAN_PRE_258:.17e})", r.k_mean);
     println!("k_std = {:.17e} (recorded {K_STD_PRE_258:.17e})", r.k_std);
     println!("first generation = {:.17e} (recorded {K_GEN_FIRST_PRE_258:.17e})", r.k_by_generation[0]);
@@ -456,7 +420,7 @@ fn survival_biasing_is_actually_reachable_from_settings() {
     };
     let (geom, mats) = model();
 
-    let analog = run_keff_csg(&geom, &mats, &nucs, source(), &settings(), None);
+    let analog = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(), &settings()).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     let biased_settings = KeffSettings {
         variance_reduction: VarianceReduction {
             survival_biasing: true,
@@ -465,7 +429,7 @@ fn survival_biasing_is_actually_reachable_from_settings() {
         ..settings()
     };
     assert!(!biased_settings.variance_reduction.is_analog());
-    let biased = run_keff_csg(&geom, &mats, &nucs, source(), &biased_settings, None);
+    let biased = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(), &biased_settings).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     println!(
         "analog k = {:.6} +/- {:.6}; survival-biased k = {:.6} +/- {:.6}",

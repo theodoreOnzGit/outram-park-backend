@@ -731,30 +731,11 @@ mod tests {
             .iter()
             .map(|n| Nuclide::from_core(n).expect("embedded evaluation"))
             .collect();
-        let fuel = Material {
-            id: 1,
-            name: "HEU kernel".into(),
-            temperature_kelvin: 293.6,
-            components: vec![
-                crate::material::material::NuclideComponent {
-                    nuclide_idx: 0,
-                    atom_density: 4.4994e-2,
-                },
-                crate::material::material::NuclideComponent {
-                    nuclide_idx: 1,
-                    atom_density: 2.4984e-3,
-                },
-            ],
-        };
-        let matrix = Material {
-            id: 2,
-            name: "H matrix".into(),
-            temperature_kelvin: 293.6,
-            components: vec![crate::material::material::NuclideComponent {
-                nuclide_idx: 2,
-                atom_density: 4.0e-2,
-            }],
-        };
+        let fuel = Material::new(1, "HEU kernel", vec![
+                crate::material::material::NuclideComponent::new(0, 4.4994e-2),
+                crate::material::material::NuclideComponent::new(1, 2.4984e-3),
+            ], 293.6);
+        let matrix = Material::new(2, "H matrix", vec![crate::material::material::NuclideComponent::new(2, 4.0e-2)], 293.6);
         let materials = [fuel, matrix];
         let floor = 1.0e-4;
         let maj = Majorant::bounding(&materials, &nuclides, floor, 2.0e7, 2048, 16, 0.1);
@@ -790,24 +771,8 @@ mod tests {
             Nuclide::from_core("U235").unwrap(),
             Nuclide::from_core("H1").unwrap(),
         ];
-        let fuel = Material {
-            id: 1,
-            name: "fuel".into(),
-            temperature_kelvin: 293.6,
-            components: vec![NuclideComponent {
-                nuclide_idx: 0,
-                atom_density: 4.8e-2,
-            }],
-        };
-        let matrix = Material {
-            id: 2,
-            name: "matrix".into(),
-            temperature_kelvin: 293.6,
-            components: vec![NuclideComponent {
-                nuclide_idx: 1,
-                atom_density: 6.0e-2,
-            }],
-        };
+        let fuel = Material::new(1, "fuel", vec![NuclideComponent::new(0, 4.8e-2)], 293.6);
+        let matrix = Material::new(2, "matrix", vec![NuclideComponent::new(1, 6.0e-2)], 293.6);
         let mats = [fuel, matrix];
         let grid: Vec<f64> = (0..40).map(|i| 1.0e3 * 1.4_f64.r_powi(i)).collect();
         let maj = Majorant::from_materials(&mats, &nuclides, &grid, 0.01);

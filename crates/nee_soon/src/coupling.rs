@@ -87,7 +87,7 @@ use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
 use outram_mc_libs::physics::keff::KeffSettings;
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, run_keff_csg_hybrid, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 use uom::si::area::square_meter;
 use uom::si::f64::{Area, Length};
 use uom::si::length::meter;
@@ -172,13 +172,7 @@ impl McToGenFoam {
             source,
             groups: GroupStructure::two_group(2.38).expect("2.38 eV is a valid split"),
             majorants: Vec::new(),
-            settings: KeffSettings {
-                n_particles: 2_000,
-                n_inactive: 20,
-                n_active: 40,
-                seed: 20_260_919,
-                ..KeffSettings::default()
-            },
+            settings: KeffSettings::new(2_000, 20, 40).seed(20_260_919),
         }
     }
 
@@ -265,25 +259,9 @@ impl McToGenFoam {
         tally: &mut outram_mc_libs::tally::tally::Tally,
     ) -> outram_mc_libs::physics::keff::KeffResult {
         if self.majorants.is_empty() {
-            run_keff_csg(
-                &self.geometry,
-                &self.materials,
-                &self.nuclides,
-                self.source,
-                &self.settings,
-                Some(tally),
-            )
+            match outram_mc_libs::outrammc::Model::from_parts(&self.geometry, &self.materials, self.source, &self.settings).run_tallied(&self.nuclides, Some(tally)) { Ok(r) => r, Err(e) => panic!("{e}") }
         } else {
-            run_keff_csg_hybrid(
-                &self.geometry,
-                &self.materials,
-                &self.nuclides,
-                &self.majorants,
-                None,
-                self.source,
-                &self.settings,
-                Some(tally),
-            )
+            match outram_mc_libs::outrammc::Model::from_parts(&self.geometry, &self.materials, self.source, &self.settings).majorants(&self.majorants).run_tallied(&self.nuclides, Some(tally)) { Ok(r) => r, Err(e) => panic!("{e}") }
         }
     }
 

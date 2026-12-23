@@ -14,7 +14,7 @@
 //! navigation (op-6tz.7) and a surface-tracking k-eigenvalue over arbitrary
 //! geometry with reflective/vacuum boundary conditions (op-6tz.8/.10) now exist
 //! ([`outram_mc_libs::geometry::geometry::Geometry`],
-//! [`outram_mc_libs::physics::transport_csg::run_keff_csg`]), together with a
+//! `outrammc::Model::run`), together with a
 //! collision-estimator cell-flux tally (op-6tz.9). So the notebook's **square
 //! reflective pin-cell geometry, its k-eigenvalue, and its cell-flux tally are
 //! all real here** — exercised by the LIVE tests below.
@@ -79,19 +79,20 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use outram_mc_libs::tally::filter::FilterKind;
-use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::{Cell, CellFill};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind, XPlane, YPlane, ZCylinder};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::material_sab::{assign_material_sab, MaterialSab};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::material::thermal::ThermalScattering;
 use outram_mc_libs::physics::keff::{run_keff, KeffSettings};
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::tally::filter::CellFilter;
 use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
 
@@ -102,18 +103,9 @@ fn godiva_material() -> Material {
         name: "Godiva HEU".into(),
         temperature_kelvin: 293.6,
         components: vec![
-            NuclideComponent {
-                nuclide_idx: 0,
-                atom_density: 4.9184e-4,
-            }, // U-234
-            NuclideComponent {
-                nuclide_idx: 1,
-                atom_density: 4.4994e-2,
-            }, // U-235
-            NuclideComponent {
-                nuclide_idx: 2,
-                atom_density: 2.4984e-3,
-            }, // U-238
+            NuclideComponent::new(0, 4.9184e-4), // U-234
+            NuclideComponent::new(1, 4.4994e-2), // U-235
+            NuclideComponent::new(2, 2.4984e-3), // U-238
         ],
     }
 }
@@ -133,79 +125,25 @@ fn godiva_nuclides() -> Vec<Nuclide> {
 /// are the reflective box planes.
 fn pincell_geometry(r_fuel: f64, half: f64, fuel_mat: usize, mod_mat: usize) -> Geometry {
     let surfaces = vec![
-        SurfaceKind::ZCylinder(ZCylinder {
-            x0: 0.0,
-            y0: 0.0,
-            r: r_fuel,
-            bc: BoundaryType::Transmissive,
-        }),
-        SurfaceKind::XPlane(XPlane {
-            x0: -half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::XPlane(XPlane {
-            x0: half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: -half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: half,
-            bc: BoundaryType::Reflective,
-        }),
+        SurfaceKind::z_cylinder(0.0, 0.0, r_fuel, BoundaryType::Transmissive),
+        SurfaceKind::x_plane(-half, BoundaryType::Reflective),
+        SurfaceKind::x_plane(half, BoundaryType::Reflective),
+        SurfaceKind::y_plane(-half, BoundaryType::Reflective),
+        SurfaceKind::y_plane(half, BoundaryType::Reflective),
     ];
     let fuel = Cell::material(
         1,
-        vec![RegionToken::HalfSpace {
-            surface_idx: 0,
-            sense: HalfSpaceSense::Inside,
-        }],
+        inside(0).tokens(),
         fuel_mat,
         293.6,
     );
     let moder = Cell::material(
         2,
-        vec![
-            RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::HalfSpace {
-                surface_idx: 1,
-                sense: HalfSpaceSense::Outside,
-            }, // x > -half
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 2,
-                sense: HalfSpaceSense::Inside,
-            }, // x < +half
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 3,
-                sense: HalfSpaceSense::Outside,
-            }, // y > -half
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 4,
-                sense: HalfSpaceSense::Inside,
-            }, // y < +half
-            RegionToken::Intersection,
-        ],
+        (outside(0) & outside(1) & inside(2) & outside(3) & inside(4)).tokens(),
         mod_mat,
         293.6,
     );
-    Geometry {
-        surfaces,
-        cells: vec![fuel, moder],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0, 1],
-        }],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, vec![fuel, moder], vec![Universe::new(0, vec![0, 1])], vec![], 0)
 }
 
 /// LIVE: criticality-eigenvalue slice of the `pincell` notebook, realised as the
@@ -214,12 +152,7 @@ fn pincell_geometry(r_fuel: f64, half: f64, fuel_mat: usize, mod_mat: usize) -> 
 fn pincell_criticality_eigenvalue_via_godiva_bare_sphere() {
     let nuclides = godiva_nuclides();
     let material = godiva_material();
-    let settings = KeffSettings {
-        n_particles: 1500,
-        n_inactive: 20,
-        n_active: 40,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings::new(1500, 20, 40);
 
     let result = run_keff(8.7407, &material, &nuclides, &settings);
 
@@ -244,21 +177,8 @@ fn pincell_criticality_eigenvalue_via_godiva_bare_sphere() {
 #[test]
 fn pincell_leakage_reduces_reactivity() {
     let nuclides = vec![Nuclide::from_core("U235").unwrap()];
-    let material = Material {
-        id: 1,
-        name: "U235".into(),
-        temperature_kelvin: 293.6,
-        components: vec![NuclideComponent {
-            nuclide_idx: 0,
-            atom_density: 4.8e-2,
-        }],
-    };
-    let settings = KeffSettings {
-        n_particles: 1000,
-        n_inactive: 15,
-        n_active: 25,
-        ..KeffSettings::default()
-    };
+    let material = Material::new(1, "U235", vec![NuclideComponent::new(0, 4.8e-2)], 293.6);
+    let settings = KeffSettings::new(1000, 15, 25);
 
     let k_big = run_keff(9.0, &material, &nuclides, &settings).k_mean;
     let k_small = run_keff(3.0, &material, &nuclides, &settings).k_mean;
@@ -282,18 +202,13 @@ fn pincell_reflective_cell_suppresses_leakage() {
     let half = 1.0; // cm; pin-cell half-pitch
     let geom = pincell_geometry(0.5, half, 0, 0);
 
-    let settings = KeffSettings {
-        n_particles: 1500,
-        n_inactive: 20,
-        n_active: 40,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings::new(1500, 20, 40);
     let src = SourceBox {
         lower: Position::new(-half, -half, -1.0),
         upper: Position::new(half, half, 1.0),
     };
     let materials = vec![godiva_material()];
-    let refl = run_keff_csg(&geom, &materials, &nuclides, src, &settings, None);
+    let refl = match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     // Same-material finite bare sphere (inscribed radius of the cell) for contrast.
     let sphere = run_keff(half, &material, &nuclides, &settings);
@@ -339,15 +254,7 @@ fn pincell_heterogeneous_csg_with_cell_flux_tally() {
     nuclides.push(Nuclide::from_core("H1").expect("H1 in CORE WMP library"));
 
     let fuel = godiva_material();
-    let moderator = Material {
-        id: 2,
-        name: "H moderator".into(),
-        temperature_kelvin: 293.6,
-        components: vec![NuclideComponent {
-            nuclide_idx: 3,
-            atom_density: 6.6e-2,
-        }],
-    };
+    let moderator = Material::new(2, "H moderator", vec![NuclideComponent::new(3, 6.6e-2)], 293.6);
     let materials = vec![fuel, moderator];
 
     let half = 0.63;
@@ -370,24 +277,12 @@ fn pincell_heterogeneous_csg_with_cell_flux_tally() {
     // Kept modest: an infinite reflective H medium with no S(α,β) thermal cutoff
     // produces very long low-energy histories, so a small run suffices for the
     // wiring assertions below (positive flux in both cells, fission confined).
-    let settings = KeffSettings {
-        n_particles: 400,
-        n_inactive: 8,
-        n_active: 12,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings::new(400, 8, 12);
     let src = SourceBox {
         lower: Position::new(-r_fuel, -r_fuel, -1.0),
         upper: Position::new(r_fuel, r_fuel, 1.0),
     };
-    let result = run_keff_csg(
-        &geom,
-        &materials,
-        &nuclides,
-        src,
-        &settings,
-        Some(&mut tally),
-    );
+    let result = match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run_tallied(&nuclides, Some(&mut tally)) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     assert!(
         !result.k_by_generation.is_empty(),
@@ -563,18 +458,9 @@ fn pincell_materials() -> Vec<Material> {
         name: "UO2".into(),
         temperature_kelvin: 293.6,
         components: vec![
-            NuclideComponent {
-                nuclide_idx: 0,
-                atom_density: 0.03 * n_uo2,
-            }, // U235
-            NuclideComponent {
-                nuclide_idx: 1,
-                atom_density: 0.97 * n_uo2,
-            }, // U238
-            NuclideComponent {
-                nuclide_idx: 2,
-                atom_density: 2.0 * n_uo2,
-            }, // O16
+            NuclideComponent::new(0, 0.03 * n_uo2), // U235
+            NuclideComponent::new(1, 0.97 * n_uo2), // U238
+            NuclideComponent::new(2, 2.0 * n_uo2), // O16
         ],
     };
 
@@ -583,17 +469,9 @@ fn pincell_materials() -> Vec<Material> {
     let zr_components: Vec<NuclideComponent> = ZR_ISOTOPES
         .iter()
         .enumerate()
-        .map(|(i, (_, frac))| NuclideComponent {
-            nuclide_idx: 3 + i,
-            atom_density: frac * n_zr,
-        })
+        .map(|(i, (_, frac))| NuclideComponent::new(3 + i, frac * n_zr))
         .collect();
-    let zirc = Material {
-        id: 2,
-        name: "Zircaloy".into(),
-        temperature_kelvin: 293.6,
-        components: zr_components,
-    };
+    let zirc = Material::new(2, "Zircaloy", zr_components, 293.6);
 
     // Light water, ρ = 1.0 g/cm³, M = 18.015. N_H2O = 1.0·6.02214e23/18.015 = 0.033427 /b·cm.
     let n_h2o = 0.033427;
@@ -602,14 +480,8 @@ fn pincell_materials() -> Vec<Material> {
         name: "water".into(),
         temperature_kelvin: 293.6,
         components: vec![
-            NuclideComponent {
-                nuclide_idx: 8,
-                atom_density: 2.0 * n_h2o,
-            }, // H1 (S(α,β))
-            NuclideComponent {
-                nuclide_idx: 2,
-                atom_density: n_h2o,
-            }, // O16
+            NuclideComponent::new(8, 2.0 * n_h2o), // H1 (S(α,β))
+            NuclideComponent::new(2, n_h2o), // O16
         ],
     };
 
@@ -624,48 +496,18 @@ fn uo2_pincell_geometry() -> Geometry {
     const T: f64 = 293.6;
     let half = 0.63; // half-pitch [cm]
     let surfaces = vec![
-        SurfaceKind::ZCylinder(ZCylinder {
-            x0: 0.0,
-            y0: 0.0,
-            r: 0.39,
-            bc: BoundaryType::Transmissive,
-        }), // 0 fuel_or
-        SurfaceKind::ZCylinder(ZCylinder {
-            x0: 0.0,
-            y0: 0.0,
-            r: 0.40,
-            bc: BoundaryType::Transmissive,
-        }), // 1 gap_or
-        SurfaceKind::ZCylinder(ZCylinder {
-            x0: 0.0,
-            y0: 0.0,
-            r: 0.46,
-            bc: BoundaryType::Transmissive,
-        }), // 2 clad_or
-        SurfaceKind::XPlane(XPlane {
-            x0: -half,
-            bc: BoundaryType::Reflective,
-        }), // 3
-        SurfaceKind::XPlane(XPlane {
-            x0: half,
-            bc: BoundaryType::Reflective,
-        }), // 4
-        SurfaceKind::YPlane(YPlane {
-            y0: -half,
-            bc: BoundaryType::Reflective,
-        }), // 5
-        SurfaceKind::YPlane(YPlane {
-            y0: half,
-            bc: BoundaryType::Reflective,
-        }), // 6
+        SurfaceKind::z_cylinder(0.0, 0.0, 0.39, BoundaryType::Transmissive), // 0 fuel_or
+        SurfaceKind::z_cylinder(0.0, 0.0, 0.40, BoundaryType::Transmissive), // 1 gap_or
+        SurfaceKind::z_cylinder(0.0, 0.0, 0.46, BoundaryType::Transmissive), // 2 clad_or
+        SurfaceKind::x_plane(-half, BoundaryType::Reflective), // 3
+        SurfaceKind::x_plane(half, BoundaryType::Reflective), // 4
+        SurfaceKind::y_plane(-half, BoundaryType::Reflective), // 5
+        SurfaceKind::y_plane(half, BoundaryType::Reflective), // 6
     ];
 
     let fuel = Cell::material(
         1,
-        vec![RegionToken::HalfSpace {
-            surface_idx: 0,
-            sense: HalfSpaceSense::Inside,
-        }],
+        inside(0).tokens(),
         0,
         T,
     );
@@ -673,17 +515,7 @@ fn uo2_pincell_geometry() -> Geometry {
     let gap = Cell {
         neighbors: Default::default(),
         id: 2,
-        region: vec![
-            RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::HalfSpace {
-                surface_idx: 1,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-        ],
+        region: (outside(0) & inside(1)).tokens(),
         fill: CellFill::Void,
         temperature: Some(T),
         translation: Position::ZERO,
@@ -692,63 +524,19 @@ fn uo2_pincell_geometry() -> Geometry {
     // Clad: outside gap_or ∩ inside clad_or.
     let clad = Cell::material(
         3,
-        vec![
-            RegionToken::HalfSpace {
-                surface_idx: 1,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::HalfSpace {
-                surface_idx: 2,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-        ],
+        (outside(1) & inside(2)).tokens(),
         1,
         T,
     );
     // Water: outside clad_or ∩ inside the reflective box.
     let water = Cell::material(
         4,
-        vec![
-            RegionToken::HalfSpace {
-                surface_idx: 2,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::HalfSpace {
-                surface_idx: 3,
-                sense: HalfSpaceSense::Outside,
-            }, // x > -half
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 4,
-                sense: HalfSpaceSense::Inside,
-            }, // x < +half
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 5,
-                sense: HalfSpaceSense::Outside,
-            }, // y > -half
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 6,
-                sense: HalfSpaceSense::Inside,
-            }, // y < +half
-            RegionToken::Intersection,
-        ],
+        (outside(2) & outside(3) & inside(4) & outside(5) & inside(6)).tokens(),
         2,
         T,
     );
 
-    Geometry {
-        surfaces,
-        cells: vec![fuel, gap, clad, water],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0, 1, 2, 3],
-        }],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, vec![fuel, gap, clad, water], vec![Universe::new(0, vec![0, 1, 2, 3])], vec![], 0)
 }
 
 /// LIVE (data-gated, op-6tz.12): the openmc `pincell` notebook's **thermal** LWR
@@ -762,7 +550,7 @@ fn uo2_pincell_geometry() -> Geometry {
 /// ρ = 6.6 g/cm³) and unborated light water (ρ = 1.0 g/cm³) filling a 1.26 cm
 /// square pitch with **reflective** x/y planes, infinite in z ⇒ an infinite
 /// lattice, so the eigenvalue is k_inf. Fission-source power iteration
-/// ([`run_keff_csg`], analog transport). **Data:** LOW tier — embedded WMP
+/// (`outrammc::Model::run`, analog transport). **Data:** LOW tier — embedded WMP
 /// (thermal + resonance range) + fast MGXS for U/O/Zr, from `njoy-outram-park-fork`;
 /// H-1 additionally carries the **ENDF/B-VIII.0 `tsl-HinH2O` S(α,β)** table
 /// (`IncoherentInelasticScattering`, MAT 1, 293.6 K nearest grid point) so the
@@ -817,12 +605,7 @@ fn pincell_lwr_thermal_pin_benchmark() {
         t_build.elapsed()
     );
 
-    let settings = KeffSettings {
-        n_particles: 600,
-        n_inactive: 40,
-        n_active: 60,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings::new(600, 40, 60);
     // Seed the source inside the fuel pin (r < 0.39, |z| < 1).
     let src = SourceBox {
         lower: Position::new(-0.39, -0.39, -1.0),
@@ -830,7 +613,7 @@ fn pincell_lwr_thermal_pin_benchmark() {
     };
 
     let t_run = std::time::Instant::now();
-    let result = run_keff_csg(&geom, &materials, &nuclides, src, &settings, None);
+    let result = match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
     let dt = t_run.elapsed();
 
     eprintln!(
@@ -867,7 +650,7 @@ fn pincell_lwr_thermal_pin_benchmark() {
 }
 
 /// V&V — **CSG backend agreement (op-fla)**: the rayon multi-thread CSG backend
-/// (`run_keff_csg` under `ComputeType::CpuMultiThread`) must reproduce the
+/// (`outrammc::Model::run` under `ComputeType::CpuMultiThread`) must reproduce the
 /// single-thread reference (`ComputeType::CpuSingleThread`) within combined
 /// statistical uncertainty, and its result must be **independent of thread
 /// count** — the property that makes the per-history jump-ahead seeding correct.
@@ -908,47 +691,20 @@ fn csg_multithread_agrees_with_single_thread() {
         lower: Position::new(-half, -half, -1.0),
         upper: Position::new(half, half, 1.0),
     };
-    let base = KeffSettings {
-        n_particles: 1200,
-        n_inactive: 15,
-        n_active: 30,
-        seed: 246813579,
-        ..KeffSettings::default()
-    };
+    let base = KeffSettings::new(1200, 15, 30).seed(246813579);
 
-    let seq = run_keff_csg(
-        &geom,
-        &materials,
-        &nuclides,
-        src,
-        &KeffSettings {
+    let seq = match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &KeffSettings {
             compute: ComputeType::CpuSingleThread,
             ..base.clone()
-        },
-        None,
-    );
-    let par1 = run_keff_csg(
-        &geom,
-        &materials,
-        &nuclides,
-        src,
-        &KeffSettings {
+        }).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let par1 = match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &KeffSettings {
             compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(1)),
             ..base.clone()
-        },
-        None,
-    );
-    let par4 = run_keff_csg(
-        &geom,
-        &materials,
-        &nuclides,
-        src,
-        &KeffSettings {
+        }).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let par4 = match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &KeffSettings {
             compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(4)),
             ..base.clone()
-        },
-        None,
-    );
+        }).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     assert_eq!(
         par1.k_mean, par4.k_mean,

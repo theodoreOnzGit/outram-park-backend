@@ -27,12 +27,13 @@
 //! API"*. This file is the Rust half of that: if writing it required knowing
 //! anything the type's own documentation does not say, the API is wrong.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use nee_soon::coupling::McToGenFoam;
 use nee_soon::mgxs::GroupStructure;
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::Cell;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind, XPlane, YPlane, ZPlane};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -43,87 +44,25 @@ const HALF: f64 = 10.0;
 fn model() -> (Geometry, Vec<Material>, Vec<Nuclide>, SourceBox) {
     let refl = BoundaryType::Reflective;
     let surfaces = vec![
-        SurfaceKind::XPlane(XPlane {
-            x0: -HALF,
-            bc: refl,
-        }),
-        SurfaceKind::XPlane(XPlane { x0: HALF, bc: refl }),
-        SurfaceKind::YPlane(YPlane {
-            y0: -HALF,
-            bc: refl,
-        }),
-        SurfaceKind::YPlane(YPlane { y0: HALF, bc: refl }),
-        SurfaceKind::ZPlane(ZPlane {
-            z0: -HALF,
-            bc: refl,
-        }),
-        SurfaceKind::ZPlane(ZPlane { z0: HALF, bc: refl }),
+        SurfaceKind::x_plane(-HALF, refl),
+        SurfaceKind::x_plane(HALF, refl),
+        SurfaceKind::y_plane(-HALF, refl),
+        SurfaceKind::y_plane(HALF, refl),
+        SurfaceKind::z_plane(-HALF, refl),
+        SurfaceKind::z_plane(HALF, refl),
     ];
     let cell = Cell::material(
         1,
-        vec![
-            RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::HalfSpace {
-                surface_idx: 1,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 2,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 3,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 4,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 5,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-        ],
+        (outside(0) & inside(1) & outside(2) & inside(3) & outside(4) & inside(5)).tokens(),
         0,
         293.6,
     );
-    let geometry = Geometry {
-        surfaces,
-        cells: vec![cell],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0],
-        }],
-        lattices: vec![],
-        root_universe: 0,
-    };
-    let materials = vec![Material {
-        id: 1,
-        name: "HEU".into(),
-        temperature_kelvin: 293.6,
-        components: vec![
-            NuclideComponent {
-                nuclide_idx: 0,
-                atom_density: 4.9184e-4,
-            },
-            NuclideComponent {
-                nuclide_idx: 1,
-                atom_density: 4.4994e-2,
-            },
-            NuclideComponent {
-                nuclide_idx: 2,
-                atom_density: 2.4984e-3,
-            },
-        ],
-    }];
+    let geometry = Geometry::new(surfaces, vec![cell], vec![Universe::new(0, vec![0])], vec![], 0);
+    let materials = vec![Material::new(1, "HEU", vec![
+            NuclideComponent::new(0, 4.9184e-4),
+            NuclideComponent::new(1, 4.4994e-2),
+            NuclideComponent::new(2, 2.4984e-3),
+        ], 293.6)];
     let nuclides = vec![
         Nuclide::from_core("U234").expect("U234 in CORE WMP library"),
         Nuclide::from_core("U235").expect("U235 in CORE WMP library"),

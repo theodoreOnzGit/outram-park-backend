@@ -18,11 +18,11 @@
 //!   each track is one real history;
 //! - **Watch, whole generations** ([`Keff`]): outram-mc-libs'
 //!   [`CsgPowerIteration`], the single-thread CSG power iteration
-//!   `run_keff_csg` runs, stepped one generation per request.
+//!   `outrammc::Model::run` runs, stepped one generation per request.
 //! - **Run k_eff**: ~~the same [`Keff`]~~ **CHANGED 2026-10-16 (gh:#907):**
 //!   on a pool of workers ([`crate::mc_demo::benchpool`]), each serving chunks of a
 //!   generation through [`pool_source`] and [`pool_chunk`]
-//!   (`transport_csg::distributed`, bit for bit `run_keff_csg_par`). The
+//!   (`transport_csg::distributed`, bit for bit `outrammc::Model::run`). The
 //!   serial [`Keff`] stays for the headless tools and for a rung without a
 //!   pool.
 //!
@@ -53,7 +53,7 @@ use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::material_sab::{assign_material_sab, MaterialSab};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::material::thermal::ThermalScattering;
-use outram_mc_libs::physics::fixed_source::{run_fixed_source_traced, FixedSource, FixedSourceSettings};
+use outram_mc_libs::physics::fixed_source::{FixedSource, FixedSourceSettings};
 use outram_mc_libs::physics::keff::{GenerationReport, HistoryCounts, KeffSettings};
 use outram_mc_libs::physics::track_output::{TrackEvent, TrackRecorder};
 use outram_mc_libs::physics::transport_csg::{CsgGenerationReport, CsgPowerIteration, SourceBox};
@@ -193,17 +193,7 @@ impl Chain {
             ..Default::default()
         };
         let mut recorder = TrackRecorder::new(1, C::MAX_STATES);
-        run_fixed_source_traced(
-            &phys.geometry,
-            &phys.materials,
-            &phys.nuclides,
-            &FixedSource::Point { r: birth, energy_ev: birth_energy_ev },
-            &settings,
-            None,
-            Some(&mut recorder),
-            None,
-            None,
-        );
+        outram_mc_libs::outrammc::Model::from_geometry(&phys.geometry, &phys.materials).run_fixed_source_traced(&phys.nuclides, &FixedSource::Point { r: birth, energy_ev: birth_energy_ev }, &settings, None, Some(&mut recorder), None, None);
         let track = recorder.tracks.into_iter().next().unwrap_or_default();
         let h = History::from_track(self.next_index, birth, birth_energy_ev, from_fission, track);
         self.next_index += 1;
@@ -239,7 +229,7 @@ fn entropy_mesh(b: SourceBox) -> RegularMesh {
 const POINT_HALF_WIDTH_CM: f64 = 0.05;
 
 impl Keff {
-    /// Sample the initial source as `run_keff_csg` does, in `source_box` (or,
+    /// Sample the initial source as `outrammc::Model::run` does, in `source_box` (or,
     /// for `cfg.point_source`, in a 1 mm box at its centre).
     pub fn new(geometry: &Geometry, materials: &[Material], nuclides: &[Nuclide], source_box: SourceBox, temperature_k: f64, cfg: KeffConfig) -> Self {
         let settings = run_settings(cfg, temperature_k);
@@ -281,14 +271,7 @@ impl Keff {
 /// DBRC on, analog), at the case's temperature. One function for the serial
 /// [`Keff`] and the pooled run, so the two cannot drift apart.
 pub fn run_settings(cfg: KeffConfig, temperature_k: f64) -> KeffSettings {
-    KeffSettings {
-        n_particles: cfg.n_particles,
-        n_inactive: cfg.n_inactive,
-        n_active: cfg.n_active,
-        seed: cfg.seed,
-        temperature_k,
-        ..KeffSettings::default()
-    }
+    KeffSettings { temperature_k, ..KeffSettings::new(cfg.n_particles, cfg.n_inactive, cfg.n_active).seed(cfg.seed) }
 }
 
 /// Where a run's first generation starts: `source_box`, or for
@@ -308,7 +291,7 @@ pub fn start_box(source_box: SourceBox, cfg: KeffConfig) -> SourceBox {
 // The page holds `transport_csg::distributed`'s coordinator and deals each
 // generation's histories to a pool of workers that each hold the case
 // (`htr10/core/pool.rs`' protocol, which the HTR-10 whole core already runs).
-// The answer is `run_keff_csg_par`'s, bit for bit, whatever the number of
+// The answer is `outrammc::Model::run`'s, bit for bit, whatever the number of
 // workers or chunks: the driver the five-route records were measured with.
 // It is NOT bit for bit the serial `CsgPowerIteration` ([`Keff`]), which uses
 // one sequential random stream; the two agree statistically.

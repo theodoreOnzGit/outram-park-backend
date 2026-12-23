@@ -12,7 +12,7 @@
 //! - the **ring-RPT** pebble — the same TRISO material dissolved into one
 //!   homogeneous shell whose *volume equals the total particle volume*
 //!   ([`rpt_fuel_outer_radius`]), placed at a chosen inner radius. Plain CSG,
-//!   solved by [`crate::physics::transport_csg::run_keff_csg`] /
+//!   solved by `outrammc::Model::run` /
 //!   [`crate::physics::reactor_physics::run_keff_reactor_physics`].
 //!
 //! # Data-free and fidelity-agnostic
@@ -31,13 +31,14 @@
 //! densities, unlike an OpenMC `Material` (mass density + atom/weight fractions),
 //! where the reference `rpt_pebble.py` has to convert through moles.
 
+use crate::geometry::cell::{inside, outside};
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
-use crate::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
+use crate::geometry::cell::Cell;
 use crate::geometry::geometry::Geometry;
 use crate::geometry::position::Position;
-use crate::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use crate::geometry::surface::{BoundaryType, SurfaceKind};
 use crate::geometry::universe::Universe;
 use crate::material::material::{Material, NuclideComponent};
 // Re-exported, not merely imported: `ExplicitTrisoPebble::new` takes a
@@ -363,18 +364,10 @@ pub fn homogenise_by_volume(
     }
     acc.sort_by_key(|(idx, _)| *idx);
 
-    Material {
-        id,
-        name: name.to_string(),
-        temperature_kelvin: temperature,
-        components: acc
+    Material::new(id, name.to_string(), acc
             .into_iter()
-            .map(|(nuclide_idx, atom_density)| NuclideComponent {
-                nuclide_idx,
-                atom_density,
-            })
-            .collect(),
-    }
+            .map(|(nuclide_idx, atom_density)| NuclideComponent::new(nuclide_idx, atom_density))
+            .collect(), temperature)
 }
 
 /// The outer radius \[cm\] of the ring-RPT homogenised-fuel shell.
@@ -467,7 +460,7 @@ pub fn fhr_pebble_geometry(
     if let Some(si) = s_inner {
         cells.push(Cell::material(
             cell_id,
-            vec![inside(si)],
+            inside(si).tokens(),
             graphite_mat,
             temperature,
         ));
@@ -477,15 +470,15 @@ pub fn fhr_pebble_geometry(
     // then `inside(outer)`, then `Intersection` (matches `build_triso_particle`;
     // the `distance_to_boundary` walk depends on this ordering).
     let fuel_region = match s_inner {
-        Some(si) => vec![outside(si), inside(s_fuel), RegionToken::Intersection],
-        None => vec![inside(s_fuel)],
+        Some(si) => (outside(si) & inside(s_fuel)).tokens(),
+        None => inside(s_fuel).tokens(),
     };
     cells.push(Cell::material(cell_id, fuel_region, fuel_mat, temperature));
     cell_id += 1;
     // Graphite shell: outside fuel_outer & inside shell_outer.
     cells.push(Cell::material(
         cell_id,
-        vec![outside(s_fuel), inside(s_shell), RegionToken::Intersection],
+        (outside(s_fuel) & inside(s_shell)).tokens(),
         graphite_mat,
         temperature,
     ));
@@ -493,102 +486,35 @@ pub fn fhr_pebble_geometry(
     // Coolant: outside shell_outer & inside root.
     cells.push(Cell::material(
         cell_id,
-        vec![outside(s_shell), inside(s_root), RegionToken::Intersection],
+        (outside(s_shell) & inside(s_root)).tokens(),
         coolant_mat,
         temperature,
     ));
 
     let cell_indices = (0..cells.len()).collect();
-    Geometry {
-        surfaces,
-        cells,
-        universes: vec![Universe {
-            id: 0,
-            cell_indices,
-        }],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, cells, vec![Universe::new(0, cell_indices)], vec![], 0)
 }
 
 fn sphere(r: f64, bc: BoundaryType) -> SurfaceKind {
-    SurfaceKind::Sphere(Sphere {
-        x0: 0.0,
-        y0: 0.0,
-        z0: 0.0,
-        r,
-        bc,
-    })
+    SurfaceKind::sphere(0.0, 0.0, 0.0, r, bc)
 }
 
-fn inside(surface_idx: usize) -> RegionToken {
-    RegionToken::HalfSpace {
-        surface_idx,
-        sense: HalfSpaceSense::Inside,
-    }
-}
 
-fn outside(surface_idx: usize) -> RegionToken {
-    RegionToken::HalfSpace {
-        surface_idx,
-        sense: HalfSpaceSense::Outside,
-    }
-}
 
 /// A homogeneous-medium cube geometry of half-width `h` \[cm\] filled with a
 /// single material, reflective on all six faces — the k∞ unit cell for
 /// comparing an explicit packing against its homogenised equivalent.
 pub fn homogeneous_cube(h: f64, material_idx: usize, temperature: f64) -> Geometry {
-    use crate::geometry::surface::{XPlane, YPlane, ZPlane};
     let surfaces = vec![
-        SurfaceKind::XPlane(XPlane {
-            x0: -h,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::XPlane(XPlane {
-            x0: h,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: -h,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: h,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::ZPlane(ZPlane {
-            z0: -h,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::ZPlane(ZPlane {
-            z0: h,
-            bc: BoundaryType::Reflective,
-        }),
+        SurfaceKind::x_plane(-h, BoundaryType::Reflective),
+        SurfaceKind::x_plane(h, BoundaryType::Reflective),
+        SurfaceKind::y_plane(-h, BoundaryType::Reflective),
+        SurfaceKind::y_plane(h, BoundaryType::Reflective),
+        SurfaceKind::z_plane(-h, BoundaryType::Reflective),
+        SurfaceKind::z_plane(h, BoundaryType::Reflective),
     ];
-    let region = vec![
-        outside(0),
-        inside(1),
-        RegionToken::Intersection,
-        outside(2),
-        RegionToken::Intersection,
-        inside(3),
-        RegionToken::Intersection,
-        outside(4),
-        RegionToken::Intersection,
-        inside(5),
-        RegionToken::Intersection,
-    ];
-    Geometry {
-        surfaces,
-        cells: vec![Cell::material(1, region, material_idx, temperature)],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0],
-        }],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    let region = (outside(0) & inside(1) & outside(2) & inside(3) & outside(4) & inside(5)).tokens();
+    Geometry::new(surfaces, vec![Cell::material(1, region, material_idx, temperature)], vec![Universe::new(0, vec![0])], vec![], 0)
 }
 
 #[cfg(test)]
@@ -736,18 +662,10 @@ mod tests {
     }
 
     fn mat(id: i32, comps: &[(usize, f64)]) -> Material {
-        Material {
-            id,
-            name: format!("m{id}"),
-            temperature_kelvin: 600.0,
-            components: comps
+        Material::new(id, format!("m{id}"), comps
                 .iter()
-                .map(|&(nuclide_idx, atom_density)| NuclideComponent {
-                    nuclide_idx,
-                    atom_density,
-                })
-                .collect(),
-        }
+                .map(|&(nuclide_idx, atom_density)| NuclideComponent::new(nuclide_idx, atom_density))
+                .collect(), 600.0)
     }
 
     #[test]
@@ -1033,12 +951,7 @@ mod tests {
             600.0,
         );
         let cfg = ReactorPhysicsConfig {
-            keff: KeffSettings {
-                n_particles: 300,
-                n_inactive: 5,
-                n_active: 10,
-                ..KeffSettings::default()
-            },
+            keff: KeffSettings::new(300, 5, 10),
             source_box: SourceBox {
                 lower: Position::new(-r_fuel, -r_fuel, -r_fuel),
                 upper: Position::new(r_fuel, r_fuel, r_fuel),

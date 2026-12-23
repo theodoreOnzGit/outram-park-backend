@@ -1,6 +1,7 @@
 //! Translational periodic boundary conditions (GitHub #259): single-particle
 //! track tests against analytic geometry, and the refusals by name.
 
+use crate::geometry::cell::{outside};
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
@@ -8,7 +9,7 @@ use super::*;
 use crate::geometry::cell::{Cell, HalfSpaceSense, RegionToken, SurfaceToken};
 use crate::geometry::geometry::{Crossing, Geometry};
 use crate::geometry::position::{Direction, Position};
-use crate::geometry::surface::{BoundaryType, Sphere, SurfaceKind, XPlane, YPlane, ZPlane};
+use crate::geometry::surface::{BoundaryType, SurfaceKind};
 use crate::geometry::universe::Universe;
 
 /// A [-1,1]^3 void box whose x faces are a translational periodic pair. With
@@ -23,19 +24,16 @@ fn periodic_box(yz_periodic: bool) -> Geometry {
         }
     };
     let surfaces = vec![
-        SurfaceKind::XPlane(XPlane { x0: -1.0, bc: BoundaryType::PeriodicWith(1) }),
-        SurfaceKind::XPlane(XPlane { x0: 1.0, bc: BoundaryType::PeriodicWith(0) }),
-        SurfaceKind::YPlane(YPlane { y0: -1.0, bc: yz(3) }),
-        SurfaceKind::YPlane(YPlane { y0: 1.0, bc: yz(2) }),
-        SurfaceKind::ZPlane(ZPlane { z0: -1.0, bc: yz(5) }),
-        SurfaceKind::ZPlane(ZPlane { z0: 1.0, bc: yz(4) }),
+        SurfaceKind::x_plane(-1.0, BoundaryType::PeriodicWith(1)),
+        SurfaceKind::x_plane(1.0, BoundaryType::PeriodicWith(0)),
+        SurfaceKind::y_plane(-1.0, yz(3)),
+        SurfaceKind::y_plane(1.0, yz(2)),
+        SurfaceKind::z_plane(-1.0, yz(5)),
+        SurfaceKind::z_plane(1.0, yz(4)),
     ];
     // RPN: an `Intersection` after every token past the first (without them
     // `Cell::contains` tests only the last token; fixed 2026-11-14).
-    let mut region = vec![RegionToken::HalfSpace {
-        surface_idx: 0,
-        sense: HalfSpaceSense::Outside,
-    }];
+    let mut region = outside(0).tokens();
     for k in 0..3 {
         if k > 0 {
             region.push(RegionToken::HalfSpace {
@@ -50,13 +48,7 @@ fn periodic_box(yz_periodic: bool) -> Geometry {
         });
         region.push(RegionToken::Intersection);
     }
-    Geometry {
-        surfaces,
-        cells: vec![Cell::material(1, region, 0, 293.6)],
-        universes: vec![Universe { id: 0, cell_indices: vec![0] }],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, vec![Cell::material(1, region, 0, 293.6)], vec![Universe::new(0, vec![0])], vec![], 0)
 }
 
 /// The pair's translation is upstream's `u * (d2 - d1)`: exactly -2 x from
@@ -141,25 +133,19 @@ fn free_streaming_is_a_straight_line_in_the_unfolded_lattice() {
 #[test]
 fn non_translational_pairs_are_refused() {
     let mut g = periodic_box(false);
-    g.surfaces[1] = SurfaceKind::XPlane(XPlane { x0: 1.0, bc: BoundaryType::Reflective });
+    g.surfaces[1] = SurfaceKind::x_plane(1.0, BoundaryType::Reflective);
     assert!(g.validate_boundary_conditions().unwrap_err().contains("not PeriodicWith"));
 
     let mut g = periodic_box(false);
-    g.surfaces[1] = SurfaceKind::YPlane(YPlane { y0: 1.0, bc: BoundaryType::PeriodicWith(0) });
+    g.surfaces[1] = SurfaceKind::y_plane(1.0, BoundaryType::PeriodicWith(0));
     assert!(g.validate_boundary_conditions().unwrap_err().contains("does not intersect the origin"));
 
     let mut g = periodic_box(false);
-    g.surfaces[1] = SurfaceKind::Sphere(Sphere {
-        x0: 0.0,
-        y0: 0.0,
-        z0: 0.0,
-        r: 1.0,
-        bc: BoundaryType::PeriodicWith(0),
-    });
+    g.surfaces[1] = SurfaceKind::sphere(0.0, 0.0, 0.0, 1.0, BoundaryType::PeriodicWith(0));
     assert!(g.validate_boundary_conditions().unwrap_err().contains("Only planes"));
 
     let mut g = periodic_box(false);
-    g.surfaces[0] = SurfaceKind::XPlane(XPlane { x0: -1.0, bc: BoundaryType::Periodic });
-    g.surfaces[1] = SurfaceKind::XPlane(XPlane { x0: 1.0, bc: BoundaryType::Reflective });
+    g.surfaces[0] = SurfaceKind::x_plane(-1.0, BoundaryType::Periodic);
+    g.surfaces[1] = SurfaceKind::x_plane(1.0, BoundaryType::Reflective);
     assert!(g.validate_boundary_conditions().unwrap_err().contains("no partner"));
 }

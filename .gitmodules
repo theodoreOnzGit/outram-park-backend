@@ -26,3 +26,7 @@
 	path = upstream/openmc-validation
 	url = https://github.com/openmc-dev/validation.git
 	shallow = true
+[submodule "upstream/openmc-notebooks"]
+	path = upstream/openmc-notebooks
+	url = https://github.com/openmc-dev/openmc-notebooks.git
+	shallow = true

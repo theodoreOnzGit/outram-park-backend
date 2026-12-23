@@ -174,19 +174,11 @@ fn build() -> Option<Vec<Nuclide>> {
 }
 
 fn material() -> Material {
-    Material {
-        id: 1,
-        name: "Godiva HEU".into(),
-        temperature_kelvin: TEMP_K,
-        components: NUCLIDES
+    Material::new(1, "Godiva HEU", NUCLIDES
             .iter()
             .enumerate()
-            .map(|(i, &(_, _, rho))| NuclideComponent {
-                nuclide_idx: i,
-                atom_density: rho,
-            })
-            .collect(),
-    }
+            .map(|(i, &(_, _, rho))| NuclideComponent::new(i, rho))
+            .collect(), TEMP_K)
 }
 
 /// Flux- and cross-section-weighted **elastic** `⟨μ_cm⟩` over the material.

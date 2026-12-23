@@ -6,7 +6,7 @@
 //!
 //! Two defects, both dormant in analog runs (every recorded ICSBEP campaign):
 //!
-//! 1. `run_keff_csg_par` called an analog-only wrapper, so under
+//! 1. `outrammc::Model::run` called an analog-only wrapper, so under
 //!    `CpuMultiThread` the run's survival biasing and weight windows were
 //!    silently dropped, and `keff_trigger` was checked on the sequential path
 //!    only.
@@ -36,17 +36,18 @@
 //!
 //! Recorded in the printout; see the #461 comment of 2026-09-30.
 
+use outram_mc_libs::geometry::cell::{inside};
 use petir::mathf::RealMath;
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::Cell;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::compute::ThreadCount;
 use outram_mc_libs::physics::keff::{ComputeType, KeffResult, KeffSettings};
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::physics::variance_reduction::VarianceReduction;
 use outram_mc_libs::physics::weight_windows::WeightWindows;
 use outram_mc_libs::tally::mesh::RegularMesh;
@@ -55,45 +56,16 @@ use outram_mc_libs::tally::trigger::{Trigger, TriggerMetric};
 const R: f64 = 8.7407;
 
 fn model() -> (Geometry, Vec<Material>, Vec<Nuclide>) {
-    let geom = Geometry {
-        surfaces: vec![SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r: R,
-            bc: BoundaryType::Vacuum,
-        })],
-        cells: vec![Cell::material(
+    let geom = Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, R, BoundaryType::Vacuum)], vec![Cell::material(
             1,
-            vec![RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Inside,
-            }],
+            inside(0).tokens(),
             0,
             293.6,
-        )],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0],
-        }],
-        lattices: vec![],
-        root_universe: 0,
-    };
-    let mats = vec![Material {
-        id: 1,
-        name: "HEU".into(),
-        components: vec![
-            NuclideComponent {
-                nuclide_idx: 0,
-                atom_density: 4.4994e-2,
-            },
-            NuclideComponent {
-                nuclide_idx: 1,
-                atom_density: 2.4984e-3,
-            },
-        ],
-        temperature_kelvin: 293.6,
-    }];
+        )], vec![Universe::new(0, vec![0])], vec![], 0);
+    let mats = vec![Material::new(1, "HEU", vec![
+            NuclideComponent::new(0, 4.4994e-2),
+            NuclideComponent::new(1, 2.4984e-3),
+        ], 293.6)];
     let nucs = vec![
         Nuclide::from_core("U235").expect("U235 in CORE"),
         Nuclide::from_core("U238").expect("U238 in CORE"),
@@ -107,19 +79,11 @@ fn run(settings: &KeffSettings) -> KeffResult {
         lower: Position::new(-R, -R, -R),
         upper: Position::new(R, R, R),
     };
-    run_keff_csg(&geom, &mats, &nucs, src, settings, None)
+    match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, settings).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }
 }
 
 fn base(compute: ComputeType) -> KeffSettings {
-    KeffSettings {
-        n_particles: 2000,
-        n_inactive: 10,
-        n_active: 30,
-        temperature_k: 293.6,
-        seed: 20260930,
-        compute,
-        ..KeffSettings::default()
-    }
+    KeffSettings { temperature_k: 293.6, compute, ..KeffSettings::new(2000, 10, 30).seed(20260930) }
 }
 
 fn par() -> ComputeType {

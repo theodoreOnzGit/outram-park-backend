@@ -40,16 +40,17 @@
 //! Printed per filter at run time and recorded in
 //! `verification_and_validation/tally_filters_vs_openmc/README.md`.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::distribcell::DistribcellOffsets;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::lattice::{Lattice, RectLattice};
 use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind, XPlane, YPlane, ZPlane};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
-use outram_mc_libs::physics::fixed_source::{run_fixed_source_traced, FixedSource, FixedSourceSettings};
+use outram_mc_libs::physics::fixed_source::{FixedSource, FixedSourceSettings};
 use outram_mc_libs::physics::transport_csg::trace_csg_history;
 use outram_mc_libs::physics::tracking_trace::TraceEvent;
 use outram_mc_libs::source::angle::{AngleKind, MonodirectionalAngle};
@@ -57,11 +58,10 @@ use outram_mc_libs::source::energy::{EnergyKind, Monoenergetic};
 use outram_mc_libs::source::source::IndependentSource;
 use outram_mc_libs::source::spatial::{PointSource, SpatialKind};
 use outram_mc_libs::tally::filter::FilterKind;
-use outram_mc_libs::tally::filter::SurfaceFilter;
 use outram_mc_libs::tally::filter_extra::*;
 use outram_mc_libs::tally::history_events::{history_events, score_history};
 use outram_mc_libs::tally::mesh::{MeshKind, RegularMesh};
-use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
+use outram_mc_libs::tally::tally::{ScoreType, Tally};
 use std::path::PathBuf;
 use std::sync::{Arc, OnceLock};
 
@@ -119,50 +119,26 @@ fn model() -> Option<&'static Model> {
         .ok()?;
         let bc = BoundaryType::Vacuum;
         let surfaces = vec![
-            SurfaceKind::Sphere(Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 2.0, bc: BoundaryType::Transmissive }),
-            SurfaceKind::XPlane(XPlane { x0: -9.0, bc }),
-            SurfaceKind::XPlane(XPlane { x0: 9.0, bc }),
-            SurfaceKind::YPlane(YPlane { y0: -3.0, bc }),
-            SurfaceKind::YPlane(YPlane { y0: 3.0, bc }),
-            SurfaceKind::ZPlane(ZPlane { z0: -3.0, bc }),
-            SurfaceKind::ZPlane(ZPlane { z0: 3.0, bc }),
+            SurfaceKind::sphere(0.0, 0.0, 0.0, 2.0, BoundaryType::Transmissive),
+            SurfaceKind::x_plane(-9.0, bc),
+            SurfaceKind::x_plane(9.0, bc),
+            SurfaceKind::y_plane(-3.0, bc),
+            SurfaceKind::y_plane(3.0, bc),
+            SurfaceKind::z_plane(-3.0, bc),
+            SurfaceKind::z_plane(3.0, bc),
         ];
-        use HalfSpaceSense::{Inside, Outside};
-        let hs = |i: usize, s| RegionToken::HalfSpace { surface_idx: i, sense: s };
-        let root = vec![
-            hs(1, Outside), hs(2, Inside), RegionToken::Intersection,
-            hs(3, Outside), RegionToken::Intersection,
-            hs(4, Inside), RegionToken::Intersection,
-            hs(5, Outside), RegionToken::Intersection,
-            hs(6, Inside), RegionToken::Intersection,
-        ];
-        let geom = Geometry {
-            surfaces,
-            cells: vec![
+        
+        let _hs = |i: usize, s| RegionToken::HalfSpace { surface_idx: i, sense: s };
+        let root = (outside(1) & inside(2) & outside(3) & inside(4) & outside(5) & inside(6)).tokens();
+        let geom = Geometry::new(surfaces, vec![
                 Cell::fill(100, root, CellFill::Lattice(0), Position::ZERO),
-                Cell::material(1, vec![hs(0, Inside)], 0, None::<f64>),
-                Cell::material(2, vec![hs(0, Outside)], 1, None::<f64>),
-            ],
-            universes: vec![
-                Universe { id: 0, cell_indices: vec![0] },
-                Universe { id: 1, cell_indices: vec![1, 2] },
-            ],
-            lattices: vec![Lattice::Rect(RectLattice {
-                id: 5,
-                n: [3, 1, 1],
-                lower_left: Position::new(-9.0, -3.0, -3.0),
-                pitch: [6.0, 6.0, 6.0],
-                universes: vec![1; 3],
-                outer: None,
-            })],
-            root_universe: 0,
-        };
-        let mat = |id: i32, rho: f64| Material {
-            id,
-            name: format!("dilute O16 {id}"),
-            components: vec![NuclideComponent { nuclide_idx: 0, atom_density: rho }],
-            temperature_kelvin: TEMP_K,
-        };
+                Cell::material(1, inside(0).tokens(), 0, None::<f64>),
+                Cell::material(2, outside(0).tokens(), 1, None::<f64>),
+            ], vec![
+                Universe::new(0, vec![0]),
+                Universe::new(1, vec![1, 2]),
+            ], vec![Lattice::Rect(RectLattice::new(5, [3, 1, 1], Position::new(-9.0, -3.0, -3.0), [6.0, 6.0, 6.0], vec![1; 3]))], 0);
+        let mat = |id: i32, rho: f64| Material::new(id, format!("dilute O16 {id}"), vec![NuclideComponent::new(0, rho)], TEMP_K);
         Some(Model { geom, materials: vec![mat(1, 1.0e-10), mat(2, 2.0e-10)], nuclides: vec![o16] })
     })
     .as_ref()
@@ -177,8 +153,8 @@ fn mesh() -> RegularMesh {
 }
 
 fn tally(filters: Vec<FilterKind>, score: ScoreType) -> Tally {
-    let n: usize = filters.iter().map(|f| f.n_bins()).product();
-    Tally { id: 1, name: "t".into(), filters, scores: vec![score], bins: vec![TallyBin::default(); n], derivative: None }
+    let _n: usize = filters.iter().map(|f| f.n_bins()).product();
+    Tally::new(1, "t", filters, vec![score])
 }
 
 /// Run one site through the REAL fixed-source runner; the tally's per-bin sums.
@@ -192,17 +168,7 @@ fn via_runner(m: &Model, proto: &Tally, site: &[f64; 7], tables: &[DistribcellOf
         }),
         strength: 1.0,
     }));
-    run_fixed_source_traced(
-        &m.geom,
-        &m.materials,
-        &m.nuclides,
-        &src,
-        &FixedSourceSettings { n_particles: 1, n_batches: 1, seed: 1 + i as u64, ..Default::default() },
-        Some(&mut t),
-        None,
-        None,
-        tables.first(),
-    );
+    outram_mc_libs::outrammc::Model::from_geometry(&m.geom, &m.materials).run_fixed_source_traced(&m.nuclides, &src, &FixedSourceSettings { n_particles: 1, n_batches: 1, seed: 1 + i as u64, ..Default::default() }, Some(&mut t), None, None, tables.first());
     t.bins.iter().map(|b| b.sum).collect()
 }
 
@@ -396,7 +362,7 @@ fn cell_born_vs_openmc() {
 }
 
 fn surfaces_all() -> FilterKind {
-    FilterKind::Surface(SurfaceFilter { surface_indices: vec![0, 1, 2, 3, 4, 5, 6] })
+    FilterKind::surface(vec![0, 1, 2, 3, 4, 5, 6])
 }
 
 #[test]
@@ -574,11 +540,11 @@ fn real_mesh_surface_combined_with_energy_and_cell_sums_to_plain() {
     let ms = || FilterKind::MeshSurface(MeshSurfaceFilter::new(MeshKind::Regular(mesh())).unwrap());
     let plain = tally(vec![ms()], ScoreType::Current);
     let by_e = tally(
-        vec![FilterKind::Energy(outram_mc_libs::tally::filter::EnergyFilter { bins: vec![1.0e-5, 1.0e5, 2.0e7] }), ms()],
+        vec![FilterKind::energy(vec![1.0e-5, 1.0e5, 2.0e7]), ms()],
         ScoreType::Current,
     );
     let by_cell = tally(
-        vec![ms(), FilterKind::Cell(outram_mc_libs::tally::filter::CellFilter { cell_indices: vec![1, 2] })],
+        vec![ms(), FilterKind::cell(vec![1, 2])],
         ScoreType::Current,
     );
     let n_ms = plain.bins.len();
@@ -689,25 +655,14 @@ fn load_stat(name: &str) -> Vec<(f64, f64)> {
 
 fn model_b() -> Option<(Geometry, Vec<Material>)> {
     model()?;
-    let surfaces = vec![SurfaceKind::Sphere(Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 10.0, bc: BoundaryType::Vacuum })];
-    let geom = Geometry {
-        surfaces,
-        cells: vec![Cell::material(
+    let surfaces = vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 10.0, BoundaryType::Vacuum)];
+    let geom = Geometry::new(surfaces, vec![Cell::material(
             1,
-            vec![RegionToken::HalfSpace { surface_idx: 0, sense: HalfSpaceSense::Inside }],
+            inside(0).tokens(),
             0,
             None::<f64>,
-        )],
-        universes: vec![Universe { id: 0, cell_indices: vec![0] }],
-        lattices: vec![],
-        root_universe: 0,
-    };
-    let material = Material {
-        id: 1,
-        name: "O16 gas".into(),
-        components: vec![NuclideComponent { nuclide_idx: 0, atom_density: 0.03 }],
-        temperature_kelvin: TEMP_K,
-    };
+        )], vec![Universe::new(0, vec![0])], vec![], 0);
+    let material = Material::new(1, "O16 gas", vec![NuclideComponent::new(0, 0.03)], TEMP_K);
     Some((geom, vec![material]))
 }
 
@@ -881,17 +836,7 @@ fn real_stats(
         angle: AngleKind::Isotropic(IsotropicAngle),
         strength: 1.0,
     }));
-    run_fixed_source_traced(
-        geom,
-        materials,
-        nuclides,
-        &src,
-        &FixedSourceSettings { n_particles: 20 * per, n_batches: 20, seed, variance_reduction: vr, ..Default::default() },
-        Some(&mut t),
-        None,
-        None,
-        None,
-    );
+    outram_mc_libs::outrammc::Model::from_geometry(geom, materials).run_fixed_source_traced(nuclides, &src, &FixedSourceSettings { n_particles: 20 * per, n_batches: 20, seed, variance_reduction: vr, ..Default::default() }, Some(&mut t), None, None, None);
     t.bins
         .iter()
         .map(|b| {
@@ -995,12 +940,7 @@ fn model_c() -> Option<(Geometry, Vec<Material>, Vec<Nuclide>)> {
         1.0e-3,
     )
     .ok()?;
-    let material = Material {
-        id: 1,
-        name: "Li6 gas".into(),
-        components: vec![NuclideComponent { nuclide_idx: 0, atom_density: 0.05 }],
-        temperature_kelvin: TEMP_K,
-    };
+    let material = Material::new(1, "Li6 gas", vec![NuclideComponent::new(0, 0.05)], TEMP_K);
     Some((geom, vec![material], vec![li6]))
 }
 

@@ -75,14 +75,7 @@ fn rect(inst: usize) -> RectLattice {
         let t = toks(line);
         if t.first() == Some(&"LR") && t[1].parse::<usize>().unwrap() == inst {
             let n = [int(t[3]) as usize, int(t[4]) as usize, int(t[5]) as usize];
-            return RectLattice {
-                id: inst as i32,
-                n,
-                lower_left: Position::new(hex(t[6]), hex(t[7]), hex(t[8])),
-                pitch: [hex(t[9]), hex(t[10]), hex(t[11])],
-                universes: vec![0; n[0] * n[1] * n[2]],
-                outer: None,
-            };
+            return RectLattice::new(inst as i32, n, Position::new(hex(t[6]), hex(t[7]), hex(t[8])), [hex(t[9]), hex(t[10]), hex(t[11])], vec![0; n[0] * n[1] * n[2]]);
         }
     }
     panic!("no rect lattice {inst}");
@@ -95,16 +88,7 @@ fn hexl(inst: usize) -> HexLattice {
             let nr = int(t[3]) as usize;
             let na = int(t[4]) as usize;
             let w = 2 * nr - 1;
-            return HexLattice {
-                id: inst as i32,
-                orientation: if t[2] == "0" { HexOrientation::Y } else { HexOrientation::X },
-                n_rings: nr,
-                n_axial: na,
-                center: Position::new(hex(t[5]), hex(t[6]), hex(t[7])),
-                pitch: [hex(t[8]), hex(t[9])],
-                universes: vec![0; w * w * na],
-                outer: None,
-            };
+            return HexLattice::new(inst as i32, if t[2] == "0" { HexOrientation::Y } else { HexOrientation::X }, Position::new(hex(t[5]), hex(t[6]), hex(t[7])), [hex(t[8]), hex(t[9])], nr, na, vec![0; w * w * na]);
         }
     }
     panic!("no hex lattice {inst}");

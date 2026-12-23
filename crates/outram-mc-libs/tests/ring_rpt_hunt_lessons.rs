@@ -1280,26 +1280,13 @@ fn a_transparent_lump_gives_the_homogeneous_answer_only_under_a_white_boundary()
 
     let comp = |v: &[(usize, f64)]| -> Vec<NuclideComponent> {
         v.iter()
-            .map(|&(nuclide_idx, atom_density)| NuclideComponent {
-                nuclide_idx,
-                atom_density,
-            })
+            .map(|&(nuclide_idx, atom_density)| NuclideComponent::new(nuclide_idx, atom_density))
             .collect()
     };
     // Volume-weighted back to exactly the homogeneous composition.
     let materials = vec![
-        Material {
-            id: 1,
-            name: "U-238 lump".into(),
-            temperature_kelvin: temp,
-            components: comp(&[(1, n_u8_avg / VFRAC)]),
-        },
-        Material {
-            id: 2,
-            name: "graphite".into(),
-            temperature_kelvin: temp,
-            components: comp(&[(0, n_c_avg / (1.0 - VFRAC))]),
-        },
+        Material::new(1, "U-238 lump", comp(&[(1, n_u8_avg / VFRAC)]), temp),
+        Material::new(2, "graphite", comp(&[(0, n_c_avg / (1.0 - VFRAC))]), temp),
     ];
     let r_fuel = R_CELL * VFRAC.r_cbrt();
 

@@ -133,20 +133,21 @@ fn main() {
 
 #[cfg(not(target_os = "android"))]
 mod desktop {
+    use outram_mc_libs::geometry::cell::{inside};
     use petir::mathf::RealMath;
     use njoy_outram_park_fork::reference_data::reference_endf;
-    use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
+    use outram_mc_libs::geometry::cell::Cell;
     use outram_mc_libs::geometry::geometry::Geometry;
     use outram_mc_libs::geometry::position::Position;
-    use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+    use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
     use outram_mc_libs::geometry::universe::Universe;
     use outram_mc_libs::material::material::Material;
     use outram_mc_libs::vv::godiva;
     use outram_mc_libs::material::nuclide::Nuclide;
     use outram_mc_libs::physics::keff::KeffSettings;
-    use outram_mc_libs::physics::transport_csg::{run_keff_csg, SourceBox};
-    use outram_mc_libs::tally::filter::{EnergyFilter, FilterKind};
-    use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
+    use outram_mc_libs::physics::transport_csg::{SourceBox};
+    use outram_mc_libs::tally::filter::FilterKind;
+    use outram_mc_libs::tally::tally::{ScoreType, Tally};
     use std::time::Instant;
 
     const TEMP_K: f64 = godiva::TEMPERATURE_K;
@@ -174,30 +175,12 @@ mod desktop {
     }
 
     fn godiva_geometry() -> Geometry {
-        Geometry {
-            surfaces: vec![SurfaceKind::Sphere(Sphere {
-                x0: 0.0,
-                y0: 0.0,
-                z0: 0.0,
-                r: RADIUS_CM,
-                bc: BoundaryType::Vacuum,
-            })],
-            cells: vec![Cell::material(
+        Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, RADIUS_CM, BoundaryType::Vacuum)], vec![Cell::material(
                 1,
-                vec![RegionToken::HalfSpace {
-                    surface_idx: 0,
-                    sense: HalfSpaceSense::Inside,
-                }],
+                inside(0).tokens(),
                 0,
                 TEMP_K,
-            )],
-            universes: vec![Universe {
-                id: 0,
-                cell_indices: vec![0],
-            }],
-            lattices: vec![],
-            root_universe: 0,
-        }
+            )], vec![Universe::new(0, vec![0])], vec![], 0)
     }
 
     /// The three integral hardness measures of one tallied spectrum.
@@ -249,35 +232,13 @@ mod desktop {
     ) -> (Vec<f64>, Vec<f64>, Vec<f64>) {
         let (mut me, mut mln, mut fb) = (Vec::new(), Vec::new(), Vec::new());
         for &seed in seeds {
-            let mut tally = Tally {
-                id: 1,
-                name: "godiva flux spectrum".into(),
-                filters: vec![FilterKind::Energy(EnergyFilter {
-                    bins: edges.to_vec(),
-                })],
-                scores: vec![ScoreType::Flux],
-                bins: vec![TallyBin::default(); N_BINS], derivative: None,
-            };
-            let settings = KeffSettings {
-                n_particles: HISTORIES,
-                n_inactive: INACTIVE,
-                n_active: ACTIVE,
-                temperature_k: TEMP_K,
-                seed,
-                ..KeffSettings::default()
-            };
+            let mut tally = Tally::new(1, "godiva flux spectrum", vec![FilterKind::energy(edges.to_vec())], vec![ScoreType::Flux]);
+            let settings = KeffSettings { temperature_k: TEMP_K, ..KeffSettings::new(HISTORIES, INACTIVE, ACTIVE).seed(seed) };
             let src = SourceBox {
                 lower: Position::new(-RADIUS_CM, -RADIUS_CM, -RADIUS_CM),
                 upper: Position::new(RADIUS_CM, RADIUS_CM, RADIUS_CM),
             };
-            let _ = run_keff_csg(
-                &godiva_geometry(),
-                materials,
-                nuclides,
-                src,
-                &settings,
-                Some(&mut tally),
-            );
+            let _ = match outram_mc_libs::outrammc::Model::from_parts(&godiva_geometry(), materials, src, &settings).run_tallied(nuclides, Some(&mut tally)) { Ok(r) => r, Err(e) => panic!("{e}") };
             let flux: Vec<f64> = tally.bins.iter().map(|b| b.sum).collect();
             let h = hardness(edges, &flux);
             me.push(h.mean_e);

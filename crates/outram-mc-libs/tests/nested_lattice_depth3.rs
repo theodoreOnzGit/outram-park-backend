@@ -64,11 +64,12 @@
 //! outside the sphere, so probe points near the tile corners land in coolant at
 //! depth 2 and the descent looks broken when it is not.
 
-use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken, SurfaceToken};
+use outram_mc_libs::geometry::cell::{inside, outside};
+use outram_mc_libs::geometry::cell::{Cell, CellFill, SurfaceToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::lattice::{Lattice, RectLattice};
 use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind, XPlane, YPlane, ZPlane};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 
 const BOX_HALF: f64 = 2.0; // root box half-width
@@ -91,92 +92,35 @@ const MAT_COOLANT: usize = 2;
 fn depth3_geometry() -> Geometry {
     let surfaces = vec![
         // 0: TRISO kernel, in the innermost universe's local frame
-        SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r: KERNEL_R,
-            bc: BoundaryType::Transmissive,
-        }),
+        SurfaceKind::sphere(0.0, 0.0, 0.0, KERNEL_R, BoundaryType::Transmissive),
         // 1: pebble surface, in the mid universe's local frame
-        SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r: PEBBLE_R,
-            bc: BoundaryType::Transmissive,
-        }),
+        SurfaceKind::sphere(0.0, 0.0, 0.0, PEBBLE_R, BoundaryType::Transmissive),
         // 2..7: the reflective root box
-        SurfaceKind::XPlane(XPlane {
-            x0: -BOX_HALF,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::XPlane(XPlane {
-            x0: BOX_HALF,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: -BOX_HALF,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: BOX_HALF,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::ZPlane(ZPlane {
-            z0: -BOX_HALF,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::ZPlane(ZPlane {
-            z0: BOX_HALF,
-            bc: BoundaryType::Reflective,
-        }),
+        SurfaceKind::x_plane(-BOX_HALF, BoundaryType::Reflective),
+        SurfaceKind::x_plane(BOX_HALF, BoundaryType::Reflective),
+        SurfaceKind::y_plane(-BOX_HALF, BoundaryType::Reflective),
+        SurfaceKind::y_plane(BOX_HALF, BoundaryType::Reflective),
+        SurfaceKind::z_plane(-BOX_HALF, BoundaryType::Reflective),
+        SurfaceKind::z_plane(BOX_HALF, BoundaryType::Reflective),
     ];
 
-    let inside = |i: usize| RegionToken::HalfSpace {
-        surface_idx: i,
-        sense: HalfSpaceSense::Inside,
-    };
-    let outside = |i: usize| RegionToken::HalfSpace {
-        surface_idx: i,
-        sense: HalfSpaceSense::Outside,
-    };
 
     // Root box: outside the low planes, inside the high ones.
-    let box_region = vec![
-        outside(2),
-        inside(3),
-        RegionToken::Intersection,
-        outside(4),
-        RegionToken::Intersection,
-        inside(5),
-        RegionToken::Intersection,
-        outside(6),
-        RegionToken::Intersection,
-        inside(7),
-        RegionToken::Intersection,
-    ];
+    let box_region = (outside(2) & inside(3) & outside(4) & inside(5) & outside(6) & inside(7)).tokens();
 
     // LEVEL 0 — root cell filled by the outer lattice.
     let root = Cell::fill(1, box_region, CellFill::Lattice(0), Position::ZERO);
 
     // LEVEL 1 — the "pebble": inside the sphere is ANOTHER LATTICE. This is the
     // cell that makes the test depth 3 rather than depth 2.
-    let pebble_interior = Cell::fill(2, vec![inside(1)], CellFill::Lattice(1), Position::ZERO);
-    let coolant = Cell::material(3, vec![outside(1)], MAT_COOLANT, 293.6);
+    let pebble_interior = Cell::fill(2, inside(1).tokens(), CellFill::Lattice(1), Position::ZERO);
+    let coolant = Cell::material(3, outside(1).tokens(), MAT_COOLANT, 293.6);
 
     // LEVEL 2 — the "TRISO" leaf.
-    let kernel = Cell::material(4, vec![inside(0)], MAT_KERNEL, 293.6);
-    let matrix = Cell::material(5, vec![outside(0)], MAT_MATRIX, 293.6);
+    let kernel = Cell::material(4, inside(0).tokens(), MAT_KERNEL, 293.6);
+    let matrix = Cell::material(5, outside(0).tokens(), MAT_MATRIX, 293.6);
 
-    let outer_lattice = RectLattice {
-        id: 0,
-        n: [2, 2, 2],
-        lower_left: Position::new(-BOX_HALF, -BOX_HALF, -BOX_HALF),
-        pitch: [OUTER_PITCH, OUTER_PITCH, OUTER_PITCH],
-        universes: vec![1; 8],
-        outer: Some(1),
-    };
+    let outer_lattice = RectLattice::new(0, [2, 2, 2], Position::new(-BOX_HALF, -BOX_HALF, -BOX_HALF), [OUTER_PITCH, OUTER_PITCH, OUTER_PITCH], vec![1; 8]).outer(1);
     let inner_lattice = RectLattice {
         id: 1,
         n: [2, 2, 2],
@@ -188,26 +132,11 @@ fn depth3_geometry() -> Geometry {
         outer: Some(2),
     };
 
-    Geometry {
-        surfaces,
-        cells: vec![root, pebble_interior, coolant, kernel, matrix],
-        universes: vec![
-            Universe {
-                id: 0,
-                cell_indices: vec![0],
-            },
-            Universe {
-                id: 1,
-                cell_indices: vec![1, 2],
-            },
-            Universe {
-                id: 2,
-                cell_indices: vec![3, 4],
-            },
-        ],
-        lattices: vec![Lattice::Rect(outer_lattice), Lattice::Rect(inner_lattice)],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, vec![root, pebble_interior, coolant, kernel, matrix], vec![
+            Universe::new(0, vec![0]),
+            Universe::new(1, vec![1, 2]),
+            Universe::new(2, vec![3, 4]),
+        ], vec![Lattice::Rect(outer_lattice), Lattice::Rect(inner_lattice)], 0)
 }
 
 /// **The headline check: `locate` must descend THREE levels.**

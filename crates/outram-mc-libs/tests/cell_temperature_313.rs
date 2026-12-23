@@ -19,7 +19,7 @@
 
 use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::cell_temperature::{
     bind_cell_temperatures, cell_temperature_mismatches,
@@ -28,7 +28,7 @@ use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 
 fn sphere(r: f64) -> SurfaceKind {
-    SurfaceKind::Sphere(Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r, bc: BoundaryType::Vacuum })
+    SurfaceKind::sphere(0.0, 0.0, 0.0, r, BoundaryType::Vacuum)
 }
 
 fn inside(s: usize) -> Vec<RegionToken> {
@@ -36,27 +36,16 @@ fn inside(s: usize) -> Vec<RegionToken> {
 }
 
 fn material(t: f64) -> Material {
-    Material {
-        id: 1,
-        name: "m".into(),
-        components: vec![NuclideComponent { nuclide_idx: 0, atom_density: 0.02 }],
-        temperature_kelvin: t,
-    }
+    Material::new(1, "m", vec![NuclideComponent::new(0, 0.02)], t)
 }
 
 /// Two nested-by-hand cells (regions need not partition for this test: only
 /// the fill and temperature fields are read).
 fn geometry(t_a: f64, t_b: f64) -> Geometry {
-    Geometry {
-        surfaces: vec![sphere(1.0), sphere(2.0)],
-        cells: vec![
+    Geometry::new(vec![sphere(1.0), sphere(2.0)], vec![
             Cell::material(1, inside(0), 0, t_a),
             Cell::material(2, inside(1), 0, t_b),
-        ],
-        universes: vec![Universe { id: 0, cell_indices: vec![0, 1] }],
-        lattices: vec![],
-        root_universe: 0,
-    }
+        ], vec![Universe::new(0, vec![0, 1])], vec![], 0)
 }
 
 #[test]

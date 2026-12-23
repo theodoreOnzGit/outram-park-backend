@@ -52,7 +52,7 @@ use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::lattice::{Lattice, RectLattice};
 use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind, XPlane, YPlane, ZPlane};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 
 const HALF: f64 = 2.0; // root box half-width; 2x2x2 lattice of pitch 2.0
@@ -72,43 +72,16 @@ const MAT_COOLANT: usize = 2;
 fn clipped_lattice_geometry() -> Geometry {
     let surfaces = vec![
         // 0: the ball, in tile-local coordinates
-        SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r: BALL_R,
-            bc: BoundaryType::Transmissive,
-        }),
+        SurfaceKind::sphere(0.0, 0.0, 0.0, BALL_R, BoundaryType::Transmissive),
         // 1: the "conus" cut plane, in GLOBAL coordinates
-        SurfaceKind::XPlane(XPlane {
-            x0: CUT,
-            bc: BoundaryType::Transmissive,
-        }),
+        SurfaceKind::x_plane(CUT, BoundaryType::Transmissive),
         // 2..7: the reflective root box
-        SurfaceKind::XPlane(XPlane {
-            x0: -HALF,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::XPlane(XPlane {
-            x0: HALF,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: -HALF,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: HALF,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::ZPlane(ZPlane {
-            z0: -HALF,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::ZPlane(ZPlane {
-            z0: HALF,
-            bc: BoundaryType::Reflective,
-        }),
+        SurfaceKind::x_plane(-HALF, BoundaryType::Reflective),
+        SurfaceKind::x_plane(HALF, BoundaryType::Reflective),
+        SurfaceKind::y_plane(-HALF, BoundaryType::Reflective),
+        SurfaceKind::y_plane(HALF, BoundaryType::Reflective),
+        SurfaceKind::z_plane(-HALF, BoundaryType::Reflective),
+        SurfaceKind::z_plane(HALF, BoundaryType::Reflective),
     ];
     let ins = |i: usize| RegionToken::HalfSpace {
         surface_idx: i,
@@ -163,18 +136,9 @@ fn clipped_lattice_geometry() -> Geometry {
         surfaces,
         cells: vec![root, ball, around, clipped, clipped_rest],
         universes: vec![
-            Universe {
-                id: 0,
-                cell_indices: vec![0],
-            },
-            Universe {
-                id: 1,
-                cell_indices: vec![1, 2],
-            },
-            Universe {
-                id: 2,
-                cell_indices: vec![3, 4],
-            },
+            Universe::new(0, vec![0]),
+            Universe::new(1, vec![1, 2]),
+            Universe::new(2, vec![3, 4]),
         ],
         lattices: vec![Lattice::Rect(RectLattice {
             id: 0,
@@ -364,12 +328,7 @@ fn the_translator_handles_each_surface_kind_honestly() {
 }
 
 fn geom_xplane(x0: f64) -> outram_mc_libs::geometry::surface::SurfaceKind {
-    outram_mc_libs::geometry::surface::SurfaceKind::XPlane(
-        outram_mc_libs::geometry::surface::XPlane {
-            x0,
-            bc: BoundaryType::Transmissive,
-        },
-    )
+    outram_mc_libs::geometry::surface::SurfaceKind::x_plane(x0, BoundaryType::Transmissive)
 }
 fn geom_sphere(
     x0: f64,
@@ -377,13 +336,5 @@ fn geom_sphere(
     z0: f64,
     r: f64,
 ) -> outram_mc_libs::geometry::surface::SurfaceKind {
-    outram_mc_libs::geometry::surface::SurfaceKind::Sphere(
-        outram_mc_libs::geometry::surface::Sphere {
-            x0,
-            y0,
-            z0,
-            r,
-            bc: BoundaryType::Transmissive,
-        },
-    )
+    outram_mc_libs::geometry::surface::SurfaceKind::sphere(x0, y0, z0, r, BoundaryType::Transmissive)
 }

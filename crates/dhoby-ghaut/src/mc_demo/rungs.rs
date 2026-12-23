@@ -161,7 +161,7 @@ pub trait LoadedRung {
         Err("this rung has no demo of its own".into())
     }
     /// **As a member of a Run k_eff worker pool** (gh:#905, #907): sample a
-    /// run's initial source as `run_keff_csg_par` does, returning the sites,
+    /// run's initial source as `outrammc::Model::run` does, returning the sites,
     /// the source stream's state after them and the entropy mesh. `None`:
     /// this rung's Run k_eff does not run on a pool.
     fn pool_source(&mut self, _cfg: KeffConfig) -> Option<Result<PoolSource, String>> {

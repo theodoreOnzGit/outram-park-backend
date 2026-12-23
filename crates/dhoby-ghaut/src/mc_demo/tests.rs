@@ -48,12 +48,7 @@ fn stripping_covariances_changes_nothing_transport_reads() {
         let full = model::nuclide_from_bytes(&raw, label).unwrap();
         let thin = model::nuclide_from_bytes(&stripped, label).unwrap();
         assert_eq!(full.awr.to_bits(), thin.awr.to_bits(), "{label}: AWR");
-        let one = Material {
-            id: 1,
-            name: label.into(),
-            components: vec![NuclideComponent { nuclide_idx: 0, atom_density: 1.0 }],
-            temperature_kelvin: model::TEMPERATURE_K,
-        };
+        let one = Material::new(1, label, vec![NuclideComponent::new(0, 1.0)], model::TEMPERATURE_K);
         for k in 0..=2000 {
             let e = 1.0e-5 * 10f64.r_powf(12.3 * k as f64 / 2000.0); // 1e-5 eV .. 20 MeV
             let (a, b) = (one.macro_xs(e, std::slice::from_ref(&full)), one.macro_xs(e, std::slice::from_ref(&thin)));

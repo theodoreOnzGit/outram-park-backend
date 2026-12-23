@@ -99,7 +99,7 @@ use outram_mc_libs::tally::filter::{
     SpatialLegendreFilter, ZernikeFilter,
 };
 use outram_mc_libs::tally::mesh::{CylindricalMesh, MeshKind};
-use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
+use outram_mc_libs::tally::tally::{ScoreType, Tally};
 use petir::integration::gauss_legendre_tables::gauss_legendre_table;
 use petir::mathf::RealMath;
 use petir::specfunc::bessel::{bessel_j0, bessel_j1};
@@ -1007,9 +1007,7 @@ impl PowerShape {
         let ns = tally.scores.len();
         let mean = |b: usize| tally.bins.get(b * ns).map_or(0.0, |x| x.mean(n));
         match &tally.filters[0] {
-            FilterKind::Mesh(MeshFilter {
-                mesh: m @ MeshKind::Cylindrical(c),
-            }) => {
+            FilterKind::Mesh(MeshFilter { mesh: m @ MeshKind::Cylindrical(c) }) => {
                 let d = c.dimension();
                 if d[1] != 1 {
                     return Err(PowerShapeError::UnsupportedTally(
@@ -1686,7 +1684,7 @@ impl McPowerTally {
         Ok(power_tally(
             1184,
             "nee_soon power R-Z",
-            FilterKind::Mesh(MeshFilter { mesh }),
+            FilterKind::mesh(mesh),
             (r.len() - 1) * (z.len() - 1),
         ))
     }
@@ -1735,14 +1733,8 @@ impl McPowerTally {
     }
 }
 
-fn power_tally(id: i32, name: &str, filter: FilterKind, n_bins: usize) -> Tally {
-    Tally {
-        id,
-        name: name.into(),
-        filters: vec![filter],
-        scores: vec![ScoreType::KappaFission],
-        bins: vec![TallyBin::default(); n_bins], derivative: None,
-    }
+fn power_tally(id: i32, name: &str, filter: FilterKind, _n_bins: usize) -> Tally {
+    Tally::new(id, name, vec![filter], vec![ScoreType::KappaFission])
 }
 
 #[cfg(test)]

@@ -19,7 +19,7 @@
 //!   shared bank, rank, `gen_per_batch`, `total_gen`, batch and generation;
 //! - the identity `init_particle_seeds == init_seed` per stream.
 //!
-//! Plus an integration run: a bare HEU sphere under `run_keff_csg` on the
+//! Plus an integration run: a bare HEU sphere under `outrammc::Model::run` on the
 //! parallel backend. ~~Three arms: the default, explicit `SeedingMode::Outram`
 //! (must be bit-identical to the default), and `SeedingMode::OpenMc` (must
 //! differ, be reproducible, and not depend on the thread count).~~
@@ -37,16 +37,17 @@
 //!
 //! See `verification_and_validation/upstream_openmc_seeding/README.md`.
 
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::{inside};
+use outram_mc_libs::geometry::cell::Cell;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::compute::ThreadCount;
 use outram_mc_libs::physics::keff::{ComputeType, KeffResult, KeffSettings};
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::rng::lcg::{init_seed, prn};
 use outram_mc_libs::rng::openmc_seeding::{
     init_particle_seeds, OpenMcRunLayout, OpenMcSeeding, DEFAULT_STRIDE, N_STREAMS,
@@ -170,45 +171,16 @@ fn history_indexing_is_openmc_one_based() {
 const R: f64 = 8.7407;
 
 fn model() -> (Geometry, Vec<Material>, Vec<Nuclide>) {
-    let geom = Geometry {
-        surfaces: vec![SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r: R,
-            bc: BoundaryType::Vacuum,
-        })],
-        cells: vec![Cell::material(
+    let geom = Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, R, BoundaryType::Vacuum)], vec![Cell::material(
             1,
-            vec![RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Inside,
-            }],
+            inside(0).tokens(),
             0,
             293.6,
-        )],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0],
-        }],
-        lattices: vec![],
-        root_universe: 0,
-    };
-    let mats = vec![Material {
-        id: 1,
-        name: "HEU".into(),
-        components: vec![
-            NuclideComponent {
-                nuclide_idx: 0,
-                atom_density: 4.4994e-2,
-            },
-            NuclideComponent {
-                nuclide_idx: 1,
-                atom_density: 2.4984e-3,
-            },
-        ],
-        temperature_kelvin: 293.6,
-    }];
+        )], vec![Universe::new(0, vec![0])], vec![], 0);
+    let mats = vec![Material::new(1, "HEU", vec![
+            NuclideComponent::new(0, 4.4994e-2),
+            NuclideComponent::new(1, 2.4984e-3),
+        ], 293.6)];
     let nucs = vec![
         Nuclide::from_core("U235").expect("U235 in CORE"),
         Nuclide::from_core("U238").expect("U238 in CORE"),
@@ -222,19 +194,11 @@ fn run(settings: &KeffSettings) -> KeffResult {
         lower: Position::new(-R, -R, -R),
         upper: Position::new(R, R, R),
     };
-    run_keff_csg(&geom, &mats, &nucs, src, settings, None)
+    match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, settings).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }
 }
 
 fn base(threads: usize, seeding: Option<OpenMcSeeding>) -> KeffSettings {
-    let s = KeffSettings {
-        n_particles: 400,
-        n_inactive: 3,
-        n_active: 6,
-        temperature_k: 293.6,
-        seed: 20261111,
-        compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(threads)),
-        ..KeffSettings::default()
-    };
+    let s = KeffSettings { temperature_k: 293.6, compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(threads)), ..KeffSettings::new(400, 3, 6).seed(20261111) };
     match seeding {
         Some(m) => s.with_seeding(m),
         None => s,

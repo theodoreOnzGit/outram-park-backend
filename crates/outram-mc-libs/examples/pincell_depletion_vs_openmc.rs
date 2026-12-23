@@ -43,16 +43,16 @@ fn flag(args: &[String], name: &str) -> Option<String> {
 /// The pincell, infinite in z, as upstream's example builds it.
 fn geometry() -> Geometry {
     let half = 1.25984 / 2.0;
-    let cyl = |r: f64| SurfaceKind::ZCylinder(ZCylinder { x0: 0.0, y0: 0.0, r, bc: BoundaryType::Transmissive });
+    let cyl = |r: f64| SurfaceKind::z_cylinder(0.0, 0.0, r, BoundaryType::Transmissive);
     let r = BoundaryType::Reflective;
     let surfaces = vec![
         cyl(0.39218),
         cyl(0.40005),
         cyl(0.45720),
-        SurfaceKind::XPlane(XPlane { x0: -half, bc: r }),
-        SurfaceKind::XPlane(XPlane { x0: half, bc: r }),
-        SurfaceKind::YPlane(YPlane { y0: -half, bc: r }),
-        SurfaceKind::YPlane(YPlane { y0: half, bc: r }),
+        SurfaceKind::x_plane(-half, r),
+        SurfaceKind::x_plane(half, r),
+        SurfaceKind::y_plane(-half, r),
+        SurfaceKind::y_plane(half, r),
     ];
     let hs = |surface_idx: usize, sense: HalfSpaceSense| RegionToken::HalfSpace { surface_idx, sense };
     let (o, i, and) = (HalfSpaceSense::Outside, HalfSpaceSense::Inside, RegionToken::Intersection);
@@ -67,7 +67,7 @@ fn geometry() -> Geometry {
             293.6,
         ),
     ];
-    Geometry { surfaces, cells, universes: vec![Universe { id: 0, cell_indices: vec![0, 1, 2, 3] }], lattices: vec![], root_universe: 0 }
+    Geometry::new(surfaces, cells, vec![Universe::new(0, vec![0, 1, 2, 3])], vec![], 0)
 }
 
 fn main() {
@@ -150,16 +150,11 @@ fn main() {
     let materials: Vec<Material> = mat_names
         .iter()
         .enumerate()
-        .map(|(id, m)| Material {
-            id: id as i32 + 1,
-            name: m.clone(),
-            temperature_kelvin: 293.6,
-            components: comps
+        .map(|(id, m)| Material::new(id as i32 + 1, m.clone(), comps
                 .iter()
                 .filter(|c| &c.0 == m)
-                .map(|c| NuclideComponent { nuclide_idx: names.iter().position(|x| x == &c.1).unwrap(), atom_density: c.2 })
-                .collect(),
-        })
+                .map(|c| NuclideComponent::new(names.iter().position(|x| x == &c.1).unwrap(), c.2))
+                .collect(), 293.6))
         .collect();
     // H in H2O per material, as OpenMC binds it (gh:#462): every material
     // holding H-1 is the moderator here, and gets a bound copy of H-1
@@ -177,7 +172,7 @@ fn main() {
     let mut out = std::fs::OpenOptions::new().create(true).append(true).open(&out_path).expect("out");
     for seed in s0..=s1 {
         let t = std::time::Instant::now();
-        let settings = KeffSettings { n_particles: 1000, n_inactive: 10, n_active: 90, seed: seed * 1_000_003, temperature_k: 293.6, ..KeffSettings::default() }
+        let settings = KeffSettings { temperature_k: 293.6, ..KeffSettings::new(1000, 10, 90).seed(seed * 1_000_003) }
             .with_compute(ComputeType::CpuMultiThread(ThreadCount::Fixed(threads)));
         let mut op = CoupledOperator::new(
             geom.clone(),

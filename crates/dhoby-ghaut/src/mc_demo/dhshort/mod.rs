@@ -251,14 +251,7 @@ impl LoadedRung for Loaded {
             .nuclides
             .as_ref()
             .ok_or("the live run's data are not loaded")?;
-        let settings = KeffSettings {
-            n_particles: cfg.n_particles,
-            n_inactive: cfg.n_inactive,
-            n_active: cfg.n_active,
-            seed: cfg.seed,
-            temperature_k: model::fhr::TEMP_K,
-            ..KeffSettings::default()
-        };
+        let settings = KeffSettings { temperature_k: model::fhr::TEMP_K, ..KeffSettings::new(cfg.n_particles, cfg.n_inactive, cfg.n_active).seed(cfg.seed) };
         let universe = model::build_with(t, self.materials.clone())?;
         let it = universe.power_iteration(nuclides, &settings);
         self.run = Some(LiveRun {

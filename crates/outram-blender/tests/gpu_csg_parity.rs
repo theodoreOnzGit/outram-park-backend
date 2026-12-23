@@ -99,8 +99,7 @@ use outram_blender::csg::plot::{
 };
 use outram_blender::csg::position::{Direction, Position};
 use outram_blender::csg::surface::{
-    BoundaryType, Plane, Sphere, SurfaceKind, XPlane, YPlane, ZCylinder, ZPlane,
-};
+    BoundaryType, Plane, SurfaceKind, };
 use outram_blender::csg::universe::Universe;
 
 const T: BoundaryType = BoundaryType::Transmissive;
@@ -125,31 +124,20 @@ fn and(mut v: Vec<RegionToken>) -> Vec<RegionToken> {
 }
 
 fn sphere(r: f64) -> SurfaceKind {
-    SurfaceKind::Sphere(Sphere {
-        x0: 0.0,
-        y0: 0.0,
-        z0: 0.0,
-        r,
-        bc: T,
-    })
+    SurfaceKind::sphere(0.0, 0.0, 0.0, r, T)
 }
 
 /// Materials: 0 kernel, 1 helium, 2 pebble shell, 3 matrix, 4 reflector,
 /// 5 coating.
 fn model() -> Geometry {
     let surfaces = vec![
-        SurfaceKind::XPlane(XPlane { x0: -20.0, bc: T }),
-        SurfaceKind::XPlane(XPlane { x0: 20.0, bc: T }),
-        SurfaceKind::YPlane(YPlane { y0: -20.0, bc: T }),
-        SurfaceKind::YPlane(YPlane { y0: 20.0, bc: T }),
-        SurfaceKind::ZPlane(ZPlane { z0: -10.0, bc: T }),
-        SurfaceKind::ZPlane(ZPlane { z0: 10.0, bc: T }),
-        SurfaceKind::ZCylinder(ZCylinder {
-            x0: 0.0,
-            y0: 0.0,
-            r: 12.0,
-            bc: T,
-        }),
+        SurfaceKind::x_plane(-20.0, T),
+        SurfaceKind::x_plane(20.0, T),
+        SurfaceKind::y_plane(-20.0, T),
+        SurfaceKind::y_plane(20.0, T),
+        SurfaceKind::z_plane(-10.0, T),
+        SurfaceKind::z_plane(10.0, T),
+        SurfaceKind::z_cylinder(0.0, 0.0, 12.0, T),
         sphere(2.8),
         sphere(2.0),
         sphere(0.25),
@@ -180,26 +168,11 @@ fn model() -> Geometry {
         Cell::material(10, vec![], 1, 293.6),
     ];
     let universes = vec![
-        Universe {
-            id: 0,
-            cell_indices: vec![0, 1],
-        },
-        Universe {
-            id: 1,
-            cell_indices: vec![2, 3, 4],
-        },
-        Universe {
-            id: 2,
-            cell_indices: vec![5, 6, 7],
-        },
-        Universe {
-            id: 3,
-            cell_indices: vec![8],
-        },
-        Universe {
-            id: 4,
-            cell_indices: vec![9],
-        },
+        Universe::new(0, vec![0, 1]),
+        Universe::new(1, vec![2, 3, 4]),
+        Universe::new(2, vec![5, 6, 7]),
+        Universe::new(3, vec![8]),
+        Universe::new(4, vec![9]),
     ];
     let n_rings = 2;
     let side = 2 * n_rings - 1;
@@ -215,31 +188,9 @@ fn model() -> Geometry {
             }
         }
     }
-    let hex = HexLattice {
-        id: 1,
-        orientation: HexOrientation::Y,
-        n_rings,
-        n_axial,
-        center: Position::ZERO,
-        pitch: [6.0, 6.0],
-        universes: map,
-        outer: Some(4),
-    };
-    let rect = RectLattice {
-        id: 2,
-        n: [5, 5, 5],
-        lower_left: Position::new(-2.25, -2.25, -2.25),
-        pitch: [0.9, 0.9, 0.9],
-        universes: vec![2; 125],
-        outer: Some(3),
-    };
-    Geometry {
-        surfaces,
-        cells,
-        universes,
-        lattices: vec![Lattice::Hex(hex), Lattice::Rect(rect)],
-        root_universe: 0,
-    }
+    let hex = HexLattice::new(1, HexOrientation::Y, Position::ZERO, [6.0, 6.0], n_rings, n_axial, map).outer(4);
+    let rect = RectLattice::new(2, [5, 5, 5], Position::new(-2.25, -2.25, -2.25), [0.9, 0.9, 0.9], vec![2; 125]).outer(3);
+    Geometry::new(surfaces, cells, universes, vec![Lattice::Hex(hex), Lattice::Rect(rect)], 0)
 }
 
 fn scheme() -> ColourScheme {
@@ -463,12 +414,7 @@ fn bored_model() -> Geometry {
         let (ring, j) = (k / 24, (k % 24) as f64);
         let rr = if ring == 0 { 15.0 } else { 18.5 };
         let t = (j * 15.0 + 7.5 * ring as f64 + 3.0).to_radians();
-        g.surfaces.push(SurfaceKind::ZCylinder(ZCylinder {
-            x0: rr * t.r_cos(),
-            y0: rr * t.r_sin(),
-            r: 1.2,
-            bc: T,
-        }));
+        g.surfaces.push(SurfaceKind::z_cylinder(rr * t.r_cos(), rr * t.r_sin(), 1.2, T));
     }
     // Reflector sectors: box AND NOT core AND plane sides AND outside bores.
     let core = and(vec![hs(6, true), hs(4, false), hs(5, true)]);

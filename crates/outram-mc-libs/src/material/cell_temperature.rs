@@ -40,7 +40,7 @@
 //! [`crate::material::temperature_interpolation`] (GitHub #947), which is a
 //! per-collision draw and is not on a transport path.
 //!
-//! # The default of every `run_keff_csg*` driver (GitHub #313, 2026-11-14)
+//! # The default of every `outrammc::Model::run*` driver (GitHub #313, 2026-11-14)
 //!
 //! `Cell::temperature` is `Option<f64>` since 2026-11-14: `None` is "unset,
 //! take the material's" (OpenMC's rule), `Some(t)` a declaration. The k

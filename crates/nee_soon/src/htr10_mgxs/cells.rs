@@ -73,6 +73,7 @@
 //!
 //! **Research, education and V&V only** (`RESPONSIBLE_USE.md`).
 
+use outram_mc_libs::geometry::cell::{inside};
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
@@ -82,8 +83,7 @@ use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::lattice::{HexLattice, HexOrientation, Lattice};
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{
-    BoundaryType, Plane, Sphere, SurfaceKind, XPlane, YPlane, ZPlane,
-};
+    BoundaryType, Plane, SurfaceKind, };
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::physics::transport_csg::SourceBox;
 use outram_mc_libs::tally::mesh::RegularMesh;
@@ -200,12 +200,12 @@ impl Htr10Cell {
         surfaces.push(sphere([0.0; 3], r_pebble));
         let r = BoundaryType::Reflective;
         surfaces.extend([
-            SurfaceKind::XPlane(XPlane { x0: -half, bc: r }),
-            SurfaceKind::XPlane(XPlane { x0: half, bc: r }),
-            SurfaceKind::YPlane(YPlane { y0: -half, bc: r }),
-            SurfaceKind::YPlane(YPlane { y0: half, bc: r }),
-            SurfaceKind::ZPlane(ZPlane { z0: -half, bc: r }),
-            SurfaceKind::ZPlane(ZPlane { z0: half, bc: r }),
+            SurfaceKind::x_plane(-half, r),
+            SurfaceKind::x_plane(half, r),
+            SurfaceKind::y_plane(-half, r),
+            SurfaceKind::y_plane(half, r),
+            SurfaceKind::z_plane(-half, r),
+            SurfaceKind::z_plane(half, r),
         ]);
         let region = intersection((7..13).map(|i| if i % 2 == 1 { out(i) } else { ins(i) }));
         // Universe 3 (built below) is the pebble.
@@ -214,10 +214,7 @@ impl Htr10Cell {
         cells.extend(TrisoBuild::cells(0));
         let [pu, mu] = TrisoBuild::universes(triso_first, TRISO_PARTICLE_UNIVERSE, TRISO_MATRIX_UNIVERSE);
         let mut universes = vec![
-            Universe {
-                id: 0,
-                cell_indices: vec![0],
-            },
+            Universe::new(0, vec![0]),
             pu,
             mu,
         ];
@@ -234,17 +231,11 @@ impl Htr10Cell {
                 &mut universes,
             );
         debug_assert_eq!(key_universe[&keys[0]], 3);
-        let geometry = Geometry {
-            surfaces,
-            cells,
-            universes,
-            lattices: vec![Lattice::Rect(triso.lattice(
+        let geometry = Geometry::new(surfaces, cells, universes, vec![Lattice::Rect(triso.lattice(
                 1,
                 TRISO_PARTICLE_UNIVERSE,
                 TRISO_MATRIX_UNIVERSE,
-            ))],
-            root_universe: 0,
-        };
+            ))], 0);
         Self {
             kind: CellKind::SinglePebble,
             geometry,
@@ -328,15 +319,9 @@ impl Htr10Cell {
             let r_pebble = cell.half_extent[0];
             assert!(radius_cm > r_pebble, "boundary sphere {radius_cm} cm does not enclose the {r_pebble} cm pebble");
             let idx = g.surfaces.len();
-            g.surfaces.push(SurfaceKind::Sphere(Sphere {
-                x0: 0.0,
-                y0: 0.0,
-                z0: 0.0,
-                r: radius_cm,
-                bc: BoundaryType::Reflective,
-            }));
+            g.surfaces.push(SurfaceKind::sphere(0.0, 0.0, 0.0, radius_cm, BoundaryType::Reflective));
             // cell 0 is the root cell filled with the pebble universe
-            g.cells[0].region = vec![ins(idx)];
+            g.cells[0].region = inside(idx).tokens();
             // The sphere's bounding box: the source sampler rejects points
             // outside the sphere, and the entropy mesh then covers all fuel.
             cell.half_extent = [radius_cm; 3];
@@ -466,14 +451,8 @@ impl Htr10Cell {
                 bc: BoundaryType::Reflective,
             }));
         }
-        surfaces.push(SurfaceKind::ZPlane(ZPlane {
-            z0: -0.5 * h,
-            bc: BoundaryType::Reflective,
-        }));
-        surfaces.push(SurfaceKind::ZPlane(ZPlane {
-            z0: 0.5 * h,
-            bc: BoundaryType::Reflective,
-        }));
+        surfaces.push(SurfaceKind::z_plane(-0.5 * h, BoundaryType::Reflective));
+        surfaces.push(SurfaceKind::z_plane(0.5 * h, BoundaryType::Reflective));
         let mut site_surfaces = vec![(5usize, 6usize); site_centres.len()];
         for (s, pair) in site_surfaces.iter_mut().enumerate().skip(1) {
             *pair = (surfaces.len(), surfaces.len() + 1);
@@ -487,10 +466,7 @@ impl Htr10Cell {
         cells.extend(TrisoBuild::cells(0));
         let [pu, mu] = TrisoBuild::universes(triso_first, TRISO_PARTICLE_UNIVERSE, TRISO_MATRIX_UNIVERSE);
         let mut universes = vec![
-            Universe {
-                id: 0,
-                cell_indices: vec![0],
-            },
+            Universe::new(0, vec![0]),
             pu,
             mu,
         ];
@@ -541,16 +517,10 @@ impl Htr10Cell {
             let flat = bed.flat_index([a + nr - 1, b + nr - 1, 0]);
             bed.universes[flat] = key_universe[&key] as i32;
         }
-        let geometry = Geometry {
-            surfaces,
-            cells,
-            universes,
-            lattices: vec![
+        let geometry = Geometry::new(surfaces, cells, universes, vec![
                 Lattice::Hex(bed),
                 Lattice::Rect(triso.lattice(1, TRISO_PARTICLE_UNIVERSE, TRISO_MATRIX_UNIVERSE)),
-            ],
-            root_universe: 0,
-        };
+            ], 0);
         let fuel_balls = fuel.len();
         let dummy_balls = balls.len() - fuel_balls;
         let balls = balls.iter().map(|&id| (centre(id), is_fuel(id))).collect();
@@ -686,13 +656,7 @@ fn ball_centre(cell: &SekerCell, id: SekerBallId) -> [f64; 3] {
 }
 
 fn sphere(c: [f64; 3], r: f64) -> SurfaceKind {
-    SurfaceKind::Sphere(Sphere {
-        x0: c[0],
-        y0: c[1],
-        z0: c[2],
-        r,
-        bc: BoundaryType::Transmissive,
-    })
+    SurfaceKind::sphere(c[0], c[1], c[2], r, BoundaryType::Transmissive)
 }
 
 /// The intersection of half-spaces, in RPN.

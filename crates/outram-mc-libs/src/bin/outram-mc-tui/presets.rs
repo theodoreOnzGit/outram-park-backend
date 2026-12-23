@@ -10,13 +10,13 @@
 //!
 //! - [`GeometryPreset::BareSphere`] and [`GeometryPreset::LwrCell`] build a
 //!   [`outram_mc_libs::geometry::geometry::Geometry`] (general CSG) and run
-//!   through [`outram_mc_libs::physics::transport_csg::run_keff_csg`] — this is
+//!   through `outrammc::Model::run` — this is
 //!   the **only** driver in the crate today that accepts an optional
 //!   [`outram_mc_libs::tally::tally::Tally`], so these two presets are the ones
 //!   that can show the neutron-spectrum overlay (op-iom).
 //! - [`GeometryPreset::PebbleBed`] and [`GeometryPreset::TmsrPebbleBed`] are
 //!   doubly-heterogeneous random-packed media, driven by
-//!   [`outram_mc_libs::pebble_beds::keff_delta::run_keff_delta`] (delta/Woodcock
+//!   [`outram_mc_libs::pebble_beds::keff_delta::run_keff_delta_in`] (delta/Woodcock
 //!   tracking over [`outram_mc_libs::pebble_beds::sphere_packing::PackedSpheres`]).
 //!   That driver has **no tally parameter** in this crate version, so the
 //!   spectrum screen shows an explanatory gap message for these two instead of a
@@ -36,10 +36,11 @@
 //! used instead and the approximation is documented on the preset's `blurb()`
 //! and in the crate README.
 
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::{inside, outside};
+use outram_mc_libs::geometry::cell::Cell;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind, XPlane, YPlane, ZCylinder};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -117,7 +118,7 @@ impl GeometryPreset {
             GeometryPreset::LwrCell => {
                 "UO2 fuel pin / void gap / natural-Zr clad / light-water \
                  moderator, 1.26cm square reflective pitch (openmc `pincell` \
-                 notebook geometry). Driver: general CSG (run_keff_csg). \
+                 notebook geometry). Driver: general CSG (outrammc::Model). \
                  Approximation: free-gas H (no bound-atom S(a,b) - this needs \
                  an external ENDF/B-VIII.0 tsl-HinH2O.endf file not present in \
                  this offline environment), so the spectrum thermalizes only \
@@ -136,7 +137,7 @@ impl GeometryPreset {
             GeometryPreset::BareSphere(SphereVariant::Godiva) => {
                 "Bare HEU-metal sphere (r=8.7407cm), HEU-MET-FAST-001-like atom \
                  densities from this crate's own Godiva verification tests. \
-                 Driver: single-cell CSG sphere through run_keff_csg (same \
+                 Driver: single-cell CSG sphere through outrammc::Model (same \
                  physics as the crate's dedicated run_keff bare-sphere driver, \
                  routed through the CSG path so the spectrum tally attaches). \
                  Spectrum overlay available."
@@ -150,7 +151,7 @@ impl GeometryPreset {
                  real assembly's ~1 at% Ga alloying addition is omitted (Ga \
                  is in njoy-outram-park-fork's EXTENDED nuclide set, not the \
                  embedded CORE library this preset reads from). Driver: \
-                 single-cell CSG sphere through run_keff_csg. Spectrum \
+                 single-cell CSG sphere through outrammc::Model. Spectrum \
                  overlay available."
             }
         }
@@ -221,14 +222,14 @@ impl GeometryPreset {
 /// nuclides + how to source an initial fission source, ready for
 /// [`crate::transport::run_case`].
 pub enum BuiltCase {
-    /// General CSG geometry, run through `run_keff_csg` (tally-capable).
+    /// General CSG geometry, run through `outrammc::Model::run` (tally-capable).
     Csg {
         geom: Geometry,
         materials: Vec<Material>,
         nuclides: Vec<Nuclide>,
         source: SourceBox,
     },
-    /// Doubly-heterogeneous random-packed medium, run through `run_keff_delta`
+    /// Doubly-heterogeneous random-packed medium, run through `run_keff_delta_in`
     /// (no tally hook in this crate version).
     Delta {
         half_width: f64,
@@ -277,7 +278,7 @@ fn nuc(name: &str) -> Result<Nuclide, String> {
 }
 
 /// Bare fissile-metal sphere, routed through the general CSG path (a single
-/// sphere cell, vacuum boundary) so `run_keff_csg`'s optional tally attaches —
+/// sphere cell, vacuum boundary) so `outrammc::Model::run`'s optional tally attaches —
 /// see the module docs on why the sphere is CSG-wrapped rather than using the
 /// dedicated `run_keff` bare-sphere driver directly.
 fn build_bare_sphere(variant: SphereVariant) -> Result<BuiltCase, String> {
@@ -285,18 +286,9 @@ fn build_bare_sphere(variant: SphereVariant) -> Result<BuiltCase, String> {
         SphereVariant::Godiva => {
             let nuclides = vec![nuc("U234")?, nuc("U235")?, nuc("U238")?];
             let components = vec![
-                NuclideComponent {
-                    nuclide_idx: 0,
-                    atom_density: 4.9184e-4,
-                },
-                NuclideComponent {
-                    nuclide_idx: 1,
-                    atom_density: 4.4994e-2,
-                },
-                NuclideComponent {
-                    nuclide_idx: 2,
-                    atom_density: 2.4984e-3,
-                },
+                NuclideComponent::new(0, 4.9184e-4),
+                NuclideComponent::new(1, 4.4994e-2),
+                NuclideComponent::new(2, 2.4984e-3),
             ];
             (8.7407_f64, nuclides, components)
         }
@@ -309,59 +301,27 @@ fn build_bare_sphere(variant: SphereVariant) -> Result<BuiltCase, String> {
             // oversight: unalloyed Pu-239/240/241 metal, no Ga.
             let nuclides = vec![nuc("Pu239")?, nuc("Pu240")?, nuc("Pu241")?];
             let components = vec![
-                NuclideComponent {
-                    nuclide_idx: 0,
-                    atom_density: 3.7047e-2,
-                },
-                NuclideComponent {
-                    nuclide_idx: 1,
-                    atom_density: 1.7512e-3,
-                },
-                NuclideComponent {
-                    nuclide_idx: 2,
-                    atom_density: 1.1674e-4,
-                },
+                NuclideComponent::new(0, 3.7047e-2),
+                NuclideComponent::new(1, 1.7512e-3),
+                NuclideComponent::new(2, 1.1674e-4),
             ];
             (6.3849_f64, nuclides, components)
         }
     };
-    let material = Material {
-        id: 1,
-        name: variant_name(variant).into(),
-        temperature_kelvin: 293.6,
-        components,
-    };
+    let material = Material::new(1, variant_name(variant), components, 293.6);
 
-    let surfaces = vec![SurfaceKind::Sphere(Sphere {
-        x0: 0.0,
-        y0: 0.0,
-        z0: 0.0,
-        r: radius_cm,
-        bc: BoundaryType::Vacuum,
-    })];
+    let surfaces = vec![SurfaceKind::sphere(0.0, 0.0, 0.0, radius_cm, BoundaryType::Vacuum)];
     let cells = vec![Cell::material(
         1,
-        vec![RegionToken::HalfSpace {
-            surface_idx: 0,
-            sense: HalfSpaceSense::Inside,
-        }],
+        inside(0).tokens(),
         0,
         293.6,
     )];
-    let universes = vec![Universe {
-        id: 0,
-        cell_indices: vec![0],
-    }];
-    let geom = Geometry {
-        surfaces,
-        cells,
-        universes,
-        lattices: vec![],
-        root_universe: 0,
-    };
+    let universes = vec![Universe::new(0, vec![0])];
+    let geom = Geometry::new(surfaces, cells, universes, vec![], 0);
 
     // Source box: a cube inscribed inside the sphere (half-diagonal < r), so
-    // every rejection-sampled point in run_keff_csg's initial source lands
+    // every rejection-sampled point in outrammc::Model::run's initial source lands
     // inside the one fissile cell without wasted rejections.
     let half = radius_cm / 2.0;
     let source = SourceBox {
@@ -400,119 +360,46 @@ fn build_lwr_cell() -> Result<BuiltCase, String> {
     // Indices: 0 U235, 1 U238, 2 O16, 3..=7 Zr isotopes, 8 H1.
 
     let n_uo2 = 0.022312; // rho=10.0 g/cm3, M=269.91 g/mol UO2 formula unit.
-    let uo2 = Material {
-        id: 1,
-        name: "UO2".into(),
-        temperature_kelvin: 293.6,
-        components: vec![
-            NuclideComponent {
-                nuclide_idx: 0,
-                atom_density: 0.03 * n_uo2,
-            },
-            NuclideComponent {
-                nuclide_idx: 1,
-                atom_density: 0.97 * n_uo2,
-            },
-            NuclideComponent {
-                nuclide_idx: 2,
-                atom_density: 2.0 * n_uo2,
-            },
-        ],
-    };
+    let uo2 = Material::new(1, "UO2", vec![
+            NuclideComponent::new(0, 0.03 * n_uo2),
+            NuclideComponent::new(1, 0.97 * n_uo2),
+            NuclideComponent::new(2, 2.0 * n_uo2),
+        ], 293.6);
     let n_zr = 0.043572; // rho=6.6 g/cm3, M=91.22 g/mol natural Zr.
     let zr_components: Vec<NuclideComponent> = ZR_ISOTOPES
         .iter()
         .enumerate()
-        .map(|(i, (_, frac))| NuclideComponent {
-            nuclide_idx: 3 + i,
-            atom_density: frac * n_zr,
-        })
+        .map(|(i, (_, frac))| NuclideComponent::new(3 + i, frac * n_zr))
         .collect();
-    let zirc = Material {
-        id: 2,
-        name: "Zircaloy".into(),
-        temperature_kelvin: 293.6,
-        components: zr_components,
-    };
+    let zirc = Material::new(2, "Zircaloy", zr_components, 293.6);
     let n_h2o = 0.033427; // rho=1.0 g/cm3, M=18.015 g/mol H2O.
-    let water = Material {
-        id: 3,
-        name: "water (free-gas H, no S(a,b))".into(),
-        temperature_kelvin: 293.6,
-        components: vec![
-            NuclideComponent {
-                nuclide_idx: 8,
-                atom_density: 2.0 * n_h2o,
-            },
-            NuclideComponent {
-                nuclide_idx: 2,
-                atom_density: n_h2o,
-            },
-        ],
-    };
+    let water = Material::new(3, "water (free-gas H, no S(a,b))", vec![
+            NuclideComponent::new(8, 2.0 * n_h2o),
+            NuclideComponent::new(2, n_h2o),
+        ], 293.6);
     let materials = vec![uo2, zirc, water];
 
     const T: f64 = 293.6;
     let half = 0.63;
     let surfaces = vec![
-        SurfaceKind::ZCylinder(ZCylinder {
-            x0: 0.0,
-            y0: 0.0,
-            r: 0.39,
-            bc: BoundaryType::Transmissive,
-        }),
-        SurfaceKind::ZCylinder(ZCylinder {
-            x0: 0.0,
-            y0: 0.0,
-            r: 0.40,
-            bc: BoundaryType::Transmissive,
-        }),
-        SurfaceKind::ZCylinder(ZCylinder {
-            x0: 0.0,
-            y0: 0.0,
-            r: 0.46,
-            bc: BoundaryType::Transmissive,
-        }),
-        SurfaceKind::XPlane(XPlane {
-            x0: -half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::XPlane(XPlane {
-            x0: half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: -half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: half,
-            bc: BoundaryType::Reflective,
-        }),
+        SurfaceKind::z_cylinder(0.0, 0.0, 0.39, BoundaryType::Transmissive),
+        SurfaceKind::z_cylinder(0.0, 0.0, 0.40, BoundaryType::Transmissive),
+        SurfaceKind::z_cylinder(0.0, 0.0, 0.46, BoundaryType::Transmissive),
+        SurfaceKind::x_plane(-half, BoundaryType::Reflective),
+        SurfaceKind::x_plane(half, BoundaryType::Reflective),
+        SurfaceKind::y_plane(-half, BoundaryType::Reflective),
+        SurfaceKind::y_plane(half, BoundaryType::Reflective),
     ];
     let fuel = Cell::material(
         1,
-        vec![RegionToken::HalfSpace {
-            surface_idx: 0,
-            sense: HalfSpaceSense::Inside,
-        }],
+        inside(0).tokens(),
         0,
         T,
     );
     let gap = Cell {
         neighbors: Default::default(),
         id: 2,
-        region: vec![
-            RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::HalfSpace {
-                surface_idx: 1,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-        ],
+        region: (outside(0) & inside(1)).tokens(),
         fill: outram_mc_libs::geometry::cell::CellFill::Void,
         temperature: Some(T),
         translation: Position::ZERO,
@@ -520,61 +407,17 @@ fn build_lwr_cell() -> Result<BuiltCase, String> {
     };
     let clad = Cell::material(
         3,
-        vec![
-            RegionToken::HalfSpace {
-                surface_idx: 1,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::HalfSpace {
-                surface_idx: 2,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-        ],
+        (outside(1) & inside(2)).tokens(),
         1,
         T,
     );
     let water_cell = Cell::material(
         4,
-        vec![
-            RegionToken::HalfSpace {
-                surface_idx: 2,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::HalfSpace {
-                surface_idx: 3,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 4,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 5,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 6,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-        ],
+        (outside(2) & outside(3) & inside(4) & outside(5) & inside(6)).tokens(),
         2,
         T,
     );
-    let geom = Geometry {
-        surfaces,
-        cells: vec![fuel, gap, clad, water_cell],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0, 1, 2, 3],
-        }],
-        lattices: vec![],
-        root_universe: 0,
-    };
+    let geom = Geometry::new(surfaces, vec![fuel, gap, clad, water_cell], vec![Universe::new(0, vec![0, 1, 2, 3])], vec![], 0);
     let source = SourceBox {
         lower: Position::new(-0.39, -0.39, -1.0),
         upper: Position::new(0.39, 0.39, 1.0),
@@ -600,18 +443,9 @@ fn build_pebble_bed(tmsr: bool) -> Result<BuiltCase, String> {
 
     let mut nuclides = vec![nuc("U234")?, nuc("U235")?, nuc("U238")?];
     let fuel_components = vec![
-        NuclideComponent {
-            nuclide_idx: 0,
-            atom_density: 4.9184e-4,
-        },
-        NuclideComponent {
-            nuclide_idx: 1,
-            atom_density: 4.4994e-2,
-        },
-        NuclideComponent {
-            nuclide_idx: 2,
-            atom_density: 2.4984e-3,
-        },
+        NuclideComponent::new(0, 4.9184e-4),
+        NuclideComponent::new(1, 4.4994e-2),
+        NuclideComponent::new(2, 2.4984e-3),
     ];
 
     let (matrix_name, matrix_components) = if tmsr {
@@ -626,44 +460,22 @@ fn build_pebble_bed(tmsr: bool) -> Result<BuiltCase, String> {
         (
             "FLiBe-like salt (Li-7 only)",
             vec![
-                NuclideComponent {
-                    nuclide_idx: 3,
-                    atom_density: 2.0 * n_formula,
-                },
-                NuclideComponent {
-                    nuclide_idx: 4,
-                    atom_density: 1.0 * n_formula,
-                },
-                NuclideComponent {
-                    nuclide_idx: 5,
-                    atom_density: 4.0 * n_formula,
-                },
+                NuclideComponent::new(3, 2.0 * n_formula),
+                NuclideComponent::new(4, 1.0 * n_formula),
+                NuclideComponent::new(5, 4.0 * n_formula),
             ],
         )
     } else {
         nuclides.push(nuc("H1")?);
         (
             "H matrix",
-            vec![NuclideComponent {
-                nuclide_idx: 3,
-                atom_density: 4.0e-2,
-            }],
+            vec![NuclideComponent::new(3, 4.0e-2)],
         )
     };
 
     let materials = vec![
-        Material {
-            id: 1,
-            name: "HEU kernel".into(),
-            temperature_kelvin: 293.6,
-            components: fuel_components,
-        },
-        Material {
-            id: 2,
-            name: matrix_name.into(),
-            temperature_kelvin: 293.6,
-            components: matrix_components,
-        },
+        Material::new(1, "HEU kernel", fuel_components, 293.6),
+        Material::new(2, matrix_name, matrix_components, 293.6),
     ];
 
     let packed = PackedSpheres::pack(radius, half, pf, seed)

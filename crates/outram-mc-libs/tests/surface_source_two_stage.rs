@@ -57,20 +57,21 @@
 //! the recorded weight is shown to propagate by a separate synthetic case that
 //! replays a hand-built bank at weight `0.25` and gets a quarter of the answer.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use std::sync::Arc;
 
-use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::{Cell, CellFill};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::physics::fixed_source::{
-    run_fixed_source, run_fixed_source_traced, FixedSource, FixedSourceSettings,
+    FixedSource, FixedSourceSettings,
 };
 use outram_mc_libs::source::extra::{SurfaceCrossing, SurfaceSource};
-use outram_mc_libs::tally::filter::{CellFilter, FilterKind};
-use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
+use outram_mc_libs::tally::filter::FilterKind;
+use outram_mc_libs::tally::tally::{ScoreType, Tally};
 
 const R1: f64 = 5.0;
 const R2: f64 = 10.0;
@@ -81,71 +82,29 @@ const N_BATCHES: usize = 20;
 /// The `R1` sphere is **transmissive** — the surface whose crossings are
 /// recorded.
 fn two_shell_void() -> Geometry {
-    Geometry {
-        surfaces: vec![
-            SurfaceKind::Sphere(Sphere {
-                x0: 0.0,
-                y0: 0.0,
-                z0: 0.0,
-                r: R1,
-                bc: BoundaryType::Transmissive,
-            }),
-            SurfaceKind::Sphere(Sphere {
-                x0: 0.0,
-                y0: 0.0,
-                z0: 0.0,
-                r: R2,
-                bc: BoundaryType::Vacuum,
-            }),
-        ],
-        cells: vec![
+    Geometry::new(vec![
+            SurfaceKind::sphere(0.0, 0.0, 0.0, R1, BoundaryType::Transmissive),
+            SurfaceKind::sphere(0.0, 0.0, 0.0, R2, BoundaryType::Vacuum),
+        ], vec![
             Cell::fill(
                 1,
-                vec![RegionToken::HalfSpace {
-                    surface_idx: 0,
-                    sense: HalfSpaceSense::Inside,
-                }],
+                inside(0).tokens(),
                 CellFill::Void,
                 Position::ZERO,
             ),
             Cell::fill(
                 2,
-                vec![
-                    RegionToken::HalfSpace {
-                        surface_idx: 1,
-                        sense: HalfSpaceSense::Inside,
-                    },
-                    RegionToken::HalfSpace {
-                        surface_idx: 0,
-                        sense: HalfSpaceSense::Outside,
-                    },
-                    RegionToken::Intersection,
-                ],
+                (inside(1) & outside(0)).tokens(),
                 CellFill::Void,
                 Position::ZERO,
             ),
-        ],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0, 1],
-        }],
-        lattices: vec![],
-        root_universe: 0,
-    }
+        ], vec![Universe::new(0, vec![0, 1])], vec![], 0)
 }
 
 /// Track-length flux in the **outer shell only** (cell index 1) — entirely
 /// beyond the recording surface.
 fn shell_flux_tally() -> Tally {
-    Tally {
-        id: 1,
-        name: "shell flux".into(),
-        filters: vec![FilterKind::Cell(CellFilter {
-            cell_indices: vec![1],
-        })],
-        scores: vec![ScoreType::Flux],
-        bins: vec![TallyBin::default(); 1], derivative: None,
-    }
+    Tally::new(1, "shell flux", vec![FilterKind::cell(vec![1])], vec![ScoreType::Flux])
 }
 
 fn settings(n_particles: usize, seed: u64) -> FixedSourceSettings {
@@ -174,31 +133,14 @@ fn a_two_stage_surface_source_run_reproduces_the_single_stage_answer() {
 
     // ---- single stage -------------------------------------------------------
     let mut single = shell_flux_tally();
-    run_fixed_source(
-        &geom,
-        &[],
-        &[],
-        &source(),
-        &settings(n, 11_027),
-        Some(&mut single),
-    );
+    outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).run_fixed_source(&[], &source(), &settings(n, 11_027), Some(&mut single));
     let t1 = single.bins[0].sum;
     let r1 = single.bins[0].rel_std_dev(N_BATCHES as u64);
 
     // ---- stage one: same run, recording crossings of surface 0 --------------
     let mut ss = SurfaceSource::recording(vec![0], 10 * n);
     let mut stage1 = shell_flux_tally();
-    run_fixed_source_traced(
-        &geom,
-        &[],
-        &[],
-        &source(),
-        &settings(n, 11_027),
-        Some(&mut stage1),
-        None,
-        Some(&mut ss),
-        None,
-    );
+    outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).run_fixed_source_traced(&[], &source(), &settings(n, 11_027), Some(&mut stage1), None, Some(&mut ss), None);
     let k = ss.len();
     assert!(k > 0, "stage one recorded no crossings at all");
     // In a void every source particle streams out and crosses R1 exactly once.
@@ -225,14 +167,7 @@ fn a_two_stage_surface_source_run_reproduces_the_single_stage_answer() {
     let m: usize = k; // so the K/M factor is exactly 1
     let replay = FixedSource::Surface(Arc::new(ss));
     let mut stage2 = shell_flux_tally();
-    run_fixed_source(
-        &geom,
-        &[],
-        &[],
-        &replay,
-        &settings(m, 98_317),
-        Some(&mut stage2),
-    );
+    outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).run_fixed_source(&[], &replay, &settings(m, 98_317), Some(&mut stage2));
     let t2 = stage2.bins[0].sum * k as f64 / m as f64;
     let r2 = stage2.bins[0].rel_std_dev(N_BATCHES as u64);
 
@@ -300,14 +235,7 @@ fn a_replayed_crossing_carries_its_recorded_weight() {
             });
         }
         let mut tally = shell_flux_tally();
-        run_fixed_source(
-            &geom,
-            &[],
-            &[],
-            &FixedSource::Surface(Arc::new(ss)),
-            &settings(n, 5_003),
-            Some(&mut tally),
-        );
+        outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).run_fixed_source(&[], &FixedSource::Surface(Arc::new(ss)), &settings(n, 5_003), Some(&mut tally));
         totals.push(tally.bins[0].sum);
     }
 
@@ -346,14 +274,7 @@ fn a_truncated_bank_is_refused_rather_than_replayed() {
     let replay = FixedSource::Surface(Arc::new(ss));
     let mut tally = shell_flux_tally();
     let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        run_fixed_source(
-            &geom,
-            &[],
-            &[],
-            &replay,
-            &settings(100, 7),
-            Some(&mut tally),
-        );
+        outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).run_fixed_source(&[], &replay, &settings(100, 7), Some(&mut tally));
     }));
     assert!(
         res.is_err(),

@@ -17,6 +17,7 @@
 //! container's material, and the container one fill cell. Universes are
 //! numbered in creation order and the root comes last.
 
+use crate::geometry::cell;
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
@@ -28,7 +29,7 @@ use super::shape::{Component, Shape, Solid};
 use crate::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
 use crate::geometry::lattice::{HexLattice, Lattice as CsgLattice, RectLattice};
 use crate::geometry::position::Position;
-use crate::geometry::surface::{BoundaryType, SurfaceKind, XPlane, YPlane, ZCylinder, ZPlane};
+use crate::geometry::surface::{BoundaryType, SurfaceKind};
 use crate::geometry::universe::Universe;
 use crate::material::material::NuclideComponent;
 use uom::si::f64::ThermodynamicTemperature;
@@ -129,17 +130,11 @@ impl Lowering {
             Solid::Sphere(s) => {
                 let c = s.centre_cm();
                 self.surfaces
-                    .push(SurfaceKind::Sphere(crate::geometry::surface::Sphere {
-                        x0: c[0],
-                        y0: c[1],
-                        z0: c[2],
-                        r: s.radius_cm(),
-                        bc,
-                    }));
+                    .push(SurfaceKind::sphere(c[0], c[1], c[2], s.radius_cm(), bc));
                 let i = self.surfaces.len() - 1;
                 (
-                    vec![half(i, HalfSpaceSense::Inside)],
-                    vec![half(i, HalfSpaceSense::Outside)],
+                    cell::inside(i).tokens(),
+                    cell::outside(i).tokens(),
                     vec![i],
                 )
             }
@@ -147,12 +142,12 @@ impl Lowering {
                 let (l, u) = b.bounds();
                 let i0 = self.surfaces.len();
                 self.surfaces.extend([
-                    SurfaceKind::XPlane(XPlane { x0: l[0], bc }),
-                    SurfaceKind::XPlane(XPlane { x0: u[0], bc }),
-                    SurfaceKind::YPlane(YPlane { y0: l[1], bc }),
-                    SurfaceKind::YPlane(YPlane { y0: u[1], bc }),
-                    SurfaceKind::ZPlane(ZPlane { z0: l[2], bc }),
-                    SurfaceKind::ZPlane(ZPlane { z0: u[2], bc }),
+                    SurfaceKind::x_plane(l[0], bc),
+                    SurfaceKind::x_plane(u[0], bc),
+                    SurfaceKind::y_plane(l[1], bc),
+                    SurfaceKind::y_plane(u[1], bc),
+                    SurfaceKind::z_plane(l[2], bc),
+                    SurfaceKind::z_plane(u[2], bc),
                 ]);
                 let (o, i) = (HalfSpaceSense::Outside, HalfSpaceSense::Inside);
                 let mut inside = vec![half(i0, o), half(i0 + 1, i), RegionToken::Intersection];
@@ -206,18 +201,13 @@ impl Lowering {
             }
             Solid::Cylinder(c) => {
                 let ctr = c.centre_cm();
-                let cylinder = SurfaceKind::ZCylinder(ZCylinder {
-                    x0: ctr[0],
-                    y0: ctr[1],
-                    r: c.radius_cm(),
-                    bc,
-                });
+                let cylinder = SurfaceKind::z_cylinder(ctr[0], ctr[1], c.radius_cm(), bc);
                 if c.is_rod() {
                     self.surfaces.push(cylinder);
                     let i = self.surfaces.len() - 1;
                     return (
-                        vec![half(i, HalfSpaceSense::Inside)],
-                        vec![half(i, HalfSpaceSense::Outside)],
+                        cell::inside(i).tokens(),
+                        cell::outside(i).tokens(),
                         vec![i],
                     );
                 }
@@ -254,10 +244,7 @@ impl Lowering {
                 && p.bc == BoundaryType::Transmissive)
         });
         found.unwrap_or_else(|| {
-            self.surfaces.push(SurfaceKind::ZPlane(ZPlane {
-                z0: z,
-                bc: BoundaryType::Transmissive,
-            }));
+            self.surfaces.push(SurfaceKind::z_plane(z, BoundaryType::Transmissive));
             self.surfaces.len() - 1
         })
     }
@@ -276,12 +263,7 @@ impl Lowering {
         let x = RegionToken::Intersection;
         let zf = self.zplane(h.floor_z_cm());
         let zt = self.zplane(h.top_z_cm());
-        self.surfaces.push(SurfaceKind::ZCylinder(ZCylinder {
-            x0: 0.0,
-            y0: 0.0,
-            r: h.radius_cm(),
-            bc,
-        }));
+        self.surfaces.push(SurfaceKind::z_cylinder(0.0, 0.0, h.radius_cm(), bc));
         let cyl = self.surfaces.len() - 1;
         let mut surfaces = vec![cyl, zf, zt];
         // The cylinder part: -cylinder, above the floor, below the top.
@@ -302,12 +284,7 @@ impl Lowering {
             inside.extend([half(cone, i), half(zf, i), x, half(zc, o), x]);
             inside.push(RegionToken::Union);
             if h.tube_depth_cm() > 0.0 {
-                self.surfaces.push(SurfaceKind::ZCylinder(ZCylinder {
-                    x0: 0.0,
-                    y0: 0.0,
-                    r: h.outlet_radius_cm(),
-                    bc,
-                }));
+                self.surfaces.push(SurfaceKind::z_cylinder(0.0, 0.0, h.outlet_radius_cm(), bc));
                 let tube = self.surfaces.len() - 1;
                 let zb = self.zplane(h.bottom_z_cm());
                 surfaces.extend([tube, zb]);
@@ -327,19 +304,12 @@ impl Lowering {
         let p = match self.far_plane {
             Some(p) => p,
             None => {
-                self.surfaces.push(SurfaceKind::XPlane(XPlane {
-                    x0: 1.0e30,
-                    bc: BoundaryType::Transmissive,
-                }));
+                self.surfaces.push(SurfaceKind::x_plane(1.0e30, BoundaryType::Transmissive));
                 self.far_plane = Some(self.surfaces.len() - 1);
                 self.surfaces.len() - 1
             }
         };
-        vec![
-            half(p, HalfSpaceSense::Inside),
-            half(p, HalfSpaceSense::Outside),
-            RegionToken::Union,
-        ]
+        (cell::inside(p) | cell::outside(p)).tokens()
     }
 
     pub(crate) fn push_cell(
@@ -475,10 +445,7 @@ impl Lowering {
                 tile.component,
                 None,
             );
-            self.universes.push(Universe {
-                id: self.universes.len() as i32,
-                cell_indices: cells_of,
-            });
+            self.universes.push(Universe::new(self.universes.len() as i32, cells_of));
             return Ok((self.universes.len() - 1, Vec::new()));
         }
         let mut child_cells = Vec::new();
@@ -514,10 +481,7 @@ impl Lowering {
         if let Some(p) = self.cell_pools.last_mut() {
             *p = pool;
         }
-        self.universes.push(Universe {
-            id: self.universes.len() as i32,
-            cell_indices: cells_of,
-        });
+        self.universes.push(Universe::new(self.universes.len() as i32, cells_of));
         Ok((self.universes.len() - 1, child_cells))
     }
 
@@ -582,11 +546,7 @@ impl Lowering {
         // A grid that covers its container leaves no outer.
         let outer_volume = Some((container_volume - grid_volume).max(0.0));
         let everywhere = match &lowered {
-            Some((_, _, surfaces)) => vec![
-                half(surfaces[0], HalfSpaceSense::Inside),
-                half(surfaces[0], HalfSpaceSense::Outside),
-                RegionToken::Union,
-            ],
+            Some((_, _, surfaces)) => (cell::inside(surfaces[0]) | cell::outside(surfaces[0])).tokens(),
             None => self.everywhere(),
         };
         let id = self.cells.len() as i32 + 1;
@@ -596,25 +556,15 @@ impl Lowering {
             component,
             outer_volume,
         );
-        self.universes.push(Universe {
-            id: self.universes.len() as i32,
-            cell_indices: outer_cells,
-        });
+        self.universes.push(Universe::new(self.universes.len() as i32, outer_cells));
         let outer = self.universes.len() - 1;
 
         let (lower, _) = lattice.layout(pitch, centre);
-        self.lattices.push(CsgLattice::Rect(RectLattice {
-            id: self.lattices.len() as i32 + 1,
-            n,
-            lower_left: Position::new(lower[0], lower[1], lower[2]),
-            pitch,
-            universes: lattice
+        self.lattices.push(CsgLattice::Rect(RectLattice::new(self.lattices.len() as i32 + 1, n, Position::new(lower[0], lower[1], lower[2]), pitch, lattice
                 .pattern()
                 .iter()
                 .map(|&k| tile_universes[k])
-                .collect(),
-            outer: Some(outer),
-        }));
+                .collect()).outer(outer)));
         let li = self.lattices.len() - 1;
         Ok((li, tiles_hold_heavy_metal, lowered))
     }
@@ -651,11 +601,7 @@ impl Lowering {
         // The outer universe: the container's material, never reached (the
         // tile is the container).
         let m = self.material_index(&s.material, t, masses)?;
-        let everywhere = vec![
-            half(surfaces[0], HalfSpaceSense::Inside),
-            half(surfaces[0], HalfSpaceSense::Outside),
-            RegionToken::Union,
-        ];
+        let everywhere = (cell::inside(surfaces[0]) | cell::outside(surfaces[0])).tokens();
         let mut outer_cells = Vec::new();
         let id = self.cells.len() as i32 + 1;
         self.push_cell(
@@ -664,10 +610,7 @@ impl Lowering {
             s.component,
             Some(0.0),
         );
-        self.universes.push(Universe {
-            id: self.universes.len() as i32,
-            cell_indices: outer_cells,
-        });
+        self.universes.push(Universe::new(self.universes.len() as i32, outer_cells));
         let outer = self.universes.len() - 1;
 
         let c = s.solid.centre_cm();
@@ -750,10 +693,7 @@ impl Lowering {
             tile.component,
             Some(volume),
         );
-        self.universes.push(Universe {
-            id: self.universes.len() as i32,
-            cell_indices: cells_of,
-        });
+        self.universes.push(Universe::new(self.universes.len() as i32, cells_of));
         Ok(self.universes.len() - 1)
     }
 
@@ -856,17 +796,9 @@ impl Lowering {
                     self.nuclides.len() - 1
                 }
             };
-            components.push(NuclideComponent {
-                nuclide_idx: idx,
-                atom_density: to_atoms_per_barn_cm(d),
-            });
+            components.push(NuclideComponent::new(idx, to_atoms_per_barn_cm(d)));
         }
-        self.materials.push(crate::material::material::Material {
-            id: self.materials.len() as i32 + 1,
-            name: r.name.clone(),
-            components,
-            temperature_kelvin: t,
-        });
+        self.materials.push(crate::material::material::Material::new(self.materials.len() as i32 + 1, r.name.clone(), components, t));
         self.descriptions.push(m.clone());
         self.resolved.push(r);
         Ok(self.materials.len() - 1)

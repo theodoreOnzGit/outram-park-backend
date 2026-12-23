@@ -172,31 +172,16 @@ fn godiva_keff_high_tier_local_endf() {
         name: "Godiva HEU".into(),
         temperature_kelvin: TEMP_K,
         components: vec![
-            NuclideComponent {
-                nuclide_idx: 0,
-                atom_density: 4.9184e-4,
-            }, // U-234
-            NuclideComponent {
-                nuclide_idx: 1,
-                atom_density: 4.4994e-2,
-            }, // U-235
-            NuclideComponent {
-                nuclide_idx: 2,
-                atom_density: 2.4984e-3,
-            }, // U-238
+            NuclideComponent::new(0, 4.9184e-4), // U-234
+            NuclideComponent::new(1, 4.4994e-2), // U-235
+            NuclideComponent::new(2, 2.4984e-3), // U-238
         ],
     };
 
     // Defaults 5000 x [40 + 120]; OUTRAM_NPART / OUTRAM_NINACTIVE /
     // OUTRAM_NACTIVE override them for profiling (`vv::bench_run_size`).
     let (n_particles, n_inactive, n_active) = outram_mc_libs::vv::bench_run_size(5000, 40, 120);
-    let settings = KeffSettings {
-        n_particles,
-        n_inactive,
-        n_active,
-        temperature_k: TEMP_K,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings { temperature_k: TEMP_K, ..KeffSettings::new(n_particles, n_inactive, n_active) };
 
     let radius_cm = 8.7407;
     println!("Godiva bare-sphere Keff — HIGH fidelity, ENDF/B-VIII.0  (r = {radius_cm} cm)");

@@ -32,7 +32,7 @@ use outram_mc_libs::particle::particle::ParticleType;
 use outram_mc_libs::tally::filter::*;
 use outram_mc_libs::tally::filter_extra::*;
 use outram_mc_libs::tally::mesh::{MeshKind, RegularMesh};
-use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
+use outram_mc_libs::tally::tally::{ScoreType, Tally};
 use outram_mc_libs::tally::mesh::RegularMeshExt;
 
 fn a_mesh() -> MeshKind {
@@ -46,34 +46,22 @@ fn a_mesh() -> MeshKind {
 /// One instance of **every** `FilterKind` variant.
 fn one_of_each() -> Vec<FilterKind> {
     vec![
-        FilterKind::Cell(CellFilter { cell_indices: vec![0] }),
-        FilterKind::Material(MaterialFilter { material_indices: vec![0] }),
-        FilterKind::Energy(EnergyFilter {
-            bins: vec![0.0, 1.0, 2.0e7],
-        }),
-        FilterKind::EnergyOut(EnergyOutFilter {
-            bins: vec![0.0, 1.0, 2.0e7],
-        }),
-        FilterKind::Universe(UniverseFilter {
-            universe_indices: vec![0],
-        }),
-        FilterKind::Mesh(MeshFilter { mesh: a_mesh() }),
-        FilterKind::Surface(SurfaceFilter { surface_indices: vec![0] }),
-        FilterKind::Mu(MuFilter {
-            bounds: vec![-1.0, 0.0, 1.0],
-        }),
+        FilterKind::cell(vec![0]),
+        FilterKind::material(vec![0]),
+        FilterKind::energy(vec![0.0, 1.0, 2.0e7]),
+        FilterKind::energy_out(vec![0.0, 1.0, 2.0e7]),
+        FilterKind::universe(vec![0]),
+        FilterKind::mesh(a_mesh()),
+        FilterKind::surface(vec![0]),
+        FilterKind::mu(vec![-1.0, 0.0, 1.0]),
         FilterKind::PolarAzimuthal(PolarAzimuthalFilter {
             polar: vec![0.0, std::f64::consts::FRAC_PI_2, std::f64::consts::PI],
             azimuthal: vec![-std::f64::consts::PI, 0.0, std::f64::consts::PI],
         }),
         FilterKind::Polar(PolarFilter::new(vec![0.0, std::f64::consts::FRAC_PI_2, std::f64::consts::PI]).unwrap()),
         FilterKind::Azimuthal(AzimuthalFilter::new(vec![-std::f64::consts::PI, 0.0, std::f64::consts::PI]).unwrap()),
-        FilterKind::Time(TimeFilter {
-            bounds: vec![0.0, 1.0],
-        }),
-        FilterKind::Particle(ParticleFilter {
-            particles: vec![ParticleType::Neutron],
-        }),
+        FilterKind::time(vec![0.0, 1.0]),
+        FilterKind::particle(vec![ParticleType::Neutron]),
         FilterKind::SpatialLegendre(SpatialLegendreFilter {
             order: 2,
             axis: LegendreAxis::Z,
@@ -165,13 +153,7 @@ fn every_filter_kind_is_reachable_and_binnable() {
     for f in one_of_each() {
         let n = f.n_bins();
         let name = f.name();
-        let t = Tally {
-            id: 1,
-            name: name.into(),
-            filters: vec![f],
-            scores: vec![ScoreType::Flux],
-            bins: vec![TallyBin::default(); n], derivative: None,
-        };
+        let t = Tally::new(1, name, vec![f], vec![ScoreType::Flux]);
         assert_eq!(t.n_bins(), n, "{name} does not size its tally correctly");
     }
 

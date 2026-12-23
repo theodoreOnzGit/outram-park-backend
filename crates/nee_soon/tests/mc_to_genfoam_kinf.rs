@@ -53,6 +53,7 @@
 //! validation of either code: no experiment and no published benchmark is
 //! involved.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use std::sync::Arc;
 
 use nee_soon::genfoam_xs::{to_nuclear_data_input, CM_INV_TO_M_INV, CM_TO_M};
@@ -63,15 +64,15 @@ use outram_foam_appbuilder_lib::genfoam::neutronics::diffusion::{
 use outram_foam_appbuilder_lib::genfoam::neutronics::xs::CrossSectionData;
 use outram_foam_basic_lib::interface::one_dimensional_meshing::create_one_d_mesh;
 use outram_foam_basic_lib::prelude::{BoundaryCondition, FvMesh};
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::Cell;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind, XPlane, YPlane, ZPlane};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::KeffSettings;
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 use uom::si::area::square_meter;
 use uom::si::f64::{Area, Length};
 use uom::si::length::meter;
@@ -92,25 +93,11 @@ fn nuclides() -> Vec<Nuclide> {
 
 /// One homogeneous HEU material — Godiva densities.
 fn materials() -> Vec<Material> {
-    vec![Material {
-        id: 1,
-        name: "HEU".into(),
-        temperature_kelvin: 293.6,
-        components: vec![
-            NuclideComponent {
-                nuclide_idx: 0,
-                atom_density: 4.9184e-4,
-            },
-            NuclideComponent {
-                nuclide_idx: 1,
-                atom_density: 4.4994e-2,
-            },
-            NuclideComponent {
-                nuclide_idx: 2,
-                atom_density: 2.4984e-3,
-            },
-        ],
-    }]
+    vec![Material::new(1, "HEU", vec![
+            NuclideComponent::new(0, 4.9184e-4),
+            NuclideComponent::new(1, 4.4994e-2),
+            NuclideComponent::new(2, 2.4984e-3),
+        ], 293.6)]
 }
 
 /// A box with **all six faces reflective**: an infinite homogeneous medium, so
@@ -118,78 +105,24 @@ fn materials() -> Vec<Material> {
 fn infinite_medium() -> Geometry {
     let refl = BoundaryType::Reflective;
     let surfaces = vec![
-        SurfaceKind::XPlane(XPlane {
-            x0: -HALF,
-            bc: refl,
-        }),
-        SurfaceKind::XPlane(XPlane { x0: HALF, bc: refl }),
-        SurfaceKind::YPlane(YPlane {
-            y0: -HALF,
-            bc: refl,
-        }),
-        SurfaceKind::YPlane(YPlane { y0: HALF, bc: refl }),
-        SurfaceKind::ZPlane(ZPlane {
-            z0: -HALF,
-            bc: refl,
-        }),
-        SurfaceKind::ZPlane(ZPlane { z0: HALF, bc: refl }),
+        SurfaceKind::x_plane(-HALF, refl),
+        SurfaceKind::x_plane(HALF, refl),
+        SurfaceKind::y_plane(-HALF, refl),
+        SurfaceKind::y_plane(HALF, refl),
+        SurfaceKind::z_plane(-HALF, refl),
+        SurfaceKind::z_plane(HALF, refl),
     ];
     let inside = Cell::material(
         1,
-        vec![
-            RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::HalfSpace {
-                surface_idx: 1,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 2,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 3,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 4,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 5,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-        ],
+        (outside(0) & inside(1) & outside(2) & inside(3) & outside(4) & inside(5)).tokens(),
         0,
         293.6,
     );
-    Geometry {
-        surfaces,
-        cells: vec![inside],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0],
-        }],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, vec![inside], vec![Universe::new(0, vec![0])], vec![], 0)
 }
 
 fn settings() -> KeffSettings {
-    KeffSettings {
-        n_particles: 800,
-        n_inactive: 20,
-        n_active: 60,
-        seed: SEED,
-        ..KeffSettings::default()
-    }
+    KeffSettings::new(800, 20, 60).seed(SEED)
 }
 
 fn slab_mesh(n: i64) -> Arc<FvMesh> {
@@ -219,10 +152,10 @@ fn genfoam_reproduces_the_monte_carlo_kinf_from_its_own_mgxs() {
 
     // ── 1. Monte Carlo: the reference eigenvalue, and the MGXS ───────────────
     let mut scalar = scalar_tally(1, &groups, vec![0]);
-    let mc = run_keff_csg(&geom, &mats, &nucs, src, &settings(), Some(&mut scalar));
+    let mc = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings()).run_tallied(&nucs, Some(&mut scalar)) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     let mut matrix = matrix_tally(2, &groups, vec![0]);
-    run_keff_csg(&geom, &mats, &nucs, src, &settings(), Some(&mut matrix));
+    match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings()).run_tallied(&nucs, Some(&mut matrix)) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     let lib = condense(
         &groups,

@@ -173,7 +173,7 @@ mod tests {
     use outram_mc_libs::physics::keff::KeffSettings;
 
     fn settings(cfg: &KeffConfig) -> KeffSettings {
-        KeffSettings { n_particles: cfg.n_particles, n_inactive: cfg.n_inactive, n_active: cfg.n_active, seed: cfg.seed, ..KeffSettings::default() }
+        KeffSettings::new(cfg.n_particles, cfg.n_inactive, cfg.n_active).seed(cfg.seed)
     }
 
     /// A pool whose setting is one number: it holds `held`, rebuilds take a

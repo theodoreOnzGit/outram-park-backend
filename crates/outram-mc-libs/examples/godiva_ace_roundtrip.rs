@@ -225,13 +225,7 @@ fn main() {
     // other Godiva example here uses, so the runs differ only in where sigma
     // comes from.
     let material = outram_mc_libs::vv::godiva::material();
-    let settings = KeffSettings {
-        n_particles: 5000,
-        n_inactive: 40,
-        n_active: 120,
-        temperature_k: TEMP_K,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings { temperature_k: TEMP_K, ..KeffSettings::new(5000, 40, 120) };
     let radius_cm = 8.7407;
 
     println!(

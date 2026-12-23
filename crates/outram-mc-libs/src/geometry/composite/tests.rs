@@ -52,13 +52,7 @@ fn from_theta_alpha_is_theta1_alpha_theta2_alpha_plus_theta() {
 #[test]
 fn append_to_reindexes_into_a_global_array() {
     let r = RectangularPrism::new(2.0, 2.0, Axis::Z, [0.0, 0.0], 0.0).unwrap();
-    let mut global = vec![SurfaceKind::Sphere(crate::geometry::surface::Sphere {
-        x0: 0.0,
-        y0: 0.0,
-        z0: 0.0,
-        r: 9.0,
-        bc: T,
-    })];
+    let mut global = vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 9.0, T)];
     let (inside, outside) = r.region().append_to(&mut global);
     assert_eq!(global.len(), 5);
     let cell = Cell::material(0, inside, 0, 293.6);

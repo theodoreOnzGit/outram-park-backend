@@ -43,7 +43,7 @@
 //!   every nuclide's own breakpoints. On this LOW-tier (WMP) data the
 //!   resonances are analytic, so the bound there is still sampled and audited
 //!   (`examples/majorant_bound_audit.rs`).
-//! - Runs a fission-source k-eigenvalue power iteration with [`run_keff_delta`],
+//! - Runs a fission-source k-eigenvalue power iteration with [`run_keff_delta_in`],
 //!   every history streamed by delta tracking, and prints the converged k∞.
 //!
 //! # What its number is, and is not (2026-10-04, tutorial rung 5, GitHub #528)
@@ -62,12 +62,13 @@
 //! change above; **not re-run since** (salvaged from the `rung5-528` branch,
 //! gh:#786).
 
+use outram_mc_libs::pebble_beds::keff_delta::DeltaDomain;
 use petir::mathf::RealMath;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
-use outram_mc_libs::pebble_beds::keff_delta::run_keff_delta;
+use outram_mc_libs::pebble_beds::keff_delta::run_keff_delta_in;
 use outram_mc_libs::pebble_beds::sphere_packing::PackedSpheres;
 use outram_mc_libs::physics::keff::KeffSettings;
 
@@ -88,34 +89,12 @@ fn main() {
         Nuclide::from_core("H1").unwrap(),
     ];
     let materials = vec![
-        Material {
-            id: 1,
-            name: "HEU kernel".into(),
-            temperature_kelvin: 293.6,
-            components: vec![
-                NuclideComponent {
-                    nuclide_idx: 0,
-                    atom_density: 4.9184e-4,
-                },
-                NuclideComponent {
-                    nuclide_idx: 1,
-                    atom_density: 4.4994e-2,
-                },
-                NuclideComponent {
-                    nuclide_idx: 2,
-                    atom_density: 2.4984e-3,
-                },
-            ],
-        },
-        Material {
-            id: 2,
-            name: "H matrix".into(),
-            temperature_kelvin: 293.6,
-            components: vec![NuclideComponent {
-                nuclide_idx: 3,
-                atom_density: 4.0e-2,
-            }],
-        },
+        Material::new(1, "HEU kernel", vec![
+                NuclideComponent::new(0, 4.9184e-4),
+                NuclideComponent::new(1, 4.4994e-2),
+                NuclideComponent::new(2, 2.4984e-3),
+            ], 293.6),
+        Material::new(2, "H matrix", vec![NuclideComponent::new(3, 4.0e-2)], 293.6),
     ];
 
     // Randomly pack the kernels (RSA). This is the doubly-heterogeneous geometry.
@@ -142,20 +121,8 @@ fn main() {
     };
 
     // Delta-tracking-driven fission-source power iteration.
-    let settings = KeffSettings {
-        n_particles: 2000,
-        n_inactive: 25,
-        n_active: 75,
-        ..KeffSettings::default()
-    };
-    let result = run_keff_delta(
-        half,
-        &materials,
-        &nuclides,
-        &majorant,
-        material_at,
-        &settings,
-    );
+    let settings = KeffSettings::new(2000, 25, 75);
+    let result = run_keff_delta_in(DeltaDomain::Cube { half: half }, &materials, &nuclides, &majorant, material_at, &settings);
 
     println!(
         "Doubly-heterogeneous k∞ = {:.5} ± {:.5} over {} generations (delta tracking).",

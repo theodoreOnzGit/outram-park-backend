@@ -29,7 +29,6 @@ use nee_soon::htr10_rmc::data::{
 use nee_soon::htr10_rmc::materials::{htr10_material_set, Htr10MaterialConfig};
 use nee_soon::htr10_rmc::rmc_keff_at_ball_count;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings, ThreadCount};
-use outram_mc_libs::physics::transport_csg::run_keff_csg_hybrid;
 use outram_mc_libs::run_diagnostics::RunDiagnostics;
 
 /// 27 °C, the temperature Li, Yu & Wei (2014) and Şeker & Çolak (2003) state.
@@ -103,15 +102,7 @@ pub fn run(name: &str, rod_metal: RodMetalTreatment) {
     // reflector is surface-tracked.
     let maj = bed_majorant(&mats, &nucs);
 
-    let settings = KeffSettings {
-        n_particles: PARTICLES,
-        n_inactive: INACTIVE,
-        n_active: ACTIVE,
-        temperature_k: TEMP_K,
-        seed: SEED,
-        compute: ComputeType::CpuMultiThread(ThreadCount::Auto),
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings { temperature_k: TEMP_K, compute: ComputeType::CpuMultiThread(ThreadCount::Auto), ..KeffSettings::new(PARTICLES, INACTIVE, ACTIVE).seed(SEED) };
     let src = fissile_source_box(&core);
     let entropy_mesh = fissile_entropy_mesh(&core);
     println!(
@@ -122,16 +113,7 @@ pub fn run(name: &str, rod_metal: RodMetalTreatment) {
 
     let t = Instant::now();
     let res = diag.time_phase("transport (k-eigenvalue)", || {
-        run_keff_csg_hybrid(
-            &core.geometry,
-            &mats,
-            &nucs,
-            std::slice::from_ref(&maj),
-            Some(&entropy_mesh),
-            src,
-            &settings,
-            None,
-        )
+        match outram_mc_libs::outrammc::Model::from_parts(&core.geometry, &mats, src, &settings).majorants(std::slice::from_ref(&maj)).entropy_mesh(Some(&entropy_mesh)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }
     });
     let secs = t.elapsed().as_secs_f64();
 

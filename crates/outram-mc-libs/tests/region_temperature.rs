@@ -16,7 +16,7 @@
 //!    CSG with each material at its temperature and each nuclide built with
 //!    `Nuclide::from_endf_file_with_speed` at that temperature (and
 //!    `ThermalScattering::from_embedded_leapr_deck` for H in H2O), run by
-//!    `run_keff_csg` at the same seed. The global nuclide order is the
+//!    `outrammc::Model::run` at the same seed. The global nuclide order is the
 //!    model's, because the URR stream is keyed by nuclide index.
 //!    ~~Same `k` per cycle, bit for bit.~~ **RE-PINNED 2026-11-17** the
 //!    hand path loads every nuclide FREE and binds the H in H2O law to the
@@ -82,8 +82,7 @@ use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{
-    BoundaryType, Sphere as SphereSurface, SurfaceKind, XPlane, YPlane, ZPlane,
-};
+    BoundaryType, Sphere as SphereSurface, SurfaceKind, };
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material as LowMaterial, NuclideComponent};
 use outram_mc_libs::material::material_sab::{assign_material_sab, MaterialSab};
@@ -92,7 +91,7 @@ use outram_mc_libs::material::speed::SpeedTier;
 use outram_mc_libs::material::thermal::ThermalScattering;
 use outram_mc_libs::model::prelude::*;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings as LowKeffSettings, ThreadCount};
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 use uom::si::f64::{Length, ThermodynamicTemperature};
 use uom::si::length::centimeter;
 use uom::si::thermodynamic_temperature::kelvin;
@@ -257,8 +256,7 @@ fn hand_built_cell() -> (Geometry, SourceBox) {
         and,
         and,
     ];
-    let geometry = Geometry {
-        surfaces: vec![
+    let geometry = Geometry::new(vec![
             SurfaceKind::Sphere(SphereSurface {
                 x0: 0.0,
                 y0: 0.0,
@@ -266,24 +264,16 @@ fn hand_built_cell() -> (Geometry, SourceBox) {
                 r: FUEL_R,
                 bc: BoundaryType::Transmissive,
             }),
-            SurfaceKind::XPlane(XPlane { x0: -h, bc }),
-            SurfaceKind::XPlane(XPlane { x0: h, bc }),
-            SurfaceKind::YPlane(YPlane { y0: -h, bc }),
-            SurfaceKind::YPlane(YPlane { y0: h, bc }),
-            SurfaceKind::ZPlane(ZPlane { z0: -h, bc }),
-            SurfaceKind::ZPlane(ZPlane { z0: h, bc }),
-        ],
-        cells: vec![
+            SurfaceKind::x_plane(-h, bc),
+            SurfaceKind::x_plane(h, bc),
+            SurfaceKind::y_plane(-h, bc),
+            SurfaceKind::y_plane(h, bc),
+            SurfaceKind::z_plane(-h, bc),
+            SurfaceKind::z_plane(h, bc),
+        ], vec![
             Cell::material(1, vec![half(0, i)], 0, T_HOT),
             Cell::material(2, water_region, 1, T_ROOM),
-        ],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0, 1],
-        }],
-        lattices: vec![],
-        root_universe: 0,
-    };
+        ], vec![Universe::new(0, vec![0, 1])], vec![], 0);
     let src = SourceBox {
         lower: Position::new(-FUEL_R, -FUEL_R, -FUEL_R),
         upper: Position::new(FUEL_R, FUEL_R, FUEL_R),
@@ -404,10 +394,7 @@ fn ensemble_seeds() -> Option<Vec<u64>> {
 const HAND_K_MEAN_BITS_SEED_945: u64 = 0x3ff7e86eb8b71fdc;
 
 fn hand_materials(a: &AssembledModel) -> Vec<LowMaterial> {
-    let comp = |nuclide_idx, atom_density| NuclideComponent {
-        nuclide_idx,
-        atom_density,
-    };
+    let comp = |nuclide_idx, atom_density| NuclideComponent::new(nuclide_idx, atom_density);
     // The densities as the model resolved them (atoms/b-cm round trip), so
     // the two sides read the same numbers.
     let d = |m: usize, k: usize| a.materials[m].components[k].atom_density;
@@ -507,7 +494,7 @@ fn leu_cell_two_regions_match_the_low_level_path_and_doppler_lowers_k() {
                 .keff();
             let (g, sb) = hand_built_cell();
             let ls = LowKeffSettings { seed: s, ..low.clone() };
-            let h = run_keff_csg(&g, &hand_mats, &nuc, sb, &ls, None);
+            let h = match outram_mc_libs::outrammc::Model::from_parts(&g, &hand_mats, sb, &ls).run(&nuc) { Ok(r) => r, Err(e) => panic!("{e}") };
             println!(
                 "ENS {s} {:.6} {:.6} {:.6} {:.6} {:016x}",
                 m.mean, m.std, h.k_mean, h.k_std, h.k_mean.to_bits()
@@ -517,9 +504,9 @@ fn leu_cell_two_regions_match_the_low_level_path_and_doppler_lowers_k() {
             return;
         }
     }
-    let reference = run_keff_csg(&geometry, &hand_mats, &nuc, src, &low, None);
+    let reference = match outram_mc_libs::outrammc::Model::from_parts(&geometry, &hand_mats, src, &low).run(&nuc) { Ok(r) => r, Err(e) => panic!("{e}") };
     println!(
-        "hot through run_keff_csg by hand: {:.5} +/- {:.5}",
+        "hot through outrammc::Model::run by hand: {:.5} +/- {:.5}",
         reference.k_mean, reference.k_std
     );
     // ~~model == hand, bit for bit (k_by_cycle and the mean's bits)~~

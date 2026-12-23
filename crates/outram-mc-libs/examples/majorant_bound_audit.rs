@@ -189,23 +189,10 @@ fn main() {
         .iter()
         .map(|n| Nuclide::from_core(n).unwrap())
         .collect();
-    let comp = |i: usize, d: f64| NuclideComponent {
-        nuclide_idx: i,
-        atom_density: d,
-    };
+    let comp = |i: usize, d: f64| NuclideComponent::new(i, d);
     let materials = vec![
-        Material {
-            id: 1,
-            name: "HEU kernel".into(),
-            temperature_kelvin: 293.6,
-            components: vec![comp(0, 4.9184e-4), comp(1, 4.4994e-2), comp(2, 2.4984e-3)],
-        },
-        Material {
-            id: 2,
-            name: "H matrix".into(),
-            temperature_kelvin: 293.6,
-            components: vec![comp(3, 4.0e-2)],
-        },
+        Material::new(1, "HEU kernel", vec![comp(0, 4.9184e-4), comp(1, 4.4994e-2), comp(2, 2.4984e-3)], 293.6),
+        Material::new(2, "H matrix", vec![comp(3, 4.0e-2)], 293.6),
     ];
 
     println!("Majorant bound audit");
@@ -273,12 +260,7 @@ fn main() {
     let nf = 0.0118143;
     let salt = vec![
         materials[0].clone(),
-        Material {
-            id: 2,
-            name: "FLiBe-like salt (Li-7 only)".into(),
-            temperature_kelvin: 293.6,
-            components: vec![comp(3, 2.0 * nf), comp(4, nf), comp(5, 4.0 * nf)],
-        },
+        Material::new(2, "FLiBe-like salt (Li-7 only)", vec![comp(3, 2.0 * nf), comp(4, nf), comp(5, 4.0 * nf)], 293.6),
     ];
     row(
         "outram-mc-tui preset, FLiBe matrix",
@@ -292,24 +274,9 @@ fn main() {
         .map(|n| Nuclide::from_core(n).unwrap())
         .collect();
     let dh = vec![
-        Material {
-            id: 0,
-            name: "UCO kernel".into(),
-            temperature_kelvin: 293.6,
-            components: vec![comp(0, 4.40e-3), comp(1, 1.77e-2), comp(2, 2.27e-2), comp(3, 9.10e-3)],
-        },
-        Material {
-            id: 3,
-            name: "SiC".into(),
-            temperature_kelvin: 293.6,
-            components: vec![comp(4, 4.79e-2), comp(3, 4.79e-2)],
-        },
-        Material {
-            id: 5,
-            name: "matrix graphite".into(),
-            temperature_kelvin: 293.6,
-            components: vec![comp(3, 8.53e-2)],
-        },
+        Material::new(0, "UCO kernel", vec![comp(0, 4.40e-3), comp(1, 1.77e-2), comp(2, 2.27e-2), comp(3, 9.10e-3)], 293.6),
+        Material::new(3, "SiC", vec![comp(4, 4.79e-2), comp(3, 4.79e-2)], 293.6),
+        Material::new(5, "matrix graphite", vec![comp(3, 8.53e-2)], 293.6),
     ];
     row(
         "DhUniverse::keff on dh_thread_scaling's UCO pebble",

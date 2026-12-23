@@ -38,20 +38,21 @@
 //! cargo run --release -p outram-mc-libs --example godiva_kinetics_k_ratio -- 24
 //! ```
 
+use outram_mc_libs::geometry::cell::{inside};
 use petir::mathf::RealMath;
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::Cell;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::vv::godiva;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings};
 use outram_mc_libs::physics::kinetics;
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, SourceBox};
-use outram_mc_libs::tally::filter::{CellFilter, FilterKind};
-use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
+use outram_mc_libs::tally::filter::FilterKind;
+use outram_mc_libs::tally::tally::{ScoreType, Tally};
 
 // Radius, temperature and the U-235/U-238 rows are `vv::godiva`'s (this
 // example's identical copies removed 2026-11-18, gh:#1647). The model is NOT
@@ -78,68 +79,26 @@ fn heu() -> Option<Vec<Nuclide>> {
 }
 
 fn model() -> (Geometry, Vec<Material>) {
-    let geom = Geometry {
-        surfaces: vec![SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r: R_FUEL,
-            bc: BoundaryType::Vacuum,
-        })],
-        cells: vec![Cell::material(
+    let geom = Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, R_FUEL, BoundaryType::Vacuum)], vec![Cell::material(
             1,
-            vec![RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Inside,
-            }],
+            inside(0).tokens(),
             0,
             TEMP,
-        )],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0],
-        }],
-        lattices: vec![],
-        root_universe: 0,
-    };
-    let mats = vec![Material {
-        id: 1,
-        name: "HEU".into(),
-        components: TWO_NUCLIDES
+        )], vec![Universe::new(0, vec![0])], vec![], 0);
+    let mats = vec![Material::new(1, "HEU", TWO_NUCLIDES
             .iter()
             .enumerate()
-            .map(|(i, &(_, _, n))| NuclideComponent {
-                nuclide_idx: i,
-                atom_density: n,
-            })
-            .collect(),
-        temperature_kelvin: TEMP,
-    }];
+            .map(|(i, &(_, _, n))| NuclideComponent::new(i, n))
+            .collect(), TEMP)];
     (geom, mats)
 }
 
 fn settings(seed: u64) -> KeffSettings {
-    KeffSettings {
-        n_particles: 4000,
-        n_inactive: 20,
-        n_active: 60,
-        temperature_k: TEMP,
-        seed,
-        compute: ComputeType::CpuSingleThread,
-        ..KeffSettings::default()
-    }
+    KeffSettings { temperature_k: TEMP, compute: ComputeType::CpuSingleThread, ..KeffSettings::new(4000, 20, 60).seed(seed) }
 }
 
 fn lambda_tally() -> Tally {
-    Tally {
-        id: 7,
-        name: "kinetics".into(),
-        filters: vec![FilterKind::Cell(CellFilter {
-            cell_indices: vec![0],
-        })],
-        scores: vec![ScoreType::InverseVelocity, ScoreType::NuFission],
-        bins: vec![TallyBin::default(); 2], derivative: None,
-    }
+    Tally::new(7, "kinetics", vec![FilterKind::cell(vec![0])], vec![ScoreType::InverseVelocity, ScoreType::NuFission])
 }
 
 fn mean_sem(v: &[f64]) -> (f64, f64) {
@@ -213,8 +172,8 @@ fn main() {
         let seed = 20_260_922 + s * 7919;
         let st = settings(seed);
         let mut t = lambda_tally();
-        let a = run_keff_csg(&geom, &mats, &nucs, src, &st, Some(&mut t));
-        let b = run_keff_csg(&geom, &mats, &prompt_nucs, src, &st, None);
+        let a = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &st).run_tallied(&nucs, Some(&mut t)) { Ok(r) => r, Err(e) => panic!("{e}") };
+        let b = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &st).run(&prompt_nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
 
         let n_real = st.n_active as u64;
         let inv_v = t.bins[0].mean(n_real);

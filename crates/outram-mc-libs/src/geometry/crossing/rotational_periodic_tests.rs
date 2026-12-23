@@ -13,6 +13,7 @@
 //! crossings (each adds two 1e-9 cm nudges).
 //! Result (2026-11-14, release): all pass; see the issue comment for numbers.
 
+use crate::geometry::cell::{inside, outside};
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
@@ -22,8 +23,7 @@ use crate::geometry::cell::{Cell, HalfSpaceSense, RegionToken, SurfaceToken};
 use crate::geometry::geometry::{Crossing, Geometry};
 use crate::geometry::position::{Direction, Position};
 use crate::geometry::surface::{
-    BoundaryType, Plane, SurfaceKind, XPlane, YPlane, ZCylinder, ZPlane,
-};
+    BoundaryType, Plane, SurfaceKind, };
 use crate::geometry::universe::Universe;
 
 /// Wedge of opening angle `theta_deg` (60, 90, 30, ...) between the polar
@@ -31,9 +31,9 @@ use crate::geometry::universe::Universe;
 /// surface 1 the face at `theta`; interior is `evaluate > 0` on both.
 fn wedge(theta_deg: f64) -> Geometry {
     let th = theta_deg.to_radians();
-    let face0 = SurfaceKind::YPlane(YPlane { y0: 0.0, bc: BoundaryType::PeriodicWith(1) });
+    let face0 = SurfaceKind::y_plane(0.0, BoundaryType::PeriodicWith(1));
     let face1 = if theta_deg == 90.0 {
-        SurfaceKind::XPlane(XPlane { x0: 0.0, bc: BoundaryType::PeriodicWith(0) })
+        SurfaceKind::x_plane(0.0, BoundaryType::PeriodicWith(0))
     } else {
         // Line through the origin at polar angle `th`; normal (sin, -cos, 0)
         // is positive on the side of the angle-0 face.
@@ -48,14 +48,14 @@ fn wedge(theta_deg: f64) -> Geometry {
     let surfaces = vec![
         face0,
         face1,
-        SurfaceKind::ZCylinder(ZCylinder { x0: 0.0, y0: 0.0, r: 100.0, bc: BoundaryType::Vacuum }),
-        SurfaceKind::ZPlane(ZPlane { z0: -1.0, bc: BoundaryType::Reflective }),
-        SurfaceKind::ZPlane(ZPlane { z0: 1.0, bc: BoundaryType::Reflective }),
+        SurfaceKind::z_cylinder(0.0, 0.0, 100.0, BoundaryType::Vacuum),
+        SurfaceKind::z_plane(-1.0, BoundaryType::Reflective),
+        SurfaceKind::z_plane(1.0, BoundaryType::Reflective),
     ];
     let hs = |surface_idx, sense| RegionToken::HalfSpace { surface_idx, sense };
     // RPN: an `Intersection` after every token past the first, otherwise
     // `Cell::contains` tests only the last token.
-    let mut region = vec![hs(0, HalfSpaceSense::Outside)];
+    let mut region = outside(0).tokens();
     for t in [
         hs(1, HalfSpaceSense::Outside),
         hs(2, HalfSpaceSense::Inside),
@@ -65,13 +65,7 @@ fn wedge(theta_deg: f64) -> Geometry {
         region.push(t);
         region.push(RegionToken::Intersection);
     }
-    Geometry {
-        surfaces,
-        cells: vec![Cell::material(1, region, 0, 293.6)],
-        universes: vec![Universe { id: 0, cell_indices: vec![0] }],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, vec![Cell::material(1, region, 0, 293.6)], vec![Universe::new(0, vec![0])], vec![], 0)
 }
 
 fn unit(a: f64, b: f64, c: f64) -> Direction {
@@ -276,10 +270,7 @@ fn malformed_rotational_pairs_are_refused() {
 
     // A pair bounding no cell has no orientation.
     let mut g = wedge(60.0);
-    g.cells[0].region = vec![RegionToken::HalfSpace {
-        surface_idx: 2,
-        sense: HalfSpaceSense::Inside,
-    }];
+    g.cells[0].region = inside(2).tokens();
     let e = g.validate_boundary_conditions().unwrap_err();
     assert!(e.contains("must both bound a cell"), "{e}");
 

@@ -6,7 +6,7 @@
 //! 1. **Data** at the state's temperature: the Step 5 path
 //!    (`nee_soon::htr10_rmc::data`, `materials`), every material at `T`.
 //! 2. **Two k-eigenvalue passes at the same seed** (byte-identical
-//!    histories), `outram_mc_libs::physics::transport_csg::run_keff_csg_hybrid_with_progress`
+//!    histories), `outrammc::Model::run`
 //!    exactly as Step 5 calls it, with the tally of `nee_soon::mgxs`
 //!    ([`nee_soon::mgxs::scalar_tally`] / [`nee_soon::mgxs::matrix_tally`])
 //!    rebuilt with the **neutronics mesh** as the spatial filter instead of
@@ -60,9 +60,9 @@ use outram_blender::unstructured::UnstructuredMesh;
 use outram_foam_appbuilder_lib::genfoam::neutronics::xs::input::NuclearDataInput;
 use outram_foam_appbuilder_lib::genfoam::neutronics::xs::variables::{VariableLaw, XsVariable};
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings, ThreadCount};
-use outram_mc_libs::physics::transport_csg::{run_keff_csg_hybrid_with_progress, GenerationProgress};
+use outram_mc_libs::physics::transport_csg::{GenerationProgress};
 use outram_mc_libs::run_diagnostics::RunDiagnostics;
-use outram_mc_libs::tally::filter::{EnergyFilter, EnergyOutFilter, FilterKind, MeshFilter};
+use outram_mc_libs::tally::filter::FilterKind;
 use outram_mc_libs::tally::mesh::MeshKind;
 use outram_mc_libs::tally::tally::{Tally, TallyBin};
 use uom::si::f64::ThermodynamicTemperature;
@@ -104,31 +104,19 @@ fn tallies(groups: &GroupStructure, mesh: &Arc<UnstructuredMesh>) -> (Tally, Tal
     let n_c = mesh.n_cells();
     let n_g = groups.n_groups();
     let mesh_f = || {
-        FilterKind::Mesh(MeshFilter {
-            mesh: MeshKind::Unstructured(mesh.clone()),
-        })
+        FilterKind::mesh(MeshKind::Unstructured(mesh.clone()))
     };
     let e = || {
-        FilterKind::Energy(EnergyFilter {
-            bins: groups.edges().to_vec(),
-        })
+        FilterKind::energy(groups.edges().to_vec())
     };
-    let scalar = Tally {
-        id: 81,
-        name: "workbench mgxs scalar".into(),
-        filters: vec![mesh_f(), e()],
-        scores: SCALAR_SCORES.to_vec(),
-        bins: vec![TallyBin::default(); n_c * n_g * SCALAR_SCORES.len()], derivative: None,
-    };
+    let scalar = Tally::new(81, "workbench mgxs scalar", vec![mesh_f(), e()], SCALAR_SCORES.to_vec());
     let matrix = Tally {
         id: 82,
         name: "workbench mgxs matrix".into(),
         filters: vec![
             mesh_f(),
             e(),
-            FilterKind::EnergyOut(EnergyOutFilter {
-                bins: groups.edges().to_vec(),
-            }),
+            FilterKind::energy_out(groups.edges().to_vec()),
         ],
         // The same scores, same order, as `nee_soon::mgxs::matrix_tally`.
         scores: MATRIX_SCORE_TYPES.to_vec(),
@@ -215,15 +203,7 @@ pub fn run(job: &MgxsJob, post: &mut impl FnMut(MgxsProgress)) -> Result<MgxsSet
         if !notes.contains(&estimator_note) {
             notes.push(estimator_note);
         }
-        let settings = KeffSettings {
-            n_particles: plan.particles,
-            n_inactive: plan.inactive,
-            n_active: plan.active,
-            temperature_k: t_k,
-            seed: plan.seed,
-            compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(plan.threads.max(1))),
-            ..KeffSettings::default()
-        };
+        let settings = KeffSettings { temperature_k: t_k, compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(plan.threads.max(1))), ..KeffSettings::new(plan.particles, plan.inactive, plan.active).seed(plan.seed) };
         let majorant = bed_majorant(&materials, &nuclides);
         let entropy = fissile_entropy_mesh(core);
         let (mut scalar, mut matrix) = tallies(&groups, &job.mesh);
@@ -244,21 +224,11 @@ pub fn run(job: &MgxsJob, post: &mut impl FnMut(MgxsProgress)) -> Result<MgxsSet
                 ),
             });
             let live = job.live.clone();
-            let res = run_keff_csg_hybrid_with_progress(
-                &core.geometry,
-                &materials,
-                &nuclides,
-                std::slice::from_ref(&majorant),
-                Some(&entropy),
-                fissile_source_box(core),
-                &settings,
-                Some(tally),
-                move |g| {
+            let res = match outram_mc_libs::outrammc::Model::from_parts(&core.geometry, &materials, fissile_source_box(core), &settings).majorants(std::slice::from_ref(&majorant)).entropy_mesh(Some(&entropy)).run_with_progress(&nuclides, Some(tally), move |g| {
                     if let Ok(mut l) = live.write() {
                         l.push((si, pass, g));
                     }
-                },
-            );
+                }) { Ok(r) => r, Err(e) => e.partial };
             ks[pass] = res.k_mean;
             kstd = res.k_std;
             histories = res.histories;

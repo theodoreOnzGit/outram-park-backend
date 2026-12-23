@@ -65,6 +65,7 @@
 //! analytic volume, and slices drawn with the ported plotter
 //! (`verification_and_validation/composite_surfaces/`).
 
+use crate::geometry::cell::{inside, outside};
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
@@ -200,19 +201,10 @@ impl CompositeRegion {
     /// the root universe. What the drawings and the stochastic-volume check
     /// are run on, so they see exactly the regions transport would.
     pub fn two_cell_geometry(&self) -> Geometry {
-        Geometry {
-            surfaces: self.surfaces.clone(),
-            cells: vec![
+        Geometry::new(self.surfaces.clone(), vec![
                 Cell::material(1, self.negative.clone(), 0, 293.6),
                 Cell::material(2, self.positive.clone(), 1, 293.6),
-            ],
-            universes: vec![Universe {
-                id: 0,
-                cell_indices: vec![0, 1],
-            }],
-            lattices: Vec::new(),
-            root_universe: 0,
-        }
+            ], vec![Universe::new(0, vec![0, 1])], Vec::new(), 0)
     }
 }
 
@@ -293,18 +285,12 @@ impl Builder {
 
 /// `-s` (inside, negative half-space) of surface `i`.
 fn neg(i: usize) -> Vec<RegionToken> {
-    vec![RegionToken::HalfSpace {
-        surface_idx: i,
-        sense: HalfSpaceSense::Inside,
-    }]
+    inside(i).tokens()
 }
 
 /// `+s` (outside, positive half-space) of surface `i`.
 fn pos(i: usize) -> Vec<RegionToken> {
-    vec![RegionToken::HalfSpace {
-        surface_idx: i,
-        sense: HalfSpaceSense::Outside,
-    }]
+    outside(i).tokens()
 }
 
 /// Join fragments with a binary operator, left to right.

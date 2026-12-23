@@ -12,7 +12,7 @@
 //!    translation and tracking, universe cell list, lattice and root are
 //!    compared for equality (integer ids excepted).
 //! 2. **Transport**: the hand-built geometry through the ~~single-thread~~
-//!    CSG driver (`run_keff_csg`, or `run_keff_csg_hybrid` with the same
+//!    CSG driver (`outrammc::Model::run`, or `outrammc::Model::run` with the same
 //!    majorants for a delta-tracked zone) against the beginner run
 //!    (`keff_with`, `MCSettings::Custom`) at the same seed: the same `k` in
 //!    every generation, to the last bit, on both backends (**since
@@ -50,6 +50,7 @@
 //! are printed by the tests; the `k` values are not physics results (LOW
 //! tier, tiny runs).
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use outram_mc_libs::dh_universe::{pack_in_ball, DhTreatment, DhUniverse, PebbleParams};
 use outram_mc_libs::geometry::cell::{
@@ -58,7 +59,7 @@ use outram_mc_libs::geometry::cell::{
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::lattice::{Lattice as CsgLattice, RectLattice};
 use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere as CsgSphere, SurfaceKind, XPlane};
+use outram_mc_libs::geometry::surface::{BoundaryType, Sphere as CsgSphere, SurfaceKind};
 use outram_mc_libs::geometry::triso_particle::{build_triso_particle, TrisoMaterials, TrisoRadii};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::geometry::volume_calc::{BoundingBox, VolumeCalculation, VolumeDomain};
@@ -70,7 +71,6 @@ use outram_mc_libs::pebble_beds::sphere_packing::cubic_array_in_ball;
 use outram_mc_libs::pebble_beds::triso_lattice::{create_triso_lattice, TrisoLatticeBase};
 use outram_mc_libs::physics::keff::KeffSettings as LowKeffSettings;
 use outram_mc_libs::physics::keff::{ComputeType, ThreadCount};
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, run_keff_csg_hybrid};
 use uom::si::f64::{Length, Ratio, ThermodynamicTemperature};
 use uom::si::length::centimeter;
 use uom::si::ratio::ratio;
@@ -279,18 +279,9 @@ fn assert_same_k(a: &AssembledModel, hand: &Geometry) {
     let majorants = a.majorants(&nuclides);
     let reference_on = |low: &LowKeffSettings| {
         if majorants.is_empty() {
-            run_keff_csg(hand, &a.materials, &nuclides, a.source_box, low, None)
+            match outram_mc_libs::outrammc::Model::from_parts(hand, &a.materials, a.source_box, low).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") }
         } else {
-            run_keff_csg_hybrid(
-                hand,
-                &a.materials,
-                &nuclides,
-                &majorants,
-                None,
-                a.source_box,
-                low,
-                None,
-            )
+            match outram_mc_libs::outrammc::Model::from_parts(hand, &a.materials, a.source_box, low).majorants(&majorants).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") }
         }
     };
     let reference = reference_on(&LowKeffSettings {
@@ -350,7 +341,7 @@ fn close_pebble(
     let shell = surfaces.len() - 1;
     let mut fill = Cell::fill(
         0,
-        vec![half(zone, HalfSpaceSense::Inside)],
+        inside(zone).tokens(),
         CellFill::Lattice(0),
         Position::ZERO,
     );
@@ -358,11 +349,7 @@ fn close_pebble(
     cells.push(fill);
     cells.push(Cell::material(
         0,
-        vec![
-            half(zone, HalfSpaceSense::Outside),
-            half(shell, HalfSpaceSense::Inside),
-            RegionToken::Intersection,
-        ],
+        (outside(zone) & inside(shell)).tokens(),
         5,
         T,
     ));
@@ -373,18 +360,11 @@ fn close_pebble(
 fn hand_regular(tracking: Option<TrackingMethod>) -> (Geometry, usize) {
     let triso = build_triso_particle(Position::ZERO, TrisoRadii::HTR10, HAND_MATS, T, 1, 0, 0);
     let mut surfaces = triso.surfaces.clone();
-    surfaces.push(SurfaceKind::XPlane(XPlane {
-        x0: 1.0e30,
-        bc: BoundaryType::Transmissive,
-    }));
+    surfaces.push(SurfaceKind::x_plane(1.0e30, BoundaryType::Transmissive));
     let mut cells = triso.cells.clone();
     cells.push(Cell::material(
         0,
-        vec![
-            half(5, HalfSpaceSense::Inside),
-            half(5, HalfSpaceSense::Outside),
-            RegionToken::Union,
-        ],
+        (inside(5) | outside(5)).tokens(),
         HAND_MATS.matrix,
         T,
     ));
@@ -407,30 +387,11 @@ fn hand_regular(tracking: Option<TrackingMethod>) -> (Geometry, usize) {
     }
     let kept = tiles.iter().filter(|&&u| u == 0).count();
     let (fill, shell) = close_pebble(&mut surfaces, &mut cells, tracking);
-    let g = Geometry {
-        surfaces,
-        cells,
-        universes: vec![
+    let g = Geometry::new(surfaces, cells, vec![
             triso.universe.clone(),
-            Universe {
-                id: 1,
-                cell_indices: vec![6],
-            },
-            Universe {
-                id: 2,
-                cell_indices: vec![fill, shell],
-            },
-        ],
-        lattices: vec![CsgLattice::Rect(RectLattice {
-            id: 1,
-            n: axes.map(|a| a.0),
-            lower_left: Position::new(axes[0].1, axes[1].1, axes[2].1),
-            pitch: [PITCH; 3],
-            universes: tiles,
-            outer: Some(1),
-        })],
-        root_universe: 2,
-    };
+            Universe::new(1, vec![6]),
+            Universe::new(2, vec![fill, shell]),
+        ], vec![CsgLattice::Rect(RectLattice::new(1, axes.map(|a| a.0), Position::new(axes[0].1, axes[1].1, axes[2].1), [PITCH; 3], tiles).outer(1))], 2);
     (g, kept)
 }
 
@@ -610,19 +571,10 @@ fn hand_random() -> (Geometry, usize) {
     );
     let mut universes = vec![triso.universe.clone()];
     universes.extend(t.universes);
-    universes.push(Universe {
-        id: 0,
-        cell_indices: vec![fill, shell],
-    });
+    universes.push(Universe::new(0, vec![fill, shell]));
     let root = universes.len() - 1;
     (
-        Geometry {
-            surfaces,
-            cells,
-            universes,
-            lattices: vec![CsgLattice::Rect(t.lattice)],
-            root_universe: root,
-        },
+        Geometry::new(surfaces, cells, universes, vec![CsgLattice::Rect(t.lattice)], root),
         centres.len(),
     )
 }

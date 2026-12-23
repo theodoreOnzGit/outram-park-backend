@@ -529,10 +529,10 @@ mod tests {
     use crate::web_demo::link::{Floats, BAD_MESSAGE};
     use outram_mc_libs::physics::transport_csg::distributed::{DistributedPowerIteration, GenerationChunk, SourceSite};
     use std::collections::VecDeque;
-    use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
+    use outram_mc_libs::geometry::cell::{inside, Cell};
     use outram_mc_libs::geometry::geometry::Geometry;
     use outram_mc_libs::geometry::position::Position;
-    use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+    use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
     use outram_mc_libs::geometry::universe::Universe;
     use outram_mc_libs::material::material::{Material, NuclideComponent};
     use outram_mc_libs::material::nuclide::Nuclide;
@@ -709,45 +709,16 @@ mod tests {
             Nuclide::from_core("U235").expect("U235"),
             Nuclide::from_core("U238").expect("U238"),
         ];
-        let mats = vec![Material {
-            id: 1,
-            name: "heu".into(),
-            components: vec![
-                NuclideComponent {
-                    nuclide_idx: 0,
-                    atom_density: 4.4994e-2,
-                },
-                NuclideComponent {
-                    nuclide_idx: 1,
-                    atom_density: 2.4984e-3,
-                },
-            ],
-            temperature_kelvin: 293.6,
-        }];
-        let geom = Geometry {
-            surfaces: vec![SurfaceKind::Sphere(Sphere {
-                x0: 0.0,
-                y0: 0.0,
-                z0: 0.0,
-                r: 8.7,
-                bc: BoundaryType::Vacuum,
-            })],
-            cells: vec![Cell::material(
+        let mats = vec![Material::new(1, "heu", vec![
+                NuclideComponent::new(0, 4.4994e-2),
+                NuclideComponent::new(1, 2.4984e-3),
+            ], 293.6)];
+        let geom = Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 8.7, BoundaryType::Vacuum)], vec![Cell::material(
                 1,
-                vec![RegionToken::HalfSpace {
-                    surface_idx: 0,
-                    sense: HalfSpaceSense::Inside,
-                }],
+                inside(0).tokens(),
                 0,
                 293.6,
-            )],
-            universes: vec![Universe {
-                id: 0,
-                cell_indices: vec![0],
-            }],
-            lattices: vec![],
-            root_universe: 0,
-        };
+            )], vec![Universe::new(0, vec![0])], vec![], 0);
         (geom, mats, nucs)
     }
 

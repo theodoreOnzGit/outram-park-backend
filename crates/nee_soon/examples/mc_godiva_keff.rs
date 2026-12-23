@@ -7,7 +7,7 @@
 //!
 //! 1. `SimGeometry::BareSphere` — the validated `run_keff` driver.
 //! 2. **Authored**: a uv-sphere primitive built in outram-blender, exported to
-//!    outram-mc CSG via `csg_from_mesh`, run with `run_keff_csg`. This exercises
+//!    outram-mc CSG via `csg_from_mesh`, run with `outrammc::Model::run`. This exercises
 //!    the whole authoring → export → simulate bridge.
 //!
 //! Run with:
@@ -26,14 +26,14 @@
 //! against the ICSBEP benchmark k_eff = 1.0000 ± 0.0010. Cross sections are the
 //! embedded offline LOW tier (`Nuclide::from_core`). Two independent paths:
 //! the `run_keff` bare-sphere driver, and the authoring bridge (uv-sphere
-//! primitive → `csg_from_mesh` → `run_keff_csg`).
+//! primitive → `csg_from_mesh` → `outrammc::Model::run`).
 //!
 //! **Results (2026-07, embedded LOW-tier data).**
 //!
 //! | Path | k_eff | Δk vs benchmark |
 //! |---|---|---|
 //! | `SimGeometry::BareSphere` (`run_keff`) | 1.01153 ± 0.00277 | +1153 pcm |
-//! | Authored uv-sphere → CSG (`run_keff_csg`) | 1.01592 ± 0.00259 | +1592 pcm |
+//! | Authored uv-sphere → CSG (`outrammc::Model::run`) | 1.01592 ± 0.00259 | +1592 pcm |
 //!
 //! **Interpretation.** Both paths land near unity, validating the backend
 //! pipeline end to end (material building → geometry export → k-eigenvalue run).
@@ -64,13 +64,7 @@ fn main() {
     };
     let radius_cm = 8.7407;
 
-    let settings = KeffSettings {
-        n_particles: 3000,
-        n_inactive: 25,
-        n_active: 75,
-        compute: ComputeType::CpuMultiThread(ThreadCount::Auto),
-        ..Default::default()
-    };
+    let settings = KeffSettings { compute: ComputeType::CpuMultiThread(ThreadCount::Auto), ..KeffSettings::new(3000, 25, 75) };
 
     println!("Godiva bare-sphere criticality  (r = {radius_cm} cm)");
     println!(
@@ -92,7 +86,7 @@ fn main() {
         (r1.k_mean - 1.0) * 1e5
     );
 
-    // ── 2. Authored uv-sphere → CSG export → run_keff_csg. ────────────────────
+    // ── 2. Authored uv-sphere → CSG export → outrammc::Model::run. ────────────────────
     let sphere_mesh = uv_sphere(32, 16, radius_cm);
     let geometry = csg_from_mesh(&sphere_mesh, 0).expect("sphere exports to CSG");
     let authored = McSimSetup {

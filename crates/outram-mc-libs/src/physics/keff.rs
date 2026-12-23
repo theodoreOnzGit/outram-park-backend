@@ -21,11 +21,11 @@
 //! ([`ComputeType`]). All three backends run the **same physics**; they differ
 //! only in *how* the per-generation histories are executed:
 //!
-//! - [`run_keff_cpu_single`] — scalar, single RNG stream. The trusted,
+//! - `run_keff_cpu_single` — scalar, single RNG stream. The trusted,
 //!   deterministic, bit-reproducible reference.
-//! - [`run_keff_cpu_multi`] — the histories of a generation transported in
+//! - `run_keff_cpu_multi` — the histories of a generation transported in
 //!   parallel with [`rayon`], each on an independent deterministic RNG sub-stream.
-//! - [`run_keff_gpu`] — GPU-accelerated macroscopic-Sigma_t lookup, with a
+//! - `run_keff_gpu` — GPU-accelerated macroscopic-Sigma_t lookup, with a
 //!   transparent CPU fallback when no GPU adapter is present.
 //!
 //! # Algorithm
@@ -153,17 +153,17 @@ pub struct KeffSettings {
     /// Which transport backend [`run_keff`] dispatches to.
     ///
     /// - [`ComputeType::CpuSingleThread`] — the scalar, single-RNG-stream path
-    ///   ([`run_keff_cpu_single`]); the trusted, bit-reproducible **deterministic
+    ///   (`run_keff_cpu_single`); the trusted, bit-reproducible **deterministic
     ///   reference**. This is the [`Default`].
     /// - [`ComputeType::CpuMultiThread`] — [`rayon`]-parallel over the histories
-    ///   of each generation ([`run_keff_cpu_multi`]) in a dedicated pool sized by
+    ///   of each generation (`run_keff_cpu_multi`) in a dedicated pool sized by
     ///   the carried [`ThreadCount`] (default [`ThreadCount::Auto`] = every
     ///   logical core); each history runs on its own deterministically derived RNG
     ///   sub-stream, so the eigenvalue is reproducible independent of thread count
     ///   (but does **not** bit-match the single-thread stream — see that
     ///   function's docs).
     /// - [`ComputeType::Gpu`] — GPU-accelerated macroscopic Sigma_t lookup
-    ///   ([`run_keff_gpu`]), with a transparent CPU fallback (never an error) when
+    ///   (`run_keff_gpu`), with a transparent CPU fallback (never an error) when
     ///   no GPU adapter is available. The GPU is `f32` acceleration only; the CPU
     ///   single-thread path stays the trusted reference.
     pub compute: ComputeType,
@@ -206,7 +206,7 @@ pub struct KeffSettings {
     /// (`Particle::mark_as_lost`, `src/particle.cpp:866-889`;
     /// `settings.cpp:105-106`). Checked after the run by
     /// [`crate::physics::transport_csg::check_lost_particle_limit`], which the
-    /// `try_run_keff_csg*` entry points call, so a geometry defect cannot finish
+    /// `outrammc::Model::run*` entry points call, so a geometry defect cannot finish
     /// as a plausible `k`. `u64::MAX` is the explicit tolerant ablation.
     pub max_lost_particles: u64,
     /// **Normalise each tally realization per source particle** (gh:#675), as
@@ -341,7 +341,7 @@ pub struct KeffResult {
     /// **Shannon entropy of the fission source, one value per generation.**
     ///
     /// Empty unless an entropy mesh was supplied to
-    /// [`crate::physics::transport_csg::run_keff_csg_hybrid`]. Ported
+    /// `outrammc::Model::run`. Ported
     /// diagnostic: `H = -sum p_i log2 p_i` over the fission bank binned on a
     /// regular mesh (OpenMC `src/eigenvalue.cpp:587`), in **bits**.
     ///
@@ -549,10 +549,10 @@ struct Site {
 /// [`settings.compute`](KeffSettings::compute) and forwards to the matching
 /// entry point. The physics is identical across backends.
 ///
-/// - [`ComputeType::CpuSingleThread`] → [`run_keff_cpu_single`] (the trusted,
+/// - [`ComputeType::CpuSingleThread`] → `run_keff_cpu_single` (the trusted,
 ///   bit-reproducible reference),
-/// - [`ComputeType::CpuMultiThread`] → [`run_keff_cpu_multi`] (rayon-parallel),
-/// - [`ComputeType::Gpu`] → [`run_keff_gpu`] (GPU Sigma_t lookup, CPU fallback).
+/// - [`ComputeType::CpuMultiThread`] → `run_keff_cpu_multi` (rayon-parallel),
+/// - [`ComputeType::Gpu`] → `run_keff_gpu` (GPU Sigma_t lookup, CPU fallback).
 ///
 /// # This does not take tallies, deliberately
 ///
@@ -591,12 +591,12 @@ pub fn run_keff(
 /// source sampling, every history's transport, and every generation's resample
 /// all draw from the one stream). A fixed [`KeffSettings::seed`] therefore yields
 /// the same eigenvalue bit-for-bit on every machine. The other two backends
-/// ([`run_keff_cpu_multi`], [`run_keff_gpu`]) are acceleration only and are
+/// (`run_keff_cpu_multi`, `run_keff_gpu`) are acceleration only and are
 /// validated *against* this reference, never above it.
 ///
 /// Returns the mean eigenvalue and its standard error over the active
 /// generations. See the module docs for the algorithm and fidelity caveats.
-pub fn run_keff_cpu_single(
+pub(crate) fn run_keff_cpu_single(
     radius_cm: f64,
     material: &Material,
     nuclides: &[Nuclide],
@@ -634,10 +634,10 @@ pub struct GenerationReport {
     pub counts: HistoryCounts,
 }
 
-/// The single-thread power iteration of [`run_keff_cpu_single`], **one
+/// The single-thread power iteration of `run_keff_cpu_single`, **one
 /// generation at a time**.
 ///
-/// [`run_keff_cpu_single`] is exactly [`Self::new`], [`Self::step`] until it
+/// `run_keff_cpu_single` is exactly [`Self::new`], [`Self::step`] until it
 /// returns `None`, then [`Self::result`]. So this is the reference backend
 /// itself, not a copy of it: the same random numbers are drawn in the same
 /// order and the eigenvalue is bit-for-bit the same. It exists for callers
@@ -682,7 +682,7 @@ pub struct PowerIteration {
 impl PowerIteration {
     /// Start a run on a bare sphere of radius `radius_cm` (centred at the
     /// origin, vacuum outside), from the initial source
-    /// [`run_keff_cpu_single`] uses: uniform in the volume,
+    /// `run_keff_cpu_single` uses: uniform in the volume,
     /// isotropic, Watt energy.
     pub fn new(radius_cm: f64, settings: &KeffSettings) -> Self {
         let mut seed = settings.seed;
@@ -891,7 +891,7 @@ impl PowerIteration {
         self.source.iter().map(|s| s.r).collect()
     }
 
-    /// The result so far, as [`run_keff_cpu_single`] returns it: mean and
+    /// The result so far, as `run_keff_cpu_single` returns it: mean and
     /// standard error over the active generations run, the per-generation
     /// `k` trace, and the entropy trace when a mesh was given.
     pub fn result(&self) -> KeffResult {
@@ -939,7 +939,7 @@ const GEN_STRIDE: u64 = 1 << 40;
 
 /// Rayon-parallel fission-source power iteration ([`ComputeType::CpuMultiThread`]).
 ///
-/// Same physics and same power-iteration structure as [`run_keff_cpu_single`],
+/// Same physics and same power-iteration structure as `run_keff_cpu_single`,
 /// but the histories **within each generation** are transported in parallel with
 /// [`rayon`]. The generation loop itself stays sequential — generation `g+1`'s
 /// source is the resampled fission bank of generation `g`, a hard data
@@ -987,10 +987,10 @@ const GEN_STRIDE: u64 = 1 << 40;
 /// # Agreement with the reference
 ///
 /// Because the per-history stream structure differs from the single sequential
-/// stream, this backend does **not** bit-match [`run_keff_cpu_single`]. It is a
+/// stream, this backend does **not** bit-match `run_keff_cpu_single`. It is a
 /// statistically independent estimate of the same eigenvalue and agrees with the
 /// reference within combined statistical uncertainty.
-pub fn run_keff_cpu_multi(
+pub(crate) fn run_keff_cpu_multi(
     radius_cm: f64,
     material: &Material,
     nuclides: &[Nuclide],
@@ -1166,11 +1166,11 @@ pub fn run_keff_cpu_multi(
 /// comparison but no longer the default.~~ If no adapter is available — a headless
 /// server, CI with no Vulkan/Metal loader, or **Android**, where the whole `wgpu`
 /// path is compiled out — it emits a `log::debug!` line and transparently runs
-/// the trusted [`run_keff_cpu_single`] reference instead.
+/// the trusted `run_keff_cpu_single` reference instead.
 ///
 /// The GPU path is `f32` **acceleration only**; the single-thread CPU path
 /// remains the trusted, deterministic reference.
-pub fn run_keff_gpu(
+pub(crate) fn run_keff_gpu(
     radius_cm: f64,
     material: &Material,
     nuclides: &[Nuclide],
@@ -1190,11 +1190,11 @@ pub fn run_keff_gpu(
     run_keff_cpu_single(radius_cm, material, nuclides, settings)
 }
 
-/// The genuine GPU path behind [`run_keff_gpu`] (desktop / non-Android only).
+/// The genuine GPU path behind `run_keff_gpu` (desktop / non-Android only).
 ///
 /// # How far the GPU reaches into the transport loop
 ///
-/// The transport loop is **structurally identical** to [`run_keff_cpu_single`] —
+/// The transport loop is **structurally identical** to `run_keff_cpu_single` —
 /// same sequential single-`seed` threading, same RNG draw order — so `k_gpu`
 /// stays tightly correlated with the single-thread reference. The **only**
 /// difference is where the macroscopic total Sigma_t comes from:
@@ -1225,7 +1225,7 @@ pub fn run_keff_gpu(
 /// one place a whole generation's Sigma_t queries are available at once, so it is
 /// the one place the GPU is actually exercised in the eigenvalue loop.
 ///
-/// The GPU `f32` values are **acceleration only**; [`run_keff_cpu_single`] stays
+/// The GPU `f32` values are **acceleration only**; `run_keff_cpu_single` stays
 /// the trusted reference. `k_gpu` differs from `k_single` only through (a) the
 /// table's dense-resampling approximation of Sigma_t and (b) `f32` rounding of
 /// the first-flight lookup — the RNG stream is otherwise identical.
@@ -1359,7 +1359,7 @@ pub fn run_keff_gpu_inner(
 // ===========================================================================
 
 /// Per-generation stride for the batched GPU path's per-particle RNG streams.
-/// Reuses the same jump-ahead striding scheme as [`run_keff_cpu_multi`] so each
+/// Reuses the same jump-ahead striding scheme as `run_keff_cpu_multi` so each
 /// history owns an independent, non-overlapping LCG sub-stream derived only from
 /// `(seed, generation, history index)` — reproducible run-to-run, independent of
 /// how the batch is scheduled on the GPU. (`(n,2n)` secondaries get a further
@@ -1432,12 +1432,12 @@ struct LiveNeutron {
 ///
 /// Each history owns an **independent LCG sub-stream** derived only from
 /// `(seed, generation, history index)` via jump-ahead — the same scheme as
-/// [`run_keff_cpu_multi`]. The seed is threaded *through* the GPU flight (which
+/// `run_keff_cpu_multi`. The seed is threaded *through* the GPU flight (which
 /// advances it bit-exactly) and continues on the CPU for the collision draws, so
 /// a given particle sees one coherent stream across the GPU/CPU boundary. The
 /// result is **reproducible run-to-run** and independent of GPU scheduling, but
 /// — like the multi-thread backend, and because the flight's uniform + distance
-/// are computed in `f32` — it does **not** bit-match [`run_keff_cpu_single`]. It
+/// are computed in `f32` — it does **not** bit-match `run_keff_cpu_single`. It
 /// is a statistically independent estimate of the same eigenvalue, agreeing with
 /// the trusted reference within combined statistical uncertainty. The CPU
 /// single-thread `f64` path remains the trusted, bit-reproducible reference.
@@ -1665,7 +1665,7 @@ const EVENT_MAX_EVENTS: usize = 100_000;
 
 /// Build a fresh, all-alive [`EventBatch`] for one generation from the source
 /// sites, giving each history its own independent LCG sub-stream (the same
-/// jump-ahead striding as [`run_keff_cpu_multi`], via [`HIST_STRIDE`]).
+/// jump-ahead striding as `run_keff_cpu_multi`, via [`HIST_STRIDE`]).
 fn build_event_batch(
     source: &[Site],
     gen_base_seed: u64,
@@ -1813,7 +1813,7 @@ fn bank_event_site_records(
 /// Android and on CPU-only CI where the GPU path cannot run. Like the multi-thread
 /// and GPU backends it uses independent per-history LCG streams (f32 uniforms), so
 /// it is a statistically independent estimate of the same eigenvalue — not
-/// bit-locked to [`run_keff_cpu_single`], but agreeing within combined uncertainty.
+/// bit-locked to `run_keff_cpu_single`, but agreeing within combined uncertainty.
 pub fn run_keff_event_cpu_mirror(
     radius_cm: f64,
     material: &Material,
@@ -1902,7 +1902,7 @@ pub fn run_keff_gpu_event_reports(
 /// ([`bank_event_fission`]) from the handed-back seeds.
 ///
 /// # Trust / reproducibility
-/// The `f32` GPU results are **acceleration only**; [`run_keff_cpu_single`] stays
+/// The `f32` GPU results are **acceleration only**; `run_keff_cpu_single` stays
 /// the trusted reference. Independent per-history LCG streams make this a
 /// statistically independent estimate (not bit-locked to single-thread), agreeing
 /// within combined uncertainty. The per-event GPU logic is held to the CPU mirror
@@ -2740,25 +2740,11 @@ mod tests {
             Nuclide::from_core("U235").unwrap(),
             Nuclide::from_core("U238").unwrap(),
         ];
-        let material = Material {
-            id: 1,
-            name: "Godiva".into(),
-            temperature_kelvin: 293.6,
-            components: vec![
-                NuclideComponent {
-                    nuclide_idx: 0,
-                    atom_density: 4.9184e-4,
-                },
-                NuclideComponent {
-                    nuclide_idx: 1,
-                    atom_density: 4.4994e-2,
-                },
-                NuclideComponent {
-                    nuclide_idx: 2,
-                    atom_density: 2.4984e-3,
-                },
-            ],
-        };
+        let material = Material::new(1, "Godiva", vec![
+                NuclideComponent::new(0, 4.9184e-4),
+                NuclideComponent::new(1, 4.4994e-2),
+                NuclideComponent::new(2, 2.4984e-3),
+            ], 293.6);
         (material, nuclides)
     }
 
@@ -2821,7 +2807,7 @@ mod tests {
     #[test]
     fn stepping_the_power_iteration_is_the_single_thread_run_bit_for_bit() {
         let (material, nuclides) = godiva();
-        let settings = KeffSettings { n_particles: 300, n_inactive: 5, n_active: 10, ..KeffSettings::default() };
+        let settings = KeffSettings::new(300, 5, 10);
         let whole = run_keff_cpu_single(8.7407, &material, &nuclides, &settings);
         for mesh in [None, Some(PowerIteration::bounding_box_mesh(8.7407, 5))] {
             let mut it = PowerIteration::new(8.7407, &settings);
@@ -2860,7 +2846,7 @@ mod tests {
     #[test]
     fn a_point_source_spreads_and_its_entropy_rises() {
         let (material, nuclides) = godiva();
-        let settings = KeffSettings { n_particles: 400, n_inactive: 8, n_active: 2, ..KeffSettings::default() };
+        let settings = KeffSettings::new(400, 8, 2);
         let mut it = PowerIteration::new_point_source(8.7407, &settings, Position::ZERO)
             .with_entropy_mesh(PowerIteration::bounding_box_mesh(8.7407, 5));
         assert!(it.source_positions().iter().all(|p| *p == Position::ZERO));
@@ -2905,12 +2891,7 @@ mod tests {
     #[test]
     fn godiva_converges_to_sane_keff() {
         let (material, nuclides) = godiva();
-        let settings = KeffSettings {
-            n_particles: 1500,
-            n_inactive: 20,
-            n_active: 40,
-            ..KeffSettings::default()
-        };
+        let settings = KeffSettings::new(1500, 20, 40);
         let result = run_keff(8.7407, &material, &nuclides, &settings);
 
         assert_eq!(result.k_by_generation.len(), 60, "ran all generations");
@@ -2932,21 +2913,8 @@ mod tests {
     #[test]
     fn small_sphere_is_less_reactive_than_godiva() {
         let nuclides = vec![Nuclide::from_core("U235").unwrap()];
-        let material = Material {
-            id: 1,
-            name: "U235".into(),
-            temperature_kelvin: 293.6,
-            components: vec![NuclideComponent {
-                nuclide_idx: 0,
-                atom_density: 4.8e-2,
-            }],
-        };
-        let settings = KeffSettings {
-            n_particles: 1000,
-            n_inactive: 15,
-            n_active: 25,
-            ..KeffSettings::default()
-        };
+        let material = Material::new(1, "U235", vec![NuclideComponent::new(0, 4.8e-2)], 293.6);
+        let settings = KeffSettings::new(1000, 15, 25);
 
         let k_big = run_keff(9.0, &material, &nuclides, &settings).k_mean;
         let k_small = run_keff(3.0, &material, &nuclides, &settings).k_mean;
@@ -3024,12 +2992,7 @@ mod tests {
     #[test]
     fn three_compute_modes_agree_on_godiva() {
         let (material, nuclides) = godiva();
-        let base = KeffSettings {
-            n_particles: 800,
-            n_inactive: 15,
-            n_active: 40,
-            ..KeffSettings::default()
-        };
+        let base = KeffSettings::new(800, 15, 40);
 
         let single = run_keff(
             8.7407,
@@ -3128,12 +3091,7 @@ mod tests {
     #[test]
     fn cpu_multi_is_reproducible() {
         let (material, nuclides) = godiva();
-        let base = KeffSettings {
-            n_particles: 600,
-            n_inactive: 10,
-            n_active: 20,
-            ..KeffSettings::default()
-        };
+        let base = KeffSettings::new(600, 10, 20);
 
         let one_a = run_keff(
             8.7407,
@@ -3257,31 +3215,12 @@ mod tests {
     fn godiva_high_fidelity_reaches_benchmark() {
         use njoy_outram_park_fork::acquire::EndfLibrary;
 
-        let material = Material {
-            id: 1,
-            name: "Godiva".into(),
-            temperature_kelvin: 293.6,
-            components: vec![
-                NuclideComponent {
-                    nuclide_idx: 0,
-                    atom_density: 4.9184e-4,
-                },
-                NuclideComponent {
-                    nuclide_idx: 1,
-                    atom_density: 4.4994e-2,
-                },
-                NuclideComponent {
-                    nuclide_idx: 2,
-                    atom_density: 2.4984e-3,
-                },
-            ],
-        };
-        let settings = KeffSettings {
-            n_particles: 5000,
-            n_inactive: 40,
-            n_active: 120,
-            ..KeffSettings::default()
-        };
+        let material = Material::new(1, "Godiva", vec![
+                NuclideComponent::new(0, 4.9184e-4),
+                NuclideComponent::new(1, 4.4994e-2),
+                NuclideComponent::new(2, 2.4984e-3),
+            ], 293.6);
+        let settings = KeffSettings::new(5000, 40, 120);
 
         // LOW tier (embedded, offline) — the first-cut reference.
         let low = vec![
@@ -3375,12 +3314,7 @@ mod tests {
         eprintln!("[sweep] host: {}", report.hardware.headline());
 
         for &n_particles in &sizes {
-            let base = KeffSettings {
-                n_particles,
-                n_inactive,
-                n_active,
-                ..KeffSettings::default()
-            };
+            let base = KeffSettings::new(n_particles, n_inactive, n_active);
             let histories_total = n_particles * n_gen;
 
             let mut runs: Vec<(&str, ComputeType)> = vec![
@@ -3508,5 +3442,20 @@ mod tests {
                 before.k_mean, before.k_std, after.k_mean, after.k_std, multi.k_mean, multi.k_std,
             );
         }
+    }
+}
+
+impl KeffSettings {
+    /// Particles per generation, inactive and active generations; everything
+    /// else default.
+    #[must_use]
+    pub fn new(n_particles: usize, n_inactive: usize, n_active: usize) -> Self {
+        KeffSettings { n_particles, n_inactive, n_active, ..KeffSettings::default() }
+    }
+
+    #[must_use]
+    pub fn seed(mut self, seed: u64) -> Self {
+        self.seed = seed;
+        self
     }
 }

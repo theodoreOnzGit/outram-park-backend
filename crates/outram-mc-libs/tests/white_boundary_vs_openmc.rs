@@ -104,12 +104,13 @@
 //! scattering-dominated, the angular flux at the left face is nearly isotropic,
 //! and the two conditions converge as they must.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind, XPlane, YPlane, ZPlane};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::physics::physics_mg::{run_keff_mg, MgSettings, Mgxs, MgxsLibrary};
+use outram_mc_libs::physics::physics_mg::{MgSettings, Mgxs, MgxsLibrary};
 use outram_mc_libs::physics::transport_csg::SourceBox;
 use outram_mc_libs::geometry::crossing::GeometryExt;
 
@@ -129,39 +130,14 @@ fn one_group() -> Mgxs {
 /// Slab `x` in `[0, T]`, transverse-infinite, left face `bc`, right face vacuum.
 fn slab(t: f64, bc: BoundaryType) -> Geometry {
     let surfaces = vec![
-        SurfaceKind::XPlane(XPlane { x0: 0.0, bc }),
-        SurfaceKind::XPlane(XPlane {
-            x0: t,
-            bc: BoundaryType::Vacuum,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: -1.0,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: 1.0,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::ZPlane(ZPlane {
-            z0: -1.0,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::ZPlane(ZPlane {
-            z0: 1.0,
-            bc: BoundaryType::Reflective,
-        }),
+        SurfaceKind::x_plane(0.0, bc),
+        SurfaceKind::x_plane(t, BoundaryType::Vacuum),
+        SurfaceKind::y_plane(-1.0, BoundaryType::Reflective),
+        SurfaceKind::y_plane(1.0, BoundaryType::Reflective),
+        SurfaceKind::z_plane(-1.0, BoundaryType::Reflective),
+        SurfaceKind::z_plane(1.0, BoundaryType::Reflective),
     ];
-    let mut region = vec![
-        RegionToken::HalfSpace {
-            surface_idx: 0,
-            sense: HalfSpaceSense::Outside,
-        },
-        RegionToken::HalfSpace {
-            surface_idx: 1,
-            sense: HalfSpaceSense::Inside,
-        },
-        RegionToken::Intersection,
-    ];
+    let mut region = (outside(0) & inside(1)).tokens();
     for (idx, sense) in [
         (2, HalfSpaceSense::Outside),
         (3, HalfSpaceSense::Inside),
@@ -174,16 +150,7 @@ fn slab(t: f64, bc: BoundaryType) -> Geometry {
         });
         region.push(RegionToken::Intersection);
     }
-    Geometry {
-        surfaces,
-        cells: vec![Cell::material(1, region, 0, 293.6)],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0],
-        }],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, vec![Cell::material(1, region, 0, 293.6)], vec![Universe::new(0, vec![0])], vec![], 0)
 }
 
 fn keff(t: f64, bc: BoundaryType) -> (f64, f64) {
@@ -201,7 +168,7 @@ fn keff(t: f64, bc: BoundaryType) -> (f64, f64) {
         lower: Position::new(0.0, -1.0, -1.0),
         upper: Position::new(t, 1.0, 1.0),
     };
-    let r = run_keff_mg(&geom, &lib, src, &settings);
+    let r = outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).run_mg(&lib, src, &settings);
     (r.k_mean, r.k_std)
 }
 

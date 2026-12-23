@@ -56,8 +56,7 @@ use super::integrators::{AverageRates, Keff, OperatorResult, TransportOperator};
 use super::matrix::DepletionMatrix;
 use super::microxs::{nuclide_collapse_rate, NuclideReaction};
 use super::{MicroRate, ReactionRates};
-use crate::prelude::{FilterKind, Geometry, KeffSettings, Material, NuclideComponent, Nuclide, ScoreType, SourceBox, Tally, TallyBin};
-use crate::tally::filter::{EnergyFilter, MaterialFilter};
+use crate::prelude::{FilterKind, Geometry, KeffSettings, Material, NuclideComponent, Nuclide, ScoreType, SourceBox, Tally};
 
 /// Upstream's normalisation helpers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -190,7 +189,7 @@ impl CoupledOperator {
             let comps = &mut self.materials[m].components;
             match comps.iter_mut().find(|c| c.nuclide_idx == t) {
                 Some(c) => c.atom_density = density,
-                None => comps.push(NuclideComponent { nuclide_idx: t, atom_density: density }),
+                None => comps.push(NuclideComponent::new(t, density)),
             }
         }
     }
@@ -215,20 +214,14 @@ impl TransportOperator for CoupledOperator {
             self.write_atoms(d, atoms);
         }
         let groups = self.energies.len() - 1;
-        let mut tally = Tally {
-            id: 1,
-            name: "depletion flux".into(),
-            filters: vec![
-                FilterKind::Material(MaterialFilter { material_indices: self.depletable.clone() }),
-                FilterKind::Energy(EnergyFilter { bins: self.energies.clone() }),
-            ],
-            scores: vec![ScoreType::Flux],
-            bins: vec![TallyBin::default(); self.depletable.len() * groups], derivative: None,
-        };
+        let mut tally = Tally::new(1, "depletion flux", vec![
+                FilterKind::material(self.depletable.clone()),
+                FilterKind::energy(self.energies.clone()),
+            ], vec![ScoreType::Flux]);
         let mut settings = self.settings.clone();
         settings.seed = self.settings.seed.wrapping_add(self.calls);
         self.calls += 1;
-        let res = crate::physics::transport_csg::try_run_keff_csg(&self.geom, &self.materials, &self.nuclides, self.source, &settings, Some(&mut tally))
+        let res = crate::outrammc::Model::from_parts(&self.geom, &self.materials, self.source, &settings).run_tallied(&self.nuclides, Some(&mut tally))
             .map_err(|e| e.to_string())?;
         let n_active = settings.n_active as u64;
 

@@ -18,7 +18,7 @@
 //!    outer) and the root are compared for equality. Only the integer cell
 //!    and universe ids (labels, read by no transport code) are not compared.
 //! 2. **Transport**: the CSG power iteration on the hand-built geometry
-//!    (`run_keff_csg`) and the beginner run on the assembled model
+//!    (`outrammc::Model::run`) and the beginner run on the assembled model
 //!    (`keff_with`, `MCSettings::Custom`) at the same seed must give the same
 //!    `k` in every generation, to the last bit, on both backends (**since
 //!    2026-10-18, gh #955**: the default multi-thread run against
@@ -43,8 +43,9 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
-use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::{Cell, CellFill, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::lattice::{Lattice as CsgLattice, RectLattice};
 use outram_mc_libs::geometry::position::Position;
@@ -56,7 +57,6 @@ use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::model::prelude::*;
 use outram_mc_libs::pebble_beds::fhr_pebble::homogeneous_cube;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings as LowKeffSettings, ThreadCount};
-use outram_mc_libs::physics::transport_csg::run_keff_csg;
 use uom::si::f64::{Length, Ratio, ThermodynamicTemperature};
 use uom::si::length::centimeter;
 use uom::si::ratio::ratio;
@@ -235,12 +235,12 @@ fn assert_same_k(a: &AssembledModel, hand: &Geometry) -> f64 {
         seed,
         ..LowKeffSettings::default()
     };
-    let reference_seq = run_keff_csg(hand, &a.materials, &nuclides, a.source_box, &low, None);
+    let reference_seq = match outram_mc_libs::outrammc::Model::from_parts(hand, &a.materials, a.source_box, &low).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
     let low_par = LowKeffSettings {
         compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(3)),
         ..low.clone()
     };
-    let reference = run_keff_csg(hand, &a.materials, &nuclides, a.source_box, &low_par, None);
+    let reference = match outram_mc_libs::outrammc::Model::from_parts(hand, &a.materials, a.source_box, &low_par).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
     let custom = KeffSettings::new(
         MCSettings::Custom(CustomRun {
             particles: n,
@@ -308,23 +308,11 @@ fn unit_cell_lowers_to_build_triso_particle_in_a_reflective_cube() {
     let mut surfaces = triso.surfaces.clone();
     surfaces.extend(planes);
     let mut cells: Vec<Cell> = triso.cells[..5].to_vec();
-    let mut matrix_region = vec![RegionToken::HalfSpace {
-        surface_idx: 4,
-        sense: HalfSpaceSense::Outside,
-    }];
+    let mut matrix_region = outside(4).tokens();
     matrix_region.extend(cube_region);
     matrix_region.push(RegionToken::Intersection);
     cells.push(Cell::material(6, matrix_region, HAND_MATS.matrix, T));
-    let hand = Geometry {
-        surfaces,
-        cells,
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: (0..6).collect(),
-        }],
-        lattices: vec![],
-        root_universe: 0,
-    };
+    let hand = Geometry::new(surfaces, cells, vec![Universe::new(0, (0..6).collect())], vec![], 0);
     assert_same_geometry(&assembled.geometry, &hand);
     assert!(assembled.geometry.surfaces[5..].iter().all(|s| matches!(
         s,
@@ -379,17 +367,7 @@ fn triso_lattice_lowers_to_a_hand_built_rect_lattice() {
     let mut cells = triso.cells.clone();
     cells.push(Cell::material(
         7,
-        vec![
-            RegionToken::HalfSpace {
-                surface_idx: 5,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::HalfSpace {
-                surface_idx: 5,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::Union,
-        ],
+        (inside(5) | outside(5)).tokens(),
         HAND_MATS.matrix,
         T,
     ));
@@ -399,30 +377,11 @@ fn triso_lattice_lowers_to_a_hand_built_rect_lattice() {
         CellFill::Lattice(0),
         Position::ZERO,
     ));
-    let hand = Geometry {
-        surfaces,
-        cells,
-        universes: vec![
+    let hand = Geometry::new(surfaces, cells, vec![
             triso.universe.clone(),
-            Universe {
-                id: 1,
-                cell_indices: vec![6],
-            },
-            Universe {
-                id: 2,
-                cell_indices: vec![7],
-            },
-        ],
-        lattices: vec![CsgLattice::Rect(RectLattice {
-            id: 1,
-            n: [3, 3, 3],
-            lower_left: Position::new(-1.5 * a, -1.5 * a, -1.5 * a),
-            pitch: [a; 3],
-            universes: vec![0; 27],
-            outer: Some(1),
-        })],
-        root_universe: 2,
-    };
+            Universe::new(1, vec![6]),
+            Universe::new(2, vec![7]),
+        ], vec![CsgLattice::Rect(RectLattice::new(1, [3, 3, 3], Position::new(-1.5 * a, -1.5 * a, -1.5 * a), [a; 3], vec![0; 27]).outer(1))], 2);
     assert_same_geometry(&assembled.geometry, &hand);
     let k_lattice = assert_same_k(&assembled, &hand);
 

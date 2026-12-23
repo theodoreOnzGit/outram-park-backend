@@ -20,7 +20,7 @@ is a port of OpenMC's MG mode (`physics_mg.cpp`, `mgxs.cpp`; [Romano et al., 201
 - [`MgxsLibrary`](../../api/outram_mc_libs/physics/physics_mg/struct.MgxsLibrary.html)
   is indexed by material index, so it lines up with the geometry's cells;
 - [`run_keff_mg`](../../api/outram_mc_libs/physics/physics_mg/fn.run_keff_mg.html)
-  is the MG twin of `run_keff_csg`: the same surface tracking and power
+  is the MG twin of `outrammc::Model::run`: the same surface tracking and power
   iteration, with group-indexed collisions.
 
 The crate does not *generate* group constants. Collapsing continuous-energy data

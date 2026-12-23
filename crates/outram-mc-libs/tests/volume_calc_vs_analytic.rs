@@ -86,11 +86,12 @@
 //! with its own noise, and the asymmetry above means the cheap version is
 //! informative in the direction that counts.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind, XPlane, YPlane, ZPlane};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::geometry::volume_calc::{
     BoundingBox, VolumeCalculation, VolumeDomain,
@@ -104,17 +105,11 @@ fn sphere_geom(radii: &[f64]) -> Geometry {
         .iter()
         .enumerate()
         .map(|(i, &r)| {
-            SurfaceKind::Sphere(Sphere {
-                x0: 0.0,
-                y0: 0.0,
-                z0: 0.0,
-                r,
-                bc: if i + 1 == radii.len() {
+            SurfaceKind::sphere(0.0, 0.0, 0.0, r, if i + 1 == radii.len() {
                     BoundaryType::Vacuum
                 } else {
                     BoundaryType::Transmissive
-                },
-            })
+                })
         })
         .collect();
 
@@ -122,10 +117,7 @@ fn sphere_geom(radii: &[f64]) -> Geometry {
     // Innermost ball.
     cells.push(Cell::material(
         1,
-        vec![RegionToken::HalfSpace {
-            surface_idx: 0,
-            sense: HalfSpaceSense::Inside,
-        }],
+        inside(0).tokens(),
         0,
         293.6,
     ));
@@ -133,52 +125,26 @@ fn sphere_geom(radii: &[f64]) -> Geometry {
     for i in 1..radii.len() {
         cells.push(Cell::material(
             (i + 1) as i32,
-            vec![
-                RegionToken::HalfSpace {
-                    surface_idx: i - 1,
-                    sense: HalfSpaceSense::Outside,
-                },
-                RegionToken::HalfSpace {
-                    surface_idx: i,
-                    sense: HalfSpaceSense::Inside,
-                },
-                RegionToken::Intersection,
-            ],
+            (outside(i - 1) & inside(i)).tokens(),
             0,
             293.6,
         ));
     }
     let cell_indices = (0..cells.len()).collect();
-    Geometry {
-        surfaces,
-        cells,
-        universes: vec![Universe { id: 0, cell_indices }],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, cells, vec![Universe::new(0, cell_indices)], vec![], 0)
 }
 
 fn cube_geom(a: f64) -> Geometry {
     let bc = BoundaryType::Vacuum;
     let surfaces = vec![
-        SurfaceKind::XPlane(XPlane { x0: -a, bc }),
-        SurfaceKind::XPlane(XPlane { x0: a, bc }),
-        SurfaceKind::YPlane(YPlane { y0: -a, bc }),
-        SurfaceKind::YPlane(YPlane { y0: a, bc }),
-        SurfaceKind::ZPlane(ZPlane { z0: -a, bc }),
-        SurfaceKind::ZPlane(ZPlane { z0: a, bc }),
+        SurfaceKind::x_plane(-a, bc),
+        SurfaceKind::x_plane(a, bc),
+        SurfaceKind::y_plane(-a, bc),
+        SurfaceKind::y_plane(a, bc),
+        SurfaceKind::z_plane(-a, bc),
+        SurfaceKind::z_plane(a, bc),
     ];
-    let mut region = vec![
-        RegionToken::HalfSpace {
-            surface_idx: 0,
-            sense: HalfSpaceSense::Outside,
-        },
-        RegionToken::HalfSpace {
-            surface_idx: 1,
-            sense: HalfSpaceSense::Inside,
-        },
-        RegionToken::Intersection,
-    ];
+    let mut region = (outside(0) & inside(1)).tokens();
     for (idx, sense) in [
         (2, HalfSpaceSense::Outside),
         (3, HalfSpaceSense::Inside),
@@ -191,16 +157,7 @@ fn cube_geom(a: f64) -> Geometry {
         });
         region.push(RegionToken::Intersection);
     }
-    Geometry {
-        surfaces,
-        cells: vec![Cell::material(1, region, 0, 293.6)],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0],
-        }],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, vec![Cell::material(1, region, 0, 293.6)], vec![Universe::new(0, vec![0])], vec![], 0)
 }
 
 

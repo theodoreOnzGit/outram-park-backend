@@ -38,13 +38,14 @@
 //! - Particles whose bounding box leaves the lattice are counted
 //!   ([`TrisoLattice::partly_outside`]) where upstream warns.
 
+use crate::geometry::cell::{inside, outside};
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
 use crate::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
 use crate::geometry::lattice::RectLattice;
 use crate::geometry::position::Position;
-use crate::geometry::surface::{BoundaryType, Sphere, SurfaceKind, XPlane};
+use crate::geometry::surface::{BoundaryType, SurfaceKind};
 use crate::geometry::universe::Universe;
 
 /// Where the output starts in the caller's arrays, so it can be appended
@@ -112,14 +113,7 @@ pub fn create_triso_lattice(
     // `None`: the background cells take their material's temperature (GitHub #313).
     let temperature: Option<f64> = temperature.into();
     let n_tiles = shape[0] * shape[1] * shape[2];
-    let mut lattice = RectLattice {
-        id: lattice_id,
-        n: shape,
-        lower_left,
-        pitch,
-        universes: Vec::new(),
-        outer: None,
-    };
+    let mut lattice = RectLattice::new(lattice_id, shape, lower_left, pitch, Vec::new());
     // `TRISO.classify` + the `triso_locations` dictionary: per tile (natural
     // order), the particles whose bounding box overlaps it.
     let mut per_tile: Vec<Vec<usize>> = vec![Vec::new(); n_tiles];
@@ -156,25 +150,15 @@ pub fn create_triso_lattice(
         surface_idx: s,
         sense,
     };
-    let mut surfaces = vec![SurfaceKind::XPlane(XPlane {
-        x0: 1.0e30,
-        bc: BoundaryType::Transmissive,
-    })];
-    let everywhere = vec![
-        half(base.surface, HalfSpaceSense::Inside),
-        half(base.surface, HalfSpaceSense::Outside),
-        RegionToken::Union,
-    ];
+    let mut surfaces = vec![SurfaceKind::x_plane(1.0e30, BoundaryType::Transmissive)];
+    let everywhere = (inside(base.surface) | outside(base.surface)).tokens();
     let mut cells = vec![Cell::material(
         base.cell as i32 + 1,
         everywhere,
         background,
         temperature,
     )];
-    let mut universes = vec![Universe {
-        id: base.universe as i32,
-        cell_indices: vec![base.cell],
-    }];
+    let mut universes = vec![Universe::new(base.universe as i32, vec![base.cell])];
     let empty = base.universe;
     let mut background_cells = vec![base.cell];
     let mut copy_cells = Vec::new();
@@ -199,13 +183,7 @@ pub fn create_triso_lattice(
         for &k in members {
             let c = centres[k];
             let local = Position::new(c.x - centre.x, c.y - centre.y, c.z - centre.z);
-            surfaces.push(SurfaceKind::Sphere(Sphere {
-                x0: local.x,
-                y0: local.y,
-                z0: local.z,
-                r: particle_radius,
-                bc: BoundaryType::Transmissive,
-            }));
+            surfaces.push(SurfaceKind::sphere(local.x, local.y, local.z, particle_radius, BoundaryType::Transmissive));
             let s = base.surface + surfaces.len() - 1;
             outside_all.push(half(s, HalfSpaceSense::Outside));
             if outside_all.len() > 1 {
@@ -228,7 +206,7 @@ pub fn create_triso_lattice(
             let ci = base.cell + cells.len();
             cells.push(Cell::fill(
                 ci as i32 + 1,
-                vec![half(s, HalfSpaceSense::Inside)],
+                inside(s).tokens(),
                 CellFill::Universe(particle_universe),
                 local,
             ));
@@ -236,10 +214,7 @@ pub fn create_triso_lattice(
             cell_indices.push(ci);
         }
         let u = base.universe + universes.len();
-        universes.push(Universe {
-            id: u as i32,
-            cell_indices,
-        });
+        universes.push(Universe::new(u as i32, cell_indices));
         lattice.universes[flat] = u;
     }
 
@@ -270,13 +245,7 @@ mod tests {
         // Universe 0: the particle (material 1) and matrix outside it
         // (material 0), as `build_triso_particle` writes them.
         let r = 0.1;
-        let particle_surfaces = vec![SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r,
-            bc: BoundaryType::Transmissive,
-        })];
+        let particle_surfaces = vec![SurfaceKind::sphere(0.0, 0.0, 0.0, r, BoundaryType::Transmissive)];
         let hs = |sense| RegionToken::HalfSpace {
             surface_idx: 0,
             sense,
@@ -330,36 +299,14 @@ mod tests {
         let far = 1;
         cells.push(Cell::fill(
             99,
-            vec![
-                RegionToken::HalfSpace {
-                    surface_idx: far,
-                    sense: HalfSpaceSense::Inside,
-                },
-                RegionToken::HalfSpace {
-                    surface_idx: far,
-                    sense: HalfSpaceSense::Outside,
-                },
-                RegionToken::Union,
-            ],
+            (inside(far) | outside(far)).tokens(),
             CellFill::Lattice(0),
             Position::ZERO,
         ));
-        let mut universes = vec![Universe {
-            id: 0,
-            cell_indices: vec![0, 1],
-        }];
+        let mut universes = vec![Universe::new(0, vec![0, 1])];
         universes.extend(t.universes.clone());
-        universes.push(Universe {
-            id: 9,
-            cell_indices: vec![cells.len() - 1],
-        });
-        let g = Geometry {
-            surfaces,
-            cells,
-            universes,
-            lattices: vec![crate::geometry::lattice::Lattice::Rect(t.lattice.clone())],
-            root_universe: 5,
-        };
+        universes.push(Universe::new(9, vec![cells.len() - 1]));
+        let g = Geometry::new(surfaces, cells, universes, vec![crate::geometry::lattice::Lattice::Rect(t.lattice.clone())], 5);
         let mat = |x: f64, y: f64, z: f64| {
             g.locate(
                 Position::new(x, y, z),

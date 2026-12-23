@@ -134,13 +134,7 @@ fn main() {
     // Defaults 5000 x [40 + 120]; OUTRAM_NPART / OUTRAM_NINACTIVE /
     // OUTRAM_NACTIVE override them for profiling (`vv::bench_run_size`).
     let (n_particles, n_inactive, n_active) = outram_mc_libs::vv::bench_run_size(5000, 40, 120);
-    let settings = KeffSettings {
-        n_particles,
-        n_inactive,
-        n_active,
-        temperature_k: TEMP_K,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings { temperature_k: TEMP_K, ..KeffSettings::new(n_particles, n_inactive, n_active) };
 
     // Try changing this: the lesson's "find the critical radius" exercise.
     let radius_cm = godiva::RADIUS_CM;

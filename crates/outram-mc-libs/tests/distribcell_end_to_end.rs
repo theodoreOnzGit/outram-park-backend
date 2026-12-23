@@ -32,21 +32,21 @@
 //!
 //! Printed at run time.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::distribcell::DistribcellOffsets;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::lattice::{Lattice, RectLattice};
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{
-    BoundaryType, SurfaceKind, XPlane, YPlane, ZPlane,
-};
+    BoundaryType, SurfaceKind, };
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::physics::fixed_source::{
-    run_fixed_source_traced, FixedSource, FixedSourceSettings,
+    FixedSource, FixedSourceSettings,
 };
 use outram_mc_libs::tally::filter::FilterKind;
 use outram_mc_libs::tally::filter_extra::DistribcellFilter;
-use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
+use outram_mc_libs::tally::tally::{ScoreType, Tally};
 
 const N_TILES: usize = 4;
 const PITCH: f64 = 5.0;
@@ -57,18 +57,14 @@ fn lattice_geometry() -> Geometry {
     // The outer box, vacuum on every face.
     let half_y = 0.5 * PITCH * N_TILES as f64;
     let surfaces = vec![
-        SurfaceKind::XPlane(XPlane { x0: -0.5 * PITCH, bc: BoundaryType::Vacuum }),
-        SurfaceKind::XPlane(XPlane { x0: 0.5 * PITCH, bc: BoundaryType::Vacuum }),
-        SurfaceKind::YPlane(YPlane { y0: -half_y, bc: BoundaryType::Vacuum }),
-        SurfaceKind::YPlane(YPlane { y0: half_y, bc: BoundaryType::Vacuum }),
-        SurfaceKind::ZPlane(ZPlane { z0: -0.5 * PITCH, bc: BoundaryType::Vacuum }),
-        SurfaceKind::ZPlane(ZPlane { z0: 0.5 * PITCH, bc: BoundaryType::Vacuum }),
+        SurfaceKind::x_plane(-0.5 * PITCH, BoundaryType::Vacuum),
+        SurfaceKind::x_plane(0.5 * PITCH, BoundaryType::Vacuum),
+        SurfaceKind::y_plane(-half_y, BoundaryType::Vacuum),
+        SurfaceKind::y_plane(half_y, BoundaryType::Vacuum),
+        SurfaceKind::z_plane(-0.5 * PITCH, BoundaryType::Vacuum),
+        SurfaceKind::z_plane(0.5 * PITCH, BoundaryType::Vacuum),
     ];
-    let mut region = vec![
-        RegionToken::HalfSpace { surface_idx: 0, sense: HalfSpaceSense::Outside },
-        RegionToken::HalfSpace { surface_idx: 1, sense: HalfSpaceSense::Inside },
-        RegionToken::Intersection,
-    ];
+    let mut region = (outside(0) & inside(1)).tokens();
     for s in 2..6 {
         region.push(RegionToken::HalfSpace {
             surface_idx: s,
@@ -77,30 +73,14 @@ fn lattice_geometry() -> Geometry {
         region.push(RegionToken::Intersection);
     }
     // The tile cell: everything (the lattice bounds it).
-    let tile_region = vec![RegionToken::HalfSpace {
-        surface_idx: 1,
-        sense: HalfSpaceSense::Inside,
-    }];
-    Geometry {
-        surfaces,
-        cells: vec![
+    let tile_region = inside(1).tokens();
+    Geometry::new(surfaces, vec![
             Cell::fill(1, region, CellFill::Lattice(0), Position::ZERO),
             Cell::fill(2, tile_region, CellFill::Void, Position::ZERO),
-        ],
-        universes: vec![
-            Universe { id: 0, cell_indices: vec![0] },
-            Universe { id: 1, cell_indices: vec![1] },
-        ],
-        lattices: vec![Lattice::Rect(RectLattice {
-            id: 1,
-            n: [1, N_TILES, 1],
-            lower_left: Position::new(-0.5 * PITCH, -half_y, -0.5 * PITCH),
-            pitch: [PITCH, PITCH, PITCH],
-            universes: vec![1; N_TILES],
-            outer: None,
-        })],
-        root_universe: 0,
-    }
+        ], vec![
+            Universe::new(0, vec![0]),
+            Universe::new(1, vec![1]),
+        ], vec![Lattice::Rect(RectLattice::new(1, [1, N_TILES, 1], Position::new(-0.5 * PITCH, -half_y, -0.5 * PITCH), [PITCH, PITCH, PITCH], vec![1; N_TILES]))], 0)
 }
 
 /// **THE GATE.** A distribcell tally distinguishes the four instances.
@@ -113,16 +93,10 @@ fn a_distribcell_tally_distinguishes_lattice_instances() {
         "a 1x{N_TILES}x1 lattice of a one-instance universe has {N_TILES} instances"
     );
 
-    let mut tally = Tally {
-        id: 1,
-        name: "per-instance flux".into(),
-        filters: vec![FilterKind::Distribcell(DistribcellFilter {
+    let mut tally = Tally::new(1, "per-instance flux", vec![FilterKind::Distribcell(DistribcellFilter {
             cell_idx: 1,
             n_instances: offsets.n_instances,
-        })],
-        scores: vec![ScoreType::Flux],
-        bins: vec![TallyBin::default(); offsets.n_instances], derivative: None,
-    };
+        })], vec![ScoreType::Flux]);
 
     // Source at the centre of tile 0 (the most negative y).
     let half_y = 0.5 * PITCH * N_TILES as f64;
@@ -130,21 +104,11 @@ fn a_distribcell_tally_distinguishes_lattice_instances() {
         r: Position::new(0.0, -half_y + 0.5 * PITCH, 0.0),
         energy_ev: 2.0e6,
     };
-    run_fixed_source_traced(
-        &geom,
-        &[],
-        &[],
-        &src,
-        &FixedSourceSettings {
+    outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).run_fixed_source_traced(&[], &src, &FixedSourceSettings {
             n_particles: 20_000,
             n_batches: 10,
             ..Default::default()
-        },
-        Some(&mut tally),
-        None,
-        None,
-        Some(&offsets),
-    );
+        }, Some(&mut tally), None, None, Some(&offsets));
 
     let flux: Vec<f64> = tally.bins.iter().map(|b| b.sum).collect();
     println!("per-instance flux: {flux:?}");
@@ -175,35 +139,19 @@ fn a_distribcell_tally_distinguishes_lattice_instances() {
 #[test]
 fn without_the_tables_a_distribcell_tally_scores_nothing() {
     let geom = lattice_geometry();
-    let mut tally = Tally {
-        id: 1,
-        name: "per-instance flux".into(),
-        filters: vec![FilterKind::Distribcell(DistribcellFilter {
+    let mut tally = Tally::new(1, "per-instance flux", vec![FilterKind::Distribcell(DistribcellFilter {
             cell_idx: 1,
             n_instances: N_TILES,
-        })],
-        scores: vec![ScoreType::Flux],
-        bins: vec![TallyBin::default(); N_TILES], derivative: None,
-    };
+        })], vec![ScoreType::Flux]);
     let half_y = 0.5 * PITCH * N_TILES as f64;
-    run_fixed_source_traced(
-        &geom,
-        &[],
-        &[],
-        &FixedSource::Point {
+    outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).run_fixed_source_traced(&[], &FixedSource::Point {
             r: Position::new(0.0, -half_y + 0.5 * PITCH, 0.0),
             energy_ev: 2.0e6,
-        },
-        &FixedSourceSettings {
+        }, &FixedSourceSettings {
             n_particles: 2_000,
             n_batches: 5,
             ..Default::default()
-        },
-        Some(&mut tally),
-        None,
-        None,
-        None, // no tables
-    );
+        }, Some(&mut tally), None, None, None); // no tables
     let flux: Vec<f64> = tally.bins.iter().map(|b| b.sum).collect();
     println!("without tables: {flux:?}");
     assert!(

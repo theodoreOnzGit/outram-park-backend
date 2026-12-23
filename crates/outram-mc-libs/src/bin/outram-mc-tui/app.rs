@@ -219,8 +219,8 @@ impl App {
     /// **Honest disclosure of what the selector does (op-fla).**
     /// [`RunSettings::compute`] is wired straight through to
     /// [`outram_mc_libs::physics::keff::KeffSettings::compute`] for every preset,
-    /// and both driver entry points this TUI uses — `run_keff_csg` (bare sphere,
-    /// LWR cell) and `run_keff_delta` (pebble beds) — now **dispatch on
+    /// and both driver entry points this TUI uses — `outrammc::Model::run` (bare sphere,
+    /// LWR cell) and `run_keff_delta_in` (pebble beds) — now **dispatch on
     /// [`ComputeType`]**:
     ///
     /// - **CPU (single-thread)** runs the deterministic, bit-reproducible

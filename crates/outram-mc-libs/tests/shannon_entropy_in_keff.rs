@@ -18,16 +18,17 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+use outram_mc_libs::geometry::cell::{inside};
 use petir::mathf::RealMath;
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::Cell;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings};
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, run_keff_csg_hybrid, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::tally::mesh::RegularMesh;
 
 const R: f64 = 8.7407;
@@ -48,47 +49,18 @@ fn heu() -> Option<Vec<Nuclide>> {
 }
 
 fn model() -> (Geometry, Vec<Material>) {
-    let surfaces = vec![SurfaceKind::Sphere(Sphere {
-        x0: 0.0,
-        y0: 0.0,
-        z0: 0.0,
-        r: R,
-        bc: BoundaryType::Vacuum,
-    })];
+    let surfaces = vec![SurfaceKind::sphere(0.0, 0.0, 0.0, R, BoundaryType::Vacuum)];
     let core = Cell::material(
         1,
-        vec![RegionToken::HalfSpace {
-            surface_idx: 0,
-            sense: HalfSpaceSense::Inside,
-        }],
+        inside(0).tokens(),
         0,
         TEMP,
     );
-    let geom = Geometry {
-        surfaces,
-        cells: vec![core],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0],
-        }],
-        lattices: vec![],
-        root_universe: 0,
-    };
-    let mats = vec![Material {
-        id: 1,
-        name: "HEU".into(),
-        components: vec![
-            NuclideComponent {
-                nuclide_idx: 0,
-                atom_density: 4.4994e-2,
-            },
-            NuclideComponent {
-                nuclide_idx: 1,
-                atom_density: 2.4984e-3,
-            },
-        ],
-        temperature_kelvin: TEMP,
-    }];
+    let geom = Geometry::new(surfaces, vec![core], vec![Universe::new(0, vec![0])], vec![], 0);
+    let mats = vec![Material::new(1, "HEU", vec![
+            NuclideComponent::new(0, 4.4994e-2),
+            NuclideComponent::new(1, 2.4984e-3),
+        ], TEMP)];
     (geom, mats)
 }
 
@@ -110,22 +82,14 @@ fn entropy_is_reported_and_plateaus() {
         upper_right: [R, R, R],
         dimension: [4, 4, 4], // coarse on purpose: every bin must be populated
     };
-    let s = KeffSettings {
-        n_particles: 3000,
-        n_inactive: 15,
-        n_active: 25,
-        temperature_k: TEMP,
-        seed: 7,
-        compute: ComputeType::CpuSingleThread,
-        ..KeffSettings::default()
-    };
+    let s = KeffSettings { temperature_k: TEMP, compute: ComputeType::CpuSingleThread, ..KeffSettings::new(3000, 15, 25).seed(7) };
     let src = SourceBox {
         lower: Position::new(-R, -R, -R),
         upper: Position::new(R, R, R),
     };
 
-    let with = run_keff_csg_hybrid(&geom, &mats, &nucs, &[], Some(&mesh), src, &s, None);
-    let without = run_keff_csg(&geom, &mats, &nucs, src, &s, None);
+    let with = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &s).entropy_mesh(Some(&mesh)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let without = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &s).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     let ceiling = (mesh.n_bins() as f64).r_log2();
     println!("k = {:.6} +/- {:.6}", with.k_mean, with.k_std);

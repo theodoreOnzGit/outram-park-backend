@@ -60,18 +60,19 @@
 //! `Sigma_s,g->g'` needs division by the group flux, which is the MGXS layer's
 //! job.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::Cell;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind, XPlane, YPlane, ZCylinder};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::KeffSettings;
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, SourceBox};
-use outram_mc_libs::tally::filter::{EnergyFilter, EnergyOutFilter, FilterKind};
-use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
+use outram_mc_libs::tally::filter::FilterKind;
+use outram_mc_libs::tally::tally::{ScoreType, Tally};
 
 const N_GROUPS: usize = 8;
 /// Fixed seed: both runs must transport identical histories.
@@ -88,112 +89,36 @@ fn nuclides() -> Vec<Nuclide> {
 
 fn materials() -> Vec<Material> {
     vec![
-        Material {
-            id: 1,
-            name: "Godiva HEU".into(),
-            temperature_kelvin: 293.6,
-            components: vec![
-                NuclideComponent {
-                    nuclide_idx: 0,
-                    atom_density: 4.9184e-4,
-                },
-                NuclideComponent {
-                    nuclide_idx: 1,
-                    atom_density: 4.4994e-2,
-                },
-                NuclideComponent {
-                    nuclide_idx: 2,
-                    atom_density: 2.4984e-3,
-                },
-            ],
-        },
-        Material {
-            id: 2,
-            name: "H moderator".into(),
-            temperature_kelvin: 293.6,
-            components: vec![NuclideComponent {
-                nuclide_idx: 3,
-                atom_density: 6.6e-2,
-            }],
-        },
+        Material::new(1, "Godiva HEU", vec![
+                NuclideComponent::new(0, 4.9184e-4),
+                NuclideComponent::new(1, 4.4994e-2),
+                NuclideComponent::new(2, 2.4984e-3),
+            ], 293.6),
+        Material::new(2, "H moderator", vec![NuclideComponent::new(3, 6.6e-2)], 293.6),
     ]
 }
 
 fn pincell(r_fuel: f64, half: f64) -> Geometry {
     let surfaces = vec![
-        SurfaceKind::ZCylinder(ZCylinder {
-            x0: 0.0,
-            y0: 0.0,
-            r: r_fuel,
-            bc: BoundaryType::Transmissive,
-        }),
-        SurfaceKind::XPlane(XPlane {
-            x0: -half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::XPlane(XPlane {
-            x0: half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: -half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: half,
-            bc: BoundaryType::Reflective,
-        }),
+        SurfaceKind::z_cylinder(0.0, 0.0, r_fuel, BoundaryType::Transmissive),
+        SurfaceKind::x_plane(-half, BoundaryType::Reflective),
+        SurfaceKind::x_plane(half, BoundaryType::Reflective),
+        SurfaceKind::y_plane(-half, BoundaryType::Reflective),
+        SurfaceKind::y_plane(half, BoundaryType::Reflective),
     ];
     let fuel = Cell::material(
         1,
-        vec![RegionToken::HalfSpace {
-            surface_idx: 0,
-            sense: HalfSpaceSense::Inside,
-        }],
+        inside(0).tokens(),
         0,
         293.6,
     );
     let moder = Cell::material(
         2,
-        vec![
-            RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::HalfSpace {
-                surface_idx: 1,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 2,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 3,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 4,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-        ],
+        (outside(0) & outside(1) & inside(2) & outside(3) & inside(4)).tokens(),
         1,
         293.6,
     );
-    Geometry {
-        surfaces,
-        cells: vec![fuel, moder],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0, 1],
-        }],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, vec![fuel, moder], vec![Universe::new(0, vec![0, 1])], vec![], 0)
 }
 
 /// `n+1` ascending log-spaced edges in eV.
@@ -205,13 +130,7 @@ fn log_edges(e_lo: f64, e_hi: f64, n: usize) -> Vec<f64> {
 }
 
 fn settings() -> KeffSettings {
-    KeffSettings {
-        n_particles: 300,
-        n_inactive: 10,
-        n_active: 25,
-        seed: SEED,
-        ..KeffSettings::default()
-    }
+    KeffSettings::new(300, 10, 25).seed(SEED)
 }
 
 fn source(r_fuel: f64) -> SourceBox {
@@ -230,28 +149,11 @@ fn scatter_matrix_conserves_events_and_admits_upscatter() {
     let edges = log_edges(1.0e-3, 2.0e7, N_GROUPS);
 
     // ── Run 1: the (g_in, g_out) matrix ──────────────────────────────────────
-    let mut matrix = Tally {
-        id: 1,
-        name: "scatter matrix".into(),
-        filters: vec![
-            FilterKind::Energy(EnergyFilter {
-                bins: edges.clone(),
-            }),
-            FilterKind::EnergyOut(EnergyOutFilter {
-                bins: edges.clone(),
-            }),
-        ],
-        scores: vec![ScoreType::ScatterN],
-        bins: vec![TallyBin::default(); N_GROUPS * N_GROUPS], derivative: None,
-    };
-    run_keff_csg(
-        &geom,
-        &mats,
-        &nucs,
-        source(r_fuel),
-        &settings(),
-        Some(&mut matrix),
-    );
+    let mut matrix = Tally::new(1, "scatter matrix", vec![
+            FilterKind::energy(edges.clone()),
+            FilterKind::energy_out(edges.clone()),
+        ], vec![ScoreType::ScatterN]);
+    match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(r_fuel), &settings()).run_tallied(&nucs, Some(&mut matrix)) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     // ── Run 2: one bin spanning everything, same seed ────────────────────────
     //
@@ -262,28 +164,11 @@ fn scatter_matrix_conserves_events_and_admits_upscatter() {
     // because it requires both filters to pass. Comparing the two then fails by
     // ~1.2e-4 (measured 2026-09-19) through no fault of the estimator. Keeping
     // the accepted event sets identical is what makes the sum an identity.
-    let mut total = Tally {
-        id: 2,
-        name: "scatter total".into(),
-        filters: vec![
-            FilterKind::Energy(EnergyFilter {
-                bins: vec![edges[0], edges[N_GROUPS]],
-            }),
-            FilterKind::EnergyOut(EnergyOutFilter {
-                bins: vec![edges[0], edges[N_GROUPS]],
-            }),
-        ],
-        scores: vec![ScoreType::ScatterN],
-        bins: vec![TallyBin::default(); 1], derivative: None,
-    };
-    run_keff_csg(
-        &geom,
-        &mats,
-        &nucs,
-        source(r_fuel),
-        &settings(),
-        Some(&mut total),
-    );
+    let mut total = Tally::new(2, "scatter total", vec![
+            FilterKind::energy(vec![edges[0], edges[N_GROUPS]]),
+            FilterKind::energy_out(vec![edges[0], edges[N_GROUPS]]),
+        ], vec![ScoreType::ScatterN]);
+    match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(r_fuel), &settings()).run_tallied(&nucs, Some(&mut total)) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     let n_active = settings().n_active as u64;
     let m: Vec<f64> = matrix.bins.iter().map(|b| b.mean(n_active)).collect();

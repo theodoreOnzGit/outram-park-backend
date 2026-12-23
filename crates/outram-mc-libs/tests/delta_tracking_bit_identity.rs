@@ -22,7 +22,7 @@
 //!   material × 2 groups with the tentative-collision estimator; the same
 //!   tally with the real-collision ablation; the progress-callback entry
 //!   point; the multi-thread path (2 threads) with the tally;
-//! - `run_keff_delta_seq_in`, `run_keff_delta_par_in` (2 threads) and
+//! - `run_keff_delta_in`, `run_keff_delta_in` (2 threads) and
 //!   `DeltaPowerIteration` on the same zones;
 //! - the primitives: `Majorant::from_materials` / `bounding` / `at`,
 //!   `track_to_collision`, `bounded_delta_flight_visiting` (with the visitor's
@@ -269,29 +269,28 @@
 //! **Not yet measured:** a second host. If one gives different bits, the
 //! cause is a remaining platform call, not a reason to add a host pin.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
-use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::{Cell, CellFill, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::pebble_beds::delta_tracking::{
     bounded_delta_flight_visiting, track_to_collision, DeltaStep, Majorant,
 };
-use outram_mc_libs::pebble_beds::keff_delta::{
-    run_keff_delta_par_in, run_keff_delta_seq_in, DeltaDomain, DeltaPowerIteration,
-};
+use outram_mc_libs::pebble_beds::keff_delta::{run_keff_delta_in, DeltaDomain, DeltaPowerIteration};
 use outram_mc_libs::physics::compute::ThreadCount;
 use outram_mc_libs::physics::keff::{ComputeType, KeffResult, KeffSettings};
 use outram_mc_libs::physics::transport_csg::{
-    run_keff_csg, run_keff_csg_hybrid, run_keff_csg_hybrid_with_progress, DeltaTallyEstimator,
+    DeltaTallyEstimator,
     SourceBox,
 };
 use outram_mc_libs::rng::distributions::isotropic_direction;
-use outram_mc_libs::tally::filter::{CellFilter, EnergyFilter, FilterKind, MaterialFilter};
-use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
+use outram_mc_libs::tally::filter::FilterKind;
+use outram_mc_libs::tally::tally::{ScoreType, Tally};
 
 const TEMP: f64 = 293.6;
 const R_OUT: f64 = 5.0;
@@ -360,29 +359,11 @@ fn nuclides() -> Vec<Nuclide> {
 }
 
 fn materials() -> Vec<Material> {
-    let comp = |nuclide_idx, atom_density| NuclideComponent {
-        nuclide_idx,
-        atom_density,
-    };
+    let comp = |nuclide_idx, atom_density| NuclideComponent::new(nuclide_idx, atom_density);
     vec![
-        Material {
-            id: 1,
-            name: "fuel".into(),
-            temperature_kelvin: TEMP,
-            components: vec![comp(0, 1.0e-3), comp(1, 4.0e-3), comp(2, 5.0e-2)],
-        },
-        Material {
-            id: 2,
-            name: "graphite".into(),
-            temperature_kelvin: TEMP,
-            components: vec![comp(2, 8.0e-2)],
-        },
-        Material {
-            id: 3,
-            name: "dilute gas".into(),
-            temperature_kelvin: TEMP,
-            components: vec![comp(2, 1.0e-5)],
-        },
+        Material::new(1, "fuel", vec![comp(0, 1.0e-3), comp(1, 4.0e-3), comp(2, 5.0e-2)], TEMP),
+        Material::new(2, "graphite", vec![comp(2, 8.0e-2)], TEMP),
+        Material::new(3, "dilute gas", vec![comp(2, 1.0e-5)], TEMP),
     ]
 }
 
@@ -402,37 +383,27 @@ fn zone(p: Position) -> Option<usize> {
 /// decides whether the root cell declares delta tracking; otherwise identical.
 fn geometry(delta: bool) -> Geometry {
     let sphere = |r, bc| {
-        SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r,
-            bc,
-        })
+        SurfaceKind::sphere(0.0, 0.0, 0.0, r, bc)
     };
-    let hs = |surface_idx, sense| RegionToken::HalfSpace { surface_idx, sense };
+    let _hs = |surface_idx, sense| RegionToken::HalfSpace { surface_idx, sense };
     let surfaces = vec![
         sphere(R_OUT, BoundaryType::Reflective),
         sphere(R_FUEL, BoundaryType::Transmissive),
         sphere(R_GRAPHITE, BoundaryType::Transmissive),
     ];
     let cells = vec![
-        Cell::material(10, vec![hs(1, HalfSpaceSense::Inside)], 0, TEMP),
+        Cell::material(10, inside(1).tokens(), 0, TEMP),
         Cell::material(
             11,
-            vec![
-                hs(1, HalfSpaceSense::Outside),
-                hs(2, HalfSpaceSense::Inside),
-                RegionToken::Intersection,
-            ],
+            (outside(1) & inside(2)).tokens(),
             1,
             TEMP,
         ),
-        Cell::material(12, vec![hs(2, HalfSpaceSense::Outside)], 2, TEMP),
+        Cell::material(12, outside(2).tokens(), 2, TEMP),
         {
             let root = Cell::fill(
                 1,
-                vec![hs(0, HalfSpaceSense::Inside)],
+                inside(0).tokens(),
                 CellFill::Universe(1),
                 Position::ZERO,
             );
@@ -443,22 +414,10 @@ fn geometry(delta: bool) -> Geometry {
             }
         },
     ];
-    Geometry {
-        surfaces,
-        cells,
-        universes: vec![
-            Universe {
-                id: 0,
-                cell_indices: vec![3],
-            },
-            Universe {
-                id: 1,
-                cell_indices: vec![0, 1, 2],
-            },
-        ],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, cells, vec![
+            Universe::new(0, vec![3]),
+            Universe::new(1, vec![0, 1, 2]),
+        ], vec![], 0)
 }
 
 fn grid() -> Vec<f64> {
@@ -498,24 +457,12 @@ fn source() -> SourceBox {
 
 /// Flux and total by cell (the three leaf cells) × material × 2 groups.
 fn tally() -> Tally {
-    let n = 3 * 3 * 2 * 2;
-    Tally {
-        id: 599,
-        name: "zones".into(),
-        filters: vec![
-            FilterKind::Cell(CellFilter {
-                cell_indices: vec![0, 1, 2],
-            }),
-            FilterKind::Material(MaterialFilter {
-                material_indices: vec![0, 1, 2],
-            }),
-            FilterKind::Energy(EnergyFilter {
-                bins: vec![1.0e-5, 0.625, 2.0e7],
-            }),
-        ],
-        scores: vec![ScoreType::Flux, ScoreType::Total],
-        bins: vec![TallyBin::default(); n], derivative: None,
-    }
+    let _n = 3 * 3 * 2 * 2;
+    Tally::new(599, "zones", vec![
+            FilterKind::cell(vec![0, 1, 2]),
+            FilterKind::material(vec![0, 1, 2]),
+            FilterKind::energy(vec![1.0e-5, 0.625, 2.0e7]),
+        ], vec![ScoreType::Flux, ScoreType::Total])
 }
 
 fn describe(r: &KeffResult) -> String {
@@ -536,28 +483,12 @@ fn hybrid_csg_paths_are_bit_identical() {
     let n_active = 5_u64;
 
     // Surface tracking on the identical model: the unbiased reference.
-    let surf = run_keff_csg(
-        &geometry(false),
-        &mats,
-        &nucs,
-        source(),
-        &settings(seq, DeltaTallyEstimator::default()),
-        None,
-    );
+    let surf = match outram_mc_libs::outrammc::Model::from_parts(&geometry(false), &mats, source(), &settings(seq, DeltaTallyEstimator::default())).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     let mut fp = Fp::new();
     fp.keff(&surf);
     check("surface_seq", fp.0, 0x3cfb55ea2965c247, &describe(&surf));
 
-    let a = run_keff_csg_hybrid(
-        &geom,
-        &mats,
-        &nucs,
-        std::slice::from_ref(&maj),
-        None,
-        source(),
-        &settings(seq, DeltaTallyEstimator::default()),
-        None,
-    );
+    let a = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(), &settings(seq, DeltaTallyEstimator::default())).majorants(std::slice::from_ref(&maj)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     let mut fp = Fp::new();
     fp.keff(&a);
     check("hybrid_seq_no_tally", fp.0, 0xfec34c32099e3cb1, &describe(&a));
@@ -575,16 +506,7 @@ fn hybrid_csg_paths_are_bit_identical() {
         ),
     ] {
         let mut t = tally();
-        let r = run_keff_csg_hybrid(
-            &geom,
-            &mats,
-            &nucs,
-            std::slice::from_ref(&maj),
-            None,
-            source(),
-            &settings(seq, est),
-            Some(&mut t),
-        );
+        let r = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(), &settings(seq, est)).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t)) { Ok(r) => r, Err(e) => panic!("{e}") };
         let mut fp = Fp::new();
         fp.keff(&r);
         fp.tally(&t, n_active);
@@ -592,33 +514,14 @@ fn hybrid_csg_paths_are_bit_identical() {
     }
 
     let mut ks = Vec::new();
-    let r = run_keff_csg_hybrid_with_progress(
-        &geom,
-        &mats,
-        &nucs,
-        std::slice::from_ref(&maj),
-        None,
-        source(),
-        &settings(seq, DeltaTallyEstimator::default()),
-        None,
-        |g| ks.push(g.k),
-    );
+    let r = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(), &settings(seq, DeltaTallyEstimator::default())).majorants(std::slice::from_ref(&maj)).run_with_progress(&nucs, None, |g| ks.push(g.k)) { Ok(r) => r, Err(e) => e.partial };
     let mut fp = Fp::new();
     fp.keff(&r);
     fp.fs(&ks);
     check("hybrid_seq_progress", fp.0, 0xf38075bcfc57630b, &describe(&r));
 
     let mut t = tally();
-    let r = run_keff_csg_hybrid(
-        &geom,
-        &mats,
-        &nucs,
-        std::slice::from_ref(&maj),
-        None,
-        source(),
-        &settings(par, DeltaTallyEstimator::default()),
-        Some(&mut t),
-    );
+    let r = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(), &settings(par, DeltaTallyEstimator::default())).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let mut fp = Fp::new();
     fp.keff(&r);
     fp.tally(&t, n_active);
@@ -640,7 +543,7 @@ fn keff_delta_paths_are_bit_identical() {
     let domain = DeltaDomain::Sphere { radius: R_OUT };
     let seq = settings(ComputeType::CpuSingleThread, DeltaTallyEstimator::default());
 
-    let r = run_keff_delta_seq_in(domain, &mats, &nucs, &maj, zone, &seq);
+    let r = run_keff_delta_in(domain, &mats, &nucs, &maj, zone, &outram_mc_libs::physics::keff::KeffSettings { compute: outram_mc_libs::physics::compute::ComputeType::CpuSingleThread, ..seq.clone() });
     let mut fp = Fp::new();
     fp.keff(&r);
     check("keff_delta_seq", fp.0, 0xd3e9cdbaf0546418, &describe(&r));
@@ -656,7 +559,7 @@ fn keff_delta_paths_are_bit_identical() {
     }
     check("keff_delta_stepping", fp.0, 0xfea9a4f2bd1caaf4, "per-generation k");
 
-    let r = run_keff_delta_par_in(domain, &mats, &nucs, &maj, zone, &seq, ThreadCount::Fixed(2));
+    let r = run_keff_delta_in(domain, &mats, &nucs, &maj, zone, &outram_mc_libs::physics::keff::KeffSettings { compute: outram_mc_libs::physics::compute::ComputeType::CpuMultiThread(ThreadCount::Fixed(2)), ..seq.clone() });
     let mut fp = Fp::new();
     fp.keff(&r);
     check("keff_delta_par2", fp.0, 0x923f6d6241772f9a, &describe(&r));
@@ -777,25 +680,9 @@ fn a_container_cell_filter_scores_inside_a_delta_region() {
     let maj = majorant(&mats, &nucs);
     let geom = geometry(true);
     let run = |cells: Vec<usize>, est: DeltaTallyEstimator| {
-        let n = cells.len();
-        let mut t = Tally {
-            id: 677,
-            name: "cells".into(),
-            filters: vec![FilterKind::Cell(CellFilter { cell_indices: cells })],
-            scores: vec![ScoreType::Flux],
-            bins: vec![TallyBin::default(); n],
-            derivative: None,
-        };
-        run_keff_csg_hybrid(
-            &geom,
-            &mats,
-            &nucs,
-            std::slice::from_ref(&maj),
-            None,
-            source(),
-            &settings(ComputeType::CpuSingleThread, est),
-            Some(&mut t),
-        );
+        let _n = cells.len();
+        let mut t = Tally::new(677, "cells", vec![FilterKind::cell(cells)], vec![ScoreType::Flux]);
+        match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(), &settings(ComputeType::CpuSingleThread, est)).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t)) { Ok(r) => r, Err(e) => panic!("{e}") };
         t.bins.iter().map(|b| b.sum).collect::<Vec<f64>>()
     };
     for est in [DeltaTallyEstimator::TentativeCollision, DeltaTallyEstimator::RealCollision] {

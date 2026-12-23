@@ -34,11 +34,12 @@
 //!
 //! An educational ballpark estimate, not a thermal-hydraulic analysis.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::plot::{render_material_slice, PlotBasis, Rgb, SlicePlot};
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::thermal_profile::{
     HeatRemoval, SliceColour, SlicePlane, ThermalMaterial, ThermalMesh, ThermalProblem,
@@ -50,13 +51,7 @@ use uom::si::power::watt;
 use uom::si::thermodynamic_temperature::kelvin;
 
 fn sphere(r: f64, bc: BoundaryType) -> SurfaceKind {
-    SurfaceKind::Sphere(Sphere {
-        x0: 0.0,
-        y0: 0.0,
-        z0: 0.0,
-        r,
-        bc,
-    })
+    SurfaceKind::sphere(0.0, 0.0, 0.0, r, bc)
 }
 
 fn half(s: usize, sense: HalfSpaceSense) -> RegionToken {
@@ -67,7 +62,7 @@ fn half(s: usize, sense: HalfSpaceSense) -> RegionToken {
 }
 
 fn main() {
-    use HalfSpaceSense::{Inside, Outside};
+    
     let out = std::path::PathBuf::from(
         std::env::args()
             .nth(1)
@@ -76,34 +71,25 @@ fn main() {
     std::fs::create_dir_all(&out).expect("create output directory");
 
     // Material 0: UO2 fuel; 1: steel shell; 2: water.
-    let geometry = Geometry {
-        surfaces: vec![
+    let geometry = Geometry::new(vec![
             sphere(1.0, BoundaryType::Transmissive),
             sphere(1.3, BoundaryType::Transmissive),
             sphere(2.0, BoundaryType::Vacuum),
-        ],
-        cells: vec![
-            Cell::material(1, vec![half(0, Inside)], 0, 600.0),
+        ], vec![
+            Cell::material(1, inside(0).tokens(), 0, 600.0),
             Cell::material(
                 2,
-                vec![half(0, Outside), half(1, Inside), RegionToken::Intersection],
+                (outside(0) & inside(1)).tokens(),
                 1,
                 600.0,
             ),
             Cell::material(
                 3,
-                vec![half(1, Outside), half(2, Inside), RegionToken::Intersection],
+                (outside(1) & inside(2)).tokens(),
                 2,
                 600.0,
             ),
-        ],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0, 1, 2],
-        }],
-        lattices: vec![],
-        root_universe: 0,
-    };
+        ], vec![Universe::new(0, vec![0, 1, 2])], vec![], 0);
 
     let palette = [
         (Rgb::new(214, 96, 77), "UO2 FUEL"),

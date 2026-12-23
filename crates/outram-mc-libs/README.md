@@ -69,7 +69,7 @@ drivers, and delta (Woodcock) tracking for doubly heterogeneous media
 (e.g. pebble-bed cores).
 
 Both canonical Monte Carlo modes are available: the **k-eigenvalue** driver
-(`run_keff` / `run_keff_csg`) for criticality, and the **fixed-source** driver
+(`run_keff` / `outrammc::Model::run`) for criticality, and the **fixed-source** driver
 (`run_fixed_source`) for an external neutron source (point or box) driving a
 sub-critical or non-multiplying system — the shielding / detector-response
 case, scoring track-length tallies with no power iteration.

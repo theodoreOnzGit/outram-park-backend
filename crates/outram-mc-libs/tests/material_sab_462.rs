@@ -26,12 +26,7 @@ const N_H: f64 = 6.7e-2;
 const E: f64 = 0.0253;
 
 fn mat(id: i32, name: &str) -> Material {
-    Material {
-        id,
-        name: name.into(),
-        temperature_kelvin: T,
-        components: vec![NuclideComponent { nuclide_idx: 0, atom_density: N_H }],
-    }
+    Material::new(id, name, vec![NuclideComponent::new(0, N_H)], T)
 }
 
 #[test]

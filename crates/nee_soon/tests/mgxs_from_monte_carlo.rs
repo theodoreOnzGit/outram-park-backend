@@ -60,17 +60,18 @@
 //! physics V&V**: it shows the condensation is self-consistent against neutron
 //! balance, not that the group constants reproduce any reference eigenvalue.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use nee_soon::mgxs::{condense, matrix_tally, scalar_tally, GroupStructure};
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::Cell;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind, XPlane, YPlane, ZCylinder};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::KeffSettings;
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 
 const SEED: u64 = 20_260_919;
 const N_GROUPS: usize = 4;
@@ -86,122 +87,40 @@ fn nuclides() -> Vec<Nuclide> {
 
 fn materials() -> Vec<Material> {
     vec![
-        Material {
-            id: 1,
-            name: "Godiva HEU".into(),
-            temperature_kelvin: 293.6,
-            components: vec![
-                NuclideComponent {
-                    nuclide_idx: 0,
-                    atom_density: 4.9184e-4,
-                },
-                NuclideComponent {
-                    nuclide_idx: 1,
-                    atom_density: 4.4994e-2,
-                },
-                NuclideComponent {
-                    nuclide_idx: 2,
-                    atom_density: 2.4984e-3,
-                },
-            ],
-        },
-        Material {
-            id: 2,
-            name: "H moderator".into(),
-            temperature_kelvin: 293.6,
-            components: vec![NuclideComponent {
-                nuclide_idx: 3,
-                atom_density: 6.6e-2,
-            }],
-        },
+        Material::new(1, "Godiva HEU", vec![
+                NuclideComponent::new(0, 4.9184e-4),
+                NuclideComponent::new(1, 4.4994e-2),
+                NuclideComponent::new(2, 2.4984e-3),
+            ], 293.6),
+        Material::new(2, "H moderator", vec![NuclideComponent::new(3, 6.6e-2)], 293.6),
     ]
 }
 
 fn pincell(r_fuel: f64, half: f64) -> Geometry {
     let surfaces = vec![
-        SurfaceKind::ZCylinder(ZCylinder {
-            x0: 0.0,
-            y0: 0.0,
-            r: r_fuel,
-            bc: BoundaryType::Transmissive,
-        }),
-        SurfaceKind::XPlane(XPlane {
-            x0: -half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::XPlane(XPlane {
-            x0: half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: -half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: half,
-            bc: BoundaryType::Reflective,
-        }),
+        SurfaceKind::z_cylinder(0.0, 0.0, r_fuel, BoundaryType::Transmissive),
+        SurfaceKind::x_plane(-half, BoundaryType::Reflective),
+        SurfaceKind::x_plane(half, BoundaryType::Reflective),
+        SurfaceKind::y_plane(-half, BoundaryType::Reflective),
+        SurfaceKind::y_plane(half, BoundaryType::Reflective),
     ];
     let fuel = Cell::material(
         1,
-        vec![RegionToken::HalfSpace {
-            surface_idx: 0,
-            sense: HalfSpaceSense::Inside,
-        }],
+        inside(0).tokens(),
         0,
         293.6,
     );
     let moder = Cell::material(
         2,
-        vec![
-            RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::HalfSpace {
-                surface_idx: 1,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 2,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 3,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 4,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-        ],
+        (outside(0) & outside(1) & inside(2) & outside(3) & inside(4)).tokens(),
         1,
         293.6,
     );
-    Geometry {
-        surfaces,
-        cells: vec![fuel, moder],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0, 1],
-        }],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, vec![fuel, moder], vec![Universe::new(0, vec![0, 1])], vec![], 0)
 }
 
 fn settings() -> KeffSettings {
-    KeffSettings {
-        n_particles: 400,
-        n_inactive: 10,
-        n_active: 40,
-        seed: SEED,
-        ..KeffSettings::default()
-    }
+    KeffSettings::new(400, 10, 40).seed(SEED)
 }
 
 #[test]
@@ -220,10 +139,10 @@ fn mgxs_from_a_monte_carlo_run_satisfies_neutron_balance() {
 
     // Two passes over the same model at the same seed.
     let mut scalar = scalar_tally(1, &groups, vec![0, 1]);
-    let mc = run_keff_csg(&geom, &mats, &nucs, src, &settings(), Some(&mut scalar));
+    let mc = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings()).run_tallied(&nucs, Some(&mut scalar)) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     let mut matrix = matrix_tally(2, &groups, vec![0, 1]);
-    run_keff_csg(&geom, &mats, &nucs, src, &settings(), Some(&mut matrix));
+    match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings()).run_tallied(&nucs, Some(&mut matrix)) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     let lib = condense(
         &groups,
@@ -424,7 +343,7 @@ fn mgxs_from_a_monte_carlo_run_satisfies_neutron_balance() {
 /// it shows the chain is wired, not how well 4-group constants do.
 #[test]
 fn condensed_constants_run_through_the_multigroup_kernel() {
-    use outram_mc_libs::physics::physics_mg::{run_keff_mg, MgSettings};
+    use outram_mc_libs::physics::physics_mg::{MgSettings};
     let (r_fuel, half) = (0.4, 0.63);
     let geom = pincell(r_fuel, half);
     let mats = materials();
@@ -437,9 +356,9 @@ fn condensed_constants_run_through_the_multigroup_kernel() {
         upper: Position::new(r_fuel, r_fuel, 1.0),
     };
     let mut scalar = scalar_tally(1, &groups, vec![0, 1]);
-    let ce = run_keff_csg(&geom, &mats, &nucs, src, &settings(), Some(&mut scalar));
+    let ce = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings()).run_tallied(&nucs, Some(&mut scalar)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let mut matrix = matrix_tally(2, &groups, vec![0, 1]);
-    run_keff_csg(&geom, &mats, &nucs, src, &settings(), Some(&mut matrix));
+    match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings()).run_tallied(&nucs, Some(&mut matrix)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let lib = condense(&groups, &names, &scalar, &matrix, settings().n_active as u64)
         .expect("condensation");
     assert!(lib.zones.iter().all(|z| z.sigma.is_some()), "condense carries sigma");
@@ -466,12 +385,12 @@ fn condensed_constants_run_through_the_multigroup_kernel() {
         n_active: 50,
         seed: SEED,
     };
-    let mg = run_keff_mg(&geom, &mg_lib, src, &mg_settings);
+    let mg = outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).run_mg(&mg_lib, src, &mg_settings);
     // The ablation, for the multiplicity's worth on this cell.
     let ablated = lib
         .to_physics_mg_without_multiplicity()
         .expect("ablation converts");
-    let mg_off = run_keff_mg(&geom, &ablated, src, &mg_settings);
+    let mg_off = outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).run_mg(&ablated, src, &mg_settings);
     println!(
         "MG k without multiplicity = {:.5} +/- {:.5}; with minus without = {:+.0} pcm",
         mg_off.k_mean,

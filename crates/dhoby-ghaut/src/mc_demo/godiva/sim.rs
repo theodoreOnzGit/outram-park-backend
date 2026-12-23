@@ -13,7 +13,7 @@
 //!   track is one real history.
 //! - **Run k_eff**, since 2026-10-16 (gh:#908): the sphere's CSG model on a
 //!   pool of workers ([`crate::mc_demo::rungs::LoadedRung::pool_source`] /
-//!   `pool_chunk`, `transport_csg::distributed`, `run_keff_csg_par` bit for
+//!   `pool_chunk`, `transport_csg::distributed`, `outrammc::Model::run` bit for
 //!   bit), the neutrons' ends counted by the transport for the lesson table.
 //! - **Watch, generations** ~~and **Run k_eff**~~ ([`Keff`]): outram-mc-libs'
 //!   [`PowerIteration`], the single-thread reference power iteration that
@@ -32,7 +32,7 @@ use crate::mc_demo::history::History;
 use crate::mc_demo::keff::{console_line, sample_sites, summary_lines, Generation, KeffConfig, CONSOLE_HEADER};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::physics::fixed_source::{run_fixed_source_traced, FixedSource, FixedSourceSettings};
+use outram_mc_libs::physics::fixed_source::{FixedSource, FixedSourceSettings};
 use outram_mc_libs::physics::keff::{HistoryCounts, KeffResult, KeffSettings, PowerIteration};
 use outram_mc_libs::physics::track_output::{TrackEvent, TrackRecorder};
 
@@ -98,17 +98,7 @@ impl Chain {
             ..Default::default()
         };
         let mut recorder = TrackRecorder::new(1, MAX_STATES);
-        run_fixed_source_traced(
-            &phys.geometry,
-            &phys.materials,
-            &phys.data.nuclides,
-            &FixedSource::Point { r: birth, energy_ev: birth_energy_ev },
-            &settings,
-            None,
-            Some(&mut recorder),
-            None,
-            None,
-        );
+        outram_mc_libs::outrammc::Model::from_geometry(&phys.geometry, &phys.materials).run_fixed_source_traced(&phys.data.nuclides, &FixedSource::Point { r: birth, energy_ev: birth_energy_ev }, &settings, None, Some(&mut recorder), None, None);
         let track = recorder.tracks.into_iter().next().unwrap_or_default();
         let h = History::from_track(self.next_index, birth, birth_energy_ev, from_fission, track);
         self.next_index += 1;
@@ -135,14 +125,7 @@ impl Chain {
 // ─── Generations: the real power iteration ───────────────────────────────────
 
 fn settings(cfg: &KeffConfig) -> KeffSettings {
-    KeffSettings {
-        n_particles: cfg.n_particles,
-        n_inactive: cfg.n_inactive,
-        n_active: cfg.n_active,
-        seed: cfg.seed,
-        temperature_k: model::TEMPERATURE_K,
-        ..KeffSettings::default()
-    }
+    KeffSettings { temperature_k: model::TEMPERATURE_K, ..KeffSettings::new(cfg.n_particles, cfg.n_inactive, cfg.n_active).seed(cfg.seed) }
 }
 
 /// The entropy mesh: 5 x 5 x 5 on the sphere's bounding box, the mesh of the
@@ -242,7 +225,7 @@ impl crate::mc_demo::rungs::LoadedRung for Loaded {
         self.keff.as_ref().is_none_or(|k| k.finished())
     }
     /// Run k_eff on the worker pool (gh:#908): the sphere's CSG model
-    /// through `transport_csg::distributed`, `run_keff_csg_par` bit for
+    /// through `transport_csg::distributed`, `outrammc::Model::run` bit for
     /// bit, with the neutrons' ends counted for the lesson table. The
     /// source box is the sphere's bounding box, as the entropy mesh's.
     fn pool_source(&mut self, cfg: KeffConfig) -> Option<Result<crate::mc_demo::rungs::PoolSource, String>> {

@@ -326,7 +326,7 @@ fn hs(i: usize, inside: bool) -> RegionToken {
 }
 
 fn sphere(x0: f64, y0: f64, r: f64) -> SurfaceKind {
-    SurfaceKind::Sphere(Sphere { x0, y0, z0: 0.0, r, bc: T })
+    SurfaceKind::sphere(x0, y0, 0.0, r, T)
 }
 
 struct Lcg(u64);
@@ -470,8 +470,8 @@ fn f32_mirror_matches_the_f64_cpu_rule() {
 
     // Box (two x planes) minus a sphere, written with a complement: x > -6 and x < 6 and not (inside sphere).
     let surfaces = vec![
-        SurfaceKind::XPlane(XPlane { x0: -6.0, bc: T }),
-        SurfaceKind::XPlane(XPlane { x0: 6.0, bc: T }),
+        SurfaceKind::x_plane(-6.0, T),
+        SurfaceKind::x_plane(6.0, T),
         sphere(0.0, 0.0, 2.5),
         sphere(1.0, 1.0, 1.5),
     ];
@@ -507,13 +507,13 @@ fn f32_mirror_matches_the_f64_cpu_rule() {
 #[test]
 fn bored_reflector_sector_from_the_camera() {
     let mut surfaces = vec![
-        SurfaceKind::XPlane(XPlane { x0: -20.0, bc: T }),
-        SurfaceKind::XPlane(XPlane { x0: 20.0, bc: T }),
-        SurfaceKind::YPlane(YPlane { y0: -20.0, bc: T }),
-        SurfaceKind::YPlane(YPlane { y0: 20.0, bc: T }),
-        SurfaceKind::ZPlane(ZPlane { z0: -10.0, bc: T }),
-        SurfaceKind::ZPlane(ZPlane { z0: 10.0, bc: T }),
-        SurfaceKind::ZCylinder(ZCylinder { x0: 0.0, y0: 0.0, r: 12.0, bc: T }),
+        SurfaceKind::x_plane(-20.0, T),
+        SurfaceKind::x_plane(20.0, T),
+        SurfaceKind::y_plane(-20.0, T),
+        SurfaceKind::y_plane(20.0, T),
+        SurfaceKind::z_plane(-10.0, T),
+        SurfaceKind::z_plane(10.0, T),
+        SurfaceKind::z_cylinder(0.0, 0.0, 12.0, T),
     ];
     let n0 = surfaces.len();
     for deg in [30.0_f64, 120.0] {
@@ -525,7 +525,7 @@ fn bored_reflector_sector_from_the_camera() {
         let (ring, j) = (k / 24, (k % 24) as f64);
         let rr = if ring == 0 { 15.0 } else { 18.5 };
         let t = (j * 15.0 + 7.5 * ring as f64 + 3.0).to_radians();
-        surfaces.push(SurfaceKind::ZCylinder(ZCylinder { x0: rr * t.cos(), y0: rr * t.sin(), r: 1.2, bc: T }));
+        surfaces.push(SurfaceKind::z_cylinder(rr * t.cos(), rr * t.sin(), 1.2, T));
     }
     let and = |v: Vec<RegionToken>| -> Vec<RegionToken> {
         let mut out = Vec::new();

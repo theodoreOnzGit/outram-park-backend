@@ -272,6 +272,30 @@ pub struct FixedSourceResult {
     pub dropped_secondaries: usize,
 }
 
+impl FixedSourceResult {
+    /// This result, or an error as OpenMC gives one when the secondary bank was
+    /// truncated (gh:#685): `fatal_error("The secondary particle bank appears
+    /// to be growing without bound ...")`, `src/physics.cpp:122-130`. `Ok` is
+    /// the result unchanged; a truncated result is dropped, since its
+    /// `multiplication` and tallies are biased low.
+    ///
+    /// # Errors
+    ///
+    /// A message naming how many secondaries were dropped and the cap, when
+    /// [`Self::dropped_secondaries`] is non-zero.
+    pub fn checked(self, settings: &FixedSourceSettings) -> Result<Self, String> {
+        if self.dropped_secondaries > 0 {
+            return Err(format!(
+                "{} fission secondaries were dropped at max_secondaries = {} (OpenMC aborts, \
+                 src/physics.cpp:122-130): the multiplication and any tally are biased low. \
+                 Raise FixedSourceSettings::max_secondaries.",
+                self.dropped_secondaries, settings.max_secondaries
+            ));
+        }
+        Ok(self)
+    }
+}
+
 /// Run a fixed-source transport calculation.
 ///
 /// Samples `settings.n_particles` neutrons from `source`, transports each (and
@@ -284,12 +308,13 @@ pub struct FixedSourceResult {
 ///
 /// # Example — void streaming (the analytic check)
 /// ```
-/// use outram_mc_libs::physics::fixed_source::{run_fixed_source, FixedSource, FixedSourceSettings};
+/// use outram_mc_libs::physics::fixed_source::{FixedSource, FixedSourceSettings};
 /// use outram_mc_libs::geometry::position::Position;
 /// use outram_mc_libs::geometry::surface::{Sphere, SurfaceKind, BoundaryType};
 /// use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
 /// use outram_mc_libs::geometry::universe::Universe;
 /// use outram_mc_libs::geometry::geometry::Geometry;
+/// use outram_mc_libs::outrammc::Model;
 ///
 /// // A vacuum sphere of radius R: a point source at the centre streams straight
 /// // out, so every neutron travels exactly R — the mean path length is R.
@@ -302,10 +327,11 @@ pub struct FixedSourceResult {
 ///     root_universe: 0,
 /// };
 /// let src = FixedSource::Point { r: Position::ZERO, energy_ev: 2.0e6 };
-/// let res = run_fixed_source(&geom, &[], &[], &src, &FixedSourceSettings { n_particles: 1000, ..Default::default() }, None);
+/// let settings = FixedSourceSettings { n_particles: 1000, ..Default::default() };
+/// let res = Model::from_geometry(&geom, &[]).run_fixed_source(&[], &src, &settings, None);
 /// assert_eq!(res.total_histories, 1000); // void: no collisions, no secondaries
 /// ```
-pub fn run_fixed_source(
+pub(crate) fn run_fixed_source(
     geom: &Geometry,
     materials: &[Material],
     nuclides: &[Nuclide],
@@ -313,50 +339,17 @@ pub fn run_fixed_source(
     settings: &FixedSourceSettings,
     tally: Option<&mut Tally>,
 ) -> FixedSourceResult {
-    run_fixed_source_traced(
-        geom, materials, nuclides, source, settings, tally, None, None, None,
-    )
+    run_fixed_source_traced(geom, materials, nuclides, source, settings, tally, None, None, None)
 }
 
-/// [`run_fixed_source`], failing as OpenMC does when the secondary bank is
-/// truncated (gh:#685): `fatal_error("The secondary particle bank appears to be
-/// growing without bound ...")`, `src/physics.cpp:122-130`. `Ok` is bit-identical
-/// to [`run_fixed_source`]; an `Err` carries the message and the truncated
-/// result is dropped, since its `multiplication` and tallies are biased low.
-///
-/// # Errors
-///
-/// A message naming how many secondaries were dropped and the cap, when
-/// [`FixedSourceResult::dropped_secondaries`] is non-zero.
-pub fn try_run_fixed_source(
-    geom: &Geometry,
-    materials: &[Material],
-    nuclides: &[Nuclide],
-    source: &FixedSource,
-    settings: &FixedSourceSettings,
-    tally: Option<&mut Tally>,
-) -> Result<FixedSourceResult, String> {
-    let res = run_fixed_source(geom, materials, nuclides, source, settings, tally);
-    if res.dropped_secondaries > 0 {
-        return Err(format!(
-            "{} fission secondaries were dropped at max_secondaries = {} (OpenMC aborts, \
-             src/physics.cpp:122-130): the multiplication and any tally are biased low. \
-             Raise FixedSourceSettings::max_secondaries, or use run_fixed_source and \
-             check dropped_secondaries.",
-            res.dropped_secondaries, settings.max_secondaries
-        ));
-    }
-    Ok(res)
-}
-
-/// [`run_fixed_source`] with **particle track capture** — GitHub #271.
+/// `run_fixed_source` with **particle track capture** — GitHub #271.
 ///
 /// Every phase-space state of the first `recorder.max_tracks` histories is
 /// recorded. Recording draws no randomness, so this returns exactly the same
-/// result as [`run_fixed_source`] with the same inputs — pinned by
+/// result as `run_fixed_source` with the same inputs — pinned by
 /// `track_capture_does_not_perturb_the_run`, because a debugging instrument
 /// that changes the thing being debugged is worse than none.
-pub fn run_fixed_source_traced(
+pub(crate) fn run_fixed_source_traced(
     geom: &Geometry,
     materials: &[Material],
     nuclides: &[Nuclide],
@@ -539,52 +532,27 @@ pub fn run_fixed_source_flux_derivative(
 
 #[cfg(test)]
 mod tests {
+    use crate::geometry::cell::{inside};
     use super::*;
     use crate::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
     use crate::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
     use crate::geometry::universe::Universe;
     use crate::tally::filter::{CellFilter, FilterKind};
-    use crate::tally::tally::{ScoreType, Tally, TallyBin};
+    use crate::tally::tally::{ScoreType, Tally};
 
     /// A single-cell sphere of radius `r_cm`; `fill` chooses void or a material.
     fn sphere_geom(r_cm: f64, bc: BoundaryType, fill: CellFill) -> Geometry {
-        Geometry {
-            surfaces: vec![SurfaceKind::Sphere(Sphere {
-                x0: 0.0,
-                y0: 0.0,
-                z0: 0.0,
-                r: r_cm,
-                bc,
-            })],
-            cells: vec![Cell::fill(
+        Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, r_cm, bc)], vec![Cell::fill(
                 1,
-                vec![RegionToken::HalfSpace {
-                    surface_idx: 0,
-                    sense: HalfSpaceSense::Inside,
-                }],
+                inside(0).tokens(),
                 fill,
                 Position::ZERO,
-            )],
-            universes: vec![Universe {
-                id: 0,
-                cell_indices: vec![0],
-            }],
-            lattices: vec![],
-            root_universe: 0,
-        }
+            )], vec![Universe::new(0, vec![0])], vec![], 0)
     }
 
     fn flux_tally() -> Tally {
-        let filter: FilterKind = FilterKind::Cell(CellFilter {
-            cell_indices: vec![0],
-        });
-        Tally {
-            id: 1,
-            name: "flux".into(),
-            filters: vec![filter],
-            scores: vec![ScoreType::Flux],
-            bins: vec![TallyBin::default(); 1], derivative: None,
-        }
+        let filter: FilterKind = FilterKind::cell(vec![0]);
+        Tally::new(1, "flux", vec![filter], vec![ScoreType::Flux])
     }
 
     /// V&V — **analytic**: void streaming. Methodology: an isotropic point source
@@ -605,18 +573,11 @@ mod tests {
         };
         let n = 2000usize;
         let mut tally = flux_tally();
-        let res = run_fixed_source(
-            &geom,
-            &[],
-            &[],
-            &src,
-            &FixedSourceSettings {
+        let res = crate::outrammc::Model::from_geometry(&geom, &[]).run_fixed_source(&[], &src, &FixedSourceSettings {
                 n_particles: n,
                 n_batches: 10,
                 ..Default::default()
-            },
-            Some(&mut tally),
-        );
+            }, Some(&mut tally));
 
         assert_eq!(
             res.total_histories, n,
@@ -650,25 +611,11 @@ mod tests {
             Nuclide::from_core("U235").unwrap(),
             Nuclide::from_core("U238").unwrap(),
         ];
-        let heu = Material {
-            id: 1,
-            name: "HEU".into(),
-            temperature_kelvin: 293.6,
-            components: vec![
-                NuclideComponent {
-                    nuclide_idx: 0,
-                    atom_density: 4.9184e-4,
-                },
-                NuclideComponent {
-                    nuclide_idx: 1,
-                    atom_density: 4.4994e-2,
-                },
-                NuclideComponent {
-                    nuclide_idx: 2,
-                    atom_density: 2.4984e-3,
-                },
-            ],
-        };
+        let heu = Material::new(1, "HEU", vec![
+                NuclideComponent::new(0, 4.9184e-4),
+                NuclideComponent::new(1, 4.4994e-2),
+                NuclideComponent::new(2, 2.4984e-3),
+            ], 293.6);
         // r = 4 cm ≪ 8.74 cm Godiva critical radius ⇒ strongly sub-critical.
         let geom = sphere_geom(4.0, BoundaryType::Vacuum, CellFill::Material(0));
         let src = FixedSource::Point {
@@ -676,18 +623,11 @@ mod tests {
             energy_ev: 2.0e6,
         };
         let mut tally = flux_tally();
-        let res = run_fixed_source(
-            &geom,
-            &[heu],
-            &nuclides,
-            &src,
-            &FixedSourceSettings {
+        let res = crate::outrammc::Model::from_geometry(&geom, &[heu]).run_fixed_source(&nuclides, &src, &FixedSourceSettings {
                 n_particles: 500,
                 n_batches: 5,
                 ..Default::default()
-            },
-            Some(&mut tally),
-        );
+            }, Some(&mut tally));
 
         assert!(
             res.multiplication > 0.0,
@@ -711,11 +651,7 @@ mod tests {
         let src = FixedSource::Point { r: Position::ZERO, energy_ev: 1.0e6 };
         let run = |norm: bool| {
             let mut tally = flux_tally();
-            let res = run_fixed_source(
-                &geom, &[], &[], &src,
-                &FixedSourceSettings { n_particles: 100, n_batches: 4, normalise_tallies: norm, ..Default::default() },
-                Some(&mut tally),
-            );
+            let res = crate::outrammc::Model::from_geometry(&geom, &[]).run_fixed_source(&[], &src, &FixedSourceSettings { n_particles: 100, n_batches: 4, normalise_tallies: norm, ..Default::default() }, Some(&mut tally));
             (res.total_histories, tally.bins[0].mean_realized())
         };
         let (h_raw, raw) = run(false);
@@ -734,14 +670,7 @@ mod tests {
         let src = FixedSource::Point { r: Position::ZERO, energy_ev: 1.0e6 };
         for (n, nb) in [(100usize, 40usize), (10, 6), (1000, 20), (7, 7)] {
             let mut tally = flux_tally();
-            let res = run_fixed_source(
-                &geom,
-                &[],
-                &[],
-                &src,
-                &FixedSourceSettings { n_particles: n, n_batches: nb, ..Default::default() },
-                Some(&mut tally),
-            );
+            let res = crate::outrammc::Model::from_geometry(&geom, &[]).run_fixed_source(&[], &src, &FixedSourceSettings { n_particles: n, n_batches: nb, ..Default::default() }, Some(&mut tally));
             assert_eq!(res.source_particles, n);
             assert_eq!(tally.bins[0].count, nb as u64, "n = {n}, n_batches = {nb}");
         }
@@ -759,54 +688,32 @@ mod tests {
             Nuclide::from_core("U235").unwrap(),
             Nuclide::from_core("U238").unwrap(),
         ];
-        let heu = Material {
-            id: 1,
-            name: "HEU".into(),
-            temperature_kelvin: 293.6,
-            components: vec![
-                NuclideComponent { nuclide_idx: 0, atom_density: 4.9184e-4 },
-                NuclideComponent { nuclide_idx: 1, atom_density: 4.4994e-2 },
-                NuclideComponent { nuclide_idx: 2, atom_density: 2.4984e-3 },
-            ],
-        };
+        let heu = Material::new(1, "HEU", vec![
+                NuclideComponent::new(0, 4.9184e-4),
+                NuclideComponent::new(1, 4.4994e-2),
+                NuclideComponent::new(2, 2.4984e-3),
+            ], 293.6);
         let geom = sphere_geom(4.0, BoundaryType::Vacuum, CellFill::Material(0));
         let src = FixedSource::Point { r: Position::ZERO, energy_ev: 2.0e6 };
         let run = |cap: usize| {
-            run_fixed_source(
-                &geom,
-                &[heu.clone()],
-                &nuclides,
-                &src,
-                &FixedSourceSettings { n_particles: 200, n_batches: 2, max_secondaries: cap, ..Default::default() },
-                None,
-            )
+            crate::outrammc::Model::from_geometry(&geom, &[heu.clone()]).run_fixed_source(&nuclides, &src, &FixedSourceSettings { n_particles: 200, n_batches: 2, max_secondaries: cap, ..Default::default() }, None)
         };
         let capped = run(1);
         assert!(capped.dropped_secondaries > 0, "cap of 1 must truncate");
-        let refused = try_run_fixed_source(
-            &geom, &[heu.clone()], &nuclides, &src,
-            &FixedSourceSettings { n_particles: 200, n_batches: 2, max_secondaries: 1, ..Default::default() },
-            None,
-        );
-        assert!(refused.unwrap_err().contains("dropped"), "the try_ form refuses");
+        let small = FixedSourceSettings { n_particles: 200, n_batches: 2, max_secondaries: 1, ..Default::default() };
+        let refused = crate::outrammc::Model::from_geometry(&geom, &[heu.clone()]).run_fixed_source(&nuclides, &src, &small, None).checked(&small);
+        assert!(refused.unwrap_err().contains("dropped"), "a truncated run is refused");
         assert_eq!(run(10_000).dropped_secondaries, 0);
         // gh:#685: the cap is on the LIVE bank, so it never drops more than the
         // old cumulative cap does (the live bank is at most the cumulative count),
         // and the cumulative meaning stays available as an option.
-        let cumulative = run_fixed_source(
-            &geom,
-            &[heu.clone()],
-            &nuclides,
-            &src,
-            &FixedSourceSettings {
+        let cumulative = crate::outrammc::Model::from_geometry(&geom, &[heu.clone()]).run_fixed_source(&nuclides, &src, &FixedSourceSettings {
                 n_particles: 200,
                 n_batches: 2,
                 max_secondaries: 1,
                 cumulative_secondary_cap: true,
                 ..Default::default()
-            },
-            None,
-        );
+            }, None);
         assert!(cumulative.dropped_secondaries >= capped.dropped_secondaries);
     }
 
@@ -828,12 +735,7 @@ mod tests {
         use crate::tally::derivative::{DerivativeVariable, TallyDerivative};
         let nuclides = vec![Nuclide::from_core("H1").unwrap()];
         let rho = 6.6e-2;
-        let mats = vec![Material {
-            id: 1,
-            name: "H".into(),
-            temperature_kelvin: 293.6,
-            components: vec![NuclideComponent { nuclide_idx: 0, atom_density: rho }],
-        }];
+        let mats = vec![Material::new(1, "H", vec![NuclideComponent::new(0, rho)], 293.6)];
         let geom = sphere_geom(30.0, BoundaryType::Reflective, CellFill::Material(0));
         let src = FixedSource::Point { r: Position::ZERO, energy_ev: 2.0e6 };
         let settings = FixedSourceSettings { n_particles: 20000, n_batches: 20, seed: 7, ..Default::default() };

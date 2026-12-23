@@ -2,6 +2,7 @@
 //! Predictions are in each doc comment; measured values are printed and
 //! recorded.
 
+use crate::geometry::cell::{inside, outside};
 use super::*;
 use crate::depletion::external_rates::{RateUnit, TransferRates};
 use crate::prelude::*;
@@ -17,79 +18,25 @@ fn log_grid(lo: f64, hi: f64, n: usize) -> Vec<f64> {
 
 fn pincell(r_fuel: f64, half: f64) -> Geometry {
     let surfaces = vec![
-        SurfaceKind::ZCylinder(ZCylinder {
-            x0: 0.0,
-            y0: 0.0,
-            r: r_fuel,
-            bc: BoundaryType::Transmissive,
-        }),
-        SurfaceKind::XPlane(XPlane {
-            x0: -half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::XPlane(XPlane {
-            x0: half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: -half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: half,
-            bc: BoundaryType::Reflective,
-        }),
+        SurfaceKind::z_cylinder(0.0, 0.0, r_fuel, BoundaryType::Transmissive),
+        SurfaceKind::x_plane(-half, BoundaryType::Reflective),
+        SurfaceKind::x_plane(half, BoundaryType::Reflective),
+        SurfaceKind::y_plane(-half, BoundaryType::Reflective),
+        SurfaceKind::y_plane(half, BoundaryType::Reflective),
     ];
     let fuel = Cell::material(
         1,
-        vec![RegionToken::HalfSpace {
-            surface_idx: 0,
-            sense: HalfSpaceSense::Inside,
-        }],
+        inside(0).tokens(),
         0,
         293.6,
     );
     let moder = Cell::material(
         2,
-        vec![
-            RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::HalfSpace {
-                surface_idx: 1,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 2,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 3,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 4,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-        ],
+        (outside(0) & outside(1) & inside(2) & outside(3) & inside(4)).tokens(),
         1,
         293.6,
     );
-    Geometry {
-        surfaces,
-        cells: vec![fuel, moder],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0, 1],
-        }],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, vec![fuel, moder], vec![Universe::new(0, vec![0, 1])], vec![], 0)
 }
 
 
@@ -146,12 +93,12 @@ fn thorium_breeding_and_pa_removal() {
     let nuclides = vec![Nuclide::from_core("U235").unwrap(), Nuclide::from_core("U238").unwrap(), Nuclide::from_core("H1").unwrap()];
     let (r_fuel, half) = (0.4_f64, 0.63_f64);
     let geom = pincell(r_fuel, half);
-    let comp = |i: usize, x: f64| NuclideComponent { nuclide_idx: i, atom_density: x };
+    let comp = |i: usize, x: f64| NuclideComponent::new(i, x);
     let materials = vec![
-        Material { id: 1, name: "fuel".into(), temperature_kelvin: 293.6, components: vec![comp(0, 1.0e-3), comp(1, 2.2e-2)] },
-        Material { id: 2, name: "moderator".into(), temperature_kelvin: 293.6, components: vec![comp(2, 6.6e-2)] },
+        Material::new(1, "fuel", vec![comp(0, 1.0e-3), comp(1, 2.2e-2)], 293.6),
+        Material::new(2, "moderator", vec![comp(2, 6.6e-2)], 293.6),
     ];
-    let ks = KeffSettings { n_particles: 400, n_inactive: 8, n_active: 20, ..KeffSettings::default() };
+    let ks = KeffSettings::new(400, 8, 20);
     let src = SourceBox { lower: Position::new(-r_fuel, -r_fuel, -1.0), upper: Position::new(r_fuel, r_fuel, 1.0) };
 
     let starting = vec![("Th232".to_string(), 2.0e-2), ("U233".to_string(), 1.0e-3)];
@@ -248,12 +195,12 @@ fn zinc68_isomer_branching_is_the_default() {
     let nuclides = vec![Nuclide::from_core("U235").unwrap(), Nuclide::from_core("U238").unwrap(), Nuclide::from_core("H1").unwrap()];
     let (r_fuel, half) = (0.4_f64, 0.63_f64);
     let geom = pincell(r_fuel, half);
-    let comp = |i: usize, x: f64| NuclideComponent { nuclide_idx: i, atom_density: x };
+    let comp = |i: usize, x: f64| NuclideComponent::new(i, x);
     let materials = vec![
-        Material { id: 1, name: "fuel".into(), temperature_kelvin: 293.6, components: vec![comp(0, 1.0e-3), comp(1, 2.2e-2)] },
-        Material { id: 2, name: "moderator".into(), temperature_kelvin: 293.6, components: vec![comp(2, 6.6e-2)] },
+        Material::new(1, "fuel", vec![comp(0, 1.0e-3), comp(1, 2.2e-2)], 293.6),
+        Material::new(2, "moderator", vec![comp(2, 6.6e-2)], 293.6),
     ];
-    let ks = KeffSettings { n_particles: 400, n_inactive: 8, n_active: 20, ..KeffSettings::default() };
+    let ks = KeffSettings::new(400, 8, 20);
     let src = SourceBox { lower: Position::new(-r_fuel, -r_fuel, -1.0), upper: Position::new(r_fuel, r_fuel, 1.0) };
     let study = SpectrumDepletion::new(0, vec![("Zn68".into(), 1.0e-3), ("U233".into(), 1.0e-3)], chain_xml)
         .with_reduce_level(Some(1))
@@ -313,15 +260,15 @@ fn tracking_on_transport_spectra() {
     let nuclides = vec![Nuclide::from_core("U235").unwrap(), Nuclide::from_core("U238").unwrap(), Nuclide::from_core("H1").unwrap()];
     let (r_fuel, half) = (0.4_f64, 0.63_f64);
     let geom = pincell(r_fuel, half);
-    let comp = |i: usize, x: f64| NuclideComponent { nuclide_idx: i, atom_density: x };
+    let comp = |i: usize, x: f64| NuclideComponent::new(i, x);
     let materials_for = |inv: &[(String, f64)]| {
         let get = |n: &str| inv.iter().find(|(x, _)| x == n).map_or(0.0, |(_, d)| *d);
         vec![
-            Material { id: 1, name: "fuel".into(), temperature_kelvin: 293.6, components: vec![comp(0, get("U235")), comp(1, get("U238"))] },
-            Material { id: 2, name: "moderator".into(), temperature_kelvin: 293.6, components: vec![comp(2, 6.6e-2)] },
+            Material::new(1, "fuel", vec![comp(0, get("U235")), comp(1, get("U238"))], 293.6),
+            Material::new(2, "moderator", vec![comp(2, 6.6e-2)], 293.6),
         ]
     };
-    let ks = KeffSettings { n_particles: 400, n_inactive: 8, n_active: 20, ..KeffSettings::default() };
+    let ks = KeffSettings::new(400, 8, 20);
     let src = SourceBox { lower: Position::new(-r_fuel, -r_fuel, -1.0), upper: Position::new(r_fuel, r_fuel, 1.0) };
     let starting = vec![("U235".to_string(), 1.0e-3), ("U238".to_string(), 2.2e-2)];
     let study = SpectrumDepletion::new(0, starting.clone(), chain_xml)

@@ -211,3 +211,18 @@ fn isclose(a: f64, b: f64, rel_tol: f64, abs_tol: f64) -> bool {
 /// `FP_COINCIDENT` / `FP_PRECISION` (`include/openmc/constants.h:53-55`).
 const FP_COINCIDENT: f64 = 1.0e-12;
 const FP_PRECISION: f64 = 1.0e-14;
+
+impl RectLattice {
+    /// `openmc.RectLattice`, with no outer universe; see [`RectLattice::outer`].
+    #[must_use]
+    pub fn new(id: i32, n: [usize; 3], lower_left: Position, pitch: [f64; 3], universes: Vec<usize>) -> Self {
+        RectLattice { id, n, lower_left, pitch, universes, outer: None }
+    }
+
+    /// The universe outside the lattice.
+    #[must_use]
+    pub fn outer(mut self, universe: impl Into<Option<usize>>) -> Self {
+        self.outer = universe.into();
+        self
+    }
+}

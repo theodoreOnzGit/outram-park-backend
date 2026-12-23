@@ -37,7 +37,7 @@
 //! Scope is deliberately "basic": `outram-mc-libs` implements a **k-eigenvalue**
 //! solver only (no fixed-source), so this backend targets criticality problems —
 //! a bare homogeneous sphere (the validated `run_keff` driver) or a general CSG
-//! model authored in outram-blender (`run_keff_csg`, with an optional cell/flux
+//! model authored in outram-blender (`outrammc::Model::run`, with an optional cell/flux
 //! tally). Cross sections come from the embedded offline data
 //! ([`Nuclide::from_core`]) — no downloads, no HDF5.
 //!
@@ -85,7 +85,6 @@ use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::run_keff;
-use outram_mc_libs::physics::transport_csg::run_keff_csg;
 use outram_mc_libs::prelude::{CellFill, Geometry, Tally};
 
 // Re-export the run-configuration and result types so a GUI/consumer needs only
@@ -195,19 +194,11 @@ pub fn build_materials(specs: &[MaterialSpec]) -> Result<(Vec<Nuclide>, Vec<Mate
     let materials = specs
         .iter()
         .enumerate()
-        .map(|(i, s)| Material {
-            id: (i + 1) as i32,
-            name: s.name.clone(),
-            temperature_kelvin: s.temperature_k,
-            components: s
+        .map(|(i, s)| Material::new((i + 1) as i32, s.name.clone(), s
                 .nuclides
                 .iter()
-                .map(|(n, d)| NuclideComponent {
-                    nuclide_idx: index[n],
-                    atom_density: *d,
-                })
-                .collect(),
-        })
+                .map(|(n, d)| NuclideComponent::new(index[n], *d))
+                .collect(), s.temperature_k))
         .collect();
 
     Ok((nuclides, materials))
@@ -222,7 +213,7 @@ pub enum SimGeometry {
         radius_cm: f64,
     },
     /// A general CSG model (authored geometry via [`csg_from_mesh`], or built by
-    /// hand) run with `run_keff_csg`. `source` bounds the initial fission-source
+    /// hand) run with `outrammc::Model::run`. `source` bounds the initial fission-source
     /// sampling box and must overlap the fissile region.
     Csg {
         /// The `outram-mc-libs` CSG geometry (cells reference material indices).
@@ -279,14 +270,7 @@ impl McSimSetup {
                     lower: source.lower,
                     upper: source.upper,
                 };
-                Ok(run_keff_csg(
-                    geometry,
-                    &materials,
-                    &nuclides,
-                    src,
-                    &self.settings,
-                    tally,
-                ))
+                Ok(match outram_mc_libs::outrammc::Model::from_parts(geometry, &materials, src, &self.settings).run_tallied(&nuclides, tally) { Ok(r) => r, Err(e) => panic!("{e}") })
             }
         }
     }
@@ -349,21 +333,15 @@ pub fn csg_from_mesh(mesh: &Mesh, material_idx: usize) -> Result<SimGeometry, Si
 /// (score 0 = flux, 1 = ν-fission). After the run, read a bin with
 /// [`tally_value`].
 pub fn cell_flux_tally(cell_indices: Vec<usize>) -> Tally {
-    use outram_mc_libs::prelude::{CellFilter, ScoreType, TallyBin};
+    use outram_mc_libs::prelude::ScoreType;
     use outram_mc_libs::tally::filter::FilterKind;
     let scores = vec![ScoreType::Flux, ScoreType::NuFission];
-    let n_bins = cell_indices.len() * scores.len();
+    let _n_bins = cell_indices.len() * scores.len();
     // `Tally::filters` is `Vec<FilterKind>`, not `Vec<Box<dyn Filter>>`: outram-mc
     // moved filters to enum dispatch, per the workspace rule against trait
     // objects. Boxing here compiled until that landed (bn:op-sb2t).
-    let filter = FilterKind::Cell(CellFilter { cell_indices });
-    Tally {
-        id: 1,
-        name: "cell flux".into(),
-        filters: vec![filter],
-        scores,
-        bins: vec![TallyBin::default(); n_bins], derivative: None,
-    }
+    let filter = FilterKind::cell(cell_indices);
+    Tally::new(1, "cell flux", vec![filter], scores)
 }
 
 /// Read one bin of a tally built by [`cell_flux_tally`] as `(mean, rel_std_dev)`
@@ -457,13 +435,7 @@ mod tests {
         let sim = McSimSetup {
             geometry: SimGeometry::BareSphere { radius_cm: 8.7407 },
             materials: vec![godiva_heu()],
-            settings: KeffSettings {
-                n_particles: 800,
-                n_inactive: 15,
-                n_active: 35,
-                compute: ComputeType::CpuMultiThread(ThreadCount::Auto),
-                ..Default::default()
-            },
+            settings: KeffSettings { compute: ComputeType::CpuMultiThread(ThreadCount::Auto), ..KeffSettings::new(800, 15, 35) },
         };
         let r = sim.run().expect("Godiva bare-sphere run");
         assert!(
@@ -496,13 +468,7 @@ mod tests {
         let sim = McSimSetup {
             geometry,
             materials: vec![godiva_heu()],
-            settings: KeffSettings {
-                n_particles: 800,
-                n_inactive: 15,
-                n_active: 35,
-                compute: ComputeType::CpuMultiThread(ThreadCount::Auto),
-                ..Default::default()
-            },
+            settings: KeffSettings { compute: ComputeType::CpuMultiThread(ThreadCount::Auto), ..KeffSettings::new(800, 15, 35) },
         };
         let r = sim.run().expect("authored CSG run");
         assert!(
@@ -525,13 +491,7 @@ mod tests {
         let sim = McSimSetup {
             geometry,
             materials: vec![godiva_heu()],
-            settings: KeffSettings {
-                n_particles: 800,
-                n_inactive: 15,
-                n_active: n_active as usize,
-                compute: ComputeType::CpuMultiThread(ThreadCount::Auto),
-                ..Default::default()
-            },
+            settings: KeffSettings { compute: ComputeType::CpuMultiThread(ThreadCount::Auto), ..KeffSettings::new(800, 15, n_active as usize) },
         };
         let mut tally = cell_flux_tally(vec![0]);
         sim.run_with_tally(&mut tally).expect("tallied run");

@@ -152,8 +152,8 @@ not share the LWR cell's moderator physics.
 
 **Compute-backend dispatch (op-fla — CPU wired, GPU falls back).** All three
 of `outram-mc-libs`'s transport entry points now dispatch on `ComputeType`.
-Every preset in this TUI runs through `run_keff_csg` (bare sphere, LWR cell —
-chosen so those two can carry the op-iom spectrum tally) or `run_keff_delta`
+Every preset in this TUI runs through `outrammc::Model::run` (bare sphere, LWR cell —
+chosen so those two can carry the op-iom spectrum tally) or `run_keff_delta_in`
 (pebble beds), and both now honour the selector:
 
 - **CPU (single-thread)** — the deterministic, bit-reproducible reference path.
@@ -183,7 +183,7 @@ freezes. Once the thread finishes, the run screen **animates revealing** the
 already-computed per-generation k trace a few points per redraw tick onto a
 `ratatui` `Chart`, rather than popping the whole curve in at once.
 
-Read this as what it honestly is: none of `run_keff_csg`, `run_keff_delta`,
+Read this as what it honestly is: none of `outrammc::Model::run`, `run_keff_delta_in`,
 or `run_keff` expose a per-generation progress callback in this
 `outram-mc-libs` version — a whole run is one blocking call that returns
 `KeffResult::k_by_generation` only at completion. So "live" here means (1) a
@@ -207,9 +207,9 @@ cannot be imported cross-crate), each normalized to its own peak so they
 overlay legibly despite having unrelated units and magnitudes.
 
 **Availability is preset-dependent, and this is disclosed, not silent:**
-`run_keff_csg` is the only driver in this crate version that accepts an
+`outrammc::Model::run` is the only driver in this crate version that accepts an
 optional `Tally`, so only the two CSG-backed presets — **Bare sphere** and
-**LWR cell** — carry a spectrum. `run_keff_delta` (the two pebble-bed
+**LWR cell** — carry a spectrum. `run_keff_delta_in` (the two pebble-bed
 presets) has no tally parameter at all; the Spectrum screen for those shows
 an explanatory message instead of a chart (`GeometryPreset::supports_spectrum`
 gates this, checked before showing the nav button and again on the screen

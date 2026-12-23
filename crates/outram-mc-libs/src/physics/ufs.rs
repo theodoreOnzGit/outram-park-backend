@@ -4,7 +4,7 @@
 //!
 //! **WIRED 2026-11-20 (gh:#692).** ~~NOT CALLED: no caller outside this file, and
 //! `Site` has no weight field.~~ `VarianceReduction::with_ufs(mesh)` turns it on;
-//! each generation the drivers (`run_keff_csg_seq/par`, `CsgPowerIteration`) build
+//! each generation the drivers (`outrammc::Model::run/par`, `CsgPowerIteration`) build
 //! [`UfsWeights`] from that generation's source, scale the expected fission-site
 //! count at each collision by [`UfsWeights::weight_at`], bank each site at
 //! `Site::wgt = 1 / weight`, start the next history at that weight and normalise

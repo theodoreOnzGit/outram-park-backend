@@ -769,18 +769,10 @@ pub fn mc_keff_of_actinide_sphere(
     let mut components: Vec<NuclideComponent> = Vec::new();
     for (name, dens) in inventory {
         if let Ok(nuc) = Nuclide::from_core(name) {
-            components.push(NuclideComponent {
-                nuclide_idx: nuclides.len(),
-                atom_density: *dens,
-            });
+            components.push(NuclideComponent::new(nuclides.len(), *dens));
             nuclides.push(nuc);
         }
     }
-    let material = Material {
-        id: 1,
-        name: "depleted_fuel".to_string(),
-        components,
-        temperature_kelvin: settings.temperature_k,
-    };
+    let material = Material::new(1, "depleted_fuel".to_string(), components, settings.temperature_k);
     run_keff(radius_cm, &material, &nuclides, settings)
 }

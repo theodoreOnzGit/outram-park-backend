@@ -98,16 +98,17 @@
 //! above: the LCG *state* recurrence is unchanged, but every sampled uniform
 //! moved. The geometry assertions are unaffected.
 
-use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken, SurfaceToken};
+use outram_mc_libs::geometry::cell::{inside, outside};
+use outram_mc_libs::geometry::cell::{Cell, CellFill, SurfaceToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::lattice::{HexLattice, HexOrientation, Lattice};
 use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind, ZCylinder};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::KeffSettings;
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 
 // ── Notebook constants ───────────────────────────────────────────────────────
 const N_RINGS: usize = 4;
@@ -132,39 +133,17 @@ const U_OUTER: usize = 3; // all water
 /// with H:O = 2:1.
 fn materials() -> Vec<Material> {
     // U235 metal: N = 10·N_A/235.04 = 0.025626 /b·cm.
-    let fuel = Material {
-        id: 1,
-        name: "fuel (U235)".into(),
-        temperature_kelvin: 293.6,
-        components: vec![NuclideComponent {
-            nuclide_idx: 0,
-            atom_density: 0.025626,
-        }],
-    };
+    let fuel = Material::new(1, "fuel (U235)", vec![NuclideComponent::new(0, 0.025626)], 293.6);
     // U238 metal: N = 10·N_A/238.05 = 0.025303 /b·cm.
-    let fuel2 = Material {
-        id: 2,
-        name: "fuel2 (U238)".into(),
-        temperature_kelvin: 293.6,
-        components: vec![NuclideComponent {
-            nuclide_idx: 1,
-            atom_density: 0.025303,
-        }],
-    };
+    let fuel2 = Material::new(2, "fuel2 (U238)", vec![NuclideComponent::new(1, 0.025303)], 293.6);
     // Light water: N_H2O = 1·N_A/18.015 = 0.033427 /b·cm ⇒ H = 0.066854, O = 0.033427.
     let water = Material {
         id: 3,
         name: "water".into(),
         temperature_kelvin: 293.6,
         components: vec![
-            NuclideComponent {
-                nuclide_idx: 2,
-                atom_density: 0.066854,
-            }, // H1
-            NuclideComponent {
-                nuclide_idx: 3,
-                atom_density: 0.033427,
-            }, // O16
+            NuclideComponent::new(2, 0.066854), // H1
+            NuclideComponent::new(3, 0.033427), // O16
         ],
     };
     vec![fuel, fuel2, water]
@@ -216,90 +195,54 @@ fn notebook_hex_lattice() -> HexLattice {
 fn notebook_geometry() -> Geometry {
     const T: f64 = 293.6;
     let surfaces = vec![
-        SurfaceKind::ZCylinder(ZCylinder {
-            x0: 0.0,
-            y0: 0.0,
-            r: R_PIN,
-            bc: BoundaryType::Transmissive,
-        }),
-        SurfaceKind::ZCylinder(ZCylinder {
-            x0: 0.0,
-            y0: 0.0,
-            r: R_BIG_PIN,
-            bc: BoundaryType::Transmissive,
-        }),
-        SurfaceKind::ZCylinder(ZCylinder {
-            x0: 0.0,
-            y0: 0.0,
-            r: R_OUTER,
-            bc: BoundaryType::Vacuum,
-        }),
+        SurfaceKind::z_cylinder(0.0, 0.0, R_PIN, BoundaryType::Transmissive),
+        SurfaceKind::z_cylinder(0.0, 0.0, R_BIG_PIN, BoundaryType::Transmissive),
+        SurfaceKind::z_cylinder(0.0, 0.0, R_OUTER, BoundaryType::Vacuum),
     ];
 
     // Cell 0 (root): inside the r=5 vacuum cylinder, filled by the hex lattice.
     let main_cell = Cell::fill(
         1,
-        vec![RegionToken::HalfSpace {
-            surface_idx: 2,
-            sense: HalfSpaceSense::Inside,
-        }],
+        inside(2).tokens(),
         CellFill::Lattice(0),
         Position::ZERO,
     );
     // pin_universe: fuel inside r=0.25, water outside.
     let pin_fuel = Cell::material(
         2,
-        vec![RegionToken::HalfSpace {
-            surface_idx: 0,
-            sense: HalfSpaceSense::Inside,
-        }],
+        inside(0).tokens(),
         MAT_FUEL,
         T,
     );
     let pin_water = Cell::material(
         3,
-        vec![RegionToken::HalfSpace {
-            surface_idx: 0,
-            sense: HalfSpaceSense::Outside,
-        }],
+        outside(0).tokens(),
         MAT_WATER,
         T,
     );
     // big_pin_universe: fuel2 inside r=0.5, water outside.
     let big_fuel = Cell::material(
         4,
-        vec![RegionToken::HalfSpace {
-            surface_idx: 1,
-            sense: HalfSpaceSense::Inside,
-        }],
+        inside(1).tokens(),
         MAT_FUEL2,
         T,
     );
     let big_water = Cell::material(
         5,
-        vec![RegionToken::HalfSpace {
-            surface_idx: 1,
-            sense: HalfSpaceSense::Outside,
-        }],
+        outside(1).tokens(),
         MAT_WATER,
         T,
     );
     // outer_universe: all water — two cells (inside/outside r=0.25) tile all space.
     let outer_water_a = Cell::material(
         6,
-        vec![RegionToken::HalfSpace {
-            surface_idx: 0,
-            sense: HalfSpaceSense::Inside,
-        }],
+        inside(0).tokens(),
         MAT_WATER,
         T,
     );
     let outer_water_b = Cell::material(
         7,
-        vec![RegionToken::HalfSpace {
-            surface_idx: 0,
-            sense: HalfSpaceSense::Outside,
-        }],
+        outside(0).tokens(),
         MAT_WATER,
         T,
     );
@@ -316,22 +259,10 @@ fn notebook_geometry() -> Geometry {
             outer_water_b,
         ],
         universes: vec![
-            Universe {
-                id: 0,
-                cell_indices: vec![0],
-            }, // U_ROOT
-            Universe {
-                id: 1,
-                cell_indices: vec![1, 2],
-            }, // U_PIN
-            Universe {
-                id: 2,
-                cell_indices: vec![3, 4],
-            }, // U_BIG_PIN
-            Universe {
-                id: 3,
-                cell_indices: vec![5, 6],
-            }, // U_OUTER
+            Universe::new(0, vec![0]), // U_ROOT
+            Universe::new(1, vec![1, 2]), // U_PIN
+            Universe::new(2, vec![3, 4]), // U_BIG_PIN
+            Universe::new(3, vec![5, 6]), // U_OUTER
         ],
         lattices: vec![Lattice::Hex(notebook_hex_lattice())],
         root_universe: U_ROOT,
@@ -469,12 +400,7 @@ fn hexagonal_lattice_keff_smoke() {
     let mats = materials();
     let nucs = nuclides();
 
-    let settings = KeffSettings {
-        n_particles: 300,
-        n_inactive: 15,
-        n_active: 25,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings::new(300, 15, 25);
     // Seed the source across the fuelled hexagon (rejection-sampled into fissile cells).
     let src = SourceBox {
         lower: Position::new(-3.75, -3.75, -1.0),
@@ -482,7 +408,7 @@ fn hexagonal_lattice_keff_smoke() {
     };
 
     let t = std::time::Instant::now();
-    let result = run_keff_csg(&geom, &mats, &nucs, src, &settings, None);
+    let result = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     let dt = t.elapsed();
 
     eprintln!(

@@ -2,7 +2,7 @@
 //! handed out in chunks to workers that share nothing but messages**
 //! (gh:#786).
 //!
-//! [`run_keff_csg_par`](super::run_keff_csg_par) already makes the answer
+//! `outrammc::Model::run` already makes the answer
 //! independent of how histories are scheduled: history `i` of generation `g`
 //! runs on its own random stream, derived from `(settings.seed, g, i)` alone,
 //! and the generation is reduced **in history order** (productions summed,
@@ -23,8 +23,8 @@
 //!
 //! **The answer does not depend on how many chunks or workers there are, bit
 //! for bit**: every history draws from the same stream as in
-//! `run_keff_csg_par`, and the reduction adds the same numbers in the same
-//! order. `tests` below pin it against `run_keff_csg_par` itself, for one
+//! `outrammc::Model::run`, and the reduction adds the same numbers in the same
+//! order. `tests` below pin it against `outrammc::Model::run` itself, for one
 //! chunk and for several uneven ones.
 //!
 //! Everything a chunk or result holds encodes to `f64`s exactly
@@ -437,7 +437,7 @@ impl ChunkResult {
 }
 
 /// **Worker side**: transport the histories of `chunk`, each on the stream
-/// `run_keff_csg_par` gives it, and return their productions, banks, counts
+/// `outrammc::Model::run` gives it, and return their productions, banks, counts
 /// and the traced tracks.
 ///
 /// `settings` supplies the variance reduction and the delta-region tally
@@ -470,7 +470,7 @@ pub fn transport_chunk(
     for (k, s) in chunk.sites.iter().enumerate() {
         let hist_idx = chunk.first_index + k;
         // OpenMC's tracking and URR seeds for this history, as
-        // `run_keff_csg_par` gives it (the only seeding since 2026-12-19;
+        // `outrammc::Model::run` gives it (the only seeding since 2026-12-19;
         // ~~`future_seed(hist * HIST_STRIDE, future_seed(gen * GEN_STRIDE,
         // seed))`~~ before). The generation size is `settings.n_particles`:
         // every generation after the first is combed to exactly that, and
@@ -568,7 +568,7 @@ pub struct DistributedGeneration {
 #[derive(Clone)]
 pub struct DistributedPowerIteration {
     settings: KeffSettings,
-    /// OpenMC's comb (`run_keff_csg_par`'s) or `resample` on `src_seed`
+    /// OpenMC's comb (`outrammc::Model::run`'s) or `resample` on `src_seed`
     /// (the delta-tracked driver's).
     openmc_comb: bool,
     src_seed: u64,
@@ -585,7 +585,7 @@ pub struct DistributedPowerIteration {
 }
 
 impl DistributedPowerIteration {
-    /// The initial source as `run_keff_csg_par` samples it (points uniform in
+    /// The initial source as `outrammc::Model::run` samples it (points uniform in
     /// `source_box`, kept in fissile cells, on the sequential source stream
     /// started at `settings.seed`), with that stream's state after it. Needs
     /// the model: run it where the data are (a worker).
@@ -603,7 +603,7 @@ impl DistributedPowerIteration {
 
     /// Start from an initial source sampled by [`Self::initial_source`] and
     /// the source stream's state after it. The bank is combed as
-    /// `run_keff_csg_par` combs it: OpenMC's `synchronize_bank` comb
+    /// `outrammc::Model::run` combs it: OpenMC's `synchronize_bank` comb
     /// (`resample_for_generation`, since 2026-12-19; ~~`resample` on the
     /// source stream~~ before, which [`Self::from_initial_source_delta`]
     /// keeps for the delta-tracked pebble driver).
@@ -686,7 +686,7 @@ impl DistributedPowerIteration {
 
     /// Reduce the current generation from its chunks' results (any order):
     /// productions summed and banks concatenated in history order, as
-    /// `run_keff_csg_par` does, then the bank resampled into the next source.
+    /// `outrammc::Model::run` does, then the bank resampled into the next source.
     ///
     /// # Errors
     ///
@@ -856,10 +856,11 @@ impl DistributedPowerIteration {
 
 #[cfg(test)]
 mod tests {
+    use crate::geometry::cell::{inside, outside};
     use petir::mathf::RealMath;
     use super::*;
     use crate::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
-    use crate::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+    use crate::geometry::surface::{BoundaryType, SurfaceKind};
     use crate::geometry::universe::Universe;
     use crate::material::material::NuclideComponent;
     use crate::physics::compute::{ComputeType, ThreadCount};
@@ -875,60 +876,30 @@ mod tests {
             Nuclide::from_core("U235").expect("U235"),
             Nuclide::from_core("U238").expect("U238"),
         ];
-        let mat = |id: i32, a: f64, b: f64| Material {
-            id,
-            name: format!("m{id}"),
-            components: vec![
-                NuclideComponent {
-                    nuclide_idx: 0,
-                    atom_density: a,
-                },
-                NuclideComponent {
-                    nuclide_idx: 1,
-                    atom_density: b,
-                },
-            ],
-            temperature_kelvin: TEMP,
-        };
+        let mat = |id: i32, a: f64, b: f64| Material::new(id, format!("m{id}"), vec![
+                NuclideComponent::new(0, a),
+                NuclideComponent::new(1, b),
+            ], TEMP);
         let mats = vec![mat(1, 4.4994e-2, 2.4984e-3), mat(2, 1.0e-4, 4.7e-2)];
         let sph = |r: f64, bc| {
-            SurfaceKind::Sphere(Sphere {
-                x0: 0.0,
-                y0: 0.0,
-                z0: 0.0,
-                r,
-                bc,
-            })
+            SurfaceKind::sphere(0.0, 0.0, 0.0, r, bc)
         };
         let hs = |i: usize, sense| RegionToken::HalfSpace {
             surface_idx: i,
             sense,
         };
-        let geom = Geometry {
-            surfaces: vec![
+        let geom = Geometry::new(vec![
                 sph(6.0, BoundaryType::Transmissive),
                 sph(9.0, BoundaryType::Vacuum),
-            ],
-            cells: vec![
-                Cell::material(1, vec![hs(0, HalfSpaceSense::Inside)], 0, TEMP).delta_tracked(0),
+            ], vec![
+                Cell::material(1, inside(0).tokens(), 0, TEMP).delta_tracked(0),
                 Cell::material(
                     2,
-                    vec![
-                        hs(0, HalfSpaceSense::Outside),
-                        hs(1, HalfSpaceSense::Inside),
-                        RegionToken::Intersection,
-                    ],
+                    (outside(0) & inside(1)).tokens(),
                     1,
                     TEMP,
                 ),
-            ],
-            universes: vec![Universe {
-                id: 0,
-                cell_indices: vec![0, 1],
-            }],
-            lattices: vec![],
-            root_universe: 0,
-        };
+            ], vec![Universe::new(0, vec![0, 1])], vec![], 0);
         let grid: Vec<f64> = (0..400)
             .map(|i| 1.0e-5 * (2.0e7_f64 / 1.0e-5).r_powf(i as f64 / 399.0))
             .collect();
@@ -937,15 +908,7 @@ mod tests {
     }
 
     fn settings() -> KeffSettings {
-        KeffSettings {
-            n_particles: 300,
-            n_inactive: 2,
-            n_active: 4,
-            seed: 0x0123_4567_89AB_CDEF,
-            temperature_k: TEMP,
-            compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(1)),
-            ..KeffSettings::default()
-        }
+        KeffSettings { temperature_k: TEMP, compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(1)), ..KeffSettings::new(300, 2, 4).seed(0x0123_4567_89AB_CDEF) }
     }
 
     /// Run the distributed iteration with `n_chunks` chunks per generation,
@@ -993,7 +956,7 @@ mod tests {
     }
 
     /// One chunk, three uneven chunks and seven: every generation's `k`, the
-    /// entropy and the mean are `run_keff_csg_par`'s bit for bit.
+    /// entropy and the mean are `outrammc::Model::run`'s bit for bit.
     #[test]
     fn any_chunking_reproduces_run_keff_csg_par_bit_for_bit() {
         let (geom, mats, nucs, maj) = model();
@@ -1006,19 +969,7 @@ mod tests {
             lower: Position::new(-6.0, -6.0, -6.0),
             upper: Position::new(6.0, 6.0, 6.0),
         };
-        let reference = super::super::run_keff_csg_par(
-            &geom,
-            &mats,
-            &nucs,
-            &maj,
-            Some(&mesh),
-            box_,
-            &settings(),
-            None,
-            &[],
-            None,
-            ThreadCount::Fixed(1),
-        );
+        let reference = match crate::outrammc::Model::from_parts(&geom, &mats, box_, &settings()).threads(ThreadCount::Fixed(1)).majorants(&maj).entropy_mesh(Some(&mesh)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
         assert!(
             reference.virtual_collisions > 0,
             "the delta region must be exercised"

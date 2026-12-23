@@ -301,7 +301,7 @@ What was checked on 2026-10-05:
 - **The k_eff console fills live**, one line per generation as
   `openmc.run()` prints them, in a scroll area that follows the newest line.
   Generations stream through `outram-mc-libs`'
-  `run_keff_csg_hybrid_with_progress` (#579). A test pins that the callback
+  `outrammc::Model::run` (#579). A test pins that the callback
   changes nothing about the run.
 
 **Fresh DEM pour in Step 1 (2026-10-05).** Step 1's bed source is either the

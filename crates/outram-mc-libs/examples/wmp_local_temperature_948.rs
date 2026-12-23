@@ -643,25 +643,11 @@ fn keff_case(t_k: f64, with_mp: bool) -> (Material, Vec<Nuclide>) {
     };
     let n_c = 0.08;
     let n_u = n_c / 300.0;
-    let m = Material {
-        id: 1,
-        name: "U(3%)+C".into(),
-        components: vec![
-            NuclideComponent {
-                nuclide_idx: 0,
-                atom_density: 0.03 * n_u,
-            },
-            NuclideComponent {
-                nuclide_idx: 1,
-                atom_density: 0.97 * n_u,
-            },
-            NuclideComponent {
-                nuclide_idx: 2,
-                atom_density: n_c,
-            },
-        ],
-        temperature_kelvin: t_k,
-    };
+    let m = Material::new(1, "U(3%)+C", vec![
+            NuclideComponent::new(0, 0.03 * n_u),
+            NuclideComponent::new(1, 0.97 * n_u),
+            NuclideComponent::new(2, n_c),
+        ], t_k);
     (m, vec![u5, u8, c])
 }
 
@@ -669,15 +655,7 @@ fn stage_keff(threads: usize, histories: usize, active: usize) {
     let mut res = Vec::new();
     for (label, mp, seed) in [("tables", false, 11_u64), ("WMP", true, 23_u64)] {
         let (m, nucs) = keff_case(900.0, mp);
-        let s = KeffSettings {
-            n_particles: histories,
-            n_inactive: 20,
-            n_active: active,
-            temperature_k: 900.0,
-            seed,
-            compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(threads)),
-            ..KeffSettings::default()
-        };
+        let s = KeffSettings { temperature_k: 900.0, compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(threads)), ..KeffSettings::new(histories, 20, active).seed(seed) };
         let t = Instant::now();
         let r = run_keff(200.0, &m, &nucs, &s);
         println!(

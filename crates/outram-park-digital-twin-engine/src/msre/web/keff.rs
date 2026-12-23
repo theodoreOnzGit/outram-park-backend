@@ -20,7 +20,7 @@
 //!    tests pin that);
 //! 4. answers the page's source and chunk requests on that model
 //!    (`dhoby_ghaut::mc_web::pool::csg_source` / `csg_chunk`, surface
-//!    tracking), so a run is `run_keff_csg_par`'s answer bit for bit for any
+//!    tracking), so a run is `outrammc::Model::run`'s answer bit for bit for any
 //!    number of workers.
 //!
 //! Research, education and V&V only. NOT VALIDATED: the model's N-1 k sits
@@ -135,14 +135,7 @@ pub fn all_tapes() -> Vec<&'static str> {
 /// defaults (URR and RVS resonance scattering on), at the salt's
 /// temperature, as the example's.
 pub fn run_settings(cfg: &KeffConfig, salt_k: f64) -> KeffSettings {
-    KeffSettings {
-        n_particles: cfg.n_particles,
-        n_inactive: cfg.n_inactive,
-        n_active: cfg.n_active,
-        seed: cfg.seed,
-        temperature_k: salt_k,
-        ..KeffSettings::default()
-    }
+    KeffSettings { temperature_k: salt_k, ..KeffSettings::new(cfg.n_particles, cfg.n_inactive, cfg.n_active).seed(cfg.seed) }
 }
 
 /// The page's coordinator settings (`KeffPool`): it reads only the seed,

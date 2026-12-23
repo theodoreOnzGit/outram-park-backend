@@ -88,3 +88,11 @@ impl Universe {
         None
     }
 }
+
+impl Universe {
+    /// `openmc.Universe(cells=..)`: global cell indices in search order.
+    #[must_use]
+    pub fn new(id: i32, cell_indices: Vec<usize>) -> Self {
+        Universe { id, cell_indices }
+    }
+}

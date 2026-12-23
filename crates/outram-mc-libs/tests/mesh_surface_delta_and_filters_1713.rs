@@ -12,37 +12,31 @@
 
 #![cfg(feature = "std")] // runs transport and prints a report (gh:#1605)
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 
-use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::{Cell, CellFill, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings};
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, run_keff_csg_hybrid, SourceBox};
-use outram_mc_libs::tally::filter::{EnergyFilter, FilterEvent, FilterKind};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
+use outram_mc_libs::tally::filter::{FilterEvent, FilterKind};
 use outram_mc_libs::tally::filter_extra::{EnergyFunctionFilter, MeshSurfaceFilter};
 use outram_mc_libs::tally::history_events::{
     mesh_surface_bins, score_history_event, score_mesh_surface_segment, EventHistory, HistoryEvent,
     HistoryEventKind,
 };
 use outram_mc_libs::tally::mesh::{MeshKind, RegularMesh};
-use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
+use outram_mc_libs::tally::tally::{ScoreType, Tally};
 
 fn tally(filters: Vec<FilterKind>) -> Tally {
-    let n: usize = filters.iter().map(|f| f.n_bins()).product();
-    Tally {
-        id: 1,
-        name: "t".into(),
-        filters,
-        scores: vec![ScoreType::Current],
-        bins: vec![TallyBin::default(); n],
-        derivative: None,
-    }
+    let _n: usize = filters.iter().map(|f| f.n_bins()).product();
+    Tally::new(1, "t", filters, vec![ScoreType::Current])
 }
 
 fn two_element_mesh() -> MeshSurfaceFilter {
@@ -55,12 +49,12 @@ fn two_element_mesh() -> MeshSurfaceFilter {
 }
 
 fn energy_2g() -> FilterKind {
-    FilterKind::Energy(EnergyFilter { bins: vec![1.0, 2.0, 3.0] })
+    FilterKind::energy(vec![1.0, 2.0, 3.0])
 }
 
 /// No surfaces: a flight ending in a collision never reads the geometry.
 fn empty_geometry() -> Geometry {
-    Geometry { surfaces: vec![], cells: vec![], universes: vec![], lattices: vec![], root_universe: 0 }
+    Geometry::new(vec![], vec![], vec![], vec![], 0)
 }
 
 /// Score one flight `(-0.5, 0, 0) -> (0.5, 0, 0)` ending in a collision, at
@@ -169,16 +163,11 @@ fn nuclides() -> Vec<Nuclide> {
 }
 
 fn materials() -> Vec<Material> {
-    let comp = |nuclide_idx, atom_density| NuclideComponent { nuclide_idx, atom_density };
+    let comp = |nuclide_idx, atom_density| NuclideComponent::new(nuclide_idx, atom_density);
     vec![
-        Material {
-            id: 1,
-            name: "fuel".into(),
-            temperature_kelvin: T_COLD,
-            components: vec![comp(0, 4.0e-4), comp(1, 4.0e-3), comp(2, 5.0e-2)],
-        },
-        Material { id: 2, name: "graphite".into(), temperature_kelvin: T_COLD, components: vec![comp(2, 8.0e-2)] },
-        Material { id: 3, name: "dilute gas".into(), temperature_kelvin: T_COLD, components: vec![comp(2, 1.0e-5)] },
+        Material::new(1, "fuel", vec![comp(0, 4.0e-4), comp(1, 4.0e-3), comp(2, 5.0e-2)], T_COLD),
+        Material::new(2, "graphite", vec![comp(2, 8.0e-2)], T_COLD),
+        Material::new(3, "dilute gas", vec![comp(2, 1.0e-5)], T_COLD),
     ]
 }
 
@@ -190,26 +179,20 @@ fn log_grid(n: usize) -> Vec<f64> {
 /// Reflective sphere r = 5 cm: fuel r < 2, graphite 2 < r < 3, gas outside.
 /// `delta`: the root cell declares delta tracking against majorant 0.
 fn shells(delta: bool) -> Geometry {
-    let sphere = |r, bc| SurfaceKind::Sphere(Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r, bc });
-    let hs = |surface_idx, sense| RegionToken::HalfSpace { surface_idx, sense };
-    let shell = vec![hs(1, HalfSpaceSense::Outside), hs(2, HalfSpaceSense::Inside), RegionToken::Intersection];
-    let root = Cell::fill(1, vec![hs(0, HalfSpaceSense::Inside)], CellFill::Universe(1), Position::ZERO);
-    Geometry {
-        surfaces: vec![
+    let sphere = |r, bc| SurfaceKind::sphere(0.0, 0.0, 0.0, r, bc);
+    let _hs = |surface_idx, sense| RegionToken::HalfSpace { surface_idx, sense };
+    let shell = (outside(1) & inside(2)).tokens();
+    let root = Cell::fill(1, inside(0).tokens(), CellFill::Universe(1), Position::ZERO);
+    Geometry::new(vec![
             sphere(5.0, BoundaryType::Reflective),
             sphere(2.0, BoundaryType::Transmissive),
             sphere(3.0, BoundaryType::Transmissive),
-        ],
-        cells: vec![
-            Cell::material(10, vec![hs(1, HalfSpaceSense::Inside)], 0, None::<f64>),
+        ], vec![
+            Cell::material(10, inside(1).tokens(), 0, None::<f64>),
             Cell::material(11, shell, 1, None::<f64>),
-            Cell::material(12, vec![hs(2, HalfSpaceSense::Outside)], 2, None::<f64>),
+            Cell::material(12, outside(2).tokens(), 2, None::<f64>),
             if delta { root.delta_tracked(0) } else { root },
-        ],
-        universes: vec![Universe { id: 0, cell_indices: vec![3] }, Universe { id: 1, cell_indices: vec![0, 1, 2] }],
-        lattices: vec![],
-        root_universe: 0,
-    }
+        ], vec![Universe::new(0, vec![3]), Universe::new(1, vec![0, 1, 2])], vec![], 0)
 }
 
 fn mesh_tally() -> Tally {
@@ -228,8 +211,8 @@ fn mesh_tally() -> Tally {
 ///
 /// Methodology (fixed before running, README P2): the sphere above, 2000
 /// particles x [5 inactive + 20 active], seed 3, one thread; surface tracking
-/// (`run_keff_csg`) against the whole sphere delta-tracked
-/// (`run_keff_csg_hybrid`, the audit's majorant over all three materials).
+/// (`outrammc::Model::run`) against the whole sphere delta-tracked
+/// (`outrammc::Model::run`, the audit's majorant over all three materials).
 /// Tally: `Current` on a 3x3x3 regular mesh over `[-3, 3]^3` (324 face bins).
 /// Per bin with a nonzero mean in both arms,
 /// `z = (delta - surface) / sqrt(s_d^2 + s_s^2)` from the batch standard
@@ -246,31 +229,14 @@ fn delta_and_surface_tracking_give_the_same_mesh_surface_currents() {
     let nucs = nuclides();
     let mats = materials();
     let maj = Majorant::over_indices(&mats, &[0, 1, 2], &nucs, &log_grid(1024), 0.1);
-    let s = KeffSettings {
-        n_particles: 2000,
-        n_inactive: 5,
-        n_active: 20,
-        temperature_k: T_COLD,
-        seed: 3,
-        compute: ComputeType::CpuSingleThread,
-        ..KeffSettings::default()
-    };
+    let s = KeffSettings { temperature_k: T_COLD, compute: ComputeType::CpuSingleThread, ..KeffSettings::new(2000, 5, 20).seed(3) };
     let n = 20_u64;
     let cube = SourceBox { lower: Position::new(-5.0, -5.0, -5.0), upper: Position::new(5.0, 5.0, 5.0) };
     let mut t_surf = mesh_tally();
-    let surf = run_keff_csg(&shells(false), &mats, &nucs, cube, &s, Some(&mut t_surf));
+    let surf = match outram_mc_libs::outrammc::Model::from_parts(&shells(false), &mats, cube, &s).run_tallied(&nucs, Some(&mut t_surf)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let mut t_delta = mesh_tally();
-    let delta = run_keff_csg_hybrid(
-        &shells(true),
-        &mats,
-        &nucs,
-        std::slice::from_ref(&maj),
-        None,
-        cube,
-        &s,
-        Some(&mut t_delta),
-    );
-    let bare = run_keff_csg_hybrid(&shells(true), &mats, &nucs, std::slice::from_ref(&maj), None, cube, &s, None);
+    let delta = match outram_mc_libs::outrammc::Model::from_parts(&shells(true), &mats, cube, &s).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t_delta)) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let bare = match outram_mc_libs::outrammc::Model::from_parts(&shells(true), &mats, cube, &s).majorants(std::slice::from_ref(&maj)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     assert_eq!(delta.k_mean.to_bits(), bare.k_mean.to_bits(), "a mesh-surface tally moved k");
     assert_eq!(delta.k_std.to_bits(), bare.k_std.to_bits(), "a mesh-surface tally moved sigma_k");
 
@@ -296,7 +262,7 @@ fn delta_and_surface_tracking_give_the_same_mesh_surface_currents() {
     // Amendment 1 control: two independent surface-tracked arms, the same
     // statistic. Reported beside the gate, not gating.
     let mut t_ctrl = mesh_tally();
-    let _ = run_keff_csg(&shells(false), &mats, &nucs, cube, &KeffSettings { seed: 4, ..s.clone() }, Some(&mut t_ctrl));
+    let _ = match outram_mc_libs::outrammc::Model::from_parts(&shells(false), &mats, cube, &KeffSettings { seed: 4, ..s.clone() }).run_tallied(&nucs, Some(&mut t_ctrl)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let cc = compare(&t_surf, &t_ctrl, n);
     println!(
         "control, surface seed 3 vs surface seed 4: bins {}, chi2/N {:.4}, max |z| {:.3}",
@@ -309,10 +275,10 @@ fn delta_and_surface_tracking_give_the_same_mesh_surface_currents() {
     // the plain tally. Each batch's per-bin value is an integer count before
     // normalisation, so the sums agree to rounding of the normalisation only.
     let mut t_cell = tally(vec![
-        FilterKind::Cell(outram_mc_libs::tally::filter::CellFilter { cell_indices: vec![0, 1, 2] }),
+        FilterKind::cell(vec![0, 1, 2]),
         mesh_tally().filters.remove(0),
     ]);
-    let surf2 = run_keff_csg(&shells(false), &mats, &nucs, cube, &s, Some(&mut t_cell));
+    let surf2 = match outram_mc_libs::outrammc::Model::from_parts(&shells(false), &mats, cube, &s).run_tallied(&nucs, Some(&mut t_cell)) { Ok(r) => r, Err(e) => panic!("{e}") };
     assert_eq!(surf2.k_mean.to_bits(), surf.k_mean.to_bits());
     let n_ms = t_surf.bins.len();
     let mut per_cell = [0.0f64; 3];

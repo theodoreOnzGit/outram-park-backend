@@ -28,51 +28,34 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
-use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::{inside};
+use outram_mc_libs::geometry::cell::{Cell, CellFill};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
-use outram_mc_libs::physics::fixed_source::{run_fixed_source, FixedSource, FixedSourceSettings};
-use outram_mc_libs::tally::filter::{EnergyFilter, EnergyOutFilter, FilterKind};
+use outram_mc_libs::physics::fixed_source::{FixedSource, FixedSourceSettings};
+use outram_mc_libs::tally::filter::FilterKind;
 use outram_mc_libs::tally::filter_extra::LegendreFilter;
-use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
+use outram_mc_libs::tally::tally::{ScoreType, Tally};
 
 #[test]
 fn hydrogen_p1_over_p0_is_two_thirds_through_transport() {
     let nuclides = vec![Nuclide::from_core("H1").unwrap()];
-    let mats = vec![Material {
-        id: 1,
-        name: "H".into(),
-        temperature_kelvin: 293.6,
-        components: vec![NuclideComponent { nuclide_idx: 0, atom_density: 6.6e-2 }],
-    }];
-    let geom = Geometry {
-        surfaces: vec![SurfaceKind::Sphere(Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 30.0, bc: BoundaryType::Reflective })],
-        cells: vec![Cell::fill(
+    let mats = vec![Material::new(1, "H", vec![NuclideComponent::new(0, 6.6e-2)], 293.6)];
+    let geom = Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 30.0, BoundaryType::Reflective)], vec![Cell::fill(
             1,
-            vec![RegionToken::HalfSpace { surface_idx: 0, sense: HalfSpaceSense::Inside }],
+            inside(0).tokens(),
             CellFill::Material(0),
             Position::ZERO,
-        )],
-        universes: vec![Universe { id: 0, cell_indices: vec![0] }],
-        lattices: vec![],
-        root_universe: 0,
-    };
-    let mut tally = Tally {
-        id: 676,
-        name: "P_l scatter matrix".into(),
-        filters: vec![
-            FilterKind::Energy(EnergyFilter { bins: vec![1.0e3, 2.0e4] }),
-            FilterKind::EnergyOut(EnergyOutFilter { bins: vec![1.0e-5, 2.0e7] }),
+        )], vec![Universe::new(0, vec![0])], vec![], 0);
+    let mut tally = Tally::new(676, "P_l scatter matrix", vec![
+            FilterKind::energy(vec![1.0e3, 2.0e4]),
+            FilterKind::energy_out(vec![1.0e-5, 2.0e7]),
             FilterKind::Legendre(LegendreFilter { order: 1 }),
-        ],
-        scores: vec![ScoreType::NuScatter],
-        bins: vec![TallyBin::default(); 2],
-        derivative: None,
-    };
+        ], vec![ScoreType::NuScatter]);
     tally.validate().expect("a Legendre filter on the scatter matrix is accepted");
     let src = FixedSource::Point { r: Position::ZERO, energy_ev: 1.0e4 };
     let settings = FixedSourceSettings {
@@ -82,7 +65,7 @@ fn hydrogen_p1_over_p0_is_two_thirds_through_transport() {
         normalise_tallies: false,
         ..Default::default()
     };
-    run_fixed_source(&geom, &mats, &nuclides, &src, &settings, Some(&mut tally));
+    outram_mc_libs::outrammc::Model::from_geometry(&geom, &mats).run_fixed_source(&nuclides, &src, &settings, Some(&mut tally));
 
     let (p0, p1) = (tally.bins[0].sum, tally.bins[1].sum);
     assert!(p0 > 1000.0, "scatters counted: {p0}");

@@ -55,7 +55,7 @@
 //!   its hand-off to and from surface tracking, and the tally estimators
 //!   valid inside a delta region ([`DeltaTallyEstimator`]).
 //!
-//! The drivers: [`crate::physics::transport_csg::run_keff_csg_hybrid`]
+//! The drivers: `outrammc::Model::run`
 //! (delta tracking per region, surface tracking elsewhere) and
 //! [`crate::pebble_beds::keff_delta`] (a whole reflective or vacuum domain,
 //! delta-tracked throughout).

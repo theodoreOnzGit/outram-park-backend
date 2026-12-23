@@ -224,7 +224,7 @@ Audited 2026-08-11. Every claim carries a `file:line`.
 | **Delta-tracked k-eigenvalue with sigma** | `.../pebble_beds/keff_delta.rs:239` | `run_keff_delta` returns `KeffResult { k_mean, k_std, k_by_generation }` (`crates/outram-mc-libs/src/physics/keff.rs:183`). Sequential (`:285`) and rayon (`:382`) backends, thread-count-invariant by seed jump-ahead |
 | **RSA sphere packing** | `.../pebble_beds/sphere_packing.rs:205` | `pack_spheres(radius, half_width, packing_fraction, seed)`, plus O(1) membership `PackedSpheres::is_inside_kernel` (`:376`). Line-by-line port of OpenMC's `model/triso.py` |
 | **Full CSG geometry** | `crates/outram-mc-libs/src/geometry/surface.rs:1021` | `SurfaceKind` enum covers sphere, X/Y/Z cylinder, X/Y/Z cone, planes, quadric — enough to express an HTR-10 core, conus and reflector |
-| **Surface-tracked CSG k-eff with tallies** | `crates/outram-mc-libs/src/physics/transport_csg.rs:150` | `run_keff_csg(geom, materials, nuclides, source_box, settings, tally)`. This is the path that can express leakage; `run_keff_delta` cannot |
+| **Surface-tracked CSG k-eff with tallies** | `crates/outram-mc-libs/src/physics/transport_csg.rs:150` | `run_keff_csg(geom, materials, nuclides, source_box, settings, tally)`. This is the path that can express leakage; `run_keff_delta` cannot. **CORRECTED 2026-12-23:** now `outrammc::Model::run_tallied`; and delta tracking's vacuum `DeltaDomain`s do express leakage |
 | **Materials and nuclides at two fidelity tiers** | `crates/outram-mc-libs/src/material/nuclide.rs:187`, `:253` | `from_core` (embedded WMP, LOW) and `from_endf` (download + RECONR/BROADR, HIGH, behind `net-fetch`) |
 | **Carbon nuclear data** | `crates/njoy-outram-park-fork/src/acquire.rs:180-181`; `crates/njoy-outram-park-fork/docs/wmp-nuclide-manifest.md:26` | **Bead `op-h23` is stale.** C-12 (MAT 625) and C-13 (MAT 628) *are* in `well_known_mat`, and `C0` (C-nat) is in the embedded CORE WMP blob. See section 7.1 |
 | **S(alpha,beta) thermal scattering reaching transport, all three MF=7 channels** | `crates/outram-mc-libs/src/material/thermal.rs:122` -> `nuclide.rs:221` -> `nuclide.rs:333-341` | ~~Works; but it is the wrong channel for graphite~~ **CORRECTED 2026-09-17** — coherent elastic (Bragg) and incoherent elastic now also reach transport, not incoherent-inelastic alone; graphite's dominant channel is covered. See section 7.2 |
@@ -233,7 +233,7 @@ Audited 2026-08-11. Every claim carries a `file:line`.
 
 ### 3.2 SCAFFOLD — do not count as working
 
-- **`run_keff_delta` is reflective-cube-only.** `advance_reflective`
+- ~~**`run_keff_delta` is reflective-cube-only.**~~ **CORRECTED 2026-12-23:** the function is deleted; `run_keff_delta_in` takes a `DeltaDomain` (reflective cube or sphere, or a vacuum sphere or cylinder). The bullet below is the earlier state. `advance_reflective`
   (`crates/outram-mc-libs/src/pebble_beds/keff_delta.rs:97-151`) reflects off six
   walls of a cube of half-width `half_width`. It therefore computes **k_inf of
   an infinite medium with zero leakage** — there is no cylinder, no reflector

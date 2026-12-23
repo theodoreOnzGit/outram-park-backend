@@ -6,7 +6,7 @@
 //! flight primitives, and the crate's collision physics into a fission-source
 //! power iteration — the doubly-heterogeneous analogue of
 //! [`crate::physics::keff::run_keff`] (bare sphere) and
-//! [`crate::physics::transport_csg::run_keff_csg`] (surface-tracked CSG).
+//! `outrammc::Model::run` (surface-tracked CSG).
 //!
 //! # Why delta tracking here
 //!
@@ -617,36 +617,6 @@ where
     }
 }
 
-/// Cube shorthand for [`run_keff_delta_in`] — a reflective cube of half-width
-/// `half_width` \[cm\].
-///
-/// Kept because a reflective cube is the right unit cell for an infinite
-/// *uniform* dispersion, which is what most callers want. When the medium is
-/// **not** uniform out to the boundary — a pebble in coolant, say — the cube's
-/// corners hold material a sphere of the same radius does not, so prefer
-/// [`run_keff_delta_in`] with [`DeltaDomain::Sphere`] and match whatever
-/// boundary the reference used.
-pub fn run_keff_delta<Q>(
-    half_width: f64,
-    materials: &[Material],
-    nuclides: &[Nuclide],
-    majorant: &Majorant,
-    material_at: Q,
-    settings: &KeffSettings,
-) -> KeffResult
-where
-    Q: MaterialQuery,
-{
-    run_keff_delta_in(
-        DeltaDomain::Cube { half: half_width },
-        materials,
-        nuclides,
-        majorant,
-        material_at,
-        settings,
-    )
-}
-
 /// Run fission-source power iteration over a [`DeltaDomain`] filled with a
 /// two-(or-more-)material dispersion medium, transporting each history by delta
 /// (Woodcock) tracking.
@@ -672,13 +642,13 @@ where
 ///
 /// This is a thin **dispatcher** over [`settings.compute`](KeffSettings::compute),
 /// mirroring [`crate::physics::keff::run_keff`] and
-/// [`crate::physics::transport_csg::run_keff_csg`]. The physics is identical
+/// `outrammc::Model::run`. The physics is identical
 /// across backends; only the execution strategy differs:
 ///
-/// - [`ComputeType::CpuSingleThread`] → [`run_keff_delta_seq_in`], the scalar,
+/// - [`ComputeType::CpuSingleThread`] → `run_keff_delta_seq_in`, the scalar,
 ///   single-RNG-stream **reference** — deterministic and bit-reproducible for a
 ///   fixed seed.
-/// - [`ComputeType::CpuMultiThread`] → [`run_keff_delta_par_in`], [`rayon`]-parallel
+/// - [`ComputeType::CpuMultiThread`] → `run_keff_delta_par_in`, [`rayon`]-parallel
 ///   histories per generation, each with an independent jump-ahead RNG stream so
 ///   the result is reproducible independent of thread count. It does **not**
 ///   bit-match the single-thread reference but agrees within combined statistical
@@ -719,15 +689,7 @@ where
                  delta-tracked doubly-heterogeneous geometry — running the multi-threaded CPU \
                  path instead"
             );
-            run_keff_delta_par_in(
-                domain,
-                materials,
-                nuclides,
-                majorant,
-                material_at,
-                settings,
-                ThreadCount::Auto,
-            )
+            run_keff_delta_in(domain, materials, nuclides, majorant, material_at, &crate::physics::keff::KeffSettings { compute: crate::physics::compute::ComputeType::CpuMultiThread(ThreadCount::Auto), ..settings.clone() })
         }
     }
 }
@@ -739,9 +701,9 @@ where
 /// One `f64` RNG stream is threaded sequentially through the whole run (initial
 /// source rejection-sampling, every history's delta flight, every resample), so a
 /// fixed [`KeffSettings::seed`] yields the same eigenvalue bit-for-bit on every
-/// machine. [`run_keff_delta_par_in`] is acceleration only and is validated against
+/// machine. `run_keff_delta_par_in` is acceleration only and is validated against
 /// this reference.
-pub fn run_keff_delta_seq_in<Q>(
+pub(crate) fn run_keff_delta_seq_in<Q>(
     domain: DeltaDomain,
     materials: &[Material],
     nuclides: &[Nuclide],
@@ -815,11 +777,11 @@ pub struct DeltaGenerationReport {
     pub k_mean: Option<(f64, f64)>,
 }
 
-/// [`run_keff_delta_seq_in`], **one generation at a time** (for callers that
+/// `run_keff_delta_seq_in`, **one generation at a time** (for callers that
 /// stream a run and stop it between generations: the `dhoby-ghaut` Monte
 /// Carlo web demo's HTR-10 fuel-zone `k_inf`, gh:#528).
 ///
-/// Same random numbers in the same order as [`run_keff_delta_seq_in`], so its
+/// Same random numbers in the same order as `run_keff_delta_seq_in`, so its
 /// per-generation `k` and mean are bit for bit that function's;
 /// `stepping_matches_run_keff_delta_seq_in_bit_for_bit` pins it. Holds no
 /// reference to the materials, nuclides, majorant or lookup (no lifetime
@@ -837,7 +799,7 @@ pub struct DeltaPowerIteration {
 }
 
 impl DeltaPowerIteration {
-    /// Sample the initial source as [`run_keff_delta_seq_in`] does, for a
+    /// Sample the initial source as `run_keff_delta_seq_in` does, for a
     /// stateless lookup (a closure). A lookup with state uses
     /// [`Self::new_with_state`].
     pub fn new<Q: MaterialQuery<State = ()>>(
@@ -852,7 +814,7 @@ impl DeltaPowerIteration {
 
     /// [`Self::new`] for a lookup that carries state (GitHub #205): create the
     /// state with [`MaterialQuery::new_state`]`(None)` and pass the same one
-    /// to every [`Self::step_with_state`], as [`run_keff_delta_seq_in`] threads
+    /// to every [`Self::step_with_state`], as `run_keff_delta_seq_in` threads
     /// its one state through the run.
     pub fn new_with_state<Q: MaterialQuery>(
         domain: DeltaDomain,
@@ -1022,7 +984,7 @@ where
 
 /// Rayon-parallel delta-tracked power iteration ([`ComputeType::CpuMultiThread`]).
 ///
-/// Same physics and power-iteration structure as [`run_keff_delta_seq_in`], but the
+/// Same physics and power-iteration structure as `run_keff_delta_seq_in`, but the
 /// histories **within each generation** are delta-tracked in parallel with
 /// [`rayon`] in a dedicated pool sized to `thread_count` (never the implicit
 /// global pool). The generation loop stays sequential — generation `g+1`'s source
@@ -1034,12 +996,12 @@ where
 /// derived only from `(settings.seed, generation, history index)` via the LCG
 /// jump-ahead ([`crate::rng::lcg::future_seed`]) — never a shared mutable seed —
 /// so the result never races and is identical regardless of how rayon schedules
-/// the work. This mirrors [`crate::physics::keff::run_keff_cpu_multi`]; see its
+/// the work. This mirrors `crate::physics::keff::run_keff_cpu_multi`; see its
 /// docs for the `HIST_STRIDE` / `GEN_STRIDE` non-overlap argument. The initial
 /// source sampling and each resample run on a separate sequential `src_seed`
 /// stream, kept off the parallel path. Because the per-history stream structure
 /// differs from the single sequential stream, this backend does **not** bit-match
-/// [`run_keff_delta_seq_in`] — it is a statistically independent estimate of the same
+/// `run_keff_delta_seq_in` — it is a statistically independent estimate of the same
 /// eigenvalue, agreeing within combined uncertainty.
 ///
 /// The `material_at` geometry lookup is shared across threads by reference, so it
@@ -1047,7 +1009,7 @@ where
 /// Its mutable state ([`MaterialQuery::State`]) is not shared: each history
 /// creates its own from `(generation, history)` (GitHub #205), so a stateful
 /// lookup such as chord-length sampling is as reproducible as a stateless one.
-pub fn run_keff_delta_par_in<Q>(
+pub(crate) fn run_keff_delta_par_in<Q>(
     domain: DeltaDomain,
     materials: &[Material],
     nuclides: &[Nuclide],
@@ -1567,26 +1529,13 @@ mod tests {
     fn homogeneous_reflective_cube_converges() {
         use crate::material::material::NuclideComponent;
         let nuclides = vec![Nuclide::from_core("U235").unwrap()];
-        let fuel = Material {
-            id: 1,
-            name: "U235".into(),
-            temperature_kelvin: 293.6,
-            components: vec![NuclideComponent {
-                nuclide_idx: 0,
-                atom_density: 4.8e-2,
-            }],
-        };
+        let fuel = Material::new(1, "U235", vec![NuclideComponent::new(0, 4.8e-2)], 293.6);
         let materials = vec![fuel];
         let grid: Vec<f64> = (0..60).map(|i| 1.0e-3 * 1.5_f64.r_powi(i)).collect();
         let maj = Majorant::from_materials(&materials, &nuclides, &grid, 0.05);
-        let settings = KeffSettings {
-            n_particles: 500,
-            n_inactive: 10,
-            n_active: 20,
-            ..KeffSettings::default()
-        };
+        let settings = KeffSettings::new(500, 10, 20);
 
-        let result = run_keff_delta(2.0, &materials, &nuclides, &maj, |_p| Some(0), &settings);
+        let result = run_keff_delta_in(DeltaDomain::Cube { half: 2.0 }, &materials, &nuclides, &maj, |_p| Some(0), &settings);
         assert!(!result.k_by_generation.is_empty());
         assert!(
             result.k_mean.is_finite() && result.k_mean > 0.0,
@@ -1595,23 +1544,23 @@ mod tests {
         );
     }
 
-    /// [`DeltaPowerIteration`] is [`run_keff_delta_seq_in`] stepped: every
+    /// [`DeltaPowerIteration`] is `run_keff_delta_seq_in` stepped: every
     /// generation's `k` and the final mean match bit for bit (gh:#528).
     #[test]
     fn stepping_matches_run_keff_delta_seq_in_bit_for_bit() {
         use crate::material::material::NuclideComponent;
         let nuclides = vec![Nuclide::from_core("U235").unwrap(), Nuclide::from_core("U238").unwrap()];
-        let comp = |a: f64, b: f64| vec![NuclideComponent { nuclide_idx: 0, atom_density: a }, NuclideComponent { nuclide_idx: 1, atom_density: b }];
+        let comp = |a: f64, b: f64| vec![NuclideComponent::new(0, a), NuclideComponent::new(1, b)];
         let materials = vec![
-            Material { id: 1, name: "fuel".into(), temperature_kelvin: 293.6, components: comp(4.0e-2, 8.0e-3) },
-            Material { id: 2, name: "dilute".into(), temperature_kelvin: 293.6, components: comp(2.0e-3, 2.0e-2) },
+            Material::new(1, "fuel", comp(4.0e-2, 8.0e-3), 293.6),
+            Material::new(2, "dilute", comp(2.0e-3, 2.0e-2), 293.6),
         ];
         let grid: Vec<f64> = (0..60).map(|i| 1.0e-3 * 1.5_f64.r_powi(i)).collect();
         let maj = Majorant::from_materials(&materials, &nuclides, &grid, 0.05);
-        let settings = KeffSettings { n_particles: 300, n_inactive: 5, n_active: 10, ..KeffSettings::default() };
+        let settings = KeffSettings::new(300, 5, 10);
         let q = |p: Position| Some(if p.norm() < 0.8 { 0usize } else { 1usize });
         let domain = DeltaDomain::Cube { half: 1.5 };
-        let whole = run_keff_delta_seq_in(domain, &materials, &nuclides, &maj, q, &settings);
+        let whole = run_keff_delta_in(domain, &materials, &nuclides, &maj, q, &crate::physics::keff::KeffSettings { compute: crate::physics::compute::ComputeType::CpuSingleThread, ..settings.clone() });
         let mut it = DeltaPowerIteration::new(domain, &materials, &nuclides, &q, &settings);
         let (mut ks, mut last) = (Vec::new(), None);
         while let Some(g) = it.step(&materials, &nuclides, &maj, &q) {
@@ -1625,8 +1574,8 @@ mod tests {
     }
 
     /// V&V — **backend agreement**: the rayon multi-thread delta backend
-    /// ([`run_keff_delta_par_in`], `ComputeType::CpuMultiThread`) must reproduce the
-    /// single-thread reference ([`run_keff_delta_seq_in`]) within combined
+    /// (`run_keff_delta_par_in`, `ComputeType::CpuMultiThread`) must reproduce the
+    /// single-thread reference (`run_keff_delta_seq_in`) within combined
     /// statistical uncertainty, and its result must be **independent of the
     /// thread count** (a consequence of the per-history jump-ahead seeding, which
     /// never shares a mutable seed).
@@ -1666,62 +1615,27 @@ mod tests {
         use crate::physics::compute::{ComputeType, ThreadCount};
 
         let nuclides = vec![Nuclide::from_core("U235").unwrap()];
-        let fuel = Material {
-            id: 1,
-            name: "U235".into(),
-            temperature_kelvin: 293.6,
-            components: vec![NuclideComponent {
-                nuclide_idx: 0,
-                atom_density: 4.8e-2,
-            }],
-        };
+        let fuel = Material::new(1, "U235", vec![NuclideComponent::new(0, 4.8e-2)], 293.6);
         let materials = vec![fuel];
         let grid: Vec<f64> = (0..60).map(|i| 1.0e-3 * 1.5_f64.r_powi(i)).collect();
         let maj = Majorant::from_materials(&materials, &nuclides, &grid, 0.05);
-        let base = KeffSettings {
-            n_particles: 600,
-            n_inactive: 10,
-            n_active: 30,
-            seed: 987654321,
-            ..KeffSettings::default()
-        };
+        let base = KeffSettings::new(600, 10, 30).seed(987654321);
 
         // Reference: deterministic single-thread path (via the dispatcher).
-        let seq = run_keff_delta(
-            2.0,
-            &materials,
-            &nuclides,
-            &maj,
-            |_p| Some(0usize),
-            &KeffSettings {
+        let seq = run_keff_delta_in(DeltaDomain::Cube { half: 2.0 }, &materials, &nuclides, &maj, |_p| Some(0usize), &KeffSettings {
                 compute: ComputeType::CpuSingleThread,
                 ..base.clone()
-            },
-        );
+            });
 
         // Parallel path at two thread counts — must be bit-identical to each other.
-        let par1 = run_keff_delta(
-            2.0,
-            &materials,
-            &nuclides,
-            &maj,
-            |_p| Some(0usize),
-            &KeffSettings {
+        let par1 = run_keff_delta_in(DeltaDomain::Cube { half: 2.0 }, &materials, &nuclides, &maj, |_p| Some(0usize), &KeffSettings {
                 compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(1)),
                 ..base.clone()
-            },
-        );
-        let par4 = run_keff_delta(
-            2.0,
-            &materials,
-            &nuclides,
-            &maj,
-            |_p| Some(0usize),
-            &KeffSettings {
+            });
+        let par4 = run_keff_delta_in(DeltaDomain::Cube { half: 2.0 }, &materials, &nuclides, &maj, |_p| Some(0usize), &KeffSettings {
                 compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(4)),
                 ..base.clone()
-            },
-        );
+            });
 
         assert_eq!(
             par1.k_mean, par4.k_mean,
@@ -1918,25 +1832,10 @@ mod tests {
     fn geometry_independence_of_k_inf_for_a_uniform_medium() {
         use crate::material::material::NuclideComponent;
         let nuclides = vec![Nuclide::from_core("U235").unwrap()];
-        let materials = vec![Material {
-            id: 1,
-            name: "U235".into(),
-            temperature_kelvin: 293.6,
-            components: vec![NuclideComponent {
-                nuclide_idx: 0,
-                atom_density: 4.8e-2,
-            }],
-        }];
+        let materials = vec![Material::new(1, "U235", vec![NuclideComponent::new(0, 4.8e-2)], 293.6)];
         let grid: Vec<f64> = (0..60).map(|i| 1.0e-3 * 1.5_f64.r_powi(i)).collect();
         let maj = Majorant::from_materials(&materials, &nuclides, &grid, 0.05);
-        let settings = KeffSettings {
-            n_particles: 800,
-            n_inactive: 15,
-            n_active: 40,
-            seed: 13_579_246_8,
-            compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(4)),
-            ..KeffSettings::default()
-        };
+        let settings = KeffSettings { compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(4)), ..KeffSettings::new(800, 15, 40).seed(13_579_246_8) };
 
         for size in [2.0_f64, 4.0_f64] {
             let cube = run_keff_delta_in(

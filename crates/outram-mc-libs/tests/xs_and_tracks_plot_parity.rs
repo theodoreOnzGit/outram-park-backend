@@ -59,6 +59,7 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+use outram_mc_libs::geometry::cell::{inside};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::OnceLock;
@@ -217,69 +218,33 @@ fn xs_cases(lib: &XsLibrary) -> Vec<(&'static str, XsFigure)> {
 /// Tracks from a real traced run: a 2 MeV point source at the centre of a
 /// 15 cm C-12 sphere (the committed `data/C12.ace.gz`), eight histories.
 fn traced_tracks() -> Vec<outram_mc_libs::physics::track_output::Track> {
-    use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
+    use outram_mc_libs::geometry::cell::{Cell, CellFill};
     use outram_mc_libs::geometry::geometry::Geometry;
-    use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+    use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
     use outram_mc_libs::geometry::universe::Universe;
     use outram_mc_libs::material::material::{Material, NuclideComponent};
     use outram_mc_libs::material::nuclide::Nuclide;
-    use outram_mc_libs::physics::fixed_source::{run_fixed_source_traced, FixedSource, FixedSourceSettings};
+    use outram_mc_libs::physics::fixed_source::{FixedSource, FixedSourceSettings};
     use outram_mc_libs::physics::track_output::TrackRecorder;
 
     let c12 = Nuclide::from_ace_file(vv_dir().join("data/C12.ace.gz"), "C12").expect("C12 nuclide");
-    let geom = Geometry {
-        surfaces: vec![SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r: 15.0,
-            bc: BoundaryType::Vacuum,
-        })],
-        cells: vec![Cell::fill(
+    let geom = Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 15.0, BoundaryType::Vacuum)], vec![Cell::fill(
             1,
-            vec![RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Inside,
-            }],
+            inside(0).tokens(),
             CellFill::Material(0),
             Position::ZERO,
-        )],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0],
-        }],
-        lattices: vec![],
-        root_universe: 0,
-    };
-    let mat = Material {
-        id: 1,
-        name: "graphite".into(),
-        components: vec![NuclideComponent {
-            nuclide_idx: 0,
-            atom_density: 8.5238e-2,
-        }],
-        temperature_kelvin: 293.6,
-    };
+        )], vec![Universe::new(0, vec![0])], vec![], 0);
+    let mat = Material::new(1, "graphite", vec![NuclideComponent::new(0, 8.5238e-2)], 293.6);
     let mut rec = TrackRecorder::new(8, 60);
-    run_fixed_source_traced(
-        &geom,
-        &[mat],
-        &[c12],
-        &FixedSource::Point {
+    outram_mc_libs::outrammc::Model::from_geometry(&geom, &[mat]).run_fixed_source_traced(&[c12], &FixedSource::Point {
             r: Position::ZERO,
             energy_ev: 2.0e6,
-        },
-        &FixedSourceSettings {
+        }, &FixedSourceSettings {
             n_particles: 8,
             n_batches: 1,
             seed: 20_260_926,
             ..Default::default()
-        },
-        None,
-        Some(&mut rec),
-        None,
-        None,
-    );
+        }, None, Some(&mut rec), None, None);
     rec.tracks
 }
 

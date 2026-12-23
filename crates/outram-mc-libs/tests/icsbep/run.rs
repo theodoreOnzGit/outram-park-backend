@@ -16,9 +16,8 @@ use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::material::thermal::ThermalScattering;
 use outram_mc_libs::physics::compute::ThreadCount;
 use outram_mc_libs::physics::keff::KeffSettings;
-use outram_mc_libs::physics::transport_csg::{
-    check_lost_particle_limit, run_keff_csg_par, SourceBox,
-};
+use outram_mc_libs::outrammc;
+use outram_mc_libs::physics::transport_csg::SourceBox;
 
 use crate::model::{self, Model, TEMPERATURE_K};
 
@@ -215,21 +214,12 @@ pub fn check(pin: &Pin) {
         upper: model.source_box.1,
     };
     let clock = std::time::Instant::now();
-    let result = run_keff_csg_par(
-        &model.geometry,
-        &materials,
-        &nuclides,
-        &[],
-        None,
-        source,
-        &settings,
-        None,
-        &[],
-        None,
-        ThreadCount::Auto,
-    );
+    let run = outrammc::Model::from_parts(&model.geometry, &materials, source, &settings)
+        .threads(ThreadCount::Auto)
+        .run(&nuclides);
     let seconds = clock.elapsed().as_secs_f64();
-    let result = match check_lost_particle_limit(&settings, result) {
+    // A dead fission source or too many lost particles is an `Err`.
+    let result = match run {
         Ok(result) => result,
         Err(e) => panic!("{}: {e}", pin.model),
     };

@@ -228,13 +228,7 @@ fn main() {
     let material = godiva::material();
 
     // ── Power iteration (same settings as the LOW-tier example). ──────────────
-    let settings = KeffSettings {
-        n_particles: 5000,
-        n_inactive: 40,
-        n_active: 120,
-        temperature_k: temp_k,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings { temperature_k: temp_k, ..KeffSettings::new(5000, 40, 120) };
 
     let radius_cm = godiva::RADIUS_CM;
     println!("Godiva bare-sphere Keff — HIGH fidelity  (r = {radius_cm} cm)");

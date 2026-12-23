@@ -108,14 +108,15 @@
 //! at bed mid-height, so `z_local = refl_top - z_T`. Every zone boundary here
 //! is fixed hardware: nothing but the bed top moves with the loading.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
 use petir::mathf::RealMath;
-use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::{Cell, CellFill, RegionToken};
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{
-    BoundaryType, Plane, SurfaceKind, XCylinder, XPlane, ZCylinder, ZPlane,
+    BoundaryType, Plane, SurfaceKind, XCylinder,
 };
 use outram_mc_libs::geometry::universe::Universe;
 
@@ -453,16 +454,10 @@ pub(crate) struct Rgn(pub Vec<RegionToken>);
 
 impl Rgn {
     pub(crate) fn ins(i: usize) -> Self {
-        Self(vec![RegionToken::HalfSpace {
-            surface_idx: i,
-            sense: HalfSpaceSense::Inside,
-        }])
+        Self(inside(i).tokens())
     }
     pub(crate) fn out(i: usize) -> Self {
-        Self(vec![RegionToken::HalfSpace {
-            surface_idx: i,
-            sense: HalfSpaceSense::Outside,
-        }])
+        Self(outside(i).tokens())
     }
     pub(crate) fn and(mut self, o: Self) -> Self {
         self.0.extend(o.0);
@@ -495,10 +490,7 @@ pub(super) fn zplane(surfaces: &mut Vec<SurfaceKind>, z0: f64) -> usize {
             }
         }
     }
-    surfaces.push(SurfaceKind::ZPlane(ZPlane {
-        z0,
-        bc: BoundaryType::Transmissive,
-    }));
+    surfaces.push(SurfaceKind::z_plane(z0, BoundaryType::Transmissive));
     surfaces.len() - 1
 }
 
@@ -512,12 +504,7 @@ pub(super) fn zcyl(surfaces: &mut Vec<SurfaceKind>, x0: f64, y0: f64, r: f64) ->
             }
         }
     }
-    surfaces.push(SurfaceKind::ZCylinder(ZCylinder {
-        x0,
-        y0,
-        r,
-        bc: BoundaryType::Transmissive,
-    }));
+    surfaces.push(SurfaceKind::z_cylinder(x0, y0, r, BoundaryType::Transmissive));
     surfaces.len() - 1
 }
 
@@ -693,10 +680,7 @@ pub(super) fn build_reflector(
         bc: BoundaryType::Transmissive,
     }));
     let duct_cyl = s.len() - 1;
-    s.push(SurfaceKind::XPlane(XPlane {
-        x0: 0.0,
-        bc: BoundaryType::Transmissive,
-    }));
+    s.push(SurfaceKind::x_plane(0.0, BoundaryType::Transmissive));
     let x_pos = s.len() - 1;
     let duct = || Rgn::ins(duct_cyl).and(Rgn::out(x_pos));
     let duct_zt = (
@@ -730,12 +714,7 @@ pub(super) fn build_reflector(
         // Surfaces pushed fresh, never shared with the root frame: a
         // rod-local cylinder is a different physical surface for every rod.
         let mut cyl = |r: f64| {
-            s.push(SurfaceKind::ZCylinder(ZCylinder {
-                x0: 0.0,
-                y0: 0.0,
-                r,
-                bc: BoundaryType::Transmissive,
-            }));
+            s.push(SurfaceKind::z_cylinder(0.0, 0.0, r, BoundaryType::Transmissive));
             s.len() - 1
         };
         let [c275, c295, c300, c525, c530, c550] =
@@ -799,10 +778,7 @@ pub(super) fn build_reflector(
                 Cell::material(new_id(), wall.clone().and(Rgn::out(top)).0, he, None),
             ));
         }
-        universes.push(Universe {
-            id: universes.len() as i32,
-            cell_indices: idx,
-        });
+        universes.push(Universe::new(universes.len() as i32, idx));
         universes.len() - 1
     };
     let rod_universes: Option<[usize; N_CONTROL_RODS]> = opts.withdrawn_rods.then(|| {

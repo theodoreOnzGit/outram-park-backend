@@ -309,25 +309,11 @@ mod tests {
             Nuclide::from_core("U235").expect("U235 in CORE data"),
             Nuclide::from_core("U238").expect("U238 in CORE data"),
         ];
-        let material = Material {
-            id: 1,
-            name: "Godiva HEU".to_string(),
-            components: vec![
-                NuclideComponent {
-                    nuclide_idx: 0,
-                    atom_density: 4.9184e-4,
-                },
-                NuclideComponent {
-                    nuclide_idx: 1,
-                    atom_density: 4.4994e-2,
-                },
-                NuclideComponent {
-                    nuclide_idx: 2,
-                    atom_density: 2.4984e-3,
-                },
-            ],
-            temperature_kelvin: 293.6,
-        };
+        let material = Material::new(1, "Godiva HEU".to_string(), vec![
+                NuclideComponent::new(0, 4.9184e-4),
+                NuclideComponent::new(1, 4.4994e-2),
+                NuclideComponent::new(2, 2.4984e-3),
+            ], 293.6);
         (material, nuclides)
     }
 

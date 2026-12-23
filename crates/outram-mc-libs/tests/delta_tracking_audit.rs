@@ -12,22 +12,23 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use std::time::Instant;
 
-use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::{Cell, CellFill, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::cell_temperature::REBOUND_MAJORANT_MARGIN;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
-use outram_mc_libs::pebble_beds::keff_delta::{run_keff_delta_seq_in, DeltaDomain};
+use outram_mc_libs::pebble_beds::keff_delta::{run_keff_delta_in, DeltaDomain};
 use outram_mc_libs::physics::keff::{ComputeType, KeffResult, KeffSettings};
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, run_keff_csg_hybrid, SourceBox};
-use outram_mc_libs::tally::filter::{CellFilter, EnergyFilter, FilterKind};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
+use outram_mc_libs::tally::filter::FilterKind;
 use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
 
 const T_COLD: f64 = 293.6;
@@ -41,33 +42,15 @@ fn nuclides() -> Vec<Nuclide> {
 }
 
 fn comp(nuclide_idx: usize, atom_density: f64) -> NuclideComponent {
-    NuclideComponent {
-        nuclide_idx,
-        atom_density,
-    }
+    NuclideComponent::new(nuclide_idx, atom_density)
 }
 
 /// Fuel (LEU in graphite), graphite, dilute graphite "gas".
 fn materials(t: f64) -> Vec<Material> {
     vec![
-        Material {
-            id: 1,
-            name: "fuel".into(),
-            temperature_kelvin: t,
-            components: vec![comp(0, 4.0e-4), comp(1, 4.0e-3), comp(2, 5.0e-2)],
-        },
-        Material {
-            id: 2,
-            name: "graphite".into(),
-            temperature_kelvin: t,
-            components: vec![comp(2, 8.0e-2)],
-        },
-        Material {
-            id: 3,
-            name: "dilute gas".into(),
-            temperature_kelvin: t,
-            components: vec![comp(2, 1.0e-5)],
-        },
+        Material::new(1, "fuel", vec![comp(0, 4.0e-4), comp(1, 4.0e-3), comp(2, 5.0e-2)], t),
+        Material::new(2, "graphite", vec![comp(2, 8.0e-2)], t),
+        Material::new(3, "dilute gas", vec![comp(2, 1.0e-5)], t),
     ]
 }
 
@@ -96,23 +79,13 @@ fn shells(r_out: f64, middle: Middle, delta: bool) -> Geometry {
 /// [`shells`] with every material cell declaring `cell_t` (`None`: unset).
 fn shells_at(r_out: f64, middle: Middle, delta: bool, cell_t: Option<f64>) -> Geometry {
     let sphere = |r, bc| {
-        SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r,
-            bc,
-        })
+        SurfaceKind::sphere(0.0, 0.0, 0.0, r, bc)
     };
-    let hs = |surface_idx, sense| RegionToken::HalfSpace { surface_idx, sense };
-    let shell = vec![
-        hs(1, HalfSpaceSense::Outside),
-        hs(2, HalfSpaceSense::Inside),
-        RegionToken::Intersection,
-    ];
+    let _hs = |surface_idx, sense| RegionToken::HalfSpace { surface_idx, sense };
+    let shell = (outside(1) & inside(2)).tokens();
     let root = Cell::fill(
         1,
-        vec![hs(0, HalfSpaceSense::Inside)],
+        inside(0).tokens(),
         CellFill::Universe(1),
         Position::ZERO,
     );
@@ -128,23 +101,17 @@ fn shells_at(r_out: f64, middle: Middle, delta: bool, cell_t: Option<f64>) -> Ge
             // temperature overrides the material's, so the former literal 293.6 K
             // turned the hot-material runs cold while the majorant was still built
             // over the hot materials (2432 violations, 2026-11-14).
-            Cell::material(10, vec![hs(1, HalfSpaceSense::Inside)], 0, cell_t),
+            Cell::material(10, inside(1).tokens(), 0, cell_t),
             match middle {
                 Middle::Graphite => Cell::material(11, shell, 1, cell_t),
                 Middle::Void => Cell::fill(11, shell, CellFill::Void, Position::ZERO),
             },
-            Cell::material(12, vec![hs(2, HalfSpaceSense::Outside)], 2, cell_t),
+            Cell::material(12, outside(2).tokens(), 2, cell_t),
             if delta { root.delta_tracked(0) } else { root },
         ],
         universes: vec![
-            Universe {
-                id: 0,
-                cell_indices: vec![3],
-            },
-            Universe {
-                id: 1,
-                cell_indices: vec![0, 1, 2],
-            },
+            Universe::new(0, vec![3]),
+            Universe::new(1, vec![0, 1, 2]),
         ],
         lattices: vec![],
         root_universe: 0,
@@ -152,15 +119,7 @@ fn shells_at(r_out: f64, middle: Middle, delta: bool, cell_t: Option<f64>) -> Ge
 }
 
 fn settings(n: usize, inactive: usize, active: usize, run_t: f64, seed: u64) -> KeffSettings {
-    KeffSettings {
-        n_particles: n,
-        n_inactive: inactive,
-        n_active: active,
-        temperature_k: run_t,
-        seed,
-        compute: ComputeType::CpuSingleThread,
-        ..KeffSettings::default()
-    }
+    KeffSettings { temperature_k: run_t, compute: ComputeType::CpuSingleThread, ..KeffSettings::new(n, inactive, active).seed(seed) }
 }
 
 fn cube(h: f64) -> SourceBox {
@@ -186,7 +145,7 @@ fn z(a: &KeffResult, b: &KeffResult) -> (f64, f64) {
 ///
 /// Methodology: an infinite medium of the fuel material at 1200 K
 /// (reflective sphere, r = 10 cm, LOW-tier U-235/U-238/C), delta-tracked by
-/// `run_keff_delta_seq_in`, 1000 × [5 + 20], seed 7. Two arms differ ONLY in
+/// `run_keff_delta_in`, 1000 × [5 + 20], seed 7. Two arms differ ONLY in
 /// `KeffSettings::temperature_k` (1200 K and 293.6 K). Pass: bit-identical
 /// `k`. The flight already uses the material's temperature
 /// (`macro_xs_total_urr`), so before the fix the flight and the collision
@@ -210,22 +169,8 @@ fn keff_delta_ignores_the_run_temperature() {
     let maj = Majorant::from_materials(&mats[..1], &nucs, &log_grid(1024), 0.1);
     let domain = DeltaDomain::Sphere { radius: 10.0 };
     let fuel = |_p: Position| Some(0_usize);
-    let hot = run_keff_delta_seq_in(
-        domain,
-        &mats,
-        &nucs,
-        &maj,
-        fuel,
-        &settings(1000, 5, 20, T_HOT, 7),
-    );
-    let cold = run_keff_delta_seq_in(
-        domain,
-        &mats,
-        &nucs,
-        &maj,
-        fuel,
-        &settings(1000, 5, 20, T_COLD, 7),
-    );
+    let hot = run_keff_delta_in(domain, &mats, &nucs, &maj, fuel, &outram_mc_libs::physics::keff::KeffSettings { compute: outram_mc_libs::physics::compute::ComputeType::CpuSingleThread, ..settings(1000, 5, 20, T_HOT, 7).clone() });
+    let cold = run_keff_delta_in(domain, &mats, &nucs, &maj, fuel, &outram_mc_libs::physics::keff::KeffSettings { compute: outram_mc_libs::physics::compute::ComputeType::CpuSingleThread, ..settings(1000, 5, 20, T_COLD, 7).clone() });
     let (dk, zz) = z(&cold, &hot);
     println!(
         "keff_delta, materials at {T_HOT} K: run T {T_HOT} K k = {:.6} ± {:.6}; run T {T_COLD} K k = {:.6} ± {:.6}; {dk:+.0} pcm ({zz:.1} σ)",
@@ -262,24 +207,8 @@ fn a_void_cell_inside_a_delta_region_is_crossed() {
     let mats = materials(T_COLD);
     let maj = Majorant::over_indices(&mats, &[0, 2], &nucs, &log_grid(1024), 0.1);
     let s = settings(1000, 5, 20, T_COLD, 11);
-    let surf = run_keff_csg(
-        &shells(5.0, Middle::Void, false),
-        &mats,
-        &nucs,
-        cube(5.0),
-        &s,
-        None,
-    );
-    let hyb = run_keff_csg_hybrid(
-        &shells(5.0, Middle::Void, true),
-        &mats,
-        &nucs,
-        std::slice::from_ref(&maj),
-        None,
-        cube(5.0),
-        &s,
-        None,
-    );
+    let surf = match outram_mc_libs::outrammc::Model::from_parts(&shells(5.0, Middle::Void, false), &mats, cube(5.0), &s).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let hyb = match outram_mc_libs::outrammc::Model::from_parts(&shells(5.0, Middle::Void, true), &mats, cube(5.0), &s).majorants(std::slice::from_ref(&maj)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     let (dk, zz) = z(&hyb, &surf);
     println!(
         "void shell: surface k = {:.6} ± {:.6}, hybrid k = {:.6} ± {:.6}, {dk:+.0} pcm ({zz:.1} σ); hybrid virtual {}",
@@ -340,20 +269,10 @@ fn a_cold_majorant_does_not_bound_hot_multipole_data() {
 
 /// Flux and total by the three leaf cells × 2 groups.
 fn cell_tally() -> Tally {
-    Tally {
-        id: 7,
-        name: "cells".into(),
-        filters: vec![
-            FilterKind::Cell(CellFilter {
-                cell_indices: vec![0, 1, 2],
-            }),
-            FilterKind::Energy(EnergyFilter {
-                bins: vec![1.0e-5, 0.625, 2.0e7],
-            }),
-        ],
-        scores: vec![ScoreType::Flux, ScoreType::Total],
-        bins: vec![TallyBin::default(); 3 * 2 * 2], derivative: None,
-    }
+    Tally::new(7, "cells", vec![
+            FilterKind::cell(vec![0, 1, 2]),
+            FilterKind::energy(vec![1.0e-5, 0.625, 2.0e7]),
+        ], vec![ScoreType::Flux, ScoreType::Total])
 }
 
 /// **D7: a `Cell` filter inside a delta region bins each tentative site in
@@ -392,25 +311,9 @@ fn cell_filter_in_a_delta_region_matches_surface_track_length() {
     let s = settings(2000, 5, 20, T_COLD, 3);
     let n = 20_u64;
     let mut t_surf = cell_tally();
-    let surf = run_keff_csg(
-        &shells(5.0, Middle::Graphite, false),
-        &mats,
-        &nucs,
-        cube(5.0),
-        &s,
-        Some(&mut t_surf),
-    );
+    let surf = match outram_mc_libs::outrammc::Model::from_parts(&shells(5.0, Middle::Graphite, false), &mats, cube(5.0), &s).run_tallied(&nucs, Some(&mut t_surf)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let mut t_hyb = cell_tally();
-    let hyb = run_keff_csg_hybrid(
-        &shells(5.0, Middle::Graphite, true),
-        &mats,
-        &nucs,
-        std::slice::from_ref(&maj),
-        None,
-        cube(5.0),
-        &s,
-        Some(&mut t_hyb),
-    );
+    let hyb = match outram_mc_libs::outrammc::Model::from_parts(&shells(5.0, Middle::Graphite, true), &mats, cube(5.0), &s).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t_hyb)) { Ok(r) => r, Err(e) => panic!("{e}") };
     println!(
         "k: surface {:.6} ± {:.6}, hybrid {:.6} ± {:.6}",
         surf.k_mean, surf.k_std, hyb.k_mean, hyb.k_std
@@ -468,26 +371,10 @@ fn hybrid_cost_against_surface_tracking() {
     let maj = Majorant::over_indices(&mats, &[0, 1, 2], &nucs, &log_grid(1024), 0.1);
     let s = settings(2000, 5, 20, T_COLD, 5);
     let t0 = Instant::now();
-    let surf = run_keff_csg(
-        &shells(5.0, Middle::Graphite, false),
-        &mats,
-        &nucs,
-        cube(5.0),
-        &s,
-        None,
-    );
+    let surf = match outram_mc_libs::outrammc::Model::from_parts(&shells(5.0, Middle::Graphite, false), &mats, cube(5.0), &s).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     let t_surf = t0.elapsed().as_secs_f64();
     let t0 = Instant::now();
-    let hyb = run_keff_csg_hybrid(
-        &shells(5.0, Middle::Graphite, true),
-        &mats,
-        &nucs,
-        std::slice::from_ref(&maj),
-        None,
-        cube(5.0),
-        &s,
-        None,
-    );
+    let hyb = match outram_mc_libs::outrammc::Model::from_parts(&shells(5.0, Middle::Graphite, true), &mats, cube(5.0), &s).majorants(std::slice::from_ref(&maj)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     let t_hyb = t0.elapsed().as_secs_f64();
     let (dk, zz) = z(&hyb, &surf);
     println!(
@@ -524,14 +411,7 @@ fn keff_delta_run_temperature_worth() {
     let arm = |run_t: f64| -> Vec<f64> {
         (1..=8)
             .map(|seed| {
-                run_keff_delta_seq_in(
-                    domain,
-                    &mats,
-                    &nucs,
-                    &maj,
-                    fuel,
-                    &settings(4000, 10, 40, run_t, seed),
-                )
+                run_keff_delta_in(domain, &mats, &nucs, &maj, fuel, &outram_mc_libs::physics::keff::KeffSettings { compute: outram_mc_libs::physics::compute::ComputeType::CpuSingleThread, ..settings(4000, 10, 40, run_t, seed).clone() })
                 .k_mean
             })
             .collect()
@@ -576,16 +456,7 @@ fn majorant_violations_are_counted_not_hidden() {
     let cold = materials(T_COLD);
     let s = settings(500, 2, 5, T_HOT, 13);
     let run = |maj: Majorant| {
-        run_keff_csg_hybrid(
-            &shells(5.0, Middle::Graphite, true),
-            &hot,
-            &nucs,
-            std::slice::from_ref(&maj),
-            None,
-            cube(5.0),
-            &s,
-            None,
-        )
+        match outram_mc_libs::outrammc::Model::from_parts(&shells(5.0, Middle::Graphite, true), &hot, cube(5.0), &s).majorants(std::slice::from_ref(&maj)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }
     };
     let a = run(Majorant::over_indices(
         &hot,
@@ -664,24 +535,8 @@ fn declared_cell_temperature_is_bounded_by_the_majorant() {
     let (mut dk_sum, mut var_sum) = (0.0, 0.0);
     for seed in 31..=35_u64 {
         let s = settings(1000, 5, 20, T_HOT, seed);
-        let surf = run_keff_csg(
-            &shells_at(5.0, Middle::Graphite, false, Some(T_COLD)),
-            &hot,
-            &nucs,
-            cube(5.0),
-            &s,
-            None,
-        );
-        let hyb = run_keff_csg_hybrid(
-            &shells_at(5.0, Middle::Graphite, true, Some(T_COLD)),
-            &hot,
-            &nucs,
-            std::slice::from_ref(&maj),
-            None,
-            cube(5.0),
-            &s,
-            None,
-        );
+        let surf = match outram_mc_libs::outrammc::Model::from_parts(&shells_at(5.0, Middle::Graphite, false, Some(T_COLD)), &hot, cube(5.0), &s).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+        let hyb = match outram_mc_libs::outrammc::Model::from_parts(&shells_at(5.0, Middle::Graphite, true, Some(T_COLD)), &hot, cube(5.0), &s).majorants(std::slice::from_ref(&maj)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
         let (dk, zz) = z(&hyb, &surf);
         println!(
             "seed {seed}: surface k = {:.6} ± {:.6}; hybrid k = {:.6} ± {:.6}; {dk:+.0} pcm ({zz:.2} σ); {} violations, {} delta-lost, {} virtual",
@@ -723,16 +578,7 @@ fn unbound_cells_leave_the_delta_driver_bit_identical() {
     let maj = Majorant::over_indices(&hot, &[0, 1, 2], &nucs, &log_grid(1024), 0.1);
     let s = settings(500, 2, 5, T_HOT, 13);
     let run = |cell_t: Option<f64>| {
-        run_keff_csg_hybrid(
-            &shells_at(5.0, Middle::Graphite, true, cell_t),
-            &hot,
-            &nucs,
-            std::slice::from_ref(&maj),
-            None,
-            cube(5.0),
-            &s,
-            None,
-        )
+        match outram_mc_libs::outrammc::Model::from_parts(&shells_at(5.0, Middle::Graphite, true, cell_t), &hot, cube(5.0), &s).majorants(std::slice::from_ref(&maj)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }
     };
     let (a, b) = (run(None), run(Some(T_HOT)));
     println!(
@@ -775,16 +621,7 @@ fn control_ordinary_majorant_violation_rate() {
     let cold = materials(T_COLD);
     let maj = Majorant::over_indices(&cold, &[0, 1, 2], &nucs, &log_grid(1024), 0.1);
     for seed in 31..=35_u64 {
-        let hyb = run_keff_csg_hybrid(
-            &shells_at(5.0, Middle::Graphite, true, None),
-            &cold,
-            &nucs,
-            std::slice::from_ref(&maj),
-            None,
-            cube(5.0),
-            &settings(1000, 5, 20, T_COLD, seed),
-            None,
-        );
+        let hyb = match outram_mc_libs::outrammc::Model::from_parts(&shells_at(5.0, Middle::Graphite, true, None), &cold, cube(5.0), &settings(1000, 5, 20, T_COLD, seed)).majorants(std::slice::from_ref(&maj)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
         println!(
             "control seed {seed}: k = {:.6} ± {:.6}, {} violations, {} delta-lost, {} virtual",
             hyb.k_mean, hyb.k_std, hyb.majorant_violations, hyb.delta_lost, hyb.virtual_collisions

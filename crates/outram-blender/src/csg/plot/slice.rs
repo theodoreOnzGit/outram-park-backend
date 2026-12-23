@@ -439,41 +439,29 @@ pub const DEFAULT_MESHLINE_COLOUR: Rgb = BLACK;
 
 #[cfg(test)]
 mod tests {
+    use crate::csg::cell::{inside, outside};
     use super::*;
     use crate::csg::cell::{Cell, HalfSpaceSense, RegionToken};
-    use crate::csg::surface::{BoundaryType, SurfaceKind, XPlane};
+    use crate::csg::surface::{BoundaryType, SurfaceKind};
     use crate::csg::universe::Universe;
 
     /// Split at x = 0.5: cell 0 (material 0) for x < 0.5, cell 1 (void) for
     /// 0.5 < x < 2, nothing beyond x = 2.
     fn split() -> Geometry {
-        let p = |x0, bc| SurfaceKind::XPlane(XPlane { x0, bc });
+        let p = |x0, bc| SurfaceKind::x_plane(x0, bc);
         let hs = |surface_idx, sense| RegionToken::HalfSpace { surface_idx, sense };
-        Geometry {
-            surfaces: vec![
+        Geometry::new(vec![
                 p(0.5, BoundaryType::Transmissive),
                 p(2.0, BoundaryType::Vacuum),
-            ],
-            cells: vec![
-                Cell::material(1, vec![hs(0, HalfSpaceSense::Inside)], 0, 293.6),
+            ], vec![
+                Cell::material(1, inside(0).tokens(), 0, 293.6),
                 Cell::fill(
                     2,
-                    vec![
-                        hs(0, HalfSpaceSense::Outside),
-                        hs(1, HalfSpaceSense::Inside),
-                        RegionToken::Intersection,
-                    ],
+                    (outside(0) & inside(1)).tokens(),
                     crate::csg::cell::CellFill::Void,
                     Position::ZERO,
                 ),
-            ],
-            universes: vec![Universe {
-                id: 0,
-                cell_indices: vec![0, 1],
-            }],
-            lattices: vec![],
-            root_universe: 0,
-        }
+            ], vec![Universe::new(0, vec![0, 1])], vec![], 0)
     }
 
     /// Pixel centres follow `get_map`: 4 pixels over [-2, 2] sit at -1.5, -0.5,

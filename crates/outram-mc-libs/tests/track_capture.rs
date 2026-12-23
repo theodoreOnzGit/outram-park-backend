@@ -12,57 +12,32 @@
 //! A 2000-history point source in a void sphere and in an absorbing sphere:
 //! identical history counts and identical tallies, with 64 tracks captured.
 
-use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::{inside};
+use outram_mc_libs::geometry::cell::{Cell, CellFill};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::physics::fixed_source::{
-    run_fixed_source, run_fixed_source_traced, FixedSource, FixedSourceSettings,
+    FixedSource, FixedSourceSettings,
 };
 use outram_mc_libs::physics::track_output::{TrackEvent, TrackRecorder};
-use outram_mc_libs::tally::filter::{CellFilter, FilterKind};
-use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
+use outram_mc_libs::tally::filter::FilterKind;
+use outram_mc_libs::tally::tally::{ScoreType, Tally};
 
 const R: f64 = 5.0;
 
 fn void_sphere() -> Geometry {
-    Geometry {
-        surfaces: vec![SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r: R,
-            bc: BoundaryType::Vacuum,
-        })],
-        cells: vec![Cell::fill(
+    Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, R, BoundaryType::Vacuum)], vec![Cell::fill(
             1,
-            vec![RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Inside,
-            }],
+            inside(0).tokens(),
             CellFill::Void,
             Position::ZERO,
-        )],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0],
-        }],
-        lattices: vec![],
-        root_universe: 0,
-    }
+        )], vec![Universe::new(0, vec![0])], vec![], 0)
 }
 
 fn flux_tally() -> Tally {
-    Tally {
-        id: 1,
-        name: "flux".into(),
-        filters: vec![FilterKind::Cell(CellFilter {
-            cell_indices: vec![0],
-        })],
-        scores: vec![ScoreType::Flux],
-        bins: vec![TallyBin::default(); 1], derivative: None,
-    }
+    Tally::new(1, "flux", vec![FilterKind::cell(vec![0])], vec![ScoreType::Flux])
 }
 
 fn settings() -> FixedSourceSettings {
@@ -84,21 +59,11 @@ fn track_capture_does_not_perturb_the_run() {
     };
 
     let mut plain_tally = flux_tally();
-    let plain = run_fixed_source(&geom, &[], &[], &src, &settings(), Some(&mut plain_tally));
+    let plain = outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).run_fixed_source(&[], &src, &settings(), Some(&mut plain_tally));
 
     let mut traced_tally = flux_tally();
     let mut rec = TrackRecorder::new(64, 10_000);
-    let traced = run_fixed_source_traced(
-        &geom,
-        &[],
-        &[],
-        &src,
-        &settings(),
-        Some(&mut traced_tally),
-        Some(&mut rec),
-        None,
-        None,
-    );
+    let traced = outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).run_fixed_source_traced(&[], &src, &settings(), Some(&mut traced_tally), Some(&mut rec), None, None);
 
     assert_eq!(
         plain.total_histories, traced.total_histories,
@@ -137,20 +102,10 @@ fn tracks_in_a_void_sphere_are_a_straight_line_to_the_boundary() {
         energy_ev: 2.0e6,
     };
     let mut rec = TrackRecorder::new(32, 1000);
-    run_fixed_source_traced(
-        &geom,
-        &[],
-        &[],
-        &src,
-        &FixedSourceSettings {
+    outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).run_fixed_source_traced(&[], &src, &FixedSourceSettings {
             n_particles: 200,
             ..settings()
-        },
-        None,
-        Some(&mut rec),
-        None,
-        None,
-    );
+        }, None, Some(&mut rec), None, None);
 
     assert_eq!(rec.tracks.len(), 32);
     for (i, t) in rec.tracks.iter().enumerate() {
@@ -206,20 +161,10 @@ fn a_surface_source_records_every_crossing_with_its_weight() {
     };
     let n = 500usize;
     let mut ss = SurfaceSource::recording(vec![], 10_000);
-    let res = run_fixed_source_traced(
-        &geom,
-        &[],
-        &[],
-        &src,
-        &FixedSourceSettings {
+    let res = outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).run_fixed_source_traced(&[], &src, &FixedSourceSettings {
             n_particles: n,
             ..settings()
-        },
-        None,
-        None,
-        Some(&mut ss),
-        None,
-    );
+        }, None, None, Some(&mut ss), None);
 
     println!(
         "{} histories, {} crossings recorded, total weight {:.3}, dropped {}",

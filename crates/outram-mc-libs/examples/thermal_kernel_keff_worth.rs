@@ -135,7 +135,7 @@ use outram_mc_libs::material::material_sab::{assign_material_sab, MaterialSab};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::material::thermal::ThermalScattering;
 use outram_mc_libs::pebble_beds::delta_tracking::{bounding_audit_line, Majorant};
-use outram_mc_libs::pebble_beds::keff_delta::run_keff_delta;
+use outram_mc_libs::pebble_beds::keff_delta::{run_keff_delta_in, DeltaDomain};
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings};
 use std::path::PathBuf;
 
@@ -306,14 +306,7 @@ fn main() {
                 32,
                 0.1,
             );
-            let res = run_keff_delta(
-                HALF_CM,
-                std::slice::from_ref(&material),
-                nucs,
-                &majorant,
-                |_p: Position| Some(0usize),
-                &settings,
-            );
+            let res = run_keff_delta_in(DeltaDomain::Cube { half: HALF_CM }, std::slice::from_ref(&material), nucs, &majorant, |_p: Position| Some(0usize), &settings);
             eprint!(" {label} k={:.5}+/-{:.5};", res.k_mean, res.k_std);
             k[i].push(res.k_mean);
             ks[i].push(res.k_std);
@@ -432,31 +425,11 @@ fn medium() -> Material {
     let m_c = C12_AB * M_C12 + C13_AB * M_C13;
     let n_c = 1.7 * AVOGADRO_1E24 / m_c; // atoms/barn·cm of carbon
     let n_hm = n_c / C_PER_HM;
-    Material {
-        id: 1,
-        name: "UO2 in graphite (homogeneous, C/HM = 400)".into(),
-        temperature_kelvin: TEMP_K,
-        components: vec![
-            NuclideComponent {
-                nuclide_idx: nx::U235,
-                atom_density: ENRICH * n_hm,
-            },
-            NuclideComponent {
-                nuclide_idx: nx::U238,
-                atom_density: (1.0 - ENRICH) * n_hm,
-            },
-            NuclideComponent {
-                nuclide_idx: nx::O16,
-                atom_density: 2.0 * n_hm,
-            },
-            NuclideComponent {
-                nuclide_idx: nx::C12G,
-                atom_density: C12_AB * n_c,
-            },
-            NuclideComponent {
-                nuclide_idx: nx::C13G,
-                atom_density: C13_AB * n_c,
-            },
-        ],
-    }
+    Material::new(1, "UO2 in graphite (homogeneous, C/HM = 400)", vec![
+            NuclideComponent::new(nx::U235, ENRICH * n_hm),
+            NuclideComponent::new(nx::U238, (1.0 - ENRICH) * n_hm),
+            NuclideComponent::new(nx::O16, 2.0 * n_hm),
+            NuclideComponent::new(nx::C12G, C12_AB * n_c),
+            NuclideComponent::new(nx::C13G, C13_AB * n_c),
+        ], TEMP_K)
 }

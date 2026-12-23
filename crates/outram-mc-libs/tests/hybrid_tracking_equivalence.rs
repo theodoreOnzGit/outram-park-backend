@@ -65,17 +65,18 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+use outram_mc_libs::geometry::cell::{inside};
 use petir::mathf::RealMath;
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::Cell;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings};
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, run_keff_csg_hybrid, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 
 const R_FUEL: f64 = 8.7407; // Godiva's critical radius, a known-multiplying body
 const TEMP: f64 = 293.6;
@@ -95,65 +96,28 @@ fn heu() -> Option<Vec<Nuclide>> {
 }
 
 fn fuel() -> Material {
-    Material {
-        id: 1,
-        name: "HEU".into(),
-        components: vec![
-            NuclideComponent {
-                nuclide_idx: 0,
-                atom_density: 4.4994e-2,
-            },
-            NuclideComponent {
-                nuclide_idx: 1,
-                atom_density: 2.4984e-3,
-            },
-        ],
-        temperature_kelvin: TEMP,
-    }
+    Material::new(1, "HEU", vec![
+            NuclideComponent::new(0, 4.4994e-2),
+            NuclideComponent::new(1, 2.4984e-3),
+        ], TEMP)
 }
 
 /// A bare sphere of fuel. `delta` decides whether the fuel region declares
 /// delta tracking; the geometry is otherwise IDENTICAL, so any difference in
 /// `k` is the tracking method and nothing else.
 fn sphere_geometry(delta: bool) -> Geometry {
-    let surfaces = vec![SurfaceKind::Sphere(Sphere {
-        x0: 0.0,
-        y0: 0.0,
-        z0: 0.0,
-        r: R_FUEL,
-        bc: BoundaryType::Vacuum,
-    })];
-    let inside = vec![RegionToken::HalfSpace {
-        surface_idx: 0,
-        sense: HalfSpaceSense::Inside,
-    }];
+    let surfaces = vec![SurfaceKind::sphere(0.0, 0.0, 0.0, R_FUEL, BoundaryType::Vacuum)];
+    let inside = inside(0).tokens();
     let core = if delta {
         Cell::material(1, inside, 0, TEMP).delta_tracked(0)
     } else {
         Cell::material(1, inside, 0, TEMP)
     };
-    Geometry {
-        surfaces,
-        cells: vec![core],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0],
-        }],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, vec![core], vec![Universe::new(0, vec![0])], vec![], 0)
 }
 
 fn settings(seed: u64) -> KeffSettings {
-    KeffSettings {
-        n_particles: 12_000,
-        n_inactive: 20,
-        n_active: 60,
-        temperature_k: TEMP,
-        seed,
-        compute: ComputeType::CpuSingleThread,
-        ..KeffSettings::default()
-    }
+    KeffSettings { temperature_k: TEMP, compute: ComputeType::CpuSingleThread, ..KeffSettings::new(12_000, 20, 60).seed(seed) }
 }
 
 fn source() -> SourceBox {
@@ -181,24 +145,8 @@ fn hybrid_and_surface_tracking_agree() {
     let mats = vec![fuel()];
     let maj = Majorant::over_indices(&mats, &[0], &nucs, &energy_grid(), 0.3);
 
-    let surf = run_keff_csg(
-        &sphere_geometry(false),
-        &mats,
-        &nucs,
-        source(),
-        &settings(1),
-        None,
-    );
-    let hyb = run_keff_csg_hybrid(
-        &sphere_geometry(true),
-        &mats,
-        &nucs,
-        &[maj],
-        None,
-        source(),
-        &settings(1),
-        None,
-    );
+    let surf = match outram_mc_libs::outrammc::Model::from_parts(&sphere_geometry(false), &mats, source(), &settings(1)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let hyb = match outram_mc_libs::outrammc::Model::from_parts(&sphere_geometry(true), &mats, source(), &settings(1)).majorants(&[maj]).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     let dk = (hyb.k_mean - surf.k_mean) * 1.0e5;
     let sigma = ((surf.k_std.r_powi(2) + hyb.k_std.r_powi(2)).sqrt()) * 1.0e5;
@@ -243,38 +191,12 @@ fn an_absorber_outside_the_region_does_not_raise_its_cost() {
     // Region-local: bounds only the fuel.
     let local = Majorant::over_indices(&mats, &[0], &nucs, &grid, 0.3);
     // Global-style: also bounds a dense absorber that is NOWHERE in the model.
-    let absorber = Material {
-        id: 2,
-        name: "absorber outside the region".into(),
-        components: vec![NuclideComponent {
-            nuclide_idx: 0,
-            atom_density: 5.0,
-        }],
-        temperature_kelvin: TEMP,
-    };
+    let absorber = Material::new(2, "absorber outside the region", vec![NuclideComponent::new(0, 5.0)], TEMP);
     let global = Majorant::from_materials(&[mats[0].clone(), absorber], &nucs, &grid, 0.3);
 
     let geom = sphere_geometry(true);
-    let a = run_keff_csg_hybrid(
-        &geom,
-        &mats,
-        &nucs,
-        &[local],
-        None,
-        source(),
-        &settings(2),
-        None,
-    );
-    let b = run_keff_csg_hybrid(
-        &geom,
-        &mats,
-        &nucs,
-        &[global],
-        None,
-        source(),
-        &settings(2),
-        None,
-    );
+    let a = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(), &settings(2)).majorants(&[local]).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let b = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(), &settings(2)).majorants(&[global]).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     println!(
         "region-local majorant : {:>12} virtual collisions",

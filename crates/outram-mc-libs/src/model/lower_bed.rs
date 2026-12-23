@@ -27,6 +27,7 @@
 //! The volumes of the tile backgrounds are counted in one pool (the
 //! hopper's volume less every kept ball), as a packed sphere's matrix is.
 
+use crate::geometry::cell;
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
@@ -34,12 +35,12 @@ use petir::mathf::RealMath;
 use super::bed::{BedLayout, PieceGeom};
 use super::census::Arrangement;
 use super::lattice::Lattice;
-use super::lower::{combine, half, Lowered, Lowering};
+use super::lower::{combine, Lowered, Lowering};
 use super::lower_packed::Pool;
 use super::masses::AtomicMasses;
 use super::model::{Model, ModelError};
 use super::shape::{Cuboid, Shape, Solid};
-use crate::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
+use crate::geometry::cell::{Cell, CellFill, RegionToken};
 use crate::geometry::lattice::{HexLattice, HexOrientation, Lattice as CsgLattice};
 use crate::geometry::position::Position;
 use crate::geometry::surface::{BoundaryType, Sphere as CsgSphere, SurfaceKind};
@@ -303,11 +304,7 @@ impl Lowering {
         // covers the hopper), the lattice and the fill cell.
         let (inside, outside, surfaces) = self.solid_surfaces(&s.solid);
         let mat = self.material_index(&s.material, t, masses)?;
-        let everywhere = vec![
-            half(surfaces[0], HalfSpaceSense::Inside),
-            half(surfaces[0], HalfSpaceSense::Outside),
-            RegionToken::Union,
-        ];
+        let everywhere = (cell::inside(surfaces[0]) | cell::outside(surfaces[0])).tokens();
         let mut outer_cells = Vec::new();
         let id = self.cells.len() as i32 + 1;
         self.push_cell(
@@ -316,10 +313,7 @@ impl Lowering {
             s.component,
             Some(0.0),
         );
-        self.universes.push(Universe {
-            id: self.universes.len() as i32,
-            cell_indices: outer_cells,
-        });
+        self.universes.push(Universe::new(self.universes.len() as i32, outer_cells));
         let outer = self.universes.len() - 1;
 
         let placeholder: Vec<Vec<Vec<usize>>> = (0..layout.n_levels)
@@ -400,7 +394,7 @@ impl Lowering {
             self.push_cell(
                 Cell::fill(
                     id,
-                    vec![half(first_site + i, HalfSpaceSense::Inside)],
+                    cell::inside(first_site + i).tokens(),
                     CellFill::Universe(ball_universes[usize::from(state) - 1]),
                     Position::new(p.local[0], p.local[1], p.local[2]),
                 ),
@@ -408,7 +402,7 @@ impl Lowering {
                 None,
                 None,
             );
-            children.push(vec![half(first_site + i, HalfSpaceSense::Outside)]);
+            children.push(cell::outside(first_site + i).tokens());
         }
         let region = if children.is_empty() {
             self.everywhere()
@@ -425,10 +419,7 @@ impl Lowering {
         );
         let last = self.cells.len() - 1;
         self.cell_pools[last] = Some(pool);
-        self.universes.push(Universe {
-            id: self.universes.len() as i32,
-            cell_indices: cells_of,
-        });
+        self.universes.push(Universe::new(self.universes.len() as i32, cells_of));
         Ok(self.universes.len() - 1)
     }
 }

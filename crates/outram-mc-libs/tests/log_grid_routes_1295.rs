@@ -13,8 +13,8 @@
 //!
 //! - `run_keff` on `CpuSingleThread` (`run_keff_cpu_single`) and on
 //!   `CpuMultiThread(3)` (`run_keff_cpu_multi`);
-//! - `run_keff_csg_par` (3 threads) on a vacuum sphere of the same radius;
-//! - `run_keff_delta_par_in` (3 threads) on a sphere of the same radius,
+//! - `outrammc::Model::run` (3 threads) on a vacuum sphere of the same radius;
+//! - `run_keff_delta_in` (3 threads) on a sphere of the same radius,
 //!   delta tracking against a majorant built from each tier's own nuclides.
 //!   `DeltaDomain::Sphere` is **reflective**, so this route's k is near
 //!   Godiva's `k_inf` (~2.27), not its `k_eff`; it is here for the lookup, not
@@ -33,42 +33,37 @@
 //! |---|---|
 //! | `run_keff` single | 0.992178 +- 0.013743 |
 //! | `run_keff` multi(3) | 1.033633 +- 0.020705 |
-//! | `run_keff_csg_par`(3) | 1.033160 +- 0.024461 |
-//! | `run_keff_delta_par_in`(3), reflective | 2.280468 +- 0.037692 |
+//! | `outrammc::Model::run`(3) | 1.033160 +- 0.024461 |
+//! | `run_keff_delta_in`(3), reflective | 2.280468 +- 0.037692 |
 //!
 //! (400 histories: the values are noisy and are not a benchmark result.) The
 //! timing on the full 5000 x [40 + 120] run is in
 //! `docs/profiling/log_grid_index_1295.md`.
 #![cfg(feature = "std")] // reads ENDF tapes, threads (gh:#1605)
 
+use outram_mc_libs::geometry::cell::{inside};
 use njoy_outram_park_fork::reference_data::reference_endf;
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::Cell;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::material::speed::SpeedTier;
 use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
-use outram_mc_libs::pebble_beds::keff_delta::{run_keff_delta_par_in, DeltaDomain};
+use outram_mc_libs::pebble_beds::keff_delta::{run_keff_delta_in, DeltaDomain};
 use outram_mc_libs::physics::keff::{run_keff, ComputeType, KeffResult, KeffSettings, ThreadCount};
-use outram_mc_libs::physics::transport_csg::{run_keff_csg_par, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::vv::godiva;
 use petir::mathf::RealMath;
 
 fn sphere(r_cm: f64) -> Geometry {
-    Geometry {
-        surfaces: vec![SurfaceKind::Sphere(Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: r_cm, bc: BoundaryType::Vacuum })],
-        cells: vec![Cell::material(
+    Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, r_cm, BoundaryType::Vacuum)], vec![Cell::material(
             1,
-            vec![RegionToken::HalfSpace { surface_idx: 0, sense: HalfSpaceSense::Inside }],
+            inside(0).tokens(),
             0,
             godiva::TEMPERATURE_K,
-        )],
-        universes: vec![Universe { id: 0, cell_indices: vec![0] }],
-        lattices: vec![],
-        root_universe: 0,
-    }
+        )], vec![Universe::new(0, vec![0])], vec![], 0)
 }
 
 fn grid() -> Vec<f64> {
@@ -80,13 +75,7 @@ fn grid() -> Vec<f64> {
 fn routes(nucs: &[Nuclide]) -> Vec<(&'static str, KeffResult)> {
     let r = godiva::RADIUS_CM;
     let mat = godiva::material();
-    let base = KeffSettings {
-        n_particles: 400,
-        n_inactive: 4,
-        n_active: 6,
-        temperature_k: godiva::TEMPERATURE_K,
-        ..KeffSettings::default()
-    };
+    let base = KeffSettings { temperature_k: godiva::TEMPERATURE_K, ..KeffSettings::new(400, 4, 6) };
     let single = KeffSettings { compute: ComputeType::CpuSingleThread, ..base.clone() };
     let multi = KeffSettings { compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(3)), ..base.clone() };
     let src = SourceBox { lower: Position::new(-3.0, -3.0, -3.0), upper: Position::new(3.0, 3.0, 3.0) };
@@ -96,10 +85,10 @@ fn routes(nucs: &[Nuclide]) -> Vec<(&'static str, KeffResult)> {
     vec![
         ("run_keff single", run_keff(r, &mat, nucs, &single)),
         ("run_keff multi(3)", run_keff(r, &mat, nucs, &multi)),
-        ("run_keff_csg_par(3)", run_keff_csg_par(&sphere(r), &mats, nucs, &[], None, src, &base, None, &[], None, ThreadCount::Fixed(3))),
+        ("outrammc::Model::run(3)", match outram_mc_libs::outrammc::Model::from_parts(&sphere(r), &mats, src, &base).threads(ThreadCount::Fixed(3)).run(nucs) { Ok(r) => r, Err(e) => panic!("{e}") }),
         (
-            "run_keff_delta_par_in(3)",
-            run_keff_delta_par_in(DeltaDomain::Sphere { radius: r }, &mats, nucs, &maj, zone, &base, ThreadCount::Fixed(3)),
+            "run_keff_delta_in(3)",
+            run_keff_delta_in(DeltaDomain::Sphere { radius: r }, &mats, nucs, &maj, zone, &outram_mc_libs::physics::keff::KeffSettings { compute: outram_mc_libs::physics::compute::ComputeType::CpuMultiThread(ThreadCount::Fixed(3)), ..base.clone() }),
         ),
     ]
 }

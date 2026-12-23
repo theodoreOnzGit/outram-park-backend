@@ -96,12 +96,7 @@ impl Physics {
         let centres = model::particle_centres(model::LAYOUT_SEED);
         let geometry = model::build_geometry(&centres);
         let mut materials = data.materials;
-        materials.push(Material {
-            id: VOID as i32 + 1,
-            name: "Helium coolant (void)".into(),
-            components: Vec::new(),
-            temperature_kelvin: model::TEMPERATURE_K,
-        });
+        materials.push(Material::new(VOID as i32 + 1, "Helium coolant (void)", Vec::new(), model::TEMPERATURE_K));
         let t = dhoby_ghaut::web_demo::platform::now_s();
         let majorant = Majorant::bounding(
             &materials,
@@ -309,14 +304,7 @@ pub struct Run {
 
 impl Run {
     pub fn new(phys: &Physics, cfg: RunConfig) -> Self {
-        let s = KeffSettings {
-            n_particles: cfg.n_particles,
-            n_inactive: cfg.n_inactive,
-            n_active: cfg.n_active,
-            temperature_k: model::TEMPERATURE_K,
-            seed: cfg.seed,
-            ..KeffSettings::default()
-        };
+        let s = KeffSettings { temperature_k: model::TEMPERATURE_K, ..KeffSettings::new(cfg.n_particles, cfg.n_inactive, cfg.n_active).seed(cfg.seed) };
         let p = model::half_pitch();
         let source = SourceBox {
             lower: Position::new(-p, -p, -p),

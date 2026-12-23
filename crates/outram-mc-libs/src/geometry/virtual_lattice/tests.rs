@@ -18,13 +18,7 @@ use crate::geometry::surface::{BoundaryType, Sphere};
 
 /// Sphere at `(x, y, z)` with radius `r`, as a [`SurfaceKind`].
 fn sphere(x: f64, y: f64, z: f64, r: f64) -> SurfaceKind {
-    SurfaceKind::Sphere(Sphere {
-        x0: x,
-        y0: y,
-        z0: z,
-        r,
-        bc: BoundaryType::Transmissive,
-    })
+    SurfaceKind::sphere(x, y, z, r, BoundaryType::Transmissive)
 }
 
 /// A deterministic pseudo-random packing of `n` non-overlapping-ish spheres in
@@ -101,11 +95,7 @@ fn tangency_is_exclusive_matching_upstreams_strict_comparison() {
 fn a_non_sphere_surface_is_reported_as_unregistered() {
     // Documented limitation: upstream's triso_in_mesh stubs every non-sphere
     // type to false, so a plane can never join a bucket.
-    use crate::geometry::surface::XPlane;
-    let surfaces = vec![SurfaceKind::XPlane(XPlane {
-        x0: 2.0,
-        bc: BoundaryType::Transmissive,
-    })];
+    let surfaces = vec![SurfaceKind::x_plane(2.0, BoundaryType::Transmissive)];
     let (vl, report) = VirtualLattice::build([0.0; 3], [1.0; 3], [4, 4, 4], &[0], &surfaces);
 
     assert_eq!(report.unregistered, vec![0]);

@@ -212,17 +212,9 @@ fn main() {
     let components: Vec<NuclideComponent> = NUCLIDES
         .iter()
         .enumerate()
-        .map(|(i, (_, _, fuel_ao, water_ao))| NuclideComponent {
-            nuclide_idx: i,
-            atom_density: fuel_ao * FUEL_VF + water_ao * WATER_VF,
-        })
+        .map(|(i, (_, _, fuel_ao, water_ao))| NuclideComponent::new(i, fuel_ao * FUEL_VF + water_ao * WATER_VF))
         .collect();
-    let material = |name: &str| Material {
-        id: 1,
-        name: name.into(),
-        temperature_kelvin: TEMP_K,
-        components: components.clone(),
-    };
+    let material = |name: &str| Material::new(1, name, components.clone(), TEMP_K);
 
     // ── Paired arms ────────────────────────────────────────────────────────
     let mut k_full = Vec::with_capacity(seeds);
@@ -231,14 +223,7 @@ fn main() {
 
     println!("  seed    k(URR+DBRC)      k(ablated)      diff [pcm]");
     for s in 0..seeds {
-        let settings = KeffSettings {
-            n_particles: particles,
-            n_inactive: 30,
-            n_active: 120,
-            temperature_k: TEMP_K,
-            seed: 1 + s as u64,
-            ..KeffSettings::default()
-        };
+        let settings = KeffSettings { temperature_k: TEMP_K, ..KeffSettings::new(particles, 30, 120).seed(1 + s as u64) };
         let a = run_keff(RADIUS_CM, &material("full"), &full, &settings);
         let b = run_keff(RADIUS_CM, &material("ablated"), &ablated, &settings);
         let d = 1.0e5 * (b.k_mean - a.k_mean);

@@ -23,7 +23,7 @@
 //! # Methodology
 //!
 //! A reflective HEU pin cell in an H-1 moderator, the same geometry the
-//! `flux_spectrum` notebook test uses. Before each burnup step, `run_keff_csg`
+//! `flux_spectrum` notebook test uses. Before each burnup step, `outrammc::Model::run`
 //! is run with an [`EnergyFilter`] tally over a 40-bin log grid from 1e-3 eV to
 //! 20 MeV; the tallied bin means become the weighting spectrum for that step.
 //!
@@ -80,13 +80,13 @@
 //! depletion code; the cross-section collapse and the CRAM step are each
 //! verified separately, and this checks that they are wired together correctly.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use outram_mc_libs::depletion::chain::DepletionChain;
 use outram_mc_libs::depletion::operator::{
     deplete_coupled, deplete_predictor, BurnupSettings, OneGroupWeighting,
 };
 use outram_mc_libs::prelude::*;
-use outram_mc_libs::tally::filter::EnergyFilter;
 
 /// Ascending log-spaced group boundaries, `n + 1` of them.
 fn log_grid(lo: f64, hi: f64, n: usize) -> Vec<f64> {
@@ -97,79 +97,25 @@ fn log_grid(lo: f64, hi: f64, n: usize) -> Vec<f64> {
 
 fn pincell(r_fuel: f64, half: f64) -> Geometry {
     let surfaces = vec![
-        SurfaceKind::ZCylinder(ZCylinder {
-            x0: 0.0,
-            y0: 0.0,
-            r: r_fuel,
-            bc: BoundaryType::Transmissive,
-        }),
-        SurfaceKind::XPlane(XPlane {
-            x0: -half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::XPlane(XPlane {
-            x0: half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: -half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: half,
-            bc: BoundaryType::Reflective,
-        }),
+        SurfaceKind::z_cylinder(0.0, 0.0, r_fuel, BoundaryType::Transmissive),
+        SurfaceKind::x_plane(-half, BoundaryType::Reflective),
+        SurfaceKind::x_plane(half, BoundaryType::Reflective),
+        SurfaceKind::y_plane(-half, BoundaryType::Reflective),
+        SurfaceKind::y_plane(half, BoundaryType::Reflective),
     ];
     let fuel = Cell::material(
         1,
-        vec![RegionToken::HalfSpace {
-            surface_idx: 0,
-            sense: HalfSpaceSense::Inside,
-        }],
+        inside(0).tokens(),
         0,
         293.6,
     );
     let moder = Cell::material(
         2,
-        vec![
-            RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::HalfSpace {
-                surface_idx: 1,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 2,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 3,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 4,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-        ],
+        (outside(0) & outside(1) & inside(2) & outside(3) & inside(4)).tokens(),
         1,
         293.6,
     );
-    Geometry {
-        surfaces,
-        cells: vec![fuel, moder],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0, 1],
-        }],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, vec![fuel, moder], vec![Universe::new(0, vec![0, 1])], vec![], 0)
 }
 
 #[test]
@@ -218,51 +164,19 @@ fn depletion_collapses_against_a_transport_solved_spectrum_each_step() {
             return None;
         }
         let materials = vec![
-            Material {
-                id: 1,
-                name: "fuel".into(),
-                temperature_kelvin: 293.6,
-                components: vec![
-                    NuclideComponent {
-                        nuclide_idx: 0,
-                        atom_density: u235,
-                    },
-                    NuclideComponent {
-                        nuclide_idx: 1,
-                        atom_density: u238,
-                    },
-                ],
-            },
-            Material {
-                id: 2,
-                name: "moderator".into(),
-                temperature_kelvin: 293.6,
-                components: vec![NuclideComponent {
-                    nuclide_idx: 2,
-                    atom_density: 6.6e-2,
-                }],
-            },
+            Material::new(1, "fuel", vec![
+                    NuclideComponent::new(0, u235),
+                    NuclideComponent::new(1, u238),
+                ], 293.6),
+            Material::new(2, "moderator", vec![NuclideComponent::new(2, 6.6e-2)], 293.6),
         ];
-        let mut tally = Tally {
-            id: 1,
-            name: "flux spectrum".into(),
-            filters: vec![FilterKind::Energy(EnergyFilter {
-                bins: edges_for_cb.clone(),
-            })],
-            scores: vec![ScoreType::Flux],
-            bins: vec![TallyBin::default(); N_GROUPS], derivative: None,
-        };
-        let ks = KeffSettings {
-            n_particles: 300,
-            n_inactive: 8,
-            n_active: 20,
-            ..KeffSettings::default()
-        };
+        let mut tally = Tally::new(1, "flux spectrum", vec![FilterKind::energy(edges_for_cb.clone())], vec![ScoreType::Flux]);
+        let ks = KeffSettings::new(300, 8, 20);
         let src = SourceBox {
             lower: Position::new(-r_fuel, -r_fuel, -1.0),
             upper: Position::new(r_fuel, r_fuel, 1.0),
         };
-        let _ = run_keff_csg(&geom, &materials, &nuclides, src, &ks, Some(&mut tally));
+        let _ = match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &ks).run_tallied(&nuclides, Some(&mut tally)) { Ok(r) => r, Err(e) => panic!("{e}") };
         let phi: Vec<f64> = tally
             .bins
             .iter()

@@ -36,7 +36,7 @@
 //!   (`PowerIteration`, which `run_keff` is), stepped one generation at a
 //!   time.~~ **Since 2026-10-16 (gh:#907, #908)** every benchmark rung's Run
 //!   k_eff, Godiva's included, runs on a pool of workers through
-//!   `transport_csg::distributed` (`run_keff_csg_par` bit for bit); Watch's
+//!   `transport_csg::distributed` (`outrammc::Model::run` bit for bit); Watch's
 //!   whole generations still step the single-thread iteration.
 //! - **Data**: ENDF/B-VIII.0 tapes from `reference-data/endf/`, covariances
 //!   stripped, processed by the workspace's NJOY port (RECONR + BROADR). The

@@ -35,19 +35,20 @@
 //! cargo run --release -p outram-mc-libs --example variance_reduction_ablation -- 16
 //! ```
 
+use outram_mc_libs::geometry::cell::{inside};
 use petir::mathf::RealMath;
 use std::time::Instant;
 
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::Cell;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::vv::godiva;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings};
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::physics::variance_reduction::VarianceReduction;
 
 // Radius, temperature and the U-235/U-238 rows are `vv::godiva`'s (this
@@ -75,57 +76,22 @@ fn heu() -> Option<Vec<Nuclide>> {
 }
 
 fn model() -> (Geometry, Vec<Material>) {
-    let geom = Geometry {
-        surfaces: vec![SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r: R_FUEL,
-            bc: BoundaryType::Vacuum,
-        })],
-        cells: vec![Cell::material(
+    let geom = Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, R_FUEL, BoundaryType::Vacuum)], vec![Cell::material(
             1,
-            vec![RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Inside,
-            }],
+            inside(0).tokens(),
             0,
             TEMP,
-        )],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0],
-        }],
-        lattices: vec![],
-        root_universe: 0,
-    };
-    let mats = vec![Material {
-        id: 1,
-        name: "HEU".into(),
-        components: TWO_NUCLIDES
+        )], vec![Universe::new(0, vec![0])], vec![], 0);
+    let mats = vec![Material::new(1, "HEU", TWO_NUCLIDES
             .iter()
             .enumerate()
-            .map(|(i, &(_, _, n))| NuclideComponent {
-                nuclide_idx: i,
-                atom_density: n,
-            })
-            .collect(),
-        temperature_kelvin: TEMP,
-    }];
+            .map(|(i, &(_, _, n))| NuclideComponent::new(i, n))
+            .collect(), TEMP)];
     (geom, mats)
 }
 
 fn settings(seed: u64, n_particles: usize, vr: VarianceReduction) -> KeffSettings {
-    KeffSettings {
-        n_particles,
-        n_inactive: 15,
-        n_active: 40,
-        temperature_k: TEMP,
-        seed,
-        compute: ComputeType::CpuSingleThread,
-        variance_reduction: vr,
-        ..KeffSettings::default()
-    }
+    KeffSettings { temperature_k: TEMP, compute: ComputeType::CpuSingleThread, variance_reduction: vr, ..KeffSettings::new(n_particles, 15, 40).seed(seed) }
 }
 
 fn stats(v: &[f64]) -> (f64, f64, f64) {
@@ -179,17 +145,11 @@ fn main() {
         let seed = 20_260_922 + s * 7919;
 
         let t0 = Instant::now();
-        let a = run_keff_csg(
-            &geom, &mats, &nucs, src,
-            &settings(seed, n_particles, VarianceReduction::default()), None,
-        );
+        let a = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings(seed, n_particles, VarianceReduction::default())).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
         t_analog += t0.elapsed().as_secs_f64();
 
         let t0 = Instant::now();
-        let b = run_keff_csg(
-            &geom, &mats, &nucs, src,
-            &settings(seed, n_particles, survival.clone()), None,
-        );
+        let b = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings(seed, n_particles, survival.clone())).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
         t_survival += t0.elapsed().as_secs_f64();
 
         k_analog.push(a.k_mean);

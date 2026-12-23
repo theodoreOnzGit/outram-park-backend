@@ -24,7 +24,7 @@ use crate::time::Instant;
 
 use outram_mc_libs::physics::keff::{ComputeType, KeffResult, KeffSettings, ThreadCount};
 use outram_mc_libs::physics::transport_csg::{
-    run_keff_csg_hybrid_with_progress, GenerationProgress,
+    GenerationProgress,
 };
 #[cfg(feature = "std")]
 use outram_mc_libs::run_diagnostics::RunDiagnostics;
@@ -139,15 +139,7 @@ pub fn run_case(
         }
     };
     let majorant = bed_majorant(&mats, &nucs);
-    let settings = KeffSettings {
-        n_particles: case.particles,
-        n_inactive: case.inactive,
-        n_active: case.active,
-        temperature_k: t_k,
-        seed: case.seed,
-        compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(threads)),
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings { temperature_k: t_k, compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(threads)), ..KeffSettings::new(case.particles, case.inactive, case.active).seed(case.seed) };
     data_notes.push(format!(
         "delta-tracked bed tallied with the {:?} estimator (gh:#598)",
         settings.delta_tally_estimator
@@ -235,16 +227,7 @@ fn transport(
 ) -> (KeffResult, f64) {
     let t = Instant::now();
     let step = (generations / 10).max(1);
-    let res = run_keff_csg_hybrid_with_progress(
-        geometry,
-        mats,
-        nucs,
-        core::slice::from_ref(majorant),
-        Some(entropy),
-        source,
-        settings,
-        Some(tally),
-        |g: GenerationProgress| {
+    let res = match outram_mc_libs::outrammc::Model::from_parts(geometry, mats, source, settings).majorants(core::slice::from_ref(majorant)).entropy_mesh(Some(entropy)).run_with_progress(nucs, Some(tally), |g: GenerationProgress| {
             if (g.index + 1) % step == 0 {
                 say(&format!(
                     "{label} pass: generation {}/{generations}, k {:.5}, {:.0} s",
@@ -253,8 +236,7 @@ fn transport(
                     t.elapsed().as_secs_f64()
                 ));
             }
-        },
-    );
+        }) { Ok(r) => r, Err(e) => e.partial };
     (res, t.elapsed().as_secs_f64())
 }
 

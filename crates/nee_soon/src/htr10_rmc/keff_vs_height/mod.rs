@@ -58,7 +58,7 @@ use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
 use outram_mc_libs::physics::keff::{ComputeType, KeffResult, KeffSettings, ThreadCount};
-use outram_mc_libs::physics::transport_csg::{run_keff_csg_hybrid, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::tally::mesh::RegularMesh;
 use uom::si::f64::{Length, Time};
 use uom::si::length::centimeter;
@@ -146,15 +146,7 @@ impl SweepStatistics {
     /// (5 threads then, 8 now).
     #[must_use]
     pub fn keff_settings(&self, threads: usize) -> KeffSettings {
-        KeffSettings {
-            n_particles: self.particles,
-            n_inactive: self.inactive,
-            n_active: self.active,
-            temperature_k: TEMPERATURE_K,
-            seed: self.seed,
-            compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(threads)),
-            ..KeffSettings::default()
-        }
+        KeffSettings { temperature_k: TEMPERATURE_K, compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(threads)), ..KeffSettings::new(self.particles, self.inactive, self.active).seed(self.seed) }
     }
 }
 
@@ -293,16 +285,7 @@ pub fn run_core(
     let settings = stats.keff_settings(threads);
     let mesh = fissile_entropy_mesh(core);
     let t = Instant::now();
-    let res = run_keff_csg_hybrid(
-        &core.geometry,
-        mats,
-        nucs,
-        core::slice::from_ref(majorant),
-        Some(&mesh),
-        fissile_source_box(core),
-        &settings,
-        None,
-    );
+    let res = match outram_mc_libs::outrammc::Model::from_parts(&core.geometry, mats, fissile_source_box(core), &settings).majorants(core::slice::from_ref(majorant)).entropy_mesh(Some(&mesh)).run(nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     let secs = t.elapsed().as_secs_f64();
     let built_cm = 2.0 * core.bed_half_height;
     let balls = core.bed.as_ref().and_then(|b| b.core_balls());

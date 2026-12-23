@@ -36,6 +36,7 @@
 //! model compared against RMC. It is still AI-drafted and awaiting human
 //! review, so its results are tentative (see the parent module docs).
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
@@ -44,7 +45,7 @@ use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken
 use outram_mc_libs::geometry::geometry::{Geometry, GeometryPath};
 use outram_mc_libs::geometry::lattice::{HexLattice, HexOrientation, Lattice};
 use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind, ZCylinder, ZPlane};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 
 use super::bed::{
@@ -52,7 +53,7 @@ use super::bed::{
     SekerCell, TwoBallBed,
 };
 use super::core_design::Htr10CoreDesign;
-use super::core_shell::{ins, shell, CoreFrame, CoreShell};
+use super::core_shell::{shell, CoreFrame, CoreShell};
 use super::reflector_geometry::Rgn;
 
 /// Material slots the assembled geometry expects, in order.
@@ -812,50 +813,16 @@ pub fn assemble(n_rings: usize, n_axial: usize, majorant_index: usize) -> Assemb
 
     let surfaces = vec![
         // 0,1: pebble and its fuel zone, in TILE-LOCAL coordinates
-        SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r: r_pebble,
-            bc: BoundaryType::Transmissive,
-        }),
-        SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r: r_fuel_zone,
-            bc: BoundaryType::Transmissive,
-        }),
+        SurfaceKind::sphere(0.0, 0.0, 0.0, r_pebble, BoundaryType::Transmissive),
+        SurfaceKind::sphere(0.0, 0.0, 0.0, r_fuel_zone, BoundaryType::Transmissive),
         // 2..4: the bed envelope
-        SurfaceKind::ZCylinder(ZCylinder {
-            x0: 0.0,
-            y0: 0.0,
-            r: bed_radius,
-            bc: bed_bc,
-        }),
-        SurfaceKind::ZPlane(ZPlane {
-            z0: -bed_half_height,
-            bc: bed_bc,
-        }),
-        SurfaceKind::ZPlane(ZPlane {
-            z0: bed_half_height,
-            bc: bed_bc,
-        }),
+        SurfaceKind::z_cylinder(0.0, 0.0, bed_radius, bed_bc),
+        SurfaceKind::z_plane(-bed_half_height, bed_bc),
+        SurfaceKind::z_plane(bed_half_height, bed_bc),
         // 5..7: the reflector outer boundary -- VACUUM, this is a bare core
-        SurfaceKind::ZCylinder(ZCylinder {
-            x0: 0.0,
-            y0: 0.0,
-            r: refl_radius,
-            bc: outer_bc,
-        }),
-        SurfaceKind::ZPlane(ZPlane {
-            z0: refl_bottom,
-            bc: outer_bc,
-        }),
-        SurfaceKind::ZPlane(ZPlane {
-            z0: refl_top,
-            bc: outer_bc,
-        }),
+        SurfaceKind::z_cylinder(0.0, 0.0, refl_radius, outer_bc),
+        SurfaceKind::z_plane(refl_bottom, outer_bc),
+        SurfaceKind::z_plane(refl_top, outer_bc),
     ];
     let ins = |i: usize| RegionToken::HalfSpace {
         surface_idx: i,
@@ -868,25 +835,19 @@ pub fn assemble(n_rings: usize, n_axial: usize, majorant_index: usize) -> Assemb
 
     // Universe 1 -- fuelled pebble. Universe 2 -- dummy pebble. Both sit in
     // tile-local coordinates, so the spheres are shared.
-    let fuel_zone = Cell::material(10, vec![ins(1)], mat::FUEL, None);
+    let fuel_zone = Cell::material(10, inside(1).tokens(), mat::FUEL, None);
     let fuel_shell = Cell::material(
         11,
-        vec![out(1), ins(0), RegionToken::Intersection],
+        (outside(1) & inside(0)).tokens(),
         mat::GRAPHITE,
         None,
     );
-    let fuel_helium = Cell::material(12, vec![out(0)], mat::HELIUM, None);
-    let dummy_ball = Cell::material(13, vec![ins(0)], mat::GRAPHITE, None);
-    let dummy_helium = Cell::material(14, vec![out(0)], mat::HELIUM, None);
+    let fuel_helium = Cell::material(12, outside(0).tokens(), mat::HELIUM, None);
+    let dummy_ball = Cell::material(13, inside(0).tokens(), mat::GRAPHITE, None);
+    let dummy_helium = Cell::material(14, outside(0).tokens(), mat::HELIUM, None);
 
     // The bed: a cylinder, DELTA-tracked, filled by the hex lattice.
-    let bed_region = vec![
-        ins(2),
-        out(3),
-        RegionToken::Intersection,
-        ins(4),
-        RegionToken::Intersection,
-    ];
+    let bed_region = (inside(2) & outside(3) & inside(4)).tokens();
     let bed_cell = Cell::fill(1, bed_region.clone(), CellFill::Lattice(0), Position::ZERO);
     let bed = if majorant_index == usize::MAX {
         bed_cell
@@ -895,13 +856,7 @@ pub fn assemble(n_rings: usize, n_axial: usize, majorant_index: usize) -> Assemb
     };
 
     // The reflector: everything else inside the vacuum boundary, SURFACE-tracked.
-    let mut refl_region = vec![
-        ins(5),
-        out(6),
-        RegionToken::Intersection,
-        ins(7),
-        RegionToken::Intersection,
-    ];
+    let mut refl_region = (inside(5) & outside(6) & inside(7)).tokens();
     refl_region.extend(bed_region);
     refl_region.push(RegionToken::Complement);
     refl_region.push(RegionToken::Intersection);
@@ -950,9 +905,7 @@ pub fn assemble(n_rings: usize, n_axial: usize, majorant_index: usize) -> Assemb
         },
     );
 
-    let geometry = Geometry {
-        surfaces,
-        cells: vec![
+    let geometry = Geometry::new(surfaces, vec![
             bed,
             reflector,
             fuel_zone,
@@ -960,24 +913,11 @@ pub fn assemble(n_rings: usize, n_axial: usize, majorant_index: usize) -> Assemb
             fuel_helium,
             dummy_ball,
             dummy_helium,
-        ],
-        universes: vec![
-            Universe {
-                id: 0,
-                cell_indices: vec![0, 1],
-            },
-            Universe {
-                id: 1,
-                cell_indices: vec![2, 3, 4],
-            },
-            Universe {
-                id: 2,
-                cell_indices: vec![5, 6],
-            },
-        ],
-        lattices: vec![Lattice::Hex(lattice)],
-        root_universe: 0,
-    };
+        ], vec![
+            Universe::new(0, vec![0, 1]),
+            Universe::new(1, vec![2, 3, 4]),
+            Universe::new(2, vec![5, 6]),
+        ], vec![Lattice::Hex(lattice)], 0);
     let (cells, universes) = (geometry.cells.len(), geometry.universes.len());
     AssembledCore {
         geometry,
@@ -1344,13 +1284,7 @@ pub fn assemble_explicit_triso_with(
     let mut universes = core::mem::take(&mut sh.universes);
     let site_sphere = |site: usize, r: f64| {
         let [x0, y0, z0] = site_centres[site];
-        SurfaceKind::Sphere(Sphere {
-            x0,
-            y0,
-            z0,
-            r,
-            bc: BoundaryType::Transmissive,
-        })
+        SurfaceKind::sphere(x0, y0, z0, r, BoundaryType::Transmissive)
     };
     // 22..29: (fuel zone, pebble) sphere pairs of the ball sites ATop, BEast,
     // BNorthWest, BSouthWest, in tile-local coordinates. ABottom's pair is 5/6.
@@ -1493,7 +1427,7 @@ pub(crate) fn build_tile_universes(
                 idx.push(cells.len());
                 cells.push(Cell::fill(
                     TILE_FUEL_ZONE_CELL_ID + id,
-                    vec![ins(fz)],
+                    inside(fz).tokens(),
                     CellFill::Lattice(triso_lattice),
                     Position::new(x, y, z),
                 ));
@@ -1503,7 +1437,7 @@ pub(crate) fn build_tile_universes(
                 idx.push(cells.len());
                 cells.push(Cell::material(
                     TILE_DUMMY_BALL_CELL_ID + id,
-                    vec![ins(pb)],
+                    inside(pb).tokens(),
                     moderator_slot,
                     None,
                 ));
@@ -1529,10 +1463,7 @@ pub(crate) fn build_tile_universes(
             }
         }
         key_universe.insert((m, p), u);
-        universes.push(Universe {
-            id: u as i32,
-            cell_indices: idx,
-        });
+        universes.push(Universe::new(u as i32, idx));
     }
     key_universe
 }

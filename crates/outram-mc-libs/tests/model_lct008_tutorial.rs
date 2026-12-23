@@ -27,7 +27,7 @@
 //!    lookups, not of the tables, is the structural claim; the lattices'
 //!    grids (size, pitch, lower-left) are compared as numbers.
 //! 3. **Transport.** The CSG power iteration on the hand-built geometry
-//!    (`run_keff_csg`) and the beginner run on the assembled model
+//!    (`outrammc::Model::run`) and the beginner run on the assembled model
 //!    (`keff_with`, `MCSettings::Custom`) at the same seed, source box and
 //!    data: `k` in every generation to the last bit, on both backends.
 //! 4. **Counting from the geometry** (gh:#316): the census counts the cards'
@@ -51,7 +51,7 @@ use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::model::prelude::*;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings as LowKeffSettings, ThreadCount};
-use outram_mc_libs::physics::transport_csg::{run_keff_csg, SourceBox};
+use outram_mc_libs::physics::transport_csg::{SourceBox};
 use std::collections::BTreeMap;
 
 /// The nuclides the embedded LOW-tier library has, among the cards'.
@@ -258,26 +258,12 @@ fn tutorial_lct008_transports_like_the_hand_built_model() {
         seed,
         ..LowKeffSettings::default()
     };
-    let reference_seq = run_keff_csg(
-        &hand_geometry,
-        &hand_materials,
-        &hand_nuclides,
-        source,
-        &low,
-        None,
-    );
+    let reference_seq = match outram_mc_libs::outrammc::Model::from_parts(&hand_geometry, &hand_materials, source, &low).run(&hand_nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
     let low_par = LowKeffSettings {
         compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(3)),
         ..low.clone()
     };
-    let reference = run_keff_csg(
-        &hand_geometry,
-        &hand_materials,
-        &hand_nuclides,
-        source,
-        &low_par,
-        None,
-    );
+    let reference = match outram_mc_libs::outrammc::Model::from_parts(&hand_geometry, &hand_materials, source, &low_par).run(&hand_nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
     let nuclides: Vec<Nuclide> = a
         .nuclides
         .iter()

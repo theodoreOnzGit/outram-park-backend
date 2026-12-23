@@ -12,7 +12,7 @@
 //!   one worker samples the initial source, each generation's histories go
 //!   out in chunks to idle workers, and the page reduces them in history
 //!   order with `transport_csg::distributed`'s coordinator. The answer is
-//!   `run_keff_csg_par`'s, bit for bit, for any number of workers (the
+//!   `outrammc::Model::run`'s, bit for bit, for any number of workers (the
 //!   example's pool tests pin it).
 //!
 //! **A run can fail without the pool failing** (gh:#817, maintainer
