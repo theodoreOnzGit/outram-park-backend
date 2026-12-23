@@ -103,7 +103,7 @@ jobs:
           suite() { cargo test --release -q -p outram-mc-libs --features icsbep-suite --test icsbep -- "$@"; }
           echo "hardware: $(nproc) logical cores, $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2), $(free -g | awk '/Mem/ {print $2}') GB"
           # Every SHARDS-th test, so each shard gets a share of every family.
-          mapfile -t tests < <(suite --list | sed -n 's/: test$//p' | awk "NR % $SHARDS == ${{ matrix.shard }}")
+          mapfile -t tests < <(suite --list | sed -n 's/: test$//p' | grep -v '^parity::' | awk "NR % $SHARDS == ${{ matrix.shard }}")
           suite --ignored --exact --nocapture --test-threads=1 "${tests[@]}" 2>&1 | tee icsbep.log
 
       - name: Collect the result lines

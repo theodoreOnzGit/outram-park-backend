@@ -453,6 +453,12 @@ pub struct Nuclide {
     /// OpenMC's `UncorrelatedAngleEnergy::sample` calls `angle_.sample()` when
     /// present, consuming an extra energy-bin `prn()` even when isotropic.
     prompt_fission_angle: Option<ElasticAngular>,
+    /// MT=18's prompt law when it is **correlated** in angle and energy (ACE
+    /// LAW=44/61): Th-232, Pa-231 and Pa-233 in ENDF/B-VIII.0. The outgoing
+    /// energy and cosine come from this one law, energy first, as OpenMC's
+    /// `CorrelatedAngleEnergy::sample` does (gh:#2197). ~~The spectrum was
+    /// kept and the cosine drawn isotropically first.~~
+    prompt_fission_correlated: Option<ContinuumBranch>,
     /// Delayed-neutron data from ENDF **MF=1/455** and **MF=5/455** — the
     /// precursor decay constants λ_k, the delayed yield ν̄_d(E) and each
     /// group's share p_k(E). GitHub #262.
@@ -728,6 +734,7 @@ impl Nuclide {
             delayed: None,
             prompt_only: false,
             prompt_fission_angle: None,
+            prompt_fission_correlated: None,
             speed: SpeedTier::default(),
             multipole: None,
         })
@@ -1166,7 +1173,7 @@ impl Nuclide {
     /// Every site that needs ν̄ goes through here, so the ablation cannot reach
     /// one cross-section branch and miss another.
     pub fn nu_bar(&self, e: f64) -> f64 {
-        let total = self.nu.at(self.nu_frozen_at.unwrap_or(e));
+        let total = self.nu.at_openmc(self.nu_frozen_at.unwrap_or(e));
         if self.prompt_only {
             // Prompt-only ablation (GitHub #262): the delayed yield is removed
             // from production. This is what makes the second eigenvalue solve
@@ -2158,6 +2165,7 @@ impl Nuclide {
         let n_rx = n_neutron_reactions(table);
         let mut inelastic_angular: Vec<(u32, ElasticAngular)> = Vec::new();
         let mut chi = FissionSpectrum::default();
+        let mut prompt_fission_correlated = None;
         let mut mt91 = None;
         let mut mt16 = None;
         let mut mt17 = None;
@@ -2256,6 +2264,10 @@ impl Nuclide {
                         }
                     }
                     let (chi_tab, angular) = to_chi_and_angular(rows, law, incident_interp);
+                    if rx.mt == 18 && matches!(law, 44 | 61) {
+                        prompt_fission_correlated =
+                            Some(correlated_fission(&chi_tab, &angular));
+                    }
                     if is_fission {
                         // ~~The first fission law encountered defines chi. With
                         // partial fission the partials share a spectrum in every
@@ -2310,7 +2322,7 @@ impl Nuclide {
                                 yield_pairs: Vec::new(),
                                 yield_interp: Vec::new(),
                                 applicability: None,
-                                angular: ContinuumAngular::EvaluatedIsotropic,
+                                angular: ContinuumAngular::NBodyPhaseSpace { n_bodies: npsx, mass_ratio: apsx, awr: ace.awr, q_value: rx.q_value },
                             }],
                             cm_frame: rx.ty < 0,
                         });
@@ -2564,6 +2576,7 @@ impl Nuclide {
             elastic_0k: elastic_0k_from_ace(&ace),
             prompt_only: false,
             prompt_fission_angle,
+            prompt_fission_correlated,
             // **Delayed neutrons ARE decoded now (GitHub #307 item 1).** The
             // DNU/BDD blocks were not read, so this was `None` and the ACE route
             // could not do kinetics at all while the ENDF route could -- the
@@ -3107,6 +3120,7 @@ impl Nuclide {
             delayed: DelayedData::from_tape(tape, mat)?,
             prompt_only: false,
             prompt_fission_angle: None,
+            prompt_fission_correlated: None,
             speed: SpeedTier::default(),
             multipole: None,
         };
@@ -4365,7 +4379,7 @@ impl Nuclide {
                 // ablation of production, does not move the birth spectrum).
                 // With no hook in force this is exactly OpenMC's
                 // nu_d(E)/nu_t(E).
-                let nu_t = self.nu.at(e_chi);
+                let nu_t = self.nu.at_openmc(e_chi);
                 let nu_d = d.nu_delayed_at(e_chi);
                 if nu_t > 0.0 && prn(seed) < nu_d / nu_t {
                     let n = d.spectra.len();
@@ -4466,7 +4480,7 @@ impl Nuclide {
             .delayed
             .as_ref()
             .filter(|d| !d.spectra.is_empty() && !self.delayed_spectra_ablated && !self.prompt_only);
-        let nu_t = self.nu.at(e_chi);
+        let nu_t = self.nu.at_openmc(e_chi);
         let nu_d = delayed.map_or(0.0, |d| d.nu_delayed_at(e_chi));
         let beta = if nu_t > 0.0 { nu_d / nu_t } else { 0.0 };
         let mut group: Option<usize> = None;
@@ -4496,7 +4510,22 @@ impl Nuclide {
             },
         };
         let e_top = self.pointwise_energy_max_ev().unwrap_or(f64::INFINITY).min(e_cap);
+        // A correlated prompt law gives the energy and its cosine together.
+        let correlated = self.prompt_fission_correlated.as_ref().filter(|_| group.is_none());
         for _ in 0..MAX_SAMPLE {
+            if let Some(law) = correlated {
+                let (e, mu) = crate::physics::scatter::sample_continuum_branch(
+                    law,
+                    e_chi,
+                    crate::physics::scatter::ContinuumAngularMode::Evaluated,
+                    seed,
+                );
+                if e < e_top {
+                    let dir = crate::physics::scatter::rotate_angle_openmc(u, mu, None, seed);
+                    return (group, e, dir);
+                }
+                continue;
+            }
             let mu = match self.prompt_fission_angle.as_ref().filter(|_| group.is_none()) {
                 Some(ang) => sample_mf4_mu_cm(ang, e_chi, seed)
                     .unwrap_or_else(|| -1.0 + 2.0 * prn(seed)),
@@ -5286,8 +5315,28 @@ pub fn sample_uncorrelated_emission(
     // 2026-11-11 (gh:#1386):** this drew the energy first, so the same seed gave
     // a different `(E', mu)` from OpenMC's
     // (`tests/secondary_samplers_vs_openmc_code_to_code.rs`).
+    // Several distributions: OpenMC picks one BEFORE the cosine
+    // (`ReactionProduct::sample_dist`, `src/reaction_product.cpp`), then samples
+    // that distribution's cosine and energy. Picking it inside the energy draw
+    // gave the same energy from the same seed and a different cosine (gh:#2197,
+    // Na-23 MT91 in mix-comp-fast-001). One angular law serves every part.
+    let energy = match &law.energy {
+        FissionSpectrum::Mixture(parts) if parts.len() > 1 => {
+            let c = prn(seed);
+            let mut prob = 0.0;
+            parts
+                .iter()
+                .find(|(p_k, _)| {
+                    prob += tabulated1d_eval(e_in, &p_k.interp, &p_k.pairs);
+                    c <= prob
+                })
+                .or(parts.last())
+                .map_or(&law.energy, |(_, part)| part)
+        }
+        other => other,
+    };
     let mu = sample_mf4_mu_cm(&law.angular, e_in, seed).unwrap_or_else(|| 2.0 * prn(seed) - 1.0);
-    let e_out = sample_chi(&law.energy, e_in, seed);
+    let e_out = sample_chi(energy, e_in, seed);
     (e_out, mu)
 }
 
@@ -5322,6 +5371,17 @@ fn sample_chi(chi: &FissionSpectrum, e_in: f64, seed: &mut u64) -> f64 {
             }
             sample_chi(&parts.last().unwrap().1, e_in, seed)
         }
+    }
+}
+
+/// The prompt-fission branch of a correlated (LAW=44/61) MT=18 law.
+pub(crate) fn correlated_fission(spectrum: &ChiTabular, angular: &ContinuumAngular) -> ContinuumBranch {
+    ContinuumBranch {
+        spectrum: spectrum.clone(),
+        yield_pairs: Vec::new(),
+        yield_interp: Vec::new(),
+        applicability: None,
+        angular: angular.clone(),
     }
 }
 
@@ -6246,7 +6306,7 @@ fn ace_other_law(
         }
         AceEnergyLaw::PhaseSpace { npsx, apsx } => {
             match ace_phase_space_chi(*npsx, *apsx, ctx.awr, ctx.q, ctx.e_lo, ctx.e_hi) {
-                Some(chi) => single(chi, ContinuumAngular::EvaluatedIsotropic),
+                Some(chi) => single(chi, ContinuumAngular::NBodyPhaseSpace { n_bodies: *npsx, mass_ratio: *apsx, awr: ctx.awr, q_value: ctx.q }),
                 None => OtherLaw::StandIn,
             }
         }
@@ -6378,7 +6438,7 @@ fn ace_lnw_mixture(
                          would renormalise the others",
                     ));
                 };
-                (chi, ContinuumAngular::EvaluatedIsotropic)
+                (chi, ContinuumAngular::NBodyPhaseSpace { n_bodies: *npsx, mass_ratio: *apsx, awr: ctx.awr, q_value: ctx.q })
             }
             AceEnergyLaw::Analytic { .. } => {
                 return Err(NjoyError::NotPorted(
@@ -7406,5 +7466,78 @@ impl Nuclide {
         }
         // Round-off at the top of the cumulative: the last group owns it.
         Some(n - 1)
+    }
+}
+
+#[cfg(test)]
+mod uncorrelated_mixture_tests {
+    use super::*;
+    use njoy_outram_park_fork::acer::angular::ElasticAngular;
+    use njoy_outram_park_fork::endf::{Cont, Tab1};
+
+    /// gh:#2197: with several energy distributions, the distribution is picked
+    /// first, then the cosine, then the energy, as OpenMC's
+    /// `ReactionProduct::sample` does.
+    #[test]
+    fn the_distribution_is_picked_before_the_cosine() {
+        let head = Cont { c1: 0.0, c2: 0.0, l1: 0, l2: 0, n1: 1, n2: 2 };
+        let half = Tab1 { head, interp: vec![(2, 2)], pairs: vec![(0.0, 0.5), (2.0e7, 0.5)] };
+        let line = |e: f64| FissionSpectrum::Tabulated { e_out: vec![e, 2.0 * e], pdf: vec![1.0 / e, 1.0 / e] };
+        let law = UncorrelatedEmission {
+            energy: FissionSpectrum::Mixture(vec![(half.clone(), line(1.0e5)), (half, line(1.0e6))]),
+            angular: ElasticAngular { energies: Vec::new(), lct: 1 },
+            lct: 1,
+            yield_n: 1,
+        };
+        for start in 1..20u64 {
+            let (mut seed, mut expect) = (start, start);
+            let (e_out, mu) = sample_uncorrelated_emission(&law, 8.0e6, &mut seed);
+            let low = prn(&mut expect) <= 0.5;
+            assert_eq!(mu.to_bits(), (2.0 * prn(&mut expect) - 1.0).to_bits());
+            let scale = if low { 1.0e5 } else { 1.0e6 };
+            assert!(e_out >= scale && e_out <= 2.0 * scale);
+        }
+    }
+}
+
+#[cfg(test)]
+mod correlated_fission_tests {
+    use super::*;
+
+    /// gh:#2197: a correlated prompt-fission law gives the energy and the
+    /// cosine from one draw sequence, energy first, as OpenMC's
+    /// `CorrelatedAngleEnergy::sample` does.
+    #[test]
+    fn a_correlated_prompt_law_is_sampled_energy_first() {
+        let mut nuc = match Nuclide::from_core("U235") {
+            Ok(n) => n,
+            Err(e) => panic!("U235 is core data: {e:?}"),
+        };
+        let table = ChiEout {
+            e_out: vec![1.0e6, 3.0e6],
+            pdf: vec![5.0e-7, 5.0e-7],
+            cdf: vec![0.0, 1.0],
+            linlin: false,
+            n_discrete: 0,
+        };
+        let spectrum = ChiTabular { incident: vec![0.0, 2.0e7], tables: vec![table.clone(), table], incident_interp: Vec::new() };
+        let law = correlated_fission(&spectrum, &ContinuumAngular::EvaluatedIsotropic);
+        nuc.prompt_fission_correlated = Some(law.clone());
+        nuc.delayed_spectra_ablated = true;
+        let u = crate::geometry::position::Direction::new(0.0, 0.6, 0.8);
+        for start in 1..20u64 {
+            let (mut seed, mut expect) = (start, start);
+            let (_, e, dir) = nuc.sample_fission_neutron_openmc_partial(2.0e6, 2.0e7, u, None, &mut seed);
+            let _delayed_test = prn(&mut expect);
+            let (want_e, mu) = crate::physics::scatter::sample_continuum_branch(
+                &law,
+                2.0e6,
+                crate::physics::scatter::ContinuumAngularMode::Evaluated,
+                &mut expect,
+            );
+            let want_dir = crate::physics::scatter::rotate_angle_openmc(u, mu, None, &mut expect);
+            assert_eq!(e.to_bits(), want_e.to_bits());
+            assert_eq!((dir.u.to_bits(), seed), (want_dir.u.to_bits(), expect));
+        }
     }
 }

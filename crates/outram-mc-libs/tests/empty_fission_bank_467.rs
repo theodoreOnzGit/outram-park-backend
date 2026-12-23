@@ -21,7 +21,7 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
-use outram_mc_libs::geometry::cell::{inside};
+use outram_mc_libs::geometry::cell::{inside, outside, CellFill};
 use outram_mc_libs::geometry::cell::Cell;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
@@ -179,21 +179,50 @@ fn seq_control_is_bit_identical() {
 /// banked nothing under the deleted Outram seeding; under OpenMC's (the only
 /// one now) it gives `k = 0.152`. Only the setup moved; the assertion did not.
 ///
-/// **CHANGED 2026-12-23:** `Model::run` now returns this error too (it used to
-/// return `k = 0`), so the setup picks the seed by that error.
+/// **CHANGED 2026-12-23:** `run` itself now returns the error (the
+/// `outrammc::Model` refactor), so the lenient `k = [0.0]` result it used to
+/// give is gone; both entry points are asserted to fail alike.
 #[test]
 fn a_bank_that_dies_in_the_last_generation_is_an_error() {
     let (geom, mats, nucs, sb) = heu_sphere(0.3);
     let one_gen = |seed: u64| KeffSettings::new(3, 0, 1).seed(seed);
     let s = match (1..=50_u64).find(|&seed| {
-        outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &one_gen(seed))
-            .sequential()
-            .run(&nucs)
-            .is_err()
+        outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &one_gen(seed)).sequential().run(&nucs).is_err()
     }) {
         Some(seed) => one_gen(seed),
         None => panic!("setup: no seed of 50 banks nothing in a 0.3 cm sphere at 3 histories"),
     };
+    let plain = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &s).sequential().run(&nucs).unwrap_err();
+    assert_eq!((plain.generations_completed, plain.generations_requested), (0, 1));
     let e = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &s).run_tallied(&nucs, None).unwrap_err();
     assert_eq!((e.generations_completed, e.generations_requested), (0, 1));
+}
+
+/// gh:#2197: `source_only_fissionable: false` places sites where OpenMC's
+/// unrestricted `box` source does, fuel or not. The box here lies wholly in the
+/// void around a fuel sphere, so the default keeps no point and the
+/// unrestricted source keeps them all.
+#[test]
+fn an_unrestricted_source_keeps_points_outside_the_fuel() {
+    use outram_mc_libs::physics::transport_csg::CsgPowerIteration;
+    let (_, mats, nucs, _) = heu_sphere(8.74);
+    let void = Geometry::new(
+        vec![
+            SurfaceKind::sphere(0.0, 0.0, 0.0, 8.74, BoundaryType::Transmissive),
+            SurfaceKind::sphere(0.0, 0.0, 0.0, 20.0, BoundaryType::Vacuum),
+        ],
+        vec![
+            Cell::material(1, inside(0).tokens(), 0, 293.6),
+            Cell { fill: CellFill::Void, ..Cell::material(2, (outside(0) & inside(1)).tokens(), 0, 293.6) },
+        ],
+        vec![Universe::new(0, vec![0, 1])],
+        vec![],
+        0,
+    );
+    let in_void = SourceBox { lower: Position::new(10.0, 0.0, 0.0), upper: Position::new(11.0, 1.0, 1.0) };
+    let sites = |only| {
+        let settings = KeffSettings { n_particles: 5, source_only_fissionable: only, ..KeffSettings::default() };
+        CsgPowerIteration::new(&void, &mats, &nucs, in_void, &settings).source_sites().len()
+    };
+    assert_eq!((sites(true), sites(false)), (0, 5));
 }

@@ -388,6 +388,7 @@ impl Nuclide {
             elastic_0k: elastic_0k_from_hdf5(read),
             prompt_only: false,
             prompt_fission_angle: laws.prompt_fission_angle,
+            prompt_fission_correlated: laws.prompt_fission_correlated,
             delayed: delayed_data(read)?,
             speed: SpeedTier::default(),
             multipole: None,

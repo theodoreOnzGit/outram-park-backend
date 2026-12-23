@@ -1,0 +1,136 @@
+# ICSBEP bit parity with OpenMC (gh:#2197): every model, 10 batches of 100
+# particles, each of our batches restarted from OpenMC's sites. Method:
+# `crates/outram-mc-libs/tests/icsbep/parity.rs`.
+#
+# Run it on demand, from any branch:
+#
+#     git push -f origin develop:ci-run/icsbep-parity/develop
+#
+# A red shard means a model is not yet identical; its PARITY line says where.
+
+name: icsbep parity
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "ci-run/icsbep-parity/**"
+
+permissions:
+  contents: read
+
+env:
+  XS_URL: https://anl.box.com/shared/static/uhbxlrx7hvxqw27psymfbhi7bx7s6u6a.xz
+  XS_SHA256: 200cc6b97aa8cacc3f70ebc169bb91cf39381875fc80fb91ec5d84292da9b970
+  XS_KEY: endfb80-hdf5-200cc6b9-xml
+
+jobs:
+  library:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/cache@v4
+        id: cache
+        with:
+          path: xs
+          key: ${{ env.XS_KEY }}
+          lookup-only: true
+      - name: Download and unpack
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          set -o pipefail
+          mkdir -p xs
+          curl -sSL --retry 4 "$XS_URL" \
+            | tee >(sha256sum | cut -d' ' -f1 > sha) \
+            | tar -xJf - -C xs --wildcards \
+                'endfb-viii.0-hdf5/cross_sections.xml' \
+                'endfb-viii.0-hdf5/neutron/*' \
+                'endfb-viii.0-hdf5/thermal/c_H_in_H2O.h5' \
+                'endfb-viii.0-hdf5/thermal/c_H_in_CH2.h5' \
+                'endfb-viii.0-hdf5/thermal/c_D_in_D2O.h5' \
+                'endfb-viii.0-hdf5/thermal/c_Graphite.h5' \
+                'endfb-viii.0-hdf5/thermal/c_Be.h5' \
+                'endfb-viii.0-hdf5/thermal/c_Be_in_BeO.h5' \
+                'endfb-viii.0-hdf5/thermal/c_O_in_BeO.h5'
+          sleep 5
+          test "$(cat sha)" = "$XS_SHA256"
+
+  parity:
+    needs: library
+    # The OpenMC binaries in upstream/openmc were built on Ubuntu 24.04.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    env:
+      SHARDS: 12
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Benchmark models and OpenMC
+        run: git submodule update --init --depth 1 upstream/mit-crpg-benchmarks upstream/openmc
+
+      - uses: actions/cache/restore@v4
+        with:
+          path: xs
+          key: ${{ env.XS_KEY }}
+          fail-on-cache-miss: true
+
+      - name: OpenMC's run-time libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libhdf5-103-1t64 libhdf5-hl-100t64 libpng16-16t64 libgomp1
+          python3 -m venv venv
+          venv/bin/pip install numpy h5py
+
+      - name: Rust toolchain
+        run: rustup toolchain install && cargo --version
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: icsbep
+          cache-on-failure: true
+
+      - name: Build PETIR's maths shim
+        run: |
+          mkdir -p "$RUNNER_TEMP/shim/src"
+          cp crates/outram-mc-libs/verification_and_validation/openmc_bank_parity/openmc_inputs/petir_libm_shim.rs "$RUNNER_TEMP/shim/src/lib.rs"
+          printf '%s\n' '[package]' 'name = "petir_libm_shim"' 'version = "0.0.0"' 'edition = "2021"' \
+            '[lib]' 'crate-type = ["cdylib"]' '[dependencies]' \
+            "petir = { path = \"$GITHUB_WORKSPACE/crates/petir\" }" '[workspace]' > "$RUNNER_TEMP/shim/Cargo.toml"
+          cp rust-toolchain.toml "$RUNNER_TEMP/shim/"
+          cargo build --release --manifest-path "$RUNNER_TEMP/shim/Cargo.toml" --target-dir "$RUNNER_TEMP/shim/target"
+
+      - name: Build
+        run: cargo test --release -p outram-mc-libs --features icsbep-suite --test icsbep --no-run
+
+      - name: OpenMC's records
+        run: |
+          echo "hardware: $(nproc) logical cores, $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2), $(free -g | awk '/Mem/ {print $2}') GB"
+          openmc="$PWD/upstream/openmc/prebuilt/linux-x86_64-ccr-container"
+          LD_PRELOAD="$RUNNER_TEMP/shim/target/release/libpetir_libm_shim.so" LD_LIBRARY_PATH="$openmc" \
+            venv/bin/python crates/outram-mc-libs/verification_and_validation/icsbep/openmc_suite/openmc_inputs/dump_parity.py \
+              --lib "$openmc/libopenmc.so" --xs xs/endfb-viii.0-hdf5/cross_sections.xml \
+              --work "$RUNNER_TEMP/work" --out "$RUNNER_TEMP/ref" --shard ${{ matrix.shard }} --shards $SHARDS
+
+      - name: Compare
+        env:
+          OUTRAM_ICSBEP_XS: ${{ github.workspace }}/xs/endfb-viii.0-hdf5
+          OUTRAM_ICSBEP_PARITY_REF: ${{ runner.temp }}/ref
+        run: |
+          set -o pipefail
+          cargo test --release -q -p outram-mc-libs --features icsbep-suite --test icsbep -- \
+            parity::bit_parity_against_openmc --exact --ignored --nocapture 2>&1 | tee parity.log
+
+      - name: Collect the result lines
+        if: always()
+        run: grep -o 'PARITY\s.*' parity.log > parity-${{ matrix.shard }}.tsv || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: parity-shard-${{ matrix.shard }}
+          path: parity-${{ matrix.shard }}.tsv
+          if-no-files-found: warn

@@ -221,6 +221,27 @@ impl NuBar {
             }
         }
     }
+
+    /// [`Self::at`] in OpenMC's operation order, which a transport kernel needs
+    /// to match it to the bit (gh:#2197): `Tabulated1D::operator()`
+    /// (`src/endf.cpp`) forms `r = (x - x0) / (x1 - x0)` and returns
+    /// `y0 + r * (y1 - y0)`. [`Self::at`] multiplies before dividing and can
+    /// differ by an ulp. Identical for polynomial and non-lin-lin tables.
+    pub fn at_openmc(&self, e: f64) -> f64 {
+        if self.poly.is_some() || !is_lin_lin(&self.interp) {
+            return self.at(e);
+        }
+        let n = self.energy.len();
+        if n < 2 || e <= self.energy[0] || e >= self.energy[n - 1] {
+            return self.at(e);
+        }
+        // The first point at or above `e`, so `x0 < e <= x1`.
+        let hi = self.energy.partition_point(|&x| x < e);
+        let (x0, x1) = (self.energy[hi - 1], self.energy[hi]);
+        let (y0, y1) = (self.nu_total[hi - 1], self.nu_total[hi]);
+        let r = (e - x0) / (x1 - x0);
+        y0 + r * (y1 - y0)
+    }
 }
 
 /// Fission-neutron energy spectrum χ(E').
@@ -765,6 +786,21 @@ pub enum ContinuumAngular {
     /// sampled via [`ContinuumAngular::KalbachMann`]. No evaluation in
     /// `reference-data/endf/` currently reaches this variant.
     Unported(crate::acer::energy::Mf6AngularLaw),
+    /// **ACE LAW=66, the N-body phase space.** The cosine is isotropic by
+    /// definition, and the outgoing energy has an analytic sampler (OpenMC
+    /// `NBodyPhaseSpace`, `src/secondary_nbody.cpp`). The parameters are kept
+    /// so a transport kernel can sample it directly instead of the tabulated
+    /// spectrum beside it, which spends different random numbers (gh:#2197).
+    NBodyPhaseSpace {
+        /// `NPSX`, the number of outgoing bodies (3 to 5).
+        n_bodies: i32,
+        /// `APSX`, the total mass ratio of the outgoing particles.
+        mass_ratio: f64,
+        /// The target's atomic weight ratio.
+        awr: f64,
+        /// The reaction `Q` \[eV\].
+        q_value: f64,
+    },
     /// The law was read and then **deliberately switched off**, by
     /// [`ContinuumEmission::with_isotropic_angle`]. The ablation arm of a paired
     /// worth measurement.
@@ -1058,6 +1094,7 @@ impl ContinuumAngular {
             ContinuumAngular::EvaluatedIsotropic
             | ContinuumAngular::Unported(_)
             | ContinuumAngular::Ablated
+            | ContinuumAngular::NBodyPhaseSpace { .. }
             | ContinuumAngular::KalbachMann(_) => None,
             ContinuumAngular::Legendre(tables) | ContinuumAngular::LabTabulated(tables) => {
                 tables.get(table)?.rows.get(row)
@@ -1092,7 +1129,8 @@ impl ContinuumAngular {
         match self {
             ContinuumAngular::EvaluatedIsotropic
             | ContinuumAngular::Unported(_)
-            | ContinuumAngular::Ablated => None,
+            | ContinuumAngular::Ablated
+            | ContinuumAngular::NBodyPhaseSpace { .. } => None,
             ContinuumAngular::Legendre(tables) | ContinuumAngular::LabTabulated(tables) => {
                 let rows = &tables.get(table)?.rows;
                 let r = if pick.upper && pick.row + 1 < rows.len() {
@@ -1123,7 +1161,8 @@ impl ContinuumAngular {
         match self {
             ContinuumAngular::EvaluatedIsotropic
             | ContinuumAngular::Unported(_)
-            | ContinuumAngular::Ablated => None,
+            | ContinuumAngular::Ablated
+            | ContinuumAngular::NBodyPhaseSpace { .. } => None,
             ContinuumAngular::Legendre(tables) | ContinuumAngular::LabTabulated(tables) => {
                 Some(tables.get(table)?.rows.get(row)?.sample_mu(xi))
             }
@@ -1143,7 +1182,8 @@ impl ContinuumAngular {
         match self {
             ContinuumAngular::EvaluatedIsotropic
             | ContinuumAngular::Unported(_)
-            | ContinuumAngular::Ablated => None,
+            | ContinuumAngular::Ablated
+            | ContinuumAngular::NBodyPhaseSpace { .. } => None,
             ContinuumAngular::Legendre(tables) | ContinuumAngular::LabTabulated(tables) => {
                 Some(tables.get(table)?.rows.get(row)?.mubar)
             }
@@ -1162,7 +1202,8 @@ impl ContinuumAngular {
         match self {
             ContinuumAngular::EvaluatedIsotropic
             | ContinuumAngular::Unported(_)
-            | ContinuumAngular::Ablated => false,
+            | ContinuumAngular::Ablated
+            | ContinuumAngular::NBodyPhaseSpace { .. } => false,
             ContinuumAngular::Legendre(tables) | ContinuumAngular::LabTabulated(tables) => tables
                 .iter()
                 .any(|t| t.rows.iter().any(|r| !r.is_isotropic())),
@@ -1177,7 +1218,8 @@ impl ContinuumAngular {
         match self {
             ContinuumAngular::EvaluatedIsotropic
             | ContinuumAngular::Unported(_)
-            | ContinuumAngular::Ablated => 0.0,
+            | ContinuumAngular::Ablated
+            | ContinuumAngular::NBodyPhaseSpace { .. } => 0.0,
             ContinuumAngular::Legendre(tables) | ContinuumAngular::LabTabulated(tables) => tables
                 .iter()
                 .flat_map(|t| t.rows.iter().map(|r| r.mubar.abs()))
@@ -2684,5 +2726,30 @@ mod mf5_lf_survey {
              NJOY DOES support LF=5 (groupr.f90:12355, 'law 5. general evaporation spectrum') \
              -- a comment in this file claiming otherwise was wrong and has been corrected."
         );
+    }
+}
+
+#[cfg(test)]
+mod at_openmc_tests {
+    use super::*;
+
+    /// `at_openmc` is OpenMC's `y0 + r * (y1 - y0)` to the bit, and `at` at the
+    /// end points and outside the grid.
+    #[test]
+    fn at_openmc_takes_openmc_order() {
+        let nu = NuBar {
+            energy: vec![1.0, 3.0, 10.0],
+            nu_total: vec![2.0, 2.3, 3.1],
+            poly: None,
+            interp: Vec::new(),
+        };
+        for e in [1.3, 2.9, 4.7, 9.99] {
+            let (x0, x1, y0, y1) = if e <= 3.0 { (1.0, 3.0, 2.0, 2.3) } else { (3.0, 10.0, 2.3, 3.1) };
+            let r: f64 = (e - x0) / (x1 - x0);
+            assert_eq!(nu.at_openmc(e).to_bits(), (y0 + r * (y1 - y0)).to_bits());
+        }
+        for e in [0.5, 1.0, 10.0, 20.0] {
+            assert_eq!(nu.at_openmc(e).to_bits(), nu.at(e).to_bits());
+        }
     }
 }

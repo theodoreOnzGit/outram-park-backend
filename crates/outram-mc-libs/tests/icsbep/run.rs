@@ -96,12 +96,14 @@ fn bound_nuclides(table: &str) -> &'static [&'static str] {
         "c_D_in_D2O" => &["H2"],
         "c_Graphite" => &["C12", "C13"],
         "c_Be" | "c_Be_in_BeO" => &["Be9"],
-        "c_O_in_BeO" => &["O16"],
+        // The table's own `nuclides` list, which OpenMC applies it to
+        // (gh:#2197: O17 was left free, short by 0.119 b at 4.7 eV).
+        "c_O_in_BeO" => &["O16", "O17", "O18"],
         other => panic!("S(a,b) table `{other}` is not mapped to a nuclide"),
     }
 }
 
-fn materials(model: &Model) -> (Vec<Material>, Vec<Nuclide>) {
+pub fn materials(model: &Model) -> (Vec<Material>, Vec<Nuclide>) {
     let mut names: Vec<&str> = Vec::new();
     let mut materials = Vec::new();
     for card in &model.materials {
@@ -207,6 +209,7 @@ pub fn check(pin: &Pin) {
         n_particles: PARTICLES,
         n_inactive: INACTIVE,
         n_active: ACTIVE,
+        source_only_fissionable: model.source_only_fissionable,
         ..KeffSettings::default()
     };
     let source = SourceBox {

@@ -1119,6 +1119,17 @@ pub fn sample_continuum_branch(
     mode: ContinuumAngularMode,
     seed: &mut u64,
 ) -> (f64, f64) {
+    // LAW=66 is sampled analytically, cosine then energy, as OpenMC does; its
+    // angle is isotropic by definition, so the ablation changes nothing.
+    if let njoy_outram_park_fork::nuclear_data::secondary::ContinuumAngular::NBodyPhaseSpace {
+        n_bodies,
+        mass_ratio,
+        awr,
+        q_value,
+    } = branch.angular
+    {
+        return crate::physics::nbody::NBodyPhaseSpace { n_bodies, mass_ratio, awr, q_value }.sample(e, seed);
+    }
     let (sampled, table, pick) = sample_continuous_tabular_indexed_with(&branch.spectrum, e, seed, false);
     // One variate, spent either on inverting the row's cosine CDF or on the flat
     // map — so the ablation does not shift the RNG stream.
@@ -1397,6 +1408,20 @@ pub fn scatter_ladder_xi(
     }
 }
 
+/// [`rotate_angle_openmc`] for a **velocity** that is turned back into a
+/// direction by dividing by its own length: the input guard only, upstream's
+/// output as it is (gh:#2197).
+///
+/// The elastic kinematics and the target-velocity sampler use this. There the
+/// outgoing energy is the squared length of the rotated vector, so
+/// renormalising it changes `E`: within about 1e-4 rad of the `w` pole
+/// upstream's rotation is off unit length by some 1e-8 and OpenMC keeps that in
+/// `E` (pu-met-fast-023, 2.7e-8). No drift can accumulate (gh:#1497), because
+/// the particle's new direction is `v / |v|`.
+fn rotate_velocity_openmc(u: Direction, mu: f64, seed: &mut u64) -> Direction {
+    rotate_angle_openmc_unguarded(renormalise_if_drifted(u), mu, None, seed)
+}
+
 /// [`rotate_angle_openmc_unguarded`] (upstream's `rotate_angle`) with its input
 /// and its output passed through [`renormalise_if_drifted`] (gh:#1497). On any
 /// direction whose `|u|^2` is within [`DIRECTION_NORM_DRIFT_TOL`] of 1 (every
@@ -1584,7 +1609,7 @@ fn sample_cxs_target_velocity_openmc(awr: f64, e: f64, u: Direction, kt: f64, se
     let vt = (beta_vt_sq * kt / awr).sqrt();
     // Determine velocity vector of target nucleus based on neutron's velocity
     // and the sampled angle between them
-    let d = rotate_angle_openmc(u, mu, None, seed);
+    let d = rotate_velocity_openmc(u, mu, seed);
     [vt * d.u, vt * d.v, vt * d.w]
 }
 
@@ -1698,7 +1723,7 @@ fn sample_target_velocity_openmc(
                     if mu.abs() < 1.0 {
                         // set and accept target velocity
                         e_t /= awr;
-                        let d = rotate_angle_openmc(u, mu, None, seed);
+                        let d = rotate_velocity_openmc(u, mu, seed);
                         let s = e_t.sqrt();
                         return [s * d.u, s * d.v, s * d.w];
                     }
@@ -1759,7 +1784,7 @@ pub fn elastic_scatter_openmc<F: FnOnce(&mut u64) -> f64>(
     // Determine direction cosines in CM
     let u_cm = Direction::new(v_n[0] / vel, v_n[1] / vel, v_n[2] / vel);
     // Rotate neutron velocity vector to new angle
-    let d = rotate_angle_openmc(u_cm, mu_cm, None, seed);
+    let d = rotate_velocity_openmc(u_cm, mu_cm, seed);
     v_n = [vel * d.u, vel * d.v, vel * d.w];
     // Transform back to LAB frame
     v_n = [v_n[0] + v_cm[0], v_n[1] + v_cm[1], v_n[2] + v_cm[2]];
@@ -2203,5 +2228,32 @@ mod tests {
             mean_out < 0.9 * e,
             "continuum too hard: mean E' = {mean_out}"
         );
+    }
+}
+
+#[cfg(test)]
+mod velocity_rotation_tests {
+    use super::*;
+
+    /// gh:#2197: near the pole a velocity rotation keeps upstream's length,
+    /// and the direction rotation renormalises it.
+    #[test]
+    fn a_velocity_rotation_keeps_upstreams_length_near_the_pole() {
+        let (a, b) = (3.0e-6_f64, 1.0e-6_f64);
+        let u = Direction::new(-a, b, (1.0 - a * a - b * b).sqrt());
+        let norm = |d: Direction| d.u * d.u + d.v * d.v + d.w * d.w;
+        let mut differs = 0;
+        for start in 1..200u64 {
+            let (mut s1, mut s2) = (start, start);
+            let raw = rotate_angle_openmc_unguarded(u, -0.4, None, &mut s1);
+            let kept = rotate_velocity_openmc(u, -0.4, &mut s2);
+            assert_eq!(norm(kept).to_bits(), norm(raw).to_bits());
+            if (norm(raw) - 1.0).abs() > DIRECTION_NORM_DRIFT_TOL {
+                differs += 1;
+                let mut s3 = start;
+                assert_ne!(norm(rotate_angle_openmc(u, -0.4, None, &mut s3)).to_bits(), norm(raw).to_bits());
+            }
+        }
+        assert!(differs > 0, "the near-pole case must occur for this to test anything");
     }
 }

@@ -1324,7 +1324,9 @@ bit identical as possible").** In the CSG drivers (`outrammc::Model::run`,
 the **track-length** estimate over ~~`n_particles`~~ the source weight
 (equal to `n_particles` without uniform fission sites and with a full source;
 under UFS
-`n_particles` biased k by about -10 sigma, gh:#2152) (was the collision
+`n_particles` biased k by about -10 sigma, gh:#2152) (**CHANGED 2026-12-23:**
+the default divides by `n_particles` again, as OpenMC does;
+`KNormalisation::SourceWeight` gives the source weight) (was the collision
 production over the source weight, which stays only for a generation with a
 delta-tracked flight), fission sites are banked with OpenMC's `keff` (the
 previous generation's `k` while inactive, the running mean once active), and

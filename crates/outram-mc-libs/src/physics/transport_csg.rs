@@ -641,6 +641,7 @@ pub(crate) fn run_keff_csg_seq_progress<G: FnMut(GenerationProgress) + Send>(
         // gh:#2150: OpenMC's generation k (track length over n_particles)
         // and its banking keff; the collision production over the source
         // weight (gh:#692) only when a flight was delta-tracked.
+        next_bank.truncate(openmc_bank_capacity(settings.n_particles));
         let source_weight = source.iter().map(|s| s.wgt).sum::<f64>();
         let k_gen = OpenMcKeff::generation_k(
             est[2],
@@ -1027,6 +1028,7 @@ pub(crate) fn run_keff_csg_par_progress<G: FnMut(GenerationProgress) + Send>(
                 }
             }
 
+            next_bank.truncate(openmc_bank_capacity(settings.n_particles));
             let source_weight = source.iter().map(|s| s.wgt).sum::<f64>();
             let k_gen = OpenMcKeff::generation_k(
                 est[2],
@@ -2635,15 +2637,11 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     e,
                 });
                 let nuc = &nuclides[nuc_idx];
-                let x = if nuc.needs_urr_draw(e) {
-                    // Unresolved-resonance self-shielding: the SAME band the
-                    // flight and the nuclide choice used (GitHub #407; OpenMC
-                    // `calculate_urr_xs`). ~~A fresh `prn(seed)` from the
-                    // transport stream~~ until 2026-09-29.
-                    nuc.xs_at_energy_urr(e, mat_temp, crate::material::material::urr_xi(nuc_idx, urr_seed))
-                } else {
-                    nuc.xs_at_energy(e, mat_temp)
-                };
+                // The SAME values the flight and the nuclide choice used
+                // (GitHub #407, gh:#2197): OpenMC reads its cache here.
+                // ~~A fresh `prn(seed)` from the transport stream~~ until
+                // 2026-09-29.
+                let x = xs_memo.nuc.micro(nuc, nuc_idx, e, mat_temp, urr_seed);
                 // ── The reaction draw ─────────────────────────────────
                 //
                 // Analog: `xi = prn * Sigma_t`, and the ladder below decides
@@ -3282,7 +3280,7 @@ fn initial_source(
     // `seed` is not drawn from: OpenMC's STREAM_SOURCE seeds each particle
     let _ = seed;
     let layout = settings.seeding.layout(settings.seed, settings.n_particles);
-    sample_box_source_openmc(geom, materials, nuclides, source_box, &layout)
+    sample_box_source_openmc(geom, materials, nuclides, source_box, &layout, settings.source_only_fissionable)
 }
 
 /// The next generation's source from the fission bank of generation `gen`
@@ -3307,8 +3305,8 @@ pub(crate) fn resample_for_generation(
 /// seeding that drew it~~) with OpenMC's streams: source particle `i` (0-based) is
 /// sampled on its own `seeds[STREAM_SOURCE]` ([`OpenMcRunLayout::source_seed`]),
 /// as `initialize_source` does (`src/eigenvalue.cpp`), `SpatialBox::sample`
-/// (x, y, z in that order), the rejection on a fissionable material
-/// (`IndependentSource::sample`, `only_fissionable`), then OpenMC's isotropic
+/// (x, y, z in that order), the rejection on a fissionable material when
+/// `only_fissionable` (`IndependentSource::sample`), then OpenMC's isotropic
 /// direction ([`isotropic_direction_openmc`], azimuth first). The energy is the
 /// fixed 2 MeV of the synthetic source (an OpenMC `discrete` energy draws
 /// nothing). Gives up on a site after `10 000` rejections, as
@@ -3319,6 +3317,7 @@ fn sample_box_source_openmc(
     nuclides: &[Nuclide],
     source_box: SourceBox,
     layout: &OpenMcRunLayout,
+    only_fissionable: bool,
 ) -> Vec<Site> {
     use crate::rng::distributions::isotropic_direction_openmc;
     let n = layout.n_particles as usize;
@@ -3331,12 +3330,17 @@ fn sample_box_source_openmc(
                 source_box.lower.y + prn(&mut seed) * (source_box.upper.y - source_box.lower.y),
                 source_box.lower.z + prn(&mut seed) * (source_box.upper.z - source_box.lower.z),
             );
-            let fissile = geom
-                .locate(r, Direction::new(0.0, 0.0, 1.0), SurfaceToken::NONE)
-                .and_then(|p| p.material)
-                .map(|m| materials[m].macro_xs(1.0e6, nuclides).nu_fission > 0.0)
-                .unwrap_or(false);
-            if !fissile {
+            // A point outside the geometry is rejected either way, as OpenMC
+            // rejects a source site it cannot find a cell for.
+            let Some(path) = geom.locate(r, Direction::new(0.0, 0.0, 1.0), SurfaceToken::NONE) else {
+                continue;
+            };
+            let fissile = || {
+                path.material
+                    .map(|m| materials[m].macro_xs(1.0e6, nuclides).nu_fission > 0.0)
+                    .unwrap_or(false)
+            };
+            if only_fissionable && !fissile() {
                 continue;
             }
             let (dx, dy, dz) = isotropic_direction_openmc(&mut seed);
@@ -4581,7 +4585,9 @@ impl CsgPowerIteration {
         }
         totals.ifp = ifp_scores;
         if self.captured_bank.is_some() {
-            self.captured_bank = Some(banked_sites(&next_bank, &history_starts));
+            let mut captured = banked_sites(&next_bank, &history_starts);
+            captured.truncate(openmc_bank_capacity(self.settings.n_particles));
+            self.captured_bank = Some(captured);
         }
         Some(self.close_generation(production, sums, next_bank, next_lineage, totals))
     }
@@ -4695,12 +4701,14 @@ impl CsgPowerIteration {
         &mut self,
         production: f64,
         (est, any_delta): ([f64; 3], bool),
-        next_bank: Vec<Site>,
-        next_lineage: Vec<crate::physics::ifp::IfpLineage>,
+        mut next_bank: Vec<Site>,
+        mut next_lineage: Vec<crate::physics::ifp::IfpLineage>,
         totals: GenerationTotals,
     ) -> (CsgGenerationReport, GenerationTotals) {
         let gen = self.generation;
         let n = self.settings.n_particles;
+        next_bank.truncate(openmc_bank_capacity(n));
+        next_lineage.truncate(openmc_bank_capacity(n));
         let active = gen >= self.settings.n_inactive;
         // gh:#2150: OpenMC's generation k and banking keff (`OpenMcKeff`).
         let source_weight = self.source.iter().map(|s| s.wgt).sum::<f64>(); // gh:#692
@@ -5228,6 +5236,26 @@ fn banked_site(s: &Site, parent_id: i64, progeny_id: i64) -> BankedSite {
         parent_id,
         progeny_id,
     }
+}
+
+/// **How many fission sites one generation can bank**: OpenMC's shared fission
+/// bank holds `3 * n_particles` (`init_fission_bank`, `src/simulation.cpp`) and
+/// drops what does not fit, so the first `3 n` in history order are kept
+/// (gh:#2197). Reached only with very few particles per generation.
+///
+/// One difference remains: OpenMC also stops *sampling* sites once the bank is
+/// full, which shifts the random stream of a history that overflows it. We
+/// sample every site and drop the excess afterwards, so that the result does
+/// not depend on the thread count.
+fn openmc_bank_capacity(n_particles: usize) -> usize {
+    n_particles.saturating_mul(3)
+}
+
+#[cfg(test)]
+#[test]
+fn the_fission_bank_holds_three_sites_per_particle() {
+    assert_eq!(openmc_bank_capacity(100), 300);
+    assert_eq!(openmc_bank_capacity(usize::MAX), usize::MAX);
 }
 
 /// The bank as [`BankedSite`]s, with each site's parent from the index of

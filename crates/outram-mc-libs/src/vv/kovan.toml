@@ -25,6 +25,7 @@ test_ids = [
     "crates/outram-mc-libs/src/vv/ugraphite.rs::pebble_inventory_matches_the_specification",
     "crates/outram-mc-libs/tests/light_water_thermal_scattering.rs::approaches_the_free_atom_limit_at_the_cutoff",
     "crates/outram-mc-libs/tests/model_lct008_tutorial.rs::tutorial_lct008_transports_like_the_hand_built_model",
+    "crates/outram-mc-libs/tests/openmc_bank_parity_2150.rs::lct008_banks_match_openmc_batch_by_batch",
     "crates/outram-mc-libs/tests/thermal_laws_vs_njoy_thermr.rs::graphite_sab_cross_sections_against_njoy_thermr",
     "crates/outram-mc-libs/tests/thermal_laws_vs_njoy_thermr.rs::graphite_sab_kernel_against_njoy_thermr",
     "crates/outram-mc-libs/tests/thermal_laws_vs_njoy_thermr.rs::graphite_sab_kernel_width_against_njoy_thermr",
@@ -1215,7 +1216,6 @@ passed = [
     "#18",
     "#19",
     "#20",
-    "#22",
     "#23",
     "#24",
     "#25",
@@ -1225,12 +1225,13 @@ passed = [
     "#29",
     "#30",
     "#31",
+    "#32",
 ]
 failed = []
 
 [targeted_run]
-commit = "d9ba17c0859f7fed50fec558e0a4cca148004608"
-cargo_lock = "sha256:0b14b234998aa32839ac86077b32154437a14899cde338502cedf1d2bc00101a"
+commit = "6783bf9c8cebf1c843308232c92eba0fde83ee94"
+cargo_lock = "sha256:2f758572f1e99d50213bb1b623bdfbc1ec1d023d0d6cd5bccbbf1042b6f19897"
 suite = "targeted"
 passed = [
     "#0",
@@ -1266,4 +1267,5 @@ targets = [
     "#16",
     "#17",
     "#21",
+    "#22",
 ]

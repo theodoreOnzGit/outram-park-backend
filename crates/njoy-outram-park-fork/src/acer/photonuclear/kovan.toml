@@ -2,7 +2,11 @@ schema_version = 1
 kind = "code_folder"
 crate = "njoy-outram-park-fork"
 dir = "crates/njoy-outram-park-fork/src/acer/photonuclear"
-test_ids = ["crates/njoy-outram-park-fork/src/acer/photonuclear/mf45.rs::multiplicity_table_and_the_leftover_mth"]
+test_ids = [
+    "crates/njoy-outram-park-fork/src/acer/photonuclear/mf45.rs::multiplicity_table_and_the_leftover_mth",
+    "crates/outram-mc-libs/tests/openmc_bank_parity_2150.rs::fhr_triso_banks_match_openmc_batch_by_batch",
+    "crates/outram-mc-libs/tests/openmc_bank_parity_2150.rs::lct008_banks_match_openmc_batch_by_batch",
+]
 
 [module."build.rs"]
 path = "crate::acer::photonuclear::build"
@@ -579,15 +583,19 @@ hash = "sha256:65b78e466993449ff443c237e1aa0559ac39bc0e9bc27f2bcf867ab13f3db233"
 doc_hash = "sha256:e9393aebec690040bfbeca13595ee010964f8d2c852db7891d3ef8df61956ccc"
 
 [test_run]
-commit = "d9ba17c0859f7fed50fec558e0a4cca148004608"
-cargo_lock = "sha256:0b14b234998aa32839ac86077b32154437a14899cde338502cedf1d2bc00101a"
+commit = "6783bf9c8cebf1c843308232c92eba0fde83ee94"
+cargo_lock = "sha256:2f758572f1e99d50213bb1b623bdfbc1ec1d023d0d6cd5bccbbf1042b6f19897"
 suite = "full"
 passed = ["#0"]
 failed = []
 
 [targeted_run]
-commit = "d9ba17c0859f7fed50fec558e0a4cca148004608"
-cargo_lock = "sha256:0b14b234998aa32839ac86077b32154437a14899cde338502cedf1d2bc00101a"
+commit = "6783bf9c8cebf1c843308232c92eba0fde83ee94"
+cargo_lock = "sha256:2f758572f1e99d50213bb1b623bdfbc1ec1d023d0d6cd5bccbbf1042b6f19897"
 suite = "targeted"
 passed = []
 failed = []
+targets = [
+    "#1",
+    "#2",
+]

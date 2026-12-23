@@ -26,6 +26,57 @@ x-y and x-z slices of each model as built. Each test prints one tab-separated
 `ICSBEP` line: model, our k and sigma, OpenMC's k and sigma, difference in pcm,
 difference in sigmas, our leakage, OpenMC's leakage, seconds.
 
+## Bit parity (gh:#2197)
+
+A second, stricter test than the statistical one below:
+`tests/icsbep/parity.rs`. Run it from any branch:
+
+```bash
+git push -f origin develop:ci-run/icsbep-parity/develop
+```
+
+### Method
+
+| | |
+|---|---|
+| Models | 393: the 380 below and the 13 cases of the four benchmarks left out of them |
+| Histories | 10 batches of 100 particles, seed 1, one thread |
+| Data | the HDF5 library below, on both sides |
+| Maths | OpenMC run with PETIR answering its maths calls (`petir_libm_shim.rs`, preloaded) |
+| Restart | each of our batches starts from OpenMC's source sites |
+| Compared, bit for bit | every track state (position, direction, energy); the fission bank (position, direction, energy, weight, delayed group, parent, order); `k`; the next source |
+| Not compared | cross sections and distances along the path; tallies; reaction chosen, except through its effects above; the source before batch 1 (reported separately, not transport) |
+| Pass | every compared number identical |
+
+### Results (2026-12-23)
+
+**393 of 393 identical**, commit `2150c8659`, GitHub Actions run 51283902408
+(31 minutes wall time, 12 jobs). Per model: [`parity.tsv`](parity.tsv).
+Hardware: GitHub `ubuntu-24.04` runner, Intel Xeon 6973P-C, 4 logical cores,
+15 GB RAM, CPU only.
+
+What this does not show: 1000 histories per model reach only part of each
+code's branches, so a rarer difference can remain. It is a comparison with
+OpenMC, not with experiment.
+
+Differences found on the way to this result, all fixed:
+
+| First seen in | Cause |
+|---|---|
+| angle tables, `C0`, densities | angle-table handling, carbon isotope order, density rounding |
+| LAW=66 reactions | n-body phase space sampled from a table instead of analytically |
+| 1 ulp in `k` | interpolation order of nu |
+| `heu-comp-inter-003` case 3 | URR band redrawn for a secondary at a cached energy |
+| `mix-comp-fast-001` | the angle drawn before choosing between two energy distributions |
+| `heu-sol-therm-042` case 5 | fission bank not capped at 3 x particles |
+| `pu-met-fast-021` case 2 | O-17 missing from the BeO thermal table in our translator |
+| `pu-met-fast-023` case 1 | a near-pole elastic velocity renormalised, changing the energy |
+| `pu-met-fast-008` | Th-232 correlated prompt fission sampled as uncorrelated (also Pa-231, Pa-233) |
+
+Two known departures that no model here reached: OpenMC stops sampling sites
+once the bank is full, we sample and then truncate; and our source before batch
+1 uses a fixed 2 MeV.
+
 ## Which models
 
 380 model folders. Left out because this crate already runs them elsewhere:
@@ -96,7 +147,8 @@ overlap pixels, not yet traced.
 
 **OpenMC side (2026-12-23): complete, 380 of 380 models ran.**
 
-**outram-mc side: the full suite has not been run yet.** Eight cases run while
+**outram-mc side: the full statistical suite has not been recorded yet** (the
+bit-parity results are above). Eight cases run while
 building it (2026-12-22, 10 000 x [25 + 100], one seed each), all within 3 sigma,
 mean difference -46 pcm:
 

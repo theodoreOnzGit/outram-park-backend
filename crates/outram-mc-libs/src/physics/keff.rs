@@ -260,6 +260,12 @@ pub struct KeffSettings {
     /// Clamp a centre-of-mass continuum inelastic draw to the two-body bound
     /// (gh:#2195). `false` as OpenMC, which applies no clamp.
     pub two_body_cap: bool,
+    /// Keep only initial-source points that lie in fissionable material
+    /// (OpenMC's `only_fissionable` source constraint, which its `fission`
+    /// spatial distribution has). `true` by default. OpenMC's `box` and
+    /// `point` sources are **not** restricted: set `false` to reproduce them,
+    /// or a source box holding little or no fuel loses sites (gh:#2197).
+    pub source_only_fissionable: bool,
     /// What a generation's `k` is divided by.
     pub k_normalisation: KNormalisation,
     /// Report-only log of each active batch's tally bin sums (GitHub #506);
@@ -303,6 +309,7 @@ impl Default for KeffSettings {
             delta_tally_estimator: Default::default(),
             seeding: Default::default(),
             two_body_cap: false,
+            source_only_fissionable: true,
             k_normalisation: KNormalisation::OpenMc,
             tally_batch_log: None,
         }
@@ -2327,13 +2334,9 @@ fn transport_history(
             let ci = material.sample_nuclide_urr(e, seed, nuclides, urr_seed, &mut xs_cache);
             let nuc_idx = material.components[ci].nuclide_idx;
             let nuc = &nuclides[nuc_idx];
-            let x = if nuc.needs_urr_draw(e) {
-                // The same band the flight and the nuclide choice used
-                // (GitHub #407; OpenMC `calculate_urr_xs`).
-                nuc.xs_at_energy_urr(e, temp, crate::material::material::urr_xi(nuc_idx, urr_seed))
-            } else {
-                nuc.xs_at_energy(e, temp)
-            };
+            // The same values the flight and the nuclide choice used
+            // (GitHub #407, gh:#2197): OpenMC reads its cache here.
+            let x = xs_cache.micro(nuc, nuc_idx, e, temp, urr_seed);
 
             // Reaction partition on the *total*:
             //   fission | capture | inelastic | (n,2n) | elastic.

@@ -120,6 +120,34 @@ mod tests {
         }
     }
 
+    /// The transport kernel samples a LAW=66 branch with this sampler, draw
+    /// for draw, not from the tabulated spectrum beside it (gh:#2197).
+    #[test]
+    fn a_phase_space_branch_is_sampled_analytically() {
+        use crate::physics::scatter::{sample_continuum_branch, ContinuumAngularMode};
+        use njoy_outram_park_fork::nuclear_data::secondary::{
+            ChiTabular, ContinuumAngular, ContinuumBranch,
+        };
+        let d = NBodyPhaseSpace { n_bodies: 3, mass_ratio: 2.99862, awr: 1.9968, q_value: -2.225002e6 };
+        let branch = ContinuumBranch {
+            spectrum: ChiTabular { incident: Vec::new(), tables: Vec::new(), incident_interp: Vec::new() },
+            yield_pairs: Vec::new(),
+            yield_interp: Vec::new(),
+            applicability: None,
+            angular: ContinuumAngular::NBodyPhaseSpace {
+                n_bodies: d.n_bodies,
+                mass_ratio: d.mass_ratio,
+                awr: d.awr,
+                q_value: d.q_value,
+            },
+        };
+        let (mut a, mut b) = (12345u64, 12345u64);
+        for mode in [ContinuumAngularMode::Evaluated, ContinuumAngularMode::IsotropicAblation] {
+            assert_eq!(sample_continuum_branch(&branch, 5.0e6, mode, &mut a), d.sample(5.0e6, &mut b));
+            assert_eq!(a, b);
+        }
+    }
+
     /// Upstream refuses more than five bodies.
     #[test]
     #[should_panic(expected = "N-body phase space")]

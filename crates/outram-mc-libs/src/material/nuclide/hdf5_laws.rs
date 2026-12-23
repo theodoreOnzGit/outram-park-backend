@@ -42,6 +42,7 @@
 use crate::nostd_prelude::*;
 use super::hdf5_read::{elastic_angular, tab1};
 use super::{
+    correlated_fission,
     ace_lnw_fission_mixture, is_other_neutron_mt, partial_fission_chi, take_fission_law,
     AceLawContext, ContinuumLaws, DelayedData, OtherLaw, OtherYield,
 };
@@ -73,7 +74,7 @@ fn refuse(msg: String) -> NjoyError {
 pub(super) struct SecondaryLaws {
     /// MT=2 angular table.
     pub elastic: ElasticAngular,
-    /// MT=51..90 angular tables that are not all isotropic.
+    /// MT=51..90 angular tables, isotropic ones included.
     pub inelastic_angular: Vec<(u32, ElasticAngular)>,
     /// The fission spectrum (a mixture when fission is carried by partials).
     pub chi: FissionSpectrum,
@@ -83,6 +84,8 @@ pub(super) struct SecondaryLaws {
     pub other_raw: Vec<(i32, f64, OtherYield, OtherLaw)>,
     /// Explicit `angle` group on the prompt fission product (MT=18 or MT=19), if present.
     pub prompt_fission_angle: Option<ElasticAngular>,
+    /// MT=18's law when correlated in angle and energy (gh:#2197).
+    pub prompt_fission_correlated: Option<ContinuumBranch>,
     /// Whether any fission reaction was seen.
     pub fissile: bool,
 }
@@ -380,7 +383,7 @@ fn other_law(
         }
         AceEnergyLaw::PhaseSpace { npsx, apsx } => {
             match ace_phase_space_chi(*npsx, *apsx, ctx.awr, ctx.q, ctx.e_lo, ctx.e_hi) {
-                Some(chi) => single(chi, ContinuumAngular::EvaluatedIsotropic),
+                Some(chi) => single(chi, ContinuumAngular::NBodyPhaseSpace { n_bodies: *npsx, mass_ratio: *apsx, awr: ctx.awr, q_value: ctx.q }),
                 None => OtherLaw::StandIn,
             }
         }
@@ -440,7 +443,7 @@ fn lnw_mixture(
                          reaction's range; dropping one link would renormalise the others",
                     ));
                 };
-                (chi, ContinuumAngular::EvaluatedIsotropic)
+                (chi, ContinuumAngular::NBodyPhaseSpace { n_bodies: *npsx, mass_ratio: *apsx, awr: ctx.awr, q_value: ctx.q })
             }
             AceEnergyLaw::Analytic { .. } => {
                 return Err(NjoyError::NotPorted(
@@ -502,6 +505,7 @@ pub(super) fn secondary_laws(
     let mut other_raw: Vec<(i32, f64, OtherYield, OtherLaw)> = Vec::new();
     let mut fissile = false;
     let mut prompt_fission_angle: Option<ElasticAngular> = None;
+    let mut prompt_fission_correlated: Option<ContinuumBranch> = None;
 
     if let Some(rx) = read.reactions.get(&2) {
         let prods = prompt_neutron(rx);
@@ -548,10 +552,11 @@ pub(super) fn secondary_laws(
             }
         }
         if (51..=90).contains(&mt) {
+            // Isotropic tables are kept: OpenMC samples them
+            // (`AngleDistribution::sample`, two draws), so dropping one leaves
+            // the stream a variate short, as on the ACE route (gh:#2150).
             if let Some(ang) = &angular {
-                if !ang.is_all_isotropic() {
-                    inelastic_angular.push((mt as u32, ang.clone()));
-                }
+                inelastic_angular.push((mt as u32, ang.clone()));
             }
         }
         let ctx = AceLawContext {
@@ -586,6 +591,9 @@ pub(super) fn secondary_laws(
                     }
                 }
                 let (chi_tab, ang) = to_chi_and_angular(rows, law, incident_interp);
+                if mt == 18 && matches!(law, 44 | 61) {
+                    prompt_fission_correlated = Some(correlated_fission(&chi_tab, &ang));
+                }
                 if is_fission {
                     take_fission_law(
                         &mut chi,
@@ -616,7 +624,7 @@ pub(super) fn secondary_laws(
                             yield_pairs: Vec::new(),
                             yield_interp: Vec::new(),
                             applicability: None,
-                            angular: ContinuumAngular::EvaluatedIsotropic,
+                            angular: ContinuumAngular::NBodyPhaseSpace { n_bodies: npsx, mass_ratio: apsx, awr: ace.awr, q_value: rx.q_value },
                         }],
                         cm_frame: cm,
                     });
@@ -710,6 +718,7 @@ pub(super) fn secondary_laws(
         other_raw,
         fissile,
         prompt_fission_angle,
+        prompt_fission_correlated,
     })
 }
 
