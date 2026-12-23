@@ -89,7 +89,8 @@ pub fn load(dir: &Path) -> Model {
             ((lower, upper), only_fissionable)
         }
         Some(SourceSpace::Point(p)) => ((p, p), false),
-        None => (bounds, true),
+        // OpenMC's default source: a point at the origin.
+        None => ((Position::ZERO, Position::ZERO), false),
     };
     Model {
         geometry: xml.geometry.geometry,

@@ -11,11 +11,20 @@ bank, next source, track states and generation k are written bit for bit to
 Resonance scattering (rvs) is switched on: OpenMC leaves it off unless a deck
 asks, and outram-mc applies it wherever 0 K data exists.
 
+With `--full` it records the full-length run (10000 particles, 25 inactive and
+100 active batches) instead, as a compact reference kept in
+`reference-data/ace/openmc-bit-parity/references`: per batch `k` and the SHA-256
+of every fission and next-source site, then the final estimators. A site is
+hashed as little-endian x y z u v w E weight (f64), delayed group (i32) and, in
+the fission bank, parent (i64) and order within the parent (i64).
+
     python3 dump_parity.py --lib <libopenmc.so> --xs <cross_sections.xml> \
         --work <dir> --out <dir> --shard 0 --shards 12
 """
 import argparse
 import ctypes
+import hashlib
+import json
 import os
 import struct
 import subprocess
@@ -36,6 +45,32 @@ def every_model():
     root = run_openmc.MODELS
     return sorted(p.parent.relative_to(root).as_posix() for p in root.rglob("materials.xml")
                   if run_openmc.geometry_file(p.parent).exists())
+
+
+FULL = (10000, 25, 100)
+
+
+def fingerprint(sites, ids):
+    """SHA-256 of a bank; see the module docstring for the byte layout."""
+    import numpy as np
+
+    fields = [("f", "<f8", 8), ("g", "<i4")]
+    if ids:
+        fields += [("parent", "<i8"), ("rank", "<i8")]
+    packed = np.zeros(len(sites), np.dtype(fields))
+    packed["f"][:, 0:3] = sites["r"]
+    packed["f"][:, 3:6] = sites["u"]
+    packed["f"][:, 6] = sites["E"]
+    packed["f"][:, 7] = sites["wgt"]
+    packed["g"] = sites["delayed_group"]
+    if ids:
+        parent = sites["parent_id"]
+        index = np.arange(len(sites))
+        first = np.ones(len(sites), bool)
+        first[1:] = parent[1:] != parent[:-1]
+        packed["parent"] = parent
+        packed["rank"] = index - np.maximum.accumulate(np.where(first, index, 0))
+    return f"{len(sites)} {hashlib.sha256(packed.tobytes()).hexdigest()}"
 
 
 def prepare(model, work):
@@ -92,21 +127,53 @@ def one(args):
 
     os.chdir(args.one)
     # -t: a track file of every history (up to OpenMC's default of 1000).
-    argv = (ctypes.c_char_p * 4)(b"openmc", b"-s", b"1", b"-t")
-    check(lib.openmc_init(4, argv, None), "openmc_init")
+    options = [b"openmc", b"-s", b"1"] + ([] if args.full else [b"-t"])
+    argv = (ctypes.c_char_p * len(options))(*options)
+    check(lib.openmc_init(len(options), argv, None), "openmc_init")
     check(lib.openmc_simulation_init(), "openmc_simulation_init")
-    out = list(lines("source", 0, bank("openmc_source_bank")))
+    if args.full:
+        out = [f"source 0 {fingerprint(bank('openmc_source_bank'), False)}"]
+    else:
+        out = list(lines("source", 0, bank("openmc_source_bank")))
     status = ctypes.c_int()
     for batch in range(1, BATCHES + 1):
         check(lib.openmc_next_batch(ctypes.byref(status)), "openmc_next_batch")
-        out += lines("fission", batch, bank("openmc_fission_bank"))
-        out += lines("next", batch, bank("openmc_source_bank"))
+        if args.full:
+            out.append(f"fission {batch} {fingerprint(bank('openmc_fission_bank'), True)}")
+            out.append(f"next {batch} {fingerprint(bank('openmc_source_bank'), False)}")
+        else:
+            out += lines("fission", batch, bank("openmc_fission_bank"))
+            out += lines("next", batch, bank("openmc_source_bank"))
     check(lib.openmc_simulation_finalize(), "openmc_simulation_finalize")
     check(lib.openmc_finalize(), "openmc_finalize")
     with h5py.File(f"statepoint.{BATCHES:02d}.h5") as statepoint:
-        out += [f"k {b} {bits(k)}" for b, k in enumerate(statepoint["k_generation"][:], 1)]
+        out += [f"k {b} {bits(k)} {float(k)!r}"
+                if args.full else f"k {b} {bits(k)}"
+                for b, k in enumerate(statepoint["k_generation"][:], 1)]
+        if args.full:
+            mean, std = statepoint["k_combined"][:]
+            out.append(f"combined {float(mean)!r} {float(std)!r}")
+            for key in ("k_col_abs", "k_col_tra", "k_abs_tra"):
+                if key in statepoint:
+                    out.append(f"{key} {float(statepoint[key][()])!r}")
+            # `GlobalTally` order (`include/openmc/constants.h`); the columns
+            # of the dataset are value, sum, sum of squares.
+            for name, row in zip(("collision", "absorption", "tracklength", "leakage"),
+                                 statepoint["global_tallies"][:]):
+                cells = [row[c] for c in row.dtype.names] if row.dtype.names else list(row)
+                out.append(f"global {name} {float(cells[1])!r} {float(cells[2])!r}")
+            print(f"k = {float(mean):.5f} +/- {float(std):.5f}")
+    if args.full:
+        head = {"openmc": "0.16.0 617d35a, resonance scattering rvs, 1 thread, PETIR shim",
+                "petir": Path(args.lib).with_name("petir.tree").read_text().split(),
+                "data": "endfb-viii.0-hdf5", "particles": PARTICLES,
+                "inactive": INACTIVE, "active": ACTIVE, "seed": 1}
+        out.insert(0, "# " + json.dumps(head))
     # One line per track state, in history order (secondaries follow their
     # primary): `t batch particle x y z u v w E`.
+    if args.full:
+        Path(args.ref).write_text("\n".join(out) + "\n")
+        return
     with h5py.File("tracks.h5") as tracks:
         def order(name):
             return tuple(int(x) for x in name.split("_")[1:])
@@ -127,9 +194,14 @@ def main():
     parser.add_argument("--shard", type=int, default=0)
     parser.add_argument("--shards", type=int, default=1)
     parser.add_argument("--match", default="", help="only models containing this")
+    parser.add_argument("--full", action="store_true", help="the full-length reference")
     parser.add_argument("--one", help=argparse.SUPPRESS)
     parser.add_argument("--ref", help=argparse.SUPPRESS)
     args = parser.parse_args()
+    global PARTICLES, INACTIVE, ACTIVE, BATCHES
+    if args.full:
+        PARTICLES, INACTIVE, ACTIVE = FULL
+        BATCHES = INACTIVE + ACTIVE
     if args.one:
         one(args)
         return
@@ -146,7 +218,7 @@ def main():
         done = subprocess.run(
             [sys.executable, __file__, "--lib", str(Path(args.lib).resolve()),
              "--xs", args.xs, "--work", args.work, "--out", args.out,
-             "--one", str(work), "--ref", str(ref)],
+             "--one", str(work), "--ref", str(ref)] + (["--full"] if args.full else []),
             env=env, capture_output=True, text=True)
         for output in work.glob("*.h5"):
             output.unlink()

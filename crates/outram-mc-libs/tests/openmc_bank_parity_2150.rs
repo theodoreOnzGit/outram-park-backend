@@ -324,7 +324,7 @@ fn godiva(n_inactive: usize, n_active: usize) -> (Geometry, Vec<Material>, KeffS
     }
     let sphere = outrammc::Sphere(cm(R_CM)).vacuum();
     let built = outrammc::Geometry::new(vec![outrammc::Cell::new(&heu, -&sphere)]).lower();
-    let settings = KeffSettings { temperature_k: TEMP_K, compute: ComputeType::CpuSingleThread, ..KeffSettings::new(200, n_inactive, n_active).seed(1) };
+    let settings = KeffSettings { temperature_k: TEMP_K, compute: ComputeType::CpuSingleThread, source_energy_ev: Some(2.0e6), ..KeffSettings::new(200, n_inactive, n_active).seed(1) };
     (built.geometry, built.materials, settings)
 }
 
