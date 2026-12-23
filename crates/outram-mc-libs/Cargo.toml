@@ -216,6 +216,9 @@ std = [
 ]
 default = ["std", "long-tests"]
 long-tests = []
+# Builds the on-demand ICSBEP code-to-code suite (tests/icsbep), which needs
+# OpenMC's HDF5 library. Never default.
+icsbep-suite = ["std"]
 
 # `deterministic-math` was REMOVED 2026-10-20 (gh:#985): deterministic maths
 # is compiled in unconditionally; see src/mathf.rs.
@@ -459,6 +462,11 @@ required-features = ["endf-pebble-cases"]
 rayon = { workspace = true, optional = true }
 ratatui = { workspace = true, optional = true }
 
+
+[[test]]
+name = "icsbep"
+path = "tests/icsbep/main.rs"
+required-features = ["icsbep-suite"]
 
 [[test]]
 name = "human_coded_godiva"

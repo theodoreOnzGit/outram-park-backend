@@ -151,6 +151,19 @@ pub(super) fn elastic_angular(
     }))
 }
 
+/// Whether a reaction of an `.h5` file is a derived number and not a channel.
+///
+/// OpenMC leaves every reaction flagged `redundant` out of its sums
+/// (`Nuclide::create_derived`, `src/nuclide.cpp`: `if (rx->redundant_)
+/// continue;`). The flagged **sums of real channels** (MT=4, 16, 18, 103..107)
+/// are kept, because the builder applies its own rule to them and needs MT=4
+/// for a probability table. Every other flagged reaction is dropped: the
+/// official ENDF/B-VIII.0 library carries MT=901 (damage energy, eV b), and
+/// summing it made H-1's total 5.5e7 b at 0.0253 eV (found 2026-12-23).
+fn is_derived_quantity(mt: i32, redundant: bool) -> bool {
+    redundant && !matches!(mt, 4 | 16 | 18 | 103..=107)
+}
+
 /// The table `CeNeutronAce` the rest of `outram-mc-libs` already reads, from
 /// the `.h5`'s arrays.
 fn as_decoded_ace(read: &ReadNuclide) -> Result<CeNeutronAce, NjoyError> {
@@ -174,6 +187,7 @@ fn as_decoded_ace(read: &ReadNuclide) -> Result<CeNeutronAce, NjoyError> {
         .reactions
         .values()
         .filter(|r| r.mt != 1 && r.mt != 2 && !ALWAYS_REDUNDANT_MTS.contains(&r.mt))
+        .filter(|r| !is_derived_quantity(r.mt, r.redundant))
         .map(|r| AceReaction {
             mt: r.mt,
             q_value: r.q_value,
@@ -415,6 +429,16 @@ fn elastic_0k_from_hdf5(read: &ReadNuclide) -> Vec<(f64, f64)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_redundant_damage_number_is_not_a_channel() {
+        assert!(is_derived_quantity(901, true));
+        assert!(is_derived_quantity(301, true));
+        for mt in [4, 16, 18, 103, 107] {
+            assert!(!is_derived_quantity(mt, true), "MT={mt} is kept");
+        }
+        assert!(!is_derived_quantity(102, false));
+    }
 
     fn lin(x: &[f64], y: &[f64]) -> Tabulated1D {
         Tabulated1D::lin_lin(x.to_vec(), y.to_vec()).unwrap()

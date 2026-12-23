@@ -359,6 +359,10 @@ pub enum ThermalElastic {
     /// σ_coh/(σ_coh + σ_inc), as OpenMC's `MixedElasticAE::sample_dist`
     /// (`src/secondary_thermal.cpp`). GitHub #365 audit.
     Mixed(CoherentElasticTable, IncoherentElasticTable),
+    /// **Incoherent elastic in its analytic form**, as an OpenMC `.h5` stores
+    /// it: the bound cross section \[b\] and the Debye-Waller integral
+    /// \[1/eV\] (`IncoherentElasticXS`, `IncoherentElasticAE`). H in CH2.
+    IncoherentDebyeWaller { bound_xs: f64, debye_waller: f64 },
 }
 
 #[derive(Debug, Clone)]
@@ -518,6 +522,18 @@ impl ThermalElastic {
             Self::Coherent(t) => t.cross_section(e),
             Self::Incoherent(t) => t.cross_section(e),
             Self::Mixed(c, i) => c.cross_section(e) + i.cross_section(e),
+            // `openmc/data/thermal.py` `IncoherentElastic.__call__` and
+            // `IncoherentElasticXS::operator()`.
+            Self::IncoherentDebyeWaller {
+                bound_xs,
+                debye_waller,
+            } => {
+                let x = e * debye_waller;
+                if x <= 0.0 {
+                    return 0.0;
+                }
+                bound_xs / 2.0 * ((1.0 - (-4.0 * x).r_exp()) / (2.0 * x))
+            }
         }
     }
 
@@ -536,6 +552,16 @@ impl ThermalElastic {
                     i.sample(e, seed)
                 }
             }
+            // `IncoherentElasticAE::sample` (`src/secondary_thermal.cpp`):
+            // one draw, inverting ENDF-102 Eq. 7.4.
+            Self::IncoherentDebyeWaller { debye_waller, .. } => {
+                if e <= 0.0 || *debye_waller <= 0.0 {
+                    return None;
+                }
+                let c = 2.0 * e * debye_waller;
+                let mu = (1.0 + prn(seed) * ((2.0 * c).r_exp() - 1.0)).r_ln() / c - 1.0;
+                Some((e, mu))
+            }
         }
     }
 
@@ -547,6 +573,7 @@ impl ThermalElastic {
             Self::Coherent(_) => "coherent elastic",
             Self::Incoherent(_) => "incoherent elastic",
             Self::Mixed(..) => "mixed coherent + incoherent elastic",
+            Self::IncoherentDebyeWaller { .. } => "incoherent elastic (analytic)",
         }
     }
 }
@@ -940,6 +967,7 @@ impl ThermalScattering {
     pub fn from_hdf5_thermal(
         t: njoy_outram_park_fork::hdf5::thermal_read::ReadThermal,
     ) -> Self {
+        use njoy_outram_park_fork::hdf5::thermal_read::ReadThermalElastic;
         let cutoff_ev = t.energy_max_ev;
         Self {
             name: t.name,
@@ -962,7 +990,23 @@ impl ThermalScattering {
                 .collect(),
             skewed: false,
             legacy_equiprobable: false,
-            elastic: ThermalElastic::None,
+            elastic: match t.elastic {
+                ReadThermalElastic::None => ThermalElastic::None,
+                ReadThermalElastic::Coherent {
+                    bragg_edges,
+                    factors,
+                } => ThermalElastic::Coherent(CoherentElasticTable {
+                    edges_ev: bragg_edges,
+                    s_cum: factors,
+                }),
+                ReadThermalElastic::Incoherent {
+                    bound_xs,
+                    debye_waller,
+                } => ThermalElastic::IncoherentDebyeWaller {
+                    bound_xs,
+                    debye_waller,
+                },
+            },
         }
     }
 
@@ -1346,6 +1390,7 @@ impl ThermalScattering {
             ThermalElastic::None => {}
             ThermalElastic::Coherent(c) => v.extend_from_slice(&c.edges_ev),
             ThermalElastic::Incoherent(i) => v.extend_from_slice(&i.e_grid),
+            ThermalElastic::IncoherentDebyeWaller { .. } => {}
             ThermalElastic::Mixed(c, i) => {
                 v.extend_from_slice(&c.edges_ev);
                 v.extend_from_slice(&i.e_grid);
@@ -2147,4 +2192,60 @@ mod tests {
         assert_eq!(out_sample.1.to_bits(), out_inel.1.to_bits());
         assert_eq!(s_sample, s_inel);
     }
+
+    /// The analytic incoherent-elastic law: `sigma_b/2 (1 - e^{-4EW})/(2EW)`
+    /// and the mean cosine of `p(mu) ∝ e^{2EW mu}`, `coth(c) - 1/c` with
+    /// `c = 2EW`. It also survives the flat-array round trip.
+    #[test]
+    fn analytic_incoherent_elastic_matches_its_closed_forms() {
+        let (bound_xs, debye_waller) = (80.0, 25.0);
+        let law = ThermalElastic::IncoherentDebyeWaller {
+            bound_xs,
+            debye_waller,
+        };
+        let e: f64 = 0.05;
+        let c = 2.0 * e * debye_waller;
+        let expected = bound_xs / 2.0 * (1.0 - (-2.0 * c).exp()) / c;
+        assert!((law.cross_section(e) / expected - 1.0).abs() < 1.0e-12);
+
+        let mut seed = 1_u64;
+        let n = 200_000;
+        let mut sum = 0.0;
+        for _ in 0..n {
+            let (e_out, mu) = law.sample(e, &mut seed).unwrap();
+            assert_eq!(e_out, e);
+            assert!((-1.0..=1.0).contains(&mu));
+            sum += mu;
+        }
+        let mean = 1.0 / c.tanh() - 1.0 / c;
+        assert!((sum / f64::from(n) - mean).abs() < 4.0 / f64::from(n).sqrt());
+    }
+
+    /// An `.h5` coherent-elastic table reaches the transport law unchanged.
+    #[test]
+    fn hdf5_coherent_elastic_becomes_the_bragg_table() {
+        use njoy_outram_park_fork::hdf5::thermal_read::{ReadThermal, ReadThermalElastic};
+        let t = ThermalScattering::from_hdf5_thermal(ReadThermal {
+            name: "c_Be".into(),
+            temperature_label: "294K".into(),
+            temperature_k: 294.0,
+            awr: 8.9,
+            energy_max_ev: 4.0,
+            inel_xs_e: vec![1.0e-5, 4.0],
+            inel_xs: vec![1.0, 1.0],
+            inel_emit_e: Vec::new(),
+            continuous: Vec::new(),
+            elastic: ReadThermalElastic::Coherent {
+                bragg_edges: vec![0.005, 0.02],
+                factors: vec![0.001, 0.004],
+            },
+        });
+        let ThermalElastic::Coherent(c) = &t.elastic else {
+            panic!("{}", t.elastic.kind_name());
+        };
+        assert_eq!(c.edges_ev, [0.005, 0.02]);
+        assert_eq!(c.cross_section(0.01), 0.001 / 0.01);
+        assert_eq!(c.cross_section(0.1), 0.004 / 0.1);
+    }
+
 }

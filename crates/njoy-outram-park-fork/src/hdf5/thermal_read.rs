@@ -36,6 +36,75 @@ pub struct ReadThermal {
     pub inel_xs: Vec<f64>,
     pub inel_emit_e: Vec<f64>,
     pub continuous: Vec<ReadThermalContinuous>,
+    /// The elastic channel, from the temperature's `elastic` group.
+    pub elastic: ReadThermalElastic,
+}
+
+/// The `elastic` group of one temperature (OpenMC `ThermalData::ThermalData`,
+/// `src/thermal.cpp`; writers in `openmc/data/thermal.py`).
+#[derive(Debug, Clone)]
+pub enum ReadThermalElastic {
+    /// No `elastic` group (liquids).
+    None,
+    /// `CoherentElastic`: Bragg-edge energies \[eV\] and cumulative structure
+    /// factors \[eV b\].
+    Coherent {
+        bragg_edges: Vec<f64>,
+        factors: Vec<f64>,
+    },
+    /// `IncoherentElastic`: bound cross section \[b\] and Debye-Waller
+    /// integral \[1/eV\].
+    Incoherent { bound_xs: f64, debye_waller: f64 },
+}
+
+/// Read the `elastic` group, when there is one. The discrete and mixed forms
+/// are refused by name rather than dropped.
+fn read_elastic(f: &File, temperature_path: &str) -> Result<ReadThermalElastic, NjoyError> {
+    let group = match f.group(temperature_path) {
+        Ok(g) => g,
+        Err(x) => return Err(e(format!("{temperature_path}: {x}"))),
+    };
+    let members = match group.groups() {
+        Ok(m) => m,
+        Err(x) => return Err(e(format!("{temperature_path} groups: {x}"))),
+    };
+    if !members.iter().any(|g| g == "elastic") {
+        return Ok(ReadThermalElastic::None);
+    }
+    let path = format!("{temperature_path}/elastic");
+    let elastic = match f.group(&path) {
+        Ok(g) => g,
+        Err(x) => return Err(e(format!("{path}: {x}"))),
+    };
+    let dataset = match elastic.dataset("xs") {
+        Ok(d) => d,
+        Err(x) => return Err(e(format!("{path}/xs: {x}"))),
+    };
+    let data = match dataset.read_f64() {
+        Ok(d) => d,
+        Err(x) => return Err(e(format!("{path}/xs: {x}"))),
+    };
+    let kind = match dataset.attrs() {
+        Ok(a) => attr_str(&sorted(a), "type").unwrap_or_default(),
+        Err(x) => return Err(e(format!("{path}/xs attrs: {x}"))),
+    };
+    match kind.as_str() {
+        "CoherentElastic" if data.len() % 2 == 0 && !data.is_empty() => {
+            let n = data.len() / 2;
+            Ok(ReadThermalElastic::Coherent {
+                bragg_edges: data[..n].to_vec(),
+                factors: data[n..].to_vec(),
+            })
+        }
+        "IncoherentElastic" if data.len() == 2 => Ok(ReadThermalElastic::Incoherent {
+            bound_xs: data[0],
+            debye_waller: data[1],
+        }),
+        other => Err(e(format!(
+            "{path}: unsupported thermal elastic form '{other}' ({} values)",
+            data.len()
+        ))),
+    }
 }
 
 fn e(m: String) -> NjoyError {
@@ -256,7 +325,10 @@ pub fn read_thermal_selected<P: AsRef<Path>>(
         });
     }
 
+    let elastic = read_elastic(&f, &format!("{name}/{temperature_label}"))?;
+
     Ok(ReadThermal {
+        elastic,
         name,
         temperature_label,
         temperature_k,
@@ -267,4 +339,52 @@ pub fn read_thermal_selected<P: AsRef<Path>>(
         inel_emit_e,
         continuous,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use hdf5_pure::FileBuilder;
+
+    /// A file with `c_X/294K/elastic/xs` of the given type, or no group.
+    fn file(elastic: Option<(&str, &[f64])>) -> File {
+        let mut b = FileBuilder::new();
+        let mut table = b.create_group("c_X");
+        let mut temperature = table.create_group("294K");
+        if let Some((kind, data)) = elastic {
+            let mut group = temperature.create_group("elastic");
+            group
+                .create_dataset("xs")
+                .with_f64_data(data)
+                .set_attr("type", AttrValue::AsciiString(kind.into()));
+            temperature.add_group(group.finish());
+        }
+        table.add_group(temperature.finish());
+        b.add_group(table.finish());
+        File::from_bytes(b.finish().unwrap()).unwrap()
+    }
+
+    #[test]
+    fn elastic_forms_are_read_and_unknown_ones_refused() {
+        let read = |f: File| read_elastic(&f, "c_X/294K");
+        assert!(matches!(read(file(None)), Ok(ReadThermalElastic::None)));
+        let coherent = read(file(Some(("CoherentElastic", &[0.01, 0.02, 1.0, 3.0]))));
+        let Ok(ReadThermalElastic::Coherent {
+            bragg_edges,
+            factors,
+        }) = coherent
+        else {
+            panic!("{coherent:?}");
+        };
+        assert_eq!(bragg_edges, [0.01, 0.02]);
+        assert_eq!(factors, [1.0, 3.0]);
+        let incoherent = read(file(Some(("IncoherentElastic", &[80.0, 25.0]))));
+        assert!(matches!(
+            incoherent,
+            Ok(ReadThermalElastic::Incoherent { bound_xs, debye_waller })
+                if bound_xs == 80.0 && debye_waller == 25.0
+        ));
+        let refused = read(file(Some(("Sum", &[1.0, 2.0]))));
+        assert!(refused.unwrap_err().to_string().contains("'Sum'"));
+    }
 }
