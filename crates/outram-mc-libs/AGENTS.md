@@ -1500,6 +1500,13 @@ use it inside the crate too. Use these in new code:
   functions are deleted.
 - **Delta tracking:** `run_keff_delta_in`; **bare sphere:** `run_keff`. The
   thread backend is `settings.compute`.
+- **Tracking:** `settings.tracking` is `TrackingMode::Hybrid` (default: surface
+  tracking, with delta tracking inside `Universe::dh` regions) or `Delta` (the
+  whole geometry). Maintainer, 2026-12-23: no separate surface option. It is
+  read by eigenvalue runs only. `set_dh_tracking` takes a `DhTreatment`; only
+  `DeltaTracking` runs in the CSG transport, the rest return an error.
+- **Fixed source and multigroup** also go through `Model`
+  (`run_fixed_source`, `run_mg`).
 - **Regions:** `inside(i) & outside(j)`, `|`, `!`, then `.tokens()`
   (`geometry::cell`), not hand-written `RegionToken` lists.
 - **Constructors:** `SurfaceKind::{x,y,z}_plane / z_cylinder / sphere`,

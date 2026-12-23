@@ -32,7 +32,9 @@
 
 /// Upstream's names, in upstream's module layout.
 pub mod outrammc {
-    pub use crate::pyapi::{cm, rectangular_prism, BoundaryType, Fill, Lowered, Model, SphereAt, ZCylinderAt};
+    pub use crate::pyapi::{cm, rectangular_prism, BoundaryType, Fill, Lowered, Model, SphereAt, TrackingMode, ZCylinderAt};
+    pub use crate::dh_universe::DhTreatment;
+    pub use crate::geometry::lattice::HexOrientation;
     pub use crate::physics::physics_mg::Mgxs as XSdata;
     pub use crate::physics::physics_mg::MgxsLibrary as MGXSLibrary;
     pub use crate::particle::particle::ParticleType;
@@ -64,7 +66,7 @@ pub mod outrammc {
     pub use crate::pyapi::Cell;
     pub use crate::pyapi::Universe;
     pub use crate::pyapi::RectLattice;
-    pub use crate::prelude::HexLattice;
+    pub use crate::pyapi::HexLattice;
     pub use crate::pyapi::Geometry;
     pub use crate::pyapi::Surface;
     pub use crate::pyapi::Region;
@@ -337,7 +339,7 @@ pub const COVERAGE: &[Entry] = &[
     Entry { module: "openmc", name: "Universe", status: Status::Aliased, rust: "crate::pyapi::Universe" },
     Entry { module: "openmc", name: "DAGMCUniverse", status: Status::Missing, rust: "" },
     Entry { module: "openmc", name: "RectLattice", status: Status::Aliased, rust: "crate::pyapi::RectLattice" },
-    Entry { module: "openmc", name: "HexLattice", status: Status::Aliased, rust: "crate::prelude::HexLattice" },
+    Entry { module: "openmc", name: "HexLattice", status: Status::Aliased, rust: "crate::pyapi::HexLattice" },
     Entry { module: "openmc", name: "Geometry", status: Status::Aliased, rust: "crate::pyapi::Geometry" },
     Entry { module: "openmc", name: "Surface", status: Status::Aliased, rust: "crate::pyapi::Surface" },
     Entry { module: "openmc", name: "Region", status: Status::Aliased, rust: "crate::pyapi::Region" },

@@ -48,9 +48,11 @@ use uom::si::f64::{Length, ThermodynamicTemperature};
 use uom::si::length::centimeter;
 use uom::si::thermodynamic_temperature::kelvin;
 
-use crate::geometry::cell::{Cell as CsgCell, CellFill, HalfSpaceSense, RegionToken};
+use crate::geometry::cell::{Cell as CsgCell, CellFill, HalfSpaceSense, RegionToken, TrackingMethod};
 use crate::geometry::geometry::Geometry as CsgGeometry;
-use crate::geometry::lattice::{Lattice as CsgLattice, RectLattice as CsgRectLattice};
+use crate::geometry::lattice::{
+    HexLattice as CsgHexLattice, HexOrientation, Lattice as CsgLattice, RectLattice as CsgRectLattice,
+};
 use crate::geometry::position::Position;
 use crate::geometry::surface::SurfaceKind;
 use crate::geometry::universe::Universe as CsgUniverse;
@@ -59,6 +61,7 @@ use crate::material::nuclide::Nuclide;
 use crate::physics::keff::{KeffResult, KeffSettings};
 use crate::physics::compute::{ComputeType, ThreadCount};
 use crate::physics::delta_tracking::Majorant;
+use crate::dh_universe::DhTreatment;
 use crate::geometry::distribcell::DistribcellOffsets;
 use crate::physics::fixed_source::{
     run_fixed_source, run_fixed_source_traced, FixedSource, FixedSourceResult, FixedSourceSettings,
@@ -343,12 +346,77 @@ impl RectLattice {
     }
 }
 
+#[derive(Debug, Clone)]
+struct HexData {
+    center: [f64; 3],
+    /// `[radial, axial]` \[cm\].
+    pitch: [f64; 2],
+    orientation: HexOrientation,
+    /// Axial levels, bottom first; each is its rings, outermost first.
+    levels: Vec<Vec<Vec<Universe>>>,
+    outer: Option<Universe>,
+}
+
+/// `openmc.HexLattice`. Clones are the same lattice.
+#[derive(Debug, Clone)]
+pub struct HexLattice(Arc<HexData>);
+
+impl HexLattice {
+    /// A two-dimensional lattice about `center` with flat-to-flat `pitch`.
+    /// `universes` is OpenMC's ring order: the outermost ring first, the centre
+    /// tile last, each ring clockwise from the top.
+    ///
+    /// # Panics
+    ///
+    /// Lowering panics if the ring sizes are not `6(n-1), ..., 6, 1`.
+    #[must_use]
+    pub fn new(center: [Length; 2], pitch: Length, universes: Vec<Vec<Universe>>) -> Self {
+        let [x, y] = center.map(in_cm);
+        HexLattice(Arc::new(HexData {
+            center: [x, y, 0.0],
+            pitch: [in_cm(pitch), 1.0],
+            orientation: HexOrientation::Y,
+            levels: vec![universes],
+            outer: None,
+        }))
+    }
+
+    /// A stacked (three-dimensional) lattice: `levels` from the **bottom** up,
+    /// as [`RectLattice::new`] orders z; each level in [`HexLattice::new`]'s
+    /// ring order. `pitch` is `[radial, axial]`.
+    #[must_use]
+    pub fn stacked(center: [Length; 3], pitch: [Length; 2], levels: Vec<Vec<Vec<Universe>>>) -> Self {
+        HexLattice(Arc::new(HexData {
+            center: center.map(in_cm),
+            pitch: pitch.map(in_cm),
+            orientation: HexOrientation::Y,
+            levels,
+            outer: None,
+        }))
+    }
+
+    /// `lattice.orientation = ...`; `Y` unless set, as OpenMC's.
+    #[must_use]
+    pub fn orientation(mut self, orientation: HexOrientation) -> Self {
+        Arc::make_mut(&mut self.0).orientation = orientation;
+        self
+    }
+
+    /// `lattice.outer = universe`.
+    #[must_use]
+    pub fn outer(mut self, universe: &Universe) -> Self {
+        Arc::make_mut(&mut self.0).outer = Some(universe.clone());
+        self
+    }
+}
+
 /// What `openmc.Cell(fill=...)` takes. Build it with `From`.
 #[derive(Debug, Clone)]
 pub enum Fill {
     Material(Material),
     Universe(Universe),
     Lattice(RectLattice),
+    HexLattice(HexLattice),
     Void,
 }
 
@@ -361,6 +429,12 @@ impl From<&Material> for Fill {
 impl From<&RectLattice> for Fill {
     fn from(l: &RectLattice) -> Self {
         Fill::Lattice(l.clone())
+    }
+}
+
+impl From<&HexLattice> for Fill {
+    fn from(l: &HexLattice) -> Self {
+        Fill::HexLattice(l.clone())
     }
 }
 
@@ -393,13 +467,84 @@ impl Cell {
 }
 
 /// `openmc.Universe(cells=[...])`. Clones are the same universe.
+///
+/// Which variant it is decides how it is tracked under
+/// [`TrackingMode::Hybrid`].
 #[derive(Debug, Clone)]
-pub struct Universe(Arc<Vec<Cell>>);
+pub enum Universe {
+    /// Tracked surface to surface, as every OpenMC universe is.
+    SurfaceTrack(SurfaceTrackUniverse),
+    /// A double-heterogeneity region (particles in a matrix).
+    Dh(DhCellUniverse),
+}
+
+/// The payload of [`Universe::SurfaceTrack`].
+#[derive(Debug, Clone)]
+pub struct SurfaceTrackUniverse(Arc<Vec<Cell>>);
+
+/// The payload of [`Universe::Dh`]: the cells (usually a lattice of particles)
+/// and how the region is transported.
+#[derive(Debug, Clone)]
+pub struct DhCellUniverse {
+    cells: Arc<Vec<Cell>>,
+    treatment: DhTreatment,
+}
 
 impl Universe {
+    /// A surface-tracked universe.
     #[must_use]
     pub fn new(cells: Vec<Cell>) -> Self {
-        Universe(Arc::new(cells))
+        Universe::SurfaceTrack(SurfaceTrackUniverse(Arc::new(cells)))
+    }
+
+    /// A double-heterogeneity universe, delta tracked unless
+    /// [`Universe::set_dh_tracking`] says otherwise.
+    ///
+    /// The delta-tracked region is the cell filled with this universe (its
+    /// outer surface is still tracked). Where no cell fills it (the root, or a
+    /// lattice tile) each of its own cells is one region.
+    #[must_use]
+    pub fn dh(cells: Vec<Cell>) -> Self {
+        Universe::Dh(DhCellUniverse { cells: Arc::new(cells), treatment: DhTreatment::DeltaTracking })
+    }
+
+    /// Choose the double-heterogeneity treatment of a [`Universe::Dh`].
+    ///
+    /// # Errors
+    ///
+    /// If this is not a DH universe, or for any treatment but
+    /// [`DhTreatment::DeltaTracking`]: **the CSG transport does not run the
+    /// others yet**. [`crate::dh_universe::DhUniverse::keff`] runs them for the
+    /// pebble geometries it builds itself.
+    pub fn set_dh_tracking(&mut self, treatment: DhTreatment) -> Result<(), String> {
+        match self {
+            Universe::SurfaceTrack(_) => Err(String::from("set_dh_tracking needs a Universe::dh")),
+            Universe::Dh(dh) => match treatment {
+                DhTreatment::DeltaTracking => {
+                    dh.treatment = treatment;
+                    Ok(())
+                }
+                other => Err(format!(
+                    "{other:?} is not implemented in the CSG transport; only DeltaTracking is"
+                )),
+            },
+        }
+    }
+
+    /// The DH treatment, or `None` for a surface-tracked universe.
+    #[must_use]
+    pub fn dh_tracking(&self) -> Option<DhTreatment> {
+        match self {
+            Universe::SurfaceTrack(_) => None,
+            Universe::Dh(dh) => Some(dh.treatment),
+        }
+    }
+
+    fn cells(&self) -> &Arc<Vec<Cell>> {
+        match self {
+            Universe::SurfaceTrack(u) => &u.0,
+            Universe::Dh(u) => &u.cells,
+        }
     }
 }
 
@@ -416,6 +561,9 @@ pub struct Lowered {
     pub materials: Vec<CsgMaterial>,
     /// `materials[..].components[..].nuclide_idx` indexes this list.
     pub nuclide_names: Vec<String>,
+    /// Per delta-tracked DH region `i` (`TrackingMethod::Delta { majorant: i }`),
+    /// the `(material, cell temperature)` pairs its majorant must bound.
+    pub dh_regions: Vec<Vec<(usize, Option<f64>)>>,
 }
 
 #[derive(Default)]
@@ -423,7 +571,9 @@ struct Lowering {
     surfaces: Vec<Surface>,
     materials: Vec<Material>,
     universes: Vec<Universe>,
-    lattices: Vec<RectLattice>,
+    lattices: Vec<Fill>,
+    /// Lowered universe index of each DH region.
+    dh: Vec<usize>,
     lowered_lattices: Vec<CsgLattice>,
     nuclide_names: Vec<String>,
     cells: Vec<CsgCell>,
@@ -445,12 +595,12 @@ impl Lowering {
     /// Lower `universe` once, returning its index. The root is 0.
     fn universe(&mut self, universe: &Universe) -> usize {
         let before = self.universes.len();
-        let index = index_of(&mut self.universes, universe, |a, b| Arc::ptr_eq(&a.0, &b.0));
+        let index = index_of(&mut self.universes, universe, |a, b| Arc::ptr_eq(a.cells(), b.cells()));
         if index < before {
             return index;
         }
         self.lowered_universes.push(CsgUniverse { id: index as i32, cell_indices: Vec::new() });
-        for cell in universe.0.iter() {
+        for cell in universe.cells().iter() {
             let mut region = Vec::with_capacity(cell.region.0.len());
             for token in &cell.region.0 {
                 region.push(match token {
@@ -472,8 +622,14 @@ impl Lowering {
                 Fill::Material(m) => {
                     CellFill::Material(index_of(&mut self.materials, m, |a, b| Arc::ptr_eq(&a.0, &b.0)))
                 }
-                Fill::Universe(u) => CellFill::Universe(self.universe(u)),
-                Fill::Lattice(lattice) => CellFill::Lattice(self.lattice(lattice)),
+                Fill::Universe(u) => {
+                    let inner = self.universe(u);
+                    if u.dh_tracking().is_some() {
+                        self.cells[slot].tracking = Some(self.delta_region(inner));
+                    }
+                    CellFill::Universe(inner)
+                }
+                Fill::Lattice(_) | Fill::HexLattice(_) => CellFill::Lattice(self.lattice(&cell.fill)),
                 Fill::Void => CellFill::Void,
             };
             self.cells[slot].fill = fill;
@@ -481,28 +637,111 @@ impl Lowering {
         index
     }
 
-    /// Lower `lattice` once, returning its index.
-    fn lattice(&mut self, lattice: &RectLattice) -> usize {
+    /// The delta region whose extent holds the universe at `universe`.
+    fn delta_region(&mut self, universe: usize) -> TrackingMethod {
+        TrackingMethod::Delta { majorant: index_of(&mut self.dh, &universe, |a, b| a == b) }
+    }
+
+    /// A universe no cell fills (the root, or a lattice tile): if it is a DH
+    /// universe, its own cells are the delta region.
+    fn lower_unfilled(&mut self, universe: &Universe) -> usize {
+        let index = self.universe(universe);
+        if universe.dh_tracking().is_some() {
+            let region = self.delta_region(index);
+            for &c in &self.lowered_universes[index].cell_indices {
+                self.cells[c].tracking = Some(region);
+            }
+        }
+        index
+    }
+
+    /// Lower the lattice of `fill` once, returning its index.
+    fn lattice(&mut self, fill: &Fill) -> usize {
         let before = self.lattices.len();
-        let index = index_of(&mut self.lattices, lattice, |a, b| Arc::ptr_eq(&a.0, &b.0));
+        let index = index_of(&mut self.lattices, fill, |a, b| match (a, b) {
+            (Fill::Lattice(a), Fill::Lattice(b)) => Arc::ptr_eq(&a.0, &b.0),
+            (Fill::HexLattice(a), Fill::HexLattice(b)) => Arc::ptr_eq(&a.0, &b.0),
+            _ => false,
+        });
         if index < before {
             return index;
         }
-        let [x, y, z] = lattice.0.lower_left;
-        let mut lowered = CsgRectLattice {
-            id: index as i32,
-            n: lattice.0.shape,
-            lower_left: Position::new(x, y, z),
-            pitch: lattice.0.pitch,
-            universes: Vec::new(),
-            outer: None,
-        };
         // Reserve the slot: a tile may hold another lattice.
-        self.lowered_lattices.push(CsgLattice::Rect(lowered.clone()));
-        lowered.universes = lattice.0.universes.iter().map(|u| self.universe(u)).collect();
-        lowered.outer = lattice.0.outer.as_ref().map(|u| self.universe(u));
-        self.lowered_lattices[index] = CsgLattice::Rect(lowered);
+        self.lowered_lattices.push(CsgLattice::Rect(CsgRectLattice::new(
+            index as i32,
+            [0; 3],
+            Position::ZERO,
+            [1.0; 3],
+            Vec::new(),
+        )));
+        let lowered = match fill {
+            Fill::Lattice(lattice) => {
+                let [x, y, z] = lattice.0.lower_left;
+                let universes = lattice.0.universes.iter().map(|u| self.lower_unfilled(u)).collect();
+                let mut lowered = CsgRectLattice::new(
+                    index as i32,
+                    lattice.0.shape,
+                    Position::new(x, y, z),
+                    lattice.0.pitch,
+                    universes,
+                );
+                lowered.outer = lattice.0.outer.as_ref().map(|u| self.lower_unfilled(u));
+                CsgLattice::Rect(lowered)
+            }
+            Fill::HexLattice(lattice) => {
+                let data = &lattice.0;
+                let mut levels = Vec::with_capacity(data.levels.len());
+                for level in &data.levels {
+                    let mut rings = Vec::with_capacity(level.len());
+                    for ring in level {
+                        rings.push(ring.iter().map(|u| self.lower_unfilled(u)).collect::<Vec<_>>());
+                    }
+                    levels.push(rings);
+                }
+                let outer = data.outer.as_ref().map(|u| self.lower_unfilled(u));
+                let [x, y, z] = data.center;
+                let center = Position::new(x, y, z);
+                let (id, o, pitch) = (index as i32, data.orientation, data.pitch);
+                CsgLattice::Hex(match levels.as_slice() {
+                    [plane] => CsgHexLattice::from_rings(id, o, center, pitch[0], plane, outer),
+                    stack => CsgHexLattice::from_rings_3d(id, o, center, pitch[0], pitch[1], stack, outer),
+                })
+            }
+            Fill::Material(_) | Fill::Universe(_) | Fill::Void => {
+                unreachable!("only lattice fills reach Lowering::lattice")
+            }
+        };
+        self.lowered_lattices[index] = lowered;
         index
+    }
+
+    /// The `(material, cell temperature)` pairs inside the universe at `root`.
+    fn materials_in(&self, root: usize) -> Vec<(usize, Option<f64>)> {
+        let mut found = Vec::new();
+        let mut seen = vec![false; self.lowered_universes.len()];
+        let mut todo = vec![root];
+        while let Some(u) = todo.pop() {
+            if core::mem::replace(&mut seen[u], true) {
+                continue;
+            }
+            for &c in &self.lowered_universes[u].cell_indices {
+                let cell = &self.cells[c];
+                match &cell.fill {
+                    CellFill::Material(m) => {
+                        index_of(&mut found, &(*m, cell.temperature), |a, b| a == b);
+                    }
+                    CellFill::Universe(inner) => todo.push(*inner),
+                    CellFill::Lattice(l) => match &self.lowered_lattices[*l] {
+                        CsgLattice::Rect(l) => todo.extend(l.universes.iter().copied().chain(l.outer)),
+                        CsgLattice::Hex(l) => todo.extend(
+                            l.universes.iter().filter_map(|&u| usize::try_from(u).ok()).chain(l.outer),
+                        ),
+                    },
+                    CellFill::Void => {}
+                }
+            }
+        }
+        found
     }
 }
 
@@ -513,12 +752,19 @@ impl Geometry {
         Geometry { root: Universe::new(cells) }
     }
 
+    /// `openmc.Geometry(universe)`: a geometry rooted at `root`.
+    #[must_use]
+    pub fn from_universe(root: Universe) -> Self {
+        Geometry { root }
+    }
+
     /// Lower to the transport's types. Surfaces, materials and nuclides are
     /// numbered in order of first use.
     #[must_use]
     pub fn lower(&self) -> Lowered {
         let mut l = Lowering::default();
-        let root_universe = l.universe(&self.root);
+        let root_universe = l.lower_unfilled(&self.root);
+        let dh_regions = l.dh.iter().map(|&u| l.materials_in(u)).collect();
         let materials = l
             .materials
             .iter()
@@ -539,11 +785,28 @@ impl Geometry {
             geometry: CsgGeometry::new(l.surfaces.iter().map(|s| (*s.0).clone()).collect(), l.cells, l.lowered_universes, l.lowered_lattices, root_universe),
             materials,
             nuclide_names: l.nuclide_names,
+            dh_regions,
         }
     }
 }
 
 // -------------------------------------------------------------------- model
+
+/// How [`Model::run`] tracks particles.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum TrackingMode {
+    /// Surface tracking (as OpenMC) everywhere except double-heterogeneity
+    /// regions: [`Universe::Dh`] universes, and cells that declare
+    /// `TrackingMethod::Delta` themselves. With none of those it is surface
+    /// tracking throughout.
+    #[default]
+    Hybrid,
+    /// Delta (Woodcock) tracking in the whole geometry, against one majorant
+    /// over every material. The root universe's cell surfaces are still
+    /// tracked, so boundary conditions apply. Every per-region declaration is
+    /// ignored.
+    Delta,
+}
 
 /// `openmc.Settings`, for a k-eigenvalue run.
 #[derive(Debug, Clone)]
@@ -558,6 +821,9 @@ pub struct Settings {
     pub compute: ComputeType,
     /// Initial fission source, uniform in this box.
     pub source: SourceBox,
+    /// Read by the k-eigenvalue runs only: fixed-source and multigroup runs are
+    /// surface tracked.
+    pub tracking: TrackingMode,
     /// Every other knob (variance reduction, k trigger, ...). The fields above
     /// override it.
     pub options: KeffSettings,
@@ -584,6 +850,7 @@ impl Settings {
             seed: options.seed,
             compute: ComputeType::CpuSingleThread,
             source: SourceBox { lower: Position::new(x0, y0, z0), upper: Position::new(x1, y1, z1) },
+            tracking: TrackingMode::Hybrid,
             options,
         }
     }
@@ -598,6 +865,7 @@ impl Settings {
             seed: options.seed,
             compute: options.compute,
             source,
+            tracking: TrackingMode::Hybrid,
             options: options.clone(),
         }
     }
@@ -624,8 +892,12 @@ pub struct Model {
     /// model made with [`Model::from_parts`].
     pub nuclide_names: Vec<String>,
     pub settings: Settings,
-    /// Majorants for `TrackingMethod::Delta` regions; empty for none.
+    /// Majorants for `TrackingMethod::Delta` regions declared in the CSG
+    /// geometry itself; empty for none. Ignored when [`Model::dh_regions`] is
+    /// not empty or under [`TrackingMode::Delta`]: both build their own.
     pub majorants: Vec<Majorant>,
+    /// [`Lowered::dh_regions`]; empty without [`Universe::Dh`] universes.
+    pub dh_regions: Vec<Vec<(usize, Option<f64>)>>,
     /// Mesh for the Shannon-entropy diagnostic.
     pub entropy_mesh: Option<RegularMesh>,
 }
@@ -686,6 +958,7 @@ impl Model {
             geometry: lowered.geometry,
             materials: lowered.materials,
             nuclide_names: lowered.nuclide_names,
+            dh_regions: lowered.dh_regions,
             settings,
             majorants: Vec::new(),
             entropy_mesh: None,
@@ -704,6 +977,7 @@ impl Model {
             geometry: geometry.clone(),
             materials: materials.to_vec(),
             nuclide_names: Vec::new(),
+            dh_regions: Vec::new(),
             settings: Settings::from_keff(settings, source),
             majorants: Vec::new(),
             entropy_mesh: None,
@@ -796,6 +1070,50 @@ impl Model {
         check_fission_bank_survived(&self.settings.keff_settings(), result)
     }
 
+    /// The geometry and majorants `settings.tracking` runs on `nuclides`;
+    /// `None` for "the model's own".
+    fn tracked(&self, nuclides: &[Nuclide]) -> (Option<CsgGeometry>, Option<Vec<Majorant>>) {
+        let bound = |pairs: &[(usize, Option<f64>)]| {
+            let materials: Vec<CsgMaterial> = pairs
+                .iter()
+                .map(|&(m, temperature)| {
+                    let mut material = self.materials[m].clone();
+                    if let Some(t) = temperature {
+                        material.temperature_kelvin = t;
+                    }
+                    material
+                })
+                .collect();
+            Majorant::bounding(&materials, nuclides, 1.0e-4, 2.0e7, 4096, 32, 0.3)
+        };
+        match self.settings.tracking {
+            TrackingMode::Hybrid => {
+                if self.dh_regions.is_empty() {
+                    (None, None)
+                } else {
+                    (None, Some(self.dh_regions.iter().map(|r| bound(r)).collect()))
+                }
+            }
+            TrackingMode::Delta => {
+                let mut geometry = self.geometry.clone();
+                for cell in &mut geometry.cells {
+                    cell.tracking = None;
+                }
+                for &c in &geometry.universes[geometry.root_universe].cell_indices {
+                    geometry.cells[c].tracking = Some(TrackingMethod::Delta { majorant: 0 });
+                }
+                let mut pairs: Vec<(usize, Option<f64>)> =
+                    (0..self.materials.len()).map(|m| (m, None)).collect();
+                for cell in &self.geometry.cells {
+                    if let (CellFill::Material(m), Some(t)) = (&cell.fill, cell.temperature) {
+                        pairs.push((*m, Some(t)));
+                    }
+                }
+                (Some(geometry), Some(vec![bound(&pairs)]))
+            }
+        }
+    }
+
     fn drive<G: FnMut(GenerationProgress) + Send>(
         &self,
         nuclides: &[Nuclide],
@@ -805,13 +1123,16 @@ impl Model {
         mut on_generation: G,
     ) -> KeffResult {
         let settings = self.settings.keff_settings();
+        let (geometry, majorants) = self.tracked(nuclides);
+        let geometry = geometry.as_ref().unwrap_or(&self.geometry);
+        let majorants = majorants.as_deref().unwrap_or(&self.majorants);
         let threads = match settings.compute {
             ComputeType::CpuSingleThread => {
                 return run_keff_csg_seq_progress(
-                    &self.geometry,
+                    geometry,
                     &self.materials,
                     nuclides,
-                    &self.majorants,
+                    majorants,
                     self.entropy_mesh.as_ref(),
                     self.settings.source,
                     &settings,
@@ -826,10 +1147,10 @@ impl Model {
             ComputeType::Gpu => ThreadCount::Auto,
         };
         run_keff_csg_par_progress(
-            &self.geometry,
+            geometry,
             &self.materials,
             nuclides,
-            &self.majorants,
+            majorants,
             self.entropy_mesh.as_ref(),
             self.settings.source,
             &settings,
@@ -914,4 +1235,34 @@ mod tests {
         let error = model.load(|n| Err::<Nuclide, String>(n.into())).map(|_| ());
         assert_eq!(error, Err("Nope1".to_string()));
     }
+
+    #[test]
+    fn a_dh_universe_declares_delta_on_the_cell_it_fills() {
+        let fuel = Material::new("fuel").add_nuclide("U235", 4.5e-2);
+        let matrix = Material::new("matrix").add_nuclide("C0", 8.0e-2);
+        let (kernel, zone, edge) = (Sphere(cm(0.05)), Sphere(cm(1.0)), Sphere(cm(2.0)));
+        let particle = Universe::new(vec![Cell::new(&fuel, -&kernel), Cell::new(&matrix, !(-&kernel))]);
+        let lattice = RectLattice::new([cm(-1.0); 3], [cm(2.0); 3], [1, 1, 1], vec![particle]);
+        let mut grains = Universe::dh(vec![Cell::new(&lattice, -&zone)]);
+        assert_eq!(grains.dh_tracking(), Some(DhTreatment::DeltaTracking));
+        assert!(grains.set_dh_tracking(DhTreatment::ChordLength).is_err());
+        assert!(grains.set_dh_tracking(DhTreatment::DeltaTracking).is_ok());
+        let built = Geometry::new(vec![Cell::new(&grains, -&zone), Cell::new(&matrix, !(-&zone) & -&edge)]).lower();
+        assert_eq!(built.geometry.cells[0].tracking, Some(TrackingMethod::Delta { majorant: 0 }));
+        assert_eq!(built.geometry.cells.iter().filter(|c| c.tracking.is_some()).count(), 1);
+        assert_eq!(built.dh_regions.len(), 1);
+        assert_eq!(built.dh_regions[0].len(), 2, "fuel and matrix");
+    }
+
+    #[test]
+    fn a_hex_lattice_lowers_to_the_rings_given() {
+        let a = Universe::new(vec![Cell::new(Fill::Void, -&Sphere(cm(0.4)))]);
+        let b = Universe::new(vec![Cell::new(Fill::Void, !(-&Sphere(cm(0.4))))]);
+        let lattice = HexLattice::new([cm(0.0); 2], cm(1.0), vec![vec![b.clone(); 6], vec![a.clone()]]).outer(&b);
+        let built = Geometry::new(vec![Cell::new(&lattice, -&Sphere(cm(3.0)))]).lower().geometry;
+        assert_eq!(built.universes.len(), 3);
+        let CsgLattice::Hex(hex) = &built.lattices[0] else { panic!("a hex lattice") };
+        assert_eq!(hex.universes.iter().filter(|&&u| u >= 0).count(), 7);
+    }
+
 }
