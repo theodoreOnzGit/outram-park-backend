@@ -102,7 +102,7 @@ use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::material::thermal::ThermalScattering;
 use outram_mc_libs::physics::compute::ComputeType;
 use outram_mc_libs::physics::keff::KeffSettings;
-use outram_mc_libs::physics::reactor_physics::{run_keff_reactor_physics, ReactorPhysicsConfig};
+use outram_mc_libs::physics::reactor_physics::{ReactorPhysicsConfig};
 use outram_mc_libs::physics::transport_csg::SourceBox;
 use std::collections::BTreeMap;
 use std::io::Write;
@@ -330,7 +330,7 @@ fn main() {
             ..Default::default()
         };
         let t = Instant::now();
-        let rep = run_keff_reactor_physics(&geom, &materials, &nuclides, &cfg)
+        let rep = outram_mc_libs::outrammc::Model::from_geometry(&geom, &materials).run_reactor_physics(&nuclides, &cfg)
             .unwrap_or_else(|e| panic!("reactor-physics run at pitch {pitch}: {e:?}"));
         let secs = t.elapsed().as_secs_f64();
         let sf = &rep.six_factors;

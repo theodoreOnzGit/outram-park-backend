@@ -410,7 +410,7 @@ fn finish(score_b: &[f64], d_b: &[f64]) -> DerivativeResult {
 /// # Errors
 ///
 /// A temperature derivative, an unsupported score, or an accumulator error.
-pub fn run_fixed_source_derivative(
+pub(crate) fn run_fixed_source_derivative(
     geom: &Geometry,
     materials: &[Material],
     nuclides: &[Nuclide],
@@ -485,7 +485,7 @@ pub fn run_fixed_source_derivative(
 ///
 /// A temperature derivative (including one that reaches a delta region), an
 /// unsupported score, or an accumulator error.
-pub fn run_keff_derivative(
+pub(crate) fn run_keff_derivative(
     geom: &Geometry,
     materials: &[Material],
     nuclides: &[Nuclide],

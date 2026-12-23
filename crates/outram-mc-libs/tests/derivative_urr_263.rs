@@ -41,7 +41,7 @@ use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
-use outram_mc_libs::physics::derivative_run::{run_fixed_source_derivative, DerivativeSpec};
+use outram_mc_libs::physics::derivative_run::{DerivativeSpec};
 use outram_mc_libs::physics::fixed_source::{FixedSource};
 use outram_mc_libs::physics::transport_csg::trace_csg_history;
 use outram_mc_libs::physics::tracking_trace::TraceEvent;
@@ -106,7 +106,7 @@ fn derivatives_follow_the_sampled_urr_band() {
             score,
             score_material: 0,
         };
-        let r = run_fixed_source_derivative(&geom, &mats, &nuclides, &src, &settings, &spec).unwrap();
+        let r = outram_mc_libs::outrammc::Model::from_geometry(&geom, &mats).with_settings(settings.clone()).run_fixed_source_derivative(&nuclides, &src, &spec).unwrap();
         println!("{score:?}: {:.4} +- {:.4}, d/d rho = {:.3} +- {:.3}", r.flux, r.flux_std, r.d_flux, r.d_flux_std);
         assert!(r.flux.is_finite() && r.d_flux.is_finite());
     }

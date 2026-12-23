@@ -498,7 +498,7 @@ pub use crate::physics::derivative_run::DerivativeResult as FluxDerivativeResult
 /// # Errors
 ///
 /// A temperature derivative, or any error of the derivative accumulators.
-pub fn run_fixed_source_flux_derivative(
+pub(crate) fn run_fixed_source_flux_derivative(
     geom: &Geometry,
     materials: &[Material],
     nuclides: &[Nuclide],
@@ -720,7 +720,7 @@ mod tests {
         let src = FixedSource::Point { r: Position::ZERO, energy_ev: 2.0e6 };
         let settings = crate::outrammc::Settings::fixed_source(1000, 20).seed(7);
         let d = TallyDerivative { material_idx: 0, variable: DerivativeVariable::Density };
-        let r = run_fixed_source_flux_derivative(&geom, &mats, &nuclides, &src, &settings, &d, 0).unwrap();
+        let r = crate::outrammc::Model::from_geometry(&geom, &mats).with_settings(settings.clone()).run_flux_derivative(&nuclides, &src, &d, 0).unwrap();
         let expected = -r.flux / rho;
         let sigma = (r.d_flux_std.powi(2) + (r.flux_std / rho).powi(2)).sqrt();
         println!(
@@ -732,14 +732,14 @@ mod tests {
         // One nuclide in the material: a nuclide-density derivative is the density
         // derivative (`d Sigma/d N_i = sigma_i = Sigma/rho`), on the same histories.
         let dn = TallyDerivative { material_idx: 0, variable: DerivativeVariable::NuclideDensity { nuclide_idx: 0 } };
-        let rn = run_fixed_source_flux_derivative(&geom, &mats, &nuclides, &src, &settings, &dn, 0).unwrap();
+        let rn = crate::outrammc::Model::from_geometry(&geom, &mats).with_settings(settings.clone()).run_flux_derivative(&nuclides, &src, &dn, 0).unwrap();
         assert!((rn.d_flux - r.d_flux).abs() <= 1e-9 * r.d_flux.abs(), "{} vs {}", rn.d_flux, r.d_flux);
         // ~~Temperature is refused.~~ **CORRECTED 2026-11-20:** it is supported on
         // the WMP (`Core`) tier (finite-difference dSigma/dT); here it must run and
         // give a finite number. Its analytic check is in
         // `tests/tally_derivatives_wired.rs`.
         let dt = TallyDerivative { material_idx: 0, variable: DerivativeVariable::Temperature };
-        let rt = run_fixed_source_flux_derivative(&geom, &mats, &nuclides, &src, &settings, &dt, 0).unwrap();
+        let rt = crate::outrammc::Model::from_geometry(&geom, &mats).with_settings(settings.clone()).run_flux_derivative(&nuclides, &src, &dt, 0).unwrap();
         assert!(rt.d_flux.is_finite());
     }
 }

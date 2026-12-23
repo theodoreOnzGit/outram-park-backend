@@ -72,7 +72,7 @@ pub use crate::physics::transport_csg::distributed::{
     transport_chunk, ChunkResult, DistributedPowerIteration, GenerationChunk, SourceSite,
 };
 pub use crate::physics::reactor_physics::{
-    assemble_six_factors, run_keff_reactor_physics, Estimate, Group, LethargySpectrum,
+    assemble_six_factors, Estimate, Group, LethargySpectrum,
     ReactorPhysicsConfig, ReactorPhysicsError, ReactorPhysicsReport, SixFactors, CONSISTENCY_BAND,
 };
 pub use crate::physics::fixed_source::{

@@ -41,6 +41,10 @@
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
+use crate::physics::derivative_run::{run_fixed_source_derivative, run_keff_derivative, DerivativeResult, DerivativeSpec};
+use crate::physics::fixed_source::{run_fixed_source_flux_derivative, FluxDerivativeResult};
+use crate::physics::reactor_physics::{run_keff_reactor_physics, ReactorPhysicsConfig, ReactorPhysicsError, ReactorPhysicsReport};
+use crate::tally::derivative::TallyDerivative;
 use alloc::sync::Arc;
 use core::ops::{BitAnd, BitOr, Neg, Not};
 
@@ -1040,6 +1044,70 @@ impl Model {
         run_fixed_source_traced(
             geometry.as_ref().unwrap_or(&self.geometry), &self.materials, nuclides, source, settings, tally,
             tracks, surface_source, offsets, majorants.as_deref().unwrap_or(&self.majorants),
+        )
+    }
+
+    /// Three-group reaction rates and the six factors. The power-iteration
+    /// settings and the source box come from `config`, not `self.settings`.
+    ///
+    /// # Errors
+    ///
+    /// [`ReactorPhysicsError`], as the report documents.
+    pub fn run_reactor_physics(
+        &self,
+        nuclides: &[Nuclide],
+        config: &ReactorPhysicsConfig,
+    ) -> Result<ReactorPhysicsReport, ReactorPhysicsError> {
+        run_keff_reactor_physics(&self.geometry, &self.materials, nuclides, config)
+    }
+
+    /// Differential tally derivatives of a fixed-source run (GitHub #260).
+    /// Surface tracked, whatever `settings.tracking` says.
+    ///
+    /// # Errors
+    ///
+    /// A `spec` the run cannot differentiate.
+    pub fn run_fixed_source_derivative(
+        &self,
+        nuclides: &[Nuclide],
+        source: &FixedSource,
+        spec: &DerivativeSpec,
+    ) -> Result<DerivativeResult, String> {
+        run_fixed_source_derivative(&self.geometry, &self.materials, nuclides, source, &self.settings, spec)
+    }
+
+    /// The flux score of one material and its derivative, fixed source.
+    /// Surface tracked.
+    ///
+    /// # Errors
+    ///
+    /// As [`Model::run_fixed_source_derivative`].
+    pub fn run_flux_derivative(
+        &self,
+        nuclides: &[Nuclide],
+        source: &FixedSource,
+        derivative: &TallyDerivative,
+        score_material: usize,
+    ) -> Result<FluxDerivativeResult, String> {
+        run_fixed_source_flux_derivative(
+            &self.geometry, &self.materials, nuclides, source, &self.settings, derivative, score_material,
+        )
+    }
+
+    /// Differential tally derivatives of a k-eigenvalue run, with the source in
+    /// `settings.source` and the model's own [`Model::majorants`].
+    ///
+    /// # Errors
+    ///
+    /// As [`Model::run_fixed_source_derivative`].
+    pub fn run_keff_derivative(
+        &self,
+        nuclides: &[Nuclide],
+        spec: &DerivativeSpec,
+    ) -> Result<DerivativeResult, String> {
+        run_keff_derivative(
+            &self.geometry, &self.materials, nuclides, &self.majorants, self.settings.source,
+            &self.settings.keff_settings(), spec,
         )
     }
 

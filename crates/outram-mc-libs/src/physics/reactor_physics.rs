@@ -577,7 +577,7 @@ fn bin_estimate(bin: &TallyBin, n: u64, per_source: f64) -> Estimate {
 /// # Caveats
 /// See the module docs: unscored void-gap flux, and conservative delta-method
 /// ratio uncertainties.
-pub fn run_keff_reactor_physics(
+pub(crate) fn run_keff_reactor_physics(
     geom: &Geometry,
     materials: &[Material],
     nuclides: &[Nuclide],
@@ -909,7 +909,7 @@ mod tests {
         let mut cfg = config_for(0.4);
         cfg.keff.n_particles = 10_000;
         for bc in [BoundaryType::Reflective, BoundaryType::Vacuum] {
-            let report = run_keff_reactor_physics(&pincell(bc), &materials(), &nuclides(), &cfg)
+            let report = crate::outrammc::Model::from_geometry(&pincell(bc), &materials()).run_reactor_physics(&nuclides(), &cfg)
                 .expect("Ok");
             log_report(
                 if bc == BoundaryType::Reflective {
@@ -1009,19 +1009,9 @@ mod tests {
     #[test]
     #[ignore = "slow: thick free-gas-H moderator; a spectrum-direction diagnostic, not a gate"]
     fn thicker_moderator_softens_spectrum() {
-        let tight = run_keff_reactor_physics(
-            &pincell(BoundaryType::Reflective),
-            &materials(),
-            &nuclides(),
-            &config_for(0.4),
-        )
+        let tight = crate::outrammc::Model::from_geometry(&pincell(BoundaryType::Reflective), &materials()).run_reactor_physics(&nuclides(), &config_for(0.4))
         .expect("Ok");
-        let wide = run_keff_reactor_physics(
-            &pincell_sized(BoundaryType::Reflective, 0.4, 1.4),
-            &materials(),
-            &nuclides(),
-            &config_for(0.4),
-        )
+        let wide = crate::outrammc::Model::from_geometry(&pincell_sized(BoundaryType::Reflective, 0.4, 1.4), &materials()).run_reactor_physics(&nuclides(), &config_for(0.4))
         .expect("Ok");
         log_report("mod/tight", &tight);
         log_report("mod/wide", &wide);
@@ -1046,7 +1036,7 @@ mod tests {
         let nucs = vec![Nuclide::from_core("C0").unwrap()];
         let geom = pincell(BoundaryType::Reflective);
         let err =
-            run_keff_reactor_physics(&geom, &[moderator], &nucs, &config_for(0.4)).unwrap_err();
+            crate::outrammc::Model::from_geometry(&geom, &[moderator]).run_reactor_physics(&nucs, &config_for(0.4)).unwrap_err();
         assert_eq!(err, ReactorPhysicsError::NoFuelMaterial);
     }
 
