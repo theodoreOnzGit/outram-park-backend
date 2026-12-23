@@ -13,14 +13,21 @@
 //! `reference-data/ace/openmc-bit-parity/references`. `OUTRAM_ICSBEP_FULL_REF`
 //! overrides the folder; `OUTRAM_ICSBEP_FULL_MATCH` and
 //! `OUTRAM_ICSBEP_FULL_SHARD=i/n` select models.
+//!
+//! `OUTRAM_ICSBEP_FULL_DETAIL=<file>`, a `.detail` record from
+//! `dump_parity.py --full --detail N`, names the first fission site of batch
+//! `N` that differs, and with `--track P` (the site's `parent_id + 1`) the track
+//! state at which that history parts from OpenMC's.
 
 use std::path::PathBuf;
 
 use outram_mc_libs::physics::keff::KeffSettings;
+use outram_mc_libs::physics::tracking_trace::TraceEvent;
 use outram_mc_libs::physics::transport_csg::{BankedSite, CsgPowerIteration, SourceBox};
 use sha2::{Digest, Sha256};
 
 use crate::model;
+use crate::parity;
 use crate::run;
 
 const PARTICLES: usize = 10_000;
@@ -56,6 +63,63 @@ fn expected<'a>(reference: &'a str, key: &str) -> &'a str {
         Some(rest) => rest.trim(),
         None => panic!("the reference has no `{key}` line"),
     }
+}
+
+/// The batch and text of `OUTRAM_ICSBEP_FULL_DETAIL`, if set.
+fn detail_record() -> Option<(usize, String)> {
+    let file = std::env::var_os("OUTRAM_ICSBEP_FULL_DETAIL")?;
+    let text = match std::fs::read_to_string(&file) {
+        Ok(text) => text,
+        Err(e) => panic!("{}: {e}", PathBuf::from(&file).display()),
+    };
+    let batch = text.split_whitespace().nth(1).and_then(|b| b.parse().ok());
+    let Some(batch) = batch else {
+        panic!("the detail record names no batch");
+    };
+    Some((batch, text))
+}
+
+/// Where batch `batch` parts from OpenMC's detail record.
+fn explain(record: &str, batch: usize, ours: &[BankedSite], path: &[[f64; 7]]) -> String {
+    let theirs = parity::parse(record);
+    let fission = &theirs.fission[batch - 1];
+    let bank = parity::bank_difference(ours, fission, true)
+        .unwrap_or_else(|| "fission bank identical".to_string());
+    let states = &theirs.tracks[batch - 1];
+    let Some(particle) = states.first().map(|s| s.particle) else {
+        let differs = |a: &BankedSite, b: &BankedSite| {
+            a.parent_id != b.parent_id || a.e.to_bits() != b.e.to_bits() || a.r.x != b.r.x
+        };
+        let first = ours.iter().zip(fission).position(|(a, b)| differs(a, b));
+        let Some(first) = first else {
+            return bank;
+        };
+        let parent = ours[first].parent_id.min(fission[first].parent_id);
+        let of = |sites: &[BankedSite]| {
+            let mine = sites.iter().filter(|s| s.parent_id == parent);
+            mine.map(|s| format!("(x {:e} E {:e})", s.r.x, s.e))
+                .collect::<Vec<_>>()
+                .join(" ")
+        };
+        return format!(
+            "{bank}; first differing parent {parent} at site {first}: ours {} OpenMC {}",
+            of(ours),
+            of(fission)
+        );
+    };
+    let Some(born) = theirs.source.get(particle as usize - 1) else {
+        return format!("no source site for particle {particle}");
+    };
+    let start = path.iter().position(|s| {
+        s[0].to_bits() == born.r.x.to_bits() && s[3].to_bits() == born.u.u.to_bits()
+    });
+    let Some(start) = start else {
+        return format!("{bank}; particle {particle} never born");
+    };
+    let end = (start + states.len()).min(path.len());
+    let parted = parity::path_difference(&path[start..end], states)
+        .unwrap_or_else(|| "track identical".to_string());
+    format!("{bank}; particle {particle}: {parted}")
 }
 
 /// The first place the run parts from OpenMC's, or `None`.
@@ -97,8 +161,27 @@ fn first_difference(model_name: &str, reference: &str) -> Option<String> {
         return Some(d);
     }
     let batches = INACTIVE + ACTIVE;
+    let detail = detail_record();
     for batch in 1..=batches {
-        let Some(report) = it.step(&model.geometry, &materials, &nuclides) else {
+        let report = match &detail {
+            Some((at, record)) if *at == batch => {
+                let mut path = Vec::new();
+                let observe = |event| match event {
+                    TraceEvent::Start { r, u, e } => {
+                        path.push([r.x, r.y, r.z, u.u, u.v, u.w, e]);
+                    }
+                    TraceEvent::State(s) => {
+                        path.push([s.r.x, s.r.y, s.r.z, s.u.u, s.u.v, s.u.w, s.energy]);
+                    }
+                    _ => {}
+                };
+                let report = it.step_traced(&model.geometry, &materials, &nuclides, observe);
+                println!("DETAIL\t{}", explain(record, batch, it.fission_bank(), &path));
+                report
+            }
+            _ => it.step(&model.geometry, &materials, &nuclides),
+        };
+        let Some(report) = report else {
             return Some(format!("batch {batch} did not run"));
         };
         let k = expected(reference, &format!("k {batch} "));

@@ -72,21 +72,20 @@ use njoy_outram_park_fork::nuclear_data::secondary::ContinuumEmission;
 use core::f64::consts::PI;
 use crate::mathf::RealMath;
 
-/// How far `|u|^2` may drift from 1 before a direction is renormalised:
-/// `sqrt(f64::EPSILON)` (about 1.5e-8), the point at which half the mantissa
-/// of the norm has been lost. Fixed from that definition, not from any run
-/// (gh:#1497).
+/// How far `|u|^2` may drift from 1 before a direction is renormalised: 1e-3.
 ///
-/// Round-off keeps a typical direction far inside it: 2e5 successive rotations
-/// of a unit vector by isotropic cosines drift `|u|^2 - 1` to about 1e-12 to
-/// 1e-11, and on such directions [`renormalise_if_drifted`] never fires, so the
-/// kernels below are bit-identical to their upstream. It does fire within a few
-/// microradians of the `w` pole, where `1 - w^2` loses most of its digits to
-/// cancellation and upstream's `rotate_angle` itself returns a vector 7e-8 to
-/// 8e-8 off unit length from a unit input (12 of the 120 reference rotations of
-/// `tests/collision_kinematics_vs_openmc_code_to_code.rs`); there the guarded
-/// kernel returns upstream's output divided by its norm.
-pub const DIRECTION_NORM_DRIFT_TOL: f64 = 1.4901161193847656e-8;
+/// The guard exists to stop a runaway drift and the NaN it ends in (gh:#1497),
+/// which takes a norm error of order 1. Below that the direction is left as
+/// OpenMC leaves it, because OpenMC never renormalises here: within a few
+/// microradians of the `w` pole its `rotate_angle` returns a vector 7e-8 to
+/// 8e-8 off unit length from a unit input, and keeping that is what bit parity
+/// needs. The value 1e-3 is a chosen margin, not a derived one.
+///
+/// ~~`sqrt(f64::EPSILON)` (1.49e-8)~~ **CHANGED 2026-12-23 (gh:#2201):** that
+/// fired on healthy near-pole rotations, so our history left OpenMC's there
+/// (found on leu-sol-therm-016 case 113, batch 5: one S(alpha,beta) direction
+/// scaled by 1 + 2.1e-8).
+pub const DIRECTION_NORM_DRIFT_TOL: f64 = 1.0e-3;
 
 /// `u` unchanged (bit for bit) when `| |u|^2 - 1 | <= DIRECTION_NORM_DRIFT_TOL`,
 /// otherwise `u / |u|`. A NaN norm is returned unchanged.

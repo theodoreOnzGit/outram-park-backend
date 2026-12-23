@@ -1291,7 +1291,9 @@ default now** (~~`ScatterKernels::OpenMc`; legacy kernels via
 **CHANGED 2026-12-22, gh:#2150:** the only kernels, see "Deleted legacy paths");
 the pins that moved are re-pinned with old/new/sigma in their test docs. **Direction-norm guard
 (2026-11-11, gh:#1497):** `rotate_angle_openmc` and `rotate_direction` renormalise
-a direction whose `|u|^2 - 1` exceeds `sqrt(f64::EPSILON)`
+a direction whose `|u|^2 - 1` exceeds ~~`sqrt(f64::EPSILON)`~~ **1e-3 (CHANGED
+2026-12-23, gh:#2201: the old value fired on healthy near-pole rotations and
+broke bit parity with OpenMC)**
 (`physics::scatter::renormalise_if_drifted`, new work: OpenMC never renormalises,
 and a chain of S(alpha,beta) rotations grew the error to a NaN direction, then a
 NaN energy, on the HTR-10 DH pebble); the plain translations are

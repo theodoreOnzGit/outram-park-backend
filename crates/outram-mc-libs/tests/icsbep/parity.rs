@@ -39,19 +39,19 @@ const ACTIVE: usize = 5;
 
 /// OpenMC's record of one model.
 #[derive(Default)]
-struct Reference {
-    source: Vec<BankedSite>,
-    fission: Vec<Vec<BankedSite>>,
+pub(crate) struct Reference {
+    pub(crate) source: Vec<BankedSite>,
+    pub(crate) fission: Vec<Vec<BankedSite>>,
     next: Vec<Vec<BankedSite>>,
     k: Vec<f64>,
     /// Per batch, every track state in history order.
-    tracks: Vec<Vec<Step>>,
+    pub(crate) tracks: Vec<Vec<Step>>,
 }
 
 /// One track state: the history it belongs to and `x y z u v w E`.
-struct Step {
-    particle: i64,
-    state: [f64; 7],
+pub(crate) struct Step {
+    pub(crate) particle: i64,
+    pub(crate) state: [f64; 7],
 }
 
 fn float(hex: &str) -> f64 {
@@ -68,8 +68,14 @@ fn integer(text: &str) -> i64 {
     }
 }
 
-fn parse(text: &str) -> Reference {
-    let batches = INACTIVE + ACTIVE;
+/// The last batch named in a record.
+fn lines_batches(text: &str) -> usize {
+    let number = |line: &str| line.split_whitespace().nth(1).map_or(0, integer);
+    text.lines().map(number).max().unwrap_or(0).max(0) as usize
+}
+
+pub(crate) fn parse(text: &str) -> Reference {
+    let batches = lines_batches(text);
     let mut out = Reference {
         fission: vec![Vec::new(); batches],
         next: vec![Vec::new(); batches],
@@ -128,7 +134,7 @@ fn ulps(a: f64, b: f64) -> u64 {
 /// With `ids`, parent and order within the parent are compared too (OpenMC's
 /// progeny ids also count a particle's own secondaries, so only their order is
 /// shared).
-fn bank_difference(ours: &[BankedSite], theirs: &[BankedSite], ids: bool) -> Option<String> {
+pub(crate) fn bank_difference(ours: &[BankedSite], theirs: &[BankedSite], ids: bool) -> Option<String> {
     let mut rank = 0_i64;
     for (i, (a, b)) in ours.iter().zip(theirs).enumerate() {
         rank = if i > 0 && theirs[i - 1].parent_id == b.parent_id {
@@ -168,7 +174,7 @@ fn bank_difference(ours: &[BankedSite], theirs: &[BankedSite], ids: bool) -> Opt
 }
 
 /// The first track state at which the flight paths part, or `None`.
-fn path_difference(ours: &[[f64; 7]], theirs: &[Step]) -> Option<String> {
+pub(crate) fn path_difference(ours: &[[f64; 7]], theirs: &[Step]) -> Option<String> {
     const NAMES: [&str; 7] = ["x", "y", "z", "u", "v", "w", "E"];
     let mut step = 0;
     for (i, (a, b)) in ours.iter().zip(theirs).enumerate() {

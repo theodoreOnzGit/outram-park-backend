@@ -18,6 +18,11 @@ of every fission and next-source site, then the final estimators. A site is
 hashed as little-endian x y z u v w E weight (f64), delayed group (i32) and, in
 the fission bank, parent (i64) and order within the parent (i64).
 
+To localise a difference, `--full --detail N` also writes `<ref>.detail` with
+every source and fission site of batch `N` (and stops there), and
+`--track P` adds the track states of that batch's particle `P`, counted from 1
+(a site's `parent_id`, which counts from 0, plus one).
+
     python3 dump_parity.py --lib <libopenmc.so> --xs <cross_sections.xml> \
         --work <dir> --out <dir> --shard 0 --shards 12
 """
@@ -126,6 +131,10 @@ def one(args):
                    f"{int(s['parent_id'])} {int(s['progeny_id'])}")
 
     os.chdir(args.one)
+    if args.track:
+        settings = ET.parse("settings.xml")
+        ET.SubElement(settings.getroot(), "track").text = f"{args.detail} 1 {args.track}"
+        settings.write("settings.xml")
     # -t: a track file of every history (up to OpenMC's default of 1000).
     options = [b"openmc", b"-s", b"1"] + ([] if args.full else [b"-t"])
     argv = (ctypes.c_char_p * len(options))(*options)
@@ -136,16 +145,30 @@ def one(args):
     else:
         out = list(lines("source", 0, bank("openmc_source_bank")))
     status = ctypes.c_int()
+    detail = []
     for batch in range(1, BATCHES + 1):
+        if batch == args.detail:
+            detail += lines("source", batch, bank("openmc_source_bank"))
         check(lib.openmc_next_batch(ctypes.byref(status)), "openmc_next_batch")
         if args.full:
             out.append(f"fission {batch} {fingerprint(bank('openmc_fission_bank'), True)}")
             out.append(f"next {batch} {fingerprint(bank('openmc_source_bank'), False)}")
+            if batch == args.detail:
+                detail += lines("fission", batch, bank("openmc_fission_bank"))
+                break
         else:
             out += lines("fission", batch, bank("openmc_fission_bank"))
             out += lines("next", batch, bank("openmc_source_bank"))
     check(lib.openmc_simulation_finalize(), "openmc_simulation_finalize")
     check(lib.openmc_finalize(), "openmc_finalize")
+    if args.detail:
+        if args.track:
+            with h5py.File("tracks.h5") as tracks:
+                for s in tracks[f"track_{args.detail}_1_{args.track}"][:]:
+                    fields = [bits(x) for x in (*s["r"].tolist(), *s["u"].tolist(), s["E"])]
+                    detail.append(f"t {args.detail} {args.track} {' '.join(fields)}")
+        Path(args.ref + ".detail").write_text("\n".join(detail) + "\n")
+        return
     with h5py.File(f"statepoint.{BATCHES:02d}.h5") as statepoint:
         out += [f"k {b} {bits(k)} {float(k)!r}"
                 if args.full else f"k {b} {bits(k)}"
@@ -195,6 +218,8 @@ def main():
     parser.add_argument("--shards", type=int, default=1)
     parser.add_argument("--match", default="", help="only models containing this")
     parser.add_argument("--full", action="store_true", help="the full-length reference")
+    parser.add_argument("--detail", type=int, default=0, help="see the docstring")
+    parser.add_argument("--track", type=int, default=0, help="see the docstring")
     parser.add_argument("--one", help=argparse.SUPPRESS)
     parser.add_argument("--ref", help=argparse.SUPPRESS)
     args = parser.parse_args()
@@ -218,7 +243,8 @@ def main():
         done = subprocess.run(
             [sys.executable, __file__, "--lib", str(Path(args.lib).resolve()),
              "--xs", args.xs, "--work", args.work, "--out", args.out,
-             "--one", str(work), "--ref", str(ref)] + (["--full"] if args.full else []),
+             "--one", str(work), "--ref", str(ref)] + (["--full"] if args.full else [])
+            + ["--detail", str(args.detail), "--track", str(args.track)],
             env=env, capture_output=True, text=True)
         for output in work.glob("*.h5"):
             output.unlink()
