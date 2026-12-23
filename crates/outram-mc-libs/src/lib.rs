@@ -204,6 +204,12 @@ pub mod stats;
 pub mod model;
 pub mod prelude;
 
+/// A Python-like way to write a model; exported as `prelude::api::outrammc`.
+pub mod pyapi;
+
+/// `outrammc::ZCylinder(..)` and the rest of [`prelude::api::outrammc`].
+pub use prelude::api::outrammc;
+
 // Serial stand-ins for `rayon` on `wasm32`, where `rayon` does not build, and
 // without `std`: PETIR's one copy since 2026-12-18 (gh:#2083; this crate held
 // its own until then). Numerically exact HERE: the Monte Carlo drivers seed

@@ -3,11 +3,15 @@
 //! Rust").
 //!
 //! ```
-//! use outram_mc_libs::prelude::api::openmc;
-//! let fuel = openmc::ZCylinder { x0: 0.0, y0: 0.0, r: 0.4, bc: outram_mc_libs::prelude::BoundaryType::Transmissive };
-//! let spectrum = openmc::stats::Watt(0.988e6, 2.249e-6);
-//! # let _ = (fuel, spectrum);
+//! use outram_mc_libs::prelude::api::outrammc;
+//! let fuel_or = outrammc::ZCylinder(outrammc::cm(0.39));
+//! let spectrum = outrammc::stats::Watt(0.988e6, 2.249e-6);
+//! # let _ = (-&fuel_or, spectrum);
 //! ```
+//!
+//! Materials, surfaces, regions, cells, universes, geometry and `Model` are
+//! the Python-like types of [`crate::pyapi`], which explains how to write a
+//! model with them.
 //!
 //! # Source of the list
 //!
@@ -19,15 +23,16 @@
 //!
 //! - [`Status::Aliased`]: the Rust item is exported below under OpenMC's name.
 //!   **The name matches; the fields, arguments and methods need not**, and
-//!   [`openmc::run`] runs a CSG k-eigenvalue problem only.
+//!   [`outrammc::run`] runs a CSG k-eigenvalue problem only.
 //! - [`Status::Equivalent`]: the job is done another way; the row says how.
 //!   No alias, because the shapes differ too much for one to be honest.
 //! - [`Status::Missing`]: **not ported.** Nothing here pretends otherwise.
 //!
-//! Aliases only: nothing was renamed, so existing code is unaffected.
+//! Nothing was renamed, so existing code is unaffected.
 
 /// Upstream's names, in upstream's module layout.
-pub mod openmc {
+pub mod outrammc {
+    pub use crate::pyapi::{cm, BoundaryType, Fill, Lowered, SphereAt, ZCylinderAt};
     pub use crate::physics::physics_mg::Mgxs as XSdata;
     pub use crate::physics::physics_mg::MgxsLibrary as MGXSLibrary;
     pub use crate::particle::particle::ParticleType;
@@ -36,17 +41,17 @@ pub mod openmc {
     pub use crate::source::extra::MeshSource;
     pub use crate::geometry::volume_calc::VolumeCalculation;
     pub use crate::physics::keff::KeffSettings as Settings;
-    pub use crate::material::material::Material;
+    pub use crate::pyapi::Material;
     #[cfg(feature = "std")]
     pub use crate::plotter::xs::plot_xs;
     pub use crate::geometry::surface::Plane;
-    pub use crate::geometry::surface::XPlane;
-    pub use crate::geometry::surface::YPlane;
-    pub use crate::geometry::surface::ZPlane;
+    pub use crate::pyapi::XPlane;
+    pub use crate::pyapi::YPlane;
+    pub use crate::pyapi::ZPlane;
     pub use crate::geometry::surface::XCylinder;
     pub use crate::geometry::surface::YCylinder;
-    pub use crate::geometry::surface::ZCylinder;
-    pub use crate::geometry::surface::Sphere;
+    pub use crate::pyapi::ZCylinder;
+    pub use crate::pyapi::Sphere;
     pub use crate::geometry::surface::XCone;
     pub use crate::geometry::surface::YCone;
     pub use crate::geometry::surface::ZCone;
@@ -56,12 +61,13 @@ pub mod openmc {
     pub use crate::geometry::surface::ZTorus;
     pub use crate::geometry::cell::RegionToken as Halfspace;
     pub use crate::geometry::volume_calc::BoundingBox;
-    pub use crate::prelude::Cell;
-    pub use crate::prelude::Universe;
+    pub use crate::pyapi::Cell;
+    pub use crate::pyapi::Universe;
     pub use crate::prelude::RectLattice;
     pub use crate::prelude::HexLattice;
-    pub use crate::geometry::geometry::Geometry;
-    pub use crate::geometry::surface::SurfaceKind as Surface;
+    pub use crate::pyapi::Geometry;
+    pub use crate::pyapi::Surface;
+    pub use crate::pyapi::Region;
     pub use crate::prelude::Lattice;
     pub use crate::tally::filter::Filter;
     pub use crate::tally::filter::UniverseFilter;
@@ -186,7 +192,7 @@ pub mod openmc {
         pub use crate::geometry::triso_particle::TrisoParticle as TRISO;
         pub use crate::pebble_beds::triso_lattice::create_triso_lattice;
         pub use crate::pebble_beds::sphere_packing::pack_spheres;
-        pub use crate::model::Model;
+        pub use crate::pyapi::Model;
     }
 
     /// `openmc.stats`.
@@ -255,7 +261,7 @@ pub mod openmc {
 /// How one OpenMC name stands in this port.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Status {
-    /// Exported under OpenMC's name in [`openmc`].
+    /// Exported under OpenMC's name in [`outrammc`].
     Aliased,
     /// Done another way; [`Entry::rust`] says how.
     Equivalent,
@@ -279,7 +285,7 @@ pub struct Entry {
 ///
 /// | module | aliased | equivalent | missing |
 /// |---|---|---|---|
-/// | `openmc` | 84 | 16 | 27 |
+/// | `openmc` | 85 | 15 | 27 |
 /// | `openmc.lib` | 0 | 58 | 24 |
 /// | `openmc.data` | 12 | 30 | 52 |
 /// | `openmc.deplete` | 13 | 8 | 28 |
@@ -288,7 +294,7 @@ pub struct Entry {
 /// | `openmc.model` | 11 | 3 | 7 |
 /// | `openmc.openmoc_compatible` | 0 | 0 | 12 |
 /// | `openmc.stats` | 10 | 13 | 5 |
-/// | **total (451)** | 130 | 139 | 182 |
+/// | **total (451)** | 131 | 138 | 182 |
 pub const COVERAGE: &[Entry] = &[
     Entry { module: "openmc", name: "XSdata", status: Status::Aliased, rust: "crate::physics::physics_mg::Mgxs" },
     Entry { module: "openmc", name: "MGXSLibrary", status: Status::Aliased, rust: "crate::physics::physics_mg::MgxsLibrary" },
@@ -304,17 +310,17 @@ pub const COVERAGE: &[Entry] = &[
     Entry { module: "openmc", name: "Settings", status: Status::Aliased, rust: "crate::physics::keff::KeffSettings" },
     Entry { module: "openmc", name: "read_source_file", status: Status::Missing, rust: "" },
     Entry { module: "openmc", name: "write_source_file", status: Status::Equivalent, rust: "`njoy_outram_park_fork::hdf5::statepoint_write::write_source`" },
-    Entry { module: "openmc", name: "Material", status: Status::Aliased, rust: "crate::material::material::Material" },
+    Entry { module: "openmc", name: "Material", status: Status::Aliased, rust: "crate::pyapi::Material" },
     Entry { module: "openmc", name: "Materials", status: Status::Equivalent, rust: "`Vec<Material>`" },
     Entry { module: "openmc", name: "plot_xs", status: Status::Aliased, rust: "crate::plotter::xs::plot_xs" },
     Entry { module: "openmc", name: "Plane", status: Status::Aliased, rust: "crate::geometry::surface::Plane" },
-    Entry { module: "openmc", name: "XPlane", status: Status::Aliased, rust: "crate::geometry::surface::XPlane" },
-    Entry { module: "openmc", name: "YPlane", status: Status::Aliased, rust: "crate::geometry::surface::YPlane" },
-    Entry { module: "openmc", name: "ZPlane", status: Status::Aliased, rust: "crate::geometry::surface::ZPlane" },
+    Entry { module: "openmc", name: "XPlane", status: Status::Aliased, rust: "crate::pyapi::XPlane" },
+    Entry { module: "openmc", name: "YPlane", status: Status::Aliased, rust: "crate::pyapi::YPlane" },
+    Entry { module: "openmc", name: "ZPlane", status: Status::Aliased, rust: "crate::pyapi::ZPlane" },
     Entry { module: "openmc", name: "XCylinder", status: Status::Aliased, rust: "crate::geometry::surface::XCylinder" },
     Entry { module: "openmc", name: "YCylinder", status: Status::Aliased, rust: "crate::geometry::surface::YCylinder" },
-    Entry { module: "openmc", name: "ZCylinder", status: Status::Aliased, rust: "crate::geometry::surface::ZCylinder" },
-    Entry { module: "openmc", name: "Sphere", status: Status::Aliased, rust: "crate::geometry::surface::Sphere" },
+    Entry { module: "openmc", name: "ZCylinder", status: Status::Aliased, rust: "crate::pyapi::ZCylinder" },
+    Entry { module: "openmc", name: "Sphere", status: Status::Aliased, rust: "crate::pyapi::Sphere" },
     Entry { module: "openmc", name: "Cone", status: Status::Equivalent, rust: "the axis cones `XCone`, `YCone`, `ZCone`; no general-axis cone" },
     Entry { module: "openmc", name: "XCone", status: Status::Aliased, rust: "crate::geometry::surface::XCone" },
     Entry { module: "openmc", name: "YCone", status: Status::Aliased, rust: "crate::geometry::surface::YCone" },
@@ -324,18 +330,18 @@ pub const COVERAGE: &[Entry] = &[
     Entry { module: "openmc", name: "YTorus", status: Status::Aliased, rust: "crate::geometry::surface::YTorus" },
     Entry { module: "openmc", name: "ZTorus", status: Status::Aliased, rust: "crate::geometry::surface::ZTorus" },
     Entry { module: "openmc", name: "Halfspace", status: Status::Aliased, rust: "crate::geometry::cell::RegionToken" },
-    Entry { module: "openmc", name: "Intersection", status: Status::Equivalent, rust: "`Vec<RegionToken>` in reverse Polish order (`Cell::region`)" },
-    Entry { module: "openmc", name: "Union", status: Status::Equivalent, rust: "`Vec<RegionToken>` in reverse Polish order (`Cell::region`)" },
-    Entry { module: "openmc", name: "Complement", status: Status::Equivalent, rust: "`Vec<RegionToken>` in reverse Polish order (`Cell::region`)" },
+    Entry { module: "openmc", name: "Intersection", status: Status::Equivalent, rust: "the `&`, `|` and `!` operators on `Region`" },
+    Entry { module: "openmc", name: "Union", status: Status::Equivalent, rust: "the `&`, `|` and `!` operators on `Region`" },
+    Entry { module: "openmc", name: "Complement", status: Status::Equivalent, rust: "the `&`, `|` and `!` operators on `Region`" },
     Entry { module: "openmc", name: "BoundingBox", status: Status::Aliased, rust: "crate::geometry::volume_calc::BoundingBox" },
-    Entry { module: "openmc", name: "Cell", status: Status::Aliased, rust: "crate::prelude::Cell" },
-    Entry { module: "openmc", name: "Universe", status: Status::Aliased, rust: "crate::prelude::Universe" },
+    Entry { module: "openmc", name: "Cell", status: Status::Aliased, rust: "crate::pyapi::Cell" },
+    Entry { module: "openmc", name: "Universe", status: Status::Aliased, rust: "crate::pyapi::Universe" },
     Entry { module: "openmc", name: "DAGMCUniverse", status: Status::Missing, rust: "" },
     Entry { module: "openmc", name: "RectLattice", status: Status::Aliased, rust: "crate::prelude::RectLattice" },
     Entry { module: "openmc", name: "HexLattice", status: Status::Aliased, rust: "crate::prelude::HexLattice" },
-    Entry { module: "openmc", name: "Geometry", status: Status::Aliased, rust: "crate::geometry::geometry::Geometry" },
-    Entry { module: "openmc", name: "Surface", status: Status::Aliased, rust: "crate::geometry::surface::SurfaceKind" },
-    Entry { module: "openmc", name: "Region", status: Status::Equivalent, rust: "`Vec<RegionToken>` in reverse Polish order (`Cell::region`)" },
+    Entry { module: "openmc", name: "Geometry", status: Status::Aliased, rust: "crate::pyapi::Geometry" },
+    Entry { module: "openmc", name: "Surface", status: Status::Aliased, rust: "crate::pyapi::Surface" },
+    Entry { module: "openmc", name: "Region", status: Status::Aliased, rust: "crate::pyapi::Region" },
     Entry { module: "openmc", name: "Lattice", status: Status::Aliased, rust: "crate::prelude::Lattice" },
     Entry { module: "openmc", name: "Filter", status: Status::Aliased, rust: "crate::tally::filter::Filter" },
     Entry { module: "openmc", name: "UniverseFilter", status: Status::Aliased, rust: "crate::tally::filter::UniverseFilter" },
@@ -700,7 +706,7 @@ pub const COVERAGE: &[Entry] = &[
     Entry { module: "openmc.model", name: "TRISO", status: Status::Aliased, rust: "crate::geometry::triso_particle::TrisoParticle" },
     Entry { module: "openmc.model", name: "create_triso_lattice", status: Status::Aliased, rust: "crate::pebble_beds::triso_lattice::create_triso_lattice" },
     Entry { module: "openmc.model", name: "pack_spheres", status: Status::Aliased, rust: "crate::pebble_beds::sphere_packing::pack_spheres" },
-    Entry { module: "openmc.model", name: "Model", status: Status::Aliased, rust: "crate::model::Model" },
+    Entry { module: "openmc.model", name: "Model", status: Status::Aliased, rust: "crate::pyapi::Model" },
     Entry { module: "openmc.openmoc_compatible", name: "get_openmoc_material", status: Status::Missing, rust: "" },
     Entry { module: "openmc.openmoc_compatible", name: "get_openmc_material", status: Status::Missing, rust: "" },
     Entry { module: "openmc.openmoc_compatible", name: "get_openmoc_surface", status: Status::Missing, rust: "" },
@@ -714,17 +720,17 @@ pub const COVERAGE: &[Entry] = &[
     Entry { module: "openmc.openmoc_compatible", name: "get_openmoc_geometry", status: Status::Missing, rust: "" },
     Entry { module: "openmc.openmoc_compatible", name: "get_openmc_geometry", status: Status::Missing, rust: "" },
     Entry { module: "openmc.stats", name: "Univariate", status: Status::Equivalent, rust: "`source::distribution::Distribution`" },
-    Entry { module: "openmc.stats", name: "Discrete", status: Status::Aliased, rust: "crate::prelude::api::openmc::stats::Discrete" },
-    Entry { module: "openmc.stats", name: "Uniform", status: Status::Aliased, rust: "crate::prelude::api::openmc::stats::Uniform" },
-    Entry { module: "openmc.stats", name: "PowerLaw", status: Status::Aliased, rust: "crate::prelude::api::openmc::stats::PowerLaw" },
-    Entry { module: "openmc.stats", name: "Maxwell", status: Status::Aliased, rust: "crate::prelude::api::openmc::stats::Maxwell" },
-    Entry { module: "openmc.stats", name: "Watt", status: Status::Aliased, rust: "crate::prelude::api::openmc::stats::Watt" },
+    Entry { module: "openmc.stats", name: "Discrete", status: Status::Aliased, rust: "crate::prelude::api::outrammc::stats::Discrete" },
+    Entry { module: "openmc.stats", name: "Uniform", status: Status::Aliased, rust: "crate::prelude::api::outrammc::stats::Uniform" },
+    Entry { module: "openmc.stats", name: "PowerLaw", status: Status::Aliased, rust: "crate::prelude::api::outrammc::stats::PowerLaw" },
+    Entry { module: "openmc.stats", name: "Maxwell", status: Status::Aliased, rust: "crate::prelude::api::outrammc::stats::Maxwell" },
+    Entry { module: "openmc.stats", name: "Watt", status: Status::Aliased, rust: "crate::prelude::api::outrammc::stats::Watt" },
     Entry { module: "openmc.stats", name: "Tabular", status: Status::Aliased, rust: "crate::source::distribution::Tabular" },
     Entry { module: "openmc.stats", name: "Legendre", status: Status::Aliased, rust: "crate::source::distribution::Legendre" },
     Entry { module: "openmc.stats", name: "Mixture", status: Status::Aliased, rust: "crate::source::distribution::Mixture" },
-    Entry { module: "openmc.stats", name: "Normal", status: Status::Aliased, rust: "crate::prelude::api::openmc::stats::Normal" },
+    Entry { module: "openmc.stats", name: "Normal", status: Status::Aliased, rust: "crate::prelude::api::outrammc::stats::Normal" },
     Entry { module: "openmc.stats", name: "DecaySpectrum", status: Status::Missing, rust: "" },
-    Entry { module: "openmc.stats", name: "delta_function", status: Status::Aliased, rust: "crate::prelude::api::openmc::stats::delta_function" },
+    Entry { module: "openmc.stats", name: "delta_function", status: Status::Aliased, rust: "crate::prelude::api::outrammc::stats::delta_function" },
     Entry { module: "openmc.stats", name: "fusion_neutron_spectrum", status: Status::Missing, rust: "" },
     Entry { module: "openmc.stats", name: "muir", status: Status::Missing, rust: "" },
     Entry { module: "openmc.stats", name: "UnitSphere", status: Status::Equivalent, rust: "`source::angle::AngleKind`" },
@@ -745,7 +751,7 @@ pub const COVERAGE: &[Entry] = &[
 
 #[cfg(test)]
 mod tests {
-    use super::openmc::stats;
+    use super::outrammc::stats;
     use super::{Status, COVERAGE};
     use crate::source::distribution::Distribution;
 

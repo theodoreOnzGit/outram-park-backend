@@ -1,0 +1,535 @@
+//! **A Python-like way to write a model**, exported as
+//! `prelude::api::outrammc` (maintainer, 2026-12-22: "start refactoring now ...
+//! to clean up api").
+//!
+//! Materials own their nuclides by name, surfaces are values, regions are
+//! written with operators, and cells are filled with the thing itself. It
+//! **lowers** to the index-based [`CsgGeometry`] and runs on the existing
+//! transport: there is no physics here.
+//!
+//! | OpenMC | here |
+//! |---|---|
+//! | `-s` (inside) | `-&s` |
+//! | `+s` (outside) | `!&s` (Rust has no unary plus) |
+//! | `a & b`, `a \| b`, `~a` | `a & b`, `a \| b`, `!a` |
+//!
+//! ```
+//! use outram_mc_libs::outrammc::{self, cm, BoundaryType::Reflective};
+//!
+//! let fuel = outrammc::Material::new("fuel").add_nuclide("U235", 4.5e-2);
+//! let water = outrammc::Material::new("water").add_nuclide("H1", 6.6e-2);
+//!
+//! let fuel_or = outrammc::ZCylinder(cm(0.39));
+//! let left = outrammc::XPlane(cm(-0.63)).boundary_type(Reflective);
+//! let right = outrammc::XPlane(cm(0.63)).boundary_type(Reflective);
+//!
+//! let geometry = outrammc::Geometry::new(vec![
+//!     outrammc::Cell::new(&fuel, -&fuel_or),
+//!     outrammc::Cell::new(&water, !&fuel_or & !&left & -&right),
+//! ]);
+//! let built = geometry.lower();
+//! assert_eq!(built.nuclide_names, ["U235", "H1"]);
+//! ```
+//!
+//! # Scope so far
+//!
+//! Atom densities only (no `add_element`, `enrichment` or `set_density`; the
+//! beginner [`model`](crate::model) API has those), no lattices, and no
+//! S(alpha, beta) by name: bind the table in the loader given to
+//! [`Model::run`].
+
+#[cfg(not(any(feature = "std", test)))]
+#[allow(unused_imports)]
+use crate::nostd_prelude::*;
+use alloc::sync::Arc;
+use core::ops::{BitAnd, BitOr, Neg, Not};
+
+use uom::si::f64::{Length, ThermodynamicTemperature};
+use uom::si::length::centimeter;
+use uom::si::thermodynamic_temperature::kelvin;
+
+use crate::geometry::cell::{Cell as CsgCell, CellFill, HalfSpaceSense, RegionToken};
+use crate::geometry::geometry::Geometry as CsgGeometry;
+use crate::geometry::surface::{self, SurfaceKind};
+use crate::geometry::universe::Universe as CsgUniverse;
+use crate::material::material::{Material as CsgMaterial, NuclideComponent};
+use crate::material::nuclide::Nuclide;
+use crate::physics::keff::{KeffResult, KeffSettings};
+use crate::physics::transport_csg::{run_keff_csg, SourceBox};
+use crate::tally::tally::Tally;
+
+pub use crate::geometry::surface::BoundaryType;
+
+/// A length in centimetres.
+#[must_use]
+pub fn cm(value: f64) -> Length {
+    Length::new::<centimeter>(value)
+}
+
+fn in_cm(value: Length) -> f64 {
+    value.get::<centimeter>()
+}
+
+// ---------------------------------------------------------------- materials
+
+#[derive(Debug, Clone)]
+struct MaterialData {
+    name: String,
+    nuclides: Vec<(String, f64)>,
+    temperature_kelvin: f64,
+}
+
+/// `openmc.Material`: a mixture, by nuclide name. Cloning shares it, so the
+/// same material in two cells is one material in the lowered model.
+#[derive(Debug, Clone)]
+pub struct Material(Arc<MaterialData>);
+
+impl Material {
+    /// An empty material at 293.6 K (OpenMC's default).
+    #[must_use]
+    pub fn new(name: &str) -> Self {
+        Material(Arc::new(MaterialData {
+            name: name.into(),
+            nuclides: Vec::new(),
+            temperature_kelvin: 293.6,
+        }))
+    }
+
+    /// Add a nuclide at `atom_density` atoms/barn-cm.
+    #[must_use]
+    pub fn add_nuclide(mut self, nuclide: &str, atom_density: f64) -> Self {
+        Arc::make_mut(&mut self.0).nuclides.push((nuclide.into(), atom_density));
+        self
+    }
+
+    /// Set the temperature.
+    #[must_use]
+    pub fn temperature(mut self, temperature: ThermodynamicTemperature) -> Self {
+        Arc::make_mut(&mut self.0).temperature_kelvin = temperature.get::<kelvin>();
+        self
+    }
+}
+
+// ----------------------------------------------------------------- surfaces
+
+/// A surface as a value. Clones are the same surface.
+#[derive(Debug, Clone)]
+pub struct Surface(Arc<SurfaceKind>);
+
+impl From<SurfaceKind> for Surface {
+    fn from(kind: SurfaceKind) -> Self {
+        Surface(Arc::new(kind))
+    }
+}
+
+impl Surface {
+    /// `boundary_type=...`. Call it before using the surface in a region: it
+    /// makes a new surface if this one is already shared.
+    #[must_use]
+    pub fn boundary_type(mut self, boundary: BoundaryType) -> Self {
+        let bc = match Arc::make_mut(&mut self.0) {
+            SurfaceKind::XPlane(s) => &mut s.bc,
+            SurfaceKind::YPlane(s) => &mut s.bc,
+            SurfaceKind::ZPlane(s) => &mut s.bc,
+            SurfaceKind::Plane(s) => &mut s.bc,
+            SurfaceKind::Sphere(s) => &mut s.bc,
+            SurfaceKind::XCylinder(s) => &mut s.bc,
+            SurfaceKind::YCylinder(s) => &mut s.bc,
+            SurfaceKind::ZCylinder(s) => &mut s.bc,
+            SurfaceKind::XCone(s) => &mut s.bc,
+            SurfaceKind::YCone(s) => &mut s.bc,
+            SurfaceKind::ZCone(s) => &mut s.bc,
+            SurfaceKind::Quadric(s) => &mut s.bc,
+            SurfaceKind::XTorus(s) => &mut s.bc,
+            SurfaceKind::YTorus(s) => &mut s.bc,
+            SurfaceKind::ZTorus(s) => &mut s.bc,
+        };
+        *bc = boundary;
+        self
+    }
+}
+
+const OPEN: BoundaryType = BoundaryType::Transmissive;
+
+/// `openmc.XPlane(x0)`.
+#[allow(non_snake_case)]
+#[must_use]
+pub fn XPlane(x0: Length) -> Surface {
+    SurfaceKind::XPlane(surface::XPlane { x0: in_cm(x0), bc: OPEN }).into()
+}
+
+/// `openmc.YPlane(y0)`.
+#[allow(non_snake_case)]
+#[must_use]
+pub fn YPlane(y0: Length) -> Surface {
+    SurfaceKind::YPlane(surface::YPlane { y0: in_cm(y0), bc: OPEN }).into()
+}
+
+/// `openmc.ZPlane(z0)`.
+#[allow(non_snake_case)]
+#[must_use]
+pub fn ZPlane(z0: Length) -> Surface {
+    SurfaceKind::ZPlane(surface::ZPlane { z0: in_cm(z0), bc: OPEN }).into()
+}
+
+/// `openmc.ZCylinder(r=r)`, on the z axis; see [`ZCylinderAt`].
+#[allow(non_snake_case)]
+#[must_use]
+pub fn ZCylinder(r: Length) -> Surface {
+    ZCylinderAt(cm(0.0), cm(0.0), r)
+}
+
+/// `openmc.ZCylinder(x0=x0, y0=y0, r=r)`.
+#[allow(non_snake_case)]
+#[must_use]
+pub fn ZCylinderAt(x0: Length, y0: Length, r: Length) -> Surface {
+    SurfaceKind::ZCylinder(surface::ZCylinder { x0: in_cm(x0), y0: in_cm(y0), r: in_cm(r), bc: OPEN })
+        .into()
+}
+
+/// `openmc.Sphere(r=r)`, at the origin; see [`SphereAt`].
+#[allow(non_snake_case)]
+#[must_use]
+pub fn Sphere(r: Length) -> Surface {
+    SphereAt([cm(0.0); 3], r)
+}
+
+/// `openmc.Sphere(x0=.., y0=.., z0=.., r=r)`.
+#[allow(non_snake_case)]
+#[must_use]
+pub fn SphereAt(centre: [Length; 3], r: Length) -> Surface {
+    let [x0, y0, z0] = centre.map(in_cm);
+    SurfaceKind::Sphere(surface::Sphere { x0, y0, z0, r: in_cm(r), bc: OPEN }).into()
+}
+
+// ------------------------------------------------------------------ regions
+
+#[derive(Debug, Clone)]
+enum Token {
+    Half(Surface, HalfSpaceSense),
+    And,
+    Or,
+    Not,
+}
+
+/// `openmc.Region`: half-spaces joined by `&`, `|` and `!`.
+#[derive(Debug, Clone)]
+pub struct Region(Vec<Token>);
+
+impl Neg for &Surface {
+    type Output = Region;
+    /// OpenMC's `-surface`.
+    fn neg(self) -> Region {
+        Region(vec![Token::Half(self.clone(), HalfSpaceSense::Inside)])
+    }
+}
+
+impl Not for &Surface {
+    type Output = Region;
+    /// OpenMC's `+surface`.
+    fn not(self) -> Region {
+        Region(vec![Token::Half(self.clone(), HalfSpaceSense::Outside)])
+    }
+}
+
+impl BitAnd for Region {
+    type Output = Region;
+    fn bitand(mut self, rhs: Region) -> Region {
+        self.0.extend(rhs.0);
+        self.0.push(Token::And);
+        self
+    }
+}
+
+impl BitOr for Region {
+    type Output = Region;
+    fn bitor(mut self, rhs: Region) -> Region {
+        self.0.extend(rhs.0);
+        self.0.push(Token::Or);
+        self
+    }
+}
+
+impl Not for Region {
+    type Output = Region;
+    fn not(mut self) -> Region {
+        self.0.push(Token::Not);
+        self
+    }
+}
+
+// --------------------------------------------------- cells and universes
+
+/// What `openmc.Cell(fill=...)` takes. Build it with `From`.
+#[derive(Debug, Clone)]
+pub enum Fill {
+    Material(Material),
+    Universe(Universe),
+    Void,
+}
+
+impl From<&Material> for Fill {
+    fn from(m: &Material) -> Self {
+        Fill::Material(m.clone())
+    }
+}
+
+impl From<&Universe> for Fill {
+    fn from(u: &Universe) -> Self {
+        Fill::Universe(u.clone())
+    }
+}
+
+/// `openmc.Cell(fill=..., region=...)`.
+#[derive(Debug, Clone)]
+pub struct Cell {
+    fill: Fill,
+    region: Region,
+    temperature_kelvin: Option<f64>,
+}
+
+impl Cell {
+    #[must_use]
+    pub fn new(fill: impl Into<Fill>, region: Region) -> Self {
+        Cell { fill: fill.into(), region, temperature_kelvin: None }
+    }
+
+    /// `cell.temperature = ...`, overriding the material's.
+    #[must_use]
+    pub fn temperature(mut self, temperature: ThermodynamicTemperature) -> Self {
+        self.temperature_kelvin = Some(temperature.get::<kelvin>());
+        self
+    }
+}
+
+/// `openmc.Universe(cells=[...])`. Clones are the same universe.
+#[derive(Debug, Clone)]
+pub struct Universe(Arc<Vec<Cell>>);
+
+impl Universe {
+    #[must_use]
+    pub fn new(cells: Vec<Cell>) -> Self {
+        Universe(Arc::new(cells))
+    }
+}
+
+/// `openmc.Geometry([cells])`.
+#[derive(Debug, Clone)]
+pub struct Geometry {
+    root: Universe,
+}
+
+/// A [`Geometry`] lowered to the index-based types the transport runs.
+#[derive(Debug, Clone)]
+pub struct Lowered {
+    pub geometry: CsgGeometry,
+    pub materials: Vec<CsgMaterial>,
+    /// `materials[..].components[..].nuclide_idx` indexes this list.
+    pub nuclide_names: Vec<String>,
+}
+
+#[derive(Default)]
+struct Lowering {
+    surfaces: Vec<Surface>,
+    materials: Vec<Material>,
+    universes: Vec<Universe>,
+    nuclide_names: Vec<String>,
+    cells: Vec<CsgCell>,
+    lowered_universes: Vec<CsgUniverse>,
+}
+
+/// Index of `item` in `seen`, adding it if it is new.
+fn index_of<T: Clone>(seen: &mut Vec<T>, item: &T, same: impl Fn(&T, &T) -> bool) -> usize {
+    match seen.iter().position(|s| same(s, item)) {
+        Some(i) => i,
+        None => {
+            seen.push(item.clone());
+            seen.len() - 1
+        }
+    }
+}
+
+impl Lowering {
+    /// Lower `universe` once, returning its index. The root is 0.
+    fn universe(&mut self, universe: &Universe) -> usize {
+        let before = self.universes.len();
+        let index = index_of(&mut self.universes, universe, |a, b| Arc::ptr_eq(&a.0, &b.0));
+        if index < before {
+            return index;
+        }
+        self.lowered_universes.push(CsgUniverse { id: index as i32, cell_indices: Vec::new() });
+        for cell in universe.0.iter() {
+            let mut region = Vec::with_capacity(cell.region.0.len());
+            for token in &cell.region.0 {
+                region.push(match token {
+                    Token::Half(s, sense) => RegionToken::HalfSpace {
+                        surface_idx: index_of(&mut self.surfaces, s, |a, b| Arc::ptr_eq(&a.0, &b.0)),
+                        sense: *sense,
+                    },
+                    Token::And => RegionToken::Intersection,
+                    Token::Or => RegionToken::Union,
+                    Token::Not => RegionToken::Complement,
+                });
+            }
+            // Reserve the cell's slot before descending into its fill, so a
+            // universe's own cells keep their written order.
+            let slot = self.cells.len();
+            self.cells.push(CsgCell::material(slot as i32 + 1, region, 0, cell.temperature_kelvin));
+            self.lowered_universes[index].cell_indices.push(slot);
+            let fill = match &cell.fill {
+                Fill::Material(m) => {
+                    CellFill::Material(index_of(&mut self.materials, m, |a, b| Arc::ptr_eq(&a.0, &b.0)))
+                }
+                Fill::Universe(u) => CellFill::Universe(self.universe(u)),
+                Fill::Void => CellFill::Void,
+            };
+            self.cells[slot].fill = fill;
+        }
+        index
+    }
+}
+
+impl Geometry {
+    /// A geometry whose root universe holds `cells`.
+    #[must_use]
+    pub fn new(cells: Vec<Cell>) -> Self {
+        Geometry { root: Universe::new(cells) }
+    }
+
+    /// Lower to the transport's types. Surfaces, materials and nuclides are
+    /// numbered in order of first use.
+    #[must_use]
+    pub fn lower(&self) -> Lowered {
+        let mut l = Lowering::default();
+        let root_universe = l.universe(&self.root);
+        let materials = l
+            .materials
+            .iter()
+            .enumerate()
+            .map(|(i, m)| CsgMaterial {
+                id: i as i32 + 1,
+                name: m.0.name.clone(),
+                temperature_kelvin: m.0.temperature_kelvin,
+                components: m
+                    .0
+                    .nuclides
+                    .iter()
+                    .map(|(name, atom_density)| NuclideComponent {
+                        nuclide_idx: index_of(&mut l.nuclide_names, name, |a, b| a == b),
+                        atom_density: *atom_density,
+                    })
+                    .collect(),
+            })
+            .collect();
+        Lowered {
+            geometry: CsgGeometry {
+                surfaces: l.surfaces.iter().map(|s| (*s.0).clone()).collect(),
+                cells: l.cells,
+                universes: l.lowered_universes,
+                lattices: Vec::new(),
+                root_universe,
+            },
+            materials,
+            nuclide_names: l.nuclide_names,
+        }
+    }
+}
+
+// -------------------------------------------------------------------- model
+
+/// `openmc.model.Model(geometry, settings)`, for a k-eigenvalue run.
+#[derive(Debug, Clone)]
+pub struct Model {
+    pub geometry: Geometry,
+    pub settings: KeffSettings,
+    /// Initial fission source, uniform in this box.
+    pub source: SourceBox,
+}
+
+impl Model {
+    /// `model.run()`: lower, load each named nuclide with `load`, and run.
+    ///
+    /// # Errors
+    ///
+    /// The first error `load` returns.
+    pub fn run<E>(
+        &self,
+        mut load: impl FnMut(&str) -> Result<Nuclide, E>,
+        tally: Option<&mut Tally>,
+    ) -> Result<KeffResult, E> {
+        let lowered = self.geometry.lower();
+        let mut nuclides = Vec::with_capacity(lowered.nuclide_names.len());
+        for name in &lowered.nuclide_names {
+            match load(name) {
+                Ok(n) => nuclides.push(n),
+                Err(e) => return Err(e),
+            }
+        }
+        Ok(run_keff_csg(
+            &lowered.geometry,
+            &lowered.materials,
+            &nuclides,
+            self.source,
+            &self.settings,
+            tally,
+        ))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn regions_lower_to_reverse_polish_and_shared_things_are_numbered_once() {
+        let fuel = Material::new("fuel").add_nuclide("U235", 4.5e-2).add_nuclide("U238", 2.5e-3);
+        let water = Material::new("water").add_nuclide("H1", 6.6e-2);
+        let s = Sphere(cm(1.0));
+        let p = ZPlane(cm(0.0)).boundary_type(BoundaryType::Reflective);
+        let pin = Universe::new(vec![
+            Cell::new(&fuel, -&s),
+            Cell::new(&water, !(-&s | !&p)),
+        ]);
+        let geometry = Geometry::new(vec![
+            Cell::new(&pin, -&s & !&p),
+            Cell::new(&pin, !&s),
+            Cell::new(Fill::Void, -&p),
+        ]);
+        let built = geometry.lower();
+
+        assert_eq!(built.geometry.surfaces.len(), 2);
+        assert_eq!(built.geometry.universes.len(), 2, "one root and one shared pin");
+        assert_eq!(built.geometry.universes[0].cell_indices, [0, 3, 4]);
+        assert_eq!(built.geometry.universes[1].cell_indices, [1, 2]);
+        assert_eq!(built.materials.len(), 2);
+        assert_eq!(built.nuclide_names, ["U235", "U238", "H1"]);
+        let half = |surface_idx, sense| RegionToken::HalfSpace { surface_idx, sense };
+        assert_eq!(
+            built.geometry.cells[2].region,
+            [
+                half(0, HalfSpaceSense::Inside),
+                half(1, HalfSpaceSense::Outside),
+                RegionToken::Union,
+                RegionToken::Complement,
+            ]
+        );
+        assert_eq!(built.geometry.cells[3].fill, CellFill::Universe(1));
+        assert_eq!(built.geometry.cells[4].fill, CellFill::Void);
+    }
+
+    #[test]
+    fn a_model_runs_and_reports_the_loader_error() {
+        let fuel = Material::new("fuel").add_nuclide("Nope1", 4.5e-2);
+        let s = Sphere(cm(8.7));
+        let model = Model {
+            geometry: Geometry::new(vec![Cell::new(&fuel, -&s)]),
+            settings: KeffSettings::default(),
+            source: SourceBox {
+                lower: crate::geometry::position::Position::new(-1.0, -1.0, -1.0),
+                upper: crate::geometry::position::Position::new(1.0, 1.0, 1.0),
+            },
+        };
+        let error = model.run(|n| Err::<Nuclide, String>(n.into()), None).map(|_| ());
+        assert_eq!(error, Err("Nope1".to_string()));
+    }
+}
