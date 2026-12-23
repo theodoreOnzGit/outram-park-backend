@@ -86,7 +86,8 @@ fn fixed_source_and_multigroup_follow_the_setting() {
         };
         let mut tally = Tally::new(1, "flux", vec![], vec![ScoreType::Flux]);
         let source = FixedSource::Point { r: Position::ZERO, energy_ev: 2.0e6 };
-        let settings = outram_mc_libs::outrammc::Settings::fixed_source(400, 10);
+        let mut settings = outram_mc_libs::outrammc::Settings::fixed_source(400, 10);
+        settings.tracking = tracking;
         model.with_settings(settings.clone()).run_fixed_source(&nuclides, &source, Some(&mut tally));
         tally.bins[0].sum / 10.0
     };
@@ -109,7 +110,8 @@ fn fixed_source_and_multigroup_follow_the_setting() {
         let model = model(false, tracking);
         let h = 3.0;
         let source = SourceBox { lower: Position::new(-h, -h, -h), upper: Position::new(h, h, h) };
-        let settings = outram_mc_libs::outrammc::Settings::eigenvalue(4000, 40, 10).seed(1);
+        let mut settings = outram_mc_libs::outrammc::Settings::eigenvalue(4000, 40, 10).seed(1);
+        settings.tracking = tracking;
         let r = model.with_settings(settings.clone().source(source)).run_mg(&lib);
         (r.k_mean, r.k_std)
     };
