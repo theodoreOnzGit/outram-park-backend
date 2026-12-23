@@ -604,9 +604,15 @@ fn unbound_cells_leave_the_delta_driver_bit_identical() {
 /// delta-tracked k = 1.062657 +- 0.002026 after, 1.064002 +- 0.001956 before
 /// (-134 +- 282 pcm); surface-tracked 1.064101 +- 0.002654 after. No lost
 /// particles, no majorant violations. The move is noise, not a shift.
-const PRE_FIX_K_BITS: u64 = 0x3ff1_4c00_e748_5ce8;
+///
+/// ~~`0x3ff1_4c00_e748_5ce8` (1.0810556), `2_175_036` virtual~~ **RE-PINNED
+/// 2026-12-23 (gh:#2201):** the initial source samples as OpenMC does (Watt,
+/// was a fixed 2 MeV; `cc6ff987d`), so the walk differs: k 1.065082,
+/// 1 687 741 virtual on the same 3 500 histories. Both arms still equal each
+/// other.
+const PRE_FIX_K_BITS: u64 = 0x3ff1_0a93_b5da_5d5a;
 /// ~~`2_084_393`, `2_000_022`~~ re-pinned 2026-12-22, same cause as the k above.
-const PRE_FIX_VIRTUAL: u64 = 2_175_036;
+const PRE_FIX_VIRTUAL: u64 = 1_687_741;
 
 /// **Control for gh:#1577: the violation rate of an ordinary majorant with no
 /// rebinding.** Materials at 293.6 K, cells unset, majorant built over those

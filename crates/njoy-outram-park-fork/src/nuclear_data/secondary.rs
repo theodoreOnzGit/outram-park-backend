@@ -1035,7 +1035,13 @@ impl ContinuumAngularRow {
                     x_i + ((p_i * p_i + 2.0 * m * (xi - c_i)).max(0.0).sqrt() - p_i) / m
                 }
             };
-            return mu.clamp(-1.0, 1.0);
+            // **Not clamped**, as `Tabular::sample` is not (gh:#2201). Rounded
+            // densities can put `mu` a little past 1 at the last draws;
+            // upstream carries that through the CM to lab transform and clamps
+            // only the lab cosine (`inelastic_scatter`,
+            // `src/physics.cpp:1178`). Clamping here moved an outgoing energy
+            // by 5 meV (pu-met-fast-044, Mo-97 MT=91).
+            return mu;
         }
         // Locate the CDF bin, then interpolate linearly within it. The stored
         // pdf is lin-lin, so a strictly correct inverse is the quadratic one;
@@ -2751,5 +2757,24 @@ mod at_openmc_tests {
         for e in [0.5, 1.0, 10.0, 20.0] {
             assert_eq!(nu.at_openmc(e).to_bits(), nu.at(e).to_bits());
         }
+    }
+}
+
+#[cfg(test)]
+mod unclamped_cosine_tests {
+    use super::ContinuumAngularRow;
+
+    /// Densities that integrate to less than the CDF's last value put the
+    /// cosine past 1 at the last draw; it is returned as it is.
+    #[test]
+    fn the_tabulated_cosine_is_not_clamped() {
+        let row = ContinuumAngularRow {
+            cosines: vec![-1.0, 1.0],
+            cdf: vec![0.0, 1.0],
+            pdf: vec![0.4999, 0.4999],
+            histogram: false,
+            mubar: 0.0,
+        };
+        assert!(row.sample_mu(1.0) > 1.0);
     }
 }

@@ -36,8 +36,11 @@ use outram_mc_libs::material::material::{Material, NuclideComponent};
 use petir::mathf::RealMath;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::{run_keff, KeffSettings};
+use outram_mc_libs::rng::lcg::prn;
 
-fn synthetic_fissile_file(tag: &str) -> std::path::PathBuf {
+/// `partials` replaces MT=18 by MT=19 (1 b) and MT=20 (1 b and 9 b on
+/// alternate grid points), MT=18 staying as their redundant sum.
+fn synthetic_fissile_file(partials: bool, tag: &str) -> std::path::PathBuf {
     let n = 60usize;
     let mut energy: Vec<f64> = (0..n)
         .map(|i| 1.0e-5 * (2.0e7_f64 / 1.0e-5).r_powf(i as f64 / (n - 1) as f64))
@@ -90,7 +93,7 @@ fn synthetic_fissile_file(tag: &str) -> std::path::PathBuf {
         }],
         applicability: vec![],
     };
-    let data = NuclideData {
+    let mut data = NuclideData {
         name: "Syn".into(),
         z: 92,
         a: 233,
@@ -139,6 +142,33 @@ fn synthetic_fissile_file(tag: &str) -> std::path::PathBuf {
         total_nu: Some(nu),
         urr: vec![],
     };
+    if partials {
+        let ramp: Vec<f64> = (0..m).map(partial_20).collect();
+        let sum: Vec<f64> = ramp.iter().map(|x| 1.0 + x).collect();
+        for r in &mut data.reactions {
+            if r.mt == 1 {
+                for (t, x) in r.xs.iter_mut().zip(&sum) {
+                    *t += x - 2.0;
+                }
+            }
+        }
+        if let Some(r) = data.reactions.iter_mut().find(|r| r.mt == 18) {
+            let products = std::mem::take(&mut r.products);
+            r.redundant = true;
+            r.xs = sum;
+            for (mt, xs) in [(19, vec![1.0; m]), (20, ramp)] {
+                data.reactions.push(ReactionData {
+                    mt,
+                    q_value: 2.0e8,
+                    center_of_mass: false,
+                    xs,
+                    threshold_idx: 0,
+                    redundant: false,
+                    products: products.clone(),
+                });
+            }
+        }
+    }
     let p = std::env::temp_dir().join(format!("syn_fissile_from_hdf5_{tag}.h5"));
     write_nuclide(&p, &data).expect("write synthetic fissile nuclide");
     p
@@ -151,7 +181,7 @@ fn synthetic_fissile_file(tag: &str) -> std::path::PathBuf {
 /// Printed by the test.
 #[test]
 fn a_fissile_nuclide_from_the_writer_converts_and_transports() {
-    let p = synthetic_fissile_file("a");
+    let p = synthetic_fissile_file(false, "a");
     let read = read_nuclide(&p).expect("read");
     let _ = std::fs::remove_file(&p);
     let n = Nuclide::from_hdf5(&read, "Syn").expect("from_hdf5");
@@ -188,10 +218,75 @@ fn a_fissile_nuclide_from_the_writer_converts_and_transports() {
     assert_eq!(k1.to_bits(), k2.to_bits(), "a fixed seed must reproduce k exactly");
 }
 
+/// gh:#2201: the partial fission reaction is picked on the interpolated cross
+/// sections, as OpenMC's `sample_fission` (`src/physics.cpp:607-619`), not on
+/// interpolated shares.
+///
+/// # Results (2026-12-23)
+///
+/// 2000 seeds at a midpoint where the two rules give MT=19 shares of 1/6 and
+/// 0.3: every pick matches the cross-section rule.
+#[test]
+fn partial_fission_is_picked_on_interpolated_cross_sections() {
+    let p = synthetic_fissile_file(true, "partials");
+    let read = read_nuclide(&p);
+    let _ = std::fs::remove_file(&p);
+    let read = match read {
+        Ok(r) => r,
+        Err(e) => panic!("the file just written must read back: {e:?}"),
+    };
+    let n = match Nuclide::from_hdf5(&read, "Syn") {
+        Ok(n) => n,
+        Err(e) => panic!("the synthetic nuclide must convert: {e:?}"),
+    };
+    let grid = read.energy.values().next().cloned().unwrap_or_default();
+    let e = 0.5 * (grid[10] + grid[11]);
+    let other = 0.5 * (partial_20(10) + partial_20(11));
+    let mut first = 0;
+    for start in 1..=2000u64 {
+        let (mut a, mut b) = (start, start);
+        let xi = prn(&mut a);
+        let expect = usize::from(xi * (1.0 + other) >= 1.0);
+        assert_eq!(n.sample_partial_fission_idx(e, &mut b), Some(expect), "seed {start}, xi {xi}");
+        first += usize::from(expect == 0);
+    }
+    assert!(first > 200 && first < 500, "MT=19 took {first} of 2000");
+}
+
+fn partial_20(i: usize) -> f64 {
+    if i % 2 == 0 { 1.0 } else { 9.0 }
+}
+
+/// gh:#2201: below the grid, nu-fission continues the first interval's line,
+/// as OpenMC's `calculate_xs` (`src/nuclide.cpp:719-741`) does.
+#[test]
+fn nu_fission_extrapolates_below_the_grid() {
+    let p = synthetic_fissile_file(true, "below");
+    let read = read_nuclide(&p);
+    let _ = std::fs::remove_file(&p);
+    let read = match read {
+        Ok(r) => r,
+        Err(e) => panic!("the file just written must read back: {e:?}"),
+    };
+    let n = match Nuclide::from_hdf5(&read, "Syn") {
+        Ok(n) => n,
+        Err(e) => panic!("the synthetic nuclide must convert: {e:?}"),
+    };
+    let grid = read.energy.values().next().cloned().unwrap_or_default();
+    let e = 0.5 * grid[0];
+    let f = (e - grid[0]) / (grid[1] - grid[0]);
+    let col = |i: usize| 2.5 * (1.0 + partial_20(i));
+    let expect = (1.0 - f) * col(0) + f * col(1);
+    let got = n.xs_at_energy(e, 293.6).nu_fission;
+    assert!((got - expect).abs() < 1e-12 * expect.abs(), "{got} vs {expect}");
+    // Not the product at `e`, which is what the clamp would give.
+    assert!((got - 2.5 * (1.0 + partial_20(0))).abs() > 1e-9);
+}
+
 /// A law the converter does not decode is refused by name.
 #[test]
 fn an_undecoded_law_is_refused_by_name() {
-    let p = synthetic_fissile_file("b");
+    let p = synthetic_fissile_file(false, "b");
     let mut read = read_nuclide(&p).expect("read");
     let _ = std::fs::remove_file(&p);
     read.reactions.get_mut(&18).unwrap().products[0].distributions =
@@ -207,7 +302,7 @@ fn an_undecoded_law_is_refused_by_name() {
 /// URR tables in the file are refused, not silently dropped.
 #[test]
 fn urr_tables_are_refused() {
-    let p = synthetic_fissile_file("c");
+    let p = synthetic_fissile_file(false, "c");
     let mut read = read_nuclide(&p).expect("read");
     let _ = std::fs::remove_file(&p);
     read.urr_temperatures = vec!["294K".into()];

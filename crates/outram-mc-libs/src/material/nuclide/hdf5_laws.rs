@@ -106,6 +106,20 @@ fn incident_interp(t: &TabulatedEnergyOut) -> Vec<(u32, u32)> {
     regions.into_iter().map(|(b, i)| (b as u32, i as u32)).collect()
 }
 
+/// A cosine density and CDF divided by the CDF's last value, as OpenMC's
+/// `Tabular::init` does for every tabulated cosine it loads
+/// (`src/distribution.cpp`). The file's CDF need not end at exactly 1, and the
+/// unscaled rows give a slightly different cosine (gh:#2201,
+/// pu-met-fast-044: Mo-97 MT=91, 5 meV in the outgoing energy). Outgoing-energy
+/// tables are **not** scaled: upstream's normalisation of those is compiled out.
+pub(super) fn normalised_cosine(p: &[f64], c: &[f64]) -> (Vec<f64>, Vec<f64>) {
+    let Some(&integral) = c.last() else {
+        return (p.to_vec(), c.to_vec());
+    };
+    let scaled = |v: &[f64]| v.iter().map(|x| x / integral).collect();
+    (scaled(p), scaled(c))
+}
+
 /// A tabulated cosine as the row `read_cosine_table` builds (`ce_laws.rs`),
 /// including its `mubar`.
 fn cosine_row(c: &CosineRow) -> Result<ContinuumAngularRow, NjoyError> {
@@ -141,10 +155,11 @@ fn cosine_row(c: &CosineRow) -> Result<ContinuumAngularRow, NjoyError> {
             h * (m0 * (2.0 * p0 + p1) + m1 * (p0 + 2.0 * p1)) / 6.0
         };
     }
+    let (pdf, cdf) = normalised_cosine(&c.p, &c.c);
     Ok(ContinuumAngularRow {
         cosines: c.mu.clone(),
-        cdf: c.c.clone(),
-        pdf: c.p.clone(),
+        cdf,
+        pdf,
         histogram,
         mubar,
     })
@@ -745,8 +760,8 @@ fn lin_at(x: &[f64], y: &[f64], e: f64) -> f64 {
 /// by the sum of the group probabilities (`:362-365`) and the group's spectrum.
 /// So `nu_d(E) = sum_k y_k(E)` and `p_k(E) = y_k(E) / nu_d(E)`, **exact at the
 /// stored nodes**; between nodes `p_k` is interpolated lin-lin where OpenMC
-/// interpolates `y_k` (the same second-order difference as `partial_fission_chi`
-/// documents). When every group shares one grid (the usual case, the group
+/// interpolates `y_k` (a second-order difference between grid points, only
+/// where a group probability varies with energy). When every group shares one grid (the usual case, the group
 /// probabilities being constant) the grid is the file's; otherwise the union.
 ///
 /// The groups are taken from the lowest-MT fission reaction that has delayed
@@ -969,6 +984,16 @@ mod tests {
         assert!((row.mubar - 1.0 / 6.0).abs() < 1e-15, "{}", row.mubar);
         assert!(cosine_row(&CosineRow { mu: vec![0.0], p: vec![1.0], c: vec![1.0], interpolation: 0 })
             .is_err());
+    }
+
+    /// A CDF ending at 2 halves the density and the CDF, as `Tabular::init`
+    /// does; one ending at 1 is unchanged.
+    #[test]
+    fn cosine_tables_are_divided_by_the_last_cdf_value() {
+        let (p, c) = normalised_cosine(&[1.0, 1.0], &[0.0, 2.0]);
+        assert_eq!((p, c), (vec![0.5, 0.5], vec![0.0, 1.0]));
+        let (p, c) = normalised_cosine(&[0.25, 0.75], &[0.0, 1.0]);
+        assert_eq!((p, c), (vec![0.25, 0.75], vec![0.0, 1.0]));
     }
 
     /// The discrete lines' `p` is divided by 1e6 as the ACE reader does.

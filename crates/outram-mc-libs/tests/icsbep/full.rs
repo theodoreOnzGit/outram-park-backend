@@ -117,9 +117,20 @@ fn explain(record: &str, batch: usize, ours: &[BankedSite], path: &[[f64; 7]]) -
         return format!("{bank}; particle {particle} never born");
     };
     let end = (start + states.len()).min(path.len());
-    let parted = parity::path_difference(&path[start..end], states)
-        .unwrap_or_else(|| "track identical".to_string());
-    format!("{bank}; particle {particle}: {parted}")
+    let Some(parted) = parity::path_difference(&path[start..end], states) else {
+        return format!("{bank}; particle {particle}: track identical");
+    };
+    // The two states before the first difference and the differing pair.
+    let ours = &path[start..end];
+    let at = ours
+        .iter()
+        .zip(states)
+        .position(|(a, b)| (0..7).any(|n| a[n].to_bits() != b.state[n].to_bits()))
+        .unwrap_or(0);
+    let around: Vec<String> = (at.saturating_sub(2)..=at.min(ours.len().saturating_sub(1)))
+        .map(|i| format!("\n  {i} ours   {:?}\n  {i} OpenMC {:?}", ours[i], states[i].state))
+        .collect();
+    format!("{bank}; particle {particle}: {parted}{}", around.concat())
 }
 
 /// The first place the run parts from OpenMC's, or `None`.
