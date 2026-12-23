@@ -48,6 +48,11 @@
 //! - The batch-to-batch relative standard deviation of the total flux is small
 //!   (a converged tally).
 //!
+//! **CORRECTED 2026-12-23:** the figures in the next paragraph are old. The
+//! test now prints **k_inf = 1.87006 ± 0.01643**, fast fraction 0.669, below
+//! 0.1 MeV 0.331, total flux 1.6808e1, peak bin 44 (1.161 to 1.866 MeV),
+//! rel-sd 0.021, the same before and after its geometry moved to `outrammc`.
+//!
 //! **Results (measured 2026-08-06, this harness; deterministic seed).** With 400
 //! particles, 15 inactive + 30 active generations the run gives
 //! **k_inf = 1.82955 ± 0.01050** (fast HEU + free-gas-H infinite medium, so a
@@ -74,129 +79,35 @@
 
 use petir::mathf::RealMath;
 use outram_mc_libs::tally::filter::FilterKind;
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
-use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind, XPlane, YPlane, ZCylinder};
-use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::outrammc::{self, cm, BoundaryType::Reflective};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::KeffSettings;
 use outram_mc_libs::physics::transport_csg::{run_keff_csg, SourceBox};
 use outram_mc_libs::tally::filter::EnergyFilter;
 use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
 
-/// Godiva atom densities (HEU-MET-FAST-001), atoms/barn-cm, as the fissile fuel.
-fn heu_fuel() -> Material {
-    Material {
-        id: 1,
-        name: "Godiva HEU".into(),
-        temperature_kelvin: 293.6,
-        components: vec![
-            NuclideComponent {
-                nuclide_idx: 0,
-                atom_density: 4.9184e-4,
-            }, // U-234
-            NuclideComponent {
-                nuclide_idx: 1,
-                atom_density: 4.4994e-2,
-            }, // U-235
-            NuclideComponent {
-                nuclide_idx: 2,
-                atom_density: 2.4984e-3,
-            }, // U-238
-        ],
-    }
-}
+/// Square reflective pin cell, written with `outrammc`: a Godiva HEU cylinder
+/// (radius `r_fuel`, HEU-MET-FAST-001 atom densities) in free-gas H-1,
+/// `2·half` wide, reflective x/y planes, infinite in z.
+fn pincell(r_fuel: f64, half: f64) -> outrammc::Lowered {
+    let fuel = outrammc::Material::new("Godiva HEU")
+        .add_nuclide("U234", 4.9184e-4)
+        .add_nuclide("U235", 4.4994e-2)
+        .add_nuclide("U238", 2.4984e-3);
+    let moderator = outrammc::Material::new("H moderator").add_nuclide("H1", 6.6e-2);
 
-/// Nuclide array: `0 U234, 1 U235, 2 U238, 3 H1` (free-gas H, no S(α,β)).
-fn spectrum_nuclides() -> Vec<Nuclide> {
-    vec![
-        Nuclide::from_core("U234").expect("U234 in CORE WMP library"),
-        Nuclide::from_core("U235").expect("U235 in CORE WMP library"),
-        Nuclide::from_core("U238").expect("U238 in CORE WMP library"),
-        Nuclide::from_core("H1").expect("H1 in CORE WMP library"),
-    ]
-}
+    let fuel_or = outrammc::ZCylinder(cm(r_fuel));
+    let left = outrammc::XPlane(cm(-half)).boundary_type(Reflective);
+    let right = outrammc::XPlane(cm(half)).boundary_type(Reflective);
+    let bottom = outrammc::YPlane(cm(-half)).boundary_type(Reflective);
+    let top = outrammc::YPlane(cm(half)).boundary_type(Reflective);
 
-/// Square reflective pin cell: an HEU fuel cylinder (radius `r_fuel`) in an H-1
-/// moderator region, `2·half`-wide, reflective x/y planes, infinite in z.
-/// Cell 0 = fuel (material 0), cell 1 = moderator (material 1).
-fn pincell_geometry(r_fuel: f64, half: f64) -> Geometry {
-    let surfaces = vec![
-        SurfaceKind::ZCylinder(ZCylinder {
-            x0: 0.0,
-            y0: 0.0,
-            r: r_fuel,
-            bc: BoundaryType::Transmissive,
-        }),
-        SurfaceKind::XPlane(XPlane {
-            x0: -half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::XPlane(XPlane {
-            x0: half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: -half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: half,
-            bc: BoundaryType::Reflective,
-        }),
-    ];
-    let fuel = Cell::material(
-        1,
-        vec![RegionToken::HalfSpace {
-            surface_idx: 0,
-            sense: HalfSpaceSense::Inside,
-        }],
-        0,
-        293.6,
-    );
-    let moder = Cell::material(
-        2,
-        vec![
-            RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::HalfSpace {
-                surface_idx: 1,
-                sense: HalfSpaceSense::Outside,
-            }, // x > -half
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 2,
-                sense: HalfSpaceSense::Inside,
-            }, // x < +half
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 3,
-                sense: HalfSpaceSense::Outside,
-            }, // y > -half
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 4,
-                sense: HalfSpaceSense::Inside,
-            }, // y < +half
-            RegionToken::Intersection,
-        ],
-        1,
-        293.6,
-    );
-    Geometry {
-        surfaces,
-        cells: vec![fuel, moder],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0, 1],
-        }],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    outrammc::Geometry::new(vec![
+        outrammc::Cell::new(&fuel, -&fuel_or),
+        outrammc::Cell::new(&moderator, !&fuel_or & !&left & -&right & !&bottom & -&top),
+    ])
+    .lower()
 }
 
 /// `n`-bin log-spaced energy grid from `e_lo` to `e_hi` \[eV\] (returns `n+1`
@@ -214,22 +125,17 @@ fn log_energy_grid(e_lo: f64, e_hi: f64, n: usize) -> Vec<f64> {
 /// the module V&V note for methodology and measured results.
 #[test]
 fn flux_energy_spectrum() {
-    let nuclides = spectrum_nuclides();
-    let fuel = heu_fuel();
-    let moderator = Material {
-        id: 2,
-        name: "H moderator".into(),
-        temperature_kelvin: 293.6,
-        components: vec![NuclideComponent {
-            nuclide_idx: 3,
-            atom_density: 6.6e-2,
-        }],
-    };
-    let materials = vec![fuel, moderator];
-
     let half = 0.63;
     let r_fuel = 0.4;
-    let geom = pincell_geometry(r_fuel, half);
+    // Low-tier embedded data (windowed multipole), free-gas hydrogen.
+    let outrammc::Lowered { geometry: geom, materials, nuclide_names } = pincell(r_fuel, half);
+    let nuclides: Vec<Nuclide> = nuclide_names
+        .iter()
+        .map(|name| match Nuclide::from_core(name) {
+            Ok(n) => n,
+            Err(e) => panic!("{name} is in the CORE WMP library: {e:?}"),
+        })
+        .collect();
 
     // Energy filter: 50 log bins, 1e-3 eV .. 20 MeV (spans thermal → fast).
     let n_bins = 50usize;

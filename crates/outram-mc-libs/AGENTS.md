@@ -1419,7 +1419,7 @@ cargo test  -p outram-mc-libs --lib --release
 
 ## Porting workflow (mandatory)
 
-After implementing any module, update `src/prelude.rs` with new public items,
+After implementing any module, update `src/prelude/mod.rs` with new public items,
 then `cargo check -p outram-mc-libs` to verify.
 
 ## Avoid writing macros (workspace rule, 2026-11-05)
