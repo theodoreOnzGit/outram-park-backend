@@ -77,6 +77,7 @@ test_ids = [
     "crates/outram-mc-libs/tests/htr10_graphite_thermal_scattering_pebble_bed.rs::majorant_still_bounds_total_xs_with_bound_graphite",
     "crates/outram-mc-libs/tests/material_sab_462_transport.rs::per_material_association_is_bit_identical_to_the_nuclide_binding_when_only_bound_materials_share_it",
     "crates/outram-mc-libs/tests/material_sab_462_transport.rs::the_same_on_pointwise_endf_data",
+    "crates/outram-mc-libs/tests/openmc_bank_parity_2150.rs::fhr_triso_banks_match_openmc_batch_by_batch",
     "crates/outram-mc-libs/tests/openmc_notebooks/pincell.rs::pincell_lwr_thermal_pin_benchmark",
     "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/twin.rs::the_cvs_sources_and_coefficients_are_the_plants",
     "crates/outram-park-digital-twin-engine/src/msre/twin/tests.rs::the_split_is_the_k_eff_tabs",
@@ -1674,8 +1675,8 @@ hash = "sha256:a0998d4cf5fc831ded4b71b9eee98b3f21969b5324f1f808f42fd9a320be9d62"
 doc_hash = "sha256:0a2c4dcabd2d0c83a6f571b80cc0f5e611899e2fc32a7d5f234e09837196e070"
 
 [test_run]
-commit = "d9ba17c0859f7fed50fec558e0a4cca148004608"
-cargo_lock = "sha256:0b14b234998aa32839ac86077b32154437a14899cde338502cedf1d2bc00101a"
+commit = "6783bf9c8cebf1c843308232c92eba0fde83ee94"
+cargo_lock = "sha256:2f758572f1e99d50213bb1b623bdfbc1ec1d023d0d6cd5bccbbf1042b6f19897"
 suite = "full"
 passed = [
     "#31",
@@ -1720,8 +1721,8 @@ passed = [
 failed = []
 
 [targeted_run]
-commit = "d9ba17c0859f7fed50fec558e0a4cca148004608"
-cargo_lock = "sha256:0b14b234998aa32839ac86077b32154437a14899cde338502cedf1d2bc00101a"
+commit = "6783bf9c8cebf1c843308232c92eba0fde83ee94"
+cargo_lock = "sha256:2f758572f1e99d50213bb1b623bdfbc1ec1d023d0d6cd5bccbbf1042b6f19897"
 suite = "targeted"
 passed = [
     "#5",
@@ -1741,8 +1742,7 @@ passed = [
     "#71",
     "#72",
     "#73",
-    "#74",
-    "#76",
+    "#75",
     "#77",
     "#78",
     "#79",
@@ -1750,6 +1750,7 @@ passed = [
     "#81",
     "#82",
     "#83",
+    "#84",
 ]
 failed = ["#21"]
 targets = [
@@ -1800,4 +1801,5 @@ targets = [
     "#82",
     "#83",
     "#84",
+    "#85",
 ]

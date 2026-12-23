@@ -39,6 +39,7 @@ test_ids = [
     "crates/outram-mc-libs/tests/htr10_graphite_thermal_scattering_pebble_bed.rs::majorant_still_bounds_total_xs_with_bound_graphite",
     "crates/outram-mc-libs/tests/material_sab_462_transport.rs::per_material_association_is_bit_identical_to_the_nuclide_binding_when_only_bound_materials_share_it",
     "crates/outram-mc-libs/tests/material_sab_462_transport.rs::the_same_on_pointwise_endf_data",
+    "crates/outram-mc-libs/tests/openmc_bank_parity_2150.rs::fhr_triso_banks_match_openmc_batch_by_batch",
     "crates/outram-mc-libs/tests/openmc_notebooks/pincell.rs::pincell_lwr_thermal_pin_benchmark",
     "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/twin.rs::the_cvs_sources_and_coefficients_are_the_plants",
     "crates/outram-park-digital-twin-engine/src/msre/twin/tests.rs::the_split_is_the_k_eff_tabs",
@@ -467,15 +468,15 @@ hash = "sha256:1580d6ca1d391a742789fff288fd5a9758f3b4ff79195d9dd2859d491ce8375d"
 doc_hash = "sha256:2d17c2676307f818d898f73f0f63aa1f34716a5f6f02b54eb12c5afa3d6ecd28"
 
 [test_run]
-commit = "d9ba17c0859f7fed50fec558e0a4cca148004608"
-cargo_lock = "sha256:0b14b234998aa32839ac86077b32154437a14899cde338502cedf1d2bc00101a"
+commit = "6783bf9c8cebf1c843308232c92eba0fde83ee94"
+cargo_lock = "sha256:2f758572f1e99d50213bb1b623bdfbc1ec1d023d0d6cd5bccbbf1042b6f19897"
 suite = "full"
 passed = []
 failed = []
 
 [targeted_run]
-commit = "d9ba17c0859f7fed50fec558e0a4cca148004608"
-cargo_lock = "sha256:0b14b234998aa32839ac86077b32154437a14899cde338502cedf1d2bc00101a"
+commit = "6783bf9c8cebf1c843308232c92eba0fde83ee94"
+cargo_lock = "sha256:2f758572f1e99d50213bb1b623bdfbc1ec1d023d0d6cd5bccbbf1042b6f19897"
 suite = "targeted"
 passed = [
     "#5",
@@ -495,8 +496,7 @@ passed = [
     "#33",
     "#34",
     "#35",
-    "#36",
-    "#38",
+    "#37",
     "#39",
     "#40",
     "#41",
@@ -504,6 +504,7 @@ passed = [
     "#43",
     "#44",
     "#45",
+    "#46",
 ]
 failed = ["#21"]
 targets = [
@@ -554,4 +555,5 @@ targets = [
     "#44",
     "#45",
     "#46",
+    "#47",
 ]

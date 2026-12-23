@@ -151,6 +151,7 @@ test_ids = [
     "crates/outram-mc-libs/tests/model_seker_bed.rs::the_beginner_bed_lowers_to_the_hand_built_hexagonal_lattice",
     "crates/outram-mc-libs/tests/model_seker_layer.rs::a_delta_zone_cut_by_the_layer_faces_does_not_lose_histories",
     "crates/outram-mc-libs/tests/model_seker_layer.rs::the_beginner_layer_lowers_to_the_hand_built_hexagonal_lattice",
+    "crates/outram-mc-libs/tests/openmc_bank_parity_2150.rs::fhr_triso_banks_match_openmc_batch_by_batch",
     "crates/outram-mc-libs/tests/openmc_notebooks/triso.rs::corner_reflective_cube_surface_tracking_unbiased",
     "crates/outram-mc-libs/tests/openmc_notebooks/triso.rs::triso_delta_flight_reaches_collision_in_packed_medium",
     "crates/outram-mc-libs/tests/openmc_notebooks/triso.rs::triso_delta_tracking_unbiased_vs_surface_tracking",
@@ -1878,13 +1879,12 @@ passed = [
     "#128",
     "#129",
     "#131",
-    "#148",
     "#149",
     "#150",
     "#151",
     "#152",
     "#153",
-    "#155",
+    "#154",
     "#156",
     "#157",
     "#158",
@@ -1894,12 +1894,13 @@ passed = [
     "#162",
     "#163",
     "#164",
+    "#165",
 ]
 failed = []
 
 [targeted_run]
-commit = "d9ba17c0859f7fed50fec558e0a4cca148004608"
-cargo_lock = "sha256:0b14b234998aa32839ac86077b32154437a14899cde338502cedf1d2bc00101a"
+commit = "6783bf9c8cebf1c843308232c92eba0fde83ee94"
+cargo_lock = "sha256:2f758572f1e99d50213bb1b623bdfbc1ec1d023d0d6cd5bccbbf1042b6f19897"
 suite = "targeted"
 passed = [
     "#4",
@@ -1951,18 +1952,18 @@ passed = [
     "#145",
     "#146",
     "#147",
-    "#148",
     "#149",
     "#150",
     "#151",
     "#152",
-    "#154",
+    "#153",
     "#155",
-    "#160",
+    "#156",
     "#161",
     "#162",
     "#163",
     "#164",
+    "#165",
 ]
 failed = ["#19"]
 targets = [
@@ -2036,12 +2037,13 @@ targets = [
     "#150",
     "#151",
     "#152",
-    "#154",
+    "#153",
     "#155",
-    "#160",
+    "#156",
     "#161",
     "#162",
     "#163",
     "#164",
     "#165",
+    "#166",
 ]
