@@ -267,6 +267,7 @@ test_ids = [
     "crates/outram-mc-libs/tests/model_seker_layer.rs::a_delta_zone_cut_by_the_layer_faces_does_not_lose_histories",
     "crates/outram-mc-libs/tests/model_seker_layer.rs::the_beginner_layer_lowers_to_the_hand_built_hexagonal_lattice",
     "crates/outram-mc-libs/tests/mt5_anything_channel.rs::mt5_has_a_law_a_tabulated_multiplicity_and_no_reach_below_5_mev",
+    "crates/outram-mc-libs/tests/openmc_bank_parity_2150.rs::fhr_triso_banks_match_openmc_batch_by_batch",
     "crates/outram-mc-libs/tests/openmc_notebooks/candu.rs::candu_cluster_per_pin_flux_tally",
     "crates/outram-mc-libs/tests/openmc_notebooks/capi.rs::capi_in_memory_build_run_edit_rerun",
     "crates/outram-mc-libs/tests/openmc_notebooks/depletion.rs::depletion_mc_transport_coupling",
@@ -2489,7 +2490,6 @@ passed = [
     "#245",
     "#246",
     "#262",
-    "#263",
     "#264",
     "#265",
     "#266",
@@ -2520,7 +2520,7 @@ passed = [
     "#291",
     "#292",
     "#293",
-    "#295",
+    "#294",
     "#296",
     "#297",
     "#298",
@@ -2587,13 +2587,14 @@ passed = [
     "#359",
     "#360",
     "#361",
-    "#364",
+    "#362",
+    "#365",
 ]
 failed = []
 
 [targeted_run]
-commit = "d9ba17c0859f7fed50fec558e0a4cca148004608"
-cargo_lock = "sha256:0b14b234998aa32839ac86077b32154437a14899cde338502cedf1d2bc00101a"
+commit = "6783bf9c8cebf1c843308232c92eba0fde83ee94"
+cargo_lock = "sha256:2f758572f1e99d50213bb1b623bdfbc1ec1d023d0d6cd5bccbbf1042b6f19897"
 suite = "targeted"
 passed = [
     "#16",
@@ -2632,8 +2633,8 @@ passed = [
     "#259",
     "#260",
     "#261",
-    "#294",
-    "#364",
+    "#295",
+    "#365",
 ]
 failed = ["#29"]
 targets = [
@@ -2682,8 +2683,9 @@ targets = [
     "#259",
     "#260",
     "#261",
-    "#294",
-    "#362",
+    "#263",
+    "#295",
     "#363",
     "#364",
+    "#365",
 ]

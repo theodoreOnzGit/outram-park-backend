@@ -161,9 +161,12 @@ test_ids = [
     "crates/outram-mc-libs/tests/model_seker_bed.rs::the_beginner_bed_lowers_to_the_hand_built_hexagonal_lattice",
     "crates/outram-mc-libs/tests/model_seker_layer.rs::a_delta_zone_cut_by_the_layer_faces_does_not_lose_histories",
     "crates/outram-mc-libs/tests/model_seker_layer.rs::the_beginner_layer_lowers_to_the_hand_built_hexagonal_lattice",
+    "crates/outram-mc-libs/tests/openmc_bank_parity_2150.rs::fhr_triso_banks_match_openmc_batch_by_batch",
     "crates/outram-mc-libs/tests/openmc_bank_parity_2150.rs::godiva_banks_match_openmc_through_batch_1",
     "crates/outram-mc-libs/tests/openmc_bank_parity_2150.rs::godiva_batch1_estimators_tallies_statepoint_match_openmc",
     "crates/outram-mc-libs/tests/openmc_bank_parity_2150.rs::godiva_k_generation_and_combined_k_match_openmc_over_10_batches",
+    "crates/outram-mc-libs/tests/openmc_bank_parity_2150.rs::jemima_banks_match_openmc_batch_by_batch",
+    "crates/outram-mc-libs/tests/openmc_bank_parity_2150.rs::lct008_banks_match_openmc_batch_by_batch",
     "crates/outram-mc-libs/tests/openmc_notebooks/candu.rs::candu_cluster_per_pin_flux_tally",
     "crates/outram-mc-libs/tests/openmc_notebooks/capi.rs::capi_in_memory_build_run_edit_rerun",
     "crates/outram-mc-libs/tests/openmc_notebooks/expansion_filters.rs::expansion_moment_filters",
@@ -738,8 +741,8 @@ hash = "sha256:b6f3d5ebf7ef3ce14213cc4b6698c84c740d331aa47c9f177a582fc1993066a5"
 doc_hash = "sha256:ac2e7039f8c54c907a6180937420e7f034065aabc2967976dd76fc4d96096d96"
 
 [test_run]
-commit = "d9ba17c0859f7fed50fec558e0a4cca148004608"
-cargo_lock = "sha256:0b14b234998aa32839ac86077b32154437a14899cde338502cedf1d2bc00101a"
+commit = "6783bf9c8cebf1c843308232c92eba0fde83ee94"
+cargo_lock = "sha256:2f758572f1e99d50213bb1b623bdfbc1ec1d023d0d6cd5bccbbf1042b6f19897"
 suite = "full"
 passed = [
     "#51",
@@ -756,8 +759,8 @@ passed = [
 failed = []
 
 [targeted_run]
-commit = "d9ba17c0859f7fed50fec558e0a4cca148004608"
-cargo_lock = "sha256:0b14b234998aa32839ac86077b32154437a14899cde338502cedf1d2bc00101a"
+commit = "6783bf9c8cebf1c843308232c92eba0fde83ee94"
+cargo_lock = "sha256:2f758572f1e99d50213bb1b623bdfbc1ec1d023d0d6cd5bccbbf1042b6f19897"
 suite = "targeted"
 passed = [
     "#9",
@@ -840,7 +843,6 @@ passed = [
     "#112",
     "#113",
     "#114",
-    "#115",
     "#116",
     "#117",
     "#118",
@@ -883,9 +885,6 @@ passed = [
     "#155",
     "#156",
     "#157",
-    "#161",
-    "#162",
-    "#163",
     "#164",
     "#165",
     "#166",
@@ -896,15 +895,15 @@ passed = [
     "#171",
     "#172",
     "#173",
-    "#178",
-    "#179",
-    "#180",
+    "#174",
+    "#175",
+    "#176",
     "#181",
     "#182",
     "#183",
+    "#184",
     "#185",
     "#186",
-    "#187",
     "#188",
     "#189",
     "#190",
@@ -974,14 +973,14 @@ passed = [
     "#254",
     "#255",
     "#256",
+    "#257",
     "#258",
     "#259",
-    "#260",
     "#261",
     "#262",
+    "#263",
     "#264",
     "#265",
-    "#266",
     "#267",
     "#268",
     "#269",
@@ -991,11 +990,15 @@ passed = [
     "#273",
     "#274",
     "#275",
+    "#276",
+    "#277",
+    "#278",
 ]
 failed = [
     "#30",
     "#43",
     "#47",
+    "#115",
 ]
 targets = [
     "#0",
@@ -1264,4 +1267,7 @@ targets = [
     "#274",
     "#275",
     "#276",
+    "#277",
+    "#278",
+    "#279",
 ]

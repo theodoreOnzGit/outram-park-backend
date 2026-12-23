@@ -63,6 +63,7 @@ test_ids = [
     "crates/outram-mc-libs/tests/openmc_bank_parity_2150.rs::godiva_banks_match_openmc_through_batch_1",
     "crates/outram-mc-libs/tests/openmc_bank_parity_2150.rs::godiva_batch1_estimators_tallies_statepoint_match_openmc",
     "crates/outram-mc-libs/tests/openmc_bank_parity_2150.rs::godiva_k_generation_and_combined_k_match_openmc_over_10_batches",
+    "crates/outram-mc-libs/tests/openmc_bank_parity_2150.rs::jemima_banks_match_openmc_batch_by_batch",
     "crates/punggol/src/decay_spectrum.rs::resolved_spectrum_integral_ignores_and_sampling",
 ]
 
@@ -1888,8 +1889,8 @@ doc_hash = "sha256:d860e4f34495090999f9ca7dd98dfef371cc34141314ebfe8065fd7a22154
 test = true
 
 [test_run]
-commit = "d9ba17c0859f7fed50fec558e0a4cca148004608"
-cargo_lock = "sha256:0b14b234998aa32839ac86077b32154437a14899cde338502cedf1d2bc00101a"
+commit = "6783bf9c8cebf1c843308232c92eba0fde83ee94"
+cargo_lock = "sha256:2f758572f1e99d50213bb1b623bdfbc1ec1d023d0d6cd5bccbbf1042b6f19897"
 suite = "full"
 passed = [
     "#0",
@@ -1948,8 +1949,8 @@ passed = [
 failed = []
 
 [targeted_run]
-commit = "d9ba17c0859f7fed50fec558e0a4cca148004608"
-cargo_lock = "sha256:0b14b234998aa32839ac86077b32154437a14899cde338502cedf1d2bc00101a"
+commit = "6783bf9c8cebf1c843308232c92eba0fde83ee94"
+cargo_lock = "sha256:2f758572f1e99d50213bb1b623bdfbc1ec1d023d0d6cd5bccbbf1042b6f19897"
 suite = "targeted"
 passed = [
     "#52",
@@ -1957,7 +1958,7 @@ passed = [
     "#54",
     "#55",
     "#56",
-    "#60",
+    "#61",
 ]
 failed = []
 targets = [
@@ -1970,4 +1971,5 @@ targets = [
     "#58",
     "#59",
     "#60",
+    "#61",
 ]
