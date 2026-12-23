@@ -90,6 +90,8 @@ on:
       # 2026-12-18: `ci-run/seker-sic/**` starts `seker-sic-free-gas.yml`
       # only; without this exclusion a Seker run also started this suite.
       - "!ci-run/seker-sic/**"
+      - "!ci-run/icsbep/**"
+      - "!ci-run/icsbep-parity/**"
 
 # ~~env: CARGO_TERM_COLOR, CARGO_NET_RETRY, RUST_BACKTRACE,
 # KOVAN_RUSTDOC_TOOLCHAIN~~ MOVED 2026-11-10 (gh:#1337) to per-crate-tests.yml:

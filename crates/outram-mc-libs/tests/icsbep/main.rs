@@ -9,6 +9,7 @@
 //! so no ordinary test run builds or starts it.
 
 mod model;
+mod parity;
 mod run;
 
 mod heu;

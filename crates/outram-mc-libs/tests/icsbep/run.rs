@@ -101,7 +101,7 @@ fn bound_nuclides(table: &str) -> &'static [&'static str] {
     }
 }
 
-fn materials(model: &Model) -> (Vec<Material>, Vec<Nuclide>) {
+pub fn materials(model: &Model) -> (Vec<Material>, Vec<Nuclide>) {
     let mut names: Vec<&str> = Vec::new();
     let mut materials = Vec::new();
     for card in &model.materials {
