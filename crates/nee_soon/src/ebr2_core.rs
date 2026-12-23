@@ -617,7 +617,7 @@ pub fn keff(
         temperature_k: study.temperature_k,
         ..KeffSettings::default()
     };
-    Ok(outram_mc_libs::outrammc::Model::from_parts(&study.geometry(), &materials, source_box(), &settings).threads(outram_mc_libs::physics::compute::ThreadCount::Auto).run(&nuclides))
+    Ok(match outram_mc_libs::outrammc::Model::from_parts(&study.geometry(), &materials, source_box(), &settings).threads(outram_mc_libs::physics::compute::ThreadCount::Auto).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") })
 }
 
 #[cfg(test)]

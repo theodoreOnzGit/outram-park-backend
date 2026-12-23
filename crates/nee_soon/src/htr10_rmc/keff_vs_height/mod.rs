@@ -293,7 +293,7 @@ pub fn run_core(
     let settings = stats.keff_settings(threads);
     let mesh = fissile_entropy_mesh(core);
     let t = Instant::now();
-    let res = outram_mc_libs::outrammc::Model::from_parts(&core.geometry, mats, fissile_source_box(core), &settings).majorants(core::slice::from_ref(majorant)).entropy_mesh(Some(&mesh)).run(nucs);
+    let res = match outram_mc_libs::outrammc::Model::from_parts(&core.geometry, mats, fissile_source_box(core), &settings).majorants(core::slice::from_ref(majorant)).entropy_mesh(Some(&mesh)).run(nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     let secs = t.elapsed().as_secs_f64();
     let built_cm = 2.0 * core.bed_half_height;
     let balls = core.bed.as_ref().and_then(|b| b.core_balls());

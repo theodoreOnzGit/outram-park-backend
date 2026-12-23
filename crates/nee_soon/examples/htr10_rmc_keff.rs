@@ -658,11 +658,11 @@ fn main() {
     );
     let t = Instant::now();
     let res = diag.time_phase("transport (k-eigenvalue)", || {
-        outram_mc_libs::outrammc::Model::from_parts(&core.geometry, &mats, src, &settings).majorants(if surface_only {
+        match outram_mc_libs::outrammc::Model::from_parts(&core.geometry, &mats, src, &settings).majorants(if surface_only {
                 &[]
             } else {
                 std::slice::from_ref(&maj)
-            }).entropy_mesh(Some(&entropy_mesh)).run(&nucs)
+            }).entropy_mesh(Some(&entropy_mesh)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }
     });
     let secs = t.elapsed().as_secs_f64();
 
@@ -682,11 +682,11 @@ fn main() {
                 seed: settings.seed + seed,
                 ..settings.clone()
             };
-            let r2 = outram_mc_libs::outrammc::Model::from_parts(&core.geometry, &mats, src, &sset).majorants(if surface_only {
+            let r2 = match outram_mc_libs::outrammc::Model::from_parts(&core.geometry, &mats, src, &sset).majorants(if surface_only {
                     &[]
                 } else {
                     std::slice::from_ref(&maj)
-                }).entropy_mesh(Some(&entropy_mesh)).run(&nucs);
+                }).entropy_mesh(Some(&entropy_mesh)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
             eprintln!("    seed {seed}: k = {:.6} +/- {:.6}", r2.k_mean, r2.k_std);
             ens.push((r2.k_mean - RMC_KEFF) * 1.0e5);
         }

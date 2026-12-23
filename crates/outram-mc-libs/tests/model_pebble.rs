@@ -279,9 +279,9 @@ fn assert_same_k(a: &AssembledModel, hand: &Geometry) {
     let majorants = a.majorants(&nuclides);
     let reference_on = |low: &LowKeffSettings| {
         if majorants.is_empty() {
-            outram_mc_libs::outrammc::Model::from_parts(hand, &a.materials, a.source_box, low).run(&nuclides)
+            match outram_mc_libs::outrammc::Model::from_parts(hand, &a.materials, a.source_box, low).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") }
         } else {
-            outram_mc_libs::outrammc::Model::from_parts(hand, &a.materials, a.source_box, low).majorants(&majorants).run(&nuclides)
+            match outram_mc_libs::outrammc::Model::from_parts(hand, &a.materials, a.source_box, low).majorants(&majorants).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") }
         }
     };
     let reference = reference_on(&LowKeffSettings {

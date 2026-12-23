@@ -76,7 +76,7 @@ pub fn get_microxs_and_flux(
         scores: vec![ScoreType::Flux],
         bins: vec![TallyBin::default(); domains.len() * groups], derivative: None,
     };
-    crate::outrammc::Model::from_parts(geom, materials, source, settings).try_run(nuclides, Some(&mut tally))
+    crate::outrammc::Model::from_parts(geom, materials, source, settings).run_tallied(nuclides, Some(&mut tally))
         .map_err(|e| e.to_string())?;
     let n = settings.n_active as u64;
     let mut out = Vec::with_capacity(domains.len());

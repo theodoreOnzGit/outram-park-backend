@@ -249,7 +249,7 @@ fn tally_arithmetic_derived() {
     };
 
     let t0 = std::time::Instant::now();
-    let result = outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run_tallied(&nuclides, Some(&mut tally));
+    let result = match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run_tallied(&nuclides, Some(&mut tally)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let dt = t0.elapsed();
     let n_active = settings.n_active as u64;
 

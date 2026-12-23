@@ -179,8 +179,8 @@ fn hybrid_and_surface_tracking_agree() {
     let mats = vec![fuel()];
     let maj = Majorant::over_indices(&mats, &[0], &nucs, &energy_grid(), 0.3);
 
-    let surf = outram_mc_libs::outrammc::Model::from_parts(&sphere_geometry(false), &mats, source(), &settings(1)).run(&nucs);
-    let hyb = outram_mc_libs::outrammc::Model::from_parts(&sphere_geometry(true), &mats, source(), &settings(1)).majorants(&[maj]).run(&nucs);
+    let surf = match outram_mc_libs::outrammc::Model::from_parts(&sphere_geometry(false), &mats, source(), &settings(1)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let hyb = match outram_mc_libs::outrammc::Model::from_parts(&sphere_geometry(true), &mats, source(), &settings(1)).majorants(&[maj]).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     let dk = (hyb.k_mean - surf.k_mean) * 1.0e5;
     let sigma = ((surf.k_std.r_powi(2) + hyb.k_std.r_powi(2)).sqrt()) * 1.0e5;
@@ -237,8 +237,8 @@ fn an_absorber_outside_the_region_does_not_raise_its_cost() {
     let global = Majorant::from_materials(&[mats[0].clone(), absorber], &nucs, &grid, 0.3);
 
     let geom = sphere_geometry(true);
-    let a = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(), &settings(2)).majorants(&[local]).run(&nucs);
-    let b = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(), &settings(2)).majorants(&[global]).run(&nucs);
+    let a = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(), &settings(2)).majorants(&[local]).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let b = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(), &settings(2)).majorants(&[global]).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     println!(
         "region-local majorant : {:>12} virtual collisions",

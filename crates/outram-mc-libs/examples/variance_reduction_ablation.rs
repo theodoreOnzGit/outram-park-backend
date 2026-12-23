@@ -177,11 +177,11 @@ fn main() {
         let seed = 20_260_922 + s * 7919;
 
         let t0 = Instant::now();
-        let a = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings(seed, n_particles, VarianceReduction::default())).run(&nucs);
+        let a = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings(seed, n_particles, VarianceReduction::default())).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
         t_analog += t0.elapsed().as_secs_f64();
 
         let t0 = Instant::now();
-        let b = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings(seed, n_particles, survival.clone())).run(&nucs);
+        let b = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings(seed, n_particles, survival.clone())).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
         t_survival += t0.elapsed().as_secs_f64();
 
         k_analog.push(a.k_mean);

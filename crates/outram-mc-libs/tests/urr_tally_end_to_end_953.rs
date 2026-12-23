@@ -438,11 +438,11 @@ fn delta_collision_estimators_agree_with_track_length_in_the_urr() {
     let t0 = std::time::Instant::now();
 
     let mut t_surf = window_tally();
-    let surf = outram_mc_libs::outrammc::Model::from_parts(&uo2_cube(a, false), &mats, source, &settings(DeltaTallyEstimator::default())).run_tallied(&nucs, Some(&mut t_surf));
+    let surf = match outram_mc_libs::outrammc::Model::from_parts(&uo2_cube(a, false), &mats, source, &settings(DeltaTallyEstimator::default())).run_tallied(&nucs, Some(&mut t_surf)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let mut t_tent = window_tally();
-    let tent = outram_mc_libs::outrammc::Model::from_parts(&uo2_cube(a, true), &mats, source, &settings(DeltaTallyEstimator::TentativeCollision)).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t_tent));
+    let tent = match outram_mc_libs::outrammc::Model::from_parts(&uo2_cube(a, true), &mats, source, &settings(DeltaTallyEstimator::TentativeCollision)).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t_tent)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let mut t_real = window_tally();
-    let real = outram_mc_libs::outrammc::Model::from_parts(&uo2_cube(a, true), &mats, source, &settings(DeltaTallyEstimator::RealCollision)).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t_real));
+    let real = match outram_mc_libs::outrammc::Model::from_parts(&uo2_cube(a, true), &mats, source, &settings(DeltaTallyEstimator::RealCollision)).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t_real)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let (rs, rt, rr) = (
         window_ratio(&t_surf, n),
         window_ratio(&t_tent, n),

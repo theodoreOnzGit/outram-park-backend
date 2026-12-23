@@ -278,7 +278,7 @@ impl McSimSetup {
                     lower: source.lower,
                     upper: source.upper,
                 };
-                Ok(outram_mc_libs::outrammc::Model::from_parts(geometry, &materials, src, &self.settings).run_tallied(&nuclides, tally))
+                Ok(match outram_mc_libs::outrammc::Model::from_parts(geometry, &materials, src, &self.settings).run_tallied(&nuclides, tally) { Ok(r) => r, Err(e) => panic!("{e}") })
             }
         }
     }

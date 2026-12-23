@@ -182,9 +182,9 @@ fn multiplicity_closes_the_infinite_medium_eigenvalue() {
     };
     let groups = GroupStructure::log_spaced(1.0e-3, 2.0e7, 4).expect("groups");
     let mut scalar = scalar_tally(1, &groups, vec![0]);
-    let ce = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &ce_settings).run_tallied(&nucs, Some(&mut scalar));
+    let ce = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &ce_settings).run_tallied(&nucs, Some(&mut scalar)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let mut matrix = matrix_tally(2, &groups, vec![0]);
-    outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &ce_settings).run_tallied(&nucs, Some(&mut matrix));
+    match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &ce_settings).run_tallied(&nucs, Some(&mut matrix)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let lib = condense(
         &groups,
         &["HEU + Be".to_string()],

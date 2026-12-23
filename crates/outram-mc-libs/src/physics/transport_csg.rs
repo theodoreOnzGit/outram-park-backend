@@ -3588,7 +3588,7 @@ mod leakage_tests {
         let (mats, nucs) = godiva();
         let s = KeffSettings { n_particles: 100, n_inactive: 2, n_active: 3, ..KeffSettings::default() };
         let holed = heu_sphere(8.7407, BoundaryType::Transmissive);
-        let err = crate::outrammc::Model::from_parts(&holed, &mats, src(), &s).try_run(&nucs, None).unwrap_err();
+        let err = crate::outrammc::Model::from_parts(&holed, &mats, src(), &s).run_tallied(&nucs, None).unwrap_err();
         let (lost, simulated) = err.lost_particles.expect("refused for lost particles");
         // gh:#699: stopped MID-RUN, at the first generation where the limit holds
         // (every history of the holed model is lost), not after all five.
@@ -3596,11 +3596,11 @@ mod leakage_tests {
         assert!(err.to_string().contains("lost particles"), "{err}");
 
         let tolerant = KeffSettings { max_lost_particles: u64::MAX, ..s.clone() };
-        let r = crate::outrammc::Model::from_parts(&holed, &mats, src(), &tolerant).try_run(&nucs, None).expect("tolerant");
+        let r = crate::outrammc::Model::from_parts(&holed, &mats, src(), &tolerant).run_tallied(&nucs, None).expect("tolerant");
         assert!(r.lost_locate >= 10, "lost_locate {}", r.lost_locate);
 
         let closed = heu_sphere(8.7407, BoundaryType::Vacuum);
-        let ok = crate::outrammc::Model::from_parts(&closed, &mats, src(), &s).try_run(&nucs, None).expect("vacuum loses none");
+        let ok = crate::outrammc::Model::from_parts(&closed, &mats, src(), &s).run_tallied(&nucs, None).expect("vacuum loses none");
         assert_eq!(ok.lost_locate, 0);
     }
 
@@ -3617,7 +3617,7 @@ mod leakage_tests {
             let run = |norm: bool| {
                 let (mut t, _) = tally_and_leak_grid();
                 let s = KeffSettings { n_particles: 300, n_inactive: 2, n_active: 4, compute, normalise_tallies: norm, ..KeffSettings::default() };
-                let r = crate::outrammc::Model::from_parts(&geom, &mats, src(), &s).run_tallied(&nucs, Some(&mut t));
+                let r = match crate::outrammc::Model::from_parts(&geom, &mats, src(), &s).run_tallied(&nucs, Some(&mut t)) { Ok(r) => r, Err(e) => panic!("{e}") };
                 (r.k_by_generation, t.bins.iter().map(|b| b.mean_realized()).collect::<Vec<f64>>())
             };
             let (k_raw, raw) = run(false);
@@ -3648,7 +3648,7 @@ mod leakage_tests {
                 compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(threads)),
                 ..KeffSettings::default()
             };
-            let r = crate::outrammc::Model::from_parts(&geom, &mats, src(), &s).run_tallied(&nucs, Some(&mut t));
+            let r = match crate::outrammc::Model::from_parts(&geom, &mats, src(), &s).run_tallied(&nucs, Some(&mut t)) { Ok(r) => r, Err(e) => panic!("{e}") };
             (r.k_by_generation, t.bins.iter().map(|b| (b.sum, b.sum_sq)).collect::<Vec<_>>())
         };
         let (k1, b1) = run(1);
@@ -3667,11 +3667,11 @@ mod leakage_tests {
         let (mats, nucs) = godiva();
         let geom = heu_sphere(8.7407, BoundaryType::Vacuum);
         let plain = KeffSettings { n_particles: 100, n_inactive: 2, n_active: 30, ..KeffSettings::default() };
-        let r = crate::outrammc::Model::from_parts(&geom, &mats, src(), &plain).run(&nucs);
+        let r = match crate::outrammc::Model::from_parts(&geom, &mats, src(), &plain).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
         assert_eq!(r.active_generations(&plain), 30);
         let trig = Trigger { metric: TriggerMetric::StandardDeviation, threshold: 1.0, ignore_zeros: false };
         let trg = KeffSettings { keff_trigger: Some(trig), keff_trigger_min_active: 5, ..plain.clone() };
-        let r = crate::outrammc::Model::from_parts(&geom, &mats, src(), &trg).run(&nucs);
+        let r = match crate::outrammc::Model::from_parts(&geom, &mats, src(), &trg).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
         assert_eq!(r.active_generations(&trg), 5, "stopped at the minimum, far below n_active");
     }
 
@@ -3686,9 +3686,9 @@ mod leakage_tests {
         let mut vr = crate::physics::variance_reduction::VarianceReduction::default();
         vr.max_particle_events = 1;
         let s = KeffSettings { n_particles: 50, n_inactive: 1, n_active: 1, variance_reduction: vr, ..KeffSettings::default() };
-        let r = crate::outrammc::Model::from_parts(&geom, &mats, src(), &s).run(&nucs);
+        let r = match crate::outrammc::Model::from_parts(&geom, &mats, src(), &s).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
         assert!(r.stuck_events > 0, "a 1-event cap cuts histories off");
-        let d = crate::outrammc::Model::from_parts(&geom, &mats, src(), &KeffSettings { n_particles: 50, n_inactive: 1, n_active: 1, ..KeffSettings::default() }).run(&nucs);
+        let d = match crate::outrammc::Model::from_parts(&geom, &mats, src(), &KeffSettings { n_particles: 50, n_inactive: 1, n_active: 1, ..KeffSettings::default() }).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
         assert_eq!(d.stuck_events, 0, "the default cap cuts nothing off");
     }
 
@@ -3744,7 +3744,7 @@ mod leakage_tests {
         };
         let source = SourceBox { lower: Position::new(0.2, 0.2, -0.3), upper: Position::new(2.3, 2.3, 0.3) };
         let s = KeffSettings { n_particles: 300, n_inactive: 2, n_active: 3, ..KeffSettings::default() };
-        let r = crate::outrammc::Model::from_parts(&geom, &mats, source, &s).try_run(&nucs, None).expect("no lost-particle refusal");
+        let r = crate::outrammc::Model::from_parts(&geom, &mats, source, &s).run_tallied(&nucs, None).expect("no lost-particle refusal");
         assert_eq!(r.lost_locate, 0, "no history may be lost in a tile-bounded lattice");
         assert_eq!(r.neg_dist, 0);
         assert!(r.k_mean > 0.0);
@@ -3766,7 +3766,7 @@ mod leakage_tests {
             let ks: Vec<f64> = (1..=10u64)
                 .map(|seed| {
                     let s = KeffSettings { n_particles: 400, n_inactive: 5, n_active: 15, seed, variance_reduction: vr.clone(), ..KeffSettings::default() };
-                    crate::outrammc::Model::from_parts(&geom, &mats, src(), &s).run(&nucs).k_mean
+                    (match crate::outrammc::Model::from_parts(&geom, &mats, src(), &s).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }).k_mean
                 })
                 .collect();
             let m = ks.iter().sum::<f64>() / ks.len() as f64;
@@ -3852,7 +3852,7 @@ mod leakage_tests {
         let mesh = |n: usize| RegularMesh { lower_left: [-9.0; 3], upper_right: [9.0; 3], dimension: [n; 3] };
         let run = |vr: crate::physics::variance_reduction::VarianceReduction| {
             let s = KeffSettings { n_particles: 400, n_inactive: 5, n_active: 15, variance_reduction: vr, ..KeffSettings::default() };
-            crate::outrammc::Model::from_parts(&geom, &mats, src(), &s).run(&nucs)
+            match crate::outrammc::Model::from_parts(&geom, &mats, src(), &s).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }
         };
         let base = run(crate::physics::variance_reduction::VarianceReduction::default());
         let one = run(crate::physics::variance_reduction::VarianceReduction::default().with_ufs(mesh(1)));
@@ -3898,7 +3898,7 @@ mod leakage_tests {
                 vr = vr.with_weight_windows(ww.clone());
             }
             let s = KeffSettings { n_particles: 100, n_inactive: 1, n_active: 2, variance_reduction: vr, ..KeffSettings::default() };
-            crate::outrammc::Model::from_parts(&geom, &mats, src(), &s).run(&nucs).k_by_generation
+            (match crate::outrammc::Model::from_parts(&geom, &mats, src(), &s).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }).k_by_generation
         };
         assert_eq!(run(1.0, true), run(0.0, true), "windows on: the cutoff must not act");
         assert_ne!(run(1.0, false), run(0.0, false), "control: windows off, it does");
@@ -3932,7 +3932,7 @@ mod leakage_tests {
         for bc in [BoundaryType::Vacuum, BoundaryType::Reflective] {
             let g = heu_sphere(8.7407, bc);
             let s = settings();
-            let whole = crate::outrammc::Model::from_parts(&g, &mats, src(), &s).sequential().run(&nucs);
+            let whole = match crate::outrammc::Model::from_parts(&g, &mats, src(), &s).sequential().run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
             let mut it = CsgPowerIteration::new(&g, &mats, &nucs, src(), &s);
             let mut ks = Vec::new();
             let mut last = None;
@@ -3963,7 +3963,7 @@ mod leakage_tests {
         let (mut tally, edges) = tally_and_leak_grid();
         let mut leak = vec![TallyBin::default(); edges.len() - 1];
         let s = settings();
-        let res = crate::outrammc::Model::from_parts(&geom, &mats, src(), &s).run_full(&nucs, Some(&mut tally), &edges, Some(&mut leak), |_| {});
+        let res = match crate::outrammc::Model::from_parts(&geom, &mats, src(), &s).run_full(&nucs, Some(&mut tally), &edges, Some(&mut leak), |_| {}) { Ok(r) => r, Err(e) => e.partial };
         assert!(
             res.k_mean > 0.5,
             "reflective HEU sphere should be supercritical-ish, k={}",
@@ -3988,7 +3988,7 @@ mod leakage_tests {
         let (mut tally, edges) = tally_and_leak_grid();
         let mut leak = vec![TallyBin::default(); edges.len() - 1];
         let s = settings();
-        let _res = crate::outrammc::Model::from_parts(&geom, &mats, src(), &s).run_full(&nucs, Some(&mut tally), &edges, Some(&mut leak), |_| {});
+        let _res = match crate::outrammc::Model::from_parts(&geom, &mats, src(), &s).run_full(&nucs, Some(&mut tally), &edges, Some(&mut leak), |_| {}) { Ok(r) => r, Err(e) => e.partial };
         let leaked = total_leak(&leak, s.n_active as u64);
         assert!(
             leaked > 0.05,
@@ -4008,8 +4008,8 @@ mod leakage_tests {
         let (mats, nucs) = godiva();
         let geom = heu_sphere(8.0, BoundaryType::Vacuum);
         let s = settings();
-        let a = crate::outrammc::Model::from_parts(&geom, &mats, src(), &s).run(&nucs);
-        let b = crate::outrammc::Model::from_parts(&geom, &mats, src(), &s).run(&nucs);
+        let a = match crate::outrammc::Model::from_parts(&geom, &mats, src(), &s).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+        let b = match crate::outrammc::Model::from_parts(&geom, &mats, src(), &s).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
         assert_eq!(
             a.k_by_generation, b.k_by_generation,
             "single-thread run_keff_csg must be bit-reproducible"
@@ -4034,9 +4034,9 @@ mod leakage_tests {
                 compute,
                 ..settings()
             };
-            let plain = crate::outrammc::Model::from_parts(&geom, &mats, src(), &s).run(&nucs);
+            let plain = match crate::outrammc::Model::from_parts(&geom, &mats, src(), &s).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
             let mut seen = Vec::new();
-            let watched = crate::outrammc::Model::from_parts(&geom, &mats, src(), &s).run_with_progress(&nucs, None, |g| seen.push(g));
+            let watched = match crate::outrammc::Model::from_parts(&geom, &mats, src(), &s).run_with_progress(&nucs, None, |g| seen.push(g)) { Ok(r) => r, Err(e) => e.partial };
             assert_eq!(plain.k_by_generation, watched.k_by_generation, "{compute:?}");
             assert_eq!(plain.k_mean, watched.k_mean, "{compute:?}");
             assert_eq!(seen.len(), s.n_inactive + s.n_active);
@@ -5100,7 +5100,7 @@ mod scored_step_tests {
             lower: Position::new(-8.7, -8.7, -8.7),
             upper: Position::new(8.7, 8.7, 8.7),
         };
-        let reference = crate::outrammc::Model::from_parts(&g, &m, sb, &s).threads(ThreadCount::Fixed(3)).run(&n);
+        let reference = match crate::outrammc::Model::from_parts(&g, &m, sb, &s).threads(ThreadCount::Fixed(3)).run(&n) { Ok(r) => r, Err(e) => panic!("{e}") };
         let pool = |t: usize| {
             rayon::ThreadPoolBuilder::new()
                 .num_threads(t)

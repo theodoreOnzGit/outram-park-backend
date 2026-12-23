@@ -265,9 +265,9 @@ impl McToGenFoam {
         tally: &mut outram_mc_libs::tally::tally::Tally,
     ) -> outram_mc_libs::physics::keff::KeffResult {
         if self.majorants.is_empty() {
-            outram_mc_libs::outrammc::Model::from_parts(&self.geometry, &self.materials, self.source, &self.settings).run_tallied(&self.nuclides, Some(tally))
+            match outram_mc_libs::outrammc::Model::from_parts(&self.geometry, &self.materials, self.source, &self.settings).run_tallied(&self.nuclides, Some(tally)) { Ok(r) => r, Err(e) => panic!("{e}") }
         } else {
-            outram_mc_libs::outrammc::Model::from_parts(&self.geometry, &self.materials, self.source, &self.settings).majorants(&self.majorants).run_tallied(&self.nuclides, Some(tally))
+            match outram_mc_libs::outrammc::Model::from_parts(&self.geometry, &self.materials, self.source, &self.settings).majorants(&self.majorants).run_tallied(&self.nuclides, Some(tally)) { Ok(r) => r, Err(e) => panic!("{e}") }
         }
     }
 

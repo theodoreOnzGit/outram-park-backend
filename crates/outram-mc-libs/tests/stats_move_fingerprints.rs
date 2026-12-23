@@ -408,7 +408,7 @@ fn godiva_csg_with_entropy_and_trigger_is_bit_identical() {
         lower: Position::new(-3.0, -3.0, -3.0),
         upper: Position::new(3.0, 3.0, 3.0),
     };
-    let r = outram_mc_libs::outrammc::Model::from_parts(&sphere(8.7407), &[material], src, &settings).entropy_mesh(Some(&mesh)).run(&nuclides);
+    let r = match outram_mc_libs::outrammc::Model::from_parts(&sphere(8.7407), &[material], src, &settings).entropy_mesh(Some(&mesh)).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
     let mut fp = Fp::new();
     fp.keff(&r);
     check(
@@ -1001,7 +1001,7 @@ fn csg_nested_lattice_keff_is_bit_identical() {
         lower: Position::new(-2.0, -2.0, -0.8),
         upper: Position::new(2.0, 2.0, 0.8),
     };
-    let r = outram_mc_libs::outrammc::Model::from_parts(&hex_pebble_triso_geometry(), &materials, src, &settings).run(&nuclides);
+    let r = match outram_mc_libs::outrammc::Model::from_parts(&hex_pebble_triso_geometry(), &materials, src, &settings).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
     let mut fp = Fp::new();
     fp.keff(&r);
     check(

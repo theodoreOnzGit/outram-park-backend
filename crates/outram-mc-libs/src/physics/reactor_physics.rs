@@ -629,7 +629,7 @@ pub fn run_keff_reactor_physics(
     let mut leak_bins: Vec<TallyBin> = vec![TallyBin::default(); n_e];
 
     // ── Transport ────────────────────────────────────────────────────────────
-    let keff = crate::outrammc::Model::from_parts(geom, materials, config.source_box, &config.keff).run_full(nuclides, Some(&mut tally), &edges, Some(&mut leak_bins), |_| {});
+    let keff = match crate::outrammc::Model::from_parts(geom, materials, config.source_box, &config.keff).run_full(nuclides, Some(&mut tally), &edges, Some(&mut leak_bins), |_| {}) { Ok(r) => r, Err(e) => e.partial };
     let n_active = config.keff.n_active as u64;
     // gh:#675: with `normalise_tallies` (the default since 2026-11-20) every
     // realization is already per source particle; dividing again by

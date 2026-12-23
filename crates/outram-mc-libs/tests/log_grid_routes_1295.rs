@@ -97,7 +97,7 @@ fn routes(nucs: &[Nuclide]) -> Vec<(&'static str, KeffResult)> {
     vec![
         ("run_keff single", run_keff(r, &mat, nucs, &single)),
         ("run_keff multi(3)", run_keff(r, &mat, nucs, &multi)),
-        ("run_keff_csg_par(3)", outram_mc_libs::outrammc::Model::from_parts(&sphere(r), &mats, src, &base).threads(ThreadCount::Fixed(3)).run(nucs)),
+        ("run_keff_csg_par(3)", match outram_mc_libs::outrammc::Model::from_parts(&sphere(r), &mats, src, &base).threads(ThreadCount::Fixed(3)).run(nucs) { Ok(r) => r, Err(e) => panic!("{e}") }),
         (
             "run_keff_delta_par_in(3)",
             run_keff_delta_par_in(DeltaDomain::Sphere { radius: r }, &mats, nucs, &maj, zone, &base, ThreadCount::Fixed(3)),

@@ -112,11 +112,11 @@ fn source_box() -> SourceBox {
 type Driver = fn(&KeffSettings, &mut Tally) -> KeffResult;
 
 fn seq(s: &KeffSettings, t: &mut Tally) -> KeffResult {
-    outram_mc_libs::outrammc::Model::from_parts(&geometry(), &[heu()], source_box(), s).sequential().run_tallied(&nuclides(), Some(t))
+    match outram_mc_libs::outrammc::Model::from_parts(&geometry(), &[heu()], source_box(), s).sequential().run_tallied(&nuclides(), Some(t)) { Ok(r) => r, Err(e) => panic!("{e}") }
 }
 
 fn par(s: &KeffSettings, t: &mut Tally) -> KeffResult {
-    outram_mc_libs::outrammc::Model::from_parts(&geometry(), &[heu()], source_box(), s).threads(ThreadCount::Fixed(2)).run_tallied(&nuclides(), Some(t))
+    match outram_mc_libs::outrammc::Model::from_parts(&geometry(), &[heu()], source_box(), s).threads(ThreadCount::Fixed(2)).run_tallied(&nuclides(), Some(t)) { Ok(r) => r, Err(e) => panic!("{e}") }
 }
 
 fn bits(t: &Tally) -> Vec<(u64, u64, u64)> {

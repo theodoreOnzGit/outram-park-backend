@@ -160,7 +160,7 @@ fn k(nucs: &[Nuclide], cell_t: f64, mat_t: f64, run_t: f64) -> (f64, f64) {
         lower: Position::new(-R, -R, -R),
         upper: Position::new(R, R, R),
     };
-    let r = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &s).run(nucs);
+    let r = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &s).run(nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     (r.k_mean, r.k_std)
 }
 

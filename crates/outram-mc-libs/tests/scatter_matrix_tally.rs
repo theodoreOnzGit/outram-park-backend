@@ -217,7 +217,7 @@ fn scatter_matrix_conserves_events_and_admits_upscatter() {
         scores: vec![ScoreType::ScatterN],
         bins: vec![TallyBin::default(); N_GROUPS * N_GROUPS], derivative: None,
     };
-    outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(r_fuel), &settings()).run_tallied(&nucs, Some(&mut matrix));
+    match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(r_fuel), &settings()).run_tallied(&nucs, Some(&mut matrix)) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     // ── Run 2: one bin spanning everything, same seed ────────────────────────
     //
@@ -242,7 +242,7 @@ fn scatter_matrix_conserves_events_and_admits_upscatter() {
         scores: vec![ScoreType::ScatterN],
         bins: vec![TallyBin::default(); 1], derivative: None,
     };
-    outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(r_fuel), &settings()).run_tallied(&nucs, Some(&mut total));
+    match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(r_fuel), &settings()).run_tallied(&nucs, Some(&mut total)) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     let n_active = settings().n_active as u64;
     let m: Vec<f64> = matrix.bins.iter().map(|b| b.mean(n_active)).collect();

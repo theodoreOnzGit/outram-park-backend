@@ -135,12 +135,12 @@ fn godiva_through_the_model_matches_the_hand_built_csg_bit_for_bit() {
         lower: Position::new(-r, -r, -r),
         upper: Position::new(r, r, r),
     };
-    let reference_seq = outram_mc_libs::outrammc::Model::from_parts(&hand, &[godiva::material()], src, &low).run(&nuclides);
+    let reference_seq = match outram_mc_libs::outrammc::Model::from_parts(&hand, &[godiva::material()], src, &low).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
     let low_par = LowKeffSettings {
         compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(3)),
         ..low.clone()
     };
-    let reference = outram_mc_libs::outrammc::Model::from_parts(&hand, &[godiva::material()], src, &low_par).run(&nuclides);
+    let reference = match outram_mc_libs::outrammc::Model::from_parts(&hand, &[godiva::material()], src, &low_par).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     let assembled = godiva_model(header_only_library())
         .assemble()

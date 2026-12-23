@@ -507,7 +507,7 @@ fn leu_cell_two_regions_match_the_low_level_path_and_doppler_lowers_k() {
                 .keff();
             let (g, sb) = hand_built_cell();
             let ls = LowKeffSettings { seed: s, ..low.clone() };
-            let h = outram_mc_libs::outrammc::Model::from_parts(&g, &hand_mats, sb, &ls).run(&nuc);
+            let h = match outram_mc_libs::outrammc::Model::from_parts(&g, &hand_mats, sb, &ls).run(&nuc) { Ok(r) => r, Err(e) => panic!("{e}") };
             println!(
                 "ENS {s} {:.6} {:.6} {:.6} {:.6} {:016x}",
                 m.mean, m.std, h.k_mean, h.k_std, h.k_mean.to_bits()
@@ -517,7 +517,7 @@ fn leu_cell_two_regions_match_the_low_level_path_and_doppler_lowers_k() {
             return;
         }
     }
-    let reference = outram_mc_libs::outrammc::Model::from_parts(&geometry, &hand_mats, src, &low).run(&nuc);
+    let reference = match outram_mc_libs::outrammc::Model::from_parts(&geometry, &hand_mats, src, &low).run(&nuc) { Ok(r) => r, Err(e) => panic!("{e}") };
     println!(
         "hot through run_keff_csg by hand: {:.5} +/- {:.5}",
         reference.k_mean, reference.k_std

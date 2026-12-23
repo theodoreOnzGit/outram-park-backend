@@ -367,7 +367,7 @@ fn run_case(spec: &CaseSpec) {
 
     let t = Instant::now();
     let res = diag.time_phase("transport (k-eigenvalue)", || {
-        outram_mc_libs::outrammc::Model::from_parts(&core.geometry, &mats, src, &settings).majorants(std::slice::from_ref(&maj)).entropy_mesh(Some(&entropy_mesh)).run(&nucs)
+        match outram_mc_libs::outrammc::Model::from_parts(&core.geometry, &mats, src, &settings).majorants(std::slice::from_ref(&maj)).entropy_mesh(Some(&entropy_mesh)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }
     });
     let secs = t.elapsed().as_secs_f64();
 

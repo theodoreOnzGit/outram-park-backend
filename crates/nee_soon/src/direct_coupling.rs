@@ -363,9 +363,9 @@ impl McGenFoamDirect {
             // 1. Transport at the current fuel temperature.
             let t_before = self.settings.temperature_k;
             let mc = if self.majorants.is_empty() {
-                outram_mc_libs::outrammc::Model::from_parts(&self.geometry, &self.materials, self.source, &self.settings).run(&self.nuclides)
+                match outram_mc_libs::outrammc::Model::from_parts(&self.geometry, &self.materials, self.source, &self.settings).run(&self.nuclides) { Ok(r) => r, Err(e) => panic!("{e}") }
             } else {
-                outram_mc_libs::outrammc::Model::from_parts(&self.geometry, &self.materials, self.source, &self.settings).majorants(&self.majorants).run(&self.nuclides)
+                match outram_mc_libs::outrammc::Model::from_parts(&self.geometry, &self.materials, self.source, &self.settings).majorants(&self.majorants).run(&self.nuclides) { Ok(r) => r, Err(e) => panic!("{e}") }
             };
 
             // 2. Hand the power density to the coupling region, in the field

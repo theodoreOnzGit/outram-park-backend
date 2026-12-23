@@ -176,7 +176,7 @@ fn ensemble(arm: Arm) -> (f64, f64) {
                 seed,
                 ..Default::default()
             };
-            outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &settings).sequential().run(&nucs)
+            match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &settings).sequential().run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }
                 .k_mean
         })
         .collect();

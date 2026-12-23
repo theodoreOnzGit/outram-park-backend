@@ -259,8 +259,8 @@ fn a_void_cell_inside_a_delta_region_is_crossed() {
     let mats = materials(T_COLD);
     let maj = Majorant::over_indices(&mats, &[0, 2], &nucs, &log_grid(1024), 0.1);
     let s = settings(1000, 5, 20, T_COLD, 11);
-    let surf = outram_mc_libs::outrammc::Model::from_parts(&shells(5.0, Middle::Void, false), &mats, cube(5.0), &s).run(&nucs);
-    let hyb = outram_mc_libs::outrammc::Model::from_parts(&shells(5.0, Middle::Void, true), &mats, cube(5.0), &s).majorants(std::slice::from_ref(&maj)).run(&nucs);
+    let surf = match outram_mc_libs::outrammc::Model::from_parts(&shells(5.0, Middle::Void, false), &mats, cube(5.0), &s).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let hyb = match outram_mc_libs::outrammc::Model::from_parts(&shells(5.0, Middle::Void, true), &mats, cube(5.0), &s).majorants(std::slice::from_ref(&maj)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     let (dk, zz) = z(&hyb, &surf);
     println!(
         "void shell: surface k = {:.6} ± {:.6}, hybrid k = {:.6} ± {:.6}, {dk:+.0} pcm ({zz:.1} σ); hybrid virtual {}",
@@ -373,9 +373,9 @@ fn cell_filter_in_a_delta_region_matches_surface_track_length() {
     let s = settings(2000, 5, 20, T_COLD, 3);
     let n = 20_u64;
     let mut t_surf = cell_tally();
-    let surf = outram_mc_libs::outrammc::Model::from_parts(&shells(5.0, Middle::Graphite, false), &mats, cube(5.0), &s).run_tallied(&nucs, Some(&mut t_surf));
+    let surf = match outram_mc_libs::outrammc::Model::from_parts(&shells(5.0, Middle::Graphite, false), &mats, cube(5.0), &s).run_tallied(&nucs, Some(&mut t_surf)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let mut t_hyb = cell_tally();
-    let hyb = outram_mc_libs::outrammc::Model::from_parts(&shells(5.0, Middle::Graphite, true), &mats, cube(5.0), &s).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t_hyb));
+    let hyb = match outram_mc_libs::outrammc::Model::from_parts(&shells(5.0, Middle::Graphite, true), &mats, cube(5.0), &s).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t_hyb)) { Ok(r) => r, Err(e) => panic!("{e}") };
     println!(
         "k: surface {:.6} ± {:.6}, hybrid {:.6} ± {:.6}",
         surf.k_mean, surf.k_std, hyb.k_mean, hyb.k_std
@@ -433,10 +433,10 @@ fn hybrid_cost_against_surface_tracking() {
     let maj = Majorant::over_indices(&mats, &[0, 1, 2], &nucs, &log_grid(1024), 0.1);
     let s = settings(2000, 5, 20, T_COLD, 5);
     let t0 = Instant::now();
-    let surf = outram_mc_libs::outrammc::Model::from_parts(&shells(5.0, Middle::Graphite, false), &mats, cube(5.0), &s).run(&nucs);
+    let surf = match outram_mc_libs::outrammc::Model::from_parts(&shells(5.0, Middle::Graphite, false), &mats, cube(5.0), &s).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     let t_surf = t0.elapsed().as_secs_f64();
     let t0 = Instant::now();
-    let hyb = outram_mc_libs::outrammc::Model::from_parts(&shells(5.0, Middle::Graphite, true), &mats, cube(5.0), &s).majorants(std::slice::from_ref(&maj)).run(&nucs);
+    let hyb = match outram_mc_libs::outrammc::Model::from_parts(&shells(5.0, Middle::Graphite, true), &mats, cube(5.0), &s).majorants(std::slice::from_ref(&maj)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     let t_hyb = t0.elapsed().as_secs_f64();
     let (dk, zz) = z(&hyb, &surf);
     println!(
@@ -525,7 +525,7 @@ fn majorant_violations_are_counted_not_hidden() {
     let cold = materials(T_COLD);
     let s = settings(500, 2, 5, T_HOT, 13);
     let run = |maj: Majorant| {
-        outram_mc_libs::outrammc::Model::from_parts(&shells(5.0, Middle::Graphite, true), &hot, cube(5.0), &s).majorants(std::slice::from_ref(&maj)).run(&nucs)
+        match outram_mc_libs::outrammc::Model::from_parts(&shells(5.0, Middle::Graphite, true), &hot, cube(5.0), &s).majorants(std::slice::from_ref(&maj)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }
     };
     let a = run(Majorant::over_indices(
         &hot,
@@ -604,8 +604,8 @@ fn declared_cell_temperature_is_bounded_by_the_majorant() {
     let (mut dk_sum, mut var_sum) = (0.0, 0.0);
     for seed in 31..=35_u64 {
         let s = settings(1000, 5, 20, T_HOT, seed);
-        let surf = outram_mc_libs::outrammc::Model::from_parts(&shells_at(5.0, Middle::Graphite, false, Some(T_COLD)), &hot, cube(5.0), &s).run(&nucs);
-        let hyb = outram_mc_libs::outrammc::Model::from_parts(&shells_at(5.0, Middle::Graphite, true, Some(T_COLD)), &hot, cube(5.0), &s).majorants(std::slice::from_ref(&maj)).run(&nucs);
+        let surf = match outram_mc_libs::outrammc::Model::from_parts(&shells_at(5.0, Middle::Graphite, false, Some(T_COLD)), &hot, cube(5.0), &s).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+        let hyb = match outram_mc_libs::outrammc::Model::from_parts(&shells_at(5.0, Middle::Graphite, true, Some(T_COLD)), &hot, cube(5.0), &s).majorants(std::slice::from_ref(&maj)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
         let (dk, zz) = z(&hyb, &surf);
         println!(
             "seed {seed}: surface k = {:.6} ± {:.6}; hybrid k = {:.6} ± {:.6}; {dk:+.0} pcm ({zz:.2} σ); {} violations, {} delta-lost, {} virtual",
@@ -647,7 +647,7 @@ fn unbound_cells_leave_the_delta_driver_bit_identical() {
     let maj = Majorant::over_indices(&hot, &[0, 1, 2], &nucs, &log_grid(1024), 0.1);
     let s = settings(500, 2, 5, T_HOT, 13);
     let run = |cell_t: Option<f64>| {
-        outram_mc_libs::outrammc::Model::from_parts(&shells_at(5.0, Middle::Graphite, true, cell_t), &hot, cube(5.0), &s).majorants(std::slice::from_ref(&maj)).run(&nucs)
+        match outram_mc_libs::outrammc::Model::from_parts(&shells_at(5.0, Middle::Graphite, true, cell_t), &hot, cube(5.0), &s).majorants(std::slice::from_ref(&maj)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }
     };
     let (a, b) = (run(None), run(Some(T_HOT)));
     println!(
@@ -690,7 +690,7 @@ fn control_ordinary_majorant_violation_rate() {
     let cold = materials(T_COLD);
     let maj = Majorant::over_indices(&cold, &[0, 1, 2], &nucs, &log_grid(1024), 0.1);
     for seed in 31..=35_u64 {
-        let hyb = outram_mc_libs::outrammc::Model::from_parts(&shells_at(5.0, Middle::Graphite, true, None), &cold, cube(5.0), &settings(1000, 5, 20, T_COLD, seed)).majorants(std::slice::from_ref(&maj)).run(&nucs);
+        let hyb = match outram_mc_libs::outrammc::Model::from_parts(&shells_at(5.0, Middle::Graphite, true, None), &cold, cube(5.0), &settings(1000, 5, 20, T_COLD, seed)).majorants(std::slice::from_ref(&maj)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
         println!(
             "control seed {seed}: k = {:.6} ± {:.6}, {} violations, {} delta-lost, {} virtual",
             hyb.k_mean, hyb.k_std, hyb.majorant_violations, hyb.delta_lost, hyb.virtual_collisions

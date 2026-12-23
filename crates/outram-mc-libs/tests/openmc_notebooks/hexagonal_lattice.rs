@@ -462,7 +462,7 @@ fn hexagonal_lattice_keff_smoke() {
     };
 
     let t = std::time::Instant::now();
-    let result = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings).run(&nucs);
+    let result = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     let dt = t.elapsed();
 
     eprintln!(

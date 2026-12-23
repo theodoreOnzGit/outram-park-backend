@@ -86,7 +86,7 @@ fn an_empty_fission_bank_is_an_error_not_k_zero() {
             seed,
             ..Default::default()
         };
-        if let Err(e) = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &settings).try_run(&nucs, None) {
+        if let Err(e) = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &settings).run_tallied(&nucs, None) {
             assert!(e.generations_completed < e.generations_requested);
             assert_eq!(e.generations_requested, 5);
             assert!(e.to_string().contains("No fission sites banked"));
@@ -100,7 +100,7 @@ fn an_empty_fission_bank_is_an_error_not_k_zero() {
     }
     let settings = found.expect("a 0.3 cm HEU sphere at 3 histories keeps its bank for 50 seeds");
     let panicked = std::panic::catch_unwind(|| {
-        outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &settings).run(&nucs)
+        match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &settings).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }
     });
     assert!(panicked.is_err(), "run_keff_csg must not return a k for an empty bank");
 }
@@ -115,8 +115,8 @@ fn a_surviving_bank_is_unchanged_bit_for_bit() {
         seed: 3,
         ..Default::default()
     };
-    let ok = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &settings).try_run(&nucs, None).expect("bank survives");
-    let reference = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &settings).sequential().run(&nucs);
+    let ok = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &settings).run_tallied(&nucs, None).expect("bank survives");
+    let reference = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &settings).sequential().run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     assert_eq!(ok.k_by_generation, reference.k_by_generation);
     assert_eq!(ok.k_mean.to_bits(), reference.k_mean.to_bits());
 }
@@ -135,8 +135,8 @@ fn seq_reports_the_empty_bank_like_try_run_keff_csg() {
     let mut errs = 0;
     for seed in 1..=50_u64 {
         let s = tiny(seed);
-        let a = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &s).sequential().try_run(&nucs, None);
-        let b = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &s).try_run(&nucs, None);
+        let a = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &s).sequential().run_tallied(&nucs, None);
+        let b = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &s).run_tallied(&nucs, None);
         // Same run (single thread), so same verdict, same generation count.
         match (a, b) {
             (Err(a), Err(b)) => {
@@ -157,7 +157,7 @@ fn par_reports_the_empty_bank() {
     let tc = ThreadCount::Fixed(2);
     let err = (1..=50_u64)
         .find_map(|seed| {
-            outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &tiny(seed)).threads(tc).try_run(&nucs, None)
+            outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &tiny(seed)).threads(tc).run_tallied(&nucs, None)
                 .err()
         })
         .expect("a 0.3 cm sphere at 3 histories loses its bank under the parallel driver");
@@ -165,9 +165,9 @@ fn par_reports_the_empty_bank() {
     assert!(err.to_string().contains("No fission sites banked"));
 
     let (geom, mats, nucs, sb) = heu_sphere(8.74);
-    let ok = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &control()).threads(tc).try_run(&nucs, None)
+    let ok = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &control()).threads(tc).run_tallied(&nucs, None)
         .expect("bank survives");
-    let plain = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &control()).threads(tc).run(&nucs);
+    let plain = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &control()).threads(tc).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     assert_eq!(ok.k_by_generation, plain.k_by_generation);
     assert_eq!(ok.k_mean.to_bits(), plain.k_mean.to_bits());
 }
@@ -177,15 +177,15 @@ fn hybrid_reports_the_empty_bank() {
     let (geom, mats, nucs, sb) = heu_sphere(0.3);
     let err = (1..=50_u64)
         .find_map(|seed| {
-            outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &tiny(seed)).try_run(&nucs, None).err()
+            outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &tiny(seed)).run_tallied(&nucs, None).err()
         })
         .expect("a 0.3 cm sphere at 3 histories loses its bank under the hybrid driver");
     assert!(err.to_string().contains("No fission sites banked"));
 
     let (geom, mats, nucs, sb) = heu_sphere(8.74);
-    let ok = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &control()).try_run(&nucs, None)
+    let ok = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &control()).run_tallied(&nucs, None)
         .expect("bank survives");
-    let plain = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &control()).run(&nucs);
+    let plain = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &control()).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     assert_eq!(ok.k_by_generation, plain.k_by_generation);
     assert_eq!(ok.k_mean.to_bits(), plain.k_mean.to_bits());
 }
@@ -193,9 +193,9 @@ fn hybrid_reports_the_empty_bank() {
 #[test]
 fn seq_control_is_bit_identical() {
     let (geom, mats, nucs, sb) = heu_sphere(8.74);
-    let ok = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &control()).sequential().try_run(&nucs, None)
+    let ok = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &control()).sequential().run_tallied(&nucs, None)
         .expect("bank survives");
-    let plain = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &control()).sequential().run(&nucs);
+    let plain = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &control()).sequential().run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     assert_eq!(ok.k_by_generation, plain.k_by_generation);
     assert_eq!(ok.k_mean.to_bits(), plain.k_mean.to_bits());
 }
@@ -212,14 +212,14 @@ fn a_bank_that_dies_in_the_last_generation_is_an_error() {
     let (geom, mats, nucs, sb) = heu_sphere(0.3);
     let one_gen = |seed: u64| KeffSettings { n_particles: 3, n_inactive: 0, n_active: 1, seed, ..Default::default() };
     let s = match (1..=50_u64).find(|&seed| {
-        outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &one_gen(seed)).sequential().run(&nucs).k_by_generation
+        (match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &one_gen(seed)).sequential().run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }).k_by_generation
             == vec![0.0]
     }) {
         Some(seed) => one_gen(seed),
         None => panic!("setup: no seed of 50 banks nothing in a 0.3 cm sphere at 3 histories"),
     };
-    let plain = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &s).sequential().run(&nucs);
+    let plain = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &s).sequential().run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     assert_eq!(plain.k_by_generation, vec![0.0], "setup: the single generation banks nothing");
-    let e = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &s).try_run(&nucs, None).unwrap_err();
+    let e = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &s).run_tallied(&nucs, None).unwrap_err();
     assert_eq!((e.generations_completed, e.generations_requested), (0, 1));
 }

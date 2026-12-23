@@ -235,12 +235,12 @@ fn assert_same_k(a: &AssembledModel, hand: &Geometry) -> f64 {
         seed,
         ..LowKeffSettings::default()
     };
-    let reference_seq = outram_mc_libs::outrammc::Model::from_parts(hand, &a.materials, a.source_box, &low).run(&nuclides);
+    let reference_seq = match outram_mc_libs::outrammc::Model::from_parts(hand, &a.materials, a.source_box, &low).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
     let low_par = LowKeffSettings {
         compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(3)),
         ..low.clone()
     };
-    let reference = outram_mc_libs::outrammc::Model::from_parts(hand, &a.materials, a.source_box, &low_par).run(&nuclides);
+    let reference = match outram_mc_libs::outrammc::Model::from_parts(hand, &a.materials, a.source_box, &low_par).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
     let custom = KeffSettings::new(
         MCSettings::Custom(CustomRun {
             particles: n,

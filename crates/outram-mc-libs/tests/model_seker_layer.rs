@@ -526,11 +526,11 @@ fn the_beginner_layer_lowers_to_the_hand_built_hexagonal_lattice() {
         seed,
         ..LowKeffSettings::default()
     };
-    let reference_seq = outram_mc_libs::outrammc::Model::from_parts(&hand, &a.materials, a.source_box, &low).run(&nuclides);
-    let reference = outram_mc_libs::outrammc::Model::from_parts(&hand, &a.materials, a.source_box, &LowKeffSettings {
+    let reference_seq = match outram_mc_libs::outrammc::Model::from_parts(&hand, &a.materials, a.source_box, &low).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let reference = match outram_mc_libs::outrammc::Model::from_parts(&hand, &a.materials, a.source_box, &LowKeffSettings {
             compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(3)),
             ..low.clone()
-        }).run(&nuclides);
+        }).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
     let custom = KeffSettings::new(
         MCSettings::Custom(CustomRun {
             particles: n,

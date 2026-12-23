@@ -185,7 +185,7 @@ fn pin_cell_k(ppm: f64, inventory: &[(String, f64)], n_active: usize) -> KeffRes
         lower: Position::new(-R_FUEL, -R_FUEL, -1.0),
         upper: Position::new(R_FUEL, R_FUEL, 1.0),
     };
-    outram_mc_libs::outrammc::Model::from_parts(&pincell(R_FUEL, HALF), &materials, src, &ks).run(&nuclides)
+    match outram_mc_libs::outrammc::Model::from_parts(&pincell(R_FUEL, HALF), &materials, src, &ks).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") }
 }
 
 fn run_and_gate(control: KeffSearchControl) -> Vec<KeffSearchStep> {

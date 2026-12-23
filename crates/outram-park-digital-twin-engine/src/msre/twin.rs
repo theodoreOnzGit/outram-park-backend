@@ -276,7 +276,7 @@ fn native_keff(split: &MsreSplit, study: &Study) -> Result<KeffResult, TwinError
         want_sites: false,
     };
     let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
-    let r = outram_mc_libs::outrammc::Model::from_parts(&md.geometry, &md.materials, super::first_criticality::source_box(), &run_settings(&cfg, md.salt_k)).threads(outram_mc_libs::physics::compute::ThreadCount::Fixed(threads)).entropy_mesh(Some(&entropy_mesh())).run(&md.nuclides);
+    let r = match outram_mc_libs::outrammc::Model::from_parts(&md.geometry, &md.materials, super::first_criticality::source_box(), &run_settings(&cfg, md.salt_k)).threads(outram_mc_libs::physics::compute::ThreadCount::Fixed(threads)).entropy_mesh(Some(&entropy_mesh())).run(&md.nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
     Ok(KeffResult { k: r.k_mean, sigma: r.k_std })
 }
 

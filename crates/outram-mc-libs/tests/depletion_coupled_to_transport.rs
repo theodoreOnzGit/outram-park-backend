@@ -235,7 +235,7 @@ fn depletion_collapses_against_a_transport_solved_spectrum_each_step() {
             lower: Position::new(-r_fuel, -r_fuel, -1.0),
             upper: Position::new(r_fuel, r_fuel, 1.0),
         };
-        let _ = outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &ks).run_tallied(&nuclides, Some(&mut tally));
+        let _ = match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &ks).run_tallied(&nuclides, Some(&mut tally)) { Ok(r) => r, Err(e) => panic!("{e}") };
         let phi: Vec<f64> = tally
             .bins
             .iter()

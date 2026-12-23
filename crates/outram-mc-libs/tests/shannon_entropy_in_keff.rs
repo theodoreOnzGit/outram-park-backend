@@ -122,8 +122,8 @@ fn entropy_is_reported_and_plateaus() {
         upper: Position::new(R, R, R),
     };
 
-    let with = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &s).entropy_mesh(Some(&mesh)).run(&nucs);
-    let without = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &s).run(&nucs);
+    let with = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &s).entropy_mesh(Some(&mesh)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let without = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &s).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     let ceiling = (mesh.n_bins() as f64).r_log2();
     println!("k = {:.6} +/- {:.6}", with.k_mean, with.k_std);

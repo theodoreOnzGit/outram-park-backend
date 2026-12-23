@@ -97,12 +97,12 @@ fn source_box() -> SourceBox {
 }
 
 fn k_seq(g: &Geometry, m: &Material) -> f64 {
-    outram_mc_libs::outrammc::Model::from_parts(g, std::slice::from_ref(m), source_box(), &settings()).sequential().run(&nuclides())
+    match outram_mc_libs::outrammc::Model::from_parts(g, std::slice::from_ref(m), source_box(), &settings()).sequential().run(&nuclides()) { Ok(r) => r, Err(e) => panic!("{e}") }
     .k_mean
 }
 
 fn k_par(g: &Geometry, m: &Material) -> f64 {
-    outram_mc_libs::outrammc::Model::from_parts(g, std::slice::from_ref(m), source_box(), &settings()).threads(ThreadCount::Fixed(2)).run(&nuclides())
+    match outram_mc_libs::outrammc::Model::from_parts(g, std::slice::from_ref(m), source_box(), &settings()).threads(ThreadCount::Fixed(2)).run(&nuclides()) { Ok(r) => r, Err(e) => panic!("{e}") }
     .k_mean
 }
 

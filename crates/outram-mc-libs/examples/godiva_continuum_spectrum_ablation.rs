@@ -268,7 +268,7 @@ mod desktop {
                 lower: Position::new(-RADIUS_CM, -RADIUS_CM, -RADIUS_CM),
                 upper: Position::new(RADIUS_CM, RADIUS_CM, RADIUS_CM),
             };
-            let _ = outram_mc_libs::outrammc::Model::from_parts(&godiva_geometry(), materials, src, &settings).run_tallied(nuclides, Some(&mut tally));
+            let _ = match outram_mc_libs::outrammc::Model::from_parts(&godiva_geometry(), materials, src, &settings).run_tallied(nuclides, Some(&mut tally)) { Ok(r) => r, Err(e) => panic!("{e}") };
             let flux: Vec<f64> = tally.bins.iter().map(|b| b.sum).collect();
             let h = hardness(edges, &flux);
             me.push(h.mean_e);

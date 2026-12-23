@@ -211,8 +211,8 @@ fn main() {
         let seed = 20_260_922 + s * 7919;
         let st = settings(seed);
         let mut t = lambda_tally();
-        let a = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &st).run_tallied(&nucs, Some(&mut t));
-        let b = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &st).run(&prompt_nucs);
+        let a = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &st).run_tallied(&nucs, Some(&mut t)) { Ok(r) => r, Err(e) => panic!("{e}") };
+        let b = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &st).run(&prompt_nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
 
         let n_real = st.n_active as u64;
         let inv_v = t.bins[0].mean(n_real);

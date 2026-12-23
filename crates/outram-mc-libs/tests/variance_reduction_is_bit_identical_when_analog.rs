@@ -411,7 +411,7 @@ fn the_analog_path_is_bit_identical_to_the_pre_258_build() {
          maintainer decision and every recorded V&V number needs re-measuring"
     );
 
-    let r = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(), &st).run(&nucs);
+    let r = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(), &st).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     println!("k_mean = {:.17e} (recorded {K_MEAN_PRE_258:.17e})", r.k_mean);
     println!("k_std = {:.17e} (recorded {K_STD_PRE_258:.17e})", r.k_std);
     println!("first generation = {:.17e} (recorded {K_GEN_FIRST_PRE_258:.17e})", r.k_by_generation[0]);
@@ -454,7 +454,7 @@ fn survival_biasing_is_actually_reachable_from_settings() {
     };
     let (geom, mats) = model();
 
-    let analog = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(), &settings()).run(&nucs);
+    let analog = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(), &settings()).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     let biased_settings = KeffSettings {
         variance_reduction: VarianceReduction {
             survival_biasing: true,
@@ -463,7 +463,7 @@ fn survival_biasing_is_actually_reachable_from_settings() {
         ..settings()
     };
     assert!(!biased_settings.variance_reduction.is_analog());
-    let biased = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(), &biased_settings).run(&nucs);
+    let biased = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(), &biased_settings).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     println!(
         "analog k = {:.6} +/- {:.6}; survival-biased k = {:.6} +/- {:.6}",

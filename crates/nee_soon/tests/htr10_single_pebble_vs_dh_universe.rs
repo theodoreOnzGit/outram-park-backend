@@ -174,7 +174,7 @@ fn csg_single_pebble_matches_the_dh_universe_pebble() {
     let cell = Htr10Cell::single_pebble_like_dh_universe(&params, 0);
     let majorant = bed_majorant(&mats, &nucs);
     let t = std::time::Instant::now();
-    let csg = outram_mc_libs::outrammc::Model::from_parts(&cell.geometry, &mats, cell.source_box(), &settings).majorants(std::slice::from_ref(&majorant)).entropy_mesh(Some(&cell.entropy_mesh())).run(&nucs);
+    let csg = match outram_mc_libs::outrammc::Model::from_parts(&cell.geometry, &mats, cell.source_box(), &settings).majorants(std::slice::from_ref(&majorant)).entropy_mesh(Some(&cell.entropy_mesh())).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     let t_csg = t.elapsed().as_secs_f64();
 
     // DH arm.

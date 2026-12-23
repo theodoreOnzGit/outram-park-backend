@@ -258,12 +258,12 @@ fn tutorial_lct008_transports_like_the_hand_built_model() {
         seed,
         ..LowKeffSettings::default()
     };
-    let reference_seq = outram_mc_libs::outrammc::Model::from_parts(&hand_geometry, &hand_materials, source, &low).run(&hand_nuclides);
+    let reference_seq = match outram_mc_libs::outrammc::Model::from_parts(&hand_geometry, &hand_materials, source, &low).run(&hand_nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
     let low_par = LowKeffSettings {
         compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(3)),
         ..low.clone()
     };
-    let reference = outram_mc_libs::outrammc::Model::from_parts(&hand_geometry, &hand_materials, source, &low_par).run(&hand_nuclides);
+    let reference = match outram_mc_libs::outrammc::Model::from_parts(&hand_geometry, &hand_materials, source, &low_par).run(&hand_nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
     let nuclides: Vec<Nuclide> = a
         .nuclides
         .iter()

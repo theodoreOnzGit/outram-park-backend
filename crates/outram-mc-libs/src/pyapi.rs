@@ -618,12 +618,6 @@ impl Settings {
 
 /// `openmc.model.Model`: geometry, materials and settings; then
 /// [`Model::run`]. **The one way to run a CSG k-eigenvalue problem.**
-///
-/// [`Model::run`] and [`Model::run_tallied`] panic if the fission source dies
-/// out, where OpenMC aborts; [`Model::try_run`] returns that as an error.
-/// [`Model::run_with_progress`] and [`Model::run_full`] hand back the partial
-/// result: check it with
-/// [`check_fission_bank_survived`](crate::physics::transport_csg::check_fission_bank_survived).
 #[derive(Debug, Clone)]
 pub struct Model {
     pub geometry: CsgGeometry,
@@ -714,17 +708,23 @@ impl Model {
     }
 
     /// `model.run()`.
-    pub fn run(&self, nuclides: &[Nuclide]) -> KeffResult {
+    ///
+    /// # Errors
+    ///
+    /// [`EmptyFissionBank`] if the fission source dies out or the run loses too
+    /// many particles, where OpenMC aborts. Its `partial` field holds the run as
+    /// far as it got, which is not an eigenvalue. Every `run*` method is the same.
+    pub fn run(&self, nuclides: &[Nuclide]) -> Result<KeffResult, EmptyFissionBank> {
         self.run_tallied(nuclides, None)
     }
 
     /// [`Model::run`], scoring `tally`.
-    pub fn run_tallied(&self, nuclides: &[Nuclide], tally: Option<&mut Tally>) -> KeffResult {
-        match self.try_run(nuclides, tally) {
-            Ok(result) => result,
-            // OpenMC's fatal error: the fission source died out.
-            Err(e) => panic!("{e}"),
-        }
+    pub fn run_tallied(
+        &self,
+        nuclides: &[Nuclide],
+        tally: Option<&mut Tally>,
+    ) -> Result<KeffResult, EmptyFissionBank> {
+        self.run_full(nuclides, tally, &[], None, |_| {})
     }
 
     /// [`Model::run_tallied`], reporting each generation as it finishes.
@@ -733,7 +733,7 @@ impl Model {
         nuclides: &[Nuclide],
         tally: Option<&mut Tally>,
         on_generation: G,
-    ) -> KeffResult {
+    ) -> Result<KeffResult, EmptyFissionBank> {
         self.run_full(nuclides, tally, &[], None, on_generation)
     }
 
@@ -746,21 +746,8 @@ impl Model {
         leak_edges: &[f64],
         leak_bins: Option<&mut Vec<TallyBin>>,
         on_generation: G,
-    ) -> KeffResult {
-        self.drive(nuclides, tally, leak_edges, leak_bins, on_generation)
-    }
-
-    /// [`Model::run_tallied`] returning a dead fission source as an error.
-    ///
-    /// # Errors
-    ///
-    /// [`EmptyFissionBank`].
-    pub fn try_run(
-        &self,
-        nuclides: &[Nuclide],
-        tally: Option<&mut Tally>,
     ) -> Result<KeffResult, EmptyFissionBank> {
-        let result = self.drive(nuclides, tally, &[], None, |_| {});
+        let result = self.drive(nuclides, tally, leak_edges, leak_bins, on_generation);
         check_fission_bank_survived(&self.settings.keff_settings(), result)
     }
 

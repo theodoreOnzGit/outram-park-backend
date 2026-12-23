@@ -220,10 +220,10 @@ fn main() {
 
     println!("\n  Monte Carlo pass 1/2 (scalar reaction rates)...");
     let mut scalar = scalar_tally(1, &groups, all.clone());
-    let mc = outram_mc_libs::outrammc::Model::from_parts(&core.geometry, &mats, src, &settings).majorants(&[maj.clone()]).run_tallied(&nucs, Some(&mut scalar));
+    let mc = match outram_mc_libs::outrammc::Model::from_parts(&core.geometry, &mats, src, &settings).majorants(&[maj.clone()]).run_tallied(&nucs, Some(&mut scalar)) { Ok(r) => r, Err(e) => panic!("{e}") };
     println!("  Monte Carlo pass 2/2 (scatter matrix + fission spectrum)...");
     let mut matrix = matrix_tally(2, &groups, all);
-    outram_mc_libs::outrammc::Model::from_parts(&core.geometry, &mats, src, &settings).majorants(&[maj]).run_tallied(&nucs, Some(&mut matrix));
+    match outram_mc_libs::outrammc::Model::from_parts(&core.geometry, &mats, src, &settings).majorants(&[maj]).run_tallied(&nucs, Some(&mut matrix)) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     println!(
         "\n  Monte Carlo k_eff = {:.6} +/- {:.6}",

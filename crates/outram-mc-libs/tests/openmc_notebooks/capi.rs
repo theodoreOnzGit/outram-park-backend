@@ -196,7 +196,7 @@ fn run_and_read(
         lower: Position::new(-R_CYL, -R_CYL, -1.0),
         upper: Position::new(R_CYL, R_CYL, 1.0),
     };
-    let result = outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, settings).run_tallied(nuclides, Some(&mut tally));
+    let result = match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, settings).run_tallied(nuclides, Some(&mut tally)) { Ok(r) => r, Err(e) => panic!("{e}") };
     // bins: [flux, nu_fission]
     (
         result.k_mean,

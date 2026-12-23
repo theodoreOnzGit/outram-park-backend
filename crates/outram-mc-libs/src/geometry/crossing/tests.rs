@@ -335,7 +335,7 @@ fn reflective_concentric_shells_do_not_leak() {
         lower: Position::new(-3.5, -3.5, -3.5),
         upper: Position::new(3.5, 3.5, 3.5),
     };
-    let res = crate::outrammc::Model::from_parts(&geom, &materials, source, &settings).run_full(&nuclides, Some(&mut tally), &edges, Some(&mut leak), |_| {});
+    let res = match crate::outrammc::Model::from_parts(&geom, &materials, source, &settings).run_full(&nuclides, Some(&mut tally), &edges, Some(&mut leak), |_| {}) { Ok(r) => r, Err(e) => e.partial };
     let leaked = leak
         .iter()
         .map(|b| b.mean(settings.n_active as u64))

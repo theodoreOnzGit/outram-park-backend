@@ -190,10 +190,10 @@ fn genfoam_reproduces_the_monte_carlo_kinf_from_its_own_mgxs() {
 
     // ── 1. Monte Carlo: the reference eigenvalue, and the MGXS ───────────────
     let mut scalar = scalar_tally(1, &groups, vec![0]);
-    let mc = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings()).run_tallied(&nucs, Some(&mut scalar));
+    let mc = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings()).run_tallied(&nucs, Some(&mut scalar)) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     let mut matrix = matrix_tally(2, &groups, vec![0]);
-    outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings()).run_tallied(&nucs, Some(&mut matrix));
+    match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings()).run_tallied(&nucs, Some(&mut matrix)) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     let lib = condense(
         &groups,

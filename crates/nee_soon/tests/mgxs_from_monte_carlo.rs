@@ -193,10 +193,10 @@ fn mgxs_from_a_monte_carlo_run_satisfies_neutron_balance() {
 
     // Two passes over the same model at the same seed.
     let mut scalar = scalar_tally(1, &groups, vec![0, 1]);
-    let mc = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings()).run_tallied(&nucs, Some(&mut scalar));
+    let mc = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings()).run_tallied(&nucs, Some(&mut scalar)) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     let mut matrix = matrix_tally(2, &groups, vec![0, 1]);
-    outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings()).run_tallied(&nucs, Some(&mut matrix));
+    match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings()).run_tallied(&nucs, Some(&mut matrix)) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     let lib = condense(
         &groups,
@@ -410,9 +410,9 @@ fn condensed_constants_run_through_the_multigroup_kernel() {
         upper: Position::new(r_fuel, r_fuel, 1.0),
     };
     let mut scalar = scalar_tally(1, &groups, vec![0, 1]);
-    let ce = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings()).run_tallied(&nucs, Some(&mut scalar));
+    let ce = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings()).run_tallied(&nucs, Some(&mut scalar)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let mut matrix = matrix_tally(2, &groups, vec![0, 1]);
-    outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings()).run_tallied(&nucs, Some(&mut matrix));
+    match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings()).run_tallied(&nucs, Some(&mut matrix)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let lib = condense(&groups, &names, &scalar, &matrix, settings().n_active as u64)
         .expect("condensation");
     assert!(lib.zones.iter().all(|z| z.sigma.is_some()), "condense carries sigma");

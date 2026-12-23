@@ -589,11 +589,11 @@ fn delta_tally_matches_surface_track_length_on_a_bcc_cell() {
     let n = 30_u64;
 
     let mut t_surf = region_tally(a);
-    let surf = outram_mc_libs::outrammc::Model::from_parts(&bcc_cell_geometry(a, false), &mats, source, &settings(DeltaTallyEstimator::default())).run_tallied(&nucs, Some(&mut t_surf));
+    let surf = match outram_mc_libs::outrammc::Model::from_parts(&bcc_cell_geometry(a, false), &mats, source, &settings(DeltaTallyEstimator::default())).run_tallied(&nucs, Some(&mut t_surf)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let mut t_tent = region_tally(a);
-    let tent = outram_mc_libs::outrammc::Model::from_parts(&bcc_cell_geometry(a, true), &mats, source, &settings(DeltaTallyEstimator::TentativeCollision)).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t_tent));
+    let tent = match outram_mc_libs::outrammc::Model::from_parts(&bcc_cell_geometry(a, true), &mats, source, &settings(DeltaTallyEstimator::TentativeCollision)).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t_tent)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let mut t_real = region_tally(a);
-    let real = outram_mc_libs::outrammc::Model::from_parts(&bcc_cell_geometry(a, true), &mats, source, &settings(DeltaTallyEstimator::RealCollision)).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t_real));
+    let real = match outram_mc_libs::outrammc::Model::from_parts(&bcc_cell_geometry(a, true), &mats, source, &settings(DeltaTallyEstimator::RealCollision)).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t_real)) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     let (s, d, rc) = (
         sigma_t(&t_surf, n),

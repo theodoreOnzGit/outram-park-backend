@@ -137,7 +137,7 @@ fn main() {
         };
         let t = Instant::now();
         let r = diag.time_phase("transport (k-eigenvalue)", || {
-            outram_mc_libs::outrammc::Model::from_parts(&core.geometry, &mats, fuel_source_box(), &settings).majorants(std::slice::from_ref(&maj)).entropy_mesh(Some(&mesh)).run(&nucs)
+            match outram_mc_libs::outrammc::Model::from_parts(&core.geometry, &mats, fuel_source_box(), &settings).majorants(std::slice::from_ref(&maj)).entropy_mesh(Some(&mesh)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }
         });
         let h_last = r.entropy.last().copied().unwrap_or(f64::NAN);
         println!(

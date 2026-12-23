@@ -302,7 +302,7 @@ fn candu_cluster_per_pin_flux_tally() {
     };
 
     let t0 = std::time::Instant::now();
-    let result = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings).run_tallied(&nuclides, Some(&mut tally));
+    let result = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings).run_tallied(&nuclides, Some(&mut tally)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let dt = t0.elapsed();
 
     // bins layout: cell-major, [pin0-flux, pin0-nufis, pin1-flux, pin1-nufis, …].

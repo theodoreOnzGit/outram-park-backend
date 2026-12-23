@@ -259,10 +259,10 @@ fn delta_and_surface_tracking_give_the_same_mesh_surface_currents() {
     let n = 20_u64;
     let cube = SourceBox { lower: Position::new(-5.0, -5.0, -5.0), upper: Position::new(5.0, 5.0, 5.0) };
     let mut t_surf = mesh_tally();
-    let surf = outram_mc_libs::outrammc::Model::from_parts(&shells(false), &mats, cube, &s).run_tallied(&nucs, Some(&mut t_surf));
+    let surf = match outram_mc_libs::outrammc::Model::from_parts(&shells(false), &mats, cube, &s).run_tallied(&nucs, Some(&mut t_surf)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let mut t_delta = mesh_tally();
-    let delta = outram_mc_libs::outrammc::Model::from_parts(&shells(true), &mats, cube, &s).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t_delta));
-    let bare = outram_mc_libs::outrammc::Model::from_parts(&shells(true), &mats, cube, &s).majorants(std::slice::from_ref(&maj)).run(&nucs);
+    let delta = match outram_mc_libs::outrammc::Model::from_parts(&shells(true), &mats, cube, &s).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t_delta)) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let bare = match outram_mc_libs::outrammc::Model::from_parts(&shells(true), &mats, cube, &s).majorants(std::slice::from_ref(&maj)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     assert_eq!(delta.k_mean.to_bits(), bare.k_mean.to_bits(), "a mesh-surface tally moved k");
     assert_eq!(delta.k_std.to_bits(), bare.k_std.to_bits(), "a mesh-surface tally moved sigma_k");
 
@@ -288,7 +288,7 @@ fn delta_and_surface_tracking_give_the_same_mesh_surface_currents() {
     // Amendment 1 control: two independent surface-tracked arms, the same
     // statistic. Reported beside the gate, not gating.
     let mut t_ctrl = mesh_tally();
-    let _ = outram_mc_libs::outrammc::Model::from_parts(&shells(false), &mats, cube, &KeffSettings { seed: 4, ..s.clone() }).run_tallied(&nucs, Some(&mut t_ctrl));
+    let _ = match outram_mc_libs::outrammc::Model::from_parts(&shells(false), &mats, cube, &KeffSettings { seed: 4, ..s.clone() }).run_tallied(&nucs, Some(&mut t_ctrl)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let cc = compare(&t_surf, &t_ctrl, n);
     println!(
         "control, surface seed 3 vs surface seed 4: bins {}, chi2/N {:.4}, max |z| {:.3}",
@@ -304,7 +304,7 @@ fn delta_and_surface_tracking_give_the_same_mesh_surface_currents() {
         FilterKind::Cell(outram_mc_libs::tally::filter::CellFilter { cell_indices: vec![0, 1, 2] }),
         mesh_tally().filters.remove(0),
     ]);
-    let surf2 = outram_mc_libs::outrammc::Model::from_parts(&shells(false), &mats, cube, &s).run_tallied(&nucs, Some(&mut t_cell));
+    let surf2 = match outram_mc_libs::outrammc::Model::from_parts(&shells(false), &mats, cube, &s).run_tallied(&nucs, Some(&mut t_cell)) { Ok(r) => r, Err(e) => panic!("{e}") };
     assert_eq!(surf2.k_mean.to_bits(), surf.k_mean.to_bits());
     let n_ms = t_surf.bins.len();
     let mut per_cell = [0.0f64; 3];

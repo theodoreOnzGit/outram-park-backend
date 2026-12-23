@@ -306,7 +306,7 @@ fn post_processing_statepoint() {
     };
 
     let t0 = std::time::Instant::now();
-    let result = outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run_tallied(&nuclides, Some(&mut tally));
+    let result = match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run_tallied(&nuclides, Some(&mut tally)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let dt = t0.elapsed();
 
     let n_active = settings.n_active as u64;
@@ -486,7 +486,7 @@ fn post_processing_mesh_structure_matches_the_cell_resolved_flux() {
         bins: vec![TallyBin::default(); n * n], derivative: None,
     };
     let mut mesh = mesh_tally(4);
-    outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run_tallied(&nuclides, Some(&mut mesh));
+    match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run_tallied(&nuclides, Some(&mut mesh)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let mut cells = Tally {
         id: 2,
         name: "cells".into(),
@@ -494,7 +494,7 @@ fn post_processing_mesh_structure_matches_the_cell_resolved_flux() {
         scores: vec![ScoreType::Flux],
         bins: vec![TallyBin::default(); 2], derivative: None,
     };
-    outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run_tallied(&nuclides, Some(&mut cells));
+    match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run_tallied(&nuclides, Some(&mut cells)) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     let m: Vec<f64> = mesh.bins.iter().map(|b| b.mean(n_active)).collect();
     let c: Vec<f64> = cells.bins.iter().map(|b| b.mean(n_active)).collect();

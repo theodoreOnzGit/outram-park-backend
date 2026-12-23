@@ -228,7 +228,7 @@ impl TransportOperator for CoupledOperator {
         let mut settings = self.settings.clone();
         settings.seed = self.settings.seed.wrapping_add(self.calls);
         self.calls += 1;
-        let res = crate::outrammc::Model::from_parts(&self.geom, &self.materials, self.source, &settings).try_run(&self.nuclides, Some(&mut tally))
+        let res = crate::outrammc::Model::from_parts(&self.geom, &self.materials, self.source, &settings).run_tallied(&self.nuclides, Some(&mut tally))
             .map_err(|e| e.to_string())?;
         let n_active = settings.n_active as u64;
 

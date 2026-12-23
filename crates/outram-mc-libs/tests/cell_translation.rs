@@ -768,8 +768,8 @@ fn keff_is_bit_identical_under_the_translation_identity() {
         upper: Position::new(t.x + R_FUEL, t.y + R_FUEL, t.z + R_FUEL),
     };
 
-    let translated = outram_mc_libs::outrammc::Model::from_parts(&ball(Position::ZERO, t), &materials, src, &settings).run(&nuclides);
-    let moved = outram_mc_libs::outrammc::Model::from_parts(&ball(t, Position::ZERO), &materials, src, &settings).run(&nuclides);
+    let translated = match outram_mc_libs::outrammc::Model::from_parts(&ball(Position::ZERO, t), &materials, src, &settings).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let moved = match outram_mc_libs::outrammc::Model::from_parts(&ball(t, Position::ZERO), &materials, src, &settings).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     assert_eq!(
         translated.k_mean.to_bits(),
@@ -791,7 +791,7 @@ fn keff_is_bit_identical_under_the_translation_identity() {
 
     // Negative control at the transport level: the untranslated geometry must
     // NOT reproduce this k, or the whole comparison is vacuous.
-    let untranslated = outram_mc_libs::outrammc::Model::from_parts(&ball(Position::ZERO, Position::ZERO), &materials, src, &settings).run(&nuclides);
+    let untranslated = match outram_mc_libs::outrammc::Model::from_parts(&ball(Position::ZERO, Position::ZERO), &materials, src, &settings).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
     assert_ne!(
         untranslated.k_mean.to_bits(),
         translated.k_mean.to_bits(),

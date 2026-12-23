@@ -154,7 +154,7 @@ fn flux_energy_spectrum() {
         Ok(n) => n,
         Err(e) => panic!("the pin cell's nuclides are in the CORE WMP library: {e:?}"),
     };
-    let result = model.run_tallied(&nuclides, Some(&mut tally));
+    let result = match model.run_tallied(&nuclides, Some(&mut tally)) { Ok(r) => r, Err(e) => panic!("{e}") };
     let dt = t0.elapsed();
 
     let n_active = 30_u64;

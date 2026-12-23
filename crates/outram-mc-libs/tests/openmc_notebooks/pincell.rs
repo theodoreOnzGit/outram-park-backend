@@ -266,7 +266,7 @@ fn pincell_reflective_cell_suppresses_leakage() {
         upper: Position::new(half, half, 1.0),
     };
     let materials = vec![godiva_material()];
-    let refl = outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run(&nuclides);
+    let refl = match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     // Same-material finite bare sphere (inscribed radius of the cell) for contrast.
     let sphere = run_keff(half, &material, &nuclides, &settings);
@@ -353,7 +353,7 @@ fn pincell_heterogeneous_csg_with_cell_flux_tally() {
         lower: Position::new(-r_fuel, -r_fuel, -1.0),
         upper: Position::new(r_fuel, r_fuel, 1.0),
     };
-    let result = outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run_tallied(&nuclides, Some(&mut tally));
+    let result = match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run_tallied(&nuclides, Some(&mut tally)) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     assert!(
         !result.k_by_generation.is_empty(),
@@ -748,7 +748,7 @@ fn pincell_lwr_thermal_pin_benchmark() {
     };
 
     let t_run = std::time::Instant::now();
-    let result = outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run(&nuclides);
+    let result = match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
     let dt = t_run.elapsed();
 
     eprintln!(
@@ -834,18 +834,18 @@ fn csg_multithread_agrees_with_single_thread() {
         ..KeffSettings::default()
     };
 
-    let seq = outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &KeffSettings {
+    let seq = match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &KeffSettings {
             compute: ComputeType::CpuSingleThread,
             ..base.clone()
-        }).run(&nuclides);
-    let par1 = outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &KeffSettings {
+        }).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let par1 = match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &KeffSettings {
             compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(1)),
             ..base.clone()
-        }).run(&nuclides);
-    let par4 = outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &KeffSettings {
+        }).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let par4 = match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &KeffSettings {
             compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(4)),
             ..base.clone()
-        }).run(&nuclides);
+        }).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     assert_eq!(
         par1.k_mean, par4.k_mean,

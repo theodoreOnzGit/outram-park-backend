@@ -519,11 +519,11 @@ impl Engine {
             l.clear();
         }
         let live = job.live.clone();
-        let res = outram_mc_libs::outrammc::Model::from_parts(&core.geometry, &data.materials, fissile_source_box(core), &settings).majorants(std::slice::from_ref(&majorant)).entropy_mesh(Some(&mesh)).run_with_progress(&data.nuclides, Some(&mut tally), move |g| {
+        let res = match outram_mc_libs::outrammc::Model::from_parts(&core.geometry, &data.materials, fissile_source_box(core), &settings).majorants(std::slice::from_ref(&majorant)).entropy_mesh(Some(&mesh)).run_with_progress(&data.nuclides, Some(&mut tally), move |g| {
                 if let Ok(mut l) = live.write() {
                     l.push(g);
                 }
-            });
+            }) { Ok(r) => r, Err(e) => e.partial };
         let transport_s = t.elapsed().as_secs_f64();
         let n = job.active as u64;
         let total: f64 = tally

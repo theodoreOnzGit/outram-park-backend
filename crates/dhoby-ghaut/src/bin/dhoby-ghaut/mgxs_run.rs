@@ -244,11 +244,11 @@ pub fn run(job: &MgxsJob, post: &mut impl FnMut(MgxsProgress)) -> Result<MgxsSet
                 ),
             });
             let live = job.live.clone();
-            let res = outram_mc_libs::outrammc::Model::from_parts(&core.geometry, &materials, fissile_source_box(core), &settings).majorants(std::slice::from_ref(&majorant)).entropy_mesh(Some(&entropy)).run_with_progress(&nuclides, Some(tally), move |g| {
+            let res = match outram_mc_libs::outrammc::Model::from_parts(&core.geometry, &materials, fissile_source_box(core), &settings).majorants(std::slice::from_ref(&majorant)).entropy_mesh(Some(&entropy)).run_with_progress(&nuclides, Some(tally), move |g| {
                     if let Ok(mut l) = live.write() {
                         l.push((si, pass, g));
                     }
-                });
+                }) { Ok(r) => r, Err(e) => e.partial };
             ks[pass] = res.k_mean;
             kstd = res.k_std;
             histories = res.histories;

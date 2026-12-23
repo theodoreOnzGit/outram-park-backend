@@ -504,7 +504,7 @@ impl ParametricStudy {
         let core = self.core(plan)?;
         let majorant = Self::majorant(plan, nuclides);
         let mesh = fissile_entropy_mesh(&core);
-        Ok(outram_mc_libs::outrammc::Model::from_parts(&core.geometry, &plan.materials, fissile_source_box(&core), &self.statistics.keff_settings(threads.max(1))).majorants(core::slice::from_ref(&majorant)).entropy_mesh(Some(&mesh)).run_tallied(nuclides, tally))
+        Ok(match outram_mc_libs::outrammc::Model::from_parts(&core.geometry, &plan.materials, fissile_source_box(&core), &self.statistics.keff_settings(threads.max(1))).majorants(core::slice::from_ref(&majorant)).entropy_mesh(Some(&mesh)).run_tallied(nuclides, tally) { Ok(r) => r, Err(e) => panic!("{e}") })
     }
 
     #[cfg(feature = "std")]

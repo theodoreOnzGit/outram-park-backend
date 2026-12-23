@@ -379,7 +379,7 @@ mod tests {
         }
         w.assemble(&study, native_tape, || 0.0).expect("assemble");
         let md = w.model.as_ref().expect("model");
-        let r = outram_mc_libs::outrammc::Model::from_parts(&md.geometry, &md.materials, m::source_box(), &run_settings(&cfg, md.salt_k)).threads(outram_mc_libs::physics::compute::ThreadCount::Fixed(2)).entropy_mesh(Some(&entropy_mesh())).run(&md.nuclides);
+        let r = match outram_mc_libs::outrammc::Model::from_parts(&md.geometry, &md.materials, m::source_box(), &run_settings(&cfg, md.salt_k)).threads(outram_mc_libs::physics::compute::ThreadCount::Fixed(2)).entropy_mesh(Some(&entropy_mesh())).run(&md.nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
         let ref_s = t1.elapsed().as_secs_f64();
         let bits = |v: &[f64]| v.iter().map(|k| k.to_bits()).collect::<Vec<_>>();
         println!("MSRE_POOL_K {:?}", ks.iter().map(|k| format!("{k:.17e}")).collect::<Vec<_>>());

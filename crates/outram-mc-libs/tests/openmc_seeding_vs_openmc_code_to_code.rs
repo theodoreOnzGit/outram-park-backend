@@ -220,7 +220,7 @@ fn run(settings: &KeffSettings) -> KeffResult {
         lower: Position::new(-R, -R, -R),
         upper: Position::new(R, R, R),
     };
-    outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, settings).run(&nucs)
+    match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, settings).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }
 }
 
 fn base(threads: usize, seeding: Option<OpenMcSeeding>) -> KeffSettings {

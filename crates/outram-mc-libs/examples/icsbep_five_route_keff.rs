@@ -1104,7 +1104,7 @@ fn main() {
         let t = Instant::now();
         let r: KeffResult = match &c.model {
             Model::Sphere(radius) => run_keff(*radius, &materials[0], &nuclides, &s),
-            Model::Csg(g, src) => outram_mc_libs::outrammc::Model::from_parts(g, &materials, *src, &s).run(&nuclides),
+            Model::Csg(g, src) => match outram_mc_libs::outrammc::Model::from_parts(g, &materials, *src, &s).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") },
         };
         let wall = t.elapsed().as_secs_f64();
         eprintln!(

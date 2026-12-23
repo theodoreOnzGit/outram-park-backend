@@ -572,7 +572,7 @@ fn main() {
             axial = Some(salt_spectrum_tally());
         }
         let r = match &entropy_csv {
-            None => outram_mc_libs::outrammc::Model::from_parts(&g, &materials, m::source_box(), &s).run_tallied(&nuclides, axial.as_mut()),
+            None => match outram_mc_libs::outrammc::Model::from_parts(&g, &materials, m::source_box(), &s).run_tallied(&nuclides, axial.as_mut()) { Ok(r) => r, Err(e) => panic!("{e}") },
             Some(_) => {
                 let b = m::source_box();
                 let mesh = RegularMesh {
@@ -580,7 +580,7 @@ fn main() {
                     upper_right: [b.upper.x, b.upper.y, b.upper.z],
                     dimension: [8, 8, 8],
                 };
-                outram_mc_libs::outrammc::Model::from_parts(&g, &materials, b, &s).entropy_mesh(Some(&mesh)).run_tallied(&nuclides, axial.as_mut())
+                match outram_mc_libs::outrammc::Model::from_parts(&g, &materials, b, &s).entropy_mesh(Some(&mesh)).run_tallied(&nuclides, axial.as_mut()) { Ok(r) => r, Err(e) => panic!("{e}") }
             }
         };
         if let Some(path) = &entropy_csv {

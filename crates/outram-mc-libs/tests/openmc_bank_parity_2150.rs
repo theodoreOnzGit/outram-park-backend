@@ -305,7 +305,7 @@ fn timed(geom: &Geometry, materials: &[Material], nuclides: &[Nuclide], source: 
             t => ComputeType::CpuMultiThread(outram_mc_libs::physics::compute::ThreadCount::Fixed(t)),
         };
         let start = std::time::Instant::now();
-        let r = outram_mc_libs::outrammc::Model::from_parts(geom, materials, source, &settings).run(nuclides);
+        let r = match outram_mc_libs::outrammc::Model::from_parts(geom, materials, source, &settings).run(nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
         let t = start.elapsed().as_secs_f64();
         let histories = (n[0] * n[1]) as f64;
         println!("TIMING {spec}: {t:.2} s, {:.0} histories/s, k {:.6} +/- {:.6}, last k_gen {:.6?}", histories / t, r.k_mean, r.k_std, r.k_by_generation.last());
