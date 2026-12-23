@@ -97,19 +97,20 @@ Fixed before the full comparison was run.
 | Geometry, materials, source box | the model's XML |
 | Natural carbon (`C0`) | split into C12 0.9893 and C13 0.0107, since VIII.0 has no C0 |
 
-**The two codes are not set alike in one respect (found 2026-12-23).**
-outram-mc applies resonance elastic scattering by default; the pins were run
-with OpenMC's default, which is off. For the two cases first seen outside
-3 sigma, OpenMC at the suite's settings, run with it off and on
-(`rvs` method, hardware as under Results):
+| Resonance elastic scattering | on (`rvs`); this is outram-mc's default, and the driver sets it in OpenMC |
 
-| Model | OpenMC off (the pin) | OpenMC on | outram-mc | outram-mc minus OpenMC on |
+~~The pins were run with resonance scattering off in OpenMC.~~ **CORRECTED
+2026-12-23:** all 380 were regenerated with it on. It is what had put two cases
+outside 3 sigma (outram-mc against the old pins, then against OpenMC with it on):
+
+| Model | OpenMC off (old pin) | OpenMC on (new pin) | outram-mc | outram-mc minus new pin |
 |---|---|---|---|---|
 | heu-sol-therm-042 case 4 | 0.99989 ± 0.00084 | 1.00264 ± 0.00077 | 1.00403 ± 0.00076 | +139 pcm, +1.3 sigma |
 | heu-met-fast-003 case 4 | 0.99254 ± 0.00078 | 0.99515 ± 0.00076 | 0.99666 ± 0.00073 | +151 pcm, +1.4 sigma |
 
-Turning it on moves OpenMC by +275 and +261 pcm. The pins have not been
-regenerated.
+Across all 380, new pin minus old has mean +4 pcm and median -11 pcm; one model
+differs by more than 3 sigma of the two runs (`pu-sol-therm-003` case 1, +397
+pcm, +3.2 sigma), about what chance gives.
 
 Where a model gives no `box` source, outram-mc samples over the extent of the
 bounded surfaces and OpenMC uses its default point source. Both converge to the
@@ -159,12 +160,14 @@ overlap pixels, not yet traced.
 
 ## Results
 
-**OpenMC side (2026-12-23): complete, 380 of 380 models ran.**
+**OpenMC side (2026-12-23): complete, 380 of 380 models ran**, with resonance
+scattering on. Hardware: Intel Xeon @ 2.30 GHz, 4 logical cores, 15 GB RAM,
+Ubuntu 24.04.5, CPU only.
 
 **outram-mc side: the full statistical suite has not been recorded yet** (the
 bit-parity results are above). Eight cases run while
-building it (2026-12-22, 10 000 x [25 + 100], one seed each), all within 3 sigma,
-mean difference -46 pcm:
+building it (2026-12-22, 10 000 x [25 + 100], one seed each, against the old
+pins), all within 3 sigma, mean difference -46 pcm:
 
 | Model | outram-mc k | OpenMC k | pcm | sigma |
 |---|---|---|---|---|

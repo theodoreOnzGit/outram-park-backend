@@ -9,11 +9,11 @@ use crate::run::{check, Pin};
 fn ieu_comp_fast_001() {
     check(&Pin {
         model: "ieu-comp-fast-001/openmc",
-        k_combined: (0.99342, 0.00064),
-        k_collision: (0.99336, 0.00099),
-        k_track: (0.99349, 0.00099),
-        k_absorption: (0.99341, 0.00096),
-        leakage: (0.02127, 0.00013),
+        k_combined: (0.99332, 0.00071),
+        k_collision: (0.99457, 0.00099),
+        k_track: (0.99459, 0.00101),
+        k_absorption: (0.99198, 0.00103),
+        leakage: (0.02119, 0.00014),
     });
 }
 
@@ -22,11 +22,11 @@ fn ieu_comp_fast_001() {
 fn ieu_met_fast_001_case_1() {
     check(&Pin {
         model: "ieu-met-fast-001/openmc/case-1",
-        k_combined: (1.00027, 0.00072),
-        k_collision: (1.00047, 0.00095),
-        k_track: (0.99996, 0.00086),
-        k_absorption: (1.00102, 0.00116),
-        leakage: (0.54511, 0.00048),
+        k_combined: (0.99739, 0.00064),
+        k_collision: (0.99768, 0.00091),
+        k_track: (0.99740, 0.00080),
+        k_absorption: (0.99753, 0.00111),
+        leakage: (0.54662, 0.00050),
     });
 }
 
@@ -35,11 +35,11 @@ fn ieu_met_fast_001_case_1() {
 fn ieu_met_fast_001_case_2() {
     check(&Pin {
         model: "ieu-met-fast-001/openmc/case-2",
-        k_combined: (0.99789, 0.00082),
-        k_collision: (0.99760, 0.00107),
-        k_track: (0.99748, 0.00093),
-        k_absorption: (0.99863, 0.00117),
-        leakage: (0.54533, 0.00048),
+        k_combined: (0.99941, 0.00070),
+        k_collision: (0.99945, 0.00108),
+        k_track: (0.99894, 0.00101),
+        k_absorption: (1.00009, 0.00106),
+        leakage: (0.54495, 0.00047),
     });
 }
 
@@ -48,11 +48,11 @@ fn ieu_met_fast_001_case_2() {
 fn ieu_met_fast_001_case_3() {
     check(&Pin {
         model: "ieu-met-fast-001/openmc/case-3",
-        k_combined: (0.99882, 0.00075),
-        k_collision: (0.99790, 0.00104),
-        k_track: (0.99850, 0.00095),
-        k_absorption: (0.99879, 0.00119),
-        leakage: (0.51992, 0.00051),
+        k_combined: (0.99752, 0.00074),
+        k_collision: (0.99658, 0.00106),
+        k_track: (0.99755, 0.00092),
+        k_absorption: (0.99721, 0.00107),
+        leakage: (0.52076, 0.00052),
     });
 }
 
@@ -61,11 +61,11 @@ fn ieu_met_fast_001_case_3() {
 fn ieu_met_fast_001_case_4() {
     check(&Pin {
         model: "ieu-met-fast-001/openmc/case-4",
-        k_combined: (0.99995, 0.00074),
-        k_collision: (0.99907, 0.00098),
-        k_track: (0.99934, 0.00091),
-        k_absorption: (1.00090, 0.00123),
-        leakage: (0.52022, 0.00056),
+        k_combined: (0.99815, 0.00075),
+        k_collision: (0.99821, 0.00090),
+        k_track: (0.99792, 0.00084),
+        k_absorption: (0.99867, 0.00122),
+        leakage: (0.52089, 0.00053),
     });
 }
 
@@ -74,11 +74,11 @@ fn ieu_met_fast_001_case_4() {
 fn ieu_met_fast_003_case_2() {
     check(&Pin {
         model: "ieu-met-fast-003/openmc/case-2",
-        k_combined: (0.99989, 0.00065),
-        k_collision: (0.99858, 0.00085),
-        k_track: (0.99871, 0.00081),
-        k_absorption: (1.00172, 0.00110),
-        leakage: (0.51424, 0.00045),
+        k_combined: (1.00010, 0.00069),
+        k_collision: (1.00026, 0.00089),
+        k_track: (1.00015, 0.00090),
+        k_absorption: (0.99996, 0.00118),
+        leakage: (0.51457, 0.00051),
     });
 }
 
@@ -87,11 +87,11 @@ fn ieu_met_fast_003_case_2() {
 fn ieu_met_fast_004_case_2() {
     check(&Pin {
         model: "ieu-met-fast-004/openmc/case-2",
-        k_combined: (1.00448, 0.00069),
-        k_collision: (1.00408, 0.00092),
-        k_track: (1.00413, 0.00082),
-        k_absorption: (1.00500, 0.00107),
-        leakage: (0.50826, 0.00049),
+        k_combined: (1.00367, 0.00072),
+        k_collision: (1.00243, 0.00097),
+        k_track: (1.00330, 0.00095),
+        k_absorption: (1.00435, 0.00111),
+        leakage: (0.50881, 0.00046),
     });
 }
 
@@ -100,11 +100,11 @@ fn ieu_met_fast_004_case_2() {
 fn ieu_met_fast_005_case_2() {
     check(&Pin {
         model: "ieu-met-fast-005/openmc/case-2",
-        k_combined: (1.00067, 0.00067),
-        k_collision: (1.00113, 0.00083),
-        k_track: (1.00139, 0.00080),
-        k_absorption: (0.99933, 0.00107),
-        leakage: (0.50572, 0.00048),
+        k_combined: (1.00069, 0.00069),
+        k_collision: (1.00068, 0.00088),
+        k_track: (1.00090, 0.00086),
+        k_absorption: (1.00046, 0.00116),
+        leakage: (0.50506, 0.00051),
     });
 }
 
@@ -113,11 +113,11 @@ fn ieu_met_fast_005_case_2() {
 fn ieu_met_fast_006_case_2() {
     check(&Pin {
         model: "ieu-met-fast-006/openmc/case-2",
-        k_combined: (0.99382, 0.00072),
-        k_collision: (0.99290, 0.00090),
-        k_track: (0.99306, 0.00085),
-        k_absorption: (0.99529, 0.00122),
-        leakage: (0.51062, 0.00050),
+        k_combined: (0.99525, 0.00066),
+        k_collision: (0.99479, 0.00095),
+        k_track: (0.99462, 0.00094),
+        k_absorption: (0.99601, 0.00104),
+        leakage: (0.50995, 0.00049),
     });
 }
 
@@ -126,11 +126,11 @@ fn ieu_met_fast_006_case_2() {
 fn ieu_met_fast_007_case_4() {
     check(&Pin {
         model: "ieu-met-fast-007/openmc/case-4",
-        k_combined: (1.00461, 0.00057),
-        k_collision: (1.00434, 0.00084),
-        k_track: (1.00443, 0.00086),
-        k_absorption: (1.00491, 0.00096),
-        leakage: (0.11116, 0.00027),
+        k_combined: (1.00522, 0.00067),
+        k_collision: (1.00508, 0.00083),
+        k_track: (1.00526, 0.00087),
+        k_absorption: (1.00551, 0.00119),
+        leakage: (0.11064, 0.00035),
     });
 }
 
@@ -139,11 +139,11 @@ fn ieu_met_fast_007_case_4() {
 fn ieu_met_fast_009() {
     check(&Pin {
         model: "ieu-met-fast-009/openmc",
-        k_combined: (1.00646, 0.00096),
-        k_collision: (1.00630, 0.00115),
-        k_track: (1.00676, 0.00129),
-        k_absorption: (1.00637, 0.00119),
-        leakage: (0.37603, 0.00046),
+        k_combined: (1.00567, 0.00106),
+        k_collision: (1.00554, 0.00125),
+        k_track: (1.00681, 0.00139),
+        k_absorption: (1.00580, 0.00121),
+        leakage: (0.37609, 0.00050),
     });
 }
 
@@ -152,10 +152,10 @@ fn ieu_met_fast_009() {
 fn ieu_met_fast_010() {
     check(&Pin {
         model: "ieu-met-fast-010/openmc",
-        k_combined: (0.99637, 0.00067),
-        k_collision: (0.99652, 0.00096),
-        k_track: (0.99650, 0.00101),
-        k_absorption: (0.99621, 0.00106),
-        leakage: (0.03332, 0.00018),
+        k_combined: (0.99487, 0.00067),
+        k_collision: (0.99528, 0.00082),
+        k_track: (0.99555, 0.00083),
+        k_absorption: (0.99390, 0.00115),
+        leakage: (0.03365, 0.00021),
     });
 }
