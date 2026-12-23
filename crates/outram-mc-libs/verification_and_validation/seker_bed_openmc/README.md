@@ -30,3 +30,10 @@ peak of 13577 MB after 1360 s. Cause not diagnosed. `run` mode not attempted.
 Host: Intel Xeon @ 2.10 GHz, 4 logical cores, 15 GB RAM, Linux 6.18, CPU only,
 cloud container. OpenMC 687f630 (dev), ENDF/B-VIII.0 HDF5 library from
 openmc.org.
+
+## Decision
+
+Not pursued further (maintainer, 2026-12-23): Outram Park has its own delta
+tracking, and what matters is that it matches surface tracking on small
+geometries. A leaner OpenMC build (one hexagonal tile universe per pattern of
+missing balls) was suggested and **not tried**.
