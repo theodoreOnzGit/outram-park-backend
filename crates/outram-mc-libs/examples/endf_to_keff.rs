@@ -207,9 +207,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let nuclides = assembled.load_nuclides(godiva.data())?;
     let data_s = t_data.elapsed().as_secs_f64();
     let t_run = Instant::now();
-    let run = assembled.keff_with(&nuclides, &KeffSettings::new(preset, None))?;
+    let run = assembled.keff_with(&nuclides, &PresetSettings::new(preset, None))?;
     let run_s = t_run.elapsed().as_secs_f64();
-    // (`godiva.keff(KeffSettings::new(preset, None))?` does steps 6-7 in one
+    // (`godiva.keff(PresetSettings::new(preset, None))?` does steps 6-7 in one
     // call; they are split here only to time data and transport separately.)
 
     println!("\n{run}");
@@ -269,7 +269,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let r = assembled
                 .keff_with(
                     &nuclides,
-                    &KeffSettings::new(MCSettings::Custom(size(seed)), None),
+                    &PresetSettings::new(MCSettings::Custom(size(seed)), None),
                 )
                 .expect("a seed run");
             ((r.keff().mean - 1.0) * 1e5, r.keff().std * 1e5)

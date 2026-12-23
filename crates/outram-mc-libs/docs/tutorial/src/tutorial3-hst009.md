@@ -79,7 +79,7 @@ Run it with the data and the transport in two calls (or one,
 
 ```rust,ignore
 let nuclides = assembled.load_nuclides(model.data())?;
-let run = assembled.keff_with(&nuclides, &KeffSettings::new(preset, Some(diagnostics)))?;
+let run = assembled.keff_with(&nuclides, &PresetSettings::new(preset, Some(diagnostics)))?;
 ```
 
 ([`AssembledModel::keff_with`](../../code-review/#crates/outram-mc-libs/src/model/run.rs::AssembledModel::keff_with).)

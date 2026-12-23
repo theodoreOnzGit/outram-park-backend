@@ -346,7 +346,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let nuclides: Vec<Nuclide> = a.load_nuclides(core.model.data())?;
         println!("\n{} arm: {} nuclides processed in {:.1} s", arm.label(), nuclides.len(), t.elapsed().as_secs_f64());
         for seed in 1..=seeds {
-            let settings = KeffSettings::new(MCSettings::Custom(CustomRun { particles, inactive, active, seed }), None);
+            let settings = PresetSettings::new(MCSettings::Custom(CustomRun { particles, inactive, active, seed }), None);
             let t = Instant::now();
             let run = a.keff_with(&nuclides, &settings)?;
             let k = run.keff();

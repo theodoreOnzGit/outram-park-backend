@@ -510,7 +510,7 @@ fn the_beginner_layer_lowers_to_the_hand_built_hexagonal_lattice() {
             compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(3)),
             ..low.clone()
         }).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
-    let custom = KeffSettings::new(
+    let custom = PresetSettings::new(
         MCSettings::Custom(CustomRun {
             particles: n,
             inactive,
@@ -707,7 +707,7 @@ fn a_delta_zone_cut_by_the_layer_faces_does_not_lose_histories() {
     let a = layer.model.assemble().expect("assembles");
     assert!(!a.delta_regions().is_empty());
     let nuclides = low_tier(&a);
-    let custom = KeffSettings::new(
+    let custom = PresetSettings::new(
         MCSettings::Custom(CustomRun {
             particles: 400,
             inactive: 3,

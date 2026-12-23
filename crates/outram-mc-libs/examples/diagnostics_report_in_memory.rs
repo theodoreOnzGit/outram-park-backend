@@ -71,7 +71,7 @@ fn main() {
         .iter()
         .map(|n| Nuclide::from_core(n).expect("CORE nuclide"))
         .collect();
-    let settings = KeffSettings::new(
+    let settings = PresetSettings::new(
         MCSettings::Custom(CustomRun {
             particles: 1_000,
             inactive: 5,

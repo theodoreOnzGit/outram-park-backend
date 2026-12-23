@@ -126,8 +126,8 @@ fn header_only_library() -> NuclearData {
     .expect("two incident-neutron headers")
 }
 
-fn custom(particles: usize, inactive: usize, active: usize, seed: u64) -> KeffSettings {
-    KeffSettings::new(
+fn custom(particles: usize, inactive: usize, active: usize, seed: u64) -> PresetSettings {
+    PresetSettings::new(
         MCSettings::Custom(CustomRun {
             particles,
             inactive,

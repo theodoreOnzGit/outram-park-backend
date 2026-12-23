@@ -79,8 +79,8 @@ fn godiva_model(data: NuclearData, t_k: f64) -> Model {
     m
 }
 
-fn small_run() -> KeffSettings {
-    KeffSettings::new(
+fn small_run() -> PresetSettings {
+    PresetSettings::new(
         MCSettings::Custom(CustomRun {
             particles: 400,
             inactive: 3,

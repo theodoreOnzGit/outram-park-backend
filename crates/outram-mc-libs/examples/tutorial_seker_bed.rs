@@ -697,7 +697,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         let nuclides = &shared_nuclides.as_ref().expect("just set").1;
         let t = Instant::now();
-        let run = a.keff_with(nuclides, &KeffSettings::new(preset, None))?;
+        let run = a.keff_with(nuclides, &PresetSettings::new(preset, None))?;
         let run_s = t.elapsed().as_secs_f64();
         println!("\n{run}");
         println!(

@@ -638,7 +638,7 @@ pub fn kinf(
         nuclides.push(data.load_nuclide(k.isotope, TEMPERATURE_K, k.law).map_err(|e| e.to_string())?);
     }
     progress("transport");
-    let settings = KeffSettings::new(MCSettings::Custom(CustomRun { particles, inactive, active, seed }), None).silent();
+    let settings = PresetSettings::new(MCSettings::Custom(CustomRun { particles, inactive, active, seed }), None).silent();
     let run = a.keff_with(&nuclides, &settings).map_err(|e| e.to_string())?;
     Ok(run.keff())
 }

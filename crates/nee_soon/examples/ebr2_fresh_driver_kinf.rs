@@ -125,7 +125,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let processing_s = clock.elapsed().as_secs_f64();
     println!("processed in {processing_s:.1} s");
 
-    let settings = KeffSettings::new(
+    let settings = PresetSettings::new(
         MCSettings::Custom(CustomRun {
             particles,
             inactive,

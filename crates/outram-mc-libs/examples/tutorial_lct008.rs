@@ -486,7 +486,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         nuclides.len()
     );
     let t_run = Instant::now();
-    let run = assembled.keff_with(&nuclides, &KeffSettings::new(preset, None))?;
+    let run = assembled.keff_with(&nuclides, &PresetSettings::new(preset, None))?;
     let run_s = t_run.elapsed().as_secs_f64();
     println!("\n{run}");
     println!(

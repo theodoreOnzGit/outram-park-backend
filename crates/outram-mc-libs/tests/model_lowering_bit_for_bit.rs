@@ -136,7 +136,7 @@ fn godiva_through_the_model_matches_the_hand_built_csg_bit_for_bit() {
     let assembled = godiva_model(header_only_library())
         .assemble()
         .expect("Godiva assembles");
-    let custom = KeffSettings::new(
+    let custom = PresetSettings::new(
         MCSettings::Custom(CustomRun {
             particles: n,
             inactive,
@@ -178,7 +178,7 @@ fn godiva_through_the_model_matches_the_hand_built_csg_bit_for_bit() {
 
     // The wrong number of nuclides is refused, not indexed past.
     assert!(matches!(
-        assembled.keff_with(&nuclides[..2], &KeffSettings::new(MCSettings::Fast, None)),
+        assembled.keff_with(&nuclides[..2], &PresetSettings::new(MCSettings::Fast, None)),
         Err(RunError::NuclideCount { got: 2, wanted: 3 })
     ));
 }
@@ -187,7 +187,7 @@ fn godiva_through_the_model_matches_the_hand_built_csg_bit_for_bit() {
 fn the_fast_preset_runs_the_watcher_and_says_it_is_a_smoke_test() {
     let assembled = godiva_model(header_only_library()).assemble().unwrap();
     let run = assembled
-        .keff_with(&low_tier(), &KeffSettings::new(MCSettings::Fast, None))
+        .keff_with(&low_tier(), &PresetSettings::new(MCSettings::Fast, None))
         .unwrap();
     let p = &run.provenance;
     println!("{run}");
@@ -249,7 +249,7 @@ fn godiva_through_the_model_carries_urr_and_dbrc_without_being_asked() {
     let run = a
         .keff_with(
             &nuclides,
-            &KeffSettings::new(
+            &PresetSettings::new(
                 MCSettings::Custom(CustomRun {
                     particles: 200,
                     inactive: 2,

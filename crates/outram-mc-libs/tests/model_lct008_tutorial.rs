@@ -269,7 +269,7 @@ fn tutorial_lct008_transports_like_the_hand_built_model() {
         .iter()
         .map(|k| Nuclide::from_core(&k.isotope.name()).expect("LOW tier"))
         .collect();
-    let custom = KeffSettings::new(
+    let custom = PresetSettings::new(
         MCSettings::Custom(CustomRun {
             particles: n,
             inactive,

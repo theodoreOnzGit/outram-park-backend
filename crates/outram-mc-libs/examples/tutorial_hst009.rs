@@ -375,7 +375,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let t = Instant::now();
     let run = assembled.keff_with(
         &nuclides,
-        &KeffSettings::new(preset, Some(diagnostics.clone())),
+        &PresetSettings::new(preset, Some(diagnostics.clone())),
     )?;
     let run_s = t.elapsed().as_secs_f64();
     // (`model.keff(..)` does the two steps in one call.)
@@ -517,7 +517,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let r = assembled
                 .keff_with(
                     &nuclides,
-                    &KeffSettings::new(size(seed), Some(diagnostics.clone())),
+                    &PresetSettings::new(size(seed), Some(diagnostics.clone())),
                 )
                 .expect("a seed run");
             let sf = r.six_factors().expect("six factors requested");
@@ -590,7 +590,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let t = Instant::now();
             let ks2 = run_seeds(&seeds, workers, |seed| {
                 let r = steam_asm
-                    .keff_with(&steam_nuc, &KeffSettings::new(size(seed), None))
+                    .keff_with(&steam_nuc, &PresetSettings::new(size(seed), None))
                     .expect("a seed run");
                 (r.keff().mean, r.keff().std)
             });

@@ -7,7 +7,7 @@
 //! ```rust,ignore
 //! let diagnostics = Diagnostics::reactor_physics()
 //!     .with_spectrum_per_component(&godiva, EnergyGrid::default_spectrum());
-//! let run = godiva.keff(KeffSettings::new(MCSettings::Auto, Some(diagnostics)))?;
+//! let run = godiva.keff(PresetSettings::new(MCSettings::Auto, Some(diagnostics)))?;
 //! run.diagnostics_report_titled("Godiva").write_zip("target/tutorials/godiva_diagnostics/godiva.zip")?;
 //! ```
 //!
@@ -167,7 +167,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let nuclides = assembled.load_nuclides(godiva.data())?;
     let data_s = t.elapsed().as_secs_f64();
     let t = Instant::now();
-    let run = assembled.keff_with(&nuclides, &KeffSettings::new(preset, Some(diagnostics)))?;
+    let run = assembled.keff_with(&nuclides, &PresetSettings::new(preset, Some(diagnostics)))?;
     let run_s = t.elapsed().as_secs_f64();
     // (`godiva.keff(..)` does both in one call.)
     println!("\n{run}");

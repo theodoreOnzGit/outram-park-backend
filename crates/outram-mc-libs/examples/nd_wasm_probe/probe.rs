@@ -129,7 +129,7 @@ pub fn godiva_from_zip(zip: &[u8]) -> Result<String, String> {
     // the beginner run became multi-threaded by default.
     let run = m
         .keff(
-            KeffSettings::new(
+            PresetSettings::new(
                 MCSettings::Custom(CustomRun {
                     particles: 200,
                     inactive: 2,

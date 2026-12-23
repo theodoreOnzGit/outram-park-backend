@@ -560,7 +560,7 @@ fn load(case: &str) -> (AssembledModel, Vec<Nuclide>) {
 fn cmd_check(case: &str) {
     let (a, nuc) = load(case);
     let run = a
-        .keff_with(&nuc, &KeffSettings::new(MCSettings::Auto, None).silent())
+        .keff_with(&nuc, &PresetSettings::new(MCSettings::Auto, None).silent())
         .expect("auto run");
     let (d, act) = live_run(&a, &nuc, &DEFAULT, 1, 250);
     let ours_k: Vec<f64> = d.k.iter().chain(act.iter()).copied().collect();

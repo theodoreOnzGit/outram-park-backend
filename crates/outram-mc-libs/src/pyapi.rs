@@ -929,9 +929,9 @@ pub struct Model {
     /// Majorants for `TrackingMethod::Delta` regions declared in the CSG
     /// geometry itself; empty for none. Ignored when [`Model::dh_regions`] is
     /// not empty or under [`TrackingMode::Delta`]: both build their own.
-    pub majorants: Vec<Majorant>,
+    majorants: Vec<Majorant>,
     /// [`Lowered::dh_regions`]; empty without [`Universe::Dh`] universes.
-    pub dh_regions: Vec<Vec<(usize, Option<f64>)>>,
+    dh_regions: Vec<Vec<(usize, Option<f64>)>>,
     /// Mesh for the Shannon-entropy diagnostic.
     pub entropy_mesh: Option<RegularMesh>,
 }

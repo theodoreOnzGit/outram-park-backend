@@ -16,7 +16,7 @@
 //! ]);
 //! godiva.add(Sphere::radius(Length::new::<centimeter>(8.7407)).filled_with(heu).in_component(core));
 //! godiva.set_temperature(Temperature::Uniform(ThermodynamicTemperature::new::<kelvin>(293.6)));
-//! let run = godiva.keff(KeffSettings::new(MCSettings::Auto, None))?;
+//! let run = godiva.keff(PresetSettings::new(MCSettings::Auto, None))?;
 //! println!("{run}");
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
@@ -44,7 +44,7 @@
 //!
 //! - [`Diagnostics`]: what to collect beside k (six factors, spectra,
 //!   balance, EALF, leakage, kinetics by IFP, maps), passed as
-//!   `KeffSettings::new(mc, Some(Diagnostics::default()))`; results by
+//!   `PresetSettings::new(mc, Some(Diagnostics::default()))`; results by
 //!   `run.six_factors()?`, `run.spectrum(Region::Component(core))?`, ...
 //! - [`DiagnosticsReport`]: `run.diagnostics_report().write_zip("out/x.zip")`
 //!   (native) or `.to_zip_bytes()` (anywhere, wasm included): `report.md`
@@ -93,7 +93,7 @@
 //!
 //! ## Names shared with the lower level
 //!
-//! `Material`, `Sphere`, `Lattice` and `KeffSettings` also name lower-level types in
+//! `Material`, `Sphere`, `Lattice` and `PresetSettings` also name lower-level types in
 //! `outram_mc_libs::prelude`. Use `outram_mc_libs::model::prelude::*` for
 //! this API; the crate prelude re-exports the rest of it under its own
 //! names.
@@ -148,7 +148,7 @@ pub use material::{
 pub use model::{AssembledModel, GeometryProblem, Model, ModelError, NuclideKey, Temperature};
 pub use resolve::{MaterialError, MaterialReport, NumberDensityComparison, ResolvedMaterial};
 pub use run::{
-    Convergence, CustomRun, Keff, KeffRun, KeffSettings, MCSettings, NormalityCheck,
+    Convergence, CustomRun, Keff, KeffRun, PresetSettings, MCSettings, NormalityCheck,
     NormalityResult, Progress, NuclidePhysics, ReactivityTolerance, RunBackend, RunError,
     RunProvenance,
 };
@@ -174,7 +174,7 @@ pub mod prelude {
         BalanceBy, BedCensus, Basis, Boundary, Census, CensusRow, Component, Cube, Cuboid, Cylinder, DhRegion,
         Lattice, Packing, Solid, Contaminant, Convergence, CustomRun, DataError, DiagnosticError,
         Diagnostics, DiagnosticsReport, EnergyGrid, Element, Enrichment, FissileUranium, FuelForm,
-        GraphiteKind, HeavyMetal, HexFaces, HexPrism, Hopper, Isotope, Keff, KeffRun, KeffSettings,
+        GraphiteKind, HeavyMetal, HexFaces, HexPrism, Hopper, Isotope, Keff, KeffRun, PresetSettings,
         MCDiagnostic, MCSettings, Material, MaterialError, Model, ModelError, Moderator,
         NuclearData, Placement, PpmOf, PuVector, ReactivityTolerance, Region, RunBackend, RunError,
         Shape, Species, Sphere, Temperature,

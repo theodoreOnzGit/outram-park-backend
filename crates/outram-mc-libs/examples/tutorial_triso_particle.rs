@@ -520,7 +520,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let r = assembled
                 .keff_with(
                     &nuclides,
-                    &KeffSettings::new(
+                    &PresetSettings::new(
                         MCSettings::Custom(CustomRun {
                             particles: 5000,
                             inactive: 100,
@@ -553,7 +553,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let t = Instant::now();
     let run = assembled.keff_with(
         &nuclides,
-        &KeffSettings::new(preset, Some(diagnostics.clone())),
+        &PresetSettings::new(preset, Some(diagnostics.clone())),
     )?;
     let run_s = t.elapsed().as_secs_f64();
     println!("\n{run}");
@@ -658,7 +658,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let r = assembled
                 .keff_with(
                     &nuclides,
-                    &KeffSettings::new(
+                    &PresetSettings::new(
                         MCSettings::Custom(CustomRun {
                             particles: p.active_particles,
                             inactive: p.inactive_cycles,

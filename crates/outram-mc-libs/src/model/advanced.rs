@@ -11,7 +11,7 @@
 //! use outram_mc_libs::model::prelude::*;
 //! # fn f(godiva: Model) -> Result<(), Box<dyn std::error::Error>> {
 //! let ablated = godiva.advanced().without_dbrc().without_urr();
-//! let run = ablated.keff(KeffSettings::new(MCSettings::Fast, None))?;
+//! let run = ablated.keff(PresetSettings::new(MCSettings::Fast, None))?;
 //! assert!(!run.provenance.ablations.is_empty());   // the run says what was off
 //! # Ok(()) }
 //! ```
@@ -35,7 +35,7 @@ pub use crate::physics::delta_tracking::CoverSettings;
 
 use super::diagnostics::{EnergyGrid, MCDiagnostic, Mesh, MeshBounds, MeshSpec};
 use super::model::{AssembledModel, Model, ModelError};
-use super::run::{KeffRun, KeffSettings, RunError};
+use super::run::{KeffRun, PresetSettings, RunError};
 
 /// **A model with physics switched off on purpose.** Made by
 /// [`Model::advanced`]; every switch is a `without_*` call, and every run
@@ -139,7 +139,7 @@ impl AdvancedModel {
     ///
     /// # Errors
     /// As [`Model::keff`].
-    pub fn keff(&self, settings: KeffSettings) -> Result<KeffRun, RunError> {
+    pub fn keff(&self, settings: PresetSettings) -> Result<KeffRun, RunError> {
         let mut a = self.assemble()?;
         if !self.thermal_laws {
             for k in &mut a.nuclides {

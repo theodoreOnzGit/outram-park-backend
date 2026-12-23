@@ -289,7 +289,7 @@ fn assert_same_k(a: &AssembledModel, hand: &Geometry) {
         ..low.clone()
     });
     let reference_seq = reference_on(&low);
-    let custom = KeffSettings::new(
+    let custom = PresetSettings::new(
         MCSettings::Custom(CustomRun {
             particles: n,
             inactive,
@@ -862,7 +862,7 @@ fn a_dh_region_is_delta_tracked_and_refuses_diagnostics() {
     let e = a
         .keff_with(
             &nuclides,
-            &KeffSettings::new(MCSettings::Smoke, Some(Diagnostics::default())),
+            &PresetSettings::new(MCSettings::Smoke, Some(Diagnostics::default())),
         )
         .err()
         .expect("refused")
