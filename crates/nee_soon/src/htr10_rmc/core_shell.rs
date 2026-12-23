@@ -29,7 +29,7 @@ use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::lattice::{HexLattice, Lattice, RectLattice};
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind, ZCone, ZCylinder, ZPlane};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind, ZCone};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::pebble_beds::sphere_packing::cubic_pitch_for_count;
 

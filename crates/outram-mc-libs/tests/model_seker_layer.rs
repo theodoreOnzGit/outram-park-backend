@@ -57,7 +57,7 @@ use outram_mc_libs::geometry::cell::{
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::lattice::{HexLattice, HexOrientation, Lattice as CsgLattice};
 use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::geometry::surface::{BoundaryType, Plane, Sphere as CsgSphere, SurfaceKind, ZPlane};
+use outram_mc_libs::geometry::surface::{BoundaryType, Plane, Sphere as CsgSphere, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::model::prelude::*;

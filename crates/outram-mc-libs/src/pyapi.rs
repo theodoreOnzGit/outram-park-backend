@@ -52,7 +52,7 @@ use crate::geometry::cell::{Cell as CsgCell, CellFill, HalfSpaceSense, RegionTok
 use crate::geometry::geometry::Geometry as CsgGeometry;
 use crate::geometry::lattice::{Lattice as CsgLattice, RectLattice as CsgRectLattice};
 use crate::geometry::position::Position;
-use crate::geometry::surface::{self, SurfaceKind};
+use crate::geometry::surface::SurfaceKind;
 use crate::geometry::universe::Universe as CsgUniverse;
 use crate::material::material::{Material as CsgMaterial, NuclideComponent};
 use crate::material::nuclide::Nuclide;

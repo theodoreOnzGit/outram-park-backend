@@ -271,10 +271,10 @@
 
 use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
-use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::{Cell, CellFill, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -289,7 +289,7 @@ use outram_mc_libs::physics::transport_csg::{
     SourceBox,
 };
 use outram_mc_libs::rng::distributions::isotropic_direction;
-use outram_mc_libs::tally::filter::{CellFilter, EnergyFilter, FilterKind, MaterialFilter};
+use outram_mc_libs::tally::filter::FilterKind;
 use outram_mc_libs::tally::tally::{ScoreType, Tally};
 
 const TEMP: f64 = 293.6;
@@ -385,7 +385,7 @@ fn geometry(delta: bool) -> Geometry {
     let sphere = |r, bc| {
         SurfaceKind::sphere(0.0, 0.0, 0.0, r, bc)
     };
-    let hs = |surface_idx, sense| RegionToken::HalfSpace { surface_idx, sense };
+    let _hs = |surface_idx, sense| RegionToken::HalfSpace { surface_idx, sense };
     let surfaces = vec![
         sphere(R_OUT, BoundaryType::Reflective),
         sphere(R_FUEL, BoundaryType::Transmissive),
@@ -457,7 +457,7 @@ fn source() -> SourceBox {
 
 /// Flux and total by cell (the three leaf cells) × material × 2 groups.
 fn tally() -> Tally {
-    let n = 3 * 3 * 2 * 2;
+    let _n = 3 * 3 * 2 * 2;
     Tally::new(599, "zones", vec![
             FilterKind::cell(vec![0, 1, 2]),
             FilterKind::material(vec![0, 1, 2]),
@@ -680,7 +680,7 @@ fn a_container_cell_filter_scores_inside_a_delta_region() {
     let maj = majorant(&mats, &nucs);
     let geom = geometry(true);
     let run = |cells: Vec<usize>, est: DeltaTallyEstimator| {
-        let n = cells.len();
+        let _n = cells.len();
         let mut t = Tally::new(677, "cells", vec![FilterKind::cell(cells)], vec![ScoreType::Flux]);
         match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(), &settings(ComputeType::CpuSingleThread, est)).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t)) { Ok(r) => r, Err(e) => panic!("{e}") };
         t.bins.iter().map(|b| b.sum).collect::<Vec<f64>>()

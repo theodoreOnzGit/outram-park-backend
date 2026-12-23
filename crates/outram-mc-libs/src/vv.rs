@@ -406,7 +406,7 @@ fn materials_from(
     use crate::material::material::{Material, NuclideComponent};
     rows.iter()
         .enumerate()
-        .map(|(i, (name, comps))| Material::new(i as i32 + 1, (*name), comps
+        .map(|(i, (name, comps))| Material::new(i as i32 + 1, *name, comps
                 .iter()
                 .map(|(n, d)| NuclideComponent::new(nuclides
                         .iter()

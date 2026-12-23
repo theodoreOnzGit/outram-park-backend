@@ -37,7 +37,7 @@
 use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use outram_mc_libs::geometry::cell::{
-    Cell, CellFill, HalfSpaceSense, RegionToken, SurfaceToken, TrackingMethod,
+    Cell, CellFill, SurfaceToken, TrackingMethod,
 };
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::{Direction, Position};

@@ -28,7 +28,6 @@ use crate::nostd_prelude::*;
 
 use super::microxs::{MultigroupMicroXs, NuclideReaction};
 use crate::prelude::{FilterKind, Geometry, KeffSettings, Material, Nuclide, ScoreType, SourceBox, Tally};
-use crate::tally::filter::{EnergyFilter, MaterialFilter};
 
 /// One domain's result.
 #[derive(Debug, Clone)]

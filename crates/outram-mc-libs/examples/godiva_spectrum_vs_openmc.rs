@@ -102,7 +102,7 @@ mod desktop {
     use outram_mc_libs::geometry::cell::{inside};
     use petir::mathf::RealMath;
     use njoy_outram_park_fork::reference_data::reference_endf;
-    use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
+    use outram_mc_libs::geometry::cell::Cell;
     use outram_mc_libs::geometry::geometry::Geometry;
     use outram_mc_libs::geometry::position::Position;
     use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
@@ -111,7 +111,7 @@ mod desktop {
     use outram_mc_libs::material::nuclide::Nuclide;
     use outram_mc_libs::physics::keff::KeffSettings;
     use outram_mc_libs::physics::transport_csg::{SourceBox};
-    use outram_mc_libs::tally::filter::{EnergyFilter, FilterKind};
+    use outram_mc_libs::tally::filter::FilterKind;
     use outram_mc_libs::tally::tally::{ScoreType, Tally};
     use std::time::Instant;
 

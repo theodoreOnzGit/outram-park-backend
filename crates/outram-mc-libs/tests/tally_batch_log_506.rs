@@ -28,7 +28,7 @@
 //! All three predictions held; see the assertions.
 
 use outram_mc_libs::geometry::cell::{inside};
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::Cell;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
@@ -40,7 +40,7 @@ use outram_mc_libs::physics::fixed_source::{run_fixed_source, FixedSource, Fixed
 use outram_mc_libs::physics::keff::{KeffResult, KeffSettings};
 use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::stats::correlated_sigma::{TallyBatchLog, TallyBatchRecorder};
-use outram_mc_libs::tally::filter::{CellFilter, FilterKind};
+use outram_mc_libs::tally::filter::FilterKind;
 use outram_mc_libs::tally::tally::{ScoreType, Tally};
 
 const R: f64 = 8.7407;

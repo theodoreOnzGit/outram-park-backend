@@ -61,7 +61,7 @@
 use outram_mc_libs::geometry::cell::{inside};
 use std::sync::Arc;
 
-use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::{Cell, CellFill};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::{Direction, Position};
 use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
@@ -76,7 +76,7 @@ use outram_mc_libs::rng::openmc_seeding::OpenMcSeeding;
 use outram_mc_libs::source::angle::{IsotropicAngle, MonodirectionalAngle};
 use outram_mc_libs::source::energy::{EnergyDist, Monoenergetic};
 use outram_mc_libs::source::spatial::{PointSource, SpatialDist};
-use outram_mc_libs::tally::filter::{CellFilter, EnergyFilter, FilterKind};
+use outram_mc_libs::tally::filter::FilterKind;
 use outram_mc_libs::tally::tally::{ScoreType, Tally};
 
 const R: f64 = 10.0;
@@ -122,7 +122,7 @@ fn beam_source() -> IndependentSource {
     }
 }
 
-fn flux_tally(filters: Vec<FilterKind>, n_bins: usize) -> Tally {
+fn flux_tally(filters: Vec<FilterKind>, _n_bins: usize) -> Tally {
     Tally::new(1, "flux", filters, vec![ScoreType::Flux])
 }
 

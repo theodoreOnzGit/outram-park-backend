@@ -1,6 +1,6 @@
 use crate::FHRSimulatorApp;
 
-use egui::{Pos2, Rect, Ui, Widget};
+use egui::{Ui, Widget};
 
 pub mod reactor_art;
 

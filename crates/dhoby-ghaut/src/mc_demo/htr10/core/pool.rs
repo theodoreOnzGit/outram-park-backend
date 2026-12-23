@@ -43,7 +43,6 @@
 //! request outstanding, and a restart leaves it marked busy until that reply
 //! (stale) arrives, so the new run never gives it a second request meanwhile.
 
-use outram_mc_libs::geometry::cell::{inside};
 use super::{AssemblyReport, CoreEv, CoreReq};
 use crate::mc_demo::keff::KeffConfig;
 use crate::mc_web::pool::{DataOut, DataRelay, KeffPool, RunReq};
@@ -530,7 +529,7 @@ mod tests {
     use crate::web_demo::link::{Floats, BAD_MESSAGE};
     use outram_mc_libs::physics::transport_csg::distributed::{DistributedPowerIteration, GenerationChunk, SourceSite};
     use std::collections::VecDeque;
-    use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
+    use outram_mc_libs::geometry::cell::{inside, Cell};
     use outram_mc_libs::geometry::geometry::Geometry;
     use outram_mc_libs::geometry::position::Position;
     use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};

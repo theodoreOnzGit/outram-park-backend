@@ -34,7 +34,7 @@
 //! Both were written before the test ran and neither was the measured value.)
 
 use outram_mc_libs::geometry::cell::{inside};
-use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::{Cell, CellFill};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
@@ -43,7 +43,7 @@ use outram_mc_libs::physics::fixed_source::{
     run_fixed_source, run_fixed_source_traced, FixedSource, FixedSourceSettings,
 };
 use outram_mc_libs::physics::track_output::TrackRecorder;
-use outram_mc_libs::tally::filter::{CellFilter, FilterKind};
+use outram_mc_libs::tally::filter::FilterKind;
 use outram_mc_libs::tally::scoring::neutron_speed_cm_per_s;
 use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
 

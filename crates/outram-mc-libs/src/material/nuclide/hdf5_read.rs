@@ -287,7 +287,7 @@ impl Nuclide {
             None => nubar_for(name, false),
         };
 
-        let (mut recon, mut inel) = ace_cross_sections(&ace);
+        let (recon, mut inel) = ace_cross_sections(&ace);
         for level in &mut inel {
             if !level.continuum {
                 let mt = level.mt.number();

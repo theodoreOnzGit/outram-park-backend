@@ -38,7 +38,7 @@ use crate::nostd_prelude::*;
 use crate::geometry::cell::Cell;
 use crate::geometry::geometry::Geometry;
 use crate::geometry::position::Position;
-use crate::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use crate::geometry::surface::{BoundaryType, SurfaceKind};
 use crate::geometry::universe::Universe;
 use crate::material::material::{Material, NuclideComponent};
 // Re-exported, not merely imported: `ExplicitTrisoPebble::new` takes a

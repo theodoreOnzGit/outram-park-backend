@@ -62,7 +62,7 @@ fn half(s: usize, sense: HalfSpaceSense) -> RegionToken {
 }
 
 fn main() {
-    use HalfSpaceSense::{Inside, Outside};
+    
     let out = std::path::PathBuf::from(
         std::env::args()
             .nth(1)

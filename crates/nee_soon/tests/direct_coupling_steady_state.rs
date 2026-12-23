@@ -42,7 +42,7 @@
 use outram_mc_libs::geometry::cell::{inside, outside};
 use nee_soon::direct_coupling::{Convergence, McGenFoamDirect};
 use outram_foam_appbuilder_lib::genfoam::multi_region::outer_iteration::LumpedThermal;
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::Cell;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};

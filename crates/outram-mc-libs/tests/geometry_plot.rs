@@ -34,11 +34,11 @@
 
 use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken, SurfaceToken};
+use outram_mc_libs::geometry::cell::{Cell, SurfaceToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::plot::{emit_python, sample_slice, ColourBy, Slice};
 use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 
 /// Three concentric shells: r<1, 1<r<2, 2<r<3.
@@ -245,8 +245,8 @@ fn the_emitted_script_runs_on_a_bare_interpreter() {
 /// analytic circle fraction `pi r^2 / 24^2` = **41.68 %**.
 #[test]
 fn our_godiva_slice_matches_openmcs_own_rasteriser() {
-    use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
-    use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+    use outram_mc_libs::geometry::cell::{Cell, CellFill};
+    use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
     use outram_mc_libs::geometry::universe::Universe;
 
     // Must match the reference script's constants exactly.

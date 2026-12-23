@@ -46,7 +46,7 @@ use outram_mc_libs::geometry::distribcell::DistribcellOffsets;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::lattice::{Lattice, RectLattice};
 use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -58,7 +58,6 @@ use outram_mc_libs::source::energy::{EnergyKind, Monoenergetic};
 use outram_mc_libs::source::source::IndependentSource;
 use outram_mc_libs::source::spatial::{PointSource, SpatialKind};
 use outram_mc_libs::tally::filter::FilterKind;
-use outram_mc_libs::tally::filter::SurfaceFilter;
 use outram_mc_libs::tally::filter_extra::*;
 use outram_mc_libs::tally::history_events::{history_events, score_history};
 use outram_mc_libs::tally::mesh::{MeshKind, RegularMesh};
@@ -128,8 +127,8 @@ fn model() -> Option<&'static Model> {
             SurfaceKind::z_plane(-3.0, bc),
             SurfaceKind::z_plane(3.0, bc),
         ];
-        use HalfSpaceSense::{Inside, Outside};
-        let hs = |i: usize, s| RegionToken::HalfSpace { surface_idx: i, sense: s };
+        
+        let _hs = |i: usize, s| RegionToken::HalfSpace { surface_idx: i, sense: s };
         let root = (outside(1) & inside(2) & outside(3) & inside(4) & outside(5) & inside(6)).tokens();
         let geom = Geometry::new(surfaces, vec![
                 Cell::fill(100, root, CellFill::Lattice(0), Position::ZERO),
@@ -154,7 +153,7 @@ fn mesh() -> RegularMesh {
 }
 
 fn tally(filters: Vec<FilterKind>, score: ScoreType) -> Tally {
-    let n: usize = filters.iter().map(|f| f.n_bins()).product();
+    let _n: usize = filters.iter().map(|f| f.n_bins()).product();
     Tally::new(1, "t", filters, vec![score])
 }
 

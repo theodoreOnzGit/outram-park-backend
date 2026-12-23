@@ -1733,7 +1733,7 @@ impl McPowerTally {
     }
 }
 
-fn power_tally(id: i32, name: &str, filter: FilterKind, n_bins: usize) -> Tally {
+fn power_tally(id: i32, name: &str, filter: FilterKind, _n_bins: usize) -> Tally {
     Tally::new(id, name, vec![filter], vec![ScoreType::KappaFission])
 }
 

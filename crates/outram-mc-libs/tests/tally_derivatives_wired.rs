@@ -39,7 +39,7 @@
 //! source) or in `[0.99, 1.3)` (the eigenvalue medium also counts (n,xn) gain).
 
 use outram_mc_libs::geometry::cell::{inside};
-use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::{Cell, CellFill};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};

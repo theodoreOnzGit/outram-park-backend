@@ -466,13 +466,13 @@ impl Study {
         let mut surfaces: Vec<SurfaceKind> = Vec::new();
         let mut cells: Vec<Cell> = Vec::new();
         let mut universes: Vec<Universe> = vec![Universe::new(0, Vec::new())];
-        let mut plane = |surfaces: &mut Vec<SurfaceKind>, z: f64| {
+        let plane = |surfaces: &mut Vec<SurfaceKind>, z: f64| {
             surfaces.push(SurfaceKind::z_plane(z, tr));
             surfaces.len() - 1
         };
         // A column: materials between ascending z breaks (one more
         // material than breaks), as one universe.
-        let mut column = |surfaces: &mut Vec<SurfaceKind>, cells: &mut Vec<Cell>, breaks: &[f64], mats: &[usize]| -> Universe {
+        let column = |surfaces: &mut Vec<SurfaceKind>, cells: &mut Vec<Cell>, breaks: &[f64], mats: &[usize]| -> Universe {
             let planes: Vec<usize> = breaks.iter().map(|&z| plane(surfaces, z)).collect();
             let mut idx = Vec::new();
             for (k, &m) in mats.iter().enumerate() {

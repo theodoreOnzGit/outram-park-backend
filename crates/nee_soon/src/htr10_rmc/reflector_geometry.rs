@@ -116,7 +116,7 @@ use petir::mathf::RealMath;
 use outram_mc_libs::geometry::cell::{Cell, CellFill, RegionToken};
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{
-    BoundaryType, Plane, SurfaceKind, XCylinder, ZCylinder, ZPlane,
+    BoundaryType, Plane, SurfaceKind, XCylinder,
 };
 use outram_mc_libs::geometry::universe::Universe;
 

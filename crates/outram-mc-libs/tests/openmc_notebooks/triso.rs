@@ -122,7 +122,7 @@
 use outram_mc_libs::pebble_beds::keff_delta::DeltaDomain;
 use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
-use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken, SurfaceToken};
+use outram_mc_libs::geometry::cell::{Cell, CellFill, SurfaceToken};
 use outram_mc_libs::geometry::geometry::{Crossing, Geometry};
 use outram_mc_libs::geometry::lattice::{Lattice, RectLattice};
 use outram_mc_libs::geometry::position::{stream, Direction, Position};

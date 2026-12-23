@@ -29,7 +29,7 @@ use super::shape::{Component, Shape, Solid};
 use crate::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
 use crate::geometry::lattice::{HexLattice, Lattice as CsgLattice, RectLattice};
 use crate::geometry::position::Position;
-use crate::geometry::surface::{BoundaryType, SurfaceKind, ZPlane};
+use crate::geometry::surface::{BoundaryType, SurfaceKind};
 use crate::geometry::universe::Universe;
 use crate::material::material::NuclideComponent;
 use uom::si::f64::ThermodynamicTemperature;

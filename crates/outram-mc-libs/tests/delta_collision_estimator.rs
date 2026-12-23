@@ -73,7 +73,7 @@ use outram_mc_libs::physics::transport_csg::{
 };
 use outram_mc_libs::rng::distributions::isotropic_direction;
 use outram_mc_libs::rng::lcg::prn;
-use outram_mc_libs::tally::filter::{EnergyFilter, FilterKind, MeshFilter};
+use outram_mc_libs::tally::filter::FilterKind;
 use outram_mc_libs::tally::mesh::MeshKind;
 use outram_mc_libs::tally::scoring::{score_collision_point, score_track_length};
 use outram_mc_libs::tally::tally::{ScoreType, Tally};

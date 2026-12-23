@@ -45,7 +45,7 @@ use crate::nostd_prelude::*;
 use crate::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
 use crate::geometry::lattice::RectLattice;
 use crate::geometry::position::Position;
-use crate::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use crate::geometry::surface::{BoundaryType, SurfaceKind};
 use crate::geometry::universe::Universe;
 
 /// Where the output starts in the caller's arrays, so it can be appended

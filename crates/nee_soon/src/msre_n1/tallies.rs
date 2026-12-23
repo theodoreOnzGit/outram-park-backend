@@ -16,7 +16,7 @@ use petir::mathf::RealMath;
 use super::{H_CORE, R_GRAPHITE, R_VESSEL_IN, SALT_IDX};
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::material::nuclide::Nuclide;
-use outram_mc_libs::tally::filter::{EnergyFilter, FilterKind, MaterialFilter, MeshFilter};
+use outram_mc_libs::tally::filter::{FilterKind, MeshFilter};
 use outram_mc_libs::tally::mesh::{CylindricalMesh, MeshKind, MeshKindExt};
 use outram_mc_libs::tally::tally::{ScoreType, Tally};
 
@@ -57,7 +57,7 @@ pub fn salt_spectrum_edges() -> Vec<f64> {
 /// `[group * 2 + score]`, score 0 flux, 1 absorption.
 pub fn salt_spectrum_tally() -> Tally {
     let edges = salt_spectrum_edges();
-    let n = edges.len() - 1;
+    let _n = edges.len() - 1;
     Tally::new(3, "N-1 salt spectrum", vec![
             FilterKind::material(vec![SALT_IDX]),
             FilterKind::energy(edges),
@@ -120,7 +120,7 @@ pub fn axial_tally() -> Tally {
         z_grid: axial_edges(),
         origin: Position::ZERO,
     });
-    let n = mesh.n_bins();
+    let _n = mesh.n_bins();
     Tally::new(1, "N-4 axial fission and flux", vec![FilterKind::mesh(mesh), FilterKind::energy(vec![1e-11, 0.625, 2e7])], vec![ScoreType::Fission, ScoreType::Flux])
 }
 

@@ -29,7 +29,7 @@
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
 use outram_mc_libs::geometry::cell::{inside};
-use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::{Cell, CellFill};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
@@ -37,7 +37,7 @@ use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::fixed_source::{run_fixed_source, FixedSource, FixedSourceSettings};
-use outram_mc_libs::tally::filter::{EnergyFilter, EnergyOutFilter, FilterKind};
+use outram_mc_libs::tally::filter::FilterKind;
 use outram_mc_libs::tally::filter_extra::LegendreFilter;
 use outram_mc_libs::tally::tally::{ScoreType, Tally};
 

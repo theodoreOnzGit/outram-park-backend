@@ -333,10 +333,10 @@ pub fn csg_from_mesh(mesh: &Mesh, material_idx: usize) -> Result<SimGeometry, Si
 /// (score 0 = flux, 1 = ν-fission). After the run, read a bin with
 /// [`tally_value`].
 pub fn cell_flux_tally(cell_indices: Vec<usize>) -> Tally {
-    use outram_mc_libs::prelude::{CellFilter, ScoreType};
+    use outram_mc_libs::prelude::ScoreType;
     use outram_mc_libs::tally::filter::FilterKind;
     let scores = vec![ScoreType::Flux, ScoreType::NuFission];
-    let n_bins = cell_indices.len() * scores.len();
+    let _n_bins = cell_indices.len() * scores.len();
     // `Tally::filters` is `Vec<FilterKind>`, not `Vec<Box<dyn Filter>>`: outram-mc
     // moved filters to enum dispatch, per the workspace rule against trait
     // objects. Boxing here compiled until that landed (bn:op-sb2t).

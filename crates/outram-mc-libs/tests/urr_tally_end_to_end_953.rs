@@ -78,7 +78,7 @@ use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::fixed_source::{run_fixed_source_traced, FixedSource, FixedSourceSettings};
 use outram_mc_libs::physics::track_output::{TrackEvent, TrackRecorder};
-use outram_mc_libs::tally::filter::{EnergyFilter, FilterKind};
+use outram_mc_libs::tally::filter::FilterKind;
 use outram_mc_libs::tally::tally::{ScoreType, Tally};
 
 const TEMP: f64 = 293.6;

@@ -16,10 +16,10 @@ use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use std::time::Instant;
 
-use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::{Cell, CellFill, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::cell_temperature::REBOUND_MAJORANT_MARGIN;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
@@ -28,7 +28,7 @@ use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
 use outram_mc_libs::pebble_beds::keff_delta::{run_keff_delta_in, DeltaDomain};
 use outram_mc_libs::physics::keff::{ComputeType, KeffResult, KeffSettings};
 use outram_mc_libs::physics::transport_csg::{SourceBox};
-use outram_mc_libs::tally::filter::{CellFilter, EnergyFilter, FilterKind};
+use outram_mc_libs::tally::filter::FilterKind;
 use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
 
 const T_COLD: f64 = 293.6;
@@ -81,7 +81,7 @@ fn shells_at(r_out: f64, middle: Middle, delta: bool, cell_t: Option<f64>) -> Ge
     let sphere = |r, bc| {
         SurfaceKind::sphere(0.0, 0.0, 0.0, r, bc)
     };
-    let hs = |surface_idx, sense| RegionToken::HalfSpace { surface_idx, sense };
+    let _hs = |surface_idx, sense| RegionToken::HalfSpace { surface_idx, sense };
     let shell = (outside(1) & inside(2)).tokens();
     let root = Cell::fill(
         1,

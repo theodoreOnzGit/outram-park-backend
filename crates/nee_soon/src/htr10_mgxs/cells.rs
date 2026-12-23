@@ -83,7 +83,7 @@ use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::lattice::{HexLattice, HexOrientation, Lattice};
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{
-    BoundaryType, Plane, Sphere, SurfaceKind, };
+    BoundaryType, Plane, SurfaceKind, };
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::physics::transport_csg::SourceBox;
 use outram_mc_libs::tally::mesh::RegularMesh;

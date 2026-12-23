@@ -4215,7 +4215,7 @@ pub fn init_user_photon(inp: &UserPhotonInput, media: &[UserPhotonMedium]) -> Re
             }
         }
 
-        let mut a0 = |v: &mut Vec<f64>| *v = alloc::vec![0.0; nge + 1];
+        let a0 = |v: &mut Vec<f64>| *v = alloc::vec![0.0; nge + 1];
         a0(&mut t.gmfp.a0);
         a0(&mut t.gmfp.a1);
         a0(&mut t.gbr1.a0);
@@ -9168,7 +9168,7 @@ pub fn init_spin(file: &SpinFile, media: &[SpinMediumInput], prm: f64) -> Result
             elarray[i + 1] = super::libm::ln(earray[i + 1] / 1000.0);
         }
         elarray[ndata] = if med.ue > 1e5 { super::libm::ln(med.ue) } else { super::lit_ln(1e5) };
-        let mut moment_fit = |src: &[f64; MAXE_SPI1 + 1], dst: &mut Pwlf| {
+        let moment_fit = |src: &[f64; MAXE_SPI1 + 1], dst: &mut Pwlf| {
             let mut farray = alloc::vec![0.0_f64; ne1 + 1];
             for i in 0..=MAXE_SPIN {
                 farray[i + 1] = src[i];
@@ -12575,7 +12575,7 @@ mod tests {
         fn howfar(&mut self, stack: &Stack, st: &mut HowfarState) {
             let np = stack.np;
             let (z, w) = (stack.z[np], stack.w[np]);
-            let mut discard = |this: &Tutor1Geo, st: &mut HowfarState| {
+            let discard = |this: &Tutor1Geo, st: &mut HowfarState| {
                 st.idisc = 1;
                 let ek = if stack.iq[np] == 0 { stack.e[np] } else { stack.e[np] - this.prm };
                 this.log.write().unwrap().push((stack.iq[np], ek, w));

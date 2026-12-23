@@ -11,7 +11,7 @@
 use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::tally::filter::{EnergyFilter, FilterKind};
-use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
+use outram_mc_libs::tally::tally::{ScoreType, Tally};
 use outram_mc_libs::mathf::RealMath;
 
 /// Number of log-spaced energy bins the spectrum/XS overlay tallies and plots.

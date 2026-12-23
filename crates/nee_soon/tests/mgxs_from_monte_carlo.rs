@@ -63,7 +63,7 @@
 use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use nee_soon::mgxs::{condense, matrix_tally, scalar_tally, GroupStructure};
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::Cell;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};

@@ -61,7 +61,7 @@ use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use std::sync::Arc;
 
-use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::{Cell, CellFill};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
@@ -70,7 +70,7 @@ use outram_mc_libs::physics::fixed_source::{
     run_fixed_source, run_fixed_source_traced, FixedSource, FixedSourceSettings,
 };
 use outram_mc_libs::source::extra::{SurfaceCrossing, SurfaceSource};
-use outram_mc_libs::tally::filter::{CellFilter, FilterKind};
+use outram_mc_libs::tally::filter::FilterKind;
 use outram_mc_libs::tally::tally::{ScoreType, Tally};
 
 const R1: f64 = 5.0;

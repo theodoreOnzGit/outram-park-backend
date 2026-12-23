@@ -15,7 +15,7 @@
 use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 
-use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::{Cell, CellFill, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::{Direction, Position};
 use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
@@ -25,7 +25,7 @@ use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings};
 use outram_mc_libs::physics::transport_csg::{SourceBox};
-use outram_mc_libs::tally::filter::{EnergyFilter, FilterEvent, FilterKind};
+use outram_mc_libs::tally::filter::{FilterEvent, FilterKind};
 use outram_mc_libs::tally::filter_extra::{EnergyFunctionFilter, MeshSurfaceFilter};
 use outram_mc_libs::tally::history_events::{
     mesh_surface_bins, score_history_event, score_mesh_surface_segment, EventHistory, HistoryEvent,
@@ -35,7 +35,7 @@ use outram_mc_libs::tally::mesh::{MeshKind, RegularMesh};
 use outram_mc_libs::tally::tally::{ScoreType, Tally};
 
 fn tally(filters: Vec<FilterKind>) -> Tally {
-    let n: usize = filters.iter().map(|f| f.n_bins()).product();
+    let _n: usize = filters.iter().map(|f| f.n_bins()).product();
     Tally::new(1, "t", filters, vec![ScoreType::Current])
 }
 
@@ -180,7 +180,7 @@ fn log_grid(n: usize) -> Vec<f64> {
 /// `delta`: the root cell declares delta tracking against majorant 0.
 fn shells(delta: bool) -> Geometry {
     let sphere = |r, bc| SurfaceKind::sphere(0.0, 0.0, 0.0, r, bc);
-    let hs = |surface_idx, sense| RegionToken::HalfSpace { surface_idx, sense };
+    let _hs = |surface_idx, sense| RegionToken::HalfSpace { surface_idx, sense };
     let shell = (outside(1) & inside(2)).tokens();
     let root = Cell::fill(1, inside(0).tokens(), CellFill::Universe(1), Position::ZERO);
     Geometry::new(vec![

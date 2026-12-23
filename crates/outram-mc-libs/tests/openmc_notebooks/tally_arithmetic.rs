@@ -78,7 +78,7 @@ use petir::mathf::RealMath;
 use outram_mc_libs::tally::filter::FilterKind;
 use std::io::Write;
 
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::Cell;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};

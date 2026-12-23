@@ -87,7 +87,6 @@ use outram_mc_libs::depletion::operator::{
     deplete_coupled, deplete_predictor, BurnupSettings, OneGroupWeighting,
 };
 use outram_mc_libs::prelude::*;
-use outram_mc_libs::tally::filter::EnergyFilter;
 
 /// Ascending log-spaced group boundaries, `n + 1` of them.
 fn log_grid(lo: f64, hi: f64, n: usize) -> Vec<f64> {

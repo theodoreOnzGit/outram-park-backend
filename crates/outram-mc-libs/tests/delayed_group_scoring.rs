@@ -37,7 +37,7 @@
 use outram_mc_libs::geometry::position::{Direction, Position};
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
-use outram_mc_libs::tally::filter::{CellFilter, DelayedGroupFilter, FilterKind};
+use outram_mc_libs::tally::filter::{DelayedGroupFilter, FilterKind};
 use outram_mc_libs::tally::scoring::{flush_batch, score_track_length};
 use outram_mc_libs::tally::tally::{ScoreType, Tally};
 
@@ -111,7 +111,7 @@ fn per_group_macro_xs_match_the_evaluations_own_tables() {
 
     // Tally level: all six groups against the unfiltered score.
     let groups = DelayedGroupFilter::new((0..n_groups).collect()).unwrap();
-    let mk = |filters: Vec<FilterKind>, nb: usize| Tally::new(1, "t", filters, vec![ScoreType::DelayedNuFission]);
+    let mk = |filters: Vec<FilterKind>, _nb: usize| Tally::new(1, "t", filters, vec![ScoreType::DelayedNuFission]);
     let mut by_group = mk(
         vec![
             FilterKind::cell(vec![0]),

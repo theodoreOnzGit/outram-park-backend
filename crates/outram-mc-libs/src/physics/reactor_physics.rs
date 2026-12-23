@@ -63,7 +63,7 @@ use crate::material::material::Material;
 use crate::material::nuclide::Nuclide;
 use crate::physics::keff::{KeffResult, KeffSettings};
 use crate::physics::transport_csg::{SourceBox};
-use crate::tally::filter::{EnergyFilter, FilterKind, MaterialFilter};
+use crate::tally::filter::FilterKind;
 use crate::tally::tally::{ScoreType, Tally, TallyBin};
 use crate::mathf::RealMath;
 

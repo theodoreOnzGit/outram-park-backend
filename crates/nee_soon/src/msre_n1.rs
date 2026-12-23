@@ -93,7 +93,7 @@ use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::lattice::{Lattice, RectLattice};
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind, ZCylinder, ZPlane};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::physics::transport_csg::SourceBox;
 
@@ -1842,7 +1842,7 @@ impl StudyPlan {
         self.materials
             .iter()
             .enumerate()
-            .map(|(i, (name, comps))| Material::new(i as i32 + 1, (*name), comps.iter().map(|(n, d)| NuclideComponent::new(idx(n), *d)).collect(), self.material_temperatures_k[i]))
+            .map(|(i, (name, comps))| Material::new(i as i32 + 1, *name, comps.iter().map(|(n, d)| NuclideComponent::new(idx(n), *d)).collect(), self.material_temperatures_k[i]))
             .collect()
     }
 }

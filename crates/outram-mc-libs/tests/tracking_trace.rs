@@ -33,10 +33,10 @@
 
 use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::{Cell, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -85,7 +85,7 @@ fn geometry() -> Geometry {
     let sphere = |r, bc| {
         SurfaceKind::sphere(0.0, 0.0, 0.0, r, bc)
     };
-    let hs = |surface_idx, sense| RegionToken::HalfSpace { surface_idx, sense };
+    let _hs = |surface_idx, sense| RegionToken::HalfSpace { surface_idx, sense };
     Geometry::new(vec![
             sphere(R_OUT, BoundaryType::Reflective),
             sphere(R_FUEL, BoundaryType::Transmissive),

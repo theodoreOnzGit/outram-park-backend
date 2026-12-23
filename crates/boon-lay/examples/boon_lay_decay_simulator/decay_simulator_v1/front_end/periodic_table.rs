@@ -2,7 +2,6 @@ use boon_lay::Nuclide;
 use egui::Color32;
 use egui::Painter;
 use egui::Pos2;
-use egui::Rect;
 use egui::Sense;
 use egui::Stroke;
 use egui::Ui;

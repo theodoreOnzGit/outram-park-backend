@@ -57,7 +57,6 @@ use super::matrix::DepletionMatrix;
 use super::microxs::{nuclide_collapse_rate, NuclideReaction};
 use super::{MicroRate, ReactionRates};
 use crate::prelude::{FilterKind, Geometry, KeffSettings, Material, NuclideComponent, Nuclide, ScoreType, SourceBox, Tally};
-use crate::tally::filter::{EnergyFilter, MaterialFilter};
 
 /// Upstream's normalisation helpers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

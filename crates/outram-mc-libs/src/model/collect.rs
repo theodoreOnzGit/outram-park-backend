@@ -41,7 +41,7 @@ use crate::geometry::cell::CellFill;
 use crate::physics::ifp::IfpSettings;
 use crate::physics::reactor_physics::{assemble_six_factors, Estimate};
 use crate::physics::transport_csg::{ExtraScoring, GenerationTotals};
-use crate::tally::filter::{CellFilter, EnergyFilter, FilterKind, MaterialFilter, MeshFilter};
+use crate::tally::filter::FilterKind;
 use crate::tally::mesh::{MeshKind, RegularMesh};
 use crate::tally::tally::{ScoreType, Tally, TallyBin};
 

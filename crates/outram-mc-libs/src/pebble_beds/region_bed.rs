@@ -446,7 +446,7 @@ fn pour(
 #[must_use]
 pub fn htr10_vessel_geometry(unit: LengthUnit) -> Geometry {
     use crate::geometry::cell::Cell;
-    use crate::geometry::surface::{BoundaryType, ZCone, ZCylinder, ZPlane};
+    use crate::geometry::surface::{BoundaryType, ZCone};
     use crate::geometry::universe::Universe;
     use outram_park_fork_liggghts::htr10_fill::{CONE_HEIGHT_M, CORE_RADIUS_M, TUBE_RADIUS_M, VALVE_Z_M};
     let (t, f) = (BoundaryType::Transmissive, unit.from_m());

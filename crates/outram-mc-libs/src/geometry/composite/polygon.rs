@@ -21,7 +21,7 @@ use alloc::collections::BTreeMap;
 
 use super::{and, neg, not, or, pos, Builder, CompositeError, CompositeRegion, T};
 use crate::geometry::cell::RegionToken;
-use crate::geometry::surface::{Plane, SurfaceKind, ZCone, ZCylinder};
+use crate::geometry::surface::{Plane, SurfaceKind, ZCone};
 
 /// The 2-D basis of a [`Polygon`] (upstream `basis`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

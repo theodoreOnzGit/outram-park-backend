@@ -62,7 +62,7 @@ use outram_foam_appbuilder_lib::genfoam::neutronics::xs::variables::{VariableLaw
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings, ThreadCount};
 use outram_mc_libs::physics::transport_csg::{GenerationProgress};
 use outram_mc_libs::run_diagnostics::RunDiagnostics;
-use outram_mc_libs::tally::filter::{EnergyFilter, EnergyOutFilter, FilterKind, MeshFilter};
+use outram_mc_libs::tally::filter::FilterKind;
 use outram_mc_libs::tally::mesh::MeshKind;
 use outram_mc_libs::tally::tally::{Tally, TallyBin};
 use uom::si::f64::ThermodynamicTemperature;

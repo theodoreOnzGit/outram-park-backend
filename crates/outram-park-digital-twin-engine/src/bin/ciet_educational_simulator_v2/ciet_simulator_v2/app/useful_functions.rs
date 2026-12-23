@@ -28,7 +28,7 @@ use super::{
     CIETApp,
 };
 
-use egui::{Color32, Pos2, Rect, Ui, Widget};
+use egui::{Color32, Ui, Widget};
 
 impl CIETApp {
     // places a widget at some area

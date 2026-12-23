@@ -218,7 +218,7 @@ fn xs_cases(lib: &XsLibrary) -> Vec<(&'static str, XsFigure)> {
 /// Tracks from a real traced run: a 2 MeV point source at the centre of a
 /// 15 cm C-12 sphere (the committed `data/C12.ace.gz`), eight histories.
 fn traced_tracks() -> Vec<outram_mc_libs::physics::track_output::Track> {
-    use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
+    use outram_mc_libs::geometry::cell::{Cell, CellFill};
     use outram_mc_libs::geometry::geometry::Geometry;
     use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
     use outram_mc_libs::geometry::universe::Universe;

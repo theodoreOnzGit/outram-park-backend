@@ -23,7 +23,7 @@
 //! `verification_and_validation/stats_epic_493/497_learned_importance.md`.
 
 use outram_mc_libs::geometry::cell::{inside};
-use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::{Cell, CellFill};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
@@ -32,7 +32,7 @@ use outram_mc_libs::physics::fixed_source::{run_fixed_source, FixedSource, Fixed
 use outram_mc_libs::physics::variance_reduction::VarianceReduction;
 use outram_mc_libs::physics::weight_windows::WeightWindows;
 use outram_mc_libs::stats::learned_source_bias::with_learned_source_bias;
-use outram_mc_libs::tally::filter::{FilterKind, MeshFilter};
+use outram_mc_libs::tally::filter::FilterKind;
 use outram_mc_libs::tally::mesh::{MeshKind, RegularMesh};
 use outram_mc_libs::tally::tally::{ScoreType, Tally};
 

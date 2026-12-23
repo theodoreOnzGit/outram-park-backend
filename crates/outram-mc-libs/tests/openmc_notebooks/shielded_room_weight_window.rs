@@ -112,7 +112,7 @@ use outram_mc_libs::physics::fixed_source::{
 };
 use outram_mc_libs::physics::variance_reduction::VarianceReduction;
 use outram_mc_libs::physics::weight_windows::WeightWindows;
-use outram_mc_libs::tally::filter::{FilterKind, MeshFilter};
+use outram_mc_libs::tally::filter::FilterKind;
 use outram_mc_libs::tally::mesh::{MeshKind, RegularMesh};
 use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
 
@@ -408,7 +408,7 @@ fn mesh() -> RegularMesh {
 
 fn flux_tally() -> Tally {
     let m = mesh();
-    let n = m.n_bins();
+    let _n = m.n_bins();
     Tally::new(42, "flux tally", vec![FilterKind::mesh(MeshKind::Regular(m))], vec![ScoreType::Flux])
 }
 

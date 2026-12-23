@@ -51,7 +51,7 @@ use njoy_outram_park_fork::reference_data::ace_reference_file_or_skip;
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind, ZCylinder, ZPlane};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -60,7 +60,7 @@ use outram_mc_libs::physics::compute::ComputeType;
 use outram_mc_libs::physics::keff::KeffSettings;
 use outram_mc_libs::physics::state_point::StatePoint;
 use outram_mc_libs::physics::transport_csg::{BankedSite, CsgPowerIteration, ExtraScoring, SourceBox};
-use outram_mc_libs::tally::filter::{EnergyFilter, FilterKind};
+use outram_mc_libs::tally::filter::FilterKind;
 use outram_mc_libs::tally::tally::{ScoreType, Tally};
 use std::path::PathBuf;
 

@@ -236,7 +236,7 @@ fn post_processing_statepoint() {
     let filter = MeshFilter {
         mesh: outram_mc_libs::tally::mesh::MeshKind::Regular(mesh),
     };
-    let n_cells = nx * ny;
+    let _n_cells = nx * ny;
     let mut tally = Tally::new(1, "mesh flux", vec![FilterKind::Mesh(filter)], vec![ScoreType::Flux]);
 
     let settings = KeffSettings::new(500, 20, 35);
@@ -394,7 +394,7 @@ fn post_processing_statepoint() {
 /// line; recorded in the V&V block of this file.
 #[test]
 fn post_processing_mesh_structure_matches_the_cell_resolved_flux() {
-    use outram_mc_libs::tally::filter::CellFilter;
+    
     let nuclides = nuclides();
     let moderator = Material::new(2, "H moderator", vec![NuclideComponent::new(3, 6.6e-2)], 293.6);
     let materials = vec![heu_fuel(), moderator];

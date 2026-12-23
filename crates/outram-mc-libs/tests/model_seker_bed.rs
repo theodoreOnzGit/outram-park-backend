@@ -48,7 +48,7 @@ use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::lattice::{HexLattice, HexOrientation, Lattice as CsgLattice};
 use outram_mc_libs::geometry::position::{Direction, Position};
 use outram_mc_libs::geometry::surface::{
-    BoundaryType, Sphere as CsgSphere, SurfaceKind, ZCone, ZCylinder, ZPlane,
+    BoundaryType, Sphere as CsgSphere, SurfaceKind, ZCone, ZPlane,
 };
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::nuclide::Nuclide;
