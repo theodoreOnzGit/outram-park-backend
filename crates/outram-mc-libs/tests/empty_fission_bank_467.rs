@@ -178,19 +178,22 @@ fn seq_control_is_bit_identical() {
 /// generation banks nothing, as the other tests here pick theirs. Seed 1
 /// banked nothing under the deleted Outram seeding; under OpenMC's (the only
 /// one now) it gives `k = 0.152`. Only the setup moved; the assertion did not.
+///
+/// **CHANGED 2026-12-23:** `Model::run` now returns this error too (it used to
+/// return `k = 0`), so the setup picks the seed by that error.
 #[test]
 fn a_bank_that_dies_in_the_last_generation_is_an_error() {
     let (geom, mats, nucs, sb) = heu_sphere(0.3);
     let one_gen = |seed: u64| KeffSettings::new(3, 0, 1).seed(seed);
     let s = match (1..=50_u64).find(|&seed| {
-        (match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &one_gen(seed)).sequential().run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }).k_by_generation
-            == vec![0.0]
+        outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &one_gen(seed))
+            .sequential()
+            .run(&nucs)
+            .is_err()
     }) {
         Some(seed) => one_gen(seed),
         None => panic!("setup: no seed of 50 banks nothing in a 0.3 cm sphere at 3 histories"),
     };
-    let plain = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &s).sequential().run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
-    assert_eq!(plain.k_by_generation, vec![0.0], "setup: the single generation banks nothing");
     let e = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &s).run_tallied(&nucs, None).unwrap_err();
     assert_eq!((e.generations_completed, e.generations_requested), (0, 1));
 }
