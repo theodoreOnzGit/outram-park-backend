@@ -10,7 +10,8 @@ in that suite's README). Needs no Python packages: it edits the XML, runs the
 
 `run` appends to `pins.tsv` and skips models already in it. `emit` writes the
 Rust test files from `pins.tsv`. Every setting except the histories, the seed,
-the temperature method and natural carbon is the benchmark model's own.
+the temperature method, resonance elastic
+scattering (on, `rvs`) and natural carbon is the benchmark model's own.
 """
 import argparse
 import csv
@@ -36,6 +37,13 @@ FIELDS = ["model", "status", "k", "k_sigma", "k_col", "k_col_sigma", "k_trk",
           "k_trk_sigma", "k_abs", "k_abs_sigma", "leakage", "leakage_sigma", "seconds"]
 
 
+def geometry_file(folder):
+    """A deck's geometry: `geometry.xml`, or `geometry_orig.xml` in the one
+    archived deck (`leu-comp-therm-008/openmc/case-1/original`)."""
+    named = folder / "geometry.xml"
+    return named if named.exists() else folder / "geometry_orig.xml"
+
+
 def models():
     dirs = sorted(p.parent.relative_to(MODELS).as_posix() for p in MODELS.rglob("materials.xml"))
     return [d for d in dirs if d.split("/")[0] not in ALREADY]
@@ -44,7 +52,7 @@ def models():
 def prepare(model, work):
     work.mkdir(parents=True, exist_ok=True)
     src = MODELS / model
-    (work / "geometry.xml").write_bytes((src / "geometry.xml").read_bytes())
+    (work / "geometry.xml").write_bytes(geometry_file(src).read_bytes())
     materials = ET.parse(src / "materials.xml")
     for material in materials.getroot().iter("material"):
         for nuclide in list(material.findall("nuclide")):
@@ -58,13 +66,18 @@ def prepare(model, work):
     settings = ET.parse(src / "settings.xml")
     root = settings.getroot()
     for tag in ("eigenvalue", "particles", "inactive", "batches", "run_mode", "seed",
-                "temperature_method", "temperature_default", "output", "entropy"):
+                "temperature_method", "temperature_default", "output", "entropy",
+                "resonance_scattering"):
         for old in root.findall(tag):
             root.remove(old)
     for tag, value in (("run_mode", "eigenvalue"), ("particles", PARTICLES),
                        ("inactive", INACTIVE), ("batches", INACTIVE + ACTIVE), ("seed", SEED),
                        ("temperature_default", 293.6), ("temperature_method", "nearest")):
         ET.SubElement(root, tag).text = str(value)
+    # outram-mc applies resonance elastic scattering by default (gh:#2197).
+    resonance = ET.SubElement(root, "resonance_scattering")
+    ET.SubElement(resonance, "enable").text = "true"
+    ET.SubElement(resonance, "method").text = "rvs"
     settings.write(work / "settings.xml")
 
 

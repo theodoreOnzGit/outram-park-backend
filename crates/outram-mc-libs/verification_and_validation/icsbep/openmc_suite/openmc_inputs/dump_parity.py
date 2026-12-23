@@ -30,11 +30,12 @@ BATCHES = INACTIVE + ACTIVE
 
 
 def every_model():
-    """All models, including the four benchmarks run elsewhere too.
-    `leu-comp-therm-008/.../case-1/original` holds no geometry and is not one."""
+    """All models, including the four benchmarks run elsewhere too, and the
+    archived deck `leu-comp-therm-008/openmc/case-1/original`, whose geometry
+    file is `geometry_orig.xml`."""
     root = run_openmc.MODELS
     return sorted(p.parent.relative_to(root).as_posix() for p in root.rglob("materials.xml")
-                  if (p.parent / "geometry.xml").exists())
+                  if run_openmc.geometry_file(p.parent).exists())
 
 
 def prepare(model, work):

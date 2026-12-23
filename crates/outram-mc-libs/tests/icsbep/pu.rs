@@ -9,10 +9,10 @@ use crate::run::{check, Pin};
 fn pu_comp_inter_001() {
     check(&Pin {
         model: "pu-comp-inter-001/openmc",
-        k_combined: (1.00800, 0.00062),
-        k_collision: (1.00844, 0.00072),
-        k_track: (1.00819, 0.00081),
-        k_absorption: (1.00691, 0.00115),
+        k_combined: (1.00804, 0.00064),
+        k_collision: (1.00762, 0.00094),
+        k_track: (1.00720, 0.00108),
+        k_absorption: (1.00848, 0.00099),
         leakage: (0.00000, 0.00000),
     });
 }
@@ -22,11 +22,11 @@ fn pu_comp_inter_001() {
 fn pu_met_fast_001() {
     check(&Pin {
         model: "pu-met-fast-001/openmc",
-        k_combined: (0.99991, 0.00065),
-        k_collision: (1.00005, 0.00112),
-        k_track: (0.99973, 0.00077),
-        k_absorption: (1.00061, 0.00140),
-        leakage: (0.67213, 0.00047),
+        k_combined: (1.00060, 0.00059),
+        k_collision: (1.00002, 0.00107),
+        k_track: (1.00060, 0.00079),
+        k_absorption: (1.00019, 0.00138),
+        leakage: (0.67234, 0.00046),
     });
 }
 
@@ -35,11 +35,11 @@ fn pu_met_fast_001() {
 fn pu_met_fast_002() {
     check(&Pin {
         model: "pu-met-fast-002/openmc",
-        k_combined: (1.00202, 0.00069),
-        k_collision: (1.00206, 0.00107),
-        k_track: (1.00179, 0.00076),
-        k_absorption: (1.00284, 0.00139),
-        leakage: (0.66849, 0.00046),
+        k_combined: (1.00066, 0.00070),
+        k_collision: (1.00170, 0.00117),
+        k_track: (1.00081, 0.00086),
+        k_absorption: (1.00125, 0.00147),
+        leakage: (0.66913, 0.00048),
     });
 }
 
@@ -48,11 +48,11 @@ fn pu_met_fast_002() {
 fn pu_met_fast_003_case_103() {
     check(&Pin {
         model: "pu-met-fast-003/openmc/case-103",
-        k_combined: (0.99477, 0.00070),
-        k_collision: (0.99340, 0.00101),
-        k_track: (0.99470, 0.00078),
-        k_absorption: (0.99510, 0.00148),
-        leakage: (0.67272, 0.00048),
+        k_combined: (0.99501, 0.00074),
+        k_collision: (0.99403, 0.00103),
+        k_track: (0.99508, 0.00087),
+        k_absorption: (0.99489, 0.00152),
+        leakage: (0.67285, 0.00050),
     });
 }
 
@@ -61,11 +61,11 @@ fn pu_met_fast_003_case_103() {
 fn pu_met_fast_005() {
     check(&Pin {
         model: "pu-met-fast-005/openmc",
-        k_combined: (1.00043, 0.00071),
-        k_collision: (1.00012, 0.00112),
-        k_track: (1.00005, 0.00082),
-        k_absorption: (1.00138, 0.00136),
-        leakage: (0.63123, 0.00050),
+        k_combined: (0.99939, 0.00072),
+        k_collision: (0.99827, 0.00101),
+        k_track: (0.99958, 0.00089),
+        k_absorption: (0.99918, 0.00134),
+        leakage: (0.63168, 0.00046),
     });
 }
 
@@ -74,11 +74,11 @@ fn pu_met_fast_005() {
 fn pu_met_fast_006() {
     check(&Pin {
         model: "pu-met-fast-006/openmc",
-        k_combined: (0.99867, 0.00070),
-        k_collision: (0.99819, 0.00089),
-        k_track: (0.99839, 0.00092),
-        k_absorption: (0.99926, 0.00123),
-        leakage: (0.34598, 0.00051),
+        k_combined: (1.00069, 0.00086),
+        k_collision: (1.00100, 0.00102),
+        k_track: (1.00064, 0.00098),
+        k_absorption: (1.00061, 0.00141),
+        leakage: (0.34537, 0.00051),
     });
 }
 
@@ -87,11 +87,11 @@ fn pu_met_fast_006() {
 fn pu_met_fast_008_case_1() {
     check(&Pin {
         model: "pu-met-fast-008/openmc/case-1",
-        k_combined: (0.99718, 0.00066),
-        k_collision: (0.99569, 0.00097),
-        k_track: (0.99704, 0.00087),
-        k_absorption: (0.99674, 0.00131),
-        leakage: (0.40745, 0.00056),
+        k_combined: (0.99706, 0.00068),
+        k_collision: (0.99591, 0.00114),
+        k_track: (0.99657, 0.00081),
+        k_absorption: (0.99768, 0.00129),
+        leakage: (0.40803, 0.00055),
     });
 }
 
@@ -100,11 +100,11 @@ fn pu_met_fast_008_case_1() {
 fn pu_met_fast_008_case_2() {
     check(&Pin {
         model: "pu-met-fast-008/openmc/case-2",
-        k_combined: (0.99742, 0.00066),
-        k_collision: (0.99699, 0.00089),
-        k_track: (0.99789, 0.00086),
-        k_absorption: (0.99651, 0.00141),
-        leakage: (0.41320, 0.00055),
+        k_combined: (0.99685, 0.00065),
+        k_collision: (0.99534, 0.00099),
+        k_track: (0.99649, 0.00084),
+        k_absorption: (0.99733, 0.00138),
+        leakage: (0.41363, 0.00043),
     });
 }
 
@@ -113,11 +113,11 @@ fn pu_met_fast_008_case_2() {
 fn pu_met_fast_009() {
     check(&Pin {
         model: "pu-met-fast-009/openmc",
-        k_combined: (1.00390, 0.00065),
-        k_collision: (1.00323, 0.00107),
-        k_track: (1.00399, 0.00084),
-        k_absorption: (1.00333, 0.00127),
-        leakage: (0.66597, 0.00043),
+        k_combined: (1.00390, 0.00067),
+        k_collision: (1.00384, 0.00116),
+        k_track: (1.00385, 0.00090),
+        k_absorption: (1.00396, 0.00128),
+        leakage: (0.66540, 0.00043),
     });
 }
 
@@ -126,11 +126,11 @@ fn pu_met_fast_009() {
 fn pu_met_fast_010() {
     check(&Pin {
         model: "pu-met-fast-010/openmc",
-        k_combined: (0.99759, 0.00073),
-        k_collision: (0.99741, 0.00114),
-        k_track: (0.99692, 0.00090),
-        k_absorption: (0.99905, 0.00135),
-        leakage: (0.63525, 0.00049),
+        k_combined: (0.99732, 0.00069),
+        k_collision: (0.99659, 0.00096),
+        k_track: (0.99751, 0.00092),
+        k_absorption: (0.99706, 0.00140),
+        leakage: (0.63567, 0.00048),
     });
 }
 
@@ -139,11 +139,11 @@ fn pu_met_fast_010() {
 fn pu_met_fast_011() {
     check(&Pin {
         model: "pu-met-fast-011/openmc",
-        k_combined: (0.99972, 0.00095),
-        k_collision: (0.99864, 0.00113),
-        k_track: (1.00082, 0.00105),
-        k_absorption: (0.99800, 0.00147),
-        leakage: (0.04352, 0.00020),
+        k_combined: (0.99899, 0.00085),
+        k_collision: (0.99853, 0.00107),
+        k_track: (0.99888, 0.00100),
+        k_absorption: (0.99950, 0.00141),
+        leakage: (0.04358, 0.00021),
     });
 }
 
@@ -152,11 +152,11 @@ fn pu_met_fast_011() {
 fn pu_met_fast_018() {
     check(&Pin {
         model: "pu-met-fast-018/openmc",
-        k_combined: (0.99730, 0.00076),
-        k_collision: (0.99594, 0.00104),
-        k_track: (0.99665, 0.00093),
-        k_absorption: (0.99843, 0.00148),
-        leakage: (0.68515, 0.00059),
+        k_combined: (0.99746, 0.00064),
+        k_collision: (0.99747, 0.00107),
+        k_track: (0.99740, 0.00078),
+        k_absorption: (0.99763, 0.00127),
+        leakage: (0.68552, 0.00052),
     });
 }
 
@@ -165,11 +165,11 @@ fn pu_met_fast_018() {
 fn pu_met_fast_019() {
     check(&Pin {
         model: "pu-met-fast-019/openmc",
-        k_combined: (1.00126, 0.00071),
-        k_collision: (0.99968, 0.00100),
-        k_track: (1.00050, 0.00080),
-        k_absorption: (1.00343, 0.00147),
-        leakage: (0.68115, 0.00059),
+        k_combined: (1.00388, 0.00080),
+        k_collision: (1.00174, 0.00106),
+        k_track: (1.00360, 0.00091),
+        k_absorption: (1.00340, 0.00146),
+        leakage: (0.68117, 0.00055),
     });
 }
 
@@ -178,11 +178,11 @@ fn pu_met_fast_019() {
 fn pu_met_fast_020() {
     check(&Pin {
         model: "pu-met-fast-020/openmc",
-        k_combined: (0.99591, 0.00071),
-        k_collision: (0.99496, 0.00095),
-        k_track: (0.99619, 0.00089),
-        k_absorption: (0.99550, 0.00141),
-        leakage: (0.59149, 0.00050),
+        k_combined: (0.99571, 0.00064),
+        k_collision: (0.99461, 0.00090),
+        k_track: (0.99546, 0.00080),
+        k_absorption: (0.99663, 0.00138),
+        leakage: (0.59126, 0.00051),
     });
 }
 
@@ -191,11 +191,11 @@ fn pu_met_fast_020() {
 fn pu_met_fast_021_case_1() {
     check(&Pin {
         model: "pu-met-fast-021/openmc/case-1",
-        k_combined: (1.00362, 0.00079),
-        k_collision: (1.00366, 0.00111),
-        k_track: (1.00358, 0.00093),
-        k_absorption: (1.00372, 0.00145),
-        leakage: (0.68437, 0.00055),
+        k_combined: (1.00323, 0.00068),
+        k_collision: (1.00430, 0.00109),
+        k_track: (1.00374, 0.00089),
+        k_absorption: (1.00268, 0.00135),
+        leakage: (0.68501, 0.00055),
     });
 }
 
@@ -204,11 +204,11 @@ fn pu_met_fast_021_case_1() {
 fn pu_met_fast_021_case_2() {
     check(&Pin {
         model: "pu-met-fast-021/openmc/case-2",
-        k_combined: (0.99213, 0.00070),
-        k_collision: (0.99131, 0.00099),
-        k_track: (0.99233, 0.00091),
-        k_absorption: (0.99162, 0.00136),
-        leakage: (0.67726, 0.00049),
+        k_combined: (0.99284, 0.00073),
+        k_collision: (0.99167, 0.00113),
+        k_track: (0.99311, 0.00101),
+        k_absorption: (0.99189, 0.00138),
+        leakage: (0.67716, 0.00053),
     });
 }
 
@@ -217,11 +217,11 @@ fn pu_met_fast_021_case_2() {
 fn pu_met_fast_022_case_1() {
     check(&Pin {
         model: "pu-met-fast-022/openmc/case-1",
-        k_combined: (0.99743, 0.00067),
-        k_collision: (0.99646, 0.00104),
-        k_track: (0.99719, 0.00084),
-        k_absorption: (0.99751, 0.00137),
-        leakage: (0.67244, 0.00045),
+        k_combined: (0.99732, 0.00060),
+        k_collision: (0.99623, 0.00110),
+        k_track: (0.99669, 0.00072),
+        k_absorption: (0.99849, 0.00150),
+        leakage: (0.67223, 0.00049),
     });
 }
 
@@ -230,11 +230,11 @@ fn pu_met_fast_022_case_1() {
 fn pu_met_fast_022_case_2() {
     check(&Pin {
         model: "pu-met-fast-022/openmc/case-2",
-        k_combined: (0.99755, 0.00065),
-        k_collision: (0.99716, 0.00107),
-        k_track: (0.99757, 0.00089),
-        k_absorption: (0.99742, 0.00123),
-        leakage: (0.67239, 0.00041),
+        k_combined: (0.99789, 0.00070),
+        k_collision: (0.99688, 0.00115),
+        k_track: (0.99734, 0.00085),
+        k_absorption: (0.99872, 0.00144),
+        leakage: (0.67197, 0.00048),
     });
 }
 
@@ -243,11 +243,11 @@ fn pu_met_fast_022_case_2() {
 fn pu_met_fast_023_case_1() {
     check(&Pin {
         model: "pu-met-fast-023/openmc/case-1",
-        k_combined: (0.99784, 0.00066),
-        k_collision: (0.99779, 0.00112),
-        k_track: (0.99803, 0.00083),
-        k_absorption: (0.99733, 0.00143),
-        leakage: (0.66966, 0.00047),
+        k_combined: (0.99772, 0.00062),
+        k_collision: (0.99802, 0.00099),
+        k_track: (0.99736, 0.00084),
+        k_absorption: (0.99856, 0.00150),
+        leakage: (0.66911, 0.00050),
     });
 }
 
@@ -256,11 +256,11 @@ fn pu_met_fast_023_case_1() {
 fn pu_met_fast_023_case_2() {
     check(&Pin {
         model: "pu-met-fast-023/openmc/case-2",
-        k_combined: (0.99884, 0.00073),
-        k_collision: (0.99733, 0.00110),
-        k_track: (0.99837, 0.00085),
-        k_absorption: (0.99905, 0.00125),
-        leakage: (0.66885, 0.00041),
+        k_combined: (0.99862, 0.00065),
+        k_collision: (0.99764, 0.00094),
+        k_track: (0.99845, 0.00082),
+        k_absorption: (0.99898, 0.00152),
+        leakage: (0.66887, 0.00049),
     });
 }
 
@@ -269,11 +269,11 @@ fn pu_met_fast_023_case_2() {
 fn pu_met_fast_024_case_1() {
     check(&Pin {
         model: "pu-met-fast-024/openmc/case-1",
-        k_combined: (0.99963, 0.00081),
-        k_collision: (0.99968, 0.00115),
-        k_track: (0.99977, 0.00092),
-        k_absorption: (0.99920, 0.00155),
-        leakage: (0.65740, 0.00053),
+        k_combined: (1.00128, 0.00083),
+        k_collision: (1.00146, 0.00121),
+        k_track: (1.00108, 0.00100),
+        k_absorption: (1.00174, 0.00145),
+        leakage: (0.65656, 0.00050),
     });
 }
 
@@ -282,11 +282,11 @@ fn pu_met_fast_024_case_1() {
 fn pu_met_fast_024_case_2() {
     check(&Pin {
         model: "pu-met-fast-024/openmc/case-2",
-        k_combined: (1.00058, 0.00072),
-        k_collision: (1.00007, 0.00102),
-        k_track: (1.00016, 0.00085),
-        k_absorption: (1.00148, 0.00132),
-        leakage: (0.65633, 0.00044),
+        k_combined: (1.00053, 0.00079),
+        k_collision: (0.99952, 0.00107),
+        k_track: (1.00063, 0.00090),
+        k_absorption: (1.00010, 0.00134),
+        leakage: (0.65677, 0.00046),
     });
 }
 
@@ -295,11 +295,11 @@ fn pu_met_fast_024_case_2() {
 fn pu_met_fast_025_case_1() {
     check(&Pin {
         model: "pu-met-fast-025/openmc/case-1",
-        k_combined: (0.99832, 0.00065),
-        k_collision: (0.99776, 0.00108),
-        k_track: (0.99851, 0.00076),
-        k_absorption: (0.99731, 0.00153),
-        leakage: (0.66977, 0.00050),
+        k_combined: (0.99819, 0.00078),
+        k_collision: (0.99817, 0.00110),
+        k_track: (0.99852, 0.00094),
+        k_absorption: (0.99752, 0.00133),
+        leakage: (0.66984, 0.00043),
     });
 }
 
@@ -308,11 +308,11 @@ fn pu_met_fast_025_case_1() {
 fn pu_met_fast_025_case_2() {
     check(&Pin {
         model: "pu-met-fast-025/openmc/case-2",
-        k_combined: (0.99894, 0.00071),
-        k_collision: (0.99905, 0.00104),
-        k_track: (0.99889, 0.00084),
-        k_absorption: (0.99915, 0.00167),
-        leakage: (0.66916, 0.00054),
+        k_combined: (0.99914, 0.00066),
+        k_collision: (0.99828, 0.00103),
+        k_track: (0.99861, 0.00079),
+        k_absorption: (1.00013, 0.00122),
+        leakage: (0.66893, 0.00040),
     });
 }
 
@@ -321,11 +321,11 @@ fn pu_met_fast_025_case_2() {
 fn pu_met_fast_026_case_1() {
     check(&Pin {
         model: "pu-met-fast-026/openmc/case-1",
-        k_combined: (1.00120, 0.00069),
-        k_collision: (1.00177, 0.00109),
-        k_track: (1.00151, 0.00087),
-        k_absorption: (1.00077, 0.00140),
-        leakage: (0.65847, 0.00048),
+        k_combined: (1.00134, 0.00066),
+        k_collision: (1.00053, 0.00112),
+        k_track: (1.00068, 0.00086),
+        k_absorption: (1.00264, 0.00170),
+        leakage: (0.65784, 0.00055),
     });
 }
 
@@ -334,11 +334,11 @@ fn pu_met_fast_026_case_1() {
 fn pu_met_fast_026_case_2() {
     check(&Pin {
         model: "pu-met-fast-026/openmc/case-2",
-        k_combined: (1.00230, 0.00074),
-        k_collision: (1.00065, 0.00108),
-        k_track: (1.00243, 0.00085),
-        k_absorption: (1.00091, 0.00131),
-        leakage: (0.65847, 0.00042),
+        k_combined: (1.00132, 0.00070),
+        k_collision: (0.99978, 0.00099),
+        k_track: (1.00111, 0.00085),
+        k_absorption: (1.00171, 0.00140),
+        leakage: (0.65821, 0.00045),
     });
 }
 
@@ -347,11 +347,11 @@ fn pu_met_fast_026_case_2() {
 fn pu_met_fast_029_case_1() {
     check(&Pin {
         model: "pu-met-fast-029/openmc/case-1",
-        k_combined: (0.99469, 0.00060),
-        k_collision: (0.99559, 0.00090),
-        k_track: (0.99443, 0.00080),
-        k_absorption: (0.99529, 0.00134),
-        leakage: (0.67297, 0.00045),
+        k_combined: (0.99662, 0.00068),
+        k_collision: (0.99692, 0.00107),
+        k_track: (0.99711, 0.00079),
+        k_absorption: (0.99513, 0.00161),
+        leakage: (0.67310, 0.00053),
     });
 }
 
@@ -360,11 +360,11 @@ fn pu_met_fast_029_case_1() {
 fn pu_met_fast_029_case_2() {
     check(&Pin {
         model: "pu-met-fast-029/openmc/case-2",
-        k_combined: (0.99683, 0.00068),
-        k_collision: (0.99526, 0.00105),
-        k_track: (0.99659, 0.00086),
-        k_absorption: (0.99678, 0.00121),
-        leakage: (0.67254, 0.00041),
+        k_combined: (0.99611, 0.00064),
+        k_collision: (0.99464, 0.00102),
+        k_track: (0.99558, 0.00084),
+        k_absorption: (0.99672, 0.00138),
+        leakage: (0.67255, 0.00045),
     });
 }
 
@@ -373,11 +373,11 @@ fn pu_met_fast_029_case_2() {
 fn pu_met_fast_032_case_1() {
     check(&Pin {
         model: "pu-met-fast-032/openmc/case-1",
-        k_combined: (1.00121, 0.00076),
-        k_collision: (1.00234, 0.00115),
-        k_track: (1.00235, 0.00088),
-        k_absorption: (0.99916, 0.00126),
-        leakage: (0.66628, 0.00043),
+        k_combined: (1.00089, 0.00075),
+        k_collision: (0.99944, 0.00113),
+        k_track: (0.99965, 0.00097),
+        k_absorption: (1.00264, 0.00126),
+        leakage: (0.66509, 0.00042),
     });
 }
 
@@ -386,11 +386,11 @@ fn pu_met_fast_032_case_1() {
 fn pu_met_fast_032_case_2() {
     check(&Pin {
         model: "pu-met-fast-032/openmc/case-2",
-        k_combined: (1.00054, 0.00069),
-        k_collision: (0.99914, 0.00108),
-        k_track: (0.99978, 0.00085),
-        k_absorption: (1.00162, 0.00131),
-        leakage: (0.66532, 0.00044),
+        k_combined: (1.00146, 0.00066),
+        k_collision: (1.00104, 0.00097),
+        k_track: (1.00204, 0.00078),
+        k_absorption: (0.99986, 0.00135),
+        leakage: (0.66587, 0.00047),
     });
 }
 
@@ -399,11 +399,11 @@ fn pu_met_fast_032_case_2() {
 fn pu_met_fast_035() {
     check(&Pin {
         model: "pu-met-fast-035/openmc",
-        k_combined: (0.99687, 0.00071),
-        k_collision: (0.99820, 0.00111),
-        k_track: (0.99637, 0.00081),
-        k_absorption: (0.99948, 0.00152),
-        leakage: (0.67045, 0.00051),
+        k_combined: (0.99664, 0.00069),
+        k_collision: (0.99595, 0.00107),
+        k_track: (0.99654, 0.00087),
+        k_absorption: (0.99682, 0.00141),
+        leakage: (0.67151, 0.00046),
     });
 }
 
@@ -412,11 +412,11 @@ fn pu_met_fast_035() {
 fn pu_met_fast_036() {
     check(&Pin {
         model: "pu-met-fast-036/openmc",
-        k_combined: (1.00541, 0.00076),
-        k_collision: (1.00572, 0.00111),
-        k_track: (1.00545, 0.00093),
-        k_absorption: (1.00537, 0.00141),
-        leakage: (0.63391, 0.00049),
+        k_combined: (1.00644, 0.00076),
+        k_collision: (1.00747, 0.00125),
+        k_track: (1.00649, 0.00091),
+        k_absorption: (1.00688, 0.00138),
+        leakage: (0.63311, 0.00047),
     });
 }
 
@@ -425,11 +425,11 @@ fn pu_met_fast_036() {
 fn pu_met_fast_039() {
     check(&Pin {
         model: "pu-met-fast-039/openmc",
-        k_combined: (0.99143, 0.00073),
-        k_collision: (0.99249, 0.00108),
-        k_track: (0.99141, 0.00090),
-        k_absorption: (0.99164, 0.00139),
-        leakage: (0.67098, 0.00046),
+        k_combined: (0.99161, 0.00069),
+        k_collision: (0.99255, 0.00109),
+        k_track: (0.99254, 0.00084),
+        k_absorption: (0.98994, 0.00119),
+        leakage: (0.67139, 0.00040),
     });
 }
 
@@ -438,11 +438,11 @@ fn pu_met_fast_039() {
 fn pu_met_fast_040() {
     check(&Pin {
         model: "pu-met-fast-040/openmc",
-        k_combined: (0.99313, 0.00060),
-        k_collision: (0.99384, 0.00104),
-        k_track: (0.99311, 0.00072),
-        k_absorption: (0.99345, 0.00121),
-        leakage: (0.66743, 0.00039),
+        k_combined: (0.99426, 0.00069),
+        k_collision: (0.99365, 0.00106),
+        k_track: (0.99479, 0.00078),
+        k_absorption: (0.99254, 0.00142),
+        leakage: (0.66780, 0.00047),
     });
 }
 
@@ -451,11 +451,11 @@ fn pu_met_fast_040() {
 fn pu_met_fast_044_case_1() {
     check(&Pin {
         model: "pu-met-fast-044/openmc/case-1",
-        k_combined: (1.00019, 0.00080),
-        k_collision: (0.99986, 0.00105),
-        k_track: (0.99999, 0.00101),
-        k_absorption: (1.00059, 0.00125),
-        leakage: (0.62563, 0.00044),
+        k_combined: (0.99883, 0.00081),
+        k_collision: (0.99733, 0.00112),
+        k_track: (0.99838, 0.00092),
+        k_absorption: (0.99948, 0.00133),
+        leakage: (0.62605, 0.00051),
     });
 }
 
@@ -464,11 +464,11 @@ fn pu_met_fast_044_case_1() {
 fn pu_met_fast_044_case_2() {
     check(&Pin {
         model: "pu-met-fast-044/openmc/case-2",
-        k_combined: (1.00077, 0.00073),
-        k_collision: (1.00041, 0.00105),
-        k_track: (1.00126, 0.00080),
-        k_absorption: (0.99891, 0.00152),
-        leakage: (0.59074, 0.00055),
+        k_combined: (1.00071, 0.00080),
+        k_collision: (0.99988, 0.00110),
+        k_track: (1.00138, 0.00094),
+        k_absorption: (0.99901, 0.00147),
+        leakage: (0.59047, 0.00048),
     });
 }
 
@@ -477,11 +477,11 @@ fn pu_met_fast_044_case_2() {
 fn pu_met_fast_044_case_3() {
     check(&Pin {
         model: "pu-met-fast-044/openmc/case-3",
-        k_combined: (0.99835, 0.00077),
-        k_collision: (0.99798, 0.00107),
-        k_track: (0.99839, 0.00089),
-        k_absorption: (0.99818, 0.00141),
-        leakage: (0.65722, 0.00048),
+        k_combined: (0.99777, 0.00075),
+        k_collision: (0.99685, 0.00101),
+        k_track: (0.99714, 0.00088),
+        k_absorption: (0.99918, 0.00135),
+        leakage: (0.65675, 0.00051),
     });
 }
 
@@ -490,11 +490,11 @@ fn pu_met_fast_044_case_3() {
 fn pu_met_fast_044_case_4() {
     check(&Pin {
         model: "pu-met-fast-044/openmc/case-4",
-        k_combined: (0.99954, 0.00082),
-        k_collision: (0.99933, 0.00106),
-        k_track: (0.99996, 0.00094),
-        k_absorption: (0.99854, 0.00147),
-        leakage: (0.61558, 0.00052),
+        k_combined: (0.99838, 0.00088),
+        k_collision: (0.99855, 0.00121),
+        k_track: (0.99817, 0.00103),
+        k_absorption: (0.99878, 0.00132),
+        leakage: (0.61552, 0.00046),
     });
 }
 
@@ -503,11 +503,11 @@ fn pu_met_fast_044_case_4() {
 fn pu_met_fast_044_case_5() {
     check(&Pin {
         model: "pu-met-fast-044/openmc/case-5",
-        k_combined: (0.99645, 0.00088),
-        k_collision: (0.99655, 0.00107),
-        k_track: (0.99667, 0.00103),
-        k_absorption: (0.99595, 0.00146),
-        leakage: (0.63408, 0.00050),
+        k_combined: (0.99867, 0.00074),
+        k_collision: (0.99795, 0.00105),
+        k_track: (0.99904, 0.00090),
+        k_absorption: (0.99792, 0.00126),
+        leakage: (0.63349, 0.00043),
     });
 }
 
@@ -516,11 +516,11 @@ fn pu_met_fast_044_case_5() {
 fn pu_met_inter_002() {
     check(&Pin {
         model: "pu-met-inter-002/openmc",
-        k_combined: (1.00356, 0.00094),
-        k_collision: (1.00365, 0.00119),
-        k_track: (1.00346, 0.00120),
-        k_absorption: (1.00354, 0.00115),
-        leakage: (0.07018, 0.00027),
+        k_combined: (1.00354, 0.00083),
+        k_collision: (1.00359, 0.00114),
+        k_track: (1.00387, 0.00123),
+        k_absorption: (1.00373, 0.00102),
+        leakage: (0.06995, 0.00027),
     });
 }
 
@@ -529,11 +529,11 @@ fn pu_met_inter_002() {
 fn pu_sol_therm_001_case_1() {
     check(&Pin {
         model: "pu-sol-therm-001/openmc/case-1",
-        k_combined: (0.99992, 0.00100),
-        k_collision: (0.99951, 0.00144),
-        k_track: (0.99954, 0.00143),
-        k_absorption: (1.00003, 0.00103),
-        leakage: (0.00948, 0.00011),
+        k_combined: (0.99944, 0.00105),
+        k_collision: (0.99921, 0.00140),
+        k_track: (0.99942, 0.00142),
+        k_absorption: (0.99944, 0.00109),
+        leakage: (0.00944, 0.00010),
     });
 }
 
@@ -542,11 +542,11 @@ fn pu_sol_therm_001_case_1() {
 fn pu_sol_therm_001_case_2() {
     check(&Pin {
         model: "pu-sol-therm-001/openmc/case-2",
-        k_combined: (1.00263, 0.00103),
-        k_collision: (1.00213, 0.00141),
-        k_track: (1.00163, 0.00146),
-        k_absorption: (1.00296, 0.00108),
-        leakage: (0.00965, 0.00009),
+        k_combined: (1.00318, 0.00092),
+        k_collision: (1.00310, 0.00146),
+        k_track: (1.00290, 0.00154),
+        k_absorption: (1.00313, 0.00093),
+        leakage: (0.00959, 0.00010),
     });
 }
 
@@ -555,11 +555,11 @@ fn pu_sol_therm_001_case_2() {
 fn pu_sol_therm_001_case_3() {
     check(&Pin {
         model: "pu-sol-therm-001/openmc/case-3",
-        k_combined: (1.00657, 0.00115),
-        k_collision: (1.00588, 0.00175),
-        k_track: (1.00569, 0.00177),
-        k_absorption: (1.00659, 0.00114),
-        leakage: (0.00964, 0.00010),
+        k_combined: (1.00591, 0.00105),
+        k_collision: (1.00856, 0.00151),
+        k_track: (1.00756, 0.00156),
+        k_absorption: (1.00572, 0.00102),
+        leakage: (0.00965, 0.00010),
     });
 }
 
@@ -568,11 +568,11 @@ fn pu_sol_therm_001_case_3() {
 fn pu_sol_therm_001_case_4() {
     check(&Pin {
         model: "pu-sol-therm-001/openmc/case-4",
-        k_combined: (0.99960, 0.00104),
-        k_collision: (0.99949, 0.00142),
-        k_track: (0.99956, 0.00146),
-        k_absorption: (0.99963, 0.00107),
-        leakage: (0.00975, 0.00011),
+        k_combined: (1.00203, 0.00090),
+        k_collision: (1.00302, 0.00152),
+        k_track: (1.00276, 0.00163),
+        k_absorption: (1.00206, 0.00089),
+        leakage: (0.00972, 0.00009),
     });
 }
 
@@ -581,11 +581,11 @@ fn pu_sol_therm_001_case_4() {
 fn pu_sol_therm_001_case_5() {
     check(&Pin {
         model: "pu-sol-therm-001/openmc/case-5",
-        k_combined: (1.00741, 0.00097),
-        k_collision: (1.00750, 0.00132),
-        k_track: (1.00684, 0.00145),
-        k_absorption: (1.00729, 0.00098),
-        leakage: (0.00977, 0.00009),
+        k_combined: (1.00633, 0.00103),
+        k_collision: (1.00725, 0.00158),
+        k_track: (1.00709, 0.00172),
+        k_absorption: (1.00619, 0.00103),
+        leakage: (0.00971, 0.00010),
     });
 }
 
@@ -594,11 +594,11 @@ fn pu_sol_therm_001_case_5() {
 fn pu_sol_therm_001_case_6() {
     check(&Pin {
         model: "pu-sol-therm-001/openmc/case-6",
-        k_combined: (1.00711, 0.00095),
-        k_collision: (1.00584, 0.00148),
-        k_track: (1.00571, 0.00157),
-        k_absorption: (1.00709, 0.00094),
-        leakage: (0.00972, 0.00010),
+        k_combined: (1.00782, 0.00096),
+        k_collision: (1.00959, 0.00136),
+        k_track: (1.00888, 0.00153),
+        k_absorption: (1.00744, 0.00095),
+        leakage: (0.01012, 0.00010),
     });
 }
 
@@ -607,11 +607,11 @@ fn pu_sol_therm_001_case_6() {
 fn pu_sol_therm_002_case_1() {
     check(&Pin {
         model: "pu-sol-therm-002/openmc/case-1",
-        k_combined: (0.99834, 0.00098),
-        k_collision: (0.99902, 0.00151),
-        k_track: (0.99895, 0.00150),
-        k_absorption: (0.99817, 0.00101),
-        leakage: (0.00898, 0.00011),
+        k_combined: (0.99900, 0.00104),
+        k_collision: (0.99875, 0.00152),
+        k_track: (0.99949, 0.00147),
+        k_absorption: (0.99823, 0.00109),
+        leakage: (0.00882, 0.00010),
     });
 }
 
@@ -620,11 +620,11 @@ fn pu_sol_therm_002_case_1() {
 fn pu_sol_therm_002_case_2() {
     check(&Pin {
         model: "pu-sol-therm-002/openmc/case-2",
-        k_combined: (0.99823, 0.00101),
-        k_collision: (0.99622, 0.00176),
-        k_track: (0.99625, 0.00174),
-        k_absorption: (0.99824, 0.00103),
-        leakage: (0.00879, 0.00009),
+        k_combined: (0.99797, 0.00110),
+        k_collision: (0.99693, 0.00159),
+        k_track: (0.99708, 0.00157),
+        k_absorption: (0.99810, 0.00112),
+        leakage: (0.00887, 0.00010),
     });
 }
 
@@ -633,11 +633,11 @@ fn pu_sol_therm_002_case_2() {
 fn pu_sol_therm_002_case_3() {
     check(&Pin {
         model: "pu-sol-therm-002/openmc/case-3",
-        k_combined: (0.99845, 0.00091),
-        k_collision: (0.99883, 0.00138),
-        k_track: (0.99827, 0.00142),
-        k_absorption: (0.99833, 0.00095),
-        leakage: (0.00909, 0.00009),
+        k_combined: (0.99686, 0.00114),
+        k_collision: (0.99753, 0.00155),
+        k_track: (0.99713, 0.00152),
+        k_absorption: (0.99683, 0.00115),
+        leakage: (0.00923, 0.00009),
     });
 }
 
@@ -646,11 +646,11 @@ fn pu_sol_therm_002_case_3() {
 fn pu_sol_therm_002_case_4() {
     check(&Pin {
         model: "pu-sol-therm-002/openmc/case-4",
-        k_combined: (1.00036, 0.00089),
-        k_collision: (1.00094, 0.00148),
-        k_track: (1.00048, 0.00149),
-        k_absorption: (1.00057, 0.00093),
-        leakage: (0.00920, 0.00008),
+        k_combined: (1.00247, 0.00106),
+        k_collision: (1.00178, 0.00140),
+        k_track: (1.00231, 0.00144),
+        k_absorption: (1.00259, 0.00110),
+        leakage: (0.00898, 0.00009),
     });
 }
 
@@ -659,11 +659,11 @@ fn pu_sol_therm_002_case_4() {
 fn pu_sol_therm_002_case_5() {
     check(&Pin {
         model: "pu-sol-therm-002/openmc/case-5",
-        k_combined: (1.00364, 0.00103),
-        k_collision: (1.00258, 0.00166),
-        k_track: (1.00178, 0.00170),
-        k_absorption: (1.00346, 0.00102),
-        leakage: (0.00897, 0.00010),
+        k_combined: (1.00264, 0.00099),
+        k_collision: (1.00433, 0.00134),
+        k_track: (1.00404, 0.00137),
+        k_absorption: (1.00198, 0.00103),
+        leakage: (0.00923, 0.00009),
     });
 }
 
@@ -672,11 +672,11 @@ fn pu_sol_therm_002_case_5() {
 fn pu_sol_therm_002_case_6() {
     check(&Pin {
         model: "pu-sol-therm-002/openmc/case-6",
-        k_combined: (1.00021, 0.00107),
-        k_collision: (1.00059, 0.00141),
-        k_track: (1.00085, 0.00148),
-        k_absorption: (1.00015, 0.00112),
-        leakage: (0.00934, 0.00008),
+        k_combined: (0.99939, 0.00112),
+        k_collision: (0.99940, 0.00148),
+        k_track: (0.99908, 0.00156),
+        k_absorption: (0.99935, 0.00113),
+        leakage: (0.00914, 0.00009),
     });
 }
 
@@ -685,11 +685,11 @@ fn pu_sol_therm_002_case_6() {
 fn pu_sol_therm_002_case_7() {
     check(&Pin {
         model: "pu-sol-therm-002/openmc/case-7",
-        k_combined: (1.00252, 0.00084),
-        k_collision: (1.00170, 0.00156),
-        k_track: (1.00154, 0.00162),
-        k_absorption: (1.00269, 0.00086),
-        leakage: (0.00940, 0.00012),
+        k_combined: (1.00326, 0.00097),
+        k_collision: (1.00419, 0.00161),
+        k_track: (1.00441, 0.00166),
+        k_absorption: (1.00323, 0.00098),
+        leakage: (0.00933, 0.00010),
     });
 }
 
@@ -698,11 +698,11 @@ fn pu_sol_therm_002_case_7() {
 fn pu_sol_therm_003_case_1() {
     check(&Pin {
         model: "pu-sol-therm-003/openmc/case-1",
-        k_combined: (0.99327, 0.00085),
-        k_collision: (0.99403, 0.00141),
-        k_track: (0.99404, 0.00143),
-        k_absorption: (0.99300, 0.00094),
-        leakage: (0.00808, 0.00009),
+        k_combined: (0.99724, 0.00091),
+        k_collision: (0.99924, 0.00134),
+        k_track: (0.99930, 0.00133),
+        k_absorption: (0.99657, 0.00094),
+        leakage: (0.00795, 0.00009),
     });
 }
 
@@ -711,11 +711,11 @@ fn pu_sol_therm_003_case_1() {
 fn pu_sol_therm_003_case_2() {
     check(&Pin {
         model: "pu-sol-therm-003/openmc/case-2",
-        k_combined: (0.99670, 0.00104),
-        k_collision: (0.99521, 0.00142),
-        k_track: (0.99479, 0.00144),
-        k_absorption: (0.99687, 0.00105),
-        leakage: (0.00829, 0.00009),
+        k_combined: (0.99636, 0.00100),
+        k_collision: (0.99699, 0.00139),
+        k_track: (0.99697, 0.00147),
+        k_absorption: (0.99609, 0.00106),
+        leakage: (0.00817, 0.00009),
     });
 }
 
@@ -724,11 +724,11 @@ fn pu_sol_therm_003_case_2() {
 fn pu_sol_therm_003_case_3() {
     check(&Pin {
         model: "pu-sol-therm-003/openmc/case-3",
-        k_combined: (0.99843, 0.00097),
-        k_collision: (0.99760, 0.00143),
-        k_track: (0.99781, 0.00142),
-        k_absorption: (0.99863, 0.00103),
-        leakage: (0.00811, 0.00010),
+        k_combined: (0.99752, 0.00097),
+        k_collision: (0.99888, 0.00137),
+        k_track: (0.99864, 0.00145),
+        k_absorption: (0.99695, 0.00100),
+        leakage: (0.00826, 0.00009),
     });
 }
 
@@ -737,11 +737,11 @@ fn pu_sol_therm_003_case_3() {
 fn pu_sol_therm_003_case_4() {
     check(&Pin {
         model: "pu-sol-therm-003/openmc/case-4",
-        k_combined: (0.99775, 0.00095),
-        k_collision: (0.99781, 0.00140),
-        k_track: (0.99752, 0.00146),
-        k_absorption: (0.99754, 0.00102),
-        leakage: (0.00814, 0.00010),
+        k_combined: (1.00025, 0.00105),
+        k_collision: (0.99876, 0.00150),
+        k_track: (0.99908, 0.00154),
+        k_absorption: (1.00051, 0.00104),
+        leakage: (0.00796, 0.00010),
     });
 }
 
@@ -750,11 +750,11 @@ fn pu_sol_therm_003_case_4() {
 fn pu_sol_therm_003_case_5() {
     check(&Pin {
         model: "pu-sol-therm-003/openmc/case-5",
-        k_combined: (0.99889, 0.00101),
-        k_collision: (0.99931, 0.00148),
-        k_track: (0.99921, 0.00149),
-        k_absorption: (0.99873, 0.00107),
-        leakage: (0.00816, 0.00008),
+        k_combined: (1.00044, 0.00101),
+        k_collision: (1.00268, 0.00137),
+        k_track: (1.00209, 0.00137),
+        k_absorption: (0.99979, 0.00099),
+        leakage: (0.00817, 0.00008),
     });
 }
 
@@ -763,11 +763,11 @@ fn pu_sol_therm_003_case_5() {
 fn pu_sol_therm_003_case_6() {
     check(&Pin {
         model: "pu-sol-therm-003/openmc/case-6",
-        k_combined: (0.99897, 0.00092),
-        k_collision: (0.99970, 0.00146),
-        k_track: (0.99994, 0.00149),
-        k_absorption: (0.99886, 0.00093),
-        leakage: (0.00821, 0.00010),
+        k_combined: (1.00054, 0.00105),
+        k_collision: (0.99931, 0.00152),
+        k_track: (0.99922, 0.00158),
+        k_absorption: (1.00080, 0.00107),
+        leakage: (0.00825, 0.00009),
     });
 }
 
@@ -776,11 +776,11 @@ fn pu_sol_therm_003_case_6() {
 fn pu_sol_therm_003_case_7() {
     check(&Pin {
         model: "pu-sol-therm-003/openmc/case-7",
-        k_combined: (1.00004, 0.00093),
-        k_collision: (0.99889, 0.00147),
-        k_track: (0.99885, 0.00150),
-        k_absorption: (1.00039, 0.00098),
-        leakage: (0.00837, 0.00009),
+        k_combined: (0.99992, 0.00107),
+        k_collision: (1.00006, 0.00155),
+        k_track: (1.00005, 0.00159),
+        k_absorption: (0.99990, 0.00108),
+        leakage: (0.00836, 0.00009),
     });
 }
 
@@ -789,11 +789,11 @@ fn pu_sol_therm_003_case_7() {
 fn pu_sol_therm_003_case_8() {
     check(&Pin {
         model: "pu-sol-therm-003/openmc/case-8",
-        k_combined: (1.00081, 0.00112),
-        k_collision: (0.99953, 0.00154),
-        k_track: (0.99910, 0.00158),
-        k_absorption: (1.00117, 0.00115),
-        leakage: (0.00835, 0.00010),
+        k_combined: (1.00072, 0.00098),
+        k_collision: (1.00096, 0.00142),
+        k_track: (1.00063, 0.00144),
+        k_absorption: (1.00063, 0.00102),
+        leakage: (0.00836, 0.00010),
     });
 }
 
@@ -802,11 +802,11 @@ fn pu_sol_therm_003_case_8() {
 fn pu_sol_therm_004_case_1() {
     check(&Pin {
         model: "pu-sol-therm-004/openmc/case-1",
-        k_combined: (0.99470, 0.00098),
-        k_collision: (0.99327, 0.00138),
-        k_track: (0.99303, 0.00140),
-        k_absorption: (0.99514, 0.00100),
-        leakage: (0.00732, 0.00008),
+        k_combined: (0.99880, 0.00108),
+        k_collision: (0.99896, 0.00143),
+        k_track: (0.99936, 0.00146),
+        k_absorption: (0.99867, 0.00120),
+        leakage: (0.00722, 0.00008),
     });
 }
 
@@ -815,11 +815,11 @@ fn pu_sol_therm_004_case_1() {
 fn pu_sol_therm_004_case_10() {
     check(&Pin {
         model: "pu-sol-therm-004/openmc/case-10",
-        k_combined: (0.99478, 0.00098),
-        k_collision: (0.99595, 0.00138),
-        k_track: (0.99594, 0.00143),
-        k_absorption: (0.99439, 0.00102),
-        leakage: (0.00765, 0.00008),
+        k_combined: (0.99426, 0.00110),
+        k_collision: (0.99331, 0.00154),
+        k_track: (0.99299, 0.00158),
+        k_absorption: (0.99451, 0.00115),
+        leakage: (0.00762, 0.00009),
     });
 }
 
@@ -828,11 +828,11 @@ fn pu_sol_therm_004_case_10() {
 fn pu_sol_therm_004_case_11() {
     check(&Pin {
         model: "pu-sol-therm-004/openmc/case-11",
-        k_combined: (0.99623, 0.00098),
-        k_collision: (0.99608, 0.00144),
-        k_track: (0.99612, 0.00148),
-        k_absorption: (0.99632, 0.00110),
-        leakage: (0.00774, 0.00008),
+        k_combined: (0.99435, 0.00102),
+        k_collision: (0.99390, 0.00141),
+        k_track: (0.99395, 0.00147),
+        k_absorption: (0.99458, 0.00110),
+        leakage: (0.00772, 0.00008),
     });
 }
 
@@ -841,11 +841,11 @@ fn pu_sol_therm_004_case_11() {
 fn pu_sol_therm_004_case_12() {
     check(&Pin {
         model: "pu-sol-therm-004/openmc/case-12",
-        k_combined: (0.99586, 0.00089),
-        k_collision: (0.99557, 0.00131),
-        k_track: (0.99581, 0.00135),
-        k_absorption: (0.99594, 0.00093),
-        leakage: (0.00726, 0.00008),
+        k_combined: (0.99573, 0.00085),
+        k_collision: (0.99563, 0.00135),
+        k_track: (0.99546, 0.00136),
+        k_absorption: (0.99586, 0.00095),
+        leakage: (0.00733, 0.00008),
     });
 }
 
@@ -854,11 +854,11 @@ fn pu_sol_therm_004_case_12() {
 fn pu_sol_therm_004_case_13() {
     check(&Pin {
         model: "pu-sol-therm-004/openmc/case-13",
-        k_combined: (0.99359, 0.00109),
-        k_collision: (0.99366, 0.00138),
-        k_track: (0.99373, 0.00136),
-        k_absorption: (0.99349, 0.00117),
-        leakage: (0.00743, 0.00008),
+        k_combined: (0.99325, 0.00082),
+        k_collision: (0.99405, 0.00108),
+        k_track: (0.99415, 0.00109),
+        k_absorption: (0.99268, 0.00095),
+        leakage: (0.00744, 0.00009),
     });
 }
 
@@ -867,11 +867,11 @@ fn pu_sol_therm_004_case_13() {
 fn pu_sol_therm_004_case_2() {
     check(&Pin {
         model: "pu-sol-therm-004/openmc/case-2",
-        k_combined: (0.99223, 0.00105),
-        k_collision: (0.99233, 0.00155),
-        k_track: (0.99207, 0.00154),
-        k_absorption: (0.99213, 0.00112),
-        leakage: (0.00723, 0.00008),
+        k_combined: (0.99257, 0.00092),
+        k_collision: (0.99305, 0.00144),
+        k_track: (0.99319, 0.00150),
+        k_absorption: (0.99247, 0.00098),
+        leakage: (0.00724, 0.00009),
     });
 }
 
@@ -880,11 +880,11 @@ fn pu_sol_therm_004_case_2() {
 fn pu_sol_therm_004_case_3() {
     check(&Pin {
         model: "pu-sol-therm-004/openmc/case-3",
-        k_combined: (0.99387, 0.00095),
-        k_collision: (0.99406, 0.00145),
-        k_track: (0.99405, 0.00145),
-        k_absorption: (0.99382, 0.00101),
-        leakage: (0.00753, 0.00009),
+        k_combined: (0.99480, 0.00093),
+        k_collision: (0.99591, 0.00137),
+        k_track: (0.99587, 0.00138),
+        k_absorption: (0.99439, 0.00102),
+        leakage: (0.00735, 0.00009),
     });
 }
 
@@ -893,11 +893,11 @@ fn pu_sol_therm_004_case_3() {
 fn pu_sol_therm_004_case_4() {
     check(&Pin {
         model: "pu-sol-therm-004/openmc/case-4",
-        k_combined: (0.99168, 0.00096),
-        k_collision: (0.99114, 0.00141),
-        k_track: (0.99155, 0.00141),
-        k_absorption: (0.99174, 0.00106),
-        leakage: (0.00741, 0.00008),
+        k_combined: (0.99306, 0.00095),
+        k_collision: (0.99277, 0.00137),
+        k_track: (0.99267, 0.00137),
+        k_absorption: (0.99323, 0.00101),
+        leakage: (0.00730, 0.00009),
     });
 }
 
@@ -906,11 +906,11 @@ fn pu_sol_therm_004_case_4() {
 fn pu_sol_therm_004_case_5() {
     check(&Pin {
         model: "pu-sol-therm-004/openmc/case-5",
-        k_combined: (0.99249, 0.00088),
-        k_collision: (0.99141, 0.00132),
-        k_track: (0.99108, 0.00135),
-        k_absorption: (0.99291, 0.00092),
-        leakage: (0.00731, 0.00008),
+        k_combined: (0.99358, 0.00106),
+        k_collision: (0.99387, 0.00149),
+        k_track: (0.99411, 0.00148),
+        k_absorption: (0.99328, 0.00115),
+        leakage: (0.00733, 0.00008),
     });
 }
 
@@ -919,11 +919,11 @@ fn pu_sol_therm_004_case_5() {
 fn pu_sol_therm_004_case_6() {
     check(&Pin {
         model: "pu-sol-therm-004/openmc/case-6",
-        k_combined: (0.99382, 0.00090),
-        k_collision: (0.99333, 0.00129),
-        k_track: (0.99348, 0.00130),
-        k_absorption: (0.99410, 0.00099),
-        leakage: (0.00726, 0.00008),
+        k_combined: (0.99630, 0.00098),
+        k_collision: (0.99997, 0.00154),
+        k_track: (1.00009, 0.00157),
+        k_absorption: (0.99544, 0.00099),
+        leakage: (0.00742, 0.00008),
     });
 }
 
@@ -932,11 +932,11 @@ fn pu_sol_therm_004_case_6() {
 fn pu_sol_therm_004_case_7() {
     check(&Pin {
         model: "pu-sol-therm-004/openmc/case-7",
-        k_combined: (0.99825, 0.00098),
-        k_collision: (0.99760, 0.00121),
-        k_track: (0.99781, 0.00121),
-        k_absorption: (0.99857, 0.00111),
-        leakage: (0.00748, 0.00010),
+        k_combined: (0.99872, 0.00096),
+        k_collision: (0.99944, 0.00127),
+        k_track: (0.99965, 0.00128),
+        k_absorption: (0.99829, 0.00104),
+        leakage: (0.00730, 0.00008),
     });
 }
 
@@ -945,11 +945,11 @@ fn pu_sol_therm_004_case_7() {
 fn pu_sol_therm_004_case_8() {
     check(&Pin {
         model: "pu-sol-therm-004/openmc/case-8",
-        k_combined: (0.99492, 0.00104),
-        k_collision: (0.99603, 0.00161),
-        k_track: (0.99606, 0.00155),
-        k_absorption: (0.99466, 0.00106),
-        leakage: (0.00732, 0.00008),
+        k_combined: (0.99588, 0.00095),
+        k_collision: (0.99676, 0.00131),
+        k_track: (0.99680, 0.00134),
+        k_absorption: (0.99555, 0.00100),
+        leakage: (0.00742, 0.00009),
     });
 }
 
@@ -958,11 +958,11 @@ fn pu_sol_therm_004_case_8() {
 fn pu_sol_therm_004_case_9() {
     check(&Pin {
         model: "pu-sol-therm-004/openmc/case-9",
-        k_combined: (0.99415, 0.00101),
-        k_collision: (0.99392, 0.00134),
-        k_track: (0.99405, 0.00135),
-        k_absorption: (0.99425, 0.00113),
-        leakage: (0.00746, 0.00008),
+        k_combined: (0.99364, 0.00089),
+        k_collision: (0.99379, 0.00150),
+        k_track: (0.99322, 0.00150),
+        k_absorption: (0.99379, 0.00096),
+        leakage: (0.00738, 0.00008),
     });
 }
 
@@ -971,11 +971,11 @@ fn pu_sol_therm_004_case_9() {
 fn pu_sol_therm_005_case_1() {
     check(&Pin {
         model: "pu-sol-therm-005/openmc/case-1",
-        k_combined: (0.99589, 0.00095),
-        k_collision: (0.99516, 0.00131),
-        k_track: (0.99484, 0.00133),
-        k_absorption: (0.99614, 0.00101),
-        leakage: (0.00728, 0.00008),
+        k_combined: (0.99500, 0.00100),
+        k_collision: (0.99541, 0.00145),
+        k_track: (0.99536, 0.00149),
+        k_absorption: (0.99490, 0.00102),
+        leakage: (0.00743, 0.00009),
     });
 }
 
@@ -984,11 +984,11 @@ fn pu_sol_therm_005_case_1() {
 fn pu_sol_therm_005_case_2() {
     check(&Pin {
         model: "pu-sol-therm-005/openmc/case-2",
-        k_combined: (0.99612, 0.00096),
-        k_collision: (0.99602, 0.00132),
-        k_track: (0.99589, 0.00133),
-        k_absorption: (0.99620, 0.00102),
-        leakage: (0.00730, 0.00008),
+        k_combined: (0.99669, 0.00085),
+        k_collision: (0.99865, 0.00131),
+        k_track: (0.99890, 0.00133),
+        k_absorption: (0.99600, 0.00092),
+        leakage: (0.00729, 0.00008),
     });
 }
 
@@ -997,11 +997,11 @@ fn pu_sol_therm_005_case_2() {
 fn pu_sol_therm_005_case_3() {
     check(&Pin {
         model: "pu-sol-therm-005/openmc/case-3",
-        k_combined: (0.99635, 0.00091),
-        k_collision: (0.99543, 0.00149),
-        k_track: (0.99556, 0.00153),
-        k_absorption: (0.99657, 0.00093),
-        leakage: (0.00738, 0.00008),
+        k_combined: (0.99849, 0.00094),
+        k_collision: (0.99912, 0.00156),
+        k_track: (0.99941, 0.00160),
+        k_absorption: (0.99834, 0.00097),
+        leakage: (0.00741, 0.00008),
     });
 }
 
@@ -1010,11 +1010,11 @@ fn pu_sol_therm_005_case_3() {
 fn pu_sol_therm_005_case_4() {
     check(&Pin {
         model: "pu-sol-therm-005/openmc/case-4",
-        k_combined: (0.99902, 0.00086),
-        k_collision: (0.99851, 0.00127),
-        k_track: (0.99869, 0.00136),
-        k_absorption: (0.99946, 0.00099),
-        leakage: (0.00745, 0.00009),
+        k_combined: (0.99900, 0.00095),
+        k_collision: (0.99926, 0.00144),
+        k_track: (0.99941, 0.00139),
+        k_absorption: (0.99878, 0.00099),
+        leakage: (0.00746, 0.00009),
     });
 }
 
@@ -1023,11 +1023,11 @@ fn pu_sol_therm_005_case_4() {
 fn pu_sol_therm_005_case_5() {
     check(&Pin {
         model: "pu-sol-therm-005/openmc/case-5",
-        k_combined: (0.99978, 0.00082),
-        k_collision: (0.99848, 0.00132),
-        k_track: (0.99831, 0.00136),
-        k_absorption: (1.00030, 0.00091),
-        leakage: (0.00768, 0.00009),
+        k_combined: (0.99923, 0.00090),
+        k_collision: (0.99889, 0.00144),
+        k_track: (0.99868, 0.00145),
+        k_absorption: (0.99944, 0.00094),
+        leakage: (0.00762, 0.00009),
     });
 }
 
@@ -1036,11 +1036,11 @@ fn pu_sol_therm_005_case_5() {
 fn pu_sol_therm_005_case_6() {
     check(&Pin {
         model: "pu-sol-therm-005/openmc/case-6",
-        k_combined: (0.99991, 0.00101),
-        k_collision: (0.99982, 0.00147),
-        k_track: (0.99984, 0.00149),
-        k_absorption: (0.99993, 0.00105),
-        leakage: (0.00769, 0.00008),
+        k_combined: (0.99966, 0.00096),
+        k_collision: (0.99933, 0.00139),
+        k_track: (0.99895, 0.00150),
+        k_absorption: (0.99952, 0.00105),
+        leakage: (0.00763, 0.00009),
     });
 }
 
@@ -1049,11 +1049,11 @@ fn pu_sol_therm_005_case_6() {
 fn pu_sol_therm_005_case_7() {
     check(&Pin {
         model: "pu-sol-therm-005/openmc/case-7",
-        k_combined: (0.99835, 0.00108),
-        k_collision: (0.99836, 0.00156),
-        k_track: (0.99821, 0.00157),
-        k_absorption: (0.99845, 0.00118),
-        leakage: (0.00780, 0.00007),
+        k_combined: (0.99619, 0.00095),
+        k_collision: (0.99802, 0.00136),
+        k_track: (0.99762, 0.00139),
+        k_absorption: (0.99553, 0.00100),
+        leakage: (0.00785, 0.00009),
     });
 }
 
@@ -1062,11 +1062,11 @@ fn pu_sol_therm_005_case_7() {
 fn pu_sol_therm_005_case_8() {
     check(&Pin {
         model: "pu-sol-therm-005/openmc/case-8",
-        k_combined: (0.99340, 0.00096),
-        k_collision: (0.99243, 0.00134),
-        k_track: (0.99244, 0.00138),
-        k_absorption: (0.99393, 0.00107),
-        leakage: (0.00729, 0.00008),
+        k_combined: (0.99208, 0.00089),
+        k_collision: (0.99147, 0.00136),
+        k_track: (0.99164, 0.00138),
+        k_absorption: (0.99221, 0.00099),
+        leakage: (0.00717, 0.00009),
     });
 }
 
@@ -1075,11 +1075,11 @@ fn pu_sol_therm_005_case_8() {
 fn pu_sol_therm_005_case_9() {
     check(&Pin {
         model: "pu-sol-therm-005/openmc/case-9",
-        k_combined: (0.99527, 0.00086),
-        k_collision: (0.99545, 0.00129),
-        k_track: (0.99543, 0.00131),
-        k_absorption: (0.99521, 0.00093),
-        leakage: (0.00734, 0.00009),
+        k_combined: (0.99599, 0.00092),
+        k_collision: (0.99678, 0.00145),
+        k_track: (0.99702, 0.00147),
+        k_absorption: (0.99586, 0.00096),
+        leakage: (0.00736, 0.00010),
     });
 }
 
@@ -1088,11 +1088,11 @@ fn pu_sol_therm_005_case_9() {
 fn pu_sol_therm_006_case_1() {
     check(&Pin {
         model: "pu-sol-therm-006/openmc/case-1",
-        k_combined: (0.99346, 0.00091),
-        k_collision: (0.99245, 0.00114),
-        k_track: (0.99229, 0.00118),
-        k_absorption: (0.99408, 0.00105),
-        leakage: (0.00683, 0.00007),
+        k_combined: (0.99387, 0.00088),
+        k_collision: (0.99568, 0.00115),
+        k_track: (0.99586, 0.00121),
+        k_absorption: (0.99269, 0.00101),
+        leakage: (0.00668, 0.00008),
     });
 }
 
@@ -1101,11 +1101,11 @@ fn pu_sol_therm_006_case_1() {
 fn pu_sol_therm_006_case_2() {
     check(&Pin {
         model: "pu-sol-therm-006/openmc/case-2",
-        k_combined: (0.99624, 0.00106),
-        k_collision: (0.99680, 0.00140),
-        k_track: (0.99700, 0.00141),
-        k_absorption: (0.99607, 0.00110),
-        leakage: (0.00655, 0.00007),
+        k_combined: (0.99463, 0.00091),
+        k_collision: (0.99625, 0.00145),
+        k_track: (0.99628, 0.00145),
+        k_absorption: (0.99434, 0.00091),
+        leakage: (0.00688, 0.00008),
     });
 }
 
@@ -1114,11 +1114,11 @@ fn pu_sol_therm_006_case_2() {
 fn pu_sol_therm_006_case_3() {
     check(&Pin {
         model: "pu-sol-therm-006/openmc/case-3",
-        k_combined: (0.99404, 0.00098),
-        k_collision: (0.99330, 0.00135),
-        k_track: (0.99311, 0.00139),
-        k_absorption: (0.99442, 0.00107),
-        leakage: (0.00697, 0.00008),
+        k_combined: (0.99599, 0.00088),
+        k_collision: (0.99655, 0.00115),
+        k_track: (0.99699, 0.00121),
+        k_absorption: (0.99580, 0.00095),
+        leakage: (0.00680, 0.00008),
     });
 }
 
@@ -1127,11 +1127,11 @@ fn pu_sol_therm_006_case_3() {
 fn pu_sol_therm_007_case_10() {
     check(&Pin {
         model: "pu-sol-therm-007/openmc/case-10",
-        k_combined: (0.99732, 0.00097),
-        k_collision: (0.99776, 0.00140),
-        k_track: (0.99724, 0.00141),
-        k_absorption: (0.99733, 0.00096),
-        leakage: (0.00969, 0.00010),
+        k_combined: (0.99614, 0.00104),
+        k_collision: (0.99721, 0.00146),
+        k_track: (0.99630, 0.00151),
+        k_absorption: (0.99583, 0.00103),
+        leakage: (0.00979, 0.00010),
     });
 }
 
@@ -1140,11 +1140,11 @@ fn pu_sol_therm_007_case_10() {
 fn pu_sol_therm_007_case_2() {
     check(&Pin {
         model: "pu-sol-therm-007/openmc/case-2",
-        k_combined: (1.00695, 0.00105),
-        k_collision: (1.00720, 0.00152),
-        k_track: (1.00734, 0.00176),
-        k_absorption: (1.00691, 0.00106),
-        leakage: (0.00990, 0.00009),
+        k_combined: (1.00753, 0.00082),
+        k_collision: (1.00722, 0.00126),
+        k_track: (1.00793, 0.00139),
+        k_absorption: (1.00759, 0.00084),
+        leakage: (0.00996, 0.00010),
     });
 }
 
@@ -1153,11 +1153,11 @@ fn pu_sol_therm_007_case_2() {
 fn pu_sol_therm_007_case_3() {
     check(&Pin {
         model: "pu-sol-therm-007/openmc/case-3",
-        k_combined: (1.00093, 0.00091),
-        k_collision: (1.00195, 0.00133),
-        k_track: (1.00077, 0.00146),
-        k_absorption: (1.00065, 0.00091),
-        leakage: (0.00992, 0.00010),
+        k_combined: (1.00090, 0.00102),
+        k_collision: (0.99971, 0.00154),
+        k_track: (1.00001, 0.00171),
+        k_absorption: (1.00110, 0.00102),
+        leakage: (0.00999, 0.00009),
     });
 }
 
@@ -1166,11 +1166,11 @@ fn pu_sol_therm_007_case_3() {
 fn pu_sol_therm_007_case_5() {
     check(&Pin {
         model: "pu-sol-therm-007/openmc/case-5",
-        k_combined: (1.00602, 0.00089),
-        k_collision: (1.00621, 0.00139),
-        k_track: (1.00624, 0.00139),
-        k_absorption: (1.00598, 0.00091),
-        leakage: (0.00955, 0.00010),
+        k_combined: (1.00564, 0.00106),
+        k_collision: (1.00721, 0.00151),
+        k_track: (1.00681, 0.00162),
+        k_absorption: (1.00536, 0.00104),
+        leakage: (0.00956, 0.00009),
     });
 }
 
@@ -1179,11 +1179,11 @@ fn pu_sol_therm_007_case_5() {
 fn pu_sol_therm_007_case_6() {
     check(&Pin {
         model: "pu-sol-therm-007/openmc/case-6",
-        k_combined: (0.99790, 0.00091),
-        k_collision: (0.99786, 0.00151),
-        k_track: (0.99830, 0.00155),
-        k_absorption: (0.99786, 0.00093),
-        leakage: (0.00957, 0.00009),
+        k_combined: (0.99986, 0.00106),
+        k_collision: (0.99823, 0.00162),
+        k_track: (0.99863, 0.00173),
+        k_absorption: (0.99992, 0.00104),
+        leakage: (0.00964, 0.00009),
     });
 }
 
@@ -1192,11 +1192,11 @@ fn pu_sol_therm_007_case_6() {
 fn pu_sol_therm_007_case_7() {
     check(&Pin {
         model: "pu-sol-therm-007/openmc/case-7",
-        k_combined: (1.00147, 0.00089),
-        k_collision: (1.00243, 0.00152),
-        k_track: (1.00178, 0.00161),
-        k_absorption: (1.00128, 0.00090),
-        leakage: (0.00968, 0.00009),
+        k_combined: (1.00143, 0.00087),
+        k_collision: (1.00122, 0.00145),
+        k_track: (1.00179, 0.00145),
+        k_absorption: (1.00143, 0.00086),
+        leakage: (0.00967, 0.00010),
     });
 }
 
@@ -1205,11 +1205,11 @@ fn pu_sol_therm_007_case_7() {
 fn pu_sol_therm_007_case_8() {
     check(&Pin {
         model: "pu-sol-therm-007/openmc/case-8",
-        k_combined: (0.99425, 0.00097),
-        k_collision: (0.99456, 0.00151),
-        k_track: (0.99399, 0.00162),
-        k_absorption: (0.99427, 0.00097),
-        leakage: (0.00991, 0.00010),
+        k_combined: (0.99562, 0.00108),
+        k_collision: (0.99617, 0.00143),
+        k_track: (0.99623, 0.00147),
+        k_absorption: (0.99544, 0.00111),
+        leakage: (0.00975, 0.00009),
     });
 }
 
@@ -1218,11 +1218,11 @@ fn pu_sol_therm_007_case_8() {
 fn pu_sol_therm_007_case_9() {
     check(&Pin {
         model: "pu-sol-therm-007/openmc/case-9",
-        k_combined: (0.99158, 0.00106),
-        k_collision: (0.99199, 0.00183),
-        k_track: (0.99252, 0.00182),
-        k_absorption: (0.99145, 0.00105),
-        leakage: (0.00996, 0.00011),
+        k_combined: (0.99243, 0.00091),
+        k_collision: (0.99222, 0.00139),
+        k_track: (0.99212, 0.00152),
+        k_absorption: (0.99247, 0.00093),
+        leakage: (0.00984, 0.00010),
     });
 }
 
@@ -1231,11 +1231,11 @@ fn pu_sol_therm_007_case_9() {
 fn pu_sol_therm_009_case_1() {
     check(&Pin {
         model: "pu-sol-therm-009/openmc/case-1",
-        k_combined: (1.00944, 0.00077),
-        k_collision: (1.00817, 0.00110),
-        k_track: (1.00828, 0.00109),
-        k_absorption: (1.01025, 0.00092),
-        leakage: (0.09776, 0.00035),
+        k_combined: (1.00887, 0.00092),
+        k_collision: (1.01007, 0.00102),
+        k_track: (1.01029, 0.00103),
+        k_absorption: (1.00762, 0.00107),
+        leakage: (0.09817, 0.00035),
     });
 }
 
@@ -1244,11 +1244,11 @@ fn pu_sol_therm_009_case_1() {
 fn pu_sol_therm_009_case_1a() {
     check(&Pin {
         model: "pu-sol-therm-009/openmc/case-1a",
-        k_combined: (1.00793, 0.00079),
-        k_collision: (1.00771, 0.00097),
-        k_track: (1.00760, 0.00098),
-        k_absorption: (1.00812, 0.00110),
-        leakage: (0.09818, 0.00034),
+        k_combined: (1.00979, 0.00074),
+        k_collision: (1.01096, 0.00102),
+        k_track: (1.01094, 0.00103),
+        k_absorption: (1.00881, 0.00094),
+        leakage: (0.09704, 0.00036),
     });
 }
 
@@ -1257,11 +1257,11 @@ fn pu_sol_therm_009_case_1a() {
 fn pu_sol_therm_009_case_2() {
     check(&Pin {
         model: "pu-sol-therm-009/openmc/case-2",
-        k_combined: (1.01357, 0.00078),
-        k_collision: (1.01307, 0.00111),
-        k_track: (1.01302, 0.00111),
-        k_absorption: (1.01396, 0.00097),
-        leakage: (0.07397, 0.00026),
+        k_combined: (1.01334, 0.00084),
+        k_collision: (1.01377, 0.00104),
+        k_track: (1.01379, 0.00106),
+        k_absorption: (1.01285, 0.00110),
+        leakage: (0.07374, 0.00036),
     });
 }
 
@@ -1270,11 +1270,11 @@ fn pu_sol_therm_009_case_2() {
 fn pu_sol_therm_009_case_2a() {
     check(&Pin {
         model: "pu-sol-therm-009/openmc/case-2a",
-        k_combined: (1.01447, 0.00081),
-        k_collision: (1.01315, 0.00110),
-        k_track: (1.01301, 0.00110),
-        k_absorption: (1.01555, 0.00108),
-        leakage: (0.07259, 0.00032),
+        k_combined: (1.01561, 0.00074),
+        k_collision: (1.01615, 0.00097),
+        k_track: (1.01622, 0.00098),
+        k_absorption: (1.01496, 0.00111),
+        leakage: (0.07216, 0.00033),
     });
 }
 
@@ -1283,11 +1283,11 @@ fn pu_sol_therm_009_case_2a() {
 fn pu_sol_therm_009_case_3() {
     check(&Pin {
         model: "pu-sol-therm-009/openmc/case-3",
-        k_combined: (1.01258, 0.00084),
-        k_collision: (1.01228, 0.00113),
-        k_track: (1.01223, 0.00112),
-        k_absorption: (1.01286, 0.00109),
-        leakage: (0.07051, 0.00035),
+        k_combined: (1.01193, 0.00087),
+        k_collision: (1.01402, 0.00109),
+        k_track: (1.01406, 0.00112),
+        k_absorption: (1.00987, 0.00109),
+        leakage: (0.07124, 0.00031),
     });
 }
 
@@ -1296,11 +1296,11 @@ fn pu_sol_therm_009_case_3() {
 fn pu_sol_therm_009_case_3a() {
     check(&Pin {
         model: "pu-sol-therm-009/openmc/case-3a",
-        k_combined: (1.01265, 0.00086),
-        k_collision: (1.01271, 0.00117),
-        k_track: (1.01255, 0.00117),
-        k_absorption: (1.01240, 0.00107),
-        leakage: (0.07083, 0.00036),
+        k_combined: (1.01278, 0.00077),
+        k_collision: (1.01476, 0.00104),
+        k_track: (1.01495, 0.00105),
+        k_absorption: (1.01098, 0.00099),
+        leakage: (0.07138, 0.00027),
     });
 }
 
@@ -1309,11 +1309,11 @@ fn pu_sol_therm_009_case_3a() {
 fn pu_sol_therm_011_case_16_1() {
     check(&Pin {
         model: "pu-sol-therm-011/openmc/case-16-1",
-        k_combined: (1.00315, 0.00090),
-        k_collision: (1.00198, 0.00156),
-        k_track: (1.00208, 0.00158),
-        k_absorption: (1.00343, 0.00095),
-        leakage: (0.36178, 0.00044),
+        k_combined: (1.00466, 0.00105),
+        k_collision: (1.00463, 0.00135),
+        k_track: (1.00417, 0.00134),
+        k_absorption: (1.00495, 0.00112),
+        leakage: (0.36065, 0.00054),
     });
 }
 
@@ -1322,11 +1322,11 @@ fn pu_sol_therm_011_case_16_1() {
 fn pu_sol_therm_011_case_16_2() {
     check(&Pin {
         model: "pu-sol-therm-011/openmc/case-16-2",
-        k_combined: (1.00738, 0.00105),
-        k_collision: (1.00594, 0.00155),
-        k_track: (1.00614, 0.00157),
-        k_absorption: (1.00757, 0.00110),
-        leakage: (0.36207, 0.00054),
+        k_combined: (1.00888, 0.00097),
+        k_collision: (1.00925, 0.00148),
+        k_track: (1.00885, 0.00153),
+        k_absorption: (1.00867, 0.00106),
+        leakage: (0.36137, 0.00052),
     });
 }
 
@@ -1335,11 +1335,11 @@ fn pu_sol_therm_011_case_16_2() {
 fn pu_sol_therm_011_case_16_3() {
     check(&Pin {
         model: "pu-sol-therm-011/openmc/case-16-3",
-        k_combined: (1.00827, 0.00095),
-        k_collision: (1.00759, 0.00154),
-        k_track: (1.00756, 0.00159),
-        k_absorption: (1.00839, 0.00096),
-        leakage: (0.36214, 0.00052),
+        k_combined: (1.00963, 0.00102),
+        k_collision: (1.00995, 0.00142),
+        k_track: (1.00976, 0.00143),
+        k_absorption: (1.00965, 0.00102),
+        leakage: (0.36131, 0.00056),
     });
 }
 
@@ -1348,11 +1348,11 @@ fn pu_sol_therm_011_case_16_3() {
 fn pu_sol_therm_011_case_16_4() {
     check(&Pin {
         model: "pu-sol-therm-011/openmc/case-16-4",
-        k_combined: (1.00160, 0.00093),
-        k_collision: (1.00123, 0.00155),
-        k_track: (1.00076, 0.00155),
-        k_absorption: (1.00197, 0.00096),
-        leakage: (0.36579, 0.00045),
+        k_combined: (1.00149, 0.00093),
+        k_collision: (1.00201, 0.00132),
+        k_track: (1.00215, 0.00139),
+        k_absorption: (1.00131, 0.00101),
+        leakage: (0.36545, 0.00054),
     });
 }
 
@@ -1361,11 +1361,11 @@ fn pu_sol_therm_011_case_16_4() {
 fn pu_sol_therm_011_case_16_5() {
     check(&Pin {
         model: "pu-sol-therm-011/openmc/case-16-5",
-        k_combined: (0.99817, 0.00099),
-        k_collision: (0.99726, 0.00175),
-        k_track: (0.99710, 0.00175),
-        k_absorption: (0.99835, 0.00100),
-        leakage: (0.37218, 0.00053),
+        k_combined: (0.99904, 0.00104),
+        k_collision: (1.00071, 0.00159),
+        k_track: (1.00086, 0.00160),
+        k_absorption: (0.99883, 0.00103),
+        leakage: (0.37256, 0.00056),
     });
 }
 
@@ -1374,11 +1374,11 @@ fn pu_sol_therm_011_case_16_5() {
 fn pu_sol_therm_011_case_18_1() {
     check(&Pin {
         model: "pu-sol-therm-011/openmc/case-18-1",
-        k_combined: (0.98546, 0.00084),
-        k_collision: (0.98519, 0.00121),
-        k_track: (0.98517, 0.00123),
-        k_absorption: (0.98562, 0.00097),
-        leakage: (0.27891, 0.00050),
+        k_combined: (0.98866, 0.00096),
+        k_collision: (0.99049, 0.00126),
+        k_track: (0.99064, 0.00128),
+        k_absorption: (0.98768, 0.00103),
+        leakage: (0.27821, 0.00044),
     });
 }
 
@@ -1387,11 +1387,11 @@ fn pu_sol_therm_011_case_18_1() {
 fn pu_sol_therm_011_case_18_2() {
     check(&Pin {
         model: "pu-sol-therm-011/openmc/case-18-2",
-        k_combined: (0.99335, 0.00095),
-        k_collision: (0.99276, 0.00127),
-        k_track: (0.99271, 0.00125),
-        k_absorption: (0.99367, 0.00106),
-        leakage: (0.27974, 0.00051),
+        k_combined: (0.99437, 0.00090),
+        k_collision: (0.99433, 0.00125),
+        k_track: (0.99450, 0.00127),
+        k_absorption: (0.99431, 0.00097),
+        leakage: (0.27980, 0.00047),
     });
 }
 
@@ -1400,11 +1400,11 @@ fn pu_sol_therm_011_case_18_2() {
 fn pu_sol_therm_011_case_18_3() {
     check(&Pin {
         model: "pu-sol-therm-011/openmc/case-18-3",
-        k_combined: (0.99004, 0.00094),
-        k_collision: (0.99050, 0.00132),
-        k_track: (0.99051, 0.00133),
-        k_absorption: (0.98989, 0.00098),
-        leakage: (0.27990, 0.00052),
+        k_combined: (0.99044, 0.00089),
+        k_collision: (0.99047, 0.00136),
+        k_track: (0.99013, 0.00134),
+        k_absorption: (0.99055, 0.00091),
+        leakage: (0.27926, 0.00048),
     });
 }
 
@@ -1413,11 +1413,11 @@ fn pu_sol_therm_011_case_18_3() {
 fn pu_sol_therm_011_case_18_4() {
     check(&Pin {
         model: "pu-sol-therm-011/openmc/case-18-4",
-        k_combined: (0.98688, 0.00093),
-        k_collision: (0.98527, 0.00139),
-        k_track: (0.98516, 0.00142),
-        k_absorption: (0.98712, 0.00092),
-        leakage: (0.28492, 0.00048),
+        k_combined: (0.98608, 0.00088),
+        k_collision: (0.98586, 0.00144),
+        k_track: (0.98610, 0.00150),
+        k_absorption: (0.98635, 0.00093),
+        leakage: (0.28495, 0.00043),
     });
 }
 
@@ -1426,11 +1426,11 @@ fn pu_sol_therm_011_case_18_4() {
 fn pu_sol_therm_011_case_18_5() {
     check(&Pin {
         model: "pu-sol-therm-011/openmc/case-18-5",
-        k_combined: (0.99628, 0.00106),
-        k_collision: (0.99501, 0.00149),
-        k_track: (0.99498, 0.00153),
-        k_absorption: (0.99680, 0.00113),
-        leakage: (0.28215, 0.00057),
+        k_combined: (0.99556, 0.00097),
+        k_collision: (0.99693, 0.00130),
+        k_track: (0.99731, 0.00132),
+        k_absorption: (0.99464, 0.00106),
+        leakage: (0.28215, 0.00048),
     });
 }
 
@@ -1439,11 +1439,11 @@ fn pu_sol_therm_011_case_18_5() {
 fn pu_sol_therm_011_case_18_6() {
     check(&Pin {
         model: "pu-sol-therm-011/openmc/case-18-6",
-        k_combined: (0.99226, 0.00098),
-        k_collision: (0.99072, 0.00140),
-        k_track: (0.99060, 0.00142),
-        k_absorption: (0.99275, 0.00101),
-        leakage: (0.29451, 0.00047),
+        k_combined: (0.99304, 0.00102),
+        k_collision: (0.99316, 0.00138),
+        k_track: (0.99341, 0.00140),
+        k_absorption: (0.99299, 0.00109),
+        leakage: (0.29312, 0.00053),
     });
 }
 
@@ -1452,11 +1452,11 @@ fn pu_sol_therm_011_case_18_6() {
 fn pu_sol_therm_011_case_18_7() {
     check(&Pin {
         model: "pu-sol-therm-011/openmc/case-18-7",
-        k_combined: (0.99291, 0.00091),
-        k_collision: (0.99279, 0.00128),
-        k_track: (0.99294, 0.00127),
-        k_absorption: (0.99294, 0.00098),
-        leakage: (0.28322, 0.00043),
+        k_combined: (0.99375, 0.00103),
+        k_collision: (0.99461, 0.00149),
+        k_track: (0.99517, 0.00150),
+        k_absorption: (0.99326, 0.00108),
+        leakage: (0.28317, 0.00048),
     });
 }
 
@@ -1465,11 +1465,11 @@ fn pu_sol_therm_011_case_18_7() {
 fn pu_sol_therm_012_case_1() {
     check(&Pin {
         model: "pu-sol-therm-012/openmc/case-1",
-        k_combined: (0.99958, 0.00081),
-        k_collision: (0.99842, 0.00120),
-        k_track: (0.99848, 0.00122),
-        k_absorption: (1.00036, 0.00099),
-        leakage: (0.00558, 0.00007),
+        k_combined: (1.00010, 0.00086),
+        k_collision: (0.99950, 0.00121),
+        k_track: (0.99933, 0.00123),
+        k_absorption: (1.00038, 0.00098),
+        leakage: (0.00551, 0.00007),
     });
 }
 
@@ -1478,11 +1478,11 @@ fn pu_sol_therm_012_case_1() {
 fn pu_sol_therm_012_case_10() {
     check(&Pin {
         model: "pu-sol-therm-012/openmc/case-10",
-        k_combined: (0.99724, 0.00097),
-        k_collision: (0.99817, 0.00129),
-        k_track: (0.99836, 0.00130),
-        k_absorption: (0.99692, 0.00105),
-        leakage: (0.11076, 0.00035),
+        k_combined: (0.99989, 0.00089),
+        k_collision: (0.99940, 0.00134),
+        k_track: (0.99931, 0.00139),
+        k_absorption: (1.00003, 0.00093),
+        leakage: (0.11005, 0.00036),
     });
 }
 
@@ -1491,11 +1491,11 @@ fn pu_sol_therm_012_case_10() {
 fn pu_sol_therm_012_case_11() {
     check(&Pin {
         model: "pu-sol-therm-012/openmc/case-11",
-        k_combined: (1.00180, 0.00086),
-        k_collision: (1.00139, 0.00121),
-        k_track: (1.00116, 0.00124),
-        k_absorption: (1.00192, 0.00106),
-        leakage: (0.08952, 0.00035),
+        k_combined: (1.00063, 0.00087),
+        k_collision: (0.99959, 0.00118),
+        k_track: (0.99941, 0.00116),
+        k_absorption: (1.00148, 0.00097),
+        leakage: (0.08961, 0.00033),
     });
 }
 
@@ -1504,11 +1504,11 @@ fn pu_sol_therm_012_case_11() {
 fn pu_sol_therm_012_case_12() {
     check(&Pin {
         model: "pu-sol-therm-012/openmc/case-12",
-        k_combined: (1.00200, 0.00084),
-        k_collision: (1.00131, 0.00117),
-        k_track: (1.00127, 0.00120),
-        k_absorption: (1.00250, 0.00102),
-        leakage: (0.07929, 0.00030),
+        k_combined: (1.00118, 0.00093),
+        k_collision: (1.00190, 0.00129),
+        k_track: (1.00161, 0.00129),
+        k_absorption: (1.00097, 0.00105),
+        leakage: (0.07794, 0.00032),
     });
 }
 
@@ -1517,11 +1517,11 @@ fn pu_sol_therm_012_case_12() {
 fn pu_sol_therm_012_case_13() {
     check(&Pin {
         model: "pu-sol-therm-012/openmc/case-13",
-        k_combined: (1.00402, 0.00081),
-        k_collision: (1.00248, 0.00111),
-        k_track: (1.00248, 0.00112),
-        k_absorption: (1.00551, 0.00110),
-        leakage: (0.02107, 0.00016),
+        k_combined: (1.00652, 0.00076),
+        k_collision: (1.00562, 0.00107),
+        k_track: (1.00536, 0.00108),
+        k_absorption: (1.00731, 0.00095),
+        leakage: (0.02085, 0.00018),
     });
 }
 
@@ -1530,11 +1530,11 @@ fn pu_sol_therm_012_case_13() {
 fn pu_sol_therm_012_case_14() {
     check(&Pin {
         model: "pu-sol-therm-012/openmc/case-14",
-        k_combined: (0.99738, 0.00098),
-        k_collision: (0.99649, 0.00141),
-        k_track: (0.99619, 0.00144),
-        k_absorption: (0.99772, 0.00101),
-        leakage: (0.01263, 0.00011),
+        k_combined: (0.99753, 0.00105),
+        k_collision: (0.99758, 0.00134),
+        k_track: (0.99749, 0.00140),
+        k_absorption: (0.99749, 0.00111),
+        leakage: (0.01285, 0.00011),
     });
 }
 
@@ -1543,11 +1543,11 @@ fn pu_sol_therm_012_case_14() {
 fn pu_sol_therm_012_case_15() {
     check(&Pin {
         model: "pu-sol-therm-012/openmc/case-15",
-        k_combined: (1.00142, 0.00102),
-        k_collision: (1.00234, 0.00136),
-        k_track: (1.00226, 0.00131),
-        k_absorption: (1.00105, 0.00115),
-        leakage: (0.01064, 0.00010),
+        k_combined: (1.00491, 0.00088),
+        k_collision: (1.00622, 0.00134),
+        k_track: (1.00603, 0.00136),
+        k_absorption: (1.00431, 0.00097),
+        leakage: (0.01063, 0.00010),
     });
 }
 
@@ -1556,11 +1556,11 @@ fn pu_sol_therm_012_case_15() {
 fn pu_sol_therm_012_case_16() {
     check(&Pin {
         model: "pu-sol-therm-012/openmc/case-16",
-        k_combined: (0.99879, 0.00092),
-        k_collision: (0.99932, 0.00128),
-        k_track: (0.99923, 0.00128),
-        k_absorption: (0.99852, 0.00114),
-        leakage: (0.00961, 0.00010),
+        k_combined: (0.99707, 0.00095),
+        k_collision: (0.99626, 0.00127),
+        k_track: (0.99621, 0.00128),
+        k_absorption: (0.99757, 0.00107),
+        leakage: (0.00966, 0.00009),
     });
 }
 
@@ -1569,11 +1569,11 @@ fn pu_sol_therm_012_case_16() {
 fn pu_sol_therm_012_case_17() {
     check(&Pin {
         model: "pu-sol-therm-012/openmc/case-17",
-        k_combined: (0.99999, 0.00084),
-        k_collision: (0.99871, 0.00112),
-        k_track: (0.99889, 0.00113),
-        k_absorption: (1.00090, 0.00100),
-        leakage: (0.00801, 0.00009),
+        k_combined: (0.99940, 0.00087),
+        k_collision: (0.99880, 0.00108),
+        k_track: (0.99862, 0.00112),
+        k_absorption: (1.00003, 0.00111),
+        leakage: (0.00799, 0.00009),
     });
 }
 
@@ -1582,11 +1582,11 @@ fn pu_sol_therm_012_case_17() {
 fn pu_sol_therm_012_case_18() {
     check(&Pin {
         model: "pu-sol-therm-012/openmc/case-18",
-        k_combined: (1.00084, 0.00089),
-        k_collision: (0.99956, 0.00126),
-        k_track: (0.99949, 0.00124),
-        k_absorption: (1.00180, 0.00110),
-        leakage: (0.00723, 0.00009),
+        k_combined: (1.00133, 0.00086),
+        k_collision: (1.00157, 0.00117),
+        k_track: (1.00126, 0.00116),
+        k_absorption: (1.00149, 0.00098),
+        leakage: (0.00732, 0.00008),
     });
 }
 
@@ -1595,11 +1595,11 @@ fn pu_sol_therm_012_case_18() {
 fn pu_sol_therm_012_case_19() {
     check(&Pin {
         model: "pu-sol-therm-012/openmc/case-19",
-        k_combined: (1.00320, 0.00079),
-        k_collision: (1.00266, 0.00125),
-        k_track: (1.00246, 0.00127),
-        k_absorption: (1.00340, 0.00090),
-        leakage: (0.00508, 0.00007),
+        k_combined: (1.00169, 0.00082),
+        k_collision: (1.00136, 0.00108),
+        k_track: (1.00117, 0.00107),
+        k_absorption: (1.00210, 0.00099),
+        leakage: (0.00534, 0.00007),
     });
 }
 
@@ -1608,11 +1608,11 @@ fn pu_sol_therm_012_case_19() {
 fn pu_sol_therm_012_case_2() {
     check(&Pin {
         model: "pu-sol-therm-012/openmc/case-2",
-        k_combined: (1.00141, 0.00081),
-        k_collision: (1.00118, 0.00121),
-        k_track: (1.00127, 0.00118),
-        k_absorption: (1.00151, 0.00106),
-        leakage: (0.00452, 0.00007),
+        k_combined: (1.00063, 0.00087),
+        k_collision: (0.99943, 0.00114),
+        k_track: (0.99970, 0.00115),
+        k_absorption: (1.00168, 0.00108),
+        leakage: (0.00471, 0.00007),
     });
 }
 
@@ -1621,11 +1621,11 @@ fn pu_sol_therm_012_case_2() {
 fn pu_sol_therm_012_case_20() {
     check(&Pin {
         model: "pu-sol-therm-012/openmc/case-20",
-        k_combined: (1.00321, 0.00087),
-        k_collision: (1.00149, 0.00110),
-        k_track: (1.00181, 0.00109),
-        k_absorption: (1.00419, 0.00098),
-        leakage: (0.00472, 0.00006),
+        k_combined: (1.00261, 0.00097),
+        k_collision: (1.00278, 0.00130),
+        k_track: (1.00246, 0.00131),
+        k_absorption: (1.00252, 0.00115),
+        leakage: (0.00473, 0.00007),
     });
 }
 
@@ -1634,11 +1634,11 @@ fn pu_sol_therm_012_case_20() {
 fn pu_sol_therm_012_case_21() {
     check(&Pin {
         model: "pu-sol-therm-012/openmc/case-21",
-        k_combined: (1.00343, 0.00086),
-        k_collision: (1.00399, 0.00111),
-        k_track: (1.00397, 0.00111),
-        k_absorption: (1.00287, 0.00112),
-        leakage: (0.00357, 0.00006),
+        k_combined: (1.00525, 0.00078),
+        k_collision: (1.00562, 0.00115),
+        k_track: (1.00554, 0.00116),
+        k_absorption: (1.00490, 0.00097),
+        leakage: (0.00348, 0.00006),
     });
 }
 
@@ -1647,11 +1647,11 @@ fn pu_sol_therm_012_case_21() {
 fn pu_sol_therm_012_case_22() {
     check(&Pin {
         model: "pu-sol-therm-012/openmc/case-22",
-        k_combined: (1.00488, 0.00074),
-        k_collision: (1.00490, 0.00115),
-        k_track: (1.00487, 0.00116),
-        k_absorption: (1.00487, 0.00102),
-        leakage: (0.00225, 0.00005),
+        k_combined: (1.00403, 0.00077),
+        k_collision: (1.00344, 0.00107),
+        k_track: (1.00345, 0.00106),
+        k_absorption: (1.00450, 0.00098),
+        leakage: (0.00227, 0.00005),
     });
 }
 
@@ -1660,11 +1660,11 @@ fn pu_sol_therm_012_case_22() {
 fn pu_sol_therm_012_case_23() {
     check(&Pin {
         model: "pu-sol-therm-012/openmc/case-23",
-        k_combined: (1.00332, 0.00084),
-        k_collision: (1.00318, 0.00123),
-        k_track: (1.00335, 0.00124),
-        k_absorption: (1.00335, 0.00101),
-        leakage: (0.00275, 0.00006),
+        k_combined: (1.00486, 0.00072),
+        k_collision: (1.00461, 0.00106),
+        k_track: (1.00460, 0.00105),
+        k_absorption: (1.00504, 0.00088),
+        leakage: (0.00268, 0.00005),
     });
 }
 
@@ -1673,11 +1673,11 @@ fn pu_sol_therm_012_case_23() {
 fn pu_sol_therm_012_case_3() {
     check(&Pin {
         model: "pu-sol-therm-012/openmc/case-3",
-        k_combined: (1.00335, 0.00085),
-        k_collision: (1.00375, 0.00119),
-        k_track: (1.00373, 0.00119),
-        k_absorption: (1.00307, 0.00104),
-        leakage: (0.00418, 0.00006),
+        k_combined: (1.00177, 0.00085),
+        k_collision: (1.00363, 0.00125),
+        k_track: (1.00332, 0.00126),
+        k_absorption: (1.00111, 0.00094),
+        leakage: (0.00426, 0.00006),
     });
 }
 
@@ -1686,11 +1686,11 @@ fn pu_sol_therm_012_case_3() {
 fn pu_sol_therm_012_case_4() {
     check(&Pin {
         model: "pu-sol-therm-012/openmc/case-4",
-        k_combined: (1.00371, 0.00078),
-        k_collision: (1.00305, 0.00113),
-        k_track: (1.00315, 0.00112),
-        k_absorption: (1.00429, 0.00108),
-        leakage: (0.00303, 0.00006),
+        k_combined: (1.00257, 0.00090),
+        k_collision: (1.00204, 0.00127),
+        k_track: (1.00199, 0.00127),
+        k_absorption: (1.00293, 0.00107),
+        leakage: (0.00312, 0.00006),
     });
 }
 
@@ -1699,11 +1699,11 @@ fn pu_sol_therm_012_case_4() {
 fn pu_sol_therm_012_case_5() {
     check(&Pin {
         model: "pu-sol-therm-012/openmc/case-5",
-        k_combined: (1.00355, 0.00075),
-        k_collision: (1.00256, 0.00105),
-        k_track: (1.00265, 0.00103),
-        k_absorption: (1.00436, 0.00114),
-        leakage: (0.00210, 0.00004),
+        k_combined: (1.00438, 0.00077),
+        k_collision: (1.00395, 0.00111),
+        k_track: (1.00376, 0.00112),
+        k_absorption: (1.00447, 0.00093),
+        leakage: (0.00205, 0.00004),
     });
 }
 
@@ -1712,11 +1712,11 @@ fn pu_sol_therm_012_case_5() {
 fn pu_sol_therm_012_case_6() {
     check(&Pin {
         model: "pu-sol-therm-012/openmc/case-6",
-        k_combined: (1.00594, 0.00106),
-        k_collision: (1.00587, 0.00150),
-        k_track: (1.00604, 0.00152),
-        k_absorption: (1.00596, 0.00107),
-        leakage: (0.15720, 0.00039),
+        k_combined: (1.00459, 0.00100),
+        k_collision: (1.00424, 0.00143),
+        k_track: (1.00430, 0.00151),
+        k_absorption: (1.00471, 0.00104),
+        leakage: (0.15703, 0.00036),
     });
 }
 
@@ -1725,11 +1725,11 @@ fn pu_sol_therm_012_case_6() {
 fn pu_sol_therm_012_case_7() {
     check(&Pin {
         model: "pu-sol-therm-012/openmc/case-7",
-        k_combined: (1.00232, 0.00100),
-        k_collision: (1.00092, 0.00144),
-        k_track: (1.00087, 0.00158),
-        k_absorption: (1.00276, 0.00105),
-        leakage: (0.15804, 0.00037),
+        k_combined: (1.00217, 0.00104),
+        k_collision: (1.00176, 0.00153),
+        k_track: (1.00121, 0.00152),
+        k_absorption: (1.00252, 0.00105),
+        leakage: (0.15770, 0.00040),
     });
 }
 
@@ -1738,11 +1738,11 @@ fn pu_sol_therm_012_case_7() {
 fn pu_sol_therm_012_case_8() {
     check(&Pin {
         model: "pu-sol-therm-012/openmc/case-8",
-        k_combined: (1.00007, 0.00093),
-        k_collision: (0.99904, 0.00137),
-        k_track: (0.99888, 0.00140),
-        k_absorption: (1.00055, 0.00103),
-        leakage: (0.14805, 0.00042),
+        k_combined: (1.00017, 0.00099),
+        k_collision: (0.99928, 0.00144),
+        k_track: (0.99905, 0.00143),
+        k_absorption: (1.00046, 0.00103),
+        leakage: (0.14854, 0.00041),
     });
 }
 
@@ -1751,11 +1751,11 @@ fn pu_sol_therm_012_case_8() {
 fn pu_sol_therm_012_case_9() {
     check(&Pin {
         model: "pu-sol-therm-012/openmc/case-9",
-        k_combined: (1.00604, 0.00094),
-        k_collision: (1.00735, 0.00128),
-        k_track: (1.00750, 0.00127),
-        k_absorption: (1.00543, 0.00099),
-        leakage: (0.12118, 0.00034),
+        k_combined: (1.00360, 0.00090),
+        k_collision: (1.00435, 0.00122),
+        k_track: (1.00426, 0.00124),
+        k_absorption: (1.00324, 0.00098),
+        leakage: (0.12062, 0.00032),
     });
 }
 
@@ -1764,11 +1764,11 @@ fn pu_sol_therm_012_case_9() {
 fn pu_sol_therm_018_case_1() {
     check(&Pin {
         model: "pu-sol-therm-018/openmc/case-1",
-        k_combined: (1.00939, 0.00099),
-        k_collision: (1.00977, 0.00153),
-        k_track: (1.01040, 0.00156),
-        k_absorption: (1.00939, 0.00100),
-        leakage: (0.02609, 0.00018),
+        k_combined: (1.00709, 0.00105),
+        k_collision: (1.00737, 0.00153),
+        k_track: (1.00687, 0.00164),
+        k_absorption: (1.00666, 0.00113),
+        leakage: (0.02619, 0.00017),
     });
 }
 
@@ -1777,11 +1777,11 @@ fn pu_sol_therm_018_case_1() {
 fn pu_sol_therm_018_case_2() {
     check(&Pin {
         model: "pu-sol-therm-018/openmc/case-2",
-        k_combined: (1.01038, 0.00092),
-        k_collision: (1.01089, 0.00145),
-        k_track: (1.01097, 0.00154),
-        k_absorption: (1.01030, 0.00093),
-        leakage: (0.02662, 0.00017),
+        k_combined: (1.01079, 0.00096),
+        k_collision: (1.00830, 0.00142),
+        k_track: (1.00861, 0.00142),
+        k_absorption: (1.01155, 0.00098),
+        leakage: (0.02649, 0.00015),
     });
 }
 
@@ -1790,11 +1790,11 @@ fn pu_sol_therm_018_case_2() {
 fn pu_sol_therm_018_case_3() {
     check(&Pin {
         model: "pu-sol-therm-018/openmc/case-3",
-        k_combined: (1.00812, 0.00092),
-        k_collision: (1.00765, 0.00126),
-        k_track: (1.00795, 0.00134),
-        k_absorption: (1.00851, 0.00101),
-        leakage: (0.02705, 0.00019),
+        k_combined: (1.00855, 0.00101),
+        k_collision: (1.00891, 0.00132),
+        k_track: (1.00871, 0.00138),
+        k_absorption: (1.00839, 0.00107),
+        leakage: (0.02678, 0.00015),
     });
 }
 
@@ -1803,11 +1803,11 @@ fn pu_sol_therm_018_case_3() {
 fn pu_sol_therm_018_case_4() {
     check(&Pin {
         model: "pu-sol-therm-018/openmc/case-4",
-        k_combined: (1.00734, 0.00091),
-        k_collision: (1.00691, 0.00142),
-        k_track: (1.00716, 0.00144),
-        k_absorption: (1.00747, 0.00105),
-        leakage: (0.02756, 0.00019),
+        k_combined: (1.00583, 0.00105),
+        k_collision: (1.00697, 0.00142),
+        k_track: (1.00699, 0.00147),
+        k_absorption: (1.00538, 0.00111),
+        leakage: (0.02738, 0.00016),
     });
 }
 
@@ -1816,11 +1816,11 @@ fn pu_sol_therm_018_case_4() {
 fn pu_sol_therm_018_case_5() {
     check(&Pin {
         model: "pu-sol-therm-018/openmc/case-5",
-        k_combined: (1.00602, 0.00085),
-        k_collision: (1.00598, 0.00119),
-        k_track: (1.00604, 0.00124),
-        k_absorption: (1.00604, 0.00097),
-        leakage: (0.02743, 0.00019),
+        k_combined: (1.00304, 0.00091),
+        k_collision: (1.00089, 0.00140),
+        k_track: (1.00132, 0.00140),
+        k_absorption: (1.00346, 0.00097),
+        leakage: (0.02757, 0.00018),
     });
 }
 
@@ -1829,11 +1829,11 @@ fn pu_sol_therm_018_case_5() {
 fn pu_sol_therm_018_case_6() {
     check(&Pin {
         model: "pu-sol-therm-018/openmc/case-6",
-        k_combined: (1.00263, 0.00094),
-        k_collision: (1.00261, 0.00127),
-        k_track: (1.00219, 0.00129),
-        k_absorption: (1.00287, 0.00107),
-        leakage: (0.02632, 0.00018),
+        k_combined: (1.00216, 0.00084),
+        k_collision: (1.00228, 0.00117),
+        k_track: (1.00205, 0.00124),
+        k_absorption: (1.00187, 0.00107),
+        leakage: (0.02644, 0.00016),
     });
 }
 
@@ -1842,11 +1842,11 @@ fn pu_sol_therm_018_case_6() {
 fn pu_sol_therm_018_case_7() {
     check(&Pin {
         model: "pu-sol-therm-018/openmc/case-7",
-        k_combined: (1.00324, 0.00091),
-        k_collision: (1.00261, 0.00131),
-        k_track: (1.00262, 0.00130),
-        k_absorption: (1.00345, 0.00097),
-        leakage: (0.02500, 0.00016),
+        k_combined: (1.00226, 0.00091),
+        k_collision: (1.00281, 0.00112),
+        k_track: (1.00300, 0.00114),
+        k_absorption: (1.00182, 0.00105),
+        leakage: (0.02525, 0.00020),
     });
 }
 
@@ -1855,11 +1855,11 @@ fn pu_sol_therm_018_case_7() {
 fn pu_sol_therm_018_case_8() {
     check(&Pin {
         model: "pu-sol-therm-018/openmc/case-8",
-        k_combined: (1.00078, 0.00094),
-        k_collision: (0.99961, 0.00121),
-        k_track: (0.99960, 0.00125),
-        k_absorption: (1.00157, 0.00108),
-        leakage: (0.02221, 0.00015),
+        k_combined: (1.00246, 0.00080),
+        k_collision: (1.00305, 0.00113),
+        k_track: (1.00294, 0.00120),
+        k_absorption: (1.00195, 0.00096),
+        leakage: (0.02224, 0.00014),
     });
 }
 
@@ -1868,11 +1868,11 @@ fn pu_sol_therm_018_case_8() {
 fn pu_sol_therm_018_case_9() {
     check(&Pin {
         model: "pu-sol-therm-018/openmc/case-9",
-        k_combined: (1.00072, 0.00097),
-        k_collision: (0.99938, 0.00125),
-        k_track: (0.99935, 0.00131),
-        k_absorption: (1.00183, 0.00117),
-        leakage: (0.02006, 0.00015),
+        k_combined: (0.99943, 0.00082),
+        k_collision: (0.99991, 0.00113),
+        k_track: (0.99996, 0.00119),
+        k_absorption: (0.99903, 0.00111),
+        leakage: (0.01984, 0.00016),
     });
 }
 
@@ -1881,11 +1881,11 @@ fn pu_sol_therm_018_case_9() {
 fn pu_sol_therm_021_case_1() {
     check(&Pin {
         model: "pu-sol-therm-021/openmc/case-1",
-        k_combined: (0.99828, 0.00101),
-        k_collision: (0.99551, 0.00151),
-        k_track: (0.99530, 0.00156),
-        k_absorption: (0.99905, 0.00102),
-        leakage: (0.37407, 0.00050),
+        k_combined: (1.00024, 0.00109),
+        k_collision: (1.00063, 0.00143),
+        k_track: (1.00060, 0.00146),
+        k_absorption: (1.00010, 0.00113),
+        leakage: (0.37307, 0.00061),
     });
 }
 
@@ -1894,11 +1894,11 @@ fn pu_sol_therm_021_case_1() {
 fn pu_sol_therm_021_case_3() {
     check(&Pin {
         model: "pu-sol-therm-021/openmc/case-3",
-        k_combined: (1.00119, 0.00108),
-        k_collision: (1.00144, 0.00158),
-        k_track: (1.00162, 0.00166),
-        k_absorption: (1.00117, 0.00107),
-        leakage: (0.39108, 0.00055),
+        k_combined: (1.00055, 0.00094),
+        k_collision: (1.00107, 0.00145),
+        k_track: (1.00158, 0.00159),
+        k_absorption: (1.00052, 0.00094),
+        leakage: (0.39122, 0.00045),
     });
 }
 
@@ -1907,11 +1907,11 @@ fn pu_sol_therm_021_case_3() {
 fn pu_sol_therm_034_case_1() {
     check(&Pin {
         model: "pu-sol-therm-034/openmc/case-1",
-        k_combined: (0.99528, 0.00100),
-        k_collision: (0.99368, 0.00138),
-        k_track: (0.99351, 0.00144),
-        k_absorption: (0.99580, 0.00103),
-        leakage: (0.06329, 0.00025),
+        k_combined: (0.99709, 0.00096),
+        k_collision: (0.99504, 0.00166),
+        k_track: (0.99423, 0.00168),
+        k_absorption: (0.99729, 0.00093),
+        leakage: (0.06340, 0.00027),
     });
 }
 
@@ -1920,11 +1920,11 @@ fn pu_sol_therm_034_case_1() {
 fn pu_sol_therm_034_case_10() {
     check(&Pin {
         model: "pu-sol-therm-034/openmc/case-10",
-        k_combined: (0.99543, 0.00082),
-        k_collision: (0.99604, 0.00108),
-        k_track: (0.99531, 0.00122),
-        k_absorption: (0.99495, 0.00099),
-        leakage: (0.03744, 0.00019),
+        k_combined: (0.99803, 0.00095),
+        k_collision: (0.99837, 0.00105),
+        k_track: (0.99860, 0.00130),
+        k_absorption: (0.99755, 0.00114),
+        leakage: (0.03703, 0.00018),
     });
 }
 
@@ -1933,11 +1933,11 @@ fn pu_sol_therm_034_case_10() {
 fn pu_sol_therm_034_case_11() {
     check(&Pin {
         model: "pu-sol-therm-034/openmc/case-11",
-        k_combined: (0.99784, 0.00088),
-        k_collision: (0.99808, 0.00123),
-        k_track: (0.99741, 0.00139),
-        k_absorption: (0.99790, 0.00099),
-        leakage: (0.03431, 0.00018),
+        k_combined: (0.99816, 0.00086),
+        k_collision: (0.99717, 0.00096),
+        k_track: (0.99815, 0.00113),
+        k_absorption: (0.99915, 0.00109),
+        leakage: (0.03433, 0.00019),
     });
 }
 
@@ -1946,11 +1946,11 @@ fn pu_sol_therm_034_case_11() {
 fn pu_sol_therm_034_case_12() {
     check(&Pin {
         model: "pu-sol-therm-034/openmc/case-12",
-        k_combined: (0.99544, 0.00080),
-        k_collision: (0.99429, 0.00099),
-        k_track: (0.99529, 0.00109),
-        k_absorption: (0.99662, 0.00108),
-        leakage: (0.03160, 0.00017),
+        k_combined: (0.99620, 0.00076),
+        k_collision: (0.99686, 0.00097),
+        k_track: (0.99633, 0.00116),
+        k_absorption: (0.99563, 0.00094),
+        leakage: (0.03154, 0.00017),
     });
 }
 
@@ -1959,11 +1959,11 @@ fn pu_sol_therm_034_case_12() {
 fn pu_sol_therm_034_case_13() {
     check(&Pin {
         model: "pu-sol-therm-034/openmc/case-13",
-        k_combined: (0.99531, 0.00077),
-        k_collision: (0.99519, 0.00092),
-        k_track: (0.99428, 0.00128),
-        k_absorption: (0.99538, 0.00104),
-        leakage: (0.02852, 0.00018),
+        k_combined: (0.99518, 0.00073),
+        k_collision: (0.99538, 0.00087),
+        k_track: (0.99554, 0.00108),
+        k_absorption: (0.99491, 0.00095),
+        leakage: (0.02864, 0.00014),
     });
 }
 
@@ -1972,11 +1972,11 @@ fn pu_sol_therm_034_case_13() {
 fn pu_sol_therm_034_case_14() {
     check(&Pin {
         model: "pu-sol-therm-034/openmc/case-14",
-        k_combined: (0.99610, 0.00082),
-        k_collision: (0.99569, 0.00108),
-        k_track: (0.99479, 0.00133),
-        k_absorption: (0.99619, 0.00099),
-        leakage: (0.02628, 0.00015),
+        k_combined: (0.99421, 0.00090),
+        k_collision: (0.99448, 0.00108),
+        k_track: (0.99570, 0.00124),
+        k_absorption: (0.99360, 0.00112),
+        leakage: (0.02623, 0.00017),
     });
 }
 
@@ -1985,11 +1985,11 @@ fn pu_sol_therm_034_case_14() {
 fn pu_sol_therm_034_case_15() {
     check(&Pin {
         model: "pu-sol-therm-034/openmc/case-15",
-        k_combined: (0.99497, 0.00082),
-        k_collision: (0.99434, 0.00098),
-        k_track: (0.99477, 0.00129),
-        k_absorption: (0.99590, 0.00112),
-        leakage: (0.02450, 0.00016),
+        k_combined: (0.99501, 0.00076),
+        k_collision: (0.99452, 0.00090),
+        k_track: (0.99362, 0.00112),
+        k_absorption: (0.99551, 0.00101),
+        leakage: (0.02455, 0.00016),
     });
 }
 
@@ -1998,11 +1998,11 @@ fn pu_sol_therm_034_case_15() {
 fn pu_sol_therm_034_case_2() {
     check(&Pin {
         model: "pu-sol-therm-034/openmc/case-2",
-        k_combined: (0.99709, 0.00094),
-        k_collision: (0.99567, 0.00151),
-        k_track: (0.99560, 0.00152),
-        k_absorption: (0.99726, 0.00094),
-        leakage: (0.05136, 0.00023),
+        k_combined: (0.99684, 0.00092),
+        k_collision: (0.99643, 0.00135),
+        k_track: (0.99678, 0.00137),
+        k_absorption: (0.99694, 0.00105),
+        leakage: (0.05122, 0.00024),
     });
 }
 
@@ -2011,11 +2011,11 @@ fn pu_sol_therm_034_case_2() {
 fn pu_sol_therm_034_case_3() {
     check(&Pin {
         model: "pu-sol-therm-034/openmc/case-3",
-        k_combined: (0.99581, 0.00086),
-        k_collision: (0.99522, 0.00124),
-        k_track: (0.99584, 0.00131),
-        k_absorption: (0.99591, 0.00101),
-        leakage: (0.04185, 0.00018),
+        k_combined: (0.99448, 0.00092),
+        k_collision: (0.99409, 0.00118),
+        k_track: (0.99443, 0.00126),
+        k_absorption: (0.99485, 0.00107),
+        leakage: (0.04182, 0.00020),
     });
 }
 
@@ -2024,11 +2024,11 @@ fn pu_sol_therm_034_case_3() {
 fn pu_sol_therm_034_case_4() {
     check(&Pin {
         model: "pu-sol-therm-034/openmc/case-4",
-        k_combined: (0.99856, 0.00083),
-        k_collision: (0.99746, 0.00113),
-        k_track: (0.99767, 0.00121),
-        k_absorption: (0.99936, 0.00100),
-        leakage: (0.03281, 0.00018),
+        k_combined: (0.99825, 0.00083),
+        k_collision: (0.99676, 0.00115),
+        k_track: (0.99736, 0.00118),
+        k_absorption: (0.99871, 0.00087),
+        leakage: (0.03296, 0.00017),
     });
 }
 
@@ -2037,11 +2037,11 @@ fn pu_sol_therm_034_case_4() {
 fn pu_sol_therm_034_case_5() {
     check(&Pin {
         model: "pu-sol-therm-034/openmc/case-5",
-        k_combined: (0.99508, 0.00080),
-        k_collision: (0.99373, 0.00115),
-        k_track: (0.99409, 0.00131),
-        k_absorption: (0.99613, 0.00097),
-        leakage: (0.02593, 0.00015),
+        k_combined: (0.99462, 0.00064),
+        k_collision: (0.99434, 0.00103),
+        k_track: (0.99373, 0.00120),
+        k_absorption: (0.99481, 0.00080),
+        leakage: (0.02581, 0.00017),
     });
 }
 
@@ -2050,11 +2050,11 @@ fn pu_sol_therm_034_case_5() {
 fn pu_sol_therm_034_case_6() {
     check(&Pin {
         model: "pu-sol-therm-034/openmc/case-6",
-        k_combined: (0.99631, 0.00077),
-        k_collision: (0.99554, 0.00098),
-        k_track: (0.99544, 0.00111),
-        k_absorption: (0.99703, 0.00096),
-        leakage: (0.01904, 0.00018),
+        k_combined: (0.99605, 0.00076),
+        k_collision: (0.99571, 0.00109),
+        k_track: (0.99587, 0.00119),
+        k_absorption: (0.99622, 0.00091),
+        leakage: (0.01930, 0.00015),
     });
 }
 
@@ -2063,11 +2063,11 @@ fn pu_sol_therm_034_case_6() {
 fn pu_sol_therm_034_case_7() {
     check(&Pin {
         model: "pu-sol-therm-034/openmc/case-7",
-        k_combined: (0.99798, 0.00086),
-        k_collision: (0.99617, 0.00106),
-        k_track: (0.99610, 0.00132),
-        k_absorption: (0.99888, 0.00089),
-        leakage: (0.04385, 0.00022),
+        k_combined: (0.99865, 0.00098),
+        k_collision: (0.99999, 0.00118),
+        k_track: (0.99802, 0.00140),
+        k_absorption: (0.99791, 0.00105),
+        leakage: (0.04417, 0.00024),
     });
 }
 
@@ -2076,11 +2076,11 @@ fn pu_sol_therm_034_case_7() {
 fn pu_sol_therm_034_case_8() {
     check(&Pin {
         model: "pu-sol-therm-034/openmc/case-8",
-        k_combined: (0.99775, 0.00090),
-        k_collision: (0.99716, 0.00111),
-        k_track: (0.99592, 0.00137),
-        k_absorption: (0.99821, 0.00097),
-        leakage: (0.04203, 0.00021),
+        k_combined: (0.99733, 0.00093),
+        k_collision: (0.99758, 0.00113),
+        k_track: (0.99754, 0.00144),
+        k_absorption: (0.99706, 0.00110),
+        leakage: (0.04215, 0.00019),
     });
 }
 
@@ -2089,10 +2089,10 @@ fn pu_sol_therm_034_case_8() {
 fn pu_sol_therm_034_case_9() {
     check(&Pin {
         model: "pu-sol-therm-034/openmc/case-9",
-        k_combined: (0.99493, 0.00085),
-        k_collision: (0.99493, 0.00107),
-        k_track: (0.99541, 0.00130),
-        k_absorption: (0.99501, 0.00099),
-        leakage: (0.04041, 0.00018),
+        k_combined: (0.99750, 0.00095),
+        k_collision: (0.99917, 0.00122),
+        k_track: (0.99849, 0.00136),
+        k_absorption: (0.99684, 0.00101),
+        leakage: (0.03989, 0.00023),
     });
 }

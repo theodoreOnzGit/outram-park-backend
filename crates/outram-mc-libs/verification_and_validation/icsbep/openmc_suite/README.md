@@ -50,10 +50,11 @@ git push -f origin develop:ci-run/icsbep-parity/develop
 
 ### Results (2026-12-23)
 
-**393 of 393 identical**, commit `2150c8659`, GitHub Actions run 51283902408
-(31 minutes wall time, 12 jobs). Per model: [`parity.tsv`](parity.tsv).
-Hardware: GitHub `ubuntu-24.04` runner, Intel Xeon 6973P-C, 4 logical cores,
-15 GB RAM, CPU only.
+**393 of 393 identical**, commit `ca82b52bc`, GitHub Actions run 51339612637
+(one of the 12 jobs was re-run: its toolchain failed to install). The same
+393 of 393 was first reached at `2150c8659`, run 51283902408. Per model:
+[`parity.tsv`](parity.tsv). Hardware: GitHub `ubuntu-latest` runners, Intel
+Xeon 6973P-C, 4 logical cores, 15 GB RAM, CPU only.
 
 What this does not show: 1000 histories per model reach only part of each
 code's branches, so a rarer difference can remain. It is a comparison with
@@ -96,6 +97,21 @@ Fixed before the full comparison was run.
 | Temperature | 293.6 K, nearest table (294 K) |
 | Geometry, materials, source box | the model's XML |
 | Natural carbon (`C0`) | split into C12 0.9893 and C13 0.0107, since VIII.0 has no C0 |
+
+| Resonance elastic scattering | on (`rvs`); this is outram-mc's default, and the driver sets it in OpenMC |
+
+~~The pins were run with resonance scattering off in OpenMC.~~ **CORRECTED
+2026-12-23:** all 380 were regenerated with it on. It is what had put two cases
+outside 3 sigma (outram-mc against the old pins, then against OpenMC with it on):
+
+| Model | OpenMC off (old pin) | OpenMC on (new pin) | outram-mc | outram-mc minus new pin |
+|---|---|---|---|---|
+| heu-sol-therm-042 case 4 | 0.99989 ± 0.00084 | 1.00264 ± 0.00077 | 1.00403 ± 0.00076 | +139 pcm, +1.3 sigma |
+| heu-met-fast-003 case 4 | 0.99254 ± 0.00078 | 0.99515 ± 0.00076 | 0.99666 ± 0.00073 | +151 pcm, +1.4 sigma |
+
+Across all 380, new pin minus old has mean +4 pcm and median -11 pcm; one model
+differs by more than 3 sigma of the two runs (`pu-sol-therm-003` case 1, +397
+pcm, +3.2 sigma), about what chance gives.
 
 Where a model gives no `box` source, outram-mc samples over the extent of the
 bounded surfaces and OpenMC uses its default point source. Both converge to the
@@ -142,29 +158,38 @@ overlap pixels, not yet traced.
 2. **The HDF5 thermal reader had no elastic scattering**, so Be, graphite, BeO
    and polyethylene had none. Added: coherent (Bragg) and analytic incoherent
    elastic, after OpenMC's `secondary_thermal.cpp`.
+3. **No neutron energy cutoff** (2026-12-23): `leu-sol-therm-003` cases 2 and 4
+   hung. The continuous H-in-H2O law can give a negative outgoing energy, which
+   OpenMC kills (`src/physics.cpp:79`); we carried it into the free-gas target
+   sampler, whose rejection loop then never accepted (seen at E = -2.4e-6 eV on
+   O-16). Fixed by porting the cutoff into every transport driver. With it both
+   cases run in about 17 s: case 2 +85 pcm (+0.6 sigma), case 4 -194 pcm (-1.6
+   sigma), Intel Xeon @ 2.30 GHz, 4 logical cores, 15 GB RAM.
 
 ## Results
 
-**OpenMC side (2026-12-23): complete, 380 of 380 models ran.**
+**OpenMC side (2026-12-23): complete, 380 of 380 models ran**, with resonance
+scattering on. Hardware: Intel Xeon @ 2.30 GHz, 4 logical cores, 15 GB RAM,
+Ubuntu 24.04.5, CPU only.
 
-**outram-mc side: the full statistical suite has not been recorded yet** (the
-bit-parity results are above). Eight cases run while
-building it (2026-12-22, 10 000 x [25 + 100], one seed each), all within 3 sigma,
-mean difference -46 pcm:
+**outram-mc side: 380 of 380 within 3 sigma** (commit `ca82b52bc`, GitHub
+Actions run 51339606027, 2026-12-23; per model:
+[`statistical.tsv`](statistical.tsv)). Hardware: GitHub `ubuntu-latest`
+runners, Intel Xeon 6973P-C, 4 logical cores, 15 GB RAM, CPU only; 3.9 hours
+of transport summed over the 12 jobs.
 
-| Model | outram-mc k | OpenMC k | pcm | sigma |
-|---|---|---|---|---|
-| heu-met-fast-009 case 2 | 0.99462 | 0.99516 | -54 | -0.5 |
-| heu-met-fast-020 case 2 | 0.99917 | 1.00124 | -207 | -1.9 |
-| heu-met-fast-026 c-11 | 1.00225 | 1.00246 | -21 | -0.2 |
-| heu-met-fast-041 case 1 | 1.00416 | 1.00538 | -122 | -1.2 |
-| heu-met-fast-041 case 3 | 1.00022 | 1.00276 | -254 | -2.4 |
-| heu-met-fast-069 case 2 | 0.99835 | 0.99868 | -33 | -0.4 |
-| heu-sol-therm-001 case 4 | 0.99849 | 0.99502 | +347 | +2.3 |
-| heu-sol-therm-020 case 1 | 0.99543 | 0.99570 | -27 | -0.2 |
+| outram-mc minus OpenMC, 380 models | |
+|---|---|
+| Mean | +16 pcm |
+| Median | +12 pcm |
+| Positive | 203 of 380 |
+| Mean squared difference in sigmas | 1.04 (1 expected from noise) |
+| Beyond 2 sigma | 18 (about 17 expected) |
+| Largest | `leu-sol-therm-003` case 5, -326 pcm, -3.0 sigma |
 
-The mean squared difference in sigmas is 2.1 where about 1 is expected. Eight
-cases with one seed each cannot say whether that is chance.
+The mean difference in sigmas is +0.14, about 2.8 standard errors from zero,
+so a small positive offset of order 15 pcm is possible; it has not been
+traced.
 
-Hardware: Intel Xeon @ 2.10 GHz, 4 logical cores (4 threads used), 15 GB RAM,
-Ubuntu 24.04, CPU only.
+~~Eight cases run while building the suite had a mean squared difference in
+sigmas of 2.1.~~ Those were against the pins without resonance scattering.

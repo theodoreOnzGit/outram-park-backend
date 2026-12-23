@@ -23,7 +23,7 @@
 //! NJOY2016 needs its exact arithmetic.
 
 use crate::mathf::RealMath;
-use alloc::vec;
+use core::cmp::Ordering;
 use alloc::vec::Vec;
 // `sqrt` is `Real::sqrt` (libm, correctly rounded like the std `sqrt` the
 // pre-move code called, so the same bits; every argument here is positive and
@@ -174,13 +174,17 @@ const ERFCCS: [f64; 59] = [
 ];
 
 /// SLATEC `csevl` (`mathm.f90:705-742`): a Chebyshev series of `n` terms.
+/// NaN if `cs` holds fewer than `n` coefficients.
 pub fn csevl(x: f64, cs: &[f64], n: usize) -> f64 {
+    let Some(terms) = cs.get(..n) else {
+        return f64::NAN;
+    };
     let (mut b0, mut b1, mut b2) = (0.0f64, 0.0f64, 0.0f64);
     let twox = 2.0 * x;
-    for i in 1..=n {
+    for &c in terms.iter().rev() {
         b2 = b1;
         b1 = b0;
-        b0 = twox * b1 - b2 + cs[n - i];
+        b0 = twox * b1 - b2 + c;
     }
     let _ = b2;
     (b0 - b2) / 2.0
@@ -189,14 +193,15 @@ pub fn csevl(x: f64, cs: &[f64], n: usize) -> f64 {
 /// SLATEC `initds` (`mathm.f90:1121-1150`). The error sum adds each
 /// coefficient **as a default (single-precision) real**, `abs(real(os(i)))`.
 pub fn initds(os: &[f64], eta: f64) -> usize {
-    let nos = os.len();
     let mut err = 0.0f64;
-    let mut ii = 0usize;
     let mut i = 0usize;
-    while err <= eta && ii < nos {
-        ii += 1;
-        i = nos + 1 - ii;
-        err += f64::from((os[i - 1] as f32).abs());
+    for (index, &c) in os.iter().enumerate().rev() {
+        // Upstream's `while err <= eta`: a NaN stops it too.
+        if !matches!(err.partial_cmp(&eta), Some(Ordering::Less | Ordering::Equal)) {
+            break;
+        }
+        i = index + 1;
+        err += f64::from((c as f32).abs());
     }
     i
 }
@@ -298,18 +303,19 @@ pub fn erfc(x: f64) -> f64 {
 /// Not the same bits as [`legndr_groupr_matrix`]: see there.
 #[must_use]
 pub fn legndr_kinematics(x: f64, np: usize) -> Vec<f64> {
-    let mut p = vec![0.0_f64; np + 1];
-    p[0] = 1.0;
+    let mut p = Vec::with_capacity(np + 1);
+    p.push(1.0);
     if np >= 1 {
-        p[1] = x;
+        p.push(x);
     }
-    if np < 2 {
-        return p;
-    }
-    for i in 1..=(np - 1) {
-        let g = x * p[i];
-        let h = g - p[i - 1];
-        p[i + 1] = h + g - h / ((i + 1) as f64);
+    let (mut previous, mut current) = (1.0_f64, x);
+    for i in 1..np {
+        let g = x * current;
+        let h = g - previous;
+        let next = h + g - h / ((i + 1) as f64);
+        p.push(next);
+        previous = current;
+        current = next;
     }
     p
 }
@@ -327,13 +333,17 @@ pub fn legndr_kinematics(x: f64, np: usize) -> Vec<f64> {
 /// [`legndr_kinematics`] is a measured change for its own issue.
 #[must_use]
 pub fn legndr_groupr_matrix(x: f64, lmax: usize) -> Vec<f64> {
-    let mut p = vec![0.0_f64; lmax + 1];
-    p[0] = 1.0;
+    let mut p = Vec::with_capacity(lmax + 1);
+    p.push(1.0);
     if lmax >= 1 {
-        p[1] = x;
+        p.push(x);
     }
+    let (mut previous, mut current) = (1.0_f64, x);
     for l in 1..lmax {
-        p[l + 1] = ((2 * l + 1) as f64 * x * p[l] - l as f64 * p[l - 1]) / (l + 1) as f64;
+        let next = ((2 * l + 1) as f64 * x * current - l as f64 * previous) / (l + 1) as f64;
+        p.push(next);
+        previous = current;
+        current = next;
     }
     p
 }
@@ -341,6 +351,53 @@ pub fn legndr_groupr_matrix(x: f64, lmax: usize) -> Vec<f64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use alloc::vec;
+
+    /// The subscript-free forms give the bits of the indexed ones they
+    /// replaced (kept here, in test code, as the reference).
+    #[test]
+    fn subscript_free_forms_match_the_indexed_ones_bit_for_bit() {
+        for &x in &[-1.0, -0.83, -0.2, 0.0, 0.17, 0.61, 0.999, 1.0] {
+            for n in [0usize, 1, 2, 7, ERFCS.len()] {
+                let (mut b0, mut b1, mut b2) = (0.0f64, 0.0f64, 0.0f64);
+                for i in 1..=n {
+                    b2 = b1;
+                    b1 = b0;
+                    b0 = 2.0 * x * b1 - b2 + ERFCS[n - i];
+                }
+                assert_eq!(csevl(x, &ERFCS, n).to_bits(), ((b0 - b2) / 2.0).to_bits(), "{x} {n}");
+            }
+            for order in [2usize, 3, 20, 64] {
+                let mut kinematics = vec![1.0, x];
+                let mut matrix = vec![1.0, x];
+                for l in 1..order {
+                    let g = x * kinematics[l];
+                    let h = g - kinematics[l - 1];
+                    kinematics.push(h + g - h / ((l + 1) as f64));
+                    matrix.push(
+                        ((2 * l + 1) as f64 * x * matrix[l] - l as f64 * matrix[l - 1])
+                            / (l + 1) as f64,
+                    );
+                }
+                let bits = |v: &[f64]| v.iter().map(|y| y.to_bits()).collect::<Vec<_>>();
+                assert_eq!(bits(&legndr_kinematics(x, order)), bits(&kinematics), "{x} {order}");
+                assert_eq!(bits(&legndr_groupr_matrix(x, order)), bits(&matrix), "{x} {order}");
+            }
+        }
+        let d1mach3 = 2.0f64.r_powi(-53);
+        for os in [&ERFCS[..], &ERFCCS[..], &ERC2CS[..], &[][..]] {
+            for eta in [d1mach3 / 10.0, 1e-8, 1.0, -1.0, f64::NAN] {
+                let (mut err, mut ii, mut i) = (0.0f64, 0usize, 0usize);
+                while err <= eta && ii < os.len() {
+                    ii += 1;
+                    i = os.len() + 1 - ii;
+                    err += f64::from((os[i - 1] as f32).abs());
+                }
+                assert_eq!(initds(os, eta), i, "{eta}");
+            }
+        }
+        assert!(csevl(0.5, &ERFCS, ERFCS.len() + 1).is_nan());
+    }
 
     /// Closed forms and symmetry: `erfc(0) = 1`, `erfc(-x) = 2 - erfc(x)`,
     /// and agreement with PETIR's fdlibm `erfc` to a few ulp over the

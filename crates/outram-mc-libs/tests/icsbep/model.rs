@@ -365,7 +365,14 @@ fn source_box(settings: &str) -> Option<((Position, Position), bool)> {
 /// Read the model in `dir`.
 pub fn load(dir: &Path) -> Model {
     let cards = materials(&read(dir, "materials.xml"));
-    let (geometry, bounds) = geometry(&read(dir, "geometry.xml"), &cards);
+    // The one archived deck (`leu-comp-therm-008/openmc/case-1/original`)
+    // names its geometry `geometry_orig.xml`.
+    let file = if dir.join("geometry.xml").exists() {
+        "geometry.xml"
+    } else {
+        "geometry_orig.xml"
+    };
+    let (geometry, bounds) = geometry(&read(dir, file), &cards);
     let (source_box, source_only_fissionable) =
         source_box(&read(dir, "settings.xml")).unwrap_or((bounds, true));
     Model {
