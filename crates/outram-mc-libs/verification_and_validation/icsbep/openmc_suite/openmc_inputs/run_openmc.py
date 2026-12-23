@@ -10,7 +10,8 @@ in that suite's README). Needs no Python packages: it edits the XML, runs the
 
 `run` appends to `pins.tsv` and skips models already in it. `emit` writes the
 Rust test files from `pins.tsv`. Every setting except the histories, the seed,
-the temperature method and natural carbon is the benchmark model's own.
+the temperature method, resonance elastic
+scattering (on, `rvs`) and natural carbon is the benchmark model's own.
 """
 import argparse
 import csv
@@ -58,13 +59,18 @@ def prepare(model, work):
     settings = ET.parse(src / "settings.xml")
     root = settings.getroot()
     for tag in ("eigenvalue", "particles", "inactive", "batches", "run_mode", "seed",
-                "temperature_method", "temperature_default", "output", "entropy"):
+                "temperature_method", "temperature_default", "output", "entropy",
+                "resonance_scattering"):
         for old in root.findall(tag):
             root.remove(old)
     for tag, value in (("run_mode", "eigenvalue"), ("particles", PARTICLES),
                        ("inactive", INACTIVE), ("batches", INACTIVE + ACTIVE), ("seed", SEED),
                        ("temperature_default", 293.6), ("temperature_method", "nearest")):
         ET.SubElement(root, tag).text = str(value)
+    # outram-mc applies resonance elastic scattering by default (gh:#2197).
+    resonance = ET.SubElement(root, "resonance_scattering")
+    ET.SubElement(resonance, "enable").text = "true"
+    ET.SubElement(resonance, "method").text = "rvs"
     settings.write(work / "settings.xml")
 
 
