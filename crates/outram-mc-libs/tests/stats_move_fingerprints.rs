@@ -933,7 +933,14 @@ fn csg_nested_lattice_keff_is_bit_identical() {
         // RE-PINNED 2026-12-22 (gh:#2150, OpenMC reflective wall, reflection and
         // tile crossing): was 0x386271b30b4ab1be (k 1.70053 +/- 0.01853), now
         // k 1.75466 +/- 0.02533, +1.7 sigma.
-        0x1e9672e293568ad0,
+        // RE-PINNED 2026-12-23 (maintainer: `k_normalisation` defaults to
+        // OpenMC's `n_particles`; NOT rounding): was 0x1e9672e293568ad0
+        // (k 1.75466 +/- 0.02533), now k 1.71364 +/- 0.01878. In this model the
+        // fissile volume is so small that the box source gives up on 17 of 400
+        // sites, so the first generation's source weight is 383, not 400, and
+        // the two normalisations differ there. `KNormalisation::SourceWeight`
+        // reproduces the old pin (checked). OpenMC would refuse such a source.
+        0xdf49d28700e598c1,
         &format!(
             "k = {:#018x} +/- {:#018x}",
             r.k_mean.to_bits(),

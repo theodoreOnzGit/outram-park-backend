@@ -118,8 +118,10 @@ use crate::mathf::RealMath;
 
 /// What one generation's track-length `k` is divided by.
 ///
-/// The two agree bit for bit unless uniform fission site weighting is on: an
-/// unweighted source's weights sum to the particle count exactly.
+/// The two agree bit for bit when the source holds `n_particles` sites of
+/// weight 1. They differ under uniform fission site weighting, and when the box
+/// source gives up on a site (10 000 rejections, a very small fissile volume),
+/// which leaves the first generation short.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum KNormalisation {
     /// OpenMC's `n_particles` (`src/eigenvalue.cpp:73-77`). Its own `TODO`

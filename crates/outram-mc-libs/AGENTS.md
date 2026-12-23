@@ -1322,7 +1322,8 @@ bit identical as possible").** In the CSG drivers (`outrammc::Model::run`,
 `outrammc::Model::run`, `CsgPowerIteration`), `transport_csg::OpenMcKeff` ports
 `calculate_generation_keff` / `calculate_average_keff`: a generation's `k` is
 the **track-length** estimate over ~~`n_particles`~~ the source weight
-(equal to `n_particles` without uniform fission sites; under UFS
+(equal to `n_particles` without uniform fission sites and with a full source;
+under UFS
 `n_particles` biased k by about -10 sigma, gh:#2152) (was the collision
 production over the source weight, which stays only for a generation with a
 delta-tracked flight), fission sites are banked with OpenMC's `keff` (the

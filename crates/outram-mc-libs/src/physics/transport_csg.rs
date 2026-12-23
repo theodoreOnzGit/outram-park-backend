@@ -635,9 +635,9 @@ pub(crate) fn run_keff_csg_seq_progress<G: FnMut(GenerationProgress) + Send>(
             }
         }
 
-        // gh:#692: normalise by the source WEIGHT (`n` unless UFS births sites at
-        // `1 / weight`); a sum of `n` ones is exactly `n as f64`, so non-UFS runs
-        // are bit-identical.
+        // gh:#692: the source WEIGHT (`n` unless UFS births sites at
+        // `1 / weight`, or the box source gave up on sites and the first
+        // generation is short).
         // gh:#2150: OpenMC's generation k (track length over n_particles)
         // and its banking keff; the collision production over the source
         // weight (gh:#692) only when a flight was delta-tracked.
@@ -1364,10 +1364,11 @@ pub(crate) struct HistoryOutcome {
 /// (OpenMC v0.16.0 `src/eigenvalue.cpp:47-80, 375-425`):
 ///
 /// - a generation's `k` is its **track-length** estimate summed over its
-///   histories and divided by the source weight (OpenMC divides by
-///   `settings::n_particles`, with a TODO to use the weight; the two are
-///   bit-identical unless uniform fission-site weighting is on, where
-///   `n_particles` biases k by -10 sigma on Godiva);
+///   histories and divided by `n_particles` as OpenMC does, or by the source
+///   weight under [`crate::physics::keff::KNormalisation::SourceWeight`]
+///   (OpenMC's TODO). The two differ under uniform fission-site weighting,
+///   where `n_particles` biases k by -10 sigma on Godiva, and when the first
+///   generation's source is short;
 /// - the `keff` fission sites are banked with (`simulation::keff`) is that
 ///   generation's `k` while inactive, and the running mean of the active
 ///   generations' `k` once active;
