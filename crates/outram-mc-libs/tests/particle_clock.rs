@@ -178,7 +178,7 @@ fn the_clock_never_runs_backwards() {
         energy_ev: E0,
     };
     let mut recorder = TrackRecorder::new(16, 64);
-    outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings(settings(64)).run_fixed_source_traced(&[], &src, None, Some(&mut recorder), None, None);
+    outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings(settings(65)).run_fixed_source_traced(&[], &src, None, Some(&mut recorder), None, None);
     let mut steps = 0usize;
     for track in recorder.tracks {
         for w in track.states.windows(2) {
