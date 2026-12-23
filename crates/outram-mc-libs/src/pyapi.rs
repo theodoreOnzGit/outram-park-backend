@@ -59,6 +59,7 @@ use crate::material::nuclide::Nuclide;
 use crate::physics::keff::{KeffResult, KeffSettings};
 use crate::physics::compute::{ComputeType, ThreadCount};
 use crate::physics::delta_tracking::Majorant;
+use crate::physics::transport_csg::{run_keff_csg_par_progress, run_keff_csg_seq_progress};
 use crate::physics::transport_csg::{
     check_fission_bank_survived, EmptyFissionBank, GenerationProgress, SourceBox,
 };
@@ -618,8 +619,11 @@ impl Settings {
 /// `openmc.model.Model`: geometry, materials and settings; then
 /// [`Model::run`]. **The one way to run a CSG k-eigenvalue problem.**
 ///
-/// The `run*` methods panic if the fission source dies out, where OpenMC
-/// aborts; [`Model::try_run`] returns that as an error.
+/// [`Model::run`] and [`Model::run_tallied`] panic if the fission source dies
+/// out, where OpenMC aborts; [`Model::try_run`] returns that as an error.
+/// [`Model::run_with_progress`] and [`Model::run_full`] hand back the partial
+/// result: check it with
+/// [`check_fission_bank_survived`](crate::physics::transport_csg::check_fission_bank_survived).
 #[derive(Debug, Clone)]
 pub struct Model {
     pub geometry: CsgGeometry,
@@ -743,11 +747,7 @@ impl Model {
         leak_bins: Option<&mut Vec<TallyBin>>,
         on_generation: G,
     ) -> KeffResult {
-        let result = self.drive(nuclides, tally, leak_edges, leak_bins, on_generation);
-        match check_fission_bank_survived(&self.settings.keff_settings(), result) {
-            Ok(result) => result,
-            Err(e) => panic!("{e}"),
-        }
+        self.drive(nuclides, tally, leak_edges, leak_bins, on_generation)
     }
 
     /// [`Model::run_tallied`] returning a dead fission source as an error.
@@ -775,13 +775,38 @@ impl Model {
         let settings = self.settings.keff_settings();
         let threads = match settings.compute {
             ComputeType::CpuSingleThread => {
-                return crate::outrammc::Model::from_parts(&self.geometry, &self.materials, self.settings.source, &settings).sequential().majorants(&self.majorants).entropy_mesh(self.entropy_mesh.as_ref()).run_full(nuclides, tally, leak_edges, leak_bins, &mut on_generation);
+                return run_keff_csg_seq_progress(
+                    &self.geometry,
+                    &self.materials,
+                    nuclides,
+                    &self.majorants,
+                    self.entropy_mesh.as_ref(),
+                    self.settings.source,
+                    &settings,
+                    tally,
+                    leak_edges,
+                    leak_bins,
+                    &mut on_generation,
+                );
             }
             ComputeType::CpuMultiThread(threads) => threads,
             // There is no GPU kernel for general CSG geometry.
             ComputeType::Gpu => ThreadCount::Auto,
         };
-        crate::outrammc::Model::from_parts(&self.geometry, &self.materials, self.settings.source, &settings).threads(threads).majorants(&self.majorants).entropy_mesh(self.entropy_mesh.as_ref()).run_full(nuclides, tally, leak_edges, leak_bins, &mut on_generation)
+        run_keff_csg_par_progress(
+            &self.geometry,
+            &self.materials,
+            nuclides,
+            &self.majorants,
+            self.entropy_mesh.as_ref(),
+            self.settings.source,
+            &settings,
+            tally,
+            leak_edges,
+            leak_bins,
+            threads,
+            &mut on_generation,
+        )
     }
 }
 
