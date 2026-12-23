@@ -35,7 +35,7 @@ use njoy_outram_park_fork::hdf5::nuclide_write::{write_nuclide, NuclideData, Rea
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use petir::mathf::RealMath;
 use outram_mc_libs::material::nuclide::Nuclide;
-use outram_mc_libs::physics::keff::{run_keff, KeffSettings};
+use outram_mc_libs::physics::keff::{KeffSettings};
 use outram_mc_libs::rng::lcg::prn;
 
 /// `partials` replaces MT=18 by MT=19 (1 b) and MT=20 (1 b and 9 b on
@@ -210,7 +210,7 @@ fn a_fissile_nuclide_from_the_writer_converts_and_transports() {
     let material = Material::new(1, "syn", vec![NuclideComponent::new(0, 0.04)], 293.6);
     let run = |seed: u64| {
         let settings = KeffSettings { temperature_k: 293.6, ..KeffSettings::new(400, 5, 10).seed(seed) };
-        run_keff(12.0, &material, std::slice::from_ref(&n), &settings).k_mean
+        outram_mc_libs::outrammc::BareSphere::new(12.0, &material, &settings).run(std::slice::from_ref(&n)).k_mean
     };
     let (k1, k2) = (run(7), run(7));
     println!("short bare-sphere run, seed 7: k = {k1:.5}");

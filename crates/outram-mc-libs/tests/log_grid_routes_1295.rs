@@ -52,7 +52,7 @@ use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::material::speed::SpeedTier;
 use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
 use outram_mc_libs::pebble_beds::keff_delta::{run_keff_delta_in, DeltaDomain};
-use outram_mc_libs::physics::keff::{run_keff, ComputeType, KeffResult, KeffSettings, ThreadCount};
+use outram_mc_libs::physics::keff::{ComputeType, KeffResult, KeffSettings, ThreadCount};
 use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::vv::godiva;
 use petir::mathf::RealMath;
@@ -83,8 +83,8 @@ fn routes(nucs: &[Nuclide]) -> Vec<(&'static str, KeffResult)> {
     let maj = Majorant::over_indices(&mats, &[0], nucs, &grid(), 0.1);
     let zone = move |p: Position| if p.x * p.x + p.y * p.y + p.z * p.z <= r * r { Some(0) } else { None };
     vec![
-        ("run_keff single", run_keff(r, &mat, nucs, &single)),
-        ("run_keff multi(3)", run_keff(r, &mat, nucs, &multi)),
+        ("run_keff single", outram_mc_libs::outrammc::BareSphere::new(r, &mat, &single).run(nucs)),
+        ("run_keff multi(3)", outram_mc_libs::outrammc::BareSphere::new(r, &mat, &multi).run(nucs)),
         ("outrammc::Model::run(3)", match outram_mc_libs::outrammc::Model::from_parts(&sphere(r), &mats, src, &base).threads(ThreadCount::Fixed(3)).run(nucs) { Ok(r) => r, Err(e) => panic!("{e}") }),
         (
             "run_keff_delta_in(3)",

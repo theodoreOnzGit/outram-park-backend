@@ -55,7 +55,7 @@ use super::cram::cram16;
 use super::{MicroRate, ReactionRates};
 use crate::material::material::{Material, NuclideComponent};
 use crate::material::nuclide::Nuclide;
-use crate::physics::keff::{run_keff, KeffResult, KeffSettings};
+use crate::physics::keff::{KeffResult, KeffSettings};
 use njoy_outram_park_fork::groupr::{AnalyticWeight, ThermalFissionParams};
 
 /// 1 barn expressed in cm² (`sigma[cm^2] = sigma[barn] * BARN_CM2`).
@@ -774,5 +774,5 @@ pub fn mc_keff_of_actinide_sphere(
         }
     }
     let material = Material::new(1, "depleted_fuel".to_string(), components, settings.temperature_k);
-    run_keff(radius_cm, &material, &nuclides, settings)
+    crate::outrammc::BareSphere::new(radius_cm, &material, settings).run(&nuclides)
 }

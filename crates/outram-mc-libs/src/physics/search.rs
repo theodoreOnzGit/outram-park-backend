@@ -58,7 +58,7 @@
 //! ```no_run
 //! use outram_mc_libs::material::material::{Material, NuclideComponent};
 //! use outram_mc_libs::material::nuclide::Nuclide;
-//! use outram_mc_libs::physics::keff::{run_keff, KeffSettings};
+//! use outram_mc_libs::physics::keff::{KeffSettings};
 //! use outram_mc_libs::physics::search::{search_for_keff, SearchSettings};
 //!
 //! // Find the critical radius of a bare HEU (Godiva) sphere: k_eff(r) = 1.

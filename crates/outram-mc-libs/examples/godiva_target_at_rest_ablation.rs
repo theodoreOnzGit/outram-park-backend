@@ -91,7 +91,7 @@ mod desktop {
     use outram_mc_libs::material::material::Material;
     use outram_mc_libs::vv::godiva;
     use outram_mc_libs::material::nuclide::Nuclide;
-    use outram_mc_libs::physics::keff::{run_keff, KeffSettings};
+    use outram_mc_libs::physics::keff::{KeffSettings};
     use std::sync::Arc;
     use std::time::Instant;
 
@@ -133,7 +133,7 @@ mod desktop {
                 s.spawn(move || {
                     for (k, &seed) in sd_chunk.iter().enumerate() {
                         let settings = KeffSettings { temperature_k: TEMP_K, ..KeffSettings::new(5000, 40, 120).seed(seed) };
-                        let r = run_keff(RADIUS_CM, material, &nuclides, &settings);
+                        let r = outram_mc_libs::outrammc::BareSphere::new(RADIUS_CM, material, &settings).run(&nuclides);
                         out_chunk[k] = (r.k_mean - 1.0) * 1.0e5;
                     }
                 });

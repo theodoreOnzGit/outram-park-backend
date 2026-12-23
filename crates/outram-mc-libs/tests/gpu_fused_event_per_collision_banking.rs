@@ -140,9 +140,7 @@ use outram_mc_libs::gpu::batched_event::{
 use outram_mc_libs::gpu::collision_grid::CollisionTables;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
-use outram_mc_libs::physics::keff::{
-    run_keff_event_cpu_mirror_reports, EventGenerationReport, KeffSettings, PowerIteration,
-};
+use outram_mc_libs::physics::keff::{EventGenerationReport, KeffSettings, PowerIteration};
 
 const RADIUS: f64 = 8.7407;
 
@@ -244,7 +242,7 @@ fn fused_event_mirror_banks_per_collision_like_the_cpu_default() {
     let s = settings();
     let cpu = stats(&arm_cpu_default());
     check_arm("CPU default", &cpu);
-    let (_r, rep) = run_keff_event_cpu_mirror_reports(RADIUS, &material, &nuclides, &s);
+    let (_r, rep) = outram_mc_libs::outrammc::BareSphere::new(RADIUS, &material, &s).run_event_mirror_reports(&nuclides);
     let mir = stats(&rep);
     check_arm("fused mirror", &mir);
     check_vs_cpu("fused mirror", &mir, &cpu);
@@ -391,7 +389,6 @@ fn g2_g4_fused_gpu_banks_per_collision() {
     use outram_mc_libs::gpu::batched_event::{
         advance_generation_gpu_banking, advance_generation_gpu_banking_with_capacity,
     };
-    use outram_mc_libs::physics::keff::run_keff_gpu_event_reports;
     let Some(ctx) = outram_mc_libs::gpu::shared_probe() else {
         eprintln!("SKIP g2_g4_fused_gpu_banks_per_collision: no GPU adapter");
         return;
@@ -402,7 +399,7 @@ fn g2_g4_fused_gpu_banks_per_collision() {
 
     // G2 + G1 on the GPU arm.
     let cpu = stats(&arm_cpu_default());
-    let (_r, rep) = run_keff_gpu_event_reports(&ctx, RADIUS, &material, &nuclides, &s);
+    let (_r, rep) = outram_mc_libs::outrammc::BareSphere::new(RADIUS, &material, &s).run_gpu_event_reports(&ctx, &nuclides);
     let gpu = stats(&rep);
     check_arm("fused GPU", &gpu);
     check_vs_cpu("fused GPU", &gpu, &cpu);

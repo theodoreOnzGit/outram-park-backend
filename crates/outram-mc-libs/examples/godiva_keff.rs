@@ -73,7 +73,7 @@
 use outram_mc_libs::vv::godiva;
 use outram_mc_libs::vv::{assert_reproduces_keff, RecordedKeff};
 use outram_mc_libs::material::nuclide::Nuclide;
-use outram_mc_libs::physics::keff::{run_keff, KeffSettings};
+use outram_mc_libs::physics::keff::{KeffSettings};
 
 fn main() {
     // ── Nuclear data: the three uranium isotopes in HEU metal. ────────────────
@@ -97,7 +97,7 @@ fn main() {
         settings.n_particles, settings.n_inactive, settings.n_active
     );
 
-    let result = run_keff(radius_cm, &material, &nuclides, &settings);
+    let result = outram_mc_libs::outrammc::BareSphere::new(radius_cm, &material, &settings).run(&nuclides);
 
     println!("  k_eff = {:.5} ± {:.5}", result.k_mean, result.k_std);
     println!("  ICSBEP benchmark = 1.0000 ± 0.0010");

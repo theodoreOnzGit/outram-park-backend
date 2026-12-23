@@ -131,7 +131,7 @@ fn main() {
     use njoy_outram_park_fork::acquire::EndfLibrary;
     use outram_mc_libs::vv::godiva;
     use outram_mc_libs::material::nuclide::Nuclide;
-    use outram_mc_libs::physics::keff::{run_keff, KeffSettings};
+    use outram_mc_libs::physics::keff::{KeffSettings};
     use std::time::Instant;
 
     let temp_k = godiva::TEMPERATURE_K; // Godiva material temperature
@@ -238,7 +238,7 @@ fn main() {
     );
 
     let t_mc = Instant::now();
-    let result = run_keff(radius_cm, &material, &nuclides, &settings);
+    let result = outram_mc_libs::outrammc::BareSphere::new(radius_cm, &material, &settings).run(&nuclides);
     println!("  transport: {:.1} s", t_mc.elapsed().as_secs_f64());
 
     println!("  k_eff = {:.5} ± {:.5}", result.k_mean, result.k_std);

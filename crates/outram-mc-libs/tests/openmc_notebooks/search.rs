@@ -112,7 +112,7 @@
 
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
-use outram_mc_libs::physics::keff::{run_keff, KeffSettings};
+use outram_mc_libs::physics::keff::{KeffSettings};
 use outram_mc_libs::physics::search::{search_for_keff, SearchMethod, SearchSettings};
 
 /// Godiva HEU atom densities (ICSBEP HEU-MET-FAST-001), atoms/barn-cm — the same
@@ -158,7 +158,7 @@ fn search_for_critical_radius_godiva_bisection() {
     let mut n_solves = 0usize;
     let k_of_r = |r: f64| {
         n_solves += 1;
-        run_keff(r, &material, &nuclides, &keff_settings)
+        outram_mc_libs::outrammc::BareSphere::new(r, &material, &keff_settings).run(&nuclides)
     };
 
     // Bisection, mirroring the notebook's bracketed_method='bisect'. Parameter
@@ -240,7 +240,7 @@ fn search_for_critical_radius_godiva_secant() {
     };
 
     let result = search_for_keff(
-        |r| run_keff(r, &material, &nuclides, &keff_settings),
+        |r| outram_mc_libs::outrammc::BareSphere::new(r, &material, &keff_settings).run(&nuclides),
         (7.5, 10.0),
         &settings,
     )

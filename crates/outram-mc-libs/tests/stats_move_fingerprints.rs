@@ -254,7 +254,7 @@ use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
-use outram_mc_libs::physics::keff::{run_keff, KeffResult, KeffSettings};
+use outram_mc_libs::physics::keff::{KeffResult, KeffSettings};
 use outram_mc_libs::physics::physics_mg::{Mgxs, MgxsLibrary};
 use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::tally::mesh::RegularMesh;
@@ -324,7 +324,7 @@ fn sphere(r_cm: f64) -> Geometry {
 fn godiva_run_keff_is_bit_identical() {
     let (material, nuclides) = godiva();
     let settings = KeffSettings::new(1500, 20, 40);
-    let r = run_keff(8.7407, &material, &nuclides, &settings);
+    let r = outram_mc_libs::outrammc::BareSphere::new(8.7407, &material, &settings).run(&nuclides);
     let mut fp = Fp::new();
     fp.keff(&r);
     check(
@@ -388,7 +388,10 @@ fn godiva_csg_with_entropy_and_trigger_is_bit_identical() {
         // now k 1.01959 +/- 0.00989, 30 gen, +0.96 sigma. Not moved by bcc63cfc0 / 5694a3c2f.
         // RE-PINNED 2026-12-20 (gh:#2150, OpenMC banking keff and k): was
         // 0xbf56b9379776a240; now k = 0x3ff028f86b17662c +/- 0x3f8249734597f3ad.
-        0xdc137567a167c475,
+        // RE-PINNED 2026-12-24 (cc6ff987d, the initial source is now OpenMC's Watt
+        // spectrum, not 2 MeV; NOT rounding): was 0xdc137567a167c475, now 0x962eeb37d82c7b99.
+        // Restoring 2 MeV reproduced the old value.
+        0x962eeb37d82c7b99,
         &format!(
             "k = {:#018x} +/- {:#018x}, {} generations, {} entropy values",
             r.k_mean.to_bits(),
@@ -935,7 +938,10 @@ fn csg_nested_lattice_keff_is_bit_identical() {
         // sites, so the first generation's source weight is 383, not 400, and
         // the two normalisations differ there. `KNormalisation::SourceWeight`
         // reproduces the old pin (checked). OpenMC would refuse such a source.
-        0xdf49d28700e598c1,
+        // RE-PINNED 2026-12-24 (cc6ff987d, the initial source is now OpenMC's Watt
+        // spectrum, not 2 MeV; NOT rounding): was 0xdf49d28700e598c1, now 0x19097c5329882d0e.
+        // Restoring 2 MeV reproduced the old value.
+        0x19097c5329882d0e,
         &format!(
             "k = {:#018x} +/- {:#018x}",
             r.k_mean.to_bits(),

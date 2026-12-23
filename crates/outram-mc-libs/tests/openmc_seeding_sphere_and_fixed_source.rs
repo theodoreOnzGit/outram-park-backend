@@ -44,7 +44,7 @@ use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::compute::ThreadCount;
 use outram_mc_libs::physics::fixed_source::{
     FixedSource, };
-use outram_mc_libs::physics::keff::{run_keff, ComputeType, KeffResult, KeffSettings, PowerIteration};
+use outram_mc_libs::physics::keff::{ComputeType, KeffResult, KeffSettings, PowerIteration};
 use outram_mc_libs::physics::track_output::TrackRecorder;
 use outram_mc_libs::rng::distributions::{isotropic_direction, watt};
 use outram_mc_libs::rng::lcg::prn;
@@ -110,9 +110,9 @@ fn sphere_serial_and_parallel_drivers_are_bit_identical_under_openmc_seeding() {
     let bits = |r: &KeffResult| -> Vec<u64> {
         r.k_by_generation.iter().map(|k| k.to_bits()).collect()
     };
-    let seq = run_keff(R, &mat, &nucs, &outram_mc_libs::physics::keff::KeffSettings { compute: outram_mc_libs::physics::compute::ComputeType::CpuSingleThread, ..settings(ComputeType::CpuSingleThread).clone() });
+    let seq = outram_mc_libs::outrammc::BareSphere::new(R, &mat, &outram_mc_libs::physics::keff::KeffSettings { compute: outram_mc_libs::physics::compute::ComputeType::CpuSingleThread, ..settings(ComputeType::CpuSingleThread).clone() }).run(&nucs);
     for n in [1usize, 3] {
-        let par = run_keff(R, &mat, &nucs, &outram_mc_libs::physics::keff::KeffSettings { compute: outram_mc_libs::physics::compute::ComputeType::CpuMultiThread(ThreadCount::Fixed(n)), ..settings(ComputeType::CpuMultiThread(ThreadCount::Fixed(n))).clone() });
+        let par = outram_mc_libs::outrammc::BareSphere::new(R, &mat, &outram_mc_libs::physics::keff::KeffSettings { compute: outram_mc_libs::physics::compute::ComputeType::CpuMultiThread(ThreadCount::Fixed(n)), ..settings(ComputeType::CpuMultiThread(ThreadCount::Fixed(n))).clone() }).run(&nucs);
         println!(
             "sphere k: serial {:.5} +/- {:.5}, {n}-thread {:.5} +/- {:.5}; per-generation bit-identical: {}",
             seq.k_mean, seq.k_std, par.k_mean, par.k_std, bits(&seq) == bits(&par)
@@ -123,7 +123,7 @@ fn sphere_serial_and_parallel_drivers_are_bit_identical_under_openmc_seeding() {
     // really changed the run~~, OpenMC's seeding is the default and only one)
     let mut d = settings(ComputeType::CpuSingleThread);
     d.seeding = OpenMcSeeding::default();
-    let def = run_keff(R, &mat, &nucs, &outram_mc_libs::physics::keff::KeffSettings { compute: outram_mc_libs::physics::compute::ComputeType::CpuSingleThread, ..d.clone() });
+    let def = outram_mc_libs::outrammc::BareSphere::new(R, &mat, &outram_mc_libs::physics::keff::KeffSettings { compute: outram_mc_libs::physics::compute::ComputeType::CpuSingleThread, ..d.clone() }).run(&nucs);
     assert_eq!(bits(&seq), bits(&def));
 }
 

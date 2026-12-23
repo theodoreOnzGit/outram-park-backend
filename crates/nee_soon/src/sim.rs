@@ -84,7 +84,6 @@ use crate::hash::HashMap;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
-use outram_mc_libs::physics::keff::run_keff;
 use outram_mc_libs::prelude::{CellFill, Geometry, Tally};
 
 // Re-export the run-configuration and result types so a GUI/consumer needs only
@@ -258,12 +257,7 @@ impl McSimSetup {
         match &self.geometry {
             SimGeometry::BareSphere { radius_cm } => {
                 // run_keff takes a single homogeneous material; no tally support.
-                Ok(run_keff(
-                    *radius_cm,
-                    &materials[0],
-                    &nuclides,
-                    &self.settings,
-                ))
+                Ok(outram_mc_libs::outrammc::BareSphere::new(*radius_cm, &materials[0], &self.settings).run(&nuclides))
             }
             SimGeometry::Csg { geometry, source } => {
                 let src = SourceBox {

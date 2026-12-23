@@ -45,6 +45,11 @@ use crate::physics::derivative_run::{run_fixed_source_derivative, run_keff_deriv
 use crate::physics::fixed_source::{run_fixed_source_flux_derivative, FluxDerivativeResult};
 use crate::physics::reactor_physics::{run_keff_reactor_physics, ReactorPhysicsConfig, ReactorPhysicsError, ReactorPhysicsReport};
 use crate::tally::derivative::TallyDerivative;
+use crate::physics::keff::{run_keff, run_keff_event_cpu_mirror_reports, EventGenerationReport};
+#[cfg(all(feature = "std", not(target_os = "android")))]
+use crate::gpu::GpuContext;
+#[cfg(all(feature = "std", not(target_os = "android")))]
+use crate::physics::keff::{run_keff_gpu_batched, run_keff_gpu_event, run_keff_gpu_event_reports};
 use alloc::sync::Arc;
 use core::ops::{BitAnd, BitOr, Neg, Not};
 
@@ -977,6 +982,62 @@ impl Settings {
             compute: self.compute,
             ..self.options.clone()
         }
+    }
+}
+
+/// A bare homogeneous sphere with a vacuum boundary, solved by the
+/// analytic-geometry power iteration (not the CSG transport [`Model`] runs, so
+/// the two differ bit for bit). The radius is a plain `f64` in cm so that the
+/// bits reaching the solver are the caller's.
+#[derive(Debug, Clone)]
+pub struct BareSphere {
+    pub radius_cm: f64,
+    pub material: CsgMaterial,
+    pub settings: KeffSettings,
+}
+
+impl BareSphere {
+    #[must_use]
+    pub fn new(radius_cm: f64, material: &CsgMaterial, settings: &KeffSettings) -> Self {
+        BareSphere { radius_cm, material: material.clone(), settings: settings.clone() }
+    }
+
+    /// On the backend `settings.compute` names.
+    #[must_use]
+    pub fn run(&self, nuclides: &[Nuclide]) -> KeffResult {
+        run_keff(self.radius_cm, &self.material, nuclides, &self.settings)
+    }
+
+    /// The event-based loop on the CPU, with a report per generation: the
+    /// reference the GPU event loop is checked against.
+    #[must_use]
+    pub fn run_event_mirror_reports(&self, nuclides: &[Nuclide]) -> (KeffResult, Vec<EventGenerationReport>) {
+        run_keff_event_cpu_mirror_reports(self.radius_cm, &self.material, nuclides, &self.settings)
+    }
+
+    /// GPU, batched per collision.
+    #[cfg(all(feature = "std", not(target_os = "android")))]
+    #[must_use]
+    pub fn run_gpu_batched(&self, ctx: &GpuContext, nuclides: &[Nuclide]) -> KeffResult {
+        run_keff_gpu_batched(ctx, self.radius_cm, &self.material, nuclides, &self.settings)
+    }
+
+    /// GPU, fused event loop.
+    #[cfg(all(feature = "std", not(target_os = "android")))]
+    #[must_use]
+    pub fn run_gpu_event(&self, ctx: &GpuContext, nuclides: &[Nuclide]) -> KeffResult {
+        run_keff_gpu_event(ctx, self.radius_cm, &self.material, nuclides, &self.settings)
+    }
+
+    /// [`Self::run_gpu_event`] with a report per generation.
+    #[cfg(all(feature = "std", not(target_os = "android")))]
+    #[must_use]
+    pub fn run_gpu_event_reports(
+        &self,
+        ctx: &GpuContext,
+        nuclides: &[Nuclide],
+    ) -> (KeffResult, Vec<EventGenerationReport>) {
+        run_keff_gpu_event_reports(ctx, self.radius_cm, &self.material, nuclides, &self.settings)
     }
 }
 

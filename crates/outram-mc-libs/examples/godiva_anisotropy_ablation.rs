@@ -95,7 +95,7 @@ mod desktop {
     use outram_mc_libs::material::nuclide::Nuclide;
     use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
     use outram_mc_libs::pebble_beds::keff_delta::{run_keff_delta_in, DeltaDomain};
-    use outram_mc_libs::physics::keff::{run_keff, KeffSettings};
+    use outram_mc_libs::physics::keff::{KeffSettings};
     use std::time::Instant;
 
     const TEMP_K: f64 = godiva::TEMPERATURE_K;
@@ -206,8 +206,8 @@ mod desktop {
         let (mut se, mut sa, mut de, mut da) = (vec![], vec![], vec![], vec![]);
         for seed in 1..=n_seeds as u64 {
             let s = settings(seed);
-            let k_se = run_keff(RADIUS_CM, &mat, &evaluated, &s).k_mean;
-            let k_sa = run_keff(RADIUS_CM, &mat, &ablated, &s).k_mean;
+            let k_se = outram_mc_libs::outrammc::BareSphere::new(RADIUS_CM, &mat, &s).run(&evaluated).k_mean;
+            let k_sa = outram_mc_libs::outrammc::BareSphere::new(RADIUS_CM, &mat, &s).run(&ablated).k_mean;
             let k_de = run_keff_delta_in(
                 DeltaDomain::SphereVacuum { radius: RADIUS_CM },
                 &mats,

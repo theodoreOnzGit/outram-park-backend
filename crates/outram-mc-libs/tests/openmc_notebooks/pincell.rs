@@ -91,7 +91,7 @@ use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::material_sab::{assign_material_sab, MaterialSab};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::material::thermal::ThermalScattering;
-use outram_mc_libs::physics::keff::{run_keff, KeffSettings};
+use outram_mc_libs::physics::keff::{KeffSettings};
 use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::tally::filter::CellFilter;
 use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
@@ -154,7 +154,7 @@ fn pincell_criticality_eigenvalue_via_godiva_bare_sphere() {
     let material = godiva_material();
     let settings = KeffSettings::new(1500, 20, 40);
 
-    let result = run_keff(8.7407, &material, &nuclides, &settings);
+    let result = outram_mc_libs::outrammc::BareSphere::new(8.7407, &material, &settings).run(&nuclides);
 
     assert_eq!(
         result.k_by_generation.len(),
@@ -180,8 +180,8 @@ fn pincell_leakage_reduces_reactivity() {
     let material = Material::new(1, "U235", vec![NuclideComponent::new(0, 4.8e-2)], 293.6);
     let settings = KeffSettings::new(1000, 15, 25);
 
-    let k_big = run_keff(9.0, &material, &nuclides, &settings).k_mean;
-    let k_small = run_keff(3.0, &material, &nuclides, &settings).k_mean;
+    let k_big = outram_mc_libs::outrammc::BareSphere::new(9.0, &material, &settings).run(&nuclides).k_mean;
+    let k_small = outram_mc_libs::outrammc::BareSphere::new(3.0, &material, &settings).run(&nuclides).k_mean;
     assert!(
         k_small < k_big,
         "3 cm sphere (k={k_small}) should leak more than 9 cm (k={k_big})"
@@ -211,7 +211,7 @@ fn pincell_reflective_cell_suppresses_leakage() {
     let refl = match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     // Same-material finite bare sphere (inscribed radius of the cell) for contrast.
-    let sphere = run_keff(half, &material, &nuclides, &settings);
+    let sphere = outram_mc_libs::outrammc::BareSphere::new(half, &material, &settings).run(&nuclides);
 
     eprintln!(
         "[pincell reflective] k_inf = {:.5} ± {:.5}  vs  bare sphere k = {:.5} ± {:.5}",

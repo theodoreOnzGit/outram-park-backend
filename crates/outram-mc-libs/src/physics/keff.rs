@@ -603,7 +603,7 @@ struct Site {
 /// -- which *does* take tallies -- against the converged source distribution.
 /// Expecting a `Some(&mut tally)` argument here and finding none is a common
 /// first guess, so it is stated rather than left to be inferred.
-pub fn run_keff(
+pub(crate) fn run_keff(
     radius_cm: f64,
     material: &Material,
     nuclides: &[Nuclide],
@@ -1266,7 +1266,7 @@ pub(crate) fn run_keff_gpu(
 /// table's dense-resampling approximation of Sigma_t and (b) `f32` rounding of
 /// the first-flight lookup — the RNG stream is otherwise identical.
 #[cfg(all(feature = "std", not(target_os = "android")))]
-pub fn run_keff_gpu_inner(
+pub(crate) fn run_keff_gpu_inner(
     ctx: &crate::gpu::GpuContext,
     radius_cm: f64,
     material: &Material,
@@ -1477,7 +1477,7 @@ struct LiveNeutron {
 /// the trusted reference within combined statistical uncertainty. The CPU
 /// single-thread `f64` path remains the trusted, bit-reproducible reference.
 #[cfg(all(feature = "std", not(target_os = "android")))]
-pub fn run_keff_gpu_batched(
+pub(crate) fn run_keff_gpu_batched(
     ctx: &crate::gpu::GpuContext,
     radius_cm: f64,
     material: &Material,
@@ -1848,7 +1848,7 @@ fn bank_event_site_records(
 /// and GPU backends it uses independent per-history LCG streams (f32 uniforms), so
 /// it is a statistically independent estimate of the same eigenvalue — not
 /// bit-locked to `run_keff_cpu_single`, but agreeing within combined uncertainty.
-pub fn run_keff_event_cpu_mirror(
+pub(crate) fn run_keff_event_cpu_mirror(
     radius_cm: f64,
     material: &Material,
     nuclides: &[Nuclide],
@@ -1881,7 +1881,7 @@ pub struct EventGenerationReport {
 
 /// [`run_keff_event_cpu_mirror`] that also returns each generation's
 /// [`EventGenerationReport`].
-pub fn run_keff_event_cpu_mirror_reports(
+pub(crate) fn run_keff_event_cpu_mirror_reports(
     radius_cm: f64,
     material: &Material,
     nuclides: &[Nuclide],
@@ -1901,7 +1901,7 @@ pub fn run_keff_event_cpu_mirror_reports(
 /// [`run_keff_gpu_event`] that also returns each generation's
 /// [`EventGenerationReport`].
 #[cfg(all(feature = "std", not(target_os = "android")))]
-pub fn run_keff_gpu_event_reports(
+pub(crate) fn run_keff_gpu_event_reports(
     ctx: &crate::gpu::GpuContext,
     radius_cm: f64,
     material: &Material,
@@ -1943,7 +1943,7 @@ pub fn run_keff_gpu_event_reports(
 /// ([`run_keff_event_cpu_mirror`]) by the V&V gate in
 /// [`crate::gpu::batched_event`].
 #[cfg(all(feature = "std", not(target_os = "android")))]
-pub fn run_keff_gpu_event(
+pub(crate) fn run_keff_gpu_event(
     ctx: &crate::gpu::GpuContext,
     radius_cm: f64,
     material: &Material,
