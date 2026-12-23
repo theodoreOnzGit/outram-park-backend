@@ -37,6 +37,13 @@ FIELDS = ["model", "status", "k", "k_sigma", "k_col", "k_col_sigma", "k_trk",
           "k_trk_sigma", "k_abs", "k_abs_sigma", "leakage", "leakage_sigma", "seconds"]
 
 
+def geometry_file(folder):
+    """A deck's geometry: `geometry.xml`, or `geometry_orig.xml` in the one
+    archived deck (`leu-comp-therm-008/openmc/case-1/original`)."""
+    named = folder / "geometry.xml"
+    return named if named.exists() else folder / "geometry_orig.xml"
+
+
 def models():
     dirs = sorted(p.parent.relative_to(MODELS).as_posix() for p in MODELS.rglob("materials.xml"))
     return [d for d in dirs if d.split("/")[0] not in ALREADY]
@@ -45,7 +52,7 @@ def models():
 def prepare(model, work):
     work.mkdir(parents=True, exist_ok=True)
     src = MODELS / model
-    (work / "geometry.xml").write_bytes((src / "geometry.xml").read_bytes())
+    (work / "geometry.xml").write_bytes(geometry_file(src).read_bytes())
     materials = ET.parse(src / "materials.xml")
     for material in materials.getroot().iter("material"):
         for nuclide in list(material.findall("nuclide")):
