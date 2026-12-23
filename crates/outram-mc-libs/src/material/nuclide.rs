@@ -5286,8 +5286,28 @@ pub fn sample_uncorrelated_emission(
     // 2026-11-11 (gh:#1386):** this drew the energy first, so the same seed gave
     // a different `(E', mu)` from OpenMC's
     // (`tests/secondary_samplers_vs_openmc_code_to_code.rs`).
+    // Several distributions: OpenMC picks one BEFORE the cosine
+    // (`ReactionProduct::sample_dist`, `src/reaction_product.cpp`), then samples
+    // that distribution's cosine and energy. Picking it inside the energy draw
+    // gave the same energy from the same seed and a different cosine (gh:#2197,
+    // Na-23 MT91 in mix-comp-fast-001). One angular law serves every part.
+    let energy = match &law.energy {
+        FissionSpectrum::Mixture(parts) if parts.len() > 1 => {
+            let c = prn(seed);
+            let mut prob = 0.0;
+            parts
+                .iter()
+                .find(|(p_k, _)| {
+                    prob += tabulated1d_eval(e_in, &p_k.interp, &p_k.pairs);
+                    c <= prob
+                })
+                .or(parts.last())
+                .map_or(&law.energy, |(_, part)| part)
+        }
+        other => other,
+    };
     let mu = sample_mf4_mu_cm(&law.angular, e_in, seed).unwrap_or_else(|| 2.0 * prn(seed) - 1.0);
-    let e_out = sample_chi(&law.energy, e_in, seed);
+    let e_out = sample_chi(energy, e_in, seed);
     (e_out, mu)
 }
 
@@ -7406,5 +7426,36 @@ impl Nuclide {
         }
         // Round-off at the top of the cumulative: the last group owns it.
         Some(n - 1)
+    }
+}
+
+#[cfg(test)]
+mod uncorrelated_mixture_tests {
+    use super::*;
+    use njoy_outram_park_fork::acer::angular::ElasticAngular;
+    use njoy_outram_park_fork::endf::{Cont, Tab1};
+
+    /// gh:#2197: with several energy distributions, the distribution is picked
+    /// first, then the cosine, then the energy, as OpenMC's
+    /// `ReactionProduct::sample` does.
+    #[test]
+    fn the_distribution_is_picked_before_the_cosine() {
+        let head = Cont { c1: 0.0, c2: 0.0, l1: 0, l2: 0, n1: 1, n2: 2 };
+        let half = Tab1 { head, interp: vec![(2, 2)], pairs: vec![(0.0, 0.5), (2.0e7, 0.5)] };
+        let line = |e: f64| FissionSpectrum::Tabulated { e_out: vec![e, 2.0 * e], pdf: vec![1.0 / e, 1.0 / e] };
+        let law = UncorrelatedEmission {
+            energy: FissionSpectrum::Mixture(vec![(half.clone(), line(1.0e5)), (half, line(1.0e6))]),
+            angular: ElasticAngular { energies: Vec::new(), lct: 1 },
+            lct: 1,
+            yield_n: 1,
+        };
+        for start in 1..20u64 {
+            let (mut seed, mut expect) = (start, start);
+            let (e_out, mu) = sample_uncorrelated_emission(&law, 8.0e6, &mut seed);
+            let low = prn(&mut expect) <= 0.5;
+            assert_eq!(mu.to_bits(), (2.0 * prn(&mut expect) - 1.0).to_bits());
+            let scale = if low { 1.0e5 } else { 1.0e6 };
+            assert!(e_out >= scale && e_out <= 2.0 * scale);
+        }
     }
 }
