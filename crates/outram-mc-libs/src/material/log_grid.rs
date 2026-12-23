@@ -82,6 +82,11 @@ pub struct UnionGrid {
 }
 
 impl UnionGrid {
+    /// The highest tabulated energy, eV.
+    pub(crate) fn top_energy(&self) -> Option<f64> {
+        self.energy.last().copied()
+    }
+
     /// Build the union grid of `recon`'s sections and its index
     /// (`Nuclide::init_grid`, `nuclide.cpp:499-530`, with this nuclide's own
     /// `E_min`/`E_max` in place of the library-wide ones: the bracket is

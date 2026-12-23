@@ -21,7 +21,7 @@
 //! **Two references**, written by `openmc_inputs/dump_*.py`:
 //!
 //! - `*_petir_libm.txt`: OpenMC with its `cos`, `sin`, `exp`, `log`, `pow`
-//!   answered by PETIR (`openmc_inputs/petir_libm_shim.rs`, `LD_PRELOAD`), so
+//!   answered by PETIR (`reference-data/ace/openmc-bit-parity/shim/src/lib.rs`, `LD_PRELOAD`), so
 //!   the maths library is held fixed. **Everything is asserted bit for bit.**
 //! - the unsuffixed files: OpenMC as built, against glibc. The only allowed
 //!   difference is the libm drift, asserted below 1e-12 relative.
@@ -324,7 +324,7 @@ fn godiva(n_inactive: usize, n_active: usize) -> (Geometry, Vec<Material>, KeffS
     }
     let sphere = outrammc::Sphere(cm(R_CM)).vacuum();
     let built = outrammc::Geometry::new(vec![outrammc::Cell::new(&heu, -&sphere)]).lower();
-    let settings = KeffSettings { temperature_k: TEMP_K, compute: ComputeType::CpuSingleThread, ..KeffSettings::new(200, n_inactive, n_active).seed(1) };
+    let settings = KeffSettings { temperature_k: TEMP_K, compute: ComputeType::CpuSingleThread, source_energy_ev: Some(2.0e6), ..KeffSettings::new(200, n_inactive, n_active).seed(1) };
     (built.geometry, built.materials, settings)
 }
 

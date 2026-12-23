@@ -3284,7 +3284,15 @@ fn initial_source(
     // `seed` is not drawn from: OpenMC's STREAM_SOURCE seeds each particle
     let _ = seed;
     let layout = settings.seeding.layout(settings.seed, settings.n_particles);
-    sample_box_source_openmc(geom, materials, nuclides, source_box, &layout, settings.source_only_fissionable)
+    sample_box_source_openmc(
+        geom,
+        materials,
+        nuclides,
+        source_box,
+        &layout,
+        settings.source_only_fissionable,
+        settings.source_energy_ev,
+    )
 }
 
 /// The next generation's source from the fission bank of generation `gen`
@@ -3305,16 +3313,26 @@ pub(crate) fn resample_for_generation(
     comb_resample_openmc(bank, n, &mut s)
 }
 
-/// The box source (~~`sample_box_source`, deleted 2026-12-19 with the Outram
-/// seeding that drew it~~) with OpenMC's streams: source particle `i` (0-based) is
-/// sampled on its own `seeds[STREAM_SOURCE]` ([`OpenMcRunLayout::source_seed`]),
-/// as `initialize_source` does (`src/eigenvalue.cpp`), `SpatialBox::sample`
-/// (x, y, z in that order), the rejection on a fissionable material when
-/// `only_fissionable` (`IndependentSource::sample`), then OpenMC's isotropic
-/// direction ([`isotropic_direction_openmc`], azimuth first). The energy is the
-/// fixed 2 MeV of the synthetic source (an OpenMC `discrete` energy draws
-/// nothing). Gives up on a site after `10 000` rejections, as
-/// the deleted sequential sampler's whole-run guard did.
+/// OpenMC's initial source: source particle `i` (0-based) is sampled on its own
+/// `seeds[STREAM_SOURCE]` ([`OpenMcRunLayout::source_seed`]), as
+/// `initialize_source` does (`src/eigenvalue.cpp`), in
+/// `IndependentSource::sample`'s order (`src/source.cpp`):
+///
+/// 1. position (`SpatialBox`: x, y, z), rejected while it is outside the
+///    geometry or, when `only_fissionable`, outside a fissionable material;
+/// 2. isotropic direction ([`isotropic_direction_openmc`], azimuth first);
+/// 3. energy from OpenMC's default spectrum, Watt(0.988 MeV, 2.249 /MeV),
+///    resampled at or above the data's maximum energy.
+///
+/// [`KeffSettings::source_energy_ev`] replaces step 3 with a fixed energy.
+///
+/// A box with `lower == upper` is a **point** source (`SpatialPoint`), which
+/// draws no random number for the position.
+///
+/// ~~The energy was a fixed 2 MeV and a point drew three numbers~~
+/// **CORRECTED 2026-12-23**: neither matched OpenMC, so no run started from the
+/// same neutrons (gh:#2201). Other source energy distributions are not
+/// supported. Gives up on a site after `10 000` rejections.
 fn sample_box_source_openmc(
     geom: &Geometry,
     materials: &[Material],
@@ -3322,36 +3340,59 @@ fn sample_box_source_openmc(
     source_box: SourceBox,
     layout: &OpenMcRunLayout,
     only_fissionable: bool,
+    energy_ev: Option<f64>,
 ) -> Vec<Site> {
-    use crate::rng::distributions::isotropic_direction_openmc;
+    use crate::rng::distributions::{isotropic_direction_openmc, watt};
     let n = layout.n_particles as usize;
     let mut source: Vec<Site> = Vec::with_capacity(n);
+    let point = source_box.lower == source_box.upper;
+    // `data::energy_max`: the lowest of the nuclides' upper energies.
+    let e_max = nuclides.iter().map(|n| n.data_energy_max()).fold(f64::INFINITY, f64::min);
     for i in 0..n {
         let mut seed = layout.source_seed(i as i64);
         for _ in 0..10_000 {
-            let r = Position::new(
-                source_box.lower.x + prn(&mut seed) * (source_box.upper.x - source_box.lower.x),
-                source_box.lower.y + prn(&mut seed) * (source_box.upper.y - source_box.lower.y),
-                source_box.lower.z + prn(&mut seed) * (source_box.upper.z - source_box.lower.z),
-            );
+            let r = if point {
+                source_box.lower
+            } else {
+                Position::new(
+                    source_box.lower.x + prn(&mut seed) * (source_box.upper.x - source_box.lower.x),
+                    source_box.lower.y + prn(&mut seed) * (source_box.upper.y - source_box.lower.y),
+                    source_box.lower.z + prn(&mut seed) * (source_box.upper.z - source_box.lower.z),
+                )
+            };
             // A point outside the geometry is rejected either way, as OpenMC
             // rejects a source site it cannot find a cell for.
             let Some(path) = geom.locate(r, Direction::new(0.0, 0.0, 1.0), SurfaceToken::NONE) else {
                 continue;
             };
+            // `Material::fissionable`: any of its nuclides can fission.
             let fissile = || {
-                path.material
-                    .map(|m| materials[m].macro_xs(1.0e6, nuclides).nu_fission > 0.0)
-                    .unwrap_or(false)
+                path.material.is_some_and(|m| {
+                    materials[m]
+                        .components
+                        .iter()
+                        .any(|c| nuclides[c.nuclide_idx].is_fissionable())
+                })
             };
             if only_fissionable && !fissile() {
                 continue;
             }
             let (dx, dy, dz) = isotropic_direction_openmc(&mut seed);
+            // A `Discrete` distribution of one value draws nothing.
+            let e = energy_ev.unwrap_or_else(|| {
+                let mut e = watt(&mut seed, 0.988e6, 2.249e-6);
+                for _ in 0..10_000 {
+                    if e < e_max {
+                        break;
+                    }
+                    e = watt(&mut seed, 0.988e6, 2.249e-6);
+                }
+                e
+            });
             source.push(Site {
                 r,
                 u: Direction::new(dx, dy, dz),
-                e: 2.0e6,
+                e,
                 delayed_group: None,
                 parent_lifetime_s: 0.0,
                 wgt: 1.0,

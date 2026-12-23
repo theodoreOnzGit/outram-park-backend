@@ -254,6 +254,8 @@ wgpu = { workspace = true, optional = true }
 approx = { workspace = true }
 # A private temporary folder per test (tests never share a file, AGENTS.md).
 tempfile = { workspace = true }
+# Fingerprints of OpenMC's banks in the full-length ICSBEP parity test.
+sha2 = { workspace = true }
 
 # naga (non-Android, dev-only): statically parse + validate the hand-written WGSL
 # GPU kernels on CPU, so shader syntax/type errors are caught even on CI without a

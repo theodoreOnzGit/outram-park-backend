@@ -266,6 +266,12 @@ pub struct KeffSettings {
     /// `point` sources are **not** restricted: set `false` to reproduce them,
     /// or a source box holding little or no fuel loses sites (gh:#2197).
     pub source_only_fissionable: bool,
+    /// The initial source's energy \[eV\] (a plain `f64` like
+    /// [`Self::temperature_k`]: a `uom` field would make these settings
+    /// `!RefUnwindSafe`). `None` (default) samples OpenMC's default
+    /// spectrum, Watt(0.988 MeV, 2.249 /MeV); `Some(e)` is a monoenergetic
+    /// source, OpenMC's `Discrete([e])`.
+    pub source_energy_ev: Option<f64>,
     /// What a generation's `k` is divided by.
     pub k_normalisation: KNormalisation,
     /// Report-only log of each active batch's tally bin sums (GitHub #506);
@@ -310,6 +316,7 @@ impl Default for KeffSettings {
             seeding: Default::default(),
             two_body_cap: false,
             source_only_fissionable: true,
+            source_energy_ev: None,
             k_normalisation: KNormalisation::OpenMc,
             tally_batch_log: None,
         }

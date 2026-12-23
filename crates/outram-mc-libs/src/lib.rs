@@ -206,6 +206,8 @@ pub mod prelude;
 
 /// A Python-like way to write a model; exported as `prelude::api::outrammc`.
 pub mod pyapi;
+/// OpenMC XML input reader (gh:#2201).
+pub mod openmc_xml;
 
 /// `outrammc::ZCylinder(..)` and the rest of [`prelude::api::outrammc`].
 pub use prelude::api::outrammc;

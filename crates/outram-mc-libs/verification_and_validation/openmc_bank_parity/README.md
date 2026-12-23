@@ -36,7 +36,7 @@ this crate with its previous-generation collision k.
 
 ## Results (2026-12-22): bit-identical with the maths library held fixed
 
-`openmc_inputs/petir_libm_shim.rs` (test-only, `LD_PRELOAD`) answers OpenMC's
+`reference-data/ace/openmc-bit-parity/shim/src/lib.rs` (moved there 2026-12-23) (test-only, `LD_PRELOAD`) answers OpenMC's
 `cos` / `sin` / `exp` / `log` / `pow` with PETIR. References:
 `openmc_*_petir_libm.txt`. This crate now runs from the committed ACE files
 through `Nuclide::from_ace`, each batch starting from OpenMC's source sites, so the test asserts by default (it

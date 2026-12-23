@@ -12,6 +12,7 @@ mod model;
 mod parity;
 mod run;
 
+mod full;
 mod heu;
 mod ieu;
 mod leu;

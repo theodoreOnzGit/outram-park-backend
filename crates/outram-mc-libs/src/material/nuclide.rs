@@ -4330,6 +4330,16 @@ impl Nuclide {
         }
     }
 
+    /// The highest energy \[eV\] this nuclide's data reaches, OpenMC's
+    /// `grid_[t].energy.back()`. The embedded LOW tier has no grid and takes
+    /// 20 MeV.
+    pub(crate) fn data_energy_max(&self) -> f64 {
+        match &self.xs {
+            XsSource::Core { .. } => 20.0e6,
+            XsSource::Pointwise { grid, .. } => grid.top_energy().unwrap_or(20.0e6),
+        }
+    }
+
     /// Sample a fission-neutron birth energy \[eV\] given the incident energy
     /// `e_in` \[eV\] of the neutron that induced the fission.
     ///
