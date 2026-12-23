@@ -1575,6 +1575,22 @@ impl DbrcTable {
     }
 }
 
+/// Upstream's neutron energy cutoff (`settings::energy_cutoff[0]`, default 0 eV,
+/// `src/settings.cpp:114`).
+pub(crate) const NEUTRON_ENERGY_CUTOFF_EV: f64 = 0.0;
+
+/// Whether a neutron leaving a collision with energy `e` \[eV\] is dead, as
+/// upstream's `collision` decides it (`src/physics.cpp:79`).
+///
+/// The case that needs it: the continuous S(alpha, beta) law shifts `E'` by
+/// `2 E / E_l - 1`, which is negative for an incident energy below half the
+/// table energy `E_l`. Without the cutoff that neutron reached the free-gas
+/// target sampler, took the square root of a negative number and never left its
+/// rejection loop (ICSBEP `leu-sol-therm-003`, 2026-12-23).
+pub(crate) fn below_energy_cutoff(e: f64) -> bool {
+    e < NEUTRON_ENERGY_CUTOFF_EV
+}
+
 /// `sample_cxs_target_velocity` (`src/physics.cpp:1028`): the target velocity in
 /// the constant-cross-section approximation, in `|v| = sqrt(E)` units.
 fn sample_cxs_target_velocity_openmc(awr: f64, e: f64, u: Direction, kt: f64, seed: &mut u64) -> [f64; 3] {
@@ -2255,5 +2271,17 @@ mod velocity_rotation_tests {
             }
         }
         assert!(differs > 0, "the near-pole case must occur for this to test anything");
+    }
+}
+
+#[cfg(test)]
+mod energy_cutoff_tests {
+    use super::below_energy_cutoff;
+
+    #[test]
+    fn only_a_negative_energy_is_below_the_neutron_cutoff() {
+        assert!(below_energy_cutoff(-2.364620990696879e-6));
+        assert!(!below_energy_cutoff(0.0));
+        assert!(!below_energy_cutoff(2.53e-2));
     }
 }

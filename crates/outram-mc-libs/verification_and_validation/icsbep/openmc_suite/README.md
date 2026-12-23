@@ -157,6 +157,13 @@ overlap pixels, not yet traced.
 2. **The HDF5 thermal reader had no elastic scattering**, so Be, graphite, BeO
    and polyethylene had none. Added: coherent (Bragg) and analytic incoherent
    elastic, after OpenMC's `secondary_thermal.cpp`.
+3. **No neutron energy cutoff** (2026-12-23): `leu-sol-therm-003` cases 2 and 4
+   hung. The continuous H-in-H2O law can give a negative outgoing energy, which
+   OpenMC kills (`src/physics.cpp:79`); we carried it into the free-gas target
+   sampler, whose rejection loop then never accepted (seen at E = -2.4e-6 eV on
+   O-16). Fixed by porting the cutoff into every transport driver. With it both
+   cases run in about 17 s: case 2 +85 pcm (+0.6 sigma), case 4 -194 pcm (-1.6
+   sigma), Intel Xeon @ 2.30 GHz, 4 logical cores, 15 GB RAM.
 
 ## Results
 

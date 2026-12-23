@@ -2164,6 +2164,10 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
         // condition, a lost-particle retry, delta tracking).
         let mut carried: Option<GeometryPath> = None;
         'history: loop {
+            // `src/physics.cpp:79`: a collision left it below the cutoff.
+            if crate::physics::scatter::below_energy_cutoff(e) {
+                break 'history;
+            }
             events += 1;
             if events > max_events {
                 // Stuck history (should be vanishingly rare): upstream warns and

@@ -1411,6 +1411,10 @@ where
             // Every branch that does not end the history scatters: the
             // outgoing state is the one the next flight starts from.
             record_outcome(observe, r, u, e, TrackEvent::Scatter, Some(m));
+            // `src/physics.cpp:79`: a collision left it below the cutoff.
+            if crate::physics::scatter::below_energy_cutoff(e) {
+                break;
+            }
         }
     }
     production

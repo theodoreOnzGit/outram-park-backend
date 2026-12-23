@@ -2258,6 +2258,10 @@ fn collide_batched(
         // Bound-atom S(alpha, beta) below the table cutoff, else free-gas —
         // see the equivalent branch in [`transport_history`].
         let (e2, u2) = nuc.sample_elastic_collision(e, u, temp, seed);
+        // `src/physics.cpp:79`: below the cutoff the neutron is dead.
+        if crate::physics::scatter::below_energy_cutoff(e2) {
+            return (pc_bank_production, CollisionResult::Dead);
+        }
         (pc_bank_production, CollisionResult::Scatter { e: e2, u: u2 })
     }
 }
@@ -2483,6 +2487,10 @@ fn transport_history(
                 let (e2, u2) = nuc.sample_elastic_collision(e, u, temp, seed);
                 e = e2;
                 u = u2;
+                // `src/physics.cpp:79`.
+                if crate::physics::scatter::below_energy_cutoff(e) {
+                    break;
+                }
             }
         }
     }
@@ -2680,6 +2688,10 @@ fn transport_history_tabulated(
                 let (e2, u2) = nuc.sample_elastic_collision(e, u, temp, seed);
                 e = e2;
                 u = u2;
+                // `src/physics.cpp:79`.
+                if crate::physics::scatter::below_energy_cutoff(e) {
+                    break;
+                }
             }
         }
     }
