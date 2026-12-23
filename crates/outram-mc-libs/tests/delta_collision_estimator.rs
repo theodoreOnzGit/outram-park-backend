@@ -54,6 +54,7 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+use outram_mc_libs::tally::scoring::{ScorePoint};
 use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use std::sync::Arc;
@@ -147,27 +148,11 @@ fn score_collision_point_bins_at_the_point() {
     let at = Position::new(0.5, 0.5, 0.5);
     let u = Direction::new(1.0, 0.0, 0.0);
     let mut point = vec![0.0; 2];
-    score_collision_point(
-        &mut point, &tally, 0, 0, 0, 1.0, 5.0e4, at, None, 1.0, None, 0.0, u,
-    );
+    score_collision_point(&mut point, &tally, &ScorePoint { cell_idx: 0, material_idx: 0, universe_idx: 0, cell_instance: None, energy: 1.0, position: at, direction: u, time: 0.0, weight: 1.0 }, 5.0e4, None);
     assert_eq!(point, vec![5.0e4, 0.0]);
 
     let mut smeared = vec![0.0; 2];
-    score_track_length(
-        &mut smeared,
-        &tally,
-        0,
-        0,
-        0,
-        1.0,
-        5.0e4,
-        at,
-        None,
-        1.0,
-        None,
-        0.0,
-        u,
-    );
+    score_track_length(&mut smeared, &tally, &ScorePoint { cell_idx: 0, material_idx: 0, universe_idx: 0, cell_instance: None, energy: 1.0, position: at, direction: u, time: 0.0, weight: 1.0 }, 5.0e4, None);
     assert!(
         (smeared[0] - 1.0).abs() < 1e-9 && (smeared[1] - 1.0).abs() < 1e-9,
         "the contrast case changed: {smeared:?}"

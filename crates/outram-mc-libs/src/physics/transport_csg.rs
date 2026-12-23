@@ -66,6 +66,7 @@
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
+use crate::tally::scoring::{ScorePoint, SegmentPoint};
 use crate::geometry::cell::{SurfaceToken, TrackingMethod};
 use crate::physics::delta_tracking::handoff::{
     fly_delta_region, score_real_collision, FlightStart, RegionFlightEnd, StartBins,
@@ -2465,19 +2466,8 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                         };
                         let collides = d_col < d_bound.distance;
                         if let Some(t) = tally {
-                            score_track_length_hist(
-                                batch, t, cell_idx, mat_idx, leaf.universe, e, seg, mid,
-                                mxs.as_ref(), w, cell_instance,
-                                // Clock at the START of this segment: the flight
-                                // has not been added yet at this point.
-                                time_s,
-                                u,
-                                &hist,
-                            );
-                            score_mesh_surface_segment(
-                                batch, t, geom, &hist, cell_idx, leaf.universe, cell_instance,
-                                e, w, ends_on, collides, r_flight, u, seg,
-                            );
+                            score_track_length_hist(batch, t, &ScorePoint { cell_idx, material_idx: mat_idx, universe_idx: leaf.universe, cell_instance, energy: e, position: mid, direction: u, time: time_s, weight: w }, seg, mxs.as_ref(), &hist);
+                            score_mesh_surface_segment(batch, t, geom, &hist, &SegmentPoint { cell_idx, universe_idx: leaf.universe, cell_instance, energy: e, weight: w, r_flight, u, d: seg }, ends_on, collides);
                         }
                         if let Some(x) = extra.as_deref_mut() {
                             // gh:#2151: OpenMC's `keff_tally_tracklength`
@@ -2486,14 +2476,8 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                                 x.add_k_estimators(0.0, 0.0, w * seg * mx.nu_fission);
                             }
                             x.each_tally(|t, batch| {
-                                score_track_length_hist(
-                                    batch, t, cell_idx, mat_idx, leaf.universe, e, seg, mid,
-                                    mxs.as_ref(), w, cell_instance, time_s, u, &hist,
-                                );
-                                score_mesh_surface_segment(
-                                    batch, t, geom, &hist, cell_idx, leaf.universe, cell_instance,
-                                    e, w, ends_on, collides, r_flight, u, seg,
-                                );
+                                score_track_length_hist(batch, t, &ScorePoint { cell_idx, material_idx: mat_idx, universe_idx: leaf.universe, cell_instance, energy: e, position: mid, direction: u, time: time_s, weight: w }, seg, mxs.as_ref(), &hist);
+                                score_mesh_surface_segment(batch, t, geom, &hist, &SegmentPoint { cell_idx, universe_idx: leaf.universe, cell_instance, energy: e, weight: w, r_flight, u, d: seg }, ends_on, collides);
                             });
                         }
                     }
@@ -2521,17 +2505,11 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                         };
                         let collides = d_col < d_bound.distance;
                         if let Some(t) = tally {
-                            score_mesh_surface_segment(
-                                batch, t, geom, &hist, cell_idx, leaf.universe, cell_instance,
-                                e, w, ends_on, collides, r_flight, u, seg,
-                            );
+                            score_mesh_surface_segment(batch, t, geom, &hist, &SegmentPoint { cell_idx, universe_idx: leaf.universe, cell_instance, energy: e, weight: w, r_flight, u, d: seg }, ends_on, collides);
                         }
                         if let Some(x) = extra.as_deref_mut() {
                             x.each_tally(|t, batch| {
-                                score_mesh_surface_segment(
-                                    batch, t, geom, &hist, cell_idx, leaf.universe, cell_instance,
-                                    e, w, ends_on, collides, r_flight, u, seg,
-                                );
+                                score_mesh_surface_segment(batch, t, geom, &hist, &SegmentPoint { cell_idx, universe_idx: leaf.universe, cell_instance, energy: e, weight: w, r_flight, u, d: seg }, ends_on, collides);
                             });
                         }
                         if let (Some(t), true) = (
@@ -3104,19 +3082,11 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                         // state changes, with the pre-crossing direction, as
                         // `score_surface_tally` does.
                         if let Some(t) = tally {
-                            score_crossing(
-                                batch, t, geom, &path.levels, &hist, cell_idx, leaf.universe,
-                                e, w, i_surf, r_flight, u, d_bound.distance, !crossed.alive,
-                                cell_instance,
-                            );
+                            score_crossing(batch, t, geom, &path.levels, &hist, &SegmentPoint { cell_idx, universe_idx: leaf.universe, cell_instance, energy: e, weight: w, r_flight, u, d: d_bound.distance }, i_surf, !crossed.alive);
                         }
                         if let Some(x) = extra.as_deref_mut() {
                             x.each_tally(|t, batch| {
-                                score_crossing(
-                                    batch, t, geom, &path.levels, &hist, cell_idx,
-                                    leaf.universe, e, w, i_surf, r_flight, u, d_bound.distance,
-                                    !crossed.alive, cell_instance,
-                                );
+                                score_crossing(batch, t, geom, &path.levels, &hist, &SegmentPoint { cell_idx, universe_idx: leaf.universe, cell_instance, energy: e, weight: w, r_flight, u, d: d_bound.distance }, i_surf, !crossed.alive);
                             });
                         }
                         if !crossed.alive {

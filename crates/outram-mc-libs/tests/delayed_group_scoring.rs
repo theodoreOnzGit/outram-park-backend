@@ -34,6 +34,7 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+use outram_mc_libs::tally::scoring::{ScorePoint};
 use outram_mc_libs::geometry::position::{Direction, Position};
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -125,10 +126,7 @@ fn per_group_macro_xs_match_the_evaluations_own_tables() {
     let x = mat.macro_xs(e, &nuclides);
     let (mut bg, mut bt) = (vec![0.0; n_groups], vec![0.0; 1]);
     for t_and_b in [(&by_group, &mut bg), (&total, &mut bt)] {
-        score_track_length(
-            t_and_b.1, t_and_b.0, 0, 0, 0, e, 3.0, Position::ZERO, Some(&x), 0.7, None, 0.0,
-            Direction::new(0.0, 0.0, 1.0),
-        );
+        score_track_length(t_and_b.1, t_and_b.0, &ScorePoint { cell_idx: 0, material_idx: 0, universe_idx: 0, cell_instance: None, energy: e, position: Position::ZERO, direction: Direction::new(0.0, 0.0, 1.0), time: 0.0, weight: 0.7 }, 3.0, Some(&x));
     }
     let sum_bins: f64 = bg.iter().sum();
     println!("tally: sum over groups {sum_bins:.6e}, unfiltered {:.6e}", bt[0]);

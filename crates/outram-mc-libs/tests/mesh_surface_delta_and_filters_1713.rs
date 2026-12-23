@@ -12,6 +12,7 @@
 
 #![cfg(feature = "std")] // runs transport and prints a report (gh:#1605)
 
+use outram_mc_libs::tally::scoring::{SegmentPoint};
 use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 
@@ -65,7 +66,7 @@ fn score_both(t: &Tally, energy: f64) -> (Vec<f64>, Vec<f64>) {
     let u = Direction { u: 1.0, v: 0.0, w: 0.0 };
     let hist = EventHistory::at_birth(r0);
     let mut live = vec![0.0; t.bins.len()];
-    score_mesh_surface_segment(&mut live, t, &empty_geometry(), &hist, 0, 0, None, energy, 0.75, None, true, r0, u, 1.0);
+    score_mesh_surface_segment(&mut live, t, &empty_geometry(), &hist, &SegmentPoint { cell_idx: 0, universe_idx: 0, cell_instance: None, energy, weight: 0.75, r_flight: r0, u, d: 1.0 }, None, true);
     let he = HistoryEvent {
         kind: HistoryEventKind::Segment { distance: 1.0 },
         ev: FilterEvent { energy, direction: u, weight: 0.75, position: Position::ZERO, ..Default::default() },
@@ -146,9 +147,7 @@ fn hand_built_bin_index_weights_and_refusals() {
     assert!(score_history_event(&two, &he, &mut out).is_err());
     let mut live = vec![0.0; two.bins.len()];
     let u = Direction { u: 1.0, v: 0.0, w: 0.0 };
-    score_mesh_surface_segment(
-        &mut live, &two, &empty_geometry(), &EventHistory::at_birth(r0), 0, 0, None, 1.5, 0.75, None, true, r0, u, 1.0,
-    );
+    score_mesh_surface_segment(&mut live, &two, &empty_geometry(), &EventHistory::at_birth(r0), &SegmentPoint { cell_idx: 0, universe_idx: 0, cell_instance: None, energy: 1.5, weight: 0.75, r_flight: r0, u, d: 1.0 }, None, true);
     assert!(live.iter().all(|&x| x == 0.0));
 }
 

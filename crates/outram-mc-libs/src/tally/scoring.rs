@@ -284,6 +284,46 @@ fn track_length_value(
     }
 }
 
+/// Where a scored event happens: what every track-length and collision-point
+/// scorer is told about the particle.
+#[derive(Debug, Clone, Copy)]
+pub struct ScorePoint {
+    pub cell_idx: usize,
+    pub material_idx: usize,
+    pub universe_idx: usize,
+    /// Instance of `cell_idx` within its repeated universe (GitHub #261);
+    /// `None` where the caller has no distribcell tables.
+    pub cell_instance: Option<usize>,
+    /// Energy \[eV\].
+    pub energy: f64,
+    pub position: Position,
+    /// Flight direction (`PolarAzimuthalFilter` bins on it, gh:#261).
+    pub direction: Direction,
+    /// Time since birth \[s\] at the START of the segment (`TimeFilter` bins on
+    /// it, gh:#262). Never defaulted: a zero here silently bins every event in
+    /// the first time bin.
+    pub time: f64,
+    /// Statistical weight.
+    pub weight: f64,
+}
+
+/// A flight segment ending at a surface or a collision, for the surface and
+/// mesh-surface scorers.
+#[derive(Debug, Clone, Copy)]
+pub struct SegmentPoint {
+    pub cell_idx: usize,
+    pub universe_idx: usize,
+    pub cell_instance: Option<usize>,
+    /// Energy \[eV\].
+    pub energy: f64,
+    pub weight: f64,
+    /// Start of the flight.
+    pub r_flight: Position,
+    pub u: Direction,
+    /// Length of the flight \[cm\].
+    pub d: f64,
+}
+
 /// Score one streamed free-flight segment into the **per-batch** accumulator
 /// `batch` via the **track-length estimator**.
 ///
@@ -330,52 +370,9 @@ fn track_length_value(
 /// multi-`(bin, weight)` `get_all_bins`) rather than routing through the single-bin
 /// [`filter_bin`] path. See [`super::filter::SpatialLegendreFilter`].
 #[allow(clippy::too_many_arguments)]
-pub fn score_track_length(
-    batch: &mut [f64],
-    tally: &Tally,
-    cell_idx: usize,
-    material_idx: usize,
-    universe_idx: usize,
-    energy: f64,
-    distance: f64,
-    position: Position,
-    macro_xs: Option<&MacroXs>,
-    weight: f64,
-    // Instance of `cell_idx` within its repeated universe (GitHub #261).
-    // `None` where the caller has no distribcell tables, which is every
-    // caller that does not ask for a per-instance tally.
-    cell_instance: Option<usize>,
-    // **Time since the particle was born \[s\]** (gh:#262, gh:#261), taken at
-    // the START of the segment being scored. `TimeFilter` bins on it.
-    //
-    // Before the transport loop carried a clock this was hardcoded `0.0` here,
-    // so a `TimeFilter` put every event in whichever bin contains zero — a
-    // filter that compiled, ran, and measured nothing. Passing it explicitly
-    // rather than defaulting it means a future caller has to decide, instead of
-    // silently inheriting a wrong zero.
-    time: f64,
-    // **Flight direction along this segment** (gh:#261). `PolarAzimuthalFilter`
-    // bins on it, and before this it was defaulted, so such a filter put every
-    // track-length event in one bin — the same defect `time` had.
-    direction: Direction,
-) {
-    score_length_like(
-        batch,
-        tally,
-        cell_idx,
-        material_idx,
-        universe_idx,
-        energy,
-        distance,
-        position,
-        macro_xs,
-        weight,
-        cell_instance,
-        time,
-        direction,
-        false,
-        &EventHistory::default(),
-    );
+pub fn score_track_length(batch: &mut [f64], tally: &Tally, point: &ScorePoint, distance: f64, macro_xs: Option<&MacroXs>) {
+    let ScorePoint { cell_idx, material_idx, universe_idx, cell_instance, energy, position, direction, time, weight } = *point;
+    score_length_like(batch, tally, &ScorePoint { cell_idx, material_idx, universe_idx, cell_instance, energy, position, direction, time, weight }, distance, macro_xs, false, &EventHistory::default());
 }
 
 /// [`score_track_length`] for a caller that keeps the particle's event history
@@ -387,39 +384,9 @@ pub fn score_track_length(
 /// (`filter_weight.cpp:41`, `wgt_last`, the weight at the start of the flight).
 /// With `EventHistory::default()` it is exactly [`score_track_length`].
 #[allow(clippy::too_many_arguments)]
-pub fn score_track_length_hist(
-    batch: &mut [f64],
-    tally: &Tally,
-    cell_idx: usize,
-    material_idx: usize,
-    universe_idx: usize,
-    energy: f64,
-    distance: f64,
-    position: Position,
-    macro_xs: Option<&MacroXs>,
-    weight: f64,
-    cell_instance: Option<usize>,
-    time: f64,
-    direction: Direction,
-    hist: &EventHistory,
-) {
-    score_length_like(
-        batch,
-        tally,
-        cell_idx,
-        material_idx,
-        universe_idx,
-        energy,
-        distance,
-        position,
-        macro_xs,
-        weight,
-        cell_instance,
-        time,
-        direction,
-        false,
-        hist,
-    );
+pub fn score_track_length_hist(batch: &mut [f64], tally: &Tally, point: &ScorePoint, distance: f64, macro_xs: Option<&MacroXs>, hist: &EventHistory) {
+    let ScorePoint { cell_idx, material_idx, universe_idx, cell_instance, energy, position, direction, time, weight } = *point;
+    score_length_like(batch, tally, &ScorePoint { cell_idx, material_idx, universe_idx, cell_instance, energy, position, direction, time, weight }, distance, macro_xs, false, hist);
 }
 
 /// A **collision-estimator** score at one point (gh:#598): deposits
@@ -437,98 +404,25 @@ pub fn score_track_length_hist(
 /// Per-batch accumulation, `time` and `direction` as in
 /// [`score_track_length`] (`time` is the clock AT the site).
 #[allow(clippy::too_many_arguments)]
-pub fn score_collision_point(
-    batch: &mut [f64],
-    tally: &Tally,
-    cell_idx: usize,
-    material_idx: usize,
-    universe_idx: usize,
-    energy: f64,
-    inv_sigma: f64,
-    position: Position,
-    macro_xs: Option<&MacroXs>,
-    weight: f64,
-    cell_instance: Option<usize>,
-    time: f64,
-    direction: Direction,
-) {
-    score_collision_point_hist(
-        batch,
-        tally,
-        cell_idx,
-        material_idx,
-        universe_idx,
-        energy,
-        inv_sigma,
-        position,
-        macro_xs,
-        weight,
-        cell_instance,
-        time,
-        direction,
-        &EventHistory::default(),
-    );
+pub fn score_collision_point(batch: &mut [f64], tally: &Tally, point: &ScorePoint, inv_sigma: f64, macro_xs: Option<&MacroXs>) {
+    let ScorePoint { cell_idx, material_idx, universe_idx, cell_instance, energy, position, direction, time, weight } = *point;
+    score_collision_point_hist(batch, tally, &ScorePoint { cell_idx, material_idx, universe_idx, cell_instance, energy, position, direction, time, weight }, inv_sigma, macro_xs, &EventHistory::default());
 }
 
 /// [`score_collision_point`] with the history, so a cell or universe filter sees
 /// every coordinate level of the site's path (`hist.set_levels`, gh:#677), as
 /// OpenMC emits one bin per matching level. `hist` is the only difference.
 #[allow(clippy::too_many_arguments)]
-pub fn score_collision_point_hist(
-    batch: &mut [f64],
-    tally: &Tally,
-    cell_idx: usize,
-    material_idx: usize,
-    universe_idx: usize,
-    energy: f64,
-    inv_sigma: f64,
-    position: Position,
-    macro_xs: Option<&MacroXs>,
-    weight: f64,
-    cell_instance: Option<usize>,
-    time: f64,
-    direction: Direction,
-    hist: &EventHistory,
-) {
-    score_length_like(
-        batch,
-        tally,
-        cell_idx,
-        material_idx,
-        universe_idx,
-        energy,
-        inv_sigma,
-        position,
-        macro_xs,
-        weight,
-        cell_instance,
-        time,
-        direction,
-        true,
-        hist,
-    );
+pub fn score_collision_point_hist(batch: &mut [f64], tally: &Tally, point: &ScorePoint, inv_sigma: f64, macro_xs: Option<&MacroXs>, hist: &EventHistory) {
+    let ScorePoint { cell_idx, material_idx, universe_idx, cell_instance, energy, position, direction, time, weight } = *point;
+    score_length_like(batch, tally, &ScorePoint { cell_idx, material_idx, universe_idx, cell_instance, energy, position, direction, time, weight }, inv_sigma, macro_xs, true, hist);
 }
 
 /// Shared body of [`score_track_length`] (`at_point = false`) and
 /// [`score_collision_point`] (`at_point = true`).
 #[allow(clippy::too_many_arguments)]
-fn score_length_like(
-    batch: &mut [f64],
-    tally: &Tally,
-    cell_idx: usize,
-    material_idx: usize,
-    universe_idx: usize,
-    energy: f64,
-    distance: f64,
-    position: Position,
-    macro_xs: Option<&MacroXs>,
-    weight: f64,
-    cell_instance: Option<usize>,
-    time: f64,
-    direction: Direction,
-    at_point: bool,
-    hist: &EventHistory,
-) {
+fn score_length_like(batch: &mut [f64], tally: &Tally, point: &ScorePoint, distance: f64, macro_xs: Option<&MacroXs>, at_point: bool, hist: &EventHistory) {
+    let ScorePoint { cell_idx, material_idx, universe_idx, cell_instance, energy, position, direction, time, weight } = *point;
     if distance <= 0.0 || !distance.is_finite() {
         return;
     }
@@ -1140,21 +1034,7 @@ pub fn score_collision(
     if sigma_t <= 0.0 {
         return;
     }
-    score_collision_point(
-        batch,
-        tally,
-        cell_idx,
-        material_idx,
-        universe_idx,
-        energy,
-        1.0 / sigma_t,
-        Position::ZERO,
-        Some(macro_xs),
-        weight,
-        cell_instance,
-        0.0,
-        Direction::new(0.0, 0.0, 1.0),
-    );
+    score_collision_point(batch, tally, &ScorePoint { cell_idx, material_idx, universe_idx, cell_instance, energy, position: Position::ZERO, direction: Direction::new(0.0, 0.0, 1.0), time: 0.0, weight }, 1.0 / sigma_t, Some(macro_xs));
 }
 
 #[cfg(test)]
@@ -1283,14 +1163,14 @@ mod tests {
         let mut hist = EventHistory::default();
         hist.set_levels([(5usize, 0usize), (usize::MAX, 0), (1, 2)].into_iter());
         let mut batch = vec![0.0; 1];
-        score_track_length_hist(&mut batch, &t, 1, 0, 2, 1.0e6, 3.0, r, None, 1.0, None, 0.0, u, &hist);
+        score_track_length_hist(&mut batch, &t, &ScorePoint { cell_idx: 1, material_idx: 0, universe_idx: 2, cell_instance: None, energy: 1.0e6, position: r, direction: u, time: 0.0, weight: 1.0 }, 3.0, None, &hist);
         assert_eq!(batch[0], 3.0, "container cell 5 sees the 3 cm flight in its leaf");
         let mut b2 = vec![0.0; 1];
-        score_track_length_hist(&mut b2, &t, 1, 0, 2, 1.0e6, 3.0, r, None, 1.0, None, 0.0, u, &EventHistory::default());
+        score_track_length_hist(&mut b2, &t, &ScorePoint { cell_idx: 1, material_idx: 0, universe_idx: 2, cell_instance: None, energy: 1.0e6, position: r, direction: u, time: 0.0, weight: 1.0 }, 3.0, None, &EventHistory::default());
         assert_eq!(b2[0], 0.0, "no path carried: leaf only, as before");
         let other = cell_flux_tally(vec![9]);
         let mut b3 = vec![0.0; 1];
-        score_track_length_hist(&mut b3, &other, 1, 0, 2, 1.0e6, 3.0, r, None, 1.0, None, 0.0, u, &hist);
+        score_track_length_hist(&mut b3, &other, &ScorePoint { cell_idx: 1, material_idx: 0, universe_idx: 2, cell_instance: None, energy: 1.0e6, position: r, direction: u, time: 0.0, weight: 1.0 }, 3.0, None, &hist);
         assert_eq!(b3[0], 0.0, "an unrelated cell does not match");
     }
 
@@ -1354,21 +1234,7 @@ mod tests {
                 FilterKind::mesh(MeshKind::Unstructured(Arc::new(mesh))),
             ], vec![ScoreType::Flux]);
         let mut batch = vec![0.0; 2];
-        score_track_length(
-            &mut batch,
-            &tally,
-            0,
-            usize::MAX,
-            0,
-            1.0e6,
-            1.5,
-            Position::new(1.0, 0.5, 0.5),
-            None,
-            1.0,
-            None,
-            0.0,
-            Direction::new(1.0, 0.0, 0.0),
-        );
+        score_track_length(&mut batch, &tally, &ScorePoint { cell_idx: 0, material_idx: usize::MAX, universe_idx: 0, cell_instance: None, energy: 1.0e6, position: Position::new(1.0, 0.5, 0.5), direction: Direction::new(1.0, 0.0, 0.0), time: 0.0, weight: 1.0 }, 1.5, None);
         assert!((batch[0] - 0.75).abs() < 1e-12, "cell 0 got {}", batch[0]);
         assert!((batch[1] - 0.75).abs() < 1e-12, "cell 1 got {}", batch[1]);
     }
@@ -1401,10 +1267,7 @@ mod tests {
         t.validate().unwrap();
         let x = dg_xs();
         let mut batch = vec![0.0; t.bins.len()];
-        score_track_length(
-            &mut batch, &t, 1, 0, 0, 1.0e6, 2.0, Position::ZERO, Some(&x), 0.5, None, 0.0,
-            Direction::new(1.0, 0.0, 0.0),
-        );
+        score_track_length(&mut batch, &t, &ScorePoint { cell_idx: 1, material_idx: 0, universe_idx: 0, cell_instance: None, energy: 1.0e6, position: Position::ZERO, direction: Direction::new(1.0, 0.0, 0.0), time: 0.0, weight: 0.5 }, 2.0, Some(&x));
         // layout: ((cell * 2 + dg_bin) * 2 + score); cell 1
         let at = |dg: usize, s: usize| batch[((2 + dg) * 2) + s];
         let wd = 0.5 * 2.0;
@@ -1453,9 +1316,7 @@ mod tests {
         assert_eq!(batch[1], 0.0, "ScatterN without EnergyOut stays track-length only");
         let x = MacroXs { total: 1.0, absorption: 0.2, ..Default::default() };
         let mut b2 = vec![0.0; 2];
-        score_track_length(
-            &mut b2, &t, 0, 0, 0, 1.0e6, 1.0, r, Some(&x), 1.0, None, 0.0, Direction::new(1.0, 0.0, 0.0),
-        );
+        score_track_length(&mut b2, &t, &ScorePoint { cell_idx: 0, material_idx: 0, universe_idx: 0, cell_instance: None, energy: 1.0e6, position: r, direction: Direction::new(1.0, 0.0, 0.0), time: 0.0, weight: 1.0 }, 1.0, Some(&x));
         assert_eq!(b2[0], 0.0);
     }
 }
