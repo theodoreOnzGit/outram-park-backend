@@ -1248,7 +1248,7 @@ impl AssembledModel {
                      CpuMultiThread at a fixed population)"
                 }
                 (RunBackend::MultiThread, false) => {
-                    "CsgPowerIteration::step_par with delta-tracked regions, CPU multi-thread \
+                    "CsgPowerIteration::step_par hybrid (delta-tracked regions), CPU multi-thread \
                      on rayon's current pool (k independent of the thread count; bit for bit \
                      outrammc::Model::run CpuMultiThread at a fixed population)"
                 }
@@ -1257,7 +1257,7 @@ impl AssembledModel {
                      CpuSingleThread at a fixed population)"
                 }
                 (RunBackend::SingleThread, false) => {
-                    "CsgPowerIteration with delta-tracked regions, CPU single thread (bit for \
+                    "CsgPowerIteration hybrid (delta-tracked regions), CPU single thread (bit for \
                      bit outrammc::Model::run CpuSingleThread at a fixed population)"
                 }
             },
