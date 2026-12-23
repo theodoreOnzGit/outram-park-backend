@@ -43,8 +43,7 @@ use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::compute::ThreadCount;
 use outram_mc_libs::physics::fixed_source::{
-    FixedSource, FixedSourceSettings,
-};
+    FixedSource, };
 use outram_mc_libs::physics::keff::{run_keff, ComputeType, KeffResult, KeffSettings, PowerIteration};
 use outram_mc_libs::physics::track_output::TrackRecorder;
 use outram_mc_libs::rng::distributions::{isotropic_direction, watt};
@@ -139,14 +138,9 @@ fn fixed_source_samples_on_openmc_source_stream_seeds() {
         )], vec![Universe::new(0, vec![0])], vec![], 0);
     let (lo, hi) = (Position::new(-2.0, -3.0, -4.0), Position::new(2.0, 3.0, 4.0));
     let src = FixedSource::Box { lower: lo, upper: hi, energy_ev: 2.0e6 };
-    let st = FixedSourceSettings {
-        n_particles: 6,
-        n_batches: 2,
-        seed: SEED,
-        ..Default::default()
-    };
+    let st = outram_mc_libs::outrammc::Settings::fixed_source(3, 2).seed(SEED);
     let mut rec = TrackRecorder::new(100, 100);
-    outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).run_fixed_source_traced(&[], &src, &st, None, Some(&mut rec), None, None);
+    outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings(st.clone()).run_fixed_source_traced(&[], &src, None, Some(&mut rec), None, None);
     assert_eq!(rec.tracks.len(), 6);
     for (p, t) in rec.tracks.iter().enumerate() {
         let mut seed = init_particle_seeds(p as i64 + 1, SEED as i64, DEFAULT_STRIDE)[STREAM_SOURCE];

@@ -224,7 +224,7 @@ fn traced_tracks() -> Vec<outram_mc_libs::physics::track_output::Track> {
     use outram_mc_libs::geometry::universe::Universe;
     use outram_mc_libs::material::material::{Material, NuclideComponent};
     use outram_mc_libs::material::nuclide::Nuclide;
-    use outram_mc_libs::physics::fixed_source::{FixedSource, FixedSourceSettings};
+    use outram_mc_libs::physics::fixed_source::{FixedSource};
     use outram_mc_libs::physics::track_output::TrackRecorder;
 
     let c12 = Nuclide::from_ace_file(vv_dir().join("data/C12.ace.gz"), "C12").expect("C12 nuclide");
@@ -236,14 +236,9 @@ fn traced_tracks() -> Vec<outram_mc_libs::physics::track_output::Track> {
         )], vec![Universe::new(0, vec![0])], vec![], 0);
     let mat = Material::new(1, "graphite", vec![NuclideComponent::new(0, 8.5238e-2)], 293.6);
     let mut rec = TrackRecorder::new(8, 60);
-    outram_mc_libs::outrammc::Model::from_geometry(&geom, &[mat]).run_fixed_source_traced(&[c12], &FixedSource::Point {
+    outram_mc_libs::outrammc::Model::from_geometry(&geom, &[mat]).with_settings(outram_mc_libs::outrammc::Settings::fixed_source(8, 1).seed(20_260_926)).run_fixed_source_traced(&[c12], &FixedSource::Point {
             r: Position::ZERO,
             energy_ev: 2.0e6,
-        }, &FixedSourceSettings {
-            n_particles: 8,
-            n_batches: 1,
-            seed: 20_260_926,
-            ..Default::default()
         }, None, Some(&mut rec), None, None);
     rec.tracks
 }

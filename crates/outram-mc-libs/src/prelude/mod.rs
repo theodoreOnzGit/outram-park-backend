@@ -76,7 +76,7 @@ pub use crate::physics::reactor_physics::{
     ReactorPhysicsConfig, ReactorPhysicsError, ReactorPhysicsReport, SixFactors, CONSISTENCY_BAND,
 };
 pub use crate::physics::fixed_source::{
-    FixedSource, FixedSourceResult, FixedSourceSettings,
+    FixedSource, FixedSourceResult,
 };
 // General external sources: OpenMC's `openmc.stats` distributions wired into
 // `IndependentSource` and `FixedSource::Independent` (gh:#1388).

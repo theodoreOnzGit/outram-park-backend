@@ -59,7 +59,7 @@ use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::physics::physics_mg::{MgSettings, Mgxs, MgxsLibrary};
+use outram_mc_libs::physics::physics_mg::{Mgxs, MgxsLibrary};
 use outram_mc_libs::physics::transport_csg::SourceBox;
 
 /// Analytic infinite-medium eigenvalue of [`two_group_set`] (see module docs).
@@ -104,18 +104,13 @@ fn cube(a: f64, bc: BoundaryType) -> Geometry {
 fn mg_mode_run() {
     let geom = cube(10.0, BoundaryType::Reflective);
     let lib = MgxsLibrary::new(vec![two_group_set()]);
-    let settings = MgSettings {
-        n_particles: 4000,
-        n_inactive: 40,
-        n_active: 120,
-        seed: 1,
-    };
+    let settings = outram_mc_libs::outrammc::Settings::eigenvalue(4000, 160, 40).seed(1);
     let src = SourceBox {
         lower: Position::new(-5.0, -5.0, -5.0),
         upper: Position::new(5.0, 5.0, 5.0),
     };
 
-    let result = outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).run_mg(&lib, src, &settings);
+    let result = outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings(settings.clone().source(src)).run_mg(&lib);
 
     eprintln!(
         "[mg-mode-part-i] k∞ = {:.5} ± {:.5}  (analytic {:.5})",
@@ -147,12 +142,7 @@ fn mg_mode_run() {
 #[test]
 fn mg_mode_leakage_smoke() {
     let lib = MgxsLibrary::new(vec![two_group_set()]);
-    let settings = MgSettings {
-        n_particles: 2000,
-        n_inactive: 25,
-        n_active: 50,
-        seed: 7,
-    };
+    let settings = outram_mc_libs::outrammc::Settings::eigenvalue(2000, 75, 25).seed(7);
 
     let run = |a: f64| {
         let geom = cube(a, BoundaryType::Vacuum);
@@ -160,7 +150,7 @@ fn mg_mode_leakage_smoke() {
             lower: Position::new(-a * 0.5, -a * 0.5, -a * 0.5),
             upper: Position::new(a * 0.5, a * 0.5, a * 0.5),
         };
-        outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).run_mg(&lib, src, &settings).k_mean
+        outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings(settings.clone().source(src)).run_mg(&lib).k_mean
     };
 
     let k_big = run(30.0);

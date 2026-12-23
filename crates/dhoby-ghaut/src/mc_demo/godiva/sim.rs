@@ -32,7 +32,7 @@ use crate::mc_demo::history::History;
 use crate::mc_demo::keff::{console_line, sample_sites, summary_lines, Generation, KeffConfig, CONSOLE_HEADER};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::physics::fixed_source::{FixedSource, FixedSourceSettings};
+use outram_mc_libs::physics::fixed_source::{FixedSource};
 use outram_mc_libs::physics::keff::{HistoryCounts, KeffResult, KeffSettings, PowerIteration};
 use outram_mc_libs::physics::track_output::{TrackEvent, TrackRecorder};
 
@@ -89,16 +89,9 @@ impl Chain {
         };
         let birth_energy_ev = u235.sample_fission_energy(e_in, &mut self.rng);
         let transport_seed = crate::mc_demo::triso::model::splitmix(&mut self.rng);
-        let settings = FixedSourceSettings {
-            n_particles: 1,
-            n_batches: 1,
-            seed: transport_seed,
-            max_secondaries: 0,
-            temperature_k: model::TEMPERATURE_K,
-            ..Default::default()
-        };
+        let settings = {  let mut s = outram_mc_libs::outrammc::Settings::fixed_source(1, 1).seed(transport_seed); s.max_secondaries = 0; s };
         let mut recorder = TrackRecorder::new(1, MAX_STATES);
-        outram_mc_libs::outrammc::Model::from_geometry(&phys.geometry, &phys.materials).run_fixed_source_traced(&phys.data.nuclides, &FixedSource::Point { r: birth, energy_ev: birth_energy_ev }, &settings, None, Some(&mut recorder), None, None);
+        outram_mc_libs::outrammc::Model::from_geometry(&phys.geometry, &phys.materials).with_settings(settings.clone()).run_fixed_source_traced(&phys.data.nuclides, &FixedSource::Point { r: birth, energy_ev: birth_energy_ev }, None, Some(&mut recorder), None, None);
         let track = recorder.tracks.into_iter().next().unwrap_or_default();
         let h = History::from_track(self.next_index, birth, birth_energy_ev, from_fission, track);
         self.next_index += 1;

@@ -54,7 +54,7 @@ use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::physics::physics_mg::{MgSettings, Mgxs, MgxsLibrary};
+use outram_mc_libs::physics::physics_mg::{Mgxs, MgxsLibrary};
 use outram_mc_libs::physics::transport_csg::SourceBox;
 
 /// The P3 kernel attached to every transfer in the ANISO arm.
@@ -119,7 +119,7 @@ fn mean_sem(v: &[f64]) -> (f64, f64) {
 }
 
 /// Run one paired ablation on one geometry and report it.
-fn ablate(label: &str, geom: &Geometry, a: f64, n_seeds: u64, settings: &MgSettings) {
+fn ablate(label: &str, geom: &Geometry, a: f64, n_seeds: u64, settings: &outram_mc_libs::outrammc::Settings) {
     let lib_aniso = MgxsLibrary::new(vec![two_group(true)]);
     let lib_iso = MgxsLibrary::new(vec![two_group(false)]);
     let src = source_box(a);
@@ -131,8 +131,8 @@ fn ablate(label: &str, geom: &Geometry, a: f64, n_seeds: u64, settings: &MgSetti
     for s in 0..n_seeds {
         let mut st = settings.clone();
         st.seed = 1 + s * 7919; // distinct, shared by both arms
-        let a_k = outram_mc_libs::outrammc::Model::from_geometry(geom, &[]).run_mg(&lib_aniso, src, &st).k_mean;
-        let i_k = outram_mc_libs::outrammc::Model::from_geometry(geom, &[]).run_mg(&lib_iso, src, &st).k_mean;
+        let a_k = outram_mc_libs::outrammc::Model::from_geometry(geom, &[]).with_settings(st.clone().source(src)).run_mg(&lib_aniso).k_mean;
+        let i_k = outram_mc_libs::outrammc::Model::from_geometry(geom, &[]).with_settings(st.clone().source(src)).run_mg(&lib_iso).k_mean;
         k_aniso.push(a_k);
         k_iso.push(i_k);
         diff.push(a_k - i_k);
@@ -175,12 +175,7 @@ fn main() {
     );
     println!("  seeds per arm: {n_seeds}");
 
-    let settings = MgSettings {
-        n_particles: 2000,
-        n_inactive: 30,
-        n_active: 70,
-        seed: 1,
-    };
+    let settings = outram_mc_libs::outrammc::Settings::eigenvalue(2000, 100, 30).seed(1);
 
     ablate(
         "BARE CUBE, vacuum, a = 35 cm (leakage-dominated; the case under test)",

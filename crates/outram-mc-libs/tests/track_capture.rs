@@ -19,8 +19,7 @@ use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::physics::fixed_source::{
-    FixedSource, FixedSourceSettings,
-};
+    FixedSource, };
 use outram_mc_libs::physics::track_output::{TrackEvent, TrackRecorder};
 use outram_mc_libs::tally::filter::FilterKind;
 use outram_mc_libs::tally::tally::{ScoreType, Tally};
@@ -40,13 +39,8 @@ fn flux_tally() -> Tally {
     Tally::new(1, "flux", vec![FilterKind::cell(vec![0])], vec![ScoreType::Flux])
 }
 
-fn settings() -> FixedSourceSettings {
-    FixedSourceSettings {
-        n_particles: 2000,
-        n_batches: 10,
-        seed: 20_260_922,
-        ..Default::default()
-    }
+fn settings() -> outram_mc_libs::outrammc::Settings {
+    outram_mc_libs::outrammc::Settings::fixed_source(200, 10).seed(20_260_922)
 }
 
 /// **THE GATE.** A traced run and an untraced run must agree bit for bit.
@@ -59,11 +53,11 @@ fn track_capture_does_not_perturb_the_run() {
     };
 
     let mut plain_tally = flux_tally();
-    let plain = outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).run_fixed_source(&[], &src, &settings(), Some(&mut plain_tally));
+    let plain = outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings(settings()).run_fixed_source(&[], &src, Some(&mut plain_tally));
 
     let mut traced_tally = flux_tally();
     let mut rec = TrackRecorder::new(64, 10_000);
-    let traced = outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).run_fixed_source_traced(&[], &src, &settings(), Some(&mut traced_tally), Some(&mut rec), None, None);
+    let traced = outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings(settings()).run_fixed_source_traced(&[], &src, Some(&mut traced_tally), Some(&mut rec), None, None);
 
     assert_eq!(
         plain.total_histories, traced.total_histories,
@@ -102,10 +96,7 @@ fn tracks_in_a_void_sphere_are_a_straight_line_to_the_boundary() {
         energy_ev: 2.0e6,
     };
     let mut rec = TrackRecorder::new(32, 1000);
-    outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).run_fixed_source_traced(&[], &src, &FixedSourceSettings {
-            n_particles: 200,
-            ..settings()
-        }, None, Some(&mut rec), None, None);
+    outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings({ let base = settings(); let base_total = base.particles * base.batches; let mut s = base; assert_eq!((200) % s.batches, 0, "a whole number of particles per batch"); s.particles = (200) / s.batches; s }).run_fixed_source_traced(&[], &src, None, Some(&mut rec), None, None);
 
     assert_eq!(rec.tracks.len(), 32);
     for (i, t) in rec.tracks.iter().enumerate() {
@@ -161,10 +152,7 @@ fn a_surface_source_records_every_crossing_with_its_weight() {
     };
     let n = 500usize;
     let mut ss = SurfaceSource::recording(vec![], 10_000);
-    let res = outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).run_fixed_source_traced(&[], &src, &FixedSourceSettings {
-            n_particles: n,
-            ..settings()
-        }, None, None, Some(&mut ss), None);
+    let res = outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings({ let base = settings(); let base_total = base.particles * base.batches; let mut s = base; assert_eq!((n) % s.batches, 0, "a whole number of particles per batch"); s.particles = (n) / s.batches; s }).run_fixed_source_traced(&[], &src, None, None, Some(&mut ss), None);
 
     println!(
         "{} histories, {} crossings recorded, total weight {:.3}, dropped {}",

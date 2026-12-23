@@ -845,6 +845,12 @@ pub struct Settings {
     pub source_weighting: SourceWeighting,
     /// What a generation's `k` is divided by.
     pub k_normalisation: KNormalisation,
+    /// Fixed source only: cap on the live fission-secondary bank
+    /// (`openmc.Settings.max_secondaries`).
+    pub max_secondaries: usize,
+    /// Fixed source only: also cap the secondaries transported per source
+    /// particle in total (the runaway backstop, gh:#685); `false` is OpenMC.
+    pub cumulative_secondary_cap: bool,
     /// Every other knob (variance reduction, k trigger, ...). The fields above
     /// override it.
     pub options: KeffSettings,
@@ -875,6 +881,8 @@ impl Settings {
             two_body_cap: options.two_body_cap,
             source_weighting: SourceWeighting::OpenMc,
             k_normalisation: options.k_normalisation,
+            max_secondaries: 10_000,
+            cumulative_secondary_cap: true,
             options,
         }
     }
@@ -893,7 +901,59 @@ impl Settings {
             two_body_cap: options.two_body_cap,
             source_weighting: SourceWeighting::OpenMc,
             k_normalisation: options.k_normalisation,
+            max_secondaries: 10_000,
+            cumulative_secondary_cap: true,
             options: options.clone(),
+        }
+    }
+
+    /// `particles` per batch, `batches` of which `inactive` are discarded,
+    /// with no starting source yet ([`Settings::source`] sets it).
+    #[must_use]
+    pub fn eigenvalue(particles: usize, batches: usize, inactive: usize) -> Self {
+        let source = SourceBox { lower: Position::ZERO, upper: Position::ZERO };
+        let mut settings = Settings::from_keff(&KeffSettings::default(), source);
+        settings.particles = particles;
+        settings.batches = batches;
+        settings.inactive = inactive;
+        settings.compute = ComputeType::CpuSingleThread;
+        settings
+    }
+
+    /// `run_mode = "fixed source"`: `batches` batches of `particles` source
+    /// particles each. The source is given to [`Model::run_fixed_source`].
+    #[must_use]
+    pub fn fixed_source(particles: usize, batches: usize) -> Self {
+        Settings::eigenvalue(particles, batches, 0)
+    }
+
+    /// The same settings with the starting source uniform in `source` (cm).
+    #[must_use]
+    pub fn source(mut self, source: SourceBox) -> Self {
+        self.source = source;
+        self
+    }
+
+    /// The same settings with this random seed.
+    #[must_use]
+    pub fn seed(mut self, seed: u64) -> Self {
+        self.seed = seed;
+        self
+    }
+
+    /// What the fixed-source engine reads.
+    pub(crate) fn fixed_source_engine(&self) -> FixedSourceSettings {
+        FixedSourceSettings {
+            n_particles: self.particles * self.batches,
+            n_batches: self.batches,
+            seed: self.seed,
+            max_secondaries: self.max_secondaries,
+            cumulative_secondary_cap: self.cumulative_secondary_cap,
+            normalise_tallies: self.options.normalise_tallies,
+            variance_reduction: self.options.variance_reduction.clone(),
+            seeding: self.options.seeding,
+            two_body_cap: self.two_body_cap,
+            tally_batch_log: self.options.tally_batch_log.clone(),
         }
     }
 
@@ -952,10 +1012,10 @@ impl Model {
         &self,
         nuclides: &[Nuclide],
         source: &FixedSource,
-        settings: &FixedSourceSettings,
         tally: Option<&mut Tally>,
     ) -> FixedSourceResult {
         let (geometry, majorants) = self.tracked(nuclides);
+        let settings = &self.settings.fixed_source_engine();
         run_fixed_source(
             geometry.as_ref().unwrap_or(&self.geometry), &self.materials, nuclides, source, settings, tally,
             majorants.as_deref().unwrap_or(&self.majorants),
@@ -970,13 +1030,13 @@ impl Model {
         &self,
         nuclides: &[Nuclide],
         source: &FixedSource,
-        settings: &FixedSourceSettings,
         tally: Option<&mut Tally>,
         tracks: Option<&mut TrackRecorder>,
         surface_source: Option<&mut SurfaceSource>,
         offsets: Option<&DistribcellOffsets>,
     ) -> FixedSourceResult {
         let (geometry, majorants) = self.tracked(nuclides);
+        let settings = &self.settings.fixed_source_engine();
         run_fixed_source_traced(
             geometry.as_ref().unwrap_or(&self.geometry), &self.materials, nuclides, source, settings, tally,
             tracks, surface_source, offsets, majorants.as_deref().unwrap_or(&self.majorants),
@@ -984,8 +1044,14 @@ impl Model {
     }
 
     /// Multigroup k-eigenvalue run (`settings.energy_mode = "multi-group"`):
-    /// cell fills index `lib`, and the source starts in `source_box`.
-    pub fn run_mg(&self, lib: &MgxsLibrary, source_box: SourceBox, settings: &MgSettings) -> KeffResult {
+    /// cell fills index `lib`, and the source starts in `settings.source`.
+    pub fn run_mg(&self, lib: &MgxsLibrary) -> KeffResult {
+        let settings = &MgSettings {
+            n_particles: self.settings.particles,
+            n_inactive: self.settings.inactive,
+            n_active: self.settings.batches.saturating_sub(self.settings.inactive),
+            seed: self.settings.seed,
+        };
         let (geometry, regions) = self.delta_regions(lib.materials.len());
         let majorants: Vec<Vec<f64>> = regions
             .iter()
@@ -996,7 +1062,7 @@ impl Model {
                     .collect()
             })
             .collect();
-        run_keff_mg(geometry.as_ref().unwrap_or(&self.geometry), lib, source_box, settings, &majorants)
+        run_keff_mg(geometry.as_ref().unwrap_or(&self.geometry), lib, self.settings.source, settings, &majorants)
     }
 
     /// A model of a `geometry` written with this module's types.
@@ -1044,6 +1110,13 @@ impl Model {
     #[must_use]
     pub fn threads(mut self, threads: ThreadCount) -> Self {
         self.settings.compute = ComputeType::CpuMultiThread(threads);
+        self
+    }
+
+    /// The same model with these settings.
+    #[must_use]
+    pub fn with_settings(mut self, settings: Settings) -> Self {
+        self.settings = settings;
         self
     }
 

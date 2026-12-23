@@ -42,7 +42,7 @@ use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::derivative_run::{run_fixed_source_derivative, DerivativeSpec};
-use outram_mc_libs::physics::fixed_source::{FixedSource, FixedSourceSettings};
+use outram_mc_libs::physics::fixed_source::{FixedSource};
 use outram_mc_libs::physics::transport_csg::trace_csg_history;
 use outram_mc_libs::physics::tracking_trace::TraceEvent;
 use outram_mc_libs::tally::derivative::{DerivativeVariable, TallyDerivative};
@@ -99,7 +99,7 @@ fn derivatives_follow_the_sampled_urr_band() {
 
     // (3): the driver runs on the URR medium.
     let src = FixedSource::Point { r: Position::ZERO, energy_ev: 5.0e4 };
-    let settings = FixedSourceSettings { n_particles: 200, n_batches: 4, seed: 5, ..Default::default() };
+    let settings = outram_mc_libs::outrammc::Settings::fixed_source(50, 4).seed(5);
     for score in [ScoreType::Flux, ScoreType::Total, ScoreType::Absorption] {
         let spec = DerivativeSpec {
             derivative: TallyDerivative { material_idx: 0, variable: DerivativeVariable::Density },

@@ -187,7 +187,7 @@ impl TallyBatchRecorder {
 /// A cloneable handle to shared storage (`Arc<RwLock<..>>`, the workspace's
 /// shared-state rule). Put one on
 /// [`KeffSettings::tally_batch_log`](crate::physics::keff::KeffSettings::tally_batch_log)
-/// or `FixedSourceSettings::tally_batch_log` and keep a clone: the driver
+/// or `Settings::options.tally_batch_log` and keep a clone: the driver
 /// appends the flat per-batch accumulator of the attached `Tally` (one value
 /// per bin, exactly what `flush_batch` is about to add to that bin's `sum`)
 /// before flushing it. The log is read-only to transport: scoring draws no

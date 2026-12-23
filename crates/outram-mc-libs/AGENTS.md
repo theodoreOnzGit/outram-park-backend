@@ -1093,7 +1093,7 @@ the maintainer, 2026-10-03; protocols in
   `TallyBatchRecorder` differences a `Tally`'s running sums per batch; ~~no
   driver exposes a per-batch hook yet, so it serves caller-stepped loops only.~~
   **CORRECTED 2026-11-14 (gh:#506):** `KeffSettings::tally_batch_log` and
-  `FixedSourceSettings::tally_batch_log` take an optional `TallyBatchLog`
+  `Settings::options.tally_batch_log` take an optional `TallyBatchLog`
   (default `None`) that the CSG eigenvalue and fixed-source drivers fill with
   each batch's tally bin sums before the flush; `TallyBatchRecorder::from_log`
   reads it. Report-only: `tests/tally_batch_log_506.rs` pins `k` and the tally
@@ -1308,7 +1308,7 @@ because parity became a goal.~~ **CHANGED 2026-12-19 (maintainer: "Settings
 default shld be openmc, we shouldn't need settings::openmc to run it. So
 delete that enum option, make it the default"):** `SeedingMode` is gone;
 `rng::openmc_seeding::OpenMcSeeding { total_gen }` is the only seeding and
-the default of `KeffSettings` and `FixedSourceSettings`. A default run is
+the default of `KeffSettings` and of the fixed-source engine. A default run is
 bit-identical to the old `SeedingMode::OpenMc { total_gen: 0 }`; every number
 recorded under the old Outram default moves, and the pins that moved are
 re-pinned with old/new values in their test docs. The delta-tracking, MG and

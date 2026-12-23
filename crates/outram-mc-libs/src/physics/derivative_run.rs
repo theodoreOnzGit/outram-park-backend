@@ -47,7 +47,7 @@ use crate::nostd_prelude::*;
 use crate::geometry::geometry::Geometry;
 use crate::material::material::Material;
 use crate::material::nuclide::Nuclide;
-use crate::physics::fixed_source::{FixedSource, FixedSourceSettings};
+use crate::physics::fixed_source::FixedSource;
 use crate::physics::keff::KeffSettings;
 use crate::physics::tracking_trace::TraceEvent;
 use crate::physics::transport_csg::{CsgPowerIteration, Site, SourceBox};
@@ -415,10 +415,14 @@ pub fn run_fixed_source_derivative(
     materials: &[Material],
     nuclides: &[Nuclide],
     source: &FixedSource,
-    settings: &FixedSourceSettings,
+    settings: &crate::outrammc::Settings,
     spec: &DerivativeSpec,
 ) -> Result<DerivativeResult, String> {
-    check(spec)?;
+    match check(spec) {
+        Ok(()) => {}
+        Err(e) => return Err(e),
+    }
+    let settings = &settings.fixed_source_engine();
     let n = settings.n_particles.max(1);
     let n_batches = settings.n_batches.max(1);
     let (base, rem) = (n / n_batches, n % n_batches);

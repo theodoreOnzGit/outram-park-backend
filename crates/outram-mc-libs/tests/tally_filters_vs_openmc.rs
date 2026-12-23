@@ -50,7 +50,7 @@ use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
-use outram_mc_libs::physics::fixed_source::{FixedSource, FixedSourceSettings};
+use outram_mc_libs::physics::fixed_source::{FixedSource};
 use outram_mc_libs::physics::transport_csg::trace_csg_history;
 use outram_mc_libs::physics::tracking_trace::TraceEvent;
 use outram_mc_libs::source::angle::{AngleKind, MonodirectionalAngle};
@@ -168,7 +168,7 @@ fn via_runner(m: &Model, proto: &Tally, site: &[f64; 7], tables: &[DistribcellOf
         }),
         strength: 1.0,
     }));
-    outram_mc_libs::outrammc::Model::from_geometry(&m.geom, &m.materials).run_fixed_source_traced(&m.nuclides, &src, &FixedSourceSettings { n_particles: 1, n_batches: 1, seed: 1 + i as u64, ..Default::default() }, Some(&mut t), None, None, tables.first());
+    outram_mc_libs::outrammc::Model::from_geometry(&m.geom, &m.materials).with_settings(outram_mc_libs::outrammc::Settings::fixed_source(1, 1).seed(1 + i as u64)).run_fixed_source_traced(&m.nuclides, &src, Some(&mut t), None, None, tables.first());
     t.bins.iter().map(|b| b.sum).collect()
 }
 
@@ -836,7 +836,7 @@ fn real_stats(
         angle: AngleKind::Isotropic(IsotropicAngle),
         strength: 1.0,
     }));
-    outram_mc_libs::outrammc::Model::from_geometry(geom, materials).run_fixed_source_traced(nuclides, &src, &FixedSourceSettings { n_particles: 20 * per, n_batches: 20, seed, variance_reduction: vr, ..Default::default() }, Some(&mut t), None, None, None);
+    outram_mc_libs::outrammc::Model::from_geometry(geom, materials).with_settings({ assert_eq!((20 * per) % (20), 0, "a whole number of particles per batch"); let mut s = outram_mc_libs::outrammc::Settings::fixed_source((20 * per) / (20), 20).seed(seed); s.options.variance_reduction = vr; s }).run_fixed_source_traced(nuclides, &src, Some(&mut t), None, None, None);
     t.bins
         .iter()
         .map(|b| {

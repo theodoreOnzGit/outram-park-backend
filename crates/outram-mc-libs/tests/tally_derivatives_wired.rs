@@ -48,7 +48,7 @@ use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::derivative_run::{run_fixed_source_derivative, run_keff_derivative, DerivativeSpec};
 use outram_mc_libs::physics::delta_tracking::Majorant;
-use outram_mc_libs::physics::fixed_source::{FixedSource, FixedSourceSettings};
+use outram_mc_libs::physics::fixed_source::{FixedSource};
 use outram_mc_libs::physics::keff::KeffSettings;
 use outram_mc_libs::physics::transport_csg::SourceBox;
 use outram_mc_libs::tally::derivative::{DerivativeVariable, TallyDerivative};
@@ -70,7 +70,7 @@ fn the_absorption_rate_derivative_is_zero_in_an_infinite_fixed_source_medium() {
     let mats = vec![Material::new(1, "H", vec![NuclideComponent::new(0, rho)], 293.6)];
     let geom = reflective_sphere(30.0);
     let src = FixedSource::Point { r: Position::ZERO, energy_ev: 2.0e6 };
-    let settings = FixedSourceSettings { n_particles: 20000, n_batches: 20, seed: 11, ..Default::default() };
+    let settings = outram_mc_libs::outrammc::Settings::fixed_source(1000, 20).seed(11);
     let spec = DerivativeSpec {
         derivative: TallyDerivative { material_idx: 0, variable: DerivativeVariable::Density },
         score: ScoreType::Absorption,
@@ -168,7 +168,7 @@ fn the_absorption_rate_temperature_derivative_is_zero_in_an_infinite_medium() {
     let mats = vec![Material::new(1, "H", vec![NuclideComponent::new(0, 6.6e-2)], 293.6)];
     let geom = reflective_sphere(30.0);
     let src = FixedSource::Point { r: Position::ZERO, energy_ev: 2.0e6 };
-    let settings = FixedSourceSettings { n_particles: 100000, n_batches: 20, seed: 13, ..Default::default() };
+    let settings = outram_mc_libs::outrammc::Settings::fixed_source(5000, 20).seed(13);
     let var = DerivativeVariable::Temperature;
     let abs = DerivativeSpec {
         derivative: TallyDerivative { material_idx: 0, variable: var },

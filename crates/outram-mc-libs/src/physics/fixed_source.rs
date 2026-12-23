@@ -165,20 +165,13 @@ impl FixedSource {
 /// Not `Copy`: since GitHub #258 this carries an optional `Arc` to a weight
 /// window set. Clone it explicitly where a copy was previously implicit.
 #[derive(Debug, Clone)]
-pub struct FixedSourceSettings {
+pub(crate) struct FixedSourceSettings {
     /// Number of source particles to sample and transport.
     pub n_particles: usize,
     /// Number of statistical batches (realizations) the particles are split into
     /// for the tally's mean/uncertainty. Each batch is flushed as one
     /// realization; read a tally with `n_batches` as the realization count.
     pub n_batches: usize,
-    /// ~~Material temperature \[K\] for the cross-section lookup.~~
-    /// **CORRECTED 2026-09-30 (GitHub #313).** Not read by the fixed-source
-    /// transport: cross sections use each `Material::temperature`, and the
-    /// free-gas kinematics use the nuclide's data temperature (pointwise) or
-    /// the material's (multipole), see [`crate::material::nuclide::Nuclide::free_gas_kt`].
-    /// Until 2026-09-30 it set the free-gas kT only.
-    pub temperature_k: f64,
     /// Master RNG seed (fixed → reproducible on the single-thread path).
     pub seed: u64,
     /// Safety cap on fission secondaries — the backstop against runaway
@@ -227,21 +220,12 @@ pub struct FixedSourceSettings {
     pub tally_batch_log: Option<crate::stats::correlated_sigma::TallyBatchLog>,
 }
 
-impl FixedSourceSettings {
-    /// This run with `seeding` ([`FixedSourceSettings::seeding`]).
-    pub fn with_seeding(mut self, seeding: crate::rng::openmc_seeding::OpenMcSeeding) -> Self {
-        self.seeding = seeding;
-        self
-    }
-}
-
 impl Default for FixedSourceSettings {
     fn default() -> Self {
         Self {
             variance_reduction: Default::default(),
             n_particles: 10_000,
             n_batches: 20,
-            temperature_k: 293.6,
             seed: 1,
             max_secondaries: 10_000,
             cumulative_secondary_cap: true,
@@ -287,12 +271,12 @@ impl FixedSourceResult {
     ///
     /// A message naming how many secondaries were dropped and the cap, when
     /// [`Self::dropped_secondaries`] is non-zero.
-    pub fn checked(self, settings: &FixedSourceSettings) -> Result<Self, String> {
+    pub fn checked(self, settings: &crate::outrammc::Settings) -> Result<Self, String> {
         if self.dropped_secondaries > 0 {
             return Err(format!(
                 "{} fission secondaries were dropped at max_secondaries = {} (OpenMC aborts, \
                  src/physics.cpp:122-130): the multiplication and any tally are biased low. \
-                 Raise FixedSourceSettings::max_secondaries.",
+                 Raise Settings::max_secondaries.",
                 self.dropped_secondaries, settings.max_secondaries
             ));
         }
@@ -332,7 +316,7 @@ impl FixedSourceResult {
 /// };
 /// let src = FixedSource::Point { r: Position::ZERO, energy_ev: 2.0e6 };
 /// let settings = FixedSourceSettings { n_particles: 1000, ..Default::default() };
-/// let res = Model::from_geometry(&geom, &[]).run_fixed_source(&[], &src, &settings, None);
+/// let res = Model::from_geometry(&geom, &[]).with_settings(settings.clone()).run_fixed_source(&[], &src, None);
 /// assert_eq!(res.total_histories, 1000); // void: no collisions, no secondaries
 /// ```
 pub(crate) fn run_fixed_source(
@@ -519,7 +503,7 @@ pub fn run_fixed_source_flux_derivative(
     materials: &[Material],
     nuclides: &[Nuclide],
     source: &FixedSource,
-    settings: &FixedSourceSettings,
+    settings: &crate::outrammc::Settings,
     derivative: &crate::tally::derivative::TallyDerivative,
     score_material: usize,
 ) -> Result<FluxDerivativeResult, String> {
@@ -580,11 +564,7 @@ mod tests {
         };
         let n = 2000usize;
         let mut tally = flux_tally();
-        let res = crate::outrammc::Model::from_geometry(&geom, &[]).run_fixed_source(&[], &src, &FixedSourceSettings {
-                n_particles: n,
-                n_batches: 10,
-                ..Default::default()
-            }, Some(&mut tally));
+        let res = crate::outrammc::Model::from_geometry(&geom, &[]).with_settings({ assert_eq!((n) % (10), 0, "a whole number of particles per batch"); crate::outrammc::Settings::fixed_source((n) / (10), 10) }).run_fixed_source(&[], &src, Some(&mut tally));
 
         assert_eq!(
             res.total_histories, n,
@@ -630,11 +610,7 @@ mod tests {
             energy_ev: 2.0e6,
         };
         let mut tally = flux_tally();
-        let res = crate::outrammc::Model::from_geometry(&geom, &[heu]).run_fixed_source(&nuclides, &src, &FixedSourceSettings {
-                n_particles: 500,
-                n_batches: 5,
-                ..Default::default()
-            }, Some(&mut tally));
+        let res = crate::outrammc::Model::from_geometry(&geom, &[heu]).with_settings(crate::outrammc::Settings::fixed_source(100, 5)).run_fixed_source(&nuclides, &src, Some(&mut tally));
 
         assert!(
             res.multiplication > 0.0,
@@ -658,7 +634,7 @@ mod tests {
         let src = FixedSource::Point { r: Position::ZERO, energy_ev: 1.0e6 };
         let run = |norm: bool| {
             let mut tally = flux_tally();
-            let res = crate::outrammc::Model::from_geometry(&geom, &[]).run_fixed_source(&[], &src, &FixedSourceSettings { n_particles: 100, n_batches: 4, normalise_tallies: norm, ..Default::default() }, Some(&mut tally));
+            let res = crate::outrammc::Model::from_geometry(&geom, &[]).with_settings({  let mut s = crate::outrammc::Settings::fixed_source(25, 4); s.options.normalise_tallies = norm; s }).run_fixed_source(&[], &src, Some(&mut tally));
             (res.total_histories, tally.bins[0].mean_realized())
         };
         let (h_raw, raw) = run(false);
@@ -677,7 +653,7 @@ mod tests {
         let src = FixedSource::Point { r: Position::ZERO, energy_ev: 1.0e6 };
         for (n, nb) in [(100usize, 40usize), (10, 6), (1000, 20), (7, 7)] {
             let mut tally = flux_tally();
-            let res = crate::outrammc::Model::from_geometry(&geom, &[]).run_fixed_source(&[], &src, &FixedSourceSettings { n_particles: n, n_batches: nb, ..Default::default() }, Some(&mut tally));
+            let res = crate::outrammc::Model::from_geometry(&geom, &[]).with_settings({ assert_eq!((n) % (nb), 0, "a whole number of particles per batch"); crate::outrammc::Settings::fixed_source((n) / (nb), nb) }).run_fixed_source(&[], &src, Some(&mut tally));
             assert_eq!(res.source_particles, n);
             assert_eq!(tally.bins[0].count, nb as u64, "n = {n}, n_batches = {nb}");
         }
@@ -703,24 +679,18 @@ mod tests {
         let geom = sphere_geom(4.0, BoundaryType::Vacuum, CellFill::Material(0));
         let src = FixedSource::Point { r: Position::ZERO, energy_ev: 2.0e6 };
         let run = |cap: usize| {
-            crate::outrammc::Model::from_geometry(&geom, &[heu.clone()]).run_fixed_source(&nuclides, &src, &FixedSourceSettings { n_particles: 200, n_batches: 2, max_secondaries: cap, ..Default::default() }, None)
+            crate::outrammc::Model::from_geometry(&geom, &[heu.clone()]).with_settings({  let mut s = crate::outrammc::Settings::fixed_source(100, 2); s.max_secondaries = cap; s }).run_fixed_source(&nuclides, &src, None)
         };
         let capped = run(1);
         assert!(capped.dropped_secondaries > 0, "cap of 1 must truncate");
-        let small = FixedSourceSettings { n_particles: 200, n_batches: 2, max_secondaries: 1, ..Default::default() };
-        let refused = crate::outrammc::Model::from_geometry(&geom, &[heu.clone()]).run_fixed_source(&nuclides, &src, &small, None).checked(&small);
+        let small = {  let mut s = crate::outrammc::Settings::fixed_source(100, 2); s.max_secondaries = 1; s };
+        let refused = crate::outrammc::Model::from_geometry(&geom, &[heu.clone()]).with_settings(small.clone()).run_fixed_source(&nuclides, &src, None).checked(&small);
         assert!(refused.unwrap_err().contains("dropped"), "a truncated run is refused");
         assert_eq!(run(10_000).dropped_secondaries, 0);
         // gh:#685: the cap is on the LIVE bank, so it never drops more than the
         // old cumulative cap does (the live bank is at most the cumulative count),
         // and the cumulative meaning stays available as an option.
-        let cumulative = crate::outrammc::Model::from_geometry(&geom, &[heu.clone()]).run_fixed_source(&nuclides, &src, &FixedSourceSettings {
-                n_particles: 200,
-                n_batches: 2,
-                max_secondaries: 1,
-                cumulative_secondary_cap: true,
-                ..Default::default()
-            }, None);
+        let cumulative = crate::outrammc::Model::from_geometry(&geom, &[heu.clone()]).with_settings({  let mut s = crate::outrammc::Settings::fixed_source(100, 2); s.max_secondaries = 1; s.cumulative_secondary_cap = true; s }).run_fixed_source(&nuclides, &src, None);
         assert!(cumulative.dropped_secondaries >= capped.dropped_secondaries);
     }
 
@@ -745,7 +715,7 @@ mod tests {
         let mats = vec![Material::new(1, "H", vec![NuclideComponent::new(0, rho)], 293.6)];
         let geom = sphere_geom(30.0, BoundaryType::Reflective, CellFill::Material(0));
         let src = FixedSource::Point { r: Position::ZERO, energy_ev: 2.0e6 };
-        let settings = FixedSourceSettings { n_particles: 20000, n_batches: 20, seed: 7, ..Default::default() };
+        let settings = crate::outrammc::Settings::fixed_source(1000, 20).seed(7);
         let d = TallyDerivative { material_idx: 0, variable: DerivativeVariable::Density };
         let r = run_fixed_source_flux_derivative(&geom, &mats, &nuclides, &src, &settings, &d, 0).unwrap();
         let expected = -r.flux / rho;
