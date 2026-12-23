@@ -39,7 +39,7 @@ git push -f origin develop:ci-run/icsbep-parity/develop
 
 | | |
 |---|---|
-| Models | 393: the 380 below and the 13 cases of the four benchmarks left out of them |
+| Models | 394: the 380 below, the 13 cases of the four benchmarks left out of them, and the archived deck `leu-comp-therm-008/openmc/case-1/original` |
 | Histories | 10 batches of 100 particles, seed 1, one thread |
 | Data | the HDF5 library below, on both sides |
 | Maths | OpenMC run with PETIR answering its maths calls (`petir_libm_shim.rs`, preloaded) |
@@ -50,11 +50,13 @@ git push -f origin develop:ci-run/icsbep-parity/develop
 
 ### Results (2026-12-23)
 
-**393 of 393 identical**, commit `ca82b52bc`, GitHub Actions run 51339612637
-(one of the 12 jobs was re-run: its toolchain failed to install). The same
-393 of 393 was first reached at `2150c8659`, run 51283902408. Per model:
-[`parity.tsv`](parity.tsv). Hardware: GitHub `ubuntu-latest` runners, Intel
-Xeon 6973P-C, 4 logical cores, 15 GB RAM, CPU only.
+**394 of 394 identical**, commit `684a165e2`, GitHub Actions run 51353423562.
+Per model: [`parity.tsv`](parity.tsv). Hardware: GitHub `ubuntu-latest`
+runners, 4 logical cores, 15 GB RAM, CPU only.
+
+~~393 of 393.~~ **CORRECTED 2026-12-23:** the archived deck had been left out
+as having no geometry. It has one, `geometry_orig.xml`, and its water has no
+S(a,b) table.
 
 What this does not show: 1000 histories per model reach only part of each
 code's branches, so a rarer difference can remain. It is a comparison with
