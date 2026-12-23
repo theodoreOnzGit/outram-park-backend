@@ -50,10 +50,11 @@ git push -f origin develop:ci-run/icsbep-parity/develop
 
 ### Results (2026-12-23)
 
-**393 of 393 identical**, commit `2150c8659`, GitHub Actions run 51283902408
-(31 minutes wall time, 12 jobs). Per model: [`parity.tsv`](parity.tsv).
-Hardware: GitHub `ubuntu-24.04` runner, Intel Xeon 6973P-C, 4 logical cores,
-15 GB RAM, CPU only.
+**393 of 393 identical**, commit `ca82b52bc`, GitHub Actions run 51339612637
+(one of the 12 jobs was re-run: its toolchain failed to install). The same
+393 of 393 was first reached at `2150c8659`, run 51283902408. Per model:
+[`parity.tsv`](parity.tsv). Hardware: GitHub `ubuntu-latest` runners, Intel
+Xeon 6973P-C, 4 logical cores, 15 GB RAM, CPU only.
 
 What this does not show: 1000 histories per model reach only part of each
 code's branches, so a rarer difference can remain. It is a comparison with
@@ -171,24 +172,24 @@ overlap pixels, not yet traced.
 scattering on. Hardware: Intel Xeon @ 2.30 GHz, 4 logical cores, 15 GB RAM,
 Ubuntu 24.04.5, CPU only.
 
-**outram-mc side: the full statistical suite has not been recorded yet** (the
-bit-parity results are above). Eight cases run while
-building it (2026-12-22, 10 000 x [25 + 100], one seed each, against the old
-pins), all within 3 sigma, mean difference -46 pcm:
+**outram-mc side: 380 of 380 within 3 sigma** (commit `ca82b52bc`, GitHub
+Actions run 51339606027, 2026-12-23; per model:
+[`statistical.tsv`](statistical.tsv)). Hardware: GitHub `ubuntu-latest`
+runners, Intel Xeon 6973P-C, 4 logical cores, 15 GB RAM, CPU only; 3.9 hours
+of transport summed over the 12 jobs.
 
-| Model | outram-mc k | OpenMC k | pcm | sigma |
-|---|---|---|---|---|
-| heu-met-fast-009 case 2 | 0.99462 | 0.99516 | -54 | -0.5 |
-| heu-met-fast-020 case 2 | 0.99917 | 1.00124 | -207 | -1.9 |
-| heu-met-fast-026 c-11 | 1.00225 | 1.00246 | -21 | -0.2 |
-| heu-met-fast-041 case 1 | 1.00416 | 1.00538 | -122 | -1.2 |
-| heu-met-fast-041 case 3 | 1.00022 | 1.00276 | -254 | -2.4 |
-| heu-met-fast-069 case 2 | 0.99835 | 0.99868 | -33 | -0.4 |
-| heu-sol-therm-001 case 4 | 0.99849 | 0.99502 | +347 | +2.3 |
-| heu-sol-therm-020 case 1 | 0.99543 | 0.99570 | -27 | -0.2 |
+| outram-mc minus OpenMC, 380 models | |
+|---|---|
+| Mean | +16 pcm |
+| Median | +12 pcm |
+| Positive | 203 of 380 |
+| Mean squared difference in sigmas | 1.04 (1 expected from noise) |
+| Beyond 2 sigma | 18 (about 17 expected) |
+| Largest | `leu-sol-therm-003` case 5, -326 pcm, -3.0 sigma |
 
-The mean squared difference in sigmas is 2.1 where about 1 is expected. Eight
-cases with one seed each cannot say whether that is chance.
+The mean difference in sigmas is +0.14, about 2.8 standard errors from zero,
+so a small positive offset of order 15 pcm is possible; it has not been
+traced.
 
-Hardware: Intel Xeon @ 2.10 GHz, 4 logical cores (4 threads used), 15 GB RAM,
-Ubuntu 24.04, CPU only.
+~~Eight cases run while building the suite had a mean squared difference in
+sigmas of 2.1.~~ Those were against the pins without resonance scattering.
