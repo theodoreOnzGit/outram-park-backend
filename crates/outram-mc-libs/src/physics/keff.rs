@@ -261,10 +261,11 @@ pub struct KeffSettings {
     /// (gh:#2195). `false` as OpenMC, which applies no clamp.
     pub two_body_cap: bool,
     /// Keep only initial-source points that lie in fissionable material
-    /// (OpenMC's `only_fissionable` source constraint, which its `fission`
-    /// spatial distribution has). `true` by default. OpenMC's `box` and
-    /// `point` sources are **not** restricted: set `false` to reproduce them,
-    /// or a source box holding little or no fuel loses sites (gh:#2197).
+    /// (OpenMC's `fissionable` source constraint). `false` by default, as OpenMC
+    /// (`IndependentSource`, `src/source.cpp`: `only_fissionable_` unset).
+    /// ~~`true` by default~~ **CHANGED 2026-12-24** (maintainer: all source
+    /// defaults the same as OpenMC). A deck with
+    /// `constraints={"fissionable": True}` sets it `true` (gh:#2197).
     pub source_only_fissionable: bool,
     /// The initial source's energy \[eV\] (a plain `f64` like
     /// [`Self::temperature_k`]: a `uom` field would make these settings
@@ -315,7 +316,7 @@ impl Default for KeffSettings {
             delta_tally_estimator: Default::default(),
             seeding: Default::default(),
             two_body_cap: false,
-            source_only_fissionable: true,
+            source_only_fissionable: false,
             source_energy_ev: None,
             k_normalisation: KNormalisation::OpenMc,
             tally_batch_log: None,

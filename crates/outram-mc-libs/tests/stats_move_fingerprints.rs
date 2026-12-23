@@ -941,7 +941,10 @@ fn csg_nested_lattice_keff_is_bit_identical() {
         // RE-PINNED 2026-12-24 (cc6ff987d, the initial source is now OpenMC's Watt
         // spectrum, not 2 MeV; NOT rounding): was 0xdf49d28700e598c1, now 0x19097c5329882d0e.
         // Restoring 2 MeV reproduced the old value.
-        0x19097c5329882d0e,
+        // RE-PINNED 2026-12-24 (maintainer: source defaults as OpenMC, so
+        // `source_only_fissionable` is now false and no site is lost; NOT
+        // rounding): was 0x19097c5329882d0e, now 0x5cc6344f31a84758, k 1.7364.
+        0x5cc6344f31a84758,
         &format!(
             "k = {:#018x} +/- {:#018x}",
             r.k_mean.to_bits(),

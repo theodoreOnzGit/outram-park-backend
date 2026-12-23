@@ -172,7 +172,7 @@ pub struct ReactorPhysicsConfig {
     /// seed, temperature \[K\], compute backend).
     pub keff: KeffSettings,
     /// Box the initial fission source is rejection-sampled into \[cm\]. Almost
-    /// always overridden — the [`Default`] box is a unit cube at the origin.
+    /// always overridden — the [`Default`] is OpenMC's, a point at the origin.
     pub source_box: SourceBox,
     /// Thermal-group upper edge / resonance-group lower edge \[eV\]. Default
     /// `0.625` (the cadmium cutoff).
@@ -199,8 +199,9 @@ impl Default for ReactorPhysicsConfig {
         Self {
             keff: KeffSettings::default(),
             source_box: SourceBox {
-                lower: crate::geometry::position::Position::new(-0.5, -0.5, -0.5),
-                upper: crate::geometry::position::Position::new(0.5, 0.5, 0.5),
+                // OpenMC's default source: a point at the origin.
+                lower: crate::geometry::position::Position::ZERO,
+                upper: crate::geometry::position::Position::ZERO,
             },
             thermal_cutoff_ev: 0.625,
             resonance_upper_ev: 1.0e5,
