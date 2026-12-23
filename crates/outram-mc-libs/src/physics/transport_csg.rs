@@ -2634,15 +2634,11 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     e,
                 });
                 let nuc = &nuclides[nuc_idx];
-                let x = if nuc.needs_urr_draw(e) {
-                    // Unresolved-resonance self-shielding: the SAME band the
-                    // flight and the nuclide choice used (GitHub #407; OpenMC
-                    // `calculate_urr_xs`). ~~A fresh `prn(seed)` from the
-                    // transport stream~~ until 2026-09-29.
-                    nuc.xs_at_energy_urr(e, mat_temp, crate::material::material::urr_xi(nuc_idx, urr_seed))
-                } else {
-                    nuc.xs_at_energy(e, mat_temp)
-                };
+                // The SAME values the flight and the nuclide choice used
+                // (GitHub #407, gh:#2197): OpenMC reads its cache here.
+                // ~~A fresh `prn(seed)` from the transport stream~~ until
+                // 2026-09-29.
+                let x = xs_memo.nuc.micro(nuc, nuc_idx, e, mat_temp, urr_seed);
                 // ── The reaction draw ─────────────────────────────────
                 //
                 // Analog: `xi = prn * Sigma_t`, and the ladder below decides

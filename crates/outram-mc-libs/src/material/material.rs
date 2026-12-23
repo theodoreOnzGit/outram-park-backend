@@ -239,10 +239,17 @@ impl Material {
 
 /// **Each nuclide's cross sections at the particle's current energy**
 /// (gh:#2154), OpenMC's per-particle `NuclideMicroXS` cache
-/// (`p.neutron_xs(i_nuclide)`, refreshed by `Nuclide::calculate_xs` only
-/// when `E`, `sqrtkT` or the URR stream changed, `src/material.cpp`
-/// `calculate_neutron_xs`). Keyed per nuclide on `(E, T, urr_seed)`; every
-/// value is the one the uncached call returns, so a hit is the same double.
+/// (`p.neutron_xs(i_nuclide)`, refreshed only when `E`, `sqrtkT` or the
+/// S(a,b) state changed, `Particle::update_neutron_xs`, `src/particle.cpp`).
+///
+/// **The URR stream is not part of the key** (gh:#2197). A hit returns the
+/// probability-table band drawn when the entry was made, even if the stream has
+/// moved since. That happens to a particle revived from the secondary bank
+/// (an (n,2n) daughter, a split) at an energy its parent already evaluated:
+/// OpenMC reuses the parent's band, because it clears this cache only when a
+/// new source history starts (`initialize_history`, `src/simulation.cpp`), so
+/// make one cache per source history. ~~Keyed per nuclide on
+/// `(E, T, urr_seed)`~~ until 2026-12-23, which drew a fresh band there.
 #[derive(Debug, Clone, Default)]
 pub struct NuclideXsCache {
     entries: Vec<Option<CacheEntry>>,
@@ -250,20 +257,22 @@ pub struct NuclideXsCache {
 
 #[derive(Debug, Clone, Copy)]
 struct CacheEntry {
-    key: (u64, u64, u64),
+    key: (u64, u64),
+    /// The URR stream the entry was made with; later lazy fills use it too.
+    urr_seed: u64,
     total: Option<f64>,
     micro: Option<crate::material::nuclide::MicroXS>,
 }
 
 impl NuclideXsCache {
-    fn entry(&mut self, idx: usize, key: (u64, u64, u64)) -> &mut CacheEntry {
+    fn entry(&mut self, idx: usize, key: (u64, u64), urr_seed: u64) -> &mut CacheEntry {
         if self.entries.len() <= idx {
             self.entries.resize(idx + 1, None);
         }
         let slot = &mut self.entries[idx];
         match slot {
             Some(en) if en.key == key => {}
-            _ => *slot = Some(CacheEntry { key, total: None, micro: None }),
+            _ => *slot = Some(CacheEntry { key, urr_seed, total: None, micro: None }),
         }
         match slot {
             Some(en) => en,
@@ -274,12 +283,12 @@ impl NuclideXsCache {
     /// The total \[b\] [`Material::macro_xs_total_urr`] and
     /// [`Material::sample_nuclide_urr`] read for nuclide `idx`.
     pub fn total(&mut self, nuc: &Nuclide, idx: usize, e: f64, temp_k: f64, urr_seed: u64) -> f64 {
-        let en = self.entry(idx, (e.to_bits(), temp_k.to_bits(), urr_seed));
+        let en = self.entry(idx, (e.to_bits(), temp_k.to_bits()), urr_seed);
         if let Some(t) = en.total {
             return t;
         }
         let t = if nuc.needs_urr_draw(e) {
-            nuc.band_total(e, temp_k, urr_xi(idx, urr_seed))
+            nuc.band_total(e, temp_k, urr_xi(idx, en.urr_seed))
         } else {
             nuc.selection_total(e, temp_k)
         };
@@ -289,12 +298,12 @@ impl NuclideXsCache {
 
     /// The micro set [`Material::macro_xs_urr`] reads for nuclide `idx`.
     pub fn micro(&mut self, nuc: &Nuclide, idx: usize, e: f64, temp_k: f64, urr_seed: u64) -> crate::material::nuclide::MicroXS {
-        let en = self.entry(idx, (e.to_bits(), temp_k.to_bits(), urr_seed));
+        let en = self.entry(idx, (e.to_bits(), temp_k.to_bits()), urr_seed);
         if let Some(m) = en.micro {
             return m;
         }
         let m = if nuc.needs_urr_draw(e) {
-            nuc.xs_at_energy_urr(e, temp_k, urr_xi(idx, urr_seed))
+            nuc.xs_at_energy_urr(e, temp_k, urr_xi(idx, en.urr_seed))
         } else {
             nuc.xs_at_energy(e, temp_k)
         };
@@ -436,4 +445,30 @@ impl XsCache {
 pub fn urr_xi(nuclide_idx: usize, urr_seed: u64) -> f64 {
     let mut s = crate::rng::lcg::future_seed(nuclide_idx as u64, urr_seed);
     prn(&mut s)
+}
+
+#[cfg(test)]
+mod nuclide_cache_tests {
+    use super::*;
+
+    /// gh:#2197: the cache is keyed on energy and temperature, not on the URR
+    /// stream, so a second look at the same energy keeps the first band, as
+    /// OpenMC's `update_neutron_xs` does.
+    #[test]
+    fn a_hit_keeps_the_band_drawn_first() {
+        let nuc = match Nuclide::from_core("U238") {
+            Ok(n) => n,
+            Err(e) => panic!("U238 is core data: {e:?}"),
+        };
+        let mut cache = NuclideXsCache::default();
+        let (e, t) = (1.0e3, 293.6);
+        let first = cache.total(&nuc, 0, e, t, 1);
+        assert_eq!(cache.total(&nuc, 0, e, t, 2).to_bits(), first.to_bits());
+        assert_eq!(cache.micro(&nuc, 0, e, t, 2).total.to_bits(), cache.micro(&nuc, 0, e, t, 1).total.to_bits());
+        let entry = match &cache.entries[0] {
+            Some(en) => *en,
+            None => panic!("the entry was just made"),
+        };
+        assert_eq!(entry.urr_seed, 1);
+    }
 }
