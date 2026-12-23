@@ -267,7 +267,7 @@ which to estimate the cycle-to-cycle variance.
 ## 5. Determinism — measured five times, not assumed
 
 The V&V record states that thread-count independence is *tested* for
-`run_keff` and merely **assumed** for `run_keff_csg_hybrid`, which is the
+`run_keff` and merely **assumed** for `run_keff_csg_hybrid` (since 2026-12-23 `outrammc::Model` with majorants), which is the
 driver this case uses. It now has direct evidence.
 
 `k_eff = 0.988174 ± 0.002636` was returned **identically to six decimal

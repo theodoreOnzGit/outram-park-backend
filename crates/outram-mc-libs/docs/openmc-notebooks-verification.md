@@ -57,14 +57,14 @@ verification tests"). This is the notebook → test → required-API mapping doc
 ## Current outram-mc API reality (assessed 2026-07-16)
 
 The **general CSG k-eigenvalue path is now live**:
-`physics::transport_csg::run_keff_csg` navigates the full geometry
+`physics::outrammc::Model::run` navigates the full geometry
 (surfaces → cells → universes → lattices), samples collisions, scatters, and
 banks fission sites. The earlier `physics::keff::run_keff` homogeneous
 bare-sphere path is still present (it powers the Godiva validation), but the
 general machinery below is now implemented, not stubbed:
 
 - `geometry::geometry::Geometry::locate` — nested lattice descent (implemented).
-- `physics::transport_csg::run_keff_csg` — the live CSG k-eigenvalue loop.
+- `physics::outrammc::Model::run` — the live CSG k-eigenvalue loop.
 - `tally::scoring` — flux / reaction-rate scoring (implemented): both the
   collision estimator (`score_collision`) and a **track-length estimator**
   (`score_track_length` + per-batch `flush_batch`), the latter now driving the
@@ -84,7 +84,7 @@ general machinery below is now implemented, not stubbed:
 
 The **multigroup (MG) k-eigenvalue path is now live** too:
 `physics::physics_mg` supplies the MGXS data types (`Mgxs` = `XSdata`/`Macroscopic`,
-`MgxsLibrary` = `MGXSLibrary`) and `run_keff_mg`, the MG twin of `run_keff_csg`
+`MgxsLibrary` = `MGXSLibrary`) and `run_keff_mg`, the MG twin of `outrammc::Model::run`
 (group-indexed collision physics — group total, absorption/fission split, χ birth
 spectrum, scatter-matrix group transfer — over the same CSG geometry). It consumes
 a supplied MGXS set; MGXS *generation* stays njoy-side.

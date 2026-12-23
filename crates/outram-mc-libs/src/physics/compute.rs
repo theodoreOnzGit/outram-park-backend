@@ -12,13 +12,10 @@
 //! The driver that honours this selector is
 //! [`run_keff`](crate::physics::keff::run_keff): its [`KeffSettings::compute`]
 //! field is matched on to pick the per-mode entry point
-//! ([`run_keff_cpu_single`], [`run_keff_cpu_multi`], [`run_keff_gpu`] in
+//! (`run_keff_cpu_single`, `run_keff_cpu_multi`, `run_keff_gpu` in
 //! [`crate::physics::keff`]).
 //!
 //! [`KeffSettings::compute`]: crate::physics::keff::KeffSettings::compute
-//! [`run_keff_cpu_single`]: crate::physics::keff::run_keff_cpu_single
-//! [`run_keff_cpu_multi`]: crate::physics::keff::run_keff_cpu_multi
-//! [`run_keff_gpu`]: crate::physics::keff::run_keff_gpu
 
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]

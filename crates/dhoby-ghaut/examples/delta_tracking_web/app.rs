@@ -797,7 +797,7 @@ fn first_flights(p: &Pair) -> Option<(f64, f64, f64, f64, f64)> {
 }
 
 const NOTES: &[&str] = &[
-    "Transport: outram-mc-libs, unmodified. Surface tracking is trace_csg_history (the kernel of run_keff_csg); delta tracking is trace_delta_history (the kernel of the delta-tracked power iteration). Each step is reported by the library's observer hook, which draws no random number, so what you see is the history the library ran.",
+    "Transport: outram-mc-libs, unmodified. Surface tracking is trace_csg_history (the kernel of outrammc::Model::run); delta tracking is trace_delta_history (the kernel of the delta-tracked power iteration). Each step is reported by the library's observer hook, which draws no random number, so what you see is the history the library ran.",
     "Same neutron: the same birth point, direction, energy and random seed. Both draw the same first ξ; after that delta tracking spends a ξ on every accept/reject, so the two random walks differ. They are two samples of the same physics.",
     "Geometry: the triso rung's 2D cell (HTR-10 pebble dimensions, IAEA-TECDOC-1382; 152 TRISO rods). Delta tracking asks only Geometry::locate at each tentative site, on the same CSG model. The CSG model is one flat universe (763 cells, no lattice acceleration), so a surface query in the matrix tests 155 surfaces; a faster surface tracker would narrow the cost gap.",
     "Data: ENDF/B-VIII.0, reconstructed and Doppler-broadened at tolerance 0.01 (not NJOY's 0.001) to 296 K in this browser by OUTRAM PARK's NJOY port; graphite S(α,β). The majorant is Majorant::bounding (every nuclide breakpoint, 10 % margin), over every material.",

@@ -23,7 +23,7 @@
 //!
 //! # Why this did not exist before
 //!
-//! `run_keff_delta*` was written for pebble-bed `k_inf`, where the cell boundary
+//! `run_keff_delta_in*` was written for pebble-bed `k_inf`, where the cell boundary
 //! *is* reflective, and every [`DeltaDomain`] variant reflected. A bare critical
 //! assembly is the opposite problem — leakage is most of the physics, and
 //! reflecting it computes a different eigenvalue entirely — so delta tracking

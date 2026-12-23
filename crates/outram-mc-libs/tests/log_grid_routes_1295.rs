@@ -14,7 +14,7 @@
 //! - `run_keff` on `CpuSingleThread` (`run_keff_cpu_single`) and on
 //!   `CpuMultiThread(3)` (`run_keff_cpu_multi`);
 //! - `outrammc::Model::run` (3 threads) on a vacuum sphere of the same radius;
-//! - `run_keff_delta_par_in` (3 threads) on a sphere of the same radius,
+//! - `run_keff_delta_in` (3 threads) on a sphere of the same radius,
 //!   delta tracking against a majorant built from each tier's own nuclides.
 //!   `DeltaDomain::Sphere` is **reflective**, so this route's k is near
 //!   Godiva's `k_inf` (~2.27), not its `k_eff`; it is here for the lookup, not
@@ -34,7 +34,7 @@
 //! | `run_keff` single | 0.992178 +- 0.013743 |
 //! | `run_keff` multi(3) | 1.033633 +- 0.020705 |
 //! | `outrammc::Model::run`(3) | 1.033160 +- 0.024461 |
-//! | `run_keff_delta_par_in`(3), reflective | 2.280468 +- 0.037692 |
+//! | `run_keff_delta_in`(3), reflective | 2.280468 +- 0.037692 |
 //!
 //! (400 histories: the values are noisy and are not a benchmark result.) The
 //! timing on the full 5000 x [40 + 120] run is in
@@ -85,9 +85,9 @@ fn routes(nucs: &[Nuclide]) -> Vec<(&'static str, KeffResult)> {
     vec![
         ("run_keff single", run_keff(r, &mat, nucs, &single)),
         ("run_keff multi(3)", run_keff(r, &mat, nucs, &multi)),
-        ("run_keff_csg_par(3)", match outram_mc_libs::outrammc::Model::from_parts(&sphere(r), &mats, src, &base).threads(ThreadCount::Fixed(3)).run(nucs) { Ok(r) => r, Err(e) => panic!("{e}") }),
+        ("outrammc::Model::run(3)", match outram_mc_libs::outrammc::Model::from_parts(&sphere(r), &mats, src, &base).threads(ThreadCount::Fixed(3)).run(nucs) { Ok(r) => r, Err(e) => panic!("{e}") }),
         (
-            "run_keff_delta_par_in(3)",
+            "run_keff_delta_in(3)",
             run_keff_delta_in(DeltaDomain::Sphere { radius: r }, &mats, nucs, &maj, zone, &outram_mc_libs::physics::keff::KeffSettings { compute: outram_mc_libs::physics::compute::ComputeType::CpuMultiThread(ThreadCount::Fixed(3)), ..base.clone() }),
         ),
     ]

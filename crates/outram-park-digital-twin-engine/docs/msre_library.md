@@ -124,7 +124,7 @@ other builds), at `develop` after #463:**
 
 | check | settings | result |
 |---|---|---|
-| native pool vs `run_keff_csg_par` (`msre::web::keff_pool::tests::a_pooled_run_is_run_keff_csg_par_bit_for_bit`) | default study, 500 × [2 + 3], seed 7, 2 workers / 2 threads | **all 5 generations bit-identical** (0.795546636478280056, 0.930537445868985236, 0.979719628548193056, 1.09317455097742955, 1.00434337451507116; mean 1.02575 ± 0.03446); pool 264.8 s, reference 475.2 s |
+| native pool vs `outrammc::Model::run` (`msre::web::keff_pool::tests::a_pooled_run_is_run_keff_csg_par_bit_for_bit`) | default study, 500 × [2 + 3], seed 7, 2 workers / 2 threads | **all 5 generations bit-identical** (0.795546636478280056, 0.930537445868985236, 0.979719628548193056, 1.09317455097742955, 1.00434337451507116; mean 1.02575 ± 0.03446); pool 264.8 s, reference 475.2 s |
 | browser vs native (headless Chromium, `?workers=2&kcfg=500,2,3,7&krun`, the page built by `web/msre/build.sh` from the moved code) | the same | mean **1.0257458513468978 ± 0.0344555**, equal to the native mean of the three active generations to the last digit |
 
 The generations differ from the 2026-11-14 rows above (first generation

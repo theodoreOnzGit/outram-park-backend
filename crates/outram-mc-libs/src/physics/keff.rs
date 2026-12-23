@@ -21,11 +21,11 @@
 //! ([`ComputeType`]). All three backends run the **same physics**; they differ
 //! only in *how* the per-generation histories are executed:
 //!
-//! - [`run_keff_cpu_single`] — scalar, single RNG stream. The trusted,
+//! - `run_keff_cpu_single` — scalar, single RNG stream. The trusted,
 //!   deterministic, bit-reproducible reference.
-//! - [`run_keff_cpu_multi`] — the histories of a generation transported in
+//! - `run_keff_cpu_multi` — the histories of a generation transported in
 //!   parallel with [`rayon`], each on an independent deterministic RNG sub-stream.
-//! - [`run_keff_gpu`] — GPU-accelerated macroscopic-Sigma_t lookup, with a
+//! - `run_keff_gpu` — GPU-accelerated macroscopic-Sigma_t lookup, with a
 //!   transparent CPU fallback when no GPU adapter is present.
 //!
 //! # Algorithm
@@ -153,17 +153,17 @@ pub struct KeffSettings {
     /// Which transport backend [`run_keff`] dispatches to.
     ///
     /// - [`ComputeType::CpuSingleThread`] — the scalar, single-RNG-stream path
-    ///   ([`run_keff_cpu_single`]); the trusted, bit-reproducible **deterministic
+    ///   (`run_keff_cpu_single`); the trusted, bit-reproducible **deterministic
     ///   reference**. This is the [`Default`].
     /// - [`ComputeType::CpuMultiThread`] — [`rayon`]-parallel over the histories
-    ///   of each generation ([`run_keff_cpu_multi`]) in a dedicated pool sized by
+    ///   of each generation (`run_keff_cpu_multi`) in a dedicated pool sized by
     ///   the carried [`ThreadCount`] (default [`ThreadCount::Auto`] = every
     ///   logical core); each history runs on its own deterministically derived RNG
     ///   sub-stream, so the eigenvalue is reproducible independent of thread count
     ///   (but does **not** bit-match the single-thread stream — see that
     ///   function's docs).
     /// - [`ComputeType::Gpu`] — GPU-accelerated macroscopic Sigma_t lookup
-    ///   ([`run_keff_gpu`]), with a transparent CPU fallback (never an error) when
+    ///   (`run_keff_gpu`), with a transparent CPU fallback (never an error) when
     ///   no GPU adapter is available. The GPU is `f32` acceleration only; the CPU
     ///   single-thread path stays the trusted reference.
     pub compute: ComputeType,
@@ -549,10 +549,10 @@ struct Site {
 /// [`settings.compute`](KeffSettings::compute) and forwards to the matching
 /// entry point. The physics is identical across backends.
 ///
-/// - [`ComputeType::CpuSingleThread`] → [`run_keff_cpu_single`] (the trusted,
+/// - [`ComputeType::CpuSingleThread`] → `run_keff_cpu_single` (the trusted,
 ///   bit-reproducible reference),
-/// - [`ComputeType::CpuMultiThread`] → [`run_keff_cpu_multi`] (rayon-parallel),
-/// - [`ComputeType::Gpu`] → [`run_keff_gpu`] (GPU Sigma_t lookup, CPU fallback).
+/// - [`ComputeType::CpuMultiThread`] → `run_keff_cpu_multi` (rayon-parallel),
+/// - [`ComputeType::Gpu`] → `run_keff_gpu` (GPU Sigma_t lookup, CPU fallback).
 ///
 /// # This does not take tallies, deliberately
 ///
@@ -591,7 +591,7 @@ pub fn run_keff(
 /// source sampling, every history's transport, and every generation's resample
 /// all draw from the one stream). A fixed [`KeffSettings::seed`] therefore yields
 /// the same eigenvalue bit-for-bit on every machine. The other two backends
-/// ([`run_keff_cpu_multi`], [`run_keff_gpu`]) are acceleration only and are
+/// (`run_keff_cpu_multi`, `run_keff_gpu`) are acceleration only and are
 /// validated *against* this reference, never above it.
 ///
 /// Returns the mean eigenvalue and its standard error over the active
@@ -634,10 +634,10 @@ pub struct GenerationReport {
     pub counts: HistoryCounts,
 }
 
-/// The single-thread power iteration of [`run_keff_cpu_single`], **one
+/// The single-thread power iteration of `run_keff_cpu_single`, **one
 /// generation at a time**.
 ///
-/// [`run_keff_cpu_single`] is exactly [`Self::new`], [`Self::step`] until it
+/// `run_keff_cpu_single` is exactly [`Self::new`], [`Self::step`] until it
 /// returns `None`, then [`Self::result`]. So this is the reference backend
 /// itself, not a copy of it: the same random numbers are drawn in the same
 /// order and the eigenvalue is bit-for-bit the same. It exists for callers
@@ -682,7 +682,7 @@ pub struct PowerIteration {
 impl PowerIteration {
     /// Start a run on a bare sphere of radius `radius_cm` (centred at the
     /// origin, vacuum outside), from the initial source
-    /// [`run_keff_cpu_single`] uses: uniform in the volume,
+    /// `run_keff_cpu_single` uses: uniform in the volume,
     /// isotropic, Watt energy.
     pub fn new(radius_cm: f64, settings: &KeffSettings) -> Self {
         let mut seed = settings.seed;
@@ -891,7 +891,7 @@ impl PowerIteration {
         self.source.iter().map(|s| s.r).collect()
     }
 
-    /// The result so far, as [`run_keff_cpu_single`] returns it: mean and
+    /// The result so far, as `run_keff_cpu_single` returns it: mean and
     /// standard error over the active generations run, the per-generation
     /// `k` trace, and the entropy trace when a mesh was given.
     pub fn result(&self) -> KeffResult {
@@ -939,7 +939,7 @@ const GEN_STRIDE: u64 = 1 << 40;
 
 /// Rayon-parallel fission-source power iteration ([`ComputeType::CpuMultiThread`]).
 ///
-/// Same physics and same power-iteration structure as [`run_keff_cpu_single`],
+/// Same physics and same power-iteration structure as `run_keff_cpu_single`,
 /// but the histories **within each generation** are transported in parallel with
 /// [`rayon`]. The generation loop itself stays sequential — generation `g+1`'s
 /// source is the resampled fission bank of generation `g`, a hard data
@@ -987,7 +987,7 @@ const GEN_STRIDE: u64 = 1 << 40;
 /// # Agreement with the reference
 ///
 /// Because the per-history stream structure differs from the single sequential
-/// stream, this backend does **not** bit-match [`run_keff_cpu_single`]. It is a
+/// stream, this backend does **not** bit-match `run_keff_cpu_single`. It is a
 /// statistically independent estimate of the same eigenvalue and agrees with the
 /// reference within combined statistical uncertainty.
 pub(crate) fn run_keff_cpu_multi(
@@ -1166,7 +1166,7 @@ pub(crate) fn run_keff_cpu_multi(
 /// comparison but no longer the default.~~ If no adapter is available — a headless
 /// server, CI with no Vulkan/Metal loader, or **Android**, where the whole `wgpu`
 /// path is compiled out — it emits a `log::debug!` line and transparently runs
-/// the trusted [`run_keff_cpu_single`] reference instead.
+/// the trusted `run_keff_cpu_single` reference instead.
 ///
 /// The GPU path is `f32` **acceleration only**; the single-thread CPU path
 /// remains the trusted, deterministic reference.
@@ -1190,11 +1190,11 @@ pub(crate) fn run_keff_gpu(
     run_keff_cpu_single(radius_cm, material, nuclides, settings)
 }
 
-/// The genuine GPU path behind [`run_keff_gpu`] (desktop / non-Android only).
+/// The genuine GPU path behind `run_keff_gpu` (desktop / non-Android only).
 ///
 /// # How far the GPU reaches into the transport loop
 ///
-/// The transport loop is **structurally identical** to [`run_keff_cpu_single`] —
+/// The transport loop is **structurally identical** to `run_keff_cpu_single` —
 /// same sequential single-`seed` threading, same RNG draw order — so `k_gpu`
 /// stays tightly correlated with the single-thread reference. The **only**
 /// difference is where the macroscopic total Sigma_t comes from:
@@ -1225,7 +1225,7 @@ pub(crate) fn run_keff_gpu(
 /// one place a whole generation's Sigma_t queries are available at once, so it is
 /// the one place the GPU is actually exercised in the eigenvalue loop.
 ///
-/// The GPU `f32` values are **acceleration only**; [`run_keff_cpu_single`] stays
+/// The GPU `f32` values are **acceleration only**; `run_keff_cpu_single` stays
 /// the trusted reference. `k_gpu` differs from `k_single` only through (a) the
 /// table's dense-resampling approximation of Sigma_t and (b) `f32` rounding of
 /// the first-flight lookup — the RNG stream is otherwise identical.
@@ -1359,7 +1359,7 @@ pub fn run_keff_gpu_inner(
 // ===========================================================================
 
 /// Per-generation stride for the batched GPU path's per-particle RNG streams.
-/// Reuses the same jump-ahead striding scheme as [`run_keff_cpu_multi`] so each
+/// Reuses the same jump-ahead striding scheme as `run_keff_cpu_multi` so each
 /// history owns an independent, non-overlapping LCG sub-stream derived only from
 /// `(seed, generation, history index)` — reproducible run-to-run, independent of
 /// how the batch is scheduled on the GPU. (`(n,2n)` secondaries get a further
@@ -1432,12 +1432,12 @@ struct LiveNeutron {
 ///
 /// Each history owns an **independent LCG sub-stream** derived only from
 /// `(seed, generation, history index)` via jump-ahead — the same scheme as
-/// [`run_keff_cpu_multi`]. The seed is threaded *through* the GPU flight (which
+/// `run_keff_cpu_multi`. The seed is threaded *through* the GPU flight (which
 /// advances it bit-exactly) and continues on the CPU for the collision draws, so
 /// a given particle sees one coherent stream across the GPU/CPU boundary. The
 /// result is **reproducible run-to-run** and independent of GPU scheduling, but
 /// — like the multi-thread backend, and because the flight's uniform + distance
-/// are computed in `f32` — it does **not** bit-match [`run_keff_cpu_single`]. It
+/// are computed in `f32` — it does **not** bit-match `run_keff_cpu_single`. It
 /// is a statistically independent estimate of the same eigenvalue, agreeing with
 /// the trusted reference within combined statistical uncertainty. The CPU
 /// single-thread `f64` path remains the trusted, bit-reproducible reference.
@@ -1665,7 +1665,7 @@ const EVENT_MAX_EVENTS: usize = 100_000;
 
 /// Build a fresh, all-alive [`EventBatch`] for one generation from the source
 /// sites, giving each history its own independent LCG sub-stream (the same
-/// jump-ahead striding as [`run_keff_cpu_multi`], via [`HIST_STRIDE`]).
+/// jump-ahead striding as `run_keff_cpu_multi`, via [`HIST_STRIDE`]).
 fn build_event_batch(
     source: &[Site],
     gen_base_seed: u64,
@@ -1813,7 +1813,7 @@ fn bank_event_site_records(
 /// Android and on CPU-only CI where the GPU path cannot run. Like the multi-thread
 /// and GPU backends it uses independent per-history LCG streams (f32 uniforms), so
 /// it is a statistically independent estimate of the same eigenvalue — not
-/// bit-locked to [`run_keff_cpu_single`], but agreeing within combined uncertainty.
+/// bit-locked to `run_keff_cpu_single`, but agreeing within combined uncertainty.
 pub fn run_keff_event_cpu_mirror(
     radius_cm: f64,
     material: &Material,
@@ -1902,7 +1902,7 @@ pub fn run_keff_gpu_event_reports(
 /// ([`bank_event_fission`]) from the handed-back seeds.
 ///
 /// # Trust / reproducibility
-/// The `f32` GPU results are **acceleration only**; [`run_keff_cpu_single`] stays
+/// The `f32` GPU results are **acceleration only**; `run_keff_cpu_single` stays
 /// the trusted reference. Independent per-history LCG streams make this a
 /// statistically independent estimate (not bit-locked to single-thread), agreeing
 /// within combined uncertainty. The per-event GPU logic is held to the CPU mirror

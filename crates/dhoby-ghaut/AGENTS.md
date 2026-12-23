@@ -177,7 +177,7 @@ copy `monte_carlo_web`. It gives, ready-made and tested:
    since gh:#1572 its run half is the library's `mc_web::pool::KeffPool`)
    with each worker serving `LoadedRung::pool_source` / `pool_chunk`
    (`csgrung::pool_source` / `pool_chunk`, i.e. `transport_csg::distributed`,
-   bit for bit `run_keff_csg_par` for any number of workers). Watch's
+   bit for bit `outrammc::Model::run` for any number of workers). Watch's
    whole-generations view stays on the serial `CsgPowerIteration`. Since 2026-10-14 the CSG run also reports the source entropy
    (`CsgCase::entropy_box` sets the mesh's box: override it when the case
    fissions outside its source box), and Run mode draws the geometry with

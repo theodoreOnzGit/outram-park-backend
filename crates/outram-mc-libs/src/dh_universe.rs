@@ -1529,7 +1529,7 @@ impl DhUniverse {
     /// [`Self::keff`] **one generation at a time**, for a caller that must
     /// stream the run (the GitHub #785 web demo, one generation per worker
     /// message). The same majorant arguments and SCLS window as `keff`, then
-    /// [`DeltaPowerIteration`], which is `run_keff_delta_seq_in` stepped.
+    /// [`DeltaPowerIteration`], which is `run_keff_delta_in` stepped.
     ///
     /// With `settings.compute` at its default
     /// ([`ComputeType::CpuSingleThread`](crate::physics::compute::ComputeType))

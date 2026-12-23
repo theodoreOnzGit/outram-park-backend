@@ -847,7 +847,7 @@ impl CsgPowerIteration {
 /// derived only from `(settings.seed, generation, history index)` via the LCG
 /// jump-ahead ([`crate::rng::lcg::future_seed`]) — never a shared mutable seed —
 /// so the result never races and is identical regardless of how rayon schedules
-/// the work. This mirrors [`crate::physics::keff::run_keff_cpu_multi`]; see its
+/// the work. This mirrors `crate::physics::keff::run_keff_cpu_multi`; see its
 /// docs for the `HIST_STRIDE` / `GEN_STRIDE` non-overlap argument. The initial
 /// source sampling and each resample run on a separate sequential `src_seed`
 /// stream, kept off the parallel path. Because the per-history stream structure
@@ -3966,7 +3966,7 @@ mod leakage_tests {
         let b = match crate::outrammc::Model::from_parts(&geom, &mats, src(), &s).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
         assert_eq!(
             a.k_by_generation, b.k_by_generation,
-            "single-thread run_keff_csg must be bit-reproducible"
+            "single-thread outrammc::Model::run must be bit-reproducible"
         );
     }
 

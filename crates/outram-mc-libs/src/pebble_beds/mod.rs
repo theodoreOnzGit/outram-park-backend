@@ -30,7 +30,7 @@
 //!   geometry; the beginner `model::DhRegion` lowers to it.
 //! - **[`keff_delta`]** — the assembly: a fission-source k-eigenvalue power
 //!   iteration over a reflective cube of packed kernels, with every history
-//!   streamed by delta tracking ([`keff_delta::run_keff_delta`]). This is the
+//!   streamed by delta tracking ([`keff_delta::run_keff_delta_in`]). This is the
 //!   doubly-heterogeneous k-eff the other two modules exist to make tractable.
 //!
 //! # See also: the stochastic-media research track

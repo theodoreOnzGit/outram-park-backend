@@ -16,7 +16,7 @@
 //!   that can show the neutron-spectrum overlay (op-iom).
 //! - [`GeometryPreset::PebbleBed`] and [`GeometryPreset::TmsrPebbleBed`] are
 //!   doubly-heterogeneous random-packed media, driven by
-//!   [`outram_mc_libs::pebble_beds::keff_delta::run_keff_delta`] (delta/Woodcock
+//!   [`outram_mc_libs::pebble_beds::keff_delta::run_keff_delta_in`] (delta/Woodcock
 //!   tracking over [`outram_mc_libs::pebble_beds::sphere_packing::PackedSpheres`]).
 //!   That driver has **no tally parameter** in this crate version, so the
 //!   spectrum screen shows an explanatory gap message for these two instead of a
@@ -118,7 +118,7 @@ impl GeometryPreset {
             GeometryPreset::LwrCell => {
                 "UO2 fuel pin / void gap / natural-Zr clad / light-water \
                  moderator, 1.26cm square reflective pitch (openmc `pincell` \
-                 notebook geometry). Driver: general CSG (run_keff_csg). \
+                 notebook geometry). Driver: general CSG (outrammc::Model). \
                  Approximation: free-gas H (no bound-atom S(a,b) - this needs \
                  an external ENDF/B-VIII.0 tsl-HinH2O.endf file not present in \
                  this offline environment), so the spectrum thermalizes only \
@@ -137,7 +137,7 @@ impl GeometryPreset {
             GeometryPreset::BareSphere(SphereVariant::Godiva) => {
                 "Bare HEU-metal sphere (r=8.7407cm), HEU-MET-FAST-001-like atom \
                  densities from this crate's own Godiva verification tests. \
-                 Driver: single-cell CSG sphere through run_keff_csg (same \
+                 Driver: single-cell CSG sphere through outrammc::Model (same \
                  physics as the crate's dedicated run_keff bare-sphere driver, \
                  routed through the CSG path so the spectrum tally attaches). \
                  Spectrum overlay available."
@@ -151,7 +151,7 @@ impl GeometryPreset {
                  real assembly's ~1 at% Ga alloying addition is omitted (Ga \
                  is in njoy-outram-park-fork's EXTENDED nuclide set, not the \
                  embedded CORE library this preset reads from). Driver: \
-                 single-cell CSG sphere through run_keff_csg. Spectrum \
+                 single-cell CSG sphere through outrammc::Model. Spectrum \
                  overlay available."
             }
         }
@@ -229,7 +229,7 @@ pub enum BuiltCase {
         nuclides: Vec<Nuclide>,
         source: SourceBox,
     },
-    /// Doubly-heterogeneous random-packed medium, run through `run_keff_delta`
+    /// Doubly-heterogeneous random-packed medium, run through `run_keff_delta_in`
     /// (no tally hook in this crate version).
     Delta {
         half_width: f64,

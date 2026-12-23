@@ -84,7 +84,7 @@ fn an_empty_fission_bank_is_an_error_not_k_zero() {
     let panicked = std::panic::catch_unwind(|| {
         match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &settings).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }
     });
-    assert!(panicked.is_err(), "run_keff_csg must not return a k for an empty bank");
+    assert!(panicked.is_err(), "outrammc::Model::run must not return a k for an empty bank");
 }
 
 #[test]
@@ -121,7 +121,7 @@ fn seq_reports_the_empty_bank_like_try_run_keff_csg() {
                 errs += 1;
             }
             (Ok(a), Ok(b)) => assert_eq!(a.k_mean.to_bits(), b.k_mean.to_bits()),
-            _ => panic!("seed {seed}: seq and try_run_keff_csg disagree"),
+            _ => panic!("seed {seed}: seq and outrammc::Model::run disagree"),
         }
     }
     assert!(errs > 0, "no seed of 50 lost its bank");

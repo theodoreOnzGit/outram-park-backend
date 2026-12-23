@@ -645,10 +645,10 @@ where
 /// `outrammc::Model::run`. The physics is identical
 /// across backends; only the execution strategy differs:
 ///
-/// - [`ComputeType::CpuSingleThread`] → [`run_keff_delta_seq_in`], the scalar,
+/// - [`ComputeType::CpuSingleThread`] → `run_keff_delta_seq_in`, the scalar,
 ///   single-RNG-stream **reference** — deterministic and bit-reproducible for a
 ///   fixed seed.
-/// - [`ComputeType::CpuMultiThread`] → [`run_keff_delta_par_in`], [`rayon`]-parallel
+/// - [`ComputeType::CpuMultiThread`] → `run_keff_delta_par_in`, [`rayon`]-parallel
 ///   histories per generation, each with an independent jump-ahead RNG stream so
 ///   the result is reproducible independent of thread count. It does **not**
 ///   bit-match the single-thread reference but agrees within combined statistical
@@ -701,7 +701,7 @@ where
 /// One `f64` RNG stream is threaded sequentially through the whole run (initial
 /// source rejection-sampling, every history's delta flight, every resample), so a
 /// fixed [`KeffSettings::seed`] yields the same eigenvalue bit-for-bit on every
-/// machine. [`run_keff_delta_par_in`] is acceleration only and is validated against
+/// machine. `run_keff_delta_par_in` is acceleration only and is validated against
 /// this reference.
 pub(crate) fn run_keff_delta_seq_in<Q>(
     domain: DeltaDomain,
@@ -777,11 +777,11 @@ pub struct DeltaGenerationReport {
     pub k_mean: Option<(f64, f64)>,
 }
 
-/// [`run_keff_delta_seq_in`], **one generation at a time** (for callers that
+/// `run_keff_delta_seq_in`, **one generation at a time** (for callers that
 /// stream a run and stop it between generations: the `dhoby-ghaut` Monte
 /// Carlo web demo's HTR-10 fuel-zone `k_inf`, gh:#528).
 ///
-/// Same random numbers in the same order as [`run_keff_delta_seq_in`], so its
+/// Same random numbers in the same order as `run_keff_delta_seq_in`, so its
 /// per-generation `k` and mean are bit for bit that function's;
 /// `stepping_matches_run_keff_delta_seq_in_bit_for_bit` pins it. Holds no
 /// reference to the materials, nuclides, majorant or lookup (no lifetime
@@ -799,7 +799,7 @@ pub struct DeltaPowerIteration {
 }
 
 impl DeltaPowerIteration {
-    /// Sample the initial source as [`run_keff_delta_seq_in`] does, for a
+    /// Sample the initial source as `run_keff_delta_seq_in` does, for a
     /// stateless lookup (a closure). A lookup with state uses
     /// [`Self::new_with_state`].
     pub fn new<Q: MaterialQuery<State = ()>>(
@@ -814,7 +814,7 @@ impl DeltaPowerIteration {
 
     /// [`Self::new`] for a lookup that carries state (GitHub #205): create the
     /// state with [`MaterialQuery::new_state`]`(None)` and pass the same one
-    /// to every [`Self::step_with_state`], as [`run_keff_delta_seq_in`] threads
+    /// to every [`Self::step_with_state`], as `run_keff_delta_seq_in` threads
     /// its one state through the run.
     pub fn new_with_state<Q: MaterialQuery>(
         domain: DeltaDomain,
@@ -984,7 +984,7 @@ where
 
 /// Rayon-parallel delta-tracked power iteration ([`ComputeType::CpuMultiThread`]).
 ///
-/// Same physics and power-iteration structure as [`run_keff_delta_seq_in`], but the
+/// Same physics and power-iteration structure as `run_keff_delta_seq_in`, but the
 /// histories **within each generation** are delta-tracked in parallel with
 /// [`rayon`] in a dedicated pool sized to `thread_count` (never the implicit
 /// global pool). The generation loop stays sequential — generation `g+1`'s source
@@ -996,12 +996,12 @@ where
 /// derived only from `(settings.seed, generation, history index)` via the LCG
 /// jump-ahead ([`crate::rng::lcg::future_seed`]) — never a shared mutable seed —
 /// so the result never races and is identical regardless of how rayon schedules
-/// the work. This mirrors [`crate::physics::keff::run_keff_cpu_multi`]; see its
+/// the work. This mirrors `crate::physics::keff::run_keff_cpu_multi`; see its
 /// docs for the `HIST_STRIDE` / `GEN_STRIDE` non-overlap argument. The initial
 /// source sampling and each resample run on a separate sequential `src_seed`
 /// stream, kept off the parallel path. Because the per-history stream structure
 /// differs from the single sequential stream, this backend does **not** bit-match
-/// [`run_keff_delta_seq_in`] — it is a statistically independent estimate of the same
+/// `run_keff_delta_seq_in` — it is a statistically independent estimate of the same
 /// eigenvalue, agreeing within combined uncertainty.
 ///
 /// The `material_at` geometry lookup is shared across threads by reference, so it
@@ -1552,7 +1552,7 @@ mod tests {
         );
     }
 
-    /// [`DeltaPowerIteration`] is [`run_keff_delta_seq_in`] stepped: every
+    /// [`DeltaPowerIteration`] is `run_keff_delta_seq_in` stepped: every
     /// generation's `k` and the final mean match bit for bit (gh:#528).
     #[test]
     fn stepping_matches_run_keff_delta_seq_in_bit_for_bit() {
@@ -1582,8 +1582,8 @@ mod tests {
     }
 
     /// V&V — **backend agreement**: the rayon multi-thread delta backend
-    /// ([`run_keff_delta_par_in`], `ComputeType::CpuMultiThread`) must reproduce the
-    /// single-thread reference ([`run_keff_delta_seq_in`]) within combined
+    /// (`run_keff_delta_par_in`, `ComputeType::CpuMultiThread`) must reproduce the
+    /// single-thread reference (`run_keff_delta_seq_in`) within combined
     /// statistical uncertainty, and its result must be **independent of the
     /// thread count** (a consequence of the per-history jump-ahead seeding, which
     /// never shares a mutable seed).

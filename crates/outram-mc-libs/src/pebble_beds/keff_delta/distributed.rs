@@ -1,8 +1,8 @@
 //! **The delta-tracked power iteration, taken apart for a pool of workers**
-//! (gh:#908): the worker half of [`super::run_keff_delta_par_in`], speaking
+//! (gh:#908): the worker half of [`super::run_keff_delta_in`], speaking
 //! the chunk protocol of [`crate::physics::transport_csg::distributed`].
 //!
-//! Nothing here is new physics. [`super::run_keff_delta_par_in`] already
+//! Nothing here is new physics. [`super::run_keff_delta_in`] already
 //! gives every history its own stream, `future_seed(hist ·
 //! HIST_STRIDE, future_seed(gen · GEN_STRIDE, seed))`, sums the productions
 //! and concatenates the banks in history order, and resamples on a separate
@@ -18,7 +18,7 @@
 //!   this module's own `transport_history`, the same call the parallel
 //!   driver makes.
 //!
-//! The result is `run_keff_delta_par_in`'s, bit for bit, for any chunking;
+//! The result is `run_keff_delta_in`'s, bit for bit, for any chunking;
 //! `tests::any_chunking_reproduces_run_keff_delta_par_in_bit_for_bit` pins
 //! it. Delta-tracked histories are not traced here and their ends are not
 //! counted (the chunk reports how many histories it ran).
@@ -44,7 +44,7 @@ fn from_wire(s: &SourceSite) -> Site {
     Site { r: Position::new(s.r[0], s.r[1], s.r[2]), u: Direction { u: s.u[0], v: s.u[1], w: s.u[2] }, e: s.e }
 }
 
-/// The first generation's source, sampled as [`super::run_keff_delta_par_in`]
+/// The first generation's source, sampled as [`super::run_keff_delta_in`]
 /// samples it (on the source stream, which starts at `settings.seed`), and
 /// that stream's state after it: what
 /// `DistributedPowerIteration::from_initial_source_delta` starts from.
@@ -64,7 +64,7 @@ pub fn initial_source<Q: MaterialQuery>(
 }
 
 /// **Worker side**: delta-track the histories of `chunk`, each on the stream
-/// `run_keff_delta_par_in` gives it, and return their productions and banks
+/// `run_keff_delta_in` gives it, and return their productions and banks
 /// in history order.
 pub fn transport_chunk<Q: MaterialQuery>(
     domain: DeltaDomain,
@@ -139,7 +139,7 @@ mod tests {
 
     /// One chunk, three and seven, each crossing as `f64`s and reduced in
     /// reverse order by the CSG coordinator: every generation's `k` and the
-    /// mean are `run_keff_delta_par_in`'s bit for bit.
+    /// mean are `run_keff_delta_in`'s bit for bit.
     #[test]
     fn any_chunking_reproduces_run_keff_delta_par_in_bit_for_bit() {
         let (domain, mats, nucs, maj) = model();

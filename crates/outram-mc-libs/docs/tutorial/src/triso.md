@@ -794,7 +794,7 @@ Inside the bed, a landing asks which cell holds the point: root → bed hex
 lattice → bed tile → TRISO rectangular lattice → particle. Each level is O(1)
 arithmetic (`get_indices`):
 
-> **On the [Code Review map](../../code-review/):** start at [`run_keff_csg_hybrid`](../../code-review/#crates/outram-mc-libs/src/physics/transport_csg.rs::run_keff_csg_hybrid) and follow its callees (▸) to [`RectLattice::get_indices`](../../code-review/#crates/outram-blender/src/csg/lattice/rect.rs::RectLattice::get_indices). Each card opens the function's source and shows its review stamp.
+> **On the [Code Review map](../../code-review/):** start at [`Model::run_full`](../../code-review/#crates/outram-mc-libs/src/pyapi.rs::run_full) and follow its callees (▸) to [`RectLattice::get_indices`](../../code-review/#crates/outram-blender/src/csg/lattice/rect.rs::RectLattice::get_indices). Each card opens the function's source and shows its review stamp.
 
 In the browser, a worker transports its chunk of a generation through the same
 history kernel, on the same random streams as the record's multi-thread

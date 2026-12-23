@@ -8,12 +8,12 @@
 //!   [`crate::spectrum`] energy-flux tally attached (these are exactly the
 //!   presets [`crate::presets::GeometryPreset::supports_spectrum`] reports
 //!   `true` for).
-//! - [`crate::presets::BuiltCase::Delta`] -> [`run_keff_delta`], no tally (the
+//! - [`crate::presets::BuiltCase::Delta`] -> [`run_keff_delta_in`], no tally (the
 //!   driver has no tally parameter in this crate version).
 //!
 //! # "Live" convergence, honestly described
 //!
-//! Neither `outrammc::Model::run`, `run_keff_delta`, nor the bare-sphere `run_keff`
+//! Neither `outrammc::Model::run`, `run_keff_delta_in`, nor the bare-sphere `run_keff`
 //! expose a per-generation progress callback in this crate version — a whole
 //! run is one blocking call that returns [`KeffResult::k_by_generation`] only
 //! at completion. So "live" here means two real things, not a simulated one:

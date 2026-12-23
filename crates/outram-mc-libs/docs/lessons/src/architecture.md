@@ -111,7 +111,7 @@ runs a whole calculation:
 
 - `keff::run_keff` — one bare homogeneous sphere. Small enough to read in one
   sitting; the place to start.
-- `transport_csg::run_keff_csg` — the same power iteration over general CSG
+- `outrammc::Model::run` — the same power iteration over general CSG
   geometry with tallies. **This is the loop the rest of this book follows.**
 - `fixed_source::run_fixed_source` — an external source, no eigenvalue.
 - `physics_mg::run_keff_mg` — the multigroup twin.

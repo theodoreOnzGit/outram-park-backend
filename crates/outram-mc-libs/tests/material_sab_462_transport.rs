@@ -9,7 +9,7 @@
 //! to H in H2O (embedded LEAPR deck, 293.6 K) and both H-bearing materials
 //! reference it. The new way loads H-1 free and names the table for the same
 //! two materials with `MaterialSab::for_materials_containing`. The same seed
-//! and settings are run through `run_keff_csg_seq`; the criterion is
+//! and settings are run through `outrammc::Model::run`; the criterion is
 //! bit-identical `k` per generation, and the check also asserts that the
 //! shell never touches a bound entry.
 //!
@@ -145,7 +145,7 @@ fn bit_identical(endf: bool) {
     assert_eq!(old.k_by_generation, new.k_by_generation);
     assert_eq!(old.k_mean.to_bits(), new.k_mean.to_bits());
 
-    // The other drivers too (hst009_keff runs `run_keff_csg`).
+    // The other drivers too (hst009_keff runs `outrammc::Model::run`).
     let tc = ThreadCount::Fixed(2);
     let op = match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).threads(tc).run(&old_nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     let np = match outram_mc_libs::outrammc::Model::from_parts(&geom, &new_mats, src, &settings).threads(tc).run(&new_nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
@@ -155,7 +155,7 @@ fn bit_identical(endf: bool) {
     assert_eq!(oh.k_by_generation, nh.k_by_generation, "hybrid");
     let oc = match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run(&old_nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     let nc = match outram_mc_libs::outrammc::Model::from_parts(&geom, &new_mats, src, &settings).run(&new_nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
-    assert_eq!(oc.k_by_generation, nc.k_by_generation, "run_keff_csg");
+    assert_eq!(oc.k_by_generation, nc.k_by_generation, "outrammc::Model::run");
 }
 
 #[test]

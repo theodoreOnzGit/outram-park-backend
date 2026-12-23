@@ -50,7 +50,7 @@
 //! Two otherwise-identical doubly-heterogeneous k-eigenvalue runs. HEU kernels
 //! (U-234/235/238, `triso.rs`'s densities) randomly packed by RSA at
 //! **pf = 5e-4, r = 0.04 cm** in a **6 cm reflective cube**, transported by
-//! delta (Woodcock) tracking through `run_keff_delta`. The *only* difference
+//! delta (Woodcock) tracking through `run_keff_delta_in`. The *only* difference
 //! between the runs is the matrix nuclide's thermal treatment:
 //!
 //! - **Free-gas** — `Nuclide::from_core("C0")`, no thermal law attached.

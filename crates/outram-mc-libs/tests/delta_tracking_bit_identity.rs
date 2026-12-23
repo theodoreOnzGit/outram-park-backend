@@ -22,7 +22,7 @@
 //!   material × 2 groups with the tentative-collision estimator; the same
 //!   tally with the real-collision ablation; the progress-callback entry
 //!   point; the multi-thread path (2 threads) with the tally;
-//! - `run_keff_delta_seq_in`, `run_keff_delta_par_in` (2 threads) and
+//! - `run_keff_delta_in`, `run_keff_delta_in` (2 threads) and
 //!   `DeltaPowerIteration` on the same zones;
 //! - the primitives: `Majorant::from_materials` / `bounding` / `at`,
 //!   `track_to_collision`, `bounded_delta_flight_visiting` (with the visitor's

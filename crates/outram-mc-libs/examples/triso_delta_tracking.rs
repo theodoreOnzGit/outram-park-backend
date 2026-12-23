@@ -43,7 +43,7 @@
 //!   every nuclide's own breakpoints. On this LOW-tier (WMP) data the
 //!   resonances are analytic, so the bound there is still sampled and audited
 //!   (`examples/majorant_bound_audit.rs`).
-//! - Runs a fission-source k-eigenvalue power iteration with [`run_keff_delta`],
+//! - Runs a fission-source k-eigenvalue power iteration with [`run_keff_delta_in`],
 //!   every history streamed by delta tracking, and prints the converged k∞.
 //!
 //! # What its number is, and is not (2026-10-04, tutorial rung 5, GitHub #528)

@@ -163,7 +163,7 @@ fn z(a: &KeffResult, b: &KeffResult) -> (f64, f64) {
 ///
 /// Methodology: an infinite medium of the fuel material at 1200 K
 /// (reflective sphere, r = 10 cm, LOW-tier U-235/U-238/C), delta-tracked by
-/// `run_keff_delta_seq_in`, 1000 × [5 + 20], seed 7. Two arms differ ONLY in
+/// `run_keff_delta_in`, 1000 × [5 + 20], seed 7. Two arms differ ONLY in
 /// `KeffSettings::temperature_k` (1200 K and 293.6 K). Pass: bit-identical
 /// `k`. The flight already uses the material's temperature
 /// (`macro_xs_total_urr`), so before the fix the flight and the collision

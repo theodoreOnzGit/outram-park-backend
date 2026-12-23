@@ -509,7 +509,7 @@ fn leu_cell_two_regions_match_the_low_level_path_and_doppler_lowers_k() {
     }
     let reference = match outram_mc_libs::outrammc::Model::from_parts(&geometry, &hand_mats, src, &low).run(&nuc) { Ok(r) => r, Err(e) => panic!("{e}") };
     println!(
-        "hot through run_keff_csg by hand: {:.5} +/- {:.5}",
+        "hot through outrammc::Model::run by hand: {:.5} +/- {:.5}",
         reference.k_mean, reference.k_std
     );
     // ~~model == hand, bit for bit (k_by_cycle and the mean's bits)~~

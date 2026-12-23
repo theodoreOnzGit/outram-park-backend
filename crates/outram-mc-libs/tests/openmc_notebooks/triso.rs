@@ -46,7 +46,7 @@
 //! unbiasedness; the WMP part is sampled and audited, not proved, GitHub #585), `sample_delta_distance`, and
 //! `classify_collision` (the real/virtual rejection). They compose into two
 //! drivers: [`track_to_collision`] (one flight) and, for the eigenvalue,
-//! [`run_keff_delta`] — a fission-source power iteration over a reflective cube of
+//! [`run_keff_delta_in`] — a fission-source power iteration over a reflective cube of
 //! packed kernels, with the geometry supplied as an O(1) `material_at` closure over
 //! [`PackedSpheres`]. The random geometry itself comes from
 //! [`outram_mc_libs::pebble_beds::sphere_packing::pack_spheres`] (Random
@@ -315,7 +315,7 @@ fn triso_nested_lattice_geometry_navigation() {
 /// # Methodology
 /// Build the regular reflective lattice (`triso_geometry`: 3×3×3 HEU kernels,
 /// r=0.18, pitch=0.4, in an H-1 matrix, reflective 0.6 cm half-cube) and run
-/// `outrammc::Model::run` (surface tracking) on it. Independently run `run_keff_delta`
+/// `outrammc::Model::run` (surface tracking) on it. Independently run `run_keff_delta_in`
 /// (Woodcock) over the identical medium — a `material_at` that reproduces the same
 /// lattice of kernels analytically. Pass criterion: the two eigenvalues agree
 /// within 5σ combined (the same unbiasedness bar as the homogeneous cross-check),
@@ -619,7 +619,7 @@ fn triso_delta_flight_reaches_collision_in_packed_medium() {
 }
 
 /// LIVE (op-6tz.16): the assembled **random-packed doubly-heterogeneous k∞** —
-/// [`run_keff_delta`] delta-tracks a fission-source power iteration through the
+/// [`run_keff_delta_in`] delta-tracks a fission-source power iteration through the
 /// randomly packed HEU/H medium to a stationary eigenvalue.
 ///
 /// Measured (2026-08-06): k = 1.87032 ± 0.00650 (pf 0.30, 45 generations). No
@@ -863,7 +863,7 @@ fn corner_grazing_history_terminates_without_pingpong() {
 /// # Methodology
 /// Homogeneous U-235 reflective cube (half-width 0.5 cm, atom density
 /// 4.8×10⁻² a/b·cm, embedded LOW-tier data), run the eigenvalue by both
-/// `outrammc::Model::run` (surface tracking) and [`run_keff_delta`] (Woodcock) on the
+/// `outrammc::Model::run` (surface tracking) and [`run_keff_delta_in`] (Woodcock) on the
 /// identical medium and require agreement within 5σ combined. The smaller cube
 /// (vs the 1 cm half-width unbiasedness test) makes reflective-corner grazing a
 /// larger fraction of histories, so a corner-leak bias would show here first.

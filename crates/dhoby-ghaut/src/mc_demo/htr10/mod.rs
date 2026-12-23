@@ -270,7 +270,7 @@ impl McRung for Htr10 {
             }],
             notes: vec![
                 "The record's fuel zone (htr10_fuel_zone_kinf.rs): a 2 cm reflective cube of HTR-10 fuel-zone material, 1018 RSA-packed UO₂ kernels (r = 0.025 cm, IAEA-TECDOC-1382 Table 4-38 densities) in graphite matrix, against the SAME atoms smeared uniformly. Coatings are not resolved (smeared into the matrix), as in the record.",
-                "Delta (Woodcock) tracking with the library's Majorant::bounding (a bound by construction since #585), ENDF/B-VIII.0 processed in this tab at NJOY's tolerance 0.001, graphite S(α,β) (30 % porosity law), 293.15 K. A real power iteration on a pool of this tab's workers (since 2026-10-16, gh:#908): outram-mc-libs' pebble_beds::keff_delta::distributed, which is run_keff_delta_par_in bit for bit whatever the number of workers.",
+                "Delta (Woodcock) tracking with the library's Majorant::bounding (a bound by construction since #585), ENDF/B-VIII.0 processed in this tab at NJOY's tolerance 0.001, graphite S(α,β) (30 % porosity law), 293.15 K. A real power iteration on a pool of this tab's workers (since 2026-10-16, gh:#908): outram-mc-libs' pebble_beds::keff_delta::distributed, which is run_keff_delta_in bit for bit whatever the number of workers.",
                 "Recorded: resolved 1.57136 ± 0.00088, homogenised 1.44684 ± 0.00090, so smearing the kernels costs −12 452 ± 126 pcm (2026-10-05, c5a6ca4ae). That is the double-heterogeneity worth: lumps (the kernels) shield themselves, as rung 3's lumps did.",
                 "Your ± is the spread of one run's active generations, which understates the true σ. This is k∞ of a fuel-zone cube, not the reactor.",
             ],
@@ -362,7 +362,7 @@ impl LoadedRung for Loaded {
     }
     /// Start the fuel-zone cube with the kernels resolved (`param` 1) or
     /// homogenised (0): builds the arm's majorant on first use, then samples
-    /// the initial source as `run_keff_delta_seq_in` does.
+    /// the initial source as `run_keff_delta_in` does.
     fn kinf_start(&mut self, param: f64, cfg: KeffConfig) -> Result<(), String> {
         let fuel = self.fuel.as_mut().ok_or("the fuel-zone data are not loaded")?;
         let resolved = param > 0.5;
@@ -393,7 +393,7 @@ impl LoadedRung for Loaded {
     }
     /// The fuel-zone `k_inf` on a pool of workers (gh:#908): its arm, then
     /// `pebble_beds::keff_delta::distributed`, which reproduces
-    /// `run_keff_delta_par_in` bit for bit (not the serial
+    /// `run_keff_delta_in` bit for bit (not the serial
     /// `DeltaPowerIteration` above, whose single stream differs).
     fn pool_arm(&mut self, param: f64) -> Result<(), String> {
         let fuel = self.fuel.as_mut().ok_or("the fuel-zone data are not loaded")?;
@@ -444,10 +444,10 @@ mod tests {
     /// **Methodology (gh:#908).** The fuel-zone `k_inf`, resolved arm, 500
     /// neutrons × [2 + 4], seed 3, on a pool of 1 and of 2 native workers
     /// (each loading the eight tapes, `PoolArm` then the pool's run), against
-    /// outram-mc-libs' `run_keff_delta_par_in` on the same data. Pass: every
+    /// outram-mc-libs' `run_keff_delta_in` on the same data. Pass: every
     /// generation's `k` is the same `f64` in all three. Opt-in: three native
     /// loads of eight tapes at 0.001. **Result (2026-10-16, i9-13900K, 203
-    /// s):** 1 and 2 workers equal `run_keff_delta_par_in` bit for bit in
+    /// s):** 1 and 2 workers equal `run_keff_delta_in` bit for bit in
     /// all 6 generations (mean 1.535 ± 0.035 at this harness size, not a
     /// result).
     #[test]

@@ -2133,7 +2133,7 @@ impl McApp {
         }
         ui.weak(if it.pooled {
             "On a pool of this tab's background workers: outram-mc-libs' `transport_csg::distributed`, which is \
-             `run_keff_csg_par` bit for bit whatever the number of workers, on ENDF/B-VIII.0 processed at NJOY's \
+             `outrammc::Model::run` on several threads bit for bit whatever the number of workers, on ENDF/B-VIII.0 processed at NJOY's \
              tolerance (\"What this is\", below)."
         } else {
             "Single-threaded, in this tab's background worker: outram-mc-libs' reference power iteration, one \

@@ -1244,21 +1244,21 @@ impl AssembledModel {
             backend: match (settings.backend(), self.delta_regions().is_empty()) {
                 (RunBackend::MultiThread, true) => {
                     "CsgPowerIteration::step_par, CPU multi-thread on rayon's current pool \
-                     (k independent of the thread count; bit for bit run_keff_csg \
+                     (k independent of the thread count; bit for bit outrammc::Model::run \
                      CpuMultiThread at a fixed population)"
                 }
                 (RunBackend::MultiThread, false) => {
                     "CsgPowerIteration::step_par with delta-tracked regions, CPU multi-thread \
                      on rayon's current pool (k independent of the thread count; bit for bit \
-                     run_keff_csg_hybrid CpuMultiThread at a fixed population)"
+                     outrammc::Model::run CpuMultiThread at a fixed population)"
                 }
                 (RunBackend::SingleThread, true) => {
-                    "CsgPowerIteration, CPU single thread (bit for bit run_keff_csg \
+                    "CsgPowerIteration, CPU single thread (bit for bit outrammc::Model::run \
                      CpuSingleThread at a fixed population)"
                 }
                 (RunBackend::SingleThread, false) => {
                     "CsgPowerIteration with delta-tracked regions, CPU single thread (bit for \
-                     bit run_keff_csg_hybrid CpuSingleThread at a fixed population)"
+                     bit outrammc::Model::run CpuSingleThread at a fixed population)"
                 }
             },
             threads: match settings.backend() {

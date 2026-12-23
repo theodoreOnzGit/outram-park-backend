@@ -292,8 +292,8 @@ mod tests {
         settings.compute = ComputeType::CpuMultiThread(ThreadCount::Fixed(2));
         let mesh = crate::mc_demo::csgrung::pool_source((&p.geometry, &p.materials, &p.nuclides), p.source_box, <crate::mc_demo::jemima::Jemima as nee_soon::mc_rungs::CsgModel>::entropy_box(), p.temperature_k, cfg).mesh;
         let r = match outram_mc_libs::outrammc::Model::from_parts(&p.geometry, &p.materials, p.source_box, &settings).threads(ThreadCount::Fixed(2)).entropy_mesh(Some(&mesh)).run(&p.nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
-        assert_eq!(r.k_by_generation, one, "the pool against run_keff_csg_par");
-        eprintln!("  pooled Jemima 400 x [3 + 5], seed 7: k = {:?} (1 and 3 workers and run_keff_csg_par agree bit for bit)", m1);
+        assert_eq!(r.k_by_generation, one, "the pool against outrammc::Model::run");
+        eprintln!("  pooled Jemima 400 x [3 + 5], seed 7: k = {:?} (1 and 3 workers and outrammc::Model::run agree bit for bit)", m1);
     }
 
     /// **Methodology.** The speed-up the pool exists for: Jemima at the
