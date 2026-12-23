@@ -3,7 +3,7 @@
 
 For each model: 10 batches (5 inactive) of 100 particles, seed 1, one thread,
 with `LD_PRELOAD` set by the caller to PETIR's maths shim
-(`openmc_bank_parity/openmc_inputs/petir_libm_shim.rs`). Every batch's fission
+(`reference-data/ace/openmc-bit-parity/shim/src/lib.rs`). Every batch's fission
 bank, next source, track states and generation k are written bit for bit to
 `<out>/<model>.txt`. Drives `libopenmc.so` through its C API, so it needs no
 `openmc` Python package; needs numpy and h5py.

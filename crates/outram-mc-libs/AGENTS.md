@@ -1456,7 +1456,7 @@ residual is called round-off only once its origin is located, under the root
 an explanation across batches.
 
 OpenMC is run with PETIR answering its maths calls
-(`verification_and_validation/openmc_bank_parity/openmc_inputs/petir_libm_shim.rs`),
+(`reference-data/ace/openmc-bit-parity/shim/src/lib.rs`),
 so the maths library is not a source of differences.
 
 ## The port is the oracle: speed work goes beside it, never into it (HARD RULE, 2026-11-05)

@@ -21,7 +21,7 @@
 //! **Two references**, written by `openmc_inputs/dump_*.py`:
 //!
 //! - `*_petir_libm.txt`: OpenMC with its `cos`, `sin`, `exp`, `log`, `pow`
-//!   answered by PETIR (`openmc_inputs/petir_libm_shim.rs`, `LD_PRELOAD`), so
+//!   answered by PETIR (`reference-data/ace/openmc-bit-parity/shim/src/lib.rs`, `LD_PRELOAD`), so
 //!   the maths library is held fixed. **Everything is asserted bit for bit.**
 //! - the unsuffixed files: OpenMC as built, against glibc. The only allowed
 //!   difference is the libm drift, asserted below 1e-12 relative.

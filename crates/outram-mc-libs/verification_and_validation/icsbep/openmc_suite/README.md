@@ -42,7 +42,7 @@ git push -f origin develop:ci-run/icsbep-parity/develop
 | Models | 394: the 380 below, the 13 cases of the four benchmarks left out of them, and the archived deck `leu-comp-therm-008/openmc/case-1/original` |
 | Histories | 10 batches of 100 particles, seed 1, one thread |
 | Data | the HDF5 library below, on both sides |
-| Maths | OpenMC run with PETIR answering its maths calls (`petir_libm_shim.rs`, preloaded) |
+| Maths | OpenMC run with PETIR answering its maths calls (`reference-data/ace/openmc-bit-parity/shim/src/lib.rs`, preloaded) |
 | Restart | each of our batches starts from OpenMC's source sites |
 | Compared, bit for bit | every track state (position, direction, energy); the fission bank (position, direction, energy, weight, delayed group, parent, order); `k`; the next source |
 | Not compared | cross sections and distances along the path; tallies; reaction chosen, except through its effects above; the source before batch 1 (reported separately, not transport) |
