@@ -347,12 +347,7 @@ fn run_keff(model: &(Vec<Material>, Vec<Nuclide>)) -> outram_mc_libs::physics::k
             1usize
         })
     };
-    let settings = KeffSettings {
-        n_particles: 300,
-        n_inactive: 8,
-        n_active: 15,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings::new(300, 8, 15);
     run_keff_delta(PACK_HALF, mats, nuclides, &maj, material_at, &settings)
 }
 

@@ -23,7 +23,7 @@ use outram_mc_libs::material::speed::SpeedTier;
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::material_sab::{assign_material_sab, MaterialSab};
@@ -39,7 +39,7 @@ const H1: usize = 1;
 const O16: usize = 2;
 
 fn sphere(r: f64, bc: BoundaryType) -> SurfaceKind {
-    SurfaceKind::Sphere(Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r, bc })
+    SurfaceKind::sphere(0.0, 0.0, 0.0, r, bc)
 }
 
 fn comp(v: &[(usize, f64)]) -> Vec<NuclideComponent> {
@@ -96,7 +96,7 @@ fn model_with(endf: bool) -> (Geometry, Vec<Material>, Vec<Nuclide>, ThermalScat
             Cell::material(2, vec![outside(0), inside(1)], 1, T),
             Cell::material(3, vec![outside(1), inside(2)], 2, T),
         ],
-        universes: vec![Universe { id: 0, cell_indices: vec![0, 1, 2] }],
+        universes: vec![Universe::new(0, vec![0, 1, 2])],
         lattices: vec![],
         root_universe: 0,
     };
@@ -121,14 +121,7 @@ fn the_same_on_pointwise_endf_data() {
 
 fn bit_identical(endf: bool) {
     let (geom, materials, nuclides, table, src) = model_with(endf);
-    let settings = KeffSettings {
-        n_particles: 300,
-        n_inactive: 3,
-        n_active: 6,
-        seed: 7,
-        temperature_k: T,
-        ..Default::default()
-    };
+    let settings = KeffSettings { temperature_k: T, ..KeffSettings::new(300, 3, 6).seed(7) };
 
     // Old: H-1 bound at its own entry; solution and reflector reference it.
     let mut old_nucs = nuclides.clone();

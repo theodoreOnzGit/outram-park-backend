@@ -217,24 +217,9 @@ fn notebook_hex_lattice() -> HexLattice {
 fn notebook_geometry() -> Geometry {
     const T: f64 = 293.6;
     let surfaces = vec![
-        SurfaceKind::ZCylinder(ZCylinder {
-            x0: 0.0,
-            y0: 0.0,
-            r: R_PIN,
-            bc: BoundaryType::Transmissive,
-        }),
-        SurfaceKind::ZCylinder(ZCylinder {
-            x0: 0.0,
-            y0: 0.0,
-            r: R_BIG_PIN,
-            bc: BoundaryType::Transmissive,
-        }),
-        SurfaceKind::ZCylinder(ZCylinder {
-            x0: 0.0,
-            y0: 0.0,
-            r: R_OUTER,
-            bc: BoundaryType::Vacuum,
-        }),
+        SurfaceKind::z_cylinder(0.0, 0.0, R_PIN, BoundaryType::Transmissive),
+        SurfaceKind::z_cylinder(0.0, 0.0, R_BIG_PIN, BoundaryType::Transmissive),
+        SurfaceKind::z_cylinder(0.0, 0.0, R_OUTER, BoundaryType::Vacuum),
     ];
 
     // Cell 0 (root): inside the r=5 vacuum cylinder, filled by the hex lattice.
@@ -296,22 +281,10 @@ fn notebook_geometry() -> Geometry {
             outer_water_b,
         ],
         universes: vec![
-            Universe {
-                id: 0,
-                cell_indices: vec![0],
-            }, // U_ROOT
-            Universe {
-                id: 1,
-                cell_indices: vec![1, 2],
-            }, // U_PIN
-            Universe {
-                id: 2,
-                cell_indices: vec![3, 4],
-            }, // U_BIG_PIN
-            Universe {
-                id: 3,
-                cell_indices: vec![5, 6],
-            }, // U_OUTER
+            Universe::new(0, vec![0]), // U_ROOT
+            Universe::new(1, vec![1, 2]), // U_PIN
+            Universe::new(2, vec![3, 4]), // U_BIG_PIN
+            Universe::new(3, vec![5, 6]), // U_OUTER
         ],
         lattices: vec![Lattice::Hex(notebook_hex_lattice())],
         root_universe: U_ROOT,
@@ -449,12 +422,7 @@ fn hexagonal_lattice_keff_smoke() {
     let mats = materials();
     let nucs = nuclides();
 
-    let settings = KeffSettings {
-        n_particles: 300,
-        n_inactive: 15,
-        n_active: 25,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings::new(300, 15, 25);
     // Seed the source across the fuelled hexagon (rejection-sampled into fissile cells).
     let src = SourceBox {
         lower: Position::new(-3.75, -3.75, -1.0),

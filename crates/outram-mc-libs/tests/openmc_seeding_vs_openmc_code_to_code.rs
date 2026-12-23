@@ -41,7 +41,7 @@ use outram_mc_libs::geometry::cell::{inside};
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -172,23 +172,14 @@ const R: f64 = 8.7407;
 
 fn model() -> (Geometry, Vec<Material>, Vec<Nuclide>) {
     let geom = Geometry {
-        surfaces: vec![SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r: R,
-            bc: BoundaryType::Vacuum,
-        })],
+        surfaces: vec![SurfaceKind::sphere(0.0, 0.0, 0.0, R, BoundaryType::Vacuum)],
         cells: vec![Cell::material(
             1,
             inside(0).tokens(),
             0,
             293.6,
         )],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0],
-        }],
+        universes: vec![Universe::new(0, vec![0])],
         lattices: vec![],
         root_universe: 0,
     };
@@ -224,15 +215,7 @@ fn run(settings: &KeffSettings) -> KeffResult {
 }
 
 fn base(threads: usize, seeding: Option<OpenMcSeeding>) -> KeffSettings {
-    let s = KeffSettings {
-        n_particles: 400,
-        n_inactive: 3,
-        n_active: 6,
-        temperature_k: 293.6,
-        seed: 20261111,
-        compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(threads)),
-        ..KeffSettings::default()
-    };
+    let s = KeffSettings { temperature_k: 293.6, compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(threads)), ..KeffSettings::new(400, 3, 6).seed(20261111) };
     match seeding {
         Some(m) => s.with_seeding(m),
         None => s,

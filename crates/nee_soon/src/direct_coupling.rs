@@ -286,14 +286,7 @@ impl McGenFoamDirect {
             nuclides,
             source,
             majorants: Vec::new(),
-            settings: KeffSettings {
-                n_particles: 2_000,
-                n_inactive: 20,
-                n_active: 40,
-                seed: 20_260_919,
-                temperature_k: t0,
-                ..KeffSettings::default()
-            },
+            settings: KeffSettings { temperature_k: t0, ..KeffSettings::new(2_000, 20, 40).seed(20_260_919) },
             thermal,
             region,
             power,

@@ -48,7 +48,7 @@ use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::lattice::{HexLattice, HexOrientation, Lattice as CsgLattice};
 use outram_mc_libs::geometry::position::{Direction, Position};
 use outram_mc_libs::geometry::surface::{
-    BoundaryType, Sphere as CsgSphere, SurfaceKind, XPlane, ZCone, ZCylinder, ZPlane,
+    BoundaryType, Sphere as CsgSphere, SurfaceKind, ZCone, ZCylinder, ZPlane,
 };
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -540,10 +540,7 @@ fn hand_built(a: &AssembledModel, hand: &Hand, fuel_ball_is_smeared: bool) -> Ge
     let cv = hand.cavity;
     let (inside, outside) = (HalfSpaceSense::Inside, HalfSpaceSense::Outside);
     let x = RegionToken::Intersection;
-    let mut surfaces: Vec<SurfaceKind> = vec![SurfaceKind::XPlane(XPlane {
-        x0: 1.0e30,
-        bc: BoundaryType::Transmissive,
-    })];
+    let mut surfaces: Vec<SurfaceKind> = vec![SurfaceKind::x_plane(1.0e30, BoundaryType::Transmissive)];
     let site_list = sites();
     for s in &site_list {
         let c = site_centre(*s);
@@ -559,17 +556,9 @@ fn hand_built(a: &AssembledModel, hand: &Hand, fuel_ball_is_smeared: bool) -> Ge
     let vac = BoundaryType::Vacuum;
     let (zf, zt, cyl, cone, zc, tube, zb) = (24, 25, 26, 27, 28, 29, 30);
     let slope = (cv.radius - cv.outlet) / cv.cone;
-    surfaces.push(SurfaceKind::ZPlane(ZPlane { z0: 0.0, bc: vac }));
-    surfaces.push(SurfaceKind::ZPlane(ZPlane {
-        z0: cv.height,
-        bc: vac,
-    }));
-    surfaces.push(SurfaceKind::ZCylinder(ZCylinder {
-        x0: 0.0,
-        y0: 0.0,
-        r: cv.radius,
-        bc: vac,
-    }));
+    surfaces.push(SurfaceKind::z_plane(0.0, vac));
+    surfaces.push(SurfaceKind::z_plane(cv.height, vac));
+    surfaces.push(SurfaceKind::z_cylinder(0.0, 0.0, cv.radius, vac));
     surfaces.push(SurfaceKind::ZCone(ZCone {
         x0: 0.0,
         y0: 0.0,
@@ -577,20 +566,9 @@ fn hand_built(a: &AssembledModel, hand: &Hand, fuel_ball_is_smeared: bool) -> Ge
         r_sq: slope * slope,
         bc: vac,
     }));
-    surfaces.push(SurfaceKind::ZPlane(ZPlane {
-        z0: -cv.cone,
-        bc: vac,
-    }));
-    surfaces.push(SurfaceKind::ZCylinder(ZCylinder {
-        x0: 0.0,
-        y0: 0.0,
-        r: cv.outlet,
-        bc: vac,
-    }));
-    surfaces.push(SurfaceKind::ZPlane(ZPlane {
-        z0: -cv.cone - cv.tube,
-        bc: vac,
-    }));
+    surfaces.push(SurfaceKind::z_plane(-cv.cone, vac));
+    surfaces.push(SurfaceKind::z_cylinder(0.0, 0.0, cv.outlet, vac));
+    surfaces.push(SurfaceKind::z_plane(-cv.cone - cv.tube, vac));
 
     let everywhere = vec![half(0, inside), half(0, outside), RegionToken::Union];
     let mut cells: Vec<Cell> = Vec::new();
@@ -604,10 +582,7 @@ fn hand_built(a: &AssembledModel, hand: &Hand, fuel_ball_is_smeared: bool) -> Ge
         let c = add_cell(&mut cells, &|id| {
             Cell::material(id, everywhere.clone(), mat, T)
         });
-        universes.push(Universe {
-            id: universes.len() as i32,
-            cell_indices: vec![c],
-        });
+        universes.push(Universe::new(universes.len() as i32, vec![c]));
     }
     // Tile variants.
     let nr = hand.n_rings;
@@ -664,10 +639,7 @@ fn hand_built(a: &AssembledModel, hand: &Hand, fuel_ball_is_smeared: bool) -> Ge
             Cell::material(id, region.clone(), gas_m, T)
         });
         idx.push(bg);
-        universes.push(Universe {
-            id: universes.len() as i32,
-            cell_indices: idx,
-        });
+        universes.push(Universe::new(universes.len() as i32, idx));
         variants.insert(key.clone(), universes.len() - 1);
     }
     // Outer universe, never reached.
@@ -679,10 +651,7 @@ fn hand_built(a: &AssembledModel, hand: &Hand, fuel_ball_is_smeared: bool) -> Ge
             T,
         )
     });
-    universes.push(Universe {
-        id: universes.len() as i32,
-        cell_indices: vec![oc],
-    });
+    universes.push(Universe::new(universes.len() as i32, vec![oc]));
     let outer = universes.len() - 1;
     let outer_tile = variants[&order[0]];
     let placeholder: Vec<Vec<Vec<usize>>> = (0..hand.n_levels)
@@ -756,10 +725,7 @@ fn hand_built(a: &AssembledModel, hand: &Hand, fuel_ball_is_smeared: bool) -> Ge
     let fill = add_cell(&mut cells, &|id| {
         Cell::fill(id, region.clone(), CellFill::Lattice(0), Position::ZERO)
     });
-    universes.push(Universe {
-        id: universes.len() as i32,
-        cell_indices: vec![fill],
-    });
+    universes.push(Universe::new(universes.len() as i32, vec![fill]));
     let root = universes.len() - 1;
     let _ = zb;
     Geometry {

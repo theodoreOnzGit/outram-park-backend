@@ -25,7 +25,7 @@ use outram_mc_libs::geometry::cell::{inside};
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -52,20 +52,14 @@ fn heu_sphere(r: f64) -> (Geometry, Vec<Material>, Vec<Nuclide>, SourceBox) {
         ],
     };
     let geom = Geometry {
-        surfaces: vec![SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r,
-            bc: BoundaryType::Vacuum,
-        })],
+        surfaces: vec![SurfaceKind::sphere(0.0, 0.0, 0.0, r, BoundaryType::Vacuum)],
         cells: vec![Cell::material(
             1,
             inside(0).tokens(),
             0,
             293.6,
         )],
-        universes: vec![Universe { id: 0, cell_indices: vec![0] }],
+        universes: vec![Universe::new(0, vec![0])],
         lattices: vec![],
         root_universe: 0,
     };
@@ -79,13 +73,7 @@ fn an_empty_fission_bank_is_an_error_not_k_zero() {
     let (geom, mats, nucs, sb) = heu_sphere(0.3);
     let mut found = None;
     for seed in 1..=50_u64 {
-        let settings = KeffSettings {
-            n_particles: 3,
-            n_inactive: 2,
-            n_active: 3,
-            seed,
-            ..Default::default()
-        };
+        let settings = KeffSettings::new(3, 2, 3).seed(seed);
         if let Err(e) = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &settings).run_tallied(&nucs, None) {
             assert!(e.generations_completed < e.generations_requested);
             assert_eq!(e.generations_requested, 5);
@@ -108,13 +96,7 @@ fn an_empty_fission_bank_is_an_error_not_k_zero() {
 #[test]
 fn a_surviving_bank_is_unchanged_bit_for_bit() {
     let (geom, mats, nucs, sb) = heu_sphere(8.74);
-    let settings = KeffSettings {
-        n_particles: 200,
-        n_inactive: 2,
-        n_active: 3,
-        seed: 3,
-        ..Default::default()
-    };
+    let settings = KeffSettings::new(200, 2, 3).seed(3);
     let ok = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &settings).run_tallied(&nucs, None).expect("bank survives");
     let reference = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &settings).sequential().run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     assert_eq!(ok.k_by_generation, reference.k_by_generation);
@@ -122,11 +104,11 @@ fn a_surviving_bank_is_unchanged_bit_for_bit() {
 }
 
 fn tiny(seed: u64) -> KeffSettings {
-    KeffSettings { n_particles: 3, n_inactive: 2, n_active: 3, seed, ..Default::default() }
+    KeffSettings::new(3, 2, 3).seed(seed)
 }
 
 fn control() -> KeffSettings {
-    KeffSettings { n_particles: 200, n_inactive: 2, n_active: 3, seed: 3, ..Default::default() }
+    KeffSettings::new(200, 2, 3).seed(3)
 }
 
 #[test]
@@ -210,7 +192,7 @@ fn seq_control_is_bit_identical() {
 #[test]
 fn a_bank_that_dies_in_the_last_generation_is_an_error() {
     let (geom, mats, nucs, sb) = heu_sphere(0.3);
-    let one_gen = |seed: u64| KeffSettings { n_particles: 3, n_inactive: 0, n_active: 1, seed, ..Default::default() };
+    let one_gen = |seed: u64| KeffSettings::new(3, 0, 1).seed(seed);
     let s = match (1..=50_u64).find(|&seed| {
         (match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &one_gen(seed)).sequential().run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }).k_by_generation
             == vec![0.0]

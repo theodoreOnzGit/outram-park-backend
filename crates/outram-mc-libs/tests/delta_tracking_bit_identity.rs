@@ -292,7 +292,7 @@ use outram_mc_libs::physics::transport_csg::{
 };
 use outram_mc_libs::rng::distributions::isotropic_direction;
 use outram_mc_libs::tally::filter::{CellFilter, EnergyFilter, FilterKind, MaterialFilter};
-use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
+use outram_mc_libs::tally::tally::{ScoreType, Tally};
 
 const TEMP: f64 = 293.6;
 const R_OUT: f64 = 5.0;
@@ -403,13 +403,7 @@ fn zone(p: Position) -> Option<usize> {
 /// decides whether the root cell declares delta tracking; otherwise identical.
 fn geometry(delta: bool) -> Geometry {
     let sphere = |r, bc| {
-        SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r,
-            bc,
-        })
+        SurfaceKind::sphere(0.0, 0.0, 0.0, r, bc)
     };
     let hs = |surface_idx, sense| RegionToken::HalfSpace { surface_idx, sense };
     let surfaces = vec![
@@ -444,14 +438,8 @@ fn geometry(delta: bool) -> Geometry {
         surfaces,
         cells,
         universes: vec![
-            Universe {
-                id: 0,
-                cell_indices: vec![3],
-            },
-            Universe {
-                id: 1,
-                cell_indices: vec![0, 1, 2],
-            },
+            Universe::new(0, vec![3]),
+            Universe::new(1, vec![0, 1, 2]),
         ],
         lattices: vec![],
         root_universe: 0,
@@ -496,10 +484,7 @@ fn source() -> SourceBox {
 /// Flux and total by cell (the three leaf cells) × material × 2 groups.
 fn tally() -> Tally {
     let n = 3 * 3 * 2 * 2;
-    Tally {
-        id: 599,
-        name: "zones".into(),
-        filters: vec![
+    Tally::new(599, "zones", vec![
             FilterKind::Cell(CellFilter {
                 cell_indices: vec![0, 1, 2],
             }),
@@ -509,10 +494,7 @@ fn tally() -> Tally {
             FilterKind::Energy(EnergyFilter {
                 bins: vec![1.0e-5, 0.625, 2.0e7],
             }),
-        ],
-        scores: vec![ScoreType::Flux, ScoreType::Total],
-        bins: vec![TallyBin::default(); n], derivative: None,
-    }
+        ], vec![ScoreType::Flux, ScoreType::Total])
 }
 
 fn describe(r: &KeffResult) -> String {
@@ -731,14 +713,7 @@ fn a_container_cell_filter_scores_inside_a_delta_region() {
     let geom = geometry(true);
     let run = |cells: Vec<usize>, est: DeltaTallyEstimator| {
         let n = cells.len();
-        let mut t = Tally {
-            id: 677,
-            name: "cells".into(),
-            filters: vec![FilterKind::Cell(CellFilter { cell_indices: cells })],
-            scores: vec![ScoreType::Flux],
-            bins: vec![TallyBin::default(); n],
-            derivative: None,
-        };
+        let mut t = Tally::new(677, "cells", vec![FilterKind::Cell(CellFilter { cell_indices: cells })], vec![ScoreType::Flux]);
         match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(), &settings(ComputeType::CpuSingleThread, est)).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t)) { Ok(r) => r, Err(e) => panic!("{e}") };
         t.bins.iter().map(|b| b.sum).collect::<Vec<f64>>()
     };

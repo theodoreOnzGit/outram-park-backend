@@ -268,13 +268,7 @@ fn godiva_material() -> (Material, Vec<Nuclide>) {
 /// (its per-generation trace feeds the convergence CSV).
 #[cfg(not(target_os = "android"))]
 fn run_cpu_keff(material: &Material, nuclides: &[Nuclide]) -> KeffResult {
-    let settings = KeffSettings {
-        n_particles: 5000,
-        n_inactive: 40,
-        n_active: 120,
-        temperature_k: TEMPERATURE_K,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings { temperature_k: TEMPERATURE_K, ..KeffSettings::new(5000, 40, 120) };
 
     println!("[1] CPU k_eff baseline (LOW tier, the trusted f64 reference)");
     println!(

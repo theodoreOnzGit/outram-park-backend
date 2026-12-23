@@ -39,7 +39,7 @@ use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::plot::{render_material_slice, PlotBasis, Rgb, SlicePlot};
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::thermal_profile::{
     HeatRemoval, SliceColour, SlicePlane, ThermalMaterial, ThermalMesh, ThermalProblem,
@@ -51,13 +51,7 @@ use uom::si::power::watt;
 use uom::si::thermodynamic_temperature::kelvin;
 
 fn sphere(r: f64, bc: BoundaryType) -> SurfaceKind {
-    SurfaceKind::Sphere(Sphere {
-        x0: 0.0,
-        y0: 0.0,
-        z0: 0.0,
-        r,
-        bc,
-    })
+    SurfaceKind::sphere(0.0, 0.0, 0.0, r, bc)
 }
 
 fn half(s: usize, sense: HalfSpaceSense) -> RegionToken {
@@ -98,10 +92,7 @@ fn main() {
                 600.0,
             ),
         ],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0, 1, 2],
-        }],
+        universes: vec![Universe::new(0, vec![0, 1, 2])],
         lattices: vec![],
         root_universe: 0,
     };

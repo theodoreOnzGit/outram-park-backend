@@ -88,7 +88,7 @@ fn every_product_reaches_every_other_worker_before_assembly() {
 #[test]
 fn the_run_protocol_is_guarded() {
     fn settings(cfg: &KeffConfig) -> KeffSettings {
-        KeffSettings { n_particles: cfg.n_particles, n_inactive: cfg.n_inactive, n_active: cfg.n_active, seed: cfg.seed, ..KeffSettings::default() }
+        KeffSettings::new(cfg.n_particles, cfg.n_inactive, cfg.n_active).seed(cfg.seed)
     }
     let cfg = KeffConfig { n_particles: 10, n_inactive: 1, n_active: 2, seed: 7, point_source: false, want_sites: false };
     let mut p: KeffPool<()> = KeffPool::new(2, "test data".into(), settings, 0);

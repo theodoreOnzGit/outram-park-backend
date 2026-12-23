@@ -67,7 +67,7 @@ use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken
 use outram_mc_libs::geometry::geometry::{Crossing, Geometry};
 use outram_mc_libs::geometry::lattice::{Lattice, RectLattice};
 use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::geometry::crossing::GeometryExt;
 
@@ -77,7 +77,7 @@ const R_INNER: f64 = 1.0;
 const R_ROOT: f64 = 10.0;
 
 fn sphere(x0: f64, y0: f64, z0: f64, r: f64, bc: BoundaryType) -> SurfaceKind {
-    SurfaceKind::Sphere(Sphere { x0, y0, z0, r, bc })
+    SurfaceKind::sphere(x0, y0, z0, r, bc)
 }
 
 fn half(surface_idx: usize, sense: HalfSpaceSense) -> RegionToken {
@@ -119,14 +119,8 @@ fn nested(surface_centre: Position, translation: Position) -> Geometry {
             Cell::material(3, outside(1).tokens(), 1, 293.6),
         ],
         universes: vec![
-            Universe {
-                id: 0,
-                cell_indices: vec![0],
-            },
-            Universe {
-                id: 1,
-                cell_indices: vec![1, 2],
-            },
+            Universe::new(0, vec![0]),
+            Universe::new(1, vec![1, 2]),
         ],
         lattices: vec![],
         root_universe: 0,
@@ -557,18 +551,9 @@ fn translation_of_a_lattice_fill_equals_shifting_lower_left() {
                 Cell::material(3, vec![], 1, 293.6),
             ],
             universes: vec![
-                Universe {
-                    id: 0,
-                    cell_indices: vec![0],
-                },
-                Universe {
-                    id: 1,
-                    cell_indices: vec![1],
-                },
-                Universe {
-                    id: 2,
-                    cell_indices: vec![2],
-                },
+                Universe::new(0, vec![0]),
+                Universe::new(1, vec![1]),
+                Universe::new(2, vec![2]),
             ],
             lattices: vec![Lattice::Rect(RectLattice {
                 id: 1,
@@ -709,14 +694,8 @@ fn keff_is_bit_identical_under_the_translation_identity() {
                 ),
             ],
             universes: vec![
-                Universe {
-                    id: 0,
-                    cell_indices: vec![0],
-                },
-                Universe {
-                    id: 1,
-                    cell_indices: vec![1, 2],
-                },
+                Universe::new(0, vec![0]),
+                Universe::new(1, vec![1, 2]),
             ],
             lattices: vec![],
             root_universe: 0,
@@ -753,14 +732,7 @@ fn keff_is_bit_identical_under_the_translation_identity() {
     // axis is accidentally exact.
     let t = Position::new(3.5, -2.25, 1.75);
 
-    let settings = KeffSettings {
-        n_particles: 500,
-        n_inactive: 10,
-        n_active: 20,
-        temperature_k: 293.6,
-        seed: 20_260_917,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings { temperature_k: 293.6, ..KeffSettings::new(500, 10, 20).seed(20_260_917) };
     // The source box follows the ball, and is identical in global coordinates
     // for both constructions — so any difference is the geometry, not the source.
     let src = SourceBox {

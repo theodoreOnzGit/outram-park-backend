@@ -686,10 +686,7 @@ impl ModelPlot {
         materials: &[M],
     ) -> Result<String, ModelPlotError> {
         let mut g = geom.clone();
-        g.universes.push(Universe {
-            id: i32::MAX,
-            cell_indices: vec![c],
-        });
+        g.universes.push(Universe::new(i32::MAX, vec![c]));
         g.root_universe = g.universes.len() - 1;
         self.emit(&g, materials)
     }

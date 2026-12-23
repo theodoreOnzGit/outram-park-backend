@@ -151,14 +151,7 @@ mod desktop {
 
         let mut ks = Vec::new();
         for seed in 1..=n_seeds as u64 {
-            let s = KeffSettings {
-                n_particles: HISTORIES,
-                n_inactive: INACTIVE,
-                n_active: ACTIVE,
-                temperature_k: TEMP_K,
-                seed,
-                ..KeffSettings::default()
-            };
+            let s = KeffSettings { temperature_k: TEMP_K, ..KeffSettings::new(HISTORIES, INACTIVE, ACTIVE).seed(seed) };
             let t = Instant::now();
             let k = run_keff_delta_in(
                 DeltaDomain::Sphere { radius: RADIUS_CM },

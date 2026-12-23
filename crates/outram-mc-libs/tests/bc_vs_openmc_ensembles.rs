@@ -27,8 +27,7 @@ use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::plot::{render_material_slice, PlotBasis, Rgb, SlicePlot};
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{
-    BoundaryType, SurfaceKind, XPlane, YPlane, ZCylinder, ZPlane,
-};
+    BoundaryType, SurfaceKind, };
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::physics::physics_mg::{run_keff_mg, MgSettings, Mgxs, MgxsLibrary};
 use outram_mc_libs::physics::transport_csg::SourceBox;
@@ -71,12 +70,12 @@ fn intersection(tokens: &[(usize, HalfSpaceSense)]) -> Vec<RegionToken> {
 fn slab(t: f64, bc: BoundaryType) -> Geometry {
     use HalfSpaceSense::{Inside, Outside};
     let surfaces = vec![
-        SurfaceKind::XPlane(XPlane { x0: 0.0, bc }),
-        SurfaceKind::XPlane(XPlane { x0: t, bc: BoundaryType::Vacuum }),
-        SurfaceKind::YPlane(YPlane { y0: -1.0, bc: BoundaryType::Reflective }),
-        SurfaceKind::YPlane(YPlane { y0: 1.0, bc: BoundaryType::Reflective }),
-        SurfaceKind::ZPlane(ZPlane { z0: -1.0, bc: BoundaryType::Reflective }),
-        SurfaceKind::ZPlane(ZPlane { z0: 1.0, bc: BoundaryType::Reflective }),
+        SurfaceKind::x_plane(0.0, bc),
+        SurfaceKind::x_plane(t, BoundaryType::Vacuum),
+        SurfaceKind::y_plane(-1.0, BoundaryType::Reflective),
+        SurfaceKind::y_plane(1.0, BoundaryType::Reflective),
+        SurfaceKind::z_plane(-1.0, BoundaryType::Reflective),
+        SurfaceKind::z_plane(1.0, BoundaryType::Reflective),
     ];
     let region = intersection(&[
         (0, Outside),
@@ -89,7 +88,7 @@ fn slab(t: f64, bc: BoundaryType) -> Geometry {
     Geometry {
         surfaces,
         cells: vec![Cell::material(1, region, 0, 293.6)],
-        universes: vec![Universe { id: 0, cell_indices: vec![0] }],
+        universes: vec![Universe::new(0, vec![0])],
         lattices: vec![],
         root_universe: 0,
     }
@@ -107,13 +106,13 @@ fn rod_box(cx: f64, cy: f64, periodic: bool) -> Geometry {
         }
     };
     let surfaces = vec![
-        SurfaceKind::XPlane(XPlane { x0: 0.0, bc: bc(1) }),
-        SurfaceKind::XPlane(XPlane { x0: 6.0, bc: bc(0) }),
-        SurfaceKind::YPlane(YPlane { y0: 0.0, bc: bc(3) }),
-        SurfaceKind::YPlane(YPlane { y0: 6.0, bc: bc(2) }),
-        SurfaceKind::ZPlane(ZPlane { z0: -1.0, bc: BoundaryType::Reflective }),
-        SurfaceKind::ZPlane(ZPlane { z0: 1.0, bc: BoundaryType::Reflective }),
-        SurfaceKind::ZCylinder(ZCylinder { x0: cx, y0: cy, r: 0.8, bc: BoundaryType::Transmissive }),
+        SurfaceKind::x_plane(0.0, bc(1)),
+        SurfaceKind::x_plane(6.0, bc(0)),
+        SurfaceKind::y_plane(0.0, bc(3)),
+        SurfaceKind::y_plane(6.0, bc(2)),
+        SurfaceKind::z_plane(-1.0, BoundaryType::Reflective),
+        SurfaceKind::z_plane(1.0, BoundaryType::Reflective),
+        SurfaceKind::z_cylinder(cx, cy, 0.8, BoundaryType::Transmissive),
     ];
     let box_tokens = [
         (0, Outside),
@@ -133,7 +132,7 @@ fn rod_box(cx: f64, cy: f64, periodic: bool) -> Geometry {
             Cell::material(1, intersection(&fuel), 0, 293.6),
             Cell::material(2, intersection(&moderator), 1, 293.6),
         ],
-        universes: vec![Universe { id: 0, cell_indices: vec![0, 1] }],
+        universes: vec![Universe::new(0, vec![0, 1])],
         lattices: vec![],
         root_universe: 0,
     }
@@ -149,20 +148,15 @@ fn unfolded_b1() -> Geometry {
     let pb = |partner: usize| BoundaryType::PeriodicWith(partner);
     let rods = [(1.2, 1.7), (10.8, 1.7), (1.2, 10.3), (10.8, 10.3)];
     let mut surfaces = vec![
-        SurfaceKind::XPlane(XPlane { x0: 0.0, bc: pb(1) }),
-        SurfaceKind::XPlane(XPlane { x0: 12.0, bc: pb(0) }),
-        SurfaceKind::YPlane(YPlane { y0: 0.0, bc: pb(3) }),
-        SurfaceKind::YPlane(YPlane { y0: 12.0, bc: pb(2) }),
-        SurfaceKind::ZPlane(ZPlane { z0: -1.0, bc: BoundaryType::Reflective }),
-        SurfaceKind::ZPlane(ZPlane { z0: 1.0, bc: BoundaryType::Reflective }),
+        SurfaceKind::x_plane(0.0, pb(1)),
+        SurfaceKind::x_plane(12.0, pb(0)),
+        SurfaceKind::y_plane(0.0, pb(3)),
+        SurfaceKind::y_plane(12.0, pb(2)),
+        SurfaceKind::z_plane(-1.0, BoundaryType::Reflective),
+        SurfaceKind::z_plane(1.0, BoundaryType::Reflective),
     ];
     for (cx, cy) in rods {
-        surfaces.push(SurfaceKind::ZCylinder(ZCylinder {
-            x0: cx,
-            y0: cy,
-            r: 0.8,
-            bc: BoundaryType::Transmissive,
-        }));
+        surfaces.push(SurfaceKind::z_cylinder(cx, cy, 0.8, BoundaryType::Transmissive));
     }
     let box_tokens =
         [(0, Outside), (1, Inside), (2, Outside), (3, Inside), (4, Outside), (5, Inside)];
@@ -180,7 +174,7 @@ fn unfolded_b1() -> Geometry {
     Geometry {
         surfaces,
         cells,
-        universes: vec![Universe { id: 0, cell_indices: vec![0, 1, 2, 3, 4] }],
+        universes: vec![Universe::new(0, vec![0, 1, 2, 3, 4])],
         lattices: vec![],
         root_universe: 0,
     }

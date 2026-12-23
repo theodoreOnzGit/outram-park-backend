@@ -135,14 +135,7 @@ pub fn all_tapes() -> Vec<&'static str> {
 /// defaults (URR and RVS resonance scattering on), at the salt's
 /// temperature, as the example's.
 pub fn run_settings(cfg: &KeffConfig, salt_k: f64) -> KeffSettings {
-    KeffSettings {
-        n_particles: cfg.n_particles,
-        n_inactive: cfg.n_inactive,
-        n_active: cfg.n_active,
-        seed: cfg.seed,
-        temperature_k: salt_k,
-        ..KeffSettings::default()
-    }
+    KeffSettings { temperature_k: salt_k, ..KeffSettings::new(cfg.n_particles, cfg.n_inactive, cfg.n_active).seed(cfg.seed) }
 }
 
 /// The page's coordinator settings (`KeffPool`): it reads only the seed,

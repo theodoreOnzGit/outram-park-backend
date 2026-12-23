@@ -375,14 +375,7 @@ fn main() {
         Some(n) if n > 1 => ComputeType::CpuMultiThread(ThreadCount::Fixed(n)),
         _ => ComputeType::CpuSingleThread,
     };
-    let settings = KeffSettings {
-        n_particles: arg(0, 400),
-        n_inactive: arg(1, 15),
-        n_active: arg(2, 45),
-        temperature_k,
-        compute,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings { temperature_k, compute, ..KeffSettings::new(arg(0, 400), arg(1, 15), arg(2, 45)) };
     println!(
         "Transport     : {} particles/generation, {} inactive + {} active, RNG seed {}, {:?}",
         settings.n_particles, settings.n_inactive, settings.n_active, transport_seed, settings.compute

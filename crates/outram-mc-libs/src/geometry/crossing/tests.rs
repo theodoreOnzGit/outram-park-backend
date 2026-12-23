@@ -10,26 +10,20 @@ use super::*;
 use crate::geometry::cell::{Cell, HalfSpaceSense, RegionToken, SurfaceToken};
 use crate::geometry::geometry::{Crossing, Geometry};
 use crate::geometry::position::{Direction, Position};
-use crate::geometry::surface::{BoundaryType, Sphere, SurfaceKind, XPlane};
+use crate::geometry::surface::{BoundaryType, SurfaceKind, XPlane};
 use crate::geometry::universe::Universe;
 
 /// A reflective XPlane must send a +x particle back along −x.
 #[test]
 fn reflective_plane_flips_direction() {
-    let surfaces = vec![SurfaceKind::XPlane(XPlane {
-        x0: 1.0,
-        bc: BoundaryType::Reflective,
-    })];
+    let surfaces = vec![SurfaceKind::x_plane(1.0, BoundaryType::Reflective)];
     let cells = vec![Cell::material(
         1,
         inside(0).tokens(),
         0,
         293.6,
     )];
-    let universes = vec![Universe {
-        id: 0,
-        cell_indices: vec![0],
-    }];
+    let universes = vec![Universe::new(0, vec![0])];
     let geom = Geometry {
         surfaces,
         cells,
@@ -59,23 +53,14 @@ fn reflective_plane_flips_direction() {
 /// A sphere with a vacuum BC must kill the particle on crossing.
 #[test]
 fn vacuum_sphere_leaks() {
-    let surfaces = vec![SurfaceKind::Sphere(Sphere {
-        x0: 0.0,
-        y0: 0.0,
-        z0: 0.0,
-        r: 5.0,
-        bc: BoundaryType::Vacuum,
-    })];
+    let surfaces = vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 5.0, BoundaryType::Vacuum)];
     let cells = vec![Cell::material(
         1,
         inside(0).tokens(),
         0,
         293.6,
     )];
-    let universes = vec![Universe {
-        id: 0,
-        cell_indices: vec![0],
-    }];
+    let universes = vec![Universe::new(0, vec![0])];
     let geom = Geometry {
         surfaces,
         cells,
@@ -112,13 +97,7 @@ fn vacuum_sphere_leaks() {
 fn concentric_shells() -> Geometry {
     let tr = BoundaryType::Transmissive;
     let sphere = |r: f64, bc| {
-        SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r,
-            bc,
-        })
+        SurfaceKind::sphere(0.0, 0.0, 0.0, r, bc)
     };
     let shell = |id, i_in, i_out, mat| {
         Cell::material(
@@ -141,10 +120,7 @@ fn concentric_shells() -> Geometry {
             shell(3, 1, 2, 2),
             shell(4, 2, 3, 3),
         ],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0, 1, 2, 3],
-        }],
+        universes: vec![Universe::new(0, vec![0, 1, 2, 3])],
         lattices: vec![],
         root_universe: 0,
     }
@@ -315,22 +291,11 @@ fn reflective_concentric_shells_do_not_leak() {
 
     let geom = concentric_shells();
     let edges = vec![0.0, 0.625, 2.0e7];
-    let mut tally = Tally {
-        id: 0,
-        name: "shells".into(),
-        filters: vec![FilterKind::Energy(EnergyFilter {
+    let mut tally = Tally::new(0, "shells", vec![FilterKind::Energy(EnergyFilter {
             bins: edges.clone(),
-        })],
-        scores: vec![ScoreType::Flux],
-        bins: vec![TallyBin::default(); 2], derivative: None,
-    };
+        })], vec![ScoreType::Flux]);
     let mut leak = vec![TallyBin::default(); edges.len() - 1];
-    let settings = KeffSettings {
-        n_particles: 400,
-        n_inactive: 5,
-        n_active: 10,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings::new(400, 5, 10);
     let source = SourceBox {
         lower: Position::new(-3.5, -3.5, -3.5),
         upper: Position::new(3.5, 3.5, 3.5),

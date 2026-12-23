@@ -89,7 +89,7 @@ use outram_mc_libs::geometry::cell::Cell;
 use outram_mc_libs::geometry::cell::{HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind, ZCylinder};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -144,12 +144,7 @@ fn heu_nuclides() -> Vec<Nuclide> {
 /// boundary, infinite in z. One cell (index 0), material index 0. Outside the
 /// cylinder is undefined ⇒ the vacuum boundary lets neutrons leak (radially).
 fn cylinder_geometry() -> Geometry {
-    let surfaces = vec![SurfaceKind::ZCylinder(ZCylinder {
-        x0: 0.0,
-        y0: 0.0,
-        r: R_CYL,
-        bc: BoundaryType::Vacuum,
-    })];
+    let surfaces = vec![SurfaceKind::z_cylinder(0.0, 0.0, R_CYL, BoundaryType::Vacuum)];
     let fuel = Cell::material(
         1,
         inside(0).tokens(),
@@ -159,10 +154,7 @@ fn cylinder_geometry() -> Geometry {
     Geometry {
         surfaces,
         cells: vec![fuel],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0],
-        }],
+        universes: vec![Universe::new(0, vec![0])],
         lattices: vec![],
         root_universe: 0,
     }
@@ -215,12 +207,7 @@ fn run_and_read(
 #[test]
 fn capi_in_memory_build_run_edit_rerun() {
     let nuclides = heu_nuclides();
-    let settings = KeffSettings {
-        n_particles: 500,
-        n_inactive: 20,
-        n_active: 40,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings::new(500, 20, 40);
 
     // ── Run A: nominal density; read back k and the live tally ────────────────
     let mat_a = heu_material(1.0);

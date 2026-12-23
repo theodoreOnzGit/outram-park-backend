@@ -67,7 +67,7 @@ use outram_foam_basic_lib::prelude::{BoundaryCondition, FvMesh};
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind, XPlane, YPlane, ZPlane};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -119,21 +119,12 @@ fn materials() -> Vec<Material> {
 fn infinite_medium() -> Geometry {
     let refl = BoundaryType::Reflective;
     let surfaces = vec![
-        SurfaceKind::XPlane(XPlane {
-            x0: -HALF,
-            bc: refl,
-        }),
-        SurfaceKind::XPlane(XPlane { x0: HALF, bc: refl }),
-        SurfaceKind::YPlane(YPlane {
-            y0: -HALF,
-            bc: refl,
-        }),
-        SurfaceKind::YPlane(YPlane { y0: HALF, bc: refl }),
-        SurfaceKind::ZPlane(ZPlane {
-            z0: -HALF,
-            bc: refl,
-        }),
-        SurfaceKind::ZPlane(ZPlane { z0: HALF, bc: refl }),
+        SurfaceKind::x_plane(-HALF, refl),
+        SurfaceKind::x_plane(HALF, refl),
+        SurfaceKind::y_plane(-HALF, refl),
+        SurfaceKind::y_plane(HALF, refl),
+        SurfaceKind::z_plane(-HALF, refl),
+        SurfaceKind::z_plane(HALF, refl),
     ];
     let inside = Cell::material(
         1,
@@ -144,23 +135,14 @@ fn infinite_medium() -> Geometry {
     Geometry {
         surfaces,
         cells: vec![inside],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0],
-        }],
+        universes: vec![Universe::new(0, vec![0])],
         lattices: vec![],
         root_universe: 0,
     }
 }
 
 fn settings() -> KeffSettings {
-    KeffSettings {
-        n_particles: 800,
-        n_inactive: 20,
-        n_active: 60,
-        seed: SEED,
-        ..KeffSettings::default()
-    }
+    KeffSettings::new(800, 20, 60).seed(SEED)
 }
 
 fn slab_mesh(n: i64) -> Arc<FvMesh> {

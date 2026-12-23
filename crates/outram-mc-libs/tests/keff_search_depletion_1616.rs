@@ -110,16 +110,11 @@ fn half_space(surface_idx: usize, sense: HalfSpaceSense) -> RegionToken {
 /// Reflective square cell with a fuel cylinder (cell 0) in water (cell 1).
 fn pincell(r_fuel: f64, half: f64) -> Geometry {
     let surfaces = vec![
-        SurfaceKind::ZCylinder(ZCylinder {
-            x0: 0.0,
-            y0: 0.0,
-            r: r_fuel,
-            bc: BoundaryType::Transmissive,
-        }),
-        SurfaceKind::XPlane(XPlane { x0: -half, bc: BoundaryType::Reflective }),
-        SurfaceKind::XPlane(XPlane { x0: half, bc: BoundaryType::Reflective }),
-        SurfaceKind::YPlane(YPlane { y0: -half, bc: BoundaryType::Reflective }),
-        SurfaceKind::YPlane(YPlane { y0: half, bc: BoundaryType::Reflective }),
+        SurfaceKind::z_cylinder(0.0, 0.0, r_fuel, BoundaryType::Transmissive),
+        SurfaceKind::x_plane(-half, BoundaryType::Reflective),
+        SurfaceKind::x_plane(half, BoundaryType::Reflective),
+        SurfaceKind::y_plane(-half, BoundaryType::Reflective),
+        SurfaceKind::y_plane(half, BoundaryType::Reflective),
     ];
     let fuel = Cell::material(1, inside(0).tokens(), 0, 293.6);
     let moder = Cell::material(
@@ -131,7 +126,7 @@ fn pincell(r_fuel: f64, half: f64) -> Geometry {
     Geometry {
         surfaces,
         cells: vec![fuel, moder],
-        universes: vec![Universe { id: 0, cell_indices: vec![0, 1] }],
+        universes: vec![Universe::new(0, vec![0, 1])],
         lattices: vec![],
         root_universe: 0,
     }
@@ -175,12 +170,7 @@ fn pin_cell_k(ppm: f64, inventory: &[(String, f64)], n_active: usize) -> KeffRes
             ],
         },
     ];
-    let ks = KeffSettings {
-        n_particles: 2500,
-        n_inactive: 8,
-        n_active,
-        ..KeffSettings::default()
-    };
+    let ks = KeffSettings::new(2500, 8, n_active);
     let src = SourceBox {
         lower: Position::new(-R_FUEL, -R_FUEL, -1.0),
         upper: Position::new(R_FUEL, R_FUEL, 1.0),

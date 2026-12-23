@@ -190,13 +190,7 @@ fn main() {
         return;
     }
 
-    let settings = KeffSettings {
-        n_particles: histories,
-        n_inactive: 20,
-        n_active: 40,
-        seed: 20_260_919,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings::new(histories, 20, 40).seed(20_260_919);
     let src = SourceBox {
         lower: Position::new(-core.bed_radius, -core.bed_radius, core.conus_floor),
         upper: Position::new(core.bed_radius, core.bed_radius, core.bed_half_height),

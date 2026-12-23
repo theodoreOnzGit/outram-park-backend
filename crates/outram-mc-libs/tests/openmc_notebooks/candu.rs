@@ -194,22 +194,12 @@ fn cluster_geometry() -> Geometry {
     let mut surfaces: Vec<SurfaceKind> = (0..N_PINS)
         .map(|i| {
             let (x0, y0) = pin_center(i);
-            SurfaceKind::ZCylinder(ZCylinder {
-                x0,
-                y0,
-                r: R_PIN,
-                bc: BoundaryType::Transmissive,
-            })
+            SurfaceKind::z_cylinder(x0, y0, R_PIN, BoundaryType::Transmissive)
         })
         .collect();
     // Calandria tube: vacuum ZCylinder (surface 7).
     let s_tube = surfaces.len(); // 7
-    surfaces.push(SurfaceKind::ZCylinder(ZCylinder {
-        x0: 0.0,
-        y0: 0.0,
-        r: R_TUBE,
-        bc: BoundaryType::Vacuum,
-    }));
+    surfaces.push(SurfaceKind::z_cylinder(0.0, 0.0, R_TUBE, BoundaryType::Vacuum));
 
     // Fuel-pin cells: cell i = inside pin cylinder i.
     let mut cells: Vec<Cell> = (0..N_PINS)
@@ -256,10 +246,7 @@ fn cluster_geometry() -> Geometry {
     Geometry {
         surfaces,
         cells,
-        universes: vec![Universe {
-            id: 0,
-            cell_indices,
-        }],
+        universes: vec![Universe::new(0, cell_indices)],
         lattices: vec![],
         root_universe: 0,
     }
@@ -289,12 +276,7 @@ fn candu_cluster_per_pin_flux_tally() {
         derivative: None,
     };
 
-    let settings = KeffSettings {
-        n_particles: 400,
-        n_inactive: 20,
-        n_active: 40,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings::new(400, 20, 40);
     // Source box covers the fuelled cluster; rejection-sampled into fissile pins.
     let src = SourceBox {
         lower: Position::new(-2.0, -2.0, -1.0),

@@ -18,7 +18,7 @@ use petir::mathf::RealMath;
 use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -32,18 +32,11 @@ use outram_mc_libs::tally::history_events::{
     HistoryEventKind,
 };
 use outram_mc_libs::tally::mesh::{MeshKind, RegularMesh};
-use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
+use outram_mc_libs::tally::tally::{ScoreType, Tally};
 
 fn tally(filters: Vec<FilterKind>) -> Tally {
     let n: usize = filters.iter().map(|f| f.n_bins()).product();
-    Tally {
-        id: 1,
-        name: "t".into(),
-        filters,
-        scores: vec![ScoreType::Current],
-        bins: vec![TallyBin::default(); n],
-        derivative: None,
-    }
+    Tally::new(1, "t", filters, vec![ScoreType::Current])
 }
 
 fn two_element_mesh() -> MeshSurfaceFilter {
@@ -191,7 +184,7 @@ fn log_grid(n: usize) -> Vec<f64> {
 /// Reflective sphere r = 5 cm: fuel r < 2, graphite 2 < r < 3, gas outside.
 /// `delta`: the root cell declares delta tracking against majorant 0.
 fn shells(delta: bool) -> Geometry {
-    let sphere = |r, bc| SurfaceKind::Sphere(Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r, bc });
+    let sphere = |r, bc| SurfaceKind::sphere(0.0, 0.0, 0.0, r, bc);
     let hs = |surface_idx, sense| RegionToken::HalfSpace { surface_idx, sense };
     let shell = (outside(1) & inside(2)).tokens();
     let root = Cell::fill(1, inside(0).tokens(), CellFill::Universe(1), Position::ZERO);
@@ -207,7 +200,7 @@ fn shells(delta: bool) -> Geometry {
             Cell::material(12, outside(2).tokens(), 2, None::<f64>),
             if delta { root.delta_tracked(0) } else { root },
         ],
-        universes: vec![Universe { id: 0, cell_indices: vec![3] }, Universe { id: 1, cell_indices: vec![0, 1, 2] }],
+        universes: vec![Universe::new(0, vec![3]), Universe::new(1, vec![0, 1, 2])],
         lattices: vec![],
         root_universe: 0,
     }
@@ -247,15 +240,7 @@ fn delta_and_surface_tracking_give_the_same_mesh_surface_currents() {
     let nucs = nuclides();
     let mats = materials();
     let maj = Majorant::over_indices(&mats, &[0, 1, 2], &nucs, &log_grid(1024), 0.1);
-    let s = KeffSettings {
-        n_particles: 2000,
-        n_inactive: 5,
-        n_active: 20,
-        temperature_k: T_COLD,
-        seed: 3,
-        compute: ComputeType::CpuSingleThread,
-        ..KeffSettings::default()
-    };
+    let s = KeffSettings { temperature_k: T_COLD, compute: ComputeType::CpuSingleThread, ..KeffSettings::new(2000, 5, 20).seed(3) };
     let n = 20_u64;
     let cube = SourceBox { lower: Position::new(-5.0, -5.0, -5.0), upper: Position::new(5.0, 5.0, 5.0) };
     let mut t_surf = mesh_tally();

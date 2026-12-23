@@ -123,14 +123,7 @@ fn run(
 ) -> (f64, f64, f64) {
     let params = PebbleParams::fhr_reference().with_materials(mats.to_vec());
     let u = DhUniverse::pebble(params, t).expect("universe builds");
-    let settings = KeffSettings {
-        n_particles: n,
-        n_inactive: 8,
-        n_active: 20,
-        temperature_k: TEMP_K,
-        compute,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings { temperature_k: TEMP_K, compute, ..KeffSettings::new(n, 8, 20) };
     let t0 = Instant::now();
     let r = u.keff(nucs, &settings);
     (r.k_mean, r.k_std, t0.elapsed().as_secs_f64())

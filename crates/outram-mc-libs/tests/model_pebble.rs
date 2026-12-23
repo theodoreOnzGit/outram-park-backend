@@ -59,7 +59,7 @@ use outram_mc_libs::geometry::cell::{
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::lattice::{Lattice as CsgLattice, RectLattice};
 use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere as CsgSphere, SurfaceKind, XPlane};
+use outram_mc_libs::geometry::surface::{BoundaryType, Sphere as CsgSphere, SurfaceKind};
 use outram_mc_libs::geometry::triso_particle::{build_triso_particle, TrisoMaterials, TrisoRadii};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::geometry::volume_calc::{BoundingBox, VolumeCalculation, VolumeDomain};
@@ -360,10 +360,7 @@ fn close_pebble(
 fn hand_regular(tracking: Option<TrackingMethod>) -> (Geometry, usize) {
     let triso = build_triso_particle(Position::ZERO, TrisoRadii::HTR10, HAND_MATS, T, 1, 0, 0);
     let mut surfaces = triso.surfaces.clone();
-    surfaces.push(SurfaceKind::XPlane(XPlane {
-        x0: 1.0e30,
-        bc: BoundaryType::Transmissive,
-    }));
+    surfaces.push(SurfaceKind::x_plane(1.0e30, BoundaryType::Transmissive));
     let mut cells = triso.cells.clone();
     cells.push(Cell::material(
         0,
@@ -395,23 +392,10 @@ fn hand_regular(tracking: Option<TrackingMethod>) -> (Geometry, usize) {
         cells,
         universes: vec![
             triso.universe.clone(),
-            Universe {
-                id: 1,
-                cell_indices: vec![6],
-            },
-            Universe {
-                id: 2,
-                cell_indices: vec![fill, shell],
-            },
+            Universe::new(1, vec![6]),
+            Universe::new(2, vec![fill, shell]),
         ],
-        lattices: vec![CsgLattice::Rect(RectLattice {
-            id: 1,
-            n: axes.map(|a| a.0),
-            lower_left: Position::new(axes[0].1, axes[1].1, axes[2].1),
-            pitch: [PITCH; 3],
-            universes: tiles,
-            outer: Some(1),
-        })],
+        lattices: vec![CsgLattice::Rect(RectLattice::new(1, axes.map(|a| a.0), Position::new(axes[0].1, axes[1].1, axes[2].1), [PITCH; 3], tiles).outer(1))],
         root_universe: 2,
     };
     (g, kept)
@@ -593,10 +577,7 @@ fn hand_random() -> (Geometry, usize) {
     );
     let mut universes = vec![triso.universe.clone()];
     universes.extend(t.universes);
-    universes.push(Universe {
-        id: 0,
-        cell_indices: vec![fill, shell],
-    });
+    universes.push(Universe::new(0, vec![fill, shell]));
     let root = universes.len() - 1;
     (
         Geometry {

@@ -22,7 +22,7 @@ use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::plot::{render_material_slice, PlotBasis, Rgb, SlicePlot};
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind, XPlane, ZCylinder, ZPlane};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::pebble_beds::region_bed::{htr10_vessel_geometry, pack_in_region, pack_in_region_in, LengthUnit, RegionBed, RegionPacking};
 use std::path::PathBuf;
@@ -34,20 +34,20 @@ fn hs(surface_idx: usize, sense: HalfSpaceSense) -> RegionToken {
 fn region() -> Geometry {
     let t = BoundaryType::Transmissive;
     let surfaces = vec![
-        SurfaceKind::ZCylinder(ZCylinder { x0: 15.0, y0: 0.0, r: 10.0, bc: t }),
-        SurfaceKind::ZPlane(ZPlane { z0: 0.0, bc: t }),
-        SurfaceKind::ZPlane(ZPlane { z0: 40.0, bc: t }),
-        SurfaceKind::XPlane(XPlane { x0: 8.0, bc: t }),
+        SurfaceKind::z_cylinder(15.0, 0.0, 10.0, t),
+        SurfaceKind::z_plane(0.0, t),
+        SurfaceKind::z_plane(40.0, t),
+        SurfaceKind::x_plane(8.0, t),
     ];
     let region = (inside(0) & outside(1) & inside(2) & outside(3)).tokens();
-    Geometry { surfaces, cells: vec![Cell::material(1, region, 0, 293.6)], universes: vec![Universe { id: 0, cell_indices: vec![0] }], lattices: vec![], root_universe: 0 }
+    Geometry { surfaces, cells: vec![Cell::material(1, region, 0, 293.6)], universes: vec![Universe::new(0, vec![0])], lattices: vec![], root_universe: 0 }
 }
 
 /// `g` (one cell) with the bed in it: pebbles material 1, the rest
 /// material 0.
 fn assembled(mut g: Geometry, bed: &RegionBed) -> Geometry {
     for (i, c) in bed.centres.iter().enumerate() {
-        g.surfaces.push(SurfaceKind::Sphere(Sphere { x0: c.x, y0: c.y, z0: c.z, r: bed.radius, bc: BoundaryType::Transmissive }));
+        g.surfaces.push(SurfaceKind::sphere(c.x, c.y, c.z, bed.radius, BoundaryType::Transmissive));
         let s = g.surfaces.len() - 1;
         g.cells[0].region.extend([hs(s, HalfSpaceSense::Outside), RegionToken::Intersection]);
         g.cells.push(Cell::material(100 + i as i32, inside(s).tokens(), 1, 293.6));

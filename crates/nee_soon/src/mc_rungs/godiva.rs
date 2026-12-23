@@ -16,7 +16,7 @@ use crate::nostd_prelude::*;
 use super::RecordedRun;
 use outram_mc_libs::geometry::cell::Cell;
 use outram_mc_libs::geometry::geometry::Geometry;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::vv::godiva;
 
@@ -52,12 +52,12 @@ pub const RECORDED: RecordedRun = RecordedRun {
 /// `PowerIteration` builds its own sphere from the same radius). One sphere,
 /// vacuum outside, one cell of material 0 at [`TEMPERATURE_K`].
 pub fn build_geometry() -> Geometry {
-    let surfaces = vec![SurfaceKind::Sphere(Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: RADIUS_CM, bc: BoundaryType::Vacuum })];
+    let surfaces = vec![SurfaceKind::sphere(0.0, 0.0, 0.0, RADIUS_CM, BoundaryType::Vacuum)];
     let inside = inside(0).tokens();
     Geometry {
         surfaces,
         cells: vec![Cell::material(1, inside, 0, TEMPERATURE_K)],
-        universes: vec![Universe { id: 0, cell_indices: vec![0] }],
+        universes: vec![Universe::new(0, vec![0])],
         lattices: vec![],
         root_universe: 0,
     }

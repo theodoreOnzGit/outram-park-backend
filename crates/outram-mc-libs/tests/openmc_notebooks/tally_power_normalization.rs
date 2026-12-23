@@ -82,7 +82,7 @@ use std::io::Write;
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind, XPlane, YPlane, ZCylinder};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -90,7 +90,7 @@ use outram_mc_libs::physics::keff::KeffSettings;
 use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::tally::filter::CellFilter;
 use outram_mc_libs::tally::scoring::Q_FISSION_J;
-use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
+use outram_mc_libs::tally::tally::{ScoreType, Tally};
 
 /// Godiva atom densities (HEU-MET-FAST-001), atoms/barn-cm, as the fissile fuel.
 fn heu_fuel() -> Material {
@@ -130,28 +130,11 @@ fn nuclides() -> Vec<Nuclide> {
 /// (material 0), cell 1 = moderator (material 1).
 fn pincell_geometry(r_fuel: f64, half: f64) -> Geometry {
     let surfaces = vec![
-        SurfaceKind::ZCylinder(ZCylinder {
-            x0: 0.0,
-            y0: 0.0,
-            r: r_fuel,
-            bc: BoundaryType::Transmissive,
-        }),
-        SurfaceKind::XPlane(XPlane {
-            x0: -half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::XPlane(XPlane {
-            x0: half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: -half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: half,
-            bc: BoundaryType::Reflective,
-        }),
+        SurfaceKind::z_cylinder(0.0, 0.0, r_fuel, BoundaryType::Transmissive),
+        SurfaceKind::x_plane(-half, BoundaryType::Reflective),
+        SurfaceKind::x_plane(half, BoundaryType::Reflective),
+        SurfaceKind::y_plane(-half, BoundaryType::Reflective),
+        SurfaceKind::y_plane(half, BoundaryType::Reflective),
     ];
     let fuel = Cell::material(
         1,
@@ -168,10 +151,7 @@ fn pincell_geometry(r_fuel: f64, half: f64) -> Geometry {
     Geometry {
         surfaces,
         cells: vec![fuel, moder],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0, 1],
-        }],
+        universes: vec![Universe::new(0, vec![0, 1])],
         lattices: vec![],
         root_universe: 0,
     }
@@ -221,20 +201,9 @@ fn tally_power_normalization() {
     let filter = CellFilter {
         cell_indices: vec![0],
     };
-    let mut tally = Tally {
-        id: 1,
-        name: "fuel power".into(),
-        filters: vec![FilterKind::Cell(filter)],
-        scores: vec![ScoreType::Flux, ScoreType::Fission, ScoreType::KappaFission],
-        bins: vec![TallyBin::default(); 3], derivative: None,
-    };
+    let mut tally = Tally::new(1, "fuel power", vec![FilterKind::Cell(filter)], vec![ScoreType::Flux, ScoreType::Fission, ScoreType::KappaFission]);
 
-    let settings = KeffSettings {
-        n_particles: 500,
-        n_inactive: 20,
-        n_active: 30,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings::new(500, 20, 30);
     let src = SourceBox {
         lower: Position::new(-r_fuel, -r_fuel, -1.0),
         upper: Position::new(r_fuel, r_fuel, 1.0),

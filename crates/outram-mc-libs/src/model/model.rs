@@ -489,10 +489,7 @@ impl Model {
         for r in &lw.image_pools {
             pool_images[r.clone()].iter_mut().for_each(|b| *b = true);
         }
-        lw.universes.push(Universe {
-            id: lw.universes.len() as i32,
-            cell_indices: root_cells,
-        });
+        lw.universes.push(Universe::new(lw.universes.len() as i32, root_cells));
         let root_universe = lw.universes.len() - 1;
         Ok(AssembledModel {
             geometry: Geometry {
@@ -924,13 +921,7 @@ fn problem(a: &Solid, b: &Solid, message: String) -> GeometryProblem {
 }
 
 fn sphere_surface(c: [f64; 3], r: f64, bc: BoundaryType) -> SurfaceKind {
-    SurfaceKind::Sphere(crate::geometry::surface::Sphere {
-        x0: c[0],
-        y0: c[1],
-        z0: c[2],
-        r,
-        bc,
-    })
+    SurfaceKind::sphere(c[0], c[1], c[2], r, bc)
 }
 
 fn set_bc(s: &mut SurfaceKind, bc: BoundaryType) {

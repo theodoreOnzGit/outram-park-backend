@@ -70,7 +70,7 @@ use petir::mathf::RealMath;
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -117,13 +117,7 @@ fn fuel() -> Material {
 /// delta tracking; the geometry is otherwise IDENTICAL, so any difference in
 /// `k` is the tracking method and nothing else.
 fn sphere_geometry(delta: bool) -> Geometry {
-    let surfaces = vec![SurfaceKind::Sphere(Sphere {
-        x0: 0.0,
-        y0: 0.0,
-        z0: 0.0,
-        r: R_FUEL,
-        bc: BoundaryType::Vacuum,
-    })];
+    let surfaces = vec![SurfaceKind::sphere(0.0, 0.0, 0.0, R_FUEL, BoundaryType::Vacuum)];
     let inside = inside(0).tokens();
     let core = if delta {
         Cell::material(1, inside, 0, TEMP).delta_tracked(0)
@@ -133,25 +127,14 @@ fn sphere_geometry(delta: bool) -> Geometry {
     Geometry {
         surfaces,
         cells: vec![core],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0],
-        }],
+        universes: vec![Universe::new(0, vec![0])],
         lattices: vec![],
         root_universe: 0,
     }
 }
 
 fn settings(seed: u64) -> KeffSettings {
-    KeffSettings {
-        n_particles: 12_000,
-        n_inactive: 20,
-        n_active: 60,
-        temperature_k: TEMP,
-        seed,
-        compute: ComputeType::CpuSingleThread,
-        ..KeffSettings::default()
-    }
+    KeffSettings { temperature_k: TEMP, compute: ComputeType::CpuSingleThread, ..KeffSettings::new(12_000, 20, 60).seed(seed) }
 }
 
 fn source() -> SourceBox {

@@ -42,8 +42,7 @@ use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::plot::{render_material_slice, PlotBasis, Rgb, SlicePlot};
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{
-    BoundaryType, SurfaceKind, XPlane, YPlane, ZCylinder, ZPlane,
-};
+    BoundaryType, SurfaceKind, };
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -80,9 +79,9 @@ fn all_of(tokens: Vec<RegionToken>) -> Vec<RegionToken> {
 }
 
 fn model(arm: Arm) -> (Geometry, SourceBox) {
-    let cyl = SurfaceKind::ZCylinder(ZCylinder { x0: 0.0, y0: 0.0, r: R, bc: BoundaryType::Vacuum });
-    let zlo = SurfaceKind::ZPlane(ZPlane { z0: -HALF_H, bc: BoundaryType::Vacuum });
-    let zhi = SurfaceKind::ZPlane(ZPlane { z0: HALF_H, bc: BoundaryType::Vacuum });
+    let cyl = SurfaceKind::z_cylinder(0.0, 0.0, R, BoundaryType::Vacuum);
+    let zlo = SurfaceKind::z_plane(-HALF_H, BoundaryType::Vacuum);
+    let zhi = SurfaceKind::z_plane(HALF_H, BoundaryType::Vacuum);
     let h = 4.0;
     match arm {
         Arm::Full => {
@@ -98,7 +97,7 @@ fn model(arm: Arm) -> (Geometry, SourceBox) {
                     0,
                     293.6,
                 )],
-                universes: vec![Universe { id: 0, cell_indices: vec![0] }],
+                universes: vec![Universe::new(0, vec![0])],
                 lattices: vec![],
                 root_universe: 0,
             };
@@ -114,8 +113,8 @@ fn model(arm: Arm) -> (Geometry, SourceBox) {
                     cyl,
                     zlo,
                     zhi,
-                    SurfaceKind::YPlane(YPlane { y0: 0.0, bc: bc_y }),
-                    SurfaceKind::XPlane(XPlane { x0: 0.0, bc: bc_x }),
+                    SurfaceKind::y_plane(0.0, bc_y),
+                    SurfaceKind::x_plane(0.0, bc_x),
                 ],
                 cells: vec![Cell::material(
                     1,
@@ -129,7 +128,7 @@ fn model(arm: Arm) -> (Geometry, SourceBox) {
                     0,
                     293.6,
                 )],
-                universes: vec![Universe { id: 0, cell_indices: vec![0] }],
+                universes: vec![Universe::new(0, vec![0])],
                 lattices: vec![],
                 root_universe: 0,
             };
@@ -169,13 +168,7 @@ fn ensemble(arm: Arm) -> (f64, f64) {
     let n = n_seeds();
     let ks: Vec<f64> = (1..=n as u64)
         .map(|seed| {
-            let settings = KeffSettings {
-                n_particles: 1000,
-                n_inactive: 10,
-                n_active: 30,
-                seed,
-                ..Default::default()
-            };
+            let settings = KeffSettings::new(1000, 10, 30).seed(seed);
             match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, sb, &settings).sequential().run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }
                 .k_mean
         })

@@ -695,7 +695,7 @@ const FP_PRECISION: f64 = 1.0e-14;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::csg::surface::{BoundaryType, Sphere};
+    use crate::csg::surface::{BoundaryType};
 
     /// **GitHub #504: an empty region is all space, as in OpenMC.**
     ///
@@ -705,13 +705,7 @@ mod tests {
     /// with and without an `on_surface` token, it must always answer `true`.
     #[test]
     fn an_empty_region_contains_every_point() {
-        let surfaces = vec![SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r: 1.0,
-            bc: BoundaryType::Transmissive,
-        })];
+        let surfaces = vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 1.0, BoundaryType::Transmissive)];
         let everywhere = Cell::material(7, vec![], 0, 293.6);
         let u = Direction::new(0.0, 0.0, 1.0);
         for r in [
@@ -742,13 +736,7 @@ mod tests {
     #[test]
     fn on_surface_token_overrides_a_roundoff_sense() {
         let sphere = |r: f64| {
-            SurfaceKind::Sphere(Sphere {
-                x0: 0.0,
-                y0: 0.0,
-                z0: 0.0,
-                r,
-                bc: BoundaryType::Transmissive,
-            })
+            SurfaceKind::sphere(0.0, 0.0, 0.0, r, BoundaryType::Transmissive)
         };
         let surfaces = vec![sphere(1.0), sphere(2.0)];
         let shell = Cell::material(
@@ -800,13 +788,7 @@ mod tests {
     /// normally — the override must not change ordinary membership.
     #[test]
     fn membership_away_from_surfaces_is_unaffected() {
-        let surfaces = vec![SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r: 1.0,
-            bc: BoundaryType::Transmissive,
-        })];
+        let surfaces = vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 1.0, BoundaryType::Transmissive)];
         let ball = Cell::material(
             1,
             vec![RegionToken::HalfSpace {
@@ -840,7 +822,7 @@ mod tests {
     #[test]
     fn a_union_skips_virtual_crossings_like_openmc_3934() {
         let sphere = |x0: f64| {
-            SurfaceKind::Sphere(Sphere { x0, y0: 0.0, z0: 0.0, r: 2.0, bc: BoundaryType::Transmissive })
+            SurfaceKind::sphere(x0, 0.0, 0.0, 2.0, BoundaryType::Transmissive)
         };
         let surfaces = vec![sphere(0.0), sphere(2.0)];
         let inside = |i: usize| RegionToken::HalfSpace { surface_idx: i, sense: HalfSpaceSense::Inside };
@@ -887,13 +869,7 @@ mod tests {
     #[test]
     fn bare_halfspaces_are_an_implicit_intersection() {
         let sphere = |r: f64| {
-            SurfaceKind::Sphere(Sphere {
-                x0: 0.0,
-                y0: 0.0,
-                z0: 0.0,
-                r,
-                bc: BoundaryType::Transmissive,
-            })
+            SurfaceKind::sphere(0.0, 0.0, 0.0, r, BoundaryType::Transmissive)
         };
         let surfaces = vec![sphere(1.0), sphere(2.0)];
         let outside = |i| RegionToken::HalfSpace { surface_idx: i, sense: HalfSpaceSense::Outside };

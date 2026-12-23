@@ -669,15 +669,7 @@ fn stage_keff(threads: usize, histories: usize, active: usize) {
     let mut res = Vec::new();
     for (label, mp, seed) in [("tables", false, 11_u64), ("WMP", true, 23_u64)] {
         let (m, nucs) = keff_case(900.0, mp);
-        let s = KeffSettings {
-            n_particles: histories,
-            n_inactive: 20,
-            n_active: active,
-            temperature_k: 900.0,
-            seed,
-            compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(threads)),
-            ..KeffSettings::default()
-        };
+        let s = KeffSettings { temperature_k: 900.0, compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(threads)), ..KeffSettings::new(histories, 20, active).seed(seed) };
         let t = Instant::now();
         let r = run_keff(200.0, &m, &nucs, &s);
         println!(

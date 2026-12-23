@@ -221,12 +221,7 @@ fn depletion_mc_transport_coupling() {
 
     let result = run_notebook_case();
     // Modest, seeded (deterministic) MC run.
-    let settings = KeffSettings {
-        n_particles: 500,
-        n_inactive: 10,
-        n_active: 30,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings::new(500, 10, 30);
 
     let bol: Vec<(String, f64)> = result
         .bol()

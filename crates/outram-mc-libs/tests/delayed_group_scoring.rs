@@ -39,7 +39,7 @@ use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::tally::filter::{CellFilter, DelayedGroupFilter, FilterKind};
 use outram_mc_libs::tally::scoring::{flush_batch, score_track_length};
-use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
+use outram_mc_libs::tally::tally::{ScoreType, Tally};
 
 const TEMP: f64 = 293.6;
 const ENERGIES: [f64; 6] = [0.0253, 1.0e3, 1.0e5, 1.0e6, 5.0e6, 1.4e7];
@@ -116,13 +116,7 @@ fn per_group_macro_xs_match_the_evaluations_own_tables() {
 
     // Tally level: all six groups against the unfiltered score.
     let groups = DelayedGroupFilter::new((0..n_groups).collect()).unwrap();
-    let mk = |filters: Vec<FilterKind>, nb: usize| Tally {
-        id: 1,
-        name: "t".into(),
-        filters,
-        scores: vec![ScoreType::DelayedNuFission],
-        bins: vec![TallyBin::default(); nb], derivative: None,
-    };
+    let mk = |filters: Vec<FilterKind>, nb: usize| Tally::new(1, "t", filters, vec![ScoreType::DelayedNuFission]);
     let mut by_group = mk(
         vec![
             FilterKind::Cell(CellFilter { cell_indices: vec![0] }),

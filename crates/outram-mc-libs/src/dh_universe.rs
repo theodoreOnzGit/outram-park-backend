@@ -3031,12 +3031,7 @@ mod tests {
             mat(5, &[(3, 8.53e-2)]),
             mat(6, &[(3, 8.78e-2)]),
         ];
-        let settings = KeffSettings {
-            n_particles: 150,
-            n_inactive: 2,
-            n_active: 3,
-            ..KeffSettings::default()
-        };
+        let settings = KeffSettings::new(150, 2, 3);
         for t in [DhTreatment::DeltaTracking, DhTreatment::ChordLength] {
             let build = || {
                 DhUniverse::pebble(

@@ -97,13 +97,7 @@ fn shells(r_out: f64, middle: Middle, delta: bool) -> Geometry {
 /// [`shells`] with every material cell declaring `cell_t` (`None`: unset).
 fn shells_at(r_out: f64, middle: Middle, delta: bool, cell_t: Option<f64>) -> Geometry {
     let sphere = |r, bc| {
-        SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r,
-            bc,
-        })
+        SurfaceKind::sphere(0.0, 0.0, 0.0, r, bc)
     };
     let hs = |surface_idx, sense| RegionToken::HalfSpace { surface_idx, sense };
     let shell = (outside(1) & inside(2)).tokens();
@@ -134,14 +128,8 @@ fn shells_at(r_out: f64, middle: Middle, delta: bool, cell_t: Option<f64>) -> Ge
             if delta { root.delta_tracked(0) } else { root },
         ],
         universes: vec![
-            Universe {
-                id: 0,
-                cell_indices: vec![3],
-            },
-            Universe {
-                id: 1,
-                cell_indices: vec![0, 1, 2],
-            },
+            Universe::new(0, vec![3]),
+            Universe::new(1, vec![0, 1, 2]),
         ],
         lattices: vec![],
         root_universe: 0,
@@ -149,15 +137,7 @@ fn shells_at(r_out: f64, middle: Middle, delta: bool, cell_t: Option<f64>) -> Ge
 }
 
 fn settings(n: usize, inactive: usize, active: usize, run_t: f64, seed: u64) -> KeffSettings {
-    KeffSettings {
-        n_particles: n,
-        n_inactive: inactive,
-        n_active: active,
-        temperature_k: run_t,
-        seed,
-        compute: ComputeType::CpuSingleThread,
-        ..KeffSettings::default()
-    }
+    KeffSettings { temperature_k: run_t, compute: ComputeType::CpuSingleThread, ..KeffSettings::new(n, inactive, active).seed(seed) }
 }
 
 fn cube(h: f64) -> SourceBox {
@@ -321,20 +301,14 @@ fn a_cold_majorant_does_not_bound_hot_multipole_data() {
 
 /// Flux and total by the three leaf cells × 2 groups.
 fn cell_tally() -> Tally {
-    Tally {
-        id: 7,
-        name: "cells".into(),
-        filters: vec![
+    Tally::new(7, "cells", vec![
             FilterKind::Cell(CellFilter {
                 cell_indices: vec![0, 1, 2],
             }),
             FilterKind::Energy(EnergyFilter {
                 bins: vec![1.0e-5, 0.625, 2.0e7],
             }),
-        ],
-        scores: vec![ScoreType::Flux, ScoreType::Total],
-        bins: vec![TallyBin::default(); 3 * 2 * 2], derivative: None,
-    }
+        ], vec![ScoreType::Flux, ScoreType::Total])
 }
 
 /// **D7: a `Cell` filter inside a delta region bins each tentative site in

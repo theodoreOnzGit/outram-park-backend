@@ -324,15 +324,7 @@ fn godiva(n_inactive: usize, n_active: usize) -> (Geometry, Vec<Material>, KeffS
     }
     let sphere = outrammc::Sphere(cm(R_CM)).vacuum();
     let built = outrammc::Geometry::new(vec![outrammc::Cell::new(&heu, -&sphere)]).lower();
-    let settings = KeffSettings {
-        n_particles: 200,
-        n_inactive,
-        n_active,
-        temperature_k: TEMP_K,
-        seed: 1,
-        compute: ComputeType::CpuSingleThread,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings { temperature_k: TEMP_K, compute: ComputeType::CpuSingleThread, ..KeffSettings::new(200, n_inactive, n_active).seed(1) };
     (built.geometry, built.materials, settings)
 }
 
@@ -935,7 +927,7 @@ fn fhr_geometry(centres: &[Position]) -> Geometry {
     let (inside, outside) = (HalfSpaceSense::Inside, HalfSpaceSense::Outside);
     let h = |surface_idx: usize, sense| RegionToken::HalfSpace { surface_idx, sense };
     let both = |a, b| vec![a, b, RegionToken::Intersection];
-    let sphere = |r: f64, bc| SurfaceKind::Sphere(Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r, bc });
+    let sphere = |r: f64, bc| SurfaceKind::sphere(0.0, 0.0, 0.0, r, bc);
     // 0 fuel zone, 1 pebble, 2 the deck's outermost (never reached), 3 the
     // reflective boundary, 4..=8 the particle's layers.
     let mut surfaces = vec![
@@ -976,10 +968,10 @@ fn fhr_geometry(centres: &[Position]) -> Geometry {
     );
     assert_eq!(lattice.partly_outside, 0);
     let mut universes = vec![
-        Universe { id: 0, cell_indices: vec![0] },
-        Universe { id: 1, cell_indices: vec![1, 2, 3] },
-        Universe { id: 2, cell_indices: vec![4] },
-        Universe { id: 3, cell_indices: vec![5, 6, 7, 8, 9] },
+        Universe::new(0, vec![0]),
+        Universe::new(1, vec![1, 2, 3]),
+        Universe::new(2, vec![4]),
+        Universe::new(3, vec![5, 6, 7, 8, 9]),
     ];
     surfaces.extend(lattice.surfaces);
     cells.extend(lattice.cells);

@@ -172,13 +172,7 @@ impl McToGenFoam {
             source,
             groups: GroupStructure::two_group(2.38).expect("2.38 eV is a valid split"),
             majorants: Vec::new(),
-            settings: KeffSettings {
-                n_particles: 2_000,
-                n_inactive: 20,
-                n_active: 40,
-                seed: 20_260_919,
-                ..KeffSettings::default()
-            },
+            settings: KeffSettings::new(2_000, 20, 40).seed(20_260_919),
         }
     }
 

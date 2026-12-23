@@ -41,7 +41,7 @@ use outram_mc_libs::geometry::cell::{
 };
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind, XPlane, YPlane, ZPlane};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -57,44 +57,14 @@ const ROD_R: f64 = 0.5;
 /// a delta-tracked bed with a surface-tracked control-rod channel through it.
 fn geometry_with_rod_channel() -> Geometry {
     let surfaces = vec![
-        SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r: BED_R,
-            bc: BoundaryType::Transmissive,
-        }),
-        SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r: ROD_R,
-            bc: BoundaryType::Transmissive,
-        }),
-        SurfaceKind::XPlane(XPlane {
-            x0: -BOX_HALF,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::XPlane(XPlane {
-            x0: BOX_HALF,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: -BOX_HALF,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: BOX_HALF,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::ZPlane(ZPlane {
-            z0: -BOX_HALF,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::ZPlane(ZPlane {
-            z0: BOX_HALF,
-            bc: BoundaryType::Reflective,
-        }),
+        SurfaceKind::sphere(0.0, 0.0, 0.0, BED_R, BoundaryType::Transmissive),
+        SurfaceKind::sphere(0.0, 0.0, 0.0, ROD_R, BoundaryType::Transmissive),
+        SurfaceKind::x_plane(-BOX_HALF, BoundaryType::Reflective),
+        SurfaceKind::x_plane(BOX_HALF, BoundaryType::Reflective),
+        SurfaceKind::y_plane(-BOX_HALF, BoundaryType::Reflective),
+        SurfaceKind::y_plane(BOX_HALF, BoundaryType::Reflective),
+        SurfaceKind::z_plane(-BOX_HALF, BoundaryType::Reflective),
+        SurfaceKind::z_plane(BOX_HALF, BoundaryType::Reflective),
     ];
 
     let box_region = (outside(2) & inside(3) & outside(4) & inside(5) & outside(6) & inside(7)).tokens();
@@ -114,14 +84,8 @@ fn geometry_with_rod_channel() -> Geometry {
         surfaces,
         cells: vec![root_reflector, bed, bed_fuel, rod],
         universes: vec![
-            Universe {
-                id: 0,
-                cell_indices: vec![1, 0],
-            }, // bed tried before reflector
-            Universe {
-                id: 1,
-                cell_indices: vec![3, 2],
-            }, // rod tried before fuel
+            Universe::new(0, vec![1, 0]), // bed tried before reflector
+            Universe::new(1, vec![3, 2]), // rod tried before fuel
         ],
         lattices: vec![],
         root_universe: 0,

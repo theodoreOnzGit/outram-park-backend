@@ -713,13 +713,7 @@ mod tests {
     use crate::csg::universe::Universe;
 
     fn ball() -> Geometry {
-        let s = SurfaceKind::Sphere(Sphere {
-            x0: 1.0,
-            y0: 2.0,
-            z0: 3.0,
-            r: 4.0,
-            bc: BoundaryType::Vacuum,
-        });
+        let s = SurfaceKind::sphere(1.0, 2.0, 3.0, 4.0, BoundaryType::Vacuum);
         let inside = RegionToken::HalfSpace {
             surface_idx: 0,
             sense: HalfSpaceSense::Inside,
@@ -727,10 +721,7 @@ mod tests {
         Geometry {
             surfaces: vec![s],
             cells: vec![Cell::material(1, vec![inside], 2, 293.6)],
-            universes: vec![Universe {
-                id: 0,
-                cell_indices: vec![0],
-            }],
+            universes: vec![Universe::new(0, vec![0])],
             lattices: vec![],
             root_universe: 0,
         }

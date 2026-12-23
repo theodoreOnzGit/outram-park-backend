@@ -151,15 +151,7 @@ pub struct CaseResult {
 pub fn physics_config(seed: u64, source: SourceBox) -> ReactorPhysicsConfig {
     let threads: usize = env_or("THREADS", 3);
     ReactorPhysicsConfig {
-        keff: KeffSettings {
-            n_particles: env_or("PARTICLES", 20_000),
-            n_inactive: env_or("INACTIVE", 20),
-            n_active: env_or("ACTIVE", 100),
-            temperature_k: TEMP_K,
-            seed,
-            compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(threads)),
-            ..KeffSettings::default()
-        },
+        keff: KeffSettings { temperature_k: TEMP_K, compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(threads)), ..KeffSettings::new(env_or("PARTICLES", 20_000), env_or("INACTIVE", 20), env_or("ACTIVE", 100)).seed(seed) },
         source_box: source,
         thermal_cutoff_ev: THERMAL_CUT_EV,
         resonance_upper_ev: RES_UPPER_EV,

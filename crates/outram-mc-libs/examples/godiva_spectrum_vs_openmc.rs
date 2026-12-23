@@ -105,14 +105,14 @@ mod desktop {
     use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
     use outram_mc_libs::geometry::geometry::Geometry;
     use outram_mc_libs::geometry::position::Position;
-    use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+    use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
     use outram_mc_libs::geometry::universe::Universe;
     use outram_mc_libs::vv::godiva;
     use outram_mc_libs::material::nuclide::Nuclide;
     use outram_mc_libs::physics::keff::KeffSettings;
     use outram_mc_libs::physics::transport_csg::{SourceBox};
     use outram_mc_libs::tally::filter::{EnergyFilter, FilterKind};
-    use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
+    use outram_mc_libs::tally::tally::{ScoreType, Tally};
     use std::time::Instant;
 
     const TEMP_K: f64 = godiva::TEMPERATURE_K;
@@ -153,27 +153,18 @@ mod desktop {
     fn godiva_geometry() -> Geometry {
         let reflective = std::env::var("OURS_KINF").is_ok_and(|v| !v.is_empty() && v != "0");
         Geometry {
-            surfaces: vec![SurfaceKind::Sphere(Sphere {
-                x0: 0.0,
-                y0: 0.0,
-                z0: 0.0,
-                r: RADIUS_CM,
-                bc: if reflective {
+            surfaces: vec![SurfaceKind::sphere(0.0, 0.0, 0.0, RADIUS_CM, if reflective {
                     BoundaryType::Reflective
                 } else {
                     BoundaryType::Vacuum
-                },
-            })],
+                })],
             cells: vec![Cell::material(
                 1,
                 inside(0).tokens(),
                 0,
                 TEMP_K,
             )],
-            universes: vec![Universe {
-                id: 0,
-                cell_indices: vec![0],
-            }],
+            universes: vec![Universe::new(0, vec![0])],
             lattices: vec![],
             root_universe: 0,
         }
@@ -198,27 +189,14 @@ mod desktop {
         let materials = vec![godiva::material()];
 
         let edges = log_grid(N_BINS);
-        let mut tally = Tally {
-            id: 1,
-            name: "godiva flux spectrum".into(),
-            filters: vec![FilterKind::Energy(EnergyFilter {
+        let mut tally = Tally::new(1, "godiva flux spectrum", vec![FilterKind::Energy(EnergyFilter {
                 bins: edges.clone(),
-            })],
-            scores: vec![ScoreType::Flux],
-            bins: vec![TallyBin::default(); N_BINS], derivative: None,
-        };
+            })], vec![ScoreType::Flux]);
 
-        let settings = KeffSettings {
-            n_particles: HISTORIES,
-            n_inactive: INACTIVE,
-            n_active: ACTIVE,
-            temperature_k: TEMP_K,
-            seed: std::env::var("OURS_SEED")
+        let settings = KeffSettings { temperature_k: TEMP_K, ..KeffSettings::new(HISTORIES, INACTIVE, ACTIVE).seed(std::env::var("OURS_SEED")
                 .ok()
                 .and_then(|v| v.parse().ok())
-                .unwrap_or(1),
-            ..KeffSettings::default()
-        };
+                .unwrap_or(1)) };
         let src = SourceBox {
             lower: Position::new(-RADIUS_CM, -RADIUS_CM, -RADIUS_CM),
             upper: Position::new(RADIUS_CM, RADIUS_CM, RADIUS_CM),

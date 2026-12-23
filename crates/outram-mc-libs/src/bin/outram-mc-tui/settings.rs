@@ -134,14 +134,7 @@ impl RunSettings {
     /// [`KeffSettings::default`] — the bead's requested knobs are compute
     /// backend, particle/generation counts, and seed only.
     pub fn to_keff_settings(&self) -> KeffSettings {
-        KeffSettings {
-            n_particles: self.n_particles,
-            n_inactive: self.n_inactive,
-            n_active: self.n_active,
-            seed: self.seed,
-            compute: self.compute,
-            ..KeffSettings::default()
-        }
+        KeffSettings { compute: self.compute, ..KeffSettings::new(self.n_particles, self.n_inactive, self.n_active).seed(self.seed) }
     }
 }
 

@@ -297,14 +297,13 @@ fn case(name: &str) -> Case {
 /// - **Temperature:** the harness's 293.6 K everywhere, with the salt
 ///   density of 1200 F. Self-consistent for code-to-code; not MSRE's state.
 fn msre_cell_case() -> Case {
-    use outram_mc_libs::geometry::surface::{XPlane, YPlane, ZPlane};
     const H: f64 = 2.54; // half the 2 in. stringer pitch [cm]
     const D: f64 = 0.508; // half-channel depth, 0.2 in. [cm]
     const W: f64 = 1.524; // half the 1.2 in. channel width [cm]
     const Z: f64 = 10.0; // reflective in z: any height gives k-infinity
-    let xp = |x0: f64, bc: BoundaryType| SurfaceKind::XPlane(XPlane { x0, bc });
-    let yp = |y0: f64, bc: BoundaryType| SurfaceKind::YPlane(YPlane { y0, bc });
-    let zp = |z0: f64, bc: BoundaryType| SurfaceKind::ZPlane(ZPlane { z0, bc });
+    let xp = |x0: f64, bc: BoundaryType| SurfaceKind::x_plane(x0, bc);
+    let yp = |y0: f64, bc: BoundaryType| SurfaceKind::y_plane(y0, bc);
+    let zp = |z0: f64, bc: BoundaryType| SurfaceKind::z_plane(z0, bc);
     let r = BoundaryType::Reflective;
     let t = BoundaryType::Transmissive;
     let surfaces = vec![
@@ -345,7 +344,7 @@ fn msre_cell_case() -> Case {
         Cell::material(2, graphite, 1, TEMP_K),
     ];
     let cell_indices = (0..cells.len()).collect();
-    let geom = Geometry { surfaces, cells, universes: vec![Universe { id: 0, cell_indices }], lattices: vec![], root_universe: 0 };
+    let geom = Geometry { surfaces, cells, universes: vec![Universe::new(0, cell_indices)], lattices: vec![], root_universe: 0 };
     Case {
         materials: vec![
             (
@@ -669,14 +668,14 @@ fn drawable(c: &Case) -> Geometry {
     match &c.model {
         Model::Csg(g, _) => g.clone(),
         Model::Sphere(r) => Geometry {
-            surfaces: vec![SurfaceKind::Sphere(Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: *r, bc: BoundaryType::Vacuum })],
+            surfaces: vec![SurfaceKind::sphere(0.0, 0.0, 0.0, *r, BoundaryType::Vacuum)],
             cells: vec![Cell::material(
                 1,
                 inside(0).tokens(),
                 0,
                 TEMP_K,
             )],
-            universes: vec![Universe { id: 0, cell_indices: vec![0] }],
+            universes: vec![Universe::new(0, vec![0])],
             lattices: vec![],
             root_universe: 0,
         },
@@ -780,23 +779,14 @@ fn main() {
         eprintln!("  VARIANT: {v} (solution sphere alone, {bc:?} boundary)");
         let r = 11.5177;
         let g = Geometry {
-            surfaces: vec![SurfaceKind::Sphere(Sphere {
-                x0: 0.0,
-                y0: 0.0,
-                z0: 0.0,
-                r,
-                bc,
-            })],
+            surfaces: vec![SurfaceKind::sphere(0.0, 0.0, 0.0, r, bc)],
             cells: vec![Cell::material(
                 1,
                 inside(0).tokens(),
                 0,
                 TEMP_K,
             )],
-            universes: vec![Universe {
-                id: 0,
-                cell_indices: vec![0],
-            }],
+            universes: vec![Universe::new(0, vec![0])],
             lattices: vec![],
             root_universe: 0,
         };
@@ -1073,14 +1063,7 @@ fn main() {
             .expect("S(a,b) per material")
     };
 
-    let base = KeffSettings {
-        n_particles: np,
-        n_inactive: ni,
-        n_active: na,
-        temperature_k: TEMP_K,
-        compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(threads)),
-        ..KeffSettings::default()
-    };
+    let base = KeffSettings { temperature_k: TEMP_K, compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(threads)), ..KeffSettings::new(np, ni, na) };
     let new_file = !csv.is_file();
     let mut f = std::fs::OpenOptions::new()
         .create(true)

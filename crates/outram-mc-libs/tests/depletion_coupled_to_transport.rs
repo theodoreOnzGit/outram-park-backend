@@ -98,28 +98,11 @@ fn log_grid(lo: f64, hi: f64, n: usize) -> Vec<f64> {
 
 fn pincell(r_fuel: f64, half: f64) -> Geometry {
     let surfaces = vec![
-        SurfaceKind::ZCylinder(ZCylinder {
-            x0: 0.0,
-            y0: 0.0,
-            r: r_fuel,
-            bc: BoundaryType::Transmissive,
-        }),
-        SurfaceKind::XPlane(XPlane {
-            x0: -half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::XPlane(XPlane {
-            x0: half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: -half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: half,
-            bc: BoundaryType::Reflective,
-        }),
+        SurfaceKind::z_cylinder(0.0, 0.0, r_fuel, BoundaryType::Transmissive),
+        SurfaceKind::x_plane(-half, BoundaryType::Reflective),
+        SurfaceKind::x_plane(half, BoundaryType::Reflective),
+        SurfaceKind::y_plane(-half, BoundaryType::Reflective),
+        SurfaceKind::y_plane(half, BoundaryType::Reflective),
     ];
     let fuel = Cell::material(
         1,
@@ -136,10 +119,7 @@ fn pincell(r_fuel: f64, half: f64) -> Geometry {
     Geometry {
         surfaces,
         cells: vec![fuel, moder],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0, 1],
-        }],
+        universes: vec![Universe::new(0, vec![0, 1])],
         lattices: vec![],
         root_universe: 0,
     }
@@ -216,21 +196,10 @@ fn depletion_collapses_against_a_transport_solved_spectrum_each_step() {
                 }],
             },
         ];
-        let mut tally = Tally {
-            id: 1,
-            name: "flux spectrum".into(),
-            filters: vec![FilterKind::Energy(EnergyFilter {
+        let mut tally = Tally::new(1, "flux spectrum", vec![FilterKind::Energy(EnergyFilter {
                 bins: edges_for_cb.clone(),
-            })],
-            scores: vec![ScoreType::Flux],
-            bins: vec![TallyBin::default(); N_GROUPS], derivative: None,
-        };
-        let ks = KeffSettings {
-            n_particles: 300,
-            n_inactive: 8,
-            n_active: 20,
-            ..KeffSettings::default()
-        };
+            })], vec![ScoreType::Flux]);
+        let ks = KeffSettings::new(300, 8, 20);
         let src = SourceBox {
             lower: Position::new(-r_fuel, -r_fuel, -1.0),
             upper: Position::new(r_fuel, r_fuel, 1.0),

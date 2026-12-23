@@ -185,21 +185,21 @@ const OPEN: BoundaryType = BoundaryType::Transmissive;
 #[allow(non_snake_case)]
 #[must_use]
 pub fn XPlane(x0: Length) -> Surface {
-    SurfaceKind::XPlane(surface::XPlane { x0: in_cm(x0), bc: OPEN }).into()
+    SurfaceKind::x_plane(in_cm(x0), OPEN).into()
 }
 
 /// `openmc.YPlane(y0)`.
 #[allow(non_snake_case)]
 #[must_use]
 pub fn YPlane(y0: Length) -> Surface {
-    SurfaceKind::YPlane(surface::YPlane { y0: in_cm(y0), bc: OPEN }).into()
+    SurfaceKind::y_plane(in_cm(y0), OPEN).into()
 }
 
 /// `openmc.ZPlane(z0)`.
 #[allow(non_snake_case)]
 #[must_use]
 pub fn ZPlane(z0: Length) -> Surface {
-    SurfaceKind::ZPlane(surface::ZPlane { z0: in_cm(z0), bc: OPEN }).into()
+    SurfaceKind::z_plane(in_cm(z0), OPEN).into()
 }
 
 /// `openmc.ZCylinder(r=r)`, on the z axis; see [`ZCylinderAt`].
@@ -213,7 +213,7 @@ pub fn ZCylinder(r: Length) -> Surface {
 #[allow(non_snake_case)]
 #[must_use]
 pub fn ZCylinderAt(x0: Length, y0: Length, r: Length) -> Surface {
-    SurfaceKind::ZCylinder(surface::ZCylinder { x0: in_cm(x0), y0: in_cm(y0), r: in_cm(r), bc: OPEN })
+    SurfaceKind::z_cylinder(in_cm(x0), in_cm(y0), in_cm(r), OPEN)
         .into()
 }
 
@@ -229,7 +229,7 @@ pub fn Sphere(r: Length) -> Surface {
 #[must_use]
 pub fn SphereAt(centre: [Length; 3], r: Length) -> Surface {
     let [x0, y0, z0] = centre.map(in_cm);
-    SurfaceKind::Sphere(surface::Sphere { x0, y0, z0, r: in_cm(r), bc: OPEN }).into()
+    SurfaceKind::sphere(x0, y0, z0, in_cm(r), OPEN).into()
 }
 
 // ------------------------------------------------------------------ regions

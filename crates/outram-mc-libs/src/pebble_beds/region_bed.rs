@@ -453,13 +453,13 @@ pub fn htr10_vessel_geometry(unit: LengthUnit) -> Geometry {
     let k = (CORE_RADIUS_M - TUBE_RADIUS_M) / CONE_HEIGHT_M;
     let apex = -CONE_HEIGHT_M - TUBE_RADIUS_M / k;
     let surfaces = vec![
-        SurfaceKind::ZPlane(ZPlane { z0: VALVE_Z_M * f, bc: t }),
-        SurfaceKind::ZPlane(ZPlane { z0: -CONE_HEIGHT_M * f, bc: t }),
-        SurfaceKind::ZPlane(ZPlane { z0: 0.0, bc: t }),
-        SurfaceKind::ZPlane(ZPlane { z0: 3.0 * f, bc: t }),
-        SurfaceKind::ZCylinder(ZCylinder { x0: 0.0, y0: 0.0, r: TUBE_RADIUS_M * f, bc: t }),
+        SurfaceKind::z_plane(VALVE_Z_M * f, t),
+        SurfaceKind::z_plane(-CONE_HEIGHT_M * f, t),
+        SurfaceKind::z_plane(0.0, t),
+        SurfaceKind::z_plane(3.0 * f, t),
+        SurfaceKind::z_cylinder(0.0, 0.0, TUBE_RADIUS_M * f, t),
         SurfaceKind::ZCone(ZCone { x0: 0.0, y0: 0.0, z0: apex * f, r_sq: k * k, bc: t }),
-        SurfaceKind::ZCylinder(ZCylinder { x0: 0.0, y0: 0.0, r: CORE_RADIUS_M * f, bc: t }),
+        SurfaceKind::z_cylinder(0.0, 0.0, CORE_RADIUS_M * f, t),
     ];
     let hs = |surface_idx: usize, inside: bool| RegionToken::HalfSpace { surface_idx, sense: if inside { HalfSpaceSense::Inside } else { HalfSpaceSense::Outside } };
     let i = RegionToken::Intersection;
@@ -470,7 +470,7 @@ pub fn htr10_vessel_geometry(unit: LengthUnit) -> Geometry {
         hs(2, false), hs(3, true), i.clone(), hs(6, true), i, // barrel
         RegionToken::Union,
     ];
-    Geometry { surfaces, cells: vec![Cell::material(1, region, 0, 293.6)], universes: vec![Universe { id: 0, cell_indices: vec![0] }], lattices: vec![], root_universe: 0 }
+    Geometry { surfaces, cells: vec![Cell::material(1, region, 0, 293.6)], universes: vec![Universe::new(0, vec![0])], lattices: vec![], root_universe: 0 }
 }
 
 /// One slab of a z-stack: between `lo` and `hi`, inside `side`.
@@ -717,14 +717,14 @@ mod tests {
     fn region_geometry() -> Geometry {
         let t = BoundaryType::Transmissive;
         let surfaces = vec![
-            SurfaceKind::ZCylinder(ZCylinder { x0: 15.0, y0: 0.0, r: 10.0, bc: t }),
-            SurfaceKind::ZPlane(ZPlane { z0: 0.0, bc: t }),
-            SurfaceKind::ZPlane(ZPlane { z0: 40.0, bc: t }),
-            SurfaceKind::XPlane(XPlane { x0: 8.0, bc: t }),
+            SurfaceKind::z_cylinder(15.0, 0.0, 10.0, t),
+            SurfaceKind::z_plane(0.0, t),
+            SurfaceKind::z_plane(40.0, t),
+            SurfaceKind::x_plane(8.0, t),
         ];
         let hs = |surface_idx: usize, sense: HalfSpaceSense| RegionToken::HalfSpace { surface_idx, sense };
         let region = (inside(0) & outside(1) & inside(2) & outside(3)).tokens();
-        Geometry { surfaces, cells: vec![Cell::material(1, region, 0, 293.6)], universes: vec![Universe { id: 0, cell_indices: vec![0] }], lattices: vec![], root_universe: 0 }
+        Geometry { surfaces, cells: vec![Cell::material(1, region, 0, 293.6)], universes: vec![Universe::new(0, vec![0])], lattices: vec![], root_universe: 0 }
     }
 
     /// Every pebble wholly in the region and no two overlapping.

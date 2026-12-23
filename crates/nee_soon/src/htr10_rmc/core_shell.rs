@@ -29,7 +29,7 @@ use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::lattice::{HexLattice, Lattice, RectLattice};
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind, ZCone, ZCylinder, ZPlane};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind, ZCone, ZCylinder, ZPlane};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::pebble_beds::sphere_packing::cubic_pitch_for_count;
 
@@ -223,31 +223,14 @@ impl CoreShell {
         // every caller and test already uses.
         let site_sphere = |_site: usize, r: f64| {
             let [x0, y0, z0] = site0;
-            SurfaceKind::Sphere(Sphere {
-                x0,
-                y0,
-                z0,
-                r,
-                bc: BoundaryType::Transmissive,
-            })
+            SurfaceKind::sphere(x0, y0, z0, r, BoundaryType::Transmissive)
         };
         surfaces.push(site_sphere(0, r_fuel_zone));
         surfaces.push(site_sphere(0, r_pebble));
         // 7..9 bed envelope, 10..12 reflector vacuum boundary, 13..14 tile clip.
-        surfaces.push(SurfaceKind::ZCylinder(ZCylinder {
-            x0: 0.0,
-            y0: 0.0,
-            r: bed_radius,
-            bc: BoundaryType::Transmissive,
-        }));
-        surfaces.push(SurfaceKind::ZPlane(ZPlane {
-            z0: -bed_half_height,
-            bc: BoundaryType::Transmissive,
-        }));
-        surfaces.push(SurfaceKind::ZPlane(ZPlane {
-            z0: bed_half_height,
-            bc: BoundaryType::Transmissive,
-        }));
+        surfaces.push(SurfaceKind::z_cylinder(0.0, 0.0, bed_radius, BoundaryType::Transmissive));
+        surfaces.push(SurfaceKind::z_plane(-bed_half_height, BoundaryType::Transmissive));
+        surfaces.push(SurfaceKind::z_plane(bed_half_height, BoundaryType::Transmissive));
         // OUTRAM_HTR10_REFLECTIVE=1 closes the outer boundary. NOT physical -- it is
         // a DIAGNOSTIC that separates the two ways k can be low: with no leakage at
         // all, whatever k remains is pure in-model absorption or lost histories.
@@ -256,27 +239,11 @@ impl CoreShell {
         } else {
             BoundaryType::Vacuum
         };
-        surfaces.push(SurfaceKind::ZCylinder(ZCylinder {
-            x0: 0.0,
-            y0: 0.0,
-            r: refl_radius,
-            bc: obc,
-        }));
-        surfaces.push(SurfaceKind::ZPlane(ZPlane {
-            z0: refl_bottom,
-            bc: obc,
-        }));
-        surfaces.push(SurfaceKind::ZPlane(ZPlane {
-            z0: refl_top,
-            bc: obc,
-        }));
+        surfaces.push(SurfaceKind::z_cylinder(0.0, 0.0, refl_radius, obc));
+        surfaces.push(SurfaceKind::z_plane(refl_bottom, obc));
+        surfaces.push(SurfaceKind::z_plane(refl_top, obc));
         // 13: graphite / boronated-brick interface (Terry 2005 Fig. 2).
-        surfaces.push(SurfaceKind::ZCylinder(ZCylinder {
-            x0: 0.0,
-            y0: 0.0,
-            r: graphite_outer,
-            bc: BoundaryType::Transmissive,
-        }));
+        surfaces.push(SurfaceKind::z_cylinder(0.0, 0.0, graphite_outer, BoundaryType::Transmissive));
         // 14, 15: the COLD COOLANT FLOW annulus, 140.6 -> 148.6 cm. ~~Modelling it as
         // solid graphite (as this did) overstates the reflector: it is a helium
         // flow path, i.e. effectively void, and leaving it solid suppresses
@@ -290,18 +257,8 @@ impl CoreShell {
         } else {
             (graphite_outer, graphite_outer)
         };
-        surfaces.push(SurfaceKind::ZCylinder(ZCylinder {
-            x0: 0.0,
-            y0: 0.0,
-            r: cool_in,
-            bc: BoundaryType::Transmissive,
-        }));
-        surfaces.push(SurfaceKind::ZCylinder(ZCylinder {
-            x0: 0.0,
-            y0: 0.0,
-            r: cool_out,
-            bc: BoundaryType::Transmissive,
-        }));
+        surfaces.push(SurfaceKind::z_cylinder(0.0, 0.0, cool_in, BoundaryType::Transmissive));
+        surfaces.push(SurfaceKind::z_cylinder(0.0, 0.0, cool_out, BoundaryType::Transmissive));
         // 17, 18: the CONUS — the sloping bottom of the pebble bed.
         //
         // A cone from r = 90 cm at the bed bottom down to the 25 cm discharge tube
@@ -321,10 +278,7 @@ impl CoreShell {
         } else {
             bed_half_height
         };
-        surfaces.push(SurfaceKind::ZPlane(ZPlane {
-            z0: cavity_top,
-            bc: BoundaryType::Transmissive,
-        }));
+        surfaces.push(SurfaceKind::z_plane(cavity_top, BoundaryType::Transmissive));
         surfaces.push(SurfaceKind::ZCone(ZCone {
             x0: 0.0,
             y0: 0.0,
@@ -332,10 +286,7 @@ impl CoreShell {
             r_sq: conus_slope * conus_slope,
             bc: BoundaryType::Transmissive,
         }));
-        surfaces.push(SurfaceKind::ZPlane(ZPlane {
-            z0: conus_floor,
-            bc: BoundaryType::Transmissive,
-        }));
+        surfaces.push(SurfaceKind::z_plane(conus_floor, BoundaryType::Transmissive));
         // 19, 20: the side-reflector band carrying the control-rod borings,
         // 95.6 -> 108.6 cm. ~~A homogenised band of TECDOC zones 31-40 behind
         // `OUTRAM_HTR10_BORINGS` (default off: its core-height placement was
@@ -345,24 +296,14 @@ impl CoreShell {
         // every surface index after them stays put; the reflector builder reuses
         // them as the band's boundaries.
         for r in [HTR10_CONTROL_ROD_INNER_CM, HTR10_CONTROL_ROD_OUTER_CM] {
-            surfaces.push(SurfaceKind::ZCylinder(ZCylinder {
-                x0: 0.0,
-                y0: 0.0,
-                r,
-                bc: BoundaryType::Transmissive,
-            }));
+            surfaces.push(SurfaceKind::z_cylinder(0.0, 0.0, r, BoundaryType::Transmissive));
         }
         // 21: the FUEL DISCHARGE TUBE wall, r = 25 cm (TECDOC-1382 p. 242:
         // 0 < R < 250 mm, from the conus floor to the model bottom). It holds
         // whole graphite balls: see `DischargeTube`. ~~`OUTRAM_HTR10_NO_DISCHARGE=1`
         // collapsed it to restore graphite.~~ **REMOVED 2026-09-25**: the tube is
         // explicit; `OUTRAM_HTR10_HOMOG_TUBE=1` is the ablation now.
-        surfaces.push(SurfaceKind::ZCylinder(ZCylinder {
-            x0: 0.0,
-            y0: 0.0,
-            r: HTR10_DISCHARGE_TUBE_RADIUS_CM,
-            bc: BoundaryType::Transmissive,
-        }));
+        surfaces.push(SurfaceKind::z_cylinder(0.0, 0.0, HTR10_DISCHARGE_TUBE_RADIUS_CM, BoundaryType::Transmissive));
 
         // Ablations of the explicit reflector and discharge tube (2026-09-25).
         // Each is a named, visible act; the default builds everything.
@@ -481,10 +422,7 @@ impl CoreShell {
         let [particle_universe, matrix_universe] =
             TrisoBuild::universes(triso_first, TRISO_PARTICLE_UNIVERSE, TRISO_MATRIX_UNIVERSE);
         let universes = vec![
-            Universe {
-                id: 0,
-                cell_indices: (0..n_root_fixed).collect(),
-            },
+            Universe::new(0, (0..n_root_fixed).collect()),
             particle_universe,
             matrix_universe,
         ];
@@ -731,13 +669,7 @@ impl TrisoBuild {
         self.radii
             .iter()
             .map(|&r| {
-                SurfaceKind::Sphere(Sphere {
-                    x0: 0.0,
-                    y0: 0.0,
-                    z0: 0.0,
-                    r,
-                    bc: BoundaryType::Transmissive,
-                })
+                SurfaceKind::sphere(0.0, 0.0, 0.0, r, BoundaryType::Transmissive)
             })
             .collect()
     }
@@ -774,14 +706,8 @@ impl TrisoBuild {
     /// ids `particle_u` and `matrix_u`.
     pub(crate) fn universes(triso_first: usize, particle_u: usize, matrix_u: usize) -> [Universe; 2] {
         [
-            Universe {
-                id: particle_u as i32,
-                cell_indices: (triso_first..triso_first + 6).collect(),
-            },
-            Universe {
-                id: matrix_u as i32,
-                cell_indices: vec![triso_first + 6, triso_first + 7],
-            },
+            Universe::new(particle_u as i32, (triso_first..triso_first + 6).collect()),
+            Universe::new(matrix_u as i32, vec![triso_first + 6, triso_first + 7]),
         ]
     }
 

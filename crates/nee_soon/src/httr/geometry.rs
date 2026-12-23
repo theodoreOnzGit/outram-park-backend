@@ -55,7 +55,7 @@ use outram_mc_libs::geometry::cell::{Cell, CellFill};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::lattice::{HexLattice, HexOrientation, Lattice, RectLattice, HEX_NONE};
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Plane, Sphere, SurfaceKind, ZCylinder, ZPlane};
+use outram_mc_libs::geometry::surface::{BoundaryType, Plane, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 
 use super::materials::mat;
@@ -108,24 +108,13 @@ impl B {
         self.surfaces.len() - 1
     }
     fn zcyl(&mut self, x0: f64, y0: f64, r: f64) -> usize {
-        self.surf(SurfaceKind::ZCylinder(ZCylinder {
-            x0,
-            y0,
-            r,
-            bc: BoundaryType::Transmissive,
-        }))
+        self.surf(SurfaceKind::z_cylinder(x0, y0, r, BoundaryType::Transmissive))
     }
     fn zplane(&mut self, z0: f64, bc: BoundaryType) -> usize {
-        self.surf(SurfaceKind::ZPlane(ZPlane { z0, bc }))
+        self.surf(SurfaceKind::z_plane(z0, bc))
     }
     fn sphere(&mut self, r: f64) -> usize {
-        self.surf(SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r,
-            bc: BoundaryType::Transmissive,
-        }))
+        self.surf(SurfaceKind::sphere(0.0, 0.0, 0.0, r, BoundaryType::Transmissive))
     }
     /// The six planes of a hexagonal prism of apothem `a` with flats
     /// perpendicular to y (outward normals at 30, 90, ..., 330 degrees);
@@ -157,10 +146,7 @@ impl B {
     }
     fn universe(&mut self, cells: Vec<usize>) -> usize {
         let id = self.universes.len() as i32 + 1;
-        self.universes.push(Universe {
-            id,
-            cell_indices: cells,
-        });
+        self.universes.push(Universe::new(id, cells));
         self.universes.len() - 1
     }
     fn lattice(&mut self, l: Lattice) -> usize {
@@ -235,12 +221,7 @@ pub fn assemble_httr(rods: RodPositions, tracking: CompactTracking) -> Assembled
 
     // --- Root boundary: these three surfaces carry the vacuum condition
     // and are reused wherever the core's top and bottom are needed.
-    let pr = b.surf(SurfaceKind::ZCylinder(ZCylinder {
-        x0: 0.0,
-        y0: 0.0,
-        r: spec::PERMANENT_REFLECTOR_R,
-        bc: vac,
-    }));
+    let pr = b.surf(SurfaceKind::z_cylinder(0.0, 0.0, spec::PERMANENT_REFLECTOR_R, vac));
     let z_bot = b.zplane(-spec::CORE_HALF_HEIGHT, vac);
     let z_top = b.zplane(spec::CORE_HALF_HEIGHT, vac);
 
@@ -284,18 +265,11 @@ pub fn assemble_httr(rods: RodPositions, tracking: CompactTracking) -> Assembled
                     .map(|&p| if p && inner { particle_u[e] } else { matrix_u }),
             );
         }
-        *tl = b.lattice(Lattice::Rect(RectLattice {
-            id: 100 + e as i32,
-            n: [27, 27, nz],
-            lower_left: Position::new(
+        *tl = b.lattice(Lattice::Rect(RectLattice::new(100 + e as i32, [27, 27, nz], Position::new(
                 -13.5 * px,
                 -13.5 * py,
                 -spec::COMPACT_HALF_HEIGHT - pz,
-            ),
-            pitch: [px, py, pz],
-            universes: v,
-            outer: Some(matrix_u),
-        }));
+            ), [px, py, pz], v).outer(matrix_u)));
     }
 
     // --- Fuel rod (R1 Fig. 3.3; deck cells 185-309).
@@ -495,16 +469,7 @@ pub fn assemble_httr(rods: RodPositions, tracking: CompactTracking) -> Assembled
     let core = {
         let n_rings = 5usize;
         let n_side = 2 * n_rings - 1;
-        let mut lat = HexLattice {
-            id: 1,
-            orientation: HexOrientation::Y,
-            n_rings,
-            n_axial: 1,
-            center: Position::ZERO,
-            pitch: [spec::COLUMN_PITCH, 0.0],
-            universes: vec![HEX_NONE; n_side * n_side],
-            outer: Some(pgx_u),
-        };
+        let mut lat = HexLattice::new(1, HexOrientation::Y, Position::ZERO, [spec::COLUMN_PITCH, 0.0], n_rings, 1, vec![HEX_NONE; n_side * n_side]).outer(pgx_u);
         let mut placed = 0;
         for iy in 0..n_side as i32 {
             for ix in 0..n_side as i32 {
@@ -579,16 +544,7 @@ fn graphite_with_holes(b: &mut B, hex: [usize; 6], holes: &[usize], cyl: &[usize
 fn build_block_lattice(b: &mut B, kind: BlockKind, rot: f64, pins: &Pins) -> usize {
     let n_rings = 4usize;
     let n_side = 2 * n_rings - 1;
-    let mut lat = HexLattice {
-        id: 10,
-        orientation: HexOrientation::X,
-        n_rings,
-        n_axial: 1,
-        center: Position::ZERO,
-        pitch: [spec::PIN_PITCH, 0.0],
-        universes: vec![HEX_NONE; n_side * n_side],
-        outer: Some(pins.graphite),
-    };
+    let mut lat = HexLattice::new(10, HexOrientation::X, Position::ZERO, [spec::PIN_PITCH, 0.0], n_rings, 1, vec![HEX_NONE; n_side * n_side]).outer(pins.graphite);
     for iy in 0..n_side as i32 {
         for ix in 0..n_side as i32 {
             let idx = [ix, iy, 0];

@@ -207,10 +207,7 @@ impl CompositeRegion {
                 Cell::material(1, self.negative.clone(), 0, 293.6),
                 Cell::material(2, self.positive.clone(), 1, 293.6),
             ],
-            universes: vec![Universe {
-                id: 0,
-                cell_indices: vec![0, 1],
-            }],
+            universes: vec![Universe::new(0, vec![0, 1])],
             lattices: Vec::new(),
             root_universe: 0,
         }

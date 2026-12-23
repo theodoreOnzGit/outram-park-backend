@@ -64,13 +64,7 @@ fn main() {
     };
     let radius_cm = 8.7407;
 
-    let settings = KeffSettings {
-        n_particles: 3000,
-        n_inactive: 25,
-        n_active: 75,
-        compute: ComputeType::CpuMultiThread(ThreadCount::Auto),
-        ..Default::default()
-    };
+    let settings = KeffSettings { compute: ComputeType::CpuMultiThread(ThreadCount::Auto), ..KeffSettings::new(3000, 25, 75) };
 
     println!("Godiva bare-sphere criticality  (r = {radius_cm} cm)");
     println!(

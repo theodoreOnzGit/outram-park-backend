@@ -23,7 +23,7 @@ use petir::mathf::RealMath;
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -49,13 +49,7 @@ fn heu() -> Option<Vec<Nuclide>> {
 }
 
 fn model() -> (Geometry, Vec<Material>) {
-    let surfaces = vec![SurfaceKind::Sphere(Sphere {
-        x0: 0.0,
-        y0: 0.0,
-        z0: 0.0,
-        r: R,
-        bc: BoundaryType::Vacuum,
-    })];
+    let surfaces = vec![SurfaceKind::sphere(0.0, 0.0, 0.0, R, BoundaryType::Vacuum)];
     let core = Cell::material(
         1,
         inside(0).tokens(),
@@ -65,10 +59,7 @@ fn model() -> (Geometry, Vec<Material>) {
     let geom = Geometry {
         surfaces,
         cells: vec![core],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0],
-        }],
+        universes: vec![Universe::new(0, vec![0])],
         lattices: vec![],
         root_universe: 0,
     };
@@ -108,15 +99,7 @@ fn entropy_is_reported_and_plateaus() {
         upper_right: [R, R, R],
         dimension: [4, 4, 4], // coarse on purpose: every bin must be populated
     };
-    let s = KeffSettings {
-        n_particles: 3000,
-        n_inactive: 15,
-        n_active: 25,
-        temperature_k: TEMP,
-        seed: 7,
-        compute: ComputeType::CpuSingleThread,
-        ..KeffSettings::default()
-    };
+    let s = KeffSettings { temperature_k: TEMP, compute: ComputeType::CpuSingleThread, ..KeffSettings::new(3000, 15, 25).seed(7) };
     let src = SourceBox {
         lower: Position::new(-R, -R, -R),
         upper: Position::new(R, R, R),

@@ -17,7 +17,7 @@ use super::CsgModel;
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind, XPlane, YPlane, ZPlane};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::physics::transport_csg::SourceBox;
@@ -67,12 +67,12 @@ pub fn material() -> Material {
 pub fn geometry() -> Geometry {
     let bc = BoundaryType::Vacuum;
     let surfaces = vec![
-        SurfaceKind::XPlane(XPlane { x0: -HALF_X, bc }),
-        SurfaceKind::XPlane(XPlane { x0: HALF_X, bc }),
-        SurfaceKind::YPlane(YPlane { y0: -HALF_YZ, bc }),
-        SurfaceKind::YPlane(YPlane { y0: HALF_YZ, bc }),
-        SurfaceKind::ZPlane(ZPlane { z0: -HALF_YZ, bc }),
-        SurfaceKind::ZPlane(ZPlane { z0: HALF_YZ, bc }),
+        SurfaceKind::x_plane(-HALF_X, bc),
+        SurfaceKind::x_plane(HALF_X, bc),
+        SurfaceKind::y_plane(-HALF_YZ, bc),
+        SurfaceKind::y_plane(HALF_YZ, bc),
+        SurfaceKind::z_plane(-HALF_YZ, bc),
+        SurfaceKind::z_plane(HALF_YZ, bc),
     ];
     let hs = |surface_idx: usize, sense: HalfSpaceSense| RegionToken::HalfSpace { surface_idx, sense };
     let and = RegionToken::Intersection;
@@ -90,7 +90,7 @@ pub fn geometry() -> Geometry {
         and,
     ];
     let cells = vec![Cell::material(1, region, 0, jemima::TEMPERATURE_K)];
-    Geometry { surfaces, cells, universes: vec![Universe { id: 0, cell_indices: vec![0] }], lattices: vec![], root_universe: 0 }
+    Geometry { surfaces, cells, universes: vec![Universe::new(0, vec![0])], lattices: vec![], root_universe: 0 }
 }
 
 impl CsgModel for Natu {

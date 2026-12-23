@@ -35,17 +35,11 @@ use uom::si::volumetric_power_density::watt_per_cubic_meter;
 
 use super::*;
 use crate::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
-use crate::geometry::surface::{BoundaryType, Sphere, SurfaceKind, ZCylinder, ZPlane};
+use crate::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
 use crate::geometry::universe::Universe;
 
 fn sphere(r: f64, bc: BoundaryType) -> SurfaceKind {
-    SurfaceKind::Sphere(Sphere {
-        x0: 0.0,
-        y0: 0.0,
-        z0: 0.0,
-        r,
-        bc,
-    })
+    SurfaceKind::sphere(0.0, 0.0, 0.0, r, bc)
 }
 
 fn half(s: usize, sense: HalfSpaceSense) -> RegionToken {
@@ -80,10 +74,7 @@ fn nested_spheres(r_fuel: f64, r_shell: f64) -> Geometry {
             Cell::material(2, and(&[half(0, Outside), half(1, Inside)]), 1, 293.6),
             Cell::material(3, and(&[half(1, Outside), half(2, Inside)]), 2, 293.6),
         ],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0, 1, 2],
-        }],
+        universes: vec![Universe::new(0, vec![0, 1, 2])],
         lattices: vec![],
         root_universe: 0,
     }
@@ -236,20 +227,9 @@ fn finite_cylinder_fixed_surface_balances() {
     use HalfSpaceSense::{Inside, Outside};
     let geometry = Geometry {
         surfaces: vec![
-            SurfaceKind::ZCylinder(ZCylinder {
-                x0: 0.0,
-                y0: 0.0,
-                r: 0.5,
-                bc: BoundaryType::Transmissive,
-            }),
-            SurfaceKind::ZPlane(ZPlane {
-                z0: -1.0,
-                bc: BoundaryType::Transmissive,
-            }),
-            SurfaceKind::ZPlane(ZPlane {
-                z0: 1.0,
-                bc: BoundaryType::Transmissive,
-            }),
+            SurfaceKind::z_cylinder(0.0, 0.0, 0.5, BoundaryType::Transmissive),
+            SurfaceKind::z_plane(-1.0, BoundaryType::Transmissive),
+            SurfaceKind::z_plane(1.0, BoundaryType::Transmissive),
             sphere(5.0, BoundaryType::Vacuum),
         ],
         cells: vec![
@@ -278,10 +258,7 @@ fn finite_cylinder_fixed_surface_balances() {
                 Position::ZERO,
             ),
         ],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0, 1, 2, 3],
-        }],
+        universes: vec![Universe::new(0, vec![0, 1, 2, 3])],
         lattices: vec![],
         root_universe: 0,
     };

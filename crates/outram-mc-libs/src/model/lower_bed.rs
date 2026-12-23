@@ -313,10 +313,7 @@ impl Lowering {
             s.component,
             Some(0.0),
         );
-        self.universes.push(Universe {
-            id: self.universes.len() as i32,
-            cell_indices: outer_cells,
-        });
+        self.universes.push(Universe::new(self.universes.len() as i32, outer_cells));
         let outer = self.universes.len() - 1;
 
         let placeholder: Vec<Vec<Vec<usize>>> = (0..layout.n_levels)
@@ -422,10 +419,7 @@ impl Lowering {
         );
         let last = self.cells.len() - 1;
         self.cell_pools[last] = Some(pool);
-        self.universes.push(Universe {
-            id: self.universes.len() as i32,
-            cell_indices: cells_of,
-        });
+        self.universes.push(Universe::new(self.universes.len() as i32, cells_of));
         Ok(self.universes.len() - 1)
     }
 }

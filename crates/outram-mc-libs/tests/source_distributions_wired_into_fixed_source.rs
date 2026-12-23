@@ -64,7 +64,7 @@ use std::sync::Arc;
 use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::physics::fixed_source::{
     run_fixed_source, FixedSource, FixedSourceSettings,
@@ -77,7 +77,7 @@ use outram_mc_libs::source::angle::{IsotropicAngle, MonodirectionalAngle};
 use outram_mc_libs::source::energy::{EnergyDist, Monoenergetic};
 use outram_mc_libs::source::spatial::{PointSource, SpatialDist};
 use outram_mc_libs::tally::filter::{CellFilter, EnergyFilter, FilterKind};
-use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
+use outram_mc_libs::tally::tally::{ScoreType, Tally};
 
 const R: f64 = 10.0;
 const A: f64 = 4.0;
@@ -85,20 +85,14 @@ const H: f64 = 3.0;
 
 fn void_sphere() -> Geometry {
     Geometry {
-        surfaces: vec![SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r: R,
-            bc: BoundaryType::Vacuum,
-        })],
+        surfaces: vec![SurfaceKind::sphere(0.0, 0.0, 0.0, R, BoundaryType::Vacuum)],
         cells: vec![Cell::fill(
             1,
             inside(0).tokens(),
             CellFill::Void,
             Position::ZERO,
         )],
-        universes: vec![Universe { id: 0, cell_indices: vec![0] }],
+        universes: vec![Universe::new(0, vec![0])],
         lattices: vec![],
         root_universe: 0,
     }
@@ -135,13 +129,7 @@ fn beam_source() -> IndependentSource {
 }
 
 fn flux_tally(filters: Vec<FilterKind>, n_bins: usize) -> Tally {
-    Tally {
-        id: 1,
-        name: "flux".into(),
-        filters,
-        scores: vec![ScoreType::Flux],
-        bins: vec![TallyBin::default(); n_bins], derivative: None,
-    }
+    Tally::new(1, "flux", filters, vec![ScoreType::Flux])
 }
 
 fn five_sigma(var: f64, n: usize) -> f64 {

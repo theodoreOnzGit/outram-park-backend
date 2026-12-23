@@ -19,7 +19,7 @@
 
 use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::cell_temperature::{
     bind_cell_temperatures, cell_temperature_mismatches,
@@ -28,7 +28,7 @@ use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 
 fn sphere(r: f64) -> SurfaceKind {
-    SurfaceKind::Sphere(Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r, bc: BoundaryType::Vacuum })
+    SurfaceKind::sphere(0.0, 0.0, 0.0, r, BoundaryType::Vacuum)
 }
 
 fn inside(s: usize) -> Vec<RegionToken> {
@@ -53,7 +53,7 @@ fn geometry(t_a: f64, t_b: f64) -> Geometry {
             Cell::material(1, inside(0), 0, t_a),
             Cell::material(2, inside(1), 0, t_b),
         ],
-        universes: vec![Universe { id: 0, cell_indices: vec![0, 1] }],
+        universes: vec![Universe::new(0, vec![0, 1])],
         lattices: vec![],
         root_universe: 0,
     }

@@ -82,7 +82,7 @@ use njoy_outram_park_fork::reference_data::reference_endf_or_skip;
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind, XPlane, YPlane, ZPlane};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -97,9 +97,9 @@ fn cube() -> Geometry {
     let p = |k: usize, v: f64| -> SurfaceKind {
         let bc = BoundaryType::Reflective;
         match k {
-            0 => SurfaceKind::XPlane(XPlane { x0: v, bc }),
-            1 => SurfaceKind::YPlane(YPlane { y0: v, bc }),
-            _ => SurfaceKind::ZPlane(ZPlane { z0: v, bc }),
+            0 => SurfaceKind::x_plane(v, bc),
+            1 => SurfaceKind::y_plane(v, bc),
+            _ => SurfaceKind::z_plane(v, bc),
         }
     };
     let surfaces = vec![
@@ -127,10 +127,7 @@ fn cube() -> Geometry {
     Geometry {
         surfaces,
         cells: vec![Cell::material(1, region, 0, 293.6)],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0],
-        }],
+        universes: vec![Universe::new(0, vec![0])],
         lattices: vec![],
         root_universe: 0,
     }
@@ -173,13 +170,7 @@ fn multiplicity_closes_the_infinite_medium_eigenvalue() {
         lower: Position::new(-HALF, -HALF, -HALF),
         upper: Position::new(HALF, HALF, HALF),
     };
-    let ce_settings = KeffSettings {
-        n_particles: 2000,
-        n_inactive: 20,
-        n_active: 80,
-        seed: SEED,
-        ..KeffSettings::default()
-    };
+    let ce_settings = KeffSettings::new(2000, 20, 80).seed(SEED);
     let groups = GroupStructure::log_spaced(1.0e-3, 2.0e7, 4).expect("groups");
     let mut scalar = scalar_tally(1, &groups, vec![0]);
     let ce = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &ce_settings).run_tallied(&nucs, Some(&mut scalar)) { Ok(r) => r, Err(e) => panic!("{e}") };

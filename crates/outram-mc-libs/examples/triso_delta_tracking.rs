@@ -142,12 +142,7 @@ fn main() {
     };
 
     // Delta-tracking-driven fission-source power iteration.
-    let settings = KeffSettings {
-        n_particles: 2000,
-        n_inactive: 25,
-        n_active: 75,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings::new(2000, 25, 75);
     let result = run_keff_delta(
         half,
         &materials,

@@ -47,8 +47,7 @@ use outram_mc_libs::geometry::plot::{
 };
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{
-    BoundaryType, Sphere, SurfaceKind, XPlane, YPlane, ZCylinder, ZPlane,
-};
+    BoundaryType, SurfaceKind, };
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::Material;
 
@@ -73,30 +72,19 @@ const T: BoundaryType = BoundaryType::Transmissive;
 const V: BoundaryType = BoundaryType::Vacuum;
 
 fn xp(x0: f64, bc: BoundaryType) -> SurfaceKind {
-    SurfaceKind::XPlane(XPlane { x0, bc })
+    SurfaceKind::x_plane(x0, bc)
 }
 fn yp(y0: f64, bc: BoundaryType) -> SurfaceKind {
-    SurfaceKind::YPlane(YPlane { y0, bc })
+    SurfaceKind::y_plane(y0, bc)
 }
 fn zp(z0: f64, bc: BoundaryType) -> SurfaceKind {
-    SurfaceKind::ZPlane(ZPlane { z0, bc })
+    SurfaceKind::z_plane(z0, bc)
 }
 fn zcyl(r: f64, bc: BoundaryType) -> SurfaceKind {
-    SurfaceKind::ZCylinder(ZCylinder {
-        x0: 0.0,
-        y0: 0.0,
-        r,
-        bc,
-    })
+    SurfaceKind::z_cylinder(0.0, 0.0, r, bc)
 }
 fn sph(x0: f64, y0: f64, r: f64, bc: BoundaryType) -> SurfaceKind {
-    SurfaceKind::Sphere(Sphere {
-        x0,
-        y0,
-        z0: 0.0,
-        r,
-        bc,
-    })
+    SurfaceKind::sphere(x0, y0, 0.0, r, bc)
 }
 fn mat(id: i32, region: Vec<RegionToken>, m: usize) -> Cell {
     Cell::material(id, region, m, 293.6)
@@ -119,10 +107,7 @@ fn godiva() -> (Geometry, Vec<Material>) {
         Geometry {
             surfaces: vec![sph(0.0, 0.0, 8.7407, V)],
             cells: vec![mat(1, and(&[(0, In)]), 0)],
-            universes: vec![Universe {
-                id: 0,
-                cell_indices: vec![0],
-            }],
+            universes: vec![Universe::new(0, vec![0])],
             lattices: vec![],
             root_universe: 0,
         },
@@ -173,29 +158,13 @@ fn pin_lattice() -> (Geometry, Vec<Material>) {
         mat(11, with_z(&[(4, Out), (5, In), (12, Out), (6, In)]), 2),
     ];
     let universes = vec![
-        Universe {
-            id: 0,
-            cell_indices: vec![6, 7, 8, 9, 10],
-        },
-        Universe {
-            id: 1,
-            cell_indices: vec![0, 1, 2],
-        },
-        Universe {
-            id: 2,
-            cell_indices: vec![3, 4, 5],
-        },
+        Universe::new(0, vec![6, 7, 8, 9, 10]),
+        Universe::new(1, vec![0, 1, 2]),
+        Universe::new(2, vec![3, 4, 5]),
     ];
     let mut u = vec![1usize; 9];
     u[4] = 2;
-    let lat = RectLattice {
-        id: 10,
-        n: [3, 3, 1],
-        lower_left: Position::new(-1.89, -1.89, 0.0),
-        pitch: [1.26, 1.26, 1.0],
-        universes: u,
-        outer: None,
-    };
+    let lat = RectLattice::new(10, [3, 3, 1], Position::new(-1.89, -1.89, 0.0), [1.26, 1.26, 1.0], u);
     (
         Geometry {
             surfaces,
@@ -245,10 +214,7 @@ fn overlap() -> (Geometry, Vec<Material>) {
         Geometry {
             surfaces,
             cells,
-            universes: vec![Universe {
-                id: 0,
-                cell_indices: vec![0, 1, 2, 3],
-            }],
+            universes: vec![Universe::new(0, vec![0, 1, 2, 3])],
             lattices: vec![],
             root_universe: 0,
         },
@@ -278,22 +244,10 @@ fn hex(orientation: HexOrientation, axial: bool) -> (Geometry, Vec<Material>) {
         mat(32, and(&[(0, Out)]), 3),
     ];
     let universes = vec![
-        Universe {
-            id: 0,
-            cell_indices: vec![0],
-        },
-        Universe {
-            id: 1,
-            cell_indices: vec![1, 2],
-        },
-        Universe {
-            id: 2,
-            cell_indices: vec![3, 4],
-        },
-        Universe {
-            id: 3,
-            cell_indices: vec![5, 6],
-        },
+        Universe::new(0, vec![0]),
+        Universe::new(1, vec![1, 2]),
+        Universe::new(2, vec![3, 4]),
+        Universe::new(3, vec![5, 6]),
     ];
     let (a, b, c) = (1usize, 2usize, 3usize);
     let level0 = vec![

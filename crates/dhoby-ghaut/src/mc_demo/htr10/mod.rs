@@ -320,14 +320,7 @@ fn fuel_mesh() -> outram_mc_libs::tally::mesh::RegularMesh {
 /// The run settings of the fuel-zone `k_inf`, serial or pooled (one
 /// function, so the two cannot drift apart).
 fn fuel_settings(cfg: KeffConfig) -> KeffSettings {
-    KeffSettings {
-        n_particles: cfg.n_particles,
-        n_inactive: cfg.n_inactive,
-        n_active: cfg.n_active,
-        seed: cfg.seed,
-        temperature_k: model::TEMP_K,
-        ..KeffSettings::default()
-    }
+    KeffSettings { temperature_k: model::TEMP_K, ..KeffSettings::new(cfg.n_particles, cfg.n_inactive, cfg.n_active).seed(cfg.seed) }
 }
 
 impl LoadedRung for Loaded {

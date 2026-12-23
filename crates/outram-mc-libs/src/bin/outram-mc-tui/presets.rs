@@ -40,7 +40,7 @@ use outram_mc_libs::geometry::cell::{inside, outside};
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind, XPlane, YPlane, ZCylinder};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -333,23 +333,14 @@ fn build_bare_sphere(variant: SphereVariant) -> Result<BuiltCase, String> {
         components,
     };
 
-    let surfaces = vec![SurfaceKind::Sphere(Sphere {
-        x0: 0.0,
-        y0: 0.0,
-        z0: 0.0,
-        r: radius_cm,
-        bc: BoundaryType::Vacuum,
-    })];
+    let surfaces = vec![SurfaceKind::sphere(0.0, 0.0, 0.0, radius_cm, BoundaryType::Vacuum)];
     let cells = vec![Cell::material(
         1,
         inside(0).tokens(),
         0,
         293.6,
     )];
-    let universes = vec![Universe {
-        id: 0,
-        cell_indices: vec![0],
-    }];
+    let universes = vec![Universe::new(0, vec![0])];
     let geom = Geometry {
         surfaces,
         cells,
@@ -453,40 +444,13 @@ fn build_lwr_cell() -> Result<BuiltCase, String> {
     const T: f64 = 293.6;
     let half = 0.63;
     let surfaces = vec![
-        SurfaceKind::ZCylinder(ZCylinder {
-            x0: 0.0,
-            y0: 0.0,
-            r: 0.39,
-            bc: BoundaryType::Transmissive,
-        }),
-        SurfaceKind::ZCylinder(ZCylinder {
-            x0: 0.0,
-            y0: 0.0,
-            r: 0.40,
-            bc: BoundaryType::Transmissive,
-        }),
-        SurfaceKind::ZCylinder(ZCylinder {
-            x0: 0.0,
-            y0: 0.0,
-            r: 0.46,
-            bc: BoundaryType::Transmissive,
-        }),
-        SurfaceKind::XPlane(XPlane {
-            x0: -half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::XPlane(XPlane {
-            x0: half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: -half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: half,
-            bc: BoundaryType::Reflective,
-        }),
+        SurfaceKind::z_cylinder(0.0, 0.0, 0.39, BoundaryType::Transmissive),
+        SurfaceKind::z_cylinder(0.0, 0.0, 0.40, BoundaryType::Transmissive),
+        SurfaceKind::z_cylinder(0.0, 0.0, 0.46, BoundaryType::Transmissive),
+        SurfaceKind::x_plane(-half, BoundaryType::Reflective),
+        SurfaceKind::x_plane(half, BoundaryType::Reflective),
+        SurfaceKind::y_plane(-half, BoundaryType::Reflective),
+        SurfaceKind::y_plane(half, BoundaryType::Reflective),
     ];
     let fuel = Cell::material(
         1,
@@ -518,10 +482,7 @@ fn build_lwr_cell() -> Result<BuiltCase, String> {
     let geom = Geometry {
         surfaces,
         cells: vec![fuel, gap, clad, water_cell],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0, 1, 2, 3],
-        }],
+        universes: vec![Universe::new(0, vec![0, 1, 2, 3])],
         lattices: vec![],
         root_universe: 0,
     };

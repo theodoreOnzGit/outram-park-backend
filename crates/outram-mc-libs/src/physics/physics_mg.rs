@@ -907,7 +907,7 @@ mod tests {
     use crate::geometry::cell::{inside, outside};
     use super::*;
     use crate::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
-    use crate::geometry::surface::{BoundaryType, SurfaceKind, XPlane, YPlane, ZPlane};
+    use crate::geometry::surface::{BoundaryType, SurfaceKind};
     use crate::geometry::universe::Universe;
 
     /// A canonical 2-group set with a **closed-form** infinite-medium eigenvalue.
@@ -952,30 +952,12 @@ mod tests {
     /// stand-in for an infinite homogeneous medium (zero leakage), so MC → k∞.
     fn infinite_medium_cube(a: f64) -> Geometry {
         let surfaces = vec![
-            SurfaceKind::XPlane(XPlane {
-                x0: -a,
-                bc: BoundaryType::Reflective,
-            }),
-            SurfaceKind::XPlane(XPlane {
-                x0: a,
-                bc: BoundaryType::Reflective,
-            }),
-            SurfaceKind::YPlane(YPlane {
-                y0: -a,
-                bc: BoundaryType::Reflective,
-            }),
-            SurfaceKind::YPlane(YPlane {
-                y0: a,
-                bc: BoundaryType::Reflective,
-            }),
-            SurfaceKind::ZPlane(ZPlane {
-                z0: -a,
-                bc: BoundaryType::Reflective,
-            }),
-            SurfaceKind::ZPlane(ZPlane {
-                z0: a,
-                bc: BoundaryType::Reflective,
-            }),
+            SurfaceKind::x_plane(-a, BoundaryType::Reflective),
+            SurfaceKind::x_plane(a, BoundaryType::Reflective),
+            SurfaceKind::y_plane(-a, BoundaryType::Reflective),
+            SurfaceKind::y_plane(a, BoundaryType::Reflective),
+            SurfaceKind::z_plane(-a, BoundaryType::Reflective),
+            SurfaceKind::z_plane(a, BoundaryType::Reflective),
         ];
         // Interior of the box: x>-a ∧ x<a ∧ y>-a ∧ y<a ∧ z>-a ∧ z<a.
         let region = (outside(0) & inside(1) & outside(2) & inside(3) & outside(4) & inside(5)).tokens();
@@ -983,10 +965,7 @@ mod tests {
         Geometry {
             surfaces,
             cells: vec![cell],
-            universes: vec![Universe {
-                id: 0,
-                cell_indices: vec![0],
-            }],
+            universes: vec![Universe::new(0, vec![0])],
             lattices: vec![],
             root_universe: 0,
         }

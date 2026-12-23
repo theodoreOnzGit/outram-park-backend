@@ -37,13 +37,7 @@ pub fn new_spectrum_tally() -> (Tally, Vec<f64>) {
     let filter = EnergyFilter {
         bins: edges.clone(),
     };
-    let tally = Tally {
-        id: 1,
-        name: "spectrum overlay".into(),
-        filters: vec![FilterKind::Energy(filter)],
-        scores: vec![ScoreType::Flux],
-        bins: vec![TallyBin::default(); N_SPECTRUM_BINS], derivative: None,
-    };
+    let tally = Tally::new(1, "spectrum overlay", vec![FilterKind::Energy(filter)], vec![ScoreType::Flux]);
     (tally, edges)
 }
 

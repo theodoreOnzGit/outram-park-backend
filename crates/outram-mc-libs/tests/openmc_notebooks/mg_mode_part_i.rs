@@ -57,7 +57,7 @@ use outram_mc_libs::geometry::cell::{inside, outside};
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind, XPlane, YPlane, ZPlane};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::physics::physics_mg::{run_keff_mg, MgSettings, Mgxs, MgxsLibrary};
 use outram_mc_libs::physics::transport_csg::SourceBox;
@@ -85,21 +85,18 @@ fn two_group_set() -> Mgxs {
 /// it leaks.
 fn cube(a: f64, bc: BoundaryType) -> Geometry {
     let surfaces = vec![
-        SurfaceKind::XPlane(XPlane { x0: -a, bc }),
-        SurfaceKind::XPlane(XPlane { x0: a, bc }),
-        SurfaceKind::YPlane(YPlane { y0: -a, bc }),
-        SurfaceKind::YPlane(YPlane { y0: a, bc }),
-        SurfaceKind::ZPlane(ZPlane { z0: -a, bc }),
-        SurfaceKind::ZPlane(ZPlane { z0: a, bc }),
+        SurfaceKind::x_plane(-a, bc),
+        SurfaceKind::x_plane(a, bc),
+        SurfaceKind::y_plane(-a, bc),
+        SurfaceKind::y_plane(a, bc),
+        SurfaceKind::z_plane(-a, bc),
+        SurfaceKind::z_plane(a, bc),
     ];
     let region = (outside(0) & inside(1) & outside(2) & inside(3) & outside(4) & inside(5)).tokens();
     Geometry {
         surfaces,
         cells: vec![Cell::material(1, region, 0, 293.6)],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0],
-        }],
+        universes: vec![Universe::new(0, vec![0])],
         lattices: vec![],
         root_universe: 0,
     }

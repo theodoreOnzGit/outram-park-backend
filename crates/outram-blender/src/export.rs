@@ -1382,14 +1382,14 @@ pub fn to_csg_geometry(mesh: &Mesh) -> Result<crate::csg::geometry::Geometry, Ex
     let mut surfaces: Vec<SurfaceKind> = Vec::with_capacity(desc.surfaces.len());
     for s in &desc.surfaces {
         let kind = match *s {
-            CsgSurface::XPlane { x0 } => SurfaceKind::XPlane(XPlane { x0, bc }),
-            CsgSurface::YPlane { y0 } => SurfaceKind::YPlane(YPlane { y0, bc }),
-            CsgSurface::ZPlane { z0 } => SurfaceKind::ZPlane(ZPlane { z0, bc }),
+            CsgSurface::XPlane { x0 } => SurfaceKind::x_plane(x0, bc),
+            CsgSurface::YPlane { y0 } => SurfaceKind::y_plane(y0, bc),
+            CsgSurface::ZPlane { z0 } => SurfaceKind::z_plane(z0, bc),
             CsgSurface::Sphere { x0, y0, z0, r } => {
-                SurfaceKind::Sphere(Sphere { x0, y0, z0, r, bc })
+                SurfaceKind::sphere(x0, y0, z0, r, bc)
             }
             CsgSurface::ZCylinder { x0, y0, r } => {
-                SurfaceKind::ZCylinder(ZCylinder { x0, y0, r, bc })
+                SurfaceKind::z_cylinder(x0, y0, r, bc)
             }
             // General plane `a·x + b·y + c·z = d` — the convex-faceted route (one
             // plane per face of a convex polyhedron). The CSG `Plane`
@@ -1429,10 +1429,7 @@ pub fn to_csg_geometry(mesh: &Mesh) -> Result<crate::csg::geometry::Geometry, Ex
     Ok(Geometry {
         surfaces,
         cells: vec![cell],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0],
-        }],
+        universes: vec![Universe::new(0, vec![0])],
         lattices: vec![],
         root_universe: 0,
     })

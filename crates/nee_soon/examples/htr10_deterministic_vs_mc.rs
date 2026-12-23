@@ -320,13 +320,7 @@ fn main() {
         return;
     }
 
-    let settings = KeffSettings {
-        n_particles: histories,
-        n_inactive: 20,
-        n_active: 40,
-        seed: env_usize("OUTRAM_HTR10_SEED", 20_260_919) as u64,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings::new(histories, 20, 40).seed(env_usize("OUTRAM_HTR10_SEED", 20_260_919) as u64);
     let src = SourceBox {
         lower: Position::new(-core.bed_radius, -core.bed_radius, core.conus_floor),
         upper: Position::new(core.bed_radius, core.bed_radius, core.bed_half_height),

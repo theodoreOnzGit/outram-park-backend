@@ -64,14 +64,14 @@ use std::sync::Arc;
 use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::physics::fixed_source::{
     run_fixed_source, run_fixed_source_traced, FixedSource, FixedSourceSettings,
 };
 use outram_mc_libs::source::extra::{SurfaceCrossing, SurfaceSource};
 use outram_mc_libs::tally::filter::{CellFilter, FilterKind};
-use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
+use outram_mc_libs::tally::tally::{ScoreType, Tally};
 
 const R1: f64 = 5.0;
 const R2: f64 = 10.0;
@@ -84,20 +84,8 @@ const N_BATCHES: usize = 20;
 fn two_shell_void() -> Geometry {
     Geometry {
         surfaces: vec![
-            SurfaceKind::Sphere(Sphere {
-                x0: 0.0,
-                y0: 0.0,
-                z0: 0.0,
-                r: R1,
-                bc: BoundaryType::Transmissive,
-            }),
-            SurfaceKind::Sphere(Sphere {
-                x0: 0.0,
-                y0: 0.0,
-                z0: 0.0,
-                r: R2,
-                bc: BoundaryType::Vacuum,
-            }),
+            SurfaceKind::sphere(0.0, 0.0, 0.0, R1, BoundaryType::Transmissive),
+            SurfaceKind::sphere(0.0, 0.0, 0.0, R2, BoundaryType::Vacuum),
         ],
         cells: vec![
             Cell::fill(
@@ -113,10 +101,7 @@ fn two_shell_void() -> Geometry {
                 Position::ZERO,
             ),
         ],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0, 1],
-        }],
+        universes: vec![Universe::new(0, vec![0, 1])],
         lattices: vec![],
         root_universe: 0,
     }
@@ -125,15 +110,9 @@ fn two_shell_void() -> Geometry {
 /// Track-length flux in the **outer shell only** (cell index 1) — entirely
 /// beyond the recording surface.
 fn shell_flux_tally() -> Tally {
-    Tally {
-        id: 1,
-        name: "shell flux".into(),
-        filters: vec![FilterKind::Cell(CellFilter {
+    Tally::new(1, "shell flux", vec![FilterKind::Cell(CellFilter {
             cell_indices: vec![1],
-        })],
-        scores: vec![ScoreType::Flux],
-        bins: vec![TallyBin::default(); 1], derivative: None,
-    }
+        })], vec![ScoreType::Flux])
 }
 
 fn settings(n_particles: usize, seed: u64) -> FixedSourceSettings {

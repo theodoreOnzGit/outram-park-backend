@@ -62,7 +62,7 @@ use outram_blender::unstructured::{Element, ElementKind, LengthUnit, Unstructure
 use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind, XPlane, YPlane, ZPlane};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -76,7 +76,7 @@ use outram_mc_libs::rng::lcg::prn;
 use outram_mc_libs::tally::filter::{EnergyFilter, FilterKind, MeshFilter};
 use outram_mc_libs::tally::mesh::MeshKind;
 use outram_mc_libs::tally::scoring::{score_collision_point, score_track_length};
-use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
+use outram_mc_libs::tally::tally::{ScoreType, Tally};
 
 /// The HTR-10 recipe's pebble filling fraction.
 const F: f64 = 0.61;
@@ -143,15 +143,9 @@ fn score_collision_point_bins_at_the_point() {
         vec![],
     )
     .unwrap();
-    let tally = Tally {
-        id: 1,
-        name: "point".into(),
-        filters: vec![FilterKind::Mesh(MeshFilter {
+    let tally = Tally::new(1, "point", vec![FilterKind::Mesh(MeshFilter {
             mesh: MeshKind::Unstructured(Arc::new(mesh)),
-        })],
-        scores: vec![ScoreType::Flux],
-        bins: vec![TallyBin::default(); 2], derivative: None,
-    };
+        })], vec![ScoreType::Flux]);
     let at = Position::new(0.5, 0.5, 0.5);
     let u = Direction::new(1.0, 0.0, 0.0);
     let mut point = vec![0.0; 2];
@@ -381,30 +375,12 @@ fn bcc_cell_geometry(a: f64, delta: bool) -> Geometry {
     let h = 0.5 * a;
     let r = bcc_radius(a);
     let mut surfaces = vec![
-        SurfaceKind::XPlane(XPlane {
-            x0: -h,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::XPlane(XPlane {
-            x0: h,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: -h,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: h,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::ZPlane(ZPlane {
-            z0: -h,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::ZPlane(ZPlane {
-            z0: h,
-            bc: BoundaryType::Reflective,
-        }),
+        SurfaceKind::x_plane(-h, BoundaryType::Reflective),
+        SurfaceKind::x_plane(h, BoundaryType::Reflective),
+        SurfaceKind::y_plane(-h, BoundaryType::Reflective),
+        SurfaceKind::y_plane(h, BoundaryType::Reflective),
+        SurfaceKind::z_plane(-h, BoundaryType::Reflective),
+        SurfaceKind::z_plane(h, BoundaryType::Reflective),
     ];
     let mut centres = vec![(0.0, 0.0, 0.0)];
     for sx in [-h, h] {
@@ -416,13 +392,7 @@ fn bcc_cell_geometry(a: f64, delta: bool) -> Geometry {
     }
     let first_sphere = surfaces.len();
     for &(x0, y0, z0) in &centres {
-        surfaces.push(SurfaceKind::Sphere(Sphere {
-            x0,
-            y0,
-            z0,
-            r,
-            bc: BoundaryType::Transmissive,
-        }));
+        surfaces.push(SurfaceKind::sphere(x0, y0, z0, r, BoundaryType::Transmissive));
     }
     let hs = |i: usize, sense| RegionToken::HalfSpace {
         surface_idx: i,
@@ -459,14 +429,8 @@ fn bcc_cell_geometry(a: f64, delta: bool) -> Geometry {
         surfaces,
         cells,
         universes: vec![
-            Universe {
-                id: 0,
-                cell_indices: vec![root_idx],
-            },
-            Universe {
-                id: 1,
-                cell_indices: inner,
-            },
+            Universe::new(0, vec![root_idx]),
+            Universe::new(1, inner),
         ],
         lattices: vec![],
         root_universe: 0,
@@ -476,20 +440,14 @@ fn bcc_cell_geometry(a: f64, delta: bool) -> Geometry {
 const GROUPS: [f64; 3] = [1.0e-5, 0.625, 2.0e7];
 
 fn region_tally(a: f64) -> Tally {
-    Tally {
-        id: 598,
-        name: "bcc region".into(),
-        filters: vec![
+    Tally::new(598, "bcc region", vec![
             FilterKind::Mesh(MeshFilter {
                 mesh: MeshKind::Unstructured(Arc::new(one_hex_mesh(0.5 * a))),
             }),
             FilterKind::Energy(EnergyFilter {
                 bins: GROUPS.to_vec(),
             }),
-        ],
-        scores: vec![ScoreType::Flux, ScoreType::Total],
-        bins: vec![TallyBin::default(); 2 * 2], derivative: None,
-    }
+        ], vec![ScoreType::Flux, ScoreType::Total])
 }
 
 /// `(Σ_t, rel σ)` per group of the one-cell region tally.
@@ -576,16 +534,7 @@ fn delta_tally_matches_surface_track_length_on_a_bcc_cell() {
         lower: Position::new(-h, -h, -h),
         upper: Position::new(h, h, h),
     };
-    let settings = |est| KeffSettings {
-        n_particles: 2000,
-        n_inactive: 20,
-        n_active: 30,
-        temperature_k: TEMP,
-        seed: 1,
-        compute: ComputeType::CpuSingleThread,
-        delta_tally_estimator: est,
-        ..KeffSettings::default()
-    };
+    let settings = |est| KeffSettings { temperature_k: TEMP, compute: ComputeType::CpuSingleThread, delta_tally_estimator: est, ..KeffSettings::new(2000, 20, 30).seed(1) };
     let n = 30_u64;
 
     let mut t_surf = region_tally(a);

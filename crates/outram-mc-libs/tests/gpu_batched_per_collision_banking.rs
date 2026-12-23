@@ -53,7 +53,7 @@ fn godiva() -> (Material, Vec<Nuclide>) {
 }
 
 fn settings() -> KeffSettings {
-    KeffSettings { n_particles: 2000, n_inactive: 10, n_active: 50, seed: 12345, ..KeffSettings::default() }
+    KeffSettings::new(2000, 10, 50).seed(12345)
 }
 
 /// `(k_mean, k_std, fold of every k_gen)` as bits; the fold is order-sensitive.

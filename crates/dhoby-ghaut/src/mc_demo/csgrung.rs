@@ -281,14 +281,7 @@ impl Keff {
 /// DBRC on, analog), at the case's temperature. One function for the serial
 /// [`Keff`] and the pooled run, so the two cannot drift apart.
 pub fn run_settings(cfg: KeffConfig, temperature_k: f64) -> KeffSettings {
-    KeffSettings {
-        n_particles: cfg.n_particles,
-        n_inactive: cfg.n_inactive,
-        n_active: cfg.n_active,
-        seed: cfg.seed,
-        temperature_k,
-        ..KeffSettings::default()
-    }
+    KeffSettings { temperature_k, ..KeffSettings::new(cfg.n_particles, cfg.n_inactive, cfg.n_active).seed(cfg.seed) }
 }
 
 /// Where a run's first generation starts: `source_box`, or for

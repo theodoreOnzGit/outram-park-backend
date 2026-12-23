@@ -1764,18 +1764,12 @@ pub fn condense(
 pub fn scalar_tally(id: i32, groups: &GroupStructure, material_indices: Vec<usize>) -> Tally {
     use outram_mc_libs::tally::filter::{EnergyFilter, FilterKind, MaterialFilter};
     let n = material_indices.len() * groups.n_groups() * SCALAR_SCORES.len();
-    Tally {
-        id,
-        name: "mgxs scalar".into(),
-        filters: vec![
+    Tally::new(id, "mgxs scalar", vec![
             FilterKind::Material(MaterialFilter { material_indices }),
             FilterKind::Energy(EnergyFilter {
                 bins: groups.edges().to_vec(),
             }),
-        ],
-        scores: SCALAR_SCORES.to_vec(),
-        bins: vec![TallyBin::default(); n], derivative: None,
-    }
+        ], SCALAR_SCORES.to_vec())
 }
 
 /// Build the empty scattering-matrix tally for `n_zones` materials on `groups`.

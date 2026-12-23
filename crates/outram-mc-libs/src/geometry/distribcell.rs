@@ -264,7 +264,7 @@ mod tests {
     use crate::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
     use crate::geometry::lattice::{Lattice, RectLattice};
     use crate::geometry::position::{Direction, Position};
-    use crate::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+    use crate::geometry::surface::{BoundaryType, SurfaceKind};
     use crate::geometry::universe::Universe;
 
     fn inside(s: usize) -> Vec<RegionToken> {
@@ -277,13 +277,7 @@ mod tests {
     /// Six instances, numbered in tile order.
     fn lattice_geometry() -> Geometry {
         Geometry {
-            surfaces: vec![SurfaceKind::Sphere(Sphere {
-                x0: 0.0,
-                y0: 0.0,
-                z0: 0.0,
-                r: 100.0,
-                bc: BoundaryType::Vacuum,
-            })],
+            surfaces: vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 100.0, BoundaryType::Vacuum)],
             cells: vec![
                 // 0: root cell, filled by the lattice.
                 Cell::fill(1, inside(0), CellFill::Lattice(0), Position::ZERO),
@@ -291,23 +285,10 @@ mod tests {
                 Cell::material(2, inside(0), 0, 293.6),
             ],
             universes: vec![
-                Universe {
-                    id: 0,
-                    cell_indices: vec![0],
-                },
-                Universe {
-                    id: 1,
-                    cell_indices: vec![1],
-                },
+                Universe::new(0, vec![0]),
+                Universe::new(1, vec![1]),
             ],
-            lattices: vec![Lattice::Rect(RectLattice {
-                id: 1,
-                n: [3, 2, 1],
-                lower_left: Position::new(-3.0, -2.0, -1.0),
-                pitch: [2.0, 2.0, 2.0],
-                universes: vec![1; 6],
-                outer: None,
-            })],
+            lattices: vec![Lattice::Rect(RectLattice::new(1, [3, 2, 1], Position::new(-3.0, -2.0, -1.0), [2.0, 2.0, 2.0], vec![1; 6]))],
             root_universe: 0,
         }
     }
@@ -398,10 +379,7 @@ mod tests {
         // holds the new target cell 2.
         g.cells[1] = Cell::fill(2, inside(0), CellFill::Universe(2), Position::ZERO);
         g.cells.push(Cell::material(3, inside(0), 0, 293.6));
-        g.universes.push(Universe {
-            id: 2,
-            cell_indices: vec![2],
-        });
+        g.universes.push(Universe::new(2, vec![2]));
 
         let d = DistribcellOffsets::build(&g, 2).unwrap();
         assert_eq!(d.n_instances, 6);

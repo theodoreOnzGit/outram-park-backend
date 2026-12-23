@@ -72,14 +72,14 @@ use njoy_outram_park_fork::endf::tape::Tape;
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::fixed_source::{run_fixed_source_traced, FixedSource, FixedSourceSettings};
 use outram_mc_libs::physics::track_output::{TrackEvent, TrackRecorder};
 use outram_mc_libs::tally::filter::{EnergyFilter, FilterKind};
-use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
+use outram_mc_libs::tally::tally::{ScoreType, Tally};
 
 const TEMP: f64 = 293.6;
 /// The energy window the rates are restricted to \[eV\]: inside U-238's
@@ -112,23 +112,14 @@ fn nuclide_with_tables(name: &str, file: &str, tables: bool) -> Option<Nuclide> 
 
 fn u238_sphere(r_cm: f64) -> Geometry {
     Geometry {
-        surfaces: vec![SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r: r_cm,
-            bc: BoundaryType::Vacuum,
-        })],
+        surfaces: vec![SurfaceKind::sphere(0.0, 0.0, 0.0, r_cm, BoundaryType::Vacuum)],
         cells: vec![Cell::material(
             1,
             inside(0).tokens(),
             0,
             TEMP,
         )],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0],
-        }],
+        universes: vec![Universe::new(0, vec![0])],
         lattices: vec![],
         root_universe: 0,
     }
@@ -210,15 +201,9 @@ fn fixed_source_batches(nuclides: &[Nuclide], n_batches: usize, per_batch: usize
     };
     (0..n_batches)
         .map(|b| {
-            let mut tally = Tally {
-                id: 953,
-                name: "window".into(),
-                filters: vec![FilterKind::Energy(EnergyFilter {
+            let mut tally = Tally::new(953, "window", vec![FilterKind::Energy(EnergyFilter {
                     bins: WINDOW.to_vec(),
-                })],
-                scores: vec![ScoreType::Absorption],
-                bins: vec![TallyBin::default(); 1], derivative: None,
-            };
+                })], vec![ScoreType::Absorption]);
             let mut rec = TrackRecorder::new(4 * per_batch, 100_000);
             let settings = FixedSourceSettings {
                 n_particles: per_batch,
@@ -300,7 +285,6 @@ fn fixed_source_track_length_equals_analog_capture_in_the_urr() {
 // ── 2. Collision estimators under delta tracking ─────────────────────────────
 
 use outram_mc_libs::geometry::position::Position as P3;
-use outram_mc_libs::geometry::surface::{XPlane, YPlane, ZPlane};
 use outram_mc_libs::physics::delta_tracking::Majorant;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings};
 use outram_mc_libs::physics::transport_csg::{
@@ -312,12 +296,12 @@ fn uo2_cube(a: f64, delta: bool) -> Geometry {
     let h = 0.5 * a;
     let bc = BoundaryType::Reflective;
     let surfaces = vec![
-        SurfaceKind::XPlane(XPlane { x0: -h, bc }),
-        SurfaceKind::XPlane(XPlane { x0: h, bc }),
-        SurfaceKind::YPlane(YPlane { y0: -h, bc }),
-        SurfaceKind::YPlane(YPlane { y0: h, bc }),
-        SurfaceKind::ZPlane(ZPlane { z0: -h, bc }),
-        SurfaceKind::ZPlane(ZPlane { z0: h, bc }),
+        SurfaceKind::x_plane(-h, bc),
+        SurfaceKind::x_plane(h, bc),
+        SurfaceKind::y_plane(-h, bc),
+        SurfaceKind::y_plane(h, bc),
+        SurfaceKind::z_plane(-h, bc),
+        SurfaceKind::z_plane(h, bc),
     ];
     let hs = |i: usize, sense| RegionToken::HalfSpace {
         surface_idx: i,
@@ -338,25 +322,16 @@ fn uo2_cube(a: f64, delta: bool) -> Geometry {
     Geometry {
         surfaces,
         cells: vec![if delta { cell.delta_tracked(0) } else { cell }],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0],
-        }],
+        universes: vec![Universe::new(0, vec![0])],
         lattices: vec![],
         root_universe: 0,
     }
 }
 
 fn window_tally() -> Tally {
-    Tally {
-        id: 953,
-        name: "window".into(),
-        filters: vec![FilterKind::Energy(EnergyFilter {
+    Tally::new(953, "window", vec![FilterKind::Energy(EnergyFilter {
             bins: WINDOW.to_vec(),
-        })],
-        scores: vec![ScoreType::Flux, ScoreType::Absorption],
-        bins: vec![TallyBin::default(); 2], derivative: None,
-    }
+        })], vec![ScoreType::Flux, ScoreType::Absorption])
 }
 
 /// `(R, relative sigma)` with `R = absorption / flux` in the window (the
@@ -424,16 +399,7 @@ fn delta_collision_estimators_agree_with_track_length_in_the_urr() {
         lower: P3::new(-h, -h, -h),
         upper: P3::new(h, h, h),
     };
-    let settings = |est| KeffSettings {
-        n_particles: 2000,
-        n_inactive: 20,
-        n_active: 30,
-        temperature_k: TEMP,
-        seed: 1,
-        compute: ComputeType::CpuSingleThread,
-        delta_tally_estimator: est,
-        ..KeffSettings::default()
-    };
+    let settings = |est| KeffSettings { temperature_k: TEMP, compute: ComputeType::CpuSingleThread, delta_tally_estimator: est, ..KeffSettings::new(2000, 20, 30).seed(1) };
     let n = 30_u64;
     let t0 = std::time::Instant::now();
 

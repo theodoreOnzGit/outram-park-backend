@@ -2821,7 +2821,7 @@ mod tests {
     #[test]
     fn stepping_the_power_iteration_is_the_single_thread_run_bit_for_bit() {
         let (material, nuclides) = godiva();
-        let settings = KeffSettings { n_particles: 300, n_inactive: 5, n_active: 10, ..KeffSettings::default() };
+        let settings = KeffSettings::new(300, 5, 10);
         let whole = run_keff_cpu_single(8.7407, &material, &nuclides, &settings);
         for mesh in [None, Some(PowerIteration::bounding_box_mesh(8.7407, 5))] {
             let mut it = PowerIteration::new(8.7407, &settings);
@@ -2860,7 +2860,7 @@ mod tests {
     #[test]
     fn a_point_source_spreads_and_its_entropy_rises() {
         let (material, nuclides) = godiva();
-        let settings = KeffSettings { n_particles: 400, n_inactive: 8, n_active: 2, ..KeffSettings::default() };
+        let settings = KeffSettings::new(400, 8, 2);
         let mut it = PowerIteration::new_point_source(8.7407, &settings, Position::ZERO)
             .with_entropy_mesh(PowerIteration::bounding_box_mesh(8.7407, 5));
         assert!(it.source_positions().iter().all(|p| *p == Position::ZERO));
@@ -2905,12 +2905,7 @@ mod tests {
     #[test]
     fn godiva_converges_to_sane_keff() {
         let (material, nuclides) = godiva();
-        let settings = KeffSettings {
-            n_particles: 1500,
-            n_inactive: 20,
-            n_active: 40,
-            ..KeffSettings::default()
-        };
+        let settings = KeffSettings::new(1500, 20, 40);
         let result = run_keff(8.7407, &material, &nuclides, &settings);
 
         assert_eq!(result.k_by_generation.len(), 60, "ran all generations");
@@ -2941,12 +2936,7 @@ mod tests {
                 atom_density: 4.8e-2,
             }],
         };
-        let settings = KeffSettings {
-            n_particles: 1000,
-            n_inactive: 15,
-            n_active: 25,
-            ..KeffSettings::default()
-        };
+        let settings = KeffSettings::new(1000, 15, 25);
 
         let k_big = run_keff(9.0, &material, &nuclides, &settings).k_mean;
         let k_small = run_keff(3.0, &material, &nuclides, &settings).k_mean;
@@ -3024,12 +3014,7 @@ mod tests {
     #[test]
     fn three_compute_modes_agree_on_godiva() {
         let (material, nuclides) = godiva();
-        let base = KeffSettings {
-            n_particles: 800,
-            n_inactive: 15,
-            n_active: 40,
-            ..KeffSettings::default()
-        };
+        let base = KeffSettings::new(800, 15, 40);
 
         let single = run_keff(
             8.7407,
@@ -3128,12 +3113,7 @@ mod tests {
     #[test]
     fn cpu_multi_is_reproducible() {
         let (material, nuclides) = godiva();
-        let base = KeffSettings {
-            n_particles: 600,
-            n_inactive: 10,
-            n_active: 20,
-            ..KeffSettings::default()
-        };
+        let base = KeffSettings::new(600, 10, 20);
 
         let one_a = run_keff(
             8.7407,
@@ -3276,12 +3256,7 @@ mod tests {
                 },
             ],
         };
-        let settings = KeffSettings {
-            n_particles: 5000,
-            n_inactive: 40,
-            n_active: 120,
-            ..KeffSettings::default()
-        };
+        let settings = KeffSettings::new(5000, 40, 120);
 
         // LOW tier (embedded, offline) — the first-cut reference.
         let low = vec![
@@ -3375,12 +3350,7 @@ mod tests {
         eprintln!("[sweep] host: {}", report.hardware.headline());
 
         for &n_particles in &sizes {
-            let base = KeffSettings {
-                n_particles,
-                n_inactive,
-                n_active,
-                ..KeffSettings::default()
-            };
+            let base = KeffSettings::new(n_particles, n_inactive, n_active);
             let histories_total = n_particles * n_gen;
 
             let mut runs: Vec<(&str, ComputeType)> = vec![
@@ -3508,5 +3478,20 @@ mod tests {
                 before.k_mean, before.k_std, after.k_mean, after.k_std, multi.k_mean, multi.k_std,
             );
         }
+    }
+}
+
+impl KeffSettings {
+    /// Particles per generation, inactive and active generations; everything
+    /// else default.
+    #[must_use]
+    pub fn new(n_particles: usize, n_inactive: usize, n_active: usize) -> Self {
+        KeffSettings { n_particles, n_inactive, n_active, ..KeffSettings::default() }
+    }
+
+    #[must_use]
+    pub fn seed(mut self, seed: u64) -> Self {
+        self.seed = seed;
+        self
     }
 }

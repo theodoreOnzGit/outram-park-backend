@@ -53,8 +53,8 @@
 //! measured counts, the cause of every difference and the issues filed.
 
 use outram_mc_libs::geometry::surface::{
-    BoundaryType, Plane, Quadric, Sphere, SurfaceKind, XCone, XCylinder, XPlane, XTorus, YCone,
-    YCylinder, YPlane, YTorus, ZCone, ZCylinder, ZPlane, ZTorus,
+    BoundaryType, Plane, Quadric, SurfaceKind, XCone, XCylinder, XTorus, YCone,
+    YCylinder, YTorus, ZCone, ZTorus,
 };
 use outram_mc_libs::geometry::position::{Direction, Position};
 use std::collections::BTreeMap;
@@ -211,19 +211,19 @@ fn compare(kind: &str, build: impl Fn(&[f64]) -> SurfaceKind) -> Report {
 
 #[test]
 fn xplane_matches_openmc() {
-    compare("xplane", |p| SurfaceKind::XPlane(XPlane { x0: p[0], bc: BC }))
+    compare("xplane", |p| SurfaceKind::x_plane(p[0], BC))
         .assert_all_identical("xplane");
 }
 
 #[test]
 fn yplane_matches_openmc() {
-    compare("yplane", |p| SurfaceKind::YPlane(YPlane { y0: p[0], bc: BC }))
+    compare("yplane", |p| SurfaceKind::y_plane(p[0], BC))
         .assert_all_identical("yplane");
 }
 
 #[test]
 fn zplane_matches_openmc() {
-    compare("zplane", |p| SurfaceKind::ZPlane(ZPlane { z0: p[0], bc: BC }))
+    compare("zplane", |p| SurfaceKind::z_plane(p[0], BC))
         .assert_all_identical("zplane");
 }
 
@@ -254,7 +254,7 @@ fn ycylinder_matches_openmc() {
 #[test]
 fn zcylinder_matches_openmc() {
     compare("zcyl", |p| {
-        SurfaceKind::ZCylinder(ZCylinder { x0: p[0], y0: p[1], r: p[2], bc: BC })
+        SurfaceKind::z_cylinder(p[0], p[1], p[2], BC)
     })
     .assert_all_identical("zcyl");
 }
@@ -262,7 +262,7 @@ fn zcylinder_matches_openmc() {
 #[test]
 fn sphere_matches_openmc() {
     compare("sphere", |p| {
-        SurfaceKind::Sphere(Sphere { x0: p[0], y0: p[1], z0: p[2], r: p[3], bc: BC })
+        SurfaceKind::sphere(p[0], p[1], p[2], p[3], BC)
     })
     .assert_all_identical("sphere");
 }
@@ -352,13 +352,13 @@ fn ztorus_matches_openmc() {
 /// The ten-surface model of the driver's `ray_trace()`, in the same order.
 fn trace_surfaces() -> Vec<SurfaceKind> {
     vec![
-        SurfaceKind::ZCylinder(ZCylinder { x0: 0.0, y0: 0.0, r: 1.0, bc: BC }),
-        SurfaceKind::ZCylinder(ZCylinder { x0: 0.0, y0: 0.0, r: 2.0, bc: BC }),
-        SurfaceKind::ZCylinder(ZCylinder { x0: 0.0, y0: 0.0, r: 3.5, bc: BC }),
-        SurfaceKind::Sphere(Sphere { x0: 0.5, y0: -0.25, z0: 0.0, r: 2.75, bc: BC }),
-        SurfaceKind::ZPlane(ZPlane { z0: -4.0, bc: BC }),
-        SurfaceKind::ZPlane(ZPlane { z0: 4.0, bc: BC }),
-        SurfaceKind::XPlane(XPlane { x0: 2.5, bc: BC }),
+        SurfaceKind::z_cylinder(0.0, 0.0, 1.0, BC),
+        SurfaceKind::z_cylinder(0.0, 0.0, 2.0, BC),
+        SurfaceKind::z_cylinder(0.0, 0.0, 3.5, BC),
+        SurfaceKind::sphere(0.5, -0.25, 0.0, 2.75, BC),
+        SurfaceKind::z_plane(-4.0, BC),
+        SurfaceKind::z_plane(4.0, BC),
+        SurfaceKind::x_plane(2.5, BC),
         SurfaceKind::Plane(Plane { a: 1.0, b: 2.0, c: -2.0, d: 3.0, bc: BC }),
         SurfaceKind::XCone(XCone { x0: -1.0, y0: 0.0, z0: 0.0, r_sq: 0.25, bc: BC }),
         SurfaceKind::ZTorus(ZTorus { x0: 0.0, y0: 0.0, z0: 0.0, a: 3.0, b: 2.0, c: 1.0, bc: BC }),

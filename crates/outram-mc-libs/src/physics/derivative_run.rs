@@ -543,20 +543,13 @@ pub fn run_keff_derivative_with_majorants(
 #[cfg(test)]
 mod for_tally_tests {
     use super::*;
-    use crate::tally::tally::{Tally, TallyBin};
+    use crate::tally::tally::{Tally};
 
     /// A tally's declared derivative becomes a spec; an undeclared one, or a bad
     /// score index, is an error.
     #[test]
     fn a_tally_declares_its_derivative() {
-        let mut t = Tally {
-            id: 7,
-            name: "t".into(),
-            filters: vec![],
-            scores: vec![ScoreType::Flux, ScoreType::Absorption],
-            bins: vec![TallyBin::default(); 2],
-            derivative: None,
-        };
+        let mut t = Tally::new(7, "t", vec![], vec![ScoreType::Flux, ScoreType::Absorption]);
         assert!(DerivativeSpec::for_tally(&t, 0, 0).unwrap_err().contains("no derivative"));
         let d = TallyDerivative { material_idx: 1, variable: DerivativeVariable::Density };
         t.derivative = Some(d);

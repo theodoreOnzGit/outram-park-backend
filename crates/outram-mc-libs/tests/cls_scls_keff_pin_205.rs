@@ -50,7 +50,7 @@ fn setup() -> (Vec<Nuclide>, Vec<Material>) {
 }
 
 fn settings(compute: ComputeType) -> KeffSettings {
-    KeffSettings { n_particles: 150, n_inactive: 2, n_active: 3, compute, ..KeffSettings::default() }
+    KeffSettings { compute, ..KeffSettings::new(150, 2, 3) }
 }
 
 fn k_bits(t: DhTreatment, compute: ComputeType) -> Vec<u64> {

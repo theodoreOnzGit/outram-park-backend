@@ -48,17 +48,11 @@ fn shells() -> Geometry {
         .iter()
         .enumerate()
         .map(|(i, &r)| {
-            SurfaceKind::Sphere(Sphere {
-                x0: 0.0,
-                y0: 0.0,
-                z0: 0.0,
-                r,
-                bc: if i + 1 == radii.len() {
+            SurfaceKind::sphere(0.0, 0.0, 0.0, r, if i + 1 == radii.len() {
                     BoundaryType::Vacuum
                 } else {
                     BoundaryType::Transmissive
-                },
-            })
+                })
         })
         .collect();
     let mut cells = vec![Cell::material(
@@ -79,7 +73,7 @@ fn shells() -> Geometry {
     Geometry {
         surfaces,
         cells,
-        universes: vec![Universe { id: 0, cell_indices }],
+        universes: vec![Universe::new(0, cell_indices)],
         lattices: vec![],
         root_universe: 0,
     }
@@ -281,23 +275,14 @@ fn our_godiva_slice_matches_openmcs_own_rasteriser() {
     assert!(theirs.iter().all(|r| r.len() == PIXELS), "reference row widths");
 
     let geom = Geometry {
-        surfaces: vec![SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r: R_CM,
-            bc: BoundaryType::Vacuum,
-        })],
+        surfaces: vec![SurfaceKind::sphere(0.0, 0.0, 0.0, R_CM, BoundaryType::Vacuum)],
         cells: vec![Cell::fill(
             1,
             inside(0).tokens(),
             CellFill::Void,
             Position::ZERO,
         )],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0],
-        }],
+        universes: vec![Universe::new(0, vec![0])],
         lattices: vec![],
         root_universe: 0,
     };

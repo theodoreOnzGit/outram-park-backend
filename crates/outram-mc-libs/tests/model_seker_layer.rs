@@ -294,14 +294,8 @@ fn hand_built(a: &AssembledModel, fuel: &[bool]) -> Geometry {
             bc: BoundaryType::Reflective,
         }));
     }
-    surfaces.push(SurfaceKind::ZPlane(ZPlane {
-        z0: -0.5 * h,
-        bc: BoundaryType::Reflective,
-    }));
-    surfaces.push(SurfaceKind::ZPlane(ZPlane {
-        z0: 0.5 * h,
-        bc: BoundaryType::Reflective,
-    }));
+    surfaces.push(SurfaceKind::z_plane(-0.5 * h, BoundaryType::Reflective));
+    surfaces.push(SurfaceKind::z_plane(0.5 * h, BoundaryType::Reflective));
     // Cells 0..23: the pieces. Cell 23: helium outside every ball.
     let mut cells: Vec<Cell> = sites
         .iter()
@@ -317,10 +311,7 @@ fn hand_built(a: &AssembledModel, fuel: &[bool]) -> Geometry {
         region.push(RegionToken::Intersection);
     }
     cells.push(Cell::material(24, region, gas_m, T));
-    let tile = Universe {
-        id: 0,
-        cell_indices: (0..24).collect(),
-    };
+    let tile = Universe::new(0, (0..24).collect());
     // The outer universe (never reached), and the container.
     cells.push(Cell::material(
         25,
@@ -328,10 +319,7 @@ fn hand_built(a: &AssembledModel, fuel: &[bool]) -> Geometry {
         gas_m,
         T,
     ));
-    let outer = Universe {
-        id: 1,
-        cell_indices: vec![24],
-    };
+    let outer = Universe::new(1, vec![24]);
     let mut inside = (inside(first_plane) & inside(first_plane + 1)).tokens();
     for k in 2..6 {
         inside.push(half(first_plane + k, HalfSpaceSense::Inside));
@@ -342,10 +330,7 @@ fn hand_built(a: &AssembledModel, fuel: &[bool]) -> Geometry {
     inside.push(half(first_plane + 7, HalfSpaceSense::Inside));
     inside.push(RegionToken::Intersection);
     cells.push(Cell::fill(26, inside, CellFill::Lattice(0), Position::ZERO));
-    let root = Universe {
-        id: 2,
-        cell_indices: vec![25],
-    };
+    let root = Universe::new(2, vec![25]);
     let lattice = HexLattice::from_rings(
         1,
         HexOrientation::Y,

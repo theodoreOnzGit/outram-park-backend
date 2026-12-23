@@ -295,13 +295,7 @@ pub fn build_triso_particle(
         .as_array()
         .into_iter()
         .map(|r| {
-            SurfaceKind::Sphere(Sphere {
-                x0: center.x,
-                y0: center.y,
-                z0: center.z,
-                r,
-                bc: BoundaryType::Transmissive,
-            })
+            SurfaceKind::sphere(center.x, center.y, center.z, r, BoundaryType::Transmissive)
         })
         .collect();
 
@@ -339,10 +333,7 @@ pub fn build_triso_particle(
         temperature,
     ));
 
-    let universe = Universe {
-        id: universe_id,
-        cell_indices: (0..6).map(|i| cell_base + i).collect(),
-    };
+    let universe = Universe::new(universe_id, (0..6).map(|i| cell_base + i).collect());
 
     TrisoParticle {
         surfaces,

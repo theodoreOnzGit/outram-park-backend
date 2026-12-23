@@ -3519,23 +3519,14 @@ mod leakage_tests {
     /// Single HEU sphere of radius `r_cm` with boundary condition `bc`.
     fn heu_sphere(r_cm: f64, bc: BoundaryType) -> Geometry {
         Geometry {
-            surfaces: vec![SurfaceKind::Sphere(Sphere {
-                x0: 0.0,
-                y0: 0.0,
-                z0: 0.0,
-                r: r_cm,
-                bc,
-            })],
+            surfaces: vec![SurfaceKind::sphere(0.0, 0.0, 0.0, r_cm, bc)],
             cells: vec![Cell::material(
                 1,
                 inside(0).tokens(),
                 0,
                 293.6,
             )],
-            universes: vec![Universe {
-                id: 0,
-                cell_indices: vec![0],
-            }],
+            universes: vec![Universe::new(0, vec![0])],
             lattices: vec![],
             root_universe: 0,
         }
@@ -3545,30 +3536,19 @@ mod leakage_tests {
     /// coarse leak grid, as the reactor-physics helper will build them.
     fn tally_and_leak_grid() -> (Tally, Vec<f64>) {
         let edges = vec![0.0, 0.625, 2.0e7];
-        let tally = Tally {
-            id: 0,
-            name: "rp".into(),
-            filters: vec![
+        let tally = Tally::new(0, "rp", vec![
                 FilterKind::Energy(EnergyFilter {
                     bins: edges.clone(),
                 }),
                 FilterKind::Material(MaterialFilter {
                     material_indices: vec![0],
                 }),
-            ],
-            scores: vec![ScoreType::Flux, ScoreType::Absorption, ScoreType::NuFission],
-            bins: vec![TallyBin::default(); 2 * 1 * 3], derivative: None,
-        };
+            ], vec![ScoreType::Flux, ScoreType::Absorption, ScoreType::NuFission]);
         (tally, edges)
     }
 
     fn settings() -> KeffSettings {
-        KeffSettings {
-            n_particles: 400,
-            n_inactive: 10,
-            n_active: 20,
-            ..KeffSettings::default()
-        }
+        KeffSettings::new(400, 10, 20)
     }
 
     fn src() -> SourceBox {
@@ -3586,7 +3566,7 @@ mod leakage_tests {
     #[test]
     fn a_model_with_a_hole_is_refused_not_returned_as_k() {
         let (mats, nucs) = godiva();
-        let s = KeffSettings { n_particles: 100, n_inactive: 2, n_active: 3, ..KeffSettings::default() };
+        let s = KeffSettings::new(100, 2, 3);
         let holed = heu_sphere(8.7407, BoundaryType::Transmissive);
         let err = crate::outrammc::Model::from_parts(&holed, &mats, src(), &s).run_tallied(&nucs, None).unwrap_err();
         let (lost, simulated) = err.lost_particles.expect("refused for lost particles");
@@ -3616,7 +3596,7 @@ mod leakage_tests {
         for compute in [ComputeType::CpuSingleThread, ComputeType::CpuMultiThread(ThreadCount::Fixed(2))] {
             let run = |norm: bool| {
                 let (mut t, _) = tally_and_leak_grid();
-                let s = KeffSettings { n_particles: 300, n_inactive: 2, n_active: 4, compute, normalise_tallies: norm, ..KeffSettings::default() };
+                let s = KeffSettings { compute, normalise_tallies: norm, ..KeffSettings::new(300, 2, 4) };
                 let r = match crate::outrammc::Model::from_parts(&geom, &mats, src(), &s).run_tallied(&nucs, Some(&mut t)) { Ok(r) => r, Err(e) => panic!("{e}") };
                 (r.k_by_generation, t.bins.iter().map(|b| b.mean_realized()).collect::<Vec<f64>>())
             };
@@ -3641,13 +3621,7 @@ mod leakage_tests {
         let geom = heu_sphere(8.7407, BoundaryType::Vacuum);
         let run = |threads: usize| {
             let (mut t, _) = tally_and_leak_grid();
-            let s = KeffSettings {
-                n_particles: 700,
-                n_inactive: 2,
-                n_active: 3,
-                compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(threads)),
-                ..KeffSettings::default()
-            };
+            let s = KeffSettings { compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(threads)), ..KeffSettings::new(700, 2, 3) };
             let r = match crate::outrammc::Model::from_parts(&geom, &mats, src(), &s).run_tallied(&nucs, Some(&mut t)) { Ok(r) => r, Err(e) => panic!("{e}") };
             (r.k_by_generation, t.bins.iter().map(|b| (b.sum, b.sum_sq)).collect::<Vec<_>>())
         };
@@ -3666,7 +3640,7 @@ mod leakage_tests {
         use crate::tally::trigger::{Trigger, TriggerMetric};
         let (mats, nucs) = godiva();
         let geom = heu_sphere(8.7407, BoundaryType::Vacuum);
-        let plain = KeffSettings { n_particles: 100, n_inactive: 2, n_active: 30, ..KeffSettings::default() };
+        let plain = KeffSettings::new(100, 2, 30);
         let r = match crate::outrammc::Model::from_parts(&geom, &mats, src(), &plain).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
         assert_eq!(r.active_generations(&plain), 30);
         let trig = Trigger { metric: TriggerMetric::StandardDeviation, threshold: 1.0, ignore_zeros: false };
@@ -3685,10 +3659,10 @@ mod leakage_tests {
         let geom = heu_sphere(8.7407, BoundaryType::Vacuum);
         let mut vr = crate::physics::variance_reduction::VarianceReduction::default();
         vr.max_particle_events = 1;
-        let s = KeffSettings { n_particles: 50, n_inactive: 1, n_active: 1, variance_reduction: vr, ..KeffSettings::default() };
+        let s = KeffSettings { variance_reduction: vr, ..KeffSettings::new(50, 1, 1) };
         let r = match crate::outrammc::Model::from_parts(&geom, &mats, src(), &s).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
         assert!(r.stuck_events > 0, "a 1-event cap cuts histories off");
-        let d = match crate::outrammc::Model::from_parts(&geom, &mats, src(), &KeffSettings { n_particles: 50, n_inactive: 1, n_active: 1, ..KeffSettings::default() }).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
+        let d = match crate::outrammc::Model::from_parts(&geom, &mats, src(), &KeffSettings::new(50, 1, 1)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
         assert_eq!(d.stuck_events, 0, "the default cap cuts nothing off");
     }
 
@@ -3701,11 +3675,10 @@ mod leakage_tests {
     fn a_lattice_of_tile_bounded_pins_loses_no_histories() {
         use crate::geometry::cell::CellFill;
         use crate::geometry::lattice::{Lattice, RectLattice};
-        use crate::geometry::surface::{XPlane, YPlane};
         let (mats, nucs) = godiva();
         let (pitch, h) = (1.26_f64, 0.63_f64);
-        let xp = |x0: f64, bc| SurfaceKind::XPlane(XPlane { x0, bc });
-        let yp = |y0: f64, bc| SurfaceKind::YPlane(YPlane { y0, bc });
+        let xp = |x0: f64, bc| SurfaceKind::x_plane(x0, bc);
+        let yp = |y0: f64, bc| SurfaceKind::y_plane(y0, bc);
         let (v, t) = (BoundaryType::Vacuum, BoundaryType::Transmissive);
         let surfaces = vec![
             xp(0.0, v), xp(2.0 * pitch, v), yp(0.0, v), yp(2.0 * pitch, v),
@@ -3729,21 +3702,14 @@ mod leakage_tests {
             surfaces,
             cells: vec![root, pin],
             universes: vec![
-                Universe { id: 0, cell_indices: vec![0] },
-                Universe { id: 1, cell_indices: vec![1] },
+                Universe::new(0, vec![0]),
+                Universe::new(1, vec![1]),
             ],
-            lattices: vec![Lattice::Rect(RectLattice {
-                id: 1,
-                n: [2, 2, 1],
-                lower_left: Position::new(0.0, 0.0, -0.5),
-                pitch: [pitch, pitch, 1.0],
-                universes: vec![1, 1, 1, 1],
-                outer: None,
-            })],
+            lattices: vec![Lattice::Rect(RectLattice::new(1, [2, 2, 1], Position::new(0.0, 0.0, -0.5), [pitch, pitch, 1.0], vec![1, 1, 1, 1]))],
             root_universe: 0,
         };
         let source = SourceBox { lower: Position::new(0.2, 0.2, -0.3), upper: Position::new(2.3, 2.3, 0.3) };
-        let s = KeffSettings { n_particles: 300, n_inactive: 2, n_active: 3, ..KeffSettings::default() };
+        let s = KeffSettings::new(300, 2, 3);
         let r = crate::outrammc::Model::from_parts(&geom, &mats, source, &s).run_tallied(&nucs, None).expect("no lost-particle refusal");
         assert_eq!(r.lost_locate, 0, "no history may be lost in a tile-bounded lattice");
         assert_eq!(r.neg_dist, 0);
@@ -3765,7 +3731,7 @@ mod leakage_tests {
         let ens = |vr: VarianceReduction| -> (f64, f64) {
             let ks: Vec<f64> = (1..=10u64)
                 .map(|seed| {
-                    let s = KeffSettings { n_particles: 400, n_inactive: 5, n_active: 15, seed, variance_reduction: vr.clone(), ..KeffSettings::default() };
+                    let s = KeffSettings { variance_reduction: vr.clone(), ..KeffSettings::new(400, 5, 15).seed(seed) };
                     (match crate::outrammc::Model::from_parts(&geom, &mats, src(), &s).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }).k_mean
                 })
                 .collect();
@@ -3808,7 +3774,7 @@ mod leakage_tests {
             (c(i), c(j), c(k))
         };
         let cv = |vr: VarianceReduction| -> f64 {
-            let s = KeffSettings { n_particles: 20000, n_inactive: 30, n_active: 0, seed: 3, variance_reduction: vr, ..KeffSettings::default() };
+            let s = KeffSettings { variance_reduction: vr, ..KeffSettings::new(20000, 30, 0).seed(3) };
             let mut it = CsgPowerIteration::new(&geom, &mats, &nucs, src(), &s);
             for _ in 0..30 {
                 if it.step(&geom, &mats, &nucs).is_none() {
@@ -3851,7 +3817,7 @@ mod leakage_tests {
         let geom = heu_sphere(8.7407, BoundaryType::Vacuum);
         let mesh = |n: usize| RegularMesh { lower_left: [-9.0; 3], upper_right: [9.0; 3], dimension: [n; 3] };
         let run = |vr: crate::physics::variance_reduction::VarianceReduction| {
-            let s = KeffSettings { n_particles: 400, n_inactive: 5, n_active: 15, variance_reduction: vr, ..KeffSettings::default() };
+            let s = KeffSettings { variance_reduction: vr, ..KeffSettings::new(400, 5, 15) };
             match crate::outrammc::Model::from_parts(&geom, &mats, src(), &s).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }
         };
         let base = run(crate::physics::variance_reduction::VarianceReduction::default());
@@ -3897,7 +3863,7 @@ mod leakage_tests {
             if windowed {
                 vr = vr.with_weight_windows(ww.clone());
             }
-            let s = KeffSettings { n_particles: 100, n_inactive: 1, n_active: 2, variance_reduction: vr, ..KeffSettings::default() };
+            let s = KeffSettings { variance_reduction: vr, ..KeffSettings::new(100, 1, 2) };
             (match crate::outrammc::Model::from_parts(&geom, &mats, src(), &s).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }).k_by_generation
         };
         assert_eq!(run(1.0, true), run(0.0, true), "windows on: the cutoff must not act");
@@ -4943,23 +4909,14 @@ mod scored_step_tests {
 
     fn godiva_core() -> (Geometry, Vec<Material>, Vec<Nuclide>) {
         let g = Geometry {
-            surfaces: vec![SurfaceKind::Sphere(Sphere {
-                x0: 0.0,
-                y0: 0.0,
-                z0: 0.0,
-                r: 8.7407,
-                bc: BoundaryType::Vacuum,
-            })],
+            surfaces: vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 8.7407, BoundaryType::Vacuum)],
             cells: vec![Cell::material(
                 1,
                 inside(0).tokens(),
                 0,
                 293.6,
             )],
-            universes: vec![Universe {
-                id: 0,
-                cell_indices: vec![0],
-            }],
+            universes: vec![Universe::new(0, vec![0])],
             lattices: vec![],
             root_universe: 0,
         };
@@ -5009,13 +4966,7 @@ mod scored_step_tests {
     #[test]
     fn extra_scoring_changes_nothing_and_matches_a_lone_tally() {
         let (g, m, n) = godiva_core();
-        let s = KeffSettings {
-            n_particles: 300,
-            n_inactive: 0,
-            n_active: 8,
-            seed: 7,
-            ..KeffSettings::default()
-        };
+        let s = KeffSettings::new(300, 0, 8).seed(7);
         let sb = SourceBox {
             lower: Position::new(-8.7, -8.7, -8.7),
             upper: Position::new(8.7, 8.7, 8.7),
@@ -5089,13 +5040,7 @@ mod scored_step_tests {
     #[test]
     fn step_par_matches_run_keff_csg_par_on_any_pool() {
         let (g, m, n) = godiva_core();
-        let s = KeffSettings {
-            n_particles: 300,
-            n_inactive: 2,
-            n_active: 6,
-            seed: 7,
-            ..KeffSettings::default()
-        };
+        let s = KeffSettings::new(300, 2, 6).seed(7);
         let sb = SourceBox {
             lower: Position::new(-8.7, -8.7, -8.7),
             upper: Position::new(8.7, 8.7, 8.7),

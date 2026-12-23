@@ -267,14 +267,7 @@ fn main() {
     // Defaults 5000 x [40 + 120]; OUTRAM_NPART / OUTRAM_NINACTIVE /
     // OUTRAM_NACTIVE override them for profiling (`vv::bench_run_size`).
     let (n_particles, n_inactive, n_active) = outram_mc_libs::vv::bench_run_size(5000, 40, 120);
-    let settings = KeffSettings {
-        n_particles,
-        n_inactive,
-        n_active,
-        temperature_k: TEMP_K,
-        compute: ComputeType::CpuMultiThread(Default::default()),
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings { temperature_k: TEMP_K, compute: ComputeType::CpuMultiThread(Default::default()), ..KeffSettings::new(n_particles, n_inactive, n_active) };
     // Start inside the solution; `only_fissionable` is implicit in the driver.
     let src = hst009::source_box();
 

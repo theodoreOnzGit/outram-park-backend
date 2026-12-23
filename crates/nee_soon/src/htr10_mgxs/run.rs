@@ -139,15 +139,7 @@ pub fn run_case(
         }
     };
     let majorant = bed_majorant(&mats, &nucs);
-    let settings = KeffSettings {
-        n_particles: case.particles,
-        n_inactive: case.inactive,
-        n_active: case.active,
-        temperature_k: t_k,
-        seed: case.seed,
-        compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(threads)),
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings { temperature_k: t_k, compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(threads)), ..KeffSettings::new(case.particles, case.inactive, case.active).seed(case.seed) };
     data_notes.push(format!(
         "delta-tracked bed tallied with the {:?} estimator (gh:#598)",
         settings.delta_tally_estimator

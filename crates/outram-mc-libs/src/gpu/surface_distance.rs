@@ -1257,9 +1257,9 @@ mod tests {
     /// One representative surface of every [`SurfaceKind`], in declaration order.
     fn one_of_each() -> Vec<SurfaceKind> {
         vec![
-            SurfaceKind::XPlane(XPlane { x0: 0.7, bc: BC }),
-            SurfaceKind::YPlane(YPlane { y0: -0.3, bc: BC }),
-            SurfaceKind::ZPlane(ZPlane { z0: 1.2, bc: BC }),
+            SurfaceKind::x_plane(0.7, BC),
+            SurfaceKind::y_plane(-0.3, BC),
+            SurfaceKind::z_plane(1.2, BC),
             SurfaceKind::Plane(Plane {
                 a: 1.0,
                 b: 2.0,
@@ -1267,13 +1267,7 @@ mod tests {
                 d: 0.5,
                 bc: BC,
             }),
-            SurfaceKind::Sphere(Sphere {
-                x0: 0.1,
-                y0: -0.2,
-                z0: 0.3,
-                r: 1.5,
-                bc: BC,
-            }),
+            SurfaceKind::sphere(0.1, -0.2, 0.3, 1.5, BC),
             SurfaceKind::XCylinder(XCylinder {
                 y0: 0.2,
                 z0: -0.1,
@@ -1286,12 +1280,7 @@ mod tests {
                 r: 0.9,
                 bc: BC,
             }),
-            SurfaceKind::ZCylinder(ZCylinder {
-                x0: 0.15,
-                y0: 0.05,
-                r: 1.1,
-                bc: BC,
-            }),
+            SurfaceKind::z_cylinder(0.15, 0.05, 1.1, BC),
             SurfaceKind::XCone(XCone {
                 x0: 0.0,
                 y0: 0.0,
@@ -1468,19 +1457,8 @@ mod tests {
     /// distance in both `f64` and the `f32` mirror, agreeing within the band.
     #[test]
     fn cpu_f32_mirror_coincident_matches_f64() {
-        let sph = SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r: 1.0,
-            bc: BC,
-        });
-        let cyl = SurfaceKind::ZCylinder(ZCylinder {
-            x0: 0.0,
-            y0: 0.0,
-            r: 1.0,
-            bc: BC,
-        });
+        let sph = SurfaceKind::sphere(0.0, 0.0, 0.0, 1.0, BC);
+        let cyl = SurfaceKind::z_cylinder(0.0, 0.0, 1.0, BC);
         let enc = encode_surfaces(core::slice::from_ref(&sph));
         let enc_c = encode_surfaces(core::slice::from_ref(&cyl));
 

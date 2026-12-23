@@ -549,15 +549,7 @@ mod desktop {
         for &seed in seeds {
             let t = Instant::now();
             let cfg = ReactorPhysicsConfig {
-                keff: KeffSettings {
-                    n_particles: 4000,
-                    n_inactive: 30,
-                    n_active: 80,
-                    temperature_k: TEMP_K,
-                    seed,
-                    compute: ComputeType::CpuMultiThread(Default::default()),
-                    ..KeffSettings::default()
-                },
+                keff: KeffSettings { temperature_k: TEMP_K, compute: ComputeType::CpuMultiThread(Default::default()), ..KeffSettings::new(4000, 30, 80).seed(seed) },
                 source_box: SourceBox {
                     lower: Position::new(-r_fuel, -r_fuel, -r_fuel),
                     upper: Position::new(r_fuel, r_fuel, r_fuel),

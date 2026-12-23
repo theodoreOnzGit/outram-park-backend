@@ -46,7 +46,7 @@ use outram_mc_libs::geometry::distribcell::DistribcellOffsets;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::lattice::{Lattice, RectLattice};
 use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind, XPlane, YPlane, ZPlane};
+use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -62,7 +62,7 @@ use outram_mc_libs::tally::filter::SurfaceFilter;
 use outram_mc_libs::tally::filter_extra::*;
 use outram_mc_libs::tally::history_events::{history_events, score_history};
 use outram_mc_libs::tally::mesh::{MeshKind, RegularMesh};
-use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
+use outram_mc_libs::tally::tally::{ScoreType, Tally};
 use std::path::PathBuf;
 use std::sync::{Arc, OnceLock};
 
@@ -120,13 +120,13 @@ fn model() -> Option<&'static Model> {
         .ok()?;
         let bc = BoundaryType::Vacuum;
         let surfaces = vec![
-            SurfaceKind::Sphere(Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 2.0, bc: BoundaryType::Transmissive }),
-            SurfaceKind::XPlane(XPlane { x0: -9.0, bc }),
-            SurfaceKind::XPlane(XPlane { x0: 9.0, bc }),
-            SurfaceKind::YPlane(YPlane { y0: -3.0, bc }),
-            SurfaceKind::YPlane(YPlane { y0: 3.0, bc }),
-            SurfaceKind::ZPlane(ZPlane { z0: -3.0, bc }),
-            SurfaceKind::ZPlane(ZPlane { z0: 3.0, bc }),
+            SurfaceKind::sphere(0.0, 0.0, 0.0, 2.0, BoundaryType::Transmissive),
+            SurfaceKind::x_plane(-9.0, bc),
+            SurfaceKind::x_plane(9.0, bc),
+            SurfaceKind::y_plane(-3.0, bc),
+            SurfaceKind::y_plane(3.0, bc),
+            SurfaceKind::z_plane(-3.0, bc),
+            SurfaceKind::z_plane(3.0, bc),
         ];
         use HalfSpaceSense::{Inside, Outside};
         let hs = |i: usize, s| RegionToken::HalfSpace { surface_idx: i, sense: s };
@@ -139,17 +139,10 @@ fn model() -> Option<&'static Model> {
                 Cell::material(2, outside(0).tokens(), 1, None::<f64>),
             ],
             universes: vec![
-                Universe { id: 0, cell_indices: vec![0] },
-                Universe { id: 1, cell_indices: vec![1, 2] },
+                Universe::new(0, vec![0]),
+                Universe::new(1, vec![1, 2]),
             ],
-            lattices: vec![Lattice::Rect(RectLattice {
-                id: 5,
-                n: [3, 1, 1],
-                lower_left: Position::new(-9.0, -3.0, -3.0),
-                pitch: [6.0, 6.0, 6.0],
-                universes: vec![1; 3],
-                outer: None,
-            })],
+            lattices: vec![Lattice::Rect(RectLattice::new(5, [3, 1, 1], Position::new(-9.0, -3.0, -3.0), [6.0, 6.0, 6.0], vec![1; 3]))],
             root_universe: 0,
         };
         let mat = |id: i32, rho: f64| Material {
@@ -173,7 +166,7 @@ fn mesh() -> RegularMesh {
 
 fn tally(filters: Vec<FilterKind>, score: ScoreType) -> Tally {
     let n: usize = filters.iter().map(|f| f.n_bins()).product();
-    Tally { id: 1, name: "t".into(), filters, scores: vec![score], bins: vec![TallyBin::default(); n], derivative: None }
+    Tally::new(1, "t", filters, vec![score])
 }
 
 /// Run one site through the REAL fixed-source runner; the tally's per-bin sums.
@@ -684,7 +677,7 @@ fn load_stat(name: &str) -> Vec<(f64, f64)> {
 
 fn model_b() -> Option<(Geometry, Vec<Material>)> {
     model()?;
-    let surfaces = vec![SurfaceKind::Sphere(Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 10.0, bc: BoundaryType::Vacuum })];
+    let surfaces = vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 10.0, BoundaryType::Vacuum)];
     let geom = Geometry {
         surfaces,
         cells: vec![Cell::material(
@@ -693,7 +686,7 @@ fn model_b() -> Option<(Geometry, Vec<Material>)> {
             0,
             None::<f64>,
         )],
-        universes: vec![Universe { id: 0, cell_indices: vec![0] }],
+        universes: vec![Universe::new(0, vec![0])],
         lattices: vec![],
         root_universe: 0,
     };

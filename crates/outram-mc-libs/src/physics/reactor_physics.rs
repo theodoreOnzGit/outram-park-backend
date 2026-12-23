@@ -612,20 +612,14 @@ pub fn run_keff_reactor_physics(
 
     // scores: 0 = Flux, 1 = Absorption, 2 = NuFission
     const N_SCORES: usize = 3;
-    let mut tally = Tally {
-        id: 0,
-        name: "reactor_physics".into(),
-        filters: vec![
+    let mut tally = Tally::new(0, "reactor_physics", vec![
             FilterKind::Energy(EnergyFilter {
                 bins: edges.clone(),
             }),
             FilterKind::Material(MaterialFilter {
                 material_indices: all_mats,
             }),
-        ],
-        scores: vec![ScoreType::Flux, ScoreType::Absorption, ScoreType::NuFission],
-        bins: vec![TallyBin::default(); n_e * n_mat * N_SCORES], derivative: None,
-    };
+        ], vec![ScoreType::Flux, ScoreType::Absorption, ScoreType::NuFission]);
     let mut leak_bins: Vec<TallyBin> = vec![TallyBin::default(); n_e];
 
     // ── Transport ────────────────────────────────────────────────────────────
@@ -781,7 +775,7 @@ mod tests {
     use crate::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
     use crate::geometry::geometry::Geometry;
     use crate::geometry::position::Position;
-    use crate::geometry::surface::{BoundaryType, SurfaceKind, XPlane, YPlane, ZCylinder};
+    use crate::geometry::surface::{BoundaryType, SurfaceKind};
     use crate::geometry::universe::Universe;
     use crate::material::material::{Material, NuclideComponent};
     use crate::material::nuclide::Nuclide;
@@ -826,16 +820,11 @@ mod tests {
     /// (thick moderator) softens the spectrum toward thermal.
     fn pincell_sized(bc: BoundaryType, r_fuel: f64, half: f64) -> Geometry {
         let surfaces = vec![
-            SurfaceKind::ZCylinder(ZCylinder {
-                x0: 0.0,
-                y0: 0.0,
-                r: r_fuel,
-                bc: BoundaryType::Transmissive,
-            }),
-            SurfaceKind::XPlane(XPlane { x0: -half, bc }),
-            SurfaceKind::XPlane(XPlane { x0: half, bc }),
-            SurfaceKind::YPlane(YPlane { y0: -half, bc }),
-            SurfaceKind::YPlane(YPlane { y0: half, bc }),
+            SurfaceKind::z_cylinder(0.0, 0.0, r_fuel, BoundaryType::Transmissive),
+            SurfaceKind::x_plane(-half, bc),
+            SurfaceKind::x_plane(half, bc),
+            SurfaceKind::y_plane(-half, bc),
+            SurfaceKind::y_plane(half, bc),
         ];
         let fuel = Cell::material(
             1,
@@ -852,10 +841,7 @@ mod tests {
         Geometry {
             surfaces,
             cells: vec![fuel, moder],
-            universes: vec![Universe {
-                id: 0,
-                cell_indices: vec![0, 1],
-            }],
+            universes: vec![Universe::new(0, vec![0, 1])],
             lattices: vec![],
             root_universe: 0,
         }
@@ -882,12 +868,7 @@ mod tests {
     }
 
     fn cheap_keff() -> KeffSettings {
-        KeffSettings {
-            n_particles: 250,
-            n_inactive: 8,
-            n_active: 12,
-            ..KeffSettings::default()
-        }
+        KeffSettings::new(250, 8, 12)
     }
 
     fn config_for(r_fuel: f64) -> ReactorPhysicsConfig {

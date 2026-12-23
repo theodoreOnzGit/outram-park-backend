@@ -220,7 +220,7 @@ fn xs_cases(lib: &XsLibrary) -> Vec<(&'static str, XsFigure)> {
 fn traced_tracks() -> Vec<outram_mc_libs::physics::track_output::Track> {
     use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
     use outram_mc_libs::geometry::geometry::Geometry;
-    use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+    use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
     use outram_mc_libs::geometry::universe::Universe;
     use outram_mc_libs::material::material::{Material, NuclideComponent};
     use outram_mc_libs::material::nuclide::Nuclide;
@@ -229,23 +229,14 @@ fn traced_tracks() -> Vec<outram_mc_libs::physics::track_output::Track> {
 
     let c12 = Nuclide::from_ace_file(vv_dir().join("data/C12.ace.gz"), "C12").expect("C12 nuclide");
     let geom = Geometry {
-        surfaces: vec![SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r: 15.0,
-            bc: BoundaryType::Vacuum,
-        })],
+        surfaces: vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 15.0, BoundaryType::Vacuum)],
         cells: vec![Cell::fill(
             1,
             inside(0).tokens(),
             CellFill::Material(0),
             Position::ZERO,
         )],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0],
-        }],
+        universes: vec![Universe::new(0, vec![0])],
         lattices: vec![],
         root_universe: 0,
     };

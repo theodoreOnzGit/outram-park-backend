@@ -42,7 +42,7 @@ use outram_mc_libs::geometry::cell::{inside};
 use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -56,14 +56,14 @@ use outram_mc_libs::tally::tally::ScoreType;
 
 fn reflective_sphere(r: f64) -> Geometry {
     Geometry {
-        surfaces: vec![SurfaceKind::Sphere(Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r, bc: BoundaryType::Reflective })],
+        surfaces: vec![SurfaceKind::sphere(0.0, 0.0, 0.0, r, BoundaryType::Reflective)],
         cells: vec![Cell::fill(
             1,
             inside(0).tokens(),
             CellFill::Material(0),
             Position::ZERO,
         )],
-        universes: vec![Universe { id: 0, cell_indices: vec![0] }],
+        universes: vec![Universe::new(0, vec![0])],
         lattices: vec![],
         root_universe: 0,
     }
@@ -124,7 +124,7 @@ fn the_absorption_rate_derivative_is_zero_in_an_infinite_keff_medium() {
         ],
     }];
     let geom = reflective_sphere(8.7407);
-    let settings = KeffSettings { n_particles: 2000, n_inactive: 10, n_active: 20, seed: 5, ..KeffSettings::default() };
+    let settings = KeffSettings::new(2000, 10, 20).seed(5);
     let src = SourceBox { lower: Position::new(-3.0, -3.0, -3.0), upper: Position::new(3.0, 3.0, 3.0) };
     let spec = DerivativeSpec {
         derivative: TallyDerivative { material_idx: 0, variable: DerivativeVariable::Density },
@@ -162,7 +162,7 @@ fn the_nu_fission_rate_derivative_is_zero_in_an_infinite_keff_medium() {
         ],
     }];
     let geom = reflective_sphere(8.7407);
-    let settings = KeffSettings { n_particles: 2000, n_inactive: 10, n_active: 20, seed: 5, ..KeffSettings::default() };
+    let settings = KeffSettings::new(2000, 10, 20).seed(5);
     let src = SourceBox { lower: Position::new(-3.0, -3.0, -3.0), upper: Position::new(3.0, 3.0, 3.0) };
     let spec = DerivativeSpec {
         derivative: TallyDerivative { material_idx: 0, variable: DerivativeVariable::Density },
@@ -240,7 +240,7 @@ fn the_absorption_rate_derivative_is_zero_in_an_infinite_delta_tracked_medium() 
     let (lo, hi) = (1.0e-5_f64, 2.0e7_f64);
     let grid: Vec<f64> = (0..512).map(|i| (lo.ln() + (hi.ln() - lo.ln()) * i as f64 / 511.0).exp()).collect();
     let maj = Majorant::over_indices(&mats, &[0], &nuclides, &grid, 0.5);
-    let settings = KeffSettings { n_particles: 2000, n_inactive: 10, n_active: 20, seed: 5, ..KeffSettings::default() };
+    let settings = KeffSettings::new(2000, 10, 20).seed(5);
     let src = SourceBox { lower: Position::new(-3.0, -3.0, -3.0), upper: Position::new(3.0, 3.0, 3.0) };
     let spec = DerivativeSpec {
         derivative: TallyDerivative { material_idx: 0, variable: DerivativeVariable::Density },

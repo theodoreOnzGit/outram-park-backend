@@ -533,7 +533,7 @@ mod tests {
     use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
     use outram_mc_libs::geometry::geometry::Geometry;
     use outram_mc_libs::geometry::position::Position;
-    use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+    use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
     use outram_mc_libs::geometry::universe::Universe;
     use outram_mc_libs::material::material::{Material, NuclideComponent};
     use outram_mc_libs::material::nuclide::Nuclide;
@@ -726,23 +726,14 @@ mod tests {
             temperature_kelvin: 293.6,
         }];
         let geom = Geometry {
-            surfaces: vec![SurfaceKind::Sphere(Sphere {
-                x0: 0.0,
-                y0: 0.0,
-                z0: 0.0,
-                r: 8.7,
-                bc: BoundaryType::Vacuum,
-            })],
+            surfaces: vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 8.7, BoundaryType::Vacuum)],
             cells: vec![Cell::material(
                 1,
                 inside(0).tokens(),
                 0,
                 293.6,
             )],
-            universes: vec![Universe {
-                id: 0,
-                cell_indices: vec![0],
-            }],
+            universes: vec![Universe::new(0, vec![0])],
             lattices: vec![],
             root_universe: 0,
         };

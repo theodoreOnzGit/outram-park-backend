@@ -42,7 +42,7 @@ use std::time::Instant;
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::vv::godiva;
@@ -77,23 +77,14 @@ fn heu() -> Option<Vec<Nuclide>> {
 
 fn model() -> (Geometry, Vec<Material>) {
     let geom = Geometry {
-        surfaces: vec![SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r: R_FUEL,
-            bc: BoundaryType::Vacuum,
-        })],
+        surfaces: vec![SurfaceKind::sphere(0.0, 0.0, 0.0, R_FUEL, BoundaryType::Vacuum)],
         cells: vec![Cell::material(
             1,
             inside(0).tokens(),
             0,
             TEMP,
         )],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0],
-        }],
+        universes: vec![Universe::new(0, vec![0])],
         lattices: vec![],
         root_universe: 0,
     };
@@ -114,16 +105,7 @@ fn model() -> (Geometry, Vec<Material>) {
 }
 
 fn settings(seed: u64, n_particles: usize, vr: VarianceReduction) -> KeffSettings {
-    KeffSettings {
-        n_particles,
-        n_inactive: 15,
-        n_active: 40,
-        temperature_k: TEMP,
-        seed,
-        compute: ComputeType::CpuSingleThread,
-        variance_reduction: vr,
-        ..KeffSettings::default()
-    }
+    KeffSettings { temperature_k: TEMP, compute: ComputeType::CpuSingleThread, variance_reduction: vr, ..KeffSettings::new(n_particles, 15, 40).seed(seed) }
 }
 
 fn stats(v: &[f64]) -> (f64, f64, f64) {

@@ -213,13 +213,7 @@ pub mod model {
         Ok(McSimSetup {
             geometry,
             materials: vec![material],
-            settings: KeffSettings {
-                n_particles: p.n_particles.max(1),
-                n_inactive: p.n_inactive,
-                n_active: p.n_active.max(1),
-                compute,
-                ..Default::default()
-            },
+            settings: KeffSettings { compute, ..KeffSettings::new(p.n_particles.max(1), p.n_inactive, p.n_active.max(1)) },
         })
     }
 

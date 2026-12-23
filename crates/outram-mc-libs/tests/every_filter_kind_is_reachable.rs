@@ -32,7 +32,7 @@ use outram_mc_libs::particle::particle::ParticleType;
 use outram_mc_libs::tally::filter::*;
 use outram_mc_libs::tally::filter_extra::*;
 use outram_mc_libs::tally::mesh::{MeshKind, RegularMesh};
-use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
+use outram_mc_libs::tally::tally::{ScoreType, Tally};
 use outram_mc_libs::tally::mesh::RegularMeshExt;
 
 fn a_mesh() -> MeshKind {
@@ -165,13 +165,7 @@ fn every_filter_kind_is_reachable_and_binnable() {
     for f in one_of_each() {
         let n = f.n_bins();
         let name = f.name();
-        let t = Tally {
-            id: 1,
-            name: name.into(),
-            filters: vec![f],
-            scores: vec![ScoreType::Flux],
-            bins: vec![TallyBin::default(); n], derivative: None,
-        };
+        let t = Tally::new(1, name, vec![f], vec![ScoreType::Flux]);
         assert_eq!(t.n_bins(), n, "{name} does not size its tally correctly");
     }
 

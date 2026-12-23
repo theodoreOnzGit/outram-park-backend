@@ -21,7 +21,7 @@ use alloc::collections::BTreeMap;
 
 use super::{and, neg, not, or, pos, Builder, CompositeError, CompositeRegion, T};
 use crate::geometry::cell::RegionToken;
-use crate::geometry::surface::{Plane, SurfaceKind, XPlane, YPlane, ZCone, ZCylinder, ZPlane};
+use crate::geometry::surface::{Plane, SurfaceKind, ZCone, ZCylinder};
 
 /// The 2-D basis of a [`Polygon`] (upstream `basis`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -450,9 +450,9 @@ fn facet_half_space(
     if is_zero(dx) {
         let s = match basis {
             PolygonBasis::Xz | PolygonBasis::Yz | PolygonBasis::Rz => {
-                SurfaceKind::ZPlane(ZPlane { z0: -c / dy, bc: T })
+                SurfaceKind::z_plane(-c / dy, T)
             }
-            PolygonBasis::Xy => SurfaceKind::YPlane(YPlane { y0: -c / dy, bc: T }),
+            PolygonBasis::Xy => SurfaceKind::y_plane(-c / dy, T),
         };
         let i = b.add_with(s, on_boundary);
         return Ok(if dy < 0.0 { pos(i) } else { neg(i) });
@@ -466,15 +466,10 @@ fn facet_half_space(
         }
         let s = match basis {
             PolygonBasis::Xy | PolygonBasis::Xz => {
-                SurfaceKind::XPlane(XPlane { x0: -c / dx, bc: T })
+                SurfaceKind::x_plane(-c / dx, T)
             }
-            PolygonBasis::Yz => SurfaceKind::YPlane(YPlane { y0: -c / dx, bc: T }),
-            PolygonBasis::Rz => SurfaceKind::ZCylinder(ZCylinder {
-                x0: 0.0,
-                y0: 0.0,
-                r: -c / dx,
-                bc: T,
-            }),
+            PolygonBasis::Yz => SurfaceKind::y_plane(-c / dx, T),
+            PolygonBasis::Rz => SurfaceKind::z_cylinder(0.0, 0.0, -c / dx, T),
         };
         let i = b.add_with(s, on_boundary);
         return Ok(if dx < 0.0 { pos(i) } else { neg(i) });
@@ -507,7 +502,7 @@ fn facet_half_space(
                 }),
                 on_boundary,
             );
-            let plane = b.add_with(SurfaceKind::ZPlane(ZPlane { z0: y0, bc: T }), false);
+            let plane = b.add_with(SurfaceKind::z_plane(y0, T), false);
             let inside = and(vec![neg(cone), if up { pos(plane) } else { neg(plane) }]);
             if (up && dx - dy < 0.0) || (!up && dx + dy < 0.0) {
                 not(inside)

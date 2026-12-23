@@ -341,14 +341,7 @@ impl PinRun {
             return Err(format!("pitch {pitch} cm is outside (rod diameter, 10 cm)"));
         }
         let geometry = pin_cell::pin_cell(0.5 * pitch, model::R_FUEL, model::R_CLAD, model::TEMP_K);
-        let settings = KeffSettings {
-            n_particles: cfg.n_particles,
-            n_inactive: cfg.n_inactive,
-            n_active: cfg.n_active,
-            seed: cfg.seed,
-            temperature_k: model::TEMP_K,
-            ..KeffSettings::default()
-        };
+        let settings = KeffSettings { temperature_k: model::TEMP_K, ..KeffSettings::new(cfg.n_particles, cfg.n_inactive, cfg.n_active).seed(cfg.seed) };
         let (m, n) = (&phys.data.materials, &phys.data.nuclides);
         let it = CsgPowerIteration::new(&geometry, m, n, pin_cell::pin_source_box(model::R_FUEL), &settings);
         Ok(Self { pitch, geometry, it, total: cfg.n_inactive + cfg.n_active })

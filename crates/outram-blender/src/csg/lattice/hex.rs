@@ -510,3 +510,27 @@ impl HexLattice {
         (d, trans)
     }
 }
+
+impl HexLattice {
+    /// `openmc.HexLattice` from its flat universe map, with no outer universe.
+    /// [`HexLattice::from_rings`] takes OpenMC's ring lists instead.
+    #[must_use]
+    pub fn new(
+        id: i32,
+        orientation: HexOrientation,
+        center: Position,
+        pitch: [f64; 2],
+        n_rings: usize,
+        n_axial: usize,
+        universes: Vec<i32>,
+    ) -> Self {
+        HexLattice { id, orientation, n_rings, n_axial, center, pitch, universes, outer: None }
+    }
+
+    /// The universe outside the lattice.
+    #[must_use]
+    pub fn outer(mut self, universe: impl Into<Option<usize>>) -> Self {
+        self.outer = universe.into();
+        self
+    }
+}

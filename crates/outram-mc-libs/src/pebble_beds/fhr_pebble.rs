@@ -503,23 +503,14 @@ pub fn fhr_pebble_geometry(
     Geometry {
         surfaces,
         cells,
-        universes: vec![Universe {
-            id: 0,
-            cell_indices,
-        }],
+        universes: vec![Universe::new(0, cell_indices)],
         lattices: vec![],
         root_universe: 0,
     }
 }
 
 fn sphere(r: f64, bc: BoundaryType) -> SurfaceKind {
-    SurfaceKind::Sphere(Sphere {
-        x0: 0.0,
-        y0: 0.0,
-        z0: 0.0,
-        r,
-        bc,
-    })
+    SurfaceKind::sphere(0.0, 0.0, 0.0, r, bc)
 }
 
 
@@ -528,41 +519,19 @@ fn sphere(r: f64, bc: BoundaryType) -> SurfaceKind {
 /// single material, reflective on all six faces — the k∞ unit cell for
 /// comparing an explicit packing against its homogenised equivalent.
 pub fn homogeneous_cube(h: f64, material_idx: usize, temperature: f64) -> Geometry {
-    use crate::geometry::surface::{XPlane, YPlane, ZPlane};
     let surfaces = vec![
-        SurfaceKind::XPlane(XPlane {
-            x0: -h,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::XPlane(XPlane {
-            x0: h,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: -h,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: h,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::ZPlane(ZPlane {
-            z0: -h,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::ZPlane(ZPlane {
-            z0: h,
-            bc: BoundaryType::Reflective,
-        }),
+        SurfaceKind::x_plane(-h, BoundaryType::Reflective),
+        SurfaceKind::x_plane(h, BoundaryType::Reflective),
+        SurfaceKind::y_plane(-h, BoundaryType::Reflective),
+        SurfaceKind::y_plane(h, BoundaryType::Reflective),
+        SurfaceKind::z_plane(-h, BoundaryType::Reflective),
+        SurfaceKind::z_plane(h, BoundaryType::Reflective),
     ];
     let region = (outside(0) & inside(1) & outside(2) & inside(3) & outside(4) & inside(5)).tokens();
     Geometry {
         surfaces,
         cells: vec![Cell::material(1, region, material_idx, temperature)],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0],
-        }],
+        universes: vec![Universe::new(0, vec![0])],
         lattices: vec![],
         root_universe: 0,
     }
@@ -1010,12 +979,7 @@ mod tests {
             600.0,
         );
         let cfg = ReactorPhysicsConfig {
-            keff: KeffSettings {
-                n_particles: 300,
-                n_inactive: 5,
-                n_active: 10,
-                ..KeffSettings::default()
-            },
+            keff: KeffSettings::new(300, 5, 10),
             source_box: SourceBox {
                 lower: Position::new(-r_fuel, -r_fuel, -r_fuel),
                 upper: Position::new(r_fuel, r_fuel, r_fuel),

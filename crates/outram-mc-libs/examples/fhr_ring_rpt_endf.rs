@@ -670,14 +670,7 @@ mod desktop {
                  \x20    every nuclide held at rest. Known-broken on purpose."
             );
         }
-        let keff = KeffSettings {
-            n_particles: 4000,
-            n_inactive: 30,
-            n_active: 80,
-            temperature_k: TEMP_K,
-            compute,
-            ..KeffSettings::default()
-        };
+        let keff = KeffSettings { temperature_k: TEMP_K, compute, ..KeffSettings::new(4000, 30, 80) };
         // `OUTRAM_FHR_ALL_SEED=S` (gh:#1635 item 1): master seed S for EVERY
         // solve of this run (the TRISO packing seed below is a separate
         // constant and does not move). Unset, `keff` is untouched and the

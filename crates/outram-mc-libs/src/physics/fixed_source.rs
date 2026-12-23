@@ -545,28 +545,19 @@ mod tests {
     use crate::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
     use crate::geometry::universe::Universe;
     use crate::tally::filter::{CellFilter, FilterKind};
-    use crate::tally::tally::{ScoreType, Tally, TallyBin};
+    use crate::tally::tally::{ScoreType, Tally};
 
     /// A single-cell sphere of radius `r_cm`; `fill` chooses void or a material.
     fn sphere_geom(r_cm: f64, bc: BoundaryType, fill: CellFill) -> Geometry {
         Geometry {
-            surfaces: vec![SurfaceKind::Sphere(Sphere {
-                x0: 0.0,
-                y0: 0.0,
-                z0: 0.0,
-                r: r_cm,
-                bc,
-            })],
+            surfaces: vec![SurfaceKind::sphere(0.0, 0.0, 0.0, r_cm, bc)],
             cells: vec![Cell::fill(
                 1,
                 inside(0).tokens(),
                 fill,
                 Position::ZERO,
             )],
-            universes: vec![Universe {
-                id: 0,
-                cell_indices: vec![0],
-            }],
+            universes: vec![Universe::new(0, vec![0])],
             lattices: vec![],
             root_universe: 0,
         }
@@ -576,13 +567,7 @@ mod tests {
         let filter: FilterKind = FilterKind::Cell(CellFilter {
             cell_indices: vec![0],
         });
-        Tally {
-            id: 1,
-            name: "flux".into(),
-            filters: vec![filter],
-            scores: vec![ScoreType::Flux],
-            bins: vec![TallyBin::default(); 1], derivative: None,
-        }
+        Tally::new(1, "flux", vec![filter], vec![ScoreType::Flux])
     }
 
     /// V&V — **analytic**: void streaming. Methodology: an isotropic point source

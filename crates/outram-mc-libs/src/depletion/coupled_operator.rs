@@ -56,7 +56,7 @@ use super::integrators::{AverageRates, Keff, OperatorResult, TransportOperator};
 use super::matrix::DepletionMatrix;
 use super::microxs::{nuclide_collapse_rate, NuclideReaction};
 use super::{MicroRate, ReactionRates};
-use crate::prelude::{FilterKind, Geometry, KeffSettings, Material, NuclideComponent, Nuclide, ScoreType, SourceBox, Tally, TallyBin};
+use crate::prelude::{FilterKind, Geometry, KeffSettings, Material, NuclideComponent, Nuclide, ScoreType, SourceBox, Tally};
 use crate::tally::filter::{EnergyFilter, MaterialFilter};
 
 /// Upstream's normalisation helpers.
@@ -215,16 +215,10 @@ impl TransportOperator for CoupledOperator {
             self.write_atoms(d, atoms);
         }
         let groups = self.energies.len() - 1;
-        let mut tally = Tally {
-            id: 1,
-            name: "depletion flux".into(),
-            filters: vec![
+        let mut tally = Tally::new(1, "depletion flux", vec![
                 FilterKind::Material(MaterialFilter { material_indices: self.depletable.clone() }),
                 FilterKind::Energy(EnergyFilter { bins: self.energies.clone() }),
-            ],
-            scores: vec![ScoreType::Flux],
-            bins: vec![TallyBin::default(); self.depletable.len() * groups], derivative: None,
-        };
+            ], vec![ScoreType::Flux]);
         let mut settings = self.settings.clone();
         settings.seed = self.settings.seed.wrapping_add(self.calls);
         self.calls += 1;

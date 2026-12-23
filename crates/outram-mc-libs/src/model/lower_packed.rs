@@ -323,10 +323,7 @@ impl Lowering {
         if let Some(p) = self.cell_pools.last_mut() {
             *p = Some(pool);
         }
-        self.universes.push(Universe {
-            id: self.universes.len() as i32,
-            cell_indices: empty_cells,
-        });
+        self.universes.push(Universe::new(self.universes.len() as i32, empty_cells));
         let empty = self.universes.len() - 1;
 
         // Whole-particle rejection, per tile (TrisoBuild::lattice's loop).
@@ -359,14 +356,7 @@ impl Lowering {
                 }
             }
         }
-        self.lattices.push(CsgLattice::Rect(RectLattice {
-            id: self.lattices.len() as i32 + 1,
-            n,
-            lower_left: Position::new(lower[0], lower[1], lower[2]),
-            pitch,
-            universes,
-            outer: Some(empty),
-        }));
+        self.lattices.push(CsgLattice::Rect(RectLattice::new(self.lattices.len() as i32 + 1, n, Position::new(lower[0], lower[1], lower[2]), pitch, universes).outer(empty)));
         let li = self.lattices.len() - 1;
         if tiles_hold_heavy_metal {
             self.note_heavy_metal_bounds(&s.solid);

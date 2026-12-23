@@ -91,7 +91,7 @@ use petir::mathf::RealMath;
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind, XPlane, YPlane, ZPlane};
+use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::geometry::volume_calc::{
     BoundingBox, VolumeCalculation, VolumeDomain,
@@ -105,17 +105,11 @@ fn sphere_geom(radii: &[f64]) -> Geometry {
         .iter()
         .enumerate()
         .map(|(i, &r)| {
-            SurfaceKind::Sphere(Sphere {
-                x0: 0.0,
-                y0: 0.0,
-                z0: 0.0,
-                r,
-                bc: if i + 1 == radii.len() {
+            SurfaceKind::sphere(0.0, 0.0, 0.0, r, if i + 1 == radii.len() {
                     BoundaryType::Vacuum
                 } else {
                     BoundaryType::Transmissive
-                },
-            })
+                })
         })
         .collect();
 
@@ -140,7 +134,7 @@ fn sphere_geom(radii: &[f64]) -> Geometry {
     Geometry {
         surfaces,
         cells,
-        universes: vec![Universe { id: 0, cell_indices }],
+        universes: vec![Universe::new(0, cell_indices)],
         lattices: vec![],
         root_universe: 0,
     }
@@ -149,12 +143,12 @@ fn sphere_geom(radii: &[f64]) -> Geometry {
 fn cube_geom(a: f64) -> Geometry {
     let bc = BoundaryType::Vacuum;
     let surfaces = vec![
-        SurfaceKind::XPlane(XPlane { x0: -a, bc }),
-        SurfaceKind::XPlane(XPlane { x0: a, bc }),
-        SurfaceKind::YPlane(YPlane { y0: -a, bc }),
-        SurfaceKind::YPlane(YPlane { y0: a, bc }),
-        SurfaceKind::ZPlane(ZPlane { z0: -a, bc }),
-        SurfaceKind::ZPlane(ZPlane { z0: a, bc }),
+        SurfaceKind::x_plane(-a, bc),
+        SurfaceKind::x_plane(a, bc),
+        SurfaceKind::y_plane(-a, bc),
+        SurfaceKind::y_plane(a, bc),
+        SurfaceKind::z_plane(-a, bc),
+        SurfaceKind::z_plane(a, bc),
     ];
     let mut region = (outside(0) & inside(1)).tokens();
     for (idx, sense) in [
@@ -172,10 +166,7 @@ fn cube_geom(a: f64) -> Geometry {
     Geometry {
         surfaces,
         cells: vec![Cell::material(1, region, 0, 293.6)],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0],
-        }],
+        universes: vec![Universe::new(0, vec![0])],
         lattices: vec![],
         root_universe: 0,
     }

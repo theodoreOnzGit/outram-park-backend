@@ -209,15 +209,7 @@ pub fn job_cost(job: &TemperedJob) -> f64 {
 /// The transport settings of a run (as the recorded runs': analog, the
 /// default delta-region estimator; the thread count is not used here).
 pub fn run_settings(cfg: &KeffConfig) -> KeffSettings {
-    KeffSettings {
-        n_particles: cfg.n_particles,
-        n_inactive: cfg.n_inactive,
-        n_active: cfg.n_active,
-        seed: cfg.seed,
-        temperature_k: TEMP_K,
-        compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(1)),
-        ..KeffSettings::default()
-    }
+    KeffSettings { temperature_k: TEMP_K, compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(1)), ..KeffSettings::new(cfg.n_particles, cfg.n_inactive, cfg.n_active).seed(cfg.seed) }
 }
 
 /// Where the browser downloads a tape (`--prepare-web-data` writes it).

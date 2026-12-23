@@ -143,14 +143,7 @@ mod desktop {
     }
 
     fn settings(seed: u64) -> KeffSettings {
-        KeffSettings {
-            n_particles: HISTORIES,
-            n_inactive: INACTIVE,
-            n_active: ACTIVE,
-            temperature_k: TEMP_K,
-            seed,
-            ..KeffSettings::default()
-        }
+        KeffSettings { temperature_k: TEMP_K, ..KeffSettings::new(HISTORIES, INACTIVE, ACTIVE).seed(seed) }
     }
 
     pub fn run() {

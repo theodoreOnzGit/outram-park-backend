@@ -101,13 +101,7 @@ fn zone(p: Position) -> Option<usize> {
 /// The same three zones as CSG, surface-tracked throughout.
 fn geometry() -> Geometry {
     let sphere = |r, bc| {
-        SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r,
-            bc,
-        })
+        SurfaceKind::sphere(0.0, 0.0, 0.0, r, bc)
     };
     let hs = |surface_idx, sense| RegionToken::HalfSpace { surface_idx, sense };
     Geometry {
@@ -131,10 +125,7 @@ fn geometry() -> Geometry {
                 TEMP,
             ),
         ],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0, 1, 2],
-        }],
+        universes: vec![Universe::new(0, vec![0, 1, 2])],
         lattices: vec![],
         root_universe: 0,
     }
@@ -149,14 +140,7 @@ fn majorant(mats: &[Material], nucs: &[Nuclide]) -> Majorant {
 }
 
 fn settings(n: usize, inactive: usize, active: usize, seed: u64) -> KeffSettings {
-    KeffSettings {
-        n_particles: n,
-        n_inactive: inactive,
-        n_active: active,
-        temperature_k: TEMP,
-        seed,
-        ..KeffSettings::default()
-    }
+    KeffSettings { temperature_k: TEMP, ..KeffSettings::new(n, inactive, active).seed(seed) }
 }
 
 fn source_box() -> SourceBox {

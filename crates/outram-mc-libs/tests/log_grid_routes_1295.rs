@@ -59,14 +59,14 @@ use petir::mathf::RealMath;
 
 fn sphere(r_cm: f64) -> Geometry {
     Geometry {
-        surfaces: vec![SurfaceKind::Sphere(Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: r_cm, bc: BoundaryType::Vacuum })],
+        surfaces: vec![SurfaceKind::sphere(0.0, 0.0, 0.0, r_cm, BoundaryType::Vacuum)],
         cells: vec![Cell::material(
             1,
             inside(0).tokens(),
             0,
             godiva::TEMPERATURE_K,
         )],
-        universes: vec![Universe { id: 0, cell_indices: vec![0] }],
+        universes: vec![Universe::new(0, vec![0])],
         lattices: vec![],
         root_universe: 0,
     }
@@ -81,13 +81,7 @@ fn grid() -> Vec<f64> {
 fn routes(nucs: &[Nuclide]) -> Vec<(&'static str, KeffResult)> {
     let r = godiva::RADIUS_CM;
     let mat = godiva::material();
-    let base = KeffSettings {
-        n_particles: 400,
-        n_inactive: 4,
-        n_active: 6,
-        temperature_k: godiva::TEMPERATURE_K,
-        ..KeffSettings::default()
-    };
+    let base = KeffSettings { temperature_k: godiva::TEMPERATURE_K, ..KeffSettings::new(400, 4, 6) };
     let single = KeffSettings { compute: ComputeType::CpuSingleThread, ..base.clone() };
     let multi = KeffSettings { compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(3)), ..base.clone() };
     let src = SourceBox { lower: Position::new(-3.0, -3.0, -3.0), upper: Position::new(3.0, 3.0, 3.0) };

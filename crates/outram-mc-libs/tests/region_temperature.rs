@@ -82,8 +82,7 @@ use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{
-    BoundaryType, Sphere as SphereSurface, SurfaceKind, XPlane, YPlane, ZPlane,
-};
+    BoundaryType, Sphere as SphereSurface, SurfaceKind, };
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material as LowMaterial, NuclideComponent};
 use outram_mc_libs::material::material_sab::{assign_material_sab, MaterialSab};
@@ -266,21 +265,18 @@ fn hand_built_cell() -> (Geometry, SourceBox) {
                 r: FUEL_R,
                 bc: BoundaryType::Transmissive,
             }),
-            SurfaceKind::XPlane(XPlane { x0: -h, bc }),
-            SurfaceKind::XPlane(XPlane { x0: h, bc }),
-            SurfaceKind::YPlane(YPlane { y0: -h, bc }),
-            SurfaceKind::YPlane(YPlane { y0: h, bc }),
-            SurfaceKind::ZPlane(ZPlane { z0: -h, bc }),
-            SurfaceKind::ZPlane(ZPlane { z0: h, bc }),
+            SurfaceKind::x_plane(-h, bc),
+            SurfaceKind::x_plane(h, bc),
+            SurfaceKind::y_plane(-h, bc),
+            SurfaceKind::y_plane(h, bc),
+            SurfaceKind::z_plane(-h, bc),
+            SurfaceKind::z_plane(h, bc),
         ],
         cells: vec![
             Cell::material(1, vec![half(0, i)], 0, T_HOT),
             Cell::material(2, water_region, 1, T_ROOM),
         ],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0, 1],
-        }],
+        universes: vec![Universe::new(0, vec![0, 1])],
         lattices: vec![],
         root_universe: 0,
     };

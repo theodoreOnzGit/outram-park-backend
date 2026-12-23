@@ -76,7 +76,7 @@ use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::lattice::{HexLattice, HexOrientation, Lattice};
 use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind, ZCylinder, ZPlane};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::model::{AtomicMasses, Element, Isotope, AVOGADRO_PER_MOL};
@@ -465,9 +465,9 @@ impl Study {
         let tr = BoundaryType::Transmissive;
         let mut surfaces: Vec<SurfaceKind> = Vec::new();
         let mut cells: Vec<Cell> = Vec::new();
-        let mut universes: Vec<Universe> = vec![Universe { id: 0, cell_indices: Vec::new() }];
+        let mut universes: Vec<Universe> = vec![Universe::new(0, Vec::new())];
         let mut plane = |surfaces: &mut Vec<SurfaceKind>, z: f64| {
-            surfaces.push(SurfaceKind::ZPlane(ZPlane { z0: z, bc: tr }));
+            surfaces.push(SurfaceKind::z_plane(z, tr));
             surfaces.len() - 1
         };
         // A column: materials between ascending z breaks (one more
@@ -493,7 +493,7 @@ impl Study {
                 cells.push(Cell::material(cells.len() as i32 + 1, region, m, self.temperature_k));
                 idx.push(cells.len() - 1);
             }
-            Universe { id: 0, cell_indices: idx }
+            Universe::new(0, idx)
         };
         let (fb, ft) = (-0.5 * FUEL_CM, 0.5 * FUEL_CM);
         let cb = self.control_fuel_bottom_cm();
@@ -531,11 +531,11 @@ impl Study {
 
         // The root: the cylinder between the column's ends, vacuum outside.
         let v = BoundaryType::Vacuum;
-        surfaces.push(SurfaceKind::ZCylinder(ZCylinder { x0: 0.0, y0: 0.0, r: R_OUTER_CM, bc: v }));
+        surfaces.push(SurfaceKind::z_cylinder(0.0, 0.0, R_OUTER_CM, v));
         let cyl = surfaces.len() - 1;
-        surfaces.push(SurfaceKind::ZPlane(ZPlane { z0: -0.5 * COLUMN_CM, bc: v }));
+        surfaces.push(SurfaceKind::z_plane(-0.5 * COLUMN_CM, v));
         let zlo = surfaces.len() - 1;
-        surfaces.push(SurfaceKind::ZPlane(ZPlane { z0: 0.5 * COLUMN_CM, bc: v }));
+        surfaces.push(SurfaceKind::z_plane(0.5 * COLUMN_CM, v));
         let zhi = surfaces.len() - 1;
         cells.push(Cell::fill(cells.len() as i32 + 1, all_of(&[hs(cyl, true), hs(zlo, false), hs(zhi, true)]), CellFill::Lattice(0), Position::ZERO));
         universes[0].cell_indices = vec![cells.len() - 1];
@@ -609,14 +609,7 @@ pub fn keff(
         nuclides.push(data.load_nuclide(iso(n)?, study.temperature_k, None).map_err(|e| e.to_string())?);
     }
     progress("transport");
-    let settings = KeffSettings {
-        n_particles: particles,
-        n_inactive: inactive,
-        n_active: active,
-        seed,
-        temperature_k: study.temperature_k,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings { temperature_k: study.temperature_k, ..KeffSettings::new(particles, inactive, active).seed(seed) };
     Ok(match outram_mc_libs::outrammc::Model::from_parts(&study.geometry(), &materials, source_box(), &settings).threads(outram_mc_libs::physics::compute::ThreadCount::Auto).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") })
 }
 

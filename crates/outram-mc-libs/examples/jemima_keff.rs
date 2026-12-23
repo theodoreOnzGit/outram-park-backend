@@ -291,14 +291,7 @@ fn main() {
     // a live candidate. Raising N must leave k unchanged if it is absent.
     // OUTRAM_NINACTIVE / OUTRAM_NACTIVE likewise (`vv::bench_run_size`).
     let (n_particles, n_inactive, n_active) = outram_mc_libs::vv::bench_run_size(5000, 40, 120);
-    let settings = KeffSettings {
-        n_particles,
-        n_inactive,
-        n_active,
-        temperature_k: TEMP_K,
-        compute: ComputeType::CpuMultiThread(Default::default()),
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings { temperature_k: TEMP_K, compute: ComputeType::CpuMultiThread(Default::default()), ..KeffSettings::new(n_particles, n_inactive, n_active) };
     // Start in the core.
     let src = jemima::source_box();
 

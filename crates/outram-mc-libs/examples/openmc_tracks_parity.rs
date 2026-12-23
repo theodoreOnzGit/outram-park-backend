@@ -56,7 +56,7 @@ use njoy_outram_park_fork::reference_data::reference_endf;
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::material_sab::{assign_material_sab, MaterialSab};
@@ -173,14 +173,14 @@ fn godiva(dir: &Path) -> Case {
     )];
     let (materials, nuclides, _) = from_rows(dir, &rows);
     let geom = Geometry {
-        surfaces: vec![SurfaceKind::Sphere(Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r, bc: BoundaryType::Vacuum })],
+        surfaces: vec![SurfaceKind::sphere(0.0, 0.0, 0.0, r, BoundaryType::Vacuum)],
         cells: vec![Cell::material(
             1,
             inside(0).tokens(),
             0,
             TEMP_K,
         )],
-        universes: vec![Universe { id: 0, cell_indices: vec![0] }],
+        universes: vec![Universe::new(0, vec![0])],
         lattices: vec![],
         root_universe: 0,
     };
@@ -246,15 +246,7 @@ fn num(x: f64) -> String {
 
 /// Generation 1's first [`N_TRACKED`] source particles, as JSON.
 fn tracks_json(c: &Case) -> String {
-    let settings = KeffSettings {
-        n_particles: 50,
-        n_inactive: 2,
-        n_active: 3,
-        temperature_k: TEMP_K,
-        seed: 1,
-        compute: ComputeType::CpuSingleThread,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings { temperature_k: TEMP_K, compute: ComputeType::CpuSingleThread, ..KeffSettings::new(50, 2, 3).seed(1) };
     let mut it = CsgPowerIteration::new(&c.geom, &c.materials, &c.nuclides, c.source, &settings);
     let starts = it.source_positions();
     let mut tracks: Vec<Vec<String>> = Vec::new();

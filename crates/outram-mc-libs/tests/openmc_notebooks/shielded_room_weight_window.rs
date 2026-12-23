@@ -103,8 +103,7 @@ use outram_mc_libs::mathf::RealMath;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{
-    BoundaryType, SurfaceKind, XPlane, YPlane, ZPlane,
-};
+    BoundaryType, SurfaceKind, };
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -270,7 +269,7 @@ fn geometry() -> Geometry {
         } else {
             BoundaryType::Transmissive
         };
-        surfaces.push(SurfaceKind::XPlane(XPlane { x0: *x0, bc }));
+        surfaces.push(SurfaceKind::x_plane(*x0, bc));
     }
     for (i, y0) in Y.iter().enumerate() {
         let bc = if i == 0 || i == Y.len() - 1 {
@@ -278,7 +277,7 @@ fn geometry() -> Geometry {
         } else {
             BoundaryType::Transmissive
         };
-        surfaces.push(SurfaceKind::YPlane(YPlane { y0: *y0, bc }));
+        surfaces.push(SurfaceKind::y_plane(*y0, bc));
     }
     for (i, z0) in Z.iter().enumerate() {
         let bc = if i == 0 || i == Z.len() - 1 {
@@ -286,7 +285,7 @@ fn geometry() -> Geometry {
         } else {
             BoundaryType::Transmissive
         };
-        surfaces.push(SurfaceKind::ZPlane(ZPlane { z0: *z0, bc }));
+        surfaces.push(SurfaceKind::z_plane(*z0, bc));
     }
     // Plane index helpers: x_i = i, y_i = 8 + i, z_i = 15 + (i - 1).
     let xi = |i: usize| i;
@@ -328,10 +327,7 @@ fn geometry() -> Geometry {
     Geometry {
         surfaces,
         cells,
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: (0..14).collect(),
-        }],
+        universes: vec![Universe::new(0, (0..14).collect())],
         lattices: vec![],
         root_universe: 0,
     }
@@ -427,15 +423,9 @@ fn mesh() -> RegularMesh {
 fn flux_tally() -> Tally {
     let m = mesh();
     let n = m.n_bins();
-    Tally {
-        id: 42,
-        name: "flux tally".into(),
-        filters: vec![FilterKind::Mesh(MeshFilter {
+    Tally::new(42, "flux tally", vec![FilterKind::Mesh(MeshFilter {
             mesh: MeshKind::Regular(m),
-        })],
-        scores: vec![ScoreType::Flux],
-        bins: vec![TallyBin::default(); n], derivative: None,
-    }
+        })], vec![ScoreType::Flux])
 }
 
 fn source() -> FixedSource {

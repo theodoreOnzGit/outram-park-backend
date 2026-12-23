@@ -27,7 +27,7 @@
 use crate::nostd_prelude::*;
 
 use super::microxs::{MultigroupMicroXs, NuclideReaction};
-use crate::prelude::{FilterKind, Geometry, KeffSettings, Material, Nuclide, ScoreType, SourceBox, Tally, TallyBin};
+use crate::prelude::{FilterKind, Geometry, KeffSettings, Material, Nuclide, ScoreType, SourceBox, Tally};
 use crate::tally::filter::{EnergyFilter, MaterialFilter};
 
 /// One domain's result.
@@ -66,16 +66,10 @@ pub fn get_microxs_and_flux(
         return Err("need at least one energy group".into());
     }
     let groups = energies.len() - 1;
-    let mut tally = Tally {
-        id: 1,
-        name: "MicroXS flux 0".into(),
-        filters: vec![
+    let mut tally = Tally::new(1, "MicroXS flux 0", vec![
             FilterKind::Material(MaterialFilter { material_indices: domains.to_vec() }),
             FilterKind::Energy(EnergyFilter { bins: energies.to_vec() }),
-        ],
-        scores: vec![ScoreType::Flux],
-        bins: vec![TallyBin::default(); domains.len() * groups], derivative: None,
-    };
+        ], vec![ScoreType::Flux]);
     crate::outrammc::Model::from_parts(geom, materials, source, settings).run_tallied(nuclides, Some(&mut tally))
         .map_err(|e| e.to_string())?;
     let n = settings.n_active as u64;

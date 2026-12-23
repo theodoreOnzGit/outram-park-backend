@@ -83,7 +83,7 @@ use outram_mc_libs::outrammc::{self, cm, BoundaryType::Reflective};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::KeffSettings;
 use outram_mc_libs::tally::filter::EnergyFilter;
-use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
+use outram_mc_libs::tally::tally::{ScoreType, Tally};
 
 /// Square reflective pin cell, written with `outrammc`: a Godiva HEU cylinder
 /// (radius `r_fuel`, HEU-MET-FAST-001 atom densities) in free-gas H-1,
@@ -129,13 +129,7 @@ fn flux_energy_spectrum() {
     let filter = EnergyFilter {
         bins: edges.clone(),
     };
-    let tally = Tally {
-        id: 1,
-        name: "flux spectrum".into(),
-        filters: vec![FilterKind::Energy(filter)],
-        scores: vec![ScoreType::Flux],
-        bins: vec![TallyBin::default(); n_bins], derivative: None,
-    };
+    let tally = Tally::new(1, "flux spectrum", vec![FilterKind::Energy(filter)], vec![ScoreType::Flux]);
 
     let mut settings = outrammc::Settings::new(
         400,

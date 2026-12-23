@@ -113,13 +113,7 @@ fn tallies(groups: &GroupStructure, mesh: &Arc<UnstructuredMesh>) -> (Tally, Tal
             bins: groups.edges().to_vec(),
         })
     };
-    let scalar = Tally {
-        id: 81,
-        name: "workbench mgxs scalar".into(),
-        filters: vec![mesh_f(), e()],
-        scores: SCALAR_SCORES.to_vec(),
-        bins: vec![TallyBin::default(); n_c * n_g * SCALAR_SCORES.len()], derivative: None,
-    };
+    let scalar = Tally::new(81, "workbench mgxs scalar", vec![mesh_f(), e()], SCALAR_SCORES.to_vec());
     let matrix = Tally {
         id: 82,
         name: "workbench mgxs matrix".into(),
@@ -215,15 +209,7 @@ pub fn run(job: &MgxsJob, post: &mut impl FnMut(MgxsProgress)) -> Result<MgxsSet
         if !notes.contains(&estimator_note) {
             notes.push(estimator_note);
         }
-        let settings = KeffSettings {
-            n_particles: plan.particles,
-            n_inactive: plan.inactive,
-            n_active: plan.active,
-            temperature_k: t_k,
-            seed: plan.seed,
-            compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(plan.threads.max(1))),
-            ..KeffSettings::default()
-        };
+        let settings = KeffSettings { temperature_k: t_k, compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(plan.threads.max(1))), ..KeffSettings::new(plan.particles, plan.inactive, plan.active).seed(plan.seed) };
         let majorant = bed_majorant(&materials, &nuclides);
         let entropy = fissile_entropy_mesh(core);
         let (mut scalar, mut matrix) = tallies(&groups, &job.mesh);

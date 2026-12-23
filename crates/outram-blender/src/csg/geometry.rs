@@ -569,7 +569,7 @@ mod tests {
     use super::*;
     use crate::csg::cell::{Cell, HalfSpaceSense, RegionToken};
     use crate::csg::surface::{BoundaryType, SurfaceKind};
-    use crate::csg::surface::{XPlane, YPlane, ZCylinder};
+    use crate::csg::surface::{XPlane, ZCylinder};
 
     /// Two concentric regions in one universe: fuel inside a cylinder, moderator
     /// outside it but inside a reflective square box. Verifies `locate` picks the
@@ -580,28 +580,11 @@ mod tests {
         let r_fuel = 0.4;
         let half = 0.63;
         let surfaces = vec![
-            SurfaceKind::ZCylinder(ZCylinder {
-                x0: 0.0,
-                y0: 0.0,
-                r: r_fuel,
-                bc: BoundaryType::Transmissive,
-            }),
-            SurfaceKind::XPlane(XPlane {
-                x0: -half,
-                bc: BoundaryType::Reflective,
-            }),
-            SurfaceKind::XPlane(XPlane {
-                x0: half,
-                bc: BoundaryType::Reflective,
-            }),
-            SurfaceKind::YPlane(YPlane {
-                y0: -half,
-                bc: BoundaryType::Reflective,
-            }),
-            SurfaceKind::YPlane(YPlane {
-                y0: half,
-                bc: BoundaryType::Reflective,
-            }),
+            SurfaceKind::z_cylinder(0.0, 0.0, r_fuel, BoundaryType::Transmissive),
+            SurfaceKind::x_plane(-half, BoundaryType::Reflective),
+            SurfaceKind::x_plane(half, BoundaryType::Reflective),
+            SurfaceKind::y_plane(-half, BoundaryType::Reflective),
+            SurfaceKind::y_plane(half, BoundaryType::Reflective),
         ];
         // Fuel cell: inside the cylinder.
         let fuel = Cell::material(
@@ -614,10 +597,7 @@ mod tests {
         let mod_region = (outside(0) & outside(1) & inside(2) & outside(3) & inside(4)).tokens();
         let moder = Cell::material(2, mod_region, 1, 293.6);
         let cells = vec![fuel, moder];
-        let universes = vec![Universe {
-            id: 0,
-            cell_indices: vec![0, 1],
-        }];
+        let universes = vec![Universe::new(0, vec![0, 1])];
         let geom = Geometry {
             surfaces,
             cells,
@@ -674,8 +654,8 @@ mod tests {
         use crate::csg::lattice::RectLattice;
         let pitch = 1.26;
         let h = 0.63;
-        let plane = |x0: f64| SurfaceKind::XPlane(XPlane { x0, bc: BoundaryType::Transmissive });
-        let yplane = |y0: f64| SurfaceKind::YPlane(YPlane { y0, bc: BoundaryType::Transmissive });
+        let plane = |x0: f64| SurfaceKind::x_plane(x0, BoundaryType::Transmissive);
+        let yplane = |y0: f64| SurfaceKind::y_plane(y0, BoundaryType::Transmissive);
         let surfaces = vec![
             plane(0.0),
             plane(2.0 * pitch),
@@ -716,20 +696,13 @@ mod tests {
             0,
             293.6,
         );
-        let lattice = RectLattice {
-            id: 1,
-            n: [2, 2, 1],
-            lower_left: Position::new(0.0, 0.0, -0.5),
-            pitch: [pitch, pitch, 1.0],
-            universes: vec![1, 1, 1, 1],
-            outer: None,
-        };
+        let lattice = RectLattice::new(1, [2, 2, 1], Position::new(0.0, 0.0, -0.5), [pitch, pitch, 1.0], vec![1, 1, 1, 1]);
         let geom = Geometry {
             surfaces,
             cells: vec![root, pin_mod],
             universes: vec![
-                Universe { id: 0, cell_indices: vec![0] },
-                Universe { id: 1, cell_indices: vec![1] },
+                Universe::new(0, vec![0]),
+                Universe::new(1, vec![1]),
             ],
             lattices: vec![crate::csg::lattice::Lattice::Rect(lattice)],
             root_universe: 0,
@@ -761,7 +734,7 @@ mod tests {
     fn the_surface_token_applies_only_at_the_crossing_level() {
         use crate::csg::cell::CellFill;
         use crate::csg::lattice::{Lattice, RectLattice};
-        let plane = |x0: f64| SurfaceKind::XPlane(XPlane { x0, bc: BoundaryType::Transmissive });
+        let plane = |x0: f64| SurfaceKind::x_plane(x0, BoundaryType::Transmissive);
         let hs = |i: usize, sense| RegionToken::HalfSpace { surface_idx: i, sense };
         let (out, ins, and) = (HalfSpaceSense::Outside, HalfSpaceSense::Inside, RegionToken::Intersection);
         let root = Cell::fill(
@@ -776,17 +749,10 @@ mod tests {
             surfaces: vec![plane(0.0), plane(20.0)],
             cells: vec![root, inside_pin, outside_pin],
             universes: vec![
-                Universe { id: 0, cell_indices: vec![0] },
-                Universe { id: 1, cell_indices: vec![1, 2] },
+                Universe::new(0, vec![0]),
+                Universe::new(1, vec![1, 2]),
             ],
-            lattices: vec![Lattice::Rect(RectLattice {
-                id: 1,
-                n: [1, 1, 1],
-                lower_left: Position::new(10.0, -0.5, -0.5),
-                pitch: [1.0, 1.0, 1.0],
-                universes: vec![1],
-                outer: None,
-            })],
+            lattices: vec![Lattice::Rect(RectLattice::new(1, [1, 1, 1], Position::new(10.0, -0.5, -0.5), [1.0, 1.0, 1.0], vec![1]))],
             root_universe: 0,
         };
         let r = Position::new(10.5 - 1.0e-9, 0.0, 0.0);
@@ -822,9 +788,9 @@ mod openmc_search_tests {
         use HalfSpaceSense::{Inside, Outside};
         let bc = BoundaryType::Transmissive;
         let surfaces = vec![
-            SurfaceKind::ZCylinder(ZCylinder { x0: 0.0, y0: 0.0, r: 1.0, bc }),
-            SurfaceKind::XPlane(XPlane { x0: -1.5, bc }),
-            SurfaceKind::XPlane(XPlane { x0: 1.5, bc }),
+            SurfaceKind::z_cylinder(0.0, 0.0, 1.0, bc),
+            SurfaceKind::x_plane(-1.5, bc),
+            SurfaceKind::x_plane(1.5, bc),
         ];
         let and = RegionToken::Intersection;
         let cells = vec![
@@ -836,7 +802,7 @@ mod openmc_search_tests {
         Geometry {
             surfaces,
             cells,
-            universes: vec![Universe { id: 0, cell_indices: vec![0, 1, 2, 3] }],
+            universes: vec![Universe::new(0, vec![0, 1, 2, 3])],
             lattices: Vec::new(),
             root_universe: 0,
         }

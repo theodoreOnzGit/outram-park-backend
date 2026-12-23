@@ -143,15 +143,7 @@ fn csg_single_pebble_matches_the_dh_universe_pebble() {
     };
     let mats = htr10_material_set(&layout, Htr10MaterialConfig::benchmark_default(t_k));
     let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
-    let settings = KeffSettings {
-        n_particles: env_usize("OUTRAM_CELL_PARTICLES", 4_000),
-        n_inactive: env_usize("OUTRAM_CELL_INACTIVE", 10),
-        n_active: env_usize("OUTRAM_CELL_ACTIVE", 50),
-        temperature_k: t_k,
-        seed: 20_261_013,
-        compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(threads)),
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings { temperature_k: t_k, compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(threads)), ..KeffSettings::new(env_usize("OUTRAM_CELL_PARTICLES", 4_000), env_usize("OUTRAM_CELL_INACTIVE", 10), env_usize("OUTRAM_CELL_ACTIVE", 50)).seed(20_261_013) };
 
     // The shared pebble: DH's parameters with the CSG's materials in DH's
     // order, helium to the old 6 cm cube's equal-volume sphere.

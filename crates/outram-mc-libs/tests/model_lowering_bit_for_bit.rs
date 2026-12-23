@@ -114,10 +114,7 @@ fn godiva_through_the_model_matches_the_hand_built_csg_bit_for_bit() {
             0,
             godiva::TEMPERATURE_K,
         )],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0],
-        }],
+        universes: vec![Universe::new(0, vec![0])],
         lattices: vec![],
         root_universe: 0,
     };

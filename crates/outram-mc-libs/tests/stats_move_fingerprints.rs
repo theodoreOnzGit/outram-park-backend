@@ -327,23 +327,14 @@ fn godiva() -> (Material, Vec<Nuclide>) {
 
 fn sphere(r_cm: f64) -> Geometry {
     Geometry {
-        surfaces: vec![SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r: r_cm,
-            bc: BoundaryType::Vacuum,
-        })],
+        surfaces: vec![SurfaceKind::sphere(0.0, 0.0, 0.0, r_cm, BoundaryType::Vacuum)],
         cells: vec![Cell::material(
             1,
             inside(0).tokens(),
             0,
             293.6,
         )],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0],
-        }],
+        universes: vec![Universe::new(0, vec![0])],
         lattices: vec![],
         root_universe: 0,
     }
@@ -352,12 +343,7 @@ fn sphere(r_cm: f64) -> Geometry {
 #[test]
 fn godiva_run_keff_is_bit_identical() {
     let (material, nuclides) = godiva();
-    let settings = KeffSettings {
-        n_particles: 1500,
-        n_inactive: 20,
-        n_active: 40,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings::new(1500, 20, 40);
     let r = run_keff(8.7407, &material, &nuclides, &settings);
     let mut fp = Fp::new();
     fp.keff(&r);
@@ -556,13 +542,7 @@ fn fhr_explicit_triso_delta_is_bit_identical() {
     let ratio = (e_max / e_min).r_powf(1.0 / (n_grid as f64 - 1.0));
     let grid: Vec<f64> = (0..n_grid as i32).map(|i| e_min * ratio.r_powi(i)).collect();
     let majorant = Majorant::from_materials(&materials, &nuclides, &grid, 0.05);
-    let settings = KeffSettings {
-        n_particles: 500,
-        n_inactive: 15,
-        n_active: 35,
-        temperature_k: TEMP_K,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings { temperature_k: TEMP_K, ..KeffSettings::new(500, 15, 35) };
     let r = run_keff_delta_in(
         DeltaDomain::Sphere { radius: R_ROOT },
         &materials,
@@ -723,7 +703,6 @@ impl Probe {
 fn hex_pebble_triso_geometry() -> Geometry {
     use outram_mc_libs::geometry::cell::CellFill;
     use outram_mc_libs::geometry::lattice::{HexLattice, HexOrientation, Lattice, RectLattice};
-    use outram_mc_libs::geometry::surface::{ZCylinder, ZPlane};
     use outram_mc_libs::geometry::triso_particle::{
         build_triso_particle, TrisoMaterials, TrisoRadii,
     };
@@ -757,37 +736,17 @@ fn hex_pebble_triso_geometry() -> Geometry {
 
 
     // 5: pebble sphere; 6: root cylinder; 7, 8: z planes.
-    surfaces.push(SurfaceKind::Sphere(Sphere {
-        x0: 0.0,
-        y0: 0.0,
-        z0: 0.0,
-        r: 0.8,
-        bc: BoundaryType::Transmissive,
-    }));
-    surfaces.push(SurfaceKind::ZCylinder(ZCylinder {
-        x0: 0.0,
-        y0: 0.0,
-        r: 3.6,
-        bc: BoundaryType::Reflective,
-    }));
-    surfaces.push(SurfaceKind::ZPlane(ZPlane {
-        z0: -1.0,
-        bc: BoundaryType::Reflective,
-    }));
-    surfaces.push(SurfaceKind::ZPlane(ZPlane {
-        z0: 1.0,
-        bc: BoundaryType::Reflective,
-    }));
+    surfaces.push(SurfaceKind::sphere(0.0, 0.0, 0.0, 0.8, BoundaryType::Transmissive));
+    surfaces.push(SurfaceKind::z_cylinder(0.0, 0.0, 3.6, BoundaryType::Reflective));
+    surfaces.push(SurfaceKind::z_plane(-1.0, BoundaryType::Reflective));
+    surfaces.push(SurfaceKind::z_plane(1.0, BoundaryType::Reflective));
 
     // Universe index 1: pebble = TRISO rect lattice inside the sphere,
     // coolant outside.
     let c_pebble = cells.len();
     cells.push(Cell::fill(21, inside(5).tokens(), CellFill::Lattice(1), Position::ZERO));
     cells.push(Cell::material(22, outside(5).tokens(), 6, 900.0));
-    universes.push(Universe {
-        id: 1,
-        cell_indices: vec![c_pebble, c_pebble + 1],
-    });
+    universes.push(Universe::new(1, vec![c_pebble, c_pebble + 1]));
     // Universe index 2: coolant only (the hex lattice's outer universe). An
     // empty region contains nothing here (`Cell::contains` returns `false` on
     // an empty stack), so "everywhere" is written as `-5 | +5`.
@@ -798,10 +757,7 @@ fn hex_pebble_triso_geometry() -> Geometry {
         6,
         900.0,
     ));
-    universes.push(Universe {
-        id: 2,
-        cell_indices: vec![c_cool],
-    });
+    universes.push(Universe::new(2, vec![c_cool]));
     // Universe index 3: root.
     let c_root = cells.len();
     cells.push(Cell::fill(
@@ -810,10 +766,7 @@ fn hex_pebble_triso_geometry() -> Geometry {
         CellFill::Lattice(0),
         Position::ZERO,
     ));
-    universes.push(Universe {
-        id: 3,
-        cell_indices: vec![c_root],
-    });
+    universes.push(Universe::new(3, vec![c_root]));
 
     // Hex rings outer -> inner: 12, 6, 1 tiles; pebbles mixed with coolant.
     let ring = |n: usize, k: usize| -> Vec<usize> {
@@ -827,14 +780,7 @@ fn hex_pebble_triso_geometry() -> Geometry {
         &[ring(12, 0), ring(6, 1), vec![1]],
         Some(2),
     );
-    let triso_lattice = RectLattice {
-        id: 1,
-        n: [2, 2, 2],
-        lower_left: Position::new(-0.4, -0.4, -0.4),
-        pitch: [0.4, 0.4, 0.4],
-        universes: vec![0; 8],
-        outer: Some(0),
-    };
+    let triso_lattice = RectLattice::new(1, [2, 2, 2], Position::new(-0.4, -0.4, -0.4), [0.4, 0.4, 0.4], vec![0; 8]).outer(0);
 
     Geometry {
         surfaces,
@@ -990,13 +936,7 @@ fn csg_nested_lattice_keff_is_bit_identical() {
         mat(6, vec![nc(3, 0.0852)]),
         mat(7, vec![nc(3, 0.0050)]),
     ];
-    let settings = KeffSettings {
-        n_particles: 400,
-        n_inactive: 8,
-        n_active: 16,
-        temperature_k: 900.0,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings { temperature_k: 900.0, ..KeffSettings::new(400, 8, 16) };
     let src = SourceBox {
         lower: Position::new(-2.0, -2.0, -0.8),
         upper: Position::new(2.0, 2.0, 0.8),

@@ -146,15 +146,7 @@ impl SweepStatistics {
     /// (5 threads then, 8 now).
     #[must_use]
     pub fn keff_settings(&self, threads: usize) -> KeffSettings {
-        KeffSettings {
-            n_particles: self.particles,
-            n_inactive: self.inactive,
-            n_active: self.active,
-            temperature_k: TEMPERATURE_K,
-            seed: self.seed,
-            compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(threads)),
-            ..KeffSettings::default()
-        }
+        KeffSettings { temperature_k: TEMPERATURE_K, compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(threads)), ..KeffSettings::new(self.particles, self.inactive, self.active).seed(self.seed) }
     }
 }
 

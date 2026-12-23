@@ -1579,12 +1579,7 @@ mod tests {
         let materials = vec![fuel];
         let grid: Vec<f64> = (0..60).map(|i| 1.0e-3 * 1.5_f64.r_powi(i)).collect();
         let maj = Majorant::from_materials(&materials, &nuclides, &grid, 0.05);
-        let settings = KeffSettings {
-            n_particles: 500,
-            n_inactive: 10,
-            n_active: 20,
-            ..KeffSettings::default()
-        };
+        let settings = KeffSettings::new(500, 10, 20);
 
         let result = run_keff_delta(2.0, &materials, &nuclides, &maj, |_p| Some(0), &settings);
         assert!(!result.k_by_generation.is_empty());
@@ -1608,7 +1603,7 @@ mod tests {
         ];
         let grid: Vec<f64> = (0..60).map(|i| 1.0e-3 * 1.5_f64.r_powi(i)).collect();
         let maj = Majorant::from_materials(&materials, &nuclides, &grid, 0.05);
-        let settings = KeffSettings { n_particles: 300, n_inactive: 5, n_active: 10, ..KeffSettings::default() };
+        let settings = KeffSettings::new(300, 5, 10);
         let q = |p: Position| Some(if p.norm() < 0.8 { 0usize } else { 1usize });
         let domain = DeltaDomain::Cube { half: 1.5 };
         let whole = run_keff_delta_seq_in(domain, &materials, &nuclides, &maj, q, &settings);
@@ -1678,13 +1673,7 @@ mod tests {
         let materials = vec![fuel];
         let grid: Vec<f64> = (0..60).map(|i| 1.0e-3 * 1.5_f64.r_powi(i)).collect();
         let maj = Majorant::from_materials(&materials, &nuclides, &grid, 0.05);
-        let base = KeffSettings {
-            n_particles: 600,
-            n_inactive: 10,
-            n_active: 30,
-            seed: 987654321,
-            ..KeffSettings::default()
-        };
+        let base = KeffSettings::new(600, 10, 30).seed(987654321);
 
         // Reference: deterministic single-thread path (via the dispatcher).
         let seq = run_keff_delta(
@@ -1929,14 +1918,7 @@ mod tests {
         }];
         let grid: Vec<f64> = (0..60).map(|i| 1.0e-3 * 1.5_f64.r_powi(i)).collect();
         let maj = Majorant::from_materials(&materials, &nuclides, &grid, 0.05);
-        let settings = KeffSettings {
-            n_particles: 800,
-            n_inactive: 15,
-            n_active: 40,
-            seed: 13_579_246_8,
-            compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(4)),
-            ..KeffSettings::default()
-        };
+        let settings = KeffSettings { compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(4)), ..KeffSettings::new(800, 15, 40).seed(13_579_246_8) };
 
         for size in [2.0_f64, 4.0_f64] {
             let cube = run_keff_delta_in(

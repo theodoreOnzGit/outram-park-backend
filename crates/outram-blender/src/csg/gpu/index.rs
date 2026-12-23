@@ -674,20 +674,9 @@ mod tests {
     /// universe of a small reflector.
     fn bored() -> Geometry {
         let mut surfaces = vec![
-            SurfaceKind::ZCylinder(ZCylinder {
-                x0: 0.0,
-                y0: 0.0,
-                r: 50.0,
-                bc: BoundaryType::Vacuum,
-            }),
-            SurfaceKind::ZPlane(ZPlane {
-                z0: -40.0,
-                bc: BoundaryType::Vacuum,
-            }),
-            SurfaceKind::ZPlane(ZPlane {
-                z0: 40.0,
-                bc: BoundaryType::Vacuum,
-            }),
+            SurfaceKind::z_cylinder(0.0, 0.0, 50.0, BoundaryType::Vacuum),
+            SurfaceKind::z_plane(-40.0, BoundaryType::Vacuum),
+            SurfaceKind::z_plane(40.0, BoundaryType::Vacuum),
         ];
         let mut block = vec![hs(0, false), hs(1, true), RegionToken::Intersection];
         block.extend([hs(2, false), RegionToken::Intersection]);
@@ -695,12 +684,7 @@ mod tests {
         for i in 0..3 {
             for j in 0..3 {
                 let s = surfaces.len();
-                surfaces.push(SurfaceKind::ZCylinder(ZCylinder {
-                    x0: -30.0 + 30.0 * i as f64,
-                    y0: -30.0 + 30.0 * j as f64,
-                    r: 5.0,
-                    bc: BoundaryType::Transmissive,
-                }));
+                surfaces.push(SurfaceKind::z_cylinder(-30.0 + 30.0 * i as f64, -30.0 + 30.0 * j as f64, 5.0, BoundaryType::Transmissive));
                 block.extend([hs(s, true), RegionToken::Intersection]);
                 cells.push(Cell::material(
                     10 + s as i32,
@@ -716,22 +700,13 @@ mod tests {
                 ));
             }
         }
-        surfaces.push(SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r: 2.0,
-            bc: BoundaryType::Transmissive,
-        }));
+        surfaces.push(SurfaceKind::sphere(0.0, 0.0, 0.0, 2.0, BoundaryType::Transmissive));
         cells.insert(0, Cell::material(1, block, 0, 293.6));
         let n = cells.len();
         Geometry {
             surfaces,
             cells,
-            universes: vec![Universe {
-                id: 0,
-                cell_indices: (0..n).collect(),
-            }],
+            universes: vec![Universe::new(0, (0..n).collect())],
             lattices: vec![],
             root_universe: 0,
         }
@@ -841,8 +816,8 @@ mod tests {
                 d: 5.0,
                 bc: t,
             }),
-            SurfaceKind::ZPlane(ZPlane { z0: -10.0, bc: t }),
-            SurfaceKind::ZPlane(ZPlane { z0: 10.0, bc: t }),
+            SurfaceKind::z_plane(-10.0, t),
+            SurfaceKind::z_plane(10.0, t),
             SurfaceKind::ZCone(ZCone {
                 x0: 0.0,
                 y0: 0.0,
@@ -872,10 +847,7 @@ mod tests {
                 Cell::material(1, slot, 0, 293.6),
                 Cell::material(2, cone, 1, 293.6),
             ],
-            universes: vec![Universe {
-                id: 0,
-                cell_indices: vec![0, 1],
-            }],
+            universes: vec![Universe::new(0, vec![0, 1])],
             lattices: vec![],
             root_universe: 0,
         };
@@ -920,21 +892,12 @@ mod tests {
     /// Exact side tests: a sphere's box corners, a cone and a plane.
     #[test]
     fn surfaces_are_classified_exactly() {
-        let s = SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r: 1.0,
-            bc: BoundaryType::Transmissive,
-        });
+        let s = SurfaceKind::sphere(0.0, 0.0, 0.0, 1.0, BoundaryType::Transmissive);
         // Box wholly inside the ball, wholly outside, and straddling.
         assert_eq!(classify(&s, [-0.5; 3], [0.5; 3]), Side::Negative);
         assert_eq!(classify(&s, [0.7; 3], [2.0; 3]), Side::Positive);
         assert_eq!(classify(&s, [0.5; 3], [2.0; 3]), Side::Through);
-        let p = SurfaceKind::ZPlane(ZPlane {
-            z0: 3.0,
-            bc: BoundaryType::Transmissive,
-        });
+        let p = SurfaceKind::z_plane(3.0, BoundaryType::Transmissive);
         assert_eq!(classify(&p, [0.0; 3], [1.0; 3]), Side::Negative);
         assert_eq!(
             classify(&p, [0.0, 0.0, 3.5], [1.0, 1.0, 4.0]),

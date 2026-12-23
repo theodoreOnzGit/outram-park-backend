@@ -99,7 +99,7 @@ use outram_mc_libs::tally::filter::{
     SpatialLegendreFilter, ZernikeFilter,
 };
 use outram_mc_libs::tally::mesh::{CylindricalMesh, MeshKind};
-use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
+use outram_mc_libs::tally::tally::{ScoreType, Tally};
 use petir::integration::gauss_legendre_tables::gauss_legendre_table;
 use petir::mathf::RealMath;
 use petir::specfunc::bessel::{bessel_j0, bessel_j1};
@@ -1736,13 +1736,7 @@ impl McPowerTally {
 }
 
 fn power_tally(id: i32, name: &str, filter: FilterKind, n_bins: usize) -> Tally {
-    Tally {
-        id,
-        name: name.into(),
-        filters: vec![filter],
-        scores: vec![ScoreType::KappaFission],
-        bins: vec![TallyBin::default(); n_bins], derivative: None,
-    }
+    Tally::new(id, name, vec![filter], vec![ScoreType::KappaFission])
 }
 
 #[cfg(test)]

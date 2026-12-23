@@ -93,7 +93,7 @@ use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::lattice::{Lattice, RectLattice};
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind, XPlane, YPlane, ZCylinder, ZPlane};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind, ZCylinder, ZPlane};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::physics::transport_csg::SourceBox;
 
@@ -448,7 +448,7 @@ fn any_of(regions: Vec<Vec<RegionToken>>) -> Vec<RegionToken> {
 }
 
 fn zcyl(x0: f64, y0: f64, r: f64, bc: BoundaryType) -> SurfaceKind {
-    SurfaceKind::ZCylinder(ZCylinder { x0, y0, r, bc })
+    SurfaceKind::z_cylinder(x0, y0, r, bc)
 }
 
 /// Linear scale factors applied to the cold (as-drawn) dimensions: one for
@@ -593,14 +593,14 @@ fn stringer_cells(surfaces: &mut Vec<SurfaceKind>, cells: &mut Vec<Cell>, t_salt
         surfaces.push(s);
         surfaces.len() - 1
     };
-    let xf_p = add(SurfaceKind::XPlane(XPlane { x0: floor, bc: t }));
-    let xf_m = add(SurfaceKind::XPlane(XPlane { x0: -floor, bc: t }));
-    let yf_p = add(SurfaceKind::YPlane(YPlane { y0: floor, bc: t }));
-    let yf_m = add(SurfaceKind::YPlane(YPlane { y0: -floor, bc: t }));
-    let ya_p = add(SurfaceKind::YPlane(YPlane { y0: a, bc: t }));
-    let ya_m = add(SurfaceKind::YPlane(YPlane { y0: -a, bc: t }));
-    let xa_p = add(SurfaceKind::XPlane(XPlane { x0: a, bc: t }));
-    let xa_m = add(SurfaceKind::XPlane(XPlane { x0: -a, bc: t }));
+    let xf_p = add(SurfaceKind::x_plane(floor, t));
+    let xf_m = add(SurfaceKind::x_plane(-floor, t));
+    let yf_p = add(SurfaceKind::y_plane(floor, t));
+    let yf_m = add(SurfaceKind::y_plane(-floor, t));
+    let ya_p = add(SurfaceKind::y_plane(a, t));
+    let ya_m = add(SurfaceKind::y_plane(-a, t));
+    let xa_p = add(SurfaceKind::x_plane(a, t));
+    let xa_m = add(SurfaceKind::x_plane(-a, t));
     let mut passages = Vec::new();
     // ±x faces: a slab beyond the floor, |y| < a, and two end circles on the face.
     for (floor_idx, beyond, sx) in [(xf_p, false, 1.0), (xf_m, true, -1.0)] {
@@ -689,12 +689,12 @@ pub fn geometry_with_ends(t_salt_k: f64, t_graphite_k: f64, d: Dims, ends: Ends)
     let r_co = add(zcyl(0.0, 0.0, R_CAN_OUT * i8, t));
     let r_vi = add(zcyl(0.0, 0.0, r_vessel_in, t));
     let r_vo = add(zcyl(0.0, 0.0, R_VESSEL_OUT * i8, v));
-    let z0 = add(SurfaceKind::ZPlane(ZPlane { z0: 0.0, bc: t }));
-    let zt = add(SurfaceKind::ZPlane(ZPlane { z0: h_core, bc: t }));
-    let zl = add(SurfaceKind::ZPlane(ZPlane { z0: z_lp, bc: t }));
-    let zu = add(SurfaceKind::ZPlane(ZPlane { z0: z_up, bc: t }));
-    let zlb = add(SurfaceKind::ZPlane(ZPlane { z0: z_lp - T_HEAD * i8, bc: v }));
-    let zut = add(SurfaceKind::ZPlane(ZPlane { z0: z_up + T_HEAD * i8, bc: v }));
+    let z0 = add(SurfaceKind::z_plane(0.0, t));
+    let zt = add(SurfaceKind::z_plane(h_core, t));
+    let zl = add(SurfaceKind::z_plane(z_lp, t));
+    let zu = add(SurfaceKind::z_plane(z_up, t));
+    let zlb = add(SurfaceKind::z_plane(z_lp - T_HEAD * i8, v));
+    let zut = add(SurfaceKind::z_plane(z_up + T_HEAD * i8, v));
     let openings: Vec<usize> = OPENINGS.iter().map(|&(x, y)| add(zcyl(x * g, y * g, R_OPENING * g, t))).collect();
     let thimbles_out: Vec<usize> =
         OPENINGS[..3].iter().map(|&(x, y)| add(zcyl(x * g, y * g, R_THIMBLE_OUT * i8, t))).collect();
@@ -746,7 +746,7 @@ pub fn geometry_with_ends(t_salt_k: f64, t_graphite_k: f64, d: Dims, ends: Ends)
         Ends::Tm0730 => {
             // Below: P from the head plate up to O, O up to the graphite.
             let z_o = -TM0730_BOTTOM[0].1 * INCH * i8;
-            let zo = add(SurfaceKind::ZPlane(ZPlane { z0: z_o, bc: t }));
+            let zo = add(SurfaceKind::z_plane(z_o, t));
             root.push(mat(60, all_of(&[hs(r_vi, true), hs(zl, false), hs(zo, true)]), END_MIX_IDX[4]));
             root.push(mat(62, all_of(&[hs(r_vi, true), hs(zo, false), hs(z0, true)]), END_MIX_IDX[3]));
             // Above: H, G, E, then the salt head D, each around the thimbles.
@@ -754,7 +754,7 @@ pub fn geometry_with_ends(t_salt_k: f64, t_graphite_k: f64, d: Dims, ends: Ends)
             let mut z = h_core;
             for (k, layer) in TM0730_TOP.iter().enumerate() {
                 z += layer.1 * INCH * i8;
-                let hi = add(SurfaceKind::ZPlane(ZPlane { z0: z, bc: t }));
+                let hi = add(SurfaceKind::z_plane(z, t));
                 let mut c = vec![hs(r_vi, true), hs(lo, false), hs(hi, true)];
                 c.extend(thimbles_out.iter().map(|&o| hs(o, false)));
                 root.push(mat(63 + k as i32, all_of(&c), END_MIX_IDX[k]));
@@ -776,20 +776,13 @@ pub fn geometry_with_ends(t_salt_k: f64, t_graphite_k: f64, d: Dims, ends: Ends)
     let pitch = PITCH * g;
     let n = (2.0 * r_vessel_in / pitch).ceil() as usize | 1; // odd: a stringer on the axis
     let half = n as f64 * pitch / 2.0;
-    let lattice = RectLattice {
-        id: 1,
-        n: [n, n, 1],
-        lower_left: Position::new(-half, -half, 0.0),
-        pitch: [pitch, pitch, 1.0],
-        universes: vec![1; n * n],
-        outer: None,
-    };
+    let lattice = RectLattice::new(1, [n, n, 1], Position::new(-half, -half, 0.0), [pitch, pitch, 1.0], vec![1; n * n]);
     Geometry {
         surfaces,
         cells,
         universes: vec![
-            Universe { id: 0, cell_indices: (root_start..root_start + root_count).collect() },
-            Universe { id: 1, cell_indices: stringer },
+            Universe::new(0, (root_start..root_start + root_count).collect()),
+            Universe::new(1, stringer),
         ],
         lattices: vec![Lattice::Rect(lattice)],
         root_universe: 0,
@@ -970,10 +963,10 @@ pub fn geometry_with_full_shield(t_salt_k: f64, t_graphite_k: f64, d: Dims, ends
     let r4 = add(zcyl(0.0, 0.0, SHIELD_R_OUT, v));
     let rc = add(zcyl(0.0, 0.0, SHIELD_COVER_R, t));
     let rh = add(zcyl(0.0, 0.0, SHIELD_COVER_HOLE_R, t));
-    let p_b = add(SurfaceKind::ZPlane(ZPlane { z0: zb, bc: v }));
-    let p_c0 = add(SurfaceKind::ZPlane(ZPlane { z0: zc0, bc: t }));
-    let p_cov = add(SurfaceKind::ZPlane(ZPlane { z0: zcov, bc: t }));
-    let p_c1 = add(SurfaceKind::ZPlane(ZPlane { z0: zc1, bc: v }));
+    let p_b = add(SurfaceKind::z_plane(zb, v));
+    let p_c0 = add(SurfaceKind::z_plane(zc0, t));
+    let p_cov = add(SurfaceKind::z_plane(zcov, t));
+    let p_c1 = add(SurfaceKind::z_plane(zc1, v));
     let tk = SHIELD_TEMPERATURE_K;
     let (plate, balls, base, cover) = (first_shield_material, first_shield_material + 1, first_shield_material + 2, first_shield_material + 3);
     let void = |id: i32, r: &[RegionToken]| Cell::fill(id, all_of(r), CellFill::Void, Position::ZERO);
@@ -1259,8 +1252,8 @@ pub fn geometry_with_shield(t_salt_k: f64, t_graphite_k: f64, d: Dims, ends: End
     let r2 = add(zcyl(0.0, 0.0, SHIELD_R_IN + SHIELD_PLATE, t));
     let r3 = add(zcyl(0.0, 0.0, SHIELD_R_OUT - SHIELD_PLATE, t));
     let r4 = add(zcyl(0.0, 0.0, SHIELD_R_OUT, v));
-    let zs_lo = add(SurfaceKind::ZPlane(ZPlane { z0: z_mid - SHIELD_HEIGHT / 2.0, bc: v }));
-    let zs_hi = add(SurfaceKind::ZPlane(ZPlane { z0: z_mid + SHIELD_HEIGHT / 2.0, bc: v }));
+    let zs_lo = add(SurfaceKind::z_plane(z_mid - SHIELD_HEIGHT / 2.0, v));
+    let zs_hi = add(SurfaceKind::z_plane(z_mid + SHIELD_HEIGHT / 2.0, v));
     let (lo, hi) = (hs(zs_lo, false), hs(zs_hi, true));
     let tk = SHIELD_TEMPERATURE_K;
     let (plate, balls) = (first_shield_material, first_shield_material + 1);
@@ -1523,9 +1516,9 @@ pub fn geometry_with_rods_at(mut g: Geometry, d: Dims, positions_in: [Option<f64
             .collect();
         let z_lo = rod_lower_end_z(p, d);
         let z_hi = z_lo + ROD_POISON_LENGTH_IN * INCH * d.graphite;
-        g.surfaces.push(SurfaceKind::ZPlane(ZPlane { z0: z_lo, bc: t }));
+        g.surfaces.push(SurfaceKind::z_plane(z_lo, t));
         let p_lo = g.surfaces.len() - 1;
-        g.surfaces.push(SurfaceKind::ZPlane(ZPlane { z0: z_hi, bc: t }));
+        g.surfaces.push(SurfaceKind::z_plane(z_hi, t));
         let p_hi = g.surfaces.len() - 1;
         // The thimble's own void keeps only the gap outside the rod.
         g.cells[idx].region.push(hs(s[5], false));
@@ -1574,7 +1567,7 @@ pub fn geometry_with_rods_at(mut g: Geometry, d: Dims, positions_in: [Option<f64
 /// nothing a particle can see.
 pub fn geometry_with_salt_level(mut g: Geometry, z_level: f64) -> Geometry {
     let t = BoundaryType::Transmissive;
-    g.surfaces.push(SurfaceKind::ZPlane(ZPlane { z0: z_level, bc: t }));
+    g.surfaces.push(SurfaceKind::z_plane(z_level, t));
     let plane = g.surfaces.len() - 1;
     let root = g.root_universe;
     // The dry twin of the stringer universe and of its lattice.
@@ -1594,7 +1587,7 @@ pub fn geometry_with_salt_level(mut g: Geometry, z_level: f64) -> Geometry {
     let n_dry = dry_cells.len();
     g.cells.extend(dry_cells);
     let dry_universe = g.universes.len();
-    g.universes.push(Universe { id: 2, cell_indices: (first..first + n_dry).collect() });
+    g.universes.push(Universe::new(2, (first..first + n_dry).collect()));
     let dry_lattice = match &g.lattices[0] {
         Lattice::Rect(l) => {
             let mut d = l.clone();

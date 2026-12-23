@@ -20,15 +20,15 @@ use super::{
     and, flip_normal, neg, not, or, plane_from_points, pos, remap, Axis, Builder, CompositeError,
     CompositeRegion, T,
 };
-use crate::geometry::surface::{SurfaceKind, XCylinder, XPlane, YCylinder, YPlane, ZCylinder, ZPlane};
+use crate::geometry::surface::{SurfaceKind, XCylinder, YCylinder};
 use petir::mathf::RealMath;
 
 /// An axis-aligned plane `coord = value` on `axis` (upstream `_plane`, line 1457).
 pub(super) fn axis_plane(axis: Axis, value: f64) -> SurfaceKind {
     match axis {
-        Axis::X => SurfaceKind::XPlane(XPlane { x0: value, bc: T }),
-        Axis::Y => SurfaceKind::YPlane(YPlane { y0: value, bc: T }),
-        Axis::Z => SurfaceKind::ZPlane(ZPlane { z0: value, bc: T }),
+        Axis::X => SurfaceKind::x_plane(value, T),
+        Axis::Y => SurfaceKind::y_plane(value, T),
+        Axis::Z => SurfaceKind::z_plane(value, T),
     }
 }
 
@@ -49,12 +49,7 @@ pub(super) fn axis_cylinder(axis: Axis, c1: f64, c2: f64, r: f64) -> SurfaceKind
             r,
             bc: T,
         }),
-        Axis::Z => SurfaceKind::ZCylinder(ZCylinder {
-            x0: c1,
-            y0: c2,
-            r,
-            bc: T,
-        }),
+        Axis::Z => SurfaceKind::z_cylinder(c1, c2, r, T),
     }
 }
 

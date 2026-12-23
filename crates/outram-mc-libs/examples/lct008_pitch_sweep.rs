@@ -315,19 +315,11 @@ fn main() {
         if let Some(dir) = &plots {
             draw(&geom, pitch, dir, no_boron);
         }
-        let settings = KeffSettings {
-            n_particles,
-            n_inactive,
-            n_active,
-            temperature_k: TEMP_K,
-            compute: ComputeType::CpuMultiThread(
+        let settings = KeffSettings { temperature_k: TEMP_K, compute: ComputeType::CpuMultiThread(
                 value("--threads").map_or(Default::default(), |v| {
                     outram_mc_libs::physics::compute::ThreadCount::Fixed(v.parse().expect("threads"))
                 }),
-            ),
-            seed,
-            ..KeffSettings::default()
-        };
+            ), ..KeffSettings::new(n_particles, n_inactive, n_active).seed(seed) };
         let cfg = ReactorPhysicsConfig {
             keff: settings,
             source_box: SourceBox {

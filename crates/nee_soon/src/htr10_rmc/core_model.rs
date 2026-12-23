@@ -45,7 +45,7 @@ use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken
 use outram_mc_libs::geometry::geometry::{Geometry, GeometryPath};
 use outram_mc_libs::geometry::lattice::{HexLattice, HexOrientation, Lattice};
 use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind, ZCylinder, ZPlane};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 
 use super::bed::{
@@ -813,50 +813,16 @@ pub fn assemble(n_rings: usize, n_axial: usize, majorant_index: usize) -> Assemb
 
     let surfaces = vec![
         // 0,1: pebble and its fuel zone, in TILE-LOCAL coordinates
-        SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r: r_pebble,
-            bc: BoundaryType::Transmissive,
-        }),
-        SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r: r_fuel_zone,
-            bc: BoundaryType::Transmissive,
-        }),
+        SurfaceKind::sphere(0.0, 0.0, 0.0, r_pebble, BoundaryType::Transmissive),
+        SurfaceKind::sphere(0.0, 0.0, 0.0, r_fuel_zone, BoundaryType::Transmissive),
         // 2..4: the bed envelope
-        SurfaceKind::ZCylinder(ZCylinder {
-            x0: 0.0,
-            y0: 0.0,
-            r: bed_radius,
-            bc: bed_bc,
-        }),
-        SurfaceKind::ZPlane(ZPlane {
-            z0: -bed_half_height,
-            bc: bed_bc,
-        }),
-        SurfaceKind::ZPlane(ZPlane {
-            z0: bed_half_height,
-            bc: bed_bc,
-        }),
+        SurfaceKind::z_cylinder(0.0, 0.0, bed_radius, bed_bc),
+        SurfaceKind::z_plane(-bed_half_height, bed_bc),
+        SurfaceKind::z_plane(bed_half_height, bed_bc),
         // 5..7: the reflector outer boundary -- VACUUM, this is a bare core
-        SurfaceKind::ZCylinder(ZCylinder {
-            x0: 0.0,
-            y0: 0.0,
-            r: refl_radius,
-            bc: outer_bc,
-        }),
-        SurfaceKind::ZPlane(ZPlane {
-            z0: refl_bottom,
-            bc: outer_bc,
-        }),
-        SurfaceKind::ZPlane(ZPlane {
-            z0: refl_top,
-            bc: outer_bc,
-        }),
+        SurfaceKind::z_cylinder(0.0, 0.0, refl_radius, outer_bc),
+        SurfaceKind::z_plane(refl_bottom, outer_bc),
+        SurfaceKind::z_plane(refl_top, outer_bc),
     ];
     let ins = |i: usize| RegionToken::HalfSpace {
         surface_idx: i,
@@ -951,18 +917,9 @@ pub fn assemble(n_rings: usize, n_axial: usize, majorant_index: usize) -> Assemb
             dummy_helium,
         ],
         universes: vec![
-            Universe {
-                id: 0,
-                cell_indices: vec![0, 1],
-            },
-            Universe {
-                id: 1,
-                cell_indices: vec![2, 3, 4],
-            },
-            Universe {
-                id: 2,
-                cell_indices: vec![5, 6],
-            },
+            Universe::new(0, vec![0, 1]),
+            Universe::new(1, vec![2, 3, 4]),
+            Universe::new(2, vec![5, 6]),
         ],
         lattices: vec![Lattice::Hex(lattice)],
         root_universe: 0,
@@ -1333,13 +1290,7 @@ pub fn assemble_explicit_triso_with(
     let mut universes = core::mem::take(&mut sh.universes);
     let site_sphere = |site: usize, r: f64| {
         let [x0, y0, z0] = site_centres[site];
-        SurfaceKind::Sphere(Sphere {
-            x0,
-            y0,
-            z0,
-            r,
-            bc: BoundaryType::Transmissive,
-        })
+        SurfaceKind::sphere(x0, y0, z0, r, BoundaryType::Transmissive)
     };
     // 22..29: (fuel zone, pebble) sphere pairs of the ball sites ATop, BEast,
     // BNorthWest, BSouthWest, in tile-local coordinates. ABottom's pair is 5/6.
@@ -1518,10 +1469,7 @@ pub(crate) fn build_tile_universes(
             }
         }
         key_universe.insert((m, p), u);
-        universes.push(Universe {
-            id: u as i32,
-            cell_indices: idx,
-        });
+        universes.push(Universe::new(u as i32, idx));
     }
     key_universe
 }

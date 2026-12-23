@@ -110,7 +110,7 @@ use outram_mc_libs::tally::filter::FilterKind;
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind, XPlane, YPlane, ZCylinder, ZPlane};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -118,7 +118,7 @@ use outram_mc_libs::physics::keff::KeffSettings;
 use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::tally::filter::MeshFilter;
 use outram_mc_libs::tally::mesh::RegularMesh;
-use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
+use outram_mc_libs::tally::tally::{ScoreType, Tally};
 use std::io::Write;
 
 /// Godiva HEU atom densities (HEU-MET-FAST-001), atoms/barn-cm.
@@ -160,36 +160,13 @@ fn nuclides() -> Vec<Nuclide> {
 /// off them. Cell 0 = fuel (material 0), cell 1 = moderator (material 1).
 fn reflective_box(r_fuel: f64, half: f64, zmax: f64) -> Geometry {
     let surfaces = vec![
-        SurfaceKind::ZCylinder(ZCylinder {
-            x0: 0.0,
-            y0: 0.0,
-            r: r_fuel,
-            bc: BoundaryType::Transmissive,
-        }),
-        SurfaceKind::XPlane(XPlane {
-            x0: -half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::XPlane(XPlane {
-            x0: half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: -half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::ZPlane(ZPlane {
-            z0: -zmax,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::ZPlane(ZPlane {
-            z0: zmax,
-            bc: BoundaryType::Reflective,
-        }),
+        SurfaceKind::z_cylinder(0.0, 0.0, r_fuel, BoundaryType::Transmissive),
+        SurfaceKind::x_plane(-half, BoundaryType::Reflective),
+        SurfaceKind::x_plane(half, BoundaryType::Reflective),
+        SurfaceKind::y_plane(-half, BoundaryType::Reflective),
+        SurfaceKind::y_plane(half, BoundaryType::Reflective),
+        SurfaceKind::z_plane(-zmax, BoundaryType::Reflective),
+        SurfaceKind::z_plane(zmax, BoundaryType::Reflective),
     ];
 
     // Fuel: inside the cylinder, capped in z.
@@ -217,10 +194,7 @@ fn reflective_box(r_fuel: f64, half: f64, zmax: f64) -> Geometry {
     Geometry {
         surfaces,
         cells: vec![fuel, moder],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0, 1],
-        }],
+        universes: vec![Universe::new(0, vec![0, 1])],
         lattices: vec![],
         root_universe: 0,
     }
@@ -286,20 +260,9 @@ fn post_processing_statepoint() {
         mesh: outram_mc_libs::tally::mesh::MeshKind::Regular(mesh),
     };
     let n_cells = nx * ny;
-    let mut tally = Tally {
-        id: 1,
-        name: "mesh flux".into(),
-        filters: vec![FilterKind::Mesh(filter)],
-        scores: vec![ScoreType::Flux],
-        bins: vec![TallyBin::default(); n_cells], derivative: None,
-    };
+    let mut tally = Tally::new(1, "mesh flux", vec![FilterKind::Mesh(filter)], vec![ScoreType::Flux]);
 
-    let settings = KeffSettings {
-        n_particles: 500,
-        n_inactive: 20,
-        n_active: 35,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings::new(500, 20, 35);
     let src = SourceBox {
         lower: Position::new(-r_fuel, -r_fuel, -zmax),
         upper: Position::new(r_fuel, r_fuel, zmax),
@@ -465,35 +428,23 @@ fn post_processing_mesh_structure_matches_the_cell_resolved_flux() {
     let materials = vec![heu_fuel(), moderator];
     let (half, r_fuel, zmax) = (0.63_f64, 0.4_f64, 10.0_f64);
     let geom = reflective_box(r_fuel, half, zmax);
-    let settings = KeffSettings { n_particles: 500, n_inactive: 20, n_active: 35, ..KeffSettings::default() };
+    let settings = KeffSettings::new(500, 20, 35);
     let src = SourceBox {
         lower: Position::new(-r_fuel, -r_fuel, -zmax),
         upper: Position::new(r_fuel, r_fuel, zmax),
     };
     let n_active = settings.n_active as u64;
 
-    let mesh_tally = |n: usize| Tally {
-        id: 1,
-        name: "mesh".into(),
-        filters: vec![FilterKind::Mesh(MeshFilter {
+    let mesh_tally = |n: usize| Tally::new(1, "mesh", vec![FilterKind::Mesh(MeshFilter {
             mesh: outram_mc_libs::tally::mesh::MeshKind::Regular(RegularMesh {
                 lower_left: [-half, -half, -zmax],
                 upper_right: [half, half, zmax],
                 dimension: [n, n, 1],
             }),
-        })],
-        scores: vec![ScoreType::Flux],
-        bins: vec![TallyBin::default(); n * n], derivative: None,
-    };
+        })], vec![ScoreType::Flux]);
     let mut mesh = mesh_tally(4);
     match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run_tallied(&nuclides, Some(&mut mesh)) { Ok(r) => r, Err(e) => panic!("{e}") };
-    let mut cells = Tally {
-        id: 2,
-        name: "cells".into(),
-        filters: vec![FilterKind::Cell(CellFilter { cell_indices: vec![0, 1] })],
-        scores: vec![ScoreType::Flux],
-        bins: vec![TallyBin::default(); 2], derivative: None,
-    };
+    let mut cells = Tally::new(2, "cells", vec![FilterKind::Cell(CellFilter { cell_indices: vec![0, 1] })], vec![ScoreType::Flux]);
     match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run_tallied(&nuclides, Some(&mut cells)) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     let m: Vec<f64> = mesh.bins.iter().map(|b| b.mean(n_active)).collect();

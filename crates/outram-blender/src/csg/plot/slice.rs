@@ -442,13 +442,13 @@ mod tests {
     use crate::csg::cell::{inside, outside};
     use super::*;
     use crate::csg::cell::{Cell, HalfSpaceSense, RegionToken};
-    use crate::csg::surface::{BoundaryType, SurfaceKind, XPlane};
+    use crate::csg::surface::{BoundaryType, SurfaceKind};
     use crate::csg::universe::Universe;
 
     /// Split at x = 0.5: cell 0 (material 0) for x < 0.5, cell 1 (void) for
     /// 0.5 < x < 2, nothing beyond x = 2.
     fn split() -> Geometry {
-        let p = |x0, bc| SurfaceKind::XPlane(XPlane { x0, bc });
+        let p = |x0, bc| SurfaceKind::x_plane(x0, bc);
         let hs = |surface_idx, sense| RegionToken::HalfSpace { surface_idx, sense };
         Geometry {
             surfaces: vec![
@@ -464,10 +464,7 @@ mod tests {
                     Position::ZERO,
                 ),
             ],
-            universes: vec![Universe {
-                id: 0,
-                cell_indices: vec![0, 1],
-            }],
+            universes: vec![Universe::new(0, vec![0, 1])],
             lattices: vec![],
             root_universe: 0,
         }

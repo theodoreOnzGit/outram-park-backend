@@ -26,7 +26,7 @@ use outram_mc_libs::geometry::cell::{inside};
 use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::physics::fixed_source::{run_fixed_source, FixedSource, FixedSourceSettings};
 use outram_mc_libs::physics::variance_reduction::VarianceReduction;
@@ -34,27 +34,21 @@ use outram_mc_libs::physics::weight_windows::WeightWindows;
 use outram_mc_libs::stats::learned_source_bias::with_learned_source_bias;
 use outram_mc_libs::tally::filter::{FilterKind, MeshFilter};
 use outram_mc_libs::tally::mesh::{MeshKind, RegularMesh};
-use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
+use outram_mc_libs::tally::tally::{ScoreType, Tally};
 
 const N_BATCHES: usize = 10;
 const N_PER_SEED: usize = 20_000;
 
 fn void_sphere() -> Geometry {
     Geometry {
-        surfaces: vec![SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r: 6.0,
-            bc: BoundaryType::Vacuum,
-        })],
+        surfaces: vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 6.0, BoundaryType::Vacuum)],
         cells: vec![Cell::fill(
             1,
             inside(0).tokens(),
             CellFill::Void,
             Position::ZERO,
         )],
-        universes: vec![Universe { id: 0, cell_indices: vec![0] }],
+        universes: vec![Universe::new(0, vec![0])],
         lattices: vec![],
         root_universe: 0,
     }
@@ -74,13 +68,7 @@ fn tally() -> Tally {
         upper_right: [6.0, 6.0, 6.0],
         dimension: [1, 1, 1],
     };
-    Tally {
-        id: 1,
-        name: "chord".into(),
-        filters: vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(mesh) })],
-        scores: vec![ScoreType::Flux],
-        bins: vec![TallyBin::default(); 1], derivative: None,
-    }
+    Tally::new(1, "chord", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(mesh) })], vec![ScoreType::Flux])
 }
 
 /// Importance windows: 6 cells along x over `[-3, 3]`, `lower = 1,2,4,8,16,32`.

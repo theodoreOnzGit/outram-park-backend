@@ -134,28 +134,11 @@ fn godiva_nuclides() -> Vec<Nuclide> {
 /// are the reflective box planes.
 fn pincell_geometry(r_fuel: f64, half: f64, fuel_mat: usize, mod_mat: usize) -> Geometry {
     let surfaces = vec![
-        SurfaceKind::ZCylinder(ZCylinder {
-            x0: 0.0,
-            y0: 0.0,
-            r: r_fuel,
-            bc: BoundaryType::Transmissive,
-        }),
-        SurfaceKind::XPlane(XPlane {
-            x0: -half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::XPlane(XPlane {
-            x0: half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: -half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: half,
-            bc: BoundaryType::Reflective,
-        }),
+        SurfaceKind::z_cylinder(0.0, 0.0, r_fuel, BoundaryType::Transmissive),
+        SurfaceKind::x_plane(-half, BoundaryType::Reflective),
+        SurfaceKind::x_plane(half, BoundaryType::Reflective),
+        SurfaceKind::y_plane(-half, BoundaryType::Reflective),
+        SurfaceKind::y_plane(half, BoundaryType::Reflective),
     ];
     let fuel = Cell::material(
         1,
@@ -172,10 +155,7 @@ fn pincell_geometry(r_fuel: f64, half: f64, fuel_mat: usize, mod_mat: usize) -> 
     Geometry {
         surfaces,
         cells: vec![fuel, moder],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0, 1],
-        }],
+        universes: vec![Universe::new(0, vec![0, 1])],
         lattices: vec![],
         root_universe: 0,
     }
@@ -187,12 +167,7 @@ fn pincell_geometry(r_fuel: f64, half: f64, fuel_mat: usize, mod_mat: usize) -> 
 fn pincell_criticality_eigenvalue_via_godiva_bare_sphere() {
     let nuclides = godiva_nuclides();
     let material = godiva_material();
-    let settings = KeffSettings {
-        n_particles: 1500,
-        n_inactive: 20,
-        n_active: 40,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings::new(1500, 20, 40);
 
     let result = run_keff(8.7407, &material, &nuclides, &settings);
 
@@ -226,12 +201,7 @@ fn pincell_leakage_reduces_reactivity() {
             atom_density: 4.8e-2,
         }],
     };
-    let settings = KeffSettings {
-        n_particles: 1000,
-        n_inactive: 15,
-        n_active: 25,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings::new(1000, 15, 25);
 
     let k_big = run_keff(9.0, &material, &nuclides, &settings).k_mean;
     let k_small = run_keff(3.0, &material, &nuclides, &settings).k_mean;
@@ -255,12 +225,7 @@ fn pincell_reflective_cell_suppresses_leakage() {
     let half = 1.0; // cm; pin-cell half-pitch
     let geom = pincell_geometry(0.5, half, 0, 0);
 
-    let settings = KeffSettings {
-        n_particles: 1500,
-        n_inactive: 20,
-        n_active: 40,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings::new(1500, 20, 40);
     let src = SourceBox {
         lower: Position::new(-half, -half, -1.0),
         upper: Position::new(half, half, 1.0),
@@ -343,12 +308,7 @@ fn pincell_heterogeneous_csg_with_cell_flux_tally() {
     // Kept modest: an infinite reflective H medium with no S(α,β) thermal cutoff
     // produces very long low-energy histories, so a small run suffices for the
     // wiring assertions below (positive flux in both cells, fission confined).
-    let settings = KeffSettings {
-        n_particles: 400,
-        n_inactive: 8,
-        n_active: 12,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings::new(400, 8, 12);
     let src = SourceBox {
         lower: Position::new(-r_fuel, -r_fuel, -1.0),
         upper: Position::new(r_fuel, r_fuel, 1.0),
@@ -590,40 +550,13 @@ fn uo2_pincell_geometry() -> Geometry {
     const T: f64 = 293.6;
     let half = 0.63; // half-pitch [cm]
     let surfaces = vec![
-        SurfaceKind::ZCylinder(ZCylinder {
-            x0: 0.0,
-            y0: 0.0,
-            r: 0.39,
-            bc: BoundaryType::Transmissive,
-        }), // 0 fuel_or
-        SurfaceKind::ZCylinder(ZCylinder {
-            x0: 0.0,
-            y0: 0.0,
-            r: 0.40,
-            bc: BoundaryType::Transmissive,
-        }), // 1 gap_or
-        SurfaceKind::ZCylinder(ZCylinder {
-            x0: 0.0,
-            y0: 0.0,
-            r: 0.46,
-            bc: BoundaryType::Transmissive,
-        }), // 2 clad_or
-        SurfaceKind::XPlane(XPlane {
-            x0: -half,
-            bc: BoundaryType::Reflective,
-        }), // 3
-        SurfaceKind::XPlane(XPlane {
-            x0: half,
-            bc: BoundaryType::Reflective,
-        }), // 4
-        SurfaceKind::YPlane(YPlane {
-            y0: -half,
-            bc: BoundaryType::Reflective,
-        }), // 5
-        SurfaceKind::YPlane(YPlane {
-            y0: half,
-            bc: BoundaryType::Reflective,
-        }), // 6
+        SurfaceKind::z_cylinder(0.0, 0.0, 0.39, BoundaryType::Transmissive), // 0 fuel_or
+        SurfaceKind::z_cylinder(0.0, 0.0, 0.40, BoundaryType::Transmissive), // 1 gap_or
+        SurfaceKind::z_cylinder(0.0, 0.0, 0.46, BoundaryType::Transmissive), // 2 clad_or
+        SurfaceKind::x_plane(-half, BoundaryType::Reflective), // 3
+        SurfaceKind::x_plane(half, BoundaryType::Reflective), // 4
+        SurfaceKind::y_plane(-half, BoundaryType::Reflective), // 5
+        SurfaceKind::y_plane(half, BoundaryType::Reflective), // 6
     ];
 
     let fuel = Cell::material(
@@ -660,10 +593,7 @@ fn uo2_pincell_geometry() -> Geometry {
     Geometry {
         surfaces,
         cells: vec![fuel, gap, clad, water],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0, 1, 2, 3],
-        }],
+        universes: vec![Universe::new(0, vec![0, 1, 2, 3])],
         lattices: vec![],
         root_universe: 0,
     }
@@ -735,12 +665,7 @@ fn pincell_lwr_thermal_pin_benchmark() {
         t_build.elapsed()
     );
 
-    let settings = KeffSettings {
-        n_particles: 600,
-        n_inactive: 40,
-        n_active: 60,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings::new(600, 40, 60);
     // Seed the source inside the fuel pin (r < 0.39, |z| < 1).
     let src = SourceBox {
         lower: Position::new(-0.39, -0.39, -1.0),
@@ -826,13 +751,7 @@ fn csg_multithread_agrees_with_single_thread() {
         lower: Position::new(-half, -half, -1.0),
         upper: Position::new(half, half, 1.0),
     };
-    let base = KeffSettings {
-        n_particles: 1200,
-        n_inactive: 15,
-        n_active: 30,
-        seed: 246813579,
-        ..KeffSettings::default()
-    };
+    let base = KeffSettings::new(1200, 15, 30).seed(246813579);
 
     let seq = match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &KeffSettings {
             compute: ComputeType::CpuSingleThread,

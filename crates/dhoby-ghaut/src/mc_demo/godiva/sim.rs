@@ -135,14 +135,7 @@ impl Chain {
 // ─── Generations: the real power iteration ───────────────────────────────────
 
 fn settings(cfg: &KeffConfig) -> KeffSettings {
-    KeffSettings {
-        n_particles: cfg.n_particles,
-        n_inactive: cfg.n_inactive,
-        n_active: cfg.n_active,
-        seed: cfg.seed,
-        temperature_k: model::TEMPERATURE_K,
-        ..KeffSettings::default()
-    }
+    KeffSettings { temperature_k: model::TEMPERATURE_K, ..KeffSettings::new(cfg.n_particles, cfg.n_inactive, cfg.n_active).seed(cfg.seed) }
 }
 
 /// The entropy mesh: 5 x 5 x 5 on the sphere's bounding box, the mesh of the

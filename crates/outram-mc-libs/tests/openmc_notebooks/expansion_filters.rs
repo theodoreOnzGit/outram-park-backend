@@ -92,14 +92,14 @@ use outram_mc_libs::tally::filter::FilterKind;
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind, XPlane, YPlane, ZCylinder, ZPlane};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::KeffSettings;
 use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::tally::filter::{LegendreAxis, SpatialLegendreFilter};
-use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
+use outram_mc_libs::tally::tally::{ScoreType, Tally};
 use std::io::Write;
 
 /// Godiva HEU atom densities (HEU-MET-FAST-001), atoms/barn-cm.
@@ -181,36 +181,13 @@ fn box_walls() -> Vec<RegionToken> {
 /// Cell 0 = fuel (material 0), cell 1 = moderator (material 1).
 fn reflective_box(r_fuel: f64, half: f64, zmax: f64) -> Geometry {
     let surfaces = vec![
-        SurfaceKind::ZCylinder(ZCylinder {
-            x0: 0.0,
-            y0: 0.0,
-            r: r_fuel,
-            bc: BoundaryType::Transmissive,
-        }),
-        SurfaceKind::XPlane(XPlane {
-            x0: -half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::XPlane(XPlane {
-            x0: half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: -half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::ZPlane(ZPlane {
-            z0: -zmax,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::ZPlane(ZPlane {
-            z0: zmax,
-            bc: BoundaryType::Reflective,
-        }),
+        SurfaceKind::z_cylinder(0.0, 0.0, r_fuel, BoundaryType::Transmissive),
+        SurfaceKind::x_plane(-half, BoundaryType::Reflective),
+        SurfaceKind::x_plane(half, BoundaryType::Reflective),
+        SurfaceKind::y_plane(-half, BoundaryType::Reflective),
+        SurfaceKind::y_plane(half, BoundaryType::Reflective),
+        SurfaceKind::z_plane(-zmax, BoundaryType::Reflective),
+        SurfaceKind::z_plane(zmax, BoundaryType::Reflective),
     ];
 
     // Fuel: inside the cylinder, capped in z by the reflective z planes.
@@ -235,10 +212,7 @@ fn reflective_box(r_fuel: f64, half: f64, zmax: f64) -> Geometry {
     Geometry {
         surfaces,
         cells: vec![fuel, moder],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0, 1],
-        }],
+        universes: vec![Universe::new(0, vec![0, 1])],
         lattices: vec![],
         root_universe: 0,
     }
@@ -293,20 +267,9 @@ fn expansion_moment_filters() {
         max: zmax,
     };
     let n_moments = order + 1;
-    let mut tally = Tally {
-        id: 1,
-        name: "axial Legendre flux".into(),
-        filters: vec![FilterKind::SpatialLegendre(filter)],
-        scores: vec![ScoreType::Flux],
-        bins: vec![TallyBin::default(); n_moments], derivative: None,
-    };
+    let mut tally = Tally::new(1, "axial Legendre flux", vec![FilterKind::SpatialLegendre(filter)], vec![ScoreType::Flux]);
 
-    let settings = KeffSettings {
-        n_particles: 500,
-        n_inactive: 20,
-        n_active: 35,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings::new(500, 20, 35);
     let src = SourceBox {
         lower: Position::new(-r_fuel, -r_fuel, -zmax),
         upper: Position::new(r_fuel, r_fuel, zmax),

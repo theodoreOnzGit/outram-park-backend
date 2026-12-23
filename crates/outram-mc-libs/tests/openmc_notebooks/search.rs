@@ -160,13 +160,7 @@ fn godiva_nuclides() -> Vec<Nuclide> {
 fn search_for_critical_radius_godiva_bisection() {
     let nuclides = godiva_nuclides();
     let material = godiva_material();
-    let keff_settings = KeffSettings {
-        n_particles: 1500,
-        n_inactive: 20,
-        n_active: 40,
-        seed: 12345,
-        ..KeffSettings::default()
-    };
+    let keff_settings = KeffSettings::new(1500, 20, 40).seed(12345);
 
     // Model closure: radius [cm] -> k-eigenvalue solve. This is the OUTRAM PARK
     // equivalent of the notebook's `build_model(boron_ppm)`.
@@ -244,13 +238,7 @@ fn search_for_critical_radius_godiva_bisection() {
 fn search_for_critical_radius_godiva_secant() {
     let nuclides = godiva_nuclides();
     let material = godiva_material();
-    let keff_settings = KeffSettings {
-        n_particles: 1500,
-        n_inactive: 20,
-        n_active: 40,
-        seed: 12345,
-        ..KeffSettings::default()
-    };
+    let keff_settings = KeffSettings::new(1500, 20, 40).seed(12345);
 
     let settings = SearchSettings {
         target: 1.0,

@@ -860,7 +860,7 @@ mod tests {
     use petir::mathf::RealMath;
     use super::*;
     use crate::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
-    use crate::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+    use crate::geometry::surface::{BoundaryType, SurfaceKind};
     use crate::geometry::universe::Universe;
     use crate::material::material::NuclideComponent;
     use crate::physics::compute::{ComputeType, ThreadCount};
@@ -893,13 +893,7 @@ mod tests {
         };
         let mats = vec![mat(1, 4.4994e-2, 2.4984e-3), mat(2, 1.0e-4, 4.7e-2)];
         let sph = |r: f64, bc| {
-            SurfaceKind::Sphere(Sphere {
-                x0: 0.0,
-                y0: 0.0,
-                z0: 0.0,
-                r,
-                bc,
-            })
+            SurfaceKind::sphere(0.0, 0.0, 0.0, r, bc)
         };
         let hs = |i: usize, sense| RegionToken::HalfSpace {
             surface_idx: i,
@@ -919,10 +913,7 @@ mod tests {
                     TEMP,
                 ),
             ],
-            universes: vec![Universe {
-                id: 0,
-                cell_indices: vec![0, 1],
-            }],
+            universes: vec![Universe::new(0, vec![0, 1])],
             lattices: vec![],
             root_universe: 0,
         };
@@ -934,15 +925,7 @@ mod tests {
     }
 
     fn settings() -> KeffSettings {
-        KeffSettings {
-            n_particles: 300,
-            n_inactive: 2,
-            n_active: 4,
-            seed: 0x0123_4567_89AB_CDEF,
-            temperature_k: TEMP,
-            compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(1)),
-            ..KeffSettings::default()
-        }
+        KeffSettings { temperature_k: TEMP, compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(1)), ..KeffSettings::new(300, 2, 4).seed(0x0123_4567_89AB_CDEF) }
     }
 
     /// Run the distributed iteration with `n_chunks` chunks per generation,

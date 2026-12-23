@@ -187,14 +187,7 @@ fn a_fissile_nuclide_from_the_writer_converts_and_transports() {
         }],
     };
     let run = |seed: u64| {
-        let settings = KeffSettings {
-            n_particles: 400,
-            n_inactive: 5,
-            n_active: 10,
-            temperature_k: 293.6,
-            seed,
-            ..KeffSettings::default()
-        };
+        let settings = KeffSettings { temperature_k: 293.6, ..KeffSettings::new(400, 5, 10).seed(seed) };
         run_keff(12.0, &material, std::slice::from_ref(&n), &settings).k_mean
     };
     let (k1, k2) = (run(7), run(7));

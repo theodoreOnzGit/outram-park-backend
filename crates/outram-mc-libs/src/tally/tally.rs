@@ -575,7 +575,7 @@ mod path_depth_tests {
     use crate::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
     use crate::geometry::geometry::Geometry;
     use crate::geometry::position::Position;
-    use crate::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+    use crate::geometry::surface::{BoundaryType, SurfaceKind};
     use crate::geometry::universe::Universe;
     use crate::tally::filter::{CellFilter, FilterKind, MAX_PATH_LEVELS};
 
@@ -593,9 +593,9 @@ mod path_depth_tests {
             })
             .collect();
         Geometry {
-            surfaces: vec![SurfaceKind::Sphere(Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 1.0, bc: BoundaryType::Vacuum })],
+            surfaces: vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 1.0, BoundaryType::Vacuum)],
             cells,
-            universes: (0..n).map(|i| Universe { id: i as i32, cell_indices: vec![i] }).collect(),
+            universes: (0..n).map(|i| Universe::new(i as i32, vec![i])).collect(),
             lattices: vec![],
             root_universe: 0,
         }
@@ -606,14 +606,7 @@ mod path_depth_tests {
     /// and a tally with no path filter is not affected by depth.
     #[test]
     fn a_too_deep_geometry_is_refused_for_a_cell_filter() {
-        let tally = |filters| Tally {
-            id: 1,
-            name: "t".into(),
-            filters,
-            scores: vec![ScoreType::Flux],
-            bins: vec![TallyBin::default(); 1],
-            derivative: None,
-        };
+        let tally = |filters| Tally::new(1, "t", filters, vec![ScoreType::Flux]);
         let cell_filtered = tally(vec![FilterKind::Cell(CellFilter { cell_indices: vec![0] })]);
         let plain = tally(vec![]);
         assert_eq!(geometry_path_depth(&chain(3)), 3);
@@ -621,5 +614,15 @@ mod path_depth_tests {
         let deep = chain(MAX_PATH_LEVELS + 1);
         assert!(cell_filtered.validate_for_geometry(&deep).unwrap_err().contains("coordinate path"));
         assert!(plain.validate_for_geometry(&deep).is_ok());
+    }
+}
+
+impl Tally {
+    /// `openmc.Tally`: empty bins sized from the filters and scores.
+    #[must_use]
+    pub fn new(id: i32, name: impl Into<String>, filters: Vec<FilterKind>, scores: Vec<ScoreType>) -> Self {
+        let mut tally = Tally { id, name: name.into(), filters, scores, bins: Vec::new(), derivative: None };
+        tally.bins = vec![TallyBin::default(); tally.n_bins()];
+        tally
     }
 }

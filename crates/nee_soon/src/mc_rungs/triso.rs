@@ -53,8 +53,7 @@ use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{
-    BoundaryType, SurfaceKind, XPlane, YPlane, ZCylinder, ZPlane,
-};
+    BoundaryType, SurfaceKind, };
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::material_sab::{assign_material_sab, MaterialSab};
@@ -229,19 +228,19 @@ pub fn build_geometry(centres: &[(f64, f64)]) -> Geometry {
     let p = half_pitch();
     let refl = BoundaryType::Reflective;
     let mut surfaces = vec![
-        SurfaceKind::XPlane(XPlane { x0: -p, bc: refl }),
-        SurfaceKind::XPlane(XPlane { x0: p, bc: refl }),
-        SurfaceKind::YPlane(YPlane { y0: -p, bc: refl }),
-        SurfaceKind::YPlane(YPlane { y0: p, bc: refl }),
-        SurfaceKind::ZPlane(ZPlane { z0: -Z_HALF, bc: refl }),
-        SurfaceKind::ZPlane(ZPlane { z0: Z_HALF, bc: refl }),
-        SurfaceKind::ZCylinder(ZCylinder { x0: 0.0, y0: 0.0, r: PEBBLE_R, bc: BoundaryType::Transmissive }),
-        SurfaceKind::ZCylinder(ZCylinder { x0: 0.0, y0: 0.0, r: FUEL_ZONE_R, bc: BoundaryType::Transmissive }),
+        SurfaceKind::x_plane(-p, refl),
+        SurfaceKind::x_plane(p, refl),
+        SurfaceKind::y_plane(-p, refl),
+        SurfaceKind::y_plane(p, refl),
+        SurfaceKind::z_plane(-Z_HALF, refl),
+        SurfaceKind::z_plane(Z_HALF, refl),
+        SurfaceKind::z_cylinder(0.0, 0.0, PEBBLE_R, BoundaryType::Transmissive),
+        SurfaceKind::z_cylinder(0.0, 0.0, FUEL_ZONE_R, BoundaryType::Transmissive),
     ];
     let radii = [KERNEL_R, buffer_r(), ipyc_r(), sic_r(), particle_r()];
     for &(x0, y0) in centres {
         for r in radii {
-            surfaces.push(SurfaceKind::ZCylinder(ZCylinder { x0, y0, r, bc: BoundaryType::Transmissive }));
+            surfaces.push(SurfaceKind::z_cylinder(x0, y0, r, BoundaryType::Transmissive));
         }
     }
 
@@ -289,7 +288,7 @@ pub fn build_geometry(centres: &[(f64, f64)]) -> Geometry {
     Geometry {
         surfaces,
         cells,
-        universes: vec![Universe { id: 0, cell_indices: (0..n_cells).collect() }],
+        universes: vec![Universe::new(0, (0..n_cells).collect())],
         lattices: vec![],
         root_universe: 0,
     }

@@ -69,7 +69,7 @@ use outram_mc_libs::geometry::cell::{inside};
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -103,23 +103,14 @@ fn nuclides_with_h1_at(h1_t: f64) -> Option<Vec<Nuclide>> {
 
 fn model(cell_t: f64, mat_t: f64) -> (Geometry, Vec<Material>) {
     let geom = Geometry {
-        surfaces: vec![SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r: R,
-            bc: BoundaryType::Vacuum,
-        })],
+        surfaces: vec![SurfaceKind::sphere(0.0, 0.0, 0.0, R, BoundaryType::Vacuum)],
         cells: vec![Cell::material(
             1,
             inside(0).tokens(),
             0,
             cell_t,
         )],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0],
-        }],
+        universes: vec![Universe::new(0, vec![0])],
         lattices: vec![],
         root_universe: 0,
     };
@@ -147,15 +138,7 @@ fn model(cell_t: f64, mat_t: f64) -> (Geometry, Vec<Material>) {
 
 fn k(nucs: &[Nuclide], cell_t: f64, mat_t: f64, run_t: f64) -> (f64, f64) {
     let (geom, mats) = model(cell_t, mat_t);
-    let s = KeffSettings {
-        n_particles: 1000,
-        n_inactive: 5,
-        n_active: 10,
-        temperature_k: run_t,
-        seed: 20260927,
-        compute: ComputeType::CpuSingleThread,
-        ..KeffSettings::default()
-    };
+    let s = KeffSettings { temperature_k: run_t, compute: ComputeType::CpuSingleThread, ..KeffSettings::new(1000, 5, 10).seed(20260927) };
     let src = SourceBox {
         lower: Position::new(-R, -R, -R),
         upper: Position::new(R, R, R),

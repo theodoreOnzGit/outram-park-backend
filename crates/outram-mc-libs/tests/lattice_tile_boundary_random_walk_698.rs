@@ -40,7 +40,7 @@ use outram_mc_libs::geometry::crossing::GeometryExt;
 use outram_mc_libs::geometry::geometry::{Crossing, Geometry};
 use outram_mc_libs::geometry::lattice::{Lattice, RectLattice};
 use outram_mc_libs::geometry::position::{stream, Direction, Position};
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind, XPlane, YPlane, ZCylinder};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 
 const PITCH: f64 = 1.26;
@@ -64,15 +64,15 @@ fn surfaces(x0: f64, x1: f64, y0: f64, y1: f64) -> Vec<SurfaceKind> {
     let t = BoundaryType::Transmissive;
     let r = BoundaryType::Reflective;
     vec![
-        SurfaceKind::ZCylinder(ZCylinder { x0: 0.0, y0: 0.0, r: 0.4, bc: t }),
-        SurfaceKind::XPlane(XPlane { x0: -H, bc: t }),
-        SurfaceKind::XPlane(XPlane { x0: H, bc: t }),
-        SurfaceKind::YPlane(YPlane { y0: -H, bc: t }),
-        SurfaceKind::YPlane(YPlane { y0: H, bc: t }),
-        SurfaceKind::XPlane(XPlane { x0, bc: r }),
-        SurfaceKind::XPlane(XPlane { x0: x1, bc: r }),
-        SurfaceKind::YPlane(YPlane { y0, bc: r }),
-        SurfaceKind::YPlane(YPlane { y0: y1, bc: r }),
+        SurfaceKind::z_cylinder(0.0, 0.0, 0.4, t),
+        SurfaceKind::x_plane(-H, t),
+        SurfaceKind::x_plane(H, t),
+        SurfaceKind::y_plane(-H, t),
+        SurfaceKind::y_plane(H, t),
+        SurfaceKind::x_plane(x0, r),
+        SurfaceKind::x_plane(x1, r),
+        SurfaceKind::y_plane(y0, r),
+        SurfaceKind::y_plane(y1, r),
     ]
 }
 
@@ -104,17 +104,10 @@ fn model_a(lower_left: f64) -> (Geometry, Position) {
         surfaces: surfaces(x0, x1, x0, x1),
         cells,
         universes: vec![
-            Universe { id: 0, cell_indices: vec![0] },
-            Universe { id: 1, cell_indices: vec![1, 2] },
+            Universe::new(0, vec![0]),
+            Universe::new(1, vec![1, 2]),
         ],
-        lattices: vec![Lattice::Rect(RectLattice {
-            id: 1,
-            n: [2, 2, 1],
-            lower_left: Position::new(lower_left, lower_left, -0.5),
-            pitch: [PITCH, PITCH, 1.0],
-            universes: vec![1, 1, 1, 1],
-            outer: None,
-        })],
+        lattices: vec![Lattice::Rect(RectLattice::new(1, [2, 2, 1], Position::new(lower_left, lower_left, -0.5), [PITCH, PITCH, 1.0], vec![1, 1, 1, 1]))],
         root_universe: 0,
     };
     (geom, Position::new(lower_left + PITCH, lower_left + PITCH, 0.0))
@@ -127,8 +120,8 @@ fn model_b(c: f64) -> (Geometry, Position) {
         surfaces: surfaces(c - H, c + H, c - H, c + H),
         cells,
         universes: vec![
-            Universe { id: 0, cell_indices: vec![0] },
-            Universe { id: 1, cell_indices: vec![1, 2] },
+            Universe::new(0, vec![0]),
+            Universe::new(1, vec![1, 2]),
         ],
         lattices: vec![],
         root_universe: 0,

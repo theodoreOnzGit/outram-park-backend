@@ -79,15 +79,7 @@ fn heu() -> (Material, Vec<Nuclide>) {
 }
 
 fn settings(compute: ComputeType) -> KeffSettings {
-    KeffSettings {
-        n_particles: 300,
-        n_inactive: 3,
-        n_active: 5,
-        temperature_k: 293.6,
-        seed: SEED,
-        compute,
-        ..KeffSettings::default()
-    }
+    KeffSettings { temperature_k: 293.6, compute, ..KeffSettings::new(300, 3, 5).seed(SEED) }
     .with_seeding(OpenMcSeeding { total_gen: 0 })
 }
 
@@ -154,20 +146,14 @@ fn sphere_serial_and_parallel_drivers_are_bit_identical_under_openmc_seeding() {
 #[test]
 fn fixed_source_samples_on_openmc_source_stream_seeds() {
     let geom = Geometry {
-        surfaces: vec![SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r: 50.0,
-            bc: BoundaryType::Vacuum,
-        })],
+        surfaces: vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 50.0, BoundaryType::Vacuum)],
         cells: vec![Cell::fill(
             1,
             inside(0).tokens(),
             CellFill::Void,
             Position::ZERO,
         )],
-        universes: vec![Universe { id: 0, cell_indices: vec![0] }],
+        universes: vec![Universe::new(0, vec![0])],
         lattices: vec![],
         root_universe: 0,
     };

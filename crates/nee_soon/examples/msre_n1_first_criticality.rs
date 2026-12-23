@@ -547,15 +547,7 @@ fn main() {
         writeln!(f, "arm,seed,k,k_std,particles,inactive,active,threads,wall_s,load_s,hardware").expect("csv");
     }
     for seed in seeds {
-        let s = KeffSettings {
-            n_particles: np,
-            n_inactive: ni,
-            n_active: na,
-            temperature_k: t_k,
-            seed,
-            compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(threads)),
-            ..KeffSettings::default()
-        };
+        let s = KeffSettings { temperature_k: t_k, compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(threads)), ..KeffSettings::new(np, ni, na).seed(seed) };
         let t = Instant::now();
         // `--entropy-csv`: the same run through the hybrid driver with no
         // majorants (exactly `outrammc::Model::run`, per its docs) plus an 8x8x8

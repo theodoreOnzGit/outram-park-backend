@@ -126,15 +126,7 @@ fn main() {
     let mesh = fuel_entropy_mesh();
     let mut ks = Vec::new();
     for s in 0..n_seeds {
-        let settings = KeffSettings {
-            n_particles: histories,
-            n_inactive: inactive,
-            n_active: active,
-            temperature_k: BENCHMARK_TEMPERATURE_K,
-            seed: seed0 + s,
-            compute: ComputeType::CpuMultiThread(threads),
-            ..KeffSettings::default()
-        };
+        let settings = KeffSettings { temperature_k: BENCHMARK_TEMPERATURE_K, compute: ComputeType::CpuMultiThread(threads), ..KeffSettings::new(histories, inactive, active).seed(seed0 + s) };
         let t = Instant::now();
         let r = diag.time_phase("transport (k-eigenvalue)", || {
             match outram_mc_libs::outrammc::Model::from_parts(&core.geometry, &mats, fuel_source_box(), &settings).majorants(std::slice::from_ref(&maj)).entropy_mesh(Some(&mesh)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }

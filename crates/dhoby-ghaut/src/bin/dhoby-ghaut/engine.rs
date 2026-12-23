@@ -41,7 +41,7 @@ use outram_mc_libs::physics::keff::{ComputeType, KeffSettings, ThreadCount};
 use outram_mc_libs::physics::transport_csg::{GenerationProgress};
 use outram_mc_libs::run_diagnostics::RunDiagnostics;
 use outram_mc_libs::tally::filter::{EnergyFilter, FilterKind};
-use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
+use outram_mc_libs::tally::tally::{ScoreType, Tally};
 use uom::si::f64::ThermodynamicTemperature;
 use uom::si::thermodynamic_temperature::kelvin;
 
@@ -489,24 +489,10 @@ impl Engine {
         // The spectrum tally: track-length flux on log bins, 1e-5 eV - 20 MeV.
         let edges = log_edges(1.0e-5, 2.0e7, job.bins_per_decade.max(1));
         let n_bins = edges.len() - 1;
-        let mut tally = Tally {
-            id: 1,
-            name: "workbench spectrum".into(),
-            filters: vec![FilterKind::Energy(EnergyFilter {
+        let mut tally = Tally::new(1, "workbench spectrum", vec![FilterKind::Energy(EnergyFilter {
                 bins: edges.clone(),
-            })],
-            scores: vec![ScoreType::Flux],
-            bins: vec![TallyBin::default(); n_bins], derivative: None,
-        };
-        let settings = KeffSettings {
-            n_particles: job.particles,
-            n_inactive: job.inactive,
-            n_active: job.active,
-            temperature_k: job.temperature_k,
-            seed: job.seed,
-            compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(job.threads.max(1))),
-            ..KeffSettings::default()
-        };
+            })], vec![ScoreType::Flux]);
+        let settings = KeffSettings { temperature_k: job.temperature_k, compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(job.threads.max(1))), ..KeffSettings::new(job.particles, job.inactive, job.active).seed(job.seed) };
         post(Ev::KeffStarted {
             planned_histories: (job.particles * (job.inactive + job.active)) as u64,
         });

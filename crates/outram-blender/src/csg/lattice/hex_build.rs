@@ -86,16 +86,7 @@ impl HexLattice {
         // anticlockwise, where OpenMC starts at the top and runs clockwise.)
         fill_level(n_rings, orientation, rings, &mut universes);
 
-        HexLattice {
-            id,
-            orientation,
-            n_rings,
-            n_axial: 1,
-            center,
-            pitch: [radial_pitch, 0.0],
-            universes,
-            outer,
-        }
+        HexLattice::new(id, orientation, center, [radial_pitch, 0.0], n_rings, 1, universes).outer(outer)
     }
 
     /// Build a **3-D** hexagonal lattice: `levels.len()` axially-stacked copies
@@ -171,16 +162,7 @@ impl HexLattice {
             fill_level(n_rings, orientation, rings, slice);
         }
 
-        HexLattice {
-            id,
-            orientation,
-            n_rings,
-            n_axial,
-            center,
-            pitch: [radial_pitch, axial_pitch],
-            universes,
-            outer,
-        }
+        HexLattice::new(id, orientation, center, [radial_pitch, axial_pitch], n_rings, n_axial, universes).outer(outer)
     }
 }
 

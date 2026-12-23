@@ -275,13 +275,7 @@ fn main() {
     };
     eprintln!("  data ready in {:.1} s\n", t_data.elapsed().as_secs_f64());
 
-    let settings = KeffSettings {
-        n_particles,
-        n_inactive: 20,
-        n_active: 60,
-        temperature_k: TEMP_K,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings { temperature_k: TEMP_K, ..KeffSettings::new(n_particles, 20, 60) };
     println!(
         "  histories: {} x [{} inactive + {} active]\n",
         settings.n_particles, settings.n_inactive, settings.n_active

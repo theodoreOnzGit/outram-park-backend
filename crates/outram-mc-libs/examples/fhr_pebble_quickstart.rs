@@ -249,13 +249,7 @@ fn main() {
 
     // ── 6. k-eigenvalue by delta tracking ───────────────────────────────────
     let domain = DeltaDomain::Sphere { radius: R_ROOT };
-    let settings = KeffSettings {
-        n_particles: 500,
-        n_inactive: 15,
-        n_active: 35,
-        temperature_k: TEMP_K,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings { temperature_k: TEMP_K, ..KeffSettings::new(500, 15, 35) };
 
     let k_explicit = run_keff_delta_in(
         domain,

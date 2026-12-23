@@ -125,7 +125,7 @@ use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken
 use outram_mc_libs::geometry::geometry::{Crossing, Geometry};
 use outram_mc_libs::geometry::lattice::{Lattice, RectLattice};
 use outram_mc_libs::geometry::position::{stream, Direction, Position};
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind, XPlane, YPlane, ZPlane};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -202,37 +202,13 @@ fn triso_majorant(materials: &[Material], nuclides: &[Nuclide]) -> Majorant {
 /// tile) — used only by the nested-navigation test.
 fn triso_geometry() -> Geometry {
     let surfaces = vec![
-        SurfaceKind::Sphere(Sphere {
-            x0: 0.0,
-            y0: 0.0,
-            z0: 0.0,
-            r: R_KERNEL,
-            bc: BoundaryType::Transmissive,
-        }),
-        SurfaceKind::XPlane(XPlane {
-            x0: -HALF,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::XPlane(XPlane {
-            x0: HALF,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: -HALF,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: HALF,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::ZPlane(ZPlane {
-            z0: -HALF,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::ZPlane(ZPlane {
-            z0: HALF,
-            bc: BoundaryType::Reflective,
-        }),
+        SurfaceKind::sphere(0.0, 0.0, 0.0, R_KERNEL, BoundaryType::Transmissive),
+        SurfaceKind::x_plane(-HALF, BoundaryType::Reflective),
+        SurfaceKind::x_plane(HALF, BoundaryType::Reflective),
+        SurfaceKind::y_plane(-HALF, BoundaryType::Reflective),
+        SurfaceKind::y_plane(HALF, BoundaryType::Reflective),
+        SurfaceKind::z_plane(-HALF, BoundaryType::Reflective),
+        SurfaceKind::z_plane(HALF, BoundaryType::Reflective),
     ];
     let box_region = (outside(1) & inside(2) & outside(3) & inside(4) & outside(5) & inside(6)).tokens();
     let root_cell = Cell::fill(1, box_region, CellFill::Lattice(0), Position::ZERO);
@@ -248,26 +224,13 @@ fn triso_geometry() -> Geometry {
         1,
         293.6,
     );
-    let lattice = RectLattice {
-        id: 0,
-        n: [N, N, N],
-        lower_left: Position::new(-HALF, -HALF, -HALF),
-        pitch: [PITCH, PITCH, PITCH],
-        universes: vec![1; N * N * N],
-        outer: Some(1),
-    };
+    let lattice = RectLattice::new(0, [N, N, N], Position::new(-HALF, -HALF, -HALF), [PITCH, PITCH, PITCH], vec![1; N * N * N]).outer(1);
     Geometry {
         surfaces,
         cells: vec![root_cell, kernel, matrix],
         universes: vec![
-            Universe {
-                id: 0,
-                cell_indices: vec![0],
-            },
-            Universe {
-                id: 1,
-                cell_indices: vec![1, 2],
-            },
+            Universe::new(0, vec![0]),
+            Universe::new(1, vec![1, 2]),
         ],
         lattices: vec![Lattice::Rect(lattice)],
         root_universe: 0,
@@ -279,40 +242,19 @@ fn triso_geometry() -> Geometry {
 /// the unbiasedness cross-check. Material index 0 fills it.
 fn reflective_cube(half: f64) -> Geometry {
     let surfaces = vec![
-        SurfaceKind::XPlane(XPlane {
-            x0: -half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::XPlane(XPlane {
-            x0: half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: -half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::YPlane(YPlane {
-            y0: half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::ZPlane(ZPlane {
-            z0: -half,
-            bc: BoundaryType::Reflective,
-        }),
-        SurfaceKind::ZPlane(ZPlane {
-            z0: half,
-            bc: BoundaryType::Reflective,
-        }),
+        SurfaceKind::x_plane(-half, BoundaryType::Reflective),
+        SurfaceKind::x_plane(half, BoundaryType::Reflective),
+        SurfaceKind::y_plane(-half, BoundaryType::Reflective),
+        SurfaceKind::y_plane(half, BoundaryType::Reflective),
+        SurfaceKind::z_plane(-half, BoundaryType::Reflective),
+        SurfaceKind::z_plane(half, BoundaryType::Reflective),
     ];
     let region = (outside(0) & inside(1) & outside(2) & inside(3) & outside(4) & inside(5)).tokens();
     let cell = Cell::material(1, region, 0, 293.6);
     Geometry {
         surfaces,
         cells: vec![cell],
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: vec![0],
-        }],
+        universes: vec![Universe::new(0, vec![0])],
         lattices: vec![],
         root_universe: 0,
     }
@@ -458,12 +400,7 @@ fn triso_nested_lattice_surface_vs_delta_keff() {
     let nuclides = triso_nuclides();
     let materials = triso_materials();
     let maj = triso_majorant(&materials, &nuclides);
-    let settings = KeffSettings {
-        n_particles: 1200,
-        n_inactive: 15,
-        n_active: 40,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings::new(1200, 15, 40);
 
     // Surface tracking over the reflective nested lattice.
     let geom = triso_geometry();
@@ -614,12 +551,7 @@ fn triso_delta_tracking_unbiased_vs_surface_tracking() {
     let materials = vec![material];
     let half = 1.0;
     let maj = Majorant::bounding(&materials, &nuclides, 1.0e-4, 2.0e7, 4096, 32, 0.1);
-    let settings = KeffSettings {
-        n_particles: 1500,
-        n_inactive: 15,
-        n_active: 40,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings::new(1500, 15, 40);
 
     // Surface tracking over the reflective cube.
     let geom = reflective_cube(half);
@@ -736,12 +668,7 @@ fn triso_random_packed_doubly_heterogeneous_keff() {
             1usize
         })
     };
-    let settings = KeffSettings {
-        n_particles: 800,
-        n_inactive: 15,
-        n_active: 30,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings::new(800, 15, 30);
     let result = run_keff_delta(
         PACK_HALF,
         &materials,
@@ -992,12 +919,7 @@ fn corner_reflective_cube_surface_tracking_unbiased() {
     let materials = vec![material];
     let half = 0.5;
     let maj = Majorant::bounding(&materials, &nuclides, 1.0e-4, 2.0e7, 4096, 32, 0.1);
-    let settings = KeffSettings {
-        n_particles: 1500,
-        n_inactive: 15,
-        n_active: 40,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings::new(1500, 15, 40);
 
     let geom = reflective_cube(half);
     let src = SourceBox {

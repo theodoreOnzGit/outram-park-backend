@@ -309,14 +309,7 @@ pub struct Run {
 
 impl Run {
     pub fn new(phys: &Physics, cfg: RunConfig) -> Self {
-        let s = KeffSettings {
-            n_particles: cfg.n_particles,
-            n_inactive: cfg.n_inactive,
-            n_active: cfg.n_active,
-            temperature_k: model::TEMPERATURE_K,
-            seed: cfg.seed,
-            ..KeffSettings::default()
-        };
+        let s = KeffSettings { temperature_k: model::TEMPERATURE_K, ..KeffSettings::new(cfg.n_particles, cfg.n_inactive, cfg.n_active).seed(cfg.seed) };
         let p = model::half_pitch();
         let source = SourceBox {
             lower: Position::new(-p, -p, -p),

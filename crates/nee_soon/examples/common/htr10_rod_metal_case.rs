@@ -102,15 +102,7 @@ pub fn run(name: &str, rod_metal: RodMetalTreatment) {
     // reflector is surface-tracked.
     let maj = bed_majorant(&mats, &nucs);
 
-    let settings = KeffSettings {
-        n_particles: PARTICLES,
-        n_inactive: INACTIVE,
-        n_active: ACTIVE,
-        temperature_k: TEMP_K,
-        seed: SEED,
-        compute: ComputeType::CpuMultiThread(ThreadCount::Auto),
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings { temperature_k: TEMP_K, compute: ComputeType::CpuMultiThread(ThreadCount::Auto), ..KeffSettings::new(PARTICLES, INACTIVE, ACTIVE).seed(SEED) };
     let src = fissile_source_box(&core);
     let entropy_mesh = fissile_entropy_mesh(&core);
     println!(

@@ -295,13 +295,7 @@ fn main() {
     };
 
     // ── 5. Delta-tracking fission-source power iteration (CPU f64 reference).
-    let settings = KeffSettings {
-        n_particles: 2000,
-        n_inactive: 25,
-        n_active: 75,
-        temperature_k: temp_k,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings { temperature_k: temp_k, ..KeffSettings::new(2000, 25, 75) };
     println!(
         "\nDelta-tracking k∞  —  {} histories/gen, {} inactive + {} active generations",
         settings.n_particles, settings.n_inactive, settings.n_active

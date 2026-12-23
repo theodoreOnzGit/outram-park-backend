@@ -450,13 +450,7 @@ fn main() {
     let (mats, nucs) =
         assign_material_sab(&mats, &nucs, &[sab], &sab_entries).expect("S(a,b) per material");
 
-    let settings = KeffSettings {
-        n_particles,
-        n_inactive: 15,
-        n_active: 40,
-        temperature_k: TEMP_K,
-        ..KeffSettings::default()
-    };
+    let settings = KeffSettings { temperature_k: TEMP_K, ..KeffSettings::new(n_particles, 15, 40) };
 
     println!("DH treatment V&V — FHR reference UNIT CELL, every treatment");
     println!("===========================================================");

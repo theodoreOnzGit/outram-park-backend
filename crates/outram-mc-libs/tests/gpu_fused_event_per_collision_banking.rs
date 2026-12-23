@@ -166,13 +166,7 @@ fn godiva() -> (Material, Vec<Nuclide>) {
 }
 
 fn settings() -> KeffSettings {
-    KeffSettings {
-        n_particles: 2000,
-        n_inactive: 20,
-        n_active: 100,
-        seed: 12345,
-        ..KeffSettings::default()
-    }
+    KeffSettings::new(2000, 20, 100).seed(12345)
 }
 
 /// Per-generation (production, bank_size) of one arm.

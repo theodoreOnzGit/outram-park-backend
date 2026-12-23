@@ -315,10 +315,7 @@ fn unit_cell_lowers_to_build_triso_particle_in_a_reflective_cube() {
     let hand = Geometry {
         surfaces,
         cells,
-        universes: vec![Universe {
-            id: 0,
-            cell_indices: (0..6).collect(),
-        }],
+        universes: vec![Universe::new(0, (0..6).collect())],
         lattices: vec![],
         root_universe: 0,
     };
@@ -391,23 +388,10 @@ fn triso_lattice_lowers_to_a_hand_built_rect_lattice() {
         cells,
         universes: vec![
             triso.universe.clone(),
-            Universe {
-                id: 1,
-                cell_indices: vec![6],
-            },
-            Universe {
-                id: 2,
-                cell_indices: vec![7],
-            },
+            Universe::new(1, vec![6]),
+            Universe::new(2, vec![7]),
         ],
-        lattices: vec![CsgLattice::Rect(RectLattice {
-            id: 1,
-            n: [3, 3, 3],
-            lower_left: Position::new(-1.5 * a, -1.5 * a, -1.5 * a),
-            pitch: [a; 3],
-            universes: vec![0; 27],
-            outer: Some(1),
-        })],
+        lattices: vec![CsgLattice::Rect(RectLattice::new(1, [3, 3, 3], Position::new(-1.5 * a, -1.5 * a, -1.5 * a), [a; 3], vec![0; 27]).outer(1))],
         root_universe: 2,
     };
     assert_same_geometry(&assembled.geometry, &hand);

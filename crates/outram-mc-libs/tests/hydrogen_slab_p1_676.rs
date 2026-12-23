@@ -32,14 +32,14 @@ use outram_mc_libs::geometry::cell::{inside};
 use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::fixed_source::{run_fixed_source, FixedSource, FixedSourceSettings};
 use outram_mc_libs::tally::filter::{EnergyFilter, EnergyOutFilter, FilterKind};
 use outram_mc_libs::tally::filter_extra::LegendreFilter;
-use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
+use outram_mc_libs::tally::tally::{ScoreType, Tally};
 
 #[test]
 fn hydrogen_p1_over_p0_is_two_thirds_through_transport() {
@@ -51,29 +51,22 @@ fn hydrogen_p1_over_p0_is_two_thirds_through_transport() {
         components: vec![NuclideComponent { nuclide_idx: 0, atom_density: 6.6e-2 }],
     }];
     let geom = Geometry {
-        surfaces: vec![SurfaceKind::Sphere(Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 30.0, bc: BoundaryType::Reflective })],
+        surfaces: vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 30.0, BoundaryType::Reflective)],
         cells: vec![Cell::fill(
             1,
             inside(0).tokens(),
             CellFill::Material(0),
             Position::ZERO,
         )],
-        universes: vec![Universe { id: 0, cell_indices: vec![0] }],
+        universes: vec![Universe::new(0, vec![0])],
         lattices: vec![],
         root_universe: 0,
     };
-    let mut tally = Tally {
-        id: 676,
-        name: "P_l scatter matrix".into(),
-        filters: vec![
+    let mut tally = Tally::new(676, "P_l scatter matrix", vec![
             FilterKind::Energy(EnergyFilter { bins: vec![1.0e3, 2.0e4] }),
             FilterKind::EnergyOut(EnergyOutFilter { bins: vec![1.0e-5, 2.0e7] }),
             FilterKind::Legendre(LegendreFilter { order: 1 }),
-        ],
-        scores: vec![ScoreType::NuScatter],
-        bins: vec![TallyBin::default(); 2],
-        derivative: None,
-    };
+        ], vec![ScoreType::NuScatter]);
     tally.validate().expect("a Legendre filter on the scatter matrix is accepted");
     let src = FixedSource::Point { r: Position::ZERO, energy_ev: 1.0e4 };
     let settings = FixedSourceSettings {
