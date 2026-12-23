@@ -98,14 +98,12 @@ fn pincell(r_fuel: f64, half: f64) -> outrammc::Lowered {
     let moderator = outrammc::Material::new("H moderator").add_nuclide("H1", 6.6e-2);
 
     let fuel_or = outrammc::ZCylinder(cm(r_fuel));
-    let left = outrammc::XPlane(cm(-half)).boundary_type(Reflective);
-    let right = outrammc::XPlane(cm(half)).boundary_type(Reflective);
-    let bottom = outrammc::YPlane(cm(-half)).boundary_type(Reflective);
-    let top = outrammc::YPlane(cm(half)).boundary_type(Reflective);
+    let pitch = cm(2.0 * half);
+    let cell = outrammc::rectangular_prism(pitch, pitch, Reflective);
 
     outrammc::Geometry::new(vec![
         outrammc::Cell::new(&fuel, -&fuel_or),
-        outrammc::Cell::new(&moderator, !&fuel_or & !&left & -&right & !&bottom & -&top),
+        outrammc::Cell::new(&moderator, !&fuel_or & cell),
     ])
     .lower()
 }

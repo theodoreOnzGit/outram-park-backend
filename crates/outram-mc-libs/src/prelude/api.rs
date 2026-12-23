@@ -32,7 +32,7 @@
 
 /// Upstream's names, in upstream's module layout.
 pub mod outrammc {
-    pub use crate::pyapi::{cm, BoundaryType, Fill, Lowered, SphereAt, ZCylinderAt};
+    pub use crate::pyapi::{cm, rectangular_prism, BoundaryType, Fill, Lowered, SphereAt, ZCylinderAt};
     pub use crate::physics::physics_mg::Mgxs as XSdata;
     pub use crate::physics::physics_mg::MgxsLibrary as MGXSLibrary;
     pub use crate::particle::particle::ParticleType;

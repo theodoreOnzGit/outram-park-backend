@@ -147,6 +147,28 @@ impl Surface {
         *bc = boundary;
         self
     }
+
+    /// `boundary_type='reflective'`.
+    #[must_use]
+    pub fn reflective(self) -> Self {
+        self.boundary_type(BoundaryType::Reflective)
+    }
+
+    /// `boundary_type='vacuum'`.
+    #[must_use]
+    pub fn vacuum(self) -> Self {
+        self.boundary_type(BoundaryType::Vacuum)
+    }
+}
+
+/// The inside of a `width` by `height` box along z, centred on the axis, with
+/// `boundary` on all four sides: OpenMC's `-openmc.model.RectangularPrism(..)`.
+/// `!` it for the outside.
+#[must_use]
+pub fn rectangular_prism(width: Length, height: Length, boundary: BoundaryType) -> Region {
+    let (x, y) = (cm(in_cm(width) / 2.0), cm(in_cm(height) / 2.0));
+    let side = |s: Surface| s.boundary_type(boundary);
+    !&side(XPlane(-x)) & -&side(XPlane(x)) & !&side(YPlane(-y)) & -&side(YPlane(y))
 }
 
 const OPEN: BoundaryType = BoundaryType::Transmissive;
