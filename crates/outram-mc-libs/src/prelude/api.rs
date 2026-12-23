@@ -131,8 +131,10 @@ pub mod openmc {
         pub use crate::plotter::function1d::Tabulated1D;
         #[cfg(feature = "std")]
         pub use crate::plotter::function1d::Polynomial;
+        #[cfg(feature = "std")]
         pub use njoy_outram_park_fork::hdf5::nuclide_laws::AngleEnergy;
         pub use crate::physics::nbody::NBodyPhaseSpace;
+        #[cfg(feature = "std")]
         pub use njoy_outram_park_fork::hdf5::nuclide_laws::AngleDistribution;
     }
 
