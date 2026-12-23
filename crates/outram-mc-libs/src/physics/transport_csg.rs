@@ -641,6 +641,7 @@ pub(crate) fn run_keff_csg_seq_progress<G: FnMut(GenerationProgress) + Send>(
         // gh:#2150: OpenMC's generation k (track length over n_particles)
         // and its banking keff; the collision production over the source
         // weight (gh:#692) only when a flight was delta-tracked.
+        next_bank.truncate(openmc_bank_capacity(settings.n_particles));
         let source_weight = source.iter().map(|s| s.wgt).sum::<f64>();
         let k_gen = OpenMcKeff::generation_k(
             est[2],
@@ -1027,6 +1028,7 @@ pub(crate) fn run_keff_csg_par_progress<G: FnMut(GenerationProgress) + Send>(
                 }
             }
 
+            next_bank.truncate(openmc_bank_capacity(settings.n_particles));
             let source_weight = source.iter().map(|s| s.wgt).sum::<f64>();
             let k_gen = OpenMcKeff::generation_k(
                 est[2],
@@ -4582,7 +4584,9 @@ impl CsgPowerIteration {
         }
         totals.ifp = ifp_scores;
         if self.captured_bank.is_some() {
-            self.captured_bank = Some(banked_sites(&next_bank, &history_starts));
+            let mut captured = banked_sites(&next_bank, &history_starts);
+            captured.truncate(openmc_bank_capacity(self.settings.n_particles));
+            self.captured_bank = Some(captured);
         }
         Some(self.close_generation(production, sums, next_bank, next_lineage, totals))
     }
@@ -4696,12 +4700,14 @@ impl CsgPowerIteration {
         &mut self,
         production: f64,
         (est, any_delta): ([f64; 3], bool),
-        next_bank: Vec<Site>,
-        next_lineage: Vec<crate::physics::ifp::IfpLineage>,
+        mut next_bank: Vec<Site>,
+        mut next_lineage: Vec<crate::physics::ifp::IfpLineage>,
         totals: GenerationTotals,
     ) -> (CsgGenerationReport, GenerationTotals) {
         let gen = self.generation;
         let n = self.settings.n_particles;
+        next_bank.truncate(openmc_bank_capacity(n));
+        next_lineage.truncate(openmc_bank_capacity(n));
         let active = gen >= self.settings.n_inactive;
         // gh:#2150: OpenMC's generation k and banking keff (`OpenMcKeff`).
         let source_weight = self.source.iter().map(|s| s.wgt).sum::<f64>(); // gh:#692
@@ -5229,6 +5235,26 @@ fn banked_site(s: &Site, parent_id: i64, progeny_id: i64) -> BankedSite {
         parent_id,
         progeny_id,
     }
+}
+
+/// **How many fission sites one generation can bank**: OpenMC's shared fission
+/// bank holds `3 * n_particles` (`init_fission_bank`, `src/simulation.cpp`) and
+/// drops what does not fit, so the first `3 n` in history order are kept
+/// (gh:#2197). Reached only with very few particles per generation.
+///
+/// One difference remains: OpenMC also stops *sampling* sites once the bank is
+/// full, which shifts the random stream of a history that overflows it. We
+/// sample every site and drop the excess afterwards, so that the result does
+/// not depend on the thread count.
+fn openmc_bank_capacity(n_particles: usize) -> usize {
+    n_particles.saturating_mul(3)
+}
+
+#[cfg(test)]
+#[test]
+fn the_fission_bank_holds_three_sites_per_particle() {
+    assert_eq!(openmc_bank_capacity(100), 300);
+    assert_eq!(openmc_bank_capacity(usize::MAX), usize::MAX);
 }
 
 /// The bank as [`BankedSite`]s, with each site's parent from the index of
