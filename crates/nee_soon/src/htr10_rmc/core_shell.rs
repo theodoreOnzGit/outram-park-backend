@@ -21,6 +21,7 @@
 //! in the same order, so every surface index callers and tests use is
 //! unchanged.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
@@ -66,7 +67,7 @@ pub(crate) fn out(i: usize) -> RegionToken {
 pub(crate) fn shell(inner: usize, outer: usize, m: usize, id: i32) -> Cell {
     Cell::material(
         id,
-        vec![out(inner), ins(outer), RegionToken::Intersection],
+        (outside(inner) & inside(outer)).tokens(),
         m,
         None,
     )
@@ -748,12 +749,12 @@ impl TrisoBuild {
         vec![
             // 7..12: the TRISO particle's shells, then matrix beyond it
             // (universe TRISO_PARTICLE_UNIVERSE)
-            Cell::material(8, vec![ins(s0)], mat::KERNEL, None),
+            Cell::material(8, inside(s0).tokens(), mat::KERNEL, None),
             shell(s0, s0 + 1, mat::BUFFER, 9),
             shell(s0 + 1, s0 + 2, mat::IPYC, 10),
             shell(s0 + 2, s0 + 3, mat::SIC, 11),
             shell(s0 + 3, s0 + 4, mat::OPYC, 12),
-            Cell::material(13, vec![out(s0 + 4)], mat::GRAPHITE, None),
+            Cell::material(13, outside(s0 + 4).tokens(), mat::GRAPHITE, None),
             // 13, 14: pure matrix, the TRISO lattice's `outer` universe
             // (TRISO_MATRIX_UNIVERSE).
             //
@@ -763,8 +764,8 @@ impl TrisoBuild {
             // non-particle tile, where `locate` finds no cell and the history is
             // lost. Splitting it into inside/outside the same surface covers the
             // tile completely with one material.
-            Cell::material(14, vec![out(s0 + 4)], mat::GRAPHITE, None),
-            Cell::material(15, vec![ins(s0 + 4)], mat::GRAPHITE, None),
+            Cell::material(14, outside(s0 + 4).tokens(), mat::GRAPHITE, None),
+            Cell::material(15, inside(s0 + 4).tokens(), mat::GRAPHITE, None),
         ]
     }
 

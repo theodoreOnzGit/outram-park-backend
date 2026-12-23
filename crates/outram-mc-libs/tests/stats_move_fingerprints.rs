@@ -23,7 +23,7 @@
 //! | case | exercises |
 //! |---|---|
 //! | Godiva, `run_keff` | `keff.rs` mean/stderr |
-//! | Godiva, `run_keff_csg_hybrid` + entropy mesh + k trigger | `transport_csg.rs` mean/stderr, Shannon entropy, trigger statistics |
+//! | Godiva, `outrammc::Model::run` + entropy mesh + k trigger | `transport_csg.rs` mean/stderr, Shannon entropy, trigger statistics |
 //! | two-group MG sphere, `run_keff_mg` | `physics_mg.rs` mean/stderr |
 //! | FHR explicit-TRISO pebble (`examples/fhr_pebble_quickstart.rs`), `run_keff_delta_in` | `keff_delta.rs` mean/stderr, a TRISO delta-tracking case |
 //! | pure statistics on fixed data | `pooled`, `bin_uncertainty`, `predict_batches`, `DerivedTally`, samplers |
@@ -245,6 +245,7 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
@@ -335,10 +336,7 @@ fn sphere(r_cm: f64) -> Geometry {
         })],
         cells: vec![Cell::material(
             1,
-            vec![RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Inside,
-            }],
+            inside(0).tokens(),
             0,
             293.6,
         )],
@@ -757,14 +755,6 @@ fn hex_pebble_triso_geometry() -> Geometry {
     let mut cells = triso.cells.clone();
     let mut universes = vec![triso.universe.clone()];
 
-    let inside = |i: usize| RegionToken::HalfSpace {
-        surface_idx: i,
-        sense: HalfSpaceSense::Inside,
-    };
-    let outside = |i: usize| RegionToken::HalfSpace {
-        surface_idx: i,
-        sense: HalfSpaceSense::Outside,
-    };
 
     // 5: pebble sphere; 6: root cylinder; 7, 8: z planes.
     surfaces.push(SurfaceKind::Sphere(Sphere {
@@ -792,8 +782,8 @@ fn hex_pebble_triso_geometry() -> Geometry {
     // Universe index 1: pebble = TRISO rect lattice inside the sphere,
     // coolant outside.
     let c_pebble = cells.len();
-    cells.push(Cell::fill(21, vec![inside(5)], CellFill::Lattice(1), Position::ZERO));
-    cells.push(Cell::material(22, vec![outside(5)], 6, 900.0));
+    cells.push(Cell::fill(21, inside(5).tokens(), CellFill::Lattice(1), Position::ZERO));
+    cells.push(Cell::material(22, outside(5).tokens(), 6, 900.0));
     universes.push(Universe {
         id: 1,
         cell_indices: vec![c_pebble, c_pebble + 1],
@@ -804,7 +794,7 @@ fn hex_pebble_triso_geometry() -> Geometry {
     let c_cool = cells.len();
     cells.push(Cell::material(
         23,
-        vec![inside(5), outside(5), RegionToken::Union],
+        (inside(5) | outside(5)).tokens(),
         6,
         900.0,
     ));
@@ -816,13 +806,7 @@ fn hex_pebble_triso_geometry() -> Geometry {
     let c_root = cells.len();
     cells.push(Cell::fill(
         24,
-        vec![
-            inside(6),
-            outside(7),
-            RegionToken::Intersection,
-            inside(8),
-            RegionToken::Intersection,
-        ],
+        (inside(6) & outside(7) & inside(8)).tokens(),
         CellFill::Lattice(0),
         Position::ZERO,
     ));

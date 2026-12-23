@@ -53,6 +53,7 @@
 //! k∞ = 1.10000** is a closed-form property of the MGXS set, not a measurement —
 //! it did not move.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
@@ -91,37 +92,7 @@ fn cube(a: f64, bc: BoundaryType) -> Geometry {
         SurfaceKind::ZPlane(ZPlane { z0: -a, bc }),
         SurfaceKind::ZPlane(ZPlane { z0: a, bc }),
     ];
-    let region = vec![
-        RegionToken::HalfSpace {
-            surface_idx: 0,
-            sense: HalfSpaceSense::Outside,
-        },
-        RegionToken::HalfSpace {
-            surface_idx: 1,
-            sense: HalfSpaceSense::Inside,
-        },
-        RegionToken::Intersection,
-        RegionToken::HalfSpace {
-            surface_idx: 2,
-            sense: HalfSpaceSense::Outside,
-        },
-        RegionToken::Intersection,
-        RegionToken::HalfSpace {
-            surface_idx: 3,
-            sense: HalfSpaceSense::Inside,
-        },
-        RegionToken::Intersection,
-        RegionToken::HalfSpace {
-            surface_idx: 4,
-            sense: HalfSpaceSense::Outside,
-        },
-        RegionToken::Intersection,
-        RegionToken::HalfSpace {
-            surface_idx: 5,
-            sense: HalfSpaceSense::Inside,
-        },
-        RegionToken::Intersection,
-    ];
+    let region = (outside(0) & inside(1) & outside(2) & inside(3) & outside(4) & inside(5)).tokens();
     Geometry {
         surfaces,
         cells: vec![Cell::material(1, region, 0, 293.6)],

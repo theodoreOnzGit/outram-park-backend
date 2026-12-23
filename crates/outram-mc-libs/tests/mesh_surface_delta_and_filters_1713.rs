@@ -12,6 +12,7 @@
 
 #![cfg(feature = "std")] // runs transport and prints a report (gh:#1605)
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 
 use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
@@ -192,8 +193,8 @@ fn log_grid(n: usize) -> Vec<f64> {
 fn shells(delta: bool) -> Geometry {
     let sphere = |r, bc| SurfaceKind::Sphere(Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r, bc });
     let hs = |surface_idx, sense| RegionToken::HalfSpace { surface_idx, sense };
-    let shell = vec![hs(1, HalfSpaceSense::Outside), hs(2, HalfSpaceSense::Inside), RegionToken::Intersection];
-    let root = Cell::fill(1, vec![hs(0, HalfSpaceSense::Inside)], CellFill::Universe(1), Position::ZERO);
+    let shell = (outside(1) & inside(2)).tokens();
+    let root = Cell::fill(1, inside(0).tokens(), CellFill::Universe(1), Position::ZERO);
     Geometry {
         surfaces: vec![
             sphere(5.0, BoundaryType::Reflective),
@@ -201,9 +202,9 @@ fn shells(delta: bool) -> Geometry {
             sphere(3.0, BoundaryType::Transmissive),
         ],
         cells: vec![
-            Cell::material(10, vec![hs(1, HalfSpaceSense::Inside)], 0, None::<f64>),
+            Cell::material(10, inside(1).tokens(), 0, None::<f64>),
             Cell::material(11, shell, 1, None::<f64>),
-            Cell::material(12, vec![hs(2, HalfSpaceSense::Outside)], 2, None::<f64>),
+            Cell::material(12, outside(2).tokens(), 2, None::<f64>),
             if delta { root.delta_tracked(0) } else { root },
         ],
         universes: vec![Universe { id: 0, cell_indices: vec![3] }, Universe { id: 1, cell_indices: vec![0, 1, 2] }],
@@ -228,8 +229,8 @@ fn mesh_tally() -> Tally {
 ///
 /// Methodology (fixed before running, README P2): the sphere above, 2000
 /// particles x [5 inactive + 20 active], seed 3, one thread; surface tracking
-/// (`run_keff_csg`) against the whole sphere delta-tracked
-/// (`run_keff_csg_hybrid`, the audit's majorant over all three materials).
+/// (`outrammc::Model::run`) against the whole sphere delta-tracked
+/// (`outrammc::Model::run`, the audit's majorant over all three materials).
 /// Tally: `Current` on a 3x3x3 regular mesh over `[-3, 3]^3` (324 face bins).
 /// Per bin with a nonzero mean in both arms,
 /// `z = (delta - surface) / sqrt(s_d^2 + s_s^2)` from the batch standard

@@ -27,7 +27,7 @@
 //!    lookups, not of the tables, is the structural claim; the lattices'
 //!    grids (size, pitch, lower-left) are compared as numbers.
 //! 3. **Transport.** The CSG power iteration on the hand-built geometry
-//!    (`run_keff_csg`) and the beginner run on the assembled model
+//!    (`outrammc::Model::run`) and the beginner run on the assembled model
 //!    (`keff_with`, `MCSettings::Custom`) at the same seed, source box and
 //!    data: `k` in every generation to the last bit, on both backends.
 //! 4. **Counting from the geometry** (gh:#316): the census counts the cards'

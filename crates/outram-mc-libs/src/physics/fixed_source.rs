@@ -539,6 +539,7 @@ pub fn run_fixed_source_flux_derivative(
 
 #[cfg(test)]
 mod tests {
+    use crate::geometry::cell::{inside};
     use super::*;
     use crate::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
     use crate::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
@@ -558,10 +559,7 @@ mod tests {
             })],
             cells: vec![Cell::fill(
                 1,
-                vec![RegionToken::HalfSpace {
-                    surface_idx: 0,
-                    sense: HalfSpaceSense::Inside,
-                }],
+                inside(0).tokens(),
                 fill,
                 Position::ZERO,
             )],

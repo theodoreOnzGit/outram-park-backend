@@ -39,6 +39,7 @@
 //! lumped thermal parameters below are illustrative, not an HTR-10 or any other
 //! real plant's.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use nee_soon::direct_coupling::{Convergence, McGenFoamDirect};
 use outram_foam_appbuilder_lib::genfoam::multi_region::outer_iteration::LumpedThermal;
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
@@ -84,37 +85,7 @@ fn model() -> (Geometry, Vec<Material>, Vec<Nuclide>, SourceBox) {
     ];
     let cell = Cell::material(
         1,
-        vec![
-            RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::HalfSpace {
-                surface_idx: 1,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 2,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 3,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 4,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 5,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-        ],
+        (outside(0) & inside(1) & outside(2) & inside(3) & outside(4) & inside(5)).tokens(),
         0,
         293.6,
     );

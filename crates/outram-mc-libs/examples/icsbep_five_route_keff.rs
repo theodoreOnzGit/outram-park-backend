@@ -117,6 +117,7 @@
 //! Results by environment:
 //! `verification_and_validation/acceptance_testing/README.md`.
 
+use outram_mc_libs::geometry::cell::{inside};
 use std::collections::BTreeMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -210,7 +211,7 @@ type Mat = (&'static str, Vec<(&'static str, f64)>);
 enum Model {
     /// Bare homogeneous sphere, `run_keff` (as `godiva_keff_endf_local.rs`).
     Sphere(f64),
-    /// CSG geometry with a source box, `run_keff_csg`.
+    /// CSG geometry with a source box, `outrammc::Model::run`.
     Csg(Geometry, SourceBox),
 }
 
@@ -671,7 +672,7 @@ fn drawable(c: &Case) -> Geometry {
             surfaces: vec![SurfaceKind::Sphere(Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: *r, bc: BoundaryType::Vacuum })],
             cells: vec![Cell::material(
                 1,
-                vec![RegionToken::HalfSpace { surface_idx: 0, sense: HalfSpaceSense::Inside }],
+                inside(0).tokens(),
                 0,
                 TEMP_K,
             )],
@@ -788,10 +789,7 @@ fn main() {
             })],
             cells: vec![Cell::material(
                 1,
-                vec![RegionToken::HalfSpace {
-                    surface_idx: 0,
-                    sense: HalfSpaceSense::Inside,
-                }],
+                inside(0).tokens(),
                 0,
                 TEMP_K,
             )],

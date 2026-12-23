@@ -31,7 +31,7 @@ fn log_energy_grid(e_lo: f64, e_hi: f64, n: usize) -> Vec<f64> {
 }
 
 /// A fresh, empty spectrum tally over the standard log-energy grid, ready to
-/// pass to `run_keff_csg`'s `tally: Option<&mut Tally>` parameter.
+/// pass to `outrammc::Model::run`'s `tally: Option<&mut Tally>` parameter.
 pub fn new_spectrum_tally() -> (Tally, Vec<f64>) {
     let edges = log_energy_grid(E_LO, E_HI, N_SPECTRUM_BINS);
     let filter = EnergyFilter {

@@ -10,7 +10,7 @@
 //!
 //! - [`GeometryPreset::BareSphere`] and [`GeometryPreset::LwrCell`] build a
 //!   [`outram_mc_libs::geometry::geometry::Geometry`] (general CSG) and run
-//!   through [`outram_mc_libs::physics::transport_csg::run_keff_csg`] — this is
+//!   through `outrammc::Model::run` — this is
 //!   the **only** driver in the crate today that accepts an optional
 //!   [`outram_mc_libs::tally::tally::Tally`], so these two presets are the ones
 //!   that can show the neutron-spectrum overlay (op-iom).
@@ -36,6 +36,7 @@
 //! used instead and the approximation is documented on the preset's `blurb()`
 //! and in the crate README.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
@@ -221,7 +222,7 @@ impl GeometryPreset {
 /// nuclides + how to source an initial fission source, ready for
 /// [`crate::transport::run_case`].
 pub enum BuiltCase {
-    /// General CSG geometry, run through `run_keff_csg` (tally-capable).
+    /// General CSG geometry, run through `outrammc::Model::run` (tally-capable).
     Csg {
         geom: Geometry,
         materials: Vec<Material>,
@@ -277,7 +278,7 @@ fn nuc(name: &str) -> Result<Nuclide, String> {
 }
 
 /// Bare fissile-metal sphere, routed through the general CSG path (a single
-/// sphere cell, vacuum boundary) so `run_keff_csg`'s optional tally attaches —
+/// sphere cell, vacuum boundary) so `outrammc::Model::run`'s optional tally attaches —
 /// see the module docs on why the sphere is CSG-wrapped rather than using the
 /// dedicated `run_keff` bare-sphere driver directly.
 fn build_bare_sphere(variant: SphereVariant) -> Result<BuiltCase, String> {
@@ -341,10 +342,7 @@ fn build_bare_sphere(variant: SphereVariant) -> Result<BuiltCase, String> {
     })];
     let cells = vec![Cell::material(
         1,
-        vec![RegionToken::HalfSpace {
-            surface_idx: 0,
-            sense: HalfSpaceSense::Inside,
-        }],
+        inside(0).tokens(),
         0,
         293.6,
     )];
@@ -361,7 +359,7 @@ fn build_bare_sphere(variant: SphereVariant) -> Result<BuiltCase, String> {
     };
 
     // Source box: a cube inscribed inside the sphere (half-diagonal < r), so
-    // every rejection-sampled point in run_keff_csg's initial source lands
+    // every rejection-sampled point in outrammc::Model::run's initial source lands
     // inside the one fissile cell without wasted rejections.
     let half = radius_cm / 2.0;
     let source = SourceBox {
@@ -492,27 +490,14 @@ fn build_lwr_cell() -> Result<BuiltCase, String> {
     ];
     let fuel = Cell::material(
         1,
-        vec![RegionToken::HalfSpace {
-            surface_idx: 0,
-            sense: HalfSpaceSense::Inside,
-        }],
+        inside(0).tokens(),
         0,
         T,
     );
     let gap = Cell {
         neighbors: Default::default(),
         id: 2,
-        region: vec![
-            RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::HalfSpace {
-                surface_idx: 1,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-        ],
+        region: (outside(0) & inside(1)).tokens(),
         fill: outram_mc_libs::geometry::cell::CellFill::Void,
         temperature: Some(T),
         translation: Position::ZERO,
@@ -520,48 +505,13 @@ fn build_lwr_cell() -> Result<BuiltCase, String> {
     };
     let clad = Cell::material(
         3,
-        vec![
-            RegionToken::HalfSpace {
-                surface_idx: 1,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::HalfSpace {
-                surface_idx: 2,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-        ],
+        (outside(1) & inside(2)).tokens(),
         1,
         T,
     );
     let water_cell = Cell::material(
         4,
-        vec![
-            RegionToken::HalfSpace {
-                surface_idx: 2,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::HalfSpace {
-                surface_idx: 3,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 4,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 5,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 6,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-        ],
+        (outside(2) & outside(3) & inside(4) & outside(5) & inside(6)).tokens(),
         2,
         T,
     );

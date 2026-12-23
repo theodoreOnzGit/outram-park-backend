@@ -34,6 +34,7 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use outram_mc_libs::geometry::cell::{
     Cell, CellFill, HalfSpaceSense, RegionToken, SurfaceToken, TrackingMethod,
@@ -95,39 +96,19 @@ fn geometry_with_rod_channel() -> Geometry {
             bc: BoundaryType::Reflective,
         }),
     ];
-    let inside = |i: usize| RegionToken::HalfSpace {
-        surface_idx: i,
-        sense: HalfSpaceSense::Inside,
-    };
-    let outside = |i: usize| RegionToken::HalfSpace {
-        surface_idx: i,
-        sense: HalfSpaceSense::Outside,
-    };
 
-    let box_region = vec![
-        outside(2),
-        inside(3),
-        RegionToken::Intersection,
-        outside(4),
-        RegionToken::Intersection,
-        inside(5),
-        RegionToken::Intersection,
-        outside(6),
-        RegionToken::Intersection,
-        inside(7),
-        RegionToken::Intersection,
-    ];
+    let box_region = (outside(2) & inside(3) & outside(4) & inside(5) & outside(6) & inside(7)).tokens();
 
     // Root: reflector, surface-tracked by default (declares nothing).
     let root_reflector = Cell::material(1, box_region.clone(), 2, 293.6);
     // The bed: a nested universe, DELTA-tracked.
     let bed =
-        Cell::fill(2, vec![inside(0)], CellFill::Universe(1), Position::ZERO).delta_tracked(0);
+        Cell::fill(2, inside(0).tokens(), CellFill::Universe(1), Position::ZERO).delta_tracked(0);
 
     // Inside the bed universe: fuel everywhere (declares NOTHING -> inherits
     // delta), and a rod channel that declares surface tracking explicitly.
-    let bed_fuel = Cell::material(3, vec![outside(1)], 0, 293.6);
-    let rod = Cell::material(4, vec![inside(1)], 1, 293.6).surface_tracked();
+    let bed_fuel = Cell::material(3, outside(1).tokens(), 0, 293.6);
+    let rod = Cell::material(4, inside(1).tokens(), 1, 293.6).surface_tracked();
 
     Geometry {
         surfaces,

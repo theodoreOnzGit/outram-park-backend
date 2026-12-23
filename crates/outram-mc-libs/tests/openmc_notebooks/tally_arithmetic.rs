@@ -17,7 +17,7 @@
 //! vector with elementwise `+ - * /`, scalar multiply, `sum`, `slice`, and
 //! uncorrelated first-order error propagation. This test scores a real
 //! energy-binned flux + fission tally through
-//! [`run_keff_csg`](outram_mc_libs::physics::transport_csg::run_keff_csg) and
+//! `outrammc::Model::run` and
 //! exercises the arithmetic on the result.
 //!
 //! # V&V — methodology and results
@@ -73,6 +73,7 @@
 //! asserted identities are exact algebra over whatever the tally holds and are
 //! therefore data-independent — they did not move**, and no tolerance changed.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use outram_mc_libs::tally::filter::FilterKind;
 use std::io::Write;
@@ -153,41 +154,13 @@ fn pincell_geometry(r_fuel: f64, half: f64) -> Geometry {
     ];
     let fuel = Cell::material(
         1,
-        vec![RegionToken::HalfSpace {
-            surface_idx: 0,
-            sense: HalfSpaceSense::Inside,
-        }],
+        inside(0).tokens(),
         0,
         293.6,
     );
     let moder = Cell::material(
         2,
-        vec![
-            RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::HalfSpace {
-                surface_idx: 1,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 2,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 3,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 4,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-        ],
+        (outside(0) & outside(1) & inside(2) & outside(3) & inside(4)).tokens(),
         1,
         293.6,
     );

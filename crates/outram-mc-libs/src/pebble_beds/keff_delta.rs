@@ -6,7 +6,7 @@
 //! flight primitives, and the crate's collision physics into a fission-source
 //! power iteration — the doubly-heterogeneous analogue of
 //! [`crate::physics::keff::run_keff`] (bare sphere) and
-//! [`crate::physics::transport_csg::run_keff_csg`] (surface-tracked CSG).
+//! `outrammc::Model::run` (surface-tracked CSG).
 //!
 //! # Why delta tracking here
 //!
@@ -672,7 +672,7 @@ where
 ///
 /// This is a thin **dispatcher** over [`settings.compute`](KeffSettings::compute),
 /// mirroring [`crate::physics::keff::run_keff`] and
-/// [`crate::physics::transport_csg::run_keff_csg`]. The physics is identical
+/// `outrammc::Model::run`. The physics is identical
 /// across backends; only the execution strategy differs:
 ///
 /// - [`ComputeType::CpuSingleThread`] → [`run_keff_delta_seq_in`], the scalar,

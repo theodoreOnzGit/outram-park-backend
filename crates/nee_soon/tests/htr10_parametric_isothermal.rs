@@ -10,7 +10,7 @@
 //! `ParametricStudy` at N = 10 with every zone at 300.15 K and the published
 //! tapes' graphite and SiC laws (`ThermalLawSource::Tapes`, the recorded
 //! runs' laws) processes its jobs once. The same nuclide array then runs
-//! twice with `run_keff_csg_hybrid`, 300 particles × [2 + 3] cycles, seed
+//! twice with `outrammc::Model::run`, 300 particles × [2 + 3] cycles, seed
 //! 20 260 917, one thread:
 //!
 //! - **record path**: `htr10_material_set` at 300.15 K, the record's

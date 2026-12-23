@@ -58,6 +58,7 @@
 //! RNG state). Interpretation: the `Distribution` variants reach the transport with
 //! the right moments and the importance weight reaches the tally.
 
+use outram_mc_libs::geometry::cell::{inside};
 use std::sync::Arc;
 
 use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
@@ -93,7 +94,7 @@ fn void_sphere() -> Geometry {
         })],
         cells: vec![Cell::fill(
             1,
-            vec![RegionToken::HalfSpace { surface_idx: 0, sense: HalfSpaceSense::Inside }],
+            inside(0).tokens(),
             CellFill::Void,
             Position::ZERO,
         )],

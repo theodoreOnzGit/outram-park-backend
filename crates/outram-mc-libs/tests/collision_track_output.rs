@@ -36,6 +36,7 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
@@ -60,13 +61,11 @@ fn sphere(r: f64, bc: BoundaryType) -> SurfaceKind {
 }
 
 fn model() -> (Geometry, Vec<Material>, Vec<Nuclide>) {
-    let inside = |s| RegionToken::HalfSpace { surface_idx: s, sense: HalfSpaceSense::Inside };
-    let outside = |s| RegionToken::HalfSpace { surface_idx: s, sense: HalfSpaceSense::Outside };
     let geom = Geometry {
         surfaces: vec![sphere(R_CORE, BoundaryType::Transmissive), sphere(R_OUT, BoundaryType::Vacuum)],
         cells: vec![
-            Cell::material(22, vec![inside(0)], 0, 293.6),
-            Cell::material(33, vec![outside(0), inside(1), RegionToken::Intersection], 1, 293.6),
+            Cell::material(22, inside(0).tokens(), 0, 293.6),
+            Cell::material(33, (outside(0) & inside(1)).tokens(), 1, 293.6),
         ],
         universes: vec![Universe { id: 77, cell_indices: vec![0, 1] }],
         lattices: vec![],

@@ -86,6 +86,7 @@
 //! with its own noise, and the asymmetry above means the cheap version is
 //! informative in the direction that counts.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
@@ -122,10 +123,7 @@ fn sphere_geom(radii: &[f64]) -> Geometry {
     // Innermost ball.
     cells.push(Cell::material(
         1,
-        vec![RegionToken::HalfSpace {
-            surface_idx: 0,
-            sense: HalfSpaceSense::Inside,
-        }],
+        inside(0).tokens(),
         0,
         293.6,
     ));
@@ -133,17 +131,7 @@ fn sphere_geom(radii: &[f64]) -> Geometry {
     for i in 1..radii.len() {
         cells.push(Cell::material(
             (i + 1) as i32,
-            vec![
-                RegionToken::HalfSpace {
-                    surface_idx: i - 1,
-                    sense: HalfSpaceSense::Outside,
-                },
-                RegionToken::HalfSpace {
-                    surface_idx: i,
-                    sense: HalfSpaceSense::Inside,
-                },
-                RegionToken::Intersection,
-            ],
+            (outside(i - 1) & inside(i)).tokens(),
             0,
             293.6,
         ));
@@ -168,17 +156,7 @@ fn cube_geom(a: f64) -> Geometry {
         SurfaceKind::ZPlane(ZPlane { z0: -a, bc }),
         SurfaceKind::ZPlane(ZPlane { z0: a, bc }),
     ];
-    let mut region = vec![
-        RegionToken::HalfSpace {
-            surface_idx: 0,
-            sense: HalfSpaceSense::Outside,
-        },
-        RegionToken::HalfSpace {
-            surface_idx: 1,
-            sense: HalfSpaceSense::Inside,
-        },
-        RegionToken::Intersection,
-    ];
+    let mut region = (outside(0) & inside(1)).tokens();
     for (idx, sense) in [
         (2, HalfSpaceSense::Outside),
         (3, HalfSpaceSense::Inside),

@@ -269,6 +269,7 @@
 //! **Not yet measured:** a second host. If one gives different bits, the
 //! cause is a remaining platform call, not a reason to add a host pin.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
@@ -417,22 +418,18 @@ fn geometry(delta: bool) -> Geometry {
         sphere(R_GRAPHITE, BoundaryType::Transmissive),
     ];
     let cells = vec![
-        Cell::material(10, vec![hs(1, HalfSpaceSense::Inside)], 0, TEMP),
+        Cell::material(10, inside(1).tokens(), 0, TEMP),
         Cell::material(
             11,
-            vec![
-                hs(1, HalfSpaceSense::Outside),
-                hs(2, HalfSpaceSense::Inside),
-                RegionToken::Intersection,
-            ],
+            (outside(1) & inside(2)).tokens(),
             1,
             TEMP,
         ),
-        Cell::material(12, vec![hs(2, HalfSpaceSense::Outside)], 2, TEMP),
+        Cell::material(12, outside(2).tokens(), 2, TEMP),
         {
             let root = Cell::fill(
                 1,
-                vec![hs(0, HalfSpaceSense::Inside)],
+                inside(0).tokens(),
                 CellFill::Universe(1),
                 Position::ZERO,
             );

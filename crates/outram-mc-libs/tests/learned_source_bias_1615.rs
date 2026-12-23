@@ -22,6 +22,7 @@
 //! Printed with `--nocapture`; the shielded-room measurement is in
 //! `verification_and_validation/stats_epic_493/497_learned_importance.md`.
 
+use outram_mc_libs::geometry::cell::{inside};
 use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
@@ -49,7 +50,7 @@ fn void_sphere() -> Geometry {
         })],
         cells: vec![Cell::fill(
             1,
-            vec![RegionToken::HalfSpace { surface_idx: 0, sense: HalfSpaceSense::Inside }],
+            inside(0).tokens(),
             CellFill::Void,
             Position::ZERO,
         )],

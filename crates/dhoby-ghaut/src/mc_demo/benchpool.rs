@@ -15,7 +15,7 @@
 //!   Each worker serves the chunks on its loaded rung
 //!   ([`crate::mc_demo::engine::serve_pool`], [`crate::mc_demo::csgrung::pool_chunk`]).
 //!
-//! **What the answer is.** `run_keff_csg_par`'s, bit for bit, for any number
+//! **What the answer is.** `outrammc::Model::run`'s, bit for bit, for any number
 //! of workers: the driver the five-route records were measured with
 //! (`icsbep_five_route_keff`, `ComputeType::CpuMultiThread`). The serial
 //! `CsgPowerIteration` the page used before draws from one sequential stream,
@@ -261,7 +261,7 @@ mod tests {
     /// **Methodology.** Jemima at NJOY's tolerance 0.001 (~~the Watch tier, 0.01~~ until 2026-10-16, gh:#876 item 3), 400
     /// neutrons × [3 inactive + 5 active], seed 7, run three ways: on a pool
     /// of 1 native worker, on a pool of 3 (each loading the data itself, as
-    /// Web Workers do), and by outram-mc-libs' `run_keff_csg_par` directly
+    /// Web Workers do), and by outram-mc-libs' `outrammc::Model::run` directly
     /// on the same data and settings. Pass: every generation's `k` is the
     /// same `f64` in all three. This is the claim the module docs make, that
     /// the pool reproduces the driver the five-route records used and does

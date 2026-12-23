@@ -31,6 +31,7 @@
 //! `--nocapture`; the pass criterion is |Δk| ≤ 4 σ_combined. The value
 //! recorded on the first run is in that test's doc comment.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
@@ -116,24 +117,16 @@ fn geometry() -> Geometry {
             sphere(R_GRAPHITE, BoundaryType::Transmissive),
         ],
         cells: vec![
-            Cell::material(10, vec![hs(1, HalfSpaceSense::Inside)], 0, TEMP),
+            Cell::material(10, inside(1).tokens(), 0, TEMP),
             Cell::material(
                 11,
-                vec![
-                    hs(1, HalfSpaceSense::Outside),
-                    hs(2, HalfSpaceSense::Inside),
-                    RegionToken::Intersection,
-                ],
+                (outside(1) & inside(2)).tokens(),
                 1,
                 TEMP,
             ),
             Cell::material(
                 12,
-                vec![
-                    hs(2, HalfSpaceSense::Outside),
-                    hs(0, HalfSpaceSense::Inside),
-                    RegionToken::Intersection,
-                ],
+                (outside(2) & inside(0)).tokens(),
                 2,
                 TEMP,
             ),

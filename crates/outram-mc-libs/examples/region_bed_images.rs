@@ -17,6 +17,7 @@
 //! CLI glue (writes PNGs); the packing is `region_bed`'s, reached by its
 //! tests.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::plot::{render_material_slice, PlotBasis, Rgb, SlicePlot};
@@ -38,15 +39,7 @@ fn region() -> Geometry {
         SurfaceKind::ZPlane(ZPlane { z0: 40.0, bc: t }),
         SurfaceKind::XPlane(XPlane { x0: 8.0, bc: t }),
     ];
-    let region = vec![
-        hs(0, HalfSpaceSense::Inside),
-        hs(1, HalfSpaceSense::Outside),
-        RegionToken::Intersection,
-        hs(2, HalfSpaceSense::Inside),
-        RegionToken::Intersection,
-        hs(3, HalfSpaceSense::Outside),
-        RegionToken::Intersection,
-    ];
+    let region = (inside(0) & outside(1) & inside(2) & outside(3)).tokens();
     Geometry { surfaces, cells: vec![Cell::material(1, region, 0, 293.6)], universes: vec![Universe { id: 0, cell_indices: vec![0] }], lattices: vec![], root_universe: 0 }
 }
 
@@ -57,7 +50,7 @@ fn assembled(mut g: Geometry, bed: &RegionBed) -> Geometry {
         g.surfaces.push(SurfaceKind::Sphere(Sphere { x0: c.x, y0: c.y, z0: c.z, r: bed.radius, bc: BoundaryType::Transmissive }));
         let s = g.surfaces.len() - 1;
         g.cells[0].region.extend([hs(s, HalfSpaceSense::Outside), RegionToken::Intersection]);
-        g.cells.push(Cell::material(100 + i as i32, vec![hs(s, HalfSpaceSense::Inside)], 1, 293.6));
+        g.cells.push(Cell::material(100 + i as i32, inside(s).tokens(), 1, 293.6));
         let n = g.cells.len() - 1;
         g.universes[0].cell_indices.push(n);
     }

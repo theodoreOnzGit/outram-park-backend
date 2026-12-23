@@ -53,6 +53,7 @@
 //! validation of either code: no experiment and no published benchmark is
 //! involved.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use std::sync::Arc;
 
 use nee_soon::genfoam_xs::{to_nuclear_data_input, CM_INV_TO_M_INV, CM_TO_M};
@@ -136,37 +137,7 @@ fn infinite_medium() -> Geometry {
     ];
     let inside = Cell::material(
         1,
-        vec![
-            RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::HalfSpace {
-                surface_idx: 1,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 2,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 3,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 4,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 5,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-        ],
+        (outside(0) & inside(1) & outside(2) & inside(3) & outside(4) & inside(5)).tokens(),
         0,
         293.6,
     );

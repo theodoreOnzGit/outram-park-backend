@@ -7,7 +7,7 @@
 //! # Methodology
 //!
 //! A reflective PWR-like pin cell (fuel radius 0.4096 cm, half-pitch 0.63 cm,
-//! no clad, water at 1.0 g/cm3, 293.6 K), run on `run_keff_csg` with the
+//! no clad, water at 1.0 g/cm3, 293.6 K), run on `outrammc::Model::run` with the
 //! embedded CORE data, 2500 histories x (8 inactive + 25 active) per solve,
 //! fixed seed (so every solve of one search shares random numbers, which makes
 //! `k(p)` smooth in `p`). The fuel is 4.25 wt% UO2 at 10.4 g/cm3. The burnable
@@ -84,6 +84,7 @@
 //!    for the first iterations, and `k(p)` is convex there, so early proposals
 //!    are biased.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use outram_mc_libs::depletion::chain::DepletionChain;
 use outram_mc_libs::depletion::integrators::{deplete_independent, Integrator, MicroXs};
 use outram_mc_libs::depletion::keff_search::{
@@ -120,20 +121,10 @@ fn pincell(r_fuel: f64, half: f64) -> Geometry {
         SurfaceKind::YPlane(YPlane { y0: -half, bc: BoundaryType::Reflective }),
         SurfaceKind::YPlane(YPlane { y0: half, bc: BoundaryType::Reflective }),
     ];
-    let fuel = Cell::material(1, vec![half_space(0, HalfSpaceSense::Inside)], 0, 293.6);
+    let fuel = Cell::material(1, inside(0).tokens(), 0, 293.6);
     let moder = Cell::material(
         2,
-        vec![
-            half_space(0, HalfSpaceSense::Outside),
-            half_space(1, HalfSpaceSense::Outside),
-            RegionToken::Intersection,
-            half_space(2, HalfSpaceSense::Inside),
-            RegionToken::Intersection,
-            half_space(3, HalfSpaceSense::Outside),
-            RegionToken::Intersection,
-            half_space(4, HalfSpaceSense::Inside),
-            RegionToken::Intersection,
-        ],
+        (outside(0) & outside(1) & inside(2) & outside(3) & inside(4)).tokens(),
         1,
         293.6,
     );

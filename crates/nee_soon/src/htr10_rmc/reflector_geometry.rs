@@ -108,11 +108,12 @@
 //! at bed mid-height, so `z_local = refl_top - z_T`. Every zone boundary here
 //! is fixed hardware: nothing but the bed top moves with the loading.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
 use petir::mathf::RealMath;
-use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::{Cell, CellFill, RegionToken};
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{
     BoundaryType, Plane, SurfaceKind, XCylinder, XPlane, ZCylinder, ZPlane,
@@ -453,16 +454,10 @@ pub(crate) struct Rgn(pub Vec<RegionToken>);
 
 impl Rgn {
     pub(crate) fn ins(i: usize) -> Self {
-        Self(vec![RegionToken::HalfSpace {
-            surface_idx: i,
-            sense: HalfSpaceSense::Inside,
-        }])
+        Self(inside(i).tokens())
     }
     pub(crate) fn out(i: usize) -> Self {
-        Self(vec![RegionToken::HalfSpace {
-            surface_idx: i,
-            sense: HalfSpaceSense::Outside,
-        }])
+        Self(outside(i).tokens())
     }
     pub(crate) fn and(mut self, o: Self) -> Self {
         self.0.extend(o.0);

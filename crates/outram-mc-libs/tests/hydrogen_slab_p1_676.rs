@@ -28,6 +28,7 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+use outram_mc_libs::geometry::cell::{inside};
 use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
@@ -53,7 +54,7 @@ fn hydrogen_p1_over_p0_is_two_thirds_through_transport() {
         surfaces: vec![SurfaceKind::Sphere(Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 30.0, bc: BoundaryType::Reflective })],
         cells: vec![Cell::fill(
             1,
-            vec![RegionToken::HalfSpace { surface_idx: 0, sense: HalfSpaceSense::Inside }],
+            inside(0).tokens(),
             CellFill::Material(0),
             Position::ZERO,
         )],

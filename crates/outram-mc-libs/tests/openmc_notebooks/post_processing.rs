@@ -9,7 +9,7 @@
 //! `Tally`, mesh reshaping.
 //!
 //! **What outram-mc does here (this run wires it, op-6tz.13).** The CSG
-//! k-eigenvalue loop ([`outram_mc_libs::physics::transport_csg::run_keff_csg`])
+//! k-eigenvalue loop (`outrammc::Model::run`)
 //! drives the **track-length flux estimator**
 //! ([`outram_mc_libs::tally::scoring::score_track_length`]); a
 //! [`outram_mc_libs::tally::filter::MeshFilter`] over a
@@ -104,6 +104,7 @@
 //! the fuel-overlapping centre, so the asserted structure and symmetry properties
 //! are unaffected.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use outram_mc_libs::tally::filter::FilterKind;
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
@@ -192,10 +193,7 @@ fn reflective_box(r_fuel: f64, half: f64, zmax: f64) -> Geometry {
     ];
 
     // Fuel: inside the cylinder, capped in z.
-    let mut fuel_region = vec![RegionToken::HalfSpace {
-        surface_idx: 0,
-        sense: HalfSpaceSense::Inside,
-    }];
+    let mut fuel_region = inside(0).tokens();
     fuel_region.push(RegionToken::HalfSpace {
         surface_idx: 5,
         sense: HalfSpaceSense::Outside,
@@ -211,42 +209,7 @@ fn reflective_box(r_fuel: f64, half: f64, zmax: f64) -> Geometry {
     // Moderator: outside the cylinder AND inside the reflective x/y/z box.
     let moder = Cell::material(
         2,
-        vec![
-            RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::HalfSpace {
-                surface_idx: 1,
-                sense: HalfSpaceSense::Outside,
-            }, // x > -half
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 2,
-                sense: HalfSpaceSense::Inside,
-            }, // x < +half
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 3,
-                sense: HalfSpaceSense::Outside,
-            }, // y > -half
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 4,
-                sense: HalfSpaceSense::Inside,
-            }, // y < +half
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 5,
-                sense: HalfSpaceSense::Outside,
-            }, // z > -zmax
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 6,
-                sense: HalfSpaceSense::Inside,
-            }, // z < +zmax
-            RegionToken::Intersection,
-        ],
+        (outside(0) & outside(1) & inside(2) & outside(3) & inside(4) & outside(5) & inside(6)).tokens(),
         1,
         293.6,
     );

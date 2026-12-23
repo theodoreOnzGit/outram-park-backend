@@ -12,6 +12,7 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use std::time::Instant;
 
@@ -105,14 +106,10 @@ fn shells_at(r_out: f64, middle: Middle, delta: bool, cell_t: Option<f64>) -> Ge
         })
     };
     let hs = |surface_idx, sense| RegionToken::HalfSpace { surface_idx, sense };
-    let shell = vec![
-        hs(1, HalfSpaceSense::Outside),
-        hs(2, HalfSpaceSense::Inside),
-        RegionToken::Intersection,
-    ];
+    let shell = (outside(1) & inside(2)).tokens();
     let root = Cell::fill(
         1,
-        vec![hs(0, HalfSpaceSense::Inside)],
+        inside(0).tokens(),
         CellFill::Universe(1),
         Position::ZERO,
     );
@@ -128,12 +125,12 @@ fn shells_at(r_out: f64, middle: Middle, delta: bool, cell_t: Option<f64>) -> Ge
             // temperature overrides the material's, so the former literal 293.6 K
             // turned the hot-material runs cold while the majorant was still built
             // over the hot materials (2432 violations, 2026-11-14).
-            Cell::material(10, vec![hs(1, HalfSpaceSense::Inside)], 0, cell_t),
+            Cell::material(10, inside(1).tokens(), 0, cell_t),
             match middle {
                 Middle::Graphite => Cell::material(11, shell, 1, cell_t),
                 Middle::Void => Cell::fill(11, shell, CellFill::Void, Position::ZERO),
             },
-            Cell::material(12, vec![hs(2, HalfSpaceSense::Outside)], 2, cell_t),
+            Cell::material(12, outside(2).tokens(), 2, cell_t),
             if delta { root.delta_tracked(0) } else { root },
         ],
         universes: vec![

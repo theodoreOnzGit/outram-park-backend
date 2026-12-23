@@ -55,7 +55,7 @@
 //! **Evidence it works.** Two independent checks below:
 //! 1. *Unbiasedness* ([`triso_delta_tracking_unbiased_vs_surface_tracking`]) — on
 //!    an **identical** homogeneous reflective box, delta tracking and the
-//!    independent surface-tracking driver ([`run_keff_csg`]) must converge to the
+//!    independent surface-tracking driver (`outrammc::Model::run`) must converge to the
 //!    same eigenvalue. They do, within combined statistical error (see Results).
 //! 2. *It succeeds where surface tracking struggles*
 //!    ([`triso_random_packed_doubly_heterogeneous_keff`]) — the full random-packed
@@ -119,6 +119,7 @@
 //! benchmark. Full write-up:
 //! `docs/ai-fleet-review/op-6tz-triso-finish/REVIEW_MANIFEST.md`.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken, SurfaceToken};
 use outram_mc_libs::geometry::geometry::{Crossing, Geometry};
@@ -233,53 +234,17 @@ fn triso_geometry() -> Geometry {
             bc: BoundaryType::Reflective,
         }),
     ];
-    let box_region = vec![
-        RegionToken::HalfSpace {
-            surface_idx: 1,
-            sense: HalfSpaceSense::Outside,
-        },
-        RegionToken::HalfSpace {
-            surface_idx: 2,
-            sense: HalfSpaceSense::Inside,
-        },
-        RegionToken::Intersection,
-        RegionToken::HalfSpace {
-            surface_idx: 3,
-            sense: HalfSpaceSense::Outside,
-        },
-        RegionToken::Intersection,
-        RegionToken::HalfSpace {
-            surface_idx: 4,
-            sense: HalfSpaceSense::Inside,
-        },
-        RegionToken::Intersection,
-        RegionToken::HalfSpace {
-            surface_idx: 5,
-            sense: HalfSpaceSense::Outside,
-        },
-        RegionToken::Intersection,
-        RegionToken::HalfSpace {
-            surface_idx: 6,
-            sense: HalfSpaceSense::Inside,
-        },
-        RegionToken::Intersection,
-    ];
+    let box_region = (outside(1) & inside(2) & outside(3) & inside(4) & outside(5) & inside(6)).tokens();
     let root_cell = Cell::fill(1, box_region, CellFill::Lattice(0), Position::ZERO);
     let kernel = Cell::material(
         2,
-        vec![RegionToken::HalfSpace {
-            surface_idx: 0,
-            sense: HalfSpaceSense::Inside,
-        }],
+        inside(0).tokens(),
         0,
         293.6,
     );
     let matrix = Cell::material(
         3,
-        vec![RegionToken::HalfSpace {
-            surface_idx: 0,
-            sense: HalfSpaceSense::Outside,
-        }],
+        outside(0).tokens(),
         1,
         293.6,
     );
@@ -339,37 +304,7 @@ fn reflective_cube(half: f64) -> Geometry {
             bc: BoundaryType::Reflective,
         }),
     ];
-    let region = vec![
-        RegionToken::HalfSpace {
-            surface_idx: 0,
-            sense: HalfSpaceSense::Outside,
-        },
-        RegionToken::HalfSpace {
-            surface_idx: 1,
-            sense: HalfSpaceSense::Inside,
-        },
-        RegionToken::Intersection,
-        RegionToken::HalfSpace {
-            surface_idx: 2,
-            sense: HalfSpaceSense::Outside,
-        },
-        RegionToken::Intersection,
-        RegionToken::HalfSpace {
-            surface_idx: 3,
-            sense: HalfSpaceSense::Inside,
-        },
-        RegionToken::Intersection,
-        RegionToken::HalfSpace {
-            surface_idx: 4,
-            sense: HalfSpaceSense::Outside,
-        },
-        RegionToken::Intersection,
-        RegionToken::HalfSpace {
-            surface_idx: 5,
-            sense: HalfSpaceSense::Inside,
-        },
-        RegionToken::Intersection,
-    ];
+    let region = (outside(0) & inside(1) & outside(2) & inside(3) & outside(4) & inside(5)).tokens();
     let cell = Cell::material(1, region, 0, 293.6);
     Geometry {
         surfaces,
@@ -449,7 +384,7 @@ fn triso_nested_lattice_geometry_navigation() {
 /// # Methodology
 /// Build the regular reflective lattice (`triso_geometry`: 3×3×3 HEU kernels,
 /// r=0.18, pitch=0.4, in an H-1 matrix, reflective 0.6 cm half-cube) and run
-/// `run_keff_csg` (surface tracking) on it. Independently run `run_keff_delta`
+/// `outrammc::Model::run` (surface tracking) on it. Independently run `run_keff_delta`
 /// (Woodcock) over the identical medium — a `material_at` that reproduces the same
 /// lattice of kernels analytically. Pass criterion: the two eigenvalues agree
 /// within 5σ combined (the same unbiasedness bar as the homogeneous cross-check),
@@ -1026,7 +961,7 @@ fn corner_grazing_history_terminates_without_pingpong() {
 /// # Methodology
 /// Homogeneous U-235 reflective cube (half-width 0.5 cm, atom density
 /// 4.8×10⁻² a/b·cm, embedded LOW-tier data), run the eigenvalue by both
-/// [`run_keff_csg`] (surface tracking) and [`run_keff_delta`] (Woodcock) on the
+/// `outrammc::Model::run` (surface tracking) and [`run_keff_delta`] (Woodcock) on the
 /// identical medium and require agreement within 5σ combined. The smaller cube
 /// (vs the 1 cm half-width unbiasedness test) makes reflective-corner grazing a
 /// larger fraction of histories, so a corner-leak bias would show here first.

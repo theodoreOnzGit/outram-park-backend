@@ -27,6 +27,7 @@
 //!
 //! All three predictions held; see the assertions.
 
+use outram_mc_libs::geometry::cell::{inside};
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
@@ -77,7 +78,7 @@ fn geometry() -> Geometry {
         })],
         cells: vec![Cell::material(
             1,
-            vec![RegionToken::HalfSpace { surface_idx: 0, sense: HalfSpaceSense::Inside }],
+            inside(0).tokens(),
             0,
             None,
         )],

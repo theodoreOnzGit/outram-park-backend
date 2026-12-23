@@ -15,6 +15,7 @@
 //! three hold. Fuel flux 3.97e3, 13.9 % below 1 eV, `1/sqrt(E)` collapse
 //! 0.6534; moderator 8.60e3, 16.8 %, 0.8196. Constant 4 b to 1e-12 in both.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use outram_mc_libs::depletion::microxs::{NuclideReaction, ReactionTable};
 use outram_mc_libs::depletion::microxs_transport::get_microxs_and_flux;
@@ -53,41 +54,13 @@ fn pincell(r_fuel: f64, half: f64) -> Geometry {
     ];
     let fuel = Cell::material(
         1,
-        vec![RegionToken::HalfSpace {
-            surface_idx: 0,
-            sense: HalfSpaceSense::Inside,
-        }],
+        inside(0).tokens(),
         0,
         293.6,
     );
     let moder = Cell::material(
         2,
-        vec![
-            RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::HalfSpace {
-                surface_idx: 1,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 2,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 3,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 4,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-        ],
+        (outside(0) & outside(1) & inside(2) & outside(3) & inside(4)).tokens(),
         1,
         293.6,
     );

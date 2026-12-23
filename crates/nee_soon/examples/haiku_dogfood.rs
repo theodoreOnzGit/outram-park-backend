@@ -45,6 +45,7 @@
 //! The helper functions it was told to assume exist are supplied here so the
 //! file builds; only `main` is the agent's.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use nee_soon::coupling::McToGenFoam;
 use nee_soon::mgxs::GroupStructure;
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
@@ -100,37 +101,7 @@ fn geometry() -> Geometry {
     ];
     let cell = Cell::material(
         1,
-        vec![
-            RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::HalfSpace {
-                surface_idx: 1,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 2,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 3,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 4,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 5,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-        ],
+        (outside(0) & inside(1) & outside(2) & inside(3) & outside(4) & inside(5)).tokens(),
         0,
         293.6,
     );

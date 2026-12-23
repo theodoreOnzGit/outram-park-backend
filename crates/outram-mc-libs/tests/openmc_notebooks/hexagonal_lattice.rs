@@ -98,6 +98,7 @@
 //! above: the LCG *state* recurrence is unchanged, but every sampled uniform
 //! moved. The geometry assertions are unaffected.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken, SurfaceToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::lattice::{HexLattice, HexOrientation, Lattice};
@@ -239,67 +240,46 @@ fn notebook_geometry() -> Geometry {
     // Cell 0 (root): inside the r=5 vacuum cylinder, filled by the hex lattice.
     let main_cell = Cell::fill(
         1,
-        vec![RegionToken::HalfSpace {
-            surface_idx: 2,
-            sense: HalfSpaceSense::Inside,
-        }],
+        inside(2).tokens(),
         CellFill::Lattice(0),
         Position::ZERO,
     );
     // pin_universe: fuel inside r=0.25, water outside.
     let pin_fuel = Cell::material(
         2,
-        vec![RegionToken::HalfSpace {
-            surface_idx: 0,
-            sense: HalfSpaceSense::Inside,
-        }],
+        inside(0).tokens(),
         MAT_FUEL,
         T,
     );
     let pin_water = Cell::material(
         3,
-        vec![RegionToken::HalfSpace {
-            surface_idx: 0,
-            sense: HalfSpaceSense::Outside,
-        }],
+        outside(0).tokens(),
         MAT_WATER,
         T,
     );
     // big_pin_universe: fuel2 inside r=0.5, water outside.
     let big_fuel = Cell::material(
         4,
-        vec![RegionToken::HalfSpace {
-            surface_idx: 1,
-            sense: HalfSpaceSense::Inside,
-        }],
+        inside(1).tokens(),
         MAT_FUEL2,
         T,
     );
     let big_water = Cell::material(
         5,
-        vec![RegionToken::HalfSpace {
-            surface_idx: 1,
-            sense: HalfSpaceSense::Outside,
-        }],
+        outside(1).tokens(),
         MAT_WATER,
         T,
     );
     // outer_universe: all water — two cells (inside/outside r=0.25) tile all space.
     let outer_water_a = Cell::material(
         6,
-        vec![RegionToken::HalfSpace {
-            surface_idx: 0,
-            sense: HalfSpaceSense::Inside,
-        }],
+        inside(0).tokens(),
         MAT_WATER,
         T,
     );
     let outer_water_b = Cell::material(
         7,
-        vec![RegionToken::HalfSpace {
-            surface_idx: 0,
-            sense: HalfSpaceSense::Outside,
-        }],
+        outside(0).tokens(),
         MAT_WATER,
         T,
     );

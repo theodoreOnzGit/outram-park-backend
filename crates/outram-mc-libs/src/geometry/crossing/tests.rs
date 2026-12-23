@@ -2,6 +2,7 @@
 //! reflections and the GitHub #168 shell regression. Moved with that code
 //! from the former `geometry/geometry.rs` on 2026-10-02 (GitHub #486).
 
+use crate::geometry::cell::{inside, outside};
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
@@ -21,10 +22,7 @@ fn reflective_plane_flips_direction() {
     })];
     let cells = vec![Cell::material(
         1,
-        vec![RegionToken::HalfSpace {
-            surface_idx: 0,
-            sense: HalfSpaceSense::Inside,
-        }],
+        inside(0).tokens(),
         0,
         293.6,
     )];
@@ -70,10 +68,7 @@ fn vacuum_sphere_leaks() {
     })];
     let cells = vec![Cell::material(
         1,
-        vec![RegionToken::HalfSpace {
-            surface_idx: 0,
-            sense: HalfSpaceSense::Inside,
-        }],
+        inside(0).tokens(),
         0,
         293.6,
     )];
@@ -125,18 +120,10 @@ fn concentric_shells() -> Geometry {
             bc,
         })
     };
-    let inside = |i| RegionToken::HalfSpace {
-        surface_idx: i,
-        sense: HalfSpaceSense::Inside,
-    };
-    let outside = |i| RegionToken::HalfSpace {
-        surface_idx: i,
-        sense: HalfSpaceSense::Outside,
-    };
     let shell = |id, i_in, i_out, mat| {
         Cell::material(
             id,
-            vec![outside(i_in), inside(i_out), RegionToken::Intersection],
+            (outside(i_in) & inside(i_out)).tokens(),
             mat,
             293.6,
         )
@@ -149,7 +136,7 @@ fn concentric_shells() -> Geometry {
             sphere(4.0, BoundaryType::Reflective),
         ],
         cells: vec![
-            Cell::material(1, vec![inside(0)], 0, 293.6),
+            Cell::material(1, inside(0).tokens(), 0, 293.6),
             shell(2, 0, 1, 1),
             shell(3, 1, 2, 2),
             shell(4, 2, 3, 3),
@@ -264,7 +251,7 @@ fn reflecting_off_the_outer_sphere_stays_in_the_outer_shell() {
     }
 }
 
-/// **GitHub #168 regression, end to end.** A full `run_keff_csg` power
+/// **GitHub #168 regression, end to end.** A full `outrammc::Model::run` power
 /// iteration over an all-reflective concentric-shell geometry must lose
 /// essentially no neutrons.
 ///
@@ -272,7 +259,7 @@ fn reflecting_off_the_outer_sphere_stays_in_the_outer_shell() {
 ///
 /// The [`concentric_shells`] model with fissile Godiva-like HEU in every
 /// region (so a lost history is not masked by absorption), transported
-/// through [`crate::physics::transport_csg::run_keff_csg_reactor_physics`]
+/// through `outrammc::Model::run`
 /// with the leakage spectrum enabled — 400 particles, 5 inactive + 10 active
 /// generations. Every surface but the outermost is transmissive and the
 /// outermost is reflective, so the *only* way to score leakage is a tracking

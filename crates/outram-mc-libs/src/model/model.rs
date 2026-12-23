@@ -9,7 +9,7 @@
 //! ~~the single-thread CSG power iteration that is bit for bit
 //! `run_keff_csg` (gh:#549)~~ **CORRECTED 2026-10-18 (gh #955)**: the CSG
 //! power iteration stepped in parallel by default (bit for bit
-//! `run_keff_csg` with `ComputeType::CpuMultiThread`, the same k on any
+//! `outrammc::Model::run` with `ComputeType::CpuMultiThread`, the same k on any
 //! number of threads), or on one thread when asked (bit for bit
 //! `ComputeType::CpuSingleThread`); see `run`'s "Run backend".
 //!
@@ -27,6 +27,7 @@
 //! another. Materials are numbered in first-use order (equal materials share
 //! one entry), nuclides likewise, keyed by nuclide and thermal law.
 
+use crate::geometry::cell::{inside};
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
@@ -1222,10 +1223,7 @@ pub(crate) mod tests {
         assert_eq!(a.geometry.cells.len(), 1);
         assert_eq!(
             a.geometry.cells[0].region,
-            vec![RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Inside
-            }]
+            inside(0).tokens()
         );
         assert_eq!(a.materials.len(), 1);
         let c: Vec<(usize, f64)> = a.materials[0]

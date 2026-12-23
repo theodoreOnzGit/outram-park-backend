@@ -5,7 +5,7 @@
 //! 2026-09-27: *"it is good to check and document which one takes
 //! precedence. Otherwise user will be confused."*
 //!
-//! A model carries up to five temperatures. `run_keff_csg` reads them as
+//! A model carries up to five temperatures. `outrammc::Model::run` reads them as
 //! follows (verified by reading `physics/transport_csg.rs` and
 //! `material/nuclide.rs` on 2026-09-27):
 //!
@@ -65,6 +65,7 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+use outram_mc_libs::geometry::cell::{inside};
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
@@ -111,10 +112,7 @@ fn model(cell_t: f64, mat_t: f64) -> (Geometry, Vec<Material>) {
         })],
         cells: vec![Cell::material(
             1,
-            vec![RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Inside,
-            }],
+            inside(0).tokens(),
             0,
             cell_t,
         )],

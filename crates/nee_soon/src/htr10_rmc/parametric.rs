@@ -471,7 +471,7 @@ impl ParametricStudy {
     }
 
     /// **Transport the core on `nuclides`** (the array of `plan`) with
-    /// `run_keff_csg_hybrid`, as the recorded runs: the bed majorant, the
+    /// `outrammc::Model::run`, as the recorded runs: the bed majorant, the
     /// whole fissile region as source box and entropy mesh.
     ///
     /// # Errors

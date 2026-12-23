@@ -288,7 +288,7 @@ fn track_length_value(
 /// `batch` via the **track-length estimator**.
 ///
 /// This is the primary flux estimator for the CSG k-eigenvalue loop
-/// ([`crate::physics::transport_csg::run_keff_csg`]): every segment a particle
+/// (`outrammc::Model::run`): every segment a particle
 /// streams — whether it ends in a collision or a surface crossing — deposits
 /// `w·d` (flux) and `w·d·Σ_x` (reaction rates) into the bin matching its cell,
 /// material, universe and energy. It is lower-variance than the collision
@@ -1090,7 +1090,7 @@ pub fn flush_batch(tally: &mut Tally, batch: &mut [f64]) {
 /// one-realization-per-batch statistics apply to accumulators that are not part
 /// of a [`Tally`] — e.g. the per-energy-group leakage spectrum the CSG
 /// eigenvalue driver accumulates alongside its tally
-/// ([`crate::physics::transport_csg::run_keff_csg_reactor_physics`]). `batch`
+/// (`outrammc::Model::run`). `batch`
 /// and `bins` must be the same length.
 pub fn flush_bins(bins: &mut [TallyBin], batch: &mut [f64]) {
     for (dst, src) in bins.iter_mut().zip(batch.iter_mut()) {

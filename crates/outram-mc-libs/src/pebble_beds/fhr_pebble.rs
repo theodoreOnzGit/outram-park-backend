@@ -12,7 +12,7 @@
 //! - the **ring-RPT** pebble — the same TRISO material dissolved into one
 //!   homogeneous shell whose *volume equals the total particle volume*
 //!   ([`rpt_fuel_outer_radius`]), placed at a chosen inner radius. Plain CSG,
-//!   solved by [`crate::physics::transport_csg::run_keff_csg`] /
+//!   solved by `outrammc::Model::run` /
 //!   [`crate::physics::reactor_physics::run_keff_reactor_physics`].
 //!
 //! # Data-free and fidelity-agnostic
@@ -31,10 +31,11 @@
 //! densities, unlike an OpenMC `Material` (mass density + atom/weight fractions),
 //! where the reference `rpt_pebble.py` has to convert through moles.
 
+use crate::geometry::cell::{inside, outside};
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
-use crate::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
+use crate::geometry::cell::Cell;
 use crate::geometry::geometry::Geometry;
 use crate::geometry::position::Position;
 use crate::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
@@ -467,7 +468,7 @@ pub fn fhr_pebble_geometry(
     if let Some(si) = s_inner {
         cells.push(Cell::material(
             cell_id,
-            vec![inside(si)],
+            inside(si).tokens(),
             graphite_mat,
             temperature,
         ));
@@ -477,15 +478,15 @@ pub fn fhr_pebble_geometry(
     // then `inside(outer)`, then `Intersection` (matches `build_triso_particle`;
     // the `distance_to_boundary` walk depends on this ordering).
     let fuel_region = match s_inner {
-        Some(si) => vec![outside(si), inside(s_fuel), RegionToken::Intersection],
-        None => vec![inside(s_fuel)],
+        Some(si) => (outside(si) & inside(s_fuel)).tokens(),
+        None => inside(s_fuel).tokens(),
     };
     cells.push(Cell::material(cell_id, fuel_region, fuel_mat, temperature));
     cell_id += 1;
     // Graphite shell: outside fuel_outer & inside shell_outer.
     cells.push(Cell::material(
         cell_id,
-        vec![outside(s_fuel), inside(s_shell), RegionToken::Intersection],
+        (outside(s_fuel) & inside(s_shell)).tokens(),
         graphite_mat,
         temperature,
     ));
@@ -493,7 +494,7 @@ pub fn fhr_pebble_geometry(
     // Coolant: outside shell_outer & inside root.
     cells.push(Cell::material(
         cell_id,
-        vec![outside(s_shell), inside(s_root), RegionToken::Intersection],
+        (outside(s_shell) & inside(s_root)).tokens(),
         coolant_mat,
         temperature,
     ));
@@ -521,19 +522,7 @@ fn sphere(r: f64, bc: BoundaryType) -> SurfaceKind {
     })
 }
 
-fn inside(surface_idx: usize) -> RegionToken {
-    RegionToken::HalfSpace {
-        surface_idx,
-        sense: HalfSpaceSense::Inside,
-    }
-}
 
-fn outside(surface_idx: usize) -> RegionToken {
-    RegionToken::HalfSpace {
-        surface_idx,
-        sense: HalfSpaceSense::Outside,
-    }
-}
 
 /// A homogeneous-medium cube geometry of half-width `h` \[cm\] filled with a
 /// single material, reflective on all six faces — the k∞ unit cell for
@@ -566,19 +555,7 @@ pub fn homogeneous_cube(h: f64, material_idx: usize, temperature: f64) -> Geomet
             bc: BoundaryType::Reflective,
         }),
     ];
-    let region = vec![
-        outside(0),
-        inside(1),
-        RegionToken::Intersection,
-        outside(2),
-        RegionToken::Intersection,
-        inside(3),
-        RegionToken::Intersection,
-        outside(4),
-        RegionToken::Intersection,
-        inside(5),
-        RegionToken::Intersection,
-    ];
+    let region = (outside(0) & inside(1) & outside(2) & inside(3) & outside(4) & inside(5)).tokens();
     Geometry {
         surfaces,
         cells: vec![Cell::material(1, region, material_idx, temperature)],

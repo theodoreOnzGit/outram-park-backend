@@ -82,7 +82,7 @@ use crate::geometry::position::{stream, Direction, Position};
 use crate::material::material::Material;
 use crate::material::nuclide::library_energy_max_ev;
 use crate::material::nuclide::{Inelastic, Nuclide, YieldOutcome};
-use crate::physics::compute::{ComputeType, ThreadCount};
+use crate::physics::compute::ThreadCount;
 use crate::physics::keff::{KeffResult, KeffSettings};
 use crate::geometry::distribcell::DistribcellOffsets;
 use crate::geometry::surface::BoundaryType;
@@ -258,7 +258,7 @@ pub struct EmptyFissionBank {
     pub partial: KeffResult,
     /// `Some((lost, simulated))` when the run was refused for exceeding the
     /// lost-particle limit (gh:#699) rather than for an empty bank; `None` for
-    /// an empty bank. One error type so the `try_run_keff_csg*` signatures and
+    /// an empty bank. One error type so the `outrammc::Model::run*` signatures and
     /// their callers are unchanged.
     pub lost_particles: Option<(u64, u64)>,
 }
@@ -288,7 +288,7 @@ impl core::fmt::Display for EmptyFissionBank {
 
 impl core::error::Error for EmptyFissionBank {}
 
-/// The check behind [`try_run_keff_csg`] and its `_seq` / `_par` / `_hybrid`
+/// The check behind `outrammc::Model::run` and its `_seq` / `_par` / `_hybrid`
 /// siblings, on a finished run's result; use it directly on the result of a
 /// `_progress` driver.
 ///
@@ -384,7 +384,7 @@ fn lost_limit_hit(settings: &KeffSettings, lost: u64, simulated: u64) -> bool {
 }
 
 /// **One surface-tracked history, step by step** (gh:#784): the neutron at
-/// `r`, `u`, `e` is transported by the same kernel a [`run_keff_csg`]
+/// `r`, `u`, `e` is transported by the same kernel a `outrammc::Model::run`
 /// generation uses (analog, at `k = 1`, no tally), and every step is
 /// reported to `observe`: each [`Geometry::locate`], each
 /// distance-to-boundary query with the collision distance it was compared
@@ -442,12 +442,12 @@ pub fn trace_csg_history<O: FnMut(TraceEvent)>(
 
 /// The power iteration with each generation's histories handed out in
 /// chunks to workers that share only messages (gh:#786); bit for bit
-/// [`run_keff_csg_par`] whatever the chunking.
+/// `outrammc::Model::run` whatever the chunking.
 #[path = "transport_csg_distributed.rs"]
 pub mod distributed;
 
 /// One finished generation, reported to the `on_generation` callback of
-/// [`run_keff_csg_hybrid_with_progress`] as the run goes, so a UI can print
+/// `outrammc::Model::run` as the run goes, so a UI can print
 /// an `openmc.run()`-style console line while transport continues, as
 /// upstream OpenMC prints one per generation (dhoby-ghaut workbench,
 /// gh:#579). Purely an observer: the run, its RNG streams and its result are
@@ -471,7 +471,7 @@ pub struct GenerationProgress {
 /// One `f64` RNG stream is threaded sequentially through the whole run (initial
 /// source rejection-sampling, every history's transport, every resample), so a
 /// fixed [`KeffSettings::seed`] yields the same eigenvalue — and the same tally
-/// realizations — bit-for-bit on every machine. [`run_keff_csg_par`] is
+/// realizations — bit-for-bit on every machine. `outrammc::Model::run` is
 /// acceleration only and is validated against this reference.
 ///
 /// `leak_edges` / `leak_bins`: optional per-energy leakage spectrum. When
@@ -479,7 +479,7 @@ pub struct GenerationProgress {
 /// generation deposits its weight into the bin of `leak_edges` matching its
 /// escape energy, flushed once per active generation exactly like the tally
 /// (one realization per bin). Pass `&[]` / `None` to disable it — the path
-/// [`run_keff_csg`] takes.
+/// `outrammc::Model::run` takes.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn run_keff_csg_seq_progress<G: FnMut(GenerationProgress) + Send>(
     geom: &Geometry,
@@ -680,7 +680,7 @@ pub(crate) fn run_keff_csg_seq_progress<G: FnMut(GenerationProgress) + Send>(
             break;
         }
         // gh:#699: stop as soon as the lost-particle limit is hit, as upstream
-        // aborts mid-run; the `try_run_keff_csg*` entry points then report it.
+        // aborts mid-run; the `outrammc::Model::run*` entry points then report it.
         if lost_limit_hit(settings, totals.lost_locate, (gen as u64 + 1) * settings.n_particles as u64) {
             break;
         }
@@ -712,14 +712,14 @@ pub struct CsgGenerationReport {
     pub bank_size: usize,
 }
 
-/// The single-thread CSG power iteration of [`run_keff_csg_seq`], **one
+/// The single-thread CSG power iteration of `outrammc::Model::run`, **one
 /// generation at a time** (gh:#549), for callers that must stream a run as it
 /// happens and stop it between generations: the `dhoby-ghaut` Monte Carlo web
 /// demo runs its pitch slider's pin-cell `k_inf` this way, in a browser worker.
 ///
 /// It draws the same random numbers in the same order as
-/// [`run_keff_csg_seq`] with no majorants, no entropy mesh, no tally and no
-/// leakage spectrum (the [`run_keff_csg`] path with
+/// `outrammc::Model::run` with no majorants, no entropy mesh, no tally and no
+/// leakage spectrum (the `outrammc::Model::run` path with
 /// [`ComputeType::CpuSingleThread`]), so its `k` is bit-for-bit that
 /// function's; `stepping_matches_run_keff_csg_seq_bit_for_bit` pins it. The
 /// `k_eff` trigger is not supported (a run always goes to its last
@@ -743,7 +743,7 @@ pub struct CsgPowerIteration {
     /// `None` unless [`Self::enable_ifp`] was called.
     ifp: Option<(crate::physics::ifp::IfpSettings, Vec<crate::physics::ifp::IfpLineage>)>,
     /// Majorants indexed by the cells' `TrackingMethod::Delta`, as
-    /// [`run_keff_csg_hybrid`] takes them. Empty unless
+    /// `outrammc::Model::run` takes them. Empty unless
     /// [`Self::with_majorants`] was called, which is every run before
     /// gh #926 and keeps them bit for bit.
     majorants: Vec<Majorant>,
@@ -754,7 +754,7 @@ pub struct CsgPowerIteration {
 }
 
 impl CsgPowerIteration {
-    /// Sample the initial source as [`run_keff_csg_seq`] does: points
+    /// Sample the initial source as `outrammc::Model::run` does: points
     /// uniform in `source_box`, kept where the cell's material can fission.
     pub fn new(
         geom: &Geometry,
@@ -786,7 +786,7 @@ impl CsgPowerIteration {
     /// **Delta-track the regions that ask for it** (gh #926, the beginner
     /// `DhRegion`): `majorants[i]` bounds `Σ_t` over every material a cell
     /// declaring `TrackingMethod::Delta { majorant: i }` can present, as in
-    /// [`run_keff_csg_hybrid`]. An empty list changes nothing: with no delta
+    /// `outrammc::Model::run`. An empty list changes nothing: with no delta
     /// region declared the history draws exactly what it drew before. Extra
     /// tallies ([`Self::step_scored`]) are not scored inside a delta region.
     pub fn with_majorants(mut self, majorants: Vec<Majorant>) -> Self {
@@ -835,7 +835,7 @@ impl CsgPowerIteration {
 
 /// Rayon-parallel CSG power iteration ([`ComputeType::CpuMultiThread`]).
 ///
-/// Same physics and power-iteration structure as [`run_keff_csg_seq`], but the
+/// Same physics and power-iteration structure as `outrammc::Model::run`, but the
 /// histories **within each generation** are transported in parallel with
 /// [`rayon`] in a dedicated pool sized to `thread_count` (never the implicit
 /// global pool). The generation loop stays sequential — generation `g+1`'s source
@@ -852,7 +852,7 @@ impl CsgPowerIteration {
 /// source sampling and each resample run on a separate sequential `src_seed`
 /// stream, kept off the parallel path. Because the per-history stream structure
 /// differs from the single sequential stream, this backend does **not** bit-match
-/// [`run_keff_csg_seq`] — it is a statistically independent estimate of the same
+/// `outrammc::Model::run` — it is a statistically independent estimate of the same
 /// eigenvalue and tally, agreeing within combined uncertainty.
 ///
 /// # Tally
@@ -861,10 +861,10 @@ impl CsgPowerIteration {
 /// into a **private per-history batch**; the batches are summed in history-index
 /// order into the generation batch (a deterministic reduction) and flushed as one
 /// realization per active generation — the same batch/flush contract as
-/// [`run_keff_csg_seq`], just reduced in parallel.
+/// `outrammc::Model::run`, just reduced in parallel.
 ///
 /// `leak_edges` / `leak_bins`: the per-energy leakage spectrum, identical
-/// contract to [`run_keff_csg_seq`] — each history's escape (if any) accumulates
+/// contract to `outrammc::Model::run` — each history's escape (if any) accumulates
 /// into a private `local_leak`, the per-history vectors are summed in
 /// history-index order (a deterministic reduction) into the generation leak
 /// batch, and flushed once per active generation. `&[]` / `None` disables it.
@@ -1113,7 +1113,7 @@ pub(crate) struct ParChunk {
 ///
 /// History `i` of generation `generation` runs on its own stream,
 /// `future_seed(i * HIST_STRIDE, future_seed(generation * GEN_STRIDE,
-/// run_seed))`, exactly as before the factoring, so `run_keff_csg_par` is
+/// run_seed))`, exactly as before the factoring, so `outrammc::Model::run` is
 /// unchanged bit for bit. Histories go to rayon's **current** pool (the
 /// caller's `install`, or the global pool) in fixed chunks of
 /// [`PAR_CHUNK`]; the chunks come back in history order. Nothing here
@@ -3476,6 +3476,7 @@ impl RunTotals {
 
 #[cfg(test)]
 mod leakage_tests {
+    use crate::geometry::cell::{inside};
     use super::*;
     use crate::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
     use crate::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
@@ -3527,10 +3528,7 @@ mod leakage_tests {
             })],
             cells: vec![Cell::material(
                 1,
-                vec![RegionToken::HalfSpace {
-                    surface_idx: 0,
-                    sense: HalfSpaceSense::Inside,
-                }],
+                inside(0).tokens(),
                 0,
                 293.6,
             )],
@@ -3926,7 +3924,7 @@ mod leakage_tests {
     }
 
     /// [`CsgPowerIteration`] IS the single-thread reference, stepped: its
-    /// per-generation `k` and its final mean match [`run_keff_csg_seq`] (no
+    /// per-generation `k` and its final mean match `outrammc::Model::run` (no
     /// tally) bit for bit, on a vacuum and on a reflective sphere (gh:#549).
     #[test]
     fn stepping_matches_run_keff_csg_seq_bit_for_bit() {
@@ -4003,7 +4001,7 @@ mod leakage_tests {
         );
     }
 
-    /// `run_keff_csg` (no leakage sink) is byte-identical to before — the new
+    /// `outrammc::Model::run` (no leakage sink) is byte-identical to before — the new
     /// path is opt-in only. Cross-check the single-thread eigenvalue is stable.
     #[test]
     fn plain_run_keff_csg_unchanged() {
@@ -4653,9 +4651,9 @@ impl CsgPowerIteration {
     /// `RAYON_NUM_THREADS`, or the pool the caller `install`s. On `wasm32`
     /// it runs serially (`crate::wasm_par`), with the same answer.
     ///
-    /// The histories are those of [`run_keff_csg_par`]
+    /// The histories are those of `outrammc::Model::run`
     /// ([`ComputeType::CpuMultiThread`]; with [`Self::with_majorants`],
-    /// [`run_keff_csg_hybrid`]'s multi-thread route, delta tracking
+    /// `outrammc::Model::run`'s multi-thread route, delta tracking
     /// included): history `i` of generation `g`
     /// runs on its own stream derived from `(settings.seed, g, i)`, and the
     /// source is sampled and combed on this iteration's sequential stream.
@@ -4665,7 +4663,7 @@ impl CsgPowerIteration {
     ///   history draws the same numbers and the generation is reduced in
     ///   history order (productions summed, banks concatenated, IFP lineage
     ///   extended) on any pool;
-    /// - at a fixed population it is **`run_keff_csg_par`'s `k` bit for
+    /// - at a fixed population it is **`outrammc::Model::run`'s `k` bit for
     ///   bit** (pinned by `step_par_matches_run_keff_csg_par_on_any_pool`);
     /// - it is **not** [`Self::step`]'s `k`: a different, statistically
     ///   equivalent set of random streams.
@@ -4838,11 +4836,11 @@ impl CsgPowerIteration {
     /// the inactive count at run time (the beginner `model` route): every
     /// generation from the next one on is active, so its `k` enters OpenMC's
     /// running mean and fission sites are banked with that mean, as
-    /// `run_keff_csg` does after its `n_inactive`. The total number of
+    /// `outrammc::Model::run` does after its `n_inactive`. The total number of
     /// generations is unchanged. Before gh:#2150 the active flag only chose
     /// what was recorded; now it changes the banking `keff`, so a caller that
     /// built the iteration with `n_inactive: 0` banked with the mean from the
-    /// first generation and stopped matching `run_keff_csg` bit for bit.
+    /// first generation and stopped matching `outrammc::Model::run` bit for bit.
     pub fn begin_active(&mut self) {
         let total = self.settings.n_inactive + self.settings.n_active;
         self.settings.n_inactive = self.generation.min(total);
@@ -4933,6 +4931,7 @@ fn account_history(
 
 #[cfg(test)]
 mod scored_step_tests {
+    use crate::geometry::cell::{inside};
     use super::*;
     use crate::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
     use crate::geometry::surface::{Sphere, SurfaceKind};
@@ -4953,10 +4952,7 @@ mod scored_step_tests {
             })],
             cells: vec![Cell::material(
                 1,
-                vec![RegionToken::HalfSpace {
-                    surface_idx: 0,
-                    sense: HalfSpaceSense::Inside,
-                }],
+                inside(0).tokens(),
                 0,
                 293.6,
             )],
@@ -5083,8 +5079,8 @@ mod scored_step_tests {
         both.discard();
     }
 
-    /// **`step_par` is `run_keff_csg_par`, on any pool** (gh #955): at a
-    /// fixed population its per-generation `k` equals `run_keff_csg_par`'s
+    /// **`step_par` is `outrammc::Model::run`, on any pool** (gh #955): at a
+    /// fixed population its per-generation `k` equals `outrammc::Model::run`'s
     /// bit for bit, on pools of 1, 2 and 4 threads; with a tally, two leak
     /// grids and IFP attached, `k` is unchanged and every tally bin, leak
     /// bin and IFP score is equal bit for bit between 1 and 4 threads. A

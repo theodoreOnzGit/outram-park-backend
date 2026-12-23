@@ -6,7 +6,7 @@
 //! | module | what it is |
 //! |---|---|
 //! | [`engine`] | the plant engine: one `session::Session` and Moltres's loop drift, answering [`engine::Request`]s with [`engine::Event`]s, self-paced by wall-clock ticks (gh:#1573); its browser Web Worker ([`engine::worker`], wasm only) and its native clock ([`engine::start_native_ticker`]); the wire codes |
-//! | [`keff`] | a k_eff worker on the MSRE N-1 model (gh:#1571): the processing jobs, the processed-data cache, the assembled CSG model, source and chunk answers bit for bit `run_keff_csg_par`'s; the slice raster drawn from the assembled geometry |
+//! | [`keff`] | a k_eff worker on the MSRE N-1 model (gh:#1571): the processing jobs, the processed-data cache, the assembled CSG model, source and chunk answers bit for bit `outrammc::Model::run`'s; the slice raster drawn from the assembled geometry |
 //! | [`keff_pool`] | the page side: a pool of k_eff workers for one study, the measured fuel/graphite split (gh:#1574) and the accuracy presets |
 //!
 //! Built on `dhoby_ghaut::mc_web` (the browser Monte Carlo pipeline, gh:#1572)

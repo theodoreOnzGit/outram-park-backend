@@ -16,7 +16,7 @@
 //! fission rate `w·d·Σ_f` by a documented recoverable energy per fission
 //! [`Q_FISSION_J`](outram_mc_libs::tally::scoring::Q_FISSION_J) ≈ 193.4 MeV =
 //! 3.0982e-11 J. The CSG k-eigenvalue loop
-//! ([`run_keff_csg`](outram_mc_libs::physics::transport_csg::run_keff_csg)) scores a
+//! (`outrammc::Model::run`) scores a
 //! single-cell [`CellFilter`](outram_mc_libs::tally::filter::CellFilter) tally over
 //! the fuel with scores `[Flux, Fission, KappaFission]`, and the power
 //! normalization is then computed and its round-trip asserted.
@@ -75,6 +75,7 @@
 //! the 174 W round-trip is exact by construction — neither moved**, and no
 //! tolerance changed.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use outram_mc_libs::tally::filter::FilterKind;
 use std::io::Write;
 
@@ -154,41 +155,13 @@ fn pincell_geometry(r_fuel: f64, half: f64) -> Geometry {
     ];
     let fuel = Cell::material(
         1,
-        vec![RegionToken::HalfSpace {
-            surface_idx: 0,
-            sense: HalfSpaceSense::Inside,
-        }],
+        inside(0).tokens(),
         0,
         293.6,
     );
     let moder = Cell::material(
         2,
-        vec![
-            RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::HalfSpace {
-                surface_idx: 1,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 2,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 3,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 4,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-        ],
+        (outside(0) & outside(1) & inside(2) & outside(3) & inside(4)).tokens(),
         1,
         293.6,
     );

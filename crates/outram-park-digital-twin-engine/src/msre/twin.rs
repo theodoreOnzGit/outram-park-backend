@@ -227,7 +227,7 @@ impl MonteCarloCase for MsreSplit {
     }
 
     /// Natively: process the study's tapes on one `KeffWorker`, assemble,
-    /// and run `run_keff_csg_par` on every core. The k_eff tab's pool
+    /// and run `outrammc::Model::run` on every core. The k_eff tab's pool
     /// gives the same `k`, bit for bit (`msre::web::keff_pool`'s
     /// `a_pooled_run_is_run_keff_csg_par_bit_for_bit`). In the browser the
     /// page runs the split on its own worker pool instead.

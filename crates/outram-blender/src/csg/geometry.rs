@@ -565,6 +565,7 @@ impl GeometryPath {
 
 #[cfg(test)]
 mod tests {
+    use crate::csg::cell::{inside, outside};
     use super::*;
     use crate::csg::cell::{Cell, HalfSpaceSense, RegionToken};
     use crate::csg::surface::{BoundaryType, SurfaceKind};
@@ -605,40 +606,12 @@ mod tests {
         // Fuel cell: inside the cylinder.
         let fuel = Cell::material(
             1,
-            vec![RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Inside,
-            }],
+            inside(0).tokens(),
             0,
             293.6,
         );
         // Moderator cell: outside cylinder AND inside the four planes.
-        let mod_region = vec![
-            RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::HalfSpace {
-                surface_idx: 1,
-                sense: HalfSpaceSense::Outside,
-            }, // x > -half
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 2,
-                sense: HalfSpaceSense::Inside,
-            }, // x < +half
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 3,
-                sense: HalfSpaceSense::Outside,
-            }, // y > -half
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 4,
-                sense: HalfSpaceSense::Inside,
-            }, // y < +half
-            RegionToken::Intersection,
-        ];
+        let mod_region = (outside(0) & outside(1) & inside(2) & outside(3) & inside(4)).tokens();
         let moder = Cell::material(2, mod_region, 1, 293.6);
         let cells = vec![fuel, moder];
         let universes = vec![Universe {
@@ -833,6 +806,7 @@ mod openmc_search_tests {
     //! (gh:#2150): `contains_simple` against the RPN stack evaluator, and the
     //! neighbor lists against the exhaustive search. Result 2026-12-22: every
     //! one of 20 000 points agrees in both.
+    use crate::csg::cell::{inside, outside};
     use super::*;
     use crate::csg::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
     use crate::csg::position::{Direction, Position};
@@ -854,9 +828,9 @@ mod openmc_search_tests {
         ];
         let and = RegionToken::Intersection;
         let cells = vec![
-            Cell::material(1, vec![half(0, Inside)], 0, None),
-            Cell::material(2, vec![half(1, Inside)], 1, None),
-            Cell::material(3, vec![half(2, Outside)], 1, None),
+            Cell::material(1, inside(0).tokens(), 0, None),
+            Cell::material(2, inside(1).tokens(), 1, None),
+            Cell::material(3, outside(2).tokens(), 1, None),
             Cell::material(4, vec![half(0, Outside), half(1, Outside), and, half(2, Inside), and], 1, None),
         ];
         Geometry {

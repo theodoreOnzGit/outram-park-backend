@@ -9,7 +9,7 @@
 //! `mgxs.GROUP_STRUCTURES`, `Tally`, `StatePoint`.
 //!
 //! **What outram-mc does here (this run wires it, op-6tz.9).** The CSG
-//! k-eigenvalue loop ([`outram_mc_libs::physics::transport_csg::run_keff_csg`])
+//! k-eigenvalue loop (`outrammc::Model::run`)
 //! now drives a **track-length flux estimator**
 //! ([`outram_mc_libs::tally::scoring::score_track_length`]): every streamed
 //! free-flight segment deposits `w·d` into the energy bin

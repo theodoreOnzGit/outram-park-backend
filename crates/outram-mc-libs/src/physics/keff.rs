@@ -206,7 +206,7 @@ pub struct KeffSettings {
     /// (`Particle::mark_as_lost`, `src/particle.cpp:866-889`;
     /// `settings.cpp:105-106`). Checked after the run by
     /// [`crate::physics::transport_csg::check_lost_particle_limit`], which the
-    /// `try_run_keff_csg*` entry points call, so a geometry defect cannot finish
+    /// `outrammc::Model::run*` entry points call, so a geometry defect cannot finish
     /// as a plausible `k`. `u64::MAX` is the explicit tolerant ablation.
     pub max_lost_particles: u64,
     /// **Normalise each tally realization per source particle** (gh:#675), as
@@ -341,7 +341,7 @@ pub struct KeffResult {
     /// **Shannon entropy of the fission source, one value per generation.**
     ///
     /// Empty unless an entropy mesh was supplied to
-    /// [`crate::physics::transport_csg::run_keff_csg_hybrid`]. Ported
+    /// `outrammc::Model::run`. Ported
     /// diagnostic: `H = -sum p_i log2 p_i` over the fission bank binned on a
     /// regular mesh (OpenMC `src/eigenvalue.cpp:587`), in **bits**.
     ///

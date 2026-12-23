@@ -9,7 +9,7 @@
 //!
 //! Each zone's data are processed exactly at its temperature (RECONR,
 //! BROADR, HEATR, PURR for every nuclide; LEAPR for every bound law), then
-//! k_eff is run with `run_keff_csg_hybrid`, as the recorded runs.
+//! k_eff is run with `outrammc::Model::run`, as the recorded runs.
 //!
 //! ```text
 //! cargo run --release -p nee_soon --example htr10_parametric -- \

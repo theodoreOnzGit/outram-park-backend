@@ -570,6 +570,7 @@ pub fn geometry_path_depth(geom: &crate::geometry::geometry::Geometry) -> usize 
 
 #[cfg(test)]
 mod path_depth_tests {
+    use crate::geometry::cell::{inside};
     use super::*;
     use crate::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
     use crate::geometry::geometry::Geometry;
@@ -585,7 +586,7 @@ mod path_depth_tests {
                 let fill = if i + 1 < n { CellFill::Universe(i + 1) } else { CellFill::Material(0) };
                 Cell::fill(
                     i as i32 + 1,
-                    vec![RegionToken::HalfSpace { surface_idx: 0, sense: HalfSpaceSense::Inside }],
+                    inside(0).tokens(),
                     fill,
                     Position::ZERO,
                 )

@@ -33,6 +33,7 @@
 //! See the `println!` lines (`--nocapture`) and the 2026-11-11 run recorded in
 //! the commit message.
 
+use outram_mc_libs::geometry::cell::{inside};
 use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
@@ -162,7 +163,7 @@ fn fixed_source_samples_on_openmc_source_stream_seeds() {
         })],
         cells: vec![Cell::fill(
             1,
-            vec![RegionToken::HalfSpace { surface_idx: 0, sense: HalfSpaceSense::Inside }],
+            inside(0).tokens(),
             CellFill::Void,
             Position::ZERO,
         )],

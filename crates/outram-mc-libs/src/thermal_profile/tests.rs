@@ -18,6 +18,7 @@
 //! Tests of the beginner thermal profile (gh:#949). Numbers in the doc
 //! comments were measured by running these tests.
 
+use crate::geometry::cell::{inside};
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
@@ -75,7 +76,7 @@ fn nested_spheres(r_fuel: f64, r_shell: f64) -> Geometry {
             sphere(3.0, BoundaryType::Vacuum),
         ],
         cells: vec![
-            Cell::material(1, vec![half(0, Inside)], 0, 293.6),
+            Cell::material(1, inside(0).tokens(), 0, 293.6),
             Cell::material(2, and(&[half(0, Outside), half(1, Inside)]), 1, 293.6),
             Cell::material(3, and(&[half(1, Outside), half(2, Inside)]), 2, 293.6),
         ],

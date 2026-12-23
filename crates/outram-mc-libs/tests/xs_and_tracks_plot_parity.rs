@@ -59,6 +59,7 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+use outram_mc_libs::geometry::cell::{inside};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::OnceLock;
@@ -237,10 +238,7 @@ fn traced_tracks() -> Vec<outram_mc_libs::physics::track_output::Track> {
         })],
         cells: vec![Cell::fill(
             1,
-            vec![RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Inside,
-            }],
+            inside(0).tokens(),
             CellFill::Material(0),
             Position::ZERO,
         )],

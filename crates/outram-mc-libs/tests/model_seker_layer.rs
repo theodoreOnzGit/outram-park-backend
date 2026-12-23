@@ -30,7 +30,7 @@
 //! 3. **Lookups.** 300 000 random points of the prism: the same material (by
 //!    name) in both geometries.
 //! 4. **Transport.** The CSG power iteration on the hand-built geometry
-//!    (`run_keff_csg`) and the beginner run (`keff_with`,
+//!    (`outrammc::Model::run`) and the beginner run (`keff_with`,
 //!    `MCSettings::Custom`) at the same seed, source box and data: `k` in
 //!    every generation to the last bit, on both backends.
 //! 5. **The TRISO layer against the site table.** The real model (tutorial
@@ -48,6 +48,7 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 
 use outram_mc_libs::geometry::cell::{
@@ -307,14 +308,10 @@ fn hand_built(a: &AssembledModel, fuel: &[bool]) -> Geometry {
         .enumerate()
         .map(|(i, (_, ball))| {
             let mat = if fuel[*ball] { fuel_m } else { mod_m };
-            Cell::material(i as i32 + 1, vec![half(i, HalfSpaceSense::Inside)], mat, T)
+            Cell::material(i as i32 + 1, inside(i).tokens(), mat, T)
         })
         .collect();
-    let mut region = vec![
-        half(0, HalfSpaceSense::Outside),
-        half(1, HalfSpaceSense::Outside),
-        RegionToken::Intersection,
-    ];
+    let mut region = (outside(0) & outside(1)).tokens();
     for i in 2..sites.len() {
         region.push(half(i, HalfSpaceSense::Outside));
         region.push(RegionToken::Intersection);
@@ -327,11 +324,7 @@ fn hand_built(a: &AssembledModel, fuel: &[bool]) -> Geometry {
     // The outer universe (never reached), and the container.
     cells.push(Cell::material(
         25,
-        vec![
-            half(first_plane, HalfSpaceSense::Inside),
-            half(first_plane, HalfSpaceSense::Outside),
-            RegionToken::Union,
-        ],
+        (inside(first_plane) | outside(first_plane)).tokens(),
         gas_m,
         T,
     ));
@@ -339,11 +332,7 @@ fn hand_built(a: &AssembledModel, fuel: &[bool]) -> Geometry {
         id: 1,
         cell_indices: vec![24],
     };
-    let mut inside = vec![
-        half(first_plane, HalfSpaceSense::Inside),
-        half(first_plane + 1, HalfSpaceSense::Inside),
-        RegionToken::Intersection,
-    ];
+    let mut inside = (inside(first_plane) & inside(first_plane + 1)).tokens();
     for k in 2..6 {
         inside.push(half(first_plane + k, HalfSpaceSense::Inside));
         inside.push(RegionToken::Intersection);

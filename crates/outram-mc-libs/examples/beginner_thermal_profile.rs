@@ -34,6 +34,7 @@
 //!
 //! An educational ballpark estimate, not a thermal-hydraulic analysis.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::plot::{render_material_slice, PlotBasis, Rgb, SlicePlot};
@@ -83,16 +84,16 @@ fn main() {
             sphere(2.0, BoundaryType::Vacuum),
         ],
         cells: vec![
-            Cell::material(1, vec![half(0, Inside)], 0, 600.0),
+            Cell::material(1, inside(0).tokens(), 0, 600.0),
             Cell::material(
                 2,
-                vec![half(0, Outside), half(1, Inside), RegionToken::Intersection],
+                (outside(0) & inside(1)).tokens(),
                 1,
                 600.0,
             ),
             Cell::material(
                 3,
-                vec![half(1, Outside), half(2, Inside), RegionToken::Intersection],
+                (outside(1) & inside(2)).tokens(),
                 2,
                 600.0,
             ),

@@ -19,7 +19,7 @@
 //!   shared bank, rank, `gen_per_batch`, `total_gen`, batch and generation;
 //! - the identity `init_particle_seeds == init_seed` per stream.
 //!
-//! Plus an integration run: a bare HEU sphere under `run_keff_csg` on the
+//! Plus an integration run: a bare HEU sphere under `outrammc::Model::run` on the
 //! parallel backend. ~~Three arms: the default, explicit `SeedingMode::Outram`
 //! (must be bit-identical to the default), and `SeedingMode::OpenMc` (must
 //! differ, be reproducible, and not depend on the thread count).~~
@@ -37,6 +37,7 @@
 //!
 //! See `verification_and_validation/upstream_openmc_seeding/README.md`.
 
+use outram_mc_libs::geometry::cell::{inside};
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
@@ -180,10 +181,7 @@ fn model() -> (Geometry, Vec<Material>, Vec<Nuclide>) {
         })],
         cells: vec![Cell::material(
             1,
-            vec![RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Inside,
-            }],
+            inside(0).tokens(),
             0,
             293.6,
         )],

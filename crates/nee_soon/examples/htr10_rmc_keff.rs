@@ -605,7 +605,7 @@ fn main() {
         // `OUTRAM_HTR10_THREADS=n` pins the thread count; default stays Auto.
         //
         // This exists because thread-count independence is **tested for
-        // `run_keff` and merely assumed for `run_keff_csg_hybrid`**, which is
+        // `run_keff` and merely assumed for `outrammc::Model::run`**, which is
         // the driver this case actually uses.
         // `physics::keff::tests::cpu_multi_is_reproducible` asserts bit-identity
         // between 1 and 4 threads -- on the simple sphere path, through
@@ -672,7 +672,7 @@ fn main() {
     // This case scatters seed-to-seed by far more than most of the effects
     // being argued about, so a single pair CANNOT resolve anything much below
     // ~300 pcm. Anything smaller must be quoted as a pooled mean with its sem,
-    // or not quoted at all. `run_keff_csg_hybrid` is already internally
+    // or not quoted at all. `outrammc::Model::run` is already internally
     // multi-threaded, so seeds run sequentially and each uses every core.
     let n_seeds = outram_mc_libs::vv::bench_seeds();
     if n_seeds > 1 {

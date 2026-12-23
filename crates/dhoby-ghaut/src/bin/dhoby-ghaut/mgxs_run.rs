@@ -6,7 +6,7 @@
 //! 1. **Data** at the state's temperature: the Step 5 path
 //!    (`nee_soon::htr10_rmc::data`, `materials`), every material at `T`.
 //! 2. **Two k-eigenvalue passes at the same seed** (byte-identical
-//!    histories), `outram_mc_libs::physics::transport_csg::run_keff_csg_hybrid_with_progress`
+//!    histories), `outrammc::Model::run`
 //!    exactly as Step 5 calls it, with the tally of `nee_soon::mgxs`
 //!    ([`nee_soon::mgxs::scalar_tally`] / [`nee_soon::mgxs::matrix_tally`])
 //!    rebuilt with the **neutronics mesh** as the spatial filter instead of

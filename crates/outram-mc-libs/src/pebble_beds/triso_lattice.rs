@@ -38,6 +38,7 @@
 //! - Particles whose bounding box leaves the lattice are counted
 //!   ([`TrisoLattice::partly_outside`]) where upstream warns.
 
+use crate::geometry::cell::{inside, outside};
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
@@ -160,11 +161,7 @@ pub fn create_triso_lattice(
         x0: 1.0e30,
         bc: BoundaryType::Transmissive,
     })];
-    let everywhere = vec![
-        half(base.surface, HalfSpaceSense::Inside),
-        half(base.surface, HalfSpaceSense::Outside),
-        RegionToken::Union,
-    ];
+    let everywhere = (inside(base.surface) | outside(base.surface)).tokens();
     let mut cells = vec![Cell::material(
         base.cell as i32 + 1,
         everywhere,
@@ -228,7 +225,7 @@ pub fn create_triso_lattice(
             let ci = base.cell + cells.len();
             cells.push(Cell::fill(
                 ci as i32 + 1,
-                vec![half(s, HalfSpaceSense::Inside)],
+                inside(s).tokens(),
                 CellFill::Universe(particle_universe),
                 local,
             ));
@@ -330,17 +327,7 @@ mod tests {
         let far = 1;
         cells.push(Cell::fill(
             99,
-            vec![
-                RegionToken::HalfSpace {
-                    surface_idx: far,
-                    sense: HalfSpaceSense::Inside,
-                },
-                RegionToken::HalfSpace {
-                    surface_idx: far,
-                    sense: HalfSpaceSense::Outside,
-                },
-                RegionToken::Union,
-            ],
+            (inside(far) | outside(far)).tokens(),
             CellFill::Lattice(0),
             Position::ZERO,
         ));

@@ -439,6 +439,7 @@ pub const DEFAULT_MESHLINE_COLOUR: Rgb = BLACK;
 
 #[cfg(test)]
 mod tests {
+    use crate::csg::cell::{inside, outside};
     use super::*;
     use crate::csg::cell::{Cell, HalfSpaceSense, RegionToken};
     use crate::csg::surface::{BoundaryType, SurfaceKind, XPlane};
@@ -455,14 +456,10 @@ mod tests {
                 p(2.0, BoundaryType::Vacuum),
             ],
             cells: vec![
-                Cell::material(1, vec![hs(0, HalfSpaceSense::Inside)], 0, 293.6),
+                Cell::material(1, inside(0).tokens(), 0, 293.6),
                 Cell::fill(
                     2,
-                    vec![
-                        hs(0, HalfSpaceSense::Outside),
-                        hs(1, HalfSpaceSense::Inside),
-                        RegionToken::Intersection,
-                    ],
+                    (outside(0) & inside(1)).tokens(),
                     crate::csg::cell::CellFill::Void,
                     Position::ZERO,
                 ),

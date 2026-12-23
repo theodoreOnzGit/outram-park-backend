@@ -64,6 +64,7 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use std::path::PathBuf;
 
@@ -120,10 +121,7 @@ fn u238_sphere(r_cm: f64) -> Geometry {
         })],
         cells: vec![Cell::material(
             1,
-            vec![RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Inside,
-            }],
+            inside(0).tokens(),
             0,
             TEMP,
         )],
@@ -325,7 +323,7 @@ fn uo2_cube(a: f64, delta: bool) -> Geometry {
         surface_idx: i,
         sense,
     };
-    let mut region = vec![hs(0, HalfSpaceSense::Outside)];
+    let mut region = outside(0).tokens();
     for (i, s) in [
         (1, HalfSpaceSense::Inside),
         (2, HalfSpaceSense::Outside),

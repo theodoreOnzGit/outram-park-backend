@@ -33,6 +33,7 @@
 //! (An earlier draft of this comment said "7.2327 ns ... 6.7e-16 relative".
 //! Both were written before the test ran and neither was the measured value.)
 
+use outram_mc_libs::geometry::cell::{inside};
 use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
@@ -63,10 +64,7 @@ fn void_ball() -> Geometry {
         })],
         cells: vec![Cell::fill(
             1,
-            vec![RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Inside,
-            }],
+            inside(0).tokens(),
             CellFill::Void,
             Position::ZERO,
         )],

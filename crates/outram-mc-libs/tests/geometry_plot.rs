@@ -32,6 +32,7 @@
 //! one that does and skips with a printed note otherwise, so it cannot pass
 //! silently by never having run anything.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken, SurfaceToken};
 use outram_mc_libs::geometry::geometry::Geometry;
@@ -62,27 +63,14 @@ fn shells() -> Geometry {
         .collect();
     let mut cells = vec![Cell::material(
         1,
-        vec![RegionToken::HalfSpace {
-            surface_idx: 0,
-            sense: HalfSpaceSense::Inside,
-        }],
+        inside(0).tokens(),
         0,
         293.6,
     )];
     for i in 1..radii.len() {
         cells.push(Cell::material(
             (i + 1) as i32,
-            vec![
-                RegionToken::HalfSpace {
-                    surface_idx: i - 1,
-                    sense: HalfSpaceSense::Outside,
-                },
-                RegionToken::HalfSpace {
-                    surface_idx: i,
-                    sense: HalfSpaceSense::Inside,
-                },
-                RegionToken::Intersection,
-            ],
+            (outside(i - 1) & inside(i)).tokens(),
             0,
             293.6,
         ));
@@ -302,10 +290,7 @@ fn our_godiva_slice_matches_openmcs_own_rasteriser() {
         })],
         cells: vec![Cell::fill(
             1,
-            vec![RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Inside,
-            }],
+            inside(0).tokens(),
             CellFill::Void,
             Position::ZERO,
         )],

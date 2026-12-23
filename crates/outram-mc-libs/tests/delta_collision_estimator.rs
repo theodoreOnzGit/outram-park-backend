@@ -54,6 +54,7 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use std::sync::Arc;
 
@@ -436,12 +437,12 @@ fn bcc_cell_geometry(a: f64, delta: bool) -> Geometry {
         inner.push(cells.len());
         cells.push(Cell::material(
             10 + k as i32,
-            vec![hs(first_sphere + k, HalfSpaceSense::Inside)],
+            inside(first_sphere + k).tokens(),
             0,
             TEMP,
         ));
     }
-    let mut gas_region = vec![hs(first_sphere, HalfSpaceSense::Outside)];
+    let mut gas_region = outside(first_sphere).tokens();
     for k in 1..centres.len() {
         gas_region.push(hs(first_sphere + k, HalfSpaceSense::Outside));
         gas_region.push(RegionToken::Intersection);
@@ -449,19 +450,7 @@ fn bcc_cell_geometry(a: f64, delta: bool) -> Geometry {
     inner.push(cells.len());
     cells.push(Cell::material(30, gas_region, 1, TEMP));
     // Universe 0: the reflective cube filled with universe 1.
-    let mut cube = vec![
-        hs(0, HalfSpaceSense::Outside),
-        hs(1, HalfSpaceSense::Inside),
-        RegionToken::Intersection,
-        hs(2, HalfSpaceSense::Outside),
-        RegionToken::Intersection,
-        hs(3, HalfSpaceSense::Inside),
-        RegionToken::Intersection,
-        hs(4, HalfSpaceSense::Outside),
-        RegionToken::Intersection,
-        hs(5, HalfSpaceSense::Inside),
-        RegionToken::Intersection,
-    ];
+    let mut cube = (outside(0) & inside(1) & outside(2) & inside(3) & outside(4) & inside(5)).tokens();
     cube.shrink_to_fit();
     let root = Cell::fill(1, cube, CellFill::Universe(1), Position::ZERO);
     let root_idx = cells.len();

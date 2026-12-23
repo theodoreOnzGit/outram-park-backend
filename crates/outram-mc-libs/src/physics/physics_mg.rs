@@ -33,7 +33,7 @@
 //!
 //! # The transport kernel
 //!
-//! [`run_keff_mg`] is the MG twin of [`run_keff_csg`](crate::physics::transport_csg::run_keff_csg):
+//! [`run_keff_mg`] is the MG twin of `outrammc::Model::run`:
 //! the same surface-tracking fission-source power iteration over an arbitrary CSG
 //! [`Geometry`], but with group-indexed collision physics instead of CE lookups.
 //! At each collision in group `g` the reaction is partitioned on the group total
@@ -641,7 +641,7 @@ struct Site {
 
 /// Run multigroup fission-source power iteration over a CSG [`Geometry`].
 ///
-/// The MG twin of [`run_keff_csg`](crate::physics::transport_csg::run_keff_csg):
+/// The MG twin of `outrammc::Model::run`:
 /// identical surface-tracking transport and power-iteration bookkeeping, but the
 /// particle carries a group index and every cross section comes from `lib`
 /// (indexed by the geometry's material indices) instead of CE nuclide data.
@@ -904,6 +904,7 @@ use raffles::estimators::mean_and_stderr;
 
 #[cfg(test)]
 mod tests {
+    use crate::geometry::cell::{inside, outside};
     use super::*;
     use crate::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
     use crate::geometry::surface::{BoundaryType, SurfaceKind, XPlane, YPlane, ZPlane};
@@ -977,37 +978,7 @@ mod tests {
             }),
         ];
         // Interior of the box: x>-a ∧ x<a ∧ y>-a ∧ y<a ∧ z>-a ∧ z<a.
-        let region = vec![
-            RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::HalfSpace {
-                surface_idx: 1,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 2,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 3,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 4,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 5,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-        ];
+        let region = (outside(0) & inside(1) & outside(2) & inside(3) & outside(4) & inside(5)).tokens();
         let cell = Cell::material(1, region, 0, 293.6);
         Geometry {
             surfaces,

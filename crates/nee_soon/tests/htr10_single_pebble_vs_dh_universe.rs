@@ -57,7 +57,7 @@
 //!   reflective there.
 //! - **CSG arm:** that packing wrapped in a 10³ tracking lattice over the
 //!   fuel zone (`create_triso_lattice`), delta-tracked with the core's
-//!   `bed_majorant`, `run_keff_csg_hybrid`.
+//!   `bed_majorant`, `outrammc::Model::run`.
 //! - **DH arm:** `DhUniverse::pebble(params, DhTreatment::DeltaTracking)`.
 //! - **Same settings** for both: 4000 × \[10 + 50\] by default
 //!   (`OUTRAM_CELL_PARTICLES` / `_INACTIVE` / `_ACTIVE` override), 300.15 K,

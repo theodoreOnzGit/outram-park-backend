@@ -5,7 +5,7 @@
 //! 1. **Bit for bit.** Godiva (ICSBEP HEU-MET-FAST-001, `vv::godiva`) built
 //!    through `model::Model` and run with `MCSettings::Custom` gives the
 //!    same `k` per generation, to the last bit, as the hand-built CSG model
-//!    (one vacuum sphere, `vv::godiva::material()`) through `run_keff_csg` on
+//!    (one vacuum sphere, `vv::godiva::material()`) through `outrammc::Model::run` on
 //!    ~~the single-thread backend~~ the matching backend (**since
 //!    2026-10-18, gh #955**: the default multi-thread run against
 //!    `ComputeType::CpuMultiThread`, and `.single_thread()` against
@@ -34,6 +34,7 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+use outram_mc_libs::geometry::cell::{inside};
 use njoy_outram_park_fork::reference_data::reference_endf_dir;
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
@@ -109,10 +110,7 @@ fn godiva_through_the_model_matches_the_hand_built_csg_bit_for_bit() {
         })],
         cells: vec![Cell::material(
             1,
-            vec![RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Inside,
-            }],
+            inside(0).tokens(),
             0,
             godiva::TEMPERATURE_K,
         )],

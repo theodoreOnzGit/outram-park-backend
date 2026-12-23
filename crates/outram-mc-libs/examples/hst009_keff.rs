@@ -292,7 +292,7 @@ fn main() {
     // Seed ensemble (OUTRAM_BENCH_SEEDS, default 1 -- unchanged single-seed
     // behaviour). One run of this case scatters by far more than the effects
     // being argued about, so a single draw cannot resolve a 100-200 pcm change;
-    // see outram_mc_libs::vv::pooled. `run_keff_csg` is already internally
+    // see outram_mc_libs::vv::pooled. `outrammc::Model::run` is already internally
     // multi-threaded, so seeds run sequentially and each uses every core.
     let n_seeds = outram_mc_libs::vv::bench_seeds();
     let mut ens: Vec<f64> = Vec::with_capacity(n_seeds);

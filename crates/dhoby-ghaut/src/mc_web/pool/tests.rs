@@ -1,5 +1,5 @@
 //! Tests of the pool's two state machines on their own (gh:#1572). The whole
-//! protocol on a real model, bit for bit against `run_keff_csg_par` for any
+//! protocol on a real model, bit for bit against `outrammc::Model::run` for any
 //! number of workers, with restarts and dead workers, is pinned by the
 //! `monte_carlo_web` example's `htr10::core::pool::tests`, which drive these
 //! machines through the HTR-10 `PoolState`.

@@ -57,6 +57,7 @@
 //! the recorded weight is shown to propagate by a separate synthetic case that
 //! replays a hand-built bank at weight `0.25` and gets a quarter of the answer.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use std::sync::Arc;
 
@@ -101,26 +102,13 @@ fn two_shell_void() -> Geometry {
         cells: vec![
             Cell::fill(
                 1,
-                vec![RegionToken::HalfSpace {
-                    surface_idx: 0,
-                    sense: HalfSpaceSense::Inside,
-                }],
+                inside(0).tokens(),
                 CellFill::Void,
                 Position::ZERO,
             ),
             Cell::fill(
                 2,
-                vec![
-                    RegionToken::HalfSpace {
-                        surface_idx: 1,
-                        sense: HalfSpaceSense::Inside,
-                    },
-                    RegionToken::HalfSpace {
-                        surface_idx: 0,
-                        sense: HalfSpaceSense::Outside,
-                    },
-                    RegionToken::Intersection,
-                ],
+                (inside(1) & outside(0)).tokens(),
                 CellFill::Void,
                 Position::ZERO,
             ),

@@ -4,7 +4,7 @@
 //!
 //! # Which entry point runs which case
 //!
-//! - [`crate::presets::BuiltCase::Csg`] -> [`run_keff_csg`], with an
+//! - [`crate::presets::BuiltCase::Csg`] -> `outrammc::Model::run`, with an
 //!   [`crate::spectrum`] energy-flux tally attached (these are exactly the
 //!   presets [`crate::presets::GeometryPreset::supports_spectrum`] reports
 //!   `true` for).
@@ -13,7 +13,7 @@
 //!
 //! # "Live" convergence, honestly described
 //!
-//! Neither `run_keff_csg`, `run_keff_delta`, nor the bare-sphere `run_keff`
+//! Neither `outrammc::Model::run`, `run_keff_delta`, nor the bare-sphere `run_keff`
 //! expose a per-generation progress callback in this crate version — a whole
 //! run is one blocking call that returns [`KeffResult::k_by_generation`] only
 //! at completion. So "live" here means two real things, not a simulated one:

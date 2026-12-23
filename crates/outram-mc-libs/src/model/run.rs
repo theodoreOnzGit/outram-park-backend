@@ -63,14 +63,14 @@
 //! # Run backend
 //!
 //! ~~The single-thread CSG power iteration
-//! ([`CsgPowerIteration`]), bit for bit `run_keff_csg` with
+//! ([`CsgPowerIteration`]), bit for bit `outrammc::Model::run` with
 //! `ComputeType::CpuSingleThread` when the population is not changed.~~
 //! **CORRECTED 2026-10-18 (gh #955):** the run is **multi-threaded by
 //! default** ([`RunBackend::MultiThread`]): the CSG power iteration
 //! ([`CsgPowerIteration::step_par`]) transports each generation's histories
 //! on rayon's **current** pool, the global one (sized by
 //! `RAYON_NUM_THREADS`, else every logical core) or the one the caller
-//! `install`s. It reuses the parallel history loop of `run_keff_csg_par`
+//! `install`s. It reuses the parallel history loop of `outrammc::Model::run`
 //! (`transport_csg::transport_generation_par`), so:
 //!
 //! - **the same seed gives the same k on any number of threads, bit for
@@ -78,12 +78,12 @@
 //!   derived from `(seed, g, i)`, and every generation is reduced in history
 //!   order; `tests/model_repeated_structures.rs` pins it at 1, 2 and 4 threads
 //!   with every reactor-physics diagnostic on;
-//! - at a fixed population (`Custom`) it is `run_keff_csg` with
+//! - at a fixed population (`Custom`) it is `outrammc::Model::run` with
 //!   `ComputeType::CpuMultiThread` bit for bit;
 //! - it is **not** the single-thread k: a different, statistically
 //!   equivalent set of random streams. [`RunBackend::SingleThread`]
 //!   ([`KeffSettings::single_thread`]) keeps the old path, bit for bit
-//!   `run_keff_csg` with `ComputeType::CpuSingleThread`.
+//!   `outrammc::Model::run` with `ComputeType::CpuSingleThread`.
 //!
 //! Diagnostics (extra tallies, leakage grids, IFP kinetics) run on both
 //! backends; in parallel each chunk of histories scores into its own copy,
@@ -94,7 +94,7 @@
 //!
 //! A model with a delta-tracked `DhRegion` (gh #926) passes its majorants
 //! ([`AssembledModel::majorants`]) on both backends, which makes it
-//! `run_keff_csg_hybrid` (multi-thread: its `CpuMultiThread` route; one
+//! `outrammc::Model::run` (multi-thread: its `CpuMultiThread` route; one
 //! thread: its `CpuSingleThread` route).
 
 #[cfg(not(any(feature = "std", test)))]
@@ -273,7 +273,7 @@ pub enum RunBackend {
     /// or a pool the caller `install`s around the run.
     #[default]
     MultiThread,
-    /// One thread, one random stream: bit for bit `run_keff_csg` with
+    /// One thread, one random stream: bit for bit `outrammc::Model::run` with
     /// `ComputeType::CpuSingleThread`.
     SingleThread,
 }
@@ -1200,7 +1200,7 @@ impl AssembledModel {
             }
         }
         let active = &tr.k[n_inactive..];
-        // gh:#2150: OpenMC's mean and standard deviation, as `run_keff_csg`.
+        // gh:#2150: OpenMC's mean and standard deviation, as `outrammc::Model::run`.
         let (mean, std) = it.k_mean_std().unwrap_or_else(|| mean_and_stderr(active));
         say(format!(
             " k = {mean:.5} +/- {std:.5} over {} active cycles{}",

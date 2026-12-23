@@ -38,6 +38,7 @@
 //! standard errors of zero and the rate within `4 sigma + 0.02` of 1 (fixed
 //! source) or in `[0.99, 1.3)` (the eigenvalue medium also counts (n,xn) gain).
 
+use outram_mc_libs::geometry::cell::{inside};
 use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
@@ -58,7 +59,7 @@ fn reflective_sphere(r: f64) -> Geometry {
         surfaces: vec![SurfaceKind::Sphere(Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r, bc: BoundaryType::Reflective })],
         cells: vec![Cell::fill(
             1,
-            vec![RegionToken::HalfSpace { surface_idx: 0, sense: HalfSpaceSense::Inside }],
+            inside(0).tokens(),
             CellFill::Material(0),
             Position::ZERO,
         )],

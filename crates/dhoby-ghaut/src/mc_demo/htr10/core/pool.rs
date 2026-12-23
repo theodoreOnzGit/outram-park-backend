@@ -43,6 +43,7 @@
 //! request outstanding, and a restart leaves it marked busy until that reply
 //! (stale) arrives, so the new run never gives it a second request meanwhile.
 
+use outram_mc_libs::geometry::cell::{inside};
 use super::{AssemblyReport, CoreEv, CoreReq};
 use crate::mc_demo::keff::KeffConfig;
 use crate::mc_web::pool::{DataOut, DataRelay, KeffPool, RunReq};
@@ -734,10 +735,7 @@ mod tests {
             })],
             cells: vec![Cell::material(
                 1,
-                vec![RegionToken::HalfSpace {
-                    surface_idx: 0,
-                    sense: HalfSpaceSense::Inside,
-                }],
+                inside(0).tokens(),
                 0,
                 293.6,
             )],

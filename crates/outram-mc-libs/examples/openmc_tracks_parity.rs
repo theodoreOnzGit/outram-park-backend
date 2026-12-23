@@ -50,6 +50,7 @@
 //! builders are the library's (`vv::godiva`, `vv::jemima`, `vv::hst009`,
 //! `vv::lct008`), each tested there.
 
+use outram_mc_libs::geometry::cell::{inside};
 use njoy_outram_park_fork::hdf5::nuclide_read::read_nuclide_selected;
 use njoy_outram_park_fork::reference_data::reference_endf;
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
@@ -175,7 +176,7 @@ fn godiva(dir: &Path) -> Case {
         surfaces: vec![SurfaceKind::Sphere(Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r, bc: BoundaryType::Vacuum })],
         cells: vec![Cell::material(
             1,
-            vec![RegionToken::HalfSpace { surface_idx: 0, sense: HalfSpaceSense::Inside }],
+            inside(0).tokens(),
             0,
             TEMP_K,
         )],

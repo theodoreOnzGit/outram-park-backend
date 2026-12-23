@@ -12,6 +12,7 @@
 //! A 2000-history point source in a void sphere and in an absorbing sphere:
 //! identical history counts and identical tallies, with 64 tracks captured.
 
+use outram_mc_libs::geometry::cell::{inside};
 use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
@@ -37,10 +38,7 @@ fn void_sphere() -> Geometry {
         })],
         cells: vec![Cell::fill(
             1,
-            vec![RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Inside,
-            }],
+            inside(0).tokens(),
             CellFill::Void,
             Position::ZERO,
         )],

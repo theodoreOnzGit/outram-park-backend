@@ -21,7 +21,7 @@
 //!
 //! GUI drawing and tab-driving code: reached by no test (it needs a window
 //! and workers), per the workspace exception for GUI code. What it drives is
-//! tested in `msre::web` (the pool bit for bit with `run_keff_csg_par`).
+//! tested in `msre::web` (the pool bit for bit with `outrammc::Model::run`).
 
 use crate::engine::{Event, Request};
 use bugis::web_demo::link::Link;

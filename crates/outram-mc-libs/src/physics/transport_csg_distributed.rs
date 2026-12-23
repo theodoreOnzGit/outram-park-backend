@@ -2,7 +2,7 @@
 //! handed out in chunks to workers that share nothing but messages**
 //! (gh:#786).
 //!
-//! [`run_keff_csg_par`](super::run_keff_csg_par) already makes the answer
+//! `outrammc::Model::run` already makes the answer
 //! independent of how histories are scheduled: history `i` of generation `g`
 //! runs on its own random stream, derived from `(settings.seed, g, i)` alone,
 //! and the generation is reduced **in history order** (productions summed,
@@ -23,8 +23,8 @@
 //!
 //! **The answer does not depend on how many chunks or workers there are, bit
 //! for bit**: every history draws from the same stream as in
-//! `run_keff_csg_par`, and the reduction adds the same numbers in the same
-//! order. `tests` below pin it against `run_keff_csg_par` itself, for one
+//! `outrammc::Model::run`, and the reduction adds the same numbers in the same
+//! order. `tests` below pin it against `outrammc::Model::run` itself, for one
 //! chunk and for several uneven ones.
 //!
 //! Everything a chunk or result holds encodes to `f64`s exactly
@@ -437,7 +437,7 @@ impl ChunkResult {
 }
 
 /// **Worker side**: transport the histories of `chunk`, each on the stream
-/// `run_keff_csg_par` gives it, and return their productions, banks, counts
+/// `outrammc::Model::run` gives it, and return their productions, banks, counts
 /// and the traced tracks.
 ///
 /// `settings` supplies the variance reduction and the delta-region tally
@@ -470,7 +470,7 @@ pub fn transport_chunk(
     for (k, s) in chunk.sites.iter().enumerate() {
         let hist_idx = chunk.first_index + k;
         // OpenMC's tracking and URR seeds for this history, as
-        // `run_keff_csg_par` gives it (the only seeding since 2026-12-19;
+        // `outrammc::Model::run` gives it (the only seeding since 2026-12-19;
         // ~~`future_seed(hist * HIST_STRIDE, future_seed(gen * GEN_STRIDE,
         // seed))`~~ before). The generation size is `settings.n_particles`:
         // every generation after the first is combed to exactly that, and
@@ -568,7 +568,7 @@ pub struct DistributedGeneration {
 #[derive(Clone)]
 pub struct DistributedPowerIteration {
     settings: KeffSettings,
-    /// OpenMC's comb (`run_keff_csg_par`'s) or `resample` on `src_seed`
+    /// OpenMC's comb (`outrammc::Model::run`'s) or `resample` on `src_seed`
     /// (the delta-tracked driver's).
     openmc_comb: bool,
     src_seed: u64,
@@ -585,7 +585,7 @@ pub struct DistributedPowerIteration {
 }
 
 impl DistributedPowerIteration {
-    /// The initial source as `run_keff_csg_par` samples it (points uniform in
+    /// The initial source as `outrammc::Model::run` samples it (points uniform in
     /// `source_box`, kept in fissile cells, on the sequential source stream
     /// started at `settings.seed`), with that stream's state after it. Needs
     /// the model: run it where the data are (a worker).
@@ -603,7 +603,7 @@ impl DistributedPowerIteration {
 
     /// Start from an initial source sampled by [`Self::initial_source`] and
     /// the source stream's state after it. The bank is combed as
-    /// `run_keff_csg_par` combs it: OpenMC's `synchronize_bank` comb
+    /// `outrammc::Model::run` combs it: OpenMC's `synchronize_bank` comb
     /// (`resample_for_generation`, since 2026-12-19; ~~`resample` on the
     /// source stream~~ before, which [`Self::from_initial_source_delta`]
     /// keeps for the delta-tracked pebble driver).
@@ -686,7 +686,7 @@ impl DistributedPowerIteration {
 
     /// Reduce the current generation from its chunks' results (any order):
     /// productions summed and banks concatenated in history order, as
-    /// `run_keff_csg_par` does, then the bank resampled into the next source.
+    /// `outrammc::Model::run` does, then the bank resampled into the next source.
     ///
     /// # Errors
     ///
@@ -856,6 +856,7 @@ impl DistributedPowerIteration {
 
 #[cfg(test)]
 mod tests {
+    use crate::geometry::cell::{inside, outside};
     use petir::mathf::RealMath;
     use super::*;
     use crate::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
@@ -910,14 +911,10 @@ mod tests {
                 sph(9.0, BoundaryType::Vacuum),
             ],
             cells: vec![
-                Cell::material(1, vec![hs(0, HalfSpaceSense::Inside)], 0, TEMP).delta_tracked(0),
+                Cell::material(1, inside(0).tokens(), 0, TEMP).delta_tracked(0),
                 Cell::material(
                     2,
-                    vec![
-                        hs(0, HalfSpaceSense::Outside),
-                        hs(1, HalfSpaceSense::Inside),
-                        RegionToken::Intersection,
-                    ],
+                    (outside(0) & inside(1)).tokens(),
                     1,
                     TEMP,
                 ),
@@ -993,7 +990,7 @@ mod tests {
     }
 
     /// One chunk, three uneven chunks and seven: every generation's `k`, the
-    /// entropy and the mean are `run_keff_csg_par`'s bit for bit.
+    /// entropy and the mean are `outrammc::Model::run`'s bit for bit.
     #[test]
     fn any_chunking_reproduces_run_keff_csg_par_bit_for_bit() {
         let (geom, mats, nucs, maj) = model();

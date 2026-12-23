@@ -18,7 +18,7 @@
 //!
 //! ICSBEP HEU-MET-FAST-001 as CSG — one vacuum-bounded sphere, `r = 8.7407 cm`,
 //! the three ICSBEP nuclides at their densities — run through
-//! [`run_keff_csg`] with a 50-bin log-energy track-length flux tally over
+//! `outrammc::Model::run` with a 50-bin log-energy track-length flux tally over
 //! `1e-3 … 2e7 eV`. That is the same grid and the same
 //! [`EnergyFilter`]/[`ScoreType::Flux`] construction
 //! `tests/openmc_notebooks/flux_spectrum.rs` and the TUI's spectrum overlay
@@ -99,6 +99,7 @@ fn main() {
 
 #[cfg(not(target_os = "android"))]
 mod desktop {
+    use outram_mc_libs::geometry::cell::{inside};
     use petir::mathf::RealMath;
     use njoy_outram_park_fork::reference_data::reference_endf;
     use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
@@ -165,10 +166,7 @@ mod desktop {
             })],
             cells: vec![Cell::material(
                 1,
-                vec![RegionToken::HalfSpace {
-                    surface_idx: 0,
-                    sense: HalfSpaceSense::Inside,
-                }],
+                inside(0).tokens(),
                 0,
                 TEMP_K,
             )],

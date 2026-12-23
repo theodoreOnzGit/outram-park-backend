@@ -1,19 +1,19 @@
-//! GitHub #467: `run_keff_csg` returned `k = 0 ± 0` when the fission bank
+//! GitHub #467: `outrammc::Model::run` returned `k = 0 ± 0` when the fission bank
 //! died before the active generations. OpenMC aborts there
 //! (`synchronize_bank`, `src/eigenvalue.cpp:122`, `fatal_error("No fission
-//! sites banked ...")`); `try_run_keff_csg` now returns `EmptyFissionBank`
-//! and `run_keff_csg` panics with the same message.
+//! sites banked ...")`); `outrammc::Model::run` now returns `EmptyFissionBank`
+//! and `outrammc::Model::run` panics with the same message.
 //!
 //! Methodology: a 0.3 cm bare HEU sphere (Godiva composition, CORE data),
 //! far below the 8.74 cm critical radius, run with 3 histories per
 //! generation. Seeds are scanned until one loses its bank before the last
 //! generation; that seed must give `Err` and a panic, never a `k`. A control
 //! (the 8.74 cm sphere at 200 histories) must give `Ok` and the same `k`,
-//! bit for bit, as the reviewed driver `run_keff_csg_seq`.
+//! bit for bit, as the reviewed driver `outrammc::Model::run`.
 //!
 //! Result (2026-11-14): see the issue for the seed found and the numbers.
 //!
-//! Second part (GitHub #467, remaining entry points): `try_run_keff_csg_seq`,
+//! Second part (GitHub #467, remaining entry points): `outrammc::Model::run`,
 //! `_par` and `_hybrid` report the same failure on the same tiny sphere, and
 //! on the 8.74 cm control return `Ok` with `k` bit-identical to the plain
 //! drivers. A bank that empties in the LAST generation (one generation
@@ -21,6 +21,7 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+use outram_mc_libs::geometry::cell::{inside};
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
@@ -60,7 +61,7 @@ fn heu_sphere(r: f64) -> (Geometry, Vec<Material>, Vec<Nuclide>, SourceBox) {
         })],
         cells: vec![Cell::material(
             1,
-            vec![RegionToken::HalfSpace { surface_idx: 0, sense: HalfSpaceSense::Inside }],
+            inside(0).tokens(),
             0,
             293.6,
         )],

@@ -73,6 +73,7 @@
 //!
 //! **Research, education and V&V only** (`RESPONSIBLE_USE.md`).
 
+use outram_mc_libs::geometry::cell::{inside};
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
@@ -336,7 +337,7 @@ impl Htr10Cell {
                 bc: BoundaryType::Reflective,
             }));
             // cell 0 is the root cell filled with the pebble universe
-            g.cells[0].region = vec![ins(idx)];
+            g.cells[0].region = inside(idx).tokens();
             // The sphere's bounding box: the source sampler rejects points
             // outside the sphere, and the entropy mesh then covers all fuel.
             cell.half_extent = [radius_cm; 3];

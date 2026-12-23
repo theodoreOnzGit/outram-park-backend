@@ -65,6 +65,7 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+use outram_mc_libs::geometry::cell::{inside};
 use petir::mathf::RealMath;
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
@@ -123,10 +124,7 @@ fn sphere_geometry(delta: bool) -> Geometry {
         r: R_FUEL,
         bc: BoundaryType::Vacuum,
     })];
-    let inside = vec![RegionToken::HalfSpace {
-        surface_idx: 0,
-        sense: HalfSpaceSense::Inside,
-    }];
+    let inside = inside(0).tokens();
     let core = if delta {
         Cell::material(1, inside, 0, TEMP).delta_tracked(0)
     } else {

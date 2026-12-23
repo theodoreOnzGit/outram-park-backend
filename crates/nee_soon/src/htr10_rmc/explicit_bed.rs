@@ -111,6 +111,7 @@
 //! 0.000962, −583 ± 143 pcm from the lattice at N = 12, on one pour
 //! (`verification_and_validation/htr10_dem_bed_keff_2026_10_08/`).
 
+use outram_mc_libs::geometry::cell::{inside};
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
@@ -854,7 +855,7 @@ pub fn assemble_explicit_triso_from_centres_with(
                 let lattice = if n_random == 0 { 1 } else { 2 + fuel_ordinal[i] % n_random };
                 cells.push(Cell::fill(
                     TILE_FUEL_ZONE_CELL_ID + id,
-                    vec![ins(fz)],
+                    inside(fz).tokens(),
                     CellFill::Lattice(lattice),
                     Position::new(lc[0], lc[1], lc[2]),
                 ));

@@ -268,10 +268,7 @@ mod tests {
     use crate::geometry::universe::Universe;
 
     fn inside(s: usize) -> Vec<RegionToken> {
-        vec![RegionToken::HalfSpace {
-            surface_idx: s,
-            sense: HalfSpaceSense::Inside,
-        }]
+        crate::geometry::cell::inside(s).tokens()
     }
 
     /// Root universe 0: one cell filled by a 3x2x1 lattice, whose every tile

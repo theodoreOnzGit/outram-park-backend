@@ -20,11 +20,11 @@
 //! physically correct direction. That mirrors the notebook's "edit the model
 //! live and observe the effect", which is the core value of the C-API demo,
 //! using this crate's native API
-//! ([`outram_mc_libs::physics::transport_csg::run_keff_csg`]).
+//! (`outrammc::Model::run`).
 //!
 //! **What stays a GAP (op-6tz.20).** True **batch-stepping** — the notebook's
 //! `next_batch()` loop that hands control back to the user *between* batches so
-//! they can introspect / edit mid-run — has no analogue here: `run_keff_csg`
+//! they can introspect / edit mid-run — has no analogue here: `outrammc::Model::run`
 //! runs the whole inactive+active power-iteration loop internally and returns
 //! only the final `KeffResult`. So this is an **honest partial-live**: it
 //! exercises the in-memory *build -> run -> introspect -> edit -> re-run* surface,
@@ -39,7 +39,7 @@
 //! ([`BoundaryType::Vacuum`]), infinite in z — is built entirely in memory.
 //! Analog transport, LOW-tier embedded data (`Nuclide::from_core`: WMP +
 //! Watt-collapsed fast MGXS). Two runs share one deterministic seed:
-//!  1. **Run A (nominal density).** Run `run_keff_csg` with a single-cell
+//!  1. **Run A (nominal density).** Run `outrammc::Model::run` with a single-cell
 //!     [`CellFilter`] flux + ν-fission tally. Read back the eigenvalue
 //!     `k_A ± σ_A` **and** the tally (the "read tallies/materials live"
 //!     analogue): assert the fuel cell accumulated strictly positive flux and
@@ -83,6 +83,7 @@
 //! the combined σ ≈ 0.01340). The sign and magnitude of the response — the only
 //! thing this test asserts — are unchanged.
 
+use outram_mc_libs::geometry::cell::{inside};
 use outram_mc_libs::tally::filter::FilterKind;
 use outram_mc_libs::geometry::cell::Cell;
 use outram_mc_libs::geometry::cell::{HalfSpaceSense, RegionToken};
@@ -151,10 +152,7 @@ fn cylinder_geometry() -> Geometry {
     })];
     let fuel = Cell::material(
         1,
-        vec![RegionToken::HalfSpace {
-            surface_idx: 0,
-            sense: HalfSpaceSense::Inside,
-        }],
+        inside(0).tokens(),
         0,
         293.6,
     );

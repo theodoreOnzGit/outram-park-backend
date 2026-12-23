@@ -40,6 +40,7 @@
 //! Printed per filter at run time and recorded in
 //! `verification_and_validation/tally_filters_vs_openmc/README.md`.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::distribcell::DistribcellOffsets;
 use outram_mc_libs::geometry::geometry::Geometry;
@@ -129,19 +130,13 @@ fn model() -> Option<&'static Model> {
         ];
         use HalfSpaceSense::{Inside, Outside};
         let hs = |i: usize, s| RegionToken::HalfSpace { surface_idx: i, sense: s };
-        let root = vec![
-            hs(1, Outside), hs(2, Inside), RegionToken::Intersection,
-            hs(3, Outside), RegionToken::Intersection,
-            hs(4, Inside), RegionToken::Intersection,
-            hs(5, Outside), RegionToken::Intersection,
-            hs(6, Inside), RegionToken::Intersection,
-        ];
+        let root = (outside(1) & inside(2) & outside(3) & inside(4) & outside(5) & inside(6)).tokens();
         let geom = Geometry {
             surfaces,
             cells: vec![
                 Cell::fill(100, root, CellFill::Lattice(0), Position::ZERO),
-                Cell::material(1, vec![hs(0, Inside)], 0, None::<f64>),
-                Cell::material(2, vec![hs(0, Outside)], 1, None::<f64>),
+                Cell::material(1, inside(0).tokens(), 0, None::<f64>),
+                Cell::material(2, outside(0).tokens(), 1, None::<f64>),
             ],
             universes: vec![
                 Universe { id: 0, cell_indices: vec![0] },
@@ -694,7 +689,7 @@ fn model_b() -> Option<(Geometry, Vec<Material>)> {
         surfaces,
         cells: vec![Cell::material(
             1,
-            vec![RegionToken::HalfSpace { surface_idx: 0, sense: HalfSpaceSense::Inside }],
+            inside(0).tokens(),
             0,
             None::<f64>,
         )],

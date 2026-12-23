@@ -9,7 +9,7 @@
 //! An infinite, homogeneous mixture of uranium and graphite: a reflective box
 //! filled with one material, so `k` is `k_inf` and there is no leakage. The
 //! eigenvalue comes from the ordinary CSG power iteration
-//! ([`run_keff_reactor_physics`], i.e. `transport_csg::run_keff_csg_reactor_physics`),
+//! ([`run_keff_reactor_physics`], i.e. `outrammc::Model::run`),
 //! and the same run's track-length tallies give the six factors of
 //! `physics::reactor_physics` (three groups: thermal < 0.625 eV <= resonance
 //! < 100 keV <= fast). With no leakage the two non-leakage factors are exactly

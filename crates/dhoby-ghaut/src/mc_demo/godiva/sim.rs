@@ -13,7 +13,7 @@
 //!   track is one real history.
 //! - **Run k_eff**, since 2026-10-16 (gh:#908): the sphere's CSG model on a
 //!   pool of workers ([`crate::mc_demo::rungs::LoadedRung::pool_source`] /
-//!   `pool_chunk`, `transport_csg::distributed`, `run_keff_csg_par` bit for
+//!   `pool_chunk`, `transport_csg::distributed`, `outrammc::Model::run` bit for
 //!   bit), the neutrons' ends counted by the transport for the lesson table.
 //! - **Watch, generations** ~~and **Run k_eff**~~ ([`Keff`]): outram-mc-libs'
 //!   [`PowerIteration`], the single-thread reference power iteration that
@@ -242,7 +242,7 @@ impl crate::mc_demo::rungs::LoadedRung for Loaded {
         self.keff.as_ref().is_none_or(|k| k.finished())
     }
     /// Run k_eff on the worker pool (gh:#908): the sphere's CSG model
-    /// through `transport_csg::distributed`, `run_keff_csg_par` bit for
+    /// through `transport_csg::distributed`, `outrammc::Model::run` bit for
     /// bit, with the neutrons' ends counted for the lesson table. The
     /// source box is the sphere's bounding box, as the entropy mesh's.
     fn pool_source(&mut self, cfg: KeffConfig) -> Option<Result<crate::mc_demo::rungs::PoolSource, String>> {

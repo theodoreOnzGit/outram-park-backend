@@ -6,7 +6,7 @@
 //!
 //! Two defects, both dormant in analog runs (every recorded ICSBEP campaign):
 //!
-//! 1. `run_keff_csg_par` called an analog-only wrapper, so under
+//! 1. `outrammc::Model::run` called an analog-only wrapper, so under
 //!    `CpuMultiThread` the run's survival biasing and weight windows were
 //!    silently dropped, and `keff_trigger` was checked on the sequential path
 //!    only.
@@ -36,6 +36,7 @@
 //!
 //! Recorded in the printout; see the #461 comment of 2026-09-30.
 
+use outram_mc_libs::geometry::cell::{inside};
 use petir::mathf::RealMath;
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
@@ -65,10 +66,7 @@ fn model() -> (Geometry, Vec<Material>, Vec<Nuclide>) {
         })],
         cells: vec![Cell::material(
             1,
-            vec![RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Inside,
-            }],
+            inside(0).tokens(),
             0,
             293.6,
         )],

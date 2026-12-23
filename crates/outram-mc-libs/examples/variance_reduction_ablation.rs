@@ -35,6 +35,7 @@
 //! cargo run --release -p outram-mc-libs --example variance_reduction_ablation -- 16
 //! ```
 
+use outram_mc_libs::geometry::cell::{inside};
 use petir::mathf::RealMath;
 use std::time::Instant;
 
@@ -85,10 +86,7 @@ fn model() -> (Geometry, Vec<Material>) {
         })],
         cells: vec![Cell::material(
             1,
-            vec![RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Inside,
-            }],
+            inside(0).tokens(),
             0,
             TEMP,
         )],

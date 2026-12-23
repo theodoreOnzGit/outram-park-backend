@@ -1,6 +1,7 @@
 //! Translational periodic boundary conditions (GitHub #259): single-particle
 //! track tests against analytic geometry, and the refusals by name.
 
+use crate::geometry::cell::{outside};
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
@@ -32,10 +33,7 @@ fn periodic_box(yz_periodic: bool) -> Geometry {
     ];
     // RPN: an `Intersection` after every token past the first (without them
     // `Cell::contains` tests only the last token; fixed 2026-11-14).
-    let mut region = vec![RegionToken::HalfSpace {
-        surface_idx: 0,
-        sense: HalfSpaceSense::Outside,
-    }];
+    let mut region = outside(0).tokens();
     for k in 0..3 {
         if k > 0 {
             region.push(RegionToken::HalfSpace {

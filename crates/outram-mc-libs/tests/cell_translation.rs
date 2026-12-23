@@ -62,6 +62,7 @@
 //! - **Nothing about rotation.** `Cell::rotation_` is not ported; see
 //!   `docs/openmc-cell-transform-port-scope.md`.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken, SurfaceToken};
 use outram_mc_libs::geometry::geometry::{Crossing, Geometry};
 use outram_mc_libs::geometry::lattice::{Lattice, RectLattice};
@@ -107,15 +108,15 @@ fn nested(surface_centre: Position, translation: Position) -> Geometry {
             // 0 — root fill cell, inside surface 0, filled by universe 1.
             Cell::fill(
                 1,
-                vec![half(0, HalfSpaceSense::Inside)],
+                inside(0).tokens(),
                 CellFill::Universe(1),
                 translation,
             ),
             // 1 — inner: material 0.
-            Cell::material(2, vec![half(1, HalfSpaceSense::Inside)], 0, 293.6),
+            Cell::material(2, inside(1).tokens(), 0, 293.6),
             // 2 — outer: material 1. Unbounded in the nested universe; clipped
             //     by cell 0's own region, exactly as OpenMC does it.
-            Cell::material(3, vec![half(1, HalfSpaceSense::Outside)], 1, 293.6),
+            Cell::material(3, outside(1).tokens(), 1, 293.6),
         ],
         universes: vec![
             Universe {
@@ -546,7 +547,7 @@ fn translation_of_a_lattice_fill_equals_shifting_lower_left() {
             cells: vec![
                 Cell::fill(
                     1,
-                    vec![half(0, HalfSpaceSense::Inside)],
+                    inside(0).tokens(),
                     CellFill::Lattice(0),
                     translation,
                 ),
@@ -695,14 +696,14 @@ fn keff_is_bit_identical_under_the_translation_identity() {
             cells: vec![
                 Cell::fill(
                     1,
-                    vec![half(0, HalfSpaceSense::Inside)],
+                    inside(0).tokens(),
                     CellFill::Universe(1),
                     translation,
                 ),
-                Cell::material(2, vec![half(1, HalfSpaceSense::Inside)], 0, 293.6),
+                Cell::material(2, inside(1).tokens(), 0, 293.6),
                 Cell::fill(
                     3,
-                    vec![half(1, HalfSpaceSense::Outside)],
+                    outside(1).tokens(),
                     CellFill::Void,
                     Position::ZERO,
                 ),

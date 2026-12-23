@@ -17,7 +17,7 @@
 //! read graphite and SiC from the tapes: at 300.15 K that is graphite at the
 //! tape's 296 K). Bed delta-tracked against the study's majorant (the bed's
 //! materials and the moderator balls' slot), everything else surface-tracked.
-//! The run is `run_keff_csg_par`'s power iteration, which the recorded runs
+//! The run is `outrammc::Model::run`'s power iteration, which the recorded runs
 //! used, taken apart by `outram_mc_libs::physics::transport_csg::distributed`.
 //!
 //! **Why a pool, and how it shares the work** (no `SharedArrayBuffer` on

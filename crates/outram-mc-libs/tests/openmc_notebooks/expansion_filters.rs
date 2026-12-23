@@ -11,7 +11,7 @@
 //! `ZernikeRadialFilter`, `openmc.Legendre`, `legendre_from_expcoef`.
 //!
 //! **What outram-mc does here (this run wires it, op-6tz.14).** The CSG
-//! k-eigenvalue loop ([`outram_mc_libs::physics::transport_csg::run_keff_csg`])
+//! k-eigenvalue loop (`outrammc::Model::run`)
 //! drives the **track-length flux estimator**
 //! ([`outram_mc_libs::tally::scoring::score_track_length`]); a lone
 //! [`outram_mc_libs::tally::filter::SpatialLegendreFilter`] on the **z axis**
@@ -87,6 +87,7 @@
 //! `m_4 = -3.30e3 ± 1.14e3` (1.0e-2) — with the even moments then quoted at the
 //! ~1% level and ~2–3σ from zero.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use outram_mc_libs::tally::filter::FilterKind;
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
@@ -213,10 +214,7 @@ fn reflective_box(r_fuel: f64, half: f64, zmax: f64) -> Geometry {
     ];
 
     // Fuel: inside the cylinder, capped in z by the reflective z planes.
-    let mut fuel_region = vec![RegionToken::HalfSpace {
-        surface_idx: 0,
-        sense: HalfSpaceSense::Inside,
-    }];
+    let mut fuel_region = inside(0).tokens();
     fuel_region.push(RegionToken::HalfSpace {
         surface_idx: 5,
         sense: HalfSpaceSense::Outside,
@@ -230,10 +228,7 @@ fn reflective_box(r_fuel: f64, half: f64, zmax: f64) -> Geometry {
     let fuel = Cell::material(1, fuel_region, 0, 293.6);
 
     // Moderator: outside the cylinder AND inside the reflective x/y/z box.
-    let mut moder_region = vec![RegionToken::HalfSpace {
-        surface_idx: 0,
-        sense: HalfSpaceSense::Outside,
-    }];
+    let mut moder_region = outside(0).tokens();
     moder_region.extend(box_walls());
     let moder = Cell::material(2, moder_region, 1, 293.6);
 

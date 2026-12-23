@@ -13,7 +13,7 @@
 //!
 //! - `run_keff` on `CpuSingleThread` (`run_keff_cpu_single`) and on
 //!   `CpuMultiThread(3)` (`run_keff_cpu_multi`);
-//! - `run_keff_csg_par` (3 threads) on a vacuum sphere of the same radius;
+//! - `outrammc::Model::run` (3 threads) on a vacuum sphere of the same radius;
 //! - `run_keff_delta_par_in` (3 threads) on a sphere of the same radius,
 //!   delta tracking against a majorant built from each tier's own nuclides.
 //!   `DeltaDomain::Sphere` is **reflective**, so this route's k is near
@@ -33,7 +33,7 @@
 //! |---|---|
 //! | `run_keff` single | 0.992178 +- 0.013743 |
 //! | `run_keff` multi(3) | 1.033633 +- 0.020705 |
-//! | `run_keff_csg_par`(3) | 1.033160 +- 0.024461 |
+//! | `outrammc::Model::run`(3) | 1.033160 +- 0.024461 |
 //! | `run_keff_delta_par_in`(3), reflective | 2.280468 +- 0.037692 |
 //!
 //! (400 histories: the values are noisy and are not a benchmark result.) The
@@ -41,6 +41,7 @@
 //! `docs/profiling/log_grid_index_1295.md`.
 #![cfg(feature = "std")] // reads ENDF tapes, threads (gh:#1605)
 
+use outram_mc_libs::geometry::cell::{inside};
 use njoy_outram_park_fork::reference_data::reference_endf;
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
@@ -61,7 +62,7 @@ fn sphere(r_cm: f64) -> Geometry {
         surfaces: vec![SurfaceKind::Sphere(Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: r_cm, bc: BoundaryType::Vacuum })],
         cells: vec![Cell::material(
             1,
-            vec![RegionToken::HalfSpace { surface_idx: 0, sense: HalfSpaceSense::Inside }],
+            inside(0).tokens(),
             0,
             godiva::TEMPERATURE_K,
         )],

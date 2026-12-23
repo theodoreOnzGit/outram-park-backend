@@ -558,7 +558,7 @@ fn main() {
         };
         let t = Instant::now();
         // `--entropy-csv`: the same run through the hybrid driver with no
-        // majorants (exactly `run_keff_csg`, per its docs) plus an 8x8x8
+        // majorants (exactly `outrammc::Model::run`, per its docs) plus an 8x8x8
         // entropy mesh over the source box, writing k and H per generation.
         // `--axial-csv`: tally fission and flux on an R-Z mesh (inside the
         // graphite radius, and the ring out to the vessel) through the

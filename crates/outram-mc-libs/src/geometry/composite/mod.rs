@@ -65,6 +65,7 @@
 //! analytic volume, and slices drawn with the ported plotter
 //! (`verification_and_validation/composite_surfaces/`).
 
+use crate::geometry::cell::{inside, outside};
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
@@ -293,18 +294,12 @@ impl Builder {
 
 /// `-s` (inside, negative half-space) of surface `i`.
 fn neg(i: usize) -> Vec<RegionToken> {
-    vec![RegionToken::HalfSpace {
-        surface_idx: i,
-        sense: HalfSpaceSense::Inside,
-    }]
+    inside(i).tokens()
 }
 
 /// `+s` (outside, positive half-space) of surface `i`.
 fn pos(i: usize) -> Vec<RegionToken> {
-    vec![RegionToken::HalfSpace {
-        surface_idx: i,
-        sense: HalfSpaceSense::Outside,
-    }]
+    outside(i).tokens()
 }
 
 /// Join fragments with a binary operator, left to right.

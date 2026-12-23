@@ -12,7 +12,7 @@
 //!    translation and tracking, universe cell list, lattice and root are
 //!    compared for equality (integer ids excepted).
 //! 2. **Transport**: the hand-built geometry through the ~~single-thread~~
-//!    CSG driver (`run_keff_csg`, or `run_keff_csg_hybrid` with the same
+//!    CSG driver (`outrammc::Model::run`, or `outrammc::Model::run` with the same
 //!    majorants for a delta-tracked zone) against the beginner run
 //!    (`keff_with`, `MCSettings::Custom`) at the same seed: the same `k` in
 //!    every generation, to the last bit, on both backends (**since
@@ -50,6 +50,7 @@
 //! are printed by the tests; the `k` values are not physics results (LOW
 //! tier, tiny runs).
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use outram_mc_libs::dh_universe::{pack_in_ball, DhTreatment, DhUniverse, PebbleParams};
 use outram_mc_libs::geometry::cell::{
@@ -340,7 +341,7 @@ fn close_pebble(
     let shell = surfaces.len() - 1;
     let mut fill = Cell::fill(
         0,
-        vec![half(zone, HalfSpaceSense::Inside)],
+        inside(zone).tokens(),
         CellFill::Lattice(0),
         Position::ZERO,
     );
@@ -348,11 +349,7 @@ fn close_pebble(
     cells.push(fill);
     cells.push(Cell::material(
         0,
-        vec![
-            half(zone, HalfSpaceSense::Outside),
-            half(shell, HalfSpaceSense::Inside),
-            RegionToken::Intersection,
-        ],
+        (outside(zone) & inside(shell)).tokens(),
         5,
         T,
     ));
@@ -370,11 +367,7 @@ fn hand_regular(tracking: Option<TrackingMethod>) -> (Geometry, usize) {
     let mut cells = triso.cells.clone();
     cells.push(Cell::material(
         0,
-        vec![
-            half(5, HalfSpaceSense::Inside),
-            half(5, HalfSpaceSense::Outside),
-            RegionToken::Union,
-        ],
+        (inside(5) | outside(5)).tokens(),
         HAND_MATS.matrix,
         T,
     ));

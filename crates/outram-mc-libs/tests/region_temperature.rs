@@ -16,7 +16,7 @@
 //!    CSG with each material at its temperature and each nuclide built with
 //!    `Nuclide::from_endf_file_with_speed` at that temperature (and
 //!    `ThermalScattering::from_embedded_leapr_deck` for H in H2O), run by
-//!    `run_keff_csg` at the same seed. The global nuclide order is the
+//!    `outrammc::Model::run` at the same seed. The global nuclide order is the
 //!    model's, because the URR stream is keyed by nuclide index.
 //!    ~~Same `k` per cycle, bit for bit.~~ **RE-PINNED 2026-11-17** the
 //!    hand path loads every nuclide FREE and binds the H in H2O law to the

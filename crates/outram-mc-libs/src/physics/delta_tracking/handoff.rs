@@ -1,5 +1,5 @@
 //! **The hand-off between surface tracking and a delta-tracked region** in the
-//! hybrid CSG driver ([`crate::physics::transport_csg::run_keff_csg_hybrid`]),
+//! hybrid CSG driver (`outrammc::Model::run`),
 //! and the tally estimators that work inside such a region.
 //!
 //! NEW WORK, no OpenMC counterpart (OpenMC is pure surface tracking).

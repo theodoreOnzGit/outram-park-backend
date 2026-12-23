@@ -37,7 +37,7 @@
 //! Scope is deliberately "basic": `outram-mc-libs` implements a **k-eigenvalue**
 //! solver only (no fixed-source), so this backend targets criticality problems —
 //! a bare homogeneous sphere (the validated `run_keff` driver) or a general CSG
-//! model authored in outram-blender (`run_keff_csg`, with an optional cell/flux
+//! model authored in outram-blender (`outrammc::Model::run`, with an optional cell/flux
 //! tally). Cross sections come from the embedded offline data
 //! ([`Nuclide::from_core`]) — no downloads, no HDF5.
 //!
@@ -221,7 +221,7 @@ pub enum SimGeometry {
         radius_cm: f64,
     },
     /// A general CSG model (authored geometry via [`csg_from_mesh`], or built by
-    /// hand) run with `run_keff_csg`. `source` bounds the initial fission-source
+    /// hand) run with `outrammc::Model::run`. `source` bounds the initial fission-source
     /// sampling box and must overlap the fissile region.
     Csg {
         /// The `outram-mc-libs` CSG geometry (cells reference material indices).

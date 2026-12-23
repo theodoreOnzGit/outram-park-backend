@@ -131,6 +131,60 @@ pub enum RegionToken {
     Complement,
 }
 
+/// A region written as algebra: `inside(0) & outside(1)`, `|` for union and
+/// `!` for complement, ending in [`Rpn::tokens`]. The operators append in the
+/// order written, so the token list is the one a hand-written RPN list gives.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Rpn(Vec<RegionToken>);
+
+impl Rpn {
+    /// The RPN token list a [`Cell`] holds.
+    #[must_use]
+    pub fn tokens(self) -> Vec<RegionToken> {
+        self.0
+    }
+
+    fn join(mut self, mut other: Rpn, operator: RegionToken) -> Rpn {
+        self.0.append(&mut other.0);
+        self.0.push(operator);
+        self
+    }
+}
+
+/// The negative side of surface `surface_idx` (OpenMC's `-surface`).
+#[must_use]
+pub fn inside(surface_idx: usize) -> Rpn {
+    Rpn([RegionToken::HalfSpace { surface_idx, sense: HalfSpaceSense::Inside }].to_vec())
+}
+
+/// The positive side of surface `surface_idx` (OpenMC's `+surface`).
+#[must_use]
+pub fn outside(surface_idx: usize) -> Rpn {
+    Rpn([RegionToken::HalfSpace { surface_idx, sense: HalfSpaceSense::Outside }].to_vec())
+}
+
+impl core::ops::BitAnd for Rpn {
+    type Output = Rpn;
+    fn bitand(self, other: Rpn) -> Rpn {
+        self.join(other, RegionToken::Intersection)
+    }
+}
+
+impl core::ops::BitOr for Rpn {
+    type Output = Rpn;
+    fn bitor(self, other: Rpn) -> Rpn {
+        self.join(other, RegionToken::Union)
+    }
+}
+
+impl core::ops::Not for Rpn {
+    type Output = Rpn;
+    fn not(mut self) -> Rpn {
+        self.0.push(RegionToken::Complement);
+        self
+    }
+}
+
 /// What fills a cell. Maps to OpenMC's `Cell::type_` / `Fill`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CellFill {
@@ -208,7 +262,7 @@ pub struct Cell {
     /// did not read this field.** ~~Changing it to 1200 K leaves `k`
     /// bit-identical (`tests/temperature_precedence.rs`).~~ **CHANGED
     /// 2026-11-14 (GitHub #313, maintainer direction): cell temperature is the
-    /// transport default.** The `run_keff_csg*` drivers and `CsgPowerIteration`
+    /// transport default.** The `outrammc::Model::run*` drivers and `CsgPowerIteration`
     /// lower it through
     /// `outram_mc_libs::material::cell_temperature::bind_cell_temperatures`:
     /// a material cell whose `Some(t)` differs from its material's points at a
@@ -861,5 +915,25 @@ mod tests {
         let (nodes, root) =
             crate::csg::plot::model_plot::bounds::region_tree(&implicit.region).unwrap();
         assert!(matches!(nodes[root], crate::csg::plot::model_plot::bounds::Node::And(..)));
+    }
+}
+
+#[cfg(test)]
+mod rpn_tests {
+    use super::*;
+
+    #[test]
+    fn the_algebra_writes_tokens_in_reading_order() {
+        use RegionToken::{Complement, Intersection, Union};
+        let h = |surface_idx, sense| RegionToken::HalfSpace { surface_idx, sense };
+        let (i, o) = (HalfSpaceSense::Inside, HalfSpaceSense::Outside);
+        assert_eq!(
+            (inside(0) & outside(1) | !inside(2)).tokens(),
+            [h(0, i), h(1, o), Intersection, h(2, i), Complement, Union]
+        );
+        assert_eq!(
+            (inside(0) & (outside(1) & inside(2))).tokens(),
+            [h(0, i), h(1, o), h(2, i), Intersection, Intersection]
+        );
     }
 }

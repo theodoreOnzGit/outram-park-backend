@@ -23,7 +23,7 @@
 //! # Methodology
 //!
 //! A reflective HEU pin cell in an H-1 moderator, the same geometry the
-//! `flux_spectrum` notebook test uses. Before each burnup step, `run_keff_csg`
+//! `flux_spectrum` notebook test uses. Before each burnup step, `outrammc::Model::run`
 //! is run with an [`EnergyFilter`] tally over a 40-bin log grid from 1e-3 eV to
 //! 20 MeV; the tallied bin means become the weighting spectrum for that step.
 //!
@@ -80,6 +80,7 @@
 //! depletion code; the cross-section collapse and the CRAM step are each
 //! verified separately, and this checks that they are wired together correctly.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use outram_mc_libs::depletion::chain::DepletionChain;
 use outram_mc_libs::depletion::operator::{
@@ -122,41 +123,13 @@ fn pincell(r_fuel: f64, half: f64) -> Geometry {
     ];
     let fuel = Cell::material(
         1,
-        vec![RegionToken::HalfSpace {
-            surface_idx: 0,
-            sense: HalfSpaceSense::Inside,
-        }],
+        inside(0).tokens(),
         0,
         293.6,
     );
     let moder = Cell::material(
         2,
-        vec![
-            RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::HalfSpace {
-                surface_idx: 1,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 2,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 3,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 4,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-        ],
+        (outside(0) & outside(1) & inside(2) & outside(3) & inside(4)).tokens(),
         1,
         293.6,
     );

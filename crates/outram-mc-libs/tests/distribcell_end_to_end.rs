@@ -32,6 +32,7 @@
 //!
 //! Printed at run time.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::distribcell::DistribcellOffsets;
 use outram_mc_libs::geometry::geometry::Geometry;
@@ -64,11 +65,7 @@ fn lattice_geometry() -> Geometry {
         SurfaceKind::ZPlane(ZPlane { z0: -0.5 * PITCH, bc: BoundaryType::Vacuum }),
         SurfaceKind::ZPlane(ZPlane { z0: 0.5 * PITCH, bc: BoundaryType::Vacuum }),
     ];
-    let mut region = vec![
-        RegionToken::HalfSpace { surface_idx: 0, sense: HalfSpaceSense::Outside },
-        RegionToken::HalfSpace { surface_idx: 1, sense: HalfSpaceSense::Inside },
-        RegionToken::Intersection,
-    ];
+    let mut region = (outside(0) & inside(1)).tokens();
     for s in 2..6 {
         region.push(RegionToken::HalfSpace {
             surface_idx: s,
@@ -77,10 +74,7 @@ fn lattice_geometry() -> Geometry {
         region.push(RegionToken::Intersection);
     }
     // The tile cell: everything (the lattice bounds it).
-    let tile_region = vec![RegionToken::HalfSpace {
-        surface_idx: 1,
-        sense: HalfSpaceSense::Inside,
-    }];
+    let tile_region = inside(1).tokens();
     Geometry {
         surfaces,
         cells: vec![

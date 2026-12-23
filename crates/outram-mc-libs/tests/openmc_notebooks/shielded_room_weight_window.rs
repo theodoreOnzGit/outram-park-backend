@@ -95,6 +95,7 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use std::time::Instant;
 
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
@@ -251,11 +252,7 @@ fn boxed(xl: usize, xh: usize, yl: usize, yh: usize, zl: usize, zh: usize) -> Ve
         surface_idx: i,
         sense,
     };
-    let mut r = vec![
-        half(xl, HalfSpaceSense::Outside),
-        half(xh, HalfSpaceSense::Inside),
-        RegionToken::Intersection,
-    ];
+    let mut r = (outside(xl) & inside(xh)).tokens();
     for (lo, hi) in [(yl, yh), (zl, zh)] {
         r.push(half(lo, HalfSpaceSense::Outside));
         r.push(RegionToken::Intersection);

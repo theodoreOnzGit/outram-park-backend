@@ -14,7 +14,7 @@
 //! navigation (op-6tz.7) and a surface-tracking k-eigenvalue over arbitrary
 //! geometry with reflective/vacuum boundary conditions (op-6tz.8/.10) now exist
 //! ([`outram_mc_libs::geometry::geometry::Geometry`],
-//! [`outram_mc_libs::physics::transport_csg::run_keff_csg`]), together with a
+//! `outrammc::Model::run`), together with a
 //! collision-estimator cell-flux tally (op-6tz.9). So the notebook's **square
 //! reflective pin-cell geometry, its k-eigenvalue, and its cell-flux tally are
 //! all real here** — exercised by the LIVE tests below.
@@ -79,6 +79,7 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use outram_mc_libs::tally::filter::FilterKind;
 use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
@@ -158,41 +159,13 @@ fn pincell_geometry(r_fuel: f64, half: f64, fuel_mat: usize, mod_mat: usize) -> 
     ];
     let fuel = Cell::material(
         1,
-        vec![RegionToken::HalfSpace {
-            surface_idx: 0,
-            sense: HalfSpaceSense::Inside,
-        }],
+        inside(0).tokens(),
         fuel_mat,
         293.6,
     );
     let moder = Cell::material(
         2,
-        vec![
-            RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::HalfSpace {
-                surface_idx: 1,
-                sense: HalfSpaceSense::Outside,
-            }, // x > -half
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 2,
-                sense: HalfSpaceSense::Inside,
-            }, // x < +half
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 3,
-                sense: HalfSpaceSense::Outside,
-            }, // y > -half
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 4,
-                sense: HalfSpaceSense::Inside,
-            }, // y < +half
-            RegionToken::Intersection,
-        ],
+        (outside(0) & outside(1) & inside(2) & outside(3) & inside(4)).tokens(),
         mod_mat,
         293.6,
     );
@@ -655,10 +628,7 @@ fn uo2_pincell_geometry() -> Geometry {
 
     let fuel = Cell::material(
         1,
-        vec![RegionToken::HalfSpace {
-            surface_idx: 0,
-            sense: HalfSpaceSense::Inside,
-        }],
+        inside(0).tokens(),
         0,
         T,
     );
@@ -666,17 +636,7 @@ fn uo2_pincell_geometry() -> Geometry {
     let gap = Cell {
         neighbors: Default::default(),
         id: 2,
-        region: vec![
-            RegionToken::HalfSpace {
-                surface_idx: 0,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::HalfSpace {
-                surface_idx: 1,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-        ],
+        region: (outside(0) & inside(1)).tokens(),
         fill: CellFill::Void,
         temperature: Some(T),
         translation: Position::ZERO,
@@ -685,49 +645,14 @@ fn uo2_pincell_geometry() -> Geometry {
     // Clad: outside gap_or ∩ inside clad_or.
     let clad = Cell::material(
         3,
-        vec![
-            RegionToken::HalfSpace {
-                surface_idx: 1,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::HalfSpace {
-                surface_idx: 2,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::Intersection,
-        ],
+        (outside(1) & inside(2)).tokens(),
         1,
         T,
     );
     // Water: outside clad_or ∩ inside the reflective box.
     let water = Cell::material(
         4,
-        vec![
-            RegionToken::HalfSpace {
-                surface_idx: 2,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::HalfSpace {
-                surface_idx: 3,
-                sense: HalfSpaceSense::Outside,
-            }, // x > -half
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 4,
-                sense: HalfSpaceSense::Inside,
-            }, // x < +half
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 5,
-                sense: HalfSpaceSense::Outside,
-            }, // y > -half
-            RegionToken::Intersection,
-            RegionToken::HalfSpace {
-                surface_idx: 6,
-                sense: HalfSpaceSense::Inside,
-            }, // y < +half
-            RegionToken::Intersection,
-        ],
+        (outside(2) & outside(3) & inside(4) & outside(5) & inside(6)).tokens(),
         2,
         T,
     );
@@ -755,7 +680,7 @@ fn uo2_pincell_geometry() -> Geometry {
 /// ρ = 6.6 g/cm³) and unborated light water (ρ = 1.0 g/cm³) filling a 1.26 cm
 /// square pitch with **reflective** x/y planes, infinite in z ⇒ an infinite
 /// lattice, so the eigenvalue is k_inf. Fission-source power iteration
-/// ([`run_keff_csg`], analog transport). **Data:** LOW tier — embedded WMP
+/// (`outrammc::Model::run`, analog transport). **Data:** LOW tier — embedded WMP
 /// (thermal + resonance range) + fast MGXS for U/O/Zr, from `njoy-outram-park-fork`;
 /// H-1 additionally carries the **ENDF/B-VIII.0 `tsl-HinH2O` S(α,β)** table
 /// (`IncoherentInelasticScattering`, MAT 1, 293.6 K nearest grid point) so the
@@ -860,7 +785,7 @@ fn pincell_lwr_thermal_pin_benchmark() {
 }
 
 /// V&V — **CSG backend agreement (op-fla)**: the rayon multi-thread CSG backend
-/// (`run_keff_csg` under `ComputeType::CpuMultiThread`) must reproduce the
+/// (`outrammc::Model::run` under `ComputeType::CpuMultiThread`) must reproduce the
 /// single-thread reference (`ComputeType::CpuSingleThread`) within combined
 /// statistical uncertainty, and its result must be **independent of thread
 /// count** — the property that makes the per-history jump-ahead seeding correct.

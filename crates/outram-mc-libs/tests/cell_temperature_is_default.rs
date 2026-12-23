@@ -8,7 +8,7 @@
 //! OpenMC resolves temperature at the cell (`Cell::sqrtkT_`,
 //! `assign_temperatures`, `src/geometry_aux.cpp:170-198`): a cell with a
 //! `temperature` overrides its material's, a cell without takes the
-//! material's. Here `Cell::temperature` is `Option<f64>` and the `run_keff_csg*`
+//! material's. Here `Cell::temperature` is `Option<f64>` and the `outrammc::Model::run*`
 //! drivers apply it with no flag. A bare Godiva-composition HEU sphere
 //! ... **A first version used bare Godiva and its 1200 K control was blind**
 //! (three arms bit-identical at 1200 K and 293.6 K: a fast sphere has no
@@ -34,6 +34,7 @@
 //!
 //! See the assertions' printed k values and the note on gh:#313.
 
+use outram_mc_libs::geometry::cell::{inside};
 use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
@@ -76,7 +77,7 @@ fn sphere(cell_t: Option<f64>) -> Geometry {
         })],
         cells: vec![Cell::material(
             1,
-            vec![RegionToken::HalfSpace { surface_idx: 0, sense: HalfSpaceSense::Inside }],
+            inside(0).tokens(),
             0,
             cell_t,
         )],

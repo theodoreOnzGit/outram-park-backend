@@ -24,7 +24,7 @@
 //! # Default-path guarantee
 //!
 //! **Nothing in this module is called by any driver.** A default
-//! `run_keff` / `run_keff_csg*` / `run_fixed_source` run is bit-for-bit what
+//! `run_keff` / `outrammc::Model::run*` / `run_fixed_source` run is bit-for-bit what
 //! it was before the module existed: every function here either reads a
 //! finished result or runs a closure the caller wrote. The one module that can
 //! change transport, [`learned_importance`], only *builds* a

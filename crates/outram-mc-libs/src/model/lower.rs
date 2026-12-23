@@ -17,6 +17,7 @@
 //! container's material, and the container one fill cell. Universes are
 //! numbered in creation order and the root comes last.
 
+use crate::geometry::cell;
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
@@ -138,8 +139,8 @@ impl Lowering {
                     }));
                 let i = self.surfaces.len() - 1;
                 (
-                    vec![half(i, HalfSpaceSense::Inside)],
-                    vec![half(i, HalfSpaceSense::Outside)],
+                    cell::inside(i).tokens(),
+                    cell::outside(i).tokens(),
                     vec![i],
                 )
             }
@@ -216,8 +217,8 @@ impl Lowering {
                     self.surfaces.push(cylinder);
                     let i = self.surfaces.len() - 1;
                     return (
-                        vec![half(i, HalfSpaceSense::Inside)],
-                        vec![half(i, HalfSpaceSense::Outside)],
+                        cell::inside(i).tokens(),
+                        cell::outside(i).tokens(),
                         vec![i],
                     );
                 }
@@ -335,11 +336,7 @@ impl Lowering {
                 self.surfaces.len() - 1
             }
         };
-        vec![
-            half(p, HalfSpaceSense::Inside),
-            half(p, HalfSpaceSense::Outside),
-            RegionToken::Union,
-        ]
+        (cell::inside(p) | cell::outside(p)).tokens()
     }
 
     pub(crate) fn push_cell(
@@ -582,11 +579,7 @@ impl Lowering {
         // A grid that covers its container leaves no outer.
         let outer_volume = Some((container_volume - grid_volume).max(0.0));
         let everywhere = match &lowered {
-            Some((_, _, surfaces)) => vec![
-                half(surfaces[0], HalfSpaceSense::Inside),
-                half(surfaces[0], HalfSpaceSense::Outside),
-                RegionToken::Union,
-            ],
+            Some((_, _, surfaces)) => (cell::inside(surfaces[0]) | cell::outside(surfaces[0])).tokens(),
             None => self.everywhere(),
         };
         let id = self.cells.len() as i32 + 1;
@@ -651,11 +644,7 @@ impl Lowering {
         // The outer universe: the container's material, never reached (the
         // tile is the container).
         let m = self.material_index(&s.material, t, masses)?;
-        let everywhere = vec![
-            half(surfaces[0], HalfSpaceSense::Inside),
-            half(surfaces[0], HalfSpaceSense::Outside),
-            RegionToken::Union,
-        ];
+        let everywhere = (cell::inside(surfaces[0]) | cell::outside(surfaces[0])).tokens();
         let mut outer_cells = Vec::new();
         let id = self.cells.len() as i32 + 1;
         self.push_cell(

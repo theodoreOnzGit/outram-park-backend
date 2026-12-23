@@ -64,6 +64,7 @@
 //! outside the sphere, so probe points near the tile corners land in coolant at
 //! depth 2 and the descent looks broken when it is not.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken, SurfaceToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::lattice::{Lattice, RectLattice};
@@ -133,41 +134,21 @@ fn depth3_geometry() -> Geometry {
         }),
     ];
 
-    let inside = |i: usize| RegionToken::HalfSpace {
-        surface_idx: i,
-        sense: HalfSpaceSense::Inside,
-    };
-    let outside = |i: usize| RegionToken::HalfSpace {
-        surface_idx: i,
-        sense: HalfSpaceSense::Outside,
-    };
 
     // Root box: outside the low planes, inside the high ones.
-    let box_region = vec![
-        outside(2),
-        inside(3),
-        RegionToken::Intersection,
-        outside(4),
-        RegionToken::Intersection,
-        inside(5),
-        RegionToken::Intersection,
-        outside(6),
-        RegionToken::Intersection,
-        inside(7),
-        RegionToken::Intersection,
-    ];
+    let box_region = (outside(2) & inside(3) & outside(4) & inside(5) & outside(6) & inside(7)).tokens();
 
     // LEVEL 0 — root cell filled by the outer lattice.
     let root = Cell::fill(1, box_region, CellFill::Lattice(0), Position::ZERO);
 
     // LEVEL 1 — the "pebble": inside the sphere is ANOTHER LATTICE. This is the
     // cell that makes the test depth 3 rather than depth 2.
-    let pebble_interior = Cell::fill(2, vec![inside(1)], CellFill::Lattice(1), Position::ZERO);
-    let coolant = Cell::material(3, vec![outside(1)], MAT_COOLANT, 293.6);
+    let pebble_interior = Cell::fill(2, inside(1).tokens(), CellFill::Lattice(1), Position::ZERO);
+    let coolant = Cell::material(3, outside(1).tokens(), MAT_COOLANT, 293.6);
 
     // LEVEL 2 — the "TRISO" leaf.
-    let kernel = Cell::material(4, vec![inside(0)], MAT_KERNEL, 293.6);
-    let matrix = Cell::material(5, vec![outside(0)], MAT_MATRIX, 293.6);
+    let kernel = Cell::material(4, inside(0).tokens(), MAT_KERNEL, 293.6);
+    let matrix = Cell::material(5, outside(0).tokens(), MAT_MATRIX, 293.6);
 
     let outer_lattice = RectLattice {
         id: 0,

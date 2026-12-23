@@ -133,6 +133,7 @@ fn main() {
 
 #[cfg(not(target_os = "android"))]
 mod desktop {
+    use outram_mc_libs::geometry::cell::{inside};
     use petir::mathf::RealMath;
     use njoy_outram_park_fork::reference_data::reference_endf;
     use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
@@ -184,10 +185,7 @@ mod desktop {
             })],
             cells: vec![Cell::material(
                 1,
-                vec![RegionToken::HalfSpace {
-                    surface_idx: 0,
-                    sense: HalfSpaceSense::Inside,
-                }],
+                inside(0).tokens(),
                 0,
                 TEMP_K,
             )],

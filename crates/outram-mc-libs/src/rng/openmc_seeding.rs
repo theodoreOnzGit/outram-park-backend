@@ -39,8 +39,8 @@
 //! | `STREAM_VOLUME` (3) | `volume_calc` | `geometry::volume_calc` has always used `init_seed(i, STREAM_VOLUME, seed)` |
 //! | tracking, at `init_seed(total_gen + overall_generation, STREAM_TRACKING)` | `synchronize_bank`'s uniform comb | [`OpenMcRunLayout::bank_comb_seed`] and [`comb_resample_openmc`] |
 //!
-//! All three CSG k-eigenvalue drivers (`run_keff_csg_seq`,
-//! `run_keff_csg_par*`, `CsgPowerIteration::new/step/step_par`) read the mode
+//! All three CSG k-eigenvalue drivers (`outrammc::Model::run`,
+//! `outrammc::Model::run*`, `CsgPowerIteration::new/step/step_par`) read the mode
 //! (the sequential driver and the iteration object since 2026-11-11; before
 //! that only the parallel drivers did). **Extended 2026-11-11 (gh:#1386, #1456
 //! task 4):** the sphere drivers of `physics::keff` (`PowerIteration`,

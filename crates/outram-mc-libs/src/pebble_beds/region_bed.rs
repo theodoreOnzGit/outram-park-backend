@@ -706,6 +706,7 @@ fn dem_walls(region: &[RegionToken], surfaces: &[SurfaceKind]) -> Result<Vec<Wal
 
 #[cfg(test)]
 mod tests {
+    use crate::geometry::cell::{inside, outside};
     use super::*;
     use crate::geometry::cell::Cell;
     use crate::geometry::surface::{BoundaryType, XPlane, ZCylinder, ZPlane};
@@ -722,15 +723,7 @@ mod tests {
             SurfaceKind::XPlane(XPlane { x0: 8.0, bc: t }),
         ];
         let hs = |surface_idx: usize, sense: HalfSpaceSense| RegionToken::HalfSpace { surface_idx, sense };
-        let region = vec![
-            hs(0, HalfSpaceSense::Inside),
-            hs(1, HalfSpaceSense::Outside),
-            RegionToken::Intersection,
-            hs(2, HalfSpaceSense::Inside),
-            RegionToken::Intersection,
-            hs(3, HalfSpaceSense::Outside),
-            RegionToken::Intersection,
-        ];
+        let region = (inside(0) & outside(1) & inside(2) & outside(3)).tokens();
         Geometry { surfaces, cells: vec![Cell::material(1, region, 0, 293.6)], universes: vec![Universe { id: 0, cell_indices: vec![0] }], lattices: vec![], root_universe: 0 }
     }
 

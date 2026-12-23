@@ -16,7 +16,7 @@
 //!    (`Study::transport_materials`) and the geometry;
 //! 4. answers the page's source and chunk requests on that model
 //!    (`dhoby_ghaut::mc_web::pool::csg_source` / `csg_chunk`, surface
-//!    tracking), so a run is `run_keff_csg_par`'s answer for any number of
+//!    tracking), so a run is `outrammc::Model::run`'s answer for any number of
 //!    workers.
 //!
 //! Research, education and V&V only. A SIMPLIFIED FRESH CORE, not the Run

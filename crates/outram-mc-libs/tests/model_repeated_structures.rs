@@ -18,7 +18,7 @@
 //!    outer) and the root are compared for equality. Only the integer cell
 //!    and universe ids (labels, read by no transport code) are not compared.
 //! 2. **Transport**: the CSG power iteration on the hand-built geometry
-//!    (`run_keff_csg`) and the beginner run on the assembled model
+//!    (`outrammc::Model::run`) and the beginner run on the assembled model
 //!    (`keff_with`, `MCSettings::Custom`) at the same seed must give the same
 //!    `k` in every generation, to the last bit, on both backends (**since
 //!    2026-10-18, gh #955**: the default multi-thread run against
@@ -43,6 +43,7 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
@@ -307,10 +308,7 @@ fn unit_cell_lowers_to_build_triso_particle_in_a_reflective_cube() {
     let mut surfaces = triso.surfaces.clone();
     surfaces.extend(planes);
     let mut cells: Vec<Cell> = triso.cells[..5].to_vec();
-    let mut matrix_region = vec![RegionToken::HalfSpace {
-        surface_idx: 4,
-        sense: HalfSpaceSense::Outside,
-    }];
+    let mut matrix_region = outside(4).tokens();
     matrix_region.extend(cube_region);
     matrix_region.push(RegionToken::Intersection);
     cells.push(Cell::material(6, matrix_region, HAND_MATS.matrix, T));
@@ -378,17 +376,7 @@ fn triso_lattice_lowers_to_a_hand_built_rect_lattice() {
     let mut cells = triso.cells.clone();
     cells.push(Cell::material(
         7,
-        vec![
-            RegionToken::HalfSpace {
-                surface_idx: 5,
-                sense: HalfSpaceSense::Inside,
-            },
-            RegionToken::HalfSpace {
-                surface_idx: 5,
-                sense: HalfSpaceSense::Outside,
-            },
-            RegionToken::Union,
-        ],
+        (inside(5) | outside(5)).tokens(),
         HAND_MATS.matrix,
         T,
     ));

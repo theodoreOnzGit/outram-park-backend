@@ -36,6 +36,7 @@
 //! model compared against RMC. It is still AI-drafted and awaiting human
 //! review, so its results are tentative (see the parent module docs).
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
@@ -52,7 +53,7 @@ use super::bed::{
     SekerCell, TwoBallBed,
 };
 use super::core_design::Htr10CoreDesign;
-use super::core_shell::{ins, shell, CoreFrame, CoreShell};
+use super::core_shell::{shell, CoreFrame, CoreShell};
 use super::reflector_geometry::Rgn;
 
 /// Material slots the assembled geometry expects, in order.
@@ -868,25 +869,19 @@ pub fn assemble(n_rings: usize, n_axial: usize, majorant_index: usize) -> Assemb
 
     // Universe 1 -- fuelled pebble. Universe 2 -- dummy pebble. Both sit in
     // tile-local coordinates, so the spheres are shared.
-    let fuel_zone = Cell::material(10, vec![ins(1)], mat::FUEL, None);
+    let fuel_zone = Cell::material(10, inside(1).tokens(), mat::FUEL, None);
     let fuel_shell = Cell::material(
         11,
-        vec![out(1), ins(0), RegionToken::Intersection],
+        (outside(1) & inside(0)).tokens(),
         mat::GRAPHITE,
         None,
     );
-    let fuel_helium = Cell::material(12, vec![out(0)], mat::HELIUM, None);
-    let dummy_ball = Cell::material(13, vec![ins(0)], mat::GRAPHITE, None);
-    let dummy_helium = Cell::material(14, vec![out(0)], mat::HELIUM, None);
+    let fuel_helium = Cell::material(12, outside(0).tokens(), mat::HELIUM, None);
+    let dummy_ball = Cell::material(13, inside(0).tokens(), mat::GRAPHITE, None);
+    let dummy_helium = Cell::material(14, outside(0).tokens(), mat::HELIUM, None);
 
     // The bed: a cylinder, DELTA-tracked, filled by the hex lattice.
-    let bed_region = vec![
-        ins(2),
-        out(3),
-        RegionToken::Intersection,
-        ins(4),
-        RegionToken::Intersection,
-    ];
+    let bed_region = (inside(2) & outside(3) & inside(4)).tokens();
     let bed_cell = Cell::fill(1, bed_region.clone(), CellFill::Lattice(0), Position::ZERO);
     let bed = if majorant_index == usize::MAX {
         bed_cell
@@ -895,13 +890,7 @@ pub fn assemble(n_rings: usize, n_axial: usize, majorant_index: usize) -> Assemb
     };
 
     // The reflector: everything else inside the vacuum boundary, SURFACE-tracked.
-    let mut refl_region = vec![
-        ins(5),
-        out(6),
-        RegionToken::Intersection,
-        ins(7),
-        RegionToken::Intersection,
-    ];
+    let mut refl_region = (inside(5) & outside(6) & inside(7)).tokens();
     refl_region.extend(bed_region);
     refl_region.push(RegionToken::Complement);
     refl_region.push(RegionToken::Intersection);
@@ -1493,7 +1482,7 @@ pub(crate) fn build_tile_universes(
                 idx.push(cells.len());
                 cells.push(Cell::fill(
                     TILE_FUEL_ZONE_CELL_ID + id,
-                    vec![ins(fz)],
+                    inside(fz).tokens(),
                     CellFill::Lattice(triso_lattice),
                     Position::new(x, y, z),
                 ));
@@ -1503,7 +1492,7 @@ pub(crate) fn build_tile_universes(
                 idx.push(cells.len());
                 cells.push(Cell::material(
                     TILE_DUMMY_BALL_CELL_ID + id,
-                    vec![ins(pb)],
+                    inside(pb).tokens(),
                     moderator_slot,
                     None,
                 ));

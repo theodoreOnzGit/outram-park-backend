@@ -14,7 +14,7 @@
 //! `ZCylinder` cell, with the moderator as the boolean complement of all pins
 //! inside a **vacuum** calandria-tube `ZCylinder` boundary (so this is a finite,
 //! leakage k_eff calc). The k-eigenvalue
-//! ([`outram_mc_libs::physics::transport_csg::run_keff_csg`]) transports over the
+//! (`outrammc::Model::run`) transports over the
 //! cluster and a per-pin [`CellFilter`] flux + ν-fission tally reads back each
 //! pin's reaction rates. So the notebook's **concentric-ring pin-cluster geometry
 //! and its per-pin fuel tally are real here.**
@@ -81,6 +81,7 @@
 //! Superseded: **k_eff = 0.21486 ± 0.00489**, total fuel track-length
 //! flux = 2.03e4, central pin = 3.64e3, total fuel ν-fission = 3.52e3.
 
+use outram_mc_libs::geometry::cell::{inside};
 use petir::mathf::RealMath;
 use outram_mc_libs::tally::filter::FilterKind;
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
@@ -215,10 +216,7 @@ fn cluster_geometry() -> Geometry {
         .map(|i| {
             Cell::material(
                 (i + 1) as i32,
-                vec![RegionToken::HalfSpace {
-                    surface_idx: i,
-                    sense: HalfSpaceSense::Inside,
-                }],
+                inside(i).tokens(),
                 MAT_FUEL,
                 TEMP,
             )

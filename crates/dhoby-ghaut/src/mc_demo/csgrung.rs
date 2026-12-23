@@ -18,11 +18,11 @@
 //!   each track is one real history;
 //! - **Watch, whole generations** ([`Keff`]): outram-mc-libs'
 //!   [`CsgPowerIteration`], the single-thread CSG power iteration
-//!   `run_keff_csg` runs, stepped one generation per request.
+//!   `outrammc::Model::run` runs, stepped one generation per request.
 //! - **Run k_eff**: ~~the same [`Keff`]~~ **CHANGED 2026-10-16 (gh:#907):**
 //!   on a pool of workers ([`crate::mc_demo::benchpool`]), each serving chunks of a
 //!   generation through [`pool_source`] and [`pool_chunk`]
-//!   (`transport_csg::distributed`, bit for bit `run_keff_csg_par`). The
+//!   (`transport_csg::distributed`, bit for bit `outrammc::Model::run`). The
 //!   serial [`Keff`] stays for the headless tools and for a rung without a
 //!   pool.
 //!
@@ -239,7 +239,7 @@ fn entropy_mesh(b: SourceBox) -> RegularMesh {
 const POINT_HALF_WIDTH_CM: f64 = 0.05;
 
 impl Keff {
-    /// Sample the initial source as `run_keff_csg` does, in `source_box` (or,
+    /// Sample the initial source as `outrammc::Model::run` does, in `source_box` (or,
     /// for `cfg.point_source`, in a 1 mm box at its centre).
     pub fn new(geometry: &Geometry, materials: &[Material], nuclides: &[Nuclide], source_box: SourceBox, temperature_k: f64, cfg: KeffConfig) -> Self {
         let settings = run_settings(cfg, temperature_k);
@@ -308,7 +308,7 @@ pub fn start_box(source_box: SourceBox, cfg: KeffConfig) -> SourceBox {
 // The page holds `transport_csg::distributed`'s coordinator and deals each
 // generation's histories to a pool of workers that each hold the case
 // (`htr10/core/pool.rs`' protocol, which the HTR-10 whole core already runs).
-// The answer is `run_keff_csg_par`'s, bit for bit, whatever the number of
+// The answer is `outrammc::Model::run`'s, bit for bit, whatever the number of
 // workers or chunks: the driver the five-route records were measured with.
 // It is NOT bit for bit the serial `CsgPowerIteration` ([`Keff`]), which uses
 // one sequential random stream; the two agree statistically.

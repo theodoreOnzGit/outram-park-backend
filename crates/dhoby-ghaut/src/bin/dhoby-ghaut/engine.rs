@@ -6,7 +6,7 @@
 //! self-contained job. A k_eff run is the longest. ~~The CSG driver returns
 //! the per-generation k only at the end, so the console fills then (gh:#579).~~
 //! **UPDATED 2026-10-05:** it now runs through
-//! `run_keff_csg_hybrid_with_progress`, which reports every generation as it
+//! `outrammc::Model::run`, which reports every generation as it
 //! finishes (as `openmc.run()` prints one), so the console fills live.
 //!
 //! Two engines run: a **geometry** engine (assembly, slices, PDF pages) and a

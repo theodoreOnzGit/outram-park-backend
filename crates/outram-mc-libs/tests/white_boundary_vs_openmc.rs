@@ -104,6 +104,7 @@
 //! scattering-dominated, the angular flux at the left face is nearly isotropic,
 //! and the two conditions converge as they must.
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
@@ -151,17 +152,7 @@ fn slab(t: f64, bc: BoundaryType) -> Geometry {
             bc: BoundaryType::Reflective,
         }),
     ];
-    let mut region = vec![
-        RegionToken::HalfSpace {
-            surface_idx: 0,
-            sense: HalfSpaceSense::Outside,
-        },
-        RegionToken::HalfSpace {
-            surface_idx: 1,
-            sense: HalfSpaceSense::Inside,
-        },
-        RegionToken::Intersection,
-    ];
+    let mut region = (outside(0) & inside(1)).tokens();
     for (idx, sense) in [
         (2, HalfSpaceSense::Outside),
         (3, HalfSpaceSense::Inside),

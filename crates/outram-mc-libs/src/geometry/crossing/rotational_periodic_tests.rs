@@ -13,6 +13,7 @@
 //! crossings (each adds two 1e-9 cm nudges).
 //! Result (2026-11-14, release): all pass; see the issue comment for numbers.
 
+use crate::geometry::cell::{inside, outside};
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
@@ -55,7 +56,7 @@ fn wedge(theta_deg: f64) -> Geometry {
     let hs = |surface_idx, sense| RegionToken::HalfSpace { surface_idx, sense };
     // RPN: an `Intersection` after every token past the first, otherwise
     // `Cell::contains` tests only the last token.
-    let mut region = vec![hs(0, HalfSpaceSense::Outside)];
+    let mut region = outside(0).tokens();
     for t in [
         hs(1, HalfSpaceSense::Outside),
         hs(2, HalfSpaceSense::Inside),
@@ -276,10 +277,7 @@ fn malformed_rotational_pairs_are_refused() {
 
     // A pair bounding no cell has no orientation.
     let mut g = wedge(60.0);
-    g.cells[0].region = vec![RegionToken::HalfSpace {
-        surface_idx: 2,
-        sense: HalfSpaceSense::Inside,
-    }];
+    g.cells[0].region = inside(2).tokens();
     let e = g.validate_boundary_conditions().unwrap_err();
     assert!(e.contains("must both bound a cell"), "{e}");
 

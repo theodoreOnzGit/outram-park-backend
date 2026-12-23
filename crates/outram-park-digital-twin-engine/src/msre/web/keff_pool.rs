@@ -20,7 +20,7 @@
 //! (`nee_soon::msre_n1::tests::the_study_plans_the_recorded_default`), the worker
 //! ([`super::keff`]'s tests), the split's arithmetic
 //! (`session::tests`), and the whole pool on the real model, bit for bit
-//! against `run_keff_csg_par` (the ignored test below, about 12 minutes).
+//! against `outrammc::Model::run` (the ignored test below, about 12 minutes).
 //!
 //! Research, education and V&V only. NOT VALIDATED.
 
@@ -335,11 +335,11 @@ mod tests {
     use super::super::keff::{entropy_mesh, native_tape, run_settings, KeffWorker};
 
     /// **gh:#1571 / #1572 / #1578: a pooled run on the real MSRE model is
-    /// `run_keff_csg_par`'s, bit for bit.** The tab's pool (two native
+    /// `outrammc::Model::run`'s, bit for bit.** The tab's pool (two native
     /// worker threads, the library's `DataRelay` and `KeffPool`) processes
     /// the default study's 54 jobs, relays them, builds the model on each
     /// worker and runs 500 × [2 + 3] on seed 7. Separately, one worker
-    /// processes every job itself and `run_keff_csg_par` runs on its model
+    /// processes every job itself and `outrammc::Model::run` runs on its model
     /// (2 threads, the entropy mesh). Every generation's k must be equal to
     /// the bit. Prints the k values, the timings and the hardware.
     #[test]

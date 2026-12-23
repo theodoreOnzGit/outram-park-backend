@@ -47,6 +47,7 @@
 //! cargo run --release -p outram-mc-libs --example mg_scatter_anisotropy_ablation -- 48
 //! ```
 
+use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
@@ -88,11 +89,7 @@ fn cube(a: f64, bc: BoundaryType) -> Geometry {
         SurfaceKind::ZPlane(ZPlane { z0: -a, bc }),
         SurfaceKind::ZPlane(ZPlane { z0: a, bc }),
     ];
-    let mut region = vec![
-        RegionToken::HalfSpace { surface_idx: 0, sense: HalfSpaceSense::Outside },
-        RegionToken::HalfSpace { surface_idx: 1, sense: HalfSpaceSense::Inside },
-        RegionToken::Intersection,
-    ];
+    let mut region = (outside(0) & inside(1)).tokens();
     for s in 2..6 {
         region.push(RegionToken::HalfSpace {
             surface_idx: s,
