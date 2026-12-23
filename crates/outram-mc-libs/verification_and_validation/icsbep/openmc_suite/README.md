@@ -94,4 +94,25 @@ overlap pixels, not yet traced.
 
 ## Results
 
-Not yet complete.
+**OpenMC side (2026-12-23): complete, 380 of 380 models ran.**
+
+**outram-mc side: the full suite has not been run yet.** Eight cases run while
+building it (2026-12-22, 10 000 x [25 + 100], one seed each), all within 3 sigma,
+mean difference -46 pcm:
+
+| Model | outram-mc k | OpenMC k | pcm | sigma |
+|---|---|---|---|---|
+| heu-met-fast-009 case 2 | 0.99462 | 0.99516 | -54 | -0.5 |
+| heu-met-fast-020 case 2 | 0.99917 | 1.00124 | -207 | -1.9 |
+| heu-met-fast-026 c-11 | 1.00225 | 1.00246 | -21 | -0.2 |
+| heu-met-fast-041 case 1 | 1.00416 | 1.00538 | -122 | -1.2 |
+| heu-met-fast-041 case 3 | 1.00022 | 1.00276 | -254 | -2.4 |
+| heu-met-fast-069 case 2 | 0.99835 | 0.99868 | -33 | -0.4 |
+| heu-sol-therm-001 case 4 | 0.99849 | 0.99502 | +347 | +2.3 |
+| heu-sol-therm-020 case 1 | 0.99543 | 0.99570 | -27 | -0.2 |
+
+The mean squared difference in sigmas is 2.1 where about 1 is expected. Eight
+cases with one seed each cannot say whether that is chance.
+
+Hardware: Intel Xeon @ 2.10 GHz, 4 logical cores (4 threads used), 15 GB RAM,
+Ubuntu 24.04, CPU only.
