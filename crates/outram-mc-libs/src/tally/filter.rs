@@ -1256,6 +1256,66 @@ pub enum FilterKind {
 }
 
 impl FilterKind {
+    /// [`CellFilter`] over `cell_indices`.
+    #[must_use]
+    pub fn cell(cell_indices: Vec<usize>) -> Self {
+        FilterKind::Cell(CellFilter { cell_indices })
+    }
+
+    /// [`MaterialFilter`] over `material_indices`.
+    #[must_use]
+    pub fn material(material_indices: Vec<usize>) -> Self {
+        FilterKind::Material(MaterialFilter { material_indices })
+    }
+
+    /// [`EnergyFilter`] over `bins`.
+    #[must_use]
+    pub fn energy(bins: Vec<f64>) -> Self {
+        FilterKind::Energy(EnergyFilter { bins })
+    }
+
+    /// [`EnergyOutFilter`] over `bins`.
+    #[must_use]
+    pub fn energy_out(bins: Vec<f64>) -> Self {
+        FilterKind::EnergyOut(EnergyOutFilter { bins })
+    }
+
+    /// [`UniverseFilter`] over `universe_indices`.
+    #[must_use]
+    pub fn universe(universe_indices: Vec<usize>) -> Self {
+        FilterKind::Universe(UniverseFilter { universe_indices })
+    }
+
+    /// [`MeshFilter`] over `mesh`.
+    #[must_use]
+    pub fn mesh(mesh: MeshKind) -> Self {
+        FilterKind::Mesh(MeshFilter { mesh })
+    }
+
+    /// [`SurfaceFilter`] over `surface_indices`.
+    #[must_use]
+    pub fn surface(surface_indices: Vec<usize>) -> Self {
+        FilterKind::Surface(SurfaceFilter { surface_indices })
+    }
+
+    /// [`MuFilter`] over `bounds`.
+    #[must_use]
+    pub fn mu(bounds: Vec<f64>) -> Self {
+        FilterKind::Mu(MuFilter { bounds })
+    }
+
+    /// [`TimeFilter`] over `bounds`.
+    #[must_use]
+    pub fn time(bounds: Vec<f64>) -> Self {
+        FilterKind::Time(TimeFilter { bounds })
+    }
+
+    /// [`ParticleFilter`] over `particles`.
+    #[must_use]
+    pub fn particle(particles: Vec<ParticleType>) -> Self {
+        FilterKind::Particle(ParticleFilter { particles })
+    }
+
     /// Number of tally bins this filter produces.
     pub fn n_bins(&self) -> usize {
         self.as_filter().n_bins()

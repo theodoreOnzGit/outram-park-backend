@@ -383,16 +383,11 @@ pub mod godiva {
 
     /// The Godiva material, indexing nuclides `0, 1, 2` in [`NUCLIDES`] order.
     pub fn material() -> Material {
-        Material {
-            id: 1,
-            name: "Godiva HEU".into(),
-            temperature_kelvin: TEMPERATURE_K,
-            components: NUCLIDES
+        Material::new(1, "Godiva HEU", NUCLIDES
                 .iter()
                 .enumerate()
-                .map(|(i, &(_, _, n))| NuclideComponent { nuclide_idx: i, atom_density: n })
-                .collect(),
-        }
+                .map(|(i, &(_, _, n))| NuclideComponent::new(i, n))
+                .collect(), TEMPERATURE_K)
     }
 }
 
@@ -411,21 +406,13 @@ fn materials_from(
     use crate::material::material::{Material, NuclideComponent};
     rows.iter()
         .enumerate()
-        .map(|(i, (name, comps))| Material {
-            id: i as i32 + 1,
-            name: (*name).into(),
-            temperature_kelvin: temperature_k,
-            components: comps
+        .map(|(i, (name, comps))| Material::new(i as i32 + 1, (*name), comps
                 .iter()
-                .map(|(n, d)| NuclideComponent {
-                    nuclide_idx: nuclides
+                .map(|(n, d)| NuclideComponent::new(nuclides
                         .iter()
                         .position(|(m, _)| m == n)
-                        .unwrap_or_else(|| panic!("material {name} names nuclide {n}, not in the model's list")),
-                    atom_density: *d,
-                })
-                .collect(),
-        })
+                        .unwrap_or_else(|| panic!("material {name} names nuclide {n}, not in the model's list")), *d))
+                .collect(), temperature_k))
         .collect()
 }
 

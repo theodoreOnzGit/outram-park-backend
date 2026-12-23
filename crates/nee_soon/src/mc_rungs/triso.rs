@@ -381,14 +381,9 @@ impl NuclearData {
         let m_c: f64 = carbon.iter().map(|(n, ab)| ab * n.awr * AMASSN_AMU).sum();
         let n_sic = SIC_RHO / ((m_si + m_c) * AMU_G) * 1.0e-24;
 
-        let c = |i: usize, d: f64| NuclideComponent { nuclide_idx: i, atom_density: d };
+        let c = |i: usize, d: f64| NuclideComponent::new(i, d);
         let graphite = |n_c: f64| vec![c(N_C12_GR, n_c * AB_C12), c(N_C13_GR, n_c * AB_C13)];
-        let mat = |id: usize, comps: Vec<NuclideComponent>| Material {
-            id: id as i32 + 1,
-            name: MATERIAL_NAMES[id].into(),
-            components: comps,
-            temperature_kelvin: TEMPERATURE_K,
-        };
+        let mat = |id: usize, comps: Vec<NuclideComponent>| Material::new(id as i32 + 1, MATERIAL_NAMES[id], comps, TEMPERATURE_K);
         let mut matrix = graphite(MATRIX_C);
         matrix.extend([c(N_B10, MATRIX_B10), c(N_B11, MATRIX_B11)]);
         let materials = vec![

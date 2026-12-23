@@ -21,6 +21,14 @@ pub struct NuclideComponent {
 }
 
 use crate::material::nuclide::Nuclide;
+
+impl NuclideComponent {
+    /// Nuclide `nuclide_idx` at `atom_density` atoms/barn·cm.
+    #[must_use]
+    pub fn new(nuclide_idx: usize, atom_density: f64) -> Self {
+        NuclideComponent { nuclide_idx, atom_density }
+    }
+}
 use crate::rng::lcg::prn;
 
 /// Upper bound on tabulated precursor groups per [`MacroXs`]; OpenMC's
@@ -99,6 +107,17 @@ pub struct Material {
 }
 
 impl Material {
+    /// A material from its parts; `components` index the global nuclide array.
+    #[must_use]
+    pub fn new(
+        id: i32,
+        name: impl Into<String>,
+        components: Vec<NuclideComponent>,
+        temperature_kelvin: f64,
+    ) -> Self {
+        Material { id, name: name.into(), components, temperature_kelvin }
+    }
+
     /// Macroscopic cross sections at energy `e` \[eV\], summed over all nuclides.
     ///
     /// `nuclides` is the global nuclide array; each component indexes into it.

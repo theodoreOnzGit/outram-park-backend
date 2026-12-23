@@ -643,25 +643,11 @@ fn keff_case(t_k: f64, with_mp: bool) -> (Material, Vec<Nuclide>) {
     };
     let n_c = 0.08;
     let n_u = n_c / 300.0;
-    let m = Material {
-        id: 1,
-        name: "U(3%)+C".into(),
-        components: vec![
-            NuclideComponent {
-                nuclide_idx: 0,
-                atom_density: 0.03 * n_u,
-            },
-            NuclideComponent {
-                nuclide_idx: 1,
-                atom_density: 0.97 * n_u,
-            },
-            NuclideComponent {
-                nuclide_idx: 2,
-                atom_density: n_c,
-            },
-        ],
-        temperature_kelvin: t_k,
-    };
+    let m = Material::new(1, "U(3%)+C", vec![
+            NuclideComponent::new(0, 0.03 * n_u),
+            NuclideComponent::new(1, 0.97 * n_u),
+            NuclideComponent::new(2, n_c),
+        ], t_k);
     (m, vec![u5, u8, c])
 }
 

@@ -67,8 +67,8 @@ pub fn get_microxs_and_flux(
     }
     let groups = energies.len() - 1;
     let mut tally = Tally::new(1, "MicroXS flux 0", vec![
-            FilterKind::Material(MaterialFilter { material_indices: domains.to_vec() }),
-            FilterKind::Energy(EnergyFilter { bins: energies.to_vec() }),
+            FilterKind::material(domains.to_vec()),
+            FilterKind::energy(energies.to_vec()),
         ], vec![ScoreType::Flux]);
     crate::outrammc::Model::from_parts(geom, materials, source, settings).run_tallied(nuclides, Some(&mut tally))
         .map_err(|e| e.to_string())?;

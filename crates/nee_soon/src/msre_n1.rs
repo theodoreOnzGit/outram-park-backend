@@ -1842,12 +1842,7 @@ impl StudyPlan {
         self.materials
             .iter()
             .enumerate()
-            .map(|(i, (name, comps))| Material {
-                id: i as i32 + 1,
-                name: (*name).into(),
-                temperature_kelvin: self.material_temperatures_k[i],
-                components: comps.iter().map(|(n, d)| NuclideComponent { nuclide_idx: idx(n), atom_density: *d }).collect(),
-            })
+            .map(|(i, (name, comps))| Material::new(i as i32 + 1, (*name), comps.iter().map(|(n, d)| NuclideComponent::new(idx(n), *d)).collect(), self.material_temperatures_k[i]))
             .collect()
     }
 }

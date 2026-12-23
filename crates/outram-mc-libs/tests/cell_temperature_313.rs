@@ -36,12 +36,7 @@ fn inside(s: usize) -> Vec<RegionToken> {
 }
 
 fn material(t: f64) -> Material {
-    Material {
-        id: 1,
-        name: "m".into(),
-        components: vec![NuclideComponent { nuclide_idx: 0, atom_density: 0.02 }],
-        temperature_kelvin: t,
-    }
+    Material::new(1, "m", vec![NuclideComponent::new(0, 0.02)], t)
 }
 
 /// Two nested-by-hand cells (regions need not partition for this test: only

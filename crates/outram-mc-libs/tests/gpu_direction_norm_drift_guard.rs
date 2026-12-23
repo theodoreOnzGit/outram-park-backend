@@ -565,12 +565,7 @@ const G_EVENTS: usize = 3000;
 
 fn graphite_tables() -> EventTablesF32 {
     let nuclides = vec![Nuclide::from_core("C0").expect("embedded carbon")];
-    let material = Material {
-        id: 1,
-        name: "graphite".into(),
-        temperature_kelvin: 293.6,
-        components: vec![NuclideComponent { nuclide_idx: 0, atom_density: C_DENSITY }],
-    };
+    let material = Material::new(1, "graphite", vec![NuclideComponent::new(0, C_DENSITY)], 293.6);
     EventTablesF32::from_collision_tables(&CollisionTables::build(
         &material, &nuclides, 1e-3, 2e7, 4096,
     ))

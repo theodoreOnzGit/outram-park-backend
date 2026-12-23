@@ -1183,8 +1183,8 @@ mod tests {
         use crate::tally::filter::{EnergyFilter, EnergyOutFilter};
         let edges = vec![1.0e-5, 1.0e6, 2.0e7];
         let t = Tally::new(1, "m", vec![
-                FilterKind::Energy(EnergyFilter { bins: edges.clone() }),
-                FilterKind::EnergyOut(EnergyOutFilter { bins: edges }),
+                FilterKind::energy(edges.clone()),
+                FilterKind::energy_out(edges),
             ], vec![ScoreType::ScatterN, ScoreType::Scatter]);
         let mut batch = vec![0.0; t.bins.len()];
         let r = Position::new(0.0, 0.0, 0.0);
@@ -1213,8 +1213,8 @@ mod tests {
         use crate::tally::filter_extra::LegendreFilter;
         let edges = vec![1.0e-5, 1.0e6, 2.0e7];
         let t = Tally::new(3, "p_l", vec![
-                FilterKind::Energy(EnergyFilter { bins: edges.clone() }),
-                FilterKind::EnergyOut(EnergyOutFilter { bins: edges }),
+                FilterKind::energy(edges.clone()),
+                FilterKind::energy_out(edges),
                 FilterKind::Legendre(LegendreFilter { order: 2 }),
             ], vec![ScoreType::NuScatter]);
         assert!(t.validate().is_ok());
@@ -1235,7 +1235,7 @@ mod tests {
     #[test]
     fn the_scatter_matrix_bins_the_lab_cosine_on_a_mu_filter() {
         use crate::tally::filter::MuFilter;
-        let t = Tally::new(2, "mu", vec![FilterKind::Mu(MuFilter { bounds: vec![-1.0, 0.0, 1.0] })], vec![ScoreType::NuScatter]);
+        let t = Tally::new(2, "mu", vec![FilterKind::mu(vec![-1.0, 0.0, 1.0])], vec![ScoreType::NuScatter]);
         assert!(t.validate().is_ok());
         let r = Position::new(0.0, 0.0, 0.0);
         let mut batch = vec![0.0; 2];
@@ -1252,8 +1252,8 @@ mod tests {
         use crate::tally::filter::{EnergyOutFilter, FilterKind};
         use crate::tally::history_events::EventHistory;
         let t = Tally::new(5, "c", vec![
-                FilterKind::Cell(CellFilter { cell_indices: vec![5] }),
-                FilterKind::EnergyOut(EnergyOutFilter { bins: vec![1.0e-5, 2.0e7] }),
+                FilterKind::cell(vec![5]),
+                FilterKind::energy_out(vec![1.0e-5, 2.0e7]),
             ], vec![ScoreType::NuScatter, ScoreType::NuFission]);
         let r = Position::new(0.0, 0.0, 0.0);
         let mut hist = EventHistory::default();
@@ -1350,8 +1350,8 @@ mod tests {
             UnstructuredMesh::from_elements(LengthUnit::Centimetre, pts, vec![el(0), el(1)], vec![], vec![])
                 .unwrap();
         let tally = Tally::new(7, "umesh flux", vec![
-                FilterKind::Energy(EnergyFilter { bins: vec![0.0, 2.0e7] }),
-                FilterKind::Mesh(MeshFilter { mesh: MeshKind::Unstructured(Arc::new(mesh)) }),
+                FilterKind::energy(vec![0.0, 2.0e7]),
+                FilterKind::mesh(MeshKind::Unstructured(Arc::new(mesh))),
             ], vec![ScoreType::Flux]);
         let mut batch = vec![0.0; 2];
         score_track_length(
@@ -1386,7 +1386,7 @@ mod tests {
     fn dg_tally() -> Tally {
         use crate::tally::filter::DelayedGroupFilter;
         Tally::new(9, "dg", vec![
-                FilterKind::Cell(CellFilter { cell_indices: vec![0, 1] }),
+                FilterKind::cell(vec![0, 1]),
                 FilterKind::DelayedGroup(DelayedGroupFilter::new(vec![2, 0]).unwrap()),
             ], vec![ScoreType::DelayedNuFission, ScoreType::DecayRate])
     }
@@ -1444,7 +1444,7 @@ mod tests {
     /// estimators score nothing for it.
     #[test]
     fn nu_scatter_counts_every_emitted_neutron_and_is_analog_only() {
-        let t = Tally::new(3, "nu", vec![FilterKind::Cell(CellFilter { cell_indices: vec![0] })], vec![ScoreType::NuScatter, ScoreType::ScatterN]);
+        let t = Tally::new(3, "nu", vec![FilterKind::cell(vec![0])], vec![ScoreType::NuScatter, ScoreType::ScatterN]);
         let r = Position::ZERO;
         let mut batch = vec![0.0; 2];
         score_scatter_matrix(&mut batch, &t, 0, 0, 0, 1.0e7, 2.0e6, r, 0.5, ScatterEmission::Primary);

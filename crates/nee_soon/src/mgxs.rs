@@ -1765,10 +1765,8 @@ pub fn scalar_tally(id: i32, groups: &GroupStructure, material_indices: Vec<usiz
     use outram_mc_libs::tally::filter::{EnergyFilter, FilterKind, MaterialFilter};
     let n = material_indices.len() * groups.n_groups() * SCALAR_SCORES.len();
     Tally::new(id, "mgxs scalar", vec![
-            FilterKind::Material(MaterialFilter { material_indices }),
-            FilterKind::Energy(EnergyFilter {
-                bins: groups.edges().to_vec(),
-            }),
+            FilterKind::material(material_indices),
+            FilterKind::energy(groups.edges().to_vec()),
         ], SCALAR_SCORES.to_vec())
 }
 
@@ -1786,13 +1784,9 @@ pub fn matrix_tally(id: i32, groups: &GroupStructure, material_indices: Vec<usiz
         id,
         name: "mgxs scatter matrix".into(),
         filters: vec![
-            FilterKind::Material(MaterialFilter { material_indices }),
-            FilterKind::Energy(EnergyFilter {
-                bins: groups.edges().to_vec(),
-            }),
-            FilterKind::EnergyOut(EnergyOutFilter {
-                bins: groups.edges().to_vec(),
-            }),
+            FilterKind::material(material_indices),
+            FilterKind::energy(groups.edges().to_vec()),
+            FilterKind::energy_out(groups.edges().to_vec()),
         ],
         // Three scores on one filter set: ScatterN (every emitted neutron)
         // and Scatter (once per collision) are filled by the analog scatter

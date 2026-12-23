@@ -341,10 +341,7 @@ pub fn build_materials(
                 .nuclides
                 .iter()
                 .filter_map(|(name, ao)| {
-                    slots.get(name).map(|&nuclide_idx| NuclideComponent {
-                        nuclide_idx,
-                        atom_density: *ao,
-                    })
+                    slots.get(name).map(|&nuclide_idx| NuclideComponent::new(nuclide_idx, *ao))
                 })
                 .collect();
             if m.name.contains("Aluminum") || m.name.contains("Cladding") {
@@ -364,12 +361,7 @@ pub fn build_materials(
                     }
                 }
             }
-            Material {
-                id: m.id,
-                name: m.name.clone(),
-                temperature_kelvin: TEMP_K,
-                components,
-            }
+            Material::new(m.id, m.name.clone(), components, TEMP_K)
         })
         .collect();
     (materials, clad_idx)

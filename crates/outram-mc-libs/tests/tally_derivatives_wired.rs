@@ -46,7 +46,7 @@ use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
-use outram_mc_libs::physics::derivative_run::{run_fixed_source_derivative, run_keff_derivative, run_keff_derivative_with_majorants, DerivativeSpec};
+use outram_mc_libs::physics::derivative_run::{run_fixed_source_derivative, run_keff_derivative, DerivativeSpec};
 use outram_mc_libs::physics::delta_tracking::Majorant;
 use outram_mc_libs::physics::fixed_source::{FixedSource, FixedSourceSettings};
 use outram_mc_libs::physics::keff::KeffSettings;
@@ -67,12 +67,7 @@ fn reflective_sphere(r: f64) -> Geometry {
 fn the_absorption_rate_derivative_is_zero_in_an_infinite_fixed_source_medium() {
     let nuclides = vec![Nuclide::from_core("H1").unwrap()];
     let rho = 6.6e-2;
-    let mats = vec![Material {
-        id: 1,
-        name: "H".into(),
-        temperature_kelvin: 293.6,
-        components: vec![NuclideComponent { nuclide_idx: 0, atom_density: rho }],
-    }];
+    let mats = vec![Material::new(1, "H", vec![NuclideComponent::new(0, rho)], 293.6)];
     let geom = reflective_sphere(30.0);
     let src = FixedSource::Point { r: Position::ZERO, energy_ev: 2.0e6 };
     let settings = FixedSourceSettings { n_particles: 20000, n_batches: 20, seed: 11, ..Default::default() };
@@ -107,16 +102,11 @@ fn the_absorption_rate_derivative_is_zero_in_an_infinite_keff_medium() {
         Nuclide::from_core("U235").unwrap(),
         Nuclide::from_core("U238").unwrap(),
     ];
-    let mats = vec![Material {
-        id: 1,
-        name: "HEU".into(),
-        temperature_kelvin: 293.6,
-        components: vec![
-            NuclideComponent { nuclide_idx: 0, atom_density: 4.9184e-4 },
-            NuclideComponent { nuclide_idx: 1, atom_density: 4.4994e-2 },
-            NuclideComponent { nuclide_idx: 2, atom_density: 2.4984e-3 },
-        ],
-    }];
+    let mats = vec![Material::new(1, "HEU", vec![
+            NuclideComponent::new(0, 4.9184e-4),
+            NuclideComponent::new(1, 4.4994e-2),
+            NuclideComponent::new(2, 2.4984e-3),
+        ], 293.6)];
     let geom = reflective_sphere(8.7407);
     let settings = KeffSettings::new(2000, 10, 20).seed(5);
     let src = SourceBox { lower: Position::new(-3.0, -3.0, -3.0), upper: Position::new(3.0, 3.0, 3.0) };
@@ -125,7 +115,7 @@ fn the_absorption_rate_derivative_is_zero_in_an_infinite_keff_medium() {
         score: ScoreType::Absorption,
         score_material: 0,
     };
-    let r = run_keff_derivative(&geom, &mats, &nuclides, src, &settings, &spec).unwrap();
+    let r = run_keff_derivative(&geom, &mats, &nuclides, &[], src, &settings, &spec).unwrap();
     println!(
         "k-eigenvalue, HEU, absorption rate = {:.4} +- {:.4}; d/d rho = {:.3} +- {:.3} (expected 0)",
         r.flux, r.flux_std, r.d_flux, r.d_flux_std
@@ -145,16 +135,11 @@ fn the_nu_fission_rate_derivative_is_zero_in_an_infinite_keff_medium() {
         Nuclide::from_core("U235").unwrap(),
         Nuclide::from_core("U238").unwrap(),
     ];
-    let mats = vec![Material {
-        id: 1,
-        name: "HEU".into(),
-        temperature_kelvin: 293.6,
-        components: vec![
-            NuclideComponent { nuclide_idx: 0, atom_density: 4.9184e-4 },
-            NuclideComponent { nuclide_idx: 1, atom_density: 4.4994e-2 },
-            NuclideComponent { nuclide_idx: 2, atom_density: 2.4984e-3 },
-        ],
-    }];
+    let mats = vec![Material::new(1, "HEU", vec![
+            NuclideComponent::new(0, 4.9184e-4),
+            NuclideComponent::new(1, 4.4994e-2),
+            NuclideComponent::new(2, 2.4984e-3),
+        ], 293.6)];
     let geom = reflective_sphere(8.7407);
     let settings = KeffSettings::new(2000, 10, 20).seed(5);
     let src = SourceBox { lower: Position::new(-3.0, -3.0, -3.0), upper: Position::new(3.0, 3.0, 3.0) };
@@ -163,7 +148,7 @@ fn the_nu_fission_rate_derivative_is_zero_in_an_infinite_keff_medium() {
         score: ScoreType::NuFission,
         score_material: 0,
     };
-    let r = run_keff_derivative(&geom, &mats, &nuclides, src, &settings, &spec).unwrap();
+    let r = run_keff_derivative(&geom, &mats, &nuclides, &[], src, &settings, &spec).unwrap();
     println!(
         "k-eigenvalue, HEU, nu-fission rate = {:.4} +- {:.4}; d/d rho = {:.3} +- {:.3} (expected 0)",
         r.flux, r.flux_std, r.d_flux, r.d_flux_std
@@ -180,12 +165,7 @@ fn the_nu_fission_rate_derivative_is_zero_in_an_infinite_keff_medium() {
 #[test]
 fn the_absorption_rate_temperature_derivative_is_zero_in_an_infinite_medium() {
     let nuclides = vec![Nuclide::from_core("H1").unwrap()];
-    let mats = vec![Material {
-        id: 1,
-        name: "H".into(),
-        temperature_kelvin: 293.6,
-        components: vec![NuclideComponent { nuclide_idx: 0, atom_density: 6.6e-2 }],
-    }];
+    let mats = vec![Material::new(1, "H", vec![NuclideComponent::new(0, 6.6e-2)], 293.6)];
     let geom = reflective_sphere(30.0);
     let src = FixedSource::Point { r: Position::ZERO, energy_ev: 2.0e6 };
     let settings = FixedSourceSettings { n_particles: 100000, n_batches: 20, seed: 13, ..Default::default() };
@@ -219,16 +199,11 @@ fn the_absorption_rate_derivative_is_zero_in_an_infinite_delta_tracked_medium() 
         Nuclide::from_core("U235").unwrap(),
         Nuclide::from_core("U238").unwrap(),
     ];
-    let mats = vec![Material {
-        id: 1,
-        name: "HEU".into(),
-        temperature_kelvin: 293.6,
-        components: vec![
-            NuclideComponent { nuclide_idx: 0, atom_density: 4.9184e-4 },
-            NuclideComponent { nuclide_idx: 1, atom_density: 4.4994e-2 },
-            NuclideComponent { nuclide_idx: 2, atom_density: 2.4984e-3 },
-        ],
-    }];
+    let mats = vec![Material::new(1, "HEU", vec![
+            NuclideComponent::new(0, 4.9184e-4),
+            NuclideComponent::new(1, 4.4994e-2),
+            NuclideComponent::new(2, 2.4984e-3),
+        ], 293.6)];
     let mut geom = reflective_sphere(8.7407);
     geom.cells[0] = geom.cells[0].clone().delta_tracked(0);
     let (lo, hi) = (1.0e-5_f64, 2.0e7_f64);
@@ -241,7 +216,7 @@ fn the_absorption_rate_derivative_is_zero_in_an_infinite_delta_tracked_medium() 
         score: ScoreType::Absorption,
         score_material: 0,
     };
-    let r = run_keff_derivative_with_majorants(&geom, &mats, &nuclides, &[maj], src, &settings, &spec).unwrap();
+    let r = run_keff_derivative(&geom, &mats, &nuclides, &[maj], src, &settings, &spec).unwrap();
     println!(
         "delta-tracked k-eigenvalue, HEU, absorption rate = {:.4} +- {:.4}; d/d rho = {:.3} +- {:.3} (expected 0)",
         r.flux, r.flux_std, r.d_flux, r.d_flux_std

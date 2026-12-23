@@ -62,7 +62,7 @@ fn tally() -> Tally {
         upper_right: [6.0, 6.0, 6.0],
         dimension: [1, 1, 1],
     };
-    Tally::new(1, "chord", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(mesh) })], vec![ScoreType::Flux])
+    Tally::new(1, "chord", vec![FilterKind::mesh(MeshKind::Regular(mesh))], vec![ScoreType::Flux])
 }
 
 /// Importance windows: 6 cells along x over `[-3, 3]`, `lower = 1,2,4,8,16,32`.

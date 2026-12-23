@@ -128,18 +128,9 @@ fn heu_fuel() -> Material {
         name: "Godiva HEU".into(),
         temperature_kelvin: 293.6,
         components: vec![
-            NuclideComponent {
-                nuclide_idx: 0,
-                atom_density: 4.9184e-4,
-            }, // U-234
-            NuclideComponent {
-                nuclide_idx: 1,
-                atom_density: 4.4994e-2,
-            }, // U-235
-            NuclideComponent {
-                nuclide_idx: 2,
-                atom_density: 2.4984e-3,
-            }, // U-238
+            NuclideComponent::new(0, 4.9184e-4), // U-234
+            NuclideComponent::new(1, 4.4994e-2), // U-235
+            NuclideComponent::new(2, 2.4984e-3), // U-238
         ],
     }
 }
@@ -226,15 +217,7 @@ fn mean_std(xs: &[f64]) -> (f64, f64) {
 fn post_processing_statepoint() {
     let nuclides = nuclides();
     let fuel = heu_fuel();
-    let moderator = Material {
-        id: 2,
-        name: "H moderator".into(),
-        temperature_kelvin: 293.6,
-        components: vec![NuclideComponent {
-            nuclide_idx: 3,
-            atom_density: 6.6e-2,
-        }],
-    };
+    let moderator = Material::new(2, "H moderator", vec![NuclideComponent::new(3, 6.6e-2)], 293.6);
     let materials = vec![fuel, moderator];
 
     let half = 0.63;
@@ -413,12 +396,7 @@ fn post_processing_statepoint() {
 fn post_processing_mesh_structure_matches_the_cell_resolved_flux() {
     use outram_mc_libs::tally::filter::CellFilter;
     let nuclides = nuclides();
-    let moderator = Material {
-        id: 2,
-        name: "H moderator".into(),
-        temperature_kelvin: 293.6,
-        components: vec![NuclideComponent { nuclide_idx: 3, atom_density: 6.6e-2 }],
-    };
+    let moderator = Material::new(2, "H moderator", vec![NuclideComponent::new(3, 6.6e-2)], 293.6);
     let materials = vec![heu_fuel(), moderator];
     let (half, r_fuel, zmax) = (0.63_f64, 0.4_f64, 10.0_f64);
     let geom = reflective_box(r_fuel, half, zmax);
@@ -429,16 +407,14 @@ fn post_processing_mesh_structure_matches_the_cell_resolved_flux() {
     };
     let n_active = settings.n_active as u64;
 
-    let mesh_tally = |n: usize| Tally::new(1, "mesh", vec![FilterKind::Mesh(MeshFilter {
-            mesh: outram_mc_libs::tally::mesh::MeshKind::Regular(RegularMesh {
+    let mesh_tally = |n: usize| Tally::new(1, "mesh", vec![FilterKind::mesh(outram_mc_libs::tally::mesh::MeshKind::Regular(RegularMesh {
                 lower_left: [-half, -half, -zmax],
                 upper_right: [half, half, zmax],
                 dimension: [n, n, 1],
-            }),
-        })], vec![ScoreType::Flux]);
+            }))], vec![ScoreType::Flux]);
     let mut mesh = mesh_tally(4);
     match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run_tallied(&nuclides, Some(&mut mesh)) { Ok(r) => r, Err(e) => panic!("{e}") };
-    let mut cells = Tally::new(2, "cells", vec![FilterKind::Cell(CellFilter { cell_indices: vec![0, 1] })], vec![ScoreType::Flux]);
+    let mut cells = Tally::new(2, "cells", vec![FilterKind::cell(vec![0, 1])], vec![ScoreType::Flux]);
     match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run_tallied(&nuclides, Some(&mut cells)) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     let m: Vec<f64> = mesh.bins.iter().map(|b| b.mean(n_active)).collect();

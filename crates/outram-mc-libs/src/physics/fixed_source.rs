@@ -272,6 +272,30 @@ pub struct FixedSourceResult {
     pub dropped_secondaries: usize,
 }
 
+impl FixedSourceResult {
+    /// This result, or an error as OpenMC gives one when the secondary bank was
+    /// truncated (gh:#685): `fatal_error("The secondary particle bank appears
+    /// to be growing without bound ...")`, `src/physics.cpp:122-130`. `Ok` is
+    /// the result unchanged; a truncated result is dropped, since its
+    /// `multiplication` and tallies are biased low.
+    ///
+    /// # Errors
+    ///
+    /// A message naming how many secondaries were dropped and the cap, when
+    /// [`Self::dropped_secondaries`] is non-zero.
+    pub fn checked(self, settings: &FixedSourceSettings) -> Result<Self, String> {
+        if self.dropped_secondaries > 0 {
+            return Err(format!(
+                "{} fission secondaries were dropped at max_secondaries = {} (OpenMC aborts, \
+                 src/physics.cpp:122-130): the multiplication and any tally are biased low. \
+                 Raise FixedSourceSettings::max_secondaries.",
+                self.dropped_secondaries, settings.max_secondaries
+            ));
+        }
+        Ok(self)
+    }
+}
+
 /// Run a fixed-source transport calculation.
 ///
 /// Samples `settings.n_particles` neutrons from `source`, transports each (and
@@ -316,37 +340,6 @@ pub fn run_fixed_source(
     run_fixed_source_traced(
         geom, materials, nuclides, source, settings, tally, None, None, None,
     )
-}
-
-/// [`run_fixed_source`], failing as OpenMC does when the secondary bank is
-/// truncated (gh:#685): `fatal_error("The secondary particle bank appears to be
-/// growing without bound ...")`, `src/physics.cpp:122-130`. `Ok` is bit-identical
-/// to [`run_fixed_source`]; an `Err` carries the message and the truncated
-/// result is dropped, since its `multiplication` and tallies are biased low.
-///
-/// # Errors
-///
-/// A message naming how many secondaries were dropped and the cap, when
-/// [`FixedSourceResult::dropped_secondaries`] is non-zero.
-pub fn try_run_fixed_source(
-    geom: &Geometry,
-    materials: &[Material],
-    nuclides: &[Nuclide],
-    source: &FixedSource,
-    settings: &FixedSourceSettings,
-    tally: Option<&mut Tally>,
-) -> Result<FixedSourceResult, String> {
-    let res = run_fixed_source(geom, materials, nuclides, source, settings, tally);
-    if res.dropped_secondaries > 0 {
-        return Err(format!(
-            "{} fission secondaries were dropped at max_secondaries = {} (OpenMC aborts, \
-             src/physics.cpp:122-130): the multiplication and any tally are biased low. \
-             Raise FixedSourceSettings::max_secondaries, or use run_fixed_source and \
-             check dropped_secondaries.",
-            res.dropped_secondaries, settings.max_secondaries
-        ));
-    }
-    Ok(res)
 }
 
 /// [`run_fixed_source`] with **particle track capture** — GitHub #271.
@@ -558,9 +551,7 @@ mod tests {
     }
 
     fn flux_tally() -> Tally {
-        let filter: FilterKind = FilterKind::Cell(CellFilter {
-            cell_indices: vec![0],
-        });
+        let filter: FilterKind = FilterKind::cell(vec![0]);
         Tally::new(1, "flux", vec![filter], vec![ScoreType::Flux])
     }
 
@@ -627,25 +618,11 @@ mod tests {
             Nuclide::from_core("U235").unwrap(),
             Nuclide::from_core("U238").unwrap(),
         ];
-        let heu = Material {
-            id: 1,
-            name: "HEU".into(),
-            temperature_kelvin: 293.6,
-            components: vec![
-                NuclideComponent {
-                    nuclide_idx: 0,
-                    atom_density: 4.9184e-4,
-                },
-                NuclideComponent {
-                    nuclide_idx: 1,
-                    atom_density: 4.4994e-2,
-                },
-                NuclideComponent {
-                    nuclide_idx: 2,
-                    atom_density: 2.4984e-3,
-                },
-            ],
-        };
+        let heu = Material::new(1, "HEU", vec![
+                NuclideComponent::new(0, 4.9184e-4),
+                NuclideComponent::new(1, 4.4994e-2),
+                NuclideComponent::new(2, 2.4984e-3),
+            ], 293.6);
         // r = 4 cm ≪ 8.74 cm Godiva critical radius ⇒ strongly sub-critical.
         let geom = sphere_geom(4.0, BoundaryType::Vacuum, CellFill::Material(0));
         let src = FixedSource::Point {
@@ -736,16 +713,11 @@ mod tests {
             Nuclide::from_core("U235").unwrap(),
             Nuclide::from_core("U238").unwrap(),
         ];
-        let heu = Material {
-            id: 1,
-            name: "HEU".into(),
-            temperature_kelvin: 293.6,
-            components: vec![
-                NuclideComponent { nuclide_idx: 0, atom_density: 4.9184e-4 },
-                NuclideComponent { nuclide_idx: 1, atom_density: 4.4994e-2 },
-                NuclideComponent { nuclide_idx: 2, atom_density: 2.4984e-3 },
-            ],
-        };
+        let heu = Material::new(1, "HEU", vec![
+                NuclideComponent::new(0, 4.9184e-4),
+                NuclideComponent::new(1, 4.4994e-2),
+                NuclideComponent::new(2, 2.4984e-3),
+            ], 293.6);
         let geom = sphere_geom(4.0, BoundaryType::Vacuum, CellFill::Material(0));
         let src = FixedSource::Point { r: Position::ZERO, energy_ev: 2.0e6 };
         let run = |cap: usize| {
@@ -760,12 +732,9 @@ mod tests {
         };
         let capped = run(1);
         assert!(capped.dropped_secondaries > 0, "cap of 1 must truncate");
-        let refused = try_run_fixed_source(
-            &geom, &[heu.clone()], &nuclides, &src,
-            &FixedSourceSettings { n_particles: 200, n_batches: 2, max_secondaries: 1, ..Default::default() },
-            None,
-        );
-        assert!(refused.unwrap_err().contains("dropped"), "the try_ form refuses");
+        let small = FixedSourceSettings { n_particles: 200, n_batches: 2, max_secondaries: 1, ..Default::default() };
+        let refused = run_fixed_source(&geom, &[heu.clone()], &nuclides, &src, &small, None).checked(&small);
+        assert!(refused.unwrap_err().contains("dropped"), "a truncated run is refused");
         assert_eq!(run(10_000).dropped_secondaries, 0);
         // gh:#685: the cap is on the LIVE bank, so it never drops more than the
         // old cumulative cap does (the live bank is at most the cumulative count),
@@ -805,12 +774,7 @@ mod tests {
         use crate::tally::derivative::{DerivativeVariable, TallyDerivative};
         let nuclides = vec![Nuclide::from_core("H1").unwrap()];
         let rho = 6.6e-2;
-        let mats = vec![Material {
-            id: 1,
-            name: "H".into(),
-            temperature_kelvin: 293.6,
-            components: vec![NuclideComponent { nuclide_idx: 0, atom_density: rho }],
-        }];
+        let mats = vec![Material::new(1, "H", vec![NuclideComponent::new(0, rho)], 293.6)];
         let geom = sphere_geom(30.0, BoundaryType::Reflective, CellFill::Material(0));
         let src = FixedSource::Point { r: Position::ZERO, energy_ev: 2.0e6 };
         let settings = FixedSourceSettings { n_particles: 20000, n_batches: 20, seed: 7, ..Default::default() };

@@ -51,18 +51,10 @@ pub const F19: usize = 9;
 /// identically to every arm, so neither can bias the comparison this example
 /// exists to make — though they would matter for an absolute k.
 pub fn materials() -> Vec<Material> {
-    let m = |id: i32, name: &str, comps: Vec<(usize, f64)>| Material {
-        id,
-        name: name.into(),
-        temperature_kelvin: TEMP_K,
-        components: comps
+    let m = |id: i32, name: &str, comps: Vec<(usize, f64)>| Material::new(id, name, comps
             .into_iter()
-            .map(|(nuclide_idx, atom_density)| NuclideComponent {
-                nuclide_idx,
-                atom_density,
-            })
-            .collect(),
-    };
+            .map(|(nuclide_idx, atom_density)| NuclideComponent::new(nuclide_idx, atom_density))
+            .collect(), TEMP_K);
 
     // FLiBe = 2LiF.BeF2 = Li2BeF4. Density correlation rho(T) = (2416 -
     // 0.49072*T)/1000 g/cm^3, the same one the reference deck uses.

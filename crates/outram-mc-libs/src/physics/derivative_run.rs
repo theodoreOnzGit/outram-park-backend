@@ -468,32 +468,19 @@ pub fn run_fixed_source_derivative(
 /// transported by [`CsgPowerIteration`] and observed. The derivative is for a
 /// fixed fission source (module docs).
 ///
+/// `majorants` is empty for surface tracking throughout. With **delta-tracked
+/// regions**, `majorants[i]` bounds `Sigma_t` over every material a cell
+/// declaring `TrackingMethod::Delta { majorant: i }` can present, as in
+/// `CsgPowerIteration::with_majorants`; the delta-tracking derivative terms are
+/// described at `Accum::tentative`, and in a delta region the score is the
+/// tentative-collision estimator. The majorant must still bound the perturbed
+/// cross section (give it headroom).
+///
 /// # Errors
 ///
-/// A temperature derivative, an unsupported score, or an accumulator error.
+/// A temperature derivative (including one that reaches a delta region), an
+/// unsupported score, or an accumulator error.
 pub fn run_keff_derivative(
-    geom: &Geometry,
-    materials: &[Material],
-    nuclides: &[Nuclide],
-    source_box: SourceBox,
-    settings: &KeffSettings,
-    spec: &DerivativeSpec,
-) -> Result<DerivativeResult, String> {
-    run_keff_derivative_with_majorants(geom, materials, nuclides, &[], source_box, settings, spec)
-}
-
-/// [`run_keff_derivative`] with **delta-tracked regions**: `majorants[i]` bounds
-/// `Sigma_t` over every material a cell declaring `TrackingMethod::Delta {
-/// majorant: i }` can present, as in `CsgPowerIteration::with_majorants`. The
-/// delta-tracking derivative terms are described at `Accum::tentative`; in a delta
-/// region the score is the tentative-collision estimator. The majorant must still
-/// bound the perturbed cross section (give it headroom).
-///
-/// # Errors
-///
-/// As [`run_keff_derivative`]; a temperature derivative that reaches a delta
-/// region is an error.
-pub fn run_keff_derivative_with_majorants(
     geom: &Geometry,
     materials: &[Material],
     nuclides: &[Nuclide],

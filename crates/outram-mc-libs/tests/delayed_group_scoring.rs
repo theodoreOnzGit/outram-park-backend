@@ -75,12 +75,7 @@ fn per_group_macro_xs_match_the_evaluations_own_tables() {
     };
     let n_dens = 0.045;
     let nuclides = vec![nuc.clone()];
-    let mat = Material {
-        id: 1,
-        name: "U235".into(),
-        temperature_kelvin: TEMP,
-        components: vec![NuclideComponent { nuclide_idx: 0, atom_density: n_dens }],
-    };
+    let mat = Material::new(1, "U235", vec![NuclideComponent::new(0, n_dens)], TEMP);
     let n_groups = d.n_groups();
     assert_eq!(n_groups, 6);
     let (mut worst_group, mut worst_sum, mut worst_decay, mut worst_p) =
@@ -119,13 +114,13 @@ fn per_group_macro_xs_match_the_evaluations_own_tables() {
     let mk = |filters: Vec<FilterKind>, nb: usize| Tally::new(1, "t", filters, vec![ScoreType::DelayedNuFission]);
     let mut by_group = mk(
         vec![
-            FilterKind::Cell(CellFilter { cell_indices: vec![0] }),
+            FilterKind::cell(vec![0]),
             FilterKind::DelayedGroup(groups),
         ],
         n_groups,
     );
     by_group.validate().unwrap();
-    let mut total = mk(vec![FilterKind::Cell(CellFilter { cell_indices: vec![0] })], 1);
+    let mut total = mk(vec![FilterKind::cell(vec![0])], 1);
     let e = 1.0e6;
     let x = mat.macro_xs(e, &nuclides);
     let (mut bg, mut bt) = (vec![0.0; n_groups], vec![0.0; 1]);

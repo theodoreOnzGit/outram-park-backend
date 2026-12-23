@@ -33,7 +33,7 @@ pub fn axial_edges() -> Vec<f64> {
 /// Absorption and nu-fission in every material, for the neutron balance.
 /// Layout `[material * 2 + score]`.
 pub fn balance_tally(n_materials: usize) -> Tally {
-    Tally::new(2, "N-1 neutron balance by material", vec![FilterKind::Material(MaterialFilter { material_indices: (0..n_materials).collect() })], vec![ScoreType::Absorption, ScoreType::NuFission])
+    Tally::new(2, "N-1 neutron balance by material", vec![FilterKind::material((0..n_materials).collect())], vec![ScoreType::Absorption, ScoreType::NuFission])
 }
 
 /// Energy-bin edges for the salt spectrum, 20 000 logarithmic bins in three
@@ -59,8 +59,8 @@ pub fn salt_spectrum_tally() -> Tally {
     let edges = salt_spectrum_edges();
     let n = edges.len() - 1;
     Tally::new(3, "N-1 salt spectrum", vec![
-            FilterKind::Material(MaterialFilter { material_indices: vec![SALT_IDX] }),
-            FilterKind::Energy(EnergyFilter { bins: edges }),
+            FilterKind::material(vec![SALT_IDX]),
+            FilterKind::energy(edges),
         ], vec![ScoreType::Flux, ScoreType::Absorption])
 }
 
@@ -121,7 +121,7 @@ pub fn axial_tally() -> Tally {
         origin: Position::ZERO,
     });
     let n = mesh.n_bins();
-    Tally::new(1, "N-4 axial fission and flux", vec![FilterKind::Mesh(MeshFilter { mesh }), FilterKind::Energy(EnergyFilter { bins: vec![1e-11, 0.625, 2e7] })], vec![ScoreType::Fission, ScoreType::Flux])
+    Tally::new(1, "N-4 axial fission and flux", vec![FilterKind::mesh(mesh), FilterKind::energy(vec![1e-11, 0.625, 2e7])], vec![ScoreType::Fission, ScoreType::Flux])
 }
 
 /// One z bin of [`axial_tally`]: fission and flux inside the graphite radius

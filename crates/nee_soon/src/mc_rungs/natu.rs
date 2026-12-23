@@ -49,18 +49,10 @@ const NUCLIDES: [(&str, &str, &str); 3] = [
 /// [`NUCLIDES`] order (the same order as `jemima::NUCLIDES`).
 pub fn material() -> Material {
     let (name, comps) = jemima::MATERIALS[jemima::MAT_REFLECTOR];
-    Material {
-        id: 1,
-        name: name.into(),
-        temperature_kelvin: jemima::TEMPERATURE_K,
-        components: comps
+    Material::new(1, name, comps
             .iter()
-            .map(|(n, d)| NuclideComponent {
-                nuclide_idx: jemima::NUCLIDES.iter().position(|(m, _)| m == n).expect("Jemima's reflector names its own nuclides"),
-                atom_density: *d,
-            })
-            .collect(),
-    }
+            .map(|(n, d)| NuclideComponent::new(jemima::NUCLIDES.iter().position(|(m, _)| m == n).expect("Jemima's reflector names its own nuclides"), *d))
+            .collect(), jemima::TEMPERATURE_K)
 }
 
 /// One box cell, six vacuum planes.

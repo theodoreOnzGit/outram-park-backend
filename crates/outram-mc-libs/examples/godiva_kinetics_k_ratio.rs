@@ -85,19 +85,11 @@ fn model() -> (Geometry, Vec<Material>) {
             0,
             TEMP,
         )], vec![Universe::new(0, vec![0])], vec![], 0);
-    let mats = vec![Material {
-        id: 1,
-        name: "HEU".into(),
-        components: TWO_NUCLIDES
+    let mats = vec![Material::new(1, "HEU", TWO_NUCLIDES
             .iter()
             .enumerate()
-            .map(|(i, &(_, _, n))| NuclideComponent {
-                nuclide_idx: i,
-                atom_density: n,
-            })
-            .collect(),
-        temperature_kelvin: TEMP,
-    }];
+            .map(|(i, &(_, _, n))| NuclideComponent::new(i, n))
+            .collect(), TEMP)];
     (geom, mats)
 }
 
@@ -106,9 +98,7 @@ fn settings(seed: u64) -> KeffSettings {
 }
 
 fn lambda_tally() -> Tally {
-    Tally::new(7, "kinetics", vec![FilterKind::Cell(CellFilter {
-            cell_indices: vec![0],
-        })], vec![ScoreType::InverseVelocity, ScoreType::NuFission])
+    Tally::new(7, "kinetics", vec![FilterKind::cell(vec![0])], vec![ScoreType::InverseVelocity, ScoreType::NuFission])
 }
 
 fn mean_sem(v: &[f64]) -> (f64, f64) {

@@ -51,10 +51,10 @@ fn operator(normalization: CoupledNormalization) -> (CoupledOperator, Vec<f64>) 
         Nuclide::from_core("H1").expect("H1 in CORE"),
     ];
     let (r_fuel, half) = (0.4_f64, 0.63_f64);
-    let comp = |i: usize, d: f64| NuclideComponent { nuclide_idx: i, atom_density: d };
+    let comp = |i: usize, d: f64| NuclideComponent::new(i, d);
     let materials = vec![
-        Material { id: 1, name: "fuel".into(), temperature_kelvin: 293.6, components: vec![comp(0, 1.0e-3), comp(1, 2.2e-2)] },
-        Material { id: 2, name: "moderator".into(), temperature_kelvin: 293.6, components: vec![comp(2, 6.6e-2)] },
+        Material::new(1, "fuel", vec![comp(0, 1.0e-3), comp(1, 2.2e-2)], 293.6),
+        Material::new(2, "moderator", vec![comp(2, 6.6e-2)], 293.6),
     ];
     let ks = KeffSettings::new(300, 5, 10);
     let src = SourceBox { lower: Position::new(-r_fuel, -r_fuel, -1.0), upper: Position::new(r_fuel, r_fuel, 1.0) };

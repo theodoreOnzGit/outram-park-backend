@@ -44,12 +44,7 @@ use outram_mc_libs::tally::tally::{ScoreType, Tally};
 #[test]
 fn hydrogen_p1_over_p0_is_two_thirds_through_transport() {
     let nuclides = vec![Nuclide::from_core("H1").unwrap()];
-    let mats = vec![Material {
-        id: 1,
-        name: "H".into(),
-        temperature_kelvin: 293.6,
-        components: vec![NuclideComponent { nuclide_idx: 0, atom_density: 6.6e-2 }],
-    }];
+    let mats = vec![Material::new(1, "H", vec![NuclideComponent::new(0, 6.6e-2)], 293.6)];
     let geom = Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 30.0, BoundaryType::Reflective)], vec![Cell::fill(
             1,
             inside(0).tokens(),
@@ -57,8 +52,8 @@ fn hydrogen_p1_over_p0_is_two_thirds_through_transport() {
             Position::ZERO,
         )], vec![Universe::new(0, vec![0])], vec![], 0);
     let mut tally = Tally::new(676, "P_l scatter matrix", vec![
-            FilterKind::Energy(EnergyFilter { bins: vec![1.0e3, 2.0e4] }),
-            FilterKind::EnergyOut(EnergyOutFilter { bins: vec![1.0e-5, 2.0e7] }),
+            FilterKind::energy(vec![1.0e3, 2.0e4]),
+            FilterKind::energy_out(vec![1.0e-5, 2.0e7]),
             FilterKind::Legendre(LegendreFilter { order: 1 }),
         ], vec![ScoreType::NuScatter]);
     tally.validate().expect("a Legendre filter on the scatter matrix is accepted");

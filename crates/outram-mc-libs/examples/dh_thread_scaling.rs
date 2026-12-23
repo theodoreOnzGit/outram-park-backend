@@ -87,18 +87,10 @@ fn nuclides() -> Vec<Nuclide> {
 }
 
 fn materials() -> Vec<Material> {
-    let m = |id: i32, name: &str, c: Vec<(usize, f64)>| Material {
-        id,
-        name: name.into(),
-        temperature_kelvin: TEMP_K,
-        components: c
+    let m = |id: i32, name: &str, c: Vec<(usize, f64)>| Material::new(id, name, c
             .into_iter()
-            .map(|(nuclide_idx, atom_density)| NuclideComponent {
-                nuclide_idx,
-                atom_density,
-            })
-            .collect(),
-    };
+            .map(|(nuclide_idx, atom_density)| NuclideComponent::new(nuclide_idx, atom_density))
+            .collect(), TEMP_K);
     vec![
         m(
             0,

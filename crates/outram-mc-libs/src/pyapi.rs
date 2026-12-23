@@ -524,10 +524,7 @@ impl Geometry {
                     .0
                     .nuclides
                     .iter()
-                    .map(|(name, atom_density)| NuclideComponent {
-                        nuclide_idx: index_of(&mut l.nuclide_names, name, |a, b| a == b),
-                        atom_density: *atom_density,
-                    })
+                    .map(|(name, atom_density)| NuclideComponent::new(index_of(&mut l.nuclide_names, name, |a, b| a == b), *atom_density))
                     .collect(),
             })
             .collect();

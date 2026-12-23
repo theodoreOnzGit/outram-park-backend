@@ -117,18 +117,9 @@ fn fuel_material() -> Material {
         name: "HEU fuel (CANDU-cluster substitute)".into(),
         temperature_kelvin: TEMP,
         components: vec![
-            NuclideComponent {
-                nuclide_idx: 0,
-                atom_density: 4.9184e-4,
-            }, // U-234
-            NuclideComponent {
-                nuclide_idx: 1,
-                atom_density: 4.4994e-2,
-            }, // U-235
-            NuclideComponent {
-                nuclide_idx: 2,
-                atom_density: 2.4984e-3,
-            }, // U-238
+            NuclideComponent::new(0, 4.9184e-4), // U-234
+            NuclideComponent::new(1, 4.4994e-2), // U-235
+            NuclideComponent::new(2, 2.4984e-3), // U-238
         ],
     }
 }
@@ -142,14 +133,8 @@ fn moderator_material() -> Material {
         name: "light-water moderator (D2O substitute)".into(),
         temperature_kelvin: TEMP,
         components: vec![
-            NuclideComponent {
-                nuclide_idx: 3,
-                atom_density: 0.066854,
-            }, // H-1
-            NuclideComponent {
-                nuclide_idx: 4,
-                atom_density: 0.033427,
-            }, // O-16
+            NuclideComponent::new(3, 0.066854), // H-1
+            NuclideComponent::new(4, 0.033427), // O-16
         ],
     }
 }

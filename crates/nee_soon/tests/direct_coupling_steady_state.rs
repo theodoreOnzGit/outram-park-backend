@@ -83,21 +83,10 @@ fn model() -> (Geometry, Vec<Material>, Vec<Nuclide>, SourceBox) {
     let geometry = Geometry::new(surfaces, vec![cell], vec![Universe::new(0, vec![0])], vec![], 0);
     // Enough U-238 that Doppler has something to act on: a resonance absorber
     // is what makes the feedback coefficient negative and measurable.
-    let materials = vec![Material {
-        id: 1,
-        name: "uranium".into(),
-        temperature_kelvin: 293.6,
-        components: vec![
-            NuclideComponent {
-                nuclide_idx: 0,
-                atom_density: 2.0e-2,
-            },
-            NuclideComponent {
-                nuclide_idx: 1,
-                atom_density: 2.5e-2,
-            },
-        ],
-    }];
+    let materials = vec![Material::new(1, "uranium", vec![
+            NuclideComponent::new(0, 2.0e-2),
+            NuclideComponent::new(1, 2.5e-2),
+        ], 293.6)];
     let nuclides = vec![
         Nuclide::from_core("U235").expect("U235 in CORE WMP library"),
         Nuclide::from_core("U238").expect("U238 in CORE WMP library"),

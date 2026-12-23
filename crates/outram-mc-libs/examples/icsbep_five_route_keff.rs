@@ -1005,18 +1005,10 @@ fn main() {
         .materials
         .iter()
         .enumerate()
-        .map(|(i, (mname, comps))| Material {
-            id: i as i32 + 1,
-            name: (*mname).into(),
-            temperature_kelvin: TEMP_K,
-            components: comps
+        .map(|(i, (mname, comps))| Material::new(i as i32 + 1, (*mname), comps
                 .iter()
-                .map(|(n, d)| NuclideComponent {
-                    nuclide_idx: idx(n),
-                    atom_density: *d,
-                })
-                .collect(),
-        })
+                .map(|(n, d)| NuclideComponent::new(idx(n), *d))
+                .collect(), TEMP_K))
         .collect();
 
     // Per-material S(a,b), as OpenMC does (gh:#462, #1581). Audited

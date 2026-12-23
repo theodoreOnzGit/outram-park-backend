@@ -613,12 +613,8 @@ pub fn run_keff_reactor_physics(
     // scores: 0 = Flux, 1 = Absorption, 2 = NuFission
     const N_SCORES: usize = 3;
     let mut tally = Tally::new(0, "reactor_physics", vec![
-            FilterKind::Energy(EnergyFilter {
-                bins: edges.clone(),
-            }),
-            FilterKind::Material(MaterialFilter {
-                material_indices: all_mats,
-            }),
+            FilterKind::energy(edges.clone()),
+            FilterKind::material(all_mats),
         ], vec![ScoreType::Flux, ScoreType::Absorption, ScoreType::NuFission]);
     let mut leak_bins: Vec<TallyBin> = vec![TallyBin::default(); n_e];
 
@@ -782,25 +778,11 @@ mod tests {
 
     /// Godiva HEU (HEU-MET-FAST-001) atom densities as the fissile fuel.
     fn heu_fuel() -> Material {
-        Material {
-            id: 1,
-            name: "Godiva HEU".into(),
-            temperature_kelvin: 293.6,
-            components: vec![
-                NuclideComponent {
-                    nuclide_idx: 0,
-                    atom_density: 4.9184e-4,
-                },
-                NuclideComponent {
-                    nuclide_idx: 1,
-                    atom_density: 4.4994e-2,
-                },
-                NuclideComponent {
-                    nuclide_idx: 2,
-                    atom_density: 2.4984e-3,
-                },
-            ],
-        }
+        Material::new(1, "Godiva HEU", vec![
+                NuclideComponent::new(0, 4.9184e-4),
+                NuclideComponent::new(1, 4.4994e-2),
+                NuclideComponent::new(2, 2.4984e-3),
+            ], 293.6)
     }
 
     /// `0 U234, 1 U235, 2 U238, 3 H1` (free-gas H).
@@ -849,15 +831,7 @@ mod tests {
     fn materials() -> Vec<Material> {
         vec![
             heu_fuel(),
-            Material {
-                id: 2,
-                name: "H moderator".into(),
-                temperature_kelvin: 293.6,
-                components: vec![NuclideComponent {
-                    nuclide_idx: 3,
-                    atom_density: 6.6e-2,
-                }],
-            },
+            Material::new(2, "H moderator", vec![NuclideComponent::new(3, 6.6e-2)], 293.6),
         ]
     }
 
@@ -1068,15 +1042,7 @@ mod tests {
     /// a zero fuel absorption.
     #[test]
     fn no_fuel_material_errors() {
-        let moderator = Material {
-            id: 1,
-            name: "graphite".into(),
-            temperature_kelvin: 293.6,
-            components: vec![NuclideComponent {
-                nuclide_idx: 0,
-                atom_density: 8.0e-2,
-            }],
-        };
+        let moderator = Material::new(1, "graphite", vec![NuclideComponent::new(0, 8.0e-2)], 293.6);
         let nucs = vec![Nuclide::from_core("C0").unwrap()];
         let geom = pincell(BoundaryType::Reflective);
         let err =

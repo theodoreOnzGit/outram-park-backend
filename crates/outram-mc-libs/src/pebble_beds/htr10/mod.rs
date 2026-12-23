@@ -334,10 +334,7 @@ impl CarbonSlot {
     pub fn components(self, total: f64) -> Vec<NuclideComponent> {
         self.split(total)
             .into_iter()
-            .map(|(nuclide_idx, atom_density)| NuclideComponent {
-                nuclide_idx,
-                atom_density,
-            })
+            .map(|(nuclide_idx, atom_density)| NuclideComponent::new(nuclide_idx, atom_density))
             .collect()
     }
 
@@ -580,19 +577,11 @@ pub fn fuel_pebble_materials(
     let n_b11_kernel = b11_atom_density(uranium, boron.kernel_ppm(), boron);
     let gr_b11 = |rho: f64| b11_atom_density(carbon(rho), boron.graphite_ppm(), boron);
 
-    let mat = |id: i32, name: &str, comps: Vec<(usize, f64)>| Material {
-        id,
-        name: name.into(),
-        temperature_kelvin: temperature_k,
-        components: comps
+    let mat = |id: i32, name: &str, comps: Vec<(usize, f64)>| Material::new(id, name, comps
             .into_iter()
             .filter(|&(_, density)| density > 0.0)
-            .map(|(nuclide_idx, atom_density)| NuclideComponent {
-                nuclide_idx,
-                atom_density,
-            })
-            .collect(),
-    };
+            .map(|(nuclide_idx, atom_density)| NuclideComponent::new(nuclide_idx, atom_density))
+            .collect(), temperature_k);
 
     let n_sic = atom_density(RHO_SIC, M_SI + M_C);
     // Natural carbon, split C-12 / C-13 on the VIII.0 layout (gh:#425).

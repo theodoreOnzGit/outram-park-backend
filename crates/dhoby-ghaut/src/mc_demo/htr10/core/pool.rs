@@ -710,21 +710,10 @@ mod tests {
             Nuclide::from_core("U235").expect("U235"),
             Nuclide::from_core("U238").expect("U238"),
         ];
-        let mats = vec![Material {
-            id: 1,
-            name: "heu".into(),
-            components: vec![
-                NuclideComponent {
-                    nuclide_idx: 0,
-                    atom_density: 4.4994e-2,
-                },
-                NuclideComponent {
-                    nuclide_idx: 1,
-                    atom_density: 2.4984e-3,
-                },
-            ],
-            temperature_kelvin: 293.6,
-        }];
+        let mats = vec![Material::new(1, "heu", vec![
+                NuclideComponent::new(0, 4.4994e-2),
+                NuclideComponent::new(1, 2.4984e-3),
+            ], 293.6)];
         let geom = Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 8.7, BoundaryType::Vacuum)], vec![Cell::material(
                 1,
                 inside(0).tokens(),

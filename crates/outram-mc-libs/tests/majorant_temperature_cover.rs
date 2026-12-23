@@ -121,10 +121,7 @@ fn load(case: &str, t: f64) -> Set {
     let components = sp
         .iter()
         .enumerate()
-        .map(|(i, s)| NuclideComponent {
-            nuclide_idx: i,
-            atom_density: s.3,
-        })
+        .map(|(i, s)| NuclideComponent::new(i, s.3))
         .collect();
     let materials = vec![LowMaterial {
         id: 1,

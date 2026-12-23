@@ -3494,25 +3494,11 @@ mod leakage_tests {
             Nuclide::from_core("U235").unwrap(),
             Nuclide::from_core("U238").unwrap(),
         ];
-        let m = Material {
-            id: 1,
-            name: "Godiva".into(),
-            temperature_kelvin: 293.6,
-            components: vec![
-                NuclideComponent {
-                    nuclide_idx: 0,
-                    atom_density: 4.9184e-4,
-                },
-                NuclideComponent {
-                    nuclide_idx: 1,
-                    atom_density: 4.4994e-2,
-                },
-                NuclideComponent {
-                    nuclide_idx: 2,
-                    atom_density: 2.4984e-3,
-                },
-            ],
-        };
+        let m = Material::new(1, "Godiva", vec![
+                NuclideComponent::new(0, 4.9184e-4),
+                NuclideComponent::new(1, 4.4994e-2),
+                NuclideComponent::new(2, 2.4984e-3),
+            ], 293.6);
         (vec![m], nuclides)
     }
 
@@ -3531,12 +3517,8 @@ mod leakage_tests {
     fn tally_and_leak_grid() -> (Tally, Vec<f64>) {
         let edges = vec![0.0, 0.625, 2.0e7];
         let tally = Tally::new(0, "rp", vec![
-                FilterKind::Energy(EnergyFilter {
-                    bins: edges.clone(),
-                }),
-                FilterKind::Material(MaterialFilter {
-                    material_indices: vec![0],
-                }),
+                FilterKind::energy(edges.clone()),
+                FilterKind::material(vec![0]),
             ], vec![ScoreType::Flux, ScoreType::Absorption, ScoreType::NuFission]);
         (tally, edges)
     }
@@ -4902,21 +4884,10 @@ mod scored_step_tests {
                 0,
                 293.6,
             )], vec![Universe::new(0, vec![0])], vec![], 0);
-        let m = Material {
-            id: 1,
-            name: "HEU".into(),
-            temperature_kelvin: 293.6,
-            components: vec![
-                NuclideComponent {
-                    nuclide_idx: 0,
-                    atom_density: 4.4994e-2,
-                },
-                NuclideComponent {
-                    nuclide_idx: 1,
-                    atom_density: 2.4984e-3,
-                },
-            ],
-        };
+        let m = Material::new(1, "HEU", vec![
+                NuclideComponent::new(0, 4.4994e-2),
+                NuclideComponent::new(1, 2.4984e-3),
+            ], 293.6);
         let n = vec![
             Nuclide::from_core("U235").unwrap(),
             Nuclide::from_core("U238").unwrap(),
@@ -4929,10 +4900,8 @@ mod scored_step_tests {
             id: 0,
             name: "t".into(),
             filters: vec![
-                FilterKind::Energy(EnergyFilter { bins: edges }),
-                FilterKind::Material(MaterialFilter {
-                    material_indices: vec![0],
-                }),
+                FilterKind::energy(edges),
+                FilterKind::material(vec![0]),
             ],
             scores: vec![ScoreType::Flux, ScoreType::NuFission],
             bins: vec![], derivative: None,

@@ -55,16 +55,11 @@ fn nuclides() -> Vec<Nuclide> {
 }
 
 fn heu() -> Material {
-    Material {
-        id: 1,
-        name: "HEU".into(),
-        temperature_kelvin: 293.6,
-        components: vec![
-            NuclideComponent { nuclide_idx: 0, atom_density: 4.9184e-4 },
-            NuclideComponent { nuclide_idx: 1, atom_density: 4.4994e-2 },
-            NuclideComponent { nuclide_idx: 2, atom_density: 2.4984e-3 },
-        ],
-    }
+    Material::new(1, "HEU", vec![
+            NuclideComponent::new(0, 4.9184e-4),
+            NuclideComponent::new(1, 4.4994e-2),
+            NuclideComponent::new(2, 2.4984e-3),
+        ], 293.6)
 }
 
 fn geometry() -> Geometry {
@@ -77,7 +72,7 @@ fn geometry() -> Geometry {
 }
 
 fn flux_tally() -> Tally {
-    Tally::new(1, "flux", vec![FilterKind::Cell(CellFilter { cell_indices: vec![0] })], vec![ScoreType::Flux])
+    Tally::new(1, "flux", vec![FilterKind::cell(vec![0])], vec![ScoreType::Flux])
 }
 
 // gh:#675: the log always holds RAW per-batch sums, so these tests compare it with

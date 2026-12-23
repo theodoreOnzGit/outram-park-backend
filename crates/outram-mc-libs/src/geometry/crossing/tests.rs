@@ -254,28 +254,15 @@ fn reflective_concentric_shells_do_not_leak() {
         Nuclide::from_core("U235").unwrap(),
         Nuclide::from_core("U238").unwrap(),
     ];
-    let heu = |id| Material {
-        id,
-        name: "HEU".into(),
-        temperature_kelvin: 293.6,
-        components: vec![
-            NuclideComponent {
-                nuclide_idx: 0,
-                atom_density: 4.4994e-2,
-            },
-            NuclideComponent {
-                nuclide_idx: 1,
-                atom_density: 2.4984e-3,
-            },
-        ],
-    };
+    let heu = |id| Material::new(id, "HEU", vec![
+            NuclideComponent::new(0, 4.4994e-2),
+            NuclideComponent::new(1, 2.4984e-3),
+        ], 293.6);
     let materials = vec![heu(1), heu(2), heu(3), heu(4)];
 
     let geom = concentric_shells();
     let edges = vec![0.0, 0.625, 2.0e7];
-    let mut tally = Tally::new(0, "shells", vec![FilterKind::Energy(EnergyFilter {
-            bins: edges.clone(),
-        })], vec![ScoreType::Flux]);
+    let mut tally = Tally::new(0, "shells", vec![FilterKind::energy(edges.clone())], vec![ScoreType::Flux]);
     let mut leak = vec![TallyBin::default(); edges.len() - 1];
     let settings = KeffSettings::new(400, 5, 10);
     let source = SourceBox {

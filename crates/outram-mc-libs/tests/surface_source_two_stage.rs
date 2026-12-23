@@ -104,9 +104,7 @@ fn two_shell_void() -> Geometry {
 /// Track-length flux in the **outer shell only** (cell index 1) — entirely
 /// beyond the recording surface.
 fn shell_flux_tally() -> Tally {
-    Tally::new(1, "shell flux", vec![FilterKind::Cell(CellFilter {
-            cell_indices: vec![1],
-        })], vec![ScoreType::Flux])
+    Tally::new(1, "shell flux", vec![FilterKind::cell(vec![1])], vec![ScoreType::Flux])
 }
 
 fn settings(n_particles: usize, seed: u64) -> FixedSourceSettings {

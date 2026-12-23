@@ -97,16 +97,8 @@ fn main() {
     // fuel kernel, graphite coatings at increasing density (buffer < OPyC <
     // IPyC, the real TRISO ordering), a SiC layer, and a FLiBe coolant.
     // Two tiny helpers so the eight materials below read as one line each.
-    let nc = |nuclide_idx: usize, atom_density: f64| NuclideComponent {
-        nuclide_idx,
-        atom_density,
-    };
-    let mat = |id: i32, name: &str, comps: Vec<NuclideComponent>| Material {
-        id,
-        name: name.into(),
-        temperature_kelvin: TEMP_K,
-        components: comps,
-    };
+    let nc = |nuclide_idx: usize, atom_density: f64| NuclideComponent::new(nuclide_idx, atom_density);
+    let mat = |id: i32, name: &str, comps: Vec<NuclideComponent>| Material::new(id, name, comps, TEMP_K);
 
     let fuel = mat(
         1,

@@ -232,9 +232,7 @@ mod desktop {
     ) -> (Vec<f64>, Vec<f64>, Vec<f64>) {
         let (mut me, mut mln, mut fb) = (Vec::new(), Vec::new(), Vec::new());
         for &seed in seeds {
-            let mut tally = Tally::new(1, "godiva flux spectrum", vec![FilterKind::Energy(EnergyFilter {
-                    bins: edges.to_vec(),
-                })], vec![ScoreType::Flux]);
+            let mut tally = Tally::new(1, "godiva flux spectrum", vec![FilterKind::energy(edges.to_vec())], vec![ScoreType::Flux]);
             let settings = KeffSettings { temperature_k: TEMP_K, ..KeffSettings::new(HISTORIES, INACTIVE, ACTIVE).seed(seed) };
             let src = SourceBox {
                 lower: Position::new(-RADIUS_CM, -RADIUS_CM, -RADIUS_CM),

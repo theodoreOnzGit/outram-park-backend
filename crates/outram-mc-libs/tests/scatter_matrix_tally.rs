@@ -89,34 +89,12 @@ fn nuclides() -> Vec<Nuclide> {
 
 fn materials() -> Vec<Material> {
     vec![
-        Material {
-            id: 1,
-            name: "Godiva HEU".into(),
-            temperature_kelvin: 293.6,
-            components: vec![
-                NuclideComponent {
-                    nuclide_idx: 0,
-                    atom_density: 4.9184e-4,
-                },
-                NuclideComponent {
-                    nuclide_idx: 1,
-                    atom_density: 4.4994e-2,
-                },
-                NuclideComponent {
-                    nuclide_idx: 2,
-                    atom_density: 2.4984e-3,
-                },
-            ],
-        },
-        Material {
-            id: 2,
-            name: "H moderator".into(),
-            temperature_kelvin: 293.6,
-            components: vec![NuclideComponent {
-                nuclide_idx: 3,
-                atom_density: 6.6e-2,
-            }],
-        },
+        Material::new(1, "Godiva HEU", vec![
+                NuclideComponent::new(0, 4.9184e-4),
+                NuclideComponent::new(1, 4.4994e-2),
+                NuclideComponent::new(2, 2.4984e-3),
+            ], 293.6),
+        Material::new(2, "H moderator", vec![NuclideComponent::new(3, 6.6e-2)], 293.6),
     ]
 }
 
@@ -172,12 +150,8 @@ fn scatter_matrix_conserves_events_and_admits_upscatter() {
 
     // ── Run 1: the (g_in, g_out) matrix ──────────────────────────────────────
     let mut matrix = Tally::new(1, "scatter matrix", vec![
-            FilterKind::Energy(EnergyFilter {
-                bins: edges.clone(),
-            }),
-            FilterKind::EnergyOut(EnergyOutFilter {
-                bins: edges.clone(),
-            }),
+            FilterKind::energy(edges.clone()),
+            FilterKind::energy_out(edges.clone()),
         ], vec![ScoreType::ScatterN]);
     match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(r_fuel), &settings()).run_tallied(&nucs, Some(&mut matrix)) { Ok(r) => r, Err(e) => panic!("{e}") };
 
@@ -191,12 +165,8 @@ fn scatter_matrix_conserves_events_and_admits_upscatter() {
     // ~1.2e-4 (measured 2026-09-19) through no fault of the estimator. Keeping
     // the accepted event sets identical is what makes the sum an identity.
     let mut total = Tally::new(2, "scatter total", vec![
-            FilterKind::Energy(EnergyFilter {
-                bins: vec![edges[0], edges[N_GROUPS]],
-            }),
-            FilterKind::EnergyOut(EnergyOutFilter {
-                bins: vec![edges[0], edges[N_GROUPS]],
-            }),
+            FilterKind::energy(vec![edges[0], edges[N_GROUPS]]),
+            FilterKind::energy_out(vec![edges[0], edges[N_GROUPS]]),
         ], vec![ScoreType::ScatterN]);
     match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(r_fuel), &settings()).run_tallied(&nucs, Some(&mut total)) { Ok(r) => r, Err(e) => panic!("{e}") };
 

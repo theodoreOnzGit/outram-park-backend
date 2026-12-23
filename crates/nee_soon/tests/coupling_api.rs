@@ -58,25 +58,11 @@ fn model() -> (Geometry, Vec<Material>, Vec<Nuclide>, SourceBox) {
         293.6,
     );
     let geometry = Geometry::new(surfaces, vec![cell], vec![Universe::new(0, vec![0])], vec![], 0);
-    let materials = vec![Material {
-        id: 1,
-        name: "HEU".into(),
-        temperature_kelvin: 293.6,
-        components: vec![
-            NuclideComponent {
-                nuclide_idx: 0,
-                atom_density: 4.9184e-4,
-            },
-            NuclideComponent {
-                nuclide_idx: 1,
-                atom_density: 4.4994e-2,
-            },
-            NuclideComponent {
-                nuclide_idx: 2,
-                atom_density: 2.4984e-3,
-            },
-        ],
-    }];
+    let materials = vec![Material::new(1, "HEU", vec![
+            NuclideComponent::new(0, 4.9184e-4),
+            NuclideComponent::new(1, 4.4994e-2),
+            NuclideComponent::new(2, 2.4984e-3),
+        ], 293.6)];
     let nuclides = vec![
         Nuclide::from_core("U234").expect("U234 in CORE WMP library"),
         Nuclide::from_core("U235").expect("U235 in CORE WMP library"),

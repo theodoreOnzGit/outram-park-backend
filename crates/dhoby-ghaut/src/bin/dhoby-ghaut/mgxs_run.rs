@@ -104,14 +104,10 @@ fn tallies(groups: &GroupStructure, mesh: &Arc<UnstructuredMesh>) -> (Tally, Tal
     let n_c = mesh.n_cells();
     let n_g = groups.n_groups();
     let mesh_f = || {
-        FilterKind::Mesh(MeshFilter {
-            mesh: MeshKind::Unstructured(mesh.clone()),
-        })
+        FilterKind::mesh(MeshKind::Unstructured(mesh.clone()))
     };
     let e = || {
-        FilterKind::Energy(EnergyFilter {
-            bins: groups.edges().to_vec(),
-        })
+        FilterKind::energy(groups.edges().to_vec())
     };
     let scalar = Tally::new(81, "workbench mgxs scalar", vec![mesh_f(), e()], SCALAR_SCORES.to_vec());
     let matrix = Tally {
@@ -120,9 +116,7 @@ fn tallies(groups: &GroupStructure, mesh: &Arc<UnstructuredMesh>) -> (Tally, Tal
         filters: vec![
             mesh_f(),
             e(),
-            FilterKind::EnergyOut(EnergyOutFilter {
-                bins: groups.edges().to_vec(),
-            }),
+            FilterKind::energy_out(groups.edges().to_vec()),
         ],
         // The same scores, same order, as `nee_soon::mgxs::matrix_tally`.
         scores: MATRIX_SCORE_TYPES.to_vec(),

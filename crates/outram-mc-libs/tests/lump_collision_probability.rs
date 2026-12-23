@@ -348,10 +348,7 @@ fn medium() -> Option<&'static (Vec<outram_mc_libs::prelude::Nuclide>, Vec<f64>)
 
 fn components(v: &[(usize, f64)]) -> Vec<NuclideComponent> {
     v.iter()
-        .map(|&(nuclide_idx, atom_density)| NuclideComponent {
-            nuclide_idx,
-            atom_density,
-        })
+        .map(|&(nuclide_idx, atom_density)| NuclideComponent::new(nuclide_idx, atom_density))
         .collect()
 }
 
@@ -418,12 +415,7 @@ fn a_homogeneous_shell_cell_reproduces_the_infinite_medium_solution() {
     ];
     let exact = solve_deterministic(nuclides, &mix, BAND, TEMP_K, grid);
     println!("  exact infinite-medium p_esc = {:.12}", exact.escaped);
-    let mats = vec![Material {
-        id: 3,
-        name: "homogenised".into(),
-        temperature_kelvin: TEMP_K,
-        components: components(&[(0, n_c), (1, N_U8)]),
-    }];
+    let mats = vec![Material::new(3, "homogenised", components(&[(0, n_c), (1, N_U8)]), TEMP_K)];
     let mut worst_cons = 0.0_f64;
     for r in [0.01_f64, 100.0] {
         for k in [1usize, 3] {
@@ -537,18 +529,8 @@ fn the_thick_lump_matches_a_deterministic_collision_probability_solution() {
     ];
     let hom = solve_deterministic(nuclides, &mix, BAND, TEMP_K, grid).escaped;
     let mats = vec![
-        Material {
-            id: 1,
-            name: "U-238 lump".into(),
-            temperature_kelvin: TEMP_K,
-            components: components(&[(1, N_U8 / VFRAC)]),
-        },
-        Material {
-            id: 2,
-            name: "graphite".into(),
-            temperature_kelvin: TEMP_K,
-            components: components(&[(0, n_c / (1.0 - VFRAC))]),
-        },
+        Material::new(1, "U-238 lump", components(&[(1, N_U8 / VFRAC)]), TEMP_K),
+        Material::new(2, "graphite", components(&[(0, n_c / (1.0 - VFRAC))]), TEMP_K),
     ];
     let mut sigma_peak = 0.0_f64;
     let mut e = 6.0_f64;

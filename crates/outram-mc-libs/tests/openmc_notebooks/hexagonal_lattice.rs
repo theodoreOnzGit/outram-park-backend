@@ -133,39 +133,17 @@ const U_OUTER: usize = 3; // all water
 /// with H:O = 2:1.
 fn materials() -> Vec<Material> {
     // U235 metal: N = 10·N_A/235.04 = 0.025626 /b·cm.
-    let fuel = Material {
-        id: 1,
-        name: "fuel (U235)".into(),
-        temperature_kelvin: 293.6,
-        components: vec![NuclideComponent {
-            nuclide_idx: 0,
-            atom_density: 0.025626,
-        }],
-    };
+    let fuel = Material::new(1, "fuel (U235)", vec![NuclideComponent::new(0, 0.025626)], 293.6);
     // U238 metal: N = 10·N_A/238.05 = 0.025303 /b·cm.
-    let fuel2 = Material {
-        id: 2,
-        name: "fuel2 (U238)".into(),
-        temperature_kelvin: 293.6,
-        components: vec![NuclideComponent {
-            nuclide_idx: 1,
-            atom_density: 0.025303,
-        }],
-    };
+    let fuel2 = Material::new(2, "fuel2 (U238)", vec![NuclideComponent::new(1, 0.025303)], 293.6);
     // Light water: N_H2O = 1·N_A/18.015 = 0.033427 /b·cm ⇒ H = 0.066854, O = 0.033427.
     let water = Material {
         id: 3,
         name: "water".into(),
         temperature_kelvin: 293.6,
         components: vec![
-            NuclideComponent {
-                nuclide_idx: 2,
-                atom_density: 0.066854,
-            }, // H1
-            NuclideComponent {
-                nuclide_idx: 3,
-                atom_density: 0.033427,
-            }, // O16
+            NuclideComponent::new(2, 0.066854), // H1
+            NuclideComponent::new(3, 0.033427), // O16
         ],
     };
     vec![fuel, fuel2, water]

@@ -42,33 +42,15 @@ fn nuclides() -> Vec<Nuclide> {
 }
 
 fn comp(nuclide_idx: usize, atom_density: f64) -> NuclideComponent {
-    NuclideComponent {
-        nuclide_idx,
-        atom_density,
-    }
+    NuclideComponent::new(nuclide_idx, atom_density)
 }
 
 /// Fuel (LEU in graphite), graphite, dilute graphite "gas".
 fn materials(t: f64) -> Vec<Material> {
     vec![
-        Material {
-            id: 1,
-            name: "fuel".into(),
-            temperature_kelvin: t,
-            components: vec![comp(0, 4.0e-4), comp(1, 4.0e-3), comp(2, 5.0e-2)],
-        },
-        Material {
-            id: 2,
-            name: "graphite".into(),
-            temperature_kelvin: t,
-            components: vec![comp(2, 8.0e-2)],
-        },
-        Material {
-            id: 3,
-            name: "dilute gas".into(),
-            temperature_kelvin: t,
-            components: vec![comp(2, 1.0e-5)],
-        },
+        Material::new(1, "fuel", vec![comp(0, 4.0e-4), comp(1, 4.0e-3), comp(2, 5.0e-2)], t),
+        Material::new(2, "graphite", vec![comp(2, 8.0e-2)], t),
+        Material::new(3, "dilute gas", vec![comp(2, 1.0e-5)], t),
     ]
 }
 
@@ -288,12 +270,8 @@ fn a_cold_majorant_does_not_bound_hot_multipole_data() {
 /// Flux and total by the three leaf cells × 2 groups.
 fn cell_tally() -> Tally {
     Tally::new(7, "cells", vec![
-            FilterKind::Cell(CellFilter {
-                cell_indices: vec![0, 1, 2],
-            }),
-            FilterKind::Energy(EnergyFilter {
-                bins: vec![1.0e-5, 0.625, 2.0e7],
-            }),
+            FilterKind::cell(vec![0, 1, 2]),
+            FilterKind::energy(vec![1.0e-5, 0.625, 2.0e7]),
         ], vec![ScoreType::Flux, ScoreType::Total])
 }
 

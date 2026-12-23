@@ -204,17 +204,9 @@ fn material(id: i32, name: &str, density_g_cc: f64, elements: &[(&str, f64)]) ->
     let n_total = density_g_cc * AVOGADRO / m_bar * 1.0e-24; // atoms/barn-cm
     let components = elements
         .iter()
-        .map(|(iso, frac)| NuclideComponent {
-            nuclide_idx: index_of(iso),
-            atom_density: n_total * frac,
-        })
+        .map(|(iso, frac)| NuclideComponent::new(index_of(iso), n_total * frac))
         .collect();
-    Material {
-        id,
-        name: name.into(),
-        components,
-        temperature_kelvin: TEMP,
-    }
+    Material::new(id, name, components, TEMP)
 }
 
 /// Material 0 = air (N and Ar folded into O), material 1 = concrete (K and Ca
@@ -417,9 +409,7 @@ fn mesh() -> RegularMesh {
 fn flux_tally() -> Tally {
     let m = mesh();
     let n = m.n_bins();
-    Tally::new(42, "flux tally", vec![FilterKind::Mesh(MeshFilter {
-            mesh: MeshKind::Regular(m),
-        })], vec![ScoreType::Flux])
+    Tally::new(42, "flux tally", vec![FilterKind::mesh(MeshKind::Regular(m))], vec![ScoreType::Flux])
 }
 
 fn source() -> FixedSource {

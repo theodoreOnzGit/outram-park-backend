@@ -183,9 +183,7 @@ mod desktop {
         let materials = vec![godiva::material()];
 
         let edges = log_grid(N_BINS);
-        let mut tally = Tally::new(1, "godiva flux spectrum", vec![FilterKind::Energy(EnergyFilter {
-                bins: edges.clone(),
-            })], vec![ScoreType::Flux]);
+        let mut tally = Tally::new(1, "godiva flux spectrum", vec![FilterKind::energy(edges.clone())], vec![ScoreType::Flux]);
 
         let settings = KeffSettings { temperature_k: TEMP_K, ..KeffSettings::new(HISTORIES, INACTIVE, ACTIVE).seed(std::env::var("OURS_SEED")
                 .ok()

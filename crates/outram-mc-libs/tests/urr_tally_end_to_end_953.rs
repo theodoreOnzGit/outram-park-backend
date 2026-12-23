@@ -179,15 +179,7 @@ struct Batch {
 }
 
 fn fixed_source_batches(nuclides: &[Nuclide], n_batches: usize, per_batch: usize) -> Vec<Batch> {
-    let mats = vec![Material {
-        id: 1,
-        name: "U238".into(),
-        components: vec![NuclideComponent {
-            nuclide_idx: 0,
-            atom_density: 0.0482,
-        }],
-        temperature_kelvin: TEMP,
-    }];
+    let mats = vec![Material::new(1, "U238", vec![NuclideComponent::new(0, 0.0482)], TEMP)];
     let geom = u238_sphere(15.0);
     let source = FixedSource::Point {
         r: Position::ZERO,
@@ -195,9 +187,7 @@ fn fixed_source_batches(nuclides: &[Nuclide], n_batches: usize, per_batch: usize
     };
     (0..n_batches)
         .map(|b| {
-            let mut tally = Tally::new(953, "window", vec![FilterKind::Energy(EnergyFilter {
-                    bins: WINDOW.to_vec(),
-                })], vec![ScoreType::Absorption]);
+            let mut tally = Tally::new(953, "window", vec![FilterKind::energy(WINDOW.to_vec())], vec![ScoreType::Absorption]);
             let mut rec = TrackRecorder::new(4 * per_batch, 100_000);
             let settings = FixedSourceSettings {
                 n_particles: per_batch,
@@ -317,9 +307,7 @@ fn uo2_cube(a: f64, delta: bool) -> Geometry {
 }
 
 fn window_tally() -> Tally {
-    Tally::new(953, "window", vec![FilterKind::Energy(EnergyFilter {
-            bins: WINDOW.to_vec(),
-        })], vec![ScoreType::Flux, ScoreType::Absorption])
+    Tally::new(953, "window", vec![FilterKind::energy(WINDOW.to_vec())], vec![ScoreType::Flux, ScoreType::Absorption])
 }
 
 /// `(R, relative sigma)` with `R = absorption / flux` in the window (the
@@ -358,25 +346,11 @@ fn delta_collision_estimators_agree_with_track_length_in_the_urr() {
         return;
     };
     let nucs = vec![u235, u238, o16];
-    let mats = vec![Material {
-        id: 1,
-        name: "UO2".into(),
-        temperature_kelvin: TEMP,
-        components: vec![
-            NuclideComponent {
-                nuclide_idx: 0,
-                atom_density: 1.16e-3,
-            },
-            NuclideComponent {
-                nuclide_idx: 1,
-                atom_density: 2.21e-2,
-            },
-            NuclideComponent {
-                nuclide_idx: 2,
-                atom_density: 4.65e-2,
-            },
-        ],
-    }];
+    let mats = vec![Material::new(1, "UO2", vec![
+            NuclideComponent::new(0, 1.16e-3),
+            NuclideComponent::new(1, 2.21e-2),
+            NuclideComponent::new(2, 4.65e-2),
+        ], TEMP)];
     let a = 20.0;
     let grid: Vec<f64> = (0..4096)
         .map(|i| (1.0e-5_f64.r_ln() + (2.0e7_f64.r_ln() - 1.0e-5_f64.r_ln()) * i as f64 / 4095.0).r_exp())

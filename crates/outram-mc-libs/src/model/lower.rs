@@ -796,17 +796,9 @@ impl Lowering {
                     self.nuclides.len() - 1
                 }
             };
-            components.push(NuclideComponent {
-                nuclide_idx: idx,
-                atom_density: to_atoms_per_barn_cm(d),
-            });
+            components.push(NuclideComponent::new(idx, to_atoms_per_barn_cm(d)));
         }
-        self.materials.push(crate::material::material::Material {
-            id: self.materials.len() as i32 + 1,
-            name: r.name.clone(),
-            components,
-            temperature_kelvin: t,
-        });
+        self.materials.push(crate::material::material::Material::new(self.materials.len() as i32 + 1, r.name.clone(), components, t));
         self.descriptions.push(m.clone());
         self.resolved.push(r);
         Ok(self.materials.len() - 1)

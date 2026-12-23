@@ -73,28 +73,15 @@ fn main() {
 
     let mut mats = fuel_pebble_materials(NUC, BoronReading::Natural, TEMP_K);
     mats.truncate(6);
-    mats.push(Material {
-        id: 70,
-        name: "helium (empty)".into(),
-        components: vec![],
-        temperature_kelvin: TEMP_K,
-    });
+    mats.push(Material::new(70, "helium (empty)", vec![], TEMP_K));
     let z = zone_composition(22).unwrap();
-    mats.push(Material {
-        id: 71,
-        name: "reflector".into(),
-        components: NUC.c_graphite
+    mats.push(Material::new(71, "reflector", NUC.c_graphite
             .components(z.carbon)
             .into_iter()
             .chain([
-            NuclideComponent {
-                nuclide_idx: NUC.b10,
-                atom_density: z.natural_boron * 0.199,
-            },
+            NuclideComponent::new(NUC.b10, z.natural_boron * 0.199),
             ])
-            .collect(),
-        temperature_kelvin: TEMP_K,
-    });
+            .collect(), TEMP_K));
 
     // Per-material S(a,b) (gh:#462, #1581). Audited 2026-11-14: the graphite
     // slot is referenced by the graphite and the reflector only; the SiC slots

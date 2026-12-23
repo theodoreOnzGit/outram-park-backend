@@ -93,25 +93,11 @@ fn nuclides() -> Vec<Nuclide> {
 
 /// One homogeneous HEU material — Godiva densities.
 fn materials() -> Vec<Material> {
-    vec![Material {
-        id: 1,
-        name: "HEU".into(),
-        temperature_kelvin: 293.6,
-        components: vec![
-            NuclideComponent {
-                nuclide_idx: 0,
-                atom_density: 4.9184e-4,
-            },
-            NuclideComponent {
-                nuclide_idx: 1,
-                atom_density: 4.4994e-2,
-            },
-            NuclideComponent {
-                nuclide_idx: 2,
-                atom_density: 2.4984e-3,
-            },
-        ],
-    }]
+    vec![Material::new(1, "HEU", vec![
+            NuclideComponent::new(0, 4.9184e-4),
+            NuclideComponent::new(1, 4.4994e-2),
+            NuclideComponent::new(2, 2.4984e-3),
+        ], 293.6)]
 }
 
 /// A box with **all six faces reflective**: an infinite homogeneous medium, so

@@ -876,21 +876,10 @@ mod tests {
             Nuclide::from_core("U235").expect("U235"),
             Nuclide::from_core("U238").expect("U238"),
         ];
-        let mat = |id: i32, a: f64, b: f64| Material {
-            id,
-            name: format!("m{id}"),
-            components: vec![
-                NuclideComponent {
-                    nuclide_idx: 0,
-                    atom_density: a,
-                },
-                NuclideComponent {
-                    nuclide_idx: 1,
-                    atom_density: b,
-                },
-            ],
-            temperature_kelvin: TEMP,
-        };
+        let mat = |id: i32, a: f64, b: f64| Material::new(id, format!("m{id}"), vec![
+                NuclideComponent::new(0, a),
+                NuclideComponent::new(1, b),
+            ], TEMP);
         let mats = vec![mat(1, 4.4994e-2, 2.4984e-3), mat(2, 1.0e-4, 4.7e-2)];
         let sph = |r: f64, bc| {
             SurfaceKind::sphere(0.0, 0.0, 0.0, r, bc)

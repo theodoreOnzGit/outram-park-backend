@@ -61,29 +61,11 @@ fn nuclides() -> Vec<Nuclide> {
 }
 
 fn materials() -> Vec<Material> {
-    let comp = |nuclide_idx, atom_density| NuclideComponent {
-        nuclide_idx,
-        atom_density,
-    };
+    let comp = |nuclide_idx, atom_density| NuclideComponent::new(nuclide_idx, atom_density);
     vec![
-        Material {
-            id: 1,
-            name: "fuel".into(),
-            temperature_kelvin: TEMP,
-            components: vec![comp(0, 1.0e-3), comp(1, 4.0e-3), comp(2, 5.0e-2)],
-        },
-        Material {
-            id: 2,
-            name: "graphite".into(),
-            temperature_kelvin: TEMP,
-            components: vec![comp(2, 8.0e-2)],
-        },
-        Material {
-            id: 3,
-            name: "dilute gas".into(),
-            temperature_kelvin: TEMP,
-            components: vec![comp(2, 1.0e-5)],
-        },
+        Material::new(1, "fuel", vec![comp(0, 1.0e-3), comp(1, 4.0e-3), comp(2, 5.0e-2)], TEMP),
+        Material::new(2, "graphite", vec![comp(2, 8.0e-2)], TEMP),
+        Material::new(3, "dilute gas", vec![comp(2, 1.0e-5)], TEMP),
     ]
 }
 

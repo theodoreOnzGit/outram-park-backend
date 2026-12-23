@@ -103,18 +103,9 @@ fn godiva_material() -> Material {
         name: "Godiva HEU".into(),
         temperature_kelvin: 293.6,
         components: vec![
-            NuclideComponent {
-                nuclide_idx: 0,
-                atom_density: 4.9184e-4,
-            }, // U-234
-            NuclideComponent {
-                nuclide_idx: 1,
-                atom_density: 4.4994e-2,
-            }, // U-235
-            NuclideComponent {
-                nuclide_idx: 2,
-                atom_density: 2.4984e-3,
-            }, // U-238
+            NuclideComponent::new(0, 4.9184e-4), // U-234
+            NuclideComponent::new(1, 4.4994e-2), // U-235
+            NuclideComponent::new(2, 2.4984e-3), // U-238
         ],
     }
 }
@@ -186,15 +177,7 @@ fn pincell_criticality_eigenvalue_via_godiva_bare_sphere() {
 #[test]
 fn pincell_leakage_reduces_reactivity() {
     let nuclides = vec![Nuclide::from_core("U235").unwrap()];
-    let material = Material {
-        id: 1,
-        name: "U235".into(),
-        temperature_kelvin: 293.6,
-        components: vec![NuclideComponent {
-            nuclide_idx: 0,
-            atom_density: 4.8e-2,
-        }],
-    };
+    let material = Material::new(1, "U235", vec![NuclideComponent::new(0, 4.8e-2)], 293.6);
     let settings = KeffSettings::new(1000, 15, 25);
 
     let k_big = run_keff(9.0, &material, &nuclides, &settings).k_mean;
@@ -271,15 +254,7 @@ fn pincell_heterogeneous_csg_with_cell_flux_tally() {
     nuclides.push(Nuclide::from_core("H1").expect("H1 in CORE WMP library"));
 
     let fuel = godiva_material();
-    let moderator = Material {
-        id: 2,
-        name: "H moderator".into(),
-        temperature_kelvin: 293.6,
-        components: vec![NuclideComponent {
-            nuclide_idx: 3,
-            atom_density: 6.6e-2,
-        }],
-    };
+    let moderator = Material::new(2, "H moderator", vec![NuclideComponent::new(3, 6.6e-2)], 293.6);
     let materials = vec![fuel, moderator];
 
     let half = 0.63;
@@ -483,18 +458,9 @@ fn pincell_materials() -> Vec<Material> {
         name: "UO2".into(),
         temperature_kelvin: 293.6,
         components: vec![
-            NuclideComponent {
-                nuclide_idx: 0,
-                atom_density: 0.03 * n_uo2,
-            }, // U235
-            NuclideComponent {
-                nuclide_idx: 1,
-                atom_density: 0.97 * n_uo2,
-            }, // U238
-            NuclideComponent {
-                nuclide_idx: 2,
-                atom_density: 2.0 * n_uo2,
-            }, // O16
+            NuclideComponent::new(0, 0.03 * n_uo2), // U235
+            NuclideComponent::new(1, 0.97 * n_uo2), // U238
+            NuclideComponent::new(2, 2.0 * n_uo2), // O16
         ],
     };
 
@@ -503,17 +469,9 @@ fn pincell_materials() -> Vec<Material> {
     let zr_components: Vec<NuclideComponent> = ZR_ISOTOPES
         .iter()
         .enumerate()
-        .map(|(i, (_, frac))| NuclideComponent {
-            nuclide_idx: 3 + i,
-            atom_density: frac * n_zr,
-        })
+        .map(|(i, (_, frac))| NuclideComponent::new(3 + i, frac * n_zr))
         .collect();
-    let zirc = Material {
-        id: 2,
-        name: "Zircaloy".into(),
-        temperature_kelvin: 293.6,
-        components: zr_components,
-    };
+    let zirc = Material::new(2, "Zircaloy", zr_components, 293.6);
 
     // Light water, ρ = 1.0 g/cm³, M = 18.015. N_H2O = 1.0·6.02214e23/18.015 = 0.033427 /b·cm.
     let n_h2o = 0.033427;
@@ -522,14 +480,8 @@ fn pincell_materials() -> Vec<Material> {
         name: "water".into(),
         temperature_kelvin: 293.6,
         components: vec![
-            NuclideComponent {
-                nuclide_idx: 8,
-                atom_density: 2.0 * n_h2o,
-            }, // H1 (S(α,β))
-            NuclideComponent {
-                nuclide_idx: 2,
-                atom_density: n_h2o,
-            }, // O16
+            NuclideComponent::new(8, 2.0 * n_h2o), // H1 (S(α,β))
+            NuclideComponent::new(2, n_h2o), // O16
         ],
     };
 

@@ -190,7 +190,7 @@ impl CoupledOperator {
             let comps = &mut self.materials[m].components;
             match comps.iter_mut().find(|c| c.nuclide_idx == t) {
                 Some(c) => c.atom_density = density,
-                None => comps.push(NuclideComponent { nuclide_idx: t, atom_density: density }),
+                None => comps.push(NuclideComponent::new(t, density)),
             }
         }
     }
@@ -216,8 +216,8 @@ impl TransportOperator for CoupledOperator {
         }
         let groups = self.energies.len() - 1;
         let mut tally = Tally::new(1, "depletion flux", vec![
-                FilterKind::Material(MaterialFilter { material_indices: self.depletable.clone() }),
-                FilterKind::Energy(EnergyFilter { bins: self.energies.clone() }),
+                FilterKind::material(self.depletable.clone()),
+                FilterKind::energy(self.energies.clone()),
             ], vec![ScoreType::Flux]);
         let mut settings = self.settings.clone();
         settings.seed = self.settings.seed.wrapping_add(self.calls);

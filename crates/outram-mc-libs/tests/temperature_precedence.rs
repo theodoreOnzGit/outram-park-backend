@@ -108,25 +108,11 @@ fn model(cell_t: f64, mat_t: f64) -> (Geometry, Vec<Material>) {
             0,
             cell_t,
         )], vec![Universe::new(0, vec![0])], vec![], 0);
-    let mats = vec![Material {
-        id: 1,
-        name: "HEU".into(),
-        components: vec![
-            NuclideComponent {
-                nuclide_idx: 0,
-                atom_density: 4.4994e-2,
-            },
-            NuclideComponent {
-                nuclide_idx: 1,
-                atom_density: 2.4984e-3,
-            },
-            NuclideComponent {
-                nuclide_idx: 2,
-                atom_density: 5.0e-3,
-            },
-        ],
-        temperature_kelvin: mat_t,
-    }];
+    let mats = vec![Material::new(1, "HEU", vec![
+            NuclideComponent::new(0, 4.4994e-2),
+            NuclideComponent::new(1, 2.4984e-3),
+            NuclideComponent::new(2, 5.0e-3),
+        ], mat_t)];
     (geom, mats)
 }
 

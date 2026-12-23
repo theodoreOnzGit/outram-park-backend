@@ -140,11 +140,11 @@ fn pin_cell_k(ppm: f64, inventory: &[(String, f64)], n_active: usize) -> KeffRes
             if name.starts_with('U') {
                 n_heavy += dens;
             }
-            fuel.push(NuclideComponent { nuclide_idx: nuclides.len(), atom_density: *dens });
+            fuel.push(NuclideComponent::new(nuclides.len(), *dens));
             nuclides.push(nuc);
         }
     }
-    fuel.push(NuclideComponent { nuclide_idx: nuclides.len(), atom_density: 2.0 * n_heavy });
+    fuel.push(NuclideComponent::new(nuclides.len(), 2.0 * n_heavy));
     let i_o = nuclides.len();
     nuclides.push(Nuclide::from_core("O16").expect("O16 in CORE"));
     let i_h = nuclides.len();
@@ -152,17 +152,12 @@ fn pin_cell_k(ppm: f64, inventory: &[(String, f64)], n_active: usize) -> KeffRes
     let i_b = nuclides.len();
     nuclides.push(Nuclide::from_core("B10").expect("B10 in CORE"));
     let materials = vec![
-        Material { id: 1, name: "fuel".into(), temperature_kelvin: 293.6, components: fuel },
-        Material {
-            id: 2,
-            name: "water".into(),
-            temperature_kelvin: 293.6,
-            components: vec![
-                NuclideComponent { nuclide_idx: i_h, atom_density: 6.69e-2 },
-                NuclideComponent { nuclide_idx: i_o, atom_density: 3.345e-2 },
-                NuclideComponent { nuclide_idx: i_b, atom_density: ppm * B10_PER_PPM },
-            ],
-        },
+        Material::new(1, "fuel", fuel, 293.6),
+        Material::new(2, "water", vec![
+                NuclideComponent::new(i_h, 6.69e-2),
+                NuclideComponent::new(i_o, 3.345e-2),
+                NuclideComponent::new(i_b, ppm * B10_PER_PPM),
+            ], 293.6),
     ];
     let ks = KeffSettings::new(2500, 8, n_active);
     let src = SourceBox {

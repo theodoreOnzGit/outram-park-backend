@@ -55,15 +55,10 @@ fn nuclides() -> Vec<Nuclide> {
 }
 
 fn heu(t: f64) -> Material {
-    Material {
-        id: 1,
-        name: "U235 + H1".into(),
-        temperature_kelvin: t,
-        components: vec![
-            NuclideComponent { nuclide_idx: 0, atom_density: 4.5e-3 },
-            NuclideComponent { nuclide_idx: 1, atom_density: 3.0e-2 },
-        ],
-    }
+    Material::new(1, "U235 + H1", vec![
+            NuclideComponent::new(0, 4.5e-3),
+            NuclideComponent::new(1, 3.0e-2),
+        ], t)
 }
 
 fn sphere(cell_t: Option<f64>) -> Geometry {

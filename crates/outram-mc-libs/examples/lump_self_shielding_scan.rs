@@ -176,30 +176,12 @@ fn main() {
     // Two-region materials: volume-weighted back to the average above.
     let comp = |v: &[(usize, f64)]| -> Vec<NuclideComponent> {
         v.iter()
-            .map(|&(nuclide_idx, atom_density)| NuclideComponent {
-                nuclide_idx,
-                atom_density,
-            })
+            .map(|&(nuclide_idx, atom_density)| NuclideComponent::new(nuclide_idx, atom_density))
             .collect()
     };
-    let fuel = Material {
-        id: 1,
-        name: "U-238 lump".into(),
-        temperature_kelvin: TEMP,
-        components: comp(&[(1, n_u8_avg / vfrac)]),
-    };
-    let moderator = Material {
-        id: 2,
-        name: "graphite".into(),
-        temperature_kelvin: TEMP,
-        components: comp(&[(0, n_c_avg / (1.0 - vfrac))]),
-    };
-    let homogeneous = Material {
-        id: 3,
-        name: "homogenised".into(),
-        temperature_kelvin: TEMP,
-        components: comp(&[(0, n_c_avg), (1, n_u8_avg)]),
-    };
+    let fuel = Material::new(1, "U-238 lump", comp(&[(1, n_u8_avg / vfrac)]), TEMP);
+    let moderator = Material::new(2, "graphite", comp(&[(0, n_c_avg / (1.0 - vfrac))]), TEMP);
+    let homogeneous = Material::new(3, "homogenised", comp(&[(0, n_c_avg), (1, n_u8_avg)]), TEMP);
 
     // ── Control ────────────────────────────────────────────────────────────
     // The SAME walker on a cell whose two regions carry the HOMOGENISED

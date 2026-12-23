@@ -102,21 +102,13 @@ impl Mix {
     /// The material, with nuclide indices in [`TAPES`] order and zero
     /// densities dropped, at [`TEMPERATURE_K`].
     pub fn material(&self, id: i32, name: &str) -> Material {
-        Material {
-            id,
-            name: name.into(),
-            temperature_kelvin: TEMPERATURE_K,
-            components: self
+        Material::new(id, name, self
                 .densities()
                 .iter()
                 .enumerate()
                 .filter(|(_, d)| **d > 0.0)
-                .map(|(i, d)| NuclideComponent {
-                    nuclide_idx: i,
-                    atom_density: *d,
-                })
-                .collect(),
-        }
+                .map(|(i, d)| NuclideComponent::new(i, *d))
+                .collect(), TEMPERATURE_K)
     }
 
     /// The same atoms scaled by `factor` (used to homogenise a cell).

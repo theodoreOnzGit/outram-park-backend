@@ -364,18 +364,10 @@ pub fn homogenise_by_volume(
     }
     acc.sort_by_key(|(idx, _)| *idx);
 
-    Material {
-        id,
-        name: name.to_string(),
-        temperature_kelvin: temperature,
-        components: acc
+    Material::new(id, name.to_string(), acc
             .into_iter()
-            .map(|(nuclide_idx, atom_density)| NuclideComponent {
-                nuclide_idx,
-                atom_density,
-            })
-            .collect(),
-    }
+            .map(|(nuclide_idx, atom_density)| NuclideComponent::new(nuclide_idx, atom_density))
+            .collect(), temperature)
 }
 
 /// The outer radius \[cm\] of the ring-RPT homogenised-fuel shell.
@@ -670,18 +662,10 @@ mod tests {
     }
 
     fn mat(id: i32, comps: &[(usize, f64)]) -> Material {
-        Material {
-            id,
-            name: format!("m{id}"),
-            temperature_kelvin: 600.0,
-            components: comps
+        Material::new(id, format!("m{id}"), comps
                 .iter()
-                .map(|&(nuclide_idx, atom_density)| NuclideComponent {
-                    nuclide_idx,
-                    atom_density,
-                })
-                .collect(),
-        }
+                .map(|&(nuclide_idx, atom_density)| NuclideComponent::new(nuclide_idx, atom_density))
+                .collect(), 600.0)
     }
 
     #[test]

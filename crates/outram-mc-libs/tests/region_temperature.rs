@@ -394,10 +394,7 @@ fn ensemble_seeds() -> Option<Vec<u64>> {
 const HAND_K_MEAN_BITS_SEED_945: u64 = 0x3ff7e86eb8b71fdc;
 
 fn hand_materials(a: &AssembledModel) -> Vec<LowMaterial> {
-    let comp = |nuclide_idx, atom_density| NuclideComponent {
-        nuclide_idx,
-        atom_density,
-    };
+    let comp = |nuclide_idx, atom_density| NuclideComponent::new(nuclide_idx, atom_density);
     // The densities as the model resolved them (atoms/b-cm round trip), so
     // the two sides read the same numbers.
     let d = |m: usize, k: usize| a.materials[m].components[k].atom_density;

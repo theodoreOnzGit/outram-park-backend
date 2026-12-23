@@ -150,16 +150,11 @@ fn main() {
     let materials: Vec<Material> = mat_names
         .iter()
         .enumerate()
-        .map(|(id, m)| Material {
-            id: id as i32 + 1,
-            name: m.clone(),
-            temperature_kelvin: 293.6,
-            components: comps
+        .map(|(id, m)| Material::new(id as i32 + 1, m.clone(), comps
                 .iter()
                 .filter(|c| &c.0 == m)
-                .map(|c| NuclideComponent { nuclide_idx: names.iter().position(|x| x == &c.1).unwrap(), atom_density: c.2 })
-                .collect(),
-        })
+                .map(|c| NuclideComponent::new(names.iter().position(|x| x == &c.1).unwrap(), c.2))
+                .collect(), 293.6))
         .collect();
     // H in H2O per material, as OpenMC binds it (gh:#462): every material
     // holding H-1 is the moderator here, and gets a bound copy of H-1

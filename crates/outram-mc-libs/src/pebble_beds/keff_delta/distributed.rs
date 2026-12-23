@@ -121,12 +121,7 @@ mod tests {
     /// data: no tapes needed.
     fn model() -> (DeltaDomain, Vec<Material>, Vec<Nuclide>, Majorant) {
         let nucs = vec![Nuclide::from_core("U235").expect("U235"), Nuclide::from_core("U238").expect("U238")];
-        let mat = |id: i32, a: f64, b: f64| Material {
-            id,
-            name: format!("m{id}"),
-            components: vec![NuclideComponent { nuclide_idx: 0, atom_density: a }, NuclideComponent { nuclide_idx: 1, atom_density: b }],
-            temperature_kelvin: 293.6,
-        };
+        let mat = |id: i32, a: f64, b: f64| Material::new(id, format!("m{id}"), vec![NuclideComponent::new(0, a), NuclideComponent::new(1, b)], 293.6);
         let mats = vec![mat(1, 4.4994e-2, 2.4984e-3), mat(2, 1.0e-4, 4.7e-2)];
         let grid: Vec<f64> = (0..400).map(|i| 1.0e-5 * (2.0e7_f64 / 1.0e-5).r_powf(i as f64 / 399.0)).collect();
         let maj = Majorant::over_indices(&mats, &[0, 1], &nucs, &grid, 0.3);

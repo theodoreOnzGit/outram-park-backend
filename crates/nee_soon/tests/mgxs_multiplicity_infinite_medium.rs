@@ -144,21 +144,13 @@ fn multiplicity_closes_the_infinite_medium_eigenvalue() {
         Nuclide::from_core("U238").expect("U238"),
         Nuclide::from_endf_file(&be9, "Be9", uom::si::f64::ThermodynamicTemperature::new::<uom::si::thermodynamic_temperature::kelvin>(293.6), 1.0e-3).expect("Be-9 processes"),
     ];
-    let comp = |i: usize, n: f64| NuclideComponent {
-        nuclide_idx: i,
-        atom_density: n,
-    };
-    let mats = vec![Material {
-        id: 1,
-        name: "HEU + Be".into(),
-        temperature_kelvin: 293.6,
-        components: vec![
+    let comp = |i: usize, n: f64| NuclideComponent::new(i, n);
+    let mats = vec![Material::new(1, "HEU + Be", vec![
             comp(0, 4.9184e-5),
             comp(1, 4.4994e-3),
             comp(2, 2.4984e-4),
             comp(3, 0.1),
-        ],
-    }];
+        ], 293.6)];
     let geom = cube();
     let src = SourceBox {
         lower: Position::new(-HALF, -HALF, -HALF),

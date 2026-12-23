@@ -200,7 +200,7 @@ fn fixed_source_run_reproduces_path_and_energy_split() {
     let geom = void_sphere();
     let src = FixedSource::Independent(Arc::new(beam_source()));
     let n = 200_000usize;
-    let mut total = flux_tally(vec![FilterKind::Cell(CellFilter { cell_indices: vec![0] })], 1);
+    let mut total = flux_tally(vec![FilterKind::cell(vec![0])], 1);
     let res = run_fixed_source(
         &geom,
         &[],
@@ -218,7 +218,7 @@ fn fixed_source_run_reproduces_path_and_energy_split() {
     assert!((mean_l - el).abs() < five_sigma(var_l, n), "mean path {mean_l} vs {el}");
 
     let mut split = flux_tally(
-        vec![FilterKind::Energy(EnergyFilter { bins: vec![0.0, 2.0e6, 5.0e6] })],
+        vec![FilterKind::energy(vec![0.0, 2.0e6, 5.0e6])],
         2,
     );
     run_fixed_source(
@@ -254,7 +254,7 @@ fn biased_point_cloud_weights_reach_the_tally() {
         strength: 1.0,
     };
     let n = 200_000usize;
-    let mut t = flux_tally(vec![FilterKind::Cell(CellFilter { cell_indices: vec![0] })], 1);
+    let mut t = flux_tally(vec![FilterKind::cell(vec![0])], 1);
     run_fixed_source(
         &geom,
         &[],

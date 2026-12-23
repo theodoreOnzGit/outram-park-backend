@@ -89,34 +89,12 @@ fn main() {
         Nuclide::from_core("H1").unwrap(),
     ];
     let materials = vec![
-        Material {
-            id: 1,
-            name: "HEU kernel".into(),
-            temperature_kelvin: 293.6,
-            components: vec![
-                NuclideComponent {
-                    nuclide_idx: 0,
-                    atom_density: 4.9184e-4,
-                },
-                NuclideComponent {
-                    nuclide_idx: 1,
-                    atom_density: 4.4994e-2,
-                },
-                NuclideComponent {
-                    nuclide_idx: 2,
-                    atom_density: 2.4984e-3,
-                },
-            ],
-        },
-        Material {
-            id: 2,
-            name: "H matrix".into(),
-            temperature_kelvin: 293.6,
-            components: vec![NuclideComponent {
-                nuclide_idx: 3,
-                atom_density: 4.0e-2,
-            }],
-        },
+        Material::new(1, "HEU kernel", vec![
+                NuclideComponent::new(0, 4.9184e-4),
+                NuclideComponent::new(1, 4.4994e-2),
+                NuclideComponent::new(2, 2.4984e-3),
+            ], 293.6),
+        Material::new(2, "H matrix", vec![NuclideComponent::new(3, 4.0e-2)], 293.6),
     ];
 
     // Randomly pack the kernels (RSA). This is the doubly-heterogeneous geometry.

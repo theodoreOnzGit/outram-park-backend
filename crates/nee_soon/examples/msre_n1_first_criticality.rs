@@ -486,12 +486,7 @@ fn main() {
     let materials: Vec<Material> = mats
         .iter()
         .enumerate()
-        .map(|(i, (mname, comps))| Material {
-            id: i as i32 + 1,
-            name: (*mname).into(),
-            temperature_kelvin: if i == m::GRAPHITE_IDX { t_g } else if i >= base_materials && i < first_rod_material { m::SHIELD_TEMPERATURE_K } else { t_k },
-            components: comps.iter().map(|(n, d)| NuclideComponent { nuclide_idx: idx(n), atom_density: *d }).collect(),
-        })
+        .map(|(i, (mname, comps))| Material::new(i as i32 + 1, (*mname), comps.iter().map(|(n, d)| NuclideComponent::new(idx(n), *d)).collect(), if i == m::GRAPHITE_IDX { t_g } else if i >= base_materials && i < first_rod_material { m::SHIELD_TEMPERATURE_K } else { t_k }))
         .collect();
     // Per-material S(a,b), as OpenMC does (gh:#462, #1581). Audited
     // 2026-11-14: C-12 / C-13 are only in the graphite compositions (core

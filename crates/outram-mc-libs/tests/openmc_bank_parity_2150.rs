@@ -450,7 +450,7 @@ fn godiva_batch1_estimators_tallies_statepoint_match_openmc() {
     let t = extra.add_tally(Tally {
         id: 1,
         name: "spectrum".to_string(),
-        filters: vec![FilterKind::Energy(EnergyFilter { bins: edges })],
+        filters: vec![FilterKind::energy(edges)],
         scores: vec![ScoreType::Flux, ScoreType::NuFission],
         bins: Vec::new(),
         derivative: None,
@@ -886,16 +886,11 @@ fn fhr_materials() -> Vec<Material> {
         let ao: Vec<f64> = parts.iter().map(|p| p.1 * n_tot).collect();
         // OpenMC, `units="sum"`: density = sum of ao, then (ao / sum) * sum.
         let sum = ao.iter().fold(0.0, |a, x| a + x);
-        Material {
-            id,
-            name: name.to_string(),
-            temperature_kelvin: FHR_TEMP_K,
-            components: parts
+        Material::new(id, name.to_string(), parts
                 .iter()
                 .zip(&ao)
-                .map(|(p, a)| NuclideComponent { nuclide_idx: index(p.0), atom_density: a / sum * sum })
-                .collect(),
-        }
+                .map(|(p, a)| NuclideComponent::new(index(p.0), a / sum * sum))
+                .collect(), FHR_TEMP_K)
     };
     let c = |f: f64| [("C12", f * 0.9893, 12.0), ("C13", f * 0.0107, 13.0034)];
     let u = 1.0 - 0.5 - 1.0 / 6.0;

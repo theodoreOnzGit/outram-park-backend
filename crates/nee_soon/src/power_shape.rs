@@ -1007,9 +1007,7 @@ impl PowerShape {
         let ns = tally.scores.len();
         let mean = |b: usize| tally.bins.get(b * ns).map_or(0.0, |x| x.mean(n));
         match &tally.filters[0] {
-            FilterKind::Mesh(MeshFilter {
-                mesh: m @ MeshKind::Cylindrical(c),
-            }) => {
+            FilterKind::Mesh(MeshFilter { mesh: m @ MeshKind::Cylindrical(c) }) => {
                 let d = c.dimension();
                 if d[1] != 1 {
                     return Err(PowerShapeError::UnsupportedTally(
@@ -1686,7 +1684,7 @@ impl McPowerTally {
         Ok(power_tally(
             1184,
             "nee_soon power R-Z",
-            FilterKind::Mesh(MeshFilter { mesh }),
+            FilterKind::mesh(mesh),
             (r.len() - 1) * (z.len() - 1),
         ))
     }

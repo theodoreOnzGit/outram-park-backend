@@ -49,7 +49,7 @@ fn two_element_mesh() -> MeshSurfaceFilter {
 }
 
 fn energy_2g() -> FilterKind {
-    FilterKind::Energy(EnergyFilter { bins: vec![1.0, 2.0, 3.0] })
+    FilterKind::energy(vec![1.0, 2.0, 3.0])
 }
 
 /// No surfaces: a flight ending in a collision never reads the geometry.
@@ -163,16 +163,11 @@ fn nuclides() -> Vec<Nuclide> {
 }
 
 fn materials() -> Vec<Material> {
-    let comp = |nuclide_idx, atom_density| NuclideComponent { nuclide_idx, atom_density };
+    let comp = |nuclide_idx, atom_density| NuclideComponent::new(nuclide_idx, atom_density);
     vec![
-        Material {
-            id: 1,
-            name: "fuel".into(),
-            temperature_kelvin: T_COLD,
-            components: vec![comp(0, 4.0e-4), comp(1, 4.0e-3), comp(2, 5.0e-2)],
-        },
-        Material { id: 2, name: "graphite".into(), temperature_kelvin: T_COLD, components: vec![comp(2, 8.0e-2)] },
-        Material { id: 3, name: "dilute gas".into(), temperature_kelvin: T_COLD, components: vec![comp(2, 1.0e-5)] },
+        Material::new(1, "fuel", vec![comp(0, 4.0e-4), comp(1, 4.0e-3), comp(2, 5.0e-2)], T_COLD),
+        Material::new(2, "graphite", vec![comp(2, 8.0e-2)], T_COLD),
+        Material::new(3, "dilute gas", vec![comp(2, 1.0e-5)], T_COLD),
     ]
 }
 
@@ -280,7 +275,7 @@ fn delta_and_surface_tracking_give_the_same_mesh_surface_currents() {
     // the plain tally. Each batch's per-bin value is an integer count before
     // normalisation, so the sums agree to rounding of the normalisation only.
     let mut t_cell = tally(vec![
-        FilterKind::Cell(outram_mc_libs::tally::filter::CellFilter { cell_indices: vec![0, 1, 2] }),
+        FilterKind::cell(vec![0, 1, 2]),
         mesh_tally().filters.remove(0),
     ]);
     let surf2 = match outram_mc_libs::outrammc::Model::from_parts(&shells(false), &mats, cube, &s).run_tallied(&nucs, Some(&mut t_cell)) { Ok(r) => r, Err(e) => panic!("{e}") };

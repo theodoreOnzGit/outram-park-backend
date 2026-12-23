@@ -143,9 +143,7 @@ fn score_collision_point_bins_at_the_point() {
         vec![],
     )
     .unwrap();
-    let tally = Tally::new(1, "point", vec![FilterKind::Mesh(MeshFilter {
-            mesh: MeshKind::Unstructured(Arc::new(mesh)),
-        })], vec![ScoreType::Flux]);
+    let tally = Tally::new(1, "point", vec![FilterKind::mesh(MeshKind::Unstructured(Arc::new(mesh)))], vec![ScoreType::Flux]);
     let at = Position::new(0.5, 0.5, 0.5);
     let u = Direction::new(1.0, 0.0, 0.0);
     let mut point = vec![0.0; 2];
@@ -194,28 +192,12 @@ struct FlatFluxResult {
 fn flat_flux_run(gas_density: f64, n_hist: usize, l: f64, seed0: u64) -> FlatFluxResult {
     let nuclides = vec![Nuclide::from_core("H1").expect("embedded H-1")];
     let e = 1.0e6;
-    let pebble = Material {
-        id: 1,
-        name: "pebble".into(),
-        temperature_kelvin: 293.6,
-        components: vec![NuclideComponent {
-            nuclide_idx: 0,
-            atom_density: 0.09,
-        }],
-    };
-    let gas = Material {
-        id: 2,
-        name: "gas".into(),
-        temperature_kelvin: 293.6,
-        components: if gas_density > 0.0 {
-            vec![NuclideComponent {
-                nuclide_idx: 0,
-                atom_density: gas_density,
-            }]
+    let pebble = Material::new(1, "pebble", vec![NuclideComponent::new(0, 0.09)], 293.6);
+    let gas = Material::new(2, "gas", if gas_density > 0.0 {
+            vec![NuclideComponent::new(0, gas_density)]
         } else {
             vec![]
-        },
-    };
+        }, 293.6);
     let materials = vec![pebble, gas];
     let sig: Vec<f64> = materials
         .iter()
@@ -435,12 +417,8 @@ const GROUPS: [f64; 3] = [1.0e-5, 0.625, 2.0e7];
 
 fn region_tally(a: f64) -> Tally {
     Tally::new(598, "bcc region", vec![
-            FilterKind::Mesh(MeshFilter {
-                mesh: MeshKind::Unstructured(Arc::new(one_hex_mesh(0.5 * a))),
-            }),
-            FilterKind::Energy(EnergyFilter {
-                bins: GROUPS.to_vec(),
-            }),
+            FilterKind::mesh(MeshKind::Unstructured(Arc::new(one_hex_mesh(0.5 * a)))),
+            FilterKind::energy(GROUPS.to_vec()),
         ], vec![ScoreType::Flux, ScoreType::Total])
 }
 
@@ -493,30 +471,11 @@ fn delta_tally_matches_surface_track_length_on_a_bcc_cell() {
     };
     let nucs = vec![u5, c12, he4];
     let mats = vec![
-        Material {
-            id: 1,
-            name: "fuelled graphite".into(),
-            temperature_kelvin: TEMP,
-            components: vec![
-                NuclideComponent {
-                    nuclide_idx: 0,
-                    atom_density: 2.0e-5,
-                },
-                NuclideComponent {
-                    nuclide_idx: 1,
-                    atom_density: 8.67e-2,
-                },
-            ],
-        },
-        Material {
-            id: 2,
-            name: "helium".into(),
-            temperature_kelvin: TEMP,
-            components: vec![NuclideComponent {
-                nuclide_idx: 2,
-                atom_density: 2.4452e-5,
-            }],
-        },
+        Material::new(1, "fuelled graphite", vec![
+                NuclideComponent::new(0, 2.0e-5),
+                NuclideComponent::new(1, 8.67e-2),
+            ], TEMP),
+        Material::new(2, "helium", vec![NuclideComponent::new(2, 2.4452e-5)], TEMP),
     ];
     let a = 6.0;
     let grid: Vec<f64> = (0..4096)

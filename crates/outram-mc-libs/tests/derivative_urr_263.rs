@@ -62,12 +62,7 @@ fn derivatives_follow_the_sampled_urr_band() {
         .expect("tables");
     assert!(nuc.has_urr_probability_tables());
     let nuclides = vec![nuc];
-    let mats = vec![Material {
-        id: 1,
-        name: "U238".into(),
-        components: vec![NuclideComponent { nuclide_idx: 0, atom_density: 0.0222 }],
-        temperature_kelvin: 293.6,
-    }];
+    let mats = vec![Material::new(1, "U238", vec![NuclideComponent::new(0, 0.0222)], 293.6)];
     let geom = Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 20.0, BoundaryType::Reflective)], vec![Cell::fill(
             1,
             inside(0).tokens(),

@@ -151,15 +151,9 @@ pub fn assign_material_sab(
         for c in &mat.components {
             if c.nuclide_idx == s.nuclide {
                 found = true;
-                split.push(NuclideComponent {
-                    nuclide_idx: bound,
-                    atom_density: s.fraction * c.atom_density,
-                });
+                split.push(NuclideComponent::new(bound, s.fraction * c.atom_density));
                 if s.fraction < 1.0 {
-                    split.push(NuclideComponent {
-                        nuclide_idx: s.nuclide,
-                        atom_density: (1.0 - s.fraction) * c.atom_density,
-                    });
+                    split.push(NuclideComponent::new(s.nuclide, (1.0 - s.fraction) * c.atom_density));
                 }
             } else {
                 split.push(c.clone());

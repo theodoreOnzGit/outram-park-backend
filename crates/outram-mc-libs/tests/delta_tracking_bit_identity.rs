@@ -359,29 +359,11 @@ fn nuclides() -> Vec<Nuclide> {
 }
 
 fn materials() -> Vec<Material> {
-    let comp = |nuclide_idx, atom_density| NuclideComponent {
-        nuclide_idx,
-        atom_density,
-    };
+    let comp = |nuclide_idx, atom_density| NuclideComponent::new(nuclide_idx, atom_density);
     vec![
-        Material {
-            id: 1,
-            name: "fuel".into(),
-            temperature_kelvin: TEMP,
-            components: vec![comp(0, 1.0e-3), comp(1, 4.0e-3), comp(2, 5.0e-2)],
-        },
-        Material {
-            id: 2,
-            name: "graphite".into(),
-            temperature_kelvin: TEMP,
-            components: vec![comp(2, 8.0e-2)],
-        },
-        Material {
-            id: 3,
-            name: "dilute gas".into(),
-            temperature_kelvin: TEMP,
-            components: vec![comp(2, 1.0e-5)],
-        },
+        Material::new(1, "fuel", vec![comp(0, 1.0e-3), comp(1, 4.0e-3), comp(2, 5.0e-2)], TEMP),
+        Material::new(2, "graphite", vec![comp(2, 8.0e-2)], TEMP),
+        Material::new(3, "dilute gas", vec![comp(2, 1.0e-5)], TEMP),
     ]
 }
 
@@ -477,15 +459,9 @@ fn source() -> SourceBox {
 fn tally() -> Tally {
     let n = 3 * 3 * 2 * 2;
     Tally::new(599, "zones", vec![
-            FilterKind::Cell(CellFilter {
-                cell_indices: vec![0, 1, 2],
-            }),
-            FilterKind::Material(MaterialFilter {
-                material_indices: vec![0, 1, 2],
-            }),
-            FilterKind::Energy(EnergyFilter {
-                bins: vec![1.0e-5, 0.625, 2.0e7],
-            }),
+            FilterKind::cell(vec![0, 1, 2]),
+            FilterKind::material(vec![0, 1, 2]),
+            FilterKind::energy(vec![1.0e-5, 0.625, 2.0e7]),
         ], vec![ScoreType::Flux, ScoreType::Total])
 }
 
@@ -705,7 +681,7 @@ fn a_container_cell_filter_scores_inside_a_delta_region() {
     let geom = geometry(true);
     let run = |cells: Vec<usize>, est: DeltaTallyEstimator| {
         let n = cells.len();
-        let mut t = Tally::new(677, "cells", vec![FilterKind::Cell(CellFilter { cell_indices: cells })], vec![ScoreType::Flux]);
+        let mut t = Tally::new(677, "cells", vec![FilterKind::cell(cells)], vec![ScoreType::Flux]);
         match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(), &settings(ComputeType::CpuSingleThread, est)).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t)) { Ok(r) => r, Err(e) => panic!("{e}") };
         t.bins.iter().map(|b| b.sum).collect::<Vec<f64>>()
     };

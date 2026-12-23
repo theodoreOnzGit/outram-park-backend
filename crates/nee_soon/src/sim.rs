@@ -194,19 +194,11 @@ pub fn build_materials(specs: &[MaterialSpec]) -> Result<(Vec<Nuclide>, Vec<Mate
     let materials = specs
         .iter()
         .enumerate()
-        .map(|(i, s)| Material {
-            id: (i + 1) as i32,
-            name: s.name.clone(),
-            temperature_kelvin: s.temperature_k,
-            components: s
+        .map(|(i, s)| Material::new((i + 1) as i32, s.name.clone(), s
                 .nuclides
                 .iter()
-                .map(|(n, d)| NuclideComponent {
-                    nuclide_idx: index[n],
-                    atom_density: *d,
-                })
-                .collect(),
-        })
+                .map(|(n, d)| NuclideComponent::new(index[n], *d))
+                .collect(), s.temperature_k))
         .collect();
 
     Ok((nuclides, materials))
@@ -348,7 +340,7 @@ pub fn cell_flux_tally(cell_indices: Vec<usize>) -> Tally {
     // `Tally::filters` is `Vec<FilterKind>`, not `Vec<Box<dyn Filter>>`: outram-mc
     // moved filters to enum dispatch, per the workspace rule against trait
     // objects. Boxing here compiled until that landed (bn:op-sb2t).
-    let filter = FilterKind::Cell(CellFilter { cell_indices });
+    let filter = FilterKind::cell(cell_indices);
     Tally::new(1, "cell flux", vec![filter], scores)
 }
 

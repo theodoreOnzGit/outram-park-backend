@@ -82,19 +82,11 @@ fn model() -> (Geometry, Vec<Material>) {
             0,
             TEMP,
         )], vec![Universe::new(0, vec![0])], vec![], 0);
-    let mats = vec![Material {
-        id: 1,
-        name: "HEU".into(),
-        components: TWO_NUCLIDES
+    let mats = vec![Material::new(1, "HEU", TWO_NUCLIDES
             .iter()
             .enumerate()
-            .map(|(i, &(_, _, n))| NuclideComponent {
-                nuclide_idx: i,
-                atom_density: n,
-            })
-            .collect(),
-        temperature_kelvin: TEMP,
-    }];
+            .map(|(i, &(_, _, n))| NuclideComponent::new(i, n))
+            .collect(), TEMP)];
     (geom, mats)
 }
 

@@ -489,9 +489,7 @@ impl Engine {
         // The spectrum tally: track-length flux on log bins, 1e-5 eV - 20 MeV.
         let edges = log_edges(1.0e-5, 2.0e7, job.bins_per_decade.max(1));
         let n_bins = edges.len() - 1;
-        let mut tally = Tally::new(1, "workbench spectrum", vec![FilterKind::Energy(EnergyFilter {
-                bins: edges.clone(),
-            })], vec![ScoreType::Flux]);
+        let mut tally = Tally::new(1, "workbench spectrum", vec![FilterKind::energy(edges.clone())], vec![ScoreType::Flux]);
         let settings = KeffSettings { temperature_k: job.temperature_k, compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(job.threads.max(1))), ..KeffSettings::new(job.particles, job.inactive, job.active).seed(job.seed) };
         post(Ev::KeffStarted {
             planned_histories: (job.particles * (job.inactive + job.active)) as u64,

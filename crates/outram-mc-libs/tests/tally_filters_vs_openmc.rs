@@ -139,12 +139,7 @@ fn model() -> Option<&'static Model> {
                 Universe::new(0, vec![0]),
                 Universe::new(1, vec![1, 2]),
             ], vec![Lattice::Rect(RectLattice::new(5, [3, 1, 1], Position::new(-9.0, -3.0, -3.0), [6.0, 6.0, 6.0], vec![1; 3]))], 0);
-        let mat = |id: i32, rho: f64| Material {
-            id,
-            name: format!("dilute O16 {id}"),
-            components: vec![NuclideComponent { nuclide_idx: 0, atom_density: rho }],
-            temperature_kelvin: TEMP_K,
-        };
+        let mat = |id: i32, rho: f64| Material::new(id, format!("dilute O16 {id}"), vec![NuclideComponent::new(0, rho)], TEMP_K);
         Some(Model { geom, materials: vec![mat(1, 1.0e-10), mat(2, 2.0e-10)], nuclides: vec![o16] })
     })
     .as_ref()
@@ -378,7 +373,7 @@ fn cell_born_vs_openmc() {
 }
 
 fn surfaces_all() -> FilterKind {
-    FilterKind::Surface(SurfaceFilter { surface_indices: vec![0, 1, 2, 3, 4, 5, 6] })
+    FilterKind::surface(vec![0, 1, 2, 3, 4, 5, 6])
 }
 
 #[test]
@@ -556,11 +551,11 @@ fn real_mesh_surface_combined_with_energy_and_cell_sums_to_plain() {
     let ms = || FilterKind::MeshSurface(MeshSurfaceFilter::new(MeshKind::Regular(mesh())).unwrap());
     let plain = tally(vec![ms()], ScoreType::Current);
     let by_e = tally(
-        vec![FilterKind::Energy(outram_mc_libs::tally::filter::EnergyFilter { bins: vec![1.0e-5, 1.0e5, 2.0e7] }), ms()],
+        vec![FilterKind::energy(vec![1.0e-5, 1.0e5, 2.0e7]), ms()],
         ScoreType::Current,
     );
     let by_cell = tally(
-        vec![ms(), FilterKind::Cell(outram_mc_libs::tally::filter::CellFilter { cell_indices: vec![1, 2] })],
+        vec![ms(), FilterKind::cell(vec![1, 2])],
         ScoreType::Current,
     );
     let n_ms = plain.bins.len();
@@ -678,12 +673,7 @@ fn model_b() -> Option<(Geometry, Vec<Material>)> {
             0,
             None::<f64>,
         )], vec![Universe::new(0, vec![0])], vec![], 0);
-    let material = Material {
-        id: 1,
-        name: "O16 gas".into(),
-        components: vec![NuclideComponent { nuclide_idx: 0, atom_density: 0.03 }],
-        temperature_kelvin: TEMP_K,
-    };
+    let material = Material::new(1, "O16 gas", vec![NuclideComponent::new(0, 0.03)], TEMP_K);
     Some((geom, vec![material]))
 }
 
@@ -971,12 +961,7 @@ fn model_c() -> Option<(Geometry, Vec<Material>, Vec<Nuclide>)> {
         1.0e-3,
     )
     .ok()?;
-    let material = Material {
-        id: 1,
-        name: "Li6 gas".into(),
-        components: vec![NuclideComponent { nuclide_idx: 0, atom_density: 0.05 }],
-        temperature_kelvin: TEMP_K,
-    };
+    let material = Material::new(1, "Li6 gas", vec![NuclideComponent::new(0, 0.05)], TEMP_K);
     Some((geom, vec![material], vec![li6]))
 }
 

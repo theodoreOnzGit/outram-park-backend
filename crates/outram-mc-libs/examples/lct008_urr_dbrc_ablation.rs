@@ -212,17 +212,9 @@ fn main() {
     let components: Vec<NuclideComponent> = NUCLIDES
         .iter()
         .enumerate()
-        .map(|(i, (_, _, fuel_ao, water_ao))| NuclideComponent {
-            nuclide_idx: i,
-            atom_density: fuel_ao * FUEL_VF + water_ao * WATER_VF,
-        })
+        .map(|(i, (_, _, fuel_ao, water_ao))| NuclideComponent::new(i, fuel_ao * FUEL_VF + water_ao * WATER_VF))
         .collect();
-    let material = |name: &str| Material {
-        id: 1,
-        name: name.into(),
-        temperature_kelvin: TEMP_K,
-        components: components.clone(),
-    };
+    let material = |name: &str| Material::new(1, name, components.clone(), TEMP_K);
 
     // ── Paired arms ────────────────────────────────────────────────────────
     let mut k_full = Vec::with_capacity(seeds);

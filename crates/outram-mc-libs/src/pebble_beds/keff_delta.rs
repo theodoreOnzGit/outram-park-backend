@@ -1529,15 +1529,7 @@ mod tests {
     fn homogeneous_reflective_cube_converges() {
         use crate::material::material::NuclideComponent;
         let nuclides = vec![Nuclide::from_core("U235").unwrap()];
-        let fuel = Material {
-            id: 1,
-            name: "U235".into(),
-            temperature_kelvin: 293.6,
-            components: vec![NuclideComponent {
-                nuclide_idx: 0,
-                atom_density: 4.8e-2,
-            }],
-        };
+        let fuel = Material::new(1, "U235", vec![NuclideComponent::new(0, 4.8e-2)], 293.6);
         let materials = vec![fuel];
         let grid: Vec<f64> = (0..60).map(|i| 1.0e-3 * 1.5_f64.r_powi(i)).collect();
         let maj = Majorant::from_materials(&materials, &nuclides, &grid, 0.05);
@@ -1558,10 +1550,10 @@ mod tests {
     fn stepping_matches_run_keff_delta_seq_in_bit_for_bit() {
         use crate::material::material::NuclideComponent;
         let nuclides = vec![Nuclide::from_core("U235").unwrap(), Nuclide::from_core("U238").unwrap()];
-        let comp = |a: f64, b: f64| vec![NuclideComponent { nuclide_idx: 0, atom_density: a }, NuclideComponent { nuclide_idx: 1, atom_density: b }];
+        let comp = |a: f64, b: f64| vec![NuclideComponent::new(0, a), NuclideComponent::new(1, b)];
         let materials = vec![
-            Material { id: 1, name: "fuel".into(), temperature_kelvin: 293.6, components: comp(4.0e-2, 8.0e-3) },
-            Material { id: 2, name: "dilute".into(), temperature_kelvin: 293.6, components: comp(2.0e-3, 2.0e-2) },
+            Material::new(1, "fuel", comp(4.0e-2, 8.0e-3), 293.6),
+            Material::new(2, "dilute", comp(2.0e-3, 2.0e-2), 293.6),
         ];
         let grid: Vec<f64> = (0..60).map(|i| 1.0e-3 * 1.5_f64.r_powi(i)).collect();
         let maj = Majorant::from_materials(&materials, &nuclides, &grid, 0.05);
@@ -1623,15 +1615,7 @@ mod tests {
         use crate::physics::compute::{ComputeType, ThreadCount};
 
         let nuclides = vec![Nuclide::from_core("U235").unwrap()];
-        let fuel = Material {
-            id: 1,
-            name: "U235".into(),
-            temperature_kelvin: 293.6,
-            components: vec![NuclideComponent {
-                nuclide_idx: 0,
-                atom_density: 4.8e-2,
-            }],
-        };
+        let fuel = Material::new(1, "U235", vec![NuclideComponent::new(0, 4.8e-2)], 293.6);
         let materials = vec![fuel];
         let grid: Vec<f64> = (0..60).map(|i| 1.0e-3 * 1.5_f64.r_powi(i)).collect();
         let maj = Majorant::from_materials(&materials, &nuclides, &grid, 0.05);
@@ -1848,15 +1832,7 @@ mod tests {
     fn geometry_independence_of_k_inf_for_a_uniform_medium() {
         use crate::material::material::NuclideComponent;
         let nuclides = vec![Nuclide::from_core("U235").unwrap()];
-        let materials = vec![Material {
-            id: 1,
-            name: "U235".into(),
-            temperature_kelvin: 293.6,
-            components: vec![NuclideComponent {
-                nuclide_idx: 0,
-                atom_density: 4.8e-2,
-            }],
-        }];
+        let materials = vec![Material::new(1, "U235", vec![NuclideComponent::new(0, 4.8e-2)], 293.6)];
         let grid: Vec<f64> = (0..60).map(|i| 1.0e-3 * 1.5_f64.r_powi(i)).collect();
         let maj = Majorant::from_materials(&materials, &nuclides, &grid, 0.05);
         let settings = KeffSettings { compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(4)), ..KeffSettings::new(800, 15, 40).seed(13_579_246_8) };

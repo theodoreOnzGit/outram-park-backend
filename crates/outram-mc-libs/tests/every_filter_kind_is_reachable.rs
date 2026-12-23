@@ -46,34 +46,22 @@ fn a_mesh() -> MeshKind {
 /// One instance of **every** `FilterKind` variant.
 fn one_of_each() -> Vec<FilterKind> {
     vec![
-        FilterKind::Cell(CellFilter { cell_indices: vec![0] }),
-        FilterKind::Material(MaterialFilter { material_indices: vec![0] }),
-        FilterKind::Energy(EnergyFilter {
-            bins: vec![0.0, 1.0, 2.0e7],
-        }),
-        FilterKind::EnergyOut(EnergyOutFilter {
-            bins: vec![0.0, 1.0, 2.0e7],
-        }),
-        FilterKind::Universe(UniverseFilter {
-            universe_indices: vec![0],
-        }),
-        FilterKind::Mesh(MeshFilter { mesh: a_mesh() }),
-        FilterKind::Surface(SurfaceFilter { surface_indices: vec![0] }),
-        FilterKind::Mu(MuFilter {
-            bounds: vec![-1.0, 0.0, 1.0],
-        }),
+        FilterKind::cell(vec![0]),
+        FilterKind::material(vec![0]),
+        FilterKind::energy(vec![0.0, 1.0, 2.0e7]),
+        FilterKind::energy_out(vec![0.0, 1.0, 2.0e7]),
+        FilterKind::universe(vec![0]),
+        FilterKind::mesh(a_mesh()),
+        FilterKind::surface(vec![0]),
+        FilterKind::mu(vec![-1.0, 0.0, 1.0]),
         FilterKind::PolarAzimuthal(PolarAzimuthalFilter {
             polar: vec![0.0, std::f64::consts::FRAC_PI_2, std::f64::consts::PI],
             azimuthal: vec![-std::f64::consts::PI, 0.0, std::f64::consts::PI],
         }),
         FilterKind::Polar(PolarFilter::new(vec![0.0, std::f64::consts::FRAC_PI_2, std::f64::consts::PI]).unwrap()),
         FilterKind::Azimuthal(AzimuthalFilter::new(vec![-std::f64::consts::PI, 0.0, std::f64::consts::PI]).unwrap()),
-        FilterKind::Time(TimeFilter {
-            bounds: vec![0.0, 1.0],
-        }),
-        FilterKind::Particle(ParticleFilter {
-            particles: vec![ParticleType::Neutron],
-        }),
+        FilterKind::time(vec![0.0, 1.0]),
+        FilterKind::particle(vec![ParticleType::Neutron]),
         FilterKind::SpatialLegendre(SpatialLegendreFilter {
             order: 2,
             axis: LegendreAxis::Z,

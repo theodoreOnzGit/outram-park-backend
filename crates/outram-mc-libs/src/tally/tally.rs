@@ -487,7 +487,7 @@ mod validate_tests {
         let mut t = Tally {
             id: 4,
             name: "mu".into(),
-            filters: vec![FilterKind::Mu(MuFilter { bounds: vec![-1.0, 0.0, 1.0] })],
+            filters: vec![FilterKind::mu(vec![-1.0, 0.0, 1.0])],
             scores: vec![ScoreType::Scatter],
             bins: vec![], derivative: None,
         };
@@ -601,7 +601,7 @@ mod path_depth_tests {
     #[test]
     fn a_too_deep_geometry_is_refused_for_a_cell_filter() {
         let tally = |filters| Tally::new(1, "t", filters, vec![ScoreType::Flux]);
-        let cell_filtered = tally(vec![FilterKind::Cell(CellFilter { cell_indices: vec![0] })]);
+        let cell_filtered = tally(vec![FilterKind::cell(vec![0])]);
         let plain = tally(vec![]);
         assert_eq!(geometry_path_depth(&chain(3)), 3);
         assert!(cell_filtered.validate_for_geometry(&chain(MAX_PATH_LEVELS)).is_ok());

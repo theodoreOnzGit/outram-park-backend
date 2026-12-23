@@ -165,34 +165,13 @@ fn depletion_collapses_against_a_transport_solved_spectrum_each_step() {
             return None;
         }
         let materials = vec![
-            Material {
-                id: 1,
-                name: "fuel".into(),
-                temperature_kelvin: 293.6,
-                components: vec![
-                    NuclideComponent {
-                        nuclide_idx: 0,
-                        atom_density: u235,
-                    },
-                    NuclideComponent {
-                        nuclide_idx: 1,
-                        atom_density: u238,
-                    },
-                ],
-            },
-            Material {
-                id: 2,
-                name: "moderator".into(),
-                temperature_kelvin: 293.6,
-                components: vec![NuclideComponent {
-                    nuclide_idx: 2,
-                    atom_density: 6.6e-2,
-                }],
-            },
+            Material::new(1, "fuel", vec![
+                    NuclideComponent::new(0, u235),
+                    NuclideComponent::new(1, u238),
+                ], 293.6),
+            Material::new(2, "moderator", vec![NuclideComponent::new(2, 6.6e-2)], 293.6),
         ];
-        let mut tally = Tally::new(1, "flux spectrum", vec![FilterKind::Energy(EnergyFilter {
-                bins: edges_for_cb.clone(),
-            })], vec![ScoreType::Flux]);
+        let mut tally = Tally::new(1, "flux spectrum", vec![FilterKind::energy(edges_for_cb.clone())], vec![ScoreType::Flux]);
         let ks = KeffSettings::new(300, 8, 20);
         let src = SourceBox {
             lower: Position::new(-r_fuel, -r_fuel, -1.0),

@@ -283,10 +283,7 @@ mod desktop {
             };
             match acc.iter_mut().find(|a| a.nuclide_idx == idx) {
                 Some(a) => a.atom_density += c.atom_density,
-                None => acc.push(NuclideComponent {
-                    nuclide_idx: idx,
-                    atom_density: c.atom_density,
-                }),
+                None => acc.push(NuclideComponent::new(idx, c.atom_density)),
             }
         }
         m.components = acc;
@@ -298,10 +295,7 @@ mod desktop {
         let n_tot = rho * AVOGADRO_1E24 / m_bar; // atoms/barn·cm
         fracs
             .iter()
-            .map(|&(nuclide_idx, f, _)| NuclideComponent {
-                nuclide_idx,
-                atom_density: f * n_tot,
-            })
+            .map(|&(nuclide_idx, f, _)| NuclideComponent::new(nuclide_idx, f * n_tot))
             .collect()
     }
 
@@ -315,11 +309,7 @@ mod desktop {
         // ── fuel: UCO kernel, ρ = 10.5, atom fractions O16 0.5, C 1/6, U rest ──
         let u_frac = 1.0 - 0.5 - 1.0 / 6.0;
         let c = carbon(nx::C12, nx::C13, 1.0 / 6.0);
-        let fuel = Material {
-            id: 1,
-            name: "UCO fuel kernel".into(),
-            temperature_kelvin: TEMP_K,
-            components: number_densities(
+        let fuel = Material::new(1, "UCO fuel kernel", number_densities(
                 10.5,
                 &[
                     (nx::U235, ENRICH * u_frac, M_U235),
@@ -328,31 +318,15 @@ mod desktop {
                     c[0],
                     c[1],
                 ],
-            ),
-        };
+            ), TEMP_K);
 
         let graphite_carbon = |rho: f64| {
             let c = carbon(nx::C12G, nx::C13G, 1.0);
             number_densities(rho, &c)
         };
-        let buffer = Material {
-            id: 2,
-            name: "buffer".into(),
-            temperature_kelvin: TEMP_K,
-            components: graphite_carbon(1.0),
-        };
-        let pyc1 = Material {
-            id: 3,
-            name: "PyC1".into(),
-            temperature_kelvin: TEMP_K,
-            components: graphite_carbon(1.9),
-        };
-        let pyc2 = Material {
-            id: 4,
-            name: "PyC2".into(),
-            temperature_kelvin: TEMP_K,
-            components: graphite_carbon(1.87),
-        };
+        let buffer = Material::new(2, "buffer", graphite_carbon(1.0), TEMP_K);
+        let pyc1 = Material::new(3, "PyC1", graphite_carbon(1.9), TEMP_K);
+        let pyc2 = Material::new(4, "PyC2", graphite_carbon(1.87), TEMP_K);
 
         // ── SiC: ρ = 3.2, C 0.5 + Si-nat 0.5. Free-gas C (nx::C12/C13), NOT
         // the bound-graphite law: the OpenMC deck treats SiC as free-gas
@@ -360,11 +334,7 @@ mod desktop {
         // dedicated `tsl-CinSiC`/`tsl-SiinSiC` law is used by neither code.
         // SiC is a 35 µm coating between fuel and moderator, so its thermal
         // treatment is a minor contributor — matched to the deck here. ──
-        let sic = Material {
-            id: 5,
-            name: "SiC".into(),
-            temperature_kelvin: TEMP_K,
-            components: number_densities(
+        let sic = Material::new(5, "SiC", number_densities(
                 3.2,
                 &[
                     (nx::C12, 0.5 * C12_AB, M_C12),
@@ -373,26 +343,16 @@ mod desktop {
                     (nx::SI29, 0.5 * SI29_AB, M_SI29),
                     (nx::SI30, 0.5 * SI30_AB, M_SI30),
                 ],
-            ),
-        };
+            ), TEMP_K);
 
-        let graphite = Material {
-            id: 6,
-            name: "graphite matrix/shell".into(),
-            temperature_kelvin: TEMP_K,
-            components: graphite_carbon(1.1995),
-        };
+        let graphite = Material::new(6, "graphite matrix/shell", graphite_carbon(1.1995), TEMP_K);
 
         // ── FLiBe: 2LiF·BeF2, ρ(T) = (2416 − 0.49072·T)/1000 ──
         let flibe_rho = (2416.0 - 0.49072 * TEMP_K) / 1000.0;
         let li7 = 2.0 * LI7_PURITY;
         let li6 = 2.0 * (1.0 - LI7_PURITY);
         let s = 4.0 + li7 + li6 + 1.0;
-        let flibe = Material {
-            id: 7,
-            name: "FLiBe".into(),
-            temperature_kelvin: TEMP_K,
-            components: number_densities(
+        let flibe = Material::new(7, "FLiBe", number_densities(
                 flibe_rho,
                 &[
                     (nx::F19, 4.0 / s, M_F19),
@@ -400,8 +360,7 @@ mod desktop {
                     (nx::LI6, li6 / s, M_LI6),
                     (nx::BE9, 1.0 / s, M_BE9),
                 ],
-            ),
-        };
+            ), TEMP_K);
 
         // ── homogenised TRISO fuel: volume-weighted mix of the 5 layers ──
         //

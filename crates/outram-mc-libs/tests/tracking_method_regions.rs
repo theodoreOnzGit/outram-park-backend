@@ -201,15 +201,7 @@ fn a_region_local_majorant_ignores_materials_outside_its_index_list() {
         eprintln!("SKIP: reference-data/endf/n-005_B_010 not in this checkout");
         return;
     };
-    let mat = |id: i32, dens: f64| Material {
-        id,
-        name: format!("m{id}"),
-        components: vec![NuclideComponent {
-            nuclide_idx: 0,
-            atom_density: dens,
-        }],
-        temperature_kelvin: 293.6,
-    };
+    let mat = |id: i32, dens: f64| Material::new(id, format!("m{id}"), vec![NuclideComponent::new(0, dens)], 293.6);
     // m3 is 100x m1 — the "control rod" of this miniature.
     let all = vec![mat(1, 1.0e-5), mat(2, 1.0e-4), mat(3, 1.0e-2)];
     let grid: Vec<f64> = (0..24)

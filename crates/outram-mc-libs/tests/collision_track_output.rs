@@ -65,20 +65,10 @@ fn model() -> (Geometry, Vec<Material>, Vec<Nuclide>) {
             Cell::material(22, inside(0).tokens(), 0, 293.6),
             Cell::material(33, (outside(0) & inside(1)).tokens(), 1, 293.6),
         ], vec![Universe::new(77, vec![0, 1])], vec![], 0);
-    let comp = |i, d| NuclideComponent { nuclide_idx: i, atom_density: d };
+    let comp = |i, d| NuclideComponent::new(i, d);
     let mats = vec![
-        Material {
-            id: 1,
-            name: "HEU".into(),
-            components: vec![comp(0, 4.4994e-2), comp(1, 2.4984e-3)],
-            temperature_kelvin: 293.6,
-        },
-        Material {
-            id: 11,
-            name: "water".into(),
-            components: vec![comp(2, 6.687e-2), comp(3, 3.3435e-2)],
-            temperature_kelvin: 293.6,
-        },
+        Material::new(1, "HEU", vec![comp(0, 4.4994e-2), comp(1, 2.4984e-3)], 293.6),
+        Material::new(11, "water", vec![comp(2, 6.687e-2), comp(3, 3.3435e-2)], 293.6),
     ];
     let nucs = ["U235", "U238", "H1", "O16"]
         .iter()

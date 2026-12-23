@@ -63,9 +63,7 @@ fn void_ball() -> Geometry {
 }
 
 fn flux_tally() -> Tally {
-    Tally::new(1, "flux", vec![FilterKind::Cell(CellFilter {
-            cell_indices: vec![0],
-        })], vec![ScoreType::Flux])
+    Tally::new(1, "flux", vec![FilterKind::cell(vec![0])], vec![ScoreType::Flux])
 }
 
 fn settings(n: usize) -> FixedSourceSettings {

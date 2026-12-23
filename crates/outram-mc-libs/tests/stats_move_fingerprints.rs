@@ -303,25 +303,11 @@ fn godiva() -> (Material, Vec<Nuclide>) {
         Nuclide::from_core("U235").unwrap(),
         Nuclide::from_core("U238").unwrap(),
     ];
-    let material = Material {
-        id: 1,
-        name: "Godiva".into(),
-        temperature_kelvin: 293.6,
-        components: vec![
-            NuclideComponent {
-                nuclide_idx: 0,
-                atom_density: 4.9184e-4,
-            },
-            NuclideComponent {
-                nuclide_idx: 1,
-                atom_density: 4.4994e-2,
-            },
-            NuclideComponent {
-                nuclide_idx: 2,
-                atom_density: 2.4984e-3,
-            },
-        ],
-    };
+    let material = Material::new(1, "Godiva", vec![
+            NuclideComponent::new(0, 4.9184e-4),
+            NuclideComponent::new(1, 4.4994e-2),
+            NuclideComponent::new(2, 2.4984e-3),
+        ], 293.6);
     (material, nuclides)
 }
 
@@ -474,16 +460,8 @@ fn fhr_explicit_triso_delta_is_bit_identical() {
         Nuclide::from_core("Li7").unwrap(),
         Nuclide::from_core("Be9").unwrap(),
     ];
-    let nc = |nuclide_idx: usize, atom_density: f64| NuclideComponent {
-        nuclide_idx,
-        atom_density,
-    };
-    let mat = |id: i32, name: &str, components: Vec<NuclideComponent>| Material {
-        id,
-        name: name.into(),
-        temperature_kelvin: TEMP_K,
-        components,
-    };
+    let nc = |nuclide_idx: usize, atom_density: f64| NuclideComponent::new(nuclide_idx, atom_density);
+    let mat = |id: i32, name: &str, components: Vec<NuclideComponent>| Material::new(id, name, components, TEMP_K);
     let materials = vec![
         mat(
             1,
@@ -905,16 +883,8 @@ fn csg_nested_lattice_keff_is_bit_identical() {
         Nuclide::from_core("C0").unwrap(),
         Nuclide::from_core("Si28").unwrap(),
     ];
-    let nc = |nuclide_idx: usize, atom_density: f64| NuclideComponent {
-        nuclide_idx,
-        atom_density,
-    };
-    let mat = |id: i32, components: Vec<NuclideComponent>| Material {
-        id,
-        name: format!("m{id}"),
-        temperature_kelvin: 900.0,
-        components,
-    };
+    let nc = |nuclide_idx: usize, atom_density: f64| NuclideComponent::new(nuclide_idx, atom_density);
+    let mat = |id: i32, components: Vec<NuclideComponent>| Material::new(id, format!("m{id}"), components, 900.0);
     let materials = vec![
         mat(1, vec![nc(0, 0.0047), nc(1, 0.0188), nc(2, 0.047)]),
         mat(2, vec![nc(3, 0.0501)]),
