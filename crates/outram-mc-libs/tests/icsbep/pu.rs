@@ -744,3 +744,81 @@ fn pu_sol_therm_003_case_4() {
         leakage: (0.00814, 0.00010),
     });
 }
+
+#[test]
+#[ignore = "ICSBEP suite: on demand, see the suite README"]
+fn pu_sol_therm_003_case_5() {
+    check(&Pin {
+        model: "pu-sol-therm-003/openmc/case-5",
+        k_combined: (0.99889, 0.00101),
+        k_collision: (0.99931, 0.00148),
+        k_track: (0.99921, 0.00149),
+        k_absorption: (0.99873, 0.00107),
+        leakage: (0.00816, 0.00008),
+    });
+}
+
+#[test]
+#[ignore = "ICSBEP suite: on demand, see the suite README"]
+fn pu_sol_therm_003_case_6() {
+    check(&Pin {
+        model: "pu-sol-therm-003/openmc/case-6",
+        k_combined: (0.99897, 0.00092),
+        k_collision: (0.99970, 0.00146),
+        k_track: (0.99994, 0.00149),
+        k_absorption: (0.99886, 0.00093),
+        leakage: (0.00821, 0.00010),
+    });
+}
+
+#[test]
+#[ignore = "ICSBEP suite: on demand, see the suite README"]
+fn pu_sol_therm_003_case_7() {
+    check(&Pin {
+        model: "pu-sol-therm-003/openmc/case-7",
+        k_combined: (1.00004, 0.00093),
+        k_collision: (0.99889, 0.00147),
+        k_track: (0.99885, 0.00150),
+        k_absorption: (1.00039, 0.00098),
+        leakage: (0.00837, 0.00009),
+    });
+}
+
+#[test]
+#[ignore = "ICSBEP suite: on demand, see the suite README"]
+fn pu_sol_therm_003_case_8() {
+    check(&Pin {
+        model: "pu-sol-therm-003/openmc/case-8",
+        k_combined: (1.00081, 0.00112),
+        k_collision: (0.99953, 0.00154),
+        k_track: (0.99910, 0.00158),
+        k_absorption: (1.00117, 0.00115),
+        leakage: (0.00835, 0.00010),
+    });
+}
+
+#[test]
+#[ignore = "ICSBEP suite: on demand, see the suite README"]
+fn pu_sol_therm_004_case_1() {
+    check(&Pin {
+        model: "pu-sol-therm-004/openmc/case-1",
+        k_combined: (0.99470, 0.00098),
+        k_collision: (0.99327, 0.00138),
+        k_track: (0.99303, 0.00140),
+        k_absorption: (0.99514, 0.00100),
+        leakage: (0.00732, 0.00008),
+    });
+}
+
+#[test]
+#[ignore = "ICSBEP suite: on demand, see the suite README"]
+fn pu_sol_therm_004_case_10() {
+    check(&Pin {
+        model: "pu-sol-therm-004/openmc/case-10",
+        k_combined: (0.99478, 0.00098),
+        k_collision: (0.99595, 0.00138),
+        k_track: (0.99594, 0.00143),
+        k_absorption: (0.99439, 0.00102),
+        leakage: (0.00765, 0.00008),
+    });
+}
