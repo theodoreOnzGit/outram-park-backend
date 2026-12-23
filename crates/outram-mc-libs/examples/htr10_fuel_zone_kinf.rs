@@ -134,13 +134,14 @@
 //! Monte Carlo modelling notes), and are mirrored as typed data in
 //! `outram_park_digital_twin_engine::htr10::neutronics`.
 
+use outram_mc_libs::pebble_beds::keff_delta::DeltaDomain;
 use petir::mathf::RealMath;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::material_sab::{assign_material_sab, MaterialSab};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
-use outram_mc_libs::pebble_beds::keff_delta::run_keff_delta;
+use outram_mc_libs::pebble_beds::keff_delta::run_keff_delta_in;
 use outram_mc_libs::pebble_beds::sphere_packing::PackedSpheres;
 use outram_mc_libs::physics::keff::KeffSettings;
 use outram_mc_libs::material::thermal::ThermalScattering;
@@ -401,18 +402,11 @@ fn main() {
             let seed = seed0 + i as u64;
             let s = KeffSettings { seed, ..settings.clone() };
             let t0 = Instant::now();
-            let r = run_keff_delta(
-                half,
-                &het_m,
-                &nuclides,
-                &het_mj,
-                |p: Position| Some(if packed.is_inside_kernel(p) { 0usize } else { 1usize }),
-                &s,
-            );
+            let r = run_keff_delta_in(DeltaDomain::Cube { half: half }, &het_m, &nuclides, &het_mj, |p: Position| Some(if packed.is_inside_kernel(p) { 0usize } else { 1usize }), &s);
             println!("SEED het {seed:>4} {:.5} {:.5} {:.1}s", r.k_mean, r.k_std, t0.elapsed().as_secs_f64());
             ks[0].push(r.k_mean);
             let t0 = Instant::now();
-            let r = run_keff_delta(half, &hom_m, &nuclides, &hom_mj, |_p: Position| Some(0usize), &s);
+            let r = run_keff_delta_in(DeltaDomain::Cube { half: half }, &hom_m, &nuclides, &hom_mj, |_p: Position| Some(0usize), &s);
             println!("SEED hom {seed:>4} {:.5} {:.5} {:.1}s", r.k_mean, r.k_std, t0.elapsed().as_secs_f64());
             ks[1].push(r.k_mean);
         }
@@ -451,14 +445,7 @@ fn main() {
         })
     };
     let t_het = Instant::now();
-    let het = run_keff_delta(
-        half,
-        &het_materials,
-        &nuclides,
-        &het_majorant,
-        material_at,
-        &settings,
-    );
+    let het = run_keff_delta_in(DeltaDomain::Cube { half: half }, &het_materials, &nuclides, &het_majorant, material_at, &settings);
     println!(
         "heterogeneous (kernels explicit) : k_inf = {:.5} +/- {:.5}   ({:.1} s)",
         het.k_mean,
@@ -471,14 +458,7 @@ fn main() {
     let hom_majorant = majorant_for(&hom_materials);
     audit_majorant("homogenised", &hom_materials, &nuclides, &hom_majorant, !old_majorant);
     let t_hom = Instant::now();
-    let hom = run_keff_delta(
-        half,
-        &hom_materials,
-        &nuclides,
-        &hom_majorant,
-        |_p: Position| Some(0usize),
-        &settings,
-    );
+    let hom = run_keff_delta_in(DeltaDomain::Cube { half: half }, &hom_materials, &nuclides, &hom_majorant, |_p: Position| Some(0usize), &settings);
     println!(
         "homogenised   (same atoms)       : k_inf = {:.5} +/- {:.5}   ({:.1} s)",
         hom.k_mean,

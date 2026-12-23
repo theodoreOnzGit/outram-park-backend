@@ -549,18 +549,12 @@ mod tests {
 
     /// A single-cell sphere of radius `r_cm`; `fill` chooses void or a material.
     fn sphere_geom(r_cm: f64, bc: BoundaryType, fill: CellFill) -> Geometry {
-        Geometry {
-            surfaces: vec![SurfaceKind::sphere(0.0, 0.0, 0.0, r_cm, bc)],
-            cells: vec![Cell::fill(
+        Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, r_cm, bc)], vec![Cell::fill(
                 1,
                 inside(0).tokens(),
                 fill,
                 Position::ZERO,
-            )],
-            universes: vec![Universe::new(0, vec![0])],
-            lattices: vec![],
-            root_universe: 0,
-        }
+            )], vec![Universe::new(0, vec![0])], vec![], 0)
     }
 
     fn flux_tally() -> Tally {

@@ -3518,18 +3518,12 @@ mod leakage_tests {
 
     /// Single HEU sphere of radius `r_cm` with boundary condition `bc`.
     fn heu_sphere(r_cm: f64, bc: BoundaryType) -> Geometry {
-        Geometry {
-            surfaces: vec![SurfaceKind::sphere(0.0, 0.0, 0.0, r_cm, bc)],
-            cells: vec![Cell::material(
+        Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, r_cm, bc)], vec![Cell::material(
                 1,
                 inside(0).tokens(),
                 0,
                 293.6,
-            )],
-            universes: vec![Universe::new(0, vec![0])],
-            lattices: vec![],
-            root_universe: 0,
-        }
+            )], vec![Universe::new(0, vec![0])], vec![], 0)
     }
 
     /// A 2-group (thermal/fast) energy × 1-material flux tally + a matching
@@ -3698,16 +3692,10 @@ mod leakage_tests {
             0,
             293.6,
         );
-        let geom = Geometry {
-            surfaces,
-            cells: vec![root, pin],
-            universes: vec![
+        let geom = Geometry::new(surfaces, vec![root, pin], vec![
                 Universe::new(0, vec![0]),
                 Universe::new(1, vec![1]),
-            ],
-            lattices: vec![Lattice::Rect(RectLattice::new(1, [2, 2, 1], Position::new(0.0, 0.0, -0.5), [pitch, pitch, 1.0], vec![1, 1, 1, 1]))],
-            root_universe: 0,
-        };
+            ], vec![Lattice::Rect(RectLattice::new(1, [2, 2, 1], Position::new(0.0, 0.0, -0.5), [pitch, pitch, 1.0], vec![1, 1, 1, 1]))], 0);
         let source = SourceBox { lower: Position::new(0.2, 0.2, -0.3), upper: Position::new(2.3, 2.3, 0.3) };
         let s = KeffSettings::new(300, 2, 3);
         let r = crate::outrammc::Model::from_parts(&geom, &mats, source, &s).run_tallied(&nucs, None).expect("no lost-particle refusal");
@@ -4908,18 +4896,12 @@ mod scored_step_tests {
     use crate::tally::tally::ScoreType;
 
     fn godiva_core() -> (Geometry, Vec<Material>, Vec<Nuclide>) {
-        let g = Geometry {
-            surfaces: vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 8.7407, BoundaryType::Vacuum)],
-            cells: vec![Cell::material(
+        let g = Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 8.7407, BoundaryType::Vacuum)], vec![Cell::material(
                 1,
                 inside(0).tokens(),
                 0,
                 293.6,
-            )],
-            universes: vec![Universe::new(0, vec![0])],
-            lattices: vec![],
-            root_universe: 0,
-        };
+            )], vec![Universe::new(0, vec![0])], vec![], 0);
         let m = Material {
             id: 1,
             name: "HEU".into(),

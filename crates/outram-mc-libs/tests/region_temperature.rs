@@ -256,8 +256,7 @@ fn hand_built_cell() -> (Geometry, SourceBox) {
         and,
         and,
     ];
-    let geometry = Geometry {
-        surfaces: vec![
+    let geometry = Geometry::new(vec![
             SurfaceKind::Sphere(SphereSurface {
                 x0: 0.0,
                 y0: 0.0,
@@ -271,15 +270,10 @@ fn hand_built_cell() -> (Geometry, SourceBox) {
             SurfaceKind::y_plane(h, bc),
             SurfaceKind::z_plane(-h, bc),
             SurfaceKind::z_plane(h, bc),
-        ],
-        cells: vec![
+        ], vec![
             Cell::material(1, vec![half(0, i)], 0, T_HOT),
             Cell::material(2, water_region, 1, T_ROOM),
-        ],
-        universes: vec![Universe::new(0, vec![0, 1])],
-        lattices: vec![],
-        root_universe: 0,
-    };
+        ], vec![Universe::new(0, vec![0, 1])], vec![], 0);
     let src = SourceBox {
         lower: Position::new(-FUEL_R, -FUEL_R, -FUEL_R),
         upper: Position::new(FUEL_R, FUEL_R, FUEL_R),

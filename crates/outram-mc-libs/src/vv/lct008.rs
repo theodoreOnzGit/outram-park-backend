@@ -639,13 +639,7 @@ pub fn build_geometry_and_model(case: Case, materials: &[Material], reverse_rows
 
     let root = uni_index[&0];
     (
-        Geometry {
-            surfaces,
-            cells,
-            universes,
-            lattices,
-            root_universe: root,
-        },
+        Geometry::new(surfaces, cells, universes, lattices, root),
         model,
     )
 }
@@ -989,13 +983,7 @@ pub fn pin_cell(half: f64, r_fuel: f64, r_clad: f64, temp_k: f64) -> Geometry {
         Cell::material(2, in_box(vec![hs(0, false), hs(1, true), RegionToken::Intersection]), 2, temp_k),
         Cell::material(3, in_box(vec![hs(1, false)]), 0, temp_k),
     ];
-    Geometry {
-        surfaces,
-        cells,
-        universes: vec![Universe::new(0, vec![0, 1, 2])],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, cells, vec![Universe::new(0, vec![0, 1, 2])], vec![], 0)
 }
 
 #[cfg(test)]

@@ -65,13 +65,7 @@ fn wedge(theta_deg: f64) -> Geometry {
         region.push(t);
         region.push(RegionToken::Intersection);
     }
-    Geometry {
-        surfaces,
-        cells: vec![Cell::material(1, region, 0, 293.6)],
-        universes: vec![Universe::new(0, vec![0])],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, vec![Cell::material(1, region, 0, 293.6)], vec![Universe::new(0, vec![0])], vec![], 0)
 }
 
 fn unit(a: f64, b: f64, c: f64) -> Direction {

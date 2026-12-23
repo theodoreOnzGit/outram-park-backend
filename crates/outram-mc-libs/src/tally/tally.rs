@@ -592,13 +592,7 @@ mod path_depth_tests {
                 )
             })
             .collect();
-        Geometry {
-            surfaces: vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 1.0, BoundaryType::Vacuum)],
-            cells,
-            universes: (0..n).map(|i| Universe::new(i as i32, vec![i])).collect(),
-            lattices: vec![],
-            root_universe: 0,
-        }
+        Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 1.0, BoundaryType::Vacuum)], cells, (0..n).map(|i| Universe::new(i as i32, vec![i])).collect(), vec![], 0)
     }
 
     /// gh:#677: a geometry nested deeper than the filter arrays is refused for a

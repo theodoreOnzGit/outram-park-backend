@@ -728,13 +728,7 @@ fn hand_built(a: &AssembledModel, hand: &Hand, fuel_ball_is_smeared: bool) -> Ge
     universes.push(Universe::new(universes.len() as i32, vec![fill]));
     let root = universes.len() - 1;
     let _ = zb;
-    Geometry {
-        surfaces,
-        cells,
-        universes,
-        lattices: vec![CsgLattice::Hex(lat)],
-        root_universe: root,
-    }
+    Geometry::new(surfaces, cells, universes, vec![CsgLattice::Hex(lat)], root)
 }
 
 // ── 1 and 2: the counts, against nee_soon and the hand-built layout ────────

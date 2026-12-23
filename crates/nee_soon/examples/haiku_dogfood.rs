@@ -96,13 +96,7 @@ fn geometry() -> Geometry {
         0,
         293.6,
     );
-    Geometry {
-        surfaces,
-        cells: vec![cell],
-        universes: vec![Universe::new(0, vec![0])],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, vec![cell], vec![Universe::new(0, vec![0])], vec![], 0)
 }
 
 fn materials() -> Vec<Material> {

@@ -425,16 +425,10 @@ fn bcc_cell_geometry(a: f64, delta: bool) -> Geometry {
     let root = Cell::fill(1, cube, CellFill::Universe(1), Position::ZERO);
     let root_idx = cells.len();
     cells.push(if delta { root.delta_tracked(0) } else { root });
-    Geometry {
-        surfaces,
-        cells,
-        universes: vec![
+    Geometry::new(surfaces, cells, vec![
             Universe::new(0, vec![root_idx]),
             Universe::new(1, inner),
-        ],
-        lattices: vec![],
-        root_universe: 0,
-    }
+        ], vec![], 0)
 }
 
 const GROUPS: [f64; 3] = [1.0e-5, 0.625, 2.0e7];

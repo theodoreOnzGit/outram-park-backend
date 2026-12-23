@@ -228,18 +228,12 @@ fn traced_tracks() -> Vec<outram_mc_libs::physics::track_output::Track> {
     use outram_mc_libs::physics::track_output::TrackRecorder;
 
     let c12 = Nuclide::from_ace_file(vv_dir().join("data/C12.ace.gz"), "C12").expect("C12 nuclide");
-    let geom = Geometry {
-        surfaces: vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 15.0, BoundaryType::Vacuum)],
-        cells: vec![Cell::fill(
+    let geom = Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 15.0, BoundaryType::Vacuum)], vec![Cell::fill(
             1,
             inside(0).tokens(),
             CellFill::Material(0),
             Position::ZERO,
-        )],
-        universes: vec![Universe::new(0, vec![0])],
-        lattices: vec![],
-        root_universe: 0,
-    };
+        )], vec![Universe::new(0, vec![0])], vec![], 0);
     let mat = Material {
         id: 1,
         name: "graphite".into(),

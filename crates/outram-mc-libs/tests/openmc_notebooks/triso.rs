@@ -119,6 +119,7 @@
 //! benchmark. Full write-up:
 //! `docs/ai-fleet-review/op-6tz-triso-finish/REVIEW_MANIFEST.md`.
 
+use outram_mc_libs::pebble_beds::keff_delta::DeltaDomain;
 use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken, SurfaceToken};
@@ -130,7 +131,7 @@ use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::pebble_beds::delta_tracking::{track_to_collision, Majorant};
-use outram_mc_libs::pebble_beds::keff_delta::run_keff_delta;
+use outram_mc_libs::pebble_beds::keff_delta::run_keff_delta_in;
 use outram_mc_libs::pebble_beds::sphere_packing::PackedSpheres;
 use outram_mc_libs::physics::keff::KeffSettings;
 use outram_mc_libs::physics::transport_csg::{SourceBox};
@@ -225,16 +226,10 @@ fn triso_geometry() -> Geometry {
         293.6,
     );
     let lattice = RectLattice::new(0, [N, N, N], Position::new(-HALF, -HALF, -HALF), [PITCH, PITCH, PITCH], vec![1; N * N * N]).outer(1);
-    Geometry {
-        surfaces,
-        cells: vec![root_cell, kernel, matrix],
-        universes: vec![
+    Geometry::new(surfaces, vec![root_cell, kernel, matrix], vec![
             Universe::new(0, vec![0]),
             Universe::new(1, vec![1, 2]),
-        ],
-        lattices: vec![Lattice::Rect(lattice)],
-        root_universe: 0,
-    }
+        ], vec![Lattice::Rect(lattice)], 0)
 }
 
 /// A homogeneous single-material reflective cube (half-width `half`) — a CSG
@@ -251,13 +246,7 @@ fn reflective_cube(half: f64) -> Geometry {
     ];
     let region = (outside(0) & inside(1) & outside(2) & inside(3) & outside(4) & inside(5)).tokens();
     let cell = Cell::material(1, region, 0, 293.6);
-    Geometry {
-        surfaces,
-        cells: vec![cell],
-        universes: vec![Universe::new(0, vec![0])],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, vec![cell], vec![Universe::new(0, vec![0])], vec![], 0)
 }
 
 /// LIVE: `Geometry::locate` must descend the nested lattice (root box → lattice
@@ -425,7 +414,7 @@ fn triso_nested_lattice_surface_vs_delta_keff() {
             1
         })
     };
-    let kd = run_keff_delta(HALF, &materials, &nuclides, &maj, material_at, &settings);
+    let kd = run_keff_delta_in(DeltaDomain::Cube { half: HALF }, &materials, &nuclides, &maj, material_at, &settings);
 
     eprintln!(
         "[op-6tz.34 nested lattice] surface k = {:.5} ± {:.5} | delta k = {:.5} ± {:.5}",
@@ -562,14 +551,7 @@ fn triso_delta_tracking_unbiased_vs_surface_tracking() {
     let ks = match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
 
     // Delta tracking over the *same* geometry (homogeneous ⇒ material_at ≡ 0).
-    let kd = run_keff_delta(
-        half,
-        &materials,
-        &nuclides,
-        &maj,
-        |_p| Some(0usize),
-        &settings,
-    );
+    let kd = run_keff_delta_in(DeltaDomain::Cube { half: half }, &materials, &nuclides, &maj, |_p| Some(0usize), &settings);
 
     eprintln!(
         "[unbiasedness] surface k = {:.5} ± {:.5} | delta k = {:.5} ± {:.5}",
@@ -669,14 +651,7 @@ fn triso_random_packed_doubly_heterogeneous_keff() {
         })
     };
     let settings = KeffSettings::new(800, 15, 30);
-    let result = run_keff_delta(
-        PACK_HALF,
-        &materials,
-        &nuclides,
-        &maj,
-        material_at,
-        &settings,
-    );
+    let result = run_keff_delta_in(DeltaDomain::Cube { half: PACK_HALF }, &materials, &nuclides, &maj, material_at, &settings);
 
     eprintln!(
         "[triso random-packed doubly-heterogeneous] k∞ = {:.5} ± {:.5} over {} generations",
@@ -930,14 +905,7 @@ fn corner_reflective_cube_surface_tracking_unbiased() {
     let ks = match outram_mc_libs::outrammc::Model::from_parts(&geom, &materials, src, &settings).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
     let elapsed = t0.elapsed();
 
-    let kd = run_keff_delta(
-        half,
-        &materials,
-        &nuclides,
-        &maj,
-        |_p| Some(0usize),
-        &settings,
-    );
+    let kd = run_keff_delta_in(DeltaDomain::Cube { half: half }, &materials, &nuclides, &maj, |_p| Some(0usize), &settings);
 
     eprintln!(
         "[op-6tz.23 small cube] surface k = {:.5} ± {:.5} (in {:.1?}) | delta k = {:.5} ± {:.5}",

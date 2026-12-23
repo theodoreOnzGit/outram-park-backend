@@ -231,17 +231,11 @@ impl Htr10Cell {
                 &mut universes,
             );
         debug_assert_eq!(key_universe[&keys[0]], 3);
-        let geometry = Geometry {
-            surfaces,
-            cells,
-            universes,
-            lattices: vec![Lattice::Rect(triso.lattice(
+        let geometry = Geometry::new(surfaces, cells, universes, vec![Lattice::Rect(triso.lattice(
                 1,
                 TRISO_PARTICLE_UNIVERSE,
                 TRISO_MATRIX_UNIVERSE,
-            ))],
-            root_universe: 0,
-        };
+            ))], 0);
         Self {
             kind: CellKind::SinglePebble,
             geometry,
@@ -523,16 +517,10 @@ impl Htr10Cell {
             let flat = bed.flat_index([a + nr - 1, b + nr - 1, 0]);
             bed.universes[flat] = key_universe[&key] as i32;
         }
-        let geometry = Geometry {
-            surfaces,
-            cells,
-            universes,
-            lattices: vec![
+        let geometry = Geometry::new(surfaces, cells, universes, vec![
                 Lattice::Hex(bed),
                 Lattice::Rect(triso.lattice(1, TRISO_PARTICLE_UNIVERSE, TRISO_MATRIX_UNIVERSE)),
-            ],
-            root_universe: 0,
-        };
+            ], 0);
         let fuel_balls = fuel.len();
         let dummy_balls = balls.len() - fuel_balls;
         let balls = balls.iter().map(|&id| (centre(id), is_fuel(id))).collect();

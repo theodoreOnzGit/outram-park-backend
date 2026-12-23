@@ -99,13 +99,7 @@ fn mat(id: i32, region: Vec<RegionToken>, m: usize) -> Cell {
 // ─── The four models, mirroring make_references.py ─────────────────────────
 
 fn godiva() -> Geometry {
-    Geometry {
-        surfaces: vec![sph(0.0, 0.0, 8.7407, V)],
-        cells: vec![mat(1, and(&[(0, In)]), 0)],
-        universes: vec![Universe::new(0, vec![0])],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(vec![sph(0.0, 0.0, 8.7407, V)], vec![mat(1, and(&[(0, In)]), 0)], vec![Universe::new(0, vec![0])], vec![], 0)
 }
 
 /// Materials: 0 fuel, 1 clad, 2 water. Cells by ascending id 1..=11.
@@ -158,13 +152,7 @@ fn pin_lattice() -> Geometry {
     let mut u = vec![1usize; 9];
     u[4] = 2;
     let lat = RectLattice::new(10, [3, 3, 1], Position::new(-1.89, -1.89, 0.0), [1.26, 1.26, 1.0], u);
-    Geometry {
-        surfaces,
-        cells,
-        universes,
-        lattices: vec![Lattice::Rect(lat)],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, cells, universes, vec![Lattice::Rect(lat)], 0)
 }
 
 /// Materials a, b, c = 0, 1, 2. Cells 1 and 2 overlap on purpose; cell 4 is void.
@@ -200,13 +188,7 @@ fn overlap() -> Geometry {
         ),
         Cell::fill(4, and(&[(2, In)]), CellFill::Void, Position::ZERO),
     ];
-    Geometry {
-        surfaces,
-        cells,
-        universes: vec![Universe::new(0, vec![0, 1, 2, 3])],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, cells, vec![Universe::new(0, vec![0, 1, 2, 3])], vec![], 0)
 }
 
 /// Materials ball, box = 0, 1.
@@ -236,13 +218,7 @@ fn sphere_in_box() -> Geometry {
             1,
         ),
     ];
-    Geometry {
-        surfaces,
-        cells,
-        universes: vec![Universe::new(0, vec![0, 1])],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, cells, vec![Universe::new(0, vec![0, 1])], vec![], 0)
 }
 
 // ─── Comparison harness ─────────────────────────────────────────────────────

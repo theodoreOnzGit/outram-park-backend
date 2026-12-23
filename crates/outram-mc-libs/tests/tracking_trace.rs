@@ -104,13 +104,11 @@ fn geometry() -> Geometry {
         SurfaceKind::sphere(0.0, 0.0, 0.0, r, bc)
     };
     let hs = |surface_idx, sense| RegionToken::HalfSpace { surface_idx, sense };
-    Geometry {
-        surfaces: vec![
+    Geometry::new(vec![
             sphere(R_OUT, BoundaryType::Reflective),
             sphere(R_FUEL, BoundaryType::Transmissive),
             sphere(R_GRAPHITE, BoundaryType::Transmissive),
-        ],
-        cells: vec![
+        ], vec![
             Cell::material(10, inside(1).tokens(), 0, TEMP),
             Cell::material(
                 11,
@@ -124,11 +122,7 @@ fn geometry() -> Geometry {
                 2,
                 TEMP,
             ),
-        ],
-        universes: vec![Universe::new(0, vec![0, 1, 2])],
-        lattices: vec![],
-        root_universe: 0,
-    }
+        ], vec![Universe::new(0, vec![0, 1, 2])], vec![], 0)
 }
 
 fn majorant(mats: &[Material], nucs: &[Nuclide]) -> Majorant {

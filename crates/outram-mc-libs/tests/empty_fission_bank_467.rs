@@ -51,18 +51,12 @@ fn heu_sphere(r: f64) -> (Geometry, Vec<Material>, Vec<Nuclide>, SourceBox) {
             NuclideComponent { nuclide_idx: 2, atom_density: 2.4984e-3 },
         ],
     };
-    let geom = Geometry {
-        surfaces: vec![SurfaceKind::sphere(0.0, 0.0, 0.0, r, BoundaryType::Vacuum)],
-        cells: vec![Cell::material(
+    let geom = Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, r, BoundaryType::Vacuum)], vec![Cell::material(
             1,
             inside(0).tokens(),
             0,
             293.6,
-        )],
-        universes: vec![Universe::new(0, vec![0])],
-        lattices: vec![],
-        root_universe: 0,
-    };
+        )], vec![Universe::new(0, vec![0])], vec![], 0);
     let h = r / 3f64.sqrt();
     let sb = SourceBox { lower: Position::new(-h, -h, -h), upper: Position::new(h, h, h) };
     (geom, vec![heu], nuclides, sb)

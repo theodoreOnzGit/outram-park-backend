@@ -111,18 +111,12 @@ fn nuclide_with_tables(name: &str, file: &str, tables: bool) -> Option<Nuclide> 
 }
 
 fn u238_sphere(r_cm: f64) -> Geometry {
-    Geometry {
-        surfaces: vec![SurfaceKind::sphere(0.0, 0.0, 0.0, r_cm, BoundaryType::Vacuum)],
-        cells: vec![Cell::material(
+    Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, r_cm, BoundaryType::Vacuum)], vec![Cell::material(
             1,
             inside(0).tokens(),
             0,
             TEMP,
-        )],
-        universes: vec![Universe::new(0, vec![0])],
-        lattices: vec![],
-        root_universe: 0,
-    }
+        )], vec![Universe::new(0, vec![0])], vec![], 0)
 }
 
 fn mean_se(x: &[f64]) -> (f64, f64) {
@@ -319,13 +313,7 @@ fn uo2_cube(a: f64, delta: bool) -> Geometry {
         region.push(RegionToken::Intersection);
     }
     let cell = Cell::material(1, region, 0, TEMP);
-    Geometry {
-        surfaces,
-        cells: vec![if delta { cell.delta_tracked(0) } else { cell }],
-        universes: vec![Universe::new(0, vec![0])],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, vec![if delta { cell.delta_tracked(0) } else { cell }], vec![Universe::new(0, vec![0])], vec![], 0)
 }
 
 fn window_tally() -> Tally {

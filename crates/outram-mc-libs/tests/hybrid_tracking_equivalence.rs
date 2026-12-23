@@ -124,13 +124,7 @@ fn sphere_geometry(delta: bool) -> Geometry {
     } else {
         Cell::material(1, inside, 0, TEMP)
     };
-    Geometry {
-        surfaces,
-        cells: vec![core],
-        universes: vec![Universe::new(0, vec![0])],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, vec![core], vec![Universe::new(0, vec![0])], vec![], 0)
 }
 
 fn settings(seed: u64) -> KeffSettings {

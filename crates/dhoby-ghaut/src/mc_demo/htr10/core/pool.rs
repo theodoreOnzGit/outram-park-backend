@@ -725,18 +725,12 @@ mod tests {
             ],
             temperature_kelvin: 293.6,
         }];
-        let geom = Geometry {
-            surfaces: vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 8.7, BoundaryType::Vacuum)],
-            cells: vec![Cell::material(
+        let geom = Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 8.7, BoundaryType::Vacuum)], vec![Cell::material(
                 1,
                 inside(0).tokens(),
                 0,
                 293.6,
-            )],
-            universes: vec![Universe::new(0, vec![0])],
-            lattices: vec![],
-            root_universe: 0,
-        };
+            )], vec![Universe::new(0, vec![0])], vec![], 0);
         (geom, mats, nucs)
     }
 

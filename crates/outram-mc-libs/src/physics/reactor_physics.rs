@@ -838,13 +838,7 @@ mod tests {
             1,
             293.6,
         );
-        Geometry {
-            surfaces,
-            cells: vec![fuel, moder],
-            universes: vec![Universe::new(0, vec![0, 1])],
-            lattices: vec![],
-            root_universe: 0,
-        }
+        Geometry::new(surfaces, vec![fuel, moder], vec![Universe::new(0, vec![0, 1])], vec![], 0)
     }
 
     /// The tight fast pin cell from `flux_spectrum.rs` (r = 0.4, half = 0.63).

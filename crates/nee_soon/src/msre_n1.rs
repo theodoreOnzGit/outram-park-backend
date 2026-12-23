@@ -777,16 +777,10 @@ pub fn geometry_with_ends(t_salt_k: f64, t_graphite_k: f64, d: Dims, ends: Ends)
     let n = (2.0 * r_vessel_in / pitch).ceil() as usize | 1; // odd: a stringer on the axis
     let half = n as f64 * pitch / 2.0;
     let lattice = RectLattice::new(1, [n, n, 1], Position::new(-half, -half, 0.0), [pitch, pitch, 1.0], vec![1; n * n]);
-    Geometry {
-        surfaces,
-        cells,
-        universes: vec![
+    Geometry::new(surfaces, cells, vec![
             Universe::new(0, (root_start..root_start + root_count).collect()),
             Universe::new(1, stringer),
-        ],
-        lattices: vec![Lattice::Rect(lattice)],
-        root_universe: 0,
-    }
+        ], vec![Lattice::Rect(lattice)], 0)
 }
 
 /// Whether the thermal shield is modelled (gh:#1128).

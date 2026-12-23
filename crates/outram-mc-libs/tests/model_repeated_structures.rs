@@ -312,13 +312,7 @@ fn unit_cell_lowers_to_build_triso_particle_in_a_reflective_cube() {
     matrix_region.extend(cube_region);
     matrix_region.push(RegionToken::Intersection);
     cells.push(Cell::material(6, matrix_region, HAND_MATS.matrix, T));
-    let hand = Geometry {
-        surfaces,
-        cells,
-        universes: vec![Universe::new(0, (0..6).collect())],
-        lattices: vec![],
-        root_universe: 0,
-    };
+    let hand = Geometry::new(surfaces, cells, vec![Universe::new(0, (0..6).collect())], vec![], 0);
     assert_same_geometry(&assembled.geometry, &hand);
     assert!(assembled.geometry.surfaces[5..].iter().all(|s| matches!(
         s,
@@ -383,17 +377,11 @@ fn triso_lattice_lowers_to_a_hand_built_rect_lattice() {
         CellFill::Lattice(0),
         Position::ZERO,
     ));
-    let hand = Geometry {
-        surfaces,
-        cells,
-        universes: vec![
+    let hand = Geometry::new(surfaces, cells, vec![
             triso.universe.clone(),
             Universe::new(1, vec![6]),
             Universe::new(2, vec![7]),
-        ],
-        lattices: vec![CsgLattice::Rect(RectLattice::new(1, [3, 3, 3], Position::new(-1.5 * a, -1.5 * a, -1.5 * a), [a; 3], vec![0; 27]).outer(1))],
-        root_universe: 2,
-    };
+        ], vec![CsgLattice::Rect(RectLattice::new(1, [3, 3, 3], Position::new(-1.5 * a, -1.5 * a, -1.5 * a), [a; 3], vec![0; 27]).outer(1))], 2);
     assert_same_geometry(&assembled.geometry, &hand);
     let k_lattice = assert_same_k(&assembled, &hand);
 

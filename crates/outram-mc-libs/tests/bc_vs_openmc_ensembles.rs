@@ -85,13 +85,7 @@ fn slab(t: f64, bc: BoundaryType) -> Geometry {
         (4, Outside),
         (5, Inside),
     ]);
-    Geometry {
-        surfaces,
-        cells: vec![Cell::material(1, region, 0, 293.6)],
-        universes: vec![Universe::new(0, vec![0])],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, vec![Cell::material(1, region, 0, 293.6)], vec![Universe::new(0, vec![0])], vec![], 0)
 }
 
 /// Case B: 6 x 6 x 2 cm box, rod of radius 0.8 cm at `(cx, cy)`; x and y
@@ -126,16 +120,10 @@ fn rod_box(cx: f64, cy: f64, periodic: bool) -> Geometry {
     fuel.push((6, Inside));
     let mut moderator = box_tokens.to_vec();
     moderator.push((6, Outside));
-    Geometry {
-        surfaces,
-        cells: vec![
+    Geometry::new(surfaces, vec![
             Cell::material(1, intersection(&fuel), 0, 293.6),
             Cell::material(2, intersection(&moderator), 1, 293.6),
-        ],
-        universes: vec![Universe::new(0, vec![0, 1])],
-        lattices: vec![],
-        root_universe: 0,
-    }
+        ], vec![Universe::new(0, vec![0, 1])], vec![], 0)
 }
 
 /// Case B1U: the method-of-images unfolding of the reflective B1 box. The
@@ -171,13 +159,7 @@ fn unfolded_b1() -> Geometry {
         m.push((6 + k, Outside));
     }
     cells.push(Cell::material(5, intersection(&m), 1, 293.6));
-    Geometry {
-        surfaces,
-        cells,
-        universes: vec![Universe::new(0, vec![0, 1, 2, 3, 4])],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, cells, vec![Universe::new(0, vec![0, 1, 2, 3, 4])], vec![], 0)
 }
 
 /// One configuration: geometry, library, source box.

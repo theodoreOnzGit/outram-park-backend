@@ -450,12 +450,10 @@ mod tests {
     fn split() -> Geometry {
         let p = |x0, bc| SurfaceKind::x_plane(x0, bc);
         let hs = |surface_idx, sense| RegionToken::HalfSpace { surface_idx, sense };
-        Geometry {
-            surfaces: vec![
+        Geometry::new(vec![
                 p(0.5, BoundaryType::Transmissive),
                 p(2.0, BoundaryType::Vacuum),
-            ],
-            cells: vec![
+            ], vec![
                 Cell::material(1, inside(0).tokens(), 0, 293.6),
                 Cell::fill(
                     2,
@@ -463,11 +461,7 @@ mod tests {
                     crate::csg::cell::CellFill::Void,
                     Position::ZERO,
                 ),
-            ],
-            universes: vec![Universe::new(0, vec![0, 1])],
-            lattices: vec![],
-            root_universe: 0,
-        }
+            ], vec![Universe::new(0, vec![0, 1])], vec![], 0)
     }
 
     /// Pixel centres follow `get_map`: 4 pixels over [-2, 2] sit at -1.5, -0.5,

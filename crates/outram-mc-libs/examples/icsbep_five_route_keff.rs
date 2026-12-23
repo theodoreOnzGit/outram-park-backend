@@ -344,7 +344,7 @@ fn msre_cell_case() -> Case {
         Cell::material(2, graphite, 1, TEMP_K),
     ];
     let cell_indices = (0..cells.len()).collect();
-    let geom = Geometry { surfaces, cells, universes: vec![Universe::new(0, cell_indices)], lattices: vec![], root_universe: 0 };
+    let geom = Geometry::new(surfaces, cells, vec![Universe::new(0, cell_indices)], vec![], 0);
     Case {
         materials: vec![
             (
@@ -667,18 +667,12 @@ fn load_ace(dir: &Path, name: &str) -> Nuclide {
 fn drawable(c: &Case) -> Geometry {
     match &c.model {
         Model::Csg(g, _) => g.clone(),
-        Model::Sphere(r) => Geometry {
-            surfaces: vec![SurfaceKind::sphere(0.0, 0.0, 0.0, *r, BoundaryType::Vacuum)],
-            cells: vec![Cell::material(
+        Model::Sphere(r) => Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, *r, BoundaryType::Vacuum)], vec![Cell::material(
                 1,
                 inside(0).tokens(),
                 0,
                 TEMP_K,
-            )],
-            universes: vec![Universe::new(0, vec![0])],
-            lattices: vec![],
-            root_universe: 0,
-        },
+            )], vec![Universe::new(0, vec![0])], vec![], 0),
     }
 }
 
@@ -778,18 +772,12 @@ fn main() {
         };
         eprintln!("  VARIANT: {v} (solution sphere alone, {bc:?} boundary)");
         let r = 11.5177;
-        let g = Geometry {
-            surfaces: vec![SurfaceKind::sphere(0.0, 0.0, 0.0, r, bc)],
-            cells: vec![Cell::material(
+        let g = Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, r, bc)], vec![Cell::material(
                 1,
                 inside(0).tokens(),
                 0,
                 TEMP_K,
-            )],
-            universes: vec![Universe::new(0, vec![0])],
-            lattices: vec![],
-            root_universe: 0,
-        };
+            )], vec![Universe::new(0, vec![0])], vec![], 0);
         c.materials.truncate(1);
         c.model = Model::Csg(
             g,

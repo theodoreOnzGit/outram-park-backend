@@ -40,7 +40,7 @@ fn region() -> Geometry {
         SurfaceKind::x_plane(8.0, t),
     ];
     let region = (inside(0) & outside(1) & inside(2) & outside(3)).tokens();
-    Geometry { surfaces, cells: vec![Cell::material(1, region, 0, 293.6)], universes: vec![Universe::new(0, vec![0])], lattices: vec![], root_universe: 0 }
+    Geometry::new(surfaces, vec![Cell::material(1, region, 0, 293.6)], vec![Universe::new(0, vec![0])], vec![], 0)
 }
 
 /// `g` (one cell) with the bed in it: pebbles material 1, the rest

@@ -151,13 +151,7 @@ fn cylinder_geometry() -> Geometry {
         0,
         293.6,
     );
-    Geometry {
-        surfaces,
-        cells: vec![fuel],
-        universes: vec![Universe::new(0, vec![0])],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, vec![fuel], vec![Universe::new(0, vec![0])], vec![], 0)
 }
 
 /// Run the in-memory model once and return `(k ± σ, fuel-cell flux sum,

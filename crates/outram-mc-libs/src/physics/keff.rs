@@ -596,7 +596,7 @@ pub fn run_keff(
 ///
 /// Returns the mean eigenvalue and its standard error over the active
 /// generations. See the module docs for the algorithm and fidelity caveats.
-pub fn run_keff_cpu_single(
+pub(crate) fn run_keff_cpu_single(
     radius_cm: f64,
     material: &Material,
     nuclides: &[Nuclide],
@@ -990,7 +990,7 @@ const GEN_STRIDE: u64 = 1 << 40;
 /// stream, this backend does **not** bit-match [`run_keff_cpu_single`]. It is a
 /// statistically independent estimate of the same eigenvalue and agrees with the
 /// reference within combined statistical uncertainty.
-pub fn run_keff_cpu_multi(
+pub(crate) fn run_keff_cpu_multi(
     radius_cm: f64,
     material: &Material,
     nuclides: &[Nuclide],
@@ -1170,7 +1170,7 @@ pub fn run_keff_cpu_multi(
 ///
 /// The GPU path is `f32` **acceleration only**; the single-thread CPU path
 /// remains the trusted, deterministic reference.
-pub fn run_keff_gpu(
+pub(crate) fn run_keff_gpu(
     radius_cm: f64,
     material: &Material,
     nuclides: &[Nuclide],

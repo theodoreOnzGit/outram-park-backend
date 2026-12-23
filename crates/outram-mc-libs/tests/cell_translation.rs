@@ -667,8 +667,7 @@ fn keff_is_bit_identical_under_the_translation_identity() {
     /// A bare HEU ball living in a nested universe, either translated by `t` or
     /// declared at `t` — the same two constructions as everywhere above.
     fn ball(surface_centre: Position, translation: Position) -> Geometry {
-        Geometry {
-            surfaces: vec![
+        Geometry::new(vec![
                 sphere(0.0, 0.0, 0.0, R_OUTER, BoundaryType::Vacuum),
                 sphere(
                     surface_centre.x,
@@ -677,8 +676,7 @@ fn keff_is_bit_identical_under_the_translation_identity() {
                     R_FUEL,
                     BoundaryType::Transmissive,
                 ),
-            ],
-            cells: vec![
+            ], vec![
                 Cell::fill(
                     1,
                     inside(0).tokens(),
@@ -692,14 +690,10 @@ fn keff_is_bit_identical_under_the_translation_identity() {
                     CellFill::Void,
                     Position::ZERO,
                 ),
-            ],
-            universes: vec![
+            ], vec![
                 Universe::new(0, vec![0]),
                 Universe::new(1, vec![1, 2]),
-            ],
-            lattices: vec![],
-            root_universe: 0,
-        }
+            ], vec![], 0)
     }
 
     let nuclides = vec![

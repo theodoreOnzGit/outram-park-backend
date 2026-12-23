@@ -281,9 +281,7 @@ use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::pebble_beds::delta_tracking::{
     bounded_delta_flight_visiting, track_to_collision, DeltaStep, Majorant,
 };
-use outram_mc_libs::pebble_beds::keff_delta::{
-    run_keff_delta_par_in, run_keff_delta_seq_in, DeltaDomain, DeltaPowerIteration,
-};
+use outram_mc_libs::pebble_beds::keff_delta::{run_keff_delta_in, DeltaDomain, DeltaPowerIteration};
 use outram_mc_libs::physics::compute::ThreadCount;
 use outram_mc_libs::physics::keff::{ComputeType, KeffResult, KeffSettings};
 use outram_mc_libs::physics::transport_csg::{
@@ -434,16 +432,10 @@ fn geometry(delta: bool) -> Geometry {
             }
         },
     ];
-    Geometry {
-        surfaces,
-        cells,
-        universes: vec![
+    Geometry::new(surfaces, cells, vec![
             Universe::new(0, vec![3]),
             Universe::new(1, vec![0, 1, 2]),
-        ],
-        lattices: vec![],
-        root_universe: 0,
-    }
+        ], vec![], 0)
 }
 
 fn grid() -> Vec<f64> {
@@ -575,7 +567,7 @@ fn keff_delta_paths_are_bit_identical() {
     let domain = DeltaDomain::Sphere { radius: R_OUT };
     let seq = settings(ComputeType::CpuSingleThread, DeltaTallyEstimator::default());
 
-    let r = run_keff_delta_seq_in(domain, &mats, &nucs, &maj, zone, &seq);
+    let r = run_keff_delta_in(domain, &mats, &nucs, &maj, zone, &outram_mc_libs::physics::keff::KeffSettings { compute: outram_mc_libs::physics::compute::ComputeType::CpuSingleThread, ..seq.clone() });
     let mut fp = Fp::new();
     fp.keff(&r);
     check("keff_delta_seq", fp.0, 0xd3e9cdbaf0546418, &describe(&r));
@@ -591,7 +583,7 @@ fn keff_delta_paths_are_bit_identical() {
     }
     check("keff_delta_stepping", fp.0, 0xfea9a4f2bd1caaf4, "per-generation k");
 
-    let r = run_keff_delta_par_in(domain, &mats, &nucs, &maj, zone, &seq, ThreadCount::Fixed(2));
+    let r = run_keff_delta_in(domain, &mats, &nucs, &maj, zone, &outram_mc_libs::physics::keff::KeffSettings { compute: outram_mc_libs::physics::compute::ComputeType::CpuMultiThread(ThreadCount::Fixed(2)), ..seq.clone() });
     let mut fp = Fp::new();
     fp.keff(&r);
     check("keff_delta_par2", fp.0, 0x923f6d6241772f9a, &describe(&r));

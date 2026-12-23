@@ -47,16 +47,10 @@ fn material(t: f64) -> Material {
 /// Two nested-by-hand cells (regions need not partition for this test: only
 /// the fill and temperature fields are read).
 fn geometry(t_a: f64, t_b: f64) -> Geometry {
-    Geometry {
-        surfaces: vec![sphere(1.0), sphere(2.0)],
-        cells: vec![
+    Geometry::new(vec![sphere(1.0), sphere(2.0)], vec![
             Cell::material(1, inside(0), 0, t_a),
             Cell::material(2, inside(1), 0, t_b),
-        ],
-        universes: vec![Universe::new(0, vec![0, 1])],
-        lattices: vec![],
-        root_universe: 0,
-    }
+        ], vec![Universe::new(0, vec![0, 1])], vec![], 0)
 }
 
 #[test]

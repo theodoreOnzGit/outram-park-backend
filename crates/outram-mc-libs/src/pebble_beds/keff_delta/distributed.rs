@@ -144,7 +144,7 @@ mod tests {
     fn any_chunking_reproduces_run_keff_delta_par_in_bit_for_bit() {
         let (domain, mats, nucs, maj) = model();
         let settings = KeffSettings { temperature_k: 293.6, ..KeffSettings::new(300, 2, 4).seed(0x0123_4567_89AB_CDEF) };
-        let reference = super::super::run_keff_delta_par_in(domain, &mats, &nucs, &maj, query, &settings, ThreadCount::Fixed(1));
+        let reference = super::super::run_keff_delta_in(domain, &mats, &nucs, &maj, query, &crate::physics::keff::KeffSettings { compute: crate::physics::compute::ComputeType::CpuMultiThread(ThreadCount::Fixed(1)), ..settings.clone() });
         let bits = |v: &[f64]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
         for n_chunks in [1, 3, 7] {
             let (sites, seed) = initial_source(domain, &mats, &nucs, &query, &settings);

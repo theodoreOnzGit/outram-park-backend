@@ -718,13 +718,7 @@ mod tests {
             surface_idx: 0,
             sense: HalfSpaceSense::Inside,
         };
-        Geometry {
-            surfaces: vec![s],
-            cells: vec![Cell::material(1, vec![inside], 2, 293.6)],
-            universes: vec![Universe::new(0, vec![0])],
-            lattices: vec![],
-            root_universe: 0,
-        }
+        Geometry::new(vec![s], vec![Cell::material(1, vec![inside], 2, 293.6)], vec![Universe::new(0, vec![0])], vec![], 0)
     }
 
     /// The header points at each section and the sphere's coefficients land

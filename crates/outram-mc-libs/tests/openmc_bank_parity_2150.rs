@@ -976,13 +976,7 @@ fn fhr_geometry(centres: &[Position]) -> Geometry {
     surfaces.extend(lattice.surfaces);
     cells.extend(lattice.cells);
     universes.extend(lattice.universes);
-    Geometry {
-        surfaces,
-        cells,
-        universes,
-        lattices: vec![Lattice::Rect(lattice.lattice)],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, cells, universes, vec![Lattice::Rect(lattice.lattice)], 0)
 }
 
 /// One nuclide processed by the port at 600 K, written to `dir` as ACE (the

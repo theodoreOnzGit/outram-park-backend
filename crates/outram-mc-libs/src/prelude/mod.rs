@@ -94,7 +94,7 @@ pub use crate::pebble_beds::fhr_pebble::{
     fhr_pebble_geometry, homogeneous_cube, homogenise_by_volume, rpt_fuel_outer_radius,
     triso_layer_at, ExplicitTrisoPebble, TrisoLayer, TrisoSpec,
 };
-pub use crate::pebble_beds::keff_delta::{run_keff_delta, MaterialQuery};
+pub use crate::pebble_beds::keff_delta::{run_keff_delta_in, DeltaDomain, MaterialQuery};
 pub use crate::physics::tracking_trace::{TraceCounts, TraceEvent};
 pub use crate::physics::collision_track::{
     CollisionTrackBank, CollisionTrackConfig, CollisionTrackFile, CollisionTrackSite,

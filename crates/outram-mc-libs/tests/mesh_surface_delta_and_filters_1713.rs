@@ -54,7 +54,7 @@ fn energy_2g() -> FilterKind {
 
 /// No surfaces: a flight ending in a collision never reads the geometry.
 fn empty_geometry() -> Geometry {
-    Geometry { surfaces: vec![], cells: vec![], universes: vec![], lattices: vec![], root_universe: 0 }
+    Geometry::new(vec![], vec![], vec![], vec![], 0)
 }
 
 /// Score one flight `(-0.5, 0, 0) -> (0.5, 0, 0)` ending in a collision, at
@@ -188,22 +188,16 @@ fn shells(delta: bool) -> Geometry {
     let hs = |surface_idx, sense| RegionToken::HalfSpace { surface_idx, sense };
     let shell = (outside(1) & inside(2)).tokens();
     let root = Cell::fill(1, inside(0).tokens(), CellFill::Universe(1), Position::ZERO);
-    Geometry {
-        surfaces: vec![
+    Geometry::new(vec![
             sphere(5.0, BoundaryType::Reflective),
             sphere(2.0, BoundaryType::Transmissive),
             sphere(3.0, BoundaryType::Transmissive),
-        ],
-        cells: vec![
+        ], vec![
             Cell::material(10, inside(1).tokens(), 0, None::<f64>),
             Cell::material(11, shell, 1, None::<f64>),
             Cell::material(12, outside(2).tokens(), 2, None::<f64>),
             if delta { root.delta_tracked(0) } else { root },
-        ],
-        universes: vec![Universe::new(0, vec![3]), Universe::new(1, vec![0, 1, 2])],
-        lattices: vec![],
-        root_universe: 0,
-    }
+        ], vec![Universe::new(0, vec![3]), Universe::new(1, vec![0, 1, 2])], vec![], 0)
 }
 
 fn mesh_tally() -> Tally {

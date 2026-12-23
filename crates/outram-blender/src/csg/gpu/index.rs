@@ -703,13 +703,7 @@ mod tests {
         surfaces.push(SurfaceKind::sphere(0.0, 0.0, 0.0, 2.0, BoundaryType::Transmissive));
         cells.insert(0, Cell::material(1, block, 0, 293.6));
         let n = cells.len();
-        Geometry {
-            surfaces,
-            cells,
-            universes: vec![Universe::new(0, (0..n).collect())],
-            lattices: vec![],
-            root_universe: 0,
-        }
+        Geometry::new(surfaces, cells, vec![Universe::new(0, (0..n).collect())], vec![], 0)
     }
 
     /// Folding agrees with `Cell::contains` at random points: the first cell
@@ -841,16 +835,10 @@ mod tests {
             hs(5, false),
         ]);
         let cone = and(vec![hs(6, false), hs(4, true), hs(5, false)]);
-        let g = Geometry {
-            surfaces,
-            cells: vec![
+        let g = Geometry::new(surfaces, vec![
                 Cell::material(1, slot, 0, 293.6),
                 Cell::material(2, cone, 1, 293.6),
-            ],
-            universes: vec![Universe::new(0, vec![0, 1])],
-            lattices: vec![],
-            root_universe: 0,
-        };
+            ], vec![Universe::new(0, vec![0, 1])], vec![], 0);
         for c in 0..2 {
             let o = cell_bounding_box(&g, &g.cells[c]);
             assert!(!o.lower_left[0].is_finite(), "OpenMC's box is unbounded");

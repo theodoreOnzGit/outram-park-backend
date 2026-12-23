@@ -492,13 +492,7 @@ impl Model {
         lw.universes.push(Universe::new(lw.universes.len() as i32, root_cells));
         let root_universe = lw.universes.len() - 1;
         Ok(AssembledModel {
-            geometry: Geometry {
-                surfaces: lw.surfaces,
-                cells: lw.cells,
-                universes: lw.universes,
-                lattices: lw.lattices,
-                root_universe,
-            },
+            geometry: Geometry::new(lw.surfaces, lw.cells, lw.universes, lw.lattices, root_universe),
             materials: lw.materials,
             resolved: lw.resolved,
             nuclides: lw.nuclides,

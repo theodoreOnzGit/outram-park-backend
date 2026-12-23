@@ -509,13 +509,7 @@ pub fn assemble_httr(rods: RodPositions, tracking: CompactTracking) -> Assembled
         lattices,
     } = b;
     AssembledHttr {
-        geometry: Geometry {
-            surfaces,
-            cells,
-            universes,
-            lattices,
-            root_universe: root,
-        },
+        geometry: Geometry::new(surfaces, cells, universes, lattices, root),
         rods,
         particles_per_rod: per_layer * spec::TRISO_LAYERS,
         fuel_rods,

@@ -152,13 +152,7 @@ fn pincell_geometry(r_fuel: f64, half: f64, fuel_mat: usize, mod_mat: usize) -> 
         mod_mat,
         293.6,
     );
-    Geometry {
-        surfaces,
-        cells: vec![fuel, moder],
-        universes: vec![Universe::new(0, vec![0, 1])],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, vec![fuel, moder], vec![Universe::new(0, vec![0, 1])], vec![], 0)
 }
 
 /// LIVE: criticality-eigenvalue slice of the `pincell` notebook, realised as the
@@ -590,13 +584,7 @@ fn uo2_pincell_geometry() -> Geometry {
         T,
     );
 
-    Geometry {
-        surfaces,
-        cells: vec![fuel, gap, clad, water],
-        universes: vec![Universe::new(0, vec![0, 1, 2, 3])],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, vec![fuel, gap, clad, water], vec![Universe::new(0, vec![0, 1, 2, 3])], vec![], 0)
 }
 
 /// LIVE (data-gated, op-6tz.12): the openmc `pincell` notebook's **thermal** LWR

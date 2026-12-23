@@ -62,12 +62,13 @@
 //! change above; **not re-run since** (salvaged from the `rung5-528` branch,
 //! gh:#786).
 
+use outram_mc_libs::pebble_beds::keff_delta::DeltaDomain;
 use petir::mathf::RealMath;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
-use outram_mc_libs::pebble_beds::keff_delta::run_keff_delta;
+use outram_mc_libs::pebble_beds::keff_delta::run_keff_delta_in;
 use outram_mc_libs::pebble_beds::sphere_packing::PackedSpheres;
 use outram_mc_libs::physics::keff::KeffSettings;
 
@@ -143,14 +144,7 @@ fn main() {
 
     // Delta-tracking-driven fission-source power iteration.
     let settings = KeffSettings::new(2000, 25, 75);
-    let result = run_keff_delta(
-        half,
-        &materials,
-        &nuclides,
-        &majorant,
-        material_at,
-        &settings,
-    );
+    let result = run_keff_delta_in(DeltaDomain::Cube { half: half }, &materials, &nuclides, &majorant, material_at, &settings);
 
     println!(
         "Doubly-heterogeneous k∞ = {:.5} ± {:.5} over {} generations (delta tracking).",

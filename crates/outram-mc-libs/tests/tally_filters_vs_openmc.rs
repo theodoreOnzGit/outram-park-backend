@@ -131,20 +131,14 @@ fn model() -> Option<&'static Model> {
         use HalfSpaceSense::{Inside, Outside};
         let hs = |i: usize, s| RegionToken::HalfSpace { surface_idx: i, sense: s };
         let root = (outside(1) & inside(2) & outside(3) & inside(4) & outside(5) & inside(6)).tokens();
-        let geom = Geometry {
-            surfaces,
-            cells: vec![
+        let geom = Geometry::new(surfaces, vec![
                 Cell::fill(100, root, CellFill::Lattice(0), Position::ZERO),
                 Cell::material(1, inside(0).tokens(), 0, None::<f64>),
                 Cell::material(2, outside(0).tokens(), 1, None::<f64>),
-            ],
-            universes: vec![
+            ], vec![
                 Universe::new(0, vec![0]),
                 Universe::new(1, vec![1, 2]),
-            ],
-            lattices: vec![Lattice::Rect(RectLattice::new(5, [3, 1, 1], Position::new(-9.0, -3.0, -3.0), [6.0, 6.0, 6.0], vec![1; 3]))],
-            root_universe: 0,
-        };
+            ], vec![Lattice::Rect(RectLattice::new(5, [3, 1, 1], Position::new(-9.0, -3.0, -3.0), [6.0, 6.0, 6.0], vec![1; 3]))], 0);
         let mat = |id: i32, rho: f64| Material {
             id,
             name: format!("dilute O16 {id}"),
@@ -678,18 +672,12 @@ fn load_stat(name: &str) -> Vec<(f64, f64)> {
 fn model_b() -> Option<(Geometry, Vec<Material>)> {
     model()?;
     let surfaces = vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 10.0, BoundaryType::Vacuum)];
-    let geom = Geometry {
-        surfaces,
-        cells: vec![Cell::material(
+    let geom = Geometry::new(surfaces, vec![Cell::material(
             1,
             inside(0).tokens(),
             0,
             None::<f64>,
-        )],
-        universes: vec![Universe::new(0, vec![0])],
-        lattices: vec![],
-        root_universe: 0,
-    };
+        )], vec![Universe::new(0, vec![0])], vec![], 0);
     let material = Material {
         id: 1,
         name: "O16 gas".into(),

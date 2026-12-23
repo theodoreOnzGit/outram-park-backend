@@ -67,7 +67,7 @@ fn geometry() -> Geometry {
             293.6,
         ),
     ];
-    Geometry { surfaces, cells, universes: vec![Universe::new(0, vec![0, 1, 2, 3])], lattices: vec![], root_universe: 0 }
+    Geometry::new(surfaces, cells, vec![Universe::new(0, vec![0, 1, 2, 3])], vec![], 0)
 }
 
 fn main() {

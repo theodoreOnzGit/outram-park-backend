@@ -339,13 +339,7 @@ fn hand_built(a: &AssembledModel, fuel: &[bool]) -> Geometry {
         &[vec![0]],
         Some(1),
     );
-    Geometry {
-        surfaces,
-        cells,
-        universes: vec![tile, outer, root],
-        lattices: vec![CsgLattice::Hex(lattice)],
-        root_universe: 2,
-    }
+    Geometry::new(surfaces, cells, vec![tile, outer, root], vec![CsgLattice::Hex(lattice)], 2)
 }
 
 #[test]

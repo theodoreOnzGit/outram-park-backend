@@ -45,10 +45,7 @@ use outram_mc_libs::physics::compute::ThreadCount;
 use outram_mc_libs::physics::fixed_source::{
     run_fixed_source_traced, FixedSource, FixedSourceSettings,
 };
-use outram_mc_libs::physics::keff::{
-    run_keff_cpu_multi, run_keff_cpu_single, ComputeType, KeffResult, KeffSettings,
-    PowerIteration,
-};
+use outram_mc_libs::physics::keff::{run_keff, ComputeType, KeffResult, KeffSettings, PowerIteration};
 use outram_mc_libs::physics::track_output::TrackRecorder;
 use outram_mc_libs::rng::distributions::{isotropic_direction, watt};
 use outram_mc_libs::rng::lcg::prn;
@@ -119,15 +116,9 @@ fn sphere_serial_and_parallel_drivers_are_bit_identical_under_openmc_seeding() {
     let bits = |r: &KeffResult| -> Vec<u64> {
         r.k_by_generation.iter().map(|k| k.to_bits()).collect()
     };
-    let seq = run_keff_cpu_single(R, &mat, &nucs, &settings(ComputeType::CpuSingleThread));
+    let seq = run_keff(R, &mat, &nucs, &outram_mc_libs::physics::keff::KeffSettings { compute: outram_mc_libs::physics::compute::ComputeType::CpuSingleThread, ..settings(ComputeType::CpuSingleThread).clone() });
     for n in [1usize, 3] {
-        let par = run_keff_cpu_multi(
-            R,
-            &mat,
-            &nucs,
-            &settings(ComputeType::CpuMultiThread(ThreadCount::Fixed(n))),
-            ThreadCount::Fixed(n),
-        );
+        let par = run_keff(R, &mat, &nucs, &outram_mc_libs::physics::keff::KeffSettings { compute: outram_mc_libs::physics::compute::ComputeType::CpuMultiThread(ThreadCount::Fixed(n)), ..settings(ComputeType::CpuMultiThread(ThreadCount::Fixed(n))).clone() });
         println!(
             "sphere k: serial {:.5} +/- {:.5}, {n}-thread {:.5} +/- {:.5}; per-generation bit-identical: {}",
             seq.k_mean, seq.k_std, par.k_mean, par.k_std, bits(&seq) == bits(&par)
@@ -138,25 +129,19 @@ fn sphere_serial_and_parallel_drivers_are_bit_identical_under_openmc_seeding() {
     // really changed the run~~, OpenMC's seeding is the default and only one)
     let mut d = settings(ComputeType::CpuSingleThread);
     d.seeding = OpenMcSeeding::default();
-    let def = run_keff_cpu_single(R, &mat, &nucs, &d);
+    let def = run_keff(R, &mat, &nucs, &outram_mc_libs::physics::keff::KeffSettings { compute: outram_mc_libs::physics::compute::ComputeType::CpuSingleThread, ..d.clone() });
     assert_eq!(bits(&seq), bits(&def));
 }
 
 /// FixedSource seed layout (methodology item 2).
 #[test]
 fn fixed_source_samples_on_openmc_source_stream_seeds() {
-    let geom = Geometry {
-        surfaces: vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 50.0, BoundaryType::Vacuum)],
-        cells: vec![Cell::fill(
+    let geom = Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 50.0, BoundaryType::Vacuum)], vec![Cell::fill(
             1,
             inside(0).tokens(),
             CellFill::Void,
             Position::ZERO,
-        )],
-        universes: vec![Universe::new(0, vec![0])],
-        lattices: vec![],
-        root_universe: 0,
-    };
+        )], vec![Universe::new(0, vec![0])], vec![], 0);
     let (lo, hi) = (Position::new(-2.0, -3.0, -4.0), Position::new(2.0, 3.0, 4.0));
     let src = FixedSource::Box { lower: lo, upper: hi, energy_ev: 2.0e6 };
     let st = FixedSourceSettings {

@@ -54,13 +54,7 @@ pub const RECORDED: RecordedRun = RecordedRun {
 pub fn build_geometry() -> Geometry {
     let surfaces = vec![SurfaceKind::sphere(0.0, 0.0, 0.0, RADIUS_CM, BoundaryType::Vacuum)];
     let inside = inside(0).tokens();
-    Geometry {
-        surfaces,
-        cells: vec![Cell::material(1, inside, 0, TEMPERATURE_K)],
-        universes: vec![Universe::new(0, vec![0])],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, vec![Cell::material(1, inside, 0, TEMPERATURE_K)], vec![Universe::new(0, vec![0])], vec![], 0)
 }
 
 #[cfg(test)]

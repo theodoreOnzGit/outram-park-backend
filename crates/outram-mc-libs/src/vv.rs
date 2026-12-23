@@ -535,7 +535,7 @@ pub mod jemima {
             Cell::material(4, vec![out(2), ins(3), and, ins(5), and], MAT_REFLECTOR, TEMPERATURE_K),
         ];
         let cell_indices = (0..cells.len()).collect();
-        Geometry { surfaces, cells, universes: vec![Universe::new(0, cell_indices)], lattices: vec![], root_universe: 0 }
+        Geometry::new(surfaces, cells, vec![Universe::new(0, cell_indices)], vec![], 0)
     }
 
     /// Where the first generation starts: the core's bounding box.

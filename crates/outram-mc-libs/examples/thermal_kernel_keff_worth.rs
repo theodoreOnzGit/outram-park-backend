@@ -135,7 +135,7 @@ use outram_mc_libs::material::material_sab::{assign_material_sab, MaterialSab};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::material::thermal::ThermalScattering;
 use outram_mc_libs::pebble_beds::delta_tracking::{bounding_audit_line, Majorant};
-use outram_mc_libs::pebble_beds::keff_delta::run_keff_delta;
+use outram_mc_libs::pebble_beds::keff_delta::{run_keff_delta_in, DeltaDomain};
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings};
 use std::path::PathBuf;
 
@@ -306,14 +306,7 @@ fn main() {
                 32,
                 0.1,
             );
-            let res = run_keff_delta(
-                HALF_CM,
-                std::slice::from_ref(&material),
-                nucs,
-                &majorant,
-                |_p: Position| Some(0usize),
-                &settings,
-            );
+            let res = run_keff_delta_in(DeltaDomain::Cube { half: HALF_CM }, std::slice::from_ref(&material), nucs, &majorant, |_p: Position| Some(0usize), &settings);
             eprint!(" {label} k={:.5}+/-{:.5};", res.k_mean, res.k_std);
             k[i].push(res.k_mean);
             ks[i].push(res.k_std);

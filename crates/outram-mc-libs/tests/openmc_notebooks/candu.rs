@@ -243,13 +243,7 @@ fn cluster_geometry() -> Geometry {
     ));
 
     let cell_indices: Vec<usize> = (0..cells.len()).collect();
-    Geometry {
-        surfaces,
-        cells,
-        universes: vec![Universe::new(0, cell_indices)],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, cells, vec![Universe::new(0, cell_indices)], vec![], 0)
 }
 
 /// PARTIAL-LIVE (op-6tz.11 / op-6tz.7): a CANDU-like concentric-ring fuel-pin

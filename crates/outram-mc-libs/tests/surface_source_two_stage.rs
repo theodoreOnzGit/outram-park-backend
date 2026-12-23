@@ -82,12 +82,10 @@ const N_BATCHES: usize = 20;
 /// The `R1` sphere is **transmissive** — the surface whose crossings are
 /// recorded.
 fn two_shell_void() -> Geometry {
-    Geometry {
-        surfaces: vec![
+    Geometry::new(vec![
             SurfaceKind::sphere(0.0, 0.0, 0.0, R1, BoundaryType::Transmissive),
             SurfaceKind::sphere(0.0, 0.0, 0.0, R2, BoundaryType::Vacuum),
-        ],
-        cells: vec![
+        ], vec![
             Cell::fill(
                 1,
                 inside(0).tokens(),
@@ -100,11 +98,7 @@ fn two_shell_void() -> Geometry {
                 CellFill::Void,
                 Position::ZERO,
             ),
-        ],
-        universes: vec![Universe::new(0, vec![0, 1])],
-        lattices: vec![],
-        root_universe: 0,
-    }
+        ], vec![Universe::new(0, vec![0, 1])], vec![], 0)
 }
 
 /// Track-length flux in the **outer shell only** (cell index 1) — entirely

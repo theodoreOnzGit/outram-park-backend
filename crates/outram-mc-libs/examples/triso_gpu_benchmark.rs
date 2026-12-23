@@ -166,7 +166,7 @@ fn main() {
     use outram_mc_libs::material::material::{Material, NuclideComponent};
     use outram_mc_libs::material::nuclide::Nuclide;
     use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
-    use outram_mc_libs::pebble_beds::keff_delta::run_keff_delta;
+    use outram_mc_libs::pebble_beds::keff_delta::run_keff_delta_in;
     use outram_mc_libs::pebble_beds::sphere_packing::PackedSpheres;
     use outram_mc_libs::physics::keff::KeffSettings;
     use outram_mc_libs::rng::distributions::watt;
@@ -301,14 +301,7 @@ fn main() {
         settings.n_particles, settings.n_inactive, settings.n_active
     );
     let t_mc = Instant::now();
-    let result = run_keff_delta(
-        half,
-        &materials,
-        &nuclides,
-        &majorant,
-        material_at,
-        &settings,
-    );
+    let result = run_keff_delta_in(DeltaDomain::Cube { half: half }, &materials, &nuclides, &majorant, material_at, &settings);
     let mc_secs = t_mc.elapsed().as_secs_f64();
     let histories = settings.n_particles * (settings.n_inactive + settings.n_active);
     let hist_per_s = histories as f64 / mc_secs;

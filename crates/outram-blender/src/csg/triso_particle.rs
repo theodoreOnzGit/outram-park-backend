@@ -242,13 +242,7 @@ impl TrisoParticle {
     /// [`triso_particle`]); otherwise the internal indices would not line up with
     /// the fresh single-universe arrays.
     pub fn into_geometry(self) -> Geometry {
-        Geometry {
-            surfaces: self.surfaces,
-            cells: self.cells,
-            universes: vec![self.universe],
-            lattices: vec![],
-            root_universe: 0,
-        }
+        Geometry::new(self.surfaces, self.cells, vec![self.universe], vec![], 0)
     }
 }
 

@@ -341,13 +341,7 @@ fn build_bare_sphere(variant: SphereVariant) -> Result<BuiltCase, String> {
         293.6,
     )];
     let universes = vec![Universe::new(0, vec![0])];
-    let geom = Geometry {
-        surfaces,
-        cells,
-        universes,
-        lattices: vec![],
-        root_universe: 0,
-    };
+    let geom = Geometry::new(surfaces, cells, universes, vec![], 0);
 
     // Source box: a cube inscribed inside the sphere (half-diagonal < r), so
     // every rejection-sampled point in outrammc::Model::run's initial source lands
@@ -479,13 +473,7 @@ fn build_lwr_cell() -> Result<BuiltCase, String> {
         2,
         T,
     );
-    let geom = Geometry {
-        surfaces,
-        cells: vec![fuel, gap, clad, water_cell],
-        universes: vec![Universe::new(0, vec![0, 1, 2, 3])],
-        lattices: vec![],
-        root_universe: 0,
-    };
+    let geom = Geometry::new(surfaces, vec![fuel, gap, clad, water_cell], vec![Universe::new(0, vec![0, 1, 2, 3])], vec![], 0);
     let source = SourceBox {
         lower: Position::new(-0.39, -0.39, -1.0),
         upper: Position::new(0.39, 0.39, 1.0),

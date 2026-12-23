@@ -85,9 +85,7 @@ fn model(arm: Arm) -> (Geometry, SourceBox) {
     let h = 4.0;
     match arm {
         Arm::Full => {
-            let g = Geometry {
-                surfaces: vec![cyl, zlo, zhi],
-                cells: vec![Cell::material(
+            let g = Geometry::new(vec![cyl, zlo, zhi], vec![Cell::material(
                     1,
                     all_of(vec![
                         hs(0, HalfSpaceSense::Inside),
@@ -96,11 +94,7 @@ fn model(arm: Arm) -> (Geometry, SourceBox) {
                     ]),
                     0,
                     293.6,
-                )],
-                universes: vec![Universe::new(0, vec![0])],
-                lattices: vec![],
-                root_universe: 0,
-            };
+                )], vec![Universe::new(0, vec![0])], vec![], 0);
             (g, SourceBox { lower: Position::new(-h, -h, -h), upper: Position::new(h, h, h) })
         }
         Arm::QuarterPeriodic | Arm::QuarterVacuum => {
@@ -108,15 +102,13 @@ fn model(arm: Arm) -> (Geometry, SourceBox) {
                 Arm::QuarterPeriodic => (BoundaryType::PeriodicWith(4), BoundaryType::PeriodicWith(3)),
                 _ => (BoundaryType::Vacuum, BoundaryType::Vacuum),
             };
-            let g = Geometry {
-                surfaces: vec![
+            let g = Geometry::new(vec![
                     cyl,
                     zlo,
                     zhi,
                     SurfaceKind::y_plane(0.0, bc_y),
                     SurfaceKind::x_plane(0.0, bc_x),
-                ],
-                cells: vec![Cell::material(
+                ], vec![Cell::material(
                     1,
                     all_of(vec![
                         hs(0, HalfSpaceSense::Inside),
@@ -127,11 +119,7 @@ fn model(arm: Arm) -> (Geometry, SourceBox) {
                     ]),
                     0,
                     293.6,
-                )],
-                universes: vec![Universe::new(0, vec![0])],
-                lattices: vec![],
-                root_universe: 0,
-            };
+                )], vec![Universe::new(0, vec![0])], vec![], 0);
             (g, SourceBox { lower: Position::new(0.0, 0.0, -h), upper: Position::new(h, h, h) })
         }
     }

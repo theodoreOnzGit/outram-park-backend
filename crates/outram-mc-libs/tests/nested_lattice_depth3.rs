@@ -132,17 +132,11 @@ fn depth3_geometry() -> Geometry {
         outer: Some(2),
     };
 
-    Geometry {
-        surfaces,
-        cells: vec![root, pebble_interior, coolant, kernel, matrix],
-        universes: vec![
+    Geometry::new(surfaces, vec![root, pebble_interior, coolant, kernel, matrix], vec![
             Universe::new(0, vec![0]),
             Universe::new(1, vec![1, 2]),
             Universe::new(2, vec![3, 4]),
-        ],
-        lattices: vec![Lattice::Rect(outer_lattice), Lattice::Rect(inner_lattice)],
-        root_universe: 0,
-    }
+        ], vec![Lattice::Rect(outer_lattice), Lattice::Rect(inner_lattice)], 0)
 }
 
 /// **The headline check: `locate` must descend THREE levels.**

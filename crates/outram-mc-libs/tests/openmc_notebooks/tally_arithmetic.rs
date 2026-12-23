@@ -147,13 +147,7 @@ fn pincell_geometry(r_fuel: f64, half: f64) -> Geometry {
         1,
         293.6,
     );
-    Geometry {
-        surfaces,
-        cells: vec![fuel, moder],
-        universes: vec![Universe::new(0, vec![0, 1])],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, vec![fuel, moder], vec![Universe::new(0, vec![0, 1])], vec![], 0)
 }
 
 /// `n`-bin log-spaced energy grid from `e_lo` to `e_hi` \[eV\] (`n+1` ascending edges).

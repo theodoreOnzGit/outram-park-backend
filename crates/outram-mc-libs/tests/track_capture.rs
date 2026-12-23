@@ -28,18 +28,12 @@ use outram_mc_libs::tally::tally::{ScoreType, Tally};
 const R: f64 = 5.0;
 
 fn void_sphere() -> Geometry {
-    Geometry {
-        surfaces: vec![SurfaceKind::sphere(0.0, 0.0, 0.0, R, BoundaryType::Vacuum)],
-        cells: vec![Cell::fill(
+    Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, R, BoundaryType::Vacuum)], vec![Cell::fill(
             1,
             inside(0).tokens(),
             CellFill::Void,
             Position::ZERO,
-        )],
-        universes: vec![Universe::new(0, vec![0])],
-        lattices: vec![],
-        root_universe: 0,
-    }
+        )], vec![Universe::new(0, vec![0])], vec![], 0)
 }
 
 fn flux_tally() -> Tally {

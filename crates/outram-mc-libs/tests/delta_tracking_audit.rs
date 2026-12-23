@@ -25,7 +25,7 @@ use outram_mc_libs::material::cell_temperature::REBOUND_MAJORANT_MARGIN;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
-use outram_mc_libs::pebble_beds::keff_delta::{run_keff_delta_seq_in, DeltaDomain};
+use outram_mc_libs::pebble_beds::keff_delta::{run_keff_delta_in, DeltaDomain};
 use outram_mc_libs::physics::keff::{ComputeType, KeffResult, KeffSettings};
 use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::tally::filter::{CellFilter, EnergyFilter, FilterKind};
@@ -187,22 +187,8 @@ fn keff_delta_ignores_the_run_temperature() {
     let maj = Majorant::from_materials(&mats[..1], &nucs, &log_grid(1024), 0.1);
     let domain = DeltaDomain::Sphere { radius: 10.0 };
     let fuel = |_p: Position| Some(0_usize);
-    let hot = run_keff_delta_seq_in(
-        domain,
-        &mats,
-        &nucs,
-        &maj,
-        fuel,
-        &settings(1000, 5, 20, T_HOT, 7),
-    );
-    let cold = run_keff_delta_seq_in(
-        domain,
-        &mats,
-        &nucs,
-        &maj,
-        fuel,
-        &settings(1000, 5, 20, T_COLD, 7),
-    );
+    let hot = run_keff_delta_in(domain, &mats, &nucs, &maj, fuel, &outram_mc_libs::physics::keff::KeffSettings { compute: outram_mc_libs::physics::compute::ComputeType::CpuSingleThread, ..settings(1000, 5, 20, T_HOT, 7).clone() });
+    let cold = run_keff_delta_in(domain, &mats, &nucs, &maj, fuel, &outram_mc_libs::physics::keff::KeffSettings { compute: outram_mc_libs::physics::compute::ComputeType::CpuSingleThread, ..settings(1000, 5, 20, T_COLD, 7).clone() });
     let (dk, zz) = z(&cold, &hot);
     println!(
         "keff_delta, materials at {T_HOT} K: run T {T_HOT} K k = {:.6} ± {:.6}; run T {T_COLD} K k = {:.6} ± {:.6}; {dk:+.0} pcm ({zz:.1} σ)",
@@ -447,14 +433,7 @@ fn keff_delta_run_temperature_worth() {
     let arm = |run_t: f64| -> Vec<f64> {
         (1..=8)
             .map(|seed| {
-                run_keff_delta_seq_in(
-                    domain,
-                    &mats,
-                    &nucs,
-                    &maj,
-                    fuel,
-                    &settings(4000, 10, 40, run_t, seed),
-                )
+                run_keff_delta_in(domain, &mats, &nucs, &maj, fuel, &outram_mc_libs::physics::keff::KeffSettings { compute: outram_mc_libs::physics::compute::ComputeType::CpuSingleThread, ..settings(4000, 10, 40, run_t, seed).clone() })
                 .k_mean
             })
             .collect()

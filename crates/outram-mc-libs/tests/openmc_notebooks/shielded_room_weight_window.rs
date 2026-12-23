@@ -324,13 +324,7 @@ fn geometry() -> Geometry {
             )
         })
         .collect::<Vec<_>>();
-    Geometry {
-        surfaces,
-        cells,
-        universes: vec![Universe::new(0, (0..14).collect())],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, cells, vec![Universe::new(0, (0..14).collect())], vec![], 0)
 }
 
 /// The tally and weight-window mesh.

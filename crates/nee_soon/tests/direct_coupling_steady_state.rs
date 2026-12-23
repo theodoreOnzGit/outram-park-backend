@@ -80,13 +80,7 @@ fn model() -> (Geometry, Vec<Material>, Vec<Nuclide>, SourceBox) {
         0,
         293.6,
     );
-    let geometry = Geometry {
-        surfaces,
-        cells: vec![cell],
-        universes: vec![Universe::new(0, vec![0])],
-        lattices: vec![],
-        root_universe: 0,
-    };
+    let geometry = Geometry::new(surfaces, vec![cell], vec![Universe::new(0, vec![0])], vec![], 0);
     // Enough U-238 that Doppler has something to act on: a resonance absorber
     // is what makes the feedback coefficient negative and measurable.
     let materials = vec![Material {

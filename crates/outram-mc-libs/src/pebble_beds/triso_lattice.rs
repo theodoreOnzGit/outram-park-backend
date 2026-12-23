@@ -306,13 +306,7 @@ mod tests {
         let mut universes = vec![Universe::new(0, vec![0, 1])];
         universes.extend(t.universes.clone());
         universes.push(Universe::new(9, vec![cells.len() - 1]));
-        let g = Geometry {
-            surfaces,
-            cells,
-            universes,
-            lattices: vec![crate::geometry::lattice::Lattice::Rect(t.lattice.clone())],
-            root_universe: 5,
-        };
+        let g = Geometry::new(surfaces, cells, universes, vec![crate::geometry::lattice::Lattice::Rect(t.lattice.clone())], 5);
         let mat = |x: f64, y: f64, z: f64| {
             g.locate(
                 Position::new(x, y, z),

@@ -387,17 +387,11 @@ fn hand_regular(tracking: Option<TrackingMethod>) -> (Geometry, usize) {
     }
     let kept = tiles.iter().filter(|&&u| u == 0).count();
     let (fill, shell) = close_pebble(&mut surfaces, &mut cells, tracking);
-    let g = Geometry {
-        surfaces,
-        cells,
-        universes: vec![
+    let g = Geometry::new(surfaces, cells, vec![
             triso.universe.clone(),
             Universe::new(1, vec![6]),
             Universe::new(2, vec![fill, shell]),
-        ],
-        lattices: vec![CsgLattice::Rect(RectLattice::new(1, axes.map(|a| a.0), Position::new(axes[0].1, axes[1].1, axes[2].1), [PITCH; 3], tiles).outer(1))],
-        root_universe: 2,
-    };
+        ], vec![CsgLattice::Rect(RectLattice::new(1, axes.map(|a| a.0), Position::new(axes[0].1, axes[1].1, axes[2].1), [PITCH; 3], tiles).outer(1))], 2);
     (g, kept)
 }
 
@@ -580,13 +574,7 @@ fn hand_random() -> (Geometry, usize) {
     universes.push(Universe::new(0, vec![fill, shell]));
     let root = universes.len() - 1;
     (
-        Geometry {
-            surfaces,
-            cells,
-            universes,
-            lattices: vec![CsgLattice::Rect(t.lattice)],
-            root_universe: root,
-        },
+        Geometry::new(surfaces, cells, universes, vec![CsgLattice::Rect(t.lattice)], root),
         centres.len(),
     )
 }

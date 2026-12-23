@@ -24,13 +24,7 @@ fn reflective_plane_flips_direction() {
         293.6,
     )];
     let universes = vec![Universe::new(0, vec![0])];
-    let geom = Geometry {
-        surfaces,
-        cells,
-        universes,
-        lattices: vec![],
-        root_universe: 0,
-    };
+    let geom = Geometry::new(surfaces, cells, universes, vec![], 0);
     let crossed = geom.cross_surface(
         0,
         Position::new(1.0, 0.0, 0.0),
@@ -61,13 +55,7 @@ fn vacuum_sphere_leaks() {
         293.6,
     )];
     let universes = vec![Universe::new(0, vec![0])];
-    let geom = Geometry {
-        surfaces,
-        cells,
-        universes,
-        lattices: vec![],
-        root_universe: 0,
-    };
+    let geom = Geometry::new(surfaces, cells, universes, vec![], 0);
     let crossed = geom.cross_surface(
         0,
         Position::new(5.0, 0.0, 0.0),
@@ -107,23 +95,17 @@ fn concentric_shells() -> Geometry {
             293.6,
         )
     };
-    Geometry {
-        surfaces: vec![
+    Geometry::new(vec![
             sphere(1.0, tr),
             sphere(2.0, tr),
             sphere(3.0, tr),
             sphere(4.0, BoundaryType::Reflective),
-        ],
-        cells: vec![
+        ], vec![
             Cell::material(1, inside(0).tokens(), 0, 293.6),
             shell(2, 0, 1, 1),
             shell(3, 1, 2, 2),
             shell(4, 2, 3, 3),
-        ],
-        universes: vec![Universe::new(0, vec![0, 1, 2, 3])],
-        lattices: vec![],
-        root_universe: 0,
-    }
+        ], vec![Universe::new(0, vec![0, 1, 2, 3])], vec![], 0)
 }
 
 /// **GitHub #168 regression.** Crossing every internal transmissive boundary

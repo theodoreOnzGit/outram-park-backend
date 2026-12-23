@@ -1426,13 +1426,7 @@ pub fn to_csg_geometry(mesh: &Mesh) -> Result<crate::csg::geometry::Geometry, Ex
         translation: Position::ZERO,
         tracking: None,
     };
-    Ok(Geometry {
-        surfaces,
-        cells: vec![cell],
-        universes: vec![Universe::new(0, vec![0])],
-        lattices: vec![],
-        root_universe: 0,
-    })
+    Ok(Geometry::new(surfaces, vec![cell], vec![Universe::new(0, vec![0])], vec![], 0))
 }
 
 #[cfg(test)]

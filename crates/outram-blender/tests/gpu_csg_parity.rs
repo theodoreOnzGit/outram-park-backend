@@ -190,13 +190,7 @@ fn model() -> Geometry {
     }
     let hex = HexLattice::new(1, HexOrientation::Y, Position::ZERO, [6.0, 6.0], n_rings, n_axial, map).outer(4);
     let rect = RectLattice::new(2, [5, 5, 5], Position::new(-2.25, -2.25, -2.25), [0.9, 0.9, 0.9], vec![2; 125]).outer(3);
-    Geometry {
-        surfaces,
-        cells,
-        universes,
-        lattices: vec![Lattice::Hex(hex), Lattice::Rect(rect)],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, cells, universes, vec![Lattice::Hex(hex), Lattice::Rect(rect)], 0)
 }
 
 fn scheme() -> ColourScheme {

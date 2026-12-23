@@ -74,19 +74,13 @@ fn lattice_geometry() -> Geometry {
     }
     // The tile cell: everything (the lattice bounds it).
     let tile_region = inside(1).tokens();
-    Geometry {
-        surfaces,
-        cells: vec![
+    Geometry::new(surfaces, vec![
             Cell::fill(1, region, CellFill::Lattice(0), Position::ZERO),
             Cell::fill(2, tile_region, CellFill::Void, Position::ZERO),
-        ],
-        universes: vec![
+        ], vec![
             Universe::new(0, vec![0]),
             Universe::new(1, vec![1]),
-        ],
-        lattices: vec![Lattice::Rect(RectLattice::new(1, [1, N_TILES, 1], Position::new(-0.5 * PITCH, -half_y, -0.5 * PITCH), [PITCH, PITCH, PITCH], vec![1; N_TILES]))],
-        root_universe: 0,
-    }
+        ], vec![Lattice::Rect(RectLattice::new(1, [1, N_TILES, 1], Position::new(-0.5 * PITCH, -half_y, -0.5 * PITCH), [PITCH, PITCH, PITCH], vec![1; N_TILES]))], 0)
 }
 
 /// **THE GATE.** A distribcell tally distinguishes the four instances.

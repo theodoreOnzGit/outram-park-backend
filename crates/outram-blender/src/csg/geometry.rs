@@ -196,6 +196,18 @@ pub struct Geometry {
 }
 
 impl Geometry {
+    /// A geometry from its parts; `root_universe` indexes `universes`.
+    #[must_use]
+    pub fn new(
+        surfaces: Vec<SurfaceKind>,
+        cells: Vec<Cell>,
+        universes: Vec<Universe>,
+        lattices: Vec<Lattice>,
+        root_universe: usize,
+    ) -> Self {
+        Geometry { surfaces, cells, universes, lattices, root_universe }
+    }
+
     /// **Ablate cell temperatures** (GitHub #313): a copy in which every cell
     /// is "unset" (`temperature: None`), so every material cell takes its
     /// material's temperature and `bind_cell_temperatures` changes nothing.
@@ -598,13 +610,7 @@ mod tests {
         let moder = Cell::material(2, mod_region, 1, 293.6);
         let cells = vec![fuel, moder];
         let universes = vec![Universe::new(0, vec![0, 1])];
-        let geom = Geometry {
-            surfaces,
-            cells,
-            universes,
-            lattices: vec![],
-            root_universe: 0,
-        };
+        let geom = Geometry::new(surfaces, cells, universes, vec![], 0);
 
         // At the origin: inside the fuel.
         let p = geom
@@ -697,16 +703,10 @@ mod tests {
             293.6,
         );
         let lattice = RectLattice::new(1, [2, 2, 1], Position::new(0.0, 0.0, -0.5), [pitch, pitch, 1.0], vec![1, 1, 1, 1]);
-        let geom = Geometry {
-            surfaces,
-            cells: vec![root, pin_mod],
-            universes: vec![
+        let geom = Geometry::new(surfaces, vec![root, pin_mod], vec![
                 Universe::new(0, vec![0]),
                 Universe::new(1, vec![1]),
-            ],
-            lattices: vec![crate::csg::lattice::Lattice::Rect(lattice)],
-            root_universe: 0,
-        };
+            ], vec![crate::csg::lattice::Lattice::Rect(lattice)], 0);
         // Tile (0,0), local x = 0.37: the local x = +h plane and the tile edge are
         // both 0.26 cm away along +x.
         let p = geom
@@ -745,16 +745,10 @@ mod tests {
         );
         let inside_pin = Cell::material(2, vec![hs(0, ins)], 7, 293.6);
         let outside_pin = Cell::material(3, vec![hs(0, out)], 8, 293.6);
-        let geom = Geometry {
-            surfaces: vec![plane(0.0), plane(20.0)],
-            cells: vec![root, inside_pin, outside_pin],
-            universes: vec![
+        let geom = Geometry::new(vec![plane(0.0), plane(20.0)], vec![root, inside_pin, outside_pin], vec![
                 Universe::new(0, vec![0]),
                 Universe::new(1, vec![1, 2]),
-            ],
-            lattices: vec![Lattice::Rect(RectLattice::new(1, [1, 1, 1], Position::new(10.0, -0.5, -0.5), [1.0, 1.0, 1.0], vec![1]))],
-            root_universe: 0,
-        };
+            ], vec![Lattice::Rect(RectLattice::new(1, [1, 1, 1], Position::new(10.0, -0.5, -0.5), [1.0, 1.0, 1.0], vec![1]))], 0);
         let r = Position::new(10.5 - 1.0e-9, 0.0, 0.0);
         let u = Direction::new(-1.0, 0.0, 0.0);
         let token = SurfaceToken::on(0, HalfSpaceSense::Inside);
@@ -799,13 +793,7 @@ mod openmc_search_tests {
             Cell::material(3, outside(2).tokens(), 1, None),
             Cell::material(4, vec![half(0, Outside), half(1, Outside), and, half(2, Inside), and], 1, None),
         ];
-        Geometry {
-            surfaces,
-            cells,
-            universes: vec![Universe::new(0, vec![0, 1, 2, 3])],
-            lattices: Vec::new(),
-            root_universe: 0,
-        }
+        Geometry::new(surfaces, cells, vec![Universe::new(0, vec![0, 1, 2, 3])], Vec::new(), 0)
     }
 
     #[test]

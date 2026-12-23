@@ -68,18 +68,12 @@ fn heu() -> Material {
 }
 
 fn geometry() -> Geometry {
-    Geometry {
-        surfaces: vec![SurfaceKind::sphere(0.0, 0.0, 0.0, R, BoundaryType::Vacuum)],
-        cells: vec![Cell::material(
+    Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, R, BoundaryType::Vacuum)], vec![Cell::material(
             1,
             inside(0).tokens(),
             0,
             None,
-        )],
-        universes: vec![Universe::new(0, vec![0])],
-        lattices: vec![],
-        root_universe: 0,
-    }
+        )], vec![Universe::new(0, vec![0])], vec![], 0)
 }
 
 fn flux_tally() -> Tally {

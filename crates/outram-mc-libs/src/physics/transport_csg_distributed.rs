@@ -899,12 +899,10 @@ mod tests {
             surface_idx: i,
             sense,
         };
-        let geom = Geometry {
-            surfaces: vec![
+        let geom = Geometry::new(vec![
                 sph(6.0, BoundaryType::Transmissive),
                 sph(9.0, BoundaryType::Vacuum),
-            ],
-            cells: vec![
+            ], vec![
                 Cell::material(1, inside(0).tokens(), 0, TEMP).delta_tracked(0),
                 Cell::material(
                     2,
@@ -912,11 +910,7 @@ mod tests {
                     1,
                     TEMP,
                 ),
-            ],
-            universes: vec![Universe::new(0, vec![0, 1])],
-            lattices: vec![],
-            root_universe: 0,
-        };
+            ], vec![Universe::new(0, vec![0, 1])], vec![], 0);
         let grid: Vec<f64> = (0..400)
             .map(|i| 1.0e-5 * (2.0e7_f64 / 1.0e-5).r_powf(i as f64 / 399.0))
             .collect();

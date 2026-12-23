@@ -285,13 +285,7 @@ pub fn build_geometry(centres: &[(f64, f64)]) -> Geometry {
     }
 
     let n_cells = cells.len();
-    Geometry {
-        surfaces,
-        cells,
-        universes: vec![Universe::new(0, (0..n_cells).collect())],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, cells, vec![Universe::new(0, (0..n_cells).collect())], vec![], 0)
 }
 
 // ─── Nuclear data ────────────────────────────────────────────────────────────

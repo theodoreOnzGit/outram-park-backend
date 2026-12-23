@@ -68,18 +68,12 @@ fn derivatives_follow_the_sampled_urr_band() {
         components: vec![NuclideComponent { nuclide_idx: 0, atom_density: 0.0222 }],
         temperature_kelvin: 293.6,
     }];
-    let geom = Geometry {
-        surfaces: vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 20.0, BoundaryType::Reflective)],
-        cells: vec![Cell::fill(
+    let geom = Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 20.0, BoundaryType::Reflective)], vec![Cell::fill(
             1,
             inside(0).tokens(),
             CellFill::Material(0),
             Position::ZERO,
-        )],
-        universes: vec![Universe::new(0, vec![0])],
-        lattices: vec![],
-        root_universe: 0,
-    };
+        )], vec![Universe::new(0, vec![0])], vec![], 0);
 
     // (1) and (2): the traced flights.
     let (mut n_located, mut n_differs, mut n_bad) = (0usize, 0usize, 0usize);

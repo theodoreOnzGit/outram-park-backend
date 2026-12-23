@@ -100,32 +100,20 @@ fn model_a(lower_left: f64) -> (Geometry, Position) {
     let (x0, x1) = (lower_left, lower_left + 2.0 * PITCH);
     let mut cells = vec![Cell::fill(1, root_region(), CellFill::Lattice(0), Position::ZERO)];
     cells.extend(pin_cells());
-    let geom = Geometry {
-        surfaces: surfaces(x0, x1, x0, x1),
-        cells,
-        universes: vec![
+    let geom = Geometry::new(surfaces(x0, x1, x0, x1), cells, vec![
             Universe::new(0, vec![0]),
             Universe::new(1, vec![1, 2]),
-        ],
-        lattices: vec![Lattice::Rect(RectLattice::new(1, [2, 2, 1], Position::new(lower_left, lower_left, -0.5), [PITCH, PITCH, 1.0], vec![1, 1, 1, 1]))],
-        root_universe: 0,
-    };
+        ], vec![Lattice::Rect(RectLattice::new(1, [2, 2, 1], Position::new(lower_left, lower_left, -0.5), [PITCH, PITCH, 1.0], vec![1, 1, 1, 1]))], 0);
     (geom, Position::new(lower_left + PITCH, lower_left + PITCH, 0.0))
 }
 
 fn model_b(c: f64) -> (Geometry, Position) {
     let mut cells = vec![Cell::fill(1, root_region(), CellFill::Universe(1), Position::new(c, c, 0.0))];
     cells.extend(pin_cells());
-    let geom = Geometry {
-        surfaces: surfaces(c - H, c + H, c - H, c + H),
-        cells,
-        universes: vec![
+    let geom = Geometry::new(surfaces(c - H, c + H, c - H, c + H), cells, vec![
             Universe::new(0, vec![0]),
             Universe::new(1, vec![1, 2]),
-        ],
-        lattices: vec![],
-        root_universe: 0,
-    };
+        ], vec![], 0);
     (geom, Position::new(c, c, 0.0))
 }
 

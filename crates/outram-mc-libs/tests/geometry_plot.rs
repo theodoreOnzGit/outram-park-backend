@@ -70,13 +70,7 @@ fn shells() -> Geometry {
         ));
     }
     let cell_indices = (0..cells.len()).collect();
-    Geometry {
-        surfaces,
-        cells,
-        universes: vec![Universe::new(0, cell_indices)],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, cells, vec![Universe::new(0, cell_indices)], vec![], 0)
 }
 
 fn xy_slice(n: usize) -> Slice {
@@ -274,18 +268,12 @@ fn our_godiva_slice_matches_openmcs_own_rasteriser() {
     assert_eq!(theirs.len(), PIXELS, "reference row count");
     assert!(theirs.iter().all(|r| r.len() == PIXELS), "reference row widths");
 
-    let geom = Geometry {
-        surfaces: vec![SurfaceKind::sphere(0.0, 0.0, 0.0, R_CM, BoundaryType::Vacuum)],
-        cells: vec![Cell::fill(
+    let geom = Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, R_CM, BoundaryType::Vacuum)], vec![Cell::fill(
             1,
             inside(0).tokens(),
             CellFill::Void,
             Position::ZERO,
-        )],
-        universes: vec![Universe::new(0, vec![0])],
-        lattices: vec![],
-        root_universe: 0,
-    };
+        )], vec![Universe::new(0, vec![0])], vec![], 0);
     let slice = Slice {
         origin: Position::ZERO,
         basis_u: Direction::new(1.0, 0.0, 0.0),

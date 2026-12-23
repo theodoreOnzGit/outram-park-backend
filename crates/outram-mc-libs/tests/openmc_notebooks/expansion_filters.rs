@@ -209,13 +209,7 @@ fn reflective_box(r_fuel: f64, half: f64, zmax: f64) -> Geometry {
     moder_region.extend(box_walls());
     let moder = Cell::material(2, moder_region, 1, 293.6);
 
-    Geometry {
-        surfaces,
-        cells: vec![fuel, moder],
-        universes: vec![Universe::new(0, vec![0, 1])],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, vec![fuel, moder], vec![Universe::new(0, vec![0, 1])], vec![], 0)
 }
 
 /// Write the notebook-comparison CSV (gitignored dir).

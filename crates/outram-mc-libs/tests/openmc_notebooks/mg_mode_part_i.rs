@@ -93,13 +93,7 @@ fn cube(a: f64, bc: BoundaryType) -> Geometry {
         SurfaceKind::z_plane(a, bc),
     ];
     let region = (outside(0) & inside(1) & outside(2) & inside(3) & outside(4) & inside(5)).tokens();
-    Geometry {
-        surfaces,
-        cells: vec![Cell::material(1, region, 0, 293.6)],
-        universes: vec![Universe::new(0, vec![0])],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, vec![Cell::material(1, region, 0, 293.6)], vec![Universe::new(0, vec![0])], vec![], 0)
 }
 
 /// LIVE: multigroup k∞ against the analytic 2-group infinite-medium eigenvalue.

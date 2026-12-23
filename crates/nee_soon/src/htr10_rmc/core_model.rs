@@ -905,9 +905,7 @@ pub fn assemble(n_rings: usize, n_axial: usize, majorant_index: usize) -> Assemb
         },
     );
 
-    let geometry = Geometry {
-        surfaces,
-        cells: vec![
+    let geometry = Geometry::new(surfaces, vec![
             bed,
             reflector,
             fuel_zone,
@@ -915,15 +913,11 @@ pub fn assemble(n_rings: usize, n_axial: usize, majorant_index: usize) -> Assemb
             fuel_helium,
             dummy_ball,
             dummy_helium,
-        ],
-        universes: vec![
+        ], vec![
             Universe::new(0, vec![0, 1]),
             Universe::new(1, vec![2, 3, 4]),
             Universe::new(2, vec![5, 6]),
-        ],
-        lattices: vec![Lattice::Hex(lattice)],
-        root_universe: 0,
-    };
+        ], vec![Lattice::Hex(lattice)], 0);
     let (cells, universes) = (geometry.cells.len(), geometry.universes.len());
     AssembledCore {
         geometry,

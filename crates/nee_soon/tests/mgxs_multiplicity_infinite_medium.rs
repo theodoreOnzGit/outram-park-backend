@@ -124,13 +124,7 @@ fn cube() -> Geometry {
             region.push(RegionToken::Intersection);
         }
     }
-    Geometry {
-        surfaces,
-        cells: vec![Cell::material(1, region, 0, 293.6)],
-        universes: vec![Universe::new(0, vec![0])],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, vec![Cell::material(1, region, 0, 293.6)], vec![Universe::new(0, vec![0])], vec![], 0)
 }
 
 /// Behind `long-tests` for its reference data (the Be-9 ENDF tape), not its

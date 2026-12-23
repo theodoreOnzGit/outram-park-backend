@@ -56,13 +56,7 @@ fn model() -> (Geometry, Vec<Material>) {
         0,
         TEMP,
     );
-    let geom = Geometry {
-        surfaces,
-        cells: vec![core],
-        universes: vec![Universe::new(0, vec![0])],
-        lattices: vec![],
-        root_universe: 0,
-    };
+    let geom = Geometry::new(surfaces, vec![core], vec![Universe::new(0, vec![0])], vec![], 0);
     let mats = vec![Material {
         id: 1,
         name: "HEU".into(),

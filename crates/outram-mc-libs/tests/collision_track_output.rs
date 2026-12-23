@@ -61,16 +61,10 @@ fn sphere(r: f64, bc: BoundaryType) -> SurfaceKind {
 }
 
 fn model() -> (Geometry, Vec<Material>, Vec<Nuclide>) {
-    let geom = Geometry {
-        surfaces: vec![sphere(R_CORE, BoundaryType::Transmissive), sphere(R_OUT, BoundaryType::Vacuum)],
-        cells: vec![
+    let geom = Geometry::new(vec![sphere(R_CORE, BoundaryType::Transmissive), sphere(R_OUT, BoundaryType::Vacuum)], vec![
             Cell::material(22, inside(0).tokens(), 0, 293.6),
             Cell::material(33, (outside(0) & inside(1)).tokens(), 1, 293.6),
-        ],
-        universes: vec![Universe::new(77, vec![0, 1])],
-        lattices: vec![],
-        root_universe: 0,
-    };
+        ], vec![Universe::new(77, vec![0, 1])], vec![], 0);
     let comp = |i, d| NuclideComponent { nuclide_idx: i, atom_density: d };
     let mats = vec![
         Material {

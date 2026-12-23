@@ -201,16 +201,10 @@ impl CompositeRegion {
     /// the root universe. What the drawings and the stochastic-volume check
     /// are run on, so they see exactly the regions transport would.
     pub fn two_cell_geometry(&self) -> Geometry {
-        Geometry {
-            surfaces: self.surfaces.clone(),
-            cells: vec![
+        Geometry::new(self.surfaces.clone(), vec![
                 Cell::material(1, self.negative.clone(), 0, 293.6),
                 Cell::material(2, self.positive.clone(), 1, 293.6),
-            ],
-            universes: vec![Universe::new(0, vec![0, 1])],
-            lattices: Vec::new(),
-            root_universe: 0,
-        }
+            ], vec![Universe::new(0, vec![0, 1])], Vec::new(), 0)
     }
 }
 

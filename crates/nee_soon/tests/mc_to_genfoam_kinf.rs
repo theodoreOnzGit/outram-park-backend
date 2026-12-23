@@ -132,13 +132,7 @@ fn infinite_medium() -> Geometry {
         0,
         293.6,
     );
-    Geometry {
-        surfaces,
-        cells: vec![inside],
-        universes: vec![Universe::new(0, vec![0])],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, vec![inside], vec![Universe::new(0, vec![0])], vec![], 0)
 }
 
 fn settings() -> KeffSettings {

@@ -175,18 +175,12 @@ mod desktop {
     }
 
     fn godiva_geometry() -> Geometry {
-        Geometry {
-            surfaces: vec![SurfaceKind::sphere(0.0, 0.0, 0.0, RADIUS_CM, BoundaryType::Vacuum)],
-            cells: vec![Cell::material(
+        Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, RADIUS_CM, BoundaryType::Vacuum)], vec![Cell::material(
                 1,
                 inside(0).tokens(),
                 0,
                 TEMP_K,
-            )],
-            universes: vec![Universe::new(0, vec![0])],
-            lattices: vec![],
-            root_universe: 0,
-        }
+            )], vec![Universe::new(0, vec![0])], vec![], 0)
     }
 
     /// The three integral hardness measures of one tallied spectrum.

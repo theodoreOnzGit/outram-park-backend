@@ -488,7 +488,7 @@ mod tests {
         let fuel = l.fuel.as_mut().expect("fuel zone");
         let (mats, maj, nucs, packed) = fuel.arm(true);
         let q = |p: Position| Some(if packed.is_inside_kernel(p) { 0usize } else { 1usize });
-        let reference = outram_mc_libs::pebble_beds::keff_delta::run_keff_delta_par_in(DeltaDomain::Cube { half: model::HALF_CM }, mats, nucs, maj, q, &fuel_settings(cfg), ThreadCount::Fixed(1));
+        let reference = outram_mc_libs::pebble_beds::keff_delta::run_keff_delta_in(DeltaDomain::Cube { half: model::HALF_CM }, mats, nucs, maj, q, &outram_mc_libs::physics::keff::KeffSettings { compute: outram_mc_libs::physics::compute::ComputeType::CpuMultiThread(ThreadCount::Fixed(1)), ..fuel_settings(cfg).clone() });
         let bits = |v: &[f64]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
         for n in [1, 2] {
             assert_eq!(bits(&pooled(n)), bits(&reference.k_by_generation), "{n} workers");

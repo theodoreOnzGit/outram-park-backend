@@ -172,18 +172,12 @@ fn godiva(dir: &Path) -> Case {
         vv::godiva::NUCLIDES.iter().map(|(n, _, d)| (n.to_string(), *d)).collect::<Vec<_>>(),
     )];
     let (materials, nuclides, _) = from_rows(dir, &rows);
-    let geom = Geometry {
-        surfaces: vec![SurfaceKind::sphere(0.0, 0.0, 0.0, r, BoundaryType::Vacuum)],
-        cells: vec![Cell::material(
+    let geom = Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, r, BoundaryType::Vacuum)], vec![Cell::material(
             1,
             inside(0).tokens(),
             0,
             TEMP_K,
-        )],
-        universes: vec![Universe::new(0, vec![0])],
-        lattices: vec![],
-        root_universe: 0,
-    };
+        )], vec![Universe::new(0, vec![0])], vec![], 0);
     Case { geom, materials, nuclides, source: SourceBox { lower: Position::new(-r, -r, -r), upper: Position::new(r, r, r) } }
 }
 

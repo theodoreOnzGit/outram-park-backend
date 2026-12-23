@@ -31,13 +31,14 @@
 //! drivers could replace step 2 with genuinely incremental data; documented
 //! here so this isn't overclaimed as continuous per-generation streaming.
 
+use outram_mc_libs::pebble_beds::keff_delta::DeltaDomain;
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::physics::compute::ComputeType;
-use outram_mc_libs::pebble_beds::keff_delta::run_keff_delta;
+use outram_mc_libs::pebble_beds::keff_delta::run_keff_delta_in;
 
 use crate::presets::{BuiltCase, GeometryPreset};
 use crate::settings::RunSettings;
@@ -121,14 +122,7 @@ pub fn run_case(preset: GeometryPreset, settings: RunSettings) -> Result<RunOutc
                     matrix_material_idx
                 })
             };
-            let result = run_keff_delta(
-                half_width,
-                &materials,
-                &nuclides,
-                &majorant,
-                material_at,
-                &keff_settings,
-            );
+            let result = run_keff_delta_in(DeltaDomain::Cube { half: half_width }, &materials, &nuclides, &majorant, material_at, &keff_settings);
             (result.k_mean, result.k_std, result.k_by_generation, None)
         }
     };

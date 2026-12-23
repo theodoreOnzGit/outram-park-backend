@@ -470,7 +470,7 @@ pub fn htr10_vessel_geometry(unit: LengthUnit) -> Geometry {
         hs(2, false), hs(3, true), i.clone(), hs(6, true), i, // barrel
         RegionToken::Union,
     ];
-    Geometry { surfaces, cells: vec![Cell::material(1, region, 0, 293.6)], universes: vec![Universe::new(0, vec![0])], lattices: vec![], root_universe: 0 }
+    Geometry::new(surfaces, vec![Cell::material(1, region, 0, 293.6)], vec![Universe::new(0, vec![0])], vec![], 0)
 }
 
 /// One slab of a z-stack: between `lo` and `hi`, inside `side`.
@@ -724,7 +724,7 @@ mod tests {
         ];
         let hs = |surface_idx: usize, sense: HalfSpaceSense| RegionToken::HalfSpace { surface_idx, sense };
         let region = (inside(0) & outside(1) & inside(2) & outside(3)).tokens();
-        Geometry { surfaces, cells: vec![Cell::material(1, region, 0, 293.6)], universes: vec![Universe::new(0, vec![0])], lattices: vec![], root_universe: 0 }
+        Geometry::new(surfaces, vec![Cell::material(1, region, 0, 293.6)], vec![Universe::new(0, vec![0])], vec![], 0)
     }
 
     /// Every pebble wholly in the region and no two overlapping.

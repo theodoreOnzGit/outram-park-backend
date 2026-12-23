@@ -55,18 +55,12 @@ use outram_mc_libs::tally::derivative::{DerivativeVariable, TallyDerivative};
 use outram_mc_libs::tally::tally::ScoreType;
 
 fn reflective_sphere(r: f64) -> Geometry {
-    Geometry {
-        surfaces: vec![SurfaceKind::sphere(0.0, 0.0, 0.0, r, BoundaryType::Reflective)],
-        cells: vec![Cell::fill(
+    Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, r, BoundaryType::Reflective)], vec![Cell::fill(
             1,
             inside(0).tokens(),
             CellFill::Material(0),
             Position::ZERO,
-        )],
-        universes: vec![Universe::new(0, vec![0])],
-        lattices: vec![],
-        root_universe: 0,
-    }
+        )], vec![Universe::new(0, vec![0])], vec![], 0)
 }
 
 #[test]

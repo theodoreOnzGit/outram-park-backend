@@ -100,24 +100,18 @@ fn low_tier() -> Vec<Nuclide> {
 #[test]
 fn godiva_through_the_model_matches_the_hand_built_csg_bit_for_bit() {
     let r = godiva::RADIUS_CM;
-    let hand = Geometry {
-        surfaces: vec![SurfaceKind::Sphere(SphereSurface {
+    let hand = Geometry::new(vec![SurfaceKind::Sphere(SphereSurface {
             x0: 0.0,
             y0: 0.0,
             z0: 0.0,
             r,
             bc: BoundaryType::Vacuum,
-        })],
-        cells: vec![Cell::material(
+        })], vec![Cell::material(
             1,
             inside(0).tokens(),
             0,
             godiva::TEMPERATURE_K,
-        )],
-        universes: vec![Universe::new(0, vec![0])],
-        lattices: vec![],
-        root_universe: 0,
-    };
+        )], vec![Universe::new(0, vec![0])], vec![], 0);
     let nuclides = low_tier();
     let (n, inactive, active, seed) = (400, 5, 10, 7);
     let low = LowKeffSettings {

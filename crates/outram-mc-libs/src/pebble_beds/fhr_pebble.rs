@@ -500,13 +500,7 @@ pub fn fhr_pebble_geometry(
     ));
 
     let cell_indices = (0..cells.len()).collect();
-    Geometry {
-        surfaces,
-        cells,
-        universes: vec![Universe::new(0, cell_indices)],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, cells, vec![Universe::new(0, cell_indices)], vec![], 0)
 }
 
 fn sphere(r: f64, bc: BoundaryType) -> SurfaceKind {
@@ -528,13 +522,7 @@ pub fn homogeneous_cube(h: f64, material_idx: usize, temperature: f64) -> Geomet
         SurfaceKind::z_plane(h, BoundaryType::Reflective),
     ];
     let region = (outside(0) & inside(1) & outside(2) & inside(3) & outside(4) & inside(5)).tokens();
-    Geometry {
-        surfaces,
-        cells: vec![Cell::material(1, region, material_idx, temperature)],
-        universes: vec![Universe::new(0, vec![0])],
-        lattices: vec![],
-        root_universe: 0,
-    }
+    Geometry::new(surfaces, vec![Cell::material(1, region, material_idx, temperature)], vec![Universe::new(0, vec![0])], vec![], 0)
 }
 
 #[cfg(test)]

@@ -104,13 +104,7 @@ fn materials(list: &[(i32, &str)]) -> Vec<Material> {
 
 fn godiva() -> (Geometry, Vec<Material>) {
     (
-        Geometry {
-            surfaces: vec![sph(0.0, 0.0, 8.7407, V)],
-            cells: vec![mat(1, and(&[(0, In)]), 0)],
-            universes: vec![Universe::new(0, vec![0])],
-            lattices: vec![],
-            root_universe: 0,
-        },
+        Geometry::new(vec![sph(0.0, 0.0, 8.7407, V)], vec![mat(1, and(&[(0, In)]), 0)], vec![Universe::new(0, vec![0])], vec![], 0),
         materials(&[(1, "heu")]),
     )
 }
@@ -166,13 +160,7 @@ fn pin_lattice() -> (Geometry, Vec<Material>) {
     u[4] = 2;
     let lat = RectLattice::new(10, [3, 3, 1], Position::new(-1.89, -1.89, 0.0), [1.26, 1.26, 1.0], u);
     (
-        Geometry {
-            surfaces,
-            cells,
-            universes,
-            lattices: vec![Lattice::Rect(lat)],
-            root_universe: 0,
-        },
+        Geometry::new(surfaces, cells, universes, vec![Lattice::Rect(lat)], 0),
         materials(&[(1, "fuel"), (2, "clad"), (3, "water")]),
     )
 }
@@ -211,13 +199,7 @@ fn overlap() -> (Geometry, Vec<Material>) {
         Cell::fill(4, and(&[(2, In)]), CellFill::Void, Position::ZERO),
     ];
     (
-        Geometry {
-            surfaces,
-            cells,
-            universes: vec![Universe::new(0, vec![0, 1, 2, 3])],
-            lattices: vec![],
-            root_universe: 0,
-        },
+        Geometry::new(surfaces, cells, vec![Universe::new(0, vec![0, 1, 2, 3])], vec![], 0),
         materials(&[(1, "a"), (2, "b"), (3, "c")]),
     )
 }
@@ -278,13 +260,7 @@ fn hex(orientation: HexOrientation, axial: bool) -> (Geometry, Vec<Material>) {
         HexLattice::from_rings(5, orientation, Position::ZERO, 1.5, &level0, Some(a))
     };
     (
-        Geometry {
-            surfaces,
-            cells,
-            universes,
-            lattices: vec![Lattice::Hex(lat)],
-            root_universe: 0,
-        },
+        Geometry::new(surfaces, cells, universes, vec![Lattice::Hex(lat)], 0),
         materials(&[(1, "m1"), (2, "m2"), (3, "m3"), (4, "m4")]),
     )
 }

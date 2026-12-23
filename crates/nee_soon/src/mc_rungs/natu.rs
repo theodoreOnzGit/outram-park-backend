@@ -90,7 +90,7 @@ pub fn geometry() -> Geometry {
         and,
     ];
     let cells = vec![Cell::material(1, region, 0, jemima::TEMPERATURE_K)];
-    Geometry { surfaces, cells, universes: vec![Universe::new(0, vec![0])], lattices: vec![], root_universe: 0 }
+    Geometry::new(surfaces, cells, vec![Universe::new(0, vec![0])], vec![], 0)
 }
 
 impl CsgModel for Natu {

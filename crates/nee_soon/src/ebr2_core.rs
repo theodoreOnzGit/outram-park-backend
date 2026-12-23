@@ -539,7 +539,7 @@ impl Study {
         let zhi = surfaces.len() - 1;
         cells.push(Cell::fill(cells.len() as i32 + 1, all_of(&[hs(cyl, true), hs(zlo, false), hs(zhi, true)]), CellFill::Lattice(0), Position::ZERO));
         universes[0].cell_indices = vec![cells.len() - 1];
-        Geometry { surfaces, cells, universes, lattices: vec![Lattice::Hex(lat)], root_universe: 0 }
+        Geometry::new(surfaces, cells, universes, vec![Lattice::Hex(lat)], 0)
     }
 }
 

@@ -85,21 +85,15 @@ fn model_with(endf: bool) -> (Geometry, Vec<Material>, Vec<Nuclide>, ThermalScat
     ];
     let inside = |s| RegionToken::HalfSpace { surface_idx: s, sense: HalfSpaceSense::Inside };
     let outside = |s| RegionToken::HalfSpace { surface_idx: s, sense: HalfSpaceSense::Outside };
-    let geom = Geometry {
-        surfaces: vec![
+    let geom = Geometry::new(vec![
             sphere(14.0, BoundaryType::Transmissive),
             sphere(15.0, BoundaryType::Transmissive),
             sphere(40.0, BoundaryType::Vacuum),
-        ],
-        cells: vec![
+        ], vec![
             Cell::material(1, vec![inside(0)], 0, T),
             Cell::material(2, vec![outside(0), inside(1)], 1, T),
             Cell::material(3, vec![outside(1), inside(2)], 2, T),
-        ],
-        universes: vec![Universe::new(0, vec![0, 1, 2])],
-        lattices: vec![],
-        root_universe: 0,
-    };
+        ], vec![Universe::new(0, vec![0, 1, 2])], vec![], 0);
     let h = 14.0 / 3f64.sqrt();
     let src = SourceBox { lower: Position::new(-h, -h, -h), upper: Position::new(h, h, h) };
     (geom, materials, nuclides, table, src)

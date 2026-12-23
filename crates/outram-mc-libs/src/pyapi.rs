@@ -532,13 +532,7 @@ impl Geometry {
             })
             .collect();
         Lowered {
-            geometry: CsgGeometry {
-                surfaces: l.surfaces.iter().map(|s| (*s.0).clone()).collect(),
-                cells: l.cells,
-                universes: l.lowered_universes,
-                lattices: l.lowered_lattices,
-                root_universe,
-            },
+            geometry: CsgGeometry::new(l.surfaces.iter().map(|s| (*s.0).clone()).collect(), l.cells, l.lowered_universes, l.lowered_lattices, root_universe),
             materials,
             nuclide_names: l.nuclide_names,
         }

@@ -962,13 +962,7 @@ mod tests {
         // Interior of the box: x>-a ∧ x<a ∧ y>-a ∧ y<a ∧ z>-a ∧ z<a.
         let region = (outside(0) & inside(1) & outside(2) & inside(3) & outside(4) & inside(5)).tokens();
         let cell = Cell::material(1, region, 0, 293.6);
-        Geometry {
-            surfaces,
-            cells: vec![cell],
-            universes: vec![Universe::new(0, vec![0])],
-            lattices: vec![],
-            root_universe: 0,
-        }
+        Geometry::new(surfaces, vec![cell], vec![Universe::new(0, vec![0])], vec![], 0)
     }
 
     /// The MGXS invariants hold and the set is self-consistent (Σ_t = Σ_a + Σ_s-out).

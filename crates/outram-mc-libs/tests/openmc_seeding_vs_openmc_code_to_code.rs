@@ -171,18 +171,12 @@ fn history_indexing_is_openmc_one_based() {
 const R: f64 = 8.7407;
 
 fn model() -> (Geometry, Vec<Material>, Vec<Nuclide>) {
-    let geom = Geometry {
-        surfaces: vec![SurfaceKind::sphere(0.0, 0.0, 0.0, R, BoundaryType::Vacuum)],
-        cells: vec![Cell::material(
+    let geom = Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, R, BoundaryType::Vacuum)], vec![Cell::material(
             1,
             inside(0).tokens(),
             0,
             293.6,
-        )],
-        universes: vec![Universe::new(0, vec![0])],
-        lattices: vec![],
-        root_universe: 0,
-    };
+        )], vec![Universe::new(0, vec![0])], vec![], 0);
     let mats = vec![Material {
         id: 1,
         name: "HEU".into(),

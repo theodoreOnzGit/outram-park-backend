@@ -152,22 +152,16 @@ mod desktop {
     /// matching arm on the OpenMC side, and sets its sphere the same way.
     fn godiva_geometry() -> Geometry {
         let reflective = std::env::var("OURS_KINF").is_ok_and(|v| !v.is_empty() && v != "0");
-        Geometry {
-            surfaces: vec![SurfaceKind::sphere(0.0, 0.0, 0.0, RADIUS_CM, if reflective {
+        Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, RADIUS_CM, if reflective {
                     BoundaryType::Reflective
                 } else {
                     BoundaryType::Vacuum
-                })],
-            cells: vec![Cell::material(
+                })], vec![Cell::material(
                 1,
                 inside(0).tokens(),
                 0,
                 TEMP_K,
-            )],
-            universes: vec![Universe::new(0, vec![0])],
-            lattices: vec![],
-            root_universe: 0,
-        }
+            )], vec![Universe::new(0, vec![0])], vec![], 0)
     }
 
     pub fn run() {

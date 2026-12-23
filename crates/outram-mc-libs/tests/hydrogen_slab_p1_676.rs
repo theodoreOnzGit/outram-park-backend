@@ -50,18 +50,12 @@ fn hydrogen_p1_over_p0_is_two_thirds_through_transport() {
         temperature_kelvin: 293.6,
         components: vec![NuclideComponent { nuclide_idx: 0, atom_density: 6.6e-2 }],
     }];
-    let geom = Geometry {
-        surfaces: vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 30.0, BoundaryType::Reflective)],
-        cells: vec![Cell::fill(
+    let geom = Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 30.0, BoundaryType::Reflective)], vec![Cell::fill(
             1,
             inside(0).tokens(),
             CellFill::Material(0),
             Position::ZERO,
-        )],
-        universes: vec![Universe::new(0, vec![0])],
-        lattices: vec![],
-        root_universe: 0,
-    };
+        )], vec![Universe::new(0, vec![0])], vec![], 0);
     let mut tally = Tally::new(676, "P_l scatter matrix", vec![
             FilterKind::Energy(EnergyFilter { bins: vec![1.0e3, 2.0e4] }),
             FilterKind::EnergyOut(EnergyOutFilter { bins: vec![1.0e-5, 2.0e7] }),

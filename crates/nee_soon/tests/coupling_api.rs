@@ -57,13 +57,7 @@ fn model() -> (Geometry, Vec<Material>, Vec<Nuclide>, SourceBox) {
         0,
         293.6,
     );
-    let geometry = Geometry {
-        surfaces,
-        cells: vec![cell],
-        universes: vec![Universe::new(0, vec![0])],
-        lattices: vec![],
-        root_universe: 0,
-    };
+    let geometry = Geometry::new(surfaces, vec![cell], vec![Universe::new(0, vec![0])], vec![], 0);
     let materials = vec![Material {
         id: 1,
         name: "HEU".into(),

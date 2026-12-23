@@ -189,6 +189,7 @@
 // associated per material in `model`, so the deprecated nuclide-level binding is
 // no longer used here (its `#![allow(deprecated)]` marker was removed).
 
+use outram_mc_libs::pebble_beds::keff_delta::DeltaDomain;
 use petir::mathf::RealMath;
 use njoy_outram_park_fork::leapr::deck::LeaprDeck;
 use njoy_outram_park_fork::leapr::decks::{locate_deck, SabMaterial};
@@ -199,7 +200,7 @@ use outram_mc_libs::material::material_sab::{assign_material_sab, MaterialSab};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::material::thermal::ThermalScattering;
 use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
-use outram_mc_libs::pebble_beds::keff_delta::run_keff_delta;
+use outram_mc_libs::pebble_beds::keff_delta::run_keff_delta_in;
 use outram_mc_libs::pebble_beds::sphere_packing::PackedSpheres;
 use outram_mc_libs::physics::keff::KeffSettings;
 use uom::si::thermodynamic_temperature::kelvin;
@@ -348,7 +349,7 @@ fn run_keff(model: &(Vec<Material>, Vec<Nuclide>)) -> outram_mc_libs::physics::k
         })
     };
     let settings = KeffSettings::new(300, 8, 15);
-    run_keff_delta(PACK_HALF, mats, nuclides, &maj, material_at, &settings)
+    run_keff_delta_in(DeltaDomain::Cube { half: PACK_HALF }, mats, nuclides, &maj, material_at, &settings)
 }
 
 /// LIVE: with the free-gas target velocity sampled, the bound-atom graphite law

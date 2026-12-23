@@ -51,25 +51,19 @@ use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::material::speed::SpeedTier;
 use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
-use outram_mc_libs::pebble_beds::keff_delta::{run_keff_delta_par_in, DeltaDomain};
+use outram_mc_libs::pebble_beds::keff_delta::{run_keff_delta_in, DeltaDomain};
 use outram_mc_libs::physics::keff::{run_keff, ComputeType, KeffResult, KeffSettings, ThreadCount};
 use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::vv::godiva;
 use petir::mathf::RealMath;
 
 fn sphere(r_cm: f64) -> Geometry {
-    Geometry {
-        surfaces: vec![SurfaceKind::sphere(0.0, 0.0, 0.0, r_cm, BoundaryType::Vacuum)],
-        cells: vec![Cell::material(
+    Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, r_cm, BoundaryType::Vacuum)], vec![Cell::material(
             1,
             inside(0).tokens(),
             0,
             godiva::TEMPERATURE_K,
-        )],
-        universes: vec![Universe::new(0, vec![0])],
-        lattices: vec![],
-        root_universe: 0,
-    }
+        )], vec![Universe::new(0, vec![0])], vec![], 0)
 }
 
 fn grid() -> Vec<f64> {
@@ -94,7 +88,7 @@ fn routes(nucs: &[Nuclide]) -> Vec<(&'static str, KeffResult)> {
         ("run_keff_csg_par(3)", match outram_mc_libs::outrammc::Model::from_parts(&sphere(r), &mats, src, &base).threads(ThreadCount::Fixed(3)).run(nucs) { Ok(r) => r, Err(e) => panic!("{e}") }),
         (
             "run_keff_delta_par_in(3)",
-            run_keff_delta_par_in(DeltaDomain::Sphere { radius: r }, &mats, nucs, &maj, zone, &base, ThreadCount::Fixed(3)),
+            run_keff_delta_in(DeltaDomain::Sphere { radius: r }, &mats, nucs, &maj, zone, &outram_mc_libs::physics::keff::KeffSettings { compute: outram_mc_libs::physics::compute::ComputeType::CpuMultiThread(ThreadCount::Fixed(3)), ..base.clone() }),
         ),
     ]
 }

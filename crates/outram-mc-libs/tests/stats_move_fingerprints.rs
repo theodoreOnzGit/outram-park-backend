@@ -326,18 +326,12 @@ fn godiva() -> (Material, Vec<Nuclide>) {
 }
 
 fn sphere(r_cm: f64) -> Geometry {
-    Geometry {
-        surfaces: vec![SurfaceKind::sphere(0.0, 0.0, 0.0, r_cm, BoundaryType::Vacuum)],
-        cells: vec![Cell::material(
+    Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, r_cm, BoundaryType::Vacuum)], vec![Cell::material(
             1,
             inside(0).tokens(),
             0,
             293.6,
-        )],
-        universes: vec![Universe::new(0, vec![0])],
-        lattices: vec![],
-        root_universe: 0,
-    }
+        )], vec![Universe::new(0, vec![0])], vec![], 0)
 }
 
 #[test]
@@ -782,13 +776,7 @@ fn hex_pebble_triso_geometry() -> Geometry {
     );
     let triso_lattice = RectLattice::new(1, [2, 2, 2], Position::new(-0.4, -0.4, -0.4), [0.4, 0.4, 0.4], vec![0; 8]).outer(0);
 
-    Geometry {
-        surfaces,
-        cells,
-        universes,
-        lattices: vec![Lattice::Hex(hex), Lattice::Rect(triso_lattice)],
-        root_universe: 3,
-    }
+    Geometry::new(surfaces, cells, universes, vec![Lattice::Hex(hex), Lattice::Rect(triso_lattice)], 3)
 }
 
 /// Pure navigation kernel plus the surface-crossing walk (#486).
