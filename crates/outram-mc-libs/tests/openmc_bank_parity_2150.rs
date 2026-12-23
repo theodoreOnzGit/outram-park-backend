@@ -55,6 +55,7 @@ use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind, ZCyli
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
+use outram_mc_libs::outrammc::{self, cm};
 use outram_mc_libs::physics::compute::ComputeType;
 use outram_mc_libs::physics::keff::KeffSettings;
 use outram_mc_libs::physics::state_point::StatePoint;
@@ -62,6 +63,11 @@ use outram_mc_libs::physics::transport_csg::{BankedSite, CsgPowerIteration, Extr
 use outram_mc_libs::tally::filter::{EnergyFilter, FilterKind};
 use outram_mc_libs::tally::tally::{ScoreType, Tally};
 use std::path::PathBuf;
+
+/// A temperature in kelvin, for `outrammc::Material::temperature`.
+fn kelvin(t: f64) -> uom::si::f64::ThermodynamicTemperature {
+    uom::si::f64::ThermodynamicTemperature::new::<uom::si::thermodynamic_temperature::kelvin>(t)
+}
 
 const R_CM: f64 = 8.7407;
 const TEMP_K: f64 = 293.6;
@@ -312,28 +318,12 @@ fn timed(geom: &Geometry, materials: &[Material], nuclides: &[Nuclide], source: 
 
 /// The Godiva deck of `dump_banks.py`: geometry, material and settings.
 fn godiva(n_inactive: usize, n_active: usize) -> (Geometry, Vec<Material>, KeffSettings) {
-    let materials = vec![Material {
-        id: 1,
-        name: "Godiva HEU".to_string(),
-        temperature_kelvin: TEMP_K,
-        components: NUCLIDES
-            .iter()
-            .enumerate()
-            .map(|(i, (_, d))| NuclideComponent { nuclide_idx: i, atom_density: openmc_density(*d) })
-            .collect(),
-    }];
-    let geom = Geometry {
-        surfaces: vec![SurfaceKind::Sphere(Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: R_CM, bc: BoundaryType::Vacuum })],
-        cells: vec![Cell::material(
-            1,
-            vec![RegionToken::HalfSpace { surface_idx: 0, sense: HalfSpaceSense::Inside }],
-            0,
-            TEMP_K,
-        )],
-        universes: vec![Universe { id: 0, cell_indices: vec![0] }],
-        lattices: vec![],
-        root_universe: 0,
-    };
+    let mut heu = outrammc::Material::new("Godiva HEU").temperature(kelvin(TEMP_K));
+    for (name, d) in NUCLIDES {
+        heu = heu.add_nuclide(name, openmc_density(d));
+    }
+    let sphere = outrammc::Sphere(cm(R_CM)).vacuum();
+    let built = outrammc::Geometry::new(vec![outrammc::Cell::new(&heu, -&sphere)]).lower();
     let settings = KeffSettings {
         n_particles: 200,
         n_inactive,
@@ -343,7 +333,7 @@ fn godiva(n_inactive: usize, n_active: usize) -> (Geometry, Vec<Material>, KeffS
         compute: ComputeType::CpuSingleThread,
         ..KeffSettings::default()
     };
-    (geom, materials, settings)
+    (built.geometry, built.materials, settings)
 }
 
 /// **The source, the fission banks of batches 1 to 3 and the combed sources
@@ -629,62 +619,36 @@ fn godiva_k_generation_and_combined_k_match_openmc_over_10_batches() {
 /// an oralloy cylinder in a natural-uranium reflector, four cells. Surfaces and
 /// half-spaces are in the deck's order.
 fn jemima() -> (Geometry, Vec<Material>, KeffSettings, SourceBox) {
-    let material = |id, name: &str, ao: [f64; 3]| {
+    let material = |name: &str, ao: [f64; 3]| {
         let sum = ao[0] + ao[1] + ao[2];
-        Material {
-            id,
-            name: name.to_string(),
-            temperature_kelvin: TEMP_K,
-            components: ao
-                .iter()
-                .enumerate()
-                .map(|(i, a)| NuclideComponent { nuclide_idx: i, atom_density: sum * (a / sum) })
-                .collect(),
+        let mut m = outrammc::Material::new(name).temperature(kelvin(TEMP_K));
+        for ((nuclide, _), a) in NUCLIDES.iter().zip(ao) {
+            m = m.add_nuclide(nuclide, sum * (a / sum));
         }
+        m
     };
-    let materials = vec![
-        material(1, "oralloy core", [8.4430e-05, 7.7777e-03, 3.9671e-02]),
-        material(2, "natural uranium reflector", [2.6433e-06, 3.4603e-04, 4.7711e-02]),
-    ];
-    let (vac, pass) = (BoundaryType::Vacuum, BoundaryType::Transmissive);
-    let plane = |z0, bc| SurfaceKind::ZPlane(ZPlane { z0, bc });
-    let cylinder = |r, bc| SurfaceKind::ZCylinder(ZCylinder { x0: 0.0, y0: 0.0, r, bc });
-    let surfaces = vec![
-        plane(0.0, vac),
-        plane(7.62, pass),
-        plane(39.571, pass),
-        plane(47.0894, vac),
-        cylinder(19.05, pass),
-        cylinder(26.6446, vac),
-    ];
-    let above = |i| RegionToken::HalfSpace { surface_idx: i, sense: HalfSpaceSense::Outside };
-    let below = |i| RegionToken::HalfSpace { surface_idx: i, sense: HalfSpaceSense::Inside };
-    let and = |tokens: Vec<RegionToken>| {
-        let mut out = Vec::new();
-        for (n, t) in tokens.into_iter().enumerate() {
-            out.push(t);
-            if n > 0 {
-                out.push(RegionToken::Intersection);
-            }
-        }
-        out
-    };
-    let cells = vec![
-        Cell::material(1, and(vec![above(0), below(1), below(5)]), 1, TEMP_K),
-        Cell::material(2, and(vec![above(1), below(2), below(4)]), 0, TEMP_K),
-        Cell::material(3, and(vec![above(1), below(2), above(4), below(5)]), 1, TEMP_K),
-        Cell::material(4, and(vec![above(2), below(3), below(5)]), 1, TEMP_K),
-    ];
-    let geom = Geometry {
-        surfaces,
-        cells,
-        universes: vec![Universe { id: 0, cell_indices: vec![0, 1, 2, 3] }],
-        lattices: vec![],
-        root_universe: 0,
-    };
+    let core = material("oralloy core", [8.4430e-05, 7.7777e-03, 3.9671e-02]);
+    let reflector = material("natural uranium reflector", [2.6433e-06, 3.4603e-04, 4.7711e-02]);
+
+    let z0 = outrammc::ZPlane(cm(0.0)).vacuum();
+    let z1 = outrammc::ZPlane(cm(7.62));
+    let z2 = outrammc::ZPlane(cm(39.571));
+    let z3 = outrammc::ZPlane(cm(47.0894)).vacuum();
+    let inner = outrammc::ZCylinder(cm(19.05));
+    let outer = outrammc::ZCylinder(cm(26.6446)).vacuum();
+
+    let built = outrammc::Geometry::new(vec![
+        outrammc::Cell::new(&reflector, !&z0 & -&z1 & -&outer),
+        outrammc::Cell::new(&core, !&z1 & -&z2 & -&inner),
+        outrammc::Cell::new(&reflector, !&z1 & -&z2 & !&inner & -&outer),
+        outrammc::Cell::new(&reflector, !&z2 & -&z3 & -&outer),
+    ])
+    .lower();
     let (_, _, settings) = godiva(1, 2);
     let source = SourceBox { lower: Position::new(-19.05, -19.05, 7.62), upper: Position::new(19.05, 19.05, 39.571) };
-    (geom, materials, settings, source)
+    // The core comes second in the file but first in OpenMC's material list;
+    // the lowered order is order of first use, which transport does not see.
+    (built.geometry, built.materials, settings, source)
 }
 
 /// **Jemima's source, fission banks of batches 1 to 3 and combed sources are

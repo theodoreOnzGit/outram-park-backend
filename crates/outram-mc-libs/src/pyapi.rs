@@ -34,7 +34,7 @@
 //! # Scope so far
 //!
 //! Atom densities only (no `add_element`, `enrichment` or `set_density`; the
-//! beginner [`model`](crate::model) API has those), no lattices, and no
+//! beginner [`model`](crate::model) API has those), no hex lattices, and no
 //! S(alpha, beta) by name: bind the table in the loader given to
 //! [`Model::run`].
 
@@ -50,6 +50,8 @@ use uom::si::thermodynamic_temperature::kelvin;
 
 use crate::geometry::cell::{Cell as CsgCell, CellFill, HalfSpaceSense, RegionToken};
 use crate::geometry::geometry::Geometry as CsgGeometry;
+use crate::geometry::lattice::{Lattice as CsgLattice, RectLattice as CsgRectLattice};
+use crate::geometry::position::Position;
 use crate::geometry::surface::{self, SurfaceKind};
 use crate::geometry::universe::Universe as CsgUniverse;
 use crate::material::material::{Material as CsgMaterial, NuclideComponent};
@@ -282,17 +284,70 @@ impl Not for Region {
 
 // --------------------------------------------------- cells and universes
 
+#[derive(Debug, Clone)]
+struct LatticeData {
+    lower_left: [f64; 3],
+    pitch: [f64; 3],
+    shape: [usize; 3],
+    universes: Vec<Universe>,
+    outer: Option<Universe>,
+}
+
+/// `openmc.RectLattice`. Clones are the same lattice.
+#[derive(Debug, Clone)]
+pub struct RectLattice(Arc<LatticeData>);
+
+impl RectLattice {
+    /// `shape` tiles of size `pitch` from `lower_left`. `universes` is in
+    /// natural order: x fastest, then y from low to high, then z. A
+    /// two-dimensional lattice has `shape[2] == 1`.
+    ///
+    /// # Panics
+    ///
+    /// If `universes` does not have one entry per tile.
+    #[must_use]
+    pub fn new(
+        lower_left: [Length; 3],
+        pitch: [Length; 3],
+        shape: [usize; 3],
+        universes: Vec<Universe>,
+    ) -> Self {
+        assert_eq!(universes.len(), shape[0] * shape[1] * shape[2], "one universe per tile");
+        RectLattice(Arc::new(LatticeData {
+            lower_left: lower_left.map(in_cm),
+            pitch: pitch.map(in_cm),
+            shape,
+            universes,
+            outer: None,
+        }))
+    }
+
+    /// `lattice.outer = universe`.
+    #[must_use]
+    pub fn outer(mut self, universe: &Universe) -> Self {
+        Arc::make_mut(&mut self.0).outer = Some(universe.clone());
+        self
+    }
+}
+
 /// What `openmc.Cell(fill=...)` takes. Build it with `From`.
 #[derive(Debug, Clone)]
 pub enum Fill {
     Material(Material),
     Universe(Universe),
+    Lattice(RectLattice),
     Void,
 }
 
 impl From<&Material> for Fill {
     fn from(m: &Material) -> Self {
         Fill::Material(m.clone())
+    }
+}
+
+impl From<&RectLattice> for Fill {
+    fn from(l: &RectLattice) -> Self {
+        Fill::Lattice(l.clone())
     }
 }
 
@@ -355,6 +410,8 @@ struct Lowering {
     surfaces: Vec<Surface>,
     materials: Vec<Material>,
     universes: Vec<Universe>,
+    lattices: Vec<RectLattice>,
+    lowered_lattices: Vec<CsgLattice>,
     nuclide_names: Vec<String>,
     cells: Vec<CsgCell>,
     lowered_universes: Vec<CsgUniverse>,
@@ -403,10 +460,35 @@ impl Lowering {
                     CellFill::Material(index_of(&mut self.materials, m, |a, b| Arc::ptr_eq(&a.0, &b.0)))
                 }
                 Fill::Universe(u) => CellFill::Universe(self.universe(u)),
+                Fill::Lattice(lattice) => CellFill::Lattice(self.lattice(lattice)),
                 Fill::Void => CellFill::Void,
             };
             self.cells[slot].fill = fill;
         }
+        index
+    }
+
+    /// Lower `lattice` once, returning its index.
+    fn lattice(&mut self, lattice: &RectLattice) -> usize {
+        let before = self.lattices.len();
+        let index = index_of(&mut self.lattices, lattice, |a, b| Arc::ptr_eq(&a.0, &b.0));
+        if index < before {
+            return index;
+        }
+        let [x, y, z] = lattice.0.lower_left;
+        let mut lowered = CsgRectLattice {
+            id: index as i32,
+            n: lattice.0.shape,
+            lower_left: Position::new(x, y, z),
+            pitch: lattice.0.pitch,
+            universes: Vec::new(),
+            outer: None,
+        };
+        // Reserve the slot: a tile may hold another lattice.
+        self.lowered_lattices.push(CsgLattice::Rect(lowered.clone()));
+        lowered.universes = lattice.0.universes.iter().map(|u| self.universe(u)).collect();
+        lowered.outer = lattice.0.outer.as_ref().map(|u| self.universe(u));
+        self.lowered_lattices[index] = CsgLattice::Rect(lowered);
         index
     }
 }
@@ -448,7 +530,7 @@ impl Geometry {
                 surfaces: l.surfaces.iter().map(|s| (*s.0).clone()).collect(),
                 cells: l.cells,
                 universes: l.lowered_universes,
-                lattices: Vec::new(),
+                lattices: l.lowered_lattices,
                 root_universe,
             },
             materials,
@@ -537,6 +619,27 @@ mod tests {
         );
         assert_eq!(built.geometry.cells[3].fill, CellFill::Universe(1));
         assert_eq!(built.geometry.cells[4].fill, CellFill::Void);
+    }
+
+    #[test]
+    fn a_lattice_lowers_in_natural_order_and_shares_its_universes() {
+        let a = Universe::new(vec![Cell::new(Fill::Void, -&Sphere(cm(0.4)))]);
+        let b = Universe::new(vec![Cell::new(Fill::Void, !&Sphere(cm(0.4)))]);
+        let lattice = RectLattice::new(
+            [cm(-1.0), cm(-1.0), cm(-0.5)],
+            [cm(1.0); 3],
+            [2, 2, 1],
+            vec![a.clone(), b.clone(), b.clone(), a.clone()],
+        )
+        .outer(&b);
+        let geometry = Geometry::new(vec![Cell::new(&lattice, -&Sphere(cm(3.0)))]);
+        let built = geometry.lower().geometry;
+        assert_eq!(built.universes.len(), 3);
+        assert_eq!(built.cells[0].fill, CellFill::Lattice(0));
+        let CsgLattice::Rect(r) = &built.lattices[0] else {
+            panic!("a rect lattice was lowered");
+        };
+        assert_eq!((r.universes.clone(), r.outer), (vec![1, 2, 2, 1], Some(2)));
     }
 
     #[test]

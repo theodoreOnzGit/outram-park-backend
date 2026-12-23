@@ -63,7 +63,7 @@ pub mod outrammc {
     pub use crate::geometry::volume_calc::BoundingBox;
     pub use crate::pyapi::Cell;
     pub use crate::pyapi::Universe;
-    pub use crate::prelude::RectLattice;
+    pub use crate::pyapi::RectLattice;
     pub use crate::prelude::HexLattice;
     pub use crate::pyapi::Geometry;
     pub use crate::pyapi::Surface;
@@ -337,7 +337,7 @@ pub const COVERAGE: &[Entry] = &[
     Entry { module: "openmc", name: "Cell", status: Status::Aliased, rust: "crate::pyapi::Cell" },
     Entry { module: "openmc", name: "Universe", status: Status::Aliased, rust: "crate::pyapi::Universe" },
     Entry { module: "openmc", name: "DAGMCUniverse", status: Status::Missing, rust: "" },
-    Entry { module: "openmc", name: "RectLattice", status: Status::Aliased, rust: "crate::prelude::RectLattice" },
+    Entry { module: "openmc", name: "RectLattice", status: Status::Aliased, rust: "crate::pyapi::RectLattice" },
     Entry { module: "openmc", name: "HexLattice", status: Status::Aliased, rust: "crate::prelude::HexLattice" },
     Entry { module: "openmc", name: "Geometry", status: Status::Aliased, rust: "crate::pyapi::Geometry" },
     Entry { module: "openmc", name: "Surface", status: Status::Aliased, rust: "crate::pyapi::Surface" },
