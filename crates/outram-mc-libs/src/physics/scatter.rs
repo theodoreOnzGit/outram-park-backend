@@ -72,21 +72,20 @@ use njoy_outram_park_fork::nuclear_data::secondary::ContinuumEmission;
 use core::f64::consts::PI;
 use crate::mathf::RealMath;
 
-/// How far `|u|^2` may drift from 1 before a direction is renormalised:
-/// `sqrt(f64::EPSILON)` (about 1.5e-8), the point at which half the mantissa
-/// of the norm has been lost. Fixed from that definition, not from any run
-/// (gh:#1497).
+/// How far `|u|^2` may drift from 1 before a direction is renormalised: 1e-3.
 ///
-/// Round-off keeps a typical direction far inside it: 2e5 successive rotations
-/// of a unit vector by isotropic cosines drift `|u|^2 - 1` to about 1e-12 to
-/// 1e-11, and on such directions [`renormalise_if_drifted`] never fires, so the
-/// kernels below are bit-identical to their upstream. It does fire within a few
-/// microradians of the `w` pole, where `1 - w^2` loses most of its digits to
-/// cancellation and upstream's `rotate_angle` itself returns a vector 7e-8 to
-/// 8e-8 off unit length from a unit input (12 of the 120 reference rotations of
-/// `tests/collision_kinematics_vs_openmc_code_to_code.rs`); there the guarded
-/// kernel returns upstream's output divided by its norm.
-pub const DIRECTION_NORM_DRIFT_TOL: f64 = 1.4901161193847656e-8;
+/// The guard exists to stop a runaway drift and the NaN it ends in (gh:#1497),
+/// which takes a norm error of order 1. Below that the direction is left as
+/// OpenMC leaves it, because OpenMC never renormalises here: within a few
+/// microradians of the `w` pole its `rotate_angle` returns a vector 7e-8 to
+/// 8e-8 off unit length from a unit input, and keeping that is what bit parity
+/// needs. The value 1e-3 is a chosen margin, not a derived one.
+///
+/// ~~`sqrt(f64::EPSILON)` (1.49e-8)~~ **CHANGED 2026-12-23 (gh:#2201):** that
+/// fired on healthy near-pole rotations, so our history left OpenMC's there
+/// (found on leu-sol-therm-016 case 113, batch 5: one S(alpha,beta) direction
+/// scaled by 1 + 2.1e-8).
+pub const DIRECTION_NORM_DRIFT_TOL: f64 = 1.0e-3;
 
 /// `u` unchanged (bit for bit) when `| |u|^2 - 1 | <= DIRECTION_NORM_DRIFT_TOL`,
 /// otherwise `u / |u|`. A NaN norm is returned unchanged.
@@ -1096,7 +1095,9 @@ fn continuum_evaluated_impl(
         (e_lab, rotate_angle_openmc(u, mu_lab, None, seed))
     } else {
         // Laboratory-frame law (LCT=1): the sampled energy is already the
-        // outgoing lab energy and `mu` is already a lab cosine.
+        // outgoing lab energy and `mu` is already a lab cosine, clamped here
+        // as `inelastic_scatter` clamps it (`src/physics.cpp:1178`).
+        let mu = if mu.abs() > 1.0 { 1.0_f64.copysign(mu) } else { mu };
         (sampled, rotate_angle_openmc(u, mu, None, seed))
     }
 }
@@ -1343,7 +1344,13 @@ pub fn classify_reaction(x: &crate::material::nuclide::MicroXS, xi: f64) -> Reac
     }
     // cutoff = prn * (total - absorption); elastic is walked first.
     let cutoff = xi - x.absorption;
-    let el = x.total - x.absorption - x.inelastic - x.n2n - x.n3n - x.mt5 - x.other;
+    // OpenMC tests `micro.elastic` itself (`scatter`, `src/physics.cpp:720-750`),
+    // not the total less the other channels. The two differ in the unresolved
+    // range, where the total is rebuilt from elastic, one inelastic reaction,
+    // capture and fission, so MT=5 and the other channels are not in it
+    // (gh:#2201, heu-met-fast-026 c-11: the subtraction gave MT=5 a slot of
+    // the elastic one).
+    let el = x.elastic;
     if cutoff < el {
         return ReactionGroup::Elastic;
     }
@@ -1373,8 +1380,7 @@ pub fn classify_reaction(x: &crate::material::nuclide::MicroXS, xi: f64) -> Reac
 /// [`crate::material::nuclide::Nuclide::sample_other_emission_at`]: the same
 /// sums in the same order.
 pub fn other_block_cutoff(x: &crate::material::nuclide::MicroXS, xi: f64) -> f64 {
-    let el = x.total - x.absorption - x.inelastic - x.n2n - x.n3n - x.mt5 - x.other;
-    let mut prob = el;
+    let mut prob = x.elastic;
     prob += x.mt5;
     prob += x.n2n;
     prob += x.n3n;
@@ -2251,26 +2257,26 @@ mod tests {
 mod velocity_rotation_tests {
     use super::*;
 
-    /// gh:#2197: near the pole a velocity rotation keeps upstream's length,
-    /// and the direction rotation renormalises it.
+    /// gh:#2197: near the pole a velocity rotation keeps upstream's length.
+    /// Since gh:#2201 (2026-12-23) the direction rotation does too: its guard
+    /// fires only past [`DIRECTION_NORM_DRIFT_TOL`] (1e-3). ~~It renormalised
+    /// past 1.49e-8.~~
     #[test]
-    fn a_velocity_rotation_keeps_upstreams_length_near_the_pole() {
+    fn near_the_pole_both_rotations_keep_upstreams_length() {
         let (a, b) = (3.0e-6_f64, 1.0e-6_f64);
         let u = Direction::new(-a, b, (1.0 - a * a - b * b).sqrt());
         let norm = |d: Direction| d.u * d.u + d.v * d.v + d.w * d.w;
-        let mut differs = 0;
+        let mut off_unit = 0;
         for start in 1..200u64 {
-            let (mut s1, mut s2) = (start, start);
+            let (mut s1, mut s2, mut s3) = (start, start, start);
             let raw = rotate_angle_openmc_unguarded(u, -0.4, None, &mut s1);
-            let kept = rotate_velocity_openmc(u, -0.4, &mut s2);
-            assert_eq!(norm(kept).to_bits(), norm(raw).to_bits());
-            if (norm(raw) - 1.0).abs() > DIRECTION_NORM_DRIFT_TOL {
-                differs += 1;
-                let mut s3 = start;
-                assert_ne!(norm(rotate_angle_openmc(u, -0.4, None, &mut s3)).to_bits(), norm(raw).to_bits());
-            }
+            let velocity = rotate_velocity_openmc(u, -0.4, &mut s2);
+            let direction = rotate_angle_openmc(u, -0.4, None, &mut s3);
+            assert_eq!(norm(velocity).to_bits(), norm(raw).to_bits());
+            assert_eq!(norm(direction).to_bits(), norm(raw).to_bits());
+            off_unit += usize::from((norm(raw) - 1.0).abs() > f64::EPSILON.sqrt());
         }
-        assert!(differs > 0, "the near-pole case must occur for this to test anything");
+        assert!(off_unit > 0, "the near-pole case must occur for this to test anything");
     }
 }
 

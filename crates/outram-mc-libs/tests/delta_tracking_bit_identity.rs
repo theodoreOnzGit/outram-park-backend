@@ -54,6 +54,19 @@
 //! 2. `bcc63cfc0` / `5694a3c2f` (OpenMC track parity): no nudge on a
 //!    transmissive crossing, and the S(alpha,beta) elastic/inelastic draw.
 //!
+//! **Re-pinned 2026-12-23 (gh:#2201):** the CSG drivers' initial source now
+//! samples as OpenMC does (Watt spectrum, was a fixed 2 MeV; `cc6ff987d`), so
+//! the surface and hybrid rows walk differently. Cause checked by commit: the
+//! rows pass at its parent and give these values at it. `surface_seq` k
+//! 1.28114 +/- 0.04103; hybrid rows 1.29792 +/- 0.01736, virtual 1422770. The
+//! plain `keff_delta` rows, with their own source, did not move. Old -> new:
+//! `0x3cfb55ea2965c247` -> `0x3a24cbe19840aa68`
+//! `0xfec34c32099e3cb1` -> `0x070f808b5bf3d049`
+//! `0x24d3e3cf6da443a2` -> `0x626d9ca8966b09c9`
+//! `0x004c109365b460a7` -> `0xf1f9b168a5893400`
+//! `0xf38075bcfc57630b` -> `0x3eec53baef4f8b55`
+//! `0xabf3f6d1d1fa2de3` -> `0x90e33a350c9da4df`
+//!
 //! **Re-pinned 2026-12-22 (gh:#2150):** the reflective wall leaves the particle
 //! on the surface and reflects as OpenMC does, and the extra-neutron channel
 //! draws as OpenMC does. `surface_seq` k 1.34271 +/- 0.02423 -> 1.30425 +/-
@@ -486,23 +499,23 @@ fn hybrid_csg_paths_are_bit_identical() {
     let surf = match outram_mc_libs::outrammc::Model::from_parts(&geometry(false), &mats, source(), &settings(seq, DeltaTallyEstimator::default())).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     let mut fp = Fp::new();
     fp.keff(&surf);
-    check("surface_seq", fp.0, 0x3cfb55ea2965c247, &describe(&surf));
+    check("surface_seq", fp.0, 0x3a24cbe19840aa68, &describe(&surf));
 
     let a = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(), &settings(seq, DeltaTallyEstimator::default())).majorants(std::slice::from_ref(&maj)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     let mut fp = Fp::new();
     fp.keff(&a);
-    check("hybrid_seq_no_tally", fp.0, 0xfec34c32099e3cb1, &describe(&a));
+    check("hybrid_seq_no_tally", fp.0, 0x070f808b5bf3d049, &describe(&a));
 
     for (name, est, pin) in [
         (
             "hybrid_seq_tentative",
             DeltaTallyEstimator::TentativeCollision,
-            0x24d3e3cf6da443a2_u64,
+            0x626d9ca8966b09c9_u64,
         ),
         (
             "hybrid_seq_real",
             DeltaTallyEstimator::RealCollision,
-            0x004c109365b460a7,
+            0xf1f9b168a5893400,
         ),
     ] {
         let mut t = tally();
@@ -518,7 +531,7 @@ fn hybrid_csg_paths_are_bit_identical() {
     let mut fp = Fp::new();
     fp.keff(&r);
     fp.fs(&ks);
-    check("hybrid_seq_progress", fp.0, 0xf38075bcfc57630b, &describe(&r));
+    check("hybrid_seq_progress", fp.0, 0x3eec53baef4f8b55, &describe(&r));
 
     let mut t = tally();
     let r = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(), &settings(par, DeltaTallyEstimator::default())).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t)) { Ok(r) => r, Err(e) => panic!("{e}") };
@@ -532,7 +545,7 @@ fn hybrid_csg_paths_are_bit_identical() {
     // (1.25160 +/- 0.02114), every counter and the sequential pins are unchanged:
     // restoring the old per-history summation alone reproduces
     // 0x5b8d4e1880b21e77. The hash moves only through the tally means/errors.
-    check("hybrid_par2_tentative", fp.0, 0xabf3f6d1d1fa2de3, &describe(&r));
+    check("hybrid_par2_tentative", fp.0, 0x90e33a350c9da4df, &describe(&r));
 }
 
 #[test]

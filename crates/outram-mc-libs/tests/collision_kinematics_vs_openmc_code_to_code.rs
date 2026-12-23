@@ -95,14 +95,11 @@ fn uniform_pm1(seed: &mut u64) -> f64 {
 /// - `rotate_angle_openmc_unguarded` (the translation): **120/120** outputs and
 ///   end states bit-identical to upstream's.
 /// - `rotate_angle_openmc` (what transport calls, with the gh:#1497 norm guard):
-///   bit-identical to `renormalise_if_drifted(upstream output)` on 120/120, which
-///   is upstream's output itself on 108/120. The other 12 are the near-pole
-///   direction `unit(1e-6, 2e-6, 1)` (2.2e-6 rad from +z) with `mu` = -0.2, 0
-///   and 0.41: upstream's own output there is 6.9e-8 to 8.3e-8 off unit length
-///   (`1 - w^2` loses about 11 digits to cancellation before
-///   `b = sqrt(1 - w^2)` divides by it), past `DIRECTION_NORM_DRIFT_TOL`
-///   (1.49e-8), so the guard returns it divided by its norm. Measured
-///   2026-11-11; before the guard `rotate_angle_openmc` was 120/120.
+///   bit-identical to upstream on 120/120 (2026-12-23). ~~108/120~~: with the
+///   guard's old tolerance of 1.49e-8 (2026-11-11 to 2026-12-23) the 12
+///   near-pole cases of `unit(1e-6, 2e-6, 1)`, whose upstream output is 6.9e-8
+///   to 8.3e-8 off unit length, were returned divided by their norm. The
+///   tolerance is now 1e-3 (gh:#2201).
 #[test]
 fn rotate_angle_openmc_is_bit_identical() {
     let (mut n, mut raw_ok, mut ok, mut ok_norm, mut end_ok) = (0, 0, 0, 0, 0);
@@ -124,7 +121,7 @@ fn rotate_angle_openmc_is_bit_identical() {
          bit-identical to upstream, {ok_norm}/{n} to renormalise_if_drifted(upstream); end state {end_ok}/{n}"
     );
     assert_eq!((raw_ok, ok_norm, end_ok), (n, n, n));
-    assert_eq!(ok, 108, "the guard fires on exactly the 12 near-pole cases");
+    assert_eq!(ok, n, "the guard does not fire on the near-pole cases");
 }
 
 /// The older `rotate_direction`: identical off the poles, a different (equally

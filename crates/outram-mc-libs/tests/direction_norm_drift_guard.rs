@@ -26,8 +26,10 @@
 //! (`src/physics.cpp:871`) never renormalise either: the exposure is
 //! upstream's, and the legacy `rotate_direction` has the same main branch.
 //! The guard (`physics::scatter::renormalise_if_drifted`, new work) leaves a
-//! direction alone while `| |u|^2 - 1 |` is within `sqrt(f64::EPSILON)` and
-//! renormalises it otherwise, on the input and the output of both kernels.
+//! direction alone while `| |u|^2 - 1 |` is within `DIRECTION_NORM_DRIFT_TOL`
+//! and renormalises it otherwise, on the input and the output of both kernels.
+//! That was `sqrt(f64::EPSILON)` until 2026-12-23 and is 1e-3 since, for bit
+//! parity with OpenMC (see the constant).
 //!
 //! ## Methodology and pass criteria
 //!
@@ -47,6 +49,7 @@
 //!
 //! Before the guard, cases 1 and 2 fail (NaN, and `eps` = O(1)); after it all
 //! four pass, and case 4 finds 0 differing outputs of 200 000 per kernel.
+//! All four also pass with the tolerance at 1e-3 (2026-12-23).
 
 use outram_mc_libs::geometry::position::Direction;
 use outram_mc_libs::physics::scatter::{

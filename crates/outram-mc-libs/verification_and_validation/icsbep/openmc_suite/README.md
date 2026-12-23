@@ -76,9 +76,39 @@ Differences found on the way to this result, all fixed:
 | `pu-met-fast-023` case 1 | a near-pole elastic velocity renormalised, changing the energy |
 | `pu-met-fast-008` | Th-232 correlated prompt fission sampled as uncorrelated (also Pa-231, Pa-233) |
 
-Two known departures that no model here reached: OpenMC stops sampling sites
-once the bank is full, we sample and then truncate; and our source before batch
-1 uses a fixed 2 MeV.
+One known departure that no model here has reached: OpenMC stops sampling sites
+once the bank is full, we sample and then truncate. ~~Our source before batch 1
+uses a fixed 2 MeV.~~ **CORRECTED 2026-12-23:** the initial source is now
+OpenMC's (position, direction, Watt energy).
+
+## Full-length bit parity, free-running (gh:#2201)
+
+**Methodology.** 394 models (the four left out below included), 10 000 histories,
+25 inactive + 100 active batches, seed 1. Nothing is handed from OpenMC to us:
+each side samples its own source and runs all 125 batches. Compared per batch,
+bit for bit: generation `k`, and a SHA-256 of every fission-bank and next-source
+site. The reference is OpenMC v0.16.0 (`617d35a`), one thread, with PETIR
+answering its maths calls, so the claim is parity with **that** build, not with
+OpenMC on the system `libm`. Pass criterion: every batch identical. Code:
+`tests/icsbep/full.rs`.
+
+**Result, 2026-12-23, commit `6a07812b6`: 394 of 394 identical**
+([run 51426890306](https://github.com/theodoreOnzGit/outram-park-backend/actions/runs/51426890306)).
+GitHub `ubuntu-24.04` runners, 4 logical cores and 15 GB each (AMD EPYC
+7763 / 9V45 / 9V74, Intel Xeon 6973P-C / 6975P-C), 12 shards. The first full run
+had 38 models differing.
+
+**What it does not show.** One seed; `k` and the fission sites only (no user
+tallies); and it compares the two codes, not either with experiment.
+
+**The stored references** (`reference-data/ace/openmc-bit-parity/references`)
+hold per-batch `k`, the global tally sums and the combined `k`, so later
+statistical V&V (optimisations, delta tracking) can be compared against them
+without re-running OpenMC.
+
+```bash
+git push -f origin develop:ci-run/icsbep-full/develop   # all 394, on Actions
+```
 
 ## Which models
 
@@ -115,9 +145,9 @@ Across all 380, new pin minus old has mean +4 pcm and median -11 pcm; one model
 differs by more than 3 sigma of the two runs (`pu-sol-therm-003` case 1, +397
 pcm, +3.2 sigma), about what chance gives.
 
-Where a model gives no `box` source, outram-mc samples over the extent of the
-bounded surfaces and OpenMC uses its default point source. Both converge to the
-same source over the inactive batches.
+~~Where a model gives no `box` source, outram-mc samples over the extent of the
+bounded surfaces and OpenMC uses its default point source.~~ **CORRECTED
+2026-12-23:** both use OpenMC's default, a point source at the origin.
 
 **Pass:** `|k - k_OpenMC| <= 3 * sqrt(sigma^2 + sigma_OpenMC^2)` on the combined
 estimator. Over 380 cases about one is expected to exceed this by chance. A

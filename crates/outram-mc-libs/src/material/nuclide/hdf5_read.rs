@@ -137,11 +137,12 @@ pub(super) fn elastic_angular(
         let Some(cdf) = angle_cdf.get(i) else {
             return Err(refuse(format!("MT={mt}: an angle table without its cumulative row")));
         };
+        let (pdf, cdf) = super::hdf5_laws::normalised_cosine(p, cdf);
         energies.push(EnergyAngular {
             e_mev: e_ev / 1.0e6,
             cosines: mu.clone(),
-            pdf: p.clone(),
-            cdf: cdf.clone(),
+            pdf,
+            cdf,
             histogram,
         });
     }

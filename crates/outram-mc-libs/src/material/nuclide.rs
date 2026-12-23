@@ -1214,7 +1214,7 @@ impl Nuclide {
         };
         let p = &recon.sections[i].pairs;
         let n = p.len();
-        if n < 2 || e <= p[0].0 || e >= p[n - 1].0 {
+        if n < 2 {
             return exact;
         }
         // `SpeedTier::Fast` (gh:#1295): the same index from the union-grid
@@ -1223,6 +1223,11 @@ impl Nuclide {
             Some((j, o)) if j > o => j - o,
             _ => p.partition_point(|&(x, _)| x <= e),
         };
+        // Outside the grid OpenMC continues the end interval's line, as it
+        // does for every cross section (`nuclide.cpp:719-741`; gh:#2201,
+        // u233-sol-therm-001 case-5, a neutron at 5.2e-6 eV). Below a
+        // threshold section `fission` is zero and has already returned.
+        let hi = hi.clamp(1, n - 1);
         let ((e0, s0), (e1, s1)) = (p[hi - 1], p[hi]);
         if (e1 - e0).abs() < 1e-30 {
             return exact;
@@ -6101,27 +6106,22 @@ fn take_fission_law(
 
 /// The fission spectrum of a table whose fission is carried by **partials**
 /// (MT=19/20/21/38): a [`FissionSpectrum::Mixture`] whose weight for partial
-/// `k` is `sigma_k(E) / sum_j sigma_j(E)`, tabulated on the table's own energy
-/// grid. GitHub #366.
+/// `k` is `sigma_k(E)`, tabulated on the table's own energy grid; the samplers
+/// divide by the sum. GitHub #366.
 ///
 /// # Why this is OpenMC's distribution
 ///
 /// OpenMC marks MT=18 redundant when partials exist (`neutron.py:634-640`) and
-/// samples a fission *reaction* in proportion to its cross section, then that
-/// reaction's product law. Choosing partial `k` with probability
-/// `sigma_k / sigma_f` and drawing from its law is exactly this mixture; nu-bar
-/// is the table's single NU block for every partial on both codes, so nothing
-/// else depends on which partial was picked.
+/// samples a fission *reaction*: each `sigma_k` interpolated lin-lin, the first
+/// whose running sum passes `prn * sigma_f` (`sample_fission`,
+/// `src/physics.cpp:607-619`), then that reaction's product law. This is that
+/// walk, so the pick agrees between grid points too; nu-bar is the table's
+/// single NU block for every partial on both codes.
 ///
-/// # The one approximation, stated
-///
-/// The weights are exact at every grid point and interpolated lin-lin between
-/// them, whereas OpenMC interpolates each `sigma_k` lin-lin and takes the ratio.
-/// The ratio of two lin-lin functions is not lin-lin, so the two differ between
-/// grid points by a second-order amount in the grid spacing. On NJOY's union
-/// grid (25 393 points for U-234) that is far below any statistical resolution;
-/// the exact alternative — selecting the partial in the transport kernel — would
-/// need a per-partial fission channel the pointwise tier does not have.
+/// ~~The weights were the shares `sigma_k / sum sigma_j`, interpolated
+/// lin-lin, "far below any statistical resolution"~~ **CORRECTED 2026-12-23
+/// (gh:#2201):** a ratio of two lin-lin functions is not lin-lin, and a
+/// full-length run met it (heu-met-fast-019 case-2, batch 22).
 ///
 /// A partial with no law in the table is left out; `sample_chi` renormalises
 /// over the rest.
@@ -6136,13 +6136,13 @@ fn partial_fission_chi(
         .collect();
     let mut parts = Vec::with_capacity(laws.len());
     for (k, (_, law)) in laws.into_iter().enumerate() {
-        let pairs: Vec<(f64, f64)> = (0..n)
-            .map(|j| {
-                let total: f64 = xs.iter().map(|x| x[j]).sum();
-                let w = if total > 0.0 { xs[k][j] / total } else { 0.0 };
-                (ace.energy[j], w)
-            })
-            .collect();
+        // The cross section itself, not its share: OpenMC interpolates each
+        // partial and picks with `prn * micro.fission` (`sample_fission`,
+        // `src/physics.cpp:607-619`). The samplers divide by the sum.
+        // ~~The share `xs_k/total` was stored~~ until 2026-12-23, and its
+        // interpolation differs between grid points (gh:#2201,
+        // heu-met-fast-019 case-2: U-234 took MT=19 where OpenMC took MT=20).
+        let pairs: Vec<(f64, f64)> = (0..n).map(|j| (ace.energy[j], xs[k][j])).collect();
         let np = pairs.len();
         let p = Tab1 {
             head: njoy_outram_park_fork::endf::records::Cont {
