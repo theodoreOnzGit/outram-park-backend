@@ -33,12 +33,13 @@ use outram_mc_libs::outrammc::lib::{BankedSite, CsgPowerIteration};
 use outram_mc_libs::outrammc::lib::VarianceReduction;
 use outram_mc_libs::outrammc::{EnergyFilter, FilterKind, MaterialFilter, MeshFilter, TransformedMeshFilter};
 use outram_mc_libs::outrammc::{MeshKind, RegularMesh};
+use outram_mc_libs::outrammc::{AzimuthalFilter, CellBornFilter, CellFromFilter, CollisionFilter, PolarFilter, TimeFilter};
 use outram_mc_libs::outrammc::{NuclideFilter, ScoreType, Tally};
 use std::path::PathBuf;
 
 use njoy_outram_park_fork::hdf5::nuclide_read::read_nuclide_selected;
 use njoy_outram_park_fork::hdf5::thermal_read::read_thermal_selected;
-use outram_mc_libs::outrammc::Position;
+use outram_mc_libs::outrammc::{Direction, Position};
 use outram_mc_libs::outrammc::surfaces::SurfaceKind;
 use outram_mc_libs::outrammc::data::Nuclide;
 use outram_mc_libs::outrammc::data::ThermalScattering;

@@ -36,10 +36,9 @@
 //! | `filter_distribcell` | no single deck (sub-cases, or built by test.py) |
 //! | `ifp` | no single deck (sub-cases, or built by test.py) |
 //! | `iso_in_lab` | isotropic-in-lab scattering |
-//! | `lattice_corner_crossing` | fixed source with no assertable tally |
 //! | `lattice_distribmat` | no single deck (sub-cases, or built by test.py) |
 //! | `lattice_distribrho` | cell density |
-//! | `lattice_large_pitch` | fixed source with no assertable tally |
+//! | `lattice_large_pitch` | default source |
 //! | `lattice_rotated` | cell rotation |
 //! | `model_xml` | setting photon_transport |
 //! | `multipole` | setting temperature_multipole |
@@ -55,7 +54,7 @@
 //! | `stride` | setting stride |
 //! | `surface_source` | no single deck (sub-cases, or built by test.py) |
 //! | `surface_source_write` | no single deck (sub-cases, or built by test.py) |
-//! | `time_cutoff` | fixed source with no assertable tally |
+//! | `time_cutoff` | fixed source with cutoff |
 //! | `track_output` | cell rotation |
 //! | `trigger_tallies` | tally triggers |
 //!
@@ -64,22 +63,6 @@
 //! | deck | tally |
 //! |---|---|
 //! | `asymmetric_lattice` | tally 27: tally filter DistribcellFilter |
-//! | `filter_cellfrom` | tally 1: tally filter CellFromFilter |
-//! | `filter_cellfrom` | tally 2: tally filter CellFromFilter |
-//! | `filter_cellfrom` | tally 3: tally filter CellFromFilter |
-//! | `filter_cellfrom` | tally 4: tally filter CellFromFilter |
-//! | `filter_cellfrom` | tally 5: tally filter CellFromFilter |
-//! | `filter_cellfrom` | tally 6: tally filter CellFromFilter |
-//! | `filter_cellfrom` | tally 7: tally filter CellFromFilter |
-//! | `filter_cellfrom` | tally 8: tally filter CellFromFilter |
-//! | `filter_cellfrom` | tally 9: tally filter CellFromFilter |
-//! | `filter_cellfrom` | tally 10: tally filter CellFromFilter |
-//! | `filter_cellfrom` | tally 11: tally filter CellFromFilter |
-//! | `filter_cellfrom` | tally 12: tally filter CellFromFilter |
-//! | `filter_cellfrom` | tally 13: tally filter CellFromFilter |
-//! | `filter_cellfrom` | tally 14: tally filter CellFromFilter |
-//! | `filter_cellfrom` | tally 15: tally filter CellFromFilter |
-//! | `filter_cellfrom` | tally 16: tally filter CellFromFilter |
 //! | `filter_cellinstance` | tally 1: tally filter CellInstanceFilter |
 //! | `filter_cellinstance` | tally 2: tally filter CellInstanceFilter |
 //! | `filter_energyfun` | tally 1: score (n,gamma) |
@@ -91,9 +74,7 @@
 //! | `filter_energyfun` | tally 7: score (n,gamma) |
 //! | `filter_energyfun` | tally 8: score (n,gamma) |
 //! | `filter_energyfun` | tally 9: score (n,gamma) |
-//! | `filter_mesh` | tally 1: mesh of fewer than three dimensions |
 //! | `filter_mesh` | tally 2: score current |
-//! | `filter_mesh` | tally 3: mesh of fewer than three dimensions |
 //! | `filter_mesh` | tally 4: score current |
 //! | `filter_mesh` | tally 6: score current |
 //! | `filter_mesh` | tally 7: tally filter MeshFilter |
@@ -108,8 +89,6 @@
 //! | `filter_reaction` | tally 1: tally filter ReactionFilter |
 //! | `filter_translations` | tally 2: tally filter MeshFilter |
 //! | `filter_translations` | tally 4: tally filter MeshFilter |
-//! | `lattice_corner_crossing` | tally 1: mesh of fewer than three dimensions |
-//! | `lattice_large_pitch` | tally 1: mesh of fewer than three dimensions |
 //! | `score_current` | tally 1: score current |
 //! | `score_current` | tally 2: score current |
 //! | `sourcepoint_restart` | tally 10: tally filter EnergyoutFilter |
@@ -124,24 +103,18 @@
 //! | `surface_tally` | tally 8: score current |
 //! | `survival_biasing` | tally 1: analog estimator |
 //! | `survival_biasing` | tally 2: collision estimator |
-//! | `tallies` | tally 1: tally filter AzimuthalFilter |
 //! | `tallies` | tally 2: analog estimator |
-//! | `tallies` | tally 3: tally filter AzimuthalFilter |
-//! | `tallies` | tally 4: tally filter CellBornFilter |
 //! | `tallies` | tally 5: score delayed-nu-fission |
 //! | `tallies` | tally 7: tally filter EnergyoutFilter |
 //! | `tallies` | tally 8: tally filter EnergyoutFilter |
 //! | `tallies` | tally 10: score nu-scatter |
 //! | `tallies` | tally 11: score nu-scatter |
-//! | `tallies` | tally 12: tally filter PolarFilter |
 //! | `tallies` | tally 13: analog estimator |
-//! | `tallies` | tally 14: tally filter PolarFilter |
 //! | `tallies` | tally 15: analog estimator |
 //! | `tallies` | tally 16: analog estimator |
 //! | `tallies` | tally 17: collision estimator |
 //! | `tallies` | tally 18: tally filter SphericalHarmonicsFilter |
 //! | `tallies` | tally 19: tally filter UniverseFilter |
-//! | `tallies` | tally 30: tally filter CollisionFilter |
 //! | `tallies` | tally 20: score delayed-nu-fission |
 //! | `tallies` | tally 21: score delayed-nu-fission |
 //! | `tallies` | tally 22: analog estimator |
@@ -152,8 +125,6 @@
 //! | `tallies` | tally 28: collision estimator |
 //! | `tallies` | tally 29: score H1-production |
 //! | `tally_aggregation` | tally 1: tally filter DistribcellFilter |
-//! | `tally_arithmetic` | tally 2: mesh of fewer than three dimensions |
-//! | `time_cutoff` | tally 1: tally filter TimeFilter |
 #![cfg(feature = "std")]
 #![allow(unused_imports, clippy::all)]
 
@@ -161,12 +132,13 @@ use outram_mc_libs::outrammc::lib::{BankedSite, CsgPowerIteration};
 use outram_mc_libs::outrammc::lib::VarianceReduction;
 use outram_mc_libs::outrammc::{EnergyFilter, FilterKind, MaterialFilter, MeshFilter, TransformedMeshFilter};
 use outram_mc_libs::outrammc::{MeshKind, RegularMesh};
+use outram_mc_libs::outrammc::{AzimuthalFilter, CellBornFilter, CellFromFilter, CollisionFilter, PolarFilter, TimeFilter};
 use outram_mc_libs::outrammc::{NuclideFilter, ScoreType, Tally};
 use std::path::PathBuf;
 
 use njoy_outram_park_fork::hdf5::nuclide_read::read_nuclide_selected;
 use njoy_outram_park_fork::hdf5::thermal_read::read_thermal_selected;
-use outram_mc_libs::outrammc::Position;
+use outram_mc_libs::outrammc::{Direction, Position};
 use outram_mc_libs::outrammc::surfaces::SurfaceKind;
 use outram_mc_libs::outrammc::data::Nuclide;
 use outram_mc_libs::outrammc::data::ThermalScattering;
@@ -641,6 +613,7 @@ fn filter_cellfrom_matches_openmc() {
         ..KeffSettings::new(2000, 5, 10)
     }
         .seed(1);
+    let cells = root.clone();
     compare(
         root,
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
@@ -649,7 +622,7 @@ fn filter_cellfrom_matches_openmc() {
         &[],
         &[0x3fb2cc09bb826001, 0x3fb9415d9d229adc, 0x3fb9d079c5681242, 0x3fb3dc8b3276eddb, 0x3fb85ff2b9f0d483, 0x3fb615f6e8dd9e23, 0x3fb9280ba97d7096, 0x3fb9f1e6fb27b94f, 0x3fb55ebdcd635ea1, 0x3fb6931fc8c59a24, 0x3fbc2be13b82fcc6, 0x3fb6cda22dbf1e4a, 0x3fb5617334d08985, 0x3fb7a72951dc0050, 0x3fb37ee519adab1d],
         &[0x80aec4726994789e, 0x9bdacb0dfd9ae7ad, 0x279b9b744bd60843, 0xb27b6ed00891c9ee, 0x1c8247051646b29d, 0x2a292d0baf1f1cc3, 0x2ec25c8150c42e94, 0x97ac257af8d1b000, 0x8b97738a14af77ec, 0xfd37b2fa44fa17d3, 0x7a569b7fd4f8bdfa, 0xad5460bf38b72e58, 0x801d813712e373ae, 0xcc35e097a264a208],
-        vec![(Tally::new(17, "", vec![], vec![ScoreType::Total]), 1, 0x088b14c57f641fe1, &[][..])],
+        vec![(Tally::new(1, "", vec![match cells.cell_filter(&[1]) { Ok(FilterKind::Cell(c)) => FilterKind::CellFrom(CellFromFilter { cells: c.cell_indices }), other => panic!("{other:?}") }, match cells.cell_filter(&[1]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0x380b77dad9ab5def, &[][..]), (Tally::new(2, "", vec![match cells.cell_filter(&[1]) { Ok(FilterKind::Cell(c)) => FilterKind::CellFrom(CellFromFilter { cells: c.cell_indices }), other => panic!("{other:?}") }, match cells.cell_filter(&[2]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0xbaa3a27294d6cf05, &[][..]), (Tally::new(3, "", vec![match cells.cell_filter(&[1]) { Ok(FilterKind::Cell(c)) => FilterKind::CellFrom(CellFromFilter { cells: c.cell_indices }), other => panic!("{other:?}") }, match cells.cell_filter(&[3]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0xb9cd910eea8f6296, &[][..]), (Tally::new(4, "", vec![match cells.cell_filter(&[1]) { Ok(FilterKind::Cell(c)) => FilterKind::CellFrom(CellFromFilter { cells: c.cell_indices }), other => panic!("{other:?}") }, match cells.cell_filter(&[4]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0x88201fb960ff6465, &[][..]), (Tally::new(5, "", vec![match cells.cell_filter(&[2]) { Ok(FilterKind::Cell(c)) => FilterKind::CellFrom(CellFromFilter { cells: c.cell_indices }), other => panic!("{other:?}") }, match cells.cell_filter(&[1]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0xc59d0dcca85e6e9c, &[][..]), (Tally::new(6, "", vec![match cells.cell_filter(&[2]) { Ok(FilterKind::Cell(c)) => FilterKind::CellFrom(CellFromFilter { cells: c.cell_indices }), other => panic!("{other:?}") }, match cells.cell_filter(&[2]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0x88201fb960ff6465, &[][..]), (Tally::new(7, "", vec![match cells.cell_filter(&[2]) { Ok(FilterKind::Cell(c)) => FilterKind::CellFrom(CellFromFilter { cells: c.cell_indices }), other => panic!("{other:?}") }, match cells.cell_filter(&[3]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0xc59d0dcca85e6e9c, &[][..]), (Tally::new(8, "", vec![match cells.cell_filter(&[2]) { Ok(FilterKind::Cell(c)) => FilterKind::CellFrom(CellFromFilter { cells: c.cell_indices }), other => panic!("{other:?}") }, match cells.cell_filter(&[4]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0x639613ae6404871c, &[][..]), (Tally::new(9, "", vec![match cells.cell_filter(&[3]) { Ok(FilterKind::Cell(c)) => FilterKind::CellFrom(CellFromFilter { cells: c.cell_indices }), other => panic!("{other:?}") }, match cells.cell_filter(&[1]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0x5eec71588a1f5ab8, &[][..]), (Tally::new(10, "", vec![match cells.cell_filter(&[3]) { Ok(FilterKind::Cell(c)) => FilterKind::CellFrom(CellFromFilter { cells: c.cell_indices }), other => panic!("{other:?}") }, match cells.cell_filter(&[2]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0xbaa3a27294d6cf05, &[][..]), (Tally::new(11, "", vec![match cells.cell_filter(&[3]) { Ok(FilterKind::Cell(c)) => FilterKind::CellFrom(CellFromFilter { cells: c.cell_indices }), other => panic!("{other:?}") }, match cells.cell_filter(&[3]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0x339e4fe7aacb26b1, &[][..]), (Tally::new(12, "", vec![match cells.cell_filter(&[3]) { Ok(FilterKind::Cell(c)) => FilterKind::CellFrom(CellFromFilter { cells: c.cell_indices }), other => panic!("{other:?}") }, match cells.cell_filter(&[4]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0x639613ae6404871c, &[][..]), (Tally::new(13, "", vec![match cells.cell_filter(&[4]) { Ok(FilterKind::Cell(c)) => FilterKind::CellFrom(CellFromFilter { cells: c.cell_indices }), other => panic!("{other:?}") }, match cells.cell_filter(&[1]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0x88201fb960ff6465, &[][..]), (Tally::new(14, "", vec![match cells.cell_filter(&[4]) { Ok(FilterKind::Cell(c)) => FilterKind::CellFrom(CellFromFilter { cells: c.cell_indices }), other => panic!("{other:?}") }, match cells.cell_filter(&[2]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0xe18fd45e0c7b7c48, &[][..]), (Tally::new(15, "", vec![match cells.cell_filter(&[4]) { Ok(FilterKind::Cell(c)) => FilterKind::CellFrom(CellFromFilter { cells: c.cell_indices }), other => panic!("{other:?}") }, match cells.cell_filter(&[3]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0xe18fd45e0c7b7c48, &[][..]), (Tally::new(16, "", vec![match cells.cell_filter(&[4]) { Ok(FilterKind::Cell(c)) => FilterKind::CellFrom(CellFromFilter { cells: c.cell_indices }), other => panic!("{other:?}") }, match cells.cell_filter(&[4]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0x88201fb960ff6465, &[][..]), (Tally::new(17, "", vec![], vec![ScoreType::Total]), 1, 0x088b14c57f641fe1, &[][..])],
         (14936, 0x0553fae90868ea20),
     );
 }
@@ -744,7 +717,7 @@ fn filter_mesh_matches_openmc() {
         &[],
         &[0x3fed83c3bae15dd6, 0x3fe92b0f76a2e086, 0x3fe69ad7a533acea, 0x3fe7e06a7a7c876d, 0x3fe6cf4071356b5f],
         &[0x451dfbc346d39c40, 0x483b429efede1a84, 0x0938658352c60eb1, 0x4f21625f9377f466],
-        vec![(Tally::new(5, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-7.5, -7.5, -7.5], upper_right: [7.5, 7.5, 7.5], dimension: [5, 5, 5] }) })], vec![ScoreType::Total]), 125, 0xdb23be0f996ee84b, &[][..])],
+        vec![(Tally::new(1, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-7.5, -1e+300, -1e+300], upper_right: [7.5, 1e+300, 1e+300], dimension: [5, 1, 1] }) })], vec![ScoreType::Total]), 5, 0x0d8394e13f751075, &[][..]), (Tally::new(3, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-7.5, -7.5, -1e+300], upper_right: [7.5, 7.5, 1e+300], dimension: [5, 5, 1] }) })], vec![ScoreType::Total]), 25, 0xff978722eba71f26, &[][..]), (Tally::new(5, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-7.5, -7.5, -7.5], upper_right: [7.5, 7.5, 7.5], dimension: [5, 5, 5] }) })], vec![ScoreType::Total]), 125, 0xdb23be0f996ee84b, &[][..])],
         (7157, 0x3d9d4a0d0b8159fd),
     );
 }
@@ -991,6 +964,34 @@ fn lattice_matches_openmc() {
         &[0xcb4774fb5dd51468, 0xc744fe77dc6230f8, 0x047bb201edc2ba0c, 0x58b7b606589e1f41, 0xd45bc2350a15e435, 0x0c0d98eaf7fae5ca, 0x58865722fd47825c, 0xba8f1239c83b9ecf, 0x7724c7c41a74c46b],
         vec![],
         (128193, 0xf0d9c7ece9639c71),
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn lattice_corner_crossing_matches_openmc() {
+    let m0 = material("m1", &[("N14", 4.30058509842544e-05)]);
+    let m1 = material("m2", &[("Fe56", 0.07536431941488375)]);
+    let s0 = outrammc::XPlane(cm(-10.0));
+    let s1 = outrammc::XPlane(cm(10.0));
+    let s2 = outrammc::YPlane(cm(-10.0));
+    let s3 = outrammc::YPlane(cm(10.0));
+    let s4 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(20.0)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let u2 = Universe::new(vec![Cell::new(&m0, outrammc::Region::all())]);
+    let u1 = Universe::new(vec![Cell::new(&m1, outrammc::Region::all())]);
+    let l3 = RectLattice::new([cm(-10.0), cm(-10.0), cm(-1e+50)], [cm(10.0), cm(10.0), cm(2e+50)], [2, 2, 1], vec![u2.clone(), u1.clone(), u1.clone(), u2.clone()]);
+    let u4 = Universe::new(vec![Cell::new(&m0, (-&s4 & (-&s0 | !&s1 | -&s2 | !&s3))), Cell::new(&l3, (!&s0 & -&s1 & !&s2 & -&s3))]);
+    let root = Geometry::from_universe(u4).materials(&[&m0, &m1]);
+    compare_fixed(
+        root,
+        IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(-0.7071067811865476, -0.7071067811865475, 0.0) }), energy: EnergyKind::Watt(WattSpectrum { a: 0.988e6, b: 2.249e-6 }), angle: AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.7071067811865476, 0.7071067811865475, 0.0) }), strength: 1.0 },
+        1000,
+        10,
+        1,
+        true,
+        &[],
+        vec![(Tally::new(1, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-20.0, -20.0, -1e+300], upper_right: [20.0, 20.0, 1e+300], dimension: [10, 10, 1] }) })], vec![ScoreType::Flux]), 100, 0x0be15b8fb40455ef, &[][..])],
+        (4004, 0x738ecf692f1e289f),
     );
 }
 
@@ -1738,7 +1739,7 @@ fn tallies_matches_openmc() {
         &[("c_H_in_H2O", &["H1"][..])],
         &[0x3feb658eb1b1a1f8, 0x3fec53fc76765cc6, 0x3fede436320ee7ee, 0x3fead255520cdecd, 0x3fec6fbc869861e4],
         &[0x2d9496f6728174a7, 0x416872df0cbf1006, 0x656579b4992b6984, 0x8bd3d3728cf09820],
-        vec![(Tally::new(6, "", vec![FilterKind::Energy(EnergyFilter { bins: vec![0.0, 0.253, 1000.0, 1000000.0, 20000000.0] })], vec![ScoreType::Total]), 4, 0x5836932996c50060, &[][..]), (Tally::new(9, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 1, 2, 3] })], vec![ScoreType::Total]), 4, 0xfbfc033e59f1f170, &[][..]), (Tally::new(26, "", vec![match cells.cell_filter(&[21, 22, 23, 27, 28, 29, 60]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Flux]), 7, 0xb1347b2554bc3c27, &[][..])],
+        vec![(Tally::new(1, "", vec![FilterKind::Azimuthal(AzimuthalFilter { edges: vec![-3.14159, -1.885, -0.6283, 0.6283, 1.885, 3.14159] })], vec![ScoreType::Flux]), 5, 0x601cad83fab24c43, &[][..]), (Tally::new(3, "", vec![FilterKind::Azimuthal(AzimuthalFilter { edges: vec![-3.14159, -1.885, -0.6283, 0.6283, 1.885, 3.14159] }), FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-182.07, -182.07, -1e+300], upper_right: [182.07, 182.07, 1e+300], dimension: [2, 2, 1] }) })], vec![ScoreType::Flux]), 20, 0xe60b7d7a51d4782a, &[][..]), (Tally::new(4, "", vec![match cells.cell_filter(&[10, 21, 22, 23]) { Ok(FilterKind::Cell(c)) => FilterKind::CellBorn(CellBornFilter { cells: c.cell_indices }), other => panic!("{other:?}") }], vec![ScoreType::Total]), 4, 0xaf7c3755bb1851df, &[][..]), (Tally::new(6, "", vec![FilterKind::Energy(EnergyFilter { bins: vec![0.0, 0.253, 1000.0, 1000000.0, 20000000.0] })], vec![ScoreType::Total]), 4, 0x5836932996c50060, &[][..]), (Tally::new(9, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 1, 2, 3] })], vec![ScoreType::Total]), 4, 0xfbfc033e59f1f170, &[][..]), (Tally::new(12, "", vec![FilterKind::Polar(PolarFilter { edges: vec![0.0, 0.6283, 1.2566, 1.885, 2.5132, 3.14159] })], vec![ScoreType::Flux]), 5, 0xf8d4373f32d134b7, &[][..]), (Tally::new(14, "", vec![FilterKind::Polar(PolarFilter { edges: vec![0.0, 0.6283, 1.2566, 1.885, 2.5132, 3.14159] }), FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-182.07, -182.07, -1e+300], upper_right: [182.07, 182.07, 1e+300], dimension: [2, 2, 1] }) })], vec![ScoreType::Flux]), 20, 0x3feb0cf2b30e2464, &[][..]), (Tally::new(30, "", vec![FilterKind::Collision(CollisionFilter { bins: vec![1, 2, 5, 3, 6] })], vec![ScoreType::Scatter]), 5, 0x83405fc33caa4f51, &[][..]), (Tally::new(26, "", vec![match cells.cell_filter(&[21, 22, 23, 27, 28, 29, 60]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Flux]), 7, 0xb1347b2554bc3c27, &[][..])],
         (144053, 0x7669a5cda8e6725a),
     );
 }
@@ -1797,7 +1798,7 @@ fn tally_arithmetic_matches_openmc() {
         &[("c_H_in_H2O", &["H1"][..])],
         &[0x3fd74f180ff8753b, 0x3fd757547466c053, 0x3fd520e1f3bf5c5c, 0x3fd59c990ae5a1d0, 0x3fd6f4d24c105d47],
         &[0x587b4f8f509ca528, 0x5d6675c33a56632b, 0x43764ab1d37e9484, 0xd574d5ca9d351e5d],
-        vec![(Tally::new(1, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 1] }), FilterKind::Energy(EnergyFilter { bins: vec![0.0, 10.0, 20000000.0] })], vec![ScoreType::NuFission, ScoreType::Total]), 16, 0x944e4013d63eaf2f, &["U234", "U235"][..])],
+        vec![(Tally::new(1, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 1] }), FilterKind::Energy(EnergyFilter { bins: vec![0.0, 10.0, 20000000.0] })], vec![ScoreType::NuFission, ScoreType::Total]), 16, 0x944e4013d63eaf2f, &["U234", "U235"][..]), (Tally::new(2, "", vec![FilterKind::Energy(EnergyFilter { bins: vec![0.0, 10.0, 20000000.0] }), FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-10.0, -10.0, -1e+300], upper_right: [10.0, 10.0, 1e+300], dimension: [2, 2, 1] }) })], vec![ScoreType::Total, ScoreType::Fission]), 32, 0xc2e60a5395bfb384, &["U238", "U235"][..])],
         (28486, 0x6ac3c22752fec3ce),
     );
 }

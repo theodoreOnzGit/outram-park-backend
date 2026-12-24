@@ -77,6 +77,12 @@ pub const MAX_PATH_LEVELS: usize = 8;
 /// particle type at all, so those filters could not have been written even as
 /// stubs.
 pub struct FilterEvent {
+    /// OpenMC's `cell_last` at every level, root first, for the length-like
+    /// estimators; `n_levels_last == 0` elsewhere, where
+    /// [`Self::cell_from`] alone is read.
+    pub levels_last: [usize; MAX_PATH_LEVELS],
+    /// Valid entries of [`Self::levels_last`].
+    pub n_levels_last: usize,
     /// The nuclide bin being scored, set by the caller that walks a
     /// [`NuclideFilter`]'s bins; `None` elsewhere.
     pub nuclide_bin: Option<usize>,
@@ -212,6 +218,8 @@ impl Default for FilterEvent {
     /// to a `CellFilter` will match bin 0.
     fn default() -> Self {
         FilterEvent {
+            levels_last: [usize::MAX; MAX_PATH_LEVELS],
+            n_levels_last: 0,
             nuclide_bin: None,
             cell_levels: [usize::MAX; MAX_PATH_LEVELS],
             universe_levels: [usize::MAX; MAX_PATH_LEVELS],

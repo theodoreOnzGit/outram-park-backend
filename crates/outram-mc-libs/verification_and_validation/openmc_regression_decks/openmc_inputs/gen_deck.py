@@ -124,6 +124,18 @@ def tally_filter(f, materials):
     if type(f) is openmc.CellFilter:
         ids = ", ".join(str(int(b)) for b in f.bins)
         return ("match cells.cell_filter(&[" + ids + "]) { Ok(f) => f, Err(id) => panic!(\"no cell {id}\") }")
+    if type(f) in (openmc.CellFromFilter, openmc.CellBornFilter):
+        ids = ", ".join(str(int(b)) for b in f.bins)
+        kind = "CellFrom" if type(f) is openmc.CellFromFilter else "CellBorn"
+        return ("match cells.cell_filter(&[" + ids + "]) { Ok(FilterKind::Cell(c)) => "
+                f"FilterKind::{kind}({kind}Filter {{ cells: c.cell_indices }}), other => panic!(\"{{other:?}}\") }}")
+    if type(f) is openmc.TimeFilter:
+        return f"FilterKind::Time(TimeFilter {{ bounds: vec![{', '.join(num(e) for e in f.values)}] }})"
+    if type(f) in (openmc.PolarFilter, openmc.AzimuthalFilter):
+        kind = "Polar" if type(f) is openmc.PolarFilter else "Azimuthal"
+        return f"FilterKind::{kind}({kind}Filter {{ edges: vec![{', '.join(num(e) for e in f.values)}] }})"
+    if type(f) is openmc.CollisionFilter:
+        return f"FilterKind::Collision(CollisionFilter {{ bins: vec![{', '.join(str(int(b)) for b in f.bins)}] }})"
     if type(f) is openmc.MaterialFilter:
         ids = [m.id for m in materials]
         return ("FilterKind::Material(MaterialFilter { material_indices: vec!["
@@ -137,8 +149,9 @@ def tally_filter(f, materials):
         dims = list(mesh.dimension) + [1] * (3 - len(mesh.dimension))
         lower = list(mesh.lower_left)
         upper = list(mesh.upper_right)
-        if len(lower) != 3:
-            raise Unsupported("mesh of fewer than three dimensions")
+        # A mesh of one or two dimensions covers the rest of space in the others.
+        lower += [-1.0e300] * (3 - len(lower))
+        upper += [1.0e300] * (3 - len(upper))
         mesh_kind = (f"MeshKind::Regular(RegularMesh {{ lower_left: [{arrays(lower)}], "
                      f"upper_right: [{arrays(upper)}], dimension: [{', '.join(str(int(n)) for n in dims)}] }})")
         shift, turn = f.translation, f.rotation
@@ -278,7 +291,7 @@ def emit(name, deck_text, densities, ks, banks, references, tracks, skipped):
     lines = []
     default_temperature = float(xml.find("settings").findtext("temperature_default") or 293.6)
     tallied_cells = {int(getattr(b, "id", b)) for t in model.tallies for f in t.filters
-                     if type(f) is openmc.CellFilter for b in f.bins}
+                     if type(f) in (openmc.CellFilter, openmc.CellFromFilter, openmc.CellBornFilter) for b in f.bins}
     tally_text, left_out = tally_list(model, references)
     skipped.extend((name, why) for why in left_out)
 

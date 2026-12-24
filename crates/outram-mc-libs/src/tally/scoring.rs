@@ -460,6 +460,10 @@ fn score_length_like(batch: &mut [f64], tally: &Tally, point: &ScorePoint, dista
         position_born: hist.position_born,
         n_collision: hist.n_collision,
         nuclide_bin: hist.nuclide_bin,
+        // `cell_last`: the levels before the last crossing, or the current
+        // ones for a particle that has crossed nothing.
+        levels_last: if hist.n_levels_last > 0 { hist.levels_last } else { core::array::from_fn(|l| hist.levels[l].0) },
+        n_levels_last: if hist.n_levels_last > 0 { hist.n_levels_last } else { hist.n_levels },
         weight,
         // This crate transports neutrons only (`ParticleType` reserves the
         // other slots; `physics::photon` is out of scope). Set explicitly so a
@@ -1383,5 +1387,23 @@ mod nuclide_bin_tests {
         hist.nuclide_bin = Some(0);
         score_track_length_hist(&mut batch, &tally, &point, 2.0, Some(&xs), &hist);
         assert_eq!(batch, [2.0, 1.0, 0.0, 0.0]);
+    }
+
+    /// `CellFromFilter` on a track-length tally bins the cell before the last
+    /// boundary crossing, the current cell until there is one (gh:#2201).
+    #[test]
+    fn cell_from_follows_the_last_crossing() {
+        let from = FilterKind::CellFrom(crate::tally::filter_extra::CellFromFilter { cells: vec![0, 1] });
+        let tally = Tally::new(3, "", vec![from], vec![ScoreType::Flux]);
+        let point = ScorePoint { cell_idx: 1, material_idx: 0, universe_idx: 0, cell_instance: None, energy: 1.0, position: Default::default(), direction: Direction::new(0.0, 0.0, 1.0), time: 0.0, weight: 1.0 };
+        let mut hist = EventHistory::default();
+        hist.set_levels([(0, 0)].into_iter());
+        let mut batch = vec![0.0; 2];
+        score_track_length_hist(&mut batch, &tally, &point, 2.0, None, &hist);
+        assert_eq!(batch, [2.0, 0.0]);
+        hist.crossed_boundary();
+        hist.set_levels([(1, 0)].into_iter());
+        score_track_length_hist(&mut batch, &tally, &point, 3.0, None, &hist);
+        assert_eq!(batch, [5.0, 0.0], "still from cell 0 after entering cell 1");
     }
 }

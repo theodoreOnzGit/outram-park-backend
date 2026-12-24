@@ -176,8 +176,14 @@ impl Filter for CellFromFilter {
         self.cells.len()
     }
     fn get_bin(&self, ev: &FilterEvent) -> Option<usize> {
-        ev.cell_from
-            .and_then(|c| self.cells.iter().position(|&x| x == c))
+        let find = |c: usize| self.cells.iter().position(|&x| x == c);
+        // `CellFromFilter::get_all_bins`: any level of `cell_last`. A filter
+        // naming two levels of one path scores the deepest only (upstream
+        // scores both).
+        if ev.n_levels_last > 0 {
+            return ev.levels_last[..ev.n_levels_last].iter().rev().find_map(|&c| find(c));
+        }
+        ev.cell_from.and_then(find)
     }
 }
 #[derive(Debug, Clone, PartialEq)]

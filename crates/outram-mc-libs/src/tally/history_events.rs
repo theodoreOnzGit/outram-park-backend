@@ -243,6 +243,13 @@ pub struct EventHistory {
     /// The nuclide bin being scored, for a
     /// [`super::filter::NuclideFilter`] (gh:#2201).
     pub nuclide_bin: Option<usize>,
+    /// The cells of OpenMC's `cell_last`, root first: the levels the particle
+    /// was in before its last boundary crossing (`particle.cpp:333`).
+    /// `n_levels_last == 0` until the first crossing, when `cell_last` is the
+    /// birth cell, which is the current one.
+    pub levels_last: [usize; super::filter::MAX_PATH_LEVELS],
+    /// Valid entries of [`Self::levels_last`].
+    pub n_levels_last: usize,
 }
 
 impl Default for EventHistory {
@@ -262,6 +269,8 @@ impl Default for EventHistory {
             levels: [(usize::MAX, usize::MAX); super::filter::MAX_PATH_LEVELS],
             n_levels: 0,
             nuclide_bin: None,
+            levels_last: [usize::MAX; super::filter::MAX_PATH_LEVELS],
+            n_levels_last: 0,
         }
     }
 }
@@ -328,6 +337,8 @@ impl EventHistory {
     /// The flight ended at a surface or lattice boundary.
     pub fn crossed_boundary(&mut self) {
         self.after_boundary = true;
+        self.levels_last = core::array::from_fn(|l| self.levels[l].0);
+        self.n_levels_last = self.n_levels;
     }
 }
 
