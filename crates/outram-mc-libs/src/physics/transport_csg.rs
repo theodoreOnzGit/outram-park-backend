@@ -361,7 +361,7 @@ pub fn check_fission_bank_survived(
         .skip(settings.n_inactive)
         .copied()
         .collect();
-    if keff_trigger_met(settings, !active_k.is_empty(), &active_k) {
+    if keff_trigger_stops(settings, !active_k.is_empty(), &active_k, result.k_combined) {
         return check_lost_particle_limit(settings, result);
     }
     // Stopped early by the lost-particle limit (gh:#699), not by an empty bank.
@@ -712,7 +712,7 @@ pub(crate) fn run_keff_csg_seq_progress<G: FnMut(GenerationProgress) + Send>(
             break;
         }
 
-        if keff_trigger_met(settings, active, &active_k) {
+        if keff_trigger_stops(settings, active, &active_k, openmc_keff.combined()) {
             break;
         }
         // gh:#699: stop as soon as the lost-particle limit is hit, as upstream
@@ -1105,7 +1105,7 @@ pub(crate) fn run_keff_csg_par_progress<G: FnMut(GenerationProgress) + Send>(
             }
             // The `k` trigger, as the sequential path (GitHub #461).
             // ~~Checked only on the sequential path~~ until 2026-09-30.
-            if keff_trigger_met(settings, active, &active_k) {
+            if keff_trigger_stops(settings, active, &active_k, openmc_keff.combined()) {
                 break;
             }
             // gh:#699: as the sequential path.
@@ -3258,6 +3258,27 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
         leak_vacuum,
         leak_infinity,
     }
+}
+
+/// [`keff_trigger_met`] on OpenMC's **combined** estimate, which is what
+/// upstream's `check_keff_trigger` tests (`src/tallies/trigger.cpp:126-156`,
+/// v0.16.0; gh:#2201). ~~The per-generation `k` alone~~ until 2026-12-24,
+/// which is kept as the fallback where no combined estimate exists (a
+/// delta-tracked flight).
+fn keff_trigger_stops(settings: &KeffSettings, active: bool, active_k: &[f64], combined: Option<(f64, f64)>) -> bool {
+    let (Some(trig), Some((k, sd))) = (settings.keff_trigger, combined) else {
+        return keff_trigger_met(settings, active, active_k);
+    };
+    if !active || active_k.len() < settings.keff_trigger_min_active.max(2) {
+        return false;
+    }
+    use crate::tally::trigger::TriggerMetric;
+    let uncertainty = match trig.metric {
+        TriggerMetric::Variance => sd * sd,
+        TriggerMetric::StandardDeviation => sd,
+        TriggerMetric::RelativeError => sd / k,
+    };
+    uncertainty <= trig.threshold
 }
 
 /// `k` trigger (GitHub #263): whether the eigenvalue's own uncertainty meets

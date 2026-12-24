@@ -70,10 +70,14 @@ if "<run_mode>fixed source</run_mode>" in deck:
 else:
     call("openmc_simulation_init")
     status = ctypes.c_int(0)
-    for batch in range(1, batches + 1):
+    # Until OpenMC says it is done: a k trigger runs past `batches`.
+    while True:
         call("openmc_next_batch", ctypes.byref(status))
-        if batch < batches:
-            print("BANK", "0x%016x" % digest(library), flush=True)
+        if status.value != 0:
+            break
+        print("BANK", "0x%016x" % digest(library), flush=True)
+    # The deck may not ask for a state point at its last batch.
+    call("openmc_statepoint_write", b"final.h5", None)
     call("openmc_simulation_finalize")
 call("openmc_finalize")
 with h5py.File("summary.h5") as summary:
@@ -81,7 +85,10 @@ with h5py.File("summary.h5") as summary:
         material = summary["materials"][key]
         names = [n.decode() for n in material["nuclides"][()]]
         print("MATERIAL", key, " ".join(f"{n}={float(d)!r}" for n, d in zip(names, material["nuclide_densities"][()])))
-with h5py.File(f"statepoint.{batches:0{len(str(batches))}d}.h5") as statepoint:
+final = pathlib.Path("final.h5")
+if not final.exists():  # fixed source runs through `openmc_run`
+    final = max(pathlib.Path(".").glob("statepoint.*.h5"), key=lambda p: int(p.name.split(".")[1]))
+with h5py.File(final) as statepoint:
     tallies = statepoint["tallies"] if "tallies" in statepoint else {}
     for key in sorted(k for k in tallies if k.startswith("tally ")):
         results = tallies[key]["results"][()]

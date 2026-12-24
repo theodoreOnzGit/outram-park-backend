@@ -258,7 +258,7 @@ def emit(name, deck_text, densities, ks, banks, references, skipped):
     xml = ET.fromstring(deck_text)
     st = model.settings
     allowed = {"particles", "batches", "inactive", "run_mode", "source", "seed", "output",
-               "temperature_default", "temperature_method", "track", "electron_treatment",
+               "temperature_default", "temperature_method", "track", "keff_trigger", "trigger", "verbosity", "electron_treatment",
                # output and diagnostics only; k does not depend on them
                "entropy_mesh", "mesh", "state_point", "source_point", "confidence_intervals",
                "trace", "log_grid_bins", "summary",
@@ -447,12 +447,29 @@ def emit(name, deck_text, densities, ks, banks, references, skipped):
                   f"                upper_right: [{arrays(mesh.upper_right)}],\n"
                   f"                dimension: [{', '.join(str(int(n)) for n in mesh.dimension)}],\n"
                   "            }),\n            ..VarianceReduction::default()\n        },")
+    active_generations = st.batches - inactive
+    keff_trigger = settings_xml.find("keff_trigger")
+    if settings_xml.findtext("trigger/active") == "true":
+        if keff_trigger is None or any(t.triggers for t in model.tallies):
+            raise Unsupported("tally triggers")
+        if settings_xml.findtext("trigger/batch_interval") is None:
+            interval = "predicted"
+        elif settings_xml.findtext("trigger/batch_interval") != "1":
+            raise Unsupported("trigger batch interval")
+        metric = {"std_dev": "StandardDeviation", "variance": "Variance",
+                  "rel_err": "RelativeError"}[keff_trigger.findtext("type")]
+        active_generations = int(settings_xml.findtext("trigger/max_batches")) - inactive
+        extra += ("\n        keff_trigger: Some(outram_mc_libs::tally::trigger::Trigger {\n"
+                  f"            metric: outram_mc_libs::tally::trigger::TriggerMetric::{metric},\n"
+                  f"            threshold: {num(keff_trigger.findtext('threshold'))},\n"
+                  "            ignore_zeros: false,\n        }),\n"
+                  f"        keff_trigger_min_active: {st.batches - inactive},")
     ptables = "false" if settings_xml.findtext("ptables") == "false" else "true"
     point = lambda p: f"Position::new({', '.join(num(x) for x in p)})"
     lines.append(
         f"    let settings = KeffSettings {{\n        temperature_k: {num(default_temperature)},\n"
         f"        source_only_fissionable: {fissionable},{extra}\n"
-        f"        ..KeffSettings::new({st.particles}, {inactive}, {st.batches - inactive})\n    }}{seed};")
+        f"        ..KeffSettings::new({st.particles}, {inactive}, {active_generations})\n    }}{seed};")
     tables = sorted({s[0] for m in model.materials for s in m._sab})
     arms = ", ".join(f'("{t}", &[{", ".join(chr(34) + n + chr(34) for n in bound_nuclides(t))}][..])' for t in tables)
     if "cells.cell_filter" in tally_text:

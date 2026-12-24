@@ -86,6 +86,13 @@ rather than in the particle weight. The generator also now writes any number
 of 16 or more digits as it stands, because `uom`'s metres returned a 7.06 cm
 radius one step off.
 
+**k triggers (added 2026-12-24, gh:#2201).** Four trigger decks are asserted
+bit for bit. The port's trigger tested the per-generation `k`; it now tests the
+combined estimate, as upstream's `check_keff_trigger` does, and the check after
+a run uses the same test (a run stopped by the trigger was reported as an empty
+fission bank). The reference script now steps until OpenMC says it has finished
+and writes its own final state point. Decks with tally triggers are not ported.
+
 **Last two differences closed the same day; 44 of 44 identical** (k and source
 bank). Causes, each shown by splitting the deck:
 
