@@ -233,7 +233,7 @@ def emit_fixed(name, xml, st, model, lines, tally_text):
     if not tally_text:
         raise Unsupported("fixed source with no assertable tally")
     settings_xml = xml.find("settings")
-    for tag in ("temperature_default", "survival_biasing", "cutoff", "ufs_mesh"):
+    for tag in ("survival_biasing", "cutoff", "ufs_mesh"):
         if settings_xml.findtext(tag) is not None:
             raise Unsupported(f"fixed source with {tag}")
     ptables = "false" if settings_xml.findtext("ptables") == "false" else "true"
@@ -258,7 +258,7 @@ def emit(name, deck_text, densities, ks, banks, references, skipped):
     xml = ET.fromstring(deck_text)
     st = model.settings
     allowed = {"particles", "batches", "inactive", "run_mode", "source", "seed", "output",
-               "temperature_default", "temperature_method",
+               "temperature_default", "temperature_method", "track", "electron_treatment",
                # output and diagnostics only; k does not depend on them
                "entropy_mesh", "mesh", "state_point", "source_point", "confidence_intervals",
                "trace", "log_grid_bins", "summary",
@@ -270,6 +270,7 @@ def emit(name, deck_text, densities, ks, banks, references, skipped):
     if st.run_mode not in (None, "eigenvalue", "fixed source"):
         raise Unsupported(f"run mode {st.run_mode}")
     lines = []
+    default_temperature = float(xml.find("settings").findtext("temperature_default") or 293.6)
     tallied_cells = {int(getattr(b, "id", b)) for t in model.tallies for f in t.filters
                      if type(f) is openmc.CellFilter for b in f.bins}
     tally_text, left_out = tally_list(model, references)
@@ -278,12 +279,17 @@ def emit(name, deck_text, densities, ks, banks, references, skipped):
     # Materials, in the deck's order.
     materials = {}
     for i, m in enumerate(model.materials):
-        if m.temperature is not None:
-            raise Unsupported("material temperature")
+        # The test library holds 294 K data; upstream's nearest-temperature
+        # default takes it for 293.6 K and 294 K alike.
+        temperature = m.temperature if m.temperature is not None else default_temperature
+        if temperature not in (293.6, 294.0):
+            raise Unsupported(f"material temperature {temperature}")
         if getattr(m, "isotropic", None):
             raise Unsupported("isotropic-in-lab scattering")
         parts = densities[m.id]
         body = f'material("m{m.id}", &[{", ".join(f"({chr(34)}{n}{chr(34)}, {num(d)})" for n, d in parts)}])'
+        if temperature != 293.6:
+            body += f".temperature(ThermodynamicTemperature::new::<kelvin>({num(temperature)}))"
         for sab in m._sab:
             table, fraction = sab[0], sab[1]
             body += (f'.add_s_alpha_beta("{table}")' if fraction == 1.0
@@ -418,8 +424,6 @@ def emit(name, deck_text, densities, ks, banks, references, skipped):
             raise Unsupported(f"source space {type(space).__name__}")
         if source.constraints.get("fissionable"):
             fissionable = "true"
-    if xml.find("settings").findtext("temperature_default") is not None:
-        raise Unsupported("default temperature")
     inactive = st.inactive or 0
     seed = "" if st.seed is None else f"\n        .seed({st.seed})"
     extra = ""
@@ -446,7 +450,7 @@ def emit(name, deck_text, densities, ks, banks, references, skipped):
     ptables = "false" if settings_xml.findtext("ptables") == "false" else "true"
     point = lambda p: f"Position::new({', '.join(num(x) for x in p)})"
     lines.append(
-        f"    let settings = KeffSettings {{\n        temperature_k: 293.6,\n"
+        f"    let settings = KeffSettings {{\n        temperature_k: {num(default_temperature)},\n"
         f"        source_only_fissionable: {fissionable},{extra}\n"
         f"        ..KeffSettings::new({st.particles}, {inactive}, {st.batches - inactive})\n    }}{seed};")
     tables = sorted({s[0] for m in model.materials for s in m._sab})

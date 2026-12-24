@@ -25,14 +25,12 @@
 //! | `adj_cell_rotation` | cell rotation |
 //! | `albedo_box` | albedo |
 //! | `collision_track` | no single deck (sub-cases, or built by test.py) |
-//! | `confidence_intervals` | material temperature |
 //! | `create_fission_neutrons` | setting create_fission_neutrons |
 //! | `diff_tally` | OpenMC did not run:           present in your cross_sections.xml file. |
 //! | `distribmat` | distribmat fill |
 //! | `eigenvalue_genperbatch` | setting generations_per_batch |
 //! | `energy_cutoff` | fixed source with cutoff |
 //! | `filter_distribcell` | no single deck (sub-cases, or built by test.py) |
-//! | `fixed_source` | fixed source with temperature_default |
 //! | `ifp` | no single deck (sub-cases, or built by test.py) |
 //! | `iso_in_lab` | isotropic-in-lab scattering |
 //! | `lattice_corner_crossing` | fixed source with no assertable tally |
@@ -40,7 +38,7 @@
 //! | `lattice_distribrho` | cell density |
 //! | `lattice_large_pitch` | fixed source with no assertable tally |
 //! | `lattice_rotated` | cell rotation |
-//! | `model_xml` | setting electron_treatment |
+//! | `model_xml` | setting photon_transport |
 //! | `multipole` | setting temperature_multipole |
 //! | `particle_production_fission` | no single deck (sub-cases, or built by test.py) |
 //! | `particle_restart_eigval` | OpenMC did not run: ERROR: No boundary conditions were applied to any surfaces! |
@@ -50,13 +48,13 @@
 //! | `periodic_cyls` | no single deck (sub-cases, or built by test.py) |
 //! | `resonance_scattering` | setting resonance_scattering |
 //! | `rotation` | cell rotation |
-//! | `source` | material temperature |
+//! | `source` | several sources |
 //! | `sourcepoint_batch` | OpenMC did not run: FileNotFoundError: [Errno 2] Unable to synchronously open file (unable to open file: name = 'statepoint.10.h5', errno = 2, error message = 'No such file or directory', flags = 0, o_flags = 0) |
 //! | `stride` | setting stride |
 //! | `surface_source` | no single deck (sub-cases, or built by test.py) |
 //! | `surface_source_write` | no single deck (sub-cases, or built by test.py) |
 //! | `time_cutoff` | fixed source with no assertable tally |
-//! | `track_output` | setting track |
+//! | `track_output` | cell rotation |
 //! | `trigger_batch_interval` | setting keff_trigger |
 //! | `trigger_no_batch_interval` | setting keff_trigger |
 //! | `trigger_no_status` | setting keff_trigger |
@@ -404,6 +402,31 @@ fn complex_cell_matches_openmc() {
         &[0x3fd0bcc48bc33655, 0x3fd126907ff2dde9, 0x3fcf0919f254248f, 0x3fd09c4fbeeabb31, 0x3fd078f97902b597, 0x3fd03adf883e29a6, 0x3fd14b3b45613eb6, 0x3fd040d8d9cf767b, 0x3fcff4b55796bbb0, 0x3fd06df9a784efa5],
         &[0xbb239a8e6f88c59e, 0xe14d5d19997574f7, 0x34157fb9dd23b14d, 0xe34977f970ae029f, 0xe4141a915263523e, 0x2710568c1ccff894, 0xd62ca5bda6f01739, 0xa22179c279759611, 0xac17388d36b4b27d],
         vec![(Tally::new(1, "", vec![match cells.cell_filter(&[1, 2, 3, 4]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 4, 0x2fd76e5788462a07)],
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn confidence_intervals_matches_openmc() {
+    let m0 = material("m1", &[("U235", 0.011529603096633248)]).temperature(ThermodynamicTemperature::new::<kelvin>(294.0));
+    let s0 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(10.0)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let u0 = Universe::new(vec![Cell::new(&m0, -&s0).id(1)]);
+    let root = Geometry::from_universe(u0).materials(&[&m0]);
+    let settings = KeffSettings {
+        temperature_k: 293.6,
+        source_only_fissionable: false,
+        ..KeffSettings::new(100, 2, 8)
+    };
+    let cells = root.clone();
+    compare(
+        root,
+        SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
+        settings,
+        true,
+        &[],
+        &[0x3fd6c0035a6670c4, 0x3fd258f03b1fe25f, 0x3fd4209c1957bd06, 0x3fd5b7d846fa8b73, 0x3fd2f622d8548aea, 0x3fd363d69df9b796, 0x3fd3d280a1e558a3, 0x3fd3851af8ad3721, 0x3fd432271f7e8cef, 0x3fd4b992b9f64654],
+        &[0x87cf6fba5cd8bc84, 0xa8ef5f8319ae098f, 0xbcee956a46a58622, 0x6a3c7dc7368fa46b, 0xd50ae63aab15e128, 0xda0acf4a8e93ee71, 0x7856939dbd1d7d20, 0xfb60ccdfa6a17a1e, 0xda610db491c1537b],
+        vec![(Tally::new(1, "", vec![match cells.cell_filter(&[1]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Flux]), 1, 0x37dd3559c45c344a)],
     );
 }
 
@@ -801,6 +824,25 @@ fn filter_translations_matches_openmc() {
         &[0x3fed83c3bae15dd6, 0x3fe92b0f76a2e086, 0x3fe69ad7a533acea, 0x3fe7e06a7a7c876d, 0x3fe6cf4071356b5f],
         &[0x451dfbc346d39c40, 0x483b429efede1a84, 0x0938658352c60eb1, 0x4f21625f9377f466],
         vec![(Tally::new(1, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-9.0, -9.0, -9.0], upper_right: [9.0, 9.0, 9.0], dimension: [3, 4, 5] }) })], vec![ScoreType::Total]), 60, 0x3bcefe1457c34759), (Tally::new(3, "", vec![FilterKind::TransformedMesh(TransformedMeshFilter::new(MeshKind::Regular(RegularMesh { lower_left: [-19.0, -4.0, -9.0], upper_right: [-1.0, 14.0, 9.0], dimension: [3, 4, 5] }), [10.0, -5.0, 0.0], None))], vec![ScoreType::Total]), 60, 0x16b1cc2fe0f79bee)],
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn fixed_source_matches_openmc() {
+    let m0 = material("m1", &[("O16", 0.2819579737133161), ("U238", 2.8195797371331614e-05)]).temperature(ThermodynamicTemperature::new::<kelvin>(294.0));
+    let s0 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(10.0)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let u1 = Universe::new(vec![Cell::new(&m0, -&s0)]);
+    let root = Geometry::from_universe(u1).materials(&[&m0]);
+    compare_fixed(
+        root,
+        IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(0.0, 0.0, 0.0) }), energy: EnergyKind::Watt(WattSpectrum { a: 0.988e6, b: 2.249e-6 }), angle: AngleKind::Isotropic(IsotropicAngle), strength: 10.0 },
+        100,
+        10,
+        1,
+        true,
+        &[],
+        vec![(Tally::new(1, "", vec![], vec![ScoreType::Flux]), 1, 0x13e8d3e6ecbca043)],
     );
 }
 

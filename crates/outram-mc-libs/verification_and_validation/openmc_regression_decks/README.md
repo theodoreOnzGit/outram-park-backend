@@ -76,7 +76,7 @@ filter translation or rotation. Each batch is now normalised as
 `value * (1 / n_particles)`, as upstream does, instead of dividing by the
 source weight.
 
-**Fixed source (added 2026-12-24, gh:#2201).** `void` and `filter_meshborn`
+**Fixed source (added 2026-12-24, gh:#2201).** `void`, `filter_meshborn` and `fixed_source`
 are now asserted through their tallies, bit for bit. Getting there fixed four
 differences in the port's external source: the draw order is now space, angle,
 energy (was space, energy, angle); the isotropic angle draws the azimuth
