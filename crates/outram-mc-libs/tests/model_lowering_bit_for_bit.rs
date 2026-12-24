@@ -136,6 +136,12 @@ fn godiva_through_the_model_matches_the_hand_built_csg_bit_for_bit() {
     let assembled = godiva_model(header_only_library())
         .assemble()
         .expect("Godiva assembles");
+    // The superset path (2026-12-24): the assembly run by `outrammc::Model`
+    // itself is the hand-built run, bit for bit.
+    match assembled.to_model(&nuclides, &low).run(&nuclides) {
+        Ok(r) => assert_eq!(r.k_by_generation, reference_seq.k_by_generation),
+        Err(e) => panic!("{e}"),
+    }
     let custom = PresetSettings::new(
         MCSettings::Custom(CustomRun {
             particles: n,

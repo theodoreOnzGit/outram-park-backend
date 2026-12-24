@@ -126,6 +126,7 @@ pub mod report;
 pub mod resolve;
 pub mod run;
 pub mod shape;
+mod to_outrammc;
 
 pub use advanced::AdvancedModel;
 pub use collect::{
