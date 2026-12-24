@@ -218,6 +218,10 @@ pub struct EventHistory {
     /// The energy after the collision \[eV\], once known: the collision
     /// estimator's `1/v` is of `p.speed()`, which upstream reads there.
     pub(crate) energy_after: Option<f64>,
+    /// The running `k` of an eigenvalue run, which re-weights the non-fission
+    /// part of the neutron kerma (`get_nuclide_neutron_heating`); `None` for a
+    /// fixed source.
+    pub(crate) heating_k: Option<f64>,
     /// MT of the collision being scored (OpenMC's `p.event_mt()`), for a
     /// reaction filter; `0` (which matches no bin) on a flight.
     pub(crate) event_mt: i32,
@@ -269,6 +273,7 @@ impl Default for EventHistory {
         EventHistory {
             collision_flux: None,
             energy_after: None,
+            heating_k: None,
             event_mt: 0,
             cell_born: None,
             position_born: Position::ZERO,

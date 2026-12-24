@@ -1977,7 +1977,7 @@ fn score_flight(
         if let (Some(m), false) = (material, delayed) {
             let flux = hist.collision_flux.unwrap_or(point.weight * distance);
             let no_fission = macro_xs.is_some_and(|x| x.fission == 0.0);
-            let sums = crate::tally::scoring::nuclide_sums(t, point.energy, flux, m, nuclides, None, no_fission, urr_seed, cache, hist.energy_after);
+            let sums = crate::tally::scoring::nuclide_sums(t, point.energy, flux, m, nuclides, None, no_fission, urr_seed, cache, hist.energy_after, hist.heating_k);
             if !sums.is_empty() {
                 crate::tally::scoring::score_summed(batch, t, point, distance, xs.as_ref(), hist, &sums);
                 return;
@@ -2021,7 +2021,7 @@ fn score_flight(
         }
         if let Some(m) = material {
             let flux = of_bin.collision_flux.unwrap_or(point.weight * distance);
-            let sums = crate::tally::scoring::nuclide_sums(t, point.energy, flux, m, nuclides, *nuclide, no_fission, urr_seed, cache, of_bin.energy_after);
+            let sums = crate::tally::scoring::nuclide_sums(t, point.energy, flux, m, nuclides, *nuclide, no_fission, urr_seed, cache, of_bin.energy_after, of_bin.heating_k);
             if !sums.is_empty() {
                 crate::tally::scoring::score_summed(batch, t, point, distance, xs.as_ref(), &of_bin, &sums);
                 continue;
@@ -2452,6 +2452,9 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
         // Event-history state for the history-field tally filters (gh:#261,
         // 2026-11-18): reads and tallies only, no random number, no decision.
         let mut hist = EventHistory::at_birth(r);
+        if !vr.fixed_source {
+            hist.heating_k = Some(k_running);
+        }
 
         if let Some(t) = tracks.as_deref_mut() {
             // Unconditionally: `begin` is what counts a refused track, and

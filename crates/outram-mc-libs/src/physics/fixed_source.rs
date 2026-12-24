@@ -457,7 +457,7 @@ pub(crate) fn run_fixed_source_traced(
                     &[],
                     &mut [],
                     None,
-                    &settings.variance_reduction,
+                    &crate::physics::variance_reduction::VarianceReduction { fixed_source: true, ..settings.variance_reduction.clone() },
                     crate::physics::transport_csg::DeltaTallyEstimator::default(),
                     tracks.as_deref_mut(),
                     surface_source.as_deref_mut(),

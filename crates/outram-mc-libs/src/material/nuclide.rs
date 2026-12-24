@@ -486,6 +486,10 @@ pub struct Nuclide {
     /// What the fission-energy and prompt-production tallies read, where the
     /// data file gives it (OpenMC HDF5).
     fission_release: Option<alloc::sync::Arc<FissionRelease>>,
+    /// The reactions the data file marks as derived numbers (MT=203 to 207,
+    /// 301, 444, ...) as `(MT, (E, value) pairs)`: no part of transport, read
+    /// by the tallies (gh:#2201).
+    derived_xs: alloc::sync::Arc<Vec<(i32, Vec<(f64, f64)>)>>,
     /// Which lookup path transport uses for this nuclide ([`SpeedTier`]).
     /// The default tier (`Fast`, exact) unless built or set otherwise, with
     /// [`Nuclide::from_endf_file_with_speed`] or [`Nuclide::with_speed`].
@@ -751,6 +755,7 @@ impl Nuclide {
             elastic_0k: Vec::new(),
             delayed: None,
             fission_release: None,
+            derived_xs: Default::default(),
             prompt_only: false,
             prompt_fission_angle: None,
             prompt_fission_correlated: None,
@@ -2699,6 +2704,7 @@ impl Nuclide {
             // every non-fissionable nuclide.
             delayed: DelayedData::from_ace(table)?,
             fission_release: None,
+            derived_xs: Default::default(),
             speed: SpeedTier::default(),
             multipole: None,
         }
@@ -3235,6 +3241,7 @@ impl Nuclide {
             // NOT a zero delayed fraction, which would read as a measurement.
             delayed: DelayedData::from_tape(tape, mat)?,
             fission_release: None,
+            derived_xs: Default::default(),
             prompt_only: false,
             prompt_fission_angle: None,
             prompt_fission_correlated: None,
@@ -4210,7 +4217,10 @@ impl Nuclide {
     /// `Reaction::xs` does, `(1 - f) y[i] + f y[i + 1]`; zero where the
     /// reaction is not carried or `e` is outside its table.
     pub(crate) fn tabulated_xs(&self, mt: i32, e: f64) -> f64 {
-        self.urr_competition_xs(mt, e).unwrap_or(0.0)
+        match self.derived_xs.iter().find(|(m, _)| *m == mt) {
+            Some((_, pairs)) => interpolate_xs(pairs, e).unwrap_or(0.0),
+            None => self.urr_competition_xs(mt, e).unwrap_or(0.0),
+        }
     }
 
     /// The cross section of the reaction a probability table's `ILF` names,
@@ -4223,14 +4233,7 @@ impl Nuclide {
         let XsSource::Pointwise { recon, .. } = &self.xs else {
             return None;
         };
-        let p = &recon.sections[recon.section_index(MtReaction::from_any(mt))?].pairs;
-        let hi = p.partition_point(|&(x, _)| x <= e);
-        if hi == 0 || hi == p.len() {
-            return None;
-        }
-        let ((e0, s0), (e1, s1)) = (p[hi - 1], p[hi]);
-        let f = (e - e0) / (e1 - e0);
-        Some((1.0 - f) * s0 + f * s1)
+        interpolate_xs(&recon.sections[recon.section_index(MtReaction::from_any(mt))?].pairs, e)
     }
 
     /// The **partial cross section** of one inelastic channel `mt` \[barn\] at
@@ -7255,6 +7258,11 @@ pub struct FissionRelease {
     pub q_prompt: Option<njoy_outram_park_fork::hdf5::nuclide_laws::Function1D>,
     /// Recoverable fission energy release \[eV\] against incident energy.
     pub q_recoverable: Option<njoy_outram_park_fork::hdf5::nuclide_laws::Function1D>,
+    /// Fission-fragment and delayed-beta energy release \[eV\], the fission
+    /// part of an eigenvalue run's neutron kerma.
+    pub fragments: Option<njoy_outram_park_fork::hdf5::nuclide_laws::Function1D>,
+    /// See [`Self::fragments`].
+    pub betas: Option<njoy_outram_park_fork::hdf5::nuclide_laws::Function1D>,
     /// The prompt fission neutron yield against incident energy.
     pub prompt_nu: Option<njoy_outram_park_fork::hdf5::nuclide_laws::Function1D>,
 }
@@ -7516,6 +7524,18 @@ fn interp_pairs(p: &[(f64, f64)], x: f64) -> f64 {
             if x1 > x0 { y0 + (y1 - y0) * (x - x0) / (x1 - x0) } else { y1 }
         }
     }
+}
+
+/// `(1 - f) y[i] + f y[i + 1]` on a reaction's own table, as `Reaction::xs`;
+/// `None` outside it.
+fn interpolate_xs(p: &[(f64, f64)], e: f64) -> Option<f64> {
+    let hi = p.partition_point(|&(x, _)| x <= e);
+    if hi == 0 || hi == p.len() {
+        return None;
+    }
+    let ((e0, s0), (e1, s1)) = (p[hi - 1], p[hi]);
+    let f = (e - e0) / (e1 - e0);
+    Some((1.0 - f) * s0 + f * s1)
 }
 
 fn interp_table(xs: &[f64], ys: &[f64], x: f64) -> f64 {

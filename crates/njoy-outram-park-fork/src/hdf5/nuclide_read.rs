@@ -132,6 +132,8 @@ pub struct ReadNuclide {
     /// `fission_energy_release/q_prompt` and `.../q_recoverable`, where the
     /// file has the group (OpenMC's `fission_q_prompt_`, `fission_q_recov_`).
     pub fission_q: (Option<Function1D>, Option<Function1D>),
+    /// `fission_energy_release/fragments` and `.../betas`, likewise.
+    pub fission_fragments_betas: (Option<Function1D>, Option<Function1D>),
     /// Temperature labels carrying URR probability tables.
     pub urr_temperatures: Vec<String>,
     /// The URR probability tables by temperature label, as the file stores
@@ -896,6 +898,12 @@ pub fn read_nuclide_selected<P: AsRef<Path>>(
         (None, None)
     };
 
+    let fission_fragments_betas = if f.group(&release).is_ok() {
+        (read_function(&f, &release, "fragments")?, read_function(&f, &release, "betas")?)
+    } else {
+        (None, None)
+    };
+
     Ok(ReadNuclide {
         name: name.clone(),
         z: attr_i64(&ga, "Z").unwrap_or(0) as i32,
@@ -908,6 +916,7 @@ pub fn read_nuclide_selected<P: AsRef<Path>>(
         total_nu,
         total_nu_regions,
         fission_q,
+        fission_fragments_betas,
         urr_temperatures,
         urr,
         primary_temperature: primary_label,
@@ -1069,6 +1078,7 @@ mod tests {
             urr: BTreeMap::new(),
             primary_temperature: String::new(),
             fission_q: (None, None),
+            fission_fragments_betas: (None, None),
         };
         assert!((n.nu_total(1.0e-5).unwrap() - 2.4).abs() < 1e-12);
         assert!((n.nu_total(1.0e-9).unwrap() - 2.4).abs() < 1e-12, "clamped low");

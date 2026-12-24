@@ -309,6 +309,7 @@ pub(crate) fn nuclide_sums(
     urr_seed: u64,
     cache: &mut crate::material::material::NuclideXsCache,
     energy_after: Option<f64>,
+    heating_k: Option<f64>,
 ) -> Vec<Option<f64>> {
     use crate::material::nuclide::function_at;
     let summed = |s: &ScoreType| {
@@ -368,6 +369,22 @@ pub(crate) fn nuclide_sums(
                         let sigma = if nuclide.needs_urr_draw(energy) { x.absorption - x.fission } else { nuclide.tabulated_xs(102, energy) };
                         sum += sigma * n * flux;
                     }
+                    // `get_nuclide_neutron_heating`: the eigenvalue kerma
+                    // scales its non-fission part by `k`. The total sums
+                    // `density * kerma` and multiplies by the flux once.
+                    ScoreType::Mt(301) => {
+                        let mut kerma = nuclide.tabulated_xs(301, energy);
+                        if let (Some(k), true) = (heating_k, kerma != 0.0) {
+                            let fission = nuclide.fission_release().filter(|r| r.fragments.is_some()).map_or(0.0, |r| {
+                                (function_at(r.fragments.as_ref(), energy) + function_at(r.betas.as_ref(), energy)) * x.fission
+                            });
+                            kerma = k * (kerma - fission) + fission;
+                        }
+                        sum += match only {
+                            Some(_) => kerma * n * flux,
+                            None => n * kerma,
+                        };
+                    }
                     ScoreType::Mt(mt) => sum += nuclide.tabulated_xs(*mt, energy) * n * flux,
                     ScoreType::KappaFission => {
                         if let Some(r) = nuclide.fission_release() {
@@ -413,7 +430,7 @@ pub(crate) fn nuclide_sums(
                 }
             }
             // The fission-q total is multiplied by the flux once, at the end.
-            if only.is_none() && matches!(score, ScoreType::FissionQPrompt | ScoreType::FissionQRecoverable) {
+            if only.is_none() && matches!(score, ScoreType::FissionQPrompt | ScoreType::FissionQRecoverable | ScoreType::Mt(301)) {
                 sum *= flux;
             }
             Some(sum)

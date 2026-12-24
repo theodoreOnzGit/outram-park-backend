@@ -165,6 +165,20 @@ fn is_derived_quantity(mt: i32, redundant: bool) -> bool {
     redundant && !matches!(mt, 4 | 16 | 18 | 103..=107)
 }
 
+/// The derived numbers on the primary temperature's grid, for the tallies.
+fn derived_xs(read: &ReadNuclide) -> alloc::sync::Arc<Vec<(i32, Vec<(f64, f64)>)>> {
+    let Some(energy) = read.any_energy() else {
+        return Default::default();
+    };
+    alloc::sync::Arc::new(
+        read.reactions
+            .values()
+            .filter(|r| is_derived_quantity(r.mt, r.redundant))
+            .map(|r| (r.mt, energy.iter().copied().skip(r.threshold_idx).zip(r.xs.iter().copied()).collect()))
+            .collect(),
+    )
+}
+
 /// The table `CeNeutronAce` the rest of `outram-mc-libs` already reads, from
 /// the `.h5`'s arrays.
 fn as_decoded_ace(read: &ReadNuclide) -> Result<CeNeutronAce, NjoyError> {
@@ -393,6 +407,7 @@ impl Nuclide {
             prompt_fission_correlated: laws.prompt_fission_correlated,
             delayed: delayed_data(read)?,
             fission_release: fission_release(read),
+            derived_xs: derived_xs(read),
             speed: SpeedTier::default(),
             multipole: None,
         }
@@ -416,6 +431,8 @@ fn fission_release(read: &ReadNuclide) -> Option<alloc::sync::Arc<super::Fission
         q_reaction: rx.q_value,
         q_prompt: read.fission_q.0.clone(),
         q_recoverable: read.fission_q.1.clone(),
+        fragments: read.fission_fragments_betas.0.clone(),
+        betas: read.fission_fragments_betas.1.clone(),
         prompt_nu,
     }))
 }
