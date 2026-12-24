@@ -93,6 +93,17 @@ impl UfsWeights {
     ///
     /// Also an empty bank, or one of total weight zero.
     pub fn from_bank(mesh: RegularMesh, sites: &[(Position, f64)]) -> Result<Self, String> {
+        Self::from_bank_with_total(mesh, sites).map(|(weights, _)| weights)
+    }
+
+    /// [`Self::from_bank`], also returning the total counted weight, summed
+    /// element by element as `ufs_count_sites` does (it rescales the source
+    /// by `n_particles / total`).
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::from_bank`].
+    pub fn from_bank_with_total(mesh: RegularMesh, sites: &[(Position, f64)]) -> Result<(Self, f64), String> {
         if sites.is_empty() {
             return Err("the source bank is empty; there is no distribution to flatten".into());
         }
@@ -122,11 +133,14 @@ impl UfsWeights {
         for f in &mut frac {
             *f /= total;
         }
-        Ok(Self {
-            mesh,
-            source_frac: frac,
-            volume_frac: 1.0 / n as f64,
-        })
+        Ok((
+            Self {
+                mesh,
+                source_frac: frac,
+                volume_frac: 1.0 / n as f64,
+            },
+            total,
+        ))
     }
 
     /// The UFS weight at `r` — `ufs_get_weight`.

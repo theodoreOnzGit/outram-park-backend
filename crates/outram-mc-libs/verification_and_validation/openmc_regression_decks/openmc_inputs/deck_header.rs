@@ -14,7 +14,7 @@
 //! the source bank for the next is compared too, as a 64-bit digest of every
 //! site (r, u, E, wgt) in bank order.
 //!
-//! Results, 2026-12-24 (OpenMC with PETIR's maths shim, one thread): all 44
+//! Results, 2026-12-24 (OpenMC with PETIR's maths shim, one thread): all 48
 //! generated decks are identical, in k by generation and in the source bank
 //! made after each generation but the last.
 //!
@@ -27,6 +27,8 @@
 #![allow(unused_imports, clippy::all)]
 
 use outram_mc_libs::physics::transport_csg::{BankedSite, CsgPowerIteration};
+use outram_mc_libs::physics::variance_reduction::VarianceReduction;
+use outram_mc_libs::tally::mesh::RegularMesh;
 use std::path::PathBuf;
 
 use njoy_outram_park_fork::hdf5::nuclide_read::read_nuclide_selected;
@@ -77,11 +79,11 @@ fn thermal(table: &str) -> ThermalScattering {
 
 /// Run a deck and compare every generation with OpenMC. `bound` lists the
 /// nuclides each of the deck's S(a,b) tables applies to.
-fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, bound: &[(&str, &[&str])], openmc: &[u64], banks: &[u64]) {
+fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, bound: &[(&str, &[&str])], openmc: &[u64], banks: &[u64]) {
     let settings = outrammc::Settings::from_keff(&keff, source);
     let mut model = outrammc::Model::new(geometry, settings);
     let nuclides = match model.load_with_thermal::<core::convert::Infallible>(
-        |name| Ok(nuclide(name)),
+        |name| Ok(if ptables { nuclide(name) } else { nuclide(name).without_urr_probability_tables() }),
         |table| match bound.iter().find(|b| b.0 == table) {
             Some((_, nuclides)) => Ok((thermal(table), nuclides.iter().map(|n| n.to_string()).collect())),
             None => panic!("no nuclides listed for {table}"),

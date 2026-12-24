@@ -74,3 +74,11 @@ bank). Causes, each shown by splitting the deck:
 - `quadric_surfaces`: the port composed every reflective surface through a
   corner into one reflection, a workaround for its old nudge. OpenMC reflects
   off the crossed surface only; the workaround is removed.
+
+**Four more decks the same day: 48 of 48** (`infinite_cell`, `ptables_off`,
+`survival_biasing`, `uniform_fs`). Two needed fixes:
+
+- `uniform_fs`: OpenMC leaves the first generation unweighted and rescales the
+  source weights to the particle count after it; the port did neither.
+- `survival_biasing`: the port played roulette before the scatter; OpenMC plays
+  it after, and has already advanced the unresolved-resonance stream.

@@ -183,18 +183,49 @@ pub(crate) fn ufs_weight(vr: &VarianceReduction, r: Position) -> f64 {
     }
 }
 
-/// The run's variance reduction **for one generation**: a clone, with the UFS
-/// weights computed from this generation's source (`ufs_count_sites`,
-/// `src/eigenvalue.cpp`, called at the start of each generation) when
-/// [`VarianceReduction::ufs_mesh`] is set (gh:#692). Without UFS it is a plain
-/// clone (two `Arc` bumps), so every existing run is unchanged.
-pub(crate) fn vr_for_generation(vr: &VarianceReduction, source: &[Site]) -> VarianceReduction {
+/// How far the URR stream advances when a particle's energy has changed. Under
+/// OpenMC seeding, the S(a,b) bound copies appended by `assign_material_sab`
+/// are left out, so it equals OpenMC's `data::nuclides.size()`.
+fn urr_advance_count(nuclides: &[Nuclide], openmc: bool) -> u64 {
+    if openmc {
+        nuclides.iter().filter(|n| !n.is_bound_copy()).count().max(1) as u64
+    } else {
+        nuclides.len() as u64
+    }
+}
+
+/// The run's variance reduction **for one generation**: OpenMC's
+/// `ufs_count_sites` (`src/eigenvalue.cpp`), called at the start of each
+/// generation when [`VarianceReduction::ufs_mesh`] is set (gh:#692). Without
+/// UFS it is a plain clone and `source` is untouched.
+///
+/// As upstream (gh:#2201): the run's first generation takes the source as
+/// already even, so nothing is biased; later ones count the source into the
+/// mesh and rescale its weights to total `n_particles`. ~~Every generation was
+/// counted, the first included, and no weight rescaled~~ until 2026-12-24.
+pub(crate) fn vr_for_generation(
+    vr: &VarianceReduction,
+    source: &mut [Site],
+    n_particles: usize,
+    first: bool,
+) -> VarianceReduction {
     let mut out = vr.clone();
     if let Some(mesh) = &vr.ufs_mesh {
-        let sites: Vec<(Position, f64)> = source.iter().map(|s| (s.r, s.wgt)).collect();
-        out.ufs_weights = crate::physics::ufs::UfsWeights::from_bank(mesh.clone(), &sites)
-            .ok()
-            .map(alloc::sync::Arc::new);
+        out.ufs_weights = if first {
+            Some(alloc::sync::Arc::new(crate::physics::ufs::UfsWeights::uniform(mesh.clone())))
+        } else {
+            let sites: Vec<(Position, f64)> = source.iter().map(|s| (s.r, s.wgt)).collect();
+            match crate::physics::ufs::UfsWeights::from_bank_with_total(mesh.clone(), &sites) {
+                Ok((weights, total)) => {
+                    let scale = n_particles as f64 / total;
+                    for site in source.iter_mut() {
+                        site.wgt *= scale;
+                    }
+                    Some(alloc::sync::Arc::new(weights))
+                }
+                Err(_) => None,
+            }
+        };
     }
     out
 }
@@ -564,7 +595,8 @@ pub(crate) fn run_keff_csg_seq_progress<G: FnMut(GenerationProgress) + Send>(
             } else {
                 &[]
             };
-            let vr_gen = vr_for_generation(&settings.variance_reduction, &source);
+            let vr_gen =
+                vr_for_generation(&settings.variance_reduction, &mut source, settings.n_particles, gen == 0);
             for (hist_idx, site) in source.iter().enumerate() {
                 // OpenMC seeding: each history on OpenMC's own tracking and
                 // URR seeds (gh:#1386); the default keeps one stream for the
@@ -948,6 +980,8 @@ pub(crate) fn run_keff_csg_par_progress<G: FnMut(GenerationProgress) + Send>(
             // `tally_def` is an immutable view scoped to this block so the
             // mutable flush below is free to borrow `tally` again.
             let leak_this_gen = active && leak_enabled;
+            let vr_gen =
+                vr_for_generation(&settings.variance_reduction, &mut source, settings.n_particles, gen == 0);
             let chunks: Vec<ParChunk> = {
                 let tally_def: Option<&Tally> = if active { tally.as_deref() } else { None };
                 let leak_edges_gen: &[f64] = if leak_this_gen { leak_edges } else { &[] };
@@ -964,6 +998,7 @@ pub(crate) fn run_keff_csg_par_progress<G: FnMut(GenerationProgress) + Send>(
                     tally_def,
                     leak_edges_gen,
                     None,
+                    &vr_gen,
                 )
             };
 
@@ -1138,6 +1173,7 @@ pub(crate) fn transport_generation_par(
     tally_def: Option<&Tally>,
     leak_edges_gen: &[f64],
     extra: Option<&ExtraScoring>,
+    vr_gen: &VarianceReduction,
 ) -> Vec<ParChunk> {
     #[cfg(all(feature = "std", not(target_arch = "wasm32")))]
     use rayon::prelude::*;
@@ -1145,7 +1181,6 @@ pub(crate) fn transport_generation_par(
     use crate::wasm_par::prelude::*;
 
     let gen_base_seed = future_seed((generation as u64).wrapping_mul(GEN_STRIDE), run_seed);
-    let vr_gen = vr_for_generation(&settings.variance_reduction, source);
     let n_bins = tally_def.map_or(0, Tally::n_bins);
     let n_leak = leak_edges_gen.len().saturating_sub(1);
     let n_chunks = source.len().div_ceil(PAR_CHUNK);
@@ -1206,7 +1241,7 @@ pub(crate) fn transport_generation_par(
                         leak_edges_gen,
                         &mut leak,
                         scratch.as_mut(),
-                        &vr_gen,
+                        vr_gen,
                         settings.delta_tally_estimator,
                         None,
                         None,
@@ -2269,18 +2304,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
             if urr_e_last.is_nan() {
                 urr_e_last = e;
             } else if e != urr_e_last {
-                // Under OpenMC seeding (`urr_start.is_some()`), exclude
-                // S(a,b) bound copies appended by `assign_material_sab` so the
-                // advance equals OpenMC's `data::nuclides.size()`.
-                let urr_advance = if urr_start.is_some() {
-                    nuclides
-                        .iter()
-                        .filter(|n| !n.is_bound_copy())
-                        .count()
-                        .max(1) as u64
-                } else {
-                    nuclides.len() as u64
-                };
+                let urr_advance = urr_advance_count(nuclides, urr_start.is_some());
                 urr_seed = crate::rng::lcg::future_seed(urr_advance, urr_seed);
                 urr_e_last = e;
             }
@@ -2729,29 +2753,6 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     }
                     w = w_new;
 
-                    // Roulette on the reduced weight. Killing here is correct
-                    // and is NOT the analog kill: the expected weight is
-                    // preserved by the promotion, which
-                    // `physics::variance_reduction` pins with its own test.
-                    let (cutoff, survive) = if vr.survival_normalization {
-                        (vr.weight_cutoff * w_birth, vr.weight_survive * w_birth)
-                    } else {
-                        (vr.weight_cutoff, vr.weight_survive)
-                    };
-                    // gh:#684: upstream plays this roulette only when weight
-                    // windows are OFF (`if (!settings::weight_windows_on)
-                    // apply_russian_roulette(p)`, `src/physics.cpp:169-171`); with
-                    // windows on, roulette happens only where the window game
-                    // finds no window. ~~It was played with windows on too.~~
-                    // **CORRECTED 2026-11-19.**
-                    if w < cutoff && vr.weight_windows.is_none() {
-                        w = russian_roulette(w, survive, seed);
-                        if w == 0.0 {
-                            record_track_state(&mut tracks, observe, r, u, e, time_s, w, TrackEvent::Rouletted, cell_idx, Some(m));
-                            break 'history;
-                        }
-                    }
-
                     // Draw the outgoing reaction from the SCATTERING channels
                     // only. Offsetting by `x.absorption` lands past every
                     // absorption threshold, so the ladder below is reused
@@ -3023,6 +3024,34 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     }
                     e = e2;
                     u = u2;
+                }
+                // Roulette on the weight survival biasing reduced, AFTER the
+                // scatter and the URR advance, as `sample_neutron_reaction`
+                // does (`src/physics.cpp:169-171`). ~~Played before the
+                // reaction draw~~ until 2026-12-24 (gh:#2201), which shifted
+                // the random stream. Only without weight windows (gh:#684).
+                if vr.survival_biasing && vr.weight_windows.is_none() {
+                    let (cutoff, survive) = if vr.survival_normalization {
+                        (vr.weight_cutoff * w_birth, vr.weight_survive * w_birth)
+                    } else {
+                        (vr.weight_cutoff, vr.weight_survive)
+                    };
+                    if w < cutoff {
+                        w = russian_roulette(w, survive, seed);
+                        if w == 0.0 {
+                            // OpenMC advances the URR stream before the
+                            // roulette; a secondary of this history reads it.
+                            if e != urr_e_last {
+                                urr_seed = crate::rng::lcg::future_seed(
+                                    urr_advance_count(nuclides, urr_start.is_some()),
+                                    urr_seed,
+                                );
+                                urr_e_last = e;
+                            }
+                            record_track_state(&mut tracks, observe, r, u, e, time_s, w, TrackEvent::Rouletted, cell_idx, Some(m));
+                            break 'history;
+                        }
+                    }
                 }
                 record_track_state(&mut tracks, observe, r, u, e, time_s, w, TrackEvent::Scatter, cell_idx, Some(m));
                 if ct_on {
@@ -3848,7 +3877,9 @@ mod leakage_tests {
         let mk = |x: f64| Site { r: Position::new(x, 0.0, 0.0), u: Direction::new(1.0, 0.0, 0.0), e: 1.0e6, delayed_group: None, parent_lifetime_s: 0.0, wgt: 1.0 };
         // 3 sites in the +x half, 1 in the -x half: weights differ by element.
         let source = vec![mk(3.0), mk(4.0), mk(5.0), mk(-3.0)];
-        let g = vr_for_generation(&vr, &source);
+        let mut source = source;
+        let n_source = source.len();
+        let g = vr_for_generation(&vr, &mut source, n_source, false);
         let (hi, lo) = (ufs_weight(&g, Position::new(3.0, 0.0, 0.0)), ufs_weight(&g, Position::new(-3.0, 0.0, 0.0)));
         assert!(lo > hi, "the sparse half gets the larger weight: {lo} vs {hi}");
         assert_eq!(ufs_weight(&vr, Position::new(3.0, 0.0, 0.0)), 1.0, "no per-generation weights: no biasing");
@@ -4555,7 +4586,12 @@ impl CsgPowerIteration {
         let (mut batch, mut leak_batch) = (Vec::new(), Vec::new());
         let mut totals = GenerationTotals::default();
         let mut ifp_scores = IfpTallies::default();
-        let vr_gen = vr_for_generation(&self.settings.variance_reduction, &self.source);
+        let vr_gen = vr_for_generation(
+            &self.settings.variance_reduction,
+            &mut self.source,
+            n,
+            self.generation == 0,
+        );
         let mut history_starts: Vec<usize> = Vec::new();
         for (i, site) in self.source.iter().enumerate() {
             let before = next_bank.len();
@@ -4681,6 +4717,12 @@ impl CsgPowerIteration {
             Some((g, m, j)) => (g, m.as_slice(), j.as_slice()),
             None => (geom, materials, &self.majorants),
         };
+        let vr_gen = vr_for_generation(
+            &self.settings.variance_reduction,
+            &mut self.source,
+            self.settings.n_particles,
+            self.generation == 0,
+        );
         let chunks = transport_generation_par(
             &self.source,
             geom,
@@ -4694,6 +4736,7 @@ impl CsgPowerIteration {
             None,
             &[],
             extra.as_deref(),
+            &vr_gen,
         );
         let mut next_bank: Vec<Site> = Vec::with_capacity(self.settings.n_particles);
         let mut next_lineage: Vec<IfpLineage> = Vec::new();
@@ -5049,7 +5092,7 @@ mod scored_step_tests {
         let it = CsgPowerIteration::new(&g, &m, &n, source_box, &settings);
         let bank = |n_particles: usize| -> Vec<(u64, u64, u64, u64)> {
             let limit = KeffSettings { n_particles, ..settings.clone() };
-            transport_generation_par(&it.source, &g, &m, &n, &[], 0.2, limit.seed, 1, &limit, None, &[], None)
+            transport_generation_par(&it.source, &g, &m, &n, &[], 0.2, limit.seed, 1, &limit, None, &[], None, &limit.variance_reduction)
                 .iter()
                 .flat_map(|chunk| chunk.histories.iter().flat_map(|h| h.bank.iter()))
                 .map(|s| (s.r.x.to_bits(), s.r.y.to_bits(), s.r.z.to_bits(), s.e.to_bits()))

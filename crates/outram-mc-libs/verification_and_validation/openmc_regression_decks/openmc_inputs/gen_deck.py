@@ -125,7 +125,8 @@ def emit(name, deck_text, densities, ks, banks):
                "temperature_default", "temperature_method",
                # output and diagnostics only; k does not depend on them
                "entropy_mesh", "mesh", "state_point", "source_point", "confidence_intervals",
-               "trace", "log_grid_bins", "summary"}
+               "trace", "log_grid_bins", "summary",
+               "survival_biasing", "cutoff", "ufs_mesh", "ptables"}
     for child in xml.find("settings"):
         if child.tag not in allowed:
             raise Unsupported(f"setting {child.tag}")
@@ -264,16 +265,38 @@ def emit(name, deck_text, densities, ks, banks):
         raise Unsupported("default temperature")
     inactive = st.inactive or 0
     seed = "" if st.seed is None else f"\n        .seed({st.seed})"
+    extra = ""
+    settings_xml = xml.find("settings")
+    if settings_xml.findtext("survival_biasing") == "true":
+        cutoff = settings_xml.find("cutoff")
+        if cutoff is not None and {c.tag for c in cutoff} - {"weight", "weight_avg"}:
+            raise Unsupported("cutoffs other than weight and weight_avg")
+        weight = 0.25 if cutoff is None else float(cutoff.findtext("weight", "0.25"))
+        average = 1.0 if cutoff is None else float(cutoff.findtext("weight_avg", "1.0"))
+        extra += ("\n        variance_reduction: VarianceReduction {\n            survival_biasing: true,\n"
+                  f"            weight_cutoff: {num(weight)},\n            weight_survive: {num(average)},\n"
+                  "            ..VarianceReduction::default()\n        },")
+    elif settings_xml.find("cutoff") is not None:
+        raise Unsupported("cutoff without survival biasing")
+    if settings_xml.findtext("ufs_mesh") is not None:
+        mesh = st.ufs_mesh
+        arrays = lambda v: ", ".join(num(x) for x in v)
+        extra += ("\n        variance_reduction: VarianceReduction {\n            ufs_mesh: Some(RegularMesh {\n"
+                  f"                lower_left: [{arrays(mesh.lower_left)}],\n"
+                  f"                upper_right: [{arrays(mesh.upper_right)}],\n"
+                  f"                dimension: [{', '.join(str(int(n)) for n in mesh.dimension)}],\n"
+                  "            }),\n            ..VarianceReduction::default()\n        },")
+    ptables = "false" if settings_xml.findtext("ptables") == "false" else "true"
     point = lambda p: f"Position::new({', '.join(num(x) for x in p)})"
     lines.append(
         f"    let settings = KeffSettings {{\n        temperature_k: 293.6,\n"
-        f"        source_only_fissionable: {fissionable},\n"
+        f"        source_only_fissionable: {fissionable},{extra}\n"
         f"        ..KeffSettings::new({st.particles}, {inactive}, {st.batches - inactive})\n    }}{seed};")
     tables = sorted({s[0] for m in model.materials for s in m._sab})
     arms = ", ".join(f'("{t}", &[{", ".join(chr(34) + n + chr(34) for n in bound_nuclides(t))}][..])' for t in tables)
     lines.append(
         f"    compare(\n        root,\n        SourceBox {{ lower: {point(lower)}, upper: {point(upper)} }},\n"
-        f"        settings,\n        &[{arms}],\n        &[{', '.join(ks)}],\n        &[{', '.join(banks)}],\n    );")
+        f"        settings,\n        {ptables},\n        &[{arms}],\n        &[{', '.join(ks)}],\n        &[{', '.join(banks)}],\n    );")
     return (f"#[test]\n#[ignore = \"needs the HDF5 library in OUTRAM_ICSBEP_XS\"]\n"
             f"fn {name}_matches_openmc() {{\n" + "\n".join(lines) + "\n}\n")
 
@@ -302,6 +325,8 @@ def reference(deck_path, lib, shim):
 def deck_text(folder):
     """The test's deck as one model.xml: its `inputs_true.dat`, or its separate
     XML files put together by OpenMC."""
+    if (folder / "model.xml").exists():
+        return (folder / "model.xml").read_text()
     single = folder / "inputs_true.dat"
     if single.exists() and single.read_text().lstrip().startswith("<?xml") and "<model>" in single.read_text():
         return single.read_text()
