@@ -67,6 +67,13 @@ pub struct VarianceReduction {
     /// every history in a run and must not be cloned per particle. Read-only
     /// data is `Arc<T>` per the workspace Rust rules.
     pub weight_windows: Option<alloc::sync::Arc<crate::physics::weight_windows::WeightWindows>>,
+    /// `settings::energy_cutoff[neutron]` \[eV\]: a particle that leaves a
+    /// collision below it, or a secondary born below it, is killed. 0 (the
+    /// default) is off.
+    pub energy_cutoff_ev: f64,
+    /// `settings::time_cutoff[neutron]` \[s\]: a flight stops, and the
+    /// particle dies, at this age. Infinite (the default) is off.
+    pub time_cutoff_s: f64,
     /// Play the window game after a surface crossing too
     /// (`settings::weight_window_checkpoint_surface`). The collision
     /// checkpoint is always on. Default OFF as upstream (gh:#1582; ON before).
@@ -137,6 +144,8 @@ impl Default for VarianceReduction {
             weight_survive: 1.0,
             survival_normalization: false,
             weight_windows: None,
+            energy_cutoff_ev: 0.0,
+            time_cutoff_s: f64::INFINITY,
             // OpenMC `8f79d9d0` defaults (gh:#1582): collision checkpoint
             // only, window at birth, no `ww_factor` on a daughter, and
             // `ww_born = 1` when a surface checkpoint finds no window.

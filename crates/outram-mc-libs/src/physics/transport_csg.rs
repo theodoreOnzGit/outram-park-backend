@@ -2314,9 +2314,11 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
         let mut carried: Option<GeometryPath> = None;
         // A surface crossing waiting for the cell it leads to, to be scored.
         let mut pending_surface: Option<SurfaceEvent> = None;
+        // The energy cutoff applies after a collision, not at birth.
+        let mut collided = false;
         'history: loop {
             // `src/physics.cpp:79`: a collision left it below the cutoff.
-            if crate::physics::scatter::below_energy_cutoff(e) {
+            if crate::physics::scatter::below_energy_cutoff(e) || (collided && e < vr.energy_cutoff_ev) {
                 break 'history;
             }
             events += 1;
@@ -2551,6 +2553,15 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                 }
             };
 
+            // `src/particle.cpp`: a flight reaching the time cutoff ends there.
+            let d_cut = if vr.time_cutoff_s < f64::INFINITY {
+                (vr.time_cutoff_s - time_s) * crate::tally::scoring::neutron_speed_cm_per_s(e)
+            } else {
+                f64::INFINITY
+            };
+            let timed_out = d_cut < f64::INFINITY && d_cut <= d_col.min(d_bound.distance);
+            let d_col = if timed_out { d_cut } else { d_col };
+
             // ── Track-length tally scoring ─────────────────────────────────
             // The particle streams `seg = min(d_col, d_bound)` through the current
             // cell at the current (pre-collision) energy `e`; deposit its
@@ -2698,8 +2709,16 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                 u,
                 d_col.min(d_bound.distance),
             );
+            if timed_out {
+                // OpenMC's last state: where the cutoff stopped it, weight 0.
+                let end = stream(r, u, d_col);
+                let age = time_s + flight_time(d_col, e);
+                record_track_state(&mut tracks, observe, end, u, e, age, 0.0, TrackEvent::Rouletted, cell_idx, path.material);
+                break 'history;
+            }
             if d_col < d_bound.distance {
                 collisions += 1;
+                collided = true;
                 hist.collided();
                 // ── Collision ──────────────────────────────────────────────
                 time_s += flight_time(d_col, e);
@@ -2974,7 +2993,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     // EMISSION is gated, so the yield-2 ablation
                     // (`Nuclide::with_unit_n2n_multiplicity`) leaves both arms'
                     // RNG streams in exact lockstep.
-                    if nuc.emits_n2n_secondary() {
+                    if nuc.emits_n2n_secondary() && e2 >= vr.energy_cutoff_ev {
                         // Secondary from the same collision: continues the
                         // shared stream at its current position, as before.
                         stack.push((
@@ -3029,7 +3048,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     // (`src/physics.cpp:1195`).
                     for _ in 0..2 {
                         let (se, su) = (e2, u2);
-                        if nuc.emits_n2n_secondary() {
+                        if nuc.emits_n2n_secondary() && e2 >= vr.energy_cutoff_ev {
                             stack.push((
                                 Site {
                                     r,
@@ -3091,13 +3110,16 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     };
                     let mu2 = u.u * u2.u + u.v * u2.v + u.w * u2.w;
                     for _ in 0..copies {
-                        stack.push((
-                            Site { r, u: u2, e: e2, delayed_group: my_group, parent_lifetime_s: 0.0, time: 0.0, wgt: 1.0 },
-                            w,
-                            None,
-                            ww_state,
-                            time_s,
-                        ));
+                        // `create_secondary` makes none below the energy cutoff.
+                        if e2 >= vr.energy_cutoff_ev {
+                            stack.push((
+                                Site { r, u: u2, e: e2, delayed_group: my_group, parent_lifetime_s: 0.0, time: 0.0, wgt: 1.0 },
+                                w,
+                                None,
+                                ww_state,
+                                time_s,
+                            ));
+                        }
                         if let Some(t) = tally {
                             score_scatter_matrix_full(batch, t, cell_idx, m, leaf.universe, e, e2, r, w, ScatterEmission::Secondary, mu2, &hist);
                         }

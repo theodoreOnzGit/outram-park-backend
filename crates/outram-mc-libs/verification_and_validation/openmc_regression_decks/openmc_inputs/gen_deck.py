@@ -297,9 +297,13 @@ def emit_fixed(name, xml, st, model, lines, tally_text, tracks):
     if not tally_text:
         raise Unsupported("fixed source with no assertable tally")
     settings_xml = xml.find("settings")
-    for tag in ("survival_biasing", "cutoff", "ufs_mesh", "stride"):
+    for tag in ("survival_biasing", "ufs_mesh", "stride"):
         if settings_xml.findtext(tag) is not None:
             raise Unsupported(f"fixed source with {tag}")
+    cutoff = settings_xml.find("cutoff")
+    cutoffs = {} if cutoff is None else {c.tag: float(c.text) for c in cutoff}
+    if set(cutoffs) - {"energy_neutron", "time_neutron"}:
+        raise Unsupported("fixed source with a weight or photon cutoff")
     ptables = "false" if settings_xml.findtext("ptables") == "false" else "true"
     tables = sorted({s[0] for m in model.materials for s in m._sab})
     arms = ", ".join(f'("{t}", &[{", ".join(chr(34) + n + chr(34) for n in bound_nuclides(t))}][..])' for t in tables)
@@ -308,6 +312,8 @@ def emit_fixed(name, xml, st, model, lines, tally_text, tracks):
     lines.append(
         f"    compare_fixed(\n        root,\n        {fixed_source(st)},\n        {st.particles},\n"
         f"        {st.batches},\n        {1 if st.seed is None else st.seed},\n        {ptables},\n"
+        f"        ({num(cutoffs.get('energy_neutron', 0.0))}, "
+        f"{num(cutoffs['time_neutron']) if 'time_neutron' in cutoffs else 'f64::INFINITY'}),\n"
         f"        &[{arms}],\n        vec![{tally_text}],\n        ({tracks[0]}, {tracks[1]}),\n    );")
     return (f"#[test]\n#[ignore = \"needs the HDF5 library in OUTRAM_ICSBEP_XS\"]\n"
             f"fn {name}_matches_openmc() {{\n" + "\n".join(lines) + "\n}\n")

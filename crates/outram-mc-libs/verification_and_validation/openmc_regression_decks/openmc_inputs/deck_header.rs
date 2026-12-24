@@ -142,8 +142,11 @@ fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: b
 
 /// A fixed-source deck: every tally's digest, bit for bit. There is no k or
 /// source bank to compare.
-fn compare_fixed(geometry: Geometry, source: IndependentSource, particles: usize, batches: usize, seed: u64, ptables: bool, bound: &[(&str, &[&str])], tallies: Vec<(Tally, usize, u64, &[&str])>, tracks: (usize, u64)) {
-    let settings = outrammc::Settings::fixed_source(particles, batches).seed(seed);
+fn compare_fixed(geometry: Geometry, source: IndependentSource, particles: usize, batches: usize, seed: u64, ptables: bool, cutoffs: (f64, f64), bound: &[(&str, &[&str])], tallies: Vec<(Tally, usize, u64, &[&str])>, tracks: (usize, u64)) {
+    let mut settings = outrammc::Settings::fixed_source(particles, batches).seed(seed);
+    // `settings.cutoff`: energy [eV] and time [s].
+    settings.options.variance_reduction.energy_cutoff_ev = cutoffs.0;
+    settings.options.variance_reduction.time_cutoff_s = cutoffs.1;
     let mut model = outrammc::Model::new(geometry, settings);
     let nuclides = load(&mut model, ptables, bound);
     let source = FixedSource::Independent(std::sync::Arc::new(source));

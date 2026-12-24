@@ -30,7 +30,6 @@
 //! | `create_fission_neutrons` | setting create_fission_neutrons |
 //! | `diff_tally` | OpenMC did not run:           present in your cross_sections.xml file. |
 //! | `eigenvalue_genperbatch` | setting generations_per_batch |
-//! | `energy_cutoff` | fixed source with cutoff |
 //! | `filter_distribcell` | no single deck (sub-cases, or built by test.py) |
 //! | `ifp` | no single deck (sub-cases, or built by test.py) |
 //! | `iso_in_lab` | isotropic-in-lab scattering |
@@ -48,7 +47,6 @@
 //! | `source` | several sources |
 //! | `surface_source` | no single deck (sub-cases, or built by test.py) |
 //! | `surface_source_write` | no single deck (sub-cases, or built by test.py) |
-//! | `time_cutoff` | fixed source with cutoff |
 //! | `trigger_tallies` | tally triggers |
 //!
 //! Tallies not asserted (their deck's `k` and bank still are):
@@ -209,8 +207,11 @@ fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: b
 
 /// A fixed-source deck: every tally's digest, bit for bit. There is no k or
 /// source bank to compare.
-fn compare_fixed(geometry: Geometry, source: IndependentSource, particles: usize, batches: usize, seed: u64, ptables: bool, bound: &[(&str, &[&str])], tallies: Vec<(Tally, usize, u64, &[&str])>, tracks: (usize, u64)) {
-    let settings = outrammc::Settings::fixed_source(particles, batches).seed(seed);
+fn compare_fixed(geometry: Geometry, source: IndependentSource, particles: usize, batches: usize, seed: u64, ptables: bool, cutoffs: (f64, f64), bound: &[(&str, &[&str])], tallies: Vec<(Tally, usize, u64, &[&str])>, tracks: (usize, u64)) {
+    let mut settings = outrammc::Settings::fixed_source(particles, batches).seed(seed);
+    // `settings.cutoff`: energy [eV] and time [s].
+    settings.options.variance_reduction.energy_cutoff_ev = cutoffs.0;
+    settings.options.variance_reduction.time_cutoff_s = cutoffs.1;
     let mut model = outrammc::Model::new(geometry, settings);
     let nuclides = load(&mut model, ptables, bound);
     let source = FixedSource::Independent(std::sync::Arc::new(source));
@@ -561,6 +562,32 @@ fn eigenvalue_no_inactive_matches_openmc() {
 
 #[test]
 #[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn energy_cutoff_matches_openmc() {
+    let m0 = material("m1", &[("H1", 0.069335)]);
+    let s0 = outrammc::XPlane(cm(-1.0)).boundary_type(outrammc::BoundaryType::Reflective);
+    let s1 = outrammc::XPlane(cm(1.0)).boundary_type(outrammc::BoundaryType::Reflective);
+    let s2 = outrammc::YPlane(cm(-1.0)).boundary_type(outrammc::BoundaryType::Reflective);
+    let s3 = outrammc::YPlane(cm(1.0)).boundary_type(outrammc::BoundaryType::Reflective);
+    let s4 = outrammc::ZPlane(cm(-1.0)).boundary_type(outrammc::BoundaryType::Reflective);
+    let s5 = outrammc::ZPlane(cm(1.0)).boundary_type(outrammc::BoundaryType::Reflective);
+    let u0 = Universe::new(vec![Cell::new(&m0, (!&s0 & -&s1 & !&s2 & -&s3 & !&s4 & -&s5))]);
+    let root = Geometry::from_universe(u0).materials(&[&m0]);
+    compare_fixed(
+        root,
+        IndependentSource { spatial: SpatialKind::Box(BoxSource { lower_left: Position::new(-1.0, -1.0, -1.0), upper_right: Position::new(1.0, 1.0, 1.0) }), energy: EnergyKind::Watt(WattSpectrum { a: 988000.0, b: 2.249e-06 }), angle: AngleKind::Isotropic(IsotropicAngle), strength: 1.0 },
+        100,
+        10,
+        1,
+        true,
+        (4.0, f64::INFINITY),
+        &[],
+        vec![(Tally::new(1, "", vec![FilterKind::Energy(EnergyFilter { bins: vec![0.0, 4.0] })], vec![ScoreType::Flux]), 1, 0x88201fb960ff6465, &[][..])],
+        (28700, 0xb7cf832f1e5d8fc8),
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
 fn energy_grid_matches_openmc() {
     let m0 = material("m1", &[("U235", 0.011219233712900996), ("H1", 0.005609616856450498), ("C12", 0.005609616856450498)]);
     let s0 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(10.0)).boundary_type(outrammc::BoundaryType::Vacuum);
@@ -787,6 +814,7 @@ fn filter_meshborn_matches_openmc() {
         8,
         1,
         true,
+        (0.0, f64::INFINITY),
         &[],
         vec![(Tally::new(1, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-10.0, -10.0, -10.0], upper_right: [10.0, 10.0, 10.0], dimension: [2, 2, 1] }) }), FilterKind::MeshBorn(MeshBornFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-10.0, -10.0, -10.0], upper_right: [10.0, 10.0, 10.0], dimension: [2, 2, 1] }) })], vec![ScoreType::Scatter]), 16, 0xd4c47fdc91523033, &[][..]), (Tally::new(2, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-10.0, -10.0, -10.0], upper_right: [10.0, 10.0, 10.0], dimension: [2, 2, 1] }) })], vec![ScoreType::Scatter]), 4, 0x9d3a8902718f024a, &[][..]), (Tally::new(3, "", vec![FilterKind::MeshBorn(MeshBornFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-10.0, -10.0, -10.0], upper_right: [10.0, 10.0, 10.0], dimension: [2, 2, 1] }) })], vec![ScoreType::Scatter]), 4, 0xaaaed9dca9421b57, &[][..]), (Tally::new(4, "", vec![], vec![ScoreType::Scatter]), 1, 0x0b260316f105f375, &[][..])],
         (115243, 0x2b1d2c2996978f84),
@@ -930,6 +958,7 @@ fn fixed_source_matches_openmc() {
         10,
         1,
         true,
+        (0.0, f64::INFINITY),
         &[],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Flux]), 1, 0x13e8d3e6ecbca043, &[][..])],
         (47424, 0x548b14b790d38677),
@@ -1041,6 +1070,7 @@ fn lattice_corner_crossing_matches_openmc() {
         10,
         1,
         true,
+        (0.0, f64::INFINITY),
         &[],
         vec![(Tally::new(1, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-20.0, -20.0, -1e+300], upper_right: [20.0, 20.0, 1e+300], dimension: [10, 10, 1] }) })], vec![ScoreType::Flux]), 100, 0x0be15b8fb40455ef, &[][..])],
         (4004, 0x738ecf692f1e289f),
@@ -1212,6 +1242,7 @@ fn lattice_large_pitch_matches_openmc() {
         10,
         1,
         true,
+        (0.0, f64::INFINITY),
         &[],
         vec![(Tally::new(1, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-150.0, -150.0, -1e+300], upper_right: [150.0, 150.0, 1e+300], dimension: [6, 6, 1] }) })], vec![ScoreType::Flux]), 36, 0x8e945727425cefd9, &[][..])],
         (39335, 0xbcabf065cd0690b8),
@@ -2031,6 +2062,26 @@ fn tally_nuclides_matches_openmc() {
 
 #[test]
 #[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn time_cutoff_matches_openmc() {
+    let s0 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(200.0)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let u1 = Universe::new(vec![Cell::new(outrammc::Fill::Void, -&s0)]);
+    let root = Geometry::from_universe(u1).materials(&[]);
+    compare_fixed(
+        root,
+        IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(0.0, 0.0, 0.0) }), energy: EnergyKind::Mono(Monoenergetic { e: 10000.0 }), angle: AngleKind::Isotropic(IsotropicAngle), strength: 1.0 },
+        100,
+        10,
+        1,
+        true,
+        (0.0, 1e-07),
+        &[],
+        vec![(Tally::new(1, "", vec![FilterKind::Time(TimeFilter { bounds: vec![0.0, 1e-07, 2e-07] })], vec![ScoreType::Flux]), 2, 0x405fb97f767e37eb, &[][..])],
+        (2000, 0x11f1c8e3f739f7dc),
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
 fn torus_matches_openmc() {
     let m0 = material("m1", &[("U235", 0.030745608257688656)]);
     let m1 = material("m2", &[("H1", 0.5975385175122752)]);
@@ -2679,6 +2730,7 @@ fn void_matches_openmc() {
         3,
         1,
         true,
+        (0.0, f64::INFINITY),
         &[],
         vec![(Tally::new(1, "", vec![match cells.cell_filter(&[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 51, 0xee5cc90328aea247, &[][..])],
         (116226, 0xe911d4032d4dc0d9),
