@@ -34,6 +34,7 @@ use crate::nostd_prelude::*;
 use crate::physics::delta_tracking::Majorant;
 use crate::geometry::geometry::Geometry;
 use crate::geometry::position::{Direction, Position};
+use crate::geometry::cell::SurfaceToken;
 use crate::material::material::Material;
 use crate::material::nuclide::Nuclide;
 use crate::physics::transport_csg::Site;
@@ -366,6 +367,10 @@ pub(crate) fn run_fixed_source_traced(
         Some((g, m)) => (g, m.as_slice()),
         None => (geom, materials),
     };
+    let source_strength = match source {
+        FixedSource::Independent(src) => src.strength,
+        _ => 1.0,
+    };
     let mut seed = settings.seed;
     let n_bins = tally.as_ref().map(|t| t.n_bins()).unwrap_or(0);
     let mut batch = vec![0.0; n_bins];
@@ -400,10 +405,24 @@ pub(crate) fn run_fixed_source_traced(
             // The default keeps the one sequential stream, copied in and out.
             let urr_start = openmc.map(|s| s[crate::rng::openmc_seeding::STREAM_URR_PTABLE]);
             // One source particle and its fission progeny (a private bank).
-            let (birth_site, birth_weight) = match src_stream.as_mut() {
-                Some(ss) => source.sample(ss),
-                None => source.sample(&mut seed),
+            let stream = src_stream.as_mut().unwrap_or(&mut seed);
+            let (birth_site, mut birth_weight) = match source {
+                // gh:#2201: a site outside the geometry is redrawn, as
+                // OpenMC does.
+                FixedSource::Independent(src) => {
+                    let site = src.sample_inside(stream, |r| {
+                        geom.locate(r, Direction::new(0.0, 0.0, 1.0), SurfaceToken::NONE).is_some()
+                    });
+                    (Site::new(site.r, site.u, site.e), site.wgt)
+                }
+                _ => source.sample(stream),
             };
+            // gh:#2201: a normalised tally follows OpenMC, which leaves the
+            // source strength out of the particle weight and applies it in the
+            // normalisation (`Tally::accumulate`).
+            if settings.normalise_tallies && source_strength != 1.0 {
+                birth_weight /= source_strength;
+            }
             // gh:#1493: the copy is taken AFTER the source draws, so the default
             // mode keeps develop's one sequential stream. Copying before them
             // (3134e3134) made `seed = hseed` below discard the source's advance:
@@ -470,8 +489,9 @@ pub(crate) fn run_fixed_source_traced(
                 log.push(&batch);
             }
             if settings.normalise_tallies && this_batch > 0 {
-                let w = this_batch as f64;
-                batch.iter_mut().for_each(|v| *v /= w);
+                // value * (total strength / particles), upstream's order.
+                let norm = source_strength / this_batch as f64;
+                batch.iter_mut().for_each(|v| *v *= norm);
             }
             flush_batch(t, &mut batch);
         }

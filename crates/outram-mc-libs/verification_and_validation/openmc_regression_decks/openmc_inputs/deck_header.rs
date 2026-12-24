@@ -40,7 +40,12 @@ use outram_mc_libs::geometry::surface::SurfaceKind;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::material::thermal::ThermalScattering;
 use outram_mc_libs::outrammc::{self, cm, BoundaryType::Reflective, Cell, Geometry, HexLattice, RectLattice, Universe};
+use outram_mc_libs::physics::fixed_source::FixedSource;
 use outram_mc_libs::physics::keff::KeffSettings;
+use outram_mc_libs::source::angle::{AngleKind, IsotropicAngle, MonodirectionalAngle};
+use outram_mc_libs::source::energy::{EnergyKind, Monoenergetic, WattSpectrum};
+use outram_mc_libs::source::source::IndependentSource;
+use outram_mc_libs::source::spatial::{BoxSource, PointSource, SpatialKind};
 use outram_mc_libs::physics::transport_csg::SourceBox;
 use uom::si::f64::ThermodynamicTemperature;
 use uom::si::thermodynamic_temperature::kelvin;
@@ -84,16 +89,7 @@ fn thermal(table: &str) -> ThermalScattering {
 fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, bound: &[(&str, &[&str])], openmc: &[u64], banks: &[u64], tallies: Vec<(Tally, usize, u64)>) {
     let settings = outrammc::Settings::from_keff(&keff, source);
     let mut model = outrammc::Model::new(geometry, settings);
-    let nuclides = match model.load_with_thermal::<core::convert::Infallible>(
-        |name| Ok(if ptables { nuclide(name) } else { nuclide(name).without_urr_probability_tables() }),
-        |table| match bound.iter().find(|b| b.0 == table) {
-            Some((_, nuclides)) => Ok((thermal(table), nuclides.iter().map(|n| n.to_string()).collect())),
-            None => panic!("no nuclides listed for {table}"),
-        },
-    ) {
-        Ok(nuclides) => nuclides,
-        Err(e) => panic!("{e}"),
-    };
+    let nuclides = load(&mut model, ptables, bound);
     let result = match model.run(&nuclides) {
         Ok(result) => result,
         Err(e) => panic!("{e}"),
@@ -107,9 +103,7 @@ fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: b
         if let Err(e) = model.run_tallied(&nuclides, Some(&mut tally)) {
             panic!("{e}");
         }
-        assert_eq!(tally.bins.len(), bins, "tally {} bin count", tally.id);
-        let values: Vec<f64> = tally.bins.iter().flat_map(|b| [b.sum, b.sum_sq]).collect();
-        assert_eq!(fnv(&values), expected, "tally {} sum and sum_sq", tally.id);
+        assert_tally(&tally, bins, expected);
     }
 
     // The source each generation makes for the next: the same run stepped one
@@ -120,6 +114,38 @@ fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: b
             panic!("generation {} did not run", batch + 1);
         }
         assert_eq!(digest(&iteration.source_sites()), *expected, "source bank after generation {}", batch + 1);
+    }
+}
+
+/// A fixed-source deck: every tally's digest, bit for bit. There is no k or
+/// source bank to compare.
+fn compare_fixed(geometry: Geometry, source: IndependentSource, particles: usize, batches: usize, seed: u64, ptables: bool, bound: &[(&str, &[&str])], tallies: Vec<(Tally, usize, u64)>) {
+    let settings = outrammc::Settings::fixed_source(particles, batches).seed(seed);
+    let mut model = outrammc::Model::new(geometry, settings);
+    let nuclides = load(&mut model, ptables, bound);
+    let source = FixedSource::Independent(std::sync::Arc::new(source));
+    for (mut tally, bins, expected) in tallies {
+        let _ = model.run_fixed_source(&nuclides, &source, Some(&mut tally));
+        assert_tally(&tally, bins, expected);
+    }
+}
+
+fn assert_tally(tally: &Tally, bins: usize, expected: u64) {
+    assert_eq!(tally.bins.len(), bins, "tally {} bin count", tally.id);
+    let values: Vec<f64> = tally.bins.iter().flat_map(|b| [b.sum, b.sum_sq]).collect();
+    assert_eq!(fnv(&values), expected, "tally {} sum and sum_sq", tally.id);
+}
+
+fn load(model: &mut outrammc::Model, ptables: bool, bound: &[(&str, &[&str])]) -> Vec<Nuclide> {
+    match model.load_with_thermal::<core::convert::Infallible>(
+        |name| Ok(if ptables { nuclide(name) } else { nuclide(name).without_urr_probability_tables() }),
+        |table| match bound.iter().find(|b| b.0 == table) {
+            Some((_, nuclides)) => Ok((thermal(table), nuclides.iter().map(|n| n.to_string()).collect())),
+            None => panic!("no nuclides listed for {table}"),
+        },
+    ) {
+        Ok(nuclides) => nuclides,
+        Err(e) => panic!("{e}"),
     }
 }
 

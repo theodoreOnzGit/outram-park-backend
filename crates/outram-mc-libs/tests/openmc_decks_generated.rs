@@ -26,27 +26,26 @@
 //! | `albedo_box` | albedo |
 //! | `collision_track` | no single deck (sub-cases, or built by test.py) |
 //! | `confidence_intervals` | material temperature |
-//! | `create_fission_neutrons` | run mode fixed source |
+//! | `create_fission_neutrons` | setting create_fission_neutrons |
 //! | `diff_tally` | OpenMC did not run:           present in your cross_sections.xml file. |
 //! | `distribmat` | distribmat fill |
 //! | `eigenvalue_genperbatch` | setting generations_per_batch |
-//! | `energy_cutoff` | run mode fixed source |
+//! | `energy_cutoff` | fixed source with cutoff |
 //! | `filter_distribcell` | no single deck (sub-cases, or built by test.py) |
-//! | `filter_meshborn` | run mode fixed source |
-//! | `fixed_source` | run mode fixed source |
+//! | `fixed_source` | fixed source with temperature_default |
 //! | `ifp` | no single deck (sub-cases, or built by test.py) |
 //! | `iso_in_lab` | isotropic-in-lab scattering |
-//! | `lattice_corner_crossing` | run mode fixed source |
+//! | `lattice_corner_crossing` | fixed source with no assertable tally |
 //! | `lattice_distribmat` | no single deck (sub-cases, or built by test.py) |
 //! | `lattice_distribrho` | cell density |
-//! | `lattice_large_pitch` | run mode fixed source |
+//! | `lattice_large_pitch` | fixed source with no assertable tally |
 //! | `lattice_rotated` | cell rotation |
-//! | `model_xml` | run mode fixed source |
+//! | `model_xml` | setting electron_treatment |
 //! | `multipole` | setting temperature_multipole |
 //! | `particle_production_fission` | no single deck (sub-cases, or built by test.py) |
 //! | `particle_restart_eigval` | OpenMC did not run: ERROR: No boundary conditions were applied to any surfaces! |
-//! | `particle_restart_fixed` | run mode fixed source |
-//! | `particle_restart_fixed_shared_secondary` | run mode fixed source |
+//! | `particle_restart_fixed` | OpenMC did not run: ERROR: No boundary conditions were applied to any surfaces! |
+//! | `particle_restart_fixed_shared_secondary` | OpenMC did not run: ERROR: No boundary conditions were applied to any surfaces! |
 //! | `periodic_6fold` | no single deck (sub-cases, or built by test.py) |
 //! | `periodic_cyls` | no single deck (sub-cases, or built by test.py) |
 //! | `resonance_scattering` | setting resonance_scattering |
@@ -56,14 +55,13 @@
 //! | `stride` | setting stride |
 //! | `surface_source` | no single deck (sub-cases, or built by test.py) |
 //! | `surface_source_write` | no single deck (sub-cases, or built by test.py) |
-//! | `time_cutoff` | run mode fixed source |
+//! | `time_cutoff` | fixed source with no assertable tally |
 //! | `track_output` | setting track |
 //! | `trigger_batch_interval` | setting keff_trigger |
 //! | `trigger_no_batch_interval` | setting keff_trigger |
 //! | `trigger_no_status` | setting keff_trigger |
 //! | `trigger_statepoint_restart` | OpenMC did not run: FileNotFoundError: [Errno 2] Unable to synchronously open file (unable to open file: name = 'statepoint.15.h5', errno = 2, error message = 'No such file or directory', flags = 0, o_flags = 0) |
 //! | `trigger_tallies` | setting keff_trigger |
-//! | `void` | run mode fixed source |
 //!
 //! Tallies not asserted (their deck's `k` and bank still are):
 //!
@@ -108,10 +106,14 @@
 //! | `filter_mesh` | tally 10: score current |
 //! | `filter_mesh` | tally 11: tally filter MeshFilter |
 //! | `filter_mesh` | tally 12: score current |
+//! | `filter_meshborn` | tally 1: tally filter MeshBornFilter |
+//! | `filter_meshborn` | tally 3: tally filter MeshBornFilter |
 //! | `filter_musurface` | tally 1: score current |
 //! | `filter_reaction` | tally 1: tally filter ReactionFilter |
 //! | `filter_translations` | tally 2: tally filter MeshFilter |
 //! | `filter_translations` | tally 4: tally filter MeshFilter |
+//! | `lattice_corner_crossing` | tally 1: mesh of fewer than three dimensions |
+//! | `lattice_large_pitch` | tally 1: mesh of fewer than three dimensions |
 //! | `score_current` | tally 1: score current |
 //! | `score_current` | tally 2: score current |
 //! | `sourcepoint_restart` | tally 10: tally filter EnergyoutFilter |
@@ -158,6 +160,7 @@
 //! | `tally_arithmetic` | tally 2: tally nuclides |
 //! | `tally_nuclides` | tally 1: tally nuclides |
 //! | `tally_nuclides` | tally 2: tally nuclides |
+//! | `time_cutoff` | tally 1: tally filter TimeFilter |
 #![cfg(feature = "std")]
 #![allow(unused_imports, clippy::all)]
 
@@ -175,7 +178,12 @@ use outram_mc_libs::geometry::surface::SurfaceKind;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::material::thermal::ThermalScattering;
 use outram_mc_libs::outrammc::{self, cm, BoundaryType::Reflective, Cell, Geometry, HexLattice, RectLattice, Universe};
+use outram_mc_libs::physics::fixed_source::FixedSource;
 use outram_mc_libs::physics::keff::KeffSettings;
+use outram_mc_libs::source::angle::{AngleKind, IsotropicAngle, MonodirectionalAngle};
+use outram_mc_libs::source::energy::{EnergyKind, Monoenergetic, WattSpectrum};
+use outram_mc_libs::source::source::IndependentSource;
+use outram_mc_libs::source::spatial::{BoxSource, PointSource, SpatialKind};
 use outram_mc_libs::physics::transport_csg::SourceBox;
 use uom::si::f64::ThermodynamicTemperature;
 use uom::si::thermodynamic_temperature::kelvin;
@@ -219,16 +227,7 @@ fn thermal(table: &str) -> ThermalScattering {
 fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, bound: &[(&str, &[&str])], openmc: &[u64], banks: &[u64], tallies: Vec<(Tally, usize, u64)>) {
     let settings = outrammc::Settings::from_keff(&keff, source);
     let mut model = outrammc::Model::new(geometry, settings);
-    let nuclides = match model.load_with_thermal::<core::convert::Infallible>(
-        |name| Ok(if ptables { nuclide(name) } else { nuclide(name).without_urr_probability_tables() }),
-        |table| match bound.iter().find(|b| b.0 == table) {
-            Some((_, nuclides)) => Ok((thermal(table), nuclides.iter().map(|n| n.to_string()).collect())),
-            None => panic!("no nuclides listed for {table}"),
-        },
-    ) {
-        Ok(nuclides) => nuclides,
-        Err(e) => panic!("{e}"),
-    };
+    let nuclides = load(&mut model, ptables, bound);
     let result = match model.run(&nuclides) {
         Ok(result) => result,
         Err(e) => panic!("{e}"),
@@ -242,9 +241,7 @@ fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: b
         if let Err(e) = model.run_tallied(&nuclides, Some(&mut tally)) {
             panic!("{e}");
         }
-        assert_eq!(tally.bins.len(), bins, "tally {} bin count", tally.id);
-        let values: Vec<f64> = tally.bins.iter().flat_map(|b| [b.sum, b.sum_sq]).collect();
-        assert_eq!(fnv(&values), expected, "tally {} sum and sum_sq", tally.id);
+        assert_tally(&tally, bins, expected);
     }
 
     // The source each generation makes for the next: the same run stepped one
@@ -255,6 +252,38 @@ fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: b
             panic!("generation {} did not run", batch + 1);
         }
         assert_eq!(digest(&iteration.source_sites()), *expected, "source bank after generation {}", batch + 1);
+    }
+}
+
+/// A fixed-source deck: every tally's digest, bit for bit. There is no k or
+/// source bank to compare.
+fn compare_fixed(geometry: Geometry, source: IndependentSource, particles: usize, batches: usize, seed: u64, ptables: bool, bound: &[(&str, &[&str])], tallies: Vec<(Tally, usize, u64)>) {
+    let settings = outrammc::Settings::fixed_source(particles, batches).seed(seed);
+    let mut model = outrammc::Model::new(geometry, settings);
+    let nuclides = load(&mut model, ptables, bound);
+    let source = FixedSource::Independent(std::sync::Arc::new(source));
+    for (mut tally, bins, expected) in tallies {
+        let _ = model.run_fixed_source(&nuclides, &source, Some(&mut tally));
+        assert_tally(&tally, bins, expected);
+    }
+}
+
+fn assert_tally(tally: &Tally, bins: usize, expected: u64) {
+    assert_eq!(tally.bins.len(), bins, "tally {} bin count", tally.id);
+    let values: Vec<f64> = tally.bins.iter().flat_map(|b| [b.sum, b.sum_sq]).collect();
+    assert_eq!(fnv(&values), expected, "tally {} sum and sum_sq", tally.id);
+}
+
+fn load(model: &mut outrammc::Model, ptables: bool, bound: &[(&str, &[&str])]) -> Vec<Nuclide> {
+    match model.load_with_thermal::<core::convert::Infallible>(
+        |name| Ok(if ptables { nuclide(name) } else { nuclide(name).without_urr_probability_tables() }),
+        |table| match bound.iter().find(|b| b.0 == table) {
+            Some((_, nuclides)) => Ok((thermal(table), nuclides.iter().map(|n| n.to_string()).collect())),
+            None => panic!("no nuclides listed for {table}"),
+        },
+    ) {
+        Ok(nuclides) => nuclides,
+        Err(e) => panic!("{e}"),
     }
 }
 
@@ -635,6 +664,25 @@ fn filter_mesh_matches_openmc() {
         &[0x3fed83c3bae15dd6, 0x3fe92b0f76a2e086, 0x3fe69ad7a533acea, 0x3fe7e06a7a7c876d, 0x3fe6cf4071356b5f],
         &[0x451dfbc346d39c40, 0x483b429efede1a84, 0x0938658352c60eb1, 0x4f21625f9377f466],
         vec![(Tally::new(5, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-7.5, -7.5, -7.5], upper_right: [7.5, 7.5, 7.5], dimension: [5, 5, 5] }) })], vec![ScoreType::Total]), 125, 0xdb23be0f996ee84b)],
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn filter_meshborn_matches_openmc() {
+    let m0 = material("m1", &[("H1", 0.5975385175122752)]);
+    let s0 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(10.0)).boundary_type(outrammc::BoundaryType::Reflective);
+    let u1 = Universe::new(vec![Cell::new(&m0, -&s0)]);
+    let root = Geometry::from_universe(u1).materials(&[&m0]);
+    compare_fixed(
+        root,
+        IndependentSource { spatial: SpatialKind::Box(BoxSource { lower_left: Position::new(0.0, -10.0, -10.0), upper_right: Position::new(10.0, 10.0, 10.0) }), energy: EnergyKind::Watt(WattSpectrum { a: 0.988e6, b: 2.249e-6 }), angle: AngleKind::Isotropic(IsotropicAngle), strength: 1.0 },
+        2000,
+        8,
+        1,
+        true,
+        &[],
+        vec![(Tally::new(2, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-10.0, -10.0, -10.0], upper_right: [10.0, 10.0, 10.0], dimension: [2, 2, 1] }) })], vec![ScoreType::Scatter]), 4, 0x9d3a8902718f024a), (Tally::new(4, "", vec![], vec![ScoreType::Scatter]), 1, 0x0b260316f105f375)],
     );
 }
 
@@ -1072,7 +1120,7 @@ fn periodic_matches_openmc() {
 #[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
 fn periodic_hex_matches_openmc() {
     let m0 = material("m1", &[("U235", 0.011529603096633248)]);
-    let s0 = outrammc::XPlane(cm(8.660254037844386)).boundary_type(outrammc::BoundaryType::Periodic);
+    let s0 = outrammc::Surface::from(SurfaceKind::XPlane(outram_mc_libs::geometry::surface::XPlane { x0: 8.660254037844386, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Periodic);
     let s1 = outrammc::Surface::from(SurfaceKind::XPlane(outram_mc_libs::geometry::surface::XPlane { x0: -8.660254037844386, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Periodic);
     let s2 = outrammc::Surface::from(SurfaceKind::Plane(outram_mc_libs::geometry::surface::Plane { a: 0.5773502691896257, b: 1.0, c: 0.0, d: 10.0, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Periodic);
     let s3 = outrammc::Surface::from(SurfaceKind::Plane(outram_mc_libs::geometry::surface::Plane { a: -0.5773502691896257, b: 1.0, c: 0.0, d: 10.0, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Periodic);
@@ -2027,6 +2075,75 @@ fn universe_matches_openmc() {
         &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd439e37c631e4b, 0x3fd3959235e93296, 0x3fd2da3fd3165cf8, 0x3fd2f520fc030455, 0x3fd3d9e8dc77ec5c, 0x3fd3762c5626d0e2, 0x3fd2f00e53df3021, 0x3fd2c8b841b9d3e5],
         &[0xf0a0ca0de46e5015, 0x3d70e658902e9bc7, 0x8c4d09699f2a9742, 0x9b63285e98b9ebb7, 0x08569e8971f89df1, 0xc84d2809de633e1f, 0x181404cb03d8b76e, 0x004b3208a48af3dc, 0x55d2fbb9ba0ca05d],
         vec![],
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn void_matches_openmc() {
+    let m0 = material("m1", &[("Zn64", 0.0672589315714755)]);
+    let s0 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(1.0));
+    let s1 = outrammc::Surface::from(SurfaceKind::Sphere(outram_mc_libs::geometry::surface::Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 3.020408163265306, bc: outrammc::BoundaryType::Transmissive }));
+    let s2 = outrammc::Surface::from(SurfaceKind::Sphere(outram_mc_libs::geometry::surface::Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 5.040816326530612, bc: outrammc::BoundaryType::Transmissive }));
+    let s3 = outrammc::Surface::from(SurfaceKind::Sphere(outram_mc_libs::geometry::surface::Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 7.061224489795918, bc: outrammc::BoundaryType::Transmissive }));
+    let s4 = outrammc::Surface::from(SurfaceKind::Sphere(outram_mc_libs::geometry::surface::Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 9.081632653061224, bc: outrammc::BoundaryType::Transmissive }));
+    let s5 = outrammc::Surface::from(SurfaceKind::Sphere(outram_mc_libs::geometry::surface::Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 11.102040816326529, bc: outrammc::BoundaryType::Transmissive }));
+    let s6 = outrammc::Surface::from(SurfaceKind::Sphere(outram_mc_libs::geometry::surface::Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 13.122448979591836, bc: outrammc::BoundaryType::Transmissive }));
+    let s7 = outrammc::Surface::from(SurfaceKind::Sphere(outram_mc_libs::geometry::surface::Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 15.142857142857142, bc: outrammc::BoundaryType::Transmissive }));
+    let s8 = outrammc::Surface::from(SurfaceKind::Sphere(outram_mc_libs::geometry::surface::Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 17.163265306122447, bc: outrammc::BoundaryType::Transmissive }));
+    let s9 = outrammc::Surface::from(SurfaceKind::Sphere(outram_mc_libs::geometry::surface::Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 19.183673469387752, bc: outrammc::BoundaryType::Transmissive }));
+    let s10 = outrammc::Surface::from(SurfaceKind::Sphere(outram_mc_libs::geometry::surface::Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 21.204081632653057, bc: outrammc::BoundaryType::Transmissive }));
+    let s11 = outrammc::Surface::from(SurfaceKind::Sphere(outram_mc_libs::geometry::surface::Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 23.224489795918366, bc: outrammc::BoundaryType::Transmissive }));
+    let s12 = outrammc::Surface::from(SurfaceKind::Sphere(outram_mc_libs::geometry::surface::Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 25.24489795918367, bc: outrammc::BoundaryType::Transmissive }));
+    let s13 = outrammc::Surface::from(SurfaceKind::Sphere(outram_mc_libs::geometry::surface::Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 27.265306122448976, bc: outrammc::BoundaryType::Transmissive }));
+    let s14 = outrammc::Surface::from(SurfaceKind::Sphere(outram_mc_libs::geometry::surface::Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 29.285714285714285, bc: outrammc::BoundaryType::Transmissive }));
+    let s15 = outrammc::Surface::from(SurfaceKind::Sphere(outram_mc_libs::geometry::surface::Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 31.30612244897959, bc: outrammc::BoundaryType::Transmissive }));
+    let s16 = outrammc::Surface::from(SurfaceKind::Sphere(outram_mc_libs::geometry::surface::Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 33.326530612244895, bc: outrammc::BoundaryType::Transmissive }));
+    let s17 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(35.3469387755102));
+    let s18 = outrammc::Surface::from(SurfaceKind::Sphere(outram_mc_libs::geometry::surface::Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 37.367346938775505, bc: outrammc::BoundaryType::Transmissive }));
+    let s19 = outrammc::Surface::from(SurfaceKind::Sphere(outram_mc_libs::geometry::surface::Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 39.38775510204081, bc: outrammc::BoundaryType::Transmissive }));
+    let s20 = outrammc::Surface::from(SurfaceKind::Sphere(outram_mc_libs::geometry::surface::Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 41.408163265306115, bc: outrammc::BoundaryType::Transmissive }));
+    let s21 = outrammc::Surface::from(SurfaceKind::Sphere(outram_mc_libs::geometry::surface::Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 43.42857142857142, bc: outrammc::BoundaryType::Transmissive }));
+    let s22 = outrammc::Surface::from(SurfaceKind::Sphere(outram_mc_libs::geometry::surface::Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 45.44897959183673, bc: outrammc::BoundaryType::Transmissive }));
+    let s23 = outrammc::Surface::from(SurfaceKind::Sphere(outram_mc_libs::geometry::surface::Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 47.469387755102034, bc: outrammc::BoundaryType::Transmissive }));
+    let s24 = outrammc::Surface::from(SurfaceKind::Sphere(outram_mc_libs::geometry::surface::Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 49.48979591836734, bc: outrammc::BoundaryType::Transmissive }));
+    let s25 = outrammc::Surface::from(SurfaceKind::Sphere(outram_mc_libs::geometry::surface::Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 51.51020408163265, bc: outrammc::BoundaryType::Transmissive }));
+    let s26 = outrammc::Surface::from(SurfaceKind::Sphere(outram_mc_libs::geometry::surface::Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 53.53061224489795, bc: outrammc::BoundaryType::Transmissive }));
+    let s27 = outrammc::Surface::from(SurfaceKind::Sphere(outram_mc_libs::geometry::surface::Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 55.55102040816326, bc: outrammc::BoundaryType::Transmissive }));
+    let s28 = outrammc::Surface::from(SurfaceKind::Sphere(outram_mc_libs::geometry::surface::Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 57.57142857142857, bc: outrammc::BoundaryType::Transmissive }));
+    let s29 = outrammc::Surface::from(SurfaceKind::Sphere(outram_mc_libs::geometry::surface::Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 59.59183673469387, bc: outrammc::BoundaryType::Transmissive }));
+    let s30 = outrammc::Surface::from(SurfaceKind::Sphere(outram_mc_libs::geometry::surface::Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 61.61224489795918, bc: outrammc::BoundaryType::Transmissive }));
+    let s31 = outrammc::Surface::from(SurfaceKind::Sphere(outram_mc_libs::geometry::surface::Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 63.63265306122448, bc: outrammc::BoundaryType::Transmissive }));
+    let s32 = outrammc::Surface::from(SurfaceKind::Sphere(outram_mc_libs::geometry::surface::Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 65.65306122448979, bc: outrammc::BoundaryType::Transmissive }));
+    let s33 = outrammc::Surface::from(SurfaceKind::Sphere(outram_mc_libs::geometry::surface::Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 67.67346938775509, bc: outrammc::BoundaryType::Transmissive }));
+    let s34 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(69.6938775510204));
+    let s35 = outrammc::Surface::from(SurfaceKind::Sphere(outram_mc_libs::geometry::surface::Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 71.71428571428571, bc: outrammc::BoundaryType::Transmissive }));
+    let s36 = outrammc::Surface::from(SurfaceKind::Sphere(outram_mc_libs::geometry::surface::Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 73.73469387755101, bc: outrammc::BoundaryType::Transmissive }));
+    let s37 = outrammc::Surface::from(SurfaceKind::Sphere(outram_mc_libs::geometry::surface::Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 75.75510204081633, bc: outrammc::BoundaryType::Transmissive }));
+    let s38 = outrammc::Surface::from(SurfaceKind::Sphere(outram_mc_libs::geometry::surface::Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 77.77551020408163, bc: outrammc::BoundaryType::Transmissive }));
+    let s39 = outrammc::Surface::from(SurfaceKind::Sphere(outram_mc_libs::geometry::surface::Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 79.79591836734693, bc: outrammc::BoundaryType::Transmissive }));
+    let s40 = outrammc::Surface::from(SurfaceKind::Sphere(outram_mc_libs::geometry::surface::Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 81.81632653061223, bc: outrammc::BoundaryType::Transmissive }));
+    let s41 = outrammc::Surface::from(SurfaceKind::Sphere(outram_mc_libs::geometry::surface::Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 83.83673469387755, bc: outrammc::BoundaryType::Transmissive }));
+    let s42 = outrammc::Surface::from(SurfaceKind::Sphere(outram_mc_libs::geometry::surface::Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 85.85714285714285, bc: outrammc::BoundaryType::Transmissive }));
+    let s43 = outrammc::Surface::from(SurfaceKind::Sphere(outram_mc_libs::geometry::surface::Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 87.87755102040815, bc: outrammc::BoundaryType::Transmissive }));
+    let s44 = outrammc::Surface::from(SurfaceKind::Sphere(outram_mc_libs::geometry::surface::Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 89.89795918367346, bc: outrammc::BoundaryType::Transmissive }));
+    let s45 = outrammc::Surface::from(SurfaceKind::Sphere(outram_mc_libs::geometry::surface::Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 91.91836734693877, bc: outrammc::BoundaryType::Transmissive }));
+    let s46 = outrammc::Surface::from(SurfaceKind::Sphere(outram_mc_libs::geometry::surface::Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 93.93877551020407, bc: outrammc::BoundaryType::Transmissive }));
+    let s47 = outrammc::Surface::from(SurfaceKind::Sphere(outram_mc_libs::geometry::surface::Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 95.95918367346938, bc: outrammc::BoundaryType::Transmissive }));
+    let s48 = outrammc::Surface::from(SurfaceKind::Sphere(outram_mc_libs::geometry::surface::Sphere { x0: 0.0, y0: 0.0, z0: 0.0, r: 97.97959183673468, bc: outrammc::BoundaryType::Transmissive }));
+    let s49 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(100.0)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let u1 = Universe::new(vec![Cell::new(&m0, -&s0).id(1), Cell::new(outrammc::Fill::Void, (!&s0 & -&s1)).id(2), Cell::new(&m0, (!&s1 & -&s2)).id(3), Cell::new(outrammc::Fill::Void, (!&s2 & -&s3)).id(4), Cell::new(&m0, (!&s3 & -&s4)).id(5), Cell::new(outrammc::Fill::Void, (!&s4 & -&s5)).id(6), Cell::new(&m0, (!&s5 & -&s6)).id(7), Cell::new(outrammc::Fill::Void, (!&s6 & -&s7)).id(8), Cell::new(&m0, (!&s7 & -&s8)).id(9), Cell::new(outrammc::Fill::Void, (!&s8 & -&s9)).id(10), Cell::new(&m0, (!&s9 & -&s10)).id(11), Cell::new(outrammc::Fill::Void, (!&s10 & -&s11)).id(12), Cell::new(&m0, (!&s11 & -&s12)).id(13), Cell::new(outrammc::Fill::Void, (!&s12 & -&s13)).id(14), Cell::new(&m0, (!&s13 & -&s14)).id(15), Cell::new(outrammc::Fill::Void, (!&s14 & -&s15)).id(16), Cell::new(&m0, (!&s15 & -&s16)).id(17), Cell::new(outrammc::Fill::Void, (!&s16 & -&s17)).id(18), Cell::new(&m0, (!&s17 & -&s18)).id(19), Cell::new(outrammc::Fill::Void, (!&s18 & -&s19)).id(20), Cell::new(&m0, (!&s19 & -&s20)).id(21), Cell::new(outrammc::Fill::Void, (!&s20 & -&s21)).id(22), Cell::new(&m0, (!&s21 & -&s22)).id(23), Cell::new(outrammc::Fill::Void, (!&s22 & -&s23)).id(24), Cell::new(&m0, (!&s23 & -&s24)).id(25), Cell::new(outrammc::Fill::Void, (!&s24 & -&s25)).id(26), Cell::new(&m0, (!&s25 & -&s26)).id(27), Cell::new(outrammc::Fill::Void, (!&s26 & -&s27)).id(28), Cell::new(&m0, (!&s27 & -&s28)).id(29), Cell::new(outrammc::Fill::Void, (!&s28 & -&s29)).id(30), Cell::new(&m0, (!&s29 & -&s30)).id(31), Cell::new(outrammc::Fill::Void, (!&s30 & -&s31)).id(32), Cell::new(&m0, (!&s31 & -&s32)).id(33), Cell::new(outrammc::Fill::Void, (!&s32 & -&s33)).id(34), Cell::new(&m0, (!&s33 & -&s34)).id(35), Cell::new(outrammc::Fill::Void, (!&s34 & -&s35)).id(36), Cell::new(&m0, (!&s35 & -&s36)).id(37), Cell::new(outrammc::Fill::Void, (!&s36 & -&s37)).id(38), Cell::new(&m0, (!&s37 & -&s38)).id(39), Cell::new(outrammc::Fill::Void, (!&s38 & -&s39)).id(40), Cell::new(&m0, (!&s39 & -&s40)).id(41), Cell::new(outrammc::Fill::Void, (!&s40 & -&s41)).id(42), Cell::new(&m0, (!&s41 & -&s42)).id(43), Cell::new(outrammc::Fill::Void, (!&s42 & -&s43)).id(44), Cell::new(&m0, (!&s43 & -&s44)).id(45), Cell::new(outrammc::Fill::Void, (!&s44 & -&s45)).id(46), Cell::new(&m0, (!&s45 & -&s46)).id(47), Cell::new(outrammc::Fill::Void, (!&s46 & -&s47)).id(48), Cell::new(&m0, (!&s47 & -&s48)).id(49), Cell::new(outrammc::Fill::Void, (!&s48 & -&s49)).id(50), Cell::new(&m0, !&s49).id(51)]);
+    let root = Geometry::from_universe(u1).materials(&[&m0]);
+    let cells = root.clone();
+    compare_fixed(
+        root,
+        IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(0.0, 0.0, 0.0) }), energy: EnergyKind::Watt(WattSpectrum { a: 0.988e6, b: 2.249e-6 }), angle: AngleKind::Isotropic(IsotropicAngle), strength: 1.0 },
+        1000,
+        3,
+        1,
+        true,
+        &[],
+        vec![(Tally::new(1, "", vec![match cells.cell_filter(&[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 51, 0xee5cc90328aea247)],
     );
 }
 

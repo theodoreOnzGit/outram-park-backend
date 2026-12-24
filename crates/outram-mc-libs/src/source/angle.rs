@@ -20,7 +20,10 @@ pub trait AngleDist: Send + Sync {
 pub struct IsotropicAngle;
 impl AngleDist for IsotropicAngle {
     fn sample(&self, seed: &mut u64, _e: f64) -> Direction {
-        let (u, v, w) = crate::rng::distributions::isotropic_direction(seed);
+        // gh:#2201: OpenMC's order, azimuth then cosine (`Isotropic::sample`,
+        // `src/distribution_multi.cpp:168-176`). ~~Cosine first~~ until
+        // 2026-12-24.
+        let (u, v, w) = crate::rng::distributions::isotropic_direction_openmc(seed);
         Direction::new(u, v, w)
     }
 }

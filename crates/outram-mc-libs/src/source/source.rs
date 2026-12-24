@@ -44,15 +44,42 @@ impl IndependentSource {
     /// non-`Distribution` variant, so existing sources sample bit-identically
     /// (`x * 1.0 == x`, and the draw order is unchanged).
     pub fn sample(&self, seed: &mut u64) -> SourceSite {
+        // gh:#2201: OpenMC's draw order, space, then angle, then energy
+        // (`IndependentSource::sample`, `src/source.cpp:396-480`, v0.16.0).
+        // ~~Space, energy, angle~~ until 2026-12-24. No angular distribution
+        // here depends on the energy.
         let (r, wr) = self.spatial.sample_weighted(seed);
+        let u = self.angle.sample(seed, 0.0);
         let (e, we) = self.energy.sample_weighted(seed);
-        let u = self.angle.sample(seed, e);
         SourceSite {
             r,
             u,
             e,
             wgt: self.strength * wr * we,
         }
+    }
+
+    /// [`Self::sample`] with OpenMC's spatial rejection: the **position
+    /// alone** is redrawn until `inside` accepts it, then angle and energy are
+    /// drawn (`IndependentSource::sample` with `constraints_applied`,
+    /// `src/source.cpp:408-427`, v0.16.0; a site outside the geometry never
+    /// satisfies `satisfies_spatial_constraints`, `:261-269`). gh:#2201.
+    ///
+    /// # Panics
+    ///
+    /// After 10000 rejected positions, where upstream `fatal_error`s
+    /// (`MAX_SOURCE_REJECTIONS_PER_SAMPLE`): the source does not overlap the
+    /// geometry, and any result would be meaningless.
+    pub fn sample_inside(&self, seed: &mut u64, inside: impl Fn(crate::geometry::position::Position) -> bool) -> SourceSite {
+        for _ in 0..10_000 {
+            let (r, wr) = self.spatial.sample_weighted(seed);
+            if inside(r) {
+                let u = self.angle.sample(seed, 0.0);
+                let (e, we) = self.energy.sample_weighted(seed);
+                return SourceSite { r, u, e, wgt: self.strength * wr * we };
+            }
+        }
+        panic!("exceeded 10000 source rejections: the source does not overlap the geometry");
     }
 
     /// `n` independent source sites for a **k-eigenvalue initial source**,

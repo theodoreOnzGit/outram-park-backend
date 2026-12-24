@@ -41,7 +41,11 @@ def cm(x):
 
 def short(x):
     """Whether `x` survives `uom`'s metres (see `pyapi::as_written`)."""
-    return len(f"{float(x):.17g}".lstrip("-0.").replace(".", "")) <= 15 or len(repr(float(x))) <= 17
+    # At most 15 significant digits: `as_written` then returns the written
+    # value. ~~Also any repr of 17 characters~~ (2026-12-24): a radius of
+    # 7.061224489795918 came back ...919 and moved `void`'s tracks.
+    mantissa = repr(float(x)).split("e")[0].lstrip("-").replace(".", "")
+    return len(mantissa.strip("0")) <= 15
 
 
 def bound_nuclides(table):
@@ -177,6 +181,74 @@ def one_tally(model, references, tally):
     return (f"(Tally::new({tally.id}, \"\", vec![{filters}], vec![{scores}]), {bins}, {digest})")
 
 
+def fixed_source(st):
+    """The deck's one source as a Rust `IndependentSource`."""
+    sources = st.source if isinstance(st.source, list) else [st.source]
+    sources = [s for s in sources if s is not None]
+    if len(sources) != 1:
+        raise Unsupported("several sources" if sources else "default source")
+    source = sources[0]
+    if type(source) is not openmc.IndependentSource:
+        raise Unsupported(f"{type(source).__name__}")
+    if source.particle != openmc.ParticleType("neutron"):
+        raise Unsupported("non-neutron source")
+    if source.time is not None or source.constraints:
+        raise Unsupported("source time distribution or constraints")
+    point = lambda p: f"Position::new({', '.join(num(x) for x in p)})"
+    space = source.space
+    if type(space) is openmc.stats.Point:
+        spatial = f"SpatialKind::Point(PointSource {{ r: {point(space.xyz)} }})"
+    elif type(space) is openmc.stats.Box and not getattr(space, "only_fissionable", False):
+        spatial = (f"SpatialKind::Box(BoxSource {{ lower_left: {point(space.lower_left)}, "
+                   f"upper_right: {point(space.upper_right)} }})")
+    else:
+        raise Unsupported(f"source space {type(space).__name__}")
+    angle = source.angle
+    if angle is None or type(angle) is openmc.stats.Isotropic:
+        if angle is not None and getattr(angle, "bias", None) is not None:
+            raise Unsupported("biased source angle")
+        direction = "AngleKind::Isotropic(IsotropicAngle)"
+    elif type(angle) is openmc.stats.Monodirectional:
+        u = [float(x) for x in angle.reference_uvw]
+        # upstream normalises the reference vector (`distribution_multi.cpp`)
+        norm = math.sqrt(u[0] * u[0] + u[1] * u[1] + u[2] * u[2])
+        direction = ("AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new("
+                     + ", ".join(num(x / norm) for x in u) + ") })")
+    else:
+        raise Unsupported(f"source angle {type(angle).__name__}")
+    energy = source.energy
+    if energy is None:
+        spectrum = "EnergyKind::Watt(WattSpectrum { a: 0.988e6, b: 2.249e-6 })"
+    elif type(energy) is openmc.stats.Discrete and len(energy.x) == 1:
+        spectrum = f"EnergyKind::Mono(Monoenergetic {{ e: {num(energy.x[0])} }})"
+    elif type(energy) is openmc.stats.Watt:
+        spectrum = f"EnergyKind::Watt(WattSpectrum {{ a: {num(energy.a)}, b: {num(energy.b)} }})"
+    else:
+        raise Unsupported(f"source energy {type(energy).__name__}")
+    return (f"IndependentSource {{ spatial: {spatial}, energy: {spectrum}, angle: {direction}, "
+            f"strength: {num(source.strength)} }}")
+
+
+def emit_fixed(name, xml, st, model, lines, tally_text):
+    if not tally_text:
+        raise Unsupported("fixed source with no assertable tally")
+    settings_xml = xml.find("settings")
+    for tag in ("temperature_default", "survival_biasing", "cutoff", "ufs_mesh"):
+        if settings_xml.findtext(tag) is not None:
+            raise Unsupported(f"fixed source with {tag}")
+    ptables = "false" if settings_xml.findtext("ptables") == "false" else "true"
+    tables = sorted({s[0] for m in model.materials for s in m._sab})
+    arms = ", ".join(f'("{t}", &[{", ".join(chr(34) + n + chr(34) for n in bound_nuclides(t))}][..])' for t in tables)
+    if "cells.cell_filter" in tally_text:
+        lines.append("    let cells = root.clone();")
+    lines.append(
+        f"    compare_fixed(\n        root,\n        {fixed_source(st)},\n        {st.particles},\n"
+        f"        {st.batches},\n        {1 if st.seed is None else st.seed},\n        {ptables},\n"
+        f"        &[{arms}],\n        vec![{tally_text}],\n    );")
+    return (f"#[test]\n#[ignore = \"needs the HDF5 library in OUTRAM_ICSBEP_XS\"]\n"
+            f"fn {name}_matches_openmc() {{\n" + "\n".join(lines) + "\n}\n")
+
+
 def emit(name, deck_text, densities, ks, banks, references, skipped):
     with tempfile.TemporaryDirectory() as tmp:
         path = pathlib.Path(tmp) / "model.xml"
@@ -194,7 +266,8 @@ def emit(name, deck_text, densities, ks, banks, references, skipped):
     for child in xml.find("settings"):
         if child.tag not in allowed:
             raise Unsupported(f"setting {child.tag}")
-    if st.run_mode not in (None, "eigenvalue"):
+    fixed = st.run_mode == "fixed source"
+    if st.run_mode not in (None, "eigenvalue", "fixed source"):
         raise Unsupported(f"run mode {st.run_mode}")
     lines = []
     tallied_cells = {int(getattr(b, "id", b)) for t in model.tallies for f in t.filters
@@ -318,6 +391,8 @@ def emit(name, deck_text, densities, ks, banks, references, skipped):
         pairs += f".periodic_surfaces(&s{surfaces[sid]}, &s{surfaces[partner.id]})"
     lines.append(f"    let root = Geometry::from_universe({root}).materials(&[{order}]){pairs};")
 
+    if fixed:
+        return emit_fixed(name, xml, st, model, lines, tally_text)
     sources = st.source if isinstance(st.source, list) else [st.source]
     sources = [s for s in sources if s is not None]
     fissionable = "false"
@@ -435,7 +510,7 @@ def main():
         try:
             text = deck_text(pathlib.Path(tests) / name).replace('"C0"', '"C12"')
             mode = ET.fromstring(text).findtext("settings/run_mode")
-            if mode not in (None, "eigenvalue"):
+            if mode not in (None, "eigenvalue", "fixed source"):
                 raise Unsupported(f"run mode {mode}")
             with tempfile.TemporaryDirectory() as tmp:
                 deck_path = pathlib.Path(tmp) / "deck.xml"

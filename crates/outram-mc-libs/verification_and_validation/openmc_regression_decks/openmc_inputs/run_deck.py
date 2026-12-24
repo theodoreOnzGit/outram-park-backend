@@ -90,5 +90,5 @@ with h5py.File(f"statepoint.{batches:0{len(str(batches))}d}.h5") as statepoint:
             for byte in struct.pack("<2d", float(bin_[0]), float(bin_[1])):
                 h = ((h ^ byte) * 0x100000001B3) & 0xFFFFFFFFFFFFFFFF
         print("TALLY", key.split()[1], "0x%016x" % h, results.shape[0] * results.shape[1])
-    for k in statepoint["k_generation"][:]:
+    for k in statepoint["k_generation"][:] if "k_generation" in statepoint else []:
         print("K", "0x%016x" % struct.unpack("<Q", struct.pack("<d", float(k)))[0], repr(float(k)))

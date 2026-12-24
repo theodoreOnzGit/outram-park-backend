@@ -76,6 +76,16 @@ filter translation or rotation. Each batch is now normalised as
 `value * (1 / n_particles)`, as upstream does, instead of dividing by the
 source weight.
 
+**Fixed source (added 2026-12-24, gh:#2201).** `void` and `filter_meshborn`
+are now asserted through their tallies, bit for bit. Getting there fixed four
+differences in the port's external source: the draw order is now space, angle,
+energy (was space, energy, angle); the isotropic angle draws the azimuth
+first; a sampled position outside the geometry is redrawn (it was
+transported); and the source strength is applied in the tally normalisation
+rather than in the particle weight. The generator also now writes any number
+of 16 or more digits as it stands, because `uom`'s metres returned a 7.06 cm
+radius one step off.
+
 **Last two differences closed the same day; 44 of 44 identical** (k and source
 bank). Causes, each shown by splitting the deck:
 
