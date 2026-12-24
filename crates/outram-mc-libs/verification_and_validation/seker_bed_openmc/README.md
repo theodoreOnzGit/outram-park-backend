@@ -92,3 +92,35 @@ Not pursued further (maintainer, 2026-12-23): Outram Park has its own delta
 tracking, and what matters is that it matches surface tracking on small
 geometries. A leaner OpenMC build (one hexagonal tile universe per pattern of
 missing balls) was suggested and **not tried**.
+
+## OpenMC and OutramMC on the same `model.xml`, over the loading heights (2026-12-24)
+
+**Method.** `openmc_inputs/seker_bed.py` (hex tile layout) writes `model.xml`
+from the export of each N = 9..20. Three runs read that one file, one after
+another on one GitHub Actions runner (`.github/workflows/seker-fingerprint.yml`):
+
+1. OpenMC 0.16.0 (`617d35a`) with PETIR answering its maths calls;
+2. the same OpenMC with the system libm;
+3. OutramMC, surface tracked (`examples/seker_bed_xml_keff.rs`).
+
+Settings, the same for all three: 10 000 particles, 5 inactive and 135 active
+generations, seed 1, one thread, ENDF/B-VIII.0 HDF5, resonance scattering
+`rvs`, temperature `nearest` (294 K data) with 300.15 K materials. The earlier
+run above used `interpolation`; OutramMC's surface tracking has no temperature
+interpolation, so `nearest` is used for all three.
+
+Per generation each run records `k`, the collision, absorption and track-length
+estimators, OpenMC's combined estimate (from the fourth active generation), a
+SHA-256 of the fission bank and of the next source, and the seconds.
+`openmc_inputs/tally_tap.c` reads OpenMC's per-batch estimators before OpenMC
+clears them in inactive batches.
+
+**Short check before the sweep** (N = 12, 500 particles, 3 inactive and 5
+active, this session's container): OutramMC and OpenMC with PETIR's maths gave
+identical results, bit for bit: all 16 banks, and `k`, the three estimators and
+the combined estimate of every generation.
+
+**Pictures** of the geometry OutramMC assembles from `model.xml` (N = 12):
+`pictures_from_model_xml/`.
+
+**Sweep results:** not yet recorded.

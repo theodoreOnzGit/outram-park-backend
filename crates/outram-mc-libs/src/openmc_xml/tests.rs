@@ -113,3 +113,79 @@ fn the_older_eigenvalue_block_gives_the_counts_and_the_run_mode() {
         Err(e) => panic!("the deck is valid: {e}"),
     }
 }
+
+/// A 3-ring `y` hex lattice whose tiles are numbered in the drawn order lands
+/// where OpenMC's `fill_lattice_y` puts them: the same array as the ring
+/// constructor gives from the Python ring order.
+#[test]
+fn a_hex_lattice_is_filled_as_openmc_fills_it() {
+    use crate::geometry::lattice::{HexLattice, HexOrientation, Lattice};
+    use crate::geometry::position::Position;
+    // Universe 10 + k marks ring-order position k; the drawn rows of a 3-ring
+    // `y` lattice (`openmc/lattice.py`, `_repr_axial_slice_y`) list the ring
+    // positions below.
+    let outer_ring = |i: usize| 10 + i;
+    let inner_ring = |i: usize| 22 + i;
+    let centre = 28;
+    let drawn = [
+        outer_ring(0),
+        outer_ring(11), outer_ring(1),
+        outer_ring(10), inner_ring(0), outer_ring(2),
+        inner_ring(5), inner_ring(1),
+        outer_ring(9), centre, outer_ring(3),
+        inner_ring(4), inner_ring(2),
+        outer_ring(8), inner_ring(3), outer_ring(4),
+        outer_ring(7), outer_ring(5),
+        outer_ring(6),
+    ];
+    let words: alloc::vec::Vec<alloc::string::String> =
+        drawn.iter().map(|u| alloc::format!("{u}")).collect();
+    let mut geometry = alloc::string::String::from(
+        "<geometry><surface id=\"1\" type=\"sphere\" coeffs=\"0 0 0 50\" boundary=\"vacuum\"/>",
+    );
+    geometry.push_str("<cell id=\"1\" universe=\"0\" region=\"-1\" fill=\"3\"/>");
+    for u in 10..29 {
+        geometry.push_str(&alloc::format!(
+            "<cell id=\"{u}\" universe=\"{u}\" material=\"void\"/>"
+        ));
+    }
+    geometry.push_str(&alloc::format!(
+        "<hex_lattice id=\"3\" n_rings=\"3\"><center>0 0</center><pitch>1</pitch>\
+         <universes>{}</universes></hex_lattice></geometry>",
+        words.join(" ")
+    ));
+    let model = match read(MATERIALS, &geometry, SETTINGS) {
+        Ok(model) => model,
+        Err(e) => panic!("the deck is valid: {e}"),
+    };
+    let geometry = model.geometry.geometry;
+    let Lattice::Hex(read_in) = &geometry.lattices[0] else {
+        panic!("a hex lattice");
+    };
+    let index = |id: usize| geometry.universes.iter().position(|u| u.id == id as i32);
+    let ring = |from: usize, n: usize| -> alloc::vec::Vec<usize> {
+        (from..from + n).filter_map(index).collect()
+    };
+    let rings = [ring(10, 12), ring(22, 6), ring(28, 1)];
+    let built =
+        HexLattice::from_rings(3, HexOrientation::Y, Position::ZERO, 1.0, &rings, None);
+    assert_eq!(read_in.universes, built.universes);
+}
+
+/// The settings OpenMC's Python writes for the Seker bed.
+#[test]
+fn resonance_scattering_and_the_rejection_fraction_are_read() {
+    let settings = SETTINGS.replace(
+        "</settings>",
+        "<source_rejection_fraction>1e-05</source_rejection_fraction>\
+         <resonance_scattering><enable>true</enable><method>rvs</method></resonance_scattering>\
+         </settings>",
+    );
+    for (text, on) in [(SETTINGS.into(), false), (settings, true)] {
+        let text: alloc::string::String = text;
+        match read(MATERIALS, GEOMETRY, &text) {
+            Ok(model) => assert_eq!(model.settings.resonance_scattering, on),
+            Err(e) => panic!("the deck is valid: {e}"),
+        }
+    }
+}

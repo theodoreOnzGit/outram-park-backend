@@ -8,6 +8,10 @@ the TRISO pitch, and as the thing the ball list is compared against.
 
     python seker_bed.py EXPORT_DIR check   # compare balls, ask the geometry, plot
     python seker_bed.py EXPORT_DIR run     # k-eigenvalue
+    python seker_bed.py EXPORT_DIR xml     # only write model.xml
+
+LAYERS (environment, default 12) is Seker's N; the export must be of the same
+N. RVS=1 switches resonance scattering (rvs) on.
 
 LAYOUT (environment) chooses how the balls are placed. `boxes` (default) is
 `create_triso_lattice`, one universe per box. `tiles` is a hexagonal lattice of
@@ -30,7 +34,7 @@ import openmc.model
 export, mode = sys.argv[1], sys.argv[2]
 LAYOUT = os.environ.get("LAYOUT", "boxes")
 assert LAYOUT in ("boxes", "tiles"), LAYOUT
-LAYERS = 12
+LAYERS = int(os.environ.get("LAYERS", 12))
 
 # ---- the rules -------------------------------------------------------------
 D = 6.0                                   # ball diameter, cm
@@ -140,6 +144,7 @@ def read_materials():
 
 with open(os.path.join(export, "meta.csv")) as f:
     meta = {r["key"]: r["value"] for r in csv.DictReader(f)}
+assert int(meta["layers"]) == LAYERS, f"the export is N = {meta['layers']}, not {LAYERS}"
 P = float(meta["triso_pitch_cm"])
 mats = read_materials()
 
@@ -366,16 +371,22 @@ settings = openmc.Settings()
 settings.batches = int(os.environ.get("BATCHES", 100))
 settings.inactive = int(os.environ.get("INACTIVE", 20))
 settings.particles = int(os.environ.get("PARTICLES", 5000))
-settings.temperature = {"default": 300.15, "method": "interpolation"}
+# "nearest" (294 K data, 300.15 K cells): OutramMC's surface tracking has no
+# temperature interpolation, and both codes must run the same settings.
+settings.temperature = {"default": 300.15, "method": "nearest"}
 settings.source = openmc.IndependentSource(
     space=openmc.stats.Box((-70, -70, 0), (70, 70, BED_TOP)),
     constraints={"fissionable": True})
 settings.source_rejection_fraction = 1e-5
+if os.environ.get("RVS") == "1":
+    settings.resonance_scattering = {"enable": True, "method": "rvs"}
 model.settings = settings
 model.export_to_model_xml()
 print(f"BUILD_SECONDS {time.time() - t0:.1f}")
 
-if mode == "run":
+if mode == "xml":
+    pass
+elif mode == "run":
     t = time.time()
     openmc.run(threads=int(os.environ.get("THREADS", os.cpu_count())))
     print(f"RUN_SECONDS {time.time() - t:.1f}")

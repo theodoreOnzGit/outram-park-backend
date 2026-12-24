@@ -14,7 +14,7 @@ use super::tree::Node;
 use super::{exactly, number, numbers, MaterialCard, XmlError};
 use crate::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
 use crate::geometry::geometry::Geometry;
-use crate::geometry::lattice::{Lattice, RectLattice};
+use crate::geometry::lattice::{HexLattice, HexOrientation, Lattice, RectLattice, HEX_NONE};
 use crate::geometry::position::Position;
 use crate::geometry::surface::{
     BoundaryType, Plane, Quadric, Sphere, SurfaceKind, XCone, XCylinder, XPlane, XTorus, YCone,
@@ -331,12 +331,121 @@ fn lattice(node: &Node, universes: &BTreeMap<i32, usize>) -> Result<(i32, RectLa
     Ok((id, rect))
 }
 
+/// A hexagonal lattice of `y` orientation (`HexLattice`, `src/lattice.cpp`).
+fn hex_lattice(
+    node: &Node,
+    universes: &BTreeMap<i32, usize>,
+) -> Result<(i32, HexLattice), XmlError> {
+    let known = [
+        "id", "name", "n_rings", "n_axial", "orientation", "center", "pitch", "universes", "outer",
+    ];
+    if let Err(e) = node.only(&known) {
+        return Err(e);
+    }
+    let id: i32 = match node.required("id").and_then(|t| number(t, "lattice id")) {
+        Ok(id) => id,
+        Err(e) => return Err(e),
+    };
+    if node.field("orientation").is_some_and(|o| o != "y") {
+        return Err(XmlError::Unsupported(format!("hex lattice {id}: only orientation `y`")));
+    }
+    let universe = |u: i32| match universes.get(&u) {
+        Some(&index) => Ok(index),
+        None => Err(XmlError::Invalid(format!("lattice {id}: unknown universe {u}"))),
+    };
+    let n_rings = node.required("n_rings").and_then(|t| number::<usize>(t, "n_rings"));
+    let n_axial = node.field("n_axial").map(|t| number::<usize>(t, "n_axial"));
+    let center = node.required("center").and_then(|t| numbers::<f64>(t, "center"));
+    let pitch = node.required("pitch").and_then(|t| numbers::<f64>(t, "pitch"));
+    let entries = node.required("universes").and_then(|t| numbers::<i32>(t, "universes"));
+    let (n_rings, center, pitch, entries) = match (n_rings, center, pitch, entries) {
+        (Ok(n), Ok(c), Ok(p), Ok(e)) => (n, c, p, e),
+        (Err(e), ..) | (_, Err(e), ..) | (_, _, Err(e), _) | (.., Err(e)) => return Err(e),
+    };
+    let (n_axial, axes) = match n_axial {
+        Some(Ok(n)) => (n, 3),
+        Some(Err(e)) => return Err(e),
+        None => (1, 2),
+    };
+    if n_rings == 0 || center.len() != axes || pitch.len() != axes - 1 {
+        return Err(XmlError::Invalid(format!("lattice {id}: dimensions disagree")));
+    }
+    if entries.len() != n_axial * (3 * n_rings * (n_rings - 1) + 1) {
+        return Err(XmlError::Invalid(format!("lattice {id}: entry count")));
+    }
+    let mut mapped = Vec::with_capacity(entries.len());
+    for &u in &entries {
+        match universe(u) {
+            Ok(index) => mapped.push(index as i32),
+            Err(e) => return Err(e),
+        }
+    }
+    let outer = match node.field("outer").map(|t| number(t, "outer").and_then(universe)) {
+        Some(Ok(index)) => Some(index),
+        Some(Err(e)) => return Err(e),
+        None => None,
+    };
+    let hex = HexLattice {
+        id,
+        orientation: HexOrientation::Y,
+        n_rings,
+        n_axial,
+        center: Position::new(center[0], center[1], center.get(2).copied().unwrap_or(0.0)),
+        pitch: [pitch[0], pitch.get(1).copied().unwrap_or(0.0)],
+        universes: hex_rows_y(n_rings, n_axial, &mapped),
+        outer,
+    };
+    Ok((id, hex))
+}
+
+/// The skewed square array from the drawn rows of a `y` hex lattice:
+/// `HexLattice::fill_lattice_y`, `src/lattice.cpp`, operation for operation.
+fn hex_rows_y(n_rings: usize, n_axial: usize, words: &[i32]) -> Vec<i32> {
+    let n = n_rings as isize;
+    let side = 2 * n - 1;
+    let mut out = alloc::vec![HEX_NONE; (side * side) as usize * n_axial];
+    let mut next = words.iter().copied();
+    for m in 0..n_axial as isize {
+        let (mut x, mut a) = (1, n - 1);
+        // One drawn row: `count` tiles, each two columns right of the last.
+        let mut row = |x: &mut isize, a: &mut isize, count: isize| {
+            for _ in 0..count {
+                let index = side * side * m + side * (*a + n - 1) + (*x + n - 1);
+                out[index as usize] = next.next().unwrap_or(HEX_NONE);
+                *x += 2;
+                *a -= 1;
+            }
+            *x -= 2 * count;
+            *a += count;
+        };
+        for k in 0..n - 1 {
+            x -= 1;
+            row(&mut x, &mut a, k + 1);
+        }
+        for k in 0..side {
+            if k % 2 == 0 {
+                x -= 1;
+            } else {
+                x += 1;
+                a -= 1;
+            }
+            row(&mut x, &mut a, n - (k % 2));
+        }
+        for k in 0..n - 1 {
+            x += 1;
+            a -= 1;
+            row(&mut x, &mut a, n - k - 1);
+        }
+    }
+    out
+}
+
 pub(super) fn read(
     root: &Node,
     cards: &[MaterialCard],
     temperature_default: f64,
 ) -> Result<XmlGeometry, XmlError> {
-    if let Err(e) = root.only(&["surface", "cell", "lattice"]) {
+    if let Err(e) = root.only(&["surface", "cell", "lattice", "hex_lattice"]) {
         return Err(e);
     }
     let raws: Vec<Raw> = match root.each("surface").map(raw).collect() {
@@ -377,6 +486,18 @@ pub(super) fn read(
                 used.extend(rect.outer);
                 lattice_index.insert(id, lattices.len());
                 lattices.push(Lattice::Rect(rect));
+            }
+            Err(e) => return Err(e),
+        }
+    }
+
+    for node in root.each("hex_lattice") {
+        match hex_lattice(node, &universe_index) {
+            Ok((id, hex)) => {
+                used.extend(hex.universes.iter().filter_map(|&u| usize::try_from(u).ok()));
+                used.extend(hex.outer);
+                lattice_index.insert(id, lattices.len());
+                lattices.push(Lattice::Hex(hex));
             }
             Err(e) => return Err(e),
         }
