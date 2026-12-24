@@ -28,28 +28,28 @@
 #![cfg(feature = "std")]
 #![allow(unused_imports, clippy::all)]
 
-use outram_mc_libs::physics::transport_csg::{BankedSite, CsgPowerIteration};
-use outram_mc_libs::physics::variance_reduction::VarianceReduction;
-use outram_mc_libs::tally::filter::{EnergyFilter, FilterKind, MaterialFilter, MeshFilter, TransformedMeshFilter};
-use outram_mc_libs::tally::mesh::{MeshKind, RegularMesh};
-use outram_mc_libs::tally::tally::{ScoreType, Tally};
+use outram_mc_libs::outrammc::lib::{BankedSite, CsgPowerIteration};
+use outram_mc_libs::outrammc::lib::VarianceReduction;
+use outram_mc_libs::outrammc::{EnergyFilter, FilterKind, MaterialFilter, MeshFilter, TransformedMeshFilter};
+use outram_mc_libs::outrammc::{MeshKind, RegularMesh};
+use outram_mc_libs::outrammc::{ScoreType, Tally};
 use std::path::PathBuf;
 
 use njoy_outram_park_fork::hdf5::nuclide_read::read_nuclide_selected;
 use njoy_outram_park_fork::hdf5::thermal_read::read_thermal_selected;
-use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::SurfaceKind;
-use outram_mc_libs::material::nuclide::Nuclide;
-use outram_mc_libs::material::thermal::ThermalScattering;
+use outram_mc_libs::outrammc::Position;
+use outram_mc_libs::outrammc::surfaces::SurfaceKind;
+use outram_mc_libs::outrammc::data::Nuclide;
+use outram_mc_libs::outrammc::data::ThermalScattering;
 use outram_mc_libs::outrammc::{self, cm, BoundaryType::Reflective, Cell, Geometry, HexLattice, RectLattice, Universe};
-use outram_mc_libs::physics::fixed_source::FixedSource;
-use outram_mc_libs::physics::keff::KeffSettings;
-use outram_mc_libs::physics::track_output::{TrackLog, TrackRecorder, TrackState};
-use outram_mc_libs::source::angle::{AngleKind, IsotropicAngle, MonodirectionalAngle};
-use outram_mc_libs::source::energy::{EnergyKind, Monoenergetic, WattSpectrum};
-use outram_mc_libs::source::source::IndependentSource;
-use outram_mc_libs::source::spatial::{BoxSource, PointSource, SpatialKind};
-use outram_mc_libs::physics::transport_csg::SourceBox;
+use outram_mc_libs::outrammc::lib::FixedSource;
+use outram_mc_libs::outrammc::lib::KeffSettings;
+use outram_mc_libs::outrammc::lib::{TrackLog, TrackRecorder, TrackState};
+use outram_mc_libs::outrammc::stats::{AngleKind, IsotropicAngle, MonodirectionalAngle};
+use outram_mc_libs::outrammc::stats::{EnergyKind, Monoenergetic, WattSpectrum};
+use outram_mc_libs::outrammc::IndependentSource;
+use outram_mc_libs::outrammc::stats::{BoxSource, PointSource, SpatialKind};
+use outram_mc_libs::outrammc::SourceBox;
 use uom::si::f64::ThermodynamicTemperature;
 use uom::si::thermodynamic_temperature::kelvin;
 

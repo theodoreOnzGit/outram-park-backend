@@ -33,13 +33,13 @@ use std::path::PathBuf;
 
 use njoy_outram_park_fork::hdf5::nuclide_read::read_nuclide_selected;
 use njoy_outram_park_fork::hdf5::thermal_read::read_thermal_selected;
-use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::SurfaceKind;
-use outram_mc_libs::material::nuclide::Nuclide;
-use outram_mc_libs::material::thermal::ThermalScattering;
+use outram_mc_libs::outrammc::Position;
+use outram_mc_libs::outrammc::surfaces::SurfaceKind;
+use outram_mc_libs::outrammc::data::Nuclide;
+use outram_mc_libs::outrammc::data::ThermalScattering;
 use outram_mc_libs::outrammc::{self, cm, BoundaryType::Reflective, Cell, Geometry, HexLattice, RectLattice, Universe};
-use outram_mc_libs::physics::keff::KeffSettings;
-use outram_mc_libs::physics::transport_csg::SourceBox;
+use outram_mc_libs::outrammc::lib::KeffSettings;
+use outram_mc_libs::outrammc::SourceBox;
 use uom::si::f64::ThermodynamicTemperature;
 use uom::si::thermodynamic_temperature::kelvin;
 

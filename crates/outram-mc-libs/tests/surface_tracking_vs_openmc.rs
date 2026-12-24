@@ -24,10 +24,10 @@
 //! (`tests/cpp_unit_tests/test_region.cpp`) are ported below with OpenMC's own
 //! expected values.
 
-use outram_mc_libs::geometry::cell::{HalfSpaceSense, SurfaceToken};
-use outram_mc_libs::geometry::crossing::SurfaceKindExt;
-use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::geometry::surface::SurfaceKind;
+use outram_mc_libs::outrammc::lib::{HalfSpaceSense, SurfaceToken};
+use outram_mc_libs::outrammc::lib::SurfaceKindExt;
+use outram_mc_libs::outrammc::{Direction, Position};
+use outram_mc_libs::outrammc::surfaces::SurfaceKind;
 use outram_mc_libs::outrammc::{self, cm, Cell, Fill, Lowered, Region, Surface};
 
 const REFERENCE: &str =

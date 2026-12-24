@@ -99,7 +99,7 @@ def surface(s):
     name, keys, fields = raw[kind]
     body = ", ".join(f"{f}: {num(c[k])}" for f, k in zip(fields, keys))
     # The struct's full path: `outrammc` shadows some names with builders.
-    return (f"outrammc::Surface::from(SurfaceKind::{name}(outram_mc_libs::geometry::surface::{name} "
+    return (f"outrammc::Surface::from(SurfaceKind::{name}(outrammc::surfaces::{name} "
             f"{{ {body}, bc: outrammc::BoundaryType::Transmissive }}))" + edge)
 
 
@@ -459,8 +459,8 @@ def emit(name, deck_text, densities, ks, banks, references, tracks, skipped):
         metric = {"std_dev": "StandardDeviation", "variance": "Variance",
                   "rel_err": "RelativeError"}[keff_trigger.findtext("type")]
         active_generations = int(settings_xml.findtext("trigger/max_batches")) - inactive
-        extra += ("\n        keff_trigger: Some(outram_mc_libs::tally::trigger::Trigger {\n"
-                  f"            metric: outram_mc_libs::tally::trigger::TriggerMetric::{metric},\n"
+        extra += ("\n        keff_trigger: Some(outrammc::Trigger {\n"
+                  f"            metric: outrammc::TriggerMetric::{metric},\n"
                   f"            threshold: {num(keff_trigger.findtext('threshold'))},\n"
                   "            ignore_zeros: false,\n        }),\n"
                   f"        keff_trigger_min_active: {st.batches - inactive},")

@@ -134,8 +134,38 @@ pub mod outrammc {
     pub use crate::physics::track_output::Track;
     pub use crate::physics::weight_windows::WeightWindows;
 
+    pub use crate::geometry::position::{Direction, Position};
+    pub use crate::physics::transport_csg::SourceBox;
+    pub use crate::tally::filter::{FilterKind, TransformedMeshFilter};
+    pub use crate::tally::mesh::MeshKind;
+    pub use crate::tally::tally::ScoreType;
+    pub use crate::tally::trigger::TriggerMetric;
+
+    /// OpenMC's surface classes as plain records, with coefficients in cm: for
+    /// a value the `uom` builders cannot take exactly (a 16-digit radius moves
+    /// by one bit through metres).
+    pub mod surfaces {
+        pub use crate::geometry::surface::{
+            Plane, Quadric, Sphere, SurfaceKind, XCone, XCylinder, XPlane, XTorus, YCone, YCylinder, YPlane,
+            YTorus, ZCone, ZCylinder, ZPlane, ZTorus,
+        };
+    }
+
+    /// `openmc.lib` and the engine settings the Python API reaches through
+    /// XML: stepping a run, its source bank, particle tracks and fixed sources.
+    pub mod lib {
+        pub use crate::geometry::cell::{HalfSpaceSense, SurfaceToken};
+        pub use crate::geometry::crossing::SurfaceKindExt;
+        pub use crate::physics::fixed_source::FixedSource;
+        pub use crate::physics::keff::KeffSettings;
+        pub use crate::physics::track_output::{TrackLog, TrackRecorder, TrackState};
+        pub use crate::physics::transport_csg::{BankedSite, CsgPowerIteration};
+        pub use crate::physics::variance_reduction::VarianceReduction;
+    }
+
     /// `openmc.data`.
     pub mod data {
+        pub use crate::material::nuclide::Nuclide;
         pub use njoy_outram_park_fork::wmp::WindowedMultipole;
         pub use crate::material::thermal::ThermalScattering;
         pub use njoy_outram_park_fork::thermr::mf7::CoherentElastic;
@@ -183,6 +213,10 @@ pub mod outrammc {
         }
         pub mod transfer_rates {
             #[cfg(feature = "std")]
+            pub use crate::depletion::external_rates::{deplete_with_external_rates, MassRateUnit, RateUnit};
+            #[cfg(feature = "std")]
+            pub use crate::depletion::MicroRate;
+            #[cfg(feature = "std")]
             pub use crate::depletion::external_rates::ExternalSourceRates;
             #[cfg(feature = "std")]
             pub use crate::depletion::external_rates::TransferRates;
@@ -214,6 +248,11 @@ pub mod outrammc {
 
     /// `openmc.stats`.
     pub mod stats {
+        // `openmc.stats` spatial, angular and energy distributions as the
+        // source takes them.
+        pub use crate::source::angle::{AngleKind, IsotropicAngle, MonodirectionalAngle};
+        pub use crate::source::energy::{EnergyKind, Monoenergetic, WattSpectrum};
+        pub use crate::source::spatial::{BoxSource, PointSource, SpatialKind};
         pub use crate::source::distribution::Tabular;
         pub use crate::source::distribution::Legendre;
         pub use crate::source::distribution::Mixture;
