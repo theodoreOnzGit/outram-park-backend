@@ -126,7 +126,7 @@ fn thermal(table: &str) -> ThermalScattering {
 
 /// Run a deck and compare every generation with OpenMC. `bound` lists the
 /// nuclides each of the deck's S(a,b) tables applies to.
-fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, resonance: Option<Resonance>, bound: &[(&str, &[&str])], openmc: &[u64], banks: &[u64], tallies: Vec<(Tally, usize, u64, &[&str])>, tracks: (usize, u64)) {
+fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, resonance: Option<Resonance>, bound: &[(&str, &[&str])], openmc: &[u64], combined: (u64, u64), banks: &[u64], tallies: Vec<(Tally, usize, u64, &[&str])>, tracks: (usize, u64)) {
     let log = TrackLog::new(TRACKS, STATES);
     let mut tracked = keff.clone();
     tracked.track_log = Some(log.clone());
@@ -140,6 +140,8 @@ fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: b
     };
     let ours: Vec<u64> = result.k_by_generation.iter().map(|k| k.to_bits()).collect();
     assert_eq!(ours, openmc, "k by generation");
+    let ours = result.k_combined.map(|(k, std)| (k.to_bits(), std.to_bits()));
+    assert_eq!(ours, Some(combined), "combined k and its standard deviation");
 
     let mut traced = traced;
     let _ = load(&mut traced, ptables, resonance, bound);

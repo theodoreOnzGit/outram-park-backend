@@ -385,7 +385,7 @@ def emit_fixed(name, xml, st, model, lines, tally_text, tracks):
             f"fn {name}_matches_openmc() {{\n" + "\n".join(lines) + "\n}\n")
 
 
-def emit(name, deck_text, densities, ks, banks, references, tracks, skipped):
+def emit(name, deck_text, densities, ks, combined, banks, references, tracks, skipped):
     with tempfile.TemporaryDirectory() as tmp:
         path = pathlib.Path(tmp) / "model.xml"
         path.write_text(deck_text)
@@ -658,7 +658,7 @@ def emit(name, deck_text, densities, ks, banks, references, tracks, skipped):
         lines.append("    let cells = root.clone();")
     lines.append(
         f"    compare(\n        root,\n        SourceBox {{ lower: {point(lower)}, upper: {point(upper)} }},\n"
-        f"        settings,\n        {ptables},\n        {resonance_scattering(xml)},\n        &[{arms}],\n        &[{', '.join(ks)}],\n        &[{', '.join(banks)}],\n        vec![{tally_text}],\n        ({tracks[0]}, {tracks[1]}),\n    );")
+        f"        settings,\n        {ptables},\n        {resonance_scattering(xml)},\n        &[{arms}],\n        &[{', '.join(ks)}],\n        ({combined[0]}, {combined[1]}),\n        &[{', '.join(banks)}],\n        vec![{tally_text}],\n        ({tracks[0]}, {tracks[1]}),\n    );")
     return (f"#[test]\n#[ignore = \"needs the HDF5 library in OUTRAM_ICSBEP_XS\"]\n"
             f"fn {name}_matches_openmc() {{\n" + "\n".join(lines) + "\n}\n")
 
@@ -703,6 +703,7 @@ def reference(deck_path, lib, shim):
     if out.returncode:
         raise Unsupported("OpenMC did not run: " + (out.stderr.strip().splitlines() or ["?"])[-1][:200])
     densities, ks, banks, tallies, tracks = {}, [], [], {}, None
+    combined = None
     for line in out.stdout.splitlines():
         f = line.split()
         if f[:1] == ["MATERIAL"]:
@@ -710,6 +711,8 @@ def reference(deck_path, lib, shim):
                 (p.split("=")[0], float(p.split("=")[1])) for p in f[3:]]
         elif f[:1] == ["K"]:
             ks.append(f[1])
+        elif f[:1] == ["KCOMBINED"]:
+            combined = (f[1], f[2])
         elif f[:1] == ["TALLY"]:
             tallies[int(f[1])] = (f[2], int(f[3]))
         elif f[:1] == ["BANK"]:
@@ -718,7 +721,7 @@ def reference(deck_path, lib, shim):
             tracks = (int(f[1]), f[2])
     if tracks is None:
         raise Unsupported("OpenMC wrote no track digest")
-    return densities, ks, banks, tallies, tracks
+    return densities, ks, banks, tallies, tracks, combined
 
 
 def deck_text(folder):
@@ -753,13 +756,13 @@ def main():
             with tempfile.TemporaryDirectory() as tmp:
                 deck_path = pathlib.Path(tmp) / "deck.xml"
                 deck_path.write_text(without_mesh_surface_tallies(text))
-                densities, ks, banks, tallies, tracks = reference(deck_path, lib, shim)
+                densities, ks, banks, tallies, tracks, combined = reference(deck_path, lib, shim)
                 if deck_path.read_text() != text:
                     # The tallies left out above, from a run with them in:
                     # only their tracks differ, not `k` or the other scores.
                     deck_path.write_text(text)
                     tallies = reference(deck_path, lib, shim)[3]
-            bodies.append(emit(re.sub(r"[^a-z0-9_]", "_", name.lower()), text, densities, ks, banks, tallies, tracks, unasserted))
+            bodies.append(emit(re.sub(r"[^a-z0-9_]", "_", name.lower()), text, densities, ks, combined, banks, tallies, tracks, unasserted))
             print("OK", name)
         except Unsupported as why:
             refused.append((name, str(why)))
