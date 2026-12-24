@@ -1463,6 +1463,29 @@ impl Model {
         }
     }
 
+    /// The index-based geometry and materials this model runs, with any
+    /// S(α,β) substitution [`Self::load_with_thermal`] made.
+    #[must_use]
+    pub fn parts(&self) -> (&CsgGeometry, &[CsgMaterial]) {
+        (&self.geometry, &self.materials)
+    }
+
+    /// Load `names` as well as the materials' nuclides, after them, as
+    /// OpenMC does for nuclides only a tally names (`Tally::set_nuclides`).
+    ///
+    /// Call it before [`Self::load`] or [`Self::load_with_thermal`]: the
+    /// URR random stream is keyed by nuclide index, and an S(α,β) copy of a
+    /// nuclide (which OpenMC does not make) must come after these (gh:#2201).
+    #[must_use]
+    pub fn also_load(mut self, names: &[&str]) -> Self {
+        for name in names {
+            if !self.nuclide_names.iter().any(|n| n == name) {
+                self.nuclide_names.push((*name).into());
+            }
+        }
+        self
+    }
+
     /// Run on one thread.
     #[must_use]
     pub fn sequential(mut self) -> Self {

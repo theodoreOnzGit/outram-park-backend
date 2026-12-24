@@ -30,16 +30,19 @@
 //!
 //! # Departures
 //!
-//! 1. **Flux mode only.** Upstream's default `reaction_rate_mode="direct"`
-//!    tallies each reaction per nuclide; this collapses the group flux, which
-//!    is upstream's `"flux"` mode. Run OpenMC in `"flux"` mode with the same
-//!    group bounds to compare like with like.
+//! 1. **Flux mode by default.** ~~Flux mode only.~~ **CORRECTED 2026-12-24**:
+//!    upstream's default `reaction_rate_mode="direct"` is
+//!    [`CoupledOperator::with_direct_rates`]. Without it this collapses the
+//!    group flux, which is upstream's `"flux"` mode: run OpenMC in `"flux"`
+//!    mode with the same group bounds to compare like with like.
 //! 2. **Reactions:** `(n,gamma)`, `fission` and `(n,2n)` (MT 102, 18, 16),
 //!    the three channels [`MicroRate`] carries. A chain reaction outside
 //!    these is not tallied.
-//! 3. **Seeds:** each transport call uses `settings.seed + call index`, so
-//!    successive evaluations are independent draws. Upstream reuses its
-//!    settings seed; that changes no expectation.
+//! 3. **Seeds:** by default each transport call uses
+//!    `settings.seed + call index`, so successive evaluations are independent
+//!    draws. ~~Upstream reuses its settings seed~~ **CORRECTED 2026-12-24**:
+//!    upstream keeps the seed but carries `total_gen` and `k` on between
+//!    calls, which [`CoupledOperator::with_upstream_seed`] does.
 //! 4. **Nuclides without data** keep their chain atoms and get no rates, as
 //!    upstream; the caller says which transport nuclide carries each chain
 //!    nuclide.
@@ -56,6 +59,7 @@ use super::integrators::{AverageRates, Keff, OperatorResult, TransportOperator};
 use super::matrix::DepletionMatrix;
 use super::microxs::{nuclide_collapse_rate, NuclideReaction};
 use super::{MicroRate, ReactionRates};
+use crate::tally::filter::NuclideFilter;
 use crate::prelude::{FilterKind, Geometry, KeffSettings, Material, NuclideComponent, Nuclide, ScoreType, SourceBox, Tally};
 
 /// Upstream's normalisation helpers.
@@ -112,8 +116,19 @@ pub struct CoupledOperator {
     data: Vec<ChainNuclideData>,
     energies: Vec<f64>,
     normalization: CoupledNormalization,
+    /// `reaction_rate_mode = "direct"` ([`Self::with_direct_rates`]).
+    direct: bool,
+    /// `operator.round_number` ([`Self::with_round_number`]).
+    round_number: bool,
+    /// Calls follow on as OpenMC's do ([`Self::with_upstream_seed`]).
+    same_seed: bool,
+    /// Components of each depletable material that no chain nuclide carries,
+    /// as given (direct mode).
+    others: Vec<Vec<NuclideComponent>>,
     /// Transport calls made so far.
     pub calls: u64,
+    /// `k` of the last call, the next one's starting guess (upstream seed).
+    last_k: f64,
     /// Group flux of each depletable material from the last call.
     pub last_group_flux: Vec<Vec<f64>>,
 }
@@ -168,8 +183,92 @@ impl CoupledOperator {
             data,
             energies,
             normalization,
+            direct: false,
+            round_number: false,
+            same_seed: false,
+            others: Vec::new(),
             calls: 0,
+            last_k: 1.0,
         })
+    }
+
+    /// Upstream's default `reaction_rate_mode = "direct"`
+    /// (`DirectReactionRateHelper`): each chain nuclide's `(n,gamma)` and
+    /// fission rates are tallied at unit atom density, by material, instead of
+    /// being collapsed from a group flux. Also as upstream, each call writes a
+    /// depletable material as the chain nuclides with data and a positive
+    /// density, in chain order, then its other nuclides
+    /// (`_update_materials`). `(n,2n)` is not tallied; `energies`, the
+    /// reaction tables and [`Self::last_group_flux`] are not used.
+    ///
+    /// The transport nuclides must be in the order OpenMC loads them.
+    #[must_use]
+    pub fn with_direct_rates(mut self) -> Self {
+        self.direct = true;
+        let carried = |i: usize| self.data.iter().any(|nd| nd.transport == Some(i));
+        self.others = self
+            .depletable
+            .iter()
+            .map(|&m| self.materials[m].components.iter().filter(|c| !carried(c.nuclide_idx)).cloned().collect())
+            .collect();
+        self
+    }
+
+    /// `operator.round_number = True`: densities written to transport are
+    /// rounded to eight decimals of their mantissa (direct mode).
+    #[must_use]
+    pub fn with_round_number(mut self) -> Self {
+        self.round_number = true;
+        self
+    }
+
+    /// Successive transport calls as OpenMC's `openmc.lib.reset` and
+    /// `openmc.lib.run` leave them (departure 3 otherwise): the same
+    /// `settings.seed`, the generation counter `total_gen` carried on (so each
+    /// call draws new streams), and the first fission sites normalised with
+    /// the previous call's `k`.
+    #[must_use]
+    pub fn with_upstream_seed(mut self) -> Self {
+        self.same_seed = true;
+        self
+    }
+
+    /// `_update_materials`, direct mode.
+    fn rewrite_material(&mut self, d: usize, atoms: &[f64]) {
+        let v = self.volumes[d];
+        let round = |value: f64| {
+            if !self.round_number {
+                return value;
+            }
+            let magnitude = petir::real::log10(value).floor();
+            let scale = petir::real::powf(10.0, magnitude);
+            // Correctly rounded decimal, as Python's `round(x, 8)`.
+            match alloc::format!("{:.8}", value / scale).parse::<f64>() {
+                Ok(rounded) => rounded * scale,
+                Err(e) => panic!("a formatted float does not parse: {e}"),
+            }
+        };
+        let chain = self.data.iter().zip(atoms).filter_map(|(nd, a)| Some((nd.transport?, 1.0e-24 * (a / v))));
+        let others = self.others[d].iter().map(|c| (c.nuclide_idx, c.atom_density));
+        let mut components: Vec<NuclideComponent> = chain.chain(others).filter(|&(_, val)| val > 0.0).map(|(t, val)| NuclideComponent::new(t, round(val))).collect();
+        // `openmc_material_set_densities` ends in `set_density(sum,
+        // "atom/b-cm")`, which normalises by the sum and multiplies back
+        // (`material.cpp`): some densities move by one rounding step, and the
+        // particle tracks with them.
+        let sum = components.iter().fold(0.0, |total, c| total + c.atom_density);
+        for c in &mut components {
+            c.atom_density = c.atom_density / sum * sum;
+        }
+        self.materials[self.depletable[d]].components = components;
+    }
+
+    /// The direct-mode reaction-rate tally.
+    fn rate_tally(&self) -> Tally {
+        let nuclides = self.data.iter().filter_map(|nd| nd.transport).map(Some).collect();
+        Tally::new(1, "depletion rates", vec![
+                FilterKind::material(self.depletable.clone()),
+                FilterKind::Nuclide(NuclideFilter { nuclides, multiply_density: false }),
+            ], vec![ScoreType::NGamma, ScoreType::Fission])
     }
 
     /// Chain nuclide names, the order of every atom vector.
@@ -211,15 +310,28 @@ impl TransportOperator for CoupledOperator {
             });
         }
         for (d, atoms) in n.iter().enumerate() {
-            self.write_atoms(d, atoms);
+            if self.direct {
+                self.rewrite_material(d, atoms);
+            } else {
+                self.write_atoms(d, atoms);
+            }
         }
         let groups = self.energies.len() - 1;
-        let mut tally = Tally::new(1, "depletion flux", vec![
-                FilterKind::material(self.depletable.clone()),
-                FilterKind::energy(self.energies.clone()),
-            ], vec![ScoreType::Flux]);
+        let mut tally = if self.direct {
+            self.rate_tally()
+        } else {
+            Tally::new(1, "depletion flux", vec![
+                    FilterKind::material(self.depletable.clone()),
+                    FilterKind::energy(self.energies.clone()),
+                ], vec![ScoreType::Flux])
+        };
         let mut settings = self.settings.clone();
-        settings.seed = self.settings.seed.wrapping_add(self.calls);
+        if self.same_seed {
+            settings.seeding.total_gen += (self.calls * (settings.n_inactive + settings.n_active) as u64) as i64;
+            settings.initial_k = if self.calls == 0 { settings.initial_k } else { self.last_k };
+        } else {
+            settings.seed = self.settings.seed.wrapping_add(self.calls);
+        }
         self.calls += 1;
         let res = crate::outrammc::Model::from_parts(&self.geom, &self.materials, self.source, &settings).run_tallied(&self.nuclides, Some(&mut tally))
             .map_err(|e| e.to_string())?;
@@ -230,18 +342,33 @@ impl TransportOperator for CoupledOperator {
         let mut energy = 0.0;
         let mut tallied: Vec<Vec<(f64, f64, f64)>> = Vec::with_capacity(n.len());
         for (d, atoms) in n.iter().enumerate() {
-            let flux: Vec<f64> = (0..groups).map(|g| tally.bins[d * groups + g].mean(n_active)).collect();
+            let flux: Vec<f64> = if self.direct { Vec::new() } else { (0..groups).map(|g| tally.bins[d * groups + g].mean(n_active)).collect() };
             let collapse = |rx: &Option<NuclideReaction>| rx.as_ref().map_or(0.0, |r| nuclide_collapse_rate(r, &self.energies, &flux));
+            let rated = self.data.iter().filter(|nd| nd.transport.is_some()).count();
+            let mut slot = 0;
             let rates: Vec<(f64, f64, f64)> = self
                 .data
                 .iter()
-                .map(|nd| if nd.transport.is_some() { (collapse(&nd.gamma), collapse(&nd.fission), collapse(&nd.n2n)) } else { (0.0, 0.0, 0.0) })
+                .map(|nd| {
+                    if nd.transport.is_none() {
+                        (0.0, 0.0, 0.0)
+                    } else if self.direct {
+                        let at = |score: usize| tally.bins[(d * rated + slot) * 2 + score].mean(n_active);
+                        let pair = (at(0), at(1), 0.0);
+                        slot += 1;
+                        pair
+                    } else {
+                        (collapse(&nd.gamma), collapse(&nd.fission), collapse(&nd.n2n))
+                    }
+                })
                 .collect();
             let volume_b_cm = 1e24 * self.volumes[d];
             let fission_rates: Vec<f64> = rates.iter().zip(atoms).map(|(r, a)| r.1 * (a / volume_b_cm)).collect();
             let q: Vec<f64> = self.data.iter().map(|nd| nd.fission_q).collect();
             energy = chain_fission_energy(energy, &fission_rates, &q);
-            self.last_group_flux[d] = flux;
+            if !self.direct {
+                self.last_group_flux[d] = flux;
+            }
             tallied.push(rates);
         }
         let factor = match self.normalization {
@@ -257,7 +384,13 @@ impl TransportOperator for CoupledOperator {
             }
             out.push(rr);
         }
-        Ok(OperatorResult { k: Keff { value: res.k_mean, std_dev: res.k_std }, rates: MaterialRates(out) })
+        self.last_k = res.k_mean;
+        // Direct mode reports `openmc.lib.keff()`, the combined estimator.
+        let k = match res.k_combined {
+            Some((value, std_dev)) if self.direct => Keff { value, std_dev },
+            _ => Keff { value: res.k_mean, std_dev: res.k_std },
+        };
+        Ok(OperatorResult { k, rates: MaterialRates(out) })
     }
 
     fn form_matrix(&self, rates: &MaterialRates, material: usize) -> Result<DepletionMatrix, String> {

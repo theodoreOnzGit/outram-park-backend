@@ -256,6 +256,11 @@ pub struct KeffSettings {
     /// OpenMC's layout is the only one. See `crate::rng::openmc_seeding` for
     /// what it does and does not make identical to OpenMC.
     pub seeding: crate::rng::openmc_seeding::OpenMcSeeding,
+    /// `k` the first generation normalises its fission sites with: OpenMC
+    /// `simulation::keff`, 1.0 in a fresh run. `openmc.lib.reset` keeps it, so
+    /// a depletion step starts from the previous step's `k` (gh:#2201).
+    /// Used by the CSG drivers.
+    pub initial_k: f64,
     /// Clamp a centre-of-mass continuum inelastic draw to the two-body bound
     /// (gh:#2195). `false` as OpenMC, which applies no clamp.
     pub two_body_cap: bool,
@@ -317,6 +322,7 @@ impl Default for KeffSettings {
             rel_max_lost_particles: 1.0e-6,
             delta_tally_estimator: Default::default(),
             seeding: Default::default(),
+            initial_k: 1.0,
             two_body_cap: false,
             source_only_fissionable: false,
             source_energy_ev: None,

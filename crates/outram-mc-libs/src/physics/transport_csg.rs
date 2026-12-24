@@ -559,7 +559,7 @@ pub(crate) fn run_keff_csg_seq_progress<G: FnMut(GenerationProgress) + Send>(
 
     let n_gen = settings.n_inactive + settings.n_active;
     let mut k_by_generation = Vec::with_capacity(n_gen);
-    let mut k_running = 1.0;
+    let mut k_running = settings.initial_k;
     let mut openmc_keff = OpenMcKeff::default();
     let mut active_k = Vec::with_capacity(settings.n_active);
 
@@ -823,7 +823,7 @@ impl CsgPowerIteration {
             seed,
             finished: n_gen == 0 || source.is_empty(),
             source,
-            k_running: 1.0,
+            k_running: settings.initial_k,
             active_k: Vec::with_capacity(settings.n_active),
             openmc_keff: OpenMcKeff::default(),
             generation: 0,
@@ -977,7 +977,7 @@ pub(crate) fn run_keff_csg_par_progress<G: FnMut(GenerationProgress) + Send>(
 
     let n_gen = settings.n_inactive + settings.n_active;
     let mut k_by_generation = Vec::with_capacity(n_gen);
-    let mut k_running = 1.0;
+    let mut k_running = settings.initial_k;
     let mut openmc_keff = OpenMcKeff::default();
     let mut active_k = Vec::with_capacity(settings.n_active);
 

@@ -43,7 +43,7 @@ op.round_number = True
 dt = [15.0 * 24 * 60 * 60] * 3
 power = 2.337e15 * 4 * JOULE_PER_EV * 1e6
 openmc.deplete.pool.USE_MULTIPROCESSING = False
-openmc.deplete.PredictorIntegrator(op, dt, power).integrate()
+openmc.deplete.PredictorIntegrator(op, dt, power).integrate(write_rates=True)
 
 results = openmc.deplete.Results("depletion_results.h5")
 for n, step in enumerate(results):
