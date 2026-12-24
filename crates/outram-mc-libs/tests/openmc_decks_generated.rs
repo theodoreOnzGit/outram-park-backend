@@ -25,24 +25,61 @@
 //!
 //! | deck | why |
 //! |---|---|
-//! | `collision_track` | no single deck (sub-cases, or built by test.py) |
+//! | `collision_track/case_1_Reactions` | setting collision_track |
+//! | `collision_track/case_2_Cell_ID` | setting collision_track |
+//! | `collision_track/case_3_Material_ID` | setting collision_track |
+//! | `collision_track/case_4_Nuclide_ID` | setting collision_track |
+//! | `collision_track/case_5_Universe_ID` | setting collision_track |
+//! | `collision_track/case_6_deposited_energy_threshold` | setting collision_track |
+//! | `collision_track/case_7_all_parameters_used_together` | setting collision_track |
 //! | `diff_tally` | OpenMC did not run:           present in your cross_sections.xml file. |
 //! | `eigenvalue_genperbatch` | setting generations_per_batch |
-//! | `filter_distribcell` | no single deck (sub-cases, or built by test.py) |
-//! | `ifp` | no single deck (sub-cases, or built by test.py) |
-//! | `lattice_distribmat` | no single deck (sub-cases, or built by test.py) |
+//! | `ifp/groupwise` | setting ifp_n_generation |
+//! | `ifp/total` | setting ifp_n_generation |
+//! | `lattice_distribmat/True` | generator error: IndexError: list index out of range |
 //! | `lattice_distribrho` | cell density |
 //! | `model_xml` | setting photon_transport |
 //! | `multipole` | setting temperature_multipole |
-//! | `particle_production_fission` | no single deck (sub-cases, or built by test.py) |
+//! | `particle_production_fission/local` | setting shared_secondary_bank |
+//! | `particle_production_fission/shared` | setting shared_secondary_bank |
 //! | `particle_restart_eigval` | OpenMC did not run: ERROR: No boundary conditions were applied to any surfaces! |
 //! | `particle_restart_fixed` | OpenMC did not run: ERROR: No boundary conditions were applied to any surfaces! |
 //! | `particle_restart_fixed_shared_secondary` | OpenMC did not run: ERROR: No boundary conditions were applied to any surfaces! |
-//! | `periodic_6fold` | no single deck (sub-cases, or built by test.py) |
-//! | `periodic_cyls` | no single deck (sub-cases, or built by test.py) |
 //! | `resonance_scattering` | setting resonance_scattering |
 //! | `surface_source` | no single deck (sub-cases, or built by test.py) |
-//! | `surface_source_write` | no single deck (sub-cases, or built by test.py) |
+//! | `surface_source_write/case-01` | setting surf_source_write |
+//! | `surface_source_write/case-02` | setting surf_source_write |
+//! | `surface_source_write/case-03` | setting surf_source_write |
+//! | `surface_source_write/case-04` | setting surf_source_write |
+//! | `surface_source_write/case-05` | setting surf_source_write |
+//! | `surface_source_write/case-06` | setting surf_source_write |
+//! | `surface_source_write/case-07` | setting surf_source_write |
+//! | `surface_source_write/case-08` | setting surf_source_write |
+//! | `surface_source_write/case-09` | setting surf_source_write |
+//! | `surface_source_write/case-10` | setting surf_source_write |
+//! | `surface_source_write/case-11` | setting surf_source_write |
+//! | `surface_source_write/case-12` | setting surf_source_write |
+//! | `surface_source_write/case-13` | setting surf_source_write |
+//! | `surface_source_write/case-14` | setting surf_source_write |
+//! | `surface_source_write/case-15` | setting surf_source_write |
+//! | `surface_source_write/case-16` | setting surf_source_write |
+//! | `surface_source_write/case-17` | setting surf_source_write |
+//! | `surface_source_write/case-18` | setting surf_source_write |
+//! | `surface_source_write/case-19` | setting surf_source_write |
+//! | `surface_source_write/case-20` | setting surf_source_write |
+//! | `surface_source_write/case-21` | setting surf_source_write |
+//! | `surface_source_write/case-a01` | setting surf_source_write |
+//! | `surface_source_write/case-d01` | OpenMC did not run: ERROR: DAGMC Universes are present but OpenMC was not configured with DAGMC |
+//! | `surface_source_write/case-d02` | OpenMC did not run: ERROR: DAGMC Universes are present but OpenMC was not configured with DAGMC |
+//! | `surface_source_write/case-d03` | OpenMC did not run: ERROR: DAGMC Universes are present but OpenMC was not configured with DAGMC |
+//! | `surface_source_write/case-d04` | OpenMC did not run: ERROR: DAGMC Universes are present but OpenMC was not configured with DAGMC |
+//! | `surface_source_write/case-d05` | OpenMC did not run: ERROR: DAGMC Universes are present but OpenMC was not configured with DAGMC |
+//! | `surface_source_write/case-d06` | OpenMC did not run: ERROR: DAGMC Universes are present but OpenMC was not configured with DAGMC |
+//! | `surface_source_write/case-d07` | OpenMC did not run: ERROR: DAGMC Universes are present but OpenMC was not configured with DAGMC |
+//! | `surface_source_write/case-d08` | OpenMC did not run: ERROR: DAGMC Universes are present but OpenMC was not configured with DAGMC |
+//! | `surface_source_write/case-e01` | setting surf_source_write |
+//! | `surface_source_write/case-e02` | setting surf_source_write |
+//! | `surface_source_write/case-e03` | setting surf_source_write |
 //! | `trigger_tallies` | tally triggers |
 //!
 //! Tallies not asserted (their deck's `k` and bank still are):
@@ -52,6 +89,10 @@
 //! | `asymmetric_lattice` | tally 27: tally filter DistribcellFilter |
 //! | `filter_cellinstance` | tally 1: tally filter CellInstanceFilter |
 //! | `filter_cellinstance` | tally 2: tally filter CellInstanceFilter |
+//! | `filter_distribcell_case_1` | tally 1: tally filter DistribcellFilter |
+//! | `filter_distribcell_case_3` | tally 2: tally filter DistribcellFilter |
+//! | `filter_distribcell_case_3` | tally 4: tally filter DistribcellFilter |
+//! | `filter_distribcell_case_3` | tally 6: tally filter DistribcellFilter |
 //! | `filter_mesh` | tally 2: surface current on a moved or lower-dimensional mesh |
 //! | `filter_mesh` | tally 4: surface current on a moved or lower-dimensional mesh |
 //! | `sourcepoint_restart` | tally 10: tally filter EnergyoutFilter |
@@ -791,6 +832,141 @@ fn filter_cellinstance_matches_openmc() {
 
 #[test]
 #[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn filter_distribcell_case_1_matches_openmc() {
+    let m0 = material("m1", &[("U235", 0.011529603096633248)]);
+    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]);
+    let s0 = outrammc::XPlane(cm(-3.0)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let s1 = outrammc::XPlane(cm(3.0)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let s2 = outrammc::YPlane(cm(-3.0)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let s3 = outrammc::YPlane(cm(3.0)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let s4 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(0.3));
+    let u3 = Universe::new(vec![Cell::new(&m1, outrammc::Region::all())]);
+    let u2 = Universe::new(vec![Cell::new(&m0, -&s4).id(201), Cell::new(&m1, !&s4)]);
+    let l5 = RectLattice::from_cm([-2.0, -2.0, -1e+50], [2.0, 2.0, 2e+50], [2, 2, 1], vec![u2.clone(), u2.clone(), u2.clone(), u2.clone()]).outer(&u3);
+    let u0 = Universe::new(vec![Cell::new(&l5, (!&s0 & -&s1 & !&s2 & -&s3))]);
+    let root = Geometry::from_universe(u0).materials(&[&m0, &m1]);
+    let settings = KeffSettings {
+        temperature_k: 293.6,
+        source_only_fissionable: false,
+        ..KeffSettings::new(1000, 0, 1)
+    };
+    let cells = root.clone();
+    compare(
+        root,
+        SourceBox { lower: Position::new(-1.0, -1.0, -1.0), upper: Position::new(1.0, 1.0, 1.0) },
+        settings,
+        true,
+        &[],
+        &[0x3fb1f4d256d38879],
+        &[],
+        vec![(Tally::new(2, "", vec![match cells.cell_filter(&[201]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0xd42c8d9636ffdb24, &[][..])],
+        (10145, 0x7a77d346f994eff2),
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn filter_distribcell_case_2_matches_openmc() {
+    let m0 = material("m1", &[("U235", 0.011529603096633248)]);
+    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]);
+    let s0 = outrammc::XPlane(cm(-2.0)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let s1 = outrammc::XPlane(cm(2.0)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let s2 = outrammc::YPlane(cm(-2.0)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let s3 = outrammc::YPlane(cm(2.0)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let s4 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(0.3));
+    let u22 = Universe::new(vec![Cell::new(&m0, -&s4).id(203), Cell::new(&m1, !&s4)]);
+    let u23 = Universe::new(vec![Cell::new(&m0, -&s4).id(205), Cell::new(&m1, !&s4)]);
+    let u20 = Universe::new(vec![Cell::new(&m0, -&s4).id(207), Cell::new(&m1, !&s4)]);
+    let u21 = Universe::new(vec![Cell::new(&m0, -&s4).id(201), Cell::new(&m1, !&s4)]);
+    let l5 = RectLattice::from_cm([-2.0, -2.0, -1e+50], [2.0, 2.0, 2e+50], [2, 2, 1], vec![u22.clone(), u23.clone(), u20.clone(), u21.clone()]);
+    let u0 = Universe::new(vec![Cell::new(&l5, (!&s0 & -&s1 & !&s2 & -&s3))]);
+    let root = Geometry::from_universe(u0).materials(&[&m0, &m1]);
+    let settings = KeffSettings {
+        temperature_k: 293.6,
+        source_only_fissionable: false,
+        ..KeffSettings::new(1000, 0, 1)
+    };
+    let cells = root.clone();
+    compare(
+        root,
+        SourceBox { lower: Position::new(-1.0, -1.0, -1.0), upper: Position::new(1.0, 1.0, 1.0) },
+        settings,
+        true,
+        &[],
+        &[0x3fa0f819752a5bef],
+        &[],
+        vec![(Tally::new(1, "", vec![match cells.cell_filter(&[201, 203, 205, 207]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 4, 0x985a365d840a0d60, &[][..])],
+        (5923, 0xb010981d3b33056f),
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn filter_distribcell_case_3_matches_openmc() {
+    let m0 = material("m1", &[("U235", 0.0004899044534492085), ("U238", 0.021848490951453355), ("O16", 0.04646970008587343)]);
+    let m1 = material("m2", &[("Zr90", 0.019597679866546716), ("Zr91", 0.004273779749322724), ("Zr92", 0.006532559955515572), ("Zr94", 0.006620168631303828), ("Zr96", 0.0010665404009005015)]);
+    let m2 = material("m3", &[("H1", 0.049385050900031896), ("O16", 0.024692525450015948), ("B10", 1.602544901706035e-05), ("B11", 6.639820093509287e-05)]);
+    let m3 = material("m4", &[("H1", 0.04404432667918163), ("O16", 0.022022163339590815), ("B10", 1.4292384007394437e-05), ("B11", 5.92175972201597e-05)]);
+    let m4 = material("m5", &[("Zr90", 0.026832178673434848), ("Zr91", 0.005851448876888999), ("Zr92", 0.008944059557811617), ("Zr94", 0.009064009044592765), ("Zr96", 0.0014602546216835293)]);
+    let m5 = material("m6", &[("H1", 0.28831459861577724), ("O16", 0.14415768547979063), ("B10", 9.355829012931432e-05), ("B11", 0.0003876423596320403)]);
+    let m6 = material("m7", &[("H1", 0.2856460114866575), ("O16", 0.14282282988962303), ("B10", 9.26918810444216e-05), ("B11", 0.0003840527165939854)]);
+    let m7 = material("m8", &[("H1", 0.47945939928114123), ("O16", 0.23972871191411552), ("B10", 0.0001555833530453947), ("B11", 0.0006446312832759072)]);
+    let m8 = material("m9", &[("H1", 0.16885143372547667), ("O16", 0.08442564916192237), ("B10", 5.479221140334663e-05), ("B11", 0.00022702122631943958)]);
+    let m9 = material("m10", &[("H1", 0.11652755499366761), ("O16", 0.05826370599762365), ("B10", 3.781330179899141e-05), ("B11", 0.0001566715627939088)]);
+    let m10 = material("m11", &[("H1", 0.02963236379214678), ("O16", 0.014816203165225302), ("B10", 9.615722957665517e-06), ("B11", 3.984086087854731e-05), ("Zr90", 0.008831517874702802), ("Zr91", 0.0019256409538406106), ("Zr92", 0.0029439390731729655), ("Zr94", 0.0029829080614374344), ("Zr96", 0.00047997144694837755)]);
+    let m11 = material("m12", &[("H1", 0.030833719695971554), ("O16", 0.015416857864050193), ("B10", 1.000553803666687e-05), ("B11", 4.145602996725945e-05), ("Zr90", 0.004415758964423396), ("Zr91", 0.0009628204828231344), ("Zr92", 0.0014719695456107869), ("Zr94", 0.0014914540398624763), ("Zr96", 0.00023998572494548563)]);
+    let s0 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(0.41));
+    let s1 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(0.475));
+    let s2 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(0.56));
+    let s3 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(0.62));
+    let s4 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(187.6));
+    let s5 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(209.0));
+    let s6 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(229.0));
+    let s7 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(249.0)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let s8 = outrammc::ZPlane(cm(-229.0)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let s9 = outrammc::ZPlane(cm(-199.0));
+    let s10 = outrammc::ZPlane(cm(-193.0));
+    let s11 = outrammc::ZPlane(cm(-183.0));
+    let s12 = outrammc::ZPlane(cm(0.0));
+    let s13 = outrammc::ZPlane(cm(183.0));
+    let s14 = outrammc::ZPlane(cm(203.0));
+    let s15 = outrammc::ZPlane(cm(215.0));
+    let s16 = outrammc::ZPlane(cm(223.0)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let u5 = Universe::new(vec![Cell::new(&m3, (!&s11 & -&s12))]);
+    let u1 = Universe::new(vec![Cell::new(&m0, -&s0), Cell::new(&m1, (!&s0 & -&s1)), Cell::new(&m2, !&s1)]);
+    let u2 = Universe::new(vec![Cell::new(&m2, -&s2), Cell::new(&m1, (!&s2 & -&s3)), Cell::new(&m2, !&s3)]);
+    let l100 = RectLattice::from_cm([-10.71, -10.71, -1e+50], [1.26, 1.26, 2e+50], [17, 17, 1], vec![u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone()]);
+    let u6 = Universe::new(vec![Cell::new(&l100, (!&s11 & -&s12)).id(60)]);
+    let l200 = RectLattice::from_cm([-224.91, -224.91, -1e+50], [21.42, 21.42, 2e+50], [21, 21, 1], vec![u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone()]);
+    let u7 = Universe::new(vec![Cell::new(&m2, (!&s12 & -&s13))]);
+    let u3 = Universe::new(vec![Cell::new(&m0, -&s0).id(27), Cell::new(&m1, (!&s0 & -&s1)), Cell::new(&m3, !&s1)]);
+    let u4 = Universe::new(vec![Cell::new(&m3, -&s2), Cell::new(&m1, (!&s2 & -&s3)), Cell::new(&m3, !&s3)]);
+    let l101 = RectLattice::from_cm([-10.71, -10.71, -1e+50], [1.26, 1.26, 2e+50], [17, 17, 1], vec![u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone()]);
+    let u8 = Universe::new(vec![Cell::new(&l101, (!&s12 & -&s13))]);
+    let l201 = RectLattice::from_cm([-224.91, -224.91, -1e+50], [21.42, 21.42, 2e+50], [21, 21, 1], vec![u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone()]);
+    let u0 = Universe::new(vec![Cell::new(&l200, (-&s5 & !&s11 & -&s12)).id(1), Cell::new(&l201, (-&s5 & !&s12 & -&s13)), Cell::new(&m7, (-&s6 & !&s8 & -&s9)), Cell::new(&m8, (-&s4 & !&s9 & -&s10)), Cell::new(&m11, (-&s4 & !&s10 & -&s11)), Cell::new(&m10, (-&s4 & !&s13 & -&s14)), Cell::new(&m9, (-&s4 & !&s14 & -&s15)), Cell::new(&m6, (-&s6 & !&s15 & -&s16)), Cell::new(&m3, (!&s5 & -&s6 & !&s9 & -&s15)), Cell::new(&m4, (!&s6 & -&s7 & !&s8 & -&s16)), Cell::new(&m5, (!&s4 & -&s5 & !&s9 & -&s11)), Cell::new(&m6, (!&s4 & -&s5 & !&s13 & -&s15))]);
+    let root = Geometry::from_universe(u0).materials(&[&m0, &m1, &m2, &m3, &m4, &m5, &m6, &m7, &m8, &m9, &m10, &m11]);
+    let settings = KeffSettings {
+        temperature_k: 293.6,
+        source_only_fissionable: false,
+        ..KeffSettings::new(100, 0, 3)
+    };
+    let cells = root.clone();
+    compare(
+        root,
+        SourceBox { lower: Position::new(-160.0, -160.0, -183.0), upper: Position::new(160.0, 160.0, 183.0) },
+        settings,
+        true,
+        &[],
+        &[0x3fea903279693411, 0x3fe666c3ceb46284, 0x3ff4d8b0701b6c00],
+        &[0xb68cd003bde1e253, 0xa495361e3f18fdbe],
+        vec![(Tally::new(1, "", vec![match cells.cell_filter(&[1]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0x89cf200e1b6b0707, &[][..]), (Tally::new(3, "", vec![match cells.cell_filter(&[60]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0xcef736131266ce80, &[][..]), (Tally::new(5, "", vec![match cells.cell_filter(&[27]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0x2db56f1043b551b1, &[][..])],
+        (42513, 0x9fd3e5dec0cb431d),
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
 fn filter_energyfun_matches_openmc() {
     let m0 = material("m1", &[("Am241", 0.02498224866423922)]);
     let s0 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(100.0)).boundary_type(outrammc::BoundaryType::Vacuum);
@@ -1195,6 +1371,48 @@ fn lattice_corner_crossing_matches_openmc() {
 
 #[test]
 #[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn lattice_distribmat_false_matches_openmc() {
+    let m0 = material("m1", &[("U235", 0.02255198209046102), ("O16", 0.04510396418092204)]);
+    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]).add_s_alpha_beta("c_H_in_H2O");
+    let s0 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(0.4));
+    let s1 = outrammc::XPlane(cm(-1.0));
+    let s2 = outrammc::XPlane(cm(0.0));
+    let s3 = outrammc::YPlane(cm(-1.0));
+    let s4 = outrammc::YPlane(cm(0.0));
+    let s5 = outrammc::YPlane(cm(1.0));
+    let s6 = outrammc::XPlane(cm(1.0));
+    let s7 = outrammc::XPlane(cm(-1.0)).boundary_type(outrammc::BoundaryType::Reflective);
+    let s8 = outrammc::XPlane(cm(1.0)).boundary_type(outrammc::BoundaryType::Reflective);
+    let s9 = outrammc::YPlane(cm(-1.0)).boundary_type(outrammc::BoundaryType::Reflective);
+    let s10 = outrammc::YPlane(cm(1.0)).boundary_type(outrammc::BoundaryType::Reflective);
+    let u1 = Universe::new(vec![Cell::new(&m0, -&s0), Cell::new(&m1, !&s0)]);
+    let l2 = RectLattice::from_cm([-1.0, -1.0, -1e+50], [1.0, 1.0, 2e+50], [1, 1, 1], vec![u1.clone()]).outer(&u1);
+    let l3 = RectLattice::from_cm([-1.0, 0.0, -1e+50], [1.0, 1.0, 2e+50], [1, 1, 1], vec![u1.clone()]).outer(&u1);
+    let l4 = RectLattice::from_cm([0.0, -1.0, -1e+50], [1.0, 1.0, 2e+50], [1, 1, 1], vec![u1.clone()]).outer(&u1);
+    let l5 = RectLattice::from_cm([0.0, 0.0, -1e+50], [1.0, 1.0, 2e+50], [1, 1, 1], vec![u1.clone()]).outer(&u1);
+    let u6 = Universe::new(vec![Cell::new(&l2, (!&s1 & -&s2 & !&s3 & -&s4)), Cell::new(&l3, (!&s1 & -&s2 & !&s4 & -&s5)), Cell::new(&l4, (!&s2 & -&s6 & !&s3 & -&s4)), Cell::new(&l5, (!&s2 & -&s6 & !&s4 & -&s5))]);
+    let u7 = Universe::new(vec![Cell::new(&u6, (!&s7 & -&s8 & !&s9 & -&s10))]);
+    let root = Geometry::from_universe(u7).materials(&[&m0, &m1]);
+    let settings = KeffSettings {
+        temperature_k: 293.6,
+        source_only_fissionable: false,
+        ..KeffSettings::new(1000, 5, 5)
+    };
+    compare(
+        root,
+        SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(0.0, 0.0, 0.0) },
+        settings,
+        true,
+        &[("c_H_in_H2O", &["H1"][..])],
+        &[0x3ffe1de3582e363c, 0x3ffdce3878e056b7, 0x3ffeea99cbe022ac, 0x3fffb77f96fa6cf9, 0x3ffc7862ba91576f, 0x3ffd3ed8311c1b86, 0x3ffd90b5323f80c8, 0x3ffde8c17ebd0c59, 0x3ffd452d3a07879c, 0x3ffd3d6128673be6],
+        &[0xdf425310b5096083, 0xcff34ee5ca7757db, 0x239953bb44108b75, 0x0a5d5e36a0cc2baa, 0x868032df3c714a1d, 0x39bf4b2179a3e80b, 0x04bbc3a8328d610d, 0x1a25d77704adafc5, 0xe7ba9908e1f09f4a],
+        vec![],
+        (61941, 0xf5cd152fa905129c),
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
 fn lattice_hex_matches_openmc() {
     let m0 = material("m1", &[("H1", 0.06670815992478886), ("O16", 0.03335407996239443), ("B10", 2.8350967968035263e-05)]);
     let m1 = material("m13", &[("U235", 0.0007729573819880964), ("U238", 0.022363883414064176), ("O16", 0.04627368159210454)]);
@@ -1492,6 +1710,180 @@ fn periodic_matches_openmc() {
         &[0x7534b83a571b0897, 0x5a942416bd82ad92, 0x726f30a78ef1703e],
         vec![],
         (54985, 0xd4dfd2e06fb121ba),
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn periodic_6fold_false_false_matches_openmc() {
+    let m0 = material("m1", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]).add_s_alpha_beta("c_H_in_H2O");
+    let m1 = material("m2", &[("U235", 0.011529603096633248)]);
+    let s0 = outrammc::Surface::from(SurfaceKind::Plane(outrammc::surfaces::Plane { a: 0.4999999999999999, b: 0.8660254037844387, c: 0.0, d: 0.0, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Periodic);
+    let s1 = outrammc::Surface::from(SurfaceKind::Plane(outrammc::surfaces::Plane { a: 0.4999999999999999, b: -0.8660254037844387, c: 0.0, d: 0.0, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Periodic);
+    let s2 = outrammc::XPlane(cm(5.0)).boundary_type(outrammc::BoundaryType::Reflective);
+    let s3 = outrammc::Surface::from(SurfaceKind::ZCylinder(outrammc::surfaces::ZCylinder { x0: 2.598076211353316, y0: 1.4999999999999998, r: 2.0, bc: outrammc::BoundaryType::Transmissive }));
+    let u0 = Universe::new(vec![Cell::new(&m0, (!&s0 & !&s1 & -&s2 & !&s3)), Cell::new(&m1, (!&s0 & !&s1 & -&s3))]);
+    let root = Geometry::from_universe(u0).materials(&[&m0, &m1]).periodic_surfaces(&s0, &s1);
+    let settings = KeffSettings {
+        temperature_k: 293.6,
+        source_only_fissionable: false,
+        ..KeffSettings::new(1000, 0, 4)
+    };
+    compare(
+        root,
+        SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(5.0, 5.0, 0.0) },
+        settings,
+        true,
+        &[("c_H_in_H2O", &["H1"][..])],
+        &[0x3ffc347db7a31de1, 0x3ffe96ad525df896, 0x3ffee23e256cba33, 0x3ffe96db9d211225],
+        &[0xbf245ec25330ce1d, 0xc3ebdc3e07b93919, 0x9afc0860dac289dd],
+        vec![],
+        (33327, 0xb2414dd9ec080543),
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn periodic_6fold_false_true_matches_openmc() {
+    let m0 = material("m5", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]).add_s_alpha_beta("c_H_in_H2O");
+    let m1 = material("m6", &[("U235", 0.011529603096633248)]);
+    let s0 = outrammc::Surface::from(SurfaceKind::Plane(outrammc::surfaces::Plane { a: 0.4999999999999999, b: 0.8660254037844387, c: 0.0, d: 0.0, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Periodic);
+    let s1 = outrammc::Surface::from(SurfaceKind::Plane(outrammc::surfaces::Plane { a: -0.4999999999999999, b: 0.8660254037844387, c: 0.0, d: 0.0, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Periodic);
+    let s2 = outrammc::XPlane(cm(5.0)).boundary_type(outrammc::BoundaryType::Reflective);
+    let s3 = outrammc::Surface::from(SurfaceKind::ZCylinder(outrammc::surfaces::ZCylinder { x0: 2.598076211353316, y0: 1.4999999999999998, r: 2.0, bc: outrammc::BoundaryType::Transmissive }));
+    let u0 = Universe::new(vec![Cell::new(&m0, (!&s0 & -&s1 & -&s2 & !&s3)), Cell::new(&m1, (!&s0 & -&s1 & -&s3))]);
+    let root = Geometry::from_universe(u0).materials(&[&m0, &m1]).periodic_surfaces(&s0, &s1);
+    let settings = KeffSettings {
+        temperature_k: 293.6,
+        source_only_fissionable: false,
+        ..KeffSettings::new(1000, 0, 4)
+    };
+    compare(
+        root,
+        SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(5.0, 5.0, 0.0) },
+        settings,
+        true,
+        &[("c_H_in_H2O", &["H1"][..])],
+        &[0x3ffc347db7a31de1, 0x3ffe96ad525df896, 0x3ffee23e256cba33, 0x3ffe96db9d211225],
+        &[0xbf245ec25330ce1d, 0xc3ebdc3e07b93919, 0x9afc0860dac289dd],
+        vec![],
+        (33327, 0xb2414dd9ec080543),
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn periodic_6fold_true_false_matches_openmc() {
+    let m0 = material("m3", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]).add_s_alpha_beta("c_H_in_H2O");
+    let m1 = material("m4", &[("U235", 0.011529603096633248)]);
+    let s0 = outrammc::Surface::from(SurfaceKind::Plane(outrammc::surfaces::Plane { a: -0.4999999999999999, b: -0.8660254037844387, c: 0.0, d: 0.0, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Periodic);
+    let s1 = outrammc::Surface::from(SurfaceKind::Plane(outrammc::surfaces::Plane { a: 0.4999999999999999, b: -0.8660254037844387, c: 0.0, d: 0.0, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Periodic);
+    let s2 = outrammc::XPlane(cm(5.0)).boundary_type(outrammc::BoundaryType::Reflective);
+    let s3 = outrammc::Surface::from(SurfaceKind::ZCylinder(outrammc::surfaces::ZCylinder { x0: 2.598076211353316, y0: 1.4999999999999998, r: 2.0, bc: outrammc::BoundaryType::Transmissive }));
+    let u0 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2 & !&s3)), Cell::new(&m1, (-&s0 & !&s1 & -&s3))]);
+    let root = Geometry::from_universe(u0).materials(&[&m0, &m1]).periodic_surfaces(&s0, &s1);
+    let settings = KeffSettings {
+        temperature_k: 293.6,
+        source_only_fissionable: false,
+        ..KeffSettings::new(1000, 0, 4)
+    };
+    compare(
+        root,
+        SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(5.0, 5.0, 0.0) },
+        settings,
+        true,
+        &[("c_H_in_H2O", &["H1"][..])],
+        &[0x3ffc347db7a31de1, 0x3ffe96ad525df896, 0x3ffee23e256cba33, 0x3ffe96db9d211225],
+        &[0xbf245ec25330ce1d, 0xc3ebdc3e07b93919, 0x9afc0860dac289dd],
+        vec![],
+        (33327, 0xb2414dd9ec080543),
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn periodic_6fold_true_true_matches_openmc() {
+    let m0 = material("m7", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]).add_s_alpha_beta("c_H_in_H2O");
+    let m1 = material("m8", &[("U235", 0.011529603096633248)]);
+    let s0 = outrammc::Surface::from(SurfaceKind::Plane(outrammc::surfaces::Plane { a: -0.4999999999999999, b: -0.8660254037844387, c: 0.0, d: 0.0, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Periodic);
+    let s1 = outrammc::Surface::from(SurfaceKind::Plane(outrammc::surfaces::Plane { a: -0.4999999999999999, b: 0.8660254037844387, c: 0.0, d: 0.0, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Periodic);
+    let s2 = outrammc::XPlane(cm(5.0)).boundary_type(outrammc::BoundaryType::Reflective);
+    let s3 = outrammc::Surface::from(SurfaceKind::ZCylinder(outrammc::surfaces::ZCylinder { x0: 2.598076211353316, y0: 1.4999999999999998, r: 2.0, bc: outrammc::BoundaryType::Transmissive }));
+    let u0 = Universe::new(vec![Cell::new(&m0, (-&s0 & -&s1 & -&s2 & !&s3)), Cell::new(&m1, (-&s0 & -&s1 & -&s3))]);
+    let root = Geometry::from_universe(u0).materials(&[&m0, &m1]).periodic_surfaces(&s0, &s1);
+    let settings = KeffSettings {
+        temperature_k: 293.6,
+        source_only_fissionable: false,
+        ..KeffSettings::new(1000, 0, 4)
+    };
+    compare(
+        root,
+        SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(5.0, 5.0, 0.0) },
+        settings,
+        true,
+        &[("c_H_in_H2O", &["H1"][..])],
+        &[0x3ffc347db7a31de1, 0x3ffe96ad525df896, 0x3ffee23e256cba33, 0x3ffe96db9d211225],
+        &[0xbf245ec25330ce1d, 0xc3ebdc3e07b93919, 0x9afc0860dac289dd],
+        vec![],
+        (33327, 0xb2414dd9ec080543),
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn periodic_cyls_xcyl_model_matches_openmc() {
+    let m0 = material("m1", &[("U235", 0.009688201897806446), ("U238", 0.038752807591225784)]);
+    let s0 = outrammc::XPlane(cm(0.0)).boundary_type(outrammc::BoundaryType::Reflective);
+    let s1 = outrammc::XPlane(cm(20.0)).boundary_type(outrammc::BoundaryType::Reflective);
+    let s2 = outrammc::Surface::from(SurfaceKind::XCylinder(outrammc::surfaces::XCylinder { y0: 0.0, z0: 0.0, r: 20.0, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Vacuum);
+    let s3 = outrammc::YPlane(cm(0.0)).boundary_type(outrammc::BoundaryType::Periodic);
+    let s4 = outrammc::Surface::from(SurfaceKind::Plane(outrammc::surfaces::Plane { a: 0.0, b: -0.5773502691896257, c: 1.0, d: 0.0, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Periodic);
+    let u1 = Universe::new(vec![Cell::new(&m0, (!&s0 & -&s1 & -&s2 & !&s3 & !&s4))]);
+    let root = Geometry::from_universe(u1).materials(&[&m0]).periodic_surfaces(&s3, &s4);
+    let settings = KeffSettings {
+        temperature_k: 293.6,
+        source_only_fissionable: false,
+        ..KeffSettings::new(1000, 0, 4)
+    };
+    compare(
+        root,
+        SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(20.0, 20.0, 20.0) },
+        settings,
+        true,
+        &[],
+        &[0x3fefa293d1a8e605, 0x3ff187869ae7dabf, 0x3ff1e64042763333, 0x3ff2bd5eb30e4780],
+        &[0x14c5fc7c99e8df10, 0x415cfb12fc70658e, 0x75d87016faddf9d5],
+        vec![],
+        (14607, 0x1c9443b9d6f2603f),
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn periodic_cyls_ycyl_model_matches_openmc() {
+    let m0 = material("m2", &[("U235", 0.009688201897806446), ("U238", 0.038752807591225784)]);
+    let s0 = outrammc::YPlane(cm(0.0)).boundary_type(outrammc::BoundaryType::Reflective);
+    let s1 = outrammc::YPlane(cm(20.0)).boundary_type(outrammc::BoundaryType::Reflective);
+    let s2 = outrammc::Surface::from(SurfaceKind::YCylinder(outrammc::surfaces::YCylinder { x0: 0.0, z0: 0.0, r: 20.0, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Vacuum);
+    let s3 = outrammc::XPlane(cm(0.0)).boundary_type(outrammc::BoundaryType::Periodic);
+    let s4 = outrammc::Surface::from(SurfaceKind::Plane(outrammc::surfaces::Plane { a: -0.5773502691896257, b: 0.0, c: 1.0, d: 0.0, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Periodic);
+    let u2 = Universe::new(vec![Cell::new(&m0, (!&s0 & -&s1 & -&s2 & !&s3 & !&s4))]);
+    let root = Geometry::from_universe(u2).materials(&[&m0]).periodic_surfaces(&s3, &s4);
+    let settings = KeffSettings {
+        temperature_k: 293.6,
+        source_only_fissionable: false,
+        ..KeffSettings::new(1000, 0, 4)
+    };
+    compare(
+        root,
+        SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(20.0, 20.0, 20.0) },
+        settings,
+        true,
+        &[],
+        &[0x3ff03849c5f76f5e, 0x3ff1415dd8ab977e, 0x3ff1aecbe7c14204, 0x3ff1658c05730672],
+        &[0x73098eafe06de4aa, 0x6a7c5c1aebb64e58, 0x39afa60270171972],
+        vec![],
+        (14872, 0x4c3b6b0aa5b1e49b),
     );
 }
 

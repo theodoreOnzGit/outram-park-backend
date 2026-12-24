@@ -9,6 +9,7 @@ usage: gen_deck.py <regression_tests dir> <libopenmc.so> <petir shim> \
            <output .rs> <name>...
 with OPENMC_CROSS_SECTIONS set and openmc importable.
 """
+import re
 import math
 import os
 import pathlib
@@ -733,7 +734,7 @@ def main():
                     # only their tracks differ, not `k` or the other scores.
                     deck_path.write_text(text)
                     tallies = reference(deck_path, lib, shim)[3]
-            bodies.append(emit(name, text, densities, ks, banks, tallies, tracks, unasserted))
+            bodies.append(emit(re.sub(r"[^a-z0-9_]", "_", name.lower()), text, densities, ks, banks, tallies, tracks, unasserted))
             print("OK", name)
         except Unsupported as why:
             refused.append((name, str(why)))
