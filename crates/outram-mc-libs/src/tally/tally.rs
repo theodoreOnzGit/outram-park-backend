@@ -353,6 +353,18 @@ mod bin_variance_tests {
     }
 }
 
+/// Which events a reaction-rate tally is estimated from (OpenMC's
+/// `TallyEstimator`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum TallyEstimator {
+    /// Every flight segment, `w d Σ_x`.
+    #[default]
+    TrackLength,
+    /// Every collision, `(w / Σ_t) Σ_x` (`score_collision_tally`,
+    /// `src/tallies/tally_scoring.cpp:2532`). Surface-tracked regions only.
+    Collision,
+}
+
 /// A tally.  Maps to `openmc::Tally`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Tally {
@@ -370,9 +382,18 @@ pub struct Tally {
     /// `physics::derivative_run::DerivativeSpec::for_tally` builds the spec for a
     /// bin's score. Scoring by the ordinary drivers ignores it.
     pub derivative: Option<crate::tally::derivative::TallyDerivative>,
+    /// The estimator; surface and mesh-surface tallies ignore it.
+    pub estimator: TallyEstimator,
 }
 
 impl Tally {
+    /// The same tally estimated from `estimator`'s events.
+    #[must_use]
+    pub fn with_estimator(mut self, estimator: TallyEstimator) -> Self {
+        self.estimator = estimator;
+        self
+    }
+
     /// Realizations (flushed batches) this tally has accumulated: the largest bin
     /// count (every bin of a tally is flushed together, so they are all equal;
     /// an unflushed tally gives 0). The count tally readers should use instead of
@@ -499,7 +520,7 @@ mod validate_tests {
             name: "mu".into(),
             filters: vec![FilterKind::mu(vec![-1.0, 0.0, 1.0])],
             scores: vec![ScoreType::Scatter],
-            bins: vec![], derivative: None,
+            bins: vec![], derivative: None, estimator: Default::default(),
         };
         let e = t.validate().unwrap_err();
         assert!(e.contains("scattering cosine"), "{e}");
@@ -528,7 +549,7 @@ mod realization_tests {
     /// remembers `n_active`; `mean(40)` shows the old mistake.
     #[test]
     fn a_tally_reports_its_own_realization_count() {
-        let mut t = Tally { id: 1, name: "n".into(), filters: vec![], scores: vec![ScoreType::Flux], bins: vec![TallyBin::default()], derivative: None };
+        let mut t = Tally { id: 1, name: "n".into(), filters: vec![], scores: vec![ScoreType::Flux], bins: vec![TallyBin::default()], derivative: None, estimator: TallyEstimator::TrackLength };
         assert_eq!(t.n_realizations(), 0);
         for _ in 0..4 {
             t.bins[0].score(10.0);
@@ -625,7 +646,7 @@ impl Tally {
     /// `openmc.Tally`: empty bins sized from the filters and scores.
     #[must_use]
     pub fn new(id: i32, name: impl Into<String>, filters: Vec<FilterKind>, scores: Vec<ScoreType>) -> Self {
-        let mut tally = Tally { id, name: name.into(), filters, scores, bins: Vec::new(), derivative: None };
+        let mut tally = Tally { id, name: name.into(), filters, scores, bins: Vec::new(), derivative: None, estimator: TallyEstimator::TrackLength };
         tally.bins = vec![TallyBin::default(); tally.n_bins()];
         tally
     }

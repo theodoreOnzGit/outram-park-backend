@@ -212,6 +212,9 @@ fn advance(r: Position, u: Direction, d: f64) -> Position {
 /// **not** a cell search upstream, so it leaves `material_last` cleared.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct EventHistory {
+    /// Set while scoring a collision-estimator tally: the flux `w / Σ_t` the
+    /// scores multiply, in place of `w d`.
+    pub(crate) collision_flux: Option<f64>,
     /// Lowest-level cell of the first locate (`particle.cpp:188`).
     pub cell_born: Option<usize>,
     /// Birth position (`particle.cpp:135`).
@@ -258,6 +261,7 @@ impl Default for EventHistory {
     /// gets, equal to the fields `FilterEvent::default()` carries.
     fn default() -> Self {
         EventHistory {
+            collision_flux: None,
             cell_born: None,
             position_born: Position::ZERO,
             n_collision: 0,

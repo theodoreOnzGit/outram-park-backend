@@ -36,6 +36,7 @@ use outram_mc_libs::outrammc::lib::{BankedSite, CsgPowerIteration};
 use outram_mc_libs::outrammc::lib::VarianceReduction;
 use outram_mc_libs::outrammc::{EnergyFilter, FilterKind, MaterialFilter, MeshFilter, TransformedMeshFilter};
 use outram_mc_libs::outrammc::{MeshKind, RegularMesh};
+use outram_mc_libs::tally::tally::TallyEstimator;
 use outram_mc_libs::outrammc::{MeshSurfaceFilter, MuSurfaceFilter};
 use outram_mc_libs::outrammc::{CylindricalMesh, MaterialFromFilter, MeshBornFilter, RectilinearMesh, SphericalMesh};
 use outram_mc_libs::outrammc::{AzimuthalFilter, CellBornFilter, CellFromFilter, CollisionFilter, PolarFilter, TimeFilter};

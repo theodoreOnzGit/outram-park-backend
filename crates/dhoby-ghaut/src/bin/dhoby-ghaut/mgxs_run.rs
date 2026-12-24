@@ -120,7 +120,7 @@ fn tallies(groups: &GroupStructure, mesh: &Arc<UnstructuredMesh>) -> (Tally, Tal
         ],
         // The same scores, same order, as `nee_soon::mgxs::matrix_tally`.
         scores: MATRIX_SCORE_TYPES.to_vec(),
-        bins: vec![TallyBin::default(); n_c * n_g * n_g * MATRIX_SCORES], derivative: None,
+        bins: vec![TallyBin::default(); n_c * n_g * n_g * MATRIX_SCORES], derivative: None, estimator: Default::default(),
     };
     (scalar, matrix)
 }

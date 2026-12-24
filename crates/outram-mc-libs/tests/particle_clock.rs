@@ -223,7 +223,7 @@ fn a_polar_filter_on_a_track_length_tally_sees_the_real_direction() {
             azimuthal: vec![-std::f64::consts::PI, std::f64::consts::PI],
         })],
         scores: vec![ScoreType::Flux],
-        bins: vec![TallyBin::default(); N_POLAR], derivative: None,
+        bins: vec![TallyBin::default(); N_POLAR], derivative: None, estimator: Default::default(),
     };
     let geom = void_ball();
     let src = FixedSource::Point {

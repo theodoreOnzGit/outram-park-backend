@@ -42,7 +42,7 @@ refused and listed, with the reason, in that file's header. ~~Tallies are not
 compared here.~~ **CHANGED 2026-12-24:** track-length tallies are compared,
 nuclide bins included, and surface and mesh-surface current tallies, rectilinear, cylindrical,
 spherical, moved and mesh-born mesh filters, material-from filters and
-(n,gamma) scores (all 64
+(n,gamma) scores, and the collision estimator (all 64
 decks identical).
 
 **Results.** ~~35 decks generated, 33 identical. `quadric_surfaces` and

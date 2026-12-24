@@ -434,6 +434,12 @@ fn score_length_like(batch: &mut [f64], tally: &Tally, point: &ScorePoint, dista
     if distance <= 0.0 || !distance.is_finite() {
         return;
     }
+    // What every score multiplies: `w d`, or the collision estimator's
+    // `w / Σ_t` given whole, so that upstream's division is not split in two.
+    let (flux_weight, flux_distance) = match hist.collision_flux {
+        Some(flux) => (1.0, flux),
+        None => (weight, distance),
+    };
     let ev = FilterEvent {
         cell_idx,
         material_idx,
@@ -497,7 +503,7 @@ fn score_length_like(batch: &mut [f64], tally: &Tally, point: &ScorePoint, dista
     // (`tally_scoring.cpp:705`, `:773`). No other score is defined with this
     // filter ([`Tally::validate`]), so this path scores nothing else.
     if let Some(dg_pos) = delayed_group_position(tally) {
-        for (i, v) in delayed_group_deposits(tally, &ev, dg_pos, macro_xs, weight * distance) {
+        for (i, v) in delayed_group_deposits(tally, &ev, dg_pos, macro_xs, flux_weight * flux_distance) {
             batch[i] += v;
         }
         return;
@@ -512,7 +518,7 @@ fn score_length_like(batch: &mut [f64], tally: &Tally, point: &ScorePoint, dista
         if let Some(moments) = tally.filters[0].expansion_moments(&ev) {
             let n_scores = tally.scores.len();
             for (s_idx, score) in tally.scores.iter().enumerate() {
-                let base = track_length_value(score, distance, macro_xs, weight, energy);
+                let base = track_length_value(score, flux_distance, macro_xs, flux_weight, energy);
                 if !base.is_finite() {
                     continue;
                 }
@@ -537,14 +543,13 @@ fn score_length_like(batch: &mut [f64], tally: &Tally, point: &ScorePoint, dista
     // a flight centred on the collision site smeared each score along the
     // ray and dropped whatever fell outside the mesh — for a helium collision
     // (`1/Σ_t ~ 5e4 cm`) essentially all of it (gh:#598).
-    if !at_point
-        && tally.filters.iter().any(|f| {
-            f.splits_track_length()
-                || splits_mesh_material(f)
-                || matches!(f, FilterKind::Cell(c) if c.matching_bins(&ev).nth(1).is_some())
-        })
-    {
-        score_track_length_split(batch, tally, &ev, distance, macro_xs, weight, energy, hist.flight);
+    // A cell filter matching several coordinate levels scores a bin for each,
+    // under either estimator (gh:#2201: the collision estimator scored only
+    // the deepest).
+    let splits = tally.filters.iter().any(|f| f.splits_track_length() || splits_mesh_material(f));
+    let many_cells = tally.filters.iter().any(|f| matches!(f, FilterKind::Cell(c) if c.matching_bins(&ev).nth(1).is_some()));
+    if (splits && !at_point) || (many_cells && !splits) {
+        score_track_length_split(batch, tally, &ev, flux_distance, macro_xs, flux_weight, energy, hist.flight);
         return;
     }
 
@@ -553,7 +558,7 @@ fn score_length_like(batch: &mut [f64], tally: &Tally, point: &ScorePoint, dista
     };
     let n_scores = tally.scores.len();
     for (s_idx, score) in tally.scores.iter().enumerate() {
-        let val = track_length_value(score, distance, macro_xs, weight, energy);
+        let val = track_length_value(score, flux_distance, macro_xs, flux_weight, energy);
         // Guard non-finite reaction-rate contributions. A track-length reaction
         // rate is `w·d·Σ_x` — an *absolute* macroscopic cross section. In a medium
         // with no thermal-scattering cutoff (free-gas moderation), a history can
@@ -1406,5 +1411,28 @@ mod nuclide_bin_tests {
         hist.set_levels([(1, 0)].into_iter());
         score_track_length_hist(&mut batch, &tally, &point, 3.0, None, &hist);
         assert_eq!(batch, [5.0, 0.0], "still from cell 0 after entering cell 1");
+    }
+}
+
+#[cfg(test)]
+mod collision_estimator_tests {
+    use super::*;
+    use crate::tally::filter::CellFilter;
+    use crate::tally::tally::TallyEstimator;
+
+    /// A collision score multiplies the flux it is given, `w / Σ_t`, and a
+    /// cell filter scores every matching level (gh:#2201).
+    #[test]
+    fn a_collision_scores_the_given_flux_at_every_matching_level() {
+        let cells = FilterKind::Cell(CellFilter { cell_indices: vec![0, 1] });
+        let tally = Tally::new(1, "", vec![cells], vec![ScoreType::Flux, ScoreType::Total]).with_estimator(TallyEstimator::Collision);
+        let mut hist = EventHistory::default();
+        hist.set_levels([(0, 0), (1, 1)].into_iter());
+        hist.collision_flux = Some(0.5);
+        let xs = MacroXs { total: 4.0, ..Default::default() };
+        let point = ScorePoint { cell_idx: 1, material_idx: 0, universe_idx: 1, cell_instance: None, energy: 1.0, position: Position::default(), direction: Direction::new(0.0, 0.0, 1.0), time: 0.0, weight: 2.0 };
+        let mut batch = vec![0.0; 4];
+        score_collision_point_hist(&mut batch, &tally, &point, 0.5, Some(&xs), &hist);
+        assert_eq!(batch, [0.5, 2.0, 0.5, 2.0]);
     }
 }

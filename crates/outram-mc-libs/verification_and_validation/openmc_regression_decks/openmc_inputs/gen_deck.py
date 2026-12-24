@@ -224,7 +224,7 @@ def one_tally(model, references, tally):
     absent = [n for n in nuclides if n != "total" and n not in present]
     if absent:
         raise Unsupported(f"tally nuclide {absent[0]} in no material")
-    if tally.estimator not in (None, "tracklength"):
+    if tally.estimator not in (None, "tracklength", "collision"):
         raise Unsupported(f"{tally.estimator} estimator")
     if tally.derivative is not None:
         raise Unsupported("tally derivative")
@@ -237,7 +237,8 @@ def one_tally(model, references, tally):
     scores = ", ".join(f"ScoreType::{SCORES[s]}" for s in tally.scores)
     digest, bins = references[tally.id]
     names = ", ".join(f'"{n}"' for n in nuclides)
-    return (f"(Tally::new({tally.id}, \"\", vec![{filters}], vec![{scores}]), {bins}, {digest}, &[{names}][..])")
+    estimator = ".with_estimator(TallyEstimator::Collision)" if tally.estimator == "collision" else ""
+    return (f"(Tally::new({tally.id}, \"\", vec![{filters}], vec![{scores}]){estimator}, {bins}, {digest}, &[{names}][..])")
 
 
 def fixed_source(st):

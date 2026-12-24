@@ -66,6 +66,8 @@
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
+use crate::tally::scoring::score_collision_point_hist;
+use crate::tally::tally::TallyEstimator;
 use crate::tally::scoring::{ScorePoint, SegmentPoint};
 use crate::geometry::cell::{SurfaceToken, TrackingMethod};
 use crate::physics::delta_tracking::handoff::{
@@ -1912,13 +1914,17 @@ fn score_flight(
     urr_seed: u64,
     cache: &mut crate::material::material::NuclideXsCache,
 ) {
+    // A flight scores track-length tallies, a collision the collision ones.
+    if (t.estimator == TallyEstimator::Collision) != hist.collision_flux.is_some() {
+        return;
+    }
     let n_gamma = t.scores.iter().any(|s| matches!(s, crate::tally::tally::ScoreType::NGamma));
     let Some(bins) = nuclide_bins(t) else {
         let mut xs = macro_xs.copied();
         if let (true, Some(x), Some(m)) = (n_gamma, xs.as_mut(), material) {
             x.n_gamma = m.n_gamma_macro_xs(None, point.energy, nuclides, urr_seed, cache);
         }
-        score_track_length_hist(batch, t, point, distance, xs.as_ref(), hist);
+        score_one(batch, t, point, distance, xs.as_ref(), hist);
         return;
     };
     // `score_tracklength_tally_general`'s loop over nuclide bins: the flux is
@@ -1933,7 +1939,15 @@ fn score_flight(
         }
         let mut of_bin = *hist;
         of_bin.nuclide_bin = Some(bin);
-        score_track_length_hist(batch, t, point, distance, xs.as_ref(), &of_bin);
+        score_one(batch, t, point, distance, xs.as_ref(), &of_bin);
+    }
+}
+
+/// [`score_flight`]'s deposit: a segment, or a point for a collision.
+fn score_one(batch: &mut [f64], t: &Tally, point: &ScorePoint, distance: f64, macro_xs: Option<&crate::material::material::MacroXs>, hist: &EventHistory) {
+    match hist.collision_flux {
+        Some(flux) => score_collision_point_hist(batch, t, point, flux, macro_xs, hist),
+        None => score_track_length_hist(batch, t, point, distance, macro_xs, hist),
     }
 }
 
@@ -2717,6 +2731,25 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                 let ci = material.sample_nuclide_urr(e, seed, nuclides, urr_seed, &mut xs_memo.nuc);
                 let nuc_idx = material.components[ci].nuclide_idx;
                 let ct_e_last = e;
+                // `score_collision_tally` (`src/particle.cpp:431`): at the
+                // collision site, with the values entering the collision.
+                let collision_tallies = |t: &Tally| t.estimator == TallyEstimator::Collision;
+                if !delta_flight
+                    && (tally.is_some_and(collision_tallies) || extra.as_deref().is_some_and(|x| x.tallies().iter().any(collision_tallies)))
+                {
+                    let mxs = xs_memo.full(materials, m, e, nuclides, urr_seed);
+                    if mxs.total > 0.0 {
+                        let mut at = hist;
+                        at.collision_flux = Some(w / mxs.total);
+                        let point = ScorePoint { cell_idx, material_idx: m, universe_idx: leaf.universe, cell_instance, energy: e, position: r, direction: u, time: time_s, weight: w };
+                        if let Some(t) = tally {
+                            score_flight(batch, t, &point, 1.0, Some(&mxs), &at, Some(material), nuclides, urr_seed, &mut xs_memo.nuc);
+                        }
+                        if let Some(x) = extra.as_deref_mut() {
+                            x.each_tally(|t, batch| score_flight(batch, t, &point, 1.0, Some(&mxs), &at, Some(material), nuclides, urr_seed, &mut xs_memo.nuc));
+                        }
+                    }
+                }
                 // gh:#2150/#2151: OpenMC's `keff_tally_collision`
                 // (`src/particle.cpp:399`), wgt·Σνf/Σt of the material.
                 {
@@ -4541,7 +4574,7 @@ impl ExtraScoring {
                     name: t.name.clone(),
                     filters: t.filters.clone(),
                     scores: t.scores.clone(),
-                    bins: Vec::new(), derivative: None,
+                    bins: Vec::new(), derivative: None, estimator: Default::default(),
                 })
                 .collect(),
             batches: self.batches.iter().map(|b| vec![0.0; b.len()]).collect(),
@@ -5123,7 +5156,7 @@ mod scored_step_tests {
                 FilterKind::material(vec![0]),
             ],
             scores: vec![ScoreType::Flux, ScoreType::NuFission],
-            bins: vec![], derivative: None,
+            bins: vec![], derivative: None, estimator: Default::default(),
         }
     }
 
