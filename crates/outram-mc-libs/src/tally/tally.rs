@@ -81,6 +81,10 @@ pub enum ScoreType {
     /// [`super::scoring::Q_FISSION_RECOVERABLE_J`] for the split and its
     /// provenance.
     FissionQRecoverable,
+    /// A reaction named by its MT, such as `(n,2n)` (16) or `(n,n1)` (51):
+    /// `get_nuclide_xs` summed over the nuclides (`src/tallies/tally_scoring.cpp`,
+    /// the `default` case). Scored by the surface-tracking transport.
+    Mt(i32),
 }
 
 /// A single tally accumulator bin: running sum + sum-of-squares for statistics.

@@ -215,6 +215,9 @@ pub struct EventHistory {
     /// Set while scoring a collision-estimator tally: the flux `w / Σ_t` the
     /// scores multiply, in place of `w d`.
     pub(crate) collision_flux: Option<f64>,
+    /// The energy after the collision \[eV\], once known: the collision
+    /// estimator's `1/v` is of `p.speed()`, which upstream reads there.
+    pub(crate) energy_after: Option<f64>,
     /// MT of the collision being scored (OpenMC's `p.event_mt()`), for a
     /// reaction filter; `0` (which matches no bin) on a flight.
     pub(crate) event_mt: i32,
@@ -265,6 +268,7 @@ impl Default for EventHistory {
     fn default() -> Self {
         EventHistory {
             collision_flux: None,
+            energy_after: None,
             event_mt: 0,
             cell_born: None,
             position_born: Position::ZERO,

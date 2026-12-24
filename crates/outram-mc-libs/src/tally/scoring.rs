@@ -289,6 +289,157 @@ pub(crate) fn score_delayed_nuclides(
     }
 }
 
+/// **The scores upstream sums nuclide by nuclide** (gh:#2201), each already
+/// multiplied by the flux, one entry per score of `tally` (`None` where the
+/// macroscopic value serves). The product order in every line is that of
+/// `score_general_ce_nonanalog` (`src/tallies/tally_scoring.cpp`, OpenMC
+/// v0.16.0, MIT), so the sums are the same to the bit. The fission scores are
+/// left to the macroscopic value where a fissile nuclide of the material
+/// carries no [`crate::material::nuclide::FissionRelease`] (a data route
+/// without it). `only` is the tally's nuclide bin, `None` for the total.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn nuclide_sums(
+    tally: &Tally,
+    energy: f64,
+    flux: f64,
+    material: &crate::material::material::Material,
+    nuclides: &[crate::material::nuclide::Nuclide],
+    only: Option<usize>,
+    no_fission: bool,
+    urr_seed: u64,
+    cache: &mut crate::material::material::NuclideXsCache,
+    energy_after: Option<f64>,
+) -> Vec<Option<f64>> {
+    use crate::material::nuclide::function_at;
+    let summed = |s: &ScoreType| {
+        matches!(
+            s,
+            ScoreType::KappaFission | ScoreType::FissionQPrompt | ScoreType::FissionQRecoverable | ScoreType::PromptNuFission
+                | ScoreType::DelayedNuFission | ScoreType::DecayRate | ScoreType::ScatterN | ScoreType::Mt(_) | ScoreType::Events | ScoreType::NGamma
+                | ScoreType::InverseVelocity
+        )
+    };
+    if !tally.scores.iter().any(summed) {
+        return Vec::new();
+    }
+    let components: Vec<_> = material.components.iter().filter(|c| only.is_none_or(|i| i == c.nuclide_idx)).collect();
+    let micro: Vec<_> = components
+        .iter()
+        .map(|c| cache.micro(&nuclides[c.nuclide_idx], c.nuclide_idx, energy, material.temperature_kelvin, urr_seed))
+        .collect();
+    // A fissile nuclide whose data route gives no release quantities.
+    let complete = components
+        .iter()
+        .zip(&micro)
+        .all(|(c, x)| x.fission == 0.0 || nuclides[c.nuclide_idx].fission_release().is_some());
+    tally
+        .scores
+        .iter()
+        .map(|score| {
+            if !summed(score) {
+                return None;
+            }
+            if matches!(score, ScoreType::InverseVelocity) {
+                // Upstream's `flux / p.speed()`; only the collision estimator
+                // sees a speed other than the flight's.
+                return energy_after.map(|e| flux / neutron_speed_cm_per_s(e));
+            }
+            let fission_score = !matches!(score, ScoreType::ScatterN | ScoreType::Mt(_) | ScoreType::Events | ScoreType::NGamma);
+            if fission_score {
+                if no_fission {
+                    return Some(0.0);
+                }
+                if !complete {
+                    return None;
+                }
+            }
+            if matches!(score, ScoreType::Events) {
+                return Some(1.0);
+            }
+            let mut sum = 0.0;
+            for (c, x) in components.iter().zip(&micro) {
+                let nuclide = &nuclides[c.nuclide_idx];
+                let n = c.atom_density;
+                match score {
+                    ScoreType::ScatterN => sum += x.elastic * n * flux,
+                    // The sampled probability-table value where the tables
+                    // apply (`get_nuclide_xs`).
+                    ScoreType::NGamma => {
+                        let sigma = if nuclide.needs_urr_draw(energy) { x.absorption - x.fission } else { nuclide.tabulated_xs(102, energy) };
+                        sum += sigma * n * flux;
+                    }
+                    ScoreType::Mt(mt) => sum += nuclide.tabulated_xs(*mt, energy) * n * flux,
+                    ScoreType::KappaFission => {
+                        if let Some(r) = nuclide.fission_release() {
+                            sum += r.q_reaction * x.fission * n * flux;
+                        }
+                    }
+                    ScoreType::FissionQPrompt | ScoreType::FissionQRecoverable => {
+                        if let Some(r) = nuclide.fission_release() {
+                            let q = if matches!(score, ScoreType::FissionQPrompt) { &r.q_prompt } else { &r.q_recoverable };
+                            let q = function_at(q.as_ref(), energy);
+                            sum += match only {
+                                Some(_) => q * n * flux * x.fission,
+                                None => q * n * x.fission,
+                            };
+                        }
+                    }
+                    ScoreType::PromptNuFission => {
+                        if let Some(r) = nuclide.fission_release() {
+                            sum += x.fission * function_at(r.prompt_nu.as_ref(), energy) * n * flux;
+                        }
+                    }
+                    ScoreType::DelayedNuFission => {
+                        if let Some(d) = nuclide.delayed() {
+                            let mut nu = 0.0;
+                            for k in 0..d.n_groups() {
+                                nu += d.group_yield_at(k, energy);
+                            }
+                            sum += x.fission * nu * n * flux;
+                        }
+                    }
+                    ScoreType::DecayRate => {
+                        if let Some(d) = nuclide.delayed() {
+                            for k in 0..d.n_groups() {
+                                let y = d.group_yield_at(k, energy);
+                                sum += match only {
+                                    Some(_) => x.fission * flux * y * n * d.lambda[k],
+                                    None => x.fission * y * n * flux * d.lambda[k],
+                                };
+                            }
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            // The fission-q total is multiplied by the flux once, at the end.
+            if only.is_none() && matches!(score, ScoreType::FissionQPrompt | ScoreType::FissionQRecoverable) {
+                sum *= flux;
+            }
+            Some(sum)
+        })
+        .collect()
+}
+
+/// A flight or collision scored with [`nuclide_sums`] in place of the
+/// macroscopic values where it gives one.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn score_summed(
+    batch: &mut [f64],
+    tally: &Tally,
+    point: &ScorePoint,
+    distance: f64,
+    macro_xs: Option<&MacroXs>,
+    hist: &EventHistory,
+    sums: &[Option<f64>],
+) {
+    let (distance, at_point) = match hist.collision_flux {
+        Some(flux) => (flux, true),
+        None => (distance, false),
+    };
+    score_length_like(batch, tally, point, distance, macro_xs, at_point, hist, sums);
+}
+
 /// Track-length contribution of one score over a streamed segment of length `d`
 /// \[cm\] at weight `w`, given the material's macroscopic cross sections at the
 /// segment energy (`None` in a void — only the flux score is defined there).
@@ -308,6 +459,8 @@ fn track_length_value(
     let wd = w * d;
     match (score, macro_xs) {
         (ScoreType::Flux, _) => wd,
+        // Summed nuclide by nuclide (`nuclide_sums`).
+        (ScoreType::Mt(_), _) => 0.0,
         (ScoreType::Total, Some(x)) => wd * x.total,
         (ScoreType::NGamma, Some(x)) => wd * x.n_gamma,
         (ScoreType::Fission, Some(x)) => wd * x.fission,
@@ -454,7 +607,7 @@ pub struct SegmentPoint {
 #[allow(clippy::too_many_arguments)]
 pub fn score_track_length(batch: &mut [f64], tally: &Tally, point: &ScorePoint, distance: f64, macro_xs: Option<&MacroXs>) {
     let ScorePoint { cell_idx, material_idx, universe_idx, cell_instance, energy, position, direction, time, weight } = *point;
-    score_length_like(batch, tally, &ScorePoint { cell_idx, material_idx, universe_idx, cell_instance, energy, position, direction, time, weight }, distance, macro_xs, false, &EventHistory::default());
+    score_length_like(batch, tally, &ScorePoint { cell_idx, material_idx, universe_idx, cell_instance, energy, position, direction, time, weight }, distance, macro_xs, false, &EventHistory::default(), &[]);
 }
 
 /// [`score_track_length`] for a caller that keeps the particle's event history
@@ -468,7 +621,7 @@ pub fn score_track_length(batch: &mut [f64], tally: &Tally, point: &ScorePoint, 
 #[allow(clippy::too_many_arguments)]
 pub fn score_track_length_hist(batch: &mut [f64], tally: &Tally, point: &ScorePoint, distance: f64, macro_xs: Option<&MacroXs>, hist: &EventHistory) {
     let ScorePoint { cell_idx, material_idx, universe_idx, cell_instance, energy, position, direction, time, weight } = *point;
-    score_length_like(batch, tally, &ScorePoint { cell_idx, material_idx, universe_idx, cell_instance, energy, position, direction, time, weight }, distance, macro_xs, false, hist);
+    score_length_like(batch, tally, &ScorePoint { cell_idx, material_idx, universe_idx, cell_instance, energy, position, direction, time, weight }, distance, macro_xs, false, hist, &[]);
 }
 
 /// A **collision-estimator** score at one point (gh:#598): deposits
@@ -497,13 +650,13 @@ pub fn score_collision_point(batch: &mut [f64], tally: &Tally, point: &ScorePoin
 #[allow(clippy::too_many_arguments)]
 pub fn score_collision_point_hist(batch: &mut [f64], tally: &Tally, point: &ScorePoint, inv_sigma: f64, macro_xs: Option<&MacroXs>, hist: &EventHistory) {
     let ScorePoint { cell_idx, material_idx, universe_idx, cell_instance, energy, position, direction, time, weight } = *point;
-    score_length_like(batch, tally, &ScorePoint { cell_idx, material_idx, universe_idx, cell_instance, energy, position, direction, time, weight }, inv_sigma, macro_xs, true, hist);
+    score_length_like(batch, tally, &ScorePoint { cell_idx, material_idx, universe_idx, cell_instance, energy, position, direction, time, weight }, inv_sigma, macro_xs, true, hist, &[]);
 }
 
 /// Shared body of [`score_track_length`] (`at_point = false`) and
 /// [`score_collision_point`] (`at_point = true`).
 #[allow(clippy::too_many_arguments)]
-fn score_length_like(batch: &mut [f64], tally: &Tally, point: &ScorePoint, distance: f64, macro_xs: Option<&MacroXs>, at_point: bool, hist: &EventHistory) {
+fn score_length_like(batch: &mut [f64], tally: &Tally, point: &ScorePoint, distance: f64, macro_xs: Option<&MacroXs>, at_point: bool, hist: &EventHistory, sums: &[Option<f64>]) {
     let ScorePoint { cell_idx, material_idx, universe_idx, cell_instance, energy, position, direction, time, weight } = *point;
     if distance <= 0.0 || !distance.is_finite() {
         return;
@@ -593,7 +746,7 @@ fn score_length_like(batch: &mut [f64], tally: &Tally, point: &ScorePoint, dista
         if let Some(moments) = tally.filters[0].expansion_moments(&ev) {
             let n_scores = tally.scores.len();
             for (s_idx, score) in tally.scores.iter().enumerate() {
-                let base = track_length_value(score, flux_distance, macro_xs, flux_weight, energy);
+                let base = sums.get(s_idx).copied().flatten().unwrap_or_else(|| track_length_value(score, flux_distance, macro_xs, flux_weight, energy));
                 if !base.is_finite() {
                     continue;
                 }
@@ -630,7 +783,7 @@ fn score_length_like(batch: &mut [f64], tally: &Tally, point: &ScorePoint, dista
     // A reaction filter matches every bin that sums in the event's MT.
     let many_reactions = tally.filters.iter().any(|f| matches!(f, FilterKind::Reaction(_)));
     if (splits && !at_point) || ((many_cells || many_reactions) && !splits) {
-        score_track_length_split(batch, tally, &ev, flux_distance, macro_xs, flux_weight, energy, hist.flight);
+        score_track_length_split(batch, tally, &ev, flux_distance, macro_xs, flux_weight, energy, hist.flight, sums);
         return;
     }
 
@@ -649,7 +802,7 @@ fn score_length_like(batch: &mut [f64], tally: &Tally, point: &ScorePoint, dista
         })
         .product();
     for (s_idx, score) in tally.scores.iter().enumerate() {
-        let val = track_length_value(score, flux_distance, macro_xs, flux_weight, energy) * weight;
+        let val = sums.get(s_idx).copied().flatten().unwrap_or_else(|| track_length_value(score, flux_distance, macro_xs, flux_weight, energy)) * weight;
         // Guard non-finite reaction-rate contributions. A track-length reaction
         // rate is `w·d·Σ_x` — an *absolute* macroscopic cross section. In a medium
         // with no thermal-scattering cutoff (free-gas moderation), a history can
@@ -692,6 +845,7 @@ fn score_track_length_split(
     weight: f64,
     energy: f64,
     flight: Option<(Position, Position)>,
+    sums: &[Option<f64>],
 ) {
     let u = ev.direction;
     let h = 0.5 * distance;
@@ -781,7 +935,8 @@ fn score_track_length_split(
     let base: Vec<f64> = tally
         .scores
         .iter()
-        .map(|s| track_length_value(s, distance, macro_xs, weight, energy))
+        .enumerate()
+        .map(|(i, s)| sums.get(i).copied().flatten().unwrap_or_else(|| track_length_value(s, distance, macro_xs, weight, energy)))
         .collect();
     // Odometer over the Cartesian product of the per-filter lists.
     let mut idx = vec![0usize; per_filter.len()];

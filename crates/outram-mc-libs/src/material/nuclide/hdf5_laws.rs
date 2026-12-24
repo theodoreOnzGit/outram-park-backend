@@ -908,6 +908,7 @@ mod tests {
             urr_temperatures: vec![],
             urr: Default::default(),
             primary_temperature: String::new(),
+            fission_q: (None, None),
         }
     }
 

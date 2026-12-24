@@ -392,11 +392,32 @@ impl Nuclide {
             prompt_fission_angle: laws.prompt_fission_angle,
             prompt_fission_correlated: laws.prompt_fission_correlated,
             delayed: delayed_data(read)?,
+            fission_release: fission_release(read),
             speed: SpeedTier::default(),
             multipole: None,
         }
         .with_dbrc(DBRC_DEFAULT_E_MAX_EV))
     }
+}
+
+/// The fission quantities the tallies read: `fission_rx_[0]`'s `Q` and prompt
+/// yield, and the energy-release functions (`Nuclide::Nuclide`,
+/// `src/nuclide.cpp`).
+fn fission_release(read: &ReadNuclide) -> Option<alloc::sync::Arc<super::FissionRelease>> {
+    // `fission_rx_` holds the non-redundant fission reactions: MT=18 is
+    // redundant where the partials are given.
+    let rx = [18, 19, 20, 21, 38].iter().find_map(|mt| read.reactions.get(mt).filter(|r| !r.redundant))?;
+    let prompt_nu = rx
+        .products
+        .iter()
+        .find(|p| p.particle == "neutron" && p.emission_mode != "delayed")
+        .and_then(|p| p.yield_fn.clone());
+    Some(alloc::sync::Arc::new(super::FissionRelease {
+        q_reaction: rx.q_value,
+        q_prompt: read.fission_q.0.clone(),
+        q_recoverable: read.fission_q.1.clone(),
+        prompt_nu,
+    }))
 }
 
 /// The 0 K elastic `(E, sigma)` pairs of a library read with its `0K`

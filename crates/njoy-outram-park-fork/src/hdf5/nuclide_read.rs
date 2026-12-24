@@ -129,6 +129,9 @@ pub struct ReadNuclide {
     /// file states them (1-based breakpoints, ENDF interpolation codes). Empty
     /// for a polynomial or when the file carries none.
     pub total_nu_regions: Vec<(i64, i64)>,
+    /// `fission_energy_release/q_prompt` and `.../q_recoverable`, where the
+    /// file has the group (OpenMC's `fission_q_prompt_`, `fission_q_recov_`).
+    pub fission_q: (Option<Function1D>, Option<Function1D>),
     /// Temperature labels carrying URR probability tables.
     pub urr_temperatures: Vec<String>,
     /// The URR probability tables by temperature label, as the file stores
@@ -886,6 +889,13 @@ pub fn read_nuclide_selected<P: AsRef<Path>>(
         urr.insert(t.clone(), read_urr(&f, &format!("/{name}/urr/{t}"))?);
     }
 
+    let release = format!("/{name}/fission_energy_release");
+    let fission_q = if f.group(&release).is_ok() {
+        (read_function(&f, &release, "q_prompt")?, read_function(&f, &release, "q_recoverable")?)
+    } else {
+        (None, None)
+    };
+
     Ok(ReadNuclide {
         name: name.clone(),
         z: attr_i64(&ga, "Z").unwrap_or(0) as i32,
@@ -897,6 +907,7 @@ pub fn read_nuclide_selected<P: AsRef<Path>>(
         reactions,
         total_nu,
         total_nu_regions,
+        fission_q,
         urr_temperatures,
         urr,
         primary_temperature: primary_label,
@@ -1057,6 +1068,7 @@ mod tests {
             urr_temperatures: vec![],
             urr: BTreeMap::new(),
             primary_temperature: String::new(),
+            fission_q: (None, None),
         };
         assert!((n.nu_total(1.0e-5).unwrap() - 2.4).abs() < 1e-12);
         assert!((n.nu_total(1.0e-9).unwrap() - 2.4).abs() < 1e-12, "clamped low");

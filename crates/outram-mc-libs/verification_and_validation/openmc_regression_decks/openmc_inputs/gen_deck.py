@@ -119,11 +119,13 @@ SCORES = {"flux": "Flux", "total": "Total", "fission": "Fission", "absorption": 
           "nu-fission": "NuFission", "kappa-fission": "KappaFission", "scatter": "Scatter",
           "current": "Current", "delayed-nu-fission": "DelayedNuFission", "prompt-nu-fission": "PromptNuFission",
           "inverse-velocity": "InverseVelocity", "decay-rate": "DecayRate", "fission-q-prompt": "FissionQPrompt",
-          "nu-scatter": "NuScatter", "events": "Events"}
+          "nu-scatter": "NuScatter", "events": "Events", "fission-q-recoverable": "FissionQRecoverable",
+          "elastic": "ScatterN", "(n,2n)": "Mt(16)", "(n,3n)": "Mt(17)", "(n,n1)": "Mt(51)"}
 
 # What the analog estimator of the port computes.
 ANALOG_SCORES = {"flux", "total", "scatter", "nu-scatter", "absorption", "fission", "nu-fission",
-                 "prompt-nu-fission", "delayed-nu-fission", "events", "inverse-velocity"}
+                 "prompt-nu-fission", "delayed-nu-fission", "events", "inverse-velocity", "kappa-fission",
+                 "fission-q-prompt", "fission-q-recoverable", "elastic", "(n,2n)", "(n,3n)", "(n,n1)", "decay-rate", "(n,gamma)"}
 
 
 def estimator_of(tally):
@@ -465,6 +467,10 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
     SURFACE_NAMES.clear()
     UNIVERSE_NAMES.clear()
     SURFACE_NAMES.update({sid: f"s{i}" for i, sid in enumerate(sorted(model.geometry.get_all_surfaces()))})
+    # A universe written once is `u<id>`; one holding distributed materials is
+    # copied per place and has no single name.
+    UNIVERSE_NAMES.update({uid: f"u{uid}" for uid, u in model.geometry.get_all_universes().items()
+                           if not any(c.fill_type == "distribmat" for c in u.cells.values())})
     tally_text, left_out = tally_list(model, references)
     skipped.extend((name, why) for why in left_out)
 
@@ -563,8 +569,6 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
                 named = f".id({c.id})" if c.id in tallied_cells else ""
                 cells.append(f"Cell::new({fill}, {where}){move}{named}")
             done[key] = name
-            if len(key) == 2:
-                UNIVERSE_NAMES[u.id] = name
             lines.append(f"    let {name} = Universe::new(vec![{', '.join(cells)}]);")
         return done[key]
 

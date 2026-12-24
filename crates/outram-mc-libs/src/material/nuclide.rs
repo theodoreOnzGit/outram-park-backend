@@ -483,6 +483,9 @@ pub struct Nuclide {
     /// physics the data carries, so the workspace rule puts it on rather than
     /// behind a builder.
     delayed: Option<DelayedData>,
+    /// What the fission-energy and prompt-production tallies read, where the
+    /// data file gives it (OpenMC HDF5).
+    fission_release: Option<alloc::sync::Arc<FissionRelease>>,
     /// Which lookup path transport uses for this nuclide ([`SpeedTier`]).
     /// The default tier (`Fast`, exact) unless built or set otherwise, with
     /// [`Nuclide::from_endf_file_with_speed`] or [`Nuclide::with_speed`].
@@ -747,6 +750,7 @@ impl Nuclide {
             // LOW tier has no pointwise reconstruction, so no 0 K grid for DBRC.
             elastic_0k: Vec::new(),
             delayed: None,
+            fission_release: None,
             prompt_only: false,
             prompt_fission_angle: None,
             prompt_fission_correlated: None,
@@ -2694,6 +2698,7 @@ impl Nuclide {
             // that the table carries no delayed data (`JXS(24) == 0`), which is
             // every non-fissionable nuclide.
             delayed: DelayedData::from_ace(table)?,
+            fission_release: None,
             speed: SpeedTier::default(),
             multipole: None,
         }
@@ -3229,6 +3234,7 @@ impl Nuclide {
             // the honest representation of "this evaluation does not say" —
             // NOT a zero delayed fraction, which would read as a measurement.
             delayed: DelayedData::from_tape(tape, mat)?,
+            fission_release: None,
             prompt_only: false,
             prompt_fission_angle: None,
             prompt_fission_correlated: None,
@@ -7239,6 +7245,38 @@ mod tests {
 // Delayed-neutron data (GitHub #262)
 // ═══════════════════════════════════════════════════════════════════════════
 
+/// Per-nuclide fission quantities the tallies read (gh:#2201).
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct FissionRelease {
+    /// `Q` of the first fission reaction \[eV\] (`fission_rx_[0]->q_value_`),
+    /// what `kappa-fission` multiplies.
+    pub q_reaction: f64,
+    /// Prompt fission energy release \[eV\] against incident energy.
+    pub q_prompt: Option<njoy_outram_park_fork::hdf5::nuclide_laws::Function1D>,
+    /// Recoverable fission energy release \[eV\] against incident energy.
+    pub q_recoverable: Option<njoy_outram_park_fork::hdf5::nuclide_laws::Function1D>,
+    /// The prompt fission neutron yield against incident energy.
+    pub prompt_nu: Option<njoy_outram_park_fork::hdf5::nuclide_laws::Function1D>,
+}
+
+/// A polynomial or tabulated function at `e` \[eV\], as OpenMC's
+/// `Function1D` evaluates it (`src/endf.cpp`): clamped outside a table.
+pub(crate) fn function_at(f: Option<&njoy_outram_park_fork::hdf5::nuclide_laws::Function1D>, e: f64) -> f64 {
+    use njoy_outram_park_fork::hdf5::nuclide_laws::Function1D;
+    match f {
+        None => 0.0,
+        Some(Function1D::Polynomial(p)) => p.coef.iter().rev().fold(0.0, |acc, c| acc * e + c),
+        Some(Function1D::Tabulated(t)) => {
+            if t.interpolation.iter().all(|&i| i == 2) {
+                interp_table(&t.x, &t.y, e)
+            } else {
+                let regions: Vec<(u32, u32)> = t.breakpoints.iter().zip(&t.interpolation).map(|(&n, &i)| (n as u32, i as u32)).collect();
+                njoy_outram_park_fork::nuclear_data::secondary::tabulated1d_at_xy(&regions, &t.x, &t.y, e)
+            }
+        }
+    }
+}
+
 /// Delayed-neutron data for one nuclide: ENDF **MF=1/455** (precursor decay
 /// constants and ν̄_d(E)) and **MF=5/455** (per-group share p_k(E)).
 ///
@@ -7499,6 +7537,12 @@ fn interp_table(xs: &[f64], ys: &[f64], x: f64) -> f64 {
 }
 
 impl Nuclide {
+    /// What the fission-energy tallies read, or `None` for a nuclide with no
+    /// fission or a data route that does not carry it.
+    pub(crate) fn fission_release(&self) -> Option<&FissionRelease> {
+        self.fission_release.as_deref()
+    }
+
     /// The nuclide's delayed-neutron data, or `None` when its evaluation
     /// carries none.
     pub fn delayed(&self) -> Option<&DelayedData> {

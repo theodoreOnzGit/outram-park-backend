@@ -55,6 +55,14 @@ pub(crate) struct AnalogEvent<'a> {
     pub k_banking: f64,
     /// The sites this collision banked.
     pub bank: &'a [BankedNeutron],
+    /// `Q` of the collided nuclide's fission reaction and its prompt and
+    /// recoverable energy release \[eV\].
+    pub q: [f64; 3],
+    /// `lambda` of each precursor group of the collided nuclide \[1/s\].
+    pub decay_constants: &'a [f64],
+    /// The collided nuclide's prompt and delayed fission yields at the
+    /// entering energy.
+    pub yields: [f64; 2],
     /// Neutrons emitted by a scattering reaction (`nu-scatter`'s yield).
     pub scatter_yield: f64,
 }
@@ -74,6 +82,13 @@ pub(crate) fn analog_scores(score: &ScoreType) -> bool {
             | ScoreType::DelayedNuFission
             | ScoreType::Events
             | ScoreType::InverseVelocity
+            | ScoreType::KappaFission
+            | ScoreType::FissionQPrompt
+            | ScoreType::FissionQRecoverable
+            | ScoreType::ScatterN
+            | ScoreType::Mt(_)
+            | ScoreType::DecayRate
+            | ScoreType::NGamma
     )
 }
 
@@ -90,6 +105,28 @@ fn value(score: &ScoreType, weight: f64, ev: &AnalogEvent) -> Option<f64> {
         ScoreType::Total => Some(weight),
         ScoreType::InverseVelocity => Some(weight / (ev.sigma_t * ev.speed)),
         ScoreType::Events => Some(1.0),
+        ScoreType::ScatterN => (ev.mt == 2).then_some(weight - absorbed),
+        ScoreType::Mt(mt) => (ev.mt == *mt).then_some(weight - absorbed),
+        // An absorption is MT=101 to `event_mt`, so this never matches, as upstream.
+        ScoreType::NGamma => (ev.mt == 102).then_some(weight - absorbed),
+        ScoreType::KappaFission | ScoreType::FissionQPrompt | ScoreType::FissionQRecoverable => {
+            let q = match score {
+                ScoreType::KappaFission => ev.q[0],
+                ScoreType::FissionQPrompt => ev.q[1],
+                _ => ev.q[2],
+            };
+            if ev.survival_biasing {
+                (total > 0.0).then_some(weight * q * fission / total)
+            } else {
+                (!ev.scatter && absorption > 0.0).then_some(weight * q * fission / absorption)
+            }
+        }
+        ScoreType::DecayRate => fissioned.then(|| {
+            ev.bank
+                .iter()
+                .filter_map(|s| s.delayed_group.and_then(|g| ev.decay_constants.get(g)).map(|&l| ev.k_banking * s.weight * l))
+                .sum()
+        }),
         ScoreType::Scatter => ev.scatter.then_some(weight - absorbed),
         ScoreType::NuScatter => ev.scatter.then_some((weight - absorbed) * ev.scatter_yield),
         ScoreType::Absorption => {
@@ -113,6 +150,8 @@ fn value(score: &ScoreType, weight: f64, ev: &AnalogEvent) -> Option<f64> {
                 fissioned.then_some(ev.k_banking * banked_weight)
             }
         }
+        ScoreType::PromptNuFission if ev.survival_biasing => (total > 0.0).then(|| weight * fission * ev.yields[0] / total),
+        ScoreType::DelayedNuFission if ev.survival_biasing => (total > 0.0).then(|| weight * fission * ev.yields[1] / total),
         ScoreType::PromptNuFission => {
             let delayed = ev.bank.iter().filter(|s| s.delayed_group.is_some()).count();
             fissioned.then(|| ev.k_banking * banked_weight * (1.0 - delayed as f64 / ev.bank.len() as f64))
@@ -245,7 +284,7 @@ mod tests {
         let tally = Tally::new(1, "", vec![], vec![ScoreType::Total, ScoreType::NuScatter, ScoreType::Absorption, ScoreType::NuFission]);
         let point = ScorePoint { cell_idx: 0, material_idx: 0, universe_idx: 0, cell_instance: None, energy: 1.0, position: Default::default(), direction: Direction::new(0.0, 0.0, 1.0), time: 0.0, weight: 0.5 };
         let hist = EventHistory::default();
-        let mut ev = AnalogEvent { scatter: true, mt: 16, energy_out: 0.5, mu: 0.0, survival_biasing: false, nuclide: 0, xs: [10.0, 2.0, 1.0, 2.5], sigma_t: 1.0, speed: 1.0, k_banking: 1.1, bank: &[], scatter_yield: 2.0 };
+        let mut ev = AnalogEvent { scatter: true, mt: 16, energy_out: 0.5, mu: 0.0, survival_biasing: false, nuclide: 0, xs: [10.0, 2.0, 1.0, 2.5], sigma_t: 1.0, speed: 1.0, k_banking: 1.1, bank: &[], scatter_yield: 2.0, q: [0.0; 3], decay_constants: &[], yields: [0.0; 2] };
         let mut batch = vec![0.0; 4];
         score_analog(&mut batch, &tally, &point, &ev, &hist);
         assert_eq!(batch, [0.5, 1.0, 0.0, 0.0]);
