@@ -38,6 +38,8 @@ use outram_mc_libs::outrammc::{EnergyFilter, FilterKind, MaterialFilter, MeshFil
 use outram_mc_libs::outrammc::{MeshKind, RegularMesh};
 use outram_mc_libs::tally::tally::TallyEstimator;
 use outram_mc_libs::outrammc::{MeshSurfaceFilter, MuSurfaceFilter};
+use outram_mc_libs::tally::filter::{DelayedGroupFilter, EnergyOutFilter, MuFilter};
+use outram_mc_libs::tally::filter_extra::LegendreFilter;
 use outram_mc_libs::outrammc::{CylindricalMesh, MaterialFromFilter, MeshBornFilter, RectilinearMesh, SphericalMesh};
 use outram_mc_libs::outrammc::{AzimuthalFilter, CellBornFilter, CellFromFilter, CollisionFilter, PolarFilter, TimeFilter};
 use outram_mc_libs::outrammc::{NuclideFilter, ScoreType, Tally};

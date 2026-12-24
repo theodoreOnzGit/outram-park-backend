@@ -1952,11 +1952,19 @@ fn score_flight(
     cache: &mut crate::material::material::NuclideXsCache,
 ) {
     // A flight scores track-length tallies, a collision the collision ones.
-    if (t.estimator == TallyEstimator::Collision) != hist.collision_flux.is_some() {
+    // Analog tallies are scored after the collision (`tally::analog`).
+    if t.estimator == TallyEstimator::Analog || (t.estimator == TallyEstimator::Collision) != hist.collision_flux.is_some() {
         return;
     }
     let n_gamma = t.scores.iter().any(|s| matches!(s, crate::tally::tally::ScoreType::NGamma));
+    let delayed = t.filters.iter().any(|f| matches!(f, crate::tally::filter::FilterKind::DelayedGroup(_)));
     let Some(bins) = nuclide_bins(t) else {
+        if let (true, Some(m)) = (delayed, material) {
+            if macro_xs.is_some_and(|x| x.fission > 0.0) {
+                crate::tally::scoring::score_delayed_nuclides(batch, t, point, distance, hist, m, nuclides, None, urr_seed, cache);
+            }
+            return;
+        }
         let mut xs = macro_xs.copied();
         if let (true, Some(x), Some(m)) = (n_gamma, xs.as_mut(), material) {
             x.n_gamma = m.n_gamma_macro_xs(None, point.energy, nuclides, urr_seed, cache);
@@ -1991,6 +1999,12 @@ fn score_flight(
         }
         let mut of_bin = *hist;
         of_bin.nuclide_bin = Some(bin);
+        if let (true, Some(m)) = (delayed, material) {
+            if !no_fission {
+                crate::tally::scoring::score_delayed_nuclides(batch, t, point, distance, &of_bin, m, nuclides, *nuclide, urr_seed, cache);
+            }
+            continue;
+        }
         score_one(batch, t, point, distance, xs.as_ref(), &of_bin);
     }
 }
@@ -2020,6 +2034,79 @@ fn score_reaction_tallies(
         x.each_tally(|t, batch| {
             if wants(t) {
                 score_flight(batch, t, point, 1.0, Some(mxs), &at, Some(material), nuclides, *urr_seed, cache);
+            }
+        });
+    }
+}
+
+/// What [`score_analog_tallies`] needs of a collision's outcome.
+struct CollisionOutcome {
+    scatter: bool,
+    mt: i32,
+    e_out: f64,
+    u_out: Direction,
+    nuclide: usize,
+    /// Total, absorption, fission and nu-fission of the nuclide \[b\].
+    micro: [f64; 4],
+    k: f64,
+    survival_biasing: bool,
+    /// `products_[0].yield_` of the scattering reaction.
+    scatter_yield: f64,
+    /// The scattering cosine as sampled; `None` for the dot product.
+    mu: Option<f64>,
+}
+
+/// The scattering cosine a sampler draws: run it from `seed` about the z axis,
+/// where `rotate_angle` returns `w == mu` exactly. The transport stream is not
+/// advanced.
+fn replayed_mu(mut seed: u64, sample: impl FnOnce(Direction, &mut u64) -> Direction) -> f64 {
+    sample(Direction::new(0.0, 0.0, 1.0), &mut seed).w
+}
+
+/// Score a finished collision into every analog tally. `at_collision` holds
+/// the state entering it.
+#[allow(clippy::too_many_arguments)]
+fn score_analog_tallies(
+    tally: Option<&Tally>,
+    extra: Option<&mut ExtraScoring>,
+    batch: &mut [f64],
+    at_collision: &Option<(ScorePoint, crate::material::material::MacroXs, EventHistory, u64)>,
+    outcome: &CollisionOutcome,
+    sites: &[Site],
+) {
+    let Some((point, mxs, at, _)) = at_collision else { return };
+    let analog = |t: &Tally| t.estimator == TallyEstimator::Analog;
+    if !(tally.is_some_and(analog) || extra.as_deref().is_some_and(|x| x.tallies().iter().any(analog))) {
+        return;
+    }
+    let bank: Vec<crate::tally::analog::BankedNeutron> = sites
+        .iter()
+        .map(|s| crate::tally::analog::BankedNeutron { energy: s.e, delayed_group: s.delayed_group, weight: s.wgt })
+        .collect();
+    let u_in = point.direction;
+    let event = crate::tally::analog::AnalogEvent {
+        scatter: outcome.scatter,
+        mt: outcome.mt,
+        energy_out: if outcome.scatter { outcome.e_out } else { point.energy },
+        mu: outcome.mu.unwrap_or(u_in.u * outcome.u_out.u + u_in.v * outcome.u_out.v + u_in.w * outcome.u_out.w),
+        survival_biasing: outcome.survival_biasing,
+        nuclide: outcome.nuclide,
+        xs: outcome.micro,
+        sigma_t: mxs.total,
+        speed: crate::tally::scoring::neutron_speed_cm_per_s(point.energy),
+        k_banking: outcome.k,
+        bank: &bank,
+        scatter_yield: outcome.scatter_yield,
+    };
+    if let Some(t) = tally {
+        if analog(t) {
+            crate::tally::analog::score_analog(batch, t, point, &event, at);
+        }
+    }
+    if let Some(x) = extra {
+        x.each_tally(|t, batch| {
+            if analog(t) {
+                crate::tally::analog::score_analog(batch, t, point, &event, at);
             }
         });
     }
@@ -2835,9 +2922,15 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                 // What a reaction-filtered tally scores with once the reaction
                 // is known (`score_collision_tally` runs after `collision`).
                 let mut reaction_point = None;
+                // An analog tally reads the scattering cosine as upstream
+                // keeps it, not as the dot product of the two directions.
+                let analog = |t: &Tally| t.estimator == TallyEstimator::Analog;
+                let wants_mu = tally.is_some_and(analog) || extra.as_deref().is_some_and(|x| x.tallies().iter().any(analog));
+                let mut sampled_mu: Option<f64> = None;
                 // `score_collision_tally` (`src/particle.cpp:431`): at the
                 // collision site, with the values entering the collision.
-                let collision_tallies = |t: &Tally| t.estimator == TallyEstimator::Collision;
+                // Analog tallies score after the collision too.
+                let collision_tallies = |t: &Tally| t.estimator != TallyEstimator::TrackLength;
                 if !delta_flight
                     && (tally.is_some_and(collision_tallies) || extra.as_deref().is_some_and(|x| x.tallies().iter().any(collision_tallies)))
                 {
@@ -2899,6 +2992,8 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                 // Survival biasing always banks this way; analog does by default.
                 // Whether this collision made a fission site (`p.fission()`).
                 let mut made_sites = false;
+                // The sites this collision banks start here (analog tallies).
+                let bank_before = next_bank.len();
                 if x.nu_fission > 0.0 && x.total > 0.0 {
                     // OpenMC `sample_fission()` runs before `create_fission_sites`:
                     // single-MT nuclides draw nothing; partial-fission nuclides
@@ -3002,6 +3097,8 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                 );
                 use crate::physics::scatter::ReactionGroup as Rg;
                 let mut ct_mt = collision_track_group_mt(group);
+                // The yield of an MT=5 or other neutron-emitting reaction.
+                let mut other_yield = 1.0;
                 // gh:#2151: analog `absorption()`, wgt·νσf/σa of the sampled
                 // nuclide (`src/physics.cpp:672`), on a fission or capture end.
                 if (group == Rg::Fission || group == Rg::Capture) && x.absorption > 0.0 {
@@ -3020,6 +3117,11 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     ends.record_fission_end(e);
                     record_track_state(&mut tracks, observe, r, u, e, time_s, w, TrackEvent::Fission, cell_idx, Some(m));
                     score_reaction_tallies(tally, extra.as_deref_mut(), batch, &reaction_point, ct_mt, material, nuclides, &mut xs_memo.nuc);
+                    score_analog_tallies(
+                        tally, extra.as_deref_mut(), batch, &reaction_point,
+                        &CollisionOutcome { scatter: false, mt: ct_mt, e_out: e, u_out: u, nuclide: nuc_idx, micro: [x.total, x.absorption, x.fission, x.nu_fission], k: k_running, survival_biasing: vr.survival_biasing, scatter_yield: 1.0, mu: None },
+                        &next_bank[bank_before..],
+                    );
                     if ct_on {
                         let progeny = (next_bank.len() - ct_bank_start) as u64 + ct_pops - 1 + stack.len() as u64;
                         record_collision_track(
@@ -3032,6 +3134,11 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     ends.record_capture();
                     record_track_state(&mut tracks, observe, r, u, e, time_s, w, TrackEvent::Absorption, cell_idx, Some(m));
                     score_reaction_tallies(tally, extra.as_deref_mut(), batch, &reaction_point, ct_mt, material, nuclides, &mut xs_memo.nuc);
+                    score_analog_tallies(
+                        tally, extra.as_deref_mut(), batch, &reaction_point,
+                        &CollisionOutcome { scatter: false, mt: ct_mt, e_out: e, u_out: u, nuclide: nuc_idx, micro: [x.total, x.absorption, x.fission, x.nu_fission], k: k_running, survival_biasing: vr.survival_biasing, scatter_yield: 1.0, mu: None },
+                        &next_bank[bank_before..],
+                    );
                     if ct_on {
                         let progeny = (next_bank.len() - ct_bank_start) as u64 + ct_pops - 1 + stack.len() as u64;
                         record_collision_track(
@@ -3041,7 +3148,14 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     }
                     break 'history; // capture
                 } else if let Rg::Inelastic(level_cutoff) = group {
-                    let (e2, u2) = match nuc.sample_inelastic_at(e, Some(level_cutoff), seed) {
+                    let picked = nuc.sample_inelastic_at(e, Some(level_cutoff), seed);
+                    if wants_mu {
+                        sampled_mu = Some(replayed_mu(*seed, |axis, s| match picked {
+                            Inelastic::Level { q, mt } => nuc.sample_level_inelastic_scatter(mt, q, e, axis, s).1,
+                            Inelastic::Continuum { q } => nuc.sample_inelastic_emission_capped(91, e, axis, q, two_body_cap, s).1,
+                        }));
+                    }
+                    let (e2, u2) = match picked {
                         // Discrete level: the CM angular law is the level's own ENDF
                         // MF=4 (op-tm9f). Isotropic-CM only when the evaluation
                         // carries none for this level -- sampling every inelastic
@@ -3074,6 +3188,9 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     // (n,2n): the MT=16 Q is not carried here, so the cap stays at the
                     // elastic CM energy as before. Sharing the available energy between
                     // the two emitted neutrons is a separate gap (GitHub #192).
+                    if wants_mu {
+                        sampled_mu = Some(replayed_mu(*seed, |axis, s| nuc.sample_inelastic_emission_capped(16, e, axis, 0.0, two_body_cap, s).1));
+                    }
                     let (e2, u2) = nuc.sample_inelastic_emission_capped(16, e, u, 0.0, two_body_cap, seed);
                     // The extra neutrons are copies of the primary, as OpenMC makes them
                     // (`src/physics.cpp:1195`).
@@ -3133,6 +3250,9 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     // coincides with the old `else` boundary and the partition is
                     // bit-identical to before -- which is why adding it does not move any
                     // reactor-spectrum result.
+                    if wants_mu {
+                        sampled_mu = Some(replayed_mu(*seed, |axis, s| nuc.sample_inelastic_emission_capped(17, e, axis, 0.0, two_body_cap, s).1));
+                    }
                     let (e2, u2) = nuc.sample_inelastic_emission_capped(17, e, u, 0.0, two_body_cap, seed);
                     // The extra neutrons are copies of the primary, as OpenMC makes them
                     // (`src/physics.cpp:1195`).
@@ -3182,6 +3302,15 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     // `inelastic_scatter`: one neutron is sampled, a whole
                     // yield adds copies of it, any other yield multiplies the
                     // weight (`src/physics.cpp:1192-1202`, gh:#2150).
+                    if wants_mu {
+                        sampled_mu = Some(replayed_mu(*seed, |axis, s| {
+                            if group == Rg::Mt5 {
+                                nuc.sample_inelastic_emission_capped(5, e, axis, 0.0, two_body_cap, s).1
+                            } else {
+                                nuc.sample_other_emission_capped(crate::physics::scatter::other_block_cutoff(&x, xi), e, axis, two_body_cap, s).u
+                            }
+                        }));
+                    }
                     let (e2, u2, outcome) = if group == Rg::Mt5 {
                         let (e2, u2) = nuc.sample_inelastic_emission_capped(5, e, u, 0.0, two_body_cap, seed);
                         (e2, u2, YieldOutcome::from_yield(nuc.mt5_yield(e)))
@@ -3193,6 +3322,10 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     // The yield's weight before and after, and the neutrons
                     // beyond the primary that nu-scatter counts.
                     let w_in = w;
+                    other_yield = match outcome {
+                        YieldOutcome::Copies(n) => 1.0 + f64::from(n as u32),
+                        YieldOutcome::Weight(y) => y,
+                    };
                     let (copies, extra_nu) = match outcome {
                         YieldOutcome::Copies(n) => (n, None),
                         YieldOutcome::Weight(y) => {
@@ -3250,9 +3383,16 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     // outgoing energy + cosine, up-scatter allowed); otherwise the
                     // free-gas / anisotropic-elastic kernel applies as before.
                     // ANCHOR: scatter_fork (mdBook include, Monte Carlo tutorial rung 2, gh:#524)
-                    let (e2, u2) = nuc.sample_elastic_or_bound(e, u, mat_temp, &x, xi, seed);
+                    let (e2, u2, mu_lab) = nuc.sample_elastic_or_bound_mu(e, u, mat_temp, &x, xi, seed);
                     // ANCHOR_END: scatter_fork
+                    sampled_mu = Some(mu_lab);
+                    let u_sampled = u2;
                     let u2 = material.lab_direction(nuc_idx, u2, seed);
+                    // Isotropic-in-lab replaced the direction: upstream then
+                    // takes the dot product (`src/physics.cpp`, `scatter`).
+                    if u2.u != u_sampled.u || u2.v != u_sampled.v || u2.w != u_sampled.w {
+                        sampled_mu = None;
+                    }
                     // Scattering-matrix estimator: score the (E_in, E_out) pair
                     // BEFORE `e` is overwritten, so a tally carrying both an
                     // EnergyFilter and an EnergyOutFilter bins one element of
@@ -3299,11 +3439,22 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                                 urr_e_last = e;
                             }
                             record_track_state(&mut tracks, observe, r, u, e, time_s, w, TrackEvent::Rouletted, cell_idx, Some(m));
+                            score_reaction_tallies(tally, extra.as_deref_mut(), batch, &reaction_point, ct_mt, material, nuclides, &mut xs_memo.nuc);
+                            score_analog_tallies(
+                                tally, extra.as_deref_mut(), batch, &reaction_point,
+                                &CollisionOutcome { scatter: true, mt: ct_mt, e_out: e, u_out: u, nuclide: nuc_idx, micro: [x.total, x.absorption, x.fission, x.nu_fission], k: k_running, survival_biasing: true, scatter_yield: match group { Rg::N2n => 2.0, Rg::N3n => 3.0, _ => other_yield }, mu: sampled_mu },
+                                &next_bank[bank_before..],
+                            );
                             break 'history;
                         }
                     }
                 }
                 score_reaction_tallies(tally, extra.as_deref_mut(), batch, &reaction_point, ct_mt, material, nuclides, &mut xs_memo.nuc);
+                score_analog_tallies(
+                    tally, extra.as_deref_mut(), batch, &reaction_point,
+                    &CollisionOutcome { scatter: true, mt: ct_mt, e_out: e, u_out: u, nuclide: nuc_idx, micro: [x.total, x.absorption, x.fission, x.nu_fission], k: k_running, survival_biasing: vr.survival_biasing, scatter_yield: match group { Rg::N2n => 2.0, Rg::N3n => 3.0, _ => other_yield }, mu: sampled_mu },
+                    &next_bank[bank_before..],
+                );
                 record_track_state(&mut tracks, observe, r, u, e, time_s, w, TrackEvent::Scatter, cell_idx, Some(m));
                 if ct_on {
                     let progeny = (next_bank.len() - ct_bank_start) as u64 + ct_pops - 1 + stack.len() as u64;

@@ -61,8 +61,6 @@
 //! | `filter_cellinstance` | tally 2: tally filter CellInstanceFilter |
 //! | `filter_mesh` | tally 2: surface current on a moved or lower-dimensional mesh |
 //! | `filter_mesh` | tally 4: surface current on a moved or lower-dimensional mesh |
-//! | `sourcepoint_restart` | tally 10: tally filter EnergyoutFilter |
-//! | `statepoint_restart` | tally 10: score nu-scatter |
 //! | `surface_source_write_case_01` | its surface-source file |
 //! | `surface_source_write_case_02` | its surface-source file |
 //! | `surface_source_write_case_03` | its surface-source file |
@@ -88,24 +86,14 @@
 //! | `surface_source_write_case_e01` | its surface-source file |
 //! | `surface_source_write_case_e02` | its surface-source file |
 //! | `surface_source_write_case_e03` | its surface-source file |
-//! | `survival_biasing` | tally 1: analog estimator |
-//! | `tallies` | tally 2: analog estimator |
-//! | `tallies` | tally 5: tally filter DelayedGroupFilter |
-//! | `tallies` | tally 7: tally filter EnergyoutFilter |
-//! | `tallies` | tally 8: tally filter EnergyoutFilter |
-//! | `tallies` | tally 10: score nu-scatter |
-//! | `tallies` | tally 11: score nu-scatter |
-//! | `tallies` | tally 13: analog estimator |
-//! | `tallies` | tally 15: analog estimator |
-//! | `tallies` | tally 16: analog estimator |
-//! | `tallies` | tally 19: tally filter UniverseFilter |
-//! | `tallies` | tally 20: score events |
-//! | `tallies` | tally 21: score events |
-//! | `tallies` | tally 22: analog estimator |
-//! | `tallies` | tally 23: analog estimator |
-//! | `tallies` | tally 24: score events |
-//! | `tallies` | tally 25: score events |
-//! | `tallies` | tally 27: analog estimator |
+//! | `survival_biasing` | tally 1: analog kappa-fission |
+//! | `tallies` | tally 19: universe filter over an unused or copied universe |
+//! | `tallies` | tally 20: score (n,2n) |
+//! | `tallies` | tally 21: score (n,2n) |
+//! | `tallies` | tally 22: analog kappa-fission |
+//! | `tallies` | tally 23: analog kappa-fission |
+//! | `tallies` | tally 24: score (n,2n) |
+//! | `tallies` | tally 25: score (n,2n) |
 //! | `tallies` | tally 29: score H1-production |
 #![cfg(feature = "std")]
 #![allow(unused_imports, clippy::all)]
@@ -119,6 +107,8 @@ use outram_mc_libs::outrammc::{EnergyFilter, FilterKind, MaterialFilter, MeshFil
 use outram_mc_libs::outrammc::{MeshKind, RegularMesh};
 use outram_mc_libs::tally::tally::TallyEstimator;
 use outram_mc_libs::outrammc::{MeshSurfaceFilter, MuSurfaceFilter};
+use outram_mc_libs::tally::filter::{DelayedGroupFilter, EnergyOutFilter, MuFilter};
+use outram_mc_libs::tally::filter_extra::LegendreFilter;
 use outram_mc_libs::outrammc::{CylindricalMesh, MaterialFromFilter, MeshBornFilter, RectilinearMesh, SphericalMesh};
 use outram_mc_libs::outrammc::{AzimuthalFilter, CellBornFilter, CellFromFilter, CollisionFilter, PolarFilter, TimeFilter};
 use outram_mc_libs::outrammc::{NuclideFilter, ScoreType, Tally};
@@ -2865,7 +2855,7 @@ fn sourcepoint_restart_matches_openmc() {
         &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd439e37c631e4b, 0x3fd3959235e93296, 0x3fd2da3fd3165cf8, 0x3fd2f520fc030455, 0x3fd3d9e8dc77ec5c, 0x3fd3762c5626d0e2, 0x3fd2f00e53df3021, 0x3fd2c8b841b9d3e5],
         (0x3fd35f7b3e6ba387, 0x3f670d85f9ae4cd7),
         &[0xf0a0ca0de46e5015, 0x3d70e658902e9bc7, 0x8c4d09699f2a9742, 0x9b63285e98b9ebb7, 0x08569e8971f89df1, 0xc84d2809de633e1f, 0x181404cb03d8b76e, 0x004b3208a48af3dc, 0x55d2fbb9ba0ca05d],
-        vec![(Tally::new(5, "", vec![match cells.cell_filter(&[1]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Fission, ScoreType::Absorption, ScoreType::Total, ScoreType::Flux]), 4, 0x79ac6dbe73aeddc1, &[][..])],
+        vec![(Tally::new(10, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-10.0, -5.0, 0.0], upper_right: [10.0, 4.0, 9.0], dimension: [5, 3, 4] }) }), FilterKind::Energy(EnergyFilter { bins: vec![0.0, 5000000.0, 10000000.0] }), FilterKind::EnergyOut(EnergyOutFilter { bins: vec![0.0, 5000000.0, 10000000.0] })], vec![ScoreType::Scatter, ScoreType::NuFission]).with_estimator(TallyEstimator::Analog), 480, 0x6db804356feebe08, &[][..]), (Tally::new(5, "", vec![match cells.cell_filter(&[1]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Fission, ScoreType::Absorption, ScoreType::Total, ScoreType::Flux]), 4, 0x79ac6dbe73aeddc1, &[][..])],
         (2785, 0x7d04fb4a1fcd74c8),
     );
 }
@@ -2893,7 +2883,7 @@ fn statepoint_restart_matches_openmc() {
         &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd439e37c631e4b, 0x3fd3959235e93296, 0x3fd2da3fd3165cf8, 0x3fd2f520fc030455, 0x3fd3d9e8dc77ec5c, 0x3fd3762c5626d0e2, 0x3fd2f00e53df3021, 0x3fd2c8b841b9d3e5],
         (0x3fd35f7b3e6ba387, 0x3f670d85f9ae4cd7),
         &[0xf0a0ca0de46e5015, 0x3d70e658902e9bc7, 0x8c4d09699f2a9742, 0x9b63285e98b9ebb7, 0x08569e8971f89df1, 0xc84d2809de633e1f, 0x181404cb03d8b76e, 0x004b3208a48af3dc, 0x55d2fbb9ba0ca05d],
-        vec![(Tally::new(5, "", vec![match cells.cell_filter(&[1]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Fission, ScoreType::Absorption, ScoreType::Total, ScoreType::Flux]), 4, 0x79ac6dbe73aeddc1, &[][..])],
+        vec![(Tally::new(10, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-10.0, -5.0, 0.0], upper_right: [10.0, 4.0, 9.0], dimension: [5, 3, 4] }) }), FilterKind::Energy(EnergyFilter { bins: vec![0.0, 5000000.0, 10000000.0] }), FilterKind::EnergyOut(EnergyOutFilter { bins: vec![0.0, 5000000.0, 10000000.0] })], vec![ScoreType::Scatter, ScoreType::NuScatter, ScoreType::NuFission]).with_estimator(TallyEstimator::Analog), 720, 0x7d47a4988b1edb2c, &[][..]), (Tally::new(5, "", vec![match cells.cell_filter(&[1]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Fission, ScoreType::Absorption, ScoreType::Total, ScoreType::Flux]), 4, 0x79ac6dbe73aeddc1, &[][..])],
         (2785, 0x7d04fb4a1fcd74c8),
     );
 }
@@ -4116,7 +4106,7 @@ fn tallies_matches_openmc() {
         &[0x3feb658eb1b1a1f8, 0x3fec53fc76765cc6, 0x3fede436320ee7ee, 0x3fead255520cdecd, 0x3fec6fbc869861e4],
         (0x3fec1ec08e2987b6, 0x3f8ff78fd524030a),
         &[0x2d9496f6728174a7, 0x416872df0cbf1006, 0x656579b4992b6984, 0x8bd3d3728cf09820],
-        vec![(Tally::new(1, "", vec![FilterKind::Azimuthal(AzimuthalFilter { edges: vec![-3.14159, -1.885, -0.6283, 0.6283, 1.885, 3.14159] })], vec![ScoreType::Flux]), 5, 0x601cad83fab24c43, &[][..]), (Tally::new(3, "", vec![FilterKind::Azimuthal(AzimuthalFilter { edges: vec![-3.14159, -1.885, -0.6283, 0.6283, 1.885, 3.14159] }), FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-182.07, -182.07, -1e+300], upper_right: [182.07, 182.07, 1e+300], dimension: [2, 2, 1] }) })], vec![ScoreType::Flux]), 20, 0xe60b7d7a51d4782a, &[][..]), (Tally::new(4, "", vec![match cells.cell_filter(&[10, 21, 22, 23]) { Ok(FilterKind::Cell(c)) => FilterKind::CellBorn(CellBornFilter { cells: c.cell_indices }), other => panic!("{other:?}") }], vec![ScoreType::Total]), 4, 0xaf7c3755bb1851df, &[][..]), (Tally::new(6, "", vec![FilterKind::Energy(EnergyFilter { bins: vec![0.0, 0.253, 1000.0, 1000000.0, 20000000.0] })], vec![ScoreType::Total]), 4, 0x5836932996c50060, &[][..]), (Tally::new(9, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 1, 2, 3] })], vec![ScoreType::Total]), 4, 0xfbfc033e59f1f170, &[][..]), (Tally::new(12, "", vec![FilterKind::Polar(PolarFilter { edges: vec![0.0, 0.6283, 1.2566, 1.885, 2.5132, 3.14159] })], vec![ScoreType::Flux]), 5, 0xf8d4373f32d134b7, &[][..]), (Tally::new(14, "", vec![FilterKind::Polar(PolarFilter { edges: vec![0.0, 0.6283, 1.2566, 1.885, 2.5132, 3.14159] }), FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-182.07, -182.07, -1e+300], upper_right: [182.07, 182.07, 1e+300], dimension: [2, 2, 1] }) })], vec![ScoreType::Flux]), 20, 0x3feb0cf2b30e2464, &[][..]), (Tally::new(17, "", vec![FilterKind::OpenMcSphericalHarmonics(OpenMcSphericalHarmonicsFilter { order: 4 })], vec![ScoreType::Flux, ScoreType::Total]).with_estimator(TallyEstimator::Collision), 50, 0x0b8622a499d80d1c, &[][..]), (Tally::new(18, "", vec![FilterKind::OpenMcSphericalHarmonics(OpenMcSphericalHarmonicsFilter { order: 4 })], vec![ScoreType::Flux, ScoreType::Total]), 50, 0x9400bec65c06167f, &[][..]), (Tally::new(30, "", vec![FilterKind::Collision(CollisionFilter { bins: vec![1, 2, 5, 3, 6] })], vec![ScoreType::Scatter]), 5, 0x83405fc33caa4f51, &[][..]), (Tally::new(26, "", vec![match cells.cell_filter(&[21, 22, 23, 27, 28, 29, 60]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Flux]), 7, 0xb1347b2554bc3c27, &[][..]), (Tally::new(28, "", vec![match cells.cell_filter(&[21, 22, 23, 27, 28, 29, 60]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Flux]).with_estimator(TallyEstimator::Collision), 7, 0x8665498a52d83d4f, &[][..])],
+        vec![(Tally::new(1, "", vec![FilterKind::Azimuthal(AzimuthalFilter { edges: vec![-3.14159, -1.885, -0.6283, 0.6283, 1.885, 3.14159] })], vec![ScoreType::Flux]), 5, 0x601cad83fab24c43, &[][..]), (Tally::new(2, "", vec![FilterKind::Azimuthal(AzimuthalFilter { edges: vec![-3.14159, -1.885, -0.6283, 0.6283, 1.885, 3.14159] })], vec![ScoreType::Flux]).with_estimator(TallyEstimator::Analog), 5, 0x9cf3fd148daa6ba5, &[][..]), (Tally::new(3, "", vec![FilterKind::Azimuthal(AzimuthalFilter { edges: vec![-3.14159, -1.885, -0.6283, 0.6283, 1.885, 3.14159] }), FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-182.07, -182.07, -1e+300], upper_right: [182.07, 182.07, 1e+300], dimension: [2, 2, 1] }) })], vec![ScoreType::Flux]), 20, 0xe60b7d7a51d4782a, &[][..]), (Tally::new(4, "", vec![match cells.cell_filter(&[10, 21, 22, 23]) { Ok(FilterKind::Cell(c)) => FilterKind::CellBorn(CellBornFilter { cells: c.cell_indices }), other => panic!("{other:?}") }], vec![ScoreType::Total]), 4, 0xaf7c3755bb1851df, &[][..]), (Tally::new(5, "", vec![FilterKind::DelayedGroup(DelayedGroupFilter { groups: vec![0, 1, 2, 3, 4, 5] })], vec![ScoreType::DelayedNuFission, ScoreType::DecayRate]), 36, 0x50b1a67379fff4de, &["U235", "O16", "total"][..]), (Tally::new(6, "", vec![FilterKind::Energy(EnergyFilter { bins: vec![0.0, 0.253, 1000.0, 1000000.0, 20000000.0] })], vec![ScoreType::Total]), 4, 0x5836932996c50060, &[][..]), (Tally::new(7, "", vec![FilterKind::EnergyOut(EnergyOutFilter { bins: vec![0.0, 0.253, 1000.0, 1000000.0, 20000000.0] })], vec![ScoreType::Scatter]).with_estimator(TallyEstimator::Analog), 4, 0xdc1f483dec25d190, &[][..]), (Tally::new(8, "", vec![FilterKind::Energy(EnergyFilter { bins: vec![0.0, 0.253, 1000.0, 1000000.0, 20000000.0] }), FilterKind::EnergyOut(EnergyOutFilter { bins: vec![0.0, 0.253, 1000.0, 1000000.0, 20000000.0] })], vec![ScoreType::Scatter, ScoreType::NuFission]).with_estimator(TallyEstimator::Analog), 32, 0x876b2ea7a8435f4b, &[][..]), (Tally::new(9, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 1, 2, 3] })], vec![ScoreType::Total]), 4, 0xfbfc033e59f1f170, &[][..]), (Tally::new(10, "", vec![FilterKind::Mu(MuFilter { bounds: vec![-1.0, -0.5, 0.0, 0.5, 1.0] })], vec![ScoreType::Scatter, ScoreType::NuScatter]).with_estimator(TallyEstimator::Analog), 8, 0x07ceb83566318238, &[][..]), (Tally::new(11, "", vec![FilterKind::Mu(MuFilter { bounds: vec![-1.0, -0.5, 0.0, 0.5, 1.0] }), FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-182.07, -182.07, -1e+300], upper_right: [182.07, 182.07, 1e+300], dimension: [2, 2, 1] }) })], vec![ScoreType::Scatter, ScoreType::NuScatter]).with_estimator(TallyEstimator::Analog), 32, 0x0a0108be1623bf4b, &[][..]), (Tally::new(12, "", vec![FilterKind::Polar(PolarFilter { edges: vec![0.0, 0.6283, 1.2566, 1.885, 2.5132, 3.14159] })], vec![ScoreType::Flux]), 5, 0xf8d4373f32d134b7, &[][..]), (Tally::new(13, "", vec![FilterKind::Polar(PolarFilter { edges: vec![0.0, 0.6283, 1.2566, 1.885, 2.5132, 3.14159] })], vec![ScoreType::Flux]).with_estimator(TallyEstimator::Analog), 5, 0x402133e0e5981148, &[][..]), (Tally::new(14, "", vec![FilterKind::Polar(PolarFilter { edges: vec![0.0, 0.6283, 1.2566, 1.885, 2.5132, 3.14159] }), FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-182.07, -182.07, -1e+300], upper_right: [182.07, 182.07, 1e+300], dimension: [2, 2, 1] }) })], vec![ScoreType::Flux]), 20, 0x3feb0cf2b30e2464, &[][..]), (Tally::new(15, "", vec![FilterKind::Legendre(LegendreFilter { order: 4 })], vec![ScoreType::Scatter, ScoreType::NuScatter]).with_estimator(TallyEstimator::Analog), 10, 0x863baa04f7d5a15c, &[][..]), (Tally::new(16, "", vec![FilterKind::OpenMcSphericalHarmonics(OpenMcSphericalHarmonicsFilter { order: 4 })], vec![ScoreType::Scatter, ScoreType::NuScatter, ScoreType::Flux, ScoreType::Total]).with_estimator(TallyEstimator::Analog), 100, 0x4abd3505407ff192, &[][..]), (Tally::new(17, "", vec![FilterKind::OpenMcSphericalHarmonics(OpenMcSphericalHarmonicsFilter { order: 4 })], vec![ScoreType::Flux, ScoreType::Total]).with_estimator(TallyEstimator::Collision), 50, 0x0b8622a499d80d1c, &[][..]), (Tally::new(18, "", vec![FilterKind::OpenMcSphericalHarmonics(OpenMcSphericalHarmonicsFilter { order: 4 })], vec![ScoreType::Flux, ScoreType::Total]), 50, 0x9400bec65c06167f, &[][..]), (Tally::new(30, "", vec![FilterKind::Collision(CollisionFilter { bins: vec![1, 2, 5, 3, 6] })], vec![ScoreType::Scatter]), 5, 0x83405fc33caa4f51, &[][..]), (Tally::new(26, "", vec![match cells.cell_filter(&[21, 22, 23, 27, 28, 29, 60]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Flux]), 7, 0xb1347b2554bc3c27, &[][..]), (Tally::new(27, "", vec![match cells.cell_filter(&[21, 22, 23, 27, 28, 29, 60]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Flux]).with_estimator(TallyEstimator::Analog), 7, 0x8665498a52d83d4f, &[][..]), (Tally::new(28, "", vec![match cells.cell_filter(&[21, 22, 23, 27, 28, 29, 60]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Flux]).with_estimator(TallyEstimator::Collision), 7, 0x8665498a52d83d4f, &[][..])],
         (144053, 0x7669a5cda8e6725a),
     );
 }

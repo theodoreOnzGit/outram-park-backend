@@ -363,6 +363,10 @@ pub enum TallyEstimator {
     /// Every collision, `(w / Σ_t) Σ_x` (`score_collision_tally`,
     /// `src/tallies/tally_scoring.cpp:2532`). Surface-tracked regions only.
     Collision,
+    /// Every collision, from what it did (`score_analog_tally_ce`,
+    /// `src/tallies/tally_scoring.cpp:2308`): the reaction, the outgoing
+    /// energy and angle, the banked neutrons. Surface-tracked regions only.
+    Analog,
 }
 
 /// A tally.  Maps to `openmc::Tally`.
@@ -455,12 +459,18 @@ impl Tally {
     /// 2026-11-19:** the scatter arms now supply the lab cosine to the matrix
     /// estimator; any other tally would still bin `mu = 0` and look plausible.
     pub fn validate(&self) -> Result<(), String> {
+        if self.estimator == TallyEstimator::Analog {
+            if let Some(score) = self.scores.iter().find(|s| !super::analog::analog_scores(s)) {
+                return Err(format!("tally {}: the analog estimator here does not compute {score:?}", self.id));
+            }
+        }
         // The scatter matrix ([`super::scoring::score_scatter_matrix_mu`]) now
         // supplies the lab cosine, so a `MuFilter` is meaningful on a tally that
         // goes through it (an `EnergyOutFilter`, or a `NuScatter` score). On any
         // other tally nothing sets `mu` and it would bin `mu = 0`.
         let matrix = self.filters.iter().any(|f| matches!(f, FilterKind::EnergyOut(_)))
-            || self.scores.iter().any(|s| matches!(s, ScoreType::NuScatter));
+            || self.scores.iter().any(|s| matches!(s, ScoreType::NuScatter))
+            || self.estimator == TallyEstimator::Analog;
         if self.filters.iter().any(|f| matches!(f, FilterKind::Mu(_))) && !matrix {
             return Err(format!(
                 "tally {}: a Mu filter needs the scattering cosine, which only the scatter \

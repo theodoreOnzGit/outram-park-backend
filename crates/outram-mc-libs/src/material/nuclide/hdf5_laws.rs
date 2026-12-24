@@ -849,6 +849,7 @@ pub(super) fn delayed_data(read: &ReadNuclide) -> Result<Option<DelayedData>, Nj
         energy: grid,
         nu_delayed,
         group_fraction,
+        group_yield: tabs.iter().map(|t| t.x.iter().copied().zip(t.y.iter().copied()).collect()).collect(),
         nu_delayed_interp: interp.clone(),
         group_fraction_interp: vec![interp; tabs.len()],
         lambda_is_lowest_energy_only: false,

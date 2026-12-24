@@ -1004,6 +1004,25 @@ impl Geometry {
         Ok(FilterKind::Cell(CellFilter { cell_indices: indices }))
     }
 
+    /// `openmc.UniverseFilter(universes)`, or the position of the first
+    /// universe the geometry does not hold.
+    ///
+    /// # Errors
+    /// That position.
+    pub fn universe_filter(&self, universes: &[&Universe]) -> Result<FilterKind, usize> {
+        let mut l = Lowering::default();
+        l.materials = self.materials.clone();
+        let _root = l.lower_unfilled(&self.root);
+        let mut indices = Vec::with_capacity(universes.len());
+        for (n, wanted) in universes.iter().enumerate() {
+            match l.universes.iter().position(|u| Arc::ptr_eq(u.cells(), wanted.cells())) {
+                Some(i) => indices.push(i),
+                None => return Err(n),
+            }
+        }
+        Ok(FilterKind::Universe(crate::tally::filter::UniverseFilter { universe_indices: indices }))
+    }
+
     /// `openmc.DistribcellFilter(id)`: one bin per instance of the cell named
     /// `id`, or `None` if no cell has that id or the universes form a cycle.
     #[must_use]

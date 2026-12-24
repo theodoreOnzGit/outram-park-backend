@@ -93,6 +93,7 @@ fn nuclide() -> (Nuclide, f64) {
         group_fraction_interp: vec![Vec::new(); n],
         lambda_is_lowest_energy_only: false,
         spectra,
+        group_yield: Vec::new(),
     };
     let chi = FissionSpectrum::WattEnergyDependent { a: tab1("watt_a"), b: tab1("watt_b"), u: 1.0e4 };
     let nu = NuBar { energy: eg, nu_total, poly: None, interp: Vec::new() };

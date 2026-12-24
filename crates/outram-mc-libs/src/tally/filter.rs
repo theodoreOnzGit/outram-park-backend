@@ -466,6 +466,24 @@ impl Filter for EnergyOutFilter {
 pub struct UniverseFilter {
     pub universe_indices: Vec<usize>,
 }
+impl UniverseFilter {
+    /// Every bin the event is in: one per geometry level whose universe is
+    /// listed (`UniverseFilter::get_all_bins`,
+    /// `src/tallies/filter_universe.cpp`, OpenMC v0.16.0), leaf first.
+    pub fn matching_bins<'a>(&'a self, ev: &'a FilterEvent) -> impl Iterator<Item = usize> + 'a {
+        let leaf = self.universe_indices.iter().position(|&u| u == ev.universe_idx);
+        let above = (0..ev.n_levels).rev().filter_map(move |l| {
+            let universe = ev.universe_levels[l];
+            // The path may carry the leaf itself; it is counted once.
+            if universe == ev.universe_idx {
+                return None;
+            }
+            self.universe_indices.iter().position(|&u| u == universe)
+        });
+        leaf.into_iter().chain(above)
+    }
+}
+
 impl Filter for UniverseFilter {
     fn n_bins(&self) -> usize {
         self.universe_indices.len()

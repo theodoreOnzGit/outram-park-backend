@@ -215,6 +215,80 @@ fn delayed_group_deposits(
     out
 }
 
+/// **A delayed-group tally on one flight or collision** (gh:#2201): the
+/// `SCORE_DELAYED_NU_FISSION` and `SCORE_DECAY_RATE` cases of
+/// `score_general_ce_nonanalog` (`src/tallies/tally_scoring.cpp`, OpenMC
+/// v0.16.0, MIT). One deposit per nuclide and group, in upstream's product
+/// order, so the sums are the same to the bit. `only` is the tally's nuclide
+/// bin, `None` for the material total.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn score_delayed_nuclides(
+    batch: &mut [f64],
+    tally: &Tally,
+    point: &ScorePoint,
+    distance: f64,
+    hist: &EventHistory,
+    material: &crate::material::material::Material,
+    nuclides: &[crate::material::nuclide::Nuclide],
+    only: Option<usize>,
+    urr_seed: u64,
+    cache: &mut crate::material::material::NuclideXsCache,
+) {
+    let Some(dg_pos) = delayed_group_position(tally) else { return };
+    let FilterKind::DelayedGroup(groups) = &tally.filters[dg_pos] else { return };
+    let flux = match hist.collision_flux {
+        Some(flux) => flux,
+        None => point.weight * distance,
+    };
+    let current = core::array::from_fn(|l| hist.levels[l].0);
+    let ev = FilterEvent {
+        cell_idx: point.cell_idx,
+        material_idx: point.material_idx,
+        universe_idx: point.universe_idx,
+        cell_instance: point.cell_instance,
+        energy: point.energy,
+        surface_idx: usize::MAX,
+        position: point.position,
+        direction: point.direction,
+        time: point.time,
+        weight: point.weight,
+        particle: ParticleType::Neutron,
+        cell_levels: current,
+        universe_levels: core::array::from_fn(|l| hist.levels[l].1),
+        n_levels: hist.n_levels,
+        cell_born: hist.cell_born,
+        position_born: hist.position_born,
+        n_collision: hist.n_collision,
+        nuclide_bin: hist.nuclide_bin,
+        levels_last: if hist.n_levels_last > 0 { hist.levels_last } else { current },
+        n_levels_last: if hist.n_levels_last > 0 { hist.n_levels_last } else { hist.n_levels },
+        ..Default::default()
+    };
+    let n_scores = tally.scores.len();
+    for component in material.components.iter().filter(|c| only.is_none_or(|i| i == c.nuclide_idx)) {
+        let nuclide = &nuclides[component.nuclide_idx];
+        let Some(data) = nuclide.delayed() else { continue };
+        let fission = cache.micro(nuclide, component.nuclide_idx, point.energy, material.temperature_kelvin, urr_seed).fission;
+        for (d_bin, &group) in groups.groups.iter().enumerate() {
+            if group >= data.n_groups() {
+                continue;
+            }
+            let Some(bin) = filter_bin_with_group(tally, &ev, dg_pos, d_bin) else { continue };
+            let yield_k = data.group_yield_at(group, point.energy);
+            for (s_idx, score) in tally.scores.iter().enumerate() {
+                let value = match score {
+                    ScoreType::DelayedNuFission => fission * yield_k * component.atom_density * flux,
+                    ScoreType::DecayRate => fission * yield_k * flux * component.atom_density * data.lambda[group],
+                    _ => continue,
+                };
+                if value.is_finite() {
+                    batch[bin * n_scores + s_idx] += value;
+                }
+            }
+        }
+    }
+}
+
 /// Track-length contribution of one score over a streamed segment of length `d`
 /// \[cm\] at weight `w`, given the material's macroscopic cross sections at the
 /// segment energy (`None` in a void — only the flux score is defined there).
@@ -548,7 +622,11 @@ fn score_length_like(batch: &mut [f64], tally: &Tally, point: &ScorePoint, dista
     // under either estimator (gh:#2201: the collision estimator scored only
     // the deepest).
     let splits = tally.filters.iter().any(|f| f.splits_track_length() || splits_mesh_material(f));
-    let many_cells = tally.filters.iter().any(|f| matches!(f, FilterKind::Cell(c) if c.matching_bins(&ev).nth(1).is_some()));
+    let many_cells = tally.filters.iter().any(|f| match f {
+        FilterKind::Cell(c) => c.matching_bins(&ev).nth(1).is_some(),
+        FilterKind::Universe(u) => u.matching_bins(&ev).nth(1).is_some(),
+        _ => false,
+    });
     // A reaction filter matches every bin that sums in the event's MT.
     let many_reactions = tally.filters.iter().any(|f| matches!(f, FilterKind::Reaction(_)));
     if (splits && !at_point) || ((many_cells || many_reactions) && !splits) {
@@ -674,6 +752,14 @@ fn score_track_length_split(
             per_filter.push(bins);
             continue;
         }
+        if let FilterKind::Universe(u) = f {
+            let bins: Vec<(usize, f64)> = u.matching_bins(ev).map(|b| (b, 1.0)).collect();
+            if bins.is_empty() {
+                return;
+            }
+            per_filter.push(bins);
+            continue;
+        }
         let split = match (f, flight) {
             (FilterKind::Mesh(m), Some(_)) => crate::tally::mesh::bins_crossed_along(&m.mesh, r0, r1, u),
             (FilterKind::TransformedMesh(m), Some(_)) => m.split(r0, r1, Some(u)),
@@ -786,6 +872,10 @@ pub fn score_fission_birth_hist(
     weight: f64,
     hist: &EventHistory,
 ) {
+    // An analog tally is scored whole, after the collision (`tally::analog`).
+    if tally.estimator == super::tally::TallyEstimator::Analog {
+        return;
+    }
     if !energy_in.is_finite() || !energy_born.is_finite() || energy_born < 0.0 {
         return;
     }
@@ -942,6 +1032,10 @@ pub fn score_scatter_matrix_full(
     mu: f64,
     hist: &EventHistory,
 ) {
+    // An analog tally is scored whole, after the collision (`tally::analog`).
+    if tally.estimator == super::tally::TallyEstimator::Analog {
+        return;
+    }
     if !energy_in.is_finite() || !energy_out.is_finite() || energy_out < 0.0 {
         return;
     }

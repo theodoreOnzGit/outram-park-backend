@@ -457,7 +457,7 @@ pub struct SurfaceEvent {
 /// grazing cutoff. `hist` holds the levels of the cell the particle is in when
 /// scored and of `cell_last`.
 pub fn score_crossing(batch: &mut [f64], tally: &Tally, geom: &Geometry, hist: &EventHistory, ev: &SurfaceEvent) {
-    if !scores_crossings(tally) {
+    if !scores_crossings(tally) || tally.estimator == super::tally::TallyEstimator::Analog {
         return;
     }
     // `p.u().dot(normal)`, both global, clamped.

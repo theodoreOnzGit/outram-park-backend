@@ -1112,7 +1112,8 @@ impl Nuclide {
             if let Some(th) = &self.thermal {
                 let thermal = fraction * th.total_xs(e);
                 if thermal > 0.0 && x.elastic - thermal > xi - x.absorption {
-                    return self.sample_free_elastic_collision(e, u, mat_temp_k, seed);
+                    let (e_out, u_out, _) = self.sample_free_elastic_collision(e, u, mat_temp_k, seed);
+                    return (e_out, u_out);
                 }
             }
         }
@@ -1138,21 +1139,52 @@ impl Nuclide {
         if let Some((e_out, mu_lab)) = self.sample_thermal(e, seed) {
             return (e_out, crate::physics::scatter::rotate_angle_openmc(u, mu_lab, None, seed));
         }
+        let (e_out, u_out, _) = self.sample_free_elastic_collision(e, u, mat_temp_k, seed);
+        (e_out, u_out)
+    }
+
+    /// [`Nuclide::sample_elastic_or_bound`] with the lab cosine as upstream
+    /// keeps it (`p.mu()`, `src/physics.cpp`): the sampled one for a bound
+    /// collision, `u . v_n / |v_n|` for a free-gas one. Neither is the dot
+    /// product of the two directions to the bit.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn sample_elastic_or_bound_mu(
+        &self,
+        e: f64,
+        u: crate::geometry::position::Direction,
+        mat_temp_k: f64,
+        x: &MicroXS,
+        xi: f64,
+        seed: &mut u64,
+    ) -> (f64, crate::geometry::position::Direction, f64) {
+        let fraction = self.sab_fraction();
+        if fraction < 1.0 {
+            if let Some(th) = &self.thermal {
+                let thermal = fraction * th.total_xs(e);
+                if thermal > 0.0 && x.elastic - thermal > xi - x.absorption {
+                    return self.sample_free_elastic_collision(e, u, mat_temp_k, seed);
+                }
+            }
+        }
+        if let Some((e_out, mu_lab)) = self.sample_thermal(e, seed) {
+            return (e_out, crate::physics::scatter::rotate_angle_openmc(u, mu_lab, None, seed), mu_lab);
+        }
         self.sample_free_elastic_collision(e, u, mat_temp_k, seed)
     }
 
-    /// The free-gas elastic kernel, whether or not a table is bound.
+    /// The free-gas elastic kernel, whether or not a table is bound:
+    /// `(E', u', mu_lab)`.
     fn sample_free_elastic_collision(
         &self,
         e: f64,
         u: crate::geometry::position::Direction,
         mat_temp_k: f64,
         seed: &mut u64,
-    ) -> (f64, crate::geometry::position::Direction) {
+    ) -> (f64, crate::geometry::position::Direction, f64) {
         use crate::physics::scatter::{elastic_scatter_openmc, uniform_pm1};
         let kt = self.free_gas_kt(mat_temp_k);
         let use_ptable = self.target_at_rest || self.needs_urr_draw(e);
-        let (e_out, u_out, _mu_lab) = elastic_scatter_openmc(
+        let (e_out, u_out, mu_lab) = elastic_scatter_openmc(
             e,
             u,
             self.awr,
@@ -1162,7 +1194,7 @@ impl Nuclide {
             |s| self.sample_elastic_mu_cm(e, s).unwrap_or_else(|| uniform_pm1(s)),
             seed,
         );
-        (e_out, u_out)
+        (e_out, u_out, mu_lab)
     }
 
     /// Whether [`with_target_at_rest`](Self::with_target_at_rest) has been
@@ -7247,6 +7279,11 @@ pub struct DelayedData {
     pub nu_delayed_interp: Vec<(u32, u32)>,
     /// See [`Self::nu_delayed_interp`]; one per group, or empty.
     pub group_fraction_interp: Vec<Vec<(u32, u32)>>,
+    /// Each group's own yield table `y_k(E)` as `(E [eV], yield)`, where the
+    /// data file gives one (OpenMC HDF5); empty otherwise, when the yield is
+    /// `nu_d p_k`. The tallies read it, as `Nuclide::nu(E, delayed, d)` does
+    /// (gh:#2201).
+    pub group_yield: Vec<Vec<(f64, f64)>>,
     /// `true` when the tape used the energy-dependent decay-constant form
     /// (`LDG=1`) and [`Self::lambda`] holds only the lowest-energy set.
     /// Carried so a consumer can refuse rather than silently use a λ that is
@@ -7298,6 +7335,7 @@ impl DelayedData {
             group_fraction_interp: d.group_fraction_interp,
             lambda_is_lowest_energy_only: false,
             spectra,
+            group_yield: Vec::new(),
         }))
     }
 
@@ -7339,6 +7377,7 @@ impl DelayedData {
             group_fraction_interp,
             lambda_is_lowest_energy_only: nu_d.ldg1_energy_dependent,
             spectra,
+            group_yield: Vec::new(),
         }))
     }
 
@@ -7359,6 +7398,22 @@ impl DelayedData {
             );
         }
         interp_table(&self.energy, &self.nu_delayed, e)
+    }
+
+    /// Group `k`'s delayed yield at `e` \[eV\]: the file's own table where it
+    /// has one, else `nu_d(e) p_k(e)`.
+    pub fn group_yield_at(&self, k: usize, e: f64) -> f64 {
+        let Some(table) = self.group_yield.get(k).filter(|t| !t.is_empty()) else {
+            return self.nu_delayed_at(e) * self.group_fraction(k, e);
+        };
+        if let Some(r) = self.group_fraction_interp.get(k) {
+            if !njoy_outram_park_fork::nuclear_data::secondary::is_lin_lin(r) {
+                return njoy_outram_park_fork::nuclear_data::secondary::tabulated1d_at(r, table, e);
+            }
+        }
+        let xs: Vec<f64> = table.iter().map(|&(x, _)| x).collect();
+        let ys: Vec<f64> = table.iter().map(|&(_, y)| y).collect();
+        interp_table(&xs, &ys, e)
     }
 
     /// Group `k`'s share of the delayed emission at incident energy `e`.

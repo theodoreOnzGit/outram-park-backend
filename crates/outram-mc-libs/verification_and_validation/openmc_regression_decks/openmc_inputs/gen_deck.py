@@ -118,7 +118,20 @@ def region(r, surfaces):
 SCORES = {"flux": "Flux", "total": "Total", "fission": "Fission", "absorption": "Absorption", "(n,gamma)": "NGamma",
           "nu-fission": "NuFission", "kappa-fission": "KappaFission", "scatter": "Scatter",
           "current": "Current", "delayed-nu-fission": "DelayedNuFission", "prompt-nu-fission": "PromptNuFission",
-          "inverse-velocity": "InverseVelocity", "decay-rate": "DecayRate", "fission-q-prompt": "FissionQPrompt"}
+          "inverse-velocity": "InverseVelocity", "decay-rate": "DecayRate", "fission-q-prompt": "FissionQPrompt",
+          "nu-scatter": "NuScatter", "events": "Events"}
+
+# What the analog estimator of the port computes.
+ANALOG_SCORES = {"flux", "total", "scatter", "nu-scatter", "absorption", "fission", "nu-fission",
+                 "prompt-nu-fission", "delayed-nu-fission", "events", "inverse-velocity"}
+
+
+def estimator_of(tally):
+    """`Tally::from_xml`'s choice (`src/tallies/tally.cpp`)."""
+    if (any(type(f) in (openmc.EnergyoutFilter, openmc.LegendreFilter) for f in tally.filters)
+            or "nu-scatter" in tally.scores or tally.estimator == "analog"):
+        return "analog"
+    return tally.estimator
 
 
 def tally_filter(f, materials):
@@ -153,6 +166,20 @@ def tally_filter(f, materials):
         ids = [m.id for m in materials]
         return ("FilterKind::MaterialFrom(MaterialFromFilter { materials: vec!["
                 + ", ".join(str(ids.index(int(b))) for b in f.bins) + "] })")
+    if type(f) is openmc.EnergyoutFilter:
+        return f"FilterKind::EnergyOut(EnergyOutFilter {{ bins: vec![{', '.join(num(e) for e in f.values)}] }})"
+    if type(f) is openmc.MuFilter:
+        return f"FilterKind::Mu(MuFilter {{ bounds: vec![{', '.join(num(e) for e in f.values)}] }})"
+    if type(f) is openmc.LegendreFilter:
+        return f"FilterKind::Legendre(LegendreFilter {{ order: {int(f.order)} }})"
+    if type(f) is openmc.DelayedGroupFilter:
+        return f"FilterKind::DelayedGroup(DelayedGroupFilter {{ groups: vec![{', '.join(str(int(b) - 1) for b in f.bins)}] }})"
+    if type(f) is openmc.UniverseFilter:
+        missing = [int(b) for b in f.bins if int(b) not in UNIVERSE_NAMES]
+        if missing:
+            raise Unsupported("universe filter over an unused or copied universe")
+        names = ", ".join(f"&{UNIVERSE_NAMES[int(b)]}" for b in f.bins)
+        return f"match cells.universe_filter(&[{names}]) {{ Ok(f) => f, Err(n) => panic!(\"universe {{n}} not in the geometry\") }}"
     if type(f) is openmc.EnergyFilter:
         edges = list(f.values)
         return f"FilterKind::Energy(EnergyFilter {{ bins: vec![{', '.join(num(e) for e in edges)}] }})"
@@ -220,6 +247,8 @@ def tally_filter(f, materials):
 
 # The Rust variable of each surface id of the deck being emitted.
 SURFACE_NAMES = {}
+# The Rust variable of each universe id written once.
+UNIVERSE_NAMES = {}
 
 
 def tally_list(model, references):
@@ -244,8 +273,13 @@ def one_tally(model, references, tally):
     absent = [n for n in nuclides if n != "total" and n not in present]
     if absent:
         raise Unsupported(f"tally nuclide {absent[0]} in no material")
-    if tally.estimator not in (None, "tracklength", "collision"):
-        raise Unsupported(f"{tally.estimator} estimator")
+    kind = estimator_of(tally)
+    if kind not in (None, "tracklength", "collision", "analog"):
+        raise Unsupported(f"{kind} estimator")
+    if kind == "analog":
+        odd = [s for s in tally.scores if s not in ANALOG_SCORES]
+        if odd:
+            raise Unsupported(f"analog {odd[0]}")
     if tally.derivative is not None:
         raise Unsupported("tally derivative")
     bad = [s for s in tally.scores if s not in SCORES]
@@ -257,7 +291,8 @@ def one_tally(model, references, tally):
     scores = ", ".join(f"ScoreType::{SCORES[s]}" for s in tally.scores)
     digest, bins = references[tally.id]
     names = ", ".join(f'"{n}"' for n in nuclides)
-    estimator = ".with_estimator(TallyEstimator::Collision)" if tally.estimator == "collision" else ""
+    estimator = {"collision": ".with_estimator(TallyEstimator::Collision)",
+                 "analog": ".with_estimator(TallyEstimator::Analog)"}.get(kind, "")
     return (f"(Tally::new({tally.id}, \"\", vec![{filters}], vec![{scores}]){estimator}, {bins}, {digest}, &[{names}][..])")
 
 
@@ -428,6 +463,7 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
                      if type(f) in (openmc.CellFilter, openmc.CellFromFilter, openmc.CellBornFilter,
                                       openmc.DistribcellFilter) for b in f.bins}
     SURFACE_NAMES.clear()
+    UNIVERSE_NAMES.clear()
     SURFACE_NAMES.update({sid: f"s{i}" for i, sid in enumerate(sorted(model.geometry.get_all_surfaces()))})
     tally_text, left_out = tally_list(model, references)
     skipped.extend((name, why) for why in left_out)
@@ -527,6 +563,8 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
                 named = f".id({c.id})" if c.id in tallied_cells else ""
                 cells.append(f"Cell::new({fill}, {where}){move}{named}")
             done[key] = name
+            if len(key) == 2:
+                UNIVERSE_NAMES[u.id] = name
             lines.append(f"    let {name} = Universe::new(vec![{', '.join(cells)}]);")
         return done[key]
 
