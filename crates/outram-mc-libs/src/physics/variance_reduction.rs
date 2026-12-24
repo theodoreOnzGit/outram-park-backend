@@ -74,6 +74,9 @@ pub struct VarianceReduction {
     /// `settings::time_cutoff[neutron]` \[s\]: a flight stops, and the
     /// particle dies, at this age. Infinite (the default) is off.
     pub time_cutoff_s: f64,
+    /// `settings::create_fission_neutrons`: `false` makes no fission neutrons
+    /// (a fixed-source run). `true` by default.
+    pub create_fission_neutrons: bool,
     /// Play the window game after a surface crossing too
     /// (`settings::weight_window_checkpoint_surface`). The collision
     /// checkpoint is always on. Default OFF as upstream (gh:#1582; ON before).
@@ -146,6 +149,7 @@ impl Default for VarianceReduction {
             weight_windows: None,
             energy_cutoff_ev: 0.0,
             time_cutoff_s: f64::INFINITY,
+            create_fission_neutrons: true,
             // OpenMC `8f79d9d0` defaults (gh:#1582): collision checkpoint
             // only, window at birth, no `ww_factor` on a daughter, and
             // `ww_born = 1` when a surface checkpoint finds no window.

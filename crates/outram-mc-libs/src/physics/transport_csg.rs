@@ -2844,12 +2844,19 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     // site count by the mesh weight and births each site at
                     // `1 / weight` (`src/physics.cpp:180-183, 210`).
                     let ufs_w = ufs_weight(vr, r);
-                    let nu_t = w * ufs_w * x.nu_fission / (k_running * x.total);
-                    production += w * x.nu_fission / x.total;
-                    let mut n = nu_t as usize;
-                    if prn(seed) <= nu_t - n as f64 {
-                        n += 1;
-                    }
+                    // `settings.create_fission_neutrons = False` (fixed
+                    // source): the reaction is sampled, no site is made.
+                    let n = if vr.create_fission_neutrons {
+                        let nu_t = w * ufs_w * x.nu_fission / (k_running * x.total);
+                        production += w * x.nu_fission / x.total;
+                        let mut n = nu_t as usize;
+                        if prn(seed) <= nu_t - n as f64 {
+                            n += 1;
+                        }
+                        n
+                    } else {
+                        0
+                    };
                     for _ in 0..n {
                         let (g_born, e_born, u_born, decay) =
                             nuc.sample_fission_neutron_openmc_timed(

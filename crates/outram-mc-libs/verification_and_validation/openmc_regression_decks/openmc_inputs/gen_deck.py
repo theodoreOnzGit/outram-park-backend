@@ -300,6 +300,7 @@ def emit_fixed(name, xml, st, model, lines, tally_text, tracks):
     for tag in ("survival_biasing", "ufs_mesh", "stride"):
         if settings_xml.findtext(tag) is not None:
             raise Unsupported(f"fixed source with {tag}")
+    fission = "false" if settings_xml.findtext("create_fission_neutrons") == "false" else "true"
     cutoff = settings_xml.find("cutoff")
     cutoffs = {} if cutoff is None else {c.tag: float(c.text) for c in cutoff}
     if set(cutoffs) - {"energy_neutron", "time_neutron"}:
@@ -314,6 +315,7 @@ def emit_fixed(name, xml, st, model, lines, tally_text, tracks):
         f"        {st.batches},\n        {1 if st.seed is None else st.seed},\n        {ptables},\n"
         f"        ({num(cutoffs.get('energy_neutron', 0.0))}, "
         f"{num(cutoffs['time_neutron']) if 'time_neutron' in cutoffs else 'f64::INFINITY'}),\n"
+        f"        {fission},\n"
         f"        &[{arms}],\n        vec![{tally_text}],\n        ({tracks[0]}, {tracks[1]}),\n    );")
     return (f"#[test]\n#[ignore = \"needs the HDF5 library in OUTRAM_ICSBEP_XS\"]\n"
             f"fn {name}_matches_openmc() {{\n" + "\n".join(lines) + "\n}\n")
@@ -332,7 +334,8 @@ def emit(name, deck_text, densities, ks, banks, references, tracks, skipped):
                # output and diagnostics only; k does not depend on them
                "entropy_mesh", "mesh", "state_point", "source_point", "confidence_intervals",
                "trace", "log_grid_bins", "summary",
-               "survival_biasing", "cutoff", "ufs_mesh", "ptables", "stride"}
+               "survival_biasing", "cutoff", "ufs_mesh", "ptables", "stride",
+               "create_fission_neutrons"}
     for child in xml.find("settings"):
         if child.tag not in allowed:
             raise Unsupported(f"setting {child.tag}")
