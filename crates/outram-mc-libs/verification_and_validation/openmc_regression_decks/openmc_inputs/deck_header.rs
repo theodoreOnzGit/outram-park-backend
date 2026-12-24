@@ -59,6 +59,8 @@ use outram_mc_libs::outrammc::stats::{EnergyKind, Monoenergetic, WattSpectrum};
 use outram_mc_libs::outrammc::IndependentSource;
 use outram_mc_libs::outrammc::stats::{BoxSource, PointSource, SpatialKind};
 use outram_mc_libs::outrammc::SourceBox;
+use outram_mc_libs::source::angle::{PolarAzimuthalAngle, PolarAzimuthalDistributions, ScalarDist};
+use outram_mc_libs::source::distribution::{Distribution, SpatialDistribution, TabularInterp};
 use uom::si::f64::ThermodynamicTemperature;
 use uom::si::thermodynamic_temperature::kelvin;
 

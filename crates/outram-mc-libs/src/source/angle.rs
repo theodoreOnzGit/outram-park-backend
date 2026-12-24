@@ -51,6 +51,8 @@ pub enum AngleKind {
     /// [`PolarAzimuthalAngle`] — a beam with angular spread, or any source
     /// that is neither isotropic nor a single ray (GitHub #264).
     PolarAzimuthal(PolarAzimuthalAngle),
+    /// [`PolarAzimuthalDistributions`].
+    PolarAzimuthalDistributions(PolarAzimuthalDistributions),
 }
 
 impl AngleDist for AngleKind {
@@ -59,6 +61,7 @@ impl AngleDist for AngleKind {
             AngleKind::Isotropic(d) => d.sample(seed, e),
             AngleKind::Monodirectional(d) => d.sample(seed, e),
             AngleKind::PolarAzimuthal(d) => d.sample(seed, e),
+            AngleKind::PolarAzimuthalDistributions(d) => d.sample(seed, e),
         }
     }
 }
@@ -210,6 +213,40 @@ impl PolarAzimuthalAngle {
                 lo: 0.0,
                 hi: core::f64::consts::TAU,
             },
+        )
+    }
+}
+
+/// `openmc::PolarAzimuthal` with any univariate distribution for `mu` and
+/// `phi`: `frame` supplies the axes (its own `mu` and `phi` are not used).
+#[derive(Debug, Clone, PartialEq)]
+pub struct PolarAzimuthalDistributions {
+    /// Reference axes.
+    pub frame: PolarAzimuthalAngle,
+    /// Cosine of the polar angle about the first axis.
+    pub mu: super::distribution::Distribution,
+    /// Azimuth about it \[rad\].
+    pub phi: super::distribution::Distribution,
+}
+
+impl AngleDist for PolarAzimuthalDistributions {
+    fn sample(&self, seed: &mut u64, _e: f64) -> Direction {
+        let f = &self.frame;
+        let mu = self.mu.sample(seed).0;
+        // `src/distribution_multi.cpp`: the azimuth is drawn even at a pole.
+        let phi = self.phi.sample(seed).0;
+        if mu == 1.0 {
+            return f.u_ref;
+        }
+        if mu == -1.0 {
+            return Direction::new(-f.u_ref.u, -f.u_ref.v, -f.u_ref.w);
+        }
+        let s = (1.0 - mu * mu).sqrt();
+        let (cos, sin) = (phi.r_cos(), phi.r_sin());
+        Direction::new(
+            mu * f.u_ref.u + s * cos * f.v_ref.u + s * sin * f.w_ref.u,
+            mu * f.u_ref.v + s * cos * f.v_ref.v + s * sin * f.w_ref.v,
+            mu * f.u_ref.w + s * cos * f.v_ref.w + s * sin * f.w_ref.w,
         )
     }
 }

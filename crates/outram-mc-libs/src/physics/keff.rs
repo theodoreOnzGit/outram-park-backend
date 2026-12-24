@@ -287,6 +287,9 @@ pub struct KeffSettings {
     /// Record particle tracks (every generation, until the log is full). Only
     /// the sequential CSG driver records. `None` (default) records nothing.
     pub track_log: Option<crate::physics::track_output::TrackLog>,
+    /// `settings.source`: independent sources for the initial generation, one
+    /// chosen per particle by strength. Empty for the box source.
+    pub external_source: Vec<crate::source::source::IndependentSource>,
 }
 
 impl Default for KeffSettings {
@@ -329,6 +332,7 @@ impl Default for KeffSettings {
             k_normalisation: KNormalisation::OpenMc,
             tally_batch_log: None,
             track_log: None,
+            external_source: Vec::new(),
         }
     }
 }

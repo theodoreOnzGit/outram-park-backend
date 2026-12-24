@@ -335,6 +335,7 @@ pub fn with_learned_source_bias(
         energy: EnergyKind::Mono(Monoenergetic { e: energy }),
         angle,
         strength,
+        time: None,
     };
     Ok((FixedSource::Independent(Arc::new(biased)), rep))
 }

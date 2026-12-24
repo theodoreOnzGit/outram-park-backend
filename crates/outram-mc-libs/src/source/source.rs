@@ -34,6 +34,9 @@ pub struct IndependentSource {
     pub angle: super::angle::AngleKind,
     /// Source strength, carried into the sampled site's weight.
     pub strength: f64,
+    /// Birth time \[s\] (`source.time`), sampled last; `None` is time zero.
+    /// Used by [`Self::sample_openmc`] only.
+    pub time: Option<super::distribution::Distribution>,
 }
 
 impl IndependentSource {
@@ -80,6 +83,35 @@ impl IndependentSource {
             }
         }
         panic!("exceeded 10000 source rejections: the source does not overlap the geometry");
+    }
+
+    /// OpenMC's `IndependentSource::sample` (`src/source.cpp`, v0.16.0): the
+    /// position is redrawn until `inside` accepts it, then the direction, then
+    /// the energy, redrawn until it is below `e_max` (`data::energy_max`).
+    /// Returns the site and its birth time. `strength` chooses among sources
+    /// and does not weight the site.
+    ///
+    /// # Panics
+    ///
+    /// After 1 000 000 rejections, where upstream `fatal_error`s: the source
+    /// does not overlap the geometry, or lies above the data.
+    pub fn sample_openmc(&self, seed: &mut u64, inside: impl Fn(crate::geometry::position::Position) -> bool, e_max: f64) -> (SourceSite, f64) {
+        for _ in 0..1_000_000 {
+            let (r, wr) = self.spatial.sample_weighted(seed);
+            if !inside(r) {
+                continue;
+            }
+            let u = self.angle.sample(seed, 0.0);
+            for _ in 0..1_000_000 {
+                let (e, we) = self.energy.sample_weighted(seed);
+                if e < e_max {
+                    let (time, wt) = self.time.as_ref().map_or((0.0, 1.0), |t| t.sample(seed));
+                    return (SourceSite { r, u, e, wgt: wr * we * wt }, time);
+                }
+            }
+            break;
+        }
+        panic!("exceeded the maximum number of source rejections");
     }
 
     /// `n` independent source sites for a **k-eigenvalue initial source**,

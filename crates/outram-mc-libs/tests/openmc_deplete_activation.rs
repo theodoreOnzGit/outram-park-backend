@@ -103,6 +103,7 @@ fn point_source() -> FixedSource {
         energy: EnergyKind::Mono(Monoenergetic { e: 1.0e6 }),
         angle: AngleKind::Isotropic(IsotropicAngle),
         strength: 1.0,
+        time: None,
     }))
 }
 

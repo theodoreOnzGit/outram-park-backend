@@ -1212,6 +1212,14 @@ impl Settings {
         self
     }
 
+    /// `settings.source = [..]`: independent sources for the initial
+    /// generation, in place of the box. One is chosen per particle by strength.
+    #[must_use]
+    pub fn independent_sources(mut self, sources: Vec<crate::source::source::IndependentSource>) -> Self {
+        self.options.external_source = sources;
+        self
+    }
+
     /// The same settings with this random seed.
     #[must_use]
     pub fn seed(mut self, seed: u64) -> Self {

@@ -3568,6 +3568,9 @@ fn initial_source(
     // `seed` is not drawn from: OpenMC's STREAM_SOURCE seeds each particle
     let _ = seed;
     let layout = settings.seeding.layout(settings.seed, settings.n_particles);
+    if !settings.external_source.is_empty() {
+        return sample_external_sources(geom, nuclides, &settings.external_source, &layout);
+    }
     sample_box_source_openmc(
         geom,
         materials,
@@ -3595,6 +3598,29 @@ pub(crate) fn resample_for_generation(
     let layout = settings.seeding.layout(settings.seed, settings.n_particles);
     let mut s = layout.bank_comb_seed(gen as i64 + 1, 1);
     comb_resample_openmc(bank, n, &mut s)
+}
+
+/// The initial source from `settings.source` (`sample_external_source`): each
+/// particle, on its own source stream, picks one of several sources by
+/// strength and samples it.
+fn sample_external_sources(
+    geom: &Geometry,
+    nuclides: &[Nuclide],
+    sources: &[crate::source::source::IndependentSource],
+    layout: &OpenMcRunLayout,
+) -> Vec<Site> {
+    let e_max = nuclides.iter().map(|n| n.data_energy_max()).fold(f64::INFINITY, f64::min);
+    let strengths: Vec<f64> = sources.iter().map(|s| s.strength).collect();
+    let choose = crate::source::distribution::DiscreteIndex::new(&strengths);
+    (0..layout.n_particles as usize)
+        .map(|i| {
+            let mut seed = layout.source_seed(i as i64);
+            let source = if sources.len() > 1 { &sources[choose.sample(&mut seed)] } else { &sources[0] };
+            let inside = |r: Position| geom.locate(r, Direction::new(0.0, 0.0, 1.0), SurfaceToken::NONE).is_some();
+            let (site, time) = source.sample_openmc(&mut seed, inside, e_max);
+            Site { r: site.r, u: site.u, e: site.e, delayed_group: None, parent_lifetime_s: 0.0, time, wgt: site.wgt }
+        })
+        .collect()
 }
 
 /// OpenMC's `MAX_SOURCE_REJECTIONS_PER_SAMPLE` (`include/openmc/source.h:33`).

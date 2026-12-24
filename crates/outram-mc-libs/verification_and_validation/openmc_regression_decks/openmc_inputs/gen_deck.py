@@ -249,22 +249,42 @@ def one_tally(model, references, tally):
     return (f"(Tally::new({tally.id}, \"\", vec![{filters}], vec![{scores}]){estimator}, {bins}, {digest}, &[{names}][..])")
 
 
-def fixed_source(st):
-    """The deck's one source as a Rust `IndependentSource`."""
-    sources = st.source if isinstance(st.source, list) else [st.source]
-    sources = [s for s in sources if s is not None]
-    # No source: upstream's default, an isotropic Watt point at the origin.
-    sources = sources or [openmc.IndependentSource()]
-    if len(sources) != 1:
-        raise Unsupported("several sources")
-    source = sources[0]
+def rust_distribution(d):
+    """A univariate `openmc.stats` distribution as a Rust `Distribution`."""
+    if getattr(d, "bias", None) is not None:
+        raise Unsupported("biased source distribution")
+    array = lambda v: ", ".join(num(x) for x in v)
+    kind = type(d)
+    if kind is openmc.stats.Discrete:
+        return f"Distribution::discrete(&[{array(d.x)}], &[{array(d.p)}])"
+    if kind is openmc.stats.Uniform:
+        return f"Distribution::uniform({num(d.a)}, {num(d.b)})"
+    if kind is openmc.stats.PowerLaw:
+        return f"Distribution::power_law({num(d.a)}, {num(d.b)}, {num(d.n)})"
+    if kind is openmc.stats.Maxwell:
+        return f"Distribution::maxwell({num(d.theta)})"
+    if kind is openmc.stats.Watt:
+        return f"Distribution::watt({num(d.a)}, {num(d.b)})"
+    if kind is openmc.stats.Tabular and d.interpolation in ("linear-linear", "histogram"):
+        law = "LinLin" if d.interpolation == "linear-linear" else "Histogram"
+        return f"Distribution::tabular(&[{array(d.x)}], &[{array(d.p)}], TabularInterp::{law})"
+    if kind is openmc.stats.Mixture:
+        pairs = ", ".join(f"({num(p)}, {rust_distribution(x)})" for p, x in zip(d.probability, d.distribution))
+        return f"Distribution::mixture(vec![{pairs}])"
+    raise Unsupported(f"source distribution {kind.__name__}")
+
+
+def independent_source(source):
+    """One `openmc.IndependentSource` as a Rust `IndependentSource`."""
     if type(source) is not openmc.IndependentSource:
         raise Unsupported(f"{type(source).__name__}")
     if source.particle != openmc.ParticleType("neutron"):
         raise Unsupported("non-neutron source")
-    if source.time is not None or source.constraints:
-        raise Unsupported("source time distribution or constraints")
+    if source.constraints:
+        raise Unsupported("source constraints")
+    array = lambda v: "[" + ", ".join(num(x) for x in v) + "]"
     point = lambda p: f"Position::new({', '.join(num(x) for x in p)})"
+    origin = lambda s: array((0.0, 0.0, 0.0) if s.origin is None else s.origin)
     space = source.space
     if space is None:
         spatial = f"SpatialKind::Point(PointSource {{ r: {point((0.0, 0.0, 0.0))} }})"
@@ -273,19 +293,40 @@ def fixed_source(st):
     elif type(space) is openmc.stats.Box and not getattr(space, "only_fissionable", False):
         spatial = (f"SpatialKind::Box(BoxSource {{ lower_left: {point(space.lower_left)}, "
                    f"upper_right: {point(space.upper_right)} }})")
+    elif type(space) is openmc.stats.CartesianIndependent:
+        spatial = (f"SpatialKind::Distribution(SpatialDistribution::Cartesian {{ x: {rust_distribution(space.x)}, "
+                   f"y: {rust_distribution(space.y)}, z: {rust_distribution(space.z)} }})")
+    elif type(space) is openmc.stats.SphericalIndependent:
+        spatial = (f"SpatialKind::Distribution(SpatialDistribution::Spherical {{ r: {rust_distribution(space.r)}, "
+                   f"cos_theta: {rust_distribution(space.cos_theta)}, phi: {rust_distribution(space.phi)}, "
+                   f"origin: {origin(space)} }})")
+    elif type(space) is openmc.stats.CylindricalIndependent:
+        z_dir = getattr(space, "z_dir", None)
+        r_dir = getattr(space, "r_dir", None)
+        spatial = (f"SpatialKind::Distribution(match SpatialDistribution::cylindrical({rust_distribution(space.r)}, "
+                   f"{rust_distribution(space.phi)}, {rust_distribution(space.z)}, {origin(space)}, "
+                   f"{array((0.0, 0.0, 1.0) if z_dir is None else z_dir)}, "
+                   f"{array((1.0, 0.0, 0.0) if r_dir is None else r_dir)}) {{ Ok(d) => d, Err(e) => panic!(\"{{e}}\") }})")
     else:
         raise Unsupported(f"source space {type(space).__name__}")
+    direction_of = lambda u: "Direction::new(" + ", ".join(num(x) for x in u) + ")"
+    unit = lambda u: [float(x) / math.sqrt(sum(float(y) * float(y) for y in u)) for x in u]
     angle = source.angle
     if angle is None or type(angle) is openmc.stats.Isotropic:
         if angle is not None and getattr(angle, "bias", None) is not None:
             raise Unsupported("biased source angle")
         direction = "AngleKind::Isotropic(IsotropicAngle)"
     elif type(angle) is openmc.stats.Monodirectional:
-        u = [float(x) for x in angle.reference_uvw]
         # upstream normalises the reference vector (`distribution_multi.cpp`)
-        norm = math.sqrt(u[0] * u[0] + u[1] * u[1] + u[2] * u[2])
-        direction = ("AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new("
-                     + ", ".join(num(x / norm) for x in u) + ") })")
+        direction = f"AngleKind::Monodirectional(MonodirectionalAngle {{ d: {direction_of(unit(angle.reference_uvw))} }})"
+    elif type(angle) is openmc.stats.PolarAzimuthal:
+        u = angle.reference_uvw
+        v = getattr(angle, "reference_vwu", None)
+        v = (1.0, 0.0, 0.0) if v is None else v
+        direction = ("AngleKind::PolarAzimuthalDistributions(PolarAzimuthalDistributions { frame: "
+                     f"match PolarAzimuthalAngle::new({direction_of(u)}, {direction_of(v)}, ScalarDist::Constant(0.0), "
+                     "ScalarDist::Constant(0.0)) { Ok(f) => f, Err(e) => panic!(\"{e}\") }, "
+                     f"mu: {rust_distribution(angle.mu)}, phi: {rust_distribution(angle.phi)} }})")
     else:
         raise Unsupported(f"source angle {type(angle).__name__}")
     energy = source.energy
@@ -293,12 +334,26 @@ def fixed_source(st):
         spectrum = "EnergyKind::Watt(WattSpectrum { a: 0.988e6, b: 2.249e-6 })"
     elif type(energy) is openmc.stats.Discrete and len(energy.x) == 1:
         spectrum = f"EnergyKind::Mono(Monoenergetic {{ e: {num(energy.x[0])} }})"
-    elif type(energy) is openmc.stats.Watt:
+    elif type(energy) is openmc.stats.Watt and getattr(energy, "bias", None) is None:
         spectrum = f"EnergyKind::Watt(WattSpectrum {{ a: {num(energy.a)}, b: {num(energy.b)} }})"
     else:
-        raise Unsupported(f"source energy {type(energy).__name__}")
+        spectrum = f"EnergyKind::Distribution({rust_distribution(energy)})"
+    time = "None" if source.time is None else f"Some({rust_distribution(source.time)})"
     return (f"IndependentSource {{ spatial: {spatial}, energy: {spectrum}, angle: {direction}, "
-            f"strength: {num(source.strength)} }}")
+            f"strength: {num(source.strength)}, time: {time} }}")
+
+
+def fixed_source(st):
+    """The deck's one source as a Rust `IndependentSource`."""
+    sources = st.source if isinstance(st.source, list) else [st.source]
+    sources = [s for s in sources if s is not None]
+    # No source: upstream's default, an isotropic Watt point at the origin.
+    sources = sources or [openmc.IndependentSource()]
+    if len(sources) != 1:
+        raise Unsupported("several sources in a fixed-source run")
+    if sources[0].time is not None:
+        raise Unsupported("fixed-source time distribution")
+    return independent_source(sources[0])
 
 
 def emit_fixed(name, xml, st, model, lines, tally_text, tracks):
@@ -508,7 +563,15 @@ def emit(name, deck_text, densities, ks, banks, references, tracks, skipped):
     sources = [s for s in sources if s is not None]
     fissionable = "false"
     lower = upper = [0.0, 0.0, 0.0]
-    if sources:
+    external = ""
+    simple = len(sources) == 1 and type(sources[0]) is openmc.IndependentSource and (
+        sources[0].energy is None and sources[0].time is None
+        and (sources[0].angle is None or isinstance(sources[0].angle, openmc.stats.Isotropic))
+        and (sources[0].space is None or type(sources[0].space) in (openmc.stats.Box, openmc.stats.Point)))
+    if sources and not simple:
+        external = ("\n        external_source: vec![\n            "
+                    + ",\n            ".join(independent_source(x) for x in sources) + ",\n        ],")
+    elif sources:
         if len(sources) != 1:
             raise Unsupported("several sources")
         source = sources[0]
@@ -531,7 +594,7 @@ def emit(name, deck_text, densities, ks, banks, references, tracks, skipped):
             fissionable = "true"
     inactive = st.inactive or 0
     seed = "" if st.seed is None else f"\n        .seed({st.seed})"
-    extra = ""
+    extra = external
     settings_xml = xml.find("settings")
     if settings_xml.findtext("survival_biasing") == "true":
         cutoff = settings_xml.find("cutoff")

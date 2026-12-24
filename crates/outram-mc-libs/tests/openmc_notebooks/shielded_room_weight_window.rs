@@ -1423,6 +1423,7 @@ fn unbiased_independent(bin_cells: bool) -> FixedSource {
         energy: EnergyKind::Mono(Monoenergetic { e: 2.5e6 }),
         angle: AngleKind::Isotropic(IsotropicAngle),
         strength: 1.0,
+        time: None,
     }))
 }
 

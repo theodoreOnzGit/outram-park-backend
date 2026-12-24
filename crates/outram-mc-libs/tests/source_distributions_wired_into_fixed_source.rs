@@ -118,6 +118,7 @@ fn beam_source() -> IndependentSource {
             d: Direction::new(0.0, 0.0, 1.0),
         }),
         strength: 1.0,
+        time: None,
     }
 }
 
@@ -177,6 +178,7 @@ fn existing_sources_sample_bit_identically() {
         energy: EnergyKind::Mono(Monoenergetic { e: 2.0e6 }),
         angle: AngleKind::Isotropic(IsotropicAngle),
         strength: 2.5,
+        time: None,
     };
     let (mut a, mut b) = (77u64, 77u64);
     for _ in 0..1000 {
@@ -237,6 +239,7 @@ fn biased_point_cloud_weights_reach_the_tally() {
         energy: EnergyKind::Mono(Monoenergetic { e: 1.0e6 }),
         angle: AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.0, 0.0, 1.0) }),
         strength: 1.0,
+        time: None,
     };
     let n = 200_000usize;
     let mut t = flux_tally(vec![FilterKind::cell(vec![0])], 1);

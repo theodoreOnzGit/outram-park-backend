@@ -62,6 +62,7 @@ fn source_n(biased: bool, n: f64) -> IndependentSource {
         energy: EnergyKind::Distribution(d),
         angle: AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.0, 0.0, 1.0) }),
         strength: 1.0,
+        time: None,
     }
 }
 
@@ -148,6 +149,7 @@ fn source_legacy(n: f64) -> IndependentSource {
         energy: EnergyKind::Distribution(p.with_bias(q).unwrap()),
         angle: AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.0, 0.0, 1.0) }),
         strength: 1.0,
+        time: None,
     }
 }
 

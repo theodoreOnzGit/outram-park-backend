@@ -167,6 +167,7 @@ fn via_runner(m: &Model, proto: &Tally, site: &[f64; 7], tables: &[DistribcellOf
             d: Direction { u: site[3], v: site[4], w: site[5] },
         }),
         strength: 1.0,
+        time: None,
     }));
     outram_mc_libs::outrammc::Model::from_geometry(&m.geom, &m.materials).with_settings(outram_mc_libs::outrammc::Settings::fixed_source(1, 1).seed(1 + i as u64)).run_fixed_source_traced(&m.nuclides, &src, Some(&mut t), None, None, tables.first());
     t.bins.iter().map(|b| b.sum).collect()
@@ -835,6 +836,7 @@ fn real_stats(
         energy: EnergyKind::Mono(Monoenergetic { e: e_ev }),
         angle: AngleKind::Isotropic(IsotropicAngle),
         strength: 1.0,
+        time: None,
     }));
     outram_mc_libs::outrammc::Model::from_geometry(geom, materials).with_settings({ assert_eq!((20 * per) % (20), 0, "a whole number of particles per batch"); let mut s = outram_mc_libs::outrammc::Settings::fixed_source((20 * per) / (20), 20).seed(seed); s.options.variance_reduction = vr; s }).run_fixed_source_traced(nuclides, &src, Some(&mut t), None, None, None);
     t.bins
