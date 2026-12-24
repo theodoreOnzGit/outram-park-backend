@@ -119,7 +119,14 @@ fn shells_at(r_out: f64, middle: Middle, delta: bool, cell_t: Option<f64>) -> Ge
 }
 
 fn settings(n: usize, inactive: usize, active: usize, run_t: f64, seed: u64) -> KeffSettings {
-    KeffSettings { temperature_k: run_t, compute: ComputeType::CpuSingleThread, ..KeffSettings::new(n, inactive, active).seed(seed) }
+    KeffSettings {
+        temperature_k: run_t,
+        compute: ComputeType::CpuSingleThread,
+        // The pins were recorded with the source restricted to fissionable
+        // material, the default until 2026-12-23 (now OpenMC's: unrestricted).
+        source_only_fissionable: true,
+        ..KeffSettings::new(n, inactive, active).seed(seed)
+    }
 }
 
 fn cube(h: f64) -> SourceBox {
