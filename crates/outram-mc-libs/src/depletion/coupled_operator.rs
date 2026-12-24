@@ -125,8 +125,10 @@ pub struct CoupledOperator {
     /// Components of each depletable material that no chain nuclide carries,
     /// as given (direct mode).
     others: Vec<Vec<NuclideComponent>>,
-    /// Transport calls made so far.
+    /// Transport calls made so far, search evaluations included.
     pub calls: u64,
+    /// Generations those calls ran (OpenMC `simulation::total_gen`).
+    generations_run: i64,
     /// `k` of the last call, the next one's starting guess (upstream seed).
     last_k: f64,
     /// Group flux of each depletable material from the last call.
@@ -188,6 +190,7 @@ impl CoupledOperator {
             same_seed: false,
             others: Vec::new(),
             calls: 0,
+            generations_run: 0,
             last_k: 1.0,
         })
     }
@@ -231,6 +234,87 @@ impl CoupledOperator {
     pub fn with_upstream_seed(mut self) -> Self {
         self.same_seed = true;
         self
+    }
+
+    /// The settings of the next transport call, which it counts.
+    fn next_settings(&mut self, n_active: usize) -> KeffSettings {
+        let mut settings = self.settings.clone();
+        settings.n_active = n_active;
+        if self.same_seed {
+            settings.seeding.total_gen += self.generations_run;
+            if self.calls > 0 {
+                settings.initial_k = self.last_k;
+            }
+        } else {
+            settings.seed = self.settings.seed.wrapping_add(self.calls);
+        }
+        self.generations_run += (settings.n_inactive + settings.n_active) as i64;
+        self.calls += 1;
+        settings
+    }
+
+    /// Replace the geometry of the next transport calls, as moving a cell
+    /// through `openmc.lib` does.
+    pub fn set_geometry(&mut self, geom: Arc<Geometry>) {
+        self.geom = geom;
+    }
+
+    /// Replace the loaded nuclides of the next transport calls. OpenMC's
+    /// library grows when the operator's tallies load the chain's nuclides,
+    /// and the probability-table stream advances by the number loaded, so a
+    /// search run before the first operator call sees fewer.
+    pub fn set_nuclides(&mut self, nuclides: Arc<Vec<Nuclide>>) {
+        self.nuclides = nuclides;
+    }
+
+    /// One transport solve of the current geometry and materials with
+    /// `n_active` active batches, in the operator's own session: a keff search
+    /// evaluation (`openmc.lib.reset` + `run` inside
+    /// `openmc.lib.TemporarySession`, which is a no-op once the operator has
+    /// initialised the library). `k_mean`/`k_std` of the result are the
+    /// combined estimator, `openmc.lib.keff()`, when there is one.
+    ///
+    /// # Errors
+    ///
+    /// Whatever transport reports.
+    pub fn run_in_session(&mut self, n_active: usize) -> Result<crate::physics::keff::KeffResult, String> {
+        let settings = self.next_settings(n_active);
+        let mut res = crate::outrammc::Model::from_parts(&self.geom, &self.materials, self.source, &settings)
+            .run_tallied(&self.nuclides, None)
+            .map_err(|e| e.to_string())?;
+        self.last_k = res.k_mean;
+        if let Some((value, std_dev)) = res.k_combined {
+            (res.k_mean, res.k_std) = (value, std_dev);
+        }
+        Ok(res)
+    }
+
+    /// OpenMC's `_KeffSearchControl._update_vec`
+    /// (`openmc/deplete/keff_search_control.py`, v0.16.0): the atom vectors
+    /// after a search, taken from the materials, with `number` (the atoms of
+    /// the last transport call) for chain nuclides a material does not hold.
+    ///
+    /// **Upstream's `run` does not push the depleted vectors into the materials
+    /// first**, so this returns the composition of the last transport call and
+    /// the step's burnup is discarded. Reproduced for parity (gh:#2201); it is
+    /// what upstream's `deplete_with_keff_search_control` reference holds.
+    #[must_use]
+    pub fn atoms_from_materials(&self, number: &[Vec<f64>]) -> Vec<Vec<f64>> {
+        self.depletable
+            .iter()
+            .zip(&self.volumes)
+            .zip(number)
+            .map(|((&m, &volume), held)| {
+                self.data
+                    .iter()
+                    .zip(held)
+                    .map(|(nd, &atoms)| {
+                        let found = nd.transport.and_then(|t| self.materials[m].components.iter().find(|c| c.nuclide_idx == t));
+                        found.map_or(atoms, |c| 1e24 * c.atom_density * volume)
+                    })
+                    .collect()
+            })
+            .collect()
     }
 
     /// `_update_materials`, direct mode.
@@ -325,14 +409,7 @@ impl TransportOperator for CoupledOperator {
                     FilterKind::energy(self.energies.clone()),
                 ], vec![ScoreType::Flux])
         };
-        let mut settings = self.settings.clone();
-        if self.same_seed {
-            settings.seeding.total_gen += (self.calls * (settings.n_inactive + settings.n_active) as u64) as i64;
-            settings.initial_k = if self.calls == 0 { settings.initial_k } else { self.last_k };
-        } else {
-            settings.seed = self.settings.seed.wrapping_add(self.calls);
-        }
-        self.calls += 1;
+        let settings = self.next_settings(self.settings.n_active);
         let res = crate::outrammc::Model::from_parts(&self.geom, &self.materials, self.source, &settings).run_tallied(&self.nuclides, Some(&mut tally))
             .map_err(|e| e.to_string())?;
         let n_active = settings.n_active as u64;

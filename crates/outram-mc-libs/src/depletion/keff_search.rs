@@ -27,9 +27,15 @@
 //!   evaluation after the last step (`abc.py:969-972`). The root is saved with
 //!   the step (`keff_search_root=`, `abc.py:955, 983`) and is what a restart
 //!   restores (`abc.py:871-881`).
-//! * **What `run(x)` does** (`keff_search_control.py:44-65`): push the current
-//!   atom densities `x` into the operator's materials (`:61`), run the search
-//!   (`:63`), then write the search's final material compositions back into
+//! * **What `run(x)` does** (`keff_search_control.py:44-65`): ~~push the
+//!   current atom densities `x` into the operator's materials (`:61`),~~
+//!   **CORRECTED 2026-12-24** (gh:#2201, v0.16.0): it does **not**; `x` is
+//!   never pushed, so upstream searches on the last transport call's
+//!   composition and the write-back discards the step's burnup. The hooks
+//!   below do search on the depleted inventory;
+//!   [`CoupledOperator::atoms_from_materials`](crate::depletion::coupled_operator::CoupledOperator::atoms_from_materials)
+//!   reproduces upstream. It runs the search
+//!   (`:63`), then writes the search's final material compositions back into
 //!   `x` (`_update_vec`, `:106-134`): for every burnable nuclide present in the
 //!   searched material, `x[mat][nuc] = density * volume`; others keep their
 //!   value. So a parameter that changes a **burnable** nuclide (enrichment)
