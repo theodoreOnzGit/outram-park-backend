@@ -117,7 +117,8 @@ def region(r, surfaces):
 
 
 SCORES = {"flux": "Flux", "total": "Total", "fission": "Fission", "absorption": "Absorption",
-          "nu-fission": "NuFission", "kappa-fission": "KappaFission", "scatter": "Scatter"}
+          "nu-fission": "NuFission", "kappa-fission": "KappaFission", "scatter": "Scatter",
+          "current": "Current"}
 
 
 def tally_filter(f, materials):
@@ -136,6 +137,14 @@ def tally_filter(f, materials):
         return f"FilterKind::{kind}({kind}Filter {{ edges: vec![{', '.join(num(e) for e in f.values)}] }})"
     if type(f) is openmc.CollisionFilter:
         return f"FilterKind::Collision(CollisionFilter {{ bins: vec![{', '.join(str(int(b)) for b in f.bins)}] }})"
+    if type(f) is openmc.SurfaceFilter:
+        missing = [int(b) for b in f.bins if int(b) not in SURFACE_NAMES]
+        if missing:
+            raise Unsupported("surface filter over an unused surface")
+        names = ", ".join(f"&{SURFACE_NAMES[int(b)]}" for b in f.bins)
+        return (f"match cells.surface_filter(&[{names}]) {{ Some(f) => f, None => panic!(\"surface not in the geometry\") }}")
+    if type(f) is openmc.MuSurfaceFilter:
+        return f"FilterKind::MuSurface(MuSurfaceFilter {{ bins: vec![{', '.join(num(e) for e in f.values)}] }})"
     if type(f) is openmc.MaterialFilter:
         ids = [m.id for m in materials]
         return ("FilterKind::Material(MaterialFilter { material_indices: vec!["
@@ -143,7 +152,7 @@ def tally_filter(f, materials):
     if type(f) is openmc.EnergyFilter:
         edges = list(f.values)
         return f"FilterKind::Energy(EnergyFilter {{ bins: vec![{', '.join(num(e) for e in edges)}] }})"
-    if type(f) is openmc.MeshFilter and type(f.mesh) is openmc.RegularMesh:
+    if type(f) in (openmc.MeshFilter, openmc.MeshSurfaceFilter) and type(f.mesh) is openmc.RegularMesh:
         mesh = f.mesh
         arrays = lambda v: ", ".join(num(x) for x in v)
         dims = list(mesh.dimension) + [1] * (3 - len(mesh.dimension))
@@ -154,6 +163,10 @@ def tally_filter(f, materials):
         upper += [1.0e300] * (3 - len(upper))
         mesh_kind = (f"MeshKind::Regular(RegularMesh {{ lower_left: [{arrays(lower)}], "
                      f"upper_right: [{arrays(upper)}], dimension: [{', '.join(str(int(n)) for n in dims)}] }})")
+        if type(f) is openmc.MeshSurfaceFilter:
+            if f.translation is not None or f.rotation is not None or len(mesh.dimension) < 3:
+                raise Unsupported("surface current on a moved or lower-dimensional mesh")
+            return f"FilterKind::MeshSurface(match MeshSurfaceFilter::new({mesh_kind}) {{ Ok(f) => f.with_openmc_raytrace(), Err(e) => panic!(\"{{e}}\") }})"
         shift, turn = f.translation, f.rotation
         if shift is None and turn is None:
             return f"FilterKind::Mesh(MeshFilter {{ mesh: {mesh_kind} }})"
@@ -163,6 +176,10 @@ def tally_filter(f, materials):
         turn = "None" if turn is None else f"Some([{arrays(turn)}])"
         return f"FilterKind::TransformedMesh(TransformedMeshFilter::new({mesh_kind}, [{arrays(shift)}], {turn}))"
     raise Unsupported(f"tally filter {type(f).__name__}")
+
+
+# The Rust variable of each surface id of the deck being emitted.
+SURFACE_NAMES = {}
 
 
 def tally_list(model, references):
@@ -258,7 +275,7 @@ def emit_fixed(name, xml, st, model, lines, tally_text, tracks):
     ptables = "false" if settings_xml.findtext("ptables") == "false" else "true"
     tables = sorted({s[0] for m in model.materials for s in m._sab})
     arms = ", ".join(f'("{t}", &[{", ".join(chr(34) + n + chr(34) for n in bound_nuclides(t))}][..])' for t in tables)
-    if "cells.cell_filter" in tally_text:
+    if "cells." in tally_text:
         lines.append("    let cells = root.clone();")
     lines.append(
         f"    compare_fixed(\n        root,\n        {fixed_source(st)},\n        {st.particles},\n"
@@ -292,6 +309,8 @@ def emit(name, deck_text, densities, ks, banks, references, tracks, skipped):
     default_temperature = float(xml.find("settings").findtext("temperature_default") or 293.6)
     tallied_cells = {int(getattr(b, "id", b)) for t in model.tallies for f in t.filters
                      if type(f) in (openmc.CellFilter, openmc.CellFromFilter, openmc.CellBornFilter) for b in f.bins}
+    SURFACE_NAMES.clear()
+    SURFACE_NAMES.update({sid: f"s{i}" for i, sid in enumerate(sorted(model.geometry.get_all_surfaces()))})
     tally_text, left_out = tally_list(model, references)
     skipped.extend((name, why) for why in left_out)
 
@@ -493,7 +512,7 @@ def emit(name, deck_text, densities, ks, banks, references, tracks, skipped):
         f"        ..KeffSettings::new({st.particles}, {inactive}, {active_generations})\n    }}{seed};")
     tables = sorted({s[0] for m in model.materials for s in m._sab})
     arms = ", ".join(f'("{t}", &[{", ".join(chr(34) + n + chr(34) for n in bound_nuclides(t))}][..])' for t in tables)
-    if "cells.cell_filter" in tally_text:
+    if "cells." in tally_text:
         lines.append("    let cells = root.clone();")
     lines.append(
         f"    compare(\n        root,\n        SourceBox {{ lower: {point(lower)}, upper: {point(upper)} }},\n"
@@ -578,6 +597,11 @@ def main():
                 deck_path = pathlib.Path(tmp) / "deck.xml"
                 deck_path.write_text(without_mesh_surface_tallies(text))
                 densities, ks, banks, tallies, tracks = reference(deck_path, lib, shim)
+                if deck_path.read_text() != text:
+                    # The tallies left out above, from a run with them in:
+                    # only their tracks differ, not `k` or the other scores.
+                    deck_path.write_text(text)
+                    tallies = reference(deck_path, lib, shim)[3]
             bodies.append(emit(name, text, densities, ks, banks, tallies, tracks, unasserted))
             print("OK", name)
         except Unsupported as why:

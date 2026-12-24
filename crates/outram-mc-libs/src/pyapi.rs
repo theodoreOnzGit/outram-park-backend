@@ -706,6 +706,8 @@ pub struct Lowered {
     pub s_alpha_beta: Vec<(usize, String, f64)>,
     /// [`Cell::id`] of each cell of `geometry`, in its order.
     pub cell_ids: Vec<Option<i32>>,
+    /// The [`Surface`] each surface of `geometry` came from, in its order.
+    pub surfaces: Vec<Surface>,
 }
 
 #[derive(Default)]
@@ -931,6 +933,18 @@ impl Geometry {
         self.lower().cell_ids.iter().position(|&c| c == Some(id))
     }
 
+    /// `openmc.SurfaceFilter([...])` over `surfaces`, in that order, or
+    /// `None` if the geometry uses no such surface.
+    #[must_use]
+    pub fn surface_filter(&self, surfaces: &[&Surface]) -> Option<FilterKind> {
+        let lowered = self.lower().surfaces;
+        let surface_indices = surfaces
+            .iter()
+            .map(|s| lowered.iter().position(|x| Arc::ptr_eq(&x.0, &s.0)))
+            .collect::<Option<Vec<usize>>>()?;
+        Some(FilterKind::Surface(crate::tally::filter::SurfaceFilter { surface_indices }))
+    }
+
     /// `openmc.CellFilter([...])` over the cells named `ids`, in that order.
     ///
     /// # Errors
@@ -977,6 +991,7 @@ impl Geometry {
             .iter()
             .filter_map(|(a, b)| Some((position(&l.surfaces, a)?, position(&l.surfaces, b)?)))
             .collect();
+        let surfaces = l.surfaces.clone();
         for (a, b) in pairs {
             for (i, j) in [(a, b), (b, a)] {
                 let paired = l.surfaces[i].clone().boundary_type(BoundaryType::PeriodicWith(j));
@@ -988,6 +1003,7 @@ impl Geometry {
             materials,
             nuclide_names: l.nuclide_names,
             dh_regions,
+            surfaces,
             s_alpha_beta: l
                 .materials
                 .iter()

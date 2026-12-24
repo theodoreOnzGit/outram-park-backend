@@ -29,10 +29,14 @@
 #![cfg(feature = "std")]
 #![allow(unused_imports, clippy::all)]
 
+// `with_openmc_raytrace` is deprecated for physics use; these decks are the
+// code-to-code comparison it is kept for (gh:#1715).
+#![allow(deprecated)]
 use outram_mc_libs::outrammc::lib::{BankedSite, CsgPowerIteration};
 use outram_mc_libs::outrammc::lib::VarianceReduction;
 use outram_mc_libs::outrammc::{EnergyFilter, FilterKind, MaterialFilter, MeshFilter, TransformedMeshFilter};
 use outram_mc_libs::outrammc::{MeshKind, RegularMesh};
+use outram_mc_libs::outrammc::{MeshSurfaceFilter, MuSurfaceFilter};
 use outram_mc_libs::outrammc::{AzimuthalFilter, CellBornFilter, CellFromFilter, CollisionFilter, PolarFilter, TimeFilter};
 use outram_mc_libs::outrammc::{NuclideFilter, ScoreType, Tally};
 use std::path::PathBuf;

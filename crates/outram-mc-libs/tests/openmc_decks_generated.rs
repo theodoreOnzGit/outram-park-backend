@@ -70,33 +70,23 @@
 //! | `filter_energyfun` | tally 7: score (n,gamma) |
 //! | `filter_energyfun` | tally 8: score (n,gamma) |
 //! | `filter_energyfun` | tally 9: score (n,gamma) |
-//! | `filter_mesh` | tally 2: score current |
-//! | `filter_mesh` | tally 4: score current |
-//! | `filter_mesh` | tally 6: score current |
+//! | `filter_mesh` | tally 2: surface current on a moved or lower-dimensional mesh |
+//! | `filter_mesh` | tally 4: surface current on a moved or lower-dimensional mesh |
 //! | `filter_mesh` | tally 7: tally filter MeshFilter |
-//! | `filter_mesh` | tally 8: score current |
+//! | `filter_mesh` | tally 8: tally filter MeshSurfaceFilter |
 //! | `filter_mesh` | tally 9: tally filter MeshFilter |
-//! | `filter_mesh` | tally 10: score current |
+//! | `filter_mesh` | tally 10: tally filter MeshSurfaceFilter |
 //! | `filter_mesh` | tally 11: tally filter MeshFilter |
-//! | `filter_mesh` | tally 12: score current |
+//! | `filter_mesh` | tally 12: tally filter MeshSurfaceFilter |
 //! | `filter_meshborn` | tally 1: tally filter MeshBornFilter |
 //! | `filter_meshborn` | tally 3: tally filter MeshBornFilter |
-//! | `filter_musurface` | tally 1: score current |
 //! | `filter_reaction` | tally 1: tally filter ReactionFilter |
 //! | `filter_translations` | tally 2: tally filter MeshFilter |
 //! | `filter_translations` | tally 4: tally filter MeshFilter |
-//! | `score_current` | tally 1: score current |
-//! | `score_current` | tally 2: score current |
 //! | `sourcepoint_restart` | tally 10: tally filter EnergyoutFilter |
 //! | `statepoint_restart` | tally 10: score nu-scatter |
-//! | `surface_tally` | tally 1: score current |
-//! | `surface_tally` | tally 2: score current |
-//! | `surface_tally` | tally 3: score current |
-//! | `surface_tally` | tally 4: score current |
-//! | `surface_tally` | tally 5: score current |
-//! | `surface_tally` | tally 6: score current |
-//! | `surface_tally` | tally 7: score current |
-//! | `surface_tally` | tally 8: score current |
+//! | `surface_tally` | tally 3: tally filter MaterialFromFilter |
+//! | `surface_tally` | tally 4: tally filter MaterialFromFilter |
 //! | `survival_biasing` | tally 1: analog estimator |
 //! | `survival_biasing` | tally 2: collision estimator |
 //! | `tallies` | tally 2: analog estimator |
@@ -124,10 +114,14 @@
 #![cfg(feature = "std")]
 #![allow(unused_imports, clippy::all)]
 
+// `with_openmc_raytrace` is deprecated for physics use; these decks are the
+// code-to-code comparison it is kept for (gh:#1715).
+#![allow(deprecated)]
 use outram_mc_libs::outrammc::lib::{BankedSite, CsgPowerIteration};
 use outram_mc_libs::outrammc::lib::VarianceReduction;
 use outram_mc_libs::outrammc::{EnergyFilter, FilterKind, MaterialFilter, MeshFilter, TransformedMeshFilter};
 use outram_mc_libs::outrammc::{MeshKind, RegularMesh};
+use outram_mc_libs::outrammc::{MeshSurfaceFilter, MuSurfaceFilter};
 use outram_mc_libs::outrammc::{AzimuthalFilter, CellBornFilter, CellFromFilter, CollisionFilter, PolarFilter, TimeFilter};
 use outram_mc_libs::outrammc::{NuclideFilter, ScoreType, Tally};
 use std::path::PathBuf;
@@ -747,7 +741,7 @@ fn filter_mesh_matches_openmc() {
         &[],
         &[0x3fed83c3bae15dd6, 0x3fe92b0f76a2e086, 0x3fe69ad7a533acea, 0x3fe7e06a7a7c876d, 0x3fe6cf4071356b5f],
         &[0x451dfbc346d39c40, 0x483b429efede1a84, 0x0938658352c60eb1, 0x4f21625f9377f466],
-        vec![(Tally::new(1, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-7.5, -1e+300, -1e+300], upper_right: [7.5, 1e+300, 1e+300], dimension: [5, 1, 1] }) })], vec![ScoreType::Total]), 5, 0x0d8394e13f751075, &[][..]), (Tally::new(3, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-7.5, -7.5, -1e+300], upper_right: [7.5, 7.5, 1e+300], dimension: [5, 5, 1] }) })], vec![ScoreType::Total]), 25, 0xff978722eba71f26, &[][..]), (Tally::new(5, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-7.5, -7.5, -7.5], upper_right: [7.5, 7.5, 7.5], dimension: [5, 5, 5] }) })], vec![ScoreType::Total]), 125, 0xdb23be0f996ee84b, &[][..])],
+        vec![(Tally::new(1, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-7.5, -1e+300, -1e+300], upper_right: [7.5, 1e+300, 1e+300], dimension: [5, 1, 1] }) })], vec![ScoreType::Total]), 5, 0x0d8394e13f751075, &[][..]), (Tally::new(3, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-7.5, -7.5, -1e+300], upper_right: [7.5, 7.5, 1e+300], dimension: [5, 5, 1] }) })], vec![ScoreType::Total]), 25, 0xff978722eba71f26, &[][..]), (Tally::new(5, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-7.5, -7.5, -7.5], upper_right: [7.5, 7.5, 7.5], dimension: [5, 5, 5] }) })], vec![ScoreType::Total]), 125, 0xdb23be0f996ee84b, &[][..]), (Tally::new(6, "", vec![FilterKind::MeshSurface(match MeshSurfaceFilter::new(MeshKind::Regular(RegularMesh { lower_left: [-7.5, -7.5, -7.5], upper_right: [7.5, 7.5, 7.5], dimension: [5, 5, 5] })) { Ok(f) => f.with_openmc_raytrace(), Err(e) => panic!("{e}") })], vec![ScoreType::Current]), 1500, 0x5f757b9314743b06, &[][..])],
         (7157, 0x3d9d4a0d0b8159fd),
     );
 }
@@ -786,6 +780,7 @@ fn filter_musurface_matches_openmc() {
         source_only_fissionable: false,
         ..KeffSettings::new(1000, 0, 5)
     };
+    let cells = root.clone();
     compare(
         root,
         SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(0.0, 0.0, 0.0) },
@@ -794,7 +789,7 @@ fn filter_musurface_matches_openmc() {
         &[],
         &[0x3fc055e738d1e143, 0x3fc0389fad9e7639, 0x3fbd6a290fa641a4, 0x3fbb461606b722da, 0x3fbc615793b5fcd2],
         &[0x6129027326c9ad15, 0x03f9be4e9a5fad64, 0x0282f68cf7e0c997, 0xf128105927529332],
-        vec![],
+        vec![(Tally::new(1, "", vec![match cells.surface_filter(&[&s0]) { Some(f) => f, None => panic!("surface not in the geometry") }, FilterKind::MuSurface(MuSurfaceFilter { bins: vec![-1.0, -0.5, 0.0, 0.5, 1.0] })], vec![ScoreType::Current, ScoreType::Flux]), 8, 0x69864aab95ca4a07, &[][..])],
         (3368, 0xe8351aca2be50e07),
     );
 }
@@ -1503,7 +1498,7 @@ fn score_current_matches_openmc() {
         &[],
         &[0x3fed83c3bae15dd6, 0x3fe92b0f76a2e086, 0x3fe69ad7a533acea, 0x3fe7e06a7a7c876d, 0x3fe6cf4071356b5f],
         &[0x451dfbc346d39c40, 0x483b429efede1a84, 0x0938658352c60eb1, 0x4f21625f9377f466],
-        vec![],
+        vec![(Tally::new(1, "", vec![FilterKind::MeshSurface(match MeshSurfaceFilter::new(MeshKind::Regular(RegularMesh { lower_left: [-10.0, -10.0, -10.0], upper_right: [10.0, 10.0, 10.0], dimension: [3, 3, 3] })) { Ok(f) => f.with_openmc_raytrace(), Err(e) => panic!("{e}") })], vec![ScoreType::Current]), 324, 0x7d323c2782caf222, &[][..]), (Tally::new(2, "", vec![FilterKind::MeshSurface(match MeshSurfaceFilter::new(MeshKind::Regular(RegularMesh { lower_left: [-10.0, -10.0, -10.0], upper_right: [10.0, 10.0, 10.0], dimension: [3, 3, 3] })) { Ok(f) => f.with_openmc_raytrace(), Err(e) => panic!("{e}") }), FilterKind::Energy(EnergyFilter { bins: vec![0.0, 0.253, 20000000.0] })], vec![ScoreType::Current]), 648, 0xca1513ca824e6f22, &[][..])],
         (7157, 0x3d9d4a0d0b8159fd),
     );
 }
@@ -1729,6 +1724,7 @@ fn surface_tally_matches_openmc() {
         source_only_fissionable: true,
         ..KeffSettings::new(1000, 0, 10)
     };
+    let cells = root.clone();
     compare(
         root,
         SourceBox { lower: Position::new(-0.62992, -0.62992, -1.0), upper: Position::new(0.62992, 0.62992, 1.0) },
@@ -1737,7 +1733,7 @@ fn surface_tally_matches_openmc() {
         &[],
         &[0x3fcc7c443e277dc4, 0x3fcb64ad2206eb0b, 0x3fca6478f2ad785f, 0x3fc60f91378fa99b, 0x3fc91159ac4b80b7, 0x3fcc3dd8be2192e3, 0x3fc9af250b5063b9, 0x3fc9b7d956cefdf0, 0x3fc92d180da3ca8f, 0x3fc8f9234ef5c106],
         &[0x027c7e893eb03af6, 0x6f515a655da99436, 0x5cc73fc6cae97a2a, 0xb11cd5013e48f8bc, 0xf386c5bb2f364341, 0xd1bc0bc0d97ec3b6, 0xe9f80a2e7a2640ef, 0x32d92c8a9e3a7658, 0x0336d87521b93771],
-        vec![],
+        vec![(Tally::new(1, "", vec![match cells.cell_filter(&[1]) { Ok(FilterKind::Cell(c)) => FilterKind::CellFrom(CellFromFilter { cells: c.cell_indices }), other => panic!("{other:?}") }, match cells.cell_filter(&[2]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }, FilterKind::Energy(EnergyFilter { bins: vec![0.0, 4000000.0, 20000000.0] }), FilterKind::Polar(PolarFilter { edges: vec![0.0, 0.7853981633974483, 3.141592653589793] }), FilterKind::Azimuthal(AzimuthalFilter { edges: vec![0.0, 0.7853981633974483, 3.141592653589793] })], vec![ScoreType::Current]), 8, 0x5662d73bc1e9c6b7, &[][..]), (Tally::new(2, "", vec![match cells.cell_filter(&[1]) { Ok(FilterKind::Cell(c)) => FilterKind::CellFrom(CellFromFilter { cells: c.cell_indices }), other => panic!("{other:?}") }, match cells.surface_filter(&[&s0]) { Some(f) => f, None => panic!("surface not in the geometry") }, FilterKind::Energy(EnergyFilter { bins: vec![0.0, 4000000.0, 20000000.0] }), FilterKind::Polar(PolarFilter { edges: vec![0.0, 0.7853981633974483, 3.141592653589793] }), FilterKind::Azimuthal(AzimuthalFilter { edges: vec![0.0, 0.7853981633974483, 3.141592653589793] })], vec![ScoreType::Current]), 8, 0x5662d73bc1e9c6b7, &[][..]), (Tally::new(5, "", vec![match cells.surface_filter(&[&s0]) { Some(f) => f, None => panic!("surface not in the geometry") }, FilterKind::Energy(EnergyFilter { bins: vec![0.0, 4000000.0, 20000000.0] }), FilterKind::Polar(PolarFilter { edges: vec![0.0, 0.7853981633974483, 3.141592653589793] }), FilterKind::Azimuthal(AzimuthalFilter { edges: vec![0.0, 0.7853981633974483, 3.141592653589793] })], vec![ScoreType::Current]), 8, 0x57119ed5d45eb5ed, &[][..]), (Tally::new(6, "", vec![match cells.surface_filter(&[&s1]) { Some(f) => f, None => panic!("surface not in the geometry") }, FilterKind::Energy(EnergyFilter { bins: vec![0.0, 4000000.0, 20000000.0] }), FilterKind::Polar(PolarFilter { edges: vec![0.0, 0.7853981633974483, 3.141592653589793] }), FilterKind::Azimuthal(AzimuthalFilter { edges: vec![0.0, 0.7853981633974483, 3.141592653589793] })], vec![ScoreType::Current]), 8, 0xb9b7f01aab2e9706, &[][..]), (Tally::new(7, "", vec![match cells.surface_filter(&[&s2]) { Some(f) => f, None => panic!("surface not in the geometry") }, FilterKind::Energy(EnergyFilter { bins: vec![0.0, 4000000.0, 20000000.0] })], vec![ScoreType::Current]), 2, 0x0c8210784d8af5a5, &[][..]), (Tally::new(8, "", vec![match cells.surface_filter(&[&s2]) { Some(f) => f, None => panic!("surface not in the geometry") }, FilterKind::Energy(EnergyFilter { bins: vec![0.0, 4000000.0, 20000000.0] })], vec![ScoreType::Current]), 2, 0x0c8210784d8af5a5, &[][..])],
         (19186, 0x74ad2bd92d17f5d6),
     );
 }

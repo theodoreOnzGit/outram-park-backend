@@ -134,10 +134,6 @@ pub struct HistoryEvent {
 /// vacuum boundary so a mesh face lying on that boundary still counts.
 pub const TINY_BIT: f64 = 1.0e-8;
 
-/// The transport's per-crossing nudge (`transport_csg.rs:2051`), undone here so
-/// a flight that begins at a boundary is reconstructed from the boundary.
-const TRANSPORT_NUDGE: f64 = 1.0e-9;
-
 /// The sign OpenMC gives a crossing of `surface` (`p.surface() < 0 ? -1 : +1`).
 ///
 /// `levels` is the coordinate stack of the cell the particle leaves, `d` the
@@ -177,9 +173,14 @@ pub fn crossing_mu(
     u_global: Direction,
     sign: f64,
 ) -> f64 {
-    let n = geom.surfaces[surface].normal(p_global);
+    // Upstream's `Surface::normal` is the unnormalised one (`2 (r - centre)`
+    // for a cylinder); `SurfaceKind::normal` has already divided it once.
+    let [x, y, z] = geom.surfaces[surface].normal_unnormalised(p_global);
+    let n = Direction { u: x, v: y, w: z };
     let norm = (n.u * n.u + n.v * n.v + n.w * n.w).sqrt();
-    let mut dot = (u_global.u * n.u + u_global.v * n.v + u_global.w * n.w) / norm;
+    // Normalise the normal first, then dot, in upstream's order: the other
+    // order differs in the last bit.
+    let mut dot = u_global.u * (n.u / norm) + u_global.v * (n.v / norm) + u_global.w * (n.w / norm);
     if sign < 0.0 {
         dot = -dot;
     }
@@ -299,6 +300,11 @@ impl EventHistory {
             self.r_last_current = Some(advance(r_flight, u, d));
         } else if crossing.is_some_and(|sf| changes_direction(geom.surfaces[sf].bc())) {
             self.r_last_current = None;
+        } else if self.r_last_current.is_none() {
+            // The first flight after a reflection: upstream's
+            // `r() + TINY_BIT * u()` (`particle.cpp:813, 861`) stays the
+            // raytrace's start across the surfaces that follow.
+            self.r_last_current = Some(advance(r_flight, u, TINY_BIT));
         }
     }
 
@@ -373,7 +379,6 @@ pub fn mesh_surface_span(
     r_flight: Position,
     u: Direction,
     d: f64,
-    after_boundary: bool,
     crossing: Option<usize>,
     collides: bool,
 ) -> Option<(Position, Position)> {
@@ -390,86 +395,108 @@ pub fn mesh_surface_span(
             return None;
         }
     };
-    let r0 = r_last_current.unwrap_or_else(|| {
-        let start = if after_boundary { advance(r_flight, u, -TRANSPORT_NUDGE) } else { r_flight };
-        advance(start, u, TINY_BIT)
-    });
+    // ~~Moved back over a 1e-9 cm crossing nudge~~ **CORRECTED 2026-12-24**
+    // (gh:#2201): the transport has not nudged since gh:#2205.
+    let r0 = r_last_current.unwrap_or_else(|| advance(r_flight, u, TINY_BIT));
     Some((r0, r1))
 }
 
-/// The start and end of a flight as `score_surface_tally` sees them for a
-/// mesh-surface tally: the start is moved back over the transport's crossing
-/// nudge when the flight began at a boundary, and the end of a flight that
-/// leaves through a vacuum surface is pushed on by [`TINY_BIT`]
-/// (`particle.cpp:638-642`).
-pub fn flight_track_ends(
-    r: Position,
-    u: Direction,
-    d: f64,
-    after_boundary: bool,
-    leaks: bool,
-) -> (Position, Position) {
-    let end = advance(r, u, d);
-    let track_end = if leaks { advance(end, u, TINY_BIT) } else { end };
-    let start = if after_boundary { advance(r, u, -TRANSPORT_NUDGE) } else { r };
-    (start, track_end)
+/// Whether `tally` is one [`score_crossing`] scores, by OpenMC's rule for a
+/// surface tally (`Tally::set_scores`, `src/tallies/tally.cpp:588-643`): a
+/// `current` score, or a `flux` score with a surface, cell-from or
+/// material-from filter; never one with a mesh-surface filter (that one scores
+/// per flight).
+pub fn scores_crossings(tally: &Tally) -> bool {
+    let from = tally.filters.iter().any(|f| matches!(f, FilterKind::Surface(_) | FilterKind::CellFrom(_) | FilterKind::MaterialFrom(_)));
+    let surface = tally.scores.iter().any(|s| matches!(s, ScoreType::Current) || (from && matches!(s, ScoreType::Flux)));
+    surface && !tally.filters.iter().any(|f| matches!(f, FilterKind::MeshSurface(_)))
 }
 
-/// Whether `tally` is one [`score_crossing`] scores: a `Current` score on a
-/// `SurfaceFilter`, without a mesh-surface filter (that one scores per flight).
-pub fn scores_crossings(tally: &Tally) -> bool {
-    tally.scores.iter().any(|s| matches!(s, ScoreType::Current))
-        && tally.filters.iter().any(|f| matches!(f, FilterKind::Surface(_)))
-        && !tally.filters.iter().any(|f| matches!(f, FilterKind::MeshSurface(_)))
+/// What OpenMC's `score_surface_tally` reads from the particle at one surface
+/// crossing. The particle has already crossed: the cell filters see the cell
+/// it is in **now**, the from-filters the one it left.
+#[derive(Debug, Clone, Copy)]
+pub struct SurfaceEvent {
+    /// Global index of the surface.
+    pub surface: usize,
+    /// Position on the surface \[cm\], global.
+    pub r: Position,
+    /// Direction **when scored** (a reflection is scored before and after it).
+    pub u: Direction,
+    /// Energy \[eV\].
+    pub energy: f64,
+    /// `wgt_last`.
+    pub weight: f64,
+    /// Time since birth \[s\].
+    pub time: f64,
+    /// Cell the particle is in when scored.
+    pub cell_idx: usize,
+    /// Its universe.
+    pub universe_idx: usize,
+    /// Its instance.
+    pub cell_instance: Option<usize>,
+    /// `cell_last`, deepest level.
+    pub cell_from: usize,
+    /// `material_last`.
+    pub material_from: Option<usize>,
 }
 
 /// Score one surface crossing into `batch` (`tally.bins.len()` entries) for a
-/// tally [`scores_crossings`] accepts; any other tally is left alone.
-///
-/// The event is built exactly as [`history_events`] builds a crossing:
-/// `r_flight`, `u` and `d` are the flight that ended at `surface`, `levels` the
-/// coordinate stack it flew in, `leaked` whether the crossing killed the
-/// particle (then `material_from` is OpenMC's stale `material_last`). The
-/// weight is the particle's, signed by [`crossing_sign`].
-#[allow(clippy::too_many_arguments)]
-pub fn score_crossing(batch: &mut [f64], tally: &Tally, geom: &Geometry, levels: &[Coord], hist: &EventHistory, point: &SegmentPoint, surface: usize, leaked: bool) {
-    let SegmentPoint { cell_idx, universe_idx, cell_instance, energy, weight, r_flight, u, d } = *point;
+/// tally [`scores_crossings`] accepts; any other tally is left alone
+/// (`score_surface_tally`, `src/tallies/tally_scoring.cpp`, gh:#261, #2201).
+/// `current` is `wgt` signed by the direction through the surface normal; every
+/// other score is the surface-crossing flux `wgt / |mu|`, with OpenMC's default
+/// grazing cutoff. `hist` holds the levels of the cell the particle is in when
+/// scored and of `cell_last`.
+pub fn score_crossing(batch: &mut [f64], tally: &Tally, geom: &Geometry, hist: &EventHistory, ev: &SurfaceEvent) {
     if !scores_crossings(tally) {
         return;
     }
-    let sign = crossing_sign(geom, levels, surface, d);
-    let end = advance(r_flight, u, d);
-    let ev = FilterEvent {
-        cell_idx,
+    // `p.u().dot(normal)`, both global, clamped.
+    let mu = crossing_mu(geom, ev.surface, ev.r, ev.u, 1.0);
+    let sign = if mu.is_sign_negative() { -1.0 } else { 1.0 };
+    let mut abs_mu = mu.abs();
+    // `settings::surface_grazing_cutoff` and `_ratio`, at their defaults.
+    if abs_mu < 0.001 {
+        abs_mu = 0.5 * 0.001;
+    }
+    let event = FilterEvent {
+        cell_idx: ev.cell_idx,
         material_idx: hist.material.unwrap_or(usize::MAX),
-        universe_idx,
-        energy,
-        surface_idx: surface,
-        position_last: r_flight,
-        position: end,
-        direction: u,
+        universe_idx: ev.universe_idx,
+        cell_levels: core::array::from_fn(|l| hist.levels[l].0),
+        universe_levels: core::array::from_fn(|l| hist.levels[l].1),
+        n_levels: hist.n_levels,
+        levels_last: if hist.n_levels_last > 0 { hist.levels_last } else { core::array::from_fn(|l| hist.levels[l].0) },
+        n_levels_last: if hist.n_levels_last > 0 { hist.n_levels_last } else { hist.n_levels },
+        energy: ev.energy,
+        surface_idx: ev.surface,
+        position_last: ev.r,
+        position: ev.r,
+        direction: ev.u,
+        time: ev.time,
         n_collision: hist.n_collision,
-        cell_from: Some(cell_idx),
+        cell_from: Some(ev.cell_from),
         cell_born: hist.cell_born,
-        material_from: if leaked { hist.material_last } else { hist.material },
-        surface_mu: crossing_mu(geom, surface, end, u, sign),
+        material_from: ev.material_from,
+        // `MuSurfaceFilter` turns the normal to the side `p.surface()` names,
+        // the side being entered, before and after a reflection alike.
+        surface_mu: mu.abs(),
         position_born: hist.position_born,
-        weight,
-        cell_instance,
+        weight: ev.weight,
+        cell_instance: ev.cell_instance,
         ..Default::default()
     };
     let mut bin = 0usize;
     for f in &tally.filters {
-        match f.get_bin(&ev) {
+        match f.get_bin(&event) {
             Some(b) => bin = bin * f.n_bins() + b,
             None => return,
         }
     }
     let n_scores = tally.scores.len();
     for (s, sc) in tally.scores.iter().enumerate() {
-        if matches!(sc, ScoreType::Current) {
-            batch[bin * n_scores + s] += weight * sign;
-        }
+        batch[bin * n_scores + s] += if matches!(sc, ScoreType::Current) { ev.weight * sign } else { ev.weight / abs_mu };
     }
 }
 
@@ -505,7 +532,7 @@ pub fn score_mesh_surface_segment(batch: &mut [f64], tally: &Tally, geom: &Geome
         return;
     }
     let Some((start, track_end)) =
-        mesh_surface_span(geom, hist.r_last_current, r_flight, u, d, hist.after_boundary, crossing, collides)
+        mesh_surface_span(geom, hist.r_last_current, r_flight, u, d, crossing, collides)
     else {
         return;
     };
@@ -632,7 +659,6 @@ pub fn history_events(
     // the previous material at every cell search, cleared by a collision.
     let mut material_last: Option<usize> = None;
     // True when the current flight began at a boundary the transport nudged past.
-    let mut after_boundary = false;
     // OpenMC's `r_last_current` (gh:#1709); see [`EventHistory::r_last_current`].
     let mut r_last_current: Option<Position> = None;
 
@@ -673,12 +699,14 @@ pub fn history_events(
                         matches!(geom.surfaces[sf].bc(), crate::geometry::surface::BoundaryType::Vacuum)
                     });
                 let track_end = if leaks { advance(end, u, TINY_BIT) } else { end };
-                let start = if after_boundary { advance(r, u, -TRANSPORT_NUDGE) } else { r };
-                let span = mesh_surface_span(geom, r_last_current, r, u, d, after_boundary, surface, collides);
+                let start = r;
+                let span = mesh_surface_span(geom, r_last_current, r, u, d, surface, collides);
                 if collides {
                     r_last_current = Some(end);
                 } else if surface.is_some_and(|sf| changes_direction(geom.surfaces[sf].bc())) {
                     r_last_current = None;
+                } else if r_last_current.is_none() {
+                    r_last_current = Some(advance(r, u, TINY_BIT));
                 }
                 let ev = FilterEvent {
                     cell_idx: cell,
@@ -697,7 +725,6 @@ pub fn history_events(
                 };
                 out.push(HistoryEvent { kind: HistoryEventKind::Segment { distance: d }, track_end, mesh_surface_span: span, ev });
                 // The next flight starts at a boundary unless a collision ended this one.
-                after_boundary = !collides;
                 pending = match (collides, surface) {
                     (false, Some(s)) => Some((s, r, end, crossing_sign(geom, &levels, s, d))),
                     _ => None,
@@ -720,7 +747,6 @@ pub fn history_events(
                     ..Default::default()
                 };
                 out.push(HistoryEvent { kind: HistoryEventKind::Collision { scatter: false }, track_end: ev.position, mesh_surface_span: None, ev });
-                after_boundary = false;
                 n_coll += 1;
                 material_last = None;
                 pending = None;
@@ -929,4 +955,35 @@ pub fn score_history(
         score_history_event(tally, he, out)?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod surface_event_tests {
+    use super::*;
+    use crate::geometry::cell::Cell;
+    use crate::geometry::surface::{BoundaryType, SurfaceKind};
+    use crate::geometry::universe::Universe;
+    use crate::tally::filter::SurfaceFilter;
+
+    /// A surface tally scores `current` as the weight signed through the
+    /// normal and `flux` as `w / |mu|`; a tally with a `current` score is a
+    /// surface tally, a mesh-surface one is not (gh:#2201).
+    #[test]
+    fn a_crossing_scores_current_and_surface_flux() {
+        let geom = Geometry::new(
+            vec![SurfaceKind::x_plane(0.0, BoundaryType::Transmissive)],
+            vec![Cell::material(1, Vec::new(), 0, 293.6)],
+            vec![Universe::new(0, vec![0])],
+            vec![],
+            0,
+        );
+        let surfaces = FilterKind::Surface(SurfaceFilter { surface_indices: vec![0] });
+        let tally = Tally::new(1, "", vec![surfaces], vec![ScoreType::Current, ScoreType::Flux]);
+        assert!(scores_crossings(&tally));
+        assert!(!scores_crossings(&Tally::new(2, "", vec![], vec![ScoreType::Flux])));
+        let mut batch = vec![0.0; 2];
+        let event = SurfaceEvent { surface: 0, r: Position::default(), u: Direction::new(-0.5, 0.0, 0.75_f64.sqrt()), energy: 1.0, weight: 2.0, time: 0.0, cell_idx: 0, universe_idx: 0, cell_instance: None, cell_from: 0, material_from: None };
+        score_crossing(&mut batch, &tally, &geom, &EventHistory::default(), &event);
+        assert_eq!(batch, [-2.0, 4.0]);
+    }
 }

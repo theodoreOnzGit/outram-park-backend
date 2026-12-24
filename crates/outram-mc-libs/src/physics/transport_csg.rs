@@ -96,7 +96,7 @@ use crate::physics::variance_reduction::{
 };
 use crate::rng::lcg::{future_seed, prn};
 use crate::rng::openmc_seeding::{comb_resample_openmc, OpenMcRunLayout};
-use crate::tally::history_events::{score_crossing, score_mesh_surface_segment, EventHistory};
+use crate::tally::history_events::{score_crossing, score_mesh_surface_segment, EventHistory, SurfaceEvent};
 use crate::tally::scoring::{
     flush_batch, flush_bins, score_fission_birth_hist, score_scatter_matrix_full, ScatterEmission,
     nuclide_bins, score_track_length_hist,
@@ -1929,6 +1929,16 @@ fn score_flight(
     }
 }
 
+/// Score a surface crossing into the run's tally and each extra one.
+fn score_surface(tally: Option<&Tally>, extra: Option<&mut ExtraScoring>, batch: &mut [f64], geom: &Geometry, hist: &EventHistory, event: &SurfaceEvent) {
+    if let Some(t) = tally {
+        score_crossing(batch, t, geom, hist, event);
+    }
+    if let Some(x) = extra {
+        x.each_tally(|t, batch| score_crossing(batch, t, geom, hist, event));
+    }
+}
+
 fn tally_reads_macro_xs(t: &Tally) -> bool {
     t.scores.iter().any(|s| !matches!(s, crate::tally::tally::ScoreType::Flux))
 }
@@ -2265,6 +2275,8 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
         // (gh:#2150): `None` means search from the root (birth, a boundary
         // condition, a lost-particle retry, delta tracking).
         let mut carried: Option<GeometryPath> = None;
+        // A surface crossing waiting for the cell it leads to, to be scored.
+        let mut pending_surface: Option<SurfaceEvent> = None;
         'history: loop {
             // `src/physics.cpp:79`: a collision left it below the cutoff.
             if crate::physics::scatter::below_energy_cutoff(e) {
@@ -2348,6 +2360,10 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
             let r_flight = r;
             hist.located(cell_idx, path.material);
             hist.set_levels(path.levels.iter().map(|c| (c.cell, c.universe)));
+            if let Some(crossing) = pending_surface.take() {
+                let event = SurfaceEvent { cell_idx, universe_idx: leaf.universe, cell_instance, material_from: hist.material_last, ..crossing };
+                score_surface(tally, extra.as_deref_mut(), batch, geom, &hist, &event);
+            }
 
             // Advance the URR stream once the energy has changed since the
             // bands were last drawn (a collision changed it). The first flight
@@ -3183,16 +3199,39 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                         }
                         let crossed =
                             geom.cross_surface_in_frame(i_surf, &path, d_bound.coord_level, r, u, seed);
-                        // Surface-current scores (gh:#261): taken before the
-                        // state changes, with the pre-crossing direction, as
-                        // `score_surface_tally` does.
-                        if let Some(t) = tally {
-                            score_crossing(batch, t, geom, &path.levels, &hist, &SegmentPoint { cell_idx, universe_idx: leaf.universe, cell_instance, energy: e, weight: w, r_flight, u, d: d_bound.distance }, i_surf, !crossed.alive);
-                        }
-                        if let Some(x) = extra.as_deref_mut() {
-                            x.each_tally(|t, batch| {
-                                score_crossing(batch, t, geom, &path.levels, &hist, &SegmentPoint { cell_idx, universe_idx: leaf.universe, cell_instance, energy: e, weight: w, r_flight, u, d: d_bound.distance }, i_surf, !crossed.alive);
-                            });
+                        // Surface tallies (gh:#261, #2201). OpenMC scores
+                        // them after the crossing: a leak at once, in the
+                        // cell left; a reflection before and after turning;
+                        // any other crossing once the new cell is found
+                        // (next pass, `pending_surface`).
+                        {
+                            let turns = crossed.alive
+                                && matches!(geom.surfaces[i_surf].bc(), BoundaryType::Reflective | BoundaryType::White);
+                            let event = SurfaceEvent {
+                                surface: i_surf,
+                                r,
+                                u,
+                                energy: e,
+                                weight: w,
+                                time: time_s,
+                                cell_idx,
+                                universe_idx: leaf.universe,
+                                cell_instance,
+                                cell_from: cell_idx,
+                                material_from: hist.material_last,
+                            };
+                            if !crossed.alive || turns {
+                                let mut here = hist;
+                                here.levels_last = core::array::from_fn(|l| hist.levels[l].0);
+                                here.n_levels_last = hist.n_levels;
+                                score_surface(tally, extra.as_deref_mut(), batch, geom, &here, &event);
+                                if turns {
+                                    let after = SurfaceEvent { u: crossed.u, material_from: hist.material, ..event };
+                                    score_surface(tally, extra.as_deref_mut(), batch, geom, &here, &after);
+                                }
+                            } else {
+                                pending_surface = Some(SurfaceEvent { r: crossed.r, u: crossed.u, ..event });
+                            }
                         }
                         if !crossed.alive {
                             // Vacuum leak — `e` is the true escape energy
