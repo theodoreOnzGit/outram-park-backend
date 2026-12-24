@@ -176,6 +176,7 @@ fn godiva_keff_high_tier_local_endf() {
             NuclideComponent::new(1, 4.4994e-2), // U-235
             NuclideComponent::new(2, 2.4984e-3), // U-238
         ],
+        isotropic_in_lab: Vec::new(),
     };
 
     // Defaults 5000 x [40 + 120]; OUTRAM_NPART / OUTRAM_NINACTIVE /

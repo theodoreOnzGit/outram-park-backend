@@ -107,6 +107,7 @@ fn godiva_material() -> Material {
             NuclideComponent::new(1, 4.4994e-2), // U-235
             NuclideComponent::new(2, 2.4984e-3), // U-238
         ],
+        isotropic_in_lab: Vec::new(),
     }
 }
 
@@ -462,6 +463,7 @@ fn pincell_materials() -> Vec<Material> {
             NuclideComponent::new(1, 0.97 * n_uo2), // U238
             NuclideComponent::new(2, 2.0 * n_uo2), // O16
         ],
+        isotropic_in_lab: Vec::new(),
     };
 
     // Natural Zr, ρ = 6.6 g/cm³, M = 91.22. N_Zr = 6.6·6.02214e23/91.22 = 0.043572 /b·cm.
@@ -483,6 +485,7 @@ fn pincell_materials() -> Vec<Material> {
             NuclideComponent::new(8, 2.0 * n_h2o), // H1 (S(α,β))
             NuclideComponent::new(2, n_h2o), // O16
         ],
+        isotropic_in_lab: Vec::new(),
     };
 
     vec![uo2, zirc, water]

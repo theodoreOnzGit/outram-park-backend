@@ -156,6 +156,7 @@ fn from_rows(dir: &Path, rows: &[(String, Vec<(String, f64)>)]) -> (Vec<Material
                     atom_density: *d,
                 })
                 .collect(),
+                isotropic_in_lab: Vec::new(),
         })
         .collect();
     (materials, nuclides, order)

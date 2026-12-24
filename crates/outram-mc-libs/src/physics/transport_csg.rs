@@ -3018,6 +3018,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                             nuc.sample_inelastic_emission_capped(91, e, u, q, two_body_cap, seed)
                         }
                     };
+                    let u2 = material.lab_direction(nuc_idx, u2, seed);
                     // Inelastic is a scattering reaction and belongs in the
                     // nu-scatter matrix. Omitting it leaves the FAST groups
                     // short: inelastic is where a fast neutron loses most of its
@@ -3040,6 +3041,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     // The extra neutrons are copies of the primary, as OpenMC makes them
                     // (`src/physics.cpp:1195`).
                     let (sec_e2, sec_u2) = (e2, u2);
+                    let u2 = material.lab_direction(nuc_idx, u2, seed);
                     // The secondary is drawn above unconditionally and only its
                     // EMISSION is gated, so the yield-2 ablation
                     // (`Nuclide::with_unit_n2n_multiplicity`) leaves both arms'
@@ -3097,8 +3099,10 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     let (e2, u2) = nuc.sample_inelastic_emission_capped(17, e, u, 0.0, two_body_cap, seed);
                     // The extra neutrons are copies of the primary, as OpenMC makes them
                     // (`src/physics.cpp:1195`).
+                    let secondary_u = u2;
+                    let u2 = material.lab_direction(nuc_idx, u2, seed);
                     for _ in 0..2 {
-                        let (se, su) = (e2, u2);
+                        let (se, su) = (e2, secondary_u);
                         if nuc.emits_n2n_secondary() && e2 >= vr.energy_cutoff_ev {
                             stack.push((
                                 Site {
@@ -3159,12 +3163,16 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                             (0, Some(w_in * (y - 1.0)))
                         }
                     };
+                    // The secondaries keep their own direction; only the
+                    // primary is resampled (`physics.cpp`).
+                    let secondary_u = u2;
+                    let u2 = material.lab_direction(nuc_idx, u2, seed);
                     let mu2 = u.u * u2.u + u.v * u2.v + u.w * u2.w;
                     for _ in 0..copies {
                         // `create_secondary` makes none below the energy cutoff.
                         if e2 >= vr.energy_cutoff_ev {
                             stack.push((
-                                Site { r, u: u2, e: e2, delayed_group: my_group, parent_lifetime_s: 0.0, time: 0.0, wgt: 1.0 },
+                                Site { r, u: secondary_u, e: e2, delayed_group: my_group, parent_lifetime_s: 0.0, time: 0.0, wgt: 1.0 },
                                 w,
                                 None,
                                 ww_state,
@@ -3207,6 +3215,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     // ANCHOR: scatter_fork (mdBook include, Monte Carlo tutorial rung 2, gh:#524)
                     let (e2, u2) = nuc.sample_elastic_or_bound(e, u, mat_temp, &x, xi, seed);
                     // ANCHOR_END: scatter_fork
+                    let u2 = material.lab_direction(nuc_idx, u2, seed);
                     // Scattering-matrix estimator: score the (E_in, E_out) pair
                     // BEFORE `e` is overwritten, so a tally carrying both an
                     // EnergyFilter and an EnergyOutFilter bins one element of

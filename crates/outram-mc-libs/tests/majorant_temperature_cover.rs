@@ -128,6 +128,7 @@ fn load(case: &str, t: f64) -> Set {
         name: case.into(),
         components,
         temperature_kelvin: t,
+        isotropic_in_lab: Vec::new(),
     }];
     let mut tables: Vec<ThermalScattering> = Vec::new();
     let mut sab_entries: Vec<MaterialSab> = Vec::new();

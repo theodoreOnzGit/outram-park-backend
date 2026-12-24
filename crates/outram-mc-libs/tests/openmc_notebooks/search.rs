@@ -127,6 +127,7 @@ fn godiva_material() -> Material {
             NuclideComponent::new(1, 4.4994e-2), // U-235
             NuclideComponent::new(2, 2.4984e-3), // U-238
         ],
+        isotropic_in_lab: Vec::new(),
     }
 }
 

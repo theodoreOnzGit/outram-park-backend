@@ -367,8 +367,6 @@ def emit(name, deck_text, densities, ks, banks, references, tracks, skipped):
         temperature = m.temperature if m.temperature is not None else default_temperature
         if temperature not in (293.6, 294.0):
             raise Unsupported(f"material temperature {temperature}")
-        if getattr(m, "isotropic", None):
-            raise Unsupported("isotropic-in-lab scattering")
         parts = densities[m.id]
         body = f'material("m{m.id}", &[{", ".join(f"({chr(34)}{n}{chr(34)}, {num(d)})" for n, d in parts)}])'
         if temperature != 293.6:
@@ -377,6 +375,11 @@ def emit(name, deck_text, densities, ks, banks, references, tracks, skipped):
             table, fraction = sab[0], sab[1]
             body += (f'.add_s_alpha_beta("{table}")' if fraction == 1.0
                      else f'.add_s_alpha_beta_fraction("{table}", {num(fraction)})')
+        isotropic = [str(n) for n in getattr(m, "isotropic", None) or []]
+        for n, _ in parts:
+            # Natural carbon is loaded as C12 here (`run_deck.py`).
+            if n in isotropic or (n == "C12" and "C0" in isotropic):
+                body += f'.isotropic("{n}")'
         materials[m.id] = f"m{i}"
         lines.append(f"    let m{i} = {body};")
 

@@ -163,6 +163,10 @@ pub fn assign_material_sab(
             ));
         }
         mat.components = split;
+        // The bound copy scatters isotropically in the lab if the free one did.
+        if mat.isotropic_in_lab.contains(&s.nuclide) {
+            mat.isotropic_in_lab.push(bound);
+        }
     }
     Ok((out_mats, out_nucs))
 }

@@ -121,6 +121,7 @@ fn fuel_material() -> Material {
             NuclideComponent::new(1, 4.4994e-2), // U-235
             NuclideComponent::new(2, 2.4984e-3), // U-238
         ],
+        isotropic_in_lab: Vec::new(),
     }
 }
 
@@ -136,6 +137,7 @@ fn moderator_material() -> Material {
             NuclideComponent::new(3, 0.066854), // H-1
             NuclideComponent::new(4, 0.033427), // O-16
         ],
+        isotropic_in_lab: Vec::new(),
     }
 }
 

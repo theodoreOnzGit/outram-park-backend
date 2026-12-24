@@ -49,6 +49,9 @@ pub struct MaterialCard {
     pub nuclides: Vec<(String, f64)>,
     /// S(alpha, beta) table names.
     pub sab: Vec<String>,
+    /// `<isotropic>`: nuclides that scatter isotropically in the laboratory
+    /// frame.
+    pub isotropic: Vec<String>,
     /// `<temperature>` \[K\].
     pub temperature: Option<f64>,
 }
@@ -133,7 +136,7 @@ pub(super) fn read(root: &Node) -> Result<Vec<MaterialCard>, XmlError> {
 
 fn material(node: &Node) -> Result<MaterialCard, XmlError> {
     // `depletable` and `volume` do not enter transport.
-    let known = ["id", "name", "density", "nuclide", "sab", "temperature", "depletable", "volume"];
+    let known = ["id", "name", "density", "nuclide", "sab", "temperature", "depletable", "volume", "isotropic"];
     if let Err(e) = node.only(&known) {
         return Err(e);
     }
@@ -201,7 +204,10 @@ fn material(node: &Node) -> Result<MaterialCard, XmlError> {
         Some(Err(e)) => return Err(e),
         None => None,
     };
+    // `<isotropic>H1 O16</isotropic>`: isotropic-in-lab nuclides.
+    let isotropic = node.each("isotropic").flat_map(|n| n.text.split_whitespace().map(|s| s.to_string())).collect();
     Ok(MaterialCard {
+        isotropic,
         id,
         name: node.field("name").unwrap_or("").to_string(),
         density,

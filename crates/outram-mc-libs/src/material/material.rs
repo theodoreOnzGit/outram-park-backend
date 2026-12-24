@@ -20,6 +20,7 @@ pub struct NuclideComponent {
     pub atom_density: f64,
 }
 
+use crate::geometry::position::Direction;
 use crate::material::nuclide::Nuclide;
 
 impl NuclideComponent {
@@ -111,6 +112,11 @@ pub struct Material {
     /// bit-identical (`tests/temperature_precedence.rs`,
     /// `docs/temperatures.md`).
     pub temperature_kelvin: f64,
+    /// Global indices of the nuclides whose scattering is isotropic in the
+    /// laboratory frame (`Material.make_isotropic_in_lab`, `p0_`). Empty for
+    /// the evaluation's angular laws. Applied by the surface-tracking CSG
+    /// driver only.
+    pub isotropic_in_lab: Vec<usize>,
 }
 
 impl Material {
@@ -122,7 +128,18 @@ impl Material {
         components: Vec<NuclideComponent>,
         temperature_kelvin: f64,
     ) -> Self {
-        Material { id, name: name.into(), components, temperature_kelvin }
+        Material { id, name: name.into(), components, temperature_kelvin, isotropic_in_lab: Vec::new() }
+    }
+
+    /// The primary's direction after scattering off `nuclide`, resampled
+    /// isotropically if the material says so (`scatter`, `physics.cpp`).
+    #[must_use]
+    pub fn lab_direction(&self, nuclide: usize, u: Direction, seed: &mut u64) -> Direction {
+        if !self.isotropic_in_lab.contains(&nuclide) {
+            return u;
+        }
+        let (x, y, z) = crate::rng::distributions::isotropic_direction_openmc(seed);
+        Direction::new(x, y, z)
     }
 
     /// Macroscopic cross sections at energy `e` \[eV\], summed over all nuclides.

@@ -143,6 +143,7 @@ struct MaterialData {
     temperature_kelvin: f64,
     volume_cm3: Option<f64>,
     s_alpha_beta: Vec<(String, f64)>,
+    isotropic: Vec<String>,
 }
 
 /// `openmc.Material`: a mixture, by nuclide name. Cloning shares it, so the
@@ -160,6 +161,7 @@ impl Material {
             temperature_kelvin: 293.6,
             volume_cm3: None,
             s_alpha_beta: Vec::new(),
+            isotropic: Vec::new(),
         }))
     }
 
@@ -167,6 +169,22 @@ impl Material {
     #[must_use]
     pub fn add_nuclide(mut self, nuclide: &str, atom_density: f64) -> Self {
         Arc::make_mut(&mut self.0).nuclides.push((nuclide.into(), atom_density));
+        self
+    }
+
+    /// `material.make_isotropic_in_lab()`: every nuclide of the material
+    /// scatters isotropically in the laboratory frame.
+    #[must_use]
+    pub fn make_isotropic_in_lab(self) -> Self {
+        let names: Vec<String> = self.0.nuclides.iter().map(|(name, _)| name.clone()).collect();
+        names.iter().fold(self, |m, name| m.isotropic(name))
+    }
+
+    /// `<isotropic>`: one nuclide that scatters isotropically in the
+    /// laboratory frame.
+    #[must_use]
+    pub fn isotropic(mut self, nuclide: &str) -> Self {
+        Arc::make_mut(&mut self.0).isotropic.push(nuclide.into());
         self
     }
 
@@ -1008,8 +1026,14 @@ impl Geometry {
                     .iter()
                     .map(|(name, atom_density)| NuclideComponent::new(index_of(&mut l.nuclide_names, name, |a, b| a == b), *atom_density))
                     .collect(),
+                // Filled below, once the nuclides are numbered.
+                isotropic_in_lab: Vec::new(),
             })
             .collect();
+        let mut materials: Vec<CsgMaterial> = materials;
+        for (material, data) in materials.iter_mut().zip(&l.materials) {
+            material.isotropic_in_lab = data.0.isotropic.iter().filter_map(|n| l.nuclide_names.iter().position(|x| x == n)).collect();
+        }
         let position = |surfaces: &[Surface], s: &Surface| surfaces.iter().position(|x| Arc::ptr_eq(&x.0, &s.0));
         let pairs: Vec<(usize, usize)> = self
             .periodic

@@ -145,6 +145,7 @@ fn materials() -> Vec<Material> {
             NuclideComponent::new(2, 0.066854), // H1
             NuclideComponent::new(3, 0.033427), // O16
         ],
+        isotropic_in_lab: Vec::new(),
     };
     vec![fuel, fuel2, water]
 }

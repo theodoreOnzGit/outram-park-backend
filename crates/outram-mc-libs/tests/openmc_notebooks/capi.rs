@@ -117,6 +117,7 @@ fn heu_material(factor: f64) -> Material {
             NuclideComponent::new(1, 4.4994e-2 * factor), // U-235
             NuclideComponent::new(2, 2.4984e-3 * factor), // U-238
         ],
+        isotropic_in_lab: Vec::new(),
     }
 }
 

@@ -200,6 +200,7 @@ fn b4c_rod(id: i32) -> Material {
         .chain(NUCLIDES.c_free.components(N_B4C))
         .collect(),
         temperature_kelvin: TEMP_K,
+        isotropic_in_lab: Vec::new(),
     }
 }
 
