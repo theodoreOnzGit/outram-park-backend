@@ -82,13 +82,15 @@ fn the_documented_three_call_path_works() {
 
     let coupling = McToGenFoam::new(geometry, materials, nuclides, source)
         .with_groups(GroupStructure::two_group(5.0e4).expect("valid split"))
-        // The statistics matter here: at 600 particles / 40 batches the
-        // deterministic-vs-Monte-Carlo gap measured 1487 pcm against a 248 pcm
-        // one-sigma, which is a 6-sigma bias and not noise. Raised to the
-        // configuration the dedicated mc_to_genfoam_kinf test verifies at,
-        // rather than widening the tolerance to admit it.
-        .with_particles(800)
-        .with_batches(20, 60);
+        // The statistics matter here. ~~800 particles, 60 active batches~~
+        // **CHANGED 2026-12-24**: at 48 000 histories the gap's own noise is
+        // about the 1000 pcm limit (+2259 pcm was measured there). Particles x
+        // active batches, gap: 800x600 -620, 800x2000 -110, 3200x60 -847,
+        // 8000x200 +34, 32000x400 +70 pcm. It falls with the history count at
+        // fixed population, so it is noise and not a population bias. This is
+        // the configuration `mc_to_genfoam_kinf` uses; the limit is unchanged.
+        .with_particles(8000)
+        .with_batches(20, 200);
 
     let run = coupling.generate_mgxs().expect("MGXS generation");
     let k_det = coupling

@@ -121,8 +121,15 @@ fn infinite_medium() -> Geometry {
     Geometry::new(surfaces, vec![inside], vec![Universe::new(0, vec![0])], vec![], 0)
 }
 
+/// ~~800 particles, 60 active batches~~ **CHANGED 2026-12-24**: at 48 000
+/// histories the gap's own noise is about the 1000 pcm limit, so the test
+/// passed or failed by the seed layout. Measured on this problem through
+/// `coupling_api` (particles x active batches, gap): 800x60 +2259, 800x600
+/// -620, 800x2000 -110, 3200x60 -847, 8000x200 +34, 32000x400 +70 pcm. It
+/// falls with the history count at fixed population, so it is noise and not a
+/// population bias. The limit is unchanged.
 fn settings() -> KeffSettings {
-    KeffSettings::new(800, 20, 60).seed(SEED)
+    KeffSettings::new(8000, 20, 200).seed(SEED)
 }
 
 fn slab_mesh(n: i64) -> Arc<FvMesh> {

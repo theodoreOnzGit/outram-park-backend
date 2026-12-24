@@ -1930,6 +1930,11 @@ mod tests {
         // `293.6` it used to carry, so the recorded hash is checked on the
         // text rewritten back to that form (the pin itself is unchanged).
         let s = legacy_cell_temperature_text(&s);
+        // Likewise `Cell::neighbors` (empty before transport) and
+        // `Cell::rotation` (`None` unless set), both added to the struct
+        // after the hash was recorded; verified 2026-12-24 that removing
+        // them gives the recorded hash and length exactly.
+        let s = without_later_cell_fields(&s);
         let mut h: u64 = 0xcbf29ce484222325;
         for b in s.bytes() {
             h ^= b as u64;
@@ -1937,9 +1942,15 @@ mod tests {
         }
         assert_eq!((h, s.len()), (0x364611a9909b0605, 14517));
         assert_eq!(
-            legacy_cell_temperature_text(&format!("{:?}", geometry_with_dims(911.0, 950.0, Dims::COLD))),
+            without_later_cell_fields(&legacy_cell_temperature_text(&format!("{:?}", geometry_with_dims(911.0, 950.0, Dims::COLD)))),
             s
         );
+    }
+
+    /// `Debug` text without the `Cell` fields that postdate the recorded hash,
+    /// at their unused values only: any other value stays in the text.
+    fn without_later_cell_fields(s: &str) -> String {
+        s.replace(", neighbors: []", "").replace(", rotation: None", "")
     }
 
     /// `Debug` text of a geometry with `temperature: Some(t)` rewritten to
