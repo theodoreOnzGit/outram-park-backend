@@ -22,10 +22,10 @@ use std::path::PathBuf;
 
 use outram_mc_libs::depletion::microxs::{NuclideReaction, ReactionTable};
 use outram_mc_libs::depletion::microxs_transport::{get_microxs_and_flux_collapsed, get_microxs_and_flux_direct};
-use outram_mc_libs::geometry::cell::inside;
-use outram_mc_libs::outrammc::{MaterialFilter, MeshFilter, RegularMesh};
-use outram_mc_libs::prelude::*;
-use outram_mc_libs::tally::mesh::MeshKind;
+use outram_mc_libs::outrammc::data::Nuclide;
+use outram_mc_libs::outrammc::lib::KeffSettings;
+use outram_mc_libs::outrammc::{self, cm, BoundaryType::Vacuum, Cell, FilterKind, MaterialFilter, MeshFilter, MeshKind, Position, RegularMesh, ScoreType, SourceBox, Universe};
+use outram_mc_libs::prelude::{Geometry as CsgGeometry, Material as CsgMaterial};
 use njoy_outram_park_fork::hdf5::nuclide_read::read_nuclide_selected;
 
 fn nuclide(name: &str) -> Nuclide {
@@ -44,21 +44,36 @@ fn nuclide(name: &str) -> Nuclide {
     }
 }
 
+/// Upstream's model: a vacuum sphere of UO2, with `also` loaded too.
+fn sphere_model(also: &[&str]) -> (CsgGeometry, Vec<CsgMaterial>, Vec<Nuclide>) {
+    let uo2 = outrammc::Material::new("uo2")
+        .add_nuclide("U235", 0.023454061374079464)
+        .add_nuclide("O16", 0.04690812274815893);
+    let surf = outrammc::Sphere(cm(10.0)).boundary_type(Vacuum);
+    let root = Universe::new(vec![Cell::new(&uo2, -&surf)]);
+    let source = SourceBox { lower: Position::default(), upper: Position::default() };
+    let model = outrammc::Model::new(outrammc::Geometry::from_universe(root), outrammc::Settings::from_keff(&settings(), source))
+        .also_load(also);
+    let nuclides = match model.load::<core::convert::Infallible>(|name| Ok(nuclide(name))) {
+        Ok(nuclides) => nuclides,
+        Err(e) => match e {},
+    };
+    let (geometry, materials) = model.parts();
+    (geometry.clone(), materials.to_vec(), nuclides)
+}
+
+fn settings() -> KeffSettings {
+    KeffSettings { temperature_k: 293.6, source_only_fissionable: false, ..KeffSettings::new(1000, 5, 5) }
+}
+
 #[test]
 #[ignore = "needs the ENDF/B-VIII.0 HDF5 library (OUTRAM_ICSBEP_XS)"]
 fn microxs_direct_matches_openmc() {
-    let nuclides = vec![nuclide("U235"), nuclide("O16"), nuclide("Xe135")];
-    let geometry = Geometry::new(
-        vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 10.0, BoundaryType::Vacuum)],
-        vec![Cell::material(1, inside(0).tokens(), 0, 293.6)],
-        vec![Universe::new(0, vec![0])],
-        vec![],
-        0,
-    );
-    let materials = vec![Material::new(1, "uo2", vec![NuclideComponent::new(0, 0.023454061374079464), NuclideComponent::new(1, 0.04690812274815893)], 293.6)];
+    // Xe135 is loaded though no material holds it: the direct tally asks for it.
+    let (geometry, materials, nuclides) = sphere_model(&["Xe135"]);
     // OpenMC's default source: isotropic, Watt, at the origin.
     let source = SourceBox { lower: Position::default(), upper: Position::default() };
-    let settings = KeffSettings { temperature_k: 293.6, source_only_fissionable: false, ..KeffSettings::new(1000, 5, 5) };
+    let settings = settings();
     let mesh = MeshKind::Regular(RegularMesh { lower_left: [-10.0, -10.0, -1.0e300], upper_right: [10.0, 10.0, 1.0e300], dimension: [1, 1, 1] });
     let domains: [(FilterKind, u64, [[u64; 2]; 3]); 2] = [
         (FilterKind::Material(MaterialFilter { material_indices: vec![0] }), 0x4022c52b2dc42e3f, [[0x3fc2b2285c5e94e6, 0x3ff40e414df517a8], [0x3f135763cd7aed26, 0x0000000000000000], [0x3f8e4438f4a05e21, 0x0000000000000000]]),
@@ -111,17 +126,9 @@ fn microxs_flux_and_hybrid_match_openmc() {
     let energies: Vec<f64> = fields.iter().filter(|f| f[0] == "ENERGIES").flat_map(|f| f[1..].iter().map(|v| hex(v))).collect();
     assert_eq!(energies.len(), 41);
     // Xe135 is only collapsed, never loaded for transport.
-    let nuclides = vec![nuclide("U235"), nuclide("O16")];
-    let geometry = Geometry::new(
-        vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 10.0, BoundaryType::Vacuum)],
-        vec![Cell::material(1, inside(0).tokens(), 0, 293.6)],
-        vec![Universe::new(0, vec![0])],
-        vec![],
-        0,
-    );
-    let materials = vec![Material::new(1, "uo2", vec![NuclideComponent::new(0, 0.023454061374079464), NuclideComponent::new(1, 0.04690812274815893)], 293.6)];
+    let (geometry, materials, nuclides) = sphere_model(&[]);
     let source = SourceBox { lower: Position::default(), upper: Position::default() };
-    let settings = KeffSettings { temperature_k: 293.6, source_only_fissionable: false, ..KeffSettings::new(1000, 5, 5) };
+    let settings = settings();
     let mesh = MeshKind::Regular(RegularMesh { lower_left: [-10.0, -10.0, -1.0e300], upper_right: [10.0, 10.0, 1.0e300], dimension: [1, 1, 1] });
     let names = ["U235", "O16", "Xe135"];
     let reactions = ["(n,gamma)", "fission"];
