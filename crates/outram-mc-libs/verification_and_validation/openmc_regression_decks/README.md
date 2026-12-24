@@ -42,8 +42,10 @@ refused and listed, with the reason, in that file's header. ~~Tallies are not
 compared here.~~ **CHANGED 2026-12-24:** track-length tallies are compared,
 nuclide bins included (all 59 decks identical).
 
-**Results.** 35 decks generated, 33 identical. `quadric_surfaces` and
-`salphabeta` differ; cause not yet found.
+**Results.** ~~35 decks generated, 33 identical. `quadric_surfaces` and
+`salphabeta` differ; cause not yet found.~~ **CORRECTED 2026-12-24:** 59 decks
+generated, all identical (`cargo test --release -p outram-mc-libs --test
+openmc_decks_generated -- --ignored`, 59 passed).
 
 **A defect this found.** `outrammc` lengths went through `uom`'s metres and
 came back one rounding step off (`cm(-7.0)` placed a plane at
