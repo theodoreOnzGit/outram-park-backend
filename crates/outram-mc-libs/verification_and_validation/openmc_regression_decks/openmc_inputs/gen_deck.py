@@ -113,7 +113,7 @@ def region(r, surfaces):
     raise Unsupported(f"region {type(r).__name__}")
 
 
-def emit(name, deck_text, densities, ks):
+def emit(name, deck_text, densities, ks, banks):
     with tempfile.TemporaryDirectory() as tmp:
         path = pathlib.Path(tmp) / "model.xml"
         path.write_text(deck_text)
@@ -273,7 +273,7 @@ def emit(name, deck_text, densities, ks):
     arms = ", ".join(f'("{t}", &[{", ".join(chr(34) + n + chr(34) for n in bound_nuclides(t))}][..])' for t in tables)
     lines.append(
         f"    compare(\n        root,\n        SourceBox {{ lower: {point(lower)}, upper: {point(upper)} }},\n"
-        f"        settings,\n        &[{arms}],\n        &[{', '.join(ks)}],\n    );")
+        f"        settings,\n        &[{arms}],\n        &[{', '.join(ks)}],\n        &[{', '.join(banks)}],\n    );")
     return (f"#[test]\n#[ignore = \"needs the HDF5 library in OUTRAM_ICSBEP_XS\"]\n"
             f"fn {name}_matches_openmc() {{\n" + "\n".join(lines) + "\n}\n")
 
@@ -286,7 +286,7 @@ def reference(deck_path, lib, shim):
                              cwd=tmp, env=env, capture_output=True, text=True, timeout=1200)
     if out.returncode:
         raise Unsupported("OpenMC did not run: " + (out.stderr.strip().splitlines() or ["?"])[-1][:200])
-    densities, ks = {}, []
+    densities, ks, banks = {}, [], []
     for line in out.stdout.splitlines():
         f = line.split()
         if f[:1] == ["MATERIAL"]:
@@ -294,7 +294,9 @@ def reference(deck_path, lib, shim):
                 (p.split("=")[0], float(p.split("=")[1])) for p in f[3:]]
         elif f[:1] == ["K"]:
             ks.append(f[1])
-    return densities, ks
+        elif f[:1] == ["BANK"]:
+            banks.append(f[1])
+    return densities, ks, banks
 
 
 def deck_text(folder):
@@ -325,8 +327,8 @@ def main():
             with tempfile.TemporaryDirectory() as tmp:
                 deck_path = pathlib.Path(tmp) / "deck.xml"
                 deck_path.write_text(text)
-                densities, ks = reference(deck_path, lib, shim)
-            bodies.append(emit(name, text, densities, ks))
+                densities, ks, banks = reference(deck_path, lib, shim)
+            bodies.append(emit(name, text, densities, ks, banks))
             print("OK", name)
         except Unsupported as why:
             refused.append((name, str(why)))

@@ -56,5 +56,8 @@ takes those in centimetres (`triso`).
 **Later the same day.** Settings that only change output or diagnostics
 (entropy mesh, state and source points, confidence intervals, trace, log grid
 bins) no longer refuse a deck: 44 decks generated, 42 identical, the same two
-differ. Only `k` by generation is asserted; fission banks, tracks and tallies
-are not yet compared for these decks.
+differ. ~~Only `k` by generation is asserted; fission banks, tracks and tallies
+are not yet compared for these decks.~~ **Added the same day:** the source bank
+made after each generation but the last is asserted too (a 64-bit digest over
+r, u, E and wgt of every site, in bank order); it matches in all 42. Particle
+tracks and tallies are not yet compared for these decks.

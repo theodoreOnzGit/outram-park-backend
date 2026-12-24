@@ -5,6 +5,10 @@ two changes, both printed: the summary file is switched back on, to read the
 atom densities OpenMC computed, and natural carbon `C0` becomes `C12`, which
 the ENDF/B-VIII.0 HDF5 library has and `C0` is not.
 
+After each batch but the last it also prints `BANK <digest>`: FNV-1a, 64 bit,
+over the little-endian doubles (r, u, E, wgt) of every site of the source bank
+OpenMC has just made for the next batch, in bank order.
+
 usage: run_deck.py <inputs_true.dat> <libopenmc.so>   (run in an empty
 directory, with OPENMC_CROSS_SECTIONS set and PETIR's maths shim preloaded)
 """
@@ -24,13 +28,54 @@ if '"C0"' in deck:
     deck = deck.replace('"C0"', '"C12"')
     print("CHANGE C0 -> C12")
 pathlib.Path("model.xml").write_text(deck)
+
+
+class SourceSite(ctypes.Structure):
+    """`openmc.lib.core._SourceSite` (v0.16.0, MIT)."""
+
+    _fields_ = [("r", ctypes.c_double * 3), ("u", ctypes.c_double * 3), ("E", ctypes.c_double),
+                ("time", ctypes.c_double), ("wgt", ctypes.c_double), ("delayed_group", ctypes.c_int),
+                ("surf_id", ctypes.c_int), ("particle", ctypes.c_int32), ("parent_nuclide", ctypes.c_int),
+                ("parent_id", ctypes.c_int64), ("progeny_id", ctypes.c_int64), ("wgt_born", ctypes.c_double),
+                ("wgt_ww_born", ctypes.c_double), ("n_split", ctypes.c_int64), ("n_collision", ctypes.c_int)]
+
+
+def digest(library):
+    pointer, n = ctypes.c_void_p(), ctypes.c_int64()
+    if library.openmc_source_bank(ctypes.byref(pointer), ctypes.byref(n)) != 0:
+        raise RuntimeError("openmc_source_bank failed")
+    sites = ctypes.cast(pointer, ctypes.POINTER(SourceSite))
+    h = 0xCBF29CE484222325
+    for i in range(n.value):
+        s = sites[i]
+        for byte in struct.pack("<8d", *s.r, *s.u, s.E, s.wgt):
+            h = ((h ^ byte) * 0x100000001B3) & 0xFFFFFFFFFFFFFFFF
+    return h
+
+
 library = ctypes.CDLL(sys.argv[2])
 argv = (ctypes.c_char_p * 3)(b"openmc", b"-s", b"1")
-for name, args in (("openmc_init", (3, argv, None)), ("openmc_run", ()), ("openmc_finalize", ())):
+
+
+def call(name, *args):
     code = getattr(library, name)(*args)
     if code != 0:
         raise RuntimeError(f"{name} returned {code}")
+
+
 batches = int(re.search(r"<batches>(\d+)</batches>", deck).group(1))
+call("openmc_init", 3, argv, None)
+if "<run_mode>fixed source</run_mode>" in deck:
+    call("openmc_run")
+else:
+    call("openmc_simulation_init")
+    status = ctypes.c_int(0)
+    for batch in range(1, batches + 1):
+        call("openmc_next_batch", ctypes.byref(status))
+        if batch < batches:
+            print("BANK", "0x%016x" % digest(library), flush=True)
+    call("openmc_simulation_finalize")
+call("openmc_finalize")
 with h5py.File("summary.h5") as summary:
     for key in sorted(summary["materials"]):
         material = summary["materials"][key]

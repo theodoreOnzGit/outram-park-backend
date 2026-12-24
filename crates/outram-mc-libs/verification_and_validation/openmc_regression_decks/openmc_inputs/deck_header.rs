@@ -10,7 +10,9 @@
 //! Research, education and V&V only.
 //!
 //! Methodology: as `openmc_regression_decks.rs`. Tallies in a deck are not
-//! compared here; they do not change `k`.
+//! compared here; they do not change `k`. After each generation but the last
+//! the source bank for the next is compared too, as a 64-bit digest of every
+//! site (r, u, E, wgt) in bank order.
 //!
 //! Results, 2026-12-24 (OpenMC with PETIR's maths shim, one thread): 42 of 44
 //! generated decks are identical in every generation. Two differ, cause not
@@ -25,6 +27,7 @@
 #![cfg(feature = "std")]
 #![allow(unused_imports, clippy::all)]
 
+use outram_mc_libs::physics::transport_csg::{BankedSite, CsgPowerIteration};
 use std::path::PathBuf;
 
 use njoy_outram_park_fork::hdf5::nuclide_read::read_nuclide_selected;
@@ -75,8 +78,8 @@ fn thermal(table: &str) -> ThermalScattering {
 
 /// Run a deck and compare every generation with OpenMC. `bound` lists the
 /// nuclides each of the deck's S(a,b) tables applies to.
-fn compare(geometry: Geometry, source: SourceBox, settings: KeffSettings, bound: &[(&str, &[&str])], openmc: &[u64]) {
-    let settings = outrammc::Settings::from_keff(&settings, source);
+fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, bound: &[(&str, &[&str])], openmc: &[u64], banks: &[u64]) {
+    let settings = outrammc::Settings::from_keff(&keff, source);
     let mut model = outrammc::Model::new(geometry, settings);
     let nuclides = match model.load_with_thermal::<core::convert::Infallible>(
         |name| Ok(nuclide(name)),
@@ -94,6 +97,30 @@ fn compare(geometry: Geometry, source: SourceBox, settings: KeffSettings, bound:
     };
     let ours: Vec<u64> = result.k_by_generation.iter().map(|k| k.to_bits()).collect();
     assert_eq!(ours, openmc, "k by generation");
+
+    // The source each generation makes for the next: the same run stepped one
+    // generation at a time. The last one is not made (nothing follows it).
+    let mut iteration = CsgPowerIteration::new(&model.geometry, &model.materials, &nuclides, source, &keff);
+    for (batch, expected) in banks.iter().enumerate() {
+        if iteration.step(&model.geometry, &model.materials, &nuclides).is_none() {
+            panic!("generation {} did not run", batch + 1);
+        }
+        assert_eq!(digest(&iteration.source_sites()), *expected, "source bank after generation {}", batch + 1);
+    }
+}
+
+/// FNV-1a over the little-endian doubles (r, u, E, wgt) of every site, as
+/// `openmc_inputs/run_deck.py` digests OpenMC's bank.
+fn digest(sites: &[BankedSite]) -> u64 {
+    let mut h = 0xcbf2_9ce4_8422_2325_u64;
+    for s in sites {
+        for x in [s.r.x, s.r.y, s.r.z, s.u.u, s.u.v, s.u.w, s.e, s.wgt] {
+            for byte in x.to_le_bytes() {
+                h = (h ^ u64::from(byte)).wrapping_mul(0x100_0000_01b3);
+            }
+        }
+    }
+    h
 }
 
 /// A material from `(nuclide, atom/b-cm)` at 293.6 K.
