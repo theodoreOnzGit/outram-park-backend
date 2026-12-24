@@ -165,6 +165,9 @@ pub mod outrammc {
 
     /// `openmc.data`.
     pub mod data {
+            /// The chemical element (`openmc.data.isotopes`: `natural_abundance`).
+            #[cfg(feature = "std")]
+            pub use crate::model::isotope::Element;
         pub use crate::material::nuclide::Nuclide;
         pub use njoy_outram_park_fork::wmp::WindowedMultipole;
         pub use crate::material::thermal::ThermalScattering;
