@@ -227,6 +227,31 @@ impl TrackRecorder {
     }
 }
 
+/// A shared [`TrackRecorder`] that an eigenvalue run fills
+/// ([`KeffSettings::track_log`](crate::physics::keff::KeffSettings)), for
+/// comparing a run's histories with OpenMC's track file (`openmc -t`,
+/// gh:#2201). Only the sequential driver records; recording draws no random
+/// number. Clones share one recorder.
+#[derive(Debug, Clone)]
+pub struct TrackLog(pub(crate) alloc::sync::Arc<crate::sync::RwLock<TrackRecorder>>);
+
+impl TrackLog {
+    /// A log bounded as [`TrackRecorder::new`]. A "track" here is one
+    /// particle, so secondaries count against `max_tracks`.
+    pub fn new(max_tracks: usize, max_states_per_track: usize) -> Self {
+        Self(alloc::sync::Arc::new(crate::sync::RwLock::new(TrackRecorder::new(
+            max_tracks,
+            max_states_per_track,
+        ))))
+    }
+
+    /// The states recorded so far, in the order they occurred.
+    pub fn states(&self) -> Vec<TrackState> {
+        let recorder = self.0.read().unwrap_or_else(crate::sync::PoisonError::into_inner);
+        recorder.tracks.iter().flat_map(|t| t.states.iter().copied()).collect()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

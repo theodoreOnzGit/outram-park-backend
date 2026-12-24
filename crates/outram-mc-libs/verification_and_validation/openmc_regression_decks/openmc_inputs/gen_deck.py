@@ -229,7 +229,7 @@ def fixed_source(st):
             f"strength: {num(source.strength)} }}")
 
 
-def emit_fixed(name, xml, st, model, lines, tally_text):
+def emit_fixed(name, xml, st, model, lines, tally_text, tracks):
     if not tally_text:
         raise Unsupported("fixed source with no assertable tally")
     settings_xml = xml.find("settings")
@@ -244,12 +244,12 @@ def emit_fixed(name, xml, st, model, lines, tally_text):
     lines.append(
         f"    compare_fixed(\n        root,\n        {fixed_source(st)},\n        {st.particles},\n"
         f"        {st.batches},\n        {1 if st.seed is None else st.seed},\n        {ptables},\n"
-        f"        &[{arms}],\n        vec![{tally_text}],\n    );")
+        f"        &[{arms}],\n        vec![{tally_text}],\n        ({tracks[0]}, {tracks[1]}),\n    );")
     return (f"#[test]\n#[ignore = \"needs the HDF5 library in OUTRAM_ICSBEP_XS\"]\n"
             f"fn {name}_matches_openmc() {{\n" + "\n".join(lines) + "\n}\n")
 
 
-def emit(name, deck_text, densities, ks, banks, references, skipped):
+def emit(name, deck_text, densities, ks, banks, references, tracks, skipped):
     with tempfile.TemporaryDirectory() as tmp:
         path = pathlib.Path(tmp) / "model.xml"
         path.write_text(deck_text)
@@ -398,7 +398,7 @@ def emit(name, deck_text, densities, ks, banks, references, skipped):
     lines.append(f"    let root = Geometry::from_universe({root}).materials(&[{order}]){pairs};")
 
     if fixed:
-        return emit_fixed(name, xml, st, model, lines, tally_text)
+        return emit_fixed(name, xml, st, model, lines, tally_text, tracks)
     sources = st.source if isinstance(st.source, list) else [st.source]
     sources = [s for s in sources if s is not None]
     fissionable = "false"
@@ -476,9 +476,25 @@ def emit(name, deck_text, densities, ks, banks, references, skipped):
         lines.append("    let cells = root.clone();")
     lines.append(
         f"    compare(\n        root,\n        SourceBox {{ lower: {point(lower)}, upper: {point(upper)} }},\n"
-        f"        settings,\n        {ptables},\n        &[{arms}],\n        &[{', '.join(ks)}],\n        &[{', '.join(banks)}],\n        vec![{tally_text}],\n    );")
+        f"        settings,\n        {ptables},\n        &[{arms}],\n        &[{', '.join(ks)}],\n        &[{', '.join(banks)}],\n        vec![{tally_text}],\n        ({tracks[0]}, {tracks[1]}),\n    );")
     return (f"#[test]\n#[ignore = \"needs the HDF5 library in OUTRAM_ICSBEP_XS\"]\n"
             f"fn {name}_matches_openmc() {{\n" + "\n".join(lines) + "\n}\n")
+
+
+def without_mesh_surface_tallies(text):
+    """The deck without its mesh-surface tallies, which are not asserted here.
+    OpenMC moves a leaking particle `TINY_BIT` past the surface to score one
+    and leaves it there (`Particle::cross_vacuum_bc`), so their presence
+    changes the last state of a track, not the transport."""
+    root = ET.fromstring(text)
+    surfaces = {f.get("id") for f in root.iter("filter") if f.get("type") == "meshsurface"}
+    tallies = root.find("tallies")
+    if not surfaces or tallies is None:
+        return text
+    for tally in list(tallies.findall("tally")):
+        if surfaces & set((tally.findtext("filters") or "").split()):
+            tallies.remove(tally)
+    return ET.tostring(root, encoding="unicode")
 
 
 def reference(deck_path, lib, shim):
@@ -489,7 +505,7 @@ def reference(deck_path, lib, shim):
                              cwd=tmp, env=env, capture_output=True, text=True, timeout=1200)
     if out.returncode:
         raise Unsupported("OpenMC did not run: " + (out.stderr.strip().splitlines() or ["?"])[-1][:200])
-    densities, ks, banks, tallies = {}, [], [], {}
+    densities, ks, banks, tallies, tracks = {}, [], [], {}, None
     for line in out.stdout.splitlines():
         f = line.split()
         if f[:1] == ["MATERIAL"]:
@@ -501,7 +517,11 @@ def reference(deck_path, lib, shim):
             tallies[int(f[1])] = (f[2], int(f[3]))
         elif f[:1] == ["BANK"]:
             banks.append(f[1])
-    return densities, ks, banks, tallies
+        elif f[:1] == ["TRACKS"]:
+            tracks = (int(f[1]), f[2])
+    if tracks is None:
+        raise Unsupported("OpenMC wrote no track digest")
+    return densities, ks, banks, tallies, tracks
 
 
 def deck_text(folder):
@@ -535,9 +555,9 @@ def main():
                 raise Unsupported(f"run mode {mode}")
             with tempfile.TemporaryDirectory() as tmp:
                 deck_path = pathlib.Path(tmp) / "deck.xml"
-                deck_path.write_text(text)
-                densities, ks, banks, tallies = reference(deck_path, lib, shim)
-            bodies.append(emit(name, text, densities, ks, banks, tallies, unasserted))
+                deck_path.write_text(without_mesh_surface_tallies(text))
+                densities, ks, banks, tallies, tracks = reference(deck_path, lib, shim)
+            bodies.append(emit(name, text, densities, ks, banks, tallies, tracks, unasserted))
             print("OK", name)
         except Unsupported as why:
             refused.append((name, str(why)))

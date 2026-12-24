@@ -101,6 +101,7 @@ impl IndependentSource {
                     u: [s.u.u, s.u.v, s.u.w],
                     e: s.e,
                     delayed_group: None,
+                    time: 0.0,
                 }
             })
             .collect()

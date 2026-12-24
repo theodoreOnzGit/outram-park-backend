@@ -91,24 +91,21 @@ pub const Q_FISSION_PROMPT_J: f64 = 2.9114e-11;
 /// data-driven version has to split them again.
 pub const Q_FISSION_RECOVERABLE_J: f64 = Q_FISSION_J;
 
-/// Neutron speed \[cm/s\] at kinetic energy `e` \[eV\], non-relativistic.
+/// Neutron speed \[cm/s\] at kinetic energy `e` \[eV\], relativistic, as
+/// OpenMC's `Particle::speed` (`src/particle.cpp:47-55`, v0.16.0), operation
+/// for operation: `c sqrt(E (E + 2 m)) / (E + m)` with `m` the neutron rest
+/// energy in eV.
 ///
-/// `v = sqrt(2E/m)`, with `m_n = 1.67492749804e-27 kg` and
-/// `1 eV = 1.602176634e-19 J`; the factor 100 converts m/s to cm/s.
-///
-/// Non-relativistic is correct to better than 0.1 % below ~20 MeV, which is
-/// the whole neutron range this crate transports. Upstream's `p.speed(E)` is
-/// relativistic; the difference at 20 MeV is 1.1 % in `v` and therefore in
-/// `1/v`, which matters for nothing this score is used for (the generation
-/// time is dominated by thermal and epithermal flux). Stated rather than
-/// silently assumed.
+/// ~~Non-relativistic, `sqrt(2E/m)`~~ until 2026-12-24 (gh:#2201): particle
+/// clocks differed from OpenMC by up to 0.3 % at a few MeV.
 pub fn neutron_speed_cm_per_s(e: f64) -> f64 {
-    const J_PER_EV: f64 = 1.602_176_634e-19;
-    const MASS_KG: f64 = 1.674_927_498_04e-27;
+    /// `C_LIGHT` \[cm/s\] and `MASS_NEUTRON_EV`, `include/openmc/constants.h`.
+    const C_LIGHT: f64 = 2.99792458e10;
+    const MASS_NEUTRON_EV: f64 = 939.56542052e6;
     if e <= 0.0 {
         return 0.0;
     }
-    (2.0 * e * J_PER_EV / MASS_KG).sqrt() * 100.0
+    C_LIGHT * (e * (e + 2.0 * MASS_NEUTRON_EV)).sqrt() / (e + MASS_NEUTRON_EV)
 }
 
 /// Map a [`FilterEvent`] through every filter attached to `tally` to the flat

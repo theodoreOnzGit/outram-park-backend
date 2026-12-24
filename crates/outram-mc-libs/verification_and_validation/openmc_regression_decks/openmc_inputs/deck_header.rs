@@ -12,11 +12,13 @@
 //! Methodology: as `openmc_regression_decks.rs`. Tallies in a deck are not
 //! compared here; they do not change `k`. After each generation but the last
 //! the source bank for the next is compared too, as a 64-bit digest of every
-//! site (r, u, E, wgt) in bank order.
+//! site (r, u, E, wgt) in bank order. Particle tracks (r, u, E, time of every
+//! state of OpenMC's first 1000 histories) are compared too.
 //!
-//! Results, 2026-12-24 (OpenMC with PETIR's maths shim, one thread): all 50
-//! generated decks are identical, in k by generation and in the source bank
-//! made after each generation but the last.
+//! Results, 2026-12-24 (OpenMC with PETIR's maths shim, one thread): every
+//! generated deck is identical, in k by generation, in the source bank made
+//! after each generation but the last, in particle tracks and in the asserted
+//! tallies.
 //!
 //! Decks asked for and not generated:
 //!
@@ -42,6 +44,7 @@ use outram_mc_libs::material::thermal::ThermalScattering;
 use outram_mc_libs::outrammc::{self, cm, BoundaryType::Reflective, Cell, Geometry, HexLattice, RectLattice, Universe};
 use outram_mc_libs::physics::fixed_source::FixedSource;
 use outram_mc_libs::physics::keff::KeffSettings;
+use outram_mc_libs::physics::track_output::{TrackLog, TrackRecorder, TrackState};
 use outram_mc_libs::source::angle::{AngleKind, IsotropicAngle, MonodirectionalAngle};
 use outram_mc_libs::source::energy::{EnergyKind, Monoenergetic, WattSpectrum};
 use outram_mc_libs::source::source::IndependentSource;
@@ -86,7 +89,11 @@ fn thermal(table: &str) -> ThermalScattering {
 
 /// Run a deck and compare every generation with OpenMC. `bound` lists the
 /// nuclides each of the deck's S(a,b) tables applies to.
-fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, bound: &[(&str, &[&str])], openmc: &[u64], banks: &[u64], tallies: Vec<(Tally, usize, u64)>) {
+fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, bound: &[(&str, &[&str])], openmc: &[u64], banks: &[u64], tallies: Vec<(Tally, usize, u64)>, tracks: (usize, u64)) {
+    let log = TrackLog::new(TRACKS, STATES);
+    let mut tracked = keff.clone();
+    tracked.track_log = Some(log.clone());
+    let traced = outrammc::Model::new(geometry.clone(), outrammc::Settings::from_keff(&tracked, source));
     let settings = outrammc::Settings::from_keff(&keff, source);
     let mut model = outrammc::Model::new(geometry, settings);
     let nuclides = load(&mut model, ptables, bound);
@@ -96,6 +103,13 @@ fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: b
     };
     let ours: Vec<u64> = result.k_by_generation.iter().map(|k| k.to_bits()).collect();
     assert_eq!(ours, openmc, "k by generation");
+
+    let mut traced = traced;
+    let _ = load(&mut traced, ptables, bound);
+    if let Err(e) = traced.run(&nuclides) {
+        panic!("{e}");
+    }
+    assert_tracks(&log.states(), tracks);
 
     // Every tally of the deck: FNV-1a over each bin's (sum, sum_sq), in
     // OpenMC's order. A tally is passive, so each runs in its own pass.
@@ -119,7 +133,7 @@ fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: b
 
 /// A fixed-source deck: every tally's digest, bit for bit. There is no k or
 /// source bank to compare.
-fn compare_fixed(geometry: Geometry, source: IndependentSource, particles: usize, batches: usize, seed: u64, ptables: bool, bound: &[(&str, &[&str])], tallies: Vec<(Tally, usize, u64)>) {
+fn compare_fixed(geometry: Geometry, source: IndependentSource, particles: usize, batches: usize, seed: u64, ptables: bool, bound: &[(&str, &[&str])], tallies: Vec<(Tally, usize, u64)>, tracks: (usize, u64)) {
     let settings = outrammc::Settings::fixed_source(particles, batches).seed(seed);
     let mut model = outrammc::Model::new(geometry, settings);
     let nuclides = load(&mut model, ptables, bound);
@@ -128,6 +142,26 @@ fn compare_fixed(geometry: Geometry, source: IndependentSource, particles: usize
         let _ = model.run_fixed_source(&nuclides, &source, Some(&mut tally));
         assert_tally(&tally, bins, expected);
     }
+    let mut recorder = TrackRecorder::new(TRACKS, STATES);
+    let _ = model.run_fixed_source_traced(&nuclides, &source, None, Some(&mut recorder), None, None);
+    recorder.finish();
+    let states: Vec<TrackState> = recorder.tracks.iter().flat_map(|t| t.states.iter().copied()).collect();
+    assert_tracks(&states, tracks);
+}
+
+/// Particle budget of a recorded run: comfortably more than OpenMC's 1000
+/// histories and their secondaries.
+const TRACKS: usize = 5_000;
+const STATES: usize = 100_000;
+
+/// OpenMC's track file (`openmc -t`: the first 1000 histories) against the
+/// same number of leading states here: FNV-1a over (r, u, E, time). Weight is
+/// left out: OpenMC zeroes it on the last state of an absorbed particle.
+fn assert_tracks(ours: &[TrackState], (n, expected): (usize, u64)) {
+    assert!(ours.len() >= n, "{} track states recorded, OpenMC has {n}", ours.len());
+    let values: Vec<f64> =
+        ours[..n].iter().flat_map(|s| [s.r.x, s.r.y, s.r.z, s.u.u, s.u.v, s.u.w, s.energy, s.time]).collect();
+    assert_eq!(fnv(&values), expected, "particle tracks, first {n} states");
 }
 
 fn assert_tally(tally: &Tally, bins: usize, expected: u64) {

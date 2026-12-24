@@ -147,6 +147,11 @@ pub(crate) struct Site {
     /// onto the lineage by `ifp()`, `src/ifp.cpp:24`). Recording it draws no
     /// random number, so every eigenvalue is unchanged.
     pub(crate) parent_lifetime_s: f64,
+    /// Time the neutron is born \[s\]: the fissioning particle's time, plus
+    /// the precursor's decay time for a delayed neutron, as OpenMC's
+    /// `SourceSite::time` (gh:#2201). `0.0` for a source neutron. Secondaries
+    /// carry their clock on the history stack instead.
+    pub(crate) time: f64,
     /// Statistical weight the neutron is born with: `1.0`, or `1 / ufs_weight` for a
     /// fission site banked under uniform fission site weighting (gh:#692;
     /// OpenMC `create_fission_sites`, `site.wgt = 1. / weight`).
@@ -157,8 +162,8 @@ pub(crate) struct Site {
 ///
 /// `d / v(E)` with `v` from [`crate::tally::scoring::neutron_speed_cm_per_s`] —
 /// the same helper the `InverseVelocity` score uses, so a time filter and a
-/// `1/v` tally cannot disagree about the speed. Non-relativistic: 1.1 % low in
-/// `v` at 20 MeV, negligible below.
+/// `1/v` tally cannot disagree about the speed. Relativistic, as OpenMC
+/// (~~non-relativistic~~ until 2026-12-24, gh:#2201).
 ///
 /// Returns `0.0` at zero or negative energy rather than dividing by zero. A
 /// particle at `E = 0` has no speed, so no time can elapse for it; the
@@ -239,6 +244,7 @@ impl Site {
             e,
             delayed_group: None,
             parent_lifetime_s: 0.0,
+            time: 0.0,
             wgt: 1.0,
         }
     }
@@ -256,6 +262,7 @@ impl Site {
             e,
             delayed_group,
             parent_lifetime_s: 0.0,
+            time: 0.0,
             wgt: 1.0,
         }
     }
@@ -575,6 +582,11 @@ pub(crate) fn run_keff_csg_seq_progress<G: FnMut(GenerationProgress) + Send>(
     let mut totals = RunTotals::default();
     let mut entropy: Vec<f64> = Vec::new();
 
+    // Particle tracks (gh:#2201): one writer, this thread.
+    let mut track_guard = settings
+        .track_log
+        .as_ref()
+        .map(|log| log.0.write().unwrap_or_else(crate::sync::PoisonError::into_inner));
     for gen in 0..n_gen {
         let mut next_bank: Vec<Site> = Vec::with_capacity(settings.n_particles);
         let mut production = 0.0_f64;
@@ -628,7 +640,7 @@ pub(crate) fn run_keff_csg_seq_progress<G: FnMut(GenerationProgress) + Send>(
                     None,
                     &vr_gen,
                     settings.delta_tally_estimator,
-                    None,
+                    track_guard.as_deref_mut(),
                     None,
                     None,
                     // Eigenvalue path: a fission source particle is born at the
@@ -1782,6 +1794,7 @@ fn weight_window_checkpoint(
                                 e,
                                 delayed_group: my_group,
                                 parent_lifetime_s: 0.0,
+            time: 0.0,
                                 wgt: 1.0,
                             },
                             weight,
@@ -2105,8 +2118,9 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
             weight_born: birth_weight,
             ..WindowState::default()
         },
-        // The source particle is born at t = 0 of its own history.
-        0.0,
+        // A banked fission neutron keeps its parent's time (gh:#2201).
+        // ~~Born at t = 0~~ until 2026-12-24.
+        site.time,
     )];
 
     // Safety cap on events per history: a particle in a purely-scattering
@@ -2122,6 +2136,9 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
     while let Some((start, start_wgt, own_seed, start_ww, start_time)) = stack.pop() {
         ct_pops += 1;
         time_s = start_time;
+        // OpenMC's `lifetime`: time since this particle was made
+        // (`from_source` zeroes it); what IFP's generation time reads.
+        let mut lifetime_s = 0.0_f64;
         // A newly popped particle keeps the history's URR stream as it stands
         // and draws its first bands at its own energy without advancing it,
         // as an OpenMC secondary revived from the bank does.
@@ -2602,6 +2619,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                 hist.collided();
                 // ── Collision ──────────────────────────────────────────────
                 time_s += flight_time(d_col, e);
+                lifetime_s += flight_time(d_col, e);
                 r = stream(r, u, d_col);
                 // OpenMC in two steps: `event_advance` clears the surface after
                 // a flight longer than `TINY_BIT` (`particle.cpp:328-329`), and
@@ -2711,8 +2729,8 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                         n += 1;
                     }
                     for _ in 0..n {
-                        let (g_born, e_born, u_born) =
-                            nuc.sample_fission_neutron_openmc_partial(
+                        let (g_born, e_born, u_born, decay) =
+                            nuc.sample_fission_neutron_openmc_timed(
                                 e,
                                 e_cap_fission,
                                 u,
@@ -2739,7 +2757,8 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                             u: u_born,
                             e: e_born,
                             delayed_group: g_born,
-                            parent_lifetime_s: time_s,
+                            parent_lifetime_s: lifetime_s,
+                            time: time_s - decay,
                             wgt: 1.0 / ufs_w,
                         });
                     }
@@ -2862,6 +2881,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                                 e: sec_e2,
                                 delayed_group: my_group,
                                 parent_lifetime_s: 0.0,
+            time: 0.0,
                                 wgt: 1.0,
                             },
                             w,
@@ -2914,6 +2934,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                                     e: se,
                                     delayed_group: my_group,
                                     parent_lifetime_s: 0.0,
+            time: 0.0,
                                     wgt: 1.0,
                                 },
                                 w,
@@ -2968,7 +2989,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     let mu2 = u.u * u2.u + u.v * u2.v + u.w * u2.w;
                     for _ in 0..copies {
                         stack.push((
-                            Site { r, u: u2, e: e2, delayed_group: my_group, parent_lifetime_s: 0.0, wgt: 1.0 },
+                            Site { r, u: u2, e: e2, delayed_group: my_group, parent_lifetime_s: 0.0, time: 0.0, wgt: 1.0 },
                             w,
                             None,
                             ww_state,
@@ -3096,6 +3117,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                 hist.crossed_boundary();
                 path_cm += d_bound.distance;
                 time_s += flight_time(d_bound.distance, e);
+                lifetime_s += flight_time(d_bound.distance, e);
                 r = stream(r, u, d_bound.distance);
                 match d_bound.crossing {
                     Crossing::Surface(i_surf) => {
@@ -3444,6 +3466,7 @@ fn sample_box_source_openmc(
                 e,
                 delayed_group: None,
                 parent_lifetime_s: 0.0,
+            time: 0.0,
                 wgt: 1.0,
             });
             break;
@@ -3902,7 +3925,7 @@ mod leakage_tests {
 
         // The sites carry 1/weight: bank one generation by hand through the helper.
         let vr = crate::physics::variance_reduction::VarianceReduction::default().with_ufs(mesh(2));
-        let mk = |x: f64| Site { r: Position::new(x, 0.0, 0.0), u: Direction::new(1.0, 0.0, 0.0), e: 1.0e6, delayed_group: None, parent_lifetime_s: 0.0, wgt: 1.0 };
+        let mk = |x: f64| Site { r: Position::new(x, 0.0, 0.0), u: Direction::new(1.0, 0.0, 0.0), e: 1.0e6, delayed_group: None, parent_lifetime_s: 0.0, time: 0.0, wgt: 1.0 };
         // 3 sites in the +x half, 1 in the -x half: weights differ by element.
         let source = vec![mk(3.0), mk(4.0), mk(5.0), mk(-3.0)];
         let mut source = source;

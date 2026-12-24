@@ -279,6 +279,9 @@ pub struct KeffSettings {
     /// [`crate::stats::correlated_sigma::TallyBatchLog`]. Never read by
     /// transport, so `k` is bit-identical with or without it.
     pub tally_batch_log: Option<crate::stats::correlated_sigma::TallyBatchLog>,
+    /// Record particle tracks (every generation, until the log is full). Only
+    /// the sequential CSG driver records. `None` (default) records nothing.
+    pub track_log: Option<crate::physics::track_output::TrackLog>,
 }
 
 impl Default for KeffSettings {
@@ -319,6 +322,7 @@ impl Default for KeffSettings {
             source_energy_ev: None,
             k_normalisation: KNormalisation::OpenMc,
             tally_batch_log: None,
+            track_log: None,
         }
     }
 }

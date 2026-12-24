@@ -4565,6 +4565,22 @@ impl Nuclide {
         partial_idx: Option<usize>,
         seed: &mut u64,
     ) -> (Option<usize>, f64, crate::geometry::position::Direction) {
+        let (group, e, dir, _) = self.sample_fission_neutron_openmc_timed(e_in, e_cap, u, partial_idx, seed);
+        (group, e, dir)
+    }
+
+    /// [`Self::sample_fission_neutron_openmc_partial`] with the fourth value
+    /// OpenMC subtracts from the parent's time to get a delayed neutron's birth
+    /// time, `ln(prn) / lambda` of its precursor group (`sample_fission_neutron`,
+    /// `src/physics.cpp:1111-1119`, v0.16.0): `0.0` for a prompt neutron.
+    pub fn sample_fission_neutron_openmc_timed(
+        &self,
+        e_in: f64,
+        e_cap: f64,
+        u: crate::geometry::position::Direction,
+        partial_idx: Option<usize>,
+        seed: &mut u64,
+    ) -> (Option<usize>, f64, crate::geometry::position::Direction, f64) {
         const MAX_SAMPLE: usize = 100_000;
         let e_chi = self.chi_incident_energy(e_in);
         let delayed = self
@@ -4575,6 +4591,7 @@ impl Nuclide {
         let nu_d = delayed.map_or(0.0, |d| d.nu_delayed_at(e_chi));
         let beta = if nu_t > 0.0 { nu_d / nu_t } else { 0.0 };
         let mut group: Option<usize> = None;
+        let mut decay = 0.0_f64;
         if prn(seed) < beta {
             let d = delayed.expect("beta > 0 implies delayed data");
             let n = d.spectra.len();
@@ -4589,7 +4606,12 @@ impl Nuclide {
                 }
             }
             group = Some(g);
-            let _emission_time = prn(seed); // site->time -= log(prn)/decay_rate
+            let xi_t = prn(seed);
+            if let Some(&lambda) = d.lambda.get(g) {
+                if lambda > 0.0 {
+                    decay = xi_t.r_ln() / lambda;
+                }
+            }
         }
         let spectrum = match (group, delayed) {
             (Some(g), Some(d)) => &d.spectra[g],
@@ -4613,7 +4635,7 @@ impl Nuclide {
                 );
                 if e < e_top {
                     let dir = crate::physics::scatter::rotate_angle_openmc(u, mu, None, seed);
-                    return (group, e, dir);
+                    return (group, e, dir, decay);
                 }
                 continue;
             }
@@ -4625,7 +4647,7 @@ impl Nuclide {
             let e = sample_chi(spectrum, e_chi, seed);
             if e < e_top {
                 let dir = crate::physics::scatter::rotate_angle_openmc(u, mu, None, seed);
-                return (group, e, dir);
+                return (group, e, dir, decay);
             }
         }
         panic!(

@@ -54,7 +54,8 @@ def digest(library):
 
 
 library = ctypes.CDLL(sys.argv[2])
-argv = (ctypes.c_char_p * 3)(b"openmc", b"-s", b"1")
+# -t writes every particle track, capped at OpenMC's default of 1000 histories.
+argv = (ctypes.c_char_p * 4)(b"openmc", b"-s", b"1", b"-t")
 
 
 def call(name, *args):
@@ -64,7 +65,7 @@ def call(name, *args):
 
 
 batches = int(re.search(r"<batches>(\d+)</batches>", deck).group(1))
-call("openmc_init", 3, argv, None)
+call("openmc_init", 4, argv, None)
 if "<run_mode>fixed source</run_mode>" in deck:
     call("openmc_run")
 else:
@@ -99,3 +100,21 @@ with h5py.File(final) as statepoint:
         print("TALLY", key.split()[1], "0x%016x" % h, results.shape[0] * results.shape[1])
     for k in statepoint["k_generation"][:] if "k_generation" in statepoint else []:
         print("K", "0x%016x" % struct.unpack("<Q", struct.pack("<d", float(k)))[0], repr(float(k)))
+
+
+def track_digest():
+    """FNV-1a over (r, u, E, time) of every state, histories in run order."""
+    total, value = 0, 0xCBF29CE484222325
+    with h5py.File("tracks.h5") as tracks:
+        names = sorted(tracks, key=lambda n: tuple(int(x) for x in n.split("_")[1:]))
+        for name in names:
+            for state in tracks[name][()]:
+                total += 1
+                numbers = [*state["r"].tolist(), *state["u"].tolist(), state["E"], state["time"]]
+                for byte in struct.pack("<8d", *numbers):
+                    value = ((value ^ byte) * 0x100000001B3) & 0xFFFFFFFFFFFFFFFF
+    return total, value
+
+
+n_states, digest_value = track_digest()
+print("TRACKS", n_states, "0x%016x" % digest_value)

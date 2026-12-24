@@ -37,7 +37,7 @@ use crate::physics::transport_csg::distributed::{ChunkCounts, ChunkResult, Gener
 use crate::rng::lcg::future_seed;
 
 fn to_wire(s: &Site) -> SourceSite {
-    SourceSite { r: [s.r.x, s.r.y, s.r.z], u: [s.u.u, s.u.v, s.u.w], e: s.e, delayed_group: None }
+    SourceSite { r: [s.r.x, s.r.y, s.r.z], u: [s.u.u, s.u.v, s.u.w], e: s.e, delayed_group: None, time: 0.0 }
 }
 
 fn from_wire(s: &SourceSite) -> Site {

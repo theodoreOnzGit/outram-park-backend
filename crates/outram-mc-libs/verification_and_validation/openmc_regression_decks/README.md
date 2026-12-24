@@ -118,3 +118,15 @@ bank). Causes, each shown by splitting the deck:
 is new in the API. Two fixes: a periodic crossing now leaves the particle on the
 partner surface (it was nudged off it), and the translation is built along the
 plane's `(A, B, C)` as written, not the unit normal.
+
+**Particle tracks (added 2026-12-24, gh:#2201).** Every generated deck also
+compares particle tracks: position, direction, energy and time of each state
+of OpenMC's first 1000 histories (`openmc -t`), as one digest. Weight is not
+compared (OpenMC zeroes it on an absorbed particle's last state). Mesh-surface
+tallies are removed from a deck before the reference run: they are not
+asserted, and OpenMC leaves a leaking particle `TINY_BIT` further on when one
+is active. All 59 decks are identical. Three differences were found and fixed:
+the neutron speed was non-relativistic; a banked fission neutron was born at
+time zero instead of its parent's time (plus the precursor decay time when
+delayed); and IFP's lifetime was the history clock rather than the time since
+the particle was made.

@@ -64,11 +64,13 @@ pub struct SourceSite {
     pub u: [f64; 3],
     pub e: f64,
     pub delayed_group: Option<usize>,
+    /// Birth time \[s\] (gh:#2201).
+    pub time: f64,
 }
 
 impl SourceSite {
     /// Words per site in [`Self::encode`].
-    pub const WORDS: usize = 8;
+    pub const WORDS: usize = 9;
 
     fn from_site(s: &Site) -> Self {
         Self {
@@ -76,6 +78,7 @@ impl SourceSite {
             u: [s.u.u, s.u.v, s.u.w],
             e: s.e,
             delayed_group: s.delayed_group,
+            time: s.time,
         }
     }
 
@@ -92,12 +95,13 @@ impl SourceSite {
             // Not carried across ranks: only IFP reads it, and the
             // distributed driver does not run IFP.
             parent_lifetime_s: 0.0,
+            time: self.time,
             // The wire format carries no weight: UFS is not supported across ranks.
             wgt: 1.0,
         }
     }
 
-    /// Sites as `[x, y, z, u, v, w, E, group or -1]` each.
+    /// Sites as `[x, y, z, u, v, w, E, group or -1, time]` each.
     pub fn encode(sites: &[SourceSite]) -> Vec<f64> {
         let mut v = Vec::with_capacity(Self::WORDS * sites.len());
         for s in sites {
@@ -105,6 +109,7 @@ impl SourceSite {
             v.extend_from_slice(&s.u);
             v.push(s.e);
             v.push(s.delayed_group.map_or(-1.0, |g| g as f64));
+            v.push(s.time);
         }
         v
     }
@@ -124,6 +129,7 @@ impl SourceSite {
                 u: [c[3], c[4], c[5]],
                 e: c[6],
                 delayed_group: (c[7] >= 0.0).then_some(c[7] as usize),
+                time: c[8],
             })
             .collect())
     }
@@ -1072,7 +1078,7 @@ mod tests {
             seed_from_words(seed_words(u64::MAX)[0], seed_words(u64::MAX)[1]),
             u64::MAX
         );
-        assert!(SourceSite::decode(&[1.0; 9]).is_err());
+        assert!(SourceSite::decode(&[1.0; SourceSite::WORDS + 1]).is_err());
         assert!(ChunkResult::from_f64s(&[0.0, 0.0, 5.0]).is_err());
     }
 }
