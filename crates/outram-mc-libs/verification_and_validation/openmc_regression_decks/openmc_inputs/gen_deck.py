@@ -400,8 +400,13 @@ def emit(name, deck_text, densities, ks, banks, references, tracks, skipped):
                "trace", "log_grid_bins", "summary",
                "survival_biasing", "cutoff", "ufs_mesh", "ptables", "stride",
                "create_fission_neutrons"}
+    # Settings that only write a file: `k`, bank, tracks and tallies are
+    # compared; the file itself is not.
+    written = {"surf_source_write": "surface-source file", "collision_track": "collision-track records"}
     for child in xml.find("settings"):
-        if child.tag not in allowed:
+        if child.tag in written:
+            skipped.append((name, f"its {written[child.tag]}"))
+        elif child.tag not in allowed:
             raise Unsupported(f"setting {child.tag}")
     fixed = st.run_mode == "fixed source"
     if st.run_mode not in (None, "eigenvalue", "fixed source"):
