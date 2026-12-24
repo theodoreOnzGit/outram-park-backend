@@ -301,26 +301,11 @@ impl SurfaceKind {
     #[inline]
     pub fn reflect(&self, r: Position, u: Direction) -> Direction {
         // `Surface::reflect` -> `Position::reflect` (OpenMC `position.h`): with
-        // the **unnormalised** gradient `n`, `u - n (2 n.u / n.n)`. The unit
-        // normal gives the same direction to an ulp, not bit for bit
-        // (gh:#2150). The cone, quadric and torus kinds keep the unit normal.
-        let n = match self {
-            Self::XPlane(_) => [1.0, 0.0, 0.0],
-            Self::YPlane(_) => [0.0, 1.0, 0.0],
-            Self::ZPlane(_) => [0.0, 0.0, 1.0],
-            Self::Plane(s) => [s.a, s.b, s.c],
-            Self::Sphere(s) => [2.0 * (r.x - s.x0), 2.0 * (r.y - s.y0), 2.0 * (r.z - s.z0)],
-            Self::XCylinder(s) => [0.0, 2.0 * (r.y - s.y0), 2.0 * (r.z - s.z0)],
-            Self::YCylinder(s) => [2.0 * (r.x - s.x0), 0.0, 2.0 * (r.z - s.z0)],
-            Self::ZCylinder(s) => [2.0 * (r.x - s.x0), 2.0 * (r.y - s.y0), 0.0],
-            Self::XCone(s) => return s.reflect(r, u),
-            Self::YCone(s) => return s.reflect(r, u),
-            Self::ZCone(s) => return s.reflect(r, u),
-            Self::Quadric(s) => return s.reflect(r, u),
-            Self::XTorus(s) => return s.reflect(r, u),
-            Self::YTorus(s) => return s.reflect(r, u),
-            Self::ZTorus(s) => return s.reflect(r, u),
-        };
+        // the normal as upstream's `normal` returns it,
+        // `u - n (2 n.u / n.n)`. The unit normal gives the same direction to an
+        // ulp, not bit for bit (gh:#2150; cones, quadrics and tori since
+        // gh:#2205).
+        let n = self.normal_unnormalised(r);
         let projection = n[0] * u.u + n[1] * u.v + n[2] * u.w;
         let magnitude = n[0] * n[0] + n[1] * n[1] + n[2] * n[2];
         let k = 2.0 * projection / magnitude;
