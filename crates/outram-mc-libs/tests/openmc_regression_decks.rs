@@ -5,7 +5,7 @@
 //! # Methodology
 //!
 //! Each deck is OpenMC v0.16.0's `tests/regression_tests/<name>/inputs_true.dat`
-//! (`617d35a`), rebuilt here by hand: same surfaces, cells, universes, region
+//! (`617d35a`), written with the Python-like API (`outrammc`): same surfaces, cells, universes, region
 //! order, particle and batch counts, seed and source. Both codes read the
 //! openmc.org ENDF/B-VIII.0 HDF5 library at 294 K; natural carbon becomes C12
 //! in both. Atom densities are the ones OpenMC computed (its summary file).
@@ -33,19 +33,15 @@ use std::path::PathBuf;
 
 use njoy_outram_park_fork::hdf5::nuclide_read::read_nuclide_selected;
 use njoy_outram_park_fork::hdf5::thermal_read::read_thermal_selected;
-use outram_mc_libs::geometry::cell::{Cell, CellFill, Rpn};
-use outram_mc_libs::geometry::geometry::Geometry;
-use outram_mc_libs::geometry::lattice::{HexLattice, HexOrientation, Lattice, RectLattice};
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Plane, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
-use outram_mc_libs::material::material_sab::{assign_material_sab, MaterialSab};
+use outram_mc_libs::geometry::surface::SurfaceKind;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::material::thermal::ThermalScattering;
-use outram_mc_libs::outrammc::Model;
-use outram_mc_libs::physics::transport_csg::{SourceBox};
+use outram_mc_libs::outrammc::{self, cm, BoundaryType::Reflective, Cell, Geometry, HexLattice, RectLattice, Universe};
 use outram_mc_libs::physics::keff::KeffSettings;
+use outram_mc_libs::physics::transport_csg::SourceBox;
+use uom::si::f64::ThermodynamicTemperature;
+use uom::si::thermodynamic_temperature::kelvin;
 
 fn library() -> PathBuf {
     match std::env::var("OUTRAM_ICSBEP_XS") {
@@ -81,33 +77,19 @@ fn thermal(table: &str) -> ThermalScattering {
     panic!("{}: {last}", path.display())
 }
 
-/// Run a deck and compare every generation with OpenMC.
-fn compare(
-    geometry: &Geometry,
-    names: &[&str],
-    cards: &[&[(usize, f64)]],
-    sab: (usize, usize, &str),
-    source: SourceBox,
-    settings: KeffSettings,
-    openmc: &[u64],
-) {
-    let materials: Vec<Material> = cards
-        .iter()
-        .enumerate()
-        .map(|(i, parts)| {
-            let parts = parts.iter().map(|&(n, a)| NuclideComponent::new(n, a)).collect();
-            Material::new(i as i32 + 1, format!("m{}", i + 1), parts, 293.6)
-        })
-        .collect();
-    let nuclides: Vec<Nuclide> = names.iter().map(|n| nuclide(n)).collect();
-    let (material, bound, table) = sab;
-    let entry = MaterialSab { material, nuclide: bound, table: 0, fraction: 1.0 };
-    let (materials, nuclides) =
-        match assign_material_sab(&materials, &nuclides, &[thermal(table)], &[entry]) {
-            Ok(assigned) => assigned,
-            Err(e) => panic!("S(a,b): {e}"),
-        };
-    let result = match Model::from_parts(geometry, &materials, source, &settings).run(&nuclides) {
+/// Run a deck and compare every generation with OpenMC. `bound` is the
+/// nuclide the deck's S(a,b) table applies to.
+fn compare(geometry: Geometry, source: SourceBox, settings: KeffSettings, bound: &str, openmc: &[u64]) {
+    let settings = outrammc::Settings::from_keff(&settings, source);
+    let mut model = outrammc::Model::new(geometry, settings);
+    let nuclides = match model.load_with_thermal::<core::convert::Infallible>(
+        |name| Ok(nuclide(name)),
+        |table| Ok((thermal(table), bound.to_string())),
+    ) {
+        Ok(nuclides) => nuclides,
+        Err(e) => panic!("{e}"),
+    };
+    let result = match model.run(&nuclides) {
         Ok(result) => result,
         Err(e) => panic!("{e}"),
     };
@@ -115,12 +97,13 @@ fn compare(
     assert_eq!(ours, openmc, "k by generation");
 }
 
-fn inside(surface: usize) -> Rpn {
-    outram_mc_libs::geometry::cell::inside(surface)
-}
-
-fn outside(surface: usize) -> Rpn {
-    outram_mc_libs::geometry::cell::outside(surface)
+/// A material from `(nuclide, atom/b-cm)` at 293.6 K.
+fn material(name: &str, parts: &[(&str, f64)]) -> outrammc::Material {
+    let mut material = outrammc::Material::new(name).temperature(ThermodynamicTemperature::new::<kelvin>(293.6));
+    for &(nuclide, density) in parts {
+        material = material.add_nuclide(nuclide, density);
+    }
+    material
 }
 
 const LATTICE_MULTIPLE_K: [u64; 10] = [
@@ -139,36 +122,36 @@ const LATTICE_MULTIPLE_K: [u64; 10] = [
 #[test]
 #[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
 fn lattice_multiple_matches_openmc() {
-    use BoundaryType::{Reflective, Transmissive};
-    let surfaces = vec![
-        SurfaceKind::z_cylinder(0.0, 0.0, 0.4, Transmissive),
-        SurfaceKind::z_cylinder(0.0, 0.0, 0.5, Transmissive),
-        SurfaceKind::x_plane(-2.4, Reflective),
-        SurfaceKind::x_plane(2.4, Reflective),
-        SurfaceKind::y_plane(-2.4, Reflective),
-        SurfaceKind::y_plane(2.4, Reflective),
-    ];
-    let material = |id, region: Rpn, m| Cell::material(id, region.tokens(), m, 293.6);
-    let lattice = |id, region: Vec<_>, l| Cell::fill(id, region, CellFill::Lattice(l), Position::ZERO);
-    let cells = vec![
-        material(1, inside(0), 0),
-        material(2, outside(0), 1),
-        material(3, inside(1), 0),
-        material(4, outside(1), 1),
-        lattice(5, vec![], 0),
-        lattice(6, (outside(2) & inside(3) & outside(4) & inside(5)).tokens(), 1),
-    ];
-    // Universes 0, 1: OpenMC's 1 and 2. 2: its universe 4. 3: the root.
-    let universes = vec![
-        Universe::new(1, vec![0, 1]),
-        Universe::new(2, vec![2, 3]),
-        Universe::new(4, vec![4]),
-        Universe::new(6, vec![5]),
-    ];
+    let uo2 = material("m1", &[("U235", 0.02255198209046102), ("O16", 0.04510396418092204)]);
+    let water = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)])
+        .add_s_alpha_beta("c_H_in_H2O");
+
+    let fuel_or = outrammc::ZCylinder(cm(0.4));
+    let big_or = outrammc::ZCylinder(cm(0.5));
+    let left = outrammc::XPlane(cm(-2.4)).boundary_type(Reflective);
+    let right = outrammc::XPlane(cm(2.4)).boundary_type(Reflective);
+    let front = outrammc::YPlane(cm(-2.4)).boundary_type(Reflective);
+    let back = outrammc::YPlane(cm(2.4)).boundary_type(Reflective);
+
+    let pin1 = Universe::new(vec![Cell::new(&uo2, -&fuel_or), Cell::new(&water, !&fuel_or)]);
+    let pin2 = Universe::new(vec![Cell::new(&uo2, -&big_or), Cell::new(&water, !&big_or)]);
+    let z = [cm(-1.0e50), cm(2.0e50)];
     // OpenMC writes rows from the top; ours run from the lower left.
-    let inner = RectLattice::new(3, [2, 2, 1], Position::new(-1.2, -1.2, -1.0e50), [1.2, 1.2, 2.0e50], vec![0, 0, 1, 0]).outer(0);
-    let outer = RectLattice::new(5, [2, 2, 1], Position::new(-2.4, -2.4, -1.0e50), [2.4, 2.4, 2.0e50], vec![2; 4]);
-    let geometry = Geometry::new(surfaces, cells, universes, vec![Lattice::Rect(inner), Lattice::Rect(outer)], 3);
+    let inner = RectLattice::new(
+        [cm(-1.2), cm(-1.2), z[0]],
+        [cm(1.2), cm(1.2), z[1]],
+        [2, 2, 1],
+        vec![pin1.clone(), pin1.clone(), pin2, pin1.clone()],
+    )
+    .outer(&pin1);
+    let assembly = Universe::new(vec![Cell::new(&inner, outrammc::Region::all())]);
+    let outer = RectLattice::new(
+        [cm(-2.4), cm(-2.4), z[0]],
+        [cm(2.4), cm(2.4), z[1]],
+        [2, 2, 1],
+        vec![assembly; 4],
+    );
+    let root = Geometry::new(vec![Cell::new(&outer, !&left & -&right & !&front & -&back)]).materials(&[&uo2, &water]);
     // OpenMC's default source: a point at the origin, unconstrained.
     let settings = KeffSettings {
         temperature_k: 293.6,
@@ -176,15 +159,10 @@ fn lattice_multiple_matches_openmc() {
         ..KeffSettings::new(1000, 5, 5)
     };
     compare(
-        &geometry,
-        &["U235", "O16", "H1"],
-        &[
-            &[(0, 0.02255198209046102), (1, 0.04510396418092204)],
-            &[(2, 0.06687343011365773), (1, 0.03343671505682887)],
-        ],
-        (1, 2, "c_H_in_H2O"),
+        root,
         SourceBox { lower: Position::ZERO, upper: Position::ZERO },
         settings,
+        "H1",
         &LATTICE_MULTIPLE_K,
     );
 }
@@ -200,45 +178,51 @@ const HEX_COINCIDENT_K: [u64; 5] = [
 #[test]
 #[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
 fn lattice_hex_coincident_matches_openmc() {
-    use BoundaryType::{Reflective, Transmissive};
     let s3 = 1.732_050_807_568_877_2;
-    let plane = |a, d| SurfaceKind::Plane(Plane { a, b: 1.0, c: 0.0, d, bc: Reflective });
-    let surfaces = vec![
-        SurfaceKind::z_cylinder(0.0, 0.0, 0.7, Transmissive),
-        SurfaceKind::z_plane(0.0, Reflective),
-        SurfaceKind::z_plane(10.0, Reflective),
-        SurfaceKind::z_cylinder(0.0, 0.0, 0.293, Transmissive),
-        SurfaceKind::z_cylinder(0.0, 0.0, 0.35, Transmissive),
-        SurfaceKind::z_cylinder(0.0, 0.0, 0.352, Transmissive),
-        SurfaceKind::y_plane(1.4, Reflective),
-        SurfaceKind::y_plane(-1.4, Reflective),
+    let plane = |a, d| {
+        outrammc::Surface::from(SurfaceKind::Plane(outrammc::Plane { a, b: 1.0, c: 0.0, d, bc: Reflective }))
+    };
+    let fuel = material("m1", &[("U235", 0.0049817)]);
+    let graphite = material("m2", &[("C12", 0.017742)]).add_s_alpha_beta("c_Graphite");
+    let lead = material(
+        "m3",
+        &[("Pb204", 0.000419888031098788), ("Pb206", 0.007228072535343421), ("Pb207", 0.006628232490916581), ("Pb208", 0.015715809163983206)],
+    );
+    let helium = material("m4", &[("He4", 0.00054464)]);
+    let zirconium = material(
+        "m5",
+        &[("Zr90", 0.022170000000000002), ("Zr91", 0.004781), ("Zr92", 0.007228), ("Zr94", 0.007169), ("Zr96", 0.001131)],
+    );
+
+    let fuel_ir = outrammc::ZCylinder(cm(0.7));
+    let bottom = outrammc::ZPlane(cm(0.0)).boundary_type(Reflective);
+    let top = outrammc::ZPlane(cm(10.0)).boundary_type(Reflective);
+    let pin = [outrammc::ZCylinder(cm(0.293)), outrammc::ZCylinder(cm(0.35)), outrammc::ZCylinder(cm(0.352))];
+    let hex_sides = [
+        outrammc::YPlane(cm(1.4)).boundary_type(Reflective),
+        outrammc::YPlane(cm(-1.4)).boundary_type(Reflective),
         plane(s3, 2.8),
         plane(-s3, -2.8),
         plane(s3, -2.8),
         plane(-s3, 2.8),
     ];
-    let slab = |region: Rpn| (region & outside(1) & inside(2)).tokens();
-    let material = |id, region, m| Cell::material(id, region, m, 293.6);
-    let container = inside(6) & outside(7) & inside(8) & inside(11) & outside(9) & outside(10);
-    let cells = vec![
-        material(1, slab(inside(0)), 0),
-        material(2, outside(0).tokens(), 1),
-        material(3, slab(inside(3)), 3),
-        material(4, slab(outside(3) & inside(4)), 4),
-        material(5, slab(outside(4) & inside(5)), 2),
-        material(6, slab(outside(5)), 1),
-        material(7, vec![], 1),
-        Cell::fill(8, slab(container), CellFill::Lattice(0), Position::ZERO),
-    ];
-    // Universes 0, 1, 2: OpenMC's 1, 2 and 3. 3: the root.
-    let universes = vec![
-        Universe::new(1, vec![0, 1]),
-        Universe::new(2, vec![2, 3, 4, 5]),
-        Universe::new(3, vec![6]),
-        Universe::new(5, vec![7]),
-    ];
-    let hex = HexLattice::from_rings(4, HexOrientation::Y, Position::ZERO, 1.4, &[vec![1; 6], vec![0]], Some(2));
-    let geometry = Geometry::new(surfaces, cells, universes, vec![Lattice::Hex(hex)], 3);
+    let slab = |region: outrammc::Region| region & !&bottom & -&top;
+
+    let fuel_pin = Universe::new(vec![
+        Cell::new(&fuel, slab(-&fuel_ir)),
+        Cell::new(&graphite, !&fuel_ir),
+    ]);
+    let coolant_pin = Universe::new(vec![
+        Cell::new(&helium, slab(-&pin[0])),
+        Cell::new(&zirconium, slab(!&pin[0] & -&pin[1])),
+        Cell::new(&lead, slab(!&pin[1] & -&pin[2])),
+        Cell::new(&graphite, slab(!&pin[2])),
+    ]);
+    let filler = Universe::new(vec![Cell::new(&graphite, outrammc::Region::all())]);
+    let hex = HexLattice::new([cm(0.0), cm(0.0)], cm(1.4), vec![vec![coolant_pin; 6], vec![fuel_pin]]).outer(&filler);
+    let container = -&hex_sides[0] & !&hex_sides[1] & -&hex_sides[2] & -&hex_sides[5] & !&hex_sides[3] & !&hex_sides[4];
+    let root = Geometry::new(vec![Cell::new(&hex, slab(container))])
+        .materials(&[&fuel, &graphite, &lead, &helium, &zirconium]);
     let settings = KeffSettings {
         temperature_k: 293.6,
         source_only_fissionable: false,
@@ -247,21 +231,13 @@ fn lattice_hex_coincident_matches_openmc() {
     .seed(22);
     let corner = 0.9899494936611666;
     compare(
-        &geometry,
-        &["U235", "C12", "Pb204", "Pb206", "Pb207", "Pb208", "He4", "Zr90", "Zr91", "Zr92", "Zr94", "Zr96"],
-        &[
-            &[(0, 0.0049817)],
-            &[(1, 0.017742)],
-            &[(2, 0.000419888031098788), (3, 0.007228072535343421), (4, 0.006628232490916581), (5, 0.015715809163983206)],
-            &[(6, 0.00054464)],
-            &[(7, 0.022170000000000002), (8, 0.004781), (9, 0.007228), (10, 0.007169), (11, 0.001131)],
-        ],
-        (1, 1, "c_Graphite"),
+        root,
         SourceBox {
             lower: Position::new(-corner, -corner, 0.0),
             upper: Position::new(corner, corner, 10.0),
         },
         settings,
+        "C12",
         &HEX_COINCIDENT_K,
     );
 }

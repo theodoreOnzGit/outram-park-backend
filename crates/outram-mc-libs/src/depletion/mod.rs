@@ -84,6 +84,7 @@ pub mod coupled_operator;
 pub mod helpers;
 pub mod tracking;
 pub mod spectrum_depletion;
+pub mod independent;
 
 pub use chain::{
     ChainImportError, DecayBranch, DepletionChain, NeutronReaction, NuclideData, ReactionKind,

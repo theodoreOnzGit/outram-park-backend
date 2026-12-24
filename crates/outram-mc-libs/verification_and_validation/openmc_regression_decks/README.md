@@ -24,3 +24,9 @@ own TRISO-in-hex model was not either. What was wrong:
 
 The second changes only last digits. The first changes the random walk, not
 the physics it samples. The third was wrong.
+
+**2026-12-24:** the two decks in `tests/openmc_regression_decks.rs` are now
+written with the `outrammc` API and are still bit-identical. The API needed
+`Geometry::materials` (OpenMC's `materials.xml` order): without it nuclides are
+numbered by first use in the cells, each nuclide's URR random stream moves, and
+the hexagonal deck diverges from its first generation.

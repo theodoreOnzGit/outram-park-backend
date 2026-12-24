@@ -34,9 +34,11 @@
 //! # Scope so far
 //!
 //! Atom densities only (no `add_element`, `enrichment` or `set_density`; the
-//! beginner [`model`](crate::model) API has those), no hex lattices, and no
+//! beginner [`model`](crate::model) API has those). ~~No hex lattices, and no
 //! S(alpha, beta) by name: bind the table in the loader given to
-//! [`Model::load`].
+//! [`Model::load`].~~ **CORRECTED 2026-12-24:** [`HexLattice`] is here, and
+//! [`Material::add_s_alpha_beta`] with [`Model::load_with_thermal`] binds a
+//! table by name.
 
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
@@ -55,6 +57,8 @@ use core::ops::{BitAnd, BitOr, Neg, Not};
 
 use uom::si::f64::{Length, ThermodynamicTemperature};
 use uom::si::length::centimeter;
+use uom::si::f64::Volume;
+use uom::si::volume::cubic_centimeter;
 use uom::si::thermodynamic_temperature::kelvin;
 
 use crate::geometry::cell::{Cell as CsgCell, CellFill, HalfSpaceSense, RegionToken, TrackingMethod};
@@ -67,6 +71,8 @@ use crate::geometry::surface::SurfaceKind;
 use crate::geometry::universe::Universe as CsgUniverse;
 use crate::material::material::{Material as CsgMaterial, NuclideComponent};
 use crate::material::nuclide::Nuclide;
+use crate::material::material_sab::{assign_material_sab, MaterialSab};
+use crate::material::thermal::ThermalScattering;
 pub use crate::physics::keff::KNormalisation;
 use crate::physics::keff::{KeffResult, KeffSettings};
 use crate::physics::compute::{ComputeType, ThreadCount};
@@ -105,6 +111,8 @@ struct MaterialData {
     name: String,
     nuclides: Vec<(String, f64)>,
     temperature_kelvin: f64,
+    volume_cm3: Option<f64>,
+    s_alpha_beta: Vec<String>,
 }
 
 /// `openmc.Material`: a mixture, by nuclide name. Cloning shares it, so the
@@ -120,6 +128,8 @@ impl Material {
             name: name.into(),
             nuclides: Vec::new(),
             temperature_kelvin: 293.6,
+            volume_cm3: None,
+            s_alpha_beta: Vec::new(),
         }))
     }
 
@@ -128,6 +138,39 @@ impl Material {
     pub fn add_nuclide(mut self, nuclide: &str, atom_density: f64) -> Self {
         Arc::make_mut(&mut self.0).nuclides.push((nuclide.into(), atom_density));
         self
+    }
+
+    /// `material.add_s_alpha_beta(table)`. The table is loaded and bound by
+    /// [`Model::load_with_thermal`].
+    #[must_use]
+    pub fn add_s_alpha_beta(mut self, table: &str) -> Self {
+        Arc::make_mut(&mut self.0).s_alpha_beta.push(table.into());
+        self
+    }
+
+    /// `material.volume`, which depletion needs.
+    #[must_use]
+    pub fn volume(mut self, volume: Volume) -> Self {
+        Arc::make_mut(&mut self.0).volume_cm3 = Some(volume.get::<cubic_centimeter>());
+        self
+    }
+
+    /// The material's name.
+    #[must_use]
+    pub fn name(&self) -> &str {
+        &self.0.name
+    }
+
+    /// `material.get_nuclide_atom_densities()`: `(nuclide, atom/b-cm)`.
+    #[must_use]
+    pub fn atom_densities(&self) -> &[(String, f64)] {
+        &self.0.nuclides
+    }
+
+    /// The volume in cm^3, if one was set.
+    #[must_use]
+    pub fn volume_cm3(&self) -> Option<f64> {
+        self.0.volume_cm3
     }
 
     /// Set the temperature.
@@ -265,6 +308,14 @@ enum Token {
 /// `openmc.Region`: half-spaces joined by `&`, `|` and `!`.
 #[derive(Debug, Clone)]
 pub struct Region(Vec<Token>);
+
+impl Region {
+    /// No region: all of space, as `openmc.Cell` without `region=`.
+    #[must_use]
+    pub fn all() -> Self {
+        Region(Vec::new())
+    }
+}
 
 impl Neg for &Surface {
     type Output = Region;
@@ -562,6 +613,7 @@ impl Universe {
 #[derive(Debug, Clone)]
 pub struct Geometry {
     root: Universe,
+    materials: Vec<Material>,
 }
 
 /// A [`Geometry`] lowered to the index-based types the transport runs.
@@ -574,6 +626,8 @@ pub struct Lowered {
     /// Per delta-tracked DH region `i` (`TrackingMethod::Delta { majorant: i }`),
     /// the `(material, cell temperature)` pairs its majorant must bound.
     pub dh_regions: Vec<Vec<(usize, Option<f64>)>>,
+    /// `(material, table)` for every [`Material::add_s_alpha_beta`].
+    pub s_alpha_beta: Vec<(usize, String)>,
 }
 
 #[derive(Default)]
@@ -759,13 +813,22 @@ impl Geometry {
     /// A geometry whose root universe holds `cells`.
     #[must_use]
     pub fn new(cells: Vec<Cell>) -> Self {
-        Geometry { root: Universe::new(cells) }
+        Geometry { root: Universe::new(cells), materials: Vec::new() }
     }
 
     /// `openmc.Geometry(universe)`: a geometry rooted at `root`.
     #[must_use]
     pub fn from_universe(root: Universe) -> Self {
-        Geometry { root }
+        Geometry { root, materials: Vec::new() }
+    }
+
+    /// `openmc.Materials([...])`: number these materials first, in this order.
+    /// The order of the nuclides follows it, and OpenMC's URR random streams
+    /// depend on that order, so a bit-for-bit comparison needs OpenMC's list.
+    #[must_use]
+    pub fn materials(mut self, materials: &[&Material]) -> Self {
+        self.materials = materials.iter().map(|m| (*m).clone()).collect();
+        self
     }
 
     /// Lower to the transport's types. Surfaces, materials and nuclides are
@@ -773,6 +836,7 @@ impl Geometry {
     #[must_use]
     pub fn lower(&self) -> Lowered {
         let mut l = Lowering::default();
+        l.materials = self.materials.clone();
         let root_universe = l.lower_unfilled(&self.root);
         let dh_regions = l.dh.iter().map(|&u| l.materials_in(u)).collect();
         let materials = l
@@ -796,6 +860,12 @@ impl Geometry {
             materials,
             nuclide_names: l.nuclide_names,
             dh_regions,
+            s_alpha_beta: l
+                .materials
+                .iter()
+                .enumerate()
+                .flat_map(|(i, m)| m.0.s_alpha_beta.iter().map(move |t| (i, t.clone())))
+                .collect(),
         }
     }
 }
@@ -1059,6 +1129,8 @@ pub struct Model {
     dh_regions: Vec<Vec<(usize, Option<f64>)>>,
     /// Mesh for the Shannon-entropy diagnostic.
     pub entropy_mesh: Option<RegularMesh>,
+    /// [`Lowered::s_alpha_beta`].
+    pub s_alpha_beta: Vec<(usize, String)>,
 }
 
 impl Model {
@@ -1206,6 +1278,7 @@ impl Model {
             settings,
             majorants: Vec::new(),
             entropy_mesh: None,
+            s_alpha_beta: lowered.s_alpha_beta,
         }
     }
 
@@ -1225,6 +1298,7 @@ impl Model {
             settings: Settings::from_keff(settings, source),
             majorants: Vec::new(),
             entropy_mesh: None,
+            s_alpha_beta: Vec::new(),
         }
     }
 
@@ -1275,6 +1349,57 @@ impl Model {
             }
         }
         Ok(nuclides)
+    }
+
+    /// [`Model::load`], then load the S(alpha, beta) tables the materials
+    /// name and bind them. `thermal` returns the table and the name of the
+    /// nuclide it binds to (`c_H_in_H2O` binds `H1`). Rewrites
+    /// [`Model::materials`] to index the bound copies, so call it once and
+    /// run with the returned nuclides.
+    ///
+    /// # Errors
+    ///
+    /// A loader's error, a bound nuclide the model does not use, or
+    /// [`assign_material_sab`]'s.
+    pub fn load_with_thermal<E: core::fmt::Display>(
+        &mut self,
+        load: impl FnMut(&str) -> Result<Nuclide, E>,
+        mut thermal: impl FnMut(&str) -> Result<(ThermalScattering, String), E>,
+    ) -> Result<Vec<Nuclide>, String> {
+        let nuclides = match self.load(load) {
+            Ok(nuclides) => nuclides,
+            Err(e) => return Err(format!("{e}")),
+        };
+        let mut names: Vec<&String> = Vec::new();
+        let mut tables = Vec::new();
+        let mut entries = Vec::new();
+        for (material, table) in &self.s_alpha_beta {
+            let found = names.iter().position(|n| *n == table);
+            let index = match found {
+                Some(i) => i,
+                None => {
+                    names.push(table);
+                    tables.push(match thermal(table) {
+                        Ok(loaded) => loaded,
+                        Err(e) => return Err(format!("{table}: {e}")),
+                    });
+                    tables.len() - 1
+                }
+            };
+            let bound = &tables[index].1;
+            let Some(nuclide) = self.nuclide_names.iter().position(|n| n == bound) else {
+                return Err(format!("{table} binds {bound}, which no material holds"));
+            };
+            entries.push(MaterialSab { material: *material, nuclide, table: index, fraction: 1.0 });
+        }
+        let tables: Vec<ThermalScattering> = tables.into_iter().map(|t| t.0).collect();
+        match assign_material_sab(&self.materials, &nuclides, &tables, &entries) {
+            Ok((materials, nuclides)) => {
+                self.materials = materials;
+                Ok(nuclides)
+            }
+            Err(e) => Err(format!("{e}")),
+        }
     }
 
     /// `model.run()`.

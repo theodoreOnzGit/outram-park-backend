@@ -296,6 +296,49 @@ impl MultigroupMicroXs {
         Ok(Self { data, groups, nuclides, reactions })
     }
 
+    /// `openmc.deplete.MicroXS.from_csv`: the text of a file with the header
+    /// `nuclides,reactions,groups,xs`. Nuclides, reactions and groups are
+    /// taken in order of first appearance; an entry the file omits is zero.
+    ///
+    /// # Errors
+    /// A row without four fields, a bad number or an unknown reaction.
+    pub fn from_csv(text: &str) -> Result<Self, String> {
+        fn place(seen: &mut Vec<String>, item: &str) -> usize {
+            match seen.iter().position(|s| s == item) {
+                Some(i) => i,
+                None => {
+                    seen.push(item.into());
+                    seen.len() - 1
+                }
+            }
+        }
+        let (mut nuclides, mut reactions, mut groups) = (Vec::new(), Vec::new(), Vec::new());
+        let mut rows = Vec::new();
+        for line in text.lines().skip(1).filter(|l| !l.trim().is_empty()) {
+            // The reaction name holds a comma, `"(n,gamma)"`, so split the
+            // nuclide off the front and the two numbers off the back.
+            let fields = line.split_once(',').and_then(|(nuclide, rest)| {
+                let (rest, value) = rest.rsplit_once(',')?;
+                let (reaction, group) = rest.rsplit_once(',')?;
+                Some((nuclide.trim(), reaction.trim().trim_matches('"'), group.trim(), value.trim()))
+            });
+            let Some((nuclide, reaction, group, value)) = fields else {
+                return Err(format!("MicroXS CSV row without four fields: {line}"));
+            };
+            let value = match value.parse::<f64>() {
+                Ok(v) => v,
+                Err(e) => return Err(format!("MicroXS CSV value {value}: {e}")),
+            };
+            rows.push((place(&mut nuclides, nuclide), place(&mut reactions, reaction), place(&mut groups, group), value));
+        }
+        let (nr, ng) = (reactions.len(), groups.len());
+        let mut data = vec![0.0; nuclides.len() * nr * ng];
+        for (n, r, g, value) in rows {
+            data[(n * nr + r) * ng + g] = value;
+        }
+        Self::new(data, nuclides, reactions, ng)
+    }
+
     /// Upstream `MicroXS.from_multigroup_flux`, one group out. The flux is
     /// normalised to sum 1; a zero flux gives zero cross sections. A
     /// nuclide or reaction `lookup` returns `None` for stays zero.
@@ -336,6 +379,12 @@ impl MultigroupMicroXs {
             }
         }
         Self::new(data, nucs, rxs, 1)
+    }
+
+    /// The number of energy groups.
+    #[must_use]
+    pub fn groups(&self) -> usize {
+        self.groups
     }
 
     /// `micro[nuclide, reaction]` in group `g` \[b\].
