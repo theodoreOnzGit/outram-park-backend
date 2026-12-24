@@ -82,3 +82,8 @@ bank). Causes, each shown by splitting the deck:
   source weights to the particle count after it; the port did neither.
 - `survival_biasing`: the port played roulette before the scatter; OpenMC plays
   it after, and has already advanced the unresolved-resonance stream.
+
+**`periodic` and `periodic_hex` added: 50 of 50.** `Geometry::periodic_surfaces`
+is new in the API. Two fixes: a periodic crossing now leaves the particle on the
+partner surface (it was nudged off it), and the translation is built along the
+plane's `(A, B, C)` as written, not the unit normal.

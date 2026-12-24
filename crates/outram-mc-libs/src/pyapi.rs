@@ -665,6 +665,7 @@ impl Universe {
 pub struct Geometry {
     root: Universe,
     materials: Vec<Material>,
+    periodic: Vec<(Surface, Surface)>,
 }
 
 /// A [`Geometry`] lowered to the index-based types the transport runs.
@@ -866,13 +867,13 @@ impl Geometry {
     /// A geometry whose root universe holds `cells`.
     #[must_use]
     pub fn new(cells: Vec<Cell>) -> Self {
-        Geometry { root: Universe::new(cells), materials: Vec::new() }
+        Geometry { root: Universe::new(cells), materials: Vec::new(), periodic: Vec::new() }
     }
 
     /// `openmc.Geometry(universe)`: a geometry rooted at `root`.
     #[must_use]
     pub fn from_universe(root: Universe) -> Self {
-        Geometry { root, materials: Vec::new() }
+        Geometry { root, materials: Vec::new(), periodic: Vec::new() }
     }
 
     /// `openmc.Materials([...])`: number these materials first, in this order.
@@ -881,6 +882,16 @@ impl Geometry {
     #[must_use]
     pub fn materials(mut self, materials: &[&Material]) -> Self {
         self.materials = materials.iter().map(|m| (*m).clone()).collect();
+        self
+    }
+
+    /// `a.periodic_surface = b`: a particle leaving through one re-enters
+    /// through the other. Parallel planes translate it; planes at an angle
+    /// about a coordinate axis rotate it. A pair naming a surface no cell
+    /// uses is ignored.
+    #[must_use]
+    pub fn periodic_surfaces(mut self, a: &Surface, b: &Surface) -> Self {
+        self.periodic.push((a.clone(), b.clone()));
         self
     }
 
@@ -908,6 +919,18 @@ impl Geometry {
                     .collect(),
             })
             .collect();
+        let position = |surfaces: &[Surface], s: &Surface| surfaces.iter().position(|x| Arc::ptr_eq(&x.0, &s.0));
+        let pairs: Vec<(usize, usize)> = self
+            .periodic
+            .iter()
+            .filter_map(|(a, b)| Some((position(&l.surfaces, a)?, position(&l.surfaces, b)?)))
+            .collect();
+        for (a, b) in pairs {
+            for (i, j) in [(a, b), (b, a)] {
+                let paired = l.surfaces[i].clone().boundary_type(BoundaryType::PeriodicWith(j));
+                l.surfaces[i] = paired;
+            }
+        }
         Lowered {
             geometry: CsgGeometry::new(l.surfaces.iter().map(|s| (*s.0).clone()).collect(), l.cells, l.lowered_universes, l.lowered_lattices, root_universe),
             materials,

@@ -54,7 +54,8 @@ def bound_nuclides(table):
 
 def surface(s):
     bc = {"transmission": "OPEN", "vacuum": "outrammc::BoundaryType::Vacuum",
-          "reflective": "outrammc::BoundaryType::Reflective", "white": "outrammc::BoundaryType::White"}
+          "reflective": "outrammc::BoundaryType::Reflective", "white": "outrammc::BoundaryType::White",
+          "periodic": "outrammc::BoundaryType::Periodic"}
     if s.boundary_type not in bc:
         raise Unsupported(f"{s.boundary_type} boundary")
     if getattr(s, "albedo", 1.0) != 1.0:
@@ -93,10 +94,8 @@ def surface(s):
         raise Unsupported(f"surface {kind}")
     name, keys, fields = raw[kind]
     body = ", ".join(f"{f}: {num(c[k])}" for f, k in zip(fields, keys))
-    if name in ("Sphere", "ZCylinder"):   # names the builders shadow in `outrammc`
-        return (f"outrammc::Surface::from(SurfaceKind::{name}(outram_mc_libs::geometry::surface::{name} "
-                f"{{ {body}, bc: outrammc::BoundaryType::Transmissive }}))" + edge)
-    return (f"outrammc::Surface::from(SurfaceKind::{name}(outrammc::{name} "
+    # The struct's full path: `outrammc` shadows some names with builders.
+    return (f"outrammc::Surface::from(SurfaceKind::{name}(outram_mc_libs::geometry::surface::{name} "
             f"{{ {body}, bc: outrammc::BoundaryType::Transmissive }}))" + edge)
 
 
@@ -234,7 +233,20 @@ def emit(name, deck_text, densities, ks, banks):
 
     root = universe(geometry.root_universe)
     order = ", ".join(f"&m{i}" for i in range(len(materials)))
-    lines.append(f"    let root = Geometry::from_universe({root}).materials(&[{order}]);")
+    pairs, seen = "", set()
+    for sid, surf in all_surfaces.items():
+        if surf.boundary_type != "periodic" or sid in seen:
+            continue
+        partner = surf.periodic_surface
+        if partner is None:   # OpenMC finds the one other unnamed periodic surface
+            others = [o for o, t in all_surfaces.items()
+                      if o != sid and t.boundary_type == "periodic" and t.periodic_surface is None]
+            if len(others) != 1:
+                raise Unsupported("periodic surface with no identifiable partner")
+            partner = all_surfaces[others[0]]
+        seen |= {sid, partner.id}
+        pairs += f".periodic_surfaces(&s{surfaces[sid]}, &s{surfaces[partner.id]})"
+    lines.append(f"    let root = Geometry::from_universe({root}).materials(&[{order}]){pairs};")
 
     sources = st.source if isinstance(st.source, list) else [st.source]
     sources = [s for s in sources if s is not None]

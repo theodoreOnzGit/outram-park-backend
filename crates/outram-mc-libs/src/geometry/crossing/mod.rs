@@ -550,9 +550,10 @@ impl GeometryExt for Geometry {
                     .unwrap_or_else(|e| panic!("{e}"));
                 let partner = &self.surfaces[j];
                 let (r_new, u_new) = transform.apply(r, u);
-                let p = nudge_across(partner, r_new, u_new, u_new, true);
+                // Left on the partner surface, as upstream (gh:#2205).
+                // ~~Nudged off it~~ until 2026-12-24 (gh:#2201).
                 SurfaceCrossing {
-                    r: p,
+                    r: r_new,
                     u: u_new,
                     alive: true,
                     on_surface: outgoing_side(partner, r_new, u_new, j),
@@ -804,8 +805,10 @@ pub fn periodic_transform(
     let dot = n1.u * n2.u + n1.v * n2.v + n1.w * n2.w;
     if (1.0 - dot).abs() < FP_PRECISION {
         // Signed distance from the origin to each plane along surf1's normal,
-        // computed exactly as upstream does.
-        let u = surf1.normal(origin);
+        // computed exactly as upstream does: along `(A, B, C)` as written,
+        // not the unit normal (gh:#2201: the two differ in the last bit).
+        let [a, b, c] = surf1.normal_unnormalised(origin);
+        let u = Direction::new(a, b, c);
         let d = signed_plane_offset(surf2, u) - signed_plane_offset(surf1, u);
         return Ok(PeriodicTransform::Translation(Position::new(u.u * d, u.v * d, u.w * d)));
     }

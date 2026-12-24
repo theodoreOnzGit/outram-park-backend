@@ -14,7 +14,7 @@
 //! the source bank for the next is compared too, as a 64-bit digest of every
 //! site (r, u, E, wgt) in bank order.
 //!
-//! Results, 2026-12-24 (OpenMC with PETIR's maths shim, one thread): all 48
+//! Results, 2026-12-24 (OpenMC with PETIR's maths shim, one thread): all 50
 //! generated decks are identical, in k by generation and in the source bank
 //! made after each generation but the last.
 //!
@@ -47,10 +47,8 @@
 //! | `particle_restart_eigval` | OpenMC did not run: ERROR: No boundary conditions were applied to any surfaces! |
 //! | `particle_restart_fixed` | run mode fixed source |
 //! | `particle_restart_fixed_shared_secondary` | run mode fixed source |
-//! | `periodic` | periodic boundary |
 //! | `periodic_6fold` | no single deck (sub-cases, or built by test.py) |
 //! | `periodic_cyls` | no single deck (sub-cases, or built by test.py) |
-//! | `periodic_hex` | periodic boundary |
 //! | `resonance_scattering` | setting resonance_scattering |
 //! | `rotation` | cell rotation |
 //! | `source` | material temperature |
@@ -727,12 +725,12 @@ fn lattice_hex_matches_openmc() {
     let s7 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(0.515));
     let s8 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(0.55));
     let s9 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(0.63));
-    let s10 = outrammc::Surface::from(SurfaceKind::Plane(outrammc::Plane { a: 1.0, b: 0.0, c: 0.0, d: 11.8, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Reflective);
-    let s11 = outrammc::Surface::from(SurfaceKind::Plane(outrammc::Plane { a: 0.5, b: 0.866, c: 0.0, d: 11.8, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Reflective);
-    let s12 = outrammc::Surface::from(SurfaceKind::Plane(outrammc::Plane { a: -0.5, b: 0.866, c: 0.0, d: 11.8, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Reflective);
-    let s13 = outrammc::Surface::from(SurfaceKind::Plane(outrammc::Plane { a: -1.0, b: 0.0, c: 0.0, d: 11.8, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Reflective);
-    let s14 = outrammc::Surface::from(SurfaceKind::Plane(outrammc::Plane { a: -0.5, b: -0.866, c: 0.0, d: 11.8, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Reflective);
-    let s15 = outrammc::Surface::from(SurfaceKind::Plane(outrammc::Plane { a: 0.5, b: -0.866, c: 0.0, d: 11.8, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Reflective);
+    let s10 = outrammc::Surface::from(SurfaceKind::Plane(outram_mc_libs::geometry::surface::Plane { a: 1.0, b: 0.0, c: 0.0, d: 11.8, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Reflective);
+    let s11 = outrammc::Surface::from(SurfaceKind::Plane(outram_mc_libs::geometry::surface::Plane { a: 0.5, b: 0.866, c: 0.0, d: 11.8, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Reflective);
+    let s12 = outrammc::Surface::from(SurfaceKind::Plane(outram_mc_libs::geometry::surface::Plane { a: -0.5, b: 0.866, c: 0.0, d: 11.8, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Reflective);
+    let s13 = outrammc::Surface::from(SurfaceKind::Plane(outram_mc_libs::geometry::surface::Plane { a: -1.0, b: 0.0, c: 0.0, d: 11.8, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Reflective);
+    let s14 = outrammc::Surface::from(SurfaceKind::Plane(outram_mc_libs::geometry::surface::Plane { a: -0.5, b: -0.866, c: 0.0, d: 11.8, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Reflective);
+    let s15 = outrammc::Surface::from(SurfaceKind::Plane(outram_mc_libs::geometry::surface::Plane { a: 0.5, b: -0.866, c: 0.0, d: 11.8, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Reflective);
     let s16 = outrammc::ZPlane(cm(-177.4)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s17 = outrammc::ZPlane(cm(177.4)).boundary_type(outrammc::BoundaryType::Vacuum);
     let u100 = Universe::new(vec![Cell::new(&m0, outrammc::Region::all())]);
@@ -774,10 +772,10 @@ fn lattice_hex_coincident_matches_openmc() {
     let s5 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(0.352));
     let s6 = outrammc::YPlane(cm(1.4)).boundary_type(outrammc::BoundaryType::Reflective);
     let s7 = outrammc::YPlane(cm(-1.4)).boundary_type(outrammc::BoundaryType::Reflective);
-    let s8 = outrammc::Surface::from(SurfaceKind::Plane(outrammc::Plane { a: 1.7320508075688772, b: 1.0, c: 0.0, d: 2.8, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Reflective);
-    let s9 = outrammc::Surface::from(SurfaceKind::Plane(outrammc::Plane { a: -1.7320508075688772, b: 1.0, c: 0.0, d: -2.8, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Reflective);
-    let s10 = outrammc::Surface::from(SurfaceKind::Plane(outrammc::Plane { a: 1.7320508075688772, b: 1.0, c: 0.0, d: -2.8, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Reflective);
-    let s11 = outrammc::Surface::from(SurfaceKind::Plane(outrammc::Plane { a: -1.7320508075688772, b: 1.0, c: 0.0, d: 2.8, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Reflective);
+    let s8 = outrammc::Surface::from(SurfaceKind::Plane(outram_mc_libs::geometry::surface::Plane { a: 1.7320508075688772, b: 1.0, c: 0.0, d: 2.8, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Reflective);
+    let s9 = outrammc::Surface::from(SurfaceKind::Plane(outram_mc_libs::geometry::surface::Plane { a: -1.7320508075688772, b: 1.0, c: 0.0, d: -2.8, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Reflective);
+    let s10 = outrammc::Surface::from(SurfaceKind::Plane(outram_mc_libs::geometry::surface::Plane { a: 1.7320508075688772, b: 1.0, c: 0.0, d: -2.8, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Reflective);
+    let s11 = outrammc::Surface::from(SurfaceKind::Plane(outram_mc_libs::geometry::surface::Plane { a: -1.7320508075688772, b: 1.0, c: 0.0, d: 2.8, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Reflective);
     let u3 = Universe::new(vec![Cell::new(&m1, outrammc::Region::all())]);
     let u2 = Universe::new(vec![Cell::new(&m3, (-&s3 & !&s1 & -&s2)), Cell::new(&m4, (!&s3 & -&s4 & !&s1 & -&s2)), Cell::new(&m2, (!&s4 & -&s5 & !&s1 & -&s2)), Cell::new(&m1, (!&s5 & !&s1 & -&s2))]);
     let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)), Cell::new(&m1, !&s0)]);
@@ -820,10 +818,10 @@ fn lattice_hex_x_matches_openmc() {
     let s9 = outrammc::ZPlane(cm(10.0)).boundary_type(outrammc::BoundaryType::Reflective);
     let s10 = outrammc::YPlane(cm(11.8)).boundary_type(outrammc::BoundaryType::Reflective);
     let s11 = outrammc::YPlane(cm(-11.8)).boundary_type(outrammc::BoundaryType::Reflective);
-    let s12 = outrammc::Surface::from(SurfaceKind::Plane(outrammc::Plane { a: 1.7320508075688772, b: 1.0, c: 0.0, d: 23.6, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Reflective);
-    let s13 = outrammc::Surface::from(SurfaceKind::Plane(outrammc::Plane { a: -1.7320508075688772, b: 1.0, c: 0.0, d: -23.6, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Reflective);
-    let s14 = outrammc::Surface::from(SurfaceKind::Plane(outrammc::Plane { a: 1.7320508075688772, b: 1.0, c: 0.0, d: -23.6, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Reflective);
-    let s15 = outrammc::Surface::from(SurfaceKind::Plane(outrammc::Plane { a: -1.7320508075688772, b: 1.0, c: 0.0, d: 23.6, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Reflective);
+    let s12 = outrammc::Surface::from(SurfaceKind::Plane(outram_mc_libs::geometry::surface::Plane { a: 1.7320508075688772, b: 1.0, c: 0.0, d: 23.6, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Reflective);
+    let s13 = outrammc::Surface::from(SurfaceKind::Plane(outram_mc_libs::geometry::surface::Plane { a: -1.7320508075688772, b: 1.0, c: 0.0, d: -23.6, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Reflective);
+    let s14 = outrammc::Surface::from(SurfaceKind::Plane(outram_mc_libs::geometry::surface::Plane { a: 1.7320508075688772, b: 1.0, c: 0.0, d: -23.6, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Reflective);
+    let s15 = outrammc::Surface::from(SurfaceKind::Plane(outram_mc_libs::geometry::surface::Plane { a: -1.7320508075688772, b: 1.0, c: 0.0, d: 23.6, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Reflective);
     let u4 = Universe::new(vec![Cell::new(&m1, outrammc::Region::all())]);
     let u1 = Universe::new(vec![Cell::new(&m0, -&s0), Cell::new(&m3, (-&s1 & !&s0)), Cell::new(&m1, !&s1)]);
     let u3 = Universe::new(vec![Cell::new(&m2, -&s4), Cell::new(&m3, (-&s5 & !&s4)), Cell::new(&m1, (-&s6 & !&s5)), Cell::new(&m3, (-&s7 & !&s6)), Cell::new(&m1, !&s7)]);
@@ -907,6 +905,64 @@ fn output_matches_openmc() {
 
 #[test]
 #[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn periodic_matches_openmc() {
+    let m0 = material("m1", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]).add_s_alpha_beta("c_H_in_H2O");
+    let m1 = material("m2", &[("U235", 0.011529603096633248)]);
+    let s0 = outrammc::XPlane(cm(0.0)).boundary_type(outrammc::BoundaryType::Periodic);
+    let s1 = outrammc::XPlane(cm(5.0)).boundary_type(outrammc::BoundaryType::Reflective);
+    let s2 = outrammc::YPlane(cm(0.0)).boundary_type(outrammc::BoundaryType::Periodic);
+    let s3 = outrammc::YPlane(cm(5.0)).boundary_type(outrammc::BoundaryType::Reflective);
+    let s4 = outrammc::ZPlane(cm(-5.0)).boundary_type(outrammc::BoundaryType::Periodic);
+    let s5 = outrammc::Surface::from(SurfaceKind::Plane(outram_mc_libs::geometry::surface::Plane { a: 0.0, b: 0.0, c: 1.0, d: 5.0, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Periodic);
+    let s6 = outrammc::ZCylinderAt(cm(2.5), cm(0.0), cm(2.0));
+    let u0 = Universe::new(vec![Cell::new(&m0, (!&s0 & -&s1 & !&s2 & -&s3 & !&s4 & -&s5 & !&s6)), Cell::new(&m1, (!&s2 & !&s4 & -&s5 & -&s6))]);
+    let root = Geometry::from_universe(u0).materials(&[&m0, &m1]).periodic_surfaces(&s0, &s2).periodic_surfaces(&s4, &s5);
+    let settings = KeffSettings {
+        temperature_k: 293.6,
+        source_only_fissionable: false,
+        ..KeffSettings::new(1000, 0, 4)
+    };
+    compare(
+        root,
+        SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(5.0, 5.0, 0.0) },
+        settings,
+        true,
+        &[("c_H_in_H2O", &["H1"][..])],
+        &[0x3ff950fb84e48513, 0x3ff9c525b60a00b9, 0x3ffa4996d5db5de0, 0x3ffbac29da9e747b],
+        &[0x7534b83a571b0897, 0x5a942416bd82ad92, 0x726f30a78ef1703e],
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn periodic_hex_matches_openmc() {
+    let m0 = material("m1", &[("U235", 0.011529603096633248)]);
+    let s0 = outrammc::XPlane(cm(8.660254037844386)).boundary_type(outrammc::BoundaryType::Periodic);
+    let s1 = outrammc::Surface::from(SurfaceKind::XPlane(outram_mc_libs::geometry::surface::XPlane { x0: -8.660254037844386, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Periodic);
+    let s2 = outrammc::Surface::from(SurfaceKind::Plane(outram_mc_libs::geometry::surface::Plane { a: 0.5773502691896257, b: 1.0, c: 0.0, d: 10.0, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Periodic);
+    let s3 = outrammc::Surface::from(SurfaceKind::Plane(outram_mc_libs::geometry::surface::Plane { a: -0.5773502691896257, b: 1.0, c: 0.0, d: 10.0, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Periodic);
+    let s4 = outrammc::Surface::from(SurfaceKind::Plane(outram_mc_libs::geometry::surface::Plane { a: -0.5773502691896257, b: 1.0, c: 0.0, d: -10.0, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Periodic);
+    let s5 = outrammc::Surface::from(SurfaceKind::Plane(outram_mc_libs::geometry::surface::Plane { a: 0.5773502691896257, b: 1.0, c: 0.0, d: -10.0, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Periodic);
+    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2 & -&s3 & !&s4 & !&s5))]);
+    let root = Geometry::from_universe(u1).materials(&[&m0]).periodic_surfaces(&s0, &s1).periodic_surfaces(&s2, &s5).periodic_surfaces(&s3, &s4);
+    let settings = KeffSettings {
+        temperature_k: 293.6,
+        source_only_fissionable: false,
+        ..KeffSettings::new(1000, 0, 5)
+    };
+    compare(
+        root,
+        SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(0.0, 0.0, 0.0) },
+        settings,
+        true,
+        &[],
+        &[0x4002d1dc8be28a5e, 0x400320e217574bee, 0x4001a3f8c880d5ef, 0x40022a2987e1a7d0, 0x40013d69d2f5945b],
+        &[0x6870a3642db7609c, 0x8b5a95335ba25762, 0x72ba09f6fcbc979f, 0x4497011bfbb266d5],
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
 fn ptables_off_matches_openmc() {
     let m0 = material("m1", &[("U235", 0.011529603096633248)]);
     let s0 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(10.0)).boundary_type(outrammc::BoundaryType::Vacuum);
@@ -933,11 +989,11 @@ fn ptables_off_matches_openmc() {
 fn quadric_surfaces_matches_openmc() {
     let m0 = material("m1", &[("U238", 0.010704495809036162), ("U235", 0.0006422697485421697), ("H1", 0.010704495809036162)]);
     let s0 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(5.0)], cm(5.0)).boundary_type(outrammc::BoundaryType::Reflective);
-    let s1 = outrammc::Surface::from(SurfaceKind::Quadric(outrammc::Quadric { a: 1.0, b: 1.0, c: 1.0, d: 0.0, e: 0.0, f: 0.0, g: 0.0, h: 0.0, j: 0.0, k: -81.0, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Reflective);
+    let s1 = outrammc::Surface::from(SurfaceKind::Quadric(outram_mc_libs::geometry::surface::Quadric { a: 1.0, b: 1.0, c: 1.0, d: 0.0, e: 0.0, f: 0.0, g: 0.0, h: 0.0, j: 0.0, k: -81.0, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Reflective);
     let s2 = outrammc::ZPlane(cm(5.0));
     let s3 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(5.0)).boundary_type(outrammc::BoundaryType::Reflective);
-    let s4 = outrammc::Surface::from(SurfaceKind::ZCone(outrammc::ZCone { x0: 0.0, y0: 0.0, z0: -10.0, r_sq: 1.0, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Reflective);
-    let s5 = outrammc::Surface::from(SurfaceKind::Plane(outrammc::Plane { a: 0.2, b: 0.2, c: 1.0, d: -8.0, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Reflective);
+    let s4 = outrammc::Surface::from(SurfaceKind::ZCone(outram_mc_libs::geometry::surface::ZCone { x0: 0.0, y0: 0.0, z0: -10.0, r_sq: 1.0, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Reflective);
+    let s5 = outrammc::Surface::from(SurfaceKind::Plane(outram_mc_libs::geometry::surface::Plane { a: 0.2, b: 0.2, c: 1.0, d: -8.0, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Reflective);
     let u0 = Universe::new(vec![Cell::new(&m0, (-&s0 & -&s1 & !&s2)), Cell::new(&m0, (-&s2 & -&s3 & -&s4 & !&s5))]);
     let root = Geometry::from_universe(u0).materials(&[&m0]);
     let settings = KeffSettings {
@@ -1440,9 +1496,9 @@ fn tally_nuclides_matches_openmc() {
 fn torus_matches_openmc() {
     let m0 = material("m1", &[("U235", 0.030745608257688656)]);
     let m1 = material("m2", &[("H1", 0.5975385175122752)]);
-    let s0 = outrammc::Surface::from(SurfaceKind::ZTorus(outrammc::ZTorus { x0: 0.0, y0: 0.0, z0: 0.0, a: 3.0, b: 1.5, c: 1.0, bc: outrammc::BoundaryType::Transmissive }));
-    let s1 = outrammc::Surface::from(SurfaceKind::XTorus(outrammc::XTorus { x0: 6.0, y0: 0.0, z0: 0.0, a: 3.0, b: 1.5, c: 1.0, bc: outrammc::BoundaryType::Transmissive }));
-    let s2 = outrammc::Surface::from(SurfaceKind::YTorus(outrammc::YTorus { x0: 6.0, y0: 0.0, z0: 0.0, a: 6.0, b: 1.0, c: 0.75, bc: outrammc::BoundaryType::Transmissive }));
+    let s0 = outrammc::Surface::from(SurfaceKind::ZTorus(outram_mc_libs::geometry::surface::ZTorus { x0: 0.0, y0: 0.0, z0: 0.0, a: 3.0, b: 1.5, c: 1.0, bc: outrammc::BoundaryType::Transmissive }));
+    let s1 = outrammc::Surface::from(SurfaceKind::XTorus(outram_mc_libs::geometry::surface::XTorus { x0: 6.0, y0: 0.0, z0: 0.0, a: 3.0, b: 1.5, c: 1.0, bc: outrammc::BoundaryType::Transmissive }));
+    let s2 = outrammc::Surface::from(SurfaceKind::YTorus(outram_mc_libs::geometry::surface::YTorus { x0: 6.0, y0: 0.0, z0: 0.0, a: 6.0, b: 1.0, c: 0.75, bc: outrammc::BoundaryType::Transmissive }));
     let s3 = outrammc::XPlane(cm(-5.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s4 = outrammc::XPlane(cm(14.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s5 = outrammc::YPlane(cm(-5.0)).boundary_type(outrammc::BoundaryType::Vacuum);

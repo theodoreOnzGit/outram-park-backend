@@ -14,7 +14,7 @@
 //! the source bank for the next is compared too, as a 64-bit digest of every
 //! site (r, u, E, wgt) in bank order.
 //!
-//! Results, 2026-12-24 (OpenMC with PETIR's maths shim, one thread): all 48
+//! Results, 2026-12-24 (OpenMC with PETIR's maths shim, one thread): all 50
 //! generated decks are identical, in k by generation and in the source bank
 //! made after each generation but the last.
 //!
