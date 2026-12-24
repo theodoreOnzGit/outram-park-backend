@@ -399,7 +399,7 @@ def emit(name, deck_text, densities, ks, banks, references, tracks, skipped):
                "entropy_mesh", "mesh", "state_point", "source_point", "confidence_intervals",
                "trace", "log_grid_bins", "summary",
                "survival_biasing", "cutoff", "ufs_mesh", "ptables", "stride",
-               "create_fission_neutrons"}
+               "create_fission_neutrons", "resonance_scattering"}
     # Settings that only write a file: `k`, bank, tracks and tallies are
     # compared; the file itself is not.
     written = {"surf_source_write": "surface-source file", "collision_track": "collision-track records"}
@@ -653,9 +653,24 @@ def emit(name, deck_text, densities, ks, banks, references, tracks, skipped):
         lines.append("    let cells = root.clone();")
     lines.append(
         f"    compare(\n        root,\n        SourceBox {{ lower: {point(lower)}, upper: {point(upper)} }},\n"
-        f"        settings,\n        {ptables},\n        &[{arms}],\n        &[{', '.join(ks)}],\n        &[{', '.join(banks)}],\n        vec![{tally_text}],\n        ({tracks[0]}, {tracks[1]}),\n    );")
+        f"        settings,\n        {ptables},\n        {resonance_scattering(xml)},\n        &[{arms}],\n        &[{', '.join(ks)}],\n        &[{', '.join(banks)}],\n        vec![{tally_text}],\n        ({tracks[0]}, {tracks[1]}),\n    );")
     return (f"#[test]\n#[ignore = \"needs the HDF5 library in OUTRAM_ICSBEP_XS\"]\n"
             f"fn {name}_matches_openmc() {{\n" + "\n".join(lines) + "\n}\n")
+
+
+def resonance_scattering(xml):
+    """`<resonance_scattering>` as the Rust `Option<Resonance>`."""
+    node = xml.find("settings/resonance_scattering")
+    if node is None or node.findtext("enable") != "true":
+        return "None"
+    method = {None: "Rvs", "rvs": "Rvs", "dbrc": "Dbrc"}[node.findtext("method")]
+    names = node.findtext("nuclides")
+    if names is None:
+        raise Unsupported("resonance scattering on every nuclide")
+    names = ", ".join(f'"{n}"' for n in names.split())
+    return (f"Some(Resonance {{ method: ResonanceScatteringMethod::{method}, "
+            f"e_min: {num(node.findtext('energy_min') or 0.01)}, e_max: {num(node.findtext('energy_max') or 1000.0)}, "
+            f"nuclides: &[{names}] }})")
 
 
 def without_mesh_surface_tallies(text):

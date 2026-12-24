@@ -61,6 +61,7 @@ use outram_mc_libs::outrammc::stats::{BoxSource, PointSource, SpatialKind};
 use outram_mc_libs::outrammc::SourceBox;
 use outram_mc_libs::source::angle::{PolarAzimuthalAngle, PolarAzimuthalDistributions, ScalarDist};
 use outram_mc_libs::source::distribution::{Distribution, SpatialDistribution, TabularInterp};
+use outram_mc_libs::physics::scatter::ResonanceScatteringMethod;
 use uom::si::f64::ThermodynamicTemperature;
 use uom::si::thermodynamic_temperature::kelvin;
 
@@ -85,6 +86,31 @@ fn nuclide(name: &str) -> Nuclide {
     }
 }
 
+/// `<resonance_scattering>`: the method, the energy window \[eV\] and the
+/// nuclides it applies to.
+#[derive(Clone, Copy)]
+struct Resonance {
+    method: ResonanceScatteringMethod,
+    e_min: f64,
+    e_max: f64,
+    nuclides: &'static [&'static str],
+}
+
+/// [`nuclide`] with its 0 K elastic read and resonance elastic scattering on.
+fn resonant_nuclide(name: &str, resonance: Resonance) -> Nuclide {
+    let path = library().join("neutron").join(format!("{name}.h5"));
+    let read = match read_nuclide_selected(&path, Some("294K"), &["0K"]) {
+        Ok(read) => read,
+        Err(e) => panic!("{}: {e}", path.display()),
+    };
+    let built = match Nuclide::from_hdf5(&read, name) {
+        Ok(built) => built.with_dbrc(resonance.e_max),
+        Err(e) => panic!("{name}: {e}"),
+    };
+    assert!(built.has_dbrc(), "{name} has no 0 K elastic data");
+    built.with_resonance_scattering_method(resonance.method).with_resonance_scattering_energy_min(resonance.e_min)
+}
+
 /// The S(a,b) table nearest 293.6 K, as OpenMC's `nearest` picks it.
 fn thermal(table: &str) -> ThermalScattering {
     let path = library().join("thermal").join(format!("{table}.h5"));
@@ -100,14 +126,14 @@ fn thermal(table: &str) -> ThermalScattering {
 
 /// Run a deck and compare every generation with OpenMC. `bound` lists the
 /// nuclides each of the deck's S(a,b) tables applies to.
-fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, bound: &[(&str, &[&str])], openmc: &[u64], banks: &[u64], tallies: Vec<(Tally, usize, u64, &[&str])>, tracks: (usize, u64)) {
+fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, resonance: Option<Resonance>, bound: &[(&str, &[&str])], openmc: &[u64], banks: &[u64], tallies: Vec<(Tally, usize, u64, &[&str])>, tracks: (usize, u64)) {
     let log = TrackLog::new(TRACKS, STATES);
     let mut tracked = keff.clone();
     tracked.track_log = Some(log.clone());
     let traced = outrammc::Model::new(geometry.clone(), outrammc::Settings::from_keff(&tracked, source));
     let settings = outrammc::Settings::from_keff(&keff, source);
     let mut model = outrammc::Model::new(geometry, settings);
-    let nuclides = load(&mut model, ptables, bound);
+    let nuclides = load(&mut model, ptables, resonance, bound);
     let result = match model.run(&nuclides) {
         Ok(result) => result,
         Err(e) => panic!("{e}"),
@@ -116,7 +142,7 @@ fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: b
     assert_eq!(ours, openmc, "k by generation");
 
     let mut traced = traced;
-    let _ = load(&mut traced, ptables, bound);
+    let _ = load(&mut traced, ptables, resonance, bound);
     if let Err(e) = traced.run(&nuclides) {
         panic!("{e}");
     }
@@ -152,7 +178,7 @@ fn compare_fixed(geometry: Geometry, source: IndependentSource, particles: usize
     settings.options.variance_reduction.time_cutoff_s = cutoffs.1;
     settings.options.variance_reduction.create_fission_neutrons = fission_neutrons;
     let mut model = outrammc::Model::new(geometry, settings);
-    let nuclides = load(&mut model, ptables, bound);
+    let nuclides = load(&mut model, ptables, None, bound);
     let source = FixedSource::Independent(std::sync::Arc::new(source));
     for (tally, bins, expected, split) in tallies {
         let mut tally = with_nuclides(tally, split, &nuclides);
@@ -205,9 +231,15 @@ fn assert_tally(tally: &Tally, bins: usize, expected: u64) {
     assert_eq!(fnv(&values), expected, "tally {} sum and sum_sq", tally.id);
 }
 
-fn load(model: &mut outrammc::Model, ptables: bool, bound: &[(&str, &[&str])]) -> Vec<Nuclide> {
+fn load(model: &mut outrammc::Model, ptables: bool, resonance: Option<Resonance>, bound: &[(&str, &[&str])]) -> Vec<Nuclide> {
     match model.load_with_thermal::<core::convert::Infallible>(
-        |name| Ok(if ptables { nuclide(name) } else { nuclide(name).without_urr_probability_tables() }),
+        |name| {
+            let built = match resonance {
+                Some(r) if r.nuclides.contains(&name) => resonant_nuclide(name, r),
+                _ => nuclide(name),
+            };
+            Ok(if ptables { built } else { built.without_urr_probability_tables() })
+        },
         |table| match bound.iter().find(|b| b.0 == table) {
             Some((_, nuclides)) => Ok((thermal(table), nuclides.iter().map(|n| n.to_string()).collect())),
             None => panic!("no nuclides listed for {table}"),
