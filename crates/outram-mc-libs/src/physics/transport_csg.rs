@@ -589,6 +589,7 @@ pub(crate) fn run_keff_csg_seq_progress<G: FnMut(GenerationProgress) + Send>(
         .track_log
         .as_ref()
         .map(|log| log.0.write().unwrap_or_else(crate::sync::PoisonError::into_inner));
+    let distribcell = crate::geometry::distribcell::offsets_for_tally(geom, tally.as_deref());
     for gen in 0..n_gen {
         let mut next_bank: Vec<Site> = Vec::with_capacity(settings.n_particles);
         let mut production = 0.0_f64;
@@ -644,7 +645,7 @@ pub(crate) fn run_keff_csg_seq_progress<G: FnMut(GenerationProgress) + Send>(
                     settings.delta_tally_estimator,
                     track_guard.as_deref_mut(),
                     None,
-                    None,
+                    distribcell.as_ref(),
                     // Eigenvalue path: a fission source particle is born at the
                     // weight it was banked with: 1, or `1 / ufs_weight` (gh:#692).
                     site.wgt,
@@ -1202,6 +1203,7 @@ pub(crate) fn transport_generation_par(
     #[cfg(any(target_arch = "wasm32", not(feature = "std")))]
     use crate::wasm_par::prelude::*;
 
+    let distribcell = crate::geometry::distribcell::offsets_for_tally(geom, tally_def);
     let gen_base_seed = future_seed((generation as u64).wrapping_mul(GEN_STRIDE), run_seed);
     let n_bins = tally_def.map_or(0, Tally::n_bins);
     let n_leak = leak_edges_gen.len().saturating_sub(1);
@@ -1267,7 +1269,7 @@ pub(crate) fn transport_generation_par(
                         settings.delta_tally_estimator,
                         None,
                         None,
-                        None,
+                        distribcell.as_ref(),
                         source[hist_idx].wgt,
                         urr_start,
                         &mut no_trace, settings.two_body_cap,

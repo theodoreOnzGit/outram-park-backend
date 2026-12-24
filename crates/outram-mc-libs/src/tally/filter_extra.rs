@@ -818,7 +818,9 @@ impl Filter for DistribcellFilter {
         self.n_instances
     }
     fn get_bin(&self, ev: &FilterEvent) -> Option<usize> {
-        if ev.cell_idx != self.cell_idx {
+        // The target may be any level of the path, as OpenMC's
+        // `DistribcellFilter` walks them all (gh:#2201).
+        if ev.cell_idx != self.cell_idx && !(0..ev.n_levels).any(|l| ev.cell_levels[l] == self.cell_idx) {
             return None;
         }
         let i = ev.cell_instance?;

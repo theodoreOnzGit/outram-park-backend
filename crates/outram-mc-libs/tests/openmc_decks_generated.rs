@@ -50,7 +50,6 @@
 //!
 //! | deck | tally |
 //! |---|---|
-//! | `asymmetric_lattice` | tally 27: tally filter DistribcellFilter |
 //! | `collision_track_case_1_reactions` | its collision-track records |
 //! | `collision_track_case_2_cell_id` | its collision-track records |
 //! | `collision_track_case_3_material_id` | its collision-track records |
@@ -60,10 +59,6 @@
 //! | `collision_track_case_7_all_parameters_used_together` | its collision-track records |
 //! | `filter_cellinstance` | tally 1: tally filter CellInstanceFilter |
 //! | `filter_cellinstance` | tally 2: tally filter CellInstanceFilter |
-//! | `filter_distribcell_case_1` | tally 1: tally filter DistribcellFilter |
-//! | `filter_distribcell_case_3` | tally 2: tally filter DistribcellFilter |
-//! | `filter_distribcell_case_3` | tally 4: tally filter DistribcellFilter |
-//! | `filter_distribcell_case_3` | tally 6: tally filter DistribcellFilter |
 //! | `filter_mesh` | tally 2: surface current on a moved or lower-dimensional mesh |
 //! | `filter_mesh` | tally 4: surface current on a moved or lower-dimensional mesh |
 //! | `sourcepoint_restart` | tally 10: tally filter EnergyoutFilter |
@@ -95,7 +90,7 @@
 //! | `surface_source_write_case_e03` | its surface-source file |
 //! | `survival_biasing` | tally 1: analog estimator |
 //! | `tallies` | tally 2: analog estimator |
-//! | `tallies` | tally 5: score delayed-nu-fission |
+//! | `tallies` | tally 5: tally filter DelayedGroupFilter |
 //! | `tallies` | tally 7: tally filter EnergyoutFilter |
 //! | `tallies` | tally 8: tally filter EnergyoutFilter |
 //! | `tallies` | tally 10: score nu-scatter |
@@ -103,18 +98,15 @@
 //! | `tallies` | tally 13: analog estimator |
 //! | `tallies` | tally 15: analog estimator |
 //! | `tallies` | tally 16: analog estimator |
-//! | `tallies` | tally 17: tally filter SphericalHarmonicsFilter |
-//! | `tallies` | tally 18: tally filter SphericalHarmonicsFilter |
 //! | `tallies` | tally 19: tally filter UniverseFilter |
-//! | `tallies` | tally 20: score delayed-nu-fission |
-//! | `tallies` | tally 21: score delayed-nu-fission |
+//! | `tallies` | tally 20: score events |
+//! | `tallies` | tally 21: score events |
 //! | `tallies` | tally 22: analog estimator |
 //! | `tallies` | tally 23: analog estimator |
-//! | `tallies` | tally 24: score delayed-nu-fission |
-//! | `tallies` | tally 25: score delayed-nu-fission |
+//! | `tallies` | tally 24: score events |
+//! | `tallies` | tally 25: score events |
 //! | `tallies` | tally 27: analog estimator |
 //! | `tallies` | tally 29: score H1-production |
-//! | `tally_aggregation` | tally 1: tally filter DistribcellFilter |
 #![cfg(feature = "std")]
 #![allow(unused_imports, clippy::all)]
 
@@ -130,6 +122,7 @@ use outram_mc_libs::outrammc::{MeshSurfaceFilter, MuSurfaceFilter};
 use outram_mc_libs::outrammc::{CylindricalMesh, MaterialFromFilter, MeshBornFilter, RectilinearMesh, SphericalMesh};
 use outram_mc_libs::outrammc::{AzimuthalFilter, CellBornFilter, CellFromFilter, CollisionFilter, PolarFilter, TimeFilter};
 use outram_mc_libs::outrammc::{NuclideFilter, ScoreType, Tally};
+use outram_mc_libs::tally::filter::OpenMcSphericalHarmonicsFilter;
 use outram_mc_libs::tally::filter_extra::{EnergyFunctionFilter, Interpolation, ReactionFilter};
 use std::path::PathBuf;
 
@@ -472,7 +465,7 @@ fn asymmetric_lattice_matches_openmc() {
     let s10 = outrammc::ZPlane(cm(0.0));
     let s11 = outrammc::ZPlane(cm(183.0));
     let u7 = Universe::new(vec![Cell::new(&m3, (!&s10 & -&s11))]);
-    let u3 = Universe::new(vec![Cell::new(&m0, -&s0), Cell::new(&m1, (!&s0 & -&s1)), Cell::new(&m3, !&s1)]);
+    let u3 = Universe::new(vec![Cell::new(&m0, -&s0).id(27), Cell::new(&m1, (!&s0 & -&s1)), Cell::new(&m3, !&s1)]);
     let u4 = Universe::new(vec![Cell::new(&m3, -&s2), Cell::new(&m1, (!&s2 & -&s3)), Cell::new(&m3, !&s3)]);
     let l101 = RectLattice::from_cm([-10.71, -10.71, -1e+50], [1.26, 1.26, 2e+50], [17, 17, 1], vec![u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone()]);
     let u8 = Universe::new(vec![Cell::new(&l101, (!&s10 & -&s11))]);
@@ -484,6 +477,7 @@ fn asymmetric_lattice_matches_openmc() {
         source_only_fissionable: true,
         ..KeffSettings::new(100, 5, 5)
     };
+    let cells = root.clone();
     compare(
         root,
         SourceBox { lower: Position::new(-32.0, -32.0, 0.0), upper: Position::new(32.0, 32.0, 32.0) },
@@ -494,7 +488,7 @@ fn asymmetric_lattice_matches_openmc() {
         &[0x3fe77804f8c5418a, 0x3fe9e0c665659564, 0x3fe593d8eecb6f9f, 0x3fe7c52c24f39453, 0x3fe4da9f44dc6a88, 0x3fe20066b6c963ca, 0x3fed885879572f08, 0x3feaa9ffa41c910d, 0x3fe1f06a452467e8, 0x3fe9a6564f006eac],
         (0x3fe81ed66884e08e, 0x3fa953549e6a8717),
         &[0x4d12c224c4ef52d3, 0xc889992df80f5a67, 0xb36d99dcadeaa101, 0x7861ed31ae191612, 0x37e2d6a41e8bf537, 0xdbfdafa739815a16, 0xe7e71f4ebcbb03ce, 0x2bd32a35860e529e, 0xf712f2e551932fa1],
-        vec![],
+        vec![(Tally::new(27, "", vec![match cells.distribcell_filter(27) { Some(f) => f, None => panic!("no cell 27") }], vec![ScoreType::NuFission]), 1056, 0xb01aaed1625537f7, &[][..])],
         (134336, 0xbbe2725360cbd3f1),
     );
 }
@@ -1255,7 +1249,7 @@ fn filter_distribcell_case_1_matches_openmc() {
         &[0x3fb1f4d256d38879],
         (0x3fb1f4d256d38879, 0x7ff0000000000000),
         &[],
-        vec![(Tally::new(2, "", vec![match cells.cell_filter(&[201]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0xd42c8d9636ffdb24, &[][..])],
+        vec![(Tally::new(1, "", vec![match cells.distribcell_filter(201) { Some(f) => f, None => panic!("no cell 201") }], vec![ScoreType::Total]), 4, 0x0c8bc71b06cee865, &[][..]), (Tally::new(2, "", vec![match cells.cell_filter(&[201]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0xd42c8d9636ffdb24, &[][..])],
         (10145, 0x7a77d346f994eff2),
     );
 }
@@ -1360,7 +1354,7 @@ fn filter_distribcell_case_3_matches_openmc() {
         &[0x3fea903279693411, 0x3fe666c3ceb46284, 0x3ff4d8b0701b6c00],
         (0x3fee381d0d717a31, 0x3fc771f8017e3620),
         &[0xb68cd003bde1e253, 0xa495361e3f18fdbe],
-        vec![(Tally::new(1, "", vec![match cells.cell_filter(&[1]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0x89cf200e1b6b0707, &[][..]), (Tally::new(3, "", vec![match cells.cell_filter(&[60]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0xcef736131266ce80, &[][..]), (Tally::new(5, "", vec![match cells.cell_filter(&[27]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0x2db56f1043b551b1, &[][..])],
+        vec![(Tally::new(1, "", vec![match cells.cell_filter(&[1]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0x89cf200e1b6b0707, &[][..]), (Tally::new(2, "", vec![match cells.distribcell_filter(1) { Some(f) => f, None => panic!("no cell 1") }], vec![ScoreType::Total]), 1, 0x89cf200e1b6b0707, &[][..]), (Tally::new(3, "", vec![match cells.cell_filter(&[60]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0xcef736131266ce80, &[][..]), (Tally::new(4, "", vec![match cells.distribcell_filter(60) { Some(f) => f, None => panic!("no cell 60") }], vec![ScoreType::Total]), 241, 0x8f77577a00bc5513, &[][..]), (Tally::new(5, "", vec![match cells.cell_filter(&[27]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0x2db56f1043b551b1, &[][..]), (Tally::new(6, "", vec![match cells.distribcell_filter(27) { Some(f) => f, None => panic!("no cell 27") }], vec![ScoreType::Total]), 63624, 0x159c1d8a9aad44b2, &[][..])],
         (42513, 0x9fd3e5dec0cb431d),
     );
 }
@@ -4122,7 +4116,7 @@ fn tallies_matches_openmc() {
         &[0x3feb658eb1b1a1f8, 0x3fec53fc76765cc6, 0x3fede436320ee7ee, 0x3fead255520cdecd, 0x3fec6fbc869861e4],
         (0x3fec1ec08e2987b6, 0x3f8ff78fd524030a),
         &[0x2d9496f6728174a7, 0x416872df0cbf1006, 0x656579b4992b6984, 0x8bd3d3728cf09820],
-        vec![(Tally::new(1, "", vec![FilterKind::Azimuthal(AzimuthalFilter { edges: vec![-3.14159, -1.885, -0.6283, 0.6283, 1.885, 3.14159] })], vec![ScoreType::Flux]), 5, 0x601cad83fab24c43, &[][..]), (Tally::new(3, "", vec![FilterKind::Azimuthal(AzimuthalFilter { edges: vec![-3.14159, -1.885, -0.6283, 0.6283, 1.885, 3.14159] }), FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-182.07, -182.07, -1e+300], upper_right: [182.07, 182.07, 1e+300], dimension: [2, 2, 1] }) })], vec![ScoreType::Flux]), 20, 0xe60b7d7a51d4782a, &[][..]), (Tally::new(4, "", vec![match cells.cell_filter(&[10, 21, 22, 23]) { Ok(FilterKind::Cell(c)) => FilterKind::CellBorn(CellBornFilter { cells: c.cell_indices }), other => panic!("{other:?}") }], vec![ScoreType::Total]), 4, 0xaf7c3755bb1851df, &[][..]), (Tally::new(6, "", vec![FilterKind::Energy(EnergyFilter { bins: vec![0.0, 0.253, 1000.0, 1000000.0, 20000000.0] })], vec![ScoreType::Total]), 4, 0x5836932996c50060, &[][..]), (Tally::new(9, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 1, 2, 3] })], vec![ScoreType::Total]), 4, 0xfbfc033e59f1f170, &[][..]), (Tally::new(12, "", vec![FilterKind::Polar(PolarFilter { edges: vec![0.0, 0.6283, 1.2566, 1.885, 2.5132, 3.14159] })], vec![ScoreType::Flux]), 5, 0xf8d4373f32d134b7, &[][..]), (Tally::new(14, "", vec![FilterKind::Polar(PolarFilter { edges: vec![0.0, 0.6283, 1.2566, 1.885, 2.5132, 3.14159] }), FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-182.07, -182.07, -1e+300], upper_right: [182.07, 182.07, 1e+300], dimension: [2, 2, 1] }) })], vec![ScoreType::Flux]), 20, 0x3feb0cf2b30e2464, &[][..]), (Tally::new(30, "", vec![FilterKind::Collision(CollisionFilter { bins: vec![1, 2, 5, 3, 6] })], vec![ScoreType::Scatter]), 5, 0x83405fc33caa4f51, &[][..]), (Tally::new(26, "", vec![match cells.cell_filter(&[21, 22, 23, 27, 28, 29, 60]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Flux]), 7, 0xb1347b2554bc3c27, &[][..]), (Tally::new(28, "", vec![match cells.cell_filter(&[21, 22, 23, 27, 28, 29, 60]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Flux]).with_estimator(TallyEstimator::Collision), 7, 0x8665498a52d83d4f, &[][..])],
+        vec![(Tally::new(1, "", vec![FilterKind::Azimuthal(AzimuthalFilter { edges: vec![-3.14159, -1.885, -0.6283, 0.6283, 1.885, 3.14159] })], vec![ScoreType::Flux]), 5, 0x601cad83fab24c43, &[][..]), (Tally::new(3, "", vec![FilterKind::Azimuthal(AzimuthalFilter { edges: vec![-3.14159, -1.885, -0.6283, 0.6283, 1.885, 3.14159] }), FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-182.07, -182.07, -1e+300], upper_right: [182.07, 182.07, 1e+300], dimension: [2, 2, 1] }) })], vec![ScoreType::Flux]), 20, 0xe60b7d7a51d4782a, &[][..]), (Tally::new(4, "", vec![match cells.cell_filter(&[10, 21, 22, 23]) { Ok(FilterKind::Cell(c)) => FilterKind::CellBorn(CellBornFilter { cells: c.cell_indices }), other => panic!("{other:?}") }], vec![ScoreType::Total]), 4, 0xaf7c3755bb1851df, &[][..]), (Tally::new(6, "", vec![FilterKind::Energy(EnergyFilter { bins: vec![0.0, 0.253, 1000.0, 1000000.0, 20000000.0] })], vec![ScoreType::Total]), 4, 0x5836932996c50060, &[][..]), (Tally::new(9, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 1, 2, 3] })], vec![ScoreType::Total]), 4, 0xfbfc033e59f1f170, &[][..]), (Tally::new(12, "", vec![FilterKind::Polar(PolarFilter { edges: vec![0.0, 0.6283, 1.2566, 1.885, 2.5132, 3.14159] })], vec![ScoreType::Flux]), 5, 0xf8d4373f32d134b7, &[][..]), (Tally::new(14, "", vec![FilterKind::Polar(PolarFilter { edges: vec![0.0, 0.6283, 1.2566, 1.885, 2.5132, 3.14159] }), FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-182.07, -182.07, -1e+300], upper_right: [182.07, 182.07, 1e+300], dimension: [2, 2, 1] }) })], vec![ScoreType::Flux]), 20, 0x3feb0cf2b30e2464, &[][..]), (Tally::new(17, "", vec![FilterKind::OpenMcSphericalHarmonics(OpenMcSphericalHarmonicsFilter { order: 4 })], vec![ScoreType::Flux, ScoreType::Total]).with_estimator(TallyEstimator::Collision), 50, 0x0b8622a499d80d1c, &[][..]), (Tally::new(18, "", vec![FilterKind::OpenMcSphericalHarmonics(OpenMcSphericalHarmonicsFilter { order: 4 })], vec![ScoreType::Flux, ScoreType::Total]), 50, 0x9400bec65c06167f, &[][..]), (Tally::new(30, "", vec![FilterKind::Collision(CollisionFilter { bins: vec![1, 2, 5, 3, 6] })], vec![ScoreType::Scatter]), 5, 0x83405fc33caa4f51, &[][..]), (Tally::new(26, "", vec![match cells.cell_filter(&[21, 22, 23, 27, 28, 29, 60]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Flux]), 7, 0xb1347b2554bc3c27, &[][..]), (Tally::new(28, "", vec![match cells.cell_filter(&[21, 22, 23, 27, 28, 29, 60]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Flux]).with_estimator(TallyEstimator::Collision), 7, 0x8665498a52d83d4f, &[][..])],
         (144053, 0x7669a5cda8e6725a),
     );
 }
@@ -4137,7 +4131,7 @@ fn tally_aggregation_matches_openmc() {
     let s2 = outrammc::XPlane(cm(1.2)).boundary_type(outrammc::BoundaryType::Reflective);
     let s3 = outrammc::YPlane(cm(-1.2)).boundary_type(outrammc::BoundaryType::Reflective);
     let s4 = outrammc::YPlane(cm(1.2)).boundary_type(outrammc::BoundaryType::Reflective);
-    let u1 = Universe::new(vec![Cell::new(&m0, -&s0), Cell::new(&m1, !&s0)]);
+    let u1 = Universe::new(vec![Cell::new(&m0, -&s0).id(1), Cell::new(&m1, !&s0)]);
     let l2 = RectLattice::from_cm([-1.2, -1.2, -1e+50], [1.2, 1.2, 2e+50], [2, 2, 1], vec![u1.clone(), u1.clone(), u1.clone(), u1.clone()]).outer(&u1);
     let u3 = Universe::new(vec![Cell::new(&l2, (!&s1 & -&s2 & !&s3 & -&s4))]);
     let root = Geometry::from_universe(u3).materials(&[&m0, &m1]);
@@ -4146,6 +4140,7 @@ fn tally_aggregation_matches_openmc() {
         source_only_fissionable: false,
         ..KeffSettings::new(1000, 5, 5)
     };
+    let cells = root.clone();
     compare(
         root,
         SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(0.0, 0.0, 0.0) },
@@ -4156,7 +4151,7 @@ fn tally_aggregation_matches_openmc() {
         &[0x3ff56d24e5a3a838, 0x3ff4c5dc85afa620, 0x3ff6e0235c8196d7, 0x3ff5e3dcc83eaa51, 0x3ff687cdeeda5571, 0x3ff6ba62e8c49af1, 0x3ff59149dab64ae6, 0x3ff5e3fb0035f563, 0x3ff69648c6dc30e3, 0x3ff46cd727dac2fa],
         (0x3ff61c84106cf8b2, 0x3f97a73005055aaa),
         &[0xd6eca806db1b6800, 0xa42cf2704ff6751e, 0xc3baac325d87f405, 0x1698c8a0098e85e0, 0x6c1aa1a1c2b37ed7, 0x8d546f2db3b5352a, 0xb7da03ca10595e57, 0x07861ca7c82b3871, 0x405b544441e8754a],
-        vec![],
+        vec![(Tally::new(1, "", vec![FilterKind::Energy(EnergyFilter { bins: vec![0.0, 0.253, 1000.0, 1000000.0, 20000000.0] }), match cells.distribcell_filter(1) { Some(f) => f, None => panic!("no cell 1") }], vec![ScoreType::NuFission, ScoreType::Total]), 96, 0x431326f0fa54796b, &["U234", "U235", "U238"][..])],
         (91318, 0xf4ca32769bcff770),
     );
 }

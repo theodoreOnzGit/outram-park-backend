@@ -75,6 +75,7 @@ fn one_of_each() -> Vec<FilterKind> {
             r: 1.0,
         }),
         FilterKind::SphericalHarmonics(SphericalHarmonicsFilter { order: 1 }),
+        FilterKind::OpenMcSphericalHarmonics(OpenMcSphericalHarmonicsFilter { order: 1 }),
         FilterKind::Reaction(ReactionFilter { bins: vec![18] }),
         FilterKind::Collision(CollisionFilter { bins: vec![0, 1] }),
         FilterKind::CellFrom(CellFromFilter { cells: vec![0] }),
@@ -157,10 +158,10 @@ fn every_filter_kind_is_reachable_and_binnable() {
         assert_eq!(t.n_bins(), n, "{name} does not size its tally correctly");
     }
 
-    // 29 variants: 28 constructed above plus the refused `DelayedGroup`.
+    // The constructed variants plus the refused `DelayedGroup`.
     assert_eq!(
         filters.len() + REFUSED_VARIANTS,
-        33, // 31 + `Polar` and `Azimuthal` (gh:#691)
+        34, // 31 + `Polar` and `Azimuthal` (gh:#691) + `OpenMcSphericalHarmonics` (gh:#2201)
         "the variant count changed. If a filter was ADDED, construct it above \
          so this gate covers it; `FilterKind::name` will already have failed \
          to compile if it was not dispatched."

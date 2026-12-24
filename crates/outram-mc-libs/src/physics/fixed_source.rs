@@ -361,6 +361,9 @@ pub(crate) fn run_fixed_source_traced(
     // surface-tracked geometry. `Model` supplies them from `settings.tracking`.
     majorants: &[Majorant],
 ) -> FixedSourceResult {
+    // A distribcell tally numbers its own cell's instances.
+    let own_offsets = crate::geometry::distribcell::offsets_for_tally(geom, tally.as_deref());
+    let distribcell = distribcell.or(own_offsets.as_ref());
     // Cell temperatures are the default (GitHub #313): see `run_keff_csg_par_progress`.
     let bound = crate::material::cell_temperature::with_cell_temperatures(geom, materials);
     let (geom, materials): (&Geometry, &[Material]) = match &bound {

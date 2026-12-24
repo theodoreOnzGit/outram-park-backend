@@ -258,6 +258,23 @@ impl DistribcellOffsets {
     }
 }
 
+/// The offset tables a tally's [`DistribcellFilter`] needs, if it has one.
+///
+/// Only the first such filter's cell is numbered; a tally holds one.
+///
+/// [`DistribcellFilter`]: crate::tally::filter_extra::DistribcellFilter
+pub(crate) fn offsets_for_tally(geom: &Geometry, tally: Option<&crate::tally::tally::Tally>) -> Option<DistribcellOffsets> {
+    let target = tally?.filters.iter().find_map(|f| match f {
+        crate::tally::filter::FilterKind::Distribcell(d) => Some(d.cell_idx),
+        _ => None,
+    })?;
+    match DistribcellOffsets::build(geom, target) {
+        Ok(offsets) => Some(offsets),
+        // Only a cyclic universe graph fails, which no particle could cross either.
+        Err(e) => panic!("distribcell tally: {e}"),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

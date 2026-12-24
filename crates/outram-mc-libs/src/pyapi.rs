@@ -1004,6 +1004,16 @@ impl Geometry {
         Ok(FilterKind::Cell(CellFilter { cell_indices: indices }))
     }
 
+    /// `openmc.DistribcellFilter(id)`: one bin per instance of the cell named
+    /// `id`, or `None` if no cell has that id or the universes form a cycle.
+    #[must_use]
+    pub fn distribcell_filter(&self, id: i32) -> Option<FilterKind> {
+        let lowered = self.lower();
+        let cell_idx = lowered.cell_ids.iter().position(|&c| c == Some(id))?;
+        let offsets = crate::geometry::distribcell::DistribcellOffsets::build(&lowered.geometry, cell_idx).ok()?;
+        Some(FilterKind::Distribcell(crate::tally::filter_extra::DistribcellFilter { cell_idx, n_instances: offsets.n_instances }))
+    }
+
     /// Lower to the transport's types. Surfaces, materials and nuclides are
     /// numbered in order of first use.
     #[must_use]

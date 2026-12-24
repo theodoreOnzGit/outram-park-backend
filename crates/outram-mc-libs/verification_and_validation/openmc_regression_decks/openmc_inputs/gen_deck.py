@@ -117,7 +117,8 @@ def region(r, surfaces):
 
 SCORES = {"flux": "Flux", "total": "Total", "fission": "Fission", "absorption": "Absorption", "(n,gamma)": "NGamma",
           "nu-fission": "NuFission", "kappa-fission": "KappaFission", "scatter": "Scatter",
-          "current": "Current"}
+          "current": "Current", "delayed-nu-fission": "DelayedNuFission", "prompt-nu-fission": "PromptNuFission",
+          "inverse-velocity": "InverseVelocity", "decay-rate": "DecayRate", "fission-q-prompt": "FissionQPrompt"}
 
 
 def tally_filter(f, materials):
@@ -207,6 +208,13 @@ def tally_filter(f, materials):
         return (f"match EnergyFunctionFilter::new(vec![{values(f.energy)}], vec![{values(f.y)}])"
                 f".and_then(|f| f.with_interpolation(Interpolation::{kind})) "
                 "{ Ok(f) => FilterKind::EnergyFunction(f), Err(e) => panic!(\"{e}\") }")
+    if type(f) is openmc.DistribcellFilter:
+        cell = int(f.bins[0])
+        return f"match cells.distribcell_filter({cell}) {{ Some(f) => f, None => panic!(\"no cell {cell}\") }}"
+    if type(f) is openmc.SphericalHarmonicsFilter:
+        if f.cosine != "particle":
+            raise Unsupported("scattering-cosine spherical harmonics")
+        return f"FilterKind::OpenMcSphericalHarmonics(OpenMcSphericalHarmonicsFilter {{ order: {int(f.order)} }})"
     raise Unsupported(f"tally filter {type(f).__name__}")
 
 
@@ -226,6 +234,9 @@ def tally_list(model, references):
 
 
 def one_tally(model, references, tally):
+    if any(type(f) is openmc.DistribcellFilter for f in tally.filters):
+        if any(c.fill_type == "distribmat" for c in model.geometry.get_all_cells().values()):
+            raise Unsupported("distribcell tally with distributed materials")
     nuclides = [str(n) for n in tally.nuclides]
     if nuclides == ["total"]:
         nuclides = []
@@ -414,7 +425,8 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
     lines = []
     default_temperature = float(xml.find("settings").findtext("temperature_default") or 293.6)
     tallied_cells = {int(getattr(b, "id", b)) for t in model.tallies for f in t.filters
-                     if type(f) in (openmc.CellFilter, openmc.CellFromFilter, openmc.CellBornFilter) for b in f.bins}
+                     if type(f) in (openmc.CellFilter, openmc.CellFromFilter, openmc.CellBornFilter,
+                                      openmc.DistribcellFilter) for b in f.bins}
     SURFACE_NAMES.clear()
     SURFACE_NAMES.update({sid: f"s{i}" for i, sid in enumerate(sorted(model.geometry.get_all_surfaces()))})
     tally_text, left_out = tally_list(model, references)

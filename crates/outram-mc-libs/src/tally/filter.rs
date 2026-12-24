@@ -1131,6 +1131,29 @@ impl Filter for SphericalHarmonicsFilter {
     }
 }
 
+/// `openmc.SphericalHarmonicsFilter` with `cosine="particle"`
+/// (`src/tallies/filter_sph_harm.cpp`): the moments are OpenMC's `R_n^m` of the
+/// flight direction ([`super::openmc_rn`]), scored bit for bit as OpenMC does.
+/// [`SphericalHarmonicsFilter`] keeps the orthonormal `Y_l^m`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct OpenMcSphericalHarmonicsFilter {
+    /// Highest order (⇒ `(order+1)^2` bins), at most 10.
+    pub order: usize,
+}
+
+impl Filter for OpenMcSphericalHarmonicsFilter {
+    fn n_bins(&self) -> usize {
+        (self.order + 1) * (self.order + 1)
+    }
+    fn get_bin(&self, _ev: &FilterEvent) -> Option<usize> {
+        Some(0)
+    }
+    fn expansion_moments(&self, ev: &FilterEvent) -> Option<Vec<f64>> {
+        let u = [ev.direction.u, ev.direction.v, ev.direction.w];
+        Some(super::openmc_rn::openmc_calc_rn(self.order, u))
+    }
+}
+
 /// Locate `x` in an ascending edge list, returning the 0-based bin index.
 ///
 /// Bin `i` is `[edges[i], edges[i+1])`, with the **final** edge inclusive so a
@@ -1323,6 +1346,8 @@ pub enum FilterKind {
     Zernike(ZernikeFilter),
     /// [`SphericalHarmonicsFilter`] — a functional expansion.
     SphericalHarmonics(SphericalHarmonicsFilter),
+    /// [`OpenMcSphericalHarmonicsFilter`]: OpenMC's normalisation, `R_0^0 = 1`.
+    OpenMcSphericalHarmonics(OpenMcSphericalHarmonicsFilter),
     // ── GitHub #261, second batch ──────────────────────────────────────────
     //
     // These eight were written into `super::filter_extra` in an earlier
@@ -1543,6 +1568,7 @@ impl FilterKind {
             FilterKind::SpatialLegendre(_) => "spatiallegendre",
             FilterKind::Zernike(_) => "zernike",
             FilterKind::SphericalHarmonics(_) => "sphericalharmonics",
+            FilterKind::OpenMcSphericalHarmonics(_) => "openmcsphericalharmonics",
             FilterKind::Reaction(_) => "reaction",
             FilterKind::Collision(_) => "collision",
             FilterKind::CellFrom(_) => "cellfrom",
@@ -1589,6 +1615,7 @@ impl FilterKind {
             FilterKind::SpatialLegendre(f) => f,
             FilterKind::Zernike(f) => f,
             FilterKind::SphericalHarmonics(f) => f,
+            FilterKind::OpenMcSphericalHarmonics(f) => f,
             FilterKind::Reaction(f) => f,
             FilterKind::Collision(f) => f,
             FilterKind::CellFrom(f) => f,
