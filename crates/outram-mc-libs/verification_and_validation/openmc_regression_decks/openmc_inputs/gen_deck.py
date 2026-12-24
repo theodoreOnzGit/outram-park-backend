@@ -1,0 +1,345 @@
+"""Write OpenMC regression decks as `outrammc` Rust tests (gh:#2201).
+
+For each test name: run its `inputs_true.dat` through libopenmc (run_deck.py)
+for the atom densities and the k of every generation, parse the geometry with
+OpenMC's own Python API, and emit one Rust test. A deck that needs something
+`outrammc` does not express is refused with the reason, never dropped.
+
+usage: gen_deck.py <regression_tests dir> <libopenmc.so> <petir shim> \
+           <output .rs> <name>...
+with OPENMC_CROSS_SECTIONS set and openmc importable.
+"""
+import math
+import os
+import pathlib
+import subprocess
+import sys
+import tempfile
+import xml.etree.ElementTree as ET
+
+import h5py
+import openmc
+
+HERE = pathlib.Path(__file__).resolve().parent
+
+
+class Unsupported(Exception):
+    pass
+
+
+def num(x):
+    x = float(x)
+    if math.isinf(x):
+        return "f64::INFINITY" if x > 0 else "f64::NEG_INFINITY"
+    text = repr(x)
+    return text if ("." in text or "e" in text) else text + ".0"
+
+
+def cm(x):
+    return f"cm({num(x)})"
+
+
+def short(x):
+    """Whether `x` survives `uom`'s metres (see `pyapi::as_written`)."""
+    return len(f"{float(x):.17g}".lstrip("-0.").replace(".", "")) <= 15 or len(repr(float(x))) <= 17
+
+
+def bound_nuclides(table):
+    """The nuclides a thermal table applies to, from the library."""
+    library = openmc.data.DataLibrary.from_xml()
+    entry = library.get_by_material(table, data_type="thermal")
+    with h5py.File(entry["path"]) as f:
+        return [n.decode() for n in f[table].attrs["nuclides"]]
+
+
+def surface(s):
+    bc = {"transmission": "OPEN", "vacuum": "outrammc::BoundaryType::Vacuum",
+          "reflective": "outrammc::BoundaryType::Reflective", "white": "outrammc::BoundaryType::White"}
+    if s.boundary_type not in bc:
+        raise Unsupported(f"{s.boundary_type} boundary")
+    if getattr(s, "albedo", 1.0) != 1.0:
+        raise Unsupported("albedo")
+    edge = "" if s.boundary_type == "transmission" else f".boundary_type({bc[s.boundary_type]})"
+    c = s.coefficients
+    g = lambda *keys: [c[k] for k in keys]
+    kind = s.type
+    exact = all(short(v) for v in c.values())
+    if exact and kind in ("x-plane", "y-plane", "z-plane"):
+        return f"outrammc::{kind[0].upper()}Plane({cm(c[kind[0] + '0'])})" + edge
+    if exact and kind == "sphere":
+        x, y, z, r = g("x0", "y0", "z0", "r")
+        return f"outrammc::SphereAt([{cm(x)}, {cm(y)}, {cm(z)}], {cm(r)})" + edge
+    if exact and kind == "z-cylinder":
+        x, y, r = g("x0", "y0", "r")
+        return f"outrammc::ZCylinderAt({cm(x)}, {cm(y)}, {cm(r)})" + edge
+    raw = {
+        "x-plane": ("XPlane", ["x0"], ["x0"]),
+        "y-plane": ("YPlane", ["y0"], ["y0"]),
+        "z-plane": ("ZPlane", ["z0"], ["z0"]),
+        "sphere": ("Sphere", "x0 y0 z0 r".split(), "x0 y0 z0 r".split()),
+        "z-cylinder": ("ZCylinder", "x0 y0 r".split(), "x0 y0 r".split()),
+        "plane": ("Plane", "a b c d".split(), "a b c d".split()),
+        "x-cylinder": ("XCylinder", "y0 z0 r".split(), "y0 z0 r".split()),
+        "y-cylinder": ("YCylinder", "x0 z0 r".split(), "x0 z0 r".split()),
+        "x-cone": ("XCone", "x0 y0 z0 r2".split(), "x0 y0 z0 r_sq".split()),
+        "y-cone": ("YCone", "x0 y0 z0 r2".split(), "x0 y0 z0 r_sq".split()),
+        "z-cone": ("ZCone", "x0 y0 z0 r2".split(), "x0 y0 z0 r_sq".split()),
+        "quadric": ("Quadric", list("abcdefghjk"), list("abcdefghjk")),
+        "x-torus": ("XTorus", "x0 y0 z0 a b c".split(), "x0 y0 z0 a b c".split()),
+        "y-torus": ("YTorus", "x0 y0 z0 a b c".split(), "x0 y0 z0 a b c".split()),
+        "z-torus": ("ZTorus", "x0 y0 z0 a b c".split(), "x0 y0 z0 a b c".split()),
+    }
+    if kind not in raw:
+        raise Unsupported(f"surface {kind}")
+    name, keys, fields = raw[kind]
+    body = ", ".join(f"{f}: {num(c[k])}" for f, k in zip(fields, keys))
+    if name in ("Sphere", "ZCylinder"):   # names the builders shadow in `outrammc`
+        return (f"outrammc::Surface::from(SurfaceKind::{name}(outram_mc_libs::geometry::surface::{name} "
+                f"{{ {body}, bc: outrammc::BoundaryType::Transmissive }}))" + edge)
+    return (f"outrammc::Surface::from(SurfaceKind::{name}(outrammc::{name} "
+            f"{{ {body}, bc: outrammc::BoundaryType::Transmissive }}))" + edge)
+
+
+def region(r, surfaces):
+    if isinstance(r, openmc.Halfspace):
+        sign = "-" if r.side == "-" else "!"
+        return f"{sign}&s{surfaces[r.surface.id]}"
+    if isinstance(r, openmc.Intersection):
+        return "(" + " & ".join(region(x, surfaces) for x in r) + ")"
+    if isinstance(r, openmc.Union):
+        return "(" + " | ".join(region(x, surfaces) for x in r) + ")"
+    if isinstance(r, openmc.Complement):
+        return f"!({region(r.node, surfaces)})"
+    raise Unsupported(f"region {type(r).__name__}")
+
+
+def emit(name, deck_text, densities, ks, banks):
+    with tempfile.TemporaryDirectory() as tmp:
+        path = pathlib.Path(tmp) / "model.xml"
+        path.write_text(deck_text)
+        openmc.reset_auto_ids()
+        model = openmc.Model.from_model_xml(path)
+    xml = ET.fromstring(deck_text)
+    st = model.settings
+    allowed = {"particles", "batches", "inactive", "run_mode", "source", "seed", "output",
+               "temperature_default", "temperature_method",
+               # output and diagnostics only; k does not depend on them
+               "entropy_mesh", "mesh", "state_point", "source_point", "confidence_intervals",
+               "trace", "log_grid_bins", "summary"}
+    for child in xml.find("settings"):
+        if child.tag not in allowed:
+            raise Unsupported(f"setting {child.tag}")
+    if st.run_mode not in (None, "eigenvalue"):
+        raise Unsupported(f"run mode {st.run_mode}")
+    lines = []
+
+    # Materials, in the deck's order.
+    materials = {}
+    for i, m in enumerate(model.materials):
+        if m.temperature is not None:
+            raise Unsupported("material temperature")
+        if getattr(m, "isotropic", None):
+            raise Unsupported("isotropic-in-lab scattering")
+        parts = densities[m.id]
+        body = f'material("m{m.id}", &[{", ".join(f"({chr(34)}{n}{chr(34)}, {num(d)})" for n, d in parts)}])'
+        for sab in m._sab:
+            table, fraction = sab[0], sab[1]
+            body += (f'.add_s_alpha_beta("{table}")' if fraction == 1.0
+                     else f'.add_s_alpha_beta_fraction("{table}", {num(fraction)})')
+        materials[m.id] = f"m{i}"
+        lines.append(f"    let m{i} = {body};")
+
+    geometry = model.geometry
+    all_surfaces = geometry.get_all_surfaces()
+    surfaces = {}
+    for i, sid in enumerate(sorted(all_surfaces)):
+        surfaces[sid] = i
+        lines.append(f"    let s{i} = {surface(all_surfaces[sid])};")
+
+    # Universes and lattices, children first.
+    done = {}
+
+    def fill_of(cell):
+        if cell.temperature is not None:
+            raise Unsupported("cell temperature")
+        if getattr(cell, "density", None) is not None:
+            raise Unsupported("cell density")
+        if getattr(cell, "rotation", None) is not None:
+            raise Unsupported("cell rotation")
+        if cell.fill_type == "material":
+            return f"&{materials[cell.fill.id]}"
+        if cell.fill_type == "void":
+            return "outrammc::Fill::Void"
+        if cell.fill_type == "universe":
+            return f"&{universe(cell.fill)}"
+        if cell.fill_type == "lattice":
+            return f"&{lattice(cell.fill)}"
+        raise Unsupported(f"{cell.fill_type} fill")
+
+    def universe(u):
+        key = ("u", u.id)
+        if key not in done:
+            cells = []
+            for c in u.cells.values():
+                fill = fill_of(c)
+                where = "outrammc::Region::all()" if c.region is None else region(c.region, surfaces)
+                move = ""
+                if c.translation is not None:
+                    move = f".translation_at(Position::new({', '.join(num(x) for x in c.translation)}))"
+                cells.append(f"Cell::new({fill}, {where}){move}")
+            done[key] = f"u{u.id}"
+            lines.append(f"    let u{u.id} = Universe::new(vec![{', '.join(cells)}]);")
+        return done[key]
+
+    def lattice(lat):
+        key = ("l", lat.id)
+        if key in done:
+            return done[key]
+        var = f"l{lat.id}"
+        outer = "" if lat.outer is None else f".outer(&{universe(lat.outer)})"
+        if isinstance(lat, openmc.RectLattice):
+            array = lat.universes
+            planes = [array] if array.ndim == 2 else list(array)
+            tiles = []
+            for plane in planes:            # z from low to high
+                for row in plane[::-1]:     # OpenMC lists the top row first
+                    tiles.extend(f"{universe(u)}.clone()" for u in row)
+            ll, pitch = list(lat.lower_left), list(lat.pitch)
+            shape = [len(planes[0][0]), len(planes[0]), len(planes)]
+            if len(ll) == 2:
+                ll.append(-1.0e50)
+                pitch.append(2.0e50)
+            lines.append(
+                f"    let {var} = RectLattice::new([{', '.join(cm(x) for x in ll)}], "
+                f"[{', '.join(cm(x) for x in pitch)}], {shape}, vec![{', '.join(tiles)}]){outer};")
+        else:
+            def rings(level):
+                return "vec![" + ", ".join(
+                    "vec![" + ", ".join(f"{universe(u)}.clone()" for u in ring) + "]"
+                    for ring in level) + "]"
+            orientation = "" if lat.orientation == "y" else ".orientation(outrammc::HexOrientation::X)"
+            centre, pitch = list(lat.center), list(lat.pitch)
+            if len(centre) == 2:
+                lines.append(
+                    f"    let {var} = HexLattice::new([{cm(centre[0])}, {cm(centre[1])}], "
+                    f"{cm(pitch[0])}, {rings(lat.universes)}){orientation}{outer};")
+            else:
+                levels = "vec![" + ", ".join(rings(level) for level in lat.universes) + "]"
+                lines.append(
+                    f"    let {var} = HexLattice::stacked([{', '.join(cm(x) for x in centre)}], "
+                    f"[{cm(pitch[0])}, {cm(pitch[1])}], {levels}){orientation}{outer};")
+        done[key] = var
+        return var
+
+    root = universe(geometry.root_universe)
+    order = ", ".join(f"&m{i}" for i in range(len(materials)))
+    lines.append(f"    let root = Geometry::from_universe({root}).materials(&[{order}]);")
+
+    sources = st.source if isinstance(st.source, list) else [st.source]
+    sources = [s for s in sources if s is not None]
+    fissionable = "false"
+    lower = upper = [0.0, 0.0, 0.0]
+    if sources:
+        if len(sources) != 1:
+            raise Unsupported("several sources")
+        source = sources[0]
+        if type(source) is not openmc.IndependentSource:
+            raise Unsupported(f"{type(source).__name__}")
+        if source.angle is not None and not isinstance(source.angle, openmc.stats.Isotropic):
+            raise Unsupported("source angle distribution")
+        if source.energy is not None or source.time is not None:
+            raise Unsupported("source energy or time distribution")
+        space = source.space
+        if isinstance(space, openmc.stats.Box):
+            lower, upper = list(space.lower_left), list(space.upper_right)
+            if getattr(space, "only_fissionable", False):
+                fissionable = "true"
+        elif isinstance(space, openmc.stats.Point):
+            lower = upper = list(space.xyz)
+        elif space is not None:
+            raise Unsupported(f"source space {type(space).__name__}")
+        if source.constraints.get("fissionable"):
+            fissionable = "true"
+    if xml.find("settings").findtext("temperature_default") is not None:
+        raise Unsupported("default temperature")
+    inactive = st.inactive or 0
+    seed = "" if st.seed is None else f"\n        .seed({st.seed})"
+    point = lambda p: f"Position::new({', '.join(num(x) for x in p)})"
+    lines.append(
+        f"    let settings = KeffSettings {{\n        temperature_k: 293.6,\n"
+        f"        source_only_fissionable: {fissionable},\n"
+        f"        ..KeffSettings::new({st.particles}, {inactive}, {st.batches - inactive})\n    }}{seed};")
+    tables = sorted({s[0] for m in model.materials for s in m._sab})
+    arms = ", ".join(f'("{t}", &[{", ".join(chr(34) + n + chr(34) for n in bound_nuclides(t))}][..])' for t in tables)
+    lines.append(
+        f"    compare(\n        root,\n        SourceBox {{ lower: {point(lower)}, upper: {point(upper)} }},\n"
+        f"        settings,\n        &[{arms}],\n        &[{', '.join(ks)}],\n        &[{', '.join(banks)}],\n    );")
+    return (f"#[test]\n#[ignore = \"needs the HDF5 library in OUTRAM_ICSBEP_XS\"]\n"
+            f"fn {name}_matches_openmc() {{\n" + "\n".join(lines) + "\n}\n")
+
+
+def reference(deck_path, lib, shim):
+    with tempfile.TemporaryDirectory() as tmp:
+        env = dict(os.environ, LD_PRELOAD=shim, OMP_NUM_THREADS="1",
+                   LD_LIBRARY_PATH=str(pathlib.Path(lib).parent))
+        out = subprocess.run([sys.executable, "-I", str(HERE / "run_deck.py"), str(deck_path), lib],
+                             cwd=tmp, env=env, capture_output=True, text=True, timeout=1200)
+    if out.returncode:
+        raise Unsupported("OpenMC did not run: " + (out.stderr.strip().splitlines() or ["?"])[-1][:200])
+    densities, ks, banks = {}, [], []
+    for line in out.stdout.splitlines():
+        f = line.split()
+        if f[:1] == ["MATERIAL"]:
+            densities[int(f[2])] = [
+                (p.split("=")[0], float(p.split("=")[1])) for p in f[3:]]
+        elif f[:1] == ["K"]:
+            ks.append(f[1])
+        elif f[:1] == ["BANK"]:
+            banks.append(f[1])
+    return densities, ks, banks
+
+
+def deck_text(folder):
+    """The test's deck as one model.xml: its `inputs_true.dat`, or its separate
+    XML files put together by OpenMC."""
+    single = folder / "inputs_true.dat"
+    if single.exists() and single.read_text().lstrip().startswith("<?xml") and "<model>" in single.read_text():
+        return single.read_text()
+    if not (folder / "geometry.xml").exists():
+        raise Unsupported("no single deck (sub-cases, or built by test.py)")
+    openmc.reset_auto_ids()
+    model = openmc.Model.from_xml(*(folder / f"{n}.xml" for n in ("geometry", "materials", "settings")))
+    with tempfile.TemporaryDirectory() as tmp:
+        path = pathlib.Path(tmp) / "model.xml"
+        model.export_to_model_xml(path)
+        return path.read_text()
+
+
+def main():
+    tests, lib, shim, output, *names = sys.argv[1:]
+    bodies, refused = [], []
+    for name in names:
+        try:
+            text = deck_text(pathlib.Path(tests) / name).replace('"C0"', '"C12"')
+            mode = ET.fromstring(text).findtext("settings/run_mode")
+            if mode not in (None, "eigenvalue"):
+                raise Unsupported(f"run mode {mode}")
+            with tempfile.TemporaryDirectory() as tmp:
+                deck_path = pathlib.Path(tmp) / "deck.xml"
+                deck_path.write_text(text)
+                densities, ks, banks = reference(deck_path, lib, shim)
+            bodies.append(emit(name, text, densities, ks, banks))
+            print("OK", name)
+        except Unsupported as why:
+            refused.append((name, str(why)))
+            print("REFUSED", name, why)
+        except Exception as why:
+            refused.append((name, f"generator error: {type(why).__name__}: {why}"[:200]))
+            print("ERROR", name, type(why).__name__, str(why)[:200])
+    header = (HERE / "deck_header.rs").read_text()
+    notes = "".join(f"//! | `{n}` | {w} |\n" for n, w in refused)
+    pathlib.Path(output).write_text(header.replace("//! REFUSED\n", notes) + "\n".join(bodies))
+
+
+if __name__ == "__main__":
+    main()

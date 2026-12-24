@@ -54,20 +54,27 @@ fn k_bits(t: DhTreatment, compute: ComputeType) -> Vec<u64> {
     u.keff(&nuclides, &settings(compute)).k_by_generation.iter().map(|k| k.to_bits()).collect()
 }
 
-/// Printed by commit `5fdb7fd3b` (the Mutex version); see the module doc.
+/// ~~Printed by commit `5fdb7fd3b` (the Mutex version)~~; see the module doc.
+///
+/// **RE-PINNED 2026-12-24 (gh:#2201):** no absorption variate is drawn when the
+/// absorption cross section is zero, as OpenMC does (`0b457a2b9`). Cause shown
+/// by putting the old draw back: the old values return. These are no longer the
+/// Mutex version's bits; they pin today's stream.
+/// Old `PINNED_CLS`: `4608484763905907234, 4608224209937744055, 4608091186029888642, 4607319171005153610, 4607742448590865707`.
+/// Old `PINNED_SCLS`: `4607954734115426933, 4607990919318881655, 4608201754557579738, 4608141470626228026, 4607883598742223999`.
 const PINNED_CLS: &[u64] = &[
-    4608484763905907234,
-    4608224209937744055,
-    4608091186029888642,
-    4607319171005153610,
-    4607742448590865707,
+    4608343234853175817,
+    4608422333614959371,
+    4608263688268649370,
+    4608263856989775070,
+    4608389308546732867,
 ];
 const PINNED_SCLS: &[u64] = &[
-    4607954734115426933,
-    4607990919318881655,
-    4608201754557579738,
-    4608141470626228026,
-    4607883598742223999,
+    4607674601192568086,
+    4609189727660862533,
+    4608458281747270351,
+    4608257012171371898,
+    4607797631697311149,
 ];
 
 #[test]

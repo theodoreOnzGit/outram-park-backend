@@ -166,6 +166,12 @@ const ACE_FNV: &str = "0xd2477939bbaba20a";
 /// `...4039`, cycle 1 `0.9732183316233098` -> `...254`, cycle 2 `...243` ->
 /// `...231`, cycle 3 `...458` -> `...447`, cycle 4 `...371` -> `...364`; worst
 /// relative change 5e-14, inside the 1e-9 direct bound. Entropies unmoved.
+/// **RE-PINNED 2026-12-23 (gh:#2201):** cause `cc6ff987d` (the value moved
+/// there and at no commit since). mean `1.0318179437380346` ->
+/// `1.0373609564195847`, std `0.04860271264534039` -> `0.022812986276391382`;
+/// every cycle and entropy moved, so no sigma is stated for the trace.
+/// `k_mean = 1.03736 +/- 0.02281`, +1.64 sigma from the benchmark. The browser
+/// leg (`examples/nd_wasm_probe`) has not been re-run since.
 /// **RE-PINNED 2026-12-24** (cc6ff987d: the initial source is OpenMC's
 /// Watt(0.988 MeV, 2.249 /MeV), not 2 MeV; NOT rounding): mean
 /// `1.0318179437380346` -> `1.0373609564195847`, and every cycle and entropy

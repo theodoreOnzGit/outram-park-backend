@@ -165,8 +165,12 @@ pub mod outrammc {
         pub use crate::depletion::microxs_transport::get_microxs_and_flux;
         #[cfg(feature = "std")]
         pub use crate::depletion::chain::DepletionChain as Chain;
-        #[cfg(feature = "std")]
-        pub use crate::depletion::integrators::MicroXs as MicroXS;
+        pub use crate::depletion::microxs::MultigroupMicroXs as MicroXS;
+        pub use crate::depletion::independent::{
+            CECMIntegrator, CELIIntegrator, CF4Integrator, Depletion, EPCRK4Integrator, IndependentOperator,
+            LEQIIntegrator, NormalizationMode, PredictorIntegrator, Results, SICELIIntegrator, SILEQIIntegrator,
+            StepResult,
+        };
         #[cfg(feature = "std")]
         pub use petir::depletion::integrators::OperatorResult;
         #[cfg(feature = "std")]
@@ -301,7 +305,7 @@ pub struct Entry {
 /// | `openmc` | 84 | 16 | 27 |
 /// | `openmc.lib` | 0 | 58 | 24 |
 /// | `openmc.data` | 12 | 30 | 52 |
-/// | `openmc.deplete` | 13 | 10 | 26 |
+/// | `openmc.deplete` | 24 | 1 | 24 |
 /// | `openmc.examples` | 0 | 0 | 7 |
 /// | `openmc.mgxs` | 0 | 11 | 20 |
 /// | `openmc.model` | 11 | 3 | 7 |
@@ -612,16 +616,16 @@ pub const COVERAGE: &[Entry] = &[
     Entry { module: "openmc.data", name: "njoy.make_pendf", status: Status::Equivalent, rust: "`njoy_outram_park_fork::process` (a port, not a call to NJOY)" },
     Entry { module: "openmc.data", name: "njoy.make_ace", status: Status::Equivalent, rust: "`njoy_outram_park_fork::process` (a port, not a call to NJOY)" },
     Entry { module: "openmc.data", name: "njoy.make_ace_thermal", status: Status::Equivalent, rust: "`njoy_outram_park_fork::process` (a port, not a call to NJOY)" },
-    Entry { module: "openmc.deplete", name: "PredictorIntegrator", status: Status::Equivalent, rust: "a variant of `abc::Integrator`" },
-    Entry { module: "openmc.deplete", name: "CECMIntegrator", status: Status::Equivalent, rust: "a variant of `abc::Integrator`" },
-    Entry { module: "openmc.deplete", name: "CELIIntegrator", status: Status::Equivalent, rust: "a variant of `abc::Integrator`" },
-    Entry { module: "openmc.deplete", name: "CF4Integrator", status: Status::Equivalent, rust: "a variant of `abc::Integrator`" },
-    Entry { module: "openmc.deplete", name: "EPCRK4Integrator", status: Status::Equivalent, rust: "a variant of `abc::Integrator`" },
-    Entry { module: "openmc.deplete", name: "LEQIIntegrator", status: Status::Equivalent, rust: "a variant of `abc::Integrator`" },
-    Entry { module: "openmc.deplete", name: "SICELIIntegrator", status: Status::Equivalent, rust: "a variant of `abc::Integrator`" },
-    Entry { module: "openmc.deplete", name: "SILEQIIntegrator", status: Status::Equivalent, rust: "a variant of `abc::Integrator`" },
+    Entry { module: "openmc.deplete", name: "PredictorIntegrator", status: Status::Aliased, rust: "crate::depletion::independent::PredictorIntegrator" },
+    Entry { module: "openmc.deplete", name: "CECMIntegrator", status: Status::Aliased, rust: "crate::depletion::independent::CECMIntegrator" },
+    Entry { module: "openmc.deplete", name: "CELIIntegrator", status: Status::Aliased, rust: "crate::depletion::independent::CELIIntegrator" },
+    Entry { module: "openmc.deplete", name: "CF4Integrator", status: Status::Aliased, rust: "crate::depletion::independent::CF4Integrator" },
+    Entry { module: "openmc.deplete", name: "EPCRK4Integrator", status: Status::Aliased, rust: "crate::depletion::independent::EPCRK4Integrator" },
+    Entry { module: "openmc.deplete", name: "LEQIIntegrator", status: Status::Aliased, rust: "crate::depletion::independent::LEQIIntegrator" },
+    Entry { module: "openmc.deplete", name: "SICELIIntegrator", status: Status::Aliased, rust: "crate::depletion::independent::SICELIIntegrator" },
+    Entry { module: "openmc.deplete", name: "SILEQIIntegrator", status: Status::Aliased, rust: "crate::depletion::independent::SILEQIIntegrator" },
     Entry { module: "openmc.deplete", name: "CoupledOperator", status: Status::Aliased, rust: "crate::depletion::coupled_operator::CoupledOperator" },
-    Entry { module: "openmc.deplete", name: "IndependentOperator", status: Status::Equivalent, rust: "`crate::depletion::integrators::OneGroupOperator` (one material, one group)" },
+    Entry { module: "openmc.deplete", name: "IndependentOperator", status: Status::Aliased, rust: "crate::depletion::independent::IndependentOperator" },
     Entry { module: "openmc.deplete", name: "get_microxs_and_flux", status: Status::Aliased, rust: "crate::depletion::microxs_transport::get_microxs_and_flux" },
     Entry { module: "openmc.deplete", name: "Chain", status: Status::Aliased, rust: "crate::depletion::chain::DepletionChain" },
     Entry { module: "openmc.deplete", name: "DecayTuple", status: Status::Missing, rust: "" },
@@ -630,11 +634,11 @@ pub const COVERAGE: &[Entry] = &[
     Entry { module: "openmc.deplete", name: "FissionYieldDistribution", status: Status::Missing, rust: "" },
     Entry { module: "openmc.deplete", name: "FissionYield", status: Status::Missing, rust: "" },
     Entry { module: "openmc.deplete", name: "AtomNumber", status: Status::Missing, rust: "" },
-    Entry { module: "openmc.deplete", name: "MicroXS", status: Status::Aliased, rust: "crate::depletion::integrators::MicroXs" },
+    Entry { module: "openmc.deplete", name: "MicroXS", status: Status::Aliased, rust: "crate::depletion::microxs::MultigroupMicroXs" },
     Entry { module: "openmc.deplete", name: "OperatorResult", status: Status::Aliased, rust: "PETIR::OperatorResult" },
     Entry { module: "openmc.deplete", name: "ReactionRates", status: Status::Aliased, rust: "crate::depletion::ReactionRates" },
-    Entry { module: "openmc.deplete", name: "Results", status: Status::Missing, rust: "" },
-    Entry { module: "openmc.deplete", name: "StepResult", status: Status::Missing, rust: "" },
+    Entry { module: "openmc.deplete", name: "Results", status: Status::Aliased, rust: "crate::depletion::independent::Results" },
+    Entry { module: "openmc.deplete", name: "StepResult", status: Status::Aliased, rust: "crate::depletion::independent::StepResult" },
     Entry { module: "openmc.deplete", name: "cram.IPFCramSolver", status: Status::Equivalent, rust: "`petir::depletion::cram` (IPF CRAM)" },
     Entry { module: "openmc.deplete", name: "cram.CRAM16", status: Status::Aliased, rust: "crate::depletion::cram::cram16" },
     Entry { module: "openmc.deplete", name: "cram.CRAM48", status: Status::Aliased, rust: "crate::depletion::cram::cram48" },

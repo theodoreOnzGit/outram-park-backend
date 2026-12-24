@@ -135,13 +135,12 @@ pub trait SurfaceKindExt {
 impl SurfaceKindExt for SurfaceKind {
     #[inline]
     fn diffuse_reflect(&self, r: Position, u: Direction, seed: &mut u64) -> Direction {
-        let n = self.normal(r);
-        // `normal` already returns a unit vector for every surface in this enum,
-        // but upstream re-normalises here and the cost is one sqrt on a path
-        // taken once per boundary crossing -- keep the guard rather than rely on
-        // every one of fifteen `normal` impls staying exactly unit forever.
-        let norm = (n.u * n.u + n.v * n.v + n.w * n.w).sqrt();
-        let n = Direction::new(n.u / norm, n.v / norm, n.w / norm);
+        // Upstream's order, bit for bit (gh:#2205): the normal as
+        // `Surface::normal` returns it, divided by its length once, then
+        // `rotate_angle` and `u / u.norm()`.
+        let n = self.normal_unnormalised(r);
+        let norm = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt();
+        let n = Direction::new(n[0] / norm, n[1] / norm, n[2] / norm);
 
         let projection = n.u * u.u + n.v * u.v + n.w * u.w;
         let xi = crate::rng::lcg::prn(seed);
@@ -151,9 +150,9 @@ impl SurfaceKindExt for SurfaceKind {
             xi.sqrt()
         };
 
-        let out = crate::physics::scatter::rotate_direction(n, mu, seed);
-        let norm = (out.u * out.u + out.v * out.v + out.w * out.w).sqrt();
-        Direction::new(out.u / norm, out.v / norm, out.w / norm)
+        // `rotate_angle`, not `rotate_direction`: the two differ when the
+        // direction is along +-z, as a z-plane's normal is.
+        unit_direction(crate::physics::scatter::rotate_angle_openmc(n, mu, None, seed))
     }
 
     #[inline]
@@ -521,10 +520,11 @@ impl GeometryExt for Geometry {
                 // is already distributed about one normal, and re-diffusing it
                 // off a second wall would sample the wrong distribution rather
                 // than fix anything.
-                let u_new = surf.diffuse_reflect(r, u, seed);
-                let p = nudge_across(surf, r, u, u_new, false);
+                // `u /= u.norm()`, then `cross_reflective_bc`, which leaves
+                // the particle on the surface (no nudge, gh:#2205).
+                let u_new = unit_direction(surf.diffuse_reflect(r, u, seed));
                 SurfaceCrossing {
-                    r: p,
+                    r,
                     u: u_new,
                     alive: true,
                     on_surface: outgoing_side(surf, r, u_new, i_surf),

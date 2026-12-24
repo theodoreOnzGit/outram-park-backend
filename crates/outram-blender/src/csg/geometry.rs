@@ -449,7 +449,7 @@ impl Geometry {
         let coord = *path.levels.get(level)?;
         let l_idx = coord.lattice?;
         let lat = &self.lattices[l_idx];
-        let (_, step) = lat.distance(coord.r, coord.u, coord.lattice_index);
+        let (_, step) = self.lattice_distance(&path, level, l_idx);
         let idx = [
             coord.lattice_index[0] + step[0],
             coord.lattice_index[1] + step[1],
@@ -473,6 +473,24 @@ impl Geometry {
             offset: upper.offset + cell.translation + lat.tile_center(idx),
         };
         self.descend(path.levels, child, SurfaceToken::NONE, None, None)
+    }
+
+    /// Distance from level `level` of `path` to its lattice tile's edge, and
+    /// the index step across it, called as OpenMC calls it
+    /// (`src/geometry.cpp:449-458`, gh:#2201): a hexagonal lattice takes `x, y`
+    /// from the level **above** and `z` from the tile. Rebuilding `x, y` as
+    /// `tile-local + tile offset` differs in the last bits.
+    fn lattice_distance(&self, path: &GeometryPath, level: usize, lattice: usize) -> (f64, [i32; 3]) {
+        let coord = &path.levels[level];
+        match &self.lattices[lattice] {
+            Lattice::Hex(hex) if level > 0 => {
+                let above = &path.levels[level - 1];
+                let mut r = above.r - self.cells[above.cell].translation;
+                r.z = coord.r.z;
+                hex.distance_in_lattice_frame(r, coord.u, coord.lattice_index)
+            }
+            other => other.distance(coord.r, coord.u, coord.lattice_index),
+        }
     }
 
     /// The first level whose cell no longer contains the particle, if any:
@@ -525,11 +543,7 @@ impl Geometry {
             let (d_surf, i_surf) =
                 cell.distance_to_boundary(coord.r, coord.u, &self.surfaces, path.token_at(i));
             let d_lat = match coord.lattice {
-                Some(l_idx) => {
-                    self.lattices[l_idx]
-                        .distance(coord.r, coord.u, coord.lattice_index)
-                        .0
-                }
+                Some(l_idx) => self.lattice_distance(path, i, l_idx).0,
                 None => f64::INFINITY,
             };
             let beats = |d: f64, best_d: f64| {

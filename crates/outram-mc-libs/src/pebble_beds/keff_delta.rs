@@ -1278,11 +1278,7 @@ where
                 );
                 next_bank.push(Site { r, u: u_born, e: e_born });
             }
-            let xi = crate::physics::scatter::scatter_ladder_xi(prn(seed) * x.total,
-                x.absorption,
-                x.total,
-                seed,
-            );
+            let xi = crate::physics::scatter::scatter_ladder_xi(x.absorption, x.total, seed);
             let group = crate::physics::scatter::classify_reaction(&x,
                 xi,
             );

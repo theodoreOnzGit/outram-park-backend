@@ -444,7 +444,7 @@ pub(crate) fn run_fixed_source_traced(
                     // fission secondary is born at 1 like any other.
                     if is_source_particle { birth_weight } else { 1.0 },
                     urr_start,
-                    &mut crate::physics::tracking_trace::no_trace, settings.two_body_cap);
+                    &mut crate::physics::tracking_trace::no_trace, settings.two_body_cap, usize::MAX);
                 is_source_particle = false;
                 production_sum += prod.production;
                 for s in next {

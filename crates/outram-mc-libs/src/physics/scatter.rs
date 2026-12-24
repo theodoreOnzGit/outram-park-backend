@@ -1392,26 +1392,27 @@ pub fn uniform_pm1(seed: &mut u64) -> f64 {
     -1.0 + (1.0 - (-1.0)) * prn(seed)
 }
 
-/// The reaction variate of an analog collision, in OpenMC's two-draw order.
+/// The reaction variate of an analog collision, drawn as OpenMC draws it.
 ///
-/// `xi0 = prn * sigma_t` decides absorption (OpenMC `absorption()`: `prn >
-/// sigma_a / sigma_t` survives). A survivor then draws a SECOND variate in
-/// `scatter()` (`cutoff = prn * (sigma_t - sigma_a)`), which selects the
-/// scattering reaction; this returns `sigma_a + prn * (sigma_t - sigma_a)` for it
-/// so the ladder `xi < sigma_a + sigma_inelastic + ...` is reused unchanged.
-/// An absorbed collision or a pure absorber returns `xi0` and consumes no
-/// further draw.
-pub fn scatter_ladder_xi(
-    xi0: f64,
-    absorption: f64,
-    total: f64,
-    seed: &mut u64,
-) -> f64 {
-    if xi0 >= absorption && total > absorption {
-        absorption + prn(seed) * (total - absorption)
-    } else {
-        xi0
+/// With `absorption > 0`, `xi0 = prn * sigma_t` decides absorption (OpenMC
+/// `absorption()`) and a survivor draws a second variate in `scatter()`
+/// (`cutoff = prn * (sigma_t - sigma_a)`), returned as `sigma_a + cutoff` so
+/// the ladder `xi < sigma_a + sigma_inelastic + ...` is reused unchanged. An
+/// absorbed collision or a pure absorber returns `xi0` and draws no more.
+///
+/// With `absorption == 0` OpenMC does not call `absorption()` at all
+/// (`src/physics.cpp:146`), so only the scattering variate is drawn.
+/// ~~The absorption variate was drawn regardless~~ **CORRECTED 2026-12-23**
+/// (gh:#2201): He-4 has no absorption at all, so every He-4 collision left the
+/// random stream one draw away from OpenMC's (`lattice_hex_coincident`).
+pub fn scatter_ladder_xi(absorption: f64, total: f64, seed: &mut u64) -> f64 {
+    if absorption > 0.0 {
+        let xi0 = prn(seed) * total;
+        if xi0 < absorption || total <= absorption {
+            return xi0;
+        }
     }
+    absorption + prn(seed) * (total - absorption)
 }
 
 /// [`rotate_angle_openmc`] for a **velocity** that is turned back into a
