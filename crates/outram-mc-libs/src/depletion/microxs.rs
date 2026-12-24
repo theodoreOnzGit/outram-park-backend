@@ -250,6 +250,30 @@ pub fn reaction_collapse_rate(table: &ReactionTable, energy: &[f64], flux: &[f64
     xs_flux_sum
 }
 
+/// NumPy's `sum` of a contiguous `float64` array (`DOUBLE_pairwise_sum`,
+/// eight accumulators, blocks of 128): upstream normalises and reports group
+/// fluxes with it, and a left-to-right sum differs in the last bits.
+#[must_use]
+pub fn numpy_sum(a: &[f64]) -> f64 {
+    let n = a.len();
+    if n < 8 {
+        a.iter().fold(0.0, |total, x| total + x)
+    } else if n <= 128 {
+        let mut r = [a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7]];
+        let blocked = n - n % 8;
+        for chunk in a[8..blocked].chunks_exact(8) {
+            for (total, x) in r.iter_mut().zip(chunk) {
+                *total += x;
+            }
+        }
+        let head = ((r[0] + r[1]) + (r[2] + r[3])) + ((r[4] + r[5]) + (r[6] + r[7]));
+        a[blocked..].iter().fold(head, |total, x| total + x)
+    } else {
+        let half = n / 2 - (n / 2) % 8;
+        numpy_sum(&a[..half]) + numpy_sum(&a[half..])
+    }
+}
+
 /// Upstream `Nuclide::collapse_rate`: linear in temperature between the two
 /// bracketing tables.
 pub fn nuclide_collapse_rate(rx: &NuclideReaction, energy: &[f64], flux: &[f64]) -> f64 {
@@ -366,7 +390,7 @@ impl MultigroupMicroXs {
         let nucs: Vec<String> = nuclides.iter().map(|s| (*s).to_owned()).collect();
         let rxs: Vec<String> = reactions.iter().map(|s| (*s).to_owned()).collect();
         let mut data = vec![0.0; nucs.len() * mts.len()];
-        let flux_sum: f64 = multigroup_flux.iter().sum();
+        let flux_sum = numpy_sum(multigroup_flux);
         if flux_sum == 0.0 {
             return Self::new(data, nucs, rxs, 1);
         }

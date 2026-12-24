@@ -1,0 +1,22 @@
+ENERGIES 0x0.0p+0 0x1.eb851eb851eb8p-7 0x1.eb851eb851eb8p-6 0x1.5810624dd2f1bp-5 0x1.db22d0e560419p-5 0x1.47ae147ae147bp-4 0x1.999999999999ap-4 0x1.1eb851eb851ecp-3 0x1.70a3d70a3d70ap-3 0x1.c28f5c28f5c29p-3 0x1.1eb851eb851ecp-2 0x1.6666666666666p-2 0x1.4000000000000p-1 0x1.b333333333333p-1 0x1.e666666666666p-1 0x1.f1a9fbe76c8b4p-1 0x1.051eb851eb852p+0 0x1.18d4fdf3b645ap+0 0x1.2666666666666p+0 0x1.4cccccccccccdp+0 0x1.8000000000000p+0 0x1.dae147ae147aep+0 0x1.0cccccccccccdp+1 0x1.4cccccccccccdp+1 0x1.a666666666666p+1 0x1.0000000000000p+2 0x1.3c10624dd2f1bp+3 0x1.fef9db22d0e56p+3 0x1.bb33333333333p+4 0x1.806a7ef9db22dp+5 0x1.2975c28f5c28fp+7 0x1.59a0000000000p+12 0x1.1cf0000000000p+13 0x1.b198000000000p+16 0x1.e848000000000p+18 0x1.90e1000000000p+19 0x1.4a52800000000p+20 0x1.1056c00000000p+21 0x1.c118c00000000p+21 0x1.7235700000000p+22 0x1.312d000000000p+24
+FLUX materials flux 0x1.2f12bb55520fap+3
+XS materials flux U235 (n;gamma) 0x1.25bdf9a9d9059p-3
+XS materials flux U235 fission 0x1.4258b815a2359p+0
+XS materials flux O16 (n;gamma) 0x1.29c3a602d38f5p-14
+XS materials flux O16 fission 0x0.0p+0
+XS materials flux Xe135 (n;gamma) 0x1.dad9cd672fcdcp-7
+XS materials flux Xe135 fission 0x0.0p+0
+FLUX materials hybrid 0x1.2f12bb55520fap+3
+XS materials hybrid U235 (n;gamma) 0x1.25bdf9a9d9059p-3
+XS materials hybrid U235 fission 0x1.40c60ab43aaf1p+0
+XS materials hybrid O16 (n;gamma) 0x1.29c3a602d38f5p-14
+XS materials hybrid O16 fission 0x0.0p+0
+XS materials hybrid Xe135 (n;gamma) 0x1.dad9cd672fcdcp-7
+XS materials hybrid Xe135 fission 0x0.0p+0
+FLUX mesh flux 0x1.2f12bb55520fap+3
+XS mesh flux U235 (n;gamma) 0x1.25bdf9a9d9059p-3
+XS mesh flux U235 fission 0x1.4258b815a2359p+0
+XS mesh flux O16 (n;gamma) 0x1.29c3a602d38f5p-14
+XS mesh flux O16 fission 0x0.0p+0
+XS mesh flux Xe135 (n;gamma) 0x1.dad9cd672fcdcp-7
+XS mesh flux Xe135 fission 0x0.0p+0

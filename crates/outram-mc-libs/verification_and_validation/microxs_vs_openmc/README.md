@@ -14,3 +14,12 @@ densities were taken from Python's mass table; the solver converts g/cm3 with
 the library's atomic weight ratios, and with those it is identical.
 
 **Not done:** the "flux" and "hybrid" modes (CASMO-40 flux collapse).
+
+## "flux" and "hybrid" modes (2026-12-24)
+
+CASMO-40 group fluxes collapsed on the pointwise data
+(`openmc_inputs/dump_collapse_reference.py`,
+`openmc_outputs/collapse_reference.txt`): materials/flux, materials/hybrid
+(U235 fission tallied directly) and mesh/flux. All 21 numbers bit-identical
+(`microxs_flux_and_hybrid_match_openmc`). The group flux sums needed NumPy's
+pairwise summation order (`depletion::microxs::numpy_sum`).

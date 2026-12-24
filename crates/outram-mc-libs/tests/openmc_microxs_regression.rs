@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! **OpenMC's `microxs` regression test**
 //! (`tests/regression_tests/microxs/test.py`, v0.16.0 `617d35a`) on
-//! `outrammc` (gh:#2201), `reaction_rate_mode = "direct"`.
+//! `outrammc` (gh:#2201), all five parametrisations.
 //!
 //! **Methodology.** A bare 10 cm UO2 sphere, 1000 particles, 5 + 5 batches,
 //! one-group (n,gamma) and fission cross sections of U235, O16 and Xe135 (the
@@ -14,11 +14,14 @@
 //!
 //! **Results (2026-12-24):** identical, both domains.
 //!
-//! Not ported: the "flux" and "hybrid" modes (CASMO-40 flux collapse).
+//! **"flux" and "hybrid" modes (2026-12-24):** CASMO-40 group fluxes
+//! collapsed on the pointwise data, by material and by mesh, and the material
+//! case with U235 fission tallied directly. All identical.
 
 use std::path::PathBuf;
 
-use outram_mc_libs::depletion::microxs_transport::get_microxs_and_flux_direct;
+use outram_mc_libs::depletion::microxs::{NuclideReaction, ReactionTable};
+use outram_mc_libs::depletion::microxs_transport::{get_microxs_and_flux_collapsed, get_microxs_and_flux_direct};
 use outram_mc_libs::geometry::cell::inside;
 use outram_mc_libs::outrammc::{MaterialFilter, MeshFilter, RegularMesh};
 use outram_mc_libs::prelude::*;
@@ -72,4 +75,83 @@ fn microxs_direct_matches_openmc() {
         assert_eq!(ours, theirs, "one-group cross sections");
         assert_eq!(out[0].flux.to_bits(), flux, "flux {}", out[0].flux);
     }
+}
+
+/// Pointwise (n,gamma) or fission of `name` at 294 K, as
+/// `openmc.lib.Nuclide.collapse_rate` reads it.
+fn reaction(name: &str, mt: i32) -> Option<NuclideReaction> {
+    let library = std::env::var_os("OUTRAM_ICSBEP_XS")?;
+    let path = PathBuf::from(library).join("neutron").join(format!("{name}.h5"));
+    let read = match read_nuclide_selected(&path, Some("294K"), &[]) {
+        Ok(read) => read,
+        Err(e) => panic!("{}: {e}", path.display()),
+    };
+    let grid = read.energy.get("294K")?.clone();
+    let rx = read.reactions.get(&mt)?;
+    Some(NuclideReaction { low: ReactionTable { grid, xs: rx.xs.clone(), threshold: rx.threshold_idx }, high: None })
+}
+
+fn hex(text: &str) -> f64 {
+    let parsed = text.strip_prefix("0x").and_then(|t| t.split_once('p')).and_then(|(m, e)| {
+        let (whole, fraction) = m.split_once('.')?;
+        let bits = u64::from_str_radix(&format!("{whole}{fraction}"), 16).ok()?;
+        Some(bits as f64 * 2.0_f64.powi(e.parse::<i32>().ok()? - 4 * fraction.len() as i32))
+    });
+    match parsed {
+        Some(v) => v,
+        None => panic!("not a hex float: {text}"),
+    }
+}
+
+#[test]
+#[ignore = "needs the ENDF/B-VIII.0 HDF5 library (OUTRAM_ICSBEP_XS)"]
+fn microxs_flux_and_hybrid_match_openmc() {
+    let text = include_str!("../verification_and_validation/microxs_vs_openmc/openmc_outputs/collapse_reference.txt");
+    let fields: Vec<Vec<&str>> = text.lines().map(|l| l.split_whitespace().collect()).collect();
+    let energies: Vec<f64> = fields.iter().filter(|f| f[0] == "ENERGIES").flat_map(|f| f[1..].iter().map(|v| hex(v))).collect();
+    assert_eq!(energies.len(), 41);
+    // Xe135 is only collapsed, never loaded for transport.
+    let nuclides = vec![nuclide("U235"), nuclide("O16")];
+    let geometry = Geometry::new(
+        vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 10.0, BoundaryType::Vacuum)],
+        vec![Cell::material(1, inside(0).tokens(), 0, 293.6)],
+        vec![Universe::new(0, vec![0])],
+        vec![],
+        0,
+    );
+    let materials = vec![Material::new(1, "uo2", vec![NuclideComponent::new(0, 0.023454061374079464), NuclideComponent::new(1, 0.04690812274815893)], 293.6)];
+    let source = SourceBox { lower: Position::default(), upper: Position::default() };
+    let settings = KeffSettings { temperature_k: 293.6, source_only_fissionable: false, ..KeffSettings::new(1000, 5, 5) };
+    let mesh = MeshKind::Regular(RegularMesh { lower_left: [-10.0, -10.0, -1.0e300], upper_right: [10.0, 10.0, 1.0e300], dimension: [1, 1, 1] });
+    let names = ["U235", "O16", "Xe135"];
+    let reactions = ["(n,gamma)", "fission"];
+    let hybrid: (&[(usize, usize)], &[(ScoreType, usize)]) = (&[(0, 0)], &[(ScoreType::Fission, 1)]);
+    let cases = [
+        ("materials", "flux", FilterKind::Material(MaterialFilter { material_indices: vec![0] }), None),
+        ("materials", "hybrid", FilterKind::Material(MaterialFilter { material_indices: vec![0] }), Some(hybrid)),
+        ("mesh", "flux", FilterKind::Mesh(MeshFilter { mesh }), None),
+    ];
+    let mut compared = 0;
+    for (domain, mode, filter, direct) in cases {
+        let out = match get_microxs_and_flux_collapsed(&geometry, &materials, &nuclides, source, &settings, filter, &names, &reactions, &energies, reaction, direct) {
+            Ok(out) => out,
+            Err(e) => panic!("{e}"),
+        };
+        assert_eq!(out.len(), 1);
+        for f in fields.iter().filter(|f| f[0] != "ENERGIES" && f[1] == domain && f[2] == mode) {
+            let (ours, theirs) = if f[0] == "FLUX" {
+                (out[0].flux, hex(f[3]))
+            } else {
+                let row = names.iter().position(|n| *n == f[3]);
+                let column = reactions.iter().position(|r| r.replace(',', ";") == f[4]);
+                match (row, column) {
+                    (Some(i), Some(k)) => (out[0].micro[i][k], hex(f[5])),
+                    _ => panic!("unknown entry {f:?}"),
+                }
+            };
+            assert_eq!(ours.to_bits(), theirs.to_bits(), "{domain} {mode} {f:?}: {ours} against {theirs}");
+            compared += 1;
+        }
+    }
+    assert_eq!(compared, 21);
 }
