@@ -385,7 +385,7 @@ def emit_fixed(name, xml, st, model, lines, tally_text, tracks):
             f"fn {name}_matches_openmc() {{\n" + "\n".join(lines) + "\n}\n")
 
 
-def emit(name, deck_text, densities, ks, combined, banks, references, tracks, skipped):
+def emit(name, deck_text, densities, ks, combined, banks, references, tracks, skipped, multipliers):
     with tempfile.TemporaryDirectory() as tmp:
         path = pathlib.Path(tmp) / "model.xml"
         path.write_text(deck_text)
@@ -421,7 +421,7 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
     skipped.extend((name, why) for why in left_out)
 
     # Materials, in the deck's order.
-    materials = {}
+    materials, bodies, scaled = {}, {}, {}
     for i, m in enumerate(model.materials):
         # The test library holds 294 K data; upstream's nearest-temperature
         # default takes it for 293.6 K and 294 K alike.
@@ -442,6 +442,7 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
             if n in isotropic or (n == "C12" and "C0" in isotropic):
                 body += f'.isotropic("{n}")'
         materials[m.id] = f"m{i}"
+        bodies[m.id] = body
         lines.append(f"    let m{i} = {body};")
 
     geometry = model.geometry
@@ -456,18 +457,33 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
 
     copies = {}
 
+    def material_at(mid, mult):
+        """Material `mid` at `mult` times its density, OpenMC's `density_mult`."""
+        if mult == 1.0:
+            return materials[mid]
+        if (mid, mult) not in scaled:
+            var = f"{materials[mid]}_{sum(1 for k in scaled if k[0] == mid)}"
+            body = bodies[mid]
+            for n, d in densities[mid]:
+                body = body.replace(f'("{n}", {num(d)})', f'("{n}", {num(d * mult)})', 1)
+            lines.append(f"    let {var} = {body};")
+            scaled[(mid, mult)] = var
+        return scaled[(mid, mult)]
+
     def fill_of(cell, instance=0):
         if cell.temperature is not None:
             raise Unsupported("cell temperature")
-        if getattr(cell, "density", None) is not None:
+        if getattr(cell, "density", None) is not None and cell.id not in multipliers:
             raise Unsupported("cell density")
         if getattr(cell, "rotation", None) is not None and len(cell.rotation) != 3:
             raise Unsupported("cell rotation given as a matrix")
-        if cell.fill_type == "material":
-            return f"&{materials[cell.fill.id]}"
-        if cell.fill_type == "distribmat":
-            m = cell.fill[instance]
-            return "outrammc::Fill::Void" if m is None else f"&{materials[m.id]}"
+        if cell.fill_type in ("material", "distribmat"):
+            m = cell.fill if cell.fill_type == "material" else cell.fill[instance]
+            if m is None:
+                return "outrammc::Fill::Void"
+            mult = multipliers.get(cell.id, [1.0])
+            mult = mult[0] if len(mult) == 1 else mult[instance]
+            return f"&{material_at(m.id, mult)}"
         if cell.fill_type == "void":
             return "outrammc::Fill::Void"
         if cell.fill_type == "universe":
@@ -482,7 +498,7 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
         # A universe holding distributed materials is written once for every
         # place it is put, in OpenMC's instance order (the order it is walked
         # here: cells in turn, lattice tiles by flat index).
-        if any(c.fill_type == "distribmat" for c in u.cells.values()):
+        if any(c.fill_type == "distribmat" or len(multipliers.get(c.id, [])) > 1 for c in u.cells.values()):
             instance = copies.get(u.id, 0)
             copies[u.id] = instance + 1
             name, key = f"u{u.id}_{instance}", ("u", u.id, instance)
@@ -507,7 +523,21 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
         if key in done:
             return done[key]
         var = f"l{lat.id}"
-        outer = "" if lat.outer is None else f".outer(&{universe(lat.outer)})"
+        # The outer universe is not an instance of its own to OpenMC: a
+        # particle there has the offset of the lattice itself, the first
+        # tile's instance.
+        first = None if lat.outer is None else copies.get(lat.outer.id, 0)
+
+        def outer_of():
+            if lat.outer is None:
+                return ""
+            after = copies.get(lat.outer.id)
+            if after is not None:
+                copies[lat.outer.id] = first
+            name = universe(lat.outer)
+            if after is not None:
+                copies[lat.outer.id] = max(after, copies[lat.outer.id])
+            return f".outer(&{name})"
         if isinstance(lat, openmc.RectLattice):
             array = lat.universes
             planes = [array] if array.ndim == 2 else list(array)
@@ -520,6 +550,7 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
             if len(ll) == 2:
                 ll.append(-1.0e50)
                 pitch.append(2.0e50)
+            outer = outer_of()
             lines.append(
                 f"    let {var} = RectLattice::from_cm([{', '.join(num(x) for x in ll)}], "
                 f"[{', '.join(num(x) for x in pitch)}], {shape}, vec![{', '.join(tiles)}]){outer};")
@@ -530,20 +561,22 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
                     for ring in level) + "]"
             orientation = "" if lat.orientation == "y" else ".orientation(outrammc::HexOrientation::X)"
             centre, pitch = list(lat.center), list(lat.pitch)
+            # The tiles first, then the outer universe.
+            ring_text = rings(lat.universes) if len(centre) == 2 else "vec![" + ", ".join(rings(level) for level in lat.universes) + "]"
+            outer = outer_of()
             if len(centre) == 2:
                 lines.append(
                     f"    let {var} = HexLattice::new([{cm(centre[0])}, {cm(centre[1])}], "
-                    f"{cm(pitch[0])}, {rings(lat.universes)}){orientation}{outer};")
+                    f"{cm(pitch[0])}, {ring_text}){orientation}{outer};")
             else:
-                levels = "vec![" + ", ".join(rings(level) for level in lat.universes) + "]"
                 lines.append(
                     f"    let {var} = HexLattice::stacked([{', '.join(cm(x) for x in centre)}], "
-                    f"[{cm(pitch[0])}, {cm(pitch[1])}], {levels}){orientation}{outer};")
+                    f"[{cm(pitch[0])}, {cm(pitch[1])}], {ring_text}){orientation}{outer};")
         done[key] = var
         return var
 
     root = universe(geometry.root_universe)
-    order = ", ".join(f"&m{i}" for i in range(len(materials)))
+    order = ", ".join([f"&m{i}" for i in range(len(materials))] + [f"&{v}" for v in scaled.values()])
     pairs, seen = "", set()
     for sid, surf in all_surfaces.items():
         if surf.boundary_type != "periodic" or sid in seen:
@@ -704,9 +737,12 @@ def reference(deck_path, lib, shim):
         raise Unsupported("OpenMC did not run: " + (out.stderr.strip().splitlines() or ["?"])[-1][:200])
     densities, ks, banks, tallies, tracks = {}, [], [], {}, None
     combined = None
+    multipliers = {}
     for line in out.stdout.splitlines():
         f = line.split()
-        if f[:1] == ["MATERIAL"]:
+        if f[:1] == ["MULT"]:
+            multipliers[int(f[1])] = [float(d) for d in f[2:]]
+        elif f[:1] == ["MATERIAL"]:
             densities[int(f[2])] = [
                 (p.split("=")[0], float(p.split("=")[1])) for p in f[3:]]
         elif f[:1] == ["K"]:
@@ -721,7 +757,7 @@ def reference(deck_path, lib, shim):
             tracks = (int(f[1]), f[2])
     if tracks is None:
         raise Unsupported("OpenMC wrote no track digest")
-    return densities, ks, banks, tallies, tracks, combined
+    return densities, ks, banks, tallies, tracks, combined, multipliers
 
 
 def deck_text(folder):
@@ -756,13 +792,13 @@ def main():
             with tempfile.TemporaryDirectory() as tmp:
                 deck_path = pathlib.Path(tmp) / "deck.xml"
                 deck_path.write_text(without_mesh_surface_tallies(text))
-                densities, ks, banks, tallies, tracks, combined = reference(deck_path, lib, shim)
+                densities, ks, banks, tallies, tracks, combined, multipliers = reference(deck_path, lib, shim)
                 if deck_path.read_text() != text:
                     # The tallies left out above, from a run with them in:
                     # only their tracks differ, not `k` or the other scores.
                     deck_path.write_text(text)
                     tallies = reference(deck_path, lib, shim)[3]
-            bodies.append(emit(re.sub(r"[^a-z0-9_]", "_", name.lower()), text, densities, ks, combined, banks, tallies, tracks, unasserted))
+            bodies.append(emit(re.sub(r"[^a-z0-9_]", "_", name.lower()), text, densities, ks, combined, banks, tallies, tracks, unasserted, multipliers))
             print("OK", name)
         except Unsupported as why:
             refused.append((name, str(why)))

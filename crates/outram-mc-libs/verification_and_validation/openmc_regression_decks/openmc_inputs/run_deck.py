@@ -86,6 +86,11 @@ with h5py.File("summary.h5") as summary:
         material = summary["materials"][key]
         names = [n.decode() for n in material["nuclides"][()]]
         print("MATERIAL", key, " ".join(f"{n}={float(d)!r}" for n, d in zip(names, material["nuclide_densities"][()])))
+    for key, cell in summary["geometry/cells"].items():
+        if "density_mult" in cell:
+            values = [float(d) for d in cell["density_mult"][()].reshape(-1)]
+            if values != [1.0]:
+                print("MULT", key.split()[1], " ".join(repr(d) for d in values))
 final = pathlib.Path("final.h5")
 if not final.exists():  # fixed source runs through `openmc_run`
     final = max(pathlib.Path(".").glob("statepoint.*.h5"), key=lambda p: int(p.name.split(".")[1]))
