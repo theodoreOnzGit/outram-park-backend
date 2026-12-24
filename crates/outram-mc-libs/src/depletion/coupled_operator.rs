@@ -51,6 +51,8 @@
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
 
+use crate::physics::fixed_source::FixedSource;
+
 use alloc::sync::Arc;
 
 use super::chain::DepletionChain;
@@ -125,6 +127,8 @@ pub struct CoupledOperator {
     /// Components of each depletable material that no chain nuclide carries,
     /// as given (direct mode).
     others: Vec<Vec<NuclideComponent>>,
+    /// `run_mode = "fixed source"` ([`Self::with_fixed_source`]).
+    fixed_source: Option<FixedSource>,
     /// Transport calls made so far, search evaluations included.
     pub calls: u64,
     /// Generations those calls ran (OpenMC `simulation::total_gen`).
@@ -189,6 +193,7 @@ impl CoupledOperator {
             round_number: false,
             same_seed: false,
             others: Vec::new(),
+            fixed_source: None,
             calls: 0,
             generations_run: 0,
             last_k: 1.0,
@@ -317,6 +322,17 @@ impl CoupledOperator {
             .collect()
     }
 
+    /// Transport with this external source instead of a k-eigenvalue run, as
+    /// `settings.run_mode = "fixed source"`: `n_particles` per batch and
+    /// `n_active` batches from the settings, and `k` reported as zero. Use
+    /// [`CoupledNormalization::SourceRate`].
+    #[must_use]
+    pub fn with_fixed_source(mut self, source: FixedSource) -> Self {
+        self.fixed_source = Some(source);
+        self.settings.n_inactive = 0;
+        self
+    }
+
     /// `_update_materials`, direct mode.
     fn rewrite_material(&mut self, d: usize, atoms: &[f64]) {
         let v = self.volumes[d];
@@ -410,8 +426,14 @@ impl TransportOperator for CoupledOperator {
                 ], vec![ScoreType::Flux])
         };
         let settings = self.next_settings(self.settings.n_active);
-        let res = crate::outrammc::Model::from_parts(&self.geom, &self.materials, self.source, &settings).run_tallied(&self.nuclides, Some(&mut tally))
-            .map_err(|e| e.to_string())?;
+        let model = crate::outrammc::Model::from_parts(&self.geom, &self.materials, self.source, &settings);
+        let eigenvalue = match &self.fixed_source {
+            Some(source) => {
+                let _ = model.run_fixed_source(&self.nuclides, source, Some(&mut tally));
+                None
+            }
+            None => Some(model.run_tallied(&self.nuclides, Some(&mut tally)).map_err(|e| e.to_string())?),
+        };
         let n_active = settings.n_active as u64;
 
         // Per material: tally rates [reactions/src * b-cm/atom], fission
@@ -461,11 +483,16 @@ impl TransportOperator for CoupledOperator {
             }
             out.push(rr);
         }
-        self.last_k = res.k_mean;
-        // Direct mode reports `openmc.lib.keff()`, the combined estimator.
-        let k = match res.k_combined {
-            Some((value, std_dev)) if self.direct => Keff { value, std_dev },
-            _ => Keff { value: res.k_mean, std_dev: res.k_std },
+        let k = match eigenvalue {
+            Some(res) => {
+                self.last_k = res.k_mean;
+                // Direct mode reports `openmc.lib.keff()`, the combined estimator.
+                match res.k_combined {
+                    Some((value, std_dev)) if self.direct => Keff { value, std_dev },
+                    _ => Keff { value: res.k_mean, std_dev: res.k_std },
+                }
+            }
+            None => Keff { value: 0.0, std_dev: 0.0 },
         };
         Ok(OperatorResult { k, rates: MaterialRates(out) })
     }
