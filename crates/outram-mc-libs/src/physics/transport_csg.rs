@@ -1912,17 +1912,25 @@ fn score_flight(
     urr_seed: u64,
     cache: &mut crate::material::material::NuclideXsCache,
 ) {
+    let n_gamma = t.scores.iter().any(|s| matches!(s, crate::tally::tally::ScoreType::NGamma));
     let Some(bins) = nuclide_bins(t) else {
-        score_track_length_hist(batch, t, point, distance, macro_xs, hist);
+        let mut xs = macro_xs.copied();
+        if let (true, Some(x), Some(m)) = (n_gamma, xs.as_mut(), material) {
+            x.n_gamma = m.n_gamma_macro_xs(None, point.energy, nuclides, urr_seed, cache);
+        }
+        score_track_length_hist(batch, t, point, distance, xs.as_ref(), hist);
         return;
     };
     // `score_tracklength_tally_general`'s loop over nuclide bins: the flux is
     // the same in each, a reaction rate is the nuclide's share.
     for (bin, nuclide) in bins.iter().enumerate() {
-        let xs = match nuclide {
+        let mut xs = match nuclide {
             Some(i) => material.map(|m| m.nuclide_macro_xs_urr(*i, point.energy, nuclides, urr_seed, cache)),
             None => macro_xs.copied(),
         };
+        if let (true, Some(x), Some(m)) = (n_gamma, xs.as_mut(), material) {
+            x.n_gamma = m.n_gamma_macro_xs(*nuclide, point.energy, nuclides, urr_seed, cache);
+        }
         let mut of_bin = *hist;
         of_bin.nuclide_bin = Some(bin);
         score_track_length_hist(batch, t, point, distance, xs.as_ref(), &of_bin);

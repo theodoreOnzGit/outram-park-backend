@@ -235,6 +235,7 @@ fn track_length_value(
     match (score, macro_xs) {
         (ScoreType::Flux, _) => wd,
         (ScoreType::Total, Some(x)) => wd * x.total,
+        (ScoreType::NGamma, Some(x)) => wd * x.n_gamma,
         (ScoreType::Fission, Some(x)) => wd * x.fission,
         (ScoreType::NuFission, Some(x)) => wd * x.nu_fission,
         // Kappa-fission: fission energy-deposition rate. Track-length estimator is

@@ -53,6 +53,9 @@ pub struct MacroXs {
     /// upstream's order of operations (`tally_scoring.cpp:626`), which the
     /// difference of the two products above does not give to the last bit.
     pub nuclide_scatter: Option<f64>,
+    /// (n,gamma) Σ \[cm⁻¹\], filled only for a tally that scores it
+    /// ([`Material::n_gamma_macro_xs`]); zero otherwise.
+    pub n_gamma: f64,
     /// **Delayed** fission production ν̄_d·Σ_f \[cm⁻¹\] (GitHub #262).
     ///
     /// Zero for a material whose nuclides carry no ENDF MF=1/455. That zero is
@@ -346,6 +349,27 @@ impl Material {
         let density = self.components.iter().filter(|c| c.nuclide_idx == nuclide).map(|c| c.atom_density).sum::<f64>();
         xs.nuclide_scatter = Some(difference * density);
         xs
+    }
+
+    /// Σ of (n,gamma) over the material, or over one nuclide of it
+    /// (`only`), at `e` \[eV\]: each nuclide's `get_nuclide_xs` value times
+    /// its density (`src/tallies/tally_scoring.cpp:522-541`, gh:#2201).
+    pub fn n_gamma_macro_xs(&self, only: Option<usize>, e: f64, nuclides: &[Nuclide], urr_seed: u64, cache: &mut NuclideXsCache) -> f64 {
+        let mut sum = 0.0;
+        for c in &self.components {
+            if only.is_some_and(|i| i != c.nuclide_idx) {
+                continue;
+            }
+            let nuclide = &nuclides[c.nuclide_idx];
+            let sigma = if nuclide.needs_urr_draw(e) {
+                let x = cache.micro(nuclide, c.nuclide_idx, e, self.temperature_kelvin, urr_seed);
+                x.absorption - x.fission
+            } else {
+                nuclide.tabulated_xs(102, e)
+            };
+            sum += sigma * c.atom_density;
+        }
+        sum
     }
 
     /// ~~The uncached `macro_total_nu_fission_urr`~~ **REMOVED 2026-12-20** (maintainer: "delete the old uncached lookups"): the lookup through `cache`, OpenMC's per-particle micro cache (gh:#2154).

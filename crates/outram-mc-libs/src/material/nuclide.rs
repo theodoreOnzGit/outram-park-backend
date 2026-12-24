@@ -4168,6 +4168,13 @@ impl Nuclide {
         Some(eval_mt_x(recon, r, e))
     }
 
+    /// The tabulated cross section of `mt` at `e`, interpolated as OpenMC's
+    /// `Reaction::xs` does, `(1 - f) y[i] + f y[i + 1]`; zero where the
+    /// reaction is not carried or `e` is outside its table.
+    pub(crate) fn tabulated_xs(&self, mt: i32, e: f64) -> f64 {
+        self.urr_competition_xs(mt, e).unwrap_or(0.0)
+    }
+
     /// The cross section of the reaction a probability table's `ILF` names,
     /// read and interpolated as OpenMC does (`Nuclide::calculate_urr_xs`,
     /// `src/nuclide.cpp`: `(1 - f) * y[i] + f * y[i + 1]` on that reaction's

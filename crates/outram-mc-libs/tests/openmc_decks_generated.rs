@@ -61,15 +61,14 @@
 //! | `asymmetric_lattice` | tally 27: tally filter DistribcellFilter |
 //! | `filter_cellinstance` | tally 1: tally filter CellInstanceFilter |
 //! | `filter_cellinstance` | tally 2: tally filter CellInstanceFilter |
-//! | `filter_energyfun` | tally 1: score (n,gamma) |
-//! | `filter_energyfun` | tally 2: score (n,gamma) |
-//! | `filter_energyfun` | tally 3: score (n,gamma) |
-//! | `filter_energyfun` | tally 4: score (n,gamma) |
-//! | `filter_energyfun` | tally 5: score (n,gamma) |
-//! | `filter_energyfun` | tally 6: score (n,gamma) |
-//! | `filter_energyfun` | tally 7: score (n,gamma) |
-//! | `filter_energyfun` | tally 8: score (n,gamma) |
-//! | `filter_energyfun` | tally 9: score (n,gamma) |
+//! | `filter_energyfun` | tally 2: tally filter EnergyFunctionFilter |
+//! | `filter_energyfun` | tally 3: tally filter EnergyFunctionFilter |
+//! | `filter_energyfun` | tally 4: tally filter EnergyFunctionFilter |
+//! | `filter_energyfun` | tally 5: tally filter EnergyFunctionFilter |
+//! | `filter_energyfun` | tally 6: tally filter EnergyFunctionFilter |
+//! | `filter_energyfun` | tally 7: tally filter EnergyFunctionFilter |
+//! | `filter_energyfun` | tally 8: tally filter EnergyFunctionFilter |
+//! | `filter_energyfun` | tally 9: tally filter EnergyFunctionFilter |
 //! | `filter_mesh` | tally 2: surface current on a moved or lower-dimensional mesh |
 //! | `filter_mesh` | tally 4: surface current on a moved or lower-dimensional mesh |
 //! | `filter_reaction` | tally 1: tally filter ReactionFilter |
@@ -695,7 +694,7 @@ fn filter_energyfun_matches_openmc() {
         &[],
         &[0x3fff1994e6b57620, 0x3fff02bea7e77992, 0x3ffe02db1bfe79a6, 0x3fffacb6365dd9ab, 0x3ffd259632fbd5e3],
         &[0x5fda6be7efa83e81, 0x341eee200ab57026, 0x4ecc12675740ca2e, 0xe33162d08e8a3e2b],
-        vec![],
+        vec![(Tally::new(1, "", vec![], vec![ScoreType::NGamma]), 1, 0xbc8b93b8596a55c8, &["Am241"][..])],
         (7224, 0xf8d0bbaaf3637ed2),
     );
 }

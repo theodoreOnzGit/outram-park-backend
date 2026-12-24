@@ -116,7 +116,7 @@ def region(r, surfaces):
     raise Unsupported(f"region {type(r).__name__}")
 
 
-SCORES = {"flux": "Flux", "total": "Total", "fission": "Fission", "absorption": "Absorption",
+SCORES = {"flux": "Flux", "total": "Total", "fission": "Fission", "absorption": "Absorption", "(n,gamma)": "NGamma",
           "nu-fission": "NuFission", "kappa-fission": "KappaFission", "scatter": "Scatter",
           "current": "Current"}
 

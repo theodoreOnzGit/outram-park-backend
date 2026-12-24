@@ -30,6 +30,11 @@ pub enum ScoreType {
     /// to a target reactor thermal power (the `tally-power-normalization`
     /// notebook).
     KappaFission,
+    /// `(n,gamma)`, MT=102, as `get_nuclide_xs` reads it
+    /// (`src/tallies/tally_scoring.cpp:522`): the reaction's own table, or
+    /// absorption minus fission where the probability tables are sampled
+    /// (gh:#2201). Track-length and collision estimators.
+    NGamma,
     /// ~~`(n,xn)` scatter~~ **CORRECTED 2026-11-19** (gh:#680): the track-length
     /// and collision estimators score the **elastic** channel only; the
     /// scatter matrix ([`super::scoring::score_scatter_matrix`]) scores
