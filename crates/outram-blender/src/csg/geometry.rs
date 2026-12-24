@@ -77,6 +77,11 @@ pub struct Coord {
     /// the global position minus this, and a direction needs no transformation
     /// because every nested frame in this crate is a pure translation.
     ///
+    /// **CORRECTED 2026-12-24** (gh:#2201): a cell may now rotate its fill
+    /// ([`super::cell::Cell::rotation`]); below such a level this offset and
+    /// that sentence do not hold, and [`Geometry::to_level_frame`] gives the
+    /// local frame.
+    ///
     /// Accumulated on the way down (`parent.offset + cell.translation`, plus the
     /// lattice tile centre for a lattice level) rather than recovered afterwards
     /// as `levels[0].r - levels[k].r`. That subtraction is catastrophic
@@ -387,8 +392,8 @@ impl Geometry {
                     let child = Coord {
                         universe: u_idx,
                         cell: usize::MAX,
-                        r: level.r - cell.translation,
-                        u: level.u,
+                        r: cell.to_fill_frame(level.r),
+                        u: cell.direction_in_fill_frame(level.u),
                         lattice: None,
                         lattice_index: [0; 3],
                         offset: level.offset + cell.translation,
@@ -398,15 +403,16 @@ impl Geometry {
                 }
                 CellFill::Lattice(l_idx) => {
                     let lat = &self.lattices[l_idx];
-                    let coord_r = level.r - cell.translation;
-                    let idx = lat.get_indices(coord_r, level.u);
+                    let coord_r = cell.to_fill_frame(level.r);
+                    let coord_u = cell.direction_in_fill_frame(level.u);
+                    let idx = lat.get_indices(coord_r, coord_u);
                     let uni = lat.universe_at(idx)?; // out of grid + no outer ⇒ lost
                     let local = lat.get_local_position(coord_r, idx);
                     let child = Coord {
                         universe: uni,
                         cell: usize::MAX,
                         r: local,
-                        u: level.u,
+                        u: coord_u,
                         lattice: Some(l_idx),
                         lattice_index: idx,
                         offset: level.offset + cell.translation + lat.tile_center(idx),
@@ -462,12 +468,12 @@ impl Geometry {
             return None;
         }
         let cell = &self.cells[upper.cell];
-        let r = upper.r - cell.translation;
+        let r = cell.to_fill_frame(upper.r);
         let child = Coord {
             universe: lat.universe_at(idx)?,
             cell: usize::MAX,
             r: lat.get_local_position(r, idx),
-            u: upper.u,
+            u: cell.direction_in_fill_frame(upper.u),
             lattice: Some(l_idx),
             lattice_index: idx,
             offset: upper.offset + cell.translation + lat.tile_center(idx),
@@ -485,12 +491,41 @@ impl Geometry {
         match &self.lattices[lattice] {
             Lattice::Hex(hex) if level > 0 => {
                 let above = &path.levels[level - 1];
-                let mut r = above.r - self.cells[above.cell].translation;
+                let mut r = self.cells[above.cell].to_fill_frame(above.r);
                 r.z = coord.r.z;
                 hex.distance_in_lattice_frame(r, coord.u, coord.lattice_index)
             }
             other => other.distance(coord.r, coord.u, coord.lattice_index),
         }
+    }
+
+    /// Give the path the global direction `u`, rotated down each level whose
+    /// parent cell rotates its fill (`src/particle.cpp:466-475`).
+    pub fn set_direction(&self, path: &mut GeometryPath, mut u: Direction) {
+        for i in 0..path.levels.len() {
+            path.levels[i].u = u;
+            u = self.cells[path.levels[i].cell].direction_in_fill_frame(u);
+        }
+    }
+
+    /// The global point `r` and direction `u` in the frame of level `level`
+    /// of `path`, taken down each fill (translation, rotation, lattice tile).
+    pub fn to_level_frame(&self, path: &GeometryPath, level: usize, mut r: Position, mut u: Direction) -> (Position, Direction) {
+        for pair in path.levels.windows(2).take(level) {
+            let (above, below) = (&pair[0], &pair[1]);
+            let cell = &self.cells[above.cell];
+            r = cell.to_fill_frame(r);
+            u = cell.direction_in_fill_frame(u);
+            if let Some(l) = below.lattice {
+                r = self.lattices[l].get_local_position(r, below.lattice_index);
+            }
+        }
+        (r, u)
+    }
+
+    /// Whether any cell above level `level` of `path` rotates its fill.
+    pub fn rotated_above(&self, path: &GeometryPath, level: usize) -> bool {
+        path.levels.iter().take(level).any(|c| self.cells[c.cell].rotation.is_some())
     }
 
     /// The first level whose cell no longer contains the particle, if any:
@@ -578,13 +613,6 @@ impl GeometryPath {
     pub fn advance(&mut self, d: f64) {
         for c in &mut self.levels {
             c.r = Position::new(c.r.x + d * c.u.u, c.r.y + d * c.u.v, c.r.z + d * c.u.w);
-        }
-    }
-
-    /// Give every level the direction `u` (frames here are pure translations).
-    pub fn set_direction(&mut self, u: Direction) {
-        for c in &mut self.levels {
-            c.u = u;
         }
     }
 }
@@ -845,5 +873,36 @@ mod openmc_search_tests {
             assert_eq!(near.map(|p| p.leaf().cell), full.map(|p| p.leaf().cell));
         }
         assert!(g.cells.iter().all(|c| c.neighbors.iter().count() > 0), "the lists were filled");
+    }
+
+    /// A rotated universe fill: the child sees `M (r - t)` and `M u`, after a
+    /// collision too, and `to_level_frame` agrees with the located path
+    /// (gh:#2201). A quarter turn about `z` (`rotation="0 0 90"`) takes the
+    /// global `+y` half onto the child's `+x` half.
+    #[test]
+    fn a_rotated_fill_is_entered_in_its_own_frame() {
+        use crate::csg::cell::{rotation_matrix_from_degrees, CellFill};
+        let surfaces = vec![
+            SurfaceKind::z_cylinder(0.0, 0.0, 10.0, BoundaryType::Vacuum),
+            SurfaceKind::x_plane(0.0, BoundaryType::Transmissive),
+        ];
+        let mut root = Cell::fill(1, inside(0).tokens(), CellFill::Universe(1), Position::ZERO);
+        root.rotation = Some(rotation_matrix_from_degrees([0.0, 0.0, 90.0]));
+        let low = Cell::material(2, inside(1).tokens(), 0, 293.6);
+        let high = Cell::material(3, outside(1).tokens(), 1, 293.6);
+        let geom = Geometry::new(surfaces, vec![root, low, high], vec![
+            Universe::new(0, vec![0]),
+            Universe::new(1, vec![1, 2]),
+        ], vec![], 0);
+        let (r, u) = (Position::new(0.0, 2.0, 0.0), Direction::new(1.0, 0.0, 0.0));
+        let mut path = geom.locate(r, u, SurfaceToken::NONE).unwrap();
+        assert_eq!(path.material, Some(1), "global +y is the child's +x");
+        let leaf = path.levels[1];
+        assert!((leaf.r.x - 2.0).abs() < 1e-12 && (leaf.u.v + 1.0).abs() < 1e-12, "{:?} {:?}", leaf.r, leaf.u);
+        let (r_local, u_local) = geom.to_level_frame(&path, 1, r, u);
+        assert_eq!((r_local.x, r_local.y, u_local.u, u_local.v), (leaf.r.x, leaf.r.y, leaf.u.u, leaf.u.v));
+        assert!(geom.rotated_above(&path, 1) && !geom.rotated_above(&path, 0));
+        geom.set_direction(&mut path, Direction::new(0.0, -1.0, 0.0));
+        assert!((path.levels[1].u.u + 1.0).abs() < 1e-12, "{:?}", path.levels[1].u);
     }
 }

@@ -1954,7 +1954,7 @@ fn carry_after_collision(
     near_surface: bool,
 ) -> Option<GeometryPath> {
     path.advance(d);
-    path.set_direction(u);
+    geom.set_direction(&mut path, u);
     path.on_surface = SurfaceToken::NONE;
     if !near_surface {
         return Some(path);

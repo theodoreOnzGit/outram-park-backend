@@ -25,7 +25,6 @@
 //!
 //! | deck | why |
 //! |---|---|
-//! | `adj_cell_rotation` | cell rotation |
 //! | `albedo_box` | albedo |
 //! | `collision_track` | no single deck (sub-cases, or built by test.py) |
 //! | `create_fission_neutrons` | setting create_fission_neutrons |
@@ -39,7 +38,6 @@
 //! | `lattice_distribmat` | no single deck (sub-cases, or built by test.py) |
 //! | `lattice_distribrho` | cell density |
 //! | `lattice_large_pitch` | default source |
-//! | `lattice_rotated` | cell rotation |
 //! | `model_xml` | setting photon_transport |
 //! | `multipole` | setting temperature_multipole |
 //! | `particle_production_fission` | no single deck (sub-cases, or built by test.py) |
@@ -49,13 +47,11 @@
 //! | `periodic_6fold` | no single deck (sub-cases, or built by test.py) |
 //! | `periodic_cyls` | no single deck (sub-cases, or built by test.py) |
 //! | `resonance_scattering` | setting resonance_scattering |
-//! | `rotation` | cell rotation |
 //! | `source` | several sources |
 //! | `stride` | setting stride |
 //! | `surface_source` | no single deck (sub-cases, or built by test.py) |
 //! | `surface_source_write` | no single deck (sub-cases, or built by test.py) |
 //! | `time_cutoff` | fixed source with cutoff |
-//! | `track_output` | cell rotation |
 //! | `trigger_tallies` | tally triggers |
 //!
 //! Tallies not asserted (their deck's `k` and bank still are):
@@ -329,6 +325,40 @@ fn material(name: &str, parts: &[(&str, f64)]) -> outrammc::Material {
         material = material.add_nuclide(nuclide, density);
     }
     material
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn adj_cell_rotation_matches_openmc() {
+    let m0 = material("m1", &[("U235", 0.02562134021474055)]);
+    let m1 = material("m2", &[("H1", 0.05975385175122751)]);
+    let s0 = outrammc::SphereAt([cm(1.0), cm(0.0), cm(0.0)], cm(5.0));
+    let s1 = outrammc::XPlane(cm(-7.5)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let s2 = outrammc::XPlane(cm(7.5)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let s3 = outrammc::YPlane(cm(-7.5)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let s4 = outrammc::YPlane(cm(7.5)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let s5 = outrammc::ZPlane(cm(-7.5)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let s6 = outrammc::ZPlane(cm(22.5)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let s7 = outrammc::ZPlane(cm(7.5));
+    let u1 = Universe::new(vec![Cell::new(&m0, -&s0), Cell::new(&m1, !&s0)]);
+    let u2 = Universe::new(vec![Cell::new(&u1, (!&s1 & -&s2 & !&s3 & -&s4 & !&s5 & -&s7)).rotation_degrees([10.0, 20.0, 30.0]), Cell::new(&u1, (!&s1 & -&s2 & !&s3 & -&s4 & !&s7 & -&s6)).translation_at(Position::new(0.0, 0.0, 15.0))]);
+    let root = Geometry::from_universe(u2).materials(&[&m0, &m1]);
+    let settings = KeffSettings {
+        temperature_k: 293.6,
+        source_only_fissionable: false,
+        ..KeffSettings::new(10000, 5, 5)
+    };
+    compare(
+        root,
+        SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
+        settings,
+        true,
+        &[],
+        &[0x3fdc3d6e22bfe628, 0x3fdba54539b0d1d6, 0x3fdbd4eb40593675, 0x3fdc50419424a754, 0x3fdcdfbebe785e8f, 0x3fdc22c5547a9ce9, 0x3fdc1d42b3942dba, 0x3fdc45985f30b827, 0x3fdcbe862126d155, 0x3fdd1466643d894e],
+        &[0x9da76e2327b39322, 0x897e2a3baff4bc37, 0x401508ffa50041a2, 0xfee05be7b5f6ea80, 0x9aa75c2cbfec467f, 0x5360de222ac1b069, 0x834e071c3543533b, 0xae65476db73456f3, 0x0b83c4e931f28e0b],
+        vec![],
+        (9566, 0x536c7fbd07675555),
+    );
 }
 
 #[test]
@@ -1177,6 +1207,42 @@ fn lattice_multiple_matches_openmc() {
 
 #[test]
 #[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn lattice_rotated_matches_openmc() {
+    let m0 = material("m1", &[("U235", 0.02562134021474055)]);
+    let m1 = material("m2", &[("U238", 0.025297715900506997)]);
+    let m2 = material("m3", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]).add_s_alpha_beta("c_H_in_H2O");
+    let s0 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(0.25));
+    let s1 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(0.5));
+    let s2 = outrammc::ZCylinderAt(cm(-4.0), cm(0.0), cm(4.0));
+    let s3 = outrammc::ZCylinderAt(cm(4.0), cm(0.0), cm(4.0));
+    let s4 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(8.0)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let u30 = Universe::new(vec![Cell::new(&m2, outrammc::Region::all())]);
+    let u1 = Universe::new(vec![Cell::new(&m0, -&s0), Cell::new(&m2, !&s0)]);
+    let u2 = Universe::new(vec![Cell::new(&m1, -&s1), Cell::new(&m2, !&s1)]);
+    let l4 = RectLattice::new([cm(-2.5), cm(-2.5), cm(-1e+50)], [cm(1.25), cm(1.25), cm(2e+50)], [4, 4, 1], vec![u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone()]).outer(&u30);
+    let l3 = HexLattice::new([cm(0.0), cm(0.0)], cm(1.25), vec![vec![u2.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone()], vec![u2.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone()], vec![u2.clone()]]).outer(&u30);
+    let u5 = Universe::new(vec![Cell::new(&l4, -&s2).translation_at(Position::new(-4.0, 0.0, 0.0)).rotation_degrees([0.0, 0.0, 45.0]), Cell::new(&l3, -&s3).translation_at(Position::new(4.0, 0.0, 0.0)).rotation_degrees([0.0, 0.0, 30.0]), Cell::new(&m2, (-&s4 & !&s2 & !&s3))]);
+    let root = Geometry::from_universe(u5).materials(&[&m0, &m1, &m2]);
+    let settings = KeffSettings {
+        temperature_k: 293.6,
+        source_only_fissionable: false,
+        ..KeffSettings::new(1000, 0, 5)
+    };
+    compare(
+        root,
+        SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(0.0, 0.0, 0.0) },
+        settings,
+        true,
+        &[("c_H_in_H2O", &["H1"][..])],
+        &[0x3fe018677210e8f6, 0x3fdd6a1fcd602705, 0x3fdf5c2ceadc0231, 0x3fddb202f144ab2b, 0x3fdf2d82588dc268],
+        &[0xbd551fff1506ed61, 0x7afa1459ac4681d8, 0xdf1d98386a467d87, 0xc98f13dc0df70b2e],
+        vec![],
+        (43693, 0xeed9822d40beac47),
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
 fn output_matches_openmc() {
     let m0 = material("m1", &[("U235", 0.011529603096633248)]);
     let s0 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(10.0)).boundary_type(outrammc::BoundaryType::Vacuum);
@@ -1344,6 +1410,34 @@ fn reflective_plane_matches_openmc() {
         &[0x4fc8bd745ef27bbe, 0x00a74851e4db9e49, 0x028b06003de72eab, 0xd162173301108a15, 0xd63088fb9def28c4, 0xaabd42a58ea650c3, 0x499c7c756b7c4938, 0x28e46de727978a03, 0x9db56c8a109a927d],
         vec![],
         (16159, 0x0d64018f21925236),
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn rotation_matches_openmc() {
+    let m0 = material("m1", &[("U235", 0.02562134021474055)]);
+    let m1 = material("m2", &[("H1", 0.05975385175122751)]);
+    let s0 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(10.0)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let s1 = outrammc::SphereAt([cm(1.0), cm(0.0), cm(0.0)], cm(5.0));
+    let u2 = Universe::new(vec![Cell::new(&m0, -&s1), Cell::new(&m1, !&s1)]);
+    let u0 = Universe::new(vec![Cell::new(&u2, -&s0).rotation_degrees([10.0, 20.0, 30.0])]);
+    let root = Geometry::from_universe(u0).materials(&[&m0, &m1]);
+    let settings = KeffSettings {
+        temperature_k: 293.6,
+        source_only_fissionable: false,
+        ..KeffSettings::new(1000, 5, 5)
+    };
+    compare(
+        root,
+        SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
+        settings,
+        true,
+        &[],
+        &[0x3fd9d07e26d4c486, 0x3fda6681cc5854e5, 0x3fdb5488e4802888, 0x3fde0260303cbb25, 0x3fdb0a3a5852ee73, 0x3fdbd94262ce3261, 0x3fdab9426fa21792, 0x3fda05975b7eeb96, 0x3fda11934a932901, 0x3fdb92ab46cb9289],
+        &[0x41f3b3ca701a3b11, 0xaca172715fbc46db, 0x2cafe0851e19ca71, 0x7f78418510af2335, 0xb724e62a85da901d, 0xf7e883fecda4c15f, 0x0aafd4d6222fdcab, 0x115498160d9b16cb, 0x0050f2df9efed371],
+        vec![],
+        (9247, 0x733a7c4617595b6b),
     );
 }
 
@@ -1915,6 +2009,85 @@ fn trace_matches_openmc() {
         &[0xf0a0ca0de46e5015, 0x3d70e658902e9bc7, 0x8c4d09699f2a9742, 0x9b63285e98b9ebb7, 0x08569e8971f89df1, 0xc84d2809de633e1f, 0x181404cb03d8b76e, 0x004b3208a48af3dc, 0x55d2fbb9ba0ca05d],
         vec![],
         (2785, 0x7d04fb4a1fcd74c8),
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn track_output_matches_openmc() {
+    let m0 = material("m1", &[("H1", 0.06665314143846061), ("O16", 0.03332707009095393), ("B10", 1.6747928866768753e-05), ("B11", 6.741218645836306e-05)]).add_s_alpha_beta("c_H_in_H2O");
+    let m1 = material("m2", &[("U235", 0.0005688086302512253), ("U238", 0.022273036819361127), ("O16", 0.045693333079705155), ("B10", 2.606089340436744e-07)]);
+    let m2 = material("m3", &[("O16", 0.0003129441489226562), ("Zr90", 0.022218495067283014), ("Zr91", 0.004845376667442487), ("Zr92", 0.007406300747264294), ("Zr94", 0.007505651327672359), ("Zr96", 0.0012092065006838086)]);
+    let m3 = material("m4", &[("B10", 0.001711144585277333), ("B11", 0.006887510095379864), ("O16", 0.07868305855247927)]);
+    let s0 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(0.514858));
+    let s1 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(0.602996));
+    let s2 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(0.585));
+    let s3 = outrammc::ZPlane(cm(-81.662)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let s4 = outrammc::ZPlane(cm(81.662)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let s5 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(76.2));
+    let s6 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(77.47)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let s7 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(400.0));
+    let u1 = Universe::new(vec![Cell::new(&m0, -&s7), Cell::new(&m0, !&s7)]);
+    let u999 = Universe::new(vec![Cell::new(&u1, -&s7)]);
+    let u2 = Universe::new(vec![Cell::new(&m1, -&s0), Cell::new(&m2, (!&s0 & -&s1)), Cell::new(&m0, !&s1)]);
+    let l15 = RectLattice::new([cm(-12.2682), cm(-12.2682), cm(-1e+50)], [cm(1.63576), cm(1.63576), cm(2e+50)], [15, 15, 1], vec![u2.clone(), u2.clone(), u2.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone()]);
+    let u150 = Universe::new(vec![Cell::new(&l15, outrammc::Region::all())]);
+    let u510 = Universe::new(vec![Cell::new(&u150, outrammc::Region::all()).rotation_degrees([0.0, 0.0, 180.0])]);
+    let l14 = RectLattice::new([cm(-12.2682), cm(-12.2682), cm(-1e+50)], [cm(1.63576), cm(1.63576), cm(2e+50)], [15, 15, 1], vec![u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone()]);
+    let u140 = Universe::new(vec![Cell::new(&l14, outrammc::Region::all())]);
+    let u740 = Universe::new(vec![Cell::new(&u140, outrammc::Region::all()).rotation_degrees([0.0, 0.0, 180.0])]);
+    let u570 = Universe::new(vec![Cell::new(&u150, outrammc::Region::all()).rotation_degrees([0.0, 0.0, 270.0])]);
+    let l26 = RectLattice::new([cm(-12.2682), cm(-12.2682), cm(-1e+50)], [cm(1.63576), cm(1.63576), cm(2e+50)], [15, 15, 1], vec![u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone()]);
+    let u260 = Universe::new(vec![Cell::new(&l26, outrammc::Region::all())]);
+    let u620 = Universe::new(vec![Cell::new(&u260, outrammc::Region::all()).rotation_degrees([0.0, 0.0, 180.0])]);
+    let l25 = RectLattice::new([cm(-12.2682), cm(-12.2682), cm(-1e+50)], [cm(1.63576), cm(1.63576), cm(2e+50)], [15, 15, 1], vec![u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone()]);
+    let u250 = Universe::new(vec![Cell::new(&l25, outrammc::Region::all())]);
+    let u630 = Universe::new(vec![Cell::new(&u250, outrammc::Region::all()).rotation_degrees([0.0, 0.0, 180.0])]);
+    let l24 = RectLattice::new([cm(-12.2682), cm(-12.2682), cm(-1e+50)], [cm(1.63576), cm(1.63576), cm(2e+50)], [15, 15, 1], vec![u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone()]);
+    let u240 = Universe::new(vec![Cell::new(&l24, -&s7)]);
+    let l36 = RectLattice::new([cm(-12.2682), cm(-12.2682), cm(-1e+50)], [cm(1.63576), cm(1.63576), cm(2e+50)], [15, 15, 1], vec![u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone()]);
+    let u360 = Universe::new(vec![Cell::new(&l36, outrammc::Region::all())]);
+    let u650 = Universe::new(vec![Cell::new(&u360, outrammc::Region::all()).rotation_degrees([0.0, 0.0, 270.0])]);
+    let u660 = Universe::new(vec![Cell::new(&u260, outrammc::Region::all()).rotation_degrees([0.0, 0.0, 270.0])]);
+    let u520 = Universe::new(vec![Cell::new(&u360, outrammc::Region::all()).rotation_degrees([0.0, 0.0, 180.0])]);
+    let u3 = Universe::new(vec![Cell::new(&m3, -&s2), Cell::new(&m0, !&s2)]);
+    let l33 = RectLattice::new([cm(-12.2682), cm(-12.2682), cm(-1e+50)], [cm(1.63576), cm(1.63576), cm(2e+50)], [15, 15, 1], vec![u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u3.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u2.clone(), u2.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u2.clone(), u2.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u2.clone(), u2.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u2.clone(), u2.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone()]);
+    let u333 = Universe::new(vec![Cell::new(&l33, outrammc::Region::all())]);
+    let u888 = Universe::new(vec![Cell::new(&u333, outrammc::Region::all()).rotation_degrees([0.0, 0.0, 180.0])]);
+    let l22 = RectLattice::new([cm(-12.2682), cm(-12.2682), cm(-1e+50)], [cm(1.63576), cm(1.63576), cm(2e+50)], [15, 15, 1], vec![u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u3.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u3.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u2.clone(), u2.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u2.clone(), u2.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u2.clone(), u2.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u2.clone(), u2.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone()]);
+    let u222 = Universe::new(vec![Cell::new(&l22, outrammc::Region::all())]);
+    let u555 = Universe::new(vec![Cell::new(&u222, outrammc::Region::all()).rotation_degrees([0.0, 0.0, 180.0])]);
+    let u998 = Universe::new(vec![Cell::new(&u333, outrammc::Region::all()).rotation_degrees([0.0, 0.0, 270.0])]);
+    let u560 = Universe::new(vec![Cell::new(&u250, outrammc::Region::all()).rotation_degrees([0.0, 0.0, 270.0])]);
+    let u410 = Universe::new(vec![Cell::new(&u140, outrammc::Region::all()).rotation_degrees([0.0, 0.0, 90.0])]);
+    let u444 = Universe::new(vec![Cell::new(&u222, outrammc::Region::all()).rotation_degrees([0.0, 0.0, 90.0])]);
+    let l11 = RectLattice::new([cm(-12.2682), cm(-12.2682), cm(-1e+50)], [cm(1.63576), cm(1.63576), cm(2e+50)], [15, 15, 1], vec![u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u3.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u3.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u2.clone(), u2.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u2.clone(), u2.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u2.clone(), u2.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u2.clone(), u2.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u3.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u3.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u1.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone(), u2.clone()]);
+    let u111 = Universe::new(vec![Cell::new(&l11, outrammc::Region::all())]);
+    let u666 = Universe::new(vec![Cell::new(&u222, outrammc::Region::all()).rotation_degrees([0.0, 0.0, 270.0])]);
+    let u470 = Universe::new(vec![Cell::new(&u140, outrammc::Region::all()).rotation_degrees([0.0, 0.0, 270.0])]);
+    let u130 = Universe::new(vec![Cell::new(&u150, outrammc::Region::all()).rotation_degrees([0.0, 0.0, 90.0])]);
+    let u320 = Universe::new(vec![Cell::new(&u250, outrammc::Region::all()).rotation_degrees([0.0, 0.0, 90.0])]);
+    let u777 = Universe::new(vec![Cell::new(&u333, outrammc::Region::all()).rotation_degrees([0.0, 0.0, 90.0])]);
+    let u220 = Universe::new(vec![Cell::new(&u260, outrammc::Region::all()).rotation_degrees([0.0, 0.0, 90.0])]);
+    let u230 = Universe::new(vec![Cell::new(&u360, outrammc::Region::all()).rotation_degrees([0.0, 0.0, 90.0])]);
+    let l99 = RectLattice::new([cm(-85.8774), cm(-85.8774), cm(-1e+50)], [cm(24.5364), cm(24.5364), cm(2e+50)], [7, 7, 1], vec![u999.clone(), u999.clone(), u510.clone(), u740.clone(), u570.clone(), u999.clone(), u999.clone(), u999.clone(), u620.clone(), u630.clone(), u240.clone(), u650.clone(), u660.clone(), u999.clone(), u510.clone(), u520.clone(), u888.clone(), u555.clone(), u998.clone(), u560.clone(), u570.clone(), u410.clone(), u240.clone(), u444.clone(), u111.clone(), u666.clone(), u240.clone(), u470.clone(), u130.clone(), u320.clone(), u777.clone(), u222.clone(), u333.clone(), u360.clone(), u150.clone(), u999.clone(), u220.clone(), u230.clone(), u240.clone(), u250.clone(), u260.clone(), u999.clone(), u999.clone(), u999.clone(), u130.clone(), u140.clone(), u150.clone(), u999.clone(), u999.clone()]);
+    let u0 = Universe::new(vec![Cell::new(&l99, (!&s3 & -&s4 & -&s5)), Cell::new(&m2, (!&s3 & -&s4 & !&s5 & -&s6))]);
+    let root = Geometry::from_universe(u0).materials(&[&m0, &m1, &m2, &m3]);
+    let settings = KeffSettings {
+        temperature_k: 293.6,
+        source_only_fissionable: false,
+        ..KeffSettings::new(100, 0, 2)
+    };
+    compare(
+        root,
+        SourceBox { lower: Position::new(-1.0, -1.0, -1.0), upper: Position::new(1.0, 1.0, 1.0) },
+        settings,
+        true,
+        &[("c_H_in_H2O", &["H1"][..])],
+        &[0x3fed2ac81d97e7bc, 0x3ff186d80b6ff3e8],
+        &[0xd24b281357f245a5],
+        vec![],
+        (19094, 0x67bce9f4e810266f),
     );
 }
 

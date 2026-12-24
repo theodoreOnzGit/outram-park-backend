@@ -403,6 +403,7 @@ fn build_lwr_cell() -> Result<BuiltCase, String> {
         fill: outram_mc_libs::geometry::cell::CellFill::Void,
         temperature: Some(T),
         translation: Position::ZERO,
+        rotation: None,
         tracking: None,
     };
     let clad = Cell::material(

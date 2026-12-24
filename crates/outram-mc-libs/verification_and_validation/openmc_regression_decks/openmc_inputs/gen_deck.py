@@ -331,8 +331,8 @@ def emit(name, deck_text, densities, ks, banks, references, tracks, skipped):
             raise Unsupported("cell temperature")
         if getattr(cell, "density", None) is not None:
             raise Unsupported("cell density")
-        if getattr(cell, "rotation", None) is not None:
-            raise Unsupported("cell rotation")
+        if getattr(cell, "rotation", None) is not None and len(cell.rotation) != 3:
+            raise Unsupported("cell rotation given as a matrix")
         if cell.fill_type == "material":
             return f"&{materials[cell.fill.id]}"
         if cell.fill_type == "void":
@@ -353,6 +353,8 @@ def emit(name, deck_text, densities, ks, banks, references, tracks, skipped):
                 move = ""
                 if c.translation is not None:
                     move = f".translation_at(Position::new({', '.join(num(x) for x in c.translation)}))"
+                if getattr(c, "rotation", None) is not None:
+                    move += f".rotation_degrees([{', '.join(num(x) for x in c.rotation)}])"
                 named = f".id({c.id})" if c.id in tallied_cells else ""
                 cells.append(f"Cell::new({fill}, {where}){move}{named}")
             done[key] = f"u{u.id}"

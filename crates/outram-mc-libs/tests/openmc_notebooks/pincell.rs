@@ -519,6 +519,7 @@ fn uo2_pincell_geometry() -> Geometry {
         fill: CellFill::Void,
         temperature: Some(T),
         translation: Position::ZERO,
+        rotation: None,
         tracking: None,
     };
     // Clad: outside gap_or ∩ inside clad_or.

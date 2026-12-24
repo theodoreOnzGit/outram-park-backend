@@ -1424,6 +1424,7 @@ pub fn to_csg_geometry(mesh: &Mesh) -> Result<crate::csg::geometry::Geometry, Ex
         fill: CellFill::Void,
         temperature: None,
         translation: Position::ZERO,
+        rotation: None,
         tracking: None,
     };
     Ok(Geometry::new(surfaces, vec![cell], vec![Universe::new(0, vec![0])], vec![], 0))

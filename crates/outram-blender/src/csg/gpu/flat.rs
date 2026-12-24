@@ -156,6 +156,11 @@ pub enum FlattenError {
     TooDeep(usize),
     /// An index does not fit the 32-bit encoding.
     TooLarge,
+    /// A cell rotates its fill: the GPU tracer has pure translations only.
+    RotationUnsupported {
+        /// Cell index.
+        cell: usize,
+    },
 }
 
 impl core::fmt::Display for FlattenError {
@@ -165,6 +170,7 @@ impl core::fmt::Display for FlattenError {
             Self::RegionTooDeep { cell } => write!(f, "cell {cell}'s region is too deep"),
             Self::TooDeep(d) => write!(f, "geometry nests {d} levels (GPU limit {MAX_DEPTH})"),
             Self::TooLarge => write!(f, "geometry too large for 32-bit indices"),
+            Self::RotationUnsupported { cell } => write!(f, "cell {cell} rotates its fill (no GPU support)"),
         }
     }
 }
@@ -442,6 +448,9 @@ pub fn flatten_with(g: &Geometry, index: bool) -> Result<FlatGeometry, FlattenEr
     let mut toks: Vec<u32> = Vec::new();
     let mut cells = Vec::with_capacity(g.cells.len() * CELL_WORDS);
     for (i, c) in g.cells.iter().enumerate() {
+        if c.rotation.is_some() {
+            return Err(FlattenError::RotationUnsupported { cell: i });
+        }
         let (t, simple) = encode_region(i, &c.region)?;
         let (kind, fill) = match c.fill {
             CellFill::Material(m) => (0u32, idx(m)?),

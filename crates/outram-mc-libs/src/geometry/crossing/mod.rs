@@ -412,7 +412,10 @@ pub trait GeometryExt {
     ///
     /// # How the conversion is exact
     ///
-    /// Nested frames in this crate are **pure translations** (no rotation), as
+    /// **CORRECTED 2026-12-24** (gh:#2201): below a rotating cell the point and
+    /// direction are taken down with [`Geometry::to_level_frame`] instead. In
+    /// the unrotated case described here,
+    /// nested frames in this crate are **pure translations** (no rotation), as
     /// [`Geometry::distance_to_boundary`] already relies on. So the global frame
     /// and level `coord_level` differ by a constant offset and a direction
     /// needs no transformation at all.
@@ -637,6 +640,20 @@ impl GeometryExt for Geometry {
         // levels[coord_level].r`. The subtraction form is catastrophic
         // cancellation and its ~1e-16 error is amplified to 1e-9 by the
         // `dot == 0.0` branch in `nudge_across` — see [`Coord::offset`].
+        // In a rotated frame `global - offset` is not the local point: take
+        // the point and direction down the levels, so the side of the surface
+        // the particle is on is judged in the surface's own frame. A
+        // transmissive surface moves neither; a boundary condition in a
+        // rotated frame is not ported (`Cell::rotation`).
+        if self.rotated_above(path, coord_level) {
+            assert!(
+                self.surfaces[i_surf].bc() == crate::geometry::surface::BoundaryType::Transmissive,
+                "surface {i_surf} has a boundary condition inside a rotated universe, which is not supported"
+            );
+            let (r_local, u_local) = self.to_level_frame(path, coord_level, r_global, u);
+            let crossed = self.cross_surface(i_surf, r_local, u_local, seed);
+            return SurfaceCrossing { r: r_global, u, ..crossed };
+        }
         let offset = path.levels[coord_level].offset;
         let local = r_global - offset;
         let crossed = self.cross_surface(i_surf, local, u, seed);

@@ -56,6 +56,9 @@
 //!   [`crate::spatial_mesh::RegularMesh`].
 //! - **Cell rotations** in the Phong normal (`plot.cpp:1828-1833`) — this
 //!   crate's nested frames are pure translations, so there is nothing to undo.
+//!   **CORRECTED 2026-12-24** (gh:#2201): a cell may now rotate its fill; the
+//!   slice plot locates each pixel through the rotation, while the ray-traced
+//!   plot and the GPU paths do not support it.
 //!
 //! Known behavioural differences of the ray tracer are listed in
 //! [`raytrace`]; measured agreement with `openmc --plot` is in

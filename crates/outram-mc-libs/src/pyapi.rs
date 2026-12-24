@@ -549,13 +549,14 @@ pub struct Cell {
     region: Region,
     temperature_kelvin: Option<f64>,
     translation_cm: [f64; 3],
+    rotation_degrees: Option<[f64; 3]>,
     id: Option<i32>,
 }
 
 impl Cell {
     #[must_use]
     pub fn new(fill: impl Into<Fill>, region: Region) -> Self {
-        Cell { fill: fill.into(), region, temperature_kelvin: None, translation_cm: [0.0; 3], id: None }
+        Cell { fill: fill.into(), region, temperature_kelvin: None, translation_cm: [0.0; 3], rotation_degrees: None, id: None }
     }
 
     /// `openmc.Cell(cell_id=...)`: a name for this cell that a cell tally
@@ -579,6 +580,17 @@ impl Cell {
     #[must_use]
     pub fn translation_at(mut self, offset: Position) -> Self {
         self.translation_cm = [offset.x, offset.y, offset.z];
+        self
+    }
+
+    /// `cell.rotation = (phi, theta, psi)`: angles **in degrees** about `x`,
+    /// `y` and `z`, of a universe or lattice fill. Plain numbers rather than
+    /// `uom` angles because upstream builds the matrix from the degrees
+    /// (`src/cell.cpp:64`), and a round trip through radians would not give the
+    /// same bits.
+    #[must_use]
+    pub fn rotation_degrees(mut self, angles: [f64; 3]) -> Self {
+        self.rotation_degrees = Some(angles);
         self
     }
 
@@ -767,6 +779,7 @@ impl Lowering {
             self.cells[slot].fill = fill;
             let [x, y, z] = cell.translation_cm;
             self.cells[slot].translation = Position::new(x, y, z);
+            self.cells[slot].rotation = cell.rotation_degrees.map(crate::geometry::cell::rotation_matrix_from_degrees);
         }
         index
     }

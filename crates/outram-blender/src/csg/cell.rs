@@ -278,6 +278,16 @@ pub struct Cell {
     /// (`coord.r -= translation`). Zero for material cells and untranslated fills.
     /// Mirrors `Cell::translation_` in `src/cell.cpp`.
     pub translation: Position,
+    /// Rotation of a fill universe's frame, the row-major 3x3 matrix OpenMC
+    /// stores (`Cell::rotation_`, `src/cell.cpp:set_rotation`): a child's
+    /// position is `M (r - translation)` and its direction `M u`
+    /// (`LocalCoord::rotate`). `None`, the usual case, rotates nothing. Set it
+    /// with [`rotation_matrix_from_degrees`] (gh:#2201).
+    ///
+    /// Not supported in a rotated frame: a surface with a boundary condition
+    /// (the transport refuses the crossing), and the GPU and ray-traced plot
+    /// paths (the GPU flattening refuses the geometry).
+    pub rotation: Option<[f64; 9]>,
     /// How particles are transported through this region, or `None` to
     /// **inherit** from the enclosing region.
     ///
@@ -342,7 +352,59 @@ impl core::fmt::Debug for NeighborList {
     }
 }
 
+/// The matrix `Cell::set_rotation` builds from the angles `[phi, theta, psi]`
+/// **in degrees** about `x`, `y` and `z` (`src/cell.cpp:48-88`): the inverse
+/// of the rotation applied to the universe, operation for operation.
+#[must_use]
+pub fn rotation_matrix_from_degrees(angles: [f64; 3]) -> [f64; 9] {
+    #[allow(unused_imports)]
+    use petir::mathf::RealMath as _;
+    let pi = core::f64::consts::PI;
+    let phi = -angles[0] * pi / 180.0;
+    let theta = -angles[1] * pi / 180.0;
+    let psi = -angles[2] * pi / 180.0;
+    [
+        theta.r_cos() * psi.r_cos(),
+        -phi.r_cos() * psi.r_sin() + phi.r_sin() * theta.r_sin() * psi.r_cos(),
+        phi.r_sin() * psi.r_sin() + phi.r_cos() * theta.r_sin() * psi.r_cos(),
+        theta.r_cos() * psi.r_sin(),
+        phi.r_cos() * psi.r_cos() + phi.r_sin() * theta.r_sin() * psi.r_sin(),
+        -phi.r_sin() * psi.r_cos() + phi.r_cos() * theta.r_sin() * psi.r_sin(),
+        -theta.r_sin(),
+        phi.r_sin() * theta.r_cos(),
+        phi.r_cos() * theta.r_cos(),
+    ]
+}
+
 impl Cell {
+    /// A position in this cell's fill frame: `r - translation`, rotated.
+    #[must_use]
+    pub fn to_fill_frame(&self, r: Position) -> Position {
+        let r = r - self.translation;
+        match &self.rotation {
+            None => r,
+            // `Position::rotate` (`src/position.cpp`).
+            Some(m) => Position::new(
+                r.x * m[0] + r.y * m[1] + r.z * m[2],
+                r.x * m[3] + r.y * m[4] + r.z * m[5],
+                r.x * m[6] + r.y * m[7] + r.z * m[8],
+            ),
+        }
+    }
+
+    /// A direction in this cell's fill frame.
+    #[must_use]
+    pub fn direction_in_fill_frame(&self, u: Direction) -> Direction {
+        match &self.rotation {
+            None => u,
+            Some(m) => Direction {
+                u: u.u * m[0] + u.v * m[1] + u.w * m[2],
+                v: u.u * m[3] + u.v * m[4] + u.w * m[5],
+                w: u.u * m[6] + u.v * m[7] + u.w * m[8],
+            },
+        }
+    }
+
     /// Build a material cell with no translation — the common leaf case.
     pub fn material(
         id: i32,
@@ -356,6 +418,7 @@ impl Cell {
             fill: CellFill::Material(material_idx),
             temperature: temperature.into(),
             translation: Position::ZERO,
+            rotation: None,
             tracking: None,
             neighbors: Default::default(),
         }
@@ -369,6 +432,7 @@ impl Cell {
             fill,
             temperature: None,
             translation,
+            rotation: None,
             tracking: None,
             neighbors: Default::default(),
         }
