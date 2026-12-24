@@ -155,7 +155,7 @@ fn is_close_to_upstreams_coupled_results() {
 
 /// `deplete_decay_only`, `operator_type="independent"`: `power=0`, two steps of
 /// one half-life each, upstream's own assertions at its 1e-14. The coupled
-/// operator case is not ported here.
+/// operator case is [`coupled_decay_only_halves_the_metastables`].
 #[test]
 fn decay_only_halves_the_metastables() {
     let xml = match DepletionChainXml::parse(&file("openmc_inputs/chain_simple_decay.xml")) {
@@ -187,6 +187,75 @@ fn decay_only_halves_the_metastables() {
     let atoms = |nuclide: &str| match results.get_atoms("1", nuclide) {
         Ok((_, atoms)) => atoms,
         Err(e) => panic!("{e}"),
+    };
+    let same = |a: f64, b: f64| assert!(((a - b) / b).abs() <= 1.0e-14, "{a:e} != {b:e}");
+    let (xe_m, xe, cs_m, cs) = (atoms("Xe135_m1"), atoms("Xe135"), atoms("Cs135_m1"), atoms("Cs135"));
+    same(xe_m[0], xe_m[1] * 2.0);
+    same(xe[1], xe_m[1]);
+    same(cs_m[0], cs_m[2] * 2.0);
+    same(cs[2], cs_m[2]);
+}
+
+/// `deplete_decay_only`, `operator_type="coupled"`: the same two steps at
+/// `power=0` through `CoupledOperator`, which then runs no transport and
+/// loads no cross sections. Upstream's four assertions at its 1e-14 (they
+/// compare the run with itself, so the initial composition is free).
+///
+/// **Result (2026-12-24):** all four hold.
+#[test]
+fn coupled_decay_only_halves_the_metastables() {
+    use outram_mc_libs::depletion::chain::DepletionChain;
+    use outram_mc_libs::depletion::coupled_operator::{ChainNuclideData, CoupledNormalization, CoupledOperator};
+    use outram_mc_libs::outrammc::{cm, BoundaryType::Reflective, Cell, Geometry, Position, SourceBox, Universe};
+    use petir::depletion::integrators::{DepletionIntegrator, Integrator};
+    use petir::depletion::CramSolver;
+
+    let fuel = outrammc::Material::new("uo2").add_nuclide("U235", 1.0e-3).add_nuclide("Xe135_m1", 1.0e-3).add_nuclide("Cs135_m1", 1.0e-3);
+    // The geometry is never tracked: any closed one will do.
+    let pin = outrammc::ZCylinder(cm(0.42)).boundary_type(Reflective);
+    let root = Universe::new(vec![Cell::new(&fuel, -&pin)]);
+    let source = SourceBox { lower: Position::default(), upper: Position::default() };
+    let model = outrammc::Model::new(Geometry::from_universe(root), outrammc::Settings::from_keff(&outrammc::lib::KeffSettings::new(1000, 5, 5), source));
+    let (geometry, materials) = model.parts();
+
+    let chain = match DepletionChain::from_chain_xml_file(
+        std::path::Path::new(&format!("{}/verification_and_validation/deplete_no_transport_vs_openmc/openmc_inputs/chain_simple_decay.xml", env!("CARGO_MANIFEST_DIR"))),
+        0.0253,
+    ) {
+        Ok(chain) => chain,
+        Err(e) => panic!("chain: {e}"),
+    };
+    let names: Vec<String> = chain.nuclide_names().iter().map(|s| (*s).to_owned()).collect();
+    let n0: Vec<f64> = names.iter().map(|n| if n == "Xe135_m1" || n == "Cs135_m1" { 1.0e-3 * 1.0e24 * volume() } else { 0.0 }).collect();
+    let data = vec![ChainNuclideData::default(); names.len()];
+    let mut op = match CoupledOperator::new(
+        std::sync::Arc::new(geometry.clone()),
+        std::sync::Arc::new(Vec::new()),
+        materials.to_vec(),
+        source,
+        outrammc::lib::KeffSettings::new(1000, 5, 5),
+        vec![0],
+        vec![volume()],
+        chain,
+        data,
+        vec![1.0e-5, 2.0e7],
+        CoupledNormalization::FissionQ,
+    ) {
+        Ok(op) => op,
+        Err(e) => panic!("{e}"),
+    };
+    let mut integrator = match DepletionIntegrator::new(Integrator::Predictor, CramSolver::Cram48, vec![917.4, 2262.6], vec![0.0; 2]) {
+        Ok(integrator) => integrator,
+        Err(e) => panic!("{e}"),
+    };
+    let records = match integrator.integrate(&mut op, vec![n0], true) {
+        Ok(records) => records,
+        Err(e) => panic!("{e:?}"),
+    };
+    assert_eq!(op.calls, 0, "no transport at zero power");
+    let atoms = |nuclide: &str| match names.iter().position(|n| n == nuclide) {
+        Some(j) => records.iter().map(|r| r.n[0][j]).collect::<Vec<f64>>(),
+        None => panic!("{nuclide} not in the chain"),
     };
     let same = |a: f64, b: f64| assert!(((a - b) / b).abs() <= 1.0e-14, "{a:e} != {b:e}");
     let (xe_m, xe, cs_m, cs) = (atoms("Xe135_m1"), atoms("Xe135"), atoms("Cs135_m1"), atoms("Cs135"));
