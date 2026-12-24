@@ -664,7 +664,7 @@ pub(crate) fn run_keff_csg_seq_progress<G: FnMut(GenerationProgress) + Send>(
         }
         // Close the batch: flush this generation's track-length totals into the
         // tally as one realization (mean/variance are over active generations).
-        if active {
+        if settings.closes_batch(gen) {
             if let Some(t) = tally.as_deref_mut() {
                 // Report-only per-batch log (GitHub #506): reads, draws nothing.
                 if let Some(log) = &settings.tally_batch_log {
@@ -676,7 +676,7 @@ pub(crate) fn run_keff_csg_seq_progress<G: FnMut(GenerationProgress) + Send>(
                     // `Tally::accumulate`: value * (1 / n_particles), in that order
                     // of operations (gh:#2201). ~~value / source weight~~ until
                     // 2026-12-24.
-                    let norm = 1.0 / settings.n_particles as f64;
+                    let norm = 1.0 / (settings.n_particles * settings.batch_generations()) as f64;
                     batch.iter_mut().for_each(|v| *v *= norm);
                 }
                 flush_batch(t, &mut batch);
@@ -693,8 +693,9 @@ pub(crate) fn run_keff_csg_seq_progress<G: FnMut(GenerationProgress) + Send>(
         // and its banking keff; the collision production over the source
         // weight (gh:#692) only when a flight was delta-tracked.
         let source_weight = source.iter().map(|s| s.wgt).sum::<f64>();
+        let (running, tracklength) = openmc_keff.accumulate_generation(est);
         let k_gen = OpenMcKeff::generation_k(
-            est[2],
+            tracklength,
             production,
             source_weight,
             settings.n_particles,
@@ -710,7 +711,7 @@ pub(crate) fn run_keff_csg_seq_progress<G: FnMut(GenerationProgress) + Send>(
             entropy.push(h);
         }
         k_by_generation.push(k_gen);
-        openmc_keff.add_estimators(est, source_weight, any_delta, active);
+        openmc_keff.add_estimators(running, source_weight, any_delta, active, settings.ends_batch(gen));
         k_running = openmc_keff.after_generation(k_gen, active);
         if active {
             active_k.push(k_gen);
@@ -1061,7 +1062,7 @@ pub(crate) fn run_keff_csg_par_progress<G: FnMut(GenerationProgress) + Send>(
 
             // Close the batch: flush this generation's track-length totals into the
             // tally as one realization (mean/variance over active generations).
-            if active {
+            if settings.closes_batch(gen) {
                 if let Some(t) = tally.as_deref_mut() {
                     // Report-only per-batch log (GitHub #506): reads, draws nothing.
                     if let Some(log) = &settings.tally_batch_log {
@@ -1072,7 +1073,7 @@ pub(crate) fn run_keff_csg_par_progress<G: FnMut(GenerationProgress) + Send>(
                         // `Tally::accumulate`: value * (1 / n_particles), in that order
                         // of operations (gh:#2201). ~~value / source weight~~ until
                         // 2026-12-24.
-                        let norm = 1.0 / settings.n_particles as f64;
+                        let norm = 1.0 / (settings.n_particles * settings.batch_generations()) as f64;
                         batch.iter_mut().for_each(|v| *v *= norm);
                     }
                     flush_batch(t, &mut batch);
@@ -1085,8 +1086,9 @@ pub(crate) fn run_keff_csg_par_progress<G: FnMut(GenerationProgress) + Send>(
             }
 
             let source_weight = source.iter().map(|s| s.wgt).sum::<f64>();
+            let (running, tracklength) = openmc_keff.accumulate_generation(est);
             let k_gen = OpenMcKeff::generation_k(
-                est[2],
+                tracklength,
                 production,
                 source_weight, // gh:#692
                 settings.n_particles,
@@ -1102,7 +1104,7 @@ pub(crate) fn run_keff_csg_par_progress<G: FnMut(GenerationProgress) + Send>(
                 entropy.push(h);
             }
             k_by_generation.push(k_gen);
-            openmc_keff.add_estimators(est, source_weight, any_delta, active);
+            openmc_keff.add_estimators(running, source_weight, any_delta, active, settings.ends_batch(gen));
             k_running = openmc_keff.after_generation(k_gen, active);
             if active {
                 active_k.push(k_gen);
@@ -1465,6 +1467,11 @@ pub(crate) struct OpenMcKeff {
     /// Whether every active generation had all three estimators (no
     /// delta-tracked flight, so the track length is complete).
     combinable: bool,
+    /// Realizations (batches) in `est_sum`, `est_sum_sq` and `cross`.
+    n_batches: usize,
+    /// The open batch's running estimator sums, source weight and
+    /// delta-flight flag.
+    pending: ([f64; 3], f64, bool),
 }
 
 /// OpenMC's combined `k` (`openmc_get_keff`, `src/eigenvalue.cpp:427-584`):
@@ -1497,16 +1504,44 @@ impl OpenMcKeff {
         }
     }
 
-    /// Record one generation's three estimator sums (collision, absorption,
-    /// track length, before division) over its source weight, as
-    /// `accumulate_tallies` does in an active batch. Call it before
-    /// [`Self::after_generation`] for the same generation; inactive
-    /// generations are ignored, as OpenMC zeroes them.
-    pub(crate) fn add_estimators(&mut self, sums: [f64; 3], source_weight: f64, any_delta: bool, active: bool) {
+    /// The open batch's running estimator sums (collision, absorption, track
+    /// length), zero at a batch's start. OpenMC's global tallies keep these
+    /// across a batch's generations, and `calculate_generation_keff` takes a
+    /// generation's `k` as the difference across it (gh:#2201).
+    pub(crate) fn batch_sums(&self) -> [f64; 3] {
+        self.pending.0
+    }
+
+    /// Add a generation's own sums to the open batch's: the new running sums,
+    /// and the generation's track-length total as the difference across it.
+    /// OpenMC's `finalize_generation` adds each generation to the global tally
+    /// and `calculate_generation_keff` subtracts the value before it, so with
+    /// several generations per batch the rounding is this, not the plain sum.
+    pub(crate) fn accumulate_generation(&self, sums: [f64; 3]) -> ([f64; 3], f64) {
+        let before = self.batch_sums();
+        let running = [before[0] + sums[0], before[1] + sums[1], before[2] + sums[2]];
+        (running, running[2] - before[2])
+    }
+
+    /// Record a generation: `sums` are [`Self::accumulate_generation`]'s running
+    /// sums, before division, and `source_weight` its own. At the batch's last
+    /// generation (`ends_batch`) the sums over the batch's weight make one
+    /// realization, as `accumulate_tallies` does in an active batch. Call it
+    /// before [`Self::after_generation`] for the same generation; inactive
+    /// batches make none, as OpenMC zeroes them.
+    pub(crate) fn add_estimators(&mut self, sums: [f64; 3], source_weight: f64, any_delta: bool, active: bool, ends_batch: bool) {
+        self.pending.0 = sums;
+        self.pending.1 += source_weight;
+        self.pending.2 |= any_delta;
+        if !ends_batch {
+            return;
+        }
+        let (sums, source_weight, any_delta) = core::mem::take(&mut self.pending);
         if !active {
             return;
         }
-        if self.n_active == 0 {
+        self.n_batches += 1;
+        if self.n_batches == 1 {
             self.combinable = true;
         }
         self.combinable &= !any_delta;
@@ -1524,10 +1559,10 @@ impl OpenMcKeff {
     /// (`openmc_get_keff`), operation for operation; `None` when a
     /// delta-tracked flight left the track length incomplete.
     pub(crate) fn combined(&self) -> Option<KCombined> {
-        if !self.combinable && self.n_active > 0 {
+        if !self.combinable && self.n_batches > 0 {
             return None;
         }
-        let n_i = self.n_active as i64;
+        let n_i = self.n_batches as i64;
         if n_i <= 3 {
             let (m, sd) = self.mean_std();
             return Some((m, if n_i <= 1 { f64::INFINITY } else { sd }));
@@ -5085,8 +5120,9 @@ impl CsgPowerIteration {
         let active = gen >= self.settings.n_inactive;
         // gh:#2150: OpenMC's generation k and banking keff (`OpenMcKeff`).
         let source_weight = self.source.iter().map(|s| s.wgt).sum::<f64>(); // gh:#692
+        let (running, tracklength) = self.openmc_keff.accumulate_generation(est);
         let k_gen = OpenMcKeff::generation_k(
-            est[2],
+            tracklength,
             production,
             source_weight,
             n,
@@ -5094,7 +5130,7 @@ impl CsgPowerIteration {
             !next_bank.is_empty(),
             self.settings.k_normalisation,
         );
-        self.openmc_keff.add_estimators(est, source_weight, any_delta, active);
+        self.openmc_keff.add_estimators(running, source_weight, any_delta, active, self.settings.ends_batch(gen));
         self.k_running = self.openmc_keff.after_generation(k_gen, active);
         if active {
             self.active_k.push(k_gen);

@@ -761,9 +761,10 @@ impl DistributedPowerIteration {
         // The delta-tracked pebble driver (`openmc_comb` false) keeps its
         // own bookkeeping: production over n, banking with that k.
         let source_weight = self.source.iter().map(|s| s.wgt).sum::<f64>();
+        let (running, tracklength) = self.openmc_keff.accumulate_generation(est);
         let k_gen = if self.openmc_comb {
             super::OpenMcKeff::generation_k(
-                est[2],
+                tracklength,
                 production,
                 source_weight,
                 self.settings.n_particles,
@@ -780,7 +781,7 @@ impl DistributedPowerIteration {
         }
         self.k_by_generation.push(k_gen);
         if self.openmc_comb {
-            self.openmc_keff.add_estimators(est, source_weight, any_delta, active);
+            self.openmc_keff.add_estimators(running, source_weight, any_delta, active, self.settings.ends_batch(self.generation));
             self.k_running = self.openmc_keff.after_generation(k_gen, active);
         } else {
             self.k_running = k_gen.max(1.0e-6);

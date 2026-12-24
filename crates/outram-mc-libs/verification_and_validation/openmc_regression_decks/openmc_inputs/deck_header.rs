@@ -158,14 +158,16 @@ fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: b
         assert_tally(&tally, bins, expected);
     }
 
-    // The source each generation makes for the next: the same run stepped one
+    // The source each batch makes for the next: the same run stepped one
     // generation at a time. The last one is not made (nothing follows it).
     let mut iteration = CsgPowerIteration::new(&model.geometry, &model.materials, &nuclides, source, &keff);
     for (batch, expected) in banks.iter().enumerate() {
-        if iteration.step(&model.geometry, &model.materials, &nuclides).is_none() {
-            panic!("generation {} did not run", batch + 1);
+        for _ in 0..keff.generations_per_batch {
+            if iteration.step(&model.geometry, &model.materials, &nuclides).is_none() {
+                panic!("batch {} did not run", batch + 1);
+            }
         }
-        assert_eq!(digest(&iteration.source_sites()), *expected, "source bank after generation {}", batch + 1);
+        assert_eq!(digest(&iteration.source_sites()), *expected, "source bank after batch {}", batch + 1);
     }
 }
 

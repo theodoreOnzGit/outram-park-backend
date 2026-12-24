@@ -399,7 +399,7 @@ def emit(name, deck_text, densities, ks, banks, references, tracks, skipped):
                "entropy_mesh", "mesh", "state_point", "source_point", "confidence_intervals",
                "trace", "log_grid_bins", "summary",
                "survival_biasing", "cutoff", "ufs_mesh", "ptables", "stride",
-               "create_fission_neutrons", "resonance_scattering"}
+               "create_fission_neutrons", "resonance_scattering", "generations_per_batch"}
     # Settings that only write a file: `k`, bank, tracks and tallies are
     # compared; the file itself is not.
     written = {"surf_source_write": "surface-source file", "collision_track": "collision-track records"}
@@ -638,12 +638,17 @@ def emit(name, deck_text, densities, ks, banks, references, tracks, skipped):
                   f"            threshold: {num(keff_trigger.findtext('threshold'))},\n"
                   "            ignore_zeros: false,\n        }),\n"
                   f"        keff_trigger_min_active: {st.batches - inactive},")
+    per_batch = int(settings_xml.findtext("generations_per_batch") or 1)
+    if per_batch > 1:
+        if "keff_trigger" in extra:
+            raise Unsupported("trigger with generations_per_batch")
+        extra += f"\n        generations_per_batch: {per_batch},"
     ptables = "false" if settings_xml.findtext("ptables") == "false" else "true"
     point = lambda p: f"Position::new({', '.join(num(x) for x in p)})"
     lines.append(
         f"    let settings = KeffSettings {{\n        temperature_k: {num(default_temperature)},\n"
         f"        source_only_fissionable: {fissionable},{extra}\n"
-        f"        ..KeffSettings::new({st.particles}, {inactive}, {active_generations})\n    }}{seed};")
+        f"        ..KeffSettings::new({st.particles}, {inactive * per_batch}, {active_generations * per_batch})\n    }}{seed};")
     stride = settings_xml.findtext("stride")
     if stride is not None:
         lines.append(f"    let settings = with_stride(settings, {int(stride)});")

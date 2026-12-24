@@ -213,6 +213,15 @@ pub struct KeffSettings {
     /// stop a run after 2 active generations.~~ **CORRECTED 2026-11-19**
     /// (gh:#703).
     pub keff_trigger_min_active: usize,
+    /// **Generations per batch**, OpenMC's `<generations_per_batch>`
+    /// (gh:#2201). Default 1. `n_inactive` and `n_active` stay counts of
+    /// *generations*: a deck of `b` batches is `b * generations_per_batch` of
+    /// them. A tally accumulates one realization per batch of this many active
+    /// generations, divided by `n_particles * generations_per_batch`
+    /// (`Tally::accumulate`), and the combined `k` uses one realization per
+    /// batch. The generation `k`, the banking `keff` and `k`'s mean and std are
+    /// per generation, as upstream. 0 behaves as 1.
+    pub generations_per_batch: usize,
     /// **Lost-particle limit, absolute** (gh:#699). Upstream aborts when
     /// `n_lost >= max_lost_particles (10)` **and**
     /// `n_lost >= rel_max_lost_particles (1e-6) * n_simulated`
@@ -320,6 +329,7 @@ impl Default for KeffSettings {
             variance_reduction: Default::default(),
             keff_trigger: None,
             keff_trigger_min_active: 20,
+            generations_per_batch: 1,
             max_lost_particles: 10,
             normalise_tallies: true,
             rel_max_lost_particles: 1.0e-6,
@@ -338,6 +348,22 @@ impl Default for KeffSettings {
 }
 
 impl KeffSettings {
+    /// Generations per batch, at least 1.
+    pub(crate) fn batch_generations(&self) -> usize {
+        self.generations_per_batch.max(1)
+    }
+
+    /// Whether generation `gen` (0-based) is the last of its batch.
+    pub(crate) fn ends_batch(&self, gen: usize) -> bool {
+        let first = if gen >= self.n_inactive { self.n_inactive } else { 0 };
+        (gen - first + 1) % self.batch_generations() == 0 || gen + 1 == self.n_inactive
+    }
+
+    /// Whether active generation `gen` (0-based) is the last of its batch.
+    pub(crate) fn closes_batch(&self, gen: usize) -> bool {
+        gen >= self.n_inactive && self.ends_batch(gen)
+    }
+
     /// Return a copy of these settings with OpenMC's layout at a given
     /// `total_gen` (gh:#1386); the default is `total_gen = 0`.
     pub fn with_seeding(mut self, seeding: crate::rng::openmc_seeding::OpenMcSeeding) -> Self {
@@ -3488,5 +3514,19 @@ impl KeffSettings {
     pub fn seed(mut self, seed: u64) -> Self {
         self.seed = seed;
         self
+    }
+}
+
+#[cfg(test)]
+mod batch_tests {
+    use super::KeffSettings;
+
+    #[test]
+    fn batches_group_generations() {
+        let settings = KeffSettings { generations_per_batch: 3, ..KeffSettings::new(10, 6, 6) };
+        let ends: Vec<usize> = (0..12).filter(|&g| settings.ends_batch(g)).collect();
+        assert_eq!(ends, [2, 5, 8, 11]);
+        let closes: Vec<usize> = (0..12).filter(|&g| settings.closes_batch(g)).collect();
+        assert_eq!(closes, [8, 11]);
     }
 }

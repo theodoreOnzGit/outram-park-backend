@@ -26,7 +26,6 @@
 //! | deck | why |
 //! |---|---|
 //! | `diff_tally` | OpenMC did not run:           present in your cross_sections.xml file. |
-//! | `eigenvalue_genperbatch` | setting generations_per_batch |
 //! | `ifp/groupwise` | setting ifp_n_generation |
 //! | `ifp/total` | setting ifp_n_generation |
 //! | `lattice_distribmat/True` | generator error: IndexError: list index out of range |
@@ -250,14 +249,16 @@ fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: b
         assert_tally(&tally, bins, expected);
     }
 
-    // The source each generation makes for the next: the same run stepped one
+    // The source each batch makes for the next: the same run stepped one
     // generation at a time. The last one is not made (nothing follows it).
     let mut iteration = CsgPowerIteration::new(&model.geometry, &model.materials, &nuclides, source, &keff);
     for (batch, expected) in banks.iter().enumerate() {
-        if iteration.step(&model.geometry, &model.materials, &nuclides).is_none() {
-            panic!("generation {} did not run", batch + 1);
+        for _ in 0..keff.generations_per_batch {
+            if iteration.step(&model.geometry, &model.materials, &nuclides).is_none() {
+                panic!("batch {} did not run", batch + 1);
+            }
         }
-        assert_eq!(digest(&iteration.source_sites()), *expected, "source bank after generation {}", batch + 1);
+        assert_eq!(digest(&iteration.source_sites()), *expected, "source bank after batch {}", batch + 1);
     }
 }
 
@@ -960,6 +961,33 @@ fn distribmat_matches_openmc() {
         &[0x1b8cc1de355c5348, 0x8fe6fe67ffb6f350, 0xdf44cf99a96ba18d, 0xacca8b8a5fd2c102],
         vec![],
         (91100, 0x0ddbd4c67e3888ba),
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn eigenvalue_genperbatch_matches_openmc() {
+    let m0 = material("m1", &[("U235", 0.011529603096633248)]);
+    let s0 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(10.0)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let u1 = Universe::new(vec![Cell::new(&m0, -&s0)]);
+    let root = Geometry::from_universe(u1).materials(&[&m0]);
+    let settings = KeffSettings {
+        temperature_k: 293.6,
+        source_only_fissionable: false,
+        generations_per_batch: 3,
+        ..KeffSettings::new(1000, 9, 12)
+    };
+    compare(
+        root,
+        SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
+        settings,
+        true,
+        None,
+        &[],
+        &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd439e37c631e4c, 0x3fd3959235e93296, 0x3fd2da3fd3165cf8, 0x3fd2f520fc030456, 0x3fd3d9e8dc77ec5c, 0x3fd36f0aa5036ee7, 0x3fd2e2174b70719a, 0x3fd2b2966e0138ff, 0x3fd2dfe77428accc, 0x3fd40d024de51106, 0x3fd3b8e586515d4c, 0x3fd2fb172ee7eb91, 0x3fd343b4396fce98, 0x3fd2ed58c6766d7b, 0x3fd4586772b9da06, 0x3fd36c69fc11b848, 0x3fd345d62b21fb50, 0x3fd2bccfad0a7fee, 0x3fd3c8cff4c252b2],
+        &[0x8c4d09699f2a9742, 0xc84d2809de633e1f, 0x994cf4b575e1df06, 0x315cddcfa83cd672, 0xfe58bd82fe560c74, 0x173af78d677fde4f],
+        vec![(Tally::new(1, "", vec![], vec![ScoreType::Flux]), 1, 0xdbd0e5a8e0ec6eb1, &[][..])],
+        (2785, 0x7d04fb4a1fcd74c8),
     );
 }
 
