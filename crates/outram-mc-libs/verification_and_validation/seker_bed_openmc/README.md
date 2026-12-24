@@ -2,8 +2,8 @@
 
 **Status (2026-12-24): with a hexagonal tile lattice (`LAYOUT=tiles`) OpenMC
 loads the whole bed in 0.94 GB and its geometry agrees with the rules.** The
-box lattice tried on 2026-12-23 ran out of memory (below). No k is recorded
-yet.
+box lattice tried on 2026-12-23 ran out of memory (below). ~~No k is recorded
+yet.~~ **CORRECTED 2026-12-24:** k = 1.02858 +/- 0.00155 is recorded below.
 
 ## Methodology
 
@@ -91,4 +91,5 @@ ENDF/B-VIII.0 HDF5 library the ICSBEP parity workflow downloads (sha256
 Not pursued further (maintainer, 2026-12-23): Outram Park has its own delta
 tracking, and what matters is that it matches surface tracking on small
 geometries. A leaner OpenMC build (one hexagonal tile universe per pattern of
-missing balls) was suggested and **not tried**.
+missing balls) was suggested and ~~**not tried**~~ **CORRECTED 2026-12-24:**
+tried the next day, and it works ("Hexagonal tile layout" above).
