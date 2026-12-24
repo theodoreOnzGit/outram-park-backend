@@ -67,7 +67,7 @@ test_ids = [
     "crates/outram-mc-libs/src/run_diagnostics.rs::the_output_path_honours_the_env_override",
     "crates/outram-mc-libs/tests/ablation_hook_controls.rs::the_n2n_multiplicity_hook_reaches_the_transport_kernel",
     "crates/outram-mc-libs/tests/delta_tracking_audit.rs::hybrid_cost_against_surface_tracking",
-    "crates/outram-mc-libs/tests/gpu_batched_per_collision_banking.rs::batched_driver_banks_per_collision_by_default_and_legacy_reproduces_old_run",
+    "crates/outram-mc-libs/tests/gpu_batched_per_collision_banking.rs::batched_driver_banks_per_collision",
     "crates/outram-mc-libs/tests/gpu_direction_norm_drift_guard.rs::a_graphite_event_walk_keeps_every_direction_unit_on_the_gpu",
     "crates/outram-mc-libs/tests/gpu_direction_norm_drift_guard.rs::a_graphite_event_walk_keeps_every_direction_unit_on_the_mirror",
     "crates/outram-mc-libs/tests/gpu_fused_event_per_collision_banking.rs::fused_event_mirror_banks_per_collision_like_the_cpu_default",
@@ -122,6 +122,7 @@ test_ids = [
     "crates/outram-mc-libs/tests/openmc_notebooks/pincell.rs::pincell_reflective_cell_suppresses_leakage",
     "crates/outram-mc-libs/tests/openmc_notebooks/search.rs::search_for_critical_radius_godiva_bisection",
     "crates/outram-mc-libs/tests/openmc_notebooks/search.rs::search_for_critical_radius_godiva_secant",
+    "crates/outram-mc-libs/tests/openmc_seeding_sphere_and_fixed_source.rs::sphere_serial_and_parallel_drivers_are_bit_identical_under_openmc_seeding",
     "crates/outram-mc-libs/tests/region_temperature.rs::every_region_at_the_model_temperature_is_the_uniform_run_bit_for_bit",
     "crates/outram-mc-libs/tests/stats_move_fingerprints.rs::godiva_run_keff_is_bit_identical",
     "crates/outram-park-digital-twin-engine/src/msre/web/keff_pool.rs::a_pooled_run_is_run_keff_csg_par_bit_for_bit",
@@ -1780,14 +1781,14 @@ passed = [
     "#116",
     "#117",
     "#118",
-    "#120",
-    "#122",
+    "#121",
+    "#123",
 ]
 failed = []
 
 [targeted_run]
-commit = "6783bf9c8cebf1c843308232c92eba0fde83ee94"
-cargo_lock = "sha256:2f758572f1e99d50213bb1b623bdfbc1ec1d023d0d6cd5bccbbf1042b6f19897"
+commit = "6a07812b61810fe55faa4a39a1f95772182e7ca2"
+cargo_lock = "sha256:87f69fd7a83051c838c77f4a1e91a136beb9e2026437393642df918b207a368a"
 suite = "targeted"
 passed = [
     "#6",
@@ -1807,7 +1808,6 @@ passed = [
     "#57",
     "#62",
     "#63",
-    "#64",
     "#65",
     "#66",
     "#67",
@@ -1821,9 +1821,7 @@ passed = [
     "#100",
     "#101",
     "#102",
-    "#103",
     "#104",
-    "#105",
     "#106",
     "#107",
     "#108",
@@ -1839,9 +1837,13 @@ passed = [
     "#118",
     "#119",
     "#120",
-    "#122",
+    "#121",
+    "#123",
 ]
-failed = []
+failed = [
+    "#103",
+    "#105",
+]
 targets = [
     "#0",
     "#1",
@@ -1902,4 +1904,5 @@ targets = [
     "#120",
     "#121",
     "#122",
+    "#123",
 ]
