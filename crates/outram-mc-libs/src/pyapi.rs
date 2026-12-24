@@ -436,6 +436,22 @@ impl RectLattice {
         }))
     }
 
+    /// [`Self::new`] with the deck's own centimetre numbers, kept exactly.
+    ///
+    /// [`Length`] is stored in metres, so a value needing all 17 digits (such
+    /// as `-1.8929550000000002`) cannot be read back: the tile boundary moves
+    /// by one rounding step and the particle tracks differ from OpenMC's
+    /// (gh:#2201).
+    ///
+    /// # Panics
+    ///
+    /// If `universes` does not have one entry per tile.
+    #[must_use]
+    pub fn from_cm(lower_left: [f64; 3], pitch: [f64; 3], shape: [usize; 3], universes: Vec<Universe>) -> Self {
+        assert_eq!(universes.len(), shape[0] * shape[1] * shape[2], "one universe per tile");
+        RectLattice(Arc::new(LatticeData { lower_left, pitch, shape, universes, outer: None }))
+    }
+
     /// `lattice.outer = universe`.
     #[must_use]
     pub fn outer(mut self, universe: &Universe) -> Self {

@@ -369,7 +369,9 @@ def emit(name, deck_text, densities, ks, banks, references, tracks, skipped):
     # Universes and lattices, children first.
     done = {}
 
-    def fill_of(cell):
+    copies = {}
+
+    def fill_of(cell, instance=0):
         if cell.temperature is not None:
             raise Unsupported("cell temperature")
         if getattr(cell, "density", None) is not None:
@@ -378,6 +380,9 @@ def emit(name, deck_text, densities, ks, banks, references, tracks, skipped):
             raise Unsupported("cell rotation given as a matrix")
         if cell.fill_type == "material":
             return f"&{materials[cell.fill.id]}"
+        if cell.fill_type == "distribmat":
+            m = cell.fill[instance]
+            return "outrammc::Fill::Void" if m is None else f"&{materials[m.id]}"
         if cell.fill_type == "void":
             return "outrammc::Fill::Void"
         if cell.fill_type == "universe":
@@ -388,10 +393,18 @@ def emit(name, deck_text, densities, ks, banks, references, tracks, skipped):
 
     def universe(u):
         key = ("u", u.id)
+        name, instance = f"u{u.id}", 0
+        # A universe holding distributed materials is written once for every
+        # place it is put, in OpenMC's instance order (the order it is walked
+        # here: cells in turn, lattice tiles by flat index).
+        if any(c.fill_type == "distribmat" for c in u.cells.values()):
+            instance = copies.get(u.id, 0)
+            copies[u.id] = instance + 1
+            name, key = f"u{u.id}_{instance}", ("u", u.id, instance)
         if key not in done:
             cells = []
             for c in u.cells.values():
-                fill = fill_of(c)
+                fill = fill_of(c, instance)
                 where = "outrammc::Region::all()" if c.region is None else region(c.region, surfaces)
                 move = ""
                 if c.translation is not None:
@@ -400,8 +413,8 @@ def emit(name, deck_text, densities, ks, banks, references, tracks, skipped):
                     move += f".rotation_degrees([{', '.join(num(x) for x in c.rotation)}])"
                 named = f".id({c.id})" if c.id in tallied_cells else ""
                 cells.append(f"Cell::new({fill}, {where}){move}{named}")
-            done[key] = f"u{u.id}"
-            lines.append(f"    let u{u.id} = Universe::new(vec![{', '.join(cells)}]);")
+            done[key] = name
+            lines.append(f"    let {name} = Universe::new(vec![{', '.join(cells)}]);")
         return done[key]
 
     def lattice(lat):
@@ -423,8 +436,8 @@ def emit(name, deck_text, densities, ks, banks, references, tracks, skipped):
                 ll.append(-1.0e50)
                 pitch.append(2.0e50)
             lines.append(
-                f"    let {var} = RectLattice::new([{', '.join(cm(x) for x in ll)}], "
-                f"[{', '.join(cm(x) for x in pitch)}], {shape}, vec![{', '.join(tiles)}]){outer};")
+                f"    let {var} = RectLattice::from_cm([{', '.join(num(x) for x in ll)}], "
+                f"[{', '.join(num(x) for x in pitch)}], {shape}, vec![{', '.join(tiles)}]){outer};")
         else:
             def rings(level):
                 return "vec![" + ", ".join(
