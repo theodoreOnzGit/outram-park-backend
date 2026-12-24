@@ -106,7 +106,7 @@ fn openmc_transfer_rate_regressions_reproduced_on_their_own_rates() {
     assert_eq!(cases.len(), 12);
 
     // The port's natural abundances of U against OpenMC's.
-    let ours: Vec<(String, f64)> = outram_mc_libs::model::isotope::Element::from_z(92).unwrap().natural_abundance().into_iter().map(|(i, f)| (i.name(), f)).collect();
+    let ours: Vec<(String, f64)> = outram_mc_libs::outrammc::assembly::isotope::Element::from_z(92).unwrap().natural_abundance().into_iter().map(|(i, f)| (i.name(), f)).collect();
     for (n, f) in &abundance {
         let o = ours.iter().find(|(m, _)| m == n).map(|x| x.1);
         println!("abundance {n}: OpenMC {f}, port {o:?}");

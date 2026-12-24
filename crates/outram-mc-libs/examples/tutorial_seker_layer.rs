@@ -1,6 +1,6 @@
 //! # Tutorial 7: one Şeker layer of the HTR-10 pebble bed, an infinite stack of it
 //!
-//! **A hexagonal lattice of pebbles** (beginner API `outram_mc_libs::model`,
+//! **A hexagonal lattice of pebbles** (beginner API `outram_mc_libs::outrammc::assembly`,
 //! epic gh #925; repeated structures #926; the tutorial list and the decisions
 //! this follows on #943). Tutorial 5 built one fuel pebble. HTR-10's bed is
 //! many of them, packed with moderator ("dummy") graphite balls; Şeker &
@@ -95,7 +95,7 @@ use outram_mc_libs::geometry::cell::SurfaceToken;
 use outram_mc_libs::geometry::plot::PlotBasis;
 use outram_mc_libs::geometry::position::{Direction, Position};
 use outram_mc_libs::geometry::surface::SurfaceKind;
-use outram_mc_libs::model::prelude::*;
+use outram_mc_libs::outrammc::assembly::prelude::*;
 use outram_mc_libs::perf_report::HardwareInfo;
 use uom::si::volume::cubic_centimeter;
 

@@ -60,7 +60,7 @@ use outram_mc_libs::geometry::position::{Direction, Position};
 use outram_mc_libs::geometry::surface::{BoundaryType, Plane, Sphere as CsgSphere, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::nuclide::Nuclide;
-use outram_mc_libs::model::prelude::*;
+use outram_mc_libs::outrammc::assembly::prelude::*;
 use outram_mc_libs::physics::keff::KeffSettings as LowKeffSettings;
 use outram_mc_libs::physics::keff::{ComputeType, ThreadCount};
 use outram_mc_libs::pebble_beds::htr10::seker::layer as seker;

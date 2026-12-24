@@ -54,7 +54,7 @@ use outram_mc_libs::geometry::triso_particle::{build_triso_particle, TrisoMateri
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::geometry::volume_calc::{BoundingBox, VolumeCalculation, VolumeDomain};
 use outram_mc_libs::material::nuclide::Nuclide;
-use outram_mc_libs::model::prelude::*;
+use outram_mc_libs::outrammc::assembly::prelude::*;
 use outram_mc_libs::pebble_beds::fhr_pebble::homogeneous_cube;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings as LowKeffSettings, ThreadCount};
 use uom::si::f64::{Length, Ratio, ThermodynamicTemperature};

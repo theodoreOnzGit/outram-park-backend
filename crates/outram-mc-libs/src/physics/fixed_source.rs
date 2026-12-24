@@ -296,13 +296,13 @@ impl FixedSourceResult {
 ///
 /// # Example — void streaming (the analytic check)
 /// ```
-/// use outram_mc_libs::physics::fixed_source::{FixedSource, FixedSourceSettings};
+/// use outram_mc_libs::physics::fixed_source::FixedSource;
 /// use outram_mc_libs::geometry::position::Position;
 /// use outram_mc_libs::geometry::surface::{Sphere, SurfaceKind, BoundaryType};
 /// use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
 /// use outram_mc_libs::geometry::universe::Universe;
 /// use outram_mc_libs::geometry::geometry::Geometry;
-/// use outram_mc_libs::outrammc::Model;
+/// use outram_mc_libs::outrammc::{Model, Settings};
 ///
 /// // A vacuum sphere of radius R: a point source at the centre streams straight
 /// // out, so every neutron travels exactly R — the mean path length is R.
@@ -315,8 +315,8 @@ impl FixedSourceResult {
 ///     root_universe: 0,
 /// };
 /// let src = FixedSource::Point { r: Position::ZERO, energy_ev: 2.0e6 };
-/// let settings = FixedSourceSettings { n_particles: 1000, ..Default::default() };
-/// let res = Model::from_geometry(&geom, &[]).with_settings(settings.clone()).run_fixed_source(&[], &src, None);
+/// let settings = Settings::fixed_source(100, 10);
+/// let res = Model::from_geometry(&geom, &[]).with_settings(settings).run_fixed_source(&[], &src, None);
 /// assert_eq!(res.total_histories, 1000); // void: no collisions, no secondaries
 /// ```
 pub(crate) fn run_fixed_source(

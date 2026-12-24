@@ -44,7 +44,7 @@ use outram_mc_libs::material::material_sab::{assign_material_sab, MaterialSab};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::material::speed::SpeedTier;
 use outram_mc_libs::material::thermal::ThermalScattering;
-use outram_mc_libs::model::prelude::*;
+use outram_mc_libs::outrammc::assembly::prelude::*;
 use outram_mc_libs::physics::delta_tracking::{CoverSettings, Majorant, DEFAULT_T_MARGIN};
 use uom::si::f64::{Length, ThermodynamicTemperature};
 use uom::si::length::centimeter;

@@ -19,7 +19,7 @@
 //!   CSG run this model lowers to.)
 //!
 //! ```
-//! use outram_mc_libs::model::prelude::*;
+//! use outram_mc_libs::outrammc::assembly::prelude::*;
 //! use uom::si::{f64::{Length, Ratio}, length::centimeter, ratio::percent};
 //! let cm = Length::new::<centimeter>;
 //! let graphite = Material::from_atom_densities([(C12, atoms_per_barn_cm(0.08))]);

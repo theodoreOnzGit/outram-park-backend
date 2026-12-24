@@ -32,6 +32,17 @@
 
 /// Upstream's names, in upstream's module layout.
 pub mod outrammc {
+    /// **Assemblies described by what they are made of**: material recipes,
+    /// isotopes and masses, shapes, pebble beds and subassemblies, data
+    /// loading, run presets, diagnostics and reports. Not an OpenMC namespace.
+    ///
+    /// ~~`outram_mc_libs::outrammc::assembly`~~ **MOVED here 2026-12-24** (maintainer:
+    /// `outrammc` is the one public layer). Its `Model` and `Material` are
+    /// still separate types from `outrammc::Model` and `outrammc::Material`.
+    pub mod assembly {
+        pub use crate::model::*;
+    }
+
     pub use crate::pyapi::{cm, rectangular_prism, BoundaryType, Fill, Lowered, Model, SphereAt, TrackingMode, ZCylinderAt};
     pub use crate::dh_universe::DhTreatment;
     pub use crate::geometry::lattice::HexOrientation;

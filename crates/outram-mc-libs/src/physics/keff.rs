@@ -74,7 +74,8 @@
 //! ```no_run
 //! use outram_mc_libs::material::material::{Material, NuclideComponent};
 //! use outram_mc_libs::material::nuclide::Nuclide;
-//! use outram_mc_libs::physics::keff::{run_keff, KeffSettings};
+//! use outram_mc_libs::outrammc::BareSphere;
+//! use outram_mc_libs::physics::keff::KeffSettings;
 //!
 //! // Godiva: bare HEU sphere, r ≈ 8.741 cm.
 //! let nuclides = vec![
@@ -82,17 +83,12 @@
 //!     Nuclide::from_core("U235").unwrap(),
 //!     Nuclide::from_core("U238").unwrap(),
 //! ];
-//! let mat = Material {
-//!     id: 1,
-//!     name: "HEU".into(),
-//!     temperature_kelvin: 293.6,
-//!     components: vec![
-//!         NuclideComponent { nuclide_idx: 0, atom_density: 4.9184e-4 },
-//!         NuclideComponent { nuclide_idx: 1, atom_density: 4.4994e-2 },
-//!         NuclideComponent { nuclide_idx: 2, atom_density: 2.4984e-3 },
-//!     ],
-//! };
-//! let result = run_keff(8.7407, &mat, &nuclides, &KeffSettings::default());
+//! let mat = Material::new(1, "HEU", vec![
+//!     NuclideComponent::new(0, 4.9184e-4),
+//!     NuclideComponent::new(1, 4.4994e-2),
+//!     NuclideComponent::new(2, 2.4984e-3),
+//! ], 293.6);
+//! let result = BareSphere::new(8.7407, &mat, &KeffSettings::default()).run(&nuclides);
 //! println!("k = {:.5} ± {:.5}", result.k_mean, result.k_std);
 //! ```
 

@@ -32,7 +32,7 @@ use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::material::speed::SpeedTier;
-use outram_mc_libs::model::{AtomicMasses, Isotope};
+use outram_mc_libs::outrammc::assembly::{AtomicMasses, Isotope};
 use outram_mc_libs::physics::keff::KeffSettings;
 use outram_mc_libs::tally::mesh::RegularMesh;
 use std::collections::BTreeMap;

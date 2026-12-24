@@ -139,7 +139,7 @@ pub struct SubassemblyVolumeFractions {
 /// Build the [`Shape`] with [`Self::build`].
 ///
 /// ```
-/// use outram_mc_libs::model::hex_subassembly::{HexSubassembly, PinDesign};
+/// use outram_mc_libs::outrammc::assembly::hex_subassembly::{HexSubassembly, PinDesign};
 /// use uom::si::{f64::Length, length::centimeter};
 /// let cm = Length::new::<centimeter>;
 /// let pin = PinDesign {

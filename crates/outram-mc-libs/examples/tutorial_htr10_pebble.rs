@@ -1,7 +1,7 @@
 //! # Tutorial 5: one HTR-10 fuel pebble, its TRISO packed at random and in a lattice
 //!
 //! **A double-heterogeneity region, built by hand** (beginner API
-//! `outram_mc_libs::model`, epic gh #925; repeated structures #926; the
+//! `outram_mc_libs::outrammc::assembly`, epic gh #925; repeated structures #926; the
 //! tutorial list and the decisions this follows on #943). Tutorial 4 built
 //! one TRISO particle and repeated it as an infinite regular array. A fuel
 //! pebble holds 8335 of them in a 2.5 cm sphere, inside a 0.5 cm graphite
@@ -129,8 +129,8 @@ use outram_mc_libs::geometry::cell::SurfaceToken;
 use outram_mc_libs::geometry::plot::PlotBasis;
 use outram_mc_libs::geometry::position::{Direction, Position};
 use outram_mc_libs::geometry::triso_particle::TrisoRadii;
-use outram_mc_libs::model::prelude::*;
-use outram_mc_libs::model::{Arrangement, NuclideKey};
+use outram_mc_libs::outrammc::assembly::prelude::*;
+use outram_mc_libs::outrammc::assembly::{Arrangement, NuclideKey};
 use outram_mc_libs::pebble_beds::htr10;
 use outram_mc_libs::perf_report::HardwareInfo;
 use outram_mc_libs::physics::keff::KeffSettings as LowKeffSettings;

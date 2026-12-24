@@ -1,6 +1,6 @@
 //! # Tutorial 1: Godiva, hello world
 //!
-//! **The first model in the beginner API** (`outram_mc_libs::model`, epic
+//! **The first model in the beginner API** (`outram_mc_libs::outrammc::assembly`, epic
 //! gh #925; tutorial list on #943). A bare sphere of highly enriched uranium
 //! metal: one shape, one material, a temperature, and one word for the run
 //! size. No cells, no universes, no nuclide indices, no physics switches.
@@ -77,8 +77,8 @@ use std::path::PathBuf;
 use std::time::Instant;
 
 use outram_mc_libs::geometry::plot::PlotBasis;
-use outram_mc_libs::model::prelude::*;
-use outram_mc_libs::model::{AVOGADRO_PER_MOL, BARN_CM_PER_CUBIC_CM};
+use outram_mc_libs::outrammc::assembly::prelude::*;
+use outram_mc_libs::outrammc::assembly::{AVOGADRO_PER_MOL, BARN_CM_PER_CUBIC_CM};
 use outram_mc_libs::perf_report::HardwareInfo;
 use outram_mc_libs::vv::godiva;
 use uom::si::f64::{Length, MassDensity, Ratio, ThermodynamicTemperature};

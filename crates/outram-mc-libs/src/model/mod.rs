@@ -4,7 +4,7 @@
 //! (the model and the k_eff run). Godiva, the whole of it:
 //!
 //! ```no_run
-//! use outram_mc_libs::model::prelude::*;
+//! use outram_mc_libs::outrammc::assembly::prelude::*;
 //! use uom::si::{f64::{Length, ThermodynamicTemperature}, length::centimeter, thermodynamic_temperature::kelvin};
 //!
 //! let mut godiva = Model::new(NuclearData::workspace_reference()?);
@@ -94,7 +94,7 @@
 //! ## Names shared with the lower level
 //!
 //! `Material`, `Sphere`, `Lattice` and `PresetSettings` also name lower-level types in
-//! `outram_mc_libs::prelude`. Use `outram_mc_libs::model::prelude::*` for
+//! `outram_mc_libs::prelude`. Use `outram_mc_libs::outrammc::assembly::prelude::*` for
 //! this API; the crate prelude re-exports the rest of it under its own
 //! names.
 
@@ -165,7 +165,7 @@ pub use lattice::Lattice;
 pub use shape::{Boundary, Component, Cube, Cuboid, Cylinder, Shape, Solid, Sphere};
 
 /// **Everything a beginner model needs, in one `use`**:
-/// `use outram_mc_libs::model::prelude::*;` brings the types above and the
+/// `use outram_mc_libs::outrammc::assembly::prelude::*;` brings the types above and the
 /// named nuclides (`U235`, `H1`, ...).
 pub mod prelude {
     pub use super::isotopes::*;

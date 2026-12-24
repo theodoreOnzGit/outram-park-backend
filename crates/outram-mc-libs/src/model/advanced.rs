@@ -8,7 +8,7 @@
 //! searching for one word, `advanced`:
 //!
 //! ```no_run
-//! use outram_mc_libs::model::prelude::*;
+//! use outram_mc_libs::outrammc::assembly::prelude::*;
 //! # fn f(godiva: Model) -> Result<(), Box<dyn std::error::Error>> {
 //! let ablated = godiva.advanced().without_dbrc().without_urr();
 //! let run = ablated.keff(PresetSettings::new(MCSettings::Fast, None))?;

@@ -42,7 +42,7 @@ use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{BoundaryType, Sphere as SphereSurface, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::nuclide::Nuclide;
-use outram_mc_libs::model::prelude::*;
+use outram_mc_libs::outrammc::assembly::prelude::*;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings as LowKeffSettings, ThreadCount};
 use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::vv::godiva;
@@ -209,8 +209,8 @@ fn the_fast_preset_runs_the_watcher_and_says_it_is_a_smoke_test() {
     assert!(p.notes.iter().any(|n| n.contains("#927")));
     match &p.convergence {
         Convergence::Watched { normality, .. } => match normality {
-            outram_mc_libs::model::NormalityCheck::Tested(r) => {
-                assert_eq!(r.n, outram_mc_libs::model::run::WATCH_WINDOW_CYCLES);
+            outram_mc_libs::outrammc::assembly::NormalityCheck::Tested(r) => {
+                assert_eq!(r.n, outram_mc_libs::outrammc::assembly::run::WATCH_WINDOW_CYCLES);
                 assert!(r.p_value.is_finite() && r.k2.is_finite());
                 eprintln!("deciding window normality: {r:?}");
             }
@@ -218,7 +218,7 @@ fn the_fast_preset_runs_the_watcher_and_says_it_is_a_smoke_test() {
         },
         other => panic!("{other:?}"),
     }
-    assert_eq!(p.seed, outram_mc_libs::model::run::PRESET_SEED);
+    assert_eq!(p.seed, outram_mc_libs::outrammc::assembly::run::PRESET_SEED);
     assert!(
         p.physics.iter().all(|n| n.dbrc.is_err()),
         "LOW tier carries no 0 K elastic, and the provenance must say so"

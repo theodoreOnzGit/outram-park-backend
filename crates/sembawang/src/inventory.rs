@@ -63,7 +63,7 @@ pub use outram_mc_libs::inventory::{
     zai, Amount, InventoryError, InventoryPoint, InventorySource, NuclideEntry,
     RadionuclideInventory, Regions,
 };
-pub use outram_mc_libs::model::Isotope;
+pub use outram_mc_libs::outrammc::assembly::Isotope;
 
 use crate::error::{Error, Result};
 use crate::units;

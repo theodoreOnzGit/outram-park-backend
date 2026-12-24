@@ -49,8 +49,8 @@
 use petir::mathf::RealMath;
 use njoy_outram_park_fork::reference_data::reference_endf_dir;
 use outram_mc_libs::material::nuclide::Nuclide;
-use outram_mc_libs::model::prelude::*;
-use outram_mc_libs::model::run::RunError;
+use outram_mc_libs::outrammc::assembly::prelude::*;
+use outram_mc_libs::outrammc::assembly::run::RunError;
 use outram_mc_libs::vv::godiva;
 use uom::si::f64::{Length, ThermodynamicTemperature};
 use uom::si::length::centimeter;

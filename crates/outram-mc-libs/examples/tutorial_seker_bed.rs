@@ -1,7 +1,7 @@
 //! # Tutorial 8: the full Şeker bed of HTR-10, stacked, inside the core
 //!
 //! **A hexagonal lattice stacked in a cylinder-cone-tube, with whole-ball
-//! rejection** (beginner API `outram_mc_libs::model`, epic gh #925; the
+//! rejection** (beginner API `outram_mc_libs::outrammc::assembly`, epic gh #925; the
 //! tutorial list and its decisions on #943). Tutorial 7 built one Şeker layer
 //! and repeated it without end. HTR-10's bed is that tile stacked in the
 //! plane and in height inside the core cavity, which is not a box, so the
@@ -82,9 +82,9 @@ use outram_mc_libs::geometry::plot::{
     Rgb, SliceHit, SlicePlot, DEFAULT_PLOTTER_SEED,
 };
 use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::model::prelude::*;
+use outram_mc_libs::outrammc::assembly::prelude::*;
 use outram_mc_libs::material::nuclide::Nuclide;
-use outram_mc_libs::model::{KeptBall, NuclideKey, Wall};
+use outram_mc_libs::outrammc::assembly::{KeptBall, NuclideKey, Wall};
 use outram_mc_libs::perf_report::HardwareInfo;
 use uom::si::f64::Length;
 use uom::si::length::centimeter;

@@ -8,7 +8,7 @@
 > [`@@COMMIT_SHORT@@`](https://github.com/theodoreOnzGit/outram-park-backend/commit/@@COMMIT@@)
 > on @@BUILD_DATE@@; every code link points at that commit.
 
-This page is about the **beginner API** (`outram_mc_libs::model`), not about
+This page is about the **beginner API** (`outram_mc_libs::outrammc::assembly`), not about
 transport. Tutorials 1 and 2 ran Godiva, a bare sphere of uranium metal in
 which every neutron stays fast
 (`examples/endf_to_keff.rs` and `examples/tutorial_material_and_tallies.rs`;

@@ -64,8 +64,8 @@ use outram_mc_libs::geometry::triso_particle::{build_triso_particle, TrisoMateri
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::geometry::volume_calc::{BoundingBox, VolumeCalculation, VolumeDomain};
 use outram_mc_libs::material::nuclide::Nuclide;
-use outram_mc_libs::model::prelude::*;
-use outram_mc_libs::model::{Arrangement, RowKind};
+use outram_mc_libs::outrammc::assembly::prelude::*;
+use outram_mc_libs::outrammc::assembly::{Arrangement, RowKind};
 use outram_mc_libs::pebble_beds::fhr_pebble::TrisoSpec;
 use outram_mc_libs::pebble_beds::sphere_packing::cubic_array_in_ball;
 use outram_mc_libs::pebble_beds::triso_lattice::{create_triso_lattice, TrisoLatticeBase};

@@ -71,7 +71,7 @@ fn external_rates_match_openmc_pool_deplete() {
             _ => panic!("bad line {line}"),
         }
     }
-    assert_eq!(avogadro, outram_mc_libs::model::masses::AVOGADRO_PER_MOL, "same Avogadro constant");
+    assert_eq!(avogadro, outram_mc_libs::outrammc::assembly::masses::AVOGADRO_PER_MOL, "same Avogadro constant");
 
     let chain_path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../njoy-outram-park-fork/verification_and_validation/depletion_chain_xml/openmc_inputs/chain_simple.xml");
     let xml = DepletionChainXml::parse(&std::fs::read_to_string(chain_path).unwrap()).unwrap();

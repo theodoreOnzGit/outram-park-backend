@@ -69,8 +69,8 @@ use ebr2::*;
 use njoy_outram_park_fork::reference_data::{ace_submodule_dir, reference_endf_dir};
 use outram_mc_libs::geometry::plot::PlotBasis;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::model::prelude::*;
-use outram_mc_libs::model::NuclideKey;
+use outram_mc_libs::outrammc::assembly::prelude::*;
+use outram_mc_libs::outrammc::assembly::NuclideKey;
 use rayon::prelude::*;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {

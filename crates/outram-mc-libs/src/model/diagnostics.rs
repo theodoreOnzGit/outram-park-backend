@@ -2,7 +2,7 @@
 //! [`MCDiagnostic`]s (gh #940, epic #925).
 //!
 //! ```no_run
-//! use outram_mc_libs::model::prelude::*;
+//! use outram_mc_libs::outrammc::assembly::prelude::*;
 //! # fn f(model: Model) -> Result<(), Box<dyn std::error::Error>> {
 //! let diagnostics = Diagnostics::default()
 //!     .with_spectrum_per_component(&model, EnergyGrid::default_spectrum());

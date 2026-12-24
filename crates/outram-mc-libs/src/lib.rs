@@ -201,7 +201,8 @@ pub mod stats;
 /// engineer or a benchmark describes them, shapes filled with materials, a
 /// `Model` and a k_eff run sized by one `MCSettings` word, lowered onto the
 /// transport below. Start at [`model::prelude`].
-pub mod model;
+// Public as `outrammc::assembly`.
+pub(crate) mod model;
 pub mod prelude;
 
 /// A Python-like way to write a model; exported as `prelude::api::outrammc`.

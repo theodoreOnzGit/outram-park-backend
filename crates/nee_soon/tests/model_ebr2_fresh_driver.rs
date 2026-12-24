@@ -70,8 +70,8 @@ use nee_soon::ebr2_fresh_driver as ebr2;
 
 use ebr2::*;
 use njoy_outram_park_fork::reference_data::{ace_submodule_dir, reference_endf_dir};
-use outram_mc_libs::model::prelude::*;
-use outram_mc_libs::model::{pins_in_rings, AtomicMasses, Isotope, AVOGADRO_PER_MOL};
+use outram_mc_libs::outrammc::assembly::prelude::*;
+use outram_mc_libs::outrammc::assembly::{pins_in_rings, AtomicMasses, Isotope, AVOGADRO_PER_MOL};
 
 fn dirs() -> Option<(std::path::PathBuf, std::path::PathBuf)> {
     let endf = reference_endf_dir();

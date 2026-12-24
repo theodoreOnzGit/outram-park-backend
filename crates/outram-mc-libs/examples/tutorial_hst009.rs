@@ -1,7 +1,7 @@
 //! # Tutorial 3: HEU-SOL-THERM-009, a thermal system
 //!
 //! **Three nested shapes, water, and the six-factor formula** (beginner API
-//! `outram_mc_libs::model`, epic gh #925; tutorial list and decisions on
+//! `outram_mc_libs::outrammc::assembly`, epic gh #925; tutorial list and decisions on
 //! #943). Tutorials 1 and 2 were Godiva: one sphere, all fast. This is its
 //! thermal contrast: a sphere of highly enriched uranium oxyfluoride
 //! solution in a thin aluminium tank, reflected by water. New in this
@@ -145,8 +145,8 @@ use std::time::Instant;
 use outram_mc_libs::geometry::plot::PlotBasis;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::SurfaceKind;
-use outram_mc_libs::model::prelude::*;
-use outram_mc_libs::model::ResolvedMaterial;
+use outram_mc_libs::outrammc::assembly::prelude::*;
+use outram_mc_libs::outrammc::assembly::ResolvedMaterial;
 use outram_mc_libs::perf_report::HardwareInfo;
 use outram_mc_libs::stats::ensemble::{consecutive_seeds, default_workers, run_seeds, EnsembleReport};
 use outram_mc_libs::vv::hst009;

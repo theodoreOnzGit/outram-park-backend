@@ -46,7 +46,7 @@ pub enum Wall {
 /// [`Hopper::filled_with`].
 ///
 /// ```
-/// use outram_mc_libs::model::prelude::*;
+/// use outram_mc_libs::outrammc::assembly::prelude::*;
 /// use uom::si::{f64::Length, length::centimeter};
 /// let cm = Length::new::<centimeter>;
 /// // HTR-10's core cavity: cylinder 90 cm in radius and 221.818 cm tall above

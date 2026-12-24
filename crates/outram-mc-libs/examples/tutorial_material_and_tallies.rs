@@ -1,6 +1,6 @@
 //! # Tutorial 2: Godiva, diagnostics
 //!
-//! **What a run can tell you besides k** (beginner API `outram_mc_libs::model`,
+//! **What a run can tell you besides k** (beginner API `outram_mc_libs::outrammc::assembly`,
 //! epic gh #925; diagnostics #940, report #941; tutorial list on #943). The
 //! model is tutorial 1's bare HEU sphere; the new line is one argument:
 //!
@@ -83,7 +83,7 @@ use std::path::PathBuf;
 use std::time::Instant;
 
 use outram_mc_libs::geometry::plot::PlotBasis;
-use outram_mc_libs::model::prelude::*;
+use outram_mc_libs::outrammc::assembly::prelude::*;
 use outram_mc_libs::perf_report::HardwareInfo;
 use outram_mc_libs::vv::godiva;
 use uom::si::f64::{Length, ThermodynamicTemperature};

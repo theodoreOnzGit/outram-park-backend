@@ -1,7 +1,7 @@
 //! # Tutorial 4: one TRISO particle, and the k-infinity of its unit cell
 //!
 //! **Five concentric spheres, a cube and a mirror** (beginner API
-//! `outram_mc_libs::model`, epic gh #925; repeated structures #926; the
+//! `outram_mc_libs::outrammc::assembly`, epic gh #925; repeated structures #926; the
 //! tutorial list and its decisions on #943). Tutorial 3 nested three
 //! spheres; a TRISO fuel particle is five, built the same way. New in this
 //! lesson:
@@ -165,7 +165,7 @@ use outram_mc_libs::geometry::plot::PlotBasis;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::SurfaceKind;
 use outram_mc_libs::geometry::triso_particle::{build_triso_particle, TrisoMaterials, TrisoRadii};
-use outram_mc_libs::model::prelude::*;
+use outram_mc_libs::outrammc::assembly::prelude::*;
 use outram_mc_libs::pebble_beds::htr10;
 use outram_mc_libs::perf_report::HardwareInfo;
 use outram_mc_libs::stats::ensemble::{consecutive_seeds, default_workers, run_seeds, EnsembleReport};

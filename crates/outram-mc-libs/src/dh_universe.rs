@@ -49,14 +49,9 @@
 //!     .collect();
 //! let (u235, u238, o16, c, si) = (0, 1, 2, 3, 4);
 //!
-//! let mat = |id: i32, name: &str, comps: &[(usize, f64)]| Material {
-//!     id,
-//!     name: name.into(),
-//!     temperature: 293.6,
-//!     components: comps
-//!         .iter()
-//!         .map(|&(nuclide_idx, atom_density)| NuclideComponent { nuclide_idx, atom_density })
-//!         .collect(),
+//! let mat = |id: i32, name: &str, comps: &[(usize, f64)]| {
+//!     let parts = comps.iter().map(|&(n, a)| NuclideComponent::new(n, a)).collect();
+//!     Material::new(id, name, parts, 293.6)
 //! };
 //!
 //! // atom densities in atoms/b-cm

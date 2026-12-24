@@ -70,8 +70,8 @@ use outram_mc_libs::geometry::plot::{render_material_slice, PlotBasis, Rgb, Slic
 use outram_mc_libs::geometry::position::{Direction, Position};
 use outram_mc_libs::material::nuclide::Nuclide;
 use njoy_outram_park_fork::leapr::decks::SabMaterial;
-use outram_mc_libs::model::prelude::*;
-use outram_mc_libs::model::NuclideKey;
+use outram_mc_libs::outrammc::assembly::prelude::*;
+use outram_mc_libs::outrammc::assembly::NuclideKey;
 use outram_mc_libs::perf_report::HardwareInfo;
 
 use bed::layer as seker;

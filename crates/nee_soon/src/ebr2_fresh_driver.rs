@@ -90,8 +90,8 @@
 
 use std::path::{Path, PathBuf};
 
-use outram_mc_libs::model::prelude::*;
-use outram_mc_libs::model::{
+use outram_mc_libs::outrammc::assembly::prelude::*;
+use outram_mc_libs::outrammc::assembly::{
     AssembledModel, AtomicMasses, HexPrism, HexSubassembly, Isotope, PinDesign, Shape,
     SubassemblyMaterials, WireWrap, AVOGADRO_PER_MOL,
 };
