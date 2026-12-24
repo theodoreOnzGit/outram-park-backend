@@ -313,10 +313,15 @@ const TEMP: f64 = 293.6;
 // ...237699866e-3 (6.9e-13), last generation 9.66105983559179649e-1 ->
 // ...179538e-1 (1.1e-16); the first generation did not move. Inside the
 // 1e-9 direct bound.
-const K_MEAN_PRE_258: f64 = 9.955_469_802_165_964_89e-1;
-const K_STD_PRE_258: f64 = 2.869_806_662_376_998_66e-3;
-const K_GEN_FIRST_PRE_258: f64 = 8.933_865_604_266_042_48e-1;
-const K_GEN_LAST_PRE_258: f64 = 9.661_059_835_591_795_38e-1;
+// RE-PINNED 2026-12-24: the initial source's energy became Watt (OpenMC's
+// default) instead of 2 MeV (cc6ff987d; maintainer: tests do not use the
+// 2 MeV source). Mean 0.995547 -> 0.991431 (-412 pcm, 1.0 sigma in
+// quadrature). Checked: with `source_energy_ev: Some(2.0e6)` this build gives
+// 0.9955469802166068, the old pin to 4e-13, so the source energy is the cause.
+const K_MEAN_PRE_258: f64 = 9.914_314_898_002_516_42e-1;
+const K_STD_PRE_258: f64 = 2.926_582_883_966_607_87e-3;
+const K_GEN_FIRST_PRE_258: f64 = 8.829_107_645_839_567_86e-1;
+const K_GEN_LAST_PRE_258: f64 = 9.627_446_423_185_613_83e-1;
 
 fn heu() -> Option<Vec<Nuclide>> {
     let base =
@@ -347,7 +352,14 @@ fn model() -> (Geometry, Vec<Material>) {
 }
 
 fn settings() -> KeffSettings {
-    KeffSettings { temperature_k: TEMP, compute: ComputeType::CpuSingleThread, ..KeffSettings::new(2000, 15, 40).seed(20260922) }
+    KeffSettings {
+        temperature_k: TEMP,
+        compute: ComputeType::CpuSingleThread,
+        // The pins were recorded with the source restricted to fissionable
+        // material, the default until 2026-12-23 (now OpenMC's: unrestricted).
+        source_only_fissionable: true,
+        ..KeffSettings::new(2000, 15, 40).seed(20260922)
+    }
 }
 
 fn source() -> SourceBox {
