@@ -1930,6 +1930,10 @@ fn score_flight(
     // `score_tracklength_tally_general`'s loop over nuclide bins: the flux is
     // the same in each, a reaction rate is the nuclide's share.
     let per_density = t.filters.iter().any(|f| matches!(f, crate::tally::filter::FilterKind::Nuclide(n) if !n.multiply_density));
+    // OpenMC skips every fission score where the material the particle is in
+    // has no macroscopic fission (`score_general_ce_nonanalog`,
+    // `if (p.macro_xs().fission == 0) continue`), per-density bins included.
+    let no_fission = macro_xs.is_some_and(|x| x.fission == 0.0);
     for (bin, nuclide) in bins.iter().enumerate() {
         // With `multiply_density` off a nuclide bin is scored as if the
         // material held that nuclide alone at 1 atom/(b cm).
@@ -1944,6 +1948,9 @@ fn score_flight(
         };
         if let (true, Some(x), Some(m)) = (n_gamma, xs.as_mut(), material) {
             x.n_gamma = m.n_gamma_macro_xs(*nuclide, point.energy, nuclides, urr_seed, cache);
+        }
+        if let (true, Some(x)) = (no_fission, xs.as_mut()) {
+            (x.fission, x.nu_fission, x.nu_fission_delayed) = (0.0, 0.0, 0.0);
         }
         let mut of_bin = *hist;
         of_bin.nuclide_bin = Some(bin);
