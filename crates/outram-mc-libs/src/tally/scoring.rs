@@ -467,6 +467,7 @@ fn score_length_like(batch: &mut [f64], tally: &Tally, point: &ScorePoint, dista
         position_born: hist.position_born,
         n_collision: hist.n_collision,
         nuclide_bin: hist.nuclide_bin,
+        event_mt: hist.event_mt,
         // `cell_last`: the levels before the last crossing, or the current
         // ones for a particle that has crossed nothing.
         levels_last: if hist.n_levels_last > 0 { hist.levels_last } else { core::array::from_fn(|l| hist.levels[l].0) },
@@ -548,7 +549,9 @@ fn score_length_like(batch: &mut [f64], tally: &Tally, point: &ScorePoint, dista
     // the deepest).
     let splits = tally.filters.iter().any(|f| f.splits_track_length() || splits_mesh_material(f));
     let many_cells = tally.filters.iter().any(|f| matches!(f, FilterKind::Cell(c) if c.matching_bins(&ev).nth(1).is_some()));
-    if (splits && !at_point) || (many_cells && !splits) {
+    // A reaction filter matches every bin that sums in the event's MT.
+    let many_reactions = tally.filters.iter().any(|f| matches!(f, FilterKind::Reaction(_)));
+    if (splits && !at_point) || ((many_cells || many_reactions) && !splits) {
         score_track_length_split(batch, tally, &ev, flux_distance, macro_xs, flux_weight, energy, hist.flight);
         return;
     }
@@ -653,6 +656,14 @@ fn score_track_length_split(
                 Some(w) => per_filter.push(vec![(0, w)]),
                 None => return,
             }
+            continue;
+        }
+        if let FilterKind::Reaction(reaction) = f {
+            let bins: Vec<(usize, f64)> = reaction.matching_bins(ev.event_mt).into_iter().map(|b| (b, 1.0)).collect();
+            if bins.is_empty() {
+                return;
+            }
+            per_filter.push(bins);
             continue;
         }
         if let FilterKind::Cell(c) = f {

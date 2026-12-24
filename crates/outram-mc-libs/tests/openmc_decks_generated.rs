@@ -57,7 +57,6 @@
 //! | `filter_cellinstance` | tally 2: tally filter CellInstanceFilter |
 //! | `filter_mesh` | tally 2: surface current on a moved or lower-dimensional mesh |
 //! | `filter_mesh` | tally 4: surface current on a moved or lower-dimensional mesh |
-//! | `filter_reaction` | tally 1: tally filter ReactionFilter |
 //! | `sourcepoint_restart` | tally 10: tally filter EnergyoutFilter |
 //! | `statepoint_restart` | tally 10: score nu-scatter |
 //! | `survival_biasing` | tally 1: analog estimator |
@@ -97,7 +96,7 @@ use outram_mc_libs::outrammc::{MeshSurfaceFilter, MuSurfaceFilter};
 use outram_mc_libs::outrammc::{CylindricalMesh, MaterialFromFilter, MeshBornFilter, RectilinearMesh, SphericalMesh};
 use outram_mc_libs::outrammc::{AzimuthalFilter, CellBornFilter, CellFromFilter, CollisionFilter, PolarFilter, TimeFilter};
 use outram_mc_libs::outrammc::{NuclideFilter, ScoreType, Tally};
-use outram_mc_libs::tally::filter_extra::{EnergyFunctionFilter, Interpolation};
+use outram_mc_libs::tally::filter_extra::{EnergyFunctionFilter, Interpolation, ReactionFilter};
 use std::path::PathBuf;
 
 use njoy_outram_park_fork::hdf5::nuclide_read::read_nuclide_selected;
@@ -891,7 +890,7 @@ fn filter_reaction_matches_openmc() {
         &[],
         &[0x4002eeab1eb8b674, 0x4001bfc0abe984cc, 0x40023fdb6e22d399, 0x4001e9aad8881da7, 0x4001477bdd451a7d],
         &[0x20351962f3b96825, 0xde309fc9be6f1e7f, 0x4a519fa21885e3c5, 0xc6a2a4c73e850098],
-        vec![],
+        vec![(Tally::new(1, "", vec![FilterKind::Reaction(ReactionFilter { bins: vec![2, 16, 18, 102, 1] })], vec![ScoreType::Flux]), 5, 0x20bc45f6b5175f57, &[][..])],
         (7244, 0xd3ef74714243d3ab),
     );
 }

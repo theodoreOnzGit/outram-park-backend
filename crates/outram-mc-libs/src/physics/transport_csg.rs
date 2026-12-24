@@ -1958,6 +1958,36 @@ fn score_flight(
     }
 }
 
+/// Score the collision's reaction-filtered tallies, its MT now sampled.
+#[allow(clippy::too_many_arguments)]
+fn score_reaction_tallies(
+    tally: Option<&Tally>,
+    extra: Option<&mut ExtraScoring>,
+    batch: &mut [f64],
+    at_collision: &Option<(ScorePoint, crate::material::material::MacroXs, EventHistory, u64)>,
+    event_mt: i32,
+    material: &Material,
+    nuclides: &[Nuclide],
+    cache: &mut crate::material::material::NuclideXsCache,
+) {
+    let Some((point, mxs, at, urr_seed)) = at_collision else { return };
+    let wants = |t: &Tally| t.filters.iter().any(|f| matches!(f, crate::tally::filter::FilterKind::Reaction(_)));
+    let mut at = *at;
+    at.event_mt = event_mt;
+    if let Some(t) = tally {
+        if wants(t) {
+            score_flight(batch, t, point, 1.0, Some(mxs), &at, Some(material), nuclides, *urr_seed, cache);
+        }
+    }
+    if let Some(x) = extra {
+        x.each_tally(|t, batch| {
+            if wants(t) {
+                score_flight(batch, t, point, 1.0, Some(mxs), &at, Some(material), nuclides, *urr_seed, cache);
+            }
+        });
+    }
+}
+
 /// [`score_flight`]'s deposit: a segment, or a point for a collision.
 fn score_one(batch: &mut [f64], t: &Tally, point: &ScorePoint, distance: f64, macro_xs: Option<&crate::material::material::MacroXs>, hist: &EventHistory) {
     match hist.collision_flux {
@@ -2765,6 +2795,9 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                 let ci = material.sample_nuclide_urr(e, seed, nuclides, urr_seed, &mut xs_memo.nuc);
                 let nuc_idx = material.components[ci].nuclide_idx;
                 let ct_e_last = e;
+                // What a reaction-filtered tally scores with once the reaction
+                // is known (`score_collision_tally` runs after `collision`).
+                let mut reaction_point = None;
                 // `score_collision_tally` (`src/particle.cpp:431`): at the
                 // collision site, with the values entering the collision.
                 let collision_tallies = |t: &Tally| t.estimator == TallyEstimator::Collision;
@@ -2782,6 +2815,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                         if let Some(x) = extra.as_deref_mut() {
                             x.each_tally(|t, batch| score_flight(batch, t, &point, 1.0, Some(&mxs), &at, Some(material), nuclides, urr_seed, &mut xs_memo.nuc));
                         }
+                        reaction_point = Some((point, mxs, at, urr_seed));
                     }
                 }
                 // gh:#2150/#2151: OpenMC's `keff_tally_collision`
@@ -2826,6 +2860,8 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                 // gh:#1386/#1444 (c): OpenMC `create_fission_sites` at EVERY collision with
                 // a fissionable nuclide (src/physics.cpp:120-123), before the reaction draw.
                 // Survival biasing always banks this way; analog does by default.
+                // Whether this collision made a fission site (`p.fission()`).
+                let mut made_sites = false;
                 if x.nu_fission > 0.0 && x.total > 0.0 {
                     // OpenMC `sample_fission()` runs before `create_fission_sites`:
                     // single-MT nuclides draw nothing; partial-fission nuclides
@@ -2857,6 +2893,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     } else {
                         0
                     };
+                    made_sites = n > 0;
                     for _ in 0..n {
                         let (g_born, e_born, u_born, decay) =
                             nuc.sample_fission_neutron_openmc_timed(
@@ -2937,9 +2974,15 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                         xk.add_k_estimators(0.0, ka, 0.0);
                     }
                 }
+                // `p.event_mt()`: a collision that made fission sites keeps the
+                // fission MT through absorption; else an absorption is 101.
+                if matches!(group, Rg::Fission | Rg::Capture) {
+                    ct_mt = if made_sites { 18 } else { 101 };
+                }
                 if group == Rg::Fission {
                     ends.record_fission_end(e);
                     record_track_state(&mut tracks, observe, r, u, e, time_s, w, TrackEvent::Fission, cell_idx, Some(m));
+                    score_reaction_tallies(tally, extra.as_deref_mut(), batch, &reaction_point, ct_mt, material, nuclides, &mut xs_memo.nuc);
                     if ct_on {
                         let progeny = (next_bank.len() - ct_bank_start) as u64 + ct_pops - 1 + stack.len() as u64;
                         record_collision_track(
@@ -2951,6 +2994,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                 } else if group == Rg::Capture {
                     ends.record_capture();
                     record_track_state(&mut tracks, observe, r, u, e, time_s, w, TrackEvent::Absorption, cell_idx, Some(m));
+                    score_reaction_tallies(tally, extra.as_deref_mut(), batch, &reaction_point, ct_mt, material, nuclides, &mut xs_memo.nuc);
                     if ct_on {
                         let progeny = (next_bank.len() - ct_bank_start) as u64 + ct_pops - 1 + stack.len() as u64;
                         record_collision_track(
@@ -3213,6 +3257,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                         }
                     }
                 }
+                score_reaction_tallies(tally, extra.as_deref_mut(), batch, &reaction_point, ct_mt, material, nuclides, &mut xs_memo.nuc);
                 record_track_state(&mut tracks, observe, r, u, e, time_s, w, TrackEvent::Scatter, cell_idx, Some(m));
                 if ct_on {
                     let progeny = (next_bank.len() - ct_bank_start) as u64 + ct_pops - 1 + stack.len() as u64;

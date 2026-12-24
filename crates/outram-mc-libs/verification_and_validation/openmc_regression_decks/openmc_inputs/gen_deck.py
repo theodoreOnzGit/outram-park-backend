@@ -198,6 +198,9 @@ def tally_filter(f, materials):
         shift = [0.0, 0.0, 0.0] if shift is None else list(shift)
         turn = "None" if turn is None else f"Some([{arrays(turn)}])"
         return f"FilterKind::TransformedMesh(TransformedMeshFilter::new({mesh_kind}, [{arrays(shift)}], {turn}))"
+    if type(f) is openmc.ReactionFilter:
+        mts = [openmc.data.REACTION_MT[b] if isinstance(b, str) else int(b) for b in f.bins]
+        return f"FilterKind::Reaction(ReactionFilter {{ bins: vec![{', '.join(map(str, mts))}] }})"
     if type(f) is openmc.EnergyFunctionFilter:
         kind = {"histogram": "Histogram", "linear-linear": "LinLin", "linear-log": "LinLog",
                 "log-linear": "LogLin", "log-log": "LogLog", "quadratic": "Quadratic", "cubic": "Cubic"}[f.interpolation]

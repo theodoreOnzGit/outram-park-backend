@@ -648,6 +648,10 @@ impl Tally {
     pub fn new(id: i32, name: impl Into<String>, filters: Vec<FilterKind>, scores: Vec<ScoreType>) -> Self {
         let mut tally = Tally { id, name: name.into(), filters, scores, bins: Vec::new(), derivative: None, estimator: TallyEstimator::TrackLength };
         tally.bins = vec![TallyBin::default(); tally.n_bins()];
+        // `Tally::set_filters`: a reaction filter needs the collision.
+        if tally.filters.iter().any(|f| matches!(f, FilterKind::Reaction(_))) {
+            tally.estimator = TallyEstimator::Collision;
+        }
         tally
     }
 }
