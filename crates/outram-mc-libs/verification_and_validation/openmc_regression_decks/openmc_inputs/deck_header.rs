@@ -28,7 +28,9 @@
 
 use outram_mc_libs::physics::transport_csg::{BankedSite, CsgPowerIteration};
 use outram_mc_libs::physics::variance_reduction::VarianceReduction;
-use outram_mc_libs::tally::mesh::RegularMesh;
+use outram_mc_libs::tally::filter::{EnergyFilter, FilterKind, MaterialFilter, MeshFilter, TransformedMeshFilter};
+use outram_mc_libs::tally::mesh::{MeshKind, RegularMesh};
+use outram_mc_libs::tally::tally::{ScoreType, Tally};
 use std::path::PathBuf;
 
 use njoy_outram_park_fork::hdf5::nuclide_read::read_nuclide_selected;
@@ -79,7 +81,7 @@ fn thermal(table: &str) -> ThermalScattering {
 
 /// Run a deck and compare every generation with OpenMC. `bound` lists the
 /// nuclides each of the deck's S(a,b) tables applies to.
-fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, bound: &[(&str, &[&str])], openmc: &[u64], banks: &[u64]) {
+fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, bound: &[(&str, &[&str])], openmc: &[u64], banks: &[u64], tallies: Vec<(Tally, usize, u64)>) {
     let settings = outrammc::Settings::from_keff(&keff, source);
     let mut model = outrammc::Model::new(geometry, settings);
     let nuclides = match model.load_with_thermal::<core::convert::Infallible>(
@@ -99,6 +101,17 @@ fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: b
     let ours: Vec<u64> = result.k_by_generation.iter().map(|k| k.to_bits()).collect();
     assert_eq!(ours, openmc, "k by generation");
 
+    // Every tally of the deck: FNV-1a over each bin's (sum, sum_sq), in
+    // OpenMC's order. A tally is passive, so each runs in its own pass.
+    for (mut tally, bins, expected) in tallies {
+        if let Err(e) = model.run_tallied(&nuclides, Some(&mut tally)) {
+            panic!("{e}");
+        }
+        assert_eq!(tally.bins.len(), bins, "tally {} bin count", tally.id);
+        let values: Vec<f64> = tally.bins.iter().flat_map(|b| [b.sum, b.sum_sq]).collect();
+        assert_eq!(fnv(&values), expected, "tally {} sum and sum_sq", tally.id);
+    }
+
     // The source each generation makes for the next: the same run stepped one
     // generation at a time. The last one is not made (nothing follows it).
     let mut iteration = CsgPowerIteration::new(&model.geometry, &model.materials, &nuclides, source, &keff);
@@ -113,12 +126,16 @@ fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: b
 /// FNV-1a over the little-endian doubles (r, u, E, wgt) of every site, as
 /// `openmc_inputs/run_deck.py` digests OpenMC's bank.
 fn digest(sites: &[BankedSite]) -> u64 {
+    let values: Vec<f64> = sites.iter().flat_map(|s| [s.r.x, s.r.y, s.r.z, s.u.u, s.u.v, s.u.w, s.e, s.wgt]).collect();
+    fnv(&values)
+}
+
+/// FNV-1a, 64 bit, over little-endian doubles.
+fn fnv(values: &[f64]) -> u64 {
     let mut h = 0xcbf2_9ce4_8422_2325_u64;
-    for s in sites {
-        for x in [s.r.x, s.r.y, s.r.z, s.u.u, s.u.v, s.u.w, s.e, s.wgt] {
-            for byte in x.to_le_bytes() {
-                h = (h ^ u64::from(byte)).wrapping_mul(0x100_0000_01b3);
-            }
+    for x in values {
+        for byte in x.to_le_bytes() {
+            h = (h ^ u64::from(byte)).wrapping_mul(0x100_0000_01b3);
         }
     }
     h

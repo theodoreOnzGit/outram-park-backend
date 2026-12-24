@@ -62,6 +62,20 @@ made after each generation but the last is asserted too (a 64-bit digest over
 r, u, E and wgt of every site, in bank order); it matches in all 42. Particle
 tracks and tallies are not yet compared for these decks.
 
+**Tallies (added 2026-12-24, gh:#2201).** Each deck's track-length tallies
+are now asserted too: an FNV-1a digest over every bin's `(sum, sum_sq)`, bit
+for bit, against the OpenMC statepoint. Result: **15 tallies, all identical**
+(material, cell, energy, regular mesh, and translated or rotated mesh filters).
+The other tallies of these decks are listed, with the reason, at the top of
+`tests/openmc_decks_generated.rs`: analog and collision estimators, per-nuclide
+bins, surface current, and several filters and scores are not yet compared.
+Three differences were found and fixed: a mesh tally rebuilt its segment from
+the midpoint instead of using the flight's ends and direction (last bit); a
+cell filter scored only the deepest matching level; and the port had no mesh
+filter translation or rotation. Each batch is now normalised as
+`value * (1 / n_particles)`, as upstream does, instead of dividing by the
+source weight.
+
 **Last two differences closed the same day; 44 of 44 identical** (k and source
 bank). Causes, each shown by splitting the deck:
 

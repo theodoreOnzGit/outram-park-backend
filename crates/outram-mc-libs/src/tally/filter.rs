@@ -290,6 +290,24 @@ pub struct CellFilter {
     /// 0-based positions in the cell array. One tally bin per entry.
     pub cell_indices: Vec<usize>,
 }
+impl CellFilter {
+    /// Every bin the event is in: one per geometry level whose cell is listed
+    /// (`CellFilter::get_all_bins`, `src/tallies/filter_cell.cpp:45-57`,
+    /// OpenMC v0.16.0), leaf first.
+    pub fn matching_bins<'a>(&'a self, ev: &'a FilterEvent) -> impl Iterator<Item = usize> + 'a {
+        let leaf = self.cell_indices.iter().position(|&c| c == ev.cell_idx);
+        let above = (0..ev.n_levels).rev().filter_map(move |l| {
+            let cell = ev.cell_levels[l];
+            // The path may carry the leaf itself; it is counted once.
+            if cell == ev.cell_idx {
+                return None;
+            }
+            self.cell_indices.iter().position(|&c| c == cell)
+        });
+        leaf.into_iter().chain(above)
+    }
+}
+
 impl Filter for CellFilter {
     fn n_bins(&self) -> usize {
         self.cell_indices.len()
@@ -297,10 +315,10 @@ impl Filter for CellFilter {
     fn get_bin(&self, ev: &FilterEvent) -> Option<usize> {
         // Leaf first (the previous behaviour, unchanged where the path is not
         // carried), then every ancestor level (gh:#677: OpenMC matches every
-        // level, `filter_cell.cpp:51-56`). Upstream returns EVERY matching
-        // level as its own bin; this returns the deepest one, so a filter that
-        // lists both a container cell and one of its descendants under-scores
-        // the shallower one.
+        // level, `filter_cell.cpp:51-56`). A single bin is the deepest one;
+        // the track-length scorer takes every matching level through
+        // [`CellFilter::matching_bins`] (gh:#2201, 2026-12-24). The other
+        // estimators still take the deepest only.
         if let Some(i) = self.cell_indices.iter().position(|&c| c == ev.cell_idx) {
             return Some(i);
         }
@@ -490,6 +508,89 @@ impl Filter for MeshFilter {
     /// (GitHub #492), as do all four structured kinds (gh:#678).
     fn track_length_bins(&self, r0: Position, r1: Position) -> Option<Vec<(usize, f64)>> {
         self.mesh.bins_crossed(r0, r1)
+    }
+}
+
+/// A [`MeshFilter`] carrying OpenMC's filter translation and rotation: the
+/// position and direction are shifted by `-translation`, then rotated, before
+/// the mesh sees them (`MeshFilter::get_all_bins` and `set_rotation`,
+/// `src/tallies/filter_mesh.cpp:44-139`, OpenMC v0.16.0; gh:#2201).
+#[derive(Debug, Clone, PartialEq)]
+pub struct TransformedMeshFilter {
+    pub mesh: MeshKind,
+    translation: [f64; 3],
+    /// The nine matrix entries, row by row.
+    rotation: Option<[f64; 9]>,
+}
+
+impl TransformedMeshFilter {
+    /// `translation` \[cm\] and `rotation_deg`, OpenMC's three angles
+    /// `(phi, theta, psi)` in degrees, as its XML takes them.
+    #[must_use]
+    pub fn new(mesh: MeshKind, translation: [f64; 3], rotation_deg: Option<[f64; 3]>) -> Self {
+        let rotation = rotation_deg.map(|rot| {
+            let radians = |a: f64| -a * core::f64::consts::PI / 180.0;
+            let (phi, theta, psi) = (radians(rot[0]), radians(rot[1]), radians(rot[2]));
+            let c = petir::real::cos;
+            let s = petir::real::sin;
+            [
+                c(theta) * c(psi),
+                -c(phi) * s(psi) + s(phi) * s(theta) * c(psi),
+                s(phi) * s(psi) + c(phi) * s(theta) * c(psi),
+                c(theta) * s(psi),
+                c(phi) * c(psi) + s(phi) * s(theta) * s(psi),
+                -s(phi) * c(psi) + c(phi) * s(theta) * s(psi),
+                -s(theta),
+                s(phi) * c(theta),
+                c(phi) * c(theta),
+            ]
+        });
+        Self { mesh, translation, rotation }
+    }
+
+    fn rotate(&self, v: [f64; 3]) -> [f64; 3] {
+        match &self.rotation {
+            Some(m) => [
+                v[0] * m[0] + v[1] * m[1] + v[2] * m[2],
+                v[0] * m[3] + v[1] * m[4] + v[2] * m[5],
+                v[0] * m[6] + v[1] * m[7] + v[2] * m[8],
+            ],
+            None => v,
+        }
+    }
+
+    /// A position in the mesh's frame.
+    #[must_use]
+    pub fn point(&self, r: Position) -> Position {
+        let t = self.translation;
+        let [x, y, z] = self.rotate([r.x - t[0], r.y - t[1], r.z - t[2]]);
+        Position::new(x, y, z)
+    }
+
+    /// The track-length split of `r0 -> r1` flown along `u`, or along the
+    /// direction of the segment where `u` is not known.
+    #[must_use]
+    pub fn split(&self, r0: Position, r1: Position, u: Option<Direction>) -> Option<Vec<(usize, f64)>> {
+        let (a, b) = (self.point(r0), self.point(r1));
+        match u {
+            Some(u) => {
+                let [x, y, z] = self.rotate([u.u, u.v, u.w]);
+                crate::tally::mesh::bins_crossed_along(&self.mesh, a, b, Direction { u: x, v: y, w: z })
+            }
+            None => self.mesh.bins_crossed(a, b),
+        }
+    }
+}
+
+impl Filter for TransformedMeshFilter {
+    fn n_bins(&self) -> usize {
+        self.mesh.n_bins()
+    }
+    fn get_bin(&self, ev: &FilterEvent) -> Option<usize> {
+        self.mesh.bin(self.point(ev.position))
+    }
+    fn track_length_bins(&self, r0: Position, r1: Position) -> Option<Vec<(usize, f64)>> {
+        self.split(r0, r1, None)
     }
 }
 
@@ -1186,6 +1287,8 @@ pub enum FilterKind {
     Universe(UniverseFilter),
     /// [`MeshFilter`].
     Mesh(MeshFilter),
+    /// A mesh with OpenMC's filter translation and rotation (gh:#2201).
+    TransformedMesh(TransformedMeshFilter),
     /// [`SurfaceFilter`].
     Surface(SurfaceFilter),
     /// [`MuFilter`].
@@ -1337,6 +1440,7 @@ impl FilterKind {
     pub fn splits_track_length(&self) -> bool {
         match self {
             FilterKind::Mesh(f) => f.mesh.splits_track_length(),
+            FilterKind::TransformedMesh(f) => f.mesh.splits_track_length(),
             _ => false,
         }
     }
@@ -1388,6 +1492,7 @@ impl FilterKind {
             FilterKind::EnergyOut(_) => "energyout",
             FilterKind::Universe(_) => "universe",
             FilterKind::Mesh(_) => "mesh",
+            FilterKind::TransformedMesh(_) => "transformedmesh",
             FilterKind::Surface(_) => "surface",
             FilterKind::Mu(_) => "mu",
             FilterKind::PolarAzimuthal(_) => "polar-azimuthal",
@@ -1432,6 +1537,7 @@ impl FilterKind {
             FilterKind::EnergyOut(f) => f,
             FilterKind::Universe(f) => f,
             FilterKind::Mesh(f) => f,
+            FilterKind::TransformedMesh(f) => f,
             FilterKind::Surface(f) => f,
             FilterKind::Mu(f) => f,
             FilterKind::PolarAzimuthal(f) => f,

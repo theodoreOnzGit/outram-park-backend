@@ -89,8 +89,11 @@ use crate::physics::transport_csg::{run_keff_csg_par_progress, run_keff_csg_seq_
 use crate::physics::transport_csg::{
     check_fission_bank_survived, EmptyFissionBank, GenerationProgress, SourceBox,
 };
-use crate::tally::mesh::RegularMesh;
-use crate::tally::tally::{Tally, TallyBin};
+use crate::tally::filter::CellFilter;
+pub use crate::tally::filter::{EnergyFilter, EnergyOutFilter, FilterKind, MaterialFilter, MeshFilter, TransformedMeshFilter};
+pub use crate::tally::mesh::{MeshKind, RegularMesh};
+pub use crate::tally::tally::{ScoreType, Tally};
+use crate::tally::tally::TallyBin;
 
 pub use crate::geometry::surface::BoundaryType;
 
@@ -546,12 +549,21 @@ pub struct Cell {
     region: Region,
     temperature_kelvin: Option<f64>,
     translation_cm: [f64; 3],
+    id: Option<i32>,
 }
 
 impl Cell {
     #[must_use]
     pub fn new(fill: impl Into<Fill>, region: Region) -> Self {
-        Cell { fill: fill.into(), region, temperature_kelvin: None, translation_cm: [0.0; 3] }
+        Cell { fill: fill.into(), region, temperature_kelvin: None, translation_cm: [0.0; 3], id: None }
+    }
+
+    /// `openmc.Cell(cell_id=...)`: a name for this cell that a cell tally
+    /// filter can ask for ([`Geometry::cell_index`]).
+    #[must_use]
+    pub fn id(mut self, id: i32) -> Self {
+        self.id = Some(id);
+        self
     }
 
     /// `cell.translation = ...`, of a universe or lattice fill.
@@ -680,6 +692,8 @@ pub struct Lowered {
     pub dh_regions: Vec<Vec<(usize, Option<f64>)>>,
     /// `(material, table, fraction)` for every [`Material::add_s_alpha_beta`].
     pub s_alpha_beta: Vec<(usize, String, f64)>,
+    /// [`Cell::id`] of each cell of `geometry`, in its order.
+    pub cell_ids: Vec<Option<i32>>,
 }
 
 #[derive(Default)]
@@ -693,6 +707,7 @@ struct Lowering {
     lowered_lattices: Vec<CsgLattice>,
     nuclide_names: Vec<String>,
     cells: Vec<CsgCell>,
+    cell_ids: Vec<Option<i32>>,
     lowered_universes: Vec<CsgUniverse>,
 }
 
@@ -733,6 +748,7 @@ impl Lowering {
             // universe's own cells keep their written order.
             let slot = self.cells.len();
             self.cells.push(CsgCell::material(slot as i32 + 1, region, 0, cell.temperature_kelvin));
+            self.cell_ids.push(cell.id);
             self.lowered_universes[index].cell_indices.push(slot);
             let fill = match &cell.fill {
                 Fill::Material(m) => {
@@ -895,6 +911,29 @@ impl Geometry {
         self
     }
 
+    /// The index a cell tally filter takes for the cell named `id`
+    /// ([`Cell::id`]), or `None` if no cell of the geometry has that id.
+    #[must_use]
+    pub fn cell_index(&self, id: i32) -> Option<usize> {
+        self.lower().cell_ids.iter().position(|&c| c == Some(id))
+    }
+
+    /// `openmc.CellFilter([...])` over the cells named `ids`, in that order.
+    ///
+    /// # Errors
+    /// The first id no cell of the geometry has.
+    pub fn cell_filter(&self, ids: &[i32]) -> Result<FilterKind, i32> {
+        let cell_ids = self.lower().cell_ids;
+        let mut indices = Vec::with_capacity(ids.len());
+        for &id in ids {
+            match cell_ids.iter().position(|&c| c == Some(id)) {
+                Some(i) => indices.push(i),
+                None => return Err(id),
+            }
+        }
+        Ok(FilterKind::Cell(CellFilter { cell_indices: indices }))
+    }
+
     /// Lower to the transport's types. Surfaces, materials and nuclides are
     /// numbered in order of first use.
     #[must_use]
@@ -942,6 +981,7 @@ impl Geometry {
                 .enumerate()
                 .flat_map(|(i, m)| m.0.s_alpha_beta.iter().map(move |(t, fraction)| (i, t.clone(), *fraction)))
                 .collect(),
+            cell_ids: l.cell_ids,
         }
     }
 }

@@ -112,7 +112,72 @@ def region(r, surfaces):
     raise Unsupported(f"region {type(r).__name__}")
 
 
-def emit(name, deck_text, densities, ks, banks):
+SCORES = {"flux": "Flux", "total": "Total", "fission": "Fission", "absorption": "Absorption",
+          "nu-fission": "NuFission", "kappa-fission": "KappaFission", "scatter": "Scatter"}
+
+
+def tally_filter(f, materials):
+    if type(f) is openmc.CellFilter:
+        ids = ", ".join(str(int(b)) for b in f.bins)
+        return ("match cells.cell_filter(&[" + ids + "]) { Ok(f) => f, Err(id) => panic!(\"no cell {id}\") }")
+    if type(f) is openmc.MaterialFilter:
+        ids = [m.id for m in materials]
+        return ("FilterKind::Material(MaterialFilter { material_indices: vec!["
+                + ", ".join(str(ids.index(int(b))) for b in f.bins) + "] })")
+    if type(f) is openmc.EnergyFilter:
+        edges = list(f.values)
+        return f"FilterKind::Energy(EnergyFilter {{ bins: vec![{', '.join(num(e) for e in edges)}] }})"
+    if type(f) is openmc.MeshFilter and type(f.mesh) is openmc.RegularMesh:
+        mesh = f.mesh
+        arrays = lambda v: ", ".join(num(x) for x in v)
+        dims = list(mesh.dimension) + [1] * (3 - len(mesh.dimension))
+        lower = list(mesh.lower_left)
+        upper = list(mesh.upper_right)
+        if len(lower) != 3:
+            raise Unsupported("mesh of fewer than three dimensions")
+        mesh_kind = (f"MeshKind::Regular(RegularMesh {{ lower_left: [{arrays(lower)}], "
+                     f"upper_right: [{arrays(upper)}], dimension: [{', '.join(str(int(n)) for n in dims)}] }})")
+        shift, turn = f.translation, f.rotation
+        if shift is None and turn is None:
+            return f"FilterKind::Mesh(MeshFilter {{ mesh: {mesh_kind} }})"
+        if turn is not None and len(turn) != 3:
+            raise Unsupported("mesh rotation given as a matrix")
+        shift = [0.0, 0.0, 0.0] if shift is None else list(shift)
+        turn = "None" if turn is None else f"Some([{arrays(turn)}])"
+        return f"FilterKind::TransformedMesh(TransformedMeshFilter::new({mesh_kind}, [{arrays(shift)}], {turn}))"
+    raise Unsupported(f"tally filter {type(f).__name__}")
+
+
+def tally_list(model, references):
+    """The assertable tallies, and why each other one is left out."""
+    out, skipped = [], []
+    for tally in model.tallies:
+        try:
+            out.append(one_tally(model, references, tally))
+        except Unsupported as why:
+            skipped.append(f"tally {tally.id}: {why}")
+    return ", ".join(out), skipped
+
+
+def one_tally(model, references, tally):
+    if tally.nuclides and [str(n) for n in tally.nuclides] != ["total"]:
+        raise Unsupported("tally nuclides")
+    if tally.estimator not in (None, "tracklength"):
+        raise Unsupported(f"{tally.estimator} estimator")
+    if tally.derivative is not None:
+        raise Unsupported("tally derivative")
+    bad = [s for s in tally.scores if s not in SCORES]
+    if bad:
+        raise Unsupported(f"score {bad[0]}")
+    if tally.id not in references:
+        raise Unsupported("tally missing from the statepoint")
+    filters = ", ".join(tally_filter(f, model.materials) for f in tally.filters)
+    scores = ", ".join(f"ScoreType::{SCORES[s]}" for s in tally.scores)
+    digest, bins = references[tally.id]
+    return (f"(Tally::new({tally.id}, \"\", vec![{filters}], vec![{scores}]), {bins}, {digest})")
+
+
+def emit(name, deck_text, densities, ks, banks, references, skipped):
     with tempfile.TemporaryDirectory() as tmp:
         path = pathlib.Path(tmp) / "model.xml"
         path.write_text(deck_text)
@@ -132,6 +197,10 @@ def emit(name, deck_text, densities, ks, banks):
     if st.run_mode not in (None, "eigenvalue"):
         raise Unsupported(f"run mode {st.run_mode}")
     lines = []
+    tallied_cells = {int(getattr(b, "id", b)) for t in model.tallies for f in t.filters
+                     if type(f) is openmc.CellFilter for b in f.bins}
+    tally_text, left_out = tally_list(model, references)
+    skipped.extend((name, why) for why in left_out)
 
     # Materials, in the deck's order.
     materials = {}
@@ -186,7 +255,8 @@ def emit(name, deck_text, densities, ks, banks):
                 move = ""
                 if c.translation is not None:
                     move = f".translation_at(Position::new({', '.join(num(x) for x in c.translation)}))"
-                cells.append(f"Cell::new({fill}, {where}){move}")
+                named = f".id({c.id})" if c.id in tallied_cells else ""
+                cells.append(f"Cell::new({fill}, {where}){move}{named}")
             done[key] = f"u{u.id}"
             lines.append(f"    let u{u.id} = Universe::new(vec![{', '.join(cells)}]);")
         return done[key]
@@ -306,9 +376,11 @@ def emit(name, deck_text, densities, ks, banks):
         f"        ..KeffSettings::new({st.particles}, {inactive}, {st.batches - inactive})\n    }}{seed};")
     tables = sorted({s[0] for m in model.materials for s in m._sab})
     arms = ", ".join(f'("{t}", &[{", ".join(chr(34) + n + chr(34) for n in bound_nuclides(t))}][..])' for t in tables)
+    if "cells.cell_filter" in tally_text:
+        lines.append("    let cells = root.clone();")
     lines.append(
         f"    compare(\n        root,\n        SourceBox {{ lower: {point(lower)}, upper: {point(upper)} }},\n"
-        f"        settings,\n        {ptables},\n        &[{arms}],\n        &[{', '.join(ks)}],\n        &[{', '.join(banks)}],\n    );")
+        f"        settings,\n        {ptables},\n        &[{arms}],\n        &[{', '.join(ks)}],\n        &[{', '.join(banks)}],\n        vec![{tally_text}],\n    );")
     return (f"#[test]\n#[ignore = \"needs the HDF5 library in OUTRAM_ICSBEP_XS\"]\n"
             f"fn {name}_matches_openmc() {{\n" + "\n".join(lines) + "\n}\n")
 
@@ -321,7 +393,7 @@ def reference(deck_path, lib, shim):
                              cwd=tmp, env=env, capture_output=True, text=True, timeout=1200)
     if out.returncode:
         raise Unsupported("OpenMC did not run: " + (out.stderr.strip().splitlines() or ["?"])[-1][:200])
-    densities, ks, banks = {}, [], []
+    densities, ks, banks, tallies = {}, [], [], {}
     for line in out.stdout.splitlines():
         f = line.split()
         if f[:1] == ["MATERIAL"]:
@@ -329,9 +401,11 @@ def reference(deck_path, lib, shim):
                 (p.split("=")[0], float(p.split("=")[1])) for p in f[3:]]
         elif f[:1] == ["K"]:
             ks.append(f[1])
+        elif f[:1] == ["TALLY"]:
+            tallies[int(f[1])] = (f[2], int(f[3]))
         elif f[:1] == ["BANK"]:
             banks.append(f[1])
-    return densities, ks, banks
+    return densities, ks, banks, tallies
 
 
 def deck_text(folder):
@@ -346,6 +420,8 @@ def deck_text(folder):
         raise Unsupported("no single deck (sub-cases, or built by test.py)")
     openmc.reset_auto_ids()
     model = openmc.Model.from_xml(*(folder / f"{n}.xml" for n in ("geometry", "materials", "settings")))
+    if (folder / "tallies.xml").exists():
+        model.tallies = openmc.Tallies.from_xml(folder / "tallies.xml")
     with tempfile.TemporaryDirectory() as tmp:
         path = pathlib.Path(tmp) / "model.xml"
         model.export_to_model_xml(path)
@@ -354,7 +430,7 @@ def deck_text(folder):
 
 def main():
     tests, lib, shim, output, *names = sys.argv[1:]
-    bodies, refused = [], []
+    bodies, refused, unasserted = [], [], []
     for name in names:
         try:
             text = deck_text(pathlib.Path(tests) / name).replace('"C0"', '"C12"')
@@ -364,8 +440,8 @@ def main():
             with tempfile.TemporaryDirectory() as tmp:
                 deck_path = pathlib.Path(tmp) / "deck.xml"
                 deck_path.write_text(text)
-                densities, ks, banks = reference(deck_path, lib, shim)
-            bodies.append(emit(name, text, densities, ks, banks))
+                densities, ks, banks, tallies = reference(deck_path, lib, shim)
+            bodies.append(emit(name, text, densities, ks, banks, tallies, unasserted))
             print("OK", name)
         except Unsupported as why:
             refused.append((name, str(why)))
@@ -375,6 +451,10 @@ def main():
             print("ERROR", name, type(why).__name__, str(why)[:200])
     header = (HERE / "deck_header.rs").read_text()
     notes = "".join(f"//! | `{n}` | {w} |\n" for n, w in refused)
+    if unasserted:
+        notes += "//!\n//! Tallies not asserted (their deck's `k` and bank still are):\n//!\n"
+        notes += "//! | deck | tally |\n//! |---|---|\n"
+        notes += "".join(f"//! | `{n}` | {w} |\n" for n, w in unasserted)
     pathlib.Path(output).write_text(header.replace("//! REFUSED\n", notes) + "\n".join(bodies))
 
 

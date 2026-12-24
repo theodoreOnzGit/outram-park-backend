@@ -64,12 +64,108 @@
 //! | `trigger_statepoint_restart` | OpenMC did not run: FileNotFoundError: [Errno 2] Unable to synchronously open file (unable to open file: name = 'statepoint.15.h5', errno = 2, error message = 'No such file or directory', flags = 0, o_flags = 0) |
 //! | `trigger_tallies` | setting keff_trigger |
 //! | `void` | run mode fixed source |
+//!
+//! Tallies not asserted (their deck's `k` and bank still are):
+//!
+//! | deck | tally |
+//! |---|---|
+//! | `asymmetric_lattice` | tally 27: tally filter DistribcellFilter |
+//! | `filter_cellfrom` | tally 1: tally filter CellFromFilter |
+//! | `filter_cellfrom` | tally 2: tally filter CellFromFilter |
+//! | `filter_cellfrom` | tally 3: tally filter CellFromFilter |
+//! | `filter_cellfrom` | tally 4: tally filter CellFromFilter |
+//! | `filter_cellfrom` | tally 5: tally filter CellFromFilter |
+//! | `filter_cellfrom` | tally 6: tally filter CellFromFilter |
+//! | `filter_cellfrom` | tally 7: tally filter CellFromFilter |
+//! | `filter_cellfrom` | tally 8: tally filter CellFromFilter |
+//! | `filter_cellfrom` | tally 9: tally filter CellFromFilter |
+//! | `filter_cellfrom` | tally 10: tally filter CellFromFilter |
+//! | `filter_cellfrom` | tally 11: tally filter CellFromFilter |
+//! | `filter_cellfrom` | tally 12: tally filter CellFromFilter |
+//! | `filter_cellfrom` | tally 13: tally filter CellFromFilter |
+//! | `filter_cellfrom` | tally 14: tally filter CellFromFilter |
+//! | `filter_cellfrom` | tally 15: tally filter CellFromFilter |
+//! | `filter_cellfrom` | tally 16: tally filter CellFromFilter |
+//! | `filter_cellinstance` | tally 1: tally filter CellInstanceFilter |
+//! | `filter_cellinstance` | tally 2: tally filter CellInstanceFilter |
+//! | `filter_energyfun` | tally 1: tally nuclides |
+//! | `filter_energyfun` | tally 2: tally nuclides |
+//! | `filter_energyfun` | tally 3: tally nuclides |
+//! | `filter_energyfun` | tally 4: tally nuclides |
+//! | `filter_energyfun` | tally 5: tally nuclides |
+//! | `filter_energyfun` | tally 6: tally nuclides |
+//! | `filter_energyfun` | tally 7: tally nuclides |
+//! | `filter_energyfun` | tally 8: tally nuclides |
+//! | `filter_energyfun` | tally 9: tally nuclides |
+//! | `filter_mesh` | tally 1: mesh of fewer than three dimensions |
+//! | `filter_mesh` | tally 2: score current |
+//! | `filter_mesh` | tally 3: mesh of fewer than three dimensions |
+//! | `filter_mesh` | tally 4: score current |
+//! | `filter_mesh` | tally 6: score current |
+//! | `filter_mesh` | tally 7: tally filter MeshFilter |
+//! | `filter_mesh` | tally 8: score current |
+//! | `filter_mesh` | tally 9: tally filter MeshFilter |
+//! | `filter_mesh` | tally 10: score current |
+//! | `filter_mesh` | tally 11: tally filter MeshFilter |
+//! | `filter_mesh` | tally 12: score current |
+//! | `filter_musurface` | tally 1: score current |
+//! | `filter_reaction` | tally 1: tally filter ReactionFilter |
+//! | `filter_translations` | tally 2: tally filter MeshFilter |
+//! | `filter_translations` | tally 4: tally filter MeshFilter |
+//! | `score_current` | tally 1: score current |
+//! | `score_current` | tally 2: score current |
+//! | `sourcepoint_restart` | tally 10: tally filter EnergyoutFilter |
+//! | `statepoint_restart` | tally 10: score nu-scatter |
+//! | `surface_tally` | tally 1: score current |
+//! | `surface_tally` | tally 2: score current |
+//! | `surface_tally` | tally 3: score current |
+//! | `surface_tally` | tally 4: score current |
+//! | `surface_tally` | tally 5: score current |
+//! | `surface_tally` | tally 6: score current |
+//! | `surface_tally` | tally 7: score current |
+//! | `surface_tally` | tally 8: score current |
+//! | `survival_biasing` | tally 1: analog estimator |
+//! | `survival_biasing` | tally 2: collision estimator |
+//! | `tallies` | tally 1: tally filter AzimuthalFilter |
+//! | `tallies` | tally 2: analog estimator |
+//! | `tallies` | tally 3: tally filter AzimuthalFilter |
+//! | `tallies` | tally 4: tally filter CellBornFilter |
+//! | `tallies` | tally 5: tally nuclides |
+//! | `tallies` | tally 7: tally filter EnergyoutFilter |
+//! | `tallies` | tally 8: tally filter EnergyoutFilter |
+//! | `tallies` | tally 10: score nu-scatter |
+//! | `tallies` | tally 11: score nu-scatter |
+//! | `tallies` | tally 12: tally filter PolarFilter |
+//! | `tallies` | tally 13: analog estimator |
+//! | `tallies` | tally 14: tally filter PolarFilter |
+//! | `tallies` | tally 15: analog estimator |
+//! | `tallies` | tally 16: analog estimator |
+//! | `tallies` | tally 17: collision estimator |
+//! | `tallies` | tally 18: tally filter SphericalHarmonicsFilter |
+//! | `tallies` | tally 19: tally filter UniverseFilter |
+//! | `tallies` | tally 30: tally filter CollisionFilter |
+//! | `tallies` | tally 20: score delayed-nu-fission |
+//! | `tallies` | tally 21: tally nuclides |
+//! | `tallies` | tally 22: analog estimator |
+//! | `tallies` | tally 23: tally nuclides |
+//! | `tallies` | tally 24: collision estimator |
+//! | `tallies` | tally 25: tally nuclides |
+//! | `tallies` | tally 27: analog estimator |
+//! | `tallies` | tally 28: collision estimator |
+//! | `tallies` | tally 29: score H1-production |
+//! | `tally_aggregation` | tally 1: tally nuclides |
+//! | `tally_arithmetic` | tally 1: tally nuclides |
+//! | `tally_arithmetic` | tally 2: tally nuclides |
+//! | `tally_nuclides` | tally 1: tally nuclides |
+//! | `tally_nuclides` | tally 2: tally nuclides |
 #![cfg(feature = "std")]
 #![allow(unused_imports, clippy::all)]
 
 use outram_mc_libs::physics::transport_csg::{BankedSite, CsgPowerIteration};
 use outram_mc_libs::physics::variance_reduction::VarianceReduction;
-use outram_mc_libs::tally::mesh::RegularMesh;
+use outram_mc_libs::tally::filter::{EnergyFilter, FilterKind, MaterialFilter, MeshFilter, TransformedMeshFilter};
+use outram_mc_libs::tally::mesh::{MeshKind, RegularMesh};
+use outram_mc_libs::tally::tally::{ScoreType, Tally};
 use std::path::PathBuf;
 
 use njoy_outram_park_fork::hdf5::nuclide_read::read_nuclide_selected;
@@ -120,7 +216,7 @@ fn thermal(table: &str) -> ThermalScattering {
 
 /// Run a deck and compare every generation with OpenMC. `bound` lists the
 /// nuclides each of the deck's S(a,b) tables applies to.
-fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, bound: &[(&str, &[&str])], openmc: &[u64], banks: &[u64]) {
+fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, bound: &[(&str, &[&str])], openmc: &[u64], banks: &[u64], tallies: Vec<(Tally, usize, u64)>) {
     let settings = outrammc::Settings::from_keff(&keff, source);
     let mut model = outrammc::Model::new(geometry, settings);
     let nuclides = match model.load_with_thermal::<core::convert::Infallible>(
@@ -140,6 +236,17 @@ fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: b
     let ours: Vec<u64> = result.k_by_generation.iter().map(|k| k.to_bits()).collect();
     assert_eq!(ours, openmc, "k by generation");
 
+    // Every tally of the deck: FNV-1a over each bin's (sum, sum_sq), in
+    // OpenMC's order. A tally is passive, so each runs in its own pass.
+    for (mut tally, bins, expected) in tallies {
+        if let Err(e) = model.run_tallied(&nuclides, Some(&mut tally)) {
+            panic!("{e}");
+        }
+        assert_eq!(tally.bins.len(), bins, "tally {} bin count", tally.id);
+        let values: Vec<f64> = tally.bins.iter().flat_map(|b| [b.sum, b.sum_sq]).collect();
+        assert_eq!(fnv(&values), expected, "tally {} sum and sum_sq", tally.id);
+    }
+
     // The source each generation makes for the next: the same run stepped one
     // generation at a time. The last one is not made (nothing follows it).
     let mut iteration = CsgPowerIteration::new(&model.geometry, &model.materials, &nuclides, source, &keff);
@@ -154,12 +261,16 @@ fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: b
 /// FNV-1a over the little-endian doubles (r, u, E, wgt) of every site, as
 /// `openmc_inputs/run_deck.py` digests OpenMC's bank.
 fn digest(sites: &[BankedSite]) -> u64 {
+    let values: Vec<f64> = sites.iter().flat_map(|s| [s.r.x, s.r.y, s.r.z, s.u.u, s.u.v, s.u.w, s.e, s.wgt]).collect();
+    fnv(&values)
+}
+
+/// FNV-1a, 64 bit, over little-endian doubles.
+fn fnv(values: &[f64]) -> u64 {
     let mut h = 0xcbf2_9ce4_8422_2325_u64;
-    for s in sites {
-        for x in [s.r.x, s.r.y, s.r.z, s.u.u, s.u.v, s.u.w, s.e, s.wgt] {
-            for byte in x.to_le_bytes() {
-                h = (h ^ u64::from(byte)).wrapping_mul(0x100_0000_01b3);
-            }
+    for x in values {
+        for byte in x.to_le_bytes() {
+            h = (h ^ u64::from(byte)).wrapping_mul(0x100_0000_01b3);
         }
     }
     h
@@ -222,6 +333,7 @@ fn asymmetric_lattice_matches_openmc() {
         &[("c_H_in_H2O", &["H1"][..])],
         &[0x3fe77804f8c5418a, 0x3fe9e0c665659564, 0x3fe593d8eecb6f9f, 0x3fe7c52c24f39453, 0x3fe4da9f44dc6a88, 0x3fe20066b6c963ca, 0x3fed885879572f08, 0x3feaa9ffa41c910d, 0x3fe1f06a452467e8, 0x3fe9a6564f006eac],
         &[0x4d12c224c4ef52d3, 0xc889992df80f5a67, 0xb36d99dcadeaa101, 0x7861ed31ae191612, 0x37e2d6a41e8bf537, 0xdbfdafa739815a16, 0xe7e71f4ebcbb03ce, 0x2bd32a35860e529e, 0xf712f2e551932fa1],
+        vec![],
     );
 }
 
@@ -246,13 +358,14 @@ fn complex_cell_matches_openmc() {
     let s11 = outrammc::YPlane(cm(7.0));
     let s12 = outrammc::YPlane(cm(10.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s13 = outrammc::YPlane(cm(0.0));
-    let u0 = Universe::new(vec![Cell::new(&m0, (!&s2 & -&s3 & !&s9 & -&s10)), Cell::new(&m1, (!&s1 & -&s4 & !&s8 & -&s11 & (-&s2 | !&s3 | -&s9 | !&s10))), Cell::new(&m2, (((!&s0 & -&s6 & !&s13 & -&s12) | (!&s6 & -&s5 & !&s7 & -&s13)) & (-&s1 | !&s4 | -&s8 | !&s11))), Cell::new(&m3, (((!&s0 & -&s6 & !&s7 & -&s13) | (!&s6 & -&s5 & !&s13 & -&s12)) & (-&s1 | !&s4 | -&s8 | !&s11)))]);
+    let u0 = Universe::new(vec![Cell::new(&m0, (!&s2 & -&s3 & !&s9 & -&s10)).id(1), Cell::new(&m1, (!&s1 & -&s4 & !&s8 & -&s11 & (-&s2 | !&s3 | -&s9 | !&s10))).id(2), Cell::new(&m2, (((!&s0 & -&s6 & !&s13 & -&s12) | (!&s6 & -&s5 & !&s7 & -&s13)) & (-&s1 | !&s4 | -&s8 | !&s11))).id(3), Cell::new(&m3, (((!&s0 & -&s6 & !&s7 & -&s13) | (!&s6 & -&s5 & !&s13 & -&s12)) & (-&s1 | !&s4 | -&s8 | !&s11))).id(4)]);
     let root = Geometry::from_universe(u0).materials(&[&m0, &m1, &m2, &m3]);
     let settings = KeffSettings {
         temperature_k: 293.6,
         source_only_fissionable: false,
         ..KeffSettings::new(1000, 5, 5)
     };
+    let cells = root.clone();
     compare(
         root,
         SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
@@ -261,6 +374,7 @@ fn complex_cell_matches_openmc() {
         &[],
         &[0x3fd0bcc48bc33655, 0x3fd126907ff2dde9, 0x3fcf0919f254248f, 0x3fd09c4fbeeabb31, 0x3fd078f97902b597, 0x3fd03adf883e29a6, 0x3fd14b3b45613eb6, 0x3fd040d8d9cf767b, 0x3fcff4b55796bbb0, 0x3fd06df9a784efa5],
         &[0xbb239a8e6f88c59e, 0xe14d5d19997574f7, 0x34157fb9dd23b14d, 0xe34977f970ae029f, 0xe4141a915263523e, 0x2710568c1ccff894, 0xd62ca5bda6f01739, 0xa22179c279759611, 0xac17388d36b4b27d],
+        vec![(Tally::new(1, "", vec![match cells.cell_filter(&[1, 2, 3, 4]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 4, 0x2fd76e5788462a07)],
     );
 }
 
@@ -290,6 +404,7 @@ fn density_matches_openmc() {
         &[],
         &[0x3ff3a85401a6fdc1, 0x3ff1d6ab0671d3d4, 0x3ff175849dc480a2, 0x3ff1ff79de2af6c2, 0x3ff12f37cee63d92, 0x3ff0e69ee885dc2f, 0x3ff1b328c15a6571, 0x3ff1865ac5c777aa, 0x3ff13a5e49c7796e, 0x3ff18306e50e3ae7],
         &[0x86e224fc4e5eba97, 0x51c385c032a6747b, 0xbf3ae7643cb58ccc, 0x2014369f947cd73b, 0xb5dbebc270b88b66, 0xa17b2120915a7502, 0xa2aeb8faf003f2b8, 0x404e0f9cc2d7ca57, 0xf10659fa80963ecd],
+        vec![],
     );
 }
 
@@ -313,6 +428,7 @@ fn eigenvalue_no_inactive_matches_openmc() {
         &[],
         &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd4540a689ec56c, 0x3fd3851be5a79db1, 0x3fd2f9dc7c6d7af4, 0x3fd2d5057791757d, 0x3fd406793f5c611e, 0x3fd37bd16e43dc92, 0x3fd3d8f60b4b4c53, 0x3fd2bd8892893022],
         &[0xf0a0ca0de46e5015, 0x3d70e658902e9bc7, 0x0f126b15a873693a, 0x7005217dd317abc6, 0x87bda2d81ce0d8d6, 0xef6e51f2f5c9fb98, 0x66f34435c930e1c6, 0x941d7c6bdd22e959, 0xbe36329050759111],
+        vec![],
     );
 }
 
@@ -336,6 +452,7 @@ fn energy_grid_matches_openmc() {
         &[],
         &[0x3fdaa650bb2f6b34, 0x3fd6b65faba7a869, 0x3fd4f8884ee935ff, 0x3fd573bb8c105d84, 0x3fd50567fff8e60f, 0x3fd4c7b044496fcb, 0x3fd4acf157470682, 0x3fd5205dd7ab0184, 0x3fd3ebd1ab67f375, 0x3fd4176bde2d42cd],
         &[0x696de30a7abcc744, 0xdfe0be87a06a5bdd, 0x26d38034686464f1, 0x92fb1bd73e1cb6d0, 0x18010ef1b0197b8b, 0x42d6a7ba10977bd4, 0xc3ee46c355161a1b, 0xd84fed8703406001, 0x34c99632f3a77bdc],
+        vec![],
     );
 }
 
@@ -359,6 +476,7 @@ fn energy_laws_matches_openmc() {
         &[],
         &[0x4002fb24c48a04c5, 0x400294291bbf9b64, 0x4003963d850978bf, 0x4003d1afd2d0e23b, 0x4002ed50f6dd8f53, 0x40043abd72ba863d, 0x4003d013a8a62704, 0x40044ce0cfccc612, 0x4002c4080c84bc65, 0x40034abce68f28ec],
         &[0x03c829f8cea1687c, 0xbc22ff67c791a471, 0x69a8b70b6e5e593c, 0x336f1ba2dd376c74, 0xd52cb025c73efcf2, 0xe67f8b69ceb53635, 0xd8322904075dde22, 0x2da61a139182830e, 0x8543b68ac5df5630],
+        vec![],
     );
 }
 
@@ -382,6 +500,7 @@ fn entropy_matches_openmc() {
         &[],
         &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd439e37c631e4b, 0x3fd3959235e93296, 0x3fd2da3fd3165cf8, 0x3fd2f520fc030455, 0x3fd3d9e8dc77ec5c, 0x3fd3762c5626d0e2, 0x3fd2f00e53df3021, 0x3fd2c8b841b9d3e5],
         &[0xf0a0ca0de46e5015, 0x3d70e658902e9bc7, 0x8c4d09699f2a9742, 0x9b63285e98b9ebb7, 0x08569e8971f89df1, 0xc84d2809de633e1f, 0x181404cb03d8b76e, 0x004b3208a48af3dc, 0x55d2fbb9ba0ca05d],
+        vec![],
     );
 }
 
@@ -406,8 +525,8 @@ fn filter_cellfrom_matches_openmc() {
     let s12 = outrammc::YPlane(cm(6.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s13 = outrammc::ZPlane(cm(-6.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s14 = outrammc::ZPlane(cm(6.0)).boundary_type(outrammc::BoundaryType::Vacuum);
-    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)), Cell::new(&m2, (!&s0 | -&s1 | !&s2))]);
-    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)), Cell::new(&m1, (-&s10 & !&s9 & -&s12 & !&s11 & -&s14 & !&s13 & (!&s4 | -&s3 | !&s6 | -&s5 | !&s8 | -&s7)))]);
+    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)).id(1), Cell::new(&m2, (!&s0 | -&s1 | !&s2)).id(2)]);
+    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)).id(3), Cell::new(&m1, (-&s10 & !&s9 & -&s12 & !&s11 & -&s14 & !&s13 & (!&s4 | -&s3 | !&s6 | -&s5 | !&s8 | -&s7))).id(4)]);
     let root = Geometry::from_universe(u2).materials(&[&m0, &m1, &m2]);
     let settings = KeffSettings {
         temperature_k: 293.6,
@@ -423,6 +542,7 @@ fn filter_cellfrom_matches_openmc() {
         &[],
         &[0x3fb2cc09bb826001, 0x3fb9415d9d229adc, 0x3fb9d079c5681242, 0x3fb3dc8b3276eddb, 0x3fb85ff2b9f0d483, 0x3fb615f6e8dd9e23, 0x3fb9280ba97d7096, 0x3fb9f1e6fb27b94f, 0x3fb55ebdcd635ea1, 0x3fb6931fc8c59a24, 0x3fbc2be13b82fcc6, 0x3fb6cda22dbf1e4a, 0x3fb5617334d08985, 0x3fb7a72951dc0050, 0x3fb37ee519adab1d],
         &[0x80aec4726994789e, 0x9bdacb0dfd9ae7ad, 0x279b9b744bd60843, 0xb27b6ed00891c9ee, 0x1c8247051646b29d, 0x2a292d0baf1f1cc3, 0x2ec25c8150c42e94, 0x97ac257af8d1b000, 0x8b97738a14af77ec, 0xfd37b2fa44fa17d3, 0x7a569b7fd4f8bdfa, 0xad5460bf38b72e58, 0x801d813712e373ae, 0xcc35e097a264a208],
+        vec![(Tally::new(17, "", vec![], vec![ScoreType::Total]), 1, 0x088b14c57f641fe1)],
     );
 }
 
@@ -456,6 +576,7 @@ fn filter_cellinstance_matches_openmc() {
         &[],
         &[0x3fef38cb8a029fbc, 0x3ff1fc07c73ceb2c, 0x3ff138542170b4ce, 0x3ff04f1850b8dde1, 0x3ff1c638ee8bcec6],
         &[0x423ce221f58d96ee, 0x2e5692f0e39c4e57, 0x1358de235579f1f6, 0x960662360dc366f5],
+        vec![],
     );
 }
 
@@ -479,6 +600,7 @@ fn filter_energyfun_matches_openmc() {
         &[],
         &[0x3fff1994e6b57620, 0x3fff02bea7e77992, 0x3ffe02db1bfe79a6, 0x3fffacb6365dd9ab, 0x3ffd259632fbd5e3],
         &[0x5fda6be7efa83e81, 0x341eee200ab57026, 0x4ecc12675740ca2e, 0xe33162d08e8a3e2b],
+        vec![],
     );
 }
 
@@ -512,6 +634,7 @@ fn filter_mesh_matches_openmc() {
         &[],
         &[0x3fed83c3bae15dd6, 0x3fe92b0f76a2e086, 0x3fe69ad7a533acea, 0x3fe7e06a7a7c876d, 0x3fe6cf4071356b5f],
         &[0x451dfbc346d39c40, 0x483b429efede1a84, 0x0938658352c60eb1, 0x4f21625f9377f466],
+        vec![(Tally::new(5, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-7.5, -7.5, -7.5], upper_right: [7.5, 7.5, 7.5], dimension: [5, 5, 5] }) })], vec![ScoreType::Total]), 125, 0xdb23be0f996ee84b)],
     );
 }
 
@@ -537,6 +660,7 @@ fn filter_musurface_matches_openmc() {
         &[],
         &[0x3fc055e738d1e143, 0x3fc0389fad9e7639, 0x3fbd6a290fa641a4, 0x3fbb461606b722da, 0x3fbc615793b5fcd2],
         &[0x6129027326c9ad15, 0x03f9be4e9a5fad64, 0x0282f68cf7e0c997, 0xf128105927529332],
+        vec![],
     );
 }
 
@@ -560,6 +684,7 @@ fn filter_reaction_matches_openmc() {
         &[],
         &[0x4002eeab1eb8b674, 0x4001bfc0abe984cc, 0x40023fdb6e22d399, 0x4001e9aad8881da7, 0x4001477bdd451a7d],
         &[0x20351962f3b96825, 0xde309fc9be6f1e7f, 0x4a519fa21885e3c5, 0xc6a2a4c73e850098],
+        vec![],
     );
 }
 
@@ -593,6 +718,7 @@ fn filter_rotations_matches_openmc() {
         &[],
         &[0x3fed83c3bae15dd6, 0x3fe92b0f76a2e086, 0x3fe69ad7a533acea, 0x3fe7e06a7a7c876d, 0x3fe6cf4071356b5f],
         &[0x451dfbc346d39c40, 0x483b429efede1a84, 0x0938658352c60eb1, 0x4f21625f9377f466],
+        vec![(Tally::new(1, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-9.0, -9.0, -9.0], upper_right: [9.0, 9.0, 9.0], dimension: [3, 4, 5] }) })], vec![ScoreType::Total]), 60, 0x3bcefe1457c34759), (Tally::new(2, "", vec![FilterKind::TransformedMesh(TransformedMeshFilter::new(MeshKind::Regular(RegularMesh { lower_left: [-9.0, -9.0, -9.0], upper_right: [9.0, 9.0, 9.0], dimension: [3, 4, 5] }), [0.0, 0.0, 0.0], Some([0.0, 0.0, 10.0])))], vec![ScoreType::Total]), 60, 0xcbdfdb3cdbe3efa3)],
     );
 }
 
@@ -626,6 +752,7 @@ fn filter_translations_matches_openmc() {
         &[],
         &[0x3fed83c3bae15dd6, 0x3fe92b0f76a2e086, 0x3fe69ad7a533acea, 0x3fe7e06a7a7c876d, 0x3fe6cf4071356b5f],
         &[0x451dfbc346d39c40, 0x483b429efede1a84, 0x0938658352c60eb1, 0x4f21625f9377f466],
+        vec![(Tally::new(1, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-9.0, -9.0, -9.0], upper_right: [9.0, 9.0, 9.0], dimension: [3, 4, 5] }) })], vec![ScoreType::Total]), 60, 0x3bcefe1457c34759), (Tally::new(3, "", vec![FilterKind::TransformedMesh(TransformedMeshFilter::new(MeshKind::Regular(RegularMesh { lower_left: [-19.0, -4.0, -9.0], upper_right: [-1.0, 14.0, 9.0], dimension: [3, 4, 5] }), [10.0, -5.0, 0.0], None))], vec![ScoreType::Total]), 60, 0x16b1cc2fe0f79bee)],
     );
 }
 
@@ -653,6 +780,7 @@ fn infinite_cell_matches_openmc() {
         &[],
         &[0x3fb3b1372b3a360f, 0x3fb6eaf6c4723660, 0x3fb88e6eb65332e6, 0x3fba44778338b91e, 0x3fb7a7e7612dc1e7, 0x3fbaa7c1300d55ee, 0x3fb8a3c526bbc2cb, 0x3fb7efcb68d6b55d, 0x3fb6529f503cfdb2, 0x3fb8a0ecf5becd88],
         &[0xfefa8e85e3710525, 0xe02583244b2db9f7, 0x8e8f2186d69813fc, 0x1493dd7fb8743f8e, 0xec902c96e79d3b4e, 0x3da8e428ec01f252, 0x1b5d4b64b9d50b07, 0x9702132ff98346a5, 0x6a91ec68d00e6bc8],
+        vec![],
     );
 }
 
@@ -705,6 +833,7 @@ fn lattice_matches_openmc() {
         &[("c_H_in_H2O", &["H1"][..])],
         &[0x3feb3b93f41348e9, 0x3feff3ff77ce8ed3, 0x3fecab049555ec65, 0x3ff28d9a21e54835, 0x3ff09e5190d1cd04, 0x3fe9d32cac9dbee1, 0x3ff0dbb9077aadaf, 0x3ff5082dfda74e92, 0x3fef66772cee6829, 0x3ff0f3851a4b5ba3],
         &[0xcb4774fb5dd51468, 0xc744fe77dc6230f8, 0x047bb201edc2ba0c, 0x58b7b606589e1f41, 0xd45bc2350a15e435, 0x0c0d98eaf7fae5ca, 0x58865722fd47825c, 0xba8f1239c83b9ecf, 0x7724c7c41a74c46b],
+        vec![],
     );
 }
 
@@ -753,6 +882,7 @@ fn lattice_hex_matches_openmc() {
         &[],
         &[0x3fcd1e15e09b18ba, 0x3fcf4f3a87770b1a, 0x3fd28aaff67f7f11, 0x3fd131f7abc2d91a, 0x3fd2aadd361ee6af, 0x3fd18ee945ef8425, 0x3fd0a3477cb22344, 0x3fd329bb98e03b53, 0x3fd1a074692d145e, 0x3fd0618326d783cc],
         &[0xe40d65179fdc7a43, 0x362fb0240ff7a9c3, 0xe7c3567d44b42255, 0xfcc80e7f358f355e, 0x51009482490ab93b, 0xf1cf142eae0c230f, 0x4aa43ef4aa4ca524, 0x2d14656cdf467b23, 0x3f0fac19d5800e31],
+        vec![],
     );
 }
 
@@ -796,6 +926,7 @@ fn lattice_hex_coincident_matches_openmc() {
         &[("c_Graphite", &["C0", "C12", "C13"][..])],
         &[0x3fffad775ffb5456, 0x400003de298b5c36, 0x3ffdc4b96052bd8d, 0x3ffe825d2f8543a2, 0x3ffe7d31882f4401],
         &[0xe118d7f4f8c5885e, 0x009d384aaad6dd95, 0x651f9da921dc1522, 0x7445005acc245257],
+        vec![],
     );
 }
 
@@ -843,6 +974,7 @@ fn lattice_hex_x_matches_openmc() {
         &[],
         &[0x3ff45d6f09e46bd0, 0x3ff5a6cfc3be2578, 0x3ff6133171f33408, 0x3ff5c4046f5e878e, 0x3ff5c56e046fc7b7, 0x3ff5dd5cccccade4, 0x3ff5e2723f44126f, 0x3ff55501b1fc70d9, 0x3ff54befbd84cb55, 0x3ff4bcdd2bee7e9d],
         &[0x111d923d8fcf7194, 0x23e0138876feb541, 0xc1cecca97d654e05, 0x6f57bbe497e318e4, 0x459cdb79f88e13b1, 0x913d50e1f6738a77, 0x394f533f827e9f6d, 0x71b5c64b9365edd4, 0x3fbc4002b17c0f63],
+        vec![],
     );
 }
 
@@ -877,6 +1009,7 @@ fn lattice_multiple_matches_openmc() {
         &[("c_H_in_H2O", &["H1"][..])],
         &[0x3ffd15cb2a38f562, 0x3ffe3b50e9b6a8db, 0x3ffd33bb9fa0296f, 0x3ffd510849b987e7, 0x3ffeb05b92db8477, 0x3ffd6b69eeb62be0, 0x3ffe1428f5931468, 0x3ffc9134586f8692, 0x3ffd2e1512cb12f6, 0x3ffcfbe88028f91f],
         &[0x9ce6a7beab354917, 0xad4d717382779b18, 0x1135f358b7ebc763, 0x740b73cd7d51b715, 0xb25ae84d91ce3de1, 0x59928052dd315979, 0x08d17b0f6b6bcf27, 0x10d590625f139c35, 0x730229c22eef8119],
+        vec![],
     );
 }
 
@@ -900,6 +1033,7 @@ fn output_matches_openmc() {
         &[],
         &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd439e37c631e4b, 0x3fd3959235e93296, 0x3fd2da3fd3165cf8, 0x3fd2f520fc030455, 0x3fd3d9e8dc77ec5c, 0x3fd3762c5626d0e2, 0x3fd2f00e53df3021, 0x3fd2c8b841b9d3e5],
         &[0xf0a0ca0de46e5015, 0x3d70e658902e9bc7, 0x8c4d09699f2a9742, 0x9b63285e98b9ebb7, 0x08569e8971f89df1, 0xc84d2809de633e1f, 0x181404cb03d8b76e, 0x004b3208a48af3dc, 0x55d2fbb9ba0ca05d],
+        vec![],
     );
 }
 
@@ -930,6 +1064,7 @@ fn periodic_matches_openmc() {
         &[("c_H_in_H2O", &["H1"][..])],
         &[0x3ff950fb84e48513, 0x3ff9c525b60a00b9, 0x3ffa4996d5db5de0, 0x3ffbac29da9e747b],
         &[0x7534b83a571b0897, 0x5a942416bd82ad92, 0x726f30a78ef1703e],
+        vec![],
     );
 }
 
@@ -958,6 +1093,7 @@ fn periodic_hex_matches_openmc() {
         &[],
         &[0x4002d1dc8be28a5e, 0x400320e217574bee, 0x4001a3f8c880d5ef, 0x40022a2987e1a7d0, 0x40013d69d2f5945b],
         &[0x6870a3642db7609c, 0x8b5a95335ba25762, 0x72ba09f6fcbc979f, 0x4497011bfbb266d5],
+        vec![],
     );
 }
 
@@ -981,6 +1117,7 @@ fn ptables_off_matches_openmc() {
         &[],
         &[0x3fd7d252202b2109, 0x3fd5056748267ddb, 0x3fd3a069479cb099, 0x3fd35f8c41cccf75, 0x3fd368201a0890df, 0x3fd322dc78e4f1cd, 0x3fd4080b423b3a99, 0x3fd3bf3f9def6e4c, 0x3fd37408d7052c39, 0x3fd373303796939b],
         &[0xf17a77dfd268fc24, 0x870916f57010c641, 0xd0d0233cb6a7d2a7, 0x9a231bc0e02937af, 0x97c147f3a81c7613, 0xe811c8edc3a77cdb, 0xd5bf12865c6ac2a6, 0xed7da107d2594097, 0xa9c56311b8bceb72],
+        vec![],
     );
 }
 
@@ -1009,6 +1146,7 @@ fn quadric_surfaces_matches_openmc() {
         &[],
         &[0x3ff31b51729313c6, 0x3ff2897a1153a98b, 0x3ff2aee9652bc28c, 0x3ff2f15a6acb04d0],
         &[0xb87f09d6f273e7df, 0x778fa547f9b3dccc, 0xdc1cadcff6ad247b],
+        vec![],
     );
 }
 
@@ -1037,6 +1175,7 @@ fn reflective_plane_matches_openmc() {
         &[],
         &[0x40023b4d4d1c30df, 0x4001ac2f1782fafc, 0x40023b80b5f04087, 0x400238eb709774df, 0x4003441bf232a03d, 0x400204a6f367620e, 0x40027fd8a530e416, 0x400235bff2a54ab6, 0x40029efe064e2d79, 0x40028b1cf7f691bd],
         &[0x4fc8bd745ef27bbe, 0x00a74851e4db9e49, 0x028b06003de72eab, 0xd162173301108a15, 0xd63088fb9def28c4, 0xaabd42a58ea650c3, 0x499c7c756b7c4938, 0x28e46de727978a03, 0x9db56c8a109a927d],
+        vec![],
     );
 }
 
@@ -1067,6 +1206,7 @@ fn salphabeta_matches_openmc() {
         &[("c_Be_in_BeO", &["Be0", "Be9"][..]), ("c_Graphite", &["C0", "C12", "C13"][..]), ("c_H_in_H2O", &["H1"][..]), ("c_H_in_ZrH", &["H1"][..]), ("c_O_in_BeO", &["O0", "O16", "O17", "O18"][..]), ("c_Zr_in_ZrH", &["Zr0", "Zr90", "Zr91", "Zr92", "Zr94", "Zr96"][..])],
         &[0x3fece18de5846474, 0x3febe913a529f3f7, 0x3fe96f2f1a0938ac, 0x3fe710909ce5a5b3, 0x3fe8660be0361625],
         &[0x72e491f006bbd18a, 0xce413fdc9ee3c005, 0xd8cab30b144f5e9b, 0x225e025be280c9f5],
+        vec![],
     );
 }
 
@@ -1100,6 +1240,7 @@ fn score_current_matches_openmc() {
         &[],
         &[0x3fed83c3bae15dd6, 0x3fe92b0f76a2e086, 0x3fe69ad7a533acea, 0x3fe7e06a7a7c876d, 0x3fe6cf4071356b5f],
         &[0x451dfbc346d39c40, 0x483b429efede1a84, 0x0938658352c60eb1, 0x4f21625f9377f466],
+        vec![],
     );
 }
 
@@ -1124,6 +1265,7 @@ fn seed_matches_openmc() {
         &[],
         &[0x3fd7c123cb2c14bf, 0x3fd47edba22992e8, 0x3fd343340a5218a9, 0x3fd382183bad8833, 0x3fd2ce44f933b5a5, 0x3fd2d79406f48725, 0x3fd3bff6cb7ecefa, 0x3fd3ffb6eaf2ff89, 0x3fd2f284a05ccef1, 0x3fd33cb0e06240a8],
         &[0xdbe5372e5ad3d8df, 0x50f0d170f6108eee, 0x4833172806bb9e20, 0x606bb8ca6ca8f480, 0x3afb13301ae8cdb0, 0xe938677cd0102bc7, 0x865eb7b359c0de9b, 0xea302e0940227182, 0x4b93d3af484f1a86],
+        vec![],
     );
 }
 
@@ -1147,6 +1289,7 @@ fn source_file_matches_openmc() {
         &[],
         &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd439e37c631e4b, 0x3fd3959235e93296, 0x3fd2da3fd3165cf8, 0x3fd2f520fc030455, 0x3fd3d9e8dc77ec5c, 0x3fd3762c5626d0e2, 0x3fd2f00e53df3021, 0x3fd2c8b841b9d3e5],
         &[0xf0a0ca0de46e5015, 0x3d70e658902e9bc7, 0x8c4d09699f2a9742, 0x9b63285e98b9ebb7, 0x08569e8971f89df1, 0xc84d2809de633e1f, 0x181404cb03d8b76e, 0x004b3208a48af3dc, 0x55d2fbb9ba0ca05d],
+        vec![],
     );
 }
 
@@ -1170,6 +1313,7 @@ fn source_mcpl_file_matches_openmc() {
         &[],
         &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd439e37c631e4b, 0x3fd3959235e93296, 0x3fd2da3fd3165cf8, 0x3fd2f520fc030455, 0x3fd3d9e8dc77ec5c, 0x3fd3762c5626d0e2, 0x3fd2f00e53df3021, 0x3fd2c8b841b9d3e5],
         &[0xf0a0ca0de46e5015, 0x3d70e658902e9bc7, 0x8c4d09699f2a9742, 0x9b63285e98b9ebb7, 0x08569e8971f89df1, 0xc84d2809de633e1f, 0x181404cb03d8b76e, 0x004b3208a48af3dc, 0x55d2fbb9ba0ca05d],
+        vec![],
     );
 }
 
@@ -1193,6 +1337,7 @@ fn sourcepoint_latest_matches_openmc() {
         &[],
         &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd439e37c631e4b, 0x3fd3959235e93296, 0x3fd2da3fd3165cf8, 0x3fd2f520fc030455, 0x3fd3d9e8dc77ec5c, 0x3fd3762c5626d0e2, 0x3fd2f00e53df3021, 0x3fd2c8b841b9d3e5],
         &[0xf0a0ca0de46e5015, 0x3d70e658902e9bc7, 0x8c4d09699f2a9742, 0x9b63285e98b9ebb7, 0x08569e8971f89df1, 0xc84d2809de633e1f, 0x181404cb03d8b76e, 0x004b3208a48af3dc, 0x55d2fbb9ba0ca05d],
+        vec![],
     );
 }
 
@@ -1201,13 +1346,14 @@ fn sourcepoint_latest_matches_openmc() {
 fn sourcepoint_restart_matches_openmc() {
     let m0 = material("m1", &[("U235", 0.011529603096633248)]);
     let s0 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(10.0)).boundary_type(outrammc::BoundaryType::Vacuum);
-    let u0 = Universe::new(vec![Cell::new(&m0, -&s0)]);
+    let u0 = Universe::new(vec![Cell::new(&m0, -&s0).id(1)]);
     let root = Geometry::from_universe(u0).materials(&[&m0]);
     let settings = KeffSettings {
         temperature_k: 293.6,
         source_only_fissionable: false,
         ..KeffSettings::new(1000, 5, 5)
     };
+    let cells = root.clone();
     compare(
         root,
         SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
@@ -1216,6 +1362,7 @@ fn sourcepoint_restart_matches_openmc() {
         &[],
         &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd439e37c631e4b, 0x3fd3959235e93296, 0x3fd2da3fd3165cf8, 0x3fd2f520fc030455, 0x3fd3d9e8dc77ec5c, 0x3fd3762c5626d0e2, 0x3fd2f00e53df3021, 0x3fd2c8b841b9d3e5],
         &[0xf0a0ca0de46e5015, 0x3d70e658902e9bc7, 0x8c4d09699f2a9742, 0x9b63285e98b9ebb7, 0x08569e8971f89df1, 0xc84d2809de633e1f, 0x181404cb03d8b76e, 0x004b3208a48af3dc, 0x55d2fbb9ba0ca05d],
+        vec![(Tally::new(5, "", vec![match cells.cell_filter(&[1]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Fission, ScoreType::Absorption, ScoreType::Total, ScoreType::Flux]), 4, 0x79ac6dbe73aeddc1)],
     );
 }
 
@@ -1224,13 +1371,14 @@ fn sourcepoint_restart_matches_openmc() {
 fn statepoint_restart_matches_openmc() {
     let m0 = material("m1", &[("U235", 0.011529603096633248)]);
     let s0 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(10.0)).boundary_type(outrammc::BoundaryType::Vacuum);
-    let u0 = Universe::new(vec![Cell::new(&m0, -&s0)]);
+    let u0 = Universe::new(vec![Cell::new(&m0, -&s0).id(1)]);
     let root = Geometry::from_universe(u0).materials(&[&m0]);
     let settings = KeffSettings {
         temperature_k: 293.6,
         source_only_fissionable: false,
         ..KeffSettings::new(1000, 5, 5)
     };
+    let cells = root.clone();
     compare(
         root,
         SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
@@ -1239,6 +1387,7 @@ fn statepoint_restart_matches_openmc() {
         &[],
         &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd439e37c631e4b, 0x3fd3959235e93296, 0x3fd2da3fd3165cf8, 0x3fd2f520fc030455, 0x3fd3d9e8dc77ec5c, 0x3fd3762c5626d0e2, 0x3fd2f00e53df3021, 0x3fd2c8b841b9d3e5],
         &[0xf0a0ca0de46e5015, 0x3d70e658902e9bc7, 0x8c4d09699f2a9742, 0x9b63285e98b9ebb7, 0x08569e8971f89df1, 0xc84d2809de633e1f, 0x181404cb03d8b76e, 0x004b3208a48af3dc, 0x55d2fbb9ba0ca05d],
+        vec![(Tally::new(5, "", vec![match cells.cell_filter(&[1]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Fission, ScoreType::Absorption, ScoreType::Total, ScoreType::Flux]), 4, 0x79ac6dbe73aeddc1)],
     );
 }
 
@@ -1262,6 +1411,7 @@ fn statepoint_sourcesep_matches_openmc() {
         &[],
         &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd439e37c631e4b, 0x3fd3959235e93296, 0x3fd2da3fd3165cf8, 0x3fd2f520fc030455, 0x3fd3d9e8dc77ec5c, 0x3fd3762c5626d0e2, 0x3fd2f00e53df3021, 0x3fd2c8b841b9d3e5],
         &[0xf0a0ca0de46e5015, 0x3d70e658902e9bc7, 0x8c4d09699f2a9742, 0x9b63285e98b9ebb7, 0x08569e8971f89df1, 0xc84d2809de633e1f, 0x181404cb03d8b76e, 0x004b3208a48af3dc, 0x55d2fbb9ba0ca05d],
+        vec![],
     );
 }
 
@@ -1275,7 +1425,7 @@ fn surface_tally_matches_openmc() {
     let s2 = outrammc::XPlane(cm(2.0)).boundary_type(outrammc::BoundaryType::Reflective);
     let s3 = outrammc::YPlane(cm(-2.0)).boundary_type(outrammc::BoundaryType::Reflective);
     let s4 = outrammc::YPlane(cm(2.0)).boundary_type(outrammc::BoundaryType::Reflective);
-    let u1 = Universe::new(vec![Cell::new(&m0, -&s0), Cell::new(&m1, (!&s0 & -&s2 & !&s3 & -&s4))]);
+    let u1 = Universe::new(vec![Cell::new(&m0, -&s0).id(1), Cell::new(&m1, (!&s0 & -&s2 & !&s3 & -&s4)).id(2)]);
     let u0 = Universe::new(vec![Cell::new(&u1, (!&s1 & -&s2 & !&s3 & -&s4))]);
     let root = Geometry::from_universe(u0).materials(&[&m0, &m1]);
     let settings = KeffSettings {
@@ -1291,6 +1441,7 @@ fn surface_tally_matches_openmc() {
         &[],
         &[0x3fcc7c443e277dc4, 0x3fcb64ad2206eb0b, 0x3fca6478f2ad785f, 0x3fc60f91378fa99b, 0x3fc91159ac4b80b7, 0x3fcc3dd8be2192e3, 0x3fc9af250b5063b9, 0x3fc9b7d956cefdf0, 0x3fc92d180da3ca8f, 0x3fc8f9234ef5c106],
         &[0x027c7e893eb03af6, 0x6f515a655da99436, 0x5cc73fc6cae97a2a, 0xb11cd5013e48f8bc, 0xf386c5bb2f364341, 0xd1bc0bc0d97ec3b6, 0xe9f80a2e7a2640ef, 0x32d92c8a9e3a7658, 0x0336d87521b93771],
+        vec![],
     );
 }
 
@@ -1320,6 +1471,7 @@ fn survival_biasing_matches_openmc() {
         &[],
         &[0x3ff3712d2dc04dfa, 0x3ff1973fb252be99, 0x3fefe4fc17168418, 0x3ff06ef9499e776c, 0x3feefeb6e1b2c5d5, 0x3fefc3b5829bcac9, 0x3ff09a5ebe0ee46c, 0x3feead2a8387b375, 0x3fef23420c089567, 0x3fee805bfbfedef0],
         &[0xa8366d61702b4e89, 0x7431ae9320f3190d, 0x097d70da65b6c4ee, 0xfc5cb1a350e53e6d, 0x37ebb0615dde0e70, 0xb43b46d296e47efd, 0x126839004a31b490, 0x559d128200a707d3, 0x76f5db9ae49b4647],
+        vec![],
     );
 }
 
@@ -1356,24 +1508,25 @@ fn tallies_matches_openmc() {
     let s15 = outrammc::ZPlane(cm(215.0));
     let s16 = outrammc::ZPlane(cm(223.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let u5 = Universe::new(vec![Cell::new(&m2, (!&s11 & -&s12))]);
-    let u1 = Universe::new(vec![Cell::new(&m0, -&s0), Cell::new(&m1, (!&s0 & -&s1)), Cell::new(&m2, !&s1)]);
+    let u1 = Universe::new(vec![Cell::new(&m0, -&s0).id(21), Cell::new(&m1, (!&s0 & -&s1)).id(22), Cell::new(&m2, !&s1).id(23)]);
     let u2 = Universe::new(vec![Cell::new(&m2, -&s2), Cell::new(&m1, (!&s2 & -&s3)), Cell::new(&m2, !&s3)]);
     let l100 = RectLattice::new([cm(-10.71), cm(-10.71), cm(-1e+50)], [cm(1.26), cm(1.26), cm(2e+50)], [17, 17, 1], vec![u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone()]);
-    let u6 = Universe::new(vec![Cell::new(&l100, (!&s11 & -&s12))]);
+    let u6 = Universe::new(vec![Cell::new(&l100, (!&s11 & -&s12)).id(60)]);
     let l200 = RectLattice::new([cm(-224.91), cm(-224.91), cm(-1e+50)], [cm(21.42), cm(21.42), cm(2e+50)], [21, 21, 1], vec![u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone()]);
     let u7 = Universe::new(vec![Cell::new(&m3, (!&s12 & -&s13))]);
-    let u3 = Universe::new(vec![Cell::new(&m0, -&s0), Cell::new(&m1, (!&s0 & -&s1)), Cell::new(&m3, !&s1)]);
+    let u3 = Universe::new(vec![Cell::new(&m0, -&s0).id(27), Cell::new(&m1, (!&s0 & -&s1)).id(28), Cell::new(&m3, !&s1).id(29)]);
     let u4 = Universe::new(vec![Cell::new(&m3, -&s2), Cell::new(&m1, (!&s2 & -&s3)), Cell::new(&m3, !&s3)]);
     let l101 = RectLattice::new([cm(-10.71), cm(-10.71), cm(-1e+50)], [cm(1.26), cm(1.26), cm(2e+50)], [17, 17, 1], vec![u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone()]);
     let u8 = Universe::new(vec![Cell::new(&l101, (!&s12 & -&s13))]);
     let l201 = RectLattice::new([cm(-224.91), cm(-224.91), cm(-1e+50)], [cm(21.42), cm(21.42), cm(2e+50)], [21, 21, 1], vec![u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone()]);
-    let u0 = Universe::new(vec![Cell::new(&l200, (-&s5 & !&s11 & -&s12)), Cell::new(&l201, (-&s5 & !&s12 & -&s13)), Cell::new(&m7, (-&s6 & !&s8 & -&s9)), Cell::new(&m8, (-&s4 & !&s9 & -&s10)), Cell::new(&m11, (-&s4 & !&s10 & -&s11)), Cell::new(&m10, (-&s4 & !&s13 & -&s14)), Cell::new(&m9, (-&s4 & !&s14 & -&s15)), Cell::new(&m6, (-&s6 & !&s15 & -&s16)), Cell::new(&m8, (!&s5 & -&s6 & !&s9 & -&s15)), Cell::new(&m4, (!&s6 & -&s7 & !&s8 & -&s16)), Cell::new(&m5, (!&s4 & -&s5 & !&s9 & -&s11)), Cell::new(&m6, (!&s4 & -&s5 & !&s13 & -&s15))]);
+    let u0 = Universe::new(vec![Cell::new(&l200, (-&s5 & !&s11 & -&s12)), Cell::new(&l201, (-&s5 & !&s12 & -&s13)), Cell::new(&m7, (-&s6 & !&s8 & -&s9)), Cell::new(&m8, (-&s4 & !&s9 & -&s10)), Cell::new(&m11, (-&s4 & !&s10 & -&s11)), Cell::new(&m10, (-&s4 & !&s13 & -&s14)), Cell::new(&m9, (-&s4 & !&s14 & -&s15)), Cell::new(&m6, (-&s6 & !&s15 & -&s16)), Cell::new(&m8, (!&s5 & -&s6 & !&s9 & -&s15)), Cell::new(&m4, (!&s6 & -&s7 & !&s8 & -&s16)).id(10), Cell::new(&m5, (!&s4 & -&s5 & !&s9 & -&s11)), Cell::new(&m6, (!&s4 & -&s5 & !&s13 & -&s15))]);
     let root = Geometry::from_universe(u0).materials(&[&m0, &m1, &m2, &m3, &m4, &m5, &m6, &m7, &m8, &m9, &m10, &m11]);
     let settings = KeffSettings {
         temperature_k: 293.6,
         source_only_fissionable: false,
         ..KeffSettings::new(400, 0, 5)
     };
+    let cells = root.clone();
     compare(
         root,
         SourceBox { lower: Position::new(-160.0, -160.0, -183.0), upper: Position::new(160.0, 160.0, 183.0) },
@@ -1382,6 +1535,7 @@ fn tallies_matches_openmc() {
         &[("c_H_in_H2O", &["H1"][..])],
         &[0x3feb658eb1b1a1f8, 0x3fec53fc76765cc6, 0x3fede436320ee7ee, 0x3fead255520cdecd, 0x3fec6fbc869861e4],
         &[0x2d9496f6728174a7, 0x416872df0cbf1006, 0x656579b4992b6984, 0x8bd3d3728cf09820],
+        vec![(Tally::new(6, "", vec![FilterKind::Energy(EnergyFilter { bins: vec![0.0, 0.253, 1000.0, 1000000.0, 20000000.0] })], vec![ScoreType::Total]), 4, 0x5836932996c50060), (Tally::new(9, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 1, 2, 3] })], vec![ScoreType::Total]), 4, 0xfbfc033e59f1f170), (Tally::new(26, "", vec![match cells.cell_filter(&[21, 22, 23, 27, 28, 29, 60]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Flux]), 7, 0xb1347b2554bc3c27)],
     );
 }
 
@@ -1412,6 +1566,7 @@ fn tally_aggregation_matches_openmc() {
         &[("c_H_in_H2O", &["H1"][..])],
         &[0x3ff56d24e5a3a838, 0x3ff4c5dc85afa620, 0x3ff6e0235c8196d7, 0x3ff5e3dcc83eaa51, 0x3ff687cdeeda5571, 0x3ff6ba62e8c49af1, 0x3ff59149dab64ae6, 0x3ff5e3fb0035f563, 0x3ff69648c6dc30e3, 0x3ff46cd727dac2fa],
         &[0xd6eca806db1b6800, 0xa42cf2704ff6751e, 0xc3baac325d87f405, 0x1698c8a0098e85e0, 0x6c1aa1a1c2b37ed7, 0x8d546f2db3b5352a, 0xb7da03ca10595e57, 0x07861ca7c82b3871, 0x405b544441e8754a],
+        vec![],
     );
 }
 
@@ -1437,6 +1592,7 @@ fn tally_arithmetic_matches_openmc() {
         &[("c_H_in_H2O", &["H1"][..])],
         &[0x3fd74f180ff8753b, 0x3fd757547466c053, 0x3fd520e1f3bf5c5c, 0x3fd59c990ae5a1d0, 0x3fd6f4d24c105d47],
         &[0x587b4f8f509ca528, 0x5d6675c33a56632b, 0x43764ab1d37e9484, 0xd574d5ca9d351e5d],
+        vec![],
     );
 }
 
@@ -1449,13 +1605,14 @@ fn tally_assumesep_matches_openmc() {
     let s0 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(5.0));
     let s1 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(10.0));
     let s2 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(15.0)).boundary_type(outrammc::BoundaryType::Vacuum);
-    let u0 = Universe::new(vec![Cell::new(&m0, -&s0), Cell::new(&m1, (!&s0 & -&s1)), Cell::new(&m2, (!&s1 & -&s2))]);
+    let u0 = Universe::new(vec![Cell::new(&m0, -&s0).id(1), Cell::new(&m1, (!&s0 & -&s1)).id(2), Cell::new(&m2, (!&s1 & -&s2)).id(3)]);
     let root = Geometry::from_universe(u0).materials(&[&m0, &m1, &m2]);
     let settings = KeffSettings {
         temperature_k: 293.6,
         source_only_fissionable: false,
         ..KeffSettings::new(100, 5, 5)
     };
+    let cells = root.clone();
     compare(
         root,
         SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(0.0, 0.0, 0.0) },
@@ -1464,6 +1621,7 @@ fn tally_assumesep_matches_openmc() {
         &[],
         &[0x3fe3bb45f859589f, 0x3fe0610e5943665a, 0x3fe4e5a87f1a3eb4, 0x3fe0a4670ca1e446, 0x3fe018c562d68f31, 0x3fe14e938fe64506, 0x3fe0eafe4d4bd061, 0x3fe354e518408248, 0x3fe36e204cc58ec9, 0x3fe086a90b9ba134],
         &[0x3f7ae5b1786ffb7d, 0x38be09955a6a5d19, 0x2b3b05ac5cb56f76, 0x63184ba9a285a9bb, 0x81b29913b874dd52, 0xed145a95ce593bfd, 0x687211db2a25452c, 0xd3ed0e0c7eec8a3e, 0xf1e8f00be6c02578],
+        vec![(Tally::new(1, "", vec![match cells.cell_filter(&[1]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0x1858cc8f35c63fb2), (Tally::new(2, "", vec![match cells.cell_filter(&[2]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0x38cd8d93fb2e7c98), (Tally::new(3, "", vec![match cells.cell_filter(&[3]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0xa9d0c2e8f8c03864)],
     );
 }
 
@@ -1488,6 +1646,7 @@ fn tally_nuclides_matches_openmc() {
         &[],
         &[0x3ff0d09138ce5d34, 0x3ff107c002435622, 0x3fefae6c1d9cecd6, 0x3ff04408e55762f6, 0x3fec338669f0c49b, 0x3fef39f8c356607b, 0x3ff1e1e3d48df164, 0x3fed19858cd9dec1, 0x3ff09d08555eb36b, 0x3ff0e7322737f431],
         &[0x8e8342bf673be468, 0x693af6d6f26db815, 0x1159c7d947406d1e, 0xb92ff106012f16a7, 0xa6116e8837ae95df, 0xc6f1f4b498ef2e19, 0x389049a84e5b221b, 0xf90fe7e79943dc6c, 0xc009eec5b4ad4cd6],
+        vec![],
     );
 }
 
@@ -1520,6 +1679,7 @@ fn torus_matches_openmc() {
         &[],
         &[0x3feb01b8a94bd166, 0x3fe92faaf900d92c, 0x3fe712263f5de6c1, 0x3feaeb2406c314f2, 0x3fe73239f7d50466, 0x3fe826e4b7d1de91, 0x3fe76a9df520a86f, 0x3fea3600b1379a45, 0x3fe6fca91845e643, 0x3fe787c452b3d9e3],
         &[0xdcf1dd07d02cc6d9, 0x85eeb1a3ac1e0d1a, 0xb608fb1809708e47, 0x8081e77d6aee3ea6, 0x4cf762ddcefc29d6, 0xd2d8ad80f4ba4686, 0x9613cf897f67080d, 0x260d834771ee43c7, 0x5e440e4cb02dbcb3],
+        vec![],
     );
 }
 
@@ -1543,6 +1703,7 @@ fn trace_matches_openmc() {
         &[],
         &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd439e37c631e4b, 0x3fd3959235e93296, 0x3fd2da3fd3165cf8, 0x3fd2f520fc030455, 0x3fd3d9e8dc77ec5c, 0x3fd3762c5626d0e2, 0x3fd2f00e53df3021, 0x3fd2c8b841b9d3e5],
         &[0xf0a0ca0de46e5015, 0x3d70e658902e9bc7, 0x8c4d09699f2a9742, 0x9b63285e98b9ebb7, 0x08569e8971f89df1, 0xc84d2809de633e1f, 0x181404cb03d8b76e, 0x004b3208a48af3dc, 0x55d2fbb9ba0ca05d],
+        vec![],
     );
 }
 
@@ -1569,6 +1730,7 @@ fn translation_matches_openmc() {
         &[],
         &[0x3fd64635e5ab348a, 0x3fdb79ccb0a846e2, 0x3fd998fc296b3f33, 0x3fdb3c62ecdf95fe, 0x3fd903f2f9d9e28d, 0x3fdb95745153e1a4, 0x3fd92bb0d7ba768a, 0x3fdb32a37f5ecc79, 0x3fd8e3d4285dfb74, 0x3fd7bdaef545bf00],
         &[0x3b4a72f35ad09f54, 0x9e8f87f0da87eb6e, 0xe548558c5cbfbf9b, 0x4006243eedc15a0e, 0xef5dcba6d2bd41ae, 0x478c46db0d32e553, 0xfeefa478d074c64b, 0x29e4961646570feb, 0xa84e552501fbd110],
+        vec![],
     );
 }
 
@@ -1800,6 +1962,7 @@ fn triso_matches_openmc() {
         &[("c_Graphite", &["C0", "C12", "C13"][..])],
         &[0x3ffddbda5de326f8, 0x3ffa3478993df50a, 0x3ffe2fee7b4f313a, 0x3ff74a25c90a2865],
         &[0x26aa24f41213766e, 0x116892e20c9b4dec, 0xa7361893726b792d],
+        vec![],
     );
 }
 
@@ -1836,6 +1999,7 @@ fn uniform_fs_matches_openmc() {
         &[],
         &[0x3fd4f38f0a307519, 0x3fd691172595b24a, 0x3fd55faf91333fa0, 0x3fd70c0c700f12e4, 0x3fd7a4675163621c, 0x3fd829d7d88005d2, 0x3fd72c5b3f93485a, 0x3fd744dd405c0e47, 0x3fd68ff72dac9f6a, 0x3fd7c65c43e6a941],
         &[0x9fadb5b45d5ee8af, 0x8f5f6035416e5ccc, 0x40519888482485d0, 0x2ac1468d62c6f77d, 0x267ee0ff5a7b21c4, 0xbcad6c283fcfbf1c, 0x867f88e09f4b5270, 0x9acdcbf00052515d, 0xea3fb65dfa1e6dd1],
+        vec![],
     );
 }
 
@@ -1862,6 +2026,7 @@ fn universe_matches_openmc() {
         &[],
         &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd439e37c631e4b, 0x3fd3959235e93296, 0x3fd2da3fd3165cf8, 0x3fd2f520fc030455, 0x3fd3d9e8dc77ec5c, 0x3fd3762c5626d0e2, 0x3fd2f00e53df3021, 0x3fd2c8b841b9d3e5],
         &[0xf0a0ca0de46e5015, 0x3d70e658902e9bc7, 0x8c4d09699f2a9742, 0x9b63285e98b9ebb7, 0x08569e8971f89df1, 0xc84d2809de633e1f, 0x181404cb03d8b76e, 0x004b3208a48af3dc, 0x55d2fbb9ba0ca05d],
+        vec![],
     );
 }
 
@@ -1890,5 +2055,6 @@ fn white_plane_matches_openmc() {
         &[],
         &[0x40020438dca2eea6, 0x40022b88b174b341, 0x4002569bb19ab239, 0x40021b003e5ebe98, 0x4001a98cf9101a34, 0x4002a34da3ee7cec, 0x400290e3f3e05763, 0x40026f38a4dffb1f, 0x4001bc91cb251682, 0x400287b64f992d67],
         &[0x6e1dae52dadf8aeb, 0x3a9830bdbfea916b, 0x9724670888d4abb3, 0xbdfaf2457e03fdea, 0x8da8b8072f0c5056, 0xdffc0b2591b504ed, 0x34d6a4abe50accd9, 0x165f2f264a8ec159, 0x261d2789aa22030e],
+        vec![],
     );
 }

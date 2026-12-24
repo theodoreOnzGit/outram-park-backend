@@ -855,6 +855,23 @@ fn surface_bin_3d(element: usize, axis: usize, max: bool, inward: bool) -> usize
 /// keep [`cylindrical_bins_crossed`] / [`spherical_bins_crossed`] because the
 /// port of their index walk carries gh:#1712 finding B.
 fn raytrace_track_bins<M: StructuredRaytrace>(m: &M, r0: Position, r1: Position) -> Vec<(usize, f64)> {
+    raytrace_track_bins_along(m, r0, r1, None)
+}
+
+/// [`MeshKindExt::bins_crossed`] given the particle's own direction `u`, as
+/// upstream passes it (gh:#2201: the direction rebuilt from the endpoints
+/// differs in the last bit). Kinds other than regular and rectilinear ignore
+/// `u`.
+#[must_use]
+pub fn bins_crossed_along(mesh: &MeshKind, r0: Position, r1: Position, u: Direction) -> Option<Vec<(usize, f64)>> {
+    match mesh {
+        MeshKind::Regular(m) => Some(raytrace_track_bins_along(m, r0, r1, Some(u))),
+        MeshKind::Rectilinear(m) => Some(raytrace_track_bins_along(m, r0, r1, Some(u))),
+        MeshKind::Cylindrical(_) | MeshKind::Spherical(_) | MeshKind::Unstructured(_) => mesh.bins_crossed(r0, r1),
+    }
+}
+
+fn raytrace_track_bins_along<M: StructuredRaytrace>(m: &M, r0: Position, r1: Position, u: Option<Direction>) -> Vec<(usize, f64)> {
     let mut out = Vec::new();
     let shape = m.rt_shape();
     let dr = [r1.x - r0.x, r1.y - r0.y, r1.z - r0.z];
@@ -862,7 +879,10 @@ fn raytrace_track_bins<M: StructuredRaytrace>(m: &M, r0: Position, r1: Position)
     if total_distance == 0.0 {
         return out;
     }
-    let uu = [dr[0] / total_distance, dr[1] / total_distance, dr[2] / total_distance];
+    let uu = match u {
+        Some(u) => [u.u, u.v, u.w],
+        None => [dr[0] / total_distance, dr[1] / total_distance, dr[2] / total_distance],
+    };
     let global_r = [r0.x, r0.y, r0.z];
     let local_r = m.rt_local_coords(global_r);
     let at = |l: f64| [global_r[0] + l * uu[0], global_r[1] + l * uu[1], global_r[2] + l * uu[2]];

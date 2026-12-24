@@ -519,9 +519,13 @@ fn score_length_like(batch: &mut [f64], tally: &Tally, point: &ScorePoint, dista
     // ray and dropped whatever fell outside the mesh — for a helium collision
     // (`1/Σ_t ~ 5e4 cm`) essentially all of it (gh:#598).
     if !at_point
-        && tally.filters.iter().any(|f| f.splits_track_length() || splits_mesh_material(f))
+        && tally.filters.iter().any(|f| {
+            f.splits_track_length()
+                || splits_mesh_material(f)
+                || matches!(f, FilterKind::Cell(c) if c.matching_bins(&ev).nth(1).is_some())
+        })
     {
-        score_track_length_split(batch, tally, &ev, distance, macro_xs, weight, energy);
+        score_track_length_split(batch, tally, &ev, distance, macro_xs, weight, energy, hist.flight);
         return;
     }
 
@@ -572,11 +576,18 @@ fn score_track_length_split(
     macro_xs: Option<&MacroXs>,
     weight: f64,
     energy: f64,
+    flight: Option<(Position, Position)>,
 ) {
     let u = ev.direction;
     let h = 0.5 * distance;
-    let r0 = Position::new(ev.position.x - h * u.u, ev.position.y - h * u.v, ev.position.z - h * u.w);
-    let r1 = Position::new(ev.position.x + h * u.u, ev.position.y + h * u.v, ev.position.z + h * u.w);
+    // The segment's own ends where the caller has them; else rebuilt from the
+    // midpoint, which differs in the last bit.
+    let (r0, r1) = flight.unwrap_or_else(|| {
+        (
+            Position::new(ev.position.x - h * u.u, ev.position.y - h * u.v, ev.position.z - h * u.w),
+            Position::new(ev.position.x + h * u.u, ev.position.y + h * u.v, ev.position.z + h * u.w),
+        )
+    });
 
     let mut per_filter: Vec<Vec<(usize, f64)>> = Vec::with_capacity(tally.filters.len());
     for f in &tally.filters {
@@ -603,7 +614,20 @@ fn score_track_length_split(
                 continue;
             }
         }
-        let bins = match f.track_length_bins(r0, r1) {
+        if let FilterKind::Cell(c) = f {
+            let bins: Vec<(usize, f64)> = c.matching_bins(ev).map(|b| (b, 1.0)).collect();
+            if bins.is_empty() {
+                return;
+            }
+            per_filter.push(bins);
+            continue;
+        }
+        let split = match (f, flight) {
+            (FilterKind::Mesh(m), Some(_)) => crate::tally::mesh::bins_crossed_along(&m.mesh, r0, r1, u),
+            (FilterKind::TransformedMesh(m), Some(_)) => m.split(r0, r1, Some(u)),
+            _ => f.track_length_bins(r0, r1),
+        };
+        let bins = match split {
             Some(b) => b,
             None => match f.get_bin(ev) {
                 Some(b) => vec![(b, 1.0)],

@@ -659,8 +659,11 @@ pub(crate) fn run_keff_csg_seq_progress<G: FnMut(GenerationProgress) + Send>(
                 // gh:#675: per source particle, as upstream's `Tally::accumulate`
                 // (opt-in, so recorded tallies are unchanged).
                 if settings.normalise_tallies {
-                    let w: f64 = source.iter().map(|s| s.wgt).sum();
-                    batch.iter_mut().for_each(|v| *v /= w);
+                    // `Tally::accumulate`: value * (1 / n_particles), in that order
+                    // of operations (gh:#2201). ~~value / source weight~~ until
+                    // 2026-12-24.
+                    let norm = 1.0 / settings.n_particles as f64;
+                    batch.iter_mut().for_each(|v| *v *= norm);
                 }
                 flush_batch(t, &mut batch);
             }
@@ -1052,8 +1055,11 @@ pub(crate) fn run_keff_csg_par_progress<G: FnMut(GenerationProgress) + Send>(
                     }
                     // gh:#675: per source particle (opt-in), as the sequential driver.
                     if settings.normalise_tallies {
-                        let w: f64 = source.iter().map(|s| s.wgt).sum();
-                        batch.iter_mut().for_each(|v| *v /= w);
+                        // `Tally::accumulate`: value * (1 / n_particles), in that order
+                        // of operations (gh:#2201). ~~value / source weight~~ until
+                        // 2026-12-24.
+                        let norm = 1.0 / settings.n_particles as f64;
+                        batch.iter_mut().for_each(|v| *v *= norm);
                     }
                     flush_batch(t, &mut batch);
                 }
@@ -2502,6 +2508,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                             Crossing::Lattice | Crossing::None => None,
                         };
                         let collides = d_col < d_bound.distance;
+                        hist.flight = Some((r, stream(r, u, seg)));
                         if let Some(t) = tally {
                             score_track_length_hist(batch, t, &ScorePoint { cell_idx, material_idx: mat_idx, universe_idx: leaf.universe, cell_instance, energy: e, position: mid, direction: u, time: time_s, weight: w }, seg, mxs.as_ref(), &hist);
                             score_mesh_surface_segment(batch, t, geom, &hist, &SegmentPoint { cell_idx, universe_idx: leaf.universe, cell_instance, energy: e, weight: w, r_flight, u, d: seg }, ends_on, collides);

@@ -226,8 +226,11 @@ pub struct KeffSettings {
     /// OpenMC's `Tally::accumulate` does (`norm = total_source /
     /// (contributing_particles * gen_per_batch)`, `src/tallies/tally.cpp:845-900`).
     /// **`true` (the default since 2026-11-20, maintainer direction on gh:#675)**
-    /// divides each batch by that generation's total source weight before it is
-    /// flushed, so `mean_realized()` is already per source particle and
+    /// ~~divides each batch by that generation's total source weight~~
+    /// multiplies each batch by `1 / n_particles`, upstream's `total_source /
+    /// n_particles` for an eigenvalue run (**CORRECTED 2026-12-24**, gh:#2201:
+    /// the two differ in the last bit, and with weighted source sites), before
+    /// it is flushed, so `mean_realized()` is already per source particle and
     /// independent of `n_particles`. ~~`false` was the default, to keep the raw
     /// per-batch sums every recorded tally and pin was measured with.~~ `false` is
     /// the explicit ablation that restores them. The per-batch log

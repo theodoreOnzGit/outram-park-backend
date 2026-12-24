@@ -82,5 +82,13 @@ with h5py.File("summary.h5") as summary:
         names = [n.decode() for n in material["nuclides"][()]]
         print("MATERIAL", key, " ".join(f"{n}={float(d)!r}" for n, d in zip(names, material["nuclide_densities"][()])))
 with h5py.File(f"statepoint.{batches:0{len(str(batches))}d}.h5") as statepoint:
+    tallies = statepoint["tallies"] if "tallies" in statepoint else {}
+    for key in sorted(k for k in tallies if k.startswith("tally ")):
+        results = tallies[key]["results"][()]
+        h = 0xCBF29CE484222325
+        for bin_ in results.reshape(-1, results.shape[-1]):
+            for byte in struct.pack("<2d", float(bin_[0]), float(bin_[1])):
+                h = ((h ^ byte) * 0x100000001B3) & 0xFFFFFFFFFFFFFFFF
+        print("TALLY", key.split()[1], "0x%016x" % h, results.shape[0] * results.shape[1])
     for k in statepoint["k_generation"][:]:
         print("K", "0x%016x" % struct.unpack("<Q", struct.pack("<d", float(k)))[0], repr(float(k)))

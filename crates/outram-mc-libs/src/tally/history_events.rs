@@ -231,6 +231,10 @@ pub struct EventHistory {
     /// periodic crossing, where upstream sets `r() + TINY_BIT * u()`
     /// (`:812,860`): the next flight's start supplies it.
     pub r_last_current: Option<Position>,
+    /// Start and end of the flight segment being scored (OpenMC's `r_last`
+    /// and `r`), for the filters that split a segment (gh:#2201). `None`
+    /// where the caller has only the midpoint.
+    pub flight: Option<(Position, Position)>,
     /// Cell and universe of each coordinate level of the current path, root
     /// first (gh:#677); see [`EventHistory::set_levels`].
     pub levels: [(usize, usize); super::filter::MAX_PATH_LEVELS],
@@ -251,6 +255,7 @@ impl Default for EventHistory {
             after_boundary: false,
             after_collision: false,
             r_last_current: None,
+            flight: None,
             levels: [(usize::MAX, usize::MAX); super::filter::MAX_PATH_LEVELS],
             n_levels: 0,
         }
