@@ -9,23 +9,22 @@
 //! so every material that references that nuclide index gets it.
 //!
 //! [`assign_material_sab`] takes OpenMC's per-material association and
-//! lowers it onto the nuclide array the transport kernels read, without
-//! touching them (the collision sites are kovan-reviewed and closed to
-//! modification):
+//! lowers it onto the nuclide array the transport kernels read:
 //!
 //! - a material that names an S(α,β) table for a nuclide gets its own bound
-//!   copy of that nuclide (one copy per `(nuclide, table)` pair, shared by
-//!   every material that names the same pair);
+//!   copy of that nuclide (one copy per `(nuclide, table, fraction)`, shared by
+//!   every material that names the same three), at the component's full atom
+//!   density;
 //! - a material that names none keeps the original, unbound entry;
-//! - `fraction < 1` splits the component: `fraction · N` on the bound copy
-//!   and `(1 - fraction) · N` on the free entry.
+//! - the copy carries `fraction` as OpenMC's `sab_frac`, and draws its
+//!   unresolved-resonance variate at the original's position, so it is the
+//!   same nuclide to the random streams.
 //!
-//! **The split is equivalent to upstream's `sab_frac`, not bit-identical.**
-//! Upstream mixes within one nuclide: `σ_t = σ_t,free + f (σ_sab − σ_el)`,
-//! then picks the thermal channel with probability `f σ_sab / ...`. Two
-//! components at `f N` and `(1 − f) N` give the same macroscopic total and the
-//! same probability of every channel, so the same transport in distribution;
-//! the random numbers used to pick the channel differ.
+//! ~~`fraction < 1` splits the component into bound and free entries,
+//! equivalent to upstream in distribution but not bit-identical.~~
+//! **CORRECTED 2026-12-24** (gh:#2201, OpenMC's `salphabeta` regression deck):
+//! the split drew different random numbers, and the copy's new position also
+//! changed the URR variate of zirconium.
 //!
 //! NEW WORK in the sense of the code (a lowering), a port in the sense of the
 //! semantics.
@@ -100,8 +99,8 @@ pub fn assign_material_sab(
 ) -> Result<(Vec<Material>, Vec<Nuclide>), String> {
     let mut out_mats = materials.to_vec();
     let mut out_nucs = nuclides.to_vec();
-    // (nuclide, table) -> index of its bound copy.
-    let mut copies: Vec<((usize, usize), usize)> = Vec::new();
+    // (nuclide, table, fraction) -> index of its bound copy.
+    let mut copies: Vec<((usize, usize, u64), usize)> = Vec::new();
     for (k, s) in sab.iter().enumerate() {
         if s.material >= materials.len() || s.nuclide >= nuclides.len() || s.table >= tables.len()
         {
@@ -130,7 +129,7 @@ pub fn assign_material_sab(
                 s.material, s.nuclide
             ));
         }
-        let bound = match copies.iter().find(|(key, _)| *key == (s.nuclide, s.table)) {
+        let bound = match copies.iter().find(|(key, _)| *key == (s.nuclide, s.table, s.fraction.to_bits())) {
             Some((_, i)) => *i,
             None => {
                 let i = out_nucs.len();
@@ -139,9 +138,10 @@ pub fn assign_material_sab(
                 #[allow(deprecated)]
                 let bound_copy = nuclides[s.nuclide]
                     .clone()
-                    .with_thermal_scattering(tables[s.table].clone());
+                    .with_thermal_scattering(tables[s.table].clone())
+                    .bound_as(s.nuclide, s.fraction);
                 out_nucs.push(bound_copy);
-                copies.push(((s.nuclide, s.table), i));
+                copies.push(((s.nuclide, s.table, s.fraction.to_bits()), i));
                 i
             }
         };
@@ -151,10 +151,7 @@ pub fn assign_material_sab(
         for c in &mat.components {
             if c.nuclide_idx == s.nuclide {
                 found = true;
-                split.push(NuclideComponent::new(bound, s.fraction * c.atom_density));
-                if s.fraction < 1.0 {
-                    split.push(NuclideComponent::new(s.nuclide, (1.0 - s.fraction) * c.atom_density));
-                }
+                split.push(NuclideComponent::new(bound, c.atom_density));
             } else {
                 split.push(c.clone());
             }

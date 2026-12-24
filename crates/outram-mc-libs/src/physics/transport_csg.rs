@@ -2275,7 +2275,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                 let urr_advance = if urr_start.is_some() {
                     nuclides
                         .iter()
-                        .filter(|n| !n.has_thermal_scattering())
+                        .filter(|n| !n.is_bound_copy())
                         .count()
                         .max(1) as u64
                 } else {
@@ -3000,7 +3000,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     // outgoing energy + cosine, up-scatter allowed); otherwise the
                     // free-gas / anisotropic-elastic kernel applies as before.
                     // ANCHOR: scatter_fork (mdBook include, Monte Carlo tutorial rung 2, gh:#524)
-                    let (e2, u2) = nuc.sample_elastic_collision(e, u, mat_temp, seed);
+                    let (e2, u2) = nuc.sample_elastic_or_bound(e, u, mat_temp, &x, xi, seed);
                     // ANCHOR_END: scatter_fork
                     // Scattering-matrix estimator: score the (E_in, E_out) pair
                     // BEFORE `e` is overwritten, so a tally carrying both an

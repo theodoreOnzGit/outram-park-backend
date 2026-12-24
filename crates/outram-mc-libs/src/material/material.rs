@@ -288,7 +288,7 @@ impl NuclideXsCache {
             return t;
         }
         let t = if nuc.needs_urr_draw(e) {
-            nuc.band_total(e, temp_k, urr_xi(idx, en.urr_seed))
+            nuc.band_total(e, temp_k, urr_xi(nuc.urr_index(idx), en.urr_seed))
         } else {
             nuc.selection_total(e, temp_k)
         };
@@ -303,7 +303,7 @@ impl NuclideXsCache {
             return m;
         }
         let m = if nuc.needs_urr_draw(e) {
-            nuc.xs_at_energy_urr(e, temp_k, urr_xi(idx, en.urr_seed))
+            nuc.xs_at_energy_urr(e, temp_k, urr_xi(nuc.urr_index(idx), en.urr_seed))
         } else {
             nuc.xs_at_energy(e, temp_k)
         };

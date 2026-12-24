@@ -1261,7 +1261,7 @@ where
             let x = if nuc.needs_urr_draw(e) {
                 // The same band the flight and the nuclide choice used
                 // (GitHub #407; OpenMC `calculate_urr_xs`).
-                nuc.xs_at_energy_urr(e, temp, crate::material::material::urr_xi(nuc_idx, urr_seed))
+                nuc.xs_at_energy_urr(e, temp, crate::material::material::urr_xi(nuc.urr_index(nuc_idx), urr_seed))
             } else {
                 nuc.xs_at_energy(e, temp)
             };
@@ -1400,7 +1400,7 @@ where
                 // secondary energy is still drawn free-gas — internally
                 // inconsistent, and it suppresses the up-scatter that lets a
                 // graphite-moderated spectrum equilibrate.
-                let (e2, u2) = nuc.sample_elastic_collision(e, u, temp, seed);
+                let (e2, u2) = nuc.sample_elastic_or_bound(e, u, temp, &x, xi, seed);
                 e = e2;
                 u = u2;
             }

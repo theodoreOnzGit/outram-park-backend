@@ -345,6 +345,15 @@ enum XsSource {
     },
 }
 
+/// One `(material, nuclide)` S(α,β) association carried on a nuclide copy.
+#[derive(Debug, Clone, Copy)]
+struct SabBinding {
+    /// The nuclide copied, as an index into the run's nuclide list.
+    index: usize,
+    /// OpenMC's `sab_frac`.
+    fraction: f64,
+}
+
 #[derive(Debug, Clone)]
 /// One isotope's cross-section data, pulled from `njoy-outram-park-fork`.
 ///
@@ -374,6 +383,11 @@ pub struct Nuclide {
     /// below its thermal cutoff — see [`Nuclide::xs_at_energy`] and
     /// [`Nuclide::sample_thermal`]. `None` ⇒ pure free-gas / CE, as before.
     thermal: Option<ThermalScattering>,
+
+    /// Set on the copy [`assign_material_sab`](crate::material::material_sab::assign_material_sab)
+    /// makes for one material's S(α,β) association: which nuclide it stands
+    /// for and how much of it is bound.
+    sab_binding: Option<SabBinding>,
     /// Evaluated continuum emission laws (ENDF MF=6 LAW=1) for the reactions
     /// whose outgoing energy is a distribution rather than a fixed `Q`.
     ///
@@ -717,6 +731,7 @@ impl Nuclide {
             chi,
             xs: XsSource::Core { e_max, wmp, fast },
             thermal: None,
+            sab_binding: None,
             // LOW tier reads no tape, so there is no MF=6 to carry.
             continuum: ContinuumLaws::default(),
             target_at_rest: false,
@@ -1056,6 +1071,54 @@ impl Nuclide {
         }
     }
 
+    /// Mark this copy as OpenMC's `(index_sab, sab_frac)` for nuclide
+    /// `index` of the run's nuclide list.
+    pub(crate) fn bound_as(mut self, index: usize, fraction: f64) -> Self {
+        self.sab_binding = Some(SabBinding { index, fraction });
+        self
+    }
+
+    /// Whether this is a per-material S(α,β) copy of another nuclide.
+    pub(crate) fn is_bound_copy(&self) -> bool {
+        self.sab_binding.is_some()
+    }
+
+    /// The position OpenMC draws this nuclide's unresolved-resonance variate
+    /// at: a bound copy is the same nuclide as the one it copies.
+    pub(crate) fn urr_index(&self, position: usize) -> usize {
+        self.sab_binding.map_or(position, |b| b.index)
+    }
+
+    fn sab_fraction(&self) -> f64 {
+        self.sab_binding.map_or(1.0, |b| b.fraction)
+    }
+
+    /// [`Nuclide::sample_elastic_collision`] after the reaction ladder chose
+    /// elastic with variate `xi` on cross sections `x`. With `fraction < 1`
+    /// OpenMC takes the free-atom share first and the bound share after it
+    /// (`scatter`, `src/physics.cpp`: `micro.elastic - micro.thermal > cutoff`).
+    #[allow(clippy::too_many_arguments)]
+    pub fn sample_elastic_or_bound(
+        &self,
+        e: f64,
+        u: crate::geometry::position::Direction,
+        mat_temp_k: f64,
+        x: &MicroXS,
+        xi: f64,
+        seed: &mut u64,
+    ) -> (f64, crate::geometry::position::Direction) {
+        let fraction = self.sab_fraction();
+        if fraction < 1.0 {
+            if let Some(th) = &self.thermal {
+                let thermal = fraction * th.total_xs(e);
+                if thermal > 0.0 && x.elastic - thermal > xi - x.absorption {
+                    return self.sample_free_elastic_collision(e, u, mat_temp_k, seed);
+                }
+            }
+        }
+        self.sample_elastic_collision(e, u, mat_temp_k, seed)
+    }
+
     /// An elastic collision at material temperature `mat_temp_k`: `(E', u')`.
     /// Below the S(alpha,beta) cutoff of a nuclide carrying a table the bound-atom
     /// law is used (then `rotate_angle`); otherwise the free-gas elastic kernel.
@@ -1072,12 +1135,21 @@ impl Nuclide {
         mat_temp_k: f64,
         seed: &mut u64,
     ) -> (f64, crate::geometry::position::Direction) {
-        use crate::physics::scatter::{
-            elastic_scatter_openmc, rotate_angle_openmc, uniform_pm1,
-        };
         if let Some((e_out, mu_lab)) = self.sample_thermal(e, seed) {
-            return (e_out, rotate_angle_openmc(u, mu_lab, None, seed));
+            return (e_out, crate::physics::scatter::rotate_angle_openmc(u, mu_lab, None, seed));
         }
+        self.sample_free_elastic_collision(e, u, mat_temp_k, seed)
+    }
+
+    /// The free-gas elastic kernel, whether or not a table is bound.
+    fn sample_free_elastic_collision(
+        &self,
+        e: f64,
+        u: crate::geometry::position::Direction,
+        mat_temp_k: f64,
+        seed: &mut u64,
+    ) -> (f64, crate::geometry::position::Direction) {
+        use crate::physics::scatter::{elastic_scatter_openmc, uniform_pm1};
         let kt = self.free_gas_kt(mat_temp_k);
         let use_ptable = self.target_at_rest || self.needs_urr_draw(e);
         let (e_out, u_out, _mu_lab) = elastic_scatter_openmc(
@@ -2520,6 +2592,7 @@ impl Nuclide {
                 inelastic_angular,
             },
             thermal: None,
+            sab_binding: None,
             continuum: ContinuumLaws {
                 // ~~ACE has no such split -- every law here is correlated or
                 // two-body -- so all three are `None`~~ **CORRECTED
@@ -3106,6 +3179,7 @@ impl Nuclide {
                 inelastic_angular,
             },
             thermal: None,
+            sab_binding: None,
             continuum,
             target_at_rest: false,
             data_kt_ev: Some(crate::physics::scatter::K_BOLTZMANN_EV_PER_K * temp_k),
@@ -3547,14 +3621,15 @@ impl Nuclide {
         // Keep absorption/fission/inelastic/(n,2n) from the base evaluation and
         // swap the scattering cross section, then rebuild the total.
         if let Some(th) = &self.thermal {
-            let sab = th.total_xs(e);
+            let f = self.sab_fraction();
+            let sab = f * th.total_xs(e);
             if sab > 0.0 {
                 let mut x = base;
                 // GitHub #463 item 11: OpenMC corrects the tabulated total,
-                // `total + thermal - sab_frac * elastic` (`nuclide.cpp:857`;
-                // `sab_frac = 1` here), instead of rebuilding it from channels.
-                x.total = base.total + sab - base.elastic;
-                x.elastic = sab;
+                // `total + thermal - sab_frac * elastic` (`nuclide.cpp:857`),
+                // instead of rebuilding it from channels.
+                x.total = base.total + sab - f * base.elastic;
+                x.elastic = sab + (1.0 - f) * base.elastic;
                 return x;
             }
         }
@@ -3614,7 +3689,8 @@ impl Nuclide {
         // equal, including through the cutoff, so a drift fails immediately
         // rather than shifting k quietly.
         if let Some(th) = &self.thermal {
-            let sab = th.total_xs(e);
+            let f_sab = self.sab_fraction();
+            let sab = f_sab * th.total_xs(e);
             if sab > 0.0 {
                 // Item 11: `total + thermal - elastic`, two section lookups
                 // where the channel rebuild needed ~46.
@@ -3638,7 +3714,7 @@ impl Nuclide {
                         (b.total, b.elastic)
                     }
                 };
-                return total + sab - elastic;
+                return total + sab - f_sab * elastic;
             }
         }
         if let Some(w) = self.multipole_at(e) {

@@ -106,7 +106,7 @@ pub struct DerivativeResult {
 fn micro_urr(nuclides: &[Nuclide], idx: usize, e: f64, temperature: f64, urr_seed: u64) -> crate::material::nuclide::MicroXS {
     let nuc = &nuclides[idx];
     if nuc.needs_urr_draw(e) {
-        nuc.xs_at_energy_urr(e, temperature, crate::material::material::urr_xi(idx, urr_seed))
+        nuc.xs_at_energy_urr(e, temperature, crate::material::material::urr_xi(nuc.urr_index(idx), urr_seed))
     } else {
         nuc.xs_at_energy(e, temperature)
     }

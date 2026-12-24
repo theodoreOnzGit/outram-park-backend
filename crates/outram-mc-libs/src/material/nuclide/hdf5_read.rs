@@ -375,6 +375,7 @@ impl Nuclide {
                 inelastic_angular: laws.inelastic_angular,
             },
             thermal: None,
+            sab_binding: None,
             continuum: laws.continuum,
             target_at_rest: false,
             data_kt_ev: Some(ace.kt_ev),

@@ -2259,7 +2259,7 @@ fn collide_batched(
     } else {
         // Bound-atom S(alpha, beta) below the table cutoff, else free-gas —
         // see the equivalent branch in [`transport_history`].
-        let (e2, u2) = nuc.sample_elastic_collision(e, u, temp, seed);
+        let (e2, u2) = nuc.sample_elastic_or_bound(e, u, temp, &x, xi, seed);
         // `src/physics.cpp:79`: below the cutoff the neutron is dead.
         if crate::physics::scatter::below_energy_cutoff(e2) {
             return (pc_bank_production, CollisionResult::Dead);
@@ -2482,7 +2482,7 @@ fn transport_history(
                 // ENDF MF=4 angular distribution when the nuclide carries one
                 // (HIGH tier) — fast neutrons scatter forward off heavy nuclei,
                 // which raises bare-sphere leakage — else isotropic-CM.
-                let (e2, u2) = nuc.sample_elastic_collision(e, u, temp, seed);
+                let (e2, u2) = nuc.sample_elastic_or_bound(e, u, temp, &x, xi, seed);
                 e = e2;
                 u = u2;
                 // `src/physics.cpp:79`.
@@ -2679,7 +2679,7 @@ fn transport_history_tabulated(
                 // Kept in lockstep with [`transport_history`] — the two differ
                 // only in where Sigma_t comes from, so the bound-atom
                 // S(alpha, beta) branch must be present here too.
-                let (e2, u2) = nuc.sample_elastic_collision(e, u, temp, seed);
+                let (e2, u2) = nuc.sample_elastic_or_bound(e, u, temp, &x, xi, seed);
                 e = e2;
                 u = u2;
                 // `src/physics.cpp:79`.

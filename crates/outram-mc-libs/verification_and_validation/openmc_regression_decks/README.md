@@ -61,3 +61,16 @@ are not yet compared for these decks.~~ **Added the same day:** the source bank
 made after each generation but the last is asserted too (a 64-bit digest over
 r, u, E and wgt of every site, in bank order); it matches in all 42. Particle
 tracks and tallies are not yet compared for these decks.
+
+**Last two differences closed the same day; 44 of 44 identical** (k and source
+bank). Causes, each shown by splitting the deck:
+
+- `salphabeta`, S(a,b) `fraction` below 1: the port split the nuclide into a
+  bound and a free one. OpenMC blends the cross sections inside one nuclide and
+  picks free or bound at the collision; the port now does the same.
+- `salphabeta`, `c_Zr_in_ZrH`: the port's bound copy drew its unresolved-
+  resonance variate at its own position in the nuclide list; it now uses the
+  original nuclide's.
+- `quadric_surfaces`: the port composed every reflective surface through a
+  corner into one reflection, a workaround for its old nudge. OpenMC reflects
+  off the crossed surface only; the workaround is removed.

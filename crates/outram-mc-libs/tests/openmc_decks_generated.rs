@@ -14,10 +14,9 @@
 //! the source bank for the next is compared too, as a 64-bit digest of every
 //! site (r, u, E, wgt) in bank order.
 //!
-//! Results, 2026-12-24 (OpenMC with PETIR's maths shim, one thread): 42 of 44
-//! generated decks are identical in every generation. Two differ, cause not
-//! yet found: `quadric_surfaces` (one of four generations) and `salphabeta`
-//! (all five; several S(a,b) tables, one with a fraction).
+//! Results, 2026-12-24 (OpenMC with PETIR's maths shim, one thread): all 44
+//! generated decks are identical, in k by generation and in the source bank
+//! made after each generation but the last.
 //!
 //! Decks asked for and not generated:
 //!
