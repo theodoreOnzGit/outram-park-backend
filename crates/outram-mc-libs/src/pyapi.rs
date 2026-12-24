@@ -101,7 +101,34 @@ pub fn cm(value: f64) -> Length {
 }
 
 fn in_cm(value: Length) -> f64 {
-    value.get::<centimeter>()
+    as_written(value.get::<centimeter>(), |x| Length::new::<centimeter>(x).value == value.value)
+}
+
+/// The number a caller wrote, back from `uom`'s base unit.
+///
+/// `uom` stores metres, and `-7.0 cm` read back is `-7.000000000000001`: a
+/// surface one rounding step from where the OpenMC deck puts it, and a
+/// different particle track (found 2026-12-24 against `complex_cell`,
+/// gh:#2201). Of the neighbouring floats that construct the same quantity
+/// (`same`), the one with the shortest decimal form is returned, which is the
+/// written value for any short decimal. A value needing all 17 digits can
+/// still come back one step off.
+fn as_written(converted: f64, same: impl Fn(f64) -> bool) -> f64 {
+    let mut best = converted;
+    let mut digits = alloc::format!("{converted:e}").len();
+    let (mut down, mut up) = (converted, converted);
+    for _ in 0..2 {
+        down = down.next_down();
+        up = up.next_up();
+        for candidate in [down, up] {
+            let length = alloc::format!("{candidate:e}").len();
+            if length < digits && same(candidate) {
+                best = candidate;
+                digits = length;
+            }
+        }
+    }
+    best
 }
 
 // ---------------------------------------------------------------- materials
@@ -112,7 +139,7 @@ struct MaterialData {
     nuclides: Vec<(String, f64)>,
     temperature_kelvin: f64,
     volume_cm3: Option<f64>,
-    s_alpha_beta: Vec<String>,
+    s_alpha_beta: Vec<(String, f64)>,
 }
 
 /// `openmc.Material`: a mixture, by nuclide name. Cloning shares it, so the
@@ -143,15 +170,22 @@ impl Material {
     /// `material.add_s_alpha_beta(table)`. The table is loaded and bound by
     /// [`Model::load_with_thermal`].
     #[must_use]
-    pub fn add_s_alpha_beta(mut self, table: &str) -> Self {
-        Arc::make_mut(&mut self.0).s_alpha_beta.push(table.into());
+    pub fn add_s_alpha_beta(self, table: &str) -> Self {
+        self.add_s_alpha_beta_fraction(table, 1.0)
+    }
+
+    /// `material.add_s_alpha_beta(table, fraction)`.
+    #[must_use]
+    pub fn add_s_alpha_beta_fraction(mut self, table: &str, fraction: f64) -> Self {
+        Arc::make_mut(&mut self.0).s_alpha_beta.push((table.into(), fraction));
         self
     }
 
     /// `material.volume`, which depletion needs.
     #[must_use]
     pub fn volume(mut self, volume: Volume) -> Self {
-        Arc::make_mut(&mut self.0).volume_cm3 = Some(volume.get::<cubic_centimeter>());
+        let cm3 = as_written(volume.get::<cubic_centimeter>(), |x| Volume::new::<cubic_centimeter>(x).value == volume.value);
+        Arc::make_mut(&mut self.0).volume_cm3 = Some(cm3);
         self
     }
 
@@ -511,12 +545,29 @@ pub struct Cell {
     fill: Fill,
     region: Region,
     temperature_kelvin: Option<f64>,
+    translation_cm: [f64; 3],
 }
 
 impl Cell {
     #[must_use]
     pub fn new(fill: impl Into<Fill>, region: Region) -> Self {
-        Cell { fill: fill.into(), region, temperature_kelvin: None }
+        Cell { fill: fill.into(), region, temperature_kelvin: None, translation_cm: [0.0; 3] }
+    }
+
+    /// `cell.translation = ...`, of a universe or lattice fill.
+    #[must_use]
+    pub fn translation(mut self, offset: [Length; 3]) -> Self {
+        self.translation_cm = offset.map(in_cm);
+        self
+    }
+
+    /// [`Cell::translation`] given in centimetres as the engine stores it,
+    /// for an offset written to more digits than survive `uom`'s metres
+    /// (TRISO packing coordinates).
+    #[must_use]
+    pub fn translation_at(mut self, offset: Position) -> Self {
+        self.translation_cm = [offset.x, offset.y, offset.z];
+        self
     }
 
     /// `cell.temperature = ...`, overriding the material's.
@@ -626,8 +677,8 @@ pub struct Lowered {
     /// Per delta-tracked DH region `i` (`TrackingMethod::Delta { majorant: i }`),
     /// the `(material, cell temperature)` pairs its majorant must bound.
     pub dh_regions: Vec<Vec<(usize, Option<f64>)>>,
-    /// `(material, table)` for every [`Material::add_s_alpha_beta`].
-    pub s_alpha_beta: Vec<(usize, String)>,
+    /// `(material, table, fraction)` for every [`Material::add_s_alpha_beta`].
+    pub s_alpha_beta: Vec<(usize, String, f64)>,
 }
 
 #[derive(Default)]
@@ -697,6 +748,8 @@ impl Lowering {
                 Fill::Void => CellFill::Void,
             };
             self.cells[slot].fill = fill;
+            let [x, y, z] = cell.translation_cm;
+            self.cells[slot].translation = Position::new(x, y, z);
         }
         index
     }
@@ -864,7 +917,7 @@ impl Geometry {
                 .materials
                 .iter()
                 .enumerate()
-                .flat_map(|(i, m)| m.0.s_alpha_beta.iter().map(move |t| (i, t.clone())))
+                .flat_map(|(i, m)| m.0.s_alpha_beta.iter().map(move |(t, fraction)| (i, t.clone(), *fraction)))
                 .collect(),
         }
     }
@@ -1130,7 +1183,7 @@ pub struct Model {
     /// Mesh for the Shannon-entropy diagnostic.
     pub entropy_mesh: Option<RegularMesh>,
     /// [`Lowered::s_alpha_beta`].
-    pub s_alpha_beta: Vec<(usize, String)>,
+    pub s_alpha_beta: Vec<(usize, String, f64)>,
 }
 
 impl Model {
@@ -1352,8 +1405,9 @@ impl Model {
     }
 
     /// [`Model::load`], then load the S(alpha, beta) tables the materials
-    /// name and bind them. `thermal` returns the table and the name of the
-    /// nuclide it binds to (`c_H_in_H2O` binds `H1`). Rewrites
+    /// name and bind them. `thermal` returns the table and the names of the
+    /// nuclides it binds to (`c_H_in_H2O` binds `H1`; `c_Zr_in_ZrH` binds
+    /// each zirconium isotope). Those a material does not hold are skipped. Rewrites
     /// [`Model::materials`] to index the bound copies, so call it once and
     /// run with the returned nuclides.
     ///
@@ -1364,7 +1418,7 @@ impl Model {
     pub fn load_with_thermal<E: core::fmt::Display>(
         &mut self,
         load: impl FnMut(&str) -> Result<Nuclide, E>,
-        mut thermal: impl FnMut(&str) -> Result<(ThermalScattering, String), E>,
+        mut thermal: impl FnMut(&str) -> Result<(ThermalScattering, Vec<String>), E>,
     ) -> Result<Vec<Nuclide>, String> {
         let nuclides = match self.load(load) {
             Ok(nuclides) => nuclides,
@@ -1373,9 +1427,8 @@ impl Model {
         let mut names: Vec<&String> = Vec::new();
         let mut tables = Vec::new();
         let mut entries = Vec::new();
-        for (material, table) in &self.s_alpha_beta {
-            let found = names.iter().position(|n| *n == table);
-            let index = match found {
+        for (material, table, fraction) in &self.s_alpha_beta {
+            let index = match names.iter().position(|n| *n == table) {
                 Some(i) => i,
                 None => {
                     names.push(table);
@@ -1386,11 +1439,18 @@ impl Model {
                     tables.len() - 1
                 }
             };
-            let bound = &tables[index].1;
-            let Some(nuclide) = self.nuclide_names.iter().position(|n| n == bound) else {
-                return Err(format!("{table} binds {bound}, which no material holds"));
-            };
-            entries.push(MaterialSab { material: *material, nuclide, table: index, fraction: 1.0 });
+            let before = entries.len();
+            for bound in &tables[index].1 {
+                let Some(nuclide) = self.nuclide_names.iter().position(|n| n == bound) else {
+                    continue;
+                };
+                if self.materials[*material].components.iter().any(|c| c.nuclide_idx == nuclide) {
+                    entries.push(MaterialSab { material: *material, nuclide, table: index, fraction: *fraction });
+                }
+            }
+            if entries.len() == before {
+                return Err(format!("{table} binds no nuclide of material {material}"));
+            }
         }
         let tables: Vec<ThermalScattering> = tables.into_iter().map(|t| t.0).collect();
         match assign_material_sab(&self.materials, &nuclides, &tables, &entries) {
@@ -1649,4 +1709,19 @@ mod tests {
         assert_eq!(hex.universes.iter().filter(|&&u| u >= 0).count(), 7);
     }
 
+}
+
+#[cfg(test)]
+mod as_written_tests {
+    use super::*;
+
+    /// Every plane position an OpenMC deck writes to two decimals survives the
+    /// round trip through `uom` bit for bit (gh:#2201).
+    #[test]
+    fn a_length_written_in_centimetres_comes_back_bit_for_bit() {
+        for i in -20_000_i32..=20_000 {
+            let written = f64::from(i) / 100.0;
+            assert_eq!(in_cm(cm(written)).to_bits(), written.to_bits(), "{written}");
+        }
+    }
 }

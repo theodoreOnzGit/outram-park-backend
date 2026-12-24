@@ -84,7 +84,7 @@ fn compare(geometry: Geometry, source: SourceBox, settings: KeffSettings, bound:
     let mut model = outrammc::Model::new(geometry, settings);
     let nuclides = match model.load_with_thermal::<core::convert::Infallible>(
         |name| Ok(nuclide(name)),
-        |table| Ok((thermal(table), bound.to_string())),
+        |table| Ok((thermal(table), vec![bound.to_string()])),
     ) {
         Ok(nuclides) => nuclides,
         Err(e) => panic!("{e}"),

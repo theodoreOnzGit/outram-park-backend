@@ -30,3 +30,25 @@ written with the `outrammc` API and are still bit-identical. The API needed
 `Geometry::materials` (OpenMC's `materials.xml` order): without it nuclides are
 numbered by first use in the cells, each nuclide's URR random stream moves, and
 the hexagonal deck diverges from its first generation.
+
+## 2026-12-24: decks generated onto the `outrammc` API (gh:#2201)
+
+**Method.** `openmc_inputs/gen_deck.py` runs a regression test's deck through
+libopenmc (PETIR maths shim, one thread) for its atom densities and the k of
+every generation, reads the geometry with OpenMC's Python API and writes
+`tests/openmc_decks_generated.rs`. Pass criterion: every generation's k bit for
+bit. A deck needing something the generator or the port does not express is
+refused and listed, with the reason, in that file's header. Tallies are not
+compared here.
+
+**Results.** 35 decks generated, 33 identical. `quadric_surfaces` and
+`salphabeta` differ; cause not yet found.
+
+**A defect this found.** `outrammc` lengths went through `uom`'s metres and
+came back one rounding step off (`cm(-7.0)` placed a plane at
+`-7.000000000000001`). The particle track on `complex_cell` then differed from
+OpenMC's at its third state. Before the fix: 9 of 36 differed; after, 2 of 35
+(one further deck, `lattice_distribrho`, is now refused: it sets cell
+densities, which the generator had been dropping). Numbers written to more
+than about 15 digits cannot be recovered from metres at all; `Cell::translation_at`
+takes those in centimetres (`triso`).
