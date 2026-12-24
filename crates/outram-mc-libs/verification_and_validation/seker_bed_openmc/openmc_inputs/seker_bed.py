@@ -9,12 +9,17 @@ the TRISO pitch, and as the thing the ball list is compared against.
     python seker_bed.py EXPORT_DIR check   # compare balls, ask the geometry, plot
     python seker_bed.py EXPORT_DIR run     # k-eigenvalue
 
+LAYOUT (environment) chooses how the balls are placed. `boxes` (default) is
+`create_triso_lattice`, one universe per box. `tiles` is a hexagonal lattice of
+the bed's own tile, one universe per distinct pattern of balls.
+
 Needs OPENMC_CROSS_SECTIONS. Set BATCHES / INACTIVE / PARTICLES / THREADS in
 the environment to change the run size.
 """
 import csv
 import math
 import os
+import resource
 import sys
 import time
 
@@ -23,6 +28,8 @@ import openmc
 import openmc.model
 
 export, mode = sys.argv[1], sys.argv[2]
+LAYOUT = os.environ.get("LAYOUT", "boxes")
+assert LAYOUT in ("boxes", "tiles"), LAYOUT
 LAYERS = 12
 
 # ---- the rules -------------------------------------------------------------
@@ -69,17 +76,22 @@ def containment(x, y, z):
     return inside and dmin >= R - 1e-9, inside
 
 
-def bed():
-    """Kept balls [(x, y, z, fuel)] and rejected centres."""
-    sites = tile_sites()
+def frame():
+    """(z of the lowest tile face, number of tile levels, tile rings)."""
     face0 = R
     m_lo = math.floor((Z_BOT - face0) / H) - 1
     m_hi = math.floor((CAVITY_H - face0) / H) + 2
     z_bottom = face0 + m_lo * H
     reach = math.sqrt(3) / 2 * PITCH
-    nr = math.ceil(CORE_R / reach) + 1
+    return z_bottom, m_hi - m_lo, math.ceil(CORE_R / reach) + 1
+
+
+def bed():
+    """Kept balls [(x, y, z, fuel)] and rejected centres."""
+    sites = tile_sites()
+    z_bottom, levels, nr = frame()
     kept, rejected = [], []
-    for level in range(m_hi - m_lo):
+    for level in range(levels):
         for a in range(-(nr - 1), nr):
             for b in range(-(nr - 1), nr):
                 if (abs(a) + abs(b) + abs(a + b)) // 2 > nr - 1:
@@ -174,8 +186,8 @@ def pebbles():
     return fuel, mod, count
 
 
-def build(kept):
-    fuel, mod, per_pebble = pebbles()
+def box_lattice(kept, fuel, mod):
+    """OpenMC's own helper: a rectangular lattice of 30 x 30 x 80 boxes."""
     balls = [openmc.model.TRISO(R, fill=fuel if f else mod, center=(x, y, z))
              for x, y, z, f in kept]
     lower = (-CORE_R, -CORE_R, Z_BOT)
@@ -184,6 +196,83 @@ def build(kept):
     bed_lat = openmc.model.create_triso_lattice(
         balls, lower, [s / n for s, n in zip(size, shape)], shape, mats["helium"])
     bed_lat.outer = openmc.Universe(cells=[openmc.Cell(fill=mats["helium"])])
+    return bed_lat
+
+
+def tile_lattice(kept, fuel, mod):
+    """A hexagonal lattice of the bed's tile. A tile's universe holds every
+    ball that reaches into it (its own and its neighbours'), clipped by the
+    lattice element, and tiles with the same balls share one universe."""
+    z_bottom, levels, nr = frame()
+    rings = nr + 1
+    normals = [(math.cos(math.radians(t)), math.sin(math.radians(t))) for t in (90, 30, 150)]
+
+    def centre(level, a, b):
+        return (math.sqrt(3) / 2 * a * PITCH, (b + 0.5 * a) * PITCH,
+                z_bottom + (level + 0.5) * H)
+
+    def in_lattice(level, a, b):
+        return 0 <= level < levels and (abs(a) + abs(b) + abs(a + b)) // 2 <= rings - 1
+
+    content = {}
+    for x, y, z, f in kept:
+        level0 = math.floor((z - z_bottom) / H)
+        a0 = round(x / (math.sqrt(3) / 2 * PITCH))
+        b0 = round(y / PITCH - 0.5 * a0)
+        for level in range(level0 - 1, level0 + 2):
+            for a in range(a0 - 1, a0 + 2):
+                for b in range(b0 - 2, b0 + 3):
+                    c = centre(level, a, b)
+                    d = (x - c[0], y - c[1], z - c[2])
+                    # A superset of the balls that reach in is harmless.
+                    if abs(d[2]) >= H / 2 + R:
+                        continue
+                    if any(abs(n[0] * d[0] + n[1] * d[1]) >= PITCH / 2 + R for n in normals):
+                        continue
+                    assert in_lattice(level, a, b), (level, a, b)
+                    content.setdefault((level, a, b), []).append(
+                        (tuple(round(v, 9) + 0.0 for v in d), f))
+
+    helium = openmc.Universe(cells=[openmc.Cell(fill=mats["helium"])])
+    spheres, universes_by_key = {}, {}
+
+    def universe(balls):
+        key = tuple(sorted(balls))
+        if key not in universes_by_key:
+            cells, outside = [], []
+            for d, f in key:
+                if d not in spheres:
+                    spheres[d] = openmc.Sphere(x0=d[0], y0=d[1], z0=d[2], r=R)
+                cell = openmc.Cell(fill=fuel if f else mod, region=-spheres[d])
+                cell.translation = d
+                cells.append(cell)
+                outside.append(+spheres[d])
+            cells.append(openmc.Cell(fill=mats["helium"],
+                                     region=openmc.Intersection(outside)))
+            universes_by_key[key] = openmc.Universe(cells=cells)
+        return universes_by_key[key]
+
+    lat = openmc.HexLattice()
+    lat.center = (0.0, 0.0, z_bottom + levels * H / 2)
+    lat.pitch = (PITCH, H)
+    empty = [[[helium] * max(6 * (rings - 1 - i), 1) for i in range(rings)]
+             for _ in range(levels)]
+    lat.universes = empty
+    for (level, a, b), balls in content.items():
+        idx, local = lat.find_element(centre(level, a, b))
+        assert max(abs(v) for v in local) < 1e-6, local
+        iz, ring, pos = lat.get_universe_index(idx)
+        empty[iz][ring][pos] = universe(balls)
+    lat.universes = empty
+    lat.outer = helium
+    print(f"TILES {len(content)} occupied, {len(universes_by_key)} distinct universes, "
+          f"{len(spheres)} distinct spheres")
+    return lat
+
+
+def build(kept):
+    fuel, mod, per_pebble = pebbles()
+    bed_lat = (tile_lattice if LAYOUT == "tiles" else box_lattice)(kept, fuel, mod)
 
     z_top_cav = openmc.ZPlane(z0=CAVITY_H)
     z0, zc = openmc.ZPlane(z0=0.0), openmc.ZPlane(z0=Z_CONE)
@@ -204,6 +293,48 @@ def build(kept):
                     region=+graphite_r & -outer_r & +zb & -ztop),
     ]
     return openmc.Geometry(cells), per_pebble
+
+
+# ---- what the rules say is at a point ----------------------------------------
+TRISO_NAMES = ["UO2 kernel", "buffer carbon", "pyrolytic carbon", "silicon carbide",
+               "pyrolytic carbon"]
+
+
+def in_cavity(x, y, z):
+    rho = math.hypot(x, y)
+    if 0.0 < z < CAVITY_H:
+        return rho < CORE_R
+    if Z_CONE < z <= 0.0:
+        return rho < TUBE_R + (CORE_R - TUBE_R) * (z - Z_CONE) / CONE_H
+    return Z_BOT < z <= Z_CONE and rho < TUBE_R
+
+
+def expected(x, y, z, grid):
+    """Material name the rules put at a point of the cavity."""
+    i, j, k = (math.floor(v / D) for v in (x, y, z))
+    for di in (-1, 0, 1):
+        for dj in (-1, 0, 1):
+            for dk in (-1, 0, 1):
+                for bx, by, bz, fuel in grid.get((i + di, j + dj, k + dk), ()):
+                    d = (x - bx, y - by, z - bz)
+                    r2 = d[0] ** 2 + d[1] ** 2 + d[2] ** 2
+                    if r2 >= R * R:
+                        continue
+                    if not fuel or r2 >= FUEL_ZONE_R ** 2:
+                        return "shell graphite"
+                    c = [(round(d[a] / P - OFFSET[a]) + OFFSET[a]) * P for a in range(3)]
+                    if sum(v * v for v in c) > (FUEL_ZONE_R - TRISO_R[-1]) ** 2:
+                        return "matrix graphite"
+                    s = math.dist(d, c)
+                    for radius, name in zip(TRISO_R, TRISO_NAMES):
+                        if s < radius:
+                            return name
+                    return "matrix graphite"
+    return "helium"
+
+
+def peak_gb(who):
+    return resource.getrusage(who).ru_maxrss / 1024 ** 2
 
 
 # ---- drive -------------------------------------------------------------------
@@ -248,6 +379,7 @@ if mode == "run":
     t = time.time()
     openmc.run(threads=int(os.environ.get("THREADS", os.cpu_count())))
     print(f"RUN_SECONDS {time.time() - t:.1f}")
+    print(f"PEAK_GB openmc-run {peak_gb(resource.RUSAGE_CHILDREN):.2f}")
 else:
     import openmc.lib
     fuel_mats = {"UO2 kernel", "buffer carbon", "pyrolytic carbon",
@@ -262,7 +394,33 @@ else:
     bad = [b for b in kept
            if at(b[:3]) not in (fuel_mats if b[3] else {"shell graphite"})]
     empty = sum(at(p) == "helium" for p in rejected)
+    grid = {}
+    for b in kept:
+        grid.setdefault(tuple(math.floor(v / D) for v in b[:3]), []).append(b)
+    rng = np.random.default_rng(1)
+    wanted = int(os.environ.get("POINTS", 200000))
+    # Half the points over the whole cavity, half near ball centres, so the
+    # TRISO layers are hit often.
+    done, wrong, seen = 0, [], {}
+    while done < wanted:
+        if done % 2 == 0:
+            p = rng.uniform((-CORE_R, -CORE_R, Z_BOT), (CORE_R, CORE_R, CAVITY_H))
+        else:
+            b = kept[rng.integers(len(kept))]
+            p = np.array(b[:3]) + rng.uniform(-R, R, 3)
+        p = tuple(float(v) for v in p)
+        if not in_cavity(*p):
+            continue
+        done += 1
+        want, got = expected(*p, grid), at(p)
+        seen[want] = seen.get(want, 0) + 1
+        if want != got:
+            wrong.append((p, want, got))
     openmc.lib.finalize()
+    print(f"POINTS wrong {len(wrong)} of {done}; by material {seen}")
+    for row in wrong[:5]:
+        print("  WRONG", row)
+    print(f"PEAK_GB load-and-check {peak_gb(resource.RUSAGE_SELF):.2f}")
     print(f"GEOMETRY wrong-at-kept-centre {len(bad)} of {len(kept)}; "
           f"rejected centres that are helium {empty} of {len(rejected)}")
 
