@@ -229,6 +229,12 @@ fn fnv(values: &[f64]) -> u64 {
     h
 }
 
+/// `settings.stride`: the numbers of a random stream between particle histories.
+fn with_stride(mut settings: KeffSettings, stride: u64) -> KeffSettings {
+    settings.seeding.stride = Some(stride);
+    settings
+}
+
 /// A material from `(nuclide, atom/b-cm)` at 293.6 K.
 fn material(name: &str, parts: &[(&str, f64)]) -> outrammc::Material {
     let mut material = outrammc::Material::new(name).temperature(ThermodynamicTemperature::new::<kelvin>(293.6));

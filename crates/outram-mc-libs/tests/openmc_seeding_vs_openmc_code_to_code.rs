@@ -216,9 +216,9 @@ fn bits(r: &KeffResult) -> Vec<u64> {
 /// `Outram` option is deleted, and with it the z < 4 comparison of the two.)
 #[test]
 fn openmc_seeding_is_the_default_pinned_and_thread_independent() {
-    assert_eq!(KeffSettings::default().seeding, OpenMcSeeding { total_gen: 0 });
+    assert_eq!(KeffSettings::default().seeding, OpenMcSeeding { total_gen: 0, stride: None });
     let default = run(&base(2, None));
-    let mode = OpenMcSeeding { total_gen: 0 };
+    let mode = OpenMcSeeding { total_gen: 0, stride: None };
     let a = run(&base(2, Some(mode)));
     let b = run(&base(2, Some(mode)));
     let one = run(&base(1, Some(mode)));
@@ -329,7 +329,7 @@ fn source_stream_seed_is_init_seed_of_the_source_id() {
 /// sequential run must be bit-identical to the one with the seeding named.
 #[test]
 fn openmc_seeding_makes_sequential_and_parallel_drivers_agree() {
-    let mode = OpenMcSeeding { total_gen: 0 };
+    let mode = OpenMcSeeding { total_gen: 0, stride: None };
     let par = run(&base(2, Some(mode)));
     let mut seq_settings = base(1, Some(mode));
     seq_settings.compute = ComputeType::CpuSingleThread;

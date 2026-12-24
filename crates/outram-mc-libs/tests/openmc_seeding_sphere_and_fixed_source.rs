@@ -71,7 +71,7 @@ fn heu() -> (Material, Vec<Nuclide>) {
 
 fn settings(compute: ComputeType) -> KeffSettings {
     KeffSettings { temperature_k: 293.6, compute, ..KeffSettings::new(300, 3, 5).seed(SEED) }
-    .with_seeding(OpenMcSeeding { total_gen: 0 })
+    .with_seeding(OpenMcSeeding { total_gen: 0, stride: None })
 }
 
 /// Sphere drivers, seed layout (methodology item 1).

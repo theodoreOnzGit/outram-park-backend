@@ -36,7 +36,6 @@
 //! | `iso_in_lab` | isotropic-in-lab scattering |
 //! | `lattice_distribmat` | no single deck (sub-cases, or built by test.py) |
 //! | `lattice_distribrho` | cell density |
-//! | `lattice_large_pitch` | default source |
 //! | `model_xml` | setting photon_transport |
 //! | `multipole` | setting temperature_multipole |
 //! | `particle_production_fission` | no single deck (sub-cases, or built by test.py) |
@@ -47,7 +46,6 @@
 //! | `periodic_cyls` | no single deck (sub-cases, or built by test.py) |
 //! | `resonance_scattering` | setting resonance_scattering |
 //! | `source` | several sources |
-//! | `stride` | setting stride |
 //! | `surface_source` | no single deck (sub-cases, or built by test.py) |
 //! | `surface_source_write` | no single deck (sub-cases, or built by test.py) |
 //! | `time_cutoff` | fixed source with cutoff |
@@ -296,6 +294,12 @@ fn fnv(values: &[f64]) -> u64 {
         }
     }
     h
+}
+
+/// `settings.stride`: the numbers of a random stream between particle histories.
+fn with_stride(mut settings: KeffSettings, stride: u64) -> KeffSettings {
+    settings.seeding.stride = Some(stride);
+    settings
 }
 
 /// A material from `(nuclide, atom/b-cm)` at 293.6 K.
@@ -1189,6 +1193,33 @@ fn lattice_hex_x_matches_openmc() {
 
 #[test]
 #[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn lattice_large_pitch_matches_openmc() {
+    let m0 = material("m1", &[("N14", 4.30058509842544e-05)]);
+    let m1 = material("m2", &[("Fe56", 0.07536431941488375)]);
+    let s0 = outrammc::XPlane(cm(-150.0)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let s1 = outrammc::XPlane(cm(150.0)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let s2 = outrammc::YPlane(cm(-150.0)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let s3 = outrammc::YPlane(cm(150.0)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let u2 = Universe::new(vec![Cell::new(&m0, outrammc::Region::all())]);
+    let u1 = Universe::new(vec![Cell::new(&m1, outrammc::Region::all())]);
+    let l3 = RectLattice::from_cm([-150.0, -150.0, -1e+50], [100.0, 100.0, 2e+50], [3, 3, 1], vec![u1.clone(), u2.clone(), u1.clone(), u2.clone(), u1.clone(), u2.clone(), u1.clone(), u2.clone(), u1.clone()]).outer(&u2);
+    let u4 = Universe::new(vec![Cell::new(&l3, (!&s0 & -&s1 & !&s2 & -&s3))]);
+    let root = Geometry::from_universe(u4).materials(&[&m0, &m1]);
+    compare_fixed(
+        root,
+        IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(0.0, 0.0, 0.0) }), energy: EnergyKind::Watt(WattSpectrum { a: 0.988e6, b: 2.249e-6 }), angle: AngleKind::Isotropic(IsotropicAngle), strength: 1.0 },
+        1000,
+        10,
+        1,
+        true,
+        &[],
+        vec![(Tally::new(1, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-150.0, -150.0, -1e+300], upper_right: [150.0, 150.0, 1e+300], dimension: [6, 6, 1] }) })], vec![ScoreType::Flux]), 36, 0x8e945727425cefd9, &[][..])],
+        (39335, 0xbcabf065cd0690b8),
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
 fn lattice_multiple_matches_openmc() {
     let m0 = material("m1", &[("U235", 0.02255198209046102), ("O16", 0.04510396418092204)]);
     let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]).add_s_alpha_beta("c_H_in_H2O");
@@ -1726,6 +1757,32 @@ fn statepoint_sourcesep_matches_openmc() {
         &[0xf0a0ca0de46e5015, 0x3d70e658902e9bc7, 0x8c4d09699f2a9742, 0x9b63285e98b9ebb7, 0x08569e8971f89df1, 0xc84d2809de633e1f, 0x181404cb03d8b76e, 0x004b3208a48af3dc, 0x55d2fbb9ba0ca05d],
         vec![],
         (2785, 0x7d04fb4a1fcd74c8),
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn stride_matches_openmc() {
+    let m0 = material("m1", &[("U235", 0.011529603096633248)]);
+    let s0 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(10.0)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let u1 = Universe::new(vec![Cell::new(&m0, -&s0)]);
+    let root = Geometry::from_universe(u1).materials(&[&m0]);
+    let settings = KeffSettings {
+        temperature_k: 293.6,
+        source_only_fissionable: false,
+        ..KeffSettings::new(1000, 5, 5)
+    };
+    let settings = with_stride(settings, 1529170);
+    compare(
+        root,
+        SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
+        settings,
+        true,
+        &[],
+        &[0x3fd7ac6f2384ddd2, 0x3fd459b4be24c6db, 0x3fd3c98e82e80822, 0x3fd34d354821e22f, 0x3fd2aaccb24146dd, 0x3fd29087cad654d0, 0x3fd335f5e892e7be, 0x3fd3ca1a3e06641e, 0x3fd377bdcf87e027, 0x3fd3a780698c77d1],
+        &[0x08c2fefbd24740a2, 0x555c1def1aef483b, 0x0b73fb3e0cfb2f52, 0xd0886abd05644b3e, 0x3127a119047d10e8, 0x6eabc07a93f7dbd4, 0x2089454896133718, 0xe4638e97d6121dab, 0xf1390fe69b4dbfc5],
+        vec![],
+        (2701, 0xef9a1cbc69f34bc0),
     );
 }
 

@@ -120,6 +120,8 @@ pub struct OpenMcSeeding {
     /// OpenMC `simulation::total_gen` (generations of earlier runs; 0 for a
     /// fresh run, the default).
     pub total_gen: i64,
+    /// `settings.stride` (`prn_stride`); `None` is OpenMC's 152 917.
+    pub stride: Option<u64>,
 }
 
 /// The pieces of OpenMC's run state that fix a particle's seeds.
@@ -271,8 +273,7 @@ impl OpenMcSeeding {
         generation: usize,
         hist_idx: usize,
     ) -> Option<(u64, u64)> {
-        let mut layout = OpenMcRunLayout::single_rank(run_seed as i64, n_particles as i64, 1);
-        layout.total_gen = self.total_gen;
+        let layout = self.layout(run_seed, n_particles);
         let s = layout.particle_seeds(generation as i64 + 1, 1, hist_idx as i64 + 1);
         Some((s[STREAM_TRACKING], s[STREAM_URR_PTABLE]))
     }
@@ -282,6 +283,7 @@ impl OpenMcSeeding {
     pub fn layout(&self, seed: u64, n_particles: usize) -> OpenMcRunLayout {
         let mut layout = OpenMcRunLayout::single_rank(seed as i64, n_particles as i64, 1);
         layout.total_gen = self.total_gen;
+        layout.stride = self.stride.unwrap_or(layout.stride);
         layout
     }
 }
@@ -299,7 +301,7 @@ mod history_seed_tests {
     fn openmc_history_seeds_are_init_particle_seeds_of_the_transport_seed() {
         let n = 13usize;
         for total_gen in [0i64, 5] {
-            let mode = OpenMcSeeding { total_gen };
+            let mode = OpenMcSeeding { total_gen, stride: None };
             assert_eq!(mode.layout(20261111, n).total_gen, total_gen);
             for g in 0..4usize {
                 for h in 0..n {

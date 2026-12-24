@@ -245,8 +245,10 @@ def fixed_source(st):
     """The deck's one source as a Rust `IndependentSource`."""
     sources = st.source if isinstance(st.source, list) else [st.source]
     sources = [s for s in sources if s is not None]
+    # No source: upstream's default, an isotropic Watt point at the origin.
+    sources = sources or [openmc.IndependentSource()]
     if len(sources) != 1:
-        raise Unsupported("several sources" if sources else "default source")
+        raise Unsupported("several sources")
     source = sources[0]
     if type(source) is not openmc.IndependentSource:
         raise Unsupported(f"{type(source).__name__}")
@@ -256,7 +258,9 @@ def fixed_source(st):
         raise Unsupported("source time distribution or constraints")
     point = lambda p: f"Position::new({', '.join(num(x) for x in p)})"
     space = source.space
-    if type(space) is openmc.stats.Point:
+    if space is None:
+        spatial = f"SpatialKind::Point(PointSource {{ r: {point((0.0, 0.0, 0.0))} }})"
+    elif type(space) is openmc.stats.Point:
         spatial = f"SpatialKind::Point(PointSource {{ r: {point(space.xyz)} }})"
     elif type(space) is openmc.stats.Box and not getattr(space, "only_fissionable", False):
         spatial = (f"SpatialKind::Box(BoxSource {{ lower_left: {point(space.lower_left)}, "
@@ -293,7 +297,7 @@ def emit_fixed(name, xml, st, model, lines, tally_text, tracks):
     if not tally_text:
         raise Unsupported("fixed source with no assertable tally")
     settings_xml = xml.find("settings")
-    for tag in ("survival_biasing", "cutoff", "ufs_mesh"):
+    for tag in ("survival_biasing", "cutoff", "ufs_mesh", "stride"):
         if settings_xml.findtext(tag) is not None:
             raise Unsupported(f"fixed source with {tag}")
     ptables = "false" if settings_xml.findtext("ptables") == "false" else "true"
@@ -322,7 +326,7 @@ def emit(name, deck_text, densities, ks, banks, references, tracks, skipped):
                # output and diagnostics only; k does not depend on them
                "entropy_mesh", "mesh", "state_point", "source_point", "confidence_intervals",
                "trace", "log_grid_bins", "summary",
-               "survival_biasing", "cutoff", "ufs_mesh", "ptables"}
+               "survival_biasing", "cutoff", "ufs_mesh", "ptables", "stride"}
     for child in xml.find("settings"):
         if child.tag not in allowed:
             raise Unsupported(f"setting {child.tag}")
@@ -547,6 +551,9 @@ def emit(name, deck_text, densities, ks, banks, references, tracks, skipped):
         f"    let settings = KeffSettings {{\n        temperature_k: {num(default_temperature)},\n"
         f"        source_only_fissionable: {fissionable},{extra}\n"
         f"        ..KeffSettings::new({st.particles}, {inactive}, {active_generations})\n    }}{seed};")
+    stride = settings_xml.findtext("stride")
+    if stride is not None:
+        lines.append(f"    let settings = with_stride(settings, {int(stride)});")
     tables = sorted({s[0] for m in model.materials for s in m._sab})
     arms = ", ".join(f'("{t}", &[{", ".join(chr(34) + n + chr(34) for n in bound_nuclides(t))}][..])' for t in tables)
     if "cells." in tally_text:
