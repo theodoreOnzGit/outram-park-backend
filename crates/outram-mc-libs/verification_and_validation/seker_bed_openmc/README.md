@@ -57,6 +57,21 @@ TRISO layer (`numpy` seed 1). Pass: no point differs.
 The points hit helium 99130, shell graphite 76289, matrix graphite 23353,
 pyrolytic carbon 510, buffer carbon 302, silicon carbide 223, UO2 193.
 
+**Eigenvalue run** (`run`, `LAYOUT=tiles`): 5000 particles, 60 batches, 20
+inactive, 4 threads, 300.15 K with temperature interpolation.
+
+| quantity | result |
+|---|---|
+| combined k | 1.02858 +/- 0.00155 |
+| leakage fraction | 0.00241 +/- 0.00010 |
+| lost particles | none |
+| rate, active batches | 2328 particles/s |
+| transport time | 130 s |
+| peak memory of the run | 0.71 GB |
+
+This k has not been compared with anything: Outram Park was not run on the
+same bed in this check, and the reflector here is the simplified one.
+
 So the 2026-12-23 failure was the box layout, not surface tracking. What the
 box layout spends the memory on is still not diagnosed.
 
