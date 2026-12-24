@@ -16,12 +16,8 @@
 use std::fmt::Write as _;
 use std::path::PathBuf;
 
-use outram_mc_libs::model::prelude::*;
-
-#[path = "common/seker_bed_model.rs"]
-#[allow(dead_code)]
-mod seker_bed_model;
-use seker_bed_model as bed;
+use outram_mc_libs::outrammc::assembly::prelude::*;
+use outram_mc_libs::pebble_beds::htr10::seker as bed;
 use bed::layer as seker;
 
 fn main() {

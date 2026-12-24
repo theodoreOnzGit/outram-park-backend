@@ -40,3 +40,10 @@ Not pursued further (maintainer, 2026-12-23): Outram Park has its own delta
 tracking, and what matters is that it matches surface tracking on small
 geometries. A leaner OpenMC build (one hexagonal tile universe per pattern of
 missing balls) was suggested and **not tried**.
+
+## Re-run of the export on `develop` (2026-12-24)
+
+On `develop` the bed model is `pebble_beds::htr10::seker` (moved from
+`examples/common/`, commit ba8d7c2bc). With the example's imports updated,
+`balls.csv`, `meta.csv` and `materials.csv` are byte-identical to the run
+above. The OpenMC script was not re-run; its inputs did not change.
