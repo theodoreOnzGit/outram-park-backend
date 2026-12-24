@@ -1,0 +1,76 @@
+# Seker bed of HTR-10 (N = 12): OpenMC code-to-code check
+
+**Status (2026-12-24): with a hexagonal tile lattice (`LAYOUT=tiles`) OpenMC
+loads the whole bed in 0.94 GB and its geometry agrees with the rules.** The
+box lattice tried on 2026-12-23 ran out of memory (below). No k is recorded
+yet.
+
+## Methodology
+
+`openmc_inputs/seker_bed.py` regenerates the bed from the rules, without
+reading Outram Park's ball list, and compares the two sets of centres (rounded
+to 1e-6 cm) with `--example seker_bed_export`'s output. Atom densities and the
+TRISO pitch are taken from the export. Pebbles are placed with
+`openmc.model.create_triso_lattice` (30 x 30 x 80). Pass: no centre in one set
+only, and the same particle count.
+
+## Results
+
+| set | script | Outram Park | in one only |
+|---|---|---|---|
+| fuel balls | 9508 | 9508 | 0 |
+| moderator balls | 11174 | 11174 | 0 |
+| rejected balls | 1899 | 1899 | 0 |
+| TRISO particles | 79249180 | 79249180 (census) | |
+
+Particles for the script are 8335 (counted in its own lattice) x 9508.
+
+The `check` mode then wrote `model.xml` (44 MB: 237470 cells, 165472 surfaces,
+72006 universes; 17.7 s) and was killed (signal 9) while OpenMC loaded it, at a
+peak of 13577 MB after 1360 s. Cause not diagnosed. `run` mode not attempted.
+
+Host: Intel Xeon @ 2.10 GHz, 4 logical cores, 15 GB RAM, Linux 6.18, CPU only,
+cloud container. OpenMC 687f630 (dev), ENDF/B-VIII.0 HDF5 library from
+openmc.org.
+
+## Hexagonal tile layout (2026-12-24)
+
+`LAYOUT=tiles` places the balls in a `HexLattice` of the bed's own tile. A
+tile's universe holds every ball that reaches into it, clipped by the lattice
+element, and tiles with the same balls share one universe. One TRISO lattice
+and one fuel pebble universe are shared, as before.
+
+Added to `check`: 200,000 random points in the cavity (half of them near ball
+centres), each compared with the material the rules give there, down to the
+TRISO layer (`numpy` seed 1). Pass: no point differs.
+
+| quantity | result |
+|---|---|
+| occupied tiles / distinct universes / distinct spheres | 2178 / 1567 / 39 |
+| `model.xml` | 3.5 MB (box layout: 44 MB) |
+| peak memory, load and check | 0.94 GB (box layout: killed at 13.6 GB) |
+| ball sets, only in one of the two | 0 fuel, 0 moderator, 0 rejected |
+| kept ball centres with the wrong material | 0 of 20682 |
+| rejected centres that are helium | 1899 of 1899 |
+| random points with the wrong material | 0 of 200000 |
+
+The points hit helium 99130, shell graphite 76289, matrix graphite 23353,
+pyrolytic carbon 510, buffer carbon 302, silicon carbide 223, UO2 193.
+
+So the 2026-12-23 failure was the box layout, not surface tracking. What the
+box layout spends the memory on is still not diagnosed.
+
+Not covered by this: pebble-wise or particle-wise burnup (each would need its
+own materials per ball or particle), and a bed whose pebbles each have their
+own random TRISO packing. Neither was tried.
+
+Host and data as below, except OpenMC 0.16.0 (`d2a8093`), and the
+ENDF/B-VIII.0 HDF5 library the ICSBEP parity workflow downloads (sha256
+`200cc6b9...b970`).
+
+## Decision
+
+Not pursued further (maintainer, 2026-12-23): Outram Park has its own delta
+tracking, and what matters is that it matches surface tracking on small
+geometries. A leaner OpenMC build (one hexagonal tile universe per pattern of
+missing balls) was suggested and **not tried**.
