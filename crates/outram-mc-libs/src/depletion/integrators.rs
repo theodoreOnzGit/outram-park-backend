@@ -287,9 +287,15 @@ impl AverageRates for ReactionRates {
                 },
             );
         }
+        let mut other_rates: HashMap<(String, String), f64> = HashMap::new();
+        for key in x.other_rates.keys().chain(y.other_rates.keys()) {
+            let (rx, ry) = (x.other_rate(&key.0, &key.1), y.other_rate(&key.0, &key.1));
+            other_rates.insert(key.clone(), a * rx + b * ry);
+        }
         ReactionRates {
             flux: a * x.flux + b * y.flux,
             micro_rates,
+            other_rates,
         }
     }
 }

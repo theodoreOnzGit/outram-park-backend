@@ -144,6 +144,11 @@ pub struct ReactionRates {
     pub flux: f64,
     /// Per-nuclide one-group reaction rates (`1/s`), keyed by nuclide name.
     pub micro_rates: HashMap<String, MicroRate>,
+    /// Rates (`1/s`) of the other reactions of OpenMC's `REACTIONS` table,
+    /// `(n,p)`, `(n,a)` and so on, by `(nuclide, reaction name)`. Read for the
+    /// channels of [`chain::DepletionChain::from_chain_xml_with_branches`]
+    /// (gh:#2201); no operator here computes them yet, so set them by hand.
+    pub other_rates: HashMap<(String, String), f64>,
 }
 
 impl ReactionRates {
@@ -152,6 +157,7 @@ impl ReactionRates {
         Self {
             flux: 0.0,
             micro_rates: HashMap::new(),
+            other_rates: HashMap::new(),
         }
     }
 
@@ -159,6 +165,16 @@ impl ReactionRates {
     /// nuclide has no tabulated rates (treated as inert under irradiation).
     pub fn rate_for(&self, nuclide: &str) -> MicroRate {
         self.micro_rates.get(nuclide).copied().unwrap_or_default()
+    }
+
+    /// Set the rate of one of [`Self::other_rates`]'s reactions.
+    pub fn set_other(&mut self, nuclide: &str, reaction: &str, rate: f64) {
+        self.other_rates.insert((nuclide.to_string(), reaction.to_string()), rate);
+    }
+
+    /// The rate of one of [`Self::other_rates`]'s reactions, zero if unset.
+    pub fn other_rate(&self, nuclide: &str, reaction: &str) -> f64 {
+        self.other_rates.get(&(nuclide.to_string(), reaction.to_string())).copied().unwrap_or(0.0)
     }
 
     /// Insert or overwrite the reaction rates for `nuclide`.

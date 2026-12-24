@@ -267,6 +267,46 @@ pub struct DepletionChain {
     /// (gh:#1628); empty for every other constructor, so their matrices
     /// are unchanged.
     branched: Vec<BranchedReaction>,
+    /// The reactions outside [`ReactionKind`], filled by
+    /// [`DepletionChain::from_chain_xml_with_branches`] only.
+    others: Vec<OtherReaction>,
+}
+
+/// A reaction outside [`ReactionKind`], with its rate in
+/// [`ReactionRates::other_rates`].
+#[derive(Debug, Clone, PartialEq)]
+struct OtherReaction {
+    nuclide: String,
+    reaction: String,
+    target: Option<String>,
+    ratio: f64,
+}
+
+/// The light nuclides a reaction makes: `REACTIONS[type].secondaries`
+/// (`openmc/deplete/chain.py:33-110`, v0.16.0).
+fn secondaries(reaction: &str) -> &'static [&'static str] {
+    match reaction {
+        "(n,2nd)" | "(n,nd)" | "(n,d)" | "(n,3nd)" | "(n,4nd)" | "(n,5nd)" | "(n,6nd)" => &["H2"],
+        "(n,nt)" | "(n,t)" | "(n,2nt)" | "(n,3nt)" | "(n,4nt)" | "(n,5nt)" | "(n,6nt)" => &["H3"],
+        "(n,n3He)" | "(n,3He)" | "(n,2n3He)" | "(n,3n3He)" | "(n,4n3He)" => &["He3"],
+        "(n,np)" | "(n,2np)" | "(n,3np)" | "(n,p)" | "(n,4np)" | "(n,5np)" | "(n,6np)" | "(n,7np)" => &["H1"],
+        "(n,na)" | "(n,2na)" | "(n,3na)" | "(n,a)" | "(n,4na)" | "(n,5na)" | "(n,6na)" | "(n,7na)" => &["He4"],
+        "(n,n3a)" | "(n,3a)" => &["He4", "He4", "He4"],
+        "(n,n2a)" | "(n,2n2a)" | "(n,2a)" | "(n,3n2a)" => &["He4", "He4"],
+        "(n,n2p)" | "(n,2p)" | "(n,3n2p)" | "(n,2n2p)" => &["H1", "H1"],
+        "(n,nd2a)" | "(n,d2a)" => &["H2", "He4", "He4"],
+        "(n,nt2a)" | "(n,t2a)" => &["H3", "He4", "He4"],
+        "(n,npa)" | "(n,pa)" | "(n,2npa)" | "(n,3npa)" => &["H1", "He4"],
+        "(n,pd)" | "(n,npd)" => &["H1", "H2"],
+        "(n,pt)" | "(n,npt)" => &["H1", "H3"],
+        "(n,da)" | "(n,nda)" => &["H2", "He4"],
+        "(n,ta)" | "(n,nta)" => &["H3", "He4"],
+        "(n,dt)" | "(n,ndt)" => &["H2", "H3"],
+        "(n,np3He)" | "(n,p3He)" => &["H1", "He3"],
+        "(n,nd3He)" => &["H2", "He3"],
+        "(n,nt3He)" => &["H3", "He3"],
+        _ => &[],
+    }
 }
 
 /// A neutron reaction to one product state at a branching ratio
@@ -313,6 +353,7 @@ impl DepletionChain {
             index,
             unmodelled: Vec::new(),
             branched: Vec::new(),
+            others: Vec::new(),
         }
     }
 
@@ -734,7 +775,16 @@ impl DepletionChain {
                 let kind = match r.kind.as_str() {
                     "(n,gamma)" => ReactionKind::Gamma,
                     "(n,2n)" => ReactionKind::TwoN,
-                    _ => continue,
+                    "fission" => continue,
+                    other => {
+                        chain.others.push(OtherReaction {
+                            nuclide: src.name.clone(),
+                            reaction: other.to_string(),
+                            target: r.target.clone(),
+                            ratio: r.branching_ratio,
+                        });
+                        continue;
+                    }
                 };
                 if r.branching_ratio == 1.0 {
                     continue;
@@ -928,21 +978,47 @@ impl DepletionChain {
             }
         }
 
-        // Branched channels (empty unless from_chain_xml_with_branches).
-        for b in &self.branched {
+        // Branched channels (empty unless from_chain_xml_with_branches). The
+        // loss is counted once per reaction at the full rate, the gain at the
+        // branching ratio (`Chain.form_rxn_matrix`, `chain.py:710-727`).
+        for (at, b) in self.branched.iter().enumerate() {
             let Some(j) = self.index_of(&b.nuclide) else { continue };
             let rate = rates.rate_for(&b.nuclide);
             let r = match b.kind {
                 ReactionKind::Gamma => rate.gamma,
                 ReactionKind::TwoN => rate.n2n,
                 ReactionKind::Fission => 0.0,
-            } * b.ratio;
+            };
             if r == 0.0 {
                 continue;
             }
-            accumulate(&mut a, j, j, -r);
+            let lost = self.nuclides[j].reactions.iter().any(|x| x.kind == b.kind)
+                || self.branched[..at].iter().any(|x| x.nuclide == b.nuclide && x.kind == b.kind);
+            if !lost {
+                accumulate(&mut a, j, j, -r);
+            }
             if let Some(t) = b.target.as_deref().and_then(|n| self.index_of(n)) {
-                accumulate(&mut a, t, j, r);
+                accumulate(&mut a, t, j, r * b.ratio);
+            }
+        }
+
+        // The other reactions, with the light nuclides each makes.
+        for (at, o) in self.others.iter().enumerate() {
+            let Some(j) = self.index_of(&o.nuclide) else { continue };
+            let rate = rates.other_rate(&o.nuclide, &o.reaction);
+            if rate == 0.0 {
+                continue;
+            }
+            if !self.others[..at].iter().any(|x| x.nuclide == o.nuclide && x.reaction == o.reaction) {
+                accumulate(&mut a, j, j, -rate);
+            }
+            if let Some(t) = o.target.as_deref().and_then(|n| self.index_of(n)) {
+                accumulate(&mut a, t, j, rate * o.ratio);
+            }
+            for light in secondaries(&o.reaction) {
+                if let Some(k) = self.index_of(light) {
+                    accumulate(&mut a, k, j, rate * o.ratio);
+                }
             }
         }
 
