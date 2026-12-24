@@ -571,6 +571,12 @@ fn declared_cell_temperature_is_bounded_by_the_majorant() {
 /// `5694a3c2f` (OpenMC track parity: no nudge on a transmissive crossing,
 /// the S(alpha,beta) draw) to `0x3ff10c7fd61f5138` (1.065552), 2 084 393.
 /// The test prints no k_std, so the size of the moves in sigma is not stated.
+///
+/// **RE-PINNED 2026-12-24 (gh:#2201):** no absorption variate when the
+/// absorption cross section is zero (`0b457a2b9`; putting the old draw back
+/// returns the old values): k `0x3ff10a93b5da5d5a` (1.065082), 1 687 741
+/// virtual, to `0x3ff18101f3627443` (1.093996), 2 549 356. A 64-seed study of
+/// the same kind of run (`delta_tracking_bit_identity.rs`) finds no bias.
 #[test]
 fn unbound_cells_leave_the_delta_driver_bit_identical() {
     let nucs = nuclides();
@@ -610,9 +616,9 @@ fn unbound_cells_leave_the_delta_driver_bit_identical() {
 /// was a fixed 2 MeV; `cc6ff987d`), so the walk differs: k 1.065082,
 /// 1 687 741 virtual on the same 3 500 histories. Both arms still equal each
 /// other.
-const PRE_FIX_K_BITS: u64 = 0x3ff1_0a93_b5da_5d5a;
+const PRE_FIX_K_BITS: u64 = 0x3ff1_8101_f362_7443;
 /// ~~`2_084_393`, `2_000_022`~~ re-pinned 2026-12-22, same cause as the k above.
-const PRE_FIX_VIRTUAL: u64 = 1_687_741;
+const PRE_FIX_VIRTUAL: u64 = 2_549_356;
 
 /// **Control for gh:#1577: the violation rate of an ordinary majorant with no
 /// rebinding.** Materials at 293.6 K, cells unset, majorant built over those

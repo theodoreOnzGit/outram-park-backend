@@ -281,6 +281,29 @@
 //! `sin`) was routed to PETIR later in gh:#985. Attributed, not isolated.
 //! **Not yet measured:** a second host. If one gives different bits, the
 //! cause is a remaining platform call, not a reason to add a host pin.
+//!
+//! # Re-pinned 2026-12-24: no absorption draw when the cross section is zero (gh:#2201)
+//!
+//! `scatter_ladder_xi` now draws the absorption variate only when the
+//! absorption cross section is above zero, as OpenMC does (`src/physics.cpp:146`,
+//! commit `0b457a2b9`), so the random stream shifts by one draw after such a
+//! collision. Cause shown by putting the old draw back: every old pin returns.
+//! Over 64 seeds of this file's surface and hybrid runs, old against new:
+//! `k` differs by 0.16 and 1.00 standard errors, hybrid virtual collisions by
+//! -1.51 (their seed-to-seed sd is about half the mean, so the single-seed jump
+//! in the pinned run is chance). The sphere drivers were not studied by seed.
+//!
+//! | pin | old k | new k | old -> new |
+//! |---|---|---|---|
+//! | `hybrid_par2_tentative` | 1.29792 +/- 0.01736 | 1.28898 +/- 0.02143 | `0x90e33a350c9da4df` -> `0x0a93d4e0a92e7a77` |
+//! | `hybrid_seq_no_tally` | 1.29792 +/- 0.01736 | 1.28898 +/- 0.02143 | `0x070f808b5bf3d049` -> `0xaf1c61e16ab89cd7` |
+//! | `hybrid_seq_progress` | 1.29792 +/- 0.01736 | 1.28898 +/- 0.02143 | `0x3eec53baef4f8b55` -> `0x5907a640a3b75e98` |
+//! | `hybrid_seq_real` | 1.29792 +/- 0.01736 | 1.28898 +/- 0.02143 | `0xf1f9b168a5893400` -> `0x9256c4d3e56a38e4` |
+//! | `hybrid_seq_tentative` | 1.29792 +/- 0.01736 | 1.28898 +/- 0.02143 | `0x626d9ca8966b09c9` -> `0x4b5449da523205ca` |
+//! | `keff_delta_par2` | 1.29604 +/- 0.01025 | 1.24988 +/- 0.01538 | `0x923f6d6241772f9a` -> `0x41ecc8654a0929ad` |
+//! | `keff_delta_seq` | 1.30319 +/- 0.01568 | 1.28499 +/- 0.01966 | `0xd3e9cdbaf0546418` -> `0xaf3379320693227b` |
+//! | `keff_delta_stepping` | per-generation k | per-generation k | `0xfea9a4f2bd1caaf4` -> `0xd0ab3f0482c70cd5` |
+//! | `surface_seq` | 1.28114 +/- 0.04103 | 1.31147 +/- 0.04379 | `0x3a24cbe19840aa68` -> `0xff6465d7c36acf5e` |
 
 use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
@@ -499,23 +522,23 @@ fn hybrid_csg_paths_are_bit_identical() {
     let surf = match outram_mc_libs::outrammc::Model::from_parts(&geometry(false), &mats, source(), &settings(seq, DeltaTallyEstimator::default())).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     let mut fp = Fp::new();
     fp.keff(&surf);
-    check("surface_seq", fp.0, 0x3a24cbe19840aa68, &describe(&surf));
+    check("surface_seq", fp.0, 0xff6465d7c36acf5e, &describe(&surf));
 
     let a = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(), &settings(seq, DeltaTallyEstimator::default())).majorants(std::slice::from_ref(&maj)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") };
     let mut fp = Fp::new();
     fp.keff(&a);
-    check("hybrid_seq_no_tally", fp.0, 0x070f808b5bf3d049, &describe(&a));
+    check("hybrid_seq_no_tally", fp.0, 0xaf1c61e16ab89cd7, &describe(&a));
 
     for (name, est, pin) in [
         (
             "hybrid_seq_tentative",
             DeltaTallyEstimator::TentativeCollision,
-            0x626d9ca8966b09c9_u64,
+            0x4b5449da523205ca_u64,
         ),
         (
             "hybrid_seq_real",
             DeltaTallyEstimator::RealCollision,
-            0xf1f9b168a5893400,
+            0x9256c4d3e56a38e4,
         ),
     ] {
         let mut t = tally();
@@ -531,7 +554,7 @@ fn hybrid_csg_paths_are_bit_identical() {
     let mut fp = Fp::new();
     fp.keff(&r);
     fp.fs(&ks);
-    check("hybrid_seq_progress", fp.0, 0x3eec53baef4f8b55, &describe(&r));
+    check("hybrid_seq_progress", fp.0, 0x5907a640a3b75e98, &describe(&r));
 
     let mut t = tally();
     let r = match outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, source(), &settings(par, DeltaTallyEstimator::default())).majorants(std::slice::from_ref(&maj)).run_tallied(&nucs, Some(&mut t)) { Ok(r) => r, Err(e) => panic!("{e}") };
@@ -545,7 +568,7 @@ fn hybrid_csg_paths_are_bit_identical() {
     // (1.25160 +/- 0.02114), every counter and the sequential pins are unchanged:
     // restoring the old per-history summation alone reproduces
     // 0x5b8d4e1880b21e77. The hash moves only through the tally means/errors.
-    check("hybrid_par2_tentative", fp.0, 0x90e33a350c9da4df, &describe(&r));
+    check("hybrid_par2_tentative", fp.0, 0x0a93d4e0a92e7a77, &describe(&r));
 }
 
 #[test]
@@ -559,7 +582,7 @@ fn keff_delta_paths_are_bit_identical() {
     let r = run_keff_delta_in(domain, &mats, &nucs, &maj, zone, &outram_mc_libs::physics::keff::KeffSettings { compute: outram_mc_libs::physics::compute::ComputeType::CpuSingleThread, ..seq.clone() });
     let mut fp = Fp::new();
     fp.keff(&r);
-    check("keff_delta_seq", fp.0, 0xd3e9cdbaf0546418, &describe(&r));
+    check("keff_delta_seq", fp.0, 0xaf3379320693227b, &describe(&r));
 
     let mut it = DeltaPowerIteration::new(domain, &mats, &nucs, &zone, &seq);
     let mut fp = Fp::new();
@@ -570,12 +593,12 @@ fn keff_delta_paths_are_bit_identical() {
             fp.f(s);
         }
     }
-    check("keff_delta_stepping", fp.0, 0xfea9a4f2bd1caaf4, "per-generation k");
+    check("keff_delta_stepping", fp.0, 0xd0ab3f0482c70cd5, "per-generation k");
 
     let r = run_keff_delta_in(domain, &mats, &nucs, &maj, zone, &outram_mc_libs::physics::keff::KeffSettings { compute: outram_mc_libs::physics::compute::ComputeType::CpuMultiThread(ThreadCount::Fixed(2)), ..seq.clone() });
     let mut fp = Fp::new();
     fp.keff(&r);
-    check("keff_delta_par2", fp.0, 0x923f6d6241772f9a, &describe(&r));
+    check("keff_delta_par2", fp.0, 0x41ecc8654a0929ad, &describe(&r));
 }
 
 #[test]
