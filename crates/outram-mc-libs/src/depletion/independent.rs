@@ -110,7 +110,9 @@ impl IndependentOperator {
             ));
         }
         for (flux, micro) in fluxes.iter().zip(&micros) {
-            if flux.len() != micro.groups() {
+            // A `MicroXS` of no nuclides multiplies no flux: upstream takes
+            // it with any flux (`test_deplete_decay.py`, gh:#2201).
+            if !micro.nuclides().is_empty() && flux.len() != micro.groups() {
                 return Err(format!("a flux of {} groups for cross sections of {}", flux.len(), micro.groups()));
             }
         }

@@ -107,6 +107,10 @@ pub enum ReactionKind {
 /// A single radioactive-decay branch: which daughter, and with what probability.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DecayBranch {
+    /// Decay mode as the chain file writes it (`"beta-"`, `"alpha"`, `"sf"`,
+    /// `"ec/beta+,p"`…), which decides what else the decay makes (gh:#2201).
+    /// Empty for a hand-built branch: daughter only.
+    pub mode: String,
     /// Daughter nuclide name (e.g. `"Xe135"`).
     ///
     /// `None` means **no in-chain daughter**, which a real chain file expresses
@@ -357,6 +361,7 @@ impl DepletionChain {
                 name: "I135".to_string(),
                 half_life_seconds: Some(i135_half_life_s),
                 decays: vec![DecayBranch {
+                    mode: "beta".to_string(),
                     target: Some("Xe135".to_string()),
                     branching: 1.0,
                 }],
@@ -369,6 +374,7 @@ impl DepletionChain {
                 name: "Xe135".to_string(),
                 half_life_seconds: Some(xe135_half_life_s),
                 decays: vec![DecayBranch {
+                    mode: " beta".to_string(), // as `chain_simple.xml` writes it
                     target: Some("Cs135".to_string()),
                     branching: 1.0,
                 }],
@@ -694,6 +700,7 @@ impl DepletionChain {
                     .decays
                     .iter()
                     .map(|d| DecayBranch {
+                        mode: d.mode.clone(),
                         target: d.target.clone(),
                         branching: d.branching_ratio,
                     })
@@ -850,9 +857,25 @@ impl DepletionChain {
             // --- Radioactive decay ---
             let lambda = decay_constant(nuc.half_life_seconds);
             if lambda != 0.0 {
+                // `Chain.decay_matrix` (`openmc/deplete/chain.py:637-655`,
+                // v0.16.0): no daughter for spontaneous fission, and each
+                // alpha or proton in the mode makes a He4 or an H1.
                 for branch in &nuc.decays {
-                    if let Some(t) = branch.target.as_deref().and_then(|n| self.index_of(n)) {
-                        accumulate(&mut a, t, j, branch.branching * lambda);
+                    let value = branch.branching * lambda;
+                    if !branch.mode.contains("sf") {
+                        if let Some(t) = branch.target.as_deref().and_then(|n| self.index_of(n)) {
+                            accumulate(&mut a, t, j, value);
+                        }
+                    }
+                    let (particle, count) = if branch.mode.contains("alpha") {
+                        ("He4", branch.mode.matches("alpha").count())
+                    } else {
+                        ("H1", branch.mode.matches('p').count())
+                    };
+                    if count > 0 {
+                        if let Some(k) = self.index_of(particle) {
+                            accumulate(&mut a, k, j, count as f64 * value);
+                        }
                     }
                 }
                 accumulate(&mut a, j, j, -lambda);

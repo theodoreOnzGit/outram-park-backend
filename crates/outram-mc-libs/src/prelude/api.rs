@@ -210,6 +210,9 @@ pub mod outrammc {
             pub use crate::depletion::cram::cram16 as CRAM16;
             #[cfg(feature = "std")]
             pub use crate::depletion::cram::cram48 as CRAM48;
+            /// The IPF CRAM solver with substeps (`Cram16Solver`/`Cram48Solver`).
+            #[cfg(feature = "std")]
+            pub use petir::depletion::cram::CramSolver as IPFCramSolver;
         }
         pub mod transfer_rates {
             #[cfg(feature = "std")]
@@ -228,6 +231,12 @@ pub mod outrammc {
             pub use petir::depletion::integrators::Integrator;
             #[cfg(feature = "std")]
             pub use petir::depletion::cram::DepSystemSolver;
+            #[cfg(feature = "std")]
+            pub use petir::depletion::integrators::{AverageRates, DepletionIntegrator, Keff};
+            #[cfg(feature = "std")]
+            pub use petir::depletion::matrix::DepletionMatrix;
+            #[cfg(feature = "std")]
+            pub use petir::Result as SolverResult;
         }
     }
 
