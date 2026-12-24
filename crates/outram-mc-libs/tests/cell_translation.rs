@@ -124,6 +124,7 @@ fn nested(surface_centre: Position, translation: Position) -> Geometry {
         ],
         lattices: vec![],
         root_universe: 0,
+        albedos: Vec::new(),
     }
 }
 
@@ -565,6 +566,7 @@ fn translation_of_a_lattice_fill_equals_shifting_lower_left() {
                 outer: Some(1),
             })],
             root_universe: 0,
+            albedos: Vec::new(),
         }
     }
 

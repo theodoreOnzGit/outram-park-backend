@@ -198,6 +198,10 @@ pub struct Geometry {
     pub lattices: Vec<Lattice>,
     /// Index of the root universe tracking starts in.
     pub root_universe: usize,
+    /// `(surface index, albedo)`: the fraction of weight a reflective, white
+    /// or periodic boundary sends back (`BoundaryCondition::albedo_`). A
+    /// surface not listed sends back all of it.
+    pub albedos: Vec<(usize, f64)>,
 }
 
 impl Geometry {
@@ -210,7 +214,21 @@ impl Geometry {
         lattices: Vec<Lattice>,
         root_universe: usize,
     ) -> Self {
-        Geometry { surfaces, cells, universes, lattices, root_universe }
+        Geometry { surfaces, cells, universes, lattices, root_universe, albedos: Vec::new() }
+    }
+
+    /// The same geometry with surface `surface`'s boundary given `albedo`
+    /// (`<surface albedo="..">`).
+    #[must_use]
+    pub fn with_albedo(mut self, surface: usize, albedo: f64) -> Self {
+        self.albedos.push((surface, albedo));
+        self
+    }
+
+    /// The albedo of surface `surface`'s boundary, if one was given.
+    #[must_use]
+    pub fn albedo(&self, surface: usize) -> Option<f64> {
+        self.albedos.iter().find(|(s, _)| *s == surface).map(|&(_, a)| a)
     }
 
     /// **Ablate cell temperatures** (GitHub #313): a copy in which every cell

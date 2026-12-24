@@ -266,6 +266,7 @@ fn notebook_geometry() -> Geometry {
         ],
         lattices: vec![Lattice::Hex(notebook_hex_lattice())],
         root_universe: U_ROOT,
+        albedos: Vec::new(),
     }
 }
 

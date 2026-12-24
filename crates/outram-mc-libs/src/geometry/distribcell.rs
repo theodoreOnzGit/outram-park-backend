@@ -290,6 +290,7 @@ mod tests {
             ],
             lattices: vec![Lattice::Rect(RectLattice::new(1, [3, 2, 1], Position::new(-3.0, -2.0, -1.0), [2.0, 2.0, 2.0], vec![1; 6]))],
             root_universe: 0,
+            albedos: Vec::new(),
         }
     }
 

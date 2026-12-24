@@ -36,11 +36,12 @@ struct Raw {
     kind: alloc::string::String,
     bc: BoundaryType,
     partner: Option<i32>,
+    albedo: Option<f64>,
     c: Vec<f64>,
 }
 
 fn raw(node: &Node) -> Result<Raw, XmlError> {
-    let known = ["id", "name", "type", "coeffs", "boundary", "periodic_surface_id"];
+    let known = ["id", "name", "type", "coeffs", "boundary", "periodic_surface_id", "albedo"];
     if let Err(e) = node.only(&known) {
         return Err(e);
     }
@@ -61,6 +62,11 @@ fn raw(node: &Node) -> Result<Raw, XmlError> {
         Some(Err(e)) => return Err(e),
         None => None,
     };
+    let albedo = match node.field("albedo").map(|t| number(t, "albedo")) {
+        Some(Ok(a)) => Some(a),
+        Some(Err(e)) => return Err(e),
+        None => None,
+    };
     let (kind, coeffs) = match (node.required("type"), node.required("coeffs")) {
         (Ok(kind), Ok(coeffs)) => (kind, coeffs),
         (Err(e), _) | (_, Err(e)) => return Err(e),
@@ -74,7 +80,7 @@ fn raw(node: &Node) -> Result<Raw, XmlError> {
         other => return Err(XmlError::Unsupported(format!("surface type `{other}`"))),
     };
     match exactly(coeffs, count, "surface coefficients") {
-        Ok(c) => Ok(Raw { id, kind: kind.into(), bc, partner, c }),
+        Ok(c) => Ok(Raw { id, kind: kind.into(), bc, partner, albedo, c }),
         Err(e) => Err(e),
     }
 }
@@ -457,6 +463,7 @@ pub(super) fn read(
         }
         _ => None,
     };
-    let geometry = Geometry { surfaces, cells, universes, lattices, root_universe };
+    let mut geometry = Geometry::new(surfaces, cells, universes, lattices, root_universe);
+    geometry.albedos = raws.iter().enumerate().filter_map(|(i, r)| Some((i, r.albedo?))).collect();
     Ok(XmlGeometry { geometry, bounds })
 }

@@ -115,6 +115,7 @@ fn shells_at(r_out: f64, middle: Middle, delta: bool, cell_t: Option<f64>) -> Ge
         ],
         lattices: vec![],
         root_universe: 0,
+        albedos: Vec::new(),
     }
 }
 

@@ -89,6 +89,7 @@ fn geometry_with_rod_channel() -> Geometry {
         ],
         lattices: vec![],
         root_universe: 0,
+        albedos: Vec::new(),
     }
 }
 

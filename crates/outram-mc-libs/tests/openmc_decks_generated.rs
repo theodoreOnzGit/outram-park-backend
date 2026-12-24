@@ -25,7 +25,6 @@
 //!
 //! | deck | why |
 //! |---|---|
-//! | `albedo_box` | albedo |
 //! | `collision_track` | no single deck (sub-cases, or built by test.py) |
 //! | `diff_tally` | OpenMC did not run:           present in your cross_sections.xml file. |
 //! | `eigenvalue_genperbatch` | setting generations_per_batch |
@@ -335,6 +334,36 @@ fn adj_cell_rotation_matches_openmc() {
         &[0x9da76e2327b39322, 0x897e2a3baff4bc37, 0x401508ffa50041a2, 0xfee05be7b5f6ea80, 0x9aa75c2cbfec467f, 0x5360de222ac1b069, 0x834e071c3543533b, 0xae65476db73456f3, 0x0b83c4e931f28e0b],
         vec![],
         (9566, 0x536c7fbd07675555),
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn albedo_box_matches_openmc() {
+    let m0 = material("m1", &[("U235", 0.011529603096633248)]);
+    let s0 = outrammc::XPlane(cm(-5.0)).boundary_type(outrammc::BoundaryType::Reflective);
+    let s1 = outrammc::XPlane(cm(5.0)).boundary_type(outrammc::BoundaryType::Reflective);
+    let s2 = outrammc::YPlane(cm(-5.0)).boundary_type(outrammc::BoundaryType::Reflective);
+    let s3 = outrammc::YPlane(cm(5.0)).boundary_type(outrammc::BoundaryType::Reflective);
+    let s4 = outrammc::ZPlane(cm(-5.0)).boundary_type(outrammc::BoundaryType::Reflective);
+    let s5 = outrammc::ZPlane(cm(5.0)).boundary_type(outrammc::BoundaryType::Reflective);
+    let u0 = Universe::new(vec![Cell::new(&m0, (!&s0 & -&s1 & !&s2 & -&s3 & !&s4 & -&s5))]);
+    let root = Geometry::from_universe(u0).materials(&[&m0]).albedo(&s0, 0.952).albedo(&s1, 0.952).albedo(&s2, 0.952).albedo(&s3, 0.952).albedo(&s4, 0.952).albedo(&s5, 0.952);
+    let settings = KeffSettings {
+        temperature_k: 293.6,
+        source_only_fissionable: false,
+        ..KeffSettings::new(1000, 5, 5)
+    };
+    compare(
+        root,
+        SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(0.0, 0.0, 0.0) },
+        settings,
+        true,
+        &[],
+        &[0x3ffa80b3d957bf94, 0x3ff7c7b6685f1f60, 0x3ff9f61ec0f067d2, 0x3ff9665af2041c34, 0x3ff9d77219b175d6, 0x3ff979870897d2c1, 0x3ff94e9c63b698c8, 0x3ff89f0c50fb5e59, 0x3ff84a7dffb2a24b, 0x3ff95112b49b7280],
+        &[0x630f3365c7930f31, 0x80e815c7d9795e9c, 0x17a1830585cc37fb, 0xa72d5a4367a7ce3b, 0x55ee9f7535d09e9f, 0x80d052a09bc1b7ca, 0xdc75f0109e6c4d82, 0xd4579cbcc93b1c14, 0xdd8de6ca8f72f0c2],
+        vec![],
+        (16783, 0x7f1abbd98f0559e9),
     );
 }
 

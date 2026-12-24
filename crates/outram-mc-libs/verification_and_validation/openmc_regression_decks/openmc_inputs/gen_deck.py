@@ -62,8 +62,6 @@ def surface(s):
           "periodic": "outrammc::BoundaryType::Periodic"}
     if s.boundary_type not in bc:
         raise Unsupported(f"{s.boundary_type} boundary")
-    if getattr(s, "albedo", 1.0) != 1.0:
-        raise Unsupported("albedo")
     edge = "" if s.boundary_type == "transmission" else f".boundary_type({bc[s.boundary_type]})"
     c = s.coefficients
     g = lambda *keys: [c[k] for k in keys]
@@ -495,6 +493,10 @@ def emit(name, deck_text, densities, ks, banks, references, tracks, skipped):
             partner = all_surfaces[others[0]]
         seen |= {sid, partner.id}
         pairs += f".periodic_surfaces(&s{surfaces[sid]}, &s{surfaces[partner.id]})"
+    for sid, surf in model.geometry.get_all_surfaces().items():
+        albedo = getattr(surf, "albedo", 1.0)
+        if albedo != 1.0 and sid in surfaces:
+            pairs += f".albedo(&s{surfaces[sid]}, {num(albedo)})"
     lines.append(f"    let root = Geometry::from_universe({root}).materials(&[{order}]){pairs};")
 
     if fixed:

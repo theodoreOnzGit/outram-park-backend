@@ -546,6 +546,7 @@ impl CoreShell {
                 .chain(extra_lattices.into_iter().map(Lattice::Rect))
                 .collect(),
             root_universe: 0,
+            albedos: Vec::new(),
         };
         let (c, u) = (geometry.cells.len(), geometry.universes.len());
         AssembledCore {

@@ -150,6 +150,7 @@ fn clipped_lattice_geometry() -> Geometry {
             outer: Some(1),
         })],
         root_universe: 0,
+        albedos: Vec::new(),
     }
 }
 

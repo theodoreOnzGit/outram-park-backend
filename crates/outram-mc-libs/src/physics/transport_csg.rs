@@ -3329,6 +3329,16 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                         }
                         let crossed =
                             geom.cross_surface_in_frame(i_surf, &path, d_bound.coord_level, r, u, seed);
+                        // `handle_albedo`: the weight a boundary keeps is
+                        // sent on; the rest is scored as leaked.
+                        if let Some(albedo) = geom.albedo(i_surf).filter(|_| has_bc && crossed.alive) {
+                            let lost = w * (1.0 - albedo);
+                            score_leak(leak_batch, leak_edges, e, lost);
+                            if let Some(x) = extra.as_deref_mut() {
+                                x.leak(e, lost);
+                            }
+                            w *= albedo;
+                        }
                         // Surface tallies (gh:#261, #2201). OpenMC scores
                         // them after the crossing: a leak at once, in the
                         // cell left; a reflection before and after turning;

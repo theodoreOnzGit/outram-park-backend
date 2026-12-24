@@ -706,6 +706,7 @@ pub struct Geometry {
     root: Universe,
     materials: Vec<Material>,
     periodic: Vec<(Surface, Surface)>,
+    albedo: Vec<(Surface, f64)>,
 }
 
 /// A [`Geometry`] lowered to the index-based types the transport runs.
@@ -914,13 +915,13 @@ impl Geometry {
     /// A geometry whose root universe holds `cells`.
     #[must_use]
     pub fn new(cells: Vec<Cell>) -> Self {
-        Geometry { root: Universe::new(cells), materials: Vec::new(), periodic: Vec::new() }
+        Geometry { root: Universe::new(cells), materials: Vec::new(), periodic: Vec::new(), albedo: Vec::new() }
     }
 
     /// `openmc.Geometry(universe)`: a geometry rooted at `root`.
     #[must_use]
     pub fn from_universe(root: Universe) -> Self {
-        Geometry { root, materials: Vec::new(), periodic: Vec::new() }
+        Geometry { root, materials: Vec::new(), periodic: Vec::new(), albedo: Vec::new() }
     }
 
     /// `openmc.Materials([...])`: number these materials first, in this order.
@@ -939,6 +940,14 @@ impl Geometry {
     #[must_use]
     pub fn periodic_surfaces(mut self, a: &Surface, b: &Surface) -> Self {
         self.periodic.push((a.clone(), b.clone()));
+        self
+    }
+
+    /// `surface.albedo = a`: a reflective, white or periodic boundary sends
+    /// back the fraction `a` of a particle's weight; the rest leaks.
+    #[must_use]
+    pub fn albedo(mut self, surface: &Surface, albedo: f64) -> Self {
+        self.albedo.push((surface.clone(), albedo));
         self
     }
 
@@ -1007,6 +1016,8 @@ impl Geometry {
             .iter()
             .filter_map(|(a, b)| Some((position(&l.surfaces, a)?, position(&l.surfaces, b)?)))
             .collect();
+        let albedos: Vec<(usize, f64)> =
+            self.albedo.iter().filter_map(|(s, a)| Some((position(&l.surfaces, s)?, *a))).collect();
         let surfaces = l.surfaces.clone();
         for (a, b) in pairs {
             for (i, j) in [(a, b), (b, a)] {
@@ -1015,7 +1026,10 @@ impl Geometry {
             }
         }
         Lowered {
-            geometry: CsgGeometry::new(l.surfaces.iter().map(|s| (*s.0).clone()).collect(), l.cells, l.lowered_universes, l.lowered_lattices, root_universe),
+            geometry: albedos.into_iter().fold(
+                CsgGeometry::new(l.surfaces.iter().map(|s| (*s.0).clone()).collect(), l.cells, l.lowered_universes, l.lowered_lattices, root_universe),
+                |g, (i, a)| g.with_albedo(i, a),
+            ),
             materials,
             nuclide_names: l.nuclide_names,
             dh_regions,
