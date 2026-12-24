@@ -52,3 +52,9 @@ OpenMC's at its third state. Before the fix: 9 of 36 differed; after, 2 of 35
 densities, which the generator had been dropping). Numbers written to more
 than about 15 digits cannot be recovered from metres at all; `Cell::translation_at`
 takes those in centimetres (`triso`).
+
+**Later the same day.** Settings that only change output or diagnostics
+(entropy mesh, state and source points, confidence intervals, trace, log grid
+bins) no longer refuse a deck: 44 decks generated, 42 identical, the same two
+differ. Only `k` by generation is asserted; fission banks, tracks and tallies
+are not yet compared for these decks.

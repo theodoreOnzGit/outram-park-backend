@@ -122,7 +122,10 @@ def emit(name, deck_text, densities, ks):
     xml = ET.fromstring(deck_text)
     st = model.settings
     allowed = {"particles", "batches", "inactive", "run_mode", "source", "seed", "output",
-               "temperature_default", "temperature_method"}
+               "temperature_default", "temperature_method",
+               # output and diagnostics only; k does not depend on them
+               "entropy_mesh", "mesh", "state_point", "source_point", "confidence_intervals",
+               "trace", "log_grid_bins", "summary"}
     for child in xml.find("settings"):
         if child.tag not in allowed:
             raise Unsupported(f"setting {child.tag}")

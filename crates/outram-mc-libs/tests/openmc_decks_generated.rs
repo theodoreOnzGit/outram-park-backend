@@ -12,7 +12,7 @@
 //! Methodology: as `openmc_regression_decks.rs`. Tallies in a deck are not
 //! compared here; they do not change `k`.
 //!
-//! Results, 2026-12-24 (OpenMC with PETIR's maths shim, one thread): 33 of 35
+//! Results, 2026-12-24 (OpenMC with PETIR's maths shim, one thread): 42 of 44
 //! generated decks are identical in every generation. Two differ, cause not
 //! yet found: `quadric_surfaces` (one of four generations) and `salphabeta`
 //! (all five; several S(a,b) tables, one with a fraction).
@@ -24,14 +24,12 @@
 //! | `adj_cell_rotation` | cell rotation |
 //! | `albedo_box` | albedo |
 //! | `collision_track` | no single deck (sub-cases, or built by test.py) |
-//! | `confidence_intervals` | setting confidence_intervals |
+//! | `confidence_intervals` | material temperature |
 //! | `create_fission_neutrons` | run mode fixed source |
 //! | `diff_tally` | OpenMC did not run:           present in your cross_sections.xml file. |
 //! | `distribmat` | distribmat fill |
 //! | `eigenvalue_genperbatch` | setting generations_per_batch |
 //! | `energy_cutoff` | run mode fixed source |
-//! | `energy_grid` | setting log_grid_bins |
-//! | `entropy` | setting entropy_mesh |
 //! | `filter_distribcell` | no single deck (sub-cases, or built by test.py) |
 //! | `filter_meshborn` | run mode fixed source |
 //! | `fixed_source` | run mode fixed source |
@@ -57,19 +55,12 @@
 //! | `resonance_scattering` | setting resonance_scattering |
 //! | `rotation` | cell rotation |
 //! | `source` | material temperature |
-//! | `source_file` | setting state_point |
-//! | `source_mcpl_file` | setting state_point |
 //! | `sourcepoint_batch` | OpenMC did not run: FileNotFoundError: [Errno 2] Unable to synchronously open file (unable to open file: name = 'statepoint.10.h5', errno = 2, error message = 'No such file or directory', flags = 0, o_flags = 0) |
-//! | `sourcepoint_latest` | setting source_point |
-//! | `sourcepoint_restart` | setting state_point |
-//! | `statepoint_restart` | setting state_point |
-//! | `statepoint_sourcesep` | setting state_point |
 //! | `stride` | setting stride |
 //! | `surface_source` | no single deck (sub-cases, or built by test.py) |
 //! | `surface_source_write` | no single deck (sub-cases, or built by test.py) |
 //! | `survival_biasing` | setting survival_biasing |
 //! | `time_cutoff` | run mode fixed source |
-//! | `trace` | setting trace |
 //! | `track_output` | no single deck (sub-cases, or built by test.py) |
 //! | `trigger_batch_interval` | setting keff_trigger |
 //! | `trigger_no_batch_interval` | setting keff_trigger |
@@ -297,6 +288,27 @@ fn eigenvalue_no_inactive_matches_openmc() {
 
 #[test]
 #[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn energy_grid_matches_openmc() {
+    let m0 = material("m1", &[("U235", 0.011219233712900996), ("H1", 0.005609616856450498), ("C12", 0.005609616856450498)]);
+    let s0 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(10.0)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let u0 = Universe::new(vec![Cell::new(&m0, -&s0)]);
+    let root = Geometry::from_universe(u0).materials(&[&m0]);
+    let settings = KeffSettings {
+        temperature_k: 293.6,
+        source_only_fissionable: false,
+        ..KeffSettings::new(1000, 5, 5)
+    };
+    compare(
+        root,
+        SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
+        settings,
+        &[],
+        &[0x3fdaa650bb2f6b34, 0x3fd6b65faba7a869, 0x3fd4f8884ee935ff, 0x3fd573bb8c105d84, 0x3fd50567fff8e60f, 0x3fd4c7b044496fcb, 0x3fd4acf157470682, 0x3fd5205dd7ab0184, 0x3fd3ebd1ab67f375, 0x3fd4176bde2d42cd],
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
 fn energy_laws_matches_openmc() {
     let m0 = material("m1", &[("U233", 0.017632929563683824), ("Am244", 0.017632929563683824), ("H2", 0.017632929563683824), ("Na23", 0.017632929563683824), ("Ta181", 0.017632929563683824)]);
     let s0 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(100.0)).boundary_type(outrammc::BoundaryType::Reflective);
@@ -313,6 +325,27 @@ fn energy_laws_matches_openmc() {
         settings,
         &[],
         &[0x4002fb24c48a04c5, 0x400294291bbf9b64, 0x4003963d850978bf, 0x4003d1afd2d0e23b, 0x4002ed50f6dd8f53, 0x40043abd72ba863d, 0x4003d013a8a62704, 0x40044ce0cfccc612, 0x4002c4080c84bc65, 0x40034abce68f28ec],
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn entropy_matches_openmc() {
+    let m0 = material("m1", &[("U235", 0.011529603096633248)]);
+    let s0 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(10.0)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let u0 = Universe::new(vec![Cell::new(&m0, -&s0)]);
+    let root = Geometry::from_universe(u0).materials(&[&m0]);
+    let settings = KeffSettings {
+        temperature_k: 293.6,
+        source_only_fissionable: false,
+        ..KeffSettings::new(1000, 5, 5)
+    };
+    compare(
+        root,
+        SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
+        settings,
+        &[],
+        &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd439e37c631e4b, 0x3fd3959235e93296, 0x3fd2da3fd3165cf8, 0x3fd2f520fc030455, 0x3fd3d9e8dc77ec5c, 0x3fd3762c5626d0e2, 0x3fd2f00e53df3021, 0x3fd2c8b841b9d3e5],
     );
 }
 
@@ -914,6 +947,132 @@ fn seed_matches_openmc() {
 
 #[test]
 #[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn source_file_matches_openmc() {
+    let m0 = material("m1", &[("U235", 0.011529603096633248)]);
+    let s0 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(10.0)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let u0 = Universe::new(vec![Cell::new(&m0, -&s0)]);
+    let root = Geometry::from_universe(u0).materials(&[&m0]);
+    let settings = KeffSettings {
+        temperature_k: 293.6,
+        source_only_fissionable: false,
+        ..KeffSettings::new(1000, 5, 5)
+    };
+    compare(
+        root,
+        SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
+        settings,
+        &[],
+        &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd439e37c631e4b, 0x3fd3959235e93296, 0x3fd2da3fd3165cf8, 0x3fd2f520fc030455, 0x3fd3d9e8dc77ec5c, 0x3fd3762c5626d0e2, 0x3fd2f00e53df3021, 0x3fd2c8b841b9d3e5],
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn source_mcpl_file_matches_openmc() {
+    let m0 = material("m1", &[("U235", 0.011529603096633248)]);
+    let s0 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(10.0)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let u0 = Universe::new(vec![Cell::new(&m0, -&s0)]);
+    let root = Geometry::from_universe(u0).materials(&[&m0]);
+    let settings = KeffSettings {
+        temperature_k: 293.6,
+        source_only_fissionable: false,
+        ..KeffSettings::new(1000, 5, 5)
+    };
+    compare(
+        root,
+        SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
+        settings,
+        &[],
+        &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd439e37c631e4b, 0x3fd3959235e93296, 0x3fd2da3fd3165cf8, 0x3fd2f520fc030455, 0x3fd3d9e8dc77ec5c, 0x3fd3762c5626d0e2, 0x3fd2f00e53df3021, 0x3fd2c8b841b9d3e5],
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn sourcepoint_latest_matches_openmc() {
+    let m0 = material("m1", &[("U235", 0.011529603096633248)]);
+    let s0 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(10.0)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let u0 = Universe::new(vec![Cell::new(&m0, -&s0)]);
+    let root = Geometry::from_universe(u0).materials(&[&m0]);
+    let settings = KeffSettings {
+        temperature_k: 293.6,
+        source_only_fissionable: false,
+        ..KeffSettings::new(1000, 5, 5)
+    };
+    compare(
+        root,
+        SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
+        settings,
+        &[],
+        &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd439e37c631e4b, 0x3fd3959235e93296, 0x3fd2da3fd3165cf8, 0x3fd2f520fc030455, 0x3fd3d9e8dc77ec5c, 0x3fd3762c5626d0e2, 0x3fd2f00e53df3021, 0x3fd2c8b841b9d3e5],
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn sourcepoint_restart_matches_openmc() {
+    let m0 = material("m1", &[("U235", 0.011529603096633248)]);
+    let s0 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(10.0)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let u0 = Universe::new(vec![Cell::new(&m0, -&s0)]);
+    let root = Geometry::from_universe(u0).materials(&[&m0]);
+    let settings = KeffSettings {
+        temperature_k: 293.6,
+        source_only_fissionable: false,
+        ..KeffSettings::new(1000, 5, 5)
+    };
+    compare(
+        root,
+        SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
+        settings,
+        &[],
+        &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd439e37c631e4b, 0x3fd3959235e93296, 0x3fd2da3fd3165cf8, 0x3fd2f520fc030455, 0x3fd3d9e8dc77ec5c, 0x3fd3762c5626d0e2, 0x3fd2f00e53df3021, 0x3fd2c8b841b9d3e5],
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn statepoint_restart_matches_openmc() {
+    let m0 = material("m1", &[("U235", 0.011529603096633248)]);
+    let s0 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(10.0)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let u0 = Universe::new(vec![Cell::new(&m0, -&s0)]);
+    let root = Geometry::from_universe(u0).materials(&[&m0]);
+    let settings = KeffSettings {
+        temperature_k: 293.6,
+        source_only_fissionable: false,
+        ..KeffSettings::new(1000, 5, 5)
+    };
+    compare(
+        root,
+        SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
+        settings,
+        &[],
+        &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd439e37c631e4b, 0x3fd3959235e93296, 0x3fd2da3fd3165cf8, 0x3fd2f520fc030455, 0x3fd3d9e8dc77ec5c, 0x3fd3762c5626d0e2, 0x3fd2f00e53df3021, 0x3fd2c8b841b9d3e5],
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn statepoint_sourcesep_matches_openmc() {
+    let m0 = material("m1", &[("U235", 0.011529603096633248)]);
+    let s0 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(10.0)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let u0 = Universe::new(vec![Cell::new(&m0, -&s0)]);
+    let root = Geometry::from_universe(u0).materials(&[&m0]);
+    let settings = KeffSettings {
+        temperature_k: 293.6,
+        source_only_fissionable: false,
+        ..KeffSettings::new(1000, 5, 5)
+    };
+    compare(
+        root,
+        SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
+        settings,
+        &[],
+        &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd439e37c631e4b, 0x3fd3959235e93296, 0x3fd2da3fd3165cf8, 0x3fd2f520fc030455, 0x3fd3d9e8dc77ec5c, 0x3fd3762c5626d0e2, 0x3fd2f00e53df3021, 0x3fd2c8b841b9d3e5],
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
 fn surface_tally_matches_openmc() {
     let m0 = material("m1", &[("U238", 0.021919299630933108), ("U235", 0.00043838599261866214), ("O16", 0.043838599261866215)]);
     let m1 = material("m2", &[("B10", 3.343485625263756e-06), ("H1", 0.06686971250527513), ("O16", 0.03343485625263756)]);
@@ -1124,6 +1283,27 @@ fn torus_matches_openmc() {
         settings,
         &[],
         &[0x3feb01b8a94bd166, 0x3fe92faaf900d92c, 0x3fe712263f5de6c1, 0x3feaeb2406c314f2, 0x3fe73239f7d50466, 0x3fe826e4b7d1de91, 0x3fe76a9df520a86f, 0x3fea3600b1379a45, 0x3fe6fca91845e643, 0x3fe787c452b3d9e3],
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn trace_matches_openmc() {
+    let m0 = material("m1", &[("U235", 0.011529603096633248)]);
+    let s0 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(10.0)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let u0 = Universe::new(vec![Cell::new(&m0, -&s0)]);
+    let root = Geometry::from_universe(u0).materials(&[&m0]);
+    let settings = KeffSettings {
+        temperature_k: 293.6,
+        source_only_fissionable: false,
+        ..KeffSettings::new(1000, 5, 5)
+    };
+    compare(
+        root,
+        SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
+        settings,
+        &[],
+        &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd439e37c631e4b, 0x3fd3959235e93296, 0x3fd2da3fd3165cf8, 0x3fd2f520fc030455, 0x3fd3d9e8dc77ec5c, 0x3fd3762c5626d0e2, 0x3fd2f00e53df3021, 0x3fd2c8b841b9d3e5],
     );
 }
 

@@ -12,7 +12,7 @@
 //! Methodology: as `openmc_regression_decks.rs`. Tallies in a deck are not
 //! compared here; they do not change `k`.
 //!
-//! Results, 2026-12-24 (OpenMC with PETIR's maths shim, one thread): 33 of 35
+//! Results, 2026-12-24 (OpenMC with PETIR's maths shim, one thread): 42 of 44
 //! generated decks are identical in every generation. Two differ, cause not
 //! yet found: `quadric_surfaces` (one of four generations) and `salphabeta`
 //! (all five; several S(a,b) tables, one with a fraction).
