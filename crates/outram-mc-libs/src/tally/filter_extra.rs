@@ -26,6 +26,8 @@
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
+
+use crate::mathf::RealMath;
 use super::filter::{Filter, FilterEvent};
 use crate::tally::mesh::MeshKindExt;
 
@@ -313,12 +315,31 @@ impl Filter for MuSurfaceFilter {
 ///
 /// This is the filter the dose end of the #226 source-term chain needs.
 ///
-/// Only **lin-lin** interpolation is ported. Upstream carries the full ENDF
-/// interpolation set here; anything else is refused by
-/// [`EnergyFunctionFilter::new`] rather than silently treated as lin-lin.
+/// Upstream's interpolation laws ([`Interpolation`]), lin-lin by default.
 pub struct EnergyFunctionFilter {
     energy: Vec<f64>,
     y: Vec<f64>,
+    interpolation: Interpolation,
+}
+
+/// `openmc::Interpolation` as an energy-function filter takes it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Interpolation {
+    /// `"histogram"`.
+    Histogram,
+    /// `"linear-linear"`.
+    #[default]
+    LinLin,
+    /// `"linear-log"`: linear in y, logarithmic in energy.
+    LinLog,
+    /// `"log-linear"`.
+    LogLin,
+    /// `"log-log"`.
+    LogLog,
+    /// `"quadratic"` (three-point Lagrange).
+    Quadratic,
+    /// `"cubic"` (four-point Lagrange).
+    Cubic,
 }
 
 impl EnergyFunctionFilter {
@@ -342,30 +363,71 @@ impl EnergyFunctionFilter {
         if energy.windows(2).any(|w| w[1] <= w[0]) {
             return Err("the energy grid must be strictly ascending".to_string());
         }
-        Ok(Self { energy, y })
+        Ok(Self { energy, y, interpolation: Interpolation::LinLin })
     }
 
-    /// The interpolated response at `e`, or `None` outside the grid.
+    /// The same filter with another interpolation law
+    /// (`set_interpolation`).
+    ///
+    /// # Errors
+    /// Too few points for a quadratic or cubic law.
+    pub fn with_interpolation(mut self, interpolation: Interpolation) -> Result<Self, String> {
+        let needed = match interpolation {
+            Interpolation::Quadratic => 3,
+            Interpolation::Cubic => 4,
+            _ => 2,
+        };
+        if self.energy.len() < needed {
+            return Err(format!("this interpolation needs at least {needed} points"));
+        }
+        self.interpolation = interpolation;
+        Ok(self)
+    }
+
+    /// The interpolated response at `e`, or `None` outside the grid
+    /// (`interpolate`, `include/openmc/interpolate.h`).
     pub fn response(&self, e: f64) -> Option<f64> {
-        if e < self.energy[0] || e > self.energy[self.energy.len() - 1] {
+        let (xs, ys) = (&self.energy, &self.y);
+        let n = xs.len();
+        if e < xs[0] || e > xs[n - 1] {
             return None;
         }
-        let mut lo = 0usize;
-        let mut hi = self.energy.len() - 1;
-        while hi - lo > 1 {
-            let mid = (lo + hi) / 2;
-            if self.energy[mid] <= e {
-                lo = mid;
-            } else {
-                hi = mid;
+        // `lower_bound_index`: one before the first point not below `e`.
+        let mut idx = xs.partition_point(|x| *x < e).saturating_sub(1).min(n - 2);
+        let line = |i: usize, f: f64| ys[i] + f * (ys[i + 1] - ys[i]);
+        let logs = |i: usize| (e / xs[i]).r_ln() / (xs[i + 1] / xs[i]).r_ln();
+        let lagrange = |first: usize, order: usize| {
+            (0..=order).fold(0.0, |sum, i| {
+                let (mut numerator, mut denominator) = (1.0, 1.0);
+                for j in (0..=order).filter(|&j| j != i) {
+                    numerator *= e - xs[first + j];
+                    denominator *= xs[first + i] - xs[first + j];
+                }
+                sum + (numerator / denominator) * ys[first + i]
+            })
+        };
+        Some(match self.interpolation {
+            Interpolation::Histogram => ys[idx],
+            Interpolation::LinLin => ys[idx] + (e - xs[idx]) / (xs[idx + 1] - xs[idx]) * (ys[idx + 1] - ys[idx]),
+            Interpolation::LinLog => line(idx, logs(idx)),
+            Interpolation::LogLin => {
+                ys[idx] * ((e - xs[idx]) / (xs[idx + 1] - xs[idx]) * (ys[idx + 1] / ys[idx]).r_ln()).r_exp()
             }
-        }
-        let (e0, e1) = (self.energy[lo], self.energy[lo + 1]);
-        let (y0, y1) = (self.y[lo], self.y[lo + 1]);
-        if e1 == e0 {
-            return Some(y0);
-        }
-        Some(y0 + (e - e0) * (y1 - y0) / (e1 - e0))
+            Interpolation::LogLog => ys[idx] * (logs(idx) * (ys[idx + 1] / ys[idx]).r_ln()).r_exp(),
+            Interpolation::Quadratic => {
+                if idx == n - 2 && idx > 0 {
+                    idx -= 1;
+                }
+                lagrange(idx, 2)
+            }
+            Interpolation::Cubic => {
+                idx = idx.saturating_sub(1);
+                if idx + 3 == n {
+                    idx -= 1;
+                }
+                lagrange(idx, 3)
+            }
+        })
     }
 }
 

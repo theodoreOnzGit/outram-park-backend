@@ -55,14 +55,6 @@
 //! | `asymmetric_lattice` | tally 27: tally filter DistribcellFilter |
 //! | `filter_cellinstance` | tally 1: tally filter CellInstanceFilter |
 //! | `filter_cellinstance` | tally 2: tally filter CellInstanceFilter |
-//! | `filter_energyfun` | tally 2: tally filter EnergyFunctionFilter |
-//! | `filter_energyfun` | tally 3: tally filter EnergyFunctionFilter |
-//! | `filter_energyfun` | tally 4: tally filter EnergyFunctionFilter |
-//! | `filter_energyfun` | tally 5: tally filter EnergyFunctionFilter |
-//! | `filter_energyfun` | tally 6: tally filter EnergyFunctionFilter |
-//! | `filter_energyfun` | tally 7: tally filter EnergyFunctionFilter |
-//! | `filter_energyfun` | tally 8: tally filter EnergyFunctionFilter |
-//! | `filter_energyfun` | tally 9: tally filter EnergyFunctionFilter |
 //! | `filter_mesh` | tally 2: surface current on a moved or lower-dimensional mesh |
 //! | `filter_mesh` | tally 4: surface current on a moved or lower-dimensional mesh |
 //! | `filter_reaction` | tally 1: tally filter ReactionFilter |
@@ -105,6 +97,7 @@ use outram_mc_libs::outrammc::{MeshSurfaceFilter, MuSurfaceFilter};
 use outram_mc_libs::outrammc::{CylindricalMesh, MaterialFromFilter, MeshBornFilter, RectilinearMesh, SphericalMesh};
 use outram_mc_libs::outrammc::{AzimuthalFilter, CellBornFilter, CellFromFilter, CollisionFilter, PolarFilter, TimeFilter};
 use outram_mc_libs::outrammc::{NuclideFilter, ScoreType, Tally};
+use outram_mc_libs::tally::filter_extra::{EnergyFunctionFilter, Interpolation};
 use std::path::PathBuf;
 
 use njoy_outram_park_fork::hdf5::nuclide_read::read_nuclide_selected;
@@ -788,7 +781,7 @@ fn filter_energyfun_matches_openmc() {
         &[],
         &[0x3fff1994e6b57620, 0x3fff02bea7e77992, 0x3ffe02db1bfe79a6, 0x3fffacb6365dd9ab, 0x3ffd259632fbd5e3],
         &[0x5fda6be7efa83e81, 0x341eee200ab57026, 0x4ecc12675740ca2e, 0xe33162d08e8a3e2b],
-        vec![(Tally::new(1, "", vec![], vec![ScoreType::NGamma]), 1, 0xbc8b93b8596a55c8, &["Am241"][..])],
+        vec![(Tally::new(1, "", vec![], vec![ScoreType::NGamma]), 1, 0xbc8b93b8596a55c8, &["Am241"][..]), (Tally::new(2, "", vec![match EnergyFunctionFilter::new(vec![1e-05, 0.369, 1000.0, 100000.0, 600000.0, 1000000.0, 2000000.0, 4000000.0, 30000000.0], vec![0.1, 0.1, 0.1333, 0.158, 0.18467, 0.25618, 0.4297, 0.48, 0.48]).and_then(|f| f.with_interpolation(Interpolation::LinLin)) { Ok(f) => FilterKind::EnergyFunction(f), Err(e) => panic!("{e}") }], vec![ScoreType::NGamma]), 1, 0x67636addabc594cd, &["Am241"][..]), (Tally::new(3, "", vec![match EnergyFunctionFilter::new(vec![1e-05, 0.369, 1000.0, 100000.0, 600000.0, 1000000.0, 2000000.0, 4000000.0, 30000000.0], vec![0.1, 0.1, 0.1333, 0.158, 0.18467, 0.25618, 0.4297, 0.48, 0.48]).and_then(|f| f.with_interpolation(Interpolation::LogLog)) { Ok(f) => FilterKind::EnergyFunction(f), Err(e) => panic!("{e}") }], vec![ScoreType::NGamma]), 1, 0xf858eceee9cf3d39, &["Am241"][..]), (Tally::new(4, "", vec![match EnergyFunctionFilter::new(vec![1e-05, 0.369, 1000.0, 100000.0, 600000.0, 1000000.0, 2000000.0, 4000000.0, 30000000.0], vec![0.1, 0.1, 0.1333, 0.158, 0.18467, 0.25618, 0.4297, 0.48, 0.48]).and_then(|f| f.with_interpolation(Interpolation::LinLog)) { Ok(f) => FilterKind::EnergyFunction(f), Err(e) => panic!("{e}") }], vec![ScoreType::NGamma]), 1, 0x2fec521853383c59, &["Am241"][..]), (Tally::new(5, "", vec![match EnergyFunctionFilter::new(vec![1e-05, 0.369, 1000.0, 100000.0, 600000.0, 1000000.0, 2000000.0, 4000000.0, 30000000.0], vec![0.1, 0.1, 0.1333, 0.158, 0.18467, 0.25618, 0.4297, 0.48, 0.48]).and_then(|f| f.with_interpolation(Interpolation::LogLin)) { Ok(f) => FilterKind::EnergyFunction(f), Err(e) => panic!("{e}") }], vec![ScoreType::NGamma]), 1, 0xd8f7b7f6dece8d83, &["Am241"][..]), (Tally::new(6, "", vec![match EnergyFunctionFilter::new(vec![0.0, 5000000.0, 10000000.0, 15000000.0], vec![0.2, 0.7, 0.7, 0.2]).and_then(|f| f.with_interpolation(Interpolation::LinLin)) { Ok(f) => FilterKind::EnergyFunction(f), Err(e) => panic!("{e}") }], vec![ScoreType::NGamma]), 1, 0x8f1f0ff3cb38f789, &["Am241"][..]), (Tally::new(7, "", vec![match EnergyFunctionFilter::new(vec![0.0, 5000000.0, 10000000.0, 15000000.0], vec![0.2, 0.7, 0.7, 0.2]).and_then(|f| f.with_interpolation(Interpolation::Quadratic)) { Ok(f) => FilterKind::EnergyFunction(f), Err(e) => panic!("{e}") }], vec![ScoreType::NGamma]), 1, 0x1e04e966cacdb48c, &["Am241"][..]), (Tally::new(8, "", vec![match EnergyFunctionFilter::new(vec![0.0, 5000000.0, 10000000.0, 15000000.0], vec![0.2, 0.7, 0.7, 0.2]).and_then(|f| f.with_interpolation(Interpolation::Cubic)) { Ok(f) => FilterKind::EnergyFunction(f), Err(e) => panic!("{e}") }], vec![ScoreType::NGamma]), 1, 0x1e04e966cacdb48c, &["Am241"][..]), (Tally::new(9, "", vec![match EnergyFunctionFilter::new(vec![0.0, 5000000.0, 10000000.0, 15000000.0], vec![0.2, 0.7, 0.7, 0.2]).and_then(|f| f.with_interpolation(Interpolation::Histogram)) { Ok(f) => FilterKind::EnergyFunction(f), Err(e) => panic!("{e}") }], vec![ScoreType::NGamma]), 1, 0x79ef775b85a3d4b8, &["Am241"][..])],
         (7224, 0xf8d0bbaaf3637ed2),
     );
 }

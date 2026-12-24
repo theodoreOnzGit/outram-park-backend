@@ -198,6 +198,13 @@ def tally_filter(f, materials):
         shift = [0.0, 0.0, 0.0] if shift is None else list(shift)
         turn = "None" if turn is None else f"Some([{arrays(turn)}])"
         return f"FilterKind::TransformedMesh(TransformedMeshFilter::new({mesh_kind}, [{arrays(shift)}], {turn}))"
+    if type(f) is openmc.EnergyFunctionFilter:
+        kind = {"histogram": "Histogram", "linear-linear": "LinLin", "linear-log": "LinLog",
+                "log-linear": "LogLin", "log-log": "LogLog", "quadratic": "Quadratic", "cubic": "Cubic"}[f.interpolation]
+        values = lambda v: ", ".join(num(x) for x in v)
+        return (f"match EnergyFunctionFilter::new(vec![{values(f.energy)}], vec![{values(f.y)}])"
+                f".and_then(|f| f.with_interpolation(Interpolation::{kind})) "
+                "{ Ok(f) => FilterKind::EnergyFunction(f), Err(e) => panic!(\"{e}\") }")
     raise Unsupported(f"tally filter {type(f).__name__}")
 
 

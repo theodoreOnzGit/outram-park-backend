@@ -557,8 +557,18 @@ fn score_length_like(batch: &mut [f64], tally: &Tally, point: &ScorePoint, dista
         return;
     };
     let n_scores = tally.scores.len();
+    // An energy-function filter's weight, whatever its position among the
+    // filters (`filter_weight` in `tally_scoring.cpp`).
+    let weight: f64 = tally
+        .filters
+        .iter()
+        .filter_map(|f| match f {
+            FilterKind::EnergyFunction(func) => func.response(ev.energy),
+            _ => None,
+        })
+        .product();
     for (s_idx, score) in tally.scores.iter().enumerate() {
-        let val = track_length_value(score, flux_distance, macro_xs, flux_weight, energy);
+        let val = track_length_value(score, flux_distance, macro_xs, flux_weight, energy) * weight;
         // Guard non-finite reaction-rate contributions. A track-length reaction
         // rate is `w·d·Σ_x` — an *absolute* macroscopic cross section. In a medium
         // with no thermal-scattering cutoff (free-gas moderation), a history can
@@ -637,6 +647,13 @@ fn score_track_length_split(
                 per_filter.push(bins);
                 continue;
             }
+        }
+        if let FilterKind::EnergyFunction(func) = f {
+            match func.response(ev.energy) {
+                Some(w) => per_filter.push(vec![(0, w)]),
+                None => return,
+            }
+            continue;
         }
         if let FilterKind::Cell(c) = f {
             let bins: Vec<(usize, f64)> = c.matching_bins(ev).map(|b| (b, 1.0)).collect();
