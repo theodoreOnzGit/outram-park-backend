@@ -860,14 +860,15 @@ fn raytrace_track_bins<M: StructuredRaytrace>(m: &M, r0: Position, r1: Position)
 
 /// [`MeshKindExt::bins_crossed`] given the particle's own direction `u`, as
 /// upstream passes it (gh:#2201: the direction rebuilt from the endpoints
-/// differs in the last bit). Kinds other than regular and rectilinear ignore
-/// `u`.
+/// differs in the last bit). Unstructured meshes ignore `u`.
 #[must_use]
 pub fn bins_crossed_along(mesh: &MeshKind, r0: Position, r1: Position, u: Direction) -> Option<Vec<(usize, f64)>> {
     match mesh {
         MeshKind::Regular(m) => Some(raytrace_track_bins_along(m, r0, r1, Some(u))),
         MeshKind::Rectilinear(m) => Some(raytrace_track_bins_along(m, r0, r1, Some(u))),
-        MeshKind::Cylindrical(_) | MeshKind::Spherical(_) | MeshKind::Unstructured(_) => mesh.bins_crossed(r0, r1),
+        MeshKind::Cylindrical(m) => Some(raytrace_track_bins_along(m, r0, r1, Some(u))),
+        MeshKind::Spherical(m) => Some(raytrace_track_bins_along(m, r0, r1, Some(u))),
+        MeshKind::Unstructured(_) => mesh.bins_crossed(r0, r1),
     }
 }
 
@@ -1790,5 +1791,25 @@ mod tests {
         // Outside the box (x, z) → None.
         assert_eq!(m.get_bin(Position::new(3.0, 0.0, 0.0)), None);
         assert_eq!(m.get_bin(Position::new(0.0, 0.0, 5.0)), None);
+    }
+}
+
+#[cfg(test)]
+mod along_direction_tests {
+    use super::*;
+
+    /// The curvilinear walks take the flight direction and cover the whole
+    /// track: two r-shells crossed half and half (gh:#2201).
+    #[test]
+    fn cylindrical_and_spherical_walks_follow_the_given_direction() {
+        let r_grid = vec![0.0, 1.0, 2.0];
+        let origin = Position::default();
+        let cylinder = MeshKind::Cylindrical(CylindricalMesh { r_grid: r_grid.clone(), phi_grid: vec![0.0, 2.0 * PI], z_grid: vec![-1.0, 1.0], origin });
+        let sphere = MeshKind::Spherical(SphericalMesh { r_grid, theta_grid: vec![0.0, PI], phi_grid: vec![0.0, 2.0 * PI], origin });
+        for mesh in [cylinder, sphere] {
+            let walked = bins_crossed_along(&mesh, Position::new(0.0, 0.0, 0.0), Position::new(2.0, 0.0, 0.0), Direction::new(1.0, 0.0, 0.0));
+            let Some(walked) = walked else { panic!("a structured mesh always walks") };
+            assert_eq!(walked, vec![(0, 0.5), (1, 0.5)]);
+        }
     }
 }

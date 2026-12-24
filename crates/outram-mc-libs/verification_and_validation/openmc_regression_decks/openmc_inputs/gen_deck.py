@@ -149,25 +149,48 @@ def tally_filter(f, materials):
         ids = [m.id for m in materials]
         return ("FilterKind::Material(MaterialFilter { material_indices: vec!["
                 + ", ".join(str(ids.index(int(b))) for b in f.bins) + "] })")
+    if type(f) is openmc.MaterialFromFilter:
+        ids = [m.id for m in materials]
+        return ("FilterKind::MaterialFrom(MaterialFromFilter { materials: vec!["
+                + ", ".join(str(ids.index(int(b))) for b in f.bins) + "] })")
     if type(f) is openmc.EnergyFilter:
         edges = list(f.values)
         return f"FilterKind::Energy(EnergyFilter {{ bins: vec![{', '.join(num(e) for e in edges)}] }})"
-    if type(f) in (openmc.MeshFilter, openmc.MeshSurfaceFilter) and type(f.mesh) is openmc.RegularMesh:
+    if type(f) in (openmc.MeshFilter, openmc.MeshSurfaceFilter, openmc.MeshBornFilter):
         mesh = f.mesh
         arrays = lambda v: ", ".join(num(x) for x in v)
-        dims = list(mesh.dimension) + [1] * (3 - len(mesh.dimension))
-        lower = list(mesh.lower_left)
-        upper = list(mesh.upper_right)
-        # A mesh of one or two dimensions covers the rest of space in the others.
-        lower += [-1.0e300] * (3 - len(lower))
-        upper += [1.0e300] * (3 - len(upper))
-        mesh_kind = (f"MeshKind::Regular(RegularMesh {{ lower_left: [{arrays(lower)}], "
-                     f"upper_right: [{arrays(upper)}], dimension: [{', '.join(str(int(n)) for n in dims)}] }})")
+        grid = lambda v: f"vec![{arrays(v)}]"
+        point = lambda v: f"Position::new({arrays(v)})"
+        if type(mesh) is openmc.RegularMesh:
+            dims = list(mesh.dimension) + [1] * (3 - len(mesh.dimension))
+            lower = list(mesh.lower_left)
+            upper = list(mesh.upper_right)
+            # A mesh of one or two dimensions covers the rest of space in the others.
+            lower += [-1.0e300] * (3 - len(lower))
+            upper += [1.0e300] * (3 - len(upper))
+            mesh_kind = (f"MeshKind::Regular(RegularMesh {{ lower_left: [{arrays(lower)}], "
+                         f"upper_right: [{arrays(upper)}], dimension: [{', '.join(str(int(n)) for n in dims)}] }})")
+        elif type(mesh) is openmc.RectilinearMesh:
+            mesh_kind = (f"MeshKind::Rectilinear(RectilinearMesh {{ grid: [{grid(mesh.x_grid)}, "
+                         f"{grid(mesh.y_grid)}, {grid(mesh.z_grid)}] }})")
+        elif type(mesh) is openmc.CylindricalMesh:
+            mesh_kind = (f"MeshKind::Cylindrical(CylindricalMesh {{ r_grid: {grid(mesh.r_grid)}, "
+                         f"phi_grid: {grid(mesh.phi_grid)}, z_grid: {grid(mesh.z_grid)}, origin: {point(mesh.origin)} }})")
+        elif type(mesh) is openmc.SphericalMesh:
+            mesh_kind = (f"MeshKind::Spherical(SphericalMesh {{ r_grid: {grid(mesh.r_grid)}, "
+                         f"theta_grid: {grid(mesh.theta_grid)}, phi_grid: {grid(mesh.phi_grid)}, origin: {point(mesh.origin)} }})")
+        else:
+            raise Unsupported(f"{type(mesh).__name__}")
         if type(f) is openmc.MeshSurfaceFilter:
-            if f.translation is not None or f.rotation is not None or len(mesh.dimension) < 3:
+            flat = type(mesh) is openmc.RegularMesh and len(mesh.dimension) < 3
+            if f.translation is not None or f.rotation is not None or flat:
                 raise Unsupported("surface current on a moved or lower-dimensional mesh")
             return f"FilterKind::MeshSurface(match MeshSurfaceFilter::new({mesh_kind}) {{ Ok(f) => f.with_openmc_raytrace(), Err(e) => panic!(\"{{e}}\") }})"
-        shift, turn = f.translation, f.rotation
+        shift, turn = f.translation, getattr(f, "rotation", None)
+        if type(f) is openmc.MeshBornFilter:
+            if shift is not None or turn is not None:
+                raise Unsupported("moved mesh-born filter")
+            return f"FilterKind::MeshBorn(MeshBornFilter {{ mesh: {mesh_kind} }})"
         if shift is None and turn is None:
             return f"FilterKind::Mesh(MeshFilter {{ mesh: {mesh_kind} }})"
         if turn is not None and len(turn) != 3:
