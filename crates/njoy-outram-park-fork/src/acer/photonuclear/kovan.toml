@@ -5,6 +5,7 @@ dir = "crates/njoy-outram-park-fork/src/acer/photonuclear"
 test_ids = [
     "crates/njoy-outram-park-fork/src/acer/photonuclear/mf45.rs::multiplicity_table_and_the_leftover_mth",
     "crates/outram-mc-libs/tests/openmc_bank_parity_2150.rs::fhr_triso_banks_match_openmc_batch_by_batch",
+    "crates/outram-mc-libs/tests/openmc_bank_parity_2150.rs::hst009_banks_match_openmc_batch_by_batch",
     "crates/outram-mc-libs/tests/openmc_bank_parity_2150.rs::lct008_banks_match_openmc_batch_by_batch",
 ]
 
@@ -583,19 +584,20 @@ hash = "sha256:65b78e466993449ff443c237e1aa0559ac39bc0e9bc27f2bcf867ab13f3db233"
 doc_hash = "sha256:e9393aebec690040bfbeca13595ee010964f8d2c852db7891d3ef8df61956ccc"
 
 [test_run]
-commit = "6783bf9c8cebf1c843308232c92eba0fde83ee94"
-cargo_lock = "sha256:2f758572f1e99d50213bb1b623bdfbc1ec1d023d0d6cd5bccbbf1042b6f19897"
+commit = "6a07812b61810fe55faa4a39a1f95772182e7ca2"
+cargo_lock = "sha256:87f69fd7a83051c838c77f4a1e91a136beb9e2026437393642df918b207a368a"
 suite = "full"
 passed = ["#0"]
 failed = []
 
 [targeted_run]
-commit = "6783bf9c8cebf1c843308232c92eba0fde83ee94"
-cargo_lock = "sha256:2f758572f1e99d50213bb1b623bdfbc1ec1d023d0d6cd5bccbbf1042b6f19897"
+commit = "6a07812b61810fe55faa4a39a1f95772182e7ca2"
+cargo_lock = "sha256:87f69fd7a83051c838c77f4a1e91a136beb9e2026437393642df918b207a368a"
 suite = "targeted"
 passed = []
 failed = []
 targets = [
     "#1",
     "#2",
+    "#3",
 ]

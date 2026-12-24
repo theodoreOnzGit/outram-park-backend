@@ -45,11 +45,19 @@ test_ids = [
     "crates/outram-mc-libs/src/depletion/spectrum_depletion/tests.rs::zinc68_isomer_branching_is_the_default",
     "crates/outram-mc-libs/tests/ablation_hook_controls.rs::the_fission_source_hooks_do_not_interfere",
     "crates/outram-mc-libs/tests/ablation_hook_controls.rs::the_fission_spectrum_hook_freezes_exactly_the_incident_energy",
+    "crates/outram-mc-libs/tests/ablation_hook_controls.rs::the_inelastic_hook_ablates_exactly_the_inelastic_channel",
     "crates/outram-mc-libs/tests/ablation_hook_controls.rs::the_n2n_multiplicity_hook_reaches_the_transport_kernel",
+    "crates/outram-mc-libs/tests/ablation_suite.rs::ablating_the_mf6_continuum_law_hardens_the_secondary_spectrum",
     "crates/outram-mc-libs/tests/ace_law4_continuum_cosine.rs::law4_continuum_keeps_its_and_cosine",
+    "crates/outram-mc-libs/tests/ace_lnw_mixture_f19.rs::f19_mt16_ace_route_matches_endf_route",
     "crates/outram-mc-libs/tests/bounded_delta_flight.rs::an_exhausted_budget_is_reported_with_its_count",
     "crates/outram-mc-libs/tests/bounded_delta_flight.rs::an_exiting_flight_lands_exactly_on_the_boundary",
     "crates/outram-mc-libs/tests/bounded_delta_flight.rs::truncation_is_unbiased",
+    "crates/outram-mc-libs/tests/continuum_angular_ablation_control.rs::f19_continuum_is_isotropic_so_the_ablation_is_a_no_op",
+    "crates/outram-mc-libs/tests/continuum_angular_ablation_control.rs::u238_continuum_angular_ablation_changes_angles_and_nothing_else",
+    "crates/outram-mc-libs/tests/continuum_cm_cap_measurement_690.rs::how_often_the_two_body_cap_is_exceeded_on_mt16_of_o16_and_al27",
+    "crates/outram-mc-libs/tests/continuum_cm_cap_measurement_690.rs::how_often_the_two_body_cap_is_exceeded_on_u238_mt91",
+    "crates/outram-mc-libs/tests/continuum_cm_cap_measurement_690.rs::the_cap_setting_lowers_only_the_draws_above_the_bound",
     "crates/outram-mc-libs/tests/delta_collision_estimator.rs::delta_tally_matches_surface_track_length_on_a_bcc_cell",
     "crates/outram-mc-libs/tests/derivative_urr_263.rs::derivatives_follow_the_sampled_urr_band",
     "crates/outram-mc-libs/tests/fission_spectrum_shape_vs_openmc.rs::fission_spectrum_shape_matches_openmc_band_by_band",
@@ -59,6 +67,7 @@ test_ids = [
     "crates/outram-mc-libs/tests/htr10_graphite_thermal_scattering_pebble_bed.rs::majorant_still_bounds_total_xs_with_bound_graphite",
     "crates/outram-mc-libs/tests/hybrid_tracking_equivalence.rs::an_absorber_outside_the_region_does_not_raise_its_cost",
     "crates/outram-mc-libs/tests/hybrid_tracking_equivalence.rs::hybrid_and_surface_tracking_agree",
+    "crates/outram-mc-libs/tests/law7_lab_angle_energy_transport.rs::be9_law7_reaches_the_sampler_and_is_forward_peaked",
     "crates/outram-mc-libs/tests/lesson_fission_products.rs::sampler_reproduces_the_exact_law_on_u235",
     "crates/outram-mc-libs/tests/level_inelastic_below_threshold_scan.rs::no_level_is_open_below_the_openmc_threshold",
     "crates/outram-mc-libs/tests/log_grid_routes_1295.rs::every_cpu_route_gives_the_same_k_with_the_union_grid_lookup",
@@ -70,6 +79,7 @@ test_ids = [
     "crates/outram-mc-libs/tests/mf45_uncorrelated_emission.rs::jendl_u238_mt91_samples_its_mf45_law_not_the_stand_in",
     "crates/outram-mc-libs/tests/mt5_anything_channel.rs::mt5_has_a_law_a_tabulated_multiplicity_and_no_reach_below_5_mev",
     "crates/outram-mc-libs/tests/openmc_bank_parity_2150.rs::fhr_triso_banks_match_openmc_batch_by_batch",
+    "crates/outram-mc-libs/tests/openmc_bank_parity_2150.rs::hst009_banks_match_openmc_batch_by_batch",
     "crates/outram-mc-libs/tests/openmc_bank_parity_2150.rs::lct008_banks_match_openmc_batch_by_batch",
     "crates/outram-mc-libs/tests/openmc_notebooks/pincell.rs::pincell_lwr_thermal_pin_benchmark",
     "crates/outram-mc-libs/tests/openmc_notebooks/shielded_room_weight_window.rs::shielded_room_learned_importance",
@@ -454,8 +464,8 @@ hash = "sha256:90f82ebbc00610b33024cb02a79a5f6ddfeb7291932837c3cadfee143889b663"
 doc_hash = "sha256:8ab2a0487fab399c713a55e74ce8d8d6587589d79461ae294a478af4b09e59ee"
 
 [test_run]
-commit = "6783bf9c8cebf1c843308232c92eba0fde83ee94"
-cargo_lock = "sha256:2f758572f1e99d50213bb1b623bdfbc1ec1d023d0d6cd5bccbbf1042b6f19897"
+commit = "6a07812b61810fe55faa4a39a1f95772182e7ca2"
+cargo_lock = "sha256:87f69fd7a83051c838c77f4a1e91a136beb9e2026437393642df918b207a368a"
 suite = "full"
 passed = [
     "#34",
@@ -465,8 +475,8 @@ passed = [
 failed = []
 
 [targeted_run]
-commit = "6783bf9c8cebf1c843308232c92eba0fde83ee94"
-cargo_lock = "sha256:2f758572f1e99d50213bb1b623bdfbc1ec1d023d0d6cd5bccbbf1042b6f19897"
+commit = "6a07812b61810fe55faa4a39a1f95772182e7ca2"
+cargo_lock = "sha256:87f69fd7a83051c838c77f4a1e91a136beb9e2026437393642df918b207a368a"
 suite = "targeted"
 passed = [
     "#5",
@@ -500,30 +510,26 @@ passed = [
     "#49",
     "#50",
     "#51",
-    "#53",
-    "#54",
     "#55",
     "#56",
     "#57",
     "#58",
     "#59",
-    "#60",
     "#61",
     "#62",
     "#63",
     "#64",
     "#65",
+    "#66",
+    "#67",
     "#68",
+    "#69",
+    "#70",
+    "#71",
+    "#72",
     "#73",
     "#74",
-    "#75",
-    "#76",
-    "#77",
     "#78",
-    "#79",
-    "#80",
-    "#81",
-    "#82",
     "#83",
     "#84",
     "#85",
@@ -558,6 +564,7 @@ passed = [
     "#114",
     "#115",
     "#116",
+    "#117",
     "#118",
     "#119",
     "#120",
@@ -567,10 +574,19 @@ passed = [
     "#124",
     "#125",
     "#126",
-    "#127",
     "#128",
     "#129",
+    "#130",
     "#131",
+    "#132",
+    "#133",
+    "#134",
+    "#135",
+    "#136",
+    "#137",
+    "#138",
+    "#139",
+    "#141",
 ]
 failed = ["#22"]
 targets = [
@@ -703,4 +719,14 @@ targets = [
     "#129",
     "#130",
     "#131",
+    "#132",
+    "#133",
+    "#134",
+    "#135",
+    "#136",
+    "#137",
+    "#138",
+    "#139",
+    "#140",
+    "#141",
 ]
