@@ -9,8 +9,9 @@
 //! compared with OpenMC generation by generation, bit for bit (gh:#2201).
 //! Research, education and V&V only.
 //!
-//! Methodology: as `openmc_regression_decks.rs`. Tallies in a deck are not
-//! compared here; they do not change `k`. After each generation but the last
+//! Methodology: as `openmc_regression_decks.rs`. Each tally of a deck that the
+//! generator expresses (the rest are listed below), nuclide bins included, is
+//! compared by a digest of every bin's (sum, sum_sq). After each generation but the last
 //! the source bank for the next is compared too, as a 64-bit digest of every
 //! site (r, u, E, wgt) in bank order. Particle tracks (r, u, E, time of every
 //! state of OpenMC's first 1000 histories) are compared too.
@@ -32,7 +33,7 @@ use outram_mc_libs::outrammc::lib::{BankedSite, CsgPowerIteration};
 use outram_mc_libs::outrammc::lib::VarianceReduction;
 use outram_mc_libs::outrammc::{EnergyFilter, FilterKind, MaterialFilter, MeshFilter, TransformedMeshFilter};
 use outram_mc_libs::outrammc::{MeshKind, RegularMesh};
-use outram_mc_libs::outrammc::{ScoreType, Tally};
+use outram_mc_libs::outrammc::{NuclideFilter, ScoreType, Tally};
 use std::path::PathBuf;
 
 use njoy_outram_park_fork::hdf5::nuclide_read::read_nuclide_selected;
@@ -89,7 +90,7 @@ fn thermal(table: &str) -> ThermalScattering {
 
 /// Run a deck and compare every generation with OpenMC. `bound` lists the
 /// nuclides each of the deck's S(a,b) tables applies to.
-fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, bound: &[(&str, &[&str])], openmc: &[u64], banks: &[u64], tallies: Vec<(Tally, usize, u64)>, tracks: (usize, u64)) {
+fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, bound: &[(&str, &[&str])], openmc: &[u64], banks: &[u64], tallies: Vec<(Tally, usize, u64, &[&str])>, tracks: (usize, u64)) {
     let log = TrackLog::new(TRACKS, STATES);
     let mut tracked = keff.clone();
     tracked.track_log = Some(log.clone());
@@ -113,7 +114,8 @@ fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: b
 
     // Every tally of the deck: FNV-1a over each bin's (sum, sum_sq), in
     // OpenMC's order. A tally is passive, so each runs in its own pass.
-    for (mut tally, bins, expected) in tallies {
+    for (tally, bins, expected, split) in tallies {
+        let mut tally = with_nuclides(tally, split, &nuclides);
         if let Err(e) = model.run_tallied(&nuclides, Some(&mut tally)) {
             panic!("{e}");
         }
@@ -133,12 +135,13 @@ fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: b
 
 /// A fixed-source deck: every tally's digest, bit for bit. There is no k or
 /// source bank to compare.
-fn compare_fixed(geometry: Geometry, source: IndependentSource, particles: usize, batches: usize, seed: u64, ptables: bool, bound: &[(&str, &[&str])], tallies: Vec<(Tally, usize, u64)>, tracks: (usize, u64)) {
+fn compare_fixed(geometry: Geometry, source: IndependentSource, particles: usize, batches: usize, seed: u64, ptables: bool, bound: &[(&str, &[&str])], tallies: Vec<(Tally, usize, u64, &[&str])>, tracks: (usize, u64)) {
     let settings = outrammc::Settings::fixed_source(particles, batches).seed(seed);
     let mut model = outrammc::Model::new(geometry, settings);
     let nuclides = load(&mut model, ptables, bound);
     let source = FixedSource::Independent(std::sync::Arc::new(source));
-    for (mut tally, bins, expected) in tallies {
+    for (tally, bins, expected, split) in tallies {
+        let mut tally = with_nuclides(tally, split, &nuclides);
         let _ = model.run_fixed_source(&nuclides, &source, Some(&mut tally));
         assert_tally(&tally, bins, expected);
     }
@@ -162,6 +165,24 @@ fn assert_tracks(ours: &[TrackState], (n, expected): (usize, u64)) {
     let values: Vec<f64> =
         ours[..n].iter().flat_map(|s| [s.r.x, s.r.y, s.r.z, s.u.u, s.u.v, s.u.w, s.energy, s.time]).collect();
     assert_eq!(fnv(&values), expected, "particle tracks, first {n} states");
+}
+
+/// The deck's `<nuclides>` of a tally, as the last filter; `total` is `None`.
+fn with_nuclides(mut tally: Tally, names: &[&str], nuclides: &[Nuclide]) -> Tally {
+    if !names.is_empty() {
+        let index = |name: &str| match nuclides.iter().position(|n| n.name == name) {
+            Some(i) => Some(i),
+            None => {
+                assert_eq!(name, "total", "tally {}: {name} is not loaded", tally.id);
+                None
+            }
+        };
+        let bins = names.iter().map(|n| index(n)).collect();
+        let mut filters = tally.filters.clone();
+        filters.push(FilterKind::Nuclide(NuclideFilter { nuclides: bins }));
+        tally = Tally::new(tally.id, "", filters, tally.scores.clone());
+    }
+    tally
 }
 
 fn assert_tally(tally: &Tally, bins: usize, expected: u64) {

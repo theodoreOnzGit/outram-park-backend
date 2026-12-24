@@ -136,7 +136,7 @@ pub mod outrammc {
 
     pub use crate::geometry::position::{Direction, Position};
     pub use crate::physics::transport_csg::SourceBox;
-    pub use crate::tally::filter::{FilterKind, TransformedMeshFilter};
+    pub use crate::tally::filter::{FilterKind, NuclideFilter, TransformedMeshFilter};
     pub use crate::tally::mesh::MeshKind;
     pub use crate::tally::tally::ScoreType;
     pub use crate::tally::trigger::TriggerMetric;

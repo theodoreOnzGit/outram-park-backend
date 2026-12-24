@@ -240,6 +240,9 @@ pub struct EventHistory {
     pub levels: [(usize, usize); super::filter::MAX_PATH_LEVELS],
     /// Valid entries of [`Self::levels`].
     pub n_levels: usize,
+    /// The nuclide bin being scored, for a
+    /// [`super::filter::NuclideFilter`] (gh:#2201).
+    pub nuclide_bin: Option<usize>,
 }
 
 impl Default for EventHistory {
@@ -258,6 +261,7 @@ impl Default for EventHistory {
             flight: None,
             levels: [(usize::MAX, usize::MAX); super::filter::MAX_PATH_LEVELS],
             n_levels: 0,
+            nuclide_bin: None,
         }
     }
 }

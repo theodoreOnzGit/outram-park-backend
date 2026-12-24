@@ -77,6 +77,9 @@ pub const MAX_PATH_LEVELS: usize = 8;
 /// particle type at all, so those filters could not have been written even as
 /// stubs.
 pub struct FilterEvent {
+    /// The nuclide bin being scored, set by the caller that walks a
+    /// [`NuclideFilter`]'s bins; `None` elsewhere.
+    pub nuclide_bin: Option<usize>,
     /// Cells and universes of every coordinate level of the particle's path,
     /// root first, `usize::MAX` where a level has none (gh:#677). Only the
     /// first [`MAX_PATH_LEVELS`] levels are kept. Filled on the track-length
@@ -209,6 +212,7 @@ impl Default for FilterEvent {
     /// to a `CellFilter` will match bin 0.
     fn default() -> Self {
         FilterEvent {
+            nuclide_bin: None,
             cell_levels: [usize::MAX; MAX_PATH_LEVELS],
             universe_levels: [usize::MAX; MAX_PATH_LEVELS],
             n_levels: 0,
@@ -1356,6 +1360,28 @@ pub enum FilterKind {
     /// [`super::filter_extra::DistribcellFilter`] — one bin per instance of a
     /// repeated cell. The sixteenth and last of #261's list.
     Distribcell(super::filter_extra::DistribcellFilter),
+    /// OpenMC's `tally.nuclides` (gh:#2201). It must be the last filter, so
+    /// the bins are laid out as OpenMC's `[filter][nuclide][score]`.
+    Nuclide(NuclideFilter),
+}
+
+/// The nuclides a tally is split by: an index into the run's nuclide list, or
+/// `None` for OpenMC's `total`. Only the surface-tracking track-length
+/// estimator scores it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct NuclideFilter {
+    /// One entry per bin.
+    pub nuclides: Vec<Option<usize>>,
+}
+
+impl Filter for NuclideFilter {
+    fn n_bins(&self) -> usize {
+        self.nuclides.len()
+    }
+
+    fn get_bin(&self, event: &FilterEvent) -> Option<usize> {
+        event.nuclide_bin.filter(|&b| b < self.nuclides.len())
+    }
 }
 
 impl FilterKind {
@@ -1520,6 +1546,7 @@ impl FilterKind {
             FilterKind::ParticleProduction(_) => "particleproduction",
             FilterKind::MeshSurface(_) => "meshsurface",
             FilterKind::Distribcell(_) => "distribcell",
+            FilterKind::Nuclide(_) => "nuclide",
         }
     }
 
@@ -1565,6 +1592,7 @@ impl FilterKind {
             FilterKind::ParticleProduction(f) => f,
             FilterKind::MeshSurface(f) => f,
             FilterKind::Distribcell(f) => f,
+            FilterKind::Nuclide(f) => f,
         }
     }
 }

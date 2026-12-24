@@ -126,6 +126,14 @@ fn filter_bin(tally: &Tally, ev: &FilterEvent) -> Option<usize> {
     Some(bin)
 }
 
+/// The nuclide bins of `tally`, if it has any.
+pub fn nuclide_bins(tally: &Tally) -> Option<&[Option<usize>]> {
+    tally.filters.iter().find_map(|f| match f {
+        FilterKind::Nuclide(n) => Some(n.nuclides.as_slice()),
+        _ => None,
+    })
+}
+
 /// Position of the [`FilterKind::DelayedGroup`] filter on `tally`, if any.
 ///
 /// A tally carrying one resolves its delayed-group quantities through
@@ -243,10 +251,12 @@ fn track_length_value(
         (ScoreType::ScatterN, Some(x)) => wd * x.elastic,
         // ── GitHub #262 ─────────────────────────────────────────────────────
         // `SCORE_SCATTER` is Sigma_t - Sigma_a (`tally_scoring.cpp:629`), NOT
-        // the elastic channel that `ScatterN` scores. Clamped at zero: the two
+        // the elastic channel that `ScatterN` scores. ~~Clamped at zero: the two
         // come from separate tabulations and their difference can dip very
-        // slightly negative through interpolation alone.
-        (ScoreType::Scatter, Some(x)) => wd * (x.total - x.absorption).max(0.0),
+        // slightly negative through interpolation alone.~~
+        // ~~`.max(0.0)`~~ removed 2026-12-24 (gh:#2201): upstream does not
+        // clamp.
+        (ScoreType::Scatter, Some(x)) => wd * x.nuclide_scatter.unwrap_or(x.total - x.absorption),
         // `SCORE_NU_SCATTER` is analog-only in CE mode upstream
         // (`tally.cpp:612`: "estimator_ = ANALOG"; `tally_scoring.cpp:1176`:
         // "Only analog estimators are available"). ~~This port scored it
@@ -449,6 +459,7 @@ fn score_length_like(batch: &mut [f64], tally: &Tally, point: &ScorePoint, dista
         cell_born: hist.cell_born,
         position_born: hist.position_born,
         n_collision: hist.n_collision,
+        nuclide_bin: hist.nuclide_bin,
         weight,
         // This crate transports neutrons only (`ParticleType` reserves the
         // other slots; `physics::photon` is out of scope). Set explicitly so a
@@ -469,6 +480,12 @@ fn score_length_like(batch: &mut [f64], tally: &Tally, point: &ScorePoint, dista
         // one, which is what `time` and `direction` were.
         ..Default::default()
     };
+
+    // A nuclide bin not set by the caller would score nothing: refuse loudly,
+    // never return a silent zero.
+    if hist.nuclide_bin.is_none() && nuclide_bins(tally).is_some() {
+        panic!("tally {}: nuclide bins are scored by the surface-tracking track-length estimator only", tally.id);
+    }
 
     // Delayed-group path (gh:#262): `delayed-nu-fission` and `decay-rate`
     // are deposited into every group bin analytically, as upstream does
@@ -1339,5 +1356,32 @@ mod tests {
         let mut b2 = vec![0.0; 2];
         score_track_length(&mut b2, &t, &ScorePoint { cell_idx: 0, material_idx: 0, universe_idx: 0, cell_instance: None, energy: 1.0e6, position: r, direction: Direction::new(1.0, 0.0, 0.0), time: 0.0, weight: 1.0 }, 1.0, Some(&x));
         assert_eq!(b2[0], 0.0);
+    }
+}
+
+#[cfg(test)]
+mod nuclide_bin_tests {
+    use super::*;
+    use crate::tally::filter::NuclideFilter;
+
+    /// Each nuclide bin takes the cross sections its caller walks to, the flux
+    /// the same in each; the bins are laid out as `[filter][nuclide][score]`,
+    /// and the filter must be last (gh:#2201).
+    #[test]
+    fn nuclide_bins_are_scored_one_at_a_time() {
+        let split = FilterKind::Nuclide(NuclideFilter { nuclides: vec![Some(0), None] });
+        let tally = Tally::new(1, "", vec![split.clone()], vec![ScoreType::Flux, ScoreType::Scatter]);
+        assert_eq!(nuclide_bins(&tally), Some(&[Some(0), None][..]));
+        assert!(tally.validate().is_ok());
+        let misplaced = Tally::new(2, "", vec![split, FilterKind::material(vec![0])], vec![ScoreType::Flux]);
+        assert!(misplaced.validate().is_err());
+
+        let point = ScorePoint { cell_idx: 0, material_idx: 0, universe_idx: 0, cell_instance: None, energy: 1.0, position: Default::default(), direction: Direction::new(0.0, 0.0, 1.0), time: 0.0, weight: 1.0 };
+        let xs = MacroXs { total: 3.0, absorption: 1.0, nuclide_scatter: Some(0.5), ..Default::default() };
+        let mut batch = vec![0.0; 4];
+        let mut hist = EventHistory::default();
+        hist.nuclide_bin = Some(0);
+        score_track_length_hist(&mut batch, &tally, &point, 2.0, Some(&xs), &hist);
+        assert_eq!(batch, [2.0, 1.0, 0.0, 0.0]);
     }
 }

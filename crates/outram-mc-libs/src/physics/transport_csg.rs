@@ -99,7 +99,7 @@ use crate::rng::openmc_seeding::{comb_resample_openmc, OpenMcRunLayout};
 use crate::tally::history_events::{score_crossing, score_mesh_surface_segment, EventHistory};
 use crate::tally::scoring::{
     flush_batch, flush_bins, score_fission_birth_hist, score_scatter_matrix_full, ScatterEmission,
-    score_track_length_hist,
+    nuclide_bins, score_track_length_hist,
 };
 use crate::tally::tally::{Tally, TallyBin};
 use crate::mathf::RealMath;
@@ -1900,6 +1900,35 @@ const OPENMC_TINY_BIT: f64 = 1.0e-8;
 /// Whether a tally's track-length scores read the material's full
 /// cross-section set (gh:#2154): every score but flux does
 /// (`tally::scoring::track_length_value`).
+fn score_flight(
+    batch: &mut [f64],
+    t: &Tally,
+    point: &ScorePoint,
+    distance: f64,
+    macro_xs: Option<&crate::material::material::MacroXs>,
+    hist: &EventHistory,
+    material: Option<&Material>,
+    nuclides: &[Nuclide],
+    urr_seed: u64,
+    cache: &mut crate::material::material::NuclideXsCache,
+) {
+    let Some(bins) = nuclide_bins(t) else {
+        score_track_length_hist(batch, t, point, distance, macro_xs, hist);
+        return;
+    };
+    // `score_tracklength_tally_general`'s loop over nuclide bins: the flux is
+    // the same in each, a reaction rate is the nuclide's share.
+    for (bin, nuclide) in bins.iter().enumerate() {
+        let xs = match nuclide {
+            Some(i) => material.map(|m| m.nuclide_macro_xs_urr(*i, point.energy, nuclides, urr_seed, cache)),
+            None => macro_xs.copied(),
+        };
+        let mut of_bin = *hist;
+        of_bin.nuclide_bin = Some(bin);
+        score_track_length_hist(batch, t, point, distance, xs.as_ref(), &of_bin);
+    }
+}
+
 fn tally_reads_macro_xs(t: &Tally) -> bool {
     t.scores.iter().any(|s| !matches!(s, crate::tally::tally::ScoreType::Flux))
 }
@@ -2527,7 +2556,8 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                         let collides = d_col < d_bound.distance;
                         hist.flight = Some((r, stream(r, u, seg)));
                         if let Some(t) = tally {
-                            score_track_length_hist(batch, t, &ScorePoint { cell_idx, material_idx: mat_idx, universe_idx: leaf.universe, cell_instance, energy: e, position: mid, direction: u, time: time_s, weight: w }, seg, mxs.as_ref(), &hist);
+                            let point = ScorePoint { cell_idx, material_idx: mat_idx, universe_idx: leaf.universe, cell_instance, energy: e, position: mid, direction: u, time: time_s, weight: w };
+                            score_flight(batch, t, &point, seg, mxs.as_ref(), &hist, path.material.map(|m| &materials[m]), nuclides, urr_seed, &mut xs_memo.nuc);
                             score_mesh_surface_segment(batch, t, geom, &hist, &SegmentPoint { cell_idx, universe_idx: leaf.universe, cell_instance, energy: e, weight: w, r_flight, u, d: seg }, ends_on, collides);
                         }
                         if let Some(x) = extra.as_deref_mut() {
@@ -2537,7 +2567,8 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                                 x.add_k_estimators(0.0, 0.0, w * seg * mx.nu_fission);
                             }
                             x.each_tally(|t, batch| {
-                                score_track_length_hist(batch, t, &ScorePoint { cell_idx, material_idx: mat_idx, universe_idx: leaf.universe, cell_instance, energy: e, position: mid, direction: u, time: time_s, weight: w }, seg, mxs.as_ref(), &hist);
+                                let point = ScorePoint { cell_idx, material_idx: mat_idx, universe_idx: leaf.universe, cell_instance, energy: e, position: mid, direction: u, time: time_s, weight: w };
+                                score_flight(batch, t, &point, seg, mxs.as_ref(), &hist, path.material.map(|m| &materials[m]), nuclides, urr_seed, &mut xs_memo.nuc);
                                 score_mesh_surface_segment(batch, t, geom, &hist, &SegmentPoint { cell_idx, universe_idx: leaf.universe, cell_instance, energy: e, weight: w, r_flight, u, d: seg }, ends_on, collides);
                             });
                         }

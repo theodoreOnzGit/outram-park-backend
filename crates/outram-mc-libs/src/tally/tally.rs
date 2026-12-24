@@ -453,6 +453,11 @@ impl Tally {
                 self.id
             ));
         }
+        // OpenMC lays a tally out as `[filter][nuclide][score]`.
+        let n_filters = self.filters.len();
+        if self.filters.iter().enumerate().any(|(i, f)| matches!(f, FilterKind::Nuclide(_)) && i + 1 != n_filters) {
+            return Err("a nuclide filter must be the last filter of its tally".into());
+        }
         if self.filters.iter().any(|f| matches!(f, FilterKind::DelayedGroup(_))) {
             for s in &self.scores {
                 if !matches!(s, ScoreType::DelayedNuFission | ScoreType::DecayRate) {

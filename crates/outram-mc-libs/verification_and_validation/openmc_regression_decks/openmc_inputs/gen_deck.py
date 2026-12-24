@@ -164,8 +164,13 @@ def tally_list(model, references):
 
 
 def one_tally(model, references, tally):
-    if tally.nuclides and [str(n) for n in tally.nuclides] != ["total"]:
-        raise Unsupported("tally nuclides")
+    nuclides = [str(n) for n in tally.nuclides]
+    if nuclides == ["total"]:
+        nuclides = []
+    present = {n for m in model.materials for n in m.get_nuclides()}
+    absent = [n for n in nuclides if n != "total" and n not in present]
+    if absent:
+        raise Unsupported(f"tally nuclide {absent[0]} in no material")
     if tally.estimator not in (None, "tracklength"):
         raise Unsupported(f"{tally.estimator} estimator")
     if tally.derivative is not None:
@@ -178,7 +183,8 @@ def one_tally(model, references, tally):
     filters = ", ".join(tally_filter(f, model.materials) for f in tally.filters)
     scores = ", ".join(f"ScoreType::{SCORES[s]}" for s in tally.scores)
     digest, bins = references[tally.id]
-    return (f"(Tally::new({tally.id}, \"\", vec![{filters}], vec![{scores}]), {bins}, {digest})")
+    names = ", ".join(f'"{n}"' for n in nuclides)
+    return (f"(Tally::new({tally.id}, \"\", vec![{filters}], vec![{scores}]), {bins}, {digest}, &[{names}][..])")
 
 
 def fixed_source(st):

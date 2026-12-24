@@ -49,6 +49,10 @@ pub struct MacroXs {
     pub fission: f64,
     /// Fission production ν̄·Σ_f \[cm⁻¹\] — the k-eigenvalue source term.
     pub nu_fission: f64,
+    /// Set only by [`Material::nuclide_macro_xs_urr`]: `(σ_t − σ_a) N` in
+    /// upstream's order of operations (`tally_scoring.cpp:626`), which the
+    /// difference of the two products above does not give to the last bit.
+    pub nuclide_scatter: Option<f64>,
     /// **Delayed** fission production ν̄_d·Σ_f \[cm⁻¹\] (GitHub #262).
     ///
     /// Zero for a material whose nuclides carry no ENDF MF=1/455. That zero is
@@ -123,15 +127,15 @@ impl Material {
     /// `nuclides` is the global nuclide array; each component indexes into it.
     /// Uses the material temperature for Doppler-broadened lookups.
     pub fn macro_xs(&self, e: f64, nuclides: &[Nuclide]) -> MacroXs {
-        self.macro_xs_with(e, nuclides, |nuc, _idx| nuc.xs_at_energy(e, self.temperature_kelvin))
+        self.macro_xs_with(e, nuclides, None, |nuc, _idx| nuc.xs_at_energy(e, self.temperature_kelvin))
     }
 
-    fn macro_xs_with<F>(&self, e: f64, nuclides: &[Nuclide], mut micro: F) -> MacroXs
+    fn macro_xs_with<F>(&self, e: f64, nuclides: &[Nuclide], only: Option<usize>, mut micro: F) -> MacroXs
     where
         F: FnMut(&Nuclide, usize) -> crate::material::nuclide::MicroXS,
     {
         let mut m = MacroXs::default();
-        for c in &self.components {
+        for c in self.components.iter().filter(|c| only.is_none_or(|i| i == c.nuclide_idx)) {
             let x = micro(&nuclides[c.nuclide_idx], c.nuclide_idx);
             m.total += c.atom_density * x.total;
             m.elastic += c.atom_density * x.elastic;
@@ -325,7 +329,23 @@ impl Material {
     /// ~~The uncached `macro_xs_urr`~~ **REMOVED 2026-12-20** (maintainer: "delete the old uncached lookups"): the lookup through `cache`, OpenMC's per-particle micro cache (gh:#2154).
     pub fn macro_xs_urr(&self, e: f64, nuclides: &[Nuclide], urr_seed: u64, cache: &mut NuclideXsCache) -> MacroXs {
         let t = self.temperature_kelvin;
-        self.macro_xs_with(e, nuclides, |nuc, idx| cache.micro(nuc, idx, e, t, urr_seed))
+        self.macro_xs_with(e, nuclides, None, |nuc, idx| cache.micro(nuc, idx, e, t, urr_seed))
+    }
+
+    /// The part of [`Self::macro_xs_urr`] carried by one nuclide: what a
+    /// tally's nuclide bin scores (`score_tracklength_tally_general`,
+    /// `tally_scoring.cpp:2430`). Zero where the material has none of it.
+    pub fn nuclide_macro_xs_urr(&self, nuclide: usize, e: f64, nuclides: &[Nuclide], urr_seed: u64, cache: &mut NuclideXsCache) -> MacroXs {
+        let t = self.temperature_kelvin;
+        let mut difference = 0.0;
+        let mut xs = self.macro_xs_with(e, nuclides, Some(nuclide), |nuc, idx| {
+            let micro = cache.micro(nuc, idx, e, t, urr_seed);
+            difference = micro.total - micro.absorption;
+            micro
+        });
+        let density = self.components.iter().filter(|c| c.nuclide_idx == nuclide).map(|c| c.atom_density).sum::<f64>();
+        xs.nuclide_scatter = Some(difference * density);
+        xs
     }
 
     /// ~~The uncached `macro_total_nu_fission_urr`~~ **REMOVED 2026-12-20** (maintainer: "delete the old uncached lookups"): the lookup through `cache`, OpenMC's per-particle micro cache (gh:#2154).
