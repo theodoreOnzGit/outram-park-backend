@@ -16,8 +16,10 @@
 //! `fluxes = [flux.sum(keepdims=True) ...]`). The group fluxes are returned
 //! too, which upstream drops.
 //!
-//! Not here: `reaction_rate_mode = "direct"` (reaction-rate tallies per
-//! nuclide), cell / universe / mesh domains, and the statepoint and input
+//! ~~Not here: `reaction_rate_mode = "direct"`~~ **CORRECTED 2026-12-24**:
+//! [`get_microxs_and_flux_direct`] (gh:#2201), over any domain filter.
+//!
+//! Not here: energy groups in direct mode, and the statepoint and input
 //! files. Cross sections come from the caller's `lookup`, as in
 //! [`super::microxs`]. Flux units are this crate's tally units (per source
 //! particle), like upstream's.
@@ -27,6 +29,7 @@
 use crate::nostd_prelude::*;
 
 use super::microxs::{MultigroupMicroXs, NuclideReaction};
+use crate::tally::filter::{Filter, NuclideFilter};
 use crate::prelude::{FilterKind, Geometry, KeffSettings, Material, Nuclide, ScoreType, SourceBox, Tally};
 
 /// One domain's result.
@@ -81,4 +84,61 @@ pub fn get_microxs_and_flux(
         out.push(DomainMicroXs { material: m, group_flux, flux, micro });
     }
     Ok(out)
+}
+
+/// One domain bin's result in `reaction_rate_mode = "direct"`.
+#[derive(Debug, Clone)]
+pub struct DirectMicroXs {
+    /// Flux of the domain bin (tally mean per source particle).
+    pub flux: f64,
+    /// One-group microscopic cross sections \[b\], `[nuclide][reaction]` in
+    /// the order asked for; zero where the flux is zero.
+    pub micro: Vec<Vec<f64>>,
+}
+
+/// Upstream `get_microxs_and_flux(..., reaction_rate_mode="direct")` without
+/// group energies: one k-eigenvalue run tallying, per bin of `domain`, the
+/// flux and each nuclide's reaction rates at unit atom density
+/// (`multiply_density = False`), and `micro = rate / flux`
+/// (`openmc/deplete/microxs.py`).
+///
+/// `nuclide_indices` index `nuclides`, which must hold them all in the order
+/// OpenMC loads them (the URR stream depends on the count and the index).
+///
+/// # Errors
+/// No nuclide or reaction asked for, or a transport error.
+#[allow(clippy::too_many_arguments)]
+pub fn get_microxs_and_flux_direct(
+    geom: &Geometry,
+    materials: &[Material],
+    nuclides: &[Nuclide],
+    source: SourceBox,
+    settings: &KeffSettings,
+    domain: FilterKind,
+    nuclide_indices: &[usize],
+    reactions: &[ScoreType],
+) -> Result<Vec<DirectMicroXs>, String> {
+    if nuclide_indices.is_empty() || reactions.is_empty() {
+        return Err("need at least one nuclide and one reaction".into());
+    }
+    let bins = domain.n_bins();
+    let split = FilterKind::Nuclide(NuclideFilter { nuclides: nuclide_indices.iter().map(|&i| Some(i)).collect(), multiply_density: false });
+    let scores: Vec<ScoreType> = core::iter::once(ScoreType::Flux).chain(reactions.iter().cloned()).collect();
+    let (n_nuclides, n_scores) = (nuclide_indices.len(), scores.len());
+    let mut tally = Tally::new(1, "MicroXS flux and rates", vec![domain, split], scores);
+    crate::outrammc::Model::from_parts(geom, materials, source, settings)
+        .run_tallied(nuclides, Some(&mut tally))
+        .map_err(|e| e.to_string())?;
+    let n = settings.n_active as u64;
+    Ok((0..bins)
+        .map(|d| {
+            let at = |nuclide: usize, score: usize| tally.bins[(d * n_nuclides + nuclide) * n_scores + score].mean(n);
+            // The flux is the same in every nuclide bin.
+            let flux = at(0, 0);
+            let micro = (0..n_nuclides)
+                .map(|i| (1..n_scores).map(|s| if flux > 0.0 { at(i, s) / flux } else { 0.0 }).collect())
+                .collect();
+            DirectMicroXs { flux, micro }
+        })
+        .collect())
 }

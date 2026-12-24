@@ -186,7 +186,7 @@ fn with_nuclides(mut tally: Tally, names: &[&str], nuclides: &[Nuclide]) -> Tall
         };
         let bins = names.iter().map(|n| index(n)).collect();
         let mut filters = tally.filters.clone();
-        filters.push(FilterKind::Nuclide(NuclideFilter { nuclides: bins }));
+        filters.push(FilterKind::Nuclide(NuclideFilter { nuclides: bins, multiply_density: true }));
         tally = Tally::new(tally.id, "", filters, tally.scores.clone());
     }
     tally

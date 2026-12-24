@@ -1380,6 +1380,11 @@ pub enum FilterKind {
 pub struct NuclideFilter {
     /// One entry per bin.
     pub nuclides: Vec<Option<usize>>,
+    /// OpenMC's `Tally::multiply_density` (`tally_scoring.cpp:2564-2584`):
+    /// `false` scores each nuclide at unit atom density, so a rate over the
+    /// flux is a microscopic cross section, and a nuclide the material does
+    /// not hold is still evaluated.
+    pub multiply_density: bool,
 }
 
 impl Filter for NuclideFilter {

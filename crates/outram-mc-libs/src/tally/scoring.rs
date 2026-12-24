@@ -1379,7 +1379,7 @@ mod nuclide_bin_tests {
     /// and the filter must be last (gh:#2201).
     #[test]
     fn nuclide_bins_are_scored_one_at_a_time() {
-        let split = FilterKind::Nuclide(NuclideFilter { nuclides: vec![Some(0), None] });
+        let split = FilterKind::Nuclide(NuclideFilter { nuclides: vec![Some(0), None], multiply_density: true });
         let tally = Tally::new(1, "", vec![split.clone()], vec![ScoreType::Flux, ScoreType::Scatter]);
         assert_eq!(nuclide_bins(&tally), Some(&[Some(0), None][..]));
         assert!(tally.validate().is_ok());
