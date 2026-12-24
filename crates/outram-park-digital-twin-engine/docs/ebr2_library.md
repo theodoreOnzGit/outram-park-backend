@@ -55,7 +55,7 @@ is fitted to a SHRT result.
   not needed to reproduce the tests. The pump inertia and torques are exposed
   (`design::pump_inertia_and_torques`) for a caller who wants to drive the
   pumps with it instead.
-- `outram_mc_libs::model::HexSubassembly`. That is a Monte Carlo geometry
+- `outram_mc_libs::outrammc::assembly::HexSubassembly`. That is a Monte Carlo geometry
   builder, and a lumped model has no use for it. The fresh MARK-II k-inf
   (gh:#1317, `feat/1317-ebr2-fresh-kinf`) is not duplicated.
 

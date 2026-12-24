@@ -36,7 +36,7 @@ use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
-use outram_mc_libs::physics::fixed_source::{FixedSource, FixedSourceSettings};
+use outram_mc_libs::physics::fixed_source::{FixedSource};
 use outram_mc_libs::tally::filter::FilterKind;
 use outram_mc_libs::tally::filter_extra::LegendreFilter;
 use outram_mc_libs::tally::tally::{ScoreType, Tally};
@@ -58,14 +58,8 @@ fn hydrogen_p1_over_p0_is_two_thirds_through_transport() {
         ], vec![ScoreType::NuScatter]);
     tally.validate().expect("a Legendre filter on the scatter matrix is accepted");
     let src = FixedSource::Point { r: Position::ZERO, energy_ev: 1.0e4 };
-    let settings = FixedSourceSettings {
-        n_particles: 4000,
-        n_batches: 10,
-        seed: 676,
-        normalise_tallies: false,
-        ..Default::default()
-    };
-    outram_mc_libs::outrammc::Model::from_geometry(&geom, &mats).run_fixed_source(&nuclides, &src, &settings, Some(&mut tally));
+    let settings = {  let mut s = outram_mc_libs::outrammc::Settings::fixed_source(400, 10).seed(676); s.options.normalise_tallies = false; s };
+    outram_mc_libs::outrammc::Model::from_geometry(&geom, &mats).with_settings(settings.clone()).run_fixed_source(&nuclides, &src, Some(&mut tally));
 
     let (p0, p1) = (tally.bins[0].sum, tally.bins[1].sum);
     assert!(p0 > 1000.0, "scatters counted: {p0}");

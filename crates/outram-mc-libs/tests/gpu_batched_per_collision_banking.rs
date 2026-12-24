@@ -63,7 +63,6 @@ fn fingerprint(r: &KeffResult) -> (u64, u64, u64) {
 #[cfg(not(target_os = "android"))]
 #[test]
 fn batched_driver_banks_per_collision() {
-    use outram_mc_libs::physics::keff::run_keff_gpu_batched;
 
     let Some(ctx) = outram_mc_libs::gpu::shared_probe() else {
         eprintln!("SKIP batched_driver_banks_per_collision: no GPU adapter");
@@ -71,7 +70,7 @@ fn batched_driver_banks_per_collision() {
     };
     let adapter = ctx.info.name.clone();
     let (material, nuclides) = godiva();
-    let r = run_keff_gpu_batched(&ctx, RADIUS, &material, &nuclides, &settings());
+    let r = outram_mc_libs::outrammc::BareSphere::new(RADIUS, &material, &settings()).run_gpu_batched(&ctx, &nuclides);
     let f = fingerprint(&r);
     println!(
         "adapter: {adapter}; k = {:.5} +/- {:.5}  bits ({:#018x}, {:#018x}, {:#018x})",

@@ -3,7 +3,7 @@
 //!
 //! # Transport drivers (what runs a whole calculation)
 //!
-//! - [`keff::run_keff`] — k-eigenvalue power iteration for a homogeneous bare
+//! - [`crate::outrammc::BareSphere`] — k-eigenvalue power iteration for a homogeneous bare
 //!   sphere (the reference criticality driver; `CPU`/`GPU` backends).
 //!   [`keff::PowerIteration`] is its single-thread backend one generation at
 //!   a time, for live output and convergence plots.
@@ -19,7 +19,7 @@
 //!   ~~pending / partial~~ **CORRECTED 2026-10-03:** implemented as
 //!   [`physics_mg::run_keff_mg`], verified against OpenMC MG on GitHub #265; no
 //!   variance reduction or delayed-neutron separation yet).
-//! - [`reactor_physics::run_keff_reactor_physics`] — k-eigenvalue **plus**
+//! - [`crate::outrammc::Model::run_reactor_physics`] — k-eigenvalue **plus**
 //!   auto-captured 3-group six-factor decomposition (η, f, p, ε, P_FNL, P_TNL)
 //!   and lethargy-normalised flux spectrum, from one combined tally + explicit
 //!   leakage accounting. Built on `outrammc::Model::run`.

@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use outram_mc_libs::{material::material::*, model::NuclearData};
+use outram_mc_libs::{material::material::*, outrammc::assembly::NuclearData};
 /// to run this 
 ///
 /// ```

@@ -1073,7 +1073,7 @@ fn the_n2n_multiplicity_hook_ablates_exactly_the_second_neutron() {
 #[test]
 fn the_n2n_multiplicity_hook_reaches_the_transport_kernel() {
     use outram_mc_libs::material::material::{Material, NuclideComponent};
-    use outram_mc_libs::physics::keff::{run_keff, KeffSettings};
+    use outram_mc_libs::physics::keff::{KeffSettings};
 
     let Some(path) = reference_file_or_skip(
         "endf",
@@ -1094,7 +1094,7 @@ fn the_n2n_multiplicity_hook_reaches_the_transport_kernel() {
     let sphere = |nuclides: Vec<Nuclide>, seed: u64| {
         let material = Material::new(1, "bare U-235", vec![NuclideComponent::new(0, 4.4994e-2)], TEMP_K);
         let settings = KeffSettings { temperature_k: TEMP_K, ..KeffSettings::new(4000, 20, 60).seed(seed) };
-        run_keff(8.7407, &material, &nuclides, &settings).k_mean
+        outram_mc_libs::outrammc::BareSphere::new(8.7407, &material, &settings).run(&nuclides).k_mean
     };
 
     // An ENSEMBLE, not one seed -- see the note in this test's doc comment.

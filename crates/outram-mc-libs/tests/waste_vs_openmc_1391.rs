@@ -32,7 +32,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use outram_mc_libs::inventory::{Amount, InventoryPoint, InventorySource, RadionuclideInventory, Regions};
-use outram_mc_libs::model::Isotope;
+use outram_mc_libs::outrammc::assembly::Isotope;
 use outram_mc_libs::waste::{
     waste_classification, waste_disposal_rating, waste_disposal_rating_by_nuclide, HalfLifeTable, WasteClass,
     WasteInventory, WasteLimits,

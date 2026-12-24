@@ -49,8 +49,8 @@
 use petir::mathf::RealMath;
 use njoy_outram_park_fork::reference_data::reference_endf_dir;
 use outram_mc_libs::material::nuclide::Nuclide;
-use outram_mc_libs::model::prelude::*;
-use outram_mc_libs::model::run::RunError;
+use outram_mc_libs::outrammc::assembly::prelude::*;
+use outram_mc_libs::outrammc::assembly::run::RunError;
 use outram_mc_libs::vv::godiva;
 use uom::si::f64::{Length, ThermodynamicTemperature};
 use uom::si::length::centimeter;
@@ -133,12 +133,12 @@ fn diagnostics_change_nothing_are_independent_and_consistent() {
     let a = model.assemble().unwrap();
     let nuc = low_tier();
     let plain = a
-        .keff_with(&nuc, &KeffSettings::new(custom(), None))
+        .keff_with(&nuc, &PresetSettings::new(custom(), None))
         .unwrap();
     let all = Diagnostics::reactor_physics()
         .with_spectrum_per_component(&model, EnergyGrid::default_spectrum());
     let run = a
-        .keff_with(&nuc, &KeffSettings::new(custom(), Some(all.clone())))
+        .keff_with(&nuc, &PresetSettings::new(custom(), Some(all.clone())))
         .unwrap();
     assert_eq!(
         plain.k_by_cycle, run.k_by_cycle,
@@ -151,7 +151,7 @@ fn diagnostics_change_nothing_are_independent_and_consistent() {
         let alone = a
             .keff_with(
                 &nuc,
-                &KeffSettings::new(custom(), Some(Diagnostics::new().with(d.clone()))),
+                &PresetSettings::new(custom(), Some(Diagnostics::new().with(d.clone()))),
             )
             .unwrap();
         assert_eq!(alone.k_by_cycle, plain.k_by_cycle);
@@ -340,7 +340,7 @@ fn a_foreign_component_is_refused() {
         Region::Component(foreign),
         EnergyGrid::OneGroup,
     ));
-    match a.keff_with(&low_tier(), &KeffSettings::new(custom(), Some(d))) {
+    match a.keff_with(&low_tier(), &PresetSettings::new(custom(), Some(d))) {
         Err(RunError::Diagnostic(DiagnosticError::Component(m))) => assert!(m.contains("no shape")),
         other => panic!("{other:?}"),
     }
@@ -348,12 +348,12 @@ fn a_foreign_component_is_refused() {
         .with(MCDiagnostic::kinetics(3).unwrap())
         .with(MCDiagnostic::kinetics(4).unwrap());
     assert!(a
-        .keff_with(&low_tier(), &KeffSettings::new(custom(), Some(two)))
+        .keff_with(&low_tier(), &PresetSettings::new(custom(), Some(two)))
         .is_err());
     // IFP that never reaches its depth has no value rather than a zero.
     let deep = Diagnostics::new().with(MCDiagnostic::kinetics(500).unwrap());
     assert!(matches!(
-        a.keff_with(&low_tier(), &KeffSettings::new(custom(), Some(deep))),
+        a.keff_with(&low_tier(), &PresetSettings::new(custom(), Some(deep))),
         Err(RunError::Diagnostic(DiagnosticError::NoValue(_)))
     ));
     // A map on your own mesh, through `advanced`.
@@ -362,7 +362,7 @@ fn a_foreign_component_is_refused() {
         EnergyGrid::OneGroup,
     ));
     let run = a
-        .keff_with(&low_tier(), &KeffSettings::new(custom(), Some(mine)))
+        .keff_with(&low_tier(), &PresetSettings::new(custom(), Some(mine)))
         .unwrap();
     let m = run.flux_map().unwrap();
     assert_eq!((m.mesh.dimension, m.values.len()), ([4, 4, 2], 1));
@@ -391,14 +391,14 @@ fn an_ablated_run_says_so_and_the_ordinary_one_has_the_physics() {
         seed: 1,
     });
     let (m, _) = godiva_model(NuclearData::workspace_reference().unwrap());
-    let ordinary = m.keff(KeffSettings::new(tiny, None)).unwrap();
+    let ordinary = m.keff(PresetSettings::new(tiny, None)).unwrap();
     assert!(ordinary.provenance.ablations.is_empty());
     assert!(ordinary.provenance.physics.iter().all(|n| n.dbrc.is_ok()));
     let ablated = m
         .advanced()
         .without_dbrc()
         .without_urr()
-        .keff(KeffSettings::new(tiny, None))
+        .keff(PresetSettings::new(tiny, None))
         .unwrap();
     println!("{ablated}");
     assert_eq!(ablated.provenance.ablations.len(), 2);

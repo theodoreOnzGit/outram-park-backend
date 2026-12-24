@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 //! **Tutorial 6's model: LEU-COMP-THERM-008 case 1 built through the
-//! beginner API** (`outram_mc_libs::model`, epic gh #925, tutorial list on
+//! beginner API** (`outram_mc_libs::outrammc::assembly`, epic gh #925, tutorial list on
 //! #943). Shared by `examples/tutorial_lct008.rs` and
 //! `tests/model_lct008_tutorial.rs`, so the lesson and the test that pins it
 //! to the V&V model run one set of statements. Reads its cards through

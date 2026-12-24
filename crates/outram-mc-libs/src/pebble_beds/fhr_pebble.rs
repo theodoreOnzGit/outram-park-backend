@@ -925,7 +925,7 @@ mod tests {
     fn reflective_pebble_transport_does_not_leak() {
         use crate::material::nuclide::Nuclide;
         use crate::physics::keff::KeffSettings;
-        use crate::physics::reactor_physics::{run_keff_reactor_physics, ReactorPhysicsConfig};
+        use crate::physics::reactor_physics::{ReactorPhysicsConfig};
         use crate::physics::transport_csg::SourceBox;
         use crate::geometry::position::Position;
 
@@ -960,7 +960,7 @@ mod tests {
             ..Default::default()
         };
         let rep =
-            run_keff_reactor_physics(&g, &[fuel, graphite, coolant], &nucs, &cfg).expect("Ok");
+            crate::outrammc::Model::from_geometry(&g, &[fuel, graphite, coolant]).run_reactor_physics(&nucs, &cfg).expect("Ok");
         #[cfg(feature = "std")]
         eprintln!(
             "[op-mzvp.2.11] reflective pebble: k_eff = {:.5} +/- {:.5}, leakage = {:.3e} per source neutron",

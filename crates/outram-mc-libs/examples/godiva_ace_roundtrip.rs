@@ -79,7 +79,7 @@ use njoy_outram_park_fork::reconr::{reconr, ReconrConfig};
 use njoy_outram_park_fork::reference_data::reference_endf;
 
 use outram_mc_libs::material::nuclide::Nuclide;
-use outram_mc_libs::physics::keff::{run_keff, KeffSettings};
+use outram_mc_libs::physics::keff::{KeffSettings};
 
 const TEMP_K: f64 = 293.6;
 /// kT in MeV at `TEMP_K`: Boltzmann 8.617333262e-5 eV/K.
@@ -234,7 +234,7 @@ fn main() {
     );
 
     let t = Instant::now();
-    let result = run_keff(radius_cm, &material, &nuclides, &settings);
+    let result = outram_mc_libs::outrammc::BareSphere::new(radius_cm, &material, &settings).run(&nuclides);
     st.transport = t.elapsed();
 
     let pcm = 1.0e5 * (result.k_mean - 1.0);

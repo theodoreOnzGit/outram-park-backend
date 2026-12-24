@@ -66,7 +66,7 @@ pub enum Boundary {
 /// Fill it with [`Sphere::filled_with`] to get a [`Shape`].
 ///
 /// ```
-/// use outram_mc_libs::model::prelude::*;
+/// use outram_mc_libs::outrammc::assembly::prelude::*;
 /// use uom::si::{f64::Length, length::centimeter};
 /// let s = Sphere::radius(Length::new::<centimeter>(8.7407));
 /// assert!((s.radius_cm() - 8.7407).abs() < 1e-12);
@@ -138,7 +138,7 @@ impl Sphere {
 /// equal sides.
 ///
 /// ```
-/// use outram_mc_libs::model::prelude::*;
+/// use outram_mc_libs::outrammc::assembly::prelude::*;
 /// use uom::si::{f64::Length, length::centimeter};
 /// let cm = Length::new::<centimeter>;
 /// let b = Cuboid::sides(cm(1.0), cm(2.0), cm(3.0));
@@ -217,7 +217,7 @@ impl Cuboid {
 ///   [`super::Model::assemble`] refuses it and asks for a height.
 ///
 /// ```
-/// use outram_mc_libs::model::prelude::*;
+/// use outram_mc_libs::outrammc::assembly::prelude::*;
 /// use uom::si::{f64::Length, length::centimeter};
 /// let cm = Length::new::<centimeter>;
 /// let pin = Cylinder::radius(cm(0.5149));
@@ -341,7 +341,7 @@ impl Cube {
     /// A cube of side `side`, centred at the origin.
     ///
     /// ```
-    /// use outram_mc_libs::model::prelude::*;
+    /// use outram_mc_libs::outrammc::assembly::prelude::*;
     /// use uom::si::{f64::Length, length::centimeter};
     /// let c = Cube::side(Length::new::<centimeter>(0.2));
     /// assert_eq!(c.sides_cm(), [0.2; 3]);
@@ -366,7 +366,7 @@ impl Cube {
     /// Needs nuclear data to assemble, so it is compiled but not run:
     ///
     /// ```no_run
-    /// use outram_mc_libs::model::prelude::*;
+    /// use outram_mc_libs::outrammc::assembly::prelude::*;
     /// use uom::si::{f64::{Length, Ratio}, length::centimeter, ratio::ratio};
     /// let cm = Length::new::<centimeter>;
     /// let c = |rho: f64| Material::from_atom_densities([(C12, atoms_per_barn_cm(rho))]);
@@ -393,7 +393,7 @@ impl Cube {
     /// The cube alone, with its side checked:
     ///
     /// ```
-    /// use outram_mc_libs::model::prelude::*;
+    /// use outram_mc_libs::outrammc::assembly::prelude::*;
     /// use uom::si::{f64::{Length, Ratio}, length::centimeter, ratio::ratio};
     /// let p = Sphere::radius(Length::new::<centimeter>(1.0))
     ///     .filled_with(Material::from_atom_densities([(C12, atoms_per_barn_cm(0.08))]));
@@ -427,7 +427,7 @@ impl Cube {
     /// 0.71]` breaks the symmetry; gh:#430).
     ///
     /// ```
-    /// use outram_mc_libs::model::prelude::*;
+    /// use outram_mc_libs::outrammc::assembly::prelude::*;
     /// use uom::si::{f64::Length, length::centimeter};
     /// let cm = Length::new::<centimeter>;
     /// let fuel = Material::from_atom_densities([(U235, atoms_per_barn_cm(0.04))]);

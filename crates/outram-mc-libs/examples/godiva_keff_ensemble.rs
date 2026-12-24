@@ -239,7 +239,7 @@ mod desktop {
     use njoy_outram_park_fork::reference_data::reference_endf;
     use outram_mc_libs::vv::godiva;
     use outram_mc_libs::material::nuclide::Nuclide;
-    use outram_mc_libs::physics::keff::{run_keff, KeffSettings};
+    use outram_mc_libs::physics::keff::{KeffSettings};
     use outram_mc_libs::stats::ensemble::{
         consecutive_seeds, default_workers, run_seeds_with_progress, EnsembleReport,
     };
@@ -347,7 +347,7 @@ mod desktop {
             default_workers(),
             |seed| {
                 let settings = KeffSettings { temperature_k: TEMP_K, ..KeffSettings::new(5000, 40, 120).seed(seed) };
-                let r = run_keff(RADIUS_CM, &material, &nuclides, &settings);
+                let r = outram_mc_libs::outrammc::BareSphere::new(RADIUS_CM, &material, &settings).run(&nuclides);
                 ((r.k_mean - 1.0) * 1.0e5, r.k_std * 1.0e5)
             },
             |n| {

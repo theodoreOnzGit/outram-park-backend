@@ -87,7 +87,6 @@ use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::KeffSettings;
-use outram_mc_libs::physics::physics_mg::{MgSettings};
 use outram_mc_libs::physics::transport_csg::{SourceBox};
 
 const SEED: u64 = 20_261_013;
@@ -182,12 +181,7 @@ fn multiplicity_closes_the_infinite_medium_eigenvalue() {
         );
     }
 
-    let mg_settings = MgSettings {
-        n_particles: 4000,
-        n_inactive: 30,
-        n_active: 100,
-        seed: SEED,
-    };
+    let mg_settings = outram_mc_libs::outrammc::Settings::eigenvalue(4000, 130, 30).seed(SEED);
     let on_lib = lib.to_physics_mg().expect("consistent library converts");
     assert!(on_lib.material(0).multiplicity.is_some(), "on by default");
     // The ablation is the SAME converted set with the multiplicity removed,
@@ -200,8 +194,8 @@ fn multiplicity_closes_the_infinite_medium_eigenvalue() {
             .map(|m| m.without_scattering_multiplicity())
             .collect(),
     );
-    let on = outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).run_mg(&on_lib, src, &mg_settings);
-    let off = outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).run_mg(&off_lib, src, &mg_settings);
+    let on = outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings(mg_settings.clone().source(src)).run_mg(&on_lib);
+    let off = outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings(mg_settings.clone().source(src)).run_mg(&off_lib);
     let pcm = |a: f64| a * 1e5;
     let sig = |a: f64, b: f64| (a * a + b * b).sqrt();
     println!(

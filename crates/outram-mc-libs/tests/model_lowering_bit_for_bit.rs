@@ -42,7 +42,7 @@ use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{BoundaryType, Sphere as SphereSurface, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::nuclide::Nuclide;
-use outram_mc_libs::model::prelude::*;
+use outram_mc_libs::outrammc::assembly::prelude::*;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings as LowKeffSettings, ThreadCount};
 use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::vv::godiva;
@@ -136,7 +136,13 @@ fn godiva_through_the_model_matches_the_hand_built_csg_bit_for_bit() {
     let assembled = godiva_model(header_only_library())
         .assemble()
         .expect("Godiva assembles");
-    let custom = KeffSettings::new(
+    // The superset path (2026-12-24): the assembly run by `outrammc::Model`
+    // itself is the hand-built run, bit for bit.
+    match assembled.to_model(&nuclides, &low).run(&nuclides) {
+        Ok(r) => assert_eq!(r.k_by_generation, reference_seq.k_by_generation),
+        Err(e) => panic!("{e}"),
+    }
+    let custom = PresetSettings::new(
         MCSettings::Custom(CustomRun {
             particles: n,
             inactive,
@@ -178,7 +184,7 @@ fn godiva_through_the_model_matches_the_hand_built_csg_bit_for_bit() {
 
     // The wrong number of nuclides is refused, not indexed past.
     assert!(matches!(
-        assembled.keff_with(&nuclides[..2], &KeffSettings::new(MCSettings::Fast, None)),
+        assembled.keff_with(&nuclides[..2], &PresetSettings::new(MCSettings::Fast, None)),
         Err(RunError::NuclideCount { got: 2, wanted: 3 })
     ));
 }
@@ -187,7 +193,7 @@ fn godiva_through_the_model_matches_the_hand_built_csg_bit_for_bit() {
 fn the_fast_preset_runs_the_watcher_and_says_it_is_a_smoke_test() {
     let assembled = godiva_model(header_only_library()).assemble().unwrap();
     let run = assembled
-        .keff_with(&low_tier(), &KeffSettings::new(MCSettings::Fast, None))
+        .keff_with(&low_tier(), &PresetSettings::new(MCSettings::Fast, None))
         .unwrap();
     let p = &run.provenance;
     println!("{run}");
@@ -209,8 +215,8 @@ fn the_fast_preset_runs_the_watcher_and_says_it_is_a_smoke_test() {
     assert!(p.notes.iter().any(|n| n.contains("#927")));
     match &p.convergence {
         Convergence::Watched { normality, .. } => match normality {
-            outram_mc_libs::model::NormalityCheck::Tested(r) => {
-                assert_eq!(r.n, outram_mc_libs::model::run::WATCH_WINDOW_CYCLES);
+            outram_mc_libs::outrammc::assembly::NormalityCheck::Tested(r) => {
+                assert_eq!(r.n, outram_mc_libs::outrammc::assembly::run::WATCH_WINDOW_CYCLES);
                 assert!(r.p_value.is_finite() && r.k2.is_finite());
                 eprintln!("deciding window normality: {r:?}");
             }
@@ -218,7 +224,7 @@ fn the_fast_preset_runs_the_watcher_and_says_it_is_a_smoke_test() {
         },
         other => panic!("{other:?}"),
     }
-    assert_eq!(p.seed, outram_mc_libs::model::run::PRESET_SEED);
+    assert_eq!(p.seed, outram_mc_libs::outrammc::assembly::run::PRESET_SEED);
     assert!(
         p.physics.iter().all(|n| n.dbrc.is_err()),
         "LOW tier carries no 0 K elastic, and the provenance must say so"
@@ -249,7 +255,7 @@ fn godiva_through_the_model_carries_urr_and_dbrc_without_being_asked() {
     let run = a
         .keff_with(
             &nuclides,
-            &KeffSettings::new(
+            &PresetSettings::new(
                 MCSettings::Custom(CustomRun {
                     particles: 200,
                     inactive: 2,

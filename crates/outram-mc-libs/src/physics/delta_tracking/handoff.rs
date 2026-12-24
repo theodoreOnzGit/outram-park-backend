@@ -78,6 +78,7 @@
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
+use crate::tally::scoring::{ScorePoint};
 use crate::geometry::cell::SurfaceToken;
 use crate::geometry::crossing::GeometryExt;
 use crate::geometry::geometry::{Geometry, GeometryPath};
@@ -263,22 +264,7 @@ pub(crate) fn fly_delta_region<O: FnMut(TraceEvent)>(
         // inside the start leaf, so the path is the start path).
         let mut site_hist = EventHistory::default();
         site_hist.set_levels(path.levels.iter().map(|c| (c.cell, c.universe)));
-        score_collision_point_hist(
-            batch,
-            t,
-            bins.cell,
-            site.material.unwrap_or(usize::MAX),
-            bins.universe,
-            e,
-            1.0 / site.majorant,
-            site.position,
-            mxs.as_ref(),
-            w,
-            bins.instance,
-            time_s + crate::physics::transport_csg::flight_time(d, e),
-            u,
-            &site_hist,
-        );
+        score_collision_point_hist(batch, t, &ScorePoint { cell_idx: bins.cell, material_idx: site.material.unwrap_or(usize::MAX), universe_idx: bins.universe, cell_instance: bins.instance, energy: e, position: site.position, direction: u, time: time_s + crate::physics::transport_csg::flight_time(d, e), weight: w }, 1.0 / site.majorant, mxs.as_ref(), &site_hist);
     };
     let region = BoundedRay {
         // `exit_at` is measured from `r`; convert a probe point back to the
@@ -392,21 +378,6 @@ pub(crate) fn score_real_collision(
         // gh:#677: the whole coordinate path, as for the tentative sites.
         let mut hist = EventHistory::default();
         hist.set_levels(path.levels.iter().map(|c| (c.cell, c.universe)));
-        score_collision_point_hist(
-            batch,
-            tally,
-            bins.cell,
-            material,
-            bins.universe,
-            e,
-            1.0 / mxs.total,
-            stream(r, u, distance),
-            Some(&mxs),
-            w,
-            bins.instance,
-            time_s + crate::physics::transport_csg::flight_time(distance, e),
-            u,
-            &hist,
-        );
+        score_collision_point_hist(batch, tally, &ScorePoint { cell_idx: bins.cell, material_idx: material, universe_idx: bins.universe, cell_instance: bins.instance, energy: e, position: stream(r, u, distance), direction: u, time: time_s + crate::physics::transport_csg::flight_time(distance, e), weight: w }, 1.0 / mxs.total, Some(&mxs), &hist);
     }
 }

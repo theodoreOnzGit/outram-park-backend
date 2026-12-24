@@ -45,7 +45,7 @@ use super::shape::{Shape, Solid};
 /// tile, the pattern the size of the grid) and refuses it otherwise.
 ///
 /// ```
-/// use outram_mc_libs::model::prelude::*;
+/// use outram_mc_libs::outrammc::assembly::prelude::*;
 /// use uom::si::{f64::Length, length::centimeter};
 /// let cm = Length::new::<centimeter>;
 /// let graphite = Material::from_atom_densities([(C12, atoms_per_barn_cm(0.08))]);
@@ -125,7 +125,7 @@ impl Lattice {
     /// hold one; a box refuses it.
     ///
     /// ```
-    /// use outram_mc_libs::model::prelude::*;
+    /// use outram_mc_libs::outrammc::assembly::prelude::*;
     /// use uom::si::{f64::Length, length::centimeter};
     /// let cm = Length::new::<centimeter>;
     /// let graphite = Material::from_atom_densities([(C12, atoms_per_barn_cm(0.08))]);
@@ -175,7 +175,7 @@ impl Lattice {
     /// bounded here.
     ///
     /// ```
-    /// use outram_mc_libs::model::prelude::*;
+    /// use outram_mc_libs::outrammc::assembly::prelude::*;
     /// use uom::si::{f64::Length, length::centimeter};
     /// let cm = Length::new::<centimeter>;
     /// let graphite = Material::from_atom_densities([(C12, atoms_per_barn_cm(0.08))]);
@@ -237,7 +237,7 @@ impl Lattice {
     /// boundary condition of its own.
     ///
     /// ```
-    /// use outram_mc_libs::model::prelude::*;
+    /// use outram_mc_libs::outrammc::assembly::prelude::*;
     /// use uom::si::{f64::{Length, Ratio}, length::centimeter, ratio::ratio};
     /// let cm = Length::new::<centimeter>;
     /// let graphite = Material::from_atom_densities([(C12, atoms_per_barn_cm(0.08))]);

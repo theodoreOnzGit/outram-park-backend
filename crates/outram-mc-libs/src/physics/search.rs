@@ -58,7 +58,8 @@
 //! ```no_run
 //! use outram_mc_libs::material::material::{Material, NuclideComponent};
 //! use outram_mc_libs::material::nuclide::Nuclide;
-//! use outram_mc_libs::physics::keff::{run_keff, KeffSettings};
+//! use outram_mc_libs::outrammc::BareSphere;
+//! use outram_mc_libs::physics::keff::KeffSettings;
 //! use outram_mc_libs::physics::search::{search_for_keff, SearchSettings};
 //!
 //! // Find the critical radius of a bare HEU (Godiva) sphere: k_eff(r) = 1.
@@ -67,20 +68,15 @@
 //!     Nuclide::from_core("U235").unwrap(),
 //!     Nuclide::from_core("U238").unwrap(),
 //! ];
-//! let mat = Material {
-//!     id: 1,
-//!     name: "HEU".into(),
-//!     temperature: 293.6,
-//!     components: vec![
-//!         NuclideComponent { nuclide_idx: 0, atom_density: 4.9184e-4 },
-//!         NuclideComponent { nuclide_idx: 1, atom_density: 4.4994e-2 },
-//!         NuclideComponent { nuclide_idx: 2, atom_density: 2.4984e-3 },
-//!     ],
-//! };
+//! let mat = Material::new(1, "HEU", vec![
+//!     NuclideComponent::new(0, 4.9184e-4),
+//!     NuclideComponent::new(1, 4.4994e-2),
+//!     NuclideComponent::new(2, 2.4984e-3),
+//! ], 293.6);
 //! let keff_settings = KeffSettings::default();
 //! // k_eff increases with radius, so the bracket [7, 10] cm straddles k = 1.
 //! let result = search_for_keff(
-//!     |r| run_keff(r, &mat, &nuclides, &keff_settings),
+//!     |r| BareSphere::new(r, &mat, &keff_settings).run(&nuclides),
 //!     (7.0, 10.0),
 //!     &SearchSettings::default(),
 //! )

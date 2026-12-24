@@ -54,7 +54,7 @@ use outram_mc_libs::geometry::triso_particle::{build_triso_particle, TrisoMateri
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::geometry::volume_calc::{BoundingBox, VolumeCalculation, VolumeDomain};
 use outram_mc_libs::material::nuclide::Nuclide;
-use outram_mc_libs::model::prelude::*;
+use outram_mc_libs::outrammc::assembly::prelude::*;
 use outram_mc_libs::pebble_beds::fhr_pebble::homogeneous_cube;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings as LowKeffSettings, ThreadCount};
 use uom::si::f64::{Length, Ratio, ThermodynamicTemperature};
@@ -241,7 +241,7 @@ fn assert_same_k(a: &AssembledModel, hand: &Geometry) -> f64 {
         ..low.clone()
     };
     let reference = match outram_mc_libs::outrammc::Model::from_parts(hand, &a.materials, a.source_box, &low_par).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
-    let custom = KeffSettings::new(
+    let custom = PresetSettings::new(
         MCSettings::Custom(CustomRun {
             particles: n,
             inactive,
@@ -437,7 +437,7 @@ fn triso_lattice_lowers_to_a_hand_built_rect_lattice() {
         let a = model_with(cell).assemble().unwrap();
         a.keff_with(
             &low_tier(&a),
-            &KeffSettings::new(
+            &PresetSettings::new(
                 MCSettings::Custom(CustomRun {
                     particles: 300,
                     inactive: 4,
@@ -524,7 +524,7 @@ fn the_run_gives_the_same_k_and_diagnostics_on_any_number_of_threads() {
         .boundary(Boundary::Reflective);
     let a = model_with(cell).assemble().unwrap();
     let nuclides = low_tier(&a);
-    let settings = KeffSettings::new(
+    let settings = PresetSettings::new(
         MCSettings::Custom(CustomRun {
             particles: 300,
             inactive: 4,

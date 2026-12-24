@@ -64,8 +64,8 @@ closed-form `k∞ = 1.10000`. The measured worth was 4.1 % from the prediction.
 Stated in the module doc rather than left for a user to discover:
 
 - **No variance reduction.** Survival biasing and weight windows are wired into the
-  CSG kernel only, and [`MgSettings`](https://github.com/theodoreOnzGit/outram-park-backend/blob/@@COMMIT@@/crates/outram-mc-libs/src/physics/physics_mg.rs#L457-L470)
-  has no field for them.
+  CSG kernel only, and the multigroup engine takes only the run size and seed
+  from `outrammc::Settings`.
 - **No delayed-neutron separation.** Delayed neutrons are folded into ν̄.
 - **Population control is still the old sampler.** The MG
   [`resample`](https://github.com/theodoreOnzGit/outram-park-backend/blob/@@COMMIT@@/crates/outram-mc-libs/src/physics/physics_mg.rs#L719-L732)

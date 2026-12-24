@@ -172,6 +172,11 @@ const ACE_FNV: &str = "0xd2477939bbaba20a";
 /// every cycle and entropy moved, so no sigma is stated for the trace.
 /// `k_mean = 1.03736 +/- 0.02281`, +1.64 sigma from the benchmark. The browser
 /// leg (`examples/nd_wasm_probe`) has not been re-run since.
+/// **RE-PINNED 2026-12-24** (cc6ff987d: the initial source is OpenMC's
+/// Watt(0.988 MeV, 2.249 /MeV), not 2 MeV; NOT rounding): mean
+/// `1.0318179437380346` -> `1.0373609564195847`, and every cycle and entropy
+/// with it. Restoring 2 MeV reproduced the old values. The sigma and benchmark
+/// offset quoted above are the old run's; now 1.03736 +/- 0.02281.
 const GODIVA_K_MEAN: &str = "1.0373609564195847";
 const GODIVA_K_STD: &str = "0.022812986276391382";
 const GODIVA_K_BY_CYCLE: [&str; 5] = [

@@ -140,7 +140,7 @@ mod desktop {
     use outram_mc_libs::material::nuclide::Nuclide;
     use outram_mc_libs::physics::compute::ComputeType;
     use outram_mc_libs::physics::keff::KeffSettings;
-    use outram_mc_libs::physics::reactor_physics::{run_keff_reactor_physics, ReactorPhysicsConfig};
+    use outram_mc_libs::physics::reactor_physics::{ReactorPhysicsConfig};
     use outram_mc_libs::physics::transport_csg::SourceBox;
     use outram_mc_libs::pebble_beds::fhr_pebble::{
         fhr_pebble_geometry, homogenise_by_volume, rpt_fuel_outer_radius, TrisoSpec,
@@ -516,7 +516,7 @@ mod desktop {
                 ..Default::default()
             };
             let r =
-                run_keff_reactor_physics(&pebble, mats, nucs, &cfg).expect("CSG reactor physics");
+                outram_mc_libs::outrammc::Model::from_geometry(&pebble, mats).run_reactor_physics(nucs, &cfg).expect("CSG reactor physics");
             let (_e2, _f2, p2, eps2) = r.six_factors.two_group_openmc_convention();
             eprintln!(
                 "    {label} seed {seed:>3}: kfull = {:.15} k = {:.5} ± {:.5}, p = {p2:.4}, \

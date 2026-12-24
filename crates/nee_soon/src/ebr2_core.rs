@@ -79,7 +79,7 @@ use outram_mc_libs::geometry::position::{Direction, Position};
 use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
-use outram_mc_libs::model::{AtomicMasses, Element, Isotope, AVOGADRO_PER_MOL};
+use outram_mc_libs::outrammc::assembly::{AtomicMasses, Element, Isotope, AVOGADRO_PER_MOL};
 use outram_mc_libs::physics::transport_csg::SourceBox;
 
 use crate::ebr2_fresh_driver::{self as fd, GapTreatment};
@@ -572,14 +572,14 @@ fn all_of(tokens: &[RegionToken]) -> Vec<RegionToken> {
 ///
 /// # Errors
 /// A tape is missing or unreadable.
-pub fn library(endf_dir: &Path) -> Result<outram_mc_libs::model::NuclearData, String> {
+pub fn library(endf_dir: &Path) -> Result<outram_mc_libs::outrammc::assembly::NuclearData, String> {
     let mut tapes = Vec::with_capacity(NUCLIDES.len());
     for (_, t) in NUCLIDES {
         let p = endf_dir.join(t);
         let bytes = std::fs::read(&p).map_err(|e| format!("{}: {e}", p.display()))?;
         tapes.push((t.rsplit('/').next().unwrap_or(t).to_string(), bytes));
     }
-    outram_mc_libs::model::NuclearData::from_endf_bytes("EBR-II core tapes (ENDF/B-VIII.0)", tapes).map_err(|e| e.to_string())
+    outram_mc_libs::outrammc::assembly::NuclearData::from_endf_bytes("EBR-II core tapes (ENDF/B-VIII.0)", tapes).map_err(|e| e.to_string())
 }
 
 /// **k_eff of `study`, natively** (the record's runs): every nuclide of

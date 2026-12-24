@@ -696,7 +696,7 @@ impl core::fmt::Display for Species {
     }
 }
 
-/// Named nuclides: `use outram_mc_libs::model::isotopes::*;` and write
+/// Named nuclides: `use outram_mc_libs::outrammc::assembly::isotopes::*;` and write
 /// `U235`. Any nuclide not listed is [`Isotope::new`]`(z, a)`.
 ///
 /// The names are GNDS names (`U235`, `Al27`), as OpenMC spells them, not

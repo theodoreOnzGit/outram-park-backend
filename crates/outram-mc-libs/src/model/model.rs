@@ -145,7 +145,7 @@ static NEXT_MODEL: AtomicU64 = AtomicU64::new(1);
 /// temperature. Run it with [`Model::keff`].
 ///
 /// ```no_run
-/// use outram_mc_libs::model::prelude::*;
+/// use outram_mc_libs::outrammc::assembly::prelude::*;
 /// use uom::si::{f64::{Length, ThermodynamicTemperature}, length::centimeter, thermodynamic_temperature::kelvin};
 /// let mut godiva = Model::new(NuclearData::workspace_reference()?);
 /// let core = godiva.component("Core");
@@ -156,7 +156,7 @@ static NEXT_MODEL: AtomicU64 = AtomicU64::new(1);
 /// ]);
 /// godiva.add(Sphere::radius(Length::new::<centimeter>(8.7407)).filled_with(heu).in_component(core));
 /// godiva.set_temperature(Temperature::Uniform(ThermodynamicTemperature::new::<kelvin>(293.6)));
-/// let run = godiva.keff(KeffSettings::new(MCSettings::Auto, None))?;
+/// let run = godiva.keff(PresetSettings::new(MCSettings::Auto, None))?;
 /// println!("k = {}", run.keff());
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```

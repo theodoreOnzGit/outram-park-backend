@@ -343,7 +343,6 @@ fn mgxs_from_a_monte_carlo_run_satisfies_neutron_balance() {
 /// it shows the chain is wired, not how well 4-group constants do.
 #[test]
 fn condensed_constants_run_through_the_multigroup_kernel() {
-    use outram_mc_libs::physics::physics_mg::{MgSettings};
     let (r_fuel, half) = (0.4, 0.63);
     let geom = pincell(r_fuel, half);
     let mats = materials();
@@ -379,18 +378,13 @@ fn condensed_constants_run_through_the_multigroup_kernel() {
         lib.zones[0].scatter_only[top].iter().sum::<f64>()
     );
     assert!(fast_mult >= 1.0);
-    let mg_settings = MgSettings {
-        n_particles: 2000,
-        n_inactive: 20,
-        n_active: 50,
-        seed: SEED,
-    };
-    let mg = outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).run_mg(&mg_lib, src, &mg_settings);
+    let mg_settings = outram_mc_libs::outrammc::Settings::eigenvalue(2000, 70, 20).seed(SEED);
+    let mg = outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings(mg_settings.clone().source(src)).run_mg(&mg_lib);
     // The ablation, for the multiplicity's worth on this cell.
     let ablated = lib
         .to_physics_mg_without_multiplicity()
         .expect("ablation converts");
-    let mg_off = outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).run_mg(&ablated, src, &mg_settings);
+    let mg_off = outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings(mg_settings.clone().source(src)).run_mg(&ablated);
     println!(
         "MG k without multiplicity = {:.5} +/- {:.5}; with minus without = {:+.0} pcm",
         mg_off.k_mean,

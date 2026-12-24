@@ -480,6 +480,9 @@ fn settings(compute: ComputeType, est: DeltaTallyEstimator) -> KeffSettings {
         // per-source-particle normalisation on 2026-11-20 (gh:#675), which only
         // rescales them, so the explicit ablation keeps these pins meaningful.
         normalise_tallies: false,
+        // The pins were recorded with the source restricted to fissionable
+        // material, the default until 2026-12-23 (now OpenMC's: unrestricted).
+        source_only_fissionable: true,
         ..KeffSettings::default()
     }
 }

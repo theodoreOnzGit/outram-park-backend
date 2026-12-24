@@ -1,7 +1,7 @@
 //! # Tutorial 6: LEU-COMP-THERM-008, a rectangular pin lattice
 //!
 //! **Pins in assemblies in a core, cut by a cylinder** (beginner API
-//! `outram_mc_libs::model`, epic gh #925, repeated structures #926; the
+//! `outram_mc_libs::outrammc::assembly`, epic gh #925, repeated structures #926; the
 //! tutorial list and its decisions on #943). Tutorial 4 repeated one TRISO
 //! particle on a grid; this is the reactor-physics lattice: 4961 fuel pins in
 //! 22 distinct assemblies of a 7 x 7 core. New in this lesson:
@@ -130,8 +130,8 @@ use std::time::Instant;
 use outram_mc_libs::geometry::cell::SurfaceToken;
 use outram_mc_libs::geometry::plot::PlotBasis;
 use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::model::prelude::*;
-use outram_mc_libs::model::Progress;
+use outram_mc_libs::outrammc::assembly::prelude::*;
+use outram_mc_libs::outrammc::assembly::Progress;
 use outram_mc_libs::perf_report::HardwareInfo;
 use uom::si::volume::cubic_centimeter;
 
@@ -486,7 +486,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         nuclides.len()
     );
     let t_run = Instant::now();
-    let run = assembled.keff_with(&nuclides, &KeffSettings::new(preset, None))?;
+    let run = assembled.keff_with(&nuclides, &PresetSettings::new(preset, None))?;
     let run_s = t_run.elapsed().as_secs_f64();
     println!("\n{run}");
     println!(

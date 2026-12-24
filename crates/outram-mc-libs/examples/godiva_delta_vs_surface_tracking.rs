@@ -106,7 +106,7 @@ mod desktop {
     use outram_mc_libs::material::nuclide::Nuclide;
     use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
     use outram_mc_libs::pebble_beds::keff_delta::{run_keff_delta_in, DeltaDomain};
-    use outram_mc_libs::physics::keff::{run_keff, KeffSettings};
+    use outram_mc_libs::physics::keff::{KeffSettings};
     use outram_mc_libs::geometry::position::Position;
     use std::time::Instant;
 
@@ -213,7 +213,7 @@ mod desktop {
             let s = settings(seed);
 
             let t = Instant::now();
-            let k_s = run_keff(RADIUS_CM, &material, &nuclides, &s);
+            let k_s = outram_mc_libs::outrammc::BareSphere::new(RADIUS_CM, &material, &s).run(&nuclides);
             let dt_s = t.elapsed().as_secs_f64();
 
             let t = Instant::now();

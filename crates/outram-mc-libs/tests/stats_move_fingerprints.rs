@@ -254,8 +254,8 @@ use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
-use outram_mc_libs::physics::keff::{run_keff, KeffResult, KeffSettings};
-use outram_mc_libs::physics::physics_mg::{MgSettings, Mgxs, MgxsLibrary};
+use outram_mc_libs::physics::keff::{KeffResult, KeffSettings};
+use outram_mc_libs::physics::physics_mg::{Mgxs, MgxsLibrary};
 use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::tally::mesh::RegularMesh;
 use outram_mc_libs::geometry::crossing::GeometryExt;
@@ -326,7 +326,7 @@ fn sphere(r_cm: f64) -> Geometry {
 fn godiva_run_keff_is_bit_identical() {
     let (material, nuclides) = godiva();
     let settings = KeffSettings::new(1500, 20, 40);
-    let r = run_keff(8.7407, &material, &nuclides, &settings);
+    let r = outram_mc_libs::outrammc::BareSphere::new(8.7407, &material, &settings).run(&nuclides);
     let mut fp = Fp::new();
     fp.keff(&r);
     check(
@@ -397,6 +397,9 @@ fn godiva_csg_with_entropy_and_trigger_is_bit_identical() {
         // gh:#2201. Two causes: cc6ff987d (the case passes at its parent),
         // and the absorption variate is drawn only when the absorption cross section is above zero, as OpenMC does (`src/physics.cpp:146`).
         // k = 0x3ff05a93f01a6323 +/- 0x3f83cdcf59353ad0, 30 generations.
+        // RE-PINNED 2026-12-24 (cc6ff987d, the initial source is now OpenMC's Watt
+        // spectrum, not 2 MeV; NOT rounding): was 0xdc137567a167c475, now 0x962eeb37d82c7b99.
+        // Restoring 2 MeV reproduced the old value.
         0x962eeb37d82c7b99,
         &format!(
             "k = {:#018x} +/- {:#018x}, {} generations, {} entropy values",
@@ -420,17 +423,12 @@ fn two_group_mg_sphere_is_bit_identical() {
         vec![0.050, 0.020, 0.000, 0.100],
     );
     let lib = MgxsLibrary::new(vec![xs]);
-    let settings = MgSettings {
-        n_particles: 800,
-        n_inactive: 10,
-        n_active: 30,
-        seed: 7,
-    };
+    let settings = outram_mc_libs::outrammc::Settings::eigenvalue(800, 40, 10).seed(7);
     let src = SourceBox {
         lower: Position::new(-10.0, -10.0, -10.0),
         upper: Position::new(10.0, 10.0, 10.0),
     };
-    let r = outram_mc_libs::outrammc::Model::from_geometry(&sphere(40.0), &[]).run_mg(&lib, src, &settings);
+    let r = outram_mc_libs::outrammc::Model::from_geometry(&sphere(40.0), &[]).with_settings(settings.clone().source(src)).run_mg(&lib);
     let mut fp = Fp::new();
     fp.keff(&r);
     check(
@@ -970,7 +968,13 @@ fn csg_nested_lattice_matches_openmc() {
         mat(6, &[(3, 0.0852)]),
         mat(7, &[(3, 0.0050)]),
     ];
-    let settings = KeffSettings { temperature_k: 900.0, ..KeffSettings::new(400, 8, 16) };
+    // The deck restricts its source to fissionable material, which is not the
+    // default on either side.
+    let settings = KeffSettings {
+        temperature_k: 900.0,
+        source_only_fissionable: true,
+        ..KeffSettings::new(400, 8, 16)
+    };
     let src = SourceBox {
         lower: Position::new(-2.0, -2.0, -0.8),
         upper: Position::new(2.0, 2.0, 0.8),
@@ -1048,7 +1052,24 @@ fn csg_nested_lattice_keff_is_bit_identical() {
         // and the absorption variate is drawn only when the absorption cross section is above zero, as OpenMC does (`src/physics.cpp:146`).
         // The same model on the HDF5 library now matches OpenMC bit for bit
         // (`csg_nested_lattice_matches_openmc` below).
-        0x78471775addc5137,
+        // RE-PINNED 2026-12-23 (maintainer: `k_normalisation` defaults to
+        // OpenMC's `n_particles`; NOT rounding): was 0x1e9672e293568ad0
+        // (k 1.75466 +/- 0.02533), now k 1.71364 +/- 0.01878. In this model the
+        // fissile volume is so small that the box source gives up on 17 of 400
+        // sites, so the first generation's source weight is 383, not 400, and
+        // the two normalisations differ there. `KNormalisation::SourceWeight`
+        // reproduces the old pin (checked). OpenMC would refuse such a source.
+        // RE-PINNED 2026-12-24 (cc6ff987d, the initial source is now OpenMC's Watt
+        // spectrum, not 2 MeV; NOT rounding): was 0xdf49d28700e598c1, now 0x19097c5329882d0e.
+        // Restoring 2 MeV reproduced the old value.
+        // RE-PINNED 2026-12-24 (maintainer: source defaults as OpenMC, so
+        // `source_only_fissionable` is now false and no site is lost; NOT
+        // rounding): was 0x19097c5329882d0e, now 0x5cc6344f31a84758, k 1.7364.
+        // RE-PINNED 2026-12-24 on merging `0b457a2b9` (gh:#2201; NOT rounding):
+        // was 0x5cc6344f31a84758, now 0xfac75bd9801a38eb, k = 0x3ffc019942d7a4ae.
+        // No absorption variate when the cross section is zero, and the hex
+        // lattice distance as OpenMC calls it; undoing both returns the old pin.
+        0xfac75bd9801a38eb,
         &format!(
             "k = {:#018x} +/- {:#018x}",
             r.k_mean.to_bits(),

@@ -1,4 +1,4 @@
-//! **The k_eff run**: [`KeffSettings`], the [`MCSettings`] run-size presets,
+//! **The k_eff run**: [`PresetSettings`], the [`MCSettings`] run-size presets,
 //! the Auto entropy watcher, and the [`KeffRun`] result with its provenance
 //! (gh #939, epic #925).
 //!
@@ -82,7 +82,7 @@
 //!   `ComputeType::CpuMultiThread` bit for bit;
 //! - it is **not** the single-thread k: a different, statistically
 //!   equivalent set of random streams. [`RunBackend::SingleThread`]
-//!   ([`KeffSettings::single_thread`]) keeps the old path, bit for bit
+//!   ([`PresetSettings::single_thread`]) keeps the old path, bit for bit
 //!   `outrammc::Model::run` with `ComputeType::CpuSingleThread`.
 //!
 //! Diagnostics (extra tallies, leakage grids, IFP kinetics) run on both
@@ -254,7 +254,7 @@ pub enum MCSettings {
 /// **What to run**: a run size, the diagnostics to collect, and whether to
 /// print progress while it runs.
 #[derive(Debug, Clone, PartialEq)]
-pub struct KeffSettings {
+pub struct PresetSettings {
     mc: MCSettings,
     diagnostics: Option<Diagnostics>,
     progress: Progress,
@@ -295,8 +295,8 @@ pub enum Progress {
     Silent,
 }
 
-impl KeffSettings {
-    /// `KeffSettings::new(MCSettings::Auto, None)`: `None` means k_eff
+impl PresetSettings {
+    /// `PresetSettings::new(MCSettings::Auto, None)`: `None` means k_eff
     /// only; `Some(Diagnostics::default())` collects the "wanted by
     /// everyone" set ([`Diagnostics`]).
     pub fn new(mc: MCSettings, diagnostics: Option<Diagnostics>) -> Self {
@@ -976,7 +976,7 @@ impl AssembledModel {
     pub fn keff_with(
         &self,
         nuclides: &[Nuclide],
-        settings: &KeffSettings,
+        settings: &PresetSettings,
     ) -> Result<KeffRun, RunError> {
         self.keff_with_ablations(nuclides, settings, Vec::new())
     }
@@ -986,7 +986,7 @@ impl AssembledModel {
     pub(crate) fn keff_with_ablations(
         &self,
         nuclides: &[Nuclide],
-        settings: &KeffSettings,
+        settings: &PresetSettings,
         ablations: Vec<String>,
     ) -> Result<KeffRun, RunError> {
         if nuclides.len() != self.nuclides.len() {
@@ -1248,7 +1248,7 @@ impl AssembledModel {
                      CpuMultiThread at a fixed population)"
                 }
                 (RunBackend::MultiThread, false) => {
-                    "CsgPowerIteration::step_par with delta-tracked regions, CPU multi-thread \
+                    "CsgPowerIteration::step_par hybrid (delta-tracked regions), CPU multi-thread \
                      on rayon's current pool (k independent of the thread count; bit for bit \
                      outrammc::Model::run CpuMultiThread at a fixed population)"
                 }
@@ -1257,7 +1257,7 @@ impl AssembledModel {
                      CpuSingleThread at a fixed population)"
                 }
                 (RunBackend::SingleThread, false) => {
-                    "CsgPowerIteration with delta-tracked regions, CPU single thread (bit for \
+                    "CsgPowerIteration hybrid (delta-tracked regions), CPU single thread (bit for \
                      bit outrammc::Model::run CpuSingleThread at a fixed population)"
                 }
             },
@@ -1444,7 +1444,7 @@ impl Model {
     /// # Errors
     /// [`RunError`]: the model does not assemble, data is missing or fails to
     /// process, or the run cannot proceed.
-    pub fn keff(&self, settings: KeffSettings) -> Result<KeffRun, RunError> {
+    pub fn keff(&self, settings: PresetSettings) -> Result<KeffRun, RunError> {
         let a = self.assemble()?;
         let nuclides = a.load_nuclides_with(self.data(), settings.progress())?;
         a.keff_with(&nuclides, &settings)
@@ -1460,7 +1460,7 @@ mod tests {
     /// appears only once two active cycles exist; progress prints by default.
     #[test]
     fn progress_lines_carry_openmc_columns_and_print_by_default() {
-        let s = KeffSettings::new(MCSettings::Auto, None);
+        let s = PresetSettings::new(MCSettings::Auto, None);
         assert_eq!(s.progress(), Progress::Print);
         assert_eq!(s.silent().progress(), Progress::Silent);
         let inactive = generation_line(3, 1_000, 1.01234, Some(4.5), None);
@@ -1515,9 +1515,9 @@ mod tests {
         let pc = plan(MCSettings::Custom(c)).unwrap();
         assert_eq!((pc.seed, pc.watch, pc.fixed_inactive), (9, false, 3));
         assert!(plan(MCSettings::Custom(CustomRun { particles: 0, ..c })).is_err());
-        let s = KeffSettings::new(MCSettings::Fast, None);
+        let s = PresetSettings::new(MCSettings::Fast, None);
         assert_eq!((s.mc(), s.diagnostics()), (MCSettings::Fast, None));
-        let s = KeffSettings::new(MCSettings::Fast, Some(Diagnostics::default()));
+        let s = PresetSettings::new(MCSettings::Fast, Some(Diagnostics::default()));
         assert_eq!(s.diagnostics().map(|d| d.items().len()), Some(6));
         assert!(notes(MCSettings::Fast, &plan(MCSettings::Fast).unwrap())[0].contains("SMOKE TEST"));
         assert_eq!(ReactivityTolerance::pcm(30.0).in_pcm(), 30.0);

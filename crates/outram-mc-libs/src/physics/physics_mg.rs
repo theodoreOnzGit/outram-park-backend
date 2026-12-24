@@ -609,7 +609,7 @@ impl MgxsLibrary {
 /// [`KeffSettings`](crate::physics::keff::KeffSettings), without the
 /// energy/temperature fields (MGXS is already collapsed and temperature-fixed).
 #[derive(Debug, Clone, Copy)]
-pub struct MgSettings {
+pub(crate) struct MgSettings {
     /// Neutron histories per generation.
     pub n_particles: usize,
     /// Inactive (source-convergence) generations, discarded from the k tally.
@@ -1041,17 +1041,12 @@ mod tests {
     fn mg_infinite_medium_matches_analytic_kinf() {
         let geom = infinite_medium_cube(10.0);
         let lib = MgxsLibrary::new(vec![two_group_set()]);
-        let settings = MgSettings {
-            n_particles: 4000,
-            n_inactive: 40,
-            n_active: 120,
-            seed: 1,
-        };
+        let settings = crate::outrammc::Settings::eigenvalue(4000, 160, 40).seed(1);
         let src = SourceBox {
             lower: Position::new(-5.0, -5.0, -5.0),
             upper: Position::new(5.0, 5.0, 5.0),
         };
-        let result = crate::outrammc::Model::from_geometry(&geom, &[]).run_mg(&lib, src, &settings);
+        let result = crate::outrammc::Model::from_geometry(&geom, &[]).with_settings(settings.clone().source(src)).run_mg(&lib);
 
         #[cfg(feature = "std")]
         eprintln!(
@@ -1059,9 +1054,9 @@ mod tests {
             result.k_mean,
             result.k_std,
             K_INF_ANALYTIC,
-            settings.n_particles,
-            settings.n_inactive,
-            settings.n_active
+            settings.particles,
+            settings.inactive,
+            settings.batches - settings.inactive
         );
         assert_eq!(result.k_by_generation.len(), 160, "ran all generations");
         assert!(
@@ -1184,18 +1179,13 @@ mod tests {
         assert!((mult.row[0] - 0.08 / 0.07).abs() < 1e-15, "row 0 m = nu_row/s_row");
         assert_eq!(mult.row[1], 1.0);
         let geom = infinite_medium_cube(10.0);
-        let settings = MgSettings {
-            n_particles: 4000,
-            n_inactive: 40,
-            n_active: 120,
-            seed: 1,
-        };
+        let settings = crate::outrammc::Settings::eigenvalue(4000, 160, 40).seed(1);
         let src = SourceBox {
             lower: Position::new(-5.0, -5.0, -5.0),
             upper: Position::new(5.0, 5.0, 5.0),
         };
-        let on = crate::outrammc::Model::from_geometry(&geom, &[]).run_mg(&MgxsLibrary::new(vec![m.clone()]), src, &settings);
-        let off = crate::outrammc::Model::from_geometry(&geom, &[]).run_mg(&MgxsLibrary::new(vec![m.without_scattering_multiplicity()]), src, &settings);
+        let on = crate::outrammc::Model::from_geometry(&geom, &[]).with_settings(settings.clone().source(src)).run_mg(&MgxsLibrary::new(vec![m.clone()]));
+        let off = crate::outrammc::Model::from_geometry(&geom, &[]).with_settings(settings.clone().source(src)).run_mg(&MgxsLibrary::new(vec![m.without_scattering_multiplicity()]));
         #[cfg(feature = "std")]
         eprintln!(
             "[mg mult] on k = {:.5} ± {:.5} (analytic {K_TRUE:.5}); ablated k = {:.5} ± {:.5} (analytic {K_ABLATED:.5})",

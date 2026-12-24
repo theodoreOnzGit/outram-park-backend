@@ -8,7 +8,7 @@ use njoy_outram_park_fork::acer::ace_set::AceSet;
 use njoy_outram_park_fork::archive::write_zip;
 use njoy_outram_park_fork::endf_library::{generate_ace, AceRequest, EndfLibraryIndex};
 use njoy_outram_park_fork::units::Temperature as ProcessTemperature;
-use outram_mc_libs::model::prelude::*;
+use outram_mc_libs::outrammc::assembly::prelude::*;
 use outram_mc_libs::vv::godiva;
 use uom::si::f64::{Length, ThermodynamicTemperature};
 use uom::si::length::centimeter;
@@ -129,7 +129,7 @@ pub fn godiva_from_zip(zip: &[u8]) -> Result<String, String> {
     // the beginner run became multi-threaded by default.
     let run = m
         .keff(
-            KeffSettings::new(
+            PresetSettings::new(
                 MCSettings::Custom(CustomRun {
                     particles: 200,
                     inactive: 2,

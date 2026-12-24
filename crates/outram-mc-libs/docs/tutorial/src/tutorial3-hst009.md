@@ -8,7 +8,7 @@
 > [`@@COMMIT_SHORT@@`](https://github.com/theodoreOnzGit/outram-park-backend/commit/@@COMMIT@@)
 > on @@BUILD_DATE@@; every code link points at that commit.
 
-This page is about the **beginner API** (`outram_mc_libs::model`), not about
+This page is about the **beginner API** (`outram_mc_libs::outrammc::assembly`), not about
 transport. Tutorials 1 and 2 ran Godiva, a bare sphere of uranium metal in
 which every neutron stays fast
 (`examples/endf_to_keff.rs` and `examples/tutorial_material_and_tallies.rs`;
@@ -79,7 +79,7 @@ Run it with the data and the transport in two calls (or one,
 
 ```rust,ignore
 let nuclides = assembled.load_nuclides(model.data())?;
-let run = assembled.keff_with(&nuclides, &KeffSettings::new(preset, Some(diagnostics)))?;
+let run = assembled.keff_with(&nuclides, &PresetSettings::new(preset, Some(diagnostics)))?;
 ```
 
 ([`AssembledModel::keff_with`](../../code-review/#crates/outram-mc-libs/src/model/run.rs::AssembledModel::keff_with).)

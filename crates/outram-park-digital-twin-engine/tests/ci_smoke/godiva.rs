@@ -127,7 +127,7 @@
 use njoy_outram_park_fork::reference_data::reference_endf;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
-use outram_mc_libs::physics::keff::{run_keff, KeffSettings};
+use outram_mc_libs::physics::keff::{KeffSettings};
 use outram_mc_libs::vv::{assert_reproduces_keff, RecordedKeff};
 use std::time::Instant;
 
@@ -192,7 +192,7 @@ fn godiva_keff_high_tier_local_endf() {
     );
 
     let t_mc = Instant::now();
-    let result = run_keff(radius_cm, &material, &nuclides, &settings);
+    let result = outram_mc_libs::outrammc::BareSphere::new(radius_cm, &material, &settings).run(&nuclides);
     println!("  transport: {:.1} s", t_mc.elapsed().as_secs_f64());
     println!("  k_eff = {:.5} ± {:.5}", result.k_mean, result.k_std);
     println!("  ICSBEP HEU-MET-FAST-001 = 1.0000 ± 0.0010");

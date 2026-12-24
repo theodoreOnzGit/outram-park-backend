@@ -64,8 +64,8 @@ use outram_mc_libs::geometry::triso_particle::{build_triso_particle, TrisoMateri
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::geometry::volume_calc::{BoundingBox, VolumeCalculation, VolumeDomain};
 use outram_mc_libs::material::nuclide::Nuclide;
-use outram_mc_libs::model::prelude::*;
-use outram_mc_libs::model::{Arrangement, RowKind};
+use outram_mc_libs::outrammc::assembly::prelude::*;
+use outram_mc_libs::outrammc::assembly::{Arrangement, RowKind};
 use outram_mc_libs::pebble_beds::fhr_pebble::TrisoSpec;
 use outram_mc_libs::pebble_beds::sphere_packing::cubic_array_in_ball;
 use outram_mc_libs::pebble_beds::triso_lattice::{create_triso_lattice, TrisoLatticeBase};
@@ -289,7 +289,7 @@ fn assert_same_k(a: &AssembledModel, hand: &Geometry) {
         ..low.clone()
     });
     let reference_seq = reference_on(&low);
-    let custom = KeffSettings::new(
+    let custom = PresetSettings::new(
         MCSettings::Custom(CustomRun {
             particles: n,
             inactive,
@@ -862,7 +862,7 @@ fn a_dh_region_is_delta_tracked_and_refuses_diagnostics() {
     let e = a
         .keff_with(
             &nuclides,
-            &KeffSettings::new(MCSettings::Smoke, Some(Diagnostics::default())),
+            &PresetSettings::new(MCSettings::Smoke, Some(Diagnostics::default())),
         )
         .err()
         .expect("refused")

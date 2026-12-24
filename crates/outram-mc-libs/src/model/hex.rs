@@ -58,7 +58,7 @@ const S: f64 = 0.866_025_403_784_438_6;
 /// holds it.
 ///
 /// ```
-/// use outram_mc_libs::model::prelude::*;
+/// use outram_mc_libs::outrammc::assembly::prelude::*;
 /// use uom::si::{f64::Length, length::centimeter};
 /// let cm = Length::new::<centimeter>;
 /// let tile = HexPrism::flat_to_flat(cm(16.392), cm(9.798));

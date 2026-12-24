@@ -29,7 +29,7 @@ use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{
     BoundaryType, SurfaceKind, };
 use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::physics::physics_mg::{MgSettings, Mgxs, MgxsLibrary};
+use outram_mc_libs::physics::physics_mg::{Mgxs, MgxsLibrary};
 use outram_mc_libs::physics::transport_csg::SourceBox;
 
 const PARTICLES: usize = 20_000;
@@ -219,13 +219,8 @@ fn configs() -> Vec<Config> {
 }
 
 fn run_one(c: &Config, seed: u64) -> f64 {
-    let settings = MgSettings {
-        n_particles: env_usize("OUTRAM_BC259_PARTICLES", PARTICLES),
-        n_inactive: env_usize("OUTRAM_BC259_INACTIVE", INACTIVE),
-        n_active: env_usize("OUTRAM_BC259_ACTIVE", ACTIVE),
-        seed,
-    };
-    outram_mc_libs::outrammc::Model::from_geometry(&c.geom, &[]).run_mg(&c.lib, SourceBox { lower: c.src.lower, upper: c.src.upper }, &settings)
+    let settings = outram_mc_libs::outrammc::Settings::eigenvalue(env_usize("OUTRAM_BC259_PARTICLES", PARTICLES), env_usize("OUTRAM_BC259_INACTIVE", INACTIVE) + env_usize("OUTRAM_BC259_ACTIVE", ACTIVE), env_usize("OUTRAM_BC259_INACTIVE", INACTIVE)).seed(seed);
+    outram_mc_libs::outrammc::Model::from_geometry(&c.geom, &[]).with_settings(settings.clone().source(SourceBox { lower: c.src.lower, upper: c.src.upper })).run_mg(&c.lib)
         .k_mean
 }
 

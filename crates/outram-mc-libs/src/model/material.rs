@@ -302,7 +302,7 @@ pub enum Placement {
 /// **A contaminant amount**: a ppm with every description of it explicit.
 ///
 /// ```
-/// use outram_mc_libs::model::prelude::*;
+/// use outram_mc_libs::outrammc::assembly::prelude::*;
 /// use uom::si::{f64::Ratio, ratio::part_per_million};
 /// let c = Contaminant::ppm(Ratio::new::<part_per_million>(4.0), Basis::Atom, PpmOf::HeavyMetal, Placement::AddOn);
 /// assert_eq!(c.placement(), Placement::AddOn);
@@ -474,7 +474,7 @@ impl Material {
     /// any impurities with [`Self::contaminant`].
     ///
     /// ```
-    /// use outram_mc_libs::model::prelude::*;
+    /// use outram_mc_libs::outrammc::assembly::prelude::*;
     /// use uom::si::{f64::{MassDensity, Ratio}, mass_density::gram_per_cubic_centimeter, ratio::percent};
     /// // 4.95 wt% enriched UO2 at 10.4 g/cm3. Nothing is looked up until the
     /// // material meets a nuclear-data library, so this runs without data.
@@ -507,7 +507,7 @@ impl Material {
     /// [`Element::natural`]).
     ///
     /// ```
-    /// use outram_mc_libs::model::prelude::*;
+    /// use outram_mc_libs::outrammc::assembly::prelude::*;
     /// // A natural element and two isotopes, in atoms per barn-cm.
     /// let mix = Material::from_atom_densities([
     ///     (Element::Carbon.natural(), atoms_per_barn_cm(0.08)),

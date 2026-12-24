@@ -4,7 +4,7 @@
 //! (the model and the k_eff run). Godiva, the whole of it:
 //!
 //! ```no_run
-//! use outram_mc_libs::model::prelude::*;
+//! use outram_mc_libs::outrammc::assembly::prelude::*;
 //! use uom::si::{f64::{Length, ThermodynamicTemperature}, length::centimeter, thermodynamic_temperature::kelvin};
 //!
 //! let mut godiva = Model::new(NuclearData::workspace_reference()?);
@@ -16,7 +16,7 @@
 //! ]);
 //! godiva.add(Sphere::radius(Length::new::<centimeter>(8.7407)).filled_with(heu).in_component(core));
 //! godiva.set_temperature(Temperature::Uniform(ThermodynamicTemperature::new::<kelvin>(293.6)));
-//! let run = godiva.keff(KeffSettings::new(MCSettings::Auto, None))?;
+//! let run = godiva.keff(PresetSettings::new(MCSettings::Auto, None))?;
 //! println!("{run}");
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
@@ -44,7 +44,7 @@
 //!
 //! - [`Diagnostics`]: what to collect beside k (six factors, spectra,
 //!   balance, EALF, leakage, kinetics by IFP, maps), passed as
-//!   `KeffSettings::new(mc, Some(Diagnostics::default()))`; results by
+//!   `PresetSettings::new(mc, Some(Diagnostics::default()))`; results by
 //!   `run.six_factors()?`, `run.spectrum(Region::Component(core))?`, ...
 //! - [`DiagnosticsReport`]: `run.diagnostics_report().write_zip("out/x.zip")`
 //!   (native) or `.to_zip_bytes()` (anywhere, wasm included): `report.md`
@@ -93,8 +93,8 @@
 //!
 //! ## Names shared with the lower level
 //!
-//! `Material`, `Sphere`, `Lattice` and `KeffSettings` also name lower-level types in
-//! `outram_mc_libs::prelude`. Use `outram_mc_libs::model::prelude::*` for
+//! `Material`, `Sphere`, `Lattice` and `PresetSettings` also name lower-level types in
+//! `outram_mc_libs::prelude`. Use `outram_mc_libs::outrammc::assembly::prelude::*` for
 //! this API; the crate prelude re-exports the rest of it under its own
 //! names.
 
@@ -126,6 +126,7 @@ pub mod report;
 pub mod resolve;
 pub mod run;
 pub mod shape;
+mod to_outrammc;
 
 pub use advanced::AdvancedModel;
 pub use collect::{
@@ -148,7 +149,7 @@ pub use material::{
 pub use model::{AssembledModel, GeometryProblem, Model, ModelError, NuclideKey, Temperature};
 pub use resolve::{MaterialError, MaterialReport, NumberDensityComparison, ResolvedMaterial};
 pub use run::{
-    Convergence, CustomRun, Keff, KeffRun, KeffSettings, MCSettings, NormalityCheck,
+    Convergence, CustomRun, Keff, KeffRun, PresetSettings, MCSettings, NormalityCheck,
     NormalityResult, Progress, NuclidePhysics, ReactivityTolerance, RunBackend, RunError,
     RunProvenance,
 };
@@ -165,7 +166,7 @@ pub use lattice::Lattice;
 pub use shape::{Boundary, Component, Cube, Cuboid, Cylinder, Shape, Solid, Sphere};
 
 /// **Everything a beginner model needs, in one `use`**:
-/// `use outram_mc_libs::model::prelude::*;` brings the types above and the
+/// `use outram_mc_libs::outrammc::assembly::prelude::*;` brings the types above and the
 /// named nuclides (`U235`, `H1`, ...).
 pub mod prelude {
     pub use super::isotopes::*;
@@ -174,7 +175,7 @@ pub mod prelude {
         BalanceBy, BedCensus, Basis, Boundary, Census, CensusRow, Component, Cube, Cuboid, Cylinder, DhRegion,
         Lattice, Packing, Solid, Contaminant, Convergence, CustomRun, DataError, DiagnosticError,
         Diagnostics, DiagnosticsReport, EnergyGrid, Element, Enrichment, FissileUranium, FuelForm,
-        GraphiteKind, HeavyMetal, HexFaces, HexPrism, Hopper, Isotope, Keff, KeffRun, KeffSettings,
+        GraphiteKind, HeavyMetal, HexFaces, HexPrism, Hopper, Isotope, Keff, KeffRun, PresetSettings,
         MCDiagnostic, MCSettings, Material, MaterialError, Model, ModelError, Moderator,
         NuclearData, Placement, PpmOf, PuVector, ReactivityTolerance, Region, RunBackend, RunError,
         Shape, Species, Sphere, Temperature,

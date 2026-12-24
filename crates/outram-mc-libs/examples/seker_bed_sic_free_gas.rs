@@ -70,8 +70,8 @@ use outram_mc_libs::geometry::plot::{render_material_slice, PlotBasis, Rgb, Slic
 use outram_mc_libs::geometry::position::{Direction, Position};
 use outram_mc_libs::material::nuclide::Nuclide;
 use njoy_outram_park_fork::leapr::decks::SabMaterial;
-use outram_mc_libs::model::prelude::*;
-use outram_mc_libs::model::NuclideKey;
+use outram_mc_libs::outrammc::assembly::prelude::*;
+use outram_mc_libs::outrammc::assembly::NuclideKey;
 use outram_mc_libs::perf_report::HardwareInfo;
 
 use bed::layer as seker;
@@ -346,7 +346,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let nuclides: Vec<Nuclide> = a.load_nuclides(core.model.data())?;
         println!("\n{} arm: {} nuclides processed in {:.1} s", arm.label(), nuclides.len(), t.elapsed().as_secs_f64());
         for seed in 1..=seeds {
-            let settings = KeffSettings::new(MCSettings::Custom(CustomRun { particles, inactive, active, seed }), None);
+            let settings = PresetSettings::new(MCSettings::Custom(CustomRun { particles, inactive, active, seed }), None);
             let t = Instant::now();
             let run = a.keff_with(&nuclides, &settings)?;
             let k = run.keff();

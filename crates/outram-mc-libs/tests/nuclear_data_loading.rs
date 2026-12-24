@@ -53,7 +53,7 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use njoy_outram_park_fork::reference_data::reference_endf_dir;
-use outram_mc_libs::model::prelude::*;
+use outram_mc_libs::outrammc::assembly::prelude::*;
 use outram_mc_libs::vv::godiva;
 use uom::si::f64::{Length, ThermodynamicTemperature};
 use uom::si::length::centimeter;
@@ -79,8 +79,8 @@ fn godiva_model(data: NuclearData, t_k: f64) -> Model {
     m
 }
 
-fn small_run() -> KeffSettings {
-    KeffSettings::new(
+fn small_run() -> PresetSettings {
+    PresetSettings::new(
         MCSettings::Custom(CustomRun {
             particles: 400,
             inactive: 3,

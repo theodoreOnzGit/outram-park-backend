@@ -5,7 +5,7 @@
 //!
 //! # Methodology
 //!
-//! `KeffSettings::tally_batch_log` / `FixedSourceSettings::tally_batch_log`
+//! `KeffSettings::tally_batch_log` / `Settings::options.tally_batch_log`
 //! take an optional `TallyBatchLog`; the drivers append the per-batch flat
 //! accumulator of the attached tally just before `flush_batch`. Scoring
 //! draws no random number, so (predictions fixed before running):
@@ -36,7 +36,7 @@ use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::compute::ThreadCount;
-use outram_mc_libs::physics::fixed_source::{FixedSource, FixedSourceSettings};
+use outram_mc_libs::physics::fixed_source::{FixedSource};
 use outram_mc_libs::physics::keff::{KeffResult, KeffSettings};
 use outram_mc_libs::physics::transport_csg::{SourceBox};
 use outram_mc_libs::stats::correlated_sigma::{TallyBatchLog, TallyBatchRecorder};
@@ -135,20 +135,20 @@ fn the_log_changes_no_bit_of_a_keff_run_and_holds_the_batch_sums() {
 #[test]
 fn a_run_without_a_log_records_nothing() {
     assert!(KeffSettings::default().tally_batch_log.is_none());
-    assert!(FixedSourceSettings::default().tally_batch_log.is_none());
+    assert!(outram_mc_libs::outrammc::Settings::fixed_source(1, 1).options.tally_batch_log.is_none());
 }
 
 #[test]
 fn the_fixed_source_driver_logs_each_batch_without_changing_the_tally() {
     let src = FixedSource::Point { r: Position::ZERO, energy_ev: 1.0e6 };
-    let s = FixedSourceSettings { n_particles: 400, n_batches: 5, seed: 3, normalise_tallies: false, ..Default::default() };
+    let s = {  let mut s = outram_mc_libs::outrammc::Settings::fixed_source(80, 5).seed(3); s.options.normalise_tallies = false; s };
     let mut plain = flux_tally();
-    outram_mc_libs::outrammc::Model::from_geometry(&geometry(), &[heu()]).run_fixed_source(&nuclides(), &src, &s, Some(&mut plain));
+    outram_mc_libs::outrammc::Model::from_geometry(&geometry(), &[heu()]).with_settings(s.clone()).run_fixed_source(&nuclides(), &src, Some(&mut plain));
 
     let log = TallyBatchLog::new();
-    let logged_settings = FixedSourceSettings { tally_batch_log: Some(log.clone()), ..s };
+    let logged_settings = {  let mut s = s; s.options.tally_batch_log = Some(log.clone()); s };
     let mut logged = flux_tally();
-    outram_mc_libs::outrammc::Model::from_geometry(&geometry(), &[heu()]).run_fixed_source(&nuclides(), &src, &logged_settings, Some(&mut logged));
+    outram_mc_libs::outrammc::Model::from_geometry(&geometry(), &[heu()]).with_settings(logged_settings.clone()).run_fixed_source(&nuclides(), &src, Some(&mut logged));
 
     assert_eq!(bits(&plain), bits(&logged));
     assert_eq!(log.len(), 5);

@@ -187,7 +187,7 @@ mod desktop {
     use outram_mc_libs::material::nuclide::Nuclide;
     use outram_mc_libs::physics::compute::ComputeType;
     use outram_mc_libs::physics::keff::KeffSettings;
-    use outram_mc_libs::physics::reactor_physics::{run_keff_reactor_physics, ReactorPhysicsConfig};
+    use outram_mc_libs::physics::reactor_physics::{ReactorPhysicsConfig};
     use outram_mc_libs::physics::transport_csg::SourceBox;
     use outram_mc_libs::pebble_beds::delta_tracking::{bounding_audit_line, Majorant};
     use outram_mc_libs::pebble_beds::fhr_pebble::{
@@ -757,7 +757,7 @@ mod desktop {
                 },
                 ..Default::default()
             };
-            let r = run_keff_reactor_physics(&pebble_csg, &mats, &nucs, &cfg)
+            let r = outram_mc_libs::outrammc::Model::from_geometry(&pebble_csg, &mats).run_reactor_physics(&nucs, &cfg)
                 .expect("CSG reactor physics");
             eprintln!(
                 "  k_eff (ring-RPT, CSG sphere) = {:.5} ± {:.5}",
@@ -886,7 +886,7 @@ mod desktop {
             },
             ..Default::default()
         };
-        let rpt_csg = run_keff_reactor_physics(&pebble, &mats, &nucs, &rp_cfg)
+        let rpt_csg = outram_mc_libs::outrammc::Model::from_geometry(&pebble, &mats).run_reactor_physics(&nucs, &rp_cfg)
             .expect("ring-RPT CSG pebble reactor physics");
         eprintln!(
             "  k_eff (ring-RPT pebble, CSG sphere) = {:.5} ± {:.5}   leak {:.2e}",

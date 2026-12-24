@@ -53,7 +53,7 @@ use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::material_sab::{assign_material_sab, MaterialSab};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::material::thermal::ThermalScattering;
-use outram_mc_libs::physics::fixed_source::{FixedSource, FixedSourceSettings};
+use outram_mc_libs::physics::fixed_source::{FixedSource};
 use outram_mc_libs::physics::keff::{GenerationReport, HistoryCounts, KeffSettings};
 use outram_mc_libs::physics::track_output::{TrackEvent, TrackRecorder};
 use outram_mc_libs::physics::transport_csg::{CsgGenerationReport, CsgPowerIteration, SourceBox};
@@ -184,16 +184,9 @@ impl Chain {
             None => (C::fresh_birth(&mut self.rng), C::FRESH_INCIDENT_EV),
         };
         let birth_energy_ev = u235.sample_fission_energy(e_in, &mut self.rng);
-        let settings = FixedSourceSettings {
-            n_particles: 1,
-            n_batches: 1,
-            seed: splitmix(&mut self.rng),
-            max_secondaries: 0,
-            temperature_k: phys.temperature_k,
-            ..Default::default()
-        };
+        let settings = {  let mut s = outram_mc_libs::outrammc::Settings::fixed_source(1, 1).seed(splitmix(&mut self.rng)); s.max_secondaries = 0; s };
         let mut recorder = TrackRecorder::new(1, C::MAX_STATES);
-        outram_mc_libs::outrammc::Model::from_geometry(&phys.geometry, &phys.materials).run_fixed_source_traced(&phys.nuclides, &FixedSource::Point { r: birth, energy_ev: birth_energy_ev }, &settings, None, Some(&mut recorder), None, None);
+        outram_mc_libs::outrammc::Model::from_geometry(&phys.geometry, &phys.materials).with_settings(settings.clone()).run_fixed_source_traced(&phys.nuclides, &FixedSource::Point { r: birth, energy_ev: birth_energy_ev }, None, Some(&mut recorder), None, None);
         let track = recorder.tracks.into_iter().next().unwrap_or_default();
         let h = History::from_track(self.next_index, birth, birth_energy_ev, from_fission, track);
         self.next_index += 1;

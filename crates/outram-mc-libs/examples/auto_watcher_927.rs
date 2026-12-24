@@ -24,12 +24,12 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use outram_mc_libs::material::nuclide::Nuclide;
-use outram_mc_libs::model::prelude::*;
-use outram_mc_libs::model::run::{
+use outram_mc_libs::outrammc::assembly::prelude::*;
+use outram_mc_libs::outrammc::assembly::run::{
     Progress, AUTO_PARTICLES, ENTROPY_MESH_DIVISIONS, MAX_INACTIVE_CYCLES, SETTLE_CYCLES,
     WATCH_EVERY_CYCLES, WATCH_NORMALITY_ALPHA, WATCH_PARTICLES, WATCH_WINDOW_CYCLES,
 };
-use outram_mc_libs::model::{AssembledModel, Model};
+use outram_mc_libs::outrammc::assembly::{AssembledModel, Model};
 use outram_mc_libs::physics::keff::KeffSettings as LowLevelKeffSettings;
 use outram_mc_libs::physics::transport_csg::CsgPowerIteration;
 use outram_mc_libs::stats::convergence::TraceDiagnosis;
@@ -560,7 +560,7 @@ fn load(case: &str) -> (AssembledModel, Vec<Nuclide>) {
 fn cmd_check(case: &str) {
     let (a, nuc) = load(case);
     let run = a
-        .keff_with(&nuc, &KeffSettings::new(MCSettings::Auto, None).silent())
+        .keff_with(&nuc, &PresetSettings::new(MCSettings::Auto, None).silent())
         .expect("auto run");
     let (d, act) = live_run(&a, &nuc, &DEFAULT, 1, 250);
     let ours_k: Vec<f64> = d.k.iter().chain(act.iter()).copied().collect();
@@ -572,11 +572,11 @@ fn cmd_check(case: &str) {
         "check {case}: Auto inactive {} (low {:?}, production {:?}); emulator inactive {} (low {:?}, production {:?}); k_by_cycle identical: {same_k}; entropy identical over the inactive cycles: {same_h}; Auto k {} ; emulator mean {:.5}",
         run.provenance.inactive_cycles,
         match &run.provenance.convergence {
-            outram_mc_libs::model::run::Convergence::Watched { low_population_passed_at, .. } => *low_population_passed_at,
+            outram_mc_libs::outrammc::assembly::run::Convergence::Watched { low_population_passed_at, .. } => *low_population_passed_at,
             _ => None,
         },
         match &run.provenance.convergence {
-            outram_mc_libs::model::run::Convergence::Watched { production_passed_at, .. } => *production_passed_at,
+            outram_mc_libs::outrammc::assembly::run::Convergence::Watched { production_passed_at, .. } => *production_passed_at,
             _ => None,
         },
         d.n_inactive,

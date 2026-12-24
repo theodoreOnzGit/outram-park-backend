@@ -28,7 +28,7 @@
 
 use outram_mc_libs::geometry::plot::decode_png;
 use outram_mc_libs::material::nuclide::Nuclide;
-use outram_mc_libs::model::prelude::*;
+use outram_mc_libs::outrammc::assembly::prelude::*;
 use outram_mc_libs::vv::godiva;
 use uom::si::f64::{Length, ThermodynamicTemperature};
 use uom::si::length::centimeter;
@@ -71,7 +71,7 @@ fn main() {
         .iter()
         .map(|n| Nuclide::from_core(n).expect("CORE nuclide"))
         .collect();
-    let settings = KeffSettings::new(
+    let settings = PresetSettings::new(
         MCSettings::Custom(CustomRun {
             particles: 1_000,
             inactive: 5,

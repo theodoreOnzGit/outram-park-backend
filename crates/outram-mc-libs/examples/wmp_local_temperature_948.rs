@@ -46,7 +46,7 @@ use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::material::processed::ProcessedEvaluation;
 use outram_mc_libs::physics::compute::{ComputeType, ThreadCount};
 use outram_mc_libs::physics::delta_tracking::majorant::Majorant;
-use outram_mc_libs::physics::keff::{run_keff, KeffSettings};
+use outram_mc_libs::physics::keff::{KeffSettings};
 use outram_mc_libs::physics::slowing_down::{
     slowing_down_grid, solve_on_grid, MixComponent, SlowingDownBand, SlowingDownGrid,
 };
@@ -657,7 +657,7 @@ fn stage_keff(threads: usize, histories: usize, active: usize) {
         let (m, nucs) = keff_case(900.0, mp);
         let s = KeffSettings { temperature_k: 900.0, compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(threads)), ..KeffSettings::new(histories, 20, active).seed(seed) };
         let t = Instant::now();
-        let r = run_keff(200.0, &m, &nucs, &s);
+        let r = outram_mc_libs::outrammc::BareSphere::new(200.0, &m, &s).run(&nucs);
         println!(
             "{label}: k = {:.5} ± {:.5} ({} × [20 + {active}], {:.1} s)",
             r.k_mean,

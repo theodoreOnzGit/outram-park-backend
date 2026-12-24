@@ -2,11 +2,11 @@
 //! [`MCDiagnostic`]s (gh #940, epic #925).
 //!
 //! ```no_run
-//! use outram_mc_libs::model::prelude::*;
+//! use outram_mc_libs::outrammc::assembly::prelude::*;
 //! # fn f(model: Model) -> Result<(), Box<dyn std::error::Error>> {
 //! let diagnostics = Diagnostics::default()
 //!     .with_spectrum_per_component(&model, EnergyGrid::default_spectrum());
-//! let run = model.keff(KeffSettings::new(MCSettings::Auto, Some(diagnostics)))?;
+//! let run = model.keff(PresetSettings::new(MCSettings::Auto, Some(diagnostics)))?;
 //! let factors = run.six_factors()?;              // Err if not requested
 //! run.diagnostics_report().write_zip("out/godiva.zip")?;
 //! # Ok(()) }
@@ -460,7 +460,7 @@ impl MCDiagnostic {
 }
 
 /// **The high-level outputs to collect**, passed as
-/// `KeffSettings::new(mc, Some(diagnostics))`. `None` there means k_eff
+/// `PresetSettings::new(mc, Some(diagnostics))`. `None` there means k_eff
 /// only. Two of one kind are allowed (spectra in several regions, six
 /// factors at several edges); their results are told apart by their
 /// settings.

@@ -77,6 +77,7 @@
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
+use crate::tally::scoring::{SegmentPoint};
 use crate::geometry::cell::{RegionToken, SurfaceToken};
 use crate::geometry::geometry::Coord;
 use crate::geometry::distribcell::DistribcellOffsets;
@@ -411,23 +412,8 @@ pub fn scores_crossings(tally: &Tally) -> bool {
 /// particle (then `material_from` is OpenMC's stale `material_last`). The
 /// weight is the particle's, signed by [`crossing_sign`].
 #[allow(clippy::too_many_arguments)]
-pub fn score_crossing(
-    batch: &mut [f64],
-    tally: &Tally,
-    geom: &Geometry,
-    levels: &[Coord],
-    hist: &EventHistory,
-    cell_idx: usize,
-    universe_idx: usize,
-    energy: f64,
-    weight: f64,
-    surface: usize,
-    r_flight: Position,
-    u: Direction,
-    d: f64,
-    leaked: bool,
-    cell_instance: Option<usize>,
-) {
+pub fn score_crossing(batch: &mut [f64], tally: &Tally, geom: &Geometry, levels: &[Coord], hist: &EventHistory, point: &SegmentPoint, surface: usize, leaked: bool) {
+    let SegmentPoint { cell_idx, universe_idx, cell_instance, energy, weight, r_flight, u, d } = *point;
     if !scores_crossings(tally) {
         return;
     }
@@ -493,22 +479,8 @@ pub fn score_crossing(
 /// surface-tracking and the delta-tracking arm of `transport_history_vr_urr`,
 /// once per flight (delta tracking: new work, not upstream).
 #[allow(clippy::too_many_arguments)]
-pub fn score_mesh_surface_segment(
-    batch: &mut [f64],
-    tally: &Tally,
-    geom: &Geometry,
-    hist: &EventHistory,
-    cell_idx: usize,
-    universe_idx: usize,
-    cell_instance: Option<usize>,
-    energy: f64,
-    weight: f64,
-    crossing: Option<usize>,
-    collides: bool,
-    r_flight: Position,
-    u: Direction,
-    d: f64,
-) {
+pub fn score_mesh_surface_segment(batch: &mut [f64], tally: &Tally, geom: &Geometry, hist: &EventHistory, point: &SegmentPoint, crossing: Option<usize>, collides: bool) {
+    let SegmentPoint { cell_idx, universe_idx, cell_instance, energy, weight, r_flight, u, d } = *point;
     if !tally.filters.iter().any(|f| matches!(f, FilterKind::MeshSurface(_))) {
         return;
     }

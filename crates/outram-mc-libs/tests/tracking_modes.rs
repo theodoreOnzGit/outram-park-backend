@@ -22,8 +22,8 @@
 
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::material::nuclide::Nuclide;
-use outram_mc_libs::physics::fixed_source::{FixedSource, FixedSourceSettings};
-use outram_mc_libs::physics::physics_mg::{Mgxs, MgxsLibrary, MgSettings};
+use outram_mc_libs::physics::fixed_source::{FixedSource};
+use outram_mc_libs::physics::physics_mg::{Mgxs, MgxsLibrary};
 use outram_mc_libs::physics::transport_csg::SourceBox;
 use outram_mc_libs::tally::tally::{ScoreType, Tally};
 use outram_mc_libs::outrammc::{
@@ -86,8 +86,9 @@ fn fixed_source_and_multigroup_follow_the_setting() {
         };
         let mut tally = Tally::new(1, "flux", vec![], vec![ScoreType::Flux]);
         let source = FixedSource::Point { r: Position::ZERO, energy_ev: 2.0e6 };
-        let settings = FixedSourceSettings { n_particles: 4000, n_batches: 10, ..Default::default() };
-        model.run_fixed_source(&nuclides, &source, &settings, Some(&mut tally));
+        let mut settings = outram_mc_libs::outrammc::Settings::fixed_source(400, 10);
+        settings.tracking = tracking;
+        model.with_settings(settings.clone()).run_fixed_source(&nuclides, &source, Some(&mut tally));
         tally.bins[0].sum / 10.0
     };
     let (surface, delta) = (flux(TrackingMode::Hybrid), flux(TrackingMode::Delta));
@@ -109,8 +110,9 @@ fn fixed_source_and_multigroup_follow_the_setting() {
         let model = model(false, tracking);
         let h = 3.0;
         let source = SourceBox { lower: Position::new(-h, -h, -h), upper: Position::new(h, h, h) };
-        let settings = MgSettings { n_particles: 4000, n_inactive: 10, n_active: 30, seed: 1 };
-        let r = model.run_mg(&lib, source, &settings);
+        let mut settings = outram_mc_libs::outrammc::Settings::eigenvalue(4000, 40, 10).seed(1);
+        settings.tracking = tracking;
+        let r = model.with_settings(settings.clone().source(source)).run_mg(&lib);
         (r.k_mean, r.k_std)
     };
     let (surface, delta) = (mg(TrackingMode::Hybrid), mg(TrackingMode::Delta));

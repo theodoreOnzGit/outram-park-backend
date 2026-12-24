@@ -178,7 +178,7 @@ use outram_mc_libs::vv::godiva::{self, RADIUS_CM, TEMPERATURE_K};
 #[cfg(not(target_os = "android"))]
 use outram_mc_libs::material::nuclide::Nuclide;
 #[cfg(not(target_os = "android"))]
-use outram_mc_libs::physics::keff::{run_keff, KeffResult, KeffSettings};
+use outram_mc_libs::physics::keff::{KeffResult, KeffSettings};
 #[cfg(not(target_os = "android"))]
 use outram_mc_libs::rng::distributions::watt;
 
@@ -277,7 +277,7 @@ fn run_cpu_keff(material: &Material, nuclides: &[Nuclide]) -> KeffResult {
     );
 
     let t0 = Instant::now();
-    let result = run_keff(RADIUS_CM, material, nuclides, &settings);
+    let result = outram_mc_libs::outrammc::BareSphere::new(RADIUS_CM, material, &settings).run(nuclides);
     let wall = t0.elapsed().as_secs_f64();
 
     let total_histories = settings.n_particles * (settings.n_inactive + settings.n_active);

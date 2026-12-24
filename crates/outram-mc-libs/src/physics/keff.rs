@@ -74,7 +74,8 @@
 //! ```no_run
 //! use outram_mc_libs::material::material::{Material, NuclideComponent};
 //! use outram_mc_libs::material::nuclide::Nuclide;
-//! use outram_mc_libs::physics::keff::{run_keff, KeffSettings};
+//! use outram_mc_libs::outrammc::BareSphere;
+//! use outram_mc_libs::physics::keff::KeffSettings;
 //!
 //! // Godiva: bare HEU sphere, r ≈ 8.741 cm.
 //! let nuclides = vec![
@@ -82,17 +83,12 @@
 //!     Nuclide::from_core("U235").unwrap(),
 //!     Nuclide::from_core("U238").unwrap(),
 //! ];
-//! let mat = Material {
-//!     id: 1,
-//!     name: "HEU".into(),
-//!     temperature_kelvin: 293.6,
-//!     components: vec![
-//!         NuclideComponent { nuclide_idx: 0, atom_density: 4.9184e-4 },
-//!         NuclideComponent { nuclide_idx: 1, atom_density: 4.4994e-2 },
-//!         NuclideComponent { nuclide_idx: 2, atom_density: 2.4984e-3 },
-//!     ],
-//! };
-//! let result = run_keff(8.7407, &mat, &nuclides, &KeffSettings::default());
+//! let mat = Material::new(1, "HEU", vec![
+//!     NuclideComponent::new(0, 4.9184e-4),
+//!     NuclideComponent::new(1, 4.4994e-2),
+//!     NuclideComponent::new(2, 2.4984e-3),
+//! ], 293.6);
+//! let result = BareSphere::new(8.7407, &mat, &KeffSettings::default()).run(&nuclides);
 //! println!("k = {:.5} ± {:.5}", result.k_mean, result.k_std);
 //! ```
 
@@ -118,8 +114,10 @@ use crate::mathf::RealMath;
 
 /// What one generation's track-length `k` is divided by.
 ///
-/// The two agree bit for bit unless uniform fission site weighting is on: an
-/// unweighted source's weights sum to the particle count exactly.
+/// The two agree bit for bit when the source holds `n_particles` sites of
+/// weight 1. They differ under uniform fission site weighting, and when the box
+/// source gives up on a site (10 000 rejections, a very small fissile volume),
+/// which leaves the first generation short.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum KNormalisation {
     /// OpenMC's `n_particles` (`src/eigenvalue.cpp:73-77`). Its own `TODO`
@@ -259,10 +257,11 @@ pub struct KeffSettings {
     /// (gh:#2195). `false` as OpenMC, which applies no clamp.
     pub two_body_cap: bool,
     /// Keep only initial-source points that lie in fissionable material
-    /// (OpenMC's `only_fissionable` source constraint, which its `fission`
-    /// spatial distribution has). `true` by default. OpenMC's `box` and
-    /// `point` sources are **not** restricted: set `false` to reproduce them,
-    /// or a source box holding little or no fuel loses sites (gh:#2197).
+    /// (OpenMC's `fissionable` source constraint). `false` by default, as OpenMC
+    /// (`IndependentSource`, `src/source.cpp`: `only_fissionable_` unset).
+    /// ~~`true` by default~~ **CHANGED 2026-12-24** (maintainer: all source
+    /// defaults the same as OpenMC). A deck with
+    /// `constraints={"fissionable": True}` sets it `true` (gh:#2197).
     pub source_only_fissionable: bool,
     /// The initial source's energy \[eV\] (a plain `f64` like
     /// [`Self::temperature_k`]: a `uom` field would make these settings
@@ -313,7 +312,7 @@ impl Default for KeffSettings {
             delta_tally_estimator: Default::default(),
             seeding: Default::default(),
             two_body_cap: false,
-            source_only_fissionable: true,
+            source_only_fissionable: false,
             source_energy_ev: None,
             k_normalisation: KNormalisation::OpenMc,
             tally_batch_log: None,
@@ -601,7 +600,7 @@ struct Site {
 /// -- which *does* take tallies -- against the converged source distribution.
 /// Expecting a `Some(&mut tally)` argument here and finding none is a common
 /// first guess, so it is stated rather than left to be inferred.
-pub fn run_keff(
+pub(crate) fn run_keff(
     radius_cm: f64,
     material: &Material,
     nuclides: &[Nuclide],
@@ -1264,7 +1263,7 @@ pub(crate) fn run_keff_gpu(
 /// table's dense-resampling approximation of Sigma_t and (b) `f32` rounding of
 /// the first-flight lookup — the RNG stream is otherwise identical.
 #[cfg(all(feature = "std", not(target_os = "android")))]
-pub fn run_keff_gpu_inner(
+pub(crate) fn run_keff_gpu_inner(
     ctx: &crate::gpu::GpuContext,
     radius_cm: f64,
     material: &Material,
@@ -1475,7 +1474,7 @@ struct LiveNeutron {
 /// the trusted reference within combined statistical uncertainty. The CPU
 /// single-thread `f64` path remains the trusted, bit-reproducible reference.
 #[cfg(all(feature = "std", not(target_os = "android")))]
-pub fn run_keff_gpu_batched(
+pub(crate) fn run_keff_gpu_batched(
     ctx: &crate::gpu::GpuContext,
     radius_cm: f64,
     material: &Material,
@@ -1846,7 +1845,7 @@ fn bank_event_site_records(
 /// and GPU backends it uses independent per-history LCG streams (f32 uniforms), so
 /// it is a statistically independent estimate of the same eigenvalue — not
 /// bit-locked to `run_keff_cpu_single`, but agreeing within combined uncertainty.
-pub fn run_keff_event_cpu_mirror(
+pub(crate) fn run_keff_event_cpu_mirror(
     radius_cm: f64,
     material: &Material,
     nuclides: &[Nuclide],
@@ -1879,7 +1878,7 @@ pub struct EventGenerationReport {
 
 /// [`run_keff_event_cpu_mirror`] that also returns each generation's
 /// [`EventGenerationReport`].
-pub fn run_keff_event_cpu_mirror_reports(
+pub(crate) fn run_keff_event_cpu_mirror_reports(
     radius_cm: f64,
     material: &Material,
     nuclides: &[Nuclide],
@@ -1899,7 +1898,7 @@ pub fn run_keff_event_cpu_mirror_reports(
 /// [`run_keff_gpu_event`] that also returns each generation's
 /// [`EventGenerationReport`].
 #[cfg(all(feature = "std", not(target_os = "android")))]
-pub fn run_keff_gpu_event_reports(
+pub(crate) fn run_keff_gpu_event_reports(
     ctx: &crate::gpu::GpuContext,
     radius_cm: f64,
     material: &Material,
@@ -1941,7 +1940,7 @@ pub fn run_keff_gpu_event_reports(
 /// ([`run_keff_event_cpu_mirror`]) by the V&V gate in
 /// [`crate::gpu::batched_event`].
 #[cfg(all(feature = "std", not(target_os = "android")))]
-pub fn run_keff_gpu_event(
+pub(crate) fn run_keff_gpu_event(
     ctx: &crate::gpu::GpuContext,
     radius_cm: f64,
     material: &Material,

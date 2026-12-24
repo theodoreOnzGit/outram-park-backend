@@ -22,10 +22,7 @@ use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::material::thermal::ThermalScattering;
 use outram_mc_libs::physics::compute::{ComputeType, ThreadCount};
 use outram_mc_libs::physics::keff::KeffSettings;
-use outram_mc_libs::physics::reactor_physics::{
-    assemble_six_factors, run_keff_reactor_physics, Estimate, ReactorPhysicsConfig,
-    ReactorPhysicsReport, SixFactors, CONSISTENCY_BAND,
-};
+use outram_mc_libs::physics::reactor_physics::{assemble_six_factors, Estimate, ReactorPhysicsConfig, ReactorPhysicsReport, SixFactors, CONSISTENCY_BAND};
 use outram_mc_libs::physics::transport_csg::SourceBox;
 use std::time::Instant;
 
@@ -184,7 +181,7 @@ pub fn run_case(
         },
     );
     let t0 = Instant::now();
-    let report = run_keff_reactor_physics(geom, mats, nuclides, &cfg).expect("reactor physics");
+    let report = outram_mc_libs::outrammc::Model::from_geometry(geom, mats).run_reactor_physics(nuclides, &cfg).expect("reactor physics");
     let wall_s = t0.elapsed().as_secs_f64();
     let sf = &report.six_factors;
     match split {

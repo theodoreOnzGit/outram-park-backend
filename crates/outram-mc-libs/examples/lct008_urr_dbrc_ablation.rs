@@ -103,7 +103,7 @@ use std::time::Instant;
 use njoy_outram_park_fork::reference_data::reference_endf;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
-use outram_mc_libs::physics::keff::{run_keff, KeffSettings};
+use outram_mc_libs::physics::keff::{KeffSettings};
 
 const TEMP_K: f64 = 293.6;
 const FUEL_VF: f64 = 0.30;
@@ -224,8 +224,8 @@ fn main() {
     println!("  seed    k(URR+DBRC)      k(ablated)      diff [pcm]");
     for s in 0..seeds {
         let settings = KeffSettings { temperature_k: TEMP_K, ..KeffSettings::new(particles, 30, 120).seed(1 + s as u64) };
-        let a = run_keff(RADIUS_CM, &material("full"), &full, &settings);
-        let b = run_keff(RADIUS_CM, &material("ablated"), &ablated, &settings);
+        let a = outram_mc_libs::outrammc::BareSphere::new(RADIUS_CM, &material("full"), &settings).run(&full);
+        let b = outram_mc_libs::outrammc::BareSphere::new(RADIUS_CM, &material("ablated"), &settings).run(&ablated);
         let d = 1.0e5 * (b.k_mean - a.k_mean);
         println!(
             "  {:4}    {:.5}         {:.5}        {d:+8.1}",

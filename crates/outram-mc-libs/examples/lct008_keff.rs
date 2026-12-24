@@ -544,7 +544,7 @@ use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::material::thermal::ThermalScattering;
 use outram_mc_libs::physics::compute::ComputeType;
 use outram_mc_libs::physics::keff::KeffSettings;
-use outram_mc_libs::physics::reactor_physics::{run_keff_reactor_physics, ReactorPhysicsConfig};
+use outram_mc_libs::physics::reactor_physics::{ReactorPhysicsConfig};
 use outram_mc_libs::physics::transport_csg::{SourceBox};
 use std::collections::BTreeMap;
 use std::time::Instant;
@@ -1096,7 +1096,7 @@ fn report_six_factors(
         ..Default::default()
     };
     let t = Instant::now();
-    let rep = match run_keff_reactor_physics(geom, materials, nuclides, &cfg) {
+    let rep = match outram_mc_libs::outrammc::Model::from_geometry(geom, materials).run_reactor_physics(nuclides, &cfg) {
         Ok(r) => r,
         Err(e) => {
             eprintln!("  six-factor run failed: {e:?}");
