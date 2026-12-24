@@ -24,8 +24,11 @@ only, and the same particle count.
 Particles for the script are 8335 (counted in its own lattice) x 9508.
 
 The `check` mode then wrote `model.xml` (44 MB: 237470 cells, 165472 surfaces,
-72006 universes; 17.7 s) and was killed (signal 9) while OpenMC loaded it, at a
-peak of 13577 MB after 1360 s. Cause not diagnosed. `run` mode not attempted.
+72006 universes; 17.7 s) and was killed (signal 9) before the geometry result
+printed, at a peak of 13577 MB after 1360 s. That is in `openmc.lib.init()` or
+in the material lookups after it; no log separates the two. The peak includes
+the Python objects for the bed, in the same process. Cause not diagnosed.
+`run` mode not attempted.
 
 Host: Intel Xeon @ 2.10 GHz, 4 logical cores, 15 GB RAM, Linux 6.18, CPU only,
 cloud container. OpenMC 687f630 (dev), ENDF/B-VIII.0 HDF5 library from
