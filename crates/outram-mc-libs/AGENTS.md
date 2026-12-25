@@ -113,7 +113,10 @@ worked example. For meshes, plot the mesh itself (cells, patches, zones).
   as they apply.
 - **Check for performance defects too**, not only for wrong numbers: time the
   same model in both codes, record the hardware, and trace an unexplained gap
-  to the algorithm that causes it.
+  to the algorithm that causes it. A timing within 5-10 % of OpenMC needs no
+  tracing into upstream (maintainer, 2026-12-25). A timing is noisy and
+  depends on what else the machine is running: it is a check to record, never a
+  pass/fail test. Time both codes on an otherwise idle machine, more than once.
 - **No non-deterministic test, such as agreement within statistical noise,
   where the upstream source and a deterministic code-to-code comparison are
   available.**

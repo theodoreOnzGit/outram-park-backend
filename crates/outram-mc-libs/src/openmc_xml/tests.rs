@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 use super::*;
-use crate::geometry::cell::RegionToken;
+use crate::geometry::cell::{RegionToken, SurfaceToken};
+use crate::geometry::geometry::Geometry;
+use crate::geometry::position::{Direction, Position};
 use crate::geometry::surface::BoundaryType;
 
 const MATERIALS: &str = r#"<?xml version="1.0"?>
@@ -112,4 +114,142 @@ fn the_older_eigenvalue_block_gives_the_counts_and_the_run_mode() {
         }
         Err(e) => panic!("the deck is valid: {e}"),
     }
+}
+
+/// A 3-ring `y` hex lattice whose tiles are numbered in the drawn order lands
+/// where OpenMC's `fill_lattice_y` puts them: the same array as the ring
+/// constructor gives from the Python ring order.
+#[test]
+fn a_hex_lattice_is_filled_as_openmc_fills_it() {
+    use crate::geometry::lattice::{HexLattice, HexOrientation, Lattice};
+    use crate::geometry::position::Position;
+    // Universe 10 + k marks ring-order position k; the drawn rows of a 3-ring
+    // `y` lattice (`openmc/lattice.py`, `_repr_axial_slice_y`) list the ring
+    // positions below.
+    let outer_ring = |i: usize| 10 + i;
+    let inner_ring = |i: usize| 22 + i;
+    let centre = 28;
+    let drawn = [
+        outer_ring(0),
+        outer_ring(11), outer_ring(1),
+        outer_ring(10), inner_ring(0), outer_ring(2),
+        inner_ring(5), inner_ring(1),
+        outer_ring(9), centre, outer_ring(3),
+        inner_ring(4), inner_ring(2),
+        outer_ring(8), inner_ring(3), outer_ring(4),
+        outer_ring(7), outer_ring(5),
+        outer_ring(6),
+    ];
+    let words: alloc::vec::Vec<alloc::string::String> =
+        drawn.iter().map(|u| alloc::format!("{u}")).collect();
+    let mut geometry = alloc::string::String::from(
+        "<geometry><surface id=\"1\" type=\"sphere\" coeffs=\"0 0 0 50\" boundary=\"vacuum\"/>",
+    );
+    geometry.push_str("<cell id=\"1\" universe=\"0\" region=\"-1\" fill=\"3\"/>");
+    for u in 10..29 {
+        geometry.push_str(&alloc::format!(
+            "<cell id=\"{u}\" universe=\"{u}\" material=\"void\"/>"
+        ));
+    }
+    geometry.push_str(&alloc::format!(
+        "<hex_lattice id=\"3\" n_rings=\"3\"><center>0 0</center><pitch>1</pitch>\
+         <universes>{}</universes></hex_lattice></geometry>",
+        words.join(" ")
+    ));
+    let model = match read(MATERIALS, &geometry, SETTINGS) {
+        Ok(model) => model,
+        Err(e) => panic!("the deck is valid: {e}"),
+    };
+    let geometry = model.geometry.geometry;
+    let Lattice::Hex(read_in) = &geometry.lattices[0] else {
+        panic!("a hex lattice");
+    };
+    let index = |id: usize| geometry.universes.iter().position(|u| u.id == id as i32);
+    let ring = |from: usize, n: usize| -> alloc::vec::Vec<usize> {
+        (from..from + n).filter_map(index).collect()
+    };
+    let rings = [ring(10, 12), ring(22, 6), ring(28, 1)];
+    let built =
+        HexLattice::from_rings(3, HexOrientation::Y, Position::ZERO, 1.0, &rings, None);
+    assert_eq!(read_in.universes, built.universes);
+}
+
+/// The settings OpenMC's Python writes for the Seker bed.
+#[test]
+fn resonance_scattering_and_the_rejection_fraction_are_read() {
+    let settings = SETTINGS.replace(
+        "</settings>",
+        "<source_rejection_fraction>1e-05</source_rejection_fraction>\
+         <resonance_scattering><enable>true</enable><method>rvs</method></resonance_scattering>\
+         </settings>",
+    );
+    for (text, on) in [(SETTINGS.into(), false), (settings, true)] {
+        let text: alloc::string::String = text;
+        match read(MATERIALS, GEOMETRY, &text) {
+            Ok(model) => assert_eq!(model.settings.resonance_scattering, on),
+            Err(e) => panic!("the deck is valid: {e}"),
+        }
+    }
+}
+
+/// A written geometry reads back to the same material everywhere: rect and hex
+/// lattices, a union inside an intersection, a complement and a translation.
+#[test]
+fn a_written_geometry_reads_back_the_same() {
+    let tiles = alloc::vec!["2"; 7 * 2].join(" ").replacen('2', "3", 3);
+    let deck = alloc::format!(
+        "<geometry>\
+         <surface id=\"1\" type=\"z-cylinder\" coeffs=\"0 0 6\" boundary=\"vacuum\"/>\
+         <surface id=\"2\" type=\"z-plane\" coeffs=\"-4\" boundary=\"vacuum\"/>\
+         <surface id=\"3\" type=\"z-plane\" coeffs=\"4\" boundary=\"vacuum\"/>\
+         <surface id=\"4\" type=\"sphere\" coeffs=\"0 0 0 0.4\"/>\
+         <surface id=\"5\" type=\"z-plane\" coeffs=\"0\"/>\
+         <surface id=\"6\" type=\"x-plane\" coeffs=\"0\"/>\
+         <cell id=\"1\" region=\"-1 2 -3 (5 | -6) \" fill=\"10\"/>\
+         <cell id=\"2\" region=\"-1 2 -3 ~(5 | -6) 6\" fill=\"11\" translation=\"0.1 0.2 0\"/>\
+         <cell id=\"7\" region=\"-1 2 -3 ~(5 | -6) -6\" fill=\"11\" translation=\"0.3 0 0.1\"/>\
+         <cell id=\"3\" universe=\"2\" region=\"-4\" material=\"1\"/>\
+         <cell id=\"4\" universe=\"2\" region=\"4\" material=\"2\"/>\
+         <cell id=\"5\" universe=\"3\" material=\"2\"/>\
+         <cell id=\"6\" universe=\"4\" material=\"1\"/>\
+         <hex_lattice id=\"10\" n_rings=\"2\" n_axial=\"2\"><center>0 0 0</center>\
+         <pitch>2 3</pitch><outer>4</outer><universes>{tiles}</universes></hex_lattice>\
+         <lattice id=\"11\"><dimension>2 3</dimension><lower_left>-2 -3</lower_left>\
+         <pitch>2 2</pitch><outer>4</outer><universes>2 3 3 2 2 2</universes></lattice>\
+         </geometry>"
+    );
+    let first = match read(MATERIALS, &deck, SETTINGS) {
+        Ok(model) => model.geometry.geometry,
+        Err(e) => panic!("the deck is valid: {e}"),
+    };
+    let (written, materials) = match write_geometry(&first) {
+        Ok(written) => written,
+        Err(e) => panic!("writable: {e}"),
+    };
+    assert_eq!(materials.into_iter().collect::<alloc::vec::Vec<_>>(), [0, 1]);
+    let second = match read(MATERIALS, &written, SETTINGS) {
+        Ok(model) => model.geometry.geometry,
+        Err(e) => panic!("its own output is valid: {e}\n{written}"),
+    };
+    let u = Direction { u: 0.48, v: 0.6, w: 0.64 };
+    let mut found = [0usize; 2];
+    let mut seed = 7u64;
+    for _ in 0..20_000 {
+        let mut next = || {
+            seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+            (seed >> 11) as f64 / (1u64 << 53) as f64
+        };
+        let r = Position::new(14.0 * next() - 7.0, 14.0 * next() - 7.0, 10.0 * next() - 5.0);
+        let at = |g: &Geometry| {
+            g.locate(r, u, SurfaceToken::NONE).and_then(|path| path.material)
+        };
+        let (a, b) = (at(&first), at(&second));
+        assert_eq!(a, b, "at {r:?}");
+        if let Some(m) = a {
+            found[m] += 1;
+        }
+    }
+    assert!(found[0] > 0 && found[1] > 0, "both materials sampled: {found:?}");
+    // Lattice 11 is filled twice, so it sits behind a wrapper universe.
+    assert!(written.contains("universe=\"900000\""), "{written}");
 }

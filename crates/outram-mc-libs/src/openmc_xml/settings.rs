@@ -39,6 +39,8 @@ pub struct XmlSettings {
     pub source: Option<SourceSpace>,
     /// \[K\]; OpenMC's default is 293.6.
     pub temperature_default: f64,
+    /// `<resonance_scattering>` is enabled (method `rvs`).
+    pub resonance_scattering: bool,
 }
 
 /// Elements that only change what is written, not what is computed.
@@ -55,6 +57,9 @@ pub(super) fn read(root: &Node) -> Result<XmlSettings, XmlError> {
     ];
     known.extend(OUTPUT_ONLY);
     known.extend(UNREAD_UPSTREAM);
+    // Only the threshold of an error message about a poor source box.
+    known.push("source_rejection_fraction");
+    known.push("resonance_scattering");
     if let Err(e) = root.only(&known) {
         return Err(e);
     }
@@ -88,6 +93,18 @@ pub(super) fn read(root: &Node) -> Result<XmlSettings, XmlError> {
             return Err(XmlError::Unsupported(format!("temperature_method `{method}`")));
         }
     }
+    let resonance_scattering = match root.each("resonance_scattering").next() {
+        None => false,
+        Some(node) => {
+            if let Err(e) = node.only(&["enable", "method"]) {
+                return Err(e);
+            }
+            if let Some(method) = node.field("method").filter(|&m| m != "rvs") {
+                return Err(XmlError::Unsupported(format!("resonance scattering `{method}`")));
+            }
+            node.field("enable") == Some("true")
+        }
+    };
     let sources: alloc::vec::Vec<&Node> = root.each("source").collect();
     let source = match sources.as_slice() {
         [] => None,
@@ -124,6 +141,7 @@ pub(super) fn read(root: &Node) -> Result<XmlSettings, XmlError> {
                 seed,
                 source,
                 temperature_default: temperature,
+                resonance_scattering,
             })
         }
         (Err(e), ..) | (_, Err(e), ..) | (_, _, Err(e), ..) | (_, _, _, Err(e), ..) => Err(e),

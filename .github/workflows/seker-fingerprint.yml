@@ -1,0 +1,161 @@
+# HTR-10 full model over the loading heights: OpenMC with PETIR's maths and
+# OpenMC with the system libm, on the same model.xml. OutramMC is left out
+# until it matches OpenMC on this model (see the README).
+# 10000 particles, 5 inactive and 135 active generations, seed 1, one thread.
+# Method and results:
+# `crates/outram-mc-libs/verification_and_validation/seker_bed_openmc/README.md`.
+#
+# One job per height; the two runs go one after another on the same runner, so
+# their times compare. Each job uploads its records as `htr10-full-Nxx`.
+#
+# Start it by `workflow_dispatch` (once this file is on `main`), by pushing to a
+# `ci-run/seker-fingerprint/**` branch, or by changing `run.txt` beside the deck.
+
+name: seker fingerprint
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "ci-run/seker-fingerprint/**"
+      - "claude/relaxed-faraday-n4qogs"
+    paths:
+      - "crates/outram-mc-libs/verification_and_validation/seker_bed_openmc/openmc_inputs/run.txt"
+
+permissions:
+  contents: read
+
+env:
+  XS_URL: https://anl.box.com/shared/static/uhbxlrx7hvxqw27psymfbhi7bx7s6u6a.xz
+  XS_SHA256: 200cc6b97aa8cacc3f70ebc169bb91cf39381875fc80fb91ec5d84292da9b970
+  XS_KEY: endfb80-hdf5-200cc6b9-htr10-full
+
+jobs:
+  library:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/cache@v4
+        id: cache
+        with:
+          path: xs
+          key: ${{ env.XS_KEY }}
+          lookup-only: true
+      - name: Download and unpack
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          set -o pipefail
+          mkdir -p xs
+          curl -sSL --retry 4 "$XS_URL" \
+            | tee >(sha256sum | cut -d' ' -f1 > sha) \
+            | tar -xJf - -C xs --wildcards \
+                'endfb-viii.0-hdf5/cross_sections.xml' \
+                'endfb-viii.0-hdf5/neutron/*' \
+                'endfb-viii.0-hdf5/thermal/c_Graphite_30p.h5' \
+                'endfb-viii.0-hdf5/thermal/c_Si_in_SiC.h5' \
+                'endfb-viii.0-hdf5/thermal/c_C_in_SiC.h5' \
+                'endfb-viii.0-hdf5/thermal/c_U_in_UO2.h5' \
+                'endfb-viii.0-hdf5/thermal/c_O_in_UO2.h5'
+          sleep 5
+          test "$(cat sha)" = "$XS_SHA256"
+
+  run:
+    needs: library
+    # The prebuilt OpenMC library was built on Ubuntu 24.04.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        layers: [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+    steps:
+      - uses: actions/checkout@v4
+
+      # Only that folder of the ACE submodule: the rest is large.
+      - name: OpenMC library and the PETIR shim source
+        run: |
+          ace=reference-data/ace
+          git -C "$ace" init -q
+          git -C "$ace" remote add origin https://github.com/theodoreOnzGit/ace_and_other_data.git
+          git -C "$ace" sparse-checkout set openmc-bit-parity
+          git -C "$ace" fetch -q --depth 1 --filter=blob:none origin "$(git rev-parse HEAD:$ace)"
+          git -C "$ace" checkout -q FETCH_HEAD
+          git submodule update --init --depth 1 upstream/openmc
+
+      - uses: actions/cache/restore@v4
+        with:
+          path: xs
+          key: ${{ env.XS_KEY }}
+          fail-on-cache-miss: true
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: OpenMC's run-time libraries and Python package
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libhdf5-103-1t64 libhdf5-hl-100t64 libpng16-16t64 libgomp1
+          python -m pip install ./upstream/openmc
+
+      - name: Rust toolchain
+        run: rustup toolchain install && cargo --version
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: seker-fingerprint
+          cache-on-failure: true
+
+      # Built from this commit's PETIR, not the prebuilt one in the submodule.
+      - name: Build the shim and the tally tap
+        run: |
+          cargo build --release --locked \
+            --manifest-path reference-data/ace/openmc-bit-parity/shim/Cargo.toml \
+            --target-dir target/petir-shim
+          cc -O2 -shared -fPIC -o target/libtally_tap.so -ldl \
+            crates/outram-mc-libs/verification_and_validation/seker_bed_openmc/openmc_inputs/tally_tap.c
+
+      # nee_soon's assemble_explicit_triso: zoned reflector, borings, cone.
+      - name: Write the full model
+        run: |
+          mkdir -p "$RUNNER_TEMP/model"
+          cargo run --release -p nee_soon --example htr10_openmc_xml_export -- \
+            "$RUNNER_TEMP/model/model.xml" ${{ matrix.layers }} 10000 140 5
+
+      - name: Hardware
+        run: |
+          mkdir -p records
+          {
+            echo "cpu: $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2)"
+            echo "logical cores: $(nproc); threads used by each run: 1"
+            echo "ram: $(free -g | awk '/Mem/ {print $2}') GB; $(uname -sr); CPU only"
+            echo "commit: $GITHUB_SHA"
+          } | tee records/hardware.txt
+
+      - name: OpenMC, PETIR maths then system libm
+        run: |
+          openmc="$PWD/reference-data/ace/openmc-bit-parity"
+          LD_LIBRARY_PATH="$openmc" \
+          python crates/outram-mc-libs/verification_and_validation/seker_bed_openmc/openmc_inputs/seker_fingerprint.py \
+            --lib "$openmc/libopenmc.so" \
+            --shim "$PWD/target/petir-shim/release/libpetir_libm_shim.so" \
+            --tap "$PWD/target/libtally_tap.so" \
+            --xs xs/endfb-viii.0-hdf5/cross_sections.xml \
+            --model "$RUNNER_TEMP/model/model.xml" --layers ${{ matrix.layers }} \
+            --case "HTR-10 full model (nee_soon assemble_explicit_triso)" \
+            --work "$RUNNER_TEMP/work" --out records
+
+      - name: Compare
+        if: always()
+        run: |
+          {
+            echo "## N = ${{ matrix.layers }}"
+            python crates/outram-mc-libs/verification_and_validation/seker_bed_openmc/openmc_inputs/seker_compare.py records
+          } | tee records/summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: htr10-full-N${{ matrix.layers }}
+          path: records
+          if-no-files-found: warn

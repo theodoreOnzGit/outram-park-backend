@@ -12,7 +12,9 @@
 //! densities; [`MaterialCard::atom_densities`] does OpenMC's unit conversion
 //! once the caller knows each nuclide's atomic weight ratio.
 //!
-//! **Not read yet:** hex lattices, cell rotation, source energy and angle
+//! Hex lattices are read for orientation `y` (2026-12-24).
+//!
+//! **Not read yet:** `x` hex lattices, cell rotation, source energy and angle
 //! distributions, macroscopic (multigroup) data, and tallies (their presence
 //! is reported in [`XmlModel::has_tallies`]).
 
@@ -27,11 +29,13 @@ mod geometry;
 mod materials;
 mod settings;
 mod tree;
+mod write;
 
 #[cfg(test)]
 mod tests;
 
 pub use geometry::XmlGeometry;
+pub use write::write_geometry;
 pub use materials::{DensityUnits, MaterialCard, Percent};
 pub use settings::{RunMode, SourceSpace, XmlSettings};
 
