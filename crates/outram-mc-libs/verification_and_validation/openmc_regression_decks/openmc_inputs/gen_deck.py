@@ -214,9 +214,10 @@ def tally_filter(f, materials):
             raise Unsupported(f"{type(mesh).__name__}")
         if type(f) is openmc.MeshSurfaceFilter:
             flat = type(mesh) is openmc.RegularMesh and len(mesh.dimension) < 3
-            if f.translation is not None or f.rotation is not None or flat:
-                raise Unsupported("surface current on a moved or lower-dimensional mesh")
-            return f"FilterKind::MeshSurface(match MeshSurfaceFilter::new({mesh_kind}) {{ Ok(f) => f.with_openmc_raytrace(), Err(e) => panic!(\"{{e}}\") }})"
+            if f.translation is not None or f.rotation is not None:
+                raise Unsupported("surface current on a moved mesh")
+            axes = f".with_dimensions({len(mesh.dimension)})" if flat else ""
+            return f"FilterKind::MeshSurface(match MeshSurfaceFilter::new({mesh_kind}) {{ Ok(f) => f.with_openmc_raytrace(){axes}, Err(e) => panic!(\"{{e}}\") }})"
         shift, turn = f.translation, getattr(f, "rotation", None)
         if type(f) is openmc.MeshBornFilter:
             if shift is not None or turn is not None:

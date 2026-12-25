@@ -732,6 +732,10 @@ pub struct MeshSurfaceFilter {
     ///
     /// [`MeshSurfaceRaytrace::Corrected`]: crate::tally::mesh::MeshSurfaceRaytrace::Corrected
     pub raytrace: crate::tally::mesh::MeshSurfaceRaytrace,
+    /// OpenMC's `n_dimension_`: the axes that have faces (3 unless
+    /// [`Self::with_dimensions`]). A 1-D or 2-D mesh has `4 n_dim` surface
+    /// bins per element; its other axes must reach past the geometry.
+    pub dimensions: usize,
 }
 
 impl MeshSurfaceFilter {
@@ -746,10 +750,10 @@ impl MeshSurfaceFilter {
     pub fn new(mesh: MeshKind) -> Result<Self, String> {
         let axes_ok = |g: [usize; 3]| g.iter().all(|&n| n >= 1);
         match &mesh {
-            MeshKind::Regular(_) => Ok(Self { mesh, raytrace: Default::default() }),
-            MeshKind::Rectilinear(m) if axes_ok(m.dimension()) => Ok(Self { mesh, raytrace: Default::default() }),
-            MeshKind::Cylindrical(m) if axes_ok(m.dimension()) => Ok(Self { mesh, raytrace: Default::default() }),
-            MeshKind::Spherical(m) if axes_ok(m.dimension()) => Ok(Self { mesh, raytrace: Default::default() }),
+            MeshKind::Regular(_) => Ok(Self { mesh, raytrace: Default::default(), dimensions: 3 }),
+            MeshKind::Rectilinear(m) if axes_ok(m.dimension()) => Ok(Self { mesh, raytrace: Default::default(), dimensions: 3 }),
+            MeshKind::Cylindrical(m) if axes_ok(m.dimension()) => Ok(Self { mesh, raytrace: Default::default(), dimensions: 3 }),
+            MeshKind::Spherical(m) if axes_ok(m.dimension()) => Ok(Self { mesh, raytrace: Default::default(), dimensions: 3 }),
             MeshKind::Unstructured(_) => Err("mesh-surface currents are not implemented on an \
                  unstructured mesh (upstream fatal_errors too); returning no crossings \
                  would read as a track that crossed nothing"
@@ -778,6 +782,18 @@ impl MeshSurfaceFilter {
             self.raytrace,
         )
         .unwrap_or_default()
+        .into_iter()
+        // 12 faces an element from the 3-D walk; a padded axis is never
+        // crossed, so only the stride differs.
+        .map(|b| b / 12 * 4 * self.dimensions + b % 12)
+        .collect()
+    }
+
+    /// The first `n` axes (1 to 3) are the mesh's own.
+    #[must_use]
+    pub fn with_dimensions(mut self, n: usize) -> Self {
+        self.dimensions = n.clamp(1, 3);
+        self
     }
 
     /// The same filter binned by the port of upstream's `raytrace_mesh`,
@@ -796,7 +812,7 @@ impl MeshSurfaceFilter {
 
 impl Filter for MeshSurfaceFilter {
     fn n_bins(&self) -> usize {
-        self.mesh.n_surface_bins().unwrap_or(0)
+        self.mesh.n_surface_bins().unwrap_or(0) / 12 * 4 * self.dimensions
     }
     fn get_bin(&self, ev: &FilterEvent) -> Option<usize> {
         // Genuinely partial when a track crosses several faces. `matches` is
