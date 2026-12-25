@@ -54,6 +54,10 @@ fn bound_nuclides(table: &str) -> &'static [&'static str] {
     match table {
         "c_Graphite" | "c_Graphite_10p" | "c_Graphite_30p" | "c_C_in_SiC" => &["C12", "C13"],
         "c_Si_in_SiC" => &["Si28", "Si29", "Si30"],
+        "c_U_in_UO2" => &["U234", "U235", "U238"],
+        "c_O_in_UO2" => &["O16", "O17", "O18"],
+        "c_Fe56" => &["Fe56"],
+        "c_Al27" => &["Al27"],
         other => fail(format!("S(a,b) table `{other}` is not mapped to a nuclide")),
     }
 }
@@ -167,6 +171,13 @@ fn draw(model: &XmlModel, folder: &Path) {
         (255, 255, 255),
         (90, 90, 90),
         (140, 100, 60),
+        (0, 160, 170),
+        (230, 110, 180),
+        (170, 200, 60),
+        (110, 60, 40),
+        (60, 60, 160),
+        (250, 130, 40),
+        (20, 20, 20),
     ];
     let legend: Vec<(Rgb, &str)> = model
         .materials

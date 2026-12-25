@@ -6,8 +6,10 @@ a fingerprint of every bank, and the wall time, with and without PETIR's maths.
         --lib libopenmc.so --shim libpetir_libm_shim.so --tap libtally_tap.so \
         --work DIR --out DIR
 
-`seker_bed.py` (LAYOUT=tiles, RVS=1) writes `model.xml` from the export of the
-same N. The same `libopenmc.so` then runs it twice, one thread, seed 1: with
+`model.xml` is either given (`--model`: the full model, written by
+`nee_soon`'s `htr10_openmc_xml_export`) or written by `seker_bed.py`
+(LAYOUT=tiles, RVS=1) from the export of the same N. The same `libopenmc.so`
+then runs it twice, one thread, seed 1: with
 `LD_PRELOAD` set to PETIR's shim, and with the system libm. Run settings are
 `SETTINGS` below; OutramMC reads the same `model.xml`
 (`--example seker_bed_xml_keff`).
@@ -24,6 +26,7 @@ import argparse
 import ctypes
 import json
 import os
+import shutil
 import struct
 import subprocess
 import sys
@@ -84,7 +87,7 @@ def child(args):
         print(text, flush=True)
 
     head = {"openmc": "0.16.0 617d35a, resonance scattering rvs, 1 thread",
-            "maths": args.maths, "case": "HTR-10 Seker bed, hex tile layout",
+            "maths": args.maths, "case": args.case,
             "layers": args.layers, "data": "endfb-viii.0-hdf5", "particles": particles,
             "inactive": inactive, "active": batches - inactive, "seed": SEED}
     line("# " + json.dumps(head))
@@ -123,6 +126,8 @@ def main():
     parser.add_argument("--tap")
     parser.add_argument("--xs")
     parser.add_argument("--export")
+    parser.add_argument("--model", help="a ready model.xml, instead of --export")
+    parser.add_argument("--case", default="HTR-10 Seker bed, hex tile layout")
     parser.add_argument("--work")
     parser.add_argument("--out")
     parser.add_argument("--layers", type=int, default=12)
@@ -141,8 +146,11 @@ def main():
                LAYERS=str(args.layers), LAYOUT="tiles", RVS="1",
                PYTHONDONTWRITEBYTECODE="1", **{k: str(v) for k, v in SETTINGS.items()})
     env.pop("LD_PRELOAD", None)
-    subprocess.run([sys.executable, str(HERE / "seker_bed.py"),
-                    str(Path(args.export).resolve()), "xml"], cwd=work, env=env, check=True)
+    if args.model:
+        shutil.copyfile(args.model, work / "model.xml")
+    else:
+        subprocess.run([sys.executable, str(HERE / "seker_bed.py"),
+                        str(Path(args.export).resolve()), "xml"], cwd=work, env=env, check=True)
     for variant in VARIANTS:
         run_env = dict(env)
         preload = [str(Path(args.tap).resolve())]
@@ -152,7 +160,8 @@ def main():
         subprocess.run(
             [sys.executable, __file__, "--lib", str(Path(args.lib).resolve()),
              "--one", str(work), "--ref", str(out / f"{variant}.txt"),
-             "--layers", str(args.layers), "--maths", variant.removeprefix("openmc_")],
+             "--layers", str(args.layers), "--case", args.case,
+             "--maths", variant.removeprefix("openmc_")],
             env=run_env, check=True)
 
 

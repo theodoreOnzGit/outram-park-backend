@@ -400,7 +400,7 @@ fn hex_lattice(
 
 /// The skewed square array from the drawn rows of a `y` hex lattice:
 /// `HexLattice::fill_lattice_y`, `src/lattice.cpp`, operation for operation.
-fn hex_rows_y(n_rings: usize, n_axial: usize, words: &[i32]) -> Vec<i32> {
+pub(super) fn hex_rows_y(n_rings: usize, n_axial: usize, words: &[i32]) -> Vec<i32> {
     let n = n_rings as isize;
     let side = 2 * n - 1;
     let mut out = alloc::vec![HEX_NONE; (side * side) as usize * n_axial];

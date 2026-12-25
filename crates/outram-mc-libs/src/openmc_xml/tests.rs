@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 use super::*;
-use crate::geometry::cell::RegionToken;
+use crate::geometry::cell::{RegionToken, SurfaceToken};
+use crate::geometry::geometry::Geometry;
+use crate::geometry::position::{Direction, Position};
 use crate::geometry::surface::BoundaryType;
 
 const MATERIALS: &str = r#"<?xml version="1.0"?>
@@ -188,4 +190,63 @@ fn resonance_scattering_and_the_rejection_fraction_are_read() {
             Err(e) => panic!("the deck is valid: {e}"),
         }
     }
+}
+
+/// A written geometry reads back to the same material everywhere: rect and hex
+/// lattices, a union inside an intersection, a complement and a translation.
+#[test]
+fn a_written_geometry_reads_back_the_same() {
+    let tiles = alloc::vec!["2"; 7 * 2].join(" ").replacen('2', "3", 3);
+    let deck = alloc::format!(
+        "<geometry>\
+         <surface id=\"1\" type=\"z-cylinder\" coeffs=\"0 0 6\" boundary=\"vacuum\"/>\
+         <surface id=\"2\" type=\"z-plane\" coeffs=\"-4\" boundary=\"vacuum\"/>\
+         <surface id=\"3\" type=\"z-plane\" coeffs=\"4\" boundary=\"vacuum\"/>\
+         <surface id=\"4\" type=\"sphere\" coeffs=\"0 0 0 0.4\"/>\
+         <surface id=\"5\" type=\"z-plane\" coeffs=\"0\"/>\
+         <surface id=\"6\" type=\"x-plane\" coeffs=\"0\"/>\
+         <cell id=\"1\" region=\"-1 2 -3 (5 | -6) \" fill=\"10\"/>\
+         <cell id=\"2\" region=\"-1 2 -3 ~(5 | -6)\" fill=\"11\" translation=\"0.1 0.2 0\"/>\
+         <cell id=\"3\" universe=\"2\" region=\"-4\" material=\"1\"/>\
+         <cell id=\"4\" universe=\"2\" region=\"4\" material=\"2\"/>\
+         <cell id=\"5\" universe=\"3\" material=\"2\"/>\
+         <cell id=\"6\" universe=\"4\" material=\"1\"/>\
+         <hex_lattice id=\"10\" n_rings=\"2\" n_axial=\"2\"><center>0 0 0</center>\
+         <pitch>2 3</pitch><outer>4</outer><universes>{tiles}</universes></hex_lattice>\
+         <lattice id=\"11\"><dimension>2 3</dimension><lower_left>-2 -3</lower_left>\
+         <pitch>2 2</pitch><outer>4</outer><universes>2 3 3 2 2 2</universes></lattice>\
+         </geometry>"
+    );
+    let first = match read(MATERIALS, &deck, SETTINGS) {
+        Ok(model) => model.geometry.geometry,
+        Err(e) => panic!("the deck is valid: {e}"),
+    };
+    let (written, materials) = match write_geometry(&first) {
+        Ok(written) => written,
+        Err(e) => panic!("writable: {e}"),
+    };
+    assert_eq!(materials.into_iter().collect::<alloc::vec::Vec<_>>(), [0, 1]);
+    let second = match read(MATERIALS, &written, SETTINGS) {
+        Ok(model) => model.geometry.geometry,
+        Err(e) => panic!("its own output is valid: {e}\n{written}"),
+    };
+    let u = Direction { u: 0.48, v: 0.6, w: 0.64 };
+    let mut found = [0usize; 2];
+    let mut seed = 7u64;
+    for _ in 0..20_000 {
+        let mut next = || {
+            seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+            (seed >> 11) as f64 / (1u64 << 53) as f64
+        };
+        let r = Position::new(14.0 * next() - 7.0, 14.0 * next() - 7.0, 10.0 * next() - 5.0);
+        let at = |g: &Geometry| {
+            g.locate(r, u, SurfaceToken::NONE).and_then(|path| path.material)
+        };
+        let (a, b) = (at(&first), at(&second));
+        assert_eq!(a, b, "at {r:?}");
+        if let Some(m) = a {
+            found[m] += 1;
+        }
+    }
+    assert!(found[0] > 0 && found[1] > 0, "both materials sampled: {found:?}");
 }

@@ -124,3 +124,17 @@ the combined estimate of every generation.
 `pictures_from_model_xml/`.
 
 **Sweep results:** not yet recorded.
+
+## The full model (2026-12-25)
+
+The sweep above uses the bed with a uniform reflector. The full model is
+`nee_soon`'s `assemble_explicit_triso`: zoned reflector densities, coolant,
+control-rod, irradiation and absorber-ball channels, cone and discharge tube.
+`nee_soon`'s `htr10_openmc_xml_export` writes it as `model.xml`
+(`openmc_xml::write_geometry`), and re-reads the file and compares materials at
+400 000 points before saving it (N = 12: all agree). The workflow now runs the
+same three codes on that file, with the same settings. Materials are the
+model's own (30 % porous graphite, SiC and UO2 S(a,b), natural boron, helium,
+rod metals) on ENDF/B-VIII.0 HDF5.
+
+**Results:** not yet recorded.

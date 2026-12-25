@@ -1,11 +1,11 @@
-# HTR-10 Seker bed over the loading heights: OpenMC with PETIR's maths, OpenMC
+# HTR-10 full model over the loading heights: OpenMC with PETIR's maths, OpenMC
 # with the system libm, and OutramMC surface tracked, on the same model.xml.
 # 10000 particles, 5 inactive and 135 active generations, seed 1, one thread.
 # Method and results:
 # `crates/outram-mc-libs/verification_and_validation/seker_bed_openmc/README.md`.
 #
 # One job per height; the three runs go one after another on the same runner, so
-# their times compare. Each job uploads its records as `seker-Nxx`.
+# their times compare. Each job uploads its records as `htr10-full-Nxx`.
 #
 # Start it by `workflow_dispatch` (once this file is on `main`), by pushing to a
 # `ci-run/seker-fingerprint/**` branch, or by changing `run.txt` beside the deck.
@@ -27,7 +27,7 @@ permissions:
 env:
   XS_URL: https://anl.box.com/shared/static/uhbxlrx7hvxqw27psymfbhi7bx7s6u6a.xz
   XS_SHA256: 200cc6b97aa8cacc3f70ebc169bb91cf39381875fc80fb91ec5d84292da9b970
-  XS_KEY: endfb80-hdf5-200cc6b9-seker
+  XS_KEY: endfb80-hdf5-200cc6b9-htr10-full
 
 jobs:
   library:
@@ -52,7 +52,9 @@ jobs:
                 'endfb-viii.0-hdf5/neutron/*' \
                 'endfb-viii.0-hdf5/thermal/c_Graphite_30p.h5' \
                 'endfb-viii.0-hdf5/thermal/c_Si_in_SiC.h5' \
-                'endfb-viii.0-hdf5/thermal/c_C_in_SiC.h5'
+                'endfb-viii.0-hdf5/thermal/c_C_in_SiC.h5' \
+                'endfb-viii.0-hdf5/thermal/c_U_in_UO2.h5' \
+                'endfb-viii.0-hdf5/thermal/c_O_in_UO2.h5'
           sleep 5
           test "$(cat sha)" = "$XS_SHA256"
 
@@ -111,13 +113,14 @@ jobs:
             --target-dir target/petir-shim
           cc -O2 -shared -fPIC -o target/libtally_tap.so -ldl \
             crates/outram-mc-libs/verification_and_validation/seker_bed_openmc/openmc_inputs/tally_tap.c
-          cargo build --release -p outram-mc-libs \
-            --example seker_bed_export --example seker_bed_xml_keff
+          cargo build --release -p outram-mc-libs --example seker_bed_xml_keff
 
-      - name: Export the bed
+      # nee_soon's assemble_explicit_triso: zoned reflector, borings, cone.
+      - name: Write the full model
         run: |
-          cargo run --release -p outram-mc-libs --example seker_bed_export -- \
-            "$RUNNER_TEMP/export" ${{ matrix.layers }}
+          mkdir -p "$RUNNER_TEMP/model"
+          cargo run --release -p nee_soon --example htr10_openmc_xml_export -- \
+            "$RUNNER_TEMP/model/model.xml" ${{ matrix.layers }} 10000 140 5
 
       - name: Hardware
         run: |
@@ -138,7 +141,8 @@ jobs:
             --shim "$PWD/target/petir-shim/release/libpetir_libm_shim.so" \
             --tap "$PWD/target/libtally_tap.so" \
             --xs xs/endfb-viii.0-hdf5/cross_sections.xml \
-            --export "$RUNNER_TEMP/export" --layers ${{ matrix.layers }} \
+            --model "$RUNNER_TEMP/model/model.xml" --layers ${{ matrix.layers }} \
+            --case "HTR-10 full model (nee_soon assemble_explicit_triso)" \
             --work "$RUNNER_TEMP/work" --out records
 
       - name: OutramMC, surface tracked, same model.xml
@@ -157,6 +161,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: seker-N${{ matrix.layers }}
+          name: htr10-full-N${{ matrix.layers }}
           path: records
           if-no-files-found: warn

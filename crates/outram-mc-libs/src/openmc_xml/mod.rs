@@ -29,11 +29,13 @@ mod geometry;
 mod materials;
 mod settings;
 mod tree;
+mod write;
 
 #[cfg(test)]
 mod tests;
 
 pub use geometry::XmlGeometry;
+pub use write::write_geometry;
 pub use materials::{DensityUnits, MaterialCard, Percent};
 pub use settings::{RunMode, SourceSpace, XmlSettings};
 
