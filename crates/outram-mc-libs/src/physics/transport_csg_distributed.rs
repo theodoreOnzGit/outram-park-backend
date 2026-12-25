@@ -99,6 +99,7 @@ impl SourceSite {
             // The wire format carries no weight: UFS is not supported across ranks.
             wgt: 1.0,
             ifp_ancestor: None,
+            born: None,
         }
     }
 
@@ -521,6 +522,7 @@ pub fn transport_chunk(
             None,
             1.0,
             Some(urr),
+            None,
             &mut crate::physics::tracking_trace::no_trace, settings.two_body_cap, openmc_bank_capacity(settings.n_particles));
         production.push(o.production);
         estimators.push([o.k_collision, o.k_absorption, o.k_tracklength]);

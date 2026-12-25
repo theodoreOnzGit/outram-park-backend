@@ -65,6 +65,7 @@ use outram_mc_libs::outrammc::stats::{EnergyKind, Monoenergetic, WattSpectrum};
 use outram_mc_libs::outrammc::IndependentSource;
 use outram_mc_libs::outrammc::Surface;
 use outram_mc_libs::source::extra::SurfaceSource;
+use outram_mc_libs::outrammc::WeightWindows;
 use outram_mc_libs::outrammc::stats::{BoxSource, PointSource, SpatialKind};
 use outram_mc_libs::outrammc::SourceBox;
 use outram_mc_libs::source::angle::{PolarAzimuthalAngle, PolarAzimuthalDistributions, ScalarDist};
@@ -220,8 +221,9 @@ fn assert_lost(ours: &[LostParticle], (n, expected): (usize, u64)) {
 
 /// A fixed-source deck: every tally's digest, bit for bit. There is no k or
 /// source bank to compare.
-fn compare_fixed(geometry: Geometry, source: FixedSource, particles: usize, batches: usize, seed: u64, ptables: bool, multipole: bool, cutoffs: (f64, f64), fission_neutrons: bool, shared_secondaries: bool, bound: &[(&str, &[&str])], tallies: Vec<(Tally, usize, u64, &[&str])>, tracks: (usize, u64), lost: (usize, u64)) {
+fn compare_fixed(geometry: Geometry, source: FixedSource, particles: usize, batches: usize, seed: u64, ptables: bool, multipole: bool, cutoffs: (f64, f64), fission_neutrons: bool, shared_secondaries: bool, tune: fn(&mut VarianceReduction), bound: &[(&str, &[&str])], tallies: Vec<(Tally, usize, u64, &[&str])>, tracks: (usize, u64), lost: (usize, u64)) {
     let mut settings = outrammc::Settings::fixed_source(particles, batches).seed(seed);
+    tune(&mut settings.options.variance_reduction);
     // `settings.cutoff`: energy [eV] and time [s].
     settings.options.variance_reduction.energy_cutoff_ev = cutoffs.0;
     settings.options.variance_reduction.time_cutoff_s = cutoffs.1;
@@ -266,7 +268,7 @@ fn assert_surface_source(geometry: Geometry, source: IndependentSource, particle
 
 /// Particle budget of a recorded run: comfortably more than OpenMC's 1000
 /// histories and their secondaries.
-const TRACKS: usize = 5_000;
+const TRACKS: usize = 100_000;
 const STATES: usize = 100_000;
 
 /// OpenMC's track file (`openmc -t`: the first 1000 histories) against the

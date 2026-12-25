@@ -445,7 +445,7 @@ pub(crate) fn run_fixed_source_derivative(
                     site, geom, materials, nuclides, &[], 1.0, &mut next, &mut hseed, None, &mut dummy,
                     &[], &mut [], None, &settings.variance_reduction,
                     crate::physics::transport_csg::DeltaTallyEstimator::default(),
-                    None, None, None, if is_source { birth_w } else { 1.0 }, None,
+                    None, None, None, if is_source { birth_w } else { 1.0 }, None, None,
                     &mut |ev| acc.event(ev, spec, materials, nuclides),
                     settings.two_body_cap,
                     usize::MAX,

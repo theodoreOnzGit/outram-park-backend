@@ -464,6 +464,8 @@ pub(crate) fn run_fixed_source_traced(
             // fission progeny are born at 1 like any other secondary.
             let mut is_source_particle = true;
             let mut secondaries = 0usize;
+            let mut urr_stream = urr_start;
+            let mut xs_carry = crate::material::material::XsCache::default();
             while let Some(site) = bank.pop() {
                 total_histories += 1;
                 let mut next: Vec<Site> = Vec::new();
@@ -488,6 +490,9 @@ pub(crate) fn run_fixed_source_traced(
                     &crate::physics::variance_reduction::VarianceReduction {
                         fixed_source: true,
                         bank_secondaries: true,
+                        // The birth window is for source particles only
+                        // (`initialize_history`, `src/simulation.cpp`).
+                        weight_window_at_birth: is_source_particle && settings.variance_reduction.weight_window_at_birth,
                         ..settings.variance_reduction.clone()
                     },
                     crate::physics::transport_csg::DeltaTallyEstimator::default(),
@@ -496,12 +501,15 @@ pub(crate) fn run_fixed_source_traced(
                     distribcell,
                     // Only the source particle carries a replayed weight; a
                     // fission secondary is born at 1 like any other.
-                    if is_source_particle { birth_weight } else { 1.0 },
-                    urr_start,
+                    if is_source_particle { birth_weight } else { site.wgt },
+                    urr_stream,
+                    Some(&mut xs_carry),
                     &mut crate::physics::tracking_trace::no_trace, settings.two_body_cap, usize::MAX);
                 is_source_particle = false;
                 is_lost |= prod.lost_locate > 0;
                 production_sum += prod.production;
+                // One URR stream per history, as OpenMC's particle carries it.
+                urr_stream = urr_stream.map(|_| prod.urr_seed);
                 if settings.shared_secondary_bank {
                     shared.extend(next);
                     continue;
@@ -551,6 +559,9 @@ pub(crate) fn run_fixed_source_traced(
                         &crate::physics::variance_reduction::VarianceReduction {
                             fixed_source: true,
                             bank_secondaries: true,
+                            // Everything revived from the shared bank is a
+                            // secondary: no birth window.
+                            weight_window_at_birth: false,
                             ..settings.variance_reduction.clone()
                         },
                         crate::physics::transport_csg::DeltaTallyEstimator::default(),
@@ -559,6 +570,7 @@ pub(crate) fn run_fixed_source_traced(
                         distribcell,
                         site.wgt,
                         Some(seeds[crate::rng::openmc_seeding::STREAM_URR_PTABLE]),
+                        None,
                         &mut crate::physics::tracking_trace::no_trace, settings.two_body_cap, usize::MAX);
                     production_sum += prod.production;
                     if prod.lost_locate > 0 {

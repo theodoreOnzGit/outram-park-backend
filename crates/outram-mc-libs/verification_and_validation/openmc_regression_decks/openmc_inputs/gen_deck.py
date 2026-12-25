@@ -458,6 +458,47 @@ def cell_temperatures(cell):
     return [float(x) for x in (t if hasattr(t, "__len__") else [t])]
 
 
+def variance_setup(settings_xml):
+    """Survival biasing and weight windows of a fixed-source deck, as a
+    function of the run's `VarianceReduction`."""
+    body = []
+    if settings_xml.findtext("survival_biasing") == "true":
+        cutoff = settings_xml.find("cutoff")
+        weight = 0.25 if cutoff is None else float(cutoff.findtext("weight", "0.25"))
+        average = 1.0 if cutoff is None else float(cutoff.findtext("weight_avg", "1.0"))
+        body.append("v.survival_biasing = true;")
+        body.append(f"v.weight_cutoff = {num(weight)};")
+        body.append(f"v.weight_survive = {num(average)};")
+    windows = settings_xml.findall("weight_windows")
+    if windows:
+        if len(windows) != 1:
+            raise Unsupported("several weight window sets")
+        w = windows[0]
+        if w.findtext("particle_type") != "neutron" or w.find("energy_bounds") is not None:
+            raise Unsupported("weight windows with energy bounds or photons")
+        mesh = next(m for m in settings_xml.findall("mesh") if m.get("id") == w.findtext("mesh"))
+        values = lambda e, tag: ", ".join(num(float(x)) for x in e.findtext(tag).split())
+        checkpoints = settings_xml.find("weight_window_checkpoints")
+        surface = "false" if checkpoints is None else checkpoints.findtext("surface", "false")
+        if checkpoints is not None and checkpoints.findtext("collision", "true") != "true":
+            raise Unsupported("weight windows without the collision checkpoint")
+        dimension = ", ".join(mesh.findtext("dimension").split())
+        body.append(
+            "let mesh = RegularMesh { lower_left: [%s], upper_right: [%s], dimension: [%s] };"
+            % (values(mesh, "lower_left"), values(mesh, "upper_right"), dimension))
+        body.append(
+            f"let mut windows = match WeightWindows::new(mesh, vec![0.0, f64::MAX], vec![{values(w, 'lower_ww_bounds')}], "
+            f"vec![{values(w, 'upper_ww_bounds')}]) {{ Ok(w) => w, Err(e) => panic!(\"{{e}}\") }};")
+        body.append(f"windows.survival_ratio = {num(float(w.findtext('survival_ratio')))};")
+        body.append(f"windows.max_split = {int(w.findtext('max_split'))};")
+        body.append(f"windows.weight_cutoff = {num(float(w.findtext('weight_cutoff')))};")
+        body.append("v.weight_windows = Some(std::sync::Arc::new(windows));")
+        body.append(f"v.weight_window_checkpoint_surface = {surface};")
+    if not body:
+        return "|_| ()"
+    return "|v| {\n            " + "\n            ".join(body) + "\n        }"
+
+
 def surface_record_args(st, model):
     """The write case's source and recording, as `record_surface_source`'s
     arguments after the geometry."""
@@ -472,7 +513,7 @@ def emit_fixed(name, xml, st, model, lines, tally_text, tracks, lost):
     if not tally_text and not lost[0]:
         raise Unsupported("fixed source with no assertable tally")
     settings_xml = xml.find("settings")
-    for tag in ("survival_biasing", "ufs_mesh", "stride"):
+    for tag in ("ufs_mesh", "stride"):
         if settings_xml.findtext(tag) is not None:
             raise Unsupported(f"fixed source with {tag}")
     fission = "false" if settings_xml.findtext("create_fission_neutrons") == "false" else "true"
@@ -480,6 +521,7 @@ def emit_fixed(name, xml, st, model, lines, tally_text, tracks, lost):
     cutoffs = {} if cutoff is None else {c.tag: float(c.text) for c in cutoff}
     if set(cutoffs) - {"energy_neutron", "time_neutron"}:
         raise Unsupported("fixed source with a weight or photon cutoff")
+    tune = variance_setup(settings_xml)
     ptables = "false" if settings_xml.findtext("ptables") == "false" else "true"
     tables = sorted({s[0] for m in model.materials for s in m._sab})
     arms = ", ".join(f'("{t}", &[{", ".join(chr(34) + n + chr(34) for n in bound_nuclides(t))}][..])' for t in tables)
@@ -504,7 +546,7 @@ def emit_fixed(name, xml, st, model, lines, tally_text, tracks, lost):
         f"{num(cutoffs['time_neutron']) if 'time_neutron' in cutoffs else 'f64::INFINITY'}),\n"
         f"        {fission},\n"
         f"        {str(settings_xml.findtext('shared_secondary_bank') == 'true').lower()},\n"
-        f"        &[{arms}],\n        vec![{tally_text}],\n        ({tracks[0]}, {tracks[1]}),\n        ({lost[0]}, {lost[1]}),\n    );{record}")
+        f"        {tune},\n        &[{arms}],\n        vec![{tally_text}],\n        ({tracks[0]}, {tracks[1]}),\n        ({lost[0]}, {lost[1]}),\n    );{record}")
     return (f"#[test]\n#[ignore = \"needs the HDF5 library in OUTRAM_ICSBEP_XS\"]\n"
             f"fn {name}_matches_openmc() {{\n" + "\n".join(lines) + "\n}\n")
 
@@ -513,6 +555,14 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
     with tempfile.TemporaryDirectory() as tmp:
         path = pathlib.Path(tmp) / "model.xml"
         path.write_text(deck_text)
+        # OpenMC's Python reader cannot read a weight window without energy
+        # bounds (its C++ takes the data's limits); this copy is for parsing.
+        parsed = ET.fromstring(deck_text)
+        unbounded = [w for w in parsed.findall("settings/weight_windows") if w.find("energy_bounds") is None]
+        for w in unbounded:
+            ET.SubElement(w, "energy_bounds").text = "0.0 1e30"
+        if unbounded:
+            path.write_text(ET.tostring(parsed, encoding="unicode"))
         openmc.reset_auto_ids()
         model = openmc.Model.from_model_xml(path)
     xml = ET.fromstring(deck_text)
@@ -522,7 +572,7 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
                # output and diagnostics only; k does not depend on them
                "entropy_mesh", "mesh", "state_point", "source_point", "confidence_intervals",
                "trace", "log_grid_bins", "summary",
-               "survival_biasing", "cutoff", "ufs_mesh", "ptables", "stride",
+               "survival_biasing", "cutoff", "ufs_mesh", "weight_windows", "weight_window_checkpoints", "ptables", "stride",
                "create_fission_neutrons", "resonance_scattering", "generations_per_batch",
                "ifp_n_generation", "shared_secondary_bank",
                "temperature_multipole", "temperature_tolerance", "max_lost_particles"}

@@ -226,3 +226,30 @@ cases are not run.
 Result: all 1000 sites, both runs' tracks and flux tallies bit-identical
 (131/131 deck tests). The `surface_source_write/case-*` decks' own files are
 still not compared (their k, bank and tracks are).
+
+## Weight windows with survival biasing; tally slice merge (2026-12-25, gh:#2201)
+
+Decks `weightwindows/survival_biasing/{local,shared}` (14.1 MeV into
+tungsten, fixed source, 250 histories) and `tally_slice_merge`, which were
+missing from the deck list. Method as above: tracks, lost particles and
+tallies against the PETIR-shimmed OpenMC. The generator adds energy bounds to
+a parse-only copy of the deck, because OpenMC's Python reader cannot read a
+window without them.
+
+Result: 134/134 decks bit-identical. Before the fixes both weight-window decks
+failed. Departures from OpenMC found and fixed, all in fixed source:
+
+| port did | OpenMC does |
+|---|---|
+| wrote two track states when a window killed a particle (collision or surface) | one state, weight 0 |
+| gave each window-split daughter a jumped-ahead random stream | daughters continue the parent's stream |
+| kept split daughters apart from other secondaries | one last-in, first-out secondary bank |
+| revived a banked secondary at weight 1 with fresh window anchors | banked weight; `wgt_born`, `wgt_ww_born`, `n_split` inherited |
+| applied the birth window to every revived secondary | source particles only |
+| restarted the URR stream and cross-section cache for each secondary | one per source history |
+| scattered after survival biasing left exactly zero weight | the particle is dead, no scatter |
+| no roulette for a neutron outside the window mesh | survival-biasing roulette |
+
+The yield-weighted and (n,2n) secondaries of a fixed-source run now also go
+to that one bank. Track weights of a last state are not compared (OpenMC
+zeroes them on death).

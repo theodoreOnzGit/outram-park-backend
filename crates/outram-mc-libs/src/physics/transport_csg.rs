@@ -163,6 +163,10 @@ pub(crate) struct Site {
     /// (0 prompt) and lifetime \[s\] of the oldest entry of a full lineage
     /// (gh:#2201). Set on a source site by the driver; `None` otherwise.
     pub(crate) ifp_ancestor: Option<(usize, f64)>,
+    /// Weight-window anchors a banked secondary inherits from its parent
+    /// (`SourceSite::wgt_born`, `wgt_ww_born`, `n_split`); `None` for a source
+    /// or fission site, which starts from its own weight.
+    pub(crate) born: Option<WindowState>,
 }
 
 /// Flight time over `d` cm at energy `e` eV \[s\].
@@ -254,6 +258,7 @@ impl Site {
             time: 0.0,
             wgt: 1.0,
             ifp_ancestor: None,
+            born: None,
         }
     }
 
@@ -273,6 +278,7 @@ impl Site {
             time: 0.0,
             wgt: 1.0,
             ifp_ancestor: None,
+            born: None,
         }
     }
 }
@@ -675,6 +681,7 @@ pub(crate) fn run_keff_csg_seq_progress<G: FnMut(GenerationProgress) + Send>(
                     // weight it was banked with: 1, or `1 / ufs_weight` (gh:#692).
                     site.wgt,
                     urr_start,
+                    None,
                     &mut no_trace, settings.two_body_cap,
                     openmc_bank_capacity(settings.n_particles));
                 if openmc.is_none() {
@@ -1322,6 +1329,7 @@ pub(crate) fn transport_generation_par(
                         distribcell.as_ref(),
                         source[hist_idx].wgt,
                         urr_start,
+                        None,
                         &mut no_trace, settings.two_body_cap,
                         capacity.saturating_sub(banked));
                     banked += bank.len();
@@ -1459,6 +1467,9 @@ pub(crate) struct HistoryOutcome {
     /// Histories cut off at `VarianceReduction::max_particle_events` (weight 0,
     /// counted in `HistoryCounts::lost`, not in the lost-particle limit).
     pub stuck_events: u64,
+    /// The URR probability-table stream as the history left it, for a driver
+    /// that revives the banked secondaries itself.
+    pub urr_seed: u64,
     /// Total path length \[cm\] travelled by those stuck histories.
     pub stuck_path_cm: f64,
     /// Last-known energy \[eV\] of the most recent stuck history.
@@ -1844,14 +1855,9 @@ fn weight_window_checkpoint(
     my_group: Option<usize>,
     time_s: f64,
     stack: &mut Vec<(Site, f64, Option<u64>, WindowState, f64)>,
+    mut bank: Option<&mut Vec<Site>>,
     set_born_one: bool,
 ) -> bool {
-    /// Jump-ahead distance between a weight-window split child's stream and
-    /// its parent's. `DEFAULT_STRIDE` is the per-particle stride the crate
-    /// already uses to separate history streams (`rng::lcg::init_seed`), so a
-    /// split child is as independent of its parent as two source particles
-    /// are of each other.
-    const SPLIT_STRIDE: u64 = crate::rng::lcg::DEFAULT_STRIDE;
     if let Some(ww) = vr.weight_windows.as_ref() {
         let found = ww.look_up(r, e).filter(|w| w.is_valid());
         if found.is_none() && ww_state.ww_born == -1.0 && set_born_one {
@@ -1868,48 +1874,39 @@ fn weight_window_checkpoint(
                 WindowOutcome::Killed => return true,
                 WindowOutcome::Survived { weight } => *w = weight,
                 WindowOutcome::Split { copies, weight } => {
-                    // `copies - 1` new particles, each on its own
-                    // jumped-ahead stream; this one carries the
-                    // last share. Total weight is conserved
-                    // exactly - pinned by
-                    // `splitting_conserves_total_weight`.
-                    let mut child_seed = *seed;
+                    // `copies - 1` new particles; this one carries the
+                    // last share. Total weight is conserved exactly -
+                    // pinned by `splitting_conserves_total_weight`.
+                    // Each continues the parent's random stream when
+                    // revived, as OpenMC's `Particle::split` daughters do
+                    // (`particle.cpp:117-145`). ~~A jumped-ahead stream
+                    // per daughter~~ until 2026-12-25 (gh:#2201).
+                    // Upstream's `split` does not bank `ww_factor`
+                    // (`particle.cpp:122-145`).
+                    let inherited = WindowState {
+                        ww_factor: if vr.weight_window_split_keeps_ww_factor { ww_state.ww_factor } else { 0.0 },
+                        ..*ww_state
+                    };
                     for _ in 1..copies {
-                        child_seed = crate::rng::lcg::future_seed(SPLIT_STRIDE, child_seed);
-                        stack.push((
-                            Site {
-                                r,
-                                u,
-                                e,
-                                delayed_group: my_group,
-                                parent_lifetime_s: 0.0,
-            time: 0.0,
-                                wgt: 1.0,
-                                ifp_ancestor: None,
-                            },
-                            weight,
-                            Some(child_seed),
-                            // `apply` has already charged this
-                            // split to `n_split`; the daughters
-                            // inherit that count and the parent's
-                            // birth anchors, so the cascade is
-                            // bounded and the window they see is
-                            // the window the parent saw.
-                            WindowState {
-                                // Upstream's `split` does not bank
-                                // `ww_factor` (`particle.cpp:122-145`).
-                                ww_factor: if vr.weight_window_split_keeps_ww_factor {
-                                    ww_state.ww_factor
-                                } else {
-                                    0.0
-                                },
-                                ..*ww_state
-                            },
-                            // A split daughter is the SAME particle
-                            // continuing, so its clock is the
-                            // parent's reading, not zero.
-                            time_s,
-                        ));
+                        // A split daughter is the SAME particle continuing, so
+                        // its clock is the parent's reading, not zero.
+                        let daughter = Site {
+                            r,
+                            u,
+                            e,
+                            delayed_group: my_group,
+                            parent_lifetime_s: 0.0,
+                            time: time_s,
+                            wgt: weight,
+                            ifp_ancestor: None,
+                            born: Some(inherited),
+                        };
+                        // OpenMC has one local secondary bank for splits and
+                        // the other secondaries, revived last in, first out.
+                        match bank.as_deref_mut() {
+                            Some(bank) => bank.push(daughter),
+                            None => stack.push((daughter, weight, None, inherited, time_s)),
+                        }
                     }
                     *w = weight;
                 }
@@ -1979,7 +1976,7 @@ pub(crate) fn transport_history_vr<O: FnMut(TraceEvent)>(
     transport_history_vr_urr(
         site, geom, materials, nuclides, majorants, k_running, next_bank, seed, tally, batch,
         leak_edges, leak_batch, extra, vr, delta_estimator, tracks, surface_source, distribcell,
-        birth_weight, None, observe, two_body_cap, usize::MAX)
+        birth_weight, None, None, observe, two_body_cap, usize::MAX)
 }
 
 /// OpenMC's `TINY_BIT` (`include/openmc/constants.h:50`): the distance a
@@ -2383,6 +2380,9 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
     // which under variance reduction is arbitrarily far.
     birth_weight: f64,
     urr_start: Option<u64>,
+    // OpenMC's `p.neutron_xs` when the driver revives the secondaries itself:
+    // one cache per source history. `None`: one for this call.
+    xs_carry: Option<&mut crate::material::material::XsCache>,
     // Step-level events (gh:#784): every `locate`, distance-to-boundary
     // query, crossing and collision, for the rung-5 tutorial demo. Every
     // untraced caller passes `no_trace`; observing draws no random number,
@@ -2456,7 +2456,8 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
     };
     // Reset for each popped particle before it is read (see the pop below).
     let mut urr_e_last: f64;
-    let mut xs_memo = crate::material::material::XsCache::default();
+    let mut own_xs_memo = crate::material::material::XsCache::default();
+    let xs_memo = xs_carry.unwrap_or(&mut own_xs_memo);
     let mut neg_dist: u64 = 0;
     let mut neg_level: u64 = 0;
     let mut neg_worst = 0.0_f64;
@@ -2507,13 +2508,10 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
         site,
         birth_weight,
         None,
-        WindowState {
-            // The window normalisation anchors on the weight the particle was
-            // BORN with, so a replayed crossing must anchor on its recorded
-            // weight too, not on 1.0.
-            weight_born: birth_weight,
-            ..WindowState::default()
-        },
+        // A banked secondary keeps its parent's anchors. Otherwise the window
+        // normalisation anchors on the weight the particle was BORN with, so
+        // a replayed crossing anchors on its recorded weight, not on 1.0.
+        site.born.unwrap_or(WindowState { weight_born: birth_weight, ..WindowState::default() }),
         // A banked fission neutron keeps its parent's time (gh:#2201).
         // ~~Born at t = 0~~ until 2026-12-24.
         site.time,
@@ -2629,10 +2627,11 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                 my_group,
                 time_s,
                 &mut stack,
+                vr.bank_secondaries.then_some(&mut *next_bank),
                 vr.weight_window_no_window_born_one,
             )
         {
-            record_track_state(&mut tracks, observe, r, u, e, time_s, w, TrackEvent::Rouletted, usize::MAX, None);
+            record_track_state(&mut tracks, observe, r, u, e, time_s, 0.0, TrackEvent::Rouletted, usize::MAX, None);
             continue;
         }
 
@@ -3278,6 +3277,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                             time: time_s - decay,
                             wgt: 1.0 / ufs_w,
                             ifp_ancestor: None,
+                            born: None,
                         });
                     }
                     // IFP scores at a collision that banked a site
@@ -3303,6 +3303,20 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                         }
                     }
                     w = w_new;
+                    // `sample_neutron_reaction` returns as soon as absorption
+                    // leaves no weight: no scatter, the energy unchanged.
+                    if w == 0.0 {
+                        let ct_mt = if next_bank.len() > bank_before { 18 } else { 101 };
+                        record_track_state(&mut tracks, observe, r, u, e, time_s, w, TrackEvent::Absorption, cell_idx, Some(m));
+                        score_reaction_tallies(tally, extra.as_deref_mut(), batch, &reaction_point, ct_mt, e, material, nuclides, &mut xs_memo.nuc);
+                        score_analog_tallies(
+                            tally, extra.as_deref_mut(), batch, &reaction_point,
+                            &CollisionOutcome { scatter: false, mt: ct_mt, e_out: e, u_out: u, nuclide: nuc_idx, micro: [x.total, x.absorption, x.fission, x.nu_fission], k: k_running, survival_biasing: true, scatter_yield: 1.0, mu: None },
+                            nuclides, material, &mut xs_memo.nuc, &next_bank[bank_before..],
+                            vr.bank_secondaries,
+                        );
+                        break 'history;
+                    }
 
                     // Draw the outgoing reaction from the SCATTERING channels
                     // only. Offsetting by `x.absorption` lands past every
@@ -3442,6 +3456,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
             time: 0.0,
                                 wgt: 1.0,
                                 ifp_ancestor: None,
+                                born: Some(WindowState { ww_factor: 0.0, ..ww_state }),
                             } });
                         } else {
                             stack.push((
@@ -3454,6 +3469,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
             time: 0.0,
                                 wgt: 1.0,
                                 ifp_ancestor: None,
+                                born: Some(WindowState { ww_factor: 0.0, ..ww_state }),
                             },
                             w,
                             None,
@@ -3514,6 +3530,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
             time: 0.0,
                                     wgt: 1.0,
                                     ifp_ancestor: None,
+                                    born: Some(WindowState { ww_factor: 0.0, ..ww_state }),
                                 } });
                             } else {
                                 stack.push((
@@ -3526,6 +3543,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
             time: 0.0,
                                     wgt: 1.0,
                                     ifp_ancestor: None,
+                                    born: Some(WindowState { ww_factor: 0.0, ..ww_state }),
                                 },
                                 w,
                                 None,
@@ -3598,13 +3616,13 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     for _ in 0..copies {
                         // `create_secondary` makes none below the energy cutoff.
                         if e2 >= vr.energy_cutoff_ev {
-                            stack.push((
-                                Site { r, u: secondary_u, e: e2, delayed_group: my_group, parent_lifetime_s: 0.0, time: 0.0, wgt: 1.0, ifp_ancestor: None },
-                                w,
-                                None,
-                                ww_state,
-                                time_s,
-                            ));
+                            let born = WindowState { ww_factor: 0.0, ..ww_state };
+                            let secondary = Site { r, u: secondary_u, e: e2, delayed_group: my_group, parent_lifetime_s: 0.0, time: time_s, wgt: w, ifp_ancestor: None, born: Some(born) };
+                            if vr.bank_secondaries {
+                                next_bank.push(secondary);
+                            } else {
+                                stack.push((secondary, w, None, born, time_s));
+                            }
                         }
                         if let Some(t) = tally {
                             score_scatter_matrix_full(batch, t, cell_idx, m, leaf.universe, e, e2, r, w, ScatterEmission::Secondary, mu2, &hist);
@@ -3714,7 +3732,6 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     nuclides, material, &mut xs_memo.nuc, &next_bank[bank_before..],
                  vr.bank_secondaries,
                 );
-                record_track_state(&mut tracks, observe, r, u, e, time_s, w, TrackEvent::Scatter, cell_idx, Some(m));
                 if ct_on {
                     let progeny = (next_bank.len() - ct_bank_start) as u64 + ct_pops - 1 + stack.len() as u64;
                     record_collision_track(
@@ -3726,20 +3743,39 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                 // energy is set, because the window is resolved in energy and
                 // the particle's importance is that of where it is going, not
                 // where it came from.
-                if weight_window_checkpoint(
-                    vr,
-                    r,
-                    u,
-                    e,
-                    &mut w,
-                    &mut ww_state,
-                    seed,
-                    my_group,
-                    time_s,
-                    &mut stack,
-                    false,
-                ) {
-                    record_track_state(&mut tracks, observe, r, u, e, time_s, w, TrackEvent::Rouletted, cell_idx, Some(m));
+                // Outside the window mesh or energy range, a neutron plays
+                // the survival-biasing roulette instead (`src/physics.cpp:67-72`).
+                let outside = vr.weight_windows.as_ref().is_some_and(|ww| ww.look_up(r, e).is_none());
+                if outside && vr.survival_biasing {
+                    let (cutoff, survive) = if vr.survival_normalization {
+                        (vr.weight_cutoff * w_birth, vr.weight_survive * w_birth)
+                    } else {
+                        (vr.weight_cutoff, vr.weight_survive)
+                    };
+                    if w < cutoff {
+                        w = russian_roulette(w, survive, seed);
+                    }
+                }
+                let killed = w == 0.0
+                    || weight_window_checkpoint(
+                        vr,
+                        r,
+                        u,
+                        e,
+                        &mut w,
+                        &mut ww_state,
+                        seed,
+                        my_group,
+                        time_s,
+                        &mut stack,
+                        vr.bank_secondaries.then_some(&mut *next_bank),
+                        false,
+                    );
+                // One state per collision, with the weight the window left:
+                // OpenMC writes it at the next flight, or at death.
+                let (state_w, event) = if killed { (0.0, TrackEvent::Rouletted) } else { (w, TrackEvent::Scatter) };
+                record_track_state(&mut tracks, observe, r, u, e, time_s, state_w, event, cell_idx, Some(m));
+                if killed {
                     break 'history;
                 }
                 if matches!(path.tracking, TrackingMethod::Surface) {
@@ -3869,7 +3905,6 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                         // left (GitHub #168 — see `Geometry::cross_surface`).
                         on_surface = crossed.on_surface;
                         on_level = d_bound.coord_level;
-                        record_track_state(&mut tracks, observe, r, u, e, time_s, w, TrackEvent::SurfaceCrossing, cell_idx, path.material);
                         // A surface that changed neither position nor
                         // direction: OpenMC searches on from the crossing's
                         // level (gh:#2150). Otherwise (a boundary condition)
@@ -3908,11 +3943,14 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                             my_group,
                             time_s,
                             &mut stack,
+                            vr.bank_secondaries.then_some(&mut *next_bank),
                             vr.weight_window_no_window_born_one,
                         ) {
-                            record_track_state(&mut tracks, observe, r, u, e, time_s, w, TrackEvent::Rouletted, cell_idx, path.material);
+                            record_track_state(&mut tracks, observe, r, u, e, time_s, 0.0, TrackEvent::Rouletted, cell_idx, path.material);
                             break 'history;
                         }
+                        // One state per crossing, with the weight the window left.
+                        record_track_state(&mut tracks, observe, r, u, e, time_s, w, TrackEvent::SurfaceCrossing, cell_idx, path.material);
                         if passed && matches!(path.tracking, TrackingMethod::Surface) {
                             let mut moved = path;
                             moved.advance(d_bound.distance);
@@ -3940,11 +3978,18 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                 }
             }
         }
+        // A particle killed right after a scatter that changed its energy
+        // still owes OpenMC's URR advance (`sample_neutron_reaction` advances
+        // before any window or cutoff kill); the next particle reads it.
+        if !urr_e_last.is_nan() && e != urr_e_last {
+            urr_seed = crate::rng::lcg::future_seed(urr_advance_count(nuclides, urr_start.is_some()), urr_seed);
+        }
     }
     if let Some(t) = tracks.as_deref_mut() {
         t.finish();
     }
     HistoryOutcome {
+        urr_seed,
         production,
         k_collision,
         k_absorption,
@@ -4127,7 +4172,7 @@ fn sample_external_sources(
             let source = if sources.len() > 1 { &sources[choose.sample(&mut seed)] } else { &sources[0] };
             let inside = |r: Position| geom.locate(r, Direction::new(0.0, 0.0, 1.0), SurfaceToken::NONE).is_some();
             let (site, time) = source.sample_openmc(&mut seed, inside, e_max);
-            Site { r: site.r, u: site.u, e: site.e, delayed_group: None, parent_lifetime_s: 0.0, time, wgt: site.wgt, ifp_ancestor: None }
+            Site { r: site.r, u: site.u, e: site.e, delayed_group: None, parent_lifetime_s: 0.0, time, wgt: site.wgt, ifp_ancestor: None, born: None }
         })
         .collect()
 }
@@ -4223,6 +4268,7 @@ fn sample_box_source_openmc(
             time: 0.0,
                 wgt: 1.0,
                 ifp_ancestor: None,
+                born: None,
             });
             break;
         }
@@ -4680,7 +4726,7 @@ mod leakage_tests {
 
         // The sites carry 1/weight: bank one generation by hand through the helper.
         let vr = crate::physics::variance_reduction::VarianceReduction::default().with_ufs(mesh(2));
-        let mk = |x: f64| Site { r: Position::new(x, 0.0, 0.0), u: Direction::new(1.0, 0.0, 0.0), e: 1.0e6, delayed_group: None, parent_lifetime_s: 0.0, time: 0.0, wgt: 1.0, ifp_ancestor: None };
+        let mk = |x: f64| Site { r: Position::new(x, 0.0, 0.0), u: Direction::new(1.0, 0.0, 0.0), e: 1.0e6, delayed_group: None, parent_lifetime_s: 0.0, time: 0.0, wgt: 1.0, ifp_ancestor: None, born: None };
         // 3 sites in the +x half, 1 in the -x half: weights differ by element.
         let source = vec![mk(3.0), mk(4.0), mk(5.0), mk(-3.0)];
         let mut source = source;
@@ -5444,6 +5490,7 @@ impl CsgPowerIteration {
                 None,
                 site.wgt,
                 urr_start,
+                None,
                 observe, self.settings.two_body_cap,
                 openmc_bank_capacity(self.settings.n_particles));
             if openmc.is_none() {
@@ -6069,6 +6116,7 @@ mod weight_window_parity_tests {
             None,
             0.0,
             stack,
+            None,
             born_one,
         )
     }

@@ -123,6 +123,7 @@ tally_aggregation
 tally_arithmetic
 tally_assumesep
 tally_nuclides
+tally_slice_merge
 time_cutoff
 torus
 trace
@@ -137,4 +138,6 @@ triso
 uniform_fs
 universe
 void
+weightwindows/survival_biasing/local
+weightwindows/survival_biasing/shared
 white_plane
