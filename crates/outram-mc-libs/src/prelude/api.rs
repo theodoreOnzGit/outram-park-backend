@@ -217,6 +217,17 @@ pub mod outrammc {
             #[cfg(feature = "std")]
             pub use petir::depletion::cram::CramSolver as IPFCramSolver;
         }
+        /// `openmc.deplete.helpers`: fission-yield helpers.
+        pub mod helpers {
+            #[cfg(feature = "std")]
+            pub use crate::depletion::helpers::{
+                averaged_yields, constant_yields, cutoff_weighted, cutoff_yields, CutoffYields, YieldTable,
+            };
+        }
+        /// The chain XML as written (`openmc.deplete.Chain.from_xml` and its
+        /// `Nuclide`s), before conversion to [`Chain`].
+        #[cfg(feature = "std")]
+        pub use njoy_outram_park_fork::hdf5::depletion_chain_xml::DepletionChainXml as ChainXml;
         pub mod transfer_rates {
             #[cfg(feature = "std")]
             pub use crate::depletion::external_rates::{deplete_with_external_rates, MassRateUnit, RateUnit};

@@ -1,7 +1,7 @@
 //! SPDX-License-Identifier: AGPL-3.0-only
 //! OpenMC's `tests/unit_tests/test_deplete_nuclide.py` (v0.16.0, gh:#2201),
-//! on the depletion chain reader
-//! ([`njoy_outram_park_fork::hdf5::depletion_chain_xml`]).
+//! on the depletion chain reader through the Python-like API
+//! ([`outram_mc_libs::outrammc::deplete::ChainXml`]).
 //!
 //! # Methodology
 //!
@@ -20,7 +20,7 @@
 //! the attribute; our reader refuses such a file by design (pinned below), so
 //! the count here is 5.
 
-use njoy_outram_park_fork::hdf5::depletion_chain_xml::DepletionChainXml;
+use outram_mc_libs::outrammc::deplete::ChainXml;
 
 const U235: &str = r#"
 <nuclide name="U235" reactions="5">
@@ -40,11 +40,11 @@ const U235: &str = r#"
   </neutron_fission_yields>
 </nuclide>"#;
 
-fn chain(body: &str) -> Result<DepletionChainXml, String> {
-    DepletionChainXml::parse(&format!("<depletion_chain>{body}</depletion_chain>")).map_err(|e| e.to_string())
+fn chain(body: &str) -> Result<ChainXml, String> {
+    ChainXml::parse(&format!("<depletion_chain>{body}</depletion_chain>")).map_err(|e| e.to_string())
 }
 
-fn parsed(body: &str) -> DepletionChainXml {
+fn parsed(body: &str) -> ChainXml {
     match chain(body) {
         Ok(c) => c,
         Err(e) => panic!("{e}"),

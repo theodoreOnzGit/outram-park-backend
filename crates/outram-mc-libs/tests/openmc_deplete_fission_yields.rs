@@ -1,6 +1,6 @@
 //! SPDX-License-Identifier: AGPL-3.0-only
 //! OpenMC's `tests/unit_tests/test_deplete_fission_yields.py` (v0.16.0,
-//! gh:#2201), on [`outram_mc_libs::depletion::helpers`].
+//! gh:#2201), on [`outram_mc_libs::outrammc::deplete::helpers`].
 //!
 //! # Methodology
 //!
@@ -14,7 +14,7 @@
 //!
 //! All cases pass, yields compared exactly.
 
-use outram_mc_libs::depletion::helpers::{averaged_yields, constant_yields, cutoff_weighted, cutoff_yields, CutoffYields, YieldTable};
+use outram_mc_libs::outrammc::deplete::helpers::{averaged_yields, constant_yields, cutoff_weighted, cutoff_yields, CutoffYields, YieldTable};
 
 type Set = Vec<(String, f64)>;
 
