@@ -35,6 +35,7 @@
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
+use crate::geometry::surface::BoundaryType;
 use crate::geometry::position::{Direction, Position};
 use crate::rng::distributions::isotropic_direction;
 use crate::rng::lcg::prn;
@@ -237,6 +238,20 @@ pub struct SurfaceSource {
     pub max_particles: usize,
     /// Crossings refused because the cap was reached.
     pub dropped: usize,
+    /// `cell` / `cellfrom` / `cellto`: the cell's index and which crossings
+    /// of it are kept. `None` keeps every crossing of a watched surface.
+    pub cell: Option<(usize, CellCrossing)>,
+}
+
+/// `settings::ssw_cell_type`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CellCrossing {
+    /// `cell`: crossings that enter or leave it.
+    Either,
+    /// `cellfrom`: crossings that leave it.
+    From,
+    /// `cellto`: crossings that enter it.
+    To,
 }
 
 impl SurfaceSource {
@@ -248,6 +263,34 @@ impl SurfaceSource {
             surfaces,
             max_particles,
             dropped: 0,
+            cell: None,
+        }
+    }
+
+    /// Keep only crossings of the cell at `cell_index`, as `crossing` says.
+    #[must_use]
+    pub fn with_cell(mut self, cell_index: usize, crossing: CellCrossing) -> Self {
+        self.cell = Some((cell_index, crossing));
+        self
+    }
+
+    /// The cell filter of `add_surf_source_to_bank` (`src/particle.cpp`):
+    /// `exited` and `entered` say whether the filter's cell holds the particle
+    /// before and after the crossing. On a boundary condition only a vacuum
+    /// leak out of the cell counts.
+    pub(crate) fn cell_accepts(&self, boundary: BoundaryType, exited: bool, entered: bool) -> bool {
+        let Some((_, crossing)) = self.cell else { return true };
+        match boundary {
+            BoundaryType::Vacuum => crossing != CellCrossing::To && exited,
+            BoundaryType::Transmissive => {
+                entered != exited
+                    && match crossing {
+                        CellCrossing::Either => true,
+                        CellCrossing::From => exited,
+                        CellCrossing::To => entered,
+                    }
+            }
+            _ => false,
         }
     }
 
@@ -753,5 +796,34 @@ mod tests {
         assert!(ScalarSpatial::tabulated(vec![1.0, 0.0], vec![1.0]).is_err());
         assert!(ScalarSpatial::tabulated(vec![0.0, 1.0], vec![-1.0]).is_err());
         assert!(ScalarSpatial::tabulated(vec![0.0, 1.0], vec![0.0]).is_err());
+    }
+}
+
+#[cfg(test)]
+mod cell_filter_tests {
+    use super::*;
+
+    /// The branches of `add_surf_source_to_bank`'s cell filter.
+    #[test]
+    fn the_cell_filter_follows_upstreams_branches() {
+        let of = |kind| SurfaceSource::recording(Vec::new(), 1).with_cell(0, kind);
+        let inside = BoundaryType::Transmissive;
+        // (kind, left the cell, entered it, kept)
+        for (kind, exited, entered, kept) in [
+            (CellCrossing::Either, true, false, true),
+            (CellCrossing::Either, false, true, true),
+            (CellCrossing::Either, true, true, false),
+            (CellCrossing::Either, false, false, false),
+            (CellCrossing::From, true, false, true),
+            (CellCrossing::From, false, true, false),
+            (CellCrossing::To, false, true, true),
+            (CellCrossing::To, true, false, false),
+        ] {
+            assert_eq!(of(kind).cell_accepts(inside, exited, entered), kept, "{kind:?} {exited} {entered}");
+        }
+        // On a boundary condition only a vacuum leak out of the cell counts.
+        assert!(of(CellCrossing::From).cell_accepts(BoundaryType::Vacuum, true, false));
+        assert!(!of(CellCrossing::To).cell_accepts(BoundaryType::Vacuum, true, false));
+        assert!(!of(CellCrossing::Either).cell_accepts(BoundaryType::Reflective, true, false));
     }
 }

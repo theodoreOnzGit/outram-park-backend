@@ -266,3 +266,15 @@ The one departure was ids: the python-like API dropped a material's and a
 universe's id, and did not carry `Cell::id` into the transport cell.
 `Material::id`, `Universe::id` and the lowering now do
 (`user_ids_reach_the_lowered_model`).
+
+## Surface-source files of eigenvalue runs (2026-12-25, gh:#2201)
+
+**Method.** For the `surface_source_write` cases, a second run records the
+crossings of the active batches (`ExtraScoring::with_surface_source`, with
+`SurfaceSource::with_cell` for `cell`/`cellfrom`/`cellto`, ported from
+`add_surf_source_to_bank`) and digests position, direction, energy, time and
+weight of every site in file order, against OpenMC's `surface_source.h5`.
+
+**Result:** 134/134 deck tests pass. Most files hold the 300-site cap; three
+hold 41, 50 and 74; five are empty in both codes. `surf_id` is not part of the
+digest, and MCPL output is not exercised by these cases' digests.

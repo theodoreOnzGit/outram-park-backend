@@ -34,36 +34,6 @@
 //! | `surface_source_write/case-d06` | OpenMC did not run: ERROR: DAGMC Universes are present but OpenMC was not configured with DAGMC |
 //! | `surface_source_write/case-d07` | OpenMC did not run: ERROR: DAGMC Universes are present but OpenMC was not configured with DAGMC |
 //! | `surface_source_write/case-d08` | OpenMC did not run: ERROR: DAGMC Universes are present but OpenMC was not configured with DAGMC |
-//!
-//! Tallies not asserted (their deck's `k` and bank still are):
-//!
-//! | deck | tally |
-//! |---|---|
-//! | `surface_source_write_case_01` | its surface-source file |
-//! | `surface_source_write_case_02` | its surface-source file |
-//! | `surface_source_write_case_03` | its surface-source file |
-//! | `surface_source_write_case_04` | its surface-source file |
-//! | `surface_source_write_case_05` | its surface-source file |
-//! | `surface_source_write_case_06` | its surface-source file |
-//! | `surface_source_write_case_07` | its surface-source file |
-//! | `surface_source_write_case_08` | its surface-source file |
-//! | `surface_source_write_case_09` | its surface-source file |
-//! | `surface_source_write_case_10` | its surface-source file |
-//! | `surface_source_write_case_11` | its surface-source file |
-//! | `surface_source_write_case_12` | its surface-source file |
-//! | `surface_source_write_case_13` | its surface-source file |
-//! | `surface_source_write_case_14` | its surface-source file |
-//! | `surface_source_write_case_15` | its surface-source file |
-//! | `surface_source_write_case_16` | its surface-source file |
-//! | `surface_source_write_case_17` | its surface-source file |
-//! | `surface_source_write_case_18` | its surface-source file |
-//! | `surface_source_write_case_19` | its surface-source file |
-//! | `surface_source_write_case_20` | its surface-source file |
-//! | `surface_source_write_case_21` | its surface-source file |
-//! | `surface_source_write_case_a01` | its surface-source file |
-//! | `surface_source_write_case_e01` | its surface-source file |
-//! | `surface_source_write_case_e02` | its surface-source file |
-//! | `surface_source_write_case_e03` | its surface-source file |
 #![cfg(feature = "std")]
 #![allow(unused_imports, clippy::all)]
 
@@ -73,6 +43,7 @@
 use outram_mc_libs::outrammc::lib::{BankedSite, CsgPowerIteration, LostParticle};
 use outram_mc_libs::physics::collision_track::CollisionTrackConfig;
 use outram_mc_libs::physics::transport_csg::ExtraScoring;
+use outram_mc_libs::source::extra::CellCrossing;
 use outram_mc_libs::outrammc::lib::VarianceReduction;
 use outram_mc_libs::outrammc::{EnergyFilter, FilterKind, MaterialFilter, MeshFilter, TransformedMeshFilter};
 use outram_mc_libs::outrammc::{MeshKind, RegularMesh};
@@ -272,6 +243,37 @@ fn assert_collision_track(geometry: Geometry, source: SourceBox, keff: KeffSetti
         .collect();
     assert_eq!(sites.len(), n, "collision-track records");
     assert_eq!(fnv(&values), expected, "collision-track file");
+}
+
+/// A `surf_source_write` eigenvalue run: the crossings of the active batches
+/// against OpenMC's file, in order. `surfaces` empty means every surface.
+fn assert_eigen_surface_source(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, multipole: bool, resonance: Option<Resonance>, bound: &[(&str, &[&str])], surfaces: &[&Surface], max_particles: usize, cell: Option<(i32, CellCrossing)>, (n, expected): (usize, u64)) {
+    let mut recorder = SurfaceSource::recording(Vec::new(), max_particles);
+    if !surfaces.is_empty() {
+        let Some(FilterKind::Surface(filter)) = geometry.surface_filter(surfaces) else { panic!("surface not in the geometry") };
+        recorder.surfaces = filter.surface_indices;
+    }
+    if let Some((id, crossing)) = cell {
+        let Some(index) = geometry.cell_index(id) else { panic!("cell {id} not in the geometry") };
+        recorder = recorder.with_cell(index, crossing);
+    }
+    let mut model = outrammc::Model::new(geometry, outrammc::Settings::from_keff(&keff, source));
+    let nuclides = load(&mut model, ptables, multipole, resonance, bound);
+    let mut extra = ExtraScoring::new().with_surface_source(recorder);
+    let mut iteration = CsgPowerIteration::new(&model.geometry, &model.materials, &nuclides, source, &keff);
+    let mut generation = 0;
+    while iteration.step_scored(&model.geometry, &model.materials, &nuclides, &mut extra).is_some() {
+        if generation < keff.n_inactive {
+            extra.discard();
+        } else {
+            extra.flush();
+        }
+        generation += 1;
+    }
+    let Some(recorded) = extra.surface_source() else { panic!("no surface source") };
+    assert_eq!(recorded.len(), n, "surface source sites");
+    let values: Vec<f64> = recorded.crossings.iter().flat_map(|c| [c.r.x, c.r.y, c.r.z, c.u.u, c.u.v, c.u.w, c.energy, c.time, c.weight]).collect();
+    assert_eq!(fnv(&values), expected, "surface source file");
 }
 
 /// Every lost particle against OpenMC's particle restart files: FNV-1a over
@@ -3656,7 +3658,7 @@ fn surface_source_write_matches_openmc() {
     let s1 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(2.0));
     let s2 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(2.5));
     let s3 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
-    let u1 = Universe::new(vec![Cell::new(outrammc::Fill::Void, -&s0), Cell::new(outrammc::Fill::Void, (!&s0 & -&s1)), Cell::new(outrammc::Fill::Void, (!&s1 & -&s2)).id(3), Cell::new(outrammc::Fill::Void, (!&s2 & -&s3))]);
+    let u1 = Universe::new(vec![Cell::new(outrammc::Fill::Void, -&s0).id(1), Cell::new(outrammc::Fill::Void, (!&s0 & -&s1)).id(2), Cell::new(outrammc::Fill::Void, (!&s1 & -&s2)).id(3), Cell::new(outrammc::Fill::Void, (!&s2 & -&s3)).id(4)]).id(1);
     let root = Geometry::from_universe(u1).materials(&[]);
     let cells = root.clone();
     let again = root.clone();
@@ -3692,8 +3694,8 @@ fn surface_source_write_matches_openmc() {
 #[test]
 #[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
 fn surface_source_write_case_01_matches_openmc() {
-    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]);
-    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]);
+    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]).id(1);
+    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]).id(2);
     let s0 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(2.0));
     let s1 = outrammc::ZPlane(cm(-2.0));
     let s2 = outrammc::ZPlane(cm(2.0));
@@ -3709,8 +3711,8 @@ fn surface_source_write_case_01_matches_openmc() {
     let s12 = outrammc::YPlane(cm(4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s13 = outrammc::ZPlane(cm(-4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s14 = outrammc::ZPlane(cm(4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
-    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)), Cell::new(&m1, (!&s0 | -&s1 | !&s2))]);
-    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)), Cell::new(&m1, (-&s10 & !&s9 & -&s12 & !&s11 & -&s14 & !&s13 & (!&s4 | -&s3 | !&s6 | -&s5 | !&s8 | -&s7)))]);
+    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)).id(1), Cell::new(&m1, (!&s0 | -&s1 | !&s2)).id(2)]).id(1);
+    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)).id(3), Cell::new(&m1, (-&s10 & !&s9 & -&s12 & !&s11 & -&s14 & !&s13 & (!&s4 | -&s3 | !&s6 | -&s5 | !&s8 | -&s7))).id(4)]).id(2);
     let root = Geometry::from_universe(u2).materials(&[&m0, &m1]);
     let settings = KeffSettings {
         temperature_k: 293.6,
@@ -3718,6 +3720,8 @@ fn surface_source_write_case_01_matches_openmc() {
         ..KeffSettings::new(100, 1, 4)
     }
         .seed(1);
+    let recorded_root = root.clone();
+    let recorded_settings = settings.clone();
     compare(
         root,
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
@@ -3732,14 +3736,27 @@ fn surface_source_write_case_01_matches_openmc() {
         vec![],
         (3907, 0xd40ed6dcb8cb44a5),
         (0, 0xcbf29ce484222325),
+    );
+    assert_eigen_surface_source(
+        recorded_root,
+        SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
+        recorded_settings,
+        true,
+        false,
+        None,
+        &[],
+        &[],
+        300,
+        None,
+        (300, 0x28363aab806197a2),
     );
 }
 
 #[test]
 #[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
 fn surface_source_write_case_02_matches_openmc() {
-    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]);
-    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]);
+    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]).id(1);
+    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]).id(2);
     let s0 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(2.0));
     let s1 = outrammc::ZPlane(cm(-2.0));
     let s2 = outrammc::ZPlane(cm(2.0));
@@ -3755,8 +3772,8 @@ fn surface_source_write_case_02_matches_openmc() {
     let s12 = outrammc::YPlane(cm(4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s13 = outrammc::ZPlane(cm(-4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s14 = outrammc::ZPlane(cm(4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
-    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)), Cell::new(&m1, (!&s0 | -&s1 | !&s2))]);
-    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)), Cell::new(&m1, (-&s10 & !&s9 & -&s12 & !&s11 & -&s14 & !&s13 & (!&s4 | -&s3 | !&s6 | -&s5 | !&s8 | -&s7)))]);
+    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)).id(1), Cell::new(&m1, (!&s0 | -&s1 | !&s2)).id(2)]).id(1);
+    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)).id(3), Cell::new(&m1, (-&s10 & !&s9 & -&s12 & !&s11 & -&s14 & !&s13 & (!&s4 | -&s3 | !&s6 | -&s5 | !&s8 | -&s7))).id(4)]).id(2);
     let root = Geometry::from_universe(u2).materials(&[&m0, &m1]);
     let settings = KeffSettings {
         temperature_k: 293.6,
@@ -3764,6 +3781,8 @@ fn surface_source_write_case_02_matches_openmc() {
         ..KeffSettings::new(100, 1, 4)
     }
         .seed(1);
+    let recorded_root = root.clone();
+    let recorded_settings = settings.clone();
     compare(
         root,
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
@@ -3778,14 +3797,27 @@ fn surface_source_write_case_02_matches_openmc() {
         vec![],
         (3907, 0xd40ed6dcb8cb44a5),
         (0, 0xcbf29ce484222325),
+    );
+    assert_eigen_surface_source(
+        recorded_root,
+        SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
+        recorded_settings,
+        true,
+        false,
+        None,
+        &[],
+        &[&s7],
+        300,
+        None,
+        (74, 0xcc0c8b3d9ebb98a1),
     );
 }
 
 #[test]
 #[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
 fn surface_source_write_case_03_matches_openmc() {
-    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]);
-    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]);
+    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]).id(1);
+    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]).id(2);
     let s0 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(2.0));
     let s1 = outrammc::ZPlane(cm(-2.0));
     let s2 = outrammc::ZPlane(cm(2.0));
@@ -3801,8 +3833,8 @@ fn surface_source_write_case_03_matches_openmc() {
     let s12 = outrammc::YPlane(cm(4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s13 = outrammc::ZPlane(cm(-4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s14 = outrammc::ZPlane(cm(4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
-    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)), Cell::new(&m1, (!&s0 | -&s1 | !&s2))]);
-    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)), Cell::new(&m1, (-&s10 & !&s9 & -&s12 & !&s11 & -&s14 & !&s13 & (!&s4 | -&s3 | !&s6 | -&s5 | !&s8 | -&s7)))]);
+    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)).id(1), Cell::new(&m1, (!&s0 | -&s1 | !&s2)).id(2)]).id(1);
+    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)).id(3), Cell::new(&m1, (-&s10 & !&s9 & -&s12 & !&s11 & -&s14 & !&s13 & (!&s4 | -&s3 | !&s6 | -&s5 | !&s8 | -&s7))).id(4)]).id(2);
     let root = Geometry::from_universe(u2).materials(&[&m0, &m1]);
     let settings = KeffSettings {
         temperature_k: 293.6,
@@ -3810,6 +3842,8 @@ fn surface_source_write_case_03_matches_openmc() {
         ..KeffSettings::new(100, 1, 4)
     }
         .seed(1);
+    let recorded_root = root.clone();
+    let recorded_settings = settings.clone();
     compare(
         root,
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
@@ -3824,14 +3858,27 @@ fn surface_source_write_case_03_matches_openmc() {
         vec![],
         (3907, 0xd40ed6dcb8cb44a5),
         (0, 0xcbf29ce484222325),
+    );
+    assert_eigen_surface_source(
+        recorded_root,
+        SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
+        recorded_settings,
+        true,
+        false,
+        None,
+        &[],
+        &[&s3, &s4, &s5, &s6, &s7, &s8],
+        300,
+        None,
+        (300, 0x054c6258430cd5c9),
     );
 }
 
 #[test]
 #[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
 fn surface_source_write_case_04_matches_openmc() {
-    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]);
-    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]);
+    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]).id(1);
+    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]).id(2);
     let s0 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(2.0));
     let s1 = outrammc::ZPlane(cm(-2.0));
     let s2 = outrammc::ZPlane(cm(2.0));
@@ -3847,8 +3894,8 @@ fn surface_source_write_case_04_matches_openmc() {
     let s12 = outrammc::YPlane(cm(4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s13 = outrammc::ZPlane(cm(-4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s14 = outrammc::ZPlane(cm(4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
-    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)), Cell::new(&m1, (!&s0 | -&s1 | !&s2))]);
-    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)), Cell::new(&m1, (-&s10 & !&s9 & -&s12 & !&s11 & -&s14 & !&s13 & (!&s4 | -&s3 | !&s6 | -&s5 | !&s8 | -&s7)))]);
+    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)).id(1), Cell::new(&m1, (!&s0 | -&s1 | !&s2)).id(2)]).id(1);
+    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)).id(3), Cell::new(&m1, (-&s10 & !&s9 & -&s12 & !&s11 & -&s14 & !&s13 & (!&s4 | -&s3 | !&s6 | -&s5 | !&s8 | -&s7))).id(4)]).id(2);
     let root = Geometry::from_universe(u2).materials(&[&m0, &m1]);
     let settings = KeffSettings {
         temperature_k: 293.6,
@@ -3856,6 +3903,8 @@ fn surface_source_write_case_04_matches_openmc() {
         ..KeffSettings::new(100, 1, 4)
     }
         .seed(1);
+    let recorded_root = root.clone();
+    let recorded_settings = settings.clone();
     compare(
         root,
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
@@ -3870,14 +3919,27 @@ fn surface_source_write_case_04_matches_openmc() {
         vec![],
         (3907, 0xd40ed6dcb8cb44a5),
         (0, 0xcbf29ce484222325),
+    );
+    assert_eigen_surface_source(
+        recorded_root,
+        SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
+        recorded_settings,
+        true,
+        false,
+        None,
+        &[],
+        &[&s3, &s4, &s5, &s6, &s7, &s8],
+        300,
+        Some((2, CellCrossing::Either)),
+        (300, 0x054c6258430cd5c9),
     );
 }
 
 #[test]
 #[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
 fn surface_source_write_case_05_matches_openmc() {
-    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]);
-    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]);
+    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]).id(1);
+    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]).id(2);
     let s0 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(2.0));
     let s1 = outrammc::ZPlane(cm(-2.0));
     let s2 = outrammc::ZPlane(cm(2.0));
@@ -3893,8 +3955,8 @@ fn surface_source_write_case_05_matches_openmc() {
     let s12 = outrammc::YPlane(cm(4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s13 = outrammc::ZPlane(cm(-4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s14 = outrammc::ZPlane(cm(4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
-    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)), Cell::new(&m1, (!&s0 | -&s1 | !&s2))]);
-    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)), Cell::new(&m1, (-&s10 & !&s9 & -&s12 & !&s11 & -&s14 & !&s13 & (!&s4 | -&s3 | !&s6 | -&s5 | !&s8 | -&s7)))]);
+    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)).id(1), Cell::new(&m1, (!&s0 | -&s1 | !&s2)).id(2)]).id(1);
+    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)).id(3), Cell::new(&m1, (-&s10 & !&s9 & -&s12 & !&s11 & -&s14 & !&s13 & (!&s4 | -&s3 | !&s6 | -&s5 | !&s8 | -&s7))).id(4)]).id(2);
     let root = Geometry::from_universe(u2).materials(&[&m0, &m1]);
     let settings = KeffSettings {
         temperature_k: 293.6,
@@ -3902,6 +3964,8 @@ fn surface_source_write_case_05_matches_openmc() {
         ..KeffSettings::new(100, 1, 4)
     }
         .seed(1);
+    let recorded_root = root.clone();
+    let recorded_settings = settings.clone();
     compare(
         root,
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
@@ -3916,14 +3980,27 @@ fn surface_source_write_case_05_matches_openmc() {
         vec![],
         (3907, 0xd40ed6dcb8cb44a5),
         (0, 0xcbf29ce484222325),
+    );
+    assert_eigen_surface_source(
+        recorded_root,
+        SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
+        recorded_settings,
+        true,
+        false,
+        None,
+        &[],
+        &[&s3, &s4, &s5, &s6, &s7, &s8],
+        300,
+        Some((3, CellCrossing::Either)),
+        (300, 0x054c6258430cd5c9),
     );
 }
 
 #[test]
 #[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
 fn surface_source_write_case_06_matches_openmc() {
-    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]);
-    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]);
+    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]).id(1);
+    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]).id(2);
     let s0 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(2.0));
     let s1 = outrammc::ZPlane(cm(-2.0));
     let s2 = outrammc::ZPlane(cm(2.0));
@@ -3939,8 +4016,8 @@ fn surface_source_write_case_06_matches_openmc() {
     let s12 = outrammc::YPlane(cm(4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s13 = outrammc::ZPlane(cm(-4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s14 = outrammc::ZPlane(cm(4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
-    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)), Cell::new(&m1, (!&s0 | -&s1 | !&s2))]);
-    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)), Cell::new(&m1, (-&s10 & !&s9 & -&s12 & !&s11 & -&s14 & !&s13 & (!&s4 | -&s3 | !&s6 | -&s5 | !&s8 | -&s7)))]);
+    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)).id(1), Cell::new(&m1, (!&s0 | -&s1 | !&s2)).id(2)]).id(1);
+    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)).id(3), Cell::new(&m1, (-&s10 & !&s9 & -&s12 & !&s11 & -&s14 & !&s13 & (!&s4 | -&s3 | !&s6 | -&s5 | !&s8 | -&s7))).id(4)]).id(2);
     let root = Geometry::from_universe(u2).materials(&[&m0, &m1]);
     let settings = KeffSettings {
         temperature_k: 293.6,
@@ -3948,6 +4025,8 @@ fn surface_source_write_case_06_matches_openmc() {
         ..KeffSettings::new(100, 1, 4)
     }
         .seed(1);
+    let recorded_root = root.clone();
+    let recorded_settings = settings.clone();
     compare(
         root,
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
@@ -3962,14 +4041,27 @@ fn surface_source_write_case_06_matches_openmc() {
         vec![],
         (3907, 0xd40ed6dcb8cb44a5),
         (0, 0xcbf29ce484222325),
+    );
+    assert_eigen_surface_source(
+        recorded_root,
+        SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
+        recorded_settings,
+        true,
+        false,
+        None,
+        &[],
+        &[],
+        300,
+        Some((2, CellCrossing::Either)),
+        (300, 0xec4a8d6c963acf68),
     );
 }
 
 #[test]
 #[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
 fn surface_source_write_case_07_matches_openmc() {
-    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]);
-    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]);
+    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]).id(1);
+    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]).id(2);
     let s0 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(2.0));
     let s1 = outrammc::ZPlane(cm(-2.0));
     let s2 = outrammc::ZPlane(cm(2.0));
@@ -3985,8 +4077,8 @@ fn surface_source_write_case_07_matches_openmc() {
     let s12 = outrammc::YPlane(cm(4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s13 = outrammc::ZPlane(cm(-4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s14 = outrammc::ZPlane(cm(4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
-    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)), Cell::new(&m1, (!&s0 | -&s1 | !&s2))]);
-    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)), Cell::new(&m1, (-&s10 & !&s9 & -&s12 & !&s11 & -&s14 & !&s13 & (!&s4 | -&s3 | !&s6 | -&s5 | !&s8 | -&s7)))]);
+    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)).id(1), Cell::new(&m1, (!&s0 | -&s1 | !&s2)).id(2)]).id(1);
+    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)).id(3), Cell::new(&m1, (-&s10 & !&s9 & -&s12 & !&s11 & -&s14 & !&s13 & (!&s4 | -&s3 | !&s6 | -&s5 | !&s8 | -&s7))).id(4)]).id(2);
     let root = Geometry::from_universe(u2).materials(&[&m0, &m1]);
     let settings = KeffSettings {
         temperature_k: 293.6,
@@ -3994,6 +4086,8 @@ fn surface_source_write_case_07_matches_openmc() {
         ..KeffSettings::new(100, 1, 4)
     }
         .seed(1);
+    let recorded_root = root.clone();
+    let recorded_settings = settings.clone();
     compare(
         root,
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
@@ -4008,14 +4102,27 @@ fn surface_source_write_case_07_matches_openmc() {
         vec![],
         (3907, 0xd40ed6dcb8cb44a5),
         (0, 0xcbf29ce484222325),
+    );
+    assert_eigen_surface_source(
+        recorded_root,
+        SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
+        recorded_settings,
+        true,
+        false,
+        None,
+        &[],
+        &[],
+        300,
+        Some((3, CellCrossing::Either)),
+        (300, 0x054c6258430cd5c9),
     );
 }
 
 #[test]
 #[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
 fn surface_source_write_case_08_matches_openmc() {
-    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]);
-    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]);
+    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]).id(1);
+    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]).id(2);
     let s0 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(2.0));
     let s1 = outrammc::ZPlane(cm(-2.0));
     let s2 = outrammc::ZPlane(cm(2.0));
@@ -4031,8 +4138,8 @@ fn surface_source_write_case_08_matches_openmc() {
     let s12 = outrammc::YPlane(cm(4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s13 = outrammc::ZPlane(cm(-4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s14 = outrammc::ZPlane(cm(4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
-    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)), Cell::new(&m1, (!&s0 | -&s1 | !&s2))]);
-    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)), Cell::new(&m1, (-&s10 & !&s9 & -&s12 & !&s11 & -&s14 & !&s13 & (!&s4 | -&s3 | !&s6 | -&s5 | !&s8 | -&s7)))]);
+    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)).id(1), Cell::new(&m1, (!&s0 | -&s1 | !&s2)).id(2)]).id(1);
+    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)).id(3), Cell::new(&m1, (-&s10 & !&s9 & -&s12 & !&s11 & -&s14 & !&s13 & (!&s4 | -&s3 | !&s6 | -&s5 | !&s8 | -&s7))).id(4)]).id(2);
     let root = Geometry::from_universe(u2).materials(&[&m0, &m1]);
     let settings = KeffSettings {
         temperature_k: 293.6,
@@ -4040,6 +4147,8 @@ fn surface_source_write_case_08_matches_openmc() {
         ..KeffSettings::new(100, 1, 4)
     }
         .seed(1);
+    let recorded_root = root.clone();
+    let recorded_settings = settings.clone();
     compare(
         root,
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
@@ -4054,14 +4163,27 @@ fn surface_source_write_case_08_matches_openmc() {
         vec![],
         (3907, 0xd40ed6dcb8cb44a5),
         (0, 0xcbf29ce484222325),
+    );
+    assert_eigen_surface_source(
+        recorded_root,
+        SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
+        recorded_settings,
+        true,
+        false,
+        None,
+        &[],
+        &[],
+        300,
+        Some((2, CellCrossing::From)),
+        (300, 0x97d7536c4938fa4e),
     );
 }
 
 #[test]
 #[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
 fn surface_source_write_case_09_matches_openmc() {
-    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]);
-    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]);
+    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]).id(1);
+    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]).id(2);
     let s0 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(2.0));
     let s1 = outrammc::ZPlane(cm(-2.0));
     let s2 = outrammc::ZPlane(cm(2.0));
@@ -4077,8 +4199,8 @@ fn surface_source_write_case_09_matches_openmc() {
     let s12 = outrammc::YPlane(cm(4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s13 = outrammc::ZPlane(cm(-4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s14 = outrammc::ZPlane(cm(4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
-    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)), Cell::new(&m1, (!&s0 | -&s1 | !&s2))]);
-    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)), Cell::new(&m1, (-&s10 & !&s9 & -&s12 & !&s11 & -&s14 & !&s13 & (!&s4 | -&s3 | !&s6 | -&s5 | !&s8 | -&s7)))]);
+    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)).id(1), Cell::new(&m1, (!&s0 | -&s1 | !&s2)).id(2)]).id(1);
+    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)).id(3), Cell::new(&m1, (-&s10 & !&s9 & -&s12 & !&s11 & -&s14 & !&s13 & (!&s4 | -&s3 | !&s6 | -&s5 | !&s8 | -&s7))).id(4)]).id(2);
     let root = Geometry::from_universe(u2).materials(&[&m0, &m1]);
     let settings = KeffSettings {
         temperature_k: 293.6,
@@ -4086,6 +4208,8 @@ fn surface_source_write_case_09_matches_openmc() {
         ..KeffSettings::new(100, 1, 4)
     }
         .seed(1);
+    let recorded_root = root.clone();
+    let recorded_settings = settings.clone();
     compare(
         root,
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
@@ -4100,14 +4224,27 @@ fn surface_source_write_case_09_matches_openmc() {
         vec![],
         (3907, 0xd40ed6dcb8cb44a5),
         (0, 0xcbf29ce484222325),
+    );
+    assert_eigen_surface_source(
+        recorded_root,
+        SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
+        recorded_settings,
+        true,
+        false,
+        None,
+        &[],
+        &[],
+        300,
+        Some((2, CellCrossing::To)),
+        (300, 0x392339f8d89ce8ad),
     );
 }
 
 #[test]
 #[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
 fn surface_source_write_case_10_matches_openmc() {
-    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]);
-    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]);
+    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]).id(1);
+    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]).id(2);
     let s0 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(2.0));
     let s1 = outrammc::ZPlane(cm(-2.0));
     let s2 = outrammc::ZPlane(cm(2.0));
@@ -4123,8 +4260,8 @@ fn surface_source_write_case_10_matches_openmc() {
     let s12 = outrammc::YPlane(cm(4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s13 = outrammc::ZPlane(cm(-4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s14 = outrammc::ZPlane(cm(4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
-    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)), Cell::new(&m1, (!&s0 | -&s1 | !&s2))]);
-    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)), Cell::new(&m1, (-&s10 & !&s9 & -&s12 & !&s11 & -&s14 & !&s13 & (!&s4 | -&s3 | !&s6 | -&s5 | !&s8 | -&s7)))]);
+    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)).id(1), Cell::new(&m1, (!&s0 | -&s1 | !&s2)).id(2)]).id(1);
+    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)).id(3), Cell::new(&m1, (-&s10 & !&s9 & -&s12 & !&s11 & -&s14 & !&s13 & (!&s4 | -&s3 | !&s6 | -&s5 | !&s8 | -&s7))).id(4)]).id(2);
     let root = Geometry::from_universe(u2).materials(&[&m0, &m1]);
     let settings = KeffSettings {
         temperature_k: 293.6,
@@ -4132,6 +4269,8 @@ fn surface_source_write_case_10_matches_openmc() {
         ..KeffSettings::new(100, 1, 4)
     }
         .seed(1);
+    let recorded_root = root.clone();
+    let recorded_settings = settings.clone();
     compare(
         root,
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
@@ -4146,14 +4285,27 @@ fn surface_source_write_case_10_matches_openmc() {
         vec![],
         (3907, 0xd40ed6dcb8cb44a5),
         (0, 0xcbf29ce484222325),
+    );
+    assert_eigen_surface_source(
+        recorded_root,
+        SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
+        recorded_settings,
+        true,
+        false,
+        None,
+        &[],
+        &[],
+        300,
+        Some((3, CellCrossing::From)),
+        (300, 0x8acbb60e70be93d0),
     );
 }
 
 #[test]
 #[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
 fn surface_source_write_case_11_matches_openmc() {
-    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]);
-    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]);
+    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]).id(1);
+    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]).id(2);
     let s0 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(2.0));
     let s1 = outrammc::ZPlane(cm(-2.0));
     let s2 = outrammc::ZPlane(cm(2.0));
@@ -4169,8 +4321,8 @@ fn surface_source_write_case_11_matches_openmc() {
     let s12 = outrammc::YPlane(cm(4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s13 = outrammc::ZPlane(cm(-4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s14 = outrammc::ZPlane(cm(4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
-    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)), Cell::new(&m1, (!&s0 | -&s1 | !&s2))]);
-    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)), Cell::new(&m1, (-&s10 & !&s9 & -&s12 & !&s11 & -&s14 & !&s13 & (!&s4 | -&s3 | !&s6 | -&s5 | !&s8 | -&s7)))]);
+    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)).id(1), Cell::new(&m1, (!&s0 | -&s1 | !&s2)).id(2)]).id(1);
+    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)).id(3), Cell::new(&m1, (-&s10 & !&s9 & -&s12 & !&s11 & -&s14 & !&s13 & (!&s4 | -&s3 | !&s6 | -&s5 | !&s8 | -&s7))).id(4)]).id(2);
     let root = Geometry::from_universe(u2).materials(&[&m0, &m1]);
     let settings = KeffSettings {
         temperature_k: 293.6,
@@ -4178,6 +4330,8 @@ fn surface_source_write_case_11_matches_openmc() {
         ..KeffSettings::new(100, 1, 4)
     }
         .seed(1);
+    let recorded_root = root.clone();
+    let recorded_settings = settings.clone();
     compare(
         root,
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
@@ -4193,13 +4347,26 @@ fn surface_source_write_case_11_matches_openmc() {
         (3907, 0xd40ed6dcb8cb44a5),
         (0, 0xcbf29ce484222325),
     );
+    assert_eigen_surface_source(
+        recorded_root,
+        SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
+        recorded_settings,
+        true,
+        false,
+        None,
+        &[],
+        &[],
+        300,
+        Some((3, CellCrossing::To)),
+        (50, 0x47b1e0b35386cfe7),
+    );
 }
 
 #[test]
 #[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
 fn surface_source_write_case_12_matches_openmc() {
-    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]);
-    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]);
+    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]).id(1);
+    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]).id(2);
     let s0 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(2.0));
     let s1 = outrammc::ZPlane(cm(-2.0));
     let s2 = outrammc::ZPlane(cm(2.0));
@@ -4209,8 +4376,8 @@ fn surface_source_write_case_12_matches_openmc() {
     let s6 = outrammc::YPlane(cm(3.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s7 = outrammc::ZPlane(cm(-3.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s8 = outrammc::ZPlane(cm(3.0)).boundary_type(outrammc::BoundaryType::Vacuum);
-    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)), Cell::new(&m1, (!&s0 | -&s1 | !&s2))]);
-    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7))]);
+    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)).id(1), Cell::new(&m1, (!&s0 | -&s1 | !&s2)).id(2)]).id(1);
+    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)).id(3)]).id(2);
     let root = Geometry::from_universe(u2).materials(&[&m0, &m1]);
     let settings = KeffSettings {
         temperature_k: 293.6,
@@ -4218,6 +4385,8 @@ fn surface_source_write_case_12_matches_openmc() {
         ..KeffSettings::new(100, 1, 4)
     }
         .seed(1);
+    let recorded_root = root.clone();
+    let recorded_settings = settings.clone();
     compare(
         root,
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
@@ -4232,14 +4401,27 @@ fn surface_source_write_case_12_matches_openmc() {
         vec![],
         (2470, 0xda3227357b8844ad),
         (0, 0xcbf29ce484222325),
+    );
+    assert_eigen_surface_source(
+        recorded_root,
+        SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
+        recorded_settings,
+        true,
+        false,
+        None,
+        &[],
+        &[&s3, &s4, &s5, &s6, &s7, &s8],
+        300,
+        None,
+        (300, 0xf8ac9a2e7647b5fd),
     );
 }
 
 #[test]
 #[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
 fn surface_source_write_case_13_matches_openmc() {
-    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]);
-    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]);
+    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]).id(1);
+    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]).id(2);
     let s0 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(2.0));
     let s1 = outrammc::ZPlane(cm(-2.0));
     let s2 = outrammc::ZPlane(cm(2.0));
@@ -4249,8 +4431,8 @@ fn surface_source_write_case_13_matches_openmc() {
     let s6 = outrammc::YPlane(cm(3.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s7 = outrammc::ZPlane(cm(-3.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s8 = outrammc::ZPlane(cm(3.0)).boundary_type(outrammc::BoundaryType::Vacuum);
-    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)), Cell::new(&m1, (!&s0 | -&s1 | !&s2))]);
-    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7))]);
+    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)).id(1), Cell::new(&m1, (!&s0 | -&s1 | !&s2)).id(2)]).id(1);
+    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)).id(3)]).id(2);
     let root = Geometry::from_universe(u2).materials(&[&m0, &m1]);
     let settings = KeffSettings {
         temperature_k: 293.6,
@@ -4258,6 +4440,8 @@ fn surface_source_write_case_13_matches_openmc() {
         ..KeffSettings::new(100, 1, 4)
     }
         .seed(1);
+    let recorded_root = root.clone();
+    let recorded_settings = settings.clone();
     compare(
         root,
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
@@ -4272,14 +4456,27 @@ fn surface_source_write_case_13_matches_openmc() {
         vec![],
         (2470, 0xda3227357b8844ad),
         (0, 0xcbf29ce484222325),
+    );
+    assert_eigen_surface_source(
+        recorded_root,
+        SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
+        recorded_settings,
+        true,
+        false,
+        None,
+        &[],
+        &[&s3, &s4, &s5, &s6, &s7, &s8],
+        300,
+        Some((3, CellCrossing::Either)),
+        (300, 0xf8ac9a2e7647b5fd),
     );
 }
 
 #[test]
 #[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
 fn surface_source_write_case_14_matches_openmc() {
-    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]);
-    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]);
+    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]).id(1);
+    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]).id(2);
     let s0 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(2.0));
     let s1 = outrammc::ZPlane(cm(-2.0));
     let s2 = outrammc::ZPlane(cm(2.0));
@@ -4289,8 +4486,8 @@ fn surface_source_write_case_14_matches_openmc() {
     let s6 = outrammc::YPlane(cm(3.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s7 = outrammc::ZPlane(cm(-3.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s8 = outrammc::ZPlane(cm(3.0)).boundary_type(outrammc::BoundaryType::Vacuum);
-    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)), Cell::new(&m1, (!&s0 | -&s1 | !&s2))]);
-    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7))]);
+    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)).id(1), Cell::new(&m1, (!&s0 | -&s1 | !&s2)).id(2)]).id(1);
+    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)).id(3)]).id(2);
     let root = Geometry::from_universe(u2).materials(&[&m0, &m1]);
     let settings = KeffSettings {
         temperature_k: 293.6,
@@ -4298,6 +4495,8 @@ fn surface_source_write_case_14_matches_openmc() {
         ..KeffSettings::new(100, 1, 4)
     }
         .seed(1);
+    let recorded_root = root.clone();
+    let recorded_settings = settings.clone();
     compare(
         root,
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
@@ -4313,13 +4512,26 @@ fn surface_source_write_case_14_matches_openmc() {
         (2470, 0xda3227357b8844ad),
         (0, 0xcbf29ce484222325),
     );
+    assert_eigen_surface_source(
+        recorded_root,
+        SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
+        recorded_settings,
+        true,
+        false,
+        None,
+        &[],
+        &[&s3, &s4, &s5, &s6, &s7, &s8],
+        300,
+        Some((3, CellCrossing::From)),
+        (300, 0xf8ac9a2e7647b5fd),
+    );
 }
 
 #[test]
 #[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
 fn surface_source_write_case_15_matches_openmc() {
-    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]);
-    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]);
+    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]).id(1);
+    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]).id(2);
     let s0 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(2.0));
     let s1 = outrammc::ZPlane(cm(-2.0));
     let s2 = outrammc::ZPlane(cm(2.0));
@@ -4329,8 +4541,8 @@ fn surface_source_write_case_15_matches_openmc() {
     let s6 = outrammc::YPlane(cm(3.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s7 = outrammc::ZPlane(cm(-3.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s8 = outrammc::ZPlane(cm(3.0)).boundary_type(outrammc::BoundaryType::Vacuum);
-    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)), Cell::new(&m1, (!&s0 | -&s1 | !&s2))]);
-    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7))]);
+    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)).id(1), Cell::new(&m1, (!&s0 | -&s1 | !&s2)).id(2)]).id(1);
+    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)).id(3)]).id(2);
     let root = Geometry::from_universe(u2).materials(&[&m0, &m1]);
     let settings = KeffSettings {
         temperature_k: 293.6,
@@ -4338,6 +4550,8 @@ fn surface_source_write_case_15_matches_openmc() {
         ..KeffSettings::new(100, 1, 4)
     }
         .seed(1);
+    let recorded_root = root.clone();
+    let recorded_settings = settings.clone();
     compare(
         root,
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
@@ -4351,6 +4565,19 @@ fn surface_source_write_case_15_matches_openmc() {
         &[0x01dd385716ce0945, 0x5e9b0928976e2ca7, 0x7db48bd4f489ac26, 0x629963801f11c810],
         vec![],
         (2470, 0xda3227357b8844ad),
+        (0, 0xcbf29ce484222325),
+    );
+    assert_eigen_surface_source(
+        recorded_root,
+        SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
+        recorded_settings,
+        true,
+        false,
+        None,
+        &[],
+        &[&s3, &s4, &s5, &s6, &s7, &s8],
+        300,
+        Some((3, CellCrossing::To)),
         (0, 0xcbf29ce484222325),
     );
 }
@@ -4358,8 +4585,8 @@ fn surface_source_write_case_15_matches_openmc() {
 #[test]
 #[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
 fn surface_source_write_case_16_matches_openmc() {
-    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]);
-    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]);
+    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]).id(1);
+    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]).id(2);
     let s0 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(2.0));
     let s1 = outrammc::ZPlane(cm(-2.0));
     let s2 = outrammc::ZPlane(cm(2.0));
@@ -4369,8 +4596,8 @@ fn surface_source_write_case_16_matches_openmc() {
     let s6 = outrammc::YPlane(cm(3.0)).boundary_type(outrammc::BoundaryType::Reflective);
     let s7 = outrammc::ZPlane(cm(-3.0)).boundary_type(outrammc::BoundaryType::Reflective);
     let s8 = outrammc::ZPlane(cm(3.0)).boundary_type(outrammc::BoundaryType::Reflective);
-    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)), Cell::new(&m1, (!&s0 | -&s1 | !&s2))]);
-    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7))]);
+    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)).id(1), Cell::new(&m1, (!&s0 | -&s1 | !&s2)).id(2)]).id(1);
+    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)).id(3)]).id(2);
     let root = Geometry::from_universe(u2).materials(&[&m0, &m1]);
     let settings = KeffSettings {
         temperature_k: 293.6,
@@ -4378,6 +4605,8 @@ fn surface_source_write_case_16_matches_openmc() {
         ..KeffSettings::new(100, 1, 4)
     }
         .seed(1);
+    let recorded_root = root.clone();
+    let recorded_settings = settings.clone();
     compare(
         root,
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
@@ -4393,13 +4622,26 @@ fn surface_source_write_case_16_matches_openmc() {
         (27357, 0xea26800ea8367b2c),
         (0, 0xcbf29ce484222325),
     );
+    assert_eigen_surface_source(
+        recorded_root,
+        SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
+        recorded_settings,
+        true,
+        false,
+        None,
+        &[],
+        &[&s3, &s4, &s5, &s6, &s7, &s8],
+        300,
+        None,
+        (300, 0x490e4173d2a81a7c),
+    );
 }
 
 #[test]
 #[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
 fn surface_source_write_case_17_matches_openmc() {
-    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]);
-    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]);
+    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]).id(1);
+    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]).id(2);
     let s0 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(2.0));
     let s1 = outrammc::ZPlane(cm(-2.0));
     let s2 = outrammc::ZPlane(cm(2.0));
@@ -4409,8 +4651,8 @@ fn surface_source_write_case_17_matches_openmc() {
     let s6 = outrammc::YPlane(cm(3.0)).boundary_type(outrammc::BoundaryType::Reflective);
     let s7 = outrammc::ZPlane(cm(-3.0)).boundary_type(outrammc::BoundaryType::Reflective);
     let s8 = outrammc::ZPlane(cm(3.0)).boundary_type(outrammc::BoundaryType::Reflective);
-    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)), Cell::new(&m1, (!&s0 | -&s1 | !&s2))]);
-    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7))]);
+    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)).id(1), Cell::new(&m1, (!&s0 | -&s1 | !&s2)).id(2)]).id(1);
+    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)).id(3)]).id(2);
     let root = Geometry::from_universe(u2).materials(&[&m0, &m1]);
     let settings = KeffSettings {
         temperature_k: 293.6,
@@ -4418,6 +4660,8 @@ fn surface_source_write_case_17_matches_openmc() {
         ..KeffSettings::new(100, 1, 4)
     }
         .seed(1);
+    let recorded_root = root.clone();
+    let recorded_settings = settings.clone();
     compare(
         root,
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
@@ -4431,6 +4675,19 @@ fn surface_source_write_case_17_matches_openmc() {
         &[0x532f2a3160e84cdd, 0x99272704a1828452, 0xc4d3087b9c407654, 0x61a9b0f2af6c31db],
         vec![],
         (27357, 0xea26800ea8367b2c),
+        (0, 0xcbf29ce484222325),
+    );
+    assert_eigen_surface_source(
+        recorded_root,
+        SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
+        recorded_settings,
+        true,
+        false,
+        None,
+        &[],
+        &[&s3, &s4, &s5, &s6, &s7, &s8],
+        300,
+        Some((3, CellCrossing::Either)),
         (0, 0xcbf29ce484222325),
     );
 }
@@ -4438,8 +4695,8 @@ fn surface_source_write_case_17_matches_openmc() {
 #[test]
 #[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
 fn surface_source_write_case_18_matches_openmc() {
-    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]);
-    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]);
+    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]).id(1);
+    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]).id(2);
     let s0 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(2.0));
     let s1 = outrammc::ZPlane(cm(-2.0));
     let s2 = outrammc::ZPlane(cm(2.0));
@@ -4449,8 +4706,8 @@ fn surface_source_write_case_18_matches_openmc() {
     let s6 = outrammc::YPlane(cm(3.0)).boundary_type(outrammc::BoundaryType::Reflective);
     let s7 = outrammc::ZPlane(cm(-3.0)).boundary_type(outrammc::BoundaryType::Reflective);
     let s8 = outrammc::ZPlane(cm(3.0)).boundary_type(outrammc::BoundaryType::Reflective);
-    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)), Cell::new(&m1, (!&s0 | -&s1 | !&s2))]);
-    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7))]);
+    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)).id(1), Cell::new(&m1, (!&s0 | -&s1 | !&s2)).id(2)]).id(1);
+    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)).id(3)]).id(2);
     let root = Geometry::from_universe(u2).materials(&[&m0, &m1]);
     let settings = KeffSettings {
         temperature_k: 293.6,
@@ -4458,6 +4715,8 @@ fn surface_source_write_case_18_matches_openmc() {
         ..KeffSettings::new(100, 1, 4)
     }
         .seed(1);
+    let recorded_root = root.clone();
+    let recorded_settings = settings.clone();
     compare(
         root,
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
@@ -4471,6 +4730,19 @@ fn surface_source_write_case_18_matches_openmc() {
         &[0x532f2a3160e84cdd, 0x99272704a1828452, 0xc4d3087b9c407654, 0x61a9b0f2af6c31db],
         vec![],
         (27357, 0xea26800ea8367b2c),
+        (0, 0xcbf29ce484222325),
+    );
+    assert_eigen_surface_source(
+        recorded_root,
+        SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
+        recorded_settings,
+        true,
+        false,
+        None,
+        &[],
+        &[&s3, &s4, &s5, &s6, &s7, &s8],
+        300,
+        Some((3, CellCrossing::From)),
         (0, 0xcbf29ce484222325),
     );
 }
@@ -4478,8 +4750,8 @@ fn surface_source_write_case_18_matches_openmc() {
 #[test]
 #[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
 fn surface_source_write_case_19_matches_openmc() {
-    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]);
-    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]);
+    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]).id(1);
+    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]).id(2);
     let s0 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(2.0));
     let s1 = outrammc::ZPlane(cm(-2.0));
     let s2 = outrammc::ZPlane(cm(2.0));
@@ -4489,8 +4761,8 @@ fn surface_source_write_case_19_matches_openmc() {
     let s6 = outrammc::YPlane(cm(3.0)).boundary_type(outrammc::BoundaryType::Reflective);
     let s7 = outrammc::ZPlane(cm(-3.0)).boundary_type(outrammc::BoundaryType::Reflective);
     let s8 = outrammc::ZPlane(cm(3.0)).boundary_type(outrammc::BoundaryType::Reflective);
-    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)), Cell::new(&m1, (!&s0 | -&s1 | !&s2))]);
-    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7))]);
+    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)).id(1), Cell::new(&m1, (!&s0 | -&s1 | !&s2)).id(2)]).id(1);
+    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)).id(3)]).id(2);
     let root = Geometry::from_universe(u2).materials(&[&m0, &m1]);
     let settings = KeffSettings {
         temperature_k: 293.6,
@@ -4498,6 +4770,8 @@ fn surface_source_write_case_19_matches_openmc() {
         ..KeffSettings::new(100, 1, 4)
     }
         .seed(1);
+    let recorded_root = root.clone();
+    let recorded_settings = settings.clone();
     compare(
         root,
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
@@ -4513,13 +4787,26 @@ fn surface_source_write_case_19_matches_openmc() {
         (27357, 0xea26800ea8367b2c),
         (0, 0xcbf29ce484222325),
     );
+    assert_eigen_surface_source(
+        recorded_root,
+        SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
+        recorded_settings,
+        true,
+        false,
+        None,
+        &[],
+        &[&s3, &s4, &s5, &s6, &s7, &s8],
+        300,
+        Some((3, CellCrossing::To)),
+        (0, 0xcbf29ce484222325),
+    );
 }
 
 #[test]
 #[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
 fn surface_source_write_case_20_matches_openmc() {
-    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]);
-    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]);
+    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]).id(1);
+    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]).id(2);
     let s0 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(2.0));
     let s1 = outrammc::ZPlane(cm(-2.0));
     let s2 = outrammc::ZPlane(cm(2.0));
@@ -4529,8 +4816,8 @@ fn surface_source_write_case_20_matches_openmc() {
     let s6 = outrammc::XPlane(cm(3.0)).boundary_type(outrammc::BoundaryType::Reflective);
     let s7 = outrammc::YPlane(cm(-3.0)).boundary_type(outrammc::BoundaryType::Reflective);
     let s8 = outrammc::YPlane(cm(3.0)).boundary_type(outrammc::BoundaryType::Reflective);
-    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)), Cell::new(&m1, (!&s0 | -&s1 | !&s2))]);
-    let u2 = Universe::new(vec![Cell::new(&u1, (!&s3 & -&s4 & !&s5 & -&s6 & !&s7 & -&s8))]);
+    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)).id(1), Cell::new(&m1, (!&s0 | -&s1 | !&s2)).id(2)]).id(1);
+    let u2 = Universe::new(vec![Cell::new(&u1, (!&s3 & -&s4 & !&s5 & -&s6 & !&s7 & -&s8)).id(3)]).id(2);
     let root = Geometry::from_universe(u2).materials(&[&m0, &m1]).periodic_surfaces(&s3, &s4);
     let settings = KeffSettings {
         temperature_k: 293.6,
@@ -4538,6 +4825,8 @@ fn surface_source_write_case_20_matches_openmc() {
         ..KeffSettings::new(100, 1, 4)
     }
         .seed(1);
+    let recorded_root = root.clone();
+    let recorded_settings = settings.clone();
     compare(
         root,
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
@@ -4553,13 +4842,26 @@ fn surface_source_write_case_20_matches_openmc() {
         (28194, 0x96d32380316dff24),
         (0, 0xcbf29ce484222325),
     );
+    assert_eigen_surface_source(
+        recorded_root,
+        SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
+        recorded_settings,
+        true,
+        false,
+        None,
+        &[],
+        &[&s3],
+        300,
+        None,
+        (300, 0xcd3eba9fa551ba9d),
+    );
 }
 
 #[test]
 #[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
 fn surface_source_write_case_21_matches_openmc() {
-    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]);
-    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]);
+    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]).id(1);
+    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]).id(2);
     let s0 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(2.0));
     let s1 = outrammc::ZPlane(cm(-2.0));
     let s2 = outrammc::ZPlane(cm(2.0));
@@ -4569,8 +4871,8 @@ fn surface_source_write_case_21_matches_openmc() {
     let s6 = outrammc::XPlane(cm(3.0)).boundary_type(outrammc::BoundaryType::Reflective);
     let s7 = outrammc::YPlane(cm(-3.0)).boundary_type(outrammc::BoundaryType::Reflective);
     let s8 = outrammc::YPlane(cm(3.0)).boundary_type(outrammc::BoundaryType::Reflective);
-    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)), Cell::new(&m1, (!&s0 | -&s1 | !&s2))]);
-    let u2 = Universe::new(vec![Cell::new(&u1, (!&s3 & -&s4 & !&s5 & -&s6 & !&s7 & -&s8))]);
+    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)).id(1), Cell::new(&m1, (!&s0 | -&s1 | !&s2)).id(2)]).id(1);
+    let u2 = Universe::new(vec![Cell::new(&u1, (!&s3 & -&s4 & !&s5 & -&s6 & !&s7 & -&s8)).id(3)]).id(2);
     let root = Geometry::from_universe(u2).materials(&[&m0, &m1]).periodic_surfaces(&s3, &s4);
     let settings = KeffSettings {
         temperature_k: 293.6,
@@ -4578,6 +4880,8 @@ fn surface_source_write_case_21_matches_openmc() {
         ..KeffSettings::new(100, 1, 4)
     }
         .seed(1);
+    let recorded_root = root.clone();
+    let recorded_settings = settings.clone();
     compare(
         root,
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
@@ -4591,6 +4895,19 @@ fn surface_source_write_case_21_matches_openmc() {
         &[0xc04dc801fd606893, 0xdbc9e48ba97bcf7f, 0x86aaab31209c8c24, 0x4083d3d16ce393f9],
         vec![],
         (28194, 0x96d32380316dff24),
+        (0, 0xcbf29ce484222325),
+    );
+    assert_eigen_surface_source(
+        recorded_root,
+        SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
+        recorded_settings,
+        true,
+        false,
+        None,
+        &[],
+        &[&s3],
+        300,
+        Some((3, CellCrossing::Either)),
         (0, 0xcbf29ce484222325),
     );
 }
@@ -4598,8 +4915,8 @@ fn surface_source_write_case_21_matches_openmc() {
 #[test]
 #[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
 fn surface_source_write_case_a01_matches_openmc() {
-    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]);
-    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]);
+    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]).id(1);
+    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]).id(2);
     let s0 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(2.0));
     let s1 = outrammc::ZPlane(cm(-2.0));
     let s2 = outrammc::ZPlane(cm(2.0));
@@ -4615,8 +4932,8 @@ fn surface_source_write_case_a01_matches_openmc() {
     let s12 = outrammc::YPlane(cm(4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s13 = outrammc::ZPlane(cm(-4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s14 = outrammc::ZPlane(cm(4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
-    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)), Cell::new(&m1, (!&s0 | -&s1 | !&s2))]);
-    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)), Cell::new(&m1, (-&s10 & !&s9 & -&s12 & !&s11 & -&s14 & !&s13 & (!&s4 | -&s3 | !&s6 | -&s5 | !&s8 | -&s7)))]);
+    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)).id(1), Cell::new(&m1, (!&s0 | -&s1 | !&s2)).id(2)]).id(1);
+    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)).id(3), Cell::new(&m1, (-&s10 & !&s9 & -&s12 & !&s11 & -&s14 & !&s13 & (!&s4 | -&s3 | !&s6 | -&s5 | !&s8 | -&s7))).id(4)]).id(2);
     let root = Geometry::from_universe(u2).materials(&[&m0, &m1]);
     let settings = KeffSettings {
         temperature_k: 293.6,
@@ -4624,6 +4941,8 @@ fn surface_source_write_case_a01_matches_openmc() {
         ..KeffSettings::new(100, 1, 4)
     }
         .seed(1);
+    let recorded_root = root.clone();
+    let recorded_settings = settings.clone();
     compare(
         root,
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
@@ -4638,14 +4957,27 @@ fn surface_source_write_case_a01_matches_openmc() {
         vec![],
         (3907, 0xd40ed6dcb8cb44a5),
         (0, 0xcbf29ce484222325),
+    );
+    assert_eigen_surface_source(
+        recorded_root,
+        SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
+        recorded_settings,
+        true,
+        false,
+        None,
+        &[],
+        &[&s0, &s1, &s2],
+        200,
+        Some((2, CellCrossing::From)),
+        (41, 0x15c5782cbcda5ca0),
     );
 }
 
 #[test]
 #[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
 fn surface_source_write_case_e01_matches_openmc() {
-    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]);
-    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]);
+    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]).id(1);
+    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]).id(2);
     let s0 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(2.0));
     let s1 = outrammc::ZPlane(cm(-2.0));
     let s2 = outrammc::ZPlane(cm(2.0));
@@ -4661,8 +4993,8 @@ fn surface_source_write_case_e01_matches_openmc() {
     let s12 = outrammc::YPlane(cm(4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s13 = outrammc::ZPlane(cm(-4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s14 = outrammc::ZPlane(cm(4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
-    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)), Cell::new(&m1, (!&s0 | -&s1 | !&s2))]);
-    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)), Cell::new(&m1, (-&s10 & !&s9 & -&s12 & !&s11 & -&s14 & !&s13 & (!&s4 | -&s3 | !&s6 | -&s5 | !&s8 | -&s7)))]);
+    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)).id(1), Cell::new(&m1, (!&s0 | -&s1 | !&s2)).id(2)]).id(1);
+    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)).id(3), Cell::new(&m1, (-&s10 & !&s9 & -&s12 & !&s11 & -&s14 & !&s13 & (!&s4 | -&s3 | !&s6 | -&s5 | !&s8 | -&s7))).id(4)]).id(2);
     let root = Geometry::from_universe(u2).materials(&[&m0, &m1]);
     let settings = KeffSettings {
         temperature_k: 293.6,
@@ -4670,6 +5002,8 @@ fn surface_source_write_case_e01_matches_openmc() {
         ..KeffSettings::new(100, 1, 4)
     }
         .seed(1);
+    let recorded_root = root.clone();
+    let recorded_settings = settings.clone();
     compare(
         root,
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
@@ -4684,14 +5018,27 @@ fn surface_source_write_case_e01_matches_openmc() {
         vec![],
         (3907, 0xd40ed6dcb8cb44a5),
         (0, 0xcbf29ce484222325),
+    );
+    assert_eigen_surface_source(
+        recorded_root,
+        SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
+        recorded_settings,
+        true,
+        false,
+        None,
+        &[],
+        &[&s3, &s4, &s5, &s6, &s7, &s8],
+        300,
+        Some((2, CellCrossing::Either)),
+        (300, 0x054c6258430cd5c9),
     );
 }
 
 #[test]
 #[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
 fn surface_source_write_case_e02_matches_openmc() {
-    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]);
-    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]);
+    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]).id(1);
+    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]).id(2);
     let s0 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(2.0));
     let s1 = outrammc::ZPlane(cm(-2.0));
     let s2 = outrammc::ZPlane(cm(2.0));
@@ -4707,8 +5054,8 @@ fn surface_source_write_case_e02_matches_openmc() {
     let s12 = outrammc::YPlane(cm(4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s13 = outrammc::ZPlane(cm(-4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s14 = outrammc::ZPlane(cm(4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
-    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)), Cell::new(&m1, (!&s0 | -&s1 | !&s2))]);
-    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)), Cell::new(&m1, (-&s10 & !&s9 & -&s12 & !&s11 & -&s14 & !&s13 & (!&s4 | -&s3 | !&s6 | -&s5 | !&s8 | -&s7)))]);
+    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)).id(1), Cell::new(&m1, (!&s0 | -&s1 | !&s2)).id(2)]).id(1);
+    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)).id(3), Cell::new(&m1, (-&s10 & !&s9 & -&s12 & !&s11 & -&s14 & !&s13 & (!&s4 | -&s3 | !&s6 | -&s5 | !&s8 | -&s7))).id(4)]).id(2);
     let root = Geometry::from_universe(u2).materials(&[&m0, &m1]);
     let settings = KeffSettings {
         temperature_k: 293.6,
@@ -4716,6 +5063,8 @@ fn surface_source_write_case_e02_matches_openmc() {
         ..KeffSettings::new(100, 1, 4)
     }
         .seed(1);
+    let recorded_root = root.clone();
+    let recorded_settings = settings.clone();
     compare(
         root,
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
@@ -4731,13 +5080,26 @@ fn surface_source_write_case_e02_matches_openmc() {
         (3907, 0xd40ed6dcb8cb44a5),
         (0, 0xcbf29ce484222325),
     );
+    assert_eigen_surface_source(
+        recorded_root,
+        SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
+        recorded_settings,
+        true,
+        false,
+        None,
+        &[],
+        &[],
+        300,
+        Some((3, CellCrossing::Either)),
+        (300, 0x054c6258430cd5c9),
+    );
 }
 
 #[test]
 #[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
 fn surface_source_write_case_e03_matches_openmc() {
-    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]);
-    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]);
+    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]).id(1);
+    let m1 = material("m2", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]).id(2);
     let s0 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(2.0));
     let s1 = outrammc::ZPlane(cm(-2.0));
     let s2 = outrammc::ZPlane(cm(2.0));
@@ -4747,8 +5109,8 @@ fn surface_source_write_case_e03_matches_openmc() {
     let s6 = outrammc::YPlane(cm(3.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s7 = outrammc::ZPlane(cm(-3.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s8 = outrammc::ZPlane(cm(3.0)).boundary_type(outrammc::BoundaryType::Vacuum);
-    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)), Cell::new(&m1, (!&s0 | -&s1 | !&s2))]);
-    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7))]);
+    let u1 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)).id(1), Cell::new(&m1, (!&s0 | -&s1 | !&s2)).id(2)]).id(1);
+    let u2 = Universe::new(vec![Cell::new(&u1, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)).id(3)]).id(2);
     let root = Geometry::from_universe(u2).materials(&[&m0, &m1]);
     let settings = KeffSettings {
         temperature_k: 293.6,
@@ -4756,6 +5118,8 @@ fn surface_source_write_case_e03_matches_openmc() {
         ..KeffSettings::new(100, 1, 4)
     }
         .seed(1);
+    let recorded_root = root.clone();
+    let recorded_settings = settings.clone();
     compare(
         root,
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
@@ -4770,6 +5134,19 @@ fn surface_source_write_case_e03_matches_openmc() {
         vec![],
         (2470, 0xda3227357b8844ad),
         (0, 0xcbf29ce484222325),
+    );
+    assert_eigen_surface_source(
+        recorded_root,
+        SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
+        recorded_settings,
+        true,
+        false,
+        None,
+        &[],
+        &[&s3, &s4, &s5, &s6, &s7, &s8],
+        300,
+        Some((3, CellCrossing::Either)),
+        (300, 0xf8ac9a2e7647b5fd),
     );
 }
 

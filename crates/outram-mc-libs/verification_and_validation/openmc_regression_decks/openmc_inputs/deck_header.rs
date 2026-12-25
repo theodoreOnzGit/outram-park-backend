@@ -35,6 +35,7 @@
 use outram_mc_libs::outrammc::lib::{BankedSite, CsgPowerIteration, LostParticle};
 use outram_mc_libs::physics::collision_track::CollisionTrackConfig;
 use outram_mc_libs::physics::transport_csg::ExtraScoring;
+use outram_mc_libs::source::extra::CellCrossing;
 use outram_mc_libs::outrammc::lib::VarianceReduction;
 use outram_mc_libs::outrammc::{EnergyFilter, FilterKind, MaterialFilter, MeshFilter, TransformedMeshFilter};
 use outram_mc_libs::outrammc::{MeshKind, RegularMesh};
@@ -234,6 +235,37 @@ fn assert_collision_track(geometry: Geometry, source: SourceBox, keff: KeffSetti
         .collect();
     assert_eq!(sites.len(), n, "collision-track records");
     assert_eq!(fnv(&values), expected, "collision-track file");
+}
+
+/// A `surf_source_write` eigenvalue run: the crossings of the active batches
+/// against OpenMC's file, in order. `surfaces` empty means every surface.
+fn assert_eigen_surface_source(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, multipole: bool, resonance: Option<Resonance>, bound: &[(&str, &[&str])], surfaces: &[&Surface], max_particles: usize, cell: Option<(i32, CellCrossing)>, (n, expected): (usize, u64)) {
+    let mut recorder = SurfaceSource::recording(Vec::new(), max_particles);
+    if !surfaces.is_empty() {
+        let Some(FilterKind::Surface(filter)) = geometry.surface_filter(surfaces) else { panic!("surface not in the geometry") };
+        recorder.surfaces = filter.surface_indices;
+    }
+    if let Some((id, crossing)) = cell {
+        let Some(index) = geometry.cell_index(id) else { panic!("cell {id} not in the geometry") };
+        recorder = recorder.with_cell(index, crossing);
+    }
+    let mut model = outrammc::Model::new(geometry, outrammc::Settings::from_keff(&keff, source));
+    let nuclides = load(&mut model, ptables, multipole, resonance, bound);
+    let mut extra = ExtraScoring::new().with_surface_source(recorder);
+    let mut iteration = CsgPowerIteration::new(&model.geometry, &model.materials, &nuclides, source, &keff);
+    let mut generation = 0;
+    while iteration.step_scored(&model.geometry, &model.materials, &nuclides, &mut extra).is_some() {
+        if generation < keff.n_inactive {
+            extra.discard();
+        } else {
+            extra.flush();
+        }
+        generation += 1;
+    }
+    let Some(recorded) = extra.surface_source() else { panic!("no surface source") };
+    assert_eq!(recorded.len(), n, "surface source sites");
+    let values: Vec<f64> = recorded.crossings.iter().flat_map(|c| [c.r.x, c.r.y, c.r.z, c.u.u, c.u.v, c.u.w, c.energy, c.time, c.weight]).collect();
+    assert_eq!(fnv(&values), expected, "surface source file");
 }
 
 /// Every lost particle against OpenMC's particle restart files: FNV-1a over

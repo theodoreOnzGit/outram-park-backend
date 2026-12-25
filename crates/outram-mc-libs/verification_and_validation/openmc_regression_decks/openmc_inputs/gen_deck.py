@@ -575,10 +575,10 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
                "survival_biasing", "cutoff", "ufs_mesh", "weight_windows", "weight_window_checkpoints", "ptables", "stride",
                "create_fission_neutrons", "resonance_scattering", "generations_per_batch",
                "ifp_n_generation", "shared_secondary_bank",
-               "temperature_multipole", "temperature_tolerance", "max_lost_particles", "collision_track"}
+               "temperature_multipole", "temperature_tolerance", "max_lost_particles", "collision_track", "surf_source_write"}
     # Settings that only write a file: `k`, bank, tracks and tallies are
     # compared; the file itself is not.
-    written = {"surf_source_write": "surface-source file"}
+    written = {}
     # A fixed-source run's surface-source file is compared and replayed.
     fixed_record = st.run_mode == "fixed source"
     for child in xml.find("settings"):
@@ -607,7 +607,8 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
     tally_text, left_out = tally_list(model, references)
     skipped.extend((name, why) for why in left_out)
 
-    record_ids = xml.find("settings/collision_track") is not None
+    record_ids = (xml.find("settings/collision_track") is not None
+                  or xml.find("settings/surf_source_write") is not None)
     # Materials, in the deck's order.
     materials, bodies, scaled = {}, {}, {}
     for i, m in enumerate(model.materials):
@@ -902,6 +903,25 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
                        f"        ({COLLISION_RECORD['digest'][0]}, {COLLISION_RECORD['digest'][1]}),\n    );")
         lines.append("    let tracked_settings = settings.clone();")
         track_check = track_check.replace("settings.clone()", "tracked_settings")
+    write = xml.find("settings/surf_source_write")
+    if write is not None:
+        ids = [int(x) for x in (write.findtext("surface_ids") or "").split()]
+        wanted = ", ".join(f"&s{surfaces[i]}" for i in ids)
+        cell = "None"
+        for tag, kind in (("cell", "Either"), ("cellfrom", "From"), ("cellto", "To")):
+            if write.findtext(tag) is not None:
+                cell = f"Some(({int(write.findtext(tag))}, CellCrossing::{kind}))"
+        unknown = {c.tag for c in write} - {"surface_ids", "cell", "cellfrom", "cellto", "max_particles"}
+        if unknown:
+            raise Unsupported(f"surf_source_write {sorted(unknown)}")
+        lines.append("    let recorded_root = root.clone();")
+        lines.append("    let recorded_settings = settings.clone();")
+        track_check += (f"\n    assert_eigen_surface_source(\n        recorded_root,\n        "
+                        f"SourceBox {{ lower: {point(lower)}, upper: {point(upper)} }},\n        recorded_settings,\n"
+                        f"        {ptables},\n        {multipole_on(xml.find('settings'))},\n        "
+                        f"{resonance_scattering(xml)},\n        &[{arms}],\n        &[{wanted}],\n"
+                        f"        {int(write.findtext('max_particles'))},\n        {cell},\n"
+                        f"        ({SURFACE_RECORD['digest'][0]}, {SURFACE_RECORD['digest'][1]}),\n    );")
     lines.append(
         f"    compare(\n        root,\n        SourceBox {{ lower: {point(lower)}, upper: {point(upper)} }},\n"
         f"        settings,\n        {ptables},\n        {multipole_on(xml.find('settings'))},\n        {resonance_scattering(xml)},\n        &[{arms}],\n        &[{', '.join(ks)}],\n        ({combined[0]}, {combined[1]}),\n        &[{', '.join(banks)}],\n        vec![{tally_text}],\n        ({tracks[0]}, {tracks[1]}),\n        ({lost[0]}, {lost[1]}),\n    );{track_check}")

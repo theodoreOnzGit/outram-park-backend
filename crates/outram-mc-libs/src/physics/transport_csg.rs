@@ -1807,6 +1807,26 @@ fn record_collision_track(
     }
 }
 
+/// `add_surf_source_to_bank`: offer one crossing to the recorder the caller
+/// passed, or else to the one riding in `extra`. `sides` gives, for the cell
+/// of a cell filter, the boundary condition and whether the particle left and
+/// entered that cell; it is only called when a filter is set.
+fn record_surface_crossing<F: Fn(usize) -> (BoundaryType, bool, bool)>(
+    surface_source: Option<&mut SurfaceSource>,
+    extra: Option<&mut ExtraScoring>,
+    crossing: SurfaceCrossing,
+    sides: F,
+) {
+    let Some(ss) = surface_source.or_else(|| extra.and_then(ExtraScoring::surface_source_mut)) else { return };
+    if let Some((cell, _)) = ss.cell {
+        let (boundary, exited, entered) = sides(cell);
+        if !ss.cell_accepts(boundary, exited, entered) {
+            return;
+        }
+    }
+    ss.record(crossing);
+}
+
 /// The ENDF MT a collision-track record carries for a reaction group
 /// (gh:#1392): OpenMC's `p.event_mt()` after `collision()`. A discrete
 /// inelastic level and an "other" channel overwrite it with their own MT at
@@ -3827,16 +3847,10 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                             BoundaryType::Transmissive
                         );
                         if has_bc {
-                            if let Some(ss) = surface_source.as_deref_mut() {
-                                ss.record(SurfaceCrossing {
-                                    r,
-                                    u,
-                                    energy: e,
-                                    weight: w,
-                                    surface_idx: i_surf,
-                                    time: time_s,
-                                });
-                            }
+                            let crossing = SurfaceCrossing { r, u, energy: e, weight: w, surface_idx: i_surf, time: time_s };
+                            record_surface_crossing(surface_source.as_deref_mut(), extra.as_deref_mut(), crossing, |cell| {
+                                (geom.surfaces[i_surf].bc(), path.levels.iter().any(|l| l.cell == cell), false)
+                            });
                         }
                         let crossed =
                             geom.cross_surface_in_frame(i_surf, &path, d_bound.coord_level, r, u, seed);
@@ -3919,16 +3933,15 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                         // AFTER the crossing. The far-side state is what a
                         // replayed particle must start from.
                         if !has_bc {
-                            if let Some(ss) = surface_source.as_deref_mut() {
-                                ss.record(SurfaceCrossing {
-                                    r,
-                                    u,
-                                    energy: e,
-                                    weight: w,
-                                    surface_idx: i_surf,
-                                    time: time_s,
-                                });
-                            }
+                            let crossing = SurfaceCrossing { r, u, energy: e, weight: w, surface_idx: i_surf, time: time_s };
+                            record_surface_crossing(surface_source.as_deref_mut(), extra.as_deref_mut(), crossing, |cell| {
+                                // The far side is only searched for when a
+                                // cell filter asks for it.
+                                let entered = geom
+                                    .locate(r, u, on_surface)
+                                    .is_some_and(|at| at.levels.iter().any(|l| l.cell == cell));
+                                (BoundaryType::Transmissive, path.levels.iter().any(|l| l.cell == cell), entered)
+                            });
                         }
                         // `weight_window_checkpoint_surface`.
                         if vr.weight_window_checkpoint_surface
@@ -5024,6 +5037,10 @@ pub struct ExtraScoring {
     /// OpenMC's per-particle k estimators (gh:#2151). `None` unless
     /// [`Self::with_k_estimators`] was called.
     k_estimators: Option<KEstimatorAccumulator>,
+    /// Surface-source crossings of the active generations (gh:#2201), and how
+    /// many of them earlier generations kept. `None` unless
+    /// [`Self::with_surface_source`] was called.
+    surface_source: Option<(SurfaceSource, usize)>,
 }
 
 /// One generation's sums of OpenMC's three k estimators (gh:#2151), before
@@ -5134,6 +5151,24 @@ impl ExtraScoring {
         self
     }
 
+    /// Record surface-source crossings (`surf_source_write` in an eigenvalue
+    /// run): active generations only, as the caller's [`Self::flush`] and
+    /// [`Self::discard`] say.
+    #[must_use]
+    pub fn with_surface_source(mut self, recorder: SurfaceSource) -> Self {
+        self.surface_source = Some((recorder, 0));
+        self
+    }
+
+    /// The recorded crossings, when recording.
+    pub fn surface_source(&self) -> Option<&SurfaceSource> {
+        self.surface_source.as_ref().map(|(s, _)| s)
+    }
+
+    pub(crate) fn surface_source_mut(&mut self) -> Option<&mut SurfaceSource> {
+        self.surface_source.as_mut().map(|(s, _)| s)
+    }
+
     /// The collision-track bank, when recording.
     pub fn collision_track(&self) -> Option<&crate::physics::collision_track::CollisionTrackBank> {
         self.collision_track.as_ref()
@@ -5223,6 +5258,9 @@ impl ExtraScoring {
         if let Some(b) = self.collision_track.as_mut() {
             b.flush_generation();
         }
+        if let Some((s, kept)) = self.surface_source.as_mut() {
+            *kept = s.crossings.len();
+        }
         if let Some(k) = self.k_estimators.as_mut() {
             *k = KEstimatorAccumulator::default();
         }
@@ -5238,6 +5276,10 @@ impl ExtraScoring {
     pub fn discard(&mut self) {
         if let Some(b) = self.collision_track.as_mut() {
             b.discard_generation();
+        }
+        if let Some((s, kept)) = self.surface_source.as_mut() {
+            s.crossings.truncate(*kept);
+            s.dropped = 0;
         }
         if let Some(k) = self.k_estimators.as_mut() {
             *k = KEstimatorAccumulator::default();
@@ -5281,6 +5323,11 @@ impl ExtraScoring {
                 .as_ref()
                 .map(crate::physics::collision_track::CollisionTrackBank::scratch),
             k_estimators: self.k_estimators.map(|_| KEstimatorAccumulator::default()),
+            surface_source: self.surface_source.as_ref().map(|(s, kept)| {
+                let mut empty = SurfaceSource::recording(s.surfaces.clone(), s.max_particles - kept);
+                empty.cell = s.cell;
+                (empty, 0)
+            }),
         }
     }
 
@@ -5288,6 +5335,11 @@ impl ExtraScoring {
     pub(crate) fn absorb(&mut self, chunk: &Self) {
         if let (Some(b), Some(c)) = (self.collision_track.as_mut(), chunk.collision_track.as_ref()) {
             b.absorb(c);
+        }
+        if let (Some((s, _)), Some((c, _))) = (self.surface_source.as_mut(), chunk.surface_source.as_ref()) {
+            for &crossing in &c.crossings {
+                s.record(crossing);
+            }
         }
         if let (Some(k), Some(c)) = (self.k_estimators.as_mut(), chunk.k_estimators) {
             let mut c = c;
