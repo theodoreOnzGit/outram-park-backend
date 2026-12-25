@@ -1,7 +1,8 @@
 # Three-shell sphere: surface, hybrid and OpenMC (gh:#722)
 
-**Status: work in progress (2026-12-25). The fix's tests have not been run and
-its timing is not yet measured. Do not quote it as a result.**
+**Status (2026-12-25): k agrees with surface tracking and OpenMC; no speed-up
+resolved; two bit-identity pins of the old hybrid walk fail and are not yet
+re-pinned.**
 
 ## Methodology
 
@@ -31,11 +32,41 @@ RAM, Linux, CPU only.
 
 The three k agree within one combined standard deviation.
 
-## After the fix
+## After the fix (stop at the delta region's boundary)
 
-One run: hybrid 171.75 s, k 1.14570 +/- 0.00212, 441,097,178 virtual
-collisions; surface in the same run 53.26 s. Surface varied from 53 to 69 s
-between runs, so before and after are being re-run back to back.
+Old and new binaries run back to back, one thread, nothing else running:
+
+| pair | before: surface / hybrid (s) | after: surface / hybrid (s) |
+|---|---|---|
+| 1 | 50.80 / 157.40 | 59.65 / 156.25 |
+| 2 | 58.29 / 155.37 | 56.64 / 142.22 |
+
+- Hybrid mean 156.4 s before, 149.2 s after. The surface-tracking path did not
+  change and still varied from 51 to 60 s, so a 5 % difference is **not
+  resolved**. The prediction made before the run (100 to 130 s) was wrong.
+- Virtual collisions 581,374,765 -> 441,097,178 (-24 %).
+- Hybrid k 1.14570 +/- 0.00212; surface 1.14689 +/- 0.00258.
+- Hybrid is still about 2.5 times slower than surface tracking here. The
+  dilute shell is 78 % of the volume and almost every site in it is virtual.
+  Why 24 % fewer virtual collisions bought so little time is **not yet
+  profiled**.
+
+## Tests (release, 2026-12-25)
+
+`delta_collision_estimator`, `hybrid_tracking_equivalence`,
+`mesh_surface_delta_and_filters_1713`, `model_pebble`,
+`stats_move_fingerprints`, `tally_derivatives_wired`,
+`tracking_method_regions`, `urr_tally_end_to_end_953`: pass.
+
+Two fail, both on the hybrid random walk this change moves:
+
+| test | recorded before | now |
+|---|---|---|
+| `delta_tracking_bit_identity::hybrid_csg_paths_are_bit_identical` (500-ish history WMP model) | k 1.29792 +/- 0.01736, virtual 1,422,770 | k 1.24198 +/- 0.00942, virtual 1,290,959 (2.8 combined sigma) |
+| `delta_tracking_audit::unbound_cells_leave_the_delta_driver_bit_identical` | k 1.093996, virtual 2,549,356 | k 1.084540, virtual 1,675,996 |
+
+No test yet exercises the fallback for a surface-tracked island inside a delta
+region.
 
 ## OpenMC driver
 
