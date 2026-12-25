@@ -174,6 +174,7 @@ pub mod dilog;
 pub mod ellint;
 pub mod elljac;
 pub mod erf;
+pub mod faddeeva;
 /// Inverse error function (Winitzki approximation), lifted verbatim from
 /// outram-foam-basic-lib. Maximum relative error of order 1e-4 -- see the
 /// module documentation above before relying on it.
