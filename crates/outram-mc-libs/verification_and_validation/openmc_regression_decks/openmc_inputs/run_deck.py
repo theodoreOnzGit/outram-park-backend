@@ -140,6 +140,22 @@ def lost_digest():
     return len(records), value
 
 
+def surface_source_digest():
+    """FNV-1a over (r, u, E, time, wgt) of the surface source file, in file
+    order (the order a `surf_source_read` run samples it in)."""
+    with h5py.File("surface_source.h5") as f:
+        sites = f["source_bank"][()]
+    value = 0xCBF29CE484222325
+    for s in sites:
+        numbers = [*s["r"], *s["u"], s["E"], s["time"], s["wgt"]]
+        for byte in struct.pack("<9d", *[float(x) for x in numbers]):
+            value = ((value ^ byte) * 0x100000001B3) & 0xFFFFFFFFFFFFFFFF
+    return len(sites), value
+
+
+if pathlib.Path("surface_source.h5").exists():
+    n_sites, sites_value = surface_source_digest()
+    print("SSOURCE", n_sites, "0x%016x" % sites_value)
 n_lost, lost_value = lost_digest()
 print("LOST", n_lost, "0x%016x" % lost_value)
 n_states, digest_value = track_digest()

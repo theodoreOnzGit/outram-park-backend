@@ -212,3 +212,17 @@ restart file again is not ported.
 
 Result: the same 4, 5 and 5 particles lost, records bit-identical, with
 tracks, k and fission banks (129/129 deck tests).
+
+## Surface source write and read (2026-12-25, gh:#2201)
+
+Method: the `surface_source` test's two h5 cases (void spheres, 10 000
+histories). Write: the recorded sites (position, direction, energy, time,
+weight), in file order, against OpenMC's `surface_source.h5`, with tracks and
+the flux tally. Read: replay those sites. The read case replays the file that
+the PETIR-shimmed OpenMC writes, **not** the test's own
+`surface_source_true.h5`, which was made with another maths library. MCPL
+cases are not run.
+
+Result: all 1000 sites, both runs' tracks and flux tallies bit-identical
+(131/131 deck tests). The `surface_source_write/case-*` decks' own files are
+still not compared (their k, bank and tracks are).

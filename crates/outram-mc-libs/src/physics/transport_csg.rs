@@ -3798,6 +3798,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                                     energy: e,
                                     weight: w,
                                     surface_idx: i_surf,
+                                    time: time_s,
                                 });
                             }
                         }
@@ -3890,6 +3891,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                                     energy: e,
                                     weight: w,
                                     surface_idx: i_surf,
+                                    time: time_s,
                                 });
                             }
                         }

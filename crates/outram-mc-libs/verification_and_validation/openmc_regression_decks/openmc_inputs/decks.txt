@@ -81,7 +81,8 @@ sourcepoint_restart
 statepoint_restart
 statepoint_sourcesep
 stride
-surface_source
+surface_source-read
+surface_source-write
 surface_source_write/case-01
 surface_source_write/case-02
 surface_source_write/case-03

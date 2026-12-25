@@ -226,6 +226,7 @@ fn a_replayed_crossing_carries_its_recorded_weight() {
                 energy: E0,
                 weight: w,
                 surface_idx: 0,
+                time: 0.0,
             });
         }
         let mut tally = shell_flux_tally();
@@ -258,6 +259,7 @@ fn a_truncated_bank_is_refused_rather_than_replayed() {
             energy: E0,
             weight: 1.0,
             surface_idx: 0,
+            time: 0.0,
         });
         let _ = i;
     }

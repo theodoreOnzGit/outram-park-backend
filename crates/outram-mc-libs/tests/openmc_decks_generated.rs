@@ -26,7 +26,6 @@
 //! | deck | why |
 //! |---|---|
 //! | `model_xml` | setting photon_transport |
-//! | `surface_source` | no single deck (sub-cases, or built by test.py) |
 //! | `surface_source_write/case-d01` | OpenMC did not run: ERROR: DAGMC Universes are present but OpenMC was not configured with DAGMC |
 //! | `surface_source_write/case-d02` | OpenMC did not run: ERROR: DAGMC Universes are present but OpenMC was not configured with DAGMC |
 //! | `surface_source_write/case-d03` | OpenMC did not run: ERROR: DAGMC Universes are present but OpenMC was not configured with DAGMC |
@@ -110,6 +109,8 @@ use outram_mc_libs::outrammc::lib::{TrackLog, TrackRecorder, TrackState};
 use outram_mc_libs::outrammc::stats::{AngleKind, IsotropicAngle, MonodirectionalAngle};
 use outram_mc_libs::outrammc::stats::{EnergyKind, Monoenergetic, WattSpectrum};
 use outram_mc_libs::outrammc::IndependentSource;
+use outram_mc_libs::outrammc::Surface;
+use outram_mc_libs::source::extra::SurfaceSource;
 use outram_mc_libs::outrammc::stats::{BoxSource, PointSource, SpatialKind};
 use outram_mc_libs::outrammc::SourceBox;
 use outram_mc_libs::source::angle::{PolarAzimuthalAngle, PolarAzimuthalDistributions, ScalarDist};
@@ -265,7 +266,7 @@ fn assert_lost(ours: &[LostParticle], (n, expected): (usize, u64)) {
 
 /// A fixed-source deck: every tally's digest, bit for bit. There is no k or
 /// source bank to compare.
-fn compare_fixed(geometry: Geometry, source: IndependentSource, particles: usize, batches: usize, seed: u64, ptables: bool, multipole: bool, cutoffs: (f64, f64), fission_neutrons: bool, shared_secondaries: bool, bound: &[(&str, &[&str])], tallies: Vec<(Tally, usize, u64, &[&str])>, tracks: (usize, u64), lost: (usize, u64)) {
+fn compare_fixed(geometry: Geometry, source: FixedSource, particles: usize, batches: usize, seed: u64, ptables: bool, multipole: bool, cutoffs: (f64, f64), fission_neutrons: bool, shared_secondaries: bool, bound: &[(&str, &[&str])], tallies: Vec<(Tally, usize, u64, &[&str])>, tracks: (usize, u64), lost: (usize, u64)) {
     let mut settings = outrammc::Settings::fixed_source(particles, batches).seed(seed);
     // `settings.cutoff`: energy [eV] and time [s].
     settings.options.variance_reduction.energy_cutoff_ev = cutoffs.0;
@@ -274,7 +275,6 @@ fn compare_fixed(geometry: Geometry, source: IndependentSource, particles: usize
     settings.shared_secondary_bank = shared_secondaries;
     let mut model = outrammc::Model::new(geometry, settings);
     let nuclides = load(&mut model, ptables, multipole, None, bound);
-    let source = FixedSource::Independent(std::sync::Arc::new(source));
     for (tally, bins, expected, split) in tallies {
         let mut tally = with_nuclides(tally, split, &nuclides);
         let _ = model.run_fixed_source(&nuclides, &source, Some(&mut tally));
@@ -286,6 +286,28 @@ fn compare_fixed(geometry: Geometry, source: IndependentSource, particles: usize
     recorder.finish();
     let states: Vec<TrackState> = recorder.tracks.iter().flat_map(|t| t.states.iter().copied()).collect();
     assert_tracks(&states, tracks);
+}
+
+/// A `surf_source_write` run: the crossings of `surfaces`, the first
+/// `max_particles` of them, as OpenMC's surface source file holds them.
+fn record_surface_source(geometry: Geometry, source: IndependentSource, particles: usize, batches: usize, seed: u64, surfaces: &[&Surface], max_particles: usize) -> SurfaceSource {
+    let settings = outrammc::Settings::fixed_source(particles, batches).seed(seed);
+    let Some(FilterKind::Surface(filter)) = geometry.surface_filter(surfaces) else { panic!("surface not in the geometry") };
+    let model = outrammc::Model::new(geometry, settings);
+    let mut recorded = SurfaceSource::recording(filter.surface_indices, max_particles);
+    let source = FixedSource::Independent(std::sync::Arc::new(source));
+    let _ = model.run_fixed_source_traced(&[], &source, None, None, Some(&mut recorded), None);
+    recorded.accept_truncated();
+    recorded
+}
+
+/// The recorded sites against OpenMC's file, in order: FNV-1a over (r, u, E,
+/// time, wgt).
+fn assert_surface_source(geometry: Geometry, source: IndependentSource, particles: usize, batches: usize, seed: u64, surfaces: &[&Surface], max_particles: usize, (n, expected): (usize, u64)) {
+    let recorded = record_surface_source(geometry, source, particles, batches, seed, surfaces, max_particles);
+    assert_eq!(recorded.len(), n, "surface source sites");
+    let values: Vec<f64> = recorded.crossings.iter().flat_map(|c| [c.r.x, c.r.y, c.r.z, c.u.u, c.u.v, c.u.w, c.energy, c.time, c.weight]).collect();
+    assert_eq!(fnv(&values), expected, "surface source file");
 }
 
 /// Particle budget of a recorded run: comfortably more than OpenMC's 1000
@@ -963,7 +985,7 @@ fn create_fission_neutrons_matches_openmc() {
     let root = Geometry::from_universe(u0).materials(&[&m0]);
     compare_fixed(
         root,
-        IndependentSource { spatial: SpatialKind::Box(BoxSource { lower_left: Position::new(-1.0, -1.0, -1.0), upper_right: Position::new(1.0, 1.0, 1.0) }), energy: EnergyKind::Watt(WattSpectrum { a: 988000.0, b: 2.249e-06 }), angle: AngleKind::Isotropic(IsotropicAngle), strength: 1.0, time: None },
+        FixedSource::Independent(std::sync::Arc::new(IndependentSource { spatial: SpatialKind::Box(BoxSource { lower_left: Position::new(-1.0, -1.0, -1.0), upper_right: Position::new(1.0, 1.0, 1.0) }), energy: EnergyKind::Watt(WattSpectrum { a: 988000.0, b: 2.249e-06 }), angle: AngleKind::Isotropic(IsotropicAngle), strength: 1.0, time: None })),
         100,
         10,
         1,
@@ -1196,7 +1218,7 @@ fn energy_cutoff_matches_openmc() {
     let root = Geometry::from_universe(u0).materials(&[&m0]);
     compare_fixed(
         root,
-        IndependentSource { spatial: SpatialKind::Box(BoxSource { lower_left: Position::new(-1.0, -1.0, -1.0), upper_right: Position::new(1.0, 1.0, 1.0) }), energy: EnergyKind::Watt(WattSpectrum { a: 988000.0, b: 2.249e-06 }), angle: AngleKind::Isotropic(IsotropicAngle), strength: 1.0, time: None },
+        FixedSource::Independent(std::sync::Arc::new(IndependentSource { spatial: SpatialKind::Box(BoxSource { lower_left: Position::new(-1.0, -1.0, -1.0), upper_right: Position::new(1.0, 1.0, 1.0) }), energy: EnergyKind::Watt(WattSpectrum { a: 988000.0, b: 2.249e-06 }), angle: AngleKind::Isotropic(IsotropicAngle), strength: 1.0, time: None })),
         100,
         10,
         1,
@@ -1611,7 +1633,7 @@ fn filter_meshborn_matches_openmc() {
     let root = Geometry::from_universe(u1).materials(&[&m0]);
     compare_fixed(
         root,
-        IndependentSource { spatial: SpatialKind::Box(BoxSource { lower_left: Position::new(0.0, -10.0, -10.0), upper_right: Position::new(10.0, 10.0, 10.0) }), energy: EnergyKind::Watt(WattSpectrum { a: 0.988e6, b: 2.249e-6 }), angle: AngleKind::Isotropic(IsotropicAngle), strength: 1.0, time: None },
+        FixedSource::Independent(std::sync::Arc::new(IndependentSource { spatial: SpatialKind::Box(BoxSource { lower_left: Position::new(0.0, -10.0, -10.0), upper_right: Position::new(10.0, 10.0, 10.0) }), energy: EnergyKind::Watt(WattSpectrum { a: 0.988e6, b: 2.249e-6 }), angle: AngleKind::Isotropic(IsotropicAngle), strength: 1.0, time: None })),
         2000,
         8,
         1,
@@ -1775,7 +1797,7 @@ fn fixed_source_matches_openmc() {
     let root = Geometry::from_universe(u1).materials(&[&m0]);
     compare_fixed(
         root,
-        IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(0.0, 0.0, 0.0) }), energy: EnergyKind::Watt(WattSpectrum { a: 0.988e6, b: 2.249e-6 }), angle: AngleKind::Isotropic(IsotropicAngle), strength: 10.0, time: None },
+        FixedSource::Independent(std::sync::Arc::new(IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(0.0, 0.0, 0.0) }), energy: EnergyKind::Watt(WattSpectrum { a: 0.988e6, b: 2.249e-6 }), angle: AngleKind::Isotropic(IsotropicAngle), strength: 10.0, time: None })),
         100,
         10,
         1,
@@ -2027,7 +2049,7 @@ fn lattice_corner_crossing_matches_openmc() {
     let root = Geometry::from_universe(u4).materials(&[&m0, &m1]);
     compare_fixed(
         root,
-        IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(-0.7071067811865476, -0.7071067811865475, 0.0) }), energy: EnergyKind::Watt(WattSpectrum { a: 0.988e6, b: 2.249e-6 }), angle: AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.7071067811865476, 0.7071067811865475, 0.0) }), strength: 1.0, time: None },
+        FixedSource::Independent(std::sync::Arc::new(IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(-0.7071067811865476, -0.7071067811865475, 0.0) }), energy: EnergyKind::Watt(WattSpectrum { a: 0.988e6, b: 2.249e-6 }), angle: AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.7071067811865476, 0.7071067811865475, 0.0) }), strength: 1.0, time: None })),
         1000,
         10,
         1,
@@ -2356,7 +2378,7 @@ fn lattice_large_pitch_matches_openmc() {
     let root = Geometry::from_universe(u4).materials(&[&m0, &m1]);
     compare_fixed(
         root,
-        IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(0.0, 0.0, 0.0) }), energy: EnergyKind::Watt(WattSpectrum { a: 0.988e6, b: 2.249e-6 }), angle: AngleKind::Isotropic(IsotropicAngle), strength: 1.0, time: None },
+        FixedSource::Independent(std::sync::Arc::new(IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(0.0, 0.0, 0.0) }), energy: EnergyKind::Watt(WattSpectrum { a: 0.988e6, b: 2.249e-6 }), angle: AngleKind::Isotropic(IsotropicAngle), strength: 1.0, time: None })),
         1000,
         10,
         1,
@@ -2530,7 +2552,7 @@ fn particle_production_fission_local_matches_openmc() {
     let root = Geometry::from_universe(u1).materials(&[&m0]);
     compare_fixed(
         root,
-        IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(0.0, 0.0, 0.0) }), energy: EnergyKind::Mono(Monoenergetic { e: 1000000.0 }), angle: AngleKind::Isotropic(IsotropicAngle), strength: 1.0, time: None },
+        FixedSource::Independent(std::sync::Arc::new(IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(0.0, 0.0, 0.0) }), energy: EnergyKind::Mono(Monoenergetic { e: 1000000.0 }), angle: AngleKind::Isotropic(IsotropicAngle), strength: 1.0, time: None })),
         100,
         2,
         1,
@@ -2555,7 +2577,7 @@ fn particle_production_fission_shared_matches_openmc() {
     let root = Geometry::from_universe(u1).materials(&[&m0]);
     compare_fixed(
         root,
-        IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(0.0, 0.0, 0.0) }), energy: EnergyKind::Mono(Monoenergetic { e: 1000000.0 }), angle: AngleKind::Isotropic(IsotropicAngle), strength: 1.0, time: None },
+        FixedSource::Independent(std::sync::Arc::new(IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(0.0, 0.0, 0.0) }), energy: EnergyKind::Mono(Monoenergetic { e: 1000000.0 }), angle: AngleKind::Isotropic(IsotropicAngle), strength: 1.0, time: None })),
         100,
         2,
         1,
@@ -2610,7 +2632,7 @@ fn particle_restart_fixed_matches_openmc() {
     let root = Geometry::from_universe(u0).materials(&[&m0]);
     compare_fixed(
         root,
-        IndependentSource { spatial: SpatialKind::Box(BoxSource { lower_left: Position::new(-10.0, -10.0, -5.0), upper_right: Position::new(10.0, 10.0, 5.0) }), energy: EnergyKind::Watt(WattSpectrum { a: 0.988e6, b: 2.249e-6 }), angle: AngleKind::Isotropic(IsotropicAngle), strength: 1.0, time: None },
+        FixedSource::Independent(std::sync::Arc::new(IndependentSource { spatial: SpatialKind::Box(BoxSource { lower_left: Position::new(-10.0, -10.0, -5.0), upper_right: Position::new(10.0, 10.0, 5.0) }), energy: EnergyKind::Watt(WattSpectrum { a: 0.988e6, b: 2.249e-6 }), angle: AngleKind::Isotropic(IsotropicAngle), strength: 1.0, time: None })),
         1000,
         12,
         1,
@@ -2635,7 +2657,7 @@ fn particle_restart_fixed_shared_secondary_matches_openmc() {
     let root = Geometry::from_universe(u0).materials(&[&m0]);
     compare_fixed(
         root,
-        IndependentSource { spatial: SpatialKind::Box(BoxSource { lower_left: Position::new(-10.0, -10.0, -5.0), upper_right: Position::new(10.0, 10.0, 5.0) }), energy: EnergyKind::Watt(WattSpectrum { a: 0.988e6, b: 2.249e-6 }), angle: AngleKind::Isotropic(IsotropicAngle), strength: 1.0, time: None },
+        FixedSource::Independent(std::sync::Arc::new(IndependentSource { spatial: SpatialKind::Box(BoxSource { lower_left: Position::new(-10.0, -10.0, -5.0), upper_right: Position::new(10.0, 10.0, 5.0) }), energy: EnergyKind::Watt(WattSpectrum { a: 0.988e6, b: 2.249e-6 }), angle: AngleKind::Isotropic(IsotropicAngle), strength: 1.0, time: None })),
         1000,
         12,
         1,
@@ -3453,6 +3475,83 @@ fn stride_matches_openmc() {
         vec![],
         (2701, 0xef9a1cbc69f34bc0),
         (0, 0xcbf29ce484222325),
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn surface_source_read_matches_openmc() {
+    let s0 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(1.0));
+    let s1 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(2.0));
+    let s2 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(2.5));
+    let s3 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let u1 = Universe::new(vec![Cell::new(outrammc::Fill::Void, -&s0), Cell::new(outrammc::Fill::Void, (!&s0 & -&s1)), Cell::new(outrammc::Fill::Void, (!&s1 & -&s2)).id(3), Cell::new(outrammc::Fill::Void, (!&s2 & -&s3))]);
+    let root = Geometry::from_universe(u1).materials(&[]);
+    let cells = root.clone();
+    let again = root.clone();
+    let recorded = record_surface_source(
+        again,
+        IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(0.0, 0.0, 0.0) }), energy: EnergyKind::Watt(WattSpectrum { a: 0.988e6, b: 2.249e-6 }), angle: AngleKind::Isotropic(IsotropicAngle), strength: 1.0, time: None },
+        1000,
+        10,
+        1,
+        &[&s0],
+        1000,
+    );
+    compare_fixed(
+        root,
+        FixedSource::Surface(std::sync::Arc::new(recorded)),
+        1000,
+        10,
+        1,
+        true,
+        false,
+        (0.0, f64::INFINITY),
+        true,
+        false,
+        &[],
+        vec![(Tally::new(1, "", vec![match cells.cell_filter(&[3]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Flux]), 1, 0x75dcbad8458634d5, &[][..])],
+        (4000, 0xdc092eed5a49905c),
+        (0, 0xcbf29ce484222325),
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn surface_source_write_matches_openmc() {
+    let s0 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(1.0));
+    let s1 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(2.0));
+    let s2 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(2.5));
+    let s3 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let u1 = Universe::new(vec![Cell::new(outrammc::Fill::Void, -&s0), Cell::new(outrammc::Fill::Void, (!&s0 & -&s1)), Cell::new(outrammc::Fill::Void, (!&s1 & -&s2)).id(3), Cell::new(outrammc::Fill::Void, (!&s2 & -&s3))]);
+    let root = Geometry::from_universe(u1).materials(&[]);
+    let cells = root.clone();
+    let again = root.clone();
+    compare_fixed(
+        root,
+        FixedSource::Independent(std::sync::Arc::new(IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(0.0, 0.0, 0.0) }), energy: EnergyKind::Watt(WattSpectrum { a: 0.988e6, b: 2.249e-6 }), angle: AngleKind::Isotropic(IsotropicAngle), strength: 1.0, time: None })),
+        1000,
+        10,
+        1,
+        true,
+        false,
+        (0.0, f64::INFINITY),
+        true,
+        false,
+        &[],
+        vec![(Tally::new(1, "", vec![match cells.cell_filter(&[3]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Flux]), 1, 0x75dcbad8458634d5, &[][..])],
+        (5000, 0xc644dfe6070359c1),
+        (0, 0xcbf29ce484222325),
+    );
+    assert_surface_source(
+        again,
+        IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(0.0, 0.0, 0.0) }), energy: EnergyKind::Watt(WattSpectrum { a: 0.988e6, b: 2.249e-6 }), angle: AngleKind::Isotropic(IsotropicAngle), strength: 1.0, time: None },
+        1000,
+        10,
+        1,
+        &[&s0],
+        1000,
+        (1000, 0x0c571254391a0e26),
     );
 }
 
@@ -4820,7 +4919,7 @@ fn time_cutoff_matches_openmc() {
     let root = Geometry::from_universe(u1).materials(&[]);
     compare_fixed(
         root,
-        IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(0.0, 0.0, 0.0) }), energy: EnergyKind::Mono(Monoenergetic { e: 10000.0 }), angle: AngleKind::Isotropic(IsotropicAngle), strength: 1.0, time: None },
+        FixedSource::Independent(std::sync::Arc::new(IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(0.0, 0.0, 0.0) }), energy: EnergyKind::Mono(Monoenergetic { e: 10000.0 }), angle: AngleKind::Isotropic(IsotropicAngle), strength: 1.0, time: None })),
         100,
         10,
         1,
@@ -5561,7 +5660,7 @@ fn void_matches_openmc() {
     let cells = root.clone();
     compare_fixed(
         root,
-        IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(0.0, 0.0, 0.0) }), energy: EnergyKind::Watt(WattSpectrum { a: 0.988e6, b: 2.249e-6 }), angle: AngleKind::Isotropic(IsotropicAngle), strength: 1.0, time: None },
+        FixedSource::Independent(std::sync::Arc::new(IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(0.0, 0.0, 0.0) }), energy: EnergyKind::Watt(WattSpectrum { a: 0.988e6, b: 2.249e-6 }), angle: AngleKind::Isotropic(IsotropicAngle), strength: 1.0, time: None })),
         1000,
         3,
         1,

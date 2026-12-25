@@ -458,6 +458,16 @@ def cell_temperatures(cell):
     return [float(x) for x in (t if hasattr(t, "__len__") else [t])]
 
 
+def surface_record_args(st, model):
+    """The write case's source and recording, as `record_surface_source`'s
+    arguments after the geometry."""
+    write = st.surf_source_write
+    index = {sid: i for i, sid in enumerate(sorted(model.geometry.get_all_surfaces()))}
+    surfaces = ", ".join(f"&s{index[i]}" for i in write["surface_ids"])
+    return (f"{fixed_source(st)},\n        {st.particles},\n        {st.batches},\n        "
+            f"{1 if st.seed is None else st.seed},\n        &[{surfaces}],\n        {int(write['max_particles'])}")
+
+
 def emit_fixed(name, xml, st, model, lines, tally_text, tracks, lost):
     if not tally_text and not lost[0]:
         raise Unsupported("fixed source with no assertable tally")
@@ -475,14 +485,26 @@ def emit_fixed(name, xml, st, model, lines, tally_text, tracks, lost):
     arms = ", ".join(f'("{t}", &[{", ".join(chr(34) + n + chr(34) for n in bound_nuclides(t))}][..])' for t in tables)
     if "cells." in tally_text:
         lines.append("    let cells = root.clone();")
+    source = f"FixedSource::Independent(std::sync::Arc::new({fixed_source(st)}))"
+    record = ""
+    if settings_xml.find("surf_source_write") is not None:
+        lines.append("    let again = root.clone();")
+        record = (f"\n    assert_surface_source(\n        again,\n        {surface_record_args(st, model)},\n"
+                  f"        ({SURFACE_RECORD['digest'][0]}, {SURFACE_RECORD['digest'][1]}),\n    );")
+    if settings_xml.find("surf_source_read") is not None:
+        write = SURFACE_RECORD["model"]
+        lines.append("    let again = root.clone();")
+        lines.append(f"    let recorded = record_surface_source(\n        again,\n        "
+                     f"{surface_record_args(write.settings, write)},\n    );")
+        source = "FixedSource::Surface(std::sync::Arc::new(recorded))"
     lines.append(
-        f"    compare_fixed(\n        root,\n        {fixed_source(st)},\n        {st.particles},\n"
+        f"    compare_fixed(\n        root,\n        {source},\n        {st.particles},\n"
         f"        {st.batches},\n        {1 if st.seed is None else st.seed},\n        {ptables},\n        {multipole_on(settings_xml)},\n"
         f"        ({num(cutoffs.get('energy_neutron', 0.0))}, "
         f"{num(cutoffs['time_neutron']) if 'time_neutron' in cutoffs else 'f64::INFINITY'}),\n"
         f"        {fission},\n"
         f"        {str(settings_xml.findtext('shared_secondary_bank') == 'true').lower()},\n"
-        f"        &[{arms}],\n        vec![{tally_text}],\n        ({tracks[0]}, {tracks[1]}),\n        ({lost[0]}, {lost[1]}),\n    );")
+        f"        &[{arms}],\n        vec![{tally_text}],\n        ({tracks[0]}, {tracks[1]}),\n        ({lost[0]}, {lost[1]}),\n    );{record}")
     return (f"#[test]\n#[ignore = \"needs the HDF5 library in OUTRAM_ICSBEP_XS\"]\n"
             f"fn {name}_matches_openmc() {{\n" + "\n".join(lines) + "\n}\n")
 
@@ -507,7 +529,11 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
     # Settings that only write a file: `k`, bank, tracks and tallies are
     # compared; the file itself is not.
     written = {"surf_source_write": "surface-source file", "collision_track": "collision-track records"}
+    # A fixed-source run's surface-source file is compared and replayed.
+    fixed_record = st.run_mode == "fixed source"
     for child in xml.find("settings"):
+        if child.tag in ("surf_source_write", "surf_source_read") and fixed_record:
+            continue
         if child.tag in written:
             skipped.append((name, f"its {written[child.tag]}"))
         elif child.tag not in allowed:
@@ -845,8 +871,29 @@ def without_mesh_surface_tallies(text):
     return ET.tostring(root, encoding="unicode")
 
 
-def reference(deck_path, lib, shim):
+# The `surface_source` test: the OpenMC digest of the file the write case
+# recorded, and the write case's model, which the read case replays.
+SURFACE_RECORD = {}
+
+
+def surface_source_write_model(folder, lib, shim):
+    """Run the write case, returning its `surface_source.h5` bytes."""
+    text = (folder / "inputs_true_write_h5.dat").read_text()
     with tempfile.TemporaryDirectory() as tmp:
+        (pathlib.Path(tmp) / "model.xml").write_text(text)
+        (pathlib.Path(tmp) / "deck.xml").write_text(text)
+        env = dict(os.environ, LD_PRELOAD=shim, OMP_NUM_THREADS="1",
+                   LD_LIBRARY_PATH=str(pathlib.Path(lib).parent))
+        subprocess.run([sys.executable, "-I", str(HERE / "run_deck.py"), "deck.xml", lib],
+                       cwd=tmp, env=env, capture_output=True, check=True, timeout=1200)
+        SURFACE_RECORD["model"] = openmc.Model.from_model_xml(pathlib.Path(tmp) / "model.xml")
+        return (pathlib.Path(tmp) / "surface_source.h5").read_bytes()
+
+
+def reference(deck_path, lib, shim, given=None):
+    with tempfile.TemporaryDirectory() as tmp:
+        if given:
+            (pathlib.Path(tmp) / given[0]).write_bytes(given[1])
         env = dict(os.environ, LD_PRELOAD=shim, OMP_NUM_THREADS="1",
                    LD_LIBRARY_PATH=str(pathlib.Path(lib).parent))
         out = subprocess.run([sys.executable, "-I", str(HERE / "run_deck.py"), str(deck_path), lib],
@@ -872,6 +919,8 @@ def reference(deck_path, lib, shim):
             tallies[int(f[1])] = (f[2], int(f[3]))
         elif f[:1] == ["BANK"]:
             banks.append(f[1])
+        elif f[:1] == ["SSOURCE"]:
+            SURFACE_RECORD["digest"] = (int(f[1]), f[2])
         elif f[:1] == ["LOST"]:
             lost = (int(f[1]), f[2])
         elif f[:1] == ["TRACKS"]:
@@ -881,9 +930,11 @@ def reference(deck_path, lib, shim):
     return densities, ks, banks, tallies, tracks, combined, multipliers, lost
 
 
-def deck_text(folder):
+def deck_text(folder, case=None):
     """The test's deck as one model.xml: its `inputs_true.dat`, or its separate
     XML files put together by OpenMC."""
+    if case:
+        return (folder / f"inputs_true_{case}_h5.dat").read_text()
     if (folder / "model.xml").exists():
         return (folder / "model.xml").read_text()
     single = folder / "inputs_true.dat"
@@ -914,14 +965,20 @@ def main():
     bodies, refused, unasserted = [], [], []
     for name in names:
         try:
-            text = deck_text(pathlib.Path(tests) / name).replace('"C0"', '"C12"')
+            # `surface_source-read` is one case of the `surface_source` test.
+            folder, _, case = name.partition("-") if name.startswith("surface_source-") else (name, "", "")
+            text = deck_text(pathlib.Path(tests) / folder, case or None).replace('"C0"', '"C12"')
+            SURFACE_RECORD.clear()
+            given = None
+            if case == "read":
+                given = ("surface_source_true.h5", surface_source_write_model(pathlib.Path(tests) / folder, lib, shim))
             mode = ET.fromstring(text).findtext("settings/run_mode")
             if mode not in (None, "eigenvalue", "fixed source"):
                 raise Unsupported(f"run mode {mode}")
             with tempfile.TemporaryDirectory() as tmp:
                 deck_path = pathlib.Path(tmp) / "deck.xml"
                 deck_path.write_text(without_mesh_surface_tallies(text))
-                densities, ks, banks, tallies, tracks, combined, multipliers, lost = reference(deck_path, lib, shim)
+                densities, ks, banks, tallies, tracks, combined, multipliers, lost = reference(deck_path, lib, shim, given)
                 if deck_path.read_text() != text:
                     # The tallies left out above, from a run with them in:
                     # only their tracks differ, not `k` or the other scores.

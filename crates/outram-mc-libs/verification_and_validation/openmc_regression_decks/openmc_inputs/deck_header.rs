@@ -63,6 +63,8 @@ use outram_mc_libs::outrammc::lib::{TrackLog, TrackRecorder, TrackState};
 use outram_mc_libs::outrammc::stats::{AngleKind, IsotropicAngle, MonodirectionalAngle};
 use outram_mc_libs::outrammc::stats::{EnergyKind, Monoenergetic, WattSpectrum};
 use outram_mc_libs::outrammc::IndependentSource;
+use outram_mc_libs::outrammc::Surface;
+use outram_mc_libs::source::extra::SurfaceSource;
 use outram_mc_libs::outrammc::stats::{BoxSource, PointSource, SpatialKind};
 use outram_mc_libs::outrammc::SourceBox;
 use outram_mc_libs::source::angle::{PolarAzimuthalAngle, PolarAzimuthalDistributions, ScalarDist};
@@ -218,7 +220,7 @@ fn assert_lost(ours: &[LostParticle], (n, expected): (usize, u64)) {
 
 /// A fixed-source deck: every tally's digest, bit for bit. There is no k or
 /// source bank to compare.
-fn compare_fixed(geometry: Geometry, source: IndependentSource, particles: usize, batches: usize, seed: u64, ptables: bool, multipole: bool, cutoffs: (f64, f64), fission_neutrons: bool, shared_secondaries: bool, bound: &[(&str, &[&str])], tallies: Vec<(Tally, usize, u64, &[&str])>, tracks: (usize, u64), lost: (usize, u64)) {
+fn compare_fixed(geometry: Geometry, source: FixedSource, particles: usize, batches: usize, seed: u64, ptables: bool, multipole: bool, cutoffs: (f64, f64), fission_neutrons: bool, shared_secondaries: bool, bound: &[(&str, &[&str])], tallies: Vec<(Tally, usize, u64, &[&str])>, tracks: (usize, u64), lost: (usize, u64)) {
     let mut settings = outrammc::Settings::fixed_source(particles, batches).seed(seed);
     // `settings.cutoff`: energy [eV] and time [s].
     settings.options.variance_reduction.energy_cutoff_ev = cutoffs.0;
@@ -227,7 +229,6 @@ fn compare_fixed(geometry: Geometry, source: IndependentSource, particles: usize
     settings.shared_secondary_bank = shared_secondaries;
     let mut model = outrammc::Model::new(geometry, settings);
     let nuclides = load(&mut model, ptables, multipole, None, bound);
-    let source = FixedSource::Independent(std::sync::Arc::new(source));
     for (tally, bins, expected, split) in tallies {
         let mut tally = with_nuclides(tally, split, &nuclides);
         let _ = model.run_fixed_source(&nuclides, &source, Some(&mut tally));
@@ -239,6 +240,28 @@ fn compare_fixed(geometry: Geometry, source: IndependentSource, particles: usize
     recorder.finish();
     let states: Vec<TrackState> = recorder.tracks.iter().flat_map(|t| t.states.iter().copied()).collect();
     assert_tracks(&states, tracks);
+}
+
+/// A `surf_source_write` run: the crossings of `surfaces`, the first
+/// `max_particles` of them, as OpenMC's surface source file holds them.
+fn record_surface_source(geometry: Geometry, source: IndependentSource, particles: usize, batches: usize, seed: u64, surfaces: &[&Surface], max_particles: usize) -> SurfaceSource {
+    let settings = outrammc::Settings::fixed_source(particles, batches).seed(seed);
+    let Some(FilterKind::Surface(filter)) = geometry.surface_filter(surfaces) else { panic!("surface not in the geometry") };
+    let model = outrammc::Model::new(geometry, settings);
+    let mut recorded = SurfaceSource::recording(filter.surface_indices, max_particles);
+    let source = FixedSource::Independent(std::sync::Arc::new(source));
+    let _ = model.run_fixed_source_traced(&[], &source, None, None, Some(&mut recorded), None);
+    recorded.accept_truncated();
+    recorded
+}
+
+/// The recorded sites against OpenMC's file, in order: FNV-1a over (r, u, E,
+/// time, wgt).
+fn assert_surface_source(geometry: Geometry, source: IndependentSource, particles: usize, batches: usize, seed: u64, surfaces: &[&Surface], max_particles: usize, (n, expected): (usize, u64)) {
+    let recorded = record_surface_source(geometry, source, particles, batches, seed, surfaces, max_particles);
+    assert_eq!(recorded.len(), n, "surface source sites");
+    let values: Vec<f64> = recorded.crossings.iter().flat_map(|c| [c.r.x, c.r.y, c.r.z, c.u.u, c.u.v, c.u.w, c.energy, c.time, c.weight]).collect();
+    assert_eq!(fnv(&values), expected, "surface source file");
 }
 
 /// Particle budget of a recorded run: comfortably more than OpenMC's 1000

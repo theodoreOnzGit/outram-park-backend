@@ -220,6 +220,8 @@ pub struct SurfaceCrossing {
     pub weight: f64,
     /// Which surface was crossed.
     pub surface_idx: usize,
+    /// Time since birth at the crossing \[s\].
+    pub time: f64,
 }
 
 /// A recorded set of crossings, usable as the source of a second run —
@@ -311,6 +313,23 @@ impl SurfaceSource {
     /// has the same property; this refuses rather than leaving it to be
     /// noticed.
     pub fn sample(&self, seed: &mut u64) -> Result<SourceSite, String> {
+        let c = self.sample_crossing(seed)?;
+        Ok(SourceSite { r: c.r, u: c.u, e: c.energy, wgt: c.weight })
+    }
+
+    /// Replay the kept prefix of a set that hit its cap, as OpenMC does:
+    /// forget the dropped crossings so [`Self::sample`] allows it. The bias
+    /// described there is then the caller's.
+    pub fn accept_truncated(&mut self) {
+        self.dropped = 0;
+    }
+
+    /// [`Self::sample`] with the whole crossing, its time included.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::sample`].
+    pub fn sample_crossing(&self, seed: &mut u64) -> Result<SurfaceCrossing, String> {
         if self.crossings.is_empty() {
             return Err("this surface source recorded no crossings".into());
         }
@@ -324,13 +343,7 @@ impl SurfaceSource {
             ));
         }
         let i = ((prn(seed) * self.crossings.len() as f64) as usize).min(self.crossings.len() - 1);
-        let c = self.crossings[i];
-        Ok(SourceSite {
-            r: c.r,
-            u: c.u,
-            e: c.energy,
-            wgt: c.weight,
-        })
+        Ok(self.crossings[i])
     }
 }
 
@@ -593,6 +606,7 @@ mod tests {
                 energy: 1.0e6,
                 weight: 0.5,
                 surface_idx: 3,
+                time: 0.0,
             });
             // A crossing on an unwatched surface must not be recorded.
             ss.record(SurfaceCrossing {
@@ -601,6 +615,7 @@ mod tests {
                 energy: 1.0e6,
                 weight: 99.0,
                 surface_idx: 4,
+                time: 0.0,
             });
         }
         assert_eq!(ss.crossings.len(), 10);
@@ -633,6 +648,7 @@ mod tests {
                 energy: 1.0e6,
                 weight: 1.0,
                 surface_idx: i,
+                time: 0.0,
             });
         }
         assert_eq!(ss.crossings.len(), 3);

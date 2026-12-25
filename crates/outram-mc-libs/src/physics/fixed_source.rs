@@ -150,13 +150,12 @@ impl FixedSource {
                 // A replay draws no direction or energy of its own: both were
                 // recorded. `sample` consumes exactly one variate to choose
                 // which crossing, so the stream stays predictable.
-                let site = ss
-                    .sample(seed)
+                let c = ss
+                    .sample_crossing(seed)
                     .expect("a SurfaceSource used as a source must be replayable");
-                (
-                    Site::new(site.r, site.u, site.e),
-                    site.wgt,
-                )
+                let mut site = Site::new(c.r, c.u, c.energy);
+                site.time = c.time;
+                (site, c.weight)
             }
         }
     }
