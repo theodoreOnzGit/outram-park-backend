@@ -44,7 +44,6 @@
 //! | `surface_source_write/case-d06` | OpenMC did not run: ERROR: DAGMC Universes are present but OpenMC was not configured with DAGMC |
 //! | `surface_source_write/case-d07` | OpenMC did not run: ERROR: DAGMC Universes are present but OpenMC was not configured with DAGMC |
 //! | `surface_source_write/case-d08` | OpenMC did not run: ERROR: DAGMC Universes are present but OpenMC was not configured with DAGMC |
-//! | `trigger_tallies` | tally triggers |
 //!
 //! Tallies not asserted (their deck's `k` and bank still are):
 //!
@@ -190,10 +189,14 @@ fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: b
     let mut tracked = keff.clone();
     tracked.track_log = Some(log.clone());
     let traced = outrammc::Model::new(geometry.clone(), outrammc::Settings::from_keff(&tracked, source));
+    let for_passes = geometry.clone();
     let settings = outrammc::Settings::from_keff(&keff, source);
     let mut model = outrammc::Model::new(geometry, settings);
     let nuclides = load(&mut model, ptables, resonance, bound);
-    let result = match model.run(&nuclides) {
+    // A tally trigger decides how long the run is, so the `k` run carries
+    // the deck's triggered tally (the generator allows one).
+    let mut triggered = tallies.iter().find(|t| !t.0.triggers.is_empty()).map(|(tally, _, _, split)| with_nuclides(tally.clone(), split, &nuclides));
+    let result = match model.run_tallied(&nuclides, triggered.as_mut()) {
         Ok(result) => result,
         Err(e) => panic!("{e}"),
     };
@@ -211,9 +214,18 @@ fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: b
 
     // Every tally of the deck: FNV-1a over each bin's (sum, sum_sq), in
     // OpenMC's order. A tally is passive, so each runs in its own pass.
+    let mut passes = keff.clone();
+    if triggered.is_some() {
+        // Each pass runs the generations the triggered run just matched.
+        passes.keff_trigger = None;
+        passes.n_active = openmc.len() - passes.n_inactive;
+    }
+    let mut each = outrammc::Model::new(for_passes, outrammc::Settings::from_keff(&passes, source));
+    let _ = load(&mut each, ptables, resonance, bound);
     for (tally, bins, expected, split) in tallies {
         let mut tally = with_nuclides(tally, split, &nuclides);
-        if let Err(e) = model.run_tallied(&nuclides, Some(&mut tally)) {
+        tally.triggers.clear();
+        if let Err(e) = each.run_tallied(&nuclides, Some(&mut tally)) {
             panic!("{e}");
         }
         assert_tally(&tally, bins, expected);
@@ -284,7 +296,10 @@ fn with_nuclides(mut tally: Tally, names: &[&str], nuclides: &[Nuclide]) -> Tall
         let mut filters = tally.filters.clone();
         filters.push(FilterKind::Nuclide(NuclideFilter { nuclides: bins, multiply_density: true }));
         let estimator = tally.estimator;
+        // A trigger's score index holds: the nuclide bins are a filter.
+        let triggers = tally.triggers.clone();
         tally = Tally::new(tally.id, "", filters, tally.scores.clone()).with_estimator(estimator);
+        tally.triggers = triggers;
     }
     tally
 }
@@ -4545,6 +4560,40 @@ fn trigger_statepoint_restart_matches_openmc() {
         &[0xa21f671bdeba59ed, 0xa589a365596f6d8a, 0xee1644168e047a3d, 0xe5d6731d0514fc49, 0xb83bd862aa3b3ae1, 0x34823bfad0435935, 0x314be4c75500bf3b, 0xdb137620f47babaa, 0xc60c07ff192c9999, 0x47510c4d8f3e56b2, 0xe0a47613e555c048, 0x2a6dd03e1687a27e, 0xd839952b4aaa22b1, 0x157905b8eacfd50c, 0x2c8509e519881917, 0xb4fbcfda96a0c6f9, 0x45fb43bb66fe477d, 0x702a5a6d5cc4b486, 0xc0c7b21ea2d6aaf4, 0x0c94156cd28e6add, 0x3d8be4b44597b7a6, 0xdcf7bd3f3986cf7a, 0x2b5545e00d78e643, 0x53fd95f54f1fddad, 0xec6d4acf2eebbfd0, 0xdf35b45d554cb958, 0x11f5624afcfe2a03, 0x92dc9686aa405503, 0xbee8305e4f8b2111, 0xb1d25674c5ffc92d, 0x0bfbf1c1f7ae6c3e, 0xb437fdecd5f18a58, 0xac8024326c52effb, 0x8b9524e912321ebd, 0x252f563656859182, 0x7466b52c708ecd21, 0x45addaf88c886e12, 0x73674ec4a1821df3, 0x19638c7e9ba61497, 0xf37856ccca7acfa4],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Flux]), 1, 0x535ec4abd63d381d, &[][..])],
         (2738, 0x7cdf9915400a2a02),
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn trigger_tallies_matches_openmc() {
+    let m0 = material("m1", &[("Pu239", 0.046543507497480305)]);
+    let s0 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(1.4));
+    let s1 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(5.35)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let u0 = Universe::new(vec![Cell::new(outrammc::Fill::Void, -&s0), Cell::new(&m0, (!&s0 & -&s1))]);
+    let root = Geometry::from_universe(u0).materials(&[&m0]);
+    let settings = KeffSettings {
+        temperature_k: 293.6,
+        source_only_fissionable: false,
+        keff_trigger: Some(outrammc::Trigger {
+            metric: outrammc::TriggerMetric::StandardDeviation,
+            threshold: 0.001,
+            ignore_zeros: false,
+        }),
+        keff_trigger_min_active: 5,
+        ..KeffSettings::new(1000, 5, 10)
+    };
+    compare(
+        root,
+        SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(0.0, 0.0, 0.0) },
+        settings,
+        true,
+        None,
+        &[],
+        &[0x3ff112d559f67620, 0x3ff119a665e5e298, 0x3fefd68ad7f9bbcb, 0x3ff003f09705f0ed, 0x3fef14e51325f864, 0x3fee401938c0d680, 0x3ff04f9d9ca86a5c, 0x3ff08ab96410b722, 0x3ff002350267cca2, 0x3fefae0a1c7a3cdc, 0x3fef670e42c7ced5, 0x3fef7cb376521ce8, 0x3ff0b476bf132f13, 0x3ff020cf64775a89, 0x3feed6f0a1006e3c],
+        (0x3fef3bfe73f21273, 0x3f7c40336cd8998c),
+        &[0x74b97ef4c9fcab21, 0xe01c927ee2faabd8, 0xef85d028974ee377, 0xee65f3fba6f610f6, 0x069e25e513c4593d, 0x690b5b8826185d89, 0x4550960dc8cd15c0, 0x3220ff9efbf87e9b, 0x93f73f2918fbff5d, 0x302616aa03deb4cf, 0x704437bc8a70fdfc, 0x3eefb2a2132088c1, 0xdac14cf8dd84d689, 0x5d5fff085dcad846],
+        vec![(Tally::new(1, "", vec![], vec![ScoreType::Total, ScoreType::Absorption, ScoreType::Fission, ScoreType::Scatter]), 8, 0x61e0039da6665a36, &["Pu239", "total"][..]), (Tally::new(2, "", vec![], vec![ScoreType::Total, ScoreType::Absorption, ScoreType::Fission, ScoreType::Scatter]).with_trigger(0, outrammc::Trigger { metric: outrammc::TriggerMetric::RelativeError, threshold: 0.0095, ignore_zeros: false }).with_trigger(1, outrammc::Trigger { metric: outrammc::TriggerMetric::RelativeError, threshold: 0.0095, ignore_zeros: false }).with_trigger(2, outrammc::Trigger { metric: outrammc::TriggerMetric::RelativeError, threshold: 0.0095, ignore_zeros: false }).with_trigger(3, outrammc::Trigger { metric: outrammc::TriggerMetric::RelativeError, threshold: 0.0095, ignore_zeros: false }), 4, 0x5a666b98069ff1c4, &["Pu239"][..])],
+        (4246, 0x77b2b03b9fd90080),
     );
 }
 

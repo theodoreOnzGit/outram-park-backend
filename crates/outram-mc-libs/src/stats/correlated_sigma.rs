@@ -308,6 +308,7 @@ mod tests {
             filters: Vec::new(),
             scores: vec![ScoreType::Flux],
             bins: vec![TallyBin::default()], derivative: None, estimator: Default::default(),
+            triggers: Vec::new(),
         };
         let mut rec = TallyBatchRecorder::new(&t);
         for v in [1.0, 2.0, 4.0] {

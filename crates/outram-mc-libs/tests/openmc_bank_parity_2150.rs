@@ -454,6 +454,7 @@ fn godiva_batch1_estimators_tallies_statepoint_match_openmc() {
         scores: vec![ScoreType::Flux, ScoreType::NuFission],
         bins: Vec::new(),
         derivative: None, estimator: Default::default(),
+        triggers: Vec::new(),
     });
     let mut it = CsgPowerIteration::new(&geom, &materials, &nuclides, source, &settings).with_bank_capture();
     let report = match it.step_scored(&geom, &materials, &nuclides, &mut extra) {

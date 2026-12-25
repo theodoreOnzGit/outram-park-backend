@@ -301,6 +301,13 @@ def one_tally(model, references, tally):
     names = ", ".join(f'"{n}"' for n in nuclides)
     estimator = {"collision": ".with_estimator(TallyEstimator::Collision)",
                  "analog": ".with_estimator(TallyEstimator::Analog)"}.get(kind, "")
+    for trigger in tally.triggers:
+        metric = {"std_dev": "StandardDeviation", "variance": "Variance", "rel_err": "RelativeError"}[trigger.trigger_type]
+        listed = list(tally.scores) if "all" in trigger.scores else list(trigger.scores)
+        for score in listed:
+            estimator += (f".with_trigger({list(tally.scores).index(score)}, outrammc::Trigger {{ "
+                          f"metric: outrammc::TriggerMetric::{metric}, threshold: {num(trigger.threshold)}, "
+                          f"ignore_zeros: {str(bool(trigger.ignore_zeros)).lower()} }})")
     return (f"(Tally::new({tally.id}, \"\", vec![{filters}], vec![{scores}]){estimator}, {bins}, {digest}, &[{names}][..])")
 
 
@@ -718,7 +725,7 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
     active_generations = st.batches - inactive
     keff_trigger = settings_xml.find("keff_trigger")
     if settings_xml.findtext("trigger/active") == "true":
-        if keff_trigger is None or any(t.triggers for t in model.tallies):
+        if keff_trigger is None or sum(1 for t in model.tallies if t.triggers) > 1:
             raise Unsupported("tally triggers")
         if settings_xml.findtext("trigger/batch_interval") is None:
             interval = "predicted"

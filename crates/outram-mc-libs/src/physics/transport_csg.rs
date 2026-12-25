@@ -728,7 +728,7 @@ pub(crate) fn run_keff_csg_seq_progress<G: FnMut(GenerationProgress) + Send>(
             break;
         }
 
-        if keff_trigger_stops(settings, active, &active_k, openmc_keff.combined()) {
+        if triggers_stop(settings, active, &active_k, openmc_keff.combined(), tally.as_deref()) {
             break;
         }
         // gh:#699: stop as soon as the lost-particle limit is hit, as upstream
@@ -1122,7 +1122,7 @@ pub(crate) fn run_keff_csg_par_progress<G: FnMut(GenerationProgress) + Send>(
             }
             // The `k` trigger, as the sequential path (GitHub #461).
             // ~~Checked only on the sequential path~~ until 2026-09-30.
-            if keff_trigger_stops(settings, active, &active_k, openmc_keff.combined()) {
+            if triggers_stop(settings, active, &active_k, openmc_keff.combined(), tally.as_deref()) {
                 break;
             }
             // gh:#699: as the sequential path.
@@ -3757,6 +3757,19 @@ fn keff_trigger_stops(settings: &KeffSettings, active: bool, active_k: &[f64], c
     uncertainty <= trig.threshold
 }
 
+/// `check_triggers` (`src/tallies/trigger.cpp`): stop once the `k` trigger and
+/// every tally trigger are met. A tally trigger alone also stops a run, from
+/// `keff_trigger_min_active` active generations (gh:#2201).
+fn triggers_stop(settings: &KeffSettings, active: bool, active_k: &[f64], combined: Option<(f64, f64)>, tally: Option<&Tally>) -> bool {
+    let tally = tally.filter(|t| !t.triggers.is_empty());
+    let keff_met = keff_trigger_stops(settings, active, active_k, combined);
+    let Some(tally) = tally else {
+        return keff_met;
+    };
+    let checkable = active && active_k.len() >= settings.keff_trigger_min_active.max(2);
+    checkable && (settings.keff_trigger.is_none() || keff_met) && tally.trigger_ratio() <= 1.0
+}
+
 /// `k` trigger (GitHub #263): whether the eigenvalue's own uncertainty meets
 /// the requested metric. Checked only on active generations, and only once
 /// there are at least two of them — a standard error from one realisation is
@@ -4944,6 +4957,7 @@ impl ExtraScoring {
                     filters: t.filters.clone(),
                     scores: t.scores.clone(),
                     bins: Vec::new(), derivative: None, estimator: Default::default(),
+                    triggers: Vec::new(),
                 })
                 .collect(),
             batches: self.batches.iter().map(|b| vec![0.0; b.len()]).collect(),
@@ -5527,6 +5541,7 @@ mod scored_step_tests {
             ],
             scores: vec![ScoreType::Flux, ScoreType::NuFission],
             bins: vec![], derivative: None, estimator: Default::default(),
+            triggers: Vec::new(),
         }
     }
 
