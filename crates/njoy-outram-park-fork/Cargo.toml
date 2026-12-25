@@ -195,6 +195,10 @@ long-tests = []
 
 # ── Diagnostic: which stage loses the resolved/unresolved seam (op-sdbk) ──────
 [[example]]
+name = "wmp_core_to_h5"
+required-features = ["std"]
+
+[[example]]
 name = "seam_stage_probe"
 required-features = ["urr-diagnostics"]
 

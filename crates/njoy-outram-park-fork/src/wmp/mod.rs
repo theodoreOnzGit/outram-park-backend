@@ -106,8 +106,12 @@ pub(crate) const K_BOLTZMANN: f64 = 8.617_333_262e-5;
 
 /// √π — appears in every Doppler-broadened pole term.
 ///
+/// OpenMC's `std::sqrt(PI)` (`constants.h`), the root of the **rounded** π,
+/// one bit below the correctly rounded √π that stood here until 2026-12-25
+/// (gh:#2201).
+///
 /// `pub(crate)` so the GPU port matches the CPU pole-term scaling exactly.
-pub(crate) const SQRT_PI: f64 = 1.772_453_850_905_516;
+pub(crate) const SQRT_PI: f64 = f64::from_bits(0x3FFC_5BF8_91B4_EF6A);
 
 // Residue / curve-fit channel order (matches OpenMC `wmp.h`: RS, RA, RF).
 const CH_SCATTER: usize = 0;

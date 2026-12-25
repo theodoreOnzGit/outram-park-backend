@@ -71,7 +71,9 @@ impl WindowedMultipole {
                 // 0 K asymptotic form: ψχ = −i / (pole − √E).
                 for i in window.start..=window.end {
                     let d = self.poles[i].sub(Cf64::new(sqrt_e, 0.0));
-                    let c_temp = Cf64::new(0.0, -1.0).div(d).scale(inv_e);
+                    // C++ `-1.0i` is `(-0.0, -1.0)`, and `std::complex`
+                    // division is GCC's (gh:#2201).
+                    let c_temp = smith_div(Cf64::new(-0.0, -1.0), d).scale(inv_e);
                     let r = &self.residues[i];
                     sig_s += r[CH_SCATTER].mul(c_temp).re;
                     sig_a += r[CH_ABSORPTION].mul(c_temp).re;
@@ -251,17 +253,17 @@ pub(crate) fn weideman_coeffs() -> &'static [f64] {
     })
 }
 
-/// Error function `erf(x)` for real `x`, pure-Rust via the Faddeeva relation
-/// `erfc(x) = e^{−x²}·Re w(i x)` for `x ≥ 0` (no libm / FFI).
-///
-/// Not swapped for `petir::specfunc::erf::erf` in gh:#2084: that would move
-/// the windowed-multipole cross sections in their last bits, and nothing pins
-/// that move yet. Doing it is a measured change for its own issue.
-pub(super) fn erf(x: f64) -> f64 {
-    if x == 0.0 {
-        return 0.0;
+/// `a / b` by Smith's method, the arithmetic of libgcc's `__divdc3`, which
+/// `std::complex<double>` division calls in OpenMC. Its rescaling of operands
+/// near overflow or underflow is left out: pole distances are nowhere near.
+fn smith_div(a: Cf64, b: Cf64) -> Cf64 {
+    if b.re.abs() < b.im.abs() {
+        let ratio = b.re / b.im;
+        let denom = b.re * ratio + b.im;
+        Cf64::new((a.re * ratio + a.im) / denom, (a.im * ratio - a.re) / denom)
+    } else {
+        let ratio = b.im / b.re;
+        let denom = b.im * ratio + b.re;
+        Cf64::new((a.im * ratio + a.re) / denom, (a.im - a.re * ratio) / denom)
     }
-    let ax = x.abs();
-    let erfc = (-ax * ax).r_exp() * w_standard(Cf64::new(0.0, ax)).re;
-    x.signum() * (1.0 - erfc)
 }

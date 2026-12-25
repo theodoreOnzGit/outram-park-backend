@@ -25,9 +25,7 @@
 //!
 //! | deck | why |
 //! |---|---|
-//! | `diff_tally` | OpenMC did not run:           present in your cross_sections.xml file. |
 //! | `model_xml` | setting photon_transport |
-//! | `multipole` | setting temperature_multipole |
 //! | `particle_restart_eigval` | OpenMC did not run: ERROR: No boundary conditions were applied to any surfaces! |
 //! | `particle_restart_fixed` | OpenMC did not run: ERROR: No boundary conditions were applied to any surfaces! |
 //! | `particle_restart_fixed_shared_secondary` | OpenMC did not run: ERROR: No boundary conditions were applied to any surfaces! |
@@ -52,6 +50,27 @@
 //! | `collision_track_case_5_universe_id` | its collision-track records |
 //! | `collision_track_case_6_deposited_energy_threshold` | its collision-track records |
 //! | `collision_track_case_7_all_parameters_used_together` | its collision-track records |
+//! | `diff_tally` | tally 1: tally derivative |
+//! | `diff_tally` | tally 2: tally derivative |
+//! | `diff_tally` | tally 3: tally derivative |
+//! | `diff_tally` | tally 4: tally derivative |
+//! | `diff_tally` | tally 5: tally derivative |
+//! | `diff_tally` | tally 6: tally derivative |
+//! | `diff_tally` | tally 7: tally derivative |
+//! | `diff_tally` | tally 8: tally derivative |
+//! | `diff_tally` | tally 9: tally derivative |
+//! | `diff_tally` | tally 10: tally derivative |
+//! | `diff_tally` | tally 11: tally derivative |
+//! | `diff_tally` | tally 12: tally derivative |
+//! | `diff_tally` | tally 13: tally derivative |
+//! | `diff_tally` | tally 14: tally derivative |
+//! | `diff_tally` | tally 15: tally derivative |
+//! | `diff_tally` | tally 16: tally derivative |
+//! | `diff_tally` | tally 17: tally derivative |
+//! | `diff_tally` | tally 18: tally derivative |
+//! | `diff_tally` | tally 19: tally derivative |
+//! | `diff_tally` | tally 20: tally derivative |
+//! | `multipole` | tally 1: score (n,p) |
 //! | `surface_source_write_case_01` | its surface-source file |
 //! | `surface_source_write_case_02` | its surface-source file |
 //! | `surface_source_write_case_03` | its surface-source file |
@@ -100,6 +119,7 @@ use outram_mc_libs::tally::filter_extra::{EnergyFunctionFilter, Interpolation, R
 use std::path::PathBuf;
 
 use njoy_outram_park_fork::hdf5::nuclide_read::read_nuclide_selected;
+use njoy_outram_park_fork::wmp::WmpLibrary;
 use njoy_outram_park_fork::hdf5::thermal_read::read_thermal_selected;
 use outram_mc_libs::outrammc::{Direction, Position};
 use outram_mc_libs::outrammc::surfaces::SurfaceKind;
@@ -130,8 +150,13 @@ fn library() -> PathBuf {
 /// A nuclide as these decks use it: 294 K, no 0 K elastic (neither deck turns
 /// resonance scattering on).
 fn nuclide(name: &str) -> Nuclide {
+    nuclide_at(name, "294K")
+}
+
+/// [`nuclide`] from the library's data at `label`.
+fn nuclide_at(name: &str, label: &str) -> Nuclide {
     let path = library().join("neutron").join(format!("{name}.h5"));
-    let read = match read_nuclide_selected(&path, Some("294K"), &[]) {
+    let read = match read_nuclide_selected(&path, Some(label), &[]) {
         Ok(read) => read,
         Err(e) => panic!("{}: {e}", path.display()),
     };
@@ -181,7 +206,7 @@ fn thermal(table: &str) -> ThermalScattering {
 
 /// Run a deck and compare every generation with OpenMC. `bound` lists the
 /// nuclides each of the deck's S(a,b) tables applies to.
-fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, resonance: Option<Resonance>, bound: &[(&str, &[&str])], openmc: &[u64], combined: (u64, u64), banks: &[u64], tallies: Vec<(Tally, usize, u64, &[&str])>, tracks: (usize, u64)) {
+fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, multipole: bool, resonance: Option<Resonance>, bound: &[(&str, &[&str])], openmc: &[u64], combined: (u64, u64), banks: &[u64], tallies: Vec<(Tally, usize, u64, &[&str])>, tracks: (usize, u64)) {
     let log = TrackLog::new(TRACKS, STATES);
     let mut tracked = keff.clone();
     tracked.track_log = Some(log.clone());
@@ -189,7 +214,7 @@ fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: b
     let for_passes = geometry.clone();
     let settings = outrammc::Settings::from_keff(&keff, source);
     let mut model = outrammc::Model::new(geometry, settings);
-    let nuclides = load(&mut model, ptables, resonance, bound);
+    let nuclides = load(&mut model, ptables, multipole, resonance, bound);
     // A tally trigger decides how long the run is, so the `k` run carries
     // the deck's triggered tally (the generator allows one).
     let mut triggered = tallies.iter().find(|t| !t.0.triggers.is_empty()).map(|(tally, _, _, split)| with_nuclides(tally.clone(), split, &nuclides));
@@ -203,7 +228,7 @@ fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: b
     assert_eq!(ours, Some(combined), "combined k and its standard deviation");
 
     let mut traced = traced;
-    let _ = load(&mut traced, ptables, resonance, bound);
+    let _ = load(&mut traced, ptables, multipole, resonance, bound);
     if let Err(e) = traced.run(&nuclides) {
         panic!("{e}");
     }
@@ -218,7 +243,7 @@ fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: b
         passes.n_active = openmc.len() - passes.n_inactive;
     }
     let mut each = outrammc::Model::new(for_passes, outrammc::Settings::from_keff(&passes, source));
-    let _ = load(&mut each, ptables, resonance, bound);
+    let _ = load(&mut each, ptables, multipole, resonance, bound);
     for (tally, bins, expected, split) in tallies {
         let mut tally = with_nuclides(tally, split, &nuclides);
         tally.triggers.clear();
@@ -243,7 +268,7 @@ fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: b
 
 /// A fixed-source deck: every tally's digest, bit for bit. There is no k or
 /// source bank to compare.
-fn compare_fixed(geometry: Geometry, source: IndependentSource, particles: usize, batches: usize, seed: u64, ptables: bool, cutoffs: (f64, f64), fission_neutrons: bool, shared_secondaries: bool, bound: &[(&str, &[&str])], tallies: Vec<(Tally, usize, u64, &[&str])>, tracks: (usize, u64)) {
+fn compare_fixed(geometry: Geometry, source: IndependentSource, particles: usize, batches: usize, seed: u64, ptables: bool, multipole: bool, cutoffs: (f64, f64), fission_neutrons: bool, shared_secondaries: bool, bound: &[(&str, &[&str])], tallies: Vec<(Tally, usize, u64, &[&str])>, tracks: (usize, u64)) {
     let mut settings = outrammc::Settings::fixed_source(particles, batches).seed(seed);
     // `settings.cutoff`: energy [eV] and time [s].
     settings.options.variance_reduction.energy_cutoff_ev = cutoffs.0;
@@ -251,7 +276,7 @@ fn compare_fixed(geometry: Geometry, source: IndependentSource, particles: usize
     settings.options.variance_reduction.create_fission_neutrons = fission_neutrons;
     settings.shared_secondary_bank = shared_secondaries;
     let mut model = outrammc::Model::new(geometry, settings);
-    let nuclides = load(&mut model, ptables, None, bound);
+    let nuclides = load(&mut model, ptables, multipole, None, bound);
     let source = FixedSource::Independent(std::sync::Arc::new(source));
     for (tally, bins, expected, split) in tallies {
         let mut tally = with_nuclides(tally, split, &nuclides);
@@ -308,14 +333,36 @@ fn assert_tally(tally: &Tally, bins: usize, expected: u64) {
     assert_eq!(fnv(&values), expected, "tally {} sum and sum_sq", tally.id);
 }
 
-fn load(model: &mut outrammc::Model, ptables: bool, resonance: Option<Resonance>, bound: &[(&str, &[&str])]) -> Vec<Nuclide> {
+fn load(model: &mut outrammc::Model, ptables: bool, multipole: bool, resonance: Option<Resonance>, bound: &[(&str, &[&str])]) -> Vec<Nuclide> {
+    let mut cell_data: Vec<&str> = Vec::new();
+    for t in model.geometry.cells.iter().filter_map(|c| c.temperature) {
+        let mut nearest = ("294K", 294.0_f64);
+        for (label, k) in [("250K", 250.0), ("600K", 600.0), ("900K", 900.0), ("1200K", 1200.0), ("2500K", 2500.0)] {
+            if (t - k).abs() < (t - nearest.1).abs() {
+                nearest = (label, k);
+            }
+        }
+        if nearest.0 != "294K" && !cell_data.contains(&nearest.0) {
+            cell_data.push(nearest.0);
+        }
+    }
     match model.load_with_thermal::<core::convert::Infallible>(
         |name| {
             let built = match resonance {
                 Some(r) if r.nuclides.contains(&name) => resonant_nuclide(name, r),
                 _ => nuclide(name),
             };
-            Ok(if ptables { built } else { built.without_urr_probability_tables() })
+            // The library temperatures nearest the cells' own (upstream's
+            // `temperature_method = "nearest"`); 294 K is `built` itself.
+            let others = cell_data.iter().map(|label| nuclide_at(name, label)).collect();
+            let built = built.with_temperature_data(others);
+            let built = if ptables { built } else { built.without_urr_probability_tables() };
+            // `temperature_multipole`: the reference is given the embedded set
+            // of every nuclide that has resonance poles.
+            Ok(match WmpLibrary::core().get(name) {
+                Ok(wmp) if multipole && !wmp.poles.is_empty() => built.with_multipole_unchecked(wmp),
+                _ => built,
+            })
         },
         |table| match bound.iter().find(|b| b.0 == table) {
             Some((_, nuclides)) => Ok((thermal(table), nuclides.iter().map(|n| n.to_string()).collect())),
@@ -386,6 +433,7 @@ fn adj_cell_rotation_matches_openmc() {
         SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fdc3d6e22bfe628, 0x3fdba54539b0d1d6, 0x3fdbd4eb40593675, 0x3fdc50419424a754, 0x3fdcdfbebe785e8f, 0x3fdc22c5547a9ce9, 0x3fdc1d42b3942dba, 0x3fdc45985f30b827, 0x3fdcbe862126d155, 0x3fdd1466643d894e],
@@ -418,6 +466,7 @@ fn albedo_box_matches_openmc() {
         SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(0.0, 0.0, 0.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3ffa80b3d957bf94, 0x3ff7c7b6685f1f60, 0x3ff9f61ec0f067d2, 0x3ff9665af2041c34, 0x3ff9d77219b175d6, 0x3ff979870897d2c1, 0x3ff94e9c63b698c8, 0x3ff89f0c50fb5e59, 0x3ff84a7dffb2a24b, 0x3ff95112b49b7280],
@@ -474,6 +523,7 @@ fn asymmetric_lattice_matches_openmc() {
         SourceBox { lower: Position::new(-32.0, -32.0, 0.0), upper: Position::new(32.0, 32.0, 32.0) },
         settings,
         true,
+        false,
         None,
         &[("c_H_in_H2O", &["H1"][..])],
         &[0x3fe77804f8c5418a, 0x3fe9e0c665659564, 0x3fe593d8eecb6f9f, 0x3fe7c52c24f39453, 0x3fe4da9f44dc6a88, 0x3fe20066b6c963ca, 0x3fed885879572f08, 0x3feaa9ffa41c910d, 0x3fe1f06a452467e8, 0x3fe9a6564f006eac],
@@ -518,6 +568,7 @@ fn collision_track_case_1_reactions_matches_openmc() {
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fa5273a6157f4e0, 0x3fb18675c7f87386, 0x3fa2e93ebd944b1e, 0x3fb1a502473cd91e, 0x3fb6b3ce712aff02],
@@ -562,6 +613,7 @@ fn collision_track_case_2_cell_id_matches_openmc() {
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fa5273a6157f4e0, 0x3fb18675c7f87386, 0x3fa2e93ebd944b1e, 0x3fb1a502473cd91e, 0x3fb6b3ce712aff02],
@@ -606,6 +658,7 @@ fn collision_track_case_3_material_id_matches_openmc() {
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fa5273a6157f4e0, 0x3fb18675c7f87386, 0x3fa2e93ebd944b1e, 0x3fb1a502473cd91e, 0x3fb6b3ce712aff02],
@@ -650,6 +703,7 @@ fn collision_track_case_4_nuclide_id_matches_openmc() {
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fa5273a6157f4e0, 0x3fb18675c7f87386, 0x3fa2e93ebd944b1e, 0x3fb1a502473cd91e, 0x3fb6b3ce712aff02],
@@ -694,6 +748,7 @@ fn collision_track_case_5_universe_id_matches_openmc() {
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fa5273a6157f4e0, 0x3fb18675c7f87386, 0x3fa2e93ebd944b1e, 0x3fb1a502473cd91e, 0x3fb6b3ce712aff02],
@@ -738,6 +793,7 @@ fn collision_track_case_6_deposited_energy_threshold_matches_openmc() {
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fa5273a6157f4e0, 0x3fb18675c7f87386, 0x3fa2e93ebd944b1e, 0x3fb1a502473cd91e, 0x3fb6b3ce712aff02],
@@ -782,6 +838,7 @@ fn collision_track_case_7_all_parameters_used_together_matches_openmc() {
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fa5273a6157f4e0, 0x3fb18675c7f87386, 0x3fa2e93ebd944b1e, 0x3fb1a502473cd91e, 0x3fb6b3ce712aff02],
@@ -826,6 +883,7 @@ fn complex_cell_matches_openmc() {
         SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fd0bcc48bc33655, 0x3fd126907ff2dde9, 0x3fcf0919f254248f, 0x3fd09c4fbeeabb31, 0x3fd078f97902b597, 0x3fd03adf883e29a6, 0x3fd14b3b45613eb6, 0x3fd040d8d9cf767b, 0x3fcff4b55796bbb0, 0x3fd06df9a784efa5],
@@ -854,6 +912,7 @@ fn confidence_intervals_matches_openmc() {
         SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fd6c0035a6670c4, 0x3fd258f03b1fe25f, 0x3fd4209c1957bd06, 0x3fd5b7d846fa8b73, 0x3fd2f622d8548aea, 0x3fd363d69df9b796, 0x3fd3d280a1e558a3, 0x3fd3851af8ad3721, 0x3fd432271f7e8cef, 0x3fd4b992b9f64654],
@@ -883,6 +942,7 @@ fn create_fission_neutrons_matches_openmc() {
         10,
         1,
         true,
+        false,
         (0.0, f64::INFINITY),
         false,
         false,
@@ -915,6 +975,7 @@ fn density_matches_openmc() {
         SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3ff3a85401a6fdc1, 0x3ff1d6ab0671d3d4, 0x3ff175849dc480a2, 0x3ff1ff79de2af6c2, 0x3ff12f37cee63d92, 0x3ff0e69ee885dc2f, 0x3ff1b328c15a6571, 0x3ff1865ac5c777aa, 0x3ff13a5e49c7796e, 0x3ff18306e50e3ae7],
@@ -922,6 +983,73 @@ fn density_matches_openmc() {
         &[0x86e224fc4e5eba97, 0x51c385c032a6747b, 0xbf3ae7643cb58ccc, 0x2014369f947cd73b, 0xb5dbebc270b88b66, 0xa17b2120915a7502, 0xa2aeb8faf003f2b8, 0x404e0f9cc2d7ca57, 0xf10659fa80963ecd],
         vec![],
         (6740, 0x281c1d9096399d97),
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn diff_tally_matches_openmc() {
+    let m0 = material("m1", &[("U234", 5.025882793224033e-06), ("U235", 0.000489809233817763), ("U238", 0.021844244398393078), ("Xe135", 1.0971897495677253e-08), ("O16", 0.04646066806404875)]);
+    let m1 = material("m2", &[("Zr90", 0.019597679866546716), ("Zr91", 0.004273779749322724), ("Zr92", 0.006532559955515572), ("Zr94", 0.006620168631303828), ("Zr96", 0.0010665404009005015)]);
+    let m2 = material("m3", &[("H1", 0.049385050900031896), ("O16", 0.024692525450015948), ("B10", 1.602544901706035e-05), ("B11", 6.639820093509287e-05)]).add_s_alpha_beta("c_H_in_H2O");
+    let m3 = material("m4", &[("H1", 0.04404432667918163), ("O16", 0.022022163339590815), ("B10", 1.4292384007394437e-05), ("B11", 5.92175972201597e-05)]).add_s_alpha_beta("c_H_in_H2O");
+    let m4 = material("m5", &[("Fe54", 0.004852018473086506), ("Fe56", 0.07615991085286884), ("Fe57", 0.001758574551198029), ("Fe58", 0.00023443847824005987), ("Ni58", 0.000558307146014056), ("Ni60", 0.00021505940351474985), ("Mn55", 0.0008761730070261624), ("Cr52", 0.00019391874763074094), ("C12", 0.0010030925455597665), ("Cu63", 0.0001047615393354532)]);
+    let m5 = material("m6", &[("H1", 0.02639492019905818), ("O16", 0.013197495453189939), ("B10", 8.565170177922613e-06), ("B11", 3.548827980749501e-05), ("Fe54", 0.0018363945013135773), ("Fe56", 0.028825043079807555), ("Fe57", 0.0006655862202263458), ("Fe58", 8.873039843611762e-05), ("Ni58", 0.002654218005981646), ("Mn55", 0.0009256348653362556), ("Cr52", 0.007784921352911033)]).add_s_alpha_beta("c_H_in_H2O");
+    let m6 = material("m7", &[("H1", 0.023556680279245065), ("O16", 0.011778325637303737), ("B10", 7.644122159735625e-06), ("B11", 3.1672093050046364e-05), ("Fe54", 0.0018375777698391744), ("Fe56", 0.028843616303698666), ("Fe57", 0.0006660150862597069), ("Fe58", 8.878757127542748e-05), ("Ni58", 0.002655925583050017), ("Mn55", 0.0009262309460195759), ("Cr52", 0.007789936660522006)]).add_s_alpha_beta("c_H_in_H2O");
+    let m7 = material("m8", &[("H1", 0.005309179037642906), ("O16", 0.00265457858146868), ("B10", 1.722815065954001e-06), ("B11", 7.138170408815906e-06), ("Fe54", 0.003324383997031707), ("Fe56", 0.052181332420521594), ("Fe57", 0.0012048958857056914), ("Fe58", 0.0001606266607748395), ("Ni58", 0.004804867989136797), ("Mn55", 0.0016756608260883317), ("Cr52", 0.01409286886352962)]).add_s_alpha_beta("c_H_in_H2O");
+    let m8 = material("m9", &[("H1", 0.03919756791141732), ("O16", 0.01959876823948243), ("B10", 1.2719592485019931e-05), ("B11", 5.2701240017050684e-05), ("Fe54", 0.000909037944398109), ("Fe56", 0.01426875210621252), ("Fe57", 0.00032947339420885625), ("Fe58", 4.392264240733554e-05), ("Ni58", 0.0013138697809754558), ("Mn55", 0.0004582001812704507), ("Cr52", 0.0038536320535233416)]).add_s_alpha_beta("c_H_in_H2O");
+    let m9 = material("m10", &[("H1", 0.039322306930156654), ("O16", 0.01966112933761863), ("B10", 1.2760125787101492e-05), ("B11", 5.2868931127441754e-05), ("Fe54", 0.000541306393263948), ("Fe56", 0.008496638436919496), ("Fe57", 0.0001961920905443757), ("Fe58", 2.6154691661280662e-05), ("Ni58", 0.0007823728260429705), ("Mn55", 0.00027284643413178107), ("Cr52", 0.002294728460716482)]).add_s_alpha_beta("c_H_in_H2O");
+    let m10 = material("m11", &[("H1", 0.02963236379214678), ("O16", 0.014816203165225302), ("B10", 9.615722957665517e-06), ("B11", 3.984086087854731e-05), ("Zr90", 0.008831517874702802), ("Zr91", 0.0019256409538406106), ("Zr92", 0.0029439390731729655), ("Zr94", 0.0029829080614374344), ("Zr96", 0.00047997144694837755)]).add_s_alpha_beta("c_H_in_H2O");
+    let m11 = material("m12", &[("H1", 0.030833719695971554), ("O16", 0.015416857864050193), ("B10", 1.000553803666687e-05), ("B11", 4.145602996725945e-05), ("Zr90", 0.004415758964423396), ("Zr91", 0.0009628204828231344), ("Zr92", 0.0014719695456107869), ("Zr94", 0.0014914540398624763), ("Zr96", 0.00023998572494548563)]).add_s_alpha_beta("c_H_in_H2O");
+    let s0 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(0.41));
+    let s1 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(0.475));
+    let s2 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(0.56));
+    let s3 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(0.62));
+    let s4 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(187.6));
+    let s5 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(209.0));
+    let s6 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(229.0));
+    let s7 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(249.0)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let s8 = outrammc::ZPlane(cm(-229.0)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let s9 = outrammc::ZPlane(cm(-199.0));
+    let s10 = outrammc::ZPlane(cm(-193.0));
+    let s11 = outrammc::ZPlane(cm(-183.0));
+    let s12 = outrammc::ZPlane(cm(0.0));
+    let s13 = outrammc::ZPlane(cm(183.0));
+    let s14 = outrammc::ZPlane(cm(203.0));
+    let s15 = outrammc::ZPlane(cm(215.0));
+    let s16 = outrammc::ZPlane(cm(223.0)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let u5 = Universe::new(vec![Cell::new(&m2, (!&s11 & -&s12))]);
+    let u1 = Universe::new(vec![Cell::new(&m0, -&s0), Cell::new(&m1, (!&s0 & -&s1)), Cell::new(&m2, !&s1)]);
+    let u2 = Universe::new(vec![Cell::new(&m2, -&s2), Cell::new(&m1, (!&s2 & -&s3)), Cell::new(&m2, !&s3)]);
+    let l100 = RectLattice::from_cm([-10.71, -10.71, -1e+50], [1.26, 1.26, 2e+50], [17, 17, 1], vec![u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u2.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone()]);
+    let u6 = Universe::new(vec![Cell::new(&l100, (!&s11 & -&s12))]);
+    let l200 = RectLattice::from_cm([-224.91, -224.91, -1e+50], [21.42, 21.42, 2e+50], [21, 21, 1], vec![u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u6.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone(), u5.clone()]);
+    let u7 = Universe::new(vec![Cell::new(&m3, (!&s12 & -&s13))]);
+    let u3 = Universe::new(vec![Cell::new(&m0, -&s0), Cell::new(&m1, (!&s0 & -&s1)), Cell::new(&m3, !&s1)]);
+    let u4 = Universe::new(vec![Cell::new(&m3, -&s2), Cell::new(&m1, (!&s2 & -&s3)), Cell::new(&m3, !&s3)]);
+    let l101 = RectLattice::from_cm([-10.71, -10.71, -1e+50], [1.26, 1.26, 2e+50], [17, 17, 1], vec![u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u4.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone(), u3.clone()]);
+    let u8 = Universe::new(vec![Cell::new(&l101, (!&s12 & -&s13))]);
+    let l201 = RectLattice::from_cm([-224.91, -224.91, -1e+50], [21.42, 21.42, 2e+50], [21, 21, 1], vec![u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u8.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone(), u7.clone()]);
+    let u0 = Universe::new(vec![Cell::new(&l200, (-&s5 & !&s11 & -&s12)), Cell::new(&l201, (-&s5 & !&s12 & -&s13)), Cell::new(&m7, (-&s6 & !&s8 & -&s9)), Cell::new(&m8, (-&s4 & !&s9 & -&s10)), Cell::new(&m11, (-&s4 & !&s10 & -&s11)), Cell::new(&m10, (-&s4 & !&s13 & -&s14)), Cell::new(&m9, (-&s4 & !&s14 & -&s15)), Cell::new(&m6, (-&s6 & !&s15 & -&s16)), Cell::new(&m8, (!&s5 & -&s6 & !&s9 & -&s15)), Cell::new(&m4, (!&s6 & -&s7 & !&s8 & -&s16)), Cell::new(&m5, (!&s4 & -&s5 & !&s9 & -&s11)), Cell::new(&m6, (!&s4 & -&s5 & !&s13 & -&s15))]);
+    let root = Geometry::from_universe(u0).materials(&[&m0, &m1, &m2, &m3, &m4, &m5, &m6, &m7, &m8, &m9, &m10, &m11]);
+    let settings = KeffSettings {
+        temperature_k: 293.6,
+        source_only_fissionable: false,
+        ..KeffSettings::new(100, 0, 3)
+    };
+    compare(
+        root,
+        SourceBox { lower: Position::new(-160.0, -160.0, -183.0), upper: Position::new(160.0, 160.0, 183.0) },
+        settings,
+        true,
+        true,
+        None,
+        &[("c_H_in_H2O", &["H1"][..])],
+        &[0x3febea17ccc8e940, 0x3fe69ff242a31b54, 0x3ff0a45bc3bf0bc3],
+        (0x3febf0eb324e095d, 0x3fb89de286935345),
+        &[0xaacc9d33c8d03d1c, 0xc7afd40a2d7841b4],
+        vec![],
+        (42445, 0xe28319448397b312),
     );
 }
 
@@ -954,6 +1082,7 @@ fn distribmat_matches_openmc() {
         SourceBox { lower: Position::new(-1.0, -1.0, -1.0), upper: Position::new(1.0, 1.0, 1.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3ff4281cd45af697, 0x3ff3f82940becc53, 0x3ff3f7463bda13e8, 0x3ff428558ed42ad2, 0x3ff54c78afc0e18b],
@@ -982,6 +1111,7 @@ fn eigenvalue_genperbatch_matches_openmc() {
         SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd439e37c631e4c, 0x3fd3959235e93296, 0x3fd2da3fd3165cf8, 0x3fd2f520fc030456, 0x3fd3d9e8dc77ec5c, 0x3fd36f0aa5036ee7, 0x3fd2e2174b70719a, 0x3fd2b2966e0138ff, 0x3fd2dfe77428accc, 0x3fd40d024de51106, 0x3fd3b8e586515d4c, 0x3fd2fb172ee7eb91, 0x3fd343b4396fce98, 0x3fd2ed58c6766d7b, 0x3fd4586772b9da06, 0x3fd36c69fc11b848, 0x3fd345d62b21fb50, 0x3fd2bccfad0a7fee, 0x3fd3c8cff4c252b2],
@@ -1009,6 +1139,7 @@ fn eigenvalue_no_inactive_matches_openmc() {
         SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd4540a689ec56c, 0x3fd3851be5a79db1, 0x3fd2f9dc7c6d7af4, 0x3fd2d5057791757d, 0x3fd406793f5c611e, 0x3fd37bd16e43dc92, 0x3fd3d8f60b4b4c53, 0x3fd2bd8892893022],
@@ -1038,6 +1169,7 @@ fn energy_cutoff_matches_openmc() {
         10,
         1,
         true,
+        false,
         (4.0, f64::INFINITY),
         true,
         false,
@@ -1064,6 +1196,7 @@ fn energy_grid_matches_openmc() {
         SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fdaa650bb2f6b34, 0x3fd6b65faba7a869, 0x3fd4f8884ee935ff, 0x3fd573bb8c105d84, 0x3fd50567fff8e60f, 0x3fd4c7b044496fcb, 0x3fd4acf157470682, 0x3fd5205dd7ab0184, 0x3fd3ebd1ab67f375, 0x3fd4176bde2d42cd],
@@ -1091,6 +1224,7 @@ fn energy_laws_matches_openmc() {
         SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(0.0, 0.0, 0.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x4002fb24c48a04c5, 0x400294291bbf9b64, 0x4003963d850978bf, 0x4003d1afd2d0e23b, 0x4002ed50f6dd8f53, 0x40043abd72ba863d, 0x4003d013a8a62704, 0x40044ce0cfccc612, 0x4002c4080c84bc65, 0x40034abce68f28ec],
@@ -1118,6 +1252,7 @@ fn entropy_matches_openmc() {
         SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd439e37c631e4b, 0x3fd3959235e93296, 0x3fd2da3fd3165cf8, 0x3fd2f520fc030455, 0x3fd3d9e8dc77ec5c, 0x3fd3762c5626d0e2, 0x3fd2f00e53df3021, 0x3fd2c8b841b9d3e5],
@@ -1164,6 +1299,7 @@ fn filter_cellfrom_matches_openmc() {
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fb2cc09bb826001, 0x3fb9415d9d229adc, 0x3fb9d079c5681242, 0x3fb3dc8b3276eddb, 0x3fb85ff2b9f0d483, 0x3fb615f6e8dd9e23, 0x3fb9280ba97d7096, 0x3fb9f1e6fb27b94f, 0x3fb55ebdcd635ea1, 0x3fb6931fc8c59a24, 0x3fbc2be13b82fcc6, 0x3fb6cda22dbf1e4a, 0x3fb5617334d08985, 0x3fb7a72951dc0050, 0x3fb37ee519adab1d],
@@ -1202,6 +1338,7 @@ fn filter_cellinstance_matches_openmc() {
         SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(0.0, 0.0, 0.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fef38cb8a029fbc, 0x3ff1fc07c73ceb2c, 0x3ff138542170b4ce, 0x3ff04f1850b8dde1, 0x3ff1c638ee8bcec6],
@@ -1238,6 +1375,7 @@ fn filter_distribcell_case_1_matches_openmc() {
         SourceBox { lower: Position::new(-1.0, -1.0, -1.0), upper: Position::new(1.0, 1.0, 1.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fb1f4d256d38879],
@@ -1276,6 +1414,7 @@ fn filter_distribcell_case_2_matches_openmc() {
         SourceBox { lower: Position::new(-1.0, -1.0, -1.0), upper: Position::new(1.0, 1.0, 1.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fa0f819752a5bef],
@@ -1343,6 +1482,7 @@ fn filter_distribcell_case_3_matches_openmc() {
         SourceBox { lower: Position::new(-160.0, -160.0, -183.0), upper: Position::new(160.0, 160.0, 183.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fea903279693411, 0x3fe666c3ceb46284, 0x3ff4d8b0701b6c00],
@@ -1370,6 +1510,7 @@ fn filter_energyfun_matches_openmc() {
         SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(0.0, 0.0, 0.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fff1994e6b57620, 0x3fff02bea7e77992, 0x3ffe02db1bfe79a6, 0x3fffacb6365dd9ab, 0x3ffd259632fbd5e3],
@@ -1407,6 +1548,7 @@ fn filter_mesh_matches_openmc() {
         SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(0.0, 0.0, 0.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fed83c3bae15dd6, 0x3fe92b0f76a2e086, 0x3fe69ad7a533acea, 0x3fe7e06a7a7c876d, 0x3fe6cf4071356b5f],
@@ -1431,6 +1573,7 @@ fn filter_meshborn_matches_openmc() {
         8,
         1,
         true,
+        false,
         (0.0, f64::INFINITY),
         true,
         false,
@@ -1460,6 +1603,7 @@ fn filter_musurface_matches_openmc() {
         SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(0.0, 0.0, 0.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fc055e738d1e143, 0x3fc0389fad9e7639, 0x3fbd6a290fa641a4, 0x3fbb461606b722da, 0x3fbc615793b5fcd2],
@@ -1487,6 +1631,7 @@ fn filter_reaction_matches_openmc() {
         SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(0.0, 0.0, 0.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x4002eeab1eb8b674, 0x4001bfc0abe984cc, 0x40023fdb6e22d399, 0x4001e9aad8881da7, 0x4001477bdd451a7d],
@@ -1524,6 +1669,7 @@ fn filter_rotations_matches_openmc() {
         SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(0.0, 0.0, 0.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fed83c3bae15dd6, 0x3fe92b0f76a2e086, 0x3fe69ad7a533acea, 0x3fe7e06a7a7c876d, 0x3fe6cf4071356b5f],
@@ -1561,6 +1707,7 @@ fn filter_translations_matches_openmc() {
         SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(0.0, 0.0, 0.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fed83c3bae15dd6, 0x3fe92b0f76a2e086, 0x3fe69ad7a533acea, 0x3fe7e06a7a7c876d, 0x3fe6cf4071356b5f],
@@ -1585,6 +1732,7 @@ fn fixed_source_matches_openmc() {
         10,
         1,
         true,
+        false,
         (0.0, f64::INFINITY),
         true,
         false,
@@ -1612,6 +1760,7 @@ fn ifp_groupwise_matches_openmc() {
         SourceBox { lower: Position::new(-10.0, -10.0, -10.0), upper: Position::new(10.0, 10.0, 10.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fed50d9372c5e00, 0x3fefa7179b2a35cc, 0x3feef0c1eb03bc53, 0x3fef979c592bea18, 0x3fefa4732781c5a3, 0x3ff089e54e642ecc, 0x3ff0c623db4677d7, 0x3ff0a247a1605669, 0x3ff063d4e44f5da9, 0x3ff0345b409853f3, 0x3fefaacffd0d2471, 0x3ff1770035dfe47c, 0x3ff011786d44d24a, 0x3ff08511cbbe630f, 0x3ff0141abcb725a0, 0x3fefdbcd25bd1285, 0x3ff00158f6265a77, 0x3ff15d82cf4604b9, 0x3ff01d3588fa84c1, 0x3ff0cbaa1f2c835a],
@@ -1640,6 +1789,7 @@ fn ifp_total_matches_openmc() {
         SourceBox { lower: Position::new(-10.0, -10.0, -10.0), upper: Position::new(10.0, 10.0, 10.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fed50d9372c5e00, 0x3fefa7179b2a35cc, 0x3feef0c1eb03bc53, 0x3fef979c592bea18, 0x3fefa4732781c5a3, 0x3ff089e54e642ecc, 0x3ff0c623db4677d7, 0x3ff0a247a1605669, 0x3ff063d4e44f5da9, 0x3ff0345b409853f3, 0x3fefaacffd0d2471, 0x3ff1770035dfe47c, 0x3ff011786d44d24a, 0x3ff08511cbbe630f, 0x3ff0141abcb725a0, 0x3fefdbcd25bd1285, 0x3ff00158f6265a77, 0x3ff15d82cf4604b9, 0x3ff01d3588fa84c1, 0x3ff0cbaa1f2c835a],
@@ -1671,6 +1821,7 @@ fn infinite_cell_matches_openmc() {
         SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fb3b1372b3a360f, 0x3fb6eaf6c4723660, 0x3fb88e6eb65332e6, 0x3fba44778338b91e, 0x3fb7a7e7612dc1e7, 0x3fbaa7c1300d55ee, 0x3fb8a3c526bbc2cb, 0x3fb7efcb68d6b55d, 0x3fb6529f503cfdb2, 0x3fb8a0ecf5becd88],
@@ -1737,6 +1888,7 @@ fn iso_in_lab_matches_openmc() {
         SourceBox { lower: Position::new(-160.0, -160.0, -183.0), upper: Position::new(160.0, 160.0, 183.0) },
         settings,
         true,
+        false,
         None,
         &[("c_H_in_H2O", &["H1"][..])],
         &[0x3fe922e8d7c94ce8, 0x3feaf50f461b4514, 0x3ff0fd552521b815, 0x3fed120c7b81ce64, 0x3fee6d5b11631d91, 0x3fe94fe6f7f22c48, 0x3fec41c7a1830825, 0x3fed9566e24f883f, 0x3ff135737adc4517, 0x3ff07ce42a70e852],
@@ -1793,6 +1945,7 @@ fn lattice_matches_openmc() {
         SourceBox { lower: Position::new(0.0, 0.0, 3.556), upper: Position::new(21.336, 21.336, 94.996) },
         settings,
         true,
+        false,
         None,
         &[("c_H_in_H2O", &["H1"][..])],
         &[0x3feb3b93f41348e9, 0x3feff3ff77ce8ed3, 0x3fecab049555ec65, 0x3ff28d9a21e54835, 0x3ff09e5190d1cd04, 0x3fe9d32cac9dbee1, 0x3ff0dbb9077aadaf, 0x3ff5082dfda74e92, 0x3fef66772cee6829, 0x3ff0f3851a4b5ba3],
@@ -1825,6 +1978,7 @@ fn lattice_corner_crossing_matches_openmc() {
         10,
         1,
         true,
+        false,
         (0.0, f64::INFINITY),
         true,
         false,
@@ -1868,6 +2022,7 @@ fn lattice_distribmat_false_matches_openmc() {
         SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(0.0, 0.0, 0.0) },
         settings,
         true,
+        false,
         None,
         &[("c_H_in_H2O", &["H1"][..])],
         &[0x3ffe1de3582e363c, 0x3ffdce3878e056b7, 0x3ffeea99cbe022ac, 0x3fffb77f96fa6cf9, 0x3ffc7862ba91576f, 0x3ffd3ed8311c1b86, 0x3ffd90b5323f80c8, 0x3ffde8c17ebd0c59, 0x3ffd452d3a07879c, 0x3ffd3d6128673be6],
@@ -1921,6 +2076,7 @@ fn lattice_distribmat_true_matches_openmc() {
         SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(0.0, 0.0, 0.0) },
         settings,
         true,
+        false,
         None,
         &[("c_H_in_H2O", &["H1"][..])],
         &[0x3ffe1de3582e363c, 0x3ffdce3878e056b7, 0x3ffeea99cbe022ac, 0x3fffb77f96fa6cf9, 0x3ffc7862ba91576f, 0x3ffd3ed8311c1b86, 0x3ffd90b5323f80c8, 0x3ffde8c17ebd0c59, 0x3ffd452d3a07879c, 0x3ffd3d6128673be6],
@@ -1959,6 +2115,7 @@ fn lattice_distribrho_matches_openmc() {
         SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(0.0, 0.0, 0.0) },
         settings,
         true,
+        false,
         None,
         &[("c_H_in_H2O", &["H1"][..])],
         &[0x3ffeafd75e69961c, 0x3ffdda9a68866606, 0x3ffdb19145496ba2, 0x3ffdc192a684e577, 0x3fff8f4cd102e7ef, 0x3ffe3e0de0572720, 0x3ffeaa4b8cc58c7c, 0x3fff544f0978f378, 0x3ffef5c9e5e19dac, 0x3ffda6f46276dab9],
@@ -2011,6 +2168,7 @@ fn lattice_hex_matches_openmc() {
         SourceBox { lower: Position::new(-8.0, -8.0, -1.5), upper: Position::new(8.0, 8.0, 1.5) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fcd1e15e09b18ba, 0x3fcf4f3a87770b1a, 0x3fd28aaff67f7f11, 0x3fd131f7abc2d91a, 0x3fd2aadd361ee6af, 0x3fd18ee945ef8425, 0x3fd0a3477cb22344, 0x3fd329bb98e03b53, 0x3fd1a074692d145e, 0x3fd0618326d783cc],
@@ -2058,6 +2216,7 @@ fn lattice_hex_coincident_matches_openmc() {
         SourceBox { lower: Position::new(-0.9899494936611666, -0.9899494936611666, 0.0), upper: Position::new(0.9899494936611666, 0.9899494936611666, 10.0) },
         settings,
         true,
+        false,
         None,
         &[("c_Graphite", &["C0", "C12", "C13"][..])],
         &[0x3fffad775ffb5456, 0x400003de298b5c36, 0x3ffdc4b96052bd8d, 0x3ffe825d2f8543a2, 0x3ffe7d31882f4401],
@@ -2109,6 +2268,7 @@ fn lattice_hex_x_matches_openmc() {
         SourceBox { lower: Position::new(-13.62546635287517, -13.62546635287517, 0.0), upper: Position::new(13.62546635287517, 13.62546635287517, 10.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3ff45d6f09e46bd0, 0x3ff5a6cfc3be2578, 0x3ff6133171f33408, 0x3ff5c4046f5e878e, 0x3ff5c56e046fc7b7, 0x3ff5dd5cccccade4, 0x3ff5e2723f44126f, 0x3ff55501b1fc70d9, 0x3ff54befbd84cb55, 0x3ff4bcdd2bee7e9d],
@@ -2140,6 +2300,7 @@ fn lattice_large_pitch_matches_openmc() {
         10,
         1,
         true,
+        false,
         (0.0, f64::INFINITY),
         true,
         false,
@@ -2177,6 +2338,7 @@ fn lattice_multiple_matches_openmc() {
         SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(0.0, 0.0, 0.0) },
         settings,
         true,
+        false,
         None,
         &[("c_H_in_H2O", &["H1"][..])],
         &[0x3ffd15cb2a38f562, 0x3ffe3b50e9b6a8db, 0x3ffd33bb9fa0296f, 0x3ffd510849b987e7, 0x3ffeb05b92db8477, 0x3ffd6b69eeb62be0, 0x3ffe1428f5931468, 0x3ffc9134586f8692, 0x3ffd2e1512cb12f6, 0x3ffcfbe88028f91f],
@@ -2215,6 +2377,7 @@ fn lattice_rotated_matches_openmc() {
         SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(0.0, 0.0, 0.0) },
         settings,
         true,
+        false,
         None,
         &[("c_H_in_H2O", &["H1"][..])],
         &[0x3fe018677210e8f6, 0x3fdd6a1fcd602705, 0x3fdf5c2ceadc0231, 0x3fddb202f144ab2b, 0x3fdf2d82588dc268],
@@ -2222,6 +2385,45 @@ fn lattice_rotated_matches_openmc() {
         &[0xbd551fff1506ed61, 0x7afa1459ac4681d8, 0xdf1d98386a467d87, 0xc98f13dc0df70b2e],
         vec![],
         (43693, 0xeed9822d40beac47),
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn multipole_matches_openmc() {
+    let m0 = material("m1", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]).add_s_alpha_beta("c_H_in_H2O");
+    let m1 = material("m2", &[("U235", 0.011529603096633248)]);
+    let s0 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(0.3));
+    let s1 = outrammc::XPlane(cm(-3.0)).boundary_type(outrammc::BoundaryType::Reflective);
+    let s2 = outrammc::XPlane(cm(3.0)).boundary_type(outrammc::BoundaryType::Reflective);
+    let s3 = outrammc::YPlane(cm(-3.0)).boundary_type(outrammc::BoundaryType::Reflective);
+    let s4 = outrammc::YPlane(cm(3.0)).boundary_type(outrammc::BoundaryType::Reflective);
+    let u11_0 = Universe::new(vec![Cell::new(&m1, -&s0).temperature(ThermodynamicTemperature::new::<kelvin>(500.0)), Cell::new(&m0, !&s0)]);
+    let u11_1 = Universe::new(vec![Cell::new(&m1, -&s0).temperature(ThermodynamicTemperature::new::<kelvin>(700.0)), Cell::new(&m0, !&s0)]);
+    let u11_2 = Universe::new(vec![Cell::new(&m1, -&s0).temperature(ThermodynamicTemperature::new::<kelvin>(0.0)), Cell::new(&m0, !&s0)]);
+    let u11_3 = Universe::new(vec![Cell::new(&m1, -&s0).temperature(ThermodynamicTemperature::new::<kelvin>(800.0)), Cell::new(&m0, !&s0)]);
+    let u1 = Universe::new(vec![Cell::new(&m0, outrammc::Region::all())]);
+    let l101 = RectLattice::from_cm([-2.0, -2.0, -1e+50], [2.0, 2.0, 2e+50], [2, 2, 1], vec![u11_0.clone(), u11_1.clone(), u11_2.clone(), u11_3.clone()]).outer(&u1);
+    let u0 = Universe::new(vec![Cell::new(&l101, (!&s1 & -&s2 & !&s3 & -&s4))]);
+    let root = Geometry::from_universe(u0).materials(&[&m0, &m1]);
+    let settings = KeffSettings {
+        temperature_k: 293.6,
+        source_only_fissionable: false,
+        ..KeffSettings::new(1000, 0, 5)
+    };
+    compare(
+        root,
+        SourceBox { lower: Position::new(-1.0, -1.0, -1.0), upper: Position::new(1.0, 1.0, 1.0) },
+        settings,
+        true,
+        true,
+        None,
+        &[("c_H_in_H2O", &["H1"][..])],
+        &[0x3ff65f980cc2fa22, 0x3ff73ffb011049b2, 0x3ff64627deade500, 0x3ff6d3ec0acc338d, 0x3ff5e98605b104a8],
+        (0x3ff6972737e8bc4f, 0x3f7e6364acedcf0a),
+        &[0x4baccf4df7be1389, 0x84b3605681cec6f3, 0x63f63ea737c5e71b, 0xf34e9c5e444a9572],
+        vec![],
+        (98526, 0x4983caa399902e3a),
     );
 }
 
@@ -2242,6 +2444,7 @@ fn output_matches_openmc() {
         SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd439e37c631e4b, 0x3fd3959235e93296, 0x3fd2da3fd3165cf8, 0x3fd2f520fc030455, 0x3fd3d9e8dc77ec5c, 0x3fd3762c5626d0e2, 0x3fd2f00e53df3021, 0x3fd2c8b841b9d3e5],
@@ -2266,6 +2469,7 @@ fn particle_production_fission_local_matches_openmc() {
         2,
         1,
         true,
+        false,
         (0.0, f64::INFINITY),
         true,
         false,
@@ -2289,6 +2493,7 @@ fn particle_production_fission_shared_matches_openmc() {
         2,
         1,
         true,
+        false,
         (0.0, f64::INFINITY),
         true,
         true,
@@ -2322,6 +2527,7 @@ fn periodic_matches_openmc() {
         SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(5.0, 5.0, 0.0) },
         settings,
         true,
+        false,
         None,
         &[("c_H_in_H2O", &["H1"][..])],
         &[0x3ff950fb84e48513, 0x3ff9c525b60a00b9, 0x3ffa4996d5db5de0, 0x3ffbac29da9e747b],
@@ -2353,6 +2559,7 @@ fn periodic_6fold_false_false_matches_openmc() {
         SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(5.0, 5.0, 0.0) },
         settings,
         true,
+        false,
         None,
         &[("c_H_in_H2O", &["H1"][..])],
         &[0x3ffc347db7a31de1, 0x3ffe96ad525df896, 0x3ffee23e256cba33, 0x3ffe96db9d211225],
@@ -2384,6 +2591,7 @@ fn periodic_6fold_false_true_matches_openmc() {
         SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(5.0, 5.0, 0.0) },
         settings,
         true,
+        false,
         None,
         &[("c_H_in_H2O", &["H1"][..])],
         &[0x3ffc347db7a31de1, 0x3ffe96ad525df896, 0x3ffee23e256cba33, 0x3ffe96db9d211225],
@@ -2415,6 +2623,7 @@ fn periodic_6fold_true_false_matches_openmc() {
         SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(5.0, 5.0, 0.0) },
         settings,
         true,
+        false,
         None,
         &[("c_H_in_H2O", &["H1"][..])],
         &[0x3ffc347db7a31de1, 0x3ffe96ad525df896, 0x3ffee23e256cba33, 0x3ffe96db9d211225],
@@ -2446,6 +2655,7 @@ fn periodic_6fold_true_true_matches_openmc() {
         SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(5.0, 5.0, 0.0) },
         settings,
         true,
+        false,
         None,
         &[("c_H_in_H2O", &["H1"][..])],
         &[0x3ffc347db7a31de1, 0x3ffe96ad525df896, 0x3ffee23e256cba33, 0x3ffe96db9d211225],
@@ -2477,6 +2687,7 @@ fn periodic_cyls_xcyl_model_matches_openmc() {
         SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(20.0, 20.0, 20.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fefa293d1a8e605, 0x3ff187869ae7dabf, 0x3ff1e64042763333, 0x3ff2bd5eb30e4780],
@@ -2508,6 +2719,7 @@ fn periodic_cyls_ycyl_model_matches_openmc() {
         SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(20.0, 20.0, 20.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3ff03849c5f76f5e, 0x3ff1415dd8ab977e, 0x3ff1aecbe7c14204, 0x3ff1658c05730672],
@@ -2540,6 +2752,7 @@ fn periodic_hex_matches_openmc() {
         SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(0.0, 0.0, 0.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x4002d1dc8be28a5e, 0x400320e217574bee, 0x4001a3f8c880d5ef, 0x40022a2987e1a7d0, 0x40013d69d2f5945b],
@@ -2566,6 +2779,7 @@ fn ptables_off_matches_openmc() {
         root,
         SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
         settings,
+        false,
         false,
         None,
         &[],
@@ -2599,6 +2813,7 @@ fn quadric_surfaces_matches_openmc() {
         SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(0.0, 0.0, 0.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3ff31b51729313c6, 0x3ff2897a1153a98b, 0x3ff2aee9652bc28c, 0x3ff2f15a6acb04d0],
@@ -2631,6 +2846,7 @@ fn reflective_plane_matches_openmc() {
         SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x40023b4d4d1c30df, 0x4001ac2f1782fafc, 0x40023b80b5f04087, 0x400238eb709774df, 0x4003441bf232a03d, 0x400204a6f367620e, 0x40027fd8a530e416, 0x400235bff2a54ab6, 0x40029efe064e2d79, 0x40028b1cf7f691bd],
@@ -2658,6 +2874,7 @@ fn resonance_scattering_matches_openmc() {
         SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
         settings,
         true,
+        false,
         Some(Resonance { method: ResonanceScatteringMethod::Rvs, e_min: 1.0, e_max: 210.0, nuclides: &["U238", "U235", "Pu239"] }),
         &[],
         &[0x3ff77bd0ce147647, 0x3ff72b47a6e726ec, 0x3ff77e3cbbae7581, 0x3ff75848381f11b5, 0x3ff7081fc652a00a, 0x3ff88b890637d8de, 0x3ff7693450fcec69, 0x3ff62149fedab2bb, 0x3ff6d8ec725f2b37, 0x3ff71d72baad6972],
@@ -2688,6 +2905,7 @@ fn rotation_matches_openmc() {
         SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fd9d07e26d4c486, 0x3fda6681cc5854e5, 0x3fdb5488e4802888, 0x3fde0260303cbb25, 0x3fdb0a3a5852ee73, 0x3fdbd94262ce3261, 0x3fdab9426fa21792, 0x3fda05975b7eeb96, 0x3fda11934a932901, 0x3fdb92ab46cb9289],
@@ -2722,6 +2940,7 @@ fn salphabeta_matches_openmc() {
         SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
         settings,
         true,
+        false,
         None,
         &[("c_Be_in_BeO", &["Be0", "Be9"][..]), ("c_Graphite", &["C0", "C12", "C13"][..]), ("c_H_in_H2O", &["H1"][..]), ("c_H_in_ZrH", &["H1"][..]), ("c_O_in_BeO", &["O0", "O16", "O17", "O18"][..]), ("c_Zr_in_ZrH", &["Zr0", "Zr90", "Zr91", "Zr92", "Zr94", "Zr96"][..])],
         &[0x3fece18de5846474, 0x3febe913a529f3f7, 0x3fe96f2f1a0938ac, 0x3fe710909ce5a5b3, 0x3fe8660be0361625],
@@ -2759,6 +2978,7 @@ fn score_current_matches_openmc() {
         SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(0.0, 0.0, 0.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fed83c3bae15dd6, 0x3fe92b0f76a2e086, 0x3fe69ad7a533acea, 0x3fe7e06a7a7c876d, 0x3fe6cf4071356b5f],
@@ -2787,6 +3007,7 @@ fn seed_matches_openmc() {
         SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fd7c123cb2c14bf, 0x3fd47edba22992e8, 0x3fd343340a5218a9, 0x3fd382183bad8833, 0x3fd2ce44f933b5a5, 0x3fd2d79406f48725, 0x3fd3bff6cb7ecefa, 0x3fd3ffb6eaf2ff89, 0x3fd2f284a05ccef1, 0x3fd33cb0e06240a8],
@@ -2824,6 +3045,7 @@ fn source_matches_openmc() {
         SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(0.0, 0.0, 0.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fda1569344013e0, 0x3fd58942acbd0107, 0x3fd2eac0de406288, 0x3fd3c614760e5594, 0x3fd3760eeddbdba3, 0x3fd25a548b5fadac, 0x3fd3d4c895a3ba4d, 0x3fd3a74849001a11, 0x3fd2d63ade6a2304, 0x3fd30f3f018dbed5],
@@ -2851,6 +3073,7 @@ fn source_file_matches_openmc() {
         SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd439e37c631e4b, 0x3fd3959235e93296, 0x3fd2da3fd3165cf8, 0x3fd2f520fc030455, 0x3fd3d9e8dc77ec5c, 0x3fd3762c5626d0e2, 0x3fd2f00e53df3021, 0x3fd2c8b841b9d3e5],
@@ -2878,6 +3101,7 @@ fn source_mcpl_file_matches_openmc() {
         SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd439e37c631e4b, 0x3fd3959235e93296, 0x3fd2da3fd3165cf8, 0x3fd2f520fc030455, 0x3fd3d9e8dc77ec5c, 0x3fd3762c5626d0e2, 0x3fd2f00e53df3021, 0x3fd2c8b841b9d3e5],
@@ -2905,6 +3129,7 @@ fn sourcepoint_batch_matches_openmc() {
         SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd439e37c631e4b, 0x3fd3959235e93296, 0x3fd2da3fd3165cf8, 0x3fd2f520fc030455, 0x3fd3d9e8dc77ec5c, 0x3fd3762c5626d0e2, 0x3fd2f00e53df3021, 0x3fd2c8b841b9d3e5],
@@ -2932,6 +3157,7 @@ fn sourcepoint_latest_matches_openmc() {
         SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd439e37c631e4b, 0x3fd3959235e93296, 0x3fd2da3fd3165cf8, 0x3fd2f520fc030455, 0x3fd3d9e8dc77ec5c, 0x3fd3762c5626d0e2, 0x3fd2f00e53df3021, 0x3fd2c8b841b9d3e5],
@@ -2960,6 +3186,7 @@ fn sourcepoint_restart_matches_openmc() {
         SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd439e37c631e4b, 0x3fd3959235e93296, 0x3fd2da3fd3165cf8, 0x3fd2f520fc030455, 0x3fd3d9e8dc77ec5c, 0x3fd3762c5626d0e2, 0x3fd2f00e53df3021, 0x3fd2c8b841b9d3e5],
@@ -2988,6 +3215,7 @@ fn statepoint_restart_matches_openmc() {
         SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd439e37c631e4b, 0x3fd3959235e93296, 0x3fd2da3fd3165cf8, 0x3fd2f520fc030455, 0x3fd3d9e8dc77ec5c, 0x3fd3762c5626d0e2, 0x3fd2f00e53df3021, 0x3fd2c8b841b9d3e5],
@@ -3015,6 +3243,7 @@ fn statepoint_sourcesep_matches_openmc() {
         SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd439e37c631e4b, 0x3fd3959235e93296, 0x3fd2da3fd3165cf8, 0x3fd2f520fc030455, 0x3fd3d9e8dc77ec5c, 0x3fd3762c5626d0e2, 0x3fd2f00e53df3021, 0x3fd2c8b841b9d3e5],
@@ -3043,6 +3272,7 @@ fn stride_matches_openmc() {
         SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fd7ac6f2384ddd2, 0x3fd459b4be24c6db, 0x3fd3c98e82e80822, 0x3fd34d354821e22f, 0x3fd2aaccb24146dd, 0x3fd29087cad654d0, 0x3fd335f5e892e7be, 0x3fd3ca1a3e06641e, 0x3fd377bdcf87e027, 0x3fd3a780698c77d1],
@@ -3087,6 +3317,7 @@ fn surface_source_write_case_01_matches_openmc() {
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fa3f5c6942cb7cf, 0x3fb23dd5e23b6b01, 0x3fa7ab5fae1a6134, 0x3fb10f857f62c53d, 0x3fb31450323323e4],
@@ -3131,6 +3362,7 @@ fn surface_source_write_case_02_matches_openmc() {
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fa3f5c6942cb7cf, 0x3fb23dd5e23b6b01, 0x3fa7ab5fae1a6134, 0x3fb10f857f62c53d, 0x3fb31450323323e4],
@@ -3175,6 +3407,7 @@ fn surface_source_write_case_03_matches_openmc() {
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fa3f5c6942cb7cf, 0x3fb23dd5e23b6b01, 0x3fa7ab5fae1a6134, 0x3fb10f857f62c53d, 0x3fb31450323323e4],
@@ -3219,6 +3452,7 @@ fn surface_source_write_case_04_matches_openmc() {
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fa3f5c6942cb7cf, 0x3fb23dd5e23b6b01, 0x3fa7ab5fae1a6134, 0x3fb10f857f62c53d, 0x3fb31450323323e4],
@@ -3263,6 +3497,7 @@ fn surface_source_write_case_05_matches_openmc() {
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fa3f5c6942cb7cf, 0x3fb23dd5e23b6b01, 0x3fa7ab5fae1a6134, 0x3fb10f857f62c53d, 0x3fb31450323323e4],
@@ -3307,6 +3542,7 @@ fn surface_source_write_case_06_matches_openmc() {
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fa3f5c6942cb7cf, 0x3fb23dd5e23b6b01, 0x3fa7ab5fae1a6134, 0x3fb10f857f62c53d, 0x3fb31450323323e4],
@@ -3351,6 +3587,7 @@ fn surface_source_write_case_07_matches_openmc() {
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fa3f5c6942cb7cf, 0x3fb23dd5e23b6b01, 0x3fa7ab5fae1a6134, 0x3fb10f857f62c53d, 0x3fb31450323323e4],
@@ -3395,6 +3632,7 @@ fn surface_source_write_case_08_matches_openmc() {
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fa3f5c6942cb7cf, 0x3fb23dd5e23b6b01, 0x3fa7ab5fae1a6134, 0x3fb10f857f62c53d, 0x3fb31450323323e4],
@@ -3439,6 +3677,7 @@ fn surface_source_write_case_09_matches_openmc() {
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fa3f5c6942cb7cf, 0x3fb23dd5e23b6b01, 0x3fa7ab5fae1a6134, 0x3fb10f857f62c53d, 0x3fb31450323323e4],
@@ -3483,6 +3722,7 @@ fn surface_source_write_case_10_matches_openmc() {
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fa3f5c6942cb7cf, 0x3fb23dd5e23b6b01, 0x3fa7ab5fae1a6134, 0x3fb10f857f62c53d, 0x3fb31450323323e4],
@@ -3527,6 +3767,7 @@ fn surface_source_write_case_11_matches_openmc() {
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fa3f5c6942cb7cf, 0x3fb23dd5e23b6b01, 0x3fa7ab5fae1a6134, 0x3fb10f857f62c53d, 0x3fb31450323323e4],
@@ -3565,6 +3806,7 @@ fn surface_source_write_case_12_matches_openmc() {
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fa3dd51cbd08fb2, 0x3fb1d057caaf9cb8, 0x3fa58ae66630843f, 0x3fa88e00153da0ac, 0x3fa0ad5e2703e68a],
@@ -3603,6 +3845,7 @@ fn surface_source_write_case_13_matches_openmc() {
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fa3dd51cbd08fb2, 0x3fb1d057caaf9cb8, 0x3fa58ae66630843f, 0x3fa88e00153da0ac, 0x3fa0ad5e2703e68a],
@@ -3641,6 +3884,7 @@ fn surface_source_write_case_14_matches_openmc() {
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fa3dd51cbd08fb2, 0x3fb1d057caaf9cb8, 0x3fa58ae66630843f, 0x3fa88e00153da0ac, 0x3fa0ad5e2703e68a],
@@ -3679,6 +3923,7 @@ fn surface_source_write_case_15_matches_openmc() {
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fa3dd51cbd08fb2, 0x3fb1d057caaf9cb8, 0x3fa58ae66630843f, 0x3fa88e00153da0ac, 0x3fa0ad5e2703e68a],
@@ -3717,6 +3962,7 @@ fn surface_source_write_case_16_matches_openmc() {
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3ff69557619a4b21, 0x3ff4ddc1df227889, 0x3ff8e40bc78e13cc, 0x3ff98f713d277b81, 0x3ffb21e3743ce369],
@@ -3755,6 +4001,7 @@ fn surface_source_write_case_17_matches_openmc() {
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3ff69557619a4b21, 0x3ff4ddc1df227889, 0x3ff8e40bc78e13cc, 0x3ff98f713d277b81, 0x3ffb21e3743ce369],
@@ -3793,6 +4040,7 @@ fn surface_source_write_case_18_matches_openmc() {
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3ff69557619a4b21, 0x3ff4ddc1df227889, 0x3ff8e40bc78e13cc, 0x3ff98f713d277b81, 0x3ffb21e3743ce369],
@@ -3831,6 +4079,7 @@ fn surface_source_write_case_19_matches_openmc() {
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3ff69557619a4b21, 0x3ff4ddc1df227889, 0x3ff8e40bc78e13cc, 0x3ff98f713d277b81, 0x3ffb21e3743ce369],
@@ -3869,6 +4118,7 @@ fn surface_source_write_case_20_matches_openmc() {
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3ff743c6351e7858, 0x3ff430d96b3d4fea, 0x3ff609a31758764d, 0x3ffc23e4cf3a55df, 0x3ffc45d1a8c5d293],
@@ -3907,6 +4157,7 @@ fn surface_source_write_case_21_matches_openmc() {
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3ff743c6351e7858, 0x3ff430d96b3d4fea, 0x3ff609a31758764d, 0x3ffc23e4cf3a55df, 0x3ffc45d1a8c5d293],
@@ -3951,6 +4202,7 @@ fn surface_source_write_case_a01_matches_openmc() {
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fa3f5c6942cb7cf, 0x3fb23dd5e23b6b01, 0x3fa7ab5fae1a6134, 0x3fb10f857f62c53d, 0x3fb31450323323e4],
@@ -3995,6 +4247,7 @@ fn surface_source_write_case_e01_matches_openmc() {
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fa3f5c6942cb7cf, 0x3fb23dd5e23b6b01, 0x3fa7ab5fae1a6134, 0x3fb10f857f62c53d, 0x3fb31450323323e4],
@@ -4039,6 +4292,7 @@ fn surface_source_write_case_e02_matches_openmc() {
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fa3f5c6942cb7cf, 0x3fb23dd5e23b6b01, 0x3fa7ab5fae1a6134, 0x3fb10f857f62c53d, 0x3fb31450323323e4],
@@ -4077,6 +4331,7 @@ fn surface_source_write_case_e03_matches_openmc() {
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fa3dd51cbd08fb2, 0x3fb1d057caaf9cb8, 0x3fa58ae66630843f, 0x3fa88e00153da0ac, 0x3fa0ad5e2703e68a],
@@ -4111,6 +4366,7 @@ fn surface_tally_matches_openmc() {
         SourceBox { lower: Position::new(-0.62992, -0.62992, -1.0), upper: Position::new(0.62992, 0.62992, 1.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fcc7c443e277dc4, 0x3fcb64ad2206eb0b, 0x3fca6478f2ad785f, 0x3fc60f91378fa99b, 0x3fc91159ac4b80b7, 0x3fcc3dd8be2192e3, 0x3fc9af250b5063b9, 0x3fc9b7d956cefdf0, 0x3fc92d180da3ca8f, 0x3fc8f9234ef5c106],
@@ -4144,6 +4400,7 @@ fn survival_biasing_matches_openmc() {
         SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3ff3712d2dc04dfa, 0x3ff1973fb252be99, 0x3fefe4fc17168418, 0x3ff06ef9499e776c, 0x3feefeb6e1b2c5d5, 0x3fefc3b5829bcac9, 0x3ff09a5ebe0ee46c, 0x3feead2a8387b375, 0x3fef23420c089567, 0x3fee805bfbfedef0],
@@ -4211,6 +4468,7 @@ fn tallies_matches_openmc() {
         SourceBox { lower: Position::new(-160.0, -160.0, -183.0), upper: Position::new(160.0, 160.0, 183.0) },
         settings,
         true,
+        false,
         None,
         &[("c_H_in_H2O", &["H1"][..])],
         &[0x3feb658eb1b1a1f8, 0x3fec53fc76765cc6, 0x3fede436320ee7ee, 0x3fead255520cdecd, 0x3fec6fbc869861e4],
@@ -4246,6 +4504,7 @@ fn tally_aggregation_matches_openmc() {
         SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(0.0, 0.0, 0.0) },
         settings,
         true,
+        false,
         None,
         &[("c_H_in_H2O", &["H1"][..])],
         &[0x3ff56d24e5a3a838, 0x3ff4c5dc85afa620, 0x3ff6e0235c8196d7, 0x3ff5e3dcc83eaa51, 0x3ff687cdeeda5571, 0x3ff6ba62e8c49af1, 0x3ff59149dab64ae6, 0x3ff5e3fb0035f563, 0x3ff69648c6dc30e3, 0x3ff46cd727dac2fa],
@@ -4275,6 +4534,7 @@ fn tally_arithmetic_matches_openmc() {
         SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(0.0, 0.0, 0.0) },
         settings,
         true,
+        false,
         None,
         &[("c_H_in_H2O", &["H1"][..])],
         &[0x3fd74f180ff8753b, 0x3fd757547466c053, 0x3fd520e1f3bf5c5c, 0x3fd59c990ae5a1d0, 0x3fd6f4d24c105d47],
@@ -4307,6 +4567,7 @@ fn tally_assumesep_matches_openmc() {
         SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(0.0, 0.0, 0.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fe3bb45f859589f, 0x3fe0610e5943665a, 0x3fe4e5a87f1a3eb4, 0x3fe0a4670ca1e446, 0x3fe018c562d68f31, 0x3fe14e938fe64506, 0x3fe0eafe4d4bd061, 0x3fe354e518408248, 0x3fe36e204cc58ec9, 0x3fe086a90b9ba134],
@@ -4335,6 +4596,7 @@ fn tally_nuclides_matches_openmc() {
         SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(0.0, 0.0, 0.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3ff0d09138ce5d34, 0x3ff107c002435622, 0x3fefae6c1d9cecd6, 0x3ff04408e55762f6, 0x3fec338669f0c49b, 0x3fef39f8c356607b, 0x3ff1e1e3d48df164, 0x3fed19858cd9dec1, 0x3ff09d08555eb36b, 0x3ff0e7322737f431],
@@ -4358,6 +4620,7 @@ fn time_cutoff_matches_openmc() {
         10,
         1,
         true,
+        false,
         (0.0, 1e-07),
         true,
         false,
@@ -4393,6 +4656,7 @@ fn torus_matches_openmc() {
         SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(0.0, 0.0, 0.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3feb01b8a94bd166, 0x3fe92faaf900d92c, 0x3fe712263f5de6c1, 0x3feaeb2406c314f2, 0x3fe73239f7d50466, 0x3fe826e4b7d1de91, 0x3fe76a9df520a86f, 0x3fea3600b1379a45, 0x3fe6fca91845e643, 0x3fe787c452b3d9e3],
@@ -4420,6 +4684,7 @@ fn trace_matches_openmc() {
         SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd439e37c631e4b, 0x3fd3959235e93296, 0x3fd2da3fd3165cf8, 0x3fd2f520fc030455, 0x3fd3d9e8dc77ec5c, 0x3fd3762c5626d0e2, 0x3fd2f00e53df3021, 0x3fd2c8b841b9d3e5],
@@ -4501,6 +4766,7 @@ fn track_output_matches_openmc() {
         SourceBox { lower: Position::new(-1.0, -1.0, -1.0), upper: Position::new(1.0, 1.0, 1.0) },
         settings,
         true,
+        false,
         None,
         &[("c_H_in_H2O", &["H1"][..])],
         &[0x3fed2ac81d97e7bc, 0x3ff186d80b6ff3e8],
@@ -4531,6 +4797,7 @@ fn translation_matches_openmc() {
         SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fd64635e5ab348a, 0x3fdb79ccb0a846e2, 0x3fd998fc296b3f33, 0x3fdb3c62ecdf95fe, 0x3fd903f2f9d9e28d, 0x3fdb95745153e1a4, 0x3fd92bb0d7ba768a, 0x3fdb32a37f5ecc79, 0x3fd8e3d4285dfb74, 0x3fd7bdaef545bf00],
@@ -4565,6 +4832,7 @@ fn trigger_batch_interval_matches_openmc() {
         SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(0.0, 0.0, 0.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3ff112d559f67620, 0x3ff119a665e5e298, 0x3fefd68ad7f9bbcb, 0x3ff003f09705f0ed, 0x3fef14e51325f864, 0x3fee401938c0d680, 0x3ff04f9d9ca86a5c, 0x3ff08ab96410b722, 0x3ff002350267cca2, 0x3fefae0a1c7a3cdc, 0x3fef670e42c7ced5, 0x3fef7cb376521ce8, 0x3ff0b476bf132f13, 0x3ff020cf64775a89, 0x3feed6f0a1006e3c, 0x3fefbe55ff53405c, 0x3fef8b21eac159ad, 0x3feec260befd3464, 0x3fefa78feeb67c7b, 0x3fefd1b78bf6feb4, 0x3fee08d0444aec71, 0x3feea06bd687ecbf, 0x3fefca0bd7941a77, 0x3fef9766ae5b870c, 0x3ff036c6f2724d90, 0x3fefdbbce7627609, 0x3ff04f870e6d795a, 0x3fef69e9856e4143, 0x3ff00e4144c4d167, 0x3fef41bdb947a245],
@@ -4599,6 +4867,7 @@ fn trigger_no_batch_interval_matches_openmc() {
         SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(0.0, 0.0, 0.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3ff112d559f67620, 0x3ff119a665e5e298, 0x3fefd68ad7f9bbcb, 0x3ff003f09705f0ed, 0x3fef14e51325f864, 0x3fee401938c0d680, 0x3ff04f9d9ca86a5c, 0x3ff08ab96410b722, 0x3ff002350267cca2, 0x3fefae0a1c7a3cdc, 0x3fef670e42c7ced5, 0x3fef7cb376521ce8, 0x3ff0b476bf132f13, 0x3ff020cf64775a89, 0x3feed6f0a1006e3c, 0x3fefbe55ff53405c, 0x3fef8b21eac159ad, 0x3feec260befd3464, 0x3fefa78feeb67c7b, 0x3fefd1b78bf6feb4, 0x3fee08d0444aec71, 0x3feea06bd687ecbf, 0x3fefca0bd7941a77, 0x3fef9766ae5b870c, 0x3ff036c6f2724d90, 0x3fefdbbce7627609, 0x3ff04f870e6d795a, 0x3fef69e9856e4143, 0x3ff00e4144c4d167, 0x3fef41bdb947a245],
@@ -4627,6 +4896,7 @@ fn trigger_no_status_matches_openmc() {
         SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(0.0, 0.0, 0.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3ff112d559f67620, 0x3ff119a665e5e298, 0x3fefd68ad7f9bbcb, 0x3ff003f09705f0ed, 0x3fef14e51325f864, 0x3fee401938c0d680, 0x3ff04f9d9ca86a5c, 0x3ff08ab96410b722, 0x3ff002350267cca2, 0x3fefae0a1c7a3cdc],
@@ -4660,6 +4930,7 @@ fn trigger_statepoint_restart_matches_openmc() {
         SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(0.0, 0.0, 0.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fd940f32668a1e3, 0x3fd58db841c2436f, 0x3fd4c72ff1ec022f, 0x3fd3d84abb8065d2, 0x3fd4ace16ea53bb1, 0x3fd4284f2579bbe1, 0x3fd2a4f35008d3a6, 0x3fd2ab0d506a8c8a, 0x3fd320b2171fd256, 0x3fd2fe8437bbbe9e, 0x3fd37f2ced739491, 0x3fd3f6d7385939fc, 0x3fd2b3c0fa0055c5, 0x3fd3c626456146cd, 0x3fd2edff473cdd39, 0x3fd35ab2f8774e79, 0x3fd468a18dd34ff2, 0x3fd26311bca317c1, 0x3fd197caf1930f88, 0x3fd2ffb2eb7e4a7c, 0x3fd38d5be4494d33, 0x3fd39ed0693939c9, 0x3fd411ca32a642da, 0x3fd2bbeb8b168f74, 0x3fd391cce27e5ec2, 0x3fd3b64dea76693e, 0x3fd3de40d954518d, 0x3fd336ca2cf18134, 0x3fd3d63c26f4aa2c, 0x3fd2beefa8841f7f, 0x3fd505737cc735fb, 0x3fd4c4111ce9475f, 0x3fd3e0027130d4cb, 0x3fd2928976a6595c, 0x3fd3c45db3bd411d, 0x3fd3e0d5f2adc76a, 0x3fd23ed28a646654, 0x3fd3bdbe2f20ebc6, 0x3fd1e8408b499c80, 0x3fd22a381d6a378a, 0x3fd2e6f314612306],
@@ -4694,6 +4965,7 @@ fn trigger_tallies_matches_openmc() {
         SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(0.0, 0.0, 0.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3ff112d559f67620, 0x3ff119a665e5e298, 0x3fefd68ad7f9bbcb, 0x3ff003f09705f0ed, 0x3fef14e51325f864, 0x3fee401938c0d680, 0x3ff04f9d9ca86a5c, 0x3ff08ab96410b722, 0x3ff002350267cca2, 0x3fefae0a1c7a3cdc, 0x3fef670e42c7ced5, 0x3fef7cb376521ce8, 0x3ff0b476bf132f13, 0x3ff020cf64775a89, 0x3feed6f0a1006e3c],
@@ -4929,6 +5201,7 @@ fn triso_matches_openmc() {
         SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(0.0, 0.0, 0.0) },
         settings,
         true,
+        false,
         None,
         &[("c_Graphite", &["C0", "C12", "C13"][..])],
         &[0x3ffddbda5de326f8, 0x3ffa3478993df50a, 0x3ffe2fee7b4f313a, 0x3ff74a25c90a2865],
@@ -4969,6 +5242,7 @@ fn uniform_fs_matches_openmc() {
         SourceBox { lower: Position::new(-10.0, -10.0, -10.0), upper: Position::new(10.0, 10.0, 10.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fd4f38f0a307519, 0x3fd691172595b24a, 0x3fd55faf91333fa0, 0x3fd70c0c700f12e4, 0x3fd7a4675163621c, 0x3fd829d7d88005d2, 0x3fd72c5b3f93485a, 0x3fd744dd405c0e47, 0x3fd68ff72dac9f6a, 0x3fd7c65c43e6a941],
@@ -4999,6 +5273,7 @@ fn universe_matches_openmc() {
         SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd439e37c631e4b, 0x3fd3959235e93296, 0x3fd2da3fd3165cf8, 0x3fd2f520fc030455, 0x3fd3d9e8dc77ec5c, 0x3fd3762c5626d0e2, 0x3fd2f00e53df3021, 0x3fd2c8b841b9d3e5],
@@ -5073,6 +5348,7 @@ fn void_matches_openmc() {
         3,
         1,
         true,
+        false,
         (0.0, f64::INFINITY),
         true,
         false,
@@ -5104,6 +5380,7 @@ fn white_plane_matches_openmc() {
         SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
         settings,
         true,
+        false,
         None,
         &[],
         &[0x40020438dca2eea6, 0x40022b88b174b341, 0x4002569bb19ab239, 0x40021b003e5ebe98, 0x4001a98cf9101a34, 0x4002a34da3ee7cec, 0x400290e3f3e05763, 0x40026f38a4dffb1f, 0x4001bc91cb251682, 0x400287b64f992d67],

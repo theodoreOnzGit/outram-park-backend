@@ -410,6 +410,7 @@ impl Nuclide {
             derived_xs: derived_xs(read),
             speed: SpeedTier::default(),
             multipole: None,
+            other_temperatures: Vec::new(),
         }
         .with_dbrc(DBRC_DEFAULT_E_MAX_EV))
     }

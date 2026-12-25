@@ -501,6 +501,9 @@ pub struct Nuclide {
     /// [`Nuclide::with_multipole`], which refuses data of another evaluation.
     /// Always `None` on the LOW (`Core`) tier, whose WMP is its `XsSource`.
     multipole: Option<alloc::sync::Arc<WindowedMultipole>>,
+    /// The same nuclide's data at other temperatures
+    /// ([`Nuclide::with_temperature_data`]); empty unless given.
+    other_temperatures: Vec<alloc::sync::Arc<Nuclide>>,
 }
 
 #[cfg(feature = "std")]
@@ -761,6 +764,7 @@ impl Nuclide {
             prompt_fission_correlated: None,
             speed: SpeedTier::default(),
             multipole: None,
+            other_temperatures: Vec::new(),
         })
     }
 
@@ -1229,7 +1233,7 @@ impl Nuclide {
     ///   data were broadened to ([`Nuclide::data_kt_ev`]), whatever
     ///   `lookup_temp_k` is, so the target motion is always consistent with
     ///   the Doppler broadening already in the table;
-    /// - a **multipole** nuclide uses `k_B * lookup_temp_k`, the temperature
+    /// - a **multipole** nuclide uses `sqrtkT * sqrtkT` of `lookup_temp_k`, the temperature
     ///   its cross sections are evaluated at: the LOW (`Core`) tier, and since
     ///   GitHub #948 a pointwise nuclide with WMP attached
     ///   ([`Nuclide::with_multipole`]), **at every energy**, as upstream's
@@ -1254,8 +1258,12 @@ impl Nuclide {
             0.0
         } else if self.multipole.is_some() {
             // Upstream `src/physics.cpp:734`: a nuclide with multipole data
-            // takes the local kT at every energy (GitHub #948).
-            crate::physics::scatter::K_BOLTZMANN_EV_PER_K * lookup_temp_k
+            // takes the local kT at every energy (GitHub #948), as
+            // `sqrtkT * sqrtkT`, which is not always `k_B T` to the last bit.
+            let sqrt_kt = (crate::physics::scatter::K_BOLTZMANN_EV_PER_K * lookup_temp_k).sqrt();
+            sqrt_kt * sqrt_kt
+        } else if let Some(data) = self.other_temperature(0.0, lookup_temp_k) {
+            data.free_gas_kt(lookup_temp_k)
         } else if let Some(kt) = self.data_kt_ev {
             kt
         } else {
@@ -1674,6 +1682,34 @@ impl Nuclide {
         self.urr.as_ref().is_some_and(|t| t.covers(e)) && self.multipole_at(e).is_none()
     }
 
+    /// **Data at further temperatures.** A lookup outside the multipole range
+    /// then reads the set whose temperature is nearest the lookup's, as
+    /// OpenMC's `temperature_method = "nearest"` does with the temperatures it
+    /// loaded for the model's cells (`src/nuclide.cpp`). `others` are the same
+    /// nuclide built from its tables at other temperatures.
+    #[must_use]
+    pub fn with_temperature_data(mut self, others: Vec<Nuclide>) -> Self {
+        self.other_temperatures = others.into_iter().map(alloc::sync::Arc::new).collect();
+        self
+    }
+
+    /// The other-temperature set a lookup at (`e` \[eV\], `temp_k` \[K\])
+    /// reads, or `None` for this one's own data.
+    fn other_temperature(&self, e: f64, temp_k: f64) -> Option<&Nuclide> {
+        if self.other_temperatures.is_empty() || self.multipole_at(e).is_some() {
+            return None;
+        }
+        let kt = crate::physics::scatter::K_BOLTZMANN_EV_PER_K * temp_k;
+        let distance = |n: &Nuclide| n.data_kt_ev.map_or(f64::INFINITY, |d| (d - kt).abs());
+        let mut best: Option<&Nuclide> = None;
+        for other in &self.other_temperatures {
+            if distance(other) < distance(best.unwrap_or(self)) {
+                best = Some(other);
+            }
+        }
+        best
+    }
+
     /// The total cross section \[b\] this nuclide presents to a neutron at
     /// `e` \[eV\] whose URR band variate is `xi`: the **band** total
     /// ([`Self::xs_at_energy_urr`]) inside the unresolved range, the smooth
@@ -1686,6 +1722,9 @@ impl Nuclide {
     /// the reaction. GitHub #407: this crate used the infinitely-dilute total
     /// for flight and selection, and drew a band only at the collision.
     pub fn band_total(&self, e: f64, temp_k: f64, xi: f64) -> f64 {
+        if let Some(data) = self.other_temperature(e, temp_k) {
+            return data.band_total(e, temp_k, xi);
+        }
         if self.needs_urr_draw(e) {
             self.xs_at_energy_urr(e, temp_k, xi).total
         } else {
@@ -1700,6 +1739,9 @@ impl Nuclide {
     /// whichever is larger. What a delta-tracking majorant must bound now that
     /// flight uses band totals (GitHub #407).
     pub fn total_upper_bound(&self, e: f64, temp_k: f64) -> f64 {
+        if let Some(data) = self.other_temperature(e, temp_k) {
+            return data.total_upper_bound(e, temp_k);
+        }
         let smooth = self.total_at_energy(e, temp_k);
         match &self.urr {
             Some(t) if t.covers(e) && self.multipole_at(e).is_none() => t
@@ -2010,6 +2052,9 @@ impl Nuclide {
     /// scattering. With the total rebuilt, the remainder is exactly the shielded
     /// elastic, as in OpenMC. Negative partials are clamped to zero, as upstream.
     pub fn xs_at_energy_urr(&self, e: f64, temp_k: f64, xi: f64) -> MicroXS {
+        if let Some(data) = self.other_temperature(e, temp_k) {
+            return data.xs_at_energy_urr(e, temp_k, xi);
+        }
         let base = self.xs_at_energy(e, temp_k);
         if self.multipole_at(e).is_some() {
             return base; // no URR inside a multipole range (GitHub #948)
@@ -2707,6 +2752,7 @@ impl Nuclide {
             derived_xs: Default::default(),
             speed: SpeedTier::default(),
             multipole: None,
+            other_temperatures: Vec::new(),
         }
         // **Default ON, matching the ENDF route.** `with_dbrc` is a no-op when
         // `elastic_0k` is empty (a broadened table), so this is correct for
@@ -3247,6 +3293,7 @@ impl Nuclide {
             prompt_fission_correlated: None,
             speed: SpeedTier::default(),
             multipole: None,
+            other_temperatures: Vec::new(),
         };
 
         // CORRECT PHYSICS IS THE DEFAULT (workspace hard rule, 2026-09-20).
@@ -3652,6 +3699,9 @@ impl Nuclide {
     }
 
     pub fn xs_at_energy(&self, e: f64, temp_k: f64) -> MicroXS {
+        if let Some(data) = self.other_temperature(e, temp_k) {
+            return data.xs_at_energy(e, temp_k);
+        }
         let base = self.base_xs_at_energy(e, temp_k);
         // Below the S(α,β) cutoff, the bound-atom thermal law replaces the
         // free-gas elastic channel entirely. The replacement is the *sum* of
@@ -3720,6 +3770,9 @@ impl Nuclide {
     /// reaction alike, as OpenMC does. This function stays the smooth
     /// (infinitely-dilute) total, for callers that want exactly that.
     pub fn total_at_energy(&self, e: f64, temp_k: f64) -> f64 {
+        if let Some(data) = self.other_temperature(e, temp_k) {
+            return data.total_at_energy(e, temp_k);
+        }
         // The bound-atom override needs channels the fast path does not
         // compute, so the full evaluation is unavoidable when it is in play.
         //
@@ -3793,6 +3846,9 @@ impl Nuclide {
     /// total and equals it exactly (pinned by
     /// `tests/total_fast_path_matches_full.rs`).
     pub(crate) fn selection_total(&self, e: f64, temp_k: f64) -> f64 {
+        if let Some(data) = self.other_temperature(e, temp_k) {
+            return data.selection_total(e, temp_k);
+        }
         if self.speed.indexed_lookup() {
             self.total_at_energy(e, temp_k)
         } else {

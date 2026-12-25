@@ -54,15 +54,6 @@ fn faddeeva_integral_form_reflection() {
     assert_eq!(faddeeva(z), expected);
 }
 
-#[test]
-fn erf_matches_reference_values() {
-    assert!((erf(0.0)).abs() < TOL);
-    assert!((erf(0.5) - 0.520_499_877_813_046_5).abs() < TOL);
-    assert!((erf(1.0) - 0.842_700_792_949_714_9).abs() < TOL);
-    assert!((erf(2.0) - 0.995_322_265_018_952_7).abs() < TOL);
-    assert!((erf(-1.0) + 0.842_700_792_949_714_9).abs() < TOL);
-}
-
 /// A one-pole, one-window synthetic table with an independent 0 K oracle.
 fn single_pole_table() -> WindowedMultipole {
     WindowedMultipole {

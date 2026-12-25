@@ -433,6 +433,18 @@ def fixed_source(st):
     return independent_source(sources[0])
 
 
+def multipole_on(settings_xml):
+    return str(settings_xml.findtext("temperature_multipole") == "true").lower()
+
+
+def cell_temperatures(cell):
+    """`cell.temperature` as a list: empty, one value, or one per instance."""
+    t = getattr(cell, "temperature", None)
+    if t is None:
+        return []
+    return [float(x) for x in (t if hasattr(t, "__len__") else [t])]
+
+
 def emit_fixed(name, xml, st, model, lines, tally_text, tracks):
     if not tally_text:
         raise Unsupported("fixed source with no assertable tally")
@@ -452,7 +464,7 @@ def emit_fixed(name, xml, st, model, lines, tally_text, tracks):
         lines.append("    let cells = root.clone();")
     lines.append(
         f"    compare_fixed(\n        root,\n        {fixed_source(st)},\n        {st.particles},\n"
-        f"        {st.batches},\n        {1 if st.seed is None else st.seed},\n        {ptables},\n"
+        f"        {st.batches},\n        {1 if st.seed is None else st.seed},\n        {ptables},\n        {multipole_on(settings_xml)},\n"
         f"        ({num(cutoffs.get('energy_neutron', 0.0))}, "
         f"{num(cutoffs['time_neutron']) if 'time_neutron' in cutoffs else 'f64::INFINITY'}),\n"
         f"        {fission},\n"
@@ -477,7 +489,8 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
                "trace", "log_grid_bins", "summary",
                "survival_biasing", "cutoff", "ufs_mesh", "ptables", "stride",
                "create_fission_neutrons", "resonance_scattering", "generations_per_batch",
-               "ifp_n_generation", "shared_secondary_bank"}
+               "ifp_n_generation", "shared_secondary_bank",
+               "temperature_multipole", "temperature_tolerance"}
     # Settings that only write a file: `k`, bank, tracks and tallies are
     # compared; the file itself is not.
     written = {"surf_source_write": "surface-source file", "collision_track": "collision-track records"}
@@ -556,8 +569,6 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
         return scaled[(mid, mult)]
 
     def fill_of(cell, instance=0):
-        if cell.temperature is not None:
-            raise Unsupported("cell temperature")
         if getattr(cell, "density", None) is not None and cell.id not in multipliers:
             raise Unsupported("cell density")
         if getattr(cell, "rotation", None) is not None and len(cell.rotation) != 3:
@@ -583,7 +594,8 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
         # A universe holding distributed materials is written once for every
         # place it is put, in OpenMC's instance order (the order it is walked
         # here: cells in turn, lattice tiles by flat index).
-        if any(c.fill_type == "distribmat" or len(multipliers.get(c.id, [])) > 1 for c in u.cells.values()):
+        if any(c.fill_type == "distribmat" or len(multipliers.get(c.id, [])) > 1
+               or len(cell_temperatures(c)) > 1 for c in u.cells.values()):
             instance = copies.get(u.id, 0)
             copies[u.id] = instance + 1
             name, key = f"u{u.id}_{instance}", ("u", u.id, instance)
@@ -597,6 +609,10 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
                     move = f".translation_at(Position::new({', '.join(num(x) for x in c.translation)}))"
                 if getattr(c, "rotation", None) is not None:
                     move += f".rotation_degrees([{', '.join(num(x) for x in c.rotation)}])"
+                temperatures = cell_temperatures(c)
+                if temperatures:
+                    t = temperatures[0] if len(temperatures) == 1 else temperatures[instance]
+                    move += f".temperature(ThermodynamicTemperature::new::<kelvin>({num(t)}))"
                 named = f".id({c.id})" if c.id in tallied_cells else ""
                 cells.append(f"Cell::new({fill}, {where}){move}{named}")
             done[key] = name
@@ -778,7 +794,7 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
         lines.append("    let cells = root.clone();")
     lines.append(
         f"    compare(\n        root,\n        SourceBox {{ lower: {point(lower)}, upper: {point(upper)} }},\n"
-        f"        settings,\n        {ptables},\n        {resonance_scattering(xml)},\n        &[{arms}],\n        &[{', '.join(ks)}],\n        ({combined[0]}, {combined[1]}),\n        &[{', '.join(banks)}],\n        vec![{tally_text}],\n        ({tracks[0]}, {tracks[1]}),\n    );")
+        f"        settings,\n        {ptables},\n        {multipole_on(xml.find('settings'))},\n        {resonance_scattering(xml)},\n        &[{arms}],\n        &[{', '.join(ks)}],\n        ({combined[0]}, {combined[1]}),\n        &[{', '.join(banks)}],\n        vec![{tally_text}],\n        ({tracks[0]}, {tracks[1]}),\n    );")
     return (f"#[test]\n#[ignore = \"needs the HDF5 library in OUTRAM_ICSBEP_XS\"]\n"
             f"fn {name}_matches_openmc() {{\n" + "\n".join(lines) + "\n}\n")
 

@@ -141,6 +141,15 @@ impl Nuclide {
         Ok(self)
     }
 
+    /// [`Self::with_multipole`] without the evaluation check, as OpenMC
+    /// attaches whatever set its library names. For code-to-code runs where
+    /// both codes are given the same data.
+    #[must_use]
+    pub fn with_multipole_unchecked(mut self, wmp: WindowedMultipole) -> Self {
+        self.multipole = Some(Arc::new(wmp));
+        self
+    }
+
     /// [`Self::with_multipole`] with this nuclide's set from the embedded
     /// CORE library ([`WmpLibrary::core`], looked up by [`Nuclide::name`]).
     ///

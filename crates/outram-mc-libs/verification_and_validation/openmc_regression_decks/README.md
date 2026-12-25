@@ -162,3 +162,29 @@ and tracks bit for bit against PETIR-shimmed OpenMC v0.16.0. Result: both pass
 gave a particle-production filter its secondaries, and in the local mode the
 extra `(n,xn)` neutrons were held apart from the fission sites instead of in
 OpenMC's one bank, so they were followed in a different order.
+
+## Windowed multipole (2026-12-25, gh:#2201)
+
+Method: the `multipole` deck (cell temperatures 500, 700, 0 and 800 K over a
+lattice, `temperature = {'multipole': True, 'tolerance': 1000}`), k, fission
+bank, tallies and tracks bit for bit against PETIR-shimmed OpenMC v0.16.0.
+OpenMC is given the port's own embedded WMP data:
+
+```
+cargo run --release -p njoy-outram-park-fork --example wmp_core_to_h5 -- <wmp dir>
+python3 openmc_inputs/make_wmp_cross_sections.py <cross_sections.xml> <wmp dir> <out.xml>
+```
+
+and `gen_deck.py` runs with `OPENMC_CROSS_SECTIONS=<out.xml>`.
+
+Result: all 98 526 track states and every other digest identical (126/126 deck
+tests). Found and fixed on the way:
+
+| Difference | First seen at |
+|---|---|
+| `SQRT_PI` was the correctly rounded value; OpenMC's `std::sqrt(PI)` is one bit lower | track state 15 |
+| OpenMC's free-gas `kT` for a multipole nuclide is `sqrtkT * sqrtkT` | track state 66 |
+| 0 K pole form: GCC complex division (Smith's method), not the textbook formula | track state 19 512 |
+
+`diff_tally` also runs on this data, but **only its k is compared**: every one
+of its tallies has a derivative, which the generator does not yet express.
