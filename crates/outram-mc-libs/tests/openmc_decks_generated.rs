@@ -46,7 +46,6 @@
 //! | `collision_track_case_5_universe_id` | its collision-track records |
 //! | `collision_track_case_6_deposited_energy_threshold` | its collision-track records |
 //! | `collision_track_case_7_all_parameters_used_together` | its collision-track records |
-//! | `multipole` | tally 1: score (n,p) |
 //! | `surface_source_write_case_01` | its surface-source file |
 //! | `surface_source_write_case_02` | its surface-source file |
 //! | `surface_source_write_case_03` | its surface-source file |
@@ -2516,7 +2515,7 @@ fn multipole_matches_openmc() {
         &[0x3ff65f980cc2fa22, 0x3ff73ffb011049b2, 0x3ff64627deade500, 0x3ff6d3ec0acc338d, 0x3ff5e98605b104a8],
         (0x3ff6972737e8bc4f, 0x3f7e6364acedcf0a),
         &[0x4baccf4df7be1389, 0x84b3605681cec6f3, 0x63f63ea737c5e71b, 0xf34e9c5e444a9572],
-        vec![],
+        vec![(Tally::new(1, "", vec![], vec![ScoreType::Total, ScoreType::Fission, ScoreType::NGamma, ScoreType::ScatterN, ScoreType::Mt(103)]), 15, 0xe8f5e632b05d0e86, &["U235", "O16", "total"][..])],
         (98526, 0x4983caa399902e3a),
         (0, 0xcbf29ce484222325),
     );

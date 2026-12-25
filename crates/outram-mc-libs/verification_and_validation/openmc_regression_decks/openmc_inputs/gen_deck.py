@@ -120,7 +120,7 @@ SCORES = {"flux": "Flux", "total": "Total", "fission": "Fission", "absorption": 
           "current": "Current", "delayed-nu-fission": "DelayedNuFission", "prompt-nu-fission": "PromptNuFission",
           "inverse-velocity": "InverseVelocity", "decay-rate": "DecayRate", "fission-q-prompt": "FissionQPrompt",
           "nu-scatter": "NuScatter", "events": "Events", "fission-q-recoverable": "FissionQRecoverable",
-          "elastic": "ScatterN", "(n,2n)": "Mt(16)", "(n,3n)": "Mt(17)", "(n,n1)": "Mt(51)", "H1-production": "Mt(203)", "H2-production": "Mt(204)",
+          "elastic": "ScatterN", "(n,2n)": "Mt(16)", "(n,3n)": "Mt(17)", "(n,n1)": "Mt(51)", "(n,p)": "Mt(103)", "H1-production": "Mt(203)", "H2-production": "Mt(204)",
           "H3-production": "Mt(205)", "He3-production": "Mt(206)", "He4-production": "Mt(207)", "heating": "Mt(301)",
           "damage-energy": "Mt(444)", "ifp-time-numerator": "IfpTimeNumerator",
           "ifp-beta-numerator": "IfpBetaNumerator", "ifp-denominator": "IfpDenominator"}
@@ -128,7 +128,7 @@ SCORES = {"flux": "Flux", "total": "Total", "fission": "Fission", "absorption": 
 # What the analog estimator of the port computes.
 ANALOG_SCORES = {"flux", "total", "scatter", "nu-scatter", "absorption", "fission", "nu-fission",
                  "prompt-nu-fission", "delayed-nu-fission", "events", "inverse-velocity", "kappa-fission",
-                 "fission-q-prompt", "fission-q-recoverable", "elastic", "(n,2n)", "(n,3n)", "(n,n1)", "decay-rate", "(n,gamma)"}
+                 "fission-q-prompt", "fission-q-recoverable", "elastic", "(n,2n)", "(n,3n)", "(n,n1)", "(n,p)", "decay-rate", "(n,gamma)"}
 
 
 def estimator_of(tally):

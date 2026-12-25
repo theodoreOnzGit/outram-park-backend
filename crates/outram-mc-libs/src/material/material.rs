@@ -378,7 +378,8 @@ impl Material {
                 continue;
             }
             let nuclide = &nuclides[c.nuclide_idx];
-            let sigma = if nuclide.needs_urr_draw(e) {
+            // Sampled tables or multipole data: absorption - fission.
+            let sigma = if nuclide.needs_urr_draw(e) || nuclide.multipole_at(e).is_some() {
                 let x = cache.micro(nuclide, c.nuclide_idx, e, self.temperature_kelvin, urr_seed);
                 x.absorption - x.fission
             } else {

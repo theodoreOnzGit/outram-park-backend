@@ -267,7 +267,7 @@ impl Nuclide {
 
     /// The attached multipole set when `e` \[eV\] is inside its range
     /// (`e_min <= e <= e_max`, both ends included as upstream).
-    pub(super) fn multipole_at(&self, e: f64) -> Option<&WindowedMultipole> {
+    pub(crate) fn multipole_at(&self, e: f64) -> Option<&WindowedMultipole> {
         self.multipole
             .as_deref()
             .filter(|w| e >= w.e_min && e <= w.e_max)

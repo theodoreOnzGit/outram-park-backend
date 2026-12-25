@@ -367,12 +367,17 @@ pub(crate) fn nuclide_sums(
                     // The sampled probability-table value where the tables
                     // apply (`get_nuclide_xs`).
                     ScoreType::NGamma => {
-                        let sigma = if nuclide.needs_urr_draw(energy) { x.absorption - x.fission } else { nuclide.tabulated_xs(102, energy) };
+                        // Sampled tables or multipole data: absorption - fission.
+                        let sigma = if nuclide.needs_urr_draw(energy) || nuclide.multipole_at(energy).is_some() { x.absorption - x.fission } else { nuclide.tabulated_xs(102, energy) };
                         sum += sigma * n * flux;
                     }
                     // `get_nuclide_neutron_heating`: the eigenvalue kerma
                     // scales its non-fission part by `k`. The total sums
                     // `density * kerma` and multiplies by the flux once.
+                    // Where multipole data serves the lookup there is no
+                    // reaction table to read: `get_nuclide_xs` returns zero
+                    // for every MT but (n,gamma) (`tally_scoring.cpp`).
+                    ScoreType::Mt(_) if nuclide.multipole_at(energy).is_some() => {}
                     ScoreType::Mt(301) => {
                         let mut kerma = nuclide.tabulated_xs(301, energy);
                         if let (Some(k), true) = (heating_k, kerma != 0.0) {
