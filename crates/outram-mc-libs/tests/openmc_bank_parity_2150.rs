@@ -491,6 +491,11 @@ fn godiva_batch1_estimators_tallies_statepoint_match_openmc() {
             .map(|s| [s.r.x, s.r.y, s.r.z, s.u.u, s.u.v, s.u.w, s.e])
             .collect(),
         tallies: vec![extra.tally(t).clone()],
+        // A file-format check only; nothing restarts from this state.
+        source_weight: Vec::new(),
+        source_time: Vec::new(),
+        source_delayed_group: Vec::new(),
+        keff_sums: Default::default(),
     };
     println!("ours  k collision {:.17e} absorption {:.17e} tracklength {:.17e}", ours_k[0], ours_k[1], ours_k[2]);
 

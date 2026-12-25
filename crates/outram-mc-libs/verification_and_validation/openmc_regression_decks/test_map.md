@@ -10,6 +10,13 @@ A row says our evidence covers the same **function**; except in the first row it
 does **not** say OpenMC's own deck or numbers are reproduced. Treat "compared"
 as partial coverage. OpenMC's Python unit tests and C++ tests are not mapped.
 
+**CORRECTED 2026-12-25 (gh:#2201).** The levels and counts below predate the
+generated decks. 99 of the 181 tests now have their own deck run by
+both codes and compared bit for bit (`tests/openmc_decks_generated.rs`,
+`openmc_regression_decks`, and the depletion tests); where a row below says
+"compared" or "ours only" for one of them, that is superseded. Without one:
+`random_ray_*`, `cmfd_*`, `mgxs_library_*`, `mg_*`, and `atomic_relaxation`, `compton_doppler`, `cpp_driver`, `dagmc`, `electron_heating`, `enrichment`, `external_moab`, `model_xml`, `ncrystal`, `photon_production`, `photon_production_fission`, `photon_source`, `plot`, `plot_overlaps`, `plot_projections`, `plot_voxel`, `pulse_height`, `source_dlopen`, `source_parameterized_dlopen`, `unstructured_mesh`, `volume_calc`, `weightwindows_fw_cadis`, `weightwindows_fw_cadis_local`, `weightwindows_fw_cadis_mesh`, `weightwindows_pulse_height`.
+
 | level | meaning | OpenMC tests |
 |---|---|---|
 | same deck | OpenMC's deck run by both codes, bit for bit | 2 |
@@ -32,7 +39,7 @@ as partial coverage. OpenMC's Python unit tests and C++ tests are not mapped.
 | Cutoffs and albedo | none | `energy_cutoff`, `time_cutoff`, `albedo_box` | not ported as settings |
 | Sources | compared | `source`, `source_file`, `source_mcpl_file`, `fixed_source` | `source_distributions_vs_openmc_code_to_code`, `source_polar_azimuthal` |
 | Compiled custom sources | not ours | `source_dlopen`, `source_parameterized_dlopen` | C++ plug-in loading |
-| Surface source, state point, restart | ours only | `surface_source`, `surface_source_write`, `statepoint_restart`, `statepoint_sourcesep`, `sourcepoint_batch`, `sourcepoint_latest`, `sourcepoint_restart`, `particle_restart_eigval`, `particle_restart_fixed`, `particle_restart_fixed_shared_secondary` | `surface_source_two_stage`; restart files are written through `njoy`'s HDF5 codec, not compared here |
+| Surface source, state point, restart | ~~ours only~~ compared (2026-12-25) | `surface_source`, `surface_source_write`, `statepoint_restart`, `statepoint_sourcesep`, `sourcepoint_batch`, `sourcepoint_latest`, `sourcepoint_restart`, `particle_restart_eigval`, `particle_restart_fixed`, `particle_restart_fixed_shared_secondary` | `surface_source_two_stage`; restart from a state point compared in memory (README, 2026-12-25); HDF5 restart files are not compared |
 | Tally filters and scores | compared | `tallies`, `tally_aggregation`, `tally_arithmetic`, `tally_assumesep`, `tally_nuclides`, `tally_slice_merge`, `filter_cellfrom`, `filter_energyfun`, `filter_musurface`, `filter_reaction`, `score_current`, `surface_tally`, `filter_mesh`, `filter_meshborn`, `diff_tally`, `ifp` | `tally_filters_vs_openmc`, `mesh_vs_openmc`, `mesh_surface_vs_openmc_1712`; most scores are checked against definitions only (#2201 part B) |
 | Triggers | ours only | `trigger_batch_interval`, `trigger_no_batch_interval`, `trigger_no_status`, `trigger_statepoint_restart`, `trigger_tallies` | fingerprint pin on a k trigger |
 | Weight windows, survival biasing | ours only | `weightwindows`, `weightwindows_fw_cadis`, `weightwindows_fw_cadis_local`, `weightwindows_fw_cadis_mesh`, `weightwindows_pulse_height`, `survival_biasing` | `variance_reduction_*`; FW-CADIS needs random ray |

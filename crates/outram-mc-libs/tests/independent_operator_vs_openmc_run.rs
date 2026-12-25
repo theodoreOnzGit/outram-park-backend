@@ -44,12 +44,15 @@
 //!   allowance, flagged here as the rule asks. The gates stay at the
 //!   prediction (rates 1e-15, atoms 1e-10), not moved to the result.
 
-use njoy_outram_park_fork::hdf5::depletion_chain_xml::DepletionChainXml;
-use outram_mc_libs::depletion::chain::DepletionChain;
-use outram_mc_libs::depletion::helpers::{chain_fission_energy, energy_normalization_factor, source_rate_factor};
-use outram_mc_libs::depletion::integrators::{CramSolver, DepletionIntegrator, Integrator, Keff, OperatorResult, TransportOperator};
-use outram_mc_libs::depletion::matrix::DepletionMatrix;
-use outram_mc_libs::depletion::{MicroRate, ReactionRates};
+use outram_mc_libs::outrammc::deplete::ChainXml as DepletionChainXml;
+use outram_mc_libs::outrammc::deplete::Chain as DepletionChain;
+use outram_mc_libs::outrammc::deplete::helpers::{chain_fission_energy, energy_normalization_factor, source_rate_factor};
+use outram_mc_libs::outrammc::deplete::abc::{DepletionIntegrator, Integrator, Keff, TransportOperator};
+use outram_mc_libs::outrammc::deplete::cram::IPFCramSolver as CramSolver;
+use outram_mc_libs::outrammc::deplete::OperatorResult;
+use outram_mc_libs::outrammc::deplete::abc::DepletionMatrix;
+use outram_mc_libs::outrammc::deplete::transfer_rates::MicroRate;
+use outram_mc_libs::outrammc::deplete::ReactionRates;
 use std::convert::Infallible;
 use std::path::PathBuf;
 

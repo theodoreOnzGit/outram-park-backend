@@ -1833,7 +1833,14 @@ impl Model {
         let (geometry, majorants) = self.tracked(nuclides);
         let geometry = geometry.as_ref().unwrap_or(&self.geometry);
         let majorants = majorants.as_deref().unwrap_or(&self.majorants);
-        let threads = match settings.compute {
+        // Only the sequential driver takes or resumes a state point, so a run
+        // that asks for either goes there whatever backend it names.
+        let compute = if settings.state_point.is_some() || settings.restart.is_some() {
+            ComputeType::CpuSingleThread
+        } else {
+            settings.compute
+        };
+        let threads = match compute {
             ComputeType::CpuSingleThread => {
                 return run_keff_csg_seq_progress(
                     geometry,

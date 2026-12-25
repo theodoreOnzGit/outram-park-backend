@@ -18,7 +18,7 @@
 //! sources, `from_endf` counting 3820 nuclides).
 #![cfg(feature = "std")]
 
-use njoy_outram_park_fork::hdf5::depletion_chain_xml::DepletionChainXml;
+use outram_mc_libs::outrammc::deplete::ChainXml as DepletionChainXml;
 use outram_mc_libs::outrammc::deplete;
 use deplete::abc::DepletionMatrix;
 

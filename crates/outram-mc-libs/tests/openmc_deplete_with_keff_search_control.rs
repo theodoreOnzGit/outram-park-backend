@@ -17,14 +17,18 @@
 //! **Results:** see that folder's `README.md`.
 #![cfg(feature = "std")]
 
-use outram_mc_libs::depletion::chain::DepletionChain;
-use outram_mc_libs::depletion::coupled_operator::{ChainNuclideData, CoupledNormalization, CoupledOperator};
+use outram_mc_libs::outrammc::deplete::Chain as DepletionChain;
+use outram_mc_libs::outrammc::deplete::ChainNuclideData;
+use outram_mc_libs::outrammc::deplete::CoupledNormalization;
+use outram_mc_libs::outrammc::deplete::CoupledOperator;
 use outram_mc_libs::outrammc::{self, cm, BoundaryType, Cell, Geometry, Position, SourceBox, Universe};
-use outram_mc_libs::physics::search_grsecant::{grsecant_search_for_keff, GrSecantSettings};
-use petir::depletion::integrators::TransportOperator;
-use petir::depletion::{CramSolver, DepSystemSolver};
+use outram_mc_libs::outrammc::grsecant_search_for_keff;
+use outram_mc_libs::outrammc::GrSecantSettings;
+use outram_mc_libs::outrammc::deplete::abc::TransportOperator;
+use outram_mc_libs::outrammc::deplete::abc::DepSystemSolver;
+use outram_mc_libs::outrammc::deplete::cram::IPFCramSolver as CramSolver;
 use std::sync::Arc;
-use njoy_outram_park_fork::hdf5::nuclide_read::read_nuclide_selected;
+use outram_mc_libs::outrammc::data::read_nuclide_selected;
 use outram_mc_libs::outrammc::data::Nuclide;
 use std::path::PathBuf;
 use uom::si::f64::ThermodynamicTemperature;

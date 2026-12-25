@@ -31,8 +31,8 @@
 
 use std::path::PathBuf;
 
-use njoy_outram_park_fork::hdf5::nuclide_read::read_nuclide_selected;
-use njoy_outram_park_fork::hdf5::thermal_read::read_thermal_selected;
+use outram_mc_libs::outrammc::data::read_nuclide_selected;
+use outram_mc_libs::outrammc::data::read_thermal_selected;
 use outram_mc_libs::outrammc::Position;
 use outram_mc_libs::outrammc::surfaces::SurfaceKind;
 use outram_mc_libs::outrammc::data::Nuclide;

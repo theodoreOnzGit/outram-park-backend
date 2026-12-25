@@ -534,6 +534,48 @@ pub struct GenerationProgress {
 /// (one realization per bin). Pass `&[]` / `None` to disable it — the path
 /// `outrammc::Model::run` takes.
 #[allow(clippy::too_many_arguments)]
+/// The source sites of a state point.
+fn sites_of(state: &crate::physics::state_point::StatePoint) -> Vec<Site> {
+    state
+        .source_bank
+        .iter()
+        .zip(&state.source_weight)
+        .zip(&state.source_time)
+        .zip(&state.source_delayed_group)
+        .map(|(((v, &wgt), &time), &group)| {
+            let mut site = Site::new(Position::new(v[0], v[1], v[2]), Direction { u: v[3], v: v[4], w: v[5] }, v[6]);
+            site.wgt = wgt;
+            site.time = time;
+            site.delayed_group = usize::try_from(group - 1).ok();
+            site
+        })
+        .collect()
+}
+
+/// The state of a run after `k_by_generation.len()` generations, with `source`
+/// already resampled for the next one.
+fn state_of(
+    settings: &KeffSettings,
+    source: &[Site],
+    k_by_generation: &[f64],
+    openmc_keff: OpenMcKeff,
+    tally: Option<&Tally>,
+) -> crate::physics::state_point::StatePoint {
+    crate::physics::state_point::StatePoint {
+        generations_done: k_by_generation.len(),
+        n_inactive: settings.n_inactive,
+        n_particles: settings.n_particles,
+        rng_master_seed: settings.seed,
+        k_by_generation: k_by_generation.to_vec(),
+        source_bank: source.iter().map(|s| [s.r.x, s.r.y, s.r.z, s.u.u, s.u.v, s.u.w, s.e]).collect(),
+        tallies: tally.into_iter().cloned().collect(),
+        source_weight: source.iter().map(|s| s.wgt).collect(),
+        source_time: source.iter().map(|s| s.time).collect(),
+        source_delayed_group: source.iter().map(|s| s.delayed_group.map_or(0, |g| g as i32 + 1)).collect(),
+        keff_sums: crate::physics::state_point::KeffSums(openmc_keff),
+    }
+}
+
 pub(crate) fn run_keff_csg_seq_progress<G: FnMut(GenerationProgress) + Send>(
     geom: &Geometry,
     materials: &[Material],
@@ -611,7 +653,22 @@ pub(crate) fn run_keff_csg_seq_progress<G: FnMut(GenerationProgress) + Send>(
         .as_ref()
         .map(|log| log.0.write().unwrap_or_else(crate::sync::PoisonError::into_inner));
     let distribcell = crate::geometry::distribcell::offsets_for_tally(geom, tally.as_deref());
-    for gen in 0..n_gen {
+    let mut first_gen = 0;
+    if let Some(state) = settings.restart.as_deref() {
+        first_gen = state.generations_done;
+        source = sites_of(state);
+        k_by_generation = state.k_by_generation.clone();
+        openmc_keff = state.keff_sums.0;
+        active_k = k_by_generation.iter().skip(settings.n_inactive).copied().collect();
+        k_running = match k_by_generation.last() {
+            Some(&last) => openmc_keff.banking_keff(last, first_gen > settings.n_inactive),
+            None => settings.initial_k,
+        };
+        if let (Some(t), Some(saved)) = (tally.as_deref_mut(), state.tallies.first()) {
+            t.bins = saved.bins.clone();
+        }
+    }
+    for gen in first_gen..n_gen {
         let mut next_bank: Vec<Site> = Vec::with_capacity(settings.n_particles);
         let mut production = 0.0_f64;
         // gh:#2150: OpenMC's track-length k, summed history by history.
@@ -787,6 +844,9 @@ pub(crate) fn run_keff_csg_seq_progress<G: FnMut(GenerationProgress) + Send>(
             lineage = picked.iter().map(|&i| next_lineage[i].clone()).collect();
         }
         source = resample_for_generation(settings, gen, &next_bank, settings.n_particles, &mut seed);
+        if let Some(slot) = settings.state_point.as_ref().filter(|s| s.at == gen + 1) {
+            slot.set(state_of(settings, &source, &k_by_generation, openmc_keff, tally.as_deref()));
+        }
     }
 
     // gh:#2150: OpenMC's mean and standard deviation of the active k.
@@ -1517,7 +1577,7 @@ pub(crate) struct HistoryOutcome {
 /// `max(1e-6)` on the banking `keff` is ours, not upstream's: it only stops a
 /// generation with no fission at all from dividing by zero.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
-pub(crate) struct OpenMcKeff {
+pub struct OpenMcKeff {
     k_sum: [f64; 2],
     n_active: usize,
     /// Active generations' `SUM` / `SUM_SQ` of the collision, absorption and
@@ -1705,6 +1765,13 @@ impl OpenMcKeff {
         } else {
             k_gen
         };
+        keff.max(1.0e-6)
+    }
+
+    /// The `keff` the generation after `last` banks with, without recording
+    /// anything: what [`Self::after_generation`] returned for it.
+    pub(crate) fn banking_keff(&self, last: f64, active: bool) -> f64 {
+        let keff = if active { self.k_sum[0] / self.n_active as f64 } else { last };
         keff.max(1.0e-6)
     }
 

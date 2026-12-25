@@ -48,7 +48,7 @@
 //!
 //! The gates stay at the prediction (1e-10 without a source, 1e-7 with).
 
-use njoy_outram_park_fork::hdf5::depletion_chain_xml::DepletionChainXml;
+use outram_mc_libs::outrammc::deplete::ChainXml as DepletionChainXml;
 use outram_mc_libs::outrammc::deplete::Chain as DepletionChain;
 use outram_mc_libs::outrammc::deplete::cram::CRAM48 as cram48;
 use outram_mc_libs::outrammc::deplete::transfer_rates::{deplete_with_external_rates, ExternalSourceRates, MassRateUnit, RateUnit, TransferRates};

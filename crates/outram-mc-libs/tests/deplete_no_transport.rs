@@ -21,7 +21,7 @@
 //! relative difference. See the README beside the reference files.
 #![cfg(feature = "std")]
 
-use njoy_outram_park_fork::hdf5::depletion_chain_xml::DepletionChainXml;
+use outram_mc_libs::outrammc::deplete::ChainXml as DepletionChainXml;
 use outram_mc_libs::outrammc::{self, deplete};
 use uom::si::f64::{Power, Time, Volume};
 use uom::si::power::watt;
@@ -204,11 +204,11 @@ fn decay_only_halves_the_metastables() {
 /// **Result (2026-12-24):** all four hold.
 #[test]
 fn coupled_decay_only_halves_the_metastables() {
-    use outram_mc_libs::depletion::chain::DepletionChain;
-    use outram_mc_libs::depletion::coupled_operator::{ChainNuclideData, CoupledNormalization, CoupledOperator};
+    use outram_mc_libs::outrammc::deplete::Chain as DepletionChain;
+    use outram_mc_libs::outrammc::deplete::{ChainNuclideData, CoupledNormalization, CoupledOperator};
     use outram_mc_libs::outrammc::{cm, BoundaryType::Reflective, Cell, Geometry, Position, SourceBox, Universe};
-    use petir::depletion::integrators::{DepletionIntegrator, Integrator};
-    use petir::depletion::CramSolver;
+    use outram_mc_libs::outrammc::deplete::abc::{DepletionIntegrator, Integrator};
+    use outram_mc_libs::outrammc::deplete::cram::IPFCramSolver as CramSolver;
 
     let fuel = outrammc::Material::new("uo2").add_nuclide("U235", 1.0e-3).add_nuclide("Xe135_m1", 1.0e-3).add_nuclide("Cs135_m1", 1.0e-3);
     // The geometry is never tracked: any closed one will do.

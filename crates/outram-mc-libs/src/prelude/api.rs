@@ -140,6 +140,12 @@ pub mod outrammc {
     pub use crate::tally::mesh::MeshKind;
     pub use crate::tally::tally::ScoreType;
     pub use crate::tally::trigger::TriggerMetric;
+    pub use crate::tally::filter::OpenMcSphericalHarmonicsFilter;
+    /// `Tally.hybrid_product` and `Tally.summation`.
+    pub use crate::tally::hybrid::{Axis, LabelledTally, Product};
+    /// The search behind `openmc.search_keyword` (GRsecant).
+    #[cfg(feature = "std")]
+    pub use crate::physics::search_grsecant::{grsecant_search_for_keff, GrSecantSettings};
 
     /// OpenMC's surface classes as plain records, with coefficients in cm: for
     /// a value the `uom` builders cannot take exactly (a 16-digit radius moves
@@ -162,6 +168,17 @@ pub mod outrammc {
         pub use crate::physics::transport_csg::{BankedSite, CsgPowerIteration};
         pub use crate::physics::lost::LostParticle;
         pub use crate::physics::variance_reduction::VarianceReduction;
+        pub use crate::physics::collision_track::CollisionTrackConfig;
+        pub use crate::physics::state_point::StatePointSlot;
+        pub use crate::physics::compute::ThreadCount;
+        pub use crate::physics::transport_csg::ExtraScoring;
+        pub use crate::source::extra::{CellCrossing, SurfaceSource};
+        pub use crate::tally::filter_extra::Interpolation;
+        pub use crate::tally::tally::TallyEstimator;
+        /// The engine's geometry and material, as `Model::lower` gives them
+        /// and the depletion operator takes them.
+        pub use crate::geometry::geometry::Geometry as CsgGeometry;
+        pub use crate::material::material::Material as CsgMaterial;
     }
 
     /// `openmc.data`.
@@ -170,7 +187,16 @@ pub mod outrammc {
             #[cfg(feature = "std")]
             pub use crate::model::isotope::Element;
         pub use crate::material::nuclide::Nuclide;
+        pub use crate::physics::scatter::ResonanceScatteringMethod;
+        #[cfg(feature = "std")]
+        pub use njoy_outram_park_fork::hdf5::nuclide_read::read_nuclide_selected;
+        #[cfg(feature = "std")]
+        pub use njoy_outram_park_fork::hdf5::thermal_read::read_thermal_selected;
         pub use njoy_outram_park_fork::wmp::WindowedMultipole;
+        #[cfg(feature = "std")]
+        pub use njoy_outram_park_fork::wmp::WmpLibrary;
+        #[cfg(feature = "std")]
+        pub use njoy_outram_park_fork::hdf5::nuclide_read::ReadNuclide;
         pub use crate::material::thermal::ThermalScattering;
         pub use njoy_outram_park_fork::thermr::mf7::CoherentElastic;
         pub use njoy_outram_park_fork::thermr::mf7::IncoherentElastic;
@@ -196,6 +222,11 @@ pub mod outrammc {
         #[cfg(feature = "std")]
         pub use crate::depletion::coupled_operator::CoupledOperator;
         #[cfg(feature = "std")]
+        pub use crate::depletion::coupled_operator::{ChainNuclideData, CoupledNormalization};
+        pub use crate::depletion::microxs::{NuclideReaction, ReactionTable};
+        #[cfg(feature = "std")]
+        pub use crate::depletion::microxs_transport::{get_microxs_and_flux_collapsed, get_microxs_and_flux_direct};
+        #[cfg(feature = "std")]
         pub use crate::depletion::microxs_transport::get_microxs_and_flux;
         #[cfg(feature = "std")]
         pub use crate::depletion::chain::DepletionChain as Chain;
@@ -220,6 +251,8 @@ pub mod outrammc {
         }
         /// `openmc.deplete.helpers`: fission-yield helpers.
         pub mod helpers {
+            #[cfg(feature = "std")]
+            pub use crate::depletion::helpers::{chain_fission_energy, energy_normalization_factor, source_rate_factor};
             #[cfg(feature = "std")]
             pub use crate::depletion::helpers::{
                 averaged_yields, constant_yields, cutoff_weighted, cutoff_yields, CutoffYields, YieldTable,
@@ -280,10 +313,11 @@ pub mod outrammc {
         pub use crate::source::distribution::Tabular;
         pub use crate::source::distribution::Legendre;
         pub use crate::source::distribution::Mixture;
+        pub use crate::source::angle::{PolarAzimuthalAngle, PolarAzimuthalDistributions, ScalarDist};
+        pub use crate::source::distribution::{Distribution, SpatialDistribution, TabularInterp};
 
         // Constructors with Python's names and argument order, returning the
         // crate's `Distribution` enum (OpenMC's `Univariate`).
-        use crate::source::distribution::Distribution;
 
         /// `openmc.stats.Discrete(x, p)`.
         #[allow(non_snake_case)]

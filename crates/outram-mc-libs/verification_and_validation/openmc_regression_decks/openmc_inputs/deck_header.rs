@@ -32,29 +32,37 @@
 // `with_openmc_raytrace` is deprecated for physics use; these decks are the
 // code-to-code comparison it is kept for (gh:#1715).
 #![allow(deprecated)]
+use outram_mc_libs::outrammc::Axis;
+use outram_mc_libs::outrammc::LabelledTally;
+use outram_mc_libs::outrammc::Product;
+use outram_mc_libs::outrammc::lib::{StatePointSlot, ThreadCount};
 use outram_mc_libs::outrammc::lib::{BankedSite, CsgPowerIteration, LostParticle};
-use outram_mc_libs::physics::collision_track::CollisionTrackConfig;
-use outram_mc_libs::physics::transport_csg::ExtraScoring;
-use outram_mc_libs::source::extra::CellCrossing;
+use outram_mc_libs::outrammc::lib::CollisionTrackConfig;
+use outram_mc_libs::outrammc::lib::ExtraScoring;
+use outram_mc_libs::outrammc::lib::CellCrossing;
 use outram_mc_libs::outrammc::lib::VarianceReduction;
 use outram_mc_libs::outrammc::{EnergyFilter, FilterKind, MaterialFilter, MeshFilter, TransformedMeshFilter};
 use outram_mc_libs::outrammc::{MeshKind, RegularMesh};
-use outram_mc_libs::tally::tally::TallyEstimator;
+use outram_mc_libs::outrammc::lib::TallyEstimator;
 use outram_mc_libs::outrammc::{MeshSurfaceFilter, MuSurfaceFilter};
-use outram_mc_libs::tally::filter::{DelayedGroupFilter, EnergyOutFilter, MuFilter};
-use outram_mc_libs::tally::filter_extra::LegendreFilter;
+use outram_mc_libs::outrammc::DelayedGroupFilter;
+use outram_mc_libs::outrammc::EnergyoutFilter as EnergyOutFilter;
+use outram_mc_libs::outrammc::MuFilter;
+use outram_mc_libs::outrammc::LegendreFilter;
 use outram_mc_libs::outrammc::{CylindricalMesh, MaterialFromFilter, MeshBornFilter, RectilinearMesh, SphericalMesh};
 use outram_mc_libs::outrammc::{AzimuthalFilter, CellBornFilter, CellFromFilter, CollisionFilter, PolarFilter, TimeFilter};
 use outram_mc_libs::outrammc::{NuclideFilter, ScoreType, Tally};
 use outram_mc_libs::outrammc::{ParticleProductionFilter, ParticleType};
 use outram_mc_libs::outrammc::{DerivativeVariable, TallyDerivative};
-use outram_mc_libs::tally::filter::OpenMcSphericalHarmonicsFilter;
-use outram_mc_libs::tally::filter_extra::{EnergyFunctionFilter, Interpolation, ReactionFilter};
+use outram_mc_libs::outrammc::OpenMcSphericalHarmonicsFilter;
+use outram_mc_libs::outrammc::EnergyFunctionFilter;
+use outram_mc_libs::outrammc::lib::Interpolation;
+use outram_mc_libs::outrammc::ReactionFilter;
 use std::path::PathBuf;
 
-use njoy_outram_park_fork::hdf5::nuclide_read::read_nuclide_selected;
-use njoy_outram_park_fork::wmp::WmpLibrary;
-use njoy_outram_park_fork::hdf5::thermal_read::read_thermal_selected;
+use outram_mc_libs::outrammc::data::read_nuclide_selected;
+use outram_mc_libs::outrammc::data::WmpLibrary;
+use outram_mc_libs::outrammc::data::read_thermal_selected;
 use outram_mc_libs::outrammc::{Direction, Position};
 use outram_mc_libs::outrammc::surfaces::SurfaceKind;
 use outram_mc_libs::outrammc::data::Nuclide;
@@ -67,13 +75,17 @@ use outram_mc_libs::outrammc::stats::{AngleKind, IsotropicAngle, Monodirectional
 use outram_mc_libs::outrammc::stats::{EnergyKind, Monoenergetic, WattSpectrum};
 use outram_mc_libs::outrammc::IndependentSource;
 use outram_mc_libs::outrammc::Surface;
-use outram_mc_libs::source::extra::SurfaceSource;
+use outram_mc_libs::outrammc::lib::SurfaceSource;
 use outram_mc_libs::outrammc::WeightWindows;
 use outram_mc_libs::outrammc::stats::{BoxSource, PointSource, SpatialKind};
 use outram_mc_libs::outrammc::SourceBox;
-use outram_mc_libs::source::angle::{PolarAzimuthalAngle, PolarAzimuthalDistributions, ScalarDist};
-use outram_mc_libs::source::distribution::{Distribution, SpatialDistribution, TabularInterp};
-use outram_mc_libs::physics::scatter::ResonanceScatteringMethod;
+use outram_mc_libs::outrammc::stats::PolarAzimuthalAngle;
+use outram_mc_libs::outrammc::stats::PolarAzimuthalDistributions;
+use outram_mc_libs::outrammc::stats::ScalarDist;
+use outram_mc_libs::outrammc::stats::Distribution;
+use outram_mc_libs::outrammc::stats::SpatialDistribution;
+use outram_mc_libs::outrammc::stats::TabularInterp;
+use outram_mc_libs::outrammc::data::ResonanceScatteringMethod;
 use uom::si::f64::ThermodynamicTemperature;
 use uom::si::thermodynamic_temperature::kelvin;
 
@@ -400,6 +412,110 @@ fn assert_tally(tally: &Tally, bins: usize, expected: u64) {
     assert_eq!(tally.bins.len(), bins, "tally {} bin count", tally.id);
     let values: Vec<f64> = tally.bins.iter().flat_map(|b| [b.sum, b.sum_sq]).collect();
     assert_eq!(fnv(&values), expected, "tally {} sum and sum_sq", tally.id);
+}
+
+/// OpenMC's `restart_file`: the run takes a state point after `at`
+/// generations, and a second run resumes from it. The resumed run must do only
+/// the later generations and end on OpenMC's numbers. OpenMC's own restart is
+/// bit-identical to its full run (`restart_check.py`).
+fn assert_restart(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, multipole: bool, resonance: Option<Resonance>, bound: &[(&str, &[&str])], at: usize, openmc: &[u64], combined: (u64, u64), tallies: Vec<(Tally, usize, u64, &[&str])>) {
+    let slot = StatePointSlot::new(at);
+    let mut first = keff.clone();
+    first.state_point = Some(slot.clone());
+    let mut model = outrammc::Model::new(geometry.clone(), outrammc::Settings::from_keff(&first, source));
+    let nuclides = load(&mut model, ptables, multipole, resonance, bound);
+    for (tally, bins, expected, split) in tallies {
+        let tally = with_nuclides(tally, split, &nuclides);
+        let mut saved = tally.clone();
+        if let Err(e) = model.run_tallied(&nuclides, Some(&mut saved)) {
+            panic!("{e}");
+        }
+        let Some(state) = slot.get() else {
+            panic!("no state point at generation {at}");
+        };
+        assert_eq!(state.generations_done, at);
+
+        let mut second = keff.clone();
+        second.restart = Some(std::sync::Arc::new(state));
+        // The resumed run asks for the parallel backend: a restart still runs
+        // on the sequential driver rather than ignoring the setting.
+        let mut resumed = outrammc::Model::new(geometry.clone(), outrammc::Settings::from_keff(&second, source)).threads(ThreadCount::Auto);
+        let _ = load(&mut resumed, ptables, multipole, resonance, bound);
+        let mut tally = tally;
+        let mut ran = Vec::new();
+        let result = match resumed.run_with_progress(&nuclides, Some(&mut tally), |g| ran.push(g.index)) {
+            Ok(result) => result,
+            Err(e) => panic!("{e}"),
+        };
+        assert_eq!(ran, (at..openmc.len()).collect::<Vec<_>>(), "generations run after the restart");
+        let ours: Vec<u64> = result.k_by_generation.iter().map(|k| k.to_bits()).collect();
+        assert_eq!(ours, openmc, "k by generation after the restart");
+        let ours = result.k_combined.map(|(k, std)| (k.to_bits(), std.to_bits()));
+        assert_eq!(ours, Some(combined), "combined k after the restart");
+        assert_tally(&tally, bins, expected);
+    }
+}
+
+/// The deck's tallies, scored, as labelled results over `n` active batches.
+fn scored(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, multipole: bool, resonance: Option<Resonance>, bound: &[(&str, &[&str])], tallies: Vec<(Tally, usize, u64, &[&str])>) -> Vec<Tally> {
+    let mut model = outrammc::Model::new(geometry, outrammc::Settings::from_keff(&keff, source));
+    let nuclides = load(&mut model, ptables, multipole, resonance, bound);
+    tallies
+        .into_iter()
+        .map(|(tally, _, _, split)| {
+            let mut tally = with_nuclides(tally, split, &nuclides);
+            if let Err(e) = model.run_tallied(&nuclides, Some(&mut tally)) {
+                panic!("{e}");
+            }
+            tally
+        })
+        .collect()
+}
+
+fn labelled(tally: &Tally, n: usize, filters: &[(&str, usize)], nuclides: &[&str], scores: &[&str]) -> LabelledTally {
+    match LabelledTally::from_tally(tally, n as u64, filters, nuclides, scores) {
+        Some(t) => t,
+        None => panic!("tally {} does not have the labelled shape", tally.id),
+    }
+}
+
+/// A derived tally against OpenMC's (`post_ref.py`): means, then deviations.
+fn assert_derived(ours: &[LabelledTally], openmc: &[(usize, u64)]) {
+    assert_eq!(ours.len(), openmc.len(), "derived tallies");
+    for (i, (ours, &(bins, expected))) in ours.iter().zip(openmc).enumerate() {
+        let values: Vec<f64> = ours.mean.iter().chain(&ours.std_dev).copied().collect();
+        assert_eq!((ours.mean.len(), fnv(&values)), (bins, expected), "derived tally {i}");
+    }
+}
+
+/// `TallyArithmeticTestHarness`: the five products of its two tallies.
+fn assert_tally_arithmetic(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, multipole: bool, resonance: Option<Resonance>, bound: &[(&str, &[&str])], tallies: Vec<(Tally, usize, u64, &[&str])>, openmc: &[(usize, u64)]) {
+    let n = keff.n_active;
+    let t = scored(geometry, source, keff, ptables, multipole, resonance, bound, tallies);
+    let a = labelled(&t[0], n, &[("material", 2), ("energy", 2)], &["U234", "U235"], &["nu-fission", "total"]);
+    let b = labelled(&t[1], n, &[("energy", 2), ("mesh", 4)], &["U238", "U235"], &["total", "fission"]);
+    let mut ours = vec![a.multiply(&b, Product::Tensor, Product::Tensor)];
+    for nuclides in [Product::Tensor, Product::Entrywise] {
+        for scores in [Product::Tensor, Product::Entrywise] {
+            ours.push(a.multiply(&b, nuclides, scores));
+        }
+    }
+    assert_derived(&ours, openmc);
+}
+
+/// `TallyAggregationTestHarness`: the four sums of its distribcell tally.
+fn assert_tally_aggregation(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, multipole: bool, resonance: Option<Resonance>, bound: &[(&str, &[&str])], tallies: Vec<(Tally, usize, u64, &[&str])>, openmc: &[(usize, u64)]) {
+    let n = keff.n_active;
+    let t = scored(geometry, source, keff, ptables, multipole, resonance, bound, tallies);
+    let a = labelled(&t[0], n, &[("energy", 4), ("distribcell", 4)], &["U234", "U235", "U238"], &["nu-fission", "total"]);
+    let ours: Vec<LabelledTally> = [Axis::Filter(0), Axis::Filter(1), Axis::Nuclides, Axis::Scores]
+        .into_iter()
+        .map(|axis| match a.sum(axis) {
+            Some(t) => t,
+            None => panic!("no axis {axis:?}"),
+        })
+        .collect();
+    assert_derived(&ours, openmc);
 }
 
 fn load(model: &mut outrammc::Model, ptables: bool, multipole: bool, resonance: Option<Resonance>, bound: &[(&str, &[&str])]) -> Vec<Nuclide> {

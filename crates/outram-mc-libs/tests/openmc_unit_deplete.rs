@@ -21,7 +21,7 @@
 //! Python types.
 #![cfg(feature = "std")]
 
-use njoy_outram_park_fork::hdf5::depletion_chain_xml::DepletionChainXml;
+use outram_mc_libs::outrammc::deplete::ChainXml as DepletionChainXml;
 use outram_mc_libs::outrammc::{self, deplete};
 use deplete::abc::{AverageRates, DepSystemSolver, DepletionIntegrator, DepletionMatrix, Integrator, Keff, SolverResult, TransportOperator};
 use deplete::cram::{IPFCramSolver, CRAM16, CRAM48};

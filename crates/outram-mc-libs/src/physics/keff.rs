@@ -299,6 +299,13 @@ pub struct KeffSettings {
     /// Record particle tracks (every generation, until the log is full). Only
     /// the sequential CSG driver records. `None` (default) records nothing.
     pub track_log: Option<crate::physics::track_output::TrackLog>,
+    /// Take a state point during the run. Only the sequential CSG driver.
+    pub state_point: Option<crate::physics::state_point::StatePointSlot>,
+    /// Resume from a state point, as OpenMC's `restart_file`: the run does
+    /// generations `generations_done..n_inactive + n_active` on the saved
+    /// source, `k` sums and tally. Only the sequential CSG driver; the IFP
+    /// lineage and leakage spectrum are not saved.
+    pub restart: Option<alloc::sync::Arc<crate::physics::state_point::StatePoint>>,
     /// `settings.source`: independent sources for the initial generation, one
     /// chosen per particle by strength. Empty for the box source.
     pub external_source: Vec<crate::source::source::IndependentSource>,
@@ -346,6 +353,8 @@ impl Default for KeffSettings {
             k_normalisation: KNormalisation::OpenMc,
             tally_batch_log: None,
             track_log: None,
+            state_point: None,
+            restart: None,
             external_source: Vec::new(),
         }
     }

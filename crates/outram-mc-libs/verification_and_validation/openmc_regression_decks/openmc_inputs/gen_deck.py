@@ -952,6 +952,24 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
                         f"{resonance_scattering(xml)},\n        &[{arms}],\n        &[{wanted}],\n"
                         f"        {int(write.findtext('max_particles'))},\n        {cell},\n"
                         f"        ({SURFACE_RECORD['digest'][0]}, {SURFACE_RECORD['digest'][1]}),\n    );")
+    at = RESTART_AT.get(name)
+    if at is not None:
+        lines.append("    let restart_root = root.clone();")
+        lines.append("    let restart_settings = settings.clone();")
+        track_check += (f"\n    assert_restart(\n        restart_root,\n        "
+                        f"SourceBox {{ lower: {point(lower)}, upper: {point(upper)} }},\n        restart_settings,\n"
+                        f"        {ptables},\n        {multipole_on(xml.find('settings'))},\n        "
+                        f"{resonance_scattering(xml)},\n        &[{arms}],\n        {at},\n        "
+                        f"&[{', '.join(ks)}],\n        ({combined[0]}, {combined[1]}),\n        vec![{tally_text}],\n    );")
+    if POST_RECORD:
+        lines.append("    let post_root = root.clone();")
+        lines.append("    let post_settings = settings.clone();")
+        digests = ", ".join(f"({n}, {d})" for n, d in POST_RECORD)
+        track_check += (f"\n    assert_{name}(\n        post_root,\n        "
+                        f"SourceBox {{ lower: {point(lower)}, upper: {point(upper)} }},\n        post_settings,\n"
+                        f"        {ptables},\n        {multipole_on(xml.find('settings'))},\n        "
+                        f"{resonance_scattering(xml)},\n        &[{arms}],\n        "
+                        f"vec![{tally_text}],\n        &[{digests}],\n    );")
     lines.append(
         f"    compare(\n        root,\n        SourceBox {{ lower: {point(lower)}, upper: {point(upper)} }},\n"
         f"        settings,\n        {ptables},\n        {multipole_on(xml.find('settings'))},\n        {resonance_scattering(xml)},\n        &[{arms}],\n        &[{', '.join(ks)}],\n        ({combined[0]}, {combined[1]}),\n        &[{', '.join(banks)}],\n        vec![{tally_text}],\n        ({tracks[0]}, {tracks[1]}),\n        ({lost[0]}, {lost[1]}),\n    );{track_check}")
@@ -992,6 +1010,10 @@ def without_mesh_surface_tallies(text):
 
 # The `surface_source` test: the OpenMC digest of the file the write case
 # recorded, and the write case's model, which the read case replays.
+# The restart tests: the batch OpenMC restarts from (`test.py` of each).
+RESTART_AT = {"statepoint_restart": 7, "trigger_statepoint_restart": 15}
+POST_CASES = ("tally_aggregation", "tally_arithmetic")
+POST_RECORD = []
 SURFACE_RECORD = {}
 COLLISION_RECORD = {}
 ENTROPY_RECORD = {}
@@ -1136,6 +1158,13 @@ def main():
                     # only their tracks differ, not `k` or the other scores.
                     deck_path.write_text(text)
                     tallies = reference(deck_path, lib, shim)[3]
+                POST_RECORD.clear()
+                if name in POST_CASES:
+                    out = subprocess.run(
+                        [sys.executable, str(HERE / "post_ref.py"), str(deck_path), lib, shim, name],
+                        capture_output=True, text=True, timeout=1200, check=True)
+                    POST_RECORD.extend((int(f[1]), f[2]) for f in map(str.split, out.stdout.splitlines())
+                                       if f[:1] == ["DIGEST"])
             bodies.append(emit(re.sub(r"[^a-z0-9_]", "_", name.lower()), text, densities, ks, combined, banks, tallies, tracks, unasserted, multipliers, lost))
             print("OK", name)
         except Unsupported as why:

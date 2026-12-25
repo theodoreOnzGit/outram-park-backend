@@ -23,16 +23,18 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use njoy_outram_park_fork::hdf5::nuclide_read::read_nuclide_selected;
-use njoy_outram_park_fork::hdf5::thermal_read::read_thermal_selected;
-use outram_mc_libs::depletion::chain::DepletionChain;
-use outram_mc_libs::depletion::coupled_operator::{ChainNuclideData, CoupledNormalization, CoupledOperator};
+use outram_mc_libs::outrammc::data::read_nuclide_selected;
+use outram_mc_libs::outrammc::data::read_thermal_selected;
+use outram_mc_libs::outrammc::deplete::Chain as DepletionChain;
+use outram_mc_libs::outrammc::deplete::ChainNuclideData;
+use outram_mc_libs::outrammc::deplete::CoupledNormalization;
+use outram_mc_libs::outrammc::deplete::CoupledOperator;
 use outram_mc_libs::outrammc::data::{Nuclide, ThermalScattering};
 use outram_mc_libs::outrammc::lib::KeffSettings;
 use outram_mc_libs::outrammc::surfaces::SurfaceKind;
 use outram_mc_libs::outrammc::{self, cm, BoundaryType::Reflective, Cell, Geometry, Position, RectLattice, SourceBox, Universe};
-use petir::depletion::integrators::{DepletionIntegrator, Integrator};
-use petir::depletion::CramSolver;
+use outram_mc_libs::outrammc::deplete::abc::{DepletionIntegrator, Integrator};
+use outram_mc_libs::outrammc::deplete::cram::IPFCramSolver as CramSolver;
 use uom::si::f64::ThermodynamicTemperature;
 use uom::si::thermodynamic_temperature::kelvin;
 

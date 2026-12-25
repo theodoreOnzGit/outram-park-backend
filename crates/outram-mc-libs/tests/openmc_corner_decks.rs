@@ -17,28 +17,32 @@
 //! exactly are lost after reflecting, in both codes, at the same place.
 
 use outram_mc_libs::outrammc::lib::{BankedSite, CsgPowerIteration, LostParticle};
-use outram_mc_libs::physics::collision_track::CollisionTrackConfig;
-use outram_mc_libs::physics::transport_csg::ExtraScoring;
-use outram_mc_libs::source::extra::CellCrossing;
+use outram_mc_libs::outrammc::lib::CollisionTrackConfig;
+use outram_mc_libs::outrammc::lib::ExtraScoring;
+use outram_mc_libs::outrammc::lib::CellCrossing;
 use outram_mc_libs::outrammc::lib::VarianceReduction;
 use outram_mc_libs::outrammc::{EnergyFilter, FilterKind, MaterialFilter, MeshFilter, TransformedMeshFilter};
 use outram_mc_libs::outrammc::{MeshKind, RegularMesh};
-use outram_mc_libs::tally::tally::TallyEstimator;
+use outram_mc_libs::outrammc::lib::TallyEstimator;
 use outram_mc_libs::outrammc::{MeshSurfaceFilter, MuSurfaceFilter};
-use outram_mc_libs::tally::filter::{DelayedGroupFilter, EnergyOutFilter, MuFilter};
-use outram_mc_libs::tally::filter_extra::LegendreFilter;
+use outram_mc_libs::outrammc::DelayedGroupFilter;
+use outram_mc_libs::outrammc::EnergyoutFilter as EnergyOutFilter;
+use outram_mc_libs::outrammc::MuFilter;
+use outram_mc_libs::outrammc::LegendreFilter;
 use outram_mc_libs::outrammc::{CylindricalMesh, MaterialFromFilter, MeshBornFilter, RectilinearMesh, SphericalMesh};
 use outram_mc_libs::outrammc::{AzimuthalFilter, CellBornFilter, CellFromFilter, CollisionFilter, PolarFilter, TimeFilter};
 use outram_mc_libs::outrammc::{NuclideFilter, ScoreType, Tally};
 use outram_mc_libs::outrammc::{ParticleProductionFilter, ParticleType};
 use outram_mc_libs::outrammc::{DerivativeVariable, TallyDerivative};
-use outram_mc_libs::tally::filter::OpenMcSphericalHarmonicsFilter;
-use outram_mc_libs::tally::filter_extra::{EnergyFunctionFilter, Interpolation, ReactionFilter};
+use outram_mc_libs::outrammc::OpenMcSphericalHarmonicsFilter;
+use outram_mc_libs::outrammc::EnergyFunctionFilter;
+use outram_mc_libs::outrammc::lib::Interpolation;
+use outram_mc_libs::outrammc::ReactionFilter;
 use std::path::PathBuf;
 
-use njoy_outram_park_fork::hdf5::nuclide_read::read_nuclide_selected;
-use njoy_outram_park_fork::wmp::WmpLibrary;
-use njoy_outram_park_fork::hdf5::thermal_read::read_thermal_selected;
+use outram_mc_libs::outrammc::data::read_nuclide_selected;
+use outram_mc_libs::outrammc::data::WmpLibrary;
+use outram_mc_libs::outrammc::data::read_thermal_selected;
 use outram_mc_libs::outrammc::{Direction, Position};
 use outram_mc_libs::outrammc::surfaces::SurfaceKind;
 use outram_mc_libs::outrammc::data::Nuclide;
@@ -51,13 +55,17 @@ use outram_mc_libs::outrammc::stats::{AngleKind, IsotropicAngle, Monodirectional
 use outram_mc_libs::outrammc::stats::{EnergyKind, Monoenergetic, WattSpectrum};
 use outram_mc_libs::outrammc::IndependentSource;
 use outram_mc_libs::outrammc::Surface;
-use outram_mc_libs::source::extra::SurfaceSource;
+use outram_mc_libs::outrammc::lib::SurfaceSource;
 use outram_mc_libs::outrammc::WeightWindows;
 use outram_mc_libs::outrammc::stats::{BoxSource, PointSource, SpatialKind};
 use outram_mc_libs::outrammc::SourceBox;
-use outram_mc_libs::source::angle::{PolarAzimuthalAngle, PolarAzimuthalDistributions, ScalarDist};
-use outram_mc_libs::source::distribution::{Distribution, SpatialDistribution, TabularInterp};
-use outram_mc_libs::physics::scatter::ResonanceScatteringMethod;
+use outram_mc_libs::outrammc::stats::PolarAzimuthalAngle;
+use outram_mc_libs::outrammc::stats::PolarAzimuthalDistributions;
+use outram_mc_libs::outrammc::stats::ScalarDist;
+use outram_mc_libs::outrammc::stats::Distribution;
+use outram_mc_libs::outrammc::stats::SpatialDistribution;
+use outram_mc_libs::outrammc::stats::TabularInterp;
+use outram_mc_libs::outrammc::data::ResonanceScatteringMethod;
 use uom::si::f64::ThermodynamicTemperature;
 use uom::si::thermodynamic_temperature::kelvin;
 

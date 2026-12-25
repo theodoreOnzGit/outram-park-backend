@@ -25,15 +25,20 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use njoy_outram_park_fork::hdf5::depletion_chain_xml::DepletionChainXml;
-use njoy_outram_park_fork::hdf5::nuclide_read::read_nuclide_selected;
-use outram_mc_libs::depletion::chain::DepletionChain;
-use outram_mc_libs::depletion::coupled_operator::{ChainNuclideData, CoupledNormalization, CoupledOperator};
-use petir::depletion::integrators::TransportOperator;
-use petir::depletion::{CramSolver, DepSystemSolver};
-use outram_mc_libs::depletion::microxs::{NuclideReaction, ReactionTable};
+use outram_mc_libs::outrammc::deplete::ChainXml as DepletionChainXml;
+use outram_mc_libs::outrammc::data::read_nuclide_selected;
+use outram_mc_libs::outrammc::deplete::Chain as DepletionChain;
+use outram_mc_libs::outrammc::deplete::ChainNuclideData;
+use outram_mc_libs::outrammc::deplete::CoupledNormalization;
+use outram_mc_libs::outrammc::deplete::CoupledOperator;
+use outram_mc_libs::outrammc::deplete::abc::TransportOperator;
+use outram_mc_libs::outrammc::deplete::abc::DepSystemSolver;
+use outram_mc_libs::outrammc::deplete::cram::IPFCramSolver as CramSolver;
+use outram_mc_libs::outrammc::deplete::NuclideReaction;
+use outram_mc_libs::outrammc::deplete::ReactionTable;
 use outram_mc_libs::outrammc::data::Nuclide;
-use outram_mc_libs::prelude::{Geometry as CsgGeometry, Material as CsgMaterial};
+use outram_mc_libs::outrammc::lib::CsgGeometry;
+use outram_mc_libs::outrammc::lib::CsgMaterial;
 use outram_mc_libs::outrammc::lib::FixedSource;
 use outram_mc_libs::outrammc::stats::{AngleKind, EnergyKind, IsotropicAngle, Monoenergetic, PointSource, SpatialKind};
 use outram_mc_libs::outrammc::{self, cm, BoundaryType::Vacuum, Cell, Geometry, IndependentSource, Position, ScoreType, SourceBox, Tally, Universe};
@@ -47,7 +52,7 @@ fn library() -> PathBuf {
     }
 }
 
-fn read(name: &str) -> njoy_outram_park_fork::hdf5::nuclide_read::ReadNuclide {
+fn read(name: &str) -> outram_mc_libs::outrammc::data::ReadNuclide {
     let path = library().join("neutron").join(format!("{name}.h5"));
     match read_nuclide_selected(&path, Some("294K"), &[]) {
         Ok(read) => read,

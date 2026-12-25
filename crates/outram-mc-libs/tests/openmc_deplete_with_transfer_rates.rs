@@ -19,14 +19,21 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use njoy_outram_park_fork::hdf5::nuclide_read::read_nuclide_selected;
-use outram_mc_libs::depletion::chain::DepletionChain;
-use outram_mc_libs::depletion::coupled_operator::{ChainNuclideData, CoupledNormalization, CoupledOperator};
-use outram_mc_libs::depletion::external_rates::{deplete_with_external_rates, ExternalSourceRates, MassRateUnit, RateUnit, TransferRates};
+use outram_mc_libs::outrammc::data::read_nuclide_selected;
+use outram_mc_libs::outrammc::deplete::Chain as DepletionChain;
+use outram_mc_libs::outrammc::deplete::ChainNuclideData;
+use outram_mc_libs::outrammc::deplete::CoupledNormalization;
+use outram_mc_libs::outrammc::deplete::CoupledOperator;
+use outram_mc_libs::outrammc::deplete::transfer_rates::deplete_with_external_rates;
+use outram_mc_libs::outrammc::deplete::transfer_rates::ExternalSourceRates;
+use outram_mc_libs::outrammc::deplete::transfer_rates::MassRateUnit;
+use outram_mc_libs::outrammc::deplete::transfer_rates::RateUnit;
+use outram_mc_libs::outrammc::deplete::transfer_rates::TransferRates;
 use outram_mc_libs::outrammc::data::Nuclide;
 use outram_mc_libs::outrammc::{self, cm, BoundaryType::Reflective, Cell, Geometry, Position, SourceBox, Universe};
-use petir::depletion::integrators::TransportOperator;
-use petir::depletion::{CramSolver, DepSystemSolver};
+use outram_mc_libs::outrammc::deplete::abc::TransportOperator;
+use outram_mc_libs::outrammc::deplete::abc::DepSystemSolver;
+use outram_mc_libs::outrammc::deplete::cram::IPFCramSolver as CramSolver;
 
 const V: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/verification_and_validation/transfer_rates_coupled_vs_openmc/openmc_outputs");
 const CHAIN: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../upstream/openmc/tests/chain_simple.xml");
@@ -234,7 +241,7 @@ fn run(case: Case) {
             Err(e) => panic!("{e}"),
         })
         .collect();
-    let solve = |a: &petir::depletion::DepletionMatrix, n: &[f64], dt: f64| match CramSolver::Cram48.solve(a, n, dt, 1) {
+    let solve = |a: &outram_mc_libs::outrammc::deplete::abc::DepletionMatrix, n: &[f64], dt: f64| match CramSolver::Cram48.solve(a, n, dt, 1) {
         Ok(out) => out,
         Err(e) => panic!("{e:?}"),
     };

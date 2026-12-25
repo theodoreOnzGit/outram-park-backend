@@ -20,13 +20,16 @@
 
 use std::path::PathBuf;
 
-use outram_mc_libs::depletion::microxs::{NuclideReaction, ReactionTable};
-use outram_mc_libs::depletion::microxs_transport::{get_microxs_and_flux_collapsed, get_microxs_and_flux_direct};
+use outram_mc_libs::outrammc::deplete::NuclideReaction;
+use outram_mc_libs::outrammc::deplete::ReactionTable;
+use outram_mc_libs::outrammc::deplete::get_microxs_and_flux_collapsed;
+use outram_mc_libs::outrammc::deplete::get_microxs_and_flux_direct;
 use outram_mc_libs::outrammc::data::Nuclide;
 use outram_mc_libs::outrammc::lib::KeffSettings;
 use outram_mc_libs::outrammc::{self, cm, BoundaryType::Vacuum, Cell, FilterKind, MaterialFilter, MeshFilter, MeshKind, Position, RegularMesh, ScoreType, SourceBox, Universe};
-use outram_mc_libs::prelude::{Geometry as CsgGeometry, Material as CsgMaterial};
-use njoy_outram_park_fork::hdf5::nuclide_read::read_nuclide_selected;
+use outram_mc_libs::outrammc::lib::CsgGeometry;
+use outram_mc_libs::outrammc::lib::CsgMaterial;
+use outram_mc_libs::outrammc::data::read_nuclide_selected;
 
 fn nuclide(name: &str) -> Nuclide {
     let library = match std::env::var("OUTRAM_ICSBEP_XS") {

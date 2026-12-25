@@ -22,7 +22,7 @@
 //! Results, 2026-12-24: all pass.
 #![cfg(feature = "std")]
 
-use njoy_outram_park_fork::hdf5::depletion_chain_xml::DepletionChainXml;
+use outram_mc_libs::outrammc::deplete::ChainXml as DepletionChainXml;
 use outram_mc_libs::outrammc::{self, deplete};
 use deplete::cram::CRAM48;
 use deplete::transfer_rates::{deplete_with_external_rates, ExternalSourceRates, MassRateUnit, RateUnit, TransferRates};

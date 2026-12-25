@@ -14,3 +14,4 @@ pub mod mesh;
 pub mod mesh_unstructured;
 pub mod scoring;
 pub mod arithmetic;
+pub mod hybrid;

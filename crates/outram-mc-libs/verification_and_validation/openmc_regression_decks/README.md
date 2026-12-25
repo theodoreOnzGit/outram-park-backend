@@ -305,3 +305,40 @@ python gen_deck.py <that dir> <libopenmc.so> <shim.so> \
 tallies and lost particles. A ray that hits an edge exactly is lost after
 reflecting, in OpenMC and here alike. One departure was found and fixed: a
 particle lost on leaving a surface wrote a second track state.
+
+## Restart from a state point (2026-12-25, gh:#2201)
+
+**Method.** `statepoint_restart` (10 batches, restarted after 7) and
+`trigger_statepoint_restart` (restarted after 15, ends on a k trigger at 41).
+OpenMC first: `openmc_inputs/restart_check.py` runs each deck with a state point
+at that batch, restarts from it with `-r`, and compares batch count, k by
+generation, combined k, global tallies and every tally's results as bytes.
+The port: `assert_restart` in the generated deck test takes a state point
+(`StatePointSlot`), resumes a second run from it (`KeffSettings::restart`) and
+asserts the generations run, k by generation, combined k and the tally digest
+against the same pinned OpenMC numbers as the full run.
+
+**Result.** OpenMC's restart is bit-identical to its full run on both decks,
+and so is the port's. `sourcepoint_restart`'s `test.py` only checks the run
+that wrote the state point, which its deck already compares.
+
+**Limits.** The state is passed in memory, not through a `statepoint.h5`
+file. Only the single-thread CSG driver restarts; `run_par` ignores the two
+settings. IFP lineage and the leakage spectrum are not saved.
+
+## Tally sums and products (2026-12-25, gh:#2201)
+
+**Method.** `tally_arithmetic`: the five products of its two tallies (default,
+and the four tensor/entrywise choices of nuclides and scores).
+`tally_aggregation`: the sums over the energy filter, the distribcell filter,
+the nuclides and the scores. `openmc_inputs/post_ref.py` makes each with
+OpenMC's Python (`Tally.hybrid_product`, `Tally.summation`) from its own
+statepoint and digests the means then the standard deviations; the port makes
+the same from its own tallies (`tally::hybrid::LabelledTally`).
+
+**Result.** All nine derived tallies bit-identical. Not ported: derived
+filters, sparse tallies, the `+ - / ^` products.
+
+**Not compared, by maintainer decision** ("ignore ... openmc own plumbing for
+now", 2026-12-24): the text and file outputs of the `output`, `model_xml` and
+`cpp_driver` tests.

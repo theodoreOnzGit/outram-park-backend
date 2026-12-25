@@ -33,6 +33,8 @@ use crate::geometry::geometry::Geometry;
 use crate::material::material::Material;
 use crate::material::nuclide::Nuclide;
 use crate::tally::tally::Tally;
+use crate::sync::{PoisonError, RwLock};
+use alloc::sync::Arc;
 
 /// A run's state at a generation boundary — `src/state_point.cpp`.
 #[derive(Debug, Clone, PartialEq)]
@@ -60,6 +62,44 @@ pub struct StatePoint {
     pub source_bank: Vec<[f64; 7]>,
     /// Tallies as accumulated.
     pub tallies: Vec<Tally>,
+    /// Weight of each `source_bank` site.
+    pub source_weight: Vec<f64>,
+    /// Birth time of each `source_bank` site \[s\].
+    pub source_time: Vec<f64>,
+    /// Delayed group of each `source_bank` site: 0 prompt, `g + 1` group `g`.
+    pub source_delayed_group: Vec<i32>,
+    /// The eigenvalue's running sums, upstream's `global_tallies`.
+    pub keff_sums: KeffSums,
+}
+
+/// The running sums behind `k`'s mean, deviation and combined estimate:
+/// upstream's `global_tallies`. Opaque; a restart carries them back unchanged.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct KeffSums(pub(crate) crate::physics::transport_csg::OpenMcKeff);
+
+/// Where a run puts the state point asked for at generation `at`: upstream's
+/// `settings.statepoint.batches`.
+#[derive(Debug, Clone, Default)]
+pub struct StatePointSlot {
+    /// Take the state after this many generations.
+    pub at: usize,
+    out: Arc<RwLock<Option<StatePoint>>>,
+}
+
+impl StatePointSlot {
+    /// Ask for the state after `at` generations.
+    pub fn new(at: usize) -> Self {
+        Self { at, out: Arc::default() }
+    }
+
+    pub(crate) fn set(&self, state: StatePoint) {
+        *self.out.write().unwrap_or_else(PoisonError::into_inner) = Some(state);
+    }
+
+    /// The state point, if the run reached generation `at`.
+    pub fn get(&self) -> Option<StatePoint> {
+        self.out.read().unwrap_or_else(PoisonError::into_inner).clone()
+    }
 }
 
 impl StatePoint {
@@ -241,6 +281,10 @@ mod tests {
 
     fn sp(gens: usize, inactive: usize, bank: usize) -> StatePoint {
         StatePoint {
+            source_weight: vec![1.0; bank],
+            source_time: vec![0.0; bank],
+            source_delayed_group: vec![0; bank],
+            keff_sums: Default::default(),
             generations_done: gens,
             n_inactive: inactive,
             n_particles: 100,
