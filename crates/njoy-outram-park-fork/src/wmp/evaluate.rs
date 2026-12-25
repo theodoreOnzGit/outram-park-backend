@@ -84,7 +84,11 @@ impl WindowedMultipole {
                 let dopp = self.awr.sqrt() / sqrt_kt;
                 for i in window.start..=window.end {
                     let z = Cf64::new(sqrt_e, 0.0).sub(self.poles[i]).scale(dopp);
-                    let w = faddeeva(z).scale(dopp * inv_e * SQRT_PI);
+                    // OpenMC's own Faddeeva and its order of multiplication
+                    // (`src/wmp.cpp`, `faddeeva(z) * dopp * invE * SQRT_PI`),
+                    // so the sum matches it bit for bit (gh:#2201).
+                    let (re, im) = petir::specfunc::faddeeva::faddeeva_integral_form(z.re, z.im);
+                    let w = Cf64::new(re, im).scale(dopp).scale(inv_e).scale(SQRT_PI);
                     let r = &self.residues[i];
                     sig_s += r[CH_SCATTER].mul(w).re;
                     sig_a += r[CH_ABSORPTION].mul(w).re;
@@ -118,7 +122,7 @@ pub(super) fn broaden_wmp_polynomials(e: f64, dopp: f64, n: usize) -> Vec<f64> {
     let (erf_beta, exp_m_beta2) = if beta > 6.0 {
         (1.0, 0.0)
     } else {
-        (erf(beta), (-beta * beta).r_exp())
+        (petir::specfunc::erf::erf(beta), (-beta * beta).r_exp())
     };
 
     let mut f = vec![0.0; n];
