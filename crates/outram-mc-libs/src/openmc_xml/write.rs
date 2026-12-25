@@ -8,6 +8,14 @@
 //! takes the one unfilled universe as the root. Ids are positions in the
 //! assembled arrays: surface `i` is `i + 1`, universe `u` is `u + 1` (the root
 //! is 0), lattice `l` is `LATTICE_ID + l`, material `m` is `m + 1`.
+//!
+//! **A lattice filled by more than one cell is written behind one wrapper
+//! universe** (`WRAPPER_ID + l`, a single unbounded cell), which those cells
+//! fill instead. The geometry and every coordinate are unchanged; there is one
+//! more level. Without it OpenMC's `count_universe_instances` walks the whole
+//! lattice once per filling cell per universe: on the full HTR-10 model
+//! (14 426 cells over an 18 954-tile TRISO lattice, 1502 universes) it was
+//! still counting after 10 minutes.
 
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
@@ -24,8 +32,10 @@ use crate::geometry::geometry::Geometry;
 use crate::geometry::lattice::{HexLattice, HexOrientation, Lattice, RectLattice, HEX_NONE};
 use crate::geometry::surface::{BoundaryType, SurfaceKind};
 
-/// The id of lattice 0; universe ids stay below it.
+/// The id of lattice 0; universe ids stay below `WRAPPER_ID`.
 const LATTICE_ID: usize = 1_000_000;
+/// The id of the wrapper universe of lattice 0.
+const WRAPPER_ID: usize = 900_000;
 
 /// The `<geometry>` element, and the indices of the materials it uses.
 pub fn write_geometry(geometry: &Geometry) -> Result<(String, BTreeSet<usize>), XmlError> {
@@ -36,6 +46,14 @@ pub fn write_geometry(geometry: &Geometry) -> Result<(String, BTreeSet<usize>), 
     let universe_id = |u: usize| {
         if u == geometry.root_universe { 0 } else { u + 1 }
     };
+    let mut fills = alloc::vec![0usize; geometry.lattices.len()];
+    for &u in &universes {
+        for &c in &geometry.universes[u].cell_indices {
+            if let CellFill::Lattice(l) = geometry.cells[c].fill {
+                fills[l] += 1;
+            }
+        }
+    }
     let mut out = String::from("<geometry>\n");
     let mut materials = BTreeSet::new();
     let mut surfaces = BTreeSet::new();
@@ -69,7 +87,8 @@ pub fn write_geometry(geometry: &Geometry) -> Result<(String, BTreeSet<usize>), 
                     let _ = write!(out, " fill=\"{}\"", universe_id(v));
                 }
                 CellFill::Lattice(l) => {
-                    let _ = write!(out, " fill=\"{}\"", LATTICE_ID + l);
+                    let base = if fills[l] > 1 { WRAPPER_ID } else { LATTICE_ID };
+                    let _ = write!(out, " fill=\"{}\"", base + l);
                 }
             }
             if let Some(t) = cell.temperature {
@@ -81,6 +100,15 @@ pub fn write_geometry(geometry: &Geometry) -> Result<(String, BTreeSet<usize>), 
             }
             out.push_str("/>\n");
         }
+    }
+    for &l in lattices.iter().filter(|&&l| fills[l] > 1) {
+        cell_id += 1;
+        let _ = write!(
+            out,
+            "<cell id=\"{cell_id}\" universe=\"{}\" fill=\"{}\"/>\n",
+            WRAPPER_ID + l,
+            LATTICE_ID + l
+        );
     }
     for &s in &surfaces {
         match surface_text(&geometry.surfaces[s], s + 1) {
@@ -111,7 +139,7 @@ fn reachable(geometry: &Geometry) -> Result<(Vec<usize>, BTreeSet<usize>), XmlEr
     let mut next = 0;
     while let Some(&u) = universes.get(next) {
         next += 1;
-        if u >= LATTICE_ID {
+        if u >= WRAPPER_ID - 1 {
             return Err(XmlError::Unsupported("too many universes".into()));
         }
         for &c in &geometry.universes[u].cell_indices {

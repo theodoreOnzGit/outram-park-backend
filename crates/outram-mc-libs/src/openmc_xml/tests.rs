@@ -206,7 +206,8 @@ fn a_written_geometry_reads_back_the_same() {
          <surface id=\"5\" type=\"z-plane\" coeffs=\"0\"/>\
          <surface id=\"6\" type=\"x-plane\" coeffs=\"0\"/>\
          <cell id=\"1\" region=\"-1 2 -3 (5 | -6) \" fill=\"10\"/>\
-         <cell id=\"2\" region=\"-1 2 -3 ~(5 | -6)\" fill=\"11\" translation=\"0.1 0.2 0\"/>\
+         <cell id=\"2\" region=\"-1 2 -3 ~(5 | -6) 6\" fill=\"11\" translation=\"0.1 0.2 0\"/>\
+         <cell id=\"7\" region=\"-1 2 -3 ~(5 | -6) -6\" fill=\"11\" translation=\"0.3 0 0.1\"/>\
          <cell id=\"3\" universe=\"2\" region=\"-4\" material=\"1\"/>\
          <cell id=\"4\" universe=\"2\" region=\"4\" material=\"2\"/>\
          <cell id=\"5\" universe=\"3\" material=\"2\"/>\
@@ -249,4 +250,6 @@ fn a_written_geometry_reads_back_the_same() {
         }
     }
     assert!(found[0] > 0 && found[1] > 0, "both materials sampled: {found:?}");
+    // Lattice 11 is filled twice, so it sits behind a wrapper universe.
+    assert!(written.contains("universe=\"900000\""), "{written}");
 }
