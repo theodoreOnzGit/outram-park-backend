@@ -184,6 +184,7 @@ fn filter_event(point: &ScorePoint, ev: &AnalogEvent, hist: &EventHistory) -> Fi
         weight: point.weight,
         particle: ParticleType::Neutron,
         cell_levels: current,
+        level_instances: hist.level_instances,
         universe_levels: core::array::from_fn(|l| hist.levels[l].1),
         n_levels: hist.n_levels,
         cell_born: hist.cell_born,

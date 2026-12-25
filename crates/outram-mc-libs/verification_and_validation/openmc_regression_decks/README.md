@@ -97,7 +97,12 @@ bit for bit. The port's trigger tested the per-generation `k`; it now tests the
 combined estimate, as upstream's `check_keff_trigger` does, and the check after
 a run uses the same test (a run stopped by the trigger was reported as an empty
 fission bank). The reference script now steps until OpenMC says it has finished
-and writes its own final state point. Decks with tally triggers are not ported.
+and writes its own final state point. ~~Decks with tally triggers are not ported.~~
+**CHANGED 2026-12-25:** tally triggers are ported (`Tally::with_trigger`, one
+triggered tally per run) and `trigger_tallies` is asserted. Its `k` trigger is
+never met, so the tally trigger was also probed in temporary copies with a
+loose `k` threshold (0.05): at tally thresholds 0.5 and 0.0095, OpenMC stops at
+batch 10 and 15, and both runs match it bit for bit.
 
 **Last two differences closed the same day; 44 of 44 identical** (k and source
 bank). Causes, each shown by splitting the deck:

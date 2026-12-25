@@ -728,7 +728,7 @@ pub(crate) fn run_keff_csg_seq_progress<G: FnMut(GenerationProgress) + Send>(
             break;
         }
 
-        if keff_trigger_stops(settings, active, &active_k, openmc_keff.combined()) {
+        if triggers_stop(settings, active, &active_k, openmc_keff.combined(), tally.as_deref()) {
             break;
         }
         // gh:#699: stop as soon as the lost-particle limit is hit, as upstream
@@ -1122,7 +1122,7 @@ pub(crate) fn run_keff_csg_par_progress<G: FnMut(GenerationProgress) + Send>(
             }
             // The `k` trigger, as the sequential path (GitHub #461).
             // ~~Checked only on the sequential path~~ until 2026-09-30.
-            if keff_trigger_stops(settings, active, &active_k, openmc_keff.combined()) {
+            if triggers_stop(settings, active, &active_k, openmc_keff.combined(), tally.as_deref()) {
                 break;
             }
             // gh:#699: as the sequential path.
@@ -1977,7 +1977,7 @@ fn score_flight(
         if let (Some(m), false) = (material, delayed) {
             let flux = hist.collision_flux.unwrap_or(point.weight * distance);
             let no_fission = macro_xs.is_some_and(|x| x.fission == 0.0);
-            let sums = crate::tally::scoring::nuclide_sums(t, point.energy, flux, m, nuclides, None, no_fission, urr_seed, cache, hist.energy_after);
+            let sums = crate::tally::scoring::nuclide_sums(t, point.energy, flux, m, nuclides, None, no_fission, urr_seed, cache, hist.energy_after, hist.heating_k);
             if !sums.is_empty() {
                 crate::tally::scoring::score_summed(batch, t, point, distance, xs.as_ref(), hist, &sums);
                 return;
@@ -2021,7 +2021,7 @@ fn score_flight(
         }
         if let Some(m) = material {
             let flux = of_bin.collision_flux.unwrap_or(point.weight * distance);
-            let sums = crate::tally::scoring::nuclide_sums(t, point.energy, flux, m, nuclides, *nuclide, no_fission, urr_seed, cache, of_bin.energy_after);
+            let sums = crate::tally::scoring::nuclide_sums(t, point.energy, flux, m, nuclides, *nuclide, no_fission, urr_seed, cache, of_bin.energy_after, of_bin.heating_k);
             if !sums.is_empty() {
                 crate::tally::scoring::score_summed(batch, t, point, distance, xs.as_ref(), &of_bin, &sums);
                 continue;
@@ -2452,6 +2452,9 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
         // Event-history state for the history-field tally filters (gh:#261,
         // 2026-11-18): reads and tallies only, no random number, no decision.
         let mut hist = EventHistory::at_birth(r);
+        if !vr.fixed_source {
+            hist.heating_k = Some(k_running);
+        }
 
         if let Some(t) = tracks.as_deref_mut() {
             // Unconditionally: `begin` is what counts a refused track, and
@@ -2597,6 +2600,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
             let r_flight = r;
             hist.located(cell_idx, path.material);
             hist.set_levels(path.levels.iter().map(|c| (c.cell, c.universe)));
+            hist.set_level_instances(geom, &path.levels, tally);
             if let Some(crossing) = pending_surface.take() {
                 let event = SurfaceEvent { cell_idx, universe_idx: leaf.universe, cell_instance, material_from: hist.material_last, ..crossing };
                 score_surface(tally, extra.as_deref_mut(), batch, geom, &hist, &event);
@@ -3622,6 +3626,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                                 surface: i_surf,
                                 r,
                                 u,
+                                sense: crate::tally::history_events::crossing_sign(geom, &path.levels, i_surf, d_bound.distance),
                                 energy: e,
                                 weight: w,
                                 time: time_s,
@@ -3637,7 +3642,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                                 here.n_levels_last = hist.n_levels;
                                 score_surface(tally, extra.as_deref_mut(), batch, geom, &here, &event);
                                 if turns {
-                                    let after = SurfaceEvent { u: crossed.u, material_from: hist.material, ..event };
+                                    let after = SurfaceEvent { u: crossed.u, sense: -event.sense, material_from: hist.material, ..event };
                                     score_surface(tally, extra.as_deref_mut(), batch, geom, &here, &after);
                                 }
                             } else {
@@ -3782,6 +3787,19 @@ fn keff_trigger_stops(settings: &KeffSettings, active: bool, active_k: &[f64], c
         TriggerMetric::RelativeError => sd / k,
     };
     uncertainty <= trig.threshold
+}
+
+/// `check_triggers` (`src/tallies/trigger.cpp`): stop once the `k` trigger and
+/// every tally trigger are met. A tally trigger alone also stops a run, from
+/// `keff_trigger_min_active` active generations (gh:#2201).
+fn triggers_stop(settings: &KeffSettings, active: bool, active_k: &[f64], combined: Option<(f64, f64)>, tally: Option<&Tally>) -> bool {
+    let tally = tally.filter(|t| !t.triggers.is_empty());
+    let keff_met = keff_trigger_stops(settings, active, active_k, combined);
+    let Some(tally) = tally else {
+        return keff_met;
+    };
+    let checkable = active && active_k.len() >= settings.keff_trigger_min_active.max(2);
+    checkable && (settings.keff_trigger.is_none() || keff_met) && tally.trigger_ratio() <= 1.0
 }
 
 /// `k` trigger (GitHub #263): whether the eigenvalue's own uncertainty meets
@@ -4971,6 +4989,7 @@ impl ExtraScoring {
                     filters: t.filters.clone(),
                     scores: t.scores.clone(),
                     bins: Vec::new(), derivative: None, estimator: Default::default(),
+                    triggers: Vec::new(),
                 })
                 .collect(),
             batches: self.batches.iter().map(|b| vec![0.0; b.len()]).collect(),
@@ -5554,6 +5573,7 @@ mod scored_step_tests {
             ],
             scores: vec![ScoreType::Flux, ScoreType::NuFission],
             bins: vec![], derivative: None, estimator: Default::default(),
+            triggers: Vec::new(),
         }
     }
 

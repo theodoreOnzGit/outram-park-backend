@@ -1033,6 +1033,27 @@ impl Geometry {
         Some(FilterKind::Distribcell(crate::tally::filter_extra::DistribcellFilter { cell_idx, n_instances: offsets.n_instances }))
     }
 
+    /// `openmc.CellInstanceFilter`: one bin per `(cell id, instance)` pair.
+    /// `Err` holds the id no cell has, or that could not be numbered.
+    pub fn cell_instance_filter(&self, pairs: &[(i32, usize)]) -> Result<FilterKind, i32> {
+        let lowered = self.lower();
+        let mut tables: Vec<DistribcellOffsets> = Vec::new();
+        let mut indexed = Vec::with_capacity(pairs.len());
+        for &(id, instance) in pairs {
+            let Some(cell) = lowered.cell_ids.iter().position(|&c| c == Some(id)) else {
+                return Err(id);
+            };
+            if !tables.iter().any(|t| t.target == cell) {
+                match DistribcellOffsets::build(&lowered.geometry, cell) {
+                    Ok(table) => tables.push(table),
+                    Err(_) => return Err(id),
+                }
+            }
+            indexed.push((cell, instance));
+        }
+        Ok(FilterKind::CellInstance(crate::tally::filter_extra::CellInstanceFilter { pairs: indexed, tables }))
+    }
+
     /// Lower to the transport's types. Surfaces, materials and nuclides are
     /// numbered in order of first use.
     #[must_use]

@@ -1797,6 +1797,7 @@ pub fn matrix_tally(id: i32, groups: &GroupStructure, material_indices: Vec<usiz
         // rejects it. That is what lets chi ride along without another pass.
         scores: MATRIX_SCORE_TYPES.to_vec(),
         bins: vec![TallyBin::default(); n * MATRIX_SCORES], derivative: None, estimator: Default::default(),
+        triggers: Vec::new(),
     }
 }
 
@@ -1825,6 +1826,7 @@ mod tests {
             filters: vec![],
             scores: SCALAR_SCORES.to_vec(),
             bins, derivative: None, estimator: Default::default(),
+            triggers: Vec::new(),
         }
     }
 
@@ -1845,6 +1847,7 @@ mod tests {
             filters: vec![],
             scores: MATRIX_SCORE_TYPES.to_vec(),
             bins, derivative: None, estimator: Default::default(),
+            triggers: Vec::new(),
         }
     }
 
@@ -2503,6 +2506,7 @@ mod tests {
             filters: vec![],
             scores: SCALAR_SCORES.to_vec(),
             bins: sb, derivative: None, estimator: Default::default(),
+            triggers: Vec::new(),
         };
         let matrix = Tally {
             id: 2,
@@ -2510,6 +2514,7 @@ mod tests {
             filters: vec![],
             scores: vec![ScoreType::NuScatter, ScoreType::NuFission],
             bins: mb, derivative: None, estimator: Default::default(),
+            triggers: Vec::new(),
         };
         let lib = condense(&two_group(), &["z".into()], &scalar, &matrix, 2).expect("condense");
         let z = &lib.zones[0];
@@ -2635,6 +2640,7 @@ mod tests {
             filters: vec![],
             scores: MATRIX_SCORE_TYPES.to_vec(),
             bins: mb, derivative: None, estimator: Default::default(),
+            triggers: Vec::new(),
         };
         let lib = condense(&two_group(), &["z".into()], &scalar, &matrix, 1).expect("condense");
         let z = &lib.zones[0];

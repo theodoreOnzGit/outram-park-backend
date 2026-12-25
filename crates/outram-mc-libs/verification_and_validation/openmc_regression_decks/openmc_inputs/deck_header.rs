@@ -134,10 +134,14 @@ fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: b
     let mut tracked = keff.clone();
     tracked.track_log = Some(log.clone());
     let traced = outrammc::Model::new(geometry.clone(), outrammc::Settings::from_keff(&tracked, source));
+    let for_passes = geometry.clone();
     let settings = outrammc::Settings::from_keff(&keff, source);
     let mut model = outrammc::Model::new(geometry, settings);
     let nuclides = load(&mut model, ptables, resonance, bound);
-    let result = match model.run(&nuclides) {
+    // A tally trigger decides how long the run is, so the `k` run carries
+    // the deck's triggered tally (the generator allows one).
+    let mut triggered = tallies.iter().find(|t| !t.0.triggers.is_empty()).map(|(tally, _, _, split)| with_nuclides(tally.clone(), split, &nuclides));
+    let result = match model.run_tallied(&nuclides, triggered.as_mut()) {
         Ok(result) => result,
         Err(e) => panic!("{e}"),
     };
@@ -155,9 +159,18 @@ fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: b
 
     // Every tally of the deck: FNV-1a over each bin's (sum, sum_sq), in
     // OpenMC's order. A tally is passive, so each runs in its own pass.
+    let mut passes = keff.clone();
+    if triggered.is_some() {
+        // Each pass runs the generations the triggered run just matched.
+        passes.keff_trigger = None;
+        passes.n_active = openmc.len() - passes.n_inactive;
+    }
+    let mut each = outrammc::Model::new(for_passes, outrammc::Settings::from_keff(&passes, source));
+    let _ = load(&mut each, ptables, resonance, bound);
     for (tally, bins, expected, split) in tallies {
         let mut tally = with_nuclides(tally, split, &nuclides);
-        if let Err(e) = model.run_tallied(&nuclides, Some(&mut tally)) {
+        tally.triggers.clear();
+        if let Err(e) = each.run_tallied(&nuclides, Some(&mut tally)) {
             panic!("{e}");
         }
         assert_tally(&tally, bins, expected);
@@ -228,7 +241,10 @@ fn with_nuclides(mut tally: Tally, names: &[&str], nuclides: &[Nuclide]) -> Tall
         let mut filters = tally.filters.clone();
         filters.push(FilterKind::Nuclide(NuclideFilter { nuclides: bins, multiply_density: true }));
         let estimator = tally.estimator;
+        // A trigger's score index holds: the nuclide bins are a filter.
+        let triggers = tally.triggers.clone();
         tally = Tally::new(tally.id, "", filters, tally.scores.clone()).with_estimator(estimator);
+        tally.triggers = triggers;
     }
     tally
 }

@@ -392,6 +392,10 @@ pub struct Tally {
     pub derivative: Option<crate::tally::derivative::TallyDerivative>,
     /// The estimator; surface and mesh-surface tallies ignore it.
     pub estimator: TallyEstimator,
+    /// `(score index, trigger)`: an eigenvalue run with a tally that has any
+    /// stops only once each of them, and the `k` trigger if set, is met
+    /// (`check_triggers`, `src/tallies/trigger.cpp`).
+    pub triggers: Vec<(usize, crate::tally::trigger::Trigger)>,
 }
 
 impl Tally {
@@ -400,6 +404,25 @@ impl Tally {
     pub fn with_estimator(mut self, estimator: TallyEstimator) -> Self {
         self.estimator = estimator;
         self
+    }
+
+    /// Add a trigger on score `score`, over every filter bin of it.
+    #[must_use]
+    pub fn with_trigger(mut self, score: usize, trigger: crate::tally::trigger::Trigger) -> Self {
+        self.triggers.push((score, trigger));
+        self
+    }
+
+    /// The largest uncertainty / threshold ratio of [`Self::triggers`]
+    /// (`check_tally_triggers`): at most 1 once all are met, zero without any.
+    #[must_use]
+    pub fn trigger_ratio(&self) -> f64 {
+        let n = self.n_realizations() as usize;
+        let stride = self.scores.len().max(1);
+        self.triggers.iter().fold(0.0, |worst, (score, trigger)| {
+            let stats: Vec<_> = self.bins.iter().skip(*score).step_by(stride).map(|b| crate::tally::trigger::BinStats { sum: b.sum, sum_sq: b.sum_sq }).collect();
+            worst.max(crate::tally::trigger::limiting_ratio(&stats, n, core::slice::from_ref(trigger)))
+        })
     }
 
     /// Realizations (flushed batches) this tally has accumulated: the largest bin
@@ -535,6 +558,7 @@ mod validate_tests {
             filters: vec![FilterKind::mu(vec![-1.0, 0.0, 1.0])],
             scores: vec![ScoreType::Scatter],
             bins: vec![], derivative: None, estimator: Default::default(),
+            triggers: Vec::new(),
         };
         let e = t.validate().unwrap_err();
         assert!(e.contains("scattering cosine"), "{e}");
@@ -563,7 +587,7 @@ mod realization_tests {
     /// remembers `n_active`; `mean(40)` shows the old mistake.
     #[test]
     fn a_tally_reports_its_own_realization_count() {
-        let mut t = Tally { id: 1, name: "n".into(), filters: vec![], scores: vec![ScoreType::Flux], bins: vec![TallyBin::default()], derivative: None, estimator: TallyEstimator::TrackLength };
+        let mut t = Tally { id: 1, name: "n".into(), filters: vec![], scores: vec![ScoreType::Flux], bins: vec![TallyBin::default()], derivative: None, estimator: TallyEstimator::TrackLength, triggers: Vec::new() };
         assert_eq!(t.n_realizations(), 0);
         for _ in 0..4 {
             t.bins[0].score(10.0);
@@ -660,12 +684,32 @@ impl Tally {
     /// `openmc.Tally`: empty bins sized from the filters and scores.
     #[must_use]
     pub fn new(id: i32, name: impl Into<String>, filters: Vec<FilterKind>, scores: Vec<ScoreType>) -> Self {
-        let mut tally = Tally { id, name: name.into(), filters, scores, bins: Vec::new(), derivative: None, estimator: TallyEstimator::TrackLength };
+        let mut tally = Tally { id, name: name.into(), filters, scores, bins: Vec::new(), derivative: None, estimator: TallyEstimator::TrackLength, triggers: Vec::new() };
         tally.bins = vec![TallyBin::default(); tally.n_bins()];
         // `Tally::set_filters`: a reaction filter needs the collision.
         if tally.filters.iter().any(|f| matches!(f, FilterKind::Reaction(_))) {
             tally.estimator = TallyEstimator::Collision;
         }
         tally
+    }
+}
+
+#[cfg(test)]
+mod trigger_tests {
+    use super::*;
+
+    /// Two batches of 0.9 and 1.1: mean 1, standard error 0.1, so twice a
+    /// relative-error threshold of 0.05 and half of one of 0.2.
+    #[test]
+    fn a_trigger_ratio_is_the_worst_uncertainty_over_its_threshold() {
+        use crate::tally::trigger::{Trigger, TriggerMetric};
+        let at = |threshold| Trigger { metric: TriggerMetric::RelativeError, threshold, ignore_zeros: false };
+        let mut t = Tally::new(1, "", Vec::new(), vec![ScoreType::Flux]).with_trigger(0, at(0.05));
+        for b in &mut t.bins {
+            (b.sum, b.sum_sq, b.count) = (2.0, 2.02, 2);
+        }
+        assert!((t.trigger_ratio() - 2.0).abs() < 1.0e-9);
+        t.triggers = vec![(0, at(0.2))];
+        assert!((t.trigger_ratio() - 0.5).abs() < 1.0e-9);
     }
 }

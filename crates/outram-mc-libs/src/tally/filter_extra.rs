@@ -566,19 +566,37 @@ impl Filter for ParentNuclideFilter {
 /// tally. This is what gives a per-pebble or per-pin result out of a repeated
 /// universe.
 ///
-/// # Scope note
-///
-/// Upstream also walks the coordinate stack so that an *enclosing* cell can
-/// match, and has a `material_cells_only_` switch for that. This port matches
-/// the **lowest** coordinate level only, which is the `material_cells_only_`
-/// behaviour, because this crate's `FilterEvent` carries the leaf cell rather
-/// than the whole stack. A filter listing a non-leaf cell therefore matches
-/// nothing here where upstream would match it — stated rather than left to be
-/// discovered, and the reason [`Self::new`] cannot detect it.
+/// Every coordinate level can match, leaf first then root downwards, as
+/// `get_all_bins` with `material_cells_only_` off. The per-level instances
+/// come from [`Self::tables`]; without them only the leaf matches, on
+/// [`FilterEvent::cell_instance`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CellInstanceFilter {
     /// `(cell index, instance)` pairs, in bin order.
     pub pairs: Vec<(usize, usize)>,
+    /// One offset table per distinct cell in `pairs`, for the transport.
+    pub tables: Vec<crate::geometry::distribcell::DistribcellOffsets>,
+}
+
+impl CellInstanceFilter {
+    /// Every bin the event is in.
+    pub fn matching_bins<'a>(&'a self, ev: &'a FilterEvent) -> impl Iterator<Item = usize> + 'a {
+        let bin = move |cell: usize, instance: Option<usize>| {
+            let i = instance?;
+            self.pairs.iter().position(|&(c, n)| c == cell && n == i)
+        };
+        let at = |l: usize| (ev.level_instances[l] != usize::MAX).then_some(ev.level_instances[l]);
+        let leaf_level = (0..ev.n_levels).find(|&l| ev.cell_levels[l] == ev.cell_idx);
+        let leaf = bin(ev.cell_idx, leaf_level.and_then(at).or(ev.cell_instance));
+        let above = (0..ev.n_levels).filter_map(move |l| {
+            let cell = ev.cell_levels[l];
+            if cell == ev.cell_idx {
+                return None;
+            }
+            bin(cell, at(l))
+        });
+        leaf.into_iter().chain(above)
+    }
 }
 
 impl Filter for CellInstanceFilter {
@@ -586,10 +604,7 @@ impl Filter for CellInstanceFilter {
         self.pairs.len()
     }
     fn get_bin(&self, ev: &FilterEvent) -> Option<usize> {
-        let inst = ev.cell_instance?;
-        self.pairs
-            .iter()
-            .position(|&(c, i)| c == ev.cell_idx && i == inst)
+        self.matching_bins(ev).next()
     }
 }
 
@@ -717,6 +732,10 @@ pub struct MeshSurfaceFilter {
     ///
     /// [`MeshSurfaceRaytrace::Corrected`]: crate::tally::mesh::MeshSurfaceRaytrace::Corrected
     pub raytrace: crate::tally::mesh::MeshSurfaceRaytrace,
+    /// OpenMC's `n_dimension_`: the axes that have faces (3 unless
+    /// [`Self::with_dimensions`]). A 1-D or 2-D mesh has `4 n_dim` surface
+    /// bins per element; its other axes must reach past the geometry.
+    pub dimensions: usize,
 }
 
 impl MeshSurfaceFilter {
@@ -731,10 +750,10 @@ impl MeshSurfaceFilter {
     pub fn new(mesh: MeshKind) -> Result<Self, String> {
         let axes_ok = |g: [usize; 3]| g.iter().all(|&n| n >= 1);
         match &mesh {
-            MeshKind::Regular(_) => Ok(Self { mesh, raytrace: Default::default() }),
-            MeshKind::Rectilinear(m) if axes_ok(m.dimension()) => Ok(Self { mesh, raytrace: Default::default() }),
-            MeshKind::Cylindrical(m) if axes_ok(m.dimension()) => Ok(Self { mesh, raytrace: Default::default() }),
-            MeshKind::Spherical(m) if axes_ok(m.dimension()) => Ok(Self { mesh, raytrace: Default::default() }),
+            MeshKind::Regular(_) => Ok(Self { mesh, raytrace: Default::default(), dimensions: 3 }),
+            MeshKind::Rectilinear(m) if axes_ok(m.dimension()) => Ok(Self { mesh, raytrace: Default::default(), dimensions: 3 }),
+            MeshKind::Cylindrical(m) if axes_ok(m.dimension()) => Ok(Self { mesh, raytrace: Default::default(), dimensions: 3 }),
+            MeshKind::Spherical(m) if axes_ok(m.dimension()) => Ok(Self { mesh, raytrace: Default::default(), dimensions: 3 }),
             MeshKind::Unstructured(_) => Err("mesh-surface currents are not implemented on an \
                  unstructured mesh (upstream fatal_errors too); returning no crossings \
                  would read as a track that crossed nothing"
@@ -763,6 +782,18 @@ impl MeshSurfaceFilter {
             self.raytrace,
         )
         .unwrap_or_default()
+        .into_iter()
+        // 12 faces an element from the 3-D walk; a padded axis is never
+        // crossed, so only the stride differs.
+        .map(|b| b / 12 * 4 * self.dimensions + b % 12)
+        .collect()
+    }
+
+    /// The first `n` axes (1 to 3) are the mesh's own.
+    #[must_use]
+    pub fn with_dimensions(mut self, n: usize) -> Self {
+        self.dimensions = n.clamp(1, 3);
+        self
     }
 
     /// The same filter binned by the port of upstream's `raytrace_mesh`,
@@ -781,7 +812,7 @@ impl MeshSurfaceFilter {
 
 impl Filter for MeshSurfaceFilter {
     fn n_bins(&self) -> usize {
-        self.mesh.n_surface_bins().unwrap_or(0)
+        self.mesh.n_surface_bins().unwrap_or(0) / 12 * 4 * self.dimensions
     }
     fn get_bin(&self, ev: &FilterEvent) -> Option<usize> {
         // Genuinely partial when a track crosses several faces. `matches` is

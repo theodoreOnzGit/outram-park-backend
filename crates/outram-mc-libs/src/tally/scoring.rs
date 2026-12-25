@@ -254,6 +254,7 @@ pub(crate) fn score_delayed_nuclides(
         weight: point.weight,
         particle: ParticleType::Neutron,
         cell_levels: current,
+        level_instances: hist.level_instances,
         universe_levels: core::array::from_fn(|l| hist.levels[l].1),
         n_levels: hist.n_levels,
         cell_born: hist.cell_born,
@@ -309,6 +310,7 @@ pub(crate) fn nuclide_sums(
     urr_seed: u64,
     cache: &mut crate::material::material::NuclideXsCache,
     energy_after: Option<f64>,
+    heating_k: Option<f64>,
 ) -> Vec<Option<f64>> {
     use crate::material::nuclide::function_at;
     let summed = |s: &ScoreType| {
@@ -368,6 +370,22 @@ pub(crate) fn nuclide_sums(
                         let sigma = if nuclide.needs_urr_draw(energy) { x.absorption - x.fission } else { nuclide.tabulated_xs(102, energy) };
                         sum += sigma * n * flux;
                     }
+                    // `get_nuclide_neutron_heating`: the eigenvalue kerma
+                    // scales its non-fission part by `k`. The total sums
+                    // `density * kerma` and multiplies by the flux once.
+                    ScoreType::Mt(301) => {
+                        let mut kerma = nuclide.tabulated_xs(301, energy);
+                        if let (Some(k), true) = (heating_k, kerma != 0.0) {
+                            let fission = nuclide.fission_release().filter(|r| r.fragments.is_some()).map_or(0.0, |r| {
+                                (function_at(r.fragments.as_ref(), energy) + function_at(r.betas.as_ref(), energy)) * x.fission
+                            });
+                            kerma = k * (kerma - fission) + fission;
+                        }
+                        sum += match only {
+                            Some(_) => kerma * n * flux,
+                            None => n * kerma,
+                        };
+                    }
                     ScoreType::Mt(mt) => sum += nuclide.tabulated_xs(*mt, energy) * n * flux,
                     ScoreType::KappaFission => {
                         if let Some(r) = nuclide.fission_release() {
@@ -413,7 +431,7 @@ pub(crate) fn nuclide_sums(
                 }
             }
             // The fission-q total is multiplied by the flux once, at the end.
-            if only.is_none() && matches!(score, ScoreType::FissionQPrompt | ScoreType::FissionQRecoverable) {
+            if only.is_none() && matches!(score, ScoreType::FissionQPrompt | ScoreType::FissionQRecoverable | ScoreType::Mt(301)) {
                 sum *= flux;
             }
             Some(sum)
@@ -688,6 +706,7 @@ fn score_length_like(batch: &mut [f64], tally: &Tally, point: &ScorePoint, dista
         // the default 1.0 and so made a `WeightFilter` see every event at unit
         // weight.
         cell_levels: core::array::from_fn(|l| hist.levels[l].0),
+        level_instances: hist.level_instances,
         universe_levels: core::array::from_fn(|l| hist.levels[l].1),
         n_levels: hist.n_levels,
         cell_born: hist.cell_born,
@@ -778,6 +797,7 @@ fn score_length_like(batch: &mut [f64], tally: &Tally, point: &ScorePoint, dista
     let many_cells = tally.filters.iter().any(|f| match f {
         FilterKind::Cell(c) => c.matching_bins(&ev).nth(1).is_some(),
         FilterKind::Universe(u) => u.matching_bins(&ev).nth(1).is_some(),
+        FilterKind::CellInstance(c) => c.matching_bins(&ev).nth(1).is_some(),
         _ => false,
     });
     // A reaction filter matches every bin that sums in the event's MT.
@@ -899,6 +919,14 @@ fn score_track_length_split(
             continue;
         }
         if let FilterKind::Cell(c) = f {
+            let bins: Vec<(usize, f64)> = c.matching_bins(ev).map(|b| (b, 1.0)).collect();
+            if bins.is_empty() {
+                return;
+            }
+            per_filter.push(bins);
+            continue;
+        }
+        if let FilterKind::CellInstance(c) = f {
             let bins: Vec<(usize, f64)> = c.matching_bins(ev).map(|b| (b, 1.0)).collect();
             if bins.is_empty() {
                 return;
@@ -1050,6 +1078,7 @@ pub fn score_fission_birth_hist(
         surface_idx: usize::MAX,
         position,
         cell_levels: core::array::from_fn(|l| hist.levels[l].0),
+        level_instances: hist.level_instances,
         universe_levels: core::array::from_fn(|l| hist.levels[l].1),
         n_levels: hist.n_levels,
         ..Default::default()
@@ -1226,6 +1255,7 @@ pub fn score_scatter_matrix_full(
         position,
         mu,
         cell_levels: core::array::from_fn(|l| hist.levels[l].0),
+        level_instances: hist.level_instances,
         universe_levels: core::array::from_fn(|l| hist.levels[l].1),
         n_levels: hist.n_levels,
         ..Default::default()

@@ -490,6 +490,7 @@ fn add_tally(extra: &mut ExtraScoring, filters: Vec<FilterKind>, scores: Vec<Sco
         filters,
         scores,
         bins: vec![], derivative: None, estimator: Default::default(),
+        triggers: Vec::new(),
     };
     let mut i = 0;
     while let Some(have) = extra.tallies().get(i) {

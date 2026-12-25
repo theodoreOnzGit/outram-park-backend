@@ -62,7 +62,7 @@ use crate::geometry::cell::CellFill;
 use crate::geometry::geometry::{Coord, Geometry};
 
 /// Offset tables for one target cell.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DistribcellOffsets {
     /// The cell whose instances are numbered.
     pub target: usize,

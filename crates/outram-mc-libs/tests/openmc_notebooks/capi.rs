@@ -167,6 +167,7 @@ fn run_and_read(
         scores: vec![ScoreType::Flux, ScoreType::NuFission],
         bins: vec![TallyBin::default(); 2], // 1 cell × 2 scores
         derivative: None, estimator: Default::default(),
+        triggers: Vec::new(),
     };
 
     let src = SourceBox {

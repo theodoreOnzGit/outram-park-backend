@@ -120,7 +120,9 @@ SCORES = {"flux": "Flux", "total": "Total", "fission": "Fission", "absorption": 
           "current": "Current", "delayed-nu-fission": "DelayedNuFission", "prompt-nu-fission": "PromptNuFission",
           "inverse-velocity": "InverseVelocity", "decay-rate": "DecayRate", "fission-q-prompt": "FissionQPrompt",
           "nu-scatter": "NuScatter", "events": "Events", "fission-q-recoverable": "FissionQRecoverable",
-          "elastic": "ScatterN", "(n,2n)": "Mt(16)", "(n,3n)": "Mt(17)", "(n,n1)": "Mt(51)"}
+          "elastic": "ScatterN", "(n,2n)": "Mt(16)", "(n,3n)": "Mt(17)", "(n,n1)": "Mt(51)", "H1-production": "Mt(203)", "H2-production": "Mt(204)",
+          "H3-production": "Mt(205)", "He3-production": "Mt(206)", "He4-production": "Mt(207)", "heating": "Mt(301)",
+          "damage-energy": "Mt(444)"}
 
 # What the analog estimator of the port computes.
 ANALOG_SCORES = {"flux", "total", "scatter", "nu-scatter", "absorption", "fission", "nu-fission",
@@ -212,9 +214,10 @@ def tally_filter(f, materials):
             raise Unsupported(f"{type(mesh).__name__}")
         if type(f) is openmc.MeshSurfaceFilter:
             flat = type(mesh) is openmc.RegularMesh and len(mesh.dimension) < 3
-            if f.translation is not None or f.rotation is not None or flat:
-                raise Unsupported("surface current on a moved or lower-dimensional mesh")
-            return f"FilterKind::MeshSurface(match MeshSurfaceFilter::new({mesh_kind}) {{ Ok(f) => f.with_openmc_raytrace(), Err(e) => panic!(\"{{e}}\") }})"
+            if f.translation is not None or f.rotation is not None:
+                raise Unsupported("surface current on a moved mesh")
+            axes = f".with_dimensions({len(mesh.dimension)})" if flat else ""
+            return f"FilterKind::MeshSurface(match MeshSurfaceFilter::new({mesh_kind}) {{ Ok(f) => f.with_openmc_raytrace(){axes}, Err(e) => panic!(\"{{e}}\") }})"
         shift, turn = f.translation, getattr(f, "rotation", None)
         if type(f) is openmc.MeshBornFilter:
             if shift is not None or turn is not None:
@@ -240,6 +243,9 @@ def tally_filter(f, materials):
     if type(f) is openmc.DistribcellFilter:
         cell = int(f.bins[0])
         return f"match cells.distribcell_filter({cell}) {{ Some(f) => f, None => panic!(\"no cell {cell}\") }}"
+    if type(f) is openmc.CellInstanceFilter:
+        pairs = ", ".join(f"({int(c)}, {int(i)})" for c, i in f.bins)
+        return f"match cells.cell_instance_filter(&[{pairs}]) {{ Ok(f) => f, Err(id) => panic!(\"no cell {{id}}\") }}"
     if type(f) is openmc.SphericalHarmonicsFilter:
         if f.cosine != "particle":
             raise Unsupported("scattering-cosine spherical harmonics")
@@ -295,6 +301,13 @@ def one_tally(model, references, tally):
     names = ", ".join(f'"{n}"' for n in nuclides)
     estimator = {"collision": ".with_estimator(TallyEstimator::Collision)",
                  "analog": ".with_estimator(TallyEstimator::Analog)"}.get(kind, "")
+    for trigger in tally.triggers:
+        metric = {"std_dev": "StandardDeviation", "variance": "Variance", "rel_err": "RelativeError"}[trigger.trigger_type]
+        listed = list(tally.scores) if "all" in trigger.scores else list(trigger.scores)
+        for score in listed:
+            estimator += (f".with_trigger({list(tally.scores).index(score)}, outrammc::Trigger {{ "
+                          f"metric: outrammc::TriggerMetric::{metric}, threshold: {num(trigger.threshold)}, "
+                          f"ignore_zeros: {str(bool(trigger.ignore_zeros)).lower()} }})")
     return (f"(Tally::new({tally.id}, \"\", vec![{filters}], vec![{scores}]){estimator}, {bins}, {digest}, &[{names}][..])")
 
 
@@ -461,8 +474,9 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
         raise Unsupported(f"run mode {st.run_mode}")
     lines = []
     default_temperature = float(xml.find("settings").findtext("temperature_default") or 293.6)
-    tallied_cells = {int(getattr(b, "id", b)) for t in model.tallies for f in t.filters
-                     if type(f) in (openmc.CellFilter, openmc.CellFromFilter, openmc.CellBornFilter,
+    tallied_cells = {int(b[0]) if type(f) is openmc.CellInstanceFilter else int(getattr(b, "id", b))
+                     for t in model.tallies for f in t.filters
+                     if type(f) in (openmc.CellFilter, openmc.CellInstanceFilter, openmc.CellFromFilter, openmc.CellBornFilter,
                                       openmc.DistribcellFilter) for b in f.bins}
     SURFACE_NAMES.clear()
     UNIVERSE_NAMES.clear()
@@ -711,7 +725,7 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
     active_generations = st.batches - inactive
     keff_trigger = settings_xml.find("keff_trigger")
     if settings_xml.findtext("trigger/active") == "true":
-        if keff_trigger is None or any(t.triggers for t in model.tallies):
+        if keff_trigger is None or sum(1 for t in model.tallies if t.triggers) > 1:
             raise Unsupported("tally triggers")
         if settings_xml.findtext("trigger/batch_interval") is None:
             interval = "predicted"

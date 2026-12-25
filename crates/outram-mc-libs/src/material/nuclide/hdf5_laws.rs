@@ -909,6 +909,7 @@ mod tests {
             urr: Default::default(),
             primary_temperature: String::new(),
             fission_q: (None, None),
+            fission_fragments_betas: (None, None),
         }
     }
 
