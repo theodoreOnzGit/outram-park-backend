@@ -2739,7 +2739,12 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                 // **CORRECTED 2026-11-19.** Counted in `ends.lost` and
                 // `lost_locate`, which feeds the lost-particle limit.
                 ends.record_lost();
-                record_track_state(&mut tracks, observe, r, u, e, time_s, w, TrackEvent::Lost, usize::MAX, None);
+                // A particle lost on leaving a surface already has the state
+                // of that crossing; OpenMC writes one, at death (states are
+                // written at the start of an event and at death).
+                if on_surface == SurfaceToken::NONE {
+                    record_track_state(&mut tracks, observe, r, u, e, time_s, w, TrackEvent::Lost, usize::MAX, None);
+                }
                 break 'history;
             };
             let leaf = *path.leaf();

@@ -288,3 +288,20 @@ with the statepoint's `entropy`.
 **Result:** the `entropy` deck (10 generations) is bit-identical. Two cases
 that had been left out of the deck list, `filter_distribcell/case-4` and
 `torus/large_major`, were added and match. Deck tests 136/136.
+
+## Edges and corners of a reflective box (2026-12-25, gh:#2201)
+
+**Method.** `openmc_inputs/corner_decks.py` writes one fixed-source deck per
+ray (5 starts within 1e-7 cm of an edge or corner, 6 directions, water at
+0.5 g/cm3); `gen_deck.py` turns them into `tests/openmc_corner_decks.rs`:
+
+```bash
+python corner_decks.py <empty dir>
+python gen_deck.py <that dir> <libopenmc.so> <shim.so> \
+    ../../../tests/openmc_corner_decks.rs $(ls <that dir>)
+```
+
+(then restore the file's header). **Result:** 30/30 bit-identical: tracks,
+tallies and lost particles. A ray that hits an edge exactly is lost after
+reflecting, in OpenMC and here alike. One departure was found and fixed: a
+particle lost on leaving a surface wrote a second track state.
