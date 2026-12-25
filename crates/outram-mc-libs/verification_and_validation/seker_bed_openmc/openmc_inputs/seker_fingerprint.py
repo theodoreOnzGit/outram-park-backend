@@ -1,18 +1,14 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-"""OpenMC on the HTR-10 Seker bed: `k` of every generation by every estimator,
+"""OpenMC on the full HTR-10 model: `k` of every generation by every estimator,
 a fingerprint of every bank, and the wall time, with and without PETIR's maths.
 
-    python3 seker_fingerprint.py --export DIR --layers N --xs cross_sections.xml \\
-        --lib libopenmc.so --shim libpetir_libm_shim.so --tap libtally_tap.so \
+    python3 seker_fingerprint.py --model model.xml --layers N --xs cross_sections.xml \\
+        --lib libopenmc.so --shim libpetir_libm_shim.so --tap libtally_tap.so \\
         --work DIR --out DIR
 
-`model.xml` is either given (`--model`: the full model, written by
-`nee_soon`'s `htr10_openmc_xml_export`) or written by `seker_bed.py`
-(LAYOUT=tiles, RVS=1) from the export of the same N. The same `libopenmc.so`
-then runs it twice, one thread, seed 1: with
-`LD_PRELOAD` set to PETIR's shim, and with the system libm. Run settings are
-`SETTINGS` below; OutramMC reads the same `model.xml`
-(`--example seker_bed_xml_keff`).
+`model.xml` is written by `nee_soon`'s `htr10_openmc_xml_export`. The same
+`libopenmc.so` runs it twice, one thread, seed 1: with `LD_PRELOAD` set to
+PETIR's shim, and with the system libm. Run settings are `SETTINGS` below.
 
 Per generation the record has `k` (bit pattern: OpenMC's `k_generation`, the
 track-length estimate), the SHA-256 of the fission bank and of the next source
@@ -125,9 +121,8 @@ def main():
     parser.add_argument("--shim")
     parser.add_argument("--tap")
     parser.add_argument("--xs")
-    parser.add_argument("--export")
-    parser.add_argument("--model", help="a ready model.xml, instead of --export")
-    parser.add_argument("--case", default="HTR-10 Seker bed, hex tile layout")
+    parser.add_argument("--model", required=False, help="model.xml to run")
+    parser.add_argument("--case", default="HTR-10 full model (nee_soon assemble_explicit_triso)")
     parser.add_argument("--work")
     parser.add_argument("--out")
     parser.add_argument("--layers", type=int, default=12)
@@ -143,14 +138,9 @@ def main():
     work.mkdir(parents=True, exist_ok=True)
     out.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, OPENMC_CROSS_SECTIONS=str(Path(args.xs).resolve()),
-               LAYERS=str(args.layers), LAYOUT="tiles", RVS="1",
-               PYTHONDONTWRITEBYTECODE="1", **{k: str(v) for k, v in SETTINGS.items()})
+               PYTHONDONTWRITEBYTECODE="1")
     env.pop("LD_PRELOAD", None)
-    if args.model:
-        shutil.copyfile(args.model, work / "model.xml")
-    else:
-        subprocess.run([sys.executable, str(HERE / "seker_bed.py"),
-                        str(Path(args.export).resolve()), "xml"], cwd=work, env=env, check=True)
+    shutil.copyfile(args.model, work / "model.xml")
     for variant in VARIANTS:
         run_env = dict(env)
         preload = [str(Path(args.tap).resolve())]

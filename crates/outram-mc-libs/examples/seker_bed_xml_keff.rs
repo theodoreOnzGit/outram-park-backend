@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-//! **The HTR-10 Seker bed from OpenMC's own `model.xml`, surface tracked**:
+//! **OutramMC on the HTR-10 model from OpenMC's own `model.xml`, surface tracked**:
 //! `k` of every generation, inactive and active, by every estimator.
 //!
 //! The geometry, materials, source and run settings are all read from the file
