@@ -16,6 +16,15 @@
 //! batch per site) is committed as plain text in
 //! `verification_and_validation/tally_filters_vs_openmc/openmc_reference/`.
 //!
+//! **CHANGED 2026-12-25 (gh:#2201):** `cell_from`, `material_from` and
+//! `mu_surface` are now the output of the same script under **OpenMC v0.16.0**
+//! (`617d35a`), the parity target. 0.16.0 signs a surface current by `u . n`
+//! with the normal taken at the **global** position, so inside an off-centre
+//! lattice tile it differs from 0.15.3; the other eight tallies are unchanged
+//! between the two versions (0 differing rows). Both routes, driver and real
+//! runner, match all rows: 35 tests passed. The three had been failing since
+//! `10af35d73` ported the 0.16.0 rule without regenerating them.
+//!
 //! ~~Only `DistribcellFilter`, `CellInstanceFilter`, `EnergyFunction` and
 //! `MeshMaterial` went through the real runner; the history-field filters read
 //! fields the transport did not set and were scored through the

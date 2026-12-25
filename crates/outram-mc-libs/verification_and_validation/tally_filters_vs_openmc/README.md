@@ -5,6 +5,15 @@ labelled): [`prediction_before_measuring.md`](prediction_before_measuring.md).
 Test: `tests/tally_filters_vs_openmc.rs`. New code beside the reviewed transport:
 `src/tally/history_events.rs`. Research, education and V&V only (`RESPONSIBLE_USE.md`).
 
+> **CHANGED 2026-12-25 (gh:#2201).** `expA_cell_from.txt`,
+> `expA_material_from.txt` and `expA_mu_surface.txt` were regenerated with
+> `openmc_inputs/exp_a_beams.py` under OpenMC **v0.16.0** (`617d35a`,
+> ENDF/B-VIII.0 HDF5 O-16). Under 0.16.0 the surface normal is evaluated at the
+> global position (`particle.cpp:387`), so current signs and the mu-surface
+> cosine differ from 0.15.3 inside off-centre lattice tiles (5, 5 and 3 rows).
+> The other eight files differ in no row. The 0.15.3 figures below for those
+> three tallies are historical.
+
 ## Provenance
 
 | item | value |

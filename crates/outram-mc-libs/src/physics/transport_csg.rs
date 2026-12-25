@@ -3594,6 +3594,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                                 surface: i_surf,
                                 r,
                                 u,
+                                sense: crate::tally::history_events::crossing_sign(geom, &path.levels, i_surf, d_bound.distance),
                                 energy: e,
                                 weight: w,
                                 time: time_s,
@@ -3609,7 +3610,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                                 here.n_levels_last = hist.n_levels;
                                 score_surface(tally, extra.as_deref_mut(), batch, geom, &here, &event);
                                 if turns {
-                                    let after = SurfaceEvent { u: crossed.u, material_from: hist.material, ..event };
+                                    let after = SurfaceEvent { u: crossed.u, sense: -event.sense, material_from: hist.material, ..event };
                                     score_surface(tally, extra.as_deref_mut(), batch, geom, &here, &after);
                                 }
                             } else {

@@ -462,6 +462,9 @@ pub struct SurfaceEvent {
     pub r: Position,
     /// Direction **when scored** (a reflection is scored before and after it).
     pub u: Direction,
+    /// OpenMC's sign of `p.surface()` ([`crossing_sign`], in the surface's
+    /// own frame), negated after a reflection.
+    pub sense: f64,
     /// Energy \[eV\].
     pub energy: f64,
     /// `wgt_last`.
@@ -491,7 +494,10 @@ pub fn score_crossing(batch: &mut [f64], tally: &Tally, geom: &Geometry, hist: &
     if !scores_crossings(tally) || tally.estimator == super::tally::TallyEstimator::Analog {
         return;
     }
-    // `p.u().dot(normal)`, both global, clamped.
+    // `p.u().dot(normal)`, both global, clamped. ~~`MuSurfaceFilter` sees
+    // `|mu|`~~ **CORRECTED 2026-12-25** (gh:#2201): it turns that normal by
+    // `p.surface()`, which comes from the surface's own frame, so inside a
+    // translated universe or lattice tile it can be negative.
     let mu = crossing_mu(geom, ev.surface, ev.r, ev.u, 1.0);
     let sign = if mu.is_sign_negative() { -1.0 } else { 1.0 };
     let mut abs_mu = mu.abs();
@@ -519,9 +525,7 @@ pub fn score_crossing(batch: &mut [f64], tally: &Tally, geom: &Geometry, hist: &
         cell_from: Some(ev.cell_from),
         cell_born: hist.cell_born,
         material_from: ev.material_from,
-        // `MuSurfaceFilter` turns the normal to the side `p.surface()` names,
-        // the side being entered, before and after a reflection alike.
-        surface_mu: mu.abs(),
+        surface_mu: ev.sense * mu,
         position_born: hist.position_born,
         weight: ev.weight,
         cell_instance: ev.cell_instance,
@@ -794,8 +798,11 @@ pub fn history_events(
             }
             TraceEvent::State(s) => {
                 if matches!(s.event, TrackEvent::SurfaceCrossing | TrackEvent::Leak) {
-                    if let Some((surf, start, end, sign)) = pending.take() {
-                        let mu = crossing_mu(geom, surf, end, u, sign);
+                    if let Some((surf, start, end, sense)) = pending.take() {
+                        let mu = crossing_mu(geom, surf, end, u, sense);
+                        // The current's sign is `u . n` at the global point
+                        // (`score_surface_tally`), not the sense.
+                        let sign = if crossing_mu(geom, surf, end, u, 1.0).is_sign_negative() { -1.0 } else { 1.0 };
                         // A surface crossing finds the next cell, which sets
                         // `material_last` to the material left; a vacuum leak
                         // finds none and keeps what the last search left.
@@ -1023,7 +1030,7 @@ mod surface_event_tests {
         assert!(scores_crossings(&tally));
         assert!(!scores_crossings(&Tally::new(2, "", vec![], vec![ScoreType::Flux])));
         let mut batch = vec![0.0; 2];
-        let event = SurfaceEvent { surface: 0, r: Position::default(), u: Direction::new(-0.5, 0.0, 0.75_f64.sqrt()), energy: 1.0, weight: 2.0, time: 0.0, cell_idx: 0, universe_idx: 0, cell_instance: None, cell_from: 0, material_from: None };
+        let event = SurfaceEvent { surface: 0, r: Position::default(), u: Direction::new(-0.5, 0.0, 0.75_f64.sqrt()), sense: -1.0, energy: 1.0, weight: 2.0, time: 0.0, cell_idx: 0, universe_idx: 0, cell_instance: None, cell_from: 0, material_from: None };
         score_crossing(&mut batch, &tally, &geom, &EventHistory::default(), &event);
         assert_eq!(batch, [-2.0, 4.0]);
     }
