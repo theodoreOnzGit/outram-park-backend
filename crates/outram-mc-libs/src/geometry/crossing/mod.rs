@@ -566,13 +566,10 @@ impl GeometryExt for Geometry {
                 // Upstream applies `diffuse_reflect` to the struck surface and
                 // nothing else (`WhiteBC::handle_particle`,
                 // `src/boundary_condition.cpp:56`). It deliberately does NOT go
-                // through any corner treatment:
-                // fix for SPECULAR corners, where composing the mirror off each
-                // coincident wall is what stops a corner leaking. A cosine
-                // re-emission has no such composition -- the outgoing direction
-                // is already distributed about one normal, and re-diffusing it
-                // off a second wall would sample the wrong distribution rather
-                // than fix anything.
+                // through any corner treatment: the outgoing direction is already
+                // distributed about one normal, and re-diffusing it off a second
+                // wall would sample the wrong distribution. (The specular arm
+                // above has had none either since 2026-12-24, gh:#2201.)
                 // `u /= u.norm()`, then `cross_reflective_bc`, which leaves
                 // the particle on the surface (no nudge, gh:#2205).
                 let u_new = unit_direction(surf.diffuse_reflect(r, u, seed));

@@ -35,8 +35,10 @@ was nudged 1e-9 cm).
 ## Not covered
 
 - Periodic and albedo boundaries.
-- A corner of two reflective surfaces: this port composes both reflections in
+- ~~A corner of two reflective surfaces: this port composes both reflections in
   one crossing (`compose_corner_reflection`), OpenMC reflects one at a time.
-  Not compared.
+  Not compared.~~ **CORRECTED 2026-12-25:** the composition was removed on
+  2026-12-24 (gh:#2201); corners are compared bit for bit in
+  `tests/openmc_corner_decks.rs`.
 - `rotate_direction` still differs from `rotate_angle` along +-z. Multigroup
   transport and `slowing_down` call it; continuous-energy transport does not.

@@ -58,7 +58,8 @@ neither is obvious:
    the mirror off each coincident wall is what stops a corner leaking. A cosine
    re-emission has no such composition, and re-diffusing off a second wall
    samples the wrong distribution. The corner-composition filter was narrowed
-   from `Reflective | White | Periodic` to `Reflective` in the same change.
+   from `Reflective | White | Periodic` to `Reflective` in the same change. **Since 2026-12-24
+   (gh:#2201) the specular arm composes nothing either: the routine is gone.**
 2. **`Periodic` is refused, not implemented.** It needs a partner surface and
    the transform between the pair (`TranslationalPeriodicBC`,
    `RotationalPeriodicBC`), and `BoundaryType` carries no partner.

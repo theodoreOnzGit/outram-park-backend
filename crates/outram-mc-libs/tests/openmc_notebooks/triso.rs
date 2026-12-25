@@ -654,109 +654,72 @@ fn triso_random_packed_doubly_heterogeneous_keff() {
     }
 }
 
-/// UNIT regression for **op-6tz.23** (reflective-corner ping-pong): a ray fired
-/// into an exact reflective **corner** retroreflects in a single event.
+/// UNIT test for a reflective **corner** (was op-6tz.23): one crossing
+/// reflects off the crossed wall only, as OpenMC's
+/// `ReflectiveBC::handle_particle` does; the other walls are met by the
+/// crossings that follow.
 ///
 /// # Methodology
-/// [`Geometry::cross_surface`] on the primary `+x` wall of an all-reflective cube,
-/// with the crossing point sitting exactly on a shared corner/edge. The fix
-/// composes the specular reflections of *every* coincident reflective wall in one
-/// event (physical principle: reflections compose at a corner — a right-angle
-/// corner is a retroreflector). Assert the outgoing direction has each *crossed*
-/// component negated and any parallel component preserved, and that a lone-wall
-/// crossing is unchanged (bit-identical prior behaviour).
+/// [`Geometry::cross_surface`] on one wall of an all-reflective cube, with the
+/// crossing point on a shared corner or edge. Assert that only the crossed
+/// component is negated, and that crossing the other walls in turn
+/// retroreflects.
+///
+/// # History
+/// ~~Every reflective wall through the point was composed in one crossing.~~
+/// **CHANGED 2026-12-25 (maintainer: "rewrite them to match OpenMC").** The
+/// composition was removed on 2026-12-24 (gh:#2201): OpenMC has none, and it
+/// left the `quadric_surfaces` regression deck different in one generation.
+/// Bit parity at corners is checked by `tests/openmc_corner_decks.rs`.
 #[test]
-fn corner_reflection_composes_at_exact_corner() {
+fn corner_reflection_is_one_wall_per_crossing() {
     // reflective_cube surface order: 0:-x 1:+x 2:-y 3:+y 4:-z 5:+z (all reflective).
     let geom = reflective_cube(0.5);
+    let corner = Position::new(0.5, 0.5, 0.5);
+    let u0 = Direction::from_unnormalised(1.0, 1.0, 1.0);
 
-    // (a) True 3-surface corner (+x,+y,+z): a ray heading into it retroreflects —
-    // all three components negated.
-    let u = Direction::from_unnormalised(1.0, 1.0, 1.0);
-    let c3 = geom.cross_surface(1, Position::new(0.5, 0.5, 0.5), u, &mut 0x5EED_0259_u64);
-    let (u3, alive) = (c3.u, c3.alive);
-    assert!(alive, "reflective corner keeps the particle alive");
-    assert!(
-        (u3.u + u.u).abs() < 1e-12,
-        "corner: u.x not negated ({} vs {})",
-        u3.u,
-        -u.u
-    );
-    assert!(
-        (u3.v + u.v).abs() < 1e-12,
-        "corner: u.y not negated ({} vs {})",
-        u3.v,
-        -u.v
-    );
-    assert!(
-        (u3.w + u.w).abs() < 1e-12,
-        "corner: u.z not negated ({} vs {})",
-        u3.w,
-        -u.w
-    );
+    let mut u = u0;
+    for (wall, flipped) in [(1, [-1.0, 1.0, 1.0]), (3, [-1.0, -1.0, 1.0]), (5, [-1.0, -1.0, -1.0])] {
+        let crossed = geom.cross_surface(wall, corner, u, &mut 0x5EED_0259_u64);
+        assert!(crossed.alive, "reflective corner keeps the particle alive");
+        u = crossed.u;
+        for (ours, expected) in [(u.u, flipped[0] * u0.u), (u.v, flipped[1] * u0.v), (u.w, flipped[2] * u0.w)] {
+            assert!((ours - expected).abs() < 1e-12, "after wall {wall}: {ours} vs {expected}");
+        }
+    }
 
-    // (b) Min-side corner (-x,-y): with the plane normals all pointing +axis, the
-    // sign-agnostic crossing test must still negate both crossed components.
+    // A min-side corner: the wall crossed flips its own component only.
     let um = Direction::from_unnormalised(-1.0, -1.0, 0.3);
     let u2 = geom.cross_surface(0, Position::new(-0.5, -0.5, 0.0), um, &mut 0x5EED_0259_u64).u;
-    assert!((u2.u + um.u).abs() < 1e-12, "min-corner: u.x not negated");
-    assert!((u2.v + um.v).abs() < 1e-12, "min-corner: u.y not negated");
-    assert!(
-        (u2.w - um.w).abs() < 1e-12,
-        "min-corner: parallel u.z must be preserved"
-    );
-
-    // (c) Edge (2 surfaces, +x & +y): only the two crossed components flip; the
-    // free (z) component is preserved.
-    let ue = Direction::from_unnormalised(1.0, 1.0, 0.5);
-    let ue2 = geom.cross_surface(1, Position::new(0.5, 0.5, 0.1), ue, &mut 0x5EED_0259_u64).u;
-    assert!((ue2.u + ue.u).abs() < 1e-12, "edge: u.x not negated");
-    assert!((ue2.v + ue.v).abs() < 1e-12, "edge: u.y not negated");
-    assert!(
-        (ue2.w - ue.w).abs() < 1e-12,
-        "edge: parallel u.z must be preserved"
-    );
-
-    // (d) Lone wall (no other coincident surface): unchanged single reflection —
-    // only the normal component flips.
-    let ul = Direction::from_unnormalised(1.0, 0.2, 0.0);
-    let ul2 = geom.cross_surface(1, Position::new(0.5, 0.0, 0.0), ul, &mut 0x5EED_0259_u64).u;
-    assert!((ul2.u + ul.u).abs() < 1e-12, "lone wall: u.x not negated");
-    assert!(
-        (ul2.v - ul.v).abs() < 1e-12,
-        "lone wall: tangential u.y must be preserved"
-    );
+    assert!((u2.u + um.u).abs() < 1e-12, "min corner: u.x not negated");
+    assert!((u2.v - um.v).abs() < 1e-12, "min corner: u.y belongs to the next crossing");
+    assert!((u2.w - um.w).abs() < 1e-12, "min corner: parallel u.z must be preserved");
 }
 
-/// LIVE regression for **op-6tz.23**: grazing-incidence histories near a
-/// reflective corner must terminate in O(few) boundary events, not ping-pong.
+/// Grazing histories near a reflective corner must not ping-pong (was
+/// op-6tz.23), and may be **lost only when a ray meets two walls at once**, as
+/// OpenMC loses it ("Couldn't find particle after reflecting").
 ///
 /// # Methodology
-/// Drive the surface-tracking boundary-crossing loop — the exact arm
-/// `transport_history` runs — through the public geometry API
+/// Drive the boundary-crossing loop through the public geometry API
 /// ([`Geometry::locate`] → [`Geometry::distance_to_boundary`] →
 /// [`Geometry::cross_surface`]) over an all-reflective cube, for a sweep of
-/// grazing starts/directions near corners and edges. Stream until 2 cm of total
-/// path length is covered. A healthy tracker clears that in a handful of ~cm
-/// boundary events; the pre-fix ping-pong instead streamed only ~`NUDGE`
-/// (1e-9 cm) per event, needing up to `MAX_EVENTS` (100k) events per history and
-/// then leaking (a negative bias).
+/// grazing starts and directions, until 2 cm of path is covered. Pass: every
+/// history ends in under 100 boundary events; a lost one is at an edge, where
+/// at least two coordinates are on a wall to 1e-12 cm.
 ///
-/// # Results (re-confirmed 2026-08-06, this harness)
-/// Before the corner-composition fix the worst grazing case took **100 003**
-/// boundary events to move 2 cm (past `MAX_EVENTS` → capped and leaked in real
-/// transport) with **20** exact-corner leaks. After the fix the worst case is
-/// **4** events with **0** leaks (re-measured 2026-08-06: worst grazing history =
-/// 4 boundary events). **Not affected by `op-jis`:** this sweep is a fixed
-/// deterministic set of starts/directions driven through the geometry API and
-/// draws no random numbers, so the PCG-RXS-M-XS output permutation cannot move
-/// it; nothing here is superseded. Pass criterion: every case reaches 2 cm in
-/// < 100 boundary events and never leaks.
+/// # History
+/// ~~No history may be lost.~~ **CHANGED 2026-12-25 (maintainer: "rewrite
+/// them to match OpenMC").** Without the corner composition removed on
+/// 2026-12-24 (gh:#2201), an exact edge hit is lost, as in OpenMC: the thirty
+/// rays of `tests/openmc_corner_decks.rs` match it bit for bit, lost
+/// particles included. The old ping-pong (100 003 events to move 2 cm,
+/// 2026-08-06) is still what the event bound catches.
 #[test]
 fn corner_grazing_history_terminates_without_pingpong() {
     let geom = reflective_cube(0.5);
     const PATH_TARGET: f64 = 2.0;
-    const EVENT_CAP: u32 = 100_000;
+    const EVENT_BOUND: u32 = 100;
 
     let starts = [
         Position::new(0.5 - 1e-11, 0.5 - 1e-11, 0.0), // near +x/+y edge
@@ -774,7 +737,6 @@ fn corner_grazing_history_terminates_without_pingpong() {
         (-1.0, -1.0, 0.3),
     ];
 
-    let mut worst = 0u32;
     for r0 in starts {
         for (du, dv, dw) in dirs {
             let mut r = r0;
@@ -782,21 +744,22 @@ fn corner_grazing_history_terminates_without_pingpong() {
             let mut on_surface = SurfaceToken::NONE;
             let mut events = 0u32;
             let mut path_len = 0.0_f64;
-            loop {
+            while path_len < PATH_TARGET {
                 events += 1;
                 assert!(
-                    events <= EVENT_CAP,
-                    "grazing corner history ping-ponged: >{EVENT_CAP} events to stream {PATH_TARGET} cm \
-                     from ({:.3e},{:.3e},{:.3e}) dir ({du},{dv},{dw}) — op-6tz.23 regressed",
+                    events < EVENT_BOUND,
+                    "grazing corner history ping-ponged from ({:.3e},{:.3e},{:.3e}) dir ({du},{dv},{dw})",
                     r0.x, r0.y, r0.z
                 );
-                let path = geom.locate(r, u, on_surface).unwrap_or_else(|| {
-                    panic!(
-                        "reflective cube must not leak: lost at ({:.6e},{:.6e},{:.6e}) dir ({du},{dv},{dw}) \
-                         after {events} events — op-6tz.23 regressed",
+                let Some(path) = geom.locate(r, u, on_surface) else {
+                    let on_wall = [r.x, r.y, r.z].iter().filter(|x| (x.abs() - 0.5).abs() < 1e-12).count();
+                    assert!(
+                        on_wall >= 2,
+                        "lost away from an edge at ({:.17e},{:.17e},{:.17e}) dir ({du},{dv},{dw})",
                         r.x, r.y, r.z
-                    )
-                });
+                    );
+                    break;
+                };
                 let d = geom.distance_to_boundary(&path);
                 path_len += d.distance;
                 r = stream(r, u, d.distance);
@@ -810,19 +773,9 @@ fn corner_grazing_history_terminates_without_pingpong() {
                     }
                     _ => break,
                 }
-                if path_len >= PATH_TARGET {
-                    break;
-                }
             }
-            worst = worst.max(events);
         }
     }
-    // A healthy tracker clears 2 cm in a handful of ~cm boundary events.
-    assert!(
-        worst < 100,
-        "worst grazing corner history took {worst} events (expected < 100)"
-    );
-    eprintln!("[op-6tz.23 corner regression] worst grazing history = {worst} boundary events to stream 2 cm");
 }
 
 /// LIVE regression for **op-6tz.23**: surface tracking over a small all-reflective

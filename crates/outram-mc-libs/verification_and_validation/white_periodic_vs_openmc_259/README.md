@@ -368,6 +368,9 @@ the text down to "Experiments" is not edited afterwards.
   from the root (`neighbor_list_find_cell`). No nudge, no corner composition:
   a particle exactly on two walls reflects off the first and meets the second
   at distance 0 on its next move.
+* **CORRECTED 2026-12-25:** the corner composition and nudge described below
+  were removed (gh:#2201, gh:#2205); the port now does as upstream does
+  (`tests/openmc_corner_decks.rs`). As recorded at the time:
 * This port (`geometry/crossing/mod.rs`, `Geometry::cross_surface`,
   `Reflective` arm): `compose_corner_reflection` reflects off the struck wall
   and every other reflective wall within 1e-9 cm of the crossing point,
