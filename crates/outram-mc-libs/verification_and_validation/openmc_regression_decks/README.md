@@ -278,3 +278,13 @@ weight of every site in file order, against OpenMC's `surface_source.h5`.
 **Result:** 134/134 deck tests pass. Most files hold the 300-site cap; three
 hold 41, 50 and 74; five are empty in both codes. `surf_id` is not part of the
 digest, and MCPL output is not exercised by these cases' digests.
+
+## Shannon entropy (2026-12-25, gh:#2201)
+
+**Method.** A deck with an `entropy_mesh` runs once more with
+`Model::entropy_mesh`, and every generation's entropy is compared, by bits,
+with the statepoint's `entropy`.
+
+**Result:** the `entropy` deck (10 generations) is bit-identical. Two cases
+that had been left out of the deck list, `filter_distribcell/case-4` and
+`torus/large_major`, were added and match. Deck tests 136/136.

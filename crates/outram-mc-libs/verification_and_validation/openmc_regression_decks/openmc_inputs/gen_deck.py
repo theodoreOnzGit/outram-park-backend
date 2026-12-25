@@ -903,6 +903,19 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
                        f"        ({COLLISION_RECORD['digest'][0]}, {COLLISION_RECORD['digest'][1]}),\n    );")
         lines.append("    let tracked_settings = settings.clone();")
         track_check = track_check.replace("settings.clone()", "tracked_settings")
+    mesh_id = xml.findtext("settings/entropy_mesh")
+    if mesh_id is not None:
+        mesh = next(m for m in xml.iter("mesh") if m.get("id") == mesh_id.strip())
+        values = lambda tag: ", ".join(num(x) for x in mesh.findtext(tag).split())
+        dims = ", ".join(str(int(x)) for x in mesh.findtext("dimension").split())
+        lines.append("    let entropy_root = root.clone();")
+        lines.append("    let entropy_settings = settings.clone();")
+        track_check += (f"\n    assert_entropy(\n        entropy_root,\n        "
+                        f"SourceBox {{ lower: {point(lower)}, upper: {point(upper)} }},\n        entropy_settings,\n"
+                        f"        {ptables},\n        {multipole_on(xml.find('settings'))},\n        "
+                        f"{resonance_scattering(xml)},\n        &[{arms}],\n        "
+                        f"RegularMesh {{ lower_left: [{values('lower_left')}], upper_right: [{values('upper_right')}], "
+                        f"dimension: [{dims}] }},\n        &[{', '.join(ENTROPY_RECORD['values'])}],\n    );")
     write = xml.find("settings/surf_source_write")
     if write is not None:
         ids = [int(x) for x in (write.findtext("surface_ids") or "").split()]
@@ -964,6 +977,7 @@ def without_mesh_surface_tallies(text):
 # recorded, and the write case's model, which the read case replays.
 SURFACE_RECORD = {}
 COLLISION_RECORD = {}
+ENTROPY_RECORD = {}
 
 
 def collision_config(element):
@@ -1034,6 +1048,8 @@ def reference(deck_path, lib, shim, given=None):
             tallies[int(f[1])] = (f[2], int(f[3]))
         elif f[:1] == ["BANK"]:
             banks.append(f[1])
+        elif f[:1] == ["ENTROPY"]:
+            ENTROPY_RECORD.setdefault("values", []).append(f[1])
         elif f[:1] == ["CTRACK"]:
             COLLISION_RECORD["digest"] = (int(f[1]), f[2])
         elif f[:1] == ["SSOURCE"]:
@@ -1087,6 +1103,7 @@ def main():
             text = deck_text(pathlib.Path(tests) / folder, case or None).replace('"C0"', '"C12"')
             SURFACE_RECORD.clear()
             COLLISION_RECORD.clear()
+            ENTROPY_RECORD.clear()
             given = None
             if case == "read":
                 given = ("surface_source_true.h5", surface_source_write_model(pathlib.Path(tests) / folder, lib, shim))

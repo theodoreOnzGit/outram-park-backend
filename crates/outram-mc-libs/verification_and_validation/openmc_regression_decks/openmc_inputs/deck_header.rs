@@ -268,6 +268,20 @@ fn assert_eigen_surface_source(geometry: Geometry, source: SourceBox, keff: Keff
     assert_eq!(fnv(&values), expected, "surface source file");
 }
 
+/// The Shannon entropy of each generation's fission bank against OpenMC's
+/// statepoint `entropy`.
+fn assert_entropy(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, multipole: bool, resonance: Option<Resonance>, bound: &[(&str, &[&str])], mesh: RegularMesh, openmc: &[u64]) {
+    let settings = outrammc::Settings::from_keff(&keff, source);
+    let mut model = outrammc::Model::new(geometry, settings).entropy_mesh(Some(&mesh));
+    let nuclides = load(&mut model, ptables, multipole, resonance, bound);
+    let result = match model.run(&nuclides) {
+        Ok(result) => result,
+        Err(e) => panic!("{e}"),
+    };
+    let ours: Vec<u64> = result.entropy.iter().map(|h| h.to_bits()).collect();
+    assert_eq!(ours, openmc, "Shannon entropy by generation");
+}
+
 /// Every lost particle against OpenMC's particle restart files: FNV-1a over
 /// (batch, id, weight, energy, xyz, uvw, time), in (batch, id) order.
 fn assert_lost(ours: &[LostParticle], (n, expected): (usize, u64)) {

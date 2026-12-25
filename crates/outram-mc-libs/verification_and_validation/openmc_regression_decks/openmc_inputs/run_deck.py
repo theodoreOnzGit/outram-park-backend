@@ -106,6 +106,8 @@ with h5py.File(final) as statepoint:
     if "k_combined" in statepoint:
         k, std = (struct.unpack("<Q", struct.pack("<d", float(x)))[0] for x in statepoint["k_combined"][()])
         print("KCOMBINED", "0x%016x" % k, "0x%016x" % std)
+    for h in statepoint["entropy"][:] if "entropy" in statepoint else []:
+        print("ENTROPY", "0x%016x" % struct.unpack("<Q", struct.pack("<d", float(h)))[0])
     for k in statepoint["k_generation"][:] if "k_generation" in statepoint else []:
         print("K", "0x%016x" % struct.unpack("<Q", struct.pack("<d", float(k)))[0], repr(float(k)))
 

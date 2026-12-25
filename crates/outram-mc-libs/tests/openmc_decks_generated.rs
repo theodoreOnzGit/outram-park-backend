@@ -276,6 +276,20 @@ fn assert_eigen_surface_source(geometry: Geometry, source: SourceBox, keff: Keff
     assert_eq!(fnv(&values), expected, "surface source file");
 }
 
+/// The Shannon entropy of each generation's fission bank against OpenMC's
+/// statepoint `entropy`.
+fn assert_entropy(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, multipole: bool, resonance: Option<Resonance>, bound: &[(&str, &[&str])], mesh: RegularMesh, openmc: &[u64]) {
+    let settings = outrammc::Settings::from_keff(&keff, source);
+    let mut model = outrammc::Model::new(geometry, settings).entropy_mesh(Some(&mesh));
+    let nuclides = load(&mut model, ptables, multipole, resonance, bound);
+    let result = match model.run(&nuclides) {
+        Ok(result) => result,
+        Err(e) => panic!("{e}"),
+    };
+    let ours: Vec<u64> = result.entropy.iter().map(|h| h.to_bits()).collect();
+    assert_eq!(ours, openmc, "Shannon entropy by generation");
+}
+
 /// Every lost particle against OpenMC's particle restart files: FNV-1a over
 /// (batch, id, weight, energy, xyz, uvw, time), in (batch, id) order.
 fn assert_lost(ours: &[LostParticle], (n, expected): (usize, u64)) {
@@ -1430,6 +1444,8 @@ fn entropy_matches_openmc() {
         source_only_fissionable: false,
         ..KeffSettings::new(1000, 5, 5)
     };
+    let entropy_root = root.clone();
+    let entropy_settings = settings.clone();
     compare(
         root,
         SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
@@ -1444,6 +1460,17 @@ fn entropy_matches_openmc() {
         vec![],
         (2785, 0x7d04fb4a1fcd74c8),
         (0, 0xcbf29ce484222325),
+    );
+    assert_entropy(
+        entropy_root,
+        SourceBox { lower: Position::new(-4.0, -4.0, -4.0), upper: Position::new(4.0, 4.0, 4.0) },
+        entropy_settings,
+        true,
+        false,
+        None,
+        &[],
+        RegularMesh { lower_left: [-10.0, -10.0, -10.0], upper_right: [10.0, 10.0, 10.0], dimension: [10, 10, 10] },
+        &[0x401eecdbbc5eb425, 0x40207a96e38a2283, 0x4020c66a00af1442, 0x402089afda772619, 0x4020a731ce5dafe3, 0x40209ae727b9ea8d, 0x40209dbeac0a28f2, 0x4020972f969203d5, 0x4020806af0382528, 0x4020a1d599a84aed],
     );
 }
 
@@ -1678,6 +1705,45 @@ fn filter_distribcell_case_3_matches_openmc() {
         &[0xb68cd003bde1e253, 0xa495361e3f18fdbe],
         vec![(Tally::new(1, "", vec![match cells.cell_filter(&[1]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0x89cf200e1b6b0707, &[][..]), (Tally::new(2, "", vec![match cells.distribcell_filter(1) { Some(f) => f, None => panic!("no cell 1") }], vec![ScoreType::Total]), 1, 0x89cf200e1b6b0707, &[][..]), (Tally::new(3, "", vec![match cells.cell_filter(&[60]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0xcef736131266ce80, &[][..]), (Tally::new(4, "", vec![match cells.distribcell_filter(60) { Some(f) => f, None => panic!("no cell 60") }], vec![ScoreType::Total]), 241, 0x8f77577a00bc5513, &[][..]), (Tally::new(5, "", vec![match cells.cell_filter(&[27]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0x2db56f1043b551b1, &[][..]), (Tally::new(6, "", vec![match cells.distribcell_filter(27) { Some(f) => f, None => panic!("no cell 27") }], vec![ScoreType::Total]), 63624, 0x159c1d8a9aad44b2, &[][..])],
         (42513, 0x9fd3e5dec0cb431d),
+        (0, 0xcbf29ce484222325),
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn filter_distribcell_case_4_matches_openmc() {
+    let m0 = material("m1", &[("U235", 0.011529603096633248)]);
+    let m1 = material("m2", &[("O16", 0.03343671505682887), ("H1", 0.06687343011365773)]).add_s_alpha_beta("c_H_in_H2O");
+    let m2 = material("m3", &[("Fe56", 0.08505401762536882)]);
+    let s0 = outrammc::XPlane(cm(-3.0)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let s1 = outrammc::XPlane(cm(3.0)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let s2 = outrammc::YPlane(cm(-4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let s3 = outrammc::YPlane(cm(4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let s4 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(0.4));
+    let u1 = Universe::new(vec![Cell::new(&m0, -&s4).id(101), Cell::new(&m1, !&s4)]);
+    let u3 = Universe::new(vec![Cell::new(&m1, outrammc::Region::all())]);
+    let l5 = HexLattice::new([cm(0.0), cm(0.0)], cm(1.0), vec![vec![u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone(), u1.clone()], vec![u1.clone()]]).outer(&u3);
+    let u0 = Universe::new(vec![Cell::new(&l5, (!&s0 & -&s1 & !&s2 & -&s3))]);
+    let root = Geometry::from_universe(u0).materials(&[&m0, &m1, &m2]);
+    let settings = KeffSettings {
+        temperature_k: 293.6,
+        source_only_fissionable: false,
+        ..KeffSettings::new(1000, 0, 1)
+    };
+    let cells = root.clone();
+    compare(
+        root,
+        SourceBox { lower: Position::new(-1.0, -1.0, -1.0), upper: Position::new(1.0, 1.0, 1.0) },
+        settings,
+        true,
+        false,
+        None,
+        &[("c_H_in_H2O", &["H1"][..])],
+        &[0x3fbf1b1d2ed213d0],
+        (0x3fbf1b1d2ed213d0, 0x7ff0000000000000),
+        &[],
+        vec![(Tally::new(1, "", vec![match cells.distribcell_filter(101) { Some(f) => f, None => panic!("no cell 101") }], vec![ScoreType::Total]), 7, 0x4bc40e026d29745b, &[][..])],
+        (15255, 0x6571e915ec04d3eb),
         (0, 0xcbf29ce484222325),
     );
 }
@@ -5550,6 +5616,35 @@ fn torus_matches_openmc() {
         &[0xdcf1dd07d02cc6d9, 0x85eeb1a3ac1e0d1a, 0xb608fb1809708e47, 0x8081e77d6aee3ea6, 0x4cf762ddcefc29d6, 0xd2d8ad80f4ba4686, 0x9613cf897f67080d, 0x260d834771ee43c7, 0x5e440e4cb02dbcb3],
         vec![],
         (66658, 0x381e69c87d3d6f56),
+        (0, 0xcbf29ce484222325),
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn torus_large_major_matches_openmc() {
+    let m0 = material("m1", &[("W184", 0.0032737703249265913)]);
+    let m1 = material("m2", &[("Fe56", 0.053831656724916965)]);
+    let s0 = outrammc::Surface::from(SurfaceKind::ZTorus(outrammc::surfaces::ZTorus { x0: 0.0, y0: 0.0, z0: 0.0, a: 1000.0, b: 30.0, c: 30.0, bc: outrammc::BoundaryType::Transmissive }));
+    let s1 = outrammc::Surface::from(SurfaceKind::ZTorus(outrammc::surfaces::ZTorus { x0: 0.0, y0: 0.0, z0: 0.0, a: 1000.0, b: 35.0, c: 35.0, bc: outrammc::BoundaryType::Transmissive }));
+    let s2 = outrammc::Surface::from(SurfaceKind::ZTorus(outrammc::surfaces::ZTorus { x0: 0.0, y0: 0.0, z0: 0.0, a: 1000.0, b: 40.0, c: 40.0, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Vacuum);
+    let u1 = Universe::new(vec![Cell::new(outrammc::Fill::Void, -&s0), Cell::new(&m0, (!&s0 & -&s1)), Cell::new(&m1, (!&s1 & -&s2))]);
+    let root = Geometry::from_universe(u1).materials(&[&m0, &m1]);
+    compare_fixed(
+        root,
+        FixedSource::Independent(std::sync::Arc::new(IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(-1000.0, 0.0, 0.0) }), energy: EnergyKind::Watt(WattSpectrum { a: 0.988e6, b: 2.249e-6 }), angle: AngleKind::Isotropic(IsotropicAngle), strength: 1.0, time: None })),
+        1000,
+        10,
+        1,
+        true,
+        false,
+        (0.0, f64::INFINITY),
+        true,
+        false,
+        |_| (),
+        &[],
+        vec![(Tally::new(1, "", vec![], vec![ScoreType::Flux]), 1, 0x18dfaa62f43587ed, &[][..])],
+        (7415, 0xd869bb2229624e9d),
         (0, 0xcbf29ce484222325),
     );
 }

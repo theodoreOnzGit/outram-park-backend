@@ -25,6 +25,7 @@ filter_cellinstance
 filter_distribcell/case-1
 filter_distribcell/case-2
 filter_distribcell/case-3
+filter_distribcell/case-4
 filter_energyfun
 filter_mesh
 filter_meshborn
@@ -126,6 +127,7 @@ tally_nuclides
 tally_slice_merge
 time_cutoff
 torus
+torus/large_major
 trace
 track_output
 translation
