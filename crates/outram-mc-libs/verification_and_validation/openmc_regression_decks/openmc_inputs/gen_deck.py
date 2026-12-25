@@ -458,8 +458,8 @@ def cell_temperatures(cell):
     return [float(x) for x in (t if hasattr(t, "__len__") else [t])]
 
 
-def emit_fixed(name, xml, st, model, lines, tally_text, tracks):
-    if not tally_text:
+def emit_fixed(name, xml, st, model, lines, tally_text, tracks, lost):
+    if not tally_text and not lost[0]:
         raise Unsupported("fixed source with no assertable tally")
     settings_xml = xml.find("settings")
     for tag in ("survival_biasing", "ufs_mesh", "stride"):
@@ -482,12 +482,12 @@ def emit_fixed(name, xml, st, model, lines, tally_text, tracks):
         f"{num(cutoffs['time_neutron']) if 'time_neutron' in cutoffs else 'f64::INFINITY'}),\n"
         f"        {fission},\n"
         f"        {str(settings_xml.findtext('shared_secondary_bank') == 'true').lower()},\n"
-        f"        &[{arms}],\n        vec![{tally_text}],\n        ({tracks[0]}, {tracks[1]}),\n    );")
+        f"        &[{arms}],\n        vec![{tally_text}],\n        ({tracks[0]}, {tracks[1]}),\n        ({lost[0]}, {lost[1]}),\n    );")
     return (f"#[test]\n#[ignore = \"needs the HDF5 library in OUTRAM_ICSBEP_XS\"]\n"
             f"fn {name}_matches_openmc() {{\n" + "\n".join(lines) + "\n}\n")
 
 
-def emit(name, deck_text, densities, ks, combined, banks, references, tracks, skipped, multipliers):
+def emit(name, deck_text, densities, ks, combined, banks, references, tracks, skipped, multipliers, lost):
     with tempfile.TemporaryDirectory() as tmp:
         path = pathlib.Path(tmp) / "model.xml"
         path.write_text(deck_text)
@@ -503,7 +503,7 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
                "survival_biasing", "cutoff", "ufs_mesh", "ptables", "stride",
                "create_fission_neutrons", "resonance_scattering", "generations_per_batch",
                "ifp_n_generation", "shared_secondary_bank",
-               "temperature_multipole", "temperature_tolerance"}
+               "temperature_multipole", "temperature_tolerance", "max_lost_particles"}
     # Settings that only write a file: `k`, bank, tracks and tallies are
     # compared; the file itself is not.
     written = {"surf_source_write": "surface-source file", "collision_track": "collision-track records"}
@@ -711,7 +711,7 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
     lines.append(f"    let root = Geometry::from_universe({root}).materials(&[{order}]){pairs};")
 
     if fixed:
-        return emit_fixed(name, xml, st, model, lines, tally_text, tracks)
+        return emit_fixed(name, xml, st, model, lines, tally_text, tracks, lost)
     sources = st.source if isinstance(st.source, list) else [st.source]
     sources = [s for s in sources if s is not None]
     fissionable = "false"
@@ -787,6 +787,8 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
                   f"        keff_trigger_min_active: {st.batches - inactive},")
     if settings_xml.findtext("ifp_n_generation"):
         extra += f"\n        ifp_n_generation: {int(settings_xml.findtext('ifp_n_generation'))},"
+    if settings_xml.findtext("max_lost_particles"):
+        extra += f"\n        max_lost_particles: {int(settings_xml.findtext('max_lost_particles'))},"
     per_batch = int(settings_xml.findtext("generations_per_batch") or 1)
     if per_batch > 1:
         if "keff_trigger" in extra:
@@ -807,7 +809,7 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
         lines.append("    let cells = root.clone();")
     lines.append(
         f"    compare(\n        root,\n        SourceBox {{ lower: {point(lower)}, upper: {point(upper)} }},\n"
-        f"        settings,\n        {ptables},\n        {multipole_on(xml.find('settings'))},\n        {resonance_scattering(xml)},\n        &[{arms}],\n        &[{', '.join(ks)}],\n        ({combined[0]}, {combined[1]}),\n        &[{', '.join(banks)}],\n        vec![{tally_text}],\n        ({tracks[0]}, {tracks[1]}),\n    );")
+        f"        settings,\n        {ptables},\n        {multipole_on(xml.find('settings'))},\n        {resonance_scattering(xml)},\n        &[{arms}],\n        &[{', '.join(ks)}],\n        ({combined[0]}, {combined[1]}),\n        &[{', '.join(banks)}],\n        vec![{tally_text}],\n        ({tracks[0]}, {tracks[1]}),\n        ({lost[0]}, {lost[1]}),\n    );")
     return (f"#[test]\n#[ignore = \"needs the HDF5 library in OUTRAM_ICSBEP_XS\"]\n"
             f"fn {name}_matches_openmc() {{\n" + "\n".join(lines) + "\n}\n")
 
@@ -854,6 +856,7 @@ def reference(deck_path, lib, shim):
     densities, ks, banks, tallies, tracks = {}, [], [], {}, None
     combined = None
     multipliers = {}
+    lost = (0, "0xcbf29ce484222325")
     for line in out.stdout.splitlines():
         f = line.split()
         if f[:1] == ["MULT"]:
@@ -869,11 +872,13 @@ def reference(deck_path, lib, shim):
             tallies[int(f[1])] = (f[2], int(f[3]))
         elif f[:1] == ["BANK"]:
             banks.append(f[1])
+        elif f[:1] == ["LOST"]:
+            lost = (int(f[1]), f[2])
         elif f[:1] == ["TRACKS"]:
             tracks = (int(f[1]), f[2])
     if tracks is None:
         raise Unsupported("OpenMC wrote no track digest")
-    return densities, ks, banks, tallies, tracks, combined, multipliers
+    return densities, ks, banks, tallies, tracks, combined, multipliers, lost
 
 
 def deck_text(folder):
@@ -893,7 +898,15 @@ def deck_text(folder):
     with tempfile.TemporaryDirectory() as tmp:
         path = pathlib.Path(tmp) / "model.xml"
         model.export_to_model_xml(path)
-        return path.read_text()
+        text = path.read_text()
+    # The export drops surfaces no cell uses, which may carry the deck's only
+    # boundary condition (`particle_restart_*`): then the files as they are.
+    files = {n: ET.parse(folder / f"{n}.xml").getroot() for n in ("materials", "geometry", "settings")}
+    if len(ET.fromstring(text).findall("geometry/surface")) < len(files["geometry"].findall("surface")):
+        root = ET.Element("model")
+        root.extend(files.values())
+        return ET.tostring(root, encoding="unicode")
+    return text
 
 
 def main():
@@ -908,13 +921,13 @@ def main():
             with tempfile.TemporaryDirectory() as tmp:
                 deck_path = pathlib.Path(tmp) / "deck.xml"
                 deck_path.write_text(without_mesh_surface_tallies(text))
-                densities, ks, banks, tallies, tracks, combined, multipliers = reference(deck_path, lib, shim)
+                densities, ks, banks, tallies, tracks, combined, multipliers, lost = reference(deck_path, lib, shim)
                 if deck_path.read_text() != text:
                     # The tallies left out above, from a run with them in:
                     # only their tracks differ, not `k` or the other scores.
                     deck_path.write_text(text)
                     tallies = reference(deck_path, lib, shim)[3]
-            bodies.append(emit(re.sub(r"[^a-z0-9_]", "_", name.lower()), text, densities, ks, combined, banks, tallies, tracks, unasserted, multipliers))
+            bodies.append(emit(re.sub(r"[^a-z0-9_]", "_", name.lower()), text, densities, ks, combined, banks, tallies, tracks, unasserted, multipliers, lost))
             print("OK", name)
         except Unsupported as why:
             refused.append((name, str(why)))

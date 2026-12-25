@@ -200,3 +200,15 @@ temperature (windowed multipole), with the collision and analog estimators.
 Result: k, fission bank, tracks and all 20 tallies bit-identical (126/126 deck
 tests). One port error found: upstream's one-nuclide temperature `nu-fission`
 factor is `dsig_f / sigma_f`, not divided by `nu sigma_f`.
+
+## Lost particles (2026-12-25, gh:#2201)
+
+Method: the three `particle_restart_*` decks, a sphere with no boundary
+condition. OpenMC writes a restart file for each lost particle; the digest is
+over (batch, id, weight, energy, position, direction, time) of every file, in
+(batch, id) order, against the port's lost-particle records
+(`CsgPowerIteration::lost_particles`, `FixedSourceResult::lost`). Running a
+restart file again is not ported.
+
+Result: the same 4, 5 and 5 particles lost, records bit-identical, with
+tracks, k and fission banks (129/129 deck tests).

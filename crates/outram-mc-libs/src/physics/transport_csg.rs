@@ -845,6 +845,8 @@ pub struct CsgPowerIteration {
     /// [`Self::with_bank_capture`] (gh:#2150); `None` otherwise, so a run
     /// that does not ask keeps nothing and draws exactly what it drew.
     captured_bank: Option<Vec<BankedSite>>,
+    /// The histories lost so far ([`Self::lost_particles`]).
+    lost: Vec<crate::physics::lost::LostParticle>,
 }
 
 impl CsgPowerIteration {
@@ -871,6 +873,7 @@ impl CsgPowerIteration {
             active_k: Vec::with_capacity(settings.n_active),
             openmc_keff: OpenMcKeff::default(),
             generation: 0,
+            lost: Vec::new(),
             ifp: None,
             majorants: Vec::new(),
             captured_bank: None,
@@ -5449,6 +5452,19 @@ impl CsgPowerIteration {
             sums.0[1] += outcome.k_absorption;
             sums.0[2] += outcome.k_tracklength;
             sums.1 |= outcome.delta_flight;
+            if outcome.lost_locate > 0 {
+                let per_batch = self.settings.generations_per_batch.max(1);
+                self.lost.push(crate::physics::lost::LostParticle {
+                    batch: self.generation / per_batch + 1,
+                    generation: self.generation % per_batch + 1,
+                    id: i as u64 + 1,
+                    r: site.r,
+                    u: site.u,
+                    e: site.e,
+                    wgt: site.wgt,
+                    time: site.time,
+                });
+            }
             account_history(
                 &self.ifp,
                 i,
@@ -6210,6 +6226,12 @@ impl CsgPowerIteration {
     pub fn with_bank_capture(mut self) -> Self {
         self.captured_bank = Some(Vec::new());
         self
+    }
+
+    /// The histories lost by the generations stepped with [`Self::step`] so
+    /// far, in history order: what OpenMC's particle restart files hold.
+    pub fn lost_particles(&self) -> &[crate::physics::lost::LostParticle] {
+        &self.lost
     }
 
     /// **The source the next generation starts from**, as [`BankedSite`]s:

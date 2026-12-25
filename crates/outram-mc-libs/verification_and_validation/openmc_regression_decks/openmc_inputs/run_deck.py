@@ -124,5 +124,23 @@ def track_digest():
     return total, value
 
 
+def lost_digest():
+    """FNV-1a over every particle restart file, by (batch, id): what
+    `openmc.Particle` reads of the lost particle's source site."""
+    records = []
+    for path in pathlib.Path(".").glob("particle_*.h5"):
+        with h5py.File(path) as f:
+            records.append([float(f["current_batch"][()]), float(f["id"][()]), float(f["weight"][()]),
+                            float(f["energy"][()]), *f["xyz"][()].tolist(), *f["uvw"][()].tolist(),
+                            float(f["time"][()])])
+    value = 0xCBF29CE484222325
+    for numbers in sorted(records):
+        for byte in struct.pack("<11d", *numbers):
+            value = ((value ^ byte) * 0x100000001B3) & 0xFFFFFFFFFFFFFFFF
+    return len(records), value
+
+
+n_lost, lost_value = lost_digest()
+print("LOST", n_lost, "0x%016x" % lost_value)
 n_states, digest_value = track_digest()
 print("TRACKS", n_states, "0x%016x" % digest_value)

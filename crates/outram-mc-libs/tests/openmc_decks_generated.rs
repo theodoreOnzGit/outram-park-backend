@@ -26,9 +26,6 @@
 //! | deck | why |
 //! |---|---|
 //! | `model_xml` | setting photon_transport |
-//! | `particle_restart_eigval` | OpenMC did not run: ERROR: No boundary conditions were applied to any surfaces! |
-//! | `particle_restart_fixed` | OpenMC did not run: ERROR: No boundary conditions were applied to any surfaces! |
-//! | `particle_restart_fixed_shared_secondary` | OpenMC did not run: ERROR: No boundary conditions were applied to any surfaces! |
 //! | `surface_source` | no single deck (sub-cases, or built by test.py) |
 //! | `surface_source_write/case-d01` | OpenMC did not run: ERROR: DAGMC Universes are present but OpenMC was not configured with DAGMC |
 //! | `surface_source_write/case-d02` | OpenMC did not run: ERROR: DAGMC Universes are present but OpenMC was not configured with DAGMC |
@@ -82,7 +79,7 @@
 // `with_openmc_raytrace` is deprecated for physics use; these decks are the
 // code-to-code comparison it is kept for (gh:#1715).
 #![allow(deprecated)]
-use outram_mc_libs::outrammc::lib::{BankedSite, CsgPowerIteration};
+use outram_mc_libs::outrammc::lib::{BankedSite, CsgPowerIteration, LostParticle};
 use outram_mc_libs::outrammc::lib::VarianceReduction;
 use outram_mc_libs::outrammc::{EnergyFilter, FilterKind, MaterialFilter, MeshFilter, TransformedMeshFilter};
 use outram_mc_libs::outrammc::{MeshKind, RegularMesh};
@@ -187,7 +184,7 @@ fn thermal(table: &str) -> ThermalScattering {
 
 /// Run a deck and compare every generation with OpenMC. `bound` lists the
 /// nuclides each of the deck's S(a,b) tables applies to.
-fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, multipole: bool, resonance: Option<Resonance>, bound: &[(&str, &[&str])], openmc: &[u64], combined: (u64, u64), banks: &[u64], tallies: Vec<(Tally, usize, u64, &[&str])>, tracks: (usize, u64)) {
+fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, multipole: bool, resonance: Option<Resonance>, bound: &[(&str, &[&str])], openmc: &[u64], combined: (u64, u64), banks: &[u64], tallies: Vec<(Tally, usize, u64, &[&str])>, tracks: (usize, u64), lost: (usize, u64)) {
     let log = TrackLog::new(TRACKS, STATES);
     let mut tracked = keff.clone();
     tracked.track_log = Some(log.clone());
@@ -245,11 +242,30 @@ fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: b
         }
         assert_eq!(digest(&iteration.source_sites()), *expected, "source bank after batch {}", batch + 1);
     }
+    // The last batch, for its lost particles.
+    for _ in 0..keff.generations_per_batch {
+        let _ = iteration.step(&model.geometry, &model.materials, &nuclides);
+    }
+    assert_lost(iteration.lost_particles(), lost);
+}
+
+/// Every lost particle against OpenMC's particle restart files: FNV-1a over
+/// (batch, id, weight, energy, xyz, uvw, time), in (batch, id) order.
+fn assert_lost(ours: &[LostParticle], (n, expected): (usize, u64)) {
+    let mut records: Vec<[f64; 11]> = ours
+        .iter()
+        .map(|p| [p.batch as f64, p.id as f64, p.wgt, p.e, p.r.x, p.r.y, p.r.z, p.u.u, p.u.v, p.u.w, p.time])
+        .collect();
+    records.sort_by(|a, b| a[0].total_cmp(&b[0]).then(a[1].total_cmp(&b[1])));
+    records.dedup_by(|a, b| a[0] == b[0] && a[1] == b[1]);
+    assert_eq!(records.len(), n, "lost particles");
+    let values: Vec<f64> = records.iter().flatten().copied().collect();
+    assert_eq!(fnv(&values), expected, "lost particles' restart records");
 }
 
 /// A fixed-source deck: every tally's digest, bit for bit. There is no k or
 /// source bank to compare.
-fn compare_fixed(geometry: Geometry, source: IndependentSource, particles: usize, batches: usize, seed: u64, ptables: bool, multipole: bool, cutoffs: (f64, f64), fission_neutrons: bool, shared_secondaries: bool, bound: &[(&str, &[&str])], tallies: Vec<(Tally, usize, u64, &[&str])>, tracks: (usize, u64)) {
+fn compare_fixed(geometry: Geometry, source: IndependentSource, particles: usize, batches: usize, seed: u64, ptables: bool, multipole: bool, cutoffs: (f64, f64), fission_neutrons: bool, shared_secondaries: bool, bound: &[(&str, &[&str])], tallies: Vec<(Tally, usize, u64, &[&str])>, tracks: (usize, u64), lost: (usize, u64)) {
     let mut settings = outrammc::Settings::fixed_source(particles, batches).seed(seed);
     // `settings.cutoff`: energy [eV] and time [s].
     settings.options.variance_reduction.energy_cutoff_ev = cutoffs.0;
@@ -265,7 +281,8 @@ fn compare_fixed(geometry: Geometry, source: IndependentSource, particles: usize
         assert_tally(&tally, bins, expected);
     }
     let mut recorder = TrackRecorder::new(TRACKS, STATES);
-    let _ = model.run_fixed_source_traced(&nuclides, &source, None, Some(&mut recorder), None, None);
+    let traced = model.run_fixed_source_traced(&nuclides, &source, None, Some(&mut recorder), None, None);
+    assert_lost(&traced.lost, lost);
     recorder.finish();
     let states: Vec<TrackState> = recorder.tracks.iter().flat_map(|t| t.states.iter().copied()).collect();
     assert_tracks(&states, tracks);
@@ -438,6 +455,7 @@ fn adj_cell_rotation_matches_openmc() {
         &[0x9da76e2327b39322, 0x897e2a3baff4bc37, 0x401508ffa50041a2, 0xfee05be7b5f6ea80, 0x9aa75c2cbfec467f, 0x5360de222ac1b069, 0x834e071c3543533b, 0xae65476db73456f3, 0x0b83c4e931f28e0b],
         vec![],
         (9566, 0x536c7fbd07675555),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -471,6 +489,7 @@ fn albedo_box_matches_openmc() {
         &[0x630f3365c7930f31, 0x80e815c7d9795e9c, 0x17a1830585cc37fb, 0xa72d5a4367a7ce3b, 0x55ee9f7535d09e9f, 0x80d052a09bc1b7ca, 0xdc75f0109e6c4d82, 0xd4579cbcc93b1c14, 0xdd8de6ca8f72f0c2],
         vec![],
         (16783, 0x7f1abbd98f0559e9),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -528,6 +547,7 @@ fn asymmetric_lattice_matches_openmc() {
         &[0x4d12c224c4ef52d3, 0xc889992df80f5a67, 0xb36d99dcadeaa101, 0x7861ed31ae191612, 0x37e2d6a41e8bf537, 0xdbfdafa739815a16, 0xe7e71f4ebcbb03ce, 0x2bd32a35860e529e, 0xf712f2e551932fa1],
         vec![(Tally::new(27, "", vec![match cells.distribcell_filter(27) { Some(f) => f, None => panic!("no cell 27") }], vec![ScoreType::NuFission]), 1056, 0xb01aaed1625537f7, &[][..])],
         (134336, 0xbbe2725360cbd3f1),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -573,6 +593,7 @@ fn collision_track_case_1_reactions_matches_openmc() {
         &[0x077ff78bad77de45, 0x032b7a298886b153, 0xc7c81b1d3e2ca665, 0x8ec166f0b1929123],
         vec![],
         (3137, 0x06bee0a2d56f7039),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -618,6 +639,7 @@ fn collision_track_case_2_cell_id_matches_openmc() {
         &[0x077ff78bad77de45, 0x032b7a298886b153, 0xc7c81b1d3e2ca665, 0x8ec166f0b1929123],
         vec![],
         (3137, 0x06bee0a2d56f7039),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -663,6 +685,7 @@ fn collision_track_case_3_material_id_matches_openmc() {
         &[0x077ff78bad77de45, 0x032b7a298886b153, 0xc7c81b1d3e2ca665, 0x8ec166f0b1929123],
         vec![],
         (3137, 0x06bee0a2d56f7039),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -708,6 +731,7 @@ fn collision_track_case_4_nuclide_id_matches_openmc() {
         &[0x077ff78bad77de45, 0x032b7a298886b153, 0xc7c81b1d3e2ca665, 0x8ec166f0b1929123],
         vec![],
         (3137, 0x06bee0a2d56f7039),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -753,6 +777,7 @@ fn collision_track_case_5_universe_id_matches_openmc() {
         &[0x077ff78bad77de45, 0x032b7a298886b153, 0xc7c81b1d3e2ca665, 0x8ec166f0b1929123],
         vec![],
         (3137, 0x06bee0a2d56f7039),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -798,6 +823,7 @@ fn collision_track_case_6_deposited_energy_threshold_matches_openmc() {
         &[0x077ff78bad77de45, 0x032b7a298886b153, 0xc7c81b1d3e2ca665, 0x8ec166f0b1929123],
         vec![],
         (3137, 0x06bee0a2d56f7039),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -843,6 +869,7 @@ fn collision_track_case_7_all_parameters_used_together_matches_openmc() {
         &[0x077ff78bad77de45, 0x032b7a298886b153, 0xc7c81b1d3e2ca665, 0x8ec166f0b1929123],
         vec![],
         (3137, 0x06bee0a2d56f7039),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -888,6 +915,7 @@ fn complex_cell_matches_openmc() {
         &[0xbb239a8e6f88c59e, 0xe14d5d19997574f7, 0x34157fb9dd23b14d, 0xe34977f970ae029f, 0xe4141a915263523e, 0x2710568c1ccff894, 0xd62ca5bda6f01739, 0xa22179c279759611, 0xac17388d36b4b27d],
         vec![(Tally::new(1, "", vec![match cells.cell_filter(&[1, 2, 3, 4]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 4, 0x2fd76e5788462a07, &[][..])],
         (5394, 0xb7ede7aa74c12e56),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -917,6 +945,7 @@ fn confidence_intervals_matches_openmc() {
         &[0x87cf6fba5cd8bc84, 0xa8ef5f8319ae098f, 0xbcee956a46a58622, 0x6a3c7dc7368fa46b, 0xd50ae63aab15e128, 0xda0acf4a8e93ee71, 0x7856939dbd1d7d20, 0xfb60ccdfa6a17a1e, 0xda610db491c1537b],
         vec![(Tally::new(1, "", vec![match cells.cell_filter(&[1]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Flux]), 1, 0x37dd3559c45c344a, &[][..])],
         (2601, 0xb76651346de1df0c),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -946,6 +975,7 @@ fn create_fission_neutrons_matches_openmc() {
         &[],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Flux]), 1, 0xed2d42c01a2a147a, &[][..])],
         (32378, 0x3f19af4c4b1ddfc7),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -980,6 +1010,7 @@ fn density_matches_openmc() {
         &[0x86e224fc4e5eba97, 0x51c385c032a6747b, 0xbf3ae7643cb58ccc, 0x2014369f947cd73b, 0xb5dbebc270b88b66, 0xa17b2120915a7502, 0xa2aeb8faf003f2b8, 0x404e0f9cc2d7ca57, 0xf10659fa80963ecd],
         vec![],
         (6740, 0x281c1d9096399d97),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -1047,6 +1078,7 @@ fn diff_tally_matches_openmc() {
         &[0xaacc9d33c8d03d1c, 0xc7afd40a2d7841b4],
         vec![(Tally::new(1, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 2] })], vec![ScoreType::Flux]).with_estimator(TallyEstimator::Collision).with_derivative(TallyDerivative { material_idx: 2, variable: DerivativeVariable::Density }), 2, 0x00f533791c6baa32, &[][..]), (Tally::new(2, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 2] })], vec![ScoreType::Flux]).with_estimator(TallyEstimator::Collision).with_derivative(TallyDerivative { material_idx: 0, variable: DerivativeVariable::Density }), 2, 0x9790b01fda7976d7, &[][..]), (Tally::new(3, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 2] })], vec![ScoreType::Flux]).with_estimator(TallyEstimator::Collision).with_derivative(TallyDerivative { material_idx: 0, variable: DerivativeVariable::NuclideDensity { nuclide_idx: 0 } }), 2, 0xe4cfb06218cf6180, &["d/dO16"][..]), (Tally::new(4, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 2] })], vec![ScoreType::Flux]).with_estimator(TallyEstimator::Collision).with_derivative(TallyDerivative { material_idx: 0, variable: DerivativeVariable::NuclideDensity { nuclide_idx: 0 } }), 2, 0xc952b844b4b00b1e, &["d/dU235"][..]), (Tally::new(5, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 2] })], vec![ScoreType::Flux]).with_estimator(TallyEstimator::Collision).with_derivative(TallyDerivative { material_idx: 0, variable: DerivativeVariable::Temperature }), 2, 0x9f023fd1c686dc97, &[][..]), (Tally::new(6, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 2] })], vec![ScoreType::Total, ScoreType::Absorption, ScoreType::Scatter, ScoreType::Fission, ScoreType::NuFission]).with_estimator(TallyEstimator::Collision).with_derivative(TallyDerivative { material_idx: 2, variable: DerivativeVariable::Density }), 20, 0x9a050c6d716f9596, &["total", "U235"][..]), (Tally::new(7, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 2] })], vec![ScoreType::Total, ScoreType::Absorption, ScoreType::Scatter, ScoreType::Fission, ScoreType::NuFission]).with_estimator(TallyEstimator::Collision).with_derivative(TallyDerivative { material_idx: 0, variable: DerivativeVariable::Density }), 20, 0x1d051d89e9d1f02c, &["total", "U235"][..]), (Tally::new(8, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 2] })], vec![ScoreType::Total, ScoreType::Absorption, ScoreType::Scatter, ScoreType::Fission, ScoreType::NuFission]).with_estimator(TallyEstimator::Collision).with_derivative(TallyDerivative { material_idx: 0, variable: DerivativeVariable::NuclideDensity { nuclide_idx: 0 } }), 20, 0xf72a36fa781ff827, &["total", "U235", "d/dO16"][..]), (Tally::new(9, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 2] })], vec![ScoreType::Total, ScoreType::Absorption, ScoreType::Scatter, ScoreType::Fission, ScoreType::NuFission]).with_estimator(TallyEstimator::Collision).with_derivative(TallyDerivative { material_idx: 0, variable: DerivativeVariable::NuclideDensity { nuclide_idx: 0 } }), 20, 0xbc540b89252d59dc, &["total", "U235", "d/dU235"][..]), (Tally::new(10, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 2] })], vec![ScoreType::Total, ScoreType::Absorption, ScoreType::Scatter, ScoreType::Fission, ScoreType::NuFission]).with_estimator(TallyEstimator::Collision).with_derivative(TallyDerivative { material_idx: 0, variable: DerivativeVariable::Temperature }), 20, 0x8d3b22f0e2ddcf5a, &["total", "U235"][..]), (Tally::new(11, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 2] })], vec![ScoreType::Absorption]).with_estimator(TallyEstimator::Analog).with_derivative(TallyDerivative { material_idx: 2, variable: DerivativeVariable::Density }), 2, 0x7f1e08cef5a4fb9c, &[][..]), (Tally::new(12, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 2] })], vec![ScoreType::Absorption]).with_estimator(TallyEstimator::Analog).with_derivative(TallyDerivative { material_idx: 0, variable: DerivativeVariable::Density }), 2, 0x4c2ec81d34f49f0a, &[][..]), (Tally::new(13, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 2] })], vec![ScoreType::Absorption]).with_estimator(TallyEstimator::Analog).with_derivative(TallyDerivative { material_idx: 0, variable: DerivativeVariable::NuclideDensity { nuclide_idx: 0 } }), 2, 0xed1dcb7119e1f067, &["d/dO16"][..]), (Tally::new(14, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 2] })], vec![ScoreType::Absorption]).with_estimator(TallyEstimator::Analog).with_derivative(TallyDerivative { material_idx: 0, variable: DerivativeVariable::NuclideDensity { nuclide_idx: 0 } }), 2, 0x140fb0f7169ff6fc, &["d/dU235"][..]), (Tally::new(15, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 2] })], vec![ScoreType::Absorption]).with_estimator(TallyEstimator::Analog).with_derivative(TallyDerivative { material_idx: 0, variable: DerivativeVariable::Temperature }), 2, 0xdac6e806200e40ae, &[][..]), (Tally::new(16, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 2] }), FilterKind::EnergyOut(EnergyOutFilter { bins: vec![0.0, 0.625, 20000000.0] })], vec![ScoreType::NuFission, ScoreType::Scatter]).with_estimator(TallyEstimator::Analog).with_derivative(TallyDerivative { material_idx: 2, variable: DerivativeVariable::Density }), 16, 0x2e043b842e7c3260, &["total", "U235"][..]), (Tally::new(17, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 2] }), FilterKind::EnergyOut(EnergyOutFilter { bins: vec![0.0, 0.625, 20000000.0] })], vec![ScoreType::NuFission, ScoreType::Scatter]).with_estimator(TallyEstimator::Analog).with_derivative(TallyDerivative { material_idx: 0, variable: DerivativeVariable::Density }), 16, 0x449bf856448a33f8, &["total", "U235"][..]), (Tally::new(18, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 2] }), FilterKind::EnergyOut(EnergyOutFilter { bins: vec![0.0, 0.625, 20000000.0] })], vec![ScoreType::NuFission, ScoreType::Scatter]).with_estimator(TallyEstimator::Analog).with_derivative(TallyDerivative { material_idx: 0, variable: DerivativeVariable::NuclideDensity { nuclide_idx: 0 } }), 8, 0x3555bdd4ccb5ba96, &["U235", "d/dO16"][..]), (Tally::new(19, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 2] }), FilterKind::EnergyOut(EnergyOutFilter { bins: vec![0.0, 0.625, 20000000.0] })], vec![ScoreType::NuFission, ScoreType::Scatter]).with_estimator(TallyEstimator::Analog).with_derivative(TallyDerivative { material_idx: 0, variable: DerivativeVariable::NuclideDensity { nuclide_idx: 0 } }), 8, 0x23f5e3b27e7c8b94, &["U235", "d/dU235"][..]), (Tally::new(20, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 2] }), FilterKind::EnergyOut(EnergyOutFilter { bins: vec![0.0, 0.625, 20000000.0] })], vec![ScoreType::NuFission, ScoreType::Scatter]).with_estimator(TallyEstimator::Analog).with_derivative(TallyDerivative { material_idx: 0, variable: DerivativeVariable::Temperature }), 8, 0x83eb293baa9440e2, &["U235"][..])],
         (42445, 0xe28319448397b312),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -1087,6 +1119,7 @@ fn distribmat_matches_openmc() {
         &[0x1b8cc1de355c5348, 0x8fe6fe67ffb6f350, 0xdf44cf99a96ba18d, 0xacca8b8a5fd2c102],
         vec![],
         (91100, 0x0ddbd4c67e3888ba),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -1116,6 +1149,7 @@ fn eigenvalue_genperbatch_matches_openmc() {
         &[0x8c4d09699f2a9742, 0xc84d2809de633e1f, 0x994cf4b575e1df06, 0x315cddcfa83cd672, 0xfe58bd82fe560c74, 0x173af78d677fde4f],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Flux]), 1, 0xdbd0e5a8e0ec6eb1, &[][..])],
         (2785, 0x7d04fb4a1fcd74c8),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -1144,6 +1178,7 @@ fn eigenvalue_no_inactive_matches_openmc() {
         &[0xf0a0ca0de46e5015, 0x3d70e658902e9bc7, 0x0f126b15a873693a, 0x7005217dd317abc6, 0x87bda2d81ce0d8d6, 0xef6e51f2f5c9fb98, 0x66f34435c930e1c6, 0x941d7c6bdd22e959, 0xbe36329050759111],
         vec![],
         (2785, 0x7d04fb4a1fcd74c8),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -1173,6 +1208,7 @@ fn energy_cutoff_matches_openmc() {
         &[],
         vec![(Tally::new(1, "", vec![FilterKind::Energy(EnergyFilter { bins: vec![0.0, 4.0] })], vec![ScoreType::Flux]), 1, 0x88201fb960ff6465, &[][..])],
         (28700, 0xb7cf832f1e5d8fc8),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -1201,6 +1237,7 @@ fn energy_grid_matches_openmc() {
         &[0x696de30a7abcc744, 0xdfe0be87a06a5bdd, 0x26d38034686464f1, 0x92fb1bd73e1cb6d0, 0x18010ef1b0197b8b, 0x42d6a7ba10977bd4, 0xc3ee46c355161a1b, 0xd84fed8703406001, 0x34c99632f3a77bdc],
         vec![],
         (3321, 0xc9ee36ba59da0c0e),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -1229,6 +1266,7 @@ fn energy_laws_matches_openmc() {
         &[0x03c829f8cea1687c, 0xbc22ff67c791a471, 0x69a8b70b6e5e593c, 0x336f1ba2dd376c74, 0xd52cb025c73efcf2, 0xe67f8b69ceb53635, 0xd8322904075dde22, 0x2da61a139182830e, 0x8543b68ac5df5630],
         vec![],
         (7174, 0xecad3c424b295131),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -1257,6 +1295,7 @@ fn entropy_matches_openmc() {
         &[0xf0a0ca0de46e5015, 0x3d70e658902e9bc7, 0x8c4d09699f2a9742, 0x9b63285e98b9ebb7, 0x08569e8971f89df1, 0xc84d2809de633e1f, 0x181404cb03d8b76e, 0x004b3208a48af3dc, 0x55d2fbb9ba0ca05d],
         vec![],
         (2785, 0x7d04fb4a1fcd74c8),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -1304,6 +1343,7 @@ fn filter_cellfrom_matches_openmc() {
         &[0x80aec4726994789e, 0x9bdacb0dfd9ae7ad, 0x279b9b744bd60843, 0xb27b6ed00891c9ee, 0x1c8247051646b29d, 0x2a292d0baf1f1cc3, 0x2ec25c8150c42e94, 0x97ac257af8d1b000, 0x8b97738a14af77ec, 0xfd37b2fa44fa17d3, 0x7a569b7fd4f8bdfa, 0xad5460bf38b72e58, 0x801d813712e373ae, 0xcc35e097a264a208],
         vec![(Tally::new(1, "", vec![match cells.cell_filter(&[1]) { Ok(FilterKind::Cell(c)) => FilterKind::CellFrom(CellFromFilter { cells: c.cell_indices }), other => panic!("{other:?}") }, match cells.cell_filter(&[1]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0x380b77dad9ab5def, &[][..]), (Tally::new(2, "", vec![match cells.cell_filter(&[1]) { Ok(FilterKind::Cell(c)) => FilterKind::CellFrom(CellFromFilter { cells: c.cell_indices }), other => panic!("{other:?}") }, match cells.cell_filter(&[2]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0xbaa3a27294d6cf05, &[][..]), (Tally::new(3, "", vec![match cells.cell_filter(&[1]) { Ok(FilterKind::Cell(c)) => FilterKind::CellFrom(CellFromFilter { cells: c.cell_indices }), other => panic!("{other:?}") }, match cells.cell_filter(&[3]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0xb9cd910eea8f6296, &[][..]), (Tally::new(4, "", vec![match cells.cell_filter(&[1]) { Ok(FilterKind::Cell(c)) => FilterKind::CellFrom(CellFromFilter { cells: c.cell_indices }), other => panic!("{other:?}") }, match cells.cell_filter(&[4]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0x88201fb960ff6465, &[][..]), (Tally::new(5, "", vec![match cells.cell_filter(&[2]) { Ok(FilterKind::Cell(c)) => FilterKind::CellFrom(CellFromFilter { cells: c.cell_indices }), other => panic!("{other:?}") }, match cells.cell_filter(&[1]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0xc59d0dcca85e6e9c, &[][..]), (Tally::new(6, "", vec![match cells.cell_filter(&[2]) { Ok(FilterKind::Cell(c)) => FilterKind::CellFrom(CellFromFilter { cells: c.cell_indices }), other => panic!("{other:?}") }, match cells.cell_filter(&[2]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0x88201fb960ff6465, &[][..]), (Tally::new(7, "", vec![match cells.cell_filter(&[2]) { Ok(FilterKind::Cell(c)) => FilterKind::CellFrom(CellFromFilter { cells: c.cell_indices }), other => panic!("{other:?}") }, match cells.cell_filter(&[3]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0xc59d0dcca85e6e9c, &[][..]), (Tally::new(8, "", vec![match cells.cell_filter(&[2]) { Ok(FilterKind::Cell(c)) => FilterKind::CellFrom(CellFromFilter { cells: c.cell_indices }), other => panic!("{other:?}") }, match cells.cell_filter(&[4]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0x639613ae6404871c, &[][..]), (Tally::new(9, "", vec![match cells.cell_filter(&[3]) { Ok(FilterKind::Cell(c)) => FilterKind::CellFrom(CellFromFilter { cells: c.cell_indices }), other => panic!("{other:?}") }, match cells.cell_filter(&[1]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0x5eec71588a1f5ab8, &[][..]), (Tally::new(10, "", vec![match cells.cell_filter(&[3]) { Ok(FilterKind::Cell(c)) => FilterKind::CellFrom(CellFromFilter { cells: c.cell_indices }), other => panic!("{other:?}") }, match cells.cell_filter(&[2]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0xbaa3a27294d6cf05, &[][..]), (Tally::new(11, "", vec![match cells.cell_filter(&[3]) { Ok(FilterKind::Cell(c)) => FilterKind::CellFrom(CellFromFilter { cells: c.cell_indices }), other => panic!("{other:?}") }, match cells.cell_filter(&[3]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0x339e4fe7aacb26b1, &[][..]), (Tally::new(12, "", vec![match cells.cell_filter(&[3]) { Ok(FilterKind::Cell(c)) => FilterKind::CellFrom(CellFromFilter { cells: c.cell_indices }), other => panic!("{other:?}") }, match cells.cell_filter(&[4]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0x639613ae6404871c, &[][..]), (Tally::new(13, "", vec![match cells.cell_filter(&[4]) { Ok(FilterKind::Cell(c)) => FilterKind::CellFrom(CellFromFilter { cells: c.cell_indices }), other => panic!("{other:?}") }, match cells.cell_filter(&[1]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0x88201fb960ff6465, &[][..]), (Tally::new(14, "", vec![match cells.cell_filter(&[4]) { Ok(FilterKind::Cell(c)) => FilterKind::CellFrom(CellFromFilter { cells: c.cell_indices }), other => panic!("{other:?}") }, match cells.cell_filter(&[2]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0xe18fd45e0c7b7c48, &[][..]), (Tally::new(15, "", vec![match cells.cell_filter(&[4]) { Ok(FilterKind::Cell(c)) => FilterKind::CellFrom(CellFromFilter { cells: c.cell_indices }), other => panic!("{other:?}") }, match cells.cell_filter(&[3]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0xe18fd45e0c7b7c48, &[][..]), (Tally::new(16, "", vec![match cells.cell_filter(&[4]) { Ok(FilterKind::Cell(c)) => FilterKind::CellFrom(CellFromFilter { cells: c.cell_indices }), other => panic!("{other:?}") }, match cells.cell_filter(&[4]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0x88201fb960ff6465, &[][..]), (Tally::new(17, "", vec![], vec![ScoreType::Total]), 1, 0x088b14c57f641fe1, &[][..])],
         (14936, 0x0553fae90868ea20),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -1343,6 +1383,7 @@ fn filter_cellinstance_matches_openmc() {
         &[0x423ce221f58d96ee, 0x2e5692f0e39c4e57, 0x1358de235579f1f6, 0x960662360dc366f5],
         vec![(Tally::new(1, "", vec![match cells.cell_instance_filter(&[(4, 0), (4, 1), (4, 2), (4, 3), (4, 4), (4, 5), (4, 6), (4, 7), (4, 8), (4, 9), (4, 10), (4, 11), (2, 0), (2, 1), (2, 2), (2, 3), (3, 0), (3, 1), (3, 2), (3, 3)]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 20, 0x7784301fb637c84e, &[][..]), (Tally::new(2, "", vec![match cells.cell_instance_filter(&[(3, 3), (3, 2), (3, 1), (3, 0), (2, 3), (2, 2), (2, 1), (2, 0), (4, 11), (4, 10), (4, 9), (4, 8), (4, 7), (4, 6), (4, 5), (4, 4), (4, 3), (4, 2), (4, 1), (4, 0)]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 20, 0x2a29b858c0ead886, &[][..])],
         (68097, 0xcb36263435e57f78),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -1380,6 +1421,7 @@ fn filter_distribcell_case_1_matches_openmc() {
         &[],
         vec![(Tally::new(1, "", vec![match cells.distribcell_filter(201) { Some(f) => f, None => panic!("no cell 201") }], vec![ScoreType::Total]), 4, 0x0c8bc71b06cee865, &[][..]), (Tally::new(2, "", vec![match cells.cell_filter(&[201]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0xd42c8d9636ffdb24, &[][..])],
         (10145, 0x7a77d346f994eff2),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -1419,6 +1461,7 @@ fn filter_distribcell_case_2_matches_openmc() {
         &[],
         vec![(Tally::new(1, "", vec![match cells.cell_filter(&[201, 203, 205, 207]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 4, 0x985a365d840a0d60, &[][..])],
         (5923, 0xb010981d3b33056f),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -1487,6 +1530,7 @@ fn filter_distribcell_case_3_matches_openmc() {
         &[0xb68cd003bde1e253, 0xa495361e3f18fdbe],
         vec![(Tally::new(1, "", vec![match cells.cell_filter(&[1]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0x89cf200e1b6b0707, &[][..]), (Tally::new(2, "", vec![match cells.distribcell_filter(1) { Some(f) => f, None => panic!("no cell 1") }], vec![ScoreType::Total]), 1, 0x89cf200e1b6b0707, &[][..]), (Tally::new(3, "", vec![match cells.cell_filter(&[60]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0xcef736131266ce80, &[][..]), (Tally::new(4, "", vec![match cells.distribcell_filter(60) { Some(f) => f, None => panic!("no cell 60") }], vec![ScoreType::Total]), 241, 0x8f77577a00bc5513, &[][..]), (Tally::new(5, "", vec![match cells.cell_filter(&[27]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0x2db56f1043b551b1, &[][..]), (Tally::new(6, "", vec![match cells.distribcell_filter(27) { Some(f) => f, None => panic!("no cell 27") }], vec![ScoreType::Total]), 63624, 0x159c1d8a9aad44b2, &[][..])],
         (42513, 0x9fd3e5dec0cb431d),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -1515,6 +1559,7 @@ fn filter_energyfun_matches_openmc() {
         &[0x5fda6be7efa83e81, 0x341eee200ab57026, 0x4ecc12675740ca2e, 0xe33162d08e8a3e2b],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::NGamma]), 1, 0xbc8b93b8596a55c8, &["Am241"][..]), (Tally::new(2, "", vec![match EnergyFunctionFilter::new(vec![1e-05, 0.369, 1000.0, 100000.0, 600000.0, 1000000.0, 2000000.0, 4000000.0, 30000000.0], vec![0.1, 0.1, 0.1333, 0.158, 0.18467, 0.25618, 0.4297, 0.48, 0.48]).and_then(|f| f.with_interpolation(Interpolation::LinLin)) { Ok(f) => FilterKind::EnergyFunction(f), Err(e) => panic!("{e}") }], vec![ScoreType::NGamma]), 1, 0x67636addabc594cd, &["Am241"][..]), (Tally::new(3, "", vec![match EnergyFunctionFilter::new(vec![1e-05, 0.369, 1000.0, 100000.0, 600000.0, 1000000.0, 2000000.0, 4000000.0, 30000000.0], vec![0.1, 0.1, 0.1333, 0.158, 0.18467, 0.25618, 0.4297, 0.48, 0.48]).and_then(|f| f.with_interpolation(Interpolation::LogLog)) { Ok(f) => FilterKind::EnergyFunction(f), Err(e) => panic!("{e}") }], vec![ScoreType::NGamma]), 1, 0xf858eceee9cf3d39, &["Am241"][..]), (Tally::new(4, "", vec![match EnergyFunctionFilter::new(vec![1e-05, 0.369, 1000.0, 100000.0, 600000.0, 1000000.0, 2000000.0, 4000000.0, 30000000.0], vec![0.1, 0.1, 0.1333, 0.158, 0.18467, 0.25618, 0.4297, 0.48, 0.48]).and_then(|f| f.with_interpolation(Interpolation::LinLog)) { Ok(f) => FilterKind::EnergyFunction(f), Err(e) => panic!("{e}") }], vec![ScoreType::NGamma]), 1, 0x2fec521853383c59, &["Am241"][..]), (Tally::new(5, "", vec![match EnergyFunctionFilter::new(vec![1e-05, 0.369, 1000.0, 100000.0, 600000.0, 1000000.0, 2000000.0, 4000000.0, 30000000.0], vec![0.1, 0.1, 0.1333, 0.158, 0.18467, 0.25618, 0.4297, 0.48, 0.48]).and_then(|f| f.with_interpolation(Interpolation::LogLin)) { Ok(f) => FilterKind::EnergyFunction(f), Err(e) => panic!("{e}") }], vec![ScoreType::NGamma]), 1, 0xd8f7b7f6dece8d83, &["Am241"][..]), (Tally::new(6, "", vec![match EnergyFunctionFilter::new(vec![0.0, 5000000.0, 10000000.0, 15000000.0], vec![0.2, 0.7, 0.7, 0.2]).and_then(|f| f.with_interpolation(Interpolation::LinLin)) { Ok(f) => FilterKind::EnergyFunction(f), Err(e) => panic!("{e}") }], vec![ScoreType::NGamma]), 1, 0x8f1f0ff3cb38f789, &["Am241"][..]), (Tally::new(7, "", vec![match EnergyFunctionFilter::new(vec![0.0, 5000000.0, 10000000.0, 15000000.0], vec![0.2, 0.7, 0.7, 0.2]).and_then(|f| f.with_interpolation(Interpolation::Quadratic)) { Ok(f) => FilterKind::EnergyFunction(f), Err(e) => panic!("{e}") }], vec![ScoreType::NGamma]), 1, 0x1e04e966cacdb48c, &["Am241"][..]), (Tally::new(8, "", vec![match EnergyFunctionFilter::new(vec![0.0, 5000000.0, 10000000.0, 15000000.0], vec![0.2, 0.7, 0.7, 0.2]).and_then(|f| f.with_interpolation(Interpolation::Cubic)) { Ok(f) => FilterKind::EnergyFunction(f), Err(e) => panic!("{e}") }], vec![ScoreType::NGamma]), 1, 0x1e04e966cacdb48c, &["Am241"][..]), (Tally::new(9, "", vec![match EnergyFunctionFilter::new(vec![0.0, 5000000.0, 10000000.0, 15000000.0], vec![0.2, 0.7, 0.7, 0.2]).and_then(|f| f.with_interpolation(Interpolation::Histogram)) { Ok(f) => FilterKind::EnergyFunction(f), Err(e) => panic!("{e}") }], vec![ScoreType::NGamma]), 1, 0x79ef775b85a3d4b8, &["Am241"][..])],
         (7224, 0xf8d0bbaaf3637ed2),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -1553,6 +1598,7 @@ fn filter_mesh_matches_openmc() {
         &[0x451dfbc346d39c40, 0x483b429efede1a84, 0x0938658352c60eb1, 0x4f21625f9377f466],
         vec![(Tally::new(1, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-7.5, -1e+300, -1e+300], upper_right: [7.5, 1e+300, 1e+300], dimension: [5, 1, 1] }) })], vec![ScoreType::Total]), 5, 0x0d8394e13f751075, &[][..]), (Tally::new(2, "", vec![FilterKind::MeshSurface(match MeshSurfaceFilter::new(MeshKind::Regular(RegularMesh { lower_left: [-7.5, -1e+300, -1e+300], upper_right: [7.5, 1e+300, 1e+300], dimension: [5, 1, 1] })) { Ok(f) => f.with_openmc_raytrace().with_dimensions(1), Err(e) => panic!("{e}") })], vec![ScoreType::Current]), 20, 0x73b0d2c7e3fb87a6, &[][..]), (Tally::new(3, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-7.5, -7.5, -1e+300], upper_right: [7.5, 7.5, 1e+300], dimension: [5, 5, 1] }) })], vec![ScoreType::Total]), 25, 0xff978722eba71f26, &[][..]), (Tally::new(4, "", vec![FilterKind::MeshSurface(match MeshSurfaceFilter::new(MeshKind::Regular(RegularMesh { lower_left: [-7.5, -7.5, -1e+300], upper_right: [7.5, 7.5, 1e+300], dimension: [5, 5, 1] })) { Ok(f) => f.with_openmc_raytrace().with_dimensions(2), Err(e) => panic!("{e}") })], vec![ScoreType::Current]), 200, 0xdc48b23c22062078, &[][..]), (Tally::new(5, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-7.5, -7.5, -7.5], upper_right: [7.5, 7.5, 7.5], dimension: [5, 5, 5] }) })], vec![ScoreType::Total]), 125, 0xdb23be0f996ee84b, &[][..]), (Tally::new(6, "", vec![FilterKind::MeshSurface(match MeshSurfaceFilter::new(MeshKind::Regular(RegularMesh { lower_left: [-7.5, -7.5, -7.5], upper_right: [7.5, 7.5, 7.5], dimension: [5, 5, 5] })) { Ok(f) => f.with_openmc_raytrace(), Err(e) => panic!("{e}") })], vec![ScoreType::Current]), 1500, 0x5f757b9314743b06, &[][..]), (Tally::new(7, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Rectilinear(RectilinearMesh { grid: [vec![-7.5, -6.617647058823529, -5.735294117647059, -4.852941176470589, -3.9705882352941178, -3.0882352941176467, -2.2058823529411766, -1.3235294117647065, -0.4411764705882355, 0.4411764705882355, 1.3235294117647065, 2.2058823529411757, 3.0882352941176467, 3.9705882352941178, 4.852941176470587, 5.735294117647058, 6.617647058823529, 7.5], vec![-7.5, -6.617647058823529, -5.735294117647059, -4.852941176470589, -3.9705882352941178, -3.0882352941176467, -2.2058823529411766, -1.3235294117647065, -0.4411764705882355, 0.4411764705882355, 1.3235294117647065, 2.2058823529411757, 3.0882352941176467, 3.9705882352941178, 4.852941176470587, 5.735294117647058, 6.617647058823529, 7.5], vec![1.0, 1.223224374241637, 1.4962778697388448, 1.8302835609029084, 2.2388474634702153, 2.7386127875258306, 3.3499379133114306, 4.09772570775871, 5.012437964687018, 6.131336292779302, 7.500000000000001]] }) })], vec![ScoreType::Total]), 2890, 0xdc2368acb5de86bc, &[][..]), (Tally::new(8, "", vec![FilterKind::MeshSurface(match MeshSurfaceFilter::new(MeshKind::Rectilinear(RectilinearMesh { grid: [vec![-7.5, -6.617647058823529, -5.735294117647059, -4.852941176470589, -3.9705882352941178, -3.0882352941176467, -2.2058823529411766, -1.3235294117647065, -0.4411764705882355, 0.4411764705882355, 1.3235294117647065, 2.2058823529411757, 3.0882352941176467, 3.9705882352941178, 4.852941176470587, 5.735294117647058, 6.617647058823529, 7.5], vec![-7.5, -6.617647058823529, -5.735294117647059, -4.852941176470589, -3.9705882352941178, -3.0882352941176467, -2.2058823529411766, -1.3235294117647065, -0.4411764705882355, 0.4411764705882355, 1.3235294117647065, 2.2058823529411757, 3.0882352941176467, 3.9705882352941178, 4.852941176470587, 5.735294117647058, 6.617647058823529, 7.5], vec![1.0, 1.223224374241637, 1.4962778697388448, 1.8302835609029084, 2.2388474634702153, 2.7386127875258306, 3.3499379133114306, 4.09772570775871, 5.012437964687018, 6.131336292779302, 7.500000000000001]] })) { Ok(f) => f.with_openmc_raytrace(), Err(e) => panic!("{e}") })], vec![ScoreType::Current]), 34680, 0x6d993142300171f5, &[][..]), (Tally::new(9, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Cylindrical(CylindricalMesh { r_grid: vec![0.0, 0.4411764705882353, 0.8823529411764706, 1.3235294117647058, 1.7647058823529411, 2.2058823529411766, 2.6470588235294117, 3.0882352941176467, 3.5294117647058822, 3.9705882352941178, 4.411764705882353, 4.852941176470588, 5.294117647058823, 5.735294117647059, 6.1764705882352935, 6.617647058823529, 7.0588235294117645, 7.5], phi_grid: vec![0.0, 0.3490658503988659, 0.6981317007977318, 1.0471975511965976, 1.3962634015954636, 1.7453292519943295, 2.0943951023931953, 2.443460952792061, 2.792526803190927, 3.141592653589793, 3.490658503988659, 3.839724354387525, 4.1887902047863905, 4.537856055185257, 4.886921905584122, 5.235987755982989, 5.585053606381854, 5.93411945678072, 6.283185307179586], z_grid: vec![0.0, 0.9375, 1.875, 2.8125, 3.75, 4.6875, 5.625, 6.5625, 7.5, 8.4375, 9.375, 10.3125, 11.25, 12.1875, 13.125, 14.0625, 15.0], origin: Position::new(0.0, 0.0, -7.5) }) })], vec![ScoreType::Total]), 4896, 0xee864afa24e92662, &[][..]), (Tally::new(10, "", vec![FilterKind::MeshSurface(match MeshSurfaceFilter::new(MeshKind::Cylindrical(CylindricalMesh { r_grid: vec![0.0, 0.4411764705882353, 0.8823529411764706, 1.3235294117647058, 1.7647058823529411, 2.2058823529411766, 2.6470588235294117, 3.0882352941176467, 3.5294117647058822, 3.9705882352941178, 4.411764705882353, 4.852941176470588, 5.294117647058823, 5.735294117647059, 6.1764705882352935, 6.617647058823529, 7.0588235294117645, 7.5], phi_grid: vec![0.0, 0.3490658503988659, 0.6981317007977318, 1.0471975511965976, 1.3962634015954636, 1.7453292519943295, 2.0943951023931953, 2.443460952792061, 2.792526803190927, 3.141592653589793, 3.490658503988659, 3.839724354387525, 4.1887902047863905, 4.537856055185257, 4.886921905584122, 5.235987755982989, 5.585053606381854, 5.93411945678072, 6.283185307179586], z_grid: vec![0.0, 0.9375, 1.875, 2.8125, 3.75, 4.6875, 5.625, 6.5625, 7.5, 8.4375, 9.375, 10.3125, 11.25, 12.1875, 13.125, 14.0625, 15.0], origin: Position::new(0.0, 0.0, -7.5) })) { Ok(f) => f.with_openmc_raytrace(), Err(e) => panic!("{e}") })], vec![ScoreType::Current]), 58752, 0x673a32d32ea6c7b9, &[][..]), (Tally::new(11, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Spherical(SphericalMesh { r_grid: vec![0.0, 0.4411764705882353, 0.8823529411764706, 1.3235294117647058, 1.7647058823529411, 2.2058823529411766, 2.6470588235294117, 3.0882352941176467, 3.5294117647058822, 3.9705882352941178, 4.411764705882353, 4.852941176470588, 5.294117647058823, 5.735294117647059, 6.1764705882352935, 6.617647058823529, 7.0588235294117645, 7.5], theta_grid: vec![0.0, 0.39269908169872414, 0.7853981633974483, 1.1780972450961724, 1.5707963267948966, 1.9634954084936207, 2.356194490192345, 2.748893571891069, 3.141592653589793], phi_grid: vec![0.0, 0.3490658503988659, 0.6981317007977318, 1.0471975511965976, 1.3962634015954636, 1.7453292519943295, 2.0943951023931953, 2.443460952792061, 2.792526803190927, 3.141592653589793, 3.490658503988659, 3.839724354387525, 4.1887902047863905, 4.537856055185257, 4.886921905584122, 5.235987755982989, 5.585053606381854, 5.93411945678072, 6.283185307179586], origin: Position::new(0.0, 0.0, 0.0) }) })], vec![ScoreType::Total]), 2448, 0x13d47d0228ee2036, &[][..]), (Tally::new(12, "", vec![FilterKind::MeshSurface(match MeshSurfaceFilter::new(MeshKind::Spherical(SphericalMesh { r_grid: vec![0.0, 0.4411764705882353, 0.8823529411764706, 1.3235294117647058, 1.7647058823529411, 2.2058823529411766, 2.6470588235294117, 3.0882352941176467, 3.5294117647058822, 3.9705882352941178, 4.411764705882353, 4.852941176470588, 5.294117647058823, 5.735294117647059, 6.1764705882352935, 6.617647058823529, 7.0588235294117645, 7.5], theta_grid: vec![0.0, 0.39269908169872414, 0.7853981633974483, 1.1780972450961724, 1.5707963267948966, 1.9634954084936207, 2.356194490192345, 2.748893571891069, 3.141592653589793], phi_grid: vec![0.0, 0.3490658503988659, 0.6981317007977318, 1.0471975511965976, 1.3962634015954636, 1.7453292519943295, 2.0943951023931953, 2.443460952792061, 2.792526803190927, 3.141592653589793, 3.490658503988659, 3.839724354387525, 4.1887902047863905, 4.537856055185257, 4.886921905584122, 5.235987755982989, 5.585053606381854, 5.93411945678072, 6.283185307179586], origin: Position::new(0.0, 0.0, 0.0) })) { Ok(f) => f.with_openmc_raytrace(), Err(e) => panic!("{e}") })], vec![ScoreType::Current]), 29376, 0xb9cabbb25ad7d4da, &[][..])],
         (7157, 0x3d9d4a0d0b8159fd),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -1577,6 +1623,7 @@ fn filter_meshborn_matches_openmc() {
         &[],
         vec![(Tally::new(1, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-10.0, -10.0, -10.0], upper_right: [10.0, 10.0, 10.0], dimension: [2, 2, 1] }) }), FilterKind::MeshBorn(MeshBornFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-10.0, -10.0, -10.0], upper_right: [10.0, 10.0, 10.0], dimension: [2, 2, 1] }) })], vec![ScoreType::Scatter]), 16, 0xd4c47fdc91523033, &[][..]), (Tally::new(2, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-10.0, -10.0, -10.0], upper_right: [10.0, 10.0, 10.0], dimension: [2, 2, 1] }) })], vec![ScoreType::Scatter]), 4, 0x9d3a8902718f024a, &[][..]), (Tally::new(3, "", vec![FilterKind::MeshBorn(MeshBornFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-10.0, -10.0, -10.0], upper_right: [10.0, 10.0, 10.0], dimension: [2, 2, 1] }) })], vec![ScoreType::Scatter]), 4, 0xaaaed9dca9421b57, &[][..]), (Tally::new(4, "", vec![], vec![ScoreType::Scatter]), 1, 0x0b260316f105f375, &[][..])],
         (115243, 0x2b1d2c2996978f84),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -1608,6 +1655,7 @@ fn filter_musurface_matches_openmc() {
         &[0x6129027326c9ad15, 0x03f9be4e9a5fad64, 0x0282f68cf7e0c997, 0xf128105927529332],
         vec![(Tally::new(1, "", vec![match cells.surface_filter(&[&s0]) { Some(f) => f, None => panic!("surface not in the geometry") }, FilterKind::MuSurface(MuSurfaceFilter { bins: vec![-1.0, -0.5, 0.0, 0.5, 1.0] })], vec![ScoreType::Current, ScoreType::Flux]), 8, 0x69864aab95ca4a07, &[][..])],
         (3368, 0xe8351aca2be50e07),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -1636,6 +1684,7 @@ fn filter_reaction_matches_openmc() {
         &[0x20351962f3b96825, 0xde309fc9be6f1e7f, 0x4a519fa21885e3c5, 0xc6a2a4c73e850098],
         vec![(Tally::new(1, "", vec![FilterKind::Reaction(ReactionFilter { bins: vec![2, 16, 18, 102, 1] })], vec![ScoreType::Flux]), 5, 0x20bc45f6b5175f57, &[][..])],
         (7244, 0xd3ef74714243d3ab),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -1674,6 +1723,7 @@ fn filter_rotations_matches_openmc() {
         &[0x451dfbc346d39c40, 0x483b429efede1a84, 0x0938658352c60eb1, 0x4f21625f9377f466],
         vec![(Tally::new(1, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-9.0, -9.0, -9.0], upper_right: [9.0, 9.0, 9.0], dimension: [3, 4, 5] }) })], vec![ScoreType::Total]), 60, 0x3bcefe1457c34759, &[][..]), (Tally::new(2, "", vec![FilterKind::TransformedMesh(TransformedMeshFilter::new(MeshKind::Regular(RegularMesh { lower_left: [-9.0, -9.0, -9.0], upper_right: [9.0, 9.0, 9.0], dimension: [3, 4, 5] }), [0.0, 0.0, 0.0], Some([0.0, 0.0, 10.0])))], vec![ScoreType::Total]), 60, 0xcbdfdb3cdbe3efa3, &[][..])],
         (7157, 0x3d9d4a0d0b8159fd),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -1712,6 +1762,7 @@ fn filter_translations_matches_openmc() {
         &[0x451dfbc346d39c40, 0x483b429efede1a84, 0x0938658352c60eb1, 0x4f21625f9377f466],
         vec![(Tally::new(1, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-9.0, -9.0, -9.0], upper_right: [9.0, 9.0, 9.0], dimension: [3, 4, 5] }) })], vec![ScoreType::Total]), 60, 0x3bcefe1457c34759, &[][..]), (Tally::new(2, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Rectilinear(RectilinearMesh { grid: [vec![-9.0, 0.0, 9.0], vec![-9.0, -3.0, 3.0, 9.0], vec![-9.0, -4.5, 0.0, 4.5, 9.0]] }) })], vec![ScoreType::Total]), 24, 0xf67c38168ffe4e98, &[][..]), (Tally::new(3, "", vec![FilterKind::TransformedMesh(TransformedMeshFilter::new(MeshKind::Regular(RegularMesh { lower_left: [-19.0, -4.0, -9.0], upper_right: [-1.0, 14.0, 9.0], dimension: [3, 4, 5] }), [10.0, -5.0, 0.0], None))], vec![ScoreType::Total]), 60, 0x16b1cc2fe0f79bee, &[][..]), (Tally::new(4, "", vec![FilterKind::TransformedMesh(TransformedMeshFilter::new(MeshKind::Rectilinear(RectilinearMesh { grid: [vec![-19.0, -10.0, -1.0], vec![-4.0, 2.0, 8.0, 14.0], vec![-9.0, -4.5, 0.0, 4.5, 9.0]] }), [10.0, -5.0, 0.0], None))], vec![ScoreType::Total]), 24, 0x162a2d893331ce93, &[][..])],
         (7157, 0x3d9d4a0d0b8159fd),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -1736,6 +1787,7 @@ fn fixed_source_matches_openmc() {
         &[],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Flux]), 1, 0x13e8d3e6ecbca043, &[][..])],
         (47424, 0x548b14b790d38677),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -1765,6 +1817,7 @@ fn ifp_groupwise_matches_openmc() {
         &[0x55be7b94faf0205d, 0xd50ae6ca4e1abf18, 0xf9919897e5537db8, 0x1fd43cd3070c2f88, 0x6ce45fff828f3bdc, 0xe92a675cdcd4417c, 0xa9dada69b307433c, 0xf636ddf0fbad4ddd, 0x470a8e6ce6f16990, 0x41883db619fb45a4, 0xc37d5c541a280f20, 0x6b9dfa44f16a16c8, 0xb60388026c552e3b, 0xc88f80111081dc07, 0x92e757a2cbd5ab5c, 0xde31defc433060e1, 0x620be90959ba1263, 0xe253e4bd221351c2, 0x6b9ac2f495370923],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::IfpTimeNumerator]).with_estimator(TallyEstimator::Collision), 1, 0xd93bf462b3424a80, &[][..]), (Tally::new(2, "", vec![FilterKind::DelayedGroup(DelayedGroupFilter { groups: vec![0, 1, 2, 3, 4, 5] })], vec![ScoreType::IfpBetaNumerator]).with_estimator(TallyEstimator::Collision), 6, 0xc918181473237669, &[][..]), (Tally::new(3, "", vec![], vec![ScoreType::IfpDenominator]).with_estimator(TallyEstimator::Collision), 1, 0x9a9d48bb26f7ea39, &[][..])],
         (3930, 0xea0721d041f0b5e2),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -1794,6 +1847,7 @@ fn ifp_total_matches_openmc() {
         &[0x55be7b94faf0205d, 0xd50ae6ca4e1abf18, 0xf9919897e5537db8, 0x1fd43cd3070c2f88, 0x6ce45fff828f3bdc, 0xe92a675cdcd4417c, 0xa9dada69b307433c, 0xf636ddf0fbad4ddd, 0x470a8e6ce6f16990, 0x41883db619fb45a4, 0xc37d5c541a280f20, 0x6b9dfa44f16a16c8, 0xb60388026c552e3b, 0xc88f80111081dc07, 0x92e757a2cbd5ab5c, 0xde31defc433060e1, 0x620be90959ba1263, 0xe253e4bd221351c2, 0x6b9ac2f495370923],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::IfpTimeNumerator, ScoreType::IfpBetaNumerator, ScoreType::IfpDenominator]).with_estimator(TallyEstimator::Collision), 3, 0xe429888a731e37ce, &[][..])],
         (3930, 0xea0721d041f0b5e2),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -1826,6 +1880,7 @@ fn infinite_cell_matches_openmc() {
         &[0xfefa8e85e3710525, 0xe02583244b2db9f7, 0x8e8f2186d69813fc, 0x1493dd7fb8743f8e, 0xec902c96e79d3b4e, 0x3da8e428ec01f252, 0x1b5d4b64b9d50b07, 0x9702132ff98346a5, 0x6a91ec68d00e6bc8],
         vec![],
         (5642, 0x5c708f738794b38f),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -1893,6 +1948,7 @@ fn iso_in_lab_matches_openmc() {
         &[0xa152f575117da84a, 0x5434aafee4131852, 0x1ec1e638921d1d09, 0x85350fb158b0ab88, 0x9bcc639445b9f04c, 0x97e2ee2a19d5a5bd, 0xc6ca5d2a08bf2aa3, 0x07f36fd8ec8c4269, 0x0928e76d432913fe],
         vec![],
         (149543, 0x4f2b58dd88da7000),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -1950,6 +2006,7 @@ fn lattice_matches_openmc() {
         &[0xcb4774fb5dd51468, 0xc744fe77dc6230f8, 0x047bb201edc2ba0c, 0x58b7b606589e1f41, 0xd45bc2350a15e435, 0x0c0d98eaf7fae5ca, 0x58865722fd47825c, 0xba8f1239c83b9ecf, 0x7724c7c41a74c46b],
         vec![],
         (128193, 0xf0d9c7ece9639c71),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -1982,6 +2039,7 @@ fn lattice_corner_crossing_matches_openmc() {
         &[],
         vec![(Tally::new(1, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-20.0, -20.0, -1e+300], upper_right: [20.0, 20.0, 1e+300], dimension: [10, 10, 1] }) })], vec![ScoreType::Flux]), 100, 0x0be15b8fb40455ef, &[][..])],
         (4004, 0x738ecf692f1e289f),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -2027,6 +2085,7 @@ fn lattice_distribmat_false_matches_openmc() {
         &[0xdf425310b5096083, 0xcff34ee5ca7757db, 0x239953bb44108b75, 0x0a5d5e36a0cc2baa, 0x868032df3c714a1d, 0x39bf4b2179a3e80b, 0x04bbc3a8328d610d, 0x1a25d77704adafc5, 0xe7ba9908e1f09f4a],
         vec![],
         (61941, 0xf5cd152fa905129c),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -2081,6 +2140,7 @@ fn lattice_distribmat_true_matches_openmc() {
         &[0xdf425310b5096083, 0xcff34ee5ca7757db, 0x239953bb44108b75, 0x0a5d5e36a0cc2baa, 0x868032df3c714a1d, 0x39bf4b2179a3e80b, 0x04bbc3a8328d610d, 0x1a25d77704adafc5, 0xe7ba9908e1f09f4a],
         vec![],
         (61941, 0xf5cd152fa905129c),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -2120,6 +2180,7 @@ fn lattice_distribrho_matches_openmc() {
         &[0x218f451b60ab8d18, 0xfc7a3ade9135176e, 0x0454bf1c3aad5fe3, 0xf5043dadbf5b25d7, 0x2ca129eba38c1d2c, 0xdf398dd9a277821c, 0xdfcaf0bc9a2429d6, 0x85415ae136ff195d, 0x124fe0e160409137],
         vec![],
         (54957, 0x7411f18a4267777e),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -2173,6 +2234,7 @@ fn lattice_hex_matches_openmc() {
         &[0xe40d65179fdc7a43, 0x362fb0240ff7a9c3, 0xe7c3567d44b42255, 0xfcc80e7f358f355e, 0x51009482490ab93b, 0xf1cf142eae0c230f, 0x4aa43ef4aa4ca524, 0x2d14656cdf467b23, 0x3f0fac19d5800e31],
         vec![],
         (100671, 0x1d45f156c96bb349),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -2221,6 +2283,7 @@ fn lattice_hex_coincident_matches_openmc() {
         &[0xe118d7f4f8c5885e, 0x009d384aaad6dd95, 0x651f9da921dc1522, 0x7445005acc245257],
         vec![],
         (1177961, 0xff12dd29c53239e1),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -2273,6 +2336,7 @@ fn lattice_hex_x_matches_openmc() {
         &[0x111d923d8fcf7194, 0x23e0138876feb541, 0xc1cecca97d654e05, 0x6f57bbe497e318e4, 0x459cdb79f88e13b1, 0x913d50e1f6738a77, 0x394f533f827e9f6d, 0x71b5c64b9365edd4, 0x3fbc4002b17c0f63],
         vec![],
         (127451, 0xf069d24ca7eb110b),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -2304,6 +2368,7 @@ fn lattice_large_pitch_matches_openmc() {
         &[],
         vec![(Tally::new(1, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-150.0, -150.0, -1e+300], upper_right: [150.0, 150.0, 1e+300], dimension: [6, 6, 1] }) })], vec![ScoreType::Flux]), 36, 0x8e945727425cefd9, &[][..])],
         (39335, 0xbcabf065cd0690b8),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -2343,6 +2408,7 @@ fn lattice_multiple_matches_openmc() {
         &[0x9ce6a7beab354917, 0xad4d717382779b18, 0x1135f358b7ebc763, 0x740b73cd7d51b715, 0xb25ae84d91ce3de1, 0x59928052dd315979, 0x08d17b0f6b6bcf27, 0x10d590625f139c35, 0x730229c22eef8119],
         vec![],
         (51476, 0x12cc5d6d08cb066a),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -2382,6 +2448,7 @@ fn lattice_rotated_matches_openmc() {
         &[0xbd551fff1506ed61, 0x7afa1459ac4681d8, 0xdf1d98386a467d87, 0xc98f13dc0df70b2e],
         vec![],
         (43693, 0xeed9822d40beac47),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -2421,6 +2488,7 @@ fn multipole_matches_openmc() {
         &[0x4baccf4df7be1389, 0x84b3605681cec6f3, 0x63f63ea737c5e71b, 0xf34e9c5e444a9572],
         vec![],
         (98526, 0x4983caa399902e3a),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -2449,6 +2517,7 @@ fn output_matches_openmc() {
         &[0xf0a0ca0de46e5015, 0x3d70e658902e9bc7, 0x8c4d09699f2a9742, 0x9b63285e98b9ebb7, 0x08569e8971f89df1, 0xc84d2809de633e1f, 0x181404cb03d8b76e, 0x004b3208a48af3dc, 0x55d2fbb9ba0ca05d],
         vec![],
         (2785, 0x7d04fb4a1fcd74c8),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -2473,6 +2542,7 @@ fn particle_production_fission_local_matches_openmc() {
         &[],
         vec![(Tally::new(1, "", vec![FilterKind::ParticleProduction(ParticleProductionFilter { particles: vec![ParticleType::Neutron], energy_bins: vec![] })], vec![ScoreType::Events]).with_estimator(TallyEstimator::Analog), 1, 0x1625a54404a409d1, &[][..])],
         (2194, 0x63701344cd52aeb8),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -2497,6 +2567,87 @@ fn particle_production_fission_shared_matches_openmc() {
         &[],
         vec![(Tally::new(1, "", vec![FilterKind::ParticleProduction(ParticleProductionFilter { particles: vec![ParticleType::Neutron], energy_bins: vec![] })], vec![ScoreType::Events]).with_estimator(TallyEstimator::Analog), 1, 0xef84fd8aaf00b633, &[][..])],
         (2581, 0x66279fbbbd3fc1e1),
+        (0, 0xcbf29ce484222325),
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn particle_restart_eigval_matches_openmc() {
+    let m0 = material("m1", &[("U235", 0.0512426804294811)]);
+    let s0 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(80.0));
+    let u0 = Universe::new(vec![Cell::new(&m0, -&s0)]);
+    let root = Geometry::from_universe(u0).materials(&[&m0]);
+    let settings = KeffSettings {
+        temperature_k: 293.6,
+        source_only_fissionable: false,
+        max_lost_particles: 1000000,
+        ..KeffSettings::new(1200, 5, 7)
+    };
+    compare(
+        root,
+        SourceBox { lower: Position::new(-10.0, -10.0, -5.0), upper: Position::new(10.0, 10.0, 5.0) },
+        settings,
+        true,
+        false,
+        None,
+        &[],
+        &[0x40035e7611920bf2, 0x4001a835b3adac87, 0x40035a072c1abdf5, 0x400153617629b911, 0x4001c1d03c305c82, 0x4001387430a3bfbb, 0x4002cd96c899492e, 0x400277efb47d945a, 0x4002e7d0d7ed372c, 0x40029c2f59bcedfd, 0x4001db9b464dd700, 0x400291e4db09cb37],
+        (0x40023337a91e608a, 0x3f651d0a9d4e79af),
+        &[0x01de8ec8baf80742, 0xddaf6f047a069be8, 0x38505b8d85a4cbd0, 0xe190f874204ff2e5, 0x1fc32d7048555b0e, 0x26b385524315d1b4, 0xbd73507ae95a6748, 0xb003012b6d8cfbc4, 0x8aed7aeda62954b1, 0xa3d8da9a750996e6, 0xd8ea24ad84098fae],
+        vec![],
+        (7593, 0x737d7d5b1f43533d),
+        (4, 0x143cbf9d2f13bae2),
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn particle_restart_fixed_matches_openmc() {
+    let m0 = material("m1", &[("B10", 0.08420104029215729)]);
+    let s0 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(80.0));
+    let u0 = Universe::new(vec![Cell::new(&m0, -&s0)]);
+    let root = Geometry::from_universe(u0).materials(&[&m0]);
+    compare_fixed(
+        root,
+        IndependentSource { spatial: SpatialKind::Box(BoxSource { lower_left: Position::new(-10.0, -10.0, -5.0), upper_right: Position::new(10.0, 10.0, 5.0) }), energy: EnergyKind::Watt(WattSpectrum { a: 0.988e6, b: 2.249e-6 }), angle: AngleKind::Isotropic(IsotropicAngle), strength: 1.0, time: None },
+        1000,
+        12,
+        1,
+        true,
+        false,
+        (0.0, f64::INFINITY),
+        true,
+        false,
+        &[],
+        vec![],
+        (6150, 0xd8c33ccc3f05699f),
+        (5, 0x2cc3bbdbe3fe54a4),
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn particle_restart_fixed_shared_secondary_matches_openmc() {
+    let m0 = material("m1", &[("B10", 0.08420104029215729)]);
+    let s0 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(80.0));
+    let u0 = Universe::new(vec![Cell::new(&m0, -&s0)]);
+    let root = Geometry::from_universe(u0).materials(&[&m0]);
+    compare_fixed(
+        root,
+        IndependentSource { spatial: SpatialKind::Box(BoxSource { lower_left: Position::new(-10.0, -10.0, -5.0), upper_right: Position::new(10.0, 10.0, 5.0) }), energy: EnergyKind::Watt(WattSpectrum { a: 0.988e6, b: 2.249e-6 }), angle: AngleKind::Isotropic(IsotropicAngle), strength: 1.0, time: None },
+        1000,
+        12,
+        1,
+        true,
+        false,
+        (0.0, f64::INFINITY),
+        true,
+        true,
+        &[],
+        vec![],
+        (6150, 0xd8c33ccc3f05699f),
+        (5, 0x90be091d64755b77),
     );
 }
 
@@ -2532,6 +2683,7 @@ fn periodic_matches_openmc() {
         &[0x7534b83a571b0897, 0x5a942416bd82ad92, 0x726f30a78ef1703e],
         vec![],
         (54985, 0xd4dfd2e06fb121ba),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -2564,6 +2716,7 @@ fn periodic_6fold_false_false_matches_openmc() {
         &[0xbf245ec25330ce1d, 0xc3ebdc3e07b93919, 0x9afc0860dac289dd],
         vec![],
         (33327, 0xb2414dd9ec080543),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -2596,6 +2749,7 @@ fn periodic_6fold_false_true_matches_openmc() {
         &[0xbf245ec25330ce1d, 0xc3ebdc3e07b93919, 0x9afc0860dac289dd],
         vec![],
         (33327, 0xb2414dd9ec080543),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -2628,6 +2782,7 @@ fn periodic_6fold_true_false_matches_openmc() {
         &[0xbf245ec25330ce1d, 0xc3ebdc3e07b93919, 0x9afc0860dac289dd],
         vec![],
         (33327, 0xb2414dd9ec080543),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -2660,6 +2815,7 @@ fn periodic_6fold_true_true_matches_openmc() {
         &[0xbf245ec25330ce1d, 0xc3ebdc3e07b93919, 0x9afc0860dac289dd],
         vec![],
         (33327, 0xb2414dd9ec080543),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -2692,6 +2848,7 @@ fn periodic_cyls_xcyl_model_matches_openmc() {
         &[0x14c5fc7c99e8df10, 0x415cfb12fc70658e, 0x75d87016faddf9d5],
         vec![],
         (14607, 0x1c9443b9d6f2603f),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -2724,6 +2881,7 @@ fn periodic_cyls_ycyl_model_matches_openmc() {
         &[0x73098eafe06de4aa, 0x6a7c5c1aebb64e58, 0x39afa60270171972],
         vec![],
         (14872, 0x4c3b6b0aa5b1e49b),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -2757,6 +2915,7 @@ fn periodic_hex_matches_openmc() {
         &[0x6870a3642db7609c, 0x8b5a95335ba25762, 0x72ba09f6fcbc979f, 0x4497011bfbb266d5],
         vec![],
         (10621, 0x1625caaa32883a2a),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -2785,6 +2944,7 @@ fn ptables_off_matches_openmc() {
         &[0xf17a77dfd268fc24, 0x870916f57010c641, 0xd0d0233cb6a7d2a7, 0x9a231bc0e02937af, 0x97c147f3a81c7613, 0xe811c8edc3a77cdb, 0xd5bf12865c6ac2a6, 0xed7da107d2594097, 0xa9c56311b8bceb72],
         vec![],
         (2787, 0xb2fdfc7cd316195d),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -2818,6 +2978,7 @@ fn quadric_surfaces_matches_openmc() {
         &[0xb87f09d6f273e7df, 0x778fa547f9b3dccc, 0xdc1cadcff6ad247b],
         vec![],
         (29808, 0x1b30fd3009975f24),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -2851,6 +3012,7 @@ fn reflective_plane_matches_openmc() {
         &[0x4fc8bd745ef27bbe, 0x00a74851e4db9e49, 0x028b06003de72eab, 0xd162173301108a15, 0xd63088fb9def28c4, 0xaabd42a58ea650c3, 0x499c7c756b7c4938, 0x28e46de727978a03, 0x9db56c8a109a927d],
         vec![],
         (16159, 0x0d64018f21925236),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -2879,6 +3041,7 @@ fn resonance_scattering_matches_openmc() {
         &[0xdd81b7f5b3dd9fe0, 0x652767d5be5be8c5, 0xe0cf3476636da416, 0x058d3991f5787450, 0xdc5e7bdca2ffc3fb, 0xb2dc707df5352ef4, 0x1aed3cc4c6119918, 0x77a1cb4b1220ddd2, 0x82d2c464ddf239e2],
         vec![],
         (29146, 0xb58e6b33c5f77a99),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -2910,6 +3073,7 @@ fn rotation_matches_openmc() {
         &[0x41f3b3ca701a3b11, 0xaca172715fbc46db, 0x2cafe0851e19ca71, 0x7f78418510af2335, 0xb724e62a85da901d, 0xf7e883fecda4c15f, 0x0aafd4d6222fdcab, 0x115498160d9b16cb, 0x0050f2df9efed371],
         vec![],
         (9247, 0x733a7c4617595b6b),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -2945,6 +3109,7 @@ fn salphabeta_matches_openmc() {
         &[0x72e491f006bbd18a, 0xce413fdc9ee3c005, 0xd8cab30b144f5e9b, 0x225e025be280c9f5],
         vec![],
         (7788, 0x5a8ebfaab3907334),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -2983,6 +3148,7 @@ fn score_current_matches_openmc() {
         &[0x451dfbc346d39c40, 0x483b429efede1a84, 0x0938658352c60eb1, 0x4f21625f9377f466],
         vec![(Tally::new(1, "", vec![FilterKind::MeshSurface(match MeshSurfaceFilter::new(MeshKind::Regular(RegularMesh { lower_left: [-10.0, -10.0, -10.0], upper_right: [10.0, 10.0, 10.0], dimension: [3, 3, 3] })) { Ok(f) => f.with_openmc_raytrace(), Err(e) => panic!("{e}") })], vec![ScoreType::Current]), 324, 0x7d323c2782caf222, &[][..]), (Tally::new(2, "", vec![FilterKind::MeshSurface(match MeshSurfaceFilter::new(MeshKind::Regular(RegularMesh { lower_left: [-10.0, -10.0, -10.0], upper_right: [10.0, 10.0, 10.0], dimension: [3, 3, 3] })) { Ok(f) => f.with_openmc_raytrace(), Err(e) => panic!("{e}") }), FilterKind::Energy(EnergyFilter { bins: vec![0.0, 0.253, 20000000.0] })], vec![ScoreType::Current]), 648, 0xca1513ca824e6f22, &[][..])],
         (7157, 0x3d9d4a0d0b8159fd),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -3012,6 +3178,7 @@ fn seed_matches_openmc() {
         &[0xdbe5372e5ad3d8df, 0x50f0d170f6108eee, 0x4833172806bb9e20, 0x606bb8ca6ca8f480, 0x3afb13301ae8cdb0, 0xe938677cd0102bc7, 0x865eb7b359c0de9b, 0xea302e0940227182, 0x4b93d3af484f1a86],
         vec![],
         (2708, 0x3d2d1aeca915dbb6),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -3050,6 +3217,7 @@ fn source_matches_openmc() {
         &[0xdc312825db03bd7b, 0x2ec7b0689682e1bb, 0xb28e254d07881943, 0xebc6c803ced3901d, 0x523b130feaef63a9, 0xf2e1a4caede03152, 0xdba79d3bcd1096e0, 0x63e357d467a4fa4c, 0x401f9d13410d88a7],
         vec![],
         (2834, 0x1aff16b3690fd15b),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -3078,6 +3246,7 @@ fn source_file_matches_openmc() {
         &[0xf0a0ca0de46e5015, 0x3d70e658902e9bc7, 0x8c4d09699f2a9742, 0x9b63285e98b9ebb7, 0x08569e8971f89df1, 0xc84d2809de633e1f, 0x181404cb03d8b76e, 0x004b3208a48af3dc, 0x55d2fbb9ba0ca05d],
         vec![],
         (2785, 0x7d04fb4a1fcd74c8),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -3106,6 +3275,7 @@ fn source_mcpl_file_matches_openmc() {
         &[0xf0a0ca0de46e5015, 0x3d70e658902e9bc7, 0x8c4d09699f2a9742, 0x9b63285e98b9ebb7, 0x08569e8971f89df1, 0xc84d2809de633e1f, 0x181404cb03d8b76e, 0x004b3208a48af3dc, 0x55d2fbb9ba0ca05d],
         vec![],
         (2785, 0x7d04fb4a1fcd74c8),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -3134,6 +3304,7 @@ fn sourcepoint_batch_matches_openmc() {
         &[0xf0a0ca0de46e5015, 0x3d70e658902e9bc7, 0x8c4d09699f2a9742, 0x9b63285e98b9ebb7, 0x08569e8971f89df1, 0xc84d2809de633e1f, 0x181404cb03d8b76e, 0x004b3208a48af3dc, 0x55d2fbb9ba0ca05d],
         vec![],
         (2785, 0x7d04fb4a1fcd74c8),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -3162,6 +3333,7 @@ fn sourcepoint_latest_matches_openmc() {
         &[0xf0a0ca0de46e5015, 0x3d70e658902e9bc7, 0x8c4d09699f2a9742, 0x9b63285e98b9ebb7, 0x08569e8971f89df1, 0xc84d2809de633e1f, 0x181404cb03d8b76e, 0x004b3208a48af3dc, 0x55d2fbb9ba0ca05d],
         vec![],
         (2785, 0x7d04fb4a1fcd74c8),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -3191,6 +3363,7 @@ fn sourcepoint_restart_matches_openmc() {
         &[0xf0a0ca0de46e5015, 0x3d70e658902e9bc7, 0x8c4d09699f2a9742, 0x9b63285e98b9ebb7, 0x08569e8971f89df1, 0xc84d2809de633e1f, 0x181404cb03d8b76e, 0x004b3208a48af3dc, 0x55d2fbb9ba0ca05d],
         vec![(Tally::new(10, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-10.0, -5.0, 0.0], upper_right: [10.0, 4.0, 9.0], dimension: [5, 3, 4] }) }), FilterKind::Energy(EnergyFilter { bins: vec![0.0, 5000000.0, 10000000.0] }), FilterKind::EnergyOut(EnergyOutFilter { bins: vec![0.0, 5000000.0, 10000000.0] })], vec![ScoreType::Scatter, ScoreType::NuFission]).with_estimator(TallyEstimator::Analog), 480, 0x6db804356feebe08, &[][..]), (Tally::new(5, "", vec![match cells.cell_filter(&[1]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Fission, ScoreType::Absorption, ScoreType::Total, ScoreType::Flux]), 4, 0x79ac6dbe73aeddc1, &[][..])],
         (2785, 0x7d04fb4a1fcd74c8),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -3220,6 +3393,7 @@ fn statepoint_restart_matches_openmc() {
         &[0xf0a0ca0de46e5015, 0x3d70e658902e9bc7, 0x8c4d09699f2a9742, 0x9b63285e98b9ebb7, 0x08569e8971f89df1, 0xc84d2809de633e1f, 0x181404cb03d8b76e, 0x004b3208a48af3dc, 0x55d2fbb9ba0ca05d],
         vec![(Tally::new(10, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-10.0, -5.0, 0.0], upper_right: [10.0, 4.0, 9.0], dimension: [5, 3, 4] }) }), FilterKind::Energy(EnergyFilter { bins: vec![0.0, 5000000.0, 10000000.0] }), FilterKind::EnergyOut(EnergyOutFilter { bins: vec![0.0, 5000000.0, 10000000.0] })], vec![ScoreType::Scatter, ScoreType::NuScatter, ScoreType::NuFission]).with_estimator(TallyEstimator::Analog), 720, 0x7d47a4988b1edb2c, &[][..]), (Tally::new(5, "", vec![match cells.cell_filter(&[1]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Fission, ScoreType::Absorption, ScoreType::Total, ScoreType::Flux]), 4, 0x79ac6dbe73aeddc1, &[][..])],
         (2785, 0x7d04fb4a1fcd74c8),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -3248,6 +3422,7 @@ fn statepoint_sourcesep_matches_openmc() {
         &[0xf0a0ca0de46e5015, 0x3d70e658902e9bc7, 0x8c4d09699f2a9742, 0x9b63285e98b9ebb7, 0x08569e8971f89df1, 0xc84d2809de633e1f, 0x181404cb03d8b76e, 0x004b3208a48af3dc, 0x55d2fbb9ba0ca05d],
         vec![],
         (2785, 0x7d04fb4a1fcd74c8),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -3277,6 +3452,7 @@ fn stride_matches_openmc() {
         &[0x08c2fefbd24740a2, 0x555c1def1aef483b, 0x0b73fb3e0cfb2f52, 0xd0886abd05644b3e, 0x3127a119047d10e8, 0x6eabc07a93f7dbd4, 0x2089454896133718, 0xe4638e97d6121dab, 0xf1390fe69b4dbfc5],
         vec![],
         (2701, 0xef9a1cbc69f34bc0),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -3322,6 +3498,7 @@ fn surface_source_write_case_01_matches_openmc() {
         &[0x01dd385716ce0945, 0x6b2d556bbb9b346e, 0x8628b5095c460f5b, 0x5d418a6c66c4c936],
         vec![],
         (3907, 0xd40ed6dcb8cb44a5),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -3367,6 +3544,7 @@ fn surface_source_write_case_02_matches_openmc() {
         &[0x01dd385716ce0945, 0x6b2d556bbb9b346e, 0x8628b5095c460f5b, 0x5d418a6c66c4c936],
         vec![],
         (3907, 0xd40ed6dcb8cb44a5),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -3412,6 +3590,7 @@ fn surface_source_write_case_03_matches_openmc() {
         &[0x01dd385716ce0945, 0x6b2d556bbb9b346e, 0x8628b5095c460f5b, 0x5d418a6c66c4c936],
         vec![],
         (3907, 0xd40ed6dcb8cb44a5),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -3457,6 +3636,7 @@ fn surface_source_write_case_04_matches_openmc() {
         &[0x01dd385716ce0945, 0x6b2d556bbb9b346e, 0x8628b5095c460f5b, 0x5d418a6c66c4c936],
         vec![],
         (3907, 0xd40ed6dcb8cb44a5),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -3502,6 +3682,7 @@ fn surface_source_write_case_05_matches_openmc() {
         &[0x01dd385716ce0945, 0x6b2d556bbb9b346e, 0x8628b5095c460f5b, 0x5d418a6c66c4c936],
         vec![],
         (3907, 0xd40ed6dcb8cb44a5),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -3547,6 +3728,7 @@ fn surface_source_write_case_06_matches_openmc() {
         &[0x01dd385716ce0945, 0x6b2d556bbb9b346e, 0x8628b5095c460f5b, 0x5d418a6c66c4c936],
         vec![],
         (3907, 0xd40ed6dcb8cb44a5),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -3592,6 +3774,7 @@ fn surface_source_write_case_07_matches_openmc() {
         &[0x01dd385716ce0945, 0x6b2d556bbb9b346e, 0x8628b5095c460f5b, 0x5d418a6c66c4c936],
         vec![],
         (3907, 0xd40ed6dcb8cb44a5),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -3637,6 +3820,7 @@ fn surface_source_write_case_08_matches_openmc() {
         &[0x01dd385716ce0945, 0x6b2d556bbb9b346e, 0x8628b5095c460f5b, 0x5d418a6c66c4c936],
         vec![],
         (3907, 0xd40ed6dcb8cb44a5),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -3682,6 +3866,7 @@ fn surface_source_write_case_09_matches_openmc() {
         &[0x01dd385716ce0945, 0x6b2d556bbb9b346e, 0x8628b5095c460f5b, 0x5d418a6c66c4c936],
         vec![],
         (3907, 0xd40ed6dcb8cb44a5),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -3727,6 +3912,7 @@ fn surface_source_write_case_10_matches_openmc() {
         &[0x01dd385716ce0945, 0x6b2d556bbb9b346e, 0x8628b5095c460f5b, 0x5d418a6c66c4c936],
         vec![],
         (3907, 0xd40ed6dcb8cb44a5),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -3772,6 +3958,7 @@ fn surface_source_write_case_11_matches_openmc() {
         &[0x01dd385716ce0945, 0x6b2d556bbb9b346e, 0x8628b5095c460f5b, 0x5d418a6c66c4c936],
         vec![],
         (3907, 0xd40ed6dcb8cb44a5),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -3811,6 +3998,7 @@ fn surface_source_write_case_12_matches_openmc() {
         &[0x01dd385716ce0945, 0x5e9b0928976e2ca7, 0x7db48bd4f489ac26, 0x629963801f11c810],
         vec![],
         (2470, 0xda3227357b8844ad),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -3850,6 +4038,7 @@ fn surface_source_write_case_13_matches_openmc() {
         &[0x01dd385716ce0945, 0x5e9b0928976e2ca7, 0x7db48bd4f489ac26, 0x629963801f11c810],
         vec![],
         (2470, 0xda3227357b8844ad),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -3889,6 +4078,7 @@ fn surface_source_write_case_14_matches_openmc() {
         &[0x01dd385716ce0945, 0x5e9b0928976e2ca7, 0x7db48bd4f489ac26, 0x629963801f11c810],
         vec![],
         (2470, 0xda3227357b8844ad),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -3928,6 +4118,7 @@ fn surface_source_write_case_15_matches_openmc() {
         &[0x01dd385716ce0945, 0x5e9b0928976e2ca7, 0x7db48bd4f489ac26, 0x629963801f11c810],
         vec![],
         (2470, 0xda3227357b8844ad),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -3967,6 +4158,7 @@ fn surface_source_write_case_16_matches_openmc() {
         &[0x532f2a3160e84cdd, 0x99272704a1828452, 0xc4d3087b9c407654, 0x61a9b0f2af6c31db],
         vec![],
         (27357, 0xea26800ea8367b2c),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -4006,6 +4198,7 @@ fn surface_source_write_case_17_matches_openmc() {
         &[0x532f2a3160e84cdd, 0x99272704a1828452, 0xc4d3087b9c407654, 0x61a9b0f2af6c31db],
         vec![],
         (27357, 0xea26800ea8367b2c),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -4045,6 +4238,7 @@ fn surface_source_write_case_18_matches_openmc() {
         &[0x532f2a3160e84cdd, 0x99272704a1828452, 0xc4d3087b9c407654, 0x61a9b0f2af6c31db],
         vec![],
         (27357, 0xea26800ea8367b2c),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -4084,6 +4278,7 @@ fn surface_source_write_case_19_matches_openmc() {
         &[0x532f2a3160e84cdd, 0x99272704a1828452, 0xc4d3087b9c407654, 0x61a9b0f2af6c31db],
         vec![],
         (27357, 0xea26800ea8367b2c),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -4123,6 +4318,7 @@ fn surface_source_write_case_20_matches_openmc() {
         &[0xc04dc801fd606893, 0xdbc9e48ba97bcf7f, 0x86aaab31209c8c24, 0x4083d3d16ce393f9],
         vec![],
         (28194, 0x96d32380316dff24),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -4162,6 +4358,7 @@ fn surface_source_write_case_21_matches_openmc() {
         &[0xc04dc801fd606893, 0xdbc9e48ba97bcf7f, 0x86aaab31209c8c24, 0x4083d3d16ce393f9],
         vec![],
         (28194, 0x96d32380316dff24),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -4207,6 +4404,7 @@ fn surface_source_write_case_a01_matches_openmc() {
         &[0x01dd385716ce0945, 0x6b2d556bbb9b346e, 0x8628b5095c460f5b, 0x5d418a6c66c4c936],
         vec![],
         (3907, 0xd40ed6dcb8cb44a5),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -4252,6 +4450,7 @@ fn surface_source_write_case_e01_matches_openmc() {
         &[0x01dd385716ce0945, 0x6b2d556bbb9b346e, 0x8628b5095c460f5b, 0x5d418a6c66c4c936],
         vec![],
         (3907, 0xd40ed6dcb8cb44a5),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -4297,6 +4496,7 @@ fn surface_source_write_case_e02_matches_openmc() {
         &[0x01dd385716ce0945, 0x6b2d556bbb9b346e, 0x8628b5095c460f5b, 0x5d418a6c66c4c936],
         vec![],
         (3907, 0xd40ed6dcb8cb44a5),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -4336,6 +4536,7 @@ fn surface_source_write_case_e03_matches_openmc() {
         &[0x01dd385716ce0945, 0x5e9b0928976e2ca7, 0x7db48bd4f489ac26, 0x629963801f11c810],
         vec![],
         (2470, 0xda3227357b8844ad),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -4371,6 +4572,7 @@ fn surface_tally_matches_openmc() {
         &[0x027c7e893eb03af6, 0x6f515a655da99436, 0x5cc73fc6cae97a2a, 0xb11cd5013e48f8bc, 0xf386c5bb2f364341, 0xd1bc0bc0d97ec3b6, 0xe9f80a2e7a2640ef, 0x32d92c8a9e3a7658, 0x0336d87521b93771],
         vec![(Tally::new(1, "", vec![match cells.cell_filter(&[1]) { Ok(FilterKind::Cell(c)) => FilterKind::CellFrom(CellFromFilter { cells: c.cell_indices }), other => panic!("{other:?}") }, match cells.cell_filter(&[2]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }, FilterKind::Energy(EnergyFilter { bins: vec![0.0, 4000000.0, 20000000.0] }), FilterKind::Polar(PolarFilter { edges: vec![0.0, 0.7853981633974483, 3.141592653589793] }), FilterKind::Azimuthal(AzimuthalFilter { edges: vec![0.0, 0.7853981633974483, 3.141592653589793] })], vec![ScoreType::Current]), 8, 0x5662d73bc1e9c6b7, &[][..]), (Tally::new(2, "", vec![match cells.cell_filter(&[1]) { Ok(FilterKind::Cell(c)) => FilterKind::CellFrom(CellFromFilter { cells: c.cell_indices }), other => panic!("{other:?}") }, match cells.surface_filter(&[&s0]) { Some(f) => f, None => panic!("surface not in the geometry") }, FilterKind::Energy(EnergyFilter { bins: vec![0.0, 4000000.0, 20000000.0] }), FilterKind::Polar(PolarFilter { edges: vec![0.0, 0.7853981633974483, 3.141592653589793] }), FilterKind::Azimuthal(AzimuthalFilter { edges: vec![0.0, 0.7853981633974483, 3.141592653589793] })], vec![ScoreType::Current]), 8, 0x5662d73bc1e9c6b7, &[][..]), (Tally::new(3, "", vec![FilterKind::MaterialFrom(MaterialFromFilter { materials: vec![1] }), match cells.cell_filter(&[1]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }, FilterKind::Energy(EnergyFilter { bins: vec![0.0, 4000000.0, 20000000.0] }), FilterKind::Polar(PolarFilter { edges: vec![0.0, 0.7853981633974483, 3.141592653589793] }), FilterKind::Azimuthal(AzimuthalFilter { edges: vec![0.0, 0.7853981633974483, 3.141592653589793] })], vec![ScoreType::Current]), 8, 0xf014227b4009b02e, &[][..]), (Tally::new(4, "", vec![FilterKind::MaterialFrom(MaterialFromFilter { materials: vec![1] }), match cells.surface_filter(&[&s0]) { Some(f) => f, None => panic!("surface not in the geometry") }, FilterKind::Energy(EnergyFilter { bins: vec![0.0, 4000000.0, 20000000.0] }), FilterKind::Polar(PolarFilter { edges: vec![0.0, 0.7853981633974483, 3.141592653589793] }), FilterKind::Azimuthal(AzimuthalFilter { edges: vec![0.0, 0.7853981633974483, 3.141592653589793] })], vec![ScoreType::Current]), 8, 0xf014227b4009b02e, &[][..]), (Tally::new(5, "", vec![match cells.surface_filter(&[&s0]) { Some(f) => f, None => panic!("surface not in the geometry") }, FilterKind::Energy(EnergyFilter { bins: vec![0.0, 4000000.0, 20000000.0] }), FilterKind::Polar(PolarFilter { edges: vec![0.0, 0.7853981633974483, 3.141592653589793] }), FilterKind::Azimuthal(AzimuthalFilter { edges: vec![0.0, 0.7853981633974483, 3.141592653589793] })], vec![ScoreType::Current]), 8, 0x57119ed5d45eb5ed, &[][..]), (Tally::new(6, "", vec![match cells.surface_filter(&[&s1]) { Some(f) => f, None => panic!("surface not in the geometry") }, FilterKind::Energy(EnergyFilter { bins: vec![0.0, 4000000.0, 20000000.0] }), FilterKind::Polar(PolarFilter { edges: vec![0.0, 0.7853981633974483, 3.141592653589793] }), FilterKind::Azimuthal(AzimuthalFilter { edges: vec![0.0, 0.7853981633974483, 3.141592653589793] })], vec![ScoreType::Current]), 8, 0xb9b7f01aab2e9706, &[][..]), (Tally::new(7, "", vec![match cells.surface_filter(&[&s2]) { Some(f) => f, None => panic!("surface not in the geometry") }, FilterKind::Energy(EnergyFilter { bins: vec![0.0, 4000000.0, 20000000.0] })], vec![ScoreType::Current]), 2, 0x0c8210784d8af5a5, &[][..]), (Tally::new(8, "", vec![match cells.surface_filter(&[&s2]) { Some(f) => f, None => panic!("surface not in the geometry") }, FilterKind::Energy(EnergyFilter { bins: vec![0.0, 4000000.0, 20000000.0] })], vec![ScoreType::Current]), 2, 0x0c8210784d8af5a5, &[][..])],
         (19186, 0x74ad2bd92d17f5d6),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -4405,6 +4607,7 @@ fn survival_biasing_matches_openmc() {
         &[0xa8366d61702b4e89, 0x7431ae9320f3190d, 0x097d70da65b6c4ee, 0xfc5cb1a350e53e6d, 0x37ebb0615dde0e70, 0xb43b46d296e47efd, 0x126839004a31b490, 0x559d128200a707d3, 0x76f5db9ae49b4647],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Flux, ScoreType::Total, ScoreType::Absorption, ScoreType::Fission, ScoreType::NuFission, ScoreType::DelayedNuFission, ScoreType::KappaFission]).with_estimator(TallyEstimator::Analog), 7, 0x885544c6e91fd79c, &[][..]), (Tally::new(2, "", vec![], vec![ScoreType::Total]).with_estimator(TallyEstimator::Collision), 1, 0xc2640913235614ca, &[][..])],
         (7326, 0xdb1030600cd18f9d),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -4473,6 +4676,7 @@ fn tallies_matches_openmc() {
         &[0x2d9496f6728174a7, 0x416872df0cbf1006, 0x656579b4992b6984, 0x8bd3d3728cf09820],
         vec![(Tally::new(1, "", vec![FilterKind::Azimuthal(AzimuthalFilter { edges: vec![-3.14159, -1.885, -0.6283, 0.6283, 1.885, 3.14159] })], vec![ScoreType::Flux]), 5, 0x601cad83fab24c43, &[][..]), (Tally::new(2, "", vec![FilterKind::Azimuthal(AzimuthalFilter { edges: vec![-3.14159, -1.885, -0.6283, 0.6283, 1.885, 3.14159] })], vec![ScoreType::Flux]).with_estimator(TallyEstimator::Analog), 5, 0x9cf3fd148daa6ba5, &[][..]), (Tally::new(3, "", vec![FilterKind::Azimuthal(AzimuthalFilter { edges: vec![-3.14159, -1.885, -0.6283, 0.6283, 1.885, 3.14159] }), FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-182.07, -182.07, -1e+300], upper_right: [182.07, 182.07, 1e+300], dimension: [2, 2, 1] }) })], vec![ScoreType::Flux]), 20, 0xe60b7d7a51d4782a, &[][..]), (Tally::new(4, "", vec![match cells.cell_filter(&[10, 21, 22, 23]) { Ok(FilterKind::Cell(c)) => FilterKind::CellBorn(CellBornFilter { cells: c.cell_indices }), other => panic!("{other:?}") }], vec![ScoreType::Total]), 4, 0xaf7c3755bb1851df, &[][..]), (Tally::new(5, "", vec![FilterKind::DelayedGroup(DelayedGroupFilter { groups: vec![0, 1, 2, 3, 4, 5] })], vec![ScoreType::DelayedNuFission, ScoreType::DecayRate]), 36, 0x50b1a67379fff4de, &["U235", "O16", "total"][..]), (Tally::new(6, "", vec![FilterKind::Energy(EnergyFilter { bins: vec![0.0, 0.253, 1000.0, 1000000.0, 20000000.0] })], vec![ScoreType::Total]), 4, 0x5836932996c50060, &[][..]), (Tally::new(7, "", vec![FilterKind::EnergyOut(EnergyOutFilter { bins: vec![0.0, 0.253, 1000.0, 1000000.0, 20000000.0] })], vec![ScoreType::Scatter]).with_estimator(TallyEstimator::Analog), 4, 0xdc1f483dec25d190, &[][..]), (Tally::new(8, "", vec![FilterKind::Energy(EnergyFilter { bins: vec![0.0, 0.253, 1000.0, 1000000.0, 20000000.0] }), FilterKind::EnergyOut(EnergyOutFilter { bins: vec![0.0, 0.253, 1000.0, 1000000.0, 20000000.0] })], vec![ScoreType::Scatter, ScoreType::NuFission]).with_estimator(TallyEstimator::Analog), 32, 0x876b2ea7a8435f4b, &[][..]), (Tally::new(9, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 1, 2, 3] })], vec![ScoreType::Total]), 4, 0xfbfc033e59f1f170, &[][..]), (Tally::new(10, "", vec![FilterKind::Mu(MuFilter { bounds: vec![-1.0, -0.5, 0.0, 0.5, 1.0] })], vec![ScoreType::Scatter, ScoreType::NuScatter]).with_estimator(TallyEstimator::Analog), 8, 0x07ceb83566318238, &[][..]), (Tally::new(11, "", vec![FilterKind::Mu(MuFilter { bounds: vec![-1.0, -0.5, 0.0, 0.5, 1.0] }), FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-182.07, -182.07, -1e+300], upper_right: [182.07, 182.07, 1e+300], dimension: [2, 2, 1] }) })], vec![ScoreType::Scatter, ScoreType::NuScatter]).with_estimator(TallyEstimator::Analog), 32, 0x0a0108be1623bf4b, &[][..]), (Tally::new(12, "", vec![FilterKind::Polar(PolarFilter { edges: vec![0.0, 0.6283, 1.2566, 1.885, 2.5132, 3.14159] })], vec![ScoreType::Flux]), 5, 0xf8d4373f32d134b7, &[][..]), (Tally::new(13, "", vec![FilterKind::Polar(PolarFilter { edges: vec![0.0, 0.6283, 1.2566, 1.885, 2.5132, 3.14159] })], vec![ScoreType::Flux]).with_estimator(TallyEstimator::Analog), 5, 0x402133e0e5981148, &[][..]), (Tally::new(14, "", vec![FilterKind::Polar(PolarFilter { edges: vec![0.0, 0.6283, 1.2566, 1.885, 2.5132, 3.14159] }), FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-182.07, -182.07, -1e+300], upper_right: [182.07, 182.07, 1e+300], dimension: [2, 2, 1] }) })], vec![ScoreType::Flux]), 20, 0x3feb0cf2b30e2464, &[][..]), (Tally::new(15, "", vec![FilterKind::Legendre(LegendreFilter { order: 4 })], vec![ScoreType::Scatter, ScoreType::NuScatter]).with_estimator(TallyEstimator::Analog), 10, 0x863baa04f7d5a15c, &[][..]), (Tally::new(16, "", vec![FilterKind::OpenMcSphericalHarmonics(OpenMcSphericalHarmonicsFilter { order: 4 })], vec![ScoreType::Scatter, ScoreType::NuScatter, ScoreType::Flux, ScoreType::Total]).with_estimator(TallyEstimator::Analog), 100, 0x4abd3505407ff192, &[][..]), (Tally::new(17, "", vec![FilterKind::OpenMcSphericalHarmonics(OpenMcSphericalHarmonicsFilter { order: 4 })], vec![ScoreType::Flux, ScoreType::Total]).with_estimator(TallyEstimator::Collision), 50, 0x0b8622a499d80d1c, &[][..]), (Tally::new(18, "", vec![FilterKind::OpenMcSphericalHarmonics(OpenMcSphericalHarmonicsFilter { order: 4 })], vec![ScoreType::Flux, ScoreType::Total]), 50, 0x9400bec65c06167f, &[][..]), (Tally::new(19, "", vec![match cells.universe_filter(&[&u1, &u2, &u3, &u4, &u6, &u8]) { Ok(f) => f, Err(n) => panic!("universe {n} not in the geometry") }], vec![ScoreType::Total]), 6, 0xcf82948ef5b78091, &[][..]), (Tally::new(30, "", vec![FilterKind::Collision(CollisionFilter { bins: vec![1, 2, 5, 3, 6] })], vec![ScoreType::Scatter]), 5, 0x83405fc33caa4f51, &[][..]), (Tally::new(20, "", vec![match cells.cell_filter(&[10, 21, 22, 23, 60]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Absorption, ScoreType::DelayedNuFission, ScoreType::Events, ScoreType::Fission, ScoreType::InverseVelocity, ScoreType::KappaFission, ScoreType::Mt(16), ScoreType::Mt(51), ScoreType::NGamma, ScoreType::NuFission, ScoreType::Scatter, ScoreType::ScatterN, ScoreType::Total, ScoreType::PromptNuFission, ScoreType::FissionQPrompt, ScoreType::FissionQRecoverable, ScoreType::DecayRate]), 85, 0xd006ba1b54076e62, &[][..]), (Tally::new(21, "", vec![match cells.cell_filter(&[10, 21, 22, 23, 60]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Absorption, ScoreType::DelayedNuFission, ScoreType::Events, ScoreType::Fission, ScoreType::InverseVelocity, ScoreType::KappaFission, ScoreType::Mt(16), ScoreType::Mt(51), ScoreType::NGamma, ScoreType::NuFission, ScoreType::Scatter, ScoreType::ScatterN, ScoreType::Total, ScoreType::PromptNuFission, ScoreType::FissionQPrompt, ScoreType::FissionQRecoverable, ScoreType::DecayRate]), 255, 0x5995f51840eaea95, &["U235", "O16", "total"][..]), (Tally::new(22, "", vec![match cells.cell_filter(&[10, 21, 22, 23, 60]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Absorption, ScoreType::DelayedNuFission, ScoreType::Events, ScoreType::Fission, ScoreType::InverseVelocity, ScoreType::KappaFission, ScoreType::Mt(16), ScoreType::Mt(51), ScoreType::NGamma, ScoreType::NuFission, ScoreType::Scatter, ScoreType::ScatterN, ScoreType::Total, ScoreType::PromptNuFission, ScoreType::FissionQPrompt, ScoreType::FissionQRecoverable, ScoreType::DecayRate]).with_estimator(TallyEstimator::Analog), 85, 0xf3650f017e11f348, &[][..]), (Tally::new(23, "", vec![match cells.cell_filter(&[10, 21, 22, 23, 60]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Absorption, ScoreType::DelayedNuFission, ScoreType::Events, ScoreType::Fission, ScoreType::InverseVelocity, ScoreType::KappaFission, ScoreType::Mt(16), ScoreType::Mt(51), ScoreType::NGamma, ScoreType::NuFission, ScoreType::Scatter, ScoreType::ScatterN, ScoreType::Total, ScoreType::PromptNuFission, ScoreType::FissionQPrompt, ScoreType::FissionQRecoverable, ScoreType::DecayRate]).with_estimator(TallyEstimator::Analog), 255, 0x73a3afacd9ddc3d4, &["U235", "O16", "total"][..]), (Tally::new(24, "", vec![match cells.cell_filter(&[10, 21, 22, 23, 60]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Absorption, ScoreType::DelayedNuFission, ScoreType::Events, ScoreType::Fission, ScoreType::InverseVelocity, ScoreType::KappaFission, ScoreType::Mt(16), ScoreType::Mt(51), ScoreType::NGamma, ScoreType::NuFission, ScoreType::Scatter, ScoreType::ScatterN, ScoreType::Total, ScoreType::PromptNuFission, ScoreType::FissionQPrompt, ScoreType::FissionQRecoverable, ScoreType::DecayRate]).with_estimator(TallyEstimator::Collision), 85, 0x708389b265f6b938, &[][..]), (Tally::new(25, "", vec![match cells.cell_filter(&[10, 21, 22, 23, 60]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Absorption, ScoreType::DelayedNuFission, ScoreType::Events, ScoreType::Fission, ScoreType::InverseVelocity, ScoreType::KappaFission, ScoreType::Mt(16), ScoreType::Mt(51), ScoreType::NGamma, ScoreType::NuFission, ScoreType::Scatter, ScoreType::ScatterN, ScoreType::Total, ScoreType::PromptNuFission, ScoreType::FissionQPrompt, ScoreType::FissionQRecoverable, ScoreType::DecayRate]).with_estimator(TallyEstimator::Collision), 255, 0x482d71d148c50439, &["U235", "O16", "total"][..]), (Tally::new(26, "", vec![match cells.cell_filter(&[21, 22, 23, 27, 28, 29, 60]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Flux]), 7, 0xb1347b2554bc3c27, &[][..]), (Tally::new(27, "", vec![match cells.cell_filter(&[21, 22, 23, 27, 28, 29, 60]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Flux]).with_estimator(TallyEstimator::Analog), 7, 0x8665498a52d83d4f, &[][..]), (Tally::new(28, "", vec![match cells.cell_filter(&[21, 22, 23, 27, 28, 29, 60]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Flux]).with_estimator(TallyEstimator::Collision), 7, 0x8665498a52d83d4f, &[][..]), (Tally::new(29, "", vec![], vec![ScoreType::Mt(203), ScoreType::Mt(204), ScoreType::Mt(205), ScoreType::Mt(206), ScoreType::Mt(207), ScoreType::Mt(301), ScoreType::Mt(444)]), 7, 0xbdd7585e599d5ce9, &[][..])],
         (144053, 0x7669a5cda8e6725a),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -4509,6 +4713,7 @@ fn tally_aggregation_matches_openmc() {
         &[0xd6eca806db1b6800, 0xa42cf2704ff6751e, 0xc3baac325d87f405, 0x1698c8a0098e85e0, 0x6c1aa1a1c2b37ed7, 0x8d546f2db3b5352a, 0xb7da03ca10595e57, 0x07861ca7c82b3871, 0x405b544441e8754a],
         vec![(Tally::new(1, "", vec![FilterKind::Energy(EnergyFilter { bins: vec![0.0, 0.253, 1000.0, 1000000.0, 20000000.0] }), match cells.distribcell_filter(1) { Some(f) => f, None => panic!("no cell 1") }], vec![ScoreType::NuFission, ScoreType::Total]), 96, 0x431326f0fa54796b, &["U234", "U235", "U238"][..])],
         (91318, 0xf4ca32769bcff770),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -4539,6 +4744,7 @@ fn tally_arithmetic_matches_openmc() {
         &[0x587b4f8f509ca528, 0x5d6675c33a56632b, 0x43764ab1d37e9484, 0xd574d5ca9d351e5d],
         vec![(Tally::new(1, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 1] }), FilterKind::Energy(EnergyFilter { bins: vec![0.0, 10.0, 20000000.0] })], vec![ScoreType::NuFission, ScoreType::Total]), 16, 0x944e4013d63eaf2f, &["U234", "U235"][..]), (Tally::new(2, "", vec![FilterKind::Energy(EnergyFilter { bins: vec![0.0, 10.0, 20000000.0] }), FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-10.0, -10.0, -1e+300], upper_right: [10.0, 10.0, 1e+300], dimension: [2, 2, 1] }) })], vec![ScoreType::Total, ScoreType::Fission]), 32, 0xc2e60a5395bfb384, &["U238", "U235"][..])],
         (28486, 0x6ac3c22752fec3ce),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -4572,6 +4778,7 @@ fn tally_assumesep_matches_openmc() {
         &[0x3f7ae5b1786ffb7d, 0x38be09955a6a5d19, 0x2b3b05ac5cb56f76, 0x63184ba9a285a9bb, 0x81b29913b874dd52, 0xed145a95ce593bfd, 0x687211db2a25452c, 0xd3ed0e0c7eec8a3e, 0xf1e8f00be6c02578],
         vec![(Tally::new(1, "", vec![match cells.cell_filter(&[1]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0x1858cc8f35c63fb2, &[][..]), (Tally::new(2, "", vec![match cells.cell_filter(&[2]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0x38cd8d93fb2e7c98, &[][..]), (Tally::new(3, "", vec![match cells.cell_filter(&[3]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 1, 0xa9d0c2e8f8c03864, &[][..])],
         (7336, 0xf170d311cc69b3df),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -4601,6 +4808,7 @@ fn tally_nuclides_matches_openmc() {
         &[0x8e8342bf673be468, 0x693af6d6f26db815, 0x1159c7d947406d1e, 0xb92ff106012f16a7, 0xa6116e8837ae95df, 0xc6f1f4b498ef2e19, 0x389049a84e5b221b, 0xf90fe7e79943dc6c, 0xc009eec5b4ad4cd6],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Total, ScoreType::Absorption, ScoreType::Fission, ScoreType::Scatter]), 8, 0x39a3fde9ac27cc15, &["Pu239", "total"][..]), (Tally::new(2, "", vec![], vec![ScoreType::Total, ScoreType::Absorption, ScoreType::Fission, ScoreType::Scatter]), 4, 0xbee0b6c3923b47ad, &["Pu239"][..])],
         (3263, 0xf684cb02ca51a85c),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -4624,6 +4832,7 @@ fn time_cutoff_matches_openmc() {
         &[],
         vec![(Tally::new(1, "", vec![FilterKind::Time(TimeFilter { bounds: vec![0.0, 1e-07, 2e-07] })], vec![ScoreType::Flux]), 2, 0x405fb97f767e37eb, &[][..])],
         (2000, 0x11f1c8e3f739f7dc),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -4661,6 +4870,7 @@ fn torus_matches_openmc() {
         &[0xdcf1dd07d02cc6d9, 0x85eeb1a3ac1e0d1a, 0xb608fb1809708e47, 0x8081e77d6aee3ea6, 0x4cf762ddcefc29d6, 0xd2d8ad80f4ba4686, 0x9613cf897f67080d, 0x260d834771ee43c7, 0x5e440e4cb02dbcb3],
         vec![],
         (66658, 0x381e69c87d3d6f56),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -4689,6 +4899,7 @@ fn trace_matches_openmc() {
         &[0xf0a0ca0de46e5015, 0x3d70e658902e9bc7, 0x8c4d09699f2a9742, 0x9b63285e98b9ebb7, 0x08569e8971f89df1, 0xc84d2809de633e1f, 0x181404cb03d8b76e, 0x004b3208a48af3dc, 0x55d2fbb9ba0ca05d],
         vec![],
         (2785, 0x7d04fb4a1fcd74c8),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -4771,6 +4982,7 @@ fn track_output_matches_openmc() {
         &[0xd24b281357f245a5],
         vec![],
         (19094, 0x67bce9f4e810266f),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -4802,6 +5014,7 @@ fn translation_matches_openmc() {
         &[0x3b4a72f35ad09f54, 0x9e8f87f0da87eb6e, 0xe548558c5cbfbf9b, 0x4006243eedc15a0e, 0xef5dcba6d2bd41ae, 0x478c46db0d32e553, 0xfeefa478d074c64b, 0x29e4961646570feb, 0xa84e552501fbd110],
         vec![],
         (11723, 0x270fdd85305b6518),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -4837,6 +5050,7 @@ fn trigger_batch_interval_matches_openmc() {
         &[0x74b97ef4c9fcab21, 0xe01c927ee2faabd8, 0xef85d028974ee377, 0xee65f3fba6f610f6, 0x069e25e513c4593d, 0x690b5b8826185d89, 0x4550960dc8cd15c0, 0x3220ff9efbf87e9b, 0x93f73f2918fbff5d, 0x302616aa03deb4cf, 0x704437bc8a70fdfc, 0x3eefb2a2132088c1, 0xdac14cf8dd84d689, 0x5d5fff085dcad846, 0x229819612f814016, 0x697d9929370161df, 0x45a1f37ada5d8722, 0x7f87d5e5f2271414, 0xfd4aa783037eae10, 0xf84235e9609e511a, 0xc7cdbdf09010b13e, 0xd4cd9149f0f3e9f2, 0xa80e192e9f4ce07b, 0xecc9db46651baaef, 0x351eaeb8e3236dfc, 0xa6005fbfcf021e7d, 0xc9b9f43c35ed3d66, 0xda64dd4507954093, 0x3c6be7e3bca035d7],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Total, ScoreType::Absorption, ScoreType::Fission, ScoreType::Scatter]), 8, 0x40cf2997ea78ee66, &["Pu239", "total"][..]), (Tally::new(2, "", vec![], vec![ScoreType::Total, ScoreType::Absorption, ScoreType::Fission, ScoreType::Scatter]), 4, 0xa11bf76c60524e13, &["Pu239"][..])],
         (4246, 0x77b2b03b9fd90080),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -4872,6 +5086,7 @@ fn trigger_no_batch_interval_matches_openmc() {
         &[0x74b97ef4c9fcab21, 0xe01c927ee2faabd8, 0xef85d028974ee377, 0xee65f3fba6f610f6, 0x069e25e513c4593d, 0x690b5b8826185d89, 0x4550960dc8cd15c0, 0x3220ff9efbf87e9b, 0x93f73f2918fbff5d, 0x302616aa03deb4cf, 0x704437bc8a70fdfc, 0x3eefb2a2132088c1, 0xdac14cf8dd84d689, 0x5d5fff085dcad846, 0x229819612f814016, 0x697d9929370161df, 0x45a1f37ada5d8722, 0x7f87d5e5f2271414, 0xfd4aa783037eae10, 0xf84235e9609e511a, 0xc7cdbdf09010b13e, 0xd4cd9149f0f3e9f2, 0xa80e192e9f4ce07b, 0xecc9db46651baaef, 0x351eaeb8e3236dfc, 0xa6005fbfcf021e7d, 0xc9b9f43c35ed3d66, 0xda64dd4507954093, 0x3c6be7e3bca035d7],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Total, ScoreType::Absorption, ScoreType::Fission, ScoreType::Scatter]), 8, 0x40cf2997ea78ee66, &["Pu239", "total"][..]), (Tally::new(2, "", vec![], vec![ScoreType::Total, ScoreType::Absorption, ScoreType::Fission, ScoreType::Scatter]), 4, 0xa11bf76c60524e13, &["Pu239"][..])],
         (4246, 0x77b2b03b9fd90080),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -4901,6 +5116,7 @@ fn trigger_no_status_matches_openmc() {
         &[0x74b97ef4c9fcab21, 0xe01c927ee2faabd8, 0xef85d028974ee377, 0xee65f3fba6f610f6, 0x069e25e513c4593d, 0x690b5b8826185d89, 0x4550960dc8cd15c0, 0x3220ff9efbf87e9b, 0x93f73f2918fbff5d],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Total, ScoreType::Absorption, ScoreType::Fission, ScoreType::Scatter]), 8, 0x77f95548ad4e790a, &["Pu239", "total"][..]), (Tally::new(2, "", vec![], vec![ScoreType::Total, ScoreType::Absorption, ScoreType::Fission, ScoreType::Scatter]), 4, 0x6792b8aa57a35421, &["Pu239"][..])],
         (4246, 0x77b2b03b9fd90080),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -4935,6 +5151,7 @@ fn trigger_statepoint_restart_matches_openmc() {
         &[0xa21f671bdeba59ed, 0xa589a365596f6d8a, 0xee1644168e047a3d, 0xe5d6731d0514fc49, 0xb83bd862aa3b3ae1, 0x34823bfad0435935, 0x314be4c75500bf3b, 0xdb137620f47babaa, 0xc60c07ff192c9999, 0x47510c4d8f3e56b2, 0xe0a47613e555c048, 0x2a6dd03e1687a27e, 0xd839952b4aaa22b1, 0x157905b8eacfd50c, 0x2c8509e519881917, 0xb4fbcfda96a0c6f9, 0x45fb43bb66fe477d, 0x702a5a6d5cc4b486, 0xc0c7b21ea2d6aaf4, 0x0c94156cd28e6add, 0x3d8be4b44597b7a6, 0xdcf7bd3f3986cf7a, 0x2b5545e00d78e643, 0x53fd95f54f1fddad, 0xec6d4acf2eebbfd0, 0xdf35b45d554cb958, 0x11f5624afcfe2a03, 0x92dc9686aa405503, 0xbee8305e4f8b2111, 0xb1d25674c5ffc92d, 0x0bfbf1c1f7ae6c3e, 0xb437fdecd5f18a58, 0xac8024326c52effb, 0x8b9524e912321ebd, 0x252f563656859182, 0x7466b52c708ecd21, 0x45addaf88c886e12, 0x73674ec4a1821df3, 0x19638c7e9ba61497, 0xf37856ccca7acfa4],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Flux]), 1, 0x535ec4abd63d381d, &[][..])],
         (2738, 0x7cdf9915400a2a02),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -4970,6 +5187,7 @@ fn trigger_tallies_matches_openmc() {
         &[0x74b97ef4c9fcab21, 0xe01c927ee2faabd8, 0xef85d028974ee377, 0xee65f3fba6f610f6, 0x069e25e513c4593d, 0x690b5b8826185d89, 0x4550960dc8cd15c0, 0x3220ff9efbf87e9b, 0x93f73f2918fbff5d, 0x302616aa03deb4cf, 0x704437bc8a70fdfc, 0x3eefb2a2132088c1, 0xdac14cf8dd84d689, 0x5d5fff085dcad846],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Total, ScoreType::Absorption, ScoreType::Fission, ScoreType::Scatter]), 8, 0x61e0039da6665a36, &["Pu239", "total"][..]), (Tally::new(2, "", vec![], vec![ScoreType::Total, ScoreType::Absorption, ScoreType::Fission, ScoreType::Scatter]).with_trigger(0, outrammc::Trigger { metric: outrammc::TriggerMetric::RelativeError, threshold: 0.0095, ignore_zeros: false }).with_trigger(1, outrammc::Trigger { metric: outrammc::TriggerMetric::RelativeError, threshold: 0.0095, ignore_zeros: false }).with_trigger(2, outrammc::Trigger { metric: outrammc::TriggerMetric::RelativeError, threshold: 0.0095, ignore_zeros: false }).with_trigger(3, outrammc::Trigger { metric: outrammc::TriggerMetric::RelativeError, threshold: 0.0095, ignore_zeros: false }), 4, 0x5a666b98069ff1c4, &["Pu239"][..])],
         (4246, 0x77b2b03b9fd90080),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -5206,6 +5424,7 @@ fn triso_matches_openmc() {
         &[0x26aa24f41213766e, 0x116892e20c9b4dec, 0xa7361893726b792d],
         vec![],
         (1656398, 0x10d1335bcf3455ce),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -5247,6 +5466,7 @@ fn uniform_fs_matches_openmc() {
         &[0x9fadb5b45d5ee8af, 0x8f5f6035416e5ccc, 0x40519888482485d0, 0x2ac1468d62c6f77d, 0x267ee0ff5a7b21c4, 0xbcad6c283fcfbf1c, 0x867f88e09f4b5270, 0x9acdcbf00052515d, 0xea3fb65dfa1e6dd1],
         vec![],
         (2666, 0x4f37594fd8699761),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -5278,6 +5498,7 @@ fn universe_matches_openmc() {
         &[0xf0a0ca0de46e5015, 0x3d70e658902e9bc7, 0x8c4d09699f2a9742, 0x9b63285e98b9ebb7, 0x08569e8971f89df1, 0xc84d2809de633e1f, 0x181404cb03d8b76e, 0x004b3208a48af3dc, 0x55d2fbb9ba0ca05d],
         vec![],
         (2785, 0x7d04fb4a1fcd74c8),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -5352,6 +5573,7 @@ fn void_matches_openmc() {
         &[],
         vec![(Tally::new(1, "", vec![match cells.cell_filter(&[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 51, 0xee5cc90328aea247, &[][..])],
         (116226, 0xe911d4032d4dc0d9),
+        (0, 0xcbf29ce484222325),
     );
 }
 
@@ -5385,5 +5607,6 @@ fn white_plane_matches_openmc() {
         &[0x6e1dae52dadf8aeb, 0x3a9830bdbfea916b, 0x9724670888d4abb3, 0xbdfaf2457e03fdea, 0x8da8b8072f0c5056, 0xdffc0b2591b504ed, 0x34d6a4abe50accd9, 0x165f2f264a8ec159, 0x261d2789aa22030e],
         vec![],
         (15952, 0xb7e76a0b404ff19e),
+        (0, 0xcbf29ce484222325),
     );
 }

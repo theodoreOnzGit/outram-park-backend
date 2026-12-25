@@ -160,6 +160,7 @@ pub mod outrammc {
         pub use crate::physics::keff::KeffSettings;
         pub use crate::physics::track_output::{TrackLog, TrackRecorder, TrackState};
         pub use crate::physics::transport_csg::{BankedSite, CsgPowerIteration};
+        pub use crate::physics::lost::LostParticle;
         pub use crate::physics::variance_reduction::VarianceReduction;
     }
 

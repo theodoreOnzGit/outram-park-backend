@@ -32,7 +32,7 @@
 // `with_openmc_raytrace` is deprecated for physics use; these decks are the
 // code-to-code comparison it is kept for (gh:#1715).
 #![allow(deprecated)]
-use outram_mc_libs::outrammc::lib::{BankedSite, CsgPowerIteration};
+use outram_mc_libs::outrammc::lib::{BankedSite, CsgPowerIteration, LostParticle};
 use outram_mc_libs::outrammc::lib::VarianceReduction;
 use outram_mc_libs::outrammc::{EnergyFilter, FilterKind, MaterialFilter, MeshFilter, TransformedMeshFilter};
 use outram_mc_libs::outrammc::{MeshKind, RegularMesh};
@@ -137,7 +137,7 @@ fn thermal(table: &str) -> ThermalScattering {
 
 /// Run a deck and compare every generation with OpenMC. `bound` lists the
 /// nuclides each of the deck's S(a,b) tables applies to.
-fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, multipole: bool, resonance: Option<Resonance>, bound: &[(&str, &[&str])], openmc: &[u64], combined: (u64, u64), banks: &[u64], tallies: Vec<(Tally, usize, u64, &[&str])>, tracks: (usize, u64)) {
+fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, multipole: bool, resonance: Option<Resonance>, bound: &[(&str, &[&str])], openmc: &[u64], combined: (u64, u64), banks: &[u64], tallies: Vec<(Tally, usize, u64, &[&str])>, tracks: (usize, u64), lost: (usize, u64)) {
     let log = TrackLog::new(TRACKS, STATES);
     let mut tracked = keff.clone();
     tracked.track_log = Some(log.clone());
@@ -195,11 +195,30 @@ fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: b
         }
         assert_eq!(digest(&iteration.source_sites()), *expected, "source bank after batch {}", batch + 1);
     }
+    // The last batch, for its lost particles.
+    for _ in 0..keff.generations_per_batch {
+        let _ = iteration.step(&model.geometry, &model.materials, &nuclides);
+    }
+    assert_lost(iteration.lost_particles(), lost);
+}
+
+/// Every lost particle against OpenMC's particle restart files: FNV-1a over
+/// (batch, id, weight, energy, xyz, uvw, time), in (batch, id) order.
+fn assert_lost(ours: &[LostParticle], (n, expected): (usize, u64)) {
+    let mut records: Vec<[f64; 11]> = ours
+        .iter()
+        .map(|p| [p.batch as f64, p.id as f64, p.wgt, p.e, p.r.x, p.r.y, p.r.z, p.u.u, p.u.v, p.u.w, p.time])
+        .collect();
+    records.sort_by(|a, b| a[0].total_cmp(&b[0]).then(a[1].total_cmp(&b[1])));
+    records.dedup_by(|a, b| a[0] == b[0] && a[1] == b[1]);
+    assert_eq!(records.len(), n, "lost particles");
+    let values: Vec<f64> = records.iter().flatten().copied().collect();
+    assert_eq!(fnv(&values), expected, "lost particles' restart records");
 }
 
 /// A fixed-source deck: every tally's digest, bit for bit. There is no k or
 /// source bank to compare.
-fn compare_fixed(geometry: Geometry, source: IndependentSource, particles: usize, batches: usize, seed: u64, ptables: bool, multipole: bool, cutoffs: (f64, f64), fission_neutrons: bool, shared_secondaries: bool, bound: &[(&str, &[&str])], tallies: Vec<(Tally, usize, u64, &[&str])>, tracks: (usize, u64)) {
+fn compare_fixed(geometry: Geometry, source: IndependentSource, particles: usize, batches: usize, seed: u64, ptables: bool, multipole: bool, cutoffs: (f64, f64), fission_neutrons: bool, shared_secondaries: bool, bound: &[(&str, &[&str])], tallies: Vec<(Tally, usize, u64, &[&str])>, tracks: (usize, u64), lost: (usize, u64)) {
     let mut settings = outrammc::Settings::fixed_source(particles, batches).seed(seed);
     // `settings.cutoff`: energy [eV] and time [s].
     settings.options.variance_reduction.energy_cutoff_ev = cutoffs.0;
@@ -215,7 +234,8 @@ fn compare_fixed(geometry: Geometry, source: IndependentSource, particles: usize
         assert_tally(&tally, bins, expected);
     }
     let mut recorder = TrackRecorder::new(TRACKS, STATES);
-    let _ = model.run_fixed_source_traced(&nuclides, &source, None, Some(&mut recorder), None, None);
+    let traced = model.run_fixed_source_traced(&nuclides, &source, None, Some(&mut recorder), None, None);
+    assert_lost(&traced.lost, lost);
     recorder.finish();
     let states: Vec<TrackState> = recorder.tracks.iter().flat_map(|t| t.states.iter().copied()).collect();
     assert_tracks(&states, tracks);

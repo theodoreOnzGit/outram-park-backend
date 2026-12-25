@@ -247,7 +247,7 @@ impl Default for FixedSourceSettings {
 
 /// The outcome of a fixed-source run (tally results are accumulated in place into
 /// the caller's `Tally`).
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub struct FixedSourceResult {
     /// Source particles transported.
     pub source_particles: usize,
@@ -266,6 +266,9 @@ pub struct FixedSourceResult {
     /// critical (`k -> 1`) the expected chain length is `1/(1-k)`, so a fixed
     /// cap truncates a growing share of the answer.
     pub dropped_secondaries: usize,
+    /// The lost histories, one per source particle or banked secondary, as
+    /// OpenMC's particle restart files hold them.
+    pub lost: Vec<crate::physics::lost::LostParticle>,
 }
 
 impl FixedSourceResult {
@@ -401,6 +404,7 @@ pub(crate) fn run_fixed_source_traced(
     let mut dropped_secondaries = 0usize;
     let mut production_sum = 0.0;
     let mut done = 0usize;
+    let mut lost: Vec<crate::physics::lost::LostParticle> = Vec::new();
     // `simulation_tracks_completed`, for the shared secondary bank.
     let mut tracks_completed = 0i64;
 
@@ -444,6 +448,18 @@ pub(crate) fn run_fixed_source_traced(
             // (3134e3134) made `seed = hseed` below discard the source's advance:
             // every history reused the same source variates.
             let mut hseed = openmc.map_or(seed, |s| s[crate::rng::openmc_seeding::STREAM_TRACKING]);
+            // What a restart file of this particle would hold.
+            let restart = crate::physics::lost::LostParticle {
+                batch: b + 1,
+                generation: 1,
+                id: if settings.shared_secondary_bank { tracks_completed as u64 + i as u64 + 1 } else { i as u64 + 1 },
+                r: birth_site.r,
+                u: birth_site.u,
+                e: birth_site.e,
+                wgt: birth_weight,
+                time: birth_site.time,
+            };
+            let mut is_lost = false;
             let mut bank = vec![birth_site];
             // Only the SOURCE particle carries the replayed weight; its
             // fission progeny are born at 1 like any other secondary.
@@ -485,6 +501,7 @@ pub(crate) fn run_fixed_source_traced(
                     urr_start,
                     &mut crate::physics::tracking_trace::no_trace, settings.two_body_cap, usize::MAX);
                 is_source_particle = false;
+                is_lost |= prod.lost_locate > 0;
                 production_sum += prod.production;
                 if settings.shared_secondary_bank {
                     shared.extend(next);
@@ -503,6 +520,9 @@ pub(crate) fn run_fixed_source_traced(
             }
             if openmc.is_none() {
                 seed = hseed;
+            }
+            if is_lost {
+                lost.push(restart);
             }
         }
         done += this_batch;
@@ -542,6 +562,18 @@ pub(crate) fn run_fixed_source_traced(
                         Some(seeds[crate::rng::openmc_seeding::STREAM_URR_PTABLE]),
                         &mut crate::physics::tracking_trace::no_trace, settings.two_body_cap, usize::MAX);
                     production_sum += prod.production;
+                    if prod.lost_locate > 0 {
+                        lost.push(crate::physics::lost::LostParticle {
+                            batch: b + 1,
+                            generation: 1,
+                            id: tracks_completed as u64 + i as u64 + 1,
+                            r: site.r,
+                            u: site.u,
+                            e: site.e,
+                            wgt: site.wgt,
+                            time: site.time,
+                        });
+                    }
                 }
                 tracks_completed += generation.len() as i64;
             }
@@ -566,6 +598,7 @@ pub(crate) fn run_fixed_source_traced(
         total_histories,
         multiplication: production_sum / done.max(1) as f64,
         dropped_secondaries,
+        lost,
     }
 }
 
