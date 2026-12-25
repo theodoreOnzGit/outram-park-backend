@@ -1513,6 +1513,25 @@ they are.
   root `CLAUDE.md` rules ("read upstream first", and the closed-to-modification
   rule for kovan-reviewed functions), not this one.
 
+## Anything ported from OpenMC follows its Python API (HARD RULE)
+
+**Maintainer direction, 2026-12-25:** "anything ported from openmc must follow
+python api as closely as possible." Binds `outram-mc-libs` and
+`njoy-outram-park-fork`.
+
+- **Names and shape follow `openmc` / `openmc.deplete` / `openmc.data`** (the
+  pinned `upstream/openmc`): the same classes, methods, arguments, defaults and
+  units as far as Rust allows. A script should read line for line like its
+  Python original.
+- **The algorithms still follow the C++ source** where OpenMC does the work in
+  C++; this rule is about what a caller sees.
+- **Where Rust forces a difference** (no keyword arguments, `uom` quantities,
+  `Result`, no `dyn`), keep the upstream name and say in the doc comment what
+  differs and why.
+- **Ported tests are written through that API**, not through internal module
+  paths.
+- **Here that API is `outrammc`** (see "The short API: `outrammc`").
+
 ## The short API: `outrammc` (2026-12-23)
 
 Maintainer: trim the verbosity, make the API read like OpenMC's Python one, and
