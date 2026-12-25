@@ -263,7 +263,7 @@ fn cell_instance_vs_openmc() {
     let Some(m) = model() else { return };
     let tb = tables_a(m);
     let pairs = vec![(1, 0), (1, 1), (1, 2), (2, 0), (2, 1), (2, 2)];
-    let t = tally(vec![FilterKind::CellInstance(CellInstanceFilter { pairs })], ScoreType::Flux);
+    let t = tally(vec![FilterKind::CellInstance(CellInstanceFilter { pairs, tables: Vec::new() })], ScoreType::Flux);
     let r = run_all("cell_instance", &t, &tb, true, false, None).unwrap();
     assert_eq!(r.n_miss, 0);
 }

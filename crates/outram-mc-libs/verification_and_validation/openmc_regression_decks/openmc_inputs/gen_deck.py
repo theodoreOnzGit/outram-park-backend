@@ -242,6 +242,9 @@ def tally_filter(f, materials):
     if type(f) is openmc.DistribcellFilter:
         cell = int(f.bins[0])
         return f"match cells.distribcell_filter({cell}) {{ Some(f) => f, None => panic!(\"no cell {cell}\") }}"
+    if type(f) is openmc.CellInstanceFilter:
+        pairs = ", ".join(f"({int(c)}, {int(i)})" for c, i in f.bins)
+        return f"match cells.cell_instance_filter(&[{pairs}]) {{ Ok(f) => f, Err(id) => panic!(\"no cell {{id}}\") }}"
     if type(f) is openmc.SphericalHarmonicsFilter:
         if f.cosine != "particle":
             raise Unsupported("scattering-cosine spherical harmonics")
@@ -463,8 +466,9 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
         raise Unsupported(f"run mode {st.run_mode}")
     lines = []
     default_temperature = float(xml.find("settings").findtext("temperature_default") or 293.6)
-    tallied_cells = {int(getattr(b, "id", b)) for t in model.tallies for f in t.filters
-                     if type(f) in (openmc.CellFilter, openmc.CellFromFilter, openmc.CellBornFilter,
+    tallied_cells = {int(b[0]) if type(f) is openmc.CellInstanceFilter else int(getattr(b, "id", b))
+                     for t in model.tallies for f in t.filters
+                     if type(f) in (openmc.CellFilter, openmc.CellInstanceFilter, openmc.CellFromFilter, openmc.CellBornFilter,
                                       openmc.DistribcellFilter) for b in f.bins}
     SURFACE_NAMES.clear()
     UNIVERSE_NAMES.clear()

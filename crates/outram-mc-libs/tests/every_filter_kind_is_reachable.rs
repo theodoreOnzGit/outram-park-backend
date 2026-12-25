@@ -95,6 +95,7 @@ fn one_of_each() -> Vec<FilterKind> {
         FilterKind::ParentNuclide(ParentNuclideFilter { nuclides: vec![0] }),
         FilterKind::CellInstance(CellInstanceFilter {
             pairs: vec![(0, 0), (0, 1)],
+            tables: Vec::new(),
         }),
         FilterKind::MeshMaterial(MeshMaterialFilter {
             mesh: a_mesh(),
@@ -267,6 +268,7 @@ fn the_parent_nuclide_filter_refuses_an_unknown_parent() {
 fn the_cell_instance_filter_matches_on_both_halves() {
     let f = CellInstanceFilter {
         pairs: vec![(4, 0), (4, 1), (9, 0)],
+        tables: Vec::new(),
     };
     let ev = |cell, inst| FilterEvent {
         cell_idx: cell,

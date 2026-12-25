@@ -2598,6 +2598,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
             let r_flight = r;
             hist.located(cell_idx, path.material);
             hist.set_levels(path.levels.iter().map(|c| (c.cell, c.universe)));
+            hist.set_level_instances(geom, &path.levels, tally);
             if let Some(crossing) = pending_surface.take() {
                 let event = SurfaceEvent { cell_idx, universe_idx: leaf.universe, cell_instance, material_from: hist.material_last, ..crossing };
                 score_surface(tally, extra.as_deref_mut(), batch, geom, &hist, &event);

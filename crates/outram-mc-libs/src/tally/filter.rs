@@ -93,6 +93,9 @@ pub struct FilterEvent {
     /// (`n_levels == 0`) elsewhere, where [`CellFilter`] and
     /// [`UniverseFilter`] fall back to the leaf indices.
     pub cell_levels: [usize; MAX_PATH_LEVELS],
+    /// The instance of each level's cell, `usize::MAX` where not numbered.
+    /// Only cells a [`super::filter_extra::CellInstanceFilter`] lists are.
+    pub level_instances: [usize; MAX_PATH_LEVELS],
     /// See [`Self::cell_levels`].
     pub universe_levels: [usize; MAX_PATH_LEVELS],
     /// How many entries of the two level arrays are valid.
@@ -222,6 +225,7 @@ impl Default for FilterEvent {
             n_levels_last: 0,
             nuclide_bin: None,
             cell_levels: [usize::MAX; MAX_PATH_LEVELS],
+            level_instances: [usize::MAX; MAX_PATH_LEVELS],
             universe_levels: [usize::MAX; MAX_PATH_LEVELS],
             n_levels: 0,
             cell_idx: 0,

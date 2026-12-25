@@ -252,6 +252,9 @@ pub struct EventHistory {
     /// Cell and universe of each coordinate level of the current path, root
     /// first (gh:#677); see [`EventHistory::set_levels`].
     pub levels: [(usize, usize); super::filter::MAX_PATH_LEVELS],
+    /// The instance of each level's cell, `usize::MAX` where not numbered;
+    /// see [`Self::set_level_instances`].
+    pub level_instances: [usize; super::filter::MAX_PATH_LEVELS],
     /// Valid entries of [`Self::levels`].
     pub n_levels: usize,
     /// The nuclide bin being scored, for a
@@ -285,6 +288,7 @@ impl Default for EventHistory {
             r_last_current: None,
             flight: None,
             levels: [(usize::MAX, usize::MAX); super::filter::MAX_PATH_LEVELS],
+            level_instances: [usize::MAX; super::filter::MAX_PATH_LEVELS],
             n_levels: 0,
             nuclide_bin: None,
             levels_last: [usize::MAX; super::filter::MAX_PATH_LEVELS],
@@ -346,6 +350,24 @@ impl EventHistory {
         for (cell, universe) in levels.take(super::filter::MAX_PATH_LEVELS) {
             self.levels[self.n_levels] = (cell, universe);
             self.n_levels += 1;
+        }
+    }
+
+    /// Number each level's cell for a cell-instance filter of `tally`. Call
+    /// after [`Self::set_levels`] with the same path.
+    pub(crate) fn set_level_instances(&mut self, geom: &Geometry, path: &[Coord], tally: Option<&crate::tally::tally::Tally>) {
+        let Some(tally) = tally else {
+            return;
+        };
+        for f in &tally.filters {
+            if let FilterKind::CellInstance(f) = f {
+                self.level_instances = [usize::MAX; super::filter::MAX_PATH_LEVELS];
+                for (l, level) in path.iter().take(super::filter::MAX_PATH_LEVELS).enumerate() {
+                    if let Some(table) = f.tables.iter().find(|t| t.target == level.cell) {
+                        self.level_instances[l] = table.instance_of(geom, path).unwrap_or(usize::MAX);
+                    }
+                }
+            }
         }
     }
 
@@ -483,6 +505,7 @@ pub fn score_crossing(batch: &mut [f64], tally: &Tally, geom: &Geometry, hist: &
         universe_idx: ev.universe_idx,
         cell_levels: core::array::from_fn(|l| hist.levels[l].0),
         universe_levels: core::array::from_fn(|l| hist.levels[l].1),
+        level_instances: hist.level_instances,
         n_levels: hist.n_levels,
         levels_last: if hist.n_levels_last > 0 { hist.levels_last } else { core::array::from_fn(|l| hist.levels[l].0) },
         n_levels_last: if hist.n_levels_last > 0 { hist.n_levels_last } else { hist.n_levels },
@@ -559,6 +582,7 @@ pub fn score_mesh_surface_segment(batch: &mut [f64], tally: &Tally, geom: &Geome
         universe_idx,
         cell_levels: core::array::from_fn(|l| hist.levels[l].0),
         universe_levels: core::array::from_fn(|l| hist.levels[l].1),
+        level_instances: hist.level_instances,
         n_levels: hist.n_levels,
         energy,
         position_last: start,

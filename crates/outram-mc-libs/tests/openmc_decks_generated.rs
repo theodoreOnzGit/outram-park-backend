@@ -57,8 +57,6 @@
 //! | `collision_track_case_5_universe_id` | its collision-track records |
 //! | `collision_track_case_6_deposited_energy_threshold` | its collision-track records |
 //! | `collision_track_case_7_all_parameters_used_together` | its collision-track records |
-//! | `filter_cellinstance` | tally 1: tally filter CellInstanceFilter |
-//! | `filter_cellinstance` | tally 2: tally filter CellInstanceFilter |
 //! | `filter_mesh` | tally 2: surface current on a moved or lower-dimensional mesh |
 //! | `filter_mesh` | tally 4: surface current on a moved or lower-dimensional mesh |
 //! | `surface_source_write_case_01` | its surface-source file |
@@ -1174,9 +1172,9 @@ fn filter_cellinstance_matches_openmc() {
     let s3 = outrammc::XPlane(cm(4.0)).boundary_type(outrammc::BoundaryType::Reflective);
     let s4 = outrammc::YPlane(cm(-4.0)).boundary_type(outrammc::BoundaryType::Reflective);
     let s5 = outrammc::YPlane(cm(4.0)).boundary_type(outrammc::BoundaryType::Reflective);
-    let u3 = Universe::new(vec![Cell::new(&m0, -&s1), Cell::new(&m1, !&s1)]);
-    let u1 = Universe::new(vec![Cell::new(&m1, !&s0)]);
-    let u2 = Universe::new(vec![Cell::new(&m0, -&s0), Cell::new(&u1, outrammc::Region::all())]);
+    let u3 = Universe::new(vec![Cell::new(&m0, -&s1).id(4), Cell::new(&m1, !&s1)]);
+    let u1 = Universe::new(vec![Cell::new(&m1, !&s0).id(2)]);
+    let u2 = Universe::new(vec![Cell::new(&m0, -&s0), Cell::new(&u1, outrammc::Region::all()).id(3)]);
     let l4 = RectLattice::from_cm([-4.0, -4.0, -1e+50], [2.0, 2.0, 2e+50], [4, 4, 1], vec![u3.clone(), u3.clone(), u3.clone(), u2.clone(), u3.clone(), u3.clone(), u2.clone(), u3.clone(), u3.clone(), u2.clone(), u3.clone(), u3.clone(), u2.clone(), u3.clone(), u3.clone(), u3.clone()]);
     let u5 = Universe::new(vec![Cell::new(&l4, (!&s2 & -&s3 & !&s4 & -&s5))]);
     let root = Geometry::from_universe(u5).materials(&[&m0, &m1]);
@@ -1185,6 +1183,7 @@ fn filter_cellinstance_matches_openmc() {
         source_only_fissionable: false,
         ..KeffSettings::new(1000, 0, 5)
     };
+    let cells = root.clone();
     compare(
         root,
         SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(0.0, 0.0, 0.0) },
@@ -1195,7 +1194,7 @@ fn filter_cellinstance_matches_openmc() {
         &[0x3fef38cb8a029fbc, 0x3ff1fc07c73ceb2c, 0x3ff138542170b4ce, 0x3ff04f1850b8dde1, 0x3ff1c638ee8bcec6],
         (0x3ff12ac142586fe5, 0x3f8df3b31ebb3c64),
         &[0x423ce221f58d96ee, 0x2e5692f0e39c4e57, 0x1358de235579f1f6, 0x960662360dc366f5],
-        vec![],
+        vec![(Tally::new(1, "", vec![match cells.cell_instance_filter(&[(4, 0), (4, 1), (4, 2), (4, 3), (4, 4), (4, 5), (4, 6), (4, 7), (4, 8), (4, 9), (4, 10), (4, 11), (2, 0), (2, 1), (2, 2), (2, 3), (3, 0), (3, 1), (3, 2), (3, 3)]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 20, 0x7784301fb637c84e, &[][..]), (Tally::new(2, "", vec![match cells.cell_instance_filter(&[(3, 3), (3, 2), (3, 1), (3, 0), (2, 3), (2, 2), (2, 1), (2, 0), (4, 11), (4, 10), (4, 9), (4, 8), (4, 7), (4, 6), (4, 5), (4, 4), (4, 3), (4, 2), (4, 1), (4, 0)]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 20, 0x2a29b858c0ead886, &[][..])],
         (68097, 0xcb36263435e57f78),
     );
 }

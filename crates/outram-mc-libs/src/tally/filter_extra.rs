@@ -566,19 +566,37 @@ impl Filter for ParentNuclideFilter {
 /// tally. This is what gives a per-pebble or per-pin result out of a repeated
 /// universe.
 ///
-/// # Scope note
-///
-/// Upstream also walks the coordinate stack so that an *enclosing* cell can
-/// match, and has a `material_cells_only_` switch for that. This port matches
-/// the **lowest** coordinate level only, which is the `material_cells_only_`
-/// behaviour, because this crate's `FilterEvent` carries the leaf cell rather
-/// than the whole stack. A filter listing a non-leaf cell therefore matches
-/// nothing here where upstream would match it — stated rather than left to be
-/// discovered, and the reason [`Self::new`] cannot detect it.
+/// Every coordinate level can match, leaf first then root downwards, as
+/// `get_all_bins` with `material_cells_only_` off. The per-level instances
+/// come from [`Self::tables`]; without them only the leaf matches, on
+/// [`FilterEvent::cell_instance`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CellInstanceFilter {
     /// `(cell index, instance)` pairs, in bin order.
     pub pairs: Vec<(usize, usize)>,
+    /// One offset table per distinct cell in `pairs`, for the transport.
+    pub tables: Vec<crate::geometry::distribcell::DistribcellOffsets>,
+}
+
+impl CellInstanceFilter {
+    /// Every bin the event is in.
+    pub fn matching_bins<'a>(&'a self, ev: &'a FilterEvent) -> impl Iterator<Item = usize> + 'a {
+        let bin = move |cell: usize, instance: Option<usize>| {
+            let i = instance?;
+            self.pairs.iter().position(|&(c, n)| c == cell && n == i)
+        };
+        let at = |l: usize| (ev.level_instances[l] != usize::MAX).then_some(ev.level_instances[l]);
+        let leaf_level = (0..ev.n_levels).find(|&l| ev.cell_levels[l] == ev.cell_idx);
+        let leaf = bin(ev.cell_idx, leaf_level.and_then(at).or(ev.cell_instance));
+        let above = (0..ev.n_levels).filter_map(move |l| {
+            let cell = ev.cell_levels[l];
+            if cell == ev.cell_idx {
+                return None;
+            }
+            bin(cell, at(l))
+        });
+        leaf.into_iter().chain(above)
+    }
 }
 
 impl Filter for CellInstanceFilter {
@@ -586,10 +604,7 @@ impl Filter for CellInstanceFilter {
         self.pairs.len()
     }
     fn get_bin(&self, ev: &FilterEvent) -> Option<usize> {
-        let inst = ev.cell_instance?;
-        self.pairs
-            .iter()
-            .position(|&(c, i)| c == ev.cell_idx && i == inst)
+        self.matching_bins(ev).next()
     }
 }
 
