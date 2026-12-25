@@ -207,6 +207,13 @@ impl OpenMcRunLayout {
         init_particle_seeds(tseed, self.master_seed, self.stride)
     }
 
+    /// The streams of a track whose transport seed is its id, as under
+    /// OpenMC's shared secondary bank (`compute_transport_seed`,
+    /// `src/simulation.cpp:800-809`).
+    pub fn track_seeds(&self, id: i64) -> [u64; N_STREAMS] {
+        init_particle_seeds(id, self.master_seed, self.stride)
+    }
+
     /// The seed `initialize_source` gives the `i`-th source particle of this
     /// rank (0-based) when it samples the external source:
     /// `init_seed(total_gen * n_particles + work_index + i + 1, STREAM_SOURCE)`

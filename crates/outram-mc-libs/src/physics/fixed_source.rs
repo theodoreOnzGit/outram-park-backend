@@ -192,6 +192,12 @@ pub(crate) struct FixedSourceSettings {
     /// a fixed source with only the live cap did not finish in 50 minutes
     /// (`tests/tally_batch_log_506.rs`), where the cumulative cap ends it.
     pub cumulative_secondary_cap: bool,
+    /// OpenMC's `shared_secondary_bank` (gh:#2201). Secondaries are banked and
+    /// transported a generation at a time, each as its own track: track `i`
+    /// (1-based) of a generation has id `i` plus the tracks completed in the
+    /// run so far, and that id is its seed (`src/simulation.cpp:790-809,
+    /// 998-1085`). Default `false`. The secondary caps do not apply.
+    pub shared_secondary_bank: bool,
     /// Normalise each batch per source particle before it is flushed (gh:#675,
     /// OpenMC `Tally::accumulate`). **`true` is the default since 2026-11-20**
     /// (maintainer direction on gh:#675); ~~`false` kept the raw per-batch sums~~
@@ -230,6 +236,7 @@ impl Default for FixedSourceSettings {
             seed: 1,
             max_secondaries: 10_000,
             cumulative_secondary_cap: true,
+            shared_secondary_bank: false,
             normalise_tallies: true,
             seeding: Default::default(),
             two_body_cap: false,
@@ -394,16 +401,22 @@ pub(crate) fn run_fixed_source_traced(
     let mut dropped_secondaries = 0usize;
     let mut production_sum = 0.0;
     let mut done = 0usize;
+    // `simulation_tracks_completed`, for the shared secondary bank.
+    let mut tracks_completed = 0i64;
 
     for b in 0..n_batches {
         let this_batch = base + usize::from(b < rem);
+        // Shared secondary bank: the next generation's sites, in the order of
+        // their parents and then of creation.
+        let mut shared: Vec<Site> = Vec::new();
         for i in 0..this_batch {
             // OpenMC seeding: this particle's three OpenMC streams.
-            let openmc = Some(settings.seeding.layout(settings.seed, per_batch).particle_seeds(
-                b as i64 + 1,
-                1,
-                i as i64 + 1,
-            ));
+            let layout = settings.seeding.layout(settings.seed, per_batch);
+            let openmc = Some(if settings.shared_secondary_bank {
+                layout.track_seeds(tracks_completed + i as i64 + 1)
+            } else {
+                layout.particle_seeds(b as i64 + 1, 1, i as i64 + 1)
+            });
             let mut src_stream = openmc.map(|s| s[crate::rng::openmc_seeding::STREAM_SOURCE]);
             // The default keeps the one sequential stream, copied in and out.
             let urr_start = openmc.map(|s| s[crate::rng::openmc_seeding::STREAM_URR_PTABLE]);
@@ -457,7 +470,11 @@ pub(crate) fn run_fixed_source_traced(
                     &[],
                     &mut [],
                     None,
-                    &crate::physics::variance_reduction::VarianceReduction { fixed_source: true, ..settings.variance_reduction.clone() },
+                    &crate::physics::variance_reduction::VarianceReduction {
+                        fixed_source: true,
+                        shared_secondaries: settings.shared_secondary_bank,
+                        ..settings.variance_reduction.clone()
+                    },
                     crate::physics::transport_csg::DeltaTallyEstimator::default(),
                     tracks.as_deref_mut(),
                     surface_source.as_deref_mut(),
@@ -469,6 +486,10 @@ pub(crate) fn run_fixed_source_traced(
                     &mut crate::physics::tracking_trace::no_trace, settings.two_body_cap, usize::MAX);
                 is_source_particle = false;
                 production_sum += prod.production;
+                if settings.shared_secondary_bank {
+                    shared.extend(next);
+                    continue;
+                }
                 for s in next {
                     let room = bank.len() < settings.max_secondaries
                         && (!settings.cumulative_secondary_cap || secondaries < settings.max_secondaries);
@@ -485,6 +506,46 @@ pub(crate) fn run_fixed_source_traced(
             }
         }
         done += this_batch;
+        if settings.shared_secondary_bank {
+            tracks_completed += this_batch as i64;
+            let layout = settings.seeding.layout(settings.seed, per_batch);
+            while !shared.is_empty() {
+                let generation = core::mem::take(&mut shared);
+                for (i, site) in generation.iter().enumerate() {
+                    total_histories += 1;
+                    let seeds = layout.track_seeds(tracks_completed + i as i64 + 1);
+                    let mut hseed = seeds[crate::rng::openmc_seeding::STREAM_TRACKING];
+                    let prod = crate::physics::transport_csg::transport_history_vr_urr(
+                        *site,
+                        geom,
+                        materials,
+                        nuclides,
+                        majorants,
+                        1.0,
+                        &mut shared,
+                        &mut hseed,
+                        tally.as_deref(),
+                        &mut batch,
+                        &[],
+                        &mut [],
+                        None,
+                        &crate::physics::variance_reduction::VarianceReduction {
+                            fixed_source: true,
+                            shared_secondaries: true,
+                            ..settings.variance_reduction.clone()
+                        },
+                        crate::physics::transport_csg::DeltaTallyEstimator::default(),
+                        tracks.as_deref_mut(),
+                        surface_source.as_deref_mut(),
+                        distribcell,
+                        site.wgt,
+                        Some(seeds[crate::rng::openmc_seeding::STREAM_URR_PTABLE]),
+                        &mut crate::physics::tracking_trace::no_trace, settings.two_body_cap, usize::MAX);
+                    production_sum += prod.production;
+                }
+                tracks_completed += generation.len() as i64;
+            }
+        }
         // Close this batch as one tally realization.
         if let Some(t) = tally.as_deref_mut() {
             // Report-only per-batch log (GitHub #506): reads, draws nothing.

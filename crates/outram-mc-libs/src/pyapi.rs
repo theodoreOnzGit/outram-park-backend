@@ -1179,6 +1179,8 @@ pub struct Settings {
     /// Fixed source only: also cap the secondaries transported per source
     /// particle in total (the runaway backstop, gh:#685); `false` is OpenMC.
     pub cumulative_secondary_cap: bool,
+    /// Fixed source only: `openmc.Settings.shared_secondary_bank`.
+    pub shared_secondary_bank: bool,
     /// Every other knob (variance reduction, k trigger, ...). The fields above
     /// override it.
     pub options: KeffSettings,
@@ -1211,6 +1213,7 @@ impl Settings {
             k_normalisation: options.k_normalisation,
             max_secondaries: 10_000,
             cumulative_secondary_cap: true,
+            shared_secondary_bank: false,
             options,
         }
     }
@@ -1231,6 +1234,7 @@ impl Settings {
             k_normalisation: options.k_normalisation,
             max_secondaries: 10_000,
             cumulative_secondary_cap: true,
+            shared_secondary_bank: false,
             options: options.clone(),
         }
     }
@@ -1285,6 +1289,7 @@ impl Settings {
             seed: self.seed,
             max_secondaries: self.max_secondaries,
             cumulative_secondary_cap: self.cumulative_secondary_cap,
+            shared_secondary_bank: self.shared_secondary_bank,
             normalise_tallies: self.options.normalise_tallies,
             variance_reduction: self.options.variance_reduction.clone(),
             seeding: self.options.seeding,

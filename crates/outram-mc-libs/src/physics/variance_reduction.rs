@@ -80,6 +80,10 @@ pub struct VarianceReduction {
     /// The run is a fixed source, not an eigenvalue one. Set by the fixed
     /// source driver; heating tallies read it (gh:#2201).
     pub fixed_source: bool,
+    /// OpenMC's `shared_secondary_bank`: `(n,xn)` secondaries go to the bank,
+    /// with the fission sites in creation order, instead of the history's own
+    /// stack. Set by the fixed-source driver (gh:#2201).
+    pub shared_secondaries: bool,
     /// Play the window game after a surface crossing too
     /// (`settings::weight_window_checkpoint_surface`). The collision
     /// checkpoint is always on. Default OFF as upstream (gh:#1582; ON before).
@@ -154,6 +158,7 @@ impl Default for VarianceReduction {
             time_cutoff_s: f64::INFINITY,
             create_fission_neutrons: true,
             fixed_source: false,
+            shared_secondaries: false,
             // OpenMC `8f79d9d0` defaults (gh:#1582): collision checkpoint
             // only, window at birth, no `ww_factor` on a daughter, and
             // `ww_born = 1` when a surface checkpoint finds no window.

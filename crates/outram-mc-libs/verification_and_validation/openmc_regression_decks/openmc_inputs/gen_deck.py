@@ -446,6 +446,7 @@ def emit_fixed(name, xml, st, model, lines, tally_text, tracks):
         f"        ({num(cutoffs.get('energy_neutron', 0.0))}, "
         f"{num(cutoffs['time_neutron']) if 'time_neutron' in cutoffs else 'f64::INFINITY'}),\n"
         f"        {fission},\n"
+        f"        {str(settings_xml.findtext('shared_secondary_bank') == 'true').lower()},\n"
         f"        &[{arms}],\n        vec![{tally_text}],\n        ({tracks[0]}, {tracks[1]}),\n    );")
     return (f"#[test]\n#[ignore = \"needs the HDF5 library in OUTRAM_ICSBEP_XS\"]\n"
             f"fn {name}_matches_openmc() {{\n" + "\n".join(lines) + "\n}\n")
@@ -466,7 +467,7 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
                "trace", "log_grid_bins", "summary",
                "survival_biasing", "cutoff", "ufs_mesh", "ptables", "stride",
                "create_fission_neutrons", "resonance_scattering", "generations_per_batch",
-               "ifp_n_generation"}
+               "ifp_n_generation", "shared_secondary_bank"}
     # Settings that only write a file: `k`, bank, tracks and tallies are
     # compared; the file itself is not.
     written = {"surf_source_write": "surface-source file", "collision_track": "collision-track records"}

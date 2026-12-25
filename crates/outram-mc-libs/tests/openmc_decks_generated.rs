@@ -28,8 +28,8 @@
 //! | `diff_tally` | OpenMC did not run:           present in your cross_sections.xml file. |
 //! | `model_xml` | setting photon_transport |
 //! | `multipole` | setting temperature_multipole |
-//! | `particle_production_fission/local` | setting shared_secondary_bank |
-//! | `particle_production_fission/shared` | setting shared_secondary_bank |
+//! | `particle_production_fission/local` | fixed source with no assertable tally |
+//! | `particle_production_fission/shared` | fixed source with no assertable tally |
 //! | `particle_restart_eigval` | OpenMC did not run: ERROR: No boundary conditions were applied to any surfaces! |
 //! | `particle_restart_fixed` | OpenMC did not run: ERROR: No boundary conditions were applied to any surfaces! |
 //! | `particle_restart_fixed_shared_secondary` | OpenMC did not run: ERROR: No boundary conditions were applied to any surfaces! |
@@ -54,6 +54,8 @@
 //! | `collision_track_case_5_universe_id` | its collision-track records |
 //! | `collision_track_case_6_deposited_energy_threshold` | its collision-track records |
 //! | `collision_track_case_7_all_parameters_used_together` | its collision-track records |
+//! | `particle_production_fission_local` | tally 1: tally filter ParticleFilter |
+//! | `particle_production_fission_shared` | tally 1: tally filter ParticleFilter |
 //! | `surface_source_write_case_01` | its surface-source file |
 //! | `surface_source_write_case_02` | its surface-source file |
 //! | `surface_source_write_case_03` | its surface-source file |
@@ -244,12 +246,13 @@ fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: b
 
 /// A fixed-source deck: every tally's digest, bit for bit. There is no k or
 /// source bank to compare.
-fn compare_fixed(geometry: Geometry, source: IndependentSource, particles: usize, batches: usize, seed: u64, ptables: bool, cutoffs: (f64, f64), fission_neutrons: bool, bound: &[(&str, &[&str])], tallies: Vec<(Tally, usize, u64, &[&str])>, tracks: (usize, u64)) {
+fn compare_fixed(geometry: Geometry, source: IndependentSource, particles: usize, batches: usize, seed: u64, ptables: bool, cutoffs: (f64, f64), fission_neutrons: bool, shared_secondaries: bool, bound: &[(&str, &[&str])], tallies: Vec<(Tally, usize, u64, &[&str])>, tracks: (usize, u64)) {
     let mut settings = outrammc::Settings::fixed_source(particles, batches).seed(seed);
     // `settings.cutoff`: energy [eV] and time [s].
     settings.options.variance_reduction.energy_cutoff_ev = cutoffs.0;
     settings.options.variance_reduction.time_cutoff_s = cutoffs.1;
     settings.options.variance_reduction.create_fission_neutrons = fission_neutrons;
+    settings.shared_secondary_bank = shared_secondaries;
     let mut model = outrammc::Model::new(geometry, settings);
     let nuclides = load(&mut model, ptables, None, bound);
     let source = FixedSource::Independent(std::sync::Arc::new(source));
@@ -885,6 +888,7 @@ fn create_fission_neutrons_matches_openmc() {
         true,
         (0.0, f64::INFINITY),
         false,
+        false,
         &[],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Flux]), 1, 0xed2d42c01a2a147a, &[][..])],
         (32378, 0x3f19af4c4b1ddfc7),
@@ -1039,6 +1043,7 @@ fn energy_cutoff_matches_openmc() {
         true,
         (4.0, f64::INFINITY),
         true,
+        false,
         &[],
         vec![(Tally::new(1, "", vec![FilterKind::Energy(EnergyFilter { bins: vec![0.0, 4.0] })], vec![ScoreType::Flux]), 1, 0x88201fb960ff6465, &[][..])],
         (28700, 0xb7cf832f1e5d8fc8),
@@ -1431,6 +1436,7 @@ fn filter_meshborn_matches_openmc() {
         true,
         (0.0, f64::INFINITY),
         true,
+        false,
         &[],
         vec![(Tally::new(1, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-10.0, -10.0, -10.0], upper_right: [10.0, 10.0, 10.0], dimension: [2, 2, 1] }) }), FilterKind::MeshBorn(MeshBornFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-10.0, -10.0, -10.0], upper_right: [10.0, 10.0, 10.0], dimension: [2, 2, 1] }) })], vec![ScoreType::Scatter]), 16, 0xd4c47fdc91523033, &[][..]), (Tally::new(2, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-10.0, -10.0, -10.0], upper_right: [10.0, 10.0, 10.0], dimension: [2, 2, 1] }) })], vec![ScoreType::Scatter]), 4, 0x9d3a8902718f024a, &[][..]), (Tally::new(3, "", vec![FilterKind::MeshBorn(MeshBornFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-10.0, -10.0, -10.0], upper_right: [10.0, 10.0, 10.0], dimension: [2, 2, 1] }) })], vec![ScoreType::Scatter]), 4, 0xaaaed9dca9421b57, &[][..]), (Tally::new(4, "", vec![], vec![ScoreType::Scatter]), 1, 0x0b260316f105f375, &[][..])],
         (115243, 0x2b1d2c2996978f84),
@@ -1584,6 +1590,7 @@ fn fixed_source_matches_openmc() {
         true,
         (0.0, f64::INFINITY),
         true,
+        false,
         &[],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Flux]), 1, 0x13e8d3e6ecbca043, &[][..])],
         (47424, 0x548b14b790d38677),
@@ -1823,6 +1830,7 @@ fn lattice_corner_crossing_matches_openmc() {
         true,
         (0.0, f64::INFINITY),
         true,
+        false,
         &[],
         vec![(Tally::new(1, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-20.0, -20.0, -1e+300], upper_right: [20.0, 20.0, 1e+300], dimension: [10, 10, 1] }) })], vec![ScoreType::Flux]), 100, 0x0be15b8fb40455ef, &[][..])],
         (4004, 0x738ecf692f1e289f),
@@ -2137,6 +2145,7 @@ fn lattice_large_pitch_matches_openmc() {
         true,
         (0.0, f64::INFINITY),
         true,
+        false,
         &[],
         vec![(Tally::new(1, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-150.0, -150.0, -1e+300], upper_right: [150.0, 150.0, 1e+300], dimension: [6, 6, 1] }) })], vec![ScoreType::Flux]), 36, 0x8e945727425cefd9, &[][..])],
         (39335, 0xbcabf065cd0690b8),
@@ -4308,6 +4317,7 @@ fn time_cutoff_matches_openmc() {
         true,
         (0.0, 1e-07),
         true,
+        false,
         &[],
         vec![(Tally::new(1, "", vec![FilterKind::Time(TimeFilter { bounds: vec![0.0, 1e-07, 2e-07] })], vec![ScoreType::Flux]), 2, 0x405fb97f767e37eb, &[][..])],
         (2000, 0x11f1c8e3f739f7dc),
@@ -5022,6 +5032,7 @@ fn void_matches_openmc() {
         true,
         (0.0, f64::INFINITY),
         true,
+        false,
         &[],
         vec![(Tally::new(1, "", vec![match cells.cell_filter(&[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 51, 0xee5cc90328aea247, &[][..])],
         (116226, 0xe911d4032d4dc0d9),

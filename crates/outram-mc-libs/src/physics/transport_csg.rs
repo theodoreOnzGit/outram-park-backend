@@ -3319,7 +3319,19 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     if nuc.emits_n2n_secondary() && e2 >= vr.energy_cutoff_ev {
                         // Secondary from the same collision: continues the
                         // shared stream at its current position, as before.
-                        stack.push((
+                        if vr.shared_secondaries {
+                            next_bank.push(Site { wgt: w, time: time_s, ..Site {
+                                r,
+                                u: sec_u2,
+                                e: sec_e2,
+                                delayed_group: my_group,
+                                parent_lifetime_s: 0.0,
+            time: 0.0,
+                                wgt: 1.0,
+                                ifp_ancestor: None,
+                            } });
+                        } else {
+                            stack.push((
                             Site {
                                 r,
                                 u: sec_u2,
@@ -3337,6 +3349,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                             // clock starts at the collision time.
                             time_s,
                         ));
+                        }
                     }
                     // Multiplicity counts: this is a NU-scatter matrix, so every
                     // neutron actually emitted scores its own (E_in, E_out). The
@@ -3378,7 +3391,19 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     for _ in 0..2 {
                         let (se, su) = (e2, secondary_u);
                         if nuc.emits_n2n_secondary() && e2 >= vr.energy_cutoff_ev {
-                            stack.push((
+                            if vr.shared_secondaries {
+                                next_bank.push(Site { wgt: w, time: time_s, ..Site {
+                                    r,
+                                    u: su,
+                                    e: se,
+                                    delayed_group: my_group,
+                                    parent_lifetime_s: 0.0,
+            time: 0.0,
+                                    wgt: 1.0,
+                                    ifp_ancestor: None,
+                                } });
+                            } else {
+                                stack.push((
                                 Site {
                                     r,
                                     u: su,
@@ -3394,6 +3419,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                                 ww_state,
                                 time_s,
                             ));
+                            }
                             if let Some(t) = tally {
                                 score_scatter_matrix_full(batch, t, cell_idx, m, leaf.universe, e, se, r, w, ScatterEmission::Secondary, u.u * su.u + u.v * su.v + u.w * su.w, &hist);
                             }
