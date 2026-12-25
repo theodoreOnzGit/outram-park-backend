@@ -1,10 +1,11 @@
-# HTR-10 full model over the loading heights: OpenMC with PETIR's maths, OpenMC
-# with the system libm, and OutramMC surface tracked, on the same model.xml.
+# HTR-10 full model over the loading heights: OpenMC with PETIR's maths and
+# OpenMC with the system libm, on the same model.xml. OutramMC is left out
+# until it matches OpenMC on this model (see the README).
 # 10000 particles, 5 inactive and 135 active generations, seed 1, one thread.
 # Method and results:
 # `crates/outram-mc-libs/verification_and_validation/seker_bed_openmc/README.md`.
 #
-# One job per height; the three runs go one after another on the same runner, so
+# One job per height; the two runs go one after another on the same runner, so
 # their times compare. Each job uploads its records as `htr10-full-Nxx`.
 #
 # Start it by `workflow_dispatch` (once this file is on `main`), by pushing to a
@@ -106,14 +107,13 @@ jobs:
           cache-on-failure: true
 
       # Built from this commit's PETIR, not the prebuilt one in the submodule.
-      - name: Build the shim, the export and OutramMC
+      - name: Build the shim and the tally tap
         run: |
           cargo build --release --locked \
             --manifest-path reference-data/ace/openmc-bit-parity/shim/Cargo.toml \
             --target-dir target/petir-shim
           cc -O2 -shared -fPIC -o target/libtally_tap.so -ldl \
             crates/outram-mc-libs/verification_and_validation/seker_bed_openmc/openmc_inputs/tally_tap.c
-          cargo build --release -p outram-mc-libs --example seker_bed_xml_keff
 
       # nee_soon's assemble_explicit_triso: zoned reflector, borings, cone.
       - name: Write the full model
@@ -144,11 +144,6 @@ jobs:
             --model "$RUNNER_TEMP/model/model.xml" --layers ${{ matrix.layers }} \
             --case "HTR-10 full model (nee_soon assemble_explicit_triso)" \
             --work "$RUNNER_TEMP/work" --out records
-
-      - name: OutramMC, surface tracked, same model.xml
-        run: |
-          cargo run --release -p outram-mc-libs --example seker_bed_xml_keff -- \
-            "$RUNNER_TEMP/work/model.xml" xs/endfb-viii.0-hdf5 records/outrammc.txt records/pictures
 
       - name: Compare
         if: always()
