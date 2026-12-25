@@ -28,8 +28,6 @@
 //! | `diff_tally` | OpenMC did not run:           present in your cross_sections.xml file. |
 //! | `model_xml` | setting photon_transport |
 //! | `multipole` | setting temperature_multipole |
-//! | `particle_production_fission/local` | fixed source with no assertable tally |
-//! | `particle_production_fission/shared` | fixed source with no assertable tally |
 //! | `particle_restart_eigval` | OpenMC did not run: ERROR: No boundary conditions were applied to any surfaces! |
 //! | `particle_restart_fixed` | OpenMC did not run: ERROR: No boundary conditions were applied to any surfaces! |
 //! | `particle_restart_fixed_shared_secondary` | OpenMC did not run: ERROR: No boundary conditions were applied to any surfaces! |
@@ -54,8 +52,6 @@
 //! | `collision_track_case_5_universe_id` | its collision-track records |
 //! | `collision_track_case_6_deposited_energy_threshold` | its collision-track records |
 //! | `collision_track_case_7_all_parameters_used_together` | its collision-track records |
-//! | `particle_production_fission_local` | tally 1: tally filter ParticleFilter |
-//! | `particle_production_fission_shared` | tally 1: tally filter ParticleFilter |
 //! | `surface_source_write_case_01` | its surface-source file |
 //! | `surface_source_write_case_02` | its surface-source file |
 //! | `surface_source_write_case_03` | its surface-source file |
@@ -98,6 +94,7 @@ use outram_mc_libs::tally::filter_extra::LegendreFilter;
 use outram_mc_libs::outrammc::{CylindricalMesh, MaterialFromFilter, MeshBornFilter, RectilinearMesh, SphericalMesh};
 use outram_mc_libs::outrammc::{AzimuthalFilter, CellBornFilter, CellFromFilter, CollisionFilter, PolarFilter, TimeFilter};
 use outram_mc_libs::outrammc::{NuclideFilter, ScoreType, Tally};
+use outram_mc_libs::outrammc::{ParticleProductionFilter, ParticleType};
 use outram_mc_libs::tally::filter::OpenMcSphericalHarmonicsFilter;
 use outram_mc_libs::tally::filter_extra::{EnergyFunctionFilter, Interpolation, ReactionFilter};
 use std::path::PathBuf;
@@ -2252,6 +2249,52 @@ fn output_matches_openmc() {
         &[0xf0a0ca0de46e5015, 0x3d70e658902e9bc7, 0x8c4d09699f2a9742, 0x9b63285e98b9ebb7, 0x08569e8971f89df1, 0xc84d2809de633e1f, 0x181404cb03d8b76e, 0x004b3208a48af3dc, 0x55d2fbb9ba0ca05d],
         vec![],
         (2785, 0x7d04fb4a1fcd74c8),
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn particle_production_fission_local_matches_openmc() {
+    let m0 = material("m1", &[("U235", 0.04611841238653299)]);
+    let s0 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(5.0)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let u1 = Universe::new(vec![Cell::new(&m0, -&s0)]);
+    let root = Geometry::from_universe(u1).materials(&[&m0]);
+    compare_fixed(
+        root,
+        IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(0.0, 0.0, 0.0) }), energy: EnergyKind::Mono(Monoenergetic { e: 1000000.0 }), angle: AngleKind::Isotropic(IsotropicAngle), strength: 1.0, time: None },
+        100,
+        2,
+        1,
+        true,
+        (0.0, f64::INFINITY),
+        true,
+        false,
+        &[],
+        vec![(Tally::new(1, "", vec![FilterKind::ParticleProduction(ParticleProductionFilter { particles: vec![ParticleType::Neutron], energy_bins: vec![] })], vec![ScoreType::Events]).with_estimator(TallyEstimator::Analog), 1, 0x1625a54404a409d1, &[][..])],
+        (2194, 0x63701344cd52aeb8),
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn particle_production_fission_shared_matches_openmc() {
+    let m0 = material("m1", &[("U235", 0.04611841238653299)]);
+    let s0 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(5.0)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let u1 = Universe::new(vec![Cell::new(&m0, -&s0)]);
+    let root = Geometry::from_universe(u1).materials(&[&m0]);
+    compare_fixed(
+        root,
+        IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(0.0, 0.0, 0.0) }), energy: EnergyKind::Mono(Monoenergetic { e: 1000000.0 }), angle: AngleKind::Isotropic(IsotropicAngle), strength: 1.0, time: None },
+        100,
+        2,
+        1,
+        true,
+        (0.0, f64::INFINITY),
+        true,
+        true,
+        &[],
+        vec![(Tally::new(1, "", vec![FilterKind::ParticleProduction(ParticleProductionFilter { particles: vec![ParticleType::Neutron], energy_bins: vec![] })], vec![ScoreType::Events]).with_estimator(TallyEstimator::Analog), 1, 0xef84fd8aaf00b633, &[][..])],
+        (2581, 0x66279fbbbd3fc1e1),
     );
 }
 

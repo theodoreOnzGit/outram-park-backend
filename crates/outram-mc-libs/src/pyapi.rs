@@ -93,6 +93,8 @@ use crate::tally::filter::CellFilter;
 pub use crate::tally::filter::{EnergyFilter, EnergyOutFilter, FilterKind, MaterialFilter, MeshFilter, TransformedMeshFilter};
 pub use crate::tally::mesh::{MeshKind, RegularMesh};
 pub use crate::tally::tally::{ScoreType, Tally};
+pub use crate::particle::particle::ParticleType;
+pub use crate::tally::filter_extra::ParticleProductionFilter;
 use crate::tally::tally::TallyBin;
 
 pub use crate::geometry::surface::BoundaryType;

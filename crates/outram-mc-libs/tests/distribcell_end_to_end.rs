@@ -43,7 +43,7 @@ use outram_mc_libs::geometry::surface::{
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::physics::fixed_source::{
     FixedSource, };
-use outram_mc_libs::tally::filter::FilterKind;
+use outram_mc_libs::tally::filter::{Filter, FilterEvent, FilterKind};
 use outram_mc_libs::tally::filter_extra::DistribcellFilter;
 use outram_mc_libs::tally::tally::{ScoreType, Tally};
 
@@ -129,24 +129,32 @@ fn a_distribcell_tally_distinguishes_lattice_instances() {
     );
 }
 
-/// Without the offset tables the transport sets no instance, and the filter
-/// declines every event — **it must not silently bin everything into 0.**
+/// ~~Without the offset tables the filter declines every event.~~ **CHANGED
+/// 2026-12-25** (gh:#2201): the fixed-source driver builds the tables a
+/// distribcell tally needs, as OpenMC does, so a run given none scores exactly
+/// as a run given them. The guard that survives is the filter's own: an event
+/// with no instance is declined, **never binned into 0.**
 #[test]
-fn without_the_tables_a_distribcell_tally_scores_nothing() {
+fn without_supplied_tables_the_driver_builds_them_and_the_filter_still_declines_no_instance() {
     let geom = lattice_geometry();
-    let mut tally = Tally::new(1, "per-instance flux", vec![FilterKind::Distribcell(DistribcellFilter {
-            cell_idx: 1,
-            n_instances: N_TILES,
-        })], vec![ScoreType::Flux]);
+    let filter = DistribcellFilter { cell_idx: 1, n_instances: N_TILES };
+    let event = FilterEvent { cell_idx: 1, cell_instance: None, ..Default::default() };
+    assert_eq!(filter.get_bin(&event), None);
+
     let half_y = 0.5 * PITCH * N_TILES as f64;
-    outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings(outram_mc_libs::outrammc::Settings::fixed_source(400, 5)).run_fixed_source_traced(&[], &FixedSource::Point {
-            r: Position::new(0.0, -half_y + 0.5 * PITCH, 0.0),
-            energy_ev: 2.0e6,
-        }, Some(&mut tally), None, None, None); // no tables
-    let flux: Vec<f64> = tally.bins.iter().map(|b| b.sum).collect();
-    println!("without tables: {flux:?}");
-    assert!(
-        flux.iter().all(|&f| f == 0.0),
-        "with no instance available the filter must decline, not bin into 0: {flux:?}"
-    );
+    let src = FixedSource::Point {
+        r: Position::new(0.0, -half_y + 0.5 * PITCH, 0.0),
+        energy_ev: 2.0e6,
+    };
+    let run = |offsets| {
+        let mut tally = Tally::new(1, "per-instance flux", vec![FilterKind::Distribcell(filter.clone())], vec![ScoreType::Flux]);
+        outram_mc_libs::outrammc::Model::from_geometry(&geom, &[])
+            .with_settings(outram_mc_libs::outrammc::Settings::fixed_source(400, 5))
+            .run_fixed_source_traced(&[], &src, Some(&mut tally), None, None, offsets);
+        tally.bins.iter().map(|b| b.sum.to_bits()).collect::<Vec<u64>>()
+    };
+    let offsets = DistribcellOffsets::build(&geom, 1).expect("offset tables");
+    let built = run(None);
+    assert_eq!(built, run(Some(&offsets)));
+    assert!(built.iter().all(|&f| f != 0), "every instance is reached");
 }

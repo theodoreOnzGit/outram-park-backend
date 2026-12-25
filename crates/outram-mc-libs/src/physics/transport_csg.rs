@@ -2150,16 +2150,35 @@ fn score_analog_tallies(
     outcome: &CollisionOutcome,
     nuc: &Nuclide,
     sites: &[Site],
+    bank_secondaries: bool,
 ) {
     let Some((point, mxs, at, _)) = at_collision else { return };
     let analog = |t: &Tally| t.estimator == TallyEstimator::Analog;
     if !(tally.is_some_and(analog) || extra.as_deref().is_some_and(|x| x.tallies().iter().any(analog))) {
         return;
     }
-    let bank: Vec<crate::tally::analog::BankedNeutron> = sites
+    let mut secondaries: Vec<crate::tally::analog::BankedNeutron> = sites
         .iter()
         .map(|s| crate::tally::analog::BankedNeutron { energy: s.e, delayed_group: s.delayed_group, weight: s.wgt })
         .collect();
+    // The extra neutrons of an (n,xn): copies of the outgoing neutron
+    // (`src/physics.cpp`, `create_secondary`). Under the shared secondary
+    // bank they are already the last sites; otherwise the history holds them.
+    let extra_neutrons = if outcome.scatter && outcome.scatter_yield > 1.0 && outcome.scatter_yield.fract() == 0.0 {
+        outcome.scatter_yield as usize - 1
+    } else {
+        0
+    };
+    let fission_sites = if bank_secondaries { secondaries.len().saturating_sub(extra_neutrons) } else { secondaries.len() };
+    if !bank_secondaries {
+        let weight = point.weight;
+        secondaries.extend((0..extra_neutrons).map(|_| crate::tally::analog::BankedNeutron {
+            energy: outcome.e_out,
+            delayed_group: None,
+            weight,
+        }));
+    }
+    let bank = &secondaries[..fission_sites];
     let u_in = point.direction;
     let release = nuc.fission_release();
     let q = release.map_or([0.0; 3], |r| {
@@ -2184,7 +2203,8 @@ fn score_analog_tallies(
         sigma_t: mxs.total,
         speed: crate::tally::scoring::neutron_speed_cm_per_s(if outcome.scatter { outcome.e_out } else { point.energy }),
         k_banking: outcome.k,
-        bank: &bank,
+        bank,
+        secondaries: &secondaries,
         scatter_yield: outcome.scatter_yield,
     };
     if let Some(t) = tally {
@@ -3237,6 +3257,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                         tally, extra.as_deref_mut(), batch, &reaction_point,
                         &CollisionOutcome { scatter: false, mt: ct_mt, e_out: e, u_out: u, nuclide: nuc_idx, micro: [x.total, x.absorption, x.fission, x.nu_fission], k: k_running, survival_biasing: vr.survival_biasing, scatter_yield: 1.0, mu: None },
                         nuc, &next_bank[bank_before..],
+                     vr.bank_secondaries,
                     );
                     if ct_on {
                         let progeny = (next_bank.len() - ct_bank_start) as u64 + ct_pops - 1 + stack.len() as u64;
@@ -3254,6 +3275,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                         tally, extra.as_deref_mut(), batch, &reaction_point,
                         &CollisionOutcome { scatter: false, mt: ct_mt, e_out: e, u_out: u, nuclide: nuc_idx, micro: [x.total, x.absorption, x.fission, x.nu_fission], k: k_running, survival_biasing: vr.survival_biasing, scatter_yield: 1.0, mu: None },
                         nuc, &next_bank[bank_before..],
+                     vr.bank_secondaries,
                     );
                     if ct_on {
                         let progeny = (next_bank.len() - ct_bank_start) as u64 + ct_pops - 1 + stack.len() as u64;
@@ -3319,7 +3341,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     if nuc.emits_n2n_secondary() && e2 >= vr.energy_cutoff_ev {
                         // Secondary from the same collision: continues the
                         // shared stream at its current position, as before.
-                        if vr.shared_secondaries {
+                        if vr.bank_secondaries {
                             next_bank.push(Site { wgt: w, time: time_s, ..Site {
                                 r,
                                 u: sec_u2,
@@ -3391,7 +3413,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     for _ in 0..2 {
                         let (se, su) = (e2, secondary_u);
                         if nuc.emits_n2n_secondary() && e2 >= vr.energy_cutoff_ev {
-                            if vr.shared_secondaries {
+                            if vr.bank_secondaries {
                                 next_bank.push(Site { wgt: w, time: time_s, ..Site {
                                     r,
                                     u: su,
@@ -3588,6 +3610,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                                 tally, extra.as_deref_mut(), batch, &reaction_point,
                                 &CollisionOutcome { scatter: true, mt: ct_mt, e_out: e, u_out: u, nuclide: nuc_idx, micro: [x.total, x.absorption, x.fission, x.nu_fission], k: k_running, survival_biasing: true, scatter_yield: match group { Rg::N2n => 2.0, Rg::N3n => 3.0, _ => other_yield }, mu: sampled_mu },
                                 nuc, &next_bank[bank_before..],
+                             vr.bank_secondaries,
                             );
                             break 'history;
                         }
@@ -3598,6 +3621,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     tally, extra.as_deref_mut(), batch, &reaction_point,
                     &CollisionOutcome { scatter: true, mt: ct_mt, e_out: e, u_out: u, nuclide: nuc_idx, micro: [x.total, x.absorption, x.fission, x.nu_fission], k: k_running, survival_biasing: vr.survival_biasing, scatter_yield: match group { Rg::N2n => 2.0, Rg::N3n => 3.0, _ => other_yield }, mu: sampled_mu },
                     nuc, &next_bank[bank_before..],
+                 vr.bank_secondaries,
                 );
                 record_track_state(&mut tracks, observe, r, u, e, time_s, w, TrackEvent::Scatter, cell_idx, Some(m));
                 if ct_on {

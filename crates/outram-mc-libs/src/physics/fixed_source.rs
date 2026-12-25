@@ -472,7 +472,7 @@ pub(crate) fn run_fixed_source_traced(
                     None,
                     &crate::physics::variance_reduction::VarianceReduction {
                         fixed_source: true,
-                        shared_secondaries: settings.shared_secondary_bank,
+                        bank_secondaries: true,
                         ..settings.variance_reduction.clone()
                     },
                     crate::physics::transport_csg::DeltaTallyEstimator::default(),
@@ -531,7 +531,7 @@ pub(crate) fn run_fixed_source_traced(
                         None,
                         &crate::physics::variance_reduction::VarianceReduction {
                             fixed_source: true,
-                            shared_secondaries: true,
+                            bank_secondaries: true,
                             ..settings.variance_reduction.clone()
                         },
                         crate::physics::transport_csg::DeltaTallyEstimator::default(),

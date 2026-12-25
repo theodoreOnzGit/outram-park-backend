@@ -181,6 +181,12 @@ def tally_filter(f, materials):
         return f"FilterKind::Mu(MuFilter {{ bounds: vec![{', '.join(num(e) for e in f.values)}] }})"
     if type(f) is openmc.LegendreFilter:
         return f"FilterKind::Legendre(LegendreFilter {{ order: {int(f.order)} }})"
+    if type(f) is openmc.ParticleProductionFilter:
+        if [str(p) for p in f.particles] != ["neutron"]:
+            raise Unsupported("particle-production filter beyond neutrons")
+        energies = ", ".join(num(e) for e in (f.energies if f.energies is not None else []))
+        return ("FilterKind::ParticleProduction(ParticleProductionFilter { particles: "
+                f"vec![ParticleType::Neutron], energy_bins: vec![{energies}] }})")
     if type(f) is openmc.DelayedGroupFilter:
         return f"FilterKind::DelayedGroup(DelayedGroupFilter {{ groups: vec![{', '.join(str(int(b) - 1) for b in f.bins)}] }})"
     if type(f) is openmc.UniverseFilter:
@@ -300,7 +306,11 @@ def one_tally(model, references, tally):
         raise Unsupported(f"score {bad[0]}")
     if tally.id not in references:
         raise Unsupported("tally missing from the statepoint")
-    filters = ", ".join(tally_filter(f, model.materials) for f in tally.filters)
+    # A `ParticleFilter(['neutron'])` keeps every event of a neutron-only run
+    # in one bin, so it changes neither the values nor their layout.
+    kept = [f for f in tally.filters
+            if not (type(f) is openmc.ParticleFilter and [str(b) for b in f.bins] == ["neutron"])]
+    filters = ", ".join(tally_filter(f, model.materials) for f in kept)
     scores = ", ".join(f"ScoreType::{SCORES[s]}" for s in tally.scores)
     digest, bins = references[tally.id]
     names = ", ".join(f'"{n}"' for n in nuclides)

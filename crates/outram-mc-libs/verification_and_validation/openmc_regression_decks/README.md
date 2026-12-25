@@ -153,3 +153,12 @@ filter other than a delayed-group filter is not supported. Two defects were
 found: ancestor lifetimes were rounded to 1 ns, and the lineage recorded the new
 neutron's delayed group where `ifp()` records the fissioning neutron's
 (`step_scored`, so its `beta_eff` read one generation too shallow).
+
+## Particle production, local and shared secondary banks (2026-12-25, gh:#2201)
+
+Method: the `particle_production_fission/local` and `/shared` decks, tally sums
+and tracks bit for bit against PETIR-shimmed OpenMC v0.16.0. Result: both pass
+(124/124 deck tests). Two differences were found and fixed: the transport never
+gave a particle-production filter its secondaries, and in the local mode the
+extra `(n,xn)` neutrons were held apart from the fission sites instead of in
+OpenMC's one bank, so they were followed in a different order.
