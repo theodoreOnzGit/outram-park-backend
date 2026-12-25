@@ -1,0 +1,4 @@
+cpu:  AMD EPYC 9V74 80-Core Processor
+logical cores: 4; threads used by each run: 1
+ram: 15 GB; Linux 7.0.0-1020-azure; CPU only
+commit: 9624f629b516c44842f1b935c9d754b1fdd9ff1c
