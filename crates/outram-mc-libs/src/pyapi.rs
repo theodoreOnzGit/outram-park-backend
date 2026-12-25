@@ -141,6 +141,7 @@ fn as_written(converted: f64, same: impl Fn(f64) -> bool) -> f64 {
 #[derive(Debug, Clone)]
 struct MaterialData {
     name: String,
+    id: Option<i32>,
     nuclides: Vec<(String, f64)>,
     temperature_kelvin: f64,
     volume_cm3: Option<f64>,
@@ -159,12 +160,21 @@ impl Material {
     pub fn new(name: &str) -> Self {
         Material(Arc::new(MaterialData {
             name: name.into(),
+            id: None,
             nuclides: Vec::new(),
             temperature_kelvin: 293.6,
             volume_cm3: None,
             s_alpha_beta: Vec::new(),
             isotropic: Vec::new(),
         }))
+    }
+
+    /// `openmc.Material(material_id=..)`. Unset, the material takes its
+    /// position in the lowered model.
+    #[must_use]
+    pub fn id(mut self, id: i32) -> Self {
+        Arc::make_mut(&mut self.0).id = Some(id);
+        self
     }
 
     /// Add a nuclide at `atom_density` atoms/barn-cm.
@@ -652,7 +662,7 @@ pub enum Universe {
 
 /// The payload of [`Universe::SurfaceTrack`].
 #[derive(Debug, Clone)]
-pub struct SurfaceTrackUniverse(Arc<Vec<Cell>>);
+pub struct SurfaceTrackUniverse(Arc<Vec<Cell>>, Option<i32>);
 
 /// The payload of [`Universe::Dh`]: the cells (usually a lattice of particles)
 /// and how the region is transported.
@@ -660,13 +670,32 @@ pub struct SurfaceTrackUniverse(Arc<Vec<Cell>>);
 pub struct DhCellUniverse {
     cells: Arc<Vec<Cell>>,
     treatment: DhTreatment,
+    id: Option<i32>,
 }
 
 impl Universe {
     /// A surface-tracked universe.
     #[must_use]
     pub fn new(cells: Vec<Cell>) -> Self {
-        Universe::SurfaceTrack(SurfaceTrackUniverse(Arc::new(cells)))
+        Universe::SurfaceTrack(SurfaceTrackUniverse(Arc::new(cells), None))
+    }
+
+    /// `openmc.Universe(universe_id=..)`. Unset, the universe takes its
+    /// position in the lowered model.
+    #[must_use]
+    pub fn id(mut self, id: i32) -> Self {
+        match &mut self {
+            Universe::SurfaceTrack(u) => u.1 = Some(id),
+            Universe::Dh(u) => u.id = Some(id),
+        }
+        self
+    }
+
+    fn user_id(&self) -> Option<i32> {
+        match self {
+            Universe::SurfaceTrack(u) => u.1,
+            Universe::Dh(u) => u.id,
+        }
     }
 
     /// A double-heterogeneity universe, delta tracked unless
@@ -677,7 +706,7 @@ impl Universe {
     /// lattice tile) each of its own cells is one region.
     #[must_use]
     pub fn dh(cells: Vec<Cell>) -> Self {
-        Universe::Dh(DhCellUniverse { cells: Arc::new(cells), treatment: DhTreatment::DeltaTracking })
+        Universe::Dh(DhCellUniverse { cells: Arc::new(cells), treatment: DhTreatment::DeltaTracking, id: None })
     }
 
     /// Choose the double-heterogeneity treatment of a [`Universe::Dh`].
@@ -781,7 +810,7 @@ impl Lowering {
         if index < before {
             return index;
         }
-        self.lowered_universes.push(CsgUniverse { id: index as i32, cell_indices: Vec::new() });
+        self.lowered_universes.push(CsgUniverse { id: universe.user_id().unwrap_or(index as i32), cell_indices: Vec::new() });
         for cell in universe.cells().iter() {
             let mut region = Vec::with_capacity(cell.region.0.len());
             for token in &cell.region.0 {
@@ -798,7 +827,7 @@ impl Lowering {
             // Reserve the cell's slot before descending into its fill, so a
             // universe's own cells keep their written order.
             let slot = self.cells.len();
-            self.cells.push(CsgCell::material(slot as i32 + 1, region, 0, cell.temperature_kelvin));
+            self.cells.push(CsgCell::material(cell.id.unwrap_or(slot as i32 + 1), region, 0, cell.temperature_kelvin));
             self.cell_ids.push(cell.id);
             self.lowered_universes[index].cell_indices.push(slot);
             let fill = match &cell.fill {
@@ -1069,7 +1098,7 @@ impl Geometry {
             .iter()
             .enumerate()
             .map(|(i, m)| CsgMaterial {
-                id: i as i32 + 1,
+                id: m.0.id.unwrap_or(i as i32 + 1),
                 name: m.0.name.clone(),
                 temperature_kelvin: m.0.temperature_kelvin,
                 components: m
@@ -1948,6 +1977,19 @@ mod tests {
 #[cfg(test)]
 mod as_written_tests {
     use super::*;
+
+    /// The ids a caller gives a material, universe and cell are the ones the
+    /// transport types carry (collision-track records read them).
+    #[test]
+    fn user_ids_reach_the_lowered_model() {
+        let fuel = Material::new("fuel").add_nuclide("U235", 0.05).id(11);
+        let surface = Sphere(cm(1.0));
+        let inner = Universe::new(vec![Cell::new(&fuel, -&surface).id(22)]).id(77);
+        let lowered = Geometry::from_universe(inner).materials(&[&fuel]).lower();
+        assert_eq!(lowered.materials[0].id, 11);
+        assert_eq!(lowered.geometry.universes[0].id, 77);
+        assert_eq!(lowered.geometry.cells[0].id, 22);
+    }
 
     /// Every plane position an OpenMC deck writes to two decimals survives the
     /// round trip through `uom` bit for bit (gh:#2201).

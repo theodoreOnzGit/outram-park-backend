@@ -253,3 +253,16 @@ failed. Departures from OpenMC found and fixed, all in fixed source:
 The yield-weighted and (n,2n) secondaries of a fixed-source run now also go
 to that one bank. Track weights of a last state are not compared (OpenMC
 zeroes them on death).
+
+## Collision-track files (2026-12-25, gh:#2201)
+
+**Method.** For the seven `collision_track` cases, a second run records
+collision tracks (`ExtraScoring::with_collision_track`, closing each
+generation as the caller) and every field of every record is digested in file
+order, against the same digest of OpenMC's `collision_track.h5`.
+
+**Result:** 134/134 deck tests pass, the seven record files bit-identical.
+The one departure was ids: the python-like API dropped a material's and a
+universe's id, and did not carry `Cell::id` into the transport cell.
+`Material::id`, `Universe::id` and the lowering now do
+(`user_ids_reach_the_lowered_model`).

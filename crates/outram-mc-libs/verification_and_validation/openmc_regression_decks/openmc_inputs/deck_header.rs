@@ -33,6 +33,8 @@
 // code-to-code comparison it is kept for (gh:#1715).
 #![allow(deprecated)]
 use outram_mc_libs::outrammc::lib::{BankedSite, CsgPowerIteration, LostParticle};
+use outram_mc_libs::physics::collision_track::CollisionTrackConfig;
+use outram_mc_libs::physics::transport_csg::ExtraScoring;
 use outram_mc_libs::outrammc::lib::VarianceReduction;
 use outram_mc_libs::outrammc::{EnergyFilter, FilterKind, MaterialFilter, MeshFilter, TransformedMeshFilter};
 use outram_mc_libs::outrammc::{MeshKind, RegularMesh};
@@ -203,6 +205,35 @@ fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: b
         let _ = iteration.step(&model.geometry, &model.materials, &nuclides);
     }
     assert_lost(iteration.lost_particles(), lost);
+}
+
+/// The `<collision_track>` records against OpenMC's file, in order: FNV-1a
+/// over every field of every record.
+fn assert_collision_track(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, multipole: bool, resonance: Option<Resonance>, bound: &[(&str, &[&str])], config: CollisionTrackConfig, (n, expected): (usize, u64)) {
+    let mut model = outrammc::Model::new(geometry, outrammc::Settings::from_keff(&keff, source));
+    let nuclides = load(&mut model, ptables, multipole, resonance, bound);
+    let mut extra = ExtraScoring::new().with_collision_track(config);
+    let mut iteration = CsgPowerIteration::new(&model.geometry, &model.materials, &nuclides, source, &keff);
+    // The caller closes each generation: kept when active, dropped when not.
+    let mut generation = 0;
+    while iteration.step_scored(&model.geometry, &model.materials, &nuclides, &mut extra).is_some() {
+        if generation < keff.n_inactive {
+            extra.discard();
+        } else {
+            extra.flush();
+        }
+        generation += 1;
+    }
+    let Some(bank) = extra.collision_track() else { panic!("no collision track bank") };
+    let sites = bank.sites();
+    let values: Vec<f64> = sites
+        .iter()
+        .flat_map(|s| {
+            [s.r[0], s.r[1], s.r[2], s.u[0], s.u[1], s.u[2], s.e, s.de, s.time, s.wgt, f64::from(s.event_mt), f64::from(s.delayed_group), f64::from(s.cell_id), f64::from(s.nuclide_id), f64::from(s.material_id), f64::from(s.universe_id), f64::from(s.n_collision), f64::from(s.particle), s.parent_id as f64, s.progeny_id as f64]
+        })
+        .collect();
+    assert_eq!(sites.len(), n, "collision-track records");
+    assert_eq!(fnv(&values), expected, "collision-track file");
 }
 
 /// Every lost particle against OpenMC's particle restart files: FNV-1a over

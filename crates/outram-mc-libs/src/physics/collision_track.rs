@@ -45,9 +45,10 @@
 //!
 //! # Where the record differs from upstream's, and why
 //!
-//! This crate's kernel is not OpenMC's draw for draw, so a record cannot be
-//! compared with OpenMC's history by history (that needs the shared data and
-//! draw order listed on gh:#1386). The fields are filled as follows:
+//! ~~This crate's kernel is not OpenMC's draw for draw, so a record cannot be
+//! compared with OpenMC's history by history.~~ **CORRECTED 2026-12-25
+//! (gh:#2201):** the seven `collision_track` regression decks match OpenMC's
+//! file record for record, bit for bit. The fields are filled as follows:
 //!
 //! - **`event_mt`**: 18 for fission (OpenMC writes the sampled fission
 //!   reaction's MT, 18 on these evaluations), 101 (`N_DISAPPEAR`) for capture,

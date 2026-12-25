@@ -575,10 +575,10 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
                "survival_biasing", "cutoff", "ufs_mesh", "weight_windows", "weight_window_checkpoints", "ptables", "stride",
                "create_fission_neutrons", "resonance_scattering", "generations_per_batch",
                "ifp_n_generation", "shared_secondary_bank",
-               "temperature_multipole", "temperature_tolerance", "max_lost_particles"}
+               "temperature_multipole", "temperature_tolerance", "max_lost_particles", "collision_track"}
     # Settings that only write a file: `k`, bank, tracks and tallies are
     # compared; the file itself is not.
-    written = {"surf_source_write": "surface-source file", "collision_track": "collision-track records"}
+    written = {"surf_source_write": "surface-source file"}
     # A fixed-source run's surface-source file is compared and replayed.
     fixed_record = st.run_mode == "fixed source"
     for child in xml.find("settings"):
@@ -607,6 +607,7 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
     tally_text, left_out = tally_list(model, references)
     skipped.extend((name, why) for why in left_out)
 
+    record_ids = xml.find("settings/collision_track") is not None
     # Materials, in the deck's order.
     materials, bodies, scaled = {}, {}, {}
     for i, m in enumerate(model.materials):
@@ -630,7 +631,11 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
                 body += f'.isotropic("{n}")'
         materials[m.id] = f"m{i}"
         bodies[m.id] = body
-        lines.append(f"    let m{i} = {body};")
+        # A collision-track record carries the material, cell and universe ids.
+        if record_ids:
+            lines.append(f"    let m{i} = {body}.id({m.id});")
+        else:
+            lines.append(f"    let m{i} = {body};")
 
     geometry = model.geometry
     all_surfaces = geometry.get_all_surfaces()
@@ -702,10 +707,13 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
                 if temperatures:
                     t = temperatures[0] if len(temperatures) == 1 else temperatures[instance]
                     move += f".temperature(ThermodynamicTemperature::new::<kelvin>({num(t)}))"
-                named = f".id({c.id})" if c.id in tallied_cells else ""
+                named = f".id({c.id})" if record_ids or c.id in tallied_cells else ""
                 cells.append(f"Cell::new({fill}, {where}){move}{named}")
             done[key] = name
-            lines.append(f"    let {name} = Universe::new(vec![{', '.join(cells)}]);")
+            if record_ids:
+                lines.append(f"    let {name} = Universe::new(vec![{', '.join(cells)}]).id({u.id});")
+            else:
+                lines.append(f"    let {name} = Universe::new(vec![{', '.join(cells)}]);")
         return done[key]
 
     def lattice(lat):
@@ -883,9 +891,20 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
     arms = ", ".join(f'("{t}", &[{", ".join(chr(34) + n + chr(34) for n in bound_nuclides(t))}][..])' for t in tables)
     if "cells." in tally_text:
         lines.append("    let cells = root.clone();")
+    track_check = ""
+    element = xml.find("settings/collision_track")
+    if element is not None:
+        lines.append("    let tracked_root = root.clone();")
+        track_check = (f"\n    assert_collision_track(\n        tracked_root,\n        "
+                       f"SourceBox {{ lower: {point(lower)}, upper: {point(upper)} }},\n        settings.clone(),\n"
+                       f"        {ptables},\n        {multipole_on(xml.find('settings'))},\n        "
+                       f"{resonance_scattering(xml)},\n        &[{arms}],\n        {collision_config(element)},\n"
+                       f"        ({COLLISION_RECORD['digest'][0]}, {COLLISION_RECORD['digest'][1]}),\n    );")
+        lines.append("    let tracked_settings = settings.clone();")
+        track_check = track_check.replace("settings.clone()", "tracked_settings")
     lines.append(
         f"    compare(\n        root,\n        SourceBox {{ lower: {point(lower)}, upper: {point(upper)} }},\n"
-        f"        settings,\n        {ptables},\n        {multipole_on(xml.find('settings'))},\n        {resonance_scattering(xml)},\n        &[{arms}],\n        &[{', '.join(ks)}],\n        ({combined[0]}, {combined[1]}),\n        &[{', '.join(banks)}],\n        vec![{tally_text}],\n        ({tracks[0]}, {tracks[1]}),\n        ({lost[0]}, {lost[1]}),\n    );")
+        f"        settings,\n        {ptables},\n        {multipole_on(xml.find('settings'))},\n        {resonance_scattering(xml)},\n        &[{arms}],\n        &[{', '.join(ks)}],\n        ({combined[0]}, {combined[1]}),\n        &[{', '.join(banks)}],\n        vec![{tally_text}],\n        ({tracks[0]}, {tracks[1]}),\n        ({lost[0]}, {lost[1]}),\n    );{track_check}")
     return (f"#[test]\n#[ignore = \"needs the HDF5 library in OUTRAM_ICSBEP_XS\"]\n"
             f"fn {name}_matches_openmc() {{\n" + "\n".join(lines) + "\n}\n")
 
@@ -924,6 +943,32 @@ def without_mesh_surface_tallies(text):
 # The `surface_source` test: the OpenMC digest of the file the write case
 # recorded, and the write case's model, which the read case replays.
 SURFACE_RECORD = {}
+COLLISION_RECORD = {}
+
+
+def collision_config(element):
+    """`<collision_track>` as the port's `CollisionTrackConfig`."""
+    fields, reactions = [], []
+    for child in element:
+        words = (child.text or "").split()
+        if child.tag in ("cell_ids", "universe_ids", "material_ids"):
+            fields.append(f"{child.tag}: vec![{', '.join(words)}]")
+        elif child.tag == "nuclides":
+            fields.append("nuclides: vec![" + ", ".join(f'"{w}".to_string()' for w in words) + "]")
+        elif child.tag == "max_collisions":
+            fields.append(f"max_collisions: {int(words[0])}")
+        elif child.tag == "deposited_E_threshold":
+            fields.append(f"deposited_energy_threshold: {num(words[0])}")
+        elif child.tag == "reactions":
+            reactions = words
+        else:
+            raise Unsupported(f"collision_track {child.tag}")
+    config = "CollisionTrackConfig { " + "".join(f + ", " for f in fields) + "..Default::default() }"
+    if reactions:
+        names = ", ".join(f'"{r}"' for r in reactions)
+        config = (f"match ({config}).with_reactions(&[{names}]) {{\n            Ok(c) => c,\n"
+                  f"            Err(e) => panic!(\"{{e}}\"),\n        }}")
+    return config
 
 
 def surface_source_write_model(folder, lib, shim):
@@ -969,6 +1014,8 @@ def reference(deck_path, lib, shim, given=None):
             tallies[int(f[1])] = (f[2], int(f[3]))
         elif f[:1] == ["BANK"]:
             banks.append(f[1])
+        elif f[:1] == ["CTRACK"]:
+            COLLISION_RECORD["digest"] = (int(f[1]), f[2])
         elif f[:1] == ["SSOURCE"]:
             SURFACE_RECORD["digest"] = (int(f[1]), f[2])
         elif f[:1] == ["LOST"]:
@@ -1019,6 +1066,7 @@ def main():
             folder, _, case = name.partition("-") if name.startswith("surface_source-") else (name, "", "")
             text = deck_text(pathlib.Path(tests) / folder, case or None).replace('"C0"', '"C12"')
             SURFACE_RECORD.clear()
+            COLLISION_RECORD.clear()
             given = None
             if case == "read":
                 given = ("surface_source_true.h5", surface_source_write_model(pathlib.Path(tests) / folder, lib, shim))

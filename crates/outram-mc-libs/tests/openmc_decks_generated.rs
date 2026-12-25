@@ -39,13 +39,6 @@
 //!
 //! | deck | tally |
 //! |---|---|
-//! | `collision_track_case_1_reactions` | its collision-track records |
-//! | `collision_track_case_2_cell_id` | its collision-track records |
-//! | `collision_track_case_3_material_id` | its collision-track records |
-//! | `collision_track_case_4_nuclide_id` | its collision-track records |
-//! | `collision_track_case_5_universe_id` | its collision-track records |
-//! | `collision_track_case_6_deposited_energy_threshold` | its collision-track records |
-//! | `collision_track_case_7_all_parameters_used_together` | its collision-track records |
 //! | `surface_source_write_case_01` | its surface-source file |
 //! | `surface_source_write_case_02` | its surface-source file |
 //! | `surface_source_write_case_03` | its surface-source file |
@@ -78,6 +71,8 @@
 // code-to-code comparison it is kept for (gh:#1715).
 #![allow(deprecated)]
 use outram_mc_libs::outrammc::lib::{BankedSite, CsgPowerIteration, LostParticle};
+use outram_mc_libs::physics::collision_track::CollisionTrackConfig;
+use outram_mc_libs::physics::transport_csg::ExtraScoring;
 use outram_mc_libs::outrammc::lib::VarianceReduction;
 use outram_mc_libs::outrammc::{EnergyFilter, FilterKind, MaterialFilter, MeshFilter, TransformedMeshFilter};
 use outram_mc_libs::outrammc::{MeshKind, RegularMesh};
@@ -248,6 +243,35 @@ fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: b
         let _ = iteration.step(&model.geometry, &model.materials, &nuclides);
     }
     assert_lost(iteration.lost_particles(), lost);
+}
+
+/// The `<collision_track>` records against OpenMC's file, in order: FNV-1a
+/// over every field of every record.
+fn assert_collision_track(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, multipole: bool, resonance: Option<Resonance>, bound: &[(&str, &[&str])], config: CollisionTrackConfig, (n, expected): (usize, u64)) {
+    let mut model = outrammc::Model::new(geometry, outrammc::Settings::from_keff(&keff, source));
+    let nuclides = load(&mut model, ptables, multipole, resonance, bound);
+    let mut extra = ExtraScoring::new().with_collision_track(config);
+    let mut iteration = CsgPowerIteration::new(&model.geometry, &model.materials, &nuclides, source, &keff);
+    // The caller closes each generation: kept when active, dropped when not.
+    let mut generation = 0;
+    while iteration.step_scored(&model.geometry, &model.materials, &nuclides, &mut extra).is_some() {
+        if generation < keff.n_inactive {
+            extra.discard();
+        } else {
+            extra.flush();
+        }
+        generation += 1;
+    }
+    let Some(bank) = extra.collision_track() else { panic!("no collision track bank") };
+    let sites = bank.sites();
+    let values: Vec<f64> = sites
+        .iter()
+        .flat_map(|s| {
+            [s.r[0], s.r[1], s.r[2], s.u[0], s.u[1], s.u[2], s.e, s.de, s.time, s.wgt, f64::from(s.event_mt), f64::from(s.delayed_group), f64::from(s.cell_id), f64::from(s.nuclide_id), f64::from(s.material_id), f64::from(s.universe_id), f64::from(s.n_collision), f64::from(s.particle), s.parent_id as f64, s.progeny_id as f64]
+        })
+        .collect();
+    assert_eq!(sites.len(), n, "collision-track records");
+    assert_eq!(fnv(&values), expected, "collision-track file");
 }
 
 /// Every lost particle against OpenMC's particle restart files: FNV-1a over
@@ -577,8 +601,8 @@ fn asymmetric_lattice_matches_openmc() {
 #[test]
 #[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
 fn collision_track_case_1_reactions_matches_openmc() {
-    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]);
-    let m1 = material("m11", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]);
+    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]).id(1);
+    let m1 = material("m11", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]).id(11);
     let s0 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(2.0));
     let s1 = outrammc::ZPlane(cm(-2.0));
     let s2 = outrammc::ZPlane(cm(2.0));
@@ -594,8 +618,8 @@ fn collision_track_case_1_reactions_matches_openmc() {
     let s12 = outrammc::YPlane(cm(4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s13 = outrammc::ZPlane(cm(-4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s14 = outrammc::ZPlane(cm(4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
-    let u77 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)), Cell::new(&m1, (!&s0 | -&s1 | !&s2))]);
-    let u1 = Universe::new(vec![Cell::new(&u77, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)), Cell::new(&m1, (-&s10 & !&s9 & -&s12 & !&s11 & -&s14 & !&s13 & (!&s4 | -&s3 | !&s6 | -&s5 | !&s8 | -&s7)))]);
+    let u77 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)).id(22), Cell::new(&m1, (!&s0 | -&s1 | !&s2)).id(33)]).id(77);
+    let u1 = Universe::new(vec![Cell::new(&u77, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)).id(5), Cell::new(&m1, (-&s10 & !&s9 & -&s12 & !&s11 & -&s14 & !&s13 & (!&s4 | -&s3 | !&s6 | -&s5 | !&s8 | -&s7))).id(8)]).id(1);
     let root = Geometry::from_universe(u1).materials(&[&m0, &m1]);
     let settings = KeffSettings {
         temperature_k: 293.6,
@@ -603,6 +627,8 @@ fn collision_track_case_1_reactions_matches_openmc() {
         ..KeffSettings::new(80, 4, 1)
     }
         .seed(1);
+    let tracked_root = root.clone();
+    let tracked_settings = settings.clone();
     compare(
         root,
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
@@ -617,14 +643,28 @@ fn collision_track_case_1_reactions_matches_openmc() {
         vec![],
         (3137, 0x06bee0a2d56f7039),
         (0, 0xcbf29ce484222325),
+    );
+    assert_collision_track(
+        tracked_root,
+        SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
+        tracked_settings,
+        true,
+        false,
+        None,
+        &[],
+        match (CollisionTrackConfig { max_collisions: 100, ..Default::default() }).with_reactions(&["(n,fission)", "101"]) {
+            Ok(c) => c,
+            Err(e) => panic!("{e}"),
+        },
+        (6, 0x016d9571278ca59d),
     );
 }
 
 #[test]
 #[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
 fn collision_track_case_2_cell_id_matches_openmc() {
-    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]);
-    let m1 = material("m11", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]);
+    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]).id(1);
+    let m1 = material("m11", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]).id(11);
     let s0 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(2.0));
     let s1 = outrammc::ZPlane(cm(-2.0));
     let s2 = outrammc::ZPlane(cm(2.0));
@@ -640,8 +680,8 @@ fn collision_track_case_2_cell_id_matches_openmc() {
     let s12 = outrammc::YPlane(cm(4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s13 = outrammc::ZPlane(cm(-4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s14 = outrammc::ZPlane(cm(4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
-    let u77 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)), Cell::new(&m1, (!&s0 | -&s1 | !&s2))]);
-    let u1 = Universe::new(vec![Cell::new(&u77, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)), Cell::new(&m1, (-&s10 & !&s9 & -&s12 & !&s11 & -&s14 & !&s13 & (!&s4 | -&s3 | !&s6 | -&s5 | !&s8 | -&s7)))]);
+    let u77 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)).id(22), Cell::new(&m1, (!&s0 | -&s1 | !&s2)).id(33)]).id(77);
+    let u1 = Universe::new(vec![Cell::new(&u77, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)).id(5), Cell::new(&m1, (-&s10 & !&s9 & -&s12 & !&s11 & -&s14 & !&s13 & (!&s4 | -&s3 | !&s6 | -&s5 | !&s8 | -&s7))).id(8)]).id(1);
     let root = Geometry::from_universe(u1).materials(&[&m0, &m1]);
     let settings = KeffSettings {
         temperature_k: 293.6,
@@ -649,6 +689,8 @@ fn collision_track_case_2_cell_id_matches_openmc() {
         ..KeffSettings::new(80, 4, 1)
     }
         .seed(1);
+    let tracked_root = root.clone();
+    let tracked_settings = settings.clone();
     compare(
         root,
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
@@ -663,14 +705,25 @@ fn collision_track_case_2_cell_id_matches_openmc() {
         vec![],
         (3137, 0x06bee0a2d56f7039),
         (0, 0xcbf29ce484222325),
+    );
+    assert_collision_track(
+        tracked_root,
+        SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
+        tracked_settings,
+        true,
+        false,
+        None,
+        &[],
+        CollisionTrackConfig { cell_ids: vec![22], max_collisions: 100, ..Default::default() },
+        (56, 0xb0be4741020c8cca),
     );
 }
 
 #[test]
 #[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
 fn collision_track_case_3_material_id_matches_openmc() {
-    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]);
-    let m1 = material("m11", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]);
+    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]).id(1);
+    let m1 = material("m11", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]).id(11);
     let s0 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(2.0));
     let s1 = outrammc::ZPlane(cm(-2.0));
     let s2 = outrammc::ZPlane(cm(2.0));
@@ -686,8 +739,8 @@ fn collision_track_case_3_material_id_matches_openmc() {
     let s12 = outrammc::YPlane(cm(4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s13 = outrammc::ZPlane(cm(-4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s14 = outrammc::ZPlane(cm(4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
-    let u77 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)), Cell::new(&m1, (!&s0 | -&s1 | !&s2))]);
-    let u1 = Universe::new(vec![Cell::new(&u77, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)), Cell::new(&m1, (-&s10 & !&s9 & -&s12 & !&s11 & -&s14 & !&s13 & (!&s4 | -&s3 | !&s6 | -&s5 | !&s8 | -&s7)))]);
+    let u77 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)).id(22), Cell::new(&m1, (!&s0 | -&s1 | !&s2)).id(33)]).id(77);
+    let u1 = Universe::new(vec![Cell::new(&u77, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)).id(5), Cell::new(&m1, (-&s10 & !&s9 & -&s12 & !&s11 & -&s14 & !&s13 & (!&s4 | -&s3 | !&s6 | -&s5 | !&s8 | -&s7))).id(8)]).id(1);
     let root = Geometry::from_universe(u1).materials(&[&m0, &m1]);
     let settings = KeffSettings {
         temperature_k: 293.6,
@@ -695,6 +748,8 @@ fn collision_track_case_3_material_id_matches_openmc() {
         ..KeffSettings::new(80, 4, 1)
     }
         .seed(1);
+    let tracked_root = root.clone();
+    let tracked_settings = settings.clone();
     compare(
         root,
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
@@ -709,14 +764,25 @@ fn collision_track_case_3_material_id_matches_openmc() {
         vec![],
         (3137, 0x06bee0a2d56f7039),
         (0, 0xcbf29ce484222325),
+    );
+    assert_collision_track(
+        tracked_root,
+        SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
+        tracked_settings,
+        true,
+        false,
+        None,
+        &[],
+        CollisionTrackConfig { material_ids: vec![1], max_collisions: 100, ..Default::default() },
+        (56, 0xb0be4741020c8cca),
     );
 }
 
 #[test]
 #[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
 fn collision_track_case_4_nuclide_id_matches_openmc() {
-    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]);
-    let m1 = material("m11", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]);
+    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]).id(1);
+    let m1 = material("m11", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]).id(11);
     let s0 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(2.0));
     let s1 = outrammc::ZPlane(cm(-2.0));
     let s2 = outrammc::ZPlane(cm(2.0));
@@ -732,8 +798,8 @@ fn collision_track_case_4_nuclide_id_matches_openmc() {
     let s12 = outrammc::YPlane(cm(4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s13 = outrammc::ZPlane(cm(-4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s14 = outrammc::ZPlane(cm(4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
-    let u77 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)), Cell::new(&m1, (!&s0 | -&s1 | !&s2))]);
-    let u1 = Universe::new(vec![Cell::new(&u77, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)), Cell::new(&m1, (-&s10 & !&s9 & -&s12 & !&s11 & -&s14 & !&s13 & (!&s4 | -&s3 | !&s6 | -&s5 | !&s8 | -&s7)))]);
+    let u77 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)).id(22), Cell::new(&m1, (!&s0 | -&s1 | !&s2)).id(33)]).id(77);
+    let u1 = Universe::new(vec![Cell::new(&u77, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)).id(5), Cell::new(&m1, (-&s10 & !&s9 & -&s12 & !&s11 & -&s14 & !&s13 & (!&s4 | -&s3 | !&s6 | -&s5 | !&s8 | -&s7))).id(8)]).id(1);
     let root = Geometry::from_universe(u1).materials(&[&m0, &m1]);
     let settings = KeffSettings {
         temperature_k: 293.6,
@@ -741,6 +807,8 @@ fn collision_track_case_4_nuclide_id_matches_openmc() {
         ..KeffSettings::new(80, 4, 1)
     }
         .seed(1);
+    let tracked_root = root.clone();
+    let tracked_settings = settings.clone();
     compare(
         root,
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
@@ -755,14 +823,25 @@ fn collision_track_case_4_nuclide_id_matches_openmc() {
         vec![],
         (3137, 0x06bee0a2d56f7039),
         (0, 0xcbf29ce484222325),
+    );
+    assert_collision_track(
+        tracked_root,
+        SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
+        tracked_settings,
+        true,
+        false,
+        None,
+        &[],
+        CollisionTrackConfig { nuclides: vec!["O16".to_string(), "U235".to_string()], max_collisions: 100, ..Default::default() },
+        (53, 0x32252f2cb28eca19),
     );
 }
 
 #[test]
 #[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
 fn collision_track_case_5_universe_id_matches_openmc() {
-    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]);
-    let m1 = material("m11", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]);
+    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]).id(1);
+    let m1 = material("m11", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]).id(11);
     let s0 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(2.0));
     let s1 = outrammc::ZPlane(cm(-2.0));
     let s2 = outrammc::ZPlane(cm(2.0));
@@ -778,8 +857,8 @@ fn collision_track_case_5_universe_id_matches_openmc() {
     let s12 = outrammc::YPlane(cm(4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s13 = outrammc::ZPlane(cm(-4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s14 = outrammc::ZPlane(cm(4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
-    let u77 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)), Cell::new(&m1, (!&s0 | -&s1 | !&s2))]);
-    let u1 = Universe::new(vec![Cell::new(&u77, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)), Cell::new(&m1, (-&s10 & !&s9 & -&s12 & !&s11 & -&s14 & !&s13 & (!&s4 | -&s3 | !&s6 | -&s5 | !&s8 | -&s7)))]);
+    let u77 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)).id(22), Cell::new(&m1, (!&s0 | -&s1 | !&s2)).id(33)]).id(77);
+    let u1 = Universe::new(vec![Cell::new(&u77, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)).id(5), Cell::new(&m1, (-&s10 & !&s9 & -&s12 & !&s11 & -&s14 & !&s13 & (!&s4 | -&s3 | !&s6 | -&s5 | !&s8 | -&s7))).id(8)]).id(1);
     let root = Geometry::from_universe(u1).materials(&[&m0, &m1]);
     let settings = KeffSettings {
         temperature_k: 293.6,
@@ -787,6 +866,8 @@ fn collision_track_case_5_universe_id_matches_openmc() {
         ..KeffSettings::new(80, 4, 1)
     }
         .seed(1);
+    let tracked_root = root.clone();
+    let tracked_settings = settings.clone();
     compare(
         root,
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
@@ -801,14 +882,25 @@ fn collision_track_case_5_universe_id_matches_openmc() {
         vec![],
         (3137, 0x06bee0a2d56f7039),
         (0, 0xcbf29ce484222325),
+    );
+    assert_collision_track(
+        tracked_root,
+        SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
+        tracked_settings,
+        true,
+        false,
+        None,
+        &[],
+        CollisionTrackConfig { cell_ids: vec![22], universe_ids: vec![77], max_collisions: 100, ..Default::default() },
+        (56, 0xb0be4741020c8cca),
     );
 }
 
 #[test]
 #[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
 fn collision_track_case_6_deposited_energy_threshold_matches_openmc() {
-    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]);
-    let m1 = material("m11", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]);
+    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]).id(1);
+    let m1 = material("m11", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]).id(11);
     let s0 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(2.0));
     let s1 = outrammc::ZPlane(cm(-2.0));
     let s2 = outrammc::ZPlane(cm(2.0));
@@ -824,8 +916,8 @@ fn collision_track_case_6_deposited_energy_threshold_matches_openmc() {
     let s12 = outrammc::YPlane(cm(4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s13 = outrammc::ZPlane(cm(-4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s14 = outrammc::ZPlane(cm(4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
-    let u77 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)), Cell::new(&m1, (!&s0 | -&s1 | !&s2))]);
-    let u1 = Universe::new(vec![Cell::new(&u77, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)), Cell::new(&m1, (-&s10 & !&s9 & -&s12 & !&s11 & -&s14 & !&s13 & (!&s4 | -&s3 | !&s6 | -&s5 | !&s8 | -&s7)))]);
+    let u77 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)).id(22), Cell::new(&m1, (!&s0 | -&s1 | !&s2)).id(33)]).id(77);
+    let u1 = Universe::new(vec![Cell::new(&u77, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)).id(5), Cell::new(&m1, (-&s10 & !&s9 & -&s12 & !&s11 & -&s14 & !&s13 & (!&s4 | -&s3 | !&s6 | -&s5 | !&s8 | -&s7))).id(8)]).id(1);
     let root = Geometry::from_universe(u1).materials(&[&m0, &m1]);
     let settings = KeffSettings {
         temperature_k: 293.6,
@@ -833,6 +925,8 @@ fn collision_track_case_6_deposited_energy_threshold_matches_openmc() {
         ..KeffSettings::new(80, 4, 1)
     }
         .seed(1);
+    let tracked_root = root.clone();
+    let tracked_settings = settings.clone();
     compare(
         root,
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
@@ -848,13 +942,24 @@ fn collision_track_case_6_deposited_energy_threshold_matches_openmc() {
         (3137, 0x06bee0a2d56f7039),
         (0, 0xcbf29ce484222325),
     );
+    assert_collision_track(
+        tracked_root,
+        SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
+        tracked_settings,
+        true,
+        false,
+        None,
+        &[],
+        CollisionTrackConfig { deposited_energy_threshold: 550000.0, max_collisions: 100, ..Default::default() },
+        (24, 0x078f9dc8bd65a71e),
+    );
 }
 
 #[test]
 #[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
 fn collision_track_case_7_all_parameters_used_together_matches_openmc() {
-    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]);
-    let m1 = material("m11", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]);
+    let m0 = material("m1", &[("U234", 1.1104156656737654e-05), ("U235", 0.001242143755738707), ("U238", 0.02328605958810107), ("U236", 5.689530311741354e-06), ("O16", 0.0490899940616165)]).id(1);
+    let m1 = material("m11", &[("H1", 0.06687343011365773), ("O16", 0.03343671505682887)]).id(11);
     let s0 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(2.0));
     let s1 = outrammc::ZPlane(cm(-2.0));
     let s2 = outrammc::ZPlane(cm(2.0));
@@ -870,8 +975,8 @@ fn collision_track_case_7_all_parameters_used_together_matches_openmc() {
     let s12 = outrammc::YPlane(cm(4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s13 = outrammc::ZPlane(cm(-4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
     let s14 = outrammc::ZPlane(cm(4.0)).boundary_type(outrammc::BoundaryType::Vacuum);
-    let u77 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)), Cell::new(&m1, (!&s0 | -&s1 | !&s2))]);
-    let u1 = Universe::new(vec![Cell::new(&u77, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)), Cell::new(&m1, (-&s10 & !&s9 & -&s12 & !&s11 & -&s14 & !&s13 & (!&s4 | -&s3 | !&s6 | -&s5 | !&s8 | -&s7)))]);
+    let u77 = Universe::new(vec![Cell::new(&m0, (-&s0 & !&s1 & -&s2)).id(22), Cell::new(&m1, (!&s0 | -&s1 | !&s2)).id(33)]).id(77);
+    let u1 = Universe::new(vec![Cell::new(&u77, (-&s4 & !&s3 & -&s6 & !&s5 & -&s8 & !&s7)).id(5), Cell::new(&m1, (-&s10 & !&s9 & -&s12 & !&s11 & -&s14 & !&s13 & (!&s4 | -&s3 | !&s6 | -&s5 | !&s8 | -&s7))).id(8)]).id(1);
     let root = Geometry::from_universe(u1).materials(&[&m0, &m1]);
     let settings = KeffSettings {
         temperature_k: 293.6,
@@ -879,6 +984,8 @@ fn collision_track_case_7_all_parameters_used_together_matches_openmc() {
         ..KeffSettings::new(80, 4, 1)
     }
         .seed(1);
+    let tracked_root = root.clone();
+    let tracked_settings = settings.clone();
     compare(
         root,
         SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
@@ -893,6 +1000,20 @@ fn collision_track_case_7_all_parameters_used_together_matches_openmc() {
         vec![],
         (3137, 0x06bee0a2d56f7039),
         (0, 0xcbf29ce484222325),
+    );
+    assert_collision_track(
+        tracked_root,
+        SourceBox { lower: Position::new(-2.0, -2.0, -2.0), upper: Position::new(2.0, 2.0, 2.0) },
+        tracked_settings,
+        true,
+        false,
+        None,
+        &[],
+        match (CollisionTrackConfig { cell_ids: vec![22, 33], universe_ids: vec![77], material_ids: vec![1, 11], nuclides: vec!["U238".to_string(), "U235".to_string(), "H1".to_string(), "U234".to_string()], deposited_energy_threshold: 100000.0, max_collisions: 100, ..Default::default() }).with_reactions(&["elastic", "18", "(n,disappear)"]) {
+            Ok(c) => c,
+            Err(e) => panic!("{e}"),
+        },
+        (25, 0x7ca5712c28248d4e),
     );
 }
 

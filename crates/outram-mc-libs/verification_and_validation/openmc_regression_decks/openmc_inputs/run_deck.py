@@ -156,6 +156,24 @@ def surface_source_digest():
 if pathlib.Path("surface_source.h5").exists():
     n_sites, sites_value = surface_source_digest()
     print("SSOURCE", n_sites, "0x%016x" % sites_value)
+def collision_track_digest():
+    """FNV-1a over every field of every record of `collision_track.h5`."""
+    with h5py.File("collision_track.h5") as f:
+        sites = f["collision_track_bank"][()]
+    value = 0xCBF29CE484222325
+    for s in sites:
+        numbers = [*s["r"], *s["u"], s["E"], s["dE"], s["time"], s["wgt"], s["event_mt"],
+                   s["delayed_group"], s["cell_id"], s["nuclide_id"], s["material_id"],
+                   s["universe_id"], s["n_collision"], s["particle"], s["parent_id"],
+                   s["progeny_id"]]
+        for byte in struct.pack("<20d", *[float(x) for x in numbers]):
+            value = ((value ^ byte) * 0x100000001B3) & 0xFFFFFFFFFFFFFFFF
+    return len(sites), value
+
+
+if pathlib.Path("collision_track.h5").exists():
+    n_ct, ct_value = collision_track_digest()
+    print("CTRACK", n_ct, "0x%016x" % ct_value)
 n_lost, lost_value = lost_digest()
 print("LOST", n_lost, "0x%016x" % lost_value)
 n_states, digest_value = track_digest()

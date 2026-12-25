@@ -92,6 +92,10 @@ format, not the port's.
 
 ## Where a record differs from OpenMC's, and why
 
+**CORRECTED 2026-12-25 (gh:#2201):** the kernel now follows OpenMC's reaction
+order, and the records match bit for bit (below). The text here is the
+2026-11-12 record.
+
 This crate's kernel samples reactions by group, not OpenMC's MT-by-MT walk, so
 a record cannot be compared with OpenMC's history by history. Field by field
 (also in `physics::collision_track`'s module doc):
@@ -110,11 +114,16 @@ a record cannot be compared with OpenMC's history by history. Field by field
 
 ## Not done
 
-- **Same-history differential against OpenMC's collision-track output: not
+- **CORRECTED 2026-12-25 (gh:#2201): the same-history differential now runs
+  and is bit-identical.** The seven `collision_track` regression decks compare
+  every field of every record (`assert_collision_track` in
+  `tests/openmc_decks_generated.rs`), with PETIR-shimmed OpenMC v0.16.0. The
+  points below that say otherwise describe 2026-11-12.
+- ~~**Same-history differential against OpenMC's collision-track output: not
   run.** Blocked as recorded on #1386: OpenMC is not built in this container
   and there is no shared nuclear-data library (no ACE-to-HDF5 path for the
   port's nuclides), and the CSG kernel's reaction sampling is not OpenMC's
-  draw for draw even under `SeedingMode::OpenMc`.
+  draw for draw even under `SeedingMode::OpenMc`.~~
 - No XML `<collision_track>` reader (the crate reads no XML); the config is
   built in Rust, with `with_reactions` doing `settings.cpp`'s name lookup.
 - Surface-source writing as MCPL is available as a function
