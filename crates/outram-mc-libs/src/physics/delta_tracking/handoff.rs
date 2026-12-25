@@ -20,27 +20,30 @@
 //!   with its own energy and weight; nothing is converted;
 //! - **inside**: [`super::flight::fly`] samples tentative sites on `Σ_maj(E)`
 //!   and accepts them with `Σ_t/Σ_maj`;
-//! - **out of** the region, or past the nearest surface: the particle streams
-//!   to the nearest surface (`d_surface`) and crosses it with the ordinary
-//!   surface-crossing code, then the next `locate` decides again.
+//! - **out of** the region: the particle streams to the region's boundary
+//!   (`d_surface`) and crosses it with the ordinary surface-crossing code,
+//!   then the next `locate` decides again.
 //!
-//! # A fact the estimators rely on: flights stop at the NEAREST surface
+//! # Where a delta flight stops
 //!
-//! The flight is sampled to the region's own exit
-//! (`GeometryExt::distance_out_of_level` at the tracking level), but the
-//! particle advances at most to `d_surface`, the nearest surface over **every**
-//! coordinate level (`Geometry::distance_to_boundary`). A real collision past
-//! it is discarded and re-sampled from the surface on the next flight
-//! (memoryless, so unbiased). Two consequences:
+//! Only at the boundary between the delta region and what surrounds it: the
+//! nearest surface over the levels from the root down to the one that declared
+//! delta tracking (`GeometryExt::distance_to_delta_boundary`). Surfaces inside
+//! the region (TRISO coatings, pebble shells) are flown through. A geometry
+//! with a surface-tracked island, or a boundary condition on a surface used
+//! below the root universe, keeps the old stop at every surface
+//! (`GeometryExt::delta_can_skip_internal_surfaces`).
 //!
-//! - every **scored** tentative site lies in the flight's starting leaf cell,
-//!   so binning a `Cell`, `Universe` or distribcell filter by the starting
-//!   cell is exact (`tests/delta_tracking_audit.rs`,
-//!   `cell_filter_in_a_delta_region_matches_surface_track_length`, gh:#599);
-//! - the hybrid driver **does not skip internal surfaces**: it stops at each
-//!   one as surface tracking does and pays the virtual collisions on top.
-//!   Measured 2.5x slower than surface tracking on a three-shell sphere
-//!   (gh:#599 audit). Delta tracking here is correct, not fast.
+//! So a tentative site may lie in any cell of the region, and each scored site
+//! is located to find its `Cell`, `Universe` and distribcell bins. A delta
+//! region nested inside another is entered without stopping, so the outer
+//! majorant must bound it too (`majorant_violations` counts where it does not).
+//!
+//! ~~Flights stop at the NEAREST surface over every coordinate level, so every
+//! scored site lies in the flight's starting leaf cell.~~ **CHANGED
+//! 2026-12-25** (maintainer: "Delta tracking shld only stop at boundaries
+//! between dh universes and non dh universes"). Cost before and after:
+//! `verification_and_validation/three_shell_tracking/README.md`.
 //!
 //! # Tally estimators inside a delta region (gh:#598)
 //!
@@ -81,6 +84,7 @@ use crate::nostd_prelude::*;
 use crate::tally::scoring::{ScorePoint};
 use crate::geometry::cell::SurfaceToken;
 use crate::geometry::crossing::GeometryExt;
+use crate::geometry::distribcell::DistribcellOffsets;
 use crate::geometry::geometry::{Geometry, GeometryPath};
 use crate::geometry::position::{stream, Direction, Position};
 use crate::material::material::Material;
@@ -140,23 +144,10 @@ pub(crate) struct FlightStart {
     pub time_s: f64,
 }
 
-/// The tally bins a flight's scores land in that do not depend on the site:
-/// the starting leaf cell, its universe and its distribcell instance. Exact
-/// for every scored site (see the module docs).
-#[derive(Debug, Clone, Copy)]
-pub(crate) struct StartBins {
-    /// Leaf cell index.
-    pub cell: usize,
-    /// Leaf universe index.
-    pub universe: usize,
-    /// Distribcell instance, if a filter needs one.
-    pub instance: Option<usize>,
-}
-
 /// How a flight through a delta region ended, for the CSG history loop.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) enum RegionFlightEnd {
-    /// A real collision before the nearest surface: stream `distance` along
+    /// A real collision before the region's boundary: stream `distance` along
     /// the direction and collide in `material`.
     Collision {
         /// Distance from the flight's start \[cm\].
@@ -164,8 +155,8 @@ pub(crate) enum RegionFlightEnd {
         /// The material at the collision site.
         material: usize,
     },
-    /// No real collision before the nearest surface, or the region ended:
-    /// stream to the nearest surface and cross it.
+    /// No real collision before the region's boundary: stream to it and
+    /// cross it.
     StreamToSurface,
     /// The history is lost (virtual budget exhausted, or a site the geometry
     /// could not place). The caller scores it as a leak.
@@ -195,7 +186,8 @@ fn travelled(r: Position, u: Direction, p: Position) -> f64 {
 /// - `path` — the located path at the flight's start; its
 ///   `tracking_level` names the region.
 /// - `majorant` — that region's majorant.
-/// - `d_surface` — distance to the nearest surface over every level.
+/// - `d_surface` — distance to the region's boundary (module docs).
+/// - `distribcell` — for the instance bin of a scored site.
 /// - `tentative` — `Some((tally, batch))` to score the tentative-collision
 ///   estimator into `batch`; `None` scores nothing.
 /// - `seed`, `urr_seed` — the transport stream (advanced) and the history's
@@ -209,7 +201,7 @@ pub(crate) fn fly_delta_region<O: FnMut(TraceEvent)>(
     nuclides: &[Nuclide],
     p: FlightStart,
     d_surface: f64,
-    bins: StartBins,
+    distribcell: Option<&DistribcellOffsets>,
     tentative: Option<(&Tally, &mut [f64])>,
     seed: &mut u64,
     urr_seed: u64,
@@ -259,12 +251,18 @@ pub(crate) fn fly_delta_region<O: FnMut(TraceEvent)>(
         let mxs = site
             .material
             .map(|m| materials[m].macro_xs_urr(e, nuclides, urr_seed, &mut visit_xs));
-        // gh:#677: every coordinate level of the region's path, so a cell or
-        // universe filter on a container level matches the site (the site lies
-        // inside the start leaf, so the path is the start path).
+        // The site may be in another cell of the region than the flight
+        // started in, so it is located for its bins.
+        let Some(at) = geom.locate(site.position, u, SurfaceToken::NONE) else {
+            return;
+        };
+        let leaf = *at.leaf();
+        // gh:#677: every coordinate level, so a cell or universe filter on a
+        // container level matches the site.
         let mut site_hist = EventHistory::default();
-        site_hist.set_levels(path.levels.iter().map(|c| (c.cell, c.universe)));
-        score_collision_point_hist(batch, t, &ScorePoint { cell_idx: bins.cell, material_idx: site.material.unwrap_or(usize::MAX), universe_idx: bins.universe, cell_instance: bins.instance, energy: e, position: site.position, direction: u, time: time_s + crate::physics::transport_csg::flight_time(d, e), weight: w }, 1.0 / site.majorant, mxs.as_ref(), &site_hist);
+        site_hist.set_levels(at.levels.iter().map(|c| (c.cell, c.universe)));
+        let instance = distribcell.and_then(|d| d.instance_of(geom, &at.levels));
+        score_collision_point_hist(batch, t, &ScorePoint { cell_idx: leaf.cell, material_idx: site.material.unwrap_or(usize::MAX), universe_idx: leaf.universe, cell_instance: instance, energy: e, position: site.position, direction: u, time: time_s + crate::physics::transport_csg::flight_time(d, e), weight: w }, 1.0 / site.majorant, mxs.as_ref(), &site_hist);
     };
     let region = BoundedRay {
         // `exit_at` is measured from `r`; convert a probe point back to the
@@ -365,19 +363,25 @@ pub(crate) fn score_real_collision(
     materials: &[Material],
     nuclides: &[Nuclide],
     p: FlightStart,
-    bins: StartBins,
+    geom: &Geometry,
+    distribcell: Option<&DistribcellOffsets>,
     distance: f64,
     material: usize,
     urr_seed: u64,
-    path: &GeometryPath,
     xs: &mut crate::material::material::NuclideXsCache,
 ) {
     let FlightStart { r, u, e, w, time_s } = p;
     let mxs = materials[material].macro_xs_urr(e, nuclides, urr_seed, xs);
     if mxs.total > 0.0 {
+        let site = stream(r, u, distance);
+        let Some(at) = geom.locate(site, u, SurfaceToken::NONE) else {
+            return;
+        };
+        let leaf = *at.leaf();
         // gh:#677: the whole coordinate path, as for the tentative sites.
         let mut hist = EventHistory::default();
-        hist.set_levels(path.levels.iter().map(|c| (c.cell, c.universe)));
-        score_collision_point_hist(batch, tally, &ScorePoint { cell_idx: bins.cell, material_idx: material, universe_idx: bins.universe, cell_instance: bins.instance, energy: e, position: stream(r, u, distance), direction: u, time: time_s + crate::physics::transport_csg::flight_time(distance, e), weight: w }, 1.0 / mxs.total, Some(&mxs), &hist);
+        hist.set_levels(at.levels.iter().map(|c| (c.cell, c.universe)));
+        let instance = distribcell.and_then(|d| d.instance_of(geom, &at.levels));
+        score_collision_point_hist(batch, tally, &ScorePoint { cell_idx: leaf.cell, material_idx: material, universe_idx: leaf.universe, cell_instance: instance, energy: e, position: site, direction: u, time: time_s + crate::physics::transport_csg::flight_time(distance, e), weight: w }, 1.0 / mxs.total, Some(&mxs), &hist);
     }
 }

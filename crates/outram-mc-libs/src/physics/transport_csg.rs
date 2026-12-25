@@ -71,7 +71,7 @@ use crate::tally::tally::TallyEstimator;
 use crate::tally::scoring::{ScorePoint, SegmentPoint};
 use crate::geometry::cell::{SurfaceToken, TrackingMethod};
 use crate::physics::delta_tracking::handoff::{
-    fly_delta_region, score_real_collision, FlightStart, RegionFlightEnd, StartBins,
+    fly_delta_region, score_real_collision, FlightStart, RegionFlightEnd,
 };
 use crate::physics::delta_tracking::Majorant;
 /// Re-exported from [`crate::physics::delta_tracking`], where it now lives
@@ -2511,6 +2511,8 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
         // (gh:#2150): `None` means search from the root (birth, a boundary
         // condition, a lost-particle retry, delta tracking).
         let mut carried: Option<GeometryPath> = None;
+        // `delta_can_skip_internal_surfaces`, asked at the first delta flight.
+        let mut delta_skips: Option<bool> = None;
         // A surface crossing waiting for the cell it leads to, to be scored.
         let mut pending_surface: Option<SurfaceEvent> = None;
         // The energy cutoff applies after a collision, not at birth.
@@ -2627,7 +2629,15 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                 urr_seed,
             });
 
-            let d_bound = geom.distance_to_boundary(&path);
+            // A delta flight stops only where its region ends
+            // (`physics::delta_tracking::handoff`).
+            let skips = matches!(path.tracking, TrackingMethod::Delta { .. })
+                && *delta_skips.get_or_insert_with(|| geom.delta_can_skip_internal_surfaces());
+            let d_bound = if skips {
+                geom.distance_to_delta_boundary(&path)
+            } else {
+                geom.distance_to_boundary(&path)
+            };
             if d_bound.distance < 0.0 {
                 // A NEGATIVE distance-to-boundary steps the neutron backwards,
                 // so it re-crosses the same surface forever until the event
@@ -2720,11 +2730,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                         nuclides,
                         FlightStart { r, u, e, w, time_s },
                         d_bound.distance,
-                        StartBins {
-                            cell: cell_idx,
-                            universe: leaf.universe,
-                            instance: cell_instance,
-                        },
+                        distribcell,
                         tentative,
                         seed,
                         urr_seed,
@@ -2880,15 +2886,11 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                                     materials,
                                     nuclides,
                                     FlightStart { r, u, e, w, time_s },
-                                    StartBins {
-                                        cell: cell_idx,
-                                        universe: leaf.universe,
-                                        instance: cell_instance,
-                                    },
+                                    geom,
+                                    distribcell,
                                     d_col,
                                     m,
                                     urr_seed,
-                                    &path,
                                     &mut xs_memo.nuc,
                                 );
                             }
@@ -2924,6 +2926,18 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                 time_s += flight_time(d_col, e);
                 lifetime_s += flight_time(d_col, e);
                 r = stream(r, u, d_col);
+                // A delta flight may have left the cell it started in.
+                let moved = if skips { geom.locate(r, u, SurfaceToken::NONE) } else { None };
+                let (path, leaf, cell_idx, cell_instance) = match moved {
+                    Some(at) => {
+                        let leaf = *at.leaf();
+                        let instance = distribcell.and_then(|d| d.instance_of(geom, &at.levels));
+                        hist.material = at.material;
+                        hist.set_levels(at.levels.iter().map(|c| (c.cell, c.universe)));
+                        (at, leaf, leaf.cell, instance)
+                    }
+                    None => (path, leaf, cell_idx, cell_instance),
+                };
                 // OpenMC in two steps: `event_advance` clears the surface after
                 // a flight longer than `TINY_BIT` (`particle.cpp:328-329`), and
                 // `event_collide` then clears it at EVERY collision, remembering
@@ -3534,6 +3548,24 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                 }
             } else {
                 // ── Boundary crossing ──────────────────────────────────────
+                // A delta flight may reach the boundary from another cell than
+                // it started in: find the cell just inside it.
+                let moved = if skips {
+                    geom.locate(stream(r, u, (d_bound.distance - OPENMC_TINY_BIT).max(0.0)), u, SurfaceToken::NONE)
+                        .filter(|at| at.levels.len() > d_bound.coord_level)
+                } else {
+                    None
+                };
+                let (path, leaf, cell_idx, cell_instance) = match moved {
+                    Some(at) => {
+                        let leaf = *at.leaf();
+                        let instance = distribcell.and_then(|d| d.instance_of(geom, &at.levels));
+                        hist.material = at.material;
+                        hist.set_levels(at.levels.iter().map(|c| (c.cell, c.universe)));
+                        (at, leaf, leaf.cell, instance)
+                    }
+                    None => (path, leaf, cell_idx, cell_instance),
+                };
                 hist.crossed_boundary();
                 path_cm += d_bound.distance;
                 time_s += flight_time(d_bound.distance, e);
