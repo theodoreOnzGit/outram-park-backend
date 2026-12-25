@@ -6,7 +6,7 @@
 //!
 //! ```bash
 //! cargo run --release -p nee_soon --example htr10_cell_openmc_xml_export -- \
-//!     fuel-pebble|graphite-pebble|seker-layer DIR [PARTICLES BATCHES INACTIVE]
+//!     fuel-pebble|graphite-pebble|seker-layer|seker-bed-7|seker-bed-19 DIR [PARTICLES BATCHES INACTIVE]
 //! ```
 //!
 //! Writes `DIR/model.xml` and draws the assembled cell into `DIR` (xy and xz
@@ -52,6 +52,8 @@ fn main() {
         "fuel-pebble" => (Htr10Cell::single_pebble_with(&Default::default(), usize::MAX), true),
         "graphite-pebble" => (Htr10Cell::single_graphite_pebble(), false),
         "seker-layer" => (Htr10Cell::seker_cluster_with(1, &Default::default(), usize::MAX), true),
+        "seker-bed-7" => (Htr10Cell::seker_cluster_with(2, &Default::default(), usize::MAX), true),
+        "seker-bed-19" => (Htr10Cell::seker_cluster_with(3, &Default::default(), usize::MAX), true),
         other => fail(format!("unknown case {other}")),
     };
 
