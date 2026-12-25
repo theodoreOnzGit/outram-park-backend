@@ -35,8 +35,8 @@ both codes and compared bit for bit (`tests/openmc_decks_generated.rs`,
 | Boundary conditions | compared | `periodic`, `periodic_6fold`, `periodic_cyls`, `periodic_hex`, `reflective_plane`, `white_plane`, `void` | `bc_vs_openmc_ensembles`, `rotational_periodic_quarter_vs_full`, `white_boundary_vs_openmc` |
 | Eigenvalue bookkeeping, seeds, entropy | compared | `eigenvalue_genperbatch`, `eigenvalue_no_inactive`, `seed`, `stride`, `confidence_intervals`, `entropy`, `uniform_fs` | `openmc_bank_parity_2150`, `openmc_seeding_vs_openmc_code_to_code`, `shannon_entropy_vs_openmc`, ICSBEP parity |
 | Nuclear data and collision physics | compared | `atomic_relaxation`, `energy_grid`, `energy_laws`, `salphabeta`, `resonance_scattering`, `ptables_off`, `multipole`, `iso_in_lab`, `density`, `create_fission_neutrons`, `electron_heating`, `compton_doppler` | the `*_vs_openmc*` sampler tests, `dbrc_single_scatter_vs_openmc`, `urr_sampling_vs_openmc`, ICSBEP parity; `iso_in_lab` and the photon-side cases have none |
-| Cell rotation | none | `rotation`, `adj_cell_rotation`, `filter_rotations`, `lattice_rotated` | rotated cells are not ported |
-| Cutoffs and albedo | none | `energy_cutoff`, `time_cutoff`, `albedo_box` | not ported as settings |
+| Cell rotation | ~~none~~ same deck (2026-12-25) | `rotation`, `adj_cell_rotation`, `filter_rotations`, `lattice_rotated` | ~~rotated cells are not ported~~ `openmc_decks_generated` |
+| Cutoffs and albedo | ~~none~~ same deck (2026-12-25) | `energy_cutoff`, `time_cutoff`, `albedo_box` | ~~not ported as settings~~ `openmc_decks_generated` |
 | Sources | compared | `source`, `source_file`, `source_mcpl_file`, `fixed_source` | `source_distributions_vs_openmc_code_to_code`, `source_polar_azimuthal` |
 | Compiled custom sources | not ours | `source_dlopen`, `source_parameterized_dlopen` | C++ plug-in loading |
 | Surface source, state point, restart | ~~ours only~~ compared (2026-12-25) | `surface_source`, `surface_source_write`, `statepoint_restart`, `statepoint_sourcesep`, `sourcepoint_batch`, `sourcepoint_latest`, `sourcepoint_restart`, `particle_restart_eigval`, `particle_restart_fixed`, `particle_restart_fixed_shared_secondary` | `surface_source_two_stage`; restart from a state point compared in memory (README, 2026-12-25); HDF5 restart files are not compared |
@@ -69,7 +69,7 @@ model is run through both codes in
 
 ## Cheapest to port next
 
-`asymmetric_lattice`, `lattice_hex`, `lattice_hex_x`, `quadric_surfaces`,
-`triso`, `periodic`, `void`, `reflective_plane`: mostly plain decks. Not
-checked deck by deck. Cell rotation, albedo boundaries, lab-isotropic
-scattering and settable cutoffs need the feature first.
+**SUPERSEDED 2026-12-25 (gh:#2201):** all of these are ported; see the note at
+the top.
+
+~~`asymmetric_lattice`, `lattice_hex`, `lattice_hex_x`, `quadric_surfaces`, `triso`, `periodic`, `void`, `reflective_plane`: mostly plain decks. Not checked deck by deck. Cell rotation, albedo boundaries, lab-isotropic scattering and settable cutoffs need the feature first.~~
