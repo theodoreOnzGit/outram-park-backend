@@ -137,4 +137,13 @@ same three codes on that file, with the same settings. Materials are the
 model's own (30 % porous graphite, SiC and UO2 S(a,b), natural boron, helium,
 rod metals) on ENDF/B-VIII.0 HDF5.
 
-**Results:** not yet recorded.
+**Short check, 2026-12-25** (N = 12, 500 particles, 3 inactive and 5 active,
+seed 1, one thread; 4-core cloud container, CPU only): **the two codes do not
+match on the full model.** OpenMC (PETIR maths) and OutramMC start from the
+identical source and the fission banks differ from batch 1 (1 of 16 banks
+identical, 0 of 8 generation lines). Removing the S(α,β) tables, or resonance
+scattering, from the input did not restore agreement. **The cause is not
+found.** The sweep on this model has not been run. Paused by the maintainer:
+complex-model comparison follows once the pieces underneath each have bit
+parity with OpenMC.
+
