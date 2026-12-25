@@ -68,6 +68,21 @@ Two fail, both on the hybrid random walk this change moves:
 No test yet exercises the fallback for a surface-tracked island inside a delta
 region.
 
+## Handover: left for testing on develop (maintainer, 2026-12-25)
+
+- The two pins above are **not** re-pinned and fail. New hybrid values, printed
+  before the merge with develop: `hybrid_seq_no_tally` `0x69751c3c47b3520e`,
+  `hybrid_seq_tentative` `0x637a12f4bb1ebd50`, `hybrid_seq_real`
+  `0xf2329ed7bd573ae1`, `hybrid_seq_progress` `0xf32372816f18232d`,
+  `hybrid_par2_tentative` `0x70cb3bf143f6c652`; audit k
+  `0x3ff15a46841956c6`, virtual 1 675 996.
+- The 2.8 sigma hybrid shift has not been checked at larger statistics.
+- The surface-island fallback has no test.
+- Seen while writing the benchmark: `Nuclide::from_hdf5` panics at
+  `material/nuclide.rs` (`copy_from_slice: source slice length (0)`) on an
+  official ENDF/B-VIII.0 HDF5 file (U235, U238, C12 set). This blocks a
+  same-data surface comparison with OpenMC.
+
 ## OpenMC driver
 
 ```python
