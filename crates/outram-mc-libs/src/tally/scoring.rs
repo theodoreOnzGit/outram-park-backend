@@ -479,6 +479,8 @@ fn track_length_value(
         (ScoreType::Flux, _) => wd,
         // Summed nuclide by nuclide (`nuclide_sums`).
         (ScoreType::Mt(_), _) => 0.0,
+        // Counted by the transport at the fission collision.
+        (ScoreType::IfpTimeNumerator | ScoreType::IfpBetaNumerator | ScoreType::IfpDenominator, _) => 0.0,
         (ScoreType::Total, Some(x)) => wd * x.total,
         (ScoreType::NGamma, Some(x)) => wd * x.n_gamma,
         (ScoreType::Fission, Some(x)) => wd * x.fission,

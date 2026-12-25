@@ -98,6 +98,7 @@ impl SourceSite {
             time: self.time,
             // The wire format carries no weight: UFS is not supported across ranks.
             wgt: 1.0,
+            ifp_ancestor: None,
         }
     }
 

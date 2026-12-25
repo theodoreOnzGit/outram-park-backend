@@ -92,9 +92,9 @@ impl IfpSettings {
 pub struct IfpLineage {
     /// Delayed group of each ancestor, 0 for prompt. Oldest first.
     pub delayed_groups: Vec<usize>,
-    /// Lifetime of each ancestor \[s\], as fixed-point microseconds so the
-    /// type can stay `Eq`; see [`Self::lifetimes_seconds`].
-    lifetimes_ns: Vec<u64>,
+    /// Lifetime of each ancestor \[s\], as the bit patterns of the seconds so the
+    /// type can stay `Eq` and lose nothing; see [`Self::lifetimes_seconds`].
+    lifetime_bits: Vec<u64>,
 }
 
 impl IfpLineage {
@@ -137,8 +137,8 @@ impl IfpLineage {
             } else {
                 Vec::new()
             },
-            lifetimes_ns: if settings.lifetime {
-                shift(&self.lifetimes_ns, (lifetime_s * 1.0e9).round() as u64)
+            lifetime_bits: if settings.lifetime {
+                shift(&self.lifetime_bits, lifetime_s.to_bits())
             } else {
                 Vec::new()
             },
@@ -147,7 +147,7 @@ impl IfpLineage {
 
     /// How many generations of ancestry this site carries.
     pub fn depth(&self) -> usize {
-        self.delayed_groups.len().max(self.lifetimes_ns.len())
+        self.delayed_groups.len().max(self.lifetime_bits.len())
     }
 
     /// Whether the lineage is deep enough to score — upstream's
@@ -158,7 +158,7 @@ impl IfpLineage {
 
     /// Ancestor lifetimes in seconds, oldest first.
     pub fn lifetimes_seconds(&self) -> Vec<f64> {
-        self.lifetimes_ns.iter().map(|&n| n as f64 * 1.0e-9).collect()
+        self.lifetime_bits.iter().map(|&n| f64::from_bits(n)).collect()
     }
 
     /// The `n_generation`-back ancestor's delayed group, or `None` until the
@@ -173,7 +173,7 @@ impl IfpLineage {
     /// lineage is deep enough.
     pub fn oldest_lifetime(&self, settings: &IfpSettings) -> Option<f64> {
         self.is_converged(settings)
-            .then(|| self.lifetimes_ns.first().map(|&n| n as f64 * 1.0e-9))
+            .then(|| self.lifetime_bits.first().map(|&n| f64::from_bits(n)))
             .flatten()
     }
 }

@@ -26,8 +26,6 @@
 //! | deck | why |
 //! |---|---|
 //! | `diff_tally` | OpenMC did not run:           present in your cross_sections.xml file. |
-//! | `ifp/groupwise` | setting ifp_n_generation |
-//! | `ifp/total` | setting ifp_n_generation |
 //! | `model_xml` | setting photon_transport |
 //! | `multipole` | setting temperature_multipole |
 //! | `particle_production_fission/local` | setting shared_secondary_bank |
@@ -1589,6 +1587,62 @@ fn fixed_source_matches_openmc() {
         &[],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Flux]), 1, 0x13e8d3e6ecbca043, &[][..])],
         (47424, 0x548b14b790d38677),
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn ifp_groupwise_matches_openmc() {
+    let m0 = material("m1", &[("U235", 0.04099414434358488)]);
+    let s0 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(10.0)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let u1 = Universe::new(vec![Cell::new(&m0, -&s0)]);
+    let root = Geometry::from_universe(u1).materials(&[&m0]);
+    let settings = KeffSettings {
+        temperature_k: 293.6,
+        source_only_fissionable: true,
+        ifp_n_generation: 5,
+        ..KeffSettings::new(1000, 5, 15)
+    };
+    compare(
+        root,
+        SourceBox { lower: Position::new(-10.0, -10.0, -10.0), upper: Position::new(10.0, 10.0, 10.0) },
+        settings,
+        true,
+        None,
+        &[],
+        &[0x3fed50d9372c5e00, 0x3fefa7179b2a35cc, 0x3feef0c1eb03bc53, 0x3fef979c592bea18, 0x3fefa4732781c5a3, 0x3ff089e54e642ecc, 0x3ff0c623db4677d7, 0x3ff0a247a1605669, 0x3ff063d4e44f5da9, 0x3ff0345b409853f3, 0x3fefaacffd0d2471, 0x3ff1770035dfe47c, 0x3ff011786d44d24a, 0x3ff08511cbbe630f, 0x3ff0141abcb725a0, 0x3fefdbcd25bd1285, 0x3ff00158f6265a77, 0x3ff15d82cf4604b9, 0x3ff01d3588fa84c1, 0x3ff0cbaa1f2c835a],
+        (0x3ff049b7a1b7ea2e, 0x3f831506415f6499),
+        &[0x55be7b94faf0205d, 0xd50ae6ca4e1abf18, 0xf9919897e5537db8, 0x1fd43cd3070c2f88, 0x6ce45fff828f3bdc, 0xe92a675cdcd4417c, 0xa9dada69b307433c, 0xf636ddf0fbad4ddd, 0x470a8e6ce6f16990, 0x41883db619fb45a4, 0xc37d5c541a280f20, 0x6b9dfa44f16a16c8, 0xb60388026c552e3b, 0xc88f80111081dc07, 0x92e757a2cbd5ab5c, 0xde31defc433060e1, 0x620be90959ba1263, 0xe253e4bd221351c2, 0x6b9ac2f495370923],
+        vec![(Tally::new(1, "", vec![], vec![ScoreType::IfpTimeNumerator]).with_estimator(TallyEstimator::Collision), 1, 0xd93bf462b3424a80, &[][..]), (Tally::new(2, "", vec![FilterKind::DelayedGroup(DelayedGroupFilter { groups: vec![0, 1, 2, 3, 4, 5] })], vec![ScoreType::IfpBetaNumerator]).with_estimator(TallyEstimator::Collision), 6, 0xc918181473237669, &[][..]), (Tally::new(3, "", vec![], vec![ScoreType::IfpDenominator]).with_estimator(TallyEstimator::Collision), 1, 0x9a9d48bb26f7ea39, &[][..])],
+        (3930, 0xea0721d041f0b5e2),
+    );
+}
+
+#[test]
+#[ignore = "needs the HDF5 library in OUTRAM_ICSBEP_XS"]
+fn ifp_total_matches_openmc() {
+    let m0 = material("m1", &[("U235", 0.04099414434358488)]);
+    let s0 = outrammc::SphereAt([cm(0.0), cm(0.0), cm(0.0)], cm(10.0)).boundary_type(outrammc::BoundaryType::Vacuum);
+    let u1 = Universe::new(vec![Cell::new(&m0, -&s0)]);
+    let root = Geometry::from_universe(u1).materials(&[&m0]);
+    let settings = KeffSettings {
+        temperature_k: 293.6,
+        source_only_fissionable: true,
+        ifp_n_generation: 5,
+        ..KeffSettings::new(1000, 5, 15)
+    };
+    compare(
+        root,
+        SourceBox { lower: Position::new(-10.0, -10.0, -10.0), upper: Position::new(10.0, 10.0, 10.0) },
+        settings,
+        true,
+        None,
+        &[],
+        &[0x3fed50d9372c5e00, 0x3fefa7179b2a35cc, 0x3feef0c1eb03bc53, 0x3fef979c592bea18, 0x3fefa4732781c5a3, 0x3ff089e54e642ecc, 0x3ff0c623db4677d7, 0x3ff0a247a1605669, 0x3ff063d4e44f5da9, 0x3ff0345b409853f3, 0x3fefaacffd0d2471, 0x3ff1770035dfe47c, 0x3ff011786d44d24a, 0x3ff08511cbbe630f, 0x3ff0141abcb725a0, 0x3fefdbcd25bd1285, 0x3ff00158f6265a77, 0x3ff15d82cf4604b9, 0x3ff01d3588fa84c1, 0x3ff0cbaa1f2c835a],
+        (0x3ff049b7a1b7ea2e, 0x3f831506415f6499),
+        &[0x55be7b94faf0205d, 0xd50ae6ca4e1abf18, 0xf9919897e5537db8, 0x1fd43cd3070c2f88, 0x6ce45fff828f3bdc, 0xe92a675cdcd4417c, 0xa9dada69b307433c, 0xf636ddf0fbad4ddd, 0x470a8e6ce6f16990, 0x41883db619fb45a4, 0xc37d5c541a280f20, 0x6b9dfa44f16a16c8, 0xb60388026c552e3b, 0xc88f80111081dc07, 0x92e757a2cbd5ab5c, 0xde31defc433060e1, 0x620be90959ba1263, 0xe253e4bd221351c2, 0x6b9ac2f495370923],
+        vec![(Tally::new(1, "", vec![], vec![ScoreType::IfpTimeNumerator, ScoreType::IfpBetaNumerator, ScoreType::IfpDenominator]).with_estimator(TallyEstimator::Collision), 3, 0xe429888a731e37ce, &[][..])],
+        (3930, 0xea0721d041f0b5e2),
     );
 }
 

@@ -70,6 +70,14 @@ pub enum ScoreType {
     /// (`src/tallies/tally_scoring.cpp:773`), summed over precursor groups.
     /// **Kinetics.**
     DecayRate,
+    /// `SCORE_IFP_TIME_NUM`: the ancestor's lifetime at each collision that
+    /// banked a fission site. A collision-estimator count (**kinetics**,
+    /// gh:#2201).
+    IfpTimeNumerator,
+    /// `SCORE_IFP_BETA_NUM`: the same collisions whose ancestor was delayed.
+    IfpBetaNumerator,
+    /// `SCORE_IFP_DENOM`: every such collision with a full lineage.
+    IfpDenominator,
     /// `SCORE_FISS_Q_PROMPT` — fission energy deposition counting the prompt
     /// components only.
     FissionQPrompt,
@@ -404,6 +412,12 @@ impl Tally {
     pub fn with_estimator(mut self, estimator: TallyEstimator) -> Self {
         self.estimator = estimator;
         self
+    }
+
+    /// Whether any score needs IFP lineage (`ifp-*`).
+    #[must_use]
+    pub fn has_ifp_score(&self) -> bool {
+        self.scores.iter().any(|s| matches!(s, ScoreType::IfpTimeNumerator | ScoreType::IfpBetaNumerator | ScoreType::IfpDenominator))
     }
 
     /// Add a trigger on score `score`, over every filter bin of it.

@@ -141,3 +141,15 @@ the neutron speed was non-relativistic; a banked fission neutron was born at
 time zero instead of its parent's time (plus the precursor decay time when
 delayed); and IFP's lifetime was the history clock rather than the time since
 the particle was made.
+
+**IFP kinetics scores (2026-12-25, gh:#2201).** `ifp/total` and `ifp/groupwise`
+are asserted: `k`, the fission bank and the `ifp-time-numerator`,
+`ifp-beta-numerator` (also by delayed group) and `ifp-denominator` tallies are
+bit-identical to OpenMC v0.16.0; 122 of 122 deck tests pass. Method: the deck's
+`model.xml` run by both codes, OpenMC with PETIR's maths. The port carries each
+source site's lineage in the sequential driver and scores at a collision that
+banked a site, as `tally_scoring.cpp:943-1002` does. An IFP tally with any
+filter other than a delayed-group filter is not supported. Two defects were
+found: ancestor lifetimes were rounded to 1 ns, and the lineage recorded the new
+neutron's delayed group where `ifp()` records the fissioning neutron's
+(`step_scored`, so its `beta_eff` read one generation too shallow).

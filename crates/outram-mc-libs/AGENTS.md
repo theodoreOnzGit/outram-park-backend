@@ -103,6 +103,24 @@ against `openmc --plot`
 axes in one call; `crates/nee_soon/examples/htr10_geometry_images.rs` is the
 worked example. For meshes, plot the mesh itself (cells, patches, zones).
 
+## Testing is deterministic code-to-code against OpenMC (HARD RULE, this crate)
+
+**Maintainer direction, 2026-12-25.**
+
+- **Surface tracking must match PETIR-shimmed OpenMC bit for bit.** Every test
+  of a surface-tracked algorithm compares with OpenMC (`upstream/openmc`, with
+  PETIR answering its maths calls): source sites, fission bank, `k` and tallies
+  as they apply.
+- **Check for performance defects too**, not only for wrong numbers: time the
+  same model in both codes, record the hardware, and trace an unexplained gap
+  to the algorithm that causes it.
+- **No non-deterministic test, such as agreement within statistical noise,
+  where the upstream source and a deterministic code-to-code comparison are
+  available.**
+- **Agreement within noise is a last resort**, for when no other option exists,
+  for example delta tracking, which OpenMC does not do. Say in the test why no
+  deterministic comparison is possible.
+
 ## Every timing carries its hardware (HARD RULE, this crate)
 
 **Maintainer direction, 2026-09-27:** *"when doing timing runs, make sure to

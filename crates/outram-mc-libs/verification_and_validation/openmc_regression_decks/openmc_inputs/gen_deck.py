@@ -122,7 +122,8 @@ SCORES = {"flux": "Flux", "total": "Total", "fission": "Fission", "absorption": 
           "nu-scatter": "NuScatter", "events": "Events", "fission-q-recoverable": "FissionQRecoverable",
           "elastic": "ScatterN", "(n,2n)": "Mt(16)", "(n,3n)": "Mt(17)", "(n,n1)": "Mt(51)", "H1-production": "Mt(203)", "H2-production": "Mt(204)",
           "H3-production": "Mt(205)", "He3-production": "Mt(206)", "He4-production": "Mt(207)", "heating": "Mt(301)",
-          "damage-energy": "Mt(444)"}
+          "damage-energy": "Mt(444)", "ifp-time-numerator": "IfpTimeNumerator",
+          "ifp-beta-numerator": "IfpBetaNumerator", "ifp-denominator": "IfpDenominator"}
 
 # What the analog estimator of the port computes.
 ANALOG_SCORES = {"flux", "total", "scatter", "nu-scatter", "absorption", "fission", "nu-fission",
@@ -132,6 +133,10 @@ ANALOG_SCORES = {"flux", "total", "scatter", "nu-scatter", "absorption", "fissio
 
 def estimator_of(tally):
     """`Tally::from_xml`'s choice (`src/tallies/tally.cpp`)."""
+    if any(s.startswith("ifp-") for s in tally.scores):
+        if any(type(f) is not openmc.DelayedGroupFilter for f in tally.filters):
+            raise Unsupported("filtered IFP tally")
+        return "collision"
     if (any(type(f) in (openmc.EnergyoutFilter, openmc.LegendreFilter) for f in tally.filters)
             or "nu-scatter" in tally.scores or tally.estimator == "analog"):
         return "analog"
@@ -460,7 +465,8 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
                "entropy_mesh", "mesh", "state_point", "source_point", "confidence_intervals",
                "trace", "log_grid_bins", "summary",
                "survival_biasing", "cutoff", "ufs_mesh", "ptables", "stride",
-               "create_fission_neutrons", "resonance_scattering", "generations_per_batch"}
+               "create_fission_neutrons", "resonance_scattering", "generations_per_batch",
+               "ifp_n_generation"}
     # Settings that only write a file: `k`, bank, tracks and tallies are
     # compared; the file itself is not.
     written = {"surf_source_write": "surface-source file", "collision_track": "collision-track records"}
@@ -739,6 +745,8 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
                   f"            threshold: {num(keff_trigger.findtext('threshold'))},\n"
                   "            ignore_zeros: false,\n        }),\n"
                   f"        keff_trigger_min_active: {st.batches - inactive},")
+    if settings_xml.findtext("ifp_n_generation"):
+        extra += f"\n        ifp_n_generation: {int(settings_xml.findtext('ifp_n_generation'))},"
     per_batch = int(settings_xml.findtext("generations_per_batch") or 1)
     if per_batch > 1:
         if "keff_trigger" in extra:

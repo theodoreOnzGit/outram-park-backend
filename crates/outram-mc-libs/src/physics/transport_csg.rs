@@ -158,6 +158,10 @@ pub(crate) struct Site {
     /// fission site banked under uniform fission site weighting (gh:#692;
     /// OpenMC `create_fission_sites`, `site.wgt = 1. / weight`).
     pub(crate) wgt: f64,
+    /// The IFP ancestor this neutron's fissions score against: delayed group
+    /// (0 prompt) and lifetime \[s\] of the oldest entry of a full lineage
+    /// (gh:#2201). Set on a source site by the driver; `None` otherwise.
+    pub(crate) ifp_ancestor: Option<(usize, f64)>,
 }
 
 /// Flight time over `d` cm at energy `e` eV \[s\].
@@ -248,6 +252,7 @@ impl Site {
             parent_lifetime_s: 0.0,
             time: 0.0,
             wgt: 1.0,
+            ifp_ancestor: None,
         }
     }
 
@@ -266,6 +271,7 @@ impl Site {
             parent_lifetime_s: 0.0,
             time: 0.0,
             wgt: 1.0,
+            ifp_ancestor: None,
         }
     }
 }
@@ -557,6 +563,14 @@ pub(crate) fn run_keff_csg_seq_progress<G: FnMut(GenerationProgress) + Send>(
         geom, materials, nuclides, source_box, settings, &mut seed,
     );
 
+    // IFP lineage of each source site, when the tally has an IFP score.
+    let ifp = tally.as_deref().filter(|t| t.has_ifp_score()).map(|_| crate::physics::ifp::IfpSettings {
+        n_generation: settings.ifp_n_generation,
+        ..Default::default()
+    });
+    let mut lineage: Vec<crate::physics::ifp::IfpLineage> = Vec::new();
+    let mut next_lineage: Vec<crate::physics::ifp::IfpLineage> = Vec::new();
+
     let n_gen = settings.n_inactive + settings.n_active;
     let mut k_by_generation = Vec::with_capacity(n_gen);
     let mut k_running = settings.initial_k;
@@ -612,6 +626,10 @@ pub(crate) fn run_keff_csg_seq_progress<G: FnMut(GenerationProgress) + Send>(
             };
             let vr_gen =
                 vr_for_generation(&settings.variance_reduction, &mut source, settings.n_particles, gen == 0);
+            if ifp.is_some() {
+                lineage.resize(source.len(), Default::default());
+            }
+            next_lineage.clear();
             for (hist_idx, site) in source.iter().enumerate() {
                 // OpenMC seeding: each history on OpenMC's own tracking and
                 // URR seeds (gh:#1386); the default keeps one stream for the
@@ -627,8 +645,14 @@ pub(crate) fn run_keff_csg_seq_progress<G: FnMut(GenerationProgress) + Send>(
                     None => seed,
                 };
                 let urr_start = openmc.map(|(_, urr)| urr);
+                let mut site = *site;
+                if let Some(ifp) = &ifp {
+                    let parent: &crate::physics::ifp::IfpLineage = &lineage[hist_idx];
+                    site.ifp_ancestor = parent.oldest_delayed_group(ifp).zip(parent.oldest_lifetime(ifp));
+                }
+                let banked_before = next_bank.len();
                 let outcome = transport_history_vr_urr(
-                    *site,
+                    site,
                     geom,
                     materials,
                     nuclides,
@@ -661,6 +685,14 @@ pub(crate) fn run_keff_csg_seq_progress<G: FnMut(GenerationProgress) + Send>(
                 est[2] += outcome.k_tracklength;
                 any_delta |= outcome.delta_flight;
                 totals.absorb(&outcome);
+                if let Some(ifp) = &ifp {
+                    // `ifp()` records the fissioning neutron's own birth
+                    // group (`p.delayed_group()`), not the new site's.
+                    let group = site.delayed_group.map_or(0, |g| g + 1);
+                    for born in &next_bank[banked_before..] {
+                        next_lineage.push(lineage[hist_idx].push(ifp, group, born.parent_lifetime_s));
+                    }
+                }
             }
         }
         // Close the batch: flush this generation's track-length totals into the
@@ -737,6 +769,15 @@ pub(crate) fn run_keff_csg_seq_progress<G: FnMut(GenerationProgress) + Send>(
             break;
         }
 
+        if ifp.is_some() {
+            // The comb draws the same whatever it combs, so the lineage
+            // follows the sites by index.
+            let layout = settings.seeding.layout(settings.seed, settings.n_particles);
+            let mut comb_seed = layout.bank_comb_seed(gen as i64 + 1, 1);
+            let index: Vec<usize> = (0..next_bank.len()).collect();
+            let picked = comb_resample_openmc(&index, settings.n_particles, &mut comb_seed);
+            lineage = picked.iter().map(|&i| next_lineage[i].clone()).collect();
+        }
         source = resample_for_generation(settings, gen, &next_bank, settings.n_particles, &mut seed);
     }
 
@@ -939,6 +980,11 @@ pub(crate) fn run_keff_csg_par_progress<G: FnMut(GenerationProgress) + Send>(
     thread_count: ThreadCount,
     on_generation: &mut G,
 ) -> KeffResult {
+    // IFP needs each history's lineage in bank order; the sequential driver
+    // carries it, and the two give the same bits (gh:#2201).
+    if tally.as_deref().is_some_and(Tally::has_ifp_score) {
+        return run_keff_csg_seq_progress(geom, materials, nuclides, majorants, entropy_mesh, source_box, settings, tally, leak_edges, leak_bins, on_generation);
+    }
     // Cell temperatures are the default (GitHub #313, 2026-11-14): a material
     // cell whose declared temperature differs from its material's is pointed at
     // a copy of that material at the cell's temperature, as OpenMC's per-cell
@@ -1835,6 +1881,7 @@ fn weight_window_checkpoint(
                                 parent_lifetime_s: 0.0,
             time: 0.0,
                                 wgt: 1.0,
+                                ifp_ancestor: None,
                             },
                             weight,
                             Some(child_seed),
@@ -3072,6 +3119,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                         0
                     };
                     made_sites = n > 0;
+                    let banked_before = next_bank.len();
                     for _ in 0..n {
                         let (g_born, e_born, u_born, decay) =
                             nuc.sample_fission_neutron_openmc_timed(
@@ -3104,7 +3152,15 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                             parent_lifetime_s: lifetime_s,
                             time: time_s - decay,
                             wgt: 1.0 / ufs_w,
+                            ifp_ancestor: None,
                         });
+                    }
+                    // IFP scores at a collision that banked a site
+                    // (`p.fission()`), against the history's own ancestor.
+                    if let (Some(t), Some(ancestor)) = (tally, site.ifp_ancestor) {
+                        if next_bank.len() > banked_before {
+                            score_ifp(batch, t, w, ancestor);
+                        }
                     }
                 }
 
@@ -3258,6 +3314,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                                 parent_lifetime_s: 0.0,
             time: 0.0,
                                 wgt: 1.0,
+                                ifp_ancestor: None,
                             },
                             w,
                             None,
@@ -3316,6 +3373,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                                     parent_lifetime_s: 0.0,
             time: 0.0,
                                     wgt: 1.0,
+                                    ifp_ancestor: None,
                                 },
                                 w,
                                 None,
@@ -3388,7 +3446,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                         // `create_secondary` makes none below the energy cutoff.
                         if e2 >= vr.energy_cutoff_ev {
                             stack.push((
-                                Site { r, u: secondary_u, e: e2, delayed_group: my_group, parent_lifetime_s: 0.0, time: 0.0, wgt: 1.0 },
+                                Site { r, u: secondary_u, e: e2, delayed_group: my_group, parent_lifetime_s: 0.0, time: 0.0, wgt: 1.0, ifp_ancestor: None },
                                 w,
                                 None,
                                 ww_state,
@@ -3830,6 +3888,34 @@ fn initial_source(
     )
 }
 
+/// `SCORE_IFP_*` (`src/tallies/tally_scoring.cpp:943-1002`): weight times the
+/// ancestor's lifetime, weight when it was delayed (binned by its group under a
+/// delayed-group filter), and weight. No flux: a collision tally that counts.
+fn score_ifp(batch: &mut [f64], tally: &Tally, weight: f64, (group, lifetime): (usize, f64)) {
+    let groups = tally.filters.iter().find_map(|f| match f {
+        crate::tally::filter::FilterKind::DelayedGroup(g) => Some(&g.groups),
+        _ => None,
+    });
+    let n_scores = tally.scores.len();
+    for (i, score) in tally.scores.iter().enumerate() {
+        let (value, bin) = match score {
+            crate::tally::tally::ScoreType::IfpTimeNumerator => (lifetime * weight, 0),
+            crate::tally::tally::ScoreType::IfpDenominator => (weight, 0),
+            crate::tally::tally::ScoreType::IfpBetaNumerator if group > 0 => match groups {
+                Some(groups) => match groups.iter().position(|&g| g == group - 1) {
+                    Some(bin) => (weight, bin),
+                    None => continue,
+                },
+                None => (weight, 0),
+            },
+            _ => continue,
+        };
+        if let Some(slot) = batch.get_mut(bin * n_scores + i) {
+            *slot += value;
+        }
+    }
+}
+
 /// The next generation's source from the fission bank of generation `gen`
 /// (0-based): ~~[`resample`] on the run's stream, or under
 /// `SeedingMode::OpenMc`~~ (only seeding since 2026-12-19) `synchronize_bank`'s comb on
@@ -3866,7 +3952,7 @@ fn sample_external_sources(
             let source = if sources.len() > 1 { &sources[choose.sample(&mut seed)] } else { &sources[0] };
             let inside = |r: Position| geom.locate(r, Direction::new(0.0, 0.0, 1.0), SurfaceToken::NONE).is_some();
             let (site, time) = source.sample_openmc(&mut seed, inside, e_max);
-            Site { r: site.r, u: site.u, e: site.e, delayed_group: None, parent_lifetime_s: 0.0, time, wgt: site.wgt }
+            Site { r: site.r, u: site.u, e: site.e, delayed_group: None, parent_lifetime_s: 0.0, time, wgt: site.wgt, ifp_ancestor: None }
         })
         .collect()
 }
@@ -3961,6 +4047,7 @@ fn sample_box_source_openmc(
                 parent_lifetime_s: 0.0,
             time: 0.0,
                 wgt: 1.0,
+                ifp_ancestor: None,
             });
             break;
         }
@@ -4418,7 +4505,7 @@ mod leakage_tests {
 
         // The sites carry 1/weight: bank one generation by hand through the helper.
         let vr = crate::physics::variance_reduction::VarianceReduction::default().with_ufs(mesh(2));
-        let mk = |x: f64| Site { r: Position::new(x, 0.0, 0.0), u: Direction::new(1.0, 0.0, 0.0), e: 1.0e6, delayed_group: None, parent_lifetime_s: 0.0, time: 0.0, wgt: 1.0 };
+        let mk = |x: f64| Site { r: Position::new(x, 0.0, 0.0), u: Direction::new(1.0, 0.0, 0.0), e: 1.0e6, delayed_group: None, parent_lifetime_s: 0.0, time: 0.0, wgt: 1.0, ifp_ancestor: None };
         // 3 sites in the +x half, 1 in the -x half: weights differ by element.
         let source = vec![mk(3.0), mk(4.0), mk(5.0), mk(-3.0)];
         let mut source = source;
@@ -5197,6 +5284,7 @@ impl CsgPowerIteration {
                 i,
                 &outcome,
                 &next_bank[before..],
+                site.delayed_group,
                 &mut totals,
                 &mut ifp_scores,
                 &mut next_lineage,
@@ -5304,6 +5392,7 @@ impl CsgPowerIteration {
                     i,
                     &h.outcome,
                     &next_bank[before..],
+                    self.source[i].delayed_group,
                     &mut totals,
                     &mut ifp_scores,
                     &mut next_lineage,
@@ -5476,6 +5565,7 @@ fn account_history(
     i: usize,
     outcome: &HistoryOutcome,
     banked: &[Site],
+    parent_group: Option<usize>,
     totals: &mut GenerationTotals,
     ifp_scores: &mut crate::physics::ifp::IfpTallies,
     next_lineage: &mut Vec<crate::physics::ifp::IfpLineage>,
@@ -5494,8 +5584,10 @@ fn account_history(
         for _ in 0..outcome.ends.fissions() {
             ifp_scores.score_fission(settings, parent, 1.0);
         }
+        // OpenMC's `ifp()` records the fissioning neutron's own birth group
+        // (`p.delayed_group()`), not the new site's (`src/ifp.cpp:13-26`).
+        let group = parent_group.map_or(0, |g| g + 1);
         for s in banked {
-            let group = s.delayed_group.map_or(0, |g| g + 1);
             next_lineage.push(parent.push(settings, group, s.parent_lifetime_s));
         }
     }

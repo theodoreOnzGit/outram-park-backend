@@ -213,6 +213,9 @@ pub struct KeffSettings {
     /// stop a run after 2 active generations.~~ **CORRECTED 2026-11-19**
     /// (gh:#703).
     pub keff_trigger_min_active: usize,
+    /// OpenMC's `ifp_n_generation` (default 10): ancestors back an IFP score
+    /// reads. Used only when the run's tally has an IFP score (gh:#2201).
+    pub ifp_n_generation: usize,
     /// **Generations per batch**, OpenMC's `<generations_per_batch>`
     /// (gh:#2201). Default 1. `n_inactive` and `n_active` stay counts of
     /// *generations*: a deck of `b` batches is `b * generations_per_batch` of
@@ -329,6 +332,7 @@ impl Default for KeffSettings {
             variance_reduction: Default::default(),
             keff_trigger: None,
             keff_trigger_min_active: 20,
+            ifp_n_generation: 10,
             generations_per_batch: 1,
             max_lost_particles: 10,
             normalise_tallies: true,
