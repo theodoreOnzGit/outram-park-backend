@@ -24,8 +24,9 @@
 //! is tested in `outram-mc-libs`.
 
 use nee_soon::htr10_rmc::core_model::assemble_explicit_triso;
-use nee_soon::htr10_rmc::data::{Htr10DataConfig, Htr10NuclideLayout, ThermalLaw};
+use nee_soon::htr10_rmc::data::{Htr10DataConfig, Htr10NuclideLayout};
 use nee_soon::htr10_rmc::materials::{htr10_material_set, Htr10MaterialConfig};
+use nee_soon::htr10_rmc::openmc_export::materials_xml;
 use outram_mc_libs::geometry::cell::SurfaceToken;
 use outram_mc_libs::geometry::position::{Direction, Position};
 use outram_mc_libs::openmc_xml::{read_model, write_geometry};
@@ -36,22 +37,6 @@ use std::fmt::Write as _;
 fn fail(what: String) -> ! {
     eprintln!("htr10_openmc_xml_export: {what}");
     std::process::exit(1)
-}
-
-/// The library's table for a thermal law.
-fn table(law: ThermalLaw) -> &'static str {
-    match law {
-        ThermalLaw::Graphite { mat: 30, .. } => "c_Graphite",
-        ThermalLaw::Graphite { mat: 31, .. } => "c_Graphite_10p",
-        ThermalLaw::Graphite { mat: 32, .. } => "c_Graphite_30p",
-        ThermalLaw::Graphite { file, mat } => fail(format!("graphite law {file} MAT {mat}")),
-        ThermalLaw::CInSiC => "c_C_in_SiC",
-        ThermalLaw::SiInSiC => "c_Si_in_SiC",
-        ThermalLaw::UInUO2 => "c_U_in_UO2",
-        ThermalLaw::OInUO2 => "c_O_in_UO2",
-        ThermalLaw::IronMetal => "c_Fe56",
-        ThermalLaw::AluminumMetal => "c_Al27",
-    }
 }
 
 fn argument(args: &[String], i: usize, default: usize) -> usize {
@@ -91,41 +76,10 @@ fn main() {
         Err(e) => fail(e.to_string()),
     };
 
-    let mut xml = String::from("<?xml version='1.0' encoding='utf-8'?>\n<model>\n<materials>\n");
-    for &m in &used {
-        let material = &materials[m];
-        let mut nuclides: Vec<(&str, f64)> = Vec::new();
-        let mut tables: Vec<&str> = Vec::new();
-        for component in &material.components {
-            if component.atom_density <= 0.0 {
-                continue;
-            }
-            let slot = &layout.slots[component.nuclide_idx];
-            match nuclides.iter_mut().find(|(name, _)| *name == slot.name) {
-                Some(entry) => entry.1 += component.atom_density,
-                None => nuclides.push((slot.name, component.atom_density)),
-            }
-            if let Some(law) = slot.thermal {
-                if !tables.contains(&table(law)) {
-                    tables.push(table(law));
-                }
-            }
-        }
-        if nuclides.is_empty() {
-            fail(format!("material {} is empty", material.name));
-        }
-        let name = material.name.replace('&', "&amp;").replace('<', "&lt;");
-        let _ = writeln!(xml, "<material id=\"{}\" name=\"{name}\">", m + 1);
-        xml.push_str("<density units=\"sum\"/>\n");
-        for (nuclide, density) in nuclides {
-            let _ = writeln!(xml, "<nuclide name=\"{nuclide}\" ao=\"{density}\"/>");
-        }
-        for t in tables {
-            let _ = writeln!(xml, "<sab name=\"{t}\"/>");
-        }
-        xml.push_str("</material>\n");
-    }
-    xml.push_str("</materials>\n");
+    let mut xml = match materials_xml(&used, &materials, &layout) {
+        Ok(xml) => xml,
+        Err(e) => fail(e),
+    };
     xml.push_str(&geometry);
     let (r, h) = (core.bed_radius, core.bed_half_height);
     let _ = write!(

@@ -140,7 +140,7 @@ fn resonant_nuclide(name: &str, resonance: Resonance) -> Nuclide {
 fn thermal(table: &str) -> ThermalScattering {
     let path = library().join("thermal").join(format!("{table}.h5"));
     let mut last = String::new();
-    for label in ["294K", "296K"] {
+    for label in ["294K", "296K", "300K"] {
         match read_thermal_selected(&path, None, Some(label)) {
             Ok(read) => return ThermalScattering::from_hdf5_thermal(read),
             Err(e) => last = e.to_string(),
@@ -306,7 +306,7 @@ fn assert_lost(ours: &[LostParticle], (n, expected): (usize, u64)) {
 
 /// A fixed-source deck: every tally's digest, bit for bit. There is no k or
 /// source bank to compare.
-fn compare_fixed(geometry: Geometry, source: FixedSource, particles: usize, batches: usize, seed: u64, ptables: bool, multipole: bool, cutoffs: (f64, f64), fission_neutrons: bool, shared_secondaries: bool, tune: fn(&mut VarianceReduction), bound: &[(&str, &[&str])], tallies: Vec<(Tally, usize, u64, &[&str])>, tracks: (usize, u64), lost: (usize, u64)) {
+fn compare_fixed(geometry: Geometry, source: FixedSource, particles: usize, batches: usize, seed: u64, ptables: bool, multipole: bool, resonance: Option<Resonance>, cutoffs: (f64, f64), fission_neutrons: bool, shared_secondaries: bool, tune: fn(&mut VarianceReduction), bound: &[(&str, &[&str])], tallies: Vec<(Tally, usize, u64, &[&str])>, tracks: (usize, u64), lost: (usize, u64)) {
     let mut settings = outrammc::Settings::fixed_source(particles, batches).seed(seed);
     tune(&mut settings.options.variance_reduction);
     // `settings.cutoff`: energy [eV] and time [s].
@@ -315,7 +315,7 @@ fn compare_fixed(geometry: Geometry, source: FixedSource, particles: usize, batc
     settings.options.variance_reduction.create_fission_neutrons = fission_neutrons;
     settings.shared_secondary_bank = shared_secondaries;
     let mut model = outrammc::Model::new(geometry, settings);
-    let nuclides = load(&mut model, ptables, multipole, None, bound);
+    let nuclides = load(&mut model, ptables, multipole, resonance, bound);
     for (tally, bins, expected, split) in tallies {
         let mut tally = with_nuclides(tally, split, &nuclides);
         let _ = model.run_fixed_source(&nuclides, &source, Some(&mut tally));
@@ -1129,6 +1129,7 @@ fn create_fission_neutrons_matches_openmc() {
         1,
         true,
         false,
+        None,
         (0.0, f64::INFINITY),
         false,
         false,
@@ -1363,6 +1364,7 @@ fn energy_cutoff_matches_openmc() {
         1,
         true,
         false,
+        None,
         (4.0, f64::INFINITY),
         true,
         false,
@@ -1831,6 +1833,7 @@ fn filter_meshborn_matches_openmc() {
         1,
         true,
         false,
+        None,
         (0.0, f64::INFINITY),
         true,
         false,
@@ -1996,6 +1999,7 @@ fn fixed_source_matches_openmc() {
         1,
         true,
         false,
+        None,
         (0.0, f64::INFINITY),
         true,
         false,
@@ -2249,6 +2253,7 @@ fn lattice_corner_crossing_matches_openmc() {
         1,
         true,
         false,
+        None,
         (0.0, f64::INFINITY),
         true,
         false,
@@ -2579,6 +2584,7 @@ fn lattice_large_pitch_matches_openmc() {
         1,
         true,
         false,
+        None,
         (0.0, f64::INFINITY),
         true,
         false,
@@ -2754,6 +2760,7 @@ fn particle_production_fission_local_matches_openmc() {
         1,
         true,
         false,
+        None,
         (0.0, f64::INFINITY),
         true,
         false,
@@ -2780,6 +2787,7 @@ fn particle_production_fission_shared_matches_openmc() {
         1,
         true,
         false,
+        None,
         (0.0, f64::INFINITY),
         true,
         true,
@@ -2836,6 +2844,7 @@ fn particle_restart_fixed_matches_openmc() {
         1,
         true,
         false,
+        None,
         (0.0, f64::INFINITY),
         true,
         false,
@@ -2862,6 +2871,7 @@ fn particle_restart_fixed_shared_secondary_matches_openmc() {
         1,
         true,
         false,
+        None,
         (0.0, f64::INFINITY),
         true,
         true,
@@ -3706,6 +3716,7 @@ fn surface_source_read_matches_openmc() {
         1,
         true,
         false,
+        None,
         (0.0, f64::INFINITY),
         true,
         false,
@@ -3736,6 +3747,7 @@ fn surface_source_write_matches_openmc() {
         1,
         true,
         false,
+        None,
         (0.0, f64::INFINITY),
         true,
         false,
@@ -5571,6 +5583,7 @@ fn time_cutoff_matches_openmc() {
         1,
         true,
         false,
+        None,
         (0.0, 1e-07),
         true,
         false,
@@ -5638,6 +5651,7 @@ fn torus_large_major_matches_openmc() {
         1,
         true,
         false,
+        None,
         (0.0, f64::INFINITY),
         true,
         false,
@@ -6342,6 +6356,7 @@ fn void_matches_openmc() {
         1,
         true,
         false,
+        None,
         (0.0, f64::INFINITY),
         true,
         false,
@@ -6373,6 +6388,7 @@ fn weightwindows_survival_biasing_local_matches_openmc() {
         1,
         true,
         false,
+        None,
         (0.0, f64::INFINITY),
         true,
         false,
@@ -6415,6 +6431,7 @@ fn weightwindows_survival_biasing_shared_matches_openmc() {
         1,
         true,
         false,
+        None,
         (0.0, f64::INFINITY),
         true,
         true,

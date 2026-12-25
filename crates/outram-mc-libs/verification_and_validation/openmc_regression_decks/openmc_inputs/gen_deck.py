@@ -28,6 +28,21 @@ class Unsupported(Exception):
     pass
 
 
+def tile_list(names):
+    """A rect lattice's universes. A long list is run-length encoded: rustc
+    needs tens of minutes for a literal of thousands of `clone()`s."""
+    if len(names) <= 1000:
+        return "vec![" + ", ".join(f"{n}.clone()" for n in names) + "]"
+    runs = []
+    for n in names:
+        if runs and runs[-1][0] == n:
+            runs[-1][1] += 1
+        else:
+            runs.append([n, 1])
+    text = ", ".join(f"(&{n}, {c})" for n, c in runs)
+    return f"[{text}].iter().flat_map(|&(u, n)| core::iter::repeat_n(u.clone(), n)).collect()"
+
+
 def num(x):
     x = float(x)
     if math.isinf(x):
@@ -541,7 +556,7 @@ def emit_fixed(name, xml, st, model, lines, tally_text, tracks, lost):
         source = "FixedSource::Surface(std::sync::Arc::new(recorded))"
     lines.append(
         f"    compare_fixed(\n        root,\n        {source},\n        {st.particles},\n"
-        f"        {st.batches},\n        {1 if st.seed is None else st.seed},\n        {ptables},\n        {multipole_on(settings_xml)},\n"
+        f"        {st.batches},\n        {1 if st.seed is None else st.seed},\n        {ptables},\n        {multipole_on(settings_xml)},\n        {resonance_scattering(xml)},\n"
         f"        ({num(cutoffs.get('energy_neutron', 0.0))}, "
         f"{num(cutoffs['time_neutron']) if 'time_neutron' in cutoffs else 'f64::INFINITY'}),\n"
         f"        {fission},\n"
@@ -568,7 +583,7 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
     xml = ET.fromstring(deck_text)
     st = model.settings
     allowed = {"particles", "batches", "inactive", "run_mode", "source", "seed", "output",
-               "temperature_default", "temperature_method", "track", "keff_trigger", "trigger", "verbosity", "electron_treatment",
+               "temperature_default", "temperature_method", "source_rejection_fraction", "track", "keff_trigger", "trigger", "verbosity", "electron_treatment",
                # output and diagnostics only; k does not depend on them
                "entropy_mesh", "mesh", "state_point", "source_point", "confidence_intervals",
                "trace", "log_grid_bins", "summary",
@@ -615,7 +630,9 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
         # The test library holds 294 K data; upstream's nearest-temperature
         # default takes it for 293.6 K and 294 K alike.
         temperature = m.temperature if m.temperature is not None else default_temperature
-        if temperature not in (293.6, 294.0):
+        # 300.15 K (the pebble cells, gh:#2231): 294 K is still nearest, and
+        # the material keeps its own temperature for the free gas.
+        if temperature not in (293.6, 294.0, 300.15):
             raise Unsupported(f"material temperature {temperature}")
         parts = densities[m.id]
         body = f'material("m{m.id}", &[{", ".join(f"({chr(34)}{n}{chr(34)}, {num(d)})" for n, d in parts)}])'
@@ -743,7 +760,7 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
             tiles = []
             for plane in planes:            # z from low to high
                 for row in plane[::-1]:     # OpenMC lists the top row first
-                    tiles.extend(f"{universe(u)}.clone()" for u in row)
+                    tiles.extend(universe(u) for u in row)
             ll, pitch = list(lat.lower_left), list(lat.pitch)
             shape = [len(planes[0][0]), len(planes[0]), len(planes)]
             if len(ll) == 2:
@@ -752,7 +769,7 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
             outer = outer_of()
             lines.append(
                 f"    let {var} = RectLattice::from_cm([{', '.join(num(x) for x in ll)}], "
-                f"[{', '.join(num(x) for x in pitch)}], {shape}, vec![{', '.join(tiles)}]){outer};")
+                f"[{', '.join(num(x) for x in pitch)}], {shape}, {tile_list(tiles)}){outer};")
         else:
             def rings(level):
                 return "vec![" + ", ".join(

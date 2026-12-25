@@ -272,6 +272,7 @@ pub mod control_rod;
 pub mod data;
 pub mod data_jobs;
 pub mod materials;
+pub mod openmc_export;
 pub mod plots;
 pub mod keff_vs_height;
 pub mod zones;

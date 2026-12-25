@@ -248,6 +248,50 @@ impl Htr10Cell {
         }
     }
 
+    /// **One graphite (dummy) pebble** and helium in the reflective 6 cm cube
+    /// of [`Self::single_pebble`], surface-tracked (gh:#2231, step 1). It
+    /// holds no fuel, so it is run as a fixed source.
+    #[must_use]
+    pub fn single_graphite_pebble() -> Self {
+        let r_pebble = 0.5 * SekerCell::from_paper().ball_diameter;
+        let r = BoundaryType::Reflective;
+        // 0 the pebble, 1..6 the cube.
+        let mut surfaces = vec![sphere([0.0; 3], r_pebble)];
+        surfaces.extend([
+            SurfaceKind::x_plane(-r_pebble, r),
+            SurfaceKind::x_plane(r_pebble, r),
+            SurfaceKind::y_plane(-r_pebble, r),
+            SurfaceKind::y_plane(r_pebble, r),
+            SurfaceKind::z_plane(-r_pebble, r),
+            SurfaceKind::z_plane(r_pebble, r),
+        ]);
+        let region = intersection((1..7).map(|i| if i % 2 == 1 { out(i) } else { ins(i) }));
+        let mut cells = vec![root_cell(region, CellFill::Universe(1), usize::MAX)];
+        let mut universes = vec![Universe::new(0, vec![0])];
+        // One site, present and not fuelled.
+        let keys = [(0u32, 1u32)];
+        let key_universe = build_tile_universes(
+            &keys,
+            &[[0.0; 3]],
+            &[(0, 0)],
+            0,
+            mat::GRAPHITE,
+            &mut cells,
+            &mut universes,
+        );
+        debug_assert_eq!(key_universe[&keys[0]], 1);
+        Self {
+            kind: CellKind::SinglePebble,
+            geometry: Geometry::new(surfaces, cells, universes, Vec::new(), 0),
+            half_extent: [r_pebble; 3],
+            volume_cm3: (2.0 * r_pebble).r_powi(3),
+            triso_particles: 0,
+            fuel_balls: 0,
+            dummy_balls: 1,
+            balls: vec![([0.0; 3], false)],
+        }
+    }
+
     /// The single pebble of `design` with **explicit TRISO centres** in place
     /// of the core's cubic lattice, inside `boundary` (gh:#1707).
     ///

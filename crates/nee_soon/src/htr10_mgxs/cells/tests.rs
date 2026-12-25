@@ -127,3 +127,20 @@ fn rings_out_of_range_are_refused() {
     let r = std::panic::catch_unwind(|| Htr10Cell::seker_cluster(4));
     assert!(r.is_err());
 }
+
+#[test]
+fn graphite_pebble_is_graphite_inside_and_helium_at_the_cube_corner() {
+    let cell = super::Htr10Cell::single_graphite_pebble();
+    let u = outram_mc_libs::geometry::position::Direction { u: 0.48, v: 0.6, w: 0.64 };
+    let at = |x: f64| {
+        cell.geometry
+            .locate(
+                outram_mc_libs::geometry::position::Position::new(x, x, x),
+                u,
+                outram_mc_libs::geometry::cell::SurfaceToken::NONE,
+            )
+            .and_then(|path| path.material)
+    };
+    assert_eq!(at(0.1), Some(crate::htr10_rmc::core_model::mat::GRAPHITE));
+    assert_eq!(at(2.9), Some(crate::htr10_rmc::core_model::mat::HELIUM));
+}
