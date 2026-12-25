@@ -50,26 +50,6 @@
 //! | `collision_track_case_5_universe_id` | its collision-track records |
 //! | `collision_track_case_6_deposited_energy_threshold` | its collision-track records |
 //! | `collision_track_case_7_all_parameters_used_together` | its collision-track records |
-//! | `diff_tally` | tally 1: tally derivative |
-//! | `diff_tally` | tally 2: tally derivative |
-//! | `diff_tally` | tally 3: tally derivative |
-//! | `diff_tally` | tally 4: tally derivative |
-//! | `diff_tally` | tally 5: tally derivative |
-//! | `diff_tally` | tally 6: tally derivative |
-//! | `diff_tally` | tally 7: tally derivative |
-//! | `diff_tally` | tally 8: tally derivative |
-//! | `diff_tally` | tally 9: tally derivative |
-//! | `diff_tally` | tally 10: tally derivative |
-//! | `diff_tally` | tally 11: tally derivative |
-//! | `diff_tally` | tally 12: tally derivative |
-//! | `diff_tally` | tally 13: tally derivative |
-//! | `diff_tally` | tally 14: tally derivative |
-//! | `diff_tally` | tally 15: tally derivative |
-//! | `diff_tally` | tally 16: tally derivative |
-//! | `diff_tally` | tally 17: tally derivative |
-//! | `diff_tally` | tally 18: tally derivative |
-//! | `diff_tally` | tally 19: tally derivative |
-//! | `diff_tally` | tally 20: tally derivative |
 //! | `multipole` | tally 1: score (n,p) |
 //! | `surface_source_write_case_01` | its surface-source file |
 //! | `surface_source_write_case_02` | its surface-source file |
@@ -114,6 +94,7 @@ use outram_mc_libs::outrammc::{CylindricalMesh, MaterialFromFilter, MeshBornFilt
 use outram_mc_libs::outrammc::{AzimuthalFilter, CellBornFilter, CellFromFilter, CollisionFilter, PolarFilter, TimeFilter};
 use outram_mc_libs::outrammc::{NuclideFilter, ScoreType, Tally};
 use outram_mc_libs::outrammc::{ParticleProductionFilter, ParticleType};
+use outram_mc_libs::outrammc::{DerivativeVariable, TallyDerivative};
 use outram_mc_libs::tally::filter::OpenMcSphericalHarmonicsFilter;
 use outram_mc_libs::tally::filter_extra::{EnergyFunctionFilter, Interpolation, ReactionFilter};
 use std::path::PathBuf;
@@ -307,6 +288,20 @@ fn assert_tracks(ours: &[TrackState], (n, expected): (usize, u64)) {
 
 /// The deck's `<nuclides>` of a tally, as the last filter; `total` is `None`.
 fn with_nuclides(mut tally: Tally, names: &[&str], nuclides: &[Nuclide]) -> Tally {
+    // The nuclide of a nuclide-density derivative, by name.
+    let names: Vec<&str> = names
+        .iter()
+        .filter_map(|n| match n.strip_prefix("d/d") {
+            Some(name) => {
+                let Some(i) = nuclides.iter().position(|n| n.name == name) else { panic!("tally {}: {name} is not loaded", tally.id) };
+                if let Some(d) = tally.derivative.as_mut() {
+                    d.variable = DerivativeVariable::NuclideDensity { nuclide_idx: i };
+                }
+                None
+            }
+            None => Some(*n),
+        })
+        .collect();
     if !names.is_empty() {
         let index = |name: &str| match nuclides.iter().position(|n| n.name == name) {
             Some(i) => Some(i),
@@ -321,7 +316,9 @@ fn with_nuclides(mut tally: Tally, names: &[&str], nuclides: &[Nuclide]) -> Tall
         let estimator = tally.estimator;
         // A trigger's score index holds: the nuclide bins are a filter.
         let triggers = tally.triggers.clone();
+        let derivative = tally.derivative;
         tally = Tally::new(tally.id, "", filters, tally.scores.clone()).with_estimator(estimator);
+        tally.derivative = derivative;
         tally.triggers = triggers;
     }
     tally
@@ -1048,7 +1045,7 @@ fn diff_tally_matches_openmc() {
         &[0x3febea17ccc8e940, 0x3fe69ff242a31b54, 0x3ff0a45bc3bf0bc3],
         (0x3febf0eb324e095d, 0x3fb89de286935345),
         &[0xaacc9d33c8d03d1c, 0xc7afd40a2d7841b4],
-        vec![],
+        vec![(Tally::new(1, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 2] })], vec![ScoreType::Flux]).with_estimator(TallyEstimator::Collision).with_derivative(TallyDerivative { material_idx: 2, variable: DerivativeVariable::Density }), 2, 0x00f533791c6baa32, &[][..]), (Tally::new(2, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 2] })], vec![ScoreType::Flux]).with_estimator(TallyEstimator::Collision).with_derivative(TallyDerivative { material_idx: 0, variable: DerivativeVariable::Density }), 2, 0x9790b01fda7976d7, &[][..]), (Tally::new(3, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 2] })], vec![ScoreType::Flux]).with_estimator(TallyEstimator::Collision).with_derivative(TallyDerivative { material_idx: 0, variable: DerivativeVariable::NuclideDensity { nuclide_idx: 0 } }), 2, 0xe4cfb06218cf6180, &["d/dO16"][..]), (Tally::new(4, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 2] })], vec![ScoreType::Flux]).with_estimator(TallyEstimator::Collision).with_derivative(TallyDerivative { material_idx: 0, variable: DerivativeVariable::NuclideDensity { nuclide_idx: 0 } }), 2, 0xc952b844b4b00b1e, &["d/dU235"][..]), (Tally::new(5, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 2] })], vec![ScoreType::Flux]).with_estimator(TallyEstimator::Collision).with_derivative(TallyDerivative { material_idx: 0, variable: DerivativeVariable::Temperature }), 2, 0x9f023fd1c686dc97, &[][..]), (Tally::new(6, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 2] })], vec![ScoreType::Total, ScoreType::Absorption, ScoreType::Scatter, ScoreType::Fission, ScoreType::NuFission]).with_estimator(TallyEstimator::Collision).with_derivative(TallyDerivative { material_idx: 2, variable: DerivativeVariable::Density }), 20, 0x9a050c6d716f9596, &["total", "U235"][..]), (Tally::new(7, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 2] })], vec![ScoreType::Total, ScoreType::Absorption, ScoreType::Scatter, ScoreType::Fission, ScoreType::NuFission]).with_estimator(TallyEstimator::Collision).with_derivative(TallyDerivative { material_idx: 0, variable: DerivativeVariable::Density }), 20, 0x1d051d89e9d1f02c, &["total", "U235"][..]), (Tally::new(8, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 2] })], vec![ScoreType::Total, ScoreType::Absorption, ScoreType::Scatter, ScoreType::Fission, ScoreType::NuFission]).with_estimator(TallyEstimator::Collision).with_derivative(TallyDerivative { material_idx: 0, variable: DerivativeVariable::NuclideDensity { nuclide_idx: 0 } }), 20, 0xf72a36fa781ff827, &["total", "U235", "d/dO16"][..]), (Tally::new(9, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 2] })], vec![ScoreType::Total, ScoreType::Absorption, ScoreType::Scatter, ScoreType::Fission, ScoreType::NuFission]).with_estimator(TallyEstimator::Collision).with_derivative(TallyDerivative { material_idx: 0, variable: DerivativeVariable::NuclideDensity { nuclide_idx: 0 } }), 20, 0xbc540b89252d59dc, &["total", "U235", "d/dU235"][..]), (Tally::new(10, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 2] })], vec![ScoreType::Total, ScoreType::Absorption, ScoreType::Scatter, ScoreType::Fission, ScoreType::NuFission]).with_estimator(TallyEstimator::Collision).with_derivative(TallyDerivative { material_idx: 0, variable: DerivativeVariable::Temperature }), 20, 0x8d3b22f0e2ddcf5a, &["total", "U235"][..]), (Tally::new(11, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 2] })], vec![ScoreType::Absorption]).with_estimator(TallyEstimator::Analog).with_derivative(TallyDerivative { material_idx: 2, variable: DerivativeVariable::Density }), 2, 0x7f1e08cef5a4fb9c, &[][..]), (Tally::new(12, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 2] })], vec![ScoreType::Absorption]).with_estimator(TallyEstimator::Analog).with_derivative(TallyDerivative { material_idx: 0, variable: DerivativeVariable::Density }), 2, 0x4c2ec81d34f49f0a, &[][..]), (Tally::new(13, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 2] })], vec![ScoreType::Absorption]).with_estimator(TallyEstimator::Analog).with_derivative(TallyDerivative { material_idx: 0, variable: DerivativeVariable::NuclideDensity { nuclide_idx: 0 } }), 2, 0xed1dcb7119e1f067, &["d/dO16"][..]), (Tally::new(14, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 2] })], vec![ScoreType::Absorption]).with_estimator(TallyEstimator::Analog).with_derivative(TallyDerivative { material_idx: 0, variable: DerivativeVariable::NuclideDensity { nuclide_idx: 0 } }), 2, 0x140fb0f7169ff6fc, &["d/dU235"][..]), (Tally::new(15, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 2] })], vec![ScoreType::Absorption]).with_estimator(TallyEstimator::Analog).with_derivative(TallyDerivative { material_idx: 0, variable: DerivativeVariable::Temperature }), 2, 0xdac6e806200e40ae, &[][..]), (Tally::new(16, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 2] }), FilterKind::EnergyOut(EnergyOutFilter { bins: vec![0.0, 0.625, 20000000.0] })], vec![ScoreType::NuFission, ScoreType::Scatter]).with_estimator(TallyEstimator::Analog).with_derivative(TallyDerivative { material_idx: 2, variable: DerivativeVariable::Density }), 16, 0x2e043b842e7c3260, &["total", "U235"][..]), (Tally::new(17, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 2] }), FilterKind::EnergyOut(EnergyOutFilter { bins: vec![0.0, 0.625, 20000000.0] })], vec![ScoreType::NuFission, ScoreType::Scatter]).with_estimator(TallyEstimator::Analog).with_derivative(TallyDerivative { material_idx: 0, variable: DerivativeVariable::Density }), 16, 0x449bf856448a33f8, &["total", "U235"][..]), (Tally::new(18, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 2] }), FilterKind::EnergyOut(EnergyOutFilter { bins: vec![0.0, 0.625, 20000000.0] })], vec![ScoreType::NuFission, ScoreType::Scatter]).with_estimator(TallyEstimator::Analog).with_derivative(TallyDerivative { material_idx: 0, variable: DerivativeVariable::NuclideDensity { nuclide_idx: 0 } }), 8, 0x3555bdd4ccb5ba96, &["U235", "d/dO16"][..]), (Tally::new(19, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 2] }), FilterKind::EnergyOut(EnergyOutFilter { bins: vec![0.0, 0.625, 20000000.0] })], vec![ScoreType::NuFission, ScoreType::Scatter]).with_estimator(TallyEstimator::Analog).with_derivative(TallyDerivative { material_idx: 0, variable: DerivativeVariable::NuclideDensity { nuclide_idx: 0 } }), 8, 0x23f5e3b27e7c8b94, &["U235", "d/dU235"][..]), (Tally::new(20, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 2] }), FilterKind::EnergyOut(EnergyOutFilter { bins: vec![0.0, 0.625, 20000000.0] })], vec![ScoreType::NuFission, ScoreType::Scatter]).with_estimator(TallyEstimator::Analog).with_derivative(TallyDerivative { material_idx: 0, variable: DerivativeVariable::Temperature }), 8, 0x83eb293baa9440e2, &["U235"][..])],
         (42445, 0xe28319448397b312),
     );
 }

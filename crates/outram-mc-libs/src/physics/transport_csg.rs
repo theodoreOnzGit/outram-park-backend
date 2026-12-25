@@ -66,6 +66,7 @@
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
+use crate::tally::differential::FluxDerivs;
 use crate::tally::scoring::score_collision_point_hist;
 use crate::tally::tally::TallyEstimator;
 use crate::tally::scoring::{ScorePoint, SegmentPoint};
@@ -2009,6 +2010,31 @@ fn score_flight(
         return;
     }
     let n_gamma = t.scores.iter().any(|s| matches!(s, crate::tally::tally::ScoreType::NGamma));
+    // `apply_derivative_to_score`: each score of a differential tally, times
+    // its factor. `bin` is the nuclide bin, `base` the cross sections it is
+    // scored with, `sums` the scores already summed per nuclide.
+    let differentiate = |sums: Vec<Option<f64>>, bin: Option<usize>, base: Option<&crate::material::material::MacroXs>, cache: &mut crate::material::material::NuclideXsCache| -> Vec<Option<f64>> {
+        let (Some(d), Some(m)) = (t.derivative, material) else {
+            // In a void only the flux derivative acts.
+            return match t.derivative {
+                Some(_) => t.scores.iter().map(|s| Some(crate::tally::scoring::track_length_value(s, hist.collision_flux.unwrap_or(distance), base, point.weight, point.energy) * hist.deriv_flux)).collect(),
+                None => sums,
+            };
+        };
+        let at = crate::tally::differential::At { material_idx: point.material_idx, material: m, nuclides, energy: point.energy, urr_seed };
+        let flux = hist.collision_flux.unwrap_or(distance);
+        t.scores
+            .iter()
+            .enumerate()
+            .map(|(i, s)| {
+                let v = sums.get(i).copied().flatten().unwrap_or_else(|| crate::tally::scoring::track_length_value(s, flux, base, point.weight, point.energy));
+                if v == 0.0 {
+                    return Some(0.0);
+                }
+                Some(v * crate::tally::differential::collision_factor(&d, hist.deriv_flux, s, bin, &at, macro_xs, cache))
+            })
+            .collect()
+    };
     let delayed = t.filters.iter().any(|f| matches!(f, crate::tally::filter::FilterKind::DelayedGroup(_)));
     let Some(bins) = nuclide_bins(t) else {
         if let (true, Some(m)) = (delayed, material) {
@@ -2025,10 +2051,16 @@ fn score_flight(
             let flux = hist.collision_flux.unwrap_or(point.weight * distance);
             let no_fission = macro_xs.is_some_and(|x| x.fission == 0.0);
             let sums = crate::tally::scoring::nuclide_sums(t, point.energy, flux, m, nuclides, None, no_fission, urr_seed, cache, hist.energy_after, hist.heating_k);
+            let sums = differentiate(sums, None, xs.as_ref(), cache);
             if !sums.is_empty() {
                 crate::tally::scoring::score_summed(batch, t, point, distance, xs.as_ref(), hist, &sums);
                 return;
             }
+        }
+        if t.derivative.is_some() {
+            let sums = differentiate(Vec::new(), None, xs.as_ref(), cache);
+            crate::tally::scoring::score_summed(batch, t, point, distance, xs.as_ref(), hist, &sums);
+            return;
         }
         score_one(batch, t, point, distance, xs.as_ref(), hist);
         return;
@@ -2069,10 +2101,16 @@ fn score_flight(
         if let Some(m) = material {
             let flux = of_bin.collision_flux.unwrap_or(point.weight * distance);
             let sums = crate::tally::scoring::nuclide_sums(t, point.energy, flux, m, nuclides, *nuclide, no_fission, urr_seed, cache, of_bin.energy_after, of_bin.heating_k);
+            let sums = differentiate(sums, *nuclide, xs.as_ref(), cache);
             if !sums.is_empty() {
                 crate::tally::scoring::score_summed(batch, t, point, distance, xs.as_ref(), &of_bin, &sums);
                 continue;
             }
+        }
+        if t.derivative.is_some() {
+            let sums = differentiate(Vec::new(), *nuclide, xs.as_ref(), cache);
+            crate::tally::scoring::score_summed(batch, t, point, distance, xs.as_ref(), &of_bin, &sums);
+            continue;
         }
         score_one(batch, t, point, distance, xs.as_ref(), &of_bin);
     }
@@ -2089,26 +2127,28 @@ fn score_reaction_tallies(
     tally: Option<&Tally>,
     extra: Option<&mut ExtraScoring>,
     batch: &mut [f64],
-    at_collision: &Option<(ScorePoint, crate::material::material::MacroXs, EventHistory, u64)>,
+    at_collision: &Option<(ScorePoint, crate::material::material::MacroXs, EventHistory, u64, FluxDerivs)>,
     event_mt: i32,
     energy_after: f64,
     material: &Material,
     nuclides: &[Nuclide],
     cache: &mut crate::material::material::NuclideXsCache,
 ) {
-    let Some((point, mxs, at, urr_seed)) = at_collision else { return };
+    let Some((point, mxs, at, urr_seed, derivs)) = at_collision else { return };
     let wants = waits_for_outcome;
     let mut at = *at;
     at.event_mt = event_mt;
     at.energy_after = Some(energy_after);
     if let Some(t) = tally {
         if wants(t) {
+            at.deriv_flux = derivs.of(t);
             score_flight(batch, t, point, 1.0, Some(mxs), &at, Some(material), nuclides, *urr_seed, cache);
         }
     }
     if let Some(x) = extra {
         x.each_tally(|t, batch| {
             if wants(t) {
+                at.deriv_flux = derivs.of(t);
                 score_flight(batch, t, point, 1.0, Some(mxs), &at, Some(material), nuclides, *urr_seed, cache);
             }
         });
@@ -2146,13 +2186,16 @@ fn score_analog_tallies(
     tally: Option<&Tally>,
     extra: Option<&mut ExtraScoring>,
     batch: &mut [f64],
-    at_collision: &Option<(ScorePoint, crate::material::material::MacroXs, EventHistory, u64)>,
+    at_collision: &Option<(ScorePoint, crate::material::material::MacroXs, EventHistory, u64, FluxDerivs)>,
     outcome: &CollisionOutcome,
-    nuc: &Nuclide,
+    nuclides: &[Nuclide],
+    material: &Material,
+    cache: &mut crate::material::material::NuclideXsCache,
     sites: &[Site],
     bank_secondaries: bool,
 ) {
-    let Some((point, mxs, at, _)) = at_collision else { return };
+    let nuc = &nuclides[outcome.nuclide];
+    let Some((point, mxs, at, urr_seed, derivs)) = at_collision else { return };
     let analog = |t: &Tally| t.estimator == TallyEstimator::Analog;
     if !(tally.is_some_and(analog) || extra.as_deref().is_some_and(|x| x.tallies().iter().any(analog))) {
         return;
@@ -2209,16 +2252,27 @@ fn score_analog_tallies(
     };
     if let Some(t) = tally {
         if analog(t) {
-            crate::tally::analog::score_analog(batch, t, point, &event, at);
+            let scale = analog_factors(t, derivs, point, material, nuclides, *urr_seed, outcome.nuclide, cache);
+            crate::tally::analog::score_analog(batch, t, point, &event, at, &scale);
         }
     }
     if let Some(x) = extra {
         x.each_tally(|t, batch| {
             if analog(t) {
-                crate::tally::analog::score_analog(batch, t, point, &event, at);
+                let scale = analog_factors(t, derivs, point, material, nuclides, *urr_seed, outcome.nuclide, cache);
+                crate::tally::analog::score_analog(batch, t, point, &event, at, &scale);
             }
         });
     }
+}
+
+/// `apply_derivative_to_score` for an analog tally: one factor per score, or
+/// none for a tally without a derivative.
+#[allow(clippy::too_many_arguments)]
+fn analog_factors(t: &Tally, derivs: &FluxDerivs, point: &ScorePoint, material: &Material, nuclides: &[Nuclide], urr_seed: u64, event_nuclide: usize, cache: &mut crate::material::material::NuclideXsCache) -> Vec<f64> {
+    let Some(d) = t.derivative else { return Vec::new() };
+    let at = crate::tally::differential::At { material_idx: point.material_idx, material, nuclides, energy: point.energy, urr_seed };
+    t.scores.iter().map(|s| crate::tally::differential::analog_factor(&d, derivs.of(t), s, &at, event_nuclide, cache)).collect()
 }
 
 /// [`score_flight`]'s deposit: a segment, or a point for a collision.
@@ -2522,6 +2576,17 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
         if !vr.fixed_source {
             hist.heating_k = Some(k_running);
         }
+        // `p.flux_derivs` (zeroed at each birth) and the collision whose
+        // term `score_collision_derivative` adds after that collision's
+        // scores: material, event nuclide, incident energy.
+        let mut derivs = FluxDerivs::default();
+        if let Some(t) = tally {
+            derivs.declare(t);
+        }
+        if let Some(x) = extra.as_deref() {
+            x.tallies().iter().for_each(|t| derivs.declare(t));
+        }
+        let mut pending_collision: Option<(usize, usize, f64)> = None;
 
         if let Some(t) = tracks.as_deref_mut() {
             // Unconditionally: `begin` is what counts a refused track, and
@@ -2854,6 +2919,22 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
             } else {
                 delta_flight = true;
             }
+            // Differential tallies: the last collision's term, then this
+            // flight's (`score_track_derivative`).
+            if !derivs.0.is_empty() && matches!(path.tracking, TrackingMethod::Surface) {
+                if let Some((m, nuclide, energy)) = pending_collision.take() {
+                    let at = crate::tally::differential::At { material_idx: m, material: &materials[m], nuclides, energy, urr_seed };
+                    for (d, flux) in derivs.0.iter_mut() {
+                        crate::tally::differential::collision(d, flux, &at, nuclide, &mut xs_memo.nuc);
+                    }
+                }
+                if let Some(m) = path.material {
+                    let at = crate::tally::differential::At { material_idx: m, material: &materials[m], nuclides, energy: e, urr_seed };
+                    for (d, flux) in derivs.0.iter_mut() {
+                        crate::tally::differential::track(d, flux, &at, d_col.min(d_bound.distance), &mut xs_memo.nuc);
+                    }
+                }
+            }
             if tally.is_some()
                 || extra
                     .as_deref()
@@ -3045,6 +3126,9 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                 let mat_temp = material.temperature_kelvin;
                 let ci = material.sample_nuclide_urr(e, seed, nuclides, urr_seed, &mut xs_memo.nuc);
                 let nuc_idx = material.components[ci].nuclide_idx;
+                if !derivs.0.is_empty() {
+                    pending_collision = Some((m, nuc_idx, e));
+                }
                 let ct_e_last = e;
                 // What a reaction-filtered tally scores with once the reaction
                 // is known (`score_collision_tally` runs after `collision`).
@@ -3067,12 +3151,16 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                         at.collision_flux = Some(w / mxs.total);
                         let point = ScorePoint { cell_idx, material_idx: m, universe_idx: leaf.universe, cell_instance, energy: e, position: r, direction: u, time: time_s, weight: w };
                         if let Some(t) = tally {
+                            at.deriv_flux = derivs.of(t);
                             score_flight(batch, t, &point, 1.0, Some(&mxs), &at, Some(material), nuclides, urr_seed, &mut xs_memo.nuc);
                         }
                         if let Some(x) = extra.as_deref_mut() {
-                            x.each_tally(|t, batch| score_flight(batch, t, &point, 1.0, Some(&mxs), &at, Some(material), nuclides, urr_seed, &mut xs_memo.nuc));
+                            x.each_tally(|t, batch| {
+                                at.deriv_flux = derivs.of(t);
+                                score_flight(batch, t, &point, 1.0, Some(&mxs), &at, Some(material), nuclides, urr_seed, &mut xs_memo.nuc);
+                            });
                         }
-                        reaction_point = Some((point, mxs, at, urr_seed));
+                        reaction_point = Some((point, mxs, at, urr_seed, derivs.clone()));
                     }
                 }
                 // gh:#2150/#2151: OpenMC's `keff_tally_collision`
@@ -3256,7 +3344,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     score_analog_tallies(
                         tally, extra.as_deref_mut(), batch, &reaction_point,
                         &CollisionOutcome { scatter: false, mt: ct_mt, e_out: e, u_out: u, nuclide: nuc_idx, micro: [x.total, x.absorption, x.fission, x.nu_fission], k: k_running, survival_biasing: vr.survival_biasing, scatter_yield: 1.0, mu: None },
-                        nuc, &next_bank[bank_before..],
+                        nuclides, material, &mut xs_memo.nuc, &next_bank[bank_before..],
                      vr.bank_secondaries,
                     );
                     if ct_on {
@@ -3274,7 +3362,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     score_analog_tallies(
                         tally, extra.as_deref_mut(), batch, &reaction_point,
                         &CollisionOutcome { scatter: false, mt: ct_mt, e_out: e, u_out: u, nuclide: nuc_idx, micro: [x.total, x.absorption, x.fission, x.nu_fission], k: k_running, survival_biasing: vr.survival_biasing, scatter_yield: 1.0, mu: None },
-                        nuc, &next_bank[bank_before..],
+                        nuclides, material, &mut xs_memo.nuc, &next_bank[bank_before..],
                      vr.bank_secondaries,
                     );
                     if ct_on {
@@ -3609,7 +3697,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                             score_analog_tallies(
                                 tally, extra.as_deref_mut(), batch, &reaction_point,
                                 &CollisionOutcome { scatter: true, mt: ct_mt, e_out: e, u_out: u, nuclide: nuc_idx, micro: [x.total, x.absorption, x.fission, x.nu_fission], k: k_running, survival_biasing: true, scatter_yield: match group { Rg::N2n => 2.0, Rg::N3n => 3.0, _ => other_yield }, mu: sampled_mu },
-                                nuc, &next_bank[bank_before..],
+                                nuclides, material, &mut xs_memo.nuc, &next_bank[bank_before..],
                              vr.bank_secondaries,
                             );
                             break 'history;
@@ -3620,7 +3708,7 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                 score_analog_tallies(
                     tally, extra.as_deref_mut(), batch, &reaction_point,
                     &CollisionOutcome { scatter: true, mt: ct_mt, e_out: e, u_out: u, nuclide: nuc_idx, micro: [x.total, x.absorption, x.fission, x.nu_fission], k: k_running, survival_biasing: vr.survival_biasing, scatter_yield: match group { Rg::N2n => 2.0, Rg::N3n => 3.0, _ => other_yield }, mu: sampled_mu },
-                    nuc, &next_bank[bank_before..],
+                    nuclides, material, &mut xs_memo.nuc, &next_bank[bank_before..],
                  vr.bank_secondaries,
                 );
                 record_track_state(&mut tracks, observe, r, u, e, time_s, w, TrackEvent::Scatter, cell_idx, Some(m));

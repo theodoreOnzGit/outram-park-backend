@@ -186,5 +186,17 @@ tests). Found and fixed on the way:
 | OpenMC's free-gas `kT` for a multipole nuclide is `sqrtkT * sqrtkT` | track state 66 |
 | 0 K pole form: GCC complex division (Smith's method), not the textbook formula | track state 19 512 |
 
-`diff_tally` also runs on this data, but **only its k is compared**: every one
-of its tallies has a derivative, which the generator does not yet express.
+`diff_tally` also runs on this data. ~~Only its k is compared: every one of
+its tallies has a derivative, which the generator does not yet express.~~
+**CORRECTED 2026-12-25**, see below.
+
+## Differential tallies (2026-12-25, gh:#2201)
+
+Method: the `diff_tally` deck, whose 20 tallies differentiate with respect to
+a material's mass density, a nuclide's atom density (O16, U235) and a
+temperature (windowed multipole), with the collision and analog estimators.
+`src/tally/differential.rs` ports `src/tallies/derivative.cpp`.
+
+Result: k, fission bank, tracks and all 20 tallies bit-identical (126/126 deck
+tests). One port error found: upstream's one-nuclide temperature `nu-fission`
+factor is `dsig_f / sigma_f`, not divided by `nu sigma_f`.

@@ -7311,22 +7311,22 @@ pub struct FissionRelease {
     /// what `kappa-fission` multiplies.
     pub q_reaction: f64,
     /// Prompt fission energy release \[eV\] against incident energy.
-    pub q_prompt: Option<njoy_outram_park_fork::hdf5::nuclide_laws::Function1D>,
+    pub q_prompt: Option<njoy_outram_park_fork::hdf5::function1d::Function1D>,
     /// Recoverable fission energy release \[eV\] against incident energy.
-    pub q_recoverable: Option<njoy_outram_park_fork::hdf5::nuclide_laws::Function1D>,
+    pub q_recoverable: Option<njoy_outram_park_fork::hdf5::function1d::Function1D>,
     /// Fission-fragment and delayed-beta energy release \[eV\], the fission
     /// part of an eigenvalue run's neutron kerma.
-    pub fragments: Option<njoy_outram_park_fork::hdf5::nuclide_laws::Function1D>,
+    pub fragments: Option<njoy_outram_park_fork::hdf5::function1d::Function1D>,
     /// See [`Self::fragments`].
-    pub betas: Option<njoy_outram_park_fork::hdf5::nuclide_laws::Function1D>,
+    pub betas: Option<njoy_outram_park_fork::hdf5::function1d::Function1D>,
     /// The prompt fission neutron yield against incident energy.
-    pub prompt_nu: Option<njoy_outram_park_fork::hdf5::nuclide_laws::Function1D>,
+    pub prompt_nu: Option<njoy_outram_park_fork::hdf5::function1d::Function1D>,
 }
 
 /// A polynomial or tabulated function at `e` \[eV\], as OpenMC's
 /// `Function1D` evaluates it (`src/endf.cpp`): clamped outside a table.
-pub(crate) fn function_at(f: Option<&njoy_outram_park_fork::hdf5::nuclide_laws::Function1D>, e: f64) -> f64 {
-    use njoy_outram_park_fork::hdf5::nuclide_laws::Function1D;
+pub(crate) fn function_at(f: Option<&njoy_outram_park_fork::hdf5::function1d::Function1D>, e: f64) -> f64 {
+    use njoy_outram_park_fork::hdf5::function1d::Function1D;
     match f {
         None => 0.0,
         Some(Function1D::Polynomial(p)) => p.coef.iter().rev().fold(0.0, |acc, c| acc * e + c),

@@ -215,6 +215,9 @@ pub struct EventHistory {
     /// Set while scoring a collision-estimator tally: the flux `w / Σ_t` the
     /// scores multiply, in place of `w d`.
     pub(crate) collision_flux: Option<f64>,
+    /// The flux derivative of the tally being scored (`p.flux_derivs`), set
+    /// per differential tally.
+    pub(crate) deriv_flux: f64,
     /// The energy after the collision \[eV\], once known: the collision
     /// estimator's `1/v` is of `p.speed()`, which upstream reads there.
     pub(crate) energy_after: Option<f64>,
@@ -275,6 +278,7 @@ impl Default for EventHistory {
     fn default() -> Self {
         EventHistory {
             collision_flux: None,
+            deriv_flux: 0.0,
             energy_after: None,
             heating_k: None,
             event_mt: 0,

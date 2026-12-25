@@ -46,7 +46,7 @@ use crate::nostd_prelude::*;
 use crate::physics::derivative_run::{run_fixed_source_derivative, run_keff_derivative, DerivativeResult, DerivativeSpec};
 use crate::physics::fixed_source::{run_fixed_source_flux_derivative, FluxDerivativeResult};
 use crate::physics::reactor_physics::{run_keff_reactor_physics, ReactorPhysicsConfig, ReactorPhysicsError, ReactorPhysicsReport};
-use crate::tally::derivative::TallyDerivative;
+pub use crate::tally::derivative::{DerivativeVariable, TallyDerivative};
 use crate::physics::keff::{run_keff, run_keff_event_cpu_mirror_reports, EventGenerationReport};
 #[cfg(all(feature = "std", not(target_os = "android")))]
 use crate::gpu::GpuContext;

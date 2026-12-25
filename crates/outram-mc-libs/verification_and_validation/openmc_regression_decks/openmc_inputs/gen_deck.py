@@ -299,8 +299,6 @@ def one_tally(model, references, tally):
         odd = [s for s in tally.scores if s not in ANALOG_SCORES]
         if odd:
             raise Unsupported(f"analog {odd[0]}")
-    if tally.derivative is not None:
-        raise Unsupported("tally derivative")
     bad = [s for s in tally.scores if s not in SCORES]
     if bad:
         raise Unsupported(f"score {bad[0]}")
@@ -313,9 +311,24 @@ def one_tally(model, references, tally):
     filters = ", ".join(tally_filter(f, model.materials) for f in kept)
     scores = ", ".join(f"ScoreType::{SCORES[s]}" for s in tally.scores)
     digest, bins = references[tally.id]
-    names = ", ".join(f'"{n}"' for n in nuclides)
+    listed_names = list(nuclides)
+    d = tally.derivative
+    if d is not None:
+        # `Tally::from_xml` turns a differential track-length tally into a
+        # collision one; the nuclide of a derivative is resolved by name once
+        # loaded (`with_nuclides`, the `d/d` entry).
+        ids = [m.id for m in model.materials]
+        variable = {"density": "Density", "temperature": "Temperature",
+                    "nuclide_density": "NuclideDensity { nuclide_idx: 0 }"}[d.variable]
+        kind = kind if kind in ("analog", "collision") else "collision"
+        if d.variable == "nuclide_density":
+            listed_names.append(f"d/d{d.nuclide}")
+    names = ", ".join(f'"{n}"' for n in listed_names)
     estimator = {"collision": ".with_estimator(TallyEstimator::Collision)",
                  "analog": ".with_estimator(TallyEstimator::Analog)"}.get(kind, "")
+    if d is not None:
+        estimator += (f".with_derivative(TallyDerivative {{ material_idx: {ids.index(d.material)}, "
+                      f"variable: DerivativeVariable::{variable} }})")
     for trigger in tally.triggers:
         metric = {"std_dev": "StandardDeviation", "variance": "Variance", "rel_err": "RelativeError"}[trigger.trigger_type]
         listed = list(tally.scores) if "all" in trigger.scores else list(trigger.scores)

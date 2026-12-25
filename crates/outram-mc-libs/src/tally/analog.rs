@@ -244,7 +244,7 @@ fn bins(tally: &Tally, event: &FilterEvent) -> Vec<(usize, f64)> {
 }
 
 /// Score one collision into an analog tally's batch.
-pub(crate) fn score_analog(batch: &mut [f64], tally: &Tally, point: &ScorePoint, ev: &AnalogEvent, hist: &EventHistory) {
+pub(crate) fn score_analog(batch: &mut [f64], tally: &Tally, point: &ScorePoint, ev: &AnalogEvent, hist: &EventHistory, scale: &[f64]) {
     let n_scores = tally.scores.len();
     // A nuclide filter is the last one: its bins are the event nuclide and
     // the material total.
@@ -284,13 +284,17 @@ pub(crate) fn score_analog(batch: &mut [f64], tally: &Tally, point: &ScorePoint,
                     }
                     event.energy_out = Some(site.energy);
                     for (bin, weight) in bins(tally, &event) {
-                        batch[bin * n_scores + s] += ev.k_banking * site.weight * weight;
+                        // The derivative factor multiplies the score before the
+                        // filter weight (`scale` is empty without one).
+                        let v = ev.k_banking * site.weight;
+                        batch[bin * n_scores + s] += scale.get(s).map_or(v, |f| v * f) * weight;
                     }
                 }
                 event.energy_out = Some(ev.energy_out);
                 continue;
             }
             let Some(v) = value(score, point.weight, ev) else { continue };
+            let v = scale.get(s).map_or(v, |f| v * f);
             for (bin, weight) in bins(tally, &event) {
                 batch[bin * n_scores + s] += v * weight;
             }
@@ -310,13 +314,13 @@ mod tests {
         let hist = EventHistory::default();
         let mut ev = AnalogEvent { scatter: true, mt: 16, energy_out: 0.5, mu: 0.0, survival_biasing: false, nuclide: 0, xs: [10.0, 2.0, 1.0, 2.5], sigma_t: 1.0, speed: 1.0, k_banking: 1.1, bank: &[], secondaries: &[], scatter_yield: 2.0, q: [0.0; 3], decay_constants: &[], yields: [0.0; 2] };
         let mut batch = vec![0.0; 4];
-        score_analog(&mut batch, &tally, &point, &ev, &hist);
+        score_analog(&mut batch, &tally, &point, &ev, &hist, &[]);
         assert_eq!(batch, [0.5, 1.0, 0.0, 0.0]);
         let bank = [BankedNeutron { energy: 2.0e6, delayed_group: None, weight: 1.0 }; 2];
         ev.scatter = false;
         ev.bank = &bank;
         batch = vec![0.0; 4];
-        score_analog(&mut batch, &tally, &point, &ev, &hist);
+        score_analog(&mut batch, &tally, &point, &ev, &hist, &[]);
         assert_eq!(batch, [0.5, 0.0, 0.5, 2.2]);
     }
 }

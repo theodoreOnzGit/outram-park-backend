@@ -107,6 +107,47 @@ impl WindowedMultipole {
             fission: sig_f,
         }
     }
+
+    /// `d(sigma)/dT` of the three channels \[b/K\], from the poles alone
+    /// (OpenMC `WindowedMultipole::evaluate_deriv`, `src/wmp.cpp`, which also
+    /// leaves the curve fit out). `e_ev` must be inside `[e_min, e_max]` and
+    /// `temp_k` above zero, or the result is zero.
+    pub fn evaluate_deriv(&self, e_ev: f64, temp_k: f64) -> WmpXs {
+        let mut out = WmpXs { scatter: 0.0, absorption: 0.0, fission: 0.0 };
+        let sqrt_kt = (K_BOLTZMANN * temp_k).sqrt();
+        if !(sqrt_kt > 0.0 && e_ev >= self.e_min && e_ev <= self.e_max) {
+            return out;
+        }
+        let sqrt_e = e_ev.sqrt();
+        let inv_e = 1.0 / e_ev;
+        let t = sqrt_kt * sqrt_kt / K_BOLTZMANN;
+        let i_window = (((sqrt_e - self.e_min.sqrt()) * self.inv_spacing) as usize)
+            .min(self.windows.len() - 1);
+        let window = self.windows[i_window];
+        let dopp = self.awr.sqrt() / sqrt_kt;
+        if !window.is_empty() {
+            for i in window.start..=window.end {
+                let z = Cf64::new(sqrt_e, 0.0).sub(self.poles[i]).scale(dopp);
+                let (re, im) = petir::specfunc::faddeeva::faddeeva_integral_form(z.re, z.im);
+                let w0 = Cf64::new(re, im);
+                // `w_derivative(z, 2)` (`src/math_functions.cpp`).
+                let w1 = z.scale(-2.0).mul(w0).add(Cf64::new(0.0 / SQRT_PI, 2.0 / SQRT_PI));
+                let w2 = z.scale(-2.0).mul(w1).sub(w0.scale(2.0));
+                let w = w2.scale(-inv_e * SQRT_PI * 0.5);
+                let r = &self.residues[i];
+                out.scatter += r[CH_SCATTER].mul(w).re;
+                out.absorption += r[CH_ABSORPTION].mul(w).re;
+                if self.fissionable {
+                    out.fission += r[CH_FISSION].mul(w).re;
+                }
+            }
+        }
+        let norm = -0.5 * self.awr.sqrt() / K_BOLTZMANN.sqrt() * t.r_powf(-1.5);
+        out.scatter *= norm;
+        out.absorption *= norm;
+        out.fission *= norm;
+        out
+    }
 }
 
 /// Doppler-broaden the windowed-multipole curve-fit polynomial.

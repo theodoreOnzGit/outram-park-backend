@@ -414,6 +414,14 @@ impl Tally {
         self
     }
 
+    /// The same tally differentiated by `derivative`
+    /// ([`crate::tally::differential`]): collision or analog estimator only.
+    #[must_use]
+    pub fn with_derivative(mut self, derivative: crate::tally::derivative::TallyDerivative) -> Self {
+        self.derivative = Some(derivative);
+        self
+    }
+
     /// Whether any score needs IFP lineage (`ifp-*`).
     #[must_use]
     pub fn has_ifp_score(&self) -> bool {

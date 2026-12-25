@@ -4,6 +4,7 @@ use crate::nostd_prelude::*;
 pub mod tally;
 pub mod filter;
 pub mod derivative;
+pub(crate) mod differential;
 pub mod filter_extra;
 pub(crate) mod analog;
 pub mod openmc_rn;

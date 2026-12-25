@@ -44,6 +44,7 @@ use outram_mc_libs::outrammc::{CylindricalMesh, MaterialFromFilter, MeshBornFilt
 use outram_mc_libs::outrammc::{AzimuthalFilter, CellBornFilter, CellFromFilter, CollisionFilter, PolarFilter, TimeFilter};
 use outram_mc_libs::outrammc::{NuclideFilter, ScoreType, Tally};
 use outram_mc_libs::outrammc::{ParticleProductionFilter, ParticleType};
+use outram_mc_libs::outrammc::{DerivativeVariable, TallyDerivative};
 use outram_mc_libs::tally::filter::OpenMcSphericalHarmonicsFilter;
 use outram_mc_libs::tally::filter_extra::{EnergyFunctionFilter, Interpolation, ReactionFilter};
 use std::path::PathBuf;
@@ -237,6 +238,20 @@ fn assert_tracks(ours: &[TrackState], (n, expected): (usize, u64)) {
 
 /// The deck's `<nuclides>` of a tally, as the last filter; `total` is `None`.
 fn with_nuclides(mut tally: Tally, names: &[&str], nuclides: &[Nuclide]) -> Tally {
+    // The nuclide of a nuclide-density derivative, by name.
+    let names: Vec<&str> = names
+        .iter()
+        .filter_map(|n| match n.strip_prefix("d/d") {
+            Some(name) => {
+                let Some(i) = nuclides.iter().position(|n| n.name == name) else { panic!("tally {}: {name} is not loaded", tally.id) };
+                if let Some(d) = tally.derivative.as_mut() {
+                    d.variable = DerivativeVariable::NuclideDensity { nuclide_idx: i };
+                }
+                None
+            }
+            None => Some(*n),
+        })
+        .collect();
     if !names.is_empty() {
         let index = |name: &str| match nuclides.iter().position(|n| n.name == name) {
             Some(i) => Some(i),
@@ -251,7 +266,9 @@ fn with_nuclides(mut tally: Tally, names: &[&str], nuclides: &[Nuclide]) -> Tall
         let estimator = tally.estimator;
         // A trigger's score index holds: the nuclide bins are a filter.
         let triggers = tally.triggers.clone();
+        let derivative = tally.derivative;
         tally = Tally::new(tally.id, "", filters, tally.scores.clone()).with_estimator(estimator);
+        tally.derivative = derivative;
         tally.triggers = triggers;
     }
     tally

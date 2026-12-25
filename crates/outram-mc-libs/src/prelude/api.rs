@@ -117,7 +117,7 @@ pub mod outrammc {
     pub use crate::tally::filter::ParticleFilter;
     pub use crate::tally::filter_extra::ReactionFilter;
     pub use crate::tally::trigger::Trigger;
-    pub use crate::tally::derivative::TallyDerivative;
+    pub use crate::tally::derivative::{DerivativeVariable, TallyDerivative};
     pub use crate::tally::tally::Tally;
     pub use crate::tally::mesh::RegularMesh;
     pub use outram_blender::spatial_mesh::RectilinearMesh;

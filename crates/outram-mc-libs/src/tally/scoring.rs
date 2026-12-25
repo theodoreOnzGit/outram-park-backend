@@ -467,7 +467,7 @@ pub(crate) fn score_summed(
 /// reaction-rate estimate is `w·d·Σ_x` (`src/tallies/tally_scoring.cpp`,
 /// `score_general` track-length branch). Surface-only scores (`Current`) and the
 /// event counter are not track-length quantities and contribute nothing here.
-fn track_length_value(
+pub(crate) fn track_length_value(
     score: &ScoreType,
     d: f64,
     macro_xs: Option<&MacroXs>,
