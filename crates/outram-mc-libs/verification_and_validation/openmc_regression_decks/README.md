@@ -220,8 +220,11 @@ histories). Write: the recorded sites (position, direction, energy, time,
 weight), in file order, against OpenMC's `surface_source.h5`, with tracks and
 the flux tally. Read: replay those sites. The read case replays the file that
 the PETIR-shimmed OpenMC writes, **not** the test's own
-`surface_source_true.h5`, which was made with another maths library. MCPL
-cases are not run.
+`surface_source_true.h5`, which was made with another maths library. ~~MCPL
+cases are not run.~~ **CORRECTED 2026-12-25:** the two MCPL cases are run by
+`tests/openmc_surface_source_mcpl.rs`: the written file matches OpenMC's byte
+for byte apart from the program name in its header, and the read case's tally
+and tracks are bit-identical.
 
 Result: all 1000 sites, both runs' tracks and flux tallies bit-identical
 (131/131 deck tests). The `surface_source_write/case-*` decks' own files are

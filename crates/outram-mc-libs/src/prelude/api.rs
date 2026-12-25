@@ -172,7 +172,8 @@ pub mod outrammc {
         pub use crate::physics::state_point::StatePointSlot;
         pub use crate::physics::compute::ThreadCount;
         pub use crate::physics::transport_csg::ExtraScoring;
-        pub use crate::source::extra::{CellCrossing, SurfaceSource};
+        pub use crate::source::extra::{CellCrossing, SurfaceCrossing, SurfaceSource};
+        pub use crate::source::mcpl::{encode_mcpl, mcpl_source_sites, write_mcpl_source_point, ParticleSite};
         pub use crate::tally::filter_extra::Interpolation;
         pub use crate::tally::tally::TallyEstimator;
         /// The engine's geometry and material, as `Model::lower` gives them
