@@ -29,7 +29,8 @@
 use crate::nostd_prelude::*;
 use outram_blender::csg::cell::{HalfSpaceSense, RegionToken, SurfaceToken};
 use petir::mathf::RealMath;
-use outram_blender::csg::geometry::{Geometry, GeometryPath};
+use outram_blender::csg::cell::TrackingMethod;
+use outram_blender::csg::geometry::{BoundaryHit, Geometry, GeometryPath};
 use outram_blender::csg::position::{stream, Direction, Position};
 use outram_blender::csg::surface::{BoundaryType, FP_COINCIDENT};
 use crate::material::material::Material;
@@ -281,6 +282,21 @@ pub trait GeometryExt {
     /// too-*large* exit distance is caught by the enclosing tracker on the next
     /// locate, whereas a panic would take down a run over a stale index.
     fn distance_out_of_level(&self, path: &GeometryPath, level: usize) -> f64;
+    /// **Whether a delta flight may pass straight through the surfaces inside
+    /// its region** (NEW WORK, no OpenMC counterpart).
+    ///
+    /// `false` if any cell declares surface tracking (a surface-tracked island
+    /// inside a delta region must not be tunnelled through), or if a cell of a
+    /// non-root universe uses a surface with a boundary condition (a flight
+    /// bounded only by the outer levels would pass it). One pass over the
+    /// cells.
+    fn delta_can_skip_internal_surfaces(&self) -> bool;
+    /// **The boundary a delta flight stops at**: the nearest surface or
+    /// lattice edge over the levels from the root down to the one that
+    /// declared the tracking method (`GeometryPath::tracking_level`). Surfaces
+    /// deeper than that are inside the delta region and are not stops. NEW
+    /// WORK; only valid when [`Self::delta_can_skip_internal_surfaces`].
+    fn distance_to_delta_boundary(&self, path: &GeometryPath) -> BoundaryHit;
     /// Total macroscopic cross section of the cell a point is in — a convenience
     /// for delta-tracking majorant lookups. `None` if the point is lost (outside
     /// the geometry) or in a void cell.
@@ -458,6 +474,40 @@ impl GeometryExt for Geometry {
             }
         }
         best
+    }
+
+    fn delta_can_skip_internal_surfaces(&self) -> bool {
+        if self.cells.iter().any(|c| c.tracking == Some(TrackingMethod::Surface)) {
+            return false;
+        }
+        !self
+            .universes
+            .iter()
+            .enumerate()
+            .filter(|&(i, _)| i != self.root_universe)
+            .flat_map(|(_, universe)| universe.cell_indices.iter())
+            .flat_map(|&c| self.cells[c].region.iter())
+            .any(|token| match token {
+                RegionToken::HalfSpace { surface_idx, .. } => {
+                    !matches!(self.surfaces[*surface_idx].bc(), BoundaryType::Transmissive)
+                }
+                _ => false,
+            })
+    }
+
+    fn distance_to_delta_boundary(&self, path: &GeometryPath) -> BoundaryHit {
+        if path.levels.len() <= path.tracking_level + 1 {
+            return self.distance_to_boundary(path);
+        }
+        let outer = GeometryPath {
+            levels: path.levels[..=path.tracking_level].to_vec(),
+            material: path.material,
+            on_surface: path.on_surface,
+            tracking: path.tracking,
+            tracking_level: path.tracking_level,
+            on_level: path.on_level,
+        };
+        self.distance_to_boundary(&outer)
     }
 
     fn sigma_t_at(
