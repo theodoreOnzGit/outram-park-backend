@@ -70,6 +70,58 @@ no `<resonance_scattering><nuclides>`, so that list was removed from its copy
 of the model (it named every nuclide with 0 K data, the port's default). Its
 last `k` equals OpenMC's.
 
-## Not yet
+## Step 4, the full bed (2026-12-25): bit-identical
 
-Step 4 (the full bed, which did not match on 2026-12-25).
+`assemble_explicit_triso(8, 12)`: the whole HTR-10 model, with zoned reflector,
+control-rod, irradiation and absorber-ball channels, cone and discharge tube.
+
+| run | compared | result |
+|---|---|---|
+| 5000 particles, 5 inactive + 15 active | source and fission banks; collision, absorption, track-length and combined `k` per batch; 180 tally bins | 40/40 banks, 20/20 `k` lines, 180/180 bins identical; combined `k` 0.99564 ± 0.00589 |
+| 500 particles, 3 + 5 (`tests/htr10_full_bed_openmc.rs`) | the same, and the track states of the first 1000 histories | identical: 16 banks, 8 `k` lines, 180 bins (107 non-zero), 1 662 012 states |
+
+The pinned test restarts nothing from OpenMC's sites: every bank is already
+identical, so each batch starts from OpenMC's source.
+
+```bash
+OUTRAM_ICSBEP_XS=<hdf5 dir> cargo test --release -p outram-mc-libs \
+    --test htr10_full_bed_openmc -- --ignored
+```
+
+The OpenMC records in `full_bed/` were made on the `model.xml` there
+(`model.xml.zz`, zlib) with
+`seker_bed_openmc/openmc_inputs/seker_fingerprint.py`; the tallies are sum and
+sum of squares from the statepoint of `run_deck.py`.
+
+### What the mismatch was: an OpenMC defect
+
+`Region::Region` (`src/cell.cpp`) removes a complement with De Morgan without
+first parenthesising the intersections inside it, so `~(a | b c)` is read as
+`(~a ~b) | ~c` instead of `~a (~b | ~c)`. The full model wrote its control-rod
+and absorber-ball slots that way. OpenMC therefore transported a different
+geometry, and the port, which reads the expression as written, was right.
+`openmc_xml::write_geometry` now writes every complement out with explicit
+parentheses and no `~`.
+
+The port's reader still reads `~(a | b c)` as written, so on an OpenMC-authored
+deck of that shape the two codes would differ.
+
+### Pictures (from the assembled full model)
+
+`full_bed/core_xz.png` (whole core), `bed_xy.png` (bed and channels),
+`balls_xy.png` (pebbles), `particles_xy.png` (TRISO layers to the kernel).
+
+### Timing: within the 5-10 % band
+
+5000 particles x (3 + 5), transport only (sum of the per-batch seconds), one
+thread pinned to one core. Hardware: Intel Xeon @ 2.10 GHz, 4 logical cores
+(shared virtual machine), 15 GB RAM, Linux 6.18, CPU only.
+
+| pair | 1 | 2 | 3 | 4 | 5 | 6 | median |
+|---|---|---|---|---|---|---|---|
+| port [s] | 79.7 | 76.4 | 64.5 | 66.9 | 75.7 | 68.2 | 72.0 |
+| OpenMC [s] | 67.8 | 58.7 | 72.3 | 71.5 | 70.0 | 68.1 | 69.0 |
+| ratio | 1.18 | 1.30 | 0.89 | 0.94 | 1.08 | 1.00 | 1.04 |
+
+Banks and `k` lines were identical in the three pairs where they were compared.
+Single pairs scatter by ±20 %, so only the median means anything.

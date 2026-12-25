@@ -170,42 +170,53 @@ fn reachable(geometry: &Geometry) -> Result<(Vec<usize>, BTreeSet<usize>), XmlEr
     Ok((universes, lattices))
 }
 
-/// The postfix region as OpenMC's infix text.
+/// The postfix region as OpenMC's infix text, with every complement pushed
+/// down to the half-spaces (De Morgan) so that no `~` is written.
+///
+/// **Why:** OpenMC v0.16.0 removes `~(...)` by flipping the operators inside
+/// without first bracketing its intersections (`Region::Region`,
+/// `src/cell.cpp`), so `~(a | b c)` is read as `(~a ~b) | ~c`. Found on the
+/// HTR-10 rod and absorber-ball slots (gh:#2231): OpenMC placed points inside
+/// the slot in the surrounding reflector cell too.
 fn region_text(tokens: &[RegionToken]) -> Result<String, XmlError> {
     let bad = || XmlError::Invalid("region".into());
-    // Each operand with whether it is a bare union, which an intersection
-    // must bracket.
-    let mut stack: Vec<(String, bool)> = Vec::new();
-    let group = |(text, union): (String, bool)| {
-        if union { format!("({text})") } else { text }
+    // Each operand as written and as its complement, each with whether it is a
+    // bare union, which an intersection must bracket.
+    type Term = (String, bool);
+    let mut stack: Vec<(Term, Term)> = Vec::new();
+    let union = |a: Term, b: Term| (format!("{} | {}", a.0, b.0), true);
+    let intersection = |a: Term, b: Term| {
+        let group = |(text, union): Term| if union { format!("({text})") } else { text };
+        (format!("{} {}", group(a), group(b)), false)
     };
     for token in tokens {
         match token {
             RegionToken::HalfSpace { surface_idx, sense } => {
-                let sign = match sense {
-                    HalfSpaceSense::Inside => "-",
-                    HalfSpaceSense::Outside => "",
-                };
-                stack.push((format!("{sign}{}", surface_idx + 1), false));
+                let inside = (format!("-{}", surface_idx + 1), false);
+                let outside = (format!("{}", surface_idx + 1), false);
+                stack.push(match sense {
+                    HalfSpaceSense::Inside => (inside, outside),
+                    HalfSpaceSense::Outside => (outside, inside),
+                });
             }
             RegionToken::Intersection | RegionToken::Union => {
                 let (Some(b), Some(a)) = (stack.pop(), stack.pop()) else {
                     return Err(bad());
                 };
-                if matches!(token, RegionToken::Union) {
-                    stack.push((format!("{} | {}", a.0, b.0), true));
+                stack.push(if matches!(token, RegionToken::Union) {
+                    (union(a.0, b.0), intersection(a.1, b.1))
                 } else {
-                    stack.push((format!("{} {}", group(a), group(b)), false));
-                }
+                    (intersection(a.0, b.0), union(a.1, b.1))
+                });
             }
             RegionToken::Complement => {
-                let Some(a) = stack.pop() else { return Err(bad()) };
-                stack.push((format!("~({})", a.0), false));
+                let Some((plain, complement)) = stack.pop() else { return Err(bad()) };
+                stack.push((complement, plain));
             }
         }
     }
     match (stack.pop(), stack.is_empty()) {
-        (Some(top), true) => Ok(top.0),
+        (Some((plain, _)), true) => Ok(plain.0),
         (None, _) => Ok(String::new()),
         _ => Err(bad()),
     }

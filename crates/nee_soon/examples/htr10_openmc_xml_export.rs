@@ -14,7 +14,8 @@
 //! default data choices at 300.15 K, natural boron, zone 22; each material
 //! takes the S(α,β) tables its nuclide slots carry. Settings: eigenvalue,
 //! `rvs` resonance scattering, `nearest` temperature, a fissionable box source
-//! over the bed.
+//! over the bed, and a tally of flux, total, absorption, fission and
+//! nu-fission in every material.
 //!
 //! **Check, run every time:** the written file is read back and its material
 //! compared with the assembled model's at 400 000 points; any difference stops
@@ -82,6 +83,7 @@ fn main() {
     };
     xml.push_str(&geometry);
     let (r, h) = (core.bed_radius, core.bed_half_height);
+    let ids = used.iter().map(|i| (i + 1).to_string()).collect::<Vec<_>>().join(" ");
     let _ = write!(
         xml,
         "<settings>\n<run_mode>eigenvalue</run_mode>\n<particles>{particles}</particles>\n\
@@ -92,7 +94,10 @@ fn main() {
          <temperature_default>300.15</temperature_default>\n\
          <temperature_method>nearest</temperature_method>\n\
          <resonance_scattering><enable>true</enable><method>rvs</method></resonance_scattering>\n\
-         <source_rejection_fraction>1e-05</source_rejection_fraction>\n</settings>\n</model>\n",
+         <source_rejection_fraction>1e-05</source_rejection_fraction>\n</settings>\n\
+         <tallies>\n<filter id=\"1\" type=\"material\"><bins>{ids}</bins></filter>\n\
+         <tally id=\"1\"><filters>1</filters><scores>flux total absorption fission nu-fission</scores></tally>\n\
+         </tallies>\n</model>\n",
         -r, -r, -h
     );
 

@@ -20,13 +20,17 @@ OpenMC clears them in inactive batches.
 **The export** is re-read and its material compared with the assembled model at
 400 000 points on every run of the exporter.
 
-**OutramMC does not yet match on this model** (short check, 2026-12-25: N = 12,
-500 particles, 3 + 5 generations, 4-core cloud container, CPU only). The
-source is identical and the fission banks differ from batch 1. Removing the
-S(alpha,beta) tables or resonance scattering did not restore agreement. The
-cause is not found. Paused by the maintainer until the pieces underneath each
-have bit parity with OpenMC. `examples/seker_bed_xml_keff.rs` is the OutramMC
-driver for the same file.
+~~**OutramMC does not yet match on this model**~~ **CORRECTED 2026-12-25:** it
+matches bit for bit at N = 12
+(`../pebble_ladder_2231/README.md`, step 4). The mismatch was an OpenMC defect:
+it misreads `~(a | b c)`, which the exported `model.xml` used for the
+control-rod and absorber-ball slots.
+
+**The results below were computed on that misread geometry.** They are what
+OpenMC gave for the old `model.xml`, not `k` of the assembled model, and they
+are not a reference until the 24 runs are repeated with the fixed exporter.
+(The exporter's 400 000-point check could not catch this: it re-reads the file
+with our reader, not OpenMC's.)
 
 The earlier uniform-reflector bed deck and its records were deleted on
 2026-12-25 (maintainer); git history keeps them.
@@ -56,8 +60,8 @@ between heights, so compare times only within a row.
 **PETIR maths against system libm.** The two are different random walks: the
 initial source already differs (`source 0`), so no bank or generation line is
 identical at any height. The `k` differences are within statistics
-(χ² = 14.1 over 12 heights). **The PETIR-maths values are the reference**,
-because OutramMC uses PETIR's maths.
+(χ² = 14.1 over 12 heights). ~~**The PETIR-maths values are the reference**,
+because OutramMC uses PETIR's maths.~~ (Misread geometry, above.)
 
 **Every value** is in `k_every_generation.csv` (all 140 generations of all 24
 runs: `k`, collision, absorption, track length, combined from the fourth active
@@ -68,5 +72,5 @@ runners' files were not kept). The N = 12 export reproduced the runner's source,
 banks and `k` for the three batches rerun there.
 
 **Pin:** `tests/htr10_full_openmc_reference.rs` holds the 12 PETIR-maths
-combined `k` and checks the records against them. **It does not run OutramMC**,
-which does not yet match OpenMC on this model (above; gh:#2231).
+combined `k` and checks the records against them. **It does not run OutramMC**, and
+the values are those of the misread geometry (above; gh:#2231).

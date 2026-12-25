@@ -253,3 +253,36 @@ fn a_written_geometry_reads_back_the_same() {
     // Lattice 11 is filled twice, so it sits behind a wrapper universe.
     assert!(written.contains("universe=\"900000\""), "{written}");
 }
+
+/// OpenMC v0.16.0 misreads `~(a | b c)` (gh:#2231), so the writer must not
+/// emit `~`; the region written instead must hold the same points.
+#[test]
+fn a_complement_is_written_out_and_keeps_the_same_points() {
+    let geometry = "<geometry>\
+        <cell id=\"1\" material=\"1\" universe=\"0\" region=\"-4 ~(-1 | 2 -3)\"/>\
+        <surface id=\"1\" type=\"z-cylinder\" coeffs=\"6 0 1\"/>\
+        <surface id=\"2\" type=\"x-plane\" coeffs=\"2\"/>\
+        <surface id=\"3\" type=\"x-plane\" coeffs=\"4\"/>\
+        <surface id=\"4\" type=\"sphere\" coeffs=\"0 0 0 10\" boundary=\"vacuum\"/>\
+        </geometry>";
+    let first = match read(MATERIALS, geometry, SETTINGS) {
+        Ok(model) => model.geometry.geometry,
+        Err(e) => panic!("the deck is valid: {e}"),
+    };
+    let written = match write_geometry(&first) {
+        Ok((written, _)) => written,
+        Err(e) => panic!("writes: {e}"),
+    };
+    assert!(!written.contains('~'), "{written}");
+    let again = match read(MATERIALS, &written, SETTINGS) {
+        Ok(model) => model.geometry.geometry,
+        Err(e) => panic!("reads back: {e}\n{written}"),
+    };
+    let u = Direction { u: 0.48, v: 0.6, w: 0.64 };
+    for (x, inside) in [(0.0, true), (6.0, false), (3.0, false), (8.0, true)] {
+        for g in [&first, &again] {
+            let found = g.locate(Position::new(x, 0.0, 0.0), u, SurfaceToken::NONE).is_some();
+            assert_eq!(found, inside, "x = {x}");
+        }
+    }
+}

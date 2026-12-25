@@ -5,8 +5,8 @@
 //!
 //! The geometry, materials, source and run settings are all read from the file
 //! OpenMC runs (`openmc_xml`), and the nuclear data from the same HDF5 library.
-//! Single thread. CLI glue, so no test reaches it; the XML reader and the
-//! transport have their own.
+//! Single thread. `materials` and `record` are reached by
+//! `tests/htr10_full_bed_openmc.rs`; `main` and `draw` are CLI glue.
 //!
 //! ```bash
 //! cargo run --release -p outram-mc-libs --example seker_bed_xml_keff -- \
@@ -31,7 +31,8 @@ use std::time::Instant;
 use njoy_outram_park_fork::hdf5::nuclide_read::read_nuclide_selected;
 use njoy_outram_park_fork::hdf5::thermal_read::read_thermal_selected;
 use outram_mc_libs::geometry::plot::{render_material_slice, PlotBasis, Rgb, SlicePlot};
-use outram_mc_libs::geometry::position::Position;
+use outram_mc_libs::geometry::cell::SurfaceToken;
+use outram_mc_libs::geometry::position::{Direction, Position};
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::material_sab::{assign_material_sab, MaterialSab};
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -92,7 +93,7 @@ fn nuclide(library: &Path, name: &str, resonance_scattering: bool) -> Nuclide {
     }
 }
 
-fn materials(model: &XmlModel, library: &Path) -> (Vec<Material>, Vec<Nuclide>) {
+pub fn materials(model: &XmlModel, library: &Path) -> (Vec<Material>, Vec<Nuclide>) {
     let mut names: Vec<String> = Vec::new();
     let mut materials = Vec::new();
     for card in &model.materials {
@@ -159,6 +160,23 @@ fn materials(model: &XmlModel, library: &Path) -> (Vec<Material>, Vec<Nuclide>) 
 
 /// Slices through the assembled geometry: the whole core, the bed, a ball and
 /// the particles inside it.
+/// A point in a fuel kernel near the bed's middle: the first of a fixed grid
+/// (0.02 cm, finer than the kernel) inside material 1.
+fn fuel_point(geometry: &outram_mc_libs::geometry::geometry::Geometry) -> [f64; 3] {
+    let u = Direction { u: 0.48, v: 0.6, w: 0.64 };
+    let steps = |n: i32| (-n..=n).map(|i| 0.02 * f64::from(i));
+    steps(100)
+        .flat_map(|dz| steps(300).map(move |x| (x, 3.0 + dz)))
+        .flat_map(|(x, z)| steps(300).map(move |y| [x, y, z]))
+        .find(|p| {
+            geometry
+                .locate(Position::new(p[0], p[1], p[2]), u, SurfaceToken::NONE)
+                .and_then(|path| path.material)
+                == Some(0)
+        })
+        .unwrap_or([0.0, 0.0, 3.0])
+}
+
 fn draw(model: &XmlModel, folder: &Path) {
     let geometry = &model.geometry.geometry;
     let colours = [
@@ -191,7 +209,7 @@ fn draw(model: &XmlModel, folder: &Path) {
         ("bed_xz", PlotBasis::Xz, [0.0, 0.0, 15.0], [40.0, 30.0], [1200, 900]),
         ("balls_xy", PlotBasis::Xy, [0.0, 0.0, 3.0], [20.0, 20.0], [1200, 1200]),
         // Through a row of particle centres inside a fuel ball.
-        ("particles_xy", PlotBasis::Xy, [6.0, 0.0, 2.943], [1.2, 1.2], [1200, 1200]),
+        ("particles_xy", PlotBasis::Xy, fuel_point(geometry), [1.2, 1.2], [1200, 1200]),
     ] {
         let plot = SlicePlot {
             origin: Position::new(origin[0], origin[1], origin[2]),
@@ -234,6 +252,68 @@ fn fingerprint(sites: &[BankedSite], ids: bool) -> String {
     format!("{} {digest}", sites.len())
 }
 
+/// The per-batch record of a surface-tracked eigenvalue run, one `line` at a
+/// time, in the layout `seker_fingerprint.py` writes for OpenMC.
+pub fn record(
+    geometry: &outram_mc_libs::geometry::geometry::Geometry,
+    materials: &[Material],
+    nuclides: &[Nuclide],
+    source: SourceBox,
+    settings: &KeffSettings,
+    load_seconds: f64,
+    line: &mut impl FnMut(String),
+) {
+    let (inactive, active) = (settings.n_inactive, settings.n_active);
+    let mut run = CsgPowerIteration::new(
+        geometry,
+        materials,
+        nuclides,
+        source,
+        settings,
+    )
+    .with_bank_capture();
+    let mut scoring = ExtraScoring::new().with_k_estimators();
+    line(format!(
+        "# OutramMC surface tracked, 1 thread; particles {} inactive {inactive} active {active} seed {}",
+        settings.n_particles, settings.seed
+    ));
+    line(format!("load_seconds {load_seconds:.1}"));
+    line(format!("source 0 {}", fingerprint(&run.source_sites(), false)));
+    let n = settings.n_particles as f64;
+    let transport = Instant::now();
+    for batch in 1..=inactive + active {
+        let clock = Instant::now();
+        let Some((report, _)) = run.step_scored(geometry, materials, nuclides, &mut scoring)
+        else {
+            fail(format!("batch {batch} did not run"));
+        };
+        let seconds = clock.elapsed().as_secs_f64();
+        let Some(k) = scoring.take_k_estimators() else {
+            fail("the k estimators are off".into());
+        };
+        scoring.discard();
+        line(format!("k {batch} {:016x} {}", report.k.to_bits(), report.k));
+        line(format!("fission {batch} {}", fingerprint(run.fission_bank(), true)));
+        if batch < inactive + active {
+            line(format!("next {batch} {}", fingerprint(&run.source_sites(), false)));
+        }
+        // From the fourth active generation, where the combination is defined.
+        let combined = match run.k_combined() {
+            Some((mean, std)) if batch > inactive + 3 => format!("{mean} {std}"),
+            _ => "- -".into(),
+        };
+        line(format!(
+            "gen {batch} {} {} {} {} {} {combined} {seconds:.3}",
+            if report.active { "active" } else { "inactive" },
+            report.k,
+            k.collision / n,
+            k.absorption / n,
+            k.tracklength / n,
+        ));
+    }
+    line(format!("transport_seconds {:.1}", transport.elapsed().as_secs_f64()));
+}
+
 fn main() {
     let start = Instant::now();
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -272,16 +352,12 @@ fn main() {
         source_only_fissionable: only_fissionable,
         ..KeffSettings::default()
     };
+    let mut settings = settings;
+    let log = outram_mc_libs::physics::track_output::TrackLog::new(1000, 1_000_000);
+    if std::env::var("TRACKS_OUT").is_ok() {
+        settings.track_log = Some(log.clone());
+    }
     let geometry = &model.geometry.geometry;
-    let mut run = CsgPowerIteration::new(
-        geometry,
-        &materials,
-        &nuclides,
-        SourceBox { lower, upper },
-        &settings,
-    )
-    .with_bank_capture();
-    let mut scoring = ExtraScoring::new().with_k_estimators();
     let mut out = match std::fs::File::create(out_file) {
         Ok(out) => out,
         Err(e) => fail(format!("{out_file}: {e}")),
@@ -292,44 +368,6 @@ fn main() {
             fail(format!("{out_file}: {e}"));
         }
     };
-    line(format!(
-        "# OutramMC surface tracked, 1 thread; particles {} inactive {inactive} active {active} seed {}",
-        settings.n_particles, settings.seed
-    ));
-    line(format!("load_seconds {:.1}", start.elapsed().as_secs_f64()));
-    line(format!("source 0 {}", fingerprint(&run.source_sites(), false)));
-    let n = settings.n_particles as f64;
-    let transport = Instant::now();
-    for batch in 1..=inactive + active {
-        let clock = Instant::now();
-        let Some((report, _)) = run.step_scored(geometry, &materials, &nuclides, &mut scoring)
-        else {
-            fail(format!("batch {batch} did not run"));
-        };
-        let seconds = clock.elapsed().as_secs_f64();
-        let Some(k) = scoring.take_k_estimators() else {
-            fail("the k estimators are off".into());
-        };
-        scoring.discard();
-        line(format!("k {batch} {:016x} {}", report.k.to_bits(), report.k));
-        line(format!("fission {batch} {}", fingerprint(run.fission_bank(), true)));
-        if batch < inactive + active {
-            line(format!("next {batch} {}", fingerprint(&run.source_sites(), false)));
-        }
-        // From the fourth active generation, where the combination is defined.
-        let combined = match run.k_combined() {
-            Some((mean, std)) if batch > inactive + 3 => format!("{mean} {std}"),
-            _ => "- -".into(),
-        };
-        line(format!(
-            "gen {batch} {} {} {} {} {} {combined} {seconds:.3}",
-            if report.active { "active" } else { "inactive" },
-            report.k,
-            k.collision / n,
-            k.absorption / n,
-            k.tracklength / n,
-        ));
-    }
-    line(format!("transport_seconds {:.1}", transport.elapsed().as_secs_f64()));
-    line(format!("total_seconds {:.1}", start.elapsed().as_secs_f64()));
+    let load_seconds = start.elapsed().as_secs_f64();
+    record(geometry, &materials, &nuclides, SourceBox { lower, upper }, &settings, load_seconds, &mut line);
 }

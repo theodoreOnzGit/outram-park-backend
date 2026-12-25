@@ -8,7 +8,7 @@ a fingerprint of every bank, and the wall time, with and without PETIR's maths.
 
 `model.xml` is written by `nee_soon`'s `htr10_openmc_xml_export`. The same
 `libopenmc.so` runs it twice, one thread, seed 1: with `LD_PRELOAD` set to
-PETIR's shim, and with the system libm. Run settings are `SETTINGS` below.
+PETIR's shim, and with the system libm. Particles and batches are the model's own.
 
 Per generation the record has `k` (bit pattern: OpenMC's `k_generation`, the
 track-length estimate), the SHA-256 of the fission bank and of the next source
@@ -27,11 +27,11 @@ import struct
 import subprocess
 import sys
 import time
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 DUMPER = HERE.parents[1] / "icsbep" / "openmc_suite" / "openmc_inputs"
-SETTINGS = {"PARTICLES": 10000, "BATCHES": 140, "INACTIVE": 5}
 SEED = 1
 VARIANTS = ("openmc_petir_shim", "openmc_system_libm")
 
@@ -73,8 +73,10 @@ def child(args):
     options = [b"openmc", b"-s", b"1"]
     check(lib.openmc_init(len(options), (ctypes.c_char_p * 3)(*options), None), "openmc_init")
     check(lib.openmc_simulation_init(), "openmc_simulation_init")
-    particles, batches = SETTINGS["PARTICLES"], SETTINGS["BATCHES"]
-    inactive = SETTINGS["INACTIVE"]
+    # The run is the model's own: read its settings, so the two cannot differ.
+    settings = ET.parse("model.xml").getroot().find("settings")
+    particles, batches, inactive = (
+        int(settings.findtext(tag)) for tag in ("particles", "batches", "inactive"))
     out = open(args.ref, "w")
 
     def line(text):

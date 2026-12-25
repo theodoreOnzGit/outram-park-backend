@@ -1,19 +1,24 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-//! **OpenMC's `k` on the full HTR-10 model, pinned** (gh:#2231): the reference
-//! OutramMC must match bit for bit.
+//! **OpenMC's recorded `k` on the old export of the full HTR-10 model**
+//! (gh:#2231).
+//!
+//! **Not a reference for the assembled model (2026-12-25).** The `model.xml`
+//! these runs used wrote the control-rod and absorber-ball slots as
+//! `~(a | b c)`, which OpenMC misreads, so it solved a different geometry. The
+//! values stay pinned to their records until the runs are repeated with the
+//! fixed exporter. OutramMC is compared with OpenMC on the full model by
+//! `htr10_full_bed_openmc.rs`.
 //!
 //! **Methodology.** OpenMC 0.16.0 (`617d35a`) with PETIR answering its maths
-//! calls, on the `model.xml` of `nee_soon`'s `htr10_openmc_xml_export`, N = 9
-//! to 20, 10 000 particles, 5 inactive and 135 active generations, seed 1, one
-//! thread. Records and method:
+//! calls, N = 9 to 20, 10 000 particles, 5 inactive and 135 active
+//! generations, seed 1, one thread. Records and method:
 //! `verification_and_validation/seker_bed_openmc/`.
 //!
 //! **Results** (2026-12-25): the values in [`OPENMC_K`].
 //!
 //! **What this checks:** the committed records hold 140 generations per height
-//! and end on these values. It does **not** run OutramMC, which does not match
-//! OpenMC on this model yet.
+//! and end on these values.
 
 #![cfg(feature = "std")]
 
