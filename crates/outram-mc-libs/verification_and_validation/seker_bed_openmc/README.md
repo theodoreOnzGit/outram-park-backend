@@ -59,9 +59,32 @@ Hardware: Intel Xeon @ 2.10 GHz cloud container, 4 logical cores (shared VM),
 The timings are one run each on a loaded machine: OutramMC is 0.94 to 1.10
 times OpenMC, within the 10 % at which no trace into upstream is needed.
 
-**System libm:** the 12 OpenMC runs with the system libm on these models are
-in progress; the earlier ones were on the misread geometry below and were
-removed (git history keeps them).
+### PETIR maths against system-libm maths (both OpenMC)
+
+The same 12 models run with the system libm (no PETIR shim). The records
+differ from the first source bank and the first generation on, so after that
+the two runs are separate random walks and are compared statistically.
+Combined `k`; errors and differences in pcm; σ is the difference over the two
+errors added in quadrature.
+
+| N | PETIR maths | system libm | libm − PETIR | σ |
+|---|---|---|---|---|
+| 9 | 0.88108 ± 93 | 0.88077 ± 77 | -31 | 0.3 |
+| 10 | 0.92315 ± 90 | 0.92354 ± 73 | +39 | 0.3 |
+| 11 | 0.95944 ± 85 | 0.96070 ± 87 | +126 | 1.0 |
+| 12 | 0.99318 ± 85 | 0.99459 ± 80 | +141 | 1.2 |
+| 13 | 1.02347 ± 86 | 1.02210 ± 86 | -137 | 1.1 |
+| 14 | 1.04906 ± 83 | 1.04720 ± 88 | -187 | 1.5 |
+| 15 | 1.07041 ± 83 | 1.07026 ± 88 | -16 | 0.1 |
+| 16 | 1.09090 ± 90 | 1.08999 ± 93 | -91 | 0.7 |
+| 17 | 1.10998 ± 97 | 1.11053 ± 94 | +55 | 0.4 |
+| 18 | 1.12794 ± 81 | 1.12830 ± 84 | +36 | 0.3 |
+| 19 | 1.14276 ± 87 | 1.14302 ± 88 | +26 | 0.2 |
+| 20 | 1.15662 ± 85 | 1.15838 ± 83 | +176 | 1.5 |
+
+The largest difference is 1.5 σ, and χ² is 9.4 over 12 heights: no
+disagreement is resolved. The system-libm runs were made afterwards, two at
+once, so their transport times are recorded but not compared.
 
 ## Superseded: the misread geometry
 
