@@ -11,14 +11,9 @@
 use std::time::Instant;
 
 use njoy_outram_park_fork::reference_data::reference_endf;
-use outram_mc_libs::geometry::cell::{inside, outside, Cell, CellFill};
-use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
-use outram_mc_libs::outrammc::Model;
+use outram_mc_libs::outrammc::{self as openmc, Lowered, Model};
 use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings};
 use outram_mc_libs::physics::transport_csg::SourceBox;
@@ -33,26 +28,25 @@ const TAPES: [(&str, &str); 3] = [
 ];
 
 /// Fuel (r < 2), graphite (2 < r < 3), dilute graphite (3 < r < 5), reflective.
-fn geometry(delta: bool) -> Geometry {
-    let sphere = |r, bc| SurfaceKind::sphere(0.0, 0.0, 0.0, r, bc);
-    let root = Cell::fill(1, inside(0).tokens(), CellFill::Universe(1), Position::ZERO);
-    Geometry {
-        surfaces: vec![
-            sphere(5.0, BoundaryType::Reflective),
-            sphere(2.0, BoundaryType::Transmissive),
-            sphere(3.0, BoundaryType::Transmissive),
-        ],
-        cells: vec![
-            Cell::material(10, inside(1).tokens(), 0, None),
-            Cell::material(11, (outside(1) & inside(2)).tokens(), 1, None),
-            Cell::material(12, outside(2).tokens(), 2, None),
-            if delta { root.delta_tracked(0) } else { root },
-        ],
-        universes: vec![Universe::new(0, vec![3]), Universe::new(1, vec![0, 1, 2])],
-        lattices: vec![],
-        root_universe: 0,
-        albedos: Vec::new(),
+fn model_geometry(delta: bool) -> Lowered {
+    let room = ThermodynamicTemperature::new::<kelvin>(T_K);
+    let material = |name: &str| openmc::Material::new(name).temperature(room);
+    let fuel = material("fuel").add_nuclide("U235", 4.0e-4).add_nuclide("U238", 4.0e-3).add_nuclide("C12", 5.0e-2);
+    let graphite = material("graphite").add_nuclide("C12", 8.0e-2);
+    let gas = material("dilute gas").add_nuclide("C12", 1.0e-5);
+
+    let [inner, middle] = [2.0, 3.0].map(|r| openmc::Sphere(openmc::cm_exact(r)));
+    let outer = openmc::Sphere(openmc::cm_exact(5.0)).reflective();
+    let shells = openmc::Universe::new(vec![
+        openmc::Cell::new(&fuel, -&inner),
+        openmc::Cell::new(&graphite, !&inner & -&middle),
+        openmc::Cell::new(&gas, !&middle),
+    ]);
+    let mut root = openmc::Cell::new(&shells, -&outer);
+    if delta {
+        root = root.delta_tracked(0);
     }
+    openmc::Geometry::new(vec![root]).lower()
 }
 
 fn main() {
@@ -80,12 +74,9 @@ fn main() {
             }
         })
         .collect();
-    let comp = NuclideComponent::new;
-    let materials = vec![
-        Material::new(1, "fuel", vec![comp(0, 4.0e-4), comp(1, 4.0e-3), comp(2, 5.0e-2)], T_K),
-        Material::new(2, "graphite", vec![comp(2, 8.0e-2)], T_K),
-        Material::new(3, "dilute gas", vec![comp(2, 1.0e-5)], T_K),
-    ];
+    // The same three materials in both arms, in cell order; their nuclides
+    // come in the order of `TAPES`.
+    let materials = model_geometry(false).materials;
     let majorant = Majorant::bounding(&materials, &nuclides, 1.0e-5, 2.0e7, 1024, 8, 0.01);
     let source = SourceBox {
         lower: Position::new(-5.0, -5.0, -5.0),
@@ -99,7 +90,8 @@ fn main() {
     println!("hardware: {}", outram_mc_libs::perf_report::HardwareInfo::detect().headline());
     println!("{n} particles x [{inactive} + {active}], 1 thread");
     for (label, delta) in [("surface", false), ("hybrid", true)] {
-        let mut model = Model::from_parts(&geometry(delta), &materials, source, &settings);
+        let lowered = model_geometry(delta);
+        let mut model = Model::from_parts(&lowered.geometry, &materials, source, &settings);
         if delta {
             model = model.majorants(std::slice::from_ref(&majorant));
         }
