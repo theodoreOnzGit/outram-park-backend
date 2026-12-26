@@ -2359,6 +2359,24 @@ impl Model {
         )
     }
 
+    /// `openmc.run(restart_file=...)`: run `particle` again from its source
+    /// site, with its secondaries, recording it on `tracks`. No tally is
+    /// scored and `keff` is 1, as upstream
+    /// ([`crate::physics::particle_restart`]).
+    pub fn run_particle_restart(&self, nuclides: &[Nuclide], particle: &crate::physics::lost::LostParticle, tracks: &mut TrackRecorder) {
+        use crate::physics::particle_restart::{run_particle_restart, RestartRun};
+        let (geometry, majorants) = self.tracked(nuclides);
+        let run = match self.settings.run_mode {
+            RunMode::Eigenvalue => RestartRun::Eigenvalue,
+            RunMode::FixedSource => RestartRun::FixedSource { shared_secondaries: self.settings.shared_secondary_bank },
+        };
+        run_particle_restart(
+            geometry.as_ref().unwrap_or(&self.geometry), &self.materials, nuclides,
+            majorants.as_deref().unwrap_or(&self.majorants), &self.settings.keff_settings(), run,
+            self.settings.max_secondaries, particle, tracks,
+        );
+    }
+
     /// Three-group reaction rates and the six factors. The power-iteration
     /// settings and the source box come from `config`, not `self.settings`.
     ///
