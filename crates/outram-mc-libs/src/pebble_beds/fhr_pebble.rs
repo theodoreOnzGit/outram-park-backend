@@ -40,6 +40,9 @@ use crate::geometry::geometry::Geometry;
 use crate::geometry::position::Position;
 use crate::geometry::surface::{BoundaryType, SurfaceKind};
 use crate::geometry::universe::Universe;
+use crate::pyapi::{self as openmc, cm_exact, Region, Sphere};
+use uom::si::f64::ThermodynamicTemperature;
+use uom::si::thermodynamic_temperature::kelvin;
 use crate::material::material::{Material, NuclideComponent};
 // Re-exported, not merely imported: `ExplicitTrisoPebble::new` takes a
 // `TrisoMaterials`, so a caller who can name the constructor must be able to
@@ -439,64 +442,27 @@ pub fn fhr_pebble_geometry(
         "fhr_pebble_geometry: radii must be strictly increasing"
     );
 
-    // Surfaces: [inner?, fuel_outer, shell_outer, root]
-    let mut surfaces = Vec::with_capacity(4);
-    let has_inner = r_inner > 0.0;
-    if has_inner {
-        surfaces.push(sphere(r_inner, BoundaryType::Transmissive));
-    }
-    surfaces.push(sphere(r_fuel_outer, BoundaryType::Transmissive));
-    surfaces.push(sphere(r_shell_outer, BoundaryType::Transmissive));
-    surfaces.push(sphere(r_root, root_bc));
-    let (s_inner, s_fuel, s_shell, s_root) = if has_inner {
-        (Some(0usize), 1usize, 2usize, 3usize)
-    } else {
-        (None, 0usize, 1usize, 2usize)
-    };
-
+    // Placeholders that only fix which material index each cell holds.
+    let count = fuel_mat.max(graphite_mat).max(coolant_mat) + 1;
+    let materials: Vec<openmc::Material> = (0..count).map(|_| openmc::Material::new("")).collect();
+    // Creation order is the surface order: inner ball first.
+    let inner_surface = (r_inner > 0.0).then(|| Sphere(cm_exact(r_inner)));
+    let fuel_surface = Sphere(cm_exact(r_fuel_outer));
+    let shell_surface = Sphere(cm_exact(r_shell_outer));
+    let root_surface = Sphere(cm_exact(r_root)).boundary_type(root_bc);
+    let t = ThermodynamicTemperature::new::<kelvin>(temperature);
+    let cell = |m: usize, region: Region| openmc::Cell::new(&materials[m], region).temperature(t);
     let mut cells = Vec::with_capacity(4);
-    let mut cell_id = 1;
-    // Inner graphite ball.
-    if let Some(si) = s_inner {
-        cells.push(Cell::material(
-            cell_id,
-            inside(si).tokens(),
-            graphite_mat,
-            temperature,
-        ));
-        cell_id += 1;
+    if let Some(inner) = &inner_surface {
+        cells.push(cell(graphite_mat, -inner)); // inner graphite ball
     }
-    // Shell regions follow the crate convention: `outside(inner)` token first,
-    // then `inside(outer)`, then `Intersection` (matches `build_triso_particle`;
-    // the `distance_to_boundary` walk depends on this ordering).
-    let fuel_region = match s_inner {
-        Some(si) => (outside(si) & inside(s_fuel)).tokens(),
-        None => inside(s_fuel).tokens(),
-    };
-    cells.push(Cell::material(cell_id, fuel_region, fuel_mat, temperature));
-    cell_id += 1;
-    // Graphite shell: outside fuel_outer & inside shell_outer.
-    cells.push(Cell::material(
-        cell_id,
-        (outside(s_fuel) & inside(s_shell)).tokens(),
-        graphite_mat,
-        temperature,
-    ));
-    cell_id += 1;
-    // Coolant: outside shell_outer & inside root.
-    cells.push(Cell::material(
-        cell_id,
-        (outside(s_shell) & inside(s_root)).tokens(),
-        coolant_mat,
-        temperature,
-    ));
-
-    let cell_indices = (0..cells.len()).collect();
-    Geometry::new(surfaces, cells, vec![Universe::new(0, cell_indices)], vec![], 0)
-}
-
-fn sphere(r: f64, bc: BoundaryType) -> SurfaceKind {
-    SurfaceKind::sphere(0.0, 0.0, 0.0, r, bc)
+    cells.push(cell(fuel_mat, match &inner_surface {
+        Some(inner) => !inner & -&fuel_surface,
+        None => -&fuel_surface,
+    }));
+    cells.push(cell(graphite_mat, !&fuel_surface & -&shell_surface));
+    cells.push(cell(coolant_mat, !&shell_surface & -&root_surface));
+    openmc::Geometry::new(cells).materials(&materials.iter().collect::<Vec<_>>()).lower().geometry
 }
 
 

@@ -48,6 +48,9 @@ use crate::material::material_sab::{assign_material_sab, MaterialSab};
 use crate::material::nuclide::Nuclide;
 use crate::material::thermal::ThermalScattering;
 use crate::physics::transport_csg::SourceBox;
+use crate::pyapi::{self as openmc, cm_exact, Region, Surface, XPlane, YPlane, ZCylinder, ZPlane};
+use uom::si::f64::ThermodynamicTemperature;
+use uom::si::thermodynamic_temperature::kelvin;
 
 /// The benchmark is at room temperature and the model gives no `<temperature>`,
 /// so OpenMC's default applies. 293.6 K is also the tabulated temperature of the
@@ -946,36 +949,26 @@ pub fn pin_source_box(r_fuel: f64) -> SourceBox {
 /// origin: fuel to `r_fuel`, clad to `r_clad`, water outside, every cell at
 /// `temp_k`.
 pub fn pin_cell(half: f64, r_fuel: f64, r_clad: f64, temp_k: f64) -> Geometry {
-    let hs = |surface_idx: usize, inside: bool| RegionToken::HalfSpace {
-        surface_idx,
-        sense: if inside { HalfSpaceSense::Inside } else { HalfSpaceSense::Outside },
-    };
-    let cyl = |r: f64| SurfaceKind::z_cylinder(0.0, 0.0, r, BoundaryType::Transmissive);
-    let refl = BoundaryType::Reflective;
-    let surfaces = vec![
-        cyl(r_fuel),                                           // 0
-        cyl(r_clad),                                           // 1
-        SurfaceKind::x_plane(-half, refl),   // 2
-        SurfaceKind::x_plane(half, refl),    // 3
-        SurfaceKind::y_plane(-half, refl),   // 4
-        SurfaceKind::y_plane(half, refl),    // 5
-        SurfaceKind::z_plane(-HALF_Z, refl), // 6
-        SurfaceKind::z_plane(HALF_Z, refl),  // 7
-    ];
+    // Placeholders that only fix the indices: 0 water, 1 fuel, 2 clad.
+    let [water, fuel, clad] = ["water", "fuel", "clad"].map(openmc::Material::new);
+    let fuel_surface = ZCylinder(cm_exact(r_fuel));
+    let clad_surface = ZCylinder(cm_exact(r_clad));
+    let reflect = |s: Surface| s.boundary_type(BoundaryType::Reflective);
+    let (x0, x1) = (reflect(XPlane(cm_exact(-half))), reflect(XPlane(cm_exact(half))));
+    let (y0, y1) = (reflect(YPlane(cm_exact(-half))), reflect(YPlane(cm_exact(half))));
+    let (z0, z1) = (reflect(ZPlane(cm_exact(-HALF_Z))), reflect(ZPlane(cm_exact(HALF_Z))));
     // Every cell is bounded by the box, so nothing is defined outside it.
-    let in_box = |mut r: Vec<RegionToken>| {
-        for (s, inside) in [(2, false), (3, true), (4, false), (5, true), (6, false), (7, true)] {
-            r.push(hs(s, inside));
-            r.push(RegionToken::Intersection);
-        }
-        r
-    };
-    let cells = vec![
-        Cell::material(1, in_box(vec![hs(0, true)]), 1, temp_k),
-        Cell::material(2, in_box(vec![hs(0, false), hs(1, true), RegionToken::Intersection]), 2, temp_k),
-        Cell::material(3, in_box(vec![hs(1, false)]), 0, temp_k),
-    ];
-    Geometry::new(surfaces, cells, vec![Universe::new(0, vec![0, 1, 2])], vec![], 0)
+    let in_box = |region: Region| region & !&x0 & -&x1 & !&y0 & -&y1 & !&z0 & -&z1;
+    let t = ThermodynamicTemperature::new::<kelvin>(temp_k);
+    let cell = |m: &openmc::Material, region: Region| openmc::Cell::new(m, in_box(region)).temperature(t);
+    openmc::Geometry::new(alloc::vec![
+        cell(&fuel, -&fuel_surface),
+        cell(&clad, !&fuel_surface & -&clad_surface),
+        cell(&water, !&clad_surface),
+    ])
+    .materials(&[&water, &fuel, &clad])
+    .lower()
+    .geometry
 }
 
 #[cfg(test)]
