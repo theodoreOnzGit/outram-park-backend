@@ -14,12 +14,12 @@
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
 use super::CsgModel;
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
+use outram_mc_libs::outrammc::{self as openmc, cm_exact, BoundaryType, Surface, XPlane, YPlane, ZPlane};
+use uom::si::f64::ThermodynamicTemperature;
+use uom::si::thermodynamic_temperature::kelvin;
 use outram_mc_libs::physics::transport_csg::SourceBox;
 use outram_mc_libs::vv::jemima;
 
@@ -47,42 +47,32 @@ const NUCLIDES: [(&str, &str, &str); 3] = [
 
 /// The natural uranium: Jemima's reflector material, its nuclides indexed in
 /// [`NUCLIDES`] order (the same order as `jemima::NUCLIDES`).
-pub fn material() -> Material {
+fn natural_uranium() -> openmc::Material {
     let (name, comps) = jemima::MATERIALS[jemima::MAT_REFLECTOR];
-    Material::new(1, name, comps
-            .iter()
-            .map(|(n, d)| NuclideComponent::new(jemima::NUCLIDES.iter().position(|(m, _)| m == n).expect("Jemima's reflector names its own nuclides"), *d))
-            .collect(), jemima::TEMPERATURE_K)
+    let t = ThermodynamicTemperature::new::<kelvin>(jemima::TEMPERATURE_K);
+    comps.iter().fold(openmc::Material::new(name).temperature(t), |m, &(nuclide, density)| m.add_nuclide(nuclide, density))
 }
 
-/// One box cell, six vacuum planes.
+/// The model as an `openmc` script writes it: one box cell, six vacuum planes.
+fn model_geometry() -> openmc::Geometry {
+    let uranium = natural_uranium();
+    let vacuum = |s: Surface| s.boundary_type(BoundaryType::Vacuum);
+    let (x0, x1) = (vacuum(XPlane(cm_exact(-HALF_X))), vacuum(XPlane(cm_exact(HALF_X))));
+    let (y0, y1) = (vacuum(YPlane(cm_exact(-HALF_YZ))), vacuum(YPlane(cm_exact(HALF_YZ))));
+    let (z0, z1) = (vacuum(ZPlane(cm_exact(-HALF_YZ))), vacuum(ZPlane(cm_exact(HALF_YZ))));
+    let t = ThermodynamicTemperature::new::<kelvin>(jemima::TEMPERATURE_K);
+    let bar = openmc::Cell::new(&uranium, !&x0 & -&x1 & !&y0 & -&y1 & !&z0 & -&z1).temperature(t);
+    openmc::Geometry::new(vec![bar]).materials(&[&uranium])
+}
+
+/// The material as the drivers index it.
+pub fn material() -> Material {
+    model_geometry().lower().materials.swap_remove(0)
+}
+
+/// [`model_geometry`], lowered for the drivers.
 pub fn geometry() -> Geometry {
-    let bc = BoundaryType::Vacuum;
-    let surfaces = vec![
-        SurfaceKind::x_plane(-HALF_X, bc),
-        SurfaceKind::x_plane(HALF_X, bc),
-        SurfaceKind::y_plane(-HALF_YZ, bc),
-        SurfaceKind::y_plane(HALF_YZ, bc),
-        SurfaceKind::z_plane(-HALF_YZ, bc),
-        SurfaceKind::z_plane(HALF_YZ, bc),
-    ];
-    let hs = |surface_idx: usize, sense: HalfSpaceSense| RegionToken::HalfSpace { surface_idx, sense };
-    let and = RegionToken::Intersection;
-    let region = vec![
-        hs(0, HalfSpaceSense::Outside),
-        hs(1, HalfSpaceSense::Inside),
-        and,
-        hs(2, HalfSpaceSense::Outside),
-        and,
-        hs(3, HalfSpaceSense::Inside),
-        and,
-        hs(4, HalfSpaceSense::Outside),
-        and,
-        hs(5, HalfSpaceSense::Inside),
-        and,
-    ];
-    let cells = vec![Cell::material(1, region, 0, jemima::TEMPERATURE_K)];
-    Geometry::new(surfaces, cells, vec![Universe::new(0, vec![0])], vec![], 0)
+    model_geometry().lower().geometry
 }
 
 impl CsgModel for Natu {
