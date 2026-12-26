@@ -16,8 +16,15 @@
 //! [`RectLattice`] centred on its container, whose `outer` universe is the
 //! container's material, and the container one fill cell. Universes are
 //! numbered in creation order and the root comes last.
+//!
+//! **Written with `outrammc`** (gh:#2234, 2026-12-26): surfaces, cells,
+//! universes and lattices are `outrammc` objects, and
+//! [`crate::outrammc::Geometry`] lowers them. A cell's `id` is its place in
+//! [`Lowering::cells`] plus one, and a universe's is its place in
+//! [`Lowering::universes`], so the census can index the lowered geometry.
+//! Materials in the geometry are placeholders, one per entry of
+//! [`Lowering::materials`] and in the same order.
 
-use crate::geometry::cell;
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
@@ -26,30 +33,32 @@ use super::material::{to_atoms_per_barn_cm, Material};
 use super::model::{ModelError, NuclideKey};
 use super::resolve::ResolvedMaterial;
 use super::shape::{Component, Shape, Solid};
-use crate::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
-use crate::geometry::lattice::{HexLattice, Lattice as CsgLattice, RectLattice};
-use crate::geometry::position::Position;
-use crate::geometry::surface::{BoundaryType, SurfaceKind};
-use crate::geometry::universe::Universe;
 use crate::material::material::NuclideComponent;
+use crate::pyapi::{self as openmc, cm_exact, Cell, Region, Surface, Universe};
 use uom::si::f64::ThermodynamicTemperature;
 use uom::si::thermodynamic_temperature::kelvin;
 
-/// A solid's inside tokens, outside tokens and surface indices.
-pub(crate) type SolidTokens = (Vec<RegionToken>, Vec<RegionToken>, Vec<usize>);
+/// A solid's inside region, outside region and surface indices.
+pub(crate) type SolidRegions = (Region, Region, Vec<usize>);
 
-/// One lowered shape: the tokens a parent uses to subtract it, and its own
+/// One lowered shape: the region a parent uses to subtract it, and its own
 /// surfaces (for the boundary condition of an outermost shape).
 pub(crate) struct Lowered {
-    pub(crate) outside: Vec<RegionToken>,
+    pub(crate) outside: Region,
     pub(crate) surfaces: Vec<usize>,
 }
 
 /// The CSG being built.
 #[derive(Default)]
 pub(crate) struct Lowering {
-    pub(crate) surfaces: Vec<SurfaceKind>,
+    pub(crate) surfaces: Vec<Surface>,
+    /// The z-planes made so far: the bits of `z`, and the surface's index.
+    z_planes: Vec<(u64, usize)>,
     pub(crate) cells: Vec<Cell>,
+    /// Per cell: its material's index; `None` for a fill or void cell.
+    pub(crate) cell_materials: Vec<Option<usize>>,
+    /// Per material: its stand-in in the geometry.
+    pub(crate) placeholders: Vec<openmc::Material>,
     pub(crate) cell_components: Vec<Option<Component>>,
     /// Per cell: the exact volume of one placed copy \[cm³\]; `None` for a
     /// fill cell.
@@ -65,7 +74,7 @@ pub(crate) struct Lowering {
     /// majorant must bound them all).
     pub(crate) delta_regions: Vec<Vec<usize>>,
     pub(crate) universes: Vec<Universe>,
-    pub(crate) lattices: Vec<CsgLattice>,
+    pub(crate) lattices: Vec<openmc::Fill>,
     descriptions: Vec<Material>,
     pub(crate) materials: Vec<crate::material::material::Material>,
     pub(crate) resolved: Vec<ResolvedMaterial>,
@@ -95,69 +104,80 @@ pub(crate) struct Lowering {
     far_plane: Option<usize>,
 }
 
-pub(crate) fn half(surface_idx: usize, sense: HalfSpaceSense) -> RegionToken {
-    RegionToken::HalfSpace { surface_idx, sense }
-}
-
 /// `inside` minus each child, in the concentric builders' order:
 /// `child1, inside, ∩, child2, ∩, ...` (each child given by its outside
-/// tokens). With no `inside` (a lattice tile): `child1, child2, ∩, ...`.
-pub(crate) fn combine(inside: &[RegionToken], children: &[Vec<RegionToken>]) -> Vec<RegionToken> {
-    let mut v = Vec::new();
+/// region). With no `inside` (a lattice tile): `child1, child2, ∩, ...`.
+pub(crate) fn combine(inside: Region, children: &[Region]) -> Region {
     match children.split_first() {
-        None => v.extend_from_slice(inside),
-        Some((first, rest)) => {
-            v.extend_from_slice(first);
-            if !inside.is_empty() {
-                v.extend_from_slice(inside);
-                v.push(RegionToken::Intersection);
-            }
-            for c in rest {
-                v.extend_from_slice(c);
-                v.push(RegionToken::Intersection);
-            }
-        }
+        None => inside,
+        Some((first, rest)) => rest.iter().fold(first.clone() & inside, |v, c| v & c.clone()),
     }
-    v
+}
+
+/// The kelvin value `t` as a temperature.
+fn at_kelvin(t: f64) -> ThermodynamicTemperature {
+    ThermodynamicTemperature::new::<kelvin>(t)
 }
 
 impl Lowering {
-    /// Push `solid`'s surfaces (transmissive) and return `(inside tokens,
-    /// outside tokens, surface indices)`.
-    pub(crate) fn solid_surfaces(&mut self, solid: &Solid) -> SolidTokens {
-        let bc = BoundaryType::Transmissive;
+    /// Add `surface`, returning its index.
+    pub(crate) fn surface(&mut self, surface: Surface) -> usize {
+        self.surfaces.push(surface);
+        self.surfaces.len() - 1
+    }
+
+    /// `-surfaces[i]`.
+    pub(crate) fn inside(&self, i: usize) -> Region {
+        -&self.surfaces[i]
+    }
+
+    /// `+surfaces[i]`.
+    pub(crate) fn outside(&self, i: usize) -> Region {
+        !&self.surfaces[i]
+    }
+
+    /// A cell of material `m` at `t` \[K\].
+    pub(crate) fn material_cell(&self, m: usize, region: Region, t: f64) -> Cell {
+        Cell::new(&self.placeholders[m], region).temperature(at_kelvin(t))
+    }
+
+    /// Make `cells_of` a universe, returning its index.
+    pub(crate) fn add_universe(&mut self, cells_of: &[usize]) -> usize {
+        let i = self.universes.len();
+        let cells = cells_of.iter().map(|&c| self.cells[c].clone()).collect();
+        self.universes.push(Universe::new(cells).id(i as i32));
+        i
+    }
+
+    /// Add `solid`'s surfaces (transmissive) and return `(inside, outside,
+    /// surface indices)`.
+    pub(crate) fn solid_surfaces(&mut self, solid: &Solid) -> SolidRegions {
         match solid {
             Solid::Sphere(s) => {
-                let c = s.centre_cm();
-                self.surfaces
-                    .push(SurfaceKind::sphere(c[0], c[1], c[2], s.radius_cm(), bc));
-                let i = self.surfaces.len() - 1;
-                (
-                    cell::inside(i).tokens(),
-                    cell::outside(i).tokens(),
-                    vec![i],
-                )
+                let c = s.centre_cm().map(cm_exact);
+                let i = self.surface(openmc::SphereAt(c, cm_exact(s.radius_cm())));
+                (self.inside(i), self.outside(i), vec![i])
             }
             Solid::Cuboid(b) => {
                 let (l, u) = b.bounds();
                 let i0 = self.surfaces.len();
-                self.surfaces.extend([
-                    SurfaceKind::x_plane(l[0], bc),
-                    SurfaceKind::x_plane(u[0], bc),
-                    SurfaceKind::y_plane(l[1], bc),
-                    SurfaceKind::y_plane(u[1], bc),
-                    SurfaceKind::z_plane(l[2], bc),
-                    SurfaceKind::z_plane(u[2], bc),
-                ]);
-                let (o, i) = (HalfSpaceSense::Outside, HalfSpaceSense::Inside);
-                let mut inside = vec![half(i0, o), half(i0 + 1, i), RegionToken::Intersection];
-                for (k, sense) in [(2, o), (3, i), (4, o), (5, i)] {
-                    inside.push(half(i0 + k, sense));
-                    inside.push(RegionToken::Intersection);
+                for surface in [
+                    openmc::XPlane(cm_exact(l[0])),
+                    openmc::XPlane(cm_exact(u[0])),
+                    openmc::YPlane(cm_exact(l[1])),
+                    openmc::YPlane(cm_exact(u[1])),
+                    openmc::ZPlane(cm_exact(l[2])),
+                    openmc::ZPlane(cm_exact(u[2])),
+                ] {
+                    self.surface(surface);
                 }
-                let mut outside = inside.clone();
-                outside.push(RegionToken::Complement);
-                (inside, outside, (i0..i0 + 6).collect())
+                let inside = self.outside(i0)
+                    & self.inside(i0 + 1)
+                    & self.outside(i0 + 2)
+                    & self.inside(i0 + 3)
+                    & self.outside(i0 + 4)
+                    & self.inside(i0 + 5);
+                (inside.clone(), !inside, (i0..i0 + 6).collect())
             }
             Solid::HexPrism(h) => {
                 // Six side planes `n . x = d`, inside on the negative side,
@@ -165,14 +185,7 @@ impl Lowering {
                 let i0 = self.surfaces.len();
                 for k in 0..6 {
                     let (n, d) = h.face_plane(k);
-                    self.surfaces
-                        .push(SurfaceKind::Plane(crate::geometry::surface::Plane {
-                            a: n[0],
-                            b: n[1],
-                            c: 0.0,
-                            d,
-                            bc,
-                        }));
+                    self.surface(openmc::Plane(n[0], n[1], 0.0, cm_exact(d)));
                 }
                 // ~~The two z-planes were always new surfaces~~ CHANGED
                 // 2026-11-10 (gh #1327): they are shared through
@@ -183,33 +196,23 @@ impl Lowering {
                 // with no such coincidence gets the same surfaces as before.
                 let (lo, hi) = h.z_range();
                 let (zl, zh) = (self.zplane(lo), self.zplane(hi));
-                let (o, i) = (HalfSpaceSense::Outside, HalfSpaceSense::Inside);
-                let mut inside = vec![half(i0, i), half(i0 + 1, i), RegionToken::Intersection];
+                let mut inside = self.inside(i0) & self.inside(i0 + 1);
                 for k in 2..6 {
-                    inside.push(half(i0 + k, i));
-                    inside.push(RegionToken::Intersection);
+                    inside = inside & self.inside(i0 + k);
                 }
-                inside.push(half(zl, o));
-                inside.push(RegionToken::Intersection);
-                inside.push(half(zh, i));
-                inside.push(RegionToken::Intersection);
-                let mut outside = inside.clone();
-                outside.push(RegionToken::Complement);
+                inside = inside & self.outside(zl) & self.inside(zh);
                 let mut surfaces: Vec<usize> = (i0..i0 + 6).collect();
                 surfaces.extend([zl, zh]);
-                (inside, outside, surfaces)
+                (inside.clone(), !inside, surfaces)
             }
             Solid::Cylinder(c) => {
                 let ctr = c.centre_cm();
-                let cylinder = SurfaceKind::z_cylinder(ctr[0], ctr[1], c.radius_cm(), bc);
+                // Made where it is listed: surfaces are numbered in the order
+                // they are made.
+                let cylinder = || openmc::ZCylinderAt(cm_exact(ctr[0]), cm_exact(ctr[1]), cm_exact(c.radius_cm()));
                 if c.is_rod() {
-                    self.surfaces.push(cylinder);
-                    let i = self.surfaces.len() - 1;
-                    return (
-                        cell::inside(i).tokens(),
-                        cell::outside(i).tokens(),
-                        vec![i],
-                    );
+                    let i = self.surface(cylinder());
+                    return (self.inside(i), self.outside(i), vec![i]);
                 }
                 // `+z0 ∩ -z1 ∩ -cylinder`, as an OpenMC card writes it. The two
                 // planes are shared with an identical plane already made (a
@@ -217,15 +220,9 @@ impl Lowering {
                 // one), so two shapes meeting at a plane meet at one surface.
                 let (lo, hi) = c.z_range();
                 let (zl, zh) = (self.zplane(lo), self.zplane(hi));
-                self.surfaces.push(cylinder);
-                let ci = self.surfaces.len() - 1;
-                let (o, i) = (HalfSpaceSense::Outside, HalfSpaceSense::Inside);
-                let mut inside = vec![half(zl, o), half(zh, i), RegionToken::Intersection];
-                inside.push(half(ci, i));
-                inside.push(RegionToken::Intersection);
-                let mut outside = inside.clone();
-                outside.push(RegionToken::Complement);
-                (inside, outside, vec![zl, zh, ci])
+                let ci = self.surface(cylinder());
+                let inside = self.outside(zl) & self.inside(zh) & self.inside(ci);
+                (inside.clone(), !inside, vec![zl, zh, ci])
             }
             Solid::Hopper(h) => self.hopper_surfaces(h),
         }
@@ -239,14 +236,12 @@ impl Lowering {
     /// The boundary condition of an outermost shape is set on the shared
     /// surface, which is the same plane.
     pub(crate) fn zplane(&mut self, z: f64) -> usize {
-        let found = self.surfaces.iter().position(|s| {
-            matches!(s, SurfaceKind::ZPlane(p) if p.z0.to_bits() == z.to_bits()
-                && p.bc == BoundaryType::Transmissive)
-        });
-        found.unwrap_or_else(|| {
-            self.surfaces.push(SurfaceKind::z_plane(z, BoundaryType::Transmissive));
-            self.surfaces.len() - 1
-        })
+        if let Some(&(_, i)) = self.z_planes.iter().find(|p| p.0 == z.to_bits()) {
+            return i;
+        }
+        let i = self.surface(openmc::ZPlane(cm_exact(z)));
+        self.z_planes.push((z.to_bits(), i));
+        i
     }
 
     /// **A hopper's surfaces and regions** (tutorial 8): the cylinder, the
@@ -256,65 +251,50 @@ impl Lowering {
     /// cylinder part (`-cylinder ∩ +floor ∩ -top`), the cone part (`-cone ∩
     /// -floor ∩ +cone_bottom`) and the tube part (`-outlet ∩ -cone_bottom ∩
     /// +tube_bottom`).
-    fn hopper_surfaces(&mut self, h: &super::hopper::Hopper) -> SolidTokens {
-        use crate::geometry::surface::ZCone;
-        let bc = BoundaryType::Transmissive;
-        let (o, i) = (HalfSpaceSense::Outside, HalfSpaceSense::Inside);
-        let x = RegionToken::Intersection;
+    fn hopper_surfaces(&mut self, h: &super::hopper::Hopper) -> SolidRegions {
         let zf = self.zplane(h.floor_z_cm());
         let zt = self.zplane(h.top_z_cm());
-        self.surfaces.push(SurfaceKind::z_cylinder(0.0, 0.0, h.radius_cm(), bc));
-        let cyl = self.surfaces.len() - 1;
+        let cyl = self.surface(openmc::ZCylinder(cm_exact(h.radius_cm())));
         let mut surfaces = vec![cyl, zf, zt];
         // The cylinder part: -cylinder, above the floor, below the top.
-        let mut inside = vec![half(cyl, i), half(zf, o), x, half(zt, i), x];
+        let mut inside = self.inside(cyl) & self.outside(zf) & self.inside(zt);
         if h.has_cone() {
             let slope = h.slope();
             let apex = h.floor_z_cm() - h.radius_cm() / slope;
-            self.surfaces.push(SurfaceKind::ZCone(ZCone {
-                x0: 0.0,
-                y0: 0.0,
-                z0: apex,
-                r_sq: slope * slope,
-                bc,
-            }));
-            let cone = self.surfaces.len() - 1;
+            let cone = self.surface(openmc::ZCone(cm_exact(0.0), cm_exact(0.0), cm_exact(apex), slope * slope));
             let zc = self.zplane(h.cone_bottom_z_cm());
             surfaces.extend([cone, zc]);
-            inside.extend([half(cone, i), half(zf, i), x, half(zc, o), x]);
-            inside.push(RegionToken::Union);
+            inside = inside | (self.inside(cone) & self.inside(zf) & self.outside(zc));
             if h.tube_depth_cm() > 0.0 {
-                self.surfaces.push(SurfaceKind::z_cylinder(0.0, 0.0, h.outlet_radius_cm(), bc));
-                let tube = self.surfaces.len() - 1;
+                let tube = self.surface(openmc::ZCylinder(cm_exact(h.outlet_radius_cm())));
                 let zb = self.zplane(h.bottom_z_cm());
                 surfaces.extend([tube, zb]);
-                inside.extend([half(tube, i), half(zc, i), x, half(zb, o), x]);
-                inside.push(RegionToken::Union);
+                inside = inside | (self.inside(tube) & self.inside(zc) & self.outside(zb));
             }
         }
-        let mut outside = inside.clone();
-        outside.push(RegionToken::Complement);
-        (inside, outside, surfaces)
+        (inside.clone(), !inside, surfaces)
     }
 
     /// A region holding every point: `-p ∪ +p` on a transmissive plane far
     /// outside any model (`x = 1e30` cm), made once. For an empty lattice
     /// tile, whose background has no child to be the outside of.
-    pub(crate) fn everywhere(&mut self) -> Vec<RegionToken> {
+    pub(crate) fn everywhere(&mut self) -> Region {
         let p = match self.far_plane {
             Some(p) => p,
             None => {
-                self.surfaces.push(SurfaceKind::x_plane(1.0e30, BoundaryType::Transmissive));
-                self.far_plane = Some(self.surfaces.len() - 1);
-                self.surfaces.len() - 1
+                let p = self.surface(openmc::XPlane(cm_exact(1.0e30)));
+                self.far_plane = Some(p);
+                p
             }
         };
-        (cell::inside(p) | cell::outside(p)).tokens()
+        self.inside(p) | self.outside(p)
     }
 
+    /// Add `cell`, of material `material` if it holds one, to `cells_of`.
     pub(crate) fn push_cell(
         &mut self,
         cell: Cell,
+        material: Option<usize>,
         cells_of: &mut Vec<usize>,
         component: Option<Component>,
         volume: Option<f64>,
@@ -326,7 +306,8 @@ impl Lowering {
             volume
         };
         cells_of.push(self.cells.len());
-        self.cells.push(cell);
+        self.cells.push(cell.id(self.cells.len() as i32 + 1));
+        self.cell_materials.push(material);
         self.cell_components.push(component);
         self.cell_volumes.push(volume);
         self.cell_pools.push(None);
@@ -368,7 +349,7 @@ impl Lowering {
             }
             return self.lower_lattice_container(s, lattice, t, masses, cells_of);
         }
-        let children: Vec<Vec<RegionToken>> = s
+        let children: Vec<Region> = s
             .children
             .iter()
             .map(|c| self.lower(c, t, masses, cells_of).map(|l| l.outside))
@@ -381,9 +362,9 @@ impl Lowering {
                 .iter()
                 .map(|c| c.solid.volume_within(self.extrusion))
                 .sum::<f64>();
-        let id = self.cells.len() as i32 + 1;
         self.push_cell(
-            Cell::material(id, combine(&inside, &children), m, t),
+            self.material_cell(m, combine(inside, &children), t),
+            Some(m),
             cells_of,
             s.component,
             Some(volume),
@@ -438,18 +419,17 @@ impl Lowering {
                 masses,
             )?;
             self.tile_has_heavy_metal |= held;
-            let id = self.cells.len() as i32 + 1;
             self.push_cell(
-                Cell::fill(id, region, CellFill::Lattice(li), Position::ZERO),
+                Cell::new(self.lattices[li].clone(), region),
+                None,
                 &mut cells_of,
                 tile.component,
                 None,
             );
-            self.universes.push(Universe::new(self.universes.len() as i32, cells_of));
-            return Ok((self.universes.len() - 1, Vec::new()));
+            return Ok((self.add_universe(&cells_of), Vec::new()));
         }
         let mut child_cells = Vec::new();
-        let mut children: Vec<Vec<RegionToken>> = Vec::new();
+        let mut children: Vec<Region> = Vec::new();
         for c in &tile.children {
             children.push(self.lower(c, t, masses, &mut cells_of)?.outside);
             child_cells.push((self.cells.len() - 1, c.solid.volume_cm3()));
@@ -457,7 +437,7 @@ impl Lowering {
         let region = if children.is_empty() {
             self.everywhere()
         } else {
-            combine(&[], &children)
+            combine(Region::all(), &children)
         };
         let m = self.material_index(&tile.material, t, masses)?;
         self.note_heavy_metal(m, &tile.solid);
@@ -471,9 +451,9 @@ impl Lowering {
                 .iter()
                 .map(|c| c.solid.volume_within(self.extrusion))
                 .sum::<f64>();
-        let id = self.cells.len() as i32 + 1;
         self.push_cell(
-            Cell::material(id, region, m, t),
+            self.material_cell(m, region, t),
+            Some(m),
             &mut cells_of,
             tile.component,
             pool.is_none().then_some(volume),
@@ -481,14 +461,13 @@ impl Lowering {
         if let Some(p) = self.cell_pools.last_mut() {
             *p = pool;
         }
-        self.universes.push(Universe::new(self.universes.len() as i32, cells_of));
-        Ok((self.universes.len() - 1, child_cells))
+        Ok((self.add_universe(&cells_of), child_cells))
     }
 
     /// **The grid of a lattice**: each distinct tile lowered once, then (if
     /// `container` is given, the shape the lattice fills) the container's
     /// surfaces, the `outer` universe of the container's material, and the
-    /// CSG [`RectLattice`] centred on `centre`. Returns the lattice's
+    /// lattice centred on `centre`. Returns the lattice's
     /// index, whether any tile holds heavy metal, and the container's
     /// lowering when there was one.
     ///
@@ -508,7 +487,7 @@ impl Lowering {
         extruded_through: Option<f64>,
         t: f64,
         masses: &AtomicMasses,
-    ) -> Result<(usize, bool, Option<SolidTokens>), ModelError> {
+    ) -> Result<(usize, bool, Option<SolidRegions>), ModelError> {
         // Checked by `Model::check_shape` before lowering.
         let pitch = lattice
             .pitch_cm()
@@ -546,25 +525,24 @@ impl Lowering {
         // A grid that covers its container leaves no outer.
         let outer_volume = Some((container_volume - grid_volume).max(0.0));
         let everywhere = match &lowered {
-            Some((_, _, surfaces)) => (cell::inside(surfaces[0]) | cell::outside(surfaces[0])).tokens(),
+            Some((_, _, surfaces)) => self.inside(surfaces[0]) | self.outside(surfaces[0]),
             None => self.everywhere(),
         };
-        let id = self.cells.len() as i32 + 1;
         self.push_cell(
-            Cell::material(id, everywhere, m, t),
+            self.material_cell(m, everywhere, t),
+            Some(m),
             &mut outer_cells,
             component,
             outer_volume,
         );
-        self.universes.push(Universe::new(self.universes.len() as i32, outer_cells));
-        let outer = self.universes.len() - 1;
+        let outer = self.add_universe(&outer_cells);
 
         let (lower, _) = lattice.layout(pitch, centre);
-        self.lattices.push(CsgLattice::Rect(RectLattice::new(self.lattices.len() as i32 + 1, n, Position::new(lower[0], lower[1], lower[2]), pitch, lattice
-                .pattern()
-                .iter()
-                .map(|&k| tile_universes[k])
-                .collect()).outer(outer)));
+        let tiles: Vec<Universe> =
+            lattice.pattern().iter().map(|&k| self.universes[tile_universes[k]].clone()).collect();
+        self.lattices.push(openmc::Fill::Lattice(
+            openmc::rect_from_natural(lower, pitch, n, &tiles).outer(&self.universes[outer]),
+        ));
         let li = self.lattices.len() - 1;
         Ok((li, tiles_hold_heavy_metal, lowered))
     }
@@ -601,34 +579,31 @@ impl Lowering {
         // The outer universe: the container's material, never reached (the
         // tile is the container).
         let m = self.material_index(&s.material, t, masses)?;
-        let everywhere = (cell::inside(surfaces[0]) | cell::outside(surfaces[0])).tokens();
+        let everywhere = self.inside(surfaces[0]) | self.outside(surfaces[0]);
         let mut outer_cells = Vec::new();
-        let id = self.cells.len() as i32 + 1;
         self.push_cell(
-            Cell::material(id, everywhere, m, t),
+            self.material_cell(m, everywhere, t),
+            Some(m),
             &mut outer_cells,
             s.component,
             Some(0.0),
         );
-        self.universes.push(Universe::new(self.universes.len() as i32, outer_cells));
-        let outer = self.universes.len() - 1;
+        let outer = self.add_universe(&outer_cells);
 
         let c = s.solid.centre_cm();
-        self.lattices.push(CsgLattice::Hex(HexLattice::from_rings(
-            self.lattices.len() as i32 + 1,
-            prism.faces_kind().orientation(),
-            Position::new(c[0], c[1], c[2]),
-            prism.pitch_cm(),
-            &[vec![tile_universe]],
-            Some(outer),
-        )));
+        let rings = vec![vec![self.universes[tile_universe].clone()]];
+        self.lattices.push(openmc::Fill::HexLattice(
+            openmc::HexLattice::from_cm(c, prism.pitch_cm(), rings)
+                .orientation(prism.faces_kind().orientation())
+                .outer(&self.universes[outer]),
+        ));
         let li = self.lattices.len() - 1;
         if tiles_hold_heavy_metal {
             self.note_heavy_metal_bounds(&s.solid);
         }
-        let id = self.cells.len() as i32 + 1;
         self.push_cell(
-            Cell::fill(id, inside, CellFill::Lattice(li), Position::ZERO),
+            Cell::new(self.lattices[li].clone(), inside),
+            None,
             cells_of,
             s.component,
             None,
@@ -649,7 +624,7 @@ impl Lowering {
     ) -> Result<usize, ModelError> {
         let t = self.temperature_of(tile, t);
         let mut cells_of = Vec::new();
-        let mut children: Vec<Vec<RegionToken>> = Vec::new();
+        let mut children: Vec<Region> = Vec::new();
         for c in &tile.children {
             children.push(self.lower(c, t, masses, &mut cells_of)?.outside);
         }
@@ -676,7 +651,7 @@ impl Lowering {
         let region = if children.is_empty() {
             self.everywhere()
         } else {
-            combine(&[], &children)
+            combine(Region::all(), &children)
         };
         let m = self.material_index(&tile.material, t, masses)?;
         self.note_heavy_metal(m, &tile.solid);
@@ -686,15 +661,14 @@ impl Lowering {
                 .iter()
                 .map(|c| c.solid.volume_cm3())
                 .sum::<f64>();
-        let id = self.cells.len() as i32 + 1;
         self.push_cell(
-            Cell::material(id, region, m, t),
+            self.material_cell(m, region, t),
+            Some(m),
             &mut cells_of,
             tile.component,
             Some(volume),
         );
-        self.universes.push(Universe::new(self.universes.len() as i32, cells_of));
-        Ok(self.universes.len() - 1)
+        Ok(self.add_universe(&cells_of))
     }
 
     fn lower_lattice_container(
@@ -727,9 +701,9 @@ impl Lowering {
             // Tile positions are local; the source starts over the container.
             self.note_heavy_metal_bounds(&s.solid);
         }
-        let id = self.cells.len() as i32 + 1;
         self.push_cell(
-            Cell::fill(id, inside, CellFill::Lattice(li), Position::ZERO),
+            Cell::new(self.lattices[li].clone(), inside),
+            None,
             cells_of,
             s.component,
             None,
@@ -799,6 +773,7 @@ impl Lowering {
             components.push(NuclideComponent::new(idx, to_atoms_per_barn_cm(d)));
         }
         self.materials.push(crate::material::material::Material::new(self.materials.len() as i32 + 1, r.name.clone(), components, t));
+        self.placeholders.push(openmc::Material::new(&r.name));
         self.descriptions.push(m.clone());
         self.resolved.push(r);
         Ok(self.materials.len() - 1)

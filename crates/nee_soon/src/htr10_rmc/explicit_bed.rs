@@ -132,7 +132,7 @@ use super::core_model::{
 };
 use super::core_design::Htr10CoreDesign;
 use super::core_shell::{CoreFrame, CoreShell};
-use super::csg::hex_levels;
+use outram_mc_libs::outrammc::hex_levels;
 
 /// HTR-10 pebble radius \[cm\] (6 cm balls). Every centre handed to
 /// [`assemble_explicit_triso_from_centres`] is taken to be a ball of this

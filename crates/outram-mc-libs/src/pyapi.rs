@@ -386,6 +386,11 @@ impl Surface {
         self
     }
 
+    /// Whether `other` is this surface (a clone of it).
+    pub(crate) fn same(&self, other: &Surface) -> bool {
+        Arc::ptr_eq(&self.0, &other.0)
+    }
+
     /// `boundary_type='reflective'`.
     #[must_use]
     pub fn reflective(self) -> Self {
@@ -757,18 +762,59 @@ impl RectLattice {
     }
 }
 
-/// `openmc.model.create_triso_lattice`: the tracking lattice for particles of
-/// one radius. Each occupied tile is a universe of the background material and
-/// the particle copies that overlap it; the lattice's `outer` is background.
-///
-/// `centres` and `radius` are in the frame of the cell the lattice fills,
-/// `particle` is the universe of one particle centred at its origin (OpenMC's
-/// `TRISO` fill), and `lower_left`, `pitch` and `shape` are the grid's.
-/// Lengths are in cm, kept bit for bit. The binning and the order of
-/// surfaces, cells and universes are
-/// [`crate::pebble_beds::triso_lattice::create_triso_lattice`]'s.
+/// The levels of a stacked [`HexLattice`] from tiles given by their position
+/// `(a, b, level)` on the two lattice axes (`a, b` from `-(n_rings - 1)`);
+/// positions not named hold `fill`. Returns OpenMC's ring lists.
 #[must_use]
-pub fn create_triso_lattice(
+pub fn hex_levels(
+    n_rings: usize,
+    n_levels: usize,
+    pitch: f64,
+    height: f64,
+    tiles: impl IntoIterator<Item = (i32, i32, i32, Universe)>,
+    fill: &Universe,
+) -> Vec<Vec<Vec<Universe>>> {
+    // A lattice of the same shape with numbered tiles says where each goes.
+    let ring_sizes = || (0..n_rings).rev().map(|r| if r == 0 { 1 } else { 6 * r });
+    let mut next = 0;
+    let numbered: Vec<Vec<Vec<usize>>> = (0..n_levels)
+        .map(|_| {
+            ring_sizes()
+                .map(|n| {
+                    let ring = (next..next + n).collect();
+                    next += n;
+                    ring
+                })
+                .collect()
+        })
+        .collect();
+    let probe = CsgHexLattice::from_rings_3d(0, HexOrientation::Y, Position::ZERO, pitch, height, &numbered, None);
+    let mut flat = vec![fill.clone(); next];
+    let nr = n_rings as i32;
+    for (a, b, level, universe) in tiles {
+        let i = [a + nr - 1, b + nr - 1, level];
+        debug_assert!(probe.are_valid_indices(i));
+        flat[probe.universes[probe.flat_index(i)] as usize] = universe;
+    }
+    let mut flat = flat.into_iter();
+    (0..n_levels)
+        .map(|_| ring_sizes().map(|n| flat.by_ref().take(n).collect()).collect())
+        .collect()
+}
+
+/// The cells of [`create_triso_lattice`] before they are made into universes.
+pub(crate) struct TrisoCells {
+    /// Per universe of the lattice (the empty one, which is `outer`, first):
+    /// its cells, each with whether it is background.
+    pub(crate) universes: Vec<Vec<(Cell, bool)>>,
+    /// Per tile, natural order (x fastest), the universe it holds.
+    pub(crate) tiles: Vec<usize>,
+    /// Particles that reach outside the grid; their missing copies are not made.
+    pub(crate) partly_outside: usize,
+}
+
+/// The binning and cells of [`create_triso_lattice`].
+pub(crate) fn triso_cells(
     centres: &[Position],
     radius: f64,
     particle: &Universe,
@@ -776,7 +822,7 @@ pub fn create_triso_lattice(
     pitch: [f64; 3],
     shape: [usize; 3],
     background: &Material,
-) -> RectLattice {
+) -> TrisoCells {
     use crate::pebble_beds::triso_lattice as index;
     const PARTICLE: usize = usize::MAX;
     let out = index::create_triso_lattice(
@@ -812,36 +858,65 @@ pub fn create_triso_lattice(
         }
         stack.pop().unwrap_or_else(Region::all)
     };
-    let universes: Vec<Universe> = out
+    let universes = out
         .universes
         .iter()
         .map(|u| {
-            Universe::new(
-                u.cell_indices
-                    .iter()
-                    .map(|&ci| {
-                        let c = &out.cells[ci];
-                        let cell = match c.fill {
-                            CellFill::Material(_) => Cell::new(background, region(&c.region)),
-                            CellFill::Universe(PARTICLE) => Cell::new(particle, region(&c.region)).translation_at(c.translation),
-                            _ => unreachable!("the TRISO lattice fills with background or particles"),
-                        };
-                        cell
-                    })
-                    .collect(),
-            )
+            u.cell_indices
+                .iter()
+                .map(|&ci| {
+                    let c = &out.cells[ci];
+                    match c.fill {
+                        CellFill::Material(_) => (Cell::new(background, region(&c.region)), true),
+                        CellFill::Universe(PARTICLE) => (Cell::new(particle, region(&c.region)).translation_at(c.translation), false),
+                        _ => unreachable!("the TRISO lattice fills with background or particles"),
+                    }
+                })
+                .collect()
         })
         .collect();
+    TrisoCells { universes, tiles: out.lattice.universes, partly_outside: out.partly_outside }
+}
+
+/// The [`RectLattice`] over `tiles` (natural order: x fastest, y and z
+/// ascending), written as planes of rows, top row first.
+pub(crate) fn rect_from_natural(lower_left: [f64; 3], pitch: [f64; 3], shape: [usize; 3], tiles: &[Universe]) -> RectLattice {
     let [nx, ny, _] = shape;
-    // Natural order (x fastest, y and z ascending) to planes of rows, top row
-    // first.
-    let planes: Vec<Vec<Vec<Universe>>> = out
-        .lattice
-        .universes
+    let planes: Vec<Vec<Vec<Universe>>> = tiles
         .chunks(nx * ny)
-        .map(|plane| plane.chunks(nx).rev().map(|row| row.iter().map(|&u| universes[u].clone()).collect()).collect())
+        .map(|plane| plane.chunks(nx).rev().map(<[Universe]>::to_vec).collect())
         .collect();
-    RectLattice::from_cm(lower_left, pitch, planes).outer(&universes[0])
+    RectLattice::from_cm(lower_left, pitch, planes)
+}
+
+/// `openmc.model.create_triso_lattice`: the tracking lattice for particles of
+/// one radius. Each occupied tile is a universe of the background material and
+/// the particle copies that overlap it; the lattice's `outer` is background.
+///
+/// `centres` and `radius` are in the frame of the cell the lattice fills,
+/// `particle` is the universe of one particle centred at its origin (OpenMC's
+/// `TRISO` fill), and `lower_left`, `pitch` and `shape` are the grid's.
+/// Lengths are in cm, kept bit for bit. The binning and the order of
+/// surfaces, cells and universes are
+/// [`crate::pebble_beds::triso_lattice::create_triso_lattice`]'s.
+#[must_use]
+pub fn create_triso_lattice(
+    centres: &[Position],
+    radius: f64,
+    particle: &Universe,
+    lower_left: [f64; 3],
+    pitch: [f64; 3],
+    shape: [usize; 3],
+    background: &Material,
+) -> RectLattice {
+    let parts = triso_cells(centres, radius, particle, lower_left, pitch, shape, background);
+    let universes: Vec<Universe> = parts
+        .universes
+        .into_iter()
+        .map(|cells| Universe::new(cells.into_iter().map(|c| c.0).collect()))
+        .collect();
+    let tiles: Vec<Universe> = parts.tiles.iter().map(|&u| universes[u].clone()).collect();
+    rect_from_natural(lower_left, pitch, shape, &tiles).outer(&universes[0])
 }
 
 #[derive(Debug, Clone)]
@@ -902,6 +977,11 @@ impl HexLattice {
     /// given in centimetres and kept bit for bit (computed values, which a
     /// round trip through `uom`'s metres can move by one ulp).
     #[must_use]
+    pub(crate) fn from_cm(center: [f64; 3], pitch: f64, rings: Vec<Vec<Universe>>) -> Self {
+        HexLattice(Arc::new(HexData { center, pitch: [pitch, 0.0], orientation: HexOrientation::Y, levels: vec![rings], outer: None, axial: false }))
+    }
+
+    /// A stacked lattice from the deck's own centimetre numbers.
     pub fn stacked_from_cm(center: [f64; 3], pitch: [f64; 2], levels: Vec<Vec<Vec<Universe>>>) -> Self {
         HexLattice(Arc::new(HexData { center, pitch, orientation: HexOrientation::Y, levels, outer: None, axial: true }))
     }
@@ -1135,6 +1215,23 @@ pub struct Geometry {
     materials: Vec<Material>,
     periodic: Vec<(Surface, Surface)>,
     albedo: Vec<(Surface, f64)>,
+    /// Boundary conditions set after the surfaces are already used in regions.
+    boundaries: Vec<(Surface, BoundaryType)>,
+    /// Order the lowered cells and universes by their ids, not by traversal.
+    id_order: bool,
+    /// Parts to lower even where the root does not reach them.
+    keep: Keep,
+}
+
+/// Surfaces, universes and lattices to lower even where no cell of the root
+/// reaches them ([`Geometry::keeping`]).
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Keep {
+    pub(crate) surfaces: Vec<Surface>,
+    /// In the order they are numbered: a lattice after any lattice its tiles
+    /// hold.
+    pub(crate) lattices: Vec<Fill>,
+    pub(crate) universes: Vec<Universe>,
 }
 
 /// A [`Geometry`] lowered to the index-based types the transport runs.
@@ -1182,6 +1279,58 @@ fn index_of<T: Clone>(seen: &mut Vec<T>, item: &T, same: impl Fn(&T, &T) -> bool
 }
 
 impl Lowering {
+    /// Sort cells and universes by id (see [`Geometry::in_id_order`]);
+    /// returns the root's new index.
+    fn order_by_id(&mut self, root: usize) -> usize {
+        let mut cells: Vec<usize> = (0..self.cells.len()).collect();
+        cells.sort_by_key(|&i| self.cells[i].id);
+        let mut universes: Vec<usize> = (0..self.lowered_universes.len()).collect();
+        universes.sort_by_key(|&i| self.lowered_universes[i].id);
+        let inverse = |order: &[usize]| {
+            let mut new = vec![0; order.len()];
+            for (n, &old) in order.iter().enumerate() {
+                new[old] = n;
+            }
+            new
+        };
+        let (cell_at, universe_at) = (inverse(&cells), inverse(&universes));
+        self.cell_ids = cells.iter().map(|&i| self.cell_ids[i]).collect();
+        self.cells = cells.iter().map(|&i| self.cells[i].clone()).collect();
+        for cell in &mut self.cells {
+            if let CellFill::Universe(u) = &mut cell.fill {
+                *u = universe_at[*u];
+            }
+        }
+        self.lowered_universes = universes.iter().map(|&i| self.lowered_universes[i].clone()).collect();
+        self.universes = universes.iter().map(|&i| self.universes[i].clone()).collect();
+        for universe in &mut self.lowered_universes {
+            for c in &mut universe.cell_indices {
+                *c = cell_at[*c];
+            }
+        }
+        for lattice in &mut self.lowered_lattices {
+            match lattice {
+                CsgLattice::Rect(l) => {
+                    l.id += 1;
+                    l.universes.iter_mut().chain(l.outer.iter_mut()).for_each(|u| *u = universe_at[*u]);
+                }
+                CsgLattice::Hex(l) => {
+                    l.id += 1;
+                    for u in &mut l.universes {
+                        if let Ok(old) = usize::try_from(*u) {
+                            *u = universe_at[old] as i32;
+                        }
+                    }
+                    l.outer = l.outer.map(|u| universe_at[u]);
+                }
+            }
+        }
+        for u in &mut self.dh {
+            *u = universe_at[*u];
+        }
+        universe_at[root]
+    }
+
     /// Renumber the lowered surfaces in creation order (OpenMC's ID order).
     fn number_surfaces_by_creation(&mut self) {
         let mut order: Vec<usize> = (0..self.surfaces.len()).collect();
@@ -1362,13 +1511,13 @@ impl Geometry {
     /// A geometry whose root universe holds `cells`.
     #[must_use]
     pub fn new(cells: Vec<Cell>) -> Self {
-        Geometry { root: Universe::new(cells), materials: Vec::new(), periodic: Vec::new(), albedo: Vec::new() }
+        Geometry::from_universe(Universe::new(cells))
     }
 
     /// `openmc.Geometry(universe)`: a geometry rooted at `root`.
     #[must_use]
     pub fn from_universe(root: Universe) -> Self {
-        Geometry { root, materials: Vec::new(), periodic: Vec::new(), albedo: Vec::new() }
+        Geometry { root, materials: Vec::new(), periodic: Vec::new(), albedo: Vec::new(), boundaries: Vec::new(), id_order: false, keep: Keep::default() }
     }
 
     /// `openmc.Materials([...])`: number these materials first, in this order.
@@ -1395,6 +1544,30 @@ impl Geometry {
     #[must_use]
     pub fn albedo(mut self, surface: &Surface, albedo: f64) -> Self {
         self.albedo.push((surface.clone(), albedo));
+        self
+    }
+
+    /// Give a surface already used in regions its boundary condition (the
+    /// assembly builder knows the outermost shape only at the end).
+    pub(crate) fn boundary_of(mut self, surface: &Surface, boundary: BoundaryType) -> Self {
+        self.boundaries.push((surface.clone(), boundary));
+        self
+    }
+
+    /// Lower `keep` too: the assembly builder's arrays hold parts the model
+    /// does not reach (a ball universe no tile uses, a site with no ball),
+    /// and its census indexes them.
+    pub(crate) fn keeping(mut self, keep: Keep) -> Self {
+        self.keep = keep;
+        self
+    }
+
+    /// Order the lowered cells and universes by id, and number lattices from
+    /// 1, as the assembly builder's own arrays are (OpenMC, too, indexes by
+    /// the order its XML lists, which is id order). Every cell and universe
+    /// must have a distinct id.
+    pub(crate) fn in_id_order(mut self) -> Self {
+        self.id_order = true;
         self
     }
 
@@ -1489,8 +1662,21 @@ impl Geometry {
     pub fn lower(&self) -> Lowered {
         let mut l = Lowering::default();
         l.materials = self.materials.clone();
+        l.surfaces = self.keep.surfaces.clone();
+        for lattice in &self.keep.lattices {
+            l.lattice(lattice);
+        }
+        for universe in &self.keep.universes {
+            l.universe(universe);
+        }
         let root_universe = l.lower_unfilled(&self.root);
         l.number_surfaces_by_creation();
+        let root_universe = if self.id_order { l.order_by_id(root_universe) } else { root_universe };
+        for (surface, boundary) in &self.boundaries {
+            if let Some(i) = l.surfaces.iter().position(|x| x.same(surface)) {
+                l.surfaces[i] = l.surfaces[i].clone().boundary_type(*boundary);
+            }
+        }
         let dh_regions = l.dh.iter().map(|&u| l.materials_in(u)).collect();
         let materials = l
             .materials

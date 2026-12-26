@@ -39,6 +39,9 @@
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
+use crate::pyapi::{self as openmc, Cell, Universe};
+use uom::si::f64::ThermodynamicTemperature;
+use uom::si::thermodynamic_temperature::kelvin;
 use petir::mathf::RealMath;
 use super::census::Arrangement;
 use super::dh_region::{DhSpec, DhTracking, Packing};
@@ -48,12 +51,8 @@ use super::masses::AtomicMasses;
 use super::model::ModelError;
 use super::shape::{Component, Cube, Shape, Solid, Sphere};
 use crate::dh_universe::pack_in_ball;
-use crate::geometry::cell::{Cell, CellFill, TrackingMethod};
-use crate::geometry::lattice::{Lattice as CsgLattice, RectLattice};
 use crate::geometry::position::Position;
-use crate::geometry::universe::Universe;
 use crate::pebble_beds::sphere_packing::MAX_PF_RSA;
-use crate::pebble_beds::triso_lattice::{create_triso_lattice, TrisoLatticeBase};
 use uom::si::length::centimeter;
 use uom::si::ratio::ratio;
 
@@ -267,9 +266,9 @@ impl Lowering {
         cells_of: &mut Vec<usize>,
     ) -> (Lowered, usize) {
         let (inside, outside, surfaces) = self.solid_surfaces(&s.solid);
-        let id = self.cells.len() as i32 + 1;
         self.push_cell(
-            Cell::fill(id, inside, CellFill::Lattice(li), Position::ZERO),
+            Cell::new(self.lattices[li].clone(), inside),
+            None,
             cells_of,
             s.component,
             None,
@@ -313,9 +312,9 @@ impl Lowering {
         let m = self.material_index(&s.material, t, masses)?;
         let everywhere = self.everywhere();
         let mut empty_cells = Vec::new();
-        let id = self.cells.len() as i32 + 1;
         self.push_cell(
-            Cell::material(id, everywhere, m, t),
+            self.material_cell(m, everywhere, t),
+            Some(m),
             &mut empty_cells,
             s.component,
             None,
@@ -323,8 +322,7 @@ impl Lowering {
         if let Some(p) = self.cell_pools.last_mut() {
             *p = Some(pool);
         }
-        self.universes.push(Universe::new(self.universes.len() as i32, empty_cells));
-        let empty = self.universes.len() - 1;
+        let empty = self.add_universe(&empty_cells);
 
         // Whole-particle rejection, per tile (TrisoBuild::lattice's loop).
         let mut kept = vec![0usize; tiles.len()];
@@ -356,7 +354,10 @@ impl Lowering {
                 }
             }
         }
-        self.lattices.push(CsgLattice::Rect(RectLattice::new(self.lattices.len() as i32 + 1, n, Position::new(lower[0], lower[1], lower[2]), pitch, universes).outer(empty)));
+        let universes: Vec<Universe> = universes.iter().map(|&u| self.universes[u].clone()).collect();
+        self.lattices.push(openmc::Fill::Lattice(
+            openmc::rect_from_natural(lower, pitch, n, &universes).outer(&self.universes[empty]),
+        ));
         let li = self.lattices.len() - 1;
         if tiles_hold_heavy_metal {
             self.note_heavy_metal_bounds(&s.solid);
@@ -433,19 +434,14 @@ impl Lowering {
                     .into(),
             )),
             Some(DhTracking::Delta) => {
-                let mut mats: Vec<usize> = self.cells[first_cell..]
-                    .iter()
-                    .filter_map(|c| match c.fill {
-                        CellFill::Material(m) => Some(m),
-                        _ => None,
-                    })
-                    .collect();
+                let mut mats: Vec<usize> =
+                    self.cell_materials[first_cell..].iter().filter_map(|&m| m).collect();
                 mats.sort_unstable();
                 mats.dedup();
                 self.delta_regions.push(mats);
                 let majorant = self.delta_regions.len() - 1;
                 let fill = self.cells.len() - 1;
-                self.cells[fill].tracking = Some(TrackingMethod::Delta { majorant });
+                self.cells[fill] = self.cells[fill].clone().delta_tracked(majorant);
                 if let Some(p) = self.pools.last_mut() {
                     p.delta_tracked = true;
                 }
@@ -518,12 +514,16 @@ impl Lowering {
         let pitch = [p; 3];
         let (n, lower) = Lattice::covering_grid(big_r, pitch, [0.5; 3], c);
         let m = self.material_index(&s.material, t, masses)?;
-        let base = TrisoLatticeBase {
-            surface: self.surfaces.len(),
-            cell: self.cells.len(),
-            universe: self.universes.len(), lattice_id: self.lattices.len() as i32 + 1
-        };
-        let built = create_triso_lattice(&crate::pebble_beds::triso_lattice::Trisos { centres: centres.to_vec(), radius: r, universe: particle_universe }, &crate::pebble_beds::triso_lattice::TrisoGrid { lower_left: Position::new(lower[0], lower[1], lower[2]), pitch: pitch, shape: n }, m, t, crate::pebble_beds::triso_lattice::TrisoLatticeBase { lattice_id: self.lattices.len() as i32 + 1, ..base });
+        let lower = [lower[0], lower[1], lower[2]];
+        let built = openmc::triso_cells(
+            &centres,
+            r,
+            &self.universes[particle_universe],
+            lower,
+            pitch,
+            n,
+            &self.placeholders[m],
+        );
         if built.partly_outside > 0 {
             return Err(ModelError::BadValue(format!(
                 "{} particles reach outside the tracking lattice; this is a defect (the grid \
@@ -531,17 +531,27 @@ impl Lowering {
                 built.partly_outside
             )));
         }
-        self.surfaces.extend(built.surfaces);
-        for (j, cell) in built.cells.into_iter().enumerate() {
-            let background = built.background_cells.contains(&(base.cell + j));
-            self.cells.push(cell);
-            self.cell_components
-                .push(if background { s.component } else { None });
-            self.cell_volumes.push(None);
-            self.cell_pools.push(background.then_some(pool));
+        let first_universe = self.universes.len();
+        for cells in built.universes {
+            let mut cells_of = Vec::new();
+            for (cell, background) in cells {
+                let (cell, material) = if background {
+                    (cell.temperature(ThermodynamicTemperature::new::<kelvin>(t)), Some(m))
+                } else {
+                    (cell, None)
+                };
+                self.push_cell(cell, material, &mut cells_of, background.then_some(s.component).flatten(), None);
+                if let Some(p) = self.cell_pools.last_mut() {
+                    *p = background.then_some(pool);
+                }
+            }
+            self.add_universe(&cells_of);
         }
-        self.universes.extend(built.universes);
-        self.lattices.push(CsgLattice::Rect(built.lattice));
+        let tiles: Vec<Universe> =
+            built.tiles.iter().map(|&u| self.universes[first_universe + u].clone()).collect();
+        self.lattices.push(openmc::Fill::Lattice(
+            openmc::rect_from_natural(lower, pitch, n, &tiles).outer(&self.universes[first_universe]),
+        ));
         let li = self.lattices.len() - 1;
         if holds_heavy_metal {
             self.note_heavy_metal_bounds(&s.solid);

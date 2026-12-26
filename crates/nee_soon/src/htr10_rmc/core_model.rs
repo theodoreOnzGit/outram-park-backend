@@ -52,7 +52,8 @@ use super::bed::{
 };
 use super::core_design::Htr10CoreDesign;
 use super::core_shell::{CoreFrame, CoreShell};
-use super::csg::{hex_levels, Slots};
+use super::csg::Slots;
+use outram_mc_libs::outrammc::hex_levels;
 
 /// Material slots the assembled geometry expects, in order.
 ///

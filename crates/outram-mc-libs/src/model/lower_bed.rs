@@ -27,7 +27,6 @@
 //! The volumes of the tile backgrounds are counted in one pool (the
 //! hopper's volume less every kept ball), as a packed sphere's matrix is.
 
-use crate::geometry::cell;
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
@@ -40,12 +39,10 @@ use super::lower_packed::Pool;
 use super::masses::AtomicMasses;
 use super::model::{Model, ModelError};
 use super::shape::{Cuboid, Shape, Solid};
-use crate::geometry::cell::{Cell, CellFill, RegionToken};
-use crate::geometry::lattice::{HexLattice, HexOrientation, Lattice as CsgLattice};
+use crate::geometry::lattice::HexOrientation;
 use crate::geometry::position::Position;
-use crate::geometry::surface::{BoundaryType, Sphere as CsgSphere, SurfaceKind};
-use crate::geometry::universe::Universe;
 use crate::hash::HashMap;
+use crate::pyapi::{self as openmc, cm_exact, Cell, Region};
 use uom::si::f64::Length;
 use uom::si::length::centimeter;
 
@@ -229,13 +226,7 @@ impl Lowering {
         // One sphere per piece site, in tile-local coordinates.
         let first_site = self.surfaces.len();
         for p in &pieces {
-            self.surfaces.push(SurfaceKind::Sphere(CsgSphere {
-                x0: p.local[0],
-                y0: p.local[1],
-                z0: p.local[2],
-                r,
-                bc: BoundaryType::Transmissive,
-            }));
+            self.surface(openmc::SphereAt(p.local.map(cm_exact), cm_exact(r)));
         }
 
         // The pool that counts the tile backgrounds' volume.
@@ -304,42 +295,35 @@ impl Lowering {
         // covers the hopper), the lattice and the fill cell.
         let (inside, outside, surfaces) = self.solid_surfaces(&s.solid);
         let mat = self.material_index(&s.material, t, masses)?;
-        let everywhere = (cell::inside(surfaces[0]) | cell::outside(surfaces[0])).tokens();
+        let everywhere = self.inside(surfaces[0]) | self.outside(surfaces[0]);
         let mut outer_cells = Vec::new();
-        let id = self.cells.len() as i32 + 1;
         self.push_cell(
-            Cell::material(id, everywhere, mat, t),
+            self.material_cell(mat, everywhere, t),
+            Some(mat),
             &mut outer_cells,
             s.component,
             Some(0.0),
         );
-        self.universes.push(Universe::new(self.universes.len() as i32, outer_cells));
-        let outer = self.universes.len() - 1;
+        let outer = self.add_universe(&outer_cells);
 
-        let placeholder: Vec<Vec<Vec<usize>>> = (0..layout.n_levels)
-            .map(|_| {
-                (0..layout.n_rings)
-                    .rev()
-                    .map(|r| vec![outer_tile; if r == 0 { 1 } else { 6 * r }])
-                    .collect()
-            })
+        let tiles: Vec<(i32, i32, i32, openmc::Universe)> = keys
+            .iter()
+            .map(|(a, b, level, key)| (*a, *b, *level, self.universes[variants[key]].clone()))
             .collect();
-        let mut csg = HexLattice::from_rings_3d(
-            self.lattices.len() as i32 + 1,
-            HexOrientation::Y,
-            Position::new(0.0, 0.0, layout.lattice_centre_z()),
+        let levels = openmc::hex_levels(
+            layout.n_rings,
+            layout.n_levels,
             prism.pitch_cm(),
             prism.height_cm(),
-            &placeholder,
-            Some(outer),
+            tiles,
+            &self.universes[outer_tile],
         );
-        for (a, b, level, key) in &keys {
-            let i = [a + nr - 1, b + nr - 1, *level];
-            debug_assert!(csg.are_valid_indices(i));
-            let flat = csg.flat_index(i);
-            csg.universes[flat] = variants[key] as i32;
-        }
-        self.lattices.push(CsgLattice::Hex(csg));
+        let centre = [0.0, 0.0, layout.lattice_centre_z()];
+        self.lattices.push(openmc::Fill::HexLattice(
+            openmc::HexLattice::stacked_from_cm(centre, [prism.pitch_cm(), prism.height_cm()], levels)
+                .orientation(HexOrientation::Y)
+                .outer(&self.universes[outer]),
+        ));
         let li = self.lattices.len() - 1;
 
         if fuel_holds_heavy_metal {
@@ -358,9 +342,9 @@ impl Lowering {
             );
             self.note_heavy_metal_bounds(&Solid::Cuboid(region));
         }
-        let id = self.cells.len() as i32 + 1;
         self.push_cell(
-            Cell::fill(id, inside, CellFill::Lattice(li), Position::ZERO),
+            Cell::new(self.lattices[li].clone(), inside),
+            None,
             cells_of,
             s.component,
             None,
@@ -385,41 +369,37 @@ impl Lowering {
         masses: &AtomicMasses,
     ) -> Result<usize, ModelError> {
         let mut cells_of = Vec::new();
-        let mut children: Vec<Vec<RegionToken>> = Vec::new();
+        let mut children: Vec<Region> = Vec::new();
         for (i, (&state, p)) in key.iter().zip(pieces).enumerate() {
             if state == 0 {
                 continue;
             }
-            let id = self.cells.len() as i32 + 1;
+            let ball = &self.universes[ball_universes[usize::from(state) - 1]];
             self.push_cell(
-                Cell::fill(
-                    id,
-                    cell::inside(first_site + i).tokens(),
-                    CellFill::Universe(ball_universes[usize::from(state) - 1]),
-                    Position::new(p.local[0], p.local[1], p.local[2]),
-                ),
+                Cell::new(ball, self.inside(first_site + i))
+                    .translation_at(Position::new(p.local[0], p.local[1], p.local[2])),
+                None,
                 &mut cells_of,
                 None,
                 None,
             );
-            children.push(cell::outside(first_site + i).tokens());
+            children.push(self.outside(first_site + i));
         }
         let region = if children.is_empty() {
             self.everywhere()
         } else {
-            combine(&[], &children)
+            combine(Region::all(), &children)
         };
         let m = self.material_index(&tile.material, t, masses)?;
-        let id = self.cells.len() as i32 + 1;
         self.push_cell(
-            Cell::material(id, region, m, t),
+            self.material_cell(m, region, t),
+            Some(m),
             &mut cells_of,
             tile.component,
             None,
         );
         let last = self.cells.len() - 1;
         self.cell_pools[last] = Some(pool);
-        self.universes.push(Universe::new(self.universes.len() as i32, cells_of));
-        Ok(self.universes.len() - 1)
+        Ok(self.add_universe(&cells_of))
     }
 }

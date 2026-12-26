@@ -27,7 +27,6 @@
 //! another. Materials are numbered in first-use order (equal materials share
 //! one entry), nuclides likewise, keyed by nuclide and thermal law.
 
-use crate::geometry::cell::{inside};
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
@@ -42,14 +41,13 @@ use super::data::{DataError, NuclearData};
 use super::isotope::Isotope;
 use super::resolve::{MaterialError, ResolvedMaterial};
 use super::lattice::Lattice;
-use super::lower::{combine, half, Lowered, Lowering};
+use super::lower::{combine, Lowered, Lowering};
+use crate::pyapi::{self as openmc, cm_exact};
 use super::shape::{Boundary, Component, Cuboid, Cylinder, Shape, Solid, Sphere};
-use crate::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
 use crate::geometry::geometry::Geometry;
 use crate::geometry::plot::{render_material_slice, ImageData, PlotBasis, Rgb, SlicePlot};
 use crate::geometry::position::Position;
-use crate::geometry::surface::{BoundaryType, SurfaceKind};
-use crate::geometry::universe::Universe;
+use crate::geometry::surface::BoundaryType;
 use crate::material::nuclide::Nuclide;
 use crate::physics::transport_csg::SourceBox;
 use njoy_outram_park_fork::leapr::decks::SabMaterial;
@@ -446,14 +444,14 @@ impl Model {
                 upper[i] = upper[i].max(u[i]);
             }
         }
+        // The boundary condition, set once every region is written.
+        let mut boundaries: Vec<(usize, BoundaryType)> = Vec::new();
         if top.len() == 1 {
             let bc = match self.shapes[0].boundary {
                 None | Some(Boundary::Vacuum) => BoundaryType::Vacuum,
                 Some(Boundary::Reflective) => BoundaryType::Reflective,
             };
-            for &i in &top[0].surfaces {
-                set_bc(&mut lw.surfaces[i], bc);
-            }
+            boundaries.extend(top[0].surfaces.iter().map(|&i| (i, bc)));
         } else {
             // A void sphere around everything, vacuum on it.
             let c: [f64; 3] = core::array::from_fn(|i| 0.5 * (lower[i] + upper[i]));
@@ -464,17 +462,11 @@ impl Model {
                     .sum::<f64>()
                     .sqrt()
                 * 1.01;
-            lw.surfaces.push(sphere_surface(c, r, BoundaryType::Vacuum));
-            let s = lw.surfaces.len() - 1;
-            let children: Vec<Vec<RegionToken>> = top.into_iter().map(|l| l.outside).collect();
-            let region = combine(&[half(s, HalfSpaceSense::Inside)], &children);
-            let id = lw.cells.len() as i32 + 1;
-            root_cells.push(lw.cells.len());
-            lw.cells
-                .push(Cell::fill(id, region, CellFill::Void, Position::ZERO));
-            lw.cell_components.push(None);
-            lw.cell_volumes.push(None);
-            lw.cell_pools.push(None);
+            let s = lw.surface(openmc::SphereAt(c.map(cm_exact), cm_exact(r)));
+            boundaries.push((s, BoundaryType::Vacuum));
+            let children: Vec<openmc::Region> = top.into_iter().map(|l| l.outside).collect();
+            let region = combine(lw.inside(s), &children);
+            lw.push_cell(openmc::Cell::new(openmc::Fill::Void, region), None, &mut root_cells, None, None);
             for i in 0..3 {
                 lower[i] = c[i] - r;
                 upper[i] = c[i] + r;
@@ -489,10 +481,25 @@ impl Model {
         for r in &lw.image_pools {
             pool_images[r.clone()].iter_mut().for_each(|b| *b = true);
         }
-        lw.universes.push(Universe::new(lw.universes.len() as i32, root_cells));
-        let root_universe = lw.universes.len() - 1;
+        let root = lw.add_universe(&root_cells);
+        // `outrammc` lowers it: cells and universes keep the builder's
+        // numbers (their ids), surfaces their order of creation, and the
+        // parts no cell reaches are kept, since the census indexes them.
+        let root = lw.universes[root].clone();
+        let mut geometry = openmc::Geometry::from_universe(root)
+            .materials(&lw.placeholders.iter().collect::<Vec<_>>())
+            .keeping(openmc::Keep {
+                surfaces: lw.surfaces.clone(),
+                lattices: lw.lattices.clone(),
+                universes: lw.universes.clone(),
+            })
+            .in_id_order();
+        for (i, bc) in boundaries {
+            geometry = geometry.boundary_of(&lw.surfaces[i], bc);
+        }
+        let geometry = geometry.lower().geometry;
         Ok(AssembledModel {
-            geometry: Geometry::new(lw.surfaces, lw.cells, lw.universes, lw.lattices, root_universe),
+            geometry,
             materials: lw.materials,
             resolved: lw.resolved,
             nuclides: lw.nuclides,
@@ -914,23 +921,6 @@ fn problem(a: &Solid, b: &Solid, message: String) -> GeometryProblem {
     }
 }
 
-fn sphere_surface(c: [f64; 3], r: f64, bc: BoundaryType) -> SurfaceKind {
-    SurfaceKind::sphere(c[0], c[1], c[2], r, bc)
-}
-
-fn set_bc(s: &mut SurfaceKind, bc: BoundaryType) {
-    match s {
-        SurfaceKind::Sphere(p) => p.bc = bc,
-        SurfaceKind::XPlane(p) => p.bc = bc,
-        SurfaceKind::YPlane(p) => p.bc = bc,
-        SurfaceKind::ZPlane(p) => p.bc = bc,
-        SurfaceKind::Plane(p) => p.bc = bc,
-        SurfaceKind::ZCylinder(p) => p.bc = bc,
-        SurfaceKind::ZCone(p) => p.bc = bc,
-        _ => {}
-    }
-}
-
 /// Fixed palette for the beginner plots (materials in first-use order; a
 /// model with more materials than colours reuses them, twelve now that a
 /// reactor core has ten or more).
@@ -1134,6 +1124,8 @@ pub(crate) mod tests {
     use super::super::material::{Material, Moderator};
     use super::super::shape::Sphere;
     use super::*;
+    use crate::geometry::cell::{inside, CellFill};
+    use crate::geometry::surface::SurfaceKind;
     use uom::si::f64::Length;
     use uom::si::length::centimeter;
 

@@ -90,7 +90,8 @@ use crate::htr10_rmc::bed::{hex_ring, seker_tile_ball, tile_xy, SekerBallId, Sek
 use crate::htr10_rmc::core_design::Htr10CoreDesign;
 use crate::htr10_rmc::core_model::{build_tile_universes, mat};
 use crate::htr10_rmc::core_shell::TrisoBuild;
-use crate::htr10_rmc::csg::{hex_levels, Slots};
+use crate::htr10_rmc::csg::Slots;
+use outram_mc_libs::outrammc::hex_levels;
 
 /// Which cell: the identity a case or a record names.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
