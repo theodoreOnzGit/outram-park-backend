@@ -11,6 +11,24 @@ test_ids = [
     "crates/outram-mc-libs/tests/keff_search_depletion_1616.rs::a_critical_enrichment_search_writes_a_burnable_nuclide_with_transport",
     "crates/outram-mc-libs/tests/keff_search_depletion_1616.rs::critical_boron_falls_monotonically_with_burnup",
     "crates/outram-mc-libs/tests/keff_search_depletion_1616.rs::critical_boron_falls_monotonically_with_burnup_bracketed",
+    "crates/outram-mc-libs/tests/openmc_deplete_activation.rs::activation_matches_openmc_in_every_mode",
+    "crates/outram-mc-libs/tests/openmc_deplete_activation.rs::decay_only_steps_halve_and_quarter",
+    "crates/outram-mc-libs/tests/openmc_deplete_activation.rs::flux_rates_cover_a_chain_nuclide_not_in_the_model",
+    "crates/outram-mc-libs/tests/openmc_deplete_with_keff_search_control.rs::refuel_matches_openmc",
+    "crates/outram-mc-libs/tests/openmc_deplete_with_keff_search_control.rs::rotation_matches_openmc",
+    "crates/outram-mc-libs/tests/openmc_deplete_with_keff_search_control.rs::translation_matches_openmc",
+    "crates/outram-mc-libs/tests/openmc_deplete_with_transfer_rates.rs::depletion_with_ext_source",
+    "crates/outram-mc-libs/tests/openmc_deplete_with_transfer_rates.rs::depletion_with_ext_source_and_transfer",
+    "crates/outram-mc-libs/tests/openmc_deplete_with_transfer_rates.rs::depletion_with_feed",
+    "crates/outram-mc-libs/tests/openmc_deplete_with_transfer_rates.rs::depletion_with_redox",
+    "crates/outram-mc-libs/tests/openmc_deplete_with_transfer_rates.rs::depletion_with_removal",
+    "crates/outram-mc-libs/tests/openmc_deplete_with_transfer_rates.rs::depletion_with_removal_and_redox",
+    "crates/outram-mc-libs/tests/openmc_deplete_with_transfer_rates.rs::depletion_with_transfer",
+    "crates/outram-mc-libs/tests/openmc_deplete_with_transfer_rates.rs::depletion_with_transfer_and_redox",
+    "crates/outram-mc-libs/tests/openmc_deplete_with_transfer_rates.rs::no_depletion_only_feed",
+    "crates/outram-mc-libs/tests/openmc_deplete_with_transfer_rates.rs::no_depletion_only_removal",
+    "crates/outram-mc-libs/tests/openmc_deplete_with_transfer_rates.rs::no_depletion_with_ext_source",
+    "crates/outram-mc-libs/tests/openmc_deplete_with_transfer_rates.rs::no_depletion_with_transfer",
     "crates/outram-mc-libs/tests/openmc_notebooks/depletion.rs::depletion_mc_transport_coupling",
     "crates/outram-park-digital-twin-engine/src/msre/web/engine.rs::a_bad_command_is_an_error_event",
     "crates/outram-park-digital-twin-engine/src/msre/web/engine.rs::a_freeze_is_posted_once_and_a_thaw_restarts_the_plant",
@@ -1080,38 +1098,38 @@ doc_hash = "sha256:cc0e49ab07658770bb77dbe62bacd5f3e59c094cee92645523d475f159add
 test = true
 
 [test_run]
-commit = "6dd26e62cc65027ad76ebfaa33857b71a957c683"
+commit = "500b280feb1c06e985e367125b2f6351f9119e76"
 cargo_lock = "sha256:87f69fd7a83051c838c77f4a1e91a136beb9e2026437393642df918b207a368a"
 suite = "full"
 passed = [
-    "#15",
-    "#16",
-    "#17",
-    "#18",
-    "#19",
-    "#20",
-    "#21",
-    "#22",
-    "#23",
-    "#24",
-    "#25",
-    "#26",
-    "#27",
-    "#28",
-    "#29",
-    "#30",
-    "#31",
-    "#32",
     "#33",
     "#34",
     "#35",
     "#36",
     "#37",
+    "#38",
+    "#39",
+    "#40",
+    "#41",
+    "#42",
+    "#43",
+    "#44",
+    "#45",
+    "#46",
+    "#47",
+    "#48",
+    "#49",
+    "#50",
+    "#51",
+    "#52",
+    "#53",
+    "#54",
+    "#55",
 ]
 failed = []
 
 [targeted_run]
-commit = "6dd26e62cc65027ad76ebfaa33857b71a957c683"
+commit = "500b280feb1c06e985e367125b2f6351f9119e76"
 cargo_lock = "sha256:87f69fd7a83051c838c77f4a1e91a136beb9e2026437393642df918b207a368a"
 suite = "targeted"
 passed = [
@@ -1123,13 +1141,13 @@ passed = [
     "#5",
     "#6",
     "#7",
-    "#8",
-    "#9",
-    "#10",
-    "#11",
-    "#12",
-    "#13",
-    "#14",
+    "#26",
+    "#27",
+    "#28",
+    "#29",
+    "#30",
+    "#31",
+    "#32",
 ]
 failed = []
 targets = [
@@ -1148,4 +1166,22 @@ targets = [
     "#12",
     "#13",
     "#14",
+    "#15",
+    "#16",
+    "#17",
+    "#18",
+    "#19",
+    "#20",
+    "#21",
+    "#22",
+    "#23",
+    "#24",
+    "#25",
+    "#26",
+    "#27",
+    "#28",
+    "#29",
+    "#30",
+    "#31",
+    "#32",
 ]

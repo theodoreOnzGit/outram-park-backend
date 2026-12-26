@@ -21,6 +21,18 @@ test_ids = [
     "crates/outram-mc-libs/tests/model_seker_bed.rs::the_beginner_bed_lowers_to_the_hand_built_hexagonal_lattice",
     "crates/outram-mc-libs/tests/model_seker_layer.rs::a_delta_zone_cut_by_the_layer_faces_does_not_lose_histories",
     "crates/outram-mc-libs/tests/model_seker_layer.rs::the_beginner_layer_lowers_to_the_hand_built_hexagonal_lattice",
+    "crates/outram-mc-libs/tests/openmc_deplete_with_transfer_rates.rs::depletion_with_ext_source",
+    "crates/outram-mc-libs/tests/openmc_deplete_with_transfer_rates.rs::depletion_with_ext_source_and_transfer",
+    "crates/outram-mc-libs/tests/openmc_deplete_with_transfer_rates.rs::depletion_with_feed",
+    "crates/outram-mc-libs/tests/openmc_deplete_with_transfer_rates.rs::depletion_with_redox",
+    "crates/outram-mc-libs/tests/openmc_deplete_with_transfer_rates.rs::depletion_with_removal",
+    "crates/outram-mc-libs/tests/openmc_deplete_with_transfer_rates.rs::depletion_with_removal_and_redox",
+    "crates/outram-mc-libs/tests/openmc_deplete_with_transfer_rates.rs::depletion_with_transfer",
+    "crates/outram-mc-libs/tests/openmc_deplete_with_transfer_rates.rs::depletion_with_transfer_and_redox",
+    "crates/outram-mc-libs/tests/openmc_deplete_with_transfer_rates.rs::no_depletion_only_feed",
+    "crates/outram-mc-libs/tests/openmc_deplete_with_transfer_rates.rs::no_depletion_only_removal",
+    "crates/outram-mc-libs/tests/openmc_deplete_with_transfer_rates.rs::no_depletion_with_ext_source",
+    "crates/outram-mc-libs/tests/openmc_deplete_with_transfer_rates.rs::no_depletion_with_transfer",
     "crates/outram-mc-libs/tests/region_temperature.rs::every_region_at_the_model_temperature_is_the_uniform_run_bit_for_bit",
     "crates/outram-park-digital-twin-engine/src/ebr2/web.rs::a_hold_is_posted_once_and_a_command_releases_it",
     "crates/outram-park-digital-twin-engine/src/ebr2/web.rs::the_engine_runs_the_session",
@@ -5658,7 +5670,7 @@ doc_hash = "sha256:6ee75c8b836b0ac1b4898b98612a097c3fea43d1f712ef79be58c8535cda5
 test = true
 
 [targeted_run]
-commit = "6dd26e62cc65027ad76ebfaa33857b71a957c683"
+commit = "500b280feb1c06e985e367125b2f6351f9119e76"
 cargo_lock = "sha256:87f69fd7a83051c838c77f4a1e91a136beb9e2026437393642df918b207a368a"
 suite = "targeted"
 passed = [
@@ -5679,11 +5691,11 @@ passed = [
     "#15",
     "#16",
     "#17",
-    "#18",
-    "#19",
-    "#20",
-    "#21",
-    "#22",
+    "#30",
+    "#31",
+    "#32",
+    "#33",
+    "#34",
 ]
 failed = []
 targets = [
@@ -5710,4 +5722,16 @@ targets = [
     "#20",
     "#21",
     "#22",
+    "#23",
+    "#24",
+    "#25",
+    "#26",
+    "#27",
+    "#28",
+    "#29",
+    "#30",
+    "#31",
+    "#32",
+    "#33",
+    "#34",
 ]
