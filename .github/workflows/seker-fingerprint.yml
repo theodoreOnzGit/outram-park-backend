@@ -106,14 +106,15 @@ jobs:
           key: seker-fingerprint
           cache-on-failure: true
 
-      # Built from this commit's PETIR, not the prebuilt one in the submodule.
-      - name: Build the shim and the tally tap
+      # Prebuilt in the ACE submodule; fail if their sources have moved.
+      - name: Check the prebuilt shim and tally tap are current
         run: |
-          cargo build --release --locked \
-            --manifest-path reference-data/ace/openmc-bit-parity/shim/Cargo.toml \
-            --target-dir target/petir-shim
-          cc -O2 -shared -fPIC -o target/libtally_tap.so -ldl \
-            crates/outram-mc-libs/verification_and_validation/seker_bed_openmc/openmc_inputs/tally_tap.c
+          p=reference-data/ace/openmc-bit-parity
+          git rev-parse HEAD:crates/petir/src HEAD:crates/petir/Cargo.toml \
+            | diff - "$p/petir.tree" \
+            || { echo "PETIR changed: run $p/rebuild.sh"; exit 1; }
+          echo "$(cat $p/tally_tap.sha256)  crates/outram-mc-libs/verification_and_validation/seker_bed_openmc/openmc_inputs/tally_tap.c" \
+            | sha256sum -c -
 
       # nee_soon's assemble_explicit_triso: zoned reflector, borings, cone.
       - name: Write the full model
@@ -138,8 +139,8 @@ jobs:
           LD_LIBRARY_PATH="$openmc" \
           python crates/outram-mc-libs/verification_and_validation/seker_bed_openmc/openmc_inputs/seker_fingerprint.py \
             --lib "$openmc/libopenmc.so" \
-            --shim "$PWD/target/petir-shim/release/libpetir_libm_shim.so" \
-            --tap "$PWD/target/libtally_tap.so" \
+            --shim "$openmc/libpetir_libm_shim.so" \
+            --tap "$openmc/libtally_tap.so" \
             --xs xs/endfb-viii.0-hdf5/cross_sections.xml \
             --model "$RUNNER_TEMP/model/model.xml" --layers ${{ matrix.layers }} \
             --case "HTR-10 full model (nee_soon assemble_explicit_triso)" \
