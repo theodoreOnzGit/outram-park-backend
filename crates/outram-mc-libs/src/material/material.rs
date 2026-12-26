@@ -334,6 +334,16 @@ impl NuclideXsCache {
         en.micro = Some(m);
         m
     }
+
+    /// The sampled probability-table capture behind [`Self::micro`] for the
+    /// same lookup, from the same band (gh:#2234). `None` outside the tables.
+    pub(crate) fn urr_capture(&mut self, nuc: &Nuclide, idx: usize, e: f64, temp_k: f64, urr_seed: u64) -> Option<f64> {
+        if !nuc.needs_urr_draw(e) {
+            return None;
+        }
+        let seed = self.entry(idx, (e.to_bits(), temp_k.to_bits()), urr_seed).urr_seed;
+        nuc.xs_and_capture_urr(e, temp_k, urr_xi(nuc.urr_index(idx), seed)).1
+    }
 }
 
 impl Material {

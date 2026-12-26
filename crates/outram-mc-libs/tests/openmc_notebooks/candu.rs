@@ -256,6 +256,7 @@ fn candu_cluster_per_pin_flux_tally() {
         bins: vec![TallyBin::default(); N_PINS * 2], // 7 pins × 2 scores
         derivative: None, estimator: Default::default(),
         triggers: Vec::new(),
+        depletion_rx: false,
     };
 
     let settings = KeffSettings::new(400, 20, 40);

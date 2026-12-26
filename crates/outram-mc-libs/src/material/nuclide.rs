@@ -2052,15 +2052,22 @@ impl Nuclide {
     /// scattering. With the total rebuilt, the remainder is exactly the shielded
     /// elastic, as in OpenMC. Negative partials are clamped to zero, as upstream.
     pub fn xs_at_energy_urr(&self, e: f64, temp_k: f64, xi: f64) -> MicroXS {
+        self.xs_and_capture_urr(e, temp_k, xi).0
+    }
+
+    /// [`Self::xs_at_energy_urr`] and, where a band was sampled, its capture
+    /// value. OpenMC stores that as `micro.reaction[0]` in a depletion run;
+    /// `absorption - fission` can differ from it in the last bit (gh:#2234).
+    pub(crate) fn xs_and_capture_urr(&self, e: f64, temp_k: f64, xi: f64) -> (MicroXS, Option<f64>) {
         if let Some(data) = self.other_temperature(e, temp_k) {
-            return data.xs_at_energy_urr(e, temp_k, xi);
+            return data.xs_and_capture_urr(e, temp_k, xi);
         }
         let base = self.xs_at_energy(e, temp_k);
         if self.multipole_at(e).is_some() {
-            return base; // no URR inside a multipole range (GitHub #948)
+            return (base, None); // no URR inside a multipole range (GitHub #948)
         }
         let Some(sample) = self.sample_urr(e, xi) else {
-            return base;
+            return (base, None);
         };
         let mut x = base;
         let (elastic, fission, capture) = match sample {
@@ -2086,7 +2093,7 @@ impl Nuclide {
         x.inelastic = inelastic;
         x.total = elastic + inelastic + capture + fission;
         x.nu_fission = fission * self.nu_bar(e);
-        x
+        (x, Some(capture))
     }
 
     /// **HIGH fidelity.** Build a nuclide from a raw ENDF tape downloaded from a

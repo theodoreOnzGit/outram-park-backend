@@ -225,6 +225,7 @@ fn a_polar_filter_on_a_track_length_tally_sees_the_real_direction() {
         scores: vec![ScoreType::Flux],
         bins: vec![TallyBin::default(); N_POLAR], derivative: None, estimator: Default::default(),
         triggers: Vec::new(),
+        depletion_rx: false,
     };
     let geom = void_ball();
     let src = FixedSource::Point {

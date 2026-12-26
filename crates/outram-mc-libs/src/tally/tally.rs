@@ -404,6 +404,10 @@ pub struct Tally {
     /// stops only once each of them, and the `k` trigger if set, is met
     /// (`check_triggers`, `src/tallies/trigger.cpp`).
     pub triggers: Vec<(usize, crate::tally::trigger::Trigger)>,
+    /// OpenMC's `need_depletion_rx`: score `(n,gamma)` from the sampled
+    /// capture value itself where probability tables apply, not from
+    /// `absorption - fission`. Set by the depletion rate tally.
+    pub depletion_rx: bool,
 }
 
 impl Tally {
@@ -580,6 +584,7 @@ mod validate_tests {
             scores: vec![ScoreType::Scatter],
             bins: vec![], derivative: None, estimator: Default::default(),
             triggers: Vec::new(),
+            depletion_rx: false,
         };
         let e = t.validate().unwrap_err();
         assert!(e.contains("scattering cosine"), "{e}");
@@ -608,7 +613,7 @@ mod realization_tests {
     /// remembers `n_active`; `mean(40)` shows the old mistake.
     #[test]
     fn a_tally_reports_its_own_realization_count() {
-        let mut t = Tally { id: 1, name: "n".into(), filters: vec![], scores: vec![ScoreType::Flux], bins: vec![TallyBin::default()], derivative: None, estimator: TallyEstimator::TrackLength, triggers: Vec::new() };
+        let mut t = Tally { id: 1, name: "n".into(), filters: vec![], scores: vec![ScoreType::Flux], bins: vec![TallyBin::default()], derivative: None, estimator: TallyEstimator::TrackLength, triggers: Vec::new(), depletion_rx: false };
         assert_eq!(t.n_realizations(), 0);
         for _ in 0..4 {
             t.bins[0].score(10.0);
@@ -705,7 +710,7 @@ impl Tally {
     /// `openmc.Tally`: empty bins sized from the filters and scores.
     #[must_use]
     pub fn new(id: i32, name: impl Into<String>, filters: Vec<FilterKind>, scores: Vec<ScoreType>) -> Self {
-        let mut tally = Tally { id, name: name.into(), filters, scores, bins: Vec::new(), derivative: None, estimator: TallyEstimator::TrackLength, triggers: Vec::new() };
+        let mut tally = Tally { id, name: name.into(), filters, scores, bins: Vec::new(), derivative: None, estimator: TallyEstimator::TrackLength, triggers: Vec::new(), depletion_rx: false };
         tally.bins = vec![TallyBin::default(); tally.n_bins()];
         // `Tally::set_filters`: a reaction filter needs the collision.
         if tally.filters.iter().any(|f| matches!(f, FilterKind::Reaction(_))) {

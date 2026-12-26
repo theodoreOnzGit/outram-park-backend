@@ -5401,6 +5401,7 @@ impl ExtraScoring {
                     scores: t.scores.clone(),
                     bins: Vec::new(), derivative: None, estimator: t.estimator,
                     triggers: Vec::new(),
+                    depletion_rx: t.depletion_rx,
                 })
                 .collect(),
             batches: self.batches.iter().map(|b| vec![0.0; b.len()]).collect(),
@@ -6015,6 +6016,7 @@ mod scored_step_tests {
             scores: vec![ScoreType::Flux, ScoreType::NuFission],
             bins: vec![], derivative: None, estimator: Default::default(),
             triggers: Vec::new(),
+            depletion_rx: false,
         }
     }
 

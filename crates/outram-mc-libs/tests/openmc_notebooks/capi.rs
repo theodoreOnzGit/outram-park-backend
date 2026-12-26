@@ -168,6 +168,7 @@ fn run_and_read(
         bins: vec![TallyBin::default(); 2], // 1 cell × 2 scores
         derivative: None, estimator: Default::default(),
         triggers: Vec::new(),
+        depletion_rx: false,
     };
 
     let src = SourceBox {

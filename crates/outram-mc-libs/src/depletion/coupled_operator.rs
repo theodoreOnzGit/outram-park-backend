@@ -365,10 +365,13 @@ impl CoupledOperator {
     /// The direct-mode reaction-rate tally.
     fn rate_tally(&self) -> Tally {
         let nuclides = self.data.iter().filter_map(|nd| nd.transport).map(Some).collect();
-        Tally::new(1, "depletion rates", vec![
+        let mut tally = Tally::new(1, "depletion rates", vec![
                 FilterKind::material(self.depletable.clone()),
                 FilterKind::Nuclide(NuclideFilter { nuclides, multiply_density: false }),
-            ], vec![ScoreType::NGamma, ScoreType::Fission])
+            ], vec![ScoreType::NGamma, ScoreType::Fission]);
+        // `DirectReactionRateHelper`: `openmc.lib.settings.need_depletion_rx`.
+        tally.depletion_rx = true;
+        tally
     }
 
     /// Chain nuclide names, the order of every atom vector.

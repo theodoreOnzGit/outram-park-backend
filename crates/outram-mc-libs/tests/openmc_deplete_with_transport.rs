@@ -9,15 +9,17 @@
 //! Predictor/CRAM48, three 15-day steps on `chain_simple.xml`. The reference
 //! is OpenMC itself on ENDF/B-VIII.0 with PETIR's maths preloaded
 //! (`verification_and_validation/deplete_with_transport_vs_openmc/`).
-//! `k` is compared bit for bit; atoms and rates within 1e-9 relative (CRAM's
-//! linear solver eliminates in a different order from SciPy's).
+//! Every `k`, atom count and reaction rate is compared **bit for bit**.
+//! The reference preloads reference-order BLAS (`ref_blas.c`, `ref_ddot.c`)
+//! with NumPy's SIMD off, because OpenBLAS's kernels add in a CPU-dependent
+//! order.
 //!
 //! The geometry below is written by `gen_deck.py` from the test's model.
 //!
-//! **Results (2026-12-24):** `k` identical at all four steps (1.15629,
-//! 1.13631, 1.17814, 1.22448); 2592 atom counts within 5.5e-15 and 5184
-//! reaction rates within 1.2e-15 relative.
-
+//! **Results (2026-12-26):** all 4 `k`, 2592 atom counts and 5184 reaction
+//! rates identical to the last bit. ~~2026-12-24: atoms within 5.5e-15,
+//! rates within 1.2e-15~~ (dense CRAM solve, OpenBLAS in the reference, and
+//! capture taken as absorption - fission under probability tables).
 #![allow(clippy::excessive_precision)]
 
 use std::path::{Path, PathBuf};
@@ -292,12 +294,12 @@ fn deplete_with_transport_matches_openmc() {
         Ok(records) => records,
         Err(e) => panic!("{e:?}"),
     };
-    let all: Vec<String> = log.states().iter().map(|s| [s.r.x, s.r.y, s.r.z, s.u.u, s.u.v, s.u.w, s.energy, s.time].iter().map(|v| format!("{:016x}", v.to_bits())).collect::<Vec<_>>().join(" ")).collect();
-    let _ = std::fs::write("/tmp/claude-0/s/200756764687/scratchpad/dwtdeck/ours.txt", all.join("\n"));
     assert_eq!(records.len(), 4);
 
     let (mut ks, mut atoms, mut rates) = (Vec::new(), (0.0, String::new()), (0.0, String::new()));
     let (mut n_atoms, mut n_rates) = (0, 0);
+    let (mut diff_atoms, mut diff_rates) = (0, 0);
+    let (mut diff_atoms, mut diff_rates) = (0, 0);
     for line in reference() {
         let step = |w: &str| number(w) as usize;
         match line[0].as_str() {
@@ -305,6 +307,8 @@ fn deplete_with_transport_matches_openmc() {
             "ATOMS" => {
                 let (s, m) = (step(&line[1]), step(&line[2]) - 1);
                 let Some(j) = names.iter().position(|n| *n == line[3]) else { panic!("{} not in the chain", line[3]) };
+                diff_atoms += usize::from(records[s].n[m][j].to_bits() != number(&line[4]).to_bits());
+                diff_atoms += usize::from(records[s].n[m][j].to_bits() != number(&line[4]).to_bits());
                 worst(&mut atoms, records[s].n[m][j], number(&line[4]), || format!("step {s} material {} {}", m + 1, line[3]));
                 n_atoms += 1;
             }
@@ -315,18 +319,21 @@ fn deplete_with_transport_matches_openmc() {
                     "fission" => r.fission,
                     other => panic!("reaction {other}"),
                 });
+                diff_rates += usize::from(ours.to_bits() != number(&line[5]).to_bits());
+                diff_rates += usize::from(ours.to_bits() != number(&line[5]).to_bits());
                 worst(&mut rates, ours, number(&line[5]), || format!("step {s} material {} {} {}", m + 1, line[3], line[4]));
                 n_rates += 1;
             }
             _ => {}
         }
     }
+    println!("differing bits: {diff_atoms} atoms, {diff_rates} rates");
     println!("k {ks:?}\n{n_atoms} atoms, worst {:e} {}\n{n_rates} rates, worst {:e} {}", atoms.0, atoms.1, rates.0, rates.1);
     assert_eq!(n_atoms, 4 * 72 * names.len());
     assert_eq!(n_rates, 4 * 72 * names.len() * 2);
     for (i, (ours, theirs)) in ks.iter().enumerate() {
         assert_eq!(ours.to_bits(), theirs.to_bits(), "k at step {i}: {ours} against {theirs}");
     }
-    assert!(atoms.0 < 1.0e-9, "atoms: {:e} {}", atoms.0, atoms.1);
-    assert!(rates.0 < 1.0e-9, "rates: {:e} {}", rates.0, rates.1);
+    assert_eq!(diff_atoms, 0, "atoms not bit-identical; worst {:e} {}", atoms.0, atoms.1);
+    assert_eq!(diff_rates, 0, "rates not bit-identical; worst {:e} {}", rates.0, rates.1);
 }

@@ -368,7 +368,14 @@ pub(crate) fn nuclide_sums(
                     // apply (`get_nuclide_xs`).
                     ScoreType::NGamma => {
                         // Sampled tables or multipole data: absorption - fission.
-                        let sigma = if nuclide.needs_urr_draw(energy) || nuclide.multipole_at(energy).is_some() { x.absorption - x.fission } else { nuclide.tabulated_xs(102, energy) };
+                        // A depletion run reads the sampled capture itself
+                        // (`micro.reaction[0]`).
+                        let sampled = if tally.depletion_rx { cache.urr_capture(nuclide, c.nuclide_idx, energy, material.temperature_kelvin, urr_seed) } else { None };
+                        let sigma = match sampled {
+                            Some(capture) => capture,
+                            None if nuclide.needs_urr_draw(energy) || nuclide.multipole_at(energy).is_some() => x.absorption - x.fission,
+                            None => nuclide.tabulated_xs(102, energy),
+                        };
                         sum += sigma * n * flux;
                     }
                     // `get_nuclide_neutron_heating`: the eigenvalue kerma
