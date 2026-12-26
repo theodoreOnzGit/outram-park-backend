@@ -69,13 +69,10 @@ use outram_mc_libs::outrammc::lib::Interpolation;
 use outram_mc_libs::outrammc::ReactionFilter;
 use std::path::PathBuf;
 
-use outram_mc_libs::outrammc::data::read_nuclide_selected;
 use outram_mc_libs::outrammc::data::WmpLibrary;
-use outram_mc_libs::outrammc::data::read_thermal_selected;
 use outram_mc_libs::outrammc::{Direction, Position};
 use outram_mc_libs::outrammc::surfaces::SurfaceKind;
-use outram_mc_libs::outrammc::data::Nuclide;
-use outram_mc_libs::outrammc::data::ThermalScattering;
+use outram_mc_libs::outrammc::data::{DataLibrary, Nuclide, ResonanceScattering};
 use outram_mc_libs::outrammc::{self, cm, BoundaryType::Reflective, Cell, Geometry, HexLattice, RectLattice, Universe};
 use outram_mc_libs::outrammc::lib::FixedSource;
 use outram_mc_libs::outrammc::lib::KeffSettings;
@@ -105,25 +102,6 @@ fn library() -> PathBuf {
     }
 }
 
-/// A nuclide as these decks use it: 294 K, no 0 K elastic (neither deck turns
-/// resonance scattering on).
-fn nuclide(name: &str) -> Nuclide {
-    nuclide_at(name, "294K")
-}
-
-/// [`nuclide`] from the library's data at `label`.
-fn nuclide_at(name: &str, label: &str) -> Nuclide {
-    let path = library().join("neutron").join(format!("{name}.h5"));
-    let read = match read_nuclide_selected(&path, Some(label), &[]) {
-        Ok(read) => read,
-        Err(e) => panic!("{}: {e}", path.display()),
-    };
-    match Nuclide::from_hdf5(&read, name) {
-        Ok(built) => built,
-        Err(e) => panic!("{name}: {e}"),
-    }
-}
-
 /// `<resonance_scattering>`: the method, the energy window \[eV\] and the
 /// nuclides it applies to.
 #[derive(Clone, Copy)]
@@ -134,37 +112,8 @@ struct Resonance {
     nuclides: &'static [&'static str],
 }
 
-/// [`nuclide`] with its 0 K elastic read and resonance elastic scattering on.
-fn resonant_nuclide(name: &str, resonance: Resonance) -> Nuclide {
-    let path = library().join("neutron").join(format!("{name}.h5"));
-    let read = match read_nuclide_selected(&path, Some("294K"), &["0K"]) {
-        Ok(read) => read,
-        Err(e) => panic!("{}: {e}", path.display()),
-    };
-    let built = match Nuclide::from_hdf5(&read, name) {
-        Ok(built) => built.with_dbrc(resonance.e_max),
-        Err(e) => panic!("{name}: {e}"),
-    };
-    assert!(built.has_dbrc(), "{name} has no 0 K elastic data");
-    built.with_resonance_scattering_method(resonance.method).with_resonance_scattering_energy_min(resonance.e_min)
-}
-
-/// The S(a,b) table nearest 293.6 K, as OpenMC's `nearest` picks it.
-fn thermal(table: &str) -> ThermalScattering {
-    let path = library().join("thermal").join(format!("{table}.h5"));
-    let mut last = String::new();
-    for label in ["294K", "296K", "300K"] {
-        match read_thermal_selected(&path, None, Some(label)) {
-            Ok(read) => return ThermalScattering::from_hdf5_thermal(read),
-            Err(e) => last = e.to_string(),
-        }
-    }
-    panic!("{}: {last}", path.display())
-}
-
-/// Run a deck and compare every generation with OpenMC. `bound` lists the
-/// nuclides each of the deck's S(a,b) tables applies to.
-fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, multipole: bool, resonance: Option<Resonance>, bound: &[(&str, &[&str])], openmc: &[u64], combined: (u64, u64), banks: &[u64], tallies: Vec<(Tally, usize, u64, &[&str])>, tracks: (usize, u64), lost: (usize, u64)) {
+/// Run a deck and compare every generation with OpenMC.
+fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, multipole: bool, resonance: Option<Resonance>, openmc: &[u64], combined: (u64, u64), banks: &[u64], tallies: Vec<(Tally, usize, u64, &[&str])>, tracks: (usize, u64), lost: (usize, u64)) {
     let log = TrackLog::new(TRACKS, STATES);
     let mut tracked = keff.clone();
     tracked.track_log = Some(log.clone());
@@ -172,7 +121,7 @@ fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: b
     let for_passes = geometry.clone();
     let settings = outrammc::Settings::from_keff(&keff, source);
     let mut model = outrammc::Model::new(geometry, settings);
-    let nuclides = load(&mut model, ptables, multipole, resonance, bound);
+    let nuclides = load(&mut model, ptables, multipole, resonance);
     // A tally trigger decides how long the run is, so the `k` run carries
     // the deck's triggered tally (the generator allows one).
     let mut triggered = tallies.iter().find(|t| !t.0.triggers.is_empty()).map(|(tally, _, _, split)| with_nuclides(tally.clone(), split, &nuclides));
@@ -186,7 +135,7 @@ fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: b
     assert_eq!(ours, Some(combined), "combined k and its standard deviation");
 
     let mut traced = traced;
-    let _ = load(&mut traced, ptables, multipole, resonance, bound);
+    let _ = load(&mut traced, ptables, multipole, resonance);
     if let Err(e) = traced.run(&nuclides) {
         panic!("{e}");
     }
@@ -201,7 +150,7 @@ fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: b
         passes.n_active = openmc.len() - passes.n_inactive;
     }
     let mut each = outrammc::Model::new(for_passes, outrammc::Settings::from_keff(&passes, source));
-    let _ = load(&mut each, ptables, multipole, resonance, bound);
+    let _ = load(&mut each, ptables, multipole, resonance);
     for (tally, bins, expected, split) in tallies {
         let mut tally = with_nuclides(tally, split, &nuclides);
         tally.triggers.clear();
@@ -231,9 +180,9 @@ fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: b
 
 /// The `<collision_track>` records against OpenMC's file, in order: FNV-1a
 /// over every field of every record.
-fn assert_collision_track(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, multipole: bool, resonance: Option<Resonance>, bound: &[(&str, &[&str])], config: CollisionTrackConfig, (n, expected): (usize, u64)) {
+fn assert_collision_track(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, multipole: bool, resonance: Option<Resonance>, config: CollisionTrackConfig, (n, expected): (usize, u64)) {
     let mut model = outrammc::Model::new(geometry, outrammc::Settings::from_keff(&keff, source));
-    let nuclides = load(&mut model, ptables, multipole, resonance, bound);
+    let nuclides = load(&mut model, ptables, multipole, resonance);
     let mut extra = ExtraScoring::new().with_collision_track(config);
     let mut iteration = CsgPowerIteration::new(&model.geometry, &model.materials, &nuclides, source, &keff);
     // The caller closes each generation: kept when active, dropped when not.
@@ -260,7 +209,7 @@ fn assert_collision_track(geometry: Geometry, source: SourceBox, keff: KeffSetti
 
 /// A `surf_source_write` eigenvalue run: the crossings of the active batches
 /// against OpenMC's file, in order. `surfaces` empty means every surface.
-fn assert_eigen_surface_source(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, multipole: bool, resonance: Option<Resonance>, bound: &[(&str, &[&str])], surfaces: &[&Surface], max_particles: usize, cell: Option<(i32, CellCrossing)>, (n, expected): (usize, u64)) {
+fn assert_eigen_surface_source(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, multipole: bool, resonance: Option<Resonance>, surfaces: &[&Surface], max_particles: usize, cell: Option<(i32, CellCrossing)>, (n, expected): (usize, u64)) {
     let mut recorder = SurfaceSource::recording(Vec::new(), max_particles);
     if !surfaces.is_empty() {
         let Some(FilterKind::Surface(filter)) = geometry.surface_filter(surfaces) else { panic!("surface not in the geometry") };
@@ -271,7 +220,7 @@ fn assert_eigen_surface_source(geometry: Geometry, source: SourceBox, keff: Keff
         recorder = recorder.with_cell(index, crossing);
     }
     let mut model = outrammc::Model::new(geometry, outrammc::Settings::from_keff(&keff, source));
-    let nuclides = load(&mut model, ptables, multipole, resonance, bound);
+    let nuclides = load(&mut model, ptables, multipole, resonance);
     let mut extra = ExtraScoring::new().with_surface_source(recorder);
     let mut iteration = CsgPowerIteration::new(&model.geometry, &model.materials, &nuclides, source, &keff);
     let mut generation = 0;
@@ -291,10 +240,10 @@ fn assert_eigen_surface_source(geometry: Geometry, source: SourceBox, keff: Keff
 
 /// The Shannon entropy of each generation's fission bank against OpenMC's
 /// statepoint `entropy`.
-fn assert_entropy(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, multipole: bool, resonance: Option<Resonance>, bound: &[(&str, &[&str])], mesh: RegularMesh, openmc: &[u64]) {
+fn assert_entropy(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, multipole: bool, resonance: Option<Resonance>, mesh: RegularMesh, openmc: &[u64]) {
     let settings = outrammc::Settings::from_keff(&keff, source);
     let mut model = outrammc::Model::new(geometry, settings).entropy_mesh(Some(&mesh));
-    let nuclides = load(&mut model, ptables, multipole, resonance, bound);
+    let nuclides = load(&mut model, ptables, multipole, resonance);
     let result = match model.run(&nuclides) {
         Ok(result) => result,
         Err(e) => panic!("{e}"),
@@ -319,7 +268,7 @@ fn assert_lost(ours: &[LostParticle], (n, expected): (usize, u64)) {
 
 /// A fixed-source deck: every tally's digest, bit for bit. There is no k or
 /// source bank to compare.
-fn compare_fixed(geometry: Geometry, source: FixedSource, particles: usize, batches: usize, seed: u64, ptables: bool, multipole: bool, resonance: Option<Resonance>, cutoffs: (f64, f64), fission_neutrons: bool, shared_secondaries: bool, tune: fn(&mut VarianceReduction), bound: &[(&str, &[&str])], tallies: Vec<(Tally, usize, u64, &[&str])>, tracks: (usize, u64), lost: (usize, u64)) {
+fn compare_fixed(geometry: Geometry, source: FixedSource, particles: usize, batches: usize, seed: u64, ptables: bool, multipole: bool, resonance: Option<Resonance>, cutoffs: (f64, f64), fission_neutrons: bool, shared_secondaries: bool, tune: fn(&mut VarianceReduction), tallies: Vec<(Tally, usize, u64, &[&str])>, tracks: (usize, u64), lost: (usize, u64)) {
     let mut settings = outrammc::Settings::fixed_source(particles, batches).seed(seed);
     tune(&mut settings.options.variance_reduction);
     // `settings.cutoff`: energy [eV] and time [s].
@@ -328,7 +277,7 @@ fn compare_fixed(geometry: Geometry, source: FixedSource, particles: usize, batc
     settings.options.variance_reduction.create_fission_neutrons = fission_neutrons;
     settings.shared_secondary_bank = shared_secondaries;
     let mut model = outrammc::Model::new(geometry, settings);
-    let nuclides = load(&mut model, ptables, multipole, resonance, bound);
+    let nuclides = load(&mut model, ptables, multipole, resonance);
     for (tally, bins, expected, split) in tallies {
         let mut tally = with_nuclides(tally, split, &nuclides);
         let _ = model.run_fixed_source(&nuclides, &source, Some(&mut tally));
@@ -427,12 +376,12 @@ fn assert_tally(tally: &Tally, bins: usize, expected: u64) {
 /// generations, and a second run resumes from it. The resumed run must do only
 /// the later generations and end on OpenMC's numbers. OpenMC's own restart is
 /// bit-identical to its full run (`restart_check.py`).
-fn assert_restart(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, multipole: bool, resonance: Option<Resonance>, bound: &[(&str, &[&str])], at: usize, openmc: &[u64], combined: (u64, u64), tallies: Vec<(Tally, usize, u64, &[&str])>) {
+fn assert_restart(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, multipole: bool, resonance: Option<Resonance>, at: usize, openmc: &[u64], combined: (u64, u64), tallies: Vec<(Tally, usize, u64, &[&str])>) {
     let slot = StatePointSlot::new(at);
     let mut first = keff.clone();
     first.state_point = Some(slot.clone());
     let mut model = outrammc::Model::new(geometry.clone(), outrammc::Settings::from_keff(&first, source));
-    let nuclides = load(&mut model, ptables, multipole, resonance, bound);
+    let nuclides = load(&mut model, ptables, multipole, resonance);
     for (tally, bins, expected, split) in tallies {
         let tally = with_nuclides(tally, split, &nuclides);
         let mut saved = tally.clone();
@@ -449,7 +398,7 @@ fn assert_restart(geometry: Geometry, source: SourceBox, keff: KeffSettings, pta
         // The resumed run asks for the parallel backend: a restart still runs
         // on the sequential driver rather than ignoring the setting.
         let mut resumed = outrammc::Model::new(geometry.clone(), outrammc::Settings::from_keff(&second, source)).threads(ThreadCount::Auto);
-        let _ = load(&mut resumed, ptables, multipole, resonance, bound);
+        let _ = load(&mut resumed, ptables, multipole, resonance);
         let mut tally = tally;
         let mut ran = Vec::new();
         let result = match resumed.run_with_progress(&nuclides, Some(&mut tally), |g| ran.push(g.index)) {
@@ -466,9 +415,9 @@ fn assert_restart(geometry: Geometry, source: SourceBox, keff: KeffSettings, pta
 }
 
 /// The deck's tallies, scored, as labelled results over `n` active batches.
-fn scored(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, multipole: bool, resonance: Option<Resonance>, bound: &[(&str, &[&str])], tallies: Vec<(Tally, usize, u64, &[&str])>) -> Vec<Tally> {
+fn scored(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, multipole: bool, resonance: Option<Resonance>, tallies: Vec<(Tally, usize, u64, &[&str])>) -> Vec<Tally> {
     let mut model = outrammc::Model::new(geometry, outrammc::Settings::from_keff(&keff, source));
-    let nuclides = load(&mut model, ptables, multipole, resonance, bound);
+    let nuclides = load(&mut model, ptables, multipole, resonance);
     tallies
         .into_iter()
         .map(|(tally, _, _, split)| {
@@ -498,9 +447,9 @@ fn assert_derived(ours: &[LabelledTally], openmc: &[(usize, u64)]) {
 }
 
 /// `TallyArithmeticTestHarness`: the five products of its two tallies.
-fn assert_tally_arithmetic(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, multipole: bool, resonance: Option<Resonance>, bound: &[(&str, &[&str])], tallies: Vec<(Tally, usize, u64, &[&str])>, openmc: &[(usize, u64)]) {
+fn assert_tally_arithmetic(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, multipole: bool, resonance: Option<Resonance>, tallies: Vec<(Tally, usize, u64, &[&str])>, openmc: &[(usize, u64)]) {
     let n = keff.n_active;
-    let t = scored(geometry, source, keff, ptables, multipole, resonance, bound, tallies);
+    let t = scored(geometry, source, keff, ptables, multipole, resonance, tallies);
     let a = labelled(&t[0], n, &[("material", 2), ("energy", 2)], &["U234", "U235"], &["nu-fission", "total"]);
     let b = labelled(&t[1], n, &[("energy", 2), ("mesh", 4)], &["U238", "U235"], &["total", "fission"]);
     let mut ours = vec![a.multiply(&b, Product::Tensor, Product::Tensor)];
@@ -513,9 +462,9 @@ fn assert_tally_arithmetic(geometry: Geometry, source: SourceBox, keff: KeffSett
 }
 
 /// `TallyAggregationTestHarness`: the four sums of its distribcell tally.
-fn assert_tally_aggregation(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, multipole: bool, resonance: Option<Resonance>, bound: &[(&str, &[&str])], tallies: Vec<(Tally, usize, u64, &[&str])>, openmc: &[(usize, u64)]) {
+fn assert_tally_aggregation(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, multipole: bool, resonance: Option<Resonance>, tallies: Vec<(Tally, usize, u64, &[&str])>, openmc: &[(usize, u64)]) {
     let n = keff.n_active;
-    let t = scored(geometry, source, keff, ptables, multipole, resonance, bound, tallies);
+    let t = scored(geometry, source, keff, ptables, multipole, resonance, tallies);
     let a = labelled(&t[0], n, &[("energy", 4), ("distribcell", 4)], &["U234", "U235", "U238"], &["nu-fission", "total"]);
     let ours: Vec<LabelledTally> = [Axis::Filter(0), Axis::Filter(1), Axis::Nuclides, Axis::Scores]
         .into_iter()
@@ -527,42 +476,22 @@ fn assert_tally_aggregation(geometry: Geometry, source: SourceBox, keff: KeffSet
     assert_derived(&ours, openmc);
 }
 
-fn load(model: &mut outrammc::Model, ptables: bool, multipole: bool, resonance: Option<Resonance>, bound: &[(&str, &[&str])]) -> Vec<Nuclide> {
-    let mut cell_data: Vec<&str> = Vec::new();
-    for t in model.geometry.cells.iter().filter_map(|c| c.temperature) {
-        let mut nearest = ("294K", 294.0_f64);
-        for (label, k) in [("250K", 250.0), ("600K", 600.0), ("900K", 900.0), ("1200K", 1200.0), ("2500K", 2500.0)] {
-            if (t - k).abs() < (t - nearest.1).abs() {
-                nearest = (label, k);
-            }
-        }
-        if nearest.0 != "294K" && !cell_data.contains(&nearest.0) {
-            cell_data.push(nearest.0);
-        }
-    }
-    match model.load_with_thermal::<core::convert::Infallible>(
-        |name| {
-            let built = match resonance {
-                Some(r) if r.nuclides.contains(&name) => resonant_nuclide(name, r),
-                _ => nuclide(name),
-            };
-            // The library temperatures nearest the cells' own (upstream's
-            // `temperature_method = "nearest"`); 294 K is `built` itself.
-            let others = cell_data.iter().map(|label| nuclide_at(name, label)).collect();
-            let built = built.with_temperature_data(others);
-            let built = if ptables { built } else { built.without_urr_probability_tables() };
-            // `temperature_multipole`: the reference is given the embedded set
-            // of every nuclide that has resonance poles.
-            Ok(match WmpLibrary::core().get(name) {
-                Ok(wmp) if multipole && !wmp.poles.is_empty() => built.with_multipole_unchecked(wmp),
-                _ => built,
-            })
-        },
-        |table| match bound.iter().find(|b| b.0 == table) {
-            Some((_, nuclides)) => Ok((thermal(table), nuclides.iter().map(|n| n.to_string()).collect())),
-            None => panic!("no nuclides listed for {table}"),
-        },
-    ) {
+fn load(model: &mut outrammc::Model, ptables: bool, multipole: bool, resonance: Option<Resonance>) -> Vec<Nuclide> {
+    model.settings.ptables = ptables;
+    model.settings.temperature.multipole = multipole;
+    model.settings.resonance_scattering = resonance.map(|r| ResonanceScattering {
+        method: r.method,
+        energy_min_ev: r.e_min,
+        energy_max_ev: r.e_max,
+        nuclides: r.nuclides.iter().map(|n| n.to_string()).collect(),
+    });
+    load_data(model)
+}
+
+/// The model's data from the library in `OUTRAM_ICSBEP_XS`.
+fn load_data(model: &mut outrammc::Model) -> Vec<Nuclide> {
+    let xml = library().join("cross_sections.xml");
+    match DataLibrary::from_xml(&xml).and_then(|library| model.load_data(&library)) {
         Ok(nuclides) => nuclides,
         Err(e) => panic!("{e}"),
     }
@@ -629,7 +558,6 @@ fn adj_cell_rotation_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fdc3d6e22bfe628, 0x3fdba54539b0d1d6, 0x3fdbd4eb40593675, 0x3fdc50419424a754, 0x3fdcdfbebe785e8f, 0x3fdc22c5547a9ce9, 0x3fdc1d42b3942dba, 0x3fdc45985f30b827, 0x3fdcbe862126d155, 0x3fdd1466643d894e],
         (0x3fdc6add144d7f81, 0x3f703d31a59763f3),
         &[0x9da76e2327b39322, 0x897e2a3baff4bc37, 0x401508ffa50041a2, 0xfee05be7b5f6ea80, 0x9aa75c2cbfec467f, 0x5360de222ac1b069, 0x834e071c3543533b, 0xae65476db73456f3, 0x0b83c4e931f28e0b],
@@ -663,7 +591,6 @@ fn albedo_box_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3ffa80b3d957bf94, 0x3ff7c7b6685f1f60, 0x3ff9f61ec0f067d2, 0x3ff9665af2041c34, 0x3ff9d77219b175d6, 0x3ff979870897d2c1, 0x3ff94e9c63b698c8, 0x3ff89f0c50fb5e59, 0x3ff84a7dffb2a24b, 0x3ff95112b49b7280],
         (0x3ff8b7247619ed49, 0x3f947cc5738df584),
         &[0x630f3365c7930f31, 0x80e815c7d9795e9c, 0x17a1830585cc37fb, 0xa72d5a4367a7ce3b, 0x55ee9f7535d09e9f, 0x80d052a09bc1b7ca, 0xdc75f0109e6c4d82, 0xd4579cbcc93b1c14, 0xdd8de6ca8f72f0c2],
@@ -721,7 +648,6 @@ fn asymmetric_lattice_matches_openmc() {
         true,
         false,
         None,
-        &[("c_H_in_H2O", &["H1"][..])],
         &[0x3fe77804f8c5418a, 0x3fe9e0c665659564, 0x3fe593d8eecb6f9f, 0x3fe7c52c24f39453, 0x3fe4da9f44dc6a88, 0x3fe20066b6c963ca, 0x3fed885879572f08, 0x3feaa9ffa41c910d, 0x3fe1f06a452467e8, 0x3fe9a6564f006eac],
         (0x3fe81ed66884e08e, 0x3fa953549e6a8717),
         &[0x4d12c224c4ef52d3, 0xc889992df80f5a67, 0xb36d99dcadeaa101, 0x7861ed31ae191612, 0x37e2d6a41e8bf537, 0xdbfdafa739815a16, 0xe7e71f4ebcbb03ce, 0x2bd32a35860e529e, 0xf712f2e551932fa1],
@@ -769,7 +695,6 @@ fn collision_track_case_1_reactions_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fa5273a6157f4e0, 0x3fb18675c7f87386, 0x3fa2e93ebd944b1e, 0x3fb1a502473cd91e, 0x3fb6b3ce712aff02],
         (0x3fb6b3ce712aff02, 0x7ff0000000000000),
         &[0x077ff78bad77de45, 0x032b7a298886b153, 0xc7c81b1d3e2ca665, 0x8ec166f0b1929123],
@@ -784,7 +709,6 @@ fn collision_track_case_1_reactions_matches_openmc() {
         true,
         false,
         None,
-        &[],
         match (CollisionTrackConfig { max_collisions: 100, ..Default::default() }).with_reactions(&["(n,fission)", "101"]) {
             Ok(c) => c,
             Err(e) => panic!("{e}"),
@@ -831,7 +755,6 @@ fn collision_track_case_2_cell_id_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fa5273a6157f4e0, 0x3fb18675c7f87386, 0x3fa2e93ebd944b1e, 0x3fb1a502473cd91e, 0x3fb6b3ce712aff02],
         (0x3fb6b3ce712aff02, 0x7ff0000000000000),
         &[0x077ff78bad77de45, 0x032b7a298886b153, 0xc7c81b1d3e2ca665, 0x8ec166f0b1929123],
@@ -846,7 +769,6 @@ fn collision_track_case_2_cell_id_matches_openmc() {
         true,
         false,
         None,
-        &[],
         CollisionTrackConfig { cell_ids: vec![22], max_collisions: 100, ..Default::default() },
         (56, 0xb0be4741020c8cca),
     );
@@ -890,7 +812,6 @@ fn collision_track_case_3_material_id_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fa5273a6157f4e0, 0x3fb18675c7f87386, 0x3fa2e93ebd944b1e, 0x3fb1a502473cd91e, 0x3fb6b3ce712aff02],
         (0x3fb6b3ce712aff02, 0x7ff0000000000000),
         &[0x077ff78bad77de45, 0x032b7a298886b153, 0xc7c81b1d3e2ca665, 0x8ec166f0b1929123],
@@ -905,7 +826,6 @@ fn collision_track_case_3_material_id_matches_openmc() {
         true,
         false,
         None,
-        &[],
         CollisionTrackConfig { material_ids: vec![1], max_collisions: 100, ..Default::default() },
         (56, 0xb0be4741020c8cca),
     );
@@ -949,7 +869,6 @@ fn collision_track_case_4_nuclide_id_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fa5273a6157f4e0, 0x3fb18675c7f87386, 0x3fa2e93ebd944b1e, 0x3fb1a502473cd91e, 0x3fb6b3ce712aff02],
         (0x3fb6b3ce712aff02, 0x7ff0000000000000),
         &[0x077ff78bad77de45, 0x032b7a298886b153, 0xc7c81b1d3e2ca665, 0x8ec166f0b1929123],
@@ -964,7 +883,6 @@ fn collision_track_case_4_nuclide_id_matches_openmc() {
         true,
         false,
         None,
-        &[],
         CollisionTrackConfig { nuclides: vec!["O16".to_string(), "U235".to_string()], max_collisions: 100, ..Default::default() },
         (53, 0x32252f2cb28eca19),
     );
@@ -1008,7 +926,6 @@ fn collision_track_case_5_universe_id_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fa5273a6157f4e0, 0x3fb18675c7f87386, 0x3fa2e93ebd944b1e, 0x3fb1a502473cd91e, 0x3fb6b3ce712aff02],
         (0x3fb6b3ce712aff02, 0x7ff0000000000000),
         &[0x077ff78bad77de45, 0x032b7a298886b153, 0xc7c81b1d3e2ca665, 0x8ec166f0b1929123],
@@ -1023,7 +940,6 @@ fn collision_track_case_5_universe_id_matches_openmc() {
         true,
         false,
         None,
-        &[],
         CollisionTrackConfig { cell_ids: vec![22], universe_ids: vec![77], max_collisions: 100, ..Default::default() },
         (56, 0xb0be4741020c8cca),
     );
@@ -1067,7 +983,6 @@ fn collision_track_case_6_deposited_energy_threshold_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fa5273a6157f4e0, 0x3fb18675c7f87386, 0x3fa2e93ebd944b1e, 0x3fb1a502473cd91e, 0x3fb6b3ce712aff02],
         (0x3fb6b3ce712aff02, 0x7ff0000000000000),
         &[0x077ff78bad77de45, 0x032b7a298886b153, 0xc7c81b1d3e2ca665, 0x8ec166f0b1929123],
@@ -1082,7 +997,6 @@ fn collision_track_case_6_deposited_energy_threshold_matches_openmc() {
         true,
         false,
         None,
-        &[],
         CollisionTrackConfig { deposited_energy_threshold: 550000.0, max_collisions: 100, ..Default::default() },
         (24, 0x078f9dc8bd65a71e),
     );
@@ -1126,7 +1040,6 @@ fn collision_track_case_7_all_parameters_used_together_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fa5273a6157f4e0, 0x3fb18675c7f87386, 0x3fa2e93ebd944b1e, 0x3fb1a502473cd91e, 0x3fb6b3ce712aff02],
         (0x3fb6b3ce712aff02, 0x7ff0000000000000),
         &[0x077ff78bad77de45, 0x032b7a298886b153, 0xc7c81b1d3e2ca665, 0x8ec166f0b1929123],
@@ -1141,7 +1054,6 @@ fn collision_track_case_7_all_parameters_used_together_matches_openmc() {
         true,
         false,
         None,
-        &[],
         match (CollisionTrackConfig { cell_ids: vec![22, 33], universe_ids: vec![77], material_ids: vec![1, 11], nuclides: vec!["U238".to_string(), "U235".to_string(), "H1".to_string(), "U234".to_string()], deposited_energy_threshold: 100000.0, max_collisions: 100, ..Default::default() }).with_reactions(&["elastic", "18", "(n,disappear)"]) {
             Ok(c) => c,
             Err(e) => panic!("{e}"),
@@ -1186,7 +1098,6 @@ fn complex_cell_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fd0bcc48bc33655, 0x3fd126907ff2dde9, 0x3fcf0919f254248f, 0x3fd09c4fbeeabb31, 0x3fd078f97902b597, 0x3fd03adf883e29a6, 0x3fd14b3b45613eb6, 0x3fd040d8d9cf767b, 0x3fcff4b55796bbb0, 0x3fd06df9a784efa5],
         (0x3fd055dd6a5ff611, 0x3f70ebd9face6b9f),
         &[0xbb239a8e6f88c59e, 0xe14d5d19997574f7, 0x34157fb9dd23b14d, 0xe34977f970ae029f, 0xe4141a915263523e, 0x2710568c1ccff894, 0xd62ca5bda6f01739, 0xa22179c279759611, 0xac17388d36b4b27d],
@@ -1216,7 +1127,6 @@ fn confidence_intervals_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fd6c0035a6670c4, 0x3fd258f03b1fe25f, 0x3fd4209c1957bd06, 0x3fd5b7d846fa8b73, 0x3fd2f622d8548aea, 0x3fd363d69df9b796, 0x3fd3d280a1e558a3, 0x3fd3851af8ad3721, 0x3fd432271f7e8cef, 0x3fd4b992b9f64654],
         (0x3fd3f3f0316ff516, 0x3f7c5db1b159ca91),
         &[0x87cf6fba5cd8bc84, 0xa8ef5f8319ae098f, 0xbcee956a46a58622, 0x6a3c7dc7368fa46b, 0xd50ae63aab15e128, 0xda0acf4a8e93ee71, 0x7856939dbd1d7d20, 0xfb60ccdfa6a17a1e, 0xda610db491c1537b],
@@ -1251,7 +1161,6 @@ fn create_fission_neutrons_matches_openmc() {
         false,
         false,
         |_| (),
-        &[],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Flux]), 1, 0xed2d42c01a2a147a, &[][..])],
         (32378, 0x3f19af4c4b1ddfc7),
         (0, 0xcbf29ce484222325),
@@ -1283,7 +1192,6 @@ fn density_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3ff3a85401a6fdc1, 0x3ff1d6ab0671d3d4, 0x3ff175849dc480a2, 0x3ff1ff79de2af6c2, 0x3ff12f37cee63d92, 0x3ff0e69ee885dc2f, 0x3ff1b328c15a6571, 0x3ff1865ac5c777aa, 0x3ff13a5e49c7796e, 0x3ff18306e50e3ae7],
         (0x3ff156eec4dcdefb, 0x3f6c26b9edbd2278),
         &[0x86e224fc4e5eba97, 0x51c385c032a6747b, 0xbf3ae7643cb58ccc, 0x2014369f947cd73b, 0xb5dbebc270b88b66, 0xa17b2120915a7502, 0xa2aeb8faf003f2b8, 0x404e0f9cc2d7ca57, 0xf10659fa80963ecd],
@@ -1351,7 +1259,6 @@ fn diff_tally_matches_openmc() {
         true,
         true,
         None,
-        &[("c_H_in_H2O", &["H1"][..])],
         &[0x3febea17ccc8e940, 0x3fe69ff242a31b54, 0x3ff0a45bc3bf0bc3],
         (0x3febf0eb324e095d, 0x3fb89de286935345),
         &[0xaacc9d33c8d03d1c, 0xc7afd40a2d7841b4],
@@ -1392,7 +1299,6 @@ fn distribmat_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3ff4281cd45af697, 0x3ff3f82940becc53, 0x3ff3f7463bda13e8, 0x3ff428558ed42ad2, 0x3ff54c78afc0e18b],
         (0x3ff4380dc44360d6, 0x3f78a10ce9ea087c),
         &[0x1b8cc1de355c5348, 0x8fe6fe67ffb6f350, 0xdf44cf99a96ba18d, 0xacca8b8a5fd2c102],
@@ -1422,7 +1328,6 @@ fn eigenvalue_genperbatch_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd439e37c631e4c, 0x3fd3959235e93296, 0x3fd2da3fd3165cf8, 0x3fd2f520fc030456, 0x3fd3d9e8dc77ec5c, 0x3fd36f0aa5036ee7, 0x3fd2e2174b70719a, 0x3fd2b2966e0138ff, 0x3fd2dfe77428accc, 0x3fd40d024de51106, 0x3fd3b8e586515d4c, 0x3fd2fb172ee7eb91, 0x3fd343b4396fce98, 0x3fd2ed58c6766d7b, 0x3fd4586772b9da06, 0x3fd36c69fc11b848, 0x3fd345d62b21fb50, 0x3fd2bccfad0a7fee, 0x3fd3c8cff4c252b2],
         (0x3fd310cba178e650, 0x3f64835fce85295c),
         &[0x8c4d09699f2a9742, 0xc84d2809de633e1f, 0x994cf4b575e1df06, 0x315cddcfa83cd672, 0xfe58bd82fe560c74, 0x173af78d677fde4f],
@@ -1451,7 +1356,6 @@ fn eigenvalue_no_inactive_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd4540a689ec56c, 0x3fd3851be5a79db1, 0x3fd2f9dc7c6d7af4, 0x3fd2d5057791757d, 0x3fd406793f5c611e, 0x3fd37bd16e43dc92, 0x3fd3d8f60b4b4c53, 0x3fd2bd8892893022],
         (0x3fd3c7fa47c71d64, 0x3f7814c3f25946d7),
         &[0xf0a0ca0de46e5015, 0x3d70e658902e9bc7, 0x0f126b15a873693a, 0x7005217dd317abc6, 0x87bda2d81ce0d8d6, 0xef6e51f2f5c9fb98, 0x66f34435c930e1c6, 0x941d7c6bdd22e959, 0xbe36329050759111],
@@ -1486,7 +1390,6 @@ fn energy_cutoff_matches_openmc() {
         true,
         false,
         |_| (),
-        &[],
         vec![(Tally::new(1, "", vec![FilterKind::Energy(EnergyFilter { bins: vec![0.0, 4.0] })], vec![ScoreType::Flux]), 1, 0x88201fb960ff6465, &[][..])],
         (28700, 0xb7cf832f1e5d8fc8),
         (0, 0xcbf29ce484222325),
@@ -1512,7 +1415,6 @@ fn energy_grid_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fdaa650bb2f6b34, 0x3fd6b65faba7a869, 0x3fd4f8884ee935ff, 0x3fd573bb8c105d84, 0x3fd50567fff8e60f, 0x3fd4c7b044496fcb, 0x3fd4acf157470682, 0x3fd5205dd7ab0184, 0x3fd3ebd1ab67f375, 0x3fd4176bde2d42cd],
         (0x3fd47aedef21de46, 0x3f75ff43e20d7058),
         &[0x696de30a7abcc744, 0xdfe0be87a06a5bdd, 0x26d38034686464f1, 0x92fb1bd73e1cb6d0, 0x18010ef1b0197b8b, 0x42d6a7ba10977bd4, 0xc3ee46c355161a1b, 0xd84fed8703406001, 0x34c99632f3a77bdc],
@@ -1541,7 +1443,6 @@ fn energy_laws_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x4002fb24c48a04c5, 0x400294291bbf9b64, 0x4003963d850978bf, 0x4003d1afd2d0e23b, 0x4002ed50f6dd8f53, 0x40043abd72ba863d, 0x4003d013a8a62704, 0x40044ce0cfccc612, 0x4002c4080c84bc65, 0x40034abce68f28ec],
         (0x4003b4acc1edadb0, 0x3f82cec25b23dd8c),
         &[0x03c829f8cea1687c, 0xbc22ff67c791a471, 0x69a8b70b6e5e593c, 0x336f1ba2dd376c74, 0xd52cb025c73efcf2, 0xe67f8b69ceb53635, 0xd8322904075dde22, 0x2da61a139182830e, 0x8543b68ac5df5630],
@@ -1572,7 +1473,6 @@ fn entropy_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd439e37c631e4b, 0x3fd3959235e93296, 0x3fd2da3fd3165cf8, 0x3fd2f520fc030455, 0x3fd3d9e8dc77ec5c, 0x3fd3762c5626d0e2, 0x3fd2f00e53df3021, 0x3fd2c8b841b9d3e5],
         (0x3fd35f7b3e6ba387, 0x3f670d85f9ae4cd7),
         &[0xf0a0ca0de46e5015, 0x3d70e658902e9bc7, 0x8c4d09699f2a9742, 0x9b63285e98b9ebb7, 0x08569e8971f89df1, 0xc84d2809de633e1f, 0x181404cb03d8b76e, 0x004b3208a48af3dc, 0x55d2fbb9ba0ca05d],
@@ -1587,7 +1487,6 @@ fn entropy_matches_openmc() {
         true,
         false,
         None,
-        &[],
         RegularMesh { lower_left: [-10.0, -10.0, -10.0], upper_right: [10.0, 10.0, 10.0], dimension: [10, 10, 10] },
         &[0x401eecdbbc5eb425, 0x40207a96e38a2283, 0x4020c66a00af1442, 0x402089afda772619, 0x4020a731ce5dafe3, 0x40209ae727b9ea8d, 0x40209dbeac0a28f2, 0x4020972f969203d5, 0x4020806af0382528, 0x4020a1d599a84aed],
     );
@@ -1631,7 +1530,6 @@ fn filter_cellfrom_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fb2cc09bb826001, 0x3fb9415d9d229adc, 0x3fb9d079c5681242, 0x3fb3dc8b3276eddb, 0x3fb85ff2b9f0d483, 0x3fb615f6e8dd9e23, 0x3fb9280ba97d7096, 0x3fb9f1e6fb27b94f, 0x3fb55ebdcd635ea1, 0x3fb6931fc8c59a24, 0x3fbc2be13b82fcc6, 0x3fb6cda22dbf1e4a, 0x3fb5617334d08985, 0x3fb7a72951dc0050, 0x3fb37ee519adab1d],
         (0x3fb79e5ae68faf5f, 0x3f6bfd361ba22c86),
         &[0x80aec4726994789e, 0x9bdacb0dfd9ae7ad, 0x279b9b744bd60843, 0xb27b6ed00891c9ee, 0x1c8247051646b29d, 0x2a292d0baf1f1cc3, 0x2ec25c8150c42e94, 0x97ac257af8d1b000, 0x8b97738a14af77ec, 0xfd37b2fa44fa17d3, 0x7a569b7fd4f8bdfa, 0xad5460bf38b72e58, 0x801d813712e373ae, 0xcc35e097a264a208],
@@ -1671,7 +1569,6 @@ fn filter_cellinstance_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fef38cb8a029fbc, 0x3ff1fc07c73ceb2c, 0x3ff138542170b4ce, 0x3ff04f1850b8dde1, 0x3ff1c638ee8bcec6],
         (0x3ff12ac142586fe5, 0x3f8df3b31ebb3c64),
         &[0x423ce221f58d96ee, 0x2e5692f0e39c4e57, 0x1358de235579f1f6, 0x960662360dc366f5],
@@ -1709,7 +1606,6 @@ fn filter_distribcell_case_1_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fb1f4d256d38879],
         (0x3fb1f4d256d38879, 0x7ff0000000000000),
         &[],
@@ -1749,7 +1645,6 @@ fn filter_distribcell_case_2_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fa0f819752a5bef],
         (0x3fa0f819752a5bef, 0x7ff0000000000000),
         &[],
@@ -1818,7 +1713,6 @@ fn filter_distribcell_case_3_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fea903279693411, 0x3fe666c3ceb46284, 0x3ff4d8b0701b6c00],
         (0x3fee381d0d717a31, 0x3fc771f8017e3620),
         &[0xb68cd003bde1e253, 0xa495361e3f18fdbe],
@@ -1857,7 +1751,6 @@ fn filter_distribcell_case_4_matches_openmc() {
         true,
         false,
         None,
-        &[("c_H_in_H2O", &["H1"][..])],
         &[0x3fbf1b1d2ed213d0],
         (0x3fbf1b1d2ed213d0, 0x7ff0000000000000),
         &[],
@@ -1886,7 +1779,6 @@ fn filter_energyfun_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fff1994e6b57620, 0x3fff02bea7e77992, 0x3ffe02db1bfe79a6, 0x3fffacb6365dd9ab, 0x3ffd259632fbd5e3],
         (0x3fff7c100f72b131, 0x3f8fa45f227acc56),
         &[0x5fda6be7efa83e81, 0x341eee200ab57026, 0x4ecc12675740ca2e, 0xe33162d08e8a3e2b],
@@ -1925,7 +1817,6 @@ fn filter_mesh_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fed83c3bae15dd6, 0x3fe92b0f76a2e086, 0x3fe69ad7a533acea, 0x3fe7e06a7a7c876d, 0x3fe6cf4071356b5f],
         (0x3feacf3a260852d7, 0x3fb09067f7c82d9a),
         &[0x451dfbc346d39c40, 0x483b429efede1a84, 0x0938658352c60eb1, 0x4f21625f9377f466],
@@ -1955,7 +1846,6 @@ fn filter_meshborn_matches_openmc() {
         true,
         false,
         |_| (),
-        &[],
         vec![(Tally::new(1, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-10.0, -10.0, -10.0], upper_right: [10.0, 10.0, 10.0], dimension: [2, 2, 1] }) }), FilterKind::MeshBorn(MeshBornFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-10.0, -10.0, -10.0], upper_right: [10.0, 10.0, 10.0], dimension: [2, 2, 1] }) })], vec![ScoreType::Scatter]), 16, 0xd4c47fdc91523033, &[][..]), (Tally::new(2, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-10.0, -10.0, -10.0], upper_right: [10.0, 10.0, 10.0], dimension: [2, 2, 1] }) })], vec![ScoreType::Scatter]), 4, 0x9d3a8902718f024a, &[][..]), (Tally::new(3, "", vec![FilterKind::MeshBorn(MeshBornFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-10.0, -10.0, -10.0], upper_right: [10.0, 10.0, 10.0], dimension: [2, 2, 1] }) })], vec![ScoreType::Scatter]), 4, 0xaaaed9dca9421b57, &[][..]), (Tally::new(4, "", vec![], vec![ScoreType::Scatter]), 1, 0x0b260316f105f375, &[][..])],
         (115243, 0x2b1d2c2996978f84),
         (0, 0xcbf29ce484222325),
@@ -1984,7 +1874,6 @@ fn filter_musurface_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fc055e738d1e143, 0x3fc0389fad9e7639, 0x3fbd6a290fa641a4, 0x3fbb461606b722da, 0x3fbc615793b5fcd2],
         (0x3fbedbcb0c0cd95b, 0x3f7541d991a3b495),
         &[0x6129027326c9ad15, 0x03f9be4e9a5fad64, 0x0282f68cf7e0c997, 0xf128105927529332],
@@ -2013,7 +1902,6 @@ fn filter_reaction_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x4002eeab1eb8b674, 0x4001bfc0abe984cc, 0x40023fdb6e22d399, 0x4001e9aad8881da7, 0x4001477bdd451a7d],
         (0x4002344966ba89bb, 0x3f8304c86a57d0b7),
         &[0x20351962f3b96825, 0xde309fc9be6f1e7f, 0x4a519fa21885e3c5, 0xc6a2a4c73e850098],
@@ -2052,7 +1940,6 @@ fn filter_rotations_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fed83c3bae15dd6, 0x3fe92b0f76a2e086, 0x3fe69ad7a533acea, 0x3fe7e06a7a7c876d, 0x3fe6cf4071356b5f],
         (0x3feacf3a260852d7, 0x3fb09067f7c82d9a),
         &[0x451dfbc346d39c40, 0x483b429efede1a84, 0x0938658352c60eb1, 0x4f21625f9377f466],
@@ -2091,7 +1978,6 @@ fn filter_translations_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fed83c3bae15dd6, 0x3fe92b0f76a2e086, 0x3fe69ad7a533acea, 0x3fe7e06a7a7c876d, 0x3fe6cf4071356b5f],
         (0x3feacf3a260852d7, 0x3fb09067f7c82d9a),
         &[0x451dfbc346d39c40, 0x483b429efede1a84, 0x0938658352c60eb1, 0x4f21625f9377f466],
@@ -2121,7 +2007,6 @@ fn fixed_source_matches_openmc() {
         true,
         false,
         |_| (),
-        &[],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Flux]), 1, 0x13e8d3e6ecbca043, &[][..])],
         (47424, 0x548b14b790d38677),
         (0, 0xcbf29ce484222325),
@@ -2148,7 +2033,6 @@ fn ifp_groupwise_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fed50d9372c5e00, 0x3fefa7179b2a35cc, 0x3feef0c1eb03bc53, 0x3fef979c592bea18, 0x3fefa4732781c5a3, 0x3ff089e54e642ecc, 0x3ff0c623db4677d7, 0x3ff0a247a1605669, 0x3ff063d4e44f5da9, 0x3ff0345b409853f3, 0x3fefaacffd0d2471, 0x3ff1770035dfe47c, 0x3ff011786d44d24a, 0x3ff08511cbbe630f, 0x3ff0141abcb725a0, 0x3fefdbcd25bd1285, 0x3ff00158f6265a77, 0x3ff15d82cf4604b9, 0x3ff01d3588fa84c1, 0x3ff0cbaa1f2c835a],
         (0x3ff049b7a1b7ea2e, 0x3f831506415f6499),
         &[0x55be7b94faf0205d, 0xd50ae6ca4e1abf18, 0xf9919897e5537db8, 0x1fd43cd3070c2f88, 0x6ce45fff828f3bdc, 0xe92a675cdcd4417c, 0xa9dada69b307433c, 0xf636ddf0fbad4ddd, 0x470a8e6ce6f16990, 0x41883db619fb45a4, 0xc37d5c541a280f20, 0x6b9dfa44f16a16c8, 0xb60388026c552e3b, 0xc88f80111081dc07, 0x92e757a2cbd5ab5c, 0xde31defc433060e1, 0x620be90959ba1263, 0xe253e4bd221351c2, 0x6b9ac2f495370923],
@@ -2178,7 +2062,6 @@ fn ifp_total_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fed50d9372c5e00, 0x3fefa7179b2a35cc, 0x3feef0c1eb03bc53, 0x3fef979c592bea18, 0x3fefa4732781c5a3, 0x3ff089e54e642ecc, 0x3ff0c623db4677d7, 0x3ff0a247a1605669, 0x3ff063d4e44f5da9, 0x3ff0345b409853f3, 0x3fefaacffd0d2471, 0x3ff1770035dfe47c, 0x3ff011786d44d24a, 0x3ff08511cbbe630f, 0x3ff0141abcb725a0, 0x3fefdbcd25bd1285, 0x3ff00158f6265a77, 0x3ff15d82cf4604b9, 0x3ff01d3588fa84c1, 0x3ff0cbaa1f2c835a],
         (0x3ff049b7a1b7ea2e, 0x3f831506415f6499),
         &[0x55be7b94faf0205d, 0xd50ae6ca4e1abf18, 0xf9919897e5537db8, 0x1fd43cd3070c2f88, 0x6ce45fff828f3bdc, 0xe92a675cdcd4417c, 0xa9dada69b307433c, 0xf636ddf0fbad4ddd, 0x470a8e6ce6f16990, 0x41883db619fb45a4, 0xc37d5c541a280f20, 0x6b9dfa44f16a16c8, 0xb60388026c552e3b, 0xc88f80111081dc07, 0x92e757a2cbd5ab5c, 0xde31defc433060e1, 0x620be90959ba1263, 0xe253e4bd221351c2, 0x6b9ac2f495370923],
@@ -2211,7 +2094,6 @@ fn infinite_cell_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fb3b1372b3a360f, 0x3fb6eaf6c4723660, 0x3fb88e6eb65332e6, 0x3fba44778338b91e, 0x3fb7a7e7612dc1e7, 0x3fbaa7c1300d55ee, 0x3fb8a3c526bbc2cb, 0x3fb7efcb68d6b55d, 0x3fb6529f503cfdb2, 0x3fb8a0ecf5becd88],
         (0x3fb82cd0f510f401, 0x3f6a8f6e7be1eb20),
         &[0xfefa8e85e3710525, 0xe02583244b2db9f7, 0x8e8f2186d69813fc, 0x1493dd7fb8743f8e, 0xec902c96e79d3b4e, 0x3da8e428ec01f252, 0x1b5d4b64b9d50b07, 0x9702132ff98346a5, 0x6a91ec68d00e6bc8],
@@ -2279,7 +2161,6 @@ fn iso_in_lab_matches_openmc() {
         true,
         false,
         None,
-        &[("c_H_in_H2O", &["H1"][..])],
         &[0x3fe922e8d7c94ce8, 0x3feaf50f461b4514, 0x3ff0fd552521b815, 0x3fed120c7b81ce64, 0x3fee6d5b11631d91, 0x3fe94fe6f7f22c48, 0x3fec41c7a1830825, 0x3fed9566e24f883f, 0x3ff135737adc4517, 0x3ff07ce42a70e852],
         (0x3fed475c2f5273cc, 0x3fa02b341957947a),
         &[0xa152f575117da84a, 0x5434aafee4131852, 0x1ec1e638921d1d09, 0x85350fb158b0ab88, 0x9bcc639445b9f04c, 0x97e2ee2a19d5a5bd, 0xc6ca5d2a08bf2aa3, 0x07f36fd8ec8c4269, 0x0928e76d432913fe],
@@ -2337,7 +2218,6 @@ fn lattice_matches_openmc() {
         true,
         false,
         None,
-        &[("c_H_in_H2O", &["H1"][..])],
         &[0x3feb3b93f41348e9, 0x3feff3ff77ce8ed3, 0x3fecab049555ec65, 0x3ff28d9a21e54835, 0x3ff09e5190d1cd04, 0x3fe9d32cac9dbee1, 0x3ff0dbb9077aadaf, 0x3ff5082dfda74e92, 0x3fef66772cee6829, 0x3ff0f3851a4b5ba3],
         (0x3ff09d6311891c66, 0x3fa7d7b4c11ab719),
         &[0xcb4774fb5dd51468, 0xc744fe77dc6230f8, 0x047bb201edc2ba0c, 0x58b7b606589e1f41, 0xd45bc2350a15e435, 0x0c0d98eaf7fae5ca, 0x58865722fd47825c, 0xba8f1239c83b9ecf, 0x7724c7c41a74c46b],
@@ -2375,7 +2255,6 @@ fn lattice_corner_crossing_matches_openmc() {
         true,
         false,
         |_| (),
-        &[],
         vec![(Tally::new(1, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-20.0, -20.0, -1e+300], upper_right: [20.0, 20.0, 1e+300], dimension: [10, 10, 1] }) })], vec![ScoreType::Flux]), 100, 0x0be15b8fb40455ef, &[][..])],
         (4004, 0x738ecf692f1e289f),
         (0, 0xcbf29ce484222325),
@@ -2418,7 +2297,6 @@ fn lattice_distribmat_false_matches_openmc() {
         true,
         false,
         None,
-        &[("c_H_in_H2O", &["H1"][..])],
         &[0x3ffe1de3582e363c, 0x3ffdce3878e056b7, 0x3ffeea99cbe022ac, 0x3fffb77f96fa6cf9, 0x3ffc7862ba91576f, 0x3ffd3ed8311c1b86, 0x3ffd90b5323f80c8, 0x3ffde8c17ebd0c59, 0x3ffd452d3a07879c, 0x3ffd3d6128673be6],
         (0x3ffd7e8a92e08bd7, 0x3f9d557893fe26f9),
         &[0xdf425310b5096083, 0xcff34ee5ca7757db, 0x239953bb44108b75, 0x0a5d5e36a0cc2baa, 0x868032df3c714a1d, 0x39bf4b2179a3e80b, 0x04bbc3a8328d610d, 0x1a25d77704adafc5, 0xe7ba9908e1f09f4a],
@@ -2473,7 +2351,6 @@ fn lattice_distribmat_true_matches_openmc() {
         true,
         false,
         None,
-        &[("c_H_in_H2O", &["H1"][..])],
         &[0x3ffe1de3582e363c, 0x3ffdce3878e056b7, 0x3ffeea99cbe022ac, 0x3fffb77f96fa6cf9, 0x3ffc7862ba91576f, 0x3ffd3ed8311c1b86, 0x3ffd90b5323f80c8, 0x3ffde8c17ebd0c59, 0x3ffd452d3a07879c, 0x3ffd3d6128673be6],
         (0x3ffd7e8a92e08bd7, 0x3f9d557893fe26f9),
         &[0xdf425310b5096083, 0xcff34ee5ca7757db, 0x239953bb44108b75, 0x0a5d5e36a0cc2baa, 0x868032df3c714a1d, 0x39bf4b2179a3e80b, 0x04bbc3a8328d610d, 0x1a25d77704adafc5, 0xe7ba9908e1f09f4a],
@@ -2513,7 +2390,6 @@ fn lattice_distribrho_matches_openmc() {
         true,
         false,
         None,
-        &[("c_H_in_H2O", &["H1"][..])],
         &[0x3ffeafd75e69961c, 0x3ffdda9a68866606, 0x3ffdb19145496ba2, 0x3ffdc192a684e577, 0x3fff8f4cd102e7ef, 0x3ffe3e0de0572720, 0x3ffeaa4b8cc58c7c, 0x3fff544f0978f378, 0x3ffef5c9e5e19dac, 0x3ffda6f46276dab9],
         (0x3ffe98fc755ef1cd, 0x3f5a9fef30dff91b),
         &[0x218f451b60ab8d18, 0xfc7a3ade9135176e, 0x0454bf1c3aad5fe3, 0xf5043dadbf5b25d7, 0x2ca129eba38c1d2c, 0xdf398dd9a277821c, 0xdfcaf0bc9a2429d6, 0x85415ae136ff195d, 0x124fe0e160409137],
@@ -2567,7 +2443,6 @@ fn lattice_hex_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fcd1e15e09b18ba, 0x3fcf4f3a87770b1a, 0x3fd28aaff67f7f11, 0x3fd131f7abc2d91a, 0x3fd2aadd361ee6af, 0x3fd18ee945ef8425, 0x3fd0a3477cb22344, 0x3fd329bb98e03b53, 0x3fd1a074692d145e, 0x3fd0618326d783cc],
         (0x3fd12b2197d24d47, 0x3f821bae78d7a685),
         &[0xe40d65179fdc7a43, 0x362fb0240ff7a9c3, 0xe7c3567d44b42255, 0xfcc80e7f358f355e, 0x51009482490ab93b, 0xf1cf142eae0c230f, 0x4aa43ef4aa4ca524, 0x2d14656cdf467b23, 0x3f0fac19d5800e31],
@@ -2616,7 +2491,6 @@ fn lattice_hex_coincident_matches_openmc() {
         true,
         false,
         None,
-        &[("c_Graphite", &["C0", "C12", "C13"][..])],
         &[0x3fffad775ffb5456, 0x400003de298b5c36, 0x3ffdc4b96052bd8d, 0x3ffe825d2f8543a2, 0x3ffe7d31882f4401],
         (0x3ffe416d5d57c1bb, 0x3f8f2f4894cf0800),
         &[0xe118d7f4f8c5885e, 0x009d384aaad6dd95, 0x651f9da921dc1522, 0x7445005acc245257],
@@ -2669,7 +2543,6 @@ fn lattice_hex_x_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3ff45d6f09e46bd0, 0x3ff5a6cfc3be2578, 0x3ff6133171f33408, 0x3ff5c4046f5e878e, 0x3ff5c56e046fc7b7, 0x3ff5dd5cccccade4, 0x3ff5e2723f44126f, 0x3ff55501b1fc70d9, 0x3ff54befbd84cb55, 0x3ff4bcdd2bee7e9d],
         (0x3ff5bed4e5154812, 0x3f8bc13fce3bf6a9),
         &[0x111d923d8fcf7194, 0x23e0138876feb541, 0xc1cecca97d654e05, 0x6f57bbe497e318e4, 0x459cdb79f88e13b1, 0x913d50e1f6738a77, 0x394f533f827e9f6d, 0x71b5c64b9365edd4, 0x3fbc4002b17c0f63],
@@ -2706,7 +2579,6 @@ fn lattice_large_pitch_matches_openmc() {
         true,
         false,
         |_| (),
-        &[],
         vec![(Tally::new(1, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-150.0, -150.0, -1e+300], upper_right: [150.0, 150.0, 1e+300], dimension: [6, 6, 1] }) })], vec![ScoreType::Flux]), 36, 0x8e945727425cefd9, &[][..])],
         (39335, 0xbcabf065cd0690b8),
         (0, 0xcbf29ce484222325),
@@ -2743,7 +2615,6 @@ fn lattice_multiple_matches_openmc() {
         true,
         false,
         None,
-        &[("c_H_in_H2O", &["H1"][..])],
         &[0x3ffd15cb2a38f562, 0x3ffe3b50e9b6a8db, 0x3ffd33bb9fa0296f, 0x3ffd510849b987e7, 0x3ffeb05b92db8477, 0x3ffd6b69eeb62be0, 0x3ffe1428f5931468, 0x3ffc9134586f8692, 0x3ffd2e1512cb12f6, 0x3ffcfbe88028f91f],
         (0x3ffd79b1a5c53824, 0x3f7a17c9a19ac5c0),
         &[0x9ce6a7beab354917, 0xad4d717382779b18, 0x1135f358b7ebc763, 0x740b73cd7d51b715, 0xb25ae84d91ce3de1, 0x59928052dd315979, 0x08d17b0f6b6bcf27, 0x10d590625f139c35, 0x730229c22eef8119],
@@ -2783,7 +2654,6 @@ fn lattice_rotated_matches_openmc() {
         true,
         false,
         None,
-        &[("c_H_in_H2O", &["H1"][..])],
         &[0x3fe018677210e8f6, 0x3fdd6a1fcd602705, 0x3fdf5c2ceadc0231, 0x3fddb202f144ab2b, 0x3fdf2d82588dc268],
         (0x3fde4a3a62eca23a, 0x3f7b091eb536e256),
         &[0xbd551fff1506ed61, 0x7afa1459ac4681d8, 0xdf1d98386a467d87, 0xc98f13dc0df70b2e],
@@ -2823,7 +2693,6 @@ fn multipole_matches_openmc() {
         true,
         true,
         None,
-        &[("c_H_in_H2O", &["H1"][..])],
         &[0x3ff65f980cc2fa22, 0x3ff73ffb011049b2, 0x3ff64627deade500, 0x3ff6d3ec0acc338d, 0x3ff5e98605b104a8],
         (0x3ff6972737e8bc4f, 0x3f7e6364acedcf0a),
         &[0x4baccf4df7be1389, 0x84b3605681cec6f3, 0x63f63ea737c5e71b, 0xf34e9c5e444a9572],
@@ -2852,7 +2721,6 @@ fn output_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd439e37c631e4b, 0x3fd3959235e93296, 0x3fd2da3fd3165cf8, 0x3fd2f520fc030455, 0x3fd3d9e8dc77ec5c, 0x3fd3762c5626d0e2, 0x3fd2f00e53df3021, 0x3fd2c8b841b9d3e5],
         (0x3fd35f7b3e6ba387, 0x3f670d85f9ae4cd7),
         &[0xf0a0ca0de46e5015, 0x3d70e658902e9bc7, 0x8c4d09699f2a9742, 0x9b63285e98b9ebb7, 0x08569e8971f89df1, 0xc84d2809de633e1f, 0x181404cb03d8b76e, 0x004b3208a48af3dc, 0x55d2fbb9ba0ca05d],
@@ -2882,7 +2750,6 @@ fn particle_production_fission_local_matches_openmc() {
         true,
         false,
         |_| (),
-        &[],
         vec![(Tally::new(1, "", vec![FilterKind::ParticleProduction(ParticleProductionFilter { particles: vec![ParticleType::Neutron], energy_bins: vec![] })], vec![ScoreType::Events]).with_estimator(TallyEstimator::Analog), 1, 0x1625a54404a409d1, &[][..])],
         (2194, 0x63701344cd52aeb8),
         (0, 0xcbf29ce484222325),
@@ -2909,7 +2776,6 @@ fn particle_production_fission_shared_matches_openmc() {
         true,
         true,
         |_| (),
-        &[],
         vec![(Tally::new(1, "", vec![FilterKind::ParticleProduction(ParticleProductionFilter { particles: vec![ParticleType::Neutron], energy_bins: vec![] })], vec![ScoreType::Events]).with_estimator(TallyEstimator::Analog), 1, 0xef84fd8aaf00b633, &[][..])],
         (2581, 0x66279fbbbd3fc1e1),
         (0, 0xcbf29ce484222325),
@@ -2936,7 +2802,6 @@ fn particle_restart_eigval_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x40035e7611920bf2, 0x4001a835b3adac87, 0x40035a072c1abdf5, 0x400153617629b911, 0x4001c1d03c305c82, 0x4001387430a3bfbb, 0x4002cd96c899492e, 0x400277efb47d945a, 0x4002e7d0d7ed372c, 0x40029c2f59bcedfd, 0x4001db9b464dd700, 0x400291e4db09cb37],
         (0x40023337a91e608a, 0x3f651d0a9d4e79af),
         &[0x01de8ec8baf80742, 0xddaf6f047a069be8, 0x38505b8d85a4cbd0, 0xe190f874204ff2e5, 0x1fc32d7048555b0e, 0x26b385524315d1b4, 0xbd73507ae95a6748, 0xb003012b6d8cfbc4, 0x8aed7aeda62954b1, 0xa3d8da9a750996e6, 0xd8ea24ad84098fae],
@@ -2966,7 +2831,6 @@ fn particle_restart_fixed_matches_openmc() {
         true,
         false,
         |_| (),
-        &[],
         vec![],
         (6150, 0xd8c33ccc3f05699f),
         (5, 0x2cc3bbdbe3fe54a4),
@@ -2993,7 +2857,6 @@ fn particle_restart_fixed_shared_secondary_matches_openmc() {
         true,
         true,
         |_| (),
-        &[],
         vec![],
         (6150, 0xd8c33ccc3f05699f),
         (5, 0x90be091d64755b77),
@@ -3026,7 +2889,6 @@ fn periodic_matches_openmc() {
         true,
         false,
         None,
-        &[("c_H_in_H2O", &["H1"][..])],
         &[0x3ff950fb84e48513, 0x3ff9c525b60a00b9, 0x3ffa4996d5db5de0, 0x3ffbac29da9e747b],
         (0x3ffa17033c78be6c, 0x3f85f39d590af647),
         &[0x7534b83a571b0897, 0x5a942416bd82ad92, 0x726f30a78ef1703e],
@@ -3059,7 +2921,6 @@ fn periodic_6fold_false_false_matches_openmc() {
         true,
         false,
         None,
-        &[("c_H_in_H2O", &["H1"][..])],
         &[0x3ffc347db7a31de1, 0x3ffe96ad525df896, 0x3ffee23e256cba33, 0x3ffe96db9d211225],
         (0x3ffd62af11c11944, 0x3f6541d2ba59924a),
         &[0xbf245ec25330ce1d, 0xc3ebdc3e07b93919, 0x9afc0860dac289dd],
@@ -3092,7 +2953,6 @@ fn periodic_6fold_false_true_matches_openmc() {
         true,
         false,
         None,
-        &[("c_H_in_H2O", &["H1"][..])],
         &[0x3ffc347db7a31de1, 0x3ffe96ad525df896, 0x3ffee23e256cba33, 0x3ffe96db9d211225],
         (0x3ffd62af11c11944, 0x3f6541d2ba59924a),
         &[0xbf245ec25330ce1d, 0xc3ebdc3e07b93919, 0x9afc0860dac289dd],
@@ -3125,7 +2985,6 @@ fn periodic_6fold_true_false_matches_openmc() {
         true,
         false,
         None,
-        &[("c_H_in_H2O", &["H1"][..])],
         &[0x3ffc347db7a31de1, 0x3ffe96ad525df896, 0x3ffee23e256cba33, 0x3ffe96db9d211225],
         (0x3ffd62af11c11944, 0x3f6541d2ba59924a),
         &[0xbf245ec25330ce1d, 0xc3ebdc3e07b93919, 0x9afc0860dac289dd],
@@ -3158,7 +3017,6 @@ fn periodic_6fold_true_true_matches_openmc() {
         true,
         false,
         None,
-        &[("c_H_in_H2O", &["H1"][..])],
         &[0x3ffc347db7a31de1, 0x3ffe96ad525df896, 0x3ffee23e256cba33, 0x3ffe96db9d211225],
         (0x3ffd62af11c11944, 0x3f6541d2ba59924a),
         &[0xbf245ec25330ce1d, 0xc3ebdc3e07b93919, 0x9afc0860dac289dd],
@@ -3191,7 +3049,6 @@ fn periodic_cyls_xcyl_model_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fefa293d1a8e605, 0x3ff187869ae7dabf, 0x3ff1e64042763333, 0x3ff2bd5eb30e4780],
         (0x3ff2002e9ac1b065, 0x3f747cc0de919b04),
         &[0x14c5fc7c99e8df10, 0x415cfb12fc70658e, 0x75d87016faddf9d5],
@@ -3224,7 +3081,6 @@ fn periodic_cyls_ycyl_model_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3ff03849c5f76f5e, 0x3ff1415dd8ab977e, 0x3ff1aecbe7c14204, 0x3ff1658c05730672],
         (0x3ff0f6ff78efe191, 0x3fb72c695751f9b5),
         &[0x73098eafe06de4aa, 0x6a7c5c1aebb64e58, 0x39afa60270171972],
@@ -3258,7 +3114,6 @@ fn periodic_hex_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x4002d1dc8be28a5e, 0x400320e217574bee, 0x4001a3f8c880d5ef, 0x40022a2987e1a7d0, 0x40013d69d2f5945b],
         (0x4002419fe40ae7f3, 0x3f7376659c6d2d94),
         &[0x6870a3642db7609c, 0x8b5a95335ba25762, 0x72ba09f6fcbc979f, 0x4497011bfbb266d5],
@@ -3287,7 +3142,6 @@ fn ptables_off_matches_openmc() {
         false,
         false,
         None,
-        &[],
         &[0x3fd7d252202b2109, 0x3fd5056748267ddb, 0x3fd3a069479cb099, 0x3fd35f8c41cccf75, 0x3fd368201a0890df, 0x3fd322dc78e4f1cd, 0x3fd4080b423b3a99, 0x3fd3bf3f9def6e4c, 0x3fd37408d7052c39, 0x3fd373303796939b],
         (0x3fd35b7dc8464d48, 0x3f51cd559f463c1e),
         &[0xf17a77dfd268fc24, 0x870916f57010c641, 0xd0d0233cb6a7d2a7, 0x9a231bc0e02937af, 0x97c147f3a81c7613, 0xe811c8edc3a77cdb, 0xd5bf12865c6ac2a6, 0xed7da107d2594097, 0xa9c56311b8bceb72],
@@ -3321,7 +3175,6 @@ fn quadric_surfaces_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3ff31b51729313c6, 0x3ff2897a1153a98b, 0x3ff2aee9652bc28c, 0x3ff2f15a6acb04d0],
         (0x3ff2e25d7a6cf056, 0x3f8dcd298be04f65),
         &[0xb87f09d6f273e7df, 0x778fa547f9b3dccc, 0xdc1cadcff6ad247b],
@@ -3355,7 +3208,6 @@ fn reflective_plane_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x40023b4d4d1c30df, 0x4001ac2f1782fafc, 0x40023b80b5f04087, 0x400238eb709774df, 0x4003441bf232a03d, 0x400204a6f367620e, 0x40027fd8a530e416, 0x400235bff2a54ab6, 0x40029efe064e2d79, 0x40028b1cf7f691bd],
         (0x400245fbfc6f4803, 0x3f7d2192a793b70e),
         &[0x4fc8bd745ef27bbe, 0x00a74851e4db9e49, 0x028b06003de72eab, 0xd162173301108a15, 0xd63088fb9def28c4, 0xaabd42a58ea650c3, 0x499c7c756b7c4938, 0x28e46de727978a03, 0x9db56c8a109a927d],
@@ -3384,7 +3236,6 @@ fn resonance_scattering_matches_openmc() {
         true,
         false,
         Some(Resonance { method: ResonanceScatteringMethod::Rvs, e_min: 1.0, e_max: 210.0, nuclides: &["U238", "U235", "Pu239"] }),
-        &[],
         &[0x3ff77bd0ce147647, 0x3ff72b47a6e726ec, 0x3ff77e3cbbae7581, 0x3ff75848381f11b5, 0x3ff7081fc652a00a, 0x3ff88b890637d8de, 0x3ff7693450fcec69, 0x3ff62149fedab2bb, 0x3ff6d8ec725f2b37, 0x3ff71d72baad6972],
         (0x3ff73edadbaaf448, 0x3f80ae51399f4a1d),
         &[0xdd81b7f5b3dd9fe0, 0x652767d5be5be8c5, 0xe0cf3476636da416, 0x058d3991f5787450, 0xdc5e7bdca2ffc3fb, 0xb2dc707df5352ef4, 0x1aed3cc4c6119918, 0x77a1cb4b1220ddd2, 0x82d2c464ddf239e2],
@@ -3416,7 +3267,6 @@ fn rotation_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fd9d07e26d4c486, 0x3fda6681cc5854e5, 0x3fdb5488e4802888, 0x3fde0260303cbb25, 0x3fdb0a3a5852ee73, 0x3fdbd94262ce3261, 0x3fdab9426fa21792, 0x3fda05975b7eeb96, 0x3fda11934a932901, 0x3fdb92ab46cb9289],
         (0x3fdac4611265d4ac, 0x3f7f28b8a46ea8c3),
         &[0x41f3b3ca701a3b11, 0xaca172715fbc46db, 0x2cafe0851e19ca71, 0x7f78418510af2335, 0xb724e62a85da901d, 0xf7e883fecda4c15f, 0x0aafd4d6222fdcab, 0x115498160d9b16cb, 0x0050f2df9efed371],
@@ -3452,7 +3302,6 @@ fn salphabeta_matches_openmc() {
         true,
         false,
         None,
-        &[("c_Be_in_BeO", &["Be0", "Be9"][..]), ("c_Graphite", &["C0", "C12", "C13"][..]), ("c_H_in_H2O", &["H1"][..]), ("c_H_in_ZrH", &["H1"][..]), ("c_O_in_BeO", &["O0", "O16", "O17", "O18"][..]), ("c_Zr_in_ZrH", &["Zr0", "Zr90", "Zr91", "Zr92", "Zr94", "Zr96"][..])],
         &[0x3fece18de5846474, 0x3febe913a529f3f7, 0x3fe96f2f1a0938ac, 0x3fe710909ce5a5b3, 0x3fe8660be0361625],
         (0x3fea79a59c2c63a2, 0x3fa69772d8ed36a9),
         &[0x72e491f006bbd18a, 0xce413fdc9ee3c005, 0xd8cab30b144f5e9b, 0x225e025be280c9f5],
@@ -3491,7 +3340,6 @@ fn score_current_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fed83c3bae15dd6, 0x3fe92b0f76a2e086, 0x3fe69ad7a533acea, 0x3fe7e06a7a7c876d, 0x3fe6cf4071356b5f],
         (0x3feacf3a260852d7, 0x3fb09067f7c82d9a),
         &[0x451dfbc346d39c40, 0x483b429efede1a84, 0x0938658352c60eb1, 0x4f21625f9377f466],
@@ -3521,7 +3369,6 @@ fn seed_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fd7c123cb2c14bf, 0x3fd47edba22992e8, 0x3fd343340a5218a9, 0x3fd382183bad8833, 0x3fd2ce44f933b5a5, 0x3fd2d79406f48725, 0x3fd3bff6cb7ecefa, 0x3fd3ffb6eaf2ff89, 0x3fd2f284a05ccef1, 0x3fd33cb0e06240a8],
         (0x3fd3521d2c9e7ddc, 0x3f738eb8342c8d65),
         &[0xdbe5372e5ad3d8df, 0x50f0d170f6108eee, 0x4833172806bb9e20, 0x606bb8ca6ca8f480, 0x3afb13301ae8cdb0, 0xe938677cd0102bc7, 0x865eb7b359c0de9b, 0xea302e0940227182, 0x4b93d3af484f1a86],
@@ -3560,7 +3407,6 @@ fn source_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fda1569344013e0, 0x3fd58942acbd0107, 0x3fd2eac0de406288, 0x3fd3c614760e5594, 0x3fd3760eeddbdba3, 0x3fd25a548b5fadac, 0x3fd3d4c895a3ba4d, 0x3fd3a74849001a11, 0x3fd2d63ade6a2304, 0x3fd30f3f018dbed5],
         (0x3fd31d5d34161578, 0x3f70932f57e626d5),
         &[0xdc312825db03bd7b, 0x2ec7b0689682e1bb, 0xb28e254d07881943, 0xebc6c803ced3901d, 0x523b130feaef63a9, 0xf2e1a4caede03152, 0xdba79d3bcd1096e0, 0x63e357d467a4fa4c, 0x401f9d13410d88a7],
@@ -3589,7 +3435,6 @@ fn source_file_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd439e37c631e4b, 0x3fd3959235e93296, 0x3fd2da3fd3165cf8, 0x3fd2f520fc030455, 0x3fd3d9e8dc77ec5c, 0x3fd3762c5626d0e2, 0x3fd2f00e53df3021, 0x3fd2c8b841b9d3e5],
         (0x3fd35f7b3e6ba387, 0x3f670d85f9ae4cd7),
         &[0xf0a0ca0de46e5015, 0x3d70e658902e9bc7, 0x8c4d09699f2a9742, 0x9b63285e98b9ebb7, 0x08569e8971f89df1, 0xc84d2809de633e1f, 0x181404cb03d8b76e, 0x004b3208a48af3dc, 0x55d2fbb9ba0ca05d],
@@ -3618,7 +3463,6 @@ fn source_mcpl_file_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd439e37c631e4b, 0x3fd3959235e93296, 0x3fd2da3fd3165cf8, 0x3fd2f520fc030455, 0x3fd3d9e8dc77ec5c, 0x3fd3762c5626d0e2, 0x3fd2f00e53df3021, 0x3fd2c8b841b9d3e5],
         (0x3fd35f7b3e6ba387, 0x3f670d85f9ae4cd7),
         &[0xf0a0ca0de46e5015, 0x3d70e658902e9bc7, 0x8c4d09699f2a9742, 0x9b63285e98b9ebb7, 0x08569e8971f89df1, 0xc84d2809de633e1f, 0x181404cb03d8b76e, 0x004b3208a48af3dc, 0x55d2fbb9ba0ca05d],
@@ -3647,7 +3491,6 @@ fn sourcepoint_batch_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd439e37c631e4b, 0x3fd3959235e93296, 0x3fd2da3fd3165cf8, 0x3fd2f520fc030455, 0x3fd3d9e8dc77ec5c, 0x3fd3762c5626d0e2, 0x3fd2f00e53df3021, 0x3fd2c8b841b9d3e5],
         (0x3fd35f7b3e6ba387, 0x3f670d85f9ae4cd7),
         &[0xf0a0ca0de46e5015, 0x3d70e658902e9bc7, 0x8c4d09699f2a9742, 0x9b63285e98b9ebb7, 0x08569e8971f89df1, 0xc84d2809de633e1f, 0x181404cb03d8b76e, 0x004b3208a48af3dc, 0x55d2fbb9ba0ca05d],
@@ -3676,7 +3519,6 @@ fn sourcepoint_latest_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd439e37c631e4b, 0x3fd3959235e93296, 0x3fd2da3fd3165cf8, 0x3fd2f520fc030455, 0x3fd3d9e8dc77ec5c, 0x3fd3762c5626d0e2, 0x3fd2f00e53df3021, 0x3fd2c8b841b9d3e5],
         (0x3fd35f7b3e6ba387, 0x3f670d85f9ae4cd7),
         &[0xf0a0ca0de46e5015, 0x3d70e658902e9bc7, 0x8c4d09699f2a9742, 0x9b63285e98b9ebb7, 0x08569e8971f89df1, 0xc84d2809de633e1f, 0x181404cb03d8b76e, 0x004b3208a48af3dc, 0x55d2fbb9ba0ca05d],
@@ -3706,7 +3548,6 @@ fn sourcepoint_restart_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd439e37c631e4b, 0x3fd3959235e93296, 0x3fd2da3fd3165cf8, 0x3fd2f520fc030455, 0x3fd3d9e8dc77ec5c, 0x3fd3762c5626d0e2, 0x3fd2f00e53df3021, 0x3fd2c8b841b9d3e5],
         (0x3fd35f7b3e6ba387, 0x3f670d85f9ae4cd7),
         &[0xf0a0ca0de46e5015, 0x3d70e658902e9bc7, 0x8c4d09699f2a9742, 0x9b63285e98b9ebb7, 0x08569e8971f89df1, 0xc84d2809de633e1f, 0x181404cb03d8b76e, 0x004b3208a48af3dc, 0x55d2fbb9ba0ca05d],
@@ -3738,7 +3579,6 @@ fn statepoint_restart_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd439e37c631e4b, 0x3fd3959235e93296, 0x3fd2da3fd3165cf8, 0x3fd2f520fc030455, 0x3fd3d9e8dc77ec5c, 0x3fd3762c5626d0e2, 0x3fd2f00e53df3021, 0x3fd2c8b841b9d3e5],
         (0x3fd35f7b3e6ba387, 0x3f670d85f9ae4cd7),
         &[0xf0a0ca0de46e5015, 0x3d70e658902e9bc7, 0x8c4d09699f2a9742, 0x9b63285e98b9ebb7, 0x08569e8971f89df1, 0xc84d2809de633e1f, 0x181404cb03d8b76e, 0x004b3208a48af3dc, 0x55d2fbb9ba0ca05d],
@@ -3753,7 +3593,6 @@ fn statepoint_restart_matches_openmc() {
         true,
         false,
         None,
-        &[],
         7,
         &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd439e37c631e4b, 0x3fd3959235e93296, 0x3fd2da3fd3165cf8, 0x3fd2f520fc030455, 0x3fd3d9e8dc77ec5c, 0x3fd3762c5626d0e2, 0x3fd2f00e53df3021, 0x3fd2c8b841b9d3e5],
         (0x3fd35f7b3e6ba387, 0x3f670d85f9ae4cd7),
@@ -3780,7 +3619,6 @@ fn statepoint_sourcesep_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd439e37c631e4b, 0x3fd3959235e93296, 0x3fd2da3fd3165cf8, 0x3fd2f520fc030455, 0x3fd3d9e8dc77ec5c, 0x3fd3762c5626d0e2, 0x3fd2f00e53df3021, 0x3fd2c8b841b9d3e5],
         (0x3fd35f7b3e6ba387, 0x3f670d85f9ae4cd7),
         &[0xf0a0ca0de46e5015, 0x3d70e658902e9bc7, 0x8c4d09699f2a9742, 0x9b63285e98b9ebb7, 0x08569e8971f89df1, 0xc84d2809de633e1f, 0x181404cb03d8b76e, 0x004b3208a48af3dc, 0x55d2fbb9ba0ca05d],
@@ -3810,7 +3648,6 @@ fn stride_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fd7ac6f2384ddd2, 0x3fd459b4be24c6db, 0x3fd3c98e82e80822, 0x3fd34d354821e22f, 0x3fd2aaccb24146dd, 0x3fd29087cad654d0, 0x3fd335f5e892e7be, 0x3fd3ca1a3e06641e, 0x3fd377bdcf87e027, 0x3fd3a780698c77d1],
         (0x3fd37414f34ab2be, 0x3f72acfe598672d6),
         &[0x08c2fefbd24740a2, 0x555c1def1aef483b, 0x0b73fb3e0cfb2f52, 0xd0886abd05644b3e, 0x3127a119047d10e8, 0x6eabc07a93f7dbd4, 0x2089454896133718, 0xe4638e97d6121dab, 0xf1390fe69b4dbfc5],
@@ -3853,7 +3690,6 @@ fn surface_source_read_matches_openmc() {
         true,
         false,
         |_| (),
-        &[],
         vec![(Tally::new(1, "", vec![match cells.cell_filter(&[3]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Flux]), 1, 0x75dcbad8458634d5, &[][..])],
         (4000, 0xdc092eed5a49905c),
         (0, 0xcbf29ce484222325),
@@ -3884,7 +3720,6 @@ fn surface_source_write_matches_openmc() {
         true,
         false,
         |_| (),
-        &[],
         vec![(Tally::new(1, "", vec![match cells.cell_filter(&[3]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Flux]), 1, 0x75dcbad8458634d5, &[][..])],
         (5000, 0xc644dfe6070359c1),
         (0, 0xcbf29ce484222325),
@@ -3939,7 +3774,6 @@ fn surface_source_write_case_01_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fa3f5c6942cb7cf, 0x3fb23dd5e23b6b01, 0x3fa7ab5fae1a6134, 0x3fb10f857f62c53d, 0x3fb31450323323e4],
         (0x3fb1e4c118fab589, 0x3f82134ea1142097),
         &[0x01dd385716ce0945, 0x6b2d556bbb9b346e, 0x8628b5095c460f5b, 0x5d418a6c66c4c936],
@@ -3954,7 +3788,6 @@ fn surface_source_write_case_01_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[],
         300,
         None,
@@ -4000,7 +3833,6 @@ fn surface_source_write_case_02_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fa3f5c6942cb7cf, 0x3fb23dd5e23b6b01, 0x3fa7ab5fae1a6134, 0x3fb10f857f62c53d, 0x3fb31450323323e4],
         (0x3fb1e4c118fab589, 0x3f82134ea1142097),
         &[0x01dd385716ce0945, 0x6b2d556bbb9b346e, 0x8628b5095c460f5b, 0x5d418a6c66c4c936],
@@ -4015,7 +3847,6 @@ fn surface_source_write_case_02_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[&s7],
         300,
         None,
@@ -4061,7 +3892,6 @@ fn surface_source_write_case_03_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fa3f5c6942cb7cf, 0x3fb23dd5e23b6b01, 0x3fa7ab5fae1a6134, 0x3fb10f857f62c53d, 0x3fb31450323323e4],
         (0x3fb1e4c118fab589, 0x3f82134ea1142097),
         &[0x01dd385716ce0945, 0x6b2d556bbb9b346e, 0x8628b5095c460f5b, 0x5d418a6c66c4c936],
@@ -4076,7 +3906,6 @@ fn surface_source_write_case_03_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[&s3, &s4, &s5, &s6, &s7, &s8],
         300,
         None,
@@ -4122,7 +3951,6 @@ fn surface_source_write_case_04_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fa3f5c6942cb7cf, 0x3fb23dd5e23b6b01, 0x3fa7ab5fae1a6134, 0x3fb10f857f62c53d, 0x3fb31450323323e4],
         (0x3fb1e4c118fab589, 0x3f82134ea1142097),
         &[0x01dd385716ce0945, 0x6b2d556bbb9b346e, 0x8628b5095c460f5b, 0x5d418a6c66c4c936],
@@ -4137,7 +3965,6 @@ fn surface_source_write_case_04_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[&s3, &s4, &s5, &s6, &s7, &s8],
         300,
         Some((2, CellCrossing::Either)),
@@ -4183,7 +4010,6 @@ fn surface_source_write_case_05_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fa3f5c6942cb7cf, 0x3fb23dd5e23b6b01, 0x3fa7ab5fae1a6134, 0x3fb10f857f62c53d, 0x3fb31450323323e4],
         (0x3fb1e4c118fab589, 0x3f82134ea1142097),
         &[0x01dd385716ce0945, 0x6b2d556bbb9b346e, 0x8628b5095c460f5b, 0x5d418a6c66c4c936],
@@ -4198,7 +4024,6 @@ fn surface_source_write_case_05_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[&s3, &s4, &s5, &s6, &s7, &s8],
         300,
         Some((3, CellCrossing::Either)),
@@ -4244,7 +4069,6 @@ fn surface_source_write_case_06_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fa3f5c6942cb7cf, 0x3fb23dd5e23b6b01, 0x3fa7ab5fae1a6134, 0x3fb10f857f62c53d, 0x3fb31450323323e4],
         (0x3fb1e4c118fab589, 0x3f82134ea1142097),
         &[0x01dd385716ce0945, 0x6b2d556bbb9b346e, 0x8628b5095c460f5b, 0x5d418a6c66c4c936],
@@ -4259,7 +4083,6 @@ fn surface_source_write_case_06_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[],
         300,
         Some((2, CellCrossing::Either)),
@@ -4305,7 +4128,6 @@ fn surface_source_write_case_07_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fa3f5c6942cb7cf, 0x3fb23dd5e23b6b01, 0x3fa7ab5fae1a6134, 0x3fb10f857f62c53d, 0x3fb31450323323e4],
         (0x3fb1e4c118fab589, 0x3f82134ea1142097),
         &[0x01dd385716ce0945, 0x6b2d556bbb9b346e, 0x8628b5095c460f5b, 0x5d418a6c66c4c936],
@@ -4320,7 +4142,6 @@ fn surface_source_write_case_07_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[],
         300,
         Some((3, CellCrossing::Either)),
@@ -4366,7 +4187,6 @@ fn surface_source_write_case_08_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fa3f5c6942cb7cf, 0x3fb23dd5e23b6b01, 0x3fa7ab5fae1a6134, 0x3fb10f857f62c53d, 0x3fb31450323323e4],
         (0x3fb1e4c118fab589, 0x3f82134ea1142097),
         &[0x01dd385716ce0945, 0x6b2d556bbb9b346e, 0x8628b5095c460f5b, 0x5d418a6c66c4c936],
@@ -4381,7 +4201,6 @@ fn surface_source_write_case_08_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[],
         300,
         Some((2, CellCrossing::From)),
@@ -4427,7 +4246,6 @@ fn surface_source_write_case_09_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fa3f5c6942cb7cf, 0x3fb23dd5e23b6b01, 0x3fa7ab5fae1a6134, 0x3fb10f857f62c53d, 0x3fb31450323323e4],
         (0x3fb1e4c118fab589, 0x3f82134ea1142097),
         &[0x01dd385716ce0945, 0x6b2d556bbb9b346e, 0x8628b5095c460f5b, 0x5d418a6c66c4c936],
@@ -4442,7 +4260,6 @@ fn surface_source_write_case_09_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[],
         300,
         Some((2, CellCrossing::To)),
@@ -4488,7 +4305,6 @@ fn surface_source_write_case_10_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fa3f5c6942cb7cf, 0x3fb23dd5e23b6b01, 0x3fa7ab5fae1a6134, 0x3fb10f857f62c53d, 0x3fb31450323323e4],
         (0x3fb1e4c118fab589, 0x3f82134ea1142097),
         &[0x01dd385716ce0945, 0x6b2d556bbb9b346e, 0x8628b5095c460f5b, 0x5d418a6c66c4c936],
@@ -4503,7 +4319,6 @@ fn surface_source_write_case_10_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[],
         300,
         Some((3, CellCrossing::From)),
@@ -4549,7 +4364,6 @@ fn surface_source_write_case_11_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fa3f5c6942cb7cf, 0x3fb23dd5e23b6b01, 0x3fa7ab5fae1a6134, 0x3fb10f857f62c53d, 0x3fb31450323323e4],
         (0x3fb1e4c118fab589, 0x3f82134ea1142097),
         &[0x01dd385716ce0945, 0x6b2d556bbb9b346e, 0x8628b5095c460f5b, 0x5d418a6c66c4c936],
@@ -4564,7 +4378,6 @@ fn surface_source_write_case_11_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[],
         300,
         Some((3, CellCrossing::To)),
@@ -4604,7 +4417,6 @@ fn surface_source_write_case_12_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fa3dd51cbd08fb2, 0x3fb1d057caaf9cb8, 0x3fa58ae66630843f, 0x3fa88e00153da0ac, 0x3fa0ad5e2703e68a],
         (0x3f8e8d27694208c4, 0x3fabed72c2c4d973),
         &[0x01dd385716ce0945, 0x5e9b0928976e2ca7, 0x7db48bd4f489ac26, 0x629963801f11c810],
@@ -4619,7 +4431,6 @@ fn surface_source_write_case_12_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[&s3, &s4, &s5, &s6, &s7, &s8],
         300,
         None,
@@ -4659,7 +4470,6 @@ fn surface_source_write_case_13_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fa3dd51cbd08fb2, 0x3fb1d057caaf9cb8, 0x3fa58ae66630843f, 0x3fa88e00153da0ac, 0x3fa0ad5e2703e68a],
         (0x3f8e8d27694208c4, 0x3fabed72c2c4d973),
         &[0x01dd385716ce0945, 0x5e9b0928976e2ca7, 0x7db48bd4f489ac26, 0x629963801f11c810],
@@ -4674,7 +4484,6 @@ fn surface_source_write_case_13_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[&s3, &s4, &s5, &s6, &s7, &s8],
         300,
         Some((3, CellCrossing::Either)),
@@ -4714,7 +4523,6 @@ fn surface_source_write_case_14_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fa3dd51cbd08fb2, 0x3fb1d057caaf9cb8, 0x3fa58ae66630843f, 0x3fa88e00153da0ac, 0x3fa0ad5e2703e68a],
         (0x3f8e8d27694208c4, 0x3fabed72c2c4d973),
         &[0x01dd385716ce0945, 0x5e9b0928976e2ca7, 0x7db48bd4f489ac26, 0x629963801f11c810],
@@ -4729,7 +4537,6 @@ fn surface_source_write_case_14_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[&s3, &s4, &s5, &s6, &s7, &s8],
         300,
         Some((3, CellCrossing::From)),
@@ -4769,7 +4576,6 @@ fn surface_source_write_case_15_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fa3dd51cbd08fb2, 0x3fb1d057caaf9cb8, 0x3fa58ae66630843f, 0x3fa88e00153da0ac, 0x3fa0ad5e2703e68a],
         (0x3f8e8d27694208c4, 0x3fabed72c2c4d973),
         &[0x01dd385716ce0945, 0x5e9b0928976e2ca7, 0x7db48bd4f489ac26, 0x629963801f11c810],
@@ -4784,7 +4590,6 @@ fn surface_source_write_case_15_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[&s3, &s4, &s5, &s6, &s7, &s8],
         300,
         Some((3, CellCrossing::To)),
@@ -4824,7 +4629,6 @@ fn surface_source_write_case_16_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3ff69557619a4b21, 0x3ff4ddc1df227889, 0x3ff8e40bc78e13cc, 0x3ff98f713d277b81, 0x3ffb21e3743ce369],
         (0x3ff7a0c22b25886f, 0x3fc0e39169375ea4),
         &[0x532f2a3160e84cdd, 0x99272704a1828452, 0xc4d3087b9c407654, 0x61a9b0f2af6c31db],
@@ -4839,7 +4643,6 @@ fn surface_source_write_case_16_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[&s3, &s4, &s5, &s6, &s7, &s8],
         300,
         None,
@@ -4879,7 +4682,6 @@ fn surface_source_write_case_17_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3ff69557619a4b21, 0x3ff4ddc1df227889, 0x3ff8e40bc78e13cc, 0x3ff98f713d277b81, 0x3ffb21e3743ce369],
         (0x3ff7a0c22b25886f, 0x3fc0e39169375ea4),
         &[0x532f2a3160e84cdd, 0x99272704a1828452, 0xc4d3087b9c407654, 0x61a9b0f2af6c31db],
@@ -4894,7 +4696,6 @@ fn surface_source_write_case_17_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[&s3, &s4, &s5, &s6, &s7, &s8],
         300,
         Some((3, CellCrossing::Either)),
@@ -4934,7 +4735,6 @@ fn surface_source_write_case_18_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3ff69557619a4b21, 0x3ff4ddc1df227889, 0x3ff8e40bc78e13cc, 0x3ff98f713d277b81, 0x3ffb21e3743ce369],
         (0x3ff7a0c22b25886f, 0x3fc0e39169375ea4),
         &[0x532f2a3160e84cdd, 0x99272704a1828452, 0xc4d3087b9c407654, 0x61a9b0f2af6c31db],
@@ -4949,7 +4749,6 @@ fn surface_source_write_case_18_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[&s3, &s4, &s5, &s6, &s7, &s8],
         300,
         Some((3, CellCrossing::From)),
@@ -4989,7 +4788,6 @@ fn surface_source_write_case_19_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3ff69557619a4b21, 0x3ff4ddc1df227889, 0x3ff8e40bc78e13cc, 0x3ff98f713d277b81, 0x3ffb21e3743ce369],
         (0x3ff7a0c22b25886f, 0x3fc0e39169375ea4),
         &[0x532f2a3160e84cdd, 0x99272704a1828452, 0xc4d3087b9c407654, 0x61a9b0f2af6c31db],
@@ -5004,7 +4802,6 @@ fn surface_source_write_case_19_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[&s3, &s4, &s5, &s6, &s7, &s8],
         300,
         Some((3, CellCrossing::To)),
@@ -5044,7 +4841,6 @@ fn surface_source_write_case_20_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3ff743c6351e7858, 0x3ff430d96b3d4fea, 0x3ff609a31758764d, 0x3ffc23e4cf3a55df, 0x3ffc45d1a8c5d293],
         (0x3ff5543bb2fa3bb4, 0x3fbeede5eb64524b),
         &[0xc04dc801fd606893, 0xdbc9e48ba97bcf7f, 0x86aaab31209c8c24, 0x4083d3d16ce393f9],
@@ -5059,7 +4855,6 @@ fn surface_source_write_case_20_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[&s3],
         300,
         None,
@@ -5099,7 +4894,6 @@ fn surface_source_write_case_21_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3ff743c6351e7858, 0x3ff430d96b3d4fea, 0x3ff609a31758764d, 0x3ffc23e4cf3a55df, 0x3ffc45d1a8c5d293],
         (0x3ff5543bb2fa3bb4, 0x3fbeede5eb64524b),
         &[0xc04dc801fd606893, 0xdbc9e48ba97bcf7f, 0x86aaab31209c8c24, 0x4083d3d16ce393f9],
@@ -5114,7 +4908,6 @@ fn surface_source_write_case_21_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[&s3],
         300,
         Some((3, CellCrossing::Either)),
@@ -5160,7 +4953,6 @@ fn surface_source_write_case_a01_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fa3f5c6942cb7cf, 0x3fb23dd5e23b6b01, 0x3fa7ab5fae1a6134, 0x3fb10f857f62c53d, 0x3fb31450323323e4],
         (0x3fb1e4c118fab589, 0x3f82134ea1142097),
         &[0x01dd385716ce0945, 0x6b2d556bbb9b346e, 0x8628b5095c460f5b, 0x5d418a6c66c4c936],
@@ -5175,7 +4967,6 @@ fn surface_source_write_case_a01_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[&s0, &s1, &s2],
         200,
         Some((2, CellCrossing::From)),
@@ -5221,7 +5012,6 @@ fn surface_source_write_case_e01_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fa3f5c6942cb7cf, 0x3fb23dd5e23b6b01, 0x3fa7ab5fae1a6134, 0x3fb10f857f62c53d, 0x3fb31450323323e4],
         (0x3fb1e4c118fab589, 0x3f82134ea1142097),
         &[0x01dd385716ce0945, 0x6b2d556bbb9b346e, 0x8628b5095c460f5b, 0x5d418a6c66c4c936],
@@ -5236,7 +5026,6 @@ fn surface_source_write_case_e01_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[&s3, &s4, &s5, &s6, &s7, &s8],
         300,
         Some((2, CellCrossing::Either)),
@@ -5282,7 +5071,6 @@ fn surface_source_write_case_e02_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fa3f5c6942cb7cf, 0x3fb23dd5e23b6b01, 0x3fa7ab5fae1a6134, 0x3fb10f857f62c53d, 0x3fb31450323323e4],
         (0x3fb1e4c118fab589, 0x3f82134ea1142097),
         &[0x01dd385716ce0945, 0x6b2d556bbb9b346e, 0x8628b5095c460f5b, 0x5d418a6c66c4c936],
@@ -5297,7 +5085,6 @@ fn surface_source_write_case_e02_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[],
         300,
         Some((3, CellCrossing::Either)),
@@ -5337,7 +5124,6 @@ fn surface_source_write_case_e03_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fa3dd51cbd08fb2, 0x3fb1d057caaf9cb8, 0x3fa58ae66630843f, 0x3fa88e00153da0ac, 0x3fa0ad5e2703e68a],
         (0x3f8e8d27694208c4, 0x3fabed72c2c4d973),
         &[0x01dd385716ce0945, 0x5e9b0928976e2ca7, 0x7db48bd4f489ac26, 0x629963801f11c810],
@@ -5352,7 +5138,6 @@ fn surface_source_write_case_e03_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[&s3, &s4, &s5, &s6, &s7, &s8],
         300,
         Some((3, CellCrossing::Either)),
@@ -5386,7 +5171,6 @@ fn surface_tally_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fcc7c443e277dc4, 0x3fcb64ad2206eb0b, 0x3fca6478f2ad785f, 0x3fc60f91378fa99b, 0x3fc91159ac4b80b7, 0x3fcc3dd8be2192e3, 0x3fc9af250b5063b9, 0x3fc9b7d956cefdf0, 0x3fc92d180da3ca8f, 0x3fc8f9234ef5c106],
         (0x3fc9b6373dd6021f, 0x3f742ccce4b7af96),
         &[0x027c7e893eb03af6, 0x6f515a655da99436, 0x5cc73fc6cae97a2a, 0xb11cd5013e48f8bc, 0xf386c5bb2f364341, 0xd1bc0bc0d97ec3b6, 0xe9f80a2e7a2640ef, 0x32d92c8a9e3a7658, 0x0336d87521b93771],
@@ -5421,7 +5205,6 @@ fn survival_biasing_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3ff3712d2dc04dfa, 0x3ff1973fb252be99, 0x3fefe4fc17168418, 0x3ff06ef9499e776c, 0x3feefeb6e1b2c5d5, 0x3fefc3b5829bcac9, 0x3ff09a5ebe0ee46c, 0x3feead2a8387b375, 0x3fef23420c089567, 0x3fee805bfbfedef0],
         (0x3fee3e525f3e5553, 0x3f824d75de2529b6),
         &[0xa8366d61702b4e89, 0x7431ae9320f3190d, 0x097d70da65b6c4ee, 0xfc5cb1a350e53e6d, 0x37ebb0615dde0e70, 0xb43b46d296e47efd, 0x126839004a31b490, 0x559d128200a707d3, 0x76f5db9ae49b4647],
@@ -5490,7 +5273,6 @@ fn tallies_matches_openmc() {
         true,
         false,
         None,
-        &[("c_H_in_H2O", &["H1"][..])],
         &[0x3feb658eb1b1a1f8, 0x3fec53fc76765cc6, 0x3fede436320ee7ee, 0x3fead255520cdecd, 0x3fec6fbc869861e4],
         (0x3fec1ec08e2987b6, 0x3f8ff78fd524030a),
         &[0x2d9496f6728174a7, 0x416872df0cbf1006, 0x656579b4992b6984, 0x8bd3d3728cf09820],
@@ -5529,7 +5311,6 @@ fn tally_aggregation_matches_openmc() {
         true,
         false,
         None,
-        &[("c_H_in_H2O", &["H1"][..])],
         &[0x3ff56d24e5a3a838, 0x3ff4c5dc85afa620, 0x3ff6e0235c8196d7, 0x3ff5e3dcc83eaa51, 0x3ff687cdeeda5571, 0x3ff6ba62e8c49af1, 0x3ff59149dab64ae6, 0x3ff5e3fb0035f563, 0x3ff69648c6dc30e3, 0x3ff46cd727dac2fa],
         (0x3ff61c84106cf8b2, 0x3f97a73005055aaa),
         &[0xd6eca806db1b6800, 0xa42cf2704ff6751e, 0xc3baac325d87f405, 0x1698c8a0098e85e0, 0x6c1aa1a1c2b37ed7, 0x8d546f2db3b5352a, 0xb7da03ca10595e57, 0x07861ca7c82b3871, 0x405b544441e8754a],
@@ -5544,7 +5325,6 @@ fn tally_aggregation_matches_openmc() {
         true,
         false,
         None,
-        &[("c_H_in_H2O", &["H1"][..])],
         vec![(Tally::new(1, "", vec![FilterKind::Energy(EnergyFilter { bins: vec![0.0, 0.253, 1000.0, 1000000.0, 20000000.0] }), match cells.distribcell_filter(1) { Some(f) => f, None => panic!("no cell 1") }], vec![ScoreType::NuFission, ScoreType::Total]), 96, 0x431326f0fa54796b, &["U234", "U235", "U238"][..])],
         &[(24, 0x41abc63b56e8bbbb), (24, 0xa81ac77cc1486462), (32, 0xc370c8cf394a1aa3), (48, 0xa353af1ae78e39f5)],
     );
@@ -5573,7 +5353,6 @@ fn tally_arithmetic_matches_openmc() {
         true,
         false,
         None,
-        &[("c_H_in_H2O", &["H1"][..])],
         &[0x3fd74f180ff8753b, 0x3fd757547466c053, 0x3fd520e1f3bf5c5c, 0x3fd59c990ae5a1d0, 0x3fd6f4d24c105d47],
         (0x3fd6d20eb1da8b65, 0x3f80794ce2a1932a),
         &[0x587b4f8f509ca528, 0x5d6675c33a56632b, 0x43764ab1d37e9484, 0xd574d5ca9d351e5d],
@@ -5588,7 +5367,6 @@ fn tally_arithmetic_matches_openmc() {
         true,
         false,
         None,
-        &[("c_H_in_H2O", &["H1"][..])],
         vec![(Tally::new(1, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 1] }), FilterKind::Energy(EnergyFilter { bins: vec![0.0, 10.0, 20000000.0] })], vec![ScoreType::NuFission, ScoreType::Total]), 16, 0x944e4013d63eaf2f, &["U234", "U235"][..]), (Tally::new(2, "", vec![FilterKind::Energy(EnergyFilter { bins: vec![0.0, 10.0, 20000000.0] }), FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [-10.0, -10.0, -1e+300], upper_right: [10.0, 10.0, 1e+300], dimension: [2, 2, 1] }) })], vec![ScoreType::Total, ScoreType::Fission]), 32, 0xc2e60a5395bfb384, &["U238", "U235"][..])],
         &[(256, 0xe72f7d3a54c1ad1b), (256, 0xe72f7d3a54c1ad1b), (192, 0xaa8c158e5ba71b2f), (192, 0xd99b43d6693cc52f), (144, 0x68771553e8f0061f)],
     );
@@ -5618,7 +5396,6 @@ fn tally_assumesep_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fe3bb45f859589f, 0x3fe0610e5943665a, 0x3fe4e5a87f1a3eb4, 0x3fe0a4670ca1e446, 0x3fe018c562d68f31, 0x3fe14e938fe64506, 0x3fe0eafe4d4bd061, 0x3fe354e518408248, 0x3fe36e204cc58ec9, 0x3fe086a90b9ba134],
         (0x3fe1ccb3e7f5ac3c, 0x3f9cedb45fa47194),
         &[0x3f7ae5b1786ffb7d, 0x38be09955a6a5d19, 0x2b3b05ac5cb56f76, 0x63184ba9a285a9bb, 0x81b29913b874dd52, 0xed145a95ce593bfd, 0x687211db2a25452c, 0xd3ed0e0c7eec8a3e, 0xf1e8f00be6c02578],
@@ -5648,7 +5425,6 @@ fn tally_nuclides_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3ff0d09138ce5d34, 0x3ff107c002435622, 0x3fefae6c1d9cecd6, 0x3ff04408e55762f6, 0x3fec338669f0c49b, 0x3fef39f8c356607b, 0x3ff1e1e3d48df164, 0x3fed19858cd9dec1, 0x3ff09d08555eb36b, 0x3ff0e7322737f431],
         (0x3ff058f15f2bad65, 0x3fae95a0c113c833),
         &[0x8e8342bf673be468, 0x693af6d6f26db815, 0x1159c7d947406d1e, 0xb92ff106012f16a7, 0xa6116e8837ae95df, 0xc6f1f4b498ef2e19, 0x389049a84e5b221b, 0xf90fe7e79943dc6c, 0xc009eec5b4ad4cd6],
@@ -5717,7 +5493,6 @@ fn tally_slice_merge_matches_openmc() {
         true,
         false,
         None,
-        &[("c_H_in_H2O", &["H1"][..])],
         &[0x3fe717d7e34cb9ea, 0x3fe59ec2b57088df, 0x3ff1284b37ebfe41, 0x3fed200c212bb165, 0x3fe876199b518413, 0x3fed754475be5c63, 0x3fea5c75bc302ed4, 0x3fec010002d9e594, 0x3ff1203831889927, 0x3ff10a6c7bdcb95e],
         (0x3feeb3e0a928d822, 0x3fb3f2fb24b802f7),
         &[0x4e98b48416a420de, 0xeb6978519d444220, 0x5e8efca5ef3400ce, 0x96626bfc5371697b, 0x9f56e48127e820c9, 0x1592ab57b0dfc6f1, 0xf9ebff6a741afb45, 0x1792d0f6e402e80b, 0x9578864a32315dc2],
@@ -5746,7 +5521,6 @@ fn time_cutoff_matches_openmc() {
         true,
         false,
         |_| (),
-        &[],
         vec![(Tally::new(1, "", vec![FilterKind::Time(TimeFilter { bounds: vec![0.0, 1e-07, 2e-07] })], vec![ScoreType::Flux]), 2, 0x405fb97f767e37eb, &[][..])],
         (2000, 0x11f1c8e3f739f7dc),
         (0, 0xcbf29ce484222325),
@@ -5781,7 +5555,6 @@ fn torus_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3feb01b8a94bd166, 0x3fe92faaf900d92c, 0x3fe712263f5de6c1, 0x3feaeb2406c314f2, 0x3fe73239f7d50466, 0x3fe826e4b7d1de91, 0x3fe76a9df520a86f, 0x3fea3600b1379a45, 0x3fe6fca91845e643, 0x3fe787c452b3d9e3],
         (0x3fe81efeef3f245b, 0x3f8661e33f4655fd),
         &[0xdcf1dd07d02cc6d9, 0x85eeb1a3ac1e0d1a, 0xb608fb1809708e47, 0x8081e77d6aee3ea6, 0x4cf762ddcefc29d6, 0xd2d8ad80f4ba4686, 0x9613cf897f67080d, 0x260d834771ee43c7, 0x5e440e4cb02dbcb3],
@@ -5814,7 +5587,6 @@ fn torus_large_major_matches_openmc() {
         true,
         false,
         |_| (),
-        &[],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Flux]), 1, 0x18dfaa62f43587ed, &[][..])],
         (7415, 0xd869bb2229624e9d),
         (0, 0xcbf29ce484222325),
@@ -5840,7 +5612,6 @@ fn trace_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd439e37c631e4b, 0x3fd3959235e93296, 0x3fd2da3fd3165cf8, 0x3fd2f520fc030455, 0x3fd3d9e8dc77ec5c, 0x3fd3762c5626d0e2, 0x3fd2f00e53df3021, 0x3fd2c8b841b9d3e5],
         (0x3fd35f7b3e6ba387, 0x3f670d85f9ae4cd7),
         &[0xf0a0ca0de46e5015, 0x3d70e658902e9bc7, 0x8c4d09699f2a9742, 0x9b63285e98b9ebb7, 0x08569e8971f89df1, 0xc84d2809de633e1f, 0x181404cb03d8b76e, 0x004b3208a48af3dc, 0x55d2fbb9ba0ca05d],
@@ -5923,7 +5694,6 @@ fn track_output_matches_openmc() {
         true,
         false,
         None,
-        &[("c_H_in_H2O", &["H1"][..])],
         &[0x3fed2ac81d97e7bc, 0x3ff186d80b6ff3e8],
         (0x3ff00e1e0d1df3e3, 0x3fb78b9fe520001c),
         &[0xd24b281357f245a5],
@@ -5955,7 +5725,6 @@ fn translation_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fd64635e5ab348a, 0x3fdb79ccb0a846e2, 0x3fd998fc296b3f33, 0x3fdb3c62ecdf95fe, 0x3fd903f2f9d9e28d, 0x3fdb95745153e1a4, 0x3fd92bb0d7ba768a, 0x3fdb32a37f5ecc79, 0x3fd8e3d4285dfb74, 0x3fd7bdaef545bf00],
         (0x3fda0b37cbce2e4c, 0x3f84e46face26c2f),
         &[0x3b4a72f35ad09f54, 0x9e8f87f0da87eb6e, 0xe548558c5cbfbf9b, 0x4006243eedc15a0e, 0xef5dcba6d2bd41ae, 0x478c46db0d32e553, 0xfeefa478d074c64b, 0x29e4961646570feb, 0xa84e552501fbd110],
@@ -5991,7 +5760,6 @@ fn trigger_batch_interval_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3ff112d559f67620, 0x3ff119a665e5e298, 0x3fefd68ad7f9bbcb, 0x3ff003f09705f0ed, 0x3fef14e51325f864, 0x3fee401938c0d680, 0x3ff04f9d9ca86a5c, 0x3ff08ab96410b722, 0x3ff002350267cca2, 0x3fefae0a1c7a3cdc, 0x3fef670e42c7ced5, 0x3fef7cb376521ce8, 0x3ff0b476bf132f13, 0x3ff020cf64775a89, 0x3feed6f0a1006e3c, 0x3fefbe55ff53405c, 0x3fef8b21eac159ad, 0x3feec260befd3464, 0x3fefa78feeb67c7b, 0x3fefd1b78bf6feb4, 0x3fee08d0444aec71, 0x3feea06bd687ecbf, 0x3fefca0bd7941a77, 0x3fef9766ae5b870c, 0x3ff036c6f2724d90, 0x3fefdbbce7627609, 0x3ff04f870e6d795a, 0x3fef69e9856e4143, 0x3ff00e4144c4d167, 0x3fef41bdb947a245],
         (0x3fef983d8a0b6793, 0x3f71a22554467b34),
         &[0x74b97ef4c9fcab21, 0xe01c927ee2faabd8, 0xef85d028974ee377, 0xee65f3fba6f610f6, 0x069e25e513c4593d, 0x690b5b8826185d89, 0x4550960dc8cd15c0, 0x3220ff9efbf87e9b, 0x93f73f2918fbff5d, 0x302616aa03deb4cf, 0x704437bc8a70fdfc, 0x3eefb2a2132088c1, 0xdac14cf8dd84d689, 0x5d5fff085dcad846, 0x229819612f814016, 0x697d9929370161df, 0x45a1f37ada5d8722, 0x7f87d5e5f2271414, 0xfd4aa783037eae10, 0xf84235e9609e511a, 0xc7cdbdf09010b13e, 0xd4cd9149f0f3e9f2, 0xa80e192e9f4ce07b, 0xecc9db46651baaef, 0x351eaeb8e3236dfc, 0xa6005fbfcf021e7d, 0xc9b9f43c35ed3d66, 0xda64dd4507954093, 0x3c6be7e3bca035d7],
@@ -6027,7 +5795,6 @@ fn trigger_no_batch_interval_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3ff112d559f67620, 0x3ff119a665e5e298, 0x3fefd68ad7f9bbcb, 0x3ff003f09705f0ed, 0x3fef14e51325f864, 0x3fee401938c0d680, 0x3ff04f9d9ca86a5c, 0x3ff08ab96410b722, 0x3ff002350267cca2, 0x3fefae0a1c7a3cdc, 0x3fef670e42c7ced5, 0x3fef7cb376521ce8, 0x3ff0b476bf132f13, 0x3ff020cf64775a89, 0x3feed6f0a1006e3c, 0x3fefbe55ff53405c, 0x3fef8b21eac159ad, 0x3feec260befd3464, 0x3fefa78feeb67c7b, 0x3fefd1b78bf6feb4, 0x3fee08d0444aec71, 0x3feea06bd687ecbf, 0x3fefca0bd7941a77, 0x3fef9766ae5b870c, 0x3ff036c6f2724d90, 0x3fefdbbce7627609, 0x3ff04f870e6d795a, 0x3fef69e9856e4143, 0x3ff00e4144c4d167, 0x3fef41bdb947a245],
         (0x3fef983d8a0b6793, 0x3f71a22554467b34),
         &[0x74b97ef4c9fcab21, 0xe01c927ee2faabd8, 0xef85d028974ee377, 0xee65f3fba6f610f6, 0x069e25e513c4593d, 0x690b5b8826185d89, 0x4550960dc8cd15c0, 0x3220ff9efbf87e9b, 0x93f73f2918fbff5d, 0x302616aa03deb4cf, 0x704437bc8a70fdfc, 0x3eefb2a2132088c1, 0xdac14cf8dd84d689, 0x5d5fff085dcad846, 0x229819612f814016, 0x697d9929370161df, 0x45a1f37ada5d8722, 0x7f87d5e5f2271414, 0xfd4aa783037eae10, 0xf84235e9609e511a, 0xc7cdbdf09010b13e, 0xd4cd9149f0f3e9f2, 0xa80e192e9f4ce07b, 0xecc9db46651baaef, 0x351eaeb8e3236dfc, 0xa6005fbfcf021e7d, 0xc9b9f43c35ed3d66, 0xda64dd4507954093, 0x3c6be7e3bca035d7],
@@ -6057,7 +5824,6 @@ fn trigger_no_status_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3ff112d559f67620, 0x3ff119a665e5e298, 0x3fefd68ad7f9bbcb, 0x3ff003f09705f0ed, 0x3fef14e51325f864, 0x3fee401938c0d680, 0x3ff04f9d9ca86a5c, 0x3ff08ab96410b722, 0x3ff002350267cca2, 0x3fefae0a1c7a3cdc],
         (0x3feeede1b7e459b1, 0x3f98b3db62d5e729),
         &[0x74b97ef4c9fcab21, 0xe01c927ee2faabd8, 0xef85d028974ee377, 0xee65f3fba6f610f6, 0x069e25e513c4593d, 0x690b5b8826185d89, 0x4550960dc8cd15c0, 0x3220ff9efbf87e9b, 0x93f73f2918fbff5d],
@@ -6094,7 +5860,6 @@ fn trigger_statepoint_restart_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fd940f32668a1e3, 0x3fd58db841c2436f, 0x3fd4c72ff1ec022f, 0x3fd3d84abb8065d2, 0x3fd4ace16ea53bb1, 0x3fd4284f2579bbe1, 0x3fd2a4f35008d3a6, 0x3fd2ab0d506a8c8a, 0x3fd320b2171fd256, 0x3fd2fe8437bbbe9e, 0x3fd37f2ced739491, 0x3fd3f6d7385939fc, 0x3fd2b3c0fa0055c5, 0x3fd3c626456146cd, 0x3fd2edff473cdd39, 0x3fd35ab2f8774e79, 0x3fd468a18dd34ff2, 0x3fd26311bca317c1, 0x3fd197caf1930f88, 0x3fd2ffb2eb7e4a7c, 0x3fd38d5be4494d33, 0x3fd39ed0693939c9, 0x3fd411ca32a642da, 0x3fd2bbeb8b168f74, 0x3fd391cce27e5ec2, 0x3fd3b64dea76693e, 0x3fd3de40d954518d, 0x3fd336ca2cf18134, 0x3fd3d63c26f4aa2c, 0x3fd2beefa8841f7f, 0x3fd505737cc735fb, 0x3fd4c4111ce9475f, 0x3fd3e0027130d4cb, 0x3fd2928976a6595c, 0x3fd3c45db3bd411d, 0x3fd3e0d5f2adc76a, 0x3fd23ed28a646654, 0x3fd3bdbe2f20ebc6, 0x3fd1e8408b499c80, 0x3fd22a381d6a378a, 0x3fd2e6f314612306],
         (0x3fd35f3eaf24aa99, 0x3f605738fd89dc05),
         &[0xa21f671bdeba59ed, 0xa589a365596f6d8a, 0xee1644168e047a3d, 0xe5d6731d0514fc49, 0xb83bd862aa3b3ae1, 0x34823bfad0435935, 0x314be4c75500bf3b, 0xdb137620f47babaa, 0xc60c07ff192c9999, 0x47510c4d8f3e56b2, 0xe0a47613e555c048, 0x2a6dd03e1687a27e, 0xd839952b4aaa22b1, 0x157905b8eacfd50c, 0x2c8509e519881917, 0xb4fbcfda96a0c6f9, 0x45fb43bb66fe477d, 0x702a5a6d5cc4b486, 0xc0c7b21ea2d6aaf4, 0x0c94156cd28e6add, 0x3d8be4b44597b7a6, 0xdcf7bd3f3986cf7a, 0x2b5545e00d78e643, 0x53fd95f54f1fddad, 0xec6d4acf2eebbfd0, 0xdf35b45d554cb958, 0x11f5624afcfe2a03, 0x92dc9686aa405503, 0xbee8305e4f8b2111, 0xb1d25674c5ffc92d, 0x0bfbf1c1f7ae6c3e, 0xb437fdecd5f18a58, 0xac8024326c52effb, 0x8b9524e912321ebd, 0x252f563656859182, 0x7466b52c708ecd21, 0x45addaf88c886e12, 0x73674ec4a1821df3, 0x19638c7e9ba61497, 0xf37856ccca7acfa4],
@@ -6109,7 +5874,6 @@ fn trigger_statepoint_restart_matches_openmc() {
         true,
         false,
         None,
-        &[],
         15,
         &[0x3fd940f32668a1e3, 0x3fd58db841c2436f, 0x3fd4c72ff1ec022f, 0x3fd3d84abb8065d2, 0x3fd4ace16ea53bb1, 0x3fd4284f2579bbe1, 0x3fd2a4f35008d3a6, 0x3fd2ab0d506a8c8a, 0x3fd320b2171fd256, 0x3fd2fe8437bbbe9e, 0x3fd37f2ced739491, 0x3fd3f6d7385939fc, 0x3fd2b3c0fa0055c5, 0x3fd3c626456146cd, 0x3fd2edff473cdd39, 0x3fd35ab2f8774e79, 0x3fd468a18dd34ff2, 0x3fd26311bca317c1, 0x3fd197caf1930f88, 0x3fd2ffb2eb7e4a7c, 0x3fd38d5be4494d33, 0x3fd39ed0693939c9, 0x3fd411ca32a642da, 0x3fd2bbeb8b168f74, 0x3fd391cce27e5ec2, 0x3fd3b64dea76693e, 0x3fd3de40d954518d, 0x3fd336ca2cf18134, 0x3fd3d63c26f4aa2c, 0x3fd2beefa8841f7f, 0x3fd505737cc735fb, 0x3fd4c4111ce9475f, 0x3fd3e0027130d4cb, 0x3fd2928976a6595c, 0x3fd3c45db3bd411d, 0x3fd3e0d5f2adc76a, 0x3fd23ed28a646654, 0x3fd3bdbe2f20ebc6, 0x3fd1e8408b499c80, 0x3fd22a381d6a378a, 0x3fd2e6f314612306],
         (0x3fd35f3eaf24aa99, 0x3f605738fd89dc05),
@@ -6143,7 +5907,6 @@ fn trigger_tallies_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3ff112d559f67620, 0x3ff119a665e5e298, 0x3fefd68ad7f9bbcb, 0x3ff003f09705f0ed, 0x3fef14e51325f864, 0x3fee401938c0d680, 0x3ff04f9d9ca86a5c, 0x3ff08ab96410b722, 0x3ff002350267cca2, 0x3fefae0a1c7a3cdc, 0x3fef670e42c7ced5, 0x3fef7cb376521ce8, 0x3ff0b476bf132f13, 0x3ff020cf64775a89, 0x3feed6f0a1006e3c],
         (0x3fef3bfe73f21273, 0x3f7c40336cd8998c),
         &[0x74b97ef4c9fcab21, 0xe01c927ee2faabd8, 0xef85d028974ee377, 0xee65f3fba6f610f6, 0x069e25e513c4593d, 0x690b5b8826185d89, 0x4550960dc8cd15c0, 0x3220ff9efbf87e9b, 0x93f73f2918fbff5d, 0x302616aa03deb4cf, 0x704437bc8a70fdfc, 0x3eefb2a2132088c1, 0xdac14cf8dd84d689, 0x5d5fff085dcad846],
@@ -6380,7 +6143,6 @@ fn triso_matches_openmc() {
         true,
         false,
         None,
-        &[("c_Graphite", &["C0", "C12", "C13"][..])],
         &[0x3ffddbda5de326f8, 0x3ffa3478993df50a, 0x3ffe2fee7b4f313a, 0x3ff74a25c90a2865],
         (0x3ff9988bc589dae7, 0x3f6135435cc60d4d),
         &[0x26aa24f41213766e, 0x116892e20c9b4dec, 0xa7361893726b792d],
@@ -6422,7 +6184,6 @@ fn uniform_fs_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fd4f38f0a307519, 0x3fd691172595b24a, 0x3fd55faf91333fa0, 0x3fd70c0c700f12e4, 0x3fd7a4675163621c, 0x3fd829d7d88005d2, 0x3fd72c5b3f93485a, 0x3fd744dd405c0e47, 0x3fd68ff72dac9f6a, 0x3fd7c65c43e6a941],
         (0x3fd6f84cf133f664, 0x3f68903a797ea096),
         &[0x9fadb5b45d5ee8af, 0x8f5f6035416e5ccc, 0x40519888482485d0, 0x2ac1468d62c6f77d, 0x267ee0ff5a7b21c4, 0xbcad6c283fcfbf1c, 0x867f88e09f4b5270, 0x9acdcbf00052515d, 0xea3fb65dfa1e6dd1],
@@ -6454,7 +6215,6 @@ fn universe_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x3fd7c53a7293049b, 0x3fd50d96f454d584, 0x3fd439e37c631e4b, 0x3fd3959235e93296, 0x3fd2da3fd3165cf8, 0x3fd2f520fc030455, 0x3fd3d9e8dc77ec5c, 0x3fd3762c5626d0e2, 0x3fd2f00e53df3021, 0x3fd2c8b841b9d3e5],
         (0x3fd35f7b3e6ba387, 0x3f670d85f9ae4cd7),
         &[0xf0a0ca0de46e5015, 0x3d70e658902e9bc7, 0x8c4d09699f2a9742, 0x9b63285e98b9ebb7, 0x08569e8971f89df1, 0xc84d2809de633e1f, 0x181404cb03d8b76e, 0x004b3208a48af3dc, 0x55d2fbb9ba0ca05d],
@@ -6534,7 +6294,6 @@ fn void_matches_openmc() {
         true,
         false,
         |_| (),
-        &[],
         vec![(Tally::new(1, "", vec![match cells.cell_filter(&[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51]) { Ok(f) => f, Err(id) => panic!("no cell {id}") }], vec![ScoreType::Total]), 51, 0xee5cc90328aea247, &[][..])],
         (116226, 0xe911d4032d4dc0d9),
         (0, 0xcbf29ce484222325),
@@ -6577,7 +6336,6 @@ fn weightwindows_survival_biasing_local_matches_openmc() {
             v.weight_windows = Some(std::sync::Arc::new(windows));
             v.weight_window_checkpoint_surface = true;
         },
-        &[],
         vec![(Tally::new(1, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [0.0, 0.0, 0.0], upper_right: [160.0, 160.0, 160.0], dimension: [20, 20, 1] }) })], vec![ScoreType::Flux]), 400, 0xbf3db58194c618d4, &[][..])],
         (591749, 0xa3597212d3116c31),
         (0, 0xcbf29ce484222325),
@@ -6620,7 +6378,6 @@ fn weightwindows_survival_biasing_shared_matches_openmc() {
             v.weight_windows = Some(std::sync::Arc::new(windows));
             v.weight_window_checkpoint_surface = true;
         },
-        &[],
         vec![(Tally::new(1, "", vec![FilterKind::Mesh(MeshFilter { mesh: MeshKind::Regular(RegularMesh { lower_left: [0.0, 0.0, 0.0], upper_right: [160.0, 160.0, 160.0], dimension: [20, 20, 1] }) })], vec![ScoreType::Flux]), 400, 0x298f98bf8bdbd98a, &[][..])],
         (54501, 0x1740873e13561840),
         (0, 0xcbf29ce484222325),
@@ -6651,7 +6408,6 @@ fn white_plane_matches_openmc() {
         true,
         false,
         None,
-        &[],
         &[0x40020438dca2eea6, 0x40022b88b174b341, 0x4002569bb19ab239, 0x40021b003e5ebe98, 0x4001a98cf9101a34, 0x4002a34da3ee7cec, 0x400290e3f3e05763, 0x40026f38a4dffb1f, 0x4001bc91cb251682, 0x400287b64f992d67],
         (0x400237cd57ddd090, 0x3f8652140451faf6),
         &[0x6e1dae52dadf8aeb, 0x3a9830bdbfea916b, 0x9724670888d4abb3, 0xbdfaf2457e03fdea, 0x8da8b8072f0c5056, 0xdffc0b2591b504ed, 0x34d6a4abe50accd9, 0x165f2f264a8ec159, 0x261d2789aa22030e],

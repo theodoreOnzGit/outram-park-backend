@@ -40,13 +40,10 @@ use outram_mc_libs::outrammc::lib::Interpolation;
 use outram_mc_libs::outrammc::ReactionFilter;
 use std::path::PathBuf;
 
-use outram_mc_libs::outrammc::data::read_nuclide_selected;
 use outram_mc_libs::outrammc::data::WmpLibrary;
-use outram_mc_libs::outrammc::data::read_thermal_selected;
 use outram_mc_libs::outrammc::{Direction, Position};
 use outram_mc_libs::outrammc::surfaces::SurfaceKind;
-use outram_mc_libs::outrammc::data::Nuclide;
-use outram_mc_libs::outrammc::data::ThermalScattering;
+use outram_mc_libs::outrammc::data::{DataLibrary, Nuclide, ResonanceScattering};
 use outram_mc_libs::outrammc::{self, cm, BoundaryType::Reflective, Cell, Geometry, HexLattice, RectLattice, Universe};
 use outram_mc_libs::outrammc::lib::FixedSource;
 use outram_mc_libs::outrammc::lib::KeffSettings;
@@ -76,25 +73,6 @@ fn library() -> PathBuf {
     }
 }
 
-/// A nuclide as these decks use it: 294 K, no 0 K elastic (neither deck turns
-/// resonance scattering on).
-fn nuclide(name: &str) -> Nuclide {
-    nuclide_at(name, "294K")
-}
-
-/// [`nuclide`] from the library's data at `label`.
-fn nuclide_at(name: &str, label: &str) -> Nuclide {
-    let path = library().join("neutron").join(format!("{name}.h5"));
-    let read = match read_nuclide_selected(&path, Some(label), &[]) {
-        Ok(read) => read,
-        Err(e) => panic!("{}: {e}", path.display()),
-    };
-    match Nuclide::from_hdf5(&read, name) {
-        Ok(built) => built,
-        Err(e) => panic!("{name}: {e}"),
-    }
-}
-
 /// `<resonance_scattering>`: the method, the energy window \[eV\] and the
 /// nuclides it applies to.
 #[derive(Clone, Copy)]
@@ -105,37 +83,8 @@ struct Resonance {
     nuclides: &'static [&'static str],
 }
 
-/// [`nuclide`] with its 0 K elastic read and resonance elastic scattering on.
-fn resonant_nuclide(name: &str, resonance: Resonance) -> Nuclide {
-    let path = library().join("neutron").join(format!("{name}.h5"));
-    let read = match read_nuclide_selected(&path, Some("294K"), &["0K"]) {
-        Ok(read) => read,
-        Err(e) => panic!("{}: {e}", path.display()),
-    };
-    let built = match Nuclide::from_hdf5(&read, name) {
-        Ok(built) => built.with_dbrc(resonance.e_max),
-        Err(e) => panic!("{name}: {e}"),
-    };
-    assert!(built.has_dbrc(), "{name} has no 0 K elastic data");
-    built.with_resonance_scattering_method(resonance.method).with_resonance_scattering_energy_min(resonance.e_min)
-}
-
-/// The S(a,b) table nearest 293.6 K, as OpenMC's `nearest` picks it.
-fn thermal(table: &str) -> ThermalScattering {
-    let path = library().join("thermal").join(format!("{table}.h5"));
-    let mut last = String::new();
-    for label in ["294K", "296K"] {
-        match read_thermal_selected(&path, None, Some(label)) {
-            Ok(read) => return ThermalScattering::from_hdf5_thermal(read),
-            Err(e) => last = e.to_string(),
-        }
-    }
-    panic!("{}: {last}", path.display())
-}
-
-/// Run a deck and compare every generation with OpenMC. `bound` lists the
-/// nuclides each of the deck's S(a,b) tables applies to.
-fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, multipole: bool, resonance: Option<Resonance>, bound: &[(&str, &[&str])], openmc: &[u64], combined: (u64, u64), banks: &[u64], tallies: Vec<(Tally, usize, u64, &[&str])>, tracks: (usize, u64), lost: (usize, u64)) {
+/// Run a deck and compare every generation with OpenMC.
+fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, multipole: bool, resonance: Option<Resonance>, openmc: &[u64], combined: (u64, u64), banks: &[u64], tallies: Vec<(Tally, usize, u64, &[&str])>, tracks: (usize, u64), lost: (usize, u64)) {
     let log = TrackLog::new(TRACKS, STATES);
     let mut tracked = keff.clone();
     tracked.track_log = Some(log.clone());
@@ -143,7 +92,7 @@ fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: b
     let for_passes = geometry.clone();
     let settings = outrammc::Settings::from_keff(&keff, source);
     let mut model = outrammc::Model::new(geometry, settings);
-    let nuclides = load(&mut model, ptables, multipole, resonance, bound);
+    let nuclides = load(&mut model, ptables, multipole, resonance);
     // A tally trigger decides how long the run is, so the `k` run carries
     // the deck's triggered tally (the generator allows one).
     let mut triggered = tallies.iter().find(|t| !t.0.triggers.is_empty()).map(|(tally, _, _, split)| with_nuclides(tally.clone(), split, &nuclides));
@@ -157,7 +106,7 @@ fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: b
     assert_eq!(ours, Some(combined), "combined k and its standard deviation");
 
     let mut traced = traced;
-    let _ = load(&mut traced, ptables, multipole, resonance, bound);
+    let _ = load(&mut traced, ptables, multipole, resonance);
     if let Err(e) = traced.run(&nuclides) {
         panic!("{e}");
     }
@@ -172,7 +121,7 @@ fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: b
         passes.n_active = openmc.len() - passes.n_inactive;
     }
     let mut each = outrammc::Model::new(for_passes, outrammc::Settings::from_keff(&passes, source));
-    let _ = load(&mut each, ptables, multipole, resonance, bound);
+    let _ = load(&mut each, ptables, multipole, resonance);
     for (tally, bins, expected, split) in tallies {
         let mut tally = with_nuclides(tally, split, &nuclides);
         tally.triggers.clear();
@@ -202,9 +151,9 @@ fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: b
 
 /// The `<collision_track>` records against OpenMC's file, in order: FNV-1a
 /// over every field of every record.
-fn assert_collision_track(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, multipole: bool, resonance: Option<Resonance>, bound: &[(&str, &[&str])], config: CollisionTrackConfig, (n, expected): (usize, u64)) {
+fn assert_collision_track(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, multipole: bool, resonance: Option<Resonance>, config: CollisionTrackConfig, (n, expected): (usize, u64)) {
     let mut model = outrammc::Model::new(geometry, outrammc::Settings::from_keff(&keff, source));
-    let nuclides = load(&mut model, ptables, multipole, resonance, bound);
+    let nuclides = load(&mut model, ptables, multipole, resonance);
     let mut extra = ExtraScoring::new().with_collision_track(config);
     let mut iteration = CsgPowerIteration::new(&model.geometry, &model.materials, &nuclides, source, &keff);
     // The caller closes each generation: kept when active, dropped when not.
@@ -231,7 +180,7 @@ fn assert_collision_track(geometry: Geometry, source: SourceBox, keff: KeffSetti
 
 /// A `surf_source_write` eigenvalue run: the crossings of the active batches
 /// against OpenMC's file, in order. `surfaces` empty means every surface.
-fn assert_eigen_surface_source(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, multipole: bool, resonance: Option<Resonance>, bound: &[(&str, &[&str])], surfaces: &[&Surface], max_particles: usize, cell: Option<(i32, CellCrossing)>, (n, expected): (usize, u64)) {
+fn assert_eigen_surface_source(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, multipole: bool, resonance: Option<Resonance>, surfaces: &[&Surface], max_particles: usize, cell: Option<(i32, CellCrossing)>, (n, expected): (usize, u64)) {
     let mut recorder = SurfaceSource::recording(Vec::new(), max_particles);
     if !surfaces.is_empty() {
         let Some(FilterKind::Surface(filter)) = geometry.surface_filter(surfaces) else { panic!("surface not in the geometry") };
@@ -242,7 +191,7 @@ fn assert_eigen_surface_source(geometry: Geometry, source: SourceBox, keff: Keff
         recorder = recorder.with_cell(index, crossing);
     }
     let mut model = outrammc::Model::new(geometry, outrammc::Settings::from_keff(&keff, source));
-    let nuclides = load(&mut model, ptables, multipole, resonance, bound);
+    let nuclides = load(&mut model, ptables, multipole, resonance);
     let mut extra = ExtraScoring::new().with_surface_source(recorder);
     let mut iteration = CsgPowerIteration::new(&model.geometry, &model.materials, &nuclides, source, &keff);
     let mut generation = 0;
@@ -262,10 +211,10 @@ fn assert_eigen_surface_source(geometry: Geometry, source: SourceBox, keff: Keff
 
 /// The Shannon entropy of each generation's fission bank against OpenMC's
 /// statepoint `entropy`.
-fn assert_entropy(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, multipole: bool, resonance: Option<Resonance>, bound: &[(&str, &[&str])], mesh: RegularMesh, openmc: &[u64]) {
+fn assert_entropy(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, multipole: bool, resonance: Option<Resonance>, mesh: RegularMesh, openmc: &[u64]) {
     let settings = outrammc::Settings::from_keff(&keff, source);
     let mut model = outrammc::Model::new(geometry, settings).entropy_mesh(Some(&mesh));
-    let nuclides = load(&mut model, ptables, multipole, resonance, bound);
+    let nuclides = load(&mut model, ptables, multipole, resonance);
     let result = match model.run(&nuclides) {
         Ok(result) => result,
         Err(e) => panic!("{e}"),
@@ -290,7 +239,7 @@ fn assert_lost(ours: &[LostParticle], (n, expected): (usize, u64)) {
 
 /// A fixed-source deck: every tally's digest, bit for bit. There is no k or
 /// source bank to compare.
-fn compare_fixed(geometry: Geometry, source: FixedSource, particles: usize, batches: usize, seed: u64, ptables: bool, multipole: bool, cutoffs: (f64, f64), fission_neutrons: bool, shared_secondaries: bool, tune: fn(&mut VarianceReduction), bound: &[(&str, &[&str])], tallies: Vec<(Tally, usize, u64, &[&str])>, tracks: (usize, u64), lost: (usize, u64)) {
+fn compare_fixed(geometry: Geometry, source: FixedSource, particles: usize, batches: usize, seed: u64, ptables: bool, multipole: bool, cutoffs: (f64, f64), fission_neutrons: bool, shared_secondaries: bool, tune: fn(&mut VarianceReduction), tallies: Vec<(Tally, usize, u64, &[&str])>, tracks: (usize, u64), lost: (usize, u64)) {
     let mut settings = outrammc::Settings::fixed_source(particles, batches).seed(seed);
     tune(&mut settings.options.variance_reduction);
     // `settings.cutoff`: energy [eV] and time [s].
@@ -299,7 +248,7 @@ fn compare_fixed(geometry: Geometry, source: FixedSource, particles: usize, batc
     settings.options.variance_reduction.create_fission_neutrons = fission_neutrons;
     settings.shared_secondary_bank = shared_secondaries;
     let mut model = outrammc::Model::new(geometry, settings);
-    let nuclides = load(&mut model, ptables, multipole, None, bound);
+    let nuclides = load(&mut model, ptables, multipole, None);
     for (tally, bins, expected, split) in tallies {
         let mut tally = with_nuclides(tally, split, &nuclides);
         let _ = model.run_fixed_source(&nuclides, &source, Some(&mut tally));
@@ -394,42 +343,22 @@ fn assert_tally(tally: &Tally, bins: usize, expected: u64) {
     assert_eq!(fnv(&values), expected, "tally {} sum and sum_sq", tally.id);
 }
 
-fn load(model: &mut outrammc::Model, ptables: bool, multipole: bool, resonance: Option<Resonance>, bound: &[(&str, &[&str])]) -> Vec<Nuclide> {
-    let mut cell_data: Vec<&str> = Vec::new();
-    for t in model.geometry.cells.iter().filter_map(|c| c.temperature) {
-        let mut nearest = ("294K", 294.0_f64);
-        for (label, k) in [("250K", 250.0), ("600K", 600.0), ("900K", 900.0), ("1200K", 1200.0), ("2500K", 2500.0)] {
-            if (t - k).abs() < (t - nearest.1).abs() {
-                nearest = (label, k);
-            }
-        }
-        if nearest.0 != "294K" && !cell_data.contains(&nearest.0) {
-            cell_data.push(nearest.0);
-        }
-    }
-    match model.load_with_thermal::<core::convert::Infallible>(
-        |name| {
-            let built = match resonance {
-                Some(r) if r.nuclides.contains(&name) => resonant_nuclide(name, r),
-                _ => nuclide(name),
-            };
-            // The library temperatures nearest the cells' own (upstream's
-            // `temperature_method = "nearest"`); 294 K is `built` itself.
-            let others = cell_data.iter().map(|label| nuclide_at(name, label)).collect();
-            let built = built.with_temperature_data(others);
-            let built = if ptables { built } else { built.without_urr_probability_tables() };
-            // `temperature_multipole`: the reference is given the embedded set
-            // of every nuclide that has resonance poles.
-            Ok(match WmpLibrary::core().get(name) {
-                Ok(wmp) if multipole && !wmp.poles.is_empty() => built.with_multipole_unchecked(wmp),
-                _ => built,
-            })
-        },
-        |table| match bound.iter().find(|b| b.0 == table) {
-            Some((_, nuclides)) => Ok((thermal(table), nuclides.iter().map(|n| n.to_string()).collect())),
-            None => panic!("no nuclides listed for {table}"),
-        },
-    ) {
+fn load(model: &mut outrammc::Model, ptables: bool, multipole: bool, resonance: Option<Resonance>) -> Vec<Nuclide> {
+    model.settings.ptables = ptables;
+    model.settings.temperature.multipole = multipole;
+    model.settings.resonance_scattering = resonance.map(|r| ResonanceScattering {
+        method: r.method,
+        energy_min_ev: r.e_min,
+        energy_max_ev: r.e_max,
+        nuclides: r.nuclides.iter().map(|n| n.to_string()).collect(),
+    });
+    load_data(model)
+}
+
+/// The model's data from the library in `OUTRAM_ICSBEP_XS`.
+fn load_data(model: &mut outrammc::Model) -> Vec<Nuclide> {
+    let xml = library().join("cross_sections.xml");
+    match DataLibrary::from_xml(&xml).and_then(|library| model.load_data(&library)) {
         Ok(nuclides) => nuclides,
         Err(e) => panic!("{e}"),
     }
@@ -492,7 +421,6 @@ fn corner_00_matches_openmc() {
         true,
         false,
         |_| (),
-        &[],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Flux, ScoreType::Total]), 2, 0xd18556ab07a2d1a4, &[][..])],
         (200, 0x17dc8625484eb8cd),
         (100, 0x5a0738c0bcc80051),
@@ -523,7 +451,6 @@ fn corner_01_matches_openmc() {
         true,
         false,
         |_| (),
-        &[],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Flux, ScoreType::Total]), 2, 0xcf72bcae5c551a0e, &[][..])],
         (200, 0x73758b9b6da91a55),
         (100, 0x5e2908b14ca2c3a9),
@@ -554,7 +481,6 @@ fn corner_02_matches_openmc() {
         true,
         false,
         |_| (),
-        &[],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Flux, ScoreType::Total]), 2, 0x07ba88d098a5eb54, &[][..])],
         (31019, 0xa98d4fe9a49c2a76),
         (0, 0xcbf29ce484222325),
@@ -585,7 +511,6 @@ fn corner_03_matches_openmc() {
         true,
         false,
         |_| (),
-        &[],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Flux, ScoreType::Total]), 2, 0x9f97aab97db1b592, &[][..])],
         (35552, 0x676dac6f2997af5c),
         (0, 0xcbf29ce484222325),
@@ -616,7 +541,6 @@ fn corner_04_matches_openmc() {
         true,
         false,
         |_| (),
-        &[],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Flux, ScoreType::Total]), 2, 0x24929e9f60f1cf1a, &[][..])],
         (29931, 0x4d527a78a7f13c9d),
         (0, 0xcbf29ce484222325),
@@ -647,7 +571,6 @@ fn corner_05_matches_openmc() {
         true,
         false,
         |_| (),
-        &[],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Flux, ScoreType::Total]), 2, 0x1b694ab739192c0f, &[][..])],
         (16789, 0x89d333f6ff9811ad),
         (53, 0x4ce2a6a9c91d966a),
@@ -678,7 +601,6 @@ fn corner_06_matches_openmc() {
         true,
         false,
         |_| (),
-        &[],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Flux, ScoreType::Total]), 2, 0xfd0e610125c50e7e, &[][..])],
         (200, 0xadfdae3f393416d5),
         (100, 0xffe4df42d26a20d9),
@@ -709,7 +631,6 @@ fn corner_07_matches_openmc() {
         true,
         false,
         |_| (),
-        &[],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Flux, ScoreType::Total]), 2, 0x2afd99f93d9b3c71, &[][..])],
         (200, 0xef2953ab3c36d84d),
         (100, 0xf4138dfef0b0f231),
@@ -740,7 +661,6 @@ fn corner_08_matches_openmc() {
         true,
         false,
         |_| (),
-        &[],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Flux, ScoreType::Total]), 2, 0x64059d2e5534136b, &[][..])],
         (30024, 0xd29339766ac7238f),
         (0, 0xcbf29ce484222325),
@@ -771,7 +691,6 @@ fn corner_09_matches_openmc() {
         true,
         false,
         |_| (),
-        &[],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Flux, ScoreType::Total]), 2, 0x4b7b84ab66ab9c2d, &[][..])],
         (35356, 0x2865d68308045b96),
         (0, 0xcbf29ce484222325),
@@ -802,7 +721,6 @@ fn corner_10_matches_openmc() {
         true,
         false,
         |_| (),
-        &[],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Flux, ScoreType::Total]), 2, 0x6791b41ed6801173, &[][..])],
         (29931, 0xe38b0978ba97154d),
         (0, 0xcbf29ce484222325),
@@ -833,7 +751,6 @@ fn corner_11_matches_openmc() {
         true,
         false,
         |_| (),
-        &[],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Flux, ScoreType::Total]), 2, 0xb7326852f4251fd7, &[][..])],
         (16789, 0xdbbb7d2b0f73f104),
         (53, 0x3d2650cb002ca5f2),
@@ -864,7 +781,6 @@ fn corner_12_matches_openmc() {
         true,
         false,
         |_| (),
-        &[],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Flux, ScoreType::Total]), 2, 0xfd0e610125c50e7e, &[][..])],
         (200, 0x7c558bf030d80d15),
         (100, 0x98eae3f90e082821),
@@ -895,7 +811,6 @@ fn corner_13_matches_openmc() {
         true,
         false,
         |_| (),
-        &[],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Flux, ScoreType::Total]), 2, 0x2afd99f93d9b3c71, &[][..])],
         (200, 0xf632cab6aa6b50ad),
         (100, 0x6037bf868088e119),
@@ -926,7 +841,6 @@ fn corner_14_matches_openmc() {
         true,
         false,
         |_| (),
-        &[],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Flux, ScoreType::Total]), 2, 0xb32257f6e1cdadf8, &[][..])],
         (36507, 0x7827d156cfbd2ce5),
         (0, 0xcbf29ce484222325),
@@ -957,7 +871,6 @@ fn corner_15_matches_openmc() {
         true,
         false,
         |_| (),
-        &[],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Flux, ScoreType::Total]), 2, 0x51e754b093212c4b, &[][..])],
         (32840, 0x1d72a834ce00cc75),
         (0, 0xcbf29ce484222325),
@@ -988,7 +901,6 @@ fn corner_16_matches_openmc() {
         true,
         false,
         |_| (),
-        &[],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Flux, ScoreType::Total]), 2, 0xf723a138b46fe0c9, &[][..])],
         (35931, 0xee68b5764a28e964),
         (0, 0xcbf29ce484222325),
@@ -1019,7 +931,6 @@ fn corner_17_matches_openmc() {
         true,
         false,
         |_| (),
-        &[],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Flux, ScoreType::Total]), 2, 0xaaef78032a8bc7d6, &[][..])],
         (10358, 0x02e74fb630e1bf4a),
         (72, 0xd2379e9f35e7b5e7),
@@ -1050,7 +961,6 @@ fn corner_18_matches_openmc() {
         true,
         false,
         |_| (),
-        &[],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Flux, ScoreType::Total]), 2, 0x1099339f513c6285, &[][..])],
         (200, 0xada54a58ad597dfd),
         (100, 0xf915b56b727bd509),
@@ -1081,7 +991,6 @@ fn corner_19_matches_openmc() {
         true,
         false,
         |_| (),
-        &[],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Flux, ScoreType::Total]), 2, 0xfb879dd64fafc86e, &[][..])],
         (200, 0x268a21e732a55f1d),
         (100, 0x2252c9710df37a91),
@@ -1112,7 +1021,6 @@ fn corner_20_matches_openmc() {
         true,
         false,
         |_| (),
-        &[],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Flux, ScoreType::Total]), 2, 0xb7ff2ac0e4eb86d4, &[][..])],
         (28936, 0x1412047aa1d50387),
         (0, 0xcbf29ce484222325),
@@ -1143,7 +1051,6 @@ fn corner_21_matches_openmc() {
         true,
         false,
         |_| (),
-        &[],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Flux, ScoreType::Total]), 2, 0x6a06fd64db38d98e, &[][..])],
         (34733, 0x06c27c77034496a6),
         (0, 0xcbf29ce484222325),
@@ -1174,7 +1081,6 @@ fn corner_22_matches_openmc() {
         true,
         false,
         |_| (),
-        &[],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Flux, ScoreType::Total]), 2, 0x340856619142d37c, &[][..])],
         (29960, 0x6c1e81ab17666719),
         (0, 0xcbf29ce484222325),
@@ -1205,7 +1111,6 @@ fn corner_23_matches_openmc() {
         true,
         false,
         |_| (),
-        &[],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Flux, ScoreType::Total]), 2, 0x3b7ff0d1890db011, &[][..])],
         (16789, 0x949efa4580bc70bb),
         (53, 0x610fab8669e0cfb6),
@@ -1236,7 +1141,6 @@ fn corner_24_matches_openmc() {
         true,
         false,
         |_| (),
-        &[],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Flux, ScoreType::Total]), 2, 0x9721088a41d27b8f, &[][..])],
         (15879, 0x40e6918fd5fdbde6),
         (53, 0xc6111f1a3bc50e28),
@@ -1267,7 +1171,6 @@ fn corner_25_matches_openmc() {
         true,
         false,
         |_| (),
-        &[],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Flux, ScoreType::Total]), 2, 0xca753c45b88d0d7e, &[][..])],
         (15232, 0x5045a26e39452d46),
         (56, 0xaa0553af1fa643cf),
@@ -1298,7 +1201,6 @@ fn corner_26_matches_openmc() {
         true,
         false,
         |_| (),
-        &[],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Flux, ScoreType::Total]), 2, 0x6bc82d4df94d6aae, &[][..])],
         (30887, 0x9787d46b913771bc),
         (0, 0xcbf29ce484222325),
@@ -1329,7 +1231,6 @@ fn corner_27_matches_openmc() {
         true,
         false,
         |_| (),
-        &[],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Flux, ScoreType::Total]), 2, 0x515d5a23efec235f, &[][..])],
         (35555, 0x23696712351ab8ac),
         (0, 0xcbf29ce484222325),
@@ -1360,7 +1261,6 @@ fn corner_28_matches_openmc() {
         true,
         false,
         |_| (),
-        &[],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Flux, ScoreType::Total]), 2, 0x00a6c74816e8ac70, &[][..])],
         (33506, 0x2f415b046fae4281),
         (0, 0xcbf29ce484222325),
@@ -1391,7 +1291,6 @@ fn corner_29_matches_openmc() {
         true,
         false,
         |_| (),
-        &[],
         vec![(Tally::new(1, "", vec![], vec![ScoreType::Flux, ScoreType::Total]), 2, 0xe7cdb07ffa3c6ec1, &[][..])],
         (200, 0x0570b06ad477dca5),
         (100, 0x261a9b7a40b2aec5),

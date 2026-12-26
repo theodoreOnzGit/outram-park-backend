@@ -74,14 +74,6 @@ def short(x):
     return len(mantissa.strip("0")) <= 15
 
 
-def bound_nuclides(table):
-    """The nuclides a thermal table applies to, from the library."""
-    library = openmc.data.DataLibrary.from_xml()
-    entry = library.get_by_material(table, data_type="thermal")
-    with h5py.File(entry["path"]) as f:
-        return [n.decode() for n in f[table].attrs["nuclides"]]
-
-
 def surface(s):
     bc = {"transmission": "OPEN", "vacuum": "outrammc::BoundaryType::Vacuum",
           "reflective": "outrammc::BoundaryType::Reflective", "white": "outrammc::BoundaryType::White",
@@ -562,8 +554,6 @@ def emit_fixed(name, xml, st, model, lines, tally_text, tracks, lost):
         raise Unsupported("fixed source with a weight or photon cutoff")
     tune = variance_setup(settings_xml)
     ptables = "false" if settings_xml.findtext("ptables") == "false" else "true"
-    tables = sorted({s[0] for m in model.materials for s in m._sab})
-    arms = ", ".join(f'("{t}", &[{", ".join(chr(34) + n + chr(34) for n in bound_nuclides(t))}][..])' for t in tables)
     if "cells." in tally_text:
         lines.append("    let cells = root.clone();")
     source = f"FixedSource::Independent(std::sync::Arc::new({fixed_source(st)}))"
@@ -585,7 +575,7 @@ def emit_fixed(name, xml, st, model, lines, tally_text, tracks, lost):
         f"{num(cutoffs['time_neutron']) if 'time_neutron' in cutoffs else 'f64::INFINITY'}),\n"
         f"        {fission},\n"
         f"        {str(settings_xml.findtext('shared_secondary_bank') == 'true').lower()},\n"
-        f"        {tune},\n        &[{arms}],\n        vec![{tally_text}],\n        ({tracks[0]}, {tracks[1]}),\n        ({lost[0]}, {lost[1]}),\n    );{record}")
+        f"        {tune},\n        vec![{tally_text}],\n        ({tracks[0]}, {tracks[1]}),\n        ({lost[0]}, {lost[1]}),\n    );{record}")
     return (f"#[test]\n#[ignore = \"needs the HDF5 library in OUTRAM_ICSBEP_XS\"]\n"
             f"fn {name}_matches_openmc() {{\n" + "\n".join(lines) + "\n}\n")
 
@@ -927,8 +917,6 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
     stride = settings_xml.findtext("stride")
     if stride is not None:
         lines.append(f"    let settings = with_stride(settings, {int(stride)});")
-    tables = sorted({s[0] for m in model.materials for s in m._sab})
-    arms = ", ".join(f'("{t}", &[{", ".join(chr(34) + n + chr(34) for n in bound_nuclides(t))}][..])' for t in tables)
     if "cells." in tally_text:
         lines.append("    let cells = root.clone();")
     track_check = ""
@@ -938,7 +926,7 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
         track_check = (f"\n    assert_collision_track(\n        tracked_root,\n        "
                        f"SourceBox {{ lower: {point(lower)}, upper: {point(upper)} }},\n        settings.clone(),\n"
                        f"        {ptables},\n        {multipole_on(xml.find('settings'))},\n        "
-                       f"{resonance_scattering(xml)},\n        &[{arms}],\n        {collision_config(element)},\n"
+                       f"{resonance_scattering(xml)},\n        {collision_config(element)},\n"
                        f"        ({COLLISION_RECORD['digest'][0]}, {COLLISION_RECORD['digest'][1]}),\n    );")
         lines.append("    let tracked_settings = settings.clone();")
         track_check = track_check.replace("settings.clone()", "tracked_settings")
@@ -952,7 +940,7 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
         track_check += (f"\n    assert_entropy(\n        entropy_root,\n        "
                         f"SourceBox {{ lower: {point(lower)}, upper: {point(upper)} }},\n        entropy_settings,\n"
                         f"        {ptables},\n        {multipole_on(xml.find('settings'))},\n        "
-                        f"{resonance_scattering(xml)},\n        &[{arms}],\n        "
+                        f"{resonance_scattering(xml)},\n        "
                         f"RegularMesh {{ lower_left: [{values('lower_left')}], upper_right: [{values('upper_right')}], "
                         f"dimension: [{dims}] }},\n        &[{', '.join(ENTROPY_RECORD['values'])}],\n    );")
     write = xml.find("settings/surf_source_write")
@@ -971,7 +959,7 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
         track_check += (f"\n    assert_eigen_surface_source(\n        recorded_root,\n        "
                         f"SourceBox {{ lower: {point(lower)}, upper: {point(upper)} }},\n        recorded_settings,\n"
                         f"        {ptables},\n        {multipole_on(xml.find('settings'))},\n        "
-                        f"{resonance_scattering(xml)},\n        &[{arms}],\n        &[{wanted}],\n"
+                        f"{resonance_scattering(xml)},\n        &[{wanted}],\n"
                         f"        {int(write.findtext('max_particles'))},\n        {cell},\n"
                         f"        ({SURFACE_RECORD['digest'][0]}, {SURFACE_RECORD['digest'][1]}),\n    );")
     at = RESTART_AT.get(name)
@@ -981,7 +969,7 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
         track_check += (f"\n    assert_restart(\n        restart_root,\n        "
                         f"SourceBox {{ lower: {point(lower)}, upper: {point(upper)} }},\n        restart_settings,\n"
                         f"        {ptables},\n        {multipole_on(xml.find('settings'))},\n        "
-                        f"{resonance_scattering(xml)},\n        &[{arms}],\n        {at},\n        "
+                        f"{resonance_scattering(xml)},\n        {at},\n        "
                         f"&[{', '.join(ks)}],\n        ({combined[0]}, {combined[1]}),\n        vec![{tally_text}],\n    );")
     if POST_RECORD:
         lines.append("    let post_root = root.clone();")
@@ -990,11 +978,11 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
         track_check += (f"\n    assert_{name}(\n        post_root,\n        "
                         f"SourceBox {{ lower: {point(lower)}, upper: {point(upper)} }},\n        post_settings,\n"
                         f"        {ptables},\n        {multipole_on(xml.find('settings'))},\n        "
-                        f"{resonance_scattering(xml)},\n        &[{arms}],\n        "
+                        f"{resonance_scattering(xml)},\n        "
                         f"vec![{tally_text}],\n        &[{digests}],\n    );")
     lines.append(
         f"    compare(\n        root,\n        SourceBox {{ lower: {point(lower)}, upper: {point(upper)} }},\n"
-        f"        settings,\n        {ptables},\n        {multipole_on(xml.find('settings'))},\n        {resonance_scattering(xml)},\n        &[{arms}],\n        &[{', '.join(ks)}],\n        ({combined[0]}, {combined[1]}),\n        &[{', '.join(banks)}],\n        vec![{tally_text}],\n        ({tracks[0]}, {tracks[1]}),\n        ({lost[0]}, {lost[1]}),\n    );{track_check}")
+        f"        settings,\n        {ptables},\n        {multipole_on(xml.find('settings'))},\n        {resonance_scattering(xml)},\n        &[{', '.join(ks)}],\n        ({combined[0]}, {combined[1]}),\n        &[{', '.join(banks)}],\n        vec![{tally_text}],\n        ({tracks[0]}, {tracks[1]}),\n        ({lost[0]}, {lost[1]}),\n    );{track_check}")
     return (f"#[test]\n#[ignore = \"needs the HDF5 library in OUTRAM_ICSBEP_XS\"]\n"
             f"fn {name}_matches_openmc() {{\n" + "\n".join(lines) + "\n}\n")
 

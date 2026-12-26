@@ -31,12 +31,8 @@
 
 use std::path::PathBuf;
 
-use outram_mc_libs::outrammc::data::read_nuclide_selected;
-use outram_mc_libs::outrammc::data::read_thermal_selected;
 use outram_mc_libs::outrammc::Position;
-use outram_mc_libs::outrammc::surfaces::SurfaceKind;
-use outram_mc_libs::outrammc::data::Nuclide;
-use outram_mc_libs::outrammc::data::ThermalScattering;
+use outram_mc_libs::outrammc::data::{DataLibrary, Nuclide};
 use outram_mc_libs::outrammc::{self, cm, BoundaryType::Reflective, Cell, Geometry, HexLattice, RectLattice, Universe};
 use outram_mc_libs::outrammc::lib::KeffSettings;
 use outram_mc_libs::outrammc::SourceBox;
@@ -50,45 +46,20 @@ fn library() -> PathBuf {
     }
 }
 
-/// A nuclide as these decks use it: 294 K, no 0 K elastic (neither deck turns
-/// resonance scattering on).
-fn nuclide(name: &str) -> Nuclide {
-    let path = library().join("neutron").join(format!("{name}.h5"));
-    let read = match read_nuclide_selected(&path, Some("294K"), &[]) {
-        Ok(read) => read,
-        Err(e) => panic!("{}: {e}", path.display()),
-    };
-    match Nuclide::from_hdf5(&read, name) {
-        Ok(built) => built,
-        Err(e) => panic!("{name}: {e}"),
-    }
-}
-
-/// The S(a,b) table nearest 293.6 K, as OpenMC's `nearest` picks it.
-fn thermal(table: &str) -> ThermalScattering {
-    let path = library().join("thermal").join(format!("{table}.h5"));
-    let mut last = String::new();
-    for label in ["294K", "296K"] {
-        match read_thermal_selected(&path, None, Some(label)) {
-            Ok(read) => return ThermalScattering::from_hdf5_thermal(read),
-            Err(e) => last = e.to_string(),
-        }
-    }
-    panic!("{}: {last}", path.display())
-}
-
-/// Run a deck and compare every generation with OpenMC. `bound` is the
-/// nuclide the deck's S(a,b) table applies to.
-fn compare(geometry: Geometry, source: SourceBox, settings: KeffSettings, bound: &str, openmc: &[u64]) {
-    let settings = outrammc::Settings::from_keff(&settings, source);
-    let mut model = outrammc::Model::new(geometry, settings);
-    let nuclides = match model.load_with_thermal::<core::convert::Infallible>(
-        |name| Ok(nuclide(name)),
-        |table| Ok((thermal(table), vec![bound.to_string()])),
-    ) {
+/// The model's data from the library in `OUTRAM_ICSBEP_XS`.
+fn load_data(model: &mut outrammc::Model) -> Vec<Nuclide> {
+    let xml = library().join("cross_sections.xml");
+    match DataLibrary::from_xml(&xml).and_then(|library| model.load_data(&library)) {
         Ok(nuclides) => nuclides,
         Err(e) => panic!("{e}"),
-    };
+    }
+}
+
+/// Run a deck and compare every generation with OpenMC.
+fn compare(geometry: Geometry, source: SourceBox, settings: KeffSettings, openmc: &[u64]) {
+    let settings = outrammc::Settings::from_keff(&settings, source);
+    let mut model = outrammc::Model::new(geometry, settings);
+    let nuclides = load_data(&mut model);
     let result = match model.run(&nuclides) {
         Ok(result) => result,
         Err(e) => panic!("{e}"),
@@ -154,7 +125,6 @@ fn lattice_multiple_matches_openmc() {
         root,
         SourceBox { lower: Position::ZERO, upper: Position::ZERO },
         settings,
-        "H1",
         &LATTICE_MULTIPLE_K,
     );
 }
@@ -229,7 +199,6 @@ fn lattice_hex_coincident_matches_openmc() {
             upper: Position::new(corner, corner, 10.0),
         },
         settings,
-        "C12",
         &HEX_COINCIDENT_K,
     );
 }
