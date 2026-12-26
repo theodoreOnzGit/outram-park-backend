@@ -75,3 +75,15 @@ every box source, while the run applies it only with
 
 Not covered: the HDF5 files, which both paths read (writing them from ACE is
 phase 3, not done).
+
+## Phase 4, the path that skips HDF5 (2026-12-26)
+
+`tests/internal_vs_hdf5_path_2234.rs`: three NJOY2016 ACE tables (U234, U235,
+U238 at 293.6 K) loaded directly (`Nuclide::from_ace`) and through
+`nuclide_from_ace`, `write_nuclide`, `read_nuclide`, `Nuclide::from_hdf5`.
+Bare sphere r = 8.7407 cm, 2000 particles, 20 batches, 5 inactive.
+
+**Result: same bits** in `k` of all 20 generations, the combined `k`
+(1.0023521808837397 both ways) and a five-score material tally.
+
+Not covered: thermal tables, and any nuclide other than these three.
