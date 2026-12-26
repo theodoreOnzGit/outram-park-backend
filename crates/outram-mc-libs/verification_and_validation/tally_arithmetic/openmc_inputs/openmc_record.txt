@@ -34,3 +34,5 @@ avg_scores 6 0xd57a00ca2cee5e40
 slice_scores 12 0x063d288c491a3c30
 slice_bins 12 0xddd788529d5e610f
 slice_nuclide 6 0x00b8060da4bb3de9
+diag_default 27 0xbe0c9dadef921776
+diag_two 54 0xb921eb883a1468a8

@@ -16,14 +16,16 @@ them in Python, and records the size and FNV-1a digest of each result's
 
 Covered: `+ - * /` and `**` between tallies (matching and differing filters,
 nuclides and scores), the same with numbers, negation, `abs`, `summation` and
-`average` over a filter, nuclides and scores, and `get_slice`.
+`average` over a filter, nuclides and scores, `get_slice` and
+`diagonalize_filter`.
 
 ## Results, 2026-12-26
 
-All 36 results identical, bit for bit. Two things had to follow NumPy exactly:
+All 36 results identical, bit for bit (38 with the two `diagonalize_filter`
+cases added later the same day). Two things had to follow NumPy exactly:
 its pairwise summation along a contiguous axis, and slice-by-slice addition
 along any other.
 
 Not ported: `sparse` (a storage choice that changes no number), a tensor
-product of filters (OpenMC refuses it too), `diagonalize_filter`, and slicing
+product of filters (OpenMC refuses it too), and slicing
 or summing filter bins by value rather than by index.

@@ -82,6 +82,8 @@ def arithmetic(openmc, t1, t2, t3, t4):
         "slice_scores": t1.get_slice(scores=["fission", "flux"]),
         "slice_bins": t1.get_slice(filters=[energy], filter_bins=[tuple(two)]),
         "slice_nuclide": t2.get_slice(nuclides=["U238"]),
+        "diag_default": t3.diagonalize_filter(openmc.EnergyoutFilter([0.0, 0.625, 1.0e5, 20.0e6])),
+        "diag_two": t1.diagonalize_filter(openmc.EnergyoutFilter([0.0, 0.625, 1.0e5, 20.0e6]), 2),
     }
 
 

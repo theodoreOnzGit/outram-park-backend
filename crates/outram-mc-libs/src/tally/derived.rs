@@ -10,8 +10,8 @@
 //! Reductions add in NumPy's order, so the numbers are OpenMC's to the bit.
 //!
 //! Differences from Python: filter bins are sliced and summed by index, not by
-//! value; `sparse` (a storage choice that changes no number), tensor products
-//! of filters and `diagonalize_filter` are not ported.
+//! value, and `sparse` (a storage choice that changes no number) is not
+//! ported. A tensor product of filters is refused by OpenMC itself.
 
 use core::ops::{Add, Div, Mul, Neg, Sub};
 
@@ -29,6 +29,11 @@ pub struct DerivedFilter {
     pub key: String,
     /// Its number of bins.
     pub num_bins: usize,
+}
+
+/// The axis a tally filter makes.
+fn derived_filter(f: &FilterKind) -> DerivedFilter {
+    DerivedFilter { key: format!("{f:?}"), num_bins: f.n_bins() }
 }
 
 /// A tally's results, or what arithmetic on them gave.
@@ -175,7 +180,7 @@ impl DerivedTally {
                         })
                         .collect();
                 }
-                _ => filters.push(DerivedFilter { key: format!("{f:?}"), num_bins: f.n_bins() }),
+                _ => filters.push(derived_filter(f)),
             }
         }
         let scores = tally
@@ -396,6 +401,52 @@ impl DerivedTally {
             TallyAxis::Scores(wanted) => out.scores = vec![format!("{op}({})", wanted.join(", "))],
         }
         Ok(out)
+    }
+
+    /// `Tally.diagonalize_filter(new_filter, filter_position)`: each run of
+    /// `new_filter.num_bins` filter bins is laid along the diagonal of a
+    /// square block, zero elsewhere. `filter_position` places the new filter
+    /// as Python's `list.insert` does, so OpenMC's default of `-1` puts it
+    /// before the last filter (its docstring says last).
+    ///
+    /// # Errors
+    ///
+    /// A filter the tally already has, or one whose bin count does not divide
+    /// the tally's.
+    pub fn diagonalize_filter(&self, new_filter: &FilterKind, filter_position: isize) -> Result<DerivedTally, String> {
+        let added = derived_filter(new_filter);
+        if self.filters.iter().any(|f| f.key == added.key) {
+            return Err(format!("tally already has the filter {}", added.key));
+        }
+        let (bins, width) = (added.num_bins, added.num_bins.max(1));
+        let total = self.num_filter_bins();
+        if bins == 0 || total % width != 0 {
+            return Err(format!("{total} filter bins do not divide into {bins}"));
+        }
+        let entry = self.nuclides.len() * self.scores.len();
+        let diagonal = |values: &[f64]| {
+            let mut out = vec![0.0; total * bins * entry];
+            for row in 0..total {
+                let to = (row / width * bins * bins + row % width * (bins + 1)) * entry;
+                out[to..to + entry].copy_from_slice(&values[row * entry..(row + 1) * entry]);
+            }
+            out
+        };
+        let len = self.filters.len();
+        let position = if filter_position < 0 {
+            len.saturating_sub(filter_position.unsigned_abs())
+        } else {
+            len.min(filter_position.unsigned_abs())
+        };
+        let mut filters = self.filters.clone();
+        filters.insert(position, added);
+        Ok(DerivedTally {
+            filters,
+            nuclides: self.nuclides.clone(),
+            scores: self.scores.clone(),
+            mean: diagonal(&self.mean),
+            std_dev: diagonal(&self.std_dev),
+        })
     }
 
     /// `Tally.summation` over one axis; `filter_bins` picks bins of a filter

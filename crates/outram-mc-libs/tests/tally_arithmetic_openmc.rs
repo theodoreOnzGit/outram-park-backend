@@ -24,7 +24,7 @@ use outram_mc_libs::outrammc::{
     self as openmc, cm, EnergyFilter, FilterKind, IndependentSource, Position, ScoreType as S, Tally,
 };
 use outram_mc_libs::tally::derived::{DerivedTally, TallyAxis};
-use outram_mc_libs::tally::filter::{CellFilter, NuclideFilter};
+use outram_mc_libs::tally::filter::{CellFilter, EnergyOutFilter, NuclideFilter};
 use std::path::PathBuf;
 
 const BATCHES: usize = 12;
@@ -106,7 +106,13 @@ fn arithmetic(t: &[DerivedTally]) -> Result<Vec<(&'static str, DerivedTally)>, S
         ("slice_scores", t1.get_slice(TallyAxis::Scores(&["fission", "flux"]), &[])?),
         ("slice_bins", t1.get_slice(TallyAxis::Filter(1), &[0, 1])?),
         ("slice_nuclide", t2.get_slice(TallyAxis::Nuclides(&pair[1..]), &[])?),
+        ("diag_default", t3.diagonalize_filter(&energy_out(), -1)?),
+        ("diag_two", t1.diagonalize_filter(&energy_out(), 2)?),
     ])
+}
+
+fn energy_out() -> FilterKind {
+    FilterKind::EnergyOut(EnergyOutFilter { bins: vec![0.0, 0.625, 1.0e5, 20.0e6] })
 }
 
 fn fnv(pairs: impl Iterator<Item = (f64, f64)>) -> u64 {
