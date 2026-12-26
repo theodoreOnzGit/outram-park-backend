@@ -3296,7 +3296,6 @@ mod tests {
     fn godiva_high_fidelity_reaches_benchmark() {
         use njoy_outram_park_fork::acquire::EndfLibrary;
 
-        let material = crate::pyapi::bound(crate::pyapi::Material::new("Godiva").id(1).add_nuclide("U234", 4.9184e-4).add_nuclide("U235", 4.4994e-2).add_nuclide("U238", 2.4984e-3), &nuclides);
         let settings = KeffSettings::new(5000, 40, 120);
 
         // LOW tier (embedded, offline) — the first-cut reference.
@@ -3305,6 +3304,7 @@ mod tests {
             Nuclide::from_core("U235").unwrap(),
             Nuclide::from_core("U238").unwrap(),
         ];
+        let material = crate::pyapi::bound(crate::pyapi::Material::new("Godiva").id(1).add_nuclide("U234", 4.9184e-4).add_nuclide("U235", 4.4994e-2).add_nuclide("U238", 2.4984e-3), &low);
         let k_low = run_keff(8.7407, &material, &low, &settings).k_mean;
 
         // HIGH tier (download + reconstruct ENDF/B-VII.1). U is Reich-Moore (LRF=3)
