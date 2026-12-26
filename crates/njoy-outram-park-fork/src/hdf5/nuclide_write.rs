@@ -441,9 +441,9 @@ pub fn write_nuclide<P: AsRef<Path>>(path: P, n: &NuclideData) -> Result<(), Njo
     b.set_attr("version", AttrValue::I64Array(HDF5_VERSION.to_vec()));
 
     let mut g = b.create_group(&n.name);
-    g.set_attr("Z", AttrValue::I32(n.z));
-    g.set_attr("A", AttrValue::I32(n.a));
-    g.set_attr("metastable", AttrValue::I32(n.metastable));
+    g.set_attr("Z", AttrValue::I64(i64::from(n.z)));
+    g.set_attr("A", AttrValue::I64(i64::from(n.a)));
+    g.set_attr("metastable", AttrValue::I64(i64::from(n.metastable)));
     g.set_attr(
         "atomic_weight_ratio",
         AttrValue::F64(n.atomic_weight_ratio),
@@ -476,14 +476,14 @@ pub fn write_nuclide<P: AsRef<Path>>(path: P, n: &NuclideData) -> Result<(), Njo
             continue;
         }
         let mut rg = rxs.create_group(&format!("reaction_{:03}", r.mt));
-        rg.set_attr("mt", AttrValue::I32(r.mt));
+        rg.set_attr("mt", AttrValue::I64(i64::from(r.mt)));
         rg.set_attr("label", AttrValue::AsciiString(reaction_label(r.mt)));
         rg.set_attr("Q_value", AttrValue::F64(r.q_value));
         rg.set_attr(
             "center_of_mass",
-            AttrValue::I32(i32::from(r.center_of_mass)),
+            AttrValue::I64(i64::from(r.center_of_mass)),
         );
-        rg.set_attr("redundant", AttrValue::I32(i32::from(r.redundant)));
+        rg.set_attr("redundant", AttrValue::I64(i64::from(r.redundant)));
 
         {
             let mut tg = rg.create_group(&n.temperature);
@@ -807,6 +807,10 @@ mod tests {
         let path = tmp("continuum91.h5");
         write_nuclide(&path, &d).unwrap();
         let file = hdf5_pure::File::from_bytes(std::fs::read(&path).unwrap()).unwrap();
+        // Upstream writes every integer attribute as `int64` (h5py on its own
+        // Li7 file, 2026-12-26).
+        let mt = file.group(&format!("{}/reactions/reaction_091", d.name)).unwrap().attrs().unwrap();
+        assert_eq!(mt.get("mt"), Some(&hdf5_pure::AttrValue::I64(91)));
         let energy = format!("{}/reactions/reaction_091/product_0/distribution_0/energy/energy", d.name);
         let attrs = file.dataset(&energy).unwrap().attrs().unwrap();
         assert!(attrs.contains_key("interpolation"));

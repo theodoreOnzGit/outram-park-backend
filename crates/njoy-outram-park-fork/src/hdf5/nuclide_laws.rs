@@ -546,7 +546,7 @@ impl EnergyDist {
                 energy,
                 atomic_weight_ratio,
             } => {
-                eg.set_attr("primary_flag", AttrValue::I32(*primary_flag));
+                eg.set_attr("primary_flag", AttrValue::I64(i64::from(*primary_flag)));
                 eg.set_attr("energy", AttrValue::F64(*energy));
                 eg.set_attr(
                     "atomic_weight_ratio",
@@ -646,7 +646,7 @@ impl AngleEnergy {
                 q_value,
             } => {
                 dg.set_attr("total_mass", AttrValue::F64(*total_mass));
-                dg.set_attr("n_particles", AttrValue::I32(*n_particles));
+                dg.set_attr("n_particles", AttrValue::I64(i64::from(*n_particles)));
                 dg.set_attr(
                     "atomic_weight_ratio",
                     AttrValue::F64(*atomic_weight_ratio),
@@ -804,12 +804,12 @@ impl UrrTables {
                 self.n_bands
             )));
         }
-        g.set_attr("interpolation", AttrValue::I32(self.interpolation));
-        g.set_attr("inelastic", AttrValue::I32(self.inelastic_flag));
-        g.set_attr("absorption", AttrValue::I32(self.absorption_flag));
+        g.set_attr("interpolation", AttrValue::I64(i64::from(self.interpolation)));
+        g.set_attr("inelastic", AttrValue::I64(i64::from(self.inelastic_flag)));
+        g.set_attr("absorption", AttrValue::I64(i64::from(self.absorption_flag)));
         g.set_attr(
             "multiply_smooth",
-            AttrValue::I32(i32::from(self.multiply_smooth)),
+            AttrValue::I64(i64::from(self.multiply_smooth)),
         );
         g.create_dataset("energy").with_f64_data(&self.energy);
         g.create_dataset("table")
