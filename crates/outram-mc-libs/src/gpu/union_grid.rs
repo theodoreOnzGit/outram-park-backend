@@ -303,17 +303,12 @@ mod tests {
     /// the standard HEU-MET-FAST-001 (Godiva) values used elsewhere in this crate's
     /// k_eff verification; the LOW (`from_core`) tier keeps the test offline.
     fn godiva_material() -> (Material, Vec<Nuclide>) {
-        use crate::material::material::NuclideComponent;
         let nuclides = vec![
             Nuclide::from_core("U234").expect("U234 in CORE data"),
             Nuclide::from_core("U235").expect("U235 in CORE data"),
             Nuclide::from_core("U238").expect("U238 in CORE data"),
         ];
-        let material = Material::new(1, "Godiva HEU".to_string(), vec![
-                NuclideComponent::new(0, 4.9184e-4),
-                NuclideComponent::new(1, 4.4994e-2),
-                NuclideComponent::new(2, 2.4984e-3),
-            ], 293.6);
+        let material = crate::pyapi::bound(crate::pyapi::Material::new("Godiva HEU").id(1).add_nuclide("U234", 4.9184e-4).add_nuclide("U235", 4.4994e-2).add_nuclide("U238", 2.4984e-3), &nuclides);
         (material, nuclides)
     }
 

@@ -1334,11 +1334,7 @@ mod tests {
             Nuclide::from_core("U235").unwrap(),
             Nuclide::from_core("U238").unwrap(),
         ];
-        let material = Material::new(1, "Godiva", vec![
-                NuclideComponent::new(0, 4.9184e-4),
-                NuclideComponent::new(1, 4.4994e-2),
-                NuclideComponent::new(2, 2.4984e-3),
-            ], 293.6);
+        let material = crate::pyapi::bound(crate::pyapi::Material::new("Godiva").id(1).add_nuclide("U234", 4.9184e-4).add_nuclide("U235", 4.4994e-2).add_nuclide("U238", 2.4984e-3), &nuclides);
         let ct = CollisionTables::build(&material, &nuclides, 1e-3, 2e7, 4096);
         EventTablesF32::from_collision_tables(&ct)
     }

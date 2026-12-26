@@ -1512,9 +1512,8 @@ mod tests {
     /// exercised; unbiasedness vs surface tracking is checked in the triso test).
     #[test]
     fn homogeneous_reflective_cube_converges() {
-        use crate::material::material::NuclideComponent;
         let nuclides = vec![Nuclide::from_core("U235").unwrap()];
-        let fuel = Material::new(1, "U235", vec![NuclideComponent::new(0, 4.8e-2)], 293.6);
+        let fuel = crate::pyapi::bound(crate::pyapi::Material::new("U235").id(1).add_nuclide("U235", 4.8e-2), &nuclides);
         let materials = vec![fuel];
         let grid: Vec<f64> = (0..60).map(|i| 1.0e-3 * 1.5_f64.r_powi(i)).collect();
         let maj = Majorant::from_materials(&materials, &nuclides, &grid, 0.05);
@@ -1596,11 +1595,10 @@ mod tests {
     /// tolerance was changed; the 4σ gate is unaltered.
     #[test]
     fn delta_multithread_agrees_with_single_thread() {
-        use crate::material::material::NuclideComponent;
         use crate::physics::compute::{ComputeType, ThreadCount};
 
         let nuclides = vec![Nuclide::from_core("U235").unwrap()];
-        let fuel = Material::new(1, "U235", vec![NuclideComponent::new(0, 4.8e-2)], 293.6);
+        let fuel = crate::pyapi::bound(crate::pyapi::Material::new("U235").id(1).add_nuclide("U235", 4.8e-2), &nuclides);
         let materials = vec![fuel];
         let grid: Vec<f64> = (0..60).map(|i| 1.0e-3 * 1.5_f64.r_powi(i)).collect();
         let maj = Majorant::from_materials(&materials, &nuclides, &grid, 0.05);
@@ -1815,9 +1813,8 @@ mod tests {
     /// that scale-invariance holds; it does not add an independent sample.
     #[test]
     fn geometry_independence_of_k_inf_for_a_uniform_medium() {
-        use crate::material::material::NuclideComponent;
         let nuclides = vec![Nuclide::from_core("U235").unwrap()];
-        let materials = vec![Material::new(1, "U235", vec![NuclideComponent::new(0, 4.8e-2)], 293.6)];
+        let materials = vec![crate::pyapi::bound(crate::pyapi::Material::new("U235").id(1).add_nuclide("U235", 4.8e-2), &nuclides)];
         let grid: Vec<f64> = (0..60).map(|i| 1.0e-3 * 1.5_f64.r_powi(i)).collect();
         let maj = Majorant::from_materials(&materials, &nuclides, &grid, 0.05);
         let settings = KeffSettings { compute: ComputeType::CpuMultiThread(ThreadCount::Fixed(4)), ..KeffSettings::new(800, 15, 40).seed(13_579_246_8) };

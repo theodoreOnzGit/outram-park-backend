@@ -731,11 +731,8 @@ mod tests {
             .iter()
             .map(|n| Nuclide::from_core(n).expect("embedded evaluation"))
             .collect();
-        let fuel = Material::new(1, "HEU kernel", vec![
-                crate::material::material::NuclideComponent::new(0, 4.4994e-2),
-                crate::material::material::NuclideComponent::new(1, 2.4984e-3),
-            ], 293.6);
-        let matrix = Material::new(2, "H matrix", vec![crate::material::material::NuclideComponent::new(2, 4.0e-2)], 293.6);
+        let fuel = crate::pyapi::bound(crate::pyapi::Material::new("HEU kernel").id(1).add_nuclide("U235", 4.4994e-2).add_nuclide("U238", 2.4984e-3), &nuclides);
+        let matrix = crate::pyapi::bound(crate::pyapi::Material::new("H matrix").id(2).add_nuclide("H1", 4.0e-2), &nuclides);
         let materials = [fuel, matrix];
         let floor = 1.0e-4;
         let maj = Majorant::bounding(&materials, &nuclides, floor, 2.0e7, 2048, 16, 0.1);
@@ -766,13 +763,12 @@ mod tests {
     /// uranium mix plus a light "matrix" so the max is non-trivially one material.
     #[test]
     fn majorant_bounds_every_material() {
-        use crate::material::material::NuclideComponent;
         let nuclides = vec![
             Nuclide::from_core("U235").unwrap(),
             Nuclide::from_core("H1").unwrap(),
         ];
-        let fuel = Material::new(1, "fuel", vec![NuclideComponent::new(0, 4.8e-2)], 293.6);
-        let matrix = Material::new(2, "matrix", vec![NuclideComponent::new(1, 6.0e-2)], 293.6);
+        let fuel = crate::pyapi::bound(crate::pyapi::Material::new("fuel").id(1).add_nuclide("U235", 4.8e-2), &nuclides);
+        let matrix = crate::pyapi::bound(crate::pyapi::Material::new("matrix").id(2).add_nuclide("H1", 6.0e-2), &nuclides);
         let mats = [fuel, matrix];
         let grid: Vec<f64> = (0..40).map(|i| 1.0e3 * 1.4_f64.r_powi(i)).collect();
         let maj = Majorant::from_materials(&mats, &nuclides, &grid, 0.01);
