@@ -18,20 +18,24 @@ To regenerate, from `openmc_inputs/`:
 
 ## Results (2026-12-26)
 
-7 of 7 files identical.
+8 of 8 files identical.
 
 | File | What it exercises |
 |---|---|
 | `pin_cell.xml` + three separate files | materials, `sab`, volume, temperature, rect lattice with outer, box source with `fissionable` |
 | `shapes.xml` | every surface type, unions, complements, translation, rotation, void, 3-D lattice, hex lattices, fixed source |
 | `boundaries.xml` | periodic pair, albedo, white, escaped names, Watt source, `ptables`, generations per batch |
+| `tallies.xml` | regular mesh, eleven filter types, the named scores, a nuclide list, analog and collision estimators |
 | `hex_padding.xml` | hex lattices of 2 to 5 rings, both orientations, ids of 1 and 3 digits |
 
 No pictures: the geometries are parser fixtures that are never transported.
 
 ## Not covered
 
-- **Tallies, meshes, filters:** not written yet; the writer refuses them.
+- **Tallies:** triggers, derivatives, the elastic-only scatter score, meshes
+  other than regular and the other filter types are refused. Filter and mesh
+  ids are numbered by first use; a Python script that makes its filters in
+  another order numbers them differently.
 - **Most non-default settings** (survival biasing, cutoffs, temperature,
   triggers, weight windows) and source distributions other than point or box in
   space and monoenergetic or Watt in energy: refused.

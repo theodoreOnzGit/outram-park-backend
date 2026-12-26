@@ -198,9 +198,63 @@ def hex_padding():
     return openmc.Model(geometry=openmc.Geometry(cells), settings=settings)
 
 
+def tallies():
+    """Each tally filter and score spelling that outrammc writes."""
+    openmc.reset_auto_ids()
+    fuel = openmc.Material()
+    fuel.add_nuclide('U235', 0.02)
+    water = openmc.Material()
+    water.add_nuclide('H1', 0.06)
+    ball = openmc.Sphere(r=1.0)
+    out = openmc.Sphere(r=5.0, boundary_type='vacuum')
+    a = openmc.Cell(fill=fuel, region=-ball)
+    b = openmc.Cell(fill=water, region=+ball & -out)
+    geometry = openmc.Geometry([a, b])
+
+    settings = openmc.Settings()
+    settings.particles = 100
+    settings.batches = 2
+    settings.inactive = 0
+
+    mesh = openmc.RegularMesh()
+    mesh.dimension = (2, 3, 4)
+    mesh.lower_left = (-5.0, -5.0, -5.0)
+    mesh.upper_right = (5.0, 5.0, 5.0)
+
+    # Filters are made where they are first used: outrammc numbers them so.
+    cells = openmc.CellFilter([a, b])
+    energy = openmc.EnergyFilter([0.0, 0.625, 20.0e6])
+    first = openmc.Tally()
+    first.filters = [cells, energy]
+    first.scores = ['flux', 'total', 'fission', 'absorption', 'nu-fission', 'kappa-fission']
+    second = openmc.Tally(name='second')
+    second.filters = [openmc.MaterialFilter([water, fuel]), energy,
+                      openmc.EnergyoutFilter([0.0, 1.0, 2.0e7])]
+    second.scores = ['scatter', 'nu-scatter', 'events']
+    second.estimator = 'analog'
+    third = openmc.Tally()
+    third.filters = [openmc.MeshFilter(mesh), openmc.UniverseFilter([geometry.root_universe])]
+    third.scores = ['flux', '(n,gamma)', 'delayed-nu-fission', 'prompt-nu-fission',
+                    'inverse-velocity', 'decay-rate', 'fission-q-prompt',
+                    'fission-q-recoverable']
+    third.estimator = 'collision'
+    fourth = openmc.Tally()
+    fourth.filters = [openmc.SurfaceFilter([out, ball]), openmc.MuFilter([-1.0, 0.0, 1.0]),
+                      openmc.PolarFilter([0.0, 1.5707963267948966, 3.141592653589793]),
+                      openmc.AzimuthalFilter([-3.141592653589793, 0.0, 3.141592653589793]),
+                      openmc.TimeFilter([0.0, 1.0e-6, 1.0])]
+    fourth.scores = ['current']
+    fifth = openmc.Tally()
+    fifth.nuclides = ['U235', 'total']
+    fifth.scores = ['fission', '(n,2n)', '(n,n1)']
+    return openmc.Model(geometry=geometry, settings=settings,
+                        tallies=openmc.Tallies([first, second, third, fourth, fifth]))
+
+
 if __name__ == '__main__':
     for name, build in [('pin_cell', pin_cell), ('shapes', shapes),
-                        ('boundaries', boundaries), ('hex_padding', hex_padding)]:
+                        ('boundaries', boundaries), ('hex_padding', hex_padding),
+                        ('tallies', tallies)]:
         model = build()
         model.export_to_model_xml(f'{name}.xml')
         print('wrote', f'{name}.xml')

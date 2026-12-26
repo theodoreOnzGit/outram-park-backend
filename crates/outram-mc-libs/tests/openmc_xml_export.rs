@@ -12,9 +12,8 @@
 //!
 //! # Results (2026-12-26)
 //!
-//! All seven files are identical. This shows the writer agrees on these shapes;
-//! it says nothing about shapes none of the four models uses, nor about
-//! tallies, which are not written yet.
+//! All eight files are identical. This shows the writer agrees on these shapes;
+//! it says nothing about shapes none of the five models uses.
 
 #![cfg(feature = "std")]
 
@@ -253,6 +252,91 @@ fn hex_lattice_layouts_model_xml() {
     let mut settings = openmc::Settings::eigenvalue(10, 1, 0);
     settings.source = openmc::Source::Independent(Vec::new());
     check("hex_padding.xml", openmc::model_xml(&geometry, &settings));
+}
+
+#[test]
+fn tallies_model_xml() {
+    use outram_mc_libs::tally::filter::{
+        AzimuthalFilter, CellFilter, EnergyFilter, EnergyOutFilter, FilterKind, MaterialFilter, MeshFilter, MuFilter,
+        NuclideFilter, PolarFilter, TimeFilter, UniverseFilter,
+    };
+    use outram_mc_libs::tally::mesh::{MeshKind, RegularMesh};
+    use outram_mc_libs::tally::tally::{ScoreType as S, Tally, TallyEstimator};
+
+    let fuel = openmc::Material::new("").add_nuclide("U235", 0.02);
+    let water = openmc::Material::new("").add_nuclide("H1", 0.06);
+    let ball = openmc::Sphere(cm(1.0));
+    let out = openmc::Sphere(cm(5.0)).vacuum();
+    let a = openmc::Cell::new(&fuel, -&ball);
+    let b = openmc::Cell::new(&water, !&ball & -&out);
+    let geometry = openmc::Geometry::new(vec![a, b]);
+    let surfaces = match geometry.surface_filter(&[&out, &ball]) {
+        Some(filter) => filter,
+        None => panic!("the geometry uses both spheres"),
+    };
+
+    let mut settings = openmc::Settings::eigenvalue(100, 2, 0);
+    settings.source = openmc::Source::Independent(Vec::new());
+    let mut model = openmc::Model::new(geometry, settings);
+
+    // Lowered indices: material 0 is the fuel, 1 the water.
+    let cells = FilterKind::Cell(CellFilter { cell_indices: vec![0, 1] });
+    let energy = FilterKind::Energy(EnergyFilter { bins: vec![0.0, 0.625, 20.0e6] });
+    let first = Tally::new(
+        1,
+        "",
+        vec![cells, energy.clone()],
+        vec![S::Flux, S::Total, S::Fission, S::Absorption, S::NuFission, S::KappaFission],
+    );
+    let mut second = Tally::new(
+        2,
+        "second",
+        vec![
+            FilterKind::Material(MaterialFilter { material_indices: vec![1, 0] }),
+            energy,
+            FilterKind::EnergyOut(EnergyOutFilter { bins: vec![0.0, 1.0, 2.0e7] }),
+        ],
+        vec![S::Scatter, S::NuScatter, S::Events],
+    );
+    second.estimator = TallyEstimator::Analog;
+    let mesh = MeshKind::Regular(RegularMesh { lower_left: [-5.0; 3], upper_right: [5.0; 3], dimension: [2, 3, 4] });
+    let mut third = Tally::new(
+        3,
+        "",
+        vec![FilterKind::Mesh(MeshFilter { mesh }), FilterKind::Universe(UniverseFilter { universe_indices: vec![0] })],
+        vec![
+            S::Flux,
+            S::NGamma,
+            S::DelayedNuFission,
+            S::PromptNuFission,
+            S::InverseVelocity,
+            S::DecayRate,
+            S::FissionQPrompt,
+            S::FissionQRecoverable,
+        ],
+    );
+    third.estimator = TallyEstimator::Collision;
+    let pi = core::f64::consts::PI;
+    let fourth = Tally::new(
+        4,
+        "",
+        vec![
+            surfaces,
+            FilterKind::Mu(MuFilter { bounds: vec![-1.0, 0.0, 1.0] }),
+            FilterKind::Polar(PolarFilter { edges: vec![0.0, pi / 2.0, pi] }),
+            FilterKind::Azimuthal(AzimuthalFilter { edges: vec![-pi, 0.0, pi] }),
+            FilterKind::Time(TimeFilter { bounds: vec![0.0, 1.0e-6, 1.0] }),
+        ],
+        vec![S::Current],
+    );
+    let fifth = Tally::new(
+        5,
+        "",
+        vec![FilterKind::Nuclide(NuclideFilter { nuclides: vec![Some(0), None], multiply_density: true })],
+        vec![S::Fission, S::Mt(16), S::Mt(51)],
+    );
+    model.tallies = vec![first, second, third, fourth, fifth];
+    check("tallies.xml", model.model_xml());
 }
 
 #[test]

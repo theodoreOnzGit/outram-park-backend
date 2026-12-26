@@ -1293,6 +1293,19 @@ pub struct Lowered {
     pub cell_ids: Vec<Option<i32>>,
     /// The [`Surface`] each surface of `geometry` came from, in its order.
     pub surfaces: Vec<Surface>,
+    /// Which objects each lowered index came from, for the XML export.
+    pub(crate) origins: Origins,
+}
+
+/// The source object of each lowered index.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Origins {
+    /// Creation order of each lowered cell.
+    pub(crate) cells: Vec<usize>,
+    /// [`Material`] identity of each lowered material.
+    pub(crate) materials: Vec<usize>,
+    /// [`Universe`] identity of each lowered universe.
+    pub(crate) universes: Vec<usize>,
 }
 
 #[derive(Default)]
@@ -1307,6 +1320,7 @@ struct Lowering {
     nuclide_names: Vec<String>,
     cells: Vec<CsgCell>,
     cell_ids: Vec<Option<i32>>,
+    cell_serials: Vec<usize>,
     lowered_universes: Vec<CsgUniverse>,
 }
 
@@ -1338,6 +1352,7 @@ impl Lowering {
         };
         let (cell_at, universe_at) = (inverse(&cells), inverse(&universes));
         self.cell_ids = cells.iter().map(|&i| self.cell_ids[i]).collect();
+        self.cell_serials = cells.iter().map(|&i| self.cell_serials[i]).collect();
         self.cells = cells.iter().map(|&i| self.cells[i].clone()).collect();
         for cell in &mut self.cells {
             if let CellFill::Universe(u) = &mut cell.fill {
@@ -1416,6 +1431,7 @@ impl Lowering {
             let slot = self.cells.len();
             self.cells.push(CsgCell::material(cell.id.unwrap_or(slot as i32 + 1), region, 0, cell.temperature_kelvin));
             self.cell_ids.push(cell.id);
+            self.cell_serials.push(cell.serial);
             self.lowered_universes[index].cell_indices.push(slot);
             let fill = match &cell.fill {
                 Fill::Material(m) => {
@@ -1757,7 +1773,13 @@ impl Geometry {
                 l.surfaces[i] = paired;
             }
         }
+        let origins = Origins {
+            cells: l.cell_serials,
+            materials: l.materials.iter().map(|m| Arc::as_ptr(&m.0) as usize).collect(),
+            universes: l.universes.iter().map(|u| Arc::as_ptr(u.cells()) as *const u8 as usize).collect(),
+        };
         Lowered {
+            origins,
             geometry: albedos.into_iter().fold(
                 CsgGeometry::new(l.surfaces.iter().map(|s| (*s.0).clone()).collect(), l.cells, l.lowered_universes, l.lowered_lattices, root_universe),
                 |g, (i, a)| g.with_albedo(i, a),

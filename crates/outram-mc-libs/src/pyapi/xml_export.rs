@@ -25,10 +25,13 @@
 //!   not have, so the shapes OpenMC misreads (gh:#2233) cannot be written.
 //!
 //! **Anything this writer does not implement is an error**, never left out:
-//! tallies, double-heterogeneity universes, delta tracking, and most
-//! non-default settings.
+//! double-heterogeneity universes, delta tracking, most non-default settings,
+//! and tally triggers, derivatives and some filters.
 
 use super::*;
+use crate::tally::filter::FilterKind;
+use crate::tally::mesh::MeshKind;
+use crate::tally::tally::{ScoreType, Tally, TallyEstimator};
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
@@ -909,6 +912,211 @@ impl Settings {
     }
 }
 
+// ------------------------------------------------------------------ tallies
+
+/// `openmc.data.REACTION_NAME` for the reactions a score can name by MT; any
+/// other MT is written as its number, which OpenMC reads too.
+fn reaction_name(mt: i32) -> String {
+    match mt {
+        16 => "(n,2n)".into(),
+        17 => "(n,3n)".into(),
+        37 => "(n,4n)".into(),
+        51..=90 => format!("(n,n{})", mt - 50),
+        91 => "(n,nc)".into(),
+        103 => "(n,p)".into(),
+        104 => "(n,d)".into(),
+        105 => "(n,t)".into(),
+        106 => "(n,3He)".into(),
+        107 => "(n,a)".into(),
+        other => other.to_string(),
+    }
+}
+
+fn score_name(score: ScoreType) -> Result<String, XmlExportError> {
+    let name = match score {
+        ScoreType::Flux => "flux",
+        ScoreType::Total => "total",
+        ScoreType::Fission => "fission",
+        ScoreType::Absorption => "absorption",
+        ScoreType::NuFission => "nu-fission",
+        ScoreType::KappaFission => "kappa-fission",
+        ScoreType::NGamma => "(n,gamma)",
+        ScoreType::Current => "current",
+        ScoreType::Events => "events",
+        ScoreType::Scatter => "scatter",
+        ScoreType::NuScatter => "nu-scatter",
+        ScoreType::DelayedNuFission => "delayed-nu-fission",
+        ScoreType::PromptNuFission => "prompt-nu-fission",
+        ScoreType::InverseVelocity => "inverse-velocity",
+        ScoreType::DecayRate => "decay-rate",
+        ScoreType::IfpTimeNumerator => "ifp-time-numerator",
+        ScoreType::IfpBetaNumerator => "ifp-beta-numerator",
+        ScoreType::IfpDenominator => "ifp-denominator",
+        ScoreType::FissionQPrompt => "fission-q-prompt",
+        ScoreType::FissionQRecoverable => "fission-q-recoverable",
+        ScoreType::Mt(mt) => return Ok(reaction_name(mt)),
+        ScoreType::ScatterN => return unsupported("the elastic-only scatter score"),
+    };
+    Ok(name.into())
+}
+
+/// The OpenMC ids of the objects a tally filter names by lowered index.
+struct FilterIds {
+    lowered: Lowered,
+    ids: Ids,
+}
+
+impl FilterIds {
+    fn new(geometry: &Geometry) -> Result<Self, XmlExportError> {
+        let mut parts = Parts::default();
+        parts.universe(&geometry.root)?;
+        for m in &geometry.materials {
+            parts.materials.insert(material_key(m), m.clone());
+        }
+        Ok(FilterIds { lowered: geometry.lower(), ids: Ids::new(&parts) })
+    }
+
+    fn join(&self, indices: &[usize], keys: &[usize], ids: &BTreeMap<usize, i32>) -> Result<String, XmlExportError> {
+        let mut out = Vec::with_capacity(indices.len());
+        for &i in indices {
+            match keys.get(i).and_then(|k| ids.get(k)) {
+                Some(id) => out.push(id.to_string()),
+                None => return unsupported("a filter bin that is not in the written geometry"),
+            }
+        }
+        Ok(out.join(" "))
+    }
+
+    /// The filter's OpenMC type and the text of its `<bins>`, mesh filters
+    /// aside.
+    fn bins(&self, filter: &FilterKind) -> Result<(&'static str, String), XmlExportError> {
+        let o = &self.lowered.origins;
+        let cells = |indices: &[usize]| self.join(indices, &o.cells, &self.ids.cells);
+        Ok(match filter {
+            FilterKind::Cell(f) => ("cell", cells(&f.cell_indices)?),
+            FilterKind::CellFrom(f) => ("cellfrom", cells(&f.cells)?),
+            FilterKind::CellBorn(f) => ("cellborn", cells(&f.cells)?),
+            FilterKind::Material(f) => ("material", self.join(&f.material_indices, &o.materials, &self.ids.materials)?),
+            FilterKind::Universe(f) => ("universe", self.join(&f.universe_indices, &o.universes, &self.ids.universes)?),
+            FilterKind::Surface(f) => {
+                let keys: Vec<usize> = self.lowered.surfaces.iter().map(surface_key).collect();
+                ("surface", self.join(&f.surface_indices, &keys, &self.ids.surfaces)?)
+            }
+            FilterKind::Energy(f) => ("energy", join(&f.bins)),
+            FilterKind::EnergyOut(f) => ("energyout", join(&f.bins)),
+            FilterKind::Mu(f) => ("mu", join(&f.bounds)),
+            FilterKind::Polar(f) => ("polar", join(&f.edges)),
+            FilterKind::Azimuthal(f) => ("azimuthal", join(&f.edges)),
+            FilterKind::Time(f) => ("time", join(&f.bounds)),
+            FilterKind::DelayedGroup(f) => {
+                ("delayedgroup", f.groups.iter().map(ToString::to_string).collect::<Vec<_>>().join(" "))
+            }
+            _ => return unsupported("this tally filter"),
+        })
+    }
+}
+
+/// `<tallies>`: meshes, then filters, then tallies (`tallies.py`). Filter and
+/// mesh ids are by first use, which is OpenMC's when a script makes them
+/// where it first uses them.
+fn tallies_element(geometry: &Geometry, tallies: &[Tally]) -> Result<Element, XmlExportError> {
+    let filter_ids = FilterIds::new(geometry)?;
+    let mut meshes: Vec<MeshKind> = Vec::new();
+    let mut mesh_elements: Vec<Element> = Vec::new();
+    let mut filters: Vec<&FilterKind> = Vec::new();
+    let mut filter_elements: Vec<Element> = Vec::new();
+    let mut tally_elements: Vec<Element> = Vec::new();
+    for tally in tallies {
+        if tally.derivative.is_some() || !tally.triggers.is_empty() {
+            return unsupported("tally derivatives and triggers");
+        }
+        let mut used = Vec::new();
+        let mut nuclides = None;
+        for filter in &tally.filters {
+            if let FilterKind::Nuclide(n) = filter {
+                if nuclides.replace(n).is_some() {
+                    return unsupported("two nuclide filters in one tally");
+                }
+                continue;
+            }
+            if let Some(i) = filters.iter().position(|&f| f == filter) {
+                used.push((i + 1).to_string());
+                continue;
+            }
+            let (kind, bins) = match filter {
+                FilterKind::Mesh(f) => {
+                    let id = match meshes.iter().position(|m| *m == f.mesh) {
+                        Some(i) => i + 1,
+                        None => {
+                            let MeshKind::Regular(mesh) = &f.mesh else {
+                                return unsupported("a mesh that is not regular");
+                            };
+                            meshes.push(f.mesh.clone());
+                            let mut e = Element::new("mesh");
+                            e.set("id", meshes.len().to_string());
+                            let dimension: Vec<String> = mesh.dimension.iter().map(ToString::to_string).collect();
+                            e.push(Element::text("dimension", dimension.join(" ")));
+                            e.push(Element::text("lower_left", join(&mesh.lower_left)));
+                            e.push(Element::text("upper_right", join(&mesh.upper_right)));
+                            mesh_elements.push(e);
+                            meshes.len()
+                        }
+                    };
+                    ("mesh", id.to_string())
+                }
+                other => filter_ids.bins(other)?,
+            };
+            filters.push(filter);
+            let mut e = Element::new("filter");
+            e.set("id", filters.len().to_string());
+            e.set("type", kind);
+            e.push(Element::text("bins", bins));
+            used.push(filters.len().to_string());
+            filter_elements.push(e);
+        }
+        let mut e = Element::new("tally");
+        e.set("id", tally.id.to_string());
+        if !tally.name.is_empty() {
+            e.set("name", tally.name.clone());
+        }
+        if nuclides.is_some_and(|n| !n.multiply_density) {
+            e.set("multiply_density", "false");
+        }
+        if !used.is_empty() {
+            e.push(Element::text("filters", used.join(" ")));
+        }
+        if let Some(filter) = nuclides {
+            let mut names = Vec::with_capacity(filter.nuclides.len());
+            for nuclide in &filter.nuclides {
+                names.push(match nuclide {
+                    None => "total",
+                    Some(i) => match filter_ids.lowered.nuclide_names.get(*i) {
+                        Some(name) => name.as_str(),
+                        None => return unsupported("a tally nuclide no material holds"),
+                    },
+                });
+            }
+            e.push(Element::text("nuclides", names.join(" ")));
+        }
+        let mut scores = Vec::with_capacity(tally.scores.len());
+        for &score in &tally.scores {
+            scores.push(score_name(score)?);
+        }
+        e.push(Element::text("scores", scores.join(" ")));
+        match tally.estimator {
+            TallyEstimator::TrackLength => {}
+            TallyEstimator::Collision => e.push(Element::text("estimator", "collision")),
+            TallyEstimator::Analog => e.push(Element::text("estimator", "analog")),
+        }
+        tally_elements.push(e);
+    }
+    let mut element = Element::new("tallies");
+    element.children = mesh_elements;
+    element.children.extend(filter_elements);
+    element.children.extend(tally_elements);
+    Ok(element)
+}
+
 /// `model.xml`, as `openmc.Model(geometry=.., settings=..)
 /// .export_to_model_xml()` writes it.
 ///
@@ -916,6 +1124,11 @@ impl Settings {
 ///
 /// If the model holds something the writer does not write.
 pub fn model_xml(geometry: &Geometry, settings: &Settings) -> Result<String, XmlExportError> {
+    model_with_tallies(geometry, settings, &[])
+}
+
+fn model_with_tallies(geometry: &Geometry, settings: &Settings, tallies: &[Tally]) -> Result<String, XmlExportError> {
+    let tallies = if tallies.is_empty() { None } else { Some(tallies_element(geometry, tallies)?) };
     let (materials, geometry) = geometry_elements(geometry)?;
     let settings = settings_element(settings)?;
     let mut out = String::from(HEADER);
@@ -923,8 +1136,15 @@ pub fn model_xml(geometry: &Geometry, settings: &Settings) -> Result<String, Xml
     materials.write(&mut out, 1);
     geometry.write(&mut out, 1);
     settings.write(&mut out, 1);
-    // OpenMC's writer leaves the settings element's trailing indent here.
-    out.push_str("  </model>\n");
+    match tallies {
+        // OpenMC's writer leaves the settings element's trailing indent here
+        // when nothing follows it.
+        None => out.push_str("  </model>\n"),
+        Some(tallies) => {
+            tallies.write(&mut out, 1);
+            out.push_str("</model>\n");
+        }
+    }
     Ok(out)
 }
 
@@ -934,19 +1154,16 @@ impl Model {
     ///
     /// # Errors
     ///
-    /// For a model made with [`Model::from_parts`], one with tallies, an
-    /// entropy mesh or majorants, or anything [`model_xml`] does not write.
+    /// For a model made with [`Model::from_parts`], one with an entropy mesh
+    /// or majorants, or anything the writer does not write.
     pub fn model_xml(&self) -> Result<String, XmlExportError> {
         let Some(geometry) = &self.source_geometry else {
             return unsupported("a model made from lowered parts");
         };
-        if !self.tallies.is_empty() {
-            return unsupported("tallies");
-        }
         if self.entropy_mesh.is_some() || !self.majorants.is_empty() {
             return unsupported("an entropy mesh or majorants");
         }
-        model_xml(geometry, &self.settings)
+        model_with_tallies(geometry, &self.settings, &self.tallies)
     }
 
     /// `openmc.Model.export_to_model_xml(path)`.
