@@ -306,6 +306,58 @@ impl Material {
         &self.0.name
     }
 
+    /// This material as transport reads it, against `nuclides` as already
+    /// loaded: each nuclide is found by name, so no caller keeps positions.
+    /// The first entry of a name is taken.
+    ///
+    /// The id is the material's own, or 1.
+    ///
+    /// # Errors
+    ///
+    /// A nuclide that is not in `nuclides`, or an S(alpha, beta) table, which
+    /// needs bound copies of nuclides ([`Model::load_with_thermal`]).
+    pub fn bind(&self, nuclides: &[Nuclide]) -> Result<CsgMaterial, String> {
+        if let Some((table, _)) = self.0.s_alpha_beta.first() {
+            return Err(format!("material '{}' names the thermal table {table}: load it with Model::load_with_thermal", self.0.name));
+        }
+        let mut missing: Option<String> = None;
+        let mut material = self.components_indexed(1, |name| match nuclides.iter().position(|n| n.name == name) {
+            Some(index) => index,
+            None => {
+                missing.get_or_insert_with(|| name.into());
+                0
+            }
+        });
+        if let Some(name) = missing {
+            return Err(format!("material '{}' holds {name}, which is not loaded", self.0.name));
+        }
+        let names: Vec<String> = nuclides.iter().map(|n| n.name.clone()).collect();
+        material.isotropic_in_lab = self.isotropic_indices(&names);
+        Ok(material)
+    }
+
+    /// The loaded form with `index_of` numbering each nuclide. The only
+    /// conversion: [`Self::bind`] and `Geometry::lower` both use it.
+    /// `isotropic_in_lab` is left empty (see [`Self::isotropic_indices`]).
+    fn components_indexed(&self, default_id: i32, mut index_of: impl FnMut(&str) -> usize) -> CsgMaterial {
+        CsgMaterial {
+            id: self.0.id.unwrap_or(default_id),
+            name: self.0.name.clone(),
+            temperature_kelvin: self.0.temperature_kelvin,
+            components: self
+                .atom_densities()
+                .iter()
+                .map(|(name, atom_density)| NuclideComponent::new(index_of(name), *atom_density))
+                .collect(),
+            isotropic_in_lab: Vec::new(),
+        }
+    }
+
+    /// The positions in `names` of the nuclides that scatter isotropically.
+    fn isotropic_indices(&self, names: &[String]) -> Vec<usize> {
+        self.0.isotropic.iter().filter_map(|n| names.iter().position(|x| x == n)).collect()
+    }
+
     /// `material.get_nuclide_atom_densities()`: `(nuclide, atom/b-cm)`, in
     /// the order added.
     ///
@@ -1737,26 +1789,16 @@ impl Geometry {
             }
         }
         let dh_regions = l.dh.iter().map(|&u| l.materials_in(u)).collect();
-        let materials = l
+        let mut materials: Vec<CsgMaterial> = l
             .materials
             .iter()
             .enumerate()
-            .map(|(i, m)| CsgMaterial {
-                id: m.0.id.unwrap_or(i as i32 + 1),
-                name: m.0.name.clone(),
-                temperature_kelvin: m.0.temperature_kelvin,
-                components: m
-                    .atom_densities()
-                    .iter()
-                    .map(|(name, atom_density)| NuclideComponent::new(index_of(&mut l.nuclide_names, name, |a, b| a == b), *atom_density))
-                    .collect(),
-                // Filled below, once the nuclides are numbered.
-                isotropic_in_lab: Vec::new(),
-            })
+            .map(|(i, m)| m.components_indexed(i as i32 + 1, |name| index_of(&mut l.nuclide_names, &String::from(name), |a, b| a == b)))
             .collect();
-        let mut materials: Vec<CsgMaterial> = materials;
-        for (material, data) in materials.iter_mut().zip(&l.materials) {
-            material.isotropic_in_lab = data.0.isotropic.iter().filter_map(|n| l.nuclide_names.iter().position(|x| x == n)).collect();
+        // A second pass: a material may scatter isotropically off a nuclide
+        // that a later material numbers.
+        for (material, written) in materials.iter_mut().zip(&l.materials) {
+            material.isotropic_in_lab = written.isotropic_indices(&l.nuclide_names);
         }
         let position = |surfaces: &[Surface], s: &Surface| surfaces.iter().position(|x| Arc::ptr_eq(&x.0, &s.0));
         let pairs: Vec<(usize, usize)> = self
@@ -2996,5 +3038,42 @@ mod region_identity_tests {
         assert_eq!((Region::all() & -&s).0.len(), (-&s).0.len());
         assert_eq!((-&s & Region::all()).0.len(), (-&s).0.len());
         assert!((-&s | Region::all()).0.is_empty());
+    }
+}
+
+#[cfg(test)]
+mod bind_tests {
+    use super::*;
+
+    fn core(name: &str) -> Nuclide {
+        match Nuclide::from_core(name) {
+            Ok(n) => n,
+            Err(e) => panic!("{name}: {e}; the core library carries it"),
+        }
+    }
+
+    /// By name, against a list in another order than the material's: the
+    /// same components as `lower()` gives, renumbered.
+    #[test]
+    fn bind_finds_nuclides_by_name() {
+        let written = Material::new("metal").add_nuclide("U235", 4.4994e-2).add_nuclide("U238", 2.4984e-3);
+        let loaded = [core("U238"), core("O16"), core("U235")];
+        let material = match written.bind(&loaded) {
+            Ok(m) => m,
+            Err(e) => panic!("{e}"),
+        };
+        let got: Vec<(usize, u64)> = material.components.iter().map(|c| (c.nuclide_idx, c.atom_density.to_bits())).collect();
+        assert_eq!(got, [(2, 4.4994e-2f64.to_bits()), (0, 2.4984e-3f64.to_bits())]);
+        assert_eq!(material.temperature_kelvin, 293.6);
+        assert!(material.isotropic_in_lab.is_empty());
+    }
+
+    #[test]
+    fn bind_refuses_what_it_cannot_bind() {
+        let loaded = [core("U235"), core("H1")];
+        let absent = Material::new("a").add_nuclide("Pu239", 1.0e-3).bind(&loaded);
+        assert!(absent.is_err_and(|e| e.contains("Pu239")));
+        let thermal = Material::new("b").add_nuclide("H1", 2.0).add_s_alpha_beta("c_H_in_H2O").bind(&loaded);
+        assert!(thermal.is_err_and(|e| e.contains("c_H_in_H2O")));
     }
 }
