@@ -536,8 +536,9 @@ as a source.
 `src/sparse/superlu.rs` ports the SuperLU vendored in SciPy 1.18.1 (BSD-3,
 notice in the file), for `depletion::ipf_cram`. **Approval: the maintainer's
 goal on gh:#2234 to close depletion's bit-identity gap with OpenMC** ("Phases 2
-to 5 ... and the five gaps"; the gap is the CRAM elimination order); flagged
-for the maintainer's confirmation in that issue. GSL has no sparse direct
+to 5 ... and the five gaps"; the gap is the CRAM elimination order); ~~flagged
+for the maintainer's confirmation in that issue.~~ **Confirmed by the maintainer,
+2026-12-26: "Keep superlu".** GSL has no sparse direct
 solver, and `SparseLu` (faer's) eliminates in another order. It binds future
 work as follows:
 
