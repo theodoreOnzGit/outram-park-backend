@@ -55,6 +55,7 @@ fn bound_nuclides(table: &str) -> &'static [&'static str] {
     match table {
         "c_Graphite" | "c_Graphite_10p" | "c_Graphite_30p" | "c_C_in_SiC" => &["C12", "C13"],
         "c_Si_in_SiC" => &["Si28", "Si29", "Si30"],
+        "c_H_in_H2O" => &["H1"],
         "c_U_in_UO2" => &["U234", "U235", "U238"],
         "c_O_in_UO2" => &["O16", "O17", "O18"],
         "c_Fe56" => &["Fe56"],

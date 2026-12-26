@@ -843,9 +843,11 @@ fn settings_element(settings: &Settings) -> Result<Element, XmlExportError> {
                 "box",
                 &[b.lower.x, b.lower.y, b.lower.z, b.upper.x, b.upper.y, b.upper.z],
             ));
-            let mut constraints = Element::new("constraints");
-            constraints.push(Element::text("fissionable", "true"));
-            source.push(constraints);
+            if settings.options.source_only_fissionable {
+                let mut constraints = Element::new("constraints");
+                constraints.push(Element::text("fissionable", "true"));
+                source.push(constraints);
+            }
             e.push(source);
         }
         Source::Independent(sources) => {

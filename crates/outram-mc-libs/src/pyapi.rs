@@ -1859,8 +1859,11 @@ pub enum RunMode {
 /// [`IndependentSource`], a list of them, or a [`FixedSource`].
 #[derive(Debug, Clone)]
 pub enum Source {
-    /// An initial fission source uniform in a box, kept where the material can
-    /// fission (`openmc.stats.Box` with the `fissionable` constraint).
+    /// An initial fission source uniform in a box. With
+    /// `options.source_only_fissionable` it is kept where the material can
+    /// fission (OpenMC's `fissionable` constraint); off by default, as OpenMC.
+    /// ~~Always constrained.~~ **CORRECTED 2026-12-26** (gh:#2234): the run
+    /// has followed the flag since 2026-12-24.
     /// Eigenvalue runs only: it has no energy distribution.
     Box(SourceBox),
     /// `openmc.IndependentSource`s. An eigenvalue run takes any number, chosen

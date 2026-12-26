@@ -101,6 +101,8 @@ fn pin_cell() -> (openmc::Geometry, openmc::Settings) {
         [cm(1.89), cm(1.89), cm(10.0)],
     );
     settings.seed = 7;
+    // The reference has `constraints={'fissionable': True}`.
+    settings.options.source_only_fissionable = true;
     (openmc::Geometry::new(vec![core]), settings)
 }
 

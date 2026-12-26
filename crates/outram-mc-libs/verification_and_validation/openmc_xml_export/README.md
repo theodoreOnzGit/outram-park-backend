@@ -52,3 +52,26 @@ Python's `~` operator applies De Morgan before writing, so OpenMC's API writes
 `~(..)` only for an explicit `openmc.Complement`. `outrammc` has no such type
 and expands `!region` the same way, so the shapes OpenMC misreads cannot be
 produced by this writer.
+
+## Internal path against the XML path (phase 4, XML half)
+
+`tests/internal_vs_xml_path_2234.rs` (needs the ENDF/B-VIII.0 HDF5 library in
+`OUTRAM_ICSBEP_XS`). A model built with `outrammc` is run directly, and again
+after `model_xml` and `openmc_xml::read_model`. Required: the same bits in `k`
+of every generation, the combined `k` and a material tally.
+
+| model | 2026-12-26 |
+|---|---|
+| reflective water pin cell, bound H, fissionable box source | identical |
+| graphite hex lattice with an outer universe, mixed boundaries, plain box source | identical |
+
+500 particles, 6 batches. Both materials are at 300.15 K, because the XML
+runner (`examples/seker_bed_xml_keff.rs`) takes thermal tables at that
+temperature whatever the model says.
+
+**Found by this test:** the writer put OpenMC's `fissionable` constraint on
+every box source, while the run applies it only with
+`options.source_only_fissionable`. The writer now follows the flag.
+
+Not covered: the HDF5 files, which both paths read (writing them from ACE is
+phase 3, not done).
