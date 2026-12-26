@@ -16,6 +16,7 @@
 //! **Result (2026-12-25):** 30/30 bit-identical. Rays that hit an edge
 //! exactly are lost after reflecting, in both codes, at the same place.
 
+use outram_mc_libs::outrammc::stats;
 use outram_mc_libs::outrammc::lib::{BankedSite, CsgPowerIteration, LostParticle};
 use outram_mc_libs::outrammc::lib::CollisionTrackConfig;
 use outram_mc_libs::outrammc::lib::ExtraScoring;
@@ -415,7 +416,7 @@ fn corner_00_matches_openmc() {
     let root = Geometry::from_universe(u1).materials(&[&m0]);
     compare_fixed(
         root,
-        FixedSource::Independent(std::sync::Arc::new(IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(0.49999999999, 0.49999999999, 0.0) }), energy: EnergyKind::Mono(Monoenergetic { e: 1000000.0 }), angle: AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.7071067811865476, 0.7071067811865476, 0.0) }), strength: 1.0, time: None })),
+        FixedSource::from(IndependentSource::new().space(stats::Point([0.49999999999, 0.49999999999, 0.0])).angle(AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.7071067811865476, 0.7071067811865476, 0.0) })).energy(EnergyKind::Mono(Monoenergetic { e: 1000000.0 }))),
         50,
         2,
         1,
@@ -445,7 +446,7 @@ fn corner_01_matches_openmc() {
     let root = Geometry::from_universe(u1).materials(&[&m0]);
     compare_fixed(
         root,
-        FixedSource::Independent(std::sync::Arc::new(IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(0.49999999999, 0.49999999999, 0.0) }), energy: EnergyKind::Mono(Monoenergetic { e: 1000000.0 }), angle: AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.5773502691896258, 0.5773502691896258, 0.5773502691896258) }), strength: 1.0, time: None })),
+        FixedSource::from(IndependentSource::new().space(stats::Point([0.49999999999, 0.49999999999, 0.0])).angle(AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.5773502691896258, 0.5773502691896258, 0.5773502691896258) })).energy(EnergyKind::Mono(Monoenergetic { e: 1000000.0 }))),
         50,
         2,
         1,
@@ -475,7 +476,7 @@ fn corner_02_matches_openmc() {
     let root = Geometry::from_universe(u1).materials(&[&m0]);
     compare_fixed(
         root,
-        FixedSource::Independent(std::sync::Arc::new(IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(0.49999999999, 0.49999999999, 0.0) }), energy: EnergyKind::Mono(Monoenergetic { e: 1000000.0 }), angle: AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.9999999999995001, 9.999999999995002e-07, 0.0) }), strength: 1.0, time: None })),
+        FixedSource::from(IndependentSource::new().space(stats::Point([0.49999999999, 0.49999999999, 0.0])).angle(AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.9999999999995001, 9.999999999995002e-07, 0.0) })).energy(EnergyKind::Mono(Monoenergetic { e: 1000000.0 }))),
         50,
         2,
         1,
@@ -505,7 +506,7 @@ fn corner_03_matches_openmc() {
     let root = Geometry::from_universe(u1).materials(&[&m0]);
     compare_fixed(
         root,
-        FixedSource::Independent(std::sync::Arc::new(IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(0.49999999999, 0.49999999999, 0.0) }), energy: EnergyKind::Mono(Monoenergetic { e: 1000000.0 }), angle: AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(9.999999999995002e-07, 0.9999999999995001, 0.0) }), strength: 1.0, time: None })),
+        FixedSource::from(IndependentSource::new().space(stats::Point([0.49999999999, 0.49999999999, 0.0])).angle(AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(9.999999999995002e-07, 0.9999999999995001, 0.0) })).energy(EnergyKind::Mono(Monoenergetic { e: 1000000.0 }))),
         50,
         2,
         1,
@@ -535,7 +536,7 @@ fn corner_04_matches_openmc() {
     let root = Geometry::from_universe(u1).materials(&[&m0]);
     compare_fixed(
         root,
-        FixedSource::Independent(std::sync::Arc::new(IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(0.49999999999, 0.49999999999, 0.0) }), energy: EnergyKind::Mono(Monoenergetic { e: 1000000.0 }), angle: AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.999999500000375, 0.000999999500000375, 0.0) }), strength: 1.0, time: None })),
+        FixedSource::from(IndependentSource::new().space(stats::Point([0.49999999999, 0.49999999999, 0.0])).angle(AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.999999500000375, 0.000999999500000375, 0.0) })).energy(EnergyKind::Mono(Monoenergetic { e: 1000000.0 }))),
         50,
         2,
         1,
@@ -565,7 +566,7 @@ fn corner_05_matches_openmc() {
     let root = Geometry::from_universe(u1).materials(&[&m0]);
     compare_fixed(
         root,
-        FixedSource::Independent(std::sync::Arc::new(IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(0.49999999999, 0.49999999999, 0.0) }), energy: EnergyKind::Mono(Monoenergetic { e: 1000000.0 }), angle: AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(-0.6917144638660747, -0.6917144638660747, 0.2075143391598224) }), strength: 1.0, time: None })),
+        FixedSource::from(IndependentSource::new().space(stats::Point([0.49999999999, 0.49999999999, 0.0])).angle(AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(-0.6917144638660747, -0.6917144638660747, 0.2075143391598224) })).energy(EnergyKind::Mono(Monoenergetic { e: 1000000.0 }))),
         50,
         2,
         1,
@@ -595,7 +596,7 @@ fn corner_06_matches_openmc() {
     let root = Geometry::from_universe(u1).materials(&[&m0]);
     compare_fixed(
         root,
-        FixedSource::Independent(std::sync::Arc::new(IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(0.499999999, 0.499999999, 0.0) }), energy: EnergyKind::Mono(Monoenergetic { e: 1000000.0 }), angle: AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.7071067811865476, 0.7071067811865476, 0.0) }), strength: 1.0, time: None })),
+        FixedSource::from(IndependentSource::new().space(stats::Point([0.499999999, 0.499999999, 0.0])).angle(AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.7071067811865476, 0.7071067811865476, 0.0) })).energy(EnergyKind::Mono(Monoenergetic { e: 1000000.0 }))),
         50,
         2,
         1,
@@ -625,7 +626,7 @@ fn corner_07_matches_openmc() {
     let root = Geometry::from_universe(u1).materials(&[&m0]);
     compare_fixed(
         root,
-        FixedSource::Independent(std::sync::Arc::new(IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(0.499999999, 0.499999999, 0.0) }), energy: EnergyKind::Mono(Monoenergetic { e: 1000000.0 }), angle: AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.5773502691896258, 0.5773502691896258, 0.5773502691896258) }), strength: 1.0, time: None })),
+        FixedSource::from(IndependentSource::new().space(stats::Point([0.499999999, 0.499999999, 0.0])).angle(AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.5773502691896258, 0.5773502691896258, 0.5773502691896258) })).energy(EnergyKind::Mono(Monoenergetic { e: 1000000.0 }))),
         50,
         2,
         1,
@@ -655,7 +656,7 @@ fn corner_08_matches_openmc() {
     let root = Geometry::from_universe(u1).materials(&[&m0]);
     compare_fixed(
         root,
-        FixedSource::Independent(std::sync::Arc::new(IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(0.499999999, 0.499999999, 0.0) }), energy: EnergyKind::Mono(Monoenergetic { e: 1000000.0 }), angle: AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.9999999999995001, 9.999999999995002e-07, 0.0) }), strength: 1.0, time: None })),
+        FixedSource::from(IndependentSource::new().space(stats::Point([0.499999999, 0.499999999, 0.0])).angle(AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.9999999999995001, 9.999999999995002e-07, 0.0) })).energy(EnergyKind::Mono(Monoenergetic { e: 1000000.0 }))),
         50,
         2,
         1,
@@ -685,7 +686,7 @@ fn corner_09_matches_openmc() {
     let root = Geometry::from_universe(u1).materials(&[&m0]);
     compare_fixed(
         root,
-        FixedSource::Independent(std::sync::Arc::new(IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(0.499999999, 0.499999999, 0.0) }), energy: EnergyKind::Mono(Monoenergetic { e: 1000000.0 }), angle: AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(9.999999999995002e-07, 0.9999999999995001, 0.0) }), strength: 1.0, time: None })),
+        FixedSource::from(IndependentSource::new().space(stats::Point([0.499999999, 0.499999999, 0.0])).angle(AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(9.999999999995002e-07, 0.9999999999995001, 0.0) })).energy(EnergyKind::Mono(Monoenergetic { e: 1000000.0 }))),
         50,
         2,
         1,
@@ -715,7 +716,7 @@ fn corner_10_matches_openmc() {
     let root = Geometry::from_universe(u1).materials(&[&m0]);
     compare_fixed(
         root,
-        FixedSource::Independent(std::sync::Arc::new(IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(0.499999999, 0.499999999, 0.0) }), energy: EnergyKind::Mono(Monoenergetic { e: 1000000.0 }), angle: AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.999999500000375, 0.000999999500000375, 0.0) }), strength: 1.0, time: None })),
+        FixedSource::from(IndependentSource::new().space(stats::Point([0.499999999, 0.499999999, 0.0])).angle(AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.999999500000375, 0.000999999500000375, 0.0) })).energy(EnergyKind::Mono(Monoenergetic { e: 1000000.0 }))),
         50,
         2,
         1,
@@ -745,7 +746,7 @@ fn corner_11_matches_openmc() {
     let root = Geometry::from_universe(u1).materials(&[&m0]);
     compare_fixed(
         root,
-        FixedSource::Independent(std::sync::Arc::new(IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(0.499999999, 0.499999999, 0.0) }), energy: EnergyKind::Mono(Monoenergetic { e: 1000000.0 }), angle: AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(-0.6917144638660747, -0.6917144638660747, 0.2075143391598224) }), strength: 1.0, time: None })),
+        FixedSource::from(IndependentSource::new().space(stats::Point([0.499999999, 0.499999999, 0.0])).angle(AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(-0.6917144638660747, -0.6917144638660747, 0.2075143391598224) })).energy(EnergyKind::Mono(Monoenergetic { e: 1000000.0 }))),
         50,
         2,
         1,
@@ -775,7 +776,7 @@ fn corner_12_matches_openmc() {
     let root = Geometry::from_universe(u1).materials(&[&m0]);
     compare_fixed(
         root,
-        FixedSource::Independent(std::sync::Arc::new(IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(0.499999999, 0.499999999, 0.499999999) }), energy: EnergyKind::Mono(Monoenergetic { e: 1000000.0 }), angle: AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.7071067811865476, 0.7071067811865476, 0.0) }), strength: 1.0, time: None })),
+        FixedSource::from(IndependentSource::new().space(stats::Point([0.499999999, 0.499999999, 0.499999999])).angle(AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.7071067811865476, 0.7071067811865476, 0.0) })).energy(EnergyKind::Mono(Monoenergetic { e: 1000000.0 }))),
         50,
         2,
         1,
@@ -805,7 +806,7 @@ fn corner_13_matches_openmc() {
     let root = Geometry::from_universe(u1).materials(&[&m0]);
     compare_fixed(
         root,
-        FixedSource::Independent(std::sync::Arc::new(IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(0.499999999, 0.499999999, 0.499999999) }), energy: EnergyKind::Mono(Monoenergetic { e: 1000000.0 }), angle: AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.5773502691896258, 0.5773502691896258, 0.5773502691896258) }), strength: 1.0, time: None })),
+        FixedSource::from(IndependentSource::new().space(stats::Point([0.499999999, 0.499999999, 0.499999999])).angle(AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.5773502691896258, 0.5773502691896258, 0.5773502691896258) })).energy(EnergyKind::Mono(Monoenergetic { e: 1000000.0 }))),
         50,
         2,
         1,
@@ -835,7 +836,7 @@ fn corner_14_matches_openmc() {
     let root = Geometry::from_universe(u1).materials(&[&m0]);
     compare_fixed(
         root,
-        FixedSource::Independent(std::sync::Arc::new(IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(0.499999999, 0.499999999, 0.499999999) }), energy: EnergyKind::Mono(Monoenergetic { e: 1000000.0 }), angle: AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.9999999999995001, 9.999999999995002e-07, 0.0) }), strength: 1.0, time: None })),
+        FixedSource::from(IndependentSource::new().space(stats::Point([0.499999999, 0.499999999, 0.499999999])).angle(AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.9999999999995001, 9.999999999995002e-07, 0.0) })).energy(EnergyKind::Mono(Monoenergetic { e: 1000000.0 }))),
         50,
         2,
         1,
@@ -865,7 +866,7 @@ fn corner_15_matches_openmc() {
     let root = Geometry::from_universe(u1).materials(&[&m0]);
     compare_fixed(
         root,
-        FixedSource::Independent(std::sync::Arc::new(IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(0.499999999, 0.499999999, 0.499999999) }), energy: EnergyKind::Mono(Monoenergetic { e: 1000000.0 }), angle: AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(9.999999999995002e-07, 0.9999999999995001, 0.0) }), strength: 1.0, time: None })),
+        FixedSource::from(IndependentSource::new().space(stats::Point([0.499999999, 0.499999999, 0.499999999])).angle(AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(9.999999999995002e-07, 0.9999999999995001, 0.0) })).energy(EnergyKind::Mono(Monoenergetic { e: 1000000.0 }))),
         50,
         2,
         1,
@@ -895,7 +896,7 @@ fn corner_16_matches_openmc() {
     let root = Geometry::from_universe(u1).materials(&[&m0]);
     compare_fixed(
         root,
-        FixedSource::Independent(std::sync::Arc::new(IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(0.499999999, 0.499999999, 0.499999999) }), energy: EnergyKind::Mono(Monoenergetic { e: 1000000.0 }), angle: AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.999999500000375, 0.000999999500000375, 0.0) }), strength: 1.0, time: None })),
+        FixedSource::from(IndependentSource::new().space(stats::Point([0.499999999, 0.499999999, 0.499999999])).angle(AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.999999500000375, 0.000999999500000375, 0.0) })).energy(EnergyKind::Mono(Monoenergetic { e: 1000000.0 }))),
         50,
         2,
         1,
@@ -925,7 +926,7 @@ fn corner_17_matches_openmc() {
     let root = Geometry::from_universe(u1).materials(&[&m0]);
     compare_fixed(
         root,
-        FixedSource::Independent(std::sync::Arc::new(IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(0.499999999, 0.499999999, 0.499999999) }), energy: EnergyKind::Mono(Monoenergetic { e: 1000000.0 }), angle: AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(-0.6917144638660747, -0.6917144638660747, 0.2075143391598224) }), strength: 1.0, time: None })),
+        FixedSource::from(IndependentSource::new().space(stats::Point([0.499999999, 0.499999999, 0.499999999])).angle(AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(-0.6917144638660747, -0.6917144638660747, 0.2075143391598224) })).energy(EnergyKind::Mono(Monoenergetic { e: 1000000.0 }))),
         50,
         2,
         1,
@@ -955,7 +956,7 @@ fn corner_18_matches_openmc() {
     let root = Geometry::from_universe(u1).materials(&[&m0]);
     compare_fixed(
         root,
-        FixedSource::Independent(std::sync::Arc::new(IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(0.4999999, 0.4999999, 0.0) }), energy: EnergyKind::Mono(Monoenergetic { e: 1000000.0 }), angle: AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.7071067811865476, 0.7071067811865476, 0.0) }), strength: 1.0, time: None })),
+        FixedSource::from(IndependentSource::new().space(stats::Point([0.4999999, 0.4999999, 0.0])).angle(AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.7071067811865476, 0.7071067811865476, 0.0) })).energy(EnergyKind::Mono(Monoenergetic { e: 1000000.0 }))),
         50,
         2,
         1,
@@ -985,7 +986,7 @@ fn corner_19_matches_openmc() {
     let root = Geometry::from_universe(u1).materials(&[&m0]);
     compare_fixed(
         root,
-        FixedSource::Independent(std::sync::Arc::new(IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(0.4999999, 0.4999999, 0.0) }), energy: EnergyKind::Mono(Monoenergetic { e: 1000000.0 }), angle: AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.5773502691896258, 0.5773502691896258, 0.5773502691896258) }), strength: 1.0, time: None })),
+        FixedSource::from(IndependentSource::new().space(stats::Point([0.4999999, 0.4999999, 0.0])).angle(AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.5773502691896258, 0.5773502691896258, 0.5773502691896258) })).energy(EnergyKind::Mono(Monoenergetic { e: 1000000.0 }))),
         50,
         2,
         1,
@@ -1015,7 +1016,7 @@ fn corner_20_matches_openmc() {
     let root = Geometry::from_universe(u1).materials(&[&m0]);
     compare_fixed(
         root,
-        FixedSource::Independent(std::sync::Arc::new(IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(0.4999999, 0.4999999, 0.0) }), energy: EnergyKind::Mono(Monoenergetic { e: 1000000.0 }), angle: AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.9999999999995001, 9.999999999995002e-07, 0.0) }), strength: 1.0, time: None })),
+        FixedSource::from(IndependentSource::new().space(stats::Point([0.4999999, 0.4999999, 0.0])).angle(AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.9999999999995001, 9.999999999995002e-07, 0.0) })).energy(EnergyKind::Mono(Monoenergetic { e: 1000000.0 }))),
         50,
         2,
         1,
@@ -1045,7 +1046,7 @@ fn corner_21_matches_openmc() {
     let root = Geometry::from_universe(u1).materials(&[&m0]);
     compare_fixed(
         root,
-        FixedSource::Independent(std::sync::Arc::new(IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(0.4999999, 0.4999999, 0.0) }), energy: EnergyKind::Mono(Monoenergetic { e: 1000000.0 }), angle: AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(9.999999999995002e-07, 0.9999999999995001, 0.0) }), strength: 1.0, time: None })),
+        FixedSource::from(IndependentSource::new().space(stats::Point([0.4999999, 0.4999999, 0.0])).angle(AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(9.999999999995002e-07, 0.9999999999995001, 0.0) })).energy(EnergyKind::Mono(Monoenergetic { e: 1000000.0 }))),
         50,
         2,
         1,
@@ -1075,7 +1076,7 @@ fn corner_22_matches_openmc() {
     let root = Geometry::from_universe(u1).materials(&[&m0]);
     compare_fixed(
         root,
-        FixedSource::Independent(std::sync::Arc::new(IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(0.4999999, 0.4999999, 0.0) }), energy: EnergyKind::Mono(Monoenergetic { e: 1000000.0 }), angle: AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.999999500000375, 0.000999999500000375, 0.0) }), strength: 1.0, time: None })),
+        FixedSource::from(IndependentSource::new().space(stats::Point([0.4999999, 0.4999999, 0.0])).angle(AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.999999500000375, 0.000999999500000375, 0.0) })).energy(EnergyKind::Mono(Monoenergetic { e: 1000000.0 }))),
         50,
         2,
         1,
@@ -1105,7 +1106,7 @@ fn corner_23_matches_openmc() {
     let root = Geometry::from_universe(u1).materials(&[&m0]);
     compare_fixed(
         root,
-        FixedSource::Independent(std::sync::Arc::new(IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(0.4999999, 0.4999999, 0.0) }), energy: EnergyKind::Mono(Monoenergetic { e: 1000000.0 }), angle: AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(-0.6917144638660747, -0.6917144638660747, 0.2075143391598224) }), strength: 1.0, time: None })),
+        FixedSource::from(IndependentSource::new().space(stats::Point([0.4999999, 0.4999999, 0.0])).angle(AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(-0.6917144638660747, -0.6917144638660747, 0.2075143391598224) })).energy(EnergyKind::Mono(Monoenergetic { e: 1000000.0 }))),
         50,
         2,
         1,
@@ -1135,7 +1136,7 @@ fn corner_24_matches_openmc() {
     let root = Geometry::from_universe(u1).materials(&[&m0]);
     compare_fixed(
         root,
-        FixedSource::Independent(std::sync::Arc::new(IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(-0.499999999, -0.499999999, 0.0) }), energy: EnergyKind::Mono(Monoenergetic { e: 1000000.0 }), angle: AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.7071067811865476, 0.7071067811865476, 0.0) }), strength: 1.0, time: None })),
+        FixedSource::from(IndependentSource::new().space(stats::Point([-0.499999999, -0.499999999, 0.0])).angle(AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.7071067811865476, 0.7071067811865476, 0.0) })).energy(EnergyKind::Mono(Monoenergetic { e: 1000000.0 }))),
         50,
         2,
         1,
@@ -1165,7 +1166,7 @@ fn corner_25_matches_openmc() {
     let root = Geometry::from_universe(u1).materials(&[&m0]);
     compare_fixed(
         root,
-        FixedSource::Independent(std::sync::Arc::new(IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(-0.499999999, -0.499999999, 0.0) }), energy: EnergyKind::Mono(Monoenergetic { e: 1000000.0 }), angle: AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.5773502691896258, 0.5773502691896258, 0.5773502691896258) }), strength: 1.0, time: None })),
+        FixedSource::from(IndependentSource::new().space(stats::Point([-0.499999999, -0.499999999, 0.0])).angle(AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.5773502691896258, 0.5773502691896258, 0.5773502691896258) })).energy(EnergyKind::Mono(Monoenergetic { e: 1000000.0 }))),
         50,
         2,
         1,
@@ -1195,7 +1196,7 @@ fn corner_26_matches_openmc() {
     let root = Geometry::from_universe(u1).materials(&[&m0]);
     compare_fixed(
         root,
-        FixedSource::Independent(std::sync::Arc::new(IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(-0.499999999, -0.499999999, 0.0) }), energy: EnergyKind::Mono(Monoenergetic { e: 1000000.0 }), angle: AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.9999999999995001, 9.999999999995002e-07, 0.0) }), strength: 1.0, time: None })),
+        FixedSource::from(IndependentSource::new().space(stats::Point([-0.499999999, -0.499999999, 0.0])).angle(AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.9999999999995001, 9.999999999995002e-07, 0.0) })).energy(EnergyKind::Mono(Monoenergetic { e: 1000000.0 }))),
         50,
         2,
         1,
@@ -1225,7 +1226,7 @@ fn corner_27_matches_openmc() {
     let root = Geometry::from_universe(u1).materials(&[&m0]);
     compare_fixed(
         root,
-        FixedSource::Independent(std::sync::Arc::new(IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(-0.499999999, -0.499999999, 0.0) }), energy: EnergyKind::Mono(Monoenergetic { e: 1000000.0 }), angle: AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(9.999999999995002e-07, 0.9999999999995001, 0.0) }), strength: 1.0, time: None })),
+        FixedSource::from(IndependentSource::new().space(stats::Point([-0.499999999, -0.499999999, 0.0])).angle(AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(9.999999999995002e-07, 0.9999999999995001, 0.0) })).energy(EnergyKind::Mono(Monoenergetic { e: 1000000.0 }))),
         50,
         2,
         1,
@@ -1255,7 +1256,7 @@ fn corner_28_matches_openmc() {
     let root = Geometry::from_universe(u1).materials(&[&m0]);
     compare_fixed(
         root,
-        FixedSource::Independent(std::sync::Arc::new(IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(-0.499999999, -0.499999999, 0.0) }), energy: EnergyKind::Mono(Monoenergetic { e: 1000000.0 }), angle: AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.999999500000375, 0.000999999500000375, 0.0) }), strength: 1.0, time: None })),
+        FixedSource::from(IndependentSource::new().space(stats::Point([-0.499999999, -0.499999999, 0.0])).angle(AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.999999500000375, 0.000999999500000375, 0.0) })).energy(EnergyKind::Mono(Monoenergetic { e: 1000000.0 }))),
         50,
         2,
         1,
@@ -1285,7 +1286,7 @@ fn corner_29_matches_openmc() {
     let root = Geometry::from_universe(u1).materials(&[&m0]);
     compare_fixed(
         root,
-        FixedSource::Independent(std::sync::Arc::new(IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(-0.499999999, -0.499999999, 0.0) }), energy: EnergyKind::Mono(Monoenergetic { e: 1000000.0 }), angle: AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(-0.6917144638660747, -0.6917144638660747, 0.2075143391598224) }), strength: 1.0, time: None })),
+        FixedSource::from(IndependentSource::new().space(stats::Point([-0.499999999, -0.499999999, 0.0])).angle(AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(-0.6917144638660747, -0.6917144638660747, 0.2075143391598224) })).energy(EnergyKind::Mono(Monoenergetic { e: 1000000.0 }))),
         50,
         2,
         1,

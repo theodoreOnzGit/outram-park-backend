@@ -113,6 +113,13 @@ pub enum FixedSource {
     Independent(alloc::sync::Arc<crate::source::source::IndependentSource>),
 }
 
+impl From<crate::source::source::IndependentSource> for FixedSource {
+    /// `settings.source = openmc.IndependentSource(..)`.
+    fn from(source: crate::source::source::IndependentSource) -> Self {
+        FixedSource::Independent(alloc::sync::Arc::new(source))
+    }
+}
+
 impl FixedSource {
     /// Sample one source neutron: its birth site and its **birth weight**.
     ///

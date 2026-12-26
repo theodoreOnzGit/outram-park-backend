@@ -1418,13 +1418,7 @@ fn unbiased_independent(bin_cells: bool) -> FixedSource {
             upper_right: Position::new(hi[0], hi[1], hi[2]),
         })
     };
-    FixedSource::Independent(std::sync::Arc::new(IndependentSource {
-        spatial,
-        energy: EnergyKind::Mono(Monoenergetic { e: 2.5e6 }),
-        angle: AngleKind::Isotropic(IsotropicAngle),
-        strength: 1.0,
-        time: None,
-    }))
+    FixedSource::from(IndependentSource::new().space(spatial).energy(EnergyKind::Mono(Monoenergetic { e: 2.5e6 })))
 }
 
 fn load_average() -> String {

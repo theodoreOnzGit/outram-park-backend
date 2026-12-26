@@ -292,7 +292,7 @@ pub fn with_learned_source_bias(
                             use learned_biased_energy for a discrete spectrum"
                     .into());
             };
-            match &s.spatial {
+            match &s.space {
                 SpatialKind::Box(b) => (
                     [b.lower_left.x, b.lower_left.y, b.lower_left.z],
                     [b.upper_right.x, b.upper_right.y, b.upper_right.z],
@@ -330,13 +330,7 @@ pub fn with_learned_source_bias(
         return Ok((source.clone(), rep));
     }
     let (spatial, rep) = learned_biased_spatial(ww, lower, upper, group)?;
-    let biased = IndependentSource {
-        spatial: SpatialKind::Distribution(spatial),
-        energy: EnergyKind::Mono(Monoenergetic { e: energy }),
-        angle,
-        strength,
-        time: None,
-    };
+    let biased = IndependentSource::new().space(SpatialKind::Distribution(spatial)).angle(angle).energy(EnergyKind::Mono(Monoenergetic { e: energy })).strength(strength);
     Ok((FixedSource::Independent(Arc::new(biased)), rep))
 }
 

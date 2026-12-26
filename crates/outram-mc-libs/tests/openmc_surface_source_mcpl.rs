@@ -56,7 +56,7 @@ fn written() -> Vec<u8> {
     let settings = outrammc::Settings::fixed_source(1000, 10).seed(1);
     let run = outrammc::Model::new(geometry, settings);
     let mut recorded = SurfaceSource::recording(filter.surface_indices, 1000);
-    let source = FixedSource::Independent(std::sync::Arc::new(IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(0.0, 0.0, 0.0) }), energy: EnergyKind::Watt(WattSpectrum { a: 0.988e6, b: 2.249e-6 }), angle: AngleKind::Isotropic(IsotropicAngle), strength: 1.0, time: None }));
+    let source = FixedSource::from(IndependentSource::new());
     let _ = run.run_fixed_source_traced(&[], &source, None, None, Some(&mut recorded), None);
     recorded.accept_truncated();
     let sites: Vec<ParticleSite> = recorded

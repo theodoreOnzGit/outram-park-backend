@@ -103,13 +103,7 @@ fn hex(text: &str) -> f64 {
 }
 
 fn point_source() -> FixedSource {
-    FixedSource::Independent(Arc::new(IndependentSource {
-        spatial: SpatialKind::Point(PointSource { r: Position::new(0.0, 0.0, 0.0) }),
-        energy: EnergyKind::Mono(Monoenergetic { e: 1.0e6 }),
-        angle: AngleKind::Isotropic(IsotropicAngle),
-        strength: 1.0,
-        time: None,
-    }))
+    FixedSource::from(IndependentSource::new().energy(EnergyKind::Mono(Monoenergetic { e: 1.0e6 })))
 }
 
 /// A vacuum sphere of one nuclide, as the operator takes it.

@@ -126,6 +126,12 @@ pub enum EnergyKind {
     Distribution(super::distribution::Distribution),
 }
 
+impl From<super::distribution::Distribution> for EnergyKind {
+    fn from(d: super::distribution::Distribution) -> Self {
+        EnergyKind::Distribution(d)
+    }
+}
+
 impl EnergyKind {
     /// Sample an energy \[eV\] and its importance weight (exactly `1.0` except
     /// for a biased [`Self::Distribution`]).

@@ -73,6 +73,7 @@ use outram_mc_libs::outrammc::lib::KeffSettings;
 use outram_mc_libs::outrammc::lib::{TrackLog, TrackRecorder, TrackState};
 use outram_mc_libs::outrammc::stats::{AngleKind, IsotropicAngle, MonodirectionalAngle};
 use outram_mc_libs::outrammc::stats::{EnergyKind, Monoenergetic, WattSpectrum};
+use outram_mc_libs::outrammc::stats;
 use outram_mc_libs::outrammc::IndependentSource;
 use outram_mc_libs::outrammc::Surface;
 use outram_mc_libs::outrammc::lib::SurfaceSource;
@@ -340,7 +341,7 @@ fn record_surface_source(geometry: Geometry, source: IndependentSource, particle
     let Some(FilterKind::Surface(filter)) = geometry.surface_filter(surfaces) else { panic!("surface not in the geometry") };
     let model = outrammc::Model::new(geometry, settings);
     let mut recorded = SurfaceSource::recording(filter.surface_indices, max_particles);
-    let source = FixedSource::Independent(std::sync::Arc::new(source));
+    let source = FixedSource::from(source);
     let _ = model.run_fixed_source_traced(&[], &source, None, None, Some(&mut recorded), None);
     recorded.accept_truncated();
     recorded

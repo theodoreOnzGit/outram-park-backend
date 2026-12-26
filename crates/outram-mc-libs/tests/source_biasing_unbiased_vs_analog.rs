@@ -57,13 +57,7 @@ fn source_n(biased: bool, n: f64) -> IndependentSource {
     } else {
         p
     };
-    IndependentSource {
-        spatial: SpatialKind::Point(PointSource { r: Position::ZERO }),
-        energy: EnergyKind::Distribution(d),
-        angle: AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.0, 0.0, 1.0) }),
-        strength: 1.0,
-        time: None,
-    }
+    IndependentSource::new().space(SpatialKind::Point(PointSource { r: Position::ZERO })).angle(AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.0, 0.0, 1.0) })).energy(d)
 }
 
 /// Per-seed estimates of `[E[w], E[wE], E[wE^2], P(E<2MeV)]`.
@@ -144,13 +138,7 @@ fn mean_weight(src: &IndependentSource, seed0: u64, n: usize) -> (f64, f64) {
 fn source_legacy(n: f64) -> IndependentSource {
     let p = Distribution::uniform(E_LO, E_HI);
     let q = Distribution::power_law(E_LO, E_HI, n).with_upstream_integer_exponent();
-    IndependentSource {
-        spatial: SpatialKind::Point(PointSource { r: Position::ZERO }),
-        energy: EnergyKind::Distribution(p.with_bias(q).unwrap()),
-        angle: AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.0, 0.0, 1.0) }),
-        strength: 1.0,
-        time: None,
-    }
+    IndependentSource::new().space(SpatialKind::Point(PointSource { r: Position::ZERO })).angle(AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.0, 0.0, 1.0) })).energy(p.with_bias(q).unwrap())
 }
 
 /// **Non-integer `PowerLaw` bias exponent (gh:#1580, FIXED 2026-11-17).**

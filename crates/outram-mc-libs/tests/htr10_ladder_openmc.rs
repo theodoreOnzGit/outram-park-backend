@@ -474,7 +474,7 @@ fn graphite_pebble_matches_openmc() {
     let root = Geometry::from_universe(u0).materials(&[&m0, &m1]);
     compare_fixed(
         root,
-        FixedSource::Independent(std::sync::Arc::new(IndependentSource { spatial: SpatialKind::Point(PointSource { r: Position::new(0.0, 0.0, 0.0) }), energy: EnergyKind::Mono(Monoenergetic { e: 2000000.0 }), angle: AngleKind::Isotropic(IsotropicAngle), strength: 1.0, time: None })),
+        FixedSource::from(IndependentSource::new().energy(EnergyKind::Mono(Monoenergetic { e: 2000000.0 }))),
         1000,
         5,
         1,

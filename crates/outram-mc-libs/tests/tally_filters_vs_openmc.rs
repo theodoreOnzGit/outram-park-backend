@@ -49,6 +49,7 @@
 //! Printed per filter at run time and recorded in
 //! `verification_and_validation/tally_filters_vs_openmc/README.md`.
 
+use outram_mc_libs::outrammc::stats;
 use outram_mc_libs::geometry::cell::{inside, outside};
 use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::distribcell::DistribcellOffsets;
@@ -169,15 +170,9 @@ fn tally(filters: Vec<FilterKind>, score: ScoreType) -> Tally {
 /// Run one site through the REAL fixed-source runner; the tally's per-bin sums.
 fn via_runner(m: &Model, proto: &Tally, site: &[f64; 7], tables: &[DistribcellOffsets], i: usize) -> Vec<f64> {
     let mut t = proto.clone();
-    let src = FixedSource::Independent(Arc::new(IndependentSource {
-        spatial: SpatialKind::Point(PointSource { r: Position::new(site[0], site[1], site[2]) }),
-        energy: EnergyKind::Mono(Monoenergetic { e: site[6] }),
-        angle: AngleKind::Monodirectional(MonodirectionalAngle {
+    let src = FixedSource::from(IndependentSource::new().space(stats::Point([site[0], site[1], site[2]])).angle(AngleKind::Monodirectional(MonodirectionalAngle {
             d: Direction { u: site[3], v: site[4], w: site[5] },
-        }),
-        strength: 1.0,
-        time: None,
-    }));
+        })).energy(EnergyKind::Mono(Monoenergetic { e: site[6] })));
     outram_mc_libs::outrammc::Model::from_geometry(&m.geom, &m.materials).with_settings(outram_mc_libs::outrammc::Settings::fixed_source(1, 1).seed(1 + i as u64)).run_fixed_source_traced(&m.nuclides, &src, Some(&mut t), None, None, tables.first());
     t.bins.iter().map(|b| b.sum).collect()
 }
@@ -840,13 +835,7 @@ fn real_stats(
 ) -> Vec<(f64, f64)> {
     use outram_mc_libs::source::angle::IsotropicAngle;
     let mut t = proto.clone();
-    let src = FixedSource::Independent(Arc::new(IndependentSource {
-        spatial: SpatialKind::Point(PointSource { r: Position::ZERO }),
-        energy: EnergyKind::Mono(Monoenergetic { e: e_ev }),
-        angle: AngleKind::Isotropic(IsotropicAngle),
-        strength: 1.0,
-        time: None,
-    }));
+    let src = FixedSource::from(IndependentSource::new().space(SpatialKind::Point(PointSource { r: Position::ZERO })).energy(EnergyKind::Mono(Monoenergetic { e: e_ev })));
     outram_mc_libs::outrammc::Model::from_geometry(geom, materials).with_settings({ assert_eq!((20 * per) % (20), 0, "a whole number of particles per batch"); let mut s = outram_mc_libs::outrammc::Settings::fixed_source((20 * per) / (20), 20).seed(seed); s.set_variance_reduction(vr); s }).run_fixed_source_traced(nuclides, &src, Some(&mut t), None, None, None);
     t.bins
         .iter()

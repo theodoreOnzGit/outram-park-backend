@@ -324,6 +324,28 @@ pub mod outrammc {
         // Constructors with Python's names and argument order, returning the
         // crate's `Distribution` enum (OpenMC's `Univariate`).
 
+        /// `openmc.stats.Point(xyz)`.
+        #[allow(non_snake_case)]
+        #[must_use]
+        pub fn Point(xyz: [f64; 3]) -> SpatialKind {
+            SpatialKind::Point(PointSource { r: crate::geometry::position::Position::new(xyz[0], xyz[1], xyz[2]) })
+        }
+
+        /// `openmc.stats.Box(lower_left, upper_right)`, in cm.
+        #[allow(non_snake_case)]
+        #[must_use]
+        pub fn Box(lower_left: [f64; 3], upper_right: [f64; 3]) -> SpatialKind {
+            let [a, b] = [lower_left, upper_right].map(|p| crate::geometry::position::Position::new(p[0], p[1], p[2]));
+            SpatialKind::Box(BoxSource { lower_left: a, upper_right: b })
+        }
+
+        /// `openmc.stats.Isotropic()`.
+        #[allow(non_snake_case)]
+        #[must_use]
+        pub fn Isotropic() -> AngleKind {
+            AngleKind::Isotropic(IsotropicAngle)
+        }
+
         /// `openmc.stats.Discrete(x, p)`.
         #[allow(non_snake_case)]
         #[must_use]

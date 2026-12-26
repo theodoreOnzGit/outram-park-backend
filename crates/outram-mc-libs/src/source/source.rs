@@ -27,7 +27,7 @@ pub struct SourceSite {
 #[derive(Debug, Clone)]
 pub struct IndependentSource {
     /// Where the source particle starts.
-    pub spatial: super::spatial::SpatialKind,
+    pub space: super::spatial::SpatialKind,
     /// Its kinetic energy \[eV\].
     pub energy: super::energy::EnergyKind,
     /// Its initial direction.
@@ -39,7 +39,65 @@ pub struct IndependentSource {
     pub time: Option<super::distribution::Distribution>,
 }
 
+impl Default for IndependentSource {
+    /// `openmc.IndependentSource()`: a point at the origin, isotropic, a Watt
+    /// spectrum (a = 0.988 MeV, b = 2.249/MeV), strength 1.
+    fn default() -> Self {
+        Self {
+            space: super::spatial::SpatialKind::Point(super::spatial::PointSource {
+                r: crate::geometry::position::Position::ZERO,
+            }),
+            energy: super::energy::EnergyKind::Watt(super::energy::WattSpectrum { a: 0.988e6, b: 2.249e-6 }),
+            angle: super::angle::AngleKind::Isotropic(super::angle::IsotropicAngle),
+            strength: 1.0,
+            time: None,
+        }
+    }
+}
+
 impl IndependentSource {
+    /// [`Self::default`]; then set what differs, as Python's keywords do:
+    /// `IndependentSource::new().space(stats::Box(ll, ur)).energy(stats::Watt(a, b))`.
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// `space=`.
+    #[must_use]
+    pub fn space(mut self, space: super::spatial::SpatialKind) -> Self {
+        self.space = space;
+        self
+    }
+
+    /// `angle=`.
+    #[must_use]
+    pub fn angle(mut self, angle: super::angle::AngleKind) -> Self {
+        self.angle = angle;
+        self
+    }
+
+    /// `energy=`: a `stats` distribution or an [`super::energy::EnergyKind`].
+    #[must_use]
+    pub fn energy(mut self, energy: impl Into<super::energy::EnergyKind>) -> Self {
+        self.energy = energy.into();
+        self
+    }
+
+    /// `strength=`.
+    #[must_use]
+    pub fn strength(mut self, strength: f64) -> Self {
+        self.strength = strength;
+        self
+    }
+
+    /// `time=`: the birth time distribution \[s\].
+    #[must_use]
+    pub fn time(mut self, time: super::distribution::Distribution) -> Self {
+        self.time = Some(time);
+        self
+    }
+
     /// Sample one source particle.
     ///
     /// The site weight is `strength` times the importance weights of the
@@ -51,7 +109,7 @@ impl IndependentSource {
         // (`IndependentSource::sample`, `src/source.cpp:396-480`, v0.16.0).
         // ~~Space, energy, angle~~ until 2026-12-24. No angular distribution
         // here depends on the energy.
-        let (r, wr) = self.spatial.sample_weighted(seed);
+        let (r, wr) = self.space.sample_weighted(seed);
         let u = self.angle.sample(seed, 0.0);
         let (e, we) = self.energy.sample_weighted(seed);
         SourceSite {
@@ -75,7 +133,7 @@ impl IndependentSource {
     /// geometry, and any result would be meaningless.
     pub fn sample_inside(&self, seed: &mut u64, inside: impl Fn(crate::geometry::position::Position) -> bool) -> SourceSite {
         for _ in 0..10_000 {
-            let (r, wr) = self.spatial.sample_weighted(seed);
+            let (r, wr) = self.space.sample_weighted(seed);
             if inside(r) {
                 let u = self.angle.sample(seed, 0.0);
                 let (e, we) = self.energy.sample_weighted(seed);
@@ -97,7 +155,7 @@ impl IndependentSource {
     /// does not overlap the geometry, or lies above the data.
     pub fn sample_openmc(&self, seed: &mut u64, inside: impl Fn(crate::geometry::position::Position) -> bool, e_max: f64) -> (SourceSite, f64) {
         for _ in 0..1_000_000 {
-            let (r, wr) = self.spatial.sample_weighted(seed);
+            let (r, wr) = self.space.sample_weighted(seed);
             if !inside(r) {
                 continue;
             }

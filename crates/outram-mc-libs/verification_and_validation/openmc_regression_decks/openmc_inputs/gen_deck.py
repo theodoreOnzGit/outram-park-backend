@@ -404,16 +404,14 @@ def independent_source(source):
     if source.constraints:
         raise Unsupported("source constraints")
     array = lambda v: "[" + ", ".join(num(x) for x in v) + "]"
-    point = lambda p: f"Position::new({', '.join(num(x) for x in p)})"
     origin = lambda s: array((0.0, 0.0, 0.0) if s.origin is None else s.origin)
     space = source.space
     if space is None:
-        spatial = f"SpatialKind::Point(PointSource {{ r: {point((0.0, 0.0, 0.0))} }})"
+        spatial = None
     elif type(space) is openmc.stats.Point:
-        spatial = f"SpatialKind::Point(PointSource {{ r: {point(space.xyz)} }})"
+        spatial = f"stats::Point({array(space.xyz)})"
     elif type(space) is openmc.stats.Box and not getattr(space, "only_fissionable", False):
-        spatial = (f"SpatialKind::Box(BoxSource {{ lower_left: {point(space.lower_left)}, "
-                   f"upper_right: {point(space.upper_right)} }})")
+        spatial = f"stats::Box({array(space.lower_left)}, {array(space.upper_right)})"
     elif type(space) is openmc.stats.CartesianIndependent:
         spatial = (f"SpatialKind::Distribution(SpatialDistribution::Cartesian {{ x: {rust_distribution(space.x)}, "
                    f"y: {rust_distribution(space.y)}, z: {rust_distribution(space.z)} }})")
@@ -436,7 +434,7 @@ def independent_source(source):
     if angle is None or type(angle) is openmc.stats.Isotropic:
         if angle is not None and getattr(angle, "bias", None) is not None:
             raise Unsupported("biased source angle")
-        direction = "AngleKind::Isotropic(IsotropicAngle)"
+        direction = None
     elif type(angle) is openmc.stats.Monodirectional:
         # upstream normalises the reference vector (`distribution_multi.cpp`)
         direction = f"AngleKind::Monodirectional(MonodirectionalAngle {{ d: {direction_of(unit(angle.reference_uvw))} }})"
@@ -452,16 +450,25 @@ def independent_source(source):
         raise Unsupported(f"source angle {type(angle).__name__}")
     energy = source.energy
     if energy is None:
-        spectrum = "EnergyKind::Watt(WattSpectrum { a: 0.988e6, b: 2.249e-6 })"
+        spectrum = None
     elif type(energy) is openmc.stats.Discrete and len(energy.x) == 1:
         spectrum = f"EnergyKind::Mono(Monoenergetic {{ e: {num(energy.x[0])} }})"
     elif type(energy) is openmc.stats.Watt and getattr(energy, "bias", None) is None:
         spectrum = f"EnergyKind::Watt(WattSpectrum {{ a: {num(energy.a)}, b: {num(energy.b)} }})"
     else:
-        spectrum = f"EnergyKind::Distribution({rust_distribution(energy)})"
-    time = "None" if source.time is None else f"Some({rust_distribution(source.time)})"
-    return (f"IndependentSource {{ spatial: {spatial}, energy: {spectrum}, angle: {direction}, "
-            f"strength: {num(source.strength)}, time: {time} }}")
+        spectrum = rust_distribution(energy)
+    out = "IndependentSource::new()"
+    if spatial is not None:
+        out += f".space({spatial})"
+    if direction is not None:
+        out += f".angle({direction})"
+    if spectrum is not None:
+        out += f".energy({spectrum})"
+    if num(source.strength) != "1.0":
+        out += f".strength({num(source.strength)})"
+    if source.time is not None:
+        out += f".time({rust_distribution(source.time)})"
+    return out
 
 
 def fixed_source(st):
@@ -556,7 +563,7 @@ def emit_fixed(name, xml, st, model, lines, tally_text, tracks, lost):
     ptables = "false" if settings_xml.findtext("ptables") == "false" else "true"
     if "cells." in tally_text:
         lines.append("    let cells = root.clone();")
-    source = f"FixedSource::Independent(std::sync::Arc::new({fixed_source(st)}))"
+    source = f"FixedSource::from({fixed_source(st)})"
     record = ""
     if settings_xml.find("surf_source_write") is not None:
         lines.append("    let again = root.clone();")

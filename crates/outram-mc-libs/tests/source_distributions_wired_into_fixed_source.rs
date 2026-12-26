@@ -58,6 +58,7 @@
 //! RNG state). Interpretation: the `Distribution` variants reach the transport with
 //! the right moments and the importance weight reaches the tally.
 
+use outram_mc_libs::outrammc::stats;
 use outram_mc_libs::geometry::cell::{inside};
 use std::sync::Arc;
 
@@ -111,15 +112,9 @@ fn cylindrical() -> SpatialDistribution {
 }
 
 fn beam_source() -> IndependentSource {
-    IndependentSource {
-        spatial: SpatialKind::Distribution(cylindrical()),
-        energy: EnergyKind::Distribution(mixture_energy()),
-        angle: AngleKind::Monodirectional(MonodirectionalAngle {
+    IndependentSource::new().space(SpatialKind::Distribution(cylindrical())).angle(AngleKind::Monodirectional(MonodirectionalAngle {
             d: Direction::new(0.0, 0.0, 1.0),
-        }),
-        strength: 1.0,
-        time: None,
-    }
+        })).energy(mixture_energy())
 }
 
 fn flux_tally(filters: Vec<FilterKind>, _n_bins: usize) -> Tally {
@@ -173,18 +168,12 @@ fn sampled_moments_match_the_analytic_moments() {
 /// bit of the sampled site.
 #[test]
 fn existing_sources_sample_bit_identically() {
-    let src = IndependentSource {
-        spatial: SpatialKind::Point(PointSource { r: Position::new(1.0, 2.0, 3.0) }),
-        energy: EnergyKind::Mono(Monoenergetic { e: 2.0e6 }),
-        angle: AngleKind::Isotropic(IsotropicAngle),
-        strength: 2.5,
-        time: None,
-    };
+    let src = IndependentSource::new().space(stats::Point([1.0, 2.0, 3.0])).energy(EnergyKind::Mono(Monoenergetic { e: 2.0e6 })).strength(2.5);
     let (mut a, mut b) = (77u64, 77u64);
     for _ in 0..1000 {
         let s = src.sample(&mut a);
         // Reference: the raw draws in the documented order.
-        let r = src.spatial.sample(&mut b);
+        let r = src.space.sample(&mut b);
         let e = src.energy.sample(&mut b);
         let u = outram_mc_libs::source::angle::AngleDist::sample(&src.angle, &mut b, e);
         assert_eq!(s.r, r);
@@ -234,13 +223,7 @@ fn biased_point_cloud_weights_reach_the_tally() {
         &[3.0, 1.0],
     )
     .unwrap();
-    let src = IndependentSource {
-        spatial: SpatialKind::Distribution(cloud),
-        energy: EnergyKind::Mono(Monoenergetic { e: 1.0e6 }),
-        angle: AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.0, 0.0, 1.0) }),
-        strength: 1.0,
-        time: None,
-    };
+    let src = IndependentSource::new().space(SpatialKind::Distribution(cloud)).angle(AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.0, 0.0, 1.0) })).energy(EnergyKind::Mono(Monoenergetic { e: 1.0e6 }));
     let n = 200_000usize;
     let mut t = flux_tally(vec![FilterKind::cell(vec![0])], 1);
     outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings({ let mut s = { assert_eq!((n) % (10), 0, "a whole number of particles per batch"); outram_mc_libs::outrammc::Settings::fixed_source((n) / (10), 10).seed(13_880_004) }; s.options.seeding = OpenMcSeeding { total_gen: 0, stride: None }; s }).run_fixed_source(&[], &FixedSource::Independent(Arc::new(src)), Some(&mut t));
