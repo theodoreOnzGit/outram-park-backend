@@ -64,6 +64,24 @@ OpenMC v0.16.0 with the PETIR shim, one thread, once on each file set.
 the three uranium files only; no thermal or light-nuclide file was
 transported.
 
+## Further laws (2026-12-26)
+
+Same two converters, compared item by item with h5py. The ACE tables are this
+workspace's NJOY port's, not NJOY2016's: what is compared is the conversion of
+one table by two converters.
+
+| tables (293.6 K) | laws they add | result |
+|---|---|---|
+| Al27, B10, B11, Cr50, Cr52, Cr53, Cr54, Cu63, Cu65, Fe54, Fe56, Fe57, H1, Mg24, Mg25, Mg26, Mn55, O16, Si28, Si29, Si30, Ti46, Ti47, Ti48, Ti49, Ti50, U234 | Kalbach-Mann (Al27, O16, B11 and others) | 27 of 27 identical |
+| H2 (ENDF/B-VIII.0) | N-body phase space | identical |
+| U238 (JENDL-3.3) | evaporation | identical |
+
+**Open: natural carbon, ENDF/B-VII.0.** OpenMC writes it; `write_nuclide`
+refuses it, because MT=57's level law has its threshold (1.447204e7 eV) below
+the first non-zero point of the energy grid (1.45e7 eV). The check is
+deliberate (such a file can crash OpenMC in transport), so it was not changed.
+Whether OpenMC's own file for this table is safe has not been tested.
+
 ## Not covered
 
 - **A table with only a total or only a prompt ν̄**, a polynomial ν̄, and
@@ -72,7 +90,10 @@ transported.
 - **Thermal** incoherent and mixed elastic: ported, not exercised. A table
   name upstream would guess by fuzzy match is refused (pass the name).
 - Laws exercised by Li6, Li7, Be9 and F19: `level`, `continuous`, `discrete_photon`
-  and `correlated` (Be9, F19). Maxwell, evaporation, Watt, `kalbach-mann` and
-  `nbody` are ported but **not exercised**, so not verified.
+  and `correlated` (Be9, F19). ~~Maxwell, evaporation, Watt, `kalbach-mann` and
+  `nbody` are ported but **not exercised**, so not verified.~~ **CORRECTED
+  2026-12-26:** `kalbach-mann`, `nbody` and evaporation are exercised above.
+  Maxwell and Watt are still **not exercised**: no tape in `reference-data/endf`
+  that was tried uses them.
 - HDF5's own storage layout (chunking, object order, string padding) is not
   compared.
