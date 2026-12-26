@@ -56,7 +56,8 @@ use outram_mc_libs::outrammc::assembly::prelude::*;
 use outram_mc_libs::outrammc::assembly::{Arrangement, RowKind, Wall};
 use outram_mc_libs::physics::keff::KeffSettings as LowKeffSettings;
 use outram_mc_libs::physics::keff::{ComputeType, ThreadCount};
-use outram_mc_libs::pebble_beds::htr10::seker as bed;
+#[path = "../examples/common/seker_bed_model.rs"]
+mod bed;
 use bed::layer as seker;
 use uom::si::f64::{Length, Ratio};
 use uom::si::length::centimeter;

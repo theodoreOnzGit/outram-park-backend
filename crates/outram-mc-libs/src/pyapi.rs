@@ -564,6 +564,13 @@ impl Not for &Surface {
 impl BitAnd for Region {
     type Output = Region;
     fn bitand(mut self, rhs: Region) -> Region {
+        // All space ([`Region::all`], no tokens) is the identity.
+        if self.0.is_empty() {
+            return rhs;
+        }
+        if rhs.0.is_empty() {
+            return self;
+        }
         self.0.extend(rhs.0);
         self.0.push(Token::And);
         self
@@ -573,6 +580,10 @@ impl BitAnd for Region {
 impl BitOr for Region {
     type Output = Region;
     fn bitor(mut self, rhs: Region) -> Region {
+        // All space unioned with anything is all space.
+        if self.0.is_empty() || rhs.0.is_empty() {
+            return Region::all();
+        }
         self.0.extend(rhs.0);
         self.0.push(Token::Or);
         self
@@ -784,6 +795,14 @@ impl HexLattice {
             levels,
             outer: None,
         }))
+    }
+
+    /// [`HexLattice::stacked`] with `center` and `[radial, axial]` `pitch`
+    /// given in centimetres and kept bit for bit (computed values, which a
+    /// round trip through `uom`'s metres can move by one ulp).
+    #[must_use]
+    pub fn stacked_from_cm(center: [f64; 3], pitch: [f64; 2], levels: Vec<Vec<Vec<Universe>>>) -> Self {
+        HexLattice(Arc::new(HexData { center, pitch, orientation: HexOrientation::Y, levels, outer: None }))
     }
 
     /// `lattice.orientation = ...`; `Y` unless set, as OpenMC's.
@@ -2366,5 +2385,20 @@ mod as_written_tests {
             let written = f64::from(i) / 100.0;
             assert_eq!(in_cm(cm(written)).to_bits(), written.to_bits(), "{written}");
         }
+    }
+}
+
+#[cfg(test)]
+mod region_identity_tests {
+    use super::*;
+
+    /// All space is the identity of `&` and absorbs `|`. Before 2026-12-26
+    /// `Region::all() & r` built an `And` with one operand, a broken cell.
+    #[test]
+    fn all_space_is_the_identity_of_intersection() {
+        let s = Sphere(cm_exact(1.0));
+        assert_eq!((Region::all() & -&s).0.len(), (-&s).0.len());
+        assert_eq!((-&s & Region::all()).0.len(), (-&s).0.len());
+        assert!((-&s | Region::all()).0.is_empty());
     }
 }

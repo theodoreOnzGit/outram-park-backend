@@ -190,10 +190,12 @@ bound SiC laws (ENDF/B-VIII.0 `tsl-SiinSiC` and `tsl-CinSiC`, made by LEAPR).
 Free gas is the **ablation**; bound is the default and the correct physics.
 Every other material and bound law is the same in both arms.
 
-**The model is a library:** `outram_mc_libs::pebble_beds::htr10::seker`
-(the whole bed in the core) and `seker::layer` (one layer, the materials,
-the TRISO particle), moved from `examples/common/` so every simulation uses
-one copy. `seker::layer::materials_sic_free_gas` is the free-gas arm.
+**The model:** `outram_mc_libs::pebble_beds::htr10::seker::bed` is the
+library's bed (the whole core, written with `outrammc`), and `seker::layer`
+holds the sites and materials; `seker::layer::materials_sic_free_gas` is the
+free-gas arm. This example still builds the bed with the assembly builder
+(`examples/common/seker_bed_model.rs`); the two are identical bit for bit
+(`verification_and_validation/seker_bed_outrammc/`).
 
 **Run it on GitHub** (`.github/workflows/seker-sic-free-gas.yml`, CLI only):
 

@@ -644,6 +644,14 @@ new HTR-10 work; `nee_soon::htr10_rmc`'s own Şeker bed and the web demos are
 to move onto it (the consolidation the maintainer asked for next). The
 other reactor models stay in `nee_soon` as above.
 
+**CHANGED 2026-12-26 (gh:#2234, maintainer: "Rewrite the bed"):** the library's
+bed is now written with `outrammc` (`seker::bed`, `seker::BedMaterials`), and
+`seker::layer` holds only the case data and material recipes. The assembly
+builder's construction (`seker::build`, the builder `layer`) moved back to
+`examples/common/seker_{bed,layer}_model.rs`, for tutorials 7 and 8 and the
+builder's tests. `tests/seker_bed_outrammc_vs_assembly.rs` holds the two bit
+for bit: change them together.
+
 ### In scope
 | Module | C++ source | What it does |
 |---|---|---|

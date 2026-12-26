@@ -89,7 +89,8 @@ use outram_mc_libs::perf_report::HardwareInfo;
 use uom::si::f64::Length;
 use uom::si::length::centimeter;
 
-use outram_mc_libs::pebble_beds::htr10::seker as bed;
+#[path = "common/seker_bed_model.rs"]
+mod bed;
 use bed::layer as seker;
 
 // ── References ──────────────────────────────────────────────────────────────

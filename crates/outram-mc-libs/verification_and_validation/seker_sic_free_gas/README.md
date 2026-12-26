@@ -6,8 +6,11 @@ intended route). Untrusted AI draft until reviewed.
 
 ## Methodology
 
-`examples/seker_bed_sic_free_gas.rs` builds the bed of
-`outram_mc_libs::pebble_beds::htr10::seker` twice:
+`examples/seker_bed_sic_free_gas.rs` builds the Şeker bed (with the assembly
+builder, `examples/common/seker_bed_model.rs`; ~~the library's
+`pebble_beds::htr10::seker` construction~~ since 2026-12-26 the library's is
+written with `outrammc` and is bit-identical to it,
+`../seker_bed_outrammc/`) twice:
 
 | arm | the SiC layer of every TRISO particle |
 |---|---|

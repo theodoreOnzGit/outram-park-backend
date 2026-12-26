@@ -75,7 +75,8 @@ use outram_mc_libs::outrammc::assembly::NuclideKey;
 use outram_mc_libs::perf_report::HardwareInfo;
 
 use bed::layer as seker;
-use outram_mc_libs::pebble_beds::htr10::seker as bed;
+#[path = "common/seker_bed_model.rs"]
+mod bed;
 
 /// Which arm.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

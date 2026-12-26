@@ -63,7 +63,8 @@ use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::outrammc::assembly::prelude::*;
 use outram_mc_libs::physics::keff::KeffSettings as LowKeffSettings;
 use outram_mc_libs::physics::keff::{ComputeType, ThreadCount};
-use outram_mc_libs::pebble_beds::htr10::seker::layer as seker;
+#[path = "../examples/common/seker_layer_model.rs"]
+mod seker;
 use uom::si::volume::cubic_centimeter;
 
 const T: f64 = 300.15;

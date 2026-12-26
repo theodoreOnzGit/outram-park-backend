@@ -99,7 +99,8 @@ use outram_mc_libs::outrammc::assembly::prelude::*;
 use outram_mc_libs::perf_report::HardwareInfo;
 use uom::si::volume::cubic_centimeter;
 
-use outram_mc_libs::pebble_beds::htr10::seker::layer as seker;
+#[path = "common/seker_layer_model.rs"]
+mod seker;
 
 /// nee_soon's pilot for exactly this cell (`Htr10Cell::seker_cluster(1)`:
 /// the same tile in a reflective hexagonal prism one tile high), 2000 x
