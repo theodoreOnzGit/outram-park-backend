@@ -985,6 +985,7 @@ mod tests {
             energy: vec![1.0, 2.0],
             mu: vec![vec![-1.0, 1.0]],
             p: vec![vec![0.5, 0.5]],
+            c: vec![],
             interpolation: vec![],
         };
         assert!(a.rows().is_err());
@@ -993,6 +994,7 @@ mod tests {
             energy: vec![1.0],
             mu: vec![vec![-1.0, 0.0, 1.0]],
             p: vec![vec![0.5, 0.5]],
+            c: vec![],
             interpolation: vec![],
         };
         assert!(a.rows().is_err());

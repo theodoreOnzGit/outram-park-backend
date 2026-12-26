@@ -123,6 +123,10 @@ pub struct AngleDistribution {
     pub mu: Vec<Vec<f64>>,
     /// Per incident energy, the density at each `mu`.
     pub p: Vec<Vec<f64>>,
+    /// Per incident energy, the stored cumulative, written as it is (ACE
+    /// carries its own, and OpenMC copies it). Empty means integrate `p` by
+    /// trapezoid and normalise.
+    pub c: Vec<Vec<f64>>,
     /// Per incident energy, 1 for histogram and 2 for lin-lin. Empty means
     /// lin-lin everywhere.
     pub interpolation: Vec<i64>,
@@ -136,6 +140,7 @@ impl AngleDistribution {
             energy,
             mu: vec![vec![-1.0, 1.0]; n],
             p: vec![vec![0.5, 0.5]; n],
+            c: vec![],
             interpolation: vec![],
         }
     }
@@ -163,6 +168,11 @@ impl AngleDistribution {
                 self.interpolation.len()
             )));
         }
+        if !self.c.is_empty()
+            && (self.c.len() != self.mu.len() || self.c.iter().zip(&self.mu).any(|(c, mu)| c.len() != mu.len()))
+        {
+            return Err(NjoyError::Hdf5("angle distribution: the stored cumulative does not match the cosine grids".into()));
+        }
         let n_pairs: usize = self.mu.iter().map(Vec::len).sum();
         let mut mu_row = Vec::with_capacity(n_pairs);
         let mut p_row = Vec::with_capacity(n_pairs);
@@ -184,6 +194,13 @@ impl AngleDistribution {
                 )));
             }
             offsets.push(j);
+            if let Some(stored) = self.c.get(i) {
+                mu_row.extend_from_slice(mu);
+                p_row.extend_from_slice(p);
+                c_row.extend_from_slice(stored);
+                j += mu.len() as i64;
+                continue;
+            }
             let mut c = 0.0_f64;
             for k in 0..mu.len() {
                 if k > 0 {
@@ -825,7 +842,9 @@ impl UrrTables {
 /// (`reaction.py:926`), and so does this.
 pub fn reaction_label(mt: i32) -> String {
     let fixed = match mt {
+        1 => "(n,total)",
         2 => "(n,elastic)",
+        3 => "(n,nonelastic)",
         4 => "(n,level)",
         5 => "(n,misc)",
         11 => "(n,2nd)",
@@ -862,8 +881,78 @@ pub fn reaction_label(mt: i32) -> String {
         105 => "(n,t)",
         106 => "(n,3He)",
         107 => "(n,a)",
+        108 => "(n,2a)",
+        109 => "(n,3a)",
+        111 => "(n,2p)",
+        112 => "(n,pa)",
+        113 => "(n,t2a)",
+        114 => "(n,d2a)",
+        115 => "(n,pd)",
+        116 => "(n,pt)",
+        117 => "(n,da)",
+        152 => "(n,5n)",
+        153 => "(n,6n)",
+        154 => "(n,2nt)",
+        155 => "(n,ta)",
+        156 => "(n,4np)",
+        157 => "(n,3nd)",
+        158 => "(n,nda)",
+        159 => "(n,2npa)",
+        160 => "(n,7n)",
+        161 => "(n,8n)",
+        162 => "(n,5np)",
+        163 => "(n,6np)",
+        164 => "(n,7np)",
+        165 => "(n,4na)",
+        166 => "(n,5na)",
+        167 => "(n,6na)",
+        168 => "(n,7na)",
+        169 => "(n,4nd)",
+        170 => "(n,5nd)",
+        171 => "(n,6nd)",
+        172 => "(n,3nt)",
+        173 => "(n,4nt)",
+        174 => "(n,5nt)",
+        175 => "(n,6nt)",
+        176 => "(n,2n3He)",
+        177 => "(n,3n3He)",
+        178 => "(n,4n3He)",
+        179 => "(n,3n2p)",
+        180 => "(n,3n2a)",
+        181 => "(n,3npa)",
+        182 => "(n,dt)",
+        183 => "(n,npd)",
+        184 => "(n,npt)",
+        185 => "(n,ndt)",
+        186 => "(n,np3He)",
+        187 => "(n,nd3He)",
+        188 => "(n,nt3He)",
+        189 => "(n,nta)",
+        190 => "(n,2n2p)",
+        191 => "(n,p3He)",
+        192 => "(n,d3He)",
+        193 => "(n,3Hea)",
+        194 => "(n,4n2p)",
+        195 => "(n,4n2a)",
+        196 => "(n,4npa)",
+        197 => "(n,3p)",
+        198 => "(n,n3p)",
+        199 => "(n,3n2pa)",
+        200 => "(n,5n2p)",
+        203 => "(n,Xp)",
+        204 => "(n,Xd)",
+        205 => "(n,Xt)",
+        206 => "(n,X3He)",
+        207 => "(n,Xa)",
         301 => "heating",
         444 => "damage-energy",
+        649 => "(n,pc)",
+        699 => "(n,dc)",
+        749 => "(n,tc)",
+        799 => "(n,3Hec)",
+        849 => "(n,ac)",
+        891 => "(n,2nc)",
+        901 => "heating-local",
         _ => "",
     };
     if !fixed.is_empty() {
@@ -872,6 +961,13 @@ pub fn reaction_label(mt: i32) -> String {
     // The discrete levels: MT=51 is (n,n1) through MT=90 = (n,n40).
     if (51..=90).contains(&mt) {
         return format!("(n,n{})", mt - 50);
+    }
+    // The other level series, numbered from their first MT; each one's
+    // continuum is named above.
+    for (first, last, particle) in [(600, 648, "p"), (650, 698, "d"), (700, 748, "t"), (750, 798, "3He"), (800, 848, "a"), (875, 890, "2n")] {
+        if (first..=last).contains(&mt) {
+            return format!("(n,{particle}{})", mt - first);
+        }
     }
     format!("{mt}")
 }

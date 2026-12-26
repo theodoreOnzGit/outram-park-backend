@@ -66,6 +66,7 @@ fn angle_of(
                 energy: vec![],
                 mu: vec![],
                 p: vec![],
+                c: vec![],
                 interpolation: vec![],
             };
             for e in &a.energies {

@@ -38,6 +38,8 @@ pub mod depletion_chain_ops;
 pub mod depletion_chain_xml;
 pub mod function1d;
 #[cfg(feature = "std")]
+pub mod from_ace;
+#[cfg(feature = "std")]
 pub mod mgxs_write;
 #[cfg(feature = "std")]
 pub mod nuclide_laws;

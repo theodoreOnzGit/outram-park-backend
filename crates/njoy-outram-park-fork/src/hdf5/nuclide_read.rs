@@ -424,6 +424,7 @@ fn read_angle(f: &File, path: &str) -> Result<(AngleDistribution, Vec<Vec<f64>>)
             energy,
             mu,
             p,
+            c: cdf.clone(),
             interpolation,
         },
         cdf,
@@ -1154,6 +1155,7 @@ mod tests {
             energy: vec![lo, hi],
             mu: vec![vec![-1.0, 0.0, 1.0], vec![-1.0, 1.0]],
             p: vec![vec![0.25, 0.5, 0.75], vec![0.5, 0.5]],
+            c: vec![vec![0.0, 0.375, 1.0], vec![0.0, 1.0]],
             interpolation: vec![2, 2],
         };
         let watt = Product::prompt_neutron(
