@@ -48,7 +48,9 @@
 use petir::mathf::RealMath;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::BoundaryType;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::outrammc as openmc;
+use uom::si::f64::ThermodynamicTemperature;
+use uom::si::thermodynamic_temperature::kelvin;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::pebble_beds::crp_packing::pack_spheres_crp;
 use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
@@ -80,8 +82,8 @@ const TEMP_K: f64 = 900.0;
 fn main() {
     // ── 1. Nuclides and materials ──────────────────────────────────────────
     // Every microscopic cross section comes from the embedded CORE library —
-    // `Nuclide::from_core` needs no file on disk. Indices below (0..7) are the
-    // shared "which nuclide" key every `Material`'s `components` refer to.
+    // `Nuclide::from_core` needs no file on disk. The materials
+    // below refer to them by name.
     let nuclides = vec![
         Nuclide::from_core("U235").expect("U235 in CORE"),
         Nuclide::from_core("U238").expect("U238 in CORE"),
@@ -96,25 +98,28 @@ fn main() {
     // Atom densities [atoms/barn·cm] are invented but plausible: a UO2-like
     // fuel kernel, graphite coatings at increasing density (buffer < OPyC <
     // IPyC, the real TRISO ordering), a SiC layer, and a FLiBe coolant.
-    // Two tiny helpers so the eight materials below read as one line each.
-    let nc = |nuclide_idx: usize, atom_density: f64| NuclideComponent::new(nuclide_idx, atom_density);
-    let mat = |id: i32, name: &str, comps: Vec<NuclideComponent>| Material::new(id, name, comps, TEMP_K);
+    // Each material names its nuclides; `bound` matches the names against the
+    // list above.
+    let mat = |id: i32, name: &str, composition: &[(&str, f64)]| {
+        composition
+            .iter()
+            .fold(
+                openmc::Material::new(name)
+                    .id(id)
+                    .temperature(ThermodynamicTemperature::new::<kelvin>(TEMP_K)),
+                |m, (n, density)| m.add_nuclide(n, *density),
+            )
+            .bind(&nuclides)
+            .expect("every named nuclide is loaded")
+    };
 
-    let fuel = mat(
-        1,
-        "fuel kernel",
-        vec![nc(0, 0.00467), nc(1, 0.01880), nc(2, 0.04695)],
-    ); // U235, U238, O16
-    let buffer = mat(2, "buffer", vec![nc(3, 0.0501)]); // C0
-    let ipyc = mat(3, "IPyC", vec![nc(3, 0.0953)]); // C0
-    let sic = mat(4, "SiC", vec![nc(4, 0.0481), nc(3, 0.0481)]); // Si28, C0
-    let opyc = mat(5, "OPyC", vec![nc(3, 0.0938)]); // C0
-    let graphite = mat(6, "graphite matrix/shell", vec![nc(3, 0.0852)]); // C0
-    let flibe = mat(
-        7,
-        "FLiBe coolant",
-        vec![nc(6, 0.0236), nc(5, 0.0472), nc(7, 0.0118)],
-    ); // Li7, F19, Be9
+    let fuel = mat(1, "fuel kernel", &[("U235", 0.00467), ("U238", 0.01880), ("O16", 0.04695)]);
+    let buffer = mat(2, "buffer", &[("C0", 0.0501)]);
+    let ipyc = mat(3, "IPyC", &[("C0", 0.0953)]);
+    let sic = mat(4, "SiC", &[("Si28", 0.0481), ("C0", 0.0481)]);
+    let opyc = mat(5, "OPyC", &[("C0", 0.0938)]);
+    let graphite = mat(6, "graphite matrix/shell", &[("C0", 0.0852)]);
+    let flibe = mat(7, "FLiBe coolant", &[("Li7", 0.0236), ("F19", 0.0472), ("Be9", 0.0118)]);
 
     // ── 2. A `TrisoSpec` ────────────────────────────────────────────────────
     // The five cumulative layer radii [cm] plus the whole-particle packing
