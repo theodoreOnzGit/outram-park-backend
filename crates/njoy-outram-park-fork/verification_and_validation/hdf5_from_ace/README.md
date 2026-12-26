@@ -88,13 +88,27 @@ law 7 has the same layout; law 11 takes a(E) = T(E) and b = 2 /MeV. These are
 synthetic tables, a test of the conversion only. Maxwell: 1591 items, 0
 differing. Watt: 1595 items, 0 differing.
 
+Also 2026-12-26, identical to OpenMC:
+
+- **Incoherent thermal elastic:** H in ZrH at 296 K, made by this
+  workspace's LEAPR, THERMR and ACER (`write_ace_library --thermal-leapr
+  HinZrH:HinZrH:n-001_H_001-ENDF8.0-Beta6.endf:hzrh`), 28 items.
+- **A table with only a total ν̄, tabulated (1469 items) or polynomial
+  (1467 items):** U238 (JENDL-3.3) edited with `edit_ace_laws.py ... total`
+  or `poly`. Synthetic tables, a test of the conversion only.
+
+Still not exercised: mixed thermal elastic (no tape here carries it), a
+prompt-only ν̄, and energy-dependent delayed fractions.
+
 ## Not covered
 
-- **A table with only a total or only a prompt ν̄**, a polynomial ν̄, and
+- ~~**A table with only a total or only a prompt ν̄**, a polynomial ν̄, and
   delayed-group probabilities that vary with energy: ported, **not known to be
-  exercised**.
-- **Thermal** incoherent and mixed elastic: ported, not exercised. A table
-  name upstream would guess by fuzzy match is refused (pass the name).
+  exercised**.~~ **CORRECTED 2026-12-26:** total-only and polynomial ν̄ are
+  exercised above; prompt-only and energy-dependent probabilities are not.
+- **Thermal** ~~incoherent and~~ mixed elastic: ported, not exercised
+  (incoherent is exercised above, 2026-12-26). A table name upstream would
+  guess by fuzzy match is refused (pass the name).
 - Laws exercised by Li6, Li7, Be9 and F19: `level`, `continuous`, `discrete_photon`
   and `correlated` (Be9, F19). ~~Maxwell, evaporation, Watt, `kalbach-mann` and
   `nbody` are ported but **not exercised**, so not verified.~~ **CORRECTED

@@ -1,8 +1,12 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Turn every ACE law-9 (evaporation) energy law of a Type-1 table into law 7
+# With a third argument of 7 or 11: turn every ACE law-9 (evaporation) energy law of a Type-1 table into law 7
 # (Maxwell, same layout) or law 11 (Watt, a(E) = T(E), b = 2 per MeV).
+# With "total" or "poly": keep only a total nu-bar (the table's own tabulated
+# one, or the polynomial 2.4 + 0.1 E[MeV]) and drop the delayed blocks.
 import sys
-src, out, law = sys.argv[1], sys.argv[2], int(sys.argv[3])
+src, out, law = sys.argv[1], sys.argv[2], sys.argv[3]
+nu_mode = law if law in ('total', 'poly') else None
+law = 0 if nu_mode else int(law)
 lines = open(src).read().split('\n')
 head, body = lines[:12], lines[12:]
 nxs = [int(x) for x in ' '.join(head[6:8]).split()]
@@ -13,7 +17,7 @@ tok = tok[:n]
 x = lambda i: float(tok[i - 1])
 ldlw, dlw, nr = jxs[9], jxs[10], nxs[4]
 done = 0
-for r in range(nr):
+for r in range(0 if nu_mode else nr):
     loc = dlw + int(x(ldlw + r)) - 1
     while True:
         lnw, this, idat = int(x(loc)), int(x(loc + 1)), int(x(loc + 2))
@@ -33,10 +37,24 @@ for r in range(nr):
         if lnw == 0:
             break
         loc = dlw + lnw - 1
+if nu_mode:
+    nu = jxs[1]
+    head_value = int(float(tok[nu - 1]))
+    assert head_value < 0, 'expected both prompt and total nu-bar'
+    if nu_mode == 'total':
+        jxs[1] = nu - head_value + 1
+    else:
+        jxs[1] = len(tok) + 1
+        tok += ['1', '2', '2.40000000000E+00', '1.00000000000E-01']
+    jxs[23] = jxs[24] = jxs[25] = jxs[26] = 0
+    nxs[7] = 0
+    done = 1
 assert done, 'no law 9 found'
 nxs[0] = len(tok)
 ints = lambda v: ''.join('%9d' % i for i in v)
 head[6], head[7] = ints(nxs[:8]), ints(nxs[8:])
+for line in range(4):
+    head[8 + line] = ints(jxs[8 * line:8 * line + 8])
 def fmt(t):
     return ('%20d' % int(t)) if ('.' not in t and 'E' not in t) else ('%20s' % t)
 body = [''.join(fmt(t) for t in tok[i:i + 4]) for i in range(0, len(tok), 4)]
