@@ -171,6 +171,10 @@ pub fn read_thermal_header<P: AsRef<Path>>(path: P) -> Result<ThermalHeader, Njo
         Some(
             AttrValue::AsciiStringArray(v) | AttrValue::StringArray(v) | AttrValue::VarLenAsciiArray(v),
         ) => v.iter().map(|s| s.trim_end_matches('\0').to_string()).collect(),
+        // A one-element list reads back as a single string.
+        Some(AttrValue::AsciiString(s) | AttrValue::String(s)) => {
+            vec![s.trim_end_matches('\0').to_string()]
+        }
         other => return Err(e(format!("{table}: no `nuclides` list (found {other:?})"))),
     };
     let kts = f.group(&format!("{table}/kTs")).map_err(|x| e(format!("{table}/kTs: {x}")))?;

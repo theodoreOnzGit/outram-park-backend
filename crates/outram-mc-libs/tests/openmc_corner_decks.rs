@@ -346,6 +346,11 @@ fn assert_tally(tally: &Tally, bins: usize, expected: u64) {
 fn load(model: &mut outrammc::Model, ptables: bool, multipole: bool, resonance: Option<Resonance>) -> Vec<Nuclide> {
     model.settings.ptables = ptables;
     model.settings.temperature.multipole = multipole;
+    // The multipole decks set `temperature = {'tolerance': 1000}`, as
+    // OpenMC's `tests/regression_tests/multipole` does (cells at 0 to 800 K).
+    if multipole {
+        model.settings.temperature.tolerance_kelvin = 1000.0;
+    }
     model.settings.resonance_scattering = resonance.map(|r| ResonanceScattering {
         method: r.method,
         energy_min_ev: r.e_min,
