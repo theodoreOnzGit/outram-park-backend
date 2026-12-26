@@ -47,13 +47,11 @@
 //! cargo run --release -p outram-mc-libs --example mg_scatter_anisotropy_ablation -- 48
 //! ```
 
-use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
+use outram_mc_libs::geometry::surface::BoundaryType;
+use outram_mc_libs::prelude::api::outrammc as openmc;
 use outram_mc_libs::physics::physics_mg::{Mgxs, MgxsLibrary};
 use outram_mc_libs::physics::transport_csg::SourceBox;
 
@@ -79,25 +77,16 @@ fn two_group(aniso: bool) -> Mgxs {
         .expect("the P3 kernel is positive on [-1, 1] and samplable")
 }
 
-/// A cube `[-a, a]³` of material 0 with boundary `bc` on all six faces.
+/// A cube `[-a, a]³` of material 0 with boundary `bc` on all six faces. The
+/// material has no nuclides: its cross sections are the multigroup library's.
 fn cube(a: f64, bc: BoundaryType) -> Geometry {
-    let surfaces = vec![
-        SurfaceKind::x_plane(-a, bc),
-        SurfaceKind::x_plane(a, bc),
-        SurfaceKind::y_plane(-a, bc),
-        SurfaceKind::y_plane(a, bc),
-        SurfaceKind::z_plane(-a, bc),
-        SurfaceKind::z_plane(a, bc),
-    ];
-    let mut region = (outside(0) & inside(1)).tokens();
-    for s in 2..6 {
-        region.push(RegionToken::HalfSpace {
-            surface_idx: s,
-            sense: if s % 2 == 0 { HalfSpaceSense::Outside } else { HalfSpaceSense::Inside },
-        });
-        region.push(RegionToken::Intersection);
-    }
-    Geometry::new(surfaces, vec![Cell::material(1, region, 0, 293.6)], vec![Universe::new(0, vec![0])], vec![], 0)
+    let medium = openmc::Material::new("two-group");
+    let face = |surface: openmc::Surface| surface.boundary_type(bc);
+    let [left, right] = [-a, a].map(|x| face(openmc::XPlane(openmc::cm_exact(x))));
+    let [front, back] = [-a, a].map(|y| face(openmc::YPlane(openmc::cm_exact(y))));
+    let [bottom, top] = [-a, a].map(|z| face(openmc::ZPlane(openmc::cm_exact(z))));
+    let inside = !&left & -&right & !&front & -&back & !&bottom & -&top;
+    openmc::Geometry::new(vec![openmc::Cell::new(&medium, inside)]).lower().geometry
 }
 
 fn source_box(a: f64) -> SourceBox {

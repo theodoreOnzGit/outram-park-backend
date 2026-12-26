@@ -31,7 +31,10 @@ use outram_mc_libs::depletion::coupled_operator::{reaction_from_ace, ChainNuclid
 use outram_mc_libs::depletion::integrators::{CramSolver, DepletionIntegrator, Integrator};
 use outram_mc_libs::material::material_sab::{assign_material_sab, MaterialSab};
 use outram_mc_libs::material::thermal::ThermalScattering;
+use outram_mc_libs::prelude::api::outrammc as openmc;
 use outram_mc_libs::prelude::*;
+use uom::si::f64::ThermodynamicTemperature;
+use uom::si::thermodynamic_temperature::kelvin;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -40,34 +43,21 @@ fn flag(args: &[String], name: &str) -> Option<String> {
     args.iter().position(|a| a == name).and_then(|i| args.get(i + 1).cloned())
 }
 
-/// The pincell, infinite in z, as upstream's example builds it.
-fn geometry() -> Geometry {
+/// The pincell, infinite in z, as upstream's example builds it: `materials`
+/// are fuel, gap, clad and water.
+fn pincell(materials: &[openmc::Material]) -> openmc::Geometry {
     let half = 1.25984 / 2.0;
-    let cyl = |r: f64| SurfaceKind::z_cylinder(0.0, 0.0, r, BoundaryType::Transmissive);
-    let r = BoundaryType::Reflective;
-    let surfaces = vec![
-        cyl(0.39218),
-        cyl(0.40005),
-        cyl(0.45720),
-        SurfaceKind::x_plane(-half, r),
-        SurfaceKind::x_plane(half, r),
-        SurfaceKind::y_plane(-half, r),
-        SurfaceKind::y_plane(half, r),
-    ];
-    let hs = |surface_idx: usize, sense: HalfSpaceSense| RegionToken::HalfSpace { surface_idx, sense };
-    let (o, i, and) = (HalfSpaceSense::Outside, HalfSpaceSense::Inside, RegionToken::Intersection);
-    let cells = vec![
-        Cell::material(1, vec![hs(0, i)], 0, 293.6),
-        Cell::material(2, vec![hs(0, o), hs(1, i), and.clone()], 1, 293.6),
-        Cell::material(3, vec![hs(1, o), hs(2, i), and.clone()], 2, 293.6),
-        Cell::material(
-            4,
-            vec![hs(2, o), hs(3, o), and.clone(), hs(4, i), and.clone(), hs(5, o), and.clone(), hs(6, i), and],
-            3,
-            293.6,
-        ),
-    ];
-    Geometry::new(surfaces, cells, vec![Universe::new(0, vec![0, 1, 2, 3])], vec![], 0)
+    let [pellet, gap, clad] = [0.39218, 0.40005, 0.45720].map(|r| openmc::ZCylinder(openmc::cm_exact(r)));
+    let left = openmc::XPlane(openmc::cm_exact(-half)).reflective();
+    let right = openmc::XPlane(openmc::cm_exact(half)).reflective();
+    let front = openmc::YPlane(openmc::cm_exact(-half)).reflective();
+    let back = openmc::YPlane(openmc::cm_exact(half)).reflective();
+    openmc::Geometry::new(vec![
+        openmc::Cell::new(&materials[0], -&pellet),
+        openmc::Cell::new(&materials[1], !&pellet & -&gap),
+        openmc::Cell::new(&materials[2], !&gap & -&clad),
+        openmc::Cell::new(&materials[3], !&clad & !&left & -&right & !&front & -&back),
+    ])
 }
 
 fn main() {
@@ -107,14 +97,22 @@ fn main() {
     let chain = DepletionChain::from_chain_xml(&xml, 0.0253).expect("chain");
     let chain_names: Vec<String> = chain.nuclide_names().iter().map(|s| (*s).to_owned()).collect();
 
+    let room = ThermodynamicTemperature::new::<kelvin>(293.6);
+    let written: Vec<openmc::Material> = mat_names
+        .iter()
+        .map(|m| {
+            comps
+                .iter()
+                .filter(|c| &c.0 == m)
+                .fold(openmc::Material::new(m.as_str()).temperature(room), |material, c| material.add_nuclide(c.1.as_str(), c.2))
+        })
+        .collect();
+    let lowered = pincell(&written).lower();
+    let materials = lowered.materials;
+
     // Transport nuclides: every composition nuclide, then the chain's with data.
     let table = |n: &str| lib.join("293.6K").join(format!("{n}.ace.gz"));
-    let mut names: Vec<String> = Vec::new();
-    for c in &comps {
-        if !names.contains(&c.1) {
-            names.push(c.1.clone());
-        }
-    }
+    let mut names = lowered.nuclide_names;
     for n in &chain_names {
         if !names.contains(n) && table(n).is_file() {
             names.push(n.clone());
@@ -147,15 +145,6 @@ fn main() {
         })
         .collect();
 
-    let materials: Vec<Material> = mat_names
-        .iter()
-        .enumerate()
-        .map(|(id, m)| Material::new(id as i32 + 1, m.clone(), comps
-                .iter()
-                .filter(|c| &c.0 == m)
-                .map(|c| NuclideComponent::new(names.iter().position(|x| x == &c.1).unwrap(), c.2))
-                .collect(), 293.6))
-        .collect();
     // H in H2O per material, as OpenMC binds it (gh:#462): every material
     // holding H-1 is the moderator here, and gets a bound copy of H-1
     // appended after the transport nuclides; the free entry stays for the
@@ -166,7 +155,7 @@ fn main() {
     let (materials, nuclides) = assign_material_sab(&materials, &nuclides, &[h_in_h2o], &entries).expect("per-material H(H2O)");
     let n0: Vec<f64> = chain_names.iter().map(|n| initial.iter().find(|(m, _)| m == n).map(|x| x.1).expect("initial atoms")).collect();
 
-    let geom = Arc::new(geometry());
+    let geom = Arc::new(lowered.geometry);
     let nuclides = Arc::new(nuclides);
     let source = SourceBox { lower: Position::new(-0.62992, -0.62992, -1.0), upper: Position::new(0.62992, 0.62992, 1.0) };
     let mut out = std::fs::OpenOptions::new().create(true).append(true).open(&out_path).expect("out");
