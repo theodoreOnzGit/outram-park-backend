@@ -34,31 +34,37 @@
 //!
 //! An educational ballpark estimate, not a thermal-hydraulic analysis.
 
-use outram_mc_libs::geometry::cell::{inside, outside};
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::plot::{render_material_slice, PlotBasis, Rgb, SlicePlot};
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
+use outram_mc_libs::prelude::api::outrammc as openmc;
 use outram_mc_libs::thermal_profile::{
     HeatRemoval, SliceColour, SlicePlane, ThermalMaterial, ThermalMesh, ThermalProblem,
     ThermalRegion,
 };
 use uom::si::f64::Power;
 use uom::si::length::centimeter;
+use uom::si::f64::ThermodynamicTemperature;
 use uom::si::power::watt;
 use uom::si::thermodynamic_temperature::kelvin;
 
-fn sphere(r: f64, bc: BoundaryType) -> SurfaceKind {
-    SurfaceKind::sphere(0.0, 0.0, 0.0, r, bc)
-}
-
-fn half(s: usize, sense: HalfSpaceSense) -> RegionToken {
-    RegionToken::HalfSpace {
-        surface_idx: s,
-        sense,
-    }
+/// Three concentric spheres: material 0 the UO2 fuel, 1 the steel shell,
+/// 2 the water. Only the geometry is used (the plot and the conduction solve),
+/// so the materials carry names and no nuclides.
+fn geometry() -> Geometry {
+    let [fuel, steel, water] = ["UO2", "304L", "water"].map(openmc::Material::new);
+    let [pellet, shell] = [1.0, 1.3].map(|r| openmc::Sphere(openmc::cm_exact(r)));
+    let surface = openmc::Sphere(openmc::cm_exact(2.0)).vacuum();
+    let cell = |material: &openmc::Material, region: openmc::Region| {
+        openmc::Cell::new(material, region).temperature(ThermodynamicTemperature::new::<kelvin>(600.0))
+    };
+    openmc::Geometry::new(vec![
+        cell(&fuel, -&pellet),
+        cell(&steel, !&pellet & -&shell),
+        cell(&water, !&shell & -&surface),
+    ])
+    .lower()
+    .geometry
 }
 
 fn main() {
@@ -70,26 +76,7 @@ fn main() {
     );
     std::fs::create_dir_all(&out).expect("create output directory");
 
-    // Material 0: UO2 fuel; 1: steel shell; 2: water.
-    let geometry = Geometry::new(vec![
-            sphere(1.0, BoundaryType::Transmissive),
-            sphere(1.3, BoundaryType::Transmissive),
-            sphere(2.0, BoundaryType::Vacuum),
-        ], vec![
-            Cell::material(1, inside(0).tokens(), 0, 600.0),
-            Cell::material(
-                2,
-                (outside(0) & inside(1)).tokens(),
-                1,
-                600.0,
-            ),
-            Cell::material(
-                3,
-                (outside(1) & inside(2)).tokens(),
-                2,
-                600.0,
-            ),
-        ], vec![Universe::new(0, vec![0, 1, 2])], vec![], 0);
+    let geometry = geometry();
 
     let palette = [
         (Rgb::new(214, 96, 77), "UO2 FUEL"),
