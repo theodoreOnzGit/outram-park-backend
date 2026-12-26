@@ -72,9 +72,8 @@
 //! # Example
 //!
 //! ```no_run
-//! use outram_mc_libs::material::material::{Material, NuclideComponent};
 //! use outram_mc_libs::material::nuclide::Nuclide;
-//! use outram_mc_libs::outrammc::BareSphere;
+//! use outram_mc_libs::outrammc::{BareSphere, Material};
 //! use outram_mc_libs::physics::keff::KeffSettings;
 //!
 //! // Godiva: bare HEU sphere, r ≈ 8.741 cm.
@@ -83,11 +82,15 @@
 //!     Nuclide::from_core("U235").unwrap(),
 //!     Nuclide::from_core("U238").unwrap(),
 //! ];
-//! let mat = Material::new(1, "HEU", vec![
-//!     NuclideComponent::new(0, 4.9184e-4),
-//!     NuclideComponent::new(1, 4.4994e-2),
-//!     NuclideComponent::new(2, 2.4984e-3),
-//! ], 293.6);
+//! let mat = match Material::new("HEU")
+//!     .add_nuclide("U234", 4.9184e-4)
+//!     .add_nuclide("U235", 4.4994e-2)
+//!     .add_nuclide("U238", 2.4984e-3)
+//!     .bind(&nuclides)
+//! {
+//!     Ok(material) => material,
+//!     Err(why) => panic!("{why}"),
+//! };
 //! let result = BareSphere::new(8.7407, &mat, &KeffSettings::default()).run(&nuclides);
 //! println!("k = {:.5} ± {:.5}", result.k_mean, result.k_std);
 //! ```
@@ -2813,7 +2816,6 @@ use raffles::estimators::mean_and_stderr;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::material::material::NuclideComponent;
 
     /// Build the standard Godiva (HEU-MET-FAST-001) LOW-tier material +
     /// nuclide array: U-234/235/238 at ICSBEP atom densities, T = 293.6 K,
@@ -2824,11 +2826,7 @@ mod tests {
             Nuclide::from_core("U235").unwrap(),
             Nuclide::from_core("U238").unwrap(),
         ];
-        let material = Material::new(1, "Godiva", vec![
-                NuclideComponent::new(0, 4.9184e-4),
-                NuclideComponent::new(1, 4.4994e-2),
-                NuclideComponent::new(2, 2.4984e-3),
-            ], 293.6);
+        let material = crate::pyapi::bound(crate::pyapi::Material::new("Godiva").id(1).add_nuclide("U234", 4.9184e-4).add_nuclide("U235", 4.4994e-2).add_nuclide("U238", 2.4984e-3), &nuclides);
         (material, nuclides)
     }
 
@@ -2996,7 +2994,7 @@ mod tests {
     #[test]
     fn small_sphere_is_less_reactive_than_godiva() {
         let nuclides = vec![Nuclide::from_core("U235").unwrap()];
-        let material = Material::new(1, "U235", vec![NuclideComponent::new(0, 4.8e-2)], 293.6);
+        let material = crate::pyapi::bound(crate::pyapi::Material::new("U235").id(1).add_nuclide("U235", 4.8e-2), &nuclides);
         let settings = KeffSettings::new(1000, 15, 25);
 
         let k_big = run_keff(9.0, &material, &nuclides, &settings).k_mean;
@@ -3298,11 +3296,7 @@ mod tests {
     fn godiva_high_fidelity_reaches_benchmark() {
         use njoy_outram_park_fork::acquire::EndfLibrary;
 
-        let material = Material::new(1, "Godiva", vec![
-                NuclideComponent::new(0, 4.9184e-4),
-                NuclideComponent::new(1, 4.4994e-2),
-                NuclideComponent::new(2, 2.4984e-3),
-            ], 293.6);
+        let material = crate::pyapi::bound(crate::pyapi::Material::new("Godiva").id(1).add_nuclide("U234", 4.9184e-4).add_nuclide("U235", 4.4994e-2).add_nuclide("U238", 2.4984e-3), &nuclides);
         let settings = KeffSettings::new(5000, 40, 120);
 
         // LOW tier (embedded, offline) — the first-cut reference.

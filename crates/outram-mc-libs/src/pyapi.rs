@@ -2998,6 +2998,15 @@ mod tests {
 
 }
 
+/// [`Material::bind`] for this crate's tests: panics if a nuclide is not loaded.
+#[cfg(test)]
+pub(crate) fn bound(material: Material, nuclides: &[Nuclide]) -> CsgMaterial {
+    match material.bind(nuclides) {
+        Ok(bound) => bound,
+        Err(why) => panic!("{why}"),
+    }
+}
+
 #[cfg(test)]
 mod as_written_tests {
     use super::*;

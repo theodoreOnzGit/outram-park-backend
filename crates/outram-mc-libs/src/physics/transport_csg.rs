@@ -4478,7 +4478,7 @@ mod leakage_tests {
     use crate::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
     use crate::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
     use crate::geometry::universe::Universe;
-    use crate::material::material::{Material, NuclideComponent};
+    use crate::material::material::Material;
     use crate::material::nuclide::Nuclide;
     use crate::physics::keff::KeffSettings;
     use crate::tally::filter::{EnergyFilter, FilterKind, MaterialFilter};
@@ -4491,11 +4491,7 @@ mod leakage_tests {
             Nuclide::from_core("U235").unwrap(),
             Nuclide::from_core("U238").unwrap(),
         ];
-        let m = Material::new(1, "Godiva", vec![
-                NuclideComponent::new(0, 4.9184e-4),
-                NuclideComponent::new(1, 4.4994e-2),
-                NuclideComponent::new(2, 2.4984e-3),
-            ], 293.6);
+        let m = crate::pyapi::bound(crate::pyapi::Material::new("Godiva").id(1).add_nuclide("U234", 4.9184e-4).add_nuclide("U235", 4.4994e-2).add_nuclide("U238", 2.4984e-3), &nuclides);
         (vec![m], nuclides)
     }
 
@@ -5982,7 +5978,6 @@ mod scored_step_tests {
     use crate::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
     use crate::geometry::surface::{Sphere, SurfaceKind};
     use crate::geometry::universe::Universe;
-    use crate::material::material::NuclideComponent;
     use crate::physics::ifp::IfpSettings;
     use crate::tally::filter::{EnergyFilter, FilterKind, MaterialFilter};
     use crate::tally::tally::ScoreType;
@@ -5994,10 +5989,7 @@ mod scored_step_tests {
                 0,
                 293.6,
             )], vec![Universe::new(0, vec![0])], vec![], 0);
-        let m = Material::new(1, "HEU", vec![
-                NuclideComponent::new(0, 4.4994e-2),
-                NuclideComponent::new(1, 2.4984e-3),
-            ], 293.6);
+        let m = crate::pyapi::bound(crate::pyapi::Material::new("HEU").id(1).add_nuclide("U235", 4.4994e-2).add_nuclide("U238", 2.4984e-3), &n);
         let n = vec![
             Nuclide::from_core("U235").unwrap(),
             Nuclide::from_core("U238").unwrap(),

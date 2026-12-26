@@ -774,16 +774,12 @@ mod tests {
     use crate::geometry::position::Position;
     use crate::geometry::surface::{BoundaryType, SurfaceKind};
     use crate::geometry::universe::Universe;
-    use crate::material::material::{Material, NuclideComponent};
+    use crate::material::material::Material;
     use crate::material::nuclide::Nuclide;
 
     /// Godiva HEU (HEU-MET-FAST-001) atom densities as the fissile fuel.
     fn heu_fuel() -> Material {
-        Material::new(1, "Godiva HEU", vec![
-                NuclideComponent::new(0, 4.9184e-4),
-                NuclideComponent::new(1, 4.4994e-2),
-                NuclideComponent::new(2, 2.4984e-3),
-            ], 293.6)
+        crate::pyapi::bound(crate::pyapi::Material::new("Godiva HEU").id(1).add_nuclide("U234", 4.9184e-4).add_nuclide("U235", 4.4994e-2).add_nuclide("U238", 2.4984e-3), &nuclides())
     }
 
     /// `0 U234, 1 U235, 2 U238, 3 H1` (free-gas H).
@@ -832,7 +828,7 @@ mod tests {
     fn materials() -> Vec<Material> {
         vec![
             heu_fuel(),
-            Material::new(2, "H moderator", vec![NuclideComponent::new(3, 6.6e-2)], 293.6),
+            crate::pyapi::bound(crate::pyapi::Material::new("H moderator").id(2).add_nuclide("H1", 6.6e-2), &nuclides()),
         ]
     }
 
@@ -1033,7 +1029,7 @@ mod tests {
     /// a zero fuel absorption.
     #[test]
     fn no_fuel_material_errors() {
-        let moderator = Material::new(1, "graphite", vec![NuclideComponent::new(0, 8.0e-2)], 293.6);
+        let moderator = crate::pyapi::bound(crate::pyapi::Material::new("graphite").id(1).add_nuclide("C0", 8.0e-2), &nucs);
         let nucs = vec![Nuclide::from_core("C0").unwrap()];
         let geom = pincell(BoundaryType::Reflective);
         let err =

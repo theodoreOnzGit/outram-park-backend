@@ -725,7 +725,7 @@ mod tests {
     /// deferred — it needs the eigenvalue of this exact body.)
     #[test]
     fn subcritical_multiplication_is_tracked_and_bounded() {
-        use crate::material::material::{Material, NuclideComponent};
+        use crate::material::material::Material;
         use crate::material::nuclide::Nuclide;
 
         let nuclides = vec![
@@ -733,11 +733,7 @@ mod tests {
             Nuclide::from_core("U235").unwrap(),
             Nuclide::from_core("U238").unwrap(),
         ];
-        let heu = Material::new(1, "HEU", vec![
-                NuclideComponent::new(0, 4.9184e-4),
-                NuclideComponent::new(1, 4.4994e-2),
-                NuclideComponent::new(2, 2.4984e-3),
-            ], 293.6);
+        let heu = crate::pyapi::bound(crate::pyapi::Material::new("HEU").id(1).add_nuclide("U234", 4.9184e-4).add_nuclide("U235", 4.4994e-2).add_nuclide("U238", 2.4984e-3), &nuclides);
         // r = 4 cm ≪ 8.74 cm Godiva critical radius ⇒ strongly sub-critical.
         let geom = sphere_geom(4.0, BoundaryType::Vacuum, CellFill::Material(0));
         let src = FixedSource::Point {
@@ -802,18 +798,14 @@ mod tests {
     /// secondaries and say so, and the default cap drops none.
     #[test]
     fn a_truncating_secondary_cap_is_reported() {
-        use crate::material::material::{Material, NuclideComponent};
+        use crate::material::material::Material;
         use crate::material::nuclide::Nuclide;
         let nuclides = vec![
             Nuclide::from_core("U234").unwrap(),
             Nuclide::from_core("U235").unwrap(),
             Nuclide::from_core("U238").unwrap(),
         ];
-        let heu = Material::new(1, "HEU", vec![
-                NuclideComponent::new(0, 4.9184e-4),
-                NuclideComponent::new(1, 4.4994e-2),
-                NuclideComponent::new(2, 2.4984e-3),
-            ], 293.6);
+        let heu = crate::pyapi::bound(crate::pyapi::Material::new("HEU").id(1).add_nuclide("U234", 4.9184e-4).add_nuclide("U235", 4.4994e-2).add_nuclide("U238", 2.4984e-3), &nuclides);
         let geom = sphere_geom(4.0, BoundaryType::Vacuum, CellFill::Material(0));
         let src = FixedSource::Point { r: Position::ZERO, energy_ev: 2.0e6 };
         let run = |cap: usize| {
@@ -845,12 +837,12 @@ mod tests {
     /// density derivative of a run on a DIFFERENT material (the filter) is zero.
     #[test]
     fn the_flux_derivative_in_an_infinite_medium_is_minus_flux_over_density() {
-        use crate::material::material::{Material, NuclideComponent};
+        use crate::material::material::Material;
         use crate::material::nuclide::Nuclide;
         use crate::tally::derivative::{DerivativeVariable, TallyDerivative};
         let nuclides = vec![Nuclide::from_core("H1").unwrap()];
         let rho = 6.6e-2;
-        let mats = vec![Material::new(1, "H", vec![NuclideComponent::new(0, rho)], 293.6)];
+        let mats = vec![crate::pyapi::bound(crate::pyapi::Material::new("H").id(1).add_nuclide("H1", rho), &nuclides)];
         let geom = sphere_geom(30.0, BoundaryType::Reflective, CellFill::Material(0));
         let src = FixedSource::Point { r: Position::ZERO, energy_ev: 2.0e6 };
         let settings = crate::outrammc::Settings::fixed_source(1000, 20).seed(7);
