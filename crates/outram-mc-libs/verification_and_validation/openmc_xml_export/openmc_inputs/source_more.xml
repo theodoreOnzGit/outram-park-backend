@@ -1,0 +1,109 @@
+<?xml version='1.0' encoding='utf-8'?>
+<model>
+  <materials>
+    <material id="1" name="uo2" depletable="true">
+      <density value="10.4" units="g/cm3"/>
+      <nuclide name="U235" ao="0.00075"/>
+      <nuclide name="U238" ao="0.0222"/>
+      <nuclide name="O16" ao="0.046"/>
+    </material>
+    <material id="2" name="water">
+      <density value="0.997" units="g/cm3"/>
+      <nuclide name="H1" ao="2.0"/>
+      <nuclide name="O16" ao="1.0"/>
+      <sab name="c_H_in_H2O"/>
+    </material>
+    <material id="3" volume="12.5" temperature="600.0">
+      <density units="sum"/>
+      <nuclide name="Fe56" ao="0.0837"/>
+    </material>
+  </materials>
+  <geometry>
+    <cell id="1" material="1" region="-1" universe="1"/>
+    <cell id="2" material="3" region="1 -2" universe="1"/>
+    <cell id="3" name="moderator" material="2" region="2" universe="1"/>
+    <cell id="4" material="2" universe="2"/>
+    <cell id="5" fill="3" region="3 -4 5 -6 7 -8" universe="4"/>
+    <lattice id="3">
+      <pitch>1.26 1.26</pitch>
+      <outer>2</outer>
+      <dimension>3 3</dimension>
+      <lower_left>-1.89 -1.89</lower_left>
+      <universes>
+1 1 1 
+1 2 1 
+1 1 1 </universes>
+    </lattice>
+    <surface id="1" type="z-cylinder" coeffs="0.0 0.0 0.39"/>
+    <surface id="2" type="z-cylinder" coeffs="0.0 0.0 0.46"/>
+    <surface id="3" type="x-plane" boundary="reflective" coeffs="-1.89"/>
+    <surface id="4" type="x-plane" boundary="reflective" coeffs="1.89"/>
+    <surface id="5" type="y-plane" boundary="reflective" coeffs="-1.89"/>
+    <surface id="6" type="y-plane" boundary="reflective" coeffs="1.89"/>
+    <surface id="7" type="z-plane" boundary="vacuum" coeffs="-10.0"/>
+    <surface id="8" type="z-plane" boundary="vacuum" coeffs="10.0"/>
+  </geometry>
+  <settings>
+    <run_mode>eigenvalue</run_mode>
+    <particles>1000</particles>
+    <batches>10</batches>
+    <inactive>2</inactive>
+    <source type="independent" strength="1.0" particle="neutron">
+      <space type="cloud">
+        <coords>0.0 0.0 0.0 0.1 -0.2 0.3</coords>
+        <strengths>1.0 3.0</strengths>
+      </space>
+      <angle type="mu-phi" reference_uvw="0.0 0.6 0.8" reference_vwu="0.7808688094430303 0.4997560380435394 -0.37481702853265453">
+        <mu type="uniform" parameters="0.0 1.0"/>
+        <phi type="uniform" parameters="0.0 6.283185307179586"/>
+      </angle>
+      <energy type="discrete">
+        <parameters>1000000.0 2000000.0 0.25 0.75</parameters>
+        <bias>0.5 0.5</bias>
+      </energy>
+      <time type="powerlaw" parameters="1e-09 1e-06 2.5"/>
+    </source>
+    <source type="independent" strength="1.0" particle="neutron">
+      <space type="cloud">
+        <coords>0.0 0.0 0.0 0.1 -0.2 0.3</coords>
+        <strengths>2.0 1.0</strengths>
+        <bias>1.0 1.0</bias>
+      </space>
+      <energy type="tabular" interpolation="log-log">
+        <parameters>1000.0 100000.0 2000000.0 1.0 2.0 0.5</parameters>
+      </energy>
+      <time type="normal" parameters="1e-06 1e-07 0.0 inf"/>
+    </source>
+    <source type="independent" strength="1.0" particle="neutron">
+      <space type="point">
+        <parameters>0.0 0.0 0.0</parameters>
+      </space>
+      <energy type="mixture">
+        <pair probability="0.4">
+          <dist type="discrete">
+            <parameters>1000000.0 1.0</parameters>
+          </dist>
+        </pair>
+        <pair probability="0.6">
+          <dist type="uniform" parameters="100000.0 200000.0">
+            <bias type="powerlaw" parameters="100000.0 200000.0 1.0"/>
+          </dist>
+        </pair>
+        <bias>0.5 0.5</bias>
+      </energy>
+      <time type="normal" parameters="0.0 1e-07"/>
+    </source>
+    <source type="independent" strength="1.0" particle="neutron">
+      <space type="point">
+        <parameters>0.0 0.0 0.0</parameters>
+      </space>
+      <energy type="watt" parameters="965000.0 2.29e-06">
+        <bias type="maxwell" parameters="1300000.0"/>
+      </energy>
+      <time type="discrete">
+        <parameters>0.0 1e-06 0.5 0.5</parameters>
+      </time>
+    </source>
+    <seed>7</seed>
+  </settings>
+  </model>

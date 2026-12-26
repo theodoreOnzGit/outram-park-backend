@@ -130,6 +130,11 @@ pub struct PolarAzimuthalAngle {
 }
 
 impl PolarAzimuthalAngle {
+    /// The reference axis and the orthogonalised second axis, unit length.
+    pub(crate) fn reference_axes(&self) -> (Direction, Direction) {
+        (self.u_ref, self.v_ref)
+    }
+
     /// Build from a reference axis, a (not necessarily orthogonal) second
     /// vector, and the two factor distributions.
     ///

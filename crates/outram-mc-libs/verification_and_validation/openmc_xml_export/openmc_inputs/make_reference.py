@@ -271,11 +271,40 @@ def source_distributions():
     return model
 
 
+def source_more():
+    model = pin_cell()
+    s = openmc.stats
+    model.settings.source = [
+        openmc.IndependentSource(
+            space=s.PointCloud([(0.0, 0.0, 0.0), (0.1, -0.2, 0.3)], [1.0, 3.0]),
+            angle=s.PolarAzimuthal(s.Uniform(0.0, 1.0), s.Uniform(0.0, 6.283185307179586),
+                                   reference_uvw=(0.0, 3.0, 4.0), reference_vwu=(1.0, 1.0, 0.0)),
+            energy=s.Discrete([1.0e6, 2.0e6], [0.25, 0.75], bias=[0.5, 0.5]),
+            time=s.PowerLaw(1.0e-9, 1.0e-6, 2.5)),
+        openmc.IndependentSource(
+            space=s.PointCloud([(0.0, 0.0, 0.0), (0.1, -0.2, 0.3)], [2.0, 1.0], bias=[1.0, 1.0]),
+            energy=s.Tabular([1.0e3, 1.0e5, 2.0e6], [1.0, 2.0, 0.5], 'log-log'),
+            time=s.Normal(1.0e-6, 1.0e-7, lower=0.0)),
+        openmc.IndependentSource(
+            space=s.Point((0.0, 0.0, 0.0)),
+            energy=s.Mixture([0.4, 0.6], [s.Discrete([1.0e6], [1.0]),
+                                          s.Uniform(1.0e5, 2.0e5, bias=s.PowerLaw(1.0e5, 2.0e5, 1.0))],
+                             bias=[0.5, 0.5]),
+            time=s.Normal(0.0, 1.0e-7)),
+        openmc.IndependentSource(
+            space=s.Point((0.0, 0.0, 0.0)),
+            energy=s.Watt(0.965e6, 2.29e-6, bias=s.Maxwell(1.3e6)),
+            time=s.Discrete([0.0, 1.0e-6], [0.5, 0.5])),
+    ]
+    return model
+
+
 if __name__ == '__main__':
     for name, build in [('pin_cell', pin_cell), ('shapes', shapes),
                         ('boundaries', boundaries), ('hex_padding', hex_padding),
                         ('tallies', tallies),
-                        ('source_distributions', source_distributions)]:
+                        ('source_distributions', source_distributions),
+                        ('source_more', source_more)]:
         model = build()
         model.export_to_model_xml(f'{name}.xml')
         print('wrote', f'{name}.xml')

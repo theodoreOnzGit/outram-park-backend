@@ -168,6 +168,86 @@ fn source_distributions_model_xml() {
     check("source_distributions.xml", openmc::model_xml(&geometry, &settings));
 }
 
+/// The pin cell with sources covering the point cloud, the mu-phi angle and
+/// the discrete, tabular, power-law, normal, mixture and biased distributions.
+#[test]
+fn more_source_distributions_model_xml() {
+    use outram_mc_libs::geometry::position::Direction;
+    use outram_mc_libs::source::angle::{AngleKind, PolarAzimuthalAngle, PolarAzimuthalDistributions, ScalarDist};
+    use outram_mc_libs::source::distribution::{Distribution, SpatialDistribution, TabularInterp};
+    use outram_mc_libs::source::source::IndependentSource;
+
+    let two_pi = 6.283185307179586;
+    let ok = |d: Result<Distribution, String>| match d {
+        Ok(d) => d,
+        Err(e) => panic!("{e}"),
+    };
+    let cloud = |strengths: &[f64], bias: Option<&[f64]>| {
+        let points = vec![[0.0, 0.0, 0.0], [0.1, -0.2, 0.3]];
+        let built = match bias {
+            Some(b) => SpatialDistribution::point_cloud_biased(points, strengths, b),
+            None => SpatialDistribution::point_cloud(points, strengths),
+        };
+        match built {
+            Ok(space) => SpatialKind::Distribution(space),
+            Err(e) => panic!("{e}"),
+        }
+    };
+    let point = || SpatialKind::Distribution(SpatialDistribution::Point([0.0; 3]));
+    let frame = match PolarAzimuthalAngle::new(
+        Direction::new(0.0, 3.0, 4.0),
+        Direction::new(1.0, 1.0, 0.0),
+        ScalarDist::Constant(1.0),
+        ScalarDist::Constant(0.0),
+    ) {
+        Ok(frame) => frame,
+        Err(e) => panic!("{e}"),
+    };
+    let source = |space, angle, energy, time| IndependentSource { space, angle, energy: EnergyKind::Distribution(energy), strength: 1.0, time: Some(time) };
+    let isotropic = || AngleKind::Isotropic(outram_mc_libs::source::angle::IsotropicAngle);
+
+    let (geometry, mut settings) = pin_cell();
+    settings.options.source_only_fissionable = false;
+    settings.source = vec![
+        source(
+            cloud(&[1.0, 3.0], None),
+            AngleKind::PolarAzimuthalDistributions(PolarAzimuthalDistributions {
+                frame,
+                mu: Distribution::uniform(0.0, 1.0),
+                phi: Distribution::uniform(0.0, two_pi),
+            }),
+            Distribution::discrete_biased(&[1.0e6, 2.0e6], &[0.25, 0.75], &[0.5, 0.5]),
+            Distribution::power_law(1.0e-9, 1.0e-6, 2.5),
+        ),
+        source(
+            cloud(&[2.0, 1.0], Some(&[1.0, 1.0])),
+            isotropic(),
+            Distribution::tabular(&[1.0e3, 1.0e5, 2.0e6], &[1.0, 2.0, 0.5], TabularInterp::LogLog),
+            ok(Distribution::normal(1.0e-6, 1.0e-7, 0.0, f64::MAX)),
+        ),
+        source(
+            point(),
+            isotropic(),
+            Distribution::mixture_biased(
+                vec![
+                    (0.4, Distribution::discrete(&[1.0e6], &[1.0])),
+                    (0.6, ok(Distribution::uniform(1.0e5, 2.0e5).with_bias(Distribution::power_law(1.0e5, 2.0e5, 1.0)))),
+                ],
+                &[0.5, 0.5],
+            ),
+            ok(Distribution::normal(0.0, 1.0e-7, -f64::MAX, f64::MAX)),
+        ),
+        source(
+            point(),
+            isotropic(),
+            ok(Distribution::watt(0.965e6, 2.29e-6).with_bias(Distribution::maxwell(1.3e6))),
+            Distribution::discrete(&[0.0, 1.0e-6], &[0.5, 0.5]),
+        ),
+    ]
+    .into();
+    check("source_more.xml", openmc::model_xml(&geometry, &settings));
+}
+
 #[test]
 fn pin_cell_model_xml() {
     let (geometry, settings) = pin_cell();

@@ -171,6 +171,8 @@ pub struct Tabular {
     c: Vec<f64>,
     interp: TabularInterp,
     integral: f64,
+    /// `p` as given, before normalisation.
+    given_p: Vec<f64>,
 }
 
 impl Tabular {
@@ -178,6 +180,7 @@ impl Tabular {
     pub fn new(x: &[f64], p: &[f64], interp: TabularInterp) -> Self {
         let n = x.len();
         let x = x.to_vec();
+        let given_p = p.to_vec();
         let mut p = p.to_vec();
         let mut c = vec![0.0; n];
         for i in 1..n {
@@ -202,7 +205,7 @@ impl Tabular {
             p[i] /= integral;
             c[i] /= integral;
         }
-        Self { x, p, c, interp, integral }
+        Self { x, p, c, interp, integral, given_p }
     }
 
     fn sample_unbiased(&self, seed: &mut u64) -> f64 {
@@ -268,6 +271,9 @@ pub struct Discrete {
     di: DiscreteIndex,
     /// Importance weights; empty when unbiased.
     weight: Vec<f64>,
+    /// `p` and the bias strengths as given, for the XML writer; an empty
+    /// bias is unbiased.
+    given: (Vec<f64>, Vec<f64>),
 }
 
 /// `PowerLaw` (`distribution.cpp:253`): `f(x) ∝ x^n` on `[a, b]`.
@@ -279,6 +285,8 @@ pub struct PowerLaw {
     /// Legacy switch: normalise `evaluate` with `trunc(n + 1)` as OpenMC
     /// `8f79d9d0` does. Default `false` (the real exponent). gh:#1580.
     upstream_integer_exponent: bool,
+    /// `(a, b, n)` as given.
+    given: [f64; 3],
 }
 
 /// `Normal` (`distribution.cpp:343`), optionally truncated to `[lower, upper]`.
@@ -299,6 +307,8 @@ pub struct Mixture {
     di: DiscreteIndex,
     weight: Vec<f64>,
     integral: f64,
+    /// Probabilities and bias as given.
+    given: (Vec<f64>, Vec<f64>),
 }
 
 /// OpenMC's univariate `Distribution` hierarchy as a closed enum (no `dyn`).
@@ -322,10 +332,48 @@ pub enum Distribution {
     Mixture(Mixture),
 }
 
+/// What [`Distribution`] was built from, for the XML writer.
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum Given<'a> {
+    Discrete { x: &'a [f64], p: &'a [f64], bias: &'a [f64] },
+    PowerLaw([f64; 3], Option<&'a Distribution>),
+    /// `(mean, std_dev, truncation)`.
+    Normal(f64, f64, Option<(f64, f64)>, Option<&'a Distribution>),
+    Tabular { x: &'a [f64], p: &'a [f64], interpolation: &'static str, bias: Option<&'a Distribution> },
+    Mixture { pairs: (&'a [f64], &'a [Distribution]), bias: &'a [f64] },
+    Uniform(f64, f64, Option<&'a Distribution>),
+    Maxwell(f64, Option<&'a Distribution>),
+    Watt(f64, f64, Option<&'a Distribution>),
+}
+
 impl Distribution {
+    /// The arguments this distribution was built from.
+    pub(crate) fn given(&self) -> Given<'_> {
+        match self {
+            Distribution::Discrete(d) => Given::Discrete { x: &d.x, p: &d.given.0, bias: &d.given.1 },
+            Distribution::PowerLaw { law, bias } => Given::PowerLaw(law.given, bias.as_deref()),
+            Distribution::Normal { law, bias } => {
+                Given::Normal(law.mean, law.std_dev, law.is_truncated.then_some((law.lower, law.upper)), bias.as_deref())
+            }
+            Distribution::Tabular { law, bias } => {
+                let interpolation = match law.interp {
+                    TabularInterp::Histogram => "histogram",
+                    TabularInterp::LinLin => "linear-linear",
+                    TabularInterp::LogLin => "log-linear",
+                    TabularInterp::LogLog => "log-log",
+                };
+                Given::Tabular { x: &law.x, p: &law.given_p, interpolation, bias: bias.as_deref() }
+            }
+            Distribution::Mixture(m) => Given::Mixture { pairs: (&m.given.0, &m.components), bias: &m.given.1 },
+            Distribution::Uniform { a, b, bias } => Given::Uniform(*a, *b, bias.as_deref()),
+            Distribution::Maxwell { theta, bias } => Given::Maxwell(*theta, bias.as_deref()),
+            Distribution::Watt { a, b, bias } => Given::Watt(*a, *b, bias.as_deref()),
+        }
+    }
+
     /// `Discrete(x, p, n)`: a single line is `Discrete::new(&[v], &[1.0])`.
     pub fn discrete(x: &[f64], p: &[f64]) -> Self {
-        Distribution::Discrete(Discrete { x: x.to_vec(), di: DiscreteIndex::new(p), weight: Vec::new() })
+        Distribution::Discrete(Discrete { x: x.to_vec(), di: DiscreteIndex::new(p), weight: Vec::new(), given: (p.to_vec(), Vec::new()) })
     }
 
     /// Biased `Discrete`: sampled by `bias`, weighted `p_norm / bias_norm`.
@@ -334,6 +382,7 @@ impl Distribution {
             x: x.to_vec(),
             di: DiscreteIndex::new(bias),
             weight: compute_importance_weights(p, bias),
+            given: (p.to_vec(), bias.to_vec()),
         })
     }
 
@@ -359,7 +408,7 @@ impl Distribution {
         let offset = a.r_powf(n + 1.0);
         let span = b.r_powf(n + 1.0) - offset;
         Distribution::PowerLaw {
-            law: PowerLaw { offset, span, ninv: 1.0 / (n + 1.0), upstream_integer_exponent: false },
+            law: PowerLaw { offset, span, ninv: 1.0 / (n + 1.0), upstream_integer_exponent: false, given: [a, b, n] },
             bias: None,
         }
     }
@@ -432,6 +481,7 @@ impl Distribution {
     }
 
     fn mixture_inner(pairs: Vec<(f64, Distribution)>, bias: Option<&[f64]>) -> Self {
+        let given = (pairs.iter().map(|(p, _)| *p).collect(), bias.map(<[f64]>::to_vec).unwrap_or_default());
         let probs: Vec<f64> = pairs.iter().map(|(p, d)| p * d.integral()).collect();
         let integral = probs.iter().fold(0.0, |a, &x| a + x);
         let components: Vec<Distribution> = pairs.into_iter().map(|(_, d)| d).collect();
@@ -439,7 +489,7 @@ impl Distribution {
             Some(b) => (DiscreteIndex::new(b), compute_importance_weights(&probs, b)),
             None => (DiscreteIndex::new(&probs), Vec::new()),
         };
-        Distribution::Mixture(Mixture { components, di, weight, integral })
+        Distribution::Mixture(Mixture { components, di, weight, integral, given })
     }
 
     /// Attach a bias distribution (`Distribution::set_bias`).
@@ -641,7 +691,14 @@ pub enum SpatialDistribution {
     /// `SphericalIndependent`.
     Spherical { r: Distribution, cos_theta: Distribution, phi: Distribution, origin: V3 },
     /// `PointCloud`: weighted discrete points.
-    PointCloud { points: Vec<V3>, di: DiscreteIndex, weight: Vec<f64> },
+    PointCloud {
+        points: Vec<V3>,
+        di: DiscreteIndex,
+        weight: Vec<f64>,
+        /// Strengths and bias strengths as given; an empty bias is unbiased.
+        strengths: Vec<f64>,
+        bias: Vec<f64>,
+    },
     /// **Uniform-in-box cells** (gh:#1615, not an OpenMC class): choose one of
     /// several boxes by a discrete index, then a point uniform inside it. The
     /// cell choice is biased exactly as [`SpatialDistribution::PointCloud`]'s
@@ -698,7 +755,7 @@ impl SpatialDistribution {
                 points.len()
             ));
         }
-        Ok(SpatialDistribution::PointCloud { points, di: DiscreteIndex::new(strengths), weight: Vec::new() })
+        Ok(SpatialDistribution::PointCloud { points, di: DiscreteIndex::new(strengths), weight: Vec::new(), strengths: strengths.to_vec(), bias: Vec::new() })
     }
 
     /// Biased `PointCloud`: points drawn with `bias` strengths, weighted
@@ -717,6 +774,8 @@ impl SpatialDistribution {
             points,
             di: DiscreteIndex::new(bias),
             weight: compute_importance_weights(strengths, bias),
+            strengths: strengths.to_vec(),
+            bias: bias.to_vec(),
         })
     }
 
@@ -793,7 +852,7 @@ impl SpatialDistribution {
                 let z = rv * ct + origin[2];
                 ([x, y, z], rw * cw * pw)
             }
-            SpatialDistribution::PointCloud { points, di, weight } => {
+            SpatialDistribution::PointCloud { points, di, weight, .. } => {
                 let i = di.sample(seed);
                 (points[i], if weight.is_empty() { 1.0 } else { weight[i] })
             }

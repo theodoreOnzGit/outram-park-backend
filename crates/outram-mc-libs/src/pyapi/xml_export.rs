@@ -776,7 +776,22 @@ fn independent_source(source: &IndependentSource) -> Result<Element, XmlExportEr
             angle.set("reference_uvw", join(&[m.d.u, m.d.v, m.d.w]));
             e.push(angle);
         }
-        _ => return unsupported("a polar-azimuthal source angle"),
+        AngleKind::PolarAzimuthalDistributions(p) => {
+            let (u, v) = p.frame.reference_axes();
+            let mut angle = Element::new("angle");
+            angle.set("type", "mu-phi");
+            angle.set("reference_uvw", join(&[u.u, u.v, u.w]));
+            angle.set("reference_vwu", join(&[v.u, v.v, v.w]));
+            for (tag, factor) in [("mu", &p.mu), ("phi", &p.phi)] {
+                angle.push(match univariate(tag, factor) {
+                    Ok(child) => child,
+                    Err(what) => return Err(what),
+                });
+            }
+            e.push(angle);
+        }
+        // Holds `ScalarDist`s, not OpenMC's univariate classes.
+        AngleKind::PolarAzimuthal(_) => return unsupported("a polar-azimuthal source angle built from ScalarDist"),
     }
     match &source.energy {
         EnergyKind::Mono(m) => e.push(parameters("energy", "discrete", &[m.e, 1.0])),
@@ -807,15 +822,69 @@ fn with_parameters(tag: &'static str, kind: &str, values: &[f64]) -> Element {
     e
 }
 
-/// `Univariate.to_xml_element(tag)` for the distributions whose parameters are
-/// stored as given. `Discrete`, `Tabular`, `PowerLaw`, `Normal` and `Mixture`
-/// keep derived forms only, so their XML cannot be reproduced yet.
+/// `Univariate.to_xml_element(tag)` (`stats/univariate.py`).
 fn univariate(tag: &'static str, distribution: &Distribution) -> Result<Element, XmlExportError> {
-    match distribution {
-        Distribution::Uniform { a, b, bias: None } => Ok(with_parameters(tag, "uniform", &[*a, *b])),
-        Distribution::Maxwell { theta, bias: None } => Ok(with_parameters(tag, "maxwell", &[*theta])),
-        Distribution::Watt { a, b, bias: None } => Ok(with_parameters(tag, "watt", &[*a, *b])),
-        _ => unsupported("this univariate distribution"),
+    use crate::source::distribution::Given;
+    // `_append_bias_to_xml`: a `<bias>` distribution inside the element.
+    let biased = |mut e: Element, bias: Option<&Distribution>| match bias {
+        None => Ok(e),
+        Some(b) => match univariate("bias", b) {
+            Ok(child) => {
+                e.push(child);
+                Ok(e)
+            }
+            Err(what) => Err(what),
+        },
+    };
+    // `_append_array_bias_to_xml`.
+    let weighted = |mut e: Element, bias: &[f64]| {
+        if !bias.is_empty() {
+            e.push(Element::text("bias", join(bias)));
+        }
+        Ok(e)
+    };
+    let pairs_of = |x: &[f64], p: &[f64]| Element::text("parameters", format!("{} {}", join(x), join(p)));
+    match distribution.given() {
+        Given::Uniform(a, b, bias) => biased(with_parameters(tag, "uniform", &[a, b]), bias),
+        Given::Maxwell(theta, bias) => biased(with_parameters(tag, "maxwell", &[theta]), bias),
+        Given::Watt(a, b, bias) => biased(with_parameters(tag, "watt", &[a, b]), bias),
+        Given::PowerLaw(abn, bias) => biased(with_parameters(tag, "powerlaw", &abn), bias),
+        Given::Normal(mean, std_dev, truncation, bias) => {
+            // `±f64::MAX` is this crate's "no bound"; Python writes `inf`.
+            let bound = |v: f64| if v.abs() == f64::MAX { v.signum() * f64::INFINITY } else { v };
+            let e = match truncation {
+                Some((lower, upper)) => with_parameters(tag, "normal", &[mean, std_dev, bound(lower), bound(upper)]),
+                None => with_parameters(tag, "normal", &[mean, std_dev]),
+            };
+            biased(e, bias)
+        }
+        Given::Discrete { x, p, bias } => {
+            let mut e = Element::new(tag);
+            e.set("type", "discrete");
+            e.push(pairs_of(x, p));
+            weighted(e, bias)
+        }
+        Given::Tabular { x, p, interpolation, bias } => {
+            let mut e = Element::new(tag);
+            e.set("type", "tabular");
+            e.set("interpolation", interpolation);
+            e.push(pairs_of(x, p));
+            biased(e, bias)
+        }
+        Given::Mixture { pairs: (probabilities, components), bias } => {
+            let mut e = Element::new(tag);
+            e.set("type", "mixture");
+            for (p, component) in probabilities.iter().zip(components) {
+                let mut pair = Element::new("pair");
+                pair.set("probability", py_repr(*p));
+                pair.push(match univariate("dist", component) {
+                    Ok(child) => child,
+                    Err(what) => return Err(what),
+                });
+                e.push(pair);
+            }
+            weighted(e, bias)
+        }
     }
 }
 
@@ -861,7 +930,17 @@ fn space_element(space: &crate::source::spatial::SpatialKind) -> Result<Element,
             e.set("origin", join(origin));
             [("r", r), ("cos_theta", cos_theta), ("phi", phi)]
         }
-        SpatialDistribution::PointCloud { .. } | SpatialDistribution::Cells { .. } => return unsupported("this source space"),
+        SpatialDistribution::PointCloud { points, strengths, bias, .. } => {
+            e.set("type", "cloud");
+            let coords: Vec<f64> = points.iter().flatten().copied().collect();
+            e.push(Element::text("coords", join(&coords)));
+            e.push(Element::text("strengths", join(strengths)));
+            if !bias.is_empty() {
+                e.push(Element::text("bias", join(bias)));
+            }
+            return Ok(e);
+        }
+        SpatialDistribution::Cells { .. } => return unsupported("this source space"),
     };
     for (tag, factor) in factors {
         e.push(match univariate(tag, factor) {

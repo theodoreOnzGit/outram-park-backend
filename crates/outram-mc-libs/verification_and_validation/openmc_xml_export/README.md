@@ -18,7 +18,8 @@ To regenerate, from `openmc_inputs/`:
 
 ## Results (2026-12-26)
 
-~~8 of 8~~ 9 of 9 files identical (`source_distributions.xml` added the same day).
+~~8 of 8~~ ~~9 of 9~~ 10 of 10 files identical (`source_distributions.xml` added the same
+day, `source_more.xml` after it).
 
 | File | What it exercises |
 |---|---|
@@ -27,6 +28,7 @@ To regenerate, from `openmc_inputs/`:
 | `boundaries.xml` | periodic pair, albedo, white, escaped names, Watt source, `ptables`, generations per batch |
 | `tallies.xml` | regular mesh, eleven filter types, the named scores, a nuclide list, analog and collision estimators |
 | `source_distributions.xml` | cartesian, cylindrical and spherical source spaces, a monodirectional angle, uniform and Maxwell energies, a source time, three sources |
+| `source_more.xml` | point clouds (one biased), a mu-phi angle, discrete (biased), tabular, power-law, normal and mixture distributions, and `<bias>` distributions |
 | `hex_padding.xml` | hex lattices of 2 to 5 rings, both orientations, ids of 1 and 3 digits |
 
 No pictures: the geometries are parser fixtures that are never transported.
@@ -42,10 +44,14 @@ No pictures: the geometries are parser fixtures that are never transported.
 - ~~**Source distributions** other than point or box in space and monoenergetic
   or Watt in energy: refused.~~ **CORRECTED 2026-12-26:** cartesian,
   cylindrical and spherical spaces, a monodirectional angle, and uniform,
-  Maxwell and Watt energy and time are written. Still refused: discrete,
+  Maxwell and Watt energy and time are written. ~~Still refused: discrete,
   tabular, power-law, normal and mixture distributions (ours keep derived forms,
   not the values given), biased ones, polar-azimuthal angles, point clouds and
-  mesh sources.
+  mesh sources.~~
+  **CORRECTED 2026-12-26:** all but mesh sources are now written. The
+  distributions keep the values they were built from beside the derived tables.
+  Refused: mesh sources, decay spectra, and `AngleKind::PolarAzimuthal` (it
+  holds `ScalarDist`s, not OpenMC's distributions).
 - **Automatic ids** match Python only when every constructed object ends up in
   the model (Python also counts unused ones).
 - **A setting assigned its default value** is not written; Python writes it.
