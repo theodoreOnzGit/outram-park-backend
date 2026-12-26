@@ -5989,11 +5989,12 @@ mod scored_step_tests {
                 0,
                 293.6,
             )], vec![Universe::new(0, vec![0])], vec![], 0);
-        let m = crate::pyapi::bound(crate::pyapi::Material::new("HEU").id(1).add_nuclide("U235", 4.4994e-2).add_nuclide("U238", 2.4984e-3), &n);
         let n = vec![
             Nuclide::from_core("U235").unwrap(),
             Nuclide::from_core("U238").unwrap(),
         ];
+        let m = crate::pyapi::bound(crate::pyapi::Material::new("HEU").id(1).add_nuclide("U235", 4.4994e-2).add_nuclide("U238", 2.4984e-3), &n);
+
         (g, vec![m], n)
     }
 

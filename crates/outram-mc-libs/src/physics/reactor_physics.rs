@@ -1029,8 +1029,8 @@ mod tests {
     /// a zero fuel absorption.
     #[test]
     fn no_fuel_material_errors() {
-        let moderator = crate::pyapi::bound(crate::pyapi::Material::new("graphite").id(1).add_nuclide("C0", 8.0e-2), &nucs);
         let nucs = vec![Nuclide::from_core("C0").unwrap()];
+        let moderator = crate::pyapi::bound(crate::pyapi::Material::new("graphite").id(1).add_nuclide("C0", 8.0e-2), &nucs);
         let geom = pincell(BoundaryType::Reflective);
         let err =
             crate::outrammc::Model::from_geometry(&geom, &[moderator]).run_reactor_physics(&nucs, &config_for(0.4)).unwrap_err();

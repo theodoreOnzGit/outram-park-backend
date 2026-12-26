@@ -68,6 +68,14 @@ bare-sphere helper and TUI presets; the XML runner reads none of them. Same
 hardware as below, three runs at once and builds sharing the cores for N = 9..14,
 so no timing from this rerun is compared.
 
+**Old against new, idle machine (2026-12-26).** N = 9 with 25 batches (5
+inactive, 20 active), one run at a time in the order old, new, new, old; old is
+`2b3c1c78c`, new is `ef0374746`. Transport seconds: old 340.3 and 365.0, new
+384.7 and 337.6. The means are in the ratio 1.02 (new/old), inside the spread
+of the runs, and all four records are identical. Hardware: Intel Xeon @
+2.10 GHz cloud container, 4 logical cores, CPU only, one thread. The 1.17 to
+1.29 seen at N = 9..11 above was from a shared machine.
+
 ### PETIR maths against system-libm maths (both OpenMC)
 
 The same 12 models run with the system libm (no PETIR shim). The records
