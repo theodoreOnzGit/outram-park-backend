@@ -1798,6 +1798,7 @@ pub fn matrix_tally(id: i32, groups: &GroupStructure, material_indices: Vec<usiz
         scores: MATRIX_SCORE_TYPES.to_vec(),
         bins: vec![TallyBin::default(); n * MATRIX_SCORES], derivative: None, estimator: Default::default(),
         triggers: Vec::new(),
+        depletion_rx: false,
     }
 }
 
@@ -1827,6 +1828,7 @@ mod tests {
             scores: SCALAR_SCORES.to_vec(),
             bins, derivative: None, estimator: Default::default(),
             triggers: Vec::new(),
+            depletion_rx: false,
         }
     }
 
@@ -1848,6 +1850,7 @@ mod tests {
             scores: MATRIX_SCORE_TYPES.to_vec(),
             bins, derivative: None, estimator: Default::default(),
             triggers: Vec::new(),
+            depletion_rx: false,
         }
     }
 
@@ -2507,6 +2510,7 @@ mod tests {
             scores: SCALAR_SCORES.to_vec(),
             bins: sb, derivative: None, estimator: Default::default(),
             triggers: Vec::new(),
+            depletion_rx: false,
         };
         let matrix = Tally {
             id: 2,
@@ -2515,6 +2519,7 @@ mod tests {
             scores: vec![ScoreType::NuScatter, ScoreType::NuFission],
             bins: mb, derivative: None, estimator: Default::default(),
             triggers: Vec::new(),
+            depletion_rx: false,
         };
         let lib = condense(&two_group(), &["z".into()], &scalar, &matrix, 2).expect("condense");
         let z = &lib.zones[0];
@@ -2641,6 +2646,7 @@ mod tests {
             scores: MATRIX_SCORE_TYPES.to_vec(),
             bins: mb, derivative: None, estimator: Default::default(),
             triggers: Vec::new(),
+            depletion_rx: false,
         };
         let lib = condense(&two_group(), &["z".into()], &scalar, &matrix, 1).expect("condense");
         let z = &lib.zones[0];
