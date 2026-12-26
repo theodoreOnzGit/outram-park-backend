@@ -391,6 +391,24 @@ pub mod godiva {
     }
 }
 
+/// A bare sphere of one material, written with `outrammc` and lowered:
+/// `rows` are `(nuclide, ENDF tape, atoms per barn-cm)`, in the order the
+/// caller's nuclide list has them. The tape name is not read here.
+pub fn bare_sphere(
+    radius_cm: f64,
+    boundary: crate::geometry::surface::BoundaryType,
+    temperature_k: f64,
+    rows: &[(&str, &str, f64)],
+) -> (crate::geometry::geometry::Geometry, Vec<crate::material::material::Material>) {
+    let t = uom::si::f64::ThermodynamicTemperature::new::<uom::si::thermodynamic_temperature::kelvin>(temperature_k);
+    let metal = rows
+        .iter()
+        .fold(crate::pyapi::Material::new("HEU").temperature(t), |m, &(nuclide, _, density)| m.add_nuclide(nuclide, density));
+    let surface = crate::pyapi::Sphere(crate::pyapi::cm_exact(radius_cm)).boundary_type(boundary);
+    let lowered = crate::pyapi::Geometry::new(vec![crate::pyapi::Cell::new(&metal, -&surface)]).lower();
+    (lowered.geometry, lowered.materials)
+}
+
 /// One `(name, [(nuclide, atoms per barn-cm)])` row as an `openmc.Material`
 /// at 293.6 K.
 fn material_from(row: &(&str, &[(&str, f64)])) -> crate::pyapi::Material {
@@ -779,5 +797,36 @@ mod icsbep_model_tests {
         assert_eq!(m.iter().map(|x| x.id).collect::<Vec<_>>(), vec![1, 2, 3]);
         let b = hst009::source_box();
         assert_eq!(material_at(&g, Position::new(0.5 * b.upper.x, 0.0, 0.0)), Some(hst009::MAT_SOLUTION));
+    }
+}
+
+#[cfg(test)]
+mod bare_sphere_tests {
+    use super::*;
+    use crate::geometry::surface::BoundaryType;
+
+    /// The `outrammc` sphere has the surface, cell and number densities the
+    /// examples used to build by hand, to the bit.
+    #[test]
+    fn it_lowers_to_the_hand_built_sphere() {
+        let (geometry, materials) =
+            bare_sphere(godiva::RADIUS_CM, BoundaryType::Vacuum, godiva::TEMPERATURE_K, &godiva::NUCLIDES);
+        match &geometry.surfaces[..] {
+            [crate::geometry::surface::SurfaceKind::Sphere(sphere)] => {
+                assert_eq!(sphere.r.to_bits(), godiva::RADIUS_CM.to_bits());
+                assert_eq!(sphere.bc, BoundaryType::Vacuum);
+            }
+            other => panic!("one sphere, not {other:?}"),
+        }
+        assert_eq!(geometry.cells.len(), 1);
+        assert_eq!(geometry.universes.len(), 1);
+        let old = godiva::material();
+        assert_eq!(materials.len(), 1);
+        assert_eq!(materials[0].temperature_kelvin.to_bits(), old.temperature_kelvin.to_bits());
+        assert_eq!(materials[0].components.len(), old.components.len());
+        for (new, old) in materials[0].components.iter().zip(&old.components) {
+            assert_eq!(new.nuclide_idx, old.nuclide_idx);
+            assert_eq!(new.atom_density.to_bits(), old.atom_density.to_bits());
+        }
     }
 }

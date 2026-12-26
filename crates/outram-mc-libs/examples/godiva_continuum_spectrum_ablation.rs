@@ -133,14 +133,11 @@ fn main() {
 
 #[cfg(not(target_os = "android"))]
 mod desktop {
-    use outram_mc_libs::geometry::cell::{inside};
     use petir::mathf::RealMath;
     use njoy_outram_park_fork::reference_data::reference_endf;
-    use outram_mc_libs::geometry::cell::Cell;
     use outram_mc_libs::geometry::geometry::Geometry;
     use outram_mc_libs::geometry::position::Position;
-    use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-    use outram_mc_libs::geometry::universe::Universe;
+    use outram_mc_libs::geometry::surface::BoundaryType;
     use outram_mc_libs::material::material::Material;
     use outram_mc_libs::vv::godiva;
     use outram_mc_libs::material::nuclide::Nuclide;
@@ -175,12 +172,7 @@ mod desktop {
     }
 
     fn godiva_geometry() -> Geometry {
-        Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, RADIUS_CM, BoundaryType::Vacuum)], vec![Cell::material(
-                1,
-                inside(0).tokens(),
-                0,
-                TEMP_K,
-            )], vec![Universe::new(0, vec![0])], vec![], 0)
+        outram_mc_libs::vv::bare_sphere(RADIUS_CM, BoundaryType::Vacuum, TEMP_K, &godiva::NUCLIDES).0
     }
 
     /// The three integral hardness measures of one tallied spectrum.

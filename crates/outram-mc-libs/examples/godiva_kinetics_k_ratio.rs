@@ -37,15 +37,11 @@
 //! ```text
 //! cargo run --release -p outram-mc-libs --example godiva_kinetics_k_ratio -- 24
 //! ```
-
-use outram_mc_libs::geometry::cell::{inside};
 use petir::mathf::RealMath;
-use outram_mc_libs::geometry::cell::Cell;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::geometry::surface::BoundaryType;
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::vv::godiva;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings};
@@ -79,18 +75,7 @@ fn heu() -> Option<Vec<Nuclide>> {
 }
 
 fn model() -> (Geometry, Vec<Material>) {
-    let geom = Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, R_FUEL, BoundaryType::Vacuum)], vec![Cell::material(
-            1,
-            inside(0).tokens(),
-            0,
-            TEMP,
-        )], vec![Universe::new(0, vec![0])], vec![], 0);
-    let mats = vec![Material::new(1, "HEU", TWO_NUCLIDES
-            .iter()
-            .enumerate()
-            .map(|(i, &(_, _, n))| NuclideComponent::new(i, n))
-            .collect(), TEMP)];
-    (geom, mats)
+    outram_mc_libs::vv::bare_sphere(R_FUEL, BoundaryType::Vacuum, TEMP, &TWO_NUCLIDES)
 }
 
 fn settings(seed: u64) -> KeffSettings {
