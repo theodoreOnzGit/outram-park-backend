@@ -141,7 +141,10 @@ fn a_run_without_a_log_records_nothing() {
 #[test]
 fn the_fixed_source_driver_logs_each_batch_without_changing_the_tally() {
     let src = FixedSource::Point { r: Position::ZERO, energy_ev: 1.0e6 };
-    let s = {  let mut s = outram_mc_libs::outrammc::Settings::fixed_source(80, 5).seed(3); s.options.normalise_tallies = false; s };
+    // The cumulative secondary cap is on by name: this sphere is near critical,
+    // and with OpenMC's live-bank cap alone a chain need not end (see
+    // `FixedSourceSettings::cumulative_secondary_cap`).
+    let s = {  let mut s = outram_mc_libs::outrammc::Settings::fixed_source(80, 5).seed(3); s.options.normalise_tallies = false; s.cumulative_secondary_cap = true; s };
     let mut plain = flux_tally();
     outram_mc_libs::outrammc::Model::from_geometry(&geometry(), &[heu()]).with_settings(s.clone()).run_fixed_source(&nuclides(), &src, Some(&mut plain));
 
