@@ -30,7 +30,3 @@
 	path = upstream/openmc-notebooks
 	url = https://github.com/openmc-dev/openmc-notebooks.git
 	shallow = true
-[submodule "crates/hdf5-outram-park-utilities"]
-	path = crates/hdf5-outram-park-utilities
-	url = https://github.com/theodoreOnzGit/hdf5-pure-rust.git
-	shallow = true

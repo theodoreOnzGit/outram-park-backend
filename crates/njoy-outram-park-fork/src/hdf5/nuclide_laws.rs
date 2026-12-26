@@ -35,7 +35,7 @@
 //! (`energy_distribution.py:120`, `:189`, `laboratory.py:141`). Refusing them
 //! is fidelity to upstream, not a shortfall against it.
 //!
-//! # THE RANK-2 ATTRIBUTE LIMIT (read this before adding a law)
+//! # The rank-2 attribute (read this before adding a law)
 //!
 //! `continuous`, `correlated` and `kalbach-mann` all store their incident
 //! energy grid's interpolation as a **rank-2** attribute — upstream writes
@@ -43,10 +43,11 @@
 //! shape `(2, NR)`. Measured on upstream's own U-235 file: every one of them
 //! is `(2, 1)`.
 //!
-//! **`hdf5-pure` 0.20.1 cannot write a rank-2 attribute.** `AttrValue` offers
-//! scalars and rank-1 arrays only (its README's attribute table is the
-//! complete list), and a probe confirmed `AttrValue::I64Array(vec![3, 2])`
-//! lands as shape `(2,)` where upstream writes `(2, 1)`.
+//! ~~**`hdf5-pure` 0.20.1 cannot write a rank-2 attribute**, so these three
+//! laws are refused at emission.~~ **CORRECTED 2026-12-26 (gh:#2234):**
+//! [`super::two_row_attr`] writes it, on `hdf5-pure`'s public API, and all
+//! three laws are written. A file holding one must be serialised with
+//! [`super::two_row_attr::finish`], which `write_nuclide` does.
 //!
 //! **Writing it flat anyway would be a trap, not a compromise.** OpenMC's
 //! Python reader does `interp_data[0, :]`
@@ -60,21 +61,9 @@
 //! is invisible on every single-region law and wrong on the first
 //! multi-region one is precisely the class this workspace refuses to ship.
 //!
-//! So [`EnergyDist::Continuous`], [`AngleEnergy::Correlated`] and
-//! [`AngleEnergy::KalbachMann`] are **represented in full and refuse at
-//! emission**, naming the dependency limit. They are not stubs: the data they
-//! carry is complete and the row-packing is implemented and unit-tested, so
-//! lifting the refusal is a rank-2 attribute away.
+//! # What is written
 //!
-//! # What IS writable, and why that is already a fissile nuclide
-//!
-//! Everything else needs only scalars, rank-1 arrays and datasets:
-//! `level` (39 of U-235's neutron laws), `watt`/`maxwell`/`evaporation`
-//! (evaluated fission spectra), `madland-nix`, `discrete_photon`, `nbody`,
-//! the angle distributions, `Tabulated1D`, `Polynomial`, ν̄ and the URR
-//! probability tables. A fissile nuclide whose χ is an evaluated Watt or
-//! Maxwell law is therefore fully expressible and transportable — which is
-//! what #304's "cannot write a fissile nuclide" actually blocks on.
+//! Every law in the table above.
 
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
@@ -296,12 +285,7 @@ pub struct TabulatedEnergyOut {
 }
 
 impl TabulatedEnergyOut {
-    /// Check the payload is internally consistent, independent of whether it
-    /// can currently be emitted.
-    ///
-    /// Separated from emission on purpose: the refusal in [`Self::refuse`] is
-    /// a property of the *dependency*, so the data still gets validated and
-    /// unit-tested, and lifting the refusal needs no new checking.
+    /// Check the payload is internally consistent.
     pub fn validate(&self) -> Result<(), NjoyError> {
         if self.energy.len() != self.rows.len() {
             return Err(NjoyError::Hdf5(format!(
@@ -353,10 +337,6 @@ impl TabulatedEnergyOut {
     /// The packed `(rows, n)` array upstream stores, with `n_rows` parallel
     /// rows: 3 for `continuous`, 5 for `kalbach-mann` (`+ r, a`) and 3 for
     /// `correlated`'s `energy_out` before its two locator rows.
-    ///
-    /// Built and unit-tested even though emission is refused, so that the
-    /// packing is not written blind on the day the dependency gains rank-2
-    /// attributes.
     pub fn pack(&self, n_rows: usize) -> (Vec<f64>, Vec<i64>, Vec<i64>, Vec<i64>) {
         let total: usize = self.rows.iter().map(|r| r.e_out.len()).sum();
         let mut out = vec![0.0_f64; n_rows * total];
@@ -381,25 +361,84 @@ impl TabulatedEnergyOut {
         (out, offsets, interp, n_disc)
     }
 
-    /// The refusal shared by the three tabulated laws.
+    /// Write the incident grid, the packed outgoing-energy array and, for
+    /// `correlated`, its cosine array into `g`, as upstream's three `to_hdf5`
+    /// methods do (`energy_distribution.py`, `correlated.py`,
+    /// `kalbach_mann.py`). The incident grid's `(2, NR)` interpolation
+    /// attribute needs [`crate::hdf5::two_row_attr::finish`] when the file is
+    /// serialised; [`crate::hdf5::nuclide_write::write_nuclide`] does that.
     ///
-    /// See the module docs: this is a `hdf5-pure` 0.20.1 limit, not a gap in
-    /// the port, and writing the attribute flat would break upstream's Python
-    /// reader outright while silently mis-reading in its C++ one.
-    fn refuse(law: &str) -> NjoyError {
-        NjoyError::Hdf5(format!(
-            "the `{law}` law cannot be written: it stores its incident-energy \
-             interpolation as a RANK-2 attribute (upstream writes \
-             `np.vstack((breakpoints, interpolation))`, shape (2, NR)), and \
-             hdf5-pure 0.20.1 can only write scalar and rank-1 attributes. \
-             Writing it flat is NOT a workaround -- OpenMC's Python reader does \
-             `interp_data[0, :]` and raises IndexError, while its C++ reader \
-             would silently read the right answer for NR=1 and the WRONG one \
-             for NR>1. The payload and its row packing are implemented and \
-             tested (see TabulatedEnergyOut::pack), so this refusal is one \
-             rank-2 attribute away from lifting. GitHub #304."
-        ))
+    /// # Errors
+    /// [`Self::validate`]'s, and a `kalbach-mann` row without `r`/`a` or a
+    /// `correlated` row without one cosine table per outgoing energy.
+    fn write(&self, g: &mut GroupBuilder, law: TabulatedLaw) -> Result<(), NjoyError> {
+        self.validate()?;
+        for (i, r) in self.rows.iter().enumerate() {
+            let n = r.e_out.len();
+            let complete = match law {
+                TabulatedLaw::Continuous => true,
+                TabulatedLaw::KalbachMann => r.kalbach_r.len() == n,
+                TabulatedLaw::Correlated => {
+                    r.cosines.len() == n && r.cosines.iter().all(|c| c.p.len() == c.mu.len() && c.c.len() == c.mu.len())
+                }
+            };
+            if !complete {
+                return Err(NjoyError::Hdf5(format!("row {i}: missing the data its {law:?} law stores")));
+            }
+        }
+        let interpolation = match crate::hdf5::two_row_attr::two_row_attr(&self.breakpoints, &self.interpolation) {
+            Ok(value) => value,
+            Err(e) => return Err(e),
+        };
+        g.create_dataset("energy")
+            .with_f64_data(&self.energy)
+            .set_attr("interpolation", interpolation);
+
+        let n_rows = match law {
+            TabulatedLaw::Continuous => 3,
+            TabulatedLaw::KalbachMann | TabulatedLaw::Correlated => 5,
+        };
+        let (mut packed, offsets, interp, n_discrete) = self.pack(n_rows);
+        let total = packed.len() / n_rows;
+        let name = match law {
+            TabulatedLaw::Correlated => "energy_out",
+            TabulatedLaw::Continuous | TabulatedLaw::KalbachMann => "distribution",
+        };
+        let mut mu = Vec::new();
+        if matches!(law, TabulatedLaw::Correlated) {
+            // Rows 3 and 4: each outgoing energy's cosine interpolation code
+            // and its offset into `mu`.
+            let (mut x, mut p, mut c) = (Vec::new(), Vec::new(), Vec::new());
+            for (j, table) in self.rows.iter().flat_map(|r| &r.cosines).enumerate() {
+                packed[3 * total + j] = table.interpolation as f64;
+                packed[4 * total + j] = x.len() as f64;
+                x.extend_from_slice(&table.mu);
+                p.extend_from_slice(&table.p);
+                c.extend_from_slice(&table.c);
+            }
+            mu = [x, p, c].concat();
+        }
+        g.create_dataset(name)
+            .with_shape(&[n_rows as u64, total as u64])
+            .with_f64_data(&packed)
+            .set_attr("offsets", AttrValue::I64Array(offsets))
+            .set_attr("interpolation", AttrValue::I64Array(interp))
+            .set_attr("n_discrete_lines", AttrValue::I64Array(n_discrete));
+        if matches!(law, TabulatedLaw::Correlated) {
+            g.create_dataset("mu")
+                .with_shape(&[3, mu.len() as u64 / 3])
+                .with_f64_data(&mu);
+        }
+        Ok(())
     }
+}
+
+/// Which of the three tabulated laws is being written.
+#[derive(Debug, Clone, Copy)]
+enum TabulatedLaw {
+    Continuous,
+    Correlated,
+    KalbachMann,
 }
 
 /// An outgoing-energy distribution.
@@ -456,8 +495,7 @@ pub enum EnergyDist {
         /// `(A/(A+1))^2`.
         mass_ratio: f64,
     },
-    /// Continuous tabular, `energy_distribution.py:1066`. **Refused** — see
-    /// the module docs' rank-2 section.
+    /// Continuous tabular, `energy_distribution.py:1066`.
     Continuous(TabulatedEnergyOut),
 }
 
@@ -522,10 +560,7 @@ impl EnergyDist {
                 eg.set_attr("threshold", AttrValue::F64(*threshold));
                 eg.set_attr("mass_ratio", AttrValue::F64(*mass_ratio));
             }
-            EnergyDist::Continuous(t) => {
-                t.validate()?;
-                return Err(TabulatedEnergyOut::refuse("continuous"));
-            }
+            EnergyDist::Continuous(t) => t.write(eg, TabulatedLaw::Continuous)?,
         }
         Ok(())
     }
@@ -547,9 +582,9 @@ pub enum AngleEnergy {
         /// Outgoing energy.
         energy: Option<EnergyDist>,
     },
-    /// `correlated.py:107`. **Refused** — see the module docs.
+    /// `correlated.py:107`.
     Correlated(CorrelatedData),
-    /// `kalbach_mann.py:360`. **Refused** — see the module docs.
+    /// `kalbach_mann.py:360`.
     KalbachMann(KalbachData),
     /// `nbody.py:85`. Four scalar attributes, so writable.
     NBody {
@@ -602,14 +637,8 @@ impl AngleEnergy {
                     dg.add_group(eg.finish());
                 }
             }
-            AngleEnergy::Correlated(t) => {
-                t.validate()?;
-                return Err(TabulatedEnergyOut::refuse("correlated"));
-            }
-            AngleEnergy::KalbachMann(t) => {
-                t.validate()?;
-                return Err(TabulatedEnergyOut::refuse("kalbach-mann"));
-            }
+            AngleEnergy::Correlated(t) => t.write(dg, TabulatedLaw::Correlated)?,
+            AngleEnergy::KalbachMann(t) => t.write(dg, TabulatedLaw::KalbachMann)?,
             AngleEnergy::NBody {
                 total_mass,
                 n_particles,
@@ -744,7 +773,7 @@ impl Product {
 /// writes (no in-tree caller builds a `UrrTables` outside a test, so the order
 /// the flat vector must have is the caller's; to match OpenMC it is
 /// `(n_energy, 6, n_bands)`; not changed here) — which is a **dataset**, not
-/// an attribute, so the rank-2 attribute limit does not touch it.
+/// an attribute.
 #[derive(Debug, Clone, PartialEq)]
 pub struct UrrTables {
     /// 2 lin-lin, 5 log-log, as upstream stores it.
@@ -881,53 +910,43 @@ mod tests {
         }
     }
 
-    /// **The refusal is precise, and it is a refusal rather than a wrong file.**
-    ///
-    /// The whole point of #304's finding is that a component can pass every
-    /// check it has while being wrong for what it is for. A law that wrote a
-    /// rank-1 attribute would pass a round trip through this crate and fail in
-    /// OpenMC, so the error is asserted here by content.
+    /// The three tabulated laws are written, and their incident-grid
+    /// interpolation reads back as both rows in order. The `(2, NR)` shape is
+    /// checked against the HDF5 C library by the `two_row_attr`
+    /// module's recorded h5py check.
     #[test]
-    fn the_three_tabulated_laws_refuse_and_say_why() {
-        for (name, err) in [
-            (
-                "continuous",
-                EnergyDist::Continuous(flat_law())
-                    .write(&mut hdf5_pure::FileBuilder::new().create_group("e"))
-                    .unwrap_err(),
-            ),
-            (
-                "correlated",
-                AngleEnergy::Correlated(flat_law())
-                    .write(&mut hdf5_pure::FileBuilder::new().create_group("d"))
-                    .unwrap_err(),
-            ),
-            (
-                "kalbach-mann",
-                AngleEnergy::KalbachMann(flat_law())
-                    .write(&mut hdf5_pure::FileBuilder::new().create_group("d"))
-                    .unwrap_err(),
-            ),
-        ] {
-            let m = format!("{err}");
-            assert!(m.contains(name), "the error must name the law: {m}");
-            assert!(
-                m.contains("RANK-2") && m.contains("hdf5-pure"),
-                "the error must name the dependency limit, not just fail: {m}"
-            );
-            assert!(
-                m.contains("IndexError") && m.contains("NR>1"),
-                "the error must say why writing it flat is a trap rather than a \
-                 compromise, or the next reader will just do that: {m}"
-            );
+    fn the_three_tabulated_laws_write_both_interpolation_rows() {
+        let mut law = flat_law();
+        for r in &mut law.rows {
+            let table = CosineRow { mu: vec![-1.0, 1.0], p: vec![0.5, 0.5], c: vec![0.0, 1.0], interpolation: 2 };
+            r.cosines = vec![table; r.e_out.len()];
         }
+        let want: Vec<i64> = law.breakpoints.iter().chain(&law.interpolation).copied().collect();
+        let mut fb = hdf5_pure::FileBuilder::new();
+        for (name, kind) in [
+            ("continuous", TabulatedLaw::Continuous),
+            ("correlated", TabulatedLaw::Correlated),
+            ("kalbach", TabulatedLaw::KalbachMann),
+        ] {
+            let mut g = fb.create_group(name);
+            law.write(&mut g, kind).unwrap();
+            fb.add_group(g.finish());
+        }
+        let file = hdf5_pure::File::from_bytes(crate::hdf5::two_row_attr::finish(fb).unwrap()).unwrap();
+        for (name, packed, rows) in [("continuous", "distribution", 3), ("correlated", "energy_out", 5), ("kalbach", "distribution", 5)] {
+            let attrs = file.dataset(&format!("{name}/energy")).unwrap().attrs().unwrap();
+            assert_eq!(attrs.get("interpolation"), Some(&AttrValue::I64Array(want.clone())), "{name}");
+            let data = file.dataset(&format!("{name}/{packed}")).unwrap().read_f64().unwrap();
+            assert_eq!(data.len(), rows * 5, "{name}");
+        }
+        // Five outgoing energies, two cosines each, three rows.
+        assert_eq!(file.dataset("correlated/mu").unwrap().read_f64().unwrap().len(), 30);
+        let eout = file.dataset("correlated/energy_out").unwrap().read_f64().unwrap();
+        assert_eq!(&eout[15..20], &[2.0; 5], "cosine interpolation codes");
+        assert_eq!(&eout[20..25], &[0.0, 2.0, 4.0, 6.0, 8.0], "cosine offsets");
     }
 
-    /// **The packing is tested even though emission is refused.**
-    ///
-    /// Otherwise the day the dependency gains rank-2 attributes, the row
-    /// packing gets exercised for the first time against a real nuclide, which
-    /// is the worst moment to find out it is transposed.
+    /// **The row packing**, column-major by quantity.
     #[test]
     fn the_packed_rows_are_column_major_by_quantity() {
         let law = flat_law();
@@ -975,7 +994,7 @@ mod tests {
     }
 
     /// **`Level` is the law a fissile nuclide's 39 discrete channels need**,
-    /// and it needs no rank-2 attribute — so it must actually write.
+    /// with two scalar attributes.
     #[test]
     fn the_level_law_writes_and_names_itself_level() {
         let mut fb = hdf5_pure::FileBuilder::new();

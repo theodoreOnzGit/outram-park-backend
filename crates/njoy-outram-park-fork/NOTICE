@@ -109,3 +109,30 @@ The per-crate record -- which upstream each crate carries, which published
 versions are grandfathered, and why most files in this workspace keep their
 GPL-3.0 headers -- is `docs/relicensing-agpl-2026-10-20.md`. The audit it
 rests on is the first comment on GitHub issue #973.
+
+
+src/hdf5/two_row_attr.rs: jenkins_lookup3 is copied from hdf5-pure 0.20.1
+(src/checksum.rs), https://github.com/stephenberry/hdf5-pure, under this
+licence:
+
+MIT License
+
+Copyright (c) 2026 Stephen Berry
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

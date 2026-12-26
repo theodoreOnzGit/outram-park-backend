@@ -29,17 +29,14 @@
 //! `threshold_idx` convention was caught on the write side (see
 //! [`super::nuclide_write::write_nuclide`]).
 //!
-//! # The rank-2 attribute is a WRITE limit only
+//! # The rank-2 attribute
 //!
-//! [`super::nuclide_laws`] documents why `continuous`, `correlated` and
-//! `kalbach-mann` cannot currently be *written*: their incident-grid
-//! interpolation is a rank-2 attribute and `hdf5-pure` 0.20.1 writes only
-//! rank-1. **Reading them is unaffected.** `Group::attrs` hands back an
-//! `AttrValue` without a shape, and the layout `(2, NR)` is row-major with
-//! known extents, so splitting the flat array in half recovers
-//! `(breakpoints, interpolation)` unambiguously. So this reader covers every
-//! law, including the three the writer refuses.
-
+//! `continuous`, `correlated` and `kalbach-mann` store their incident-grid
+//! interpolation as a `(2, NR)` attribute ([`super::nuclide_laws`]).
+//! `Group::attrs` hands back an `AttrValue` without a shape, and the layout is
+//! row-major with known extents, so splitting the flat array in half recovers
+//! `(breakpoints, interpolation)`.
+//!
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;

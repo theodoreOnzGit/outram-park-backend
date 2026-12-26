@@ -46,6 +46,8 @@ pub mod nuclide_read;
 #[cfg(feature = "std")]
 pub mod nuclide_write;
 #[cfg(feature = "std")]
+pub mod two_row_attr;
+#[cfg(feature = "std")]
 pub mod statepoint_write;
 #[cfg(feature = "std")]
 pub mod thermal_read;

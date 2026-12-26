@@ -71,31 +71,14 @@
 //! Production ENDF-derived libraries trip neither: they are exactly zero at
 //! every threshold and reach 1e-5 eV.
 //!
-//! # ACCEPTED LIMITATION: this writer is NOT at parity with OpenMC (2026-09-24)
+//! # ~~ACCEPTED LIMITATION: this writer is NOT at parity with OpenMC~~ (2026-09-24)
 //!
-//! **Maintainer decision.** The rank-2 attribute limit below is **left standing
-//! as a known non-parity item**, not worked around. The reasoning: this
-//! workspace's own routes into transport are **reading ACE** and **generating
-//! its own data** from ENDF, both of which work and are verified — so writing a
-//! complete OpenMC library is a convenience for cross-code studies rather than
-//! a capability anything depends on.
-//!
-//! What that decision costs, stated so nobody rediscovers it: a **real U-235
-//! cannot be written**, therefore OpenMC cannot be run on a library this
-//! workspace produced for any case with continuum secondary neutrons. The
-//! cross-code comparisons keep their existing confound of two codes reading two
-//! data pipelines. That is the price, and it was accepted knowingly.
-//!
-//! Do **not** "fix" this by writing the attribute flat — see below for why that
-//! is a trap rather than a compromise.
-//!
-//! **What is still refused, and why it is a dependency limit rather than a
-//! port gap:** `continuous`, `correlated` and `kalbach-mann` each store their
-//! incident-grid interpolation as a **rank-2** attribute, which `hdf5-pure`
-//! 0.20.1 cannot write. [`super::nuclide_laws`] documents the measurement and
-//! why writing it flat would be a trap rather than a compromise. A real
-//! U-235 needs `continuous` and `correlated`, so a *complete* U-235 file
-//! waits on that; a fissile nuclide does not.
+//! ~~**Maintainer decision.** The rank-2 attribute limit is left standing, so
+//! `continuous`, `correlated` and `kalbach-mann` are refused and a real U-235
+//! cannot be written.~~ **CORRECTED 2026-12-26** (maintainer, gh:#2234, HDF5
+//! parity): all three are written, through [`super::two_row_attr`].
+//! Parity with OpenMC's `export_to_hdf5` is still **not established**: no
+//! whole nuclide has been compared group by group.
 
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
@@ -542,8 +525,16 @@ pub fn write_nuclide<P: AsRef<Path>>(path: P, n: &NuclideData) -> Result<(), Njo
 
     b.add_group(g.finish());
 
-    b.write(path.as_ref())
-        .map_err(|e| NjoyError::Hdf5(format!("writing nuclide {}: {e}", n.name)))
+    // `finish` rather than `FileBuilder::write`: the tabulated laws carry a
+    // two-row attribute that is shaped on the serialised bytes.
+    let bytes = match crate::hdf5::two_row_attr::finish(b) {
+        Ok(bytes) => bytes,
+        Err(e) => return Err(NjoyError::Hdf5(format!("writing nuclide {}: {e}", n.name))),
+    };
+    match std::fs::write(path.as_ref(), bytes) {
+        Ok(()) => Ok(()),
+        Err(e) => Err(NjoyError::Hdf5(format!("writing nuclide {}: {e}", n.name))),
+    }
 }
 
 #[cfg(test)]
@@ -772,7 +763,7 @@ mod tests {
     /// **An inexpressible law is refused, not skipped**, and the error names
     /// the reaction so the caller knows which one.
     #[test]
-    fn a_law_the_dependency_cannot_express_is_refused_with_its_mt() {
+    fn a_tabulated_law_writes_and_a_broken_one_names_its_mt() {
         use crate::hdf5::nuclide_laws::{EnergyOutRow, TabulatedEnergyOut};
         let mut d = fissile();
         let (lo, hi) = (d.energy[0], *d.energy.last().unwrap());
@@ -811,9 +802,24 @@ mod tests {
             )
             .unwrap()],
         });
+        // ~~Refused for the rank-2 attribute~~ written since 2026-12-26
+        // (gh:#2234).
+        let path = tmp("continuum91.h5");
+        write_nuclide(&path, &d).unwrap();
+        let file = hdf5_pure::File::from_bytes(std::fs::read(&path).unwrap()).unwrap();
+        let energy = format!("{}/reactions/reaction_091/product_0/distribution_0/energy/energy", d.name);
+        let attrs = file.dataset(&energy).unwrap().attrs().unwrap();
+        assert!(attrs.contains_key("interpolation"));
+
+        // A law that cannot be written is still refused, naming its MT.
+        if let AngleEnergy::Uncorrelated { energy: Some(EnergyDist::Continuous(t)), .. } =
+            &mut d.reactions.last_mut().unwrap().products[0].distribution[0]
+        {
+            t.rows.pop();
+        }
         let msg = format!("{}", write_nuclide(tmp("bad91.h5"), &d).unwrap_err());
         assert!(msg.contains("MT=91"), "the error must name the MT: {msg}");
-        assert!(msg.contains("RANK-2"), "and the reason: {msg}");
+        assert!(msg.contains("incident energies"), "and the reason: {msg}");
     }
 
     /// Elastic without an angle distribution is refused — OpenMC would have no

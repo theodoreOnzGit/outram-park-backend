@@ -12,8 +12,7 @@ use crate::error::NjoyError;
 ///
 /// Ported from `function.py:378`. Note that `breakpoints` and `interpolation`
 /// are **separate rank-1 attributes** here, not a vstack — so unlike the
-/// tabulated laws this one is unaffected by the rank-2 limit in the module
-/// docs.
+/// tabulated laws this one needs no two-row attribute.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Tabulated1D {
     /// Abscissae.
