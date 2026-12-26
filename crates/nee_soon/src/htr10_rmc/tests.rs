@@ -343,7 +343,7 @@ fn the_built_triso_lattice_holds_the_stated_8335_particles() {
     let built = rect
         .universes
         .iter()
-        .filter(|&&u| u == TRISO_PARTICLE_UNIVERSE)
+        .filter(|&&u| c.geometry.universes[u as usize].id == TRISO_PARTICLE_UNIVERSE as i32)
         .count();
     #[cfg(feature = "std")]
     println!("{built} particles on a {:?} grid, pitch {:.7} cm", rect.n, rect.pitch[0]);

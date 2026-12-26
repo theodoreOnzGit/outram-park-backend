@@ -118,11 +118,8 @@ use crate::nostd_prelude::*;
 use petir::mathf::RealMath;
 use alloc::collections::BTreeMap;
 
-use outram_mc_libs::geometry::cell::{Cell, CellFill, RegionToken};
-use outram_mc_libs::geometry::lattice::{HexLattice, HexOrientation};
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Plane, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
+use outram_mc_libs::outrammc::{self as openmc, cm_exact};
 use uom::si::f64::Length;
 use uom::si::length::centimeter;
 
@@ -131,11 +128,11 @@ use super::core_model::{
     mat, AssembledCore, HTR10_BOTTOM_REFLECTOR_CM, HTR10_CONUS_HEIGHT_CM, HTR10_CORE_CAVITY_CM,
     HTR10_CORE_RADIUS_CM, HTR10_DISCHARGE_TUBE_RADIUS_CM, TILE_DUMMY_BALL_CELL_ID,
     TILE_FUEL_SHELL_CELL_ID, TILE_FUEL_ZONE_CELL_ID, TILE_HELIUM_CELL_ID, TILE_SITE_STRIDE,
-    TILE_VARIANTS_MAX, TRISO_PARTICLE_UNIVERSE,
+    TILE_UNIVERSE_ID_BASE, TILE_VARIANTS_MAX,
 };
 use super::core_design::Htr10CoreDesign;
-use super::core_shell::{ins, out, CoreFrame, CoreShell};
-use super::reflector_geometry::Rgn;
+use super::core_shell::{CoreFrame, CoreShell};
+use super::csg::hex_levels;
 
 /// HTR-10 pebble radius \[cm\] (6 cm balls). Every centre handed to
 /// [`assemble_explicit_triso_from_centres`] is taken to be a ball of this
@@ -701,13 +698,11 @@ pub fn assemble_explicit_triso_from_centres_with(
     // the tiles below add hundreds of thousands. Only the order of entries in
     // the surface and cell lists differs from the Şeker path.
     sh.add_reflector();
-    let mut surfaces = core::mem::take(&mut sh.surfaces);
-    let mut cells = core::mem::take(&mut sh.cells);
-    let mut universes = core::mem::take(&mut sh.universes);
 
     // Random TRISO packings (gh:#1243): each one exactly the lattice's
-    // particle count, wrapped in a tracking lattice (geometry lattices 2..).
-    let mut random_lattices: Vec<outram_mc_libs::geometry::lattice::RectLattice> = Vec::new();
+    // particle count, wrapped in a tracking lattice.
+    let graphite = sh.slots.m(mat::GRAPHITE).clone();
+    let mut random_lattices: Vec<openmc::RectLattice> = Vec::new();
     if let super::core_design::TrisoPacking::Random { realisations, seed } = design.triso_packing {
         let r_part = design.triso_radii_cm[4];
         let n = sh.triso_particles();
@@ -721,14 +716,15 @@ pub fn assemble_explicit_triso_from_centres_with(
                 seed.wrapping_add(k as u64),
             )
             .unwrap_or_else(|e| panic!("random TRISO packing {k}: {e}"));
-            let out = outram_mc_libs::pebble_beds::triso_lattice::create_triso_lattice(&outram_mc_libs::pebble_beds::triso_lattice::Trisos { centres: centres.to_vec(), radius: r_part, universe: TRISO_PARTICLE_UNIVERSE }, &outram_mc_libs::pebble_beds::triso_lattice::TrisoGrid { lower_left: Position::new(-r_fz, -r_fz, -r_fz), pitch: [pitch; 3], shape: [TILES; 3] }, mat::GRAPHITE, None, outram_mc_libs::pebble_beds::triso_lattice::TrisoLatticeBase {
-                    surface: surfaces.len(),
-                    cell: cells.len(),
-                    universe: universes.len(), lattice_id: RANDOM_TRISO_LATTICE_ID + k as i32 });
-            surfaces.extend(out.surfaces);
-            cells.extend(out.cells);
-            universes.extend(out.universes);
-            random_lattices.push(out.lattice);
+            random_lattices.push(openmc::create_triso_lattice(
+                &centres,
+                r_part,
+                &sh.particle,
+                [-r_fz; 3],
+                [pitch; 3],
+                [TILES; 3],
+                &graphite,
+            ));
         }
     }
     let n_random = random_lattices.len();
@@ -748,28 +744,20 @@ pub fn assemble_explicit_triso_from_centres_with(
 
     // Empty tiles and the lattice `outer`: all helium. Two cells, because an
     // empty region would be all space and one sphere's inside/outside covers
-    // the tile (surface 6, the site-0 pebble sphere at the tile centre).
-    let helium_u = universes.len();
-    let mut idx = Vec::new();
-    for rg in [Rgn::ins(6), Rgn::out(6)] {
-        idx.push(cells.len());
-        cells.push(Cell::material(
-            TILE_HELIUM_CELL_ID,
-            rg.0,
-            mat::HELIUM,
-            None,
-        ));
-    }
-    universes.push(Universe::new(helium_u as i32, idx));
+    // the tile (the site-0 pebble sphere at the tile centre).
+    let helium = sh.slots.m(mat::HELIUM).clone();
+    let helium_universe = openmc::Universe::new(vec![
+        openmc::Cell::new(&helium, -&sh.site0.1).id(TILE_HELIUM_CELL_ID),
+        openmc::Cell::new(&helium, !&sh.site0.1).id(TILE_HELIUM_CELL_ID),
+    ])
+    .id(HELIUM_TILE_UNIVERSE_ID);
 
     let mut partners: Vec<Vec<usize>> = vec![Vec::new(); bed.centres.len()];
     for &(i, j) in &bed.overlaps {
         partners[i].push(j);
     }
-    let sphere = |c: [f64; 3], rad: f64| {
-        SurfaceKind::sphere(c[0], c[1], c[2], rad, BoundaryType::Transmissive)
-    };
-    let mut tile_universe: Vec<((i32, i32, i32), usize)> = Vec::with_capacity(bed.tile_balls.len());
+    let sphere = |c: [f64; 3], rad: f64| openmc::SphereAt(c.map(cm_exact), cm_exact(rad));
+    let mut tile_universe: Vec<((i32, i32, i32), openmc::Universe)> = Vec::with_capacity(bed.tile_balls.len());
     for (ord, (&(a, b, l), balls)) in bed.tile_balls.iter().enumerate() {
         let v = ord + 1; // variant 0 is the shared helium universe
         assert!(
@@ -791,7 +779,7 @@ pub fn assemble_explicit_triso_from_centres_with(
         // Bisector planes of the overlapping pairs that are both in this tile.
         // If only one ball of a pair reaches the tile, the lens (inside both)
         // is outside the tile and needs no plane here.
-        let mut cuts: Vec<Vec<RegionToken>> = vec![Vec::new(); balls.len()];
+        let mut cuts: Vec<Vec<openmc::Region>> = vec![Vec::new(); balls.len()];
         for (k, &i) in balls.iter().enumerate() {
             for &j in &partners[i] {
                 let Some(&kj) = site.get(&j) else { continue };
@@ -804,115 +792,62 @@ pub fn assemble_explicit_triso_from_centres_with(
                     0.5 * (ci[1] + cj[1]),
                     0.5 * (ci[2] + cj[2]),
                 ];
-                let s = surfaces.len();
-                surfaces.push(SurfaceKind::Plane(Plane {
-                    a: n[0],
-                    b: n[1],
-                    c: n[2],
-                    d: n[0] * m[0] + n[1] * m[1] + n[2] * m[2],
-                    bc: BoundaryType::Transmissive,
-                }));
+                let plane = openmc::Plane(n[0], n[1], n[2], cm_exact(n[0] * m[0] + n[1] * m[1] + n[2] * m[2]));
                 // Inside (n.x < n.m) is ball i's side, Outside ball j's.
-                cuts[k].push(ins(s));
-                cuts[kj].push(out(s));
+                cuts[k].push(-&plane);
+                cuts[kj].push(!&plane);
             }
         }
-        let mut idx = Vec::new();
-        let mut helium: Option<Rgn> = None;
+        let mut cells = Vec::new();
+        let mut helium_region = openmc::Region::all();
         for (k, &i) in balls.iter().enumerate() {
             let lc = local(i);
             let id = base + k as i32;
-            let pb = surfaces.len();
-            surfaces.push(sphere(lc, r));
-            let clip = |rg: Rgn| cuts[k].iter().fold(rg, |acc, &t| acc.and(Rgn(vec![t])));
+            let pb = sphere(lc, r);
+            let clip = |rg: openmc::Region| cuts[k].iter().fold(rg, |acc, t| acc & t.clone());
             if bed.fuel[i] {
-                let fz = surfaces.len();
-                surfaces.push(sphere(lc, r_fz));
-                idx.push(cells.len());
-                // The record's lattice (1), or random packing (fuel ball
-                // ordinal mod K) for every piece of this ball (2..).
-                let lattice = if n_random == 0 { 1 } else { 2 + fuel_ordinal[i] % n_random };
-                cells.push(Cell::fill(
-                    TILE_FUEL_ZONE_CELL_ID + id,
-                    inside(fz).tokens(),
-                    CellFill::Lattice(lattice),
-                    Position::new(lc[0], lc[1], lc[2]),
-                ));
-                idx.push(cells.len());
-                cells.push(Cell::material(
-                    TILE_FUEL_SHELL_CELL_ID + id,
-                    clip(Rgn::out(fz).and(Rgn::ins(pb))).0,
-                    mat::GRAPHITE,
-                    None,
-                ));
+                let fz = sphere(lc, r_fz);
+                // The record's lattice, or random packing (fuel ball ordinal
+                // mod K) for every piece of this ball.
+                let lattice = if n_random == 0 { &sh.triso_lattice } else { &random_lattices[fuel_ordinal[i] % n_random] };
+                cells.push(
+                    openmc::Cell::new(lattice, -&fz)
+                        .id(TILE_FUEL_ZONE_CELL_ID + id)
+                        .translation_at(Position::new(lc[0], lc[1], lc[2])),
+                );
+                cells.push(openmc::Cell::new(&graphite, clip(!&fz & -&pb)).id(TILE_FUEL_SHELL_CELL_ID + id));
             } else {
-                idx.push(cells.len());
-                cells.push(Cell::material(
-                    TILE_DUMMY_BALL_CELL_ID + id,
-                    clip(Rgn::ins(pb)).0,
-                    moderator_slot,
-                    None,
-                ));
+                cells.push(openmc::Cell::new(sh.slots.m(moderator_slot), clip(-&pb)).id(TILE_DUMMY_BALL_CELL_ID + id));
             }
-            helium = Some(match helium {
-                None => Rgn::out(pb),
-                Some(h) => h.and(Rgn::out(pb)),
-            });
+            helium_region = helium_region & !&pb;
         }
-        let helium = helium.expect("a tile in the map holds a ball");
-        idx.push(cells.len());
-        cells.push(Cell::material(
-            TILE_HELIUM_CELL_ID + base,
-            helium.0,
-            mat::HELIUM,
-            None,
-        ));
-        let u = universes.len();
-        universes.push(Universe::new(u as i32, idx));
-        tile_universe.push(((a, b, l), u));
+        assert!(!balls.is_empty(), "a tile in the map holds a ball");
+        cells.push(openmc::Cell::new(&helium, helium_region).id(TILE_HELIUM_CELL_ID + base));
+        let universe = openmc::Universe::new(cells).id(TILE_UNIVERSE_ID_BASE + v as i32);
+        tile_universe.push(((a, b, l), universe));
     }
 
-    let nr = bed.n_rings as i32;
-    let placeholder: Vec<Vec<Vec<usize>>> = (0..bed.n_levels)
-        .map(|_| {
-            (0..bed.n_rings)
-                .rev()
-                .map(|q| vec![helium_u; if q == 0 { 1 } else { 6 * q }])
-                .collect()
-        })
-        .collect();
-    let mut bed_lattice = HexLattice::from_rings_3d(
-        0,
-        HexOrientation::Y,
-        Position::new(0.0, 0.0, bed.lattice_centre_z()),
-        lat_pitch,
-        lat_height,
-        &placeholder,
-        Some(helium_u),
-    );
-    for &((a, b, l), u) in &tile_universe {
-        let i = [a + nr - 1, b + nr - 1, l];
-        debug_assert!(bed_lattice.are_valid_indices(i));
-        let flat = bed_lattice.flat_index(i);
-        bed_lattice.universes[flat] = u as i32;
-    }
     let tiles = bed.n_levels * (3 * bed.n_rings * (bed.n_rings - 1) + 1);
-
-    sh.surfaces = surfaces;
-    sh.cells = cells;
-    sh.universes = universes;
-    sh.finish(
-        bed_lattice,
-        tiles,
+    let levels = hex_levels(
+        bed.n_rings,
+        bed.n_levels,
         lat_pitch,
         lat_height,
-        PebbleBed::Explicit(bed),
-        random_lattices,
+        tile_universe.into_iter().map(|((a, b, l), u)| (a, b, l, u)),
+        &helium_universe,
+    );
+    let bed_lattice = openmc::HexLattice::stacked_from_cm(
+        [0.0, 0.0, bed.lattice_centre_z()],
+        [lat_pitch, lat_height],
+        levels,
     )
+    .outer(&helium_universe);
+
+    sh.finish(bed_lattice, tiles, lat_pitch, lat_height, PebbleBed::Explicit(bed))
 }
 
-/// Id of the first random TRISO packing's tracking lattice (gh:#1243).
-pub const RANDOM_TRISO_LATTICE_ID: i32 = 100;
+/// Universe id of the explicit bed's all-helium tile.
+const HELIUM_TILE_UNIVERSE_ID: i32 = 999;
 
 /// Why a DEM bed could not be read or cut ([`read_dem_centres_csv`],
 /// [`trim_to_core_balls`]).

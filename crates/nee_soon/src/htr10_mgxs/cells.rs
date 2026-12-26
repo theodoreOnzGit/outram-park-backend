@@ -78,13 +78,9 @@ use outram_mc_libs::geometry::cell::{inside};
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
 use petir::mathf::RealMath;
-use outram_mc_libs::geometry::cell::{Cell, CellFill, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
-use outram_mc_libs::geometry::lattice::{HexLattice, HexOrientation, Lattice};
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{
-    BoundaryType, Plane, SurfaceKind, };
-use outram_mc_libs::geometry::universe::Universe;
+use outram_mc_libs::outrammc::{self as openmc, cm_exact};
 use outram_mc_libs::physics::transport_csg::SourceBox;
 use outram_mc_libs::tally::mesh::RegularMesh;
 #[cfg(feature = "std")]
@@ -92,10 +88,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::htr10_rmc::bed::{hex_ring, seker_tile_ball, tile_xy, SekerBallId, SekerCell, SekerSite};
 use crate::htr10_rmc::core_design::Htr10CoreDesign;
-use crate::htr10_rmc::core_model::{
-    build_tile_universes, mat, TRISO_MATRIX_UNIVERSE, TRISO_PARTICLE_UNIVERSE,
-};
-use crate::htr10_rmc::core_shell::{ins, out, TrisoBuild};
+use crate::htr10_rmc::core_model::{build_tile_universes, mat};
+use crate::htr10_rmc::core_shell::TrisoBuild;
+use crate::htr10_rmc::csg::{hex_levels, Slots};
 
 /// Which cell: the identity a case or a record names.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -188,59 +183,46 @@ impl Htr10Cell {
     /// If `design` fails `Htr10CoreDesign::check`.
     #[must_use]
     pub fn single_pebble_with(design: &Htr10CoreDesign, majorant_index: usize) -> Self {
+        Self::pebble(design, majorant_index, Slots::new(), None, PebbleCellBoundary::Cube)
+    }
+
+    /// [`Self::single_pebble_with`] with `lattice` in the fuel zone in place
+    /// of the design's own, inside `boundary`.
+    fn pebble(
+        design: &Htr10CoreDesign,
+        majorant_index: usize,
+        slots: Slots,
+        lattice: Option<openmc::RectLattice>,
+        boundary: PebbleCellBoundary,
+    ) -> Self {
         if let Err(e) = design.check() {
             panic!("HTR-10 design refused: {e}");
         }
         let r_pebble = 0.5 * SekerCell::from_paper().ball_diameter;
         let half = r_pebble;
         let triso = TrisoBuild::new(design);
-        // 0..4 TRISO shells, 5 fuel zone, 6 pebble, 7..12 the cube.
-        let mut surfaces = triso.shells();
-        surfaces.push(sphere([0.0; 3], design.fuel_zone_radius_cm));
-        surfaces.push(sphere([0.0; 3], r_pebble));
-        let r = BoundaryType::Reflective;
-        surfaces.extend([
-            SurfaceKind::x_plane(-half, r),
-            SurfaceKind::x_plane(half, r),
-            SurfaceKind::y_plane(-half, r),
-            SurfaceKind::y_plane(half, r),
-            SurfaceKind::z_plane(-half, r),
-            SurfaceKind::z_plane(half, r),
-        ]);
-        let region = intersection((7..13).map(|i| if i % 2 == 1 { out(i) } else { ins(i) }));
-        // Universe 3 (built below) is the pebble.
-        let mut cells = vec![root_cell(region, CellFill::Universe(3), majorant_index)];
-        let triso_first = cells.len();
-        cells.extend(TrisoBuild::cells(0));
-        let [pu, mu] = TrisoBuild::universes(triso_first, TRISO_PARTICLE_UNIVERSE, TRISO_MATRIX_UNIVERSE);
-        let mut universes = vec![
-            Universe::new(0, vec![0]),
-            pu,
-            mu,
-        ];
+        let shells = triso.shells();
+        let site = (sphere([0.0; 3], design.fuel_zone_radius_cm), sphere([0.0; 3], r_pebble));
+        let [particle, matrix] = TrisoBuild::universes(&shells, &slots);
+        let lattice = lattice.unwrap_or_else(|| triso.lattice(&particle, &matrix));
         // One site, fuelled and present: the core's own pebble construction.
         let keys = [(1u32, 1u32)];
-        let key_universe =
-            build_tile_universes(
-                &keys,
-                &[[0.0; 3]],
-                &[(5, 6)],
-                0,
-                mat::GRAPHITE,
-                &mut cells,
-                &mut universes,
-            );
-        debug_assert_eq!(key_universe[&keys[0]], 3);
-        let geometry = Geometry::new(surfaces, cells, universes, vec![Lattice::Rect(triso.lattice(
-                1,
-                TRISO_PARTICLE_UNIVERSE,
-                TRISO_MATRIX_UNIVERSE,
-            ))], 0);
+        let pebble = build_tile_universes(&keys, &[[0.0; 3]], &[site], &lattice, mat::GRAPHITE, &slots)[&keys[0]].clone();
+        let (region, half_extent, volume_cm3) = match boundary {
+            PebbleCellBoundary::Cube => (reflective_cube(half), [half; 3], (2.0 * half).r_powi(3)),
+            PebbleCellBoundary::Sphere { radius_cm } => {
+                assert!(radius_cm > half, "boundary sphere {radius_cm} cm does not enclose the {half} cm pebble");
+                let sphere = openmc::Sphere(cm_exact(radius_cm)).reflective();
+                // The sphere's bounding box: the source sampler rejects points
+                // outside the sphere, and the entropy mesh then covers all fuel.
+                (-&sphere, [radius_cm; 3], 4.0 / 3.0 * core::f64::consts::PI * radius_cm.r_powi(3))
+            }
+        };
         Self {
             kind: CellKind::SinglePebble,
-            geometry,
-            half_extent: [half; 3],
-            volume_cm3: (2.0 * half).r_powi(3),
+            geometry: assemble(vec![root_cell(&pebble, region, majorant_index)], &slots),
+            half_extent,
+            volume_cm3,
             triso_particles: triso.n_particles,
             fuel_balls: 1,
             dummy_balls: 0,
@@ -254,35 +236,17 @@ impl Htr10Cell {
     #[must_use]
     pub fn single_graphite_pebble() -> Self {
         let r_pebble = 0.5 * SekerCell::from_paper().ball_diameter;
-        let r = BoundaryType::Reflective;
-        // 0 the pebble, 1..6 the cube.
-        let mut surfaces = vec![sphere([0.0; 3], r_pebble)];
-        surfaces.extend([
-            SurfaceKind::x_plane(-r_pebble, r),
-            SurfaceKind::x_plane(r_pebble, r),
-            SurfaceKind::y_plane(-r_pebble, r),
-            SurfaceKind::y_plane(r_pebble, r),
-            SurfaceKind::z_plane(-r_pebble, r),
-            SurfaceKind::z_plane(r_pebble, r),
-        ]);
-        let region = intersection((1..7).map(|i| if i % 2 == 1 { out(i) } else { ins(i) }));
-        let mut cells = vec![root_cell(region, CellFill::Universe(1), usize::MAX)];
-        let mut universes = vec![Universe::new(0, vec![0])];
-        // One site, present and not fuelled.
+        let slots = Slots::new();
+        let site = sphere([0.0; 3], r_pebble);
+        let region = reflective_cube(r_pebble);
+        // One site, present and not fuelled, so the lattice is not used.
+        let [particle, matrix] = TrisoBuild::universes(&TrisoBuild::new(&Htr10CoreDesign::default()).shells(), &slots);
+        let unused = openmc::RectLattice::from_cm([0.0; 3], [1.0; 3], vec![vec![vec![particle]]]).outer(&matrix);
         let keys = [(0u32, 1u32)];
-        let key_universe = build_tile_universes(
-            &keys,
-            &[[0.0; 3]],
-            &[(0, 0)],
-            0,
-            mat::GRAPHITE,
-            &mut cells,
-            &mut universes,
-        );
-        debug_assert_eq!(key_universe[&keys[0]], 1);
+        let pebble = build_tile_universes(&keys, &[[0.0; 3]], &[(site.clone(), site)], &unused, mat::GRAPHITE, &slots)[&keys[0]].clone();
         Self {
             kind: CellKind::SinglePebble,
-            geometry: Geometry::new(surfaces, cells, universes, Vec::new(), 0),
+            geometry: assemble(vec![root_cell(&pebble, region, usize::MAX)], &slots),
             half_extent: [r_pebble; 3],
             volume_cm3: (2.0 * r_pebble).r_powi(3),
             triso_particles: 0,
@@ -327,38 +291,28 @@ impl Htr10Cell {
         centres: &[Position],
         boundary: PebbleCellBoundary,
     ) -> Self {
-        let mut cell = Self::single_pebble_with(design, majorant_index);
         let r_part = design.triso_radii_cm[4];
         let r_fz = design.fuel_zone_radius_cm;
         const TILES: usize = 10;
         let pitch = 2.0 * r_fz / TILES as f64;
-        let g = &mut cell.geometry;
-        let lattice_id = match &g.lattices[0] {
-            Lattice::Rect(l) => l.id,
-            Lattice::Hex(l) => l.id,
-        };
-        let out = outram_mc_libs::pebble_beds::triso_lattice::create_triso_lattice(&outram_mc_libs::pebble_beds::triso_lattice::Trisos { centres: centres.to_vec(), radius: r_part, universe: TRISO_PARTICLE_UNIVERSE }, &outram_mc_libs::pebble_beds::triso_lattice::TrisoGrid { lower_left: Position::new(-r_fz, -r_fz, -r_fz), pitch: [pitch; 3], shape: [TILES; 3] }, mat::GRAPHITE, None, outram_mc_libs::pebble_beds::triso_lattice::TrisoLatticeBase {
-                surface: g.surfaces.len(),
-                cell: g.cells.len(),
-                universe: g.universes.len(), lattice_id: lattice_id });
-        assert_eq!(out.partly_outside, 0, "a TRISO particle leaves the fuel-zone lattice");
-        g.surfaces.extend(out.surfaces);
-        g.cells.extend(out.cells);
-        g.universes.extend(out.universes);
-        g.lattices[0] = Lattice::Rect(out.lattice);
+        assert!(
+            centres.iter().all(|c| [c.x, c.y, c.z].iter().all(|x| x.abs() + r_part <= r_fz)),
+            "a TRISO particle leaves the fuel-zone lattice"
+        );
+        let slots = Slots::new();
+        let shells = TrisoBuild::new(design).shells();
+        let [particle, _] = TrisoBuild::universes(&shells, &slots);
+        let lattice = openmc::create_triso_lattice(
+            centres,
+            r_part,
+            &particle,
+            [-r_fz; 3],
+            [pitch; 3],
+            [TILES; 3],
+            slots.m(mat::GRAPHITE),
+        );
+        let mut cell = Self::pebble(design, majorant_index, slots, Some(lattice), boundary);
         cell.triso_particles = centres.len();
-        if let PebbleCellBoundary::Sphere { radius_cm } = boundary {
-            let r_pebble = cell.half_extent[0];
-            assert!(radius_cm > r_pebble, "boundary sphere {radius_cm} cm does not enclose the {r_pebble} cm pebble");
-            let idx = g.surfaces.len();
-            g.surfaces.push(SurfaceKind::sphere(0.0, 0.0, 0.0, radius_cm, BoundaryType::Reflective));
-            // cell 0 is the root cell filled with the pebble universe
-            g.cells[0].region = inside(idx).tokens();
-            // The sphere's bounding box: the source sampler rejects points
-            // outside the sphere, and the entropy mesh then covers all fuel.
-            cell.half_extent = [radius_cm; 3];
-            cell.volume_cm3 = 4.0 / 3.0 * core::f64::consts::PI * radius_cm.r_powi(3);
-        }
         cell
     }
 
@@ -466,42 +420,26 @@ impl Htr10Cell {
             .collect();
         let is_fuel = |id: SekerBallId| fuel.contains(&id);
 
-        // Surfaces: 0..4 TRISO, 5/6 site 0's pair, 7..12 the prism, 13/14 the
-        // slab, then the pairs of sites 1..22 (the core's layout, so site 0's
-        // pair is 5/6 as `build_tile_universes` expects of any caller).
+        let slots = Slots::new();
         let triso = TrisoBuild::new(design);
         let site_centres: Vec<[f64; 3]> = SekerSite::ALL.iter().map(|s| cell.site_centre(*s)).collect();
-        let mut surfaces = triso.shells();
-        surfaces.push(sphere(site_centres[0], design.fuel_zone_radius_cm));
-        surfaces.push(sphere(site_centres[0], r_ball));
-        for (nx, ny, d) in prism.faces() {
-            surfaces.push(SurfaceKind::Plane(Plane {
-                a: nx,
-                b: ny,
-                c: 0.0,
-                d,
-                bc: BoundaryType::Reflective,
-            }));
-        }
-        surfaces.push(SurfaceKind::z_plane(-0.5 * h, BoundaryType::Reflective));
-        surfaces.push(SurfaceKind::z_plane(0.5 * h, BoundaryType::Reflective));
-        let mut site_surfaces = vec![(5usize, 6usize); site_centres.len()];
-        for (s, pair) in site_surfaces.iter_mut().enumerate().skip(1) {
-            *pair = (surfaces.len(), surfaces.len() + 1);
-            surfaces.push(sphere(site_centres[s], design.fuel_zone_radius_cm));
-            surfaces.push(sphere(site_centres[s], r_ball));
-        }
-        let region = intersection((7..13).map(ins).chain([out(13), ins(14)]));
-
-        let mut cells = vec![root_cell(region, CellFill::Lattice(0), majorant_index)];
-        let triso_first = cells.len();
-        cells.extend(TrisoBuild::cells(0));
-        let [pu, mu] = TrisoBuild::universes(triso_first, TRISO_PARTICLE_UNIVERSE, TRISO_MATRIX_UNIVERSE);
-        let mut universes = vec![
-            Universe::new(0, vec![0]),
-            pu,
-            mu,
-        ];
+        // The surfaces are made in the order the index-based builder pushed
+        // them, so the lowered geometry numbers them the same way.
+        let shells = triso.shells();
+        let pair = |c: [f64; 3]| (sphere(c, design.fuel_zone_radius_cm), sphere(c, r_ball));
+        let first = pair(site_centres[0]);
+        let faces: Vec<openmc::Surface> = prism
+            .faces()
+            .iter()
+            .map(|&(nx, ny, d)| openmc::Plane(nx, ny, 0.0, cm_exact(d)).reflective())
+            .collect();
+        let bottom = openmc::ZPlane(cm_exact(-0.5 * h)).reflective();
+        let top = openmc::ZPlane(cm_exact(0.5 * h)).reflective();
+        let mut site_surfaces = vec![first];
+        site_surfaces.extend(site_centres.iter().skip(1).map(|&c| pair(c)));
+        let region = faces.iter().fold(openmc::Region::all(), |r, f| r & -f) & !&bottom & -&top;
+        let [particle, matrix] = TrisoBuild::universes(&shells, &slots);
+        let triso_lattice = triso.lattice(&particle, &matrix);
         // Every ball present (nothing is rejected inside a cell); fuel by the
         // identities above. The all-absent (helium) key is the lattice outer,
         // as the core's for Şeker's bed.
@@ -522,37 +460,19 @@ impl Htr10Cell {
             }
         }
         keys.sort_unstable();
-        let key_universe = build_tile_universes(
-            &keys,
-            &site_centres,
-            &site_surfaces,
+        let key_universe =
+            build_tile_universes(&keys, &site_centres, &site_surfaces, &triso_lattice, mat::GRAPHITE, &slots);
+        let outer_universe = key_universe[&outer_key].clone();
+        let levels = hex_levels(
+            n_cover,
             1,
-            mat::GRAPHITE,
-            &mut cells,
-            &mut universes,
-        );
-        let outer_universe = key_universe[&outer_key];
-        let placeholder: Vec<Vec<Vec<usize>>> = vec![(0..n_cover)
-            .rev()
-            .map(|r| vec![outer_universe; if r == 0 { 1 } else { 6 * r }])
-            .collect()];
-        let mut bed = HexLattice::from_rings_3d(
-            0,
-            HexOrientation::Y,
-            Position::ZERO,
             pitch,
             h,
-            &placeholder,
-            Some(outer_universe),
+            tile_keys.iter().map(|&(a, b, key)| (a, b, 0, key_universe[&key].clone())),
+            &outer_universe,
         );
-        for &(a, b, key) in &tile_keys {
-            let flat = bed.flat_index([a + nr - 1, b + nr - 1, 0]);
-            bed.universes[flat] = key_universe[&key] as i32;
-        }
-        let geometry = Geometry::new(surfaces, cells, universes, vec![
-                Lattice::Hex(bed),
-                Lattice::Rect(triso.lattice(1, TRISO_PARTICLE_UNIVERSE, TRISO_MATRIX_UNIVERSE)),
-            ], 0);
+        let bed = openmc::HexLattice::stacked_from_cm([0.0; 3], [pitch, h], levels).outer(&outer_universe);
+        let geometry = assemble(vec![root_cell(&bed, region, majorant_index)], &slots);
         let fuel_balls = fuel.len();
         let dummy_balls = balls.len() - fuel_balls;
         let balls = balls.iter().map(|&id| (centre(id), is_fuel(id))).collect();
@@ -687,29 +607,36 @@ fn ball_centre(cell: &SekerCell, id: SekerBallId) -> [f64; 3] {
     [tx + lx, ty + ly, zc]
 }
 
-fn sphere(c: [f64; 3], r: f64) -> SurfaceKind {
-    SurfaceKind::sphere(c[0], c[1], c[2], r, BoundaryType::Transmissive)
+fn sphere(c: [f64; 3], r: f64) -> openmc::Surface {
+    openmc::SphereAt(c.map(cm_exact), cm_exact(r))
 }
 
-/// The intersection of half-spaces, in RPN.
-fn intersection(tokens: impl IntoIterator<Item = RegionToken>) -> Vec<RegionToken> {
-    let mut v = Vec::new();
-    for (n, t) in tokens.into_iter().enumerate() {
-        v.push(t);
-        if n > 0 {
-            v.push(RegionToken::Intersection);
-        }
-    }
-    v
+/// The inside of a reflective cube of half-side `half` \[cm\] about the origin.
+fn reflective_cube(half: f64) -> openmc::Region {
+    let [lo, hi] = [cm_exact(-half), cm_exact(half)];
+    let [x0, x1] = [openmc::XPlane(lo).reflective(), openmc::XPlane(hi).reflective()];
+    let [y0, y1] = [openmc::YPlane(lo).reflective(), openmc::YPlane(hi).reflective()];
+    let [z0, z1] = [openmc::ZPlane(lo).reflective(), openmc::ZPlane(hi).reflective()];
+    !&x0 & -&x1 & !&y0 & -&y1 & !&z0 & -&z1
 }
 
-fn root_cell(region: Vec<RegionToken>, fill: CellFill, majorant_index: usize) -> Cell {
-    let c = Cell::fill(1, region, fill, Position::ZERO);
+/// The root cell, delta-tracked with `majorant_index` unless that is
+/// `usize::MAX`.
+fn root_cell<F>(fill: F, region: openmc::Region, majorant_index: usize) -> openmc::Cell
+where
+    F: Into<openmc::Fill>,
+{
+    let cell = openmc::Cell::new(fill, region).id(1);
     if majorant_index == usize::MAX {
-        c
+        cell
     } else {
-        c.delta_tracked(majorant_index)
+        cell.delta_tracked(majorant_index)
     }
+}
+
+/// The geometry rooted at `cells`, its materials numbered by slot.
+fn assemble(cells: Vec<openmc::Cell>, slots: &Slots) -> Geometry {
+    openmc::Geometry::new(cells).materials(&slots.all()).lower().geometry
 }
 
 #[cfg(test)]

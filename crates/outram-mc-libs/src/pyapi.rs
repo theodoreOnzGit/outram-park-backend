@@ -757,6 +757,93 @@ impl RectLattice {
     }
 }
 
+/// `openmc.model.create_triso_lattice`: the tracking lattice for particles of
+/// one radius. Each occupied tile is a universe of the background material and
+/// the particle copies that overlap it; the lattice's `outer` is background.
+///
+/// `centres` and `radius` are in the frame of the cell the lattice fills,
+/// `particle` is the universe of one particle centred at its origin (OpenMC's
+/// `TRISO` fill), and `lower_left`, `pitch` and `shape` are the grid's.
+/// Lengths are in cm, kept bit for bit. The binning and the order of
+/// surfaces, cells and universes are
+/// [`crate::pebble_beds::triso_lattice::create_triso_lattice`]'s.
+#[must_use]
+pub fn create_triso_lattice(
+    centres: &[Position],
+    radius: f64,
+    particle: &Universe,
+    lower_left: [f64; 3],
+    pitch: [f64; 3],
+    shape: [usize; 3],
+    background: &Material,
+) -> RectLattice {
+    use crate::pebble_beds::triso_lattice as index;
+    const PARTICLE: usize = usize::MAX;
+    let out = index::create_triso_lattice(
+        &index::Trisos { centres: centres.to_vec(), radius, universe: PARTICLE },
+        &index::TrisoGrid { lower_left: Position::new(lower_left[0], lower_left[1], lower_left[2]), pitch, shape },
+        0,
+        None,
+        index::TrisoLatticeBase { surface: 0, cell: 0, universe: 0, lattice_id: 0 },
+    );
+    let surfaces: Vec<Surface> = out
+        .surfaces
+        .iter()
+        .map(|s| match s {
+            SurfaceKind::XPlane(p) => XPlane(cm_exact(p.x0)),
+            SurfaceKind::Sphere(p) => SphereAt([cm_exact(p.x0), cm_exact(p.y0), cm_exact(p.z0)], cm_exact(p.r)),
+            _ => unreachable!("the TRISO lattice adds one x-plane and spheres"),
+        })
+        .collect();
+    let region = |tokens: &[RegionToken]| {
+        let mut stack: Vec<Region> = Vec::new();
+        for t in tokens {
+            let next = match t {
+                RegionToken::HalfSpace { surface_idx, sense: HalfSpaceSense::Inside } => -&surfaces[*surface_idx],
+                RegionToken::HalfSpace { surface_idx, sense: HalfSpaceSense::Outside } => !&surfaces[*surface_idx],
+                RegionToken::Complement => !stack.pop().expect("an operand"),
+                RegionToken::Intersection | RegionToken::Union => {
+                    let b = stack.pop().expect("an operand");
+                    let a = stack.pop().expect("an operand");
+                    if matches!(t, RegionToken::Intersection) { a & b } else { a | b }
+                }
+            };
+            stack.push(next);
+        }
+        stack.pop().unwrap_or_else(Region::all)
+    };
+    let universes: Vec<Universe> = out
+        .universes
+        .iter()
+        .map(|u| {
+            Universe::new(
+                u.cell_indices
+                    .iter()
+                    .map(|&ci| {
+                        let c = &out.cells[ci];
+                        let cell = match c.fill {
+                            CellFill::Material(_) => Cell::new(background, region(&c.region)),
+                            CellFill::Universe(PARTICLE) => Cell::new(particle, region(&c.region)).translation_at(c.translation),
+                            _ => unreachable!("the TRISO lattice fills with background or particles"),
+                        };
+                        cell
+                    })
+                    .collect(),
+            )
+        })
+        .collect();
+    let [nx, ny, _] = shape;
+    // Natural order (x fastest, y and z ascending) to planes of rows, top row
+    // first.
+    let planes: Vec<Vec<Vec<Universe>>> = out
+        .lattice
+        .universes
+        .chunks(nx * ny)
+        .map(|plane| plane.chunks(nx).rev().map(|row| row.iter().map(|&u| universes[u].clone()).collect()).collect())
+        .collect();
+    RectLattice::from_cm(lower_left, pitch, planes).outer(&universes[0])
+}
+
 #[derive(Debug, Clone)]
 struct HexData {
     center: [f64; 3],
@@ -766,6 +853,9 @@ struct HexData {
     /// Axial levels, bottom first; each is its rings, outermost first.
     levels: Vec<Vec<Vec<Universe>>>,
     outer: Option<Universe>,
+    /// Built with a height ([`HexLattice::stacked`]): three-dimensional, also
+    /// when it has one level.
+    axial: bool,
 }
 
 /// `openmc.HexLattice`. Clones are the same lattice.
@@ -789,6 +879,7 @@ impl HexLattice {
             orientation: HexOrientation::Y,
             levels: vec![universes],
             outer: None,
+            axial: false,
         }))
     }
 
@@ -803,6 +894,7 @@ impl HexLattice {
             orientation: HexOrientation::Y,
             levels,
             outer: None,
+            axial: true,
         }))
     }
 
@@ -811,7 +903,7 @@ impl HexLattice {
     /// round trip through `uom`'s metres can move by one ulp).
     #[must_use]
     pub fn stacked_from_cm(center: [f64; 3], pitch: [f64; 2], levels: Vec<Vec<Vec<Universe>>>) -> Self {
-        HexLattice(Arc::new(HexData { center, pitch, orientation: HexOrientation::Y, levels, outer: None }))
+        HexLattice(Arc::new(HexData { center, pitch, orientation: HexOrientation::Y, levels, outer: None, axial: true }))
     }
 
     /// `lattice.orientation = ...`; `Y` unless set, as OpenMC's.
@@ -1224,7 +1316,7 @@ impl Lowering {
                 let center = Position::new(x, y, z);
                 let (id, o, pitch) = (index as i32, data.orientation, data.pitch);
                 CsgLattice::Hex(match levels.as_slice() {
-                    [plane] => CsgHexLattice::from_rings(id, o, center, pitch[0], plane, outer),
+                    [plane] if !data.axial => CsgHexLattice::from_rings(id, o, center, pitch[0], plane, outer),
                     stack => CsgHexLattice::from_rings_3d(id, o, center, pitch[0], pitch[1], stack, outer),
                 })
             }

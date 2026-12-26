@@ -108,24 +108,23 @@
 //! at bed mid-height, so `z_local = refl_top - z_T`. Every zone boundary here
 //! is fixed hardware: nothing but the bed top moves with the loading.
 
-use outram_mc_libs::geometry::cell::{inside, outside};
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
 use petir::mathf::RealMath;
-use outram_mc_libs::geometry::cell::{Cell, CellFill, RegionToken};
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{
-    BoundaryType, Plane, SurfaceKind, XCylinder,
-};
-use outram_mc_libs::geometry::universe::Universe;
+use outram_mc_libs::outrammc::{self as openmc, cm_exact};
 
+use super::csg::Surfaces;
 use super::control_rod::{
     AXIAL_IS_B4C, AXIAL_SECTIONS_CM, N_CONTROL_RODS,
 };
 
 /// First cell id of the reflector's cells, clear of the bed-tile id ranges.
 pub const REFLECTOR_CELL_ID_BASE: i32 = 100_000;
+
+/// First universe id of the control-rod universes.
+pub(super) const ROD_UNIVERSE_ID_BASE: i32 = 3_000;
 
 /// Model bottom, `z_T` \[cm\] (Fig. 4.10).
 pub const MODEL_BOTTOM_ZT_CM: f64 = 610.0;
@@ -448,66 +447,6 @@ pub const FIG_4_10_BOXES: &[Fig410Box] = &[
 // Region building
 // ---------------------------------------------------------------------------
 
-/// A CSG region as a postfix token stream (the convention `Cell` evaluates).
-#[derive(Debug, Clone)]
-pub(crate) struct Rgn(pub Vec<RegionToken>);
-
-impl Rgn {
-    pub(crate) fn ins(i: usize) -> Self {
-        Self(inside(i).tokens())
-    }
-    pub(crate) fn out(i: usize) -> Self {
-        Self(outside(i).tokens())
-    }
-    pub(crate) fn and(mut self, o: Self) -> Self {
-        self.0.extend(o.0);
-        self.0.push(RegionToken::Intersection);
-        self
-    }
-    pub(crate) fn or(mut self, o: Self) -> Self {
-        self.0.extend(o.0);
-        self.0.push(RegionToken::Union);
-        self
-    }
-    pub(crate) fn not(mut self) -> Self {
-        self.0.push(RegionToken::Complement);
-        self
-    }
-}
-
-/// Surface list with de-duplication of coincident z-planes and z-cylinders.
-///
-/// Two surfaces at the same place with different indices are a tracking
-/// hazard: a particle recorded as ON one is re-judged against the other by a
-/// sign that round-off owns. So every z-plane and z-cylinder is looked up
-/// before it is created, and an existing one (including an outer-boundary
-/// one, whose boundary condition then applies) is reused.
-pub(super) fn zplane(surfaces: &mut Vec<SurfaceKind>, z0: f64) -> usize {
-    for (i, s) in surfaces.iter().enumerate() {
-        if let SurfaceKind::ZPlane(p) = s {
-            if (p.z0 - z0).abs() < 1.0e-7 {
-                return i;
-            }
-        }
-    }
-    surfaces.push(SurfaceKind::z_plane(z0, BoundaryType::Transmissive));
-    surfaces.len() - 1
-}
-
-/// See [`zplane`].
-pub(super) fn zcyl(surfaces: &mut Vec<SurfaceKind>, x0: f64, y0: f64, r: f64) -> usize {
-    for (i, s) in surfaces.iter().enumerate() {
-        if let SurfaceKind::ZCylinder(c) = s {
-            if (c.x0 - x0).abs() < 1.0e-9 && (c.y0 - y0).abs() < 1.0e-9 && (c.r - r).abs() < 1.0e-9
-            {
-                return i;
-            }
-        }
-    }
-    surfaces.push(SurfaceKind::z_cylinder(x0, y0, r, BoundaryType::Transmissive));
-    surfaces.len() - 1
-}
-
 /// Where the reflector sits, and what it is made of.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct ReflectorFrame {
@@ -521,16 +460,16 @@ impl ReflectorFrame {
         self.refl_top - zt
     }
     /// The slab `z_T` in `[top, bot]`.
-    pub(super) fn slab(&self, s: &mut Vec<SurfaceKind>, zt_top: f64, zt_bot: f64) -> Rgn {
-        let lo = zplane(s, self.lz(zt_bot));
-        let hi = zplane(s, self.lz(zt_top));
-        Rgn::out(lo).and(Rgn::ins(hi))
+    pub(super) fn slab(&self, s: &mut Surfaces, zt_top: f64, zt_bot: f64) -> openmc::Region {
+        let lo = s.zplane(self.lz(zt_bot));
+        let hi = s.zplane(self.lz(zt_top));
+        !&lo & -&hi
     }
     /// The annulus `r in [r_in, r_out]` about the core axis.
-    pub(super) fn annulus(&self, s: &mut Vec<SurfaceKind>, r_in: f64, r_out: f64) -> Rgn {
-        let o = Rgn::ins(zcyl(s, 0.0, 0.0, r_out));
+    pub(super) fn annulus(&self, s: &mut Surfaces, r_in: f64, r_out: f64) -> openmc::Region {
+        let o = -&s.zcyl(0.0, 0.0, r_out);
         if r_in > 0.0 {
-            Rgn::out(zcyl(s, 0.0, 0.0, r_in)).and(o)
+            !&s.zcyl(0.0, 0.0, r_in) & o
         } else {
             o
         }
@@ -555,22 +494,22 @@ pub(super) struct ReflectorOptions {
     pub rod_lower_ends_zt_cm: [f64; N_CONTROL_RODS],
 }
 
-/// Material slots the reflector needs, supplied by `core_model` so this module
+/// Materials the reflector needs, supplied by `core_model` so this module
 /// never hard-codes an index into the material set.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub(super) struct ReflectorMaterials {
     /// The coolant slot (`mat::HELIUM`): ~~Helium (near void).~~ natural
     /// helium at 300.15 K and 101.33 kPa since 2026-10-01 (gh:#426; it was an
     /// empty material, i.e. exact vacuum), or vacuum under the
     /// `OUTRAM_HTR10_VACUUM_COOLANT` ablation. Fills the empty rod, KLAK,
     /// coolant and irradiation channels.
-    pub helium: usize,
+    pub helium: openmc::Material,
     /// B4C of the rod absorber rings.
-    pub b4c: usize,
+    pub b4c: openmc::Material,
     /// Rod sleeve stainless steel.
-    pub steel: usize,
+    pub steel: openmc::Material,
     /// Iron of the rod joints and ends.
-    pub iron: usize,
+    pub iron: openmc::Material,
 }
 
 /// The pieces of one channel's cross-section, as regions, and where a zone box
@@ -578,20 +517,18 @@ pub(super) struct ReflectorMaterials {
 struct BuiltChannel {
     ch: ReflectorChannel,
     /// Round cross-section (every channel; for KLAK, the round sections).
-    round: usize,
+    round: openmc::Surface,
     /// KLAK slot: its region, when this is a KLAK channel.
-    slot: Option<Rgn>,
+    slot: Option<openmc::Region>,
 }
 
-/// **Build the reflector**: append its surfaces and cells, and return the root
-/// cells in search order.
+/// **Build the reflector**: its cells of the root universe, in search order.
 ///
 /// `zone_material(box)` maps a Fig. 4.10 box to a material slot (by its zone
 /// and, with temperature zones, gh:#1138, its region), with the
 /// p. 242 corrections already applied (see `core_model::mat::for_zone_mc`).
 ///
-/// The rod universe (when rods are built) is appended to `universes` and every
-/// rod channel is a translated fill of it.
+/// Every rod channel is a translated fill of its rod universe.
 ///
 /// # Panics
 ///
@@ -599,27 +536,21 @@ struct BuiltChannel {
 /// inside a box it overlaps. Either would mean the box's cut-out is wrong;
 /// the Fig. 4.10 map was drawn around the borings, and this asserts it.
 pub(super) fn build_reflector(
-    surfaces: &mut Vec<SurfaceKind>,
-    cells: &mut Vec<Cell>,
-    universes: &mut Vec<Universe>,
+    s: &mut Surfaces,
     frame: ReflectorFrame,
     opts: ReflectorOptions,
-    mats: ReflectorMaterials,
-    zone_material: impl Fn(&Fig410Box) -> usize,
-) -> Vec<usize> {
-    let s = surfaces;
-    let mut root: Vec<usize> = Vec::new();
+    mats: &ReflectorMaterials,
+    zone_material: impl Fn(&Fig410Box) -> openmc::Material,
+) -> Vec<openmc::Cell> {
+    let mut root: Vec<openmc::Cell> = Vec::new();
     // Reflector cell ids start here, clear of the bed-tile id ranges
     // (`core_model::tile_cell_role`).
     let mut next_id = REFLECTOR_CELL_ID_BASE;
-    let push = |cells: &mut Vec<Cell>, c: Cell| -> usize {
-        cells.push(c);
-        cells.len() - 1
-    };
     let mut new_id = || {
         next_id += 1;
         next_id
     };
+    let cell = |id: i32, m: &openmc::Material, region: openmc::Region| openmc::Cell::new(m, region).id(id);
 
     // --- channels -------------------------------------------------------
     let channels = reflector_channels();
@@ -631,7 +562,7 @@ pub(super) fn build_reflector(
             ChannelKind::ControlRod | ChannelKind::Irradiation => ROD_CHANNEL_RADIUS_CM,
             ChannelKind::AbsorberBall => KLAK_RADIUS_CM,
         };
-        let round = zcyl(s, x, y, r);
+        let round = s.zcyl(x, y, r);
         let slot = (ch.kind == ChannelKind::AbsorberBall).then(|| {
             // Tangential slot: two R30 end cylinders 100 mm apart along the
             // tangent, joined by a 60 mm wide box (Fig. 4.7).
@@ -642,28 +573,16 @@ pub(super) fn build_reflector(
             let end = |sgn: f64| [x + sgn * half * et[0], y + sgn * half * et[1]];
             let [ax, ay] = end(1.0);
             let [bx_, by] = end(-1.0);
-            let ca = zcyl(s, ax, ay, KLAK_RADIUS_CM);
-            let cb = zcyl(s, bx_, by, KLAK_RADIUS_CM);
-            let mut plane = |n: [f64; 2], d: f64| {
-                s.push(SurfaceKind::Plane(Plane {
-                    a: n[0],
-                    b: n[1],
-                    c: 0.0,
-                    d,
-                    bc: BoundaryType::Transmissive,
-                }));
-                s.len() - 1
-            };
+            let ca = s.zcyl(ax, ay, KLAK_RADIUS_CM);
+            let cb = s.zcyl(bx_, by, KLAK_RADIUS_CM);
+            let plane = |n: [f64; 2], d: f64| openmc::Plane(n[0], n[1], 0.0, cm_exact(d));
             let r_hi = plane(er, rc + KLAK_RADIUS_CM);
             let r_lo = plane(er, rc - KLAK_RADIUS_CM);
             // e_t . (x, y) of the centre is 0, so the flanks sit at +/- half.
             let t_hi = plane(et, half);
             let t_lo = plane(et, -half);
-            let rect = Rgn::ins(r_hi)
-                .and(Rgn::out(r_lo))
-                .and(Rgn::ins(t_hi))
-                .and(Rgn::out(t_lo));
-            Rgn::ins(ca).or(Rgn::ins(cb)).or(rect)
+            let rect = -&r_hi & !&r_lo & -&t_hi & !&t_lo;
+            -&ca | -&cb | rect
         });
         built.push(BuiltChannel {
             ch: *ch,
@@ -673,16 +592,9 @@ pub(super) fn build_reflector(
     }
 
     // Hot gas duct, horizontal along +x, rho 90 -> 190 (p. 242).
-    s.push(SurfaceKind::XCylinder(XCylinder {
-        y0: 0.0,
-        z0: frame.lz(HOT_GAS_DUCT_AXIS_ZT_CM),
-        r: HOT_GAS_DUCT_RADIUS_CM,
-        bc: BoundaryType::Transmissive,
-    }));
-    let duct_cyl = s.len() - 1;
-    s.push(SurfaceKind::x_plane(0.0, BoundaryType::Transmissive));
-    let x_pos = s.len() - 1;
-    let duct = || Rgn::ins(duct_cyl).and(Rgn::out(x_pos));
+    let duct_cyl = openmc::XCylinder(cm_exact(0.0), cm_exact(frame.lz(HOT_GAS_DUCT_AXIS_ZT_CM)), cm_exact(HOT_GAS_DUCT_RADIUS_CM));
+    let x_pos = openmc::XPlane(cm_exact(0.0));
+    let duct = || -&duct_cyl & !&x_pos;
     let duct_zt = (
         HOT_GAS_DUCT_AXIS_ZT_CM - HOT_GAS_DUCT_RADIUS_CM,
         HOT_GAS_DUCT_AXIS_ZT_CM + HOT_GAS_DUCT_RADIUS_CM,
@@ -705,38 +617,28 @@ pub(super) fn build_reflector(
     // order of first appearance over the rods; a bank (all ten equal) builds
     // exactly the one universe it built before per-rod positions existed, so
     // its geometry is unchanged cell for cell.
-    let mut rod_universe_at: Vec<(u64, usize)> = Vec::new();
-    let mut build_rod_universe = |s: &mut Vec<SurfaceKind>,
-                                  cells: &mut Vec<Cell>,
-                                  universes: &mut Vec<Universe>,
-                                  rod_lower_end_zt_cm: f64|
-     -> usize {
+    let mut rod_universe_at: Vec<(u64, openmc::Universe)> = Vec::new();
+    let mut build_rod_universe = |s: &mut Surfaces, rod_lower_end_zt_cm: f64, universe_id: i32| -> openmc::Universe {
         // Surfaces pushed fresh, never shared with the root frame: a
         // rod-local cylinder is a different physical surface for every rod.
-        let mut cyl = |r: f64| {
-            s.push(SurfaceKind::z_cylinder(0.0, 0.0, r, BoundaryType::Transmissive));
-            s.len() - 1
-        };
+        let mut cyl = |r: f64| s.keep_cylinder(0.0, 0.0, r, openmc::ZCylinder(cm_exact(r)));
         let [c275, c295, c300, c525, c530, c550] =
             [2.75, 2.95, 3.00, 5.25, 5.30, 5.50].map(&mut cyl);
         let mut idx = Vec::new();
-        let he = mats.helium;
+        let he = &mats.helium;
         // Everything outside the outer sleeve (the channel gap and beyond),
         // and the rod bore.
-        idx.push(push(cells, Cell::material(new_id(), Rgn::out(c550).0, he, None)));
-        idx.push(push(cells, Cell::material(new_id(), Rgn::ins(c275).0, he, None)));
+        idx.push(cell(new_id(), he, !&c550));
+        idx.push(cell(new_id(), he, -&c275));
         // Sections from the lower end up: z_T of each section's lower end.
         let mut zt_lo = rod_lower_end_zt_cm;
-        let wall = Rgn::out(c275).and(Rgn::ins(c550));
+        let wall = !&c275 & -&c550;
         // Below the rod: empty channel.
-        let p_end = zplane(s, frame.lz(zt_lo));
-        idx.push(push(
-            cells,
-            Cell::material(new_id(), wall.clone().and(Rgn::ins(p_end)).0, he, None),
-        ));
+        let p_end = s.zplane(frame.lz(zt_lo));
+        idx.push(cell(new_id(), he, wall.clone() & -&p_end));
         for (&len, &is_b4c) in AXIAL_SECTIONS_CM.iter().zip(AXIAL_IS_B4C.iter()) {
             let zt_hi = zt_lo - len;
-            let lo = zplane(s, frame.lz(zt_lo));
+            let lo = s.zplane(frame.lz(zt_lo));
             // A section that reaches the model top runs on up, unbounded: the
             // channel cell's own top (z_T = 0) closes it. ~~`|| i + 1 ==
             // len`~~ (2026-10-05, gh:#580): the rod's top section is bounded
@@ -744,25 +646,25 @@ pub(super) fn build_reflector(
             // model, and helium fills the channel above (below the loop).
             let last = zt_hi <= 0.0;
             let slab = if last {
-                Rgn::out(lo)
+                !&lo
             } else {
-                Rgn::out(lo).and(Rgn::ins(zplane(s, frame.lz(zt_hi))))
+                !&lo & -&s.zplane(frame.lz(zt_hi))
             };
             if is_b4c {
                 let shells = [
-                    (c275, c295, mats.steel),
-                    (c295, c300, he),
-                    (c300, c525, mats.b4c),
-                    (c525, c530, he),
-                    (c530, c550, mats.steel),
+                    (&c275, &c295, &mats.steel),
+                    (&c295, &c300, he),
+                    (&c300, &c525, &mats.b4c),
+                    (&c525, &c530, he),
+                    (&c530, &c550, &mats.steel),
                 ];
                 for (a, b, m) in shells {
-                    let reg = Rgn::out(a).and(Rgn::ins(b)).and(slab.clone());
-                    idx.push(push(cells, Cell::material(new_id(), reg.0, m, None)));
+                    let reg = !a & -b & slab.clone();
+                    idx.push(cell(new_id(), m, reg));
                 }
             } else {
-                let reg = wall.clone().and(slab);
-                idx.push(push(cells, Cell::material(new_id(), reg.0, mats.iron, None)));
+                let reg = wall.clone() & slab;
+                idx.push(cell(new_id(), &mats.iron, reg));
             }
             zt_lo = zt_hi;
             if last {
@@ -772,22 +674,18 @@ pub(super) fn build_reflector(
         // Above the rod's top end, when that is inside the model: empty
         // channel (gh:#580). `zt_lo` is now the top end's z_T.
         if zt_lo > 0.0 {
-            let top = zplane(s, frame.lz(zt_lo));
-            idx.push(push(
-                cells,
-                Cell::material(new_id(), wall.clone().and(Rgn::out(top)).0, he, None),
-            ));
+            let top = s.zplane(frame.lz(zt_lo));
+            idx.push(cell(new_id(), he, wall.clone() & !&top));
         }
-        universes.push(Universe::new(universes.len() as i32, idx));
-        universes.len() - 1
+        openmc::Universe::new(idx).id(universe_id)
     };
-    let rod_universes: Option<[usize; N_CONTROL_RODS]> = opts.withdrawn_rods.then(|| {
+    let rod_universes: Option<[openmc::Universe; N_CONTROL_RODS]> = opts.withdrawn_rods.then(|| {
         opts.rod_lower_ends_zt_cm.map(|z| {
-            if let Some(&(_, u)) = rod_universe_at.iter().find(|(b, _)| *b == z.to_bits()) {
-                u
+            if let Some((_, u)) = rod_universe_at.iter().find(|(b, _)| *b == z.to_bits()) {
+                u.clone()
             } else {
-                let u = build_rod_universe(s, cells, universes, z);
-                rod_universe_at.push((z.to_bits(), u));
+                let u = build_rod_universe(s, z, ROD_UNIVERSE_ID_BASE + rod_universe_at.len() as i32);
+                rod_universe_at.push((z.to_bits(), u.clone()));
                 u
             }
         })
@@ -802,48 +700,38 @@ pub(super) fn build_reflector(
             ChannelKind::AbsorberBall => {
                 let slot = b.slot.clone().expect("KLAK has a slot");
                 for (a, c, reg) in [
-                    (zt0, KLAK_SLOT_ZT_CM.0, Rgn::ins(b.round)),
+                    (zt0, KLAK_SLOT_ZT_CM.0, -&b.round),
                     (KLAK_SLOT_ZT_CM.0, KLAK_SLOT_ZT_CM.1, slot),
-                    (KLAK_SLOT_ZT_CM.1, zt1, Rgn::ins(b.round)),
+                    (KLAK_SLOT_ZT_CM.1, zt1, -&b.round),
                 ] {
-                    let r = reg.and(frame.slab(s, a, c));
-                    root.push(push(cells, Cell::material(new_id(), r.0, mats.helium, None)));
+                    let r = reg & frame.slab(s, a, c);
+                    root.push(cell(new_id(), &mats.helium, r));
                 }
             }
             ChannelKind::ControlRod if rod_universes.is_some() => {
-                let u = rod_universes.expect("checked")[next_rod];
+                let u = &rod_universes.as_ref().expect("checked")[next_rod];
                 next_rod += 1;
-                let r = Rgn::ins(b.round).and(frame.slab(s, zt0, zt1));
-                root.push(push(
-                    cells,
-                    Cell::fill(
-                        new_id(),
-                        r.0,
-                        CellFill::Universe(u),
-                        Position::new(x, y, 0.0),
-                    ),
-                ));
+                let r = -&b.round & frame.slab(s, zt0, zt1);
+                root.push(openmc::Cell::new(u, r).id(new_id()).translation_at(Position::new(x, y, 0.0)));
             }
             _ => {
-                let r = Rgn::ins(b.round).and(frame.slab(s, zt0, zt1));
-                root.push(push(cells, Cell::material(new_id(), r.0, mats.helium, None)));
+                let r = -&b.round & frame.slab(s, zt0, zt1);
+                root.push(cell(new_id(), &mats.helium, r));
             }
         }
     }
     // The duct.
     {
         let r = duct()
-            .and(Rgn::out(zcyl(s, 0.0, 0.0, HOT_GAS_DUCT_RHO_CM.0)))
-            .and(Rgn::ins(zcyl(s, 0.0, 0.0, HOT_GAS_DUCT_RHO_CM.1)));
-        root.push(push(cells, Cell::material(new_id(), r.0, mats.helium, None)));
+            & !&s.zcyl(0.0, 0.0, HOT_GAS_DUCT_RHO_CM.0)
+            & -&s.zcyl(0.0, 0.0, HOT_GAS_DUCT_RHO_CM.1);
+        root.push(cell(new_id(), &mats.helium, r));
     }
 
     // --- zone boxes, each minus the borings it contains -------------------
     const TOL: f64 = 1.0e-6;
     for zb in FIG_4_10_BOXES {
-        let mut reg = frame
-            .annulus(s, zb.r_in, zb.r_out)
-            .and(frame.slab(s, zb.zt_top, zb.zt_bot));
+        let mut reg = frame.annulus(s, zb.r_in, zb.r_out) & frame.slab(s, zb.zt_top, zb.zt_bot);
         let zt_mid = 0.5 * (zb.zt_top + zb.zt_bot);
         for b in &built {
             let (c0, c1) = b.ch.zt_range();
@@ -878,11 +766,11 @@ pub(super) fn build_reflector(
                     zb.zone
                 );
                 if in_slot {
-                    reg = reg.and(b.slot.clone().expect("KLAK has a slot").not());
+                    reg = reg & !b.slot.clone().expect("KLAK has a slot");
                     continue;
                 }
             }
-            reg = reg.and(Rgn::out(b.round));
+            reg = reg & !&b.round;
         }
         if zb.r_out > HOT_GAS_DUCT_RHO_CM.0 + TOL
             && zb.zt_top < duct_zt.1 - TOL
@@ -895,10 +783,10 @@ pub(super) fn build_reflector(
                 "zone {} cuts the hot gas duct",
                 zb.zone
             );
-            reg = reg.and(duct().not());
+            reg = reg & !duct();
         }
         let m = zone_material(zb);
-        root.push(push(cells, Cell::material(new_id(), reg.0, m, None)));
+        root.push(cell(new_id(), &m, reg));
     }
     root
 }

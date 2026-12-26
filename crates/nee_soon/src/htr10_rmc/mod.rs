@@ -267,6 +267,7 @@ pub mod reflector_geometry;
 pub mod core_model;
 pub mod core_design;
 pub(crate) mod core_shell;
+pub(crate) mod csg;
 pub mod explicit_bed;
 pub mod control_rod;
 pub mod data;

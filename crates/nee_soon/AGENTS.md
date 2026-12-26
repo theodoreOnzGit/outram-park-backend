@@ -230,7 +230,9 @@ regular lattice) or `Random { realisations, seed }`:
   the lattice;
 - each realisation is exactly the lattice's particle count, packed by RSA
   (`outram_mc_libs::dh_universe::pack_count_in_ball`) and wrapped in a
-  tracking lattice (`create_triso_lattice`), as geometry lattices 2 and up;
+  tracking lattice (`outrammc::create_triso_lattice`), ~~as geometry lattices
+  2 and up~~ numbered in order of first use since 2026-12-26 (gh:#2234: the
+  core is built with `outrammc`; the unused regular lattice is not stored);
   fuel ball j takes realisation j mod K;
 - `ParametricStudy` uses `TrisoPacking::DEM_DEFAULT` (8 realisations) for an
   explicit bed, so the browser demo's DEM beds are random. Native runs

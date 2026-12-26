@@ -553,9 +553,12 @@ fn the_dem_bed_cut_to_the_lattice_ball_count_is_the_beds_view_cut() {
 
 /// **Random TRISO packing in a DEM bed** (gh:#1243), read from the assembled
 /// geometry: three separate fuel balls with two random packings. Pass:
-/// - the geometry carries the bed, the record's TRISO lattice and the two
-///   tracking lattices (4 lattices), and the fuel balls fill lattices 2, 3,
-///   2 in order (packing i mod 2);
+/// - the geometry carries the bed and the two tracking lattices (3 lattices;
+///   with the lattice packing, the bed and the record's TRISO lattice), and
+///   the fuel balls take the packings 0, 1, 0 in order (packing i mod 2).
+///   ~~4 lattices, filling 2, 3, 2~~ **CHANGED 2026-12-26 (gh:#2234):** the
+///   geometry is lowered from `openmc` objects, which keeps only the
+///   lattices a cell fills, numbered in order of first use;
 /// - in each fuel zone, the fraction of 40 000 uniform points that locate in
 ///   UO₂ kernel is the analytic `n (r_kernel / r_zone)³` (the same particle
 ///   count as the lattice, so the same fuel) within 5σ of its binomial noise;
@@ -575,7 +578,7 @@ fn random_triso_packing_holds_the_lattices_particles() {
         let core = assemble_explicit_triso_from_centres_with(&centres, &fuel, 1, 0, &design);
         let g = &core.geometry;
         let random = matches!(packing, TrisoPacking::Random { .. });
-        assert_eq!(g.lattices.len(), if random { 4 } else { 2 });
+        assert_eq!(g.lattices.len(), if random { 3 } else { 2 });
         let fills: Vec<usize> = g
             .cells
             .iter()
@@ -591,15 +594,17 @@ fn random_triso_packing_holds_the_lattices_particles() {
             panic!("an explicit bed")
         };
         assert!(fills.len() >= 3, "{fills:?}");
-        assert!(fills.iter().all(|&l| if random { l == 2 || l == 3 } else { l == 1 }), "{fills:?}");
+        assert!(fills.iter().all(|&l| if random { l == 1 || l == 2 } else { l == 1 }), "{fills:?}");
         if random {
+            let mut of_ball = Vec::new();
             for (j, c) in eb.centres.iter().enumerate().take(3) {
                 let path = g
                     .locate(Position::new(c[0], c[1], c[2]), DIR, SurfaceToken::NONE)
                     .expect("ball centre located");
                 let lat = path.levels.iter().find_map(|l| l.lattice.filter(|&x| x >= 1));
-                assert_eq!(lat, Some(2 + j % 2), "ball {j}'s centre is in packing {}", j % 2);
+                of_ball.push(lat.unwrap_or_else(|| panic!("ball {j}'s centre is in no packing")));
             }
+            assert!(of_ball[0] == of_ball[2] && of_ball[0] != of_ball[1], "packing i mod 2: {of_ball:?}");
         }
         let n = core.triso_particles.expect("particles") as f64;
         let rk = design.triso_radii_cm[0];

@@ -36,25 +36,23 @@
 //! model compared against RMC. It is still AI-drafted and awaiting human
 //! review, so its results are tentative (see the parent module docs).
 
-use outram_mc_libs::geometry::cell::{inside, outside};
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
 use petir::mathf::RealMath;
-use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken, SurfaceToken};
+use outram_mc_libs::geometry::cell::SurfaceToken;
 use outram_mc_libs::geometry::geometry::{Geometry, GeometryPath};
-use outram_mc_libs::geometry::lattice::{HexLattice, HexOrientation, Lattice};
+use outram_mc_libs::geometry::lattice::Lattice;
 use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
+use outram_mc_libs::outrammc::{self as openmc, cm_exact};
 
 use super::bed::{
-    bed_tile_levels, hex_ring, DischargeTube, FuelAssignment, HexBedCell, PebbleBed, SekerBed,
+    hex_ring, DischargeTube, FuelAssignment, HexBedCell, PebbleBed, SekerBed,
     SekerCell, TwoBallBed,
 };
 use super::core_design::Htr10CoreDesign;
-use super::core_shell::{shell, CoreFrame, CoreShell};
-use super::reflector_geometry::Rgn;
+use super::core_shell::{CoreFrame, CoreShell};
+use super::csg::{hex_levels, Slots};
 
 /// Material slots the assembled geometry expects, in order.
 ///
@@ -581,371 +579,12 @@ pub struct AssembledCore {
 ///   completely, so this cannot shrink the core; it can only over-tile.
 /// - `n_axial` — axial layers, each [`HexBedCell::height`]/2 tall.
 /// - `majorant_index` — which entry of the caller's majorant table the bed uses.
-#[allow(unreachable_code, unused_variables)]
+#[allow(unused_variables)]
 pub fn assemble(n_rings: usize, n_axial: usize, majorant_index: usize) -> AssembledCore {
     panic!(
         "core_model::assemble is withdrawn (2026-10-01): its one-ball tile cuts pebbles, which \
          is wrong physics. Use assemble_explicit_triso."
     );
-    let cell = HexBedCell::from_paper();
-    let r_pebble = cell.ball_diameter * 0.5;
-    let r_fuel_zone = 2.5;
-    // ~~One ball per tile -- see assemble_explicit_triso for why the lattice
-    // pitch is the ball diameter and not the paper cell's 6.6106/9.798.~~
-    // **CORRECTED 2026-09-25:** `assemble_explicit_triso` no longer uses one
-    // ball per tile -- it builds the paper's two-ball prism (gh:#309 step 2,
-    // gh:#310). THIS function still does, with every defect described below
-    // (interpenetrating pebbles, 4.76 % of core carbon missing); it is the
-    // homogenised cost instrument of gh:#308 and is not used for k.
-    // ONE ball per tile, in a tile that is HALF the paper's two-ball prism.
-    //
-    // **WHAT THE CLIP ACTUALLY IS (corrected 2026-09-25, gh:#310).** The paper's
-    // cell is a TWO-ball prism with A-B stacking: each layer sits in the hollow
-    // of the one below, offset laterally by pitch/sqrt(3) = 3.8166 cm, so the
-    // interlayer centre distance is hypot(3.8166, 2.4495) = 6.2102 cm -- clear
-    // of the 6.0 cm diameter. One ball per tile DROPS that offset: every ball in
-    // a column sits at the same (x, y), so the axial neighbour distance is just
-    // the tile height, **4.8990 cm, i.e. 1.101 cm LESS than a diameter. The
-    // pebbles interpenetrate.**
-    //
-    // Two spheres at 4.8990 cm centres cross on a circle of radius
-    // sqrt(3.0^2 - 2.4495^2) = 1.7321 cm, and the tile boundary sits exactly on
-    // that mid-plane -- so the cut is the CORRECT union of the two spheres, and
-    // each 2.6816 cm^3 "cap" removed IS the interpenetration lens. Nothing falls
-    // into a void. What is wrong is upstream: pebbles at 4.899 cm centres cannot
-    // occupy 0.61 of the volume, because 4.74 % of each is inside its neighbour.
-    //
-    // `bed.rs`'s `the_reconstructed_cell_is_a_real_packing` would catch this and
-    // does not: it asserts `is_non_overlapping()` on `HexBedCell::from_paper()`,
-    // which passes. `HexBedCell::interlayer_spacing` assumes the A-B offset, so
-    // no method on it returns the columnar 4.8990 -- the type models the paper
-    // while this builds something else.
-    //
-    // The ball (6.0 cm across) is taller than the tile (4.899 cm), so the
-    // lattice CLIPS it axially -- and that clipping is not cosmetic: it removes
-    // two spherical caps of 2.6816 cm^3 each from a 113.0973 cm^3 ball, leaving
-    // 107.7342 cm^3. At the paper's own pitch the realised filling fraction is
-    // therefore 0.5811, NOT the 0.610 an unclipped ball would give. (An earlier
-    // comment here claimed the halved height "reproduces the packing exactly";
-    // it does not, and that claim was wrong by 4.74 %.)
-    //
-    // Filling fraction is what sets the fuel per unit volume, so it is the
-    // quantity that must be right. The pitch is therefore solved so the CLIPPED
-    // ball realises the paper's stated 0.61, giving 6.4520 cm -- 5 % more balls,
-    // each 5 % smaller, for the same fuel density. Inradius 3.2260 cm still
-    // clears the 3.0 cm ball, so nothing is tangent.
-    //
-    // Setting the pitch to the ball DIAMETER instead also gives ~0.61, but makes
-    // the ball exactly tangent to all six prism faces. That degeneracy is real
-    // and was measured; it is not what caused the k = 0 failure (see
-    // verification_and_validation/htr10_rmc/README.md), but it is avoided here.
-    let lat_height = cell.height * 0.5;
-    let r_ball = 0.5 * cell.ball_diameter;
-    // Volume of a sphere of radius `r` after the tile clips it at +/- height/2.
-    let clipped = |r: f64| {
-        let cap = r - 0.5 * lat_height;
-        let full = 4.0 / 3.0 * core::f64::consts::PI * r.r_powi(3);
-        if cap <= 0.0 {
-            full
-        } else {
-            full - 2.0 * core::f64::consts::PI * cap * cap * (3.0 * r - cap) / 3.0
-        }
-    };
-    // TARGET THE FUEL-ZONE VOLUME FRACTION, NOT THE BALL PACKING.
-    //
-    // A 6.0 cm ball cannot sit whole in a 4.899 cm tile, so one-ball-per-tile
-    // MUST clip -- and the clip is wildly uneven: it removes 4.74 % of the ball
-    // but only 0.06 % of the fuel zone, because the caps come off the outer
-    // graphite shell. Solving the pitch so the CLIPPED BALL realises 0.61
-    // therefore over-fuels the bed by +4.91 %, which is spurious reactivity.
-    // (That is exactly what an earlier version of this code did.)
-    //
-    // What the paper's 0.61 actually pins down is fuel per unit volume:
-    // 0.61 * V_fuelzone / V_ball = 0.35301. Solving for THAT gives pitch
-    // 6.6086 cm -- within 0.03 % of the paper's own 6.6106 cm, which is the
-    // check that this is the right target rather than a second arbitrary one.
-    //
-    // Cost, stated rather than hidden: the shell graphite is then clipped
-    // without compensation.
-    //
-    // ~~the bed carries ~4.7 % less pebble-shell moderator than a whole-ball
-    // bed would~~ **CORRECTED 2026-09-25 -- 4.7 % is the deficit in BALL
-    // volume, not in shell volume, and the caps come off the shell almost
-    // entirely.** Recomputed from this function's own numbers: the two caps
-    // remove 5.363 cm^3, of which only 0.080 cm^3 is fuel zone, so
-    // **11.2 % of the pebble-shell graphite is removed**, and the shell's
-    // share of core volume falls from the paper's 0.25699 to 0.22842 --
-    // a **11.1 %** deficit.
-    //
-    // **And that is only the FUEL pebble.** 43 % of the tiles are solid
-    // graphite dummy pebbles with no shell and no fuel zone, and the lattice
-    // clips them identically -- the whole 5.363 cm^3 is graphite there. The
-    // core-level number, which is the one to quote, is: every pebble loses
-    // 4.74 % of its volume, essentially all of it carbon in both types, while
-    // the fuel zone loses 0.061 %. Core graphite volume fraction goes
-    // **0.59988 -> 0.57131, i.e. -4.76 %**, helium 39.0 % -> 41.9 %, and the
-    // heavy metal stays exact to +0.060 % -- so **C/U is 4.8 % low**. Sign on
-    // k is NOT predictable a priori (an over-moderated core loses parasitic
-    // capture as well as moderation) and has not been measured -- gh:#309.
-    let target_fuel_zone_fraction = PAPER_FILLING_FRACTION * (r_fuel_zone / r_ball).r_powi(3);
-    let lat_pitch = (clipped(r_fuel_zone)
-        / (target_fuel_zone_fraction * (3.0_f64.sqrt() / 2.0) * lat_height))
-        .sqrt();
-
-    // Bed envelope: a cylinder just containing the tiles, then the reflector out
-    // to the published 1 m thickness.
-    // The bed cylinder must be INSCRIBED in the hexagon the lattice actually
-    // tiles, not circumscribed about it.
-    //
-    // `n_rings` rings of tiles cover a hexagon of INRADIUS (n_rings - 0.5)*pitch.
-    // This was `(n_rings + 0.5)*pitch`, which puts the cylinder OUTSIDE the
-    // tiled region: at 14 rings the cylinder was 93.55 cm against a tiled
-    // inradius of 87.10 cm, so 28.3 % of the bed area fell outside every tile
-    // and picked up the lattice's `outer` universe -- the DUMMY graphite
-    // pebble. The realised fuel fraction was therefore 0.409 against the
-    // intended 0.570, a 28 % fuel deficit, and it was silent: no history is
-    // lost, no distance is negative, the geometry simply contains less fuel
-    // than the model says it does.
-    //
-    // `n_rings` is now derived from the physical core radius rather than the
-    // radius from `n_rings`, so the cylinder is fully tiled by construction.
-    // The caller's `n_rings` is now a FLOOR, not the size: the radius is
-    // physical and the lattice is sized to tile it. A larger request simply
-    // over-tiles; rings beyond the cylinder lie outside the bed cell and are
-    // inert, so the knob stays useful for scaling tests without being able to
-    // silently shrink the core.
-    let bed_radius = HTR10_CORE_RADIUS_CM;
-    // Ring count needed to tile the bed cylinder.
-    //
-    // A Y-oriented hex lattice steps (sqrt(3)/2)*pitch in x (see
-    // `HexLattice::center_offset`), so ring `n_rings-1` reaches only
-    // `(n_rings-1) * (sqrt(3)/2) * pitch` along that axis -- NOT
-    // `(n_rings-1) * pitch`. Using the pitch directly overstates the tiled
-    // radius by 15 %: at 15 rings it claimed 95.8 cm where the lattice
-    // actually reached ~80 cm, leaving the outer bed untiled and filled with
-    // dummy pebbles. Measured, not derived -- `examples/htr10_fuel_fraction.rs`
-    // reports the untiled fraction against radius.
-    let ring_reach = (3.0_f64.sqrt() / 2.0) * lat_pitch;
-    let n_rings = n_rings.max((bed_radius / ring_reach).ceil() as usize + 1);
-    let bed_half_height = 0.5 * lat_height * n_axial as f64;
-    // OUTRAM_HTR10_NOREFL=1 collapses the reflector to zero thickness.
-    //
-    // ~~With OUTRAM_HTR10_REFLECTIVE=1 and OUTRAM_HTR10_ALLFUEL=1 that makes
-    // the model an INFINITE MEDIUM of fuel pebbles.~~
-    // **CORRECTED 2026-09-19 -- that was NOT true in this function.** It is
-    // true of `assemble_explicit_triso`, which reads OUTRAM_HTR10_REFLECTIVE.
-    // `assemble` hardcoded `BoundaryType::Vacuum` on all three outer surfaces
-    // and ignored the variable, so NOREFL here gave a BARE BED VENTING TO
-    // VACUUM -- maximum leakage, not an infinite medium.
-    //
-    // Measured 2026-09-19 while building `examples/htr10_deterministic_vs_mc`:
-    // that configuration returned `k = 0.2726`, against a bed `k_inf` of order
-    // 1.3. The comment had been copied from the explicit-TRISO path and was
-    // never true here. The variable is now honoured below, so the claim holds
-    // for both functions.
-    let refl_thickness = if crate::env::var("OUTRAM_HTR10_NOREFL").is_ok() {
-        0.0
-    } else {
-        100.0
-    };
-    let outer_bc = if crate::env::var("OUTRAM_HTR10_REFLECTIVE").is_ok() {
-        BoundaryType::Reflective
-    } else {
-        BoundaryType::Vacuum
-    };
-    // WHERE the outer boundary lives depends on whether a reflector exists.
-    //
-    // With a reflector, surfaces 5/6/7 (refl_radius, refl_bottom, refl_top) are
-    // the edge of the model and carry `outer_bc`, while the bed surfaces 2/3/4
-    // are interior and must stay TRANSMISSIVE so neutrons pass into the
-    // reflector.
-    //
-    // With `OUTRAM_HTR10_NOREFL=1` the reflector collapses -- `refl_radius`
-    // becomes `bed_radius` and `refl_bottom`/`refl_top` become `-/+bed_half_height` --
-    // so 5/6/7 land exactly on 2/3/4 and the shell between them has ZERO
-    // VOLUME. A boundary condition on a zero-volume shell does nothing:
-    // neutrons cross the transmissive bed surfaces and are simply lost. That is
-    // why `NOREFL=1 REFLECTIVE=1` returned k = 0.2726 rather than an infinite
-    // medium -- measured 2026-09-19, identical to six digits with and without
-    // `REFLECTIVE`, which is what exposed it.
-    //
-    // So when there is no reflector, the BED surfaces are the edge of the model
-    // and must carry `outer_bc` themselves.
-    let bed_bc = if refl_thickness > 0.0 {
-        BoundaryType::Transmissive
-    } else {
-        outer_bc
-    };
-    // ~~Radial reflector structure is PHYSICAL, from Terry (2005) Fig. 2 ...
-    // BORONATED CARBON BRICKS to the 190 cm outer boundary.~~
-    // **CORRECTED 2026-09-25 -- that comment was pasted from
-    // `assemble_explicit_triso` and is FALSE here.** This function builds ONE
-    // reflector cell of `mat::REFLECTOR` (zone-22 graphite) filling everything
-    // inside r = 190 cm that is not the bed. It has no boronated brick, no
-    // coolant annulus, no bored band, no conus, no discharge tube -- and no
-    // core cavity either: the region above the bed is SOLID GRAPHITE. The
-    // giveaway was `_graphite_outer`, computed and then discarded, which is
-    // now deleted. Against `assemble_explicit_triso` that is roughly
-    // **+15 500 pcm** of already-measured error (the V&V record prices the
-    // empty cavity at -14 108 pcm, the bricks at -1 260 and the annulus at
-    // -122). See gh:#308 -- do not use this function for a k comparison.
-    let refl_radius = if refl_thickness > 0.0 {
-        HTR10_REFLECTOR_OUTER_CM
-    } else {
-        bed_radius
-    };
-    // The outer extent reserves room for cavity + axial reflector so the model's
-    // HEIGHT matches `assemble_explicit_triso`'s. Only the extent matches: the
-    // contents of that room are graphite here, not helium.
-    let refl_top = if refl_thickness > 0.0 {
-        bed_half_height + cavity_above_bed(2.0 * bed_half_height) + HTR10_AXIAL_REFLECTOR_CM
-    } else {
-        bed_half_height
-    };
-    // This homogenised model has no conus (reflector graphite fills it), but
-    // the outer extent is still the reactor's: conus depth + fixed bottom
-    // reflector below the bed, NOT a mirror of the top.
-    let refl_bottom = if refl_thickness > 0.0 {
-        -bed_half_height - HTR10_CONUS_HEIGHT_CM - HTR10_BOTTOM_REFLECTOR_CM
-    } else {
-        -bed_half_height
-    };
-
-    let surfaces = vec![
-        // 0,1: pebble and its fuel zone, in TILE-LOCAL coordinates
-        SurfaceKind::sphere(0.0, 0.0, 0.0, r_pebble, BoundaryType::Transmissive),
-        SurfaceKind::sphere(0.0, 0.0, 0.0, r_fuel_zone, BoundaryType::Transmissive),
-        // 2..4: the bed envelope
-        SurfaceKind::z_cylinder(0.0, 0.0, bed_radius, bed_bc),
-        SurfaceKind::z_plane(-bed_half_height, bed_bc),
-        SurfaceKind::z_plane(bed_half_height, bed_bc),
-        // 5..7: the reflector outer boundary -- VACUUM, this is a bare core
-        SurfaceKind::z_cylinder(0.0, 0.0, refl_radius, outer_bc),
-        SurfaceKind::z_plane(refl_bottom, outer_bc),
-        SurfaceKind::z_plane(refl_top, outer_bc),
-    ];
-    let ins = |i: usize| RegionToken::HalfSpace {
-        surface_idx: i,
-        sense: HalfSpaceSense::Inside,
-    };
-    let out = |i: usize| RegionToken::HalfSpace {
-        surface_idx: i,
-        sense: HalfSpaceSense::Outside,
-    };
-
-    // Universe 1 -- fuelled pebble. Universe 2 -- dummy pebble. Both sit in
-    // tile-local coordinates, so the spheres are shared.
-    let fuel_zone = Cell::material(10, inside(1).tokens(), mat::FUEL, None);
-    let fuel_shell = Cell::material(
-        11,
-        (outside(1) & inside(0)).tokens(),
-        mat::GRAPHITE,
-        None,
-    );
-    let fuel_helium = Cell::material(12, outside(0).tokens(), mat::HELIUM, None);
-    let dummy_ball = Cell::material(13, inside(0).tokens(), mat::GRAPHITE, None);
-    let dummy_helium = Cell::material(14, outside(0).tokens(), mat::HELIUM, None);
-
-    // The bed: a cylinder, DELTA-tracked, filled by the hex lattice.
-    let bed_region = (inside(2) & outside(3) & inside(4)).tokens();
-    let bed_cell = Cell::fill(1, bed_region.clone(), CellFill::Lattice(0), Position::ZERO);
-    let bed = if majorant_index == usize::MAX {
-        bed_cell
-    } else {
-        bed_cell.delta_tracked(majorant_index)
-    };
-
-    // The reflector: everything else inside the vacuum boundary, SURFACE-tracked.
-    let mut refl_region = (inside(5) & outside(6) & inside(7)).tokens();
-    refl_region.extend(bed_region);
-    refl_region.push(RegionToken::Complement);
-    refl_region.push(RegionToken::Intersection);
-    let reflector = Cell::material(2, refl_region, mat::REFLECTOR, None);
-
-    // OUTRAM_HTR10_ALLFUEL=1 makes EVERY tile a fuelled pebble. Not physical --
-    // the first critical core is 57 % fuel / 43 % graphite dummies -- but it is
-    // an ABLATION that bounds how much of a k deficit the dilution can explain.
-    let mod_universe = if crate::env::var("OUTRAM_HTR10_ALLFUEL").is_ok() {
-        1
-    } else {
-        2
-    };
-    let levels = bed_tile_levels(n_rings, n_axial, 1, mod_universe);
-    let tiles: usize = levels.iter().flatten().map(|r| r.len()).sum();
-    let lattice = HexLattice::from_rings_3d(
-        0,
-        HexOrientation::Y,
-        // The lattice CENTRE, not its bottom tile.
-        //
-        // `HexLattice::center_offset` already centres the axial stack about
-        // this point -- tile `i` sits at `center.z - (n_axial/2 - i - 0.5)*h`
-        // -- so passing a bottom-referenced z shifts the WHOLE stack down by
-        // `bed_half_height - h/2`. At 25 layers that put the lattice in
-        // z = [-120.03, +2.45] against a bed cell of [-61.24, +61.24]: they
-        // overlapped over only 52 % of the bed, and the other 48 % silently
-        // took the lattice's `outer` universe, i.e. DUMMY GRAPHITE PEBBLES.
-        //
-        // Measured with `examples/htr10_fuel_fraction.rs` (which leaves the
-        // untiled region empty so it can be counted): the untiled fraction was
-        // a flat 0.48 at EVERY radius including r = 0, which is what
-        // distinguishes an axial offset from a radial coverage shortfall.
-        Position::ZERO,
-        lat_pitch,
-        lat_height,
-        &levels,
-        // OUTRAM_HTR10_NO_OUTER=1 leaves the region outside the tiled hexagon
-        // EMPTY instead of filling it with dummy pebbles. Not physical -- it is
-        // a measurement: with no filler, `locate` reports those points as lost,
-        // so the lost fraction IS the fraction of the bed cylinder the lattice
-        // fails to tile. Formulas for that have been wrong twice here.
-        if crate::env::var("OUTRAM_HTR10_NO_OUTER").is_ok() {
-            None
-        } else {
-            Some(2)
-        },
-    );
-
-    let geometry = Geometry::new(surfaces, vec![
-            bed,
-            reflector,
-            fuel_zone,
-            fuel_shell,
-            fuel_helium,
-            dummy_ball,
-            dummy_helium,
-        ], vec![
-            Universe::new(0, vec![0, 1]),
-            Universe::new(1, vec![2, 3, 4]),
-            Universe::new(2, vec![5, 6]),
-        ], vec![Lattice::Hex(lattice)], 0);
-    let (cells, universes) = (geometry.cells.len(), geometry.universes.len());
-    AssembledCore {
-        geometry,
-        tiles,
-        cells,
-        universes,
-        bed_radius,
-        bed_half_height,
-        lat_pitch,
-        lat_height,
-        // NOT features of this geometry. `conus_floor` is the bed bottom
-        // because there is no conus, and `cavity_top` is an arithmetic z at
-        // which NOTHING changes -- the graphite runs straight through it. Both
-        // are reported only so a caller can size a source box or entropy mesh
-        // the same way for either function. gh:#308.
-        conus_floor: -bed_half_height,
-        cavity_top: if refl_thickness > 0.0 {
-            bed_half_height + cavity_above_bed(2.0 * bed_half_height)
-        } else {
-            bed_half_height
-        },
-        refl_top,
-        refl_bottom,
-        bed: None,
-        triso_particles: None,
-        rod_lower_end_zt_cm: None,
-        rod_lower_ends_zt_cm: None,
-    }
 }
 
 /// **Assemble the core with an EXPLICIT TRISO lattice in each fuelled pebble** —
@@ -1279,22 +918,14 @@ pub fn assemble_explicit_triso_with(
     // `super::core_shell` (extracted from this function 2026-10-05 so the
     // explicit DEM bed reuses it). Surfaces 0..21 are unchanged.
     let mut sh = CoreShell::new(&frame, site_centres[0], design, r_pebble, majorant_index);
-    let mut surfaces = core::mem::take(&mut sh.surfaces);
-    let mut cells = core::mem::take(&mut sh.cells);
-    let mut universes = core::mem::take(&mut sh.universes);
-    let site_sphere = |site: usize, r: f64| {
-        let [x0, y0, z0] = site_centres[site];
-        SurfaceKind::sphere(x0, y0, z0, r, BoundaryType::Transmissive)
-    };
-    // 22..29: (fuel zone, pebble) sphere pairs of the ball sites ATop, BEast,
-    // BNorthWest, BSouthWest, in tile-local coordinates. ABottom's pair is 5/6.
-    // Since 2026-10-01 the sites are the bed's (23 for Şeker's cell, 5 for the
-    // two-ball ablation), site 0's pair still 5/6.
-    let mut site_surfaces = vec![(5usize, 6usize); n_sites];
+    // (fuel zone, pebble) sphere pairs of the other ball sites, in tile-local
+    // coordinates; site 0's pair is the shell's. Since 2026-10-01 the sites
+    // are the bed's (23 for Şeker's cell, 5 for the two-ball ablation).
+    let mut site_surfaces = vec![sh.site0.clone(); n_sites];
     for (i, pair) in site_surfaces.iter_mut().enumerate().skip(1) {
-        *pair = (surfaces.len(), surfaces.len() + 1);
-        surfaces.push(site_sphere(i, r_fuel_zone));
-        surfaces.push(site_sphere(i, r_pebble));
+        let [x, y, z] = site_centres[i].map(cm_exact);
+        let sphere = |r: f64| openmc::SphereAt([x, y, z], cm_exact(r));
+        *pair = (sphere(r_fuel_zone), sphere(r_pebble));
     }
 
     // One universe per (fuel mask, presence mask) in use: bit i = ball site i
@@ -1326,154 +957,121 @@ pub fn assemble_explicit_triso_with(
     }
     keys_used.sort_unstable();
     // The tile universes: `build_tile_universes` (extracted 2026-10-13,
-    // gh:#849, so `htr10_mgxs::cells` builds the same pebbles; moved verbatim).
+    // gh:#849, so `htr10_mgxs::cells` builds the same pebbles).
     let key_universe = build_tile_universes(
         &keys_used,
         &site_centres,
         &site_surfaces,
-        1,
+        &sh.triso_lattice,
         moderator_slot,
-        &mut cells,
-        &mut universes,
+        &sh.slots,
     );
-    let outer_universe = key_universe[&outer_key];
+    let outer_universe = key_universe[&outer_key].clone();
 
-    // Placeholder levels in `from_rings_3d`'s ring layout (it validates the ring
-    // sizes), then every tile's universe written by its (a, b, level) index, so
-    // no ring/element ordering convention sits between a tile and its balls.
-    let placeholder: Vec<Vec<Vec<usize>>> = (0..bed.n_levels())
-        .map(|_| {
-            (0..n_rings)
-                .rev()
-                .map(|r| vec![outer_universe; if r == 0 { 1 } else { 6 * r }])
-                .collect()
-        })
-        .collect();
-    let mut bed_lattice = HexLattice::from_rings_3d(
-        0,
-        HexOrientation::Y,
-        Position::new(0.0, 0.0, bed.lattice_centre_z()),
+    let levels = hex_levels(
+        n_rings,
+        bed.n_levels(),
         lat_pitch,
         lat_height,
-        &placeholder,
-        // See the OUTRAM_HTR10_NO_OUTER note in `assemble`.
-        if crate::env::var("OUTRAM_HTR10_NO_OUTER").is_ok() {
-            None
-        } else {
-            Some(outer_universe)
-        },
+        tile_keys.iter().map(|&(a, b, level, key)| (a, b, level, key_universe[&key].clone())),
+        &outer_universe,
     );
-    for &(a, b, level, key) in &tile_keys {
-        let i = [a + nr - 1, b + nr - 1, level];
-        debug_assert!(bed_lattice.are_valid_indices(i));
-        let flat = bed_lattice.flat_index(i);
-        bed_lattice.universes[flat] = key_universe[&key] as i32;
+    let mut bed_lattice = openmc::HexLattice::stacked_from_cm(
+        [0.0, 0.0, bed.lattice_centre_z()],
+        [lat_pitch, lat_height],
+        levels,
+    );
+    // See the OUTRAM_HTR10_NO_OUTER note in `assemble`.
+    if crate::env::var("OUTRAM_HTR10_NO_OUTER").is_err() {
+        bed_lattice = bed_lattice.outer(&outer_universe);
     }
     let tiles = tile_keys.len();
 
-    sh.surfaces = surfaces;
-    sh.cells = cells;
-    sh.universes = universes;
     // THE REFLECTOR, explicit: see `CoreShell::add_reflector`.
     sh.add_reflector();
-    sh.finish(bed_lattice, tiles, lat_pitch, lat_height, bed, Vec::new())
+    sh.finish(bed_lattice, tiles, lat_pitch, lat_height, bed)
 }
 
 /// One universe per `(fuel mask, presence mask)` in `keys_used` (sorted): bit
 /// `i` = ball site `i` fuelled / present. Site `i` is centred at
 /// `site_centres[i]` (tile-local \[cm\]) with its fuel-zone and pebble
 /// spheres at `site_surfaces[i]`; a fuelled ball's fuel zone is filled with
-/// lattice `triso_lattice`, translated to the ball centre. A rejected
-/// (absent) ball's space is helium. A graphite ball is filled with
-/// `moderator_slot` (`mat::GRAPHITE`, or `mat::MODERATOR_BALL` with
-/// temperature zones, gh:#1138). Returns the universe index of each key.
+/// `triso_lattice`, translated to the ball centre. A rejected (absent) ball's
+/// space is helium. A graphite ball is filled with `moderator_slot`
+/// (`mat::GRAPHITE`, or `mat::MODERATOR_BALL` with temperature zones,
+/// gh:#1138). Returns the universe of each key.
 ///
-/// **Extracted 2026-10-13 (gh:#849), not rewritten**, out of
-/// [`assemble_explicit_triso_with`], so the cells of
-/// [`crate::htr10_mgxs::cells`] build exactly the core's pebbles; the core
-/// passes `triso_lattice = 1` and builds the geometry it always did.
+/// **Extracted 2026-10-13 (gh:#849)** out of [`assemble_explicit_triso_with`],
+/// so the cells of [`crate::htr10_mgxs::cells`] build exactly the core's
+/// pebbles.
 ///
 /// # Panics
 /// If `keys_used` needs more than [`TILE_VARIANTS_MAX`] variants.
 pub(crate) fn build_tile_universes(
     keys_used: &[(u32, u32)],
     site_centres: &[[f64; 3]],
-    site_surfaces: &[(usize, usize)],
-    triso_lattice: usize,
+    site_surfaces: &[(openmc::Surface, openmc::Surface)],
+    triso_lattice: &openmc::RectLattice,
     moderator_slot: usize,
-    cells: &mut Vec<Cell>,
-    universes: &mut Vec<Universe>,
-) -> alloc::collections::BTreeMap<(u32, u32), usize> {
-    let mut key_universe: alloc::collections::BTreeMap<(u32, u32), usize> =
-        alloc::collections::BTreeMap::new();
+    slots: &Slots,
+) -> alloc::collections::BTreeMap<(u32, u32), openmc::Universe> {
+    let mut key_universe = alloc::collections::BTreeMap::new();
     assert!(
         keys_used.len() < TILE_VARIANTS_MAX,
         "tile cell ids hold at most {TILE_VARIANTS_MAX} variants, {} needed",
         keys_used.len()
     );
+    let helium = slots.m(mat::HELIUM);
     for (v, &(m, p)) in keys_used.iter().enumerate() {
-        let u = universes.len();
         let base = TILE_SITE_STRIDE * v as i32;
-        let mut idx = Vec::new();
-        let mut helium_region: Option<Rgn> = None;
+        let mut cells = Vec::new();
+        // All space until a ball is taken out of it.
+        let mut helium_region = openmc::Region::all();
+        let mut any = false;
         for (i, &[x, y, z]) in site_centres.iter().enumerate() {
             if p & (1 << i) == 0 {
                 continue; // rejected: no ball here, its space is helium
             }
-            let (fz, pb) = site_surfaces[i];
+            let (fz, pb) = &site_surfaces[i];
             let id = base + i as i32;
             if m & (1 << i) != 0 {
                 // Fuel zone: the TRISO lattice, translated to the ball centre.
-                idx.push(cells.len());
-                cells.push(Cell::fill(
-                    TILE_FUEL_ZONE_CELL_ID + id,
-                    inside(fz).tokens(),
-                    CellFill::Lattice(triso_lattice),
-                    Position::new(x, y, z),
-                ));
-                idx.push(cells.len());
-                cells.push(shell(fz, pb, mat::GRAPHITE, TILE_FUEL_SHELL_CELL_ID + id));
+                cells.push(
+                    openmc::Cell::new(triso_lattice, -fz)
+                        .id(TILE_FUEL_ZONE_CELL_ID + id)
+                        .translation_at(Position::new(x, y, z)),
+                );
+                cells.push(openmc::Cell::new(slots.m(mat::GRAPHITE), !fz & -pb).id(TILE_FUEL_SHELL_CELL_ID + id));
             } else {
-                idx.push(cells.len());
-                cells.push(Cell::material(
-                    TILE_DUMMY_BALL_CELL_ID + id,
-                    inside(pb).tokens(),
-                    moderator_slot,
-                    None,
-                ));
+                cells.push(openmc::Cell::new(slots.m(moderator_slot), -pb).id(TILE_DUMMY_BALL_CELL_ID + id));
             }
-            helium_region = Some(match helium_region {
-                None => Rgn::out(pb),
-                Some(r) => r.and(Rgn::out(pb)),
-            });
+            helium_region = helium_region & !pb;
+            any = true;
         }
-        match helium_region {
-            Some(r) => {
-                idx.push(cells.len());
-                cells.push(Cell::material(TILE_HELIUM_CELL_ID + base, r.0, mat::HELIUM, None));
-            }
-            None => {
-                // Every ball of the tile rejected: all helium. Two cells,
-                // because an empty region is FALSE (see the TRISO matrix).
-                let (_, pb) = site_surfaces[0];
-                for r in [Rgn::ins(pb), Rgn::out(pb)] {
-                    idx.push(cells.len());
-                    cells.push(Cell::material(TILE_HELIUM_CELL_ID + base, r.0, mat::HELIUM, None));
-                }
+        if any {
+            cells.push(openmc::Cell::new(helium, helium_region).id(TILE_HELIUM_CELL_ID + base));
+        } else {
+            // Every ball of the tile rejected: all helium. Two cells,
+            // because an empty region is FALSE (see the TRISO matrix).
+            let pb = &site_surfaces[0].1;
+            for region in [-pb, !pb] {
+                cells.push(openmc::Cell::new(helium, region).id(TILE_HELIUM_CELL_ID + base));
             }
         }
-        key_universe.insert((m, p), u);
-        universes.push(Universe::new(u as i32, idx));
+        key_universe.insert((m, p), openmc::Universe::new(cells).id(TILE_UNIVERSE_ID_BASE + v as i32));
     }
     key_universe
 }
 
-/// Universe index of one TRISO particle (kernel, four coatings, matrix
+/// First universe id of the bed tiles.
+pub(crate) const TILE_UNIVERSE_ID_BASE: i32 = 1_000;
+
+/// Universe **id** of one TRISO particle (kernel, four coatings, matrix
 /// beyond) in [`assemble_explicit_triso`]'s geometry — what the TRISO
 /// `RectLattice` places where a whole particle fits.
 pub const TRISO_PARTICLE_UNIVERSE: usize = 1;
 
-/// Universe index of plain matrix graphite, the TRISO lattice's `outer` and
+/// Universe **id** of plain matrix graphite, the TRISO lattice's `outer` and
 /// its non-particle tiles.
 pub const TRISO_MATRIX_UNIVERSE: usize = 2;
 

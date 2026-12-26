@@ -43,6 +43,7 @@ pub mod outrammc {
         pub use crate::model::*;
     }
 
+    pub use crate::pyapi::create_triso_lattice;
     pub use crate::pyapi::{cm, cm_exact, Centimetres, rectangular_prism, BoundaryType, Fill, Lowered, Model, RunMode, RunTalliesError, Source, SphereAt, TrackingMode, ZCylinderAt};
     pub use crate::dh_universe::DhTreatment;
     pub use crate::geometry::lattice::HexOrientation;
@@ -845,7 +846,7 @@ pub const COVERAGE: &[Entry] = &[
     Entry { module: "openmc.model", name: "YConeOneSided", status: Status::Equivalent, rust: "`geometry::composite::ConeOneSided` with its axis" },
     Entry { module: "openmc.model", name: "ZConeOneSided", status: Status::Equivalent, rust: "`geometry::composite::ConeOneSided` with its axis" },
     Entry { module: "openmc.model", name: "TRISO", status: Status::Aliased, rust: "crate::geometry::triso_particle::TrisoParticle" },
-    Entry { module: "openmc.model", name: "create_triso_lattice", status: Status::Aliased, rust: "crate::pebble_beds::triso_lattice::create_triso_lattice" },
+    Entry { module: "openmc.model", name: "create_triso_lattice", status: Status::Aliased, rust: "crate::pyapi::create_triso_lattice" },
     Entry { module: "openmc.model", name: "pack_spheres", status: Status::Aliased, rust: "crate::pebble_beds::sphere_packing::pack_spheres" },
     Entry { module: "openmc.model", name: "Model", status: Status::Aliased, rust: "crate::pyapi::Model" },
     Entry { module: "openmc.openmoc_compatible", name: "get_openmoc_material", status: Status::Missing, rust: "" },

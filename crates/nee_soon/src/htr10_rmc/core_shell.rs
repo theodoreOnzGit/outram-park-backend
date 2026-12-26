@@ -21,16 +21,11 @@
 //! in the same order, so every surface index callers and tests use is
 //! unchanged.
 
-use outram_mc_libs::geometry::cell::{inside, outside};
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
-use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
-use outram_mc_libs::geometry::geometry::Geometry;
-use outram_mc_libs::geometry::lattice::{HexLattice, Lattice, RectLattice};
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind, ZCone};
-use outram_mc_libs::geometry::universe::Universe;
+use outram_mc_libs::outrammc::{self as openmc, cm_exact, BoundaryType};
 use outram_mc_libs::pebble_beds::sphere_packing::cubic_pitch_for_count;
 
 use super::bed::PebbleBed;
@@ -42,36 +37,11 @@ use super::core_model::{
     HTR10_DISCHARGE_TUBE_RADIUS_CM, HTR10_GRAPHITE_OUTER_CM, HTR10_REFLECTOR_OUTER_CM,
     TRISO_MATRIX_UNIVERSE, TRISO_PARTICLE_UNIVERSE,
 };
+use super::csg::{Slots, Surfaces};
 use super::reflector_geometry::{
-    build_reflector, Fig410Box, ReflectorFrame, ReflectorMaterials, ReflectorOptions, Rgn,
+    build_reflector, Fig410Box, ReflectorFrame, ReflectorMaterials, ReflectorOptions,
 };
 use super::zones::{region_of_box, ReflectorRegion};
-
-/// Inside half-space of surface `i`.
-pub(crate) fn ins(i: usize) -> RegionToken {
-    RegionToken::HalfSpace {
-        surface_idx: i,
-        sense: HalfSpaceSense::Inside,
-    }
-}
-
-/// Outside half-space of surface `i`.
-pub(crate) fn out(i: usize) -> RegionToken {
-    RegionToken::HalfSpace {
-        surface_idx: i,
-        sense: HalfSpaceSense::Outside,
-    }
-}
-
-/// A material shell between two surfaces: outside `inner`, inside `outer`.
-pub(crate) fn shell(inner: usize, outer: usize, m: usize, id: i32) -> Cell {
-    Cell::material(
-        id,
-        (outside(inner) & inside(outer)).tokens(),
-        m,
-        None,
-    )
-}
 
 /// The radial and axial layout of the model around a bed of half-height
 /// `bed_half_height` \[cm\] (bed floor at `-bed_half_height`), with the
@@ -152,17 +122,25 @@ impl CoreFrame {
     }
 }
 
-/// The built core minus the bed lattice: surfaces 0..21, the root cells, the
-/// TRISO cells, universes 0..2 and the TRISO lattice. A bed builder appends
-/// its own surfaces, tile cells and universes, then calls
-/// [`Self::add_reflector`] and [`Self::finish`].
+/// The built core minus the bed lattice: the surfaces around the bed, the
+/// root universe's other cells, and the TRISO lattice. A bed builder makes
+/// its tiles, then calls [`Self::add_reflector`] and [`Self::finish`].
 pub(super) struct CoreShell {
-    pub surfaces: Vec<SurfaceKind>,
-    pub cells: Vec<Cell>,
-    pub universes: Vec<Universe>,
+    pub slots: Slots,
+    pub surfaces: Surfaces,
+    /// The TRISO lattice, the record's regular one.
+    pub triso_lattice: openmc::RectLattice,
+    /// One TRISO particle (universe [`TRISO_PARTICLE_UNIVERSE`]).
+    pub particle: openmc::Universe,
+    /// Site 0's fuel-zone and pebble spheres, at the tile-local `site0`.
+    pub site0: (openmc::Surface, openmc::Surface),
     pub frame: CoreFrame,
     pub conus_floor: f64,
     pub cavity_top: f64,
+    bed_region: openmc::Region,
+    /// The root universe's cells after the bed's, then the reflector's.
+    root: Vec<openmc::Cell>,
+    majorant_index: usize,
     zone_map: bool,
     /// Place the temperature-zone slots (gh:#1138), from the design.
     temperature_zones: bool,
@@ -172,7 +150,6 @@ pub(super) struct CoreShell {
     rod_lower_ends_zt_cm: [f64; super::control_rod::N_CONTROL_RODS],
     /// Whole particles the TRISO lattice holds per fuel zone.
     triso_particles: usize,
-    triso_lattice: RectLattice,
     reflector_built: bool,
 }
 
@@ -215,22 +192,21 @@ impl CoreShell {
         let triso = TrisoBuild::new(design);
         let n_particles = triso.n_particles;
 
-        // Surfaces 0..4 are the TRISO shells, in PARTICLE-local coordinates.
-        let mut surfaces: Vec<SurfaceKind> = triso.shells();
-        // 5: fuel zone, 6: pebble -- in TILE-local coordinates, of the ABottom
-        // ball site (0, 0, -height/2). The other four sites' pairs are appended
-        // after surface 21 (`site_surfaces` below), so that 7..21 keep the indices
-        // every caller and test already uses.
-        let site_sphere = |_site: usize, r: f64| {
-            let [x0, y0, z0] = site0;
-            SurfaceKind::sphere(x0, y0, z0, r, BoundaryType::Transmissive)
-        };
-        surfaces.push(site_sphere(0, r_fuel_zone));
-        surfaces.push(site_sphere(0, r_pebble));
-        // 7..9 bed envelope, 10..12 reflector vacuum boundary, 13..14 tile clip.
-        surfaces.push(SurfaceKind::z_cylinder(0.0, 0.0, bed_radius, BoundaryType::Transmissive));
-        surfaces.push(SurfaceKind::z_plane(-bed_half_height, BoundaryType::Transmissive));
-        surfaces.push(SurfaceKind::z_plane(bed_half_height, BoundaryType::Transmissive));
+        let slots = Slots::new();
+        let mut surfaces = Surfaces::default();
+        // The surfaces are made in the order the index-based builder pushed
+        // them, so the lowered geometry numbers them the same way.
+        let shells = triso.shells();
+        // The fuel zone and pebble of ball site 0, in TILE-local coordinates.
+        let [x0, y0, z0] = site0;
+        let sphere = |r: f64| openmc::SphereAt([cm_exact(x0), cm_exact(y0), cm_exact(z0)], cm_exact(r));
+        let site0 = (sphere(r_fuel_zone), sphere(r_pebble));
+        // The bed envelope. With no reflector (OUTRAM_HTR10_NOREFL=1) the bed
+        // cylinder IS the edge of the model, so it carries the outer boundary.
+        // ~~The reflector surfaces were collapsed onto the bed's, leaving
+        // zero-volume shells whose boundary condition acted on nothing.~~
+        // **CHANGED 2026-09-25**: with no reflector, no reflector cells are built.
+        //
         // OUTRAM_HTR10_REFLECTIVE=1 closes the outer boundary. NOT physical -- it is
         // a DIAGNOSTIC that separates the two ways k can be low: with no leakage at
         // all, whatever k remains is pure in-model absorption or lost histories.
@@ -239,26 +215,37 @@ impl CoreShell {
         } else {
             BoundaryType::Vacuum
         };
-        surfaces.push(SurfaceKind::z_cylinder(0.0, 0.0, refl_radius, obc));
-        surfaces.push(SurfaceKind::z_plane(refl_bottom, obc));
-        surfaces.push(SurfaceKind::z_plane(refl_top, obc));
-        // 13: graphite / boronated-brick interface (Terry 2005 Fig. 2).
-        surfaces.push(SurfaceKind::z_cylinder(0.0, 0.0, graphite_outer, BoundaryType::Transmissive));
-        // 14, 15: the COLD COOLANT FLOW annulus, 140.6 -> 148.6 cm. ~~Modelling it as
-        // solid graphite (as this did) overstates the reflector: it is a helium
+        let bed_bc = if has_refl { BoundaryType::Transmissive } else { obc };
+        let cylinder = |s: &mut Surfaces, r: f64, bc: BoundaryType| {
+            s.keep_cylinder(0.0, 0.0, r, openmc::ZCylinder(cm_exact(r)).boundary_type(bc))
+        };
+        let plane = |s: &mut Surfaces, z: f64, bc: BoundaryType| {
+            s.keep_plane(z, openmc::ZPlane(cm_exact(z)).boundary_type(bc))
+        };
+        let bed_cyl = cylinder(&mut surfaces, bed_radius, bed_bc);
+        let bed_floor = plane(&mut surfaces, -bed_half_height, bed_bc);
+        let bed_top = plane(&mut surfaces, bed_half_height, bed_bc);
+        // The outer boundary.
+        cylinder(&mut surfaces, refl_radius, obc);
+        let model_bottom = plane(&mut surfaces, refl_bottom, obc);
+        plane(&mut surfaces, refl_top, obc);
+        // Graphite / boronated-brick interface (Terry 2005 Fig. 2).
+        let transmit = BoundaryType::Transmissive;
+        cylinder(&mut surfaces, graphite_outer, transmit);
+        // The COLD COOLANT FLOW annulus radii, 140.6 and 148.6 cm. ~~Modelling it
+        // as solid graphite (as this did) overstates the reflector: it is a helium
         // flow path, i.e. effectively void, and leaving it solid suppresses
         // leakage that the real reactor has.~~ CORRECTED 2026-10-01 (gh:#428): no
         // annulus is built. Since 2026-09-25 the twenty coolant channels are
-        // explicit 8 cm bores in solid graphite (`reflector_geometry`), and no cell
-        // in this function references surfaces 14 or 15 (checked by search). They
-        // are kept, like 19/20, so every later surface index stays put.
+        // explicit 8 cm bores in solid graphite (`reflector_geometry`); these two
+        // cylinders bound the Fig. 4.10 boxes at those radii.
         let (cool_in, cool_out) = if refl_thickness > 0.0 {
             (HTR10_COOLANT_INNER_CM, HTR10_COOLANT_OUTER_CM)
         } else {
             (graphite_outer, graphite_outer)
         };
-        surfaces.push(SurfaceKind::z_cylinder(0.0, 0.0, cool_in, BoundaryType::Transmissive));
-        surfaces.push(SurfaceKind::z_cylinder(0.0, 0.0, cool_out, BoundaryType::Transmissive));
+        cylinder(&mut surfaces, cool_in, transmit);
+        cylinder(&mut surfaces, cool_out, transmit);
         // 17, 18: the CONUS — the sloping bottom of the pebble bed.
         //
         // A cone from r = 90 cm at the bed bottom down to the 25 cm discharge tube
@@ -272,38 +259,31 @@ impl CoreShell {
             (HTR10_CORE_RADIUS_CM - HTR10_DISCHARGE_TUBE_RADIUS_CM) / HTR10_CONUS_HEIGHT_CM;
         let conus_apex_z = -bed_half_height - HTR10_CORE_RADIUS_CM / conus_slope;
         let conus_floor = -bed_half_height - HTR10_CONUS_HEIGHT_CM;
-        // 16: top of the empty core cavity above the pebble bed.
+        // Top of the empty core cavity above the pebble bed.
         let cavity_top = if refl_thickness > 0.0 {
             bed_half_height + cavity_above_bed(2.0 * bed_half_height)
         } else {
             bed_half_height
         };
-        surfaces.push(SurfaceKind::z_plane(cavity_top, BoundaryType::Transmissive));
-        surfaces.push(SurfaceKind::ZCone(ZCone {
-            x0: 0.0,
-            y0: 0.0,
-            z0: conus_apex_z,
-            r_sq: conus_slope * conus_slope,
-            bc: BoundaryType::Transmissive,
-        }));
-        surfaces.push(SurfaceKind::z_plane(conus_floor, BoundaryType::Transmissive));
-        // 19, 20: the side-reflector band carrying the control-rod borings,
-        // 95.6 -> 108.6 cm. ~~A homogenised band of TECDOC zones 31-40 behind
+        let cavity_lid = plane(&mut surfaces, cavity_top, transmit);
+        let cone = openmc::ZCone(cm_exact(0.0), cm_exact(0.0), cm_exact(conus_apex_z), conus_slope * conus_slope);
+        let cone_floor = plane(&mut surfaces, conus_floor, transmit);
+        // The side-reflector band carrying the control-rod borings, 95.6 ->
+        // 108.6 cm. ~~A homogenised band of TECDOC zones 31-40 behind
         // `OUTRAM_HTR10_BORINGS` (default off: its core-height placement was
         // unrecorded).~~ **REPLACED 2026-09-25:** the borings are explicit
         // geometry (`super::reflector_geometry`), placed from TECDOC-1382 p. 242
-        // and Fig. 4.10, and the knob is gone. These two surfaces are kept only so
-        // every surface index after them stays put; the reflector builder reuses
-        // them as the band's boundaries.
+        // and Fig. 4.10, and the knob is gone. The reflector builder reuses these
+        // two as the band's boundaries.
         for r in [HTR10_CONTROL_ROD_INNER_CM, HTR10_CONTROL_ROD_OUTER_CM] {
-            surfaces.push(SurfaceKind::z_cylinder(0.0, 0.0, r, BoundaryType::Transmissive));
+            cylinder(&mut surfaces, r, transmit);
         }
-        // 21: the FUEL DISCHARGE TUBE wall, r = 25 cm (TECDOC-1382 p. 242:
+        // The FUEL DISCHARGE TUBE wall, r = 25 cm (TECDOC-1382 p. 242:
         // 0 < R < 250 mm, from the conus floor to the model bottom). It holds
         // whole graphite balls: see `DischargeTube`. ~~`OUTRAM_HTR10_NO_DISCHARGE=1`
         // collapsed it to restore graphite.~~ **REMOVED 2026-09-25**: the tube is
         // explicit; `OUTRAM_HTR10_HOMOG_TUBE=1` is the ablation now.
-        surfaces.push(SurfaceKind::z_cylinder(0.0, 0.0, HTR10_DISCHARGE_TUBE_RADIUS_CM, BoundaryType::Transmissive));
+        let tube = cylinder(&mut surfaces, HTR10_DISCHARGE_TUBE_RADIUS_CM, transmit);
 
         // Ablations of the explicit reflector and discharge tube (2026-09-25).
         // Each is a named, visible act; the default builds everything.
@@ -330,26 +310,11 @@ impl CoreShell {
             }
         };
 
-        // With no reflector (OUTRAM_HTR10_NOREFL=1) the bed cylinder IS the edge
-        // of the model, so its surfaces carry the outer boundary condition.
-        // ~~The reflector surfaces were collapsed onto the bed's, leaving
-        // zero-volume shells whose boundary condition acted on nothing.~~
-        // **CHANGED 2026-09-25**: with no reflector, no reflector cells are built.
-        if !has_refl {
-            for i in [7, 8, 9] {
-                match &mut surfaces[i] {
-                    SurfaceKind::ZCylinder(c) => c.bc = obc,
-                    SurfaceKind::ZPlane(p) => p.bc = obc,
-                    _ => unreachable!("surfaces 7, 8, 9 are the bed cylinder and planes"),
-                }
-            }
-        }
-
         // Root cells, in search order: the bed first (every history starts there
         // and spends most of its time there), then the cavity and zone 0, then
         // the reflector (appended by `build_reflector`).
         let bed_region = {
-            let cyl = Rgn::ins(7).and(Rgn::out(8)).and(Rgn::ins(9));
+            let cyl = -&bed_cyl & !&bed_floor & -&bed_top;
             if has_refl {
                 // The bed is the cylinder UNION the conus (UNION the discharge
                 // tube, when it holds explicit balls).
@@ -358,14 +323,15 @@ impl CoreShell {
                 // `Geometry::locate` calls `find_cell` (a CSG region test) BEFORE
                 // descending into the lattice, so a point is only given a tile if
                 // it is inside this region. The cone clips the pebble lattice
-                // exactly as `ins(7)` clips it to r < 90 cm. With the rejection rule
-                // (Şeker & Çolak 2003 p.267, which Li follows; `SekerBed` since
-                // 2026-10-01) no kept ball reaches the cone, the tube or the side
-                // wall, so there the cut only ever passes through helium.
-                let conus = Rgn::ins(17).and(Rgn::ins(8)).and(Rgn::out(18));
-                let r = cyl.or(conus);
+                // exactly as the bed cylinder clips it to r < 90 cm. With the
+                // rejection rule (Şeker & Çolak 2003 p.267, which Li follows;
+                // `SekerBed` since 2026-10-01) no kept ball reaches the cone, the
+                // tube or the side wall, so there the cut only ever passes
+                // through helium.
+                let conus = -&cone & -&bed_floor & !&cone_floor;
+                let r = cyl | conus;
                 if explicit_tube {
-                    r.or(Rgn::ins(21).and(Rgn::ins(18)).and(Rgn::out(11)))
+                    r | (-&tube & -&cone_floor & !&model_bottom)
                 } else {
                     r
                 }
@@ -373,75 +339,41 @@ impl CoreShell {
                 cyl
             }
         };
-        let mut cells = vec![{
-            let bed = Cell::fill(1, bed_region.0, CellFill::Lattice(0), Position::ZERO);
-            // `usize::MAX` means "surface-track the bed too", so the SAME
-            // geometry can be run both ways. That is the discriminator for the
-            // k = 0 failure: if surface tracking gives a sensible k on this
-            // model, the delta path is at fault; if it does not, the model is.
-            if majorant_index == usize::MAX {
-                bed
-            } else {
-                bed.delta_tracked(majorant_index)
-            }
-        }];
+        let mut root = Vec::new();
         if has_refl {
             // The EMPTY CORE CAVITY above the pebble bed -- helium, not graphite.
-            cells.push(Cell::material(
-                5,
-                Rgn::ins(7).and(Rgn::out(9)).and(Rgn::ins(16)).0,
-                mat::HELIUM,
-                None,
-            ));
+            root.push(openmc::Cell::new(slots.m(mat::HELIUM), -&bed_cyl & !&bed_top & -&cavity_lid).id(5));
             // TECDOC zone 0: between the cone and r = 90 cm, from the conus top to
             // the conus floor (Fig. 4.10) -- the bottom reflector with its hot
             // helium borings, whose geometry the source does not give.
-            cells.push(Cell::material(
-                2,
-                Rgn::ins(7)
-                    .and(Rgn::out(17))
-                    .and(Rgn::ins(8))
-                    .and(Rgn::out(18))
-                    .0,
-                zone_material(0),
-                None,
-            ));
+            let region = -&bed_cyl & !&cone & -&bed_floor & !&cone_floor;
+            root.push(openmc::Cell::new(slots.m(zone_material(0)), region).id(2));
             if !explicit_tube {
                 // ABLATION: the smeared discharge tube, conus floor to model bottom.
-                cells.push(Cell::material(
-                    17,
-                    Rgn::ins(21).and(Rgn::ins(18)).and(Rgn::out(11)).0,
-                    mat::HOMOG_DUMMY,
-                    None,
-                ));
+                let region = -&tube & -&cone_floor & !&model_bottom;
+                root.push(openmc::Cell::new(slots.m(mat::HOMOG_DUMMY), region).id(17));
             }
         }
-        let n_root_fixed = cells.len();
-        let triso_first = cells.len();
-        cells.extend(TrisoBuild::cells(0));
-        let [particle_universe, matrix_universe] =
-            TrisoBuild::universes(triso_first, TRISO_PARTICLE_UNIVERSE, TRISO_MATRIX_UNIVERSE);
-        let universes = vec![
-            Universe::new(0, (0..n_root_fixed).collect()),
-            particle_universe,
-            matrix_universe,
-        ];
-
-        let triso_lattice = triso.lattice(1, TRISO_PARTICLE_UNIVERSE, TRISO_MATRIX_UNIVERSE);
+        let [particle, matrix] = TrisoBuild::universes(&shells, &slots);
+        let triso_lattice = triso.lattice(&particle, &matrix);
 
         Self {
+            slots,
             surfaces,
-            cells,
-            universes,
+            triso_lattice,
+            particle,
+            site0,
             frame: *frame,
             conus_floor,
             cavity_top,
+            bed_region,
+            root,
+            majorant_index,
             zone_map,
             temperature_zones,
             withdrawn_rods,
             rod_lower_ends_zt_cm,
             triso_particles: n_particles,
-            triso_lattice,
             reflector_built: false,
         }
     }
@@ -452,76 +384,69 @@ impl CoreShell {
         self.triso_particles
     }
 
-    /// Append the explicit reflector (no-op without one). Call once, after
-    /// or before the bed tiles; its root cells go to the end of universe 0.
+    /// Append the explicit reflector (no-op without one). Call once; its root
+    /// cells go to the end of the root universe.
     pub(super) fn add_reflector(&mut self) {
         assert!(!self.reflector_built, "the reflector is built once");
         self.reflector_built = true;
         let zone_map = self.zone_map;
-        let withdrawn_rods = self.withdrawn_rods;
-        let rod_lower_ends_zt_cm = self.rod_lower_ends_zt_cm;
-        let refl_top = self.frame.refl_top;
-        let has_refl = self.frame.has_refl;
-        let (surfaces, cells, universes) =
-            (&mut self.surfaces, &mut self.cells, &mut self.universes);
         let temperature_zones = self.temperature_zones;
+        let slots = &self.slots;
         // Each Fig. 4.10 box by its zone, and with temperature zones
         // (gh:#1138) its region's copy of that composition.
-        let zone_material = move |b: &Fig410Box| {
-            if temperature_zones {
+        let zone_material = |b: &Fig410Box| {
+            let slot = if temperature_zones {
                 mat::for_zone_zoned(b.zone, region_of_box(b).index(), zone_map)
             } else if zone_map {
                 mat::for_zone_mc(b.zone)
             } else {
                 mat::for_zone_uniform(b.zone)
-            }
+            };
+            slots.m(slot).clone()
         };
         // THE REFLECTOR, explicit: every boring at its own position in solid
         // graphite, inside TECDOC Fig. 4.10's zone map. See
         // `super::reflector_geometry` for the specification and what it leaves
         // open.
-        if has_refl {
-            let refl_root = build_reflector(
-                surfaces,
-                cells,
-                universes,
-                ReflectorFrame { refl_top },
+        if self.frame.has_refl {
+            let cells = build_reflector(
+                &mut self.surfaces,
+                ReflectorFrame { refl_top: self.frame.refl_top },
                 ReflectorOptions {
-                    withdrawn_rods,
-                    rod_lower_ends_zt_cm,
+                    withdrawn_rods: self.withdrawn_rods,
+                    rod_lower_ends_zt_cm: self.rod_lower_ends_zt_cm,
                 },
-                ReflectorMaterials {
-                    helium: mat::HELIUM,
-                    b4c: mat::ROD_B4C,
-                    steel: mat::ROD_STEEL,
-                    iron: mat::ROD_IRON,
+                &ReflectorMaterials {
+                    helium: slots.m(mat::HELIUM).clone(),
+                    b4c: slots.m(mat::ROD_B4C).clone(),
+                    steel: slots.m(mat::ROD_STEEL).clone(),
+                    iron: slots.m(mat::ROD_IRON).clone(),
                 },
                 zone_material,
             );
-            universes[0].cell_indices.extend(refl_root);
+            self.root.extend(cells);
         }
     }
 
-    /// Close the geometry around the bed lattice (lattice 0) and return the
-    /// assembled core.
+    /// Close the geometry around the bed lattice and return the assembled
+    /// core.
     pub(super) fn finish(
         self,
-        bed_lattice: HexLattice,
+        bed_lattice: openmc::HexLattice,
         tiles: usize,
         lat_pitch: f64,
         lat_height: f64,
         bed: PebbleBed,
-        extra_lattices: Vec<RectLattice>,
     ) -> AssembledCore {
         assert!(self.reflector_built, "call add_reflector before finish");
         let Self {
-            surfaces,
-            cells,
-            universes,
+            slots,
             frame,
             conus_floor,
             cavity_top,
-            triso_lattice,
+            bed_region,
+            root,
+            majorant_index,
             triso_particles,
             rod_lower_ends_zt_cm,
             withdrawn_rods,
@@ -535,19 +460,16 @@ impl CoreShell {
             has_refl,
             ..
         } = frame;
-        let geometry = Geometry {
-            surfaces,
-            cells,
-            universes,
-            // Lattice 0 the bed, 1 the TRISO lattice, then any random TRISO
-            // packings' tracking lattices (gh:#1243), 2 onward.
-            lattices: [Lattice::Hex(bed_lattice), Lattice::Rect(triso_lattice)]
-                .into_iter()
-                .chain(extra_lattices.into_iter().map(Lattice::Rect))
-                .collect(),
-            root_universe: 0,
-            albedos: Vec::new(),
-        };
+        let mut bed_cell = openmc::Cell::new(&bed_lattice, bed_region).id(1);
+        // `usize::MAX` means "surface-track the bed too", so the SAME
+        // geometry can be run both ways. That is the discriminator for the
+        // k = 0 failure: if surface tracking gives a sensible k on this
+        // model, the delta path is at fault; if it does not, the model is.
+        if majorant_index != usize::MAX {
+            bed_cell = bed_cell.delta_tracked(majorant_index);
+        }
+        let cells = core::iter::once(bed_cell).chain(root).collect();
+        let geometry = openmc::Geometry::new(cells).materials(&slots.all()).lower().geometry;
         let (c, u) = (geometry.cells.len(), geometry.universes.len());
         AssembledCore {
             geometry,
@@ -664,60 +586,45 @@ impl TrisoBuild {
         }
     }
 
-    /// The five TRISO shell spheres, in PARTICLE-local coordinates (the
-    /// core's surfaces 0..4).
-    pub(crate) fn shells(&self) -> Vec<SurfaceKind> {
-        self.radii
-            .iter()
-            .map(|&r| {
-                SurfaceKind::sphere(0.0, 0.0, 0.0, r, BoundaryType::Transmissive)
-            })
-            .collect()
+    /// The five TRISO shell spheres, in PARTICLE-local coordinates.
+    pub(crate) fn shells(&self) -> Vec<openmc::Surface> {
+        self.radii.iter().map(|&r| openmc::Sphere(cm_exact(r))).collect()
     }
 
-    /// The eight TRISO cells, with the shells at surfaces `s0..s0 + 5`: six
-    /// for the particle universe (kernel, four coatings, matrix beyond), then
-    /// two for the matrix universe. The core passes `s0 = 0`.
-    pub(crate) fn cells(s0: usize) -> Vec<Cell> {
-        vec![
-            // 7..12: the TRISO particle's shells, then matrix beyond it
-            // (universe TRISO_PARTICLE_UNIVERSE)
-            Cell::material(8, inside(s0).tokens(), mat::KERNEL, None),
-            shell(s0, s0 + 1, mat::BUFFER, 9),
-            shell(s0 + 1, s0 + 2, mat::IPYC, 10),
-            shell(s0 + 2, s0 + 3, mat::SIC, 11),
-            shell(s0 + 3, s0 + 4, mat::OPYC, 12),
-            Cell::material(13, outside(s0 + 4).tokens(), mat::GRAPHITE, None),
-            // 13, 14: pure matrix, the TRISO lattice's `outer` universe
-            // (TRISO_MATRIX_UNIVERSE).
-            //
-            // TWO cells, because a cell region cannot be "everything": an empty
-            // token stream evaluates to FALSE, not true. A single `out(4)` cell
-            // leaves an undefined 0.0455 cm hole at the centre of every
-            // non-particle tile, where `locate` finds no cell and the history is
-            // lost. Splitting it into inside/outside the same surface covers the
-            // tile completely with one material.
-            Cell::material(14, outside(s0 + 4).tokens(), mat::GRAPHITE, None),
-            Cell::material(15, inside(s0 + 4).tokens(), mat::GRAPHITE, None),
-        ]
+    /// The particle universe (kernel, four coatings, matrix beyond; id
+    /// [`TRISO_PARTICLE_UNIVERSE`]) and the pure-matrix universe
+    /// ([`TRISO_MATRIX_UNIVERSE`]), the TRISO lattice's `outer`.
+    pub(crate) fn universes(shells: &[openmc::Surface], slots: &Slots) -> [openmc::Universe; 2] {
+        let cell = |id: i32, m: usize, region: openmc::Region| openmc::Cell::new(slots.m(m), region).id(id);
+        let shell = |i: usize| !&shells[i] & -&shells[i + 1];
+        let particle = openmc::Universe::new(vec![
+            cell(8, mat::KERNEL, -&shells[0]),
+            cell(9, mat::BUFFER, shell(0)),
+            cell(10, mat::IPYC, shell(1)),
+            cell(11, mat::SIC, shell(2)),
+            cell(12, mat::OPYC, shell(3)),
+            cell(13, mat::GRAPHITE, !&shells[4]),
+        ])
+        .id(TRISO_PARTICLE_UNIVERSE as i32);
+        // TWO cells, because a cell region cannot be "everything": a single
+        // outside cell leaves an undefined 0.0455 cm hole at the centre of
+        // every non-particle tile, where `locate` finds no cell and the
+        // history is lost. Splitting it into inside/outside the same surface
+        // covers the tile completely with one material.
+        let matrix = openmc::Universe::new(vec![
+            cell(14, mat::GRAPHITE, !&shells[4]),
+            cell(15, mat::GRAPHITE, -&shells[4]),
+        ])
+        .id(TRISO_MATRIX_UNIVERSE as i32);
+        [particle, matrix]
     }
 
-    /// The particle and matrix universes over cells
-    /// `triso_first..triso_first + 8` (as laid out by [`Self::cells`]), with
-    /// ids `particle_u` and `matrix_u`.
-    pub(crate) fn universes(triso_first: usize, particle_u: usize, matrix_u: usize) -> [Universe; 2] {
-        [
-            Universe::new(particle_u as i32, (triso_first..triso_first + 6).collect()),
-            Universe::new(matrix_u as i32, vec![triso_first + 6, triso_first + 7]),
-        ]
-    }
-
-    /// The lattice with id `id` placing universe `tp` (the particle) where a
-    /// whole particle fits and `tm` (matrix) elsewhere and outside.
+    /// The lattice placing the `particle` universe where a whole particle fits
+    /// and `matrix` elsewhere and outside.
     ///
     /// # Panics
     /// If the built count differs from the counted one (gh:#316).
-    pub(crate) fn lattice(&self, id: i32, tp: usize, tm: usize) -> RectLattice {
+    pub(crate) fn lattice(&self, particle: &openmc::Universe, matrix: &openmc::Universe) -> openmc::RectLattice {
         let Self {
             n_particles,
             pitch_triso,
@@ -726,39 +633,37 @@ impl TrisoBuild {
             r_part,
             ..
         } = *self;
-        RectLattice {
-            id,
-            n: triso_axes.map(|(n, _)| n),
-            lower_left: Position::new(triso_axes[0].1, triso_axes[1].1, triso_axes[2].1),
-            pitch: [pitch_triso; 3],
-            universes: {
-                // Whole-particle rejection, the benchmark's own rule, applied per
-                // tile: keep a particle only where it lies wholly inside the zone.
-                let r_keep = r_fuel_zone - r_part;
-                let [(nx, x0), (ny, y0), (nz, z0)] = triso_axes;
-                let c = |lo: f64, n: usize| lo + (n as f64 + 0.5) * pitch_triso;
-                let mut v = Vec::with_capacity(nx * ny * nz);
-                for k in 0..nz {
-                    for j in 0..ny {
-                        for i in 0..nx {
-                            let (x, y, z) = (c(x0, i), c(y0, j), c(z0, k));
-                            v.push(if x * x + y * y + z * z <= r_keep * r_keep {
-                                tp
-                            } else {
-                                tm
-                            });
-                        }
-                    }
-                }
-                // The built count MUST be the counted one -- the whole of #316.
-                let built = v.iter().filter(|&&u| u == tp).count();
-                assert_eq!(
-                    built, n_particles,
-                    "TRISO lattice holds {built} particles but {n_particles} were counted"
-                );
-                v
-            },
-            outer: Some(tm),
-        }
+        // Whole-particle rejection, the benchmark's own rule, applied per
+        // tile: keep a particle only where it lies wholly inside the zone.
+        let r_keep = r_fuel_zone - r_part;
+        let [(nx, x0), (ny, y0), (nz, z0)] = triso_axes;
+        let c = |lo: f64, n: usize| lo + (n as f64 + 0.5) * pitch_triso;
+        let mut built = 0;
+        // z ascending; each plane's rows top (largest y) first, as
+        // `openmc.RectLattice.universes` is written.
+        let planes: Vec<Vec<Vec<openmc::Universe>>> = (0..nz)
+            .map(|k| {
+                (0..ny)
+                    .rev()
+                    .map(|j| {
+                        (0..nx)
+                            .map(|i| {
+                                let (x, y, z) = (c(x0, i), c(y0, j), c(z0, k));
+                                if x * x + y * y + z * z <= r_keep * r_keep {
+                                    built += 1;
+                                    particle.clone()
+                                } else {
+                                    matrix.clone()
+                                }
+                            })
+                            .collect()
+                    })
+                    .collect()
+            })
+            .collect();
+        // The built count MUST be the counted one -- the whole of #316.
+        assert_eq!(built, n_particles, "TRISO lattice holds {built} particles but {n_particles} were counted");
+        openmc::RectLattice::from_cm([triso_axes[0].1, triso_axes[1].1, triso_axes[2].1], [pitch_triso; 3], planes)
+            .outer(matrix)
     }
 }
