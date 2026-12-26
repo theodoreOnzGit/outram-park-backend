@@ -251,10 +251,31 @@ def tallies():
                         tallies=openmc.Tallies([first, second, third, fourth, fifth]))
 
 
+def source_distributions():
+    model = pin_cell()
+    s = openmc.stats
+    model.settings.source = [
+        openmc.IndependentSource(
+            space=s.CartesianIndependent(s.Uniform(-1.0, 1.0), s.Uniform(-0.5, 0.5), s.Uniform(0.0, 2.0)),
+            angle=s.Monodirectional((0.0, 0.6, 0.8)),
+            energy=s.Uniform(1.0e5, 2.0e6), time=s.Uniform(0.0, 1.0e-6)),
+        openmc.IndependentSource(
+            space=s.CylindricalIndependent(s.Uniform(0.0, 0.3), s.Uniform(0.0, 6.283185307179586),
+                                           s.Uniform(-1.0, 1.0), origin=(0.1, 0.2, 0.3)),
+            energy=s.Maxwell(1.3e6), strength=0.5),
+        openmc.IndependentSource(
+            space=s.SphericalIndependent(s.Uniform(0.0, 0.3), s.Uniform(-1.0, 1.0),
+                                         s.Uniform(0.0, 6.283185307179586)),
+            energy=s.Watt(0.965e6, 2.29e-6), strength=0.25),
+    ]
+    return model
+
+
 if __name__ == '__main__':
     for name, build in [('pin_cell', pin_cell), ('shapes', shapes),
                         ('boundaries', boundaries), ('hex_padding', hex_padding),
-                        ('tallies', tallies)]:
+                        ('tallies', tallies),
+                        ('source_distributions', source_distributions)]:
         model = build()
         model.export_to_model_xml(f'{name}.xml')
         print('wrote', f'{name}.xml')

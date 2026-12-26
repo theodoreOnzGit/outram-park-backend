@@ -29,6 +29,7 @@
 //! and tally triggers, derivatives and some filters.
 
 use super::*;
+use crate::source::distribution::{Distribution, SpatialDistribution};
 use crate::tally::filter::FilterKind;
 use crate::tally::mesh::MeshKind;
 use crate::tally::tally::{ScoreType, Tally, TallyEstimator};
@@ -761,33 +762,112 @@ fn independent_source(source: &IndependentSource) -> Result<Element, XmlExportEr
     e.set("type", "independent");
     e.set("strength", py_repr(source.strength));
     e.set("particle", "neutron");
-    e.push(match &source.space {
-        SpatialKind::Point(p) => parameters("space", "point", &[p.r.x, p.r.y, p.r.z]),
-        SpatialKind::Box(b) => parameters(
-            "space",
-            "box",
-            &[b.lower_left.x, b.lower_left.y, b.lower_left.z, b.upper_right.x, b.upper_right.y, b.upper_right.z],
-        ),
-        _ => return unsupported("this source space"),
+    e.push(match space_element(&source.space) {
+        Ok(space) => space,
+        Err(what) => return Err(what),
     });
-    if !matches!(source.angle, AngleKind::Isotropic(_)) {
-        return unsupported("an anisotropic source");
+    // `openmc.IndependentSource` writes no angle unless one was given, and
+    // isotropic is what OpenMC takes then.
+    match &source.angle {
+        AngleKind::Isotropic(_) => {}
+        AngleKind::Monodirectional(m) => {
+            let mut angle = Element::new("angle");
+            angle.set("type", "monodirectional");
+            angle.set("reference_uvw", join(&[m.d.u, m.d.v, m.d.w]));
+            e.push(angle);
+        }
+        _ => return unsupported("a polar-azimuthal source angle"),
     }
-    let mut energy = Element::new("energy");
     match &source.energy {
         EnergyKind::Mono(m) => e.push(parameters("energy", "discrete", &[m.e, 1.0])),
         // `IndependentSource`'s default spectrum is what OpenMC uses when
         // none is given.
         EnergyKind::Watt(w) if w.a == 0.988e6 && w.b == 2.249e-6 => {}
-        EnergyKind::Watt(w) => {
-            energy.set("type", "watt");
-            energy.set("parameters", join(&[w.a, w.b]));
-            e.push(energy);
-        }
+        EnergyKind::Watt(w) => e.push(with_parameters("energy", "watt", &[w.a, w.b])),
+        EnergyKind::Distribution(d) => e.push(match univariate("energy", d) {
+            Ok(energy) => energy,
+            Err(what) => return Err(what),
+        }),
         _ => return unsupported("this source energy distribution"),
     }
-    if source.time.is_some() {
-        return unsupported("a source time distribution");
+    if let Some(time) = &source.time {
+        e.push(match univariate("time", time) {
+            Ok(time) => time,
+            Err(what) => return Err(what),
+        });
+    }
+    Ok(e)
+}
+
+/// `<tag type=".." parameters="a b"/>`, the attribute form of `stats/univariate.py`.
+fn with_parameters(tag: &'static str, kind: &str, values: &[f64]) -> Element {
+    let mut e = Element::new(tag);
+    e.set("type", kind);
+    e.set("parameters", join(values));
+    e
+}
+
+/// `Univariate.to_xml_element(tag)` for the distributions whose parameters are
+/// stored as given. `Discrete`, `Tabular`, `PowerLaw`, `Normal` and `Mixture`
+/// keep derived forms only, so their XML cannot be reproduced yet.
+fn univariate(tag: &'static str, distribution: &Distribution) -> Result<Element, XmlExportError> {
+    match distribution {
+        Distribution::Uniform { a, b, bias: None } => Ok(with_parameters(tag, "uniform", &[*a, *b])),
+        Distribution::Maxwell { theta, bias: None } => Ok(with_parameters(tag, "maxwell", &[*theta])),
+        Distribution::Watt { a, b, bias: None } => Ok(with_parameters(tag, "watt", &[*a, *b])),
+        _ => unsupported("this univariate distribution"),
+    }
+}
+
+/// `Spatial.to_xml_element()`.
+fn space_element(space: &crate::source::spatial::SpatialKind) -> Result<Element, XmlExportError> {
+    use crate::source::spatial::SpatialKind;
+    let point = |r: &[f64; 3]| parameters("space", "point", r);
+    let box_of = |lo: &[f64; 3], hi: &[f64; 3]| parameters("space", "box", &[lo[0], lo[1], lo[2], hi[0], hi[1], hi[2]]);
+    let distribution = match space {
+        SpatialKind::Point(p) => return Ok(point(&[p.r.x, p.r.y, p.r.z])),
+        SpatialKind::Box(b) => {
+            let (lo, hi) = (b.lower_left, b.upper_right);
+            return Ok(box_of(&[lo.x, lo.y, lo.z], &[hi.x, hi.y, hi.z]));
+        }
+        SpatialKind::Distribution(d) => d,
+        SpatialKind::Spherical(_) => return unsupported("this source space"),
+    };
+    let mut e = Element::new("space");
+    let factors: [(&'static str, &Distribution); 3] = match distribution {
+        SpatialDistribution::Point(r) => return Ok(point(r)),
+        SpatialDistribution::Box { lower_left, upper_right } => return Ok(box_of(lower_left, upper_right)),
+        SpatialDistribution::Cartesian { x, y, z } => {
+            e.set("type", "cartesian");
+            [("x", x), ("y", y), ("z", z)]
+        }
+        SpatialDistribution::Cylindrical { r, phi, z, origin, z_dir, r_dir, .. } => {
+            e.set("type", "cylindrical");
+            // `np.allclose` against the defaults.
+            let close = |a: &[f64; 3], b: [f64; 3]| a.iter().zip(b).all(|(a, b)| (a - b).abs() <= 1e-8 + 1e-5 * b.abs());
+            if !close(origin, [0.0; 3]) {
+                e.set("origin", join(origin));
+            }
+            if !close(r_dir, [1.0, 0.0, 0.0]) {
+                e.set("r_dir", join(r_dir));
+            }
+            if !close(z_dir, [0.0, 0.0, 1.0]) {
+                e.set("z_dir", join(z_dir));
+            }
+            [("r", r), ("phi", phi), ("z", z)]
+        }
+        SpatialDistribution::Spherical { r, cos_theta, phi, origin } => {
+            e.set("type", "spherical");
+            e.set("origin", join(origin));
+            [("r", r), ("cos_theta", cos_theta), ("phi", phi)]
+        }
+        SpatialDistribution::PointCloud { .. } | SpatialDistribution::Cells { .. } => return unsupported("this source space"),
+    };
+    for (tag, factor) in factors {
+        e.push(match univariate(tag, factor) {
+            Ok(child) => child,
+            Err(what) => return Err(what),
+        });
     }
     Ok(e)
 }

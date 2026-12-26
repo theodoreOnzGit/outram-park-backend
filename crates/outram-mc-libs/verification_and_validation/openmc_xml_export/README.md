@@ -18,7 +18,7 @@ To regenerate, from `openmc_inputs/`:
 
 ## Results (2026-12-26)
 
-8 of 8 files identical.
+~~8 of 8~~ 9 of 9 files identical (`source_distributions.xml` added the same day).
 
 | File | What it exercises |
 |---|---|
@@ -26,6 +26,7 @@ To regenerate, from `openmc_inputs/`:
 | `shapes.xml` | every surface type, unions, complements, translation, rotation, void, 3-D lattice, hex lattices, fixed source |
 | `boundaries.xml` | periodic pair, albedo, white, escaped names, Watt source, `ptables`, generations per batch |
 | `tallies.xml` | regular mesh, eleven filter types, the named scores, a nuclide list, analog and collision estimators |
+| `source_distributions.xml` | cartesian, cylindrical and spherical source spaces, a monodirectional angle, uniform and Maxwell energies, a source time, three sources |
 | `hex_padding.xml` | hex lattices of 2 to 5 rings, both orientations, ids of 1 and 3 digits |
 
 No pictures: the geometries are parser fixtures that are never transported.
@@ -37,8 +38,14 @@ No pictures: the geometries are parser fixtures that are never transported.
   ids are numbered by first use; a Python script that makes its filters in
   another order numbers them differently.
 - **Most non-default settings** (survival biasing, cutoffs, temperature,
-  triggers, weight windows) and source distributions other than point or box in
-  space and monoenergetic or Watt in energy: refused.
+  triggers, weight windows): refused.
+- ~~**Source distributions** other than point or box in space and monoenergetic
+  or Watt in energy: refused.~~ **CORRECTED 2026-12-26:** cartesian,
+  cylindrical and spherical spaces, a monodirectional angle, and uniform,
+  Maxwell and Watt energy and time are written. Still refused: discrete,
+  tabular, power-law, normal and mixture distributions (ours keep derived forms,
+  not the values given), biased ones, polar-azimuthal angles, point clouds and
+  mesh sources.
 - **Automatic ids** match Python only when every constructed object ends up in
   the model (Python also counts unused ones).
 - **A setting assigned its default value** is not written; Python writes it.

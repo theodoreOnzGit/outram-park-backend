@@ -12,8 +12,8 @@
 //!
 //! # Results (2026-12-26)
 //!
-//! All eight files are identical. This shows the writer agrees on these shapes;
-//! it says nothing about shapes none of the five models uses.
+//! All nine files are identical. This shows the writer agrees on these shapes;
+//! it says nothing about shapes none of the six models uses.
 
 #![cfg(feature = "std")]
 
@@ -104,6 +104,68 @@ fn pin_cell() -> (openmc::Geometry, openmc::Settings) {
     // The reference has `constraints={'fissionable': True}`.
     settings.options.source_only_fissionable = true;
     (openmc::Geometry::new(vec![core]), settings)
+}
+
+/// The pin cell with three `IndependentSource`s covering the space, angle,
+/// energy and time distributions the writer writes.
+#[test]
+fn source_distributions_model_xml() {
+    use outram_mc_libs::geometry::position::Direction;
+    use outram_mc_libs::source::angle::{AngleKind, IsotropicAngle, MonodirectionalAngle};
+    use outram_mc_libs::source::distribution::{Distribution, SpatialDistribution};
+    use outram_mc_libs::source::source::IndependentSource;
+
+    let uniform = |a: f64, b: f64| Distribution::Uniform { a, b, bias: None };
+    let isotropic = || AngleKind::Isotropic(IsotropicAngle);
+    let two_pi = 6.283185307179586;
+    let cylindrical = match SpatialDistribution::cylindrical(
+        uniform(0.0, 0.3),
+        uniform(0.0, two_pi),
+        uniform(-1.0, 1.0),
+        [0.1, 0.2, 0.3],
+        [0.0, 0.0, 1.0],
+        [1.0, 0.0, 0.0],
+    ) {
+        Ok(space) => space,
+        Err(e) => panic!("{e}; the frame is the default one"),
+    };
+
+    let (geometry, mut settings) = pin_cell();
+    settings.options.source_only_fissionable = false;
+    settings.source = vec![
+        IndependentSource {
+            space: SpatialKind::Distribution(SpatialDistribution::Cartesian {
+                x: uniform(-1.0, 1.0),
+                y: uniform(-0.5, 0.5),
+                z: uniform(0.0, 2.0),
+            }),
+            angle: AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.0, 0.6, 0.8) }),
+            energy: EnergyKind::Distribution(uniform(1.0e5, 2.0e6)),
+            strength: 1.0,
+            time: Some(uniform(0.0, 1.0e-6)),
+        },
+        IndependentSource {
+            space: SpatialKind::Distribution(cylindrical),
+            angle: isotropic(),
+            energy: EnergyKind::Distribution(Distribution::Maxwell { theta: 1.3e6, bias: None }),
+            strength: 0.5,
+            time: None,
+        },
+        IndependentSource {
+            space: SpatialKind::Distribution(SpatialDistribution::Spherical {
+                r: uniform(0.0, 0.3),
+                cos_theta: uniform(-1.0, 1.0),
+                phi: uniform(0.0, two_pi),
+                origin: [0.0; 3],
+            }),
+            angle: isotropic(),
+            energy: EnergyKind::Watt(WattSpectrum { a: 0.965e6, b: 2.29e-6 }),
+            strength: 0.25,
+            time: None,
+        },
+    ]
+    .into();
+    check("source_distributions.xml", openmc::model_xml(&geometry, &settings));
 }
 
 #[test]
