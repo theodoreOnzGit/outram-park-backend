@@ -1,0 +1,143 @@
+<?xml version='1.0' encoding='utf-8'?>
+<model>
+  <materials>
+    <material id="1">
+      <density units="sum"/>
+      <nuclide name="C12" ao="0.08"/>
+    </material>
+  </materials>
+  <geometry>
+    <cell id="1" material="1" universe="100"/>
+    <cell id="2" material="1" universe="7"/>
+    <cell id="3" fill="1" region="-1" universe="10"/>
+    <cell id="4" fill="2" region="-2" universe="10"/>
+    <cell id="5" fill="3" region="-3" universe="10"/>
+    <cell id="6" fill="4" region="-4" universe="10"/>
+    <cell id="7" fill="5" region="-5" universe="10"/>
+    <cell id="8" fill="6" region="-6" universe="10"/>
+    <cell id="9" fill="8" region="-7" universe="10"/>
+    <cell id="10" fill="9" region="-8" universe="10"/>
+    <hex_lattice id="1" n_rings="2">
+      <pitch>1.0</pitch>
+      <center>0.0 0.0</center>
+      <universes>
+   100
+ 7     7 
+   100
+100    7 
+    7 </universes>
+    </hex_lattice>
+    <hex_lattice id="2" n_rings="3">
+      <pitch>1.0</pitch>
+      <center>0.0 0.0</center>
+      <universes>
+      100
+    7     7 
+ 7     7     7 
+   100   100
+ 7    100    7 
+    7     7 
+100    7    100
+    7     7 
+       7 </universes>
+    </hex_lattice>
+    <hex_lattice id="3" n_rings="4">
+      <pitch>1.0</pitch>
+      <center>0.0 0.0</center>
+      <universes>
+         100
+       7     7 
+   100    7     7 
+ 7     7    100    7 
+    7     7     7 
+ 7     7     7    100
+   100   100    7 
+ 7     7    100    7 
+    7     7     7 
+100    7    100    7 
+    7     7     7 
+       7    100
+          7 </universes>
+    </hex_lattice>
+    <hex_lattice id="4" n_rings="5">
+      <pitch>1.0</pitch>
+      <center>0.0 0.0</center>
+      <universes>
+            100
+          7     7 
+       7     7     7 
+    7    100   100    7 
+100    7     7     7    100
+    7     7     7     7 
+ 7    100    7    100    7 
+    7     7     7     7 
+ 7     7    100    7     7 
+   100    7     7    100
+ 7     7    100    7     7 
+    7     7     7     7 
+100    7    100    7    100
+    7     7     7     7 
+       7    100    7 
+          7     7 
+            100</universes>
+    </hex_lattice>
+    <hex_lattice id="5" n_rings="2" orientation="x">
+      <pitch>1.0</pitch>
+      <center>0.0 0.0</center>
+      <universes>
+   100    7 
+ 7    100   100
+    7     7 </universes>
+    </hex_lattice>
+    <hex_lattice id="6" n_rings="3" orientation="x">
+      <pitch>1.0</pitch>
+      <center>0.0 0.0</center>
+      <universes>
+      100    7     7 
+    7     7    100    7 
+ 7     7    100    7    100
+    7     7    100    7 
+      100    7     7 </universes>
+    </hex_lattice>
+    <hex_lattice id="8" n_rings="4" orientation="x">
+      <pitch>1.0</pitch>
+      <center>0.0 0.0</center>
+      <universes>
+         100    7     7     7 
+       7     7    100    7    100
+    7     7     7     7     7     7 
+ 7     7     7    100    7     7    100
+   100   100   100    7    100    7 
+       7     7     7     7     7 
+          7     7    100    7 </universes>
+    </hex_lattice>
+    <hex_lattice id="9" n_rings="5" orientation="x">
+      <pitch>1.0</pitch>
+      <center>0.0 0.0</center>
+      <universes>
+            100    7     7     7    100
+          7     7    100    7     7     7 
+       7     7     7     7    100    7     7 
+    7     7     7     7     7     7    100    7 
+100   100   100   100   100    7     7     7    100
+    7     7     7     7     7     7    100    7 
+       7     7     7     7    100    7     7 
+          7     7    100    7     7     7 
+            100    7     7     7    100</universes>
+    </hex_lattice>
+    <surface id="1" type="sphere" coeffs="0.0 0.0 0.0 1.0"/>
+    <surface id="2" type="sphere" coeffs="20.0 0.0 0.0 1.0"/>
+    <surface id="3" type="sphere" coeffs="40.0 0.0 0.0 1.0"/>
+    <surface id="4" type="sphere" coeffs="60.0 0.0 0.0 1.0"/>
+    <surface id="5" type="sphere" coeffs="80.0 0.0 0.0 1.0"/>
+    <surface id="6" type="sphere" coeffs="100.0 0.0 0.0 1.0"/>
+    <surface id="7" type="sphere" coeffs="120.0 0.0 0.0 1.0"/>
+    <surface id="8" type="sphere" coeffs="140.0 0.0 0.0 1.0"/>
+  </geometry>
+  <settings>
+    <run_mode>eigenvalue</run_mode>
+    <particles>10</particles>
+    <batches>1</batches>
+    <inactive>0</inactive>
+  </settings>
+  </model>

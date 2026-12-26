@@ -162,6 +162,9 @@ fn as_written(converted: f64, same: impl Fn(f64) -> bool) -> f64 {
     best
 }
 
+mod xml_export;
+pub use xml_export::{model_xml, XmlExportError};
+
 // ---------------------------------------------------------------- materials
 
 #[derive(Debug, Clone)]
@@ -178,6 +181,10 @@ struct MaterialData {
     volume_cm3: Option<f64>,
     s_alpha_beta: Vec<(String, f64)>,
     isotropic: Vec<String>,
+    /// Creation order.
+    serial: usize,
+    /// Whether [`Material::temperature`] was called.
+    temperature_set: bool,
 }
 
 /// `openmc.Material`: a mixture, by nuclide name. Cloning shares it, so the
@@ -199,6 +206,8 @@ impl Material {
             volume_cm3: None,
             s_alpha_beta: Vec::new(),
             isotropic: Vec::new(),
+            serial: next_serial(),
+            temperature_set: false,
         }))
     }
 
@@ -336,7 +345,9 @@ impl Material {
     /// Set the temperature.
     #[must_use]
     pub fn temperature(mut self, temperature: ThermodynamicTemperature) -> Self {
-        Arc::make_mut(&mut self.0).temperature_kelvin = temperature.get::<kelvin>();
+        let data = Arc::make_mut(&mut self.0);
+        data.temperature_kelvin = temperature.get::<kelvin>();
+        data.temperature_set = true;
         self
     }
 }
@@ -350,6 +361,14 @@ impl Material {
 /// by where a cell first uses them.
 #[derive(Debug, Clone)]
 pub struct Surface(Arc<SurfaceKind>, usize);
+
+/// The creation number of the next material, cell, universe or lattice:
+/// OpenMC's automatic ids follow the order objects are made in.
+static OBJECTS_CREATED: core::sync::atomic::AtomicUsize = core::sync::atomic::AtomicUsize::new(0);
+
+fn next_serial() -> usize {
+    OBJECTS_CREATED.fetch_add(1, core::sync::atomic::Ordering::Relaxed)
+}
 
 /// The next surface's creation number.
 static SURFACES_CREATED: core::sync::atomic::AtomicUsize = core::sync::atomic::AtomicUsize::new(0);
@@ -621,6 +640,8 @@ struct LatticeData {
     shape: [usize; 3],
     universes: Vec<Universe>,
     outer: Option<Universe>,
+    /// Creation order.
+    serial: usize,
 }
 
 /// A `lower_left` or `pitch` of a [`RectLattice`]: two components for a 2-D
@@ -751,7 +772,7 @@ impl RectLattice {
                 flat.extend(row);
             }
         }
-        RectLattice(Arc::new(LatticeData { lower_left, pitch, shape: [nx, ny, nz], universes: flat, outer: None }))
+        RectLattice(Arc::new(LatticeData { lower_left, pitch, shape: [nx, ny, nz], universes: flat, outer: None, serial: next_serial() }))
     }
 
     /// `lattice.outer = universe`.
@@ -931,6 +952,8 @@ struct HexData {
     /// Built with a height ([`HexLattice::stacked`]): three-dimensional, also
     /// when it has one level.
     axial: bool,
+    /// Creation order.
+    serial: usize,
 }
 
 /// `openmc.HexLattice`. Clones are the same lattice.
@@ -955,6 +978,7 @@ impl HexLattice {
             levels: vec![universes],
             outer: None,
             axial: false,
+            serial: next_serial(),
         }))
     }
 
@@ -970,6 +994,7 @@ impl HexLattice {
             levels,
             outer: None,
             axial: true,
+            serial: next_serial(),
         }))
     }
 
@@ -978,12 +1003,12 @@ impl HexLattice {
     /// round trip through `uom`'s metres can move by one ulp).
     #[must_use]
     pub(crate) fn from_cm(center: [f64; 3], pitch: f64, rings: Vec<Vec<Universe>>) -> Self {
-        HexLattice(Arc::new(HexData { center, pitch: [pitch, 0.0], orientation: HexOrientation::Y, levels: vec![rings], outer: None, axial: false }))
+        HexLattice(Arc::new(HexData { center, pitch: [pitch, 0.0], orientation: HexOrientation::Y, levels: vec![rings], outer: None, axial: false, serial: next_serial() }))
     }
 
     /// A stacked lattice from the deck's own centimetre numbers.
     pub fn stacked_from_cm(center: [f64; 3], pitch: [f64; 2], levels: Vec<Vec<Vec<Universe>>>) -> Self {
-        HexLattice(Arc::new(HexData { center, pitch, orientation: HexOrientation::Y, levels, outer: None, axial: true }))
+        HexLattice(Arc::new(HexData { center, pitch, orientation: HexOrientation::Y, levels, outer: None, axial: true, serial: next_serial() }))
     }
 
     /// `lattice.orientation = ...`; `Y` unless set, as OpenMC's.
@@ -1041,16 +1066,19 @@ pub struct Cell {
     fill: Fill,
     region: Region,
     temperature_kelvin: Option<f64>,
-    translation_cm: [f64; 3],
+    translation_cm: Option<[f64; 3]>,
     rotation_degrees: Option<[f64; 3]>,
     id: Option<i32>,
     delta_majorant: Option<usize>,
+    name: String,
+    /// Creation order.
+    serial: usize,
 }
 
 impl Cell {
     #[must_use]
     pub fn new(fill: impl Into<Fill>, region: Region) -> Self {
-        Cell { fill: fill.into(), region, temperature_kelvin: None, translation_cm: [0.0; 3], rotation_degrees: None, id: None, delta_majorant: None }
+        Cell { fill: fill.into(), region, temperature_kelvin: None, translation_cm: None, rotation_degrees: None, id: None, delta_majorant: None, name: String::new(), serial: next_serial() }
     }
 
     /// **Delta track this cell and everything filling it**, against entry
@@ -1061,6 +1089,13 @@ impl Cell {
     #[must_use]
     pub fn delta_tracked(mut self, majorant: usize) -> Self {
         self.delta_majorant = Some(majorant);
+        self
+    }
+
+    /// `openmc.Cell(name=...)`; written to XML, unused in transport.
+    #[must_use]
+    pub fn name(mut self, name: &str) -> Self {
+        self.name = name.into();
         self
     }
 
@@ -1075,7 +1110,7 @@ impl Cell {
     /// `cell.translation = ...`, of a universe or lattice fill.
     #[must_use]
     pub fn translation(mut self, offset: [Length; 3]) -> Self {
-        self.translation_cm = offset.map(in_cm);
+        self.translation_cm = Some(offset.map(in_cm));
         self
     }
 
@@ -1084,7 +1119,7 @@ impl Cell {
     /// (TRISO packing coordinates).
     #[must_use]
     pub fn translation_at(mut self, offset: Position) -> Self {
-        self.translation_cm = [offset.x, offset.y, offset.z];
+        self.translation_cm = Some([offset.x, offset.y, offset.z]);
         self
     }
 
@@ -1121,7 +1156,7 @@ pub enum Universe {
 
 /// The payload of [`Universe::SurfaceTrack`].
 #[derive(Debug, Clone)]
-pub struct SurfaceTrackUniverse(Arc<Vec<Cell>>, Option<i32>);
+pub struct SurfaceTrackUniverse(Arc<Vec<Cell>>, Option<i32>, usize);
 
 /// The payload of [`Universe::Dh`]: the cells (usually a lattice of particles)
 /// and how the region is transported.
@@ -1130,13 +1165,14 @@ pub struct DhCellUniverse {
     cells: Arc<Vec<Cell>>,
     treatment: DhTreatment,
     id: Option<i32>,
+    serial: usize,
 }
 
 impl Universe {
     /// A surface-tracked universe.
     #[must_use]
     pub fn new(cells: Vec<Cell>) -> Self {
-        Universe::SurfaceTrack(SurfaceTrackUniverse(Arc::new(cells), None))
+        Universe::SurfaceTrack(SurfaceTrackUniverse(Arc::new(cells), None, next_serial()))
     }
 
     /// `openmc.Universe(universe_id=..)`. Unset, the universe takes its
@@ -1165,7 +1201,7 @@ impl Universe {
     /// lattice tile) each of its own cells is one region.
     #[must_use]
     pub fn dh(cells: Vec<Cell>) -> Self {
-        Universe::Dh(DhCellUniverse { cells: Arc::new(cells), treatment: DhTreatment::DeltaTracking, id: None })
+        Universe::Dh(DhCellUniverse { cells: Arc::new(cells), treatment: DhTreatment::DeltaTracking, id: None, serial: next_serial() })
     }
 
     /// Choose the double-heterogeneity treatment of a [`Universe::Dh`].
@@ -1197,6 +1233,13 @@ impl Universe {
         match self {
             Universe::SurfaceTrack(_) => None,
             Universe::Dh(dh) => Some(dh.treatment),
+        }
+    }
+
+    fn serial(&self) -> usize {
+        match self {
+            Universe::SurfaceTrack(u) => u.2,
+            Universe::Dh(u) => u.serial,
         }
     }
 
@@ -1392,7 +1435,7 @@ impl Lowering {
             if let Some(majorant) = cell.delta_majorant {
                 self.cells[slot].tracking = Some(TrackingMethod::Delta { majorant });
             }
-            let [x, y, z] = cell.translation_cm;
+            let [x, y, z] = cell.translation_cm.unwrap_or_default();
             self.cells[slot].translation = Position::new(x, y, z);
             self.cells[slot].rotation = cell.rotation_degrees.map(crate::geometry::cell::rotation_matrix_from_degrees);
         }
@@ -1755,7 +1798,7 @@ pub enum TrackingMode {
 }
 
 /// How a k-eigenvalue run weights its fission sites.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub enum SourceWeighting {
     /// OpenMC's default: every site at weight 1 (or whatever
     /// `options.variance_reduction` already asks for).
@@ -2209,6 +2252,9 @@ pub struct Model {
     pub s_alpha_beta: Vec<(usize, String, f64)>,
     /// `model.tallies`: all scored in one run by [`Model::run_tallies`].
     pub tallies: Vec<Tally>,
+    /// The geometry as written, for [`Model::model_xml`]; `None` for a model
+    /// made with [`Model::from_parts`].
+    source_geometry: Option<Geometry>,
 }
 
 /// Why [`Model::run_tallies`] did not return a run.
@@ -2377,7 +2423,7 @@ impl Model {
     /// A model of a `geometry` written with this module's types.
     #[must_use]
     pub fn new(geometry: Geometry, settings: Settings) -> Self {
-        let lowered = geometry.lower();
+        let lowered = geometry.clone().lower();
         Model {
             geometry: lowered.geometry,
             materials: lowered.materials,
@@ -2388,6 +2434,7 @@ impl Model {
             entropy_mesh: None,
             s_alpha_beta: lowered.s_alpha_beta,
             tallies: Vec::new(),
+            source_geometry: Some(geometry),
         }
     }
 
@@ -2409,6 +2456,7 @@ impl Model {
             entropy_mesh: None,
             s_alpha_beta: Vec::new(),
             tallies: Vec::new(),
+            source_geometry: None,
         }
     }
 

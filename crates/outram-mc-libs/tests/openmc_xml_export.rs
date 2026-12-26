@@ -1,0 +1,263 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
+//! **The XML `outrammc` writes is OpenMC's, byte for byte** (gh:#2234).
+//!
+//! # Methodology
+//!
+//! Each model here is the line-for-line twin of one in
+//! `verification_and_validation/openmc_xml_export/openmc_inputs/make_reference.py`,
+//! which builds it with OpenMC v0.16.0 (`617d35a`) and saves what
+//! `export_to_model_xml` / `export_to_xml` write. The pass criterion is equal
+//! bytes. Nothing is transported and no nuclear data is read.
+//!
+//! # Results (2026-12-26)
+//!
+//! All seven files are identical. This shows the writer agrees on these shapes;
+//! it says nothing about shapes none of the four models uses, nor about
+//! tallies, which are not written yet.
+
+#![cfg(feature = "std")]
+
+use outram_mc_libs::material::composition::PercentType;
+use outram_mc_libs::prelude::api::outrammc as openmc;
+use outram_mc_libs::source::energy::{EnergyKind, WattSpectrum};
+use outram_mc_libs::source::spatial::{BoxSource, PointSource, SpatialKind};
+use uom::si::f64::{ThermodynamicTemperature, Volume};
+use uom::si::thermodynamic_temperature::kelvin;
+use uom::si::volume::cubic_centimeter;
+
+use openmc::{cm, cm_exact, BoundaryType, DensityUnits, Fill, HexOrientation, Position, Region};
+
+fn reference(name: &str) -> String {
+    let path = format!(
+        "{}/verification_and_validation/openmc_xml_export/openmc_inputs/{name}",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    match std::fs::read_to_string(&path) {
+        Ok(text) => text,
+        Err(e) => panic!("the committed OpenMC file {path} must be readable: {e}"),
+    }
+}
+
+fn check(name: &str, ours: Result<String, openmc::XmlExportError>) {
+    let ours = match ours {
+        Ok(text) => text,
+        Err(e) => panic!("{name}: {e}"),
+    };
+    let theirs = reference(name);
+    for (i, (a, b)) in ours.lines().zip(theirs.lines()).enumerate() {
+        assert_eq!(a, b, "{name}, line {}", i + 1);
+    }
+    assert_eq!(ours, theirs, "{name}");
+}
+
+fn pin_cell() -> (openmc::Geometry, openmc::Settings) {
+    let uo2 = openmc::Material::new("uo2")
+        .add_nuclide("U235", 0.00075)
+        .add_nuclide("U238", 0.0222)
+        .add_nuclide("O16", 0.046)
+        .set_density(DensityUnits::GramPerCm3, 10.4);
+    let water = openmc::Material::new("water")
+        .add_nuclide("H1", 2.0)
+        .add_nuclide("O16", 1.0)
+        .set_density(DensityUnits::GramPerCm3, 0.997)
+        .add_s_alpha_beta("c_H_in_H2O");
+    let steel = openmc::Material::new("")
+        .add_nuclide("Fe56", 0.0837)
+        .temperature(ThermodynamicTemperature::new::<kelvin>(600.0))
+        .volume(Volume::new::<cubic_centimeter>(12.5));
+
+    let fuel_or = openmc::ZCylinder(cm(0.39));
+    let clad_or = openmc::ZCylinder(cm(0.46));
+    let fuel = openmc::Cell::new(&uo2, -&fuel_or);
+    let clad = openmc::Cell::new(&steel, !&fuel_or & -&clad_or);
+    let moderator = openmc::Cell::new(&water, !&clad_or).name("moderator");
+    let pin = openmc::Universe::new(vec![fuel, clad, moderator]);
+    let empty = openmc::Universe::new(vec![openmc::Cell::new(&water, Region::all())]);
+
+    let lattice = openmc::RectLattice::new(
+        [cm(-1.89), cm(-1.89)],
+        [cm(1.26), cm(1.26)],
+        vec![
+            vec![pin.clone(), pin.clone(), pin.clone()],
+            vec![pin.clone(), empty.clone(), pin.clone()],
+            vec![pin.clone(), pin.clone(), pin.clone()],
+        ],
+    )
+    .outer(&empty);
+
+    let left = openmc::XPlane(cm(-1.89)).reflective();
+    let right = openmc::XPlane(cm(1.89)).reflective();
+    let front = openmc::YPlane(cm(-1.89)).reflective();
+    let back = openmc::YPlane(cm(1.89)).reflective();
+    let bottom = openmc::ZPlane(cm(-10.0)).vacuum();
+    let top = openmc::ZPlane(cm(10.0)).vacuum();
+    let core = openmc::Cell::new(&lattice, !&left & -&right & !&front & -&back & !&bottom & -&top);
+
+    let mut settings = openmc::Settings::new(
+        1000,
+        10,
+        2,
+        [cm(-1.89), cm(-1.89), cm(-10.0)],
+        [cm(1.89), cm(1.89), cm(10.0)],
+    );
+    settings.seed = 7;
+    (openmc::Geometry::new(vec![core]), settings)
+}
+
+#[test]
+fn pin_cell_model_xml() {
+    let (geometry, settings) = pin_cell();
+    check("pin_cell.xml", openmc::model_xml(&geometry, &settings));
+}
+
+#[test]
+fn pin_cell_separate_files() {
+    let (geometry, settings) = pin_cell();
+    check("pin_cell_materials.xml", geometry.materials_xml());
+    check("pin_cell_geometry.xml", geometry.geometry_xml());
+    check("pin_cell_settings.xml", settings.settings_xml());
+}
+
+#[test]
+fn every_surface_and_lattice_model_xml() {
+    let mat = openmc::Material::new("").add_nuclide("C12", 0.08).add_nuclide_percent("C13", 1.0e-5, PercentType::Wo);
+
+    let ball = openmc::Sphere(cm(1.0));
+    let off = openmc::SphereAt([cm(3.0), cm(0.5), cm(-0.25)], cm(0.5));
+    let plane = openmc::Plane(1.0, 1.0, 0.0, cm_exact(2.0));
+    let xc = openmc::XCylinder(cm(0.1), cm(0.2), cm(0.3));
+    let yc = openmc::YCylinder(cm(0.1), cm(0.2), cm(0.3));
+    let zc = openmc::ZCylinderAt(cm_exact(1e-5), cm_exact(1e16), cm(0.3));
+    let cone = openmc::ZCone(cm(0.0), cm(0.0), cm(5.0), 0.25);
+    let xcone = openmc::XCone(cm(1.0), cm(0.0), cm(0.0), 0.5);
+    let ycone = openmc::YCone(cm(0.0), cm(1.0), cm(0.0), 0.5);
+    let quad = openmc::Quadric(1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -4.0);
+    let zero = cm(0.0);
+    let xt = openmc::XTorus(zero, zero, zero, cm(3.0), cm(1.0), cm(0.5));
+    let yt = openmc::YTorus(zero, zero, zero, cm(3.0), cm(1.0), cm(0.5));
+    let zt = openmc::ZTorus(zero, zero, zero, cm(3.0), cm(1.0), cm(0.5));
+
+    let inner = openmc::Universe::new(vec![
+        openmc::Cell::new(&mat, -&ball),
+        openmc::Cell::new(Fill::Void, !&ball),
+    ]);
+    let a = openmc::Cell::new(&inner, -&ball | -&off & -&plane)
+        .translation([cm(1.0), cm(0.0), cm(-2.0)])
+        .rotation_degrees([0.0, 0.0, 30.0]);
+    let b = openmc::Cell::new(&mat, !(-&ball | -&off) & (!&xc | !&yc) & !&zc);
+    let c = openmc::Cell::new(&mat, (-&cone & -&xcone) | (-&ycone & -&quad) | (-&xt & -&yt & -&zt))
+        .temperature(ThermodynamicTemperature::new::<kelvin>(900.0));
+
+    let ball_u = openmc::Universe::new(vec![
+        openmc::Cell::new(&mat, -&openmc::Sphere(cm(0.4))),
+        openmc::Cell::new(&mat, Region::all()),
+    ]);
+    let other = openmc::Universe::new(vec![openmc::Cell::new(&mat, Region::all())]);
+    let (u, o) = (&ball_u, &other);
+
+    let rect = openmc::RectLattice::new(
+        [cm(-1.0), cm(-1.0), cm(-1.0)],
+        [cm(1.0), cm(1.0), cm(1.0)],
+        vec![
+            vec![vec![u.clone(), o.clone()], vec![o.clone(), u.clone()]],
+            vec![vec![o.clone(), u.clone()], vec![u.clone(), o.clone()]],
+        ],
+    );
+    let ring = |n: usize, last: &openmc::Universe| {
+        let mut ring = vec![u.clone(); n - 1];
+        ring.push(last.clone());
+        ring
+    };
+    let mut middle = vec![u.clone(); 6];
+    middle[0] = o.clone();
+    let hex_y = openmc::HexLattice::new([cm(0.0), cm(0.0)], cm(1.0), vec![ring(12, o), middle, vec![o.clone()]])
+        .outer(&other);
+    let level = vec![ring(6, o), vec![o.clone()]];
+    let hex_x = openmc::HexLattice::stacked([cm(0.0), cm(0.0), cm(1.0)], [cm(1.0), cm(2.0)], vec![level.clone(), level])
+        .orientation(HexOrientation::X);
+
+    let d = openmc::Cell::new(&rect, -&openmc::SphereAt([cm(10.0), cm(0.0), cm(0.0)], cm(1.0)));
+    let e = openmc::Cell::new(&hex_y, -&openmc::SphereAt([cm(20.0), cm(0.0), cm(0.0)], cm(3.0)));
+    let f = openmc::Cell::new(&hex_x, -&openmc::SphereAt([cm(30.0), cm(0.0), cm(0.0)], cm(3.0)).vacuum());
+    let geometry = openmc::Geometry::new(vec![a, b, c, d, e, f]);
+
+    let mut settings = openmc::Settings::eigenvalue(500, 4, 0);
+    settings.run_mode = openmc::RunMode::FixedSource;
+    settings.source = openmc::IndependentSource {
+        space: SpatialKind::Point(PointSource { r: Position::new(0.0, 0.5, 0.0) }),
+        energy: EnergyKind::Mono(outram_mc_libs::source::energy::Monoenergetic { e: 2.53e-2 }),
+        ..Default::default()
+    }
+    .into();
+    check("shapes.xml", openmc::model_xml(&geometry, &settings));
+}
+
+#[test]
+fn boundary_conditions_model_xml() {
+    let mat = openmc::Material::new("a<b> & \"c\"")
+        .add_nuclide("Pu239", 0.02)
+        .set_density(DensityUnits::AtomPerBarnCm, 0.05);
+
+    let left = openmc::XPlane(cm(-5.0)).boundary_type(BoundaryType::Periodic);
+    let right = openmc::XPlane(cm(5.0)).boundary_type(BoundaryType::Periodic);
+    let front = openmc::YPlane(cm(-5.0)).boundary_type(BoundaryType::White);
+    let back = openmc::YPlane(cm(5.0)).reflective();
+    let bottom = openmc::ZPlane(cm(-5.0)).vacuum();
+    let top = openmc::ZPlane(cm(5.0)).vacuum();
+    let ball = openmc::Sphere(cm_exact(1.234_567_890_123_456_7));
+
+    let cube = !&left & -&right & !&front & -&back & !&bottom & -&top;
+    let a = openmc::Cell::new(&mat, -&ball);
+    let b = openmc::Cell::new(Fill::Void, cube & !(-&ball)).name("rest");
+    let geometry = openmc::Geometry::new(vec![a, b]).periodic_surfaces(&left, &right).albedo(&back, 0.75);
+
+    let mut settings = openmc::Settings::eigenvalue(100, 3, 1);
+    settings.generations_per_batch = 2;
+    settings.ptables = false;
+    settings.source = openmc::IndependentSource {
+        space: SpatialKind::Box(BoxSource {
+            lower_left: Position::new(-5.0, -5.0, -5.0),
+            upper_right: Position::new(5.0, 5.0, 5.0),
+        }),
+        energy: EnergyKind::Watt(WattSpectrum { a: 1.0e6, b: 2.5e-6 }),
+        strength: 2.5,
+        ..Default::default()
+    }
+    .into();
+    check("boundaries.xml", openmc::model_xml(&geometry, &settings));
+}
+
+#[test]
+fn hex_lattice_layouts_model_xml() {
+    let mat = openmc::Material::new("").add_nuclide("C12", 0.08);
+    let wide = openmc::Universe::new(vec![openmc::Cell::new(&mat, Region::all())]).id(100);
+    let narrow = openmc::Universe::new(vec![openmc::Cell::new(&mat, Region::all())]).id(7);
+    let mut cells: Vec<openmc::Cell> = Vec::new();
+    for orientation in [HexOrientation::Y, HexOrientation::X] {
+        for n_rings in 2..6 {
+            let mut rings: Vec<Vec<openmc::Universe>> = (0..n_rings - 1)
+                .map(|r| {
+                    (0..6 * (n_rings - 1 - r))
+                        .map(|k| if k % 4 == r { wide.clone() } else { narrow.clone() })
+                        .collect()
+                })
+                .collect();
+            rings.push(vec![wide.clone()]);
+            let lattice = openmc::HexLattice::new([cm(0.0), cm(0.0)], cm(1.0), rings).orientation(orientation);
+            let centre = [cm_exact(20.0 * cells.len() as f64), cm_exact(0.0), cm_exact(0.0)];
+            cells.push(openmc::Cell::new(&lattice, -&openmc::SphereAt(centre, cm(1.0))));
+        }
+    }
+    let geometry = openmc::Geometry::new(cells);
+    let mut settings = openmc::Settings::eigenvalue(10, 1, 0);
+    settings.source = openmc::Source::Independent(Vec::new());
+    check("hex_padding.xml", openmc::model_xml(&geometry, &settings));
+}
+
+#[test]
+fn what_is_not_written_is_refused() {
+    let (geometry, mut settings) = pin_cell();
+    settings.survival_biasing = true;
+    assert!(openmc::model_xml(&geometry, &settings).is_err());
+}

@@ -1,0 +1,19 @@
+<?xml version='1.0' encoding='utf-8'?>
+<materials>
+  <material id="1" name="uo2" depletable="true">
+    <density value="10.4" units="g/cm3"/>
+    <nuclide name="U235" ao="0.00075"/>
+    <nuclide name="U238" ao="0.0222"/>
+    <nuclide name="O16" ao="0.046"/>
+  </material>
+  <material id="2" name="water">
+    <density value="0.997" units="g/cm3"/>
+    <nuclide name="H1" ao="2.0"/>
+    <nuclide name="O16" ao="1.0"/>
+    <sab name="c_H_in_H2O"/>
+  </material>
+  <material id="3" volume="12.5" temperature="600.0">
+    <density units="sum"/>
+    <nuclide name="Fe56" ao="0.0837"/>
+  </material>
+</materials>
