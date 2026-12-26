@@ -8,7 +8,9 @@
 
 #![allow(dead_code)]
 
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
+use outram_mc_libs::material::nuclide::Nuclide;
+use outram_mc_libs::outrammc as openmc;
 
 /// Material / data temperature \[K\] — the FHR deck's operating temperature.
 pub const TEMP_K: f64 = 600.0;
@@ -50,11 +52,21 @@ pub const F19: usize = 9;
 /// C-13 (1.1 % of natural carbon) is neglected, as are Si-29/30. Both apply
 /// identically to every arm, so neither can bias the comparison this example
 /// exists to make — though they would matter for an absolute k.
-pub fn materials() -> Vec<Material> {
-    let m = |id: i32, name: &str, comps: Vec<(usize, f64)>| Material::new(id, name, comps
-            .into_iter()
-            .map(|(nuclide_idx, atom_density)| NuclideComponent::new(nuclide_idx, atom_density))
-            .collect(), TEMP_K);
+pub fn materials(nuclides: &[Nuclide]) -> Vec<Material> {
+    let m = |id: i32, name: &str, composition: &[(&str, f64)]| {
+        composition
+            .iter()
+            .fold(
+                openmc::Material::new(name)
+                    .id(id)
+                    .temperature(uom::si::f64::ThermodynamicTemperature::new::<
+                        uom::si::thermodynamic_temperature::kelvin,
+                    >(TEMP_K)),
+                |m, (n, density)| m.add_nuclide(n, *density),
+            )
+            .bind(nuclides)
+            .expect("every named nuclide is loaded")
+    };
 
     // FLiBe = 2LiF.BeF2 = Li2BeF4. Density correlation rho(T) = (2416 -
     // 0.49072*T)/1000 g/cm^3, the same one the reference deck uses.
@@ -71,34 +83,34 @@ pub fn materials() -> Vec<Material> {
         m(
             0,
             "UCO kernel",
-            vec![
-                (U235, 4.40e-3),
-                (U238, 1.77e-2),
-                (O16, 2.27e-2),
-                (C_FREE, 9.10e-3),
+            &[
+                ("U235", 4.40e-3),
+                ("U238", 1.77e-2),
+                ("O16", 2.27e-2),
+                ("C12", 9.10e-3),
             ],
         ),
         // 1 buffer — porous graphite
-        m(1, "buffer", vec![(C_GRAPHITE, 5.02e-2)]),
+        m(1, "buffer", &[("C12 graphite", 5.02e-2)]),
         // 2 IPyC — pyrolytic graphite
-        m(2, "IPyC", vec![(C_GRAPHITE, 9.53e-2)]),
+        m(2, "IPyC", &[("C12 graphite", 9.53e-2)]),
         // 3 SiC — carbon here is silicon-bound, not graphite
-        m(3, "SiC", vec![(SI28, 4.79e-2), (C_FREE, 4.79e-2)]),
+        m(3, "SiC", &[("Si28", 4.79e-2), ("C12", 4.79e-2)]),
         // 4 OPyC — pyrolytic graphite
-        m(4, "OPyC", vec![(C_GRAPHITE, 9.53e-2)]),
+        m(4, "OPyC", &[("C12 graphite", 9.53e-2)]),
         // 5 matrix — graphite binder in the fuel zone
-        m(5, "matrix graphite", vec![(C_GRAPHITE, 8.53e-2)]),
+        m(5, "matrix graphite", &[("C12 graphite", 8.53e-2)]),
         // 6 shell — fuel-free graphite outer shell
-        m(6, "shell graphite", vec![(C_GRAPHITE, 8.78e-2)]),
+        m(6, "shell graphite", &[("C12 graphite", 8.78e-2)]),
         // 7 coolant — FLiBe, free-gas in both codes
         m(
             7,
             "FLiBe coolant",
-            vec![
-                (F19, 4.0 * n_formula),
-                (LI7, li7_per_formula * n_formula),
-                (LI6, li6_per_formula * n_formula),
-                (BE9, n_formula),
+            &[
+                ("F19", 4.0 * n_formula),
+                ("Li7", li7_per_formula * n_formula),
+                ("Li6", li6_per_formula * n_formula),
+                ("Be9", n_formula),
             ],
         ),
     ]

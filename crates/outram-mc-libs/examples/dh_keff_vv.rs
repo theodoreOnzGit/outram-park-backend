@@ -381,7 +381,7 @@ fn nuclides() -> (Vec<Nuclide>, ThermalScattering) {
         load("C12", "n-006_C_012-ENDF8.0.endf"),
         // graphite carbon: buffer, PyC, matrix, shell. Loaded free; the
         // S(a,b) law is attached per material in `main` (gh:#1581).
-        load("C12", "n-006_C_012-ENDF8.0.endf"),
+        load("C12 graphite", "n-006_C_012-ENDF8.0.endf"),
         load("Si28", "n-014_Si_028-ENDF8.0.endf"),
         load("Li6", "n-003_Li_006-ENDF8.0.endf"),
         load("Li7", "n-003_Li_007-ENDF8.0.endf"),
@@ -442,7 +442,7 @@ fn main() {
     let (nucs, sab) = nuclides();
     let data_secs = t_data.elapsed().as_secs_f64();
     println!("  data ready in {data_secs:.1} s\n");
-    let mats = materials();
+    let mats = materials(&nucs);
     // S(a,b) per material, as OpenMC does (gh:#462, #1581): the five graphite
     // materials (buffer, IPyC, OPyC, matrix, shell) reference C_GRAPHITE and
     // get c_Graphite; the kernel and SiC carbon (C_FREE) stay free.
