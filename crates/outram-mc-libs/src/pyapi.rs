@@ -343,12 +343,19 @@ impl Material {
 // ----------------------------------------------------------------- surfaces
 
 /// A surface as a value. Clones are the same surface.
+///
+/// The second field is the creation order. Lowering numbers surfaces by it,
+/// as OpenMC's automatic surface IDs do (its XML lists surfaces by ID), not
+/// by where a cell first uses them.
 #[derive(Debug, Clone)]
-pub struct Surface(Arc<SurfaceKind>);
+pub struct Surface(Arc<SurfaceKind>, usize);
+
+/// The next surface's creation number.
+static SURFACES_CREATED: core::sync::atomic::AtomicUsize = core::sync::atomic::AtomicUsize::new(0);
 
 impl From<SurfaceKind> for Surface {
     fn from(kind: SurfaceKind) -> Self {
-        Surface(Arc::new(kind))
+        Surface(Arc::new(kind), SURFACES_CREATED.fetch_add(1, core::sync::atomic::Ordering::Relaxed))
     }
 }
 
@@ -1070,6 +1077,22 @@ fn index_of<T: Clone>(seen: &mut Vec<T>, item: &T, same: impl Fn(&T, &T) -> bool
 }
 
 impl Lowering {
+    /// Renumber the lowered surfaces in creation order (OpenMC's ID order).
+    fn number_surfaces_by_creation(&mut self) {
+        let mut order: Vec<usize> = (0..self.surfaces.len()).collect();
+        order.sort_by_key(|&i| self.surfaces[i].1);
+        let mut new_index = vec![0; order.len()];
+        for (new, &old) in order.iter().enumerate() {
+            new_index[old] = new;
+        }
+        for token in self.cells.iter_mut().flat_map(|cell| cell.region.iter_mut()) {
+            if let RegionToken::HalfSpace { surface_idx, .. } = token {
+                *surface_idx = new_index[*surface_idx];
+            }
+        }
+        self.surfaces = order.iter().map(|&i| self.surfaces[i].clone()).collect();
+    }
+
     /// Lower `universe` once, returning its index. The root is 0.
     fn universe(&mut self, universe: &Universe) -> usize {
         let before = self.universes.len();
@@ -1359,6 +1382,7 @@ impl Geometry {
         let mut l = Lowering::default();
         l.materials = self.materials.clone();
         let root_universe = l.lower_unfilled(&self.root);
+        l.number_surfaces_by_creation();
         let dh_regions = l.dh.iter().map(|&u| l.materials_in(u)).collect();
         let materials = l
             .materials

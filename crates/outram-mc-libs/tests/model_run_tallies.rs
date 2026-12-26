@@ -81,3 +81,26 @@ fn one_run_gives_each_tally_the_bits_it_has_alone() {
         }
     }
 }
+
+/// Lowering numbers surfaces in creation order, as OpenMC's automatic surface
+/// IDs do, not by where a cell first uses them (gh:#2234).
+#[test]
+fn surfaces_are_numbered_in_creation_order() {
+    use outram_mc_libs::geometry::surface::SurfaceKind;
+    use outram_mc_libs::outrammc::{cm, Cell, Geometry, Material, Sphere};
+    let fuel = Material::new("fuel").add_nuclide("U235", 4.5e-2);
+    let inner = Sphere(cm(1.0));
+    let outer = Sphere(cm(2.0));
+    let geometry = Geometry::new(vec![Cell::new(&fuel, !&inner & -&outer), Cell::new(&fuel, -&inner)]).materials(&[&fuel]);
+    let radii: Vec<f64> = geometry
+        .lower()
+        .geometry
+        .surfaces
+        .iter()
+        .map(|s| match s {
+            SurfaceKind::Sphere(s) => s.r,
+            other => panic!("not a sphere: {other:?}"),
+        })
+        .collect();
+    assert_eq!(radii, vec![1.0, 2.0]);
+}

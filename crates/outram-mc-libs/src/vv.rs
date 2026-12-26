@@ -391,29 +391,11 @@ pub mod godiva {
     }
 }
 
-/// Build `Material`s from `(name, [(nuclide, atoms per barn-cm)])` rows,
-/// with nuclide indices looked up by name in `nuclides` (the order the caller
-/// loads them in). Ids are `1..=n` in row order.
-///
-/// # Panics
-/// If a row names a nuclide that `nuclides` does not hold: a model's own
-/// tables disagreeing with each other is a defect in this file.
-fn materials_from(
-    rows: &[(&str, &[(&str, f64)])],
-    nuclides: &[(&str, &str)],
-    temperature_k: f64,
-) -> Vec<crate::material::material::Material> {
-    use crate::material::material::{Material, NuclideComponent};
-    rows.iter()
-        .enumerate()
-        .map(|(i, (name, comps))| Material::new(i as i32 + 1, *name, comps
-                .iter()
-                .map(|(n, d)| NuclideComponent::new(nuclides
-                        .iter()
-                        .position(|(m, _)| m == n)
-                        .unwrap_or_else(|| panic!("material {name} names nuclide {n}, not in the model's list")), *d))
-                .collect(), temperature_k))
-        .collect()
+/// One `(name, [(nuclide, atoms per barn-cm)])` row as an `openmc.Material`
+/// at 293.6 K.
+fn material_from(row: &(&str, &[(&str, f64)])) -> crate::pyapi::Material {
+    let t = uom::si::f64::ThermodynamicTemperature::new::<uom::si::thermodynamic_temperature::kelvin>(293.6);
+    row.1.iter().fold(crate::pyapi::Material::new(row.0).temperature(t), |m, &(nuclide, density)| m.add_nuclide(nuclide, density))
 }
 
 /// **ICSBEP IEU-MET-FAST-002 (Jemima)**: a cylinder of 16 % enriched uranium
@@ -438,13 +420,14 @@ fn materials_from(
 /// | radial reflector | 7.62 – 39.571 | 19.05 – 26.6446 | natural U |
 /// | top reflector | 39.571 – 47.0894 | < 26.6446 | natural U |
 pub mod jemima {
-    use crate::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
-    use crate::geometry::geometry::Geometry;
     use crate::geometry::position::Position;
-    use crate::geometry::surface::{BoundaryType, SurfaceKind};
-    use crate::geometry::universe::Universe;
-    use crate::material::material::Material;
     use crate::physics::transport_csg::SourceBox;
+    use crate::pyapi::{cm_exact, BoundaryType, Cell, Geometry, Material, ZCylinder, ZPlane};
+    use uom::si::f64::ThermodynamicTemperature;
+    use uom::si::thermodynamic_temperature::kelvin;
+    #[cfg(not(any(feature = "std", test)))]
+    #[allow(unused_imports)]
+    use crate::nostd_prelude::*;
 
     /// Bottom of the assembly \[cm\].
     pub const Z_BOT: f64 = 0.0;
@@ -488,41 +471,41 @@ pub mod jemima {
     /// The benchmark's stated uncertainty on [`BENCHMARK_K`], same sources.
     pub const BENCHMARK_SIGMA: f64 = 0.0030;
 
-    /// The two materials, indexing nuclides in [`NUCLIDES`] order.
-    pub fn materials() -> Vec<Material> {
-        super::materials_from(&MATERIALS, &NUCLIDES, TEMPERATURE_K)
+    /// The model as an `openmc` script writes it: two materials, six surfaces
+    /// and four cells, as the ICSBEP model's XML lists them (bottom
+    /// reflector, core, radial reflector, top reflector).
+    #[must_use]
+    pub fn openmc_geometry() -> Geometry {
+        let [core, reflector] = [MAT_CORE, MAT_REFLECTOR].map(|i| super::material_from(&MATERIALS[i]));
+        let plane = |z: f64| ZPlane(cm_exact(z));
+        let bottom = plane(Z_BOT).boundary_type(BoundaryType::Vacuum);
+        let core_floor = plane(Z_CORE_LO);
+        let core_ceiling = plane(Z_CORE_HI);
+        let top = plane(Z_TOP).boundary_type(BoundaryType::Vacuum);
+        let core_side = ZCylinder(cm_exact(R_CORE));
+        let outer = ZCylinder(cm_exact(R_OUT)).boundary_type(BoundaryType::Vacuum);
+        let t = ThermodynamicTemperature::new::<kelvin>(TEMPERATURE_K);
+        let cell = |m: &Material, region| Cell::new(m, region).temperature(t);
+        Geometry::new(alloc::vec![
+            cell(&reflector, !&bottom & -&core_floor & -&outer),
+            cell(&core, !&core_floor & -&core_ceiling & -&core_side),
+            cell(&reflector, !&core_floor & -&core_ceiling & !&core_side & -&outer),
+            cell(&reflector, !&core_ceiling & -&top & -&outer),
+        ])
+        .materials(&[&core, &reflector])
     }
 
-    /// Six surfaces and four cells, as the ICSBEP model's XML lists them:
-    /// cell 0 bottom reflector, 1 core, 2 radial reflector, 3 top reflector.
-    pub fn geometry() -> Geometry {
-        let zp = |z0: f64, bc: BoundaryType| SurfaceKind::z_plane(z0, bc);
-        let zc = |r: f64, bc: BoundaryType| SurfaceKind::z_cylinder(0.0, 0.0, r, bc);
-        // 0..5 mirror the model's surfaces 1..6.
-        let surfaces = vec![
-            zp(Z_BOT, BoundaryType::Vacuum),
-            zp(Z_CORE_LO, BoundaryType::Transmissive),
-            zp(Z_CORE_HI, BoundaryType::Transmissive),
-            zp(Z_TOP, BoundaryType::Vacuum),
-            zc(R_CORE, BoundaryType::Transmissive),
-            zc(R_OUT, BoundaryType::Vacuum),
-        ];
-        let hs = |surface_idx: usize, sense: HalfSpaceSense| RegionToken::HalfSpace { surface_idx, sense };
-        let out = |i: usize| hs(i, HalfSpaceSense::Outside);
-        let ins = |i: usize| hs(i, HalfSpaceSense::Inside);
-        let and = RegionToken::Intersection;
-        let cells = vec![
-            // bottom reflector: +1 -2 -6
-            Cell::material(1, vec![out(0), ins(1), and, ins(5), and], MAT_REFLECTOR, TEMPERATURE_K),
-            // core: +2 -3 -5
-            Cell::material(2, vec![out(1), ins(2), and, ins(4), and], MAT_CORE, TEMPERATURE_K),
-            // radial reflector: +2 -3 +5 -6
-            Cell::material(3, vec![out(1), ins(2), and, out(4), and, ins(5), and], MAT_REFLECTOR, TEMPERATURE_K),
-            // top reflector: +3 -4 -6
-            Cell::material(4, vec![out(2), ins(3), and, ins(5), and], MAT_REFLECTOR, TEMPERATURE_K),
-        ];
-        let cell_indices = (0..cells.len()).collect();
-        Geometry::new(surfaces, cells, vec![Universe::new(0, cell_indices)], vec![], 0)
+    /// [`openmc_geometry`]'s materials as the drivers index them, in
+    /// [`NUCLIDES`] order.
+    #[must_use]
+    pub fn materials() -> Vec<crate::material::material::Material> {
+        openmc_geometry().lower().materials
+    }
+
+    /// [`openmc_geometry`], lowered for the drivers.
+    #[must_use]
+    pub fn geometry() -> crate::geometry::geometry::Geometry {
+        openmc_geometry().lower().geometry
     }
 
     /// Where the first generation starts: the core's bounding box.
@@ -551,12 +534,14 @@ pub mod jemima {
 /// H-1 takes the H in H2O thermal scattering law ([`SAB_TAPE`]), in the
 /// solution and in the reflector.
 pub mod hst009 {
-    use crate::geometry::geometry::Geometry;
     use crate::geometry::position::Position;
-    use crate::geometry::surface::BoundaryType;
-    use crate::material::material::Material;
-    use crate::pebble_beds::fhr_pebble::fhr_pebble_geometry;
     use crate::physics::transport_csg::SourceBox;
+    use crate::pyapi::{cm_exact, BoundaryType, Cell, Geometry, Material, Sphere};
+    use uom::si::f64::ThermodynamicTemperature;
+    use uom::si::thermodynamic_temperature::kelvin;
+    #[cfg(not(any(feature = "std", test)))]
+    #[allow(unused_imports)]
+    use crate::nostd_prelude::*;
 
     /// Radius of the solution \[cm\].
     pub const R_SOLUTION: f64 = 11.5177;
@@ -638,17 +623,35 @@ pub mod hst009 {
     /// The benchmark's stated uncertainty on [`BENCHMARK_K`], same source.
     pub const BENCHMARK_SIGMA: f64 = 0.0043;
 
-    /// The three materials, indexing nuclides in [`NUCLIDES`] order.
-    pub fn materials() -> Vec<Material> {
-        super::materials_from(&MATERIALS, &NUCLIDES, TEMPERATURE_K)
+    /// The model as an `openmc` script writes it: three concentric spheres
+    /// (solution, tank, water), vacuum outside.
+    #[must_use]
+    pub fn openmc_geometry() -> Geometry {
+        let [solution, tank, water] = [MAT_SOLUTION, MAT_TANK, MAT_WATER].map(|i| super::material_from(&MATERIALS[i]));
+        let solution_surface = Sphere(cm_exact(R_SOLUTION));
+        let tank_surface = Sphere(cm_exact(R_TANK));
+        let reflector_surface = Sphere(cm_exact(R_REFLECTOR)).boundary_type(BoundaryType::Vacuum);
+        let t = ThermodynamicTemperature::new::<kelvin>(TEMPERATURE_K);
+        let cell = |m: &Material, region| Cell::new(m, region).temperature(t);
+        Geometry::new(alloc::vec![
+            cell(&solution, -&solution_surface),
+            cell(&tank, !&solution_surface & -&tank_surface),
+            cell(&water, !&tank_surface & -&reflector_surface),
+        ])
+        .materials(&[&solution, &tank, &water])
     }
 
-    /// Three concentric spheres: solution, tank, water, vacuum outside.
-    /// (`fhr_pebble_geometry` is named for the pebble but builds exactly
-    /// this; with no inner ball its "fuel" is the solution, its "shell" the
-    /// tank and its "coolant" the reflector.)
-    pub fn geometry() -> Geometry {
-        fhr_pebble_geometry(0.0, R_SOLUTION, R_TANK, R_REFLECTOR, MAT_SOLUTION, MAT_TANK, MAT_WATER, BoundaryType::Vacuum, TEMPERATURE_K)
+    /// [`openmc_geometry`]'s materials as the drivers index them, in
+    /// [`NUCLIDES`] order.
+    #[must_use]
+    pub fn materials() -> Vec<crate::material::material::Material> {
+        openmc_geometry().lower().materials
+    }
+
+    /// [`openmc_geometry`], lowered for the drivers.
+    #[must_use]
+    pub fn geometry() -> crate::geometry::geometry::Geometry {
+        openmc_geometry().lower().geometry
     }
 
     /// Where the first generation starts: the solution's bounding box.
