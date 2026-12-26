@@ -57,7 +57,7 @@ fn written() -> Vec<u8> {
     let run = outrammc::Model::new(geometry, settings);
     let mut recorded = SurfaceSource::recording(filter.surface_indices, 1000);
     let source = FixedSource::from(IndependentSource::new());
-    let _ = run.run_fixed_source_traced(&[], &source, None, None, Some(&mut recorded), None);
+    let _ = run.with_source(source.clone()).run_fixed_source_traced(&[], None, None, Some(&mut recorded), None);
     recorded.accept_truncated();
     let sites: Vec<ParticleSite> = recorded
         .crossings
@@ -114,10 +114,10 @@ fn surface_source_read_mcpl_matches_openmc() {
     };
     let run = outrammc::Model::new(geometry, outrammc::Settings::fixed_source(1000, 10).seed(1));
     let mut tally = Tally::new(1, "", vec![cell], vec![ScoreType::Flux]);
-    let _ = run.run_fixed_source(&[], &source, Some(&mut tally));
+    let _ = run.with_source(source.clone()).run_fixed_source(&[], Some(&mut tally));
     assert_tally(&tally, 1, 0x75dc_bad8_4586_34d5);
     let mut recorder = TrackRecorder::new(100_000, 100_000);
-    let _ = run.run_fixed_source_traced(&[], &source, None, Some(&mut recorder), None, None);
+    let _ = run.with_source(source.clone()).run_fixed_source_traced(&[], None, Some(&mut recorder), None, None);
     recorder.finish();
     let values: Vec<f64> = recorder
         .tracks

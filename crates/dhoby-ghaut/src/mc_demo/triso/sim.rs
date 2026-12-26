@@ -73,7 +73,7 @@ impl Chain {
         let transport_seed = model::splitmix(&mut self.rng);
         let settings = {  let mut s = outram_mc_libs::outrammc::Settings::fixed_source(1, 1).seed(transport_seed); s.max_secondaries = 0; s };
         let mut recorder = TrackRecorder::new(1, MAX_STATES);
-        outram_mc_libs::outrammc::Model::from_geometry(&phys.geometry, &phys.data.materials).with_settings(settings.clone()).run_fixed_source_traced(&phys.data.nuclides, &FixedSource::Point { r: birth, energy_ev: birth_energy_ev }, None, Some(&mut recorder), None, None);
+        outram_mc_libs::outrammc::Model::from_geometry(&phys.geometry, &phys.data.materials).with_settings(settings.clone()).with_source(FixedSource::Point { r: birth, energy_ev: birth_energy_ev }).run_fixed_source_traced(&phys.data.nuclides, None, Some(&mut recorder), None, None);
         let track = recorder.tracks.into_iter().next().unwrap_or_default();
         let h = History::from_track(self.next_index, birth, birth_energy_ev, from_fission, track);
         self.next_index += 1;

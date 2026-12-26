@@ -333,7 +333,7 @@ impl FixedSourceResult {
 /// };
 /// let src = FixedSource::Point { r: Position::ZERO, energy_ev: 2.0e6 };
 /// let settings = Settings::fixed_source(100, 10);
-/// let res = Model::from_geometry(&geom, &[]).with_settings(settings).run_fixed_source(&[], &src, None);
+/// let res = Model::from_geometry(&geom, &[]).with_settings(settings).with_source(src.clone()).run_fixed_source(&[], None);
 /// assert_eq!(res.total_histories, 1000); // void: no collisions, no secondaries
 /// ```
 pub(crate) fn run_fixed_source(
@@ -699,7 +699,7 @@ mod tests {
         };
         let n = 2000usize;
         let mut tally = flux_tally();
-        let res = crate::outrammc::Model::from_geometry(&geom, &[]).with_settings({ assert_eq!((n) % (10), 0, "a whole number of particles per batch"); crate::outrammc::Settings::fixed_source((n) / (10), 10) }).run_fixed_source(&[], &src, Some(&mut tally));
+        let res = crate::outrammc::Model::from_geometry(&geom, &[]).with_settings({ assert_eq!((n) % (10), 0, "a whole number of particles per batch"); crate::outrammc::Settings::fixed_source((n) / (10), 10) }).with_source(src.clone()).run_fixed_source(&[], Some(&mut tally));
 
         assert_eq!(
             res.total_histories, n,
@@ -745,7 +745,7 @@ mod tests {
             energy_ev: 2.0e6,
         };
         let mut tally = flux_tally();
-        let res = crate::outrammc::Model::from_geometry(&geom, &[heu]).with_settings(crate::outrammc::Settings::fixed_source(100, 5)).run_fixed_source(&nuclides, &src, Some(&mut tally));
+        let res = crate::outrammc::Model::from_geometry(&geom, &[heu]).with_settings(crate::outrammc::Settings::fixed_source(100, 5)).with_source(src.clone()).run_fixed_source(&nuclides, Some(&mut tally));
 
         assert!(
             res.multiplication > 0.0,
@@ -769,7 +769,7 @@ mod tests {
         let src = FixedSource::Point { r: Position::ZERO, energy_ev: 1.0e6 };
         let run = |norm: bool| {
             let mut tally = flux_tally();
-            let res = crate::outrammc::Model::from_geometry(&geom, &[]).with_settings({  let mut s = crate::outrammc::Settings::fixed_source(25, 4); s.options.normalise_tallies = norm; s }).run_fixed_source(&[], &src, Some(&mut tally));
+            let res = crate::outrammc::Model::from_geometry(&geom, &[]).with_settings({  let mut s = crate::outrammc::Settings::fixed_source(25, 4); s.options.normalise_tallies = norm; s }).with_source(src.clone()).run_fixed_source(&[], Some(&mut tally));
             (res.total_histories, tally.bins[0].mean_realized())
         };
         let (h_raw, raw) = run(false);
@@ -817,18 +817,18 @@ mod tests {
         let geom = sphere_geom(4.0, BoundaryType::Vacuum, CellFill::Material(0));
         let src = FixedSource::Point { r: Position::ZERO, energy_ev: 2.0e6 };
         let run = |cap: usize| {
-            crate::outrammc::Model::from_geometry(&geom, &[heu.clone()]).with_settings({  let mut s = crate::outrammc::Settings::fixed_source(100, 2); s.max_secondaries = cap; s }).run_fixed_source(&nuclides, &src, None)
+            crate::outrammc::Model::from_geometry(&geom, &[heu.clone()]).with_settings({  let mut s = crate::outrammc::Settings::fixed_source(100, 2); s.max_secondaries = cap; s }).with_source(src.clone()).run_fixed_source(&nuclides, None)
         };
         let capped = run(1);
         assert!(capped.dropped_secondaries > 0, "cap of 1 must truncate");
         let small = {  let mut s = crate::outrammc::Settings::fixed_source(100, 2); s.max_secondaries = 1; s };
-        let refused = crate::outrammc::Model::from_geometry(&geom, &[heu.clone()]).with_settings(small.clone()).run_fixed_source(&nuclides, &src, None).checked(&small);
+        let refused = crate::outrammc::Model::from_geometry(&geom, &[heu.clone()]).with_settings(small.clone()).with_source(src.clone()).run_fixed_source(&nuclides, None).checked(&small);
         assert!(refused.unwrap_err().contains("dropped"), "a truncated run is refused");
         assert_eq!(run(10_000).dropped_secondaries, 0);
         // gh:#685: the cap is on the LIVE bank, so it never drops more than the
         // old cumulative cap does (the live bank is at most the cumulative count),
         // and the cumulative meaning stays available as an option.
-        let cumulative = crate::outrammc::Model::from_geometry(&geom, &[heu.clone()]).with_settings({  let mut s = crate::outrammc::Settings::fixed_source(100, 2); s.max_secondaries = 1; s.cumulative_secondary_cap = true; s }).run_fixed_source(&nuclides, &src, None);
+        let cumulative = crate::outrammc::Model::from_geometry(&geom, &[heu.clone()]).with_settings({  let mut s = crate::outrammc::Settings::fixed_source(100, 2); s.max_secondaries = 1; s.cumulative_secondary_cap = true; s }).with_source(src.clone()).run_fixed_source(&nuclides, None);
         assert!(cumulative.dropped_secondaries >= capped.dropped_secondaries);
     }
 
@@ -855,7 +855,7 @@ mod tests {
         let src = FixedSource::Point { r: Position::ZERO, energy_ev: 2.0e6 };
         let settings = crate::outrammc::Settings::fixed_source(1000, 20).seed(7);
         let d = TallyDerivative { material_idx: 0, variable: DerivativeVariable::Density };
-        let r = crate::outrammc::Model::from_geometry(&geom, &mats).with_settings(settings.clone()).run_flux_derivative(&nuclides, &src, &d, 0).unwrap();
+        let r = crate::outrammc::Model::from_geometry(&geom, &mats).with_settings(settings.clone()).with_source(src.clone()).run_flux_derivative(&nuclides, &d, 0).unwrap();
         let expected = -r.flux / rho;
         let sigma = (r.d_flux_std.powi(2) + (r.flux_std / rho).powi(2)).sqrt();
         println!(
@@ -867,14 +867,14 @@ mod tests {
         // One nuclide in the material: a nuclide-density derivative is the density
         // derivative (`d Sigma/d N_i = sigma_i = Sigma/rho`), on the same histories.
         let dn = TallyDerivative { material_idx: 0, variable: DerivativeVariable::NuclideDensity { nuclide_idx: 0 } };
-        let rn = crate::outrammc::Model::from_geometry(&geom, &mats).with_settings(settings.clone()).run_flux_derivative(&nuclides, &src, &dn, 0).unwrap();
+        let rn = crate::outrammc::Model::from_geometry(&geom, &mats).with_settings(settings.clone()).with_source(src.clone()).run_flux_derivative(&nuclides, &dn, 0).unwrap();
         assert!((rn.d_flux - r.d_flux).abs() <= 1e-9 * r.d_flux.abs(), "{} vs {}", rn.d_flux, r.d_flux);
         // ~~Temperature is refused.~~ **CORRECTED 2026-11-20:** it is supported on
         // the WMP (`Core`) tier (finite-difference dSigma/dT); here it must run and
         // give a finite number. Its analytic check is in
         // `tests/tally_derivatives_wired.rs`.
         let dt = TallyDerivative { material_idx: 0, variable: DerivativeVariable::Temperature };
-        let rt = crate::outrammc::Model::from_geometry(&geom, &mats).with_settings(settings.clone()).run_flux_derivative(&nuclides, &src, &dt, 0).unwrap();
+        let rt = crate::outrammc::Model::from_geometry(&geom, &mats).with_settings(settings.clone()).with_source(src.clone()).run_flux_derivative(&nuclides, &dt, 0).unwrap();
         assert!(rt.d_flux.is_finite());
     }
 }

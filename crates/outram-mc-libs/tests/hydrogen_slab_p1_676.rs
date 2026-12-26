@@ -59,7 +59,7 @@ fn hydrogen_p1_over_p0_is_two_thirds_through_transport() {
     tally.validate().expect("a Legendre filter on the scatter matrix is accepted");
     let src = FixedSource::Point { r: Position::ZERO, energy_ev: 1.0e4 };
     let settings = {  let mut s = outram_mc_libs::outrammc::Settings::fixed_source(400, 10).seed(676); s.options.normalise_tallies = false; s };
-    outram_mc_libs::outrammc::Model::from_geometry(&geom, &mats).with_settings(settings.clone()).run_fixed_source(&nuclides, &src, Some(&mut tally));
+    outram_mc_libs::outrammc::Model::from_geometry(&geom, &mats).with_settings(settings.clone()).with_source(src.clone()).run_fixed_source(&nuclides, Some(&mut tally));
 
     let (p0, p1) = (tally.bins[0].sum, tally.bins[1].sum);
     assert!(p0 > 1000.0, "scatters counted: {p0}");

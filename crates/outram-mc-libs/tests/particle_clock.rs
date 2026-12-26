@@ -79,7 +79,7 @@ fn the_clock_matches_the_analytic_flight_time() {
         energy_ev: E0,
     };
     let mut recorder = TrackRecorder::new(4, 64);
-    outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings(settings(5)).run_fixed_source_traced(&[], &src, None, Some(&mut recorder), None, None);
+    outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings(settings(5)).with_source(src.clone()).run_fixed_source_traced(&[], None, Some(&mut recorder), None, None);
 
     let v = neutron_speed_cm_per_s(E0);
     let expect = R / v;
@@ -147,11 +147,11 @@ fn the_clock_does_not_perturb_the_run() {
     // clock, so if the clock's accumulation perturbed the stream this would
     // diverge.
     let mut plain = flux_tally();
-    outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings(settings(2000)).run_fixed_source(&[], &src, Some(&mut plain));
+    outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings(settings(2000)).with_source(src.clone()).run_fixed_source(&[], Some(&mut plain));
 
     let mut traced = flux_tally();
     let mut recorder = TrackRecorder::new(8, 64);
-    outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings(settings(2000)).run_fixed_source_traced(&[], &src, Some(&mut traced), Some(&mut recorder), None, None);
+    outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings(settings(2000)).with_source(src.clone()).run_fixed_source_traced(&[], Some(&mut traced), Some(&mut recorder), None, None);
 
     assert_eq!(
         plain.bins[0].sum.to_bits(),
@@ -178,7 +178,7 @@ fn the_clock_never_runs_backwards() {
         energy_ev: E0,
     };
     let mut recorder = TrackRecorder::new(16, 64);
-    outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings(settings(65)).run_fixed_source_traced(&[], &src, None, Some(&mut recorder), None, None);
+    outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings(settings(65)).with_source(src.clone()).run_fixed_source_traced(&[], None, Some(&mut recorder), None, None);
     let mut steps = 0usize;
     for track in recorder.tracks {
         for w in track.states.windows(2) {
@@ -231,7 +231,7 @@ fn a_polar_filter_on_a_track_length_tally_sees_the_real_direction() {
         r: Position::ZERO,
         energy_ev: E0,
     };
-    outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings(settings(20_000)).run_fixed_source(&[], &src, Some(&mut tally));
+    outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings(settings(20_000)).with_source(src.clone()).run_fixed_source(&[], Some(&mut tally));
 
     let total: f64 = tally.bins.iter().map(|b| b.sum).sum();
     assert!(total > 0.0, "the polar-filtered tally scored nothing");

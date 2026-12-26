@@ -106,7 +106,7 @@ fn derivatives_follow_the_sampled_urr_band() {
             score,
             score_material: 0,
         };
-        let r = outram_mc_libs::outrammc::Model::from_geometry(&geom, &mats).with_settings(settings.clone()).run_fixed_source_derivative(&nuclides, &src, &spec).unwrap();
+        let r = outram_mc_libs::outrammc::Model::from_geometry(&geom, &mats).with_settings(settings.clone()).with_source(src.clone()).run_fixed_source_derivative(&nuclides, &spec).unwrap();
         println!("{score:?}: {:.4} +- {:.4}, d/d rho = {:.3} +- {:.3}", r.flux, r.flux_std, r.d_flux, r.d_flux_std);
         assert!(r.flux.is_finite() && r.d_flux.is_finite());
     }

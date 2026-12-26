@@ -146,12 +146,12 @@ fn the_fixed_source_driver_logs_each_batch_without_changing_the_tally() {
     // `FixedSourceSettings::cumulative_secondary_cap`).
     let s = {  let mut s = outram_mc_libs::outrammc::Settings::fixed_source(80, 5).seed(3); s.options.normalise_tallies = false; s.cumulative_secondary_cap = true; s };
     let mut plain = flux_tally();
-    outram_mc_libs::outrammc::Model::from_geometry(&geometry(), &[heu()]).with_settings(s.clone()).run_fixed_source(&nuclides(), &src, Some(&mut plain));
+    outram_mc_libs::outrammc::Model::from_geometry(&geometry(), &[heu()]).with_settings(s.clone()).with_source(src.clone()).run_fixed_source(&nuclides(), Some(&mut plain));
 
     let log = TallyBatchLog::new();
     let logged_settings = {  let mut s = s; s.options.tally_batch_log = Some(log.clone()); s };
     let mut logged = flux_tally();
-    outram_mc_libs::outrammc::Model::from_geometry(&geometry(), &[heu()]).with_settings(logged_settings.clone()).run_fixed_source(&nuclides(), &src, Some(&mut logged));
+    outram_mc_libs::outrammc::Model::from_geometry(&geometry(), &[heu()]).with_settings(logged_settings.clone()).with_source(src.clone()).run_fixed_source(&nuclides(), Some(&mut logged));
 
     assert_eq!(bits(&plain), bits(&logged));
     assert_eq!(log.len(), 5);

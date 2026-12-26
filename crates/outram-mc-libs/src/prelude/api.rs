@@ -43,7 +43,7 @@ pub mod outrammc {
         pub use crate::model::*;
     }
 
-    pub use crate::pyapi::{cm, cm_exact, Centimetres, rectangular_prism, BoundaryType, Fill, Lowered, Model, RunTalliesError, SphereAt, TrackingMode, ZCylinderAt};
+    pub use crate::pyapi::{cm, cm_exact, Centimetres, rectangular_prism, BoundaryType, Fill, Lowered, Model, RunMode, RunTalliesError, Source, SphereAt, TrackingMode, ZCylinderAt};
     pub use crate::dh_universe::DhTreatment;
     pub use crate::geometry::lattice::HexOrientation;
     pub use crate::physics::physics_mg::Mgxs as XSdata;

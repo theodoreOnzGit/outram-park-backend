@@ -87,6 +87,7 @@ use crate::physics::fixed_source::{
 use crate::physics::physics_mg::{run_keff_mg, MgSettings, MgxsLibrary};
 use crate::physics::track_output::TrackRecorder;
 use crate::source::extra::SurfaceSource;
+use crate::source::source::IndependentSource;
 use crate::physics::transport_csg::ExtraScoring;
 use crate::physics::transport_csg::{run_keff_csg_par_progress, run_keff_csg_seq_progress};
 use crate::physics::transport_csg::{
@@ -871,12 +872,24 @@ pub struct Cell {
     translation_cm: [f64; 3],
     rotation_degrees: Option<[f64; 3]>,
     id: Option<i32>,
+    delta_majorant: Option<usize>,
 }
 
 impl Cell {
     #[must_use]
     pub fn new(fill: impl Into<Fill>, region: Region) -> Self {
-        Cell { fill: fill.into(), region, temperature_kelvin: None, translation_cm: [0.0; 3], rotation_degrees: None, id: None }
+        Cell { fill: fill.into(), region, temperature_kelvin: None, translation_cm: [0.0; 3], rotation_degrees: None, id: None, delta_majorant: None }
+    }
+
+    /// **Delta track this cell and everything filling it**, against entry
+    /// `majorant` of [`Model::majorants`] (its outer surface is still tracked).
+    /// OpenMC has no counterpart. Unlike [`Universe::dh`], whose regions are
+    /// numbered and bounded by the model, several cells may share one majorant
+    /// and the caller supplies it.
+    #[must_use]
+    pub fn delta_tracked(mut self, majorant: usize) -> Self {
+        self.delta_majorant = Some(majorant);
+        self
     }
 
     /// `openmc.Cell(cell_id=...)`: a name for this cell that a cell tally
@@ -1135,6 +1148,9 @@ impl Lowering {
                 Fill::Void => CellFill::Void,
             };
             self.cells[slot].fill = fill;
+            if let Some(majorant) = cell.delta_majorant {
+                self.cells[slot].tracking = Some(TrackingMethod::Delta { majorant });
+            }
             let [x, y, z] = cell.translation_cm;
             self.cells[slot].translation = Position::new(x, y, z);
             self.cells[slot].rotation = cell.rotation_degrees.map(crate::geometry::cell::rotation_matrix_from_degrees);
@@ -1486,9 +1502,96 @@ pub struct Cutoff {
     pub time_neutron: f64,
 }
 
+/// `openmc.Settings.run_mode` (the two this crate runs).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum RunMode {
+    /// `'eigenvalue'`, OpenMC's default.
+    #[default]
+    Eigenvalue,
+    /// `'fixed source'`.
+    FixedSource,
+}
+
+/// `openmc.Settings.source`. Assign it with `.into()` from a [`SourceBox`], an
+/// [`IndependentSource`], a list of them, or a [`FixedSource`].
+#[derive(Debug, Clone)]
+pub enum Source {
+    /// An initial fission source uniform in a box, kept where the material can
+    /// fission (`openmc.stats.Box` with the `fissionable` constraint).
+    /// Eigenvalue runs only: it has no energy distribution.
+    Box(SourceBox),
+    /// `openmc.IndependentSource`s. An eigenvalue run takes any number, chosen
+    /// per particle by strength; a fixed-source run takes exactly one.
+    Independent(Vec<IndependentSource>),
+    /// A fixed source that is not an `IndependentSource`: a point, a box with
+    /// one energy, or a recorded surface source. Fixed-source runs only.
+    Fixed(FixedSource),
+}
+
+impl From<SourceBox> for Source {
+    fn from(source: SourceBox) -> Self {
+        Source::Box(source)
+    }
+}
+
+impl From<IndependentSource> for Source {
+    fn from(source: IndependentSource) -> Self {
+        Source::Independent(alloc::vec![source])
+    }
+}
+
+impl From<Vec<IndependentSource>> for Source {
+    fn from(sources: Vec<IndependentSource>) -> Self {
+        Source::Independent(sources)
+    }
+}
+
+impl From<FixedSource> for Source {
+    fn from(source: FixedSource) -> Self {
+        match source {
+            FixedSource::Independent(s) => Source::Independent(alloc::vec![(*s).clone()]),
+            other => Source::Fixed(other),
+        }
+    }
+}
+
+impl Source {
+    /// The box an eigenvalue run starts from. Zero for independent sources,
+    /// which the drivers sample instead.
+    ///
+    /// # Panics
+    ///
+    /// For a [`Source::Fixed`], which no eigenvalue run can start from: a
+    /// mistake in the model, not a condition of the run.
+    fn eigenvalue_box(&self) -> SourceBox {
+        match self {
+            Source::Box(b) => *b,
+            Source::Independent(_) => SourceBox { lower: Position::ZERO, upper: Position::ZERO },
+            Source::Fixed(source) => panic!("an eigenvalue run cannot start from {source:?}; give a box or IndependentSource"),
+        }
+    }
+
+    /// What a fixed-source run samples.
+    ///
+    /// # Panics
+    ///
+    /// For a box (no energy) or for more or fewer than one independent source,
+    /// which the fixed-source driver does not run.
+    fn fixed(&self) -> FixedSource {
+        match self {
+            Source::Fixed(source) => source.clone(),
+            Source::Independent(s) if s.len() == 1 => FixedSource::from(s[0].clone()),
+            other => panic!("a fixed-source run needs one source with an energy, not {other:?}"),
+        }
+    }
+}
+
 /// `openmc.Settings`, for a k-eigenvalue run.
 #[derive(Debug, Clone)]
 pub struct Settings {
+    /// `openmc.Settings.run_mode`. [`Model::run`] runs an eigenvalue problem,
+    /// [`Model::run_fixed_source`] a fixed-source one.
+    pub run_mode: RunMode,
     /// Particles per batch.
     pub particles: usize,
     /// All batches, inactive ones included (OpenMC's meaning).
@@ -1498,8 +1601,9 @@ pub struct Settings {
     /// Sequential or multi-threaded; the result is the same, bit for bit.
     /// [`Settings::new`] takes every logical core, as OpenMC does.
     pub compute: ComputeType,
-    /// Initial fission source, uniform in this box.
-    pub source: SourceBox,
+    /// `openmc.Settings.source`: the initial fission source of an eigenvalue
+    /// run, or the source of a fixed-source run.
+    pub source: Source,
     pub tracking: TrackingMode,
     /// Clamp continuum inelastic energies to the two-body bound (gh:#2195);
     /// `false` as OpenMC.
@@ -1568,7 +1672,8 @@ impl Settings {
             inactive,
             seed: options.seed,
             compute: ComputeType::CpuMultiThread(ThreadCount::Auto),
-            source: SourceBox { lower: Position::new(x0, y0, z0), upper: Position::new(x1, y1, z1) },
+            run_mode: RunMode::Eigenvalue,
+            source: Source::Box(SourceBox { lower: Position::new(x0, y0, z0), upper: Position::new(x1, y1, z1) }),
             tracking: TrackingMode::Hybrid,
             two_body_cap: options.two_body_cap,
             source_weighting: SourceWeighting::OpenMc,
@@ -1601,14 +1706,15 @@ impl Settings {
 
     /// Settings from a [`KeffSettings`] and a source, changing nothing.
     #[must_use]
-    pub fn from_keff(options: &KeffSettings, source: SourceBox) -> Self {
+    pub fn from_keff(options: &KeffSettings, source: impl Into<Source>) -> Self {
         Settings {
+            run_mode: RunMode::Eigenvalue,
             particles: options.n_particles,
             batches: options.n_inactive + options.n_active,
             inactive: options.n_inactive,
             seed: options.seed,
             compute: options.compute,
-            source,
+            source: source.into(),
             tracking: TrackingMode::Hybrid,
             two_body_cap: options.two_body_cap,
             source_weighting: SourceWeighting::OpenMc,
@@ -1653,24 +1759,16 @@ impl Settings {
     }
 
     /// `run_mode = "fixed source"`: `batches` batches of `particles` source
-    /// particles each. The source is given to [`Model::run_fixed_source`].
+    /// particles each. Set the source with [`Settings::source`].
     #[must_use]
     pub fn fixed_source(particles: usize, batches: usize) -> Self {
-        Settings::eigenvalue(particles, batches, 0)
+        Settings { run_mode: RunMode::FixedSource, ..Settings::eigenvalue(particles, batches, 0) }
     }
 
-    /// The same settings with the starting source uniform in `source` (cm).
+    /// `settings.source = ...`.
     #[must_use]
-    pub fn source(mut self, source: SourceBox) -> Self {
-        self.source = source;
-        self
-    }
-
-    /// `settings.source = [..]`: independent sources for the initial
-    /// generation, in place of the box. One is chosen per particle by strength.
-    #[must_use]
-    pub fn independent_sources(mut self, sources: Vec<crate::source::source::IndependentSource>) -> Self {
-        self.options.external_source = sources;
+    pub fn source(mut self, source: impl Into<Source>) -> Self {
+        self.source = source.into();
         self
     }
 
@@ -1746,6 +1844,10 @@ impl Settings {
             n_active: self.batches.saturating_sub(self.inactive),
             seed: self.seed,
             compute: self.compute,
+            external_source: match &self.source {
+                Source::Independent(sources) => sources.clone(),
+                _ => self.options.external_source.clone(),
+            },
             ..self.options.clone()
         }
     }
@@ -1860,18 +1962,26 @@ impl Model {
         Model::from_parts(geometry, materials, source, &KeffSettings::default())
     }
 
-    /// Fixed-source run (`settings.run_mode = "fixed source"`). Deposits into
-    /// `tally` if given.
-    pub fn run_fixed_source(
-        &self,
-        nuclides: &[Nuclide],
-        source: &FixedSource,
-        tally: Option<&mut Tally>,
-    ) -> FixedSourceResult {
+    /// The same model with `settings.source` replaced.
+    #[must_use]
+    pub fn with_source(&self, source: impl Into<Source>) -> Self {
+        let mut model = self.clone();
+        model.settings.source = source.into();
+        model
+    }
+
+    /// Fixed-source run (`settings.run_mode = "fixed source"`) of
+    /// `settings.source`. Deposits into `tally` if given.
+    ///
+    /// # Panics
+    ///
+    /// If `settings.source` is not one source with an energy distribution.
+    pub fn run_fixed_source(&self, nuclides: &[Nuclide], tally: Option<&mut Tally>) -> FixedSourceResult {
         let (geometry, majorants) = self.tracked(nuclides);
         let settings = &self.settings.fixed_source_engine();
+        let source = self.settings.source.fixed();
         run_fixed_source(
-            geometry.as_ref().unwrap_or(&self.geometry), &self.materials, nuclides, source, settings, tally,
+            geometry.as_ref().unwrap_or(&self.geometry), &self.materials, nuclides, &source, settings, tally,
             majorants.as_deref().unwrap_or(&self.majorants),
         )
     }
@@ -1879,11 +1989,13 @@ impl Model {
     /// [`Model::run_fixed_source`] with track capture (GitHub #271), a surface
     /// source bank and distribcell offset tables; see
     /// [`crate::physics::fixed_source`] for what each records.
-    #[allow(clippy::too_many_arguments)]
+    ///
+    /// # Panics
+    ///
+    /// As [`Model::run_fixed_source`].
     pub fn run_fixed_source_traced(
         &self,
         nuclides: &[Nuclide],
-        source: &FixedSource,
         tally: Option<&mut Tally>,
         tracks: Option<&mut TrackRecorder>,
         surface_source: Option<&mut SurfaceSource>,
@@ -1891,8 +2003,9 @@ impl Model {
     ) -> FixedSourceResult {
         let (geometry, majorants) = self.tracked(nuclides);
         let settings = &self.settings.fixed_source_engine();
+        let source = self.settings.source.fixed();
         run_fixed_source_traced(
-            geometry.as_ref().unwrap_or(&self.geometry), &self.materials, nuclides, source, settings, tally,
+            geometry.as_ref().unwrap_or(&self.geometry), &self.materials, nuclides, &source, settings, tally,
             tracks, surface_source, offsets, majorants.as_deref().unwrap_or(&self.majorants),
         )
     }
@@ -1920,10 +2033,10 @@ impl Model {
     pub fn run_fixed_source_derivative(
         &self,
         nuclides: &[Nuclide],
-        source: &FixedSource,
         spec: &DerivativeSpec,
     ) -> Result<DerivativeResult, String> {
-        run_fixed_source_derivative(&self.geometry, &self.materials, nuclides, source, &self.settings, spec)
+        let source = self.settings.source.fixed();
+        run_fixed_source_derivative(&self.geometry, &self.materials, nuclides, &source, &self.settings, spec)
     }
 
     /// The flux score of one material and its derivative, fixed source.
@@ -1935,12 +2048,12 @@ impl Model {
     pub fn run_flux_derivative(
         &self,
         nuclides: &[Nuclide],
-        source: &FixedSource,
         derivative: &TallyDerivative,
         score_material: usize,
     ) -> Result<FluxDerivativeResult, String> {
+        let source = self.settings.source.fixed();
         run_fixed_source_flux_derivative(
-            &self.geometry, &self.materials, nuclides, source, &self.settings, derivative, score_material,
+            &self.geometry, &self.materials, nuclides, &source, &self.settings, derivative, score_material,
         )
     }
 
@@ -1956,7 +2069,7 @@ impl Model {
         spec: &DerivativeSpec,
     ) -> Result<DerivativeResult, String> {
         run_keff_derivative(
-            &self.geometry, &self.materials, nuclides, &self.majorants, self.settings.source,
+            &self.geometry, &self.materials, nuclides, &self.majorants, self.settings.source.eigenvalue_box(),
             &self.settings.keff_settings(), spec,
         )
     }
@@ -1980,7 +2093,7 @@ impl Model {
                     .collect()
             })
             .collect();
-        run_keff_mg(geometry.as_ref().unwrap_or(&self.geometry), lib, self.settings.source, settings, &majorants)
+        run_keff_mg(geometry.as_ref().unwrap_or(&self.geometry), lib, self.settings.source.eigenvalue_box(), settings, &majorants)
     }
 
     /// A model of a `geometry` written with this module's types.
@@ -2322,6 +2435,9 @@ impl Model {
         // Only the sequential driver takes or resumes a state point, so a run
         // that asks for either goes there whatever backend it names.
         let compute = if settings.state_point.is_some() || settings.restart.is_some() {
+        // A mistake in the calling program, so a panic: OpenMC would run the
+        // fixed-source problem, which this method cannot return.
+        assert_eq!(self.settings.run_mode, RunMode::Eigenvalue, "Model::run is an eigenvalue run; use run_fixed_source");
             ComputeType::CpuSingleThread
         } else {
             settings.compute
@@ -2334,7 +2450,7 @@ impl Model {
                     nuclides,
                     majorants,
                     self.entropy_mesh.as_ref(),
-                    self.settings.source,
+                    self.settings.source.eigenvalue_box(),
                     &settings,
                     tally,
                     leak_edges,
@@ -2353,7 +2469,7 @@ impl Model {
             nuclides,
             majorants,
             self.entropy_mesh.as_ref(),
-            self.settings.source,
+            self.settings.source.eigenvalue_box(),
             &settings,
             tally,
             leak_edges,

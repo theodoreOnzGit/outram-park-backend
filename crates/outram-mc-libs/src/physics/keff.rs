@@ -513,6 +513,19 @@ pub struct KeffResult {
 }
 
 impl KeffResult {
+    /// `openmc.StatePoint.keff`: the combined estimate and its standard
+    /// deviation, or the track-length mean where OpenMC combines none.
+    #[must_use]
+    pub fn keff(&self) -> (f64, f64) {
+        self.k_combined.unwrap_or((self.k_mean, self.k_std))
+    }
+
+    /// `openmc.StatePoint.k_generation`: `k` of every generation.
+    #[must_use]
+    pub fn k_generation(&self) -> &[f64] {
+        &self.k_by_generation
+    }
+
     /// Active generations that actually ran, i.e. the tally realization count
     /// (gh:#675). With a `keff_trigger` a run stops before `n_active`, so a tally
     /// read back with `settings.n_active` is too low by `n_active / realized`

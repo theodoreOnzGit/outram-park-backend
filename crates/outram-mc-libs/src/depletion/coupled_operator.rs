@@ -429,7 +429,7 @@ impl TransportOperator for CoupledOperator {
         let model = crate::outrammc::Model::from_parts(&self.geom, &self.materials, self.source, &settings);
         let eigenvalue = match &self.fixed_source {
             Some(source) => {
-                let _ = model.run_fixed_source(&self.nuclides, source, Some(&mut tally));
+                let _ = model.with_source(source.clone()).run_fixed_source(&self.nuclides, Some(&mut tally));
                 None
             }
             None => Some(model.run_tallied(&self.nuclides, Some(&mut tally)).map_err(|e| e.to_string())?),

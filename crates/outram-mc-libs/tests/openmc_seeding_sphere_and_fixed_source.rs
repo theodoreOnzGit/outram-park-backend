@@ -140,7 +140,7 @@ fn fixed_source_samples_on_openmc_source_stream_seeds() {
     let src = FixedSource::Box { lower: lo, upper: hi, energy_ev: 2.0e6 };
     let st = outram_mc_libs::outrammc::Settings::fixed_source(3, 2).seed(SEED);
     let mut rec = TrackRecorder::new(100, 100);
-    outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings(st.clone()).run_fixed_source_traced(&[], &src, None, Some(&mut rec), None, None);
+    outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings(st.clone()).with_source(src.clone()).run_fixed_source_traced(&[], None, Some(&mut rec), None, None);
     assert_eq!(rec.tracks.len(), 6);
     for (p, t) in rec.tracks.iter().enumerate() {
         let mut seed = init_particle_seeds(p as i64 + 1, SEED as i64, DEFAULT_STRIDE)[STREAM_SOURCE];

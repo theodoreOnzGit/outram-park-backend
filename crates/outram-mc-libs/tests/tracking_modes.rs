@@ -88,7 +88,7 @@ fn fixed_source_and_multigroup_follow_the_setting() {
         let source = FixedSource::Point { r: Position::ZERO, energy_ev: 2.0e6 };
         let mut settings = outram_mc_libs::outrammc::Settings::fixed_source(400, 10);
         settings.tracking = tracking;
-        model.with_settings(settings.clone()).run_fixed_source(&nuclides, &source, Some(&mut tally));
+        model.with_settings(settings.clone()).with_source(source.clone()).run_fixed_source(&nuclides, Some(&mut tally));
         tally.bins[0].sum / 10.0
     };
     let (surface, delta) = (flux(TrackingMode::Hybrid), flux(TrackingMode::Delta));

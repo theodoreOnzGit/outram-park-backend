@@ -191,7 +191,7 @@ fn fixed_source_run_reproduces_path_and_energy_split() {
     let src = FixedSource::Independent(Arc::new(beam_source()));
     let n = 200_000usize;
     let mut total = flux_tally(vec![FilterKind::cell(vec![0])], 1);
-    let res = outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings({ let mut s = { assert_eq!((n) % (10), 0, "a whole number of particles per batch"); outram_mc_libs::outrammc::Settings::fixed_source((n) / (10), 10).seed(13_880_002) }; s.options.seeding = OpenMcSeeding { total_gen: 0, stride: None }; s }).run_fixed_source(&[], &src, Some(&mut total));
+    let res = outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings({ let mut s = { assert_eq!((n) % (10), 0, "a whole number of particles per batch"); outram_mc_libs::outrammc::Settings::fixed_source((n) / (10), 10).seed(13_880_002) }; s.options.seeding = OpenMcSeeding { total_gen: 0, stride: None }; s }).with_source(src.clone()).run_fixed_source(&[], Some(&mut total));
     assert_eq!(res.total_histories, n);
     // gh:#675: batches are normalised per source particle by default.
     let mean_l = total.bins[0].mean_realized();
@@ -204,7 +204,7 @@ fn fixed_source_run_reproduces_path_and_energy_split() {
         vec![FilterKind::energy(vec![0.0, 2.0e6, 5.0e6])],
         2,
     );
-    outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings({ let mut s = { assert_eq!((n) % (10), 0, "a whole number of particles per batch"); outram_mc_libs::outrammc::Settings::fixed_source((n) / (10), 10).seed(13_880_003) }; s.options.seeding = OpenMcSeeding { total_gen: 0, stride: None }; s }).run_fixed_source(&[], &src, Some(&mut split));
+    outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings({ let mut s = { assert_eq!((n) % (10), 0, "a whole number of particles per batch"); outram_mc_libs::outrammc::Settings::fixed_source((n) / (10), 10).seed(13_880_003) }; s.options.seeding = OpenMcSeeding { total_gen: 0, stride: None }; s }).with_source(src.clone()).run_fixed_source(&[], Some(&mut split));
     let (lo, hi) = (split.bins[0].sum, split.bins[1].sum);
     let p = lo / (lo + hi);
     let e_l2 = var_l + el * el;
@@ -226,7 +226,7 @@ fn biased_point_cloud_weights_reach_the_tally() {
     let src = IndependentSource::new().space(SpatialKind::Distribution(cloud)).angle(AngleKind::Monodirectional(MonodirectionalAngle { d: Direction::new(0.0, 0.0, 1.0) })).energy(EnergyKind::Mono(Monoenergetic { e: 1.0e6 }));
     let n = 200_000usize;
     let mut t = flux_tally(vec![FilterKind::cell(vec![0])], 1);
-    outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings({ let mut s = { assert_eq!((n) % (10), 0, "a whole number of particles per batch"); outram_mc_libs::outrammc::Settings::fixed_source((n) / (10), 10).seed(13_880_004) }; s.options.seeding = OpenMcSeeding { total_gen: 0, stride: None }; s }).run_fixed_source(&[], &FixedSource::Independent(Arc::new(src)), Some(&mut t));
+    outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings({ let mut s = { assert_eq!((n) % (10), 0, "a whole number of particles per batch"); outram_mc_libs::outrammc::Settings::fixed_source((n) / (10), 10).seed(13_880_004) }; s.options.seeding = OpenMcSeeding { total_gen: 0, stride: None }; s }).with_source(FixedSource::Independent(Arc::new(src))).run_fixed_source(&[], Some(&mut t));
     let mean = t.bins[0].mean_realized();
     println!("MEASURED weighted mean path {mean:.5} analytic 10 sigma {:.5}", (12.0 / n as f64).sqrt());
     assert!((mean - 10.0).abs() < five_sigma(12.0, n), "weighted mean path {mean}");

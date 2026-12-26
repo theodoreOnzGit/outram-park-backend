@@ -193,7 +193,7 @@ fn activation_matches_openmc_in_every_mode() {
     let from_mass = 19.3 * 0.602214076 / 1.00866491595 * (1.0 / awr);
     let plain = sphere("W186", from_mass, 3.0, &[]);
     let model = outrammc::Model::from_parts(&plain.geometry, &plain.materials, source, &settings);
-    let _ = model.run_fixed_source(&plain.nuclides, &point_source(), Some(&mut tally));
+    let _ = model.with_source(point_source()).run_fixed_source(&plain.nuclides, Some(&mut tally));
     assert_eq!(tally.bins[0].mean(10).to_bits(), capture.to_bits(), "capture: {:e} against {capture:e}", tally.bins[0].mean(10));
 
     let n0 = 1.0e24 * density * case.volume;

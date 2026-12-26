@@ -103,7 +103,7 @@ fn a_distribcell_tally_distinguishes_lattice_instances() {
         r: Position::new(0.0, -half_y + 0.5 * PITCH, 0.0),
         energy_ev: 2.0e6,
     };
-    outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings(outram_mc_libs::outrammc::Settings::fixed_source(2000, 10)).run_fixed_source_traced(&[], &src, Some(&mut tally), None, None, Some(&offsets));
+    outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings(outram_mc_libs::outrammc::Settings::fixed_source(2000, 10)).with_source(src.clone()).run_fixed_source_traced(&[], Some(&mut tally), None, None, Some(&offsets));
 
     let flux: Vec<f64> = tally.bins.iter().map(|b| b.sum).collect();
     println!("per-instance flux: {flux:?}");
@@ -150,7 +150,7 @@ fn without_supplied_tables_the_driver_builds_them_and_the_filter_still_declines_
         let mut tally = Tally::new(1, "per-instance flux", vec![FilterKind::Distribcell(filter.clone())], vec![ScoreType::Flux]);
         outram_mc_libs::outrammc::Model::from_geometry(&geom, &[])
             .with_settings(outram_mc_libs::outrammc::Settings::fixed_source(400, 5))
-            .run_fixed_source_traced(&[], &src, Some(&mut tally), None, None, offsets);
+            .with_source(src.clone()).run_fixed_source_traced(&[], Some(&mut tally), None, None, offsets);
         tally.bins.iter().map(|b| b.sum.to_bits()).collect::<Vec<u64>>()
     };
     let offsets = DistribcellOffsets::build(&geom, 1).expect("offset tables");

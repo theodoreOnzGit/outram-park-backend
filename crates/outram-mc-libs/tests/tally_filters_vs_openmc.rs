@@ -173,7 +173,7 @@ fn via_runner(m: &Model, proto: &Tally, site: &[f64; 7], tables: &[DistribcellOf
     let src = FixedSource::from(IndependentSource::new().space(stats::Point([site[0], site[1], site[2]])).angle(AngleKind::Monodirectional(MonodirectionalAngle {
             d: Direction { u: site[3], v: site[4], w: site[5] },
         })).energy(EnergyKind::Mono(Monoenergetic { e: site[6] })));
-    outram_mc_libs::outrammc::Model::from_geometry(&m.geom, &m.materials).with_settings(outram_mc_libs::outrammc::Settings::fixed_source(1, 1).seed(1 + i as u64)).run_fixed_source_traced(&m.nuclides, &src, Some(&mut t), None, None, tables.first());
+    outram_mc_libs::outrammc::Model::from_geometry(&m.geom, &m.materials).with_settings(outram_mc_libs::outrammc::Settings::fixed_source(1, 1).seed(1 + i as u64)).with_source(src.clone()).run_fixed_source_traced(&m.nuclides, Some(&mut t), None, None, tables.first());
     t.bins.iter().map(|b| b.sum).collect()
 }
 
@@ -836,7 +836,7 @@ fn real_stats(
     use outram_mc_libs::source::angle::IsotropicAngle;
     let mut t = proto.clone();
     let src = FixedSource::from(IndependentSource::new().space(SpatialKind::Point(PointSource { r: Position::ZERO })).energy(EnergyKind::Mono(Monoenergetic { e: e_ev })));
-    outram_mc_libs::outrammc::Model::from_geometry(geom, materials).with_settings({ assert_eq!((20 * per) % (20), 0, "a whole number of particles per batch"); let mut s = outram_mc_libs::outrammc::Settings::fixed_source((20 * per) / (20), 20).seed(seed); s.set_variance_reduction(vr); s }).run_fixed_source_traced(nuclides, &src, Some(&mut t), None, None, None);
+    outram_mc_libs::outrammc::Model::from_geometry(geom, materials).with_settings({ assert_eq!((20 * per) % (20), 0, "a whole number of particles per batch"); let mut s = outram_mc_libs::outrammc::Settings::fixed_source((20 * per) / (20), 20).seed(seed); s.set_variance_reduction(vr); s }).with_source(src.clone()).run_fixed_source_traced(nuclides, Some(&mut t), None, None, None);
     t.bins
         .iter()
         .map(|b| {

@@ -104,3 +104,29 @@ fn surfaces_are_numbered_in_creation_order() {
         .collect();
     assert_eq!(radii, vec![1.0, 2.0]);
 }
+
+/// `settings.source` and `run_mode` as OpenMC has them (gh:#2234): a fixed
+/// source set on the settings runs bit for bit like the same source on a
+/// model copy, one `IndependentSource` in any of its forms is one source, and
+/// `KeffResult::keff` is the combined estimate where there is one.
+#[test]
+fn settings_carry_the_source_and_run_mode() {
+    use outram_mc_libs::outrammc::{self as openmc, cm, IndependentSource, RunMode, Settings, Source};
+    use outram_mc_libs::physics::fixed_source::FixedSource;
+
+    let settings = Settings::fixed_source(100, 2);
+    assert_eq!(settings.run_mode, RunMode::FixedSource);
+    assert_eq!(Settings::eigenvalue(100, 2, 1).run_mode, RunMode::Eigenvalue);
+    let source = IndependentSource::new();
+    for from in [Source::from(source.clone()), Source::from(vec![source.clone()]), Source::from(FixedSource::from(source.clone()))] {
+        assert!(matches!(from, Source::Independent(ref s) if s.len() == 1), "{from:?}");
+    }
+
+    let surface = openmc::Sphere(cm(5.0)).boundary_type(openmc::BoundaryType::Vacuum);
+    let void = openmc::Geometry::new(vec![openmc::Cell::new(openmc::Fill::Void, -&surface)]);
+    let model = openmc::Model::new(void, settings.source(source.clone()));
+    let a = model.run_fixed_source(&[], None);
+    let b = model.with_source(FixedSource::from(source)).run_fixed_source(&[], None);
+    assert_eq!(format!("{a:?}"), format!("{b:?}"));
+    assert_eq!(a.source_particles, 200);
+}

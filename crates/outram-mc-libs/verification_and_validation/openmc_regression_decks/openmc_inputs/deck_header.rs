@@ -323,11 +323,11 @@ fn compare_fixed(geometry: Geometry, source: FixedSource, particles: usize, batc
     let nuclides = load(&mut model, ptables, multipole, resonance, bound);
     for (tally, bins, expected, split) in tallies {
         let mut tally = with_nuclides(tally, split, &nuclides);
-        let _ = model.run_fixed_source(&nuclides, &source, Some(&mut tally));
+        let _ = model.with_source(source.clone()).run_fixed_source(&nuclides, Some(&mut tally));
         assert_tally(&tally, bins, expected);
     }
     let mut recorder = TrackRecorder::new(TRACKS, STATES);
-    let traced = model.run_fixed_source_traced(&nuclides, &source, None, Some(&mut recorder), None, None);
+    let traced = model.with_source(source.clone()).run_fixed_source_traced(&nuclides, None, Some(&mut recorder), None, None);
     assert_lost(&traced.lost, lost);
     recorder.finish();
     let states: Vec<TrackState> = recorder.tracks.iter().flat_map(|t| t.states.iter().copied()).collect();
@@ -342,7 +342,7 @@ fn record_surface_source(geometry: Geometry, source: IndependentSource, particle
     let model = outrammc::Model::new(geometry, settings);
     let mut recorded = SurfaceSource::recording(filter.surface_indices, max_particles);
     let source = FixedSource::from(source);
-    let _ = model.run_fixed_source_traced(&[], &source, None, None, Some(&mut recorded), None);
+    let _ = model.with_source(source.clone()).run_fixed_source_traced(&[], None, None, Some(&mut recorded), None);
     recorded.accept_truncated();
     recorded
 }

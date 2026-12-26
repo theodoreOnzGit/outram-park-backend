@@ -82,7 +82,7 @@ fn arm(src: &FixedSource, seed0: u64) -> Vec<f64> {
         .map(|s| {
             let mut t = tally();
             let settings = { assert_eq!((N_PER_SEED) % (N_BATCHES), 0, "a whole number of particles per batch"); outram_mc_libs::outrammc::Settings::fixed_source((N_PER_SEED) / (N_BATCHES), N_BATCHES).seed(seed0 + 1_000_003 * s) };
-            outram_mc_libs::outrammc::Model::from_geometry(&void_sphere(), &[]).with_settings(settings.clone()).run_fixed_source(&[], src, Some(&mut t));
+            outram_mc_libs::outrammc::Model::from_geometry(&void_sphere(), &[]).with_settings(settings.clone()).with_source(src.clone()).run_fixed_source(&[], Some(&mut t));
             t.bins[0].mean(N_BATCHES as u64) / (N_PER_SEED / N_BATCHES) as f64
         })
         .collect()
