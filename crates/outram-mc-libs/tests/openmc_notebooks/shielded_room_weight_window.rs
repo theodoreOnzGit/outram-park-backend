@@ -454,7 +454,7 @@ fn notebook_settings(n_particles: usize, seed: u64, vr: VarianceReduction) -> ou
 fn settings(n_particles: usize, seed: u64, vr: VarianceReduction) -> outram_mc_libs::outrammc::Settings {
     assert_eq!(n_particles % N_BATCHES, 0, "a whole number of particles per batch");
     let mut s = outram_mc_libs::outrammc::Settings::fixed_source(n_particles / N_BATCHES, N_BATCHES).seed(seed);
-    s.options.variance_reduction = vr;
+    s.set_variance_reduction(vr);
     s.options.normalise_tallies = false;
     s
 }

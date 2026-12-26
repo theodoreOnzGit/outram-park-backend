@@ -53,7 +53,7 @@ pub mod outrammc {
     pub use crate::source::extra::FileSource;
     pub use crate::source::extra::MeshSource;
     pub use crate::geometry::volume_calc::VolumeCalculation;
-    pub use crate::pyapi::Settings;
+    pub use crate::pyapi::{Cutoff, Settings};
     pub use crate::pyapi::BareSphere;
     pub use crate::pyapi::Material;
     pub use crate::material::composition::{DensityUnits, Enrichment, PercentType};

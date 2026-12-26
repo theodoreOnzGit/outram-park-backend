@@ -1429,6 +1429,19 @@ pub enum SourceWeighting {
     UniformFissionSite(RegularMesh),
 }
 
+/// `openmc.Settings.cutoff`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Cutoff {
+    /// `'weight'`: roulette below this weight under survival biasing.
+    pub weight: f64,
+    /// `'weight_avg'`: the weight a roulette survivor is given.
+    pub weight_avg: f64,
+    /// `'energy_neutron'` \[eV\].
+    pub energy_neutron: f64,
+    /// `'time_neutron'` \[s\].
+    pub time_neutron: f64,
+}
+
 /// `openmc.Settings`, for a k-eigenvalue run.
 #[derive(Debug, Clone)]
 pub struct Settings {
@@ -1468,8 +1481,26 @@ pub struct Settings {
     /// `openmc.Settings.resonance_scattering`; `None` is off, as OpenMC.
     #[cfg(feature = "std")]
     pub resonance_scattering: Option<crate::data_library::ResonanceScattering>,
-    /// Every other knob (variance reduction, k trigger, ...). The fields above
-    /// override it.
+    /// `openmc.Settings.survival_biasing`.
+    pub survival_biasing: bool,
+    /// `openmc.Settings.cutoff`.
+    pub cutoff: Cutoff,
+    /// `openmc.Settings.create_fission_neutrons` (fixed source).
+    pub create_fission_neutrons: bool,
+    /// `openmc.Settings.weight_windows` (one set).
+    pub weight_windows: Option<alloc::sync::Arc<crate::physics::weight_windows::WeightWindows>>,
+    /// `openmc.Settings.weight_window_checkpoints['surface']`.
+    pub weight_window_checkpoint_surface: bool,
+    /// `openmc.Settings.max_lost_particles`.
+    pub max_lost_particles: u64,
+    /// `openmc.Settings.rel_max_lost_particles`.
+    pub rel_max_lost_particles: f64,
+    /// `openmc.Settings.keff_trigger`.
+    pub keff_trigger: Option<crate::tally::trigger::Trigger>,
+    /// `openmc.Settings.generations_per_batch`.
+    pub generations_per_batch: usize,
+    /// Every other knob. The fields above override its copies of them, so set
+    /// the fields.
     pub options: KeffSettings,
 }
 
@@ -1501,6 +1532,20 @@ impl Settings {
             max_secondaries: 10_000,
             cumulative_secondary_cap: false,
             shared_secondary_bank: false,
+            survival_biasing: options.variance_reduction.survival_biasing,
+            cutoff: Cutoff {
+                weight: options.variance_reduction.weight_cutoff,
+                weight_avg: options.variance_reduction.weight_survive,
+                energy_neutron: options.variance_reduction.energy_cutoff_ev,
+                time_neutron: options.variance_reduction.time_cutoff_s,
+            },
+            create_fission_neutrons: options.variance_reduction.create_fission_neutrons,
+            weight_windows: options.variance_reduction.weight_windows.clone(),
+            weight_window_checkpoint_surface: options.variance_reduction.weight_window_checkpoint_surface,
+            max_lost_particles: options.max_lost_particles,
+            rel_max_lost_particles: options.rel_max_lost_particles,
+            keff_trigger: options.keff_trigger.clone(),
+            generations_per_batch: options.generations_per_batch,
             options,
             ptables: true,
             #[cfg(feature = "std")]
@@ -1527,6 +1572,20 @@ impl Settings {
             max_secondaries: 10_000,
             cumulative_secondary_cap: false,
             shared_secondary_bank: false,
+            survival_biasing: options.variance_reduction.survival_biasing,
+            cutoff: Cutoff {
+                weight: options.variance_reduction.weight_cutoff,
+                weight_avg: options.variance_reduction.weight_survive,
+                energy_neutron: options.variance_reduction.energy_cutoff_ev,
+                time_neutron: options.variance_reduction.time_cutoff_s,
+            },
+            create_fission_neutrons: options.variance_reduction.create_fission_neutrons,
+            weight_windows: options.variance_reduction.weight_windows.clone(),
+            weight_window_checkpoint_surface: options.variance_reduction.weight_window_checkpoint_surface,
+            max_lost_particles: options.max_lost_particles,
+            rel_max_lost_particles: options.rel_max_lost_particles,
+            keff_trigger: options.keff_trigger.clone(),
+            generations_per_batch: options.generations_per_batch,
             options: options.clone(),
             ptables: true,
             #[cfg(feature = "std")]
@@ -1578,6 +1637,36 @@ impl Settings {
         self
     }
 
+    /// Replace every variance-reduction knob at once, the named fields
+    /// included.
+    pub fn set_variance_reduction(&mut self, vr: crate::physics::variance_reduction::VarianceReduction) {
+        self.survival_biasing = vr.survival_biasing;
+        self.cutoff = Cutoff {
+            weight: vr.weight_cutoff,
+            weight_avg: vr.weight_survive,
+            energy_neutron: vr.energy_cutoff_ev,
+            time_neutron: vr.time_cutoff_s,
+        };
+        self.create_fission_neutrons = vr.create_fission_neutrons;
+        self.weight_windows = vr.weight_windows.clone();
+        self.weight_window_checkpoint_surface = vr.weight_window_checkpoint_surface;
+        self.options.variance_reduction = vr;
+    }
+
+    /// `options.variance_reduction` with the named fields on top.
+    fn variance_reduction(&self) -> crate::physics::variance_reduction::VarianceReduction {
+        let mut vr = self.options.variance_reduction.clone();
+        vr.survival_biasing = self.survival_biasing;
+        vr.weight_cutoff = self.cutoff.weight;
+        vr.weight_survive = self.cutoff.weight_avg;
+        vr.energy_cutoff_ev = self.cutoff.energy_neutron;
+        vr.time_cutoff_s = self.cutoff.time_neutron;
+        vr.create_fission_neutrons = self.create_fission_neutrons;
+        vr.weight_windows = self.weight_windows.clone();
+        vr.weight_window_checkpoint_surface = self.weight_window_checkpoint_surface;
+        vr
+    }
+
     /// What the fixed-source engine reads.
     pub(crate) fn fixed_source_engine(&self) -> FixedSourceSettings {
         FixedSourceSettings {
@@ -1588,7 +1677,7 @@ impl Settings {
             cumulative_secondary_cap: self.cumulative_secondary_cap,
             shared_secondary_bank: self.shared_secondary_bank,
             normalise_tallies: self.options.normalise_tallies,
-            variance_reduction: self.options.variance_reduction.clone(),
+            variance_reduction: self.variance_reduction(),
             seeding: self.options.seeding,
             two_body_cap: self.two_body_cap,
             tally_batch_log: self.options.tally_batch_log.clone(),
@@ -1596,7 +1685,7 @@ impl Settings {
     }
 
     fn keff_settings(&self) -> KeffSettings {
-        let mut variance_reduction = self.options.variance_reduction.clone();
+        let mut variance_reduction = self.variance_reduction();
         if let SourceWeighting::UniformFissionSite(mesh) = &self.source_weighting {
             variance_reduction.ufs_mesh = Some(mesh.clone());
         }
@@ -1604,6 +1693,10 @@ impl Settings {
             variance_reduction,
             two_body_cap: self.two_body_cap,
             k_normalisation: self.k_normalisation,
+            max_lost_particles: self.max_lost_particles,
+            rel_max_lost_particles: self.rel_max_lost_particles,
+            keff_trigger: self.keff_trigger.clone(),
+            generations_per_batch: self.generations_per_batch,
             n_particles: self.particles,
             n_inactive: self.inactive,
             n_active: self.batches.saturating_sub(self.inactive),

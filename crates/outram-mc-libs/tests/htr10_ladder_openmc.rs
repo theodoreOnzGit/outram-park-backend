@@ -36,7 +36,6 @@ use outram_mc_libs::outrammc::lib::{BankedSite, CsgPowerIteration, LostParticle}
 use outram_mc_libs::physics::collision_track::CollisionTrackConfig;
 use outram_mc_libs::physics::transport_csg::ExtraScoring;
 use outram_mc_libs::source::extra::CellCrossing;
-use outram_mc_libs::outrammc::lib::VarianceReduction;
 use outram_mc_libs::outrammc::{EnergyFilter, FilterKind, MaterialFilter, MeshFilter, TransformedMeshFilter};
 use outram_mc_libs::outrammc::{MeshKind, RegularMesh};
 use outram_mc_libs::tally::tally::TallyEstimator;
@@ -250,13 +249,13 @@ fn assert_lost(ours: &[LostParticle], (n, expected): (usize, u64)) {
 
 /// A fixed-source deck: every tally's digest, bit for bit. There is no k or
 /// source bank to compare.
-fn compare_fixed(geometry: Geometry, source: FixedSource, particles: usize, batches: usize, seed: u64, ptables: bool, multipole: bool, resonance: Option<Resonance>, cutoffs: (f64, f64), fission_neutrons: bool, shared_secondaries: bool, tune: fn(&mut VarianceReduction), tallies: Vec<(Tally, usize, u64, &[&str])>, tracks: (usize, u64), lost: (usize, u64)) {
+fn compare_fixed(geometry: Geometry, source: FixedSource, particles: usize, batches: usize, seed: u64, ptables: bool, multipole: bool, resonance: Option<Resonance>, cutoffs: (f64, f64), fission_neutrons: bool, shared_secondaries: bool, tune: fn(&mut outrammc::Settings), tallies: Vec<(Tally, usize, u64, &[&str])>, tracks: (usize, u64), lost: (usize, u64)) {
     let mut settings = outrammc::Settings::fixed_source(particles, batches).seed(seed);
-    tune(&mut settings.options.variance_reduction);
+    tune(&mut settings);
     // `settings.cutoff`: energy [eV] and time [s].
-    settings.options.variance_reduction.energy_cutoff_ev = cutoffs.0;
-    settings.options.variance_reduction.time_cutoff_s = cutoffs.1;
-    settings.options.variance_reduction.create_fission_neutrons = fission_neutrons;
+    settings.cutoff.energy_neutron = cutoffs.0;
+    settings.cutoff.time_neutron = cutoffs.1;
+    settings.create_fission_neutrons = fission_neutrons;
     settings.shared_secondary_bank = shared_secondaries;
     let mut model = outrammc::Model::new(geometry, settings);
     let nuclides = load(&mut model, ptables, multipole, resonance);

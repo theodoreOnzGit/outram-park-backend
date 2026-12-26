@@ -847,7 +847,7 @@ fn real_stats(
         strength: 1.0,
         time: None,
     }));
-    outram_mc_libs::outrammc::Model::from_geometry(geom, materials).with_settings({ assert_eq!((20 * per) % (20), 0, "a whole number of particles per batch"); let mut s = outram_mc_libs::outrammc::Settings::fixed_source((20 * per) / (20), 20).seed(seed); s.options.variance_reduction = vr; s }).run_fixed_source_traced(nuclides, &src, Some(&mut t), None, None, None);
+    outram_mc_libs::outrammc::Model::from_geometry(geom, materials).with_settings({ assert_eq!((20 * per) % (20), 0, "a whole number of particles per batch"); let mut s = outram_mc_libs::outrammc::Settings::fixed_source((20 * per) / (20), 20).seed(seed); s.set_variance_reduction(vr); s }).run_fixed_source_traced(nuclides, &src, Some(&mut t), None, None, None);
     t.bins
         .iter()
         .map(|b| {

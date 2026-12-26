@@ -491,15 +491,15 @@ def cell_temperatures(cell):
 
 def variance_setup(settings_xml):
     """Survival biasing and weight windows of a fixed-source deck, as a
-    function of the run's `VarianceReduction`."""
+    function of the run's `Settings`."""
     body = []
     if settings_xml.findtext("survival_biasing") == "true":
         cutoff = settings_xml.find("cutoff")
         weight = 0.25 if cutoff is None else float(cutoff.findtext("weight", "0.25"))
         average = 1.0 if cutoff is None else float(cutoff.findtext("weight_avg", "1.0"))
         body.append("v.survival_biasing = true;")
-        body.append(f"v.weight_cutoff = {num(weight)};")
-        body.append(f"v.weight_survive = {num(average)};")
+        body.append(f"v.cutoff.weight = {num(weight)};")
+        body.append(f"v.cutoff.weight_avg = {num(average)};")
     windows = settings_xml.findall("weight_windows")
     if windows:
         if len(windows) != 1:
