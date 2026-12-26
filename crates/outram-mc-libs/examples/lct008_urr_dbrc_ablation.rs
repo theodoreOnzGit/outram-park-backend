@@ -101,7 +101,7 @@
 use std::time::Instant;
 
 use njoy_outram_park_fork::reference_data::reference_endf;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::outrammc as openmc;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::{KeffSettings};
 
@@ -209,12 +209,21 @@ fn main() {
     );
     println!("  ablation is real on: {differing:?}\n");
 
-    let components: Vec<NuclideComponent> = NUCLIDES
+    // The arms share the nuclide names, so one binding serves both.
+    let material = NUCLIDES
         .iter()
-        .enumerate()
-        .map(|(i, (_, _, fuel_ao, water_ao))| NuclideComponent::new(i, fuel_ao * FUEL_VF + water_ao * WATER_VF))
-        .collect();
-    let material = |name: &str| Material::new(1, name, components.clone(), TEMP_K);
+        .fold(
+            openmc::Material::new("homogenised lattice cell").id(1).temperature(
+                uom::si::f64::ThermodynamicTemperature::new::<
+                    uom::si::thermodynamic_temperature::kelvin,
+                >(TEMP_K),
+            ),
+            |m, (name, _, fuel_ao, water_ao)| {
+                m.add_nuclide(name, fuel_ao * FUEL_VF + water_ao * WATER_VF)
+            },
+        )
+        .bind(&full)
+        .expect("every named nuclide is loaded");
 
     // ── Paired arms ────────────────────────────────────────────────────────
     let mut k_full = Vec::with_capacity(seeds);
@@ -224,8 +233,8 @@ fn main() {
     println!("  seed    k(URR+DBRC)      k(ablated)      diff [pcm]");
     for s in 0..seeds {
         let settings = KeffSettings { temperature_k: TEMP_K, ..KeffSettings::new(particles, 30, 120).seed(1 + s as u64) };
-        let a = outram_mc_libs::outrammc::BareSphere::new(RADIUS_CM, &material("full"), &settings).run(&full);
-        let b = outram_mc_libs::outrammc::BareSphere::new(RADIUS_CM, &material("ablated"), &settings).run(&ablated);
+        let a = outram_mc_libs::outrammc::BareSphere::new(RADIUS_CM, &material, &settings).run(&full);
+        let b = outram_mc_libs::outrammc::BareSphere::new(RADIUS_CM, &material, &settings).run(&ablated);
         let d = 1.0e5 * (b.k_mean - a.k_mean);
         println!(
             "  {:4}    {:.5}         {:.5}        {d:+8.1}",
