@@ -1317,7 +1317,6 @@ mod tests {
     // The GPU kernels themselves are f32 and call std's f32 maths; only the
     // f64 reference solutions in these tests use the routed f64 maths.
     use crate::mathf::RealMath;
-    use crate::material::material::{Material, NuclideComponent};
     use crate::material::nuclide::Nuclide;
 
     fn splitmix64(state: &mut u64) -> u64 {
