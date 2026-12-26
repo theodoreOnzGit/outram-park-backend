@@ -735,7 +735,9 @@ impl Product {
 
     /// Write into an already-created `product_<i>` group.
     pub fn write(&self, pg: &mut GroupBuilder) -> Result<(), NjoyError> {
-        if self.distribution.is_empty() {
+        // A derived `total` neutron (the `total_nu` group) carries a yield and
+        // no distribution, as upstream writes it.
+        if self.distribution.is_empty() && self.emission_mode != EmissionMode::Total {
             return Err(NjoyError::Hdf5(format!(
                 "product '{}' has no distribution; OpenMC reads n_distribution \
                  and then looks for distribution_0, so a file written this way \

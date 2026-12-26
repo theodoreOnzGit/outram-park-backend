@@ -19,8 +19,9 @@
 //! into this crate's own shapes: a bit-for-bit comparison needs upstream's
 //! arithmetic.
 //!
-//! **Not yet ported, and refused:** fissionable tables (ν̄ and delayed
-//! neutrons).
+//! **Not ported:** photon-atomic and other classes. A tabulated ν̄ or
+//! delayed-group probability that is neither histogram nor lin-lin, where it
+//! has to be evaluated, is refused.
 
 use crate::acer::read::RawAceTable;
 use crate::hdf5::function1d::{Function1D, Polynomial, Tabulated1D};
@@ -30,6 +31,7 @@ use crate::hdf5::nuclide_laws::{
 };
 use crate::hdf5::nuclide_write::{NuclideData, ReactionData};
 use crate::NjoyError;
+use petir::mathf::RealMath;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 
@@ -302,6 +304,125 @@ impl Ace<'_> {
         }
     }
 
+    /// A ν̄ at `at`: `LNU = 1` polynomial or `LNU = 2` table.
+    fn nu(&self, at: usize) -> Option<Function1D> {
+        match self.int(at)? {
+            1 => {
+                let n = self.uint(at + 1)?;
+                let mut coef = self.span(at + 2, n)?;
+                for (i, c) in coef.iter_mut().enumerate() {
+                    *c *= EV_PER_MEV.r_powf(-(i as f64));
+                }
+                Some(Function1D::Polynomial(Polynomial { coef }))
+            }
+            2 => Some(Function1D::Tabulated(self.tab1(at + 1)?.0)),
+            other => self.refuse(format!("unknown LNU {other}")),
+        }
+    }
+
+    /// `_get_fission_products_ace`: the prompt (or total) neutron, then the
+    /// delayed groups; and the derived total neutron, if the table has both.
+    fn fission_products(&self) -> Option<(Vec<Product>, Option<Product>)> {
+        let at = self.jxs(2);
+        if at == 0 {
+            return self.refuse("a fission reaction but no NU block".into());
+        }
+        let delayed_at = self.jxs(24);
+        let nu_product = |mode, yield_| {
+            let mut p = neutron_product(yield_);
+            p.emission_mode = mode;
+            p
+        };
+        let first = self.x(at)?;
+        let (prompt, total) = if first > 0.0 {
+            let mode = if delayed_at > 0 { EmissionMode::Prompt } else { EmissionMode::Total };
+            (nu_product(mode, self.nu(at)?), None)
+        } else if first < 0.0 {
+            let prompt = nu_product(EmissionMode::Prompt, self.nu(at + 1)?);
+            let second = at + first.abs() as usize + 1;
+            (prompt, Some(nu_product(EmissionMode::Total, self.nu(second)?)))
+        } else {
+            return self.refuse("an empty NU block".into());
+        };
+        let mut products = vec![prompt];
+        if delayed_at == 0 {
+            return Some((products, total));
+        }
+        let delayed = self.tab1(delayed_at + 1)?.0;
+        let mut at = self.jxs(25);
+        let mut total_probability = 0.0;
+        for group in 0..self.nxs(8) {
+            let decay_rate = self.x(at)? * 1.0e8;
+            let probability = self.tab1(at + 1)?.0;
+            let y0 = *probability.y.first()?;
+            let yield_ = if probability.y.iter().all(|&y| y == y0) {
+                let mut t = delayed.clone();
+                for y in &mut t.y {
+                    *y *= y0;
+                }
+                total_probability += y0;
+                t
+            } else {
+                // The union grid, within both functions' range.
+                let max = delayed.x.last()?.min(*probability.x.last()?);
+                let mut x: Vec<f64> = delayed.x.iter().chain(&probability.x).copied().filter(|&e| e <= max).collect();
+                x.sort_by(f64::total_cmp);
+                x.dedup();
+                let mut y = Vec::with_capacity(x.len());
+                for &e in &x {
+                    y.push(self.eval(&delayed, e)? * self.eval(&probability, e)?);
+                }
+                let n = x.len() as i64;
+                Tabulated1D { x, y, breakpoints: vec![n], interpolation: vec![2] }
+            };
+            let n_regions = self.uint(at + 1)?;
+            let n_points = self.uint(at + 2 + 2 * n_regions)?;
+            at += 3 + 2 * n_regions + 2 * n_points;
+            let start = self.uint(self.jxs(26) + group)?;
+            let mut product = nu_product(EmissionMode::Delayed, Function1D::Tabulated(yield_));
+            product.decay_rate = decay_rate;
+            product.distribution.push(self.law(self.jxs(27), start, 0.0)?);
+            products.push(product);
+        }
+        // The ACE group probabilities do not sum to exactly one.
+        if total_probability > 0.0 {
+            for p in products.iter_mut().skip(1) {
+                match &mut p.yield_ {
+                    Function1D::Tabulated(t) => {
+                        for y in &mut t.y {
+                            *y /= total_probability;
+                        }
+                    }
+                    Function1D::Polynomial(_) => return self.refuse("a polynomial delayed yield".into()),
+                }
+            }
+        }
+        Some((products, total))
+    }
+
+    /// `Tabulated1D.__call__` for histogram and lin-lin regions.
+    fn eval(&self, f: &Tabulated1D, e: f64) -> Option<f64> {
+        let above = f.x.partition_point(|&v| v <= e);
+        let mut y = 0.0;
+        if above > 0 && above < f.x.len() {
+            let i = above - 1;
+            let region = f.breakpoints.iter().position(|&b| (i as i64) < b - 1)?;
+            y = match *f.interpolation.get(region)? {
+                1 => f.y[i],
+                2 => f.y[i] + (e - f.x[i]) / (f.x[i + 1] - f.x[i]) * (f.y[i + 1] - f.y[i]),
+                other => return self.refuse(format!("evaluating interpolation law {other} is not ported")),
+            };
+        }
+        let close = |b: f64| (e - b).abs() <= 1e-14 + 1e-5 * b.abs();
+        if close(*f.x.first()?) {
+            y = *f.y.first()?;
+        }
+        if close(*f.x.last()?) {
+            y = *f.y.last()?;
+        }
+        Some(y)
+    }
+
     /// `_get_photon_products_ace`.
     fn photons(&self, mt: i32, xs: &Xs, grid: &[f64]) -> Option<Vec<Product>> {
         let mut out = Vec::new();
@@ -366,9 +487,11 @@ impl Ace<'_> {
     }
 
     /// `Reaction.from_ace`; `i = 0` is elastic scattering.
-    fn reaction(&self, i: usize, grid: &[f64]) -> Option<(i32, Reaction)> {
+    fn reaction(&self, i: usize, grid: &[f64]) -> Option<(i32, Reaction, Option<Product>)> {
         let n_grid = grid.len();
         let has_neutron = i < self.nxs(5) + 1;
+        let mut derived = None;
+        let mut delayed_groups = Vec::new();
         let (mt, mut rx, neutron) = if i > 0 {
             let mt = i32::try_from(self.int(self.jxs(3) + i - 1)?).ok()?;
             let q_value = self.x(self.jxs(4) + i - 1)? * EV_PER_MEV;
@@ -389,16 +512,22 @@ impl Ace<'_> {
             let rx = Reaction { q_value, center_of_mass: ty < 0, redundant: false, xs: Xs { first, y }, products: vec![] };
             let mut neutron = None;
             if has_neutron {
-                if ty == 19 {
-                    return self.refuse(format!("MT={mt}: fission is not ported"));
-                }
-                let yield_ = if ty.unsigned_abs() > 100 {
-                    let at = self.jxs(11) + usize::try_from(ty.unsigned_abs()).ok()? - 101;
-                    Function1D::Tabulated(self.tab1(at)?.0)
+                // The laws below belong to the first product; delayed groups
+                // carry their own.
+                let (mut others, mut product) = if ty == 19 {
+                    let (mut products, total) = self.fission_products()?;
+                    derived = total;
+                    let first = products.remove(0);
+                    (products, first)
                 } else {
-                    Function1D::Polynomial(Polynomial { coef: vec![ty.unsigned_abs() as f64] })
+                    let yield_ = if ty.unsigned_abs() > 100 {
+                        let at = self.jxs(11) + usize::try_from(ty.unsigned_abs()).ok()? - 101;
+                        Function1D::Tabulated(self.tab1(at)?.0)
+                    } else {
+                        Function1D::Polynomial(Polynomial { coef: vec![ty.unsigned_abs() as f64] })
+                    };
+                    (vec![], neutron_product(yield_))
                 };
-                let mut product = neutron_product(yield_);
                 let mut lnw = self.uint(self.jxs(10) + i - 1)?;
                 while lnw > 0 {
                     product.applicability.push(self.tab1(self.jxs(11) + lnw + 2)?.0);
@@ -406,6 +535,7 @@ impl Ace<'_> {
                     lnw = self.uint(self.jxs(11) + lnw - 1)?;
                 }
                 neutron = Some(product);
+                delayed_groups.append(&mut others);
             }
             (mt, rx, neutron)
         } else {
@@ -444,8 +574,9 @@ impl Ace<'_> {
             }
             rx.products.push(product);
         }
+        rx.products.append(&mut delayed_groups);
         rx.products.extend(self.photons(mt, &rx.xs, grid)?);
-        Some((mt, rx))
+        Some((mt, rx, derived))
     }
 
     /// `IncidentNeutron.from_ace`.
@@ -489,8 +620,12 @@ impl Ace<'_> {
             reactions.insert(101, redundant(absorption));
         }
         reactions.insert(301, redundant(heating.iter().zip(&total).map(|(h, t)| h * t).collect()));
+        let mut derived = BTreeMap::new();
         for i in 0..self.nxs(4) + 1 {
-            let (mt, rx) = self.reaction(i, &energy)?;
+            let (mt, rx, total) = self.reaction(i, &energy)?;
+            if let Some(total) = total {
+                derived.insert(mt, total);
+            }
             reactions.insert(mt, rx);
         }
 
@@ -531,6 +666,12 @@ impl Ace<'_> {
             reactions.get_mut(&mt)?.redundant = true;
         }
 
+        // Written from the first fission reaction that is itself written: a
+        // redundant one with no photons is skipped.
+        let total_nu = derived.into_iter().find_map(|(mt, total)| {
+            let rx = reactions.get(&mt)?;
+            (!rx.redundant || rx.products.iter().any(|p| p.particle == "photon")).then_some(total)
+        });
         let kt_ev = t.header.kt_mev * EV_PER_MEV;
         let temperature = format!("{}K", (kt_ev / K_BOLTZMANN).round_ties_even() as i64);
         let urr = self.urr()?.map(|u| (temperature.clone(), u)).into_iter().collect();
@@ -555,7 +696,7 @@ impl Ace<'_> {
                     products: r.products,
                 })
                 .collect(),
-            total_nu: None,
+            total_nu,
             urr,
         })
     }

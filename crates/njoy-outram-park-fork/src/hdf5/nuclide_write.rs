@@ -417,7 +417,10 @@ pub fn write_nuclide<P: AsRef<Path>>(path: P, n: &NuclideData) -> Result<(), Njo
         .reactions
         .iter()
         .any(|r| matches!(r.mt, 18 | 19 | 20 | 21 | 38));
-    if fissionable && n.total_nu.is_none() {
+    // A table with only a total nu-bar carries it on the fission reaction's
+    // own product and has no `total_nu` group, as upstream writes it.
+    let has_total = n.reactions.iter().any(|r| r.products.iter().any(|p| p.emission_mode == EmissionMode::Total));
+    if fissionable && n.total_nu.is_none() && !has_total {
         return Err(NjoyError::Hdf5(
             "this nuclide has a fission reaction but no total_nu. OpenMC reads the \
              total neutron yield from the top-level `total_nu` group; without it the \

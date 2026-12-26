@@ -4,7 +4,8 @@ Research, education and verification use only.
 
 ## Methodology
 
-The same NJOY2016 ACE table (`reference-data/ace/reference-njoy/endf-b-viii.0/900K`)
+The same NJOY2016 ACE table (`reference-data/ace/reference-njoy/endf-b-viii.0`; Li, Be, F and Zr at
+900 K, U at 293.6 K)
 is converted twice:
 
 - OpenMC (commit `617d35a`):
@@ -15,7 +16,7 @@ is converted twice:
 **Pass criterion: bit identity.** Every group, dataset and attribute present in
 both, with equal type, shape and bytes. `compare.py` checks it with the HDF5 C
 library (h5py); `tests/nuclide_h5_from_ace.rs` checks it in Rust for Li6, Li7
-and Be9 against the files in `openmc_outputs/` (it does not check attribute
+Be9 and U236 against the files in `openmc_outputs/` (it does not check attribute
 ranks, which `compare.py` does).
 
 ## Results (2026-12-26, h5py 3.16.0)
@@ -31,6 +32,10 @@ ranks, which `compare.py` does).
 | Zr92 | 6638 | 0 |
 | Zr94 | 10444 | 0 |
 | Zr96 | 1978 | 0 |
+| U234 | 2481 | 0 |
+| U235 | 15602 | 0 |
+| U236 | 2473 | 0 |
+| U238 | 10067 | 0 |
 
 The five zirconium tables carry unresolved-resonance probability tables.
 Porting them found that the writer declared the `urr` table as `(N, bands, 6)`
@@ -44,7 +49,9 @@ writer's label table was incomplete. Fixed before these results.
 
 ## Not covered
 
-- **Fissionable tables** (ν̄, delayed neutrons): refused.
+- **A table with only a total or only a prompt ν̄**, a polynomial ν̄, and
+  delayed-group probabilities that vary with energy: ported, **not known to be
+  exercised**.
 - **Thermal scattering** files.
 - Laws exercised by Li6, Li7, Be9 and F19: `level`, `continuous`, `discrete_photon`
   and `correlated` (Be9, F19). Maxwell, evaporation, Watt, `kalbach-mann` and
