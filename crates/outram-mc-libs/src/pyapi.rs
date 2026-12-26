@@ -162,7 +162,7 @@ fn as_written(converted: f64, same: impl Fn(f64) -> bool) -> f64 {
     best
 }
 
-mod xml_export;
+pub(crate) mod xml_export;
 pub use xml_export::{model_xml, XmlExportError};
 
 // ---------------------------------------------------------------- materials

@@ -1,0 +1,61 @@
+<?xml version='1.0' encoding='utf-8'?>
+<model>
+  <materials>
+    <material id="1" depletable="true">
+      <density units="sum"/>
+      <nuclide name="U235" ao="0.044994"/>
+      <nuclide name="U238" ao="0.0024984"/>
+    </material>
+    <material id="2">
+      <density units="sum"/>
+      <nuclide name="H1" ao="0.066"/>
+      <nuclide name="O16" ao="0.033"/>
+      <sab name="c_H_in_H2O"/>
+    </material>
+  </materials>
+  <geometry>
+    <cell id="1" material="1" region="-1" universe="1"/>
+    <cell id="2" material="2" region="1 -2" universe="1"/>
+    <surface id="1" type="sphere" coeffs="0.0 0.0 0.0 6.0"/>
+    <surface id="2" type="sphere" boundary="vacuum" coeffs="0.0 0.0 0.0 11.0"/>
+  </geometry>
+  <settings>
+    <run_mode>eigenvalue</run_mode>
+    <particles>500</particles>
+    <batches>12</batches>
+    <inactive>2</inactive>
+    <source type="independent" strength="1.0" particle="neutron">
+      <space type="point">
+        <parameters>0.0 0.0 0.0</parameters>
+      </space>
+    </source>
+  </settings>
+  <tallies>
+    <filter id="1" type="cell">
+      <bins>1 2</bins>
+    </filter>
+    <filter id="2" type="energy">
+      <bins>0.0 0.625 100000.0 20000000.0</bins>
+    </filter>
+    <filter id="3" type="energy">
+      <bins>0.0 0.001 0.0031622776601683794 0.01 0.03162277660168379 0.1 0.31622776601683794 1.0 3.1622776601683795 10.0 31.622776601683793 100.0 316.22776601683796 1000.0 3162.2776601683795 10000.0 31622.776601683792 100000.0 316227.7660168379 1000000.0 3162277.6601683795 20000000.0</bins>
+    </filter>
+    <tally id="1">
+      <filters>1 2</filters>
+      <scores>flux fission absorption</scores>
+    </tally>
+    <tally id="2">
+      <filters>2</filters>
+      <nuclides>U235 U238</nuclides>
+      <scores>fission absorption</scores>
+    </tally>
+    <tally id="3">
+      <filters>2</filters>
+      <scores>flux fission absorption</scores>
+    </tally>
+    <tally id="4">
+      <filters>3</filters>
+      <scores>flux</scores>
+    </tally>
+  </tallies>
+</model>

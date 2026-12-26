@@ -934,7 +934,7 @@ fn reaction_name(mt: i32) -> String {
     }
 }
 
-fn score_name(score: ScoreType) -> Result<String, XmlExportError> {
+pub(crate) fn score_name(score: ScoreType) -> Result<String, XmlExportError> {
     let name = match score {
         ScoreType::Flux => "flux",
         ScoreType::Total => "total",
