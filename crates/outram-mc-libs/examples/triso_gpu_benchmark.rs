@@ -163,7 +163,7 @@ fn main() {
     use njoy_outram_park_fork::acquire::EndfLibrary;
     use outram_mc_libs::gpu::union_grid::UnionTotalXs;
     use outram_mc_libs::geometry::position::Position;
-    use outram_mc_libs::material::material::{Material, NuclideComponent};
+    use outram_mc_libs::outrammc as openmc;
     use outram_mc_libs::material::nuclide::Nuclide;
     use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
     use outram_mc_libs::pebble_beds::keff_delta::run_keff_delta_in;
@@ -238,17 +238,23 @@ fn main() {
     // ── 2. Materials: HEU fuel kernel (index 0) + H-1 moderator matrix (index 1).
     // Fuel atom densities are the standard HEU-MET-FAST-001 (Godiva) values, i.e.
     // the same highly-enriched U metal the notebook packs into TRISO kernels.
-    let fuel = Material {
-        id: 1,
-        name: "HEU kernel".into(),
-        temperature_kelvin: temp_k,
-        components: vec![
-            NuclideComponent::new(0, 4.9184e-4), // U-234
-            NuclideComponent::new(1, 4.4994e-2), // U-235
-            NuclideComponent::new(2, 2.4984e-3), // U-238
-        ],
-    };
-    let moderator = Material::new(2, "H-1 matrix", vec![NuclideComponent::new(3, 4.0e-2)], temp_k);
+    let room_or_hot = uom::si::f64::ThermodynamicTemperature::new::<
+        uom::si::thermodynamic_temperature::kelvin,
+    >(temp_k);
+    let fuel = openmc::Material::new("HEU kernel")
+        .id(1)
+        .temperature(room_or_hot)
+        .add_nuclide("U234", 4.9184e-4)
+        .add_nuclide("U235", 4.4994e-2)
+        .add_nuclide("U238", 2.4984e-3)
+        .bind(&nuclides)
+        .expect("every named nuclide is loaded");
+    let moderator = openmc::Material::new("H-1 matrix")
+        .id(2)
+        .temperature(room_or_hot)
+        .add_nuclide("H1", 4.0e-2)
+        .bind(&nuclides)
+        .expect("every named nuclide is loaded");
     let materials = vec![fuel, moderator];
 
     // ── 3. Distinct HIGH-tier geometry: coarser packing, larger kernel, new seed.

@@ -74,35 +74,38 @@
 use std::time::Instant;
 
 use outram_mc_libs::prelude::*;
-use outram_mc_libs::material::material::NuclideComponent;
+use outram_mc_libs::outrammc as openmc;
 use outram_mc_libs::physics::compute::{ComputeType, ThreadCount};
 
 const TEMP_K: f64 = 293.6;
 
+/// Carbon is listed twice, "C0" for the particle's carbon and "C0 graphite"
+/// for the coating and matrix layers: two entries with the same data.
 fn nuclides() -> Vec<Nuclide> {
-    ["U235", "U238", "O16", "C0", "C0", "Si28"]
+    let mut nucs: Vec<Nuclide> = ["U235", "U238", "O16", "C0", "C0", "Si28"]
         .iter()
         .map(|n| Nuclide::from_core(n).expect("embedded evaluation"))
-        .collect()
+        .collect();
+    nucs[4].name = "C0 graphite".into();
+    nucs
 }
 
 fn materials() -> Vec<Material> {
-    let m = |id: i32, name: &str, c: Vec<(usize, f64)>| Material::new(id, name, c
-            .into_iter()
-            .map(|(nuclide_idx, atom_density)| NuclideComponent::new(nuclide_idx, atom_density))
-            .collect(), TEMP_K);
+    let nucs = nuclides();
+    let m = |id: i32, name: &str, c: &[(&str, f64)]| {
+        c.iter()
+            .fold(openmc::Material::new(name).id(id), |m, (n, density)| m.add_nuclide(n, *density))
+            .bind(&nucs)
+            .expect("every named nuclide is loaded")
+    };
     vec![
-        m(
-            0,
-            "UCO kernel",
-            vec![(0, 4.40e-3), (1, 1.77e-2), (2, 2.27e-2), (3, 9.10e-3)],
-        ),
-        m(1, "buffer", vec![(4, 5.02e-2)]),
-        m(2, "IPyC", vec![(4, 9.53e-2)]),
-        m(3, "SiC", vec![(5, 4.79e-2), (3, 4.79e-2)]),
-        m(4, "OPyC", vec![(4, 9.53e-2)]),
-        m(5, "matrix graphite", vec![(4, 8.53e-2)]),
-        m(6, "shell graphite", vec![(4, 8.78e-2)]),
+        m(0, "UCO kernel", &[("U235", 4.40e-3), ("U238", 1.77e-2), ("O16", 2.27e-2), ("C0", 9.10e-3)]),
+        m(1, "buffer", &[("C0 graphite", 5.02e-2)]),
+        m(2, "IPyC", &[("C0 graphite", 9.53e-2)]),
+        m(3, "SiC", &[("Si28", 4.79e-2), ("C0", 4.79e-2)]),
+        m(4, "OPyC", &[("C0 graphite", 9.53e-2)]),
+        m(5, "matrix graphite", &[("C0 graphite", 8.53e-2)]),
+        m(6, "shell graphite", &[("C0 graphite", 8.78e-2)]),
     ]
 }
 

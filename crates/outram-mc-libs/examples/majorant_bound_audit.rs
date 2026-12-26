@@ -58,7 +58,8 @@
 
 use petir::mathf::RealMath;
 use outram_mc_libs::prelude::*;
-use outram_mc_libs::material::material::NuclideComponent;
+use outram_mc_libs::material::material::Material as BoundMaterial;
+use outram_mc_libs::outrammc as openmc;
 use outram_mc_libs::pebble_beds::delta_tracking::bounding_audit_line;
 
 fn audit(name: &str, materials: &[Material], nuclides: &[Nuclide], margin: f64, lo: f64, hi: f64) {
@@ -183,16 +184,24 @@ fn resonance_scan(materials: &[Material], nuclides: &[Nuclide], margin: f64) {
     }
 }
 
+/// A material at 293.6 K, its nuclides named and matched against `nuclides`.
+fn bound(id: i32, name: &str, composition: &[(&str, f64)], nuclides: &[Nuclide]) -> BoundMaterial {
+    composition
+        .iter()
+        .fold(openmc::Material::new(name).id(id), |m, (n, density)| m.add_nuclide(n, *density))
+        .bind(nuclides)
+        .expect("every named nuclide is loaded")
+}
+
 fn main() {
     // ---- the openmc-notebook TRISO lattice case (tests/openmc_notebooks/triso.rs) ----
     let nuclides: Vec<Nuclide> = ["U234", "U235", "U238", "H1"]
         .iter()
         .map(|n| Nuclide::from_core(n).unwrap())
         .collect();
-    let comp = |i: usize, d: f64| NuclideComponent::new(i, d);
     let materials = vec![
-        Material::new(1, "HEU kernel", vec![comp(0, 4.9184e-4), comp(1, 4.4994e-2), comp(2, 2.4984e-3)], 293.6),
-        Material::new(2, "H matrix", vec![comp(3, 4.0e-2)], 293.6),
+        bound(1, "HEU kernel", &[("U234", 4.9184e-4), ("U235", 4.4994e-2), ("U238", 2.4984e-3)], &nuclides),
+        bound(2, "H matrix", &[("H1", 4.0e-2)], &nuclides),
     ];
 
     println!("Majorant bound audit");
@@ -260,7 +269,7 @@ fn main() {
     let nf = 0.0118143;
     let salt = vec![
         materials[0].clone(),
-        Material::new(2, "FLiBe-like salt (Li-7 only)", vec![comp(3, 2.0 * nf), comp(4, nf), comp(5, 4.0 * nf)], 293.6),
+        bound(2, "FLiBe-like salt (Li-7 only)", &[("Li7", 2.0 * nf), ("Be9", nf), ("F19", 4.0 * nf)], &salt_nucs),
     ];
     row(
         "outram-mc-tui preset, FLiBe matrix",
@@ -274,9 +283,9 @@ fn main() {
         .map(|n| Nuclide::from_core(n).unwrap())
         .collect();
     let dh = vec![
-        Material::new(0, "UCO kernel", vec![comp(0, 4.40e-3), comp(1, 1.77e-2), comp(2, 2.27e-2), comp(3, 9.10e-3)], 293.6),
-        Material::new(3, "SiC", vec![comp(4, 4.79e-2), comp(3, 4.79e-2)], 293.6),
-        Material::new(5, "matrix graphite", vec![comp(3, 8.53e-2)], 293.6),
+        bound(0, "UCO kernel", &[("U235", 4.40e-3), ("U238", 1.77e-2), ("O16", 2.27e-2), ("C0", 9.10e-3)], &dh_nucs),
+        bound(3, "SiC", &[("Si28", 4.79e-2), ("C0", 4.79e-2)], &dh_nucs),
+        bound(5, "matrix graphite", &[("C0", 8.53e-2)], &dh_nucs),
     ];
     row(
         "DhUniverse::keff on dh_thread_scaling's UCO pebble",

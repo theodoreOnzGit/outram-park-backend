@@ -65,7 +65,7 @@
 use outram_mc_libs::pebble_beds::keff_delta::DeltaDomain;
 use petir::mathf::RealMath;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::outrammc as openmc;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
 use outram_mc_libs::pebble_beds::keff_delta::run_keff_delta_in;
@@ -88,14 +88,15 @@ fn main() {
         Nuclide::from_core("U238").unwrap(),
         Nuclide::from_core("H1").unwrap(),
     ];
-    let materials = vec![
-        Material::new(1, "HEU kernel", vec![
-                NuclideComponent::new(0, 4.9184e-4),
-                NuclideComponent::new(1, 4.4994e-2),
-                NuclideComponent::new(2, 2.4984e-3),
-            ], 293.6),
-        Material::new(2, "H matrix", vec![NuclideComponent::new(3, 4.0e-2)], 293.6),
-    ];
+    let materials = [
+        openmc::Material::new("HEU kernel")
+            .id(1)
+            .add_nuclide("U234", 4.9184e-4)
+            .add_nuclide("U235", 4.4994e-2)
+            .add_nuclide("U238", 2.4984e-3),
+        openmc::Material::new("H matrix").id(2).add_nuclide("H1", 4.0e-2),
+    ]
+    .map(|m| m.bind(&nuclides).expect("every named nuclide is loaded"));
 
     // Randomly pack the kernels (RSA). This is the doubly-heterogeneous geometry.
     let packed = PackedSpheres::pack(radius, half, pf, seed).expect("RSA packs at pf 0.30");
