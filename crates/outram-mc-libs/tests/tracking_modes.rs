@@ -37,7 +37,7 @@ fn model(dh: bool, tracking: TrackingMode) -> Model {
     let kernel = Sphere(cm(1.0));
     let tile = Universe::new(vec![Cell::new(&fuel, -&kernel), Cell::new(&graphite, !(-&kernel))]);
     let filler = Universe::new(vec![Cell::new(&graphite, -&Sphere(cm(100.0)))]);
-    let lattice = RectLattice::new([cm(-2.0); 3], [cm(4.0); 3], [1, 1, 1], vec![tile]).outer(&filler);
+    let lattice = RectLattice::new([cm(-2.0); 3], [cm(4.0); 3], vec![vec![vec![tile]]]).outer(&filler);
     let cells = vec![Cell::new(&lattice, -&Sphere(cm(8.0)))];
     let grains = if dh { Universe::dh(cells) } else { Universe::new(cells) };
     let zone = Sphere(cm(8.0));

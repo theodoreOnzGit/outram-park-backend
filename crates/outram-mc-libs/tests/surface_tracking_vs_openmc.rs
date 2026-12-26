@@ -54,25 +54,25 @@ fn surface(kind: &str, c: &[f64]) -> Surface {
         "x-plane" => outrammc::XPlane(cm(c[0])),
         "y-plane" => outrammc::YPlane(cm(c[0])),
         "z-plane" => outrammc::ZPlane(cm(c[0])),
-        "plane" => raw(SurfaceKind::Plane(outrammc::Plane { a: c[0], b: c[1], c: c[2], d: c[3], bc: BC })),
-        "x-cylinder" => raw(SurfaceKind::XCylinder(outrammc::XCylinder { y0: c[0], z0: c[1], r: c[2], bc: BC })),
-        "y-cylinder" => raw(SurfaceKind::YCylinder(outrammc::YCylinder { x0: c[0], z0: c[1], r: c[2], bc: BC })),
+        "plane" => raw(SurfaceKind::Plane(outrammc::surfaces::Plane { a: c[0], b: c[1], c: c[2], d: c[3], bc: BC })),
+        "x-cylinder" => raw(SurfaceKind::XCylinder(outrammc::surfaces::XCylinder { y0: c[0], z0: c[1], r: c[2], bc: BC })),
+        "y-cylinder" => raw(SurfaceKind::YCylinder(outrammc::surfaces::YCylinder { x0: c[0], z0: c[1], r: c[2], bc: BC })),
         "z-cylinder" => outrammc::ZCylinderAt(cm(c[0]), cm(c[1]), cm(c[2])),
         "sphere" => outrammc::SphereAt([cm(c[0]), cm(c[1]), cm(c[2])], cm(c[3])),
-        "x-cone" => raw(SurfaceKind::XCone(outrammc::XCone { x0: c[0], y0: c[1], z0: c[2], r_sq: c[3], bc: BC })),
-        "y-cone" => raw(SurfaceKind::YCone(outrammc::YCone { x0: c[0], y0: c[1], z0: c[2], r_sq: c[3], bc: BC })),
-        "z-cone" => raw(SurfaceKind::ZCone(outrammc::ZCone { x0: c[0], y0: c[1], z0: c[2], r_sq: c[3], bc: BC })),
+        "x-cone" => raw(SurfaceKind::XCone(outrammc::surfaces::XCone { x0: c[0], y0: c[1], z0: c[2], r_sq: c[3], bc: BC })),
+        "y-cone" => raw(SurfaceKind::YCone(outrammc::surfaces::YCone { x0: c[0], y0: c[1], z0: c[2], r_sq: c[3], bc: BC })),
+        "z-cone" => raw(SurfaceKind::ZCone(outrammc::surfaces::ZCone { x0: c[0], y0: c[1], z0: c[2], r_sq: c[3], bc: BC })),
         "quadric" => quadric([c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8], c[9]]),
-        "x-torus" => raw(SurfaceKind::XTorus(outrammc::XTorus { x0: c[0], y0: c[1], z0: c[2], a: c[3], b: c[4], c: c[5], bc: BC })),
-        "y-torus" => raw(SurfaceKind::YTorus(outrammc::YTorus { x0: c[0], y0: c[1], z0: c[2], a: c[3], b: c[4], c: c[5], bc: BC })),
-        "z-torus" => raw(SurfaceKind::ZTorus(outrammc::ZTorus { x0: c[0], y0: c[1], z0: c[2], a: c[3], b: c[4], c: c[5], bc: BC })),
+        "x-torus" => raw(SurfaceKind::XTorus(outrammc::surfaces::XTorus { x0: c[0], y0: c[1], z0: c[2], a: c[3], b: c[4], c: c[5], bc: BC })),
+        "y-torus" => raw(SurfaceKind::YTorus(outrammc::surfaces::YTorus { x0: c[0], y0: c[1], z0: c[2], a: c[3], b: c[4], c: c[5], bc: BC })),
+        "z-torus" => raw(SurfaceKind::ZTorus(outrammc::surfaces::ZTorus { x0: c[0], y0: c[1], z0: c[2], a: c[3], b: c[4], c: c[5], bc: BC })),
         other => panic!("unknown surface kind {other}"),
     }
 }
 
 fn quadric(c: [f64; 10]) -> Surface {
     let [a, b, cc, d, e, f, g, h, j, k] = c;
-    Surface::from(SurfaceKind::Quadric(outrammc::Quadric { a, b, c: cc, d, e, f, g, h, j, k, bc: BC }))
+    Surface::from(SurfaceKind::Quadric(outrammc::surfaces::Quadric { a, b, c: cc, d, e, f, g, h, j, k, bc: BC }))
 }
 
 /// One void cell per region, after a first cell naming every surface so that

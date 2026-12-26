@@ -43,7 +43,7 @@ pub mod outrammc {
         pub use crate::model::*;
     }
 
-    pub use crate::pyapi::{cm, rectangular_prism, BoundaryType, Fill, Lowered, Model, SphereAt, TrackingMode, ZCylinderAt};
+    pub use crate::pyapi::{cm, cm_exact, Centimetres, rectangular_prism, BoundaryType, Fill, Lowered, Model, SphereAt, TrackingMode, ZCylinderAt};
     pub use crate::dh_universe::DhTreatment;
     pub use crate::geometry::lattice::HexOrientation;
     pub use crate::physics::physics_mg::Mgxs as XSdata;
@@ -56,28 +56,30 @@ pub mod outrammc {
     pub use crate::pyapi::Settings;
     pub use crate::pyapi::BareSphere;
     pub use crate::pyapi::Material;
+    pub use crate::material::composition::{DensityUnits, Enrichment, PercentType};
+    pub use crate::material::atomic_mass::atomic_mass;
     #[cfg(feature = "std")]
     pub use crate::plotter::xs::plot_xs;
-    pub use crate::geometry::surface::Plane;
+    pub use crate::pyapi::Plane;
     pub use crate::pyapi::XPlane;
     pub use crate::pyapi::YPlane;
     pub use crate::pyapi::ZPlane;
-    pub use crate::geometry::surface::XCylinder;
-    pub use crate::geometry::surface::YCylinder;
+    pub use crate::pyapi::XCylinder;
+    pub use crate::pyapi::YCylinder;
     pub use crate::pyapi::ZCylinder;
     pub use crate::pyapi::Sphere;
-    pub use crate::geometry::surface::XCone;
-    pub use crate::geometry::surface::YCone;
-    pub use crate::geometry::surface::ZCone;
-    pub use crate::geometry::surface::Quadric;
-    pub use crate::geometry::surface::XTorus;
-    pub use crate::geometry::surface::YTorus;
-    pub use crate::geometry::surface::ZTorus;
+    pub use crate::pyapi::XCone;
+    pub use crate::pyapi::YCone;
+    pub use crate::pyapi::ZCone;
+    pub use crate::pyapi::Quadric;
+    pub use crate::pyapi::XTorus;
+    pub use crate::pyapi::YTorus;
+    pub use crate::pyapi::ZTorus;
     pub use crate::geometry::cell::RegionToken as Halfspace;
     pub use crate::geometry::volume_calc::BoundingBox;
     pub use crate::pyapi::Cell;
     pub use crate::pyapi::Universe;
-    pub use crate::pyapi::RectLattice;
+    pub use crate::pyapi::{LatticeCm, LatticeLength, LatticeUniverses, RectLattice};
     pub use crate::pyapi::HexLattice;
     pub use crate::pyapi::Geometry;
     pub use crate::pyapi::Surface;
@@ -402,14 +404,14 @@ pub struct Entry {
 /// |---|---|---|---|
 /// | `openmc` | 84 | 16 | 27 |
 /// | `openmc.lib` | 0 | 58 | 24 |
-/// | `openmc.data` | 12 | 30 | 52 |
+/// | `openmc.data` | 13 | 29 | 52 |
 /// | `openmc.deplete` | 24 | 1 | 24 |
 /// | `openmc.examples` | 0 | 0 | 7 |
 /// | `openmc.mgxs` | 0 | 11 | 20 |
 /// | `openmc.model` | 11 | 3 | 7 |
 /// | `openmc.openmoc_compatible` | 0 | 0 | 12 |
 /// | `openmc.stats` | 10 | 13 | 5 |
-/// | **total (451)** | 130 | 141 | 180 |
+/// | **total (451)** | 131 | 140 | 180 |
 pub const COVERAGE: &[Entry] = &[
     Entry { module: "openmc", name: "XSdata", status: Status::Aliased, rust: "crate::physics::physics_mg::Mgxs" },
     Entry { module: "openmc", name: "MGXSLibrary", status: Status::Aliased, rust: "crate::physics::physics_mg::MgxsLibrary" },
@@ -428,22 +430,22 @@ pub const COVERAGE: &[Entry] = &[
     Entry { module: "openmc", name: "Material", status: Status::Aliased, rust: "crate::pyapi::Material" },
     Entry { module: "openmc", name: "Materials", status: Status::Equivalent, rust: "`Vec<Material>`" },
     Entry { module: "openmc", name: "plot_xs", status: Status::Aliased, rust: "crate::plotter::xs::plot_xs" },
-    Entry { module: "openmc", name: "Plane", status: Status::Aliased, rust: "crate::geometry::surface::Plane" },
+    Entry { module: "openmc", name: "Plane", status: Status::Aliased, rust: "crate::pyapi::Plane" },
     Entry { module: "openmc", name: "XPlane", status: Status::Aliased, rust: "crate::pyapi::XPlane" },
     Entry { module: "openmc", name: "YPlane", status: Status::Aliased, rust: "crate::pyapi::YPlane" },
     Entry { module: "openmc", name: "ZPlane", status: Status::Aliased, rust: "crate::pyapi::ZPlane" },
-    Entry { module: "openmc", name: "XCylinder", status: Status::Aliased, rust: "crate::geometry::surface::XCylinder" },
-    Entry { module: "openmc", name: "YCylinder", status: Status::Aliased, rust: "crate::geometry::surface::YCylinder" },
+    Entry { module: "openmc", name: "XCylinder", status: Status::Aliased, rust: "crate::pyapi::XCylinder" },
+    Entry { module: "openmc", name: "YCylinder", status: Status::Aliased, rust: "crate::pyapi::YCylinder" },
     Entry { module: "openmc", name: "ZCylinder", status: Status::Aliased, rust: "crate::pyapi::ZCylinder" },
     Entry { module: "openmc", name: "Sphere", status: Status::Aliased, rust: "crate::pyapi::Sphere" },
     Entry { module: "openmc", name: "Cone", status: Status::Equivalent, rust: "the axis cones `XCone`, `YCone`, `ZCone`; no general-axis cone" },
-    Entry { module: "openmc", name: "XCone", status: Status::Aliased, rust: "crate::geometry::surface::XCone" },
-    Entry { module: "openmc", name: "YCone", status: Status::Aliased, rust: "crate::geometry::surface::YCone" },
-    Entry { module: "openmc", name: "ZCone", status: Status::Aliased, rust: "crate::geometry::surface::ZCone" },
-    Entry { module: "openmc", name: "Quadric", status: Status::Aliased, rust: "crate::geometry::surface::Quadric" },
-    Entry { module: "openmc", name: "XTorus", status: Status::Aliased, rust: "crate::geometry::surface::XTorus" },
-    Entry { module: "openmc", name: "YTorus", status: Status::Aliased, rust: "crate::geometry::surface::YTorus" },
-    Entry { module: "openmc", name: "ZTorus", status: Status::Aliased, rust: "crate::geometry::surface::ZTorus" },
+    Entry { module: "openmc", name: "XCone", status: Status::Aliased, rust: "crate::pyapi::XCone" },
+    Entry { module: "openmc", name: "YCone", status: Status::Aliased, rust: "crate::pyapi::YCone" },
+    Entry { module: "openmc", name: "ZCone", status: Status::Aliased, rust: "crate::pyapi::ZCone" },
+    Entry { module: "openmc", name: "Quadric", status: Status::Aliased, rust: "crate::pyapi::Quadric" },
+    Entry { module: "openmc", name: "XTorus", status: Status::Aliased, rust: "crate::pyapi::XTorus" },
+    Entry { module: "openmc", name: "YTorus", status: Status::Aliased, rust: "crate::pyapi::YTorus" },
+    Entry { module: "openmc", name: "ZTorus", status: Status::Aliased, rust: "crate::pyapi::ZTorus" },
     Entry { module: "openmc", name: "Halfspace", status: Status::Aliased, rust: "crate::geometry::cell::RegionToken" },
     Entry { module: "openmc", name: "Intersection", status: Status::Equivalent, rust: "the `&`, `|` and `!` operators on `Region`" },
     Entry { module: "openmc", name: "Union", status: Status::Equivalent, rust: "the `&`, `|` and `!` operators on `Region`" },
@@ -636,7 +638,7 @@ pub const COVERAGE: &[Entry] = &[
     Entry { module: "openmc.data", name: "ThermalScatteringReaction", status: Status::Missing, rust: "" },
     Entry { module: "openmc.data", name: "CoherentElastic", status: Status::Aliased, rust: "njoy_outram_park_fork::thermr::mf7::CoherentElastic" },
     Entry { module: "openmc.data", name: "IncoherentElastic", status: Status::Aliased, rust: "njoy_outram_park_fork::thermr::mf7::IncoherentElastic" },
-    Entry { module: "openmc.data", name: "atomic_mass", status: Status::Equivalent, rust: "`NuclearData::atomic_masses` (from each tape's AWR, not the AME table)" },
+    Entry { module: "openmc.data", name: "atomic_mass", status: Status::Aliased, rust: "crate::material::atomic_mass::atomic_mass" },
     Entry { module: "openmc.data", name: "atomic_weight", status: Status::Equivalent, rust: "`NuclearData::atomic_masses` (from each tape's AWR, not the AME table)" },
     Entry { module: "openmc.data", name: "combine_distributions", status: Status::Missing, rust: "" },
     Entry { module: "openmc.data", name: "decay_constant", status: Status::Missing, rust: "" },

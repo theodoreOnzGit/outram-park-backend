@@ -20,7 +20,9 @@
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
+pub mod atomic_mass;
 pub mod cell_temperature;
+pub mod composition;
 pub mod log_grid;
 pub mod material;
 pub mod material_sab;

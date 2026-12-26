@@ -43,6 +43,8 @@
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
+use crate::geometry::surface as SurfaceStruct;
+use crate::material::composition::{expand_element, nuclide_atom_densities, DensityUnits, Enrichment, PercentType};
 use crate::physics::derivative_run::{run_fixed_source_derivative, run_keff_derivative, DerivativeResult, DerivativeSpec};
 use crate::physics::fixed_source::{run_fixed_source_flux_derivative, FluxDerivativeResult};
 use crate::physics::reactor_physics::{run_keff_reactor_physics, ReactorPhysicsConfig, ReactorPhysicsError, ReactorPhysicsReport};
@@ -109,6 +111,28 @@ fn in_cm(value: Length) -> f64 {
     as_written(value.get::<centimeter>(), |x| Length::new::<centimeter>(x).value == value.value)
 }
 
+/// A surface coordinate in centimetres: a `uom` [`Length`] (`cm(0.39)`), or
+/// [`cm_exact`]'s number kept bit for bit.
+#[derive(Debug, Clone, Copy)]
+pub struct Centimetres(f64);
+
+impl From<Length> for Centimetres {
+    fn from(value: Length) -> Self {
+        Centimetres(in_cm(value))
+    }
+}
+
+/// A length in centimetres kept exactly as written.
+///
+/// [`Length`] is stored in metres, so a value needing all 17 digits (such as
+/// `2.598076211353316`) can come back one rounding step off, which moves a
+/// surface and changes particle tracks (gh:#2201). Use this for such numbers;
+/// `cm(x)` is exact for short decimals.
+#[must_use]
+pub fn cm_exact(value: f64) -> Centimetres {
+    Centimetres(value)
+}
+
 /// The number a caller wrote, back from `uom`'s base unit.
 ///
 /// `uom` stores metres, and `-7.0 cm` read back is `-7.000000000000001`: a
@@ -143,6 +167,11 @@ struct MaterialData {
     name: String,
     id: Option<i32>,
     nuclides: Vec<(String, f64)>,
+    /// `percent_type` of each entry of `nuclides`.
+    percent_types: Vec<PercentType>,
+    /// `set_density`; `None` is OpenMC's default, `'sum'`, with the atom
+    /// percents used as written.
+    density: Option<(DensityUnits, f64)>,
     temperature_kelvin: f64,
     volume_cm3: Option<f64>,
     s_alpha_beta: Vec<(String, f64)>,
@@ -162,6 +191,8 @@ impl Material {
             name: name.into(),
             id: None,
             nuclides: Vec::new(),
+            percent_types: Vec::new(),
+            density: None,
             temperature_kelvin: 293.6,
             volume_cm3: None,
             s_alpha_beta: Vec::new(),
@@ -177,10 +208,46 @@ impl Material {
         self
     }
 
-    /// Add a nuclide at `atom_density` atoms/barn-cm.
+    /// `material.add_nuclide(nuclide, percent)`: an atom percent (`'ao'`).
+    /// Until [`Material::set_density`] is called the percents are atom
+    /// densities in atom/barn-cm, OpenMC's `'sum'` units.
     #[must_use]
-    pub fn add_nuclide(mut self, nuclide: &str, atom_density: f64) -> Self {
-        Arc::make_mut(&mut self.0).nuclides.push((nuclide.into(), atom_density));
+    pub fn add_nuclide(self, nuclide: &str, percent: f64) -> Self {
+        self.add_nuclide_percent(nuclide, percent, PercentType::Ao)
+    }
+
+    /// `material.add_nuclide(nuclide, percent, percent_type)`.
+    #[must_use]
+    pub fn add_nuclide_percent(mut self, nuclide: &str, percent: f64, percent_type: PercentType) -> Self {
+        let data = Arc::make_mut(&mut self.0);
+        data.nuclides.push((nuclide.into(), percent));
+        data.percent_types.push(percent_type);
+        self
+    }
+
+    /// `material.add_element(element, percent, percent_type, enrichment...)`:
+    /// the element's natural isotopes, or the enriched mixture. See
+    /// [`crate::material::composition`] for the one difference from OpenMC.
+    ///
+    /// # Panics
+    ///
+    /// Where OpenMC raises: no natural isotope, or a disallowed enrichment.
+    #[must_use]
+    pub fn add_element(self, element: &str, percent: f64, percent_type: PercentType, enrichment: Enrichment<'_>) -> Self {
+        match expand_element(element, percent, percent_type, enrichment) {
+            Ok(isotopes) => isotopes
+                .iter()
+                .fold(self, |m, (name, share)| m.add_nuclide_percent(name, *share, percent_type)),
+            // A wrong element or enrichment is a mistake in the model's text,
+            // where OpenMC raises `ValueError`.
+            Err(e) => panic!("add_element: {e}"),
+        }
+    }
+
+    /// `material.set_density(units, density)`.
+    #[must_use]
+    pub fn set_density(mut self, units: DensityUnits, density: f64) -> Self {
+        Arc::make_mut(&mut self.0).density = Some((units, density));
         self
     }
 
@@ -228,10 +295,34 @@ impl Material {
         &self.0.name
     }
 
-    /// `material.get_nuclide_atom_densities()`: `(nuclide, atom/b-cm)`.
+    /// `material.get_nuclide_atom_densities()`: `(nuclide, atom/b-cm)`, in
+    /// the order added.
+    ///
+    /// # Panics
+    ///
+    /// Where OpenMC raises: a weight percent or mass density naming a nuclide
+    /// with no atomic mass.
     #[must_use]
-    pub fn atom_densities(&self) -> &[(String, f64)] {
-        &self.0.nuclides
+    pub fn atom_densities(&self) -> Vec<(String, f64)> {
+        let data = &self.0;
+        let all_atom = data.percent_types.iter().all(|&p| p == PercentType::Ao);
+        let (units, value) = match data.density {
+            Some(set) => set,
+            // No density and atom percents: used as written, which keeps a
+            // model that gives atom densities bit for bit.
+            None if all_atom => return data.nuclides.clone(),
+            None => (DensityUnits::Sum, 0.0),
+        };
+        let entries: Vec<(String, f64, PercentType)> = data
+            .nuclides
+            .iter()
+            .zip(&data.percent_types)
+            .map(|((name, percent), &kind)| (name.clone(), *percent, kind))
+            .collect();
+        match nuclide_atom_densities(&entries, units, value) {
+            Ok(densities) => densities,
+            Err(e) => panic!("material '{}': {e}", data.name),
+        }
     }
 
     /// The volume in cm^3, if one was set.
@@ -314,52 +405,122 @@ const OPEN: BoundaryType = BoundaryType::Transmissive;
 /// `openmc.XPlane(x0)`.
 #[allow(non_snake_case)]
 #[must_use]
-pub fn XPlane(x0: Length) -> Surface {
-    SurfaceKind::x_plane(in_cm(x0), OPEN).into()
+pub fn XPlane(x0: impl Into<Centimetres>) -> Surface {
+    SurfaceKind::x_plane(x0.into().0, OPEN).into()
 }
 
 /// `openmc.YPlane(y0)`.
 #[allow(non_snake_case)]
 #[must_use]
-pub fn YPlane(y0: Length) -> Surface {
-    SurfaceKind::y_plane(in_cm(y0), OPEN).into()
+pub fn YPlane(y0: impl Into<Centimetres>) -> Surface {
+    SurfaceKind::y_plane(y0.into().0, OPEN).into()
 }
 
 /// `openmc.ZPlane(z0)`.
 #[allow(non_snake_case)]
 #[must_use]
-pub fn ZPlane(z0: Length) -> Surface {
-    SurfaceKind::z_plane(in_cm(z0), OPEN).into()
+pub fn ZPlane(z0: impl Into<Centimetres>) -> Surface {
+    SurfaceKind::z_plane(z0.into().0, OPEN).into()
 }
 
 /// `openmc.ZCylinder(r=r)`, on the z axis; see [`ZCylinderAt`].
 #[allow(non_snake_case)]
 #[must_use]
-pub fn ZCylinder(r: Length) -> Surface {
-    ZCylinderAt(cm(0.0), cm(0.0), r)
+pub fn ZCylinder(r: impl Into<Centimetres>) -> Surface {
+    ZCylinderAt(cm_exact(0.0), cm_exact(0.0), r)
 }
 
 /// `openmc.ZCylinder(x0=x0, y0=y0, r=r)`.
 #[allow(non_snake_case)]
 #[must_use]
-pub fn ZCylinderAt(x0: Length, y0: Length, r: Length) -> Surface {
-    SurfaceKind::z_cylinder(in_cm(x0), in_cm(y0), in_cm(r), OPEN)
+pub fn ZCylinderAt(x0: impl Into<Centimetres>, y0: impl Into<Centimetres>, r: impl Into<Centimetres>) -> Surface {
+    SurfaceKind::z_cylinder(x0.into().0, y0.into().0, r.into().0, OPEN)
         .into()
 }
 
 /// `openmc.Sphere(r=r)`, at the origin; see [`SphereAt`].
 #[allow(non_snake_case)]
 #[must_use]
-pub fn Sphere(r: Length) -> Surface {
-    SphereAt([cm(0.0); 3], r)
+pub fn Sphere(r: impl Into<Centimetres>) -> Surface {
+    SphereAt([cm_exact(0.0); 3], r)
 }
 
 /// `openmc.Sphere(x0=.., y0=.., z0=.., r=r)`.
 #[allow(non_snake_case)]
 #[must_use]
-pub fn SphereAt(centre: [Length; 3], r: Length) -> Surface {
-    let [x0, y0, z0] = centre.map(in_cm);
-    SurfaceKind::sphere(x0, y0, z0, in_cm(r), OPEN).into()
+pub fn SphereAt(centre: [impl Into<Centimetres> + Copy; 3], r: impl Into<Centimetres>) -> Surface {
+    let [x0, y0, z0] = centre.map(|c| c.into().0);
+    SurfaceKind::sphere(x0, y0, z0, r.into().0, OPEN).into()
+}
+
+/// `openmc.Plane(a, b, c, d)`. Coefficients are in cm units, as OpenMC writes them.
+#[allow(non_snake_case, clippy::too_many_arguments)]
+#[must_use]
+pub fn Plane(a: f64, b: f64, c: f64, d: impl Into<Centimetres>) -> Surface {
+    SurfaceKind::Plane(SurfaceStruct::Plane { a, b, c, d: d.into().0, bc: OPEN }).into()
+}
+
+/// `openmc.XCylinder(y0, z0, r)`.
+#[allow(non_snake_case, clippy::too_many_arguments)]
+#[must_use]
+pub fn XCylinder(y0: impl Into<Centimetres>, z0: impl Into<Centimetres>, r: impl Into<Centimetres>) -> Surface {
+    SurfaceKind::XCylinder(SurfaceStruct::XCylinder { y0: y0.into().0, z0: z0.into().0, r: r.into().0, bc: OPEN }).into()
+}
+
+/// `openmc.YCylinder(x0, z0, r)`.
+#[allow(non_snake_case, clippy::too_many_arguments)]
+#[must_use]
+pub fn YCylinder(x0: impl Into<Centimetres>, z0: impl Into<Centimetres>, r: impl Into<Centimetres>) -> Surface {
+    SurfaceKind::YCylinder(SurfaceStruct::YCylinder { x0: x0.into().0, z0: z0.into().0, r: r.into().0, bc: OPEN }).into()
+}
+
+/// `openmc.XCone(x0, y0, z0, r_sq)`.
+#[allow(non_snake_case, clippy::too_many_arguments)]
+#[must_use]
+pub fn XCone(x0: impl Into<Centimetres>, y0: impl Into<Centimetres>, z0: impl Into<Centimetres>, r_sq: f64) -> Surface {
+    SurfaceKind::XCone(SurfaceStruct::XCone { x0: x0.into().0, y0: y0.into().0, z0: z0.into().0, r_sq, bc: OPEN }).into()
+}
+
+/// `openmc.YCone(x0, y0, z0, r_sq)`.
+#[allow(non_snake_case, clippy::too_many_arguments)]
+#[must_use]
+pub fn YCone(x0: impl Into<Centimetres>, y0: impl Into<Centimetres>, z0: impl Into<Centimetres>, r_sq: f64) -> Surface {
+    SurfaceKind::YCone(SurfaceStruct::YCone { x0: x0.into().0, y0: y0.into().0, z0: z0.into().0, r_sq, bc: OPEN }).into()
+}
+
+/// `openmc.ZCone(x0, y0, z0, r_sq)`.
+#[allow(non_snake_case, clippy::too_many_arguments)]
+#[must_use]
+pub fn ZCone(x0: impl Into<Centimetres>, y0: impl Into<Centimetres>, z0: impl Into<Centimetres>, r_sq: f64) -> Surface {
+    SurfaceKind::ZCone(SurfaceStruct::ZCone { x0: x0.into().0, y0: y0.into().0, z0: z0.into().0, r_sq, bc: OPEN }).into()
+}
+
+/// `openmc.Quadric(a, b, c, d, e, f, g, h, j, k)`. Coefficients are in cm units, as OpenMC writes them.
+#[allow(non_snake_case, clippy::too_many_arguments)]
+#[must_use]
+pub fn Quadric(a: f64, b: f64, c: f64, d: f64, e: f64, f: f64, g: f64, h: f64, j: f64, k: f64) -> Surface {
+    SurfaceKind::Quadric(SurfaceStruct::Quadric { a, b, c, d, e, f, g, h, j, k, bc: OPEN }).into()
+}
+
+/// `openmc.XTorus(x0, y0, z0, a, b, c)`.
+#[allow(non_snake_case, clippy::too_many_arguments)]
+#[must_use]
+pub fn XTorus(x0: impl Into<Centimetres>, y0: impl Into<Centimetres>, z0: impl Into<Centimetres>, a: impl Into<Centimetres>, b: impl Into<Centimetres>, c: impl Into<Centimetres>) -> Surface {
+    SurfaceKind::XTorus(SurfaceStruct::XTorus { x0: x0.into().0, y0: y0.into().0, z0: z0.into().0, a: a.into().0, b: b.into().0, c: c.into().0, bc: OPEN }).into()
+}
+
+/// `openmc.YTorus(x0, y0, z0, a, b, c)`.
+#[allow(non_snake_case, clippy::too_many_arguments)]
+#[must_use]
+pub fn YTorus(x0: impl Into<Centimetres>, y0: impl Into<Centimetres>, z0: impl Into<Centimetres>, a: impl Into<Centimetres>, b: impl Into<Centimetres>, c: impl Into<Centimetres>) -> Surface {
+    SurfaceKind::YTorus(SurfaceStruct::YTorus { x0: x0.into().0, y0: y0.into().0, z0: z0.into().0, a: a.into().0, b: b.into().0, c: c.into().0, bc: OPEN }).into()
+}
+
+/// `openmc.ZTorus(x0, y0, z0, a, b, c)`.
+#[allow(non_snake_case, clippy::too_many_arguments)]
+#[must_use]
+pub fn ZTorus(x0: impl Into<Centimetres>, y0: impl Into<Centimetres>, z0: impl Into<Centimetres>, a: impl Into<Centimetres>, b: impl Into<Centimetres>, c: impl Into<Centimetres>) -> Surface {
+    SurfaceKind::ZTorus(SurfaceStruct::ZTorus { x0: x0.into().0, y0: y0.into().0, z0: z0.into().0, a: a.into().0, b: b.into().0, c: c.into().0, bc: OPEN }).into()
 }
 
 // ------------------------------------------------------------------ regions
@@ -437,33 +598,94 @@ struct LatticeData {
     outer: Option<Universe>,
 }
 
+/// A `lower_left` or `pitch` of a [`RectLattice`]: two components for a 2-D
+/// lattice, three for 3-D.
+#[derive(Debug, Clone, Copy)]
+pub enum LatticeLength {
+    Two([Length; 2]),
+    Three([Length; 3]),
+}
+
+impl From<[Length; 2]> for LatticeLength {
+    fn from(v: [Length; 2]) -> Self {
+        LatticeLength::Two(v)
+    }
+}
+
+impl From<[Length; 3]> for LatticeLength {
+    fn from(v: [Length; 3]) -> Self {
+        LatticeLength::Three(v)
+    }
+}
+
+/// [`LatticeLength`] in centimetres, for [`RectLattice::from_cm`].
+#[derive(Debug, Clone, Copy)]
+pub enum LatticeCm {
+    Two([f64; 2]),
+    Three([f64; 3]),
+}
+
+impl From<[f64; 2]> for LatticeCm {
+    fn from(v: [f64; 2]) -> Self {
+        LatticeCm::Two(v)
+    }
+}
+
+impl From<[f64; 3]> for LatticeCm {
+    fn from(v: [f64; 3]) -> Self {
+        LatticeCm::Three(v)
+    }
+}
+
+/// The `universes` of a [`RectLattice`]: planes (z low to high) of rows (top
+/// row first). A list of rows converts to one plane.
+#[derive(Debug, Clone)]
+pub struct LatticeUniverses(Vec<Vec<Vec<Universe>>>);
+
+impl From<Vec<Vec<Universe>>> for LatticeUniverses {
+    fn from(rows: Vec<Vec<Universe>>) -> Self {
+        LatticeUniverses(vec![rows])
+    }
+}
+
+impl From<Vec<Vec<Vec<Universe>>>> for LatticeUniverses {
+    fn from(planes: Vec<Vec<Vec<Universe>>>) -> Self {
+        LatticeUniverses(planes)
+    }
+}
+
 /// `openmc.RectLattice`. Clones are the same lattice.
 #[derive(Debug, Clone)]
 pub struct RectLattice(Arc<LatticeData>);
 
 impl RectLattice {
-    /// `shape` tiles of size `pitch` from `lower_left`. `universes` is in
-    /// natural order: x fastest, then y from low to high, then z. A
-    /// two-dimensional lattice has `shape[2] == 1`.
+    /// `openmc.RectLattice`: `universes` as Python writes them, a list of rows
+    /// with the **top row (highest y) first**, x increasing along a row
+    /// (`lattice.py`, `RectLattice.universes`). A 3-D lattice is a list of such
+    /// planes, z increasing. The shape comes from the nesting. A 2-D lattice
+    /// takes a 2-component `lower_left` and `pitch`.
     ///
     /// # Panics
     ///
-    /// If `universes` does not have one entry per tile.
+    /// If the rows or planes differ in length.
     #[must_use]
     pub fn new(
-        lower_left: [Length; 3],
-        pitch: [Length; 3],
-        shape: [usize; 3],
-        universes: Vec<Universe>,
+        lower_left: impl Into<LatticeLength>,
+        pitch: impl Into<LatticeLength>,
+        universes: impl Into<LatticeUniverses>,
     ) -> Self {
-        assert_eq!(universes.len(), shape[0] * shape[1] * shape[2], "one universe per tile");
-        RectLattice(Arc::new(LatticeData {
-            lower_left: lower_left.map(in_cm),
-            pitch: pitch.map(in_cm),
-            shape,
-            universes,
-            outer: None,
-        }))
+        let lower_left = match lower_left.into() {
+            LatticeLength::Two(v) => {
+                let [x, y] = v.map(in_cm);
+                LatticeCm::Two([x, y])
+            }
+            LatticeLength::Three(v) => LatticeCm::Three(v.map(in_cm)),
+        };
+        let pitch = match pitch.into() {
+            LatticeLength::Two(v) => LatticeCm::Two(v.map(in_cm)),
+            LatticeLength::Three(v) => LatticeCm::Three(v.map(in_cm)),
+        };
+        Self::from_cm(lower_left, pitch, universes)
     }
 
     /// [`Self::new`] with the deck's own centimetre numbers, kept exactly.
@@ -475,11 +697,36 @@ impl RectLattice {
     ///
     /// # Panics
     ///
-    /// If `universes` does not have one entry per tile.
+    /// If the rows or planes differ in length.
     #[must_use]
-    pub fn from_cm(lower_left: [f64; 3], pitch: [f64; 3], shape: [usize; 3], universes: Vec<Universe>) -> Self {
-        assert_eq!(universes.len(), shape[0] * shape[1] * shape[2], "one universe per tile");
-        RectLattice(Arc::new(LatticeData { lower_left, pitch, shape, universes, outer: None }))
+    pub fn from_cm(
+        lower_left: impl Into<LatticeCm>,
+        pitch: impl Into<LatticeCm>,
+        universes: impl Into<LatticeUniverses>,
+    ) -> Self {
+        // A 2-D lattice is one tile high, far beyond any geometry.
+        let lower_left = match lower_left.into() {
+            LatticeCm::Two([x, y]) => [x, y, -1.0e50],
+            LatticeCm::Three(v) => v,
+        };
+        let pitch = match pitch.into() {
+            LatticeCm::Two([x, y]) => [x, y, 2.0e50],
+            LatticeCm::Three(v) => v,
+        };
+        let planes = universes.into().0;
+        let nz = planes.len();
+        let ny = planes.first().map_or(0, Vec::len);
+        let nx = planes.first().and_then(|p| p.first()).map_or(0, Vec::len);
+        let mut flat = Vec::with_capacity(nx * ny * nz);
+        for plane in planes {
+            assert_eq!(plane.len(), ny, "every plane has the same number of rows");
+            // Stored y low to high: the reverse of how the rows are written.
+            for row in plane.into_iter().rev() {
+                assert_eq!(row.len(), nx, "every row has the same number of universes");
+                flat.extend(row);
+            }
+        }
+        RectLattice(Arc::new(LatticeData { lower_left, pitch, shape: [nx, ny, nz], universes: flat, outer: None }))
     }
 
     /// `lattice.outer = universe`.
@@ -1102,8 +1349,7 @@ impl Geometry {
                 name: m.0.name.clone(),
                 temperature_kelvin: m.0.temperature_kelvin,
                 components: m
-                    .0
-                    .nuclides
+                    .atom_densities()
                     .iter()
                     .map(|(name, atom_density)| NuclideComponent::new(index_of(&mut l.nuclide_names, name, |a, b| a == b), *atom_density))
                     .collect(),
@@ -1192,7 +1438,8 @@ pub struct Settings {
     pub batches: usize,
     pub inactive: usize,
     pub seed: u64,
-    /// Sequential or multi-threaded; the result is the same.
+    /// Sequential or multi-threaded; the result is the same, bit for bit.
+    /// [`Settings::new`] takes every logical core, as OpenMC does.
     pub compute: ComputeType,
     /// Initial fission source, uniform in this box.
     pub source: SourceBox,
@@ -1236,14 +1483,14 @@ impl Settings {
             batches,
             inactive,
             seed: options.seed,
-            compute: ComputeType::CpuSingleThread,
+            compute: ComputeType::CpuMultiThread(ThreadCount::Auto),
             source: SourceBox { lower: Position::new(x0, y0, z0), upper: Position::new(x1, y1, z1) },
             tracking: TrackingMode::Hybrid,
             two_body_cap: options.two_body_cap,
             source_weighting: SourceWeighting::OpenMc,
             k_normalisation: options.k_normalisation,
             max_secondaries: 10_000,
-            cumulative_secondary_cap: true,
+            cumulative_secondary_cap: false,
             shared_secondary_bank: false,
             options,
         }
@@ -1264,7 +1511,7 @@ impl Settings {
             source_weighting: SourceWeighting::OpenMc,
             k_normalisation: options.k_normalisation,
             max_secondaries: 10_000,
-            cumulative_secondary_cap: true,
+            cumulative_secondary_cap: false,
             shared_secondary_bank: false,
             options: options.clone(),
         }
@@ -1922,11 +2169,11 @@ mod tests {
     fn a_lattice_lowers_in_natural_order_and_shares_its_universes() {
         let a = Universe::new(vec![Cell::new(Fill::Void, -&Sphere(cm(0.4)))]);
         let b = Universe::new(vec![Cell::new(Fill::Void, !&Sphere(cm(0.4)))]);
+        // Written top row first; lowered y low to high.
         let lattice = RectLattice::new(
-            [cm(-1.0), cm(-1.0), cm(-0.5)],
-            [cm(1.0); 3],
-            [2, 2, 1],
-            vec![a.clone(), b.clone(), b.clone(), a.clone()],
+            [cm(-1.0); 2],
+            [cm(1.0); 2],
+            vec![vec![b.clone(), b.clone()], vec![a.clone(), b.clone()]],
         )
         .outer(&b);
         let geometry = Geometry::new(vec![Cell::new(&lattice, -&Sphere(cm(3.0)))]);
@@ -1936,7 +2183,8 @@ mod tests {
         let CsgLattice::Rect(r) = &built.lattices[0] else {
             panic!("a rect lattice was lowered");
         };
-        assert_eq!((r.universes.clone(), r.outer), (vec![1, 2, 2, 1], Some(2)));
+        assert_eq!((r.universes.clone(), r.outer), (vec![1, 2, 2, 2], Some(2)));
+        assert_eq!(r.n, [2, 2, 1]);
     }
 
     #[test]
@@ -1956,7 +2204,7 @@ mod tests {
         let matrix = Material::new("matrix").add_nuclide("C0", 8.0e-2);
         let (kernel, zone, edge) = (Sphere(cm(0.05)), Sphere(cm(1.0)), Sphere(cm(2.0)));
         let particle = Universe::new(vec![Cell::new(&fuel, -&kernel), Cell::new(&matrix, !(-&kernel))]);
-        let lattice = RectLattice::new([cm(-1.0); 3], [cm(2.0); 3], [1, 1, 1], vec![particle]);
+        let lattice = RectLattice::new([cm(-1.0); 3], [cm(2.0); 3], vec![vec![vec![particle]]]);
         let mut grains = Universe::dh(vec![Cell::new(&lattice, -&zone)]);
         assert_eq!(grains.dh_tracking(), Some(DhTreatment::DeltaTracking));
         assert!(grains.set_dh_tracking(DhTreatment::ChordLength).is_err());

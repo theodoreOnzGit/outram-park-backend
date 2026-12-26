@@ -77,10 +77,17 @@ pub enum ComputeType {
     /// a phone gets few with no special-casing. Each history is given an RNG
     /// stream derived deterministically from `(seed, generation, history index)`
     /// via the LCG jump-ahead, so the result is **reproducible independent of
-    /// thread count** and does not race. It will **not** bit-match
+    /// thread count** and does not race. ~~It will **not** bit-match
     /// [`CpuSingleThread`](Self::CpuSingleThread) — the per-history stream
     /// structure differs from the single sequential stream — but it agrees
-    /// within combined statistical uncertainty.
+    /// within combined statistical uncertainty.~~ **CORRECTED 2026-12-26:**
+    /// under OpenMC's per-history seeding (the only seeding of the CSG
+    /// drivers since 2026-12-19) it **does** bit-match
+    /// [`CpuSingleThread`](Self::CpuSingleThread), pinned by
+    /// `tests/openmc_seeding_vs_openmc_code_to_code.rs` and
+    /// `step_par_matches_run_keff_csg_par_on_any_pool`. Drivers with their own
+    /// seed layout (delta tracking, multigroup, pebble beds) are not covered
+    /// by those tests.
     ///
     /// Construct the default form with `CpuMultiThread(ThreadCount::Auto)`.
     CpuMultiThread(ThreadCount),

@@ -135,22 +135,14 @@ fn lattice_multiple_matches_openmc() {
 
     let pin1 = Universe::new(vec![Cell::new(&uo2, -&fuel_or), Cell::new(&water, !&fuel_or)]);
     let pin2 = Universe::new(vec![Cell::new(&uo2, -&big_or), Cell::new(&water, !&big_or)]);
-    let z = [cm(-1.0e50), cm(2.0e50)];
-    // OpenMC writes rows from the top; ours run from the lower left.
     let inner = RectLattice::new(
-        [cm(-1.2), cm(-1.2), z[0]],
-        [cm(1.2), cm(1.2), z[1]],
-        [2, 2, 1],
-        vec![pin1.clone(), pin1.clone(), pin2, pin1.clone()],
+        [cm(-1.2); 2],
+        [cm(1.2); 2],
+        vec![vec![pin2, pin1.clone()], vec![pin1.clone(), pin1.clone()]],
     )
     .outer(&pin1);
     let assembly = Universe::new(vec![Cell::new(&inner, outrammc::Region::all())]);
-    let outer = RectLattice::new(
-        [cm(-2.4), cm(-2.4), z[0]],
-        [cm(2.4), cm(2.4), z[1]],
-        [2, 2, 1],
-        vec![assembly; 4],
-    );
+    let outer = RectLattice::new([cm(-2.4); 2], [cm(2.4); 2], vec![vec![assembly; 2]; 2]);
     let root = Geometry::new(vec![Cell::new(&outer, !&left & -&right & !&front & -&back)]).materials(&[&uo2, &water]);
     // OpenMC's default source: a point at the origin, unconstrained.
     let settings = KeffSettings {
@@ -180,7 +172,7 @@ const HEX_COINCIDENT_K: [u64; 5] = [
 fn lattice_hex_coincident_matches_openmc() {
     let s3 = 1.732_050_807_568_877_2;
     let plane = |a, d| {
-        outrammc::Surface::from(SurfaceKind::Plane(outrammc::Plane { a, b: 1.0, c: 0.0, d, bc: Reflective }))
+        outrammc::Plane(a, 1.0, 0.0, cm(d)).boundary_type(Reflective)
     };
     let fuel = material("m1", &[("U235", 0.0049817)]);
     let graphite = material("m2", &[("C12", 0.017742)]).add_s_alpha_beta("c_Graphite");

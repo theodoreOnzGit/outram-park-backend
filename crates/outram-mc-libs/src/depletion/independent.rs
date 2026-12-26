@@ -125,7 +125,7 @@ impl IndependentOperator {
             };
             let mut atoms = vec![0.0; names.len()];
             for (nuclide, atom_per_bcm) in material.atom_densities() {
-                if let Some(i) = chain.index_of(nuclide) {
+                if let Some(i) = chain.index_of(&nuclide) {
                     // `_set_number_from_mat`: per cm^3, then times the volume.
                     atoms[i] = (atom_per_bcm * 1.0e24) * volume;
                 }

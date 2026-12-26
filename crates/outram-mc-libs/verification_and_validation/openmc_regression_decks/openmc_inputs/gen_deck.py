@@ -28,19 +28,29 @@ class Unsupported(Exception):
     pass
 
 
-def tile_list(names):
-    """A rect lattice's universes. A long list is run-length encoded: rustc
-    needs tens of minutes for a literal of thousands of `clone()`s."""
-    if len(names) <= 1000:
-        return "vec![" + ", ".join(f"{n}.clone()" for n in names) + "]"
+def row_text(names, short):
+    """One lattice row. A uniform row is `vec![u.clone(); n]`; in a big lattice
+    other rows are run-length encoded too, because rustc needs tens of minutes
+    for a literal of thousands of `clone()`s."""
     runs = []
     for n in names:
         if runs and runs[-1][0] == n:
             runs[-1][1] += 1
         else:
             runs.append([n, 1])
-    text = ", ".join(f"(&{n}, {c})" for n, c in runs)
-    return f"[{text}].iter().flat_map(|&(u, n)| core::iter::repeat_n(u.clone(), n)).collect()"
+    if len(runs) == 1 and runs[0][1] > 1:
+        return f"vec![{runs[0][0]}.clone(); {runs[0][1]}]"
+    if short:
+        return "vec![" + ", ".join(f"{n}.clone()" for n in names) + "]"
+    return "[" + ", ".join(f"vec![{n}.clone(); {c}]" for n, c in runs) + "].concat()"
+
+
+def universe_rows(planes):
+    """A rect lattice's universes as Python writes them: top row first. `planes`
+    are z low to high; each is its rows, top first. One plane is a 2-D list."""
+    short = sum(len(row) for plane in planes for row in plane) <= 1000
+    text = ["vec![" + ", ".join(row_text(row, short) for row in plane) + "]" for plane in planes]
+    return text[0] if len(text) == 1 else "vec![" + ", ".join(text) + "]"
 
 
 def num(x):
@@ -111,10 +121,24 @@ def surface(s):
     if kind not in raw:
         raise Unsupported(f"surface {kind}")
     name, keys, fields = raw[kind]
-    body = ", ".join(f"{f}: {num(c[k])}" for f, k in zip(fields, keys))
-    # The struct's full path: `outrammc` shadows some names with builders.
-    return (f"outrammc::Surface::from(SurfaceKind::{name}(outrammc::surfaces::{name} "
-            f"{{ {body}, bc: outrammc::BoundaryType::Transmissive }}))" + edge)
+    # `cm_exact` keeps every digit; `cm()` would go through metres.
+    v = {f: f"cm_exact({num(c[k])})" for f, k in zip(fields, keys)}
+    if name in ("Plane",):
+        args = [num(c["a"]), num(c["b"]), num(c["c"]), v["d"]]
+    elif name == "Quadric":
+        args = [num(c[k]) for k in keys]
+    elif name.endswith("Cone"):
+        args = [v["x0"], v["y0"], v["z0"], num(c["r2"])]
+    elif name == "Sphere":
+        # One type for all three: `cm_exact` throughout the centre.
+        name = "SphereAt"
+        args = [f"[{v['x0']}, {v['y0']}, {v['z0']}]", v["r"]]
+    elif name == "ZCylinder":
+        name = "ZCylinderAt"
+        args = [v["x0"], v["y0"], v["r"]]
+    else:
+        args = [v[f] for f in fields]
+    return f"outrammc::{name}({', '.join(args)})" + edge
 
 
 def region(r, surfaces):
@@ -757,19 +781,17 @@ def emit(name, deck_text, densities, ks, combined, banks, references, tracks, sk
         if isinstance(lat, openmc.RectLattice):
             array = lat.universes
             planes = [array] if array.ndim == 2 else list(array)
-            tiles = []
-            for plane in planes:            # z from low to high
-                for row in plane[::-1]:     # OpenMC lists the top row first
-                    tiles.extend(universe(u) for u in row)
+            rows = [[[universe(u) for u in row] for row in plane] for plane in planes]
             ll, pitch = list(lat.lower_left), list(lat.pitch)
-            shape = [len(planes[0][0]), len(planes[0]), len(planes)]
-            if len(ll) == 2:
-                ll.append(-1.0e50)
-                pitch.append(2.0e50)
+            # OpenMC gives a single 2-D array its 2-component lower_left.
+            if len(ll) == 3 and len(rows) == 1:
+                rows_text = "vec![" + universe_rows(rows) + "]"
+            else:
+                rows_text = universe_rows(rows)
             outer = outer_of()
             lines.append(
                 f"    let {var} = RectLattice::from_cm([{', '.join(num(x) for x in ll)}], "
-                f"[{', '.join(num(x) for x in pitch)}], {shape}, {tile_list(tiles)}){outer};")
+                f"[{', '.join(num(x) for x in pitch)}], {rows_text}){outer};")
         else:
             def rings(level):
                 return "vec![" + ", ".join(

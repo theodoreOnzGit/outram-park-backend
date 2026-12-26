@@ -23,6 +23,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use outram_mc_libs::outrammc::cm_exact;
 use outram_mc_libs::outrammc::data::read_nuclide_selected;
 use outram_mc_libs::outrammc::data::read_thermal_selected;
 use outram_mc_libs::outrammc::deplete::Chain as DepletionChain;
@@ -155,7 +156,7 @@ fn geometry() -> Geometry {
     let m73 = material("m74", &[("Cr50", 3.2962000000000003e-06), ("Cr52", 6.35639e-05), ("Cr53", 7.20763e-06), ("Cr54", 1.7941299999999999e-06), ("Fe54", 5.573499999999999e-06), ("Fe56", 8.749209999999999e-05), ("Fe57", 2.0205699999999998e-06), ("Fe58", 2.6890099999999995e-07), ("Ni58", 2.51631e-05), ("Ni60", 9.69278e-06), ("Ni61", 4.21338e-07), ("Ni62", 1.34341e-06), ("Ni64", 3.43127e-07), ("O16", 0.000307427), ("O17", 7.488679999999999e-07), ("Sn112", 4.67352e-06), ("Sn114", 3.1799200000000004e-06), ("Sn115", 1.6381399999999999e-06), ("Sn116", 7.005459999999999e-05), ("Sn117", 3.70027e-05), ("Sn118", 0.00011669399999999999), ("Sn119", 4.1387199999999996e-05), ("Sn120", 0.00015697299999999998), ("Sn122", 2.2307600000000003e-05), ("Sn124", 2.7896599999999996e-05), ("Zr90", 0.021831999999999994), ("Zr91", 0.004761039999999999), ("Zr92", 0.007277339999999999), ("Zr94", 0.007374939999999999), ("Zr96", 0.00118814)]);
     let m74 = material("m75", &[("H1", 0.046806299999999995), ("O16", 0.023342699999999994), ("O17", 8.890859999999999e-06)]).add_s_alpha_beta("c_H_in_H2O");
     let m75 = material("m76", &[("H1", 0.046806299999999995), ("O16", 0.023342699999999994), ("O17", 8.890859999999999e-06)]).add_s_alpha_beta("c_H_in_H2O");
-    let s0 = outrammc::Surface::from(SurfaceKind::ZCylinder(outrammc::surfaces::ZCylinder { x0: 0.0, y0: 0.0, r: 0.2915224482136839, bc: outrammc::BoundaryType::Transmissive }));
+    let s0 = outrammc::ZCylinder(cm(0.2915224482136839));
     let s1 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(0.412275));
     let s2 = outrammc::Surface::from(SurfaceKind::Plane(outrammc::surfaces::Plane { a: 1.0, b: 0.0, c: 0.0, d: 0.0, bc: outrammc::BoundaryType::Transmissive }));
     let s3 = outrammc::Surface::from(SurfaceKind::Plane(outrammc::surfaces::Plane { a: 6.123233995736766e-17, b: 1.0, c: 0.0, d: 0.0, bc: outrammc::BoundaryType::Transmissive }));
@@ -163,10 +164,10 @@ fn geometry() -> Geometry {
     let s5 = outrammc::Surface::from(SurfaceKind::Plane(outrammc::surfaces::Plane { a: -1.8369701987210297e-16, b: -1.0, c: 0.0, d: 0.0, bc: outrammc::BoundaryType::Transmissive }));
     let s6 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(0.418987));
     let s7 = outrammc::ZCylinderAt(cm(0.0), cm(0.0), cm(0.476121));
-    let s8 = outrammc::Surface::from(SurfaceKind::XPlane(outrammc::surfaces::XPlane { x0: -1.8929550000000002, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Reflective);
-    let s9 = outrammc::Surface::from(SurfaceKind::XPlane(outrammc::surfaces::XPlane { x0: 1.8929550000000002, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Reflective);
-    let s10 = outrammc::Surface::from(SurfaceKind::YPlane(outrammc::surfaces::YPlane { y0: -1.8929550000000002, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Reflective);
-    let s11 = outrammc::Surface::from(SurfaceKind::YPlane(outrammc::surfaces::YPlane { y0: 1.8929550000000002, bc: outrammc::BoundaryType::Transmissive })).boundary_type(outrammc::BoundaryType::Reflective);
+    let s8 = outrammc::XPlane(cm_exact(-1.8929550000000002)).boundary_type(outrammc::BoundaryType::Reflective);
+    let s9 = outrammc::XPlane(cm_exact(1.8929550000000002)).boundary_type(outrammc::BoundaryType::Reflective);
+    let s10 = outrammc::YPlane(cm_exact(-1.8929550000000002)).boundary_type(outrammc::BoundaryType::Reflective);
+    let s11 = outrammc::YPlane(cm_exact(1.8929550000000002)).boundary_type(outrammc::BoundaryType::Reflective);
     let s12 = outrammc::ZPlane(cm(-10.0)).boundary_type(outrammc::BoundaryType::Reflective);
     let s13 = outrammc::ZPlane(cm(10.0)).boundary_type(outrammc::BoundaryType::Reflective);
     let u2 = Universe::new(vec![Cell::new(&m75, outrammc::Region::all())]);
@@ -179,7 +180,7 @@ fn geometry() -> Geometry {
     let u1_6 = Universe::new(vec![Cell::new(&m6, (-&s0 & !&s2 & -&s3)), Cell::new(&m15, (-&s0 & !&s3 & -&s4)), Cell::new(&m24, (-&s0 & !&s4 & -&s5)), Cell::new(&m33, (-&s0 & !&s5 & -&s2)), Cell::new(&m42, (!&s0 & -&s1 & !&s2 & -&s3)), Cell::new(&m51, (!&s0 & -&s1 & !&s3 & -&s4)), Cell::new(&m60, (!&s0 & -&s1 & !&s4 & -&s5)), Cell::new(&m69, (!&s0 & -&s1 & !&s5 & -&s2)), Cell::new(&m72, (!&s1 & -&s6)), Cell::new(&m73, (!&s6 & -&s7)), Cell::new(&m74, !&s7)]);
     let u1_7 = Universe::new(vec![Cell::new(&m7, (-&s0 & !&s2 & -&s3)), Cell::new(&m16, (-&s0 & !&s3 & -&s4)), Cell::new(&m25, (-&s0 & !&s4 & -&s5)), Cell::new(&m34, (-&s0 & !&s5 & -&s2)), Cell::new(&m43, (!&s0 & -&s1 & !&s2 & -&s3)), Cell::new(&m52, (!&s0 & -&s1 & !&s3 & -&s4)), Cell::new(&m61, (!&s0 & -&s1 & !&s4 & -&s5)), Cell::new(&m70, (!&s0 & -&s1 & !&s5 & -&s2)), Cell::new(&m72, (!&s1 & -&s6)), Cell::new(&m73, (!&s6 & -&s7)), Cell::new(&m74, !&s7)]);
     let u1_8 = Universe::new(vec![Cell::new(&m8, (-&s0 & !&s2 & -&s3)), Cell::new(&m17, (-&s0 & !&s3 & -&s4)), Cell::new(&m26, (-&s0 & !&s4 & -&s5)), Cell::new(&m35, (-&s0 & !&s5 & -&s2)), Cell::new(&m44, (!&s0 & -&s1 & !&s2 & -&s3)), Cell::new(&m53, (!&s0 & -&s1 & !&s3 & -&s4)), Cell::new(&m62, (!&s0 & -&s1 & !&s4 & -&s5)), Cell::new(&m71, (!&s0 & -&s1 & !&s5 & -&s2)), Cell::new(&m72, (!&s1 & -&s6)), Cell::new(&m73, (!&s6 & -&s7)), Cell::new(&m74, !&s7)]);
-    let l3 = RectLattice::from_cm([-1.8929550000000002, -1.8929550000000002, -1e+50], [1.26197, 1.26197, 2e+50], [3, 3, 1], vec![u1_0.clone(), u1_1.clone(), u1_2.clone(), u1_3.clone(), u1_4.clone(), u1_5.clone(), u1_6.clone(), u1_7.clone(), u1_8.clone()]).outer(&u2);
+    let l3 = RectLattice::from_cm([-1.8929550000000002, -1.8929550000000002], [1.26197, 1.26197], vec![vec![u1_6.clone(), u1_7.clone(), u1_8.clone()], vec![u1_3.clone(), u1_4.clone(), u1_5.clone()], vec![u1_0.clone(), u1_1.clone(), u1_2.clone()]]).outer(&u2);
     let u0 = Universe::new(vec![Cell::new(&l3, (!&s8 & -&s9 & !&s10 & -&s11 & !&s12 & -&s13))]);
     let root = Geometry::from_universe(u0).materials(&[&m0, &m1, &m2, &m3, &m4, &m5, &m6, &m7, &m8, &m9, &m10, &m11, &m12, &m13, &m14, &m15, &m16, &m17, &m18, &m19, &m20, &m21, &m22, &m23, &m24, &m25, &m26, &m27, &m28, &m29, &m30, &m31, &m32, &m33, &m34, &m35, &m36, &m37, &m38, &m39, &m40, &m41, &m42, &m43, &m44, &m45, &m46, &m47, &m48, &m49, &m50, &m51, &m52, &m53, &m54, &m55, &m56, &m57, &m58, &m59, &m60, &m61, &m62, &m63, &m64, &m65, &m66, &m67, &m68, &m69, &m70, &m71, &m72, &m73, &m74, &m75]);
     root
