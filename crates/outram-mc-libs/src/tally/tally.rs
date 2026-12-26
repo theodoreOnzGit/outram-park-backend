@@ -495,8 +495,7 @@ impl Tally {
     /// Reject score/filter combinations upstream refuses (GitHub #262).
     ///
     /// A [`FilterKind::DelayedGroup`] filter is defined only with
-    /// `delayed-nu-fission` and `decay-rate` (and the IFP beta numerator,
-    /// which this crate accumulates in `physics::ifp`, not as a score):
+    /// `delayed-nu-fission`, `decay-rate` and `ifp-beta-numerator`:
     /// OpenMC's `Tally::set_scores` stops with "Cannot tally ... with a
     /// delayedgroup filter" (`src/tallies/tally.cpp:569`). Here any other
     /// score would deposit nothing, a silent zero, so it is an error instead.
@@ -545,10 +544,10 @@ impl Tally {
         }
         if self.filters.iter().any(|f| matches!(f, FilterKind::DelayedGroup(_))) {
             for s in &self.scores {
-                if !matches!(s, ScoreType::DelayedNuFission | ScoreType::DecayRate) {
+                if !matches!(s, ScoreType::DelayedNuFission | ScoreType::DecayRate | ScoreType::IfpBetaNumerator) {
                     return Err(format!(
                         "tally {}: score {:?} cannot be tallied with a delayed-group filter \
-                         (upstream tally.cpp:569 allows only delayed-nu-fission and decay-rate)",
+                         (upstream tally.cpp:569 allows only delayed-nu-fission, decay-rate and ifp-beta-numerator)",
                         self.id, s
                     ));
                 }
@@ -710,6 +709,10 @@ impl Tally {
         tally.bins = vec![TallyBin::default(); tally.n_bins()];
         // `Tally::set_filters`: a reaction filter needs the collision.
         if tally.filters.iter().any(|f| matches!(f, FilterKind::Reaction(_))) {
+            tally.estimator = TallyEstimator::Collision;
+        }
+        // `Tally::set_scores`: the IFP scores are collision estimators.
+        if tally.has_ifp_score() {
             tally.estimator = TallyEstimator::Collision;
         }
         tally

@@ -3396,7 +3396,8 @@ pub(crate) fn transport_history_vr_urr<O: FnMut(TraceEvent)>(
                     // (`p.fission()`), against the history's own ancestor.
                     if let (Some(t), Some(ancestor)) = (tally, site.ifp_ancestor) {
                         if next_bank.len() > banked_before {
-                            score_ifp(batch, t, w, ancestor);
+                            let point = ScorePoint { cell_idx, material_idx: m, universe_idx: leaf.universe, cell_instance, energy: e, position: r, direction: u, time: time_s, weight: w };
+                            crate::tally::scoring::score_ifp_point(batch, t, &point, &hist, ancestor);
                         }
                     }
                 }
@@ -4211,34 +4212,6 @@ fn initial_source(
         settings.source_only_fissionable,
         settings.source_energy_ev,
     )
-}
-
-/// `SCORE_IFP_*` (`src/tallies/tally_scoring.cpp:943-1002`): weight times the
-/// ancestor's lifetime, weight when it was delayed (binned by its group under a
-/// delayed-group filter), and weight. No flux: a collision tally that counts.
-fn score_ifp(batch: &mut [f64], tally: &Tally, weight: f64, (group, lifetime): (usize, f64)) {
-    let groups = tally.filters.iter().find_map(|f| match f {
-        crate::tally::filter::FilterKind::DelayedGroup(g) => Some(&g.groups),
-        _ => None,
-    });
-    let n_scores = tally.scores.len();
-    for (i, score) in tally.scores.iter().enumerate() {
-        let (value, bin) = match score {
-            crate::tally::tally::ScoreType::IfpTimeNumerator => (lifetime * weight, 0),
-            crate::tally::tally::ScoreType::IfpDenominator => (weight, 0),
-            crate::tally::tally::ScoreType::IfpBetaNumerator if group > 0 => match groups {
-                Some(groups) => match groups.iter().position(|&g| g == group - 1) {
-                    Some(bin) => (weight, bin),
-                    None => continue,
-                },
-                None => (weight, 0),
-            },
-            _ => continue,
-        };
-        if let Some(slot) = batch.get_mut(bin * n_scores + i) {
-            *slot += value;
-        }
-    }
 }
 
 /// The next generation's source from the fission bank of generation `gen`

@@ -678,6 +678,60 @@ pub fn score_collision_point_hist(batch: &mut [f64], tally: &Tally, point: &Scor
     score_length_like(batch, tally, &ScorePoint { cell_idx, material_idx, universe_idx, cell_instance, energy, position, direction, time, weight }, inv_sigma, macro_xs, true, hist, &[]);
 }
 
+/// **The IFP scores of one fission collision** (`SCORE_IFP_*`,
+/// `src/tallies/tally_scoring.cpp`, OpenMC v0.16.0, MIT): the ancestor's
+/// lifetime times the weight, the weight when the ancestor was delayed, and
+/// the weight. They are collision-estimator scores with no flux, so every
+/// filter applies as to any collision tally; a delayed-group filter bins the
+/// beta numerator by the ancestor's group (`score_fission_delayed_dg`).
+pub(crate) fn score_ifp_point(batch: &mut [f64], tally: &Tally, point: &ScorePoint, hist: &EventHistory, (group, lifetime): (usize, f64)) {
+    let ifp_value = |score: &ScoreType| match score {
+        ScoreType::IfpTimeNumerator => Some(lifetime * point.weight),
+        ScoreType::IfpDenominator => Some(point.weight),
+        ScoreType::IfpBetaNumerator if group > 0 => Some(point.weight),
+        _ => None,
+    };
+    if let Some(dg_pos) = delayed_group_position(tally) {
+        let FilterKind::DelayedGroup(dg) = &tally.filters[dg_pos] else {
+            return;
+        };
+        let ev = FilterEvent {
+            cell_idx: point.cell_idx,
+            material_idx: point.material_idx,
+            universe_idx: point.universe_idx,
+            cell_instance: point.cell_instance,
+            energy: point.energy,
+            position: point.position,
+            direction: point.direction,
+            time: point.time,
+            weight: point.weight,
+            ..Default::default()
+        };
+        let n_scores = tally.scores.len();
+        for (i, score) in tally.scores.iter().enumerate() {
+            let Some(value) = ifp_value(score) else {
+                continue;
+            };
+            let d_bin = match score {
+                ScoreType::IfpBetaNumerator => dg.groups.iter().position(|&g| g == group - 1),
+                _ => Some(0),
+            };
+            if let Some(slot) = d_bin
+                .and_then(|d_bin| filter_bin_with_group(tally, &ev, dg_pos, d_bin))
+                .and_then(|bin| batch.get_mut(bin * n_scores + i))
+            {
+                *slot += value;
+            }
+        }
+        return;
+    }
+    // Every other score of the tally was made before the collision.
+    let sums: Vec<Option<f64>> = tally.scores.iter().map(|s| Some(ifp_value(s).unwrap_or(0.0))).collect();
+    let mut at = *hist;
+    at.collision_flux = Some(1.0);
+    score_length_like(batch, tally, point, 1.0, None, true, &at, &sums);
+}
+
 /// Shared body of [`score_track_length`] (`at_point = false`) and
 /// [`score_collision_point`] (`at_point = true`).
 #[allow(clippy::too_many_arguments)]

@@ -1011,7 +1011,7 @@ impl FilterIds {
             FilterKind::Azimuthal(f) => ("azimuthal", join(&f.edges)),
             FilterKind::Time(f) => ("time", join(&f.bounds)),
             FilterKind::DelayedGroup(f) => {
-                ("delayedgroup", f.groups.iter().map(ToString::to_string).collect::<Vec<_>>().join(" "))
+                ("delayedgroup", f.groups.iter().map(|g| (g + 1).to_string()).collect::<Vec<_>>().join(" "))
             }
             _ => return unsupported("this tally filter"),
         })
@@ -1105,8 +1105,12 @@ fn tallies_element(geometry: &Geometry, tallies: &[Tally]) -> Result<Element, Xm
             scores.push(score_name(score)?);
         }
         e.push(Element::text("scores", scores.join(" ")));
+        // The collision estimator OpenMC forces itself (IFP scores, a reaction
+        // filter) is not set in a script, so Python writes nothing for it.
+        let forced = tally.has_ifp_score() || tally.filters.iter().any(|f| matches!(f, FilterKind::Reaction(_)));
         match tally.estimator {
             TallyEstimator::TrackLength => {}
+            TallyEstimator::Collision if forced => {}
             TallyEstimator::Collision => e.push(Element::text("estimator", "collision")),
             TallyEstimator::Analog => e.push(Element::text("estimator", "analog")),
         }
