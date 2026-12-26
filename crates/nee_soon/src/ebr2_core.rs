@@ -72,14 +72,14 @@
 
 use std::path::Path;
 
-use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
-use outram_mc_libs::geometry::lattice::{HexLattice, HexOrientation, Lattice};
-use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
+use outram_mc_libs::geometry::lattice::HexOrientation;
+use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::outrammc::assembly::{AtomicMasses, Element, Isotope, AVOGADRO_PER_MOL};
+use outram_mc_libs::outrammc::{self as openmc, cm, cm_exact, BoundaryType};
+use uom::si::f64::ThermodynamicTemperature;
+use uom::si::thermodynamic_temperature::kelvin;
 use outram_mc_libs::physics::transport_csg::SourceBox;
 
 use crate::ebr2_fresh_driver::{self as fd, GapTreatment};
@@ -462,85 +462,88 @@ impl Study {
 
     /// **The assembled geometry**, in [`MATERIALS`]' order (module docs).
     pub fn geometry(&self) -> Geometry {
-        let tr = BoundaryType::Transmissive;
-        let mut surfaces: Vec<SurfaceKind> = Vec::new();
-        let mut cells: Vec<Cell> = Vec::new();
-        let mut universes: Vec<Universe> = vec![Universe::new(0, Vec::new())];
-        let plane = |surfaces: &mut Vec<SurfaceKind>, z: f64| {
-            surfaces.push(SurfaceKind::z_plane(z, tr));
-            surfaces.len() - 1
-        };
-        // A column: materials between ascending z breaks (one more
-        // material than breaks), as one universe.
-        let column = |surfaces: &mut Vec<SurfaceKind>, cells: &mut Vec<Cell>, breaks: &[f64], mats: &[usize]| -> Universe {
-            let planes: Vec<usize> = breaks.iter().map(|&z| plane(surfaces, z)).collect();
-            let mut idx = Vec::new();
-            for (k, &m) in mats.iter().enumerate() {
-                let mut region = Vec::new();
+        let materials: Vec<openmc::Material> = MATERIALS.iter().map(|&name| openmc::Material::new(name)).collect();
+        let t = ThermodynamicTemperature::new::<kelvin>(self.temperature_k);
+        // A column: materials between ascending z breaks (one more material
+        // than breaks), as one universe.
+        let column = |breaks: &[f64], fills: &[usize]| {
+            let planes: Vec<openmc::Surface> = breaks.iter().map(|&z| openmc::ZPlane(cm_exact(z))).collect();
+            let cells = fills.iter().enumerate().map(|(k, &m)| {
+                let mut region = openmc::Region::all();
                 if k > 0 {
-                    region.push(hs(planes[k - 1], false));
+                    region = region & !&planes[k - 1];
                 }
                 if k < planes.len() {
-                    region.push(hs(planes[k], true));
+                    region = region & -&planes[k];
                 }
-                if region.is_empty() {
-                    // One material everywhere: a plane far away, both sides.
-                    let p = plane(surfaces, 1e6);
-                    region = vec![hs(p, true), hs(p, false), RegionToken::Union];
-                } else {
-                    region = all_of(&region);
-                }
-                cells.push(Cell::material(cells.len() as i32 + 1, region, m, self.temperature_k));
-                idx.push(cells.len() - 1);
-            }
-            Universe::new(0, idx)
+                openmc::Cell::new(&materials[m], region).temperature(t)
+            });
+            openmc::Universe::new(cells.collect())
         };
         let (fb, ft) = (-0.5 * FUEL_CM, 0.5 * FUEL_CM);
         let cb = self.control_fuel_bottom_cm();
         let sb = fb - SAFETY_DROP_CM;
-        for kind in SaKind::ALL {
-            let u = match kind {
-                SaKind::Driver => column(&mut surfaces, &mut cells, &[fb, ft], &[REFLECTOR, DRIVER, REFLECTOR]),
-                SaKind::HalfWorth => column(&mut surfaces, &mut cells, &[fb, ft], &[REFLECTOR, HALF, REFLECTOR]),
-                SaKind::HighWorthControl => {
-                    column(&mut surfaces, &mut cells, &[cb, cb + FUEL_CM, cb + 2.0 * FUEL_CM], &[REFLECTOR, ROD_FUEL, B4C, REFLECTOR])
-                }
-                SaKind::RegularControl => column(&mut surfaces, &mut cells, &[cb, cb + FUEL_CM], &[REFLECTOR, ROD_FUEL, REFLECTOR]),
-                SaKind::Safety => column(&mut surfaces, &mut cells, &[sb, sb + FUEL_CM], &[REFLECTOR, ROD_FUEL, REFLECTOR]),
-                SaKind::Xx09 => column(&mut surfaces, &mut cells, &[fb, ft], &[REFLECTOR, ROD_FUEL, REFLECTOR]),
-                SaKind::Blanket => column(&mut surfaces, &mut cells, &[], &[BLANKET]),
-                SaKind::Reflector => column(&mut surfaces, &mut cells, &[], &[REFLECTOR]),
-            };
-            universes.push(Universe { id: universes.len() as i32, ..u });
-        }
-        let na = column(&mut surfaces, &mut cells, &[], &[SODIUM]);
-        universes.push(Universe { id: universes.len() as i32, ..na });
-        let sodium_u = universes.len() - 1;
+        // One universe per kind, in `SaKind::ALL` order.
+        let kinds: Vec<openmc::Universe> = SaKind::ALL
+            .iter()
+            .map(|kind| match kind {
+                SaKind::Driver => column(&[fb, ft], &[REFLECTOR, DRIVER, REFLECTOR]),
+                SaKind::HalfWorth => column(&[fb, ft], &[REFLECTOR, HALF, REFLECTOR]),
+                SaKind::HighWorthControl => column(&[cb, cb + FUEL_CM, cb + 2.0 * FUEL_CM], &[REFLECTOR, ROD_FUEL, B4C, REFLECTOR]),
+                SaKind::RegularControl => column(&[cb, cb + FUEL_CM], &[REFLECTOR, ROD_FUEL, REFLECTOR]),
+                SaKind::Safety => column(&[sb, sb + FUEL_CM], &[REFLECTOR, ROD_FUEL, REFLECTOR]),
+                SaKind::Xx09 => column(&[fb, ft], &[REFLECTOR, ROD_FUEL, REFLECTOR]),
+                SaKind::Blanket => column(&[], &[BLANKET]),
+                SaKind::Reflector => column(&[], &[REFLECTOR]),
+            })
+            .collect();
+        let sodium = column(&[], &[SODIUM]);
 
         // The lattice: every ring sodium, then each position's kind.
-        let rings: Vec<Vec<usize>> = (0..RINGS).map(|k| vec![sodium_u; if k == RINGS - 1 { 1 } else { 6 * (RINGS - 1 - k) }]).collect();
-        let mut lat = HexLattice::from_rings(1, HexOrientation::X, Position::ZERO, PITCH_CM, &rings, Some(sodium_u));
+        let mut rings: Vec<Vec<openmc::Universe>> =
+            (0..RINGS).map(|i| vec![sodium.clone(); (6 * (RINGS - 1 - i)).max(1)]).collect();
         for &(q, r, c) in RUN_138B.iter() {
             let kind = SaKind::from_code(c).expect("a known code");
-            let u = 1 + SaKind::ALL.iter().position(|k| *k == kind).expect("listed");
-            let (x, y) = centre_cm(q, r);
-            let i = lat.get_indices(Position::new(x, y, 0.0), Direction::new(1.0, 0.0, 0.0));
-            let f = lat.flat_index(i);
-            lat.universes[f] = u as i32;
+            let k = SaKind::ALL.iter().position(|k| *k == kind).expect("listed");
+            let (ring, i) = ring_position(q, r);
+            rings[RINGS - 1 - ring][i] = kinds[k].clone();
         }
+        let lattice = openmc::HexLattice::new([cm(0.0); 2], cm(PITCH_CM), rings)
+            .orientation(HexOrientation::X)
+            .outer(&sodium);
 
         // The root: the cylinder between the column's ends, vacuum outside.
         let v = BoundaryType::Vacuum;
-        surfaces.push(SurfaceKind::z_cylinder(0.0, 0.0, R_OUTER_CM, v));
-        let cyl = surfaces.len() - 1;
-        surfaces.push(SurfaceKind::z_plane(-0.5 * COLUMN_CM, v));
-        let zlo = surfaces.len() - 1;
-        surfaces.push(SurfaceKind::z_plane(0.5 * COLUMN_CM, v));
-        let zhi = surfaces.len() - 1;
-        cells.push(Cell::fill(cells.len() as i32 + 1, all_of(&[hs(cyl, true), hs(zlo, false), hs(zhi, true)]), CellFill::Lattice(0), Position::ZERO));
-        universes[0].cell_indices = vec![cells.len() - 1];
-        Geometry::new(surfaces, cells, universes, vec![Lattice::Hex(lat)], 0)
+        let cylinder = openmc::ZCylinder(cm_exact(R_OUTER_CM)).boundary_type(v);
+        let bottom = openmc::ZPlane(cm_exact(-0.5 * COLUMN_CM)).boundary_type(v);
+        let top = openmc::ZPlane(cm_exact(0.5 * COLUMN_CM)).boundary_type(v);
+        let core = openmc::Cell::new(&lattice, -&cylinder & !&bottom & -&top);
+        let all: Vec<&openmc::Material> = materials.iter().collect();
+        openmc::Geometry::new(vec![core]).materials(&all).lower().geometry
     }
+}
+
+/// Where `(q, r)` sits in OpenMC's ring order for an `x`-oriented
+/// `HexLattice`: `(ring number from the centre, index in that ring)`, the ring
+/// starting on the +x axis and running clockwise.
+fn ring_position(q: i32, r: i32) -> (usize, usize) {
+    let n = q.abs().max(r.abs()).max((q + r).abs());
+    let (side, k) = if n == 0 {
+        (0, 0)
+    } else if r >= 0 && r < n && q + r == n {
+        (0, r)
+    } else if r == n && q > -n {
+        (1, -q)
+    } else if q == -n && r > 0 {
+        (2, n - r)
+    } else if q + r == -n && r > -n {
+        (3, -r)
+    } else if r == -n && q < n {
+        (4, q)
+    } else {
+        (5, r + n)
+    };
+    (n as usize, (side * n + k) as usize)
 }
 
 /// The fission source box: the core (rows 1-7) and the fuel's height,
@@ -551,19 +554,6 @@ pub fn source_box() -> SourceBox {
         lower: Position::new(-h, -h, -0.5 * FUEL_CM - STROKE_CM),
         upper: Position::new(h, h, 0.5 * FUEL_CM),
     }
-}
-
-fn hs(surface_idx: usize, inside: bool) -> RegionToken {
-    RegionToken::HalfSpace { surface_idx, sense: if inside { HalfSpaceSense::Inside } else { HalfSpaceSense::Outside } }
-}
-
-fn all_of(tokens: &[RegionToken]) -> Vec<RegionToken> {
-    let mut v = vec![tokens[0].clone()];
-    for t in &tokens[1..] {
-        v.push(t.clone());
-        v.push(RegionToken::Intersection);
-    }
-    v
 }
 
 /// The masses of [`NUCLIDES`] from their tapes (AWR × neutron mass), read
@@ -616,6 +606,8 @@ pub fn keff(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use outram_mc_libs::geometry::lattice::Lattice;
+    use outram_mc_libs::geometry::position::Direction;
 
     /// gh:#1762: [`RUN_138B`] is the gh:#1313 transcription, position for
     /// position (the CSV in `reference-data/ebr2/`), with the counts of
