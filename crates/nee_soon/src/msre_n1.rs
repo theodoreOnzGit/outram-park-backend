@@ -89,13 +89,12 @@
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
-use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
-use outram_mc_libs::geometry::lattice::{Lattice, RectLattice};
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
+use outram_mc_libs::outrammc::{self as openmc, cm_exact};
 use outram_mc_libs::physics::transport_csg::SourceBox;
+use uom::si::f64::ThermodynamicTemperature;
+use uom::si::thermodynamic_temperature::kelvin;
 
 /// The N-1 balance, salt-spectrum and N-4 axial tallies (moved from the
 /// example 2026-11-17).
@@ -419,36 +418,40 @@ pub fn materials_at(mo: MoTreatment, t_f: f64) -> Vec<(&'static str, Vec<(&'stat
     ]
 }
 
-fn hs(surface_idx: usize, inside: bool) -> RegionToken {
-    RegionToken::HalfSpace {
-        surface_idx,
-        sense: if inside { HalfSpaceSense::Inside } else { HalfSpaceSense::Outside },
-    }
+/// A `z` cylinder of radius `r` centred on `(x0, y0)`.
+fn zcyl(x0: f64, y0: f64, r: f64) -> openmc::Surface {
+    openmc::ZCylinderAt(cm_exact(x0), cm_exact(y0), cm_exact(r))
 }
 
-/// Intersection of the given half-spaces, in RPN.
-fn all_of(tokens: &[RegionToken]) -> Vec<RegionToken> {
-    let mut v = vec![tokens[0].clone()];
-    for t in &tokens[1..] {
-        v.push(t.clone());
-        v.push(RegionToken::Intersection);
-    }
-    v
+fn zplane(z0: f64) -> openmc::Surface {
+    openmc::ZPlane(cm_exact(z0))
 }
 
-/// Union of RPN regions.
-fn any_of(regions: Vec<Vec<RegionToken>>) -> Vec<RegionToken> {
-    let mut it = regions.into_iter();
-    let mut v = it.next().expect("at least one region");
-    for r in it {
-        v.extend(r);
-        v.push(RegionToken::Union);
-    }
-    v
+/// What fills a cell of the model, by material index (see
+/// [`materials_with_ends`] and the shield and rod materials).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Filled {
+    Material(usize),
+    Void,
+    Stringers,
+    DryStringers,
 }
 
-fn zcyl(x0: f64, y0: f64, r: f64, bc: BoundaryType) -> SurfaceKind {
-    SurfaceKind::z_cylinder(x0, y0, r, bc)
+/// One root-universe cell before it is written: the salt level splits these.
+struct Part {
+    id: i32,
+    region: openmc::Region,
+    fill: Filled,
+    /// `None` for a void or lattice cell.
+    t_k: Option<f64>,
+}
+
+fn solid(id: i32, region: openmc::Region, m: usize, t_k: f64) -> Part {
+    Part { id, region, fill: Filled::Material(m), t_k: Some(t_k) }
+}
+
+fn void(id: i32, region: openmc::Region) -> Part {
+    Part { id, region, fill: Filled::Void, t_k: None }
 }
 
 /// Linear scale factors applied to the cold (as-drawn) dimensions: one for
@@ -579,49 +582,32 @@ pub fn materials_with_ends(mo: MoTreatment, t_f: f64, d: Dims) -> Vec<(&'static 
     m
 }
 
-/// The stringer universe's cells, appended to `surfaces` and `cells`: four
-/// half-stadium passages (salt) and the graphite around them. Returns the
-/// cell indices.
-fn stringer_cells(surfaces: &mut Vec<SurfaceKind>, cells: &mut Vec<Cell>, t_salt_k: f64, t_graphite_k: f64, d: Dims) -> Vec<usize> {
-    let t = BoundaryType::Transmissive;
+/// The stringer universe: four half-stadium passages (salt) and the graphite
+/// around them.
+struct Stringer {
+    passages: openmc::Region,
+    graphite: openmc::Region,
+}
+
+fn stringer(d: Dims) -> Stringer {
     let g = d.graphite;
     let h = PITCH * g / 2.0;
     let floor = h - PASSAGE_HALF_DEPTH * g;
     let a = PASSAGE_HALF_FLAT * g;
     let r = PASSAGE_END_RADIUS * g;
-    let mut add = |s: SurfaceKind| {
-        surfaces.push(s);
-        surfaces.len() - 1
-    };
-    let xf_p = add(SurfaceKind::x_plane(floor, t));
-    let xf_m = add(SurfaceKind::x_plane(-floor, t));
-    let yf_p = add(SurfaceKind::y_plane(floor, t));
-    let yf_m = add(SurfaceKind::y_plane(-floor, t));
-    let ya_p = add(SurfaceKind::y_plane(a, t));
-    let ya_m = add(SurfaceKind::y_plane(-a, t));
-    let xa_p = add(SurfaceKind::x_plane(a, t));
-    let xa_m = add(SurfaceKind::x_plane(-a, t));
-    let mut passages = Vec::new();
-    // ±x faces: a slab beyond the floor, |y| < a, and two end circles on the face.
-    for (floor_idx, beyond, sx) in [(xf_p, false, 1.0), (xf_m, true, -1.0)] {
-        let slab = all_of(&[hs(floor_idx, beyond), hs(ya_m, false), hs(ya_p, true)]);
-        let c1 = add(zcyl(sx * h, a, r, t));
-        let c2 = add(zcyl(sx * h, -a, r, t));
-        passages.push(any_of(vec![slab, vec![hs(c1, true)], vec![hs(c2, true)]]));
-    }
-    for (floor_idx, beyond, sy) in [(yf_p, false, 1.0), (yf_m, true, -1.0)] {
-        let slab = all_of(&[hs(floor_idx, beyond), hs(xa_m, false), hs(xa_p, true)]);
-        let c1 = add(zcyl(a, sy * h, r, t));
-        let c2 = add(zcyl(-a, sy * h, r, t));
-        passages.push(any_of(vec![slab, vec![hs(c1, true)], vec![hs(c2, true)]]));
-    }
-    let fuel = any_of(passages);
-    let mut graphite = fuel.clone();
-    graphite.push(RegionToken::Complement);
-    let i0 = cells.len();
-    cells.push(Cell::material(101, fuel, SALT_IDX, t_salt_k));
-    cells.push(Cell::material(102, graphite, GRAPHITE_IDX, t_graphite_k));
-    vec![i0, i0 + 1]
+    let x_plane = |x: f64| openmc::XPlane(cm_exact(x));
+    let y_plane = |y: f64| openmc::YPlane(cm_exact(y));
+    let (xf_p, xf_m, yf_p, yf_m) = (x_plane(floor), x_plane(-floor), y_plane(floor), y_plane(-floor));
+    let (ya_p, ya_m, xa_p, xa_m) = (y_plane(a), y_plane(-a), x_plane(a), x_plane(-a));
+    // A passage is a slab beyond its floor, between the two flats' ends, and a
+    // rounded end at each.
+    let passage = |slab: openmc::Region, c1: openmc::Surface, c2: openmc::Surface| slab | -&c1 | -&c2;
+    let east = passage(!&xf_p & !&ya_m & -&ya_p, zcyl(h, a, r), zcyl(h, -a, r));
+    let west = passage(-&xf_m & !&ya_m & -&ya_p, zcyl(-h, a, r), zcyl(-h, -a, r));
+    let north = passage(!&yf_p & !&xa_m & -&xa_p, zcyl(a, h, r), zcyl(-a, h, r));
+    let south = passage(-&yf_m & !&xa_m & -&xa_p, zcyl(a, -h, r), zcyl(-a, -h, r));
+    let passages = east | west | north | south;
+    Stringer { graphite: !passages.clone(), passages }
 }
 
 /// Centres of the four openings: three thimbles, then the sample baskets
@@ -662,125 +648,417 @@ pub fn geometry_with_dims(t_salt_k: f64, t_graphite_k: f64, d: Dims) -> Geometry
 /// `Ends::Tm0730` needs [`materials_with_ends`] (its mixes are materials
 /// 4-8). `Ends::VolumeEquivalent` builds exactly [`geometry_with_dims`].
 pub fn geometry_with_ends(t_salt_k: f64, t_graphite_k: f64, d: Dims, ends: Ends) -> Geometry {
-    let t_k = t_salt_k;
-    let (g, i8) = (d.graphite, d.inor8);
-    let t = BoundaryType::Transmissive;
-    let v = BoundaryType::Vacuum;
-    let mut surfaces: Vec<SurfaceKind> = Vec::new();
-    let mut cells: Vec<Cell> = Vec::new();
-    let stringer = stringer_cells(&mut surfaces, &mut cells, t_salt_k, t_graphite_k, d);
+    Core::new(t_salt_k, t_graphite_k, d, ends).geometry()
+}
 
-    let mut add = |s: SurfaceKind| {
-        surfaces.push(s);
-        surfaces.len() - 1
-    };
-    let r_vessel_in = R_VESSEL_IN * i8;
-    let plenum = |v_head: f64| (v_head * i8 * i8 * i8) / (core::f64::consts::PI * r_vessel_in * r_vessel_in);
-    let h_core = H_CORE * g;
-    let (z_lp, z_up) = match ends {
-        Ends::VolumeEquivalent => (-plenum(V_LOWER_HEAD), h_core + plenum(V_UPPER_HEAD)),
-        Ends::Tm0730 => {
-            let bottom: f64 = TM0730_BOTTOM.iter().map(|x| x.1).sum();
-            (-bottom * INCH * i8, h_core + TM0730_TOP_HEIGHT_IN * INCH * i8)
+/// The control rods of a [`Core`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Rods {
+    Out,
+    Through { inserted: [bool; 3], first_material: usize },
+    At { positions_in: [Option<f64>; 3], first_material: usize },
+}
+
+/// **One MSRE core to build**: the temperatures, dimensions and end regions,
+/// then optionally the thermal shield, the control rods and a salt level.
+///
+/// ```ignore
+/// let g = Core::new(t_salt, t_graphite, dims, Ends::VolumeEquivalent)
+///     .shield(Shield::Tm0728Full, first_shield_material)
+///     .rods_at(positions_in, first_rod_material)
+///     .geometry();
+/// ```
+///
+/// Written with [`outrammc`](outram_mc_libs::outrammc), as OpenMC's Python
+/// API would write it (gh:#2234). The vessel's cells are the same, in the
+/// same order, whatever is added around or inside them.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Core {
+    t_salt_k: f64,
+    t_graphite_k: f64,
+    dims: Dims,
+    ends: Ends,
+    shield: Shield,
+    first_shield_material: usize,
+    rods: Rods,
+    salt_level_cm: Option<f64>,
+}
+
+impl Core {
+    /// The vessel alone: vacuum outside it, thimbles empty, full of salt.
+    pub fn new(t_salt_k: f64, t_graphite_k: f64, dims: Dims, ends: Ends) -> Self {
+        Core {
+            t_salt_k,
+            t_graphite_k,
+            dims,
+            ends,
+            shield: Shield::Omitted,
+            first_shield_material: 0,
+            rods: Rods::Out,
+            salt_level_cm: None,
         }
-    };
-    let r_g = add(zcyl(0.0, 0.0, R_GRAPHITE * g, t));
-    let r_ci = add(zcyl(0.0, 0.0, R_CAN_IN * i8, t));
-    let r_co = add(zcyl(0.0, 0.0, R_CAN_OUT * i8, t));
-    let r_vi = add(zcyl(0.0, 0.0, r_vessel_in, t));
-    let r_vo = add(zcyl(0.0, 0.0, R_VESSEL_OUT * i8, v));
-    let z0 = add(SurfaceKind::z_plane(0.0, t));
-    let zt = add(SurfaceKind::z_plane(h_core, t));
-    let zl = add(SurfaceKind::z_plane(z_lp, t));
-    let zu = add(SurfaceKind::z_plane(z_up, t));
-    let zlb = add(SurfaceKind::z_plane(z_lp - T_HEAD * i8, v));
-    let zut = add(SurfaceKind::z_plane(z_up + T_HEAD * i8, v));
-    let openings: Vec<usize> = OPENINGS.iter().map(|&(x, y)| add(zcyl(x * g, y * g, R_OPENING * g, t))).collect();
-    let thimbles_out: Vec<usize> =
-        OPENINGS[..3].iter().map(|&(x, y)| add(zcyl(x * g, y * g, R_THIMBLE_OUT * i8, t))).collect();
-    let thimbles_in: Vec<usize> =
-        OPENINGS[..3].iter().map(|&(x, y)| add(zcyl(x * g, y * g, R_THIMBLE_IN * i8, t))).collect();
-
-    let core_z = [hs(z0, false), hs(zt, true)];
-    let plenum_up_z = [hs(zt, false), hs(zu, true)];
-    let thimble_z = [hs(z0, false), hs(zu, true)];
-    let mut root: Vec<Cell> = Vec::new();
-    let mat = |id: i32, region: Vec<RegionToken>, m: usize| Cell::material(id, region, m, t_k);
-
-    // The lattice-filled core, outside the four openings.
-    let mut core = vec![hs(r_g, true)];
-    core.extend(core_z.iter().cloned());
-    core.extend(openings.iter().map(|&o| hs(o, false)));
-    root.push(Cell::fill(1, all_of(&core), CellFill::Lattice(0), Position::ZERO));
-    // Thimbles: wall and void through the core and the upper plenum; salt
-    // between the wall and the opening, in the core.
-    for i in 0..3 {
-        let mut wall = vec![hs(thimbles_out[i], true), hs(thimbles_in[i], false)];
-        wall.extend(thimble_z.iter().cloned());
-        root.push(mat(10 + i as i32, all_of(&wall), INOR8_IDX));
-        let mut inside = vec![hs(thimbles_in[i], true)];
-        inside.extend(thimble_z.iter().cloned());
-        root.push(Cell::fill(20 + i as i32, all_of(&inside), CellFill::Void, Position::ZERO));
-        let mut annulus = vec![hs(openings[i], true), hs(thimbles_out[i], false)];
-        annulus.extend(core_z.iter().cloned());
-        root.push(mat(30 + i as i32, all_of(&annulus), SALT_IDX));
     }
-    let mut basket = vec![hs(openings[3], true)];
-    basket.extend(core_z.iter().cloned());
-    root.push(mat(40, all_of(&basket), BASKET_IDX));
-    // Radial layers beside the core.
-    for (id, inner, outer, m) in [(50, r_g, r_ci, SALT_IDX), (51, r_ci, r_co, INOR8_IDX), (52, r_co, r_vi, SALT_IDX)] {
-        let mut c = vec![hs(inner, false), hs(outer, true)];
-        c.extend(core_z.iter().cloned());
-        root.push(mat(id, all_of(&c), m));
+
+    /// Put the vessel inside the thermal shield. `first_material` is the index
+    /// of the shield's first material in the run's list:
+    ///
+    /// - [`Shield::Tm0728Full`]: the whole shield, materials as
+    ///   [`full_shield_materials`] orders them;
+    /// - [`Shield::Tm0728Cylinder`]: the cylinder alone, materials as
+    ///   [`shield_materials`] orders them;
+    /// - [`Shield::Omitted`]: vacuum outside the vessel.
+    ///
+    /// With a shield the vessel's three vacuum surfaces become transmissive,
+    /// and the shield is closed by vacuum at its own outer surfaces.
+    #[must_use]
+    pub fn shield(mut self, shield: Shield, first_material: usize) -> Self {
+        self.shield = shield;
+        self.first_shield_material = first_material;
+        self
     }
-    // Plenums.
-    match ends {
-        Ends::VolumeEquivalent => {
-            root.push(mat(60, all_of(&[hs(r_vi, true), hs(zl, false), hs(z0, true)]), SALT_IDX));
-            let mut upper = vec![hs(r_vi, true)];
-            upper.extend(plenum_up_z.iter().cloned());
-            upper.extend(thimbles_out.iter().map(|&o| hs(o, false)));
-            root.push(mat(61, all_of(&upper), SALT_IDX));
+
+    /// Control rods in the thimbles flagged by `inserted`, "inserted all the
+    /// way through the core", the condition of ORNL-4233 Table 4's calculated
+    /// worths (and TM-0730 §4): poison fills the whole thimble, through the
+    /// core and the upper plenum. `first_material` is the index of
+    /// [`rod_materials`]' first entry.
+    ///
+    /// Each rod is concentric in its thimble, from TM-0728 Table 5.4:
+    /// - void inside the element shell (the flexible hose and cables are
+    ///   omitted);
+    /// - the shell's inner wall, Inconel, `ROD_SHELL_R_IN` + `ROD_CLAD`;
+    /// - a void gap to the ceramic;
+    /// - the ceramic, 0.84–1.08 in, smeared over the element length;
+    /// - a void gap, then the shell's outer wall, Inconel;
+    /// - the cooling-gas gap to the thimble wall, void.
+    ///
+    /// Rod dimensions are cold (not expanded), and the rods are at the salt's
+    /// temperature. The thimble's void cell (id 20 + i) keeps its id and
+    /// becomes the outer gas gap; the new cells are numbered 200 + 10 i + k
+    /// (the stringer cells are 101 and 102).
+    #[must_use]
+    pub fn rods_through(mut self, inserted: [bool; 3], first_material: usize) -> Self {
+        self.rods = Rods::Through { inserted, first_material };
+        self
+    }
+
+    /// Control rods at partial insertion (gh:#1658): rod `i` at ORNL rod
+    /// position `positions_in[i]` (inches withdrawn; `None` leaves the thimble
+    /// empty, as [`Study`]'s default does).
+    ///
+    /// Each rod is [`Self::rods_through`]'s concentric section, but only over
+    /// its poison section: from its lower end ([`rod_lower_end_z`]) up
+    /// [`ROD_POISON_LENGTH_IN`]. Inside the shell's outer radius, below and
+    /// above that section the thimble is void. New cells are numbered
+    /// 200 + 10 i + k (rings) and 209 + 10 i (the void outside the section).
+    #[must_use]
+    pub fn rods_at(mut self, positions_in: [Option<f64>; 3], first_material: usize) -> Self {
+        self.rods = Rods::At { positions_in, first_material };
+        self
+    }
+
+    /// The fuel salt only up to `z_level` \[cm\] (gh:#1659): above it, every
+    /// space the salt filled is void (helium cover gas, at a density that does
+    /// not matter to neutrons).
+    ///
+    /// Salt cells of the root universe (heads, plenums, the annulus, the
+    /// openings) are split by a plane at `z_level`. The stringer lattice is
+    /// not split inside its universe; instead the root cell holding it is
+    /// split at the plane, and above it holds a twin lattice whose stringers
+    /// have empty channels (cell 103). Split-off cells take id + 1000. A level
+    /// above the salt changes nothing a particle can see.
+    #[must_use]
+    pub fn salt_level(mut self, z_level: f64) -> Self {
+        self.salt_level_cm = Some(z_level);
+        self
+    }
+
+    /// The assembled geometry. Cell materials are indices into the run's
+    /// material list.
+    pub fn geometry(&self) -> Geometry {
+        let d = self.dims;
+        let (g, i8) = (d.graphite, d.inor8);
+        // Placeholders: only the index of each material matters here.
+        let rod_end = match self.rods {
+            Rods::Out => 0,
+            Rods::Through { first_material, .. } | Rods::At { first_material, .. } => first_material + 2,
+        };
+        let n_materials = rod_end.max(self.first_shield_material + 4).max(END_MIX_IDX[4] + 1);
+        let materials: Vec<openmc::Material> = (0..n_materials).map(|i| openmc::Material::new(&format!("m{i}"))).collect();
+        let kelvin_t = |t: f64| ThermodynamicTemperature::new::<kelvin>(t);
+
+        // The stringer lattice: one layer, so it is unbounded in z.
+        let stringer = stringer(d);
+        let channel = |fill: openmc::Fill, id: i32| openmc::Cell::new(fill, stringer.passages.clone()).id(id);
+        let graphite_cell = openmc::Cell::new(&materials[GRAPHITE_IDX], stringer.graphite.clone())
+            .id(102)
+            .temperature(kelvin_t(self.t_graphite_k));
+        let wet = openmc::Universe::new(vec![
+            channel((&materials[SALT_IDX]).into(), 101).temperature(kelvin_t(self.t_salt_k)),
+            graphite_cell.clone(),
+        ]);
+        let dry = openmc::Universe::new(vec![channel(openmc::Fill::Void, 103), graphite_cell]);
+        let r_vessel_in = R_VESSEL_IN * i8;
+        let pitch = PITCH * g;
+        let n = (2.0 * r_vessel_in / pitch).ceil() as usize | 1; // odd: a stringer on the axis
+        let half = n as f64 * pitch / 2.0;
+        let lattice = |u: &openmc::Universe| {
+            openmc::RectLattice::from_cm([-half, -half, 0.0], [pitch, pitch, 1.0], vec![vec![vec![u.clone(); n]; n]])
+        };
+        let (wet_lattice, dry_lattice) = (lattice(&wet), lattice(&dry));
+
+        let mut parts = self.vessel();
+        match self.shield {
+            Shield::Omitted => {}
+            Shield::Tm0728Cylinder => self.shield_cylinder(&mut parts),
+            Shield::Tm0728Full => self.full_shield(&mut parts),
         }
-        Ends::Tm0730 => {
-            // Below: P from the head plate up to O, O up to the graphite.
-            let z_o = -TM0730_BOTTOM[0].1 * INCH * i8;
-            let zo = add(SurfaceKind::z_plane(z_o, t));
-            root.push(mat(60, all_of(&[hs(r_vi, true), hs(zl, false), hs(zo, true)]), END_MIX_IDX[4]));
-            root.push(mat(62, all_of(&[hs(r_vi, true), hs(zo, false), hs(z0, true)]), END_MIX_IDX[3]));
-            // Above: H, G, E, then the salt head D, each around the thimbles.
-            let mut lo = zt;
-            let mut z = h_core;
-            for (k, layer) in TM0730_TOP.iter().enumerate() {
-                z += layer.1 * INCH * i8;
-                let hi = add(SurfaceKind::z_plane(z, t));
-                let mut c = vec![hs(r_vi, true), hs(lo, false), hs(hi, true)];
-                c.extend(thimbles_out.iter().map(|&o| hs(o, false)));
-                root.push(mat(63 + k as i32, all_of(&c), END_MIX_IDX[k]));
-                lo = hi;
+        self.add_rods(&mut parts.cells);
+        let mut cells = parts.cells;
+        if let Some(z_level) = self.salt_level_cm {
+            let plane = zplane(z_level);
+            let mut above = Vec::new();
+            for c in &mut cells {
+                let fill = match c.fill {
+                    Filled::Material(SALT_IDX) => Filled::Void,
+                    Filled::Stringers => Filled::DryStringers,
+                    _ => continue,
+                };
+                above.push(Part { id: c.id + 1000, region: c.region.clone() & !&plane, fill, t_k: c.t_k });
+                c.region = c.region.clone() & -&plane;
             }
-            let mut c = vec![hs(r_vi, true), hs(lo, false), hs(zu, true)];
-            c.extend(thimbles_out.iter().map(|&o| hs(o, false)));
-            root.push(mat(61, all_of(&c), SALT_IDX));
+            cells.extend(above);
+        }
+
+        let root: Vec<openmc::Cell> = cells
+            .into_iter()
+            .map(|p| {
+                let fill: openmc::Fill = match p.fill {
+                    Filled::Material(i) => (&materials[i]).into(),
+                    Filled::Void => openmc::Fill::Void,
+                    Filled::Stringers => (&wet_lattice).into(),
+                    Filled::DryStringers => (&dry_lattice).into(),
+                };
+                let cell = openmc::Cell::new(fill, p.region).id(p.id);
+                match p.t_k {
+                    Some(t) => cell.temperature(kelvin_t(t)),
+                    None => cell,
+                }
+            })
+            .collect();
+        openmc::Geometry::new(root).materials(&materials.iter().collect::<Vec<_>>()).lower().geometry
+    }
+
+    /// The reactor vessel and everything inside it.
+    fn vessel(&self) -> Vessel {
+        let t = self.t_salt_k;
+        let (g, i8) = (self.dims.graphite, self.dims.inor8);
+        // The vessel's outside is the edge of the model unless a shield holds it.
+        let edge = |s: openmc::Surface| match self.shield {
+            Shield::Omitted => s.vacuum(),
+            Shield::Tm0728Cylinder | Shield::Tm0728Full => s,
+        };
+        let r_vessel_in = R_VESSEL_IN * i8;
+        let plenum = |v_head: f64| (v_head * i8 * i8 * i8) / (core::f64::consts::PI * r_vessel_in * r_vessel_in);
+        let h_core = H_CORE * g;
+        let (z_lp, z_up) = match self.ends {
+            Ends::VolumeEquivalent => (-plenum(V_LOWER_HEAD), h_core + plenum(V_UPPER_HEAD)),
+            Ends::Tm0730 => {
+                let bottom: f64 = TM0730_BOTTOM.iter().map(|x| x.1).sum();
+                (-bottom * INCH * i8, h_core + TM0730_TOP_HEIGHT_IN * INCH * i8)
+            }
+        };
+        let r_g = zcyl(0.0, 0.0, R_GRAPHITE * g);
+        let r_ci = zcyl(0.0, 0.0, R_CAN_IN * i8);
+        let r_co = zcyl(0.0, 0.0, R_CAN_OUT * i8);
+        let r_vi = zcyl(0.0, 0.0, r_vessel_in);
+        let r_vo = edge(zcyl(0.0, 0.0, R_VESSEL_OUT * i8));
+        let z0 = zplane(0.0);
+        let zt = zplane(h_core);
+        let zl = zplane(z_lp);
+        let zu = zplane(z_up);
+        let (zlb_z, zut_z) = (z_lp - T_HEAD * i8, z_up + T_HEAD * i8);
+        let zlb = edge(zplane(zlb_z));
+        let zut = edge(zplane(zut_z));
+        let openings: Vec<openmc::Surface> = OPENINGS.iter().map(|&(x, y)| zcyl(x * g, y * g, R_OPENING * g)).collect();
+        let thimbles_out: Vec<openmc::Surface> =
+            OPENINGS[..3].iter().map(|&(x, y)| zcyl(x * g, y * g, R_THIMBLE_OUT * i8)).collect();
+        let thimbles_in: Vec<openmc::Surface> =
+            OPENINGS[..3].iter().map(|&(x, y)| zcyl(x * g, y * g, R_THIMBLE_IN * i8)).collect();
+
+        // Outside all three thimbles, above the graphite.
+        let clear = |region: openmc::Region| thimbles_out.iter().fold(region, |acc, o| acc & !o);
+        let mut cells: Vec<Part> = Vec::new();
+
+        // The lattice-filled core, outside the four openings.
+        let core = openings.iter().fold(-&r_g & !&z0 & -&zt, |acc, o| acc & !o);
+        cells.push(Part { id: 1, region: core, fill: Filled::Stringers, t_k: None });
+        // Thimbles: wall and void through the core and the upper plenum; salt
+        // between the wall and the opening, in the core.
+        for i in 0..3 {
+            let wall = -&thimbles_out[i] & !&thimbles_in[i] & !&z0 & -&zu;
+            cells.push(solid(10 + i as i32, wall, INOR8_IDX, t));
+            cells.push(void(20 + i as i32, -&thimbles_in[i] & !&z0 & -&zu));
+            let annulus = -&openings[i] & !&thimbles_out[i] & !&z0 & -&zt;
+            cells.push(solid(30 + i as i32, annulus, SALT_IDX, t));
+        }
+        cells.push(solid(40, -&openings[3] & !&z0 & -&zt, BASKET_IDX, t));
+        // Radial layers beside the core.
+        for (id, inner, outer, m) in [(50, &r_g, &r_ci, SALT_IDX), (51, &r_ci, &r_co, INOR8_IDX), (52, &r_co, &r_vi, SALT_IDX)] {
+            cells.push(solid(id, !inner & -outer & !&z0 & -&zt, m, t));
+        }
+        // Plenums.
+        match self.ends {
+            Ends::VolumeEquivalent => {
+                cells.push(solid(60, -&r_vi & !&zl & -&z0, SALT_IDX, t));
+                cells.push(solid(61, clear(-&r_vi & !&zt & -&zu), SALT_IDX, t));
+            }
+            Ends::Tm0730 => {
+                // Below: P from the head plate up to O, O up to the graphite.
+                let zo = zplane(-TM0730_BOTTOM[0].1 * INCH * i8);
+                cells.push(solid(60, -&r_vi & !&zl & -&zo, END_MIX_IDX[4], t));
+                cells.push(solid(62, -&r_vi & !&zo & -&z0, END_MIX_IDX[3], t));
+                // Above: H, G, E, then the salt head D, each around the thimbles.
+                let mut lo = zt.clone();
+                let mut z = h_core;
+                for (k, layer) in TM0730_TOP.iter().enumerate() {
+                    z += layer.1 * INCH * i8;
+                    let hi = zplane(z);
+                    cells.push(solid(63 + k as i32, clear(-&r_vi & !&lo & -&hi), END_MIX_IDX[k], t));
+                    lo = hi;
+                }
+                cells.push(solid(61, clear(-&r_vi & !&lo & -&zu), SALT_IDX, t));
+            }
+        }
+        // Vessel wall and heads.
+        cells.push(solid(70, !&r_vi & -&r_vo & !&zl & -&zu, INOR8_IDX, t));
+        cells.push(solid(71, -&r_vo & !&zlb & -&zl, INOR8_IDX, t));
+        cells.push(solid(72, -&r_vo & !&zu & -&zut, INOR8_IDX, t));
+        Vessel { cells, r_vo, zlb, zut, z_mid: (zlb_z + zut_z) / 2.0 }
+    }
+
+    /// The whole shield's surfaces and cells ([`Shield::Tm0728Full`]).
+    fn full_shield(&self, v: &mut Vessel) {
+        let zc0 = v.z_mid - FULL_SHIELD_VESSEL_MID_ABOVE_BOTTOM;
+        let zc1 = zc0 + SHIELD_HEIGHT;
+        let zcov = zc1 - SHIELD_COVER_THICKNESS;
+        let zb = zc0 - SHIELD_BASE_THICKNESS;
+        let r1 = zcyl(0.0, 0.0, SHIELD_R_IN);
+        let r2 = zcyl(0.0, 0.0, SHIELD_R_IN + SHIELD_PLATE);
+        let r3 = zcyl(0.0, 0.0, SHIELD_R_OUT - SHIELD_PLATE);
+        let r4 = zcyl(0.0, 0.0, SHIELD_R_OUT).vacuum();
+        let rc = zcyl(0.0, 0.0, SHIELD_COVER_R);
+        let rh = zcyl(0.0, 0.0, SHIELD_COVER_HOLE_R);
+        let p_b = zplane(zb).vacuum();
+        let p_c0 = zplane(zc0);
+        let p_cov = zplane(zcov);
+        let p_c1 = zplane(zc1).vacuum();
+        let tk = SHIELD_TEMPERATURE_K;
+        let first = self.first_shield_material;
+        let (plate, balls, base, cover) = (first, first + 1, first + 2, first + 3);
+        let (r_vo, zlb, zut) = (&v.r_vo, &v.zlb, &v.zut);
+        v.cells.extend([
+            // Inside the cylinder, below the cover: void around the vessel.
+            void(80, !r_vo & -&r1 & !&p_c0 & -&p_cov),
+            void(81, -r_vo & !&p_c0 & -zlb),
+            void(82, -r_vo & !zut & -&p_cov),
+            // Cover level: the hole, the cover, the gap to the cylinder wall.
+            void(86, -&rh & !&p_cov & -&p_c1),
+            solid(87, !&rh & -&rc & !&p_cov & -&p_c1, cover, tk),
+            void(88, !&rc & -&r1 & !&p_cov & -&p_c1),
+            // The cylinder: plate, ball annulus, plate.
+            solid(83, !&r1 & -&r2 & !&p_c0 & -&p_c1, plate, tk),
+            solid(84, !&r2 & -&r3 & !&p_c0 & -&p_c1, balls, tk),
+            solid(85, !&r3 & -&r4 & !&p_c0 & -&p_c1, plate, tk),
+            // The base under it all.
+            solid(89, -&r4 & !&p_b & -&p_c0, base, tk),
+        ]);
+    }
+
+    /// The shield's cylinder alone ([`Shield::Tm0728Cylinder`]).
+    fn shield_cylinder(&self, v: &mut Vessel) {
+        let r1 = zcyl(0.0, 0.0, SHIELD_R_IN);
+        let r2 = zcyl(0.0, 0.0, SHIELD_R_IN + SHIELD_PLATE);
+        let r3 = zcyl(0.0, 0.0, SHIELD_R_OUT - SHIELD_PLATE);
+        let r4 = zcyl(0.0, 0.0, SHIELD_R_OUT).vacuum();
+        let zs_lo = zplane(v.z_mid - SHIELD_HEIGHT / 2.0).vacuum();
+        let zs_hi = zplane(v.z_mid + SHIELD_HEIGHT / 2.0).vacuum();
+        let tk = SHIELD_TEMPERATURE_K;
+        let (plate, balls) = (self.first_shield_material, self.first_shield_material + 1);
+        let (r_vo, zlb, zut) = (&v.r_vo, &v.zlb, &v.zut);
+        v.cells.extend([
+            // Void beside, below and above the vessel, inside the shield.
+            void(80, !r_vo & -&r1 & !zlb & -zut),
+            void(81, -&r1 & !&zs_lo & -zlb),
+            void(82, -&r1 & !zut & -&zs_hi),
+            solid(83, !&r1 & -&r2 & !&zs_lo & -&zs_hi, plate, tk),
+            solid(84, !&r2 & -&r3 & !&zs_lo & -&zs_hi, balls, tk),
+            solid(85, !&r3 & -&r4 & !&zs_lo & -&zs_hi, plate, tk),
+        ]);
+    }
+
+    /// The control rods, in their thimbles.
+    fn add_rods(&self, cells: &mut Vec<Part>) {
+        let (which, first_material): ([Option<Option<f64>>; 3], usize) = match self.rods {
+            Rods::Out => return,
+            Rods::Through { inserted, first_material } => (inserted.map(|x| x.then_some(None)), first_material),
+            Rods::At { positions_in, first_material } => (positions_in.map(|p| p.map(Some)), first_material),
+        };
+        let d = self.dims;
+        let radii = [
+            ROD_SHELL_R_IN,
+            ROD_SHELL_R_IN + ROD_CLAD,
+            ROD_CERAMIC_R_IN,
+            ROD_CERAMIC_R_OUT,
+            ROD_SHELL_R_OUT - ROD_CLAD,
+            ROD_SHELL_R_OUT,
+        ];
+        let (inconel, poison) = (first_material, first_material + 1);
+        // Ring k lies between radii[k-1] and radii[k]; ring 0 is the centre.
+        let fills = [None, Some(inconel), None, Some(poison), None, Some(inconel)];
+        let t = self.t_salt_k;
+        for (i, &(x, y)) in OPENINGS[..3].iter().enumerate() {
+            let Some(position) = which[i] else { continue };
+            let idx = cells.iter().position(|c| c.id == 20 + i as i32).expect("thimble void cell");
+            let base = cells[idx].region.clone();
+            let s: Vec<openmc::Surface> = radii.iter().map(|&r| zcyl(x * d.graphite, y * d.graphite, r)).collect();
+            // A rod at a position has a lower and an upper end.
+            let section = position.map(|p| {
+                let z_lo = rod_lower_end_z(p, d);
+                let z_hi = z_lo + ROD_POISON_LENGTH_IN * INCH * d.graphite;
+                (zplane(z_lo), zplane(z_hi))
+            });
+            // The thimble's own void keeps only the gap outside the rod.
+            cells[idx].region = base.clone() & !&s[5];
+            for (k, fill) in fills.iter().enumerate() {
+                let mut region = base.clone() & -&s[k];
+                if k > 0 {
+                    region = region & !&s[k - 1];
+                }
+                if let Some((lo, hi)) = &section {
+                    region = region & !lo & -hi;
+                }
+                let id = 200 + 10 * i as i32 + k as i32;
+                cells.push(match fill {
+                    Some(m) => solid(id, region, *m, t),
+                    None => void(id, region),
+                });
+            }
+            if let Some((lo, hi)) = &section {
+                cells.push(void(209 + 10 * i as i32, base & -&s[5] & (-lo | !hi)));
+            }
         }
     }
-    // Vessel wall and heads.
-    root.push(mat(70, all_of(&[hs(r_vi, false), hs(r_vo, true), hs(zl, false), hs(zu, true)]), INOR8_IDX));
-    root.push(mat(71, all_of(&[hs(r_vo, true), hs(zlb, false), hs(zl, true)]), INOR8_IDX));
-    root.push(mat(72, all_of(&[hs(r_vo, true), hs(zu, false), hs(zut, true)]), INOR8_IDX));
+}
 
-    let root_start = cells.len();
-    let root_count = root.len();
-    cells.extend(root);
-    let pitch = PITCH * g;
-    let n = (2.0 * r_vessel_in / pitch).ceil() as usize | 1; // odd: a stringer on the axis
-    let half = n as f64 * pitch / 2.0;
-    let lattice = RectLattice::new(1, [n, n, 1], Position::new(-half, -half, 0.0), [pitch, pitch, 1.0], vec![1; n * n]);
-    Geometry::new(surfaces, cells, vec![
-            Universe::new(0, (root_start..root_start + root_count).collect()),
-            Universe::new(1, stringer),
-        ], vec![Lattice::Rect(lattice)], 0)
+/// The vessel's root cells, and what a shield needs to surround it.
+struct Vessel {
+    cells: Vec<Part>,
+    r_vo: openmc::Surface,
+    zlb: openmc::Surface,
+    zut: openmc::Surface,
+    /// The vessel's mid-height \[cm\].
+    z_mid: f64,
 }
 
 /// Whether the thermal shield is modelled (gh:#1128).
@@ -814,7 +1092,7 @@ pub enum Shield {
     ///   results are reproducible.
     Tm0728Cylinder,
     /// The whole shield as TM-0728 §5.3.10 and Fig. 5.2 give it
-    /// ([`geometry_with_full_shield`], [`full_shield_materials`]; gh:#1128):
+    /// ([`Core::shield`], [`full_shield_materials`]; gh:#1128):
     /// - the cylinder placed by Fig. 5.2: the vessel's mid-height at
     ///   [`FULL_SHIELD_VESSEL_MID_ABOVE_BOTTOM`] above the cylinder's bottom;
     /// - the 18 in base below it, at the cylinder's OD;
@@ -891,7 +1169,7 @@ pub const FULL_SHIELD_FRACTIONS: [(&str, f64, f64); 3] = [
 ];
 
 /// The full shield's four materials, in the order
-/// [`geometry_with_full_shield`] expects: 304 plate, ball annulus (with
+/// [`Core::shield`] expects: 304 plate, ball annulus (with
 /// webs), base, cover.
 pub fn full_shield_materials() -> Vec<(&'static str, Vec<(&'static str, f64)>)> {
     let f_ball = SHIELD_BALL_FRACTION_TM0728_TONS;
@@ -907,86 +1185,6 @@ pub fn full_shield_materials() -> Vec<(&'static str, Vec<(&'static str, f64)>)> 
         ("Thermal shield base (homogenised)", zone(0)),
         ("Thermal shield cover (homogenised)", zone(1)),
     ]
-}
-
-/// The default vessel inside the whole thermal shield ([`Shield::Tm0728Full`]).
-/// Built from [`geometry_with_ends`] unchanged: the vessel's three vacuum
-/// surfaces become transmissive, and the shield's cells are added to the
-/// root universe, closed by vacuum at the shield's outer radius, under the
-/// base and on the cylinder's top. Every cell added is new; the vessel's are
-/// the default build's, cell for cell.
-pub fn geometry_with_full_shield(t_salt_k: f64, t_graphite_k: f64, d: Dims, ends: Ends, first_shield_material: usize) -> Geometry {
-    let mut g = geometry_with_ends(t_salt_k, t_graphite_k, d, ends);
-    let t = BoundaryType::Transmissive;
-    let v = BoundaryType::Vacuum;
-    let mut vac: Vec<usize> = Vec::new();
-    for (i, s) in g.surfaces.iter_mut().enumerate() {
-        match s {
-            SurfaceKind::ZCylinder(c) if c.bc == v => {
-                c.bc = t;
-                vac.push(i);
-            }
-            SurfaceKind::ZPlane(p) if p.bc == v => {
-                p.bc = t;
-                vac.push(i);
-            }
-            _ => {}
-        }
-    }
-    assert_eq!(vac.len(), 3, "the vessel is closed by one cylinder and two planes");
-    let r_vo = vac[0];
-    let (zlb, zut) = match (&g.surfaces[vac[1]], &g.surfaces[vac[2]]) {
-        (SurfaceKind::ZPlane(a), SurfaceKind::ZPlane(b)) if a.z0 < b.z0 => (vac[1], vac[2]),
-        _ => (vac[2], vac[1]),
-    };
-    let z_mid = match (&g.surfaces[zlb], &g.surfaces[zut]) {
-        (SurfaceKind::ZPlane(a), SurfaceKind::ZPlane(b)) => (a.z0 + b.z0) / 2.0,
-        _ => unreachable!("planes"),
-    };
-    let zc0 = z_mid - FULL_SHIELD_VESSEL_MID_ABOVE_BOTTOM;
-    let zc1 = zc0 + SHIELD_HEIGHT;
-    let zcov = zc1 - SHIELD_COVER_THICKNESS;
-    let zb = zc0 - SHIELD_BASE_THICKNESS;
-    let mut add = |s: SurfaceKind| {
-        g.surfaces.push(s);
-        g.surfaces.len() - 1
-    };
-    let r1 = add(zcyl(0.0, 0.0, SHIELD_R_IN, t));
-    let r2 = add(zcyl(0.0, 0.0, SHIELD_R_IN + SHIELD_PLATE, t));
-    let r3 = add(zcyl(0.0, 0.0, SHIELD_R_OUT - SHIELD_PLATE, t));
-    let r4 = add(zcyl(0.0, 0.0, SHIELD_R_OUT, v));
-    let rc = add(zcyl(0.0, 0.0, SHIELD_COVER_R, t));
-    let rh = add(zcyl(0.0, 0.0, SHIELD_COVER_HOLE_R, t));
-    let p_b = add(SurfaceKind::z_plane(zb, v));
-    let p_c0 = add(SurfaceKind::z_plane(zc0, t));
-    let p_cov = add(SurfaceKind::z_plane(zcov, t));
-    let p_c1 = add(SurfaceKind::z_plane(zc1, v));
-    let tk = SHIELD_TEMPERATURE_K;
-    let (plate, balls, base, cover) = (first_shield_material, first_shield_material + 1, first_shield_material + 2, first_shield_material + 3);
-    let void = |id: i32, r: &[RegionToken]| Cell::fill(id, all_of(r), CellFill::Void, Position::ZERO);
-    let new_cells = vec![
-        // Inside the cylinder, below the cover: void around the vessel.
-        void(80, &[hs(r_vo, false), hs(r1, true), hs(p_c0, false), hs(p_cov, true)]),
-        void(81, &[hs(r_vo, true), hs(p_c0, false), hs(zlb, true)]),
-        void(82, &[hs(r_vo, true), hs(zut, false), hs(p_cov, true)]),
-        // Cover level: the hole, the cover, the gap to the cylinder wall.
-        void(86, &[hs(rh, true), hs(p_cov, false), hs(p_c1, true)]),
-        Cell::material(87, all_of(&[hs(rh, false), hs(rc, true), hs(p_cov, false), hs(p_c1, true)]), cover, tk),
-        void(88, &[hs(rc, false), hs(r1, true), hs(p_cov, false), hs(p_c1, true)]),
-        // The cylinder: plate, ball annulus, plate.
-        Cell::material(83, all_of(&[hs(r1, false), hs(r2, true), hs(p_c0, false), hs(p_c1, true)]), plate, tk),
-        Cell::material(84, all_of(&[hs(r2, false), hs(r3, true), hs(p_c0, false), hs(p_c1, true)]), balls, tk),
-        Cell::material(85, all_of(&[hs(r3, false), hs(r4, true), hs(p_c0, false), hs(p_c1, true)]), plate, tk),
-        // The base under it all.
-        Cell::material(89, all_of(&[hs(r4, true), hs(p_b, false), hs(p_c0, true)]), base, tk),
-    ];
-    let root = g.root_universe;
-    for c in new_cells {
-        g.cells.push(c);
-        let idx = g.cells.len() - 1;
-        g.universes[root].cell_indices.push(idx);
-    }
-    g
 }
 
 /// The shield cylinder's inner radius (93 in ID), TM-0728 p. 128.
@@ -1065,7 +1263,7 @@ pub fn shield_ball_zone() -> Vec<(&'static str, f64)> {
 }
 
 /// The two shield materials, to append after the model's own; the first of
-/// them is the index [`geometry_with_shield`] takes.
+/// them is the index [`Core::shield`] takes.
 pub fn shield_materials() -> Vec<(&'static str, Vec<(&'static str, f64)>)> {
     vec![("Thermal shield 304 plate", ss304()), ("Thermal shield ball annulus", shield_ball_zone())]
 }
@@ -1196,77 +1394,9 @@ pub fn shield_ball_zone_drained() -> Vec<(&'static str, f64)> {
 
 /// [`shield_materials`] with the ball annulus drained
 /// ([`shield_ball_zone_drained`]); the plates are unchanged. Same order and
-/// count, so [`geometry_with_shield`] takes it unchanged.
+/// count, so [`Core::shield`] takes it unchanged.
 pub fn shield_materials_drained() -> Vec<(&'static str, Vec<(&'static str, f64)>)> {
     vec![("Thermal shield 304 plate", ss304()), ("Thermal shield ball annulus, drained", shield_ball_zone_drained())]
-}
-
-/// [`geometry_with_ends`] inside the thermal shield's cylinder
-/// ([`Shield::Tm0728Cylinder`]). `first_shield_material` is the index of
-/// [`shield_materials`]'s first entry in the run's material list.
-///
-/// Built from `geometry_with_ends` unchanged, then extended: the three
-/// vacuum surfaces that closed the vessel become transmissive, and the void
-/// around the vessel, the two plates and the ball annulus are added to the
-/// root universe, closed by vacuum at the shield's outer radius and ends.
-/// With [`Shield::Omitted`] the caller uses `geometry_with_ends` itself.
-pub fn geometry_with_shield(t_salt_k: f64, t_graphite_k: f64, d: Dims, ends: Ends, first_shield_material: usize) -> Geometry {
-    let mut g = geometry_with_ends(t_salt_k, t_graphite_k, d, ends);
-    let t = BoundaryType::Transmissive;
-    let v = BoundaryType::Vacuum;
-    let mut vac: Vec<usize> = Vec::new();
-    for (i, s) in g.surfaces.iter_mut().enumerate() {
-        match s {
-            SurfaceKind::ZCylinder(c) if c.bc == v => {
-                c.bc = t;
-                vac.push(i);
-            }
-            SurfaceKind::ZPlane(p) if p.bc == v => {
-                p.bc = t;
-                vac.push(i);
-            }
-            _ => {}
-        }
-    }
-    assert_eq!(vac.len(), 3, "the vessel is closed by one cylinder and two planes");
-    let r_vo = vac[0];
-    let (zlb, zut) = match (&g.surfaces[vac[1]], &g.surfaces[vac[2]]) {
-        (SurfaceKind::ZPlane(a), SurfaceKind::ZPlane(b)) if a.z0 < b.z0 => (vac[1], vac[2]),
-        _ => (vac[2], vac[1]),
-    };
-    let z_mid = match (&g.surfaces[zlb], &g.surfaces[zut]) {
-        (SurfaceKind::ZPlane(a), SurfaceKind::ZPlane(b)) => (a.z0 + b.z0) / 2.0,
-        _ => unreachable!("planes"),
-    };
-    let mut add = |s: SurfaceKind| {
-        g.surfaces.push(s);
-        g.surfaces.len() - 1
-    };
-    let r1 = add(zcyl(0.0, 0.0, SHIELD_R_IN, t));
-    let r2 = add(zcyl(0.0, 0.0, SHIELD_R_IN + SHIELD_PLATE, t));
-    let r3 = add(zcyl(0.0, 0.0, SHIELD_R_OUT - SHIELD_PLATE, t));
-    let r4 = add(zcyl(0.0, 0.0, SHIELD_R_OUT, v));
-    let zs_lo = add(SurfaceKind::z_plane(z_mid - SHIELD_HEIGHT / 2.0, v));
-    let zs_hi = add(SurfaceKind::z_plane(z_mid + SHIELD_HEIGHT / 2.0, v));
-    let (lo, hi) = (hs(zs_lo, false), hs(zs_hi, true));
-    let tk = SHIELD_TEMPERATURE_K;
-    let (plate, balls) = (first_shield_material, first_shield_material + 1);
-    let new_cells = vec![
-        // Void beside, below and above the vessel, inside the shield.
-        Cell::fill(80, all_of(&[hs(r_vo, false), hs(r1, true), hs(zlb, false), hs(zut, true)]), CellFill::Void, Position::ZERO),
-        Cell::fill(81, all_of(&[hs(r1, true), lo.clone(), hs(zlb, true)]), CellFill::Void, Position::ZERO),
-        Cell::fill(82, all_of(&[hs(r1, true), hs(zut, false), hi.clone()]), CellFill::Void, Position::ZERO),
-        Cell::material(83, all_of(&[hs(r1, false), hs(r2, true), lo.clone(), hi.clone()]), plate, tk),
-        Cell::material(84, all_of(&[hs(r2, false), hs(r3, true), lo.clone(), hi.clone()]), balls, tk),
-        Cell::material(85, all_of(&[hs(r3, false), hs(r4, true), lo, hi]), plate, tk),
-    ];
-    let root = g.root_universe;
-    for c in new_cells {
-        g.cells.push(c);
-        let idx = g.cells.len() - 1;
-        g.universes[root].cell_indices.push(idx);
-    }
-    g
 }
 
 /// Poison ceramic of the control rods: 70 wt % Gd₂O₃, 30 wt % Al₂O₃, at
@@ -1340,7 +1470,7 @@ pub fn rod_inconel() -> Vec<(&'static str, f64)> {
     v
 }
 
-/// The two rod materials, in the order [`geometry_with_rods`] expects.
+/// The two rod materials, in the order [`Core::rods_through`] expects.
 pub fn rod_materials() -> Vec<(&'static str, Vec<(&'static str, f64)>)> {
     vec![("Control rod Inconel", rod_inconel()), ("Control rod poison, Gd2O3-Al2O3 (axially smeared)", rod_poison())]
 }
@@ -1358,77 +1488,6 @@ pub fn rods_inserted(spec: &str) -> [bool; 3] {
         "1-2-3" => [true; 3],
         other => panic!("rods must be none|1|2|3|1-2-3, got {other}"),
     }
-}
-
-/// `g` (a geometry from [`geometry_with_ends`] or [`geometry_with_shield`])
-/// with control rods in the thimbles flagged by `inserted`.
-///
-/// **The rods are "inserted all the way through the core"**, the condition
-/// of ORNL-4233 Table 4's calculated worths (and TM-0730 §4): poison fills
-/// the whole thimble, through the core and the upper plenum. The real rods'
-/// 59.36 in poison section and 51 in travel are not modelled, because the
-/// axial position of either end is not given in the text read so far.
-///
-/// Each rod is concentric in its thimble, from TM-0728 Table 5.4:
-/// - void inside the element shell (the flexible hose and cables are
-///   omitted);
-/// - the shell's inner wall, Inconel, `ROD_SHELL_R_IN` + `ROD_CLAD`;
-/// - a void gap to the ceramic;
-/// - the ceramic, 0.84–1.08 in, smeared over the element length;
-/// - a void gap, then the shell's outer wall, Inconel;
-/// - the cooling-gas gap to the thimble wall, void.
-///
-/// Rod dimensions are cold (not expanded). The thimble's void cell
-/// (id 20 + i) keeps its id and becomes the outer gas gap; the new cells
-/// are numbered 200 + 10 i + k (the stringer cells are 101 and 102).
-pub fn geometry_with_rods(mut g: Geometry, d: Dims, inserted: [bool; 3], first_rod_material: usize, t_k: f64) -> Geometry {
-    let t = BoundaryType::Transmissive;
-    let radii = [
-        ROD_SHELL_R_IN,
-        ROD_SHELL_R_IN + ROD_CLAD,
-        ROD_CERAMIC_R_IN,
-        ROD_CERAMIC_R_OUT,
-        ROD_SHELL_R_OUT - ROD_CLAD,
-        ROD_SHELL_R_OUT,
-    ];
-    let (inconel, poison) = (first_rod_material, first_rod_material + 1);
-    // Ring k lies between radii[k-1] and radii[k]; ring 0 is the centre.
-    let fills = [None, Some(inconel), None, Some(poison), None, Some(inconel)];
-    let root = g.root_universe;
-    for (i, &(x, y)) in OPENINGS[..3].iter().enumerate() {
-        if !inserted[i] {
-            continue;
-        }
-        let idx = g.cells.iter().position(|c| c.id == 20 + i as i32).expect("thimble void cell");
-        let base = g.cells[idx].region.clone();
-        let s: Vec<usize> = radii
-            .iter()
-            .map(|&r| {
-                g.surfaces.push(zcyl(x * d.graphite, y * d.graphite, r, t));
-                g.surfaces.len() - 1
-            })
-            .collect();
-        g.cells[idx].region.push(hs(s[5], false));
-        g.cells[idx].region.push(RegionToken::Intersection);
-        for (k, fill) in fills.iter().enumerate() {
-            let mut region = base.clone();
-            region.push(hs(s[k], true));
-            region.push(RegionToken::Intersection);
-            if k > 0 {
-                region.push(hs(s[k - 1], false));
-                region.push(RegionToken::Intersection);
-            }
-            let id = 200 + 10 * i as i32 + k as i32;
-            let cell = match fill {
-                Some(m) => Cell::material(id, region, *m, t_k),
-                None => Cell::fill(id, region, CellFill::Void, Position::ZERO),
-            };
-            g.cells.push(cell);
-            let n = g.cells.len() - 1;
-            g.universes[root].cell_indices.push(n);
-        }
-    }
-    g
 }
 
 /// Rod travel, TM-0728 Table 5.4 \[in\].
@@ -1470,145 +1529,6 @@ pub fn rod_position_in(f: f64) -> f64 {
 /// drive's are not modelled (a few tenths of an inch at most).
 pub fn rod_lower_end_z(position_in: f64, d: Dims) -> f64 {
     (ROD_DRIVEN_LOWER_END_IN + position_in) * INCH * d.graphite
-}
-
-/// `g` with control rods at partial insertion (gh:#1658): rod `i` at
-/// ORNL rod position `positions_in[i]` (inches withdrawn; `None` leaves the
-/// thimble empty, as [`Study`]'s default does).
-///
-/// Each rod is [`geometry_with_rods`]' concentric section (element shell,
-/// ceramic, gaps; TM-0728 Table 5.4), but only over its poison section:
-/// from its lower end ([`rod_lower_end_z`]) up [`ROD_POISON_LENGTH_IN`].
-/// Inside the shell's outer radius, below and above that section the
-/// thimble is void (the flexible hose above the poison and the cables are
-/// omitted, as in [`geometry_with_rods`]). Rod dimensions are cold. New
-/// cells are numbered 200 + 10 i + k (rings) and 209 + 10 i (the void
-/// outside the section).
-pub fn geometry_with_rods_at(mut g: Geometry, d: Dims, positions_in: [Option<f64>; 3], first_rod_material: usize, t_k: f64) -> Geometry {
-    let t = BoundaryType::Transmissive;
-    let radii = [
-        ROD_SHELL_R_IN,
-        ROD_SHELL_R_IN + ROD_CLAD,
-        ROD_CERAMIC_R_IN,
-        ROD_CERAMIC_R_OUT,
-        ROD_SHELL_R_OUT - ROD_CLAD,
-        ROD_SHELL_R_OUT,
-    ];
-    let (inconel, poison) = (first_rod_material, first_rod_material + 1);
-    let fills = [None, Some(inconel), None, Some(poison), None, Some(inconel)];
-    let root = g.root_universe;
-    for (i, &(x, y)) in OPENINGS[..3].iter().enumerate() {
-        let Some(p) = positions_in[i] else { continue };
-        let idx = g.cells.iter().position(|c| c.id == 20 + i as i32).expect("thimble void cell");
-        let base = g.cells[idx].region.clone();
-        let s: Vec<usize> = radii
-            .iter()
-            .map(|&r| {
-                g.surfaces.push(zcyl(x * d.graphite, y * d.graphite, r, t));
-                g.surfaces.len() - 1
-            })
-            .collect();
-        let z_lo = rod_lower_end_z(p, d);
-        let z_hi = z_lo + ROD_POISON_LENGTH_IN * INCH * d.graphite;
-        g.surfaces.push(SurfaceKind::z_plane(z_lo, t));
-        let p_lo = g.surfaces.len() - 1;
-        g.surfaces.push(SurfaceKind::z_plane(z_hi, t));
-        let p_hi = g.surfaces.len() - 1;
-        // The thimble's own void keeps only the gap outside the rod.
-        g.cells[idx].region.push(hs(s[5], false));
-        g.cells[idx].region.push(RegionToken::Intersection);
-        let push = |g: &mut Geometry, cell: Cell| {
-            g.cells.push(cell);
-            let n = g.cells.len() - 1;
-            g.universes[root].cell_indices.push(n);
-        };
-        for (k, fill) in fills.iter().enumerate() {
-            let mut region = base.clone();
-            region.push(hs(s[k], true));
-            region.push(RegionToken::Intersection);
-            if k > 0 {
-                region.push(hs(s[k - 1], false));
-                region.push(RegionToken::Intersection);
-            }
-            region.extend([hs(p_lo, false), RegionToken::Intersection, hs(p_hi, true), RegionToken::Intersection]);
-            let id = 200 + 10 * i as i32 + k as i32;
-            let cell = match fill {
-                Some(m) => Cell::material(id, region, *m, t_k),
-                None => Cell::fill(id, region, CellFill::Void, Position::ZERO),
-            };
-            push(&mut g, cell);
-        }
-        let mut outside = base.clone();
-        outside.push(hs(s[5], true));
-        outside.push(RegionToken::Intersection);
-        outside.extend(any_of(vec![vec![hs(p_lo, true)], vec![hs(p_hi, false)]]));
-        outside.push(RegionToken::Intersection);
-        push(&mut g, Cell::fill(209 + 10 * i as i32, outside, CellFill::Void, Position::ZERO));
-    }
-    g
-}
-
-/// `g` with the fuel salt only up to `z_level` \[cm\] (gh:#1659): above
-/// it, every space the salt filled is void (helium cover gas, at a density
-/// that does not matter to neutrons).
-///
-/// Salt cells of the root universe (heads, plenums, the annulus, the
-/// openings) are split by a plane at `z_level`. The stringer lattice is
-/// not split inside its universe; instead the root cell holding it is
-/// split at the plane, and above it holds a twin lattice whose stringers
-/// have empty channels (cell 103 for the channels, universe and lattice
-/// id 2). Split-off cells take id + 1000. A level above the salt changes
-/// nothing a particle can see.
-pub fn geometry_with_salt_level(mut g: Geometry, z_level: f64) -> Geometry {
-    let t = BoundaryType::Transmissive;
-    g.surfaces.push(SurfaceKind::z_plane(z_level, t));
-    let plane = g.surfaces.len() - 1;
-    let root = g.root_universe;
-    // The dry twin of the stringer universe and of its lattice.
-    let wet_universe = 1;
-    let dry_cells: Vec<Cell> = g.universes[wet_universe]
-        .cell_indices
-        .iter()
-        .map(|&c| {
-            let cell = &g.cells[c];
-            match cell.fill {
-                CellFill::Material(m) if m == SALT_IDX => Cell::fill(103, cell.region.clone(), CellFill::Void, Position::ZERO),
-                _ => cell.clone(),
-            }
-        })
-        .collect();
-    let first = g.cells.len();
-    let n_dry = dry_cells.len();
-    g.cells.extend(dry_cells);
-    let dry_universe = g.universes.len();
-    g.universes.push(Universe::new(2, (first..first + n_dry).collect()));
-    let dry_lattice = match &g.lattices[0] {
-        Lattice::Rect(l) => {
-            let mut d = l.clone();
-            d.id = 2;
-            d.universes = vec![dry_universe; l.universes.len()];
-            Lattice::Rect(d)
-        }
-        other => other.clone(),
-    };
-    g.lattices.push(dry_lattice);
-    let dry_lattice_idx = g.lattices.len() - 1;
-    let root_cells: Vec<usize> = g.universes[root].cell_indices.clone();
-    for c in root_cells {
-        let twin_fill = match g.cells[c].fill {
-            CellFill::Material(m) if m == SALT_IDX => CellFill::Void,
-            CellFill::Lattice(0) => CellFill::Lattice(dry_lattice_idx),
-            _ => continue,
-        };
-        let mut above = g.cells[c].region.clone();
-        above.extend([hs(plane, false), RegionToken::Intersection]);
-        let twin = Cell { id: g.cells[c].id + 1000, region: above, fill: twin_fill, ..g.cells[c].clone() };
-        g.cells[c].region.extend([hs(plane, true), RegionToken::Intersection]);
-        g.cells.push(twin);
-        let n = g.cells.len() - 1;
-        g.universes[root].cell_indices.push(n);
-    }
-    g
 }
 
 /// `salt` with its uranium's ²³⁵U weight fraction set to `w` at the same
@@ -1706,13 +1626,13 @@ pub struct Study {
     /// The three control rods' insertion, each a fraction of the 51 in
     /// travel (0 the upper limit, 1 the driven lower limit; rods 2, 1, 3 in
     /// [`OPENINGS`] order, as [`rods_inserted`]), modelled by
-    /// [`geometry_with_rods_at`] (gh:#1658). `None`, the default, leaves the
+    /// [`Core::rods_at`] (gh:#1658). `None`, the default, leaves the
     /// thimbles empty, as every N-1 record ran: the withdrawn rods' 0.08 %
     /// δk/k is then taken out of the measurement by [`REFERENCE_K`] rather
     /// than modelled. Needs the seven Gd tapes of [`ROD_NUCLIDES`].
     pub rods: Option<[f64; 3]>,
     /// The fuel salt's surface, `z` in cm (stringer bottom at 0), by
-    /// [`geometry_with_salt_level`] (gh:#1659). `None`, the default, is a
+    /// [`Core::salt_level`] (gh:#1659). `None`, the default, is a
     /// full vessel.
     pub salt_level_cm: Option<f64>,
     /// The ²³⁵U weight fraction of the salt's uranium at the same uranium
@@ -1817,19 +1737,18 @@ impl Study {
         let (t_k, t_g) = (kelvin_from_f(self.salt_f), kelvin_from_f(self.graphite_f));
         let dims = Dims::at(self.salt_f, self.graphite_f);
         let base = materials_with_dims(MoTreatment::Natural, self.salt_f, dims).len();
-        let mut g = if self.shield {
-            geometry_with_full_shield(t_k, t_g, dims, Ends::VolumeEquivalent, base)
-        } else {
-            geometry_with_ends(t_k, t_g, dims, Ends::VolumeEquivalent)
-        };
+        let mut core = Core::new(t_k, t_g, dims, Ends::VolumeEquivalent);
+        if self.shield {
+            core = core.shield(Shield::Tm0728Full, base);
+        }
         if let Some(f) = self.rods {
             let first_rod = base + if self.shield { full_shield_materials().len() } else { 0 };
-            g = geometry_with_rods_at(g, dims, f.map(|x| Some(rod_position_in(x))), first_rod, t_k);
+            core = core.rods_at(f.map(|x| Some(rod_position_in(x))), first_rod);
         }
         if let Some(z) = self.salt_level_cm {
-            g = geometry_with_salt_level(g, z);
+            core = core.salt_level(z);
         }
-        g
+        core.geometry()
     }
 }
 
@@ -1850,6 +1769,8 @@ impl StudyPlan {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use outram_mc_libs::geometry::cell::CellFill;
+    use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
     use outram_mc_libs::geometry::plot::{PlotBasis, SlicePlot, SliceHit};
     use alloc::collections::BTreeMap;
 
@@ -1922,6 +1843,14 @@ mod tests {
     /// The refactor onto [`Dims`] builds the cold geometry unchanged: the
     /// FNV-1a hash of its `Debug` text was printed from the code before
     /// [`geometry_with_dims`] existed (2026-11-09).
+    ///
+    /// **RE-PINNED 2026-12-26 (gh:#2234):** the geometry is now written with
+    /// `outrammc`. Old pin `0x364611a9909b0605`, length 14517. What moved is
+    /// the storage order only: the root cells now come before and after the
+    /// stringer universe's two cells (cell 1 first), and the lattice is
+    /// numbered 0, not 1. Checked against the builder it replaced: every
+    /// surface, universe, cell (in universe order) and lattice the same, and
+    /// particle tracks bit for bit, in all five variants.
     #[test]
     fn cold_dims_build_the_recorded_geometry() {
         let s = format!("{:?}", geometry_at_split(911.0, 950.0));
@@ -1940,7 +1869,7 @@ mod tests {
             h ^= b as u64;
             h = h.wrapping_mul(0x100000001b3);
         }
-        assert_eq!((h, s.len()), (0x364611a9909b0605, 14517));
+        assert_eq!((h, s.len()), (0x2dea7a1793d97484, 14530));
         assert_eq!(
             without_later_cell_fields(&legacy_cell_temperature_text(&format!("{:?}", geometry_with_dims(911.0, 950.0, Dims::COLD)))),
             s
@@ -2128,7 +2057,7 @@ mod tests {
         let mats = materials_with_ends(MoTreatment::Natural, 1181.0, Dims::COLD);
         let base = geometry_with_ends(TEMPERATURE_K, TEMPERATURE_K, Dims::COLD, Ends::VolumeEquivalent);
         let n_base = base.cells.len();
-        let g = geometry_with_rods(base, Dims::COLD, [true; 3], mats.len(), TEMPERATURE_K);
+        let g = Core::new(TEMPERATURE_K, TEMPERATURE_K, Dims::COLD, Ends::VolumeEquivalent).rods_through([true; 3], mats.len()).geometry();
         assert_eq!(g.cells.len(), n_base + 18);
         for (i, &(x, y)) in OPENINGS[..3].iter().enumerate() {
             for z in [1.0, H_CORE / 2.0, H_CORE + 2.0] {
@@ -2167,7 +2096,7 @@ mod tests {
     fn full_tm0728_shield_places_base_cylinder_and_cover_by_fig_5_2() {
         let base = geometry_with_ends(TEMPERATURE_K, TEMPERATURE_K, Dims::COLD, Ends::VolumeEquivalent);
         let mats = materials_with_ends(MoTreatment::Natural, 1181.0, Dims::COLD);
-        let g = geometry_with_full_shield(TEMPERATURE_K, TEMPERATURE_K, Dims::COLD, Ends::VolumeEquivalent, mats.len());
+        let g = Core::new(TEMPERATURE_K, TEMPERATURE_K, Dims::COLD, Ends::VolumeEquivalent).shield(Shield::Tm0728Full, mats.len()).geometry();
         // The vessel is the default build, cell for cell; ten cells added.
         assert_eq!(format!("{:?}", &g.cells[..base.cells.len()]), format!("{:?}", base.cells));
         assert_eq!(g.cells.len(), base.cells.len() + 10);
@@ -2220,7 +2149,7 @@ mod tests {
     fn tm0728_shield_wraps_the_default_vessel() {
         let base = geometry_with_ends(TEMPERATURE_K, TEMPERATURE_K, Dims::COLD, Ends::VolumeEquivalent);
         let mats = materials_with_ends(MoTreatment::Natural, 1181.0, Dims::COLD);
-        let g = geometry_with_shield(TEMPERATURE_K, TEMPERATURE_K, Dims::COLD, Ends::VolumeEquivalent, mats.len());
+        let g = Core::new(TEMPERATURE_K, TEMPERATURE_K, Dims::COLD, Ends::VolumeEquivalent).shield(Shield::Tm0728Cylinder, mats.len()).geometry();
         assert_eq!(format!("{:?}", &g.cells[..base.cells.len()]), format!("{:?}", base.cells));
         assert_eq!(g.cells.len(), base.cells.len() + 6);
         assert_eq!(g.surfaces.len(), base.surfaces.len() + 6);

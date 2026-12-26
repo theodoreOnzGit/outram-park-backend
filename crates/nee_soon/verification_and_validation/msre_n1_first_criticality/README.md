@@ -667,7 +667,8 @@ beside it): it is a dimensioned drawing, not a schematic, and every scaled
 length carries about ±3 in.
 
 **Ablation:** `--shield tm0728-full` (`Shield::Tm0728Full`,
-`geometry_with_full_shield`, `full_shield_materials`):
+`Core::shield`, `full_shield_materials`; ~~`geometry_with_full_shield`~~,
+replaced 2026-12-26, gh:#2234):
 
 - **Placement:** the vessel's mid-height 68.5 in above the cylinder's bottom
   (`FULL_SHIELD_VESSEL_MID_ABOVE_BOTTOM`; Fig. 5.2, ±3 in).

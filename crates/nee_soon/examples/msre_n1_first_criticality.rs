@@ -67,27 +67,18 @@ fn draw(dir: &PathBuf, dims: m::Dims, ends: m::Ends, shield: m::Shield, rods: [b
     let mut mats = m::materials_with_ends(m::MoTreatment::Omitted, m::REFERENCE_TEMPERATURE_F, dims);
     let shielded = shield != m::Shield::Omitted;
     let full = shield == m::Shield::Tm0728Full;
-    let g = match shield {
-        m::Shield::Tm0728Cylinder => {
-            let g = m::geometry_with_shield(m::TEMPERATURE_K, m::TEMPERATURE_K, dims, ends, mats.len());
-            mats.extend(m::shield_materials());
-            g
-        }
-        m::Shield::Tm0728Full => {
-            let g = m::geometry_with_full_shield(m::TEMPERATURE_K, m::TEMPERATURE_K, dims, ends, mats.len());
-            mats.extend(m::full_shield_materials());
-            g
-        }
-        m::Shield::Omitted => m::geometry_with_ends(m::TEMPERATURE_K, m::TEMPERATURE_K, dims, ends),
-    };
+    let mut core = m::Core::new(m::TEMPERATURE_K, m::TEMPERATURE_K, dims, ends).shield(shield, mats.len());
+    match shield {
+        m::Shield::Tm0728Cylinder => mats.extend(m::shield_materials()),
+        m::Shield::Tm0728Full => mats.extend(m::full_shield_materials()),
+        m::Shield::Omitted => {}
+    }
     let rodded = rods.iter().any(|&r| r);
-    let g = if rodded {
-        let g = m::geometry_with_rods(g, dims, rods, mats.len(), m::TEMPERATURE_K);
+    if rodded {
+        core = core.rods_through(rods, mats.len());
         mats.extend(m::rod_materials());
-        g
-    } else {
-        g
-    };
+    }
+    let g = core.geometry();
     let hot = dims != m::Dims::COLD;
     let tm0730 = ends == m::Ends::Tm0730;
     let colours = [
@@ -242,7 +233,7 @@ fn main() {
     // `--rod-positions a,b,c`: the rods at ORNL rod positions (inches
     // withdrawn, 0 the driven lower limit, 51 the upper limit; ORNL-4233
     // Fig. 2), in `m::OPENINGS` order: rod 2, rod 1, rod 3; `-` leaves a
-    // thimble empty (gh:#1658, `m::geometry_with_rods_at`). Exclusive with
+    // thimble empty (gh:#1658, `m::Core::rods_at`). Exclusive with
     // `--rods` (full-length rods).
     let rod_positions: Option<[Option<f64>; 3]> = flag(&args, "--rod-positions").map(|v| {
         let p: Vec<Option<f64>> = v.split(',').map(|x| if x.trim() == "-" { None } else { Some(x.trim().parse::<f64>().expect("inches withdrawn")) }).collect();
@@ -509,25 +500,19 @@ fn main() {
     let hw = outram_mc_libs::perf_report::HardwareInfo::detect().headline();
     eprintln!("  nuclear data ready in {load_s:.1} s ({} nuclides); hardware: {hw}; threads {threads}", names.len());
 
-    let g = match shield {
-        m::Shield::Omitted => m::geometry_with_ends(t_k, t_g, dims, ends),
-        m::Shield::Tm0728Cylinder => m::geometry_with_shield(t_k, t_g, dims, ends, base_materials),
-        m::Shield::Tm0728Full => m::geometry_with_full_shield(t_k, t_g, dims, ends, base_materials),
-    };
-    let g = match rod_positions {
-        Some(p) => m::geometry_with_rods_at(g, dims, p, first_rod_material, t_k),
-        None if rodded => m::geometry_with_rods(g, dims, rods, first_rod_material, t_k),
-        None => g,
+    let mut core = m::Core::new(t_k, t_g, dims, ends).shield(shield, base_materials);
+    core = match rod_positions {
+        Some(p) => core.rods_at(p, first_rod_material),
+        None if rodded => core.rods_through(rods, first_rod_material),
+        None => core,
     };
     // `--salt-level-cm z`: the salt surface at z (stringer bottom at 0),
-    // void above it (gh:#1659, `m::geometry_with_salt_level`).
-    let g = match flag(&args, "--salt-level-cm").map(|v| v.parse::<f64>().expect("cm")) {
-        Some(z) => {
-            eprintln!("  --salt-level-cm {z}: salt surface at z = {z} cm");
-            m::geometry_with_salt_level(g, z)
-        }
-        None => g,
-    };
+    // void above it (gh:#1659, `m::Core::salt_level`).
+    if let Some(z) = flag(&args, "--salt-level-cm").map(|v| v.parse::<f64>().expect("cm")) {
+        eprintln!("  --salt-level-cm {z}: salt surface at z = {z} cm");
+        core = core.salt_level(z);
+    }
+    let g = core.geometry();
     let label = format!("{}{}@salt{salt_f}F/graphite{graphite_f}F", match mo { m::MoTreatment::Omitted => "mo-omitted", m::MoTreatment::Mo95Equivalent => "mo95-equivalent", m::MoTreatment::Natural => "mo-natural" }, if sab { "" } else { "+no-sab" }) + if sab_log_grid_graphite { "+sablog-graphite" } else { "" } + if sab_log_grid_water { "+sablog-water" } else { "" } + if no_minor_u { "" } else { "+u234" } + if no_dbrc { "+no-dbrc" } else { "" } + if hot_dims { "+hot-dims" } else { "" } + if graphite_law == "30p" { String::new() } else { format!("+graphite-{graphite_law}") }.as_str() + li7_pct.map_or(String::new(), |p| format!("+li7-{p}")).as_str() + u235_scale.map_or(String::new(), |x| format!("+u235x{x}")).as_str() + if ends == m::Ends::Tm0730 { "+ends-tm0730" } else { "" } + match shield { m::Shield::Tm0728Cylinder => "+shield-tm0728", m::Shield::Tm0728Full => "+shield-tm0728-full", m::Shield::Omitted => "" } + if drained { "-drained" } else { "" } + if packed { "-packed" } else { "" } + match (rod_positions, rodded) {
         (Some(p), _) => format!("+rodpos-{}", p.iter().map(|x| x.map_or("-".to_string(), |v| format!("{v}"))).collect::<Vec<_>>().join("_")),
         (None, true) => format!("+rods-{rods_spec}"),
