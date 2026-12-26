@@ -14,6 +14,17 @@
 //! with NumPy's SIMD off, because OpenBLAS's kernels add in a CPU-dependent
 //! order.
 //!
+//! **Against stock OpenMC** (the same build with no shim, its own OpenBLAS and
+//! NumPy SIMD on; `openmc_outputs/reference_stock.txt`, one machine: 4-core
+//! Intel Xeon @ 2.10 GHz, so its last bits are that machine's): worst relative
+//! difference `k` 1.62e-10, atoms 1.16e-8, rates 3.80e-8. All of it comes from
+//! the maths library: the shimmed and stock runs of OpenMC differ from each
+//! other by the same amounts, and pinning only the BLAS and SIMD moves them by
+//! at most 3.9e-15. The differences start in the last bit of `sin`, `cos` and
+//! the like (`petir/tests/openmc_shim_vs_platform_libm.rs`) and grow as tracks
+//! carry them. For scale, one step's `k` from 1000 histories has a statistical
+//! uncertainty of order 1e-2.
+//!
 //! The geometry below is written by `gen_deck.py` from the test's model.
 //!
 //! **Results (2026-12-26):** all 4 `k`, 2592 atom counts and 5184 reaction
@@ -193,8 +204,8 @@ const JOULE_PER_EV: f64 = 1.602176634e-19;
 const VOLUME: f64 = 0.06674732823364922;
 
 /// `(tag, step, material, nuclide, rest)` lines of the reference.
-fn reference() -> Vec<Vec<String>> {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("verification_and_validation/deplete_with_transport_vs_openmc/openmc_outputs/reference.txt");
+fn reference(file: &str) -> Vec<Vec<String>> {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("verification_and_validation/deplete_with_transport_vs_openmc/openmc_outputs").join(file);
     match std::fs::read_to_string(&path) {
         Ok(text) => text.lines().map(|l| l.split_whitespace().map(String::from).collect()).collect(),
         Err(e) => panic!("{}: {e}", path.display()),
@@ -215,6 +226,13 @@ fn worst(acc: &mut (f64, String), ours: f64, theirs: f64, at: impl Fn() -> Strin
         *acc = (d, format!("{}: {ours:e} against {theirs:e}", at()));
     }
 }
+
+/// Worst relative differences from **stock** OpenMC as measured on 2026-12-26,
+/// rounded up in the third figure: regression gates, set after measuring, not
+/// acceptance criteria.
+const STOCK_K: f64 = 1.62e-10;
+const STOCK_ATOMS: f64 = 1.16e-8;
+const STOCK_RATES: f64 = 3.80e-8;
 
 #[test]
 #[ignore = "needs the ENDF/B-VIII.0 HDF5 library (OUTRAM_ICSBEP_XS)"]
@@ -296,44 +314,59 @@ fn deplete_with_transport_matches_openmc() {
     };
     assert_eq!(records.len(), 4);
 
-    let (mut ks, mut atoms, mut rates) = (Vec::new(), (0.0, String::new()), (0.0, String::new()));
-    let (mut n_atoms, mut n_rates) = (0, 0);
-    let (mut diff_atoms, mut diff_rates) = (0, 0);
-    let (mut diff_atoms, mut diff_rates) = (0, 0);
-    for line in reference() {
-        let step = |w: &str| number(w) as usize;
-        match line[0].as_str() {
-            "K" => ks.push((records[step(&line[1])].k.value, number(&line[2]))),
-            "ATOMS" => {
-                let (s, m) = (step(&line[1]), step(&line[2]) - 1);
-                let Some(j) = names.iter().position(|n| *n == line[3]) else { panic!("{} not in the chain", line[3]) };
-                diff_atoms += usize::from(records[s].n[m][j].to_bits() != number(&line[4]).to_bits());
-                diff_atoms += usize::from(records[s].n[m][j].to_bits() != number(&line[4]).to_bits());
-                worst(&mut atoms, records[s].n[m][j], number(&line[4]), || format!("step {s} material {} {}", m + 1, line[3]));
-                n_atoms += 1;
+    // One reference file against our run: every value compared.
+    let compare = |file: &str| {
+        let (mut ks, mut atoms, mut rates) = (Vec::new(), (0.0, String::new()), (0.0, String::new()));
+        let (mut n_atoms, mut n_rates) = (0, 0);
+        let (mut diff_atoms, mut diff_rates) = (0, 0);
+        let (mut diff_atoms, mut diff_rates) = (0, 0);
+        for line in reference(file) {
+            let step = |w: &str| number(w) as usize;
+            match line[0].as_str() {
+                "K" => ks.push((records[step(&line[1])].k.value, number(&line[2]))),
+                "ATOMS" => {
+                    let (s, m) = (step(&line[1]), step(&line[2]) - 1);
+                    let Some(j) = names.iter().position(|n| *n == line[3]) else { panic!("{} not in the chain", line[3]) };
+                    diff_atoms += usize::from(records[s].n[m][j].to_bits() != number(&line[4]).to_bits());
+                    diff_atoms += usize::from(records[s].n[m][j].to_bits() != number(&line[4]).to_bits());
+                    worst(&mut atoms, records[s].n[m][j], number(&line[4]), || format!("step {s} material {} {}", m + 1, line[3]));
+                    n_atoms += 1;
+                }
+                "RATE" => {
+                    let (s, m) = (step(&line[1]), step(&line[2]) - 1);
+                    let ours = records[s].rates.0[m].micro_rates.get(&line[3]).map_or(0.0, |r| match line[4].as_str() {
+                        "(n,gamma)" => r.gamma,
+                        "fission" => r.fission,
+                        other => panic!("reaction {other}"),
+                    });
+                    diff_rates += usize::from(ours.to_bits() != number(&line[5]).to_bits());
+                    diff_rates += usize::from(ours.to_bits() != number(&line[5]).to_bits());
+                    worst(&mut rates, ours, number(&line[5]), || format!("step {s} material {} {} {}", m + 1, line[3], line[4]));
+                    n_rates += 1;
+                }
+                _ => {}
             }
-            "RATE" => {
-                let (s, m) = (step(&line[1]), step(&line[2]) - 1);
-                let ours = records[s].rates.0[m].micro_rates.get(&line[3]).map_or(0.0, |r| match line[4].as_str() {
-                    "(n,gamma)" => r.gamma,
-                    "fission" => r.fission,
-                    other => panic!("reaction {other}"),
-                });
-                diff_rates += usize::from(ours.to_bits() != number(&line[5]).to_bits());
-                diff_rates += usize::from(ours.to_bits() != number(&line[5]).to_bits());
-                worst(&mut rates, ours, number(&line[5]), || format!("step {s} material {} {} {}", m + 1, line[3], line[4]));
-                n_rates += 1;
-            }
-            _ => {}
         }
-    }
-    println!("differing bits: {diff_atoms} atoms, {diff_rates} rates");
-    println!("k {ks:?}\n{n_atoms} atoms, worst {:e} {}\n{n_rates} rates, worst {:e} {}", atoms.0, atoms.1, rates.0, rates.1);
-    assert_eq!(n_atoms, 4 * 72 * names.len());
-    assert_eq!(n_rates, 4 * 72 * names.len() * 2);
+        println!("{file}: differing bits {diff_atoms} atoms, {diff_rates} rates; {n_atoms} atoms worst {:e} {}; {n_rates} rates worst {:e} {}", atoms.0, atoms.1, rates.0, rates.1);
+        assert_eq!(n_atoms, 4 * 72 * names.len());
+        assert_eq!(n_rates, 4 * 72 * names.len() * 2);
+        assert_eq!(ks.len(), 4);
+        (ks, atoms, rates, diff_atoms, diff_rates)
+    };
+
+    // PETIR's maths preloaded into OpenMC: bit for bit.
+    let (ks, atoms, rates, diff_atoms, diff_rates) = compare("reference.txt");
     for (i, (ours, theirs)) in ks.iter().enumerate() {
         assert_eq!(ours.to_bits(), theirs.to_bits(), "k at step {i}: {ours} against {theirs}");
     }
     assert_eq!(diff_atoms, 0, "atoms not bit-identical; worst {:e} {}", atoms.0, atoms.1);
     assert_eq!(diff_rates, 0, "rates not bit-identical; worst {:e} {}", rates.0, rates.1);
+
+    // Stock OpenMC (glibc, its own BLAS): the size of what the shim removes.
+    let (ks, atoms, rates, ..) = compare("reference_stock.txt");
+    let k_worst = ks.iter().map(|(ours, theirs)| (ours - theirs).abs() / theirs).fold(0.0_f64, f64::max);
+    println!("stock: k worst {k_worst:e}");
+    assert!(k_worst <= STOCK_K, "k against stock OpenMC: {k_worst:e}");
+    assert!(atoms.0 <= STOCK_ATOMS, "atoms against stock OpenMC: {:e} {}", atoms.0, atoms.1);
+    assert!(rates.0 <= STOCK_RATES, "rates against stock OpenMC: {:e} {}", rates.0, rates.1);
 }

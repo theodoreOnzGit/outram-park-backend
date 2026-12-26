@@ -33,6 +33,30 @@ reference, and our `(n,gamma)` under probability tables, taken as
 `absorption - fission` where OpenMC in a depletion run reads the sampled
 capture itself (`need_depletion_rx`). The reference was re-recorded.
 
+## Against stock OpenMC (2026-12-26)
+
+The same OpenMC build with no shim, its own OpenBLAS and NumPy SIMD on
+(`openmc_outputs/reference_stock.txt`, one machine: 4-core Intel Xeon
+@ 2.10 GHz). Worst relative differences:
+
+| comparison | `k` | atoms | reaction rates |
+|---|---|---|---|
+| OutramMC vs shimmed OpenMC | 0 | 0 | 0 |
+| OutramMC vs stock OpenMC | 1.6e-10 | 1.2e-8 | 3.8e-8 |
+| OpenMC: shim alone (BLAS pinned in both) | 1.6e-10 | 1.2e-8 | 3.8e-8 |
+| OpenMC: BLAS and SIMD alone (stock libm in both) | 0 | 3.9e-15 | 8.8e-16 |
+
+So the gap to stock is the maths library's, and OpenMC has the same gap to
+itself when only the library changes. Function by function the shim is within
+1 ulp of glibc for most, 2 for `sinh`/`cosh`, 4 for `erfc`/`lgamma`, 8 for
+`tgamma`, 0 for `log`/`cbrt`
+(`petir/tests/openmc_shim_vs_platform_libm.rs`). Before this work
+(2026-12-24) the difference from **shimmed** OpenMC was 5.5e-15 in atoms and
+1.2e-15 in rates; against stock it had not been measured.
+
+The stock record is made as the shimmed one, with no `LD_PRELOAD` and no
+`NPY_DISABLE_CPU_FEATURES`.
+
 **What it took** (each was a real difference in the tracks or rates):
 
 1. A 17-digit lattice corner moved by one step through `uom`'s metres
