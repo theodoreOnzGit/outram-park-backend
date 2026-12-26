@@ -60,6 +60,9 @@ use crate::geometry::cell::{HalfSpaceSense, RegionToken};
 use crate::geometry::geometry::Geometry;
 use crate::geometry::position::Position;
 use crate::geometry::surface::SurfaceKind;
+use crate::pyapi::{self as openmc, cm_exact};
+use uom::si::f64::ThermodynamicTemperature;
+use uom::si::thermodynamic_temperature::kelvin;
 
 /// The length unit of a region's coordinates (and of the bed returned).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -445,32 +448,20 @@ fn pour(
 /// (`tests/region_bed_htr10_1656.rs`).
 #[must_use]
 pub fn htr10_vessel_geometry(unit: LengthUnit) -> Geometry {
-    use crate::geometry::cell::Cell;
-    use crate::geometry::surface::{BoundaryType, ZCone};
-    use crate::geometry::universe::Universe;
     use outram_park_fork_liggghts::htr10_fill::{CONE_HEIGHT_M, CORE_RADIUS_M, TUBE_RADIUS_M, VALVE_Z_M};
-    let (t, f) = (BoundaryType::Transmissive, unit.from_m());
+    let f = unit.from_m();
     let k = (CORE_RADIUS_M - TUBE_RADIUS_M) / CONE_HEIGHT_M;
     let apex = -CONE_HEIGHT_M - TUBE_RADIUS_M / k;
-    let surfaces = vec![
-        SurfaceKind::z_plane(VALVE_Z_M * f, t),
-        SurfaceKind::z_plane(-CONE_HEIGHT_M * f, t),
-        SurfaceKind::z_plane(0.0, t),
-        SurfaceKind::z_plane(3.0 * f, t),
-        SurfaceKind::z_cylinder(0.0, 0.0, TUBE_RADIUS_M * f, t),
-        SurfaceKind::ZCone(ZCone { x0: 0.0, y0: 0.0, z0: apex * f, r_sq: k * k, bc: t }),
-        SurfaceKind::z_cylinder(0.0, 0.0, CORE_RADIUS_M * f, t),
-    ];
-    let hs = |surface_idx: usize, inside: bool| RegionToken::HalfSpace { surface_idx, sense: if inside { HalfSpaceSense::Inside } else { HalfSpaceSense::Outside } };
-    let i = RegionToken::Intersection;
-    let region = vec![
-        hs(0, false), hs(1, true), i.clone(), hs(4, true), i.clone(), // tube
-        hs(1, false), hs(2, true), i.clone(), hs(5, true), i.clone(), // conus
-        RegionToken::Union,
-        hs(2, false), hs(3, true), i.clone(), hs(6, true), i, // barrel
-        RegionToken::Union,
-    ];
-    Geometry::new(surfaces, vec![Cell::material(1, region, 0, 293.6)], vec![Universe::new(0, vec![0])], vec![], 0)
+    let z = |at: f64| openmc::ZPlane(cm_exact(at));
+    let (valve, floor, cone_top, top) = (z(VALVE_Z_M * f), z(-CONE_HEIGHT_M * f), z(0.0), z(3.0 * f));
+    let cylinder = |r: f64| openmc::ZCylinder(cm_exact(r));
+    let tube = cylinder(TUBE_RADIUS_M * f);
+    let cone = openmc::ZCone(cm_exact(0.0), cm_exact(0.0), cm_exact(apex * f), k * k);
+    let barrel = cylinder(CORE_RADIUS_M * f);
+    let region = (!&valve & -&floor & -&tube) | (!&floor & -&cone_top & -&cone) | (!&cone_top & -&top & -&barrel);
+    let material = openmc::Material::new("");
+    let cell = openmc::Cell::new(&material, region).temperature(ThermodynamicTemperature::new::<kelvin>(293.6));
+    openmc::Geometry::new(vec![cell]).materials(&[&material]).lower().geometry
 }
 
 /// One slab of a z-stack: between `lo` and `hi`, inside `side`.

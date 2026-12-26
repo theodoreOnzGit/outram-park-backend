@@ -31,15 +31,12 @@
 //! densities, unlike an OpenMC `Material` (mass density + atom/weight fractions),
 //! where the reference `rpt_pebble.py` has to convert through moles.
 
-use crate::geometry::cell::{inside, outside};
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
-use crate::geometry::cell::Cell;
 use crate::geometry::geometry::Geometry;
 use crate::geometry::position::Position;
-use crate::geometry::surface::{BoundaryType, SurfaceKind};
-use crate::geometry::universe::Universe;
+use crate::geometry::surface::BoundaryType;
 use crate::pyapi::{self as openmc, cm_exact, Region, Sphere};
 use uom::si::f64::ThermodynamicTemperature;
 use uom::si::thermodynamic_temperature::kelvin;
@@ -471,16 +468,16 @@ pub fn fhr_pebble_geometry(
 /// single material, reflective on all six faces — the k∞ unit cell for
 /// comparing an explicit packing against its homogenised equivalent.
 pub fn homogeneous_cube(h: f64, material_idx: usize, temperature: f64) -> Geometry {
-    let surfaces = vec![
-        SurfaceKind::x_plane(-h, BoundaryType::Reflective),
-        SurfaceKind::x_plane(h, BoundaryType::Reflective),
-        SurfaceKind::y_plane(-h, BoundaryType::Reflective),
-        SurfaceKind::y_plane(h, BoundaryType::Reflective),
-        SurfaceKind::z_plane(-h, BoundaryType::Reflective),
-        SurfaceKind::z_plane(h, BoundaryType::Reflective),
-    ];
-    let region = (outside(0) & inside(1) & outside(2) & inside(3) & outside(4) & inside(5)).tokens();
-    Geometry::new(surfaces, vec![Cell::material(1, region, material_idx, temperature)], vec![Universe::new(0, vec![0])], vec![], 0)
+    // Placeholders that only fix which material index the cell holds.
+    let materials: Vec<openmc::Material> = (0..=material_idx).map(|_| openmc::Material::new("")).collect();
+    let [lo, hi] = [cm_exact(-h), cm_exact(h)];
+    let bc = BoundaryType::Reflective;
+    let [x0, x1] = [openmc::XPlane(lo).boundary_type(bc), openmc::XPlane(hi).boundary_type(bc)];
+    let [y0, y1] = [openmc::YPlane(lo).boundary_type(bc), openmc::YPlane(hi).boundary_type(bc)];
+    let [z0, z1] = [openmc::ZPlane(lo).boundary_type(bc), openmc::ZPlane(hi).boundary_type(bc)];
+    let cube = openmc::Cell::new(&materials[material_idx], !&x0 & -&x1 & !&y0 & -&y1 & !&z0 & -&z1)
+        .temperature(ThermodynamicTemperature::new::<kelvin>(temperature));
+    openmc::Geometry::new(vec![cube]).materials(&materials.iter().collect::<Vec<_>>()).lower().geometry
 }
 
 #[cfg(test)]
