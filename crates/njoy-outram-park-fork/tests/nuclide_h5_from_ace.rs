@@ -11,6 +11,7 @@
 use njoy_outram_park_fork::acer::read::{self, inflate_gzip};
 use njoy_outram_park_fork::hdf5::from_ace::nuclide_from_ace;
 use njoy_outram_park_fork::hdf5::nuclide_write::{write_nuclide, NuclideData};
+use njoy_outram_park_fork::hdf5::thermal_from_ace::{thermal_from_ace, write_thermal};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -85,16 +86,50 @@ fn committed_nuclides_are_bit_identical_to_openmc() {
     }
 }
 
-/// The other tables of the record are compared by `compare.py` only (file
-/// size); here they must at least convert and write.
+/// (temperature, name, items, FNV-1a) of the file **OpenMC** writes for each
+/// table of the record, hashed by [`digest`].
+const OPENMC_DIGESTS: [(&str, &str, usize, u64); 16] = [
+    ("900K", "Li6", 1114, 0xbe6ad4ededd504dd),
+    ("900K", "Li7", 1203, 0x9d2590525386cef1),
+    ("900K", "Be9", 404, 0xf9142c8caea87c50),
+    ("900K", "F19", 7344, 0x81948f455e8b2715),
+    ("900K", "Zr090", 3457, 0x6f82c7068019fb13),
+    ("900K", "Zr091", 5175, 0x4a9667d89cad0a4b),
+    ("900K", "Zr092", 5750, 0x3f7c02cdc28ade5e),
+    ("900K", "Zr094", 9061, 0x93b1e55d04e3104c),
+    ("900K", "Zr096", 1695, 0xb4659cc841bb8de2),
+    ("293.6K", "U234", 2123, 0x435e7d1e13cc81cb),
+    ("293.6K", "U235", 13543, 0xcbbc0937e45f3ab7),
+    ("293.6K", "U236", 2119, 0xb61ff45f8f388dcd),
+    ("293.6K", "U238", 8719, 0xd711eab4b051b495),
+    ("thermal", "Al27_tsl_20K_16b_iwt2", 30, 0x678587c23697a660),
+    ("thermal", "HinH2O_283.6K_64b_iwt0", 19, 0xa93ab4986feb8c16),
+    ("thermal", "HinH2O_283.6K_64b_iwt2", 23, 0xc0f4cae8a839baab),
+];
+
+/// FNV-1a over the comparable contents, and their count.
+fn digest(bytes: Vec<u8>) -> (usize, u64) {
+    let items = contents(bytes);
+    let mut h = 0xcbf2_9ce4_8422_2325_u64;
+    for (k, v) in &items {
+        for b in k.bytes().chain([0]).chain(v.bytes()).chain([0]) {
+            h = (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3);
+        }
+    }
+    (items.len(), h)
+}
+
 #[test]
-fn the_other_recorded_tables_convert_and_write() {
-    for name in ["F19", "Zr090", "Zr091", "Zr092", "Zr094", "Zr096"] {
-        assert!(!converted("900K", name, "").is_empty(), "{name}");
-    }
-    for name in ["U234", "U235", "U238"] {
-        assert!(!converted("293.6K", name, "").is_empty(), "{name}");
-    }
+fn every_recorded_table_matches_openmcs_digest() {
+    let wrong: Vec<String> = OPENMC_DIGESTS
+        .iter()
+        .filter_map(|&(dir, name, items, hash)| {
+            let bytes = if dir == "thermal" { converted_thermal(name) } else { converted(dir, name, "") };
+            let got = digest(bytes);
+            (got != (items, hash)).then(|| format!("{name}: {got:?}"))
+        })
+        .collect();
+    assert!(wrong.is_empty(), "differ from OpenMC: {wrong:?}");
 }
 
 /// A table that is not continuous-energy neutron data is refused by name.
@@ -106,4 +141,12 @@ fn a_non_neutron_table_is_refused() {
         Ok(_) => panic!("a photonuclear table must not convert"),
         Err(e) => assert!(e.to_string().contains("continuous-energy neutron"), "{e}"),
     }
+}
+
+fn converted_thermal(name: &str) -> Vec<u8> {
+    let ace = here(&format!("../../reference-data/ace/reference-njoy/endf-b-viii.0/thermal/{name}.ace.gz"));
+    let table = must(read::read(&ace), name);
+    let out = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("njoy_{name}.h5"));
+    must(write_thermal(&out, &must(thermal_from_ace(&table, None), name)), name);
+    must(std::fs::read(out), name)
 }

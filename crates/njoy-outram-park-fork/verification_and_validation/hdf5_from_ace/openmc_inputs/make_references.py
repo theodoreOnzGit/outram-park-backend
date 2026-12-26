@@ -12,12 +12,21 @@ import tempfile
 import openmc.data
 
 ACE = "reference-data/ace/reference-njoy/endf-b-viii.0"
-for temp, name in [("900K", "Li6"), ("900K", "Li7"), ("900K", "Be9"), ("293.6K", "U236")]:
+TABLES = (
+    [("900K", n) for n in "Li6 Li7 Be9 F19 Zr090 Zr091 Zr092 Zr094 Zr096".split()]
+    + [("293.6K", n) for n in "U234 U235 U236 U238".split()]
+    + [("thermal", n) for n in "Al27_tsl_20K_16b_iwt2 HinH2O_283.6K_64b_iwt0 HinH2O_283.6K_64b_iwt2".split()]
+)
+# Small enough to commit, for a readable diff; the rest are pinned by digest.
+COMMITTED = {"Li6", "Li7", "Be9", "U236"}
+for directory, name in TABLES:
     with tempfile.TemporaryDirectory() as tmp:
         path = os.path.join(tmp, name + ".ace")
         with open(path, "wb") as f:
-            f.write(gzip.open(f"{ACE}/{temp}/{name}.ace.gz").read())
-        out = os.path.join(tmp, name + ".h5")
-        openmc.data.IncidentNeutron.from_ace(path).export_to_hdf5(out, "w")
-        with open(out, "rb") as h, open(f"{sys.argv[1]}/{name}.h5.gz", "wb") as g:
-            g.write(gzip.compress(h.read(), 9, mtime=0))
+            f.write(gzip.open(f"{ACE}/{directory}/{name}.ace.gz").read())
+        out = os.path.join(sys.argv[1], name + ".h5")
+        kind = openmc.data.ThermalScattering if directory == "thermal" else openmc.data.IncidentNeutron
+        kind.from_ace(path).export_to_hdf5(out, "w")
+        if name in COMMITTED:
+            with open(out, "rb") as h, open(out + ".gz", "wb") as g:
+                g.write(gzip.compress(h.read(), 9, mtime=0))

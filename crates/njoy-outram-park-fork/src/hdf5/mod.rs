@@ -40,6 +40,8 @@ pub mod function1d;
 #[cfg(feature = "std")]
 pub mod from_ace;
 #[cfg(feature = "std")]
+pub mod thermal_from_ace;
+#[cfg(feature = "std")]
 pub mod mgxs_write;
 #[cfg(feature = "std")]
 pub mod nuclide_laws;

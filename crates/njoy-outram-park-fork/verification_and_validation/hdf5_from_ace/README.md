@@ -1,23 +1,26 @@
-# Nuclide HDF5 from ACE, against OpenMC (gh:#2234)
+# HDF5 from ACE, against OpenMC (gh:#2234)
 
 Research, education and verification use only.
 
 ## Methodology
 
 The same NJOY2016 ACE table (`reference-data/ace/reference-njoy/endf-b-viii.0`; Li, Be, F and Zr at
-900 K, U at 293.6 K)
+900 K, U at 293.6 K, thermal as named)
 is converted twice:
 
 - OpenMC (commit `617d35a`):
   `IncidentNeutron.from_ace(t).export_to_hdf5(path)`
   (`openmc_inputs/make_references.py`);
-- this crate: `write_nuclide(path, &nuclide_from_ace(&t)?)`.
+- this crate: `write_nuclide(path, &nuclide_from_ace(&t)?)`;
+- thermal tables: `ThermalScattering.from_ace(t).export_to_hdf5(path)` against
+  `write_thermal(path, &thermal_from_ace(&t, None)?)`.
 
 **Pass criterion: bit identity.** Every group, dataset and attribute present in
-both, with equal type, shape and bytes. `compare.py` checks it with the HDF5 C
-library (h5py); `tests/nuclide_h5_from_ace.rs` checks it in Rust for Li6, Li7
-Be9 and U236 against the files in `openmc_outputs/` (it does not check attribute
-ranks, which `compare.py` does).
+both, with equal type, shape and bytes. `compare.py` checks it with the HDF5 C library (h5py).
+`tests/nuclide_h5_from_ace.rs` repeats it in Rust: item by item for Li6, Li7,
+Be9 and U236 against the files in `openmc_outputs/`, and for all 16 tables by
+a digest of the file OpenMC wrote. The Rust test does not check attribute
+ranks, which `compare.py` does.
 
 ## Results (2026-12-26, h5py 3.16.0)
 
@@ -36,6 +39,9 @@ ranks, which `compare.py` does).
 | U235 | 15602 | 0 |
 | U236 | 2473 | 0 |
 | U238 | 10067 | 0 |
+| Al27 thermal (coherent elastic, continuous) | 38 | 0 |
+| H in H2O thermal, iwt0 (discrete) | 25 | 0 |
+| H in H2O thermal, iwt2 (continuous) | 29 | 0 |
 
 The five zirconium tables carry unresolved-resonance probability tables.
 Porting them found that the writer declared the `urr` table as `(N, bands, 6)`
@@ -52,7 +58,8 @@ writer's label table was incomplete. Fixed before these results.
 - **A table with only a total or only a prompt ν̄**, a polynomial ν̄, and
   delayed-group probabilities that vary with energy: ported, **not known to be
   exercised**.
-- **Thermal scattering** files.
+- **Thermal** incoherent and mixed elastic: ported, not exercised. A table
+  name upstream would guess by fuzzy match is refused (pass the name).
 - Laws exercised by Li6, Li7, Be9 and F19: `level`, `continuous`, `discrete_photon`
   and `correlated` (Be9, F19). Maxwell, evaporation, Watt, `kalbach-mann` and
   `nbody` are ported but **not exercised**, so not verified.

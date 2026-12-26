@@ -35,11 +35,11 @@ use petir::mathf::RealMath;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 
-const EV_PER_MEV: f64 = 1.0e6;
+pub(super) const EV_PER_MEV: f64 = 1.0e6;
 /// `openmc.data.K_BOLTZMANN` \[eV/K\].
-const K_BOLTZMANN: f64 = 8.617333262e-05;
+pub(super) const K_BOLTZMANN: f64 = 8.617333262e-05;
 
-const ATOMIC_SYMBOL: [&str; 119] = [
+pub(super) const ATOMIC_SYMBOL: [&str; 119] = [
     "n", "H", "He", "Li", "Be", "B", "C", "N", "O", "F", "Ne", "Na", "Mg", "Al", "Si", "P", "S",
     "Cl", "Ar", "K", "Ca", "Sc", "Ti", "V", "Cr", "Mn", "Fe", "Co", "Ni", "Cu", "Zn", "Ga", "Ge",
     "As", "Se", "Br", "Kr", "Rb", "Sr", "Y", "Zr", "Nb", "Mo", "Tc", "Ru", "Rh", "Pd", "Ag", "Cd",
@@ -53,43 +53,56 @@ const ATOMIC_SYMBOL: [&str; 119] = [
 /// The table, addressed as upstream addresses it: 1-based `NXS`, `JXS` and
 /// `XSS`. Every reader returns `None` on a word outside the table or on
 /// something not ported, and records why.
-struct Ace<'a> {
-    t: &'a RawAceTable,
+pub(super) struct Ace {
+    pub(super) t: RawAceTable,
     why: RefCell<Option<String>>,
 }
 
-impl Ace<'_> {
+impl Ace {
+    pub(super) fn new(t: &RawAceTable) -> Self {
+        Ace { t: t.clone(), why: RefCell::new(None) }
+    }
+
+    /// The error for a conversion that returned `None`.
+    pub(super) fn error(self) -> NjoyError {
+        NjoyError::Hdf5(format!(
+            "converting ACE {}: {}",
+            self.t.header.zaid,
+            self.why.into_inner().unwrap_or_else(|| "a locator or count is inconsistent".into())
+        ))
+    }
+
     /// Record why the conversion stops (the first reason is kept).
-    fn refuse<T>(&self, message: String) -> Option<T> {
+    pub(super) fn refuse<T>(&self, message: String) -> Option<T> {
         self.why.borrow_mut().get_or_insert(message);
         None
     }
 
-    fn nxs(&self, k: usize) -> usize {
+    pub(super) fn nxs(&self, k: usize) -> usize {
         usize::try_from(self.t.nxs[k - 1]).unwrap_or(0)
     }
 
-    fn jxs(&self, k: usize) -> usize {
+    pub(super) fn jxs(&self, k: usize) -> usize {
         usize::try_from(self.t.jxs[k - 1]).unwrap_or(0)
     }
 
-    fn span(&self, at: usize, n: usize) -> Option<Vec<f64>> {
+    pub(super) fn span(&self, at: usize, n: usize) -> Option<Vec<f64>> {
         match at.checked_sub(1).and_then(|lo| self.t.xss.get(lo..lo.checked_add(n)?)) {
             Some(words) => Some(words.to_vec()),
             None => self.refuse(format!("{n} words at XSS({at}) run past the table")),
         }
     }
 
-    fn x(&self, at: usize) -> Option<f64> {
+    pub(super) fn x(&self, at: usize) -> Option<f64> {
         self.span(at, 1).map(|w| w[0])
     }
 
-    fn int(&self, at: usize) -> Option<i64> {
+    pub(super) fn int(&self, at: usize) -> Option<i64> {
         self.x(at).map(|v| v as i64)
     }
 
     /// A locator or count: a non-negative integer word.
-    fn uint(&self, at: usize) -> Option<usize> {
+    pub(super) fn uint(&self, at: usize) -> Option<usize> {
         let v = self.int(at)?;
         match usize::try_from(v) {
             Ok(u) => Some(u),
@@ -98,7 +111,7 @@ impl Ace<'_> {
     }
 
     /// `n` words at `at`, MeV converted to eV.
-    fn ev(&self, at: usize, n: usize) -> Option<Vec<f64>> {
+    pub(super) fn ev(&self, at: usize, n: usize) -> Option<Vec<f64>> {
         let mut words = self.span(at, n)?;
         for w in &mut words {
             *w *= EV_PER_MEV;
@@ -112,7 +125,7 @@ impl Ace<'_> {
 
     /// `Tabulated1D.from_ace`, returning also the index after it. `x` is
     /// converted to eV; `y` is as stored.
-    fn tab1(&self, at: usize) -> Option<(Tabulated1D, usize)> {
+    pub(super) fn tab1(&self, at: usize) -> Option<(Tabulated1D, usize)> {
         let n_regions = self.uint(at)?;
         let n_pairs = self.uint(at + 1 + 2 * n_regions)?;
         let (breakpoints, interpolation) = if n_regions > 0 {
@@ -581,7 +594,7 @@ impl Ace<'_> {
 
     /// `IncidentNeutron.from_ace`.
     fn nuclide(&self) -> Option<NuclideData> {
-        let t = self.t;
+        let t = &self.t;
         let zaid = &t.header.zaid;
         let (number, class) = zaid.split_once('.')?;
         if !class.ends_with('c') {
@@ -869,13 +882,9 @@ fn sum_of(reactions: &BTreeMap<i32, Reaction>, parts: &[i32], grid: &[f64]) -> O
 /// A table that is not continuous-energy neutron data or is truncated, and
 /// what the module docs list as not ported.
 pub fn nuclide_from_ace(t: &RawAceTable) -> Result<NuclideData, NjoyError> {
-    let ace = Ace { t, why: RefCell::new(None) };
+    let ace = Ace::new(t);
     match ace.nuclide() {
         Some(n) => Ok(n),
-        None => Err(NjoyError::Hdf5(format!(
-            "converting ACE {}: {}",
-            t.header.zaid,
-            ace.why.into_inner().unwrap_or_else(|| "a locator or count is inconsistent".into())
-        ))),
+        None => Err(ace.error()),
     }
 }

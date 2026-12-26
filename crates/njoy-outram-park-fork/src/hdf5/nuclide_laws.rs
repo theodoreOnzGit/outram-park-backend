@@ -388,7 +388,7 @@ impl TabulatedEnergyOut {
     /// # Errors
     /// [`Self::validate`]'s, and a `kalbach-mann` row without `r`/`a` or a
     /// `correlated` row without one cosine table per outgoing energy.
-    fn write(&self, g: &mut GroupBuilder, law: TabulatedLaw) -> Result<(), NjoyError> {
+    pub(super) fn write(&self, g: &mut GroupBuilder, law: TabulatedLaw) -> Result<(), NjoyError> {
         self.validate()?;
         for (i, r) in self.rows.iter().enumerate() {
             let n = r.e_out.len();
@@ -452,7 +452,7 @@ impl TabulatedEnergyOut {
 
 /// Which of the three tabulated laws is being written.
 #[derive(Debug, Clone, Copy)]
-enum TabulatedLaw {
+pub(super) enum TabulatedLaw {
     Continuous,
     Correlated,
     KalbachMann,
