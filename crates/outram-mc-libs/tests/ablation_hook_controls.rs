@@ -1092,7 +1092,7 @@ fn the_n2n_multiplicity_hook_reaches_the_transport_kernel() {
     // need to be a benchmark -- it needs a fission spectrum with enough flux
     // above the ~5.3 MeV (n,2n) threshold for the channel to fire.
     let sphere = |nuclides: Vec<Nuclide>, seed: u64| {
-        let material = Material::new(1, "bare U-235", vec![NuclideComponent::new(0, 4.4994e-2)], TEMP_K);
+        let material = Material::from_components(1, "bare U-235", vec![NuclideComponent::new(0, 4.4994e-2)], TEMP_K);
         let settings = KeffSettings { temperature_k: TEMP_K, ..KeffSettings::new(4000, 20, 60).seed(seed) };
         outram_mc_libs::outrammc::BareSphere::new(8.7407, &material, &settings).run(&nuclides).k_mean
     };

@@ -28,7 +28,7 @@ fn setup() -> (Vec<Nuclide>, Vec<Material>) {
         .iter()
         .map(|n| Nuclide::from_core(n).unwrap())
         .collect();
-    let mat = |id: i32, comps: &[(usize, f64)]| Material::new(id, format!("m{id}"), comps
+    let mat = |id: i32, comps: &[(usize, f64)]| Material::from_components(id, format!("m{id}"), comps
             .iter()
             .map(|&(nuclide_idx, atom_density)| NuclideComponent::new(nuclide_idx, atom_density))
             .collect(), 293.6);

@@ -191,7 +191,7 @@ fn b4c_rod(id: i32) -> Material {
     const N_B4C: f64 = 0.0274654; // atoms/b·cm of B4C formula units
     const B10_ATOM_FRACTION: f64 = 0.199;
     let n_boron = 4.0 * N_B4C;
-    Material {
+    Material { composition: Default::default(),
         id,
         name: "B4C control rod (illustrative)".into(),
         // Natural carbon, C-12 / C-13 (gh:#425, 2026-10-01).

@@ -305,7 +305,7 @@ fn godiva() -> (Material, Vec<Nuclide>) {
         Nuclide::from_core("U235").unwrap(),
         Nuclide::from_core("U238").unwrap(),
     ];
-    let material = Material::new(1, "Godiva", vec![
+    let material = Material::from_components(1, "Godiva", vec![
             NuclideComponent::new(0, 4.9184e-4),
             NuclideComponent::new(1, 4.4994e-2),
             NuclideComponent::new(2, 2.4984e-3),
@@ -468,7 +468,7 @@ fn fhr_explicit_triso_delta_is_bit_identical() {
         Nuclide::from_core("Be9").unwrap(),
     ];
     let nc = |nuclide_idx: usize, atom_density: f64| NuclideComponent::new(nuclide_idx, atom_density);
-    let mat = |id: i32, name: &str, components: Vec<NuclideComponent>| Material::new(id, name, components, TEMP_K);
+    let mat = |id: i32, name: &str, components: Vec<NuclideComponent>| Material::from_components(id, name, components, TEMP_K);
     let materials = vec![
         mat(
             1,
@@ -957,7 +957,7 @@ fn csg_nested_lattice_matches_openmc() {
     let mat = |id: i32, parts: &[(usize, f64)]| {
         let sum: f64 = parts.iter().map(|p| p.1).sum();
         let parts = parts.iter().map(|&(i, a)| NuclideComponent::new(i, a / sum * sum)).collect();
-        Material::new(id, format!("m{id}"), parts, 900.0)
+        Material::from_components(id, format!("m{id}"), parts, 900.0)
     };
     let materials = vec![
         mat(1, &[(0, 0.0047), (1, 0.0188), (2, 0.047)]),
@@ -995,7 +995,7 @@ fn csg_nested_lattice_keff_is_bit_identical() {
         Nuclide::from_core("Si28").unwrap(),
     ];
     let nc = |nuclide_idx: usize, atom_density: f64| NuclideComponent::new(nuclide_idx, atom_density);
-    let mat = |id: i32, components: Vec<NuclideComponent>| Material::new(id, format!("m{id}"), components, 900.0);
+    let mat = |id: i32, components: Vec<NuclideComponent>| Material::from_components(id, format!("m{id}"), components, 900.0);
     let materials = vec![
         mat(1, vec![nc(0, 0.0047), nc(1, 0.0188), nc(2, 0.047)]),
         mat(2, vec![nc(3, 0.0501)]),

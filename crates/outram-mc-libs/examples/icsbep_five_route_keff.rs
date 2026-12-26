@@ -1005,7 +1005,7 @@ fn main() {
         .materials
         .iter()
         .enumerate()
-        .map(|(i, (mname, comps))| Material::new(i as i32 + 1, (*mname), comps
+        .map(|(i, (mname, comps))| Material::from_components(i as i32 + 1, (*mname), comps
                 .iter()
                 .map(|(n, d)| NuclideComponent::new(idx(n), *d))
                 .collect(), TEMP_K))

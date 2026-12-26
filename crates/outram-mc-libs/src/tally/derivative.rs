@@ -434,7 +434,7 @@ mod tests {
     use crate::material::material::NuclideComponent;
 
     fn two_nuclide_material() -> Material {
-        Material::new(1, "fuel", vec![
+        Material::from_components(1, "fuel", vec![
                 NuclideComponent::new(0, 4.0e-2),
                 NuclideComponent::new(1, 1.0e-2),
             ], 293.6)
@@ -490,7 +490,7 @@ mod tests {
             material_idx: 0,
             variable: DerivativeVariable::Density,
         };
-        let void = Material::new(9, "void", vec![], 293.6);
+        let void = Material::from_components(9, "void", vec![], 293.6);
         let mut f = FluxDerivative::default();
         let err = d
             .accumulate_at_collision(&mut f, 0, &void, &[], 0, 1.0e6)

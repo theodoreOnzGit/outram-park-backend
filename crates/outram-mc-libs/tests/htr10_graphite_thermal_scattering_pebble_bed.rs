@@ -303,14 +303,14 @@ fn matrix_nuclide<'a>(mats: &[Material], nucs: &'a [Nuclide]) -> &'a Nuclide {
 /// `[fuel kernel (HEU) = material 0, graphite matrix = material 1]` — same
 /// kernel densities as `tests/openmc_notebooks/triso.rs::triso_materials`.
 fn materials() -> Vec<Material> {
-    let fuel = Material::new(1, "HEU kernel", vec![
+    let fuel = Material::from_components(1, "HEU kernel", vec![
             NuclideComponent::new(0, 4.9184e-4),
             NuclideComponent::new(1, 4.4994e-2),
             NuclideComponent::new(2, 2.4984e-3),
         ], TEMPERATURE_K);
     // Graphite: 1.7 g/cm^3, atomic mass 12.011 -> N = rho*N_A/M = 8.52e22 /cm^3
     // = 8.52e-2 atoms/barn-cm -- a standard nuclear-graphite number density.
-    let matrix = Material::new(2, "graphite matrix", vec![NuclideComponent::new(3, 8.52e-2)], TEMPERATURE_K);
+    let matrix = Material::from_components(2, "graphite matrix", vec![NuclideComponent::new(3, 8.52e-2)], TEMPERATURE_K);
     vec![fuel, matrix]
 }
 
@@ -643,7 +643,7 @@ fn diagnose_thermal_spectrum_reach() {
     for c in &mats[1].components {
         comps.push(NuclideComponent::new(c.nuclide_idx, c.atom_density * (1.0 - PACK_PF)));
     }
-    let homog = Material::new(99, "homogenized fuel+graphite", comps, TEMPERATURE_K);
+    let homog = Material::from_components(99, "homogenized fuel+graphite", comps, TEMPERATURE_K);
 
     let n_hist = 20_000usize;
     let mut seed = 987_654_321u64;

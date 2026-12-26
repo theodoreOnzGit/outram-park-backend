@@ -123,7 +123,7 @@ fn load(case: &str, t: f64) -> Set {
         .enumerate()
         .map(|(i, s)| NuclideComponent::new(i, s.3))
         .collect();
-    let materials = vec![LowMaterial {
+    let materials = vec![LowMaterial { composition: Default::default(),
         id: 1,
         name: case.into(),
         components,

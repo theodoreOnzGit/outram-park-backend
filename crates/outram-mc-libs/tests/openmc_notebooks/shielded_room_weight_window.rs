@@ -205,7 +205,7 @@ fn material(id: i32, name: &str, density_g_cc: f64, elements: &[(&str, f64)]) ->
         .iter()
         .map(|(iso, frac)| NuclideComponent::new(index_of(iso), n_total * frac))
         .collect();
-    Material::new(id, name, components, TEMP)
+    Material::from_components(id, name, components, TEMP)
 }
 
 /// Material 0 = air (N and Ar folded into O), material 1 = concrete (K and Ca

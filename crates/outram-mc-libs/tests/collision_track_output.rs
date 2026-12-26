@@ -67,8 +67,8 @@ fn model() -> (Geometry, Vec<Material>, Vec<Nuclide>) {
         ], vec![Universe::new(77, vec![0, 1])], vec![], 0);
     let comp = |i, d| NuclideComponent::new(i, d);
     let mats = vec![
-        Material::new(1, "HEU", vec![comp(0, 4.4994e-2), comp(1, 2.4984e-3)], 293.6),
-        Material::new(11, "water", vec![comp(2, 6.687e-2), comp(3, 3.3435e-2)], 293.6),
+        Material::from_components(1, "HEU", vec![comp(0, 4.4994e-2), comp(1, 2.4984e-3)], 293.6),
+        Material::from_components(11, "water", vec![comp(2, 6.687e-2), comp(3, 3.3435e-2)], 293.6),
     ];
     let nucs = ["U235", "U238", "H1", "O16"]
         .iter()

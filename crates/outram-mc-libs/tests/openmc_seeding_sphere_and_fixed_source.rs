@@ -58,7 +58,7 @@ const SEED: u64 = 20261111;
 
 fn heu() -> (Material, Vec<Nuclide>) {
     (
-        Material::new(1, "HEU", vec![
+        Material::from_components(1, "HEU", vec![
                 NuclideComponent::new(0, 4.4994e-2),
                 NuclideComponent::new(1, 2.4984e-3),
             ], 293.6),

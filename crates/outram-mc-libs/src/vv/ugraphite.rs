@@ -102,7 +102,7 @@ impl Mix {
     /// The material, with nuclide indices in [`TAPES`] order and zero
     /// densities dropped, at [`TEMPERATURE_K`].
     pub fn material(&self, id: i32, name: &str) -> Material {
-        Material::new(id, name, self
+        Material::from_components(id, name, self
                 .densities()
                 .iter()
                 .enumerate()

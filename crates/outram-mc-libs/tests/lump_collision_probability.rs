@@ -415,7 +415,7 @@ fn a_homogeneous_shell_cell_reproduces_the_infinite_medium_solution() {
     ];
     let exact = solve_deterministic(nuclides, &mix, BAND, TEMP_K, grid);
     println!("  exact infinite-medium p_esc = {:.12}", exact.escaped);
-    let mats = vec![Material::new(3, "homogenised", components(&[(0, n_c), (1, N_U8)]), TEMP_K)];
+    let mats = vec![Material::from_components(3, "homogenised", components(&[(0, n_c), (1, N_U8)]), TEMP_K)];
     let mut worst_cons = 0.0_f64;
     for r in [0.01_f64, 100.0] {
         for k in [1usize, 3] {
@@ -529,8 +529,8 @@ fn the_thick_lump_matches_a_deterministic_collision_probability_solution() {
     ];
     let hom = solve_deterministic(nuclides, &mix, BAND, TEMP_K, grid).escaped;
     let mats = vec![
-        Material::new(1, "U-238 lump", components(&[(1, N_U8 / VFRAC)]), TEMP_K),
-        Material::new(2, "graphite", components(&[(0, n_c / (1.0 - VFRAC))]), TEMP_K),
+        Material::from_components(1, "U-238 lump", components(&[(1, N_U8 / VFRAC)]), TEMP_K),
+        Material::from_components(2, "graphite", components(&[(0, n_c / (1.0 - VFRAC))]), TEMP_K),
     ];
     let mut sigma_peak = 0.0_f64;
     let mut e = 6.0_f64;

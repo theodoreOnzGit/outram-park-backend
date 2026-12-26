@@ -703,7 +703,7 @@ fn keff_is_bit_identical_under_the_translation_identity() {
         Nuclide::from_core("U235").unwrap(),
         Nuclide::from_core("U238").unwrap(),
     ];
-    let materials = vec![Material::new(1, "Godiva HEU", vec![
+    let materials = vec![Material::from_components(1, "Godiva HEU", vec![
             NuclideComponent::new(0, 4.9184e-4),
             NuclideComponent::new(1, 4.4994e-2),
             NuclideComponent::new(2, 2.4984e-3),

@@ -95,8 +95,8 @@ fn thorium_breeding_and_pa_removal() {
     let geom = pincell(r_fuel, half);
     let comp = |i: usize, x: f64| NuclideComponent::new(i, x);
     let materials = vec![
-        Material::new(1, "fuel", vec![comp(0, 1.0e-3), comp(1, 2.2e-2)], 293.6),
-        Material::new(2, "moderator", vec![comp(2, 6.6e-2)], 293.6),
+        Material::from_components(1, "fuel", vec![comp(0, 1.0e-3), comp(1, 2.2e-2)], 293.6),
+        Material::from_components(2, "moderator", vec![comp(2, 6.6e-2)], 293.6),
     ];
     let ks = KeffSettings::new(400, 8, 20);
     let src = SourceBox { lower: Position::new(-r_fuel, -r_fuel, -1.0), upper: Position::new(r_fuel, r_fuel, 1.0) };
@@ -197,8 +197,8 @@ fn zinc68_isomer_branching_is_the_default() {
     let geom = pincell(r_fuel, half);
     let comp = |i: usize, x: f64| NuclideComponent::new(i, x);
     let materials = vec![
-        Material::new(1, "fuel", vec![comp(0, 1.0e-3), comp(1, 2.2e-2)], 293.6),
-        Material::new(2, "moderator", vec![comp(2, 6.6e-2)], 293.6),
+        Material::from_components(1, "fuel", vec![comp(0, 1.0e-3), comp(1, 2.2e-2)], 293.6),
+        Material::from_components(2, "moderator", vec![comp(2, 6.6e-2)], 293.6),
     ];
     let ks = KeffSettings::new(400, 8, 20);
     let src = SourceBox { lower: Position::new(-r_fuel, -r_fuel, -1.0), upper: Position::new(r_fuel, r_fuel, 1.0) };
@@ -264,8 +264,8 @@ fn tracking_on_transport_spectra() {
     let materials_for = |inv: &[(String, f64)]| {
         let get = |n: &str| inv.iter().find(|(x, _)| x == n).map_or(0.0, |(_, d)| *d);
         vec![
-            Material::new(1, "fuel", vec![comp(0, get("U235")), comp(1, get("U238"))], 293.6),
-            Material::new(2, "moderator", vec![comp(2, 6.6e-2)], 293.6),
+            Material::from_components(1, "fuel", vec![comp(0, get("U235")), comp(1, get("U238"))], 293.6),
+            Material::from_components(2, "moderator", vec![comp(2, 6.6e-2)], 293.6),
         ]
     };
     let ks = KeffSettings::new(400, 8, 20);

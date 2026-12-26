@@ -108,7 +108,7 @@ const DENSITY_FACTOR: f64 = 1.5;
 /// Godiva HEU atom densities (HEU-MET-FAST-001), atoms/barn·cm, scaled by
 /// `factor` (1.0 = nominal). Nuclide indices: `0 U234, 1 U235, 2 U238`.
 fn heu_material(factor: f64) -> Material {
-    Material {
+    Material { composition: Default::default(),
         id: 1,
         name: "Godiva HEU".into(),
         temperature_kelvin: 293.6,

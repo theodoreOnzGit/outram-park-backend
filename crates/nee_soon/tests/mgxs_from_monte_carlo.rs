@@ -87,12 +87,12 @@ fn nuclides() -> Vec<Nuclide> {
 
 fn materials() -> Vec<Material> {
     vec![
-        Material::new(1, "Godiva HEU", vec![
+        Material::from_components(1, "Godiva HEU", vec![
                 NuclideComponent::new(0, 4.9184e-4),
                 NuclideComponent::new(1, 4.4994e-2),
                 NuclideComponent::new(2, 2.4984e-3),
             ], 293.6),
-        Material::new(2, "H moderator", vec![NuclideComponent::new(3, 6.6e-2)], 293.6),
+        Material::from_components(2, "H moderator", vec![NuclideComponent::new(3, 6.6e-2)], 293.6),
     ]
 }
 

@@ -174,7 +174,7 @@ fn build() -> Option<Vec<Nuclide>> {
 }
 
 fn material() -> Material {
-    Material::new(1, "Godiva HEU", NUCLIDES
+    Material::from_components(1, "Godiva HEU", NUCLIDES
             .iter()
             .enumerate()
             .map(|(i, &(_, _, rho))| NuclideComponent::new(i, rho))

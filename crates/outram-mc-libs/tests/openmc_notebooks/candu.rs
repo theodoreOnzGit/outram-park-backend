@@ -112,7 +112,7 @@ const MAT_MODER: usize = 1;
 /// (Substitute for natural CANDU UO₂ — see the module note.) Nuclide indices:
 /// `0 U234, 1 U235, 2 U238`.
 fn fuel_material() -> Material {
-    Material {
+    Material { composition: Default::default(),
         id: 1,
         name: "HEU fuel (CANDU-cluster substitute)".into(),
         temperature_kelvin: TEMP,
@@ -129,7 +129,7 @@ fn fuel_material() -> Material {
 /// atom densities \[atoms/barn·cm\] at 1 g/cm³ (H:O = 2:1). Nuclide indices:
 /// `3 H1, 4 O16`.
 fn moderator_material() -> Material {
-    Material {
+    Material { composition: Default::default(),
         id: 2,
         name: "light-water moderator (D2O substitute)".into(),
         temperature_kelvin: TEMP,

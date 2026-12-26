@@ -234,7 +234,7 @@ fn traced_tracks() -> Vec<outram_mc_libs::physics::track_output::Track> {
             CellFill::Material(0),
             Position::ZERO,
         )], vec![Universe::new(0, vec![0])], vec![], 0);
-    let mat = Material::new(1, "graphite", vec![NuclideComponent::new(0, 8.5238e-2)], 293.6);
+    let mat = Material::from_components(1, "graphite", vec![NuclideComponent::new(0, 8.5238e-2)], 293.6);
     let mut rec = TrackRecorder::new(8, 60);
     outram_mc_libs::outrammc::Model::from_geometry(&geom, &[mat]).with_settings(outram_mc_libs::outrammc::Settings::fixed_source(8, 1).seed(20_260_926)).with_source(FixedSource::Point {
             r: Position::ZERO,

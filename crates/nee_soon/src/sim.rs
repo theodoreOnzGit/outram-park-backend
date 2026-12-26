@@ -193,7 +193,7 @@ pub fn build_materials(specs: &[MaterialSpec]) -> Result<(Vec<Nuclide>, Vec<Mate
     let materials = specs
         .iter()
         .enumerate()
-        .map(|(i, s)| Material::new((i + 1) as i32, s.name.clone(), s
+        .map(|(i, s)| Material::from_components((i + 1) as i32, s.name.clone(), s
                 .nuclides
                 .iter()
                 .map(|(n, d)| NuclideComponent::new(index[n], *d))

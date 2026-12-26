@@ -76,7 +76,7 @@ fn per_group_macro_xs_match_the_evaluations_own_tables() {
     };
     let n_dens = 0.045;
     let nuclides = vec![nuc.clone()];
-    let mat = Material::new(1, "U235", vec![NuclideComponent::new(0, n_dens)], TEMP);
+    let mat = Material::from_components(1, "U235", vec![NuclideComponent::new(0, n_dens)], TEMP);
     let n_groups = d.n_groups();
     assert_eq!(n_groups, 6);
     let (mut worst_group, mut worst_sum, mut worst_decay, mut worst_p) =

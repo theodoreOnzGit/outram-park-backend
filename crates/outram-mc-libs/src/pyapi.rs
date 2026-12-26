@@ -167,55 +167,34 @@ pub use xml_export::{model_xml, XmlExportError};
 
 // ---------------------------------------------------------------- materials
 
-#[derive(Debug, Clone)]
-struct MaterialData {
-    name: String,
-    id: Option<i32>,
-    nuclides: Vec<(String, f64)>,
-    /// `percent_type` of each entry of `nuclides`.
-    percent_types: Vec<PercentType>,
-    /// `set_density`; `None` is OpenMC's default, `'sum'`, with the atom
-    /// percents used as written.
-    density: Option<(DensityUnits, f64)>,
-    temperature_kelvin: f64,
-    volume_cm3: Option<f64>,
-    s_alpha_beta: Vec<(String, f64)>,
-    isotropic: Vec<String>,
-    /// Creation order.
-    serial: usize,
-    /// Whether [`Material::temperature`] was called.
-    temperature_set: bool,
-}
-
-/// `openmc.Material`: a mixture, by nuclide name. Cloning shares it, so the
-/// same material in two cells is one material in the lowered model.
-#[derive(Debug, Clone)]
-pub struct Material(Arc<MaterialData>);
+/// `openmc.Material`: the transport material itself ([`crate::material::material::Material`]).
+/// Built by nuclide name here; `components` are filled when it is bound to a
+/// nuclide list ([`Material::bind`], lowering). Cloning shares the
+/// composition, so the same material in two cells is one material in the
+/// lowered model.
+pub use crate::material::material::{Composition, Material};
 
 impl Material {
     /// An empty material at 293.6 K (OpenMC's default).
     #[must_use]
     pub fn new(name: &str) -> Self {
-        Material(Arc::new(MaterialData {
+        let composition = Composition { serial: next_serial(), ..Composition::default() };
+        Material {
+            id: 1,
             name: name.into(),
-            id: None,
-            nuclides: Vec::new(),
-            percent_types: Vec::new(),
-            density: None,
+            components: Vec::new(),
             temperature_kelvin: 293.6,
-            volume_cm3: None,
-            s_alpha_beta: Vec::new(),
-            isotropic: Vec::new(),
-            serial: next_serial(),
-            temperature_set: false,
-        }))
+            isotropic_in_lab: Vec::new(),
+            composition: Arc::new(composition),
+        }
     }
 
     /// `openmc.Material(material_id=..)`. Unset, the material takes its
     /// position in the lowered model.
     #[must_use]
     pub fn id(mut self, id: i32) -> Self {
-        Arc::make_mut(&mut self.0).id = Some(id);
+        Arc::make_mut(&mut self.composition).id = Some(id);
+        self.id = id;
         self
     }
 
@@ -230,7 +209,7 @@ impl Material {
     /// `material.add_nuclide(nuclide, percent, percent_type)`.
     #[must_use]
     pub fn add_nuclide_percent(mut self, nuclide: &str, percent: f64, percent_type: PercentType) -> Self {
-        let data = Arc::make_mut(&mut self.0);
+        let data = Arc::make_mut(&mut self.composition);
         data.nuclides.push((nuclide.into(), percent));
         data.percent_types.push(percent_type);
         self
@@ -258,7 +237,7 @@ impl Material {
     /// `material.set_density(units, density)`.
     #[must_use]
     pub fn set_density(mut self, units: DensityUnits, density: f64) -> Self {
-        Arc::make_mut(&mut self.0).density = Some((units, density));
+        Arc::make_mut(&mut self.composition).density = Some((units, density));
         self
     }
 
@@ -266,7 +245,7 @@ impl Material {
     /// scatters isotropically in the laboratory frame.
     #[must_use]
     pub fn make_isotropic_in_lab(self) -> Self {
-        let names: Vec<String> = self.0.nuclides.iter().map(|(name, _)| name.clone()).collect();
+        let names: Vec<String> = self.composition.nuclides.iter().map(|(name, _)| name.clone()).collect();
         names.iter().fold(self, |m, name| m.isotropic(name))
     }
 
@@ -274,7 +253,7 @@ impl Material {
     /// laboratory frame.
     #[must_use]
     pub fn isotropic(mut self, nuclide: &str) -> Self {
-        Arc::make_mut(&mut self.0).isotropic.push(nuclide.into());
+        Arc::make_mut(&mut self.composition).isotropic.push(nuclide.into());
         self
     }
 
@@ -288,7 +267,7 @@ impl Material {
     /// `material.add_s_alpha_beta(table, fraction)`.
     #[must_use]
     pub fn add_s_alpha_beta_fraction(mut self, table: &str, fraction: f64) -> Self {
-        Arc::make_mut(&mut self.0).s_alpha_beta.push((table.into(), fraction));
+        Arc::make_mut(&mut self.composition).s_alpha_beta.push((table.into(), fraction));
         self
     }
 
@@ -296,14 +275,14 @@ impl Material {
     #[must_use]
     pub fn volume(mut self, volume: Volume) -> Self {
         let cm3 = as_written(volume.get::<cubic_centimeter>(), |x| Volume::new::<cubic_centimeter>(x).value == volume.value);
-        Arc::make_mut(&mut self.0).volume_cm3 = Some(cm3);
+        Arc::make_mut(&mut self.composition).volume_cm3 = Some(cm3);
         self
     }
 
     /// The material's name.
     #[must_use]
     pub fn name(&self) -> &str {
-        &self.0.name
+        &self.name
     }
 
     /// This material as transport reads it, against `nuclides` as already
@@ -317,11 +296,22 @@ impl Material {
     /// A nuclide that is not in `nuclides`, or an S(alpha, beta) table, which
     /// needs bound copies of nuclides ([`Model::load_with_thermal`]).
     pub fn bind(&self, nuclides: &[Nuclide]) -> Result<CsgMaterial, String> {
-        if let Some((table, _)) = self.0.s_alpha_beta.first() {
-            return Err(format!("material '{}' names the thermal table {table}: load it with Model::load_with_thermal", self.0.name));
+        let names: Vec<&str> = nuclides.iter().map(|n| n.name.as_str()).collect();
+        self.bind_names(&names)
+    }
+
+    /// [`Material::bind`] against the names alone: the order a nuclide list
+    /// will have, before (or without) loading it.
+    ///
+    /// # Errors
+    ///
+    /// As [`Material::bind`].
+    pub fn bind_names(&self, names: &[&str]) -> Result<CsgMaterial, String> {
+        if let Some((table, _)) = self.composition.s_alpha_beta.first() {
+            return Err(format!("material '{}' names the thermal table {table}: load it with Model::load_with_thermal", self.name));
         }
         let mut missing: Option<String> = None;
-        let mut material = self.components_indexed(1, |name| match nuclides.iter().position(|n| n.name == name) {
+        let mut material = self.components_indexed(1, |name| match names.iter().position(|n| *n == name) {
             Some(index) => index,
             None => {
                 missing.get_or_insert_with(|| name.into());
@@ -329,9 +319,9 @@ impl Material {
             }
         });
         if let Some(name) = missing {
-            return Err(format!("material '{}' holds {name}, which is not loaded", self.0.name));
+            return Err(format!("material '{}' holds {name}, which is not loaded", self.name));
         }
-        let names: Vec<String> = nuclides.iter().map(|n| n.name.clone()).collect();
+        let names: Vec<String> = names.iter().map(|n| (*n).into()).collect();
         material.isotropic_in_lab = self.isotropic_indices(&names);
         Ok(material)
     }
@@ -340,10 +330,16 @@ impl Material {
     /// conversion: [`Self::bind`] and `Geometry::lower` both use it.
     /// `isotropic_in_lab` is left empty (see [`Self::isotropic_indices`]).
     fn components_indexed(&self, default_id: i32, mut index_of: impl FnMut(&str) -> usize) -> CsgMaterial {
+        assert!(
+            !self.composition.nuclides.is_empty() || self.components.is_empty(),
+            "material '{}' was made from list positions (Material::from_components) and has no nuclide names",
+            self.name
+        );
         CsgMaterial {
-            id: self.0.id.unwrap_or(default_id),
-            name: self.0.name.clone(),
-            temperature_kelvin: self.0.temperature_kelvin,
+            id: self.composition.id.unwrap_or(default_id),
+            name: self.name.clone(),
+            temperature_kelvin: self.temperature_kelvin,
+            composition: Arc::clone(&self.composition),
             components: self
                 .atom_densities()
                 .iter()
@@ -355,7 +351,7 @@ impl Material {
 
     /// The positions in `names` of the nuclides that scatter isotropically.
     fn isotropic_indices(&self, names: &[String]) -> Vec<usize> {
-        self.0.isotropic.iter().filter_map(|n| names.iter().position(|x| x == n)).collect()
+        self.composition.isotropic.iter().filter_map(|n| names.iter().position(|x| x == n)).collect()
     }
 
     /// `material.get_nuclide_atom_densities()`: `(nuclide, atom/b-cm)`, in
@@ -367,7 +363,7 @@ impl Material {
     /// with no atomic mass.
     #[must_use]
     pub fn atom_densities(&self) -> Vec<(String, f64)> {
-        let data = &self.0;
+        let data = &self.composition;
         let all_atom = data.percent_types.iter().all(|&p| p == PercentType::Ao);
         let (units, value) = match data.density {
             Some(set) => set,
@@ -384,22 +380,21 @@ impl Material {
             .collect();
         match nuclide_atom_densities(&entries, units, value) {
             Ok(densities) => densities,
-            Err(e) => panic!("material '{}': {e}", data.name),
+            Err(e) => panic!("material '{}': {e}", self.name),
         }
     }
 
     /// The volume in cm^3, if one was set.
     #[must_use]
     pub fn volume_cm3(&self) -> Option<f64> {
-        self.0.volume_cm3
+        self.composition.volume_cm3
     }
 
     /// Set the temperature.
     #[must_use]
     pub fn temperature(mut self, temperature: ThermodynamicTemperature) -> Self {
-        let data = Arc::make_mut(&mut self.0);
-        data.temperature_kelvin = temperature.get::<kelvin>();
-        data.temperature_set = true;
+        self.temperature_kelvin = temperature.get::<kelvin>();
+        Arc::make_mut(&mut self.composition).temperature_set = true;
         self
     }
 }
@@ -1487,7 +1482,7 @@ impl Lowering {
             self.lowered_universes[index].cell_indices.push(slot);
             let fill = match &cell.fill {
                 Fill::Material(m) => {
-                    CellFill::Material(index_of(&mut self.materials, m, |a, b| Arc::ptr_eq(&a.0, &b.0)))
+                    CellFill::Material(index_of(&mut self.materials, m, |a, b| Arc::ptr_eq(&a.composition, &b.composition)))
                 }
                 Fill::Universe(u) => {
                     let inner = self.universe(u);
@@ -1817,7 +1812,7 @@ impl Geometry {
         }
         let origins = Origins {
             cells: l.cell_serials,
-            materials: l.materials.iter().map(|m| Arc::as_ptr(&m.0) as usize).collect(),
+            materials: l.materials.iter().map(|m| Arc::as_ptr(&m.composition) as usize).collect(),
             universes: l.universes.iter().map(|u| Arc::as_ptr(u.cells()) as *const u8 as usize).collect(),
         };
         Lowered {
@@ -1834,7 +1829,7 @@ impl Geometry {
                 .materials
                 .iter()
                 .enumerate()
-                .flat_map(|(i, m)| m.0.s_alpha_beta.iter().map(move |(t, fraction)| (i, t.clone(), *fraction)))
+                .flat_map(|(i, m)| m.composition.s_alpha_beta.iter().map(move |(t, fraction)| (i, t.clone(), *fraction)))
                 .collect(),
             cell_ids: l.cell_ids,
         }

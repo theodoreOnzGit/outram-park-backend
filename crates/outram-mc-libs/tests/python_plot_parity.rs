@@ -91,7 +91,7 @@ fn mat(id: i32, region: Vec<RegionToken>, m: usize) -> Cell {
 }
 fn materials(list: &[(i32, &str)]) -> Vec<Material> {
     list.iter()
-        .map(|&(id, name)| Material::new(id, name, vec![], 293.6))
+        .map(|&(id, name)| Material::from_components(id, name, vec![], 293.6))
         .collect()
 }
 

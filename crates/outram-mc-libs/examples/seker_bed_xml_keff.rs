@@ -115,7 +115,7 @@ pub fn materials(model: &XmlModel, library: &Path) -> (Vec<Material>, Vec<Nuclid
                 }
             })
             .collect();
-        materials.push(Material {
+        materials.push(Material { composition: Default::default(),
             id: card.id,
             name: card.name.clone(),
             components,

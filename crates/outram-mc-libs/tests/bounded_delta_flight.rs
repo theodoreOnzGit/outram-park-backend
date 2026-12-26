@@ -54,7 +54,7 @@ fn boron() -> Option<Vec<Nuclide>> {
 }
 
 fn slab_material(atom_density: f64) -> Material {
-    Material::new(1, "absorber", vec![NuclideComponent::new(0, atom_density)], 293.6)
+    Material::from_components(1, "absorber", vec![NuclideComponent::new(0, atom_density)], 293.6)
 }
 
 fn grid() -> Vec<f64> {
@@ -277,7 +277,7 @@ fn an_exhausted_budget_is_reported_with_its_count() {
 #[test]
 fn a_void_region_is_crossed_not_lost() {
     let nucs: Vec<Nuclide> = Vec::new();
-    let mats = vec![Material::new(1, "void", vec![], 293.6)];
+    let mats = vec![Material::from_components(1, "void", vec![], 293.6)];
     let maj = Majorant::from_materials(&mats, &nucs, &grid(), 0.3);
     let mut seed = 11_u64;
     let step = bounded_delta_flight(

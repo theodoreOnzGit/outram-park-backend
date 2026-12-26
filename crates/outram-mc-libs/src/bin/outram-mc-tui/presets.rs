@@ -421,8 +421,8 @@ fn build_pebble_bed(tmsr: bool) -> Result<BuiltCase, String> {
     };
 
     let materials = vec![
-        Material::new(1, "HEU kernel", fuel_components, 293.6),
-        Material::new(2, matrix_name, matrix_components, 293.6),
+        Material::from_components(1, "HEU kernel", fuel_components, 293.6),
+        Material::from_components(2, matrix_name, matrix_components, 293.6),
     ];
 
     let packed = PackedSpheres::pack(radius, half, pf, seed)

@@ -124,7 +124,7 @@ fn fast_matches_standard_on_u238_u234_and_f19_and_in_nuclide_selection() {
     // Nuclide selection over a three-component mixture, same seeds, both tiers.
     let fast = vec![u238.clone(), u234.clone(), f19.clone()];
     let std: Vec<Nuclide> = fast.iter().cloned().map(|n| n.with_speed(SpeedTier::Standard)).collect();
-    let mat = Material::new(1, "mix", vec![
+    let mat = Material::from_components(1, "mix", vec![
             NuclideComponent::new(0, 0.04),
             NuclideComponent::new(1, 0.002),
             NuclideComponent::new(2, 0.01),

@@ -643,7 +643,7 @@ fn keff_case(t_k: f64, with_mp: bool) -> (Material, Vec<Nuclide>) {
     };
     let n_c = 0.08;
     let n_u = n_c / 300.0;
-    let m = Material::new(1, "U(3%)+C", vec![
+    let m = Material::from_components(1, "U(3%)+C", vec![
             NuclideComponent::new(0, 0.03 * n_u),
             NuclideComponent::new(1, 0.97 * n_u),
             NuclideComponent::new(2, n_c),

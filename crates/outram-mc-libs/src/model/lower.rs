@@ -772,7 +772,7 @@ impl Lowering {
             };
             components.push(NuclideComponent::new(idx, to_atoms_per_barn_cm(d)));
         }
-        self.materials.push(crate::material::material::Material::new(self.materials.len() as i32 + 1, r.name.clone(), components, t));
+        self.materials.push(crate::material::material::Material::from_components(self.materials.len() as i32 + 1, r.name.clone(), components, t));
         self.placeholders.push(openmc::Material::new(&r.name));
         self.descriptions.push(m.clone());
         self.resolved.push(r);

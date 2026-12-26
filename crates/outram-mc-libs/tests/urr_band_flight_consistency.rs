@@ -93,7 +93,7 @@ fn band_total_bound_and_macroscopic_total() {
     assert!(checked > 20);
 
     // 2. The macroscopic total.
-    let mat = Material::new(1, "mix", vec![
+    let mat = Material::from_components(1, "mix", vec![
             NuclideComponent::new(0, 0.045),
             NuclideComponent::new(1, 0.0025),
         ], T);
@@ -122,7 +122,7 @@ fn nuclide_choice_follows_band_totals() {
         return;
     };
     let nucs = vec![u5, u8];
-    let mat = Material::new(1, "mix", vec![
+    let mat = Material::from_components(1, "mix", vec![
             NuclideComponent::new(0, 0.02),
             NuclideComponent::new(1, 0.02),
         ], T);

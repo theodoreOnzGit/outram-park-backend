@@ -709,7 +709,7 @@ mod tests {
             Nuclide::from_core("U235").expect("U235"),
             Nuclide::from_core("U238").expect("U238"),
         ];
-        let mats = vec![Material::new(1, "heu", vec![
+        let mats = vec![Material::from_components(1, "heu", vec![
                 NuclideComponent::new(0, 4.4994e-2),
                 NuclideComponent::new(1, 2.4984e-3),
             ], 293.6)];

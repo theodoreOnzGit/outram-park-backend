@@ -104,7 +104,7 @@ use std::io::Write;
 
 /// Godiva HEU atom densities (HEU-MET-FAST-001), atoms/barn-cm.
 fn heu_fuel() -> Material {
-    Material {
+    Material { composition: Default::default(),
         id: 1,
         name: "Godiva HEU".into(),
         temperature_kelvin: 293.6,
@@ -228,7 +228,7 @@ fn write_csv(rows: &[String]) {
 fn expansion_moment_filters() {
     let nuclides = nuclides();
     let fuel = heu_fuel();
-    let moderator = Material::new(2, "H moderator", vec![NuclideComponent::new(3, 6.6e-2)], 293.6);
+    let moderator = Material::from_components(2, "H moderator", vec![NuclideComponent::new(3, 6.6e-2)], 293.6);
     let materials = vec![fuel, moderator];
 
     let half = 0.63;

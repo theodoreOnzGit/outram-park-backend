@@ -231,7 +231,7 @@ fn u238_urr_gate_and_majorant_at_each_temperature() {
     }
 
     // The majorant: bounds Σ_t at the material's temperature.
-    let mat_at = |t: f64| Material::new(1, "U-238", vec![NuclideComponent::new(0, 0.02)], t);
+    let mat_at = |t: f64| Material::from_components(1, "U-238", vec![NuclideComponent::new(0, 0.02)], t);
     let nucs = vec![mp];
     // `margin` 0.05 is what the crate's other WMP majorant pins use
     // (`tests/delta_tracking_audit.rs`, `delta_tracking_bit_identity.rs`):
