@@ -53,6 +53,17 @@ Negative control: one value of Li7's file moved by one ulp is reported (1 of
 Be9 first differed in five reaction labels (`(n,p0)`, `(n,d0)`, ...): the
 writer's label table was incomplete. Fixed before these results.
 
+## Transport from both sets of files (2026-12-26)
+
+`openmc_inputs/transport_both.py`: bare uranium sphere (r = 8.7407 cm, U234,
+U235, U238 at 293.6 K), 5000 particles, 30 batches, 5 inactive, seed 1.
+OpenMC v0.16.0 with the PETIR shim, one thread, once on each file set.
+
+**Result: identical** 30 generation k values, combined k
+(1.00277 ± 0.00276 in both), source bank and global tallies. This exercises
+the three uranium files only; no thermal or light-nuclide file was
+transported.
+
 ## Not covered
 
 - **A table with only a total or only a prompt ν̄**, a polynomial ν̄, and
