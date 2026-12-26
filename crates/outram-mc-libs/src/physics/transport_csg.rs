@@ -565,6 +565,8 @@ fn state_of(
         generations_done: k_by_generation.len(),
         n_inactive: settings.n_inactive,
         n_particles: settings.n_particles,
+        generations_per_batch: settings.batch_generations(),
+        n_batches: (settings.n_inactive + settings.n_active) / settings.batch_generations(),
         rng_master_seed: settings.seed,
         k_by_generation: k_by_generation.to_vec(),
         source_bank: source.iter().map(|s| [s.r.x, s.r.y, s.r.z, s.u.u, s.u.v, s.u.w, s.e]).collect(),
@@ -1599,19 +1601,19 @@ pub(crate) struct HistoryOutcome {
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct OpenMcKeff {
     k_sum: [f64; 2],
-    n_active: usize,
+    pub(crate) n_active: usize,
     /// Active generations' `SUM` / `SUM_SQ` of the collision, absorption and
     /// track-length estimators, each over the source weight
     /// (`accumulate_tallies`, `src/tallies/tally.cpp:1113-1134`).
-    est_sum: [f64; 3],
-    est_sum_sq: [f64; 3],
+    pub(crate) est_sum: [f64; 3],
+    pub(crate) est_sum_sq: [f64; 3],
     /// `k_col_abs`, `k_col_tra`, `k_abs_tra`.
-    cross: [f64; 3],
+    pub(crate) cross: [f64; 3],
     /// Whether every active generation had all three estimators (no
     /// delta-tracked flight, so the track length is complete).
-    combinable: bool,
+    pub(crate) combinable: bool,
     /// Realizations (batches) in `est_sum`, `est_sum_sq` and `cross`.
-    n_batches: usize,
+    pub(crate) n_batches: usize,
     /// The open batch's running estimator sums, source weight and
     /// delta-flight flag.
     pending: ([f64; 3], f64, bool),

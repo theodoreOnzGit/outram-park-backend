@@ -483,6 +483,8 @@ fn godiva_batch1_estimators_tallies_statepoint_match_openmc() {
         generations_done: 1,
         n_inactive: 0,
         n_particles: settings.n_particles,
+        generations_per_batch: 1,
+        n_batches: 1,
         rng_master_seed: settings.seed,
         k_by_generation: vec![ours_k[2]],
         source_bank: it

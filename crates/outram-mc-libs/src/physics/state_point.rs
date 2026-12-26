@@ -21,10 +21,11 @@
 //!
 //! # What is NOT here
 //!
-//! The HDF5 **file** layout. Per #271 the writer belongs in
-//! `njoy-outram-park-fork` so this crate's inner loop stays free of file I/O;
-//! this module captures the state and hands it over. [`StatePoint`] is
-//! therefore a value, not a file, and nothing here opens one.
+//! The HDF5 **file** layout, which is in `njoy-outram-park-fork`
+//! (`hdf5::statepoint_write`, #271) so this crate's inner loop stays free of
+//! file I/O. [`StatePoint::write_statepoint`] and
+//! [`StatePoint::from_statepoint`] hand the state to it at the run boundary,
+//! in OpenMC's layout.
 
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
@@ -34,6 +35,10 @@ use crate::material::material::Material;
 use crate::material::nuclide::Nuclide;
 use crate::tally::tally::Tally;
 use crate::sync::{PoisonError, RwLock};
+#[cfg(feature = "std")]
+use crate::physics::transport_csg::OpenMcKeff;
+#[cfg(feature = "std")]
+use crate::tally::filter::FilterKind;
 use alloc::sync::Arc;
 
 /// A run's state at a generation boundary — `src/state_point.cpp`.
@@ -48,6 +53,10 @@ pub struct StatePoint {
     pub n_inactive: usize,
     /// Histories per generation.
     pub n_particles: usize,
+    /// Generations per batch.
+    pub generations_per_batch: usize,
+    /// Batches the run was configured with.
+    pub n_batches: usize,
     /// The master RNG seed. See the module docs for why one `u64` suffices.
     pub rng_master_seed: u64,
     /// Per-generation eigenvalue estimates, all generations so far.
@@ -103,6 +112,163 @@ impl StatePointSlot {
 }
 
 impl StatePoint {
+    /// Write this state as an OpenMC `statepoint.h5`, which `openmc -r`
+    /// restarts from. The leakage row of `global_tallies` is written as zero:
+    /// this state does not carry it, and no restarted `k` depends on it.
+    ///
+    /// # Errors
+    ///
+    /// A tally whose bins do not match its filters, or an I/O failure.
+    #[cfg(feature = "std")]
+    pub fn write_statepoint<P: AsRef<std::path::Path>>(&self, path: P) -> Result<(), String> {
+        use njoy_outram_park_fork::hdf5::statepoint_write as file;
+        let sums = self.keff_sums.0;
+        let per_batch = self.generations_per_batch.max(1);
+        let current_batch = self.generations_done / per_batch;
+        let active_batches = current_batch.saturating_sub(self.n_inactive / per_batch);
+        let mut global_tallies = [[0.0; 3]; 4];
+        for (row, (&sum, &sum_sq)) in
+            global_tallies.iter_mut().zip(sums.est_sum.iter().zip(&sums.est_sum_sq))
+        {
+            *row = [0.0, sum, sum_sq];
+        }
+        let data = file::StatePointData {
+            seed: self.rng_master_seed,
+            stride: petir::rng::lcg::DEFAULT_STRIDE,
+            n_particles: self.n_particles,
+            n_batches: self.n_batches,
+            n_inactive: self.n_inactive / per_batch,
+            generations_per_batch: per_batch,
+            current_batch,
+            k_generation: self.k_by_generation.clone(),
+            k_cross: sums.cross,
+            k_combined: sums.combined().map_or([0.0; 2], |(k, sd)| [k, sd]),
+            global_tallies,
+            n_realizations: active_batches as u64,
+            source_bank: self
+                .source_bank
+                .iter()
+                .zip(&self.source_weight)
+                .zip(&self.source_time)
+                .zip(&self.source_delayed_group)
+                .map(|(((v, &wgt), &time), &delayed_group)| file::SourceSiteRecord {
+                    r: [v[0], v[1], v[2]],
+                    u: [v[3], v[4], v[5]],
+                    e: v[6],
+                    time,
+                    wgt,
+                    delayed_group,
+                    surf_id: 0,
+                    particle: 2112,
+                })
+                .collect(),
+            tallies: self
+                .tallies
+                .iter()
+                .map(|t| {
+                    let n_filter_bins: usize = t
+                        .filters
+                        .iter()
+                        .filter(|f| !matches!(f, FilterKind::Nuclide(_)))
+                        .map(FilterKind::n_bins)
+                        .product();
+                    file::TallyResults {
+                        id: t.id,
+                        name: t.name.clone(),
+                        n_filter_bins,
+                        n_score_bins: t.bins.len() / n_filter_bins.max(1),
+                        sum: t.bins.iter().map(|b| b.sum).collect(),
+                        sum_sq: t.bins.iter().map(|b| b.sum_sq).collect(),
+                        n_realizations: active_batches as u64,
+                    }
+                })
+                .collect(),
+        };
+        file::write_statepoint(path, &data).map_err(|e| e.to_string())
+    }
+
+    /// Read an eigenvalue `statepoint.h5`, OpenMC's or one written by
+    /// [`Self::write_statepoint`], to restart from (`KeffSettings::restart`).
+    /// `tallies` are the model's tally definitions, as OpenMC takes them from
+    /// the model on restart; their sums are filled from the file.
+    ///
+    /// # Errors
+    ///
+    /// A file that is not an eigenvalue state point, a random-number stride
+    /// other than the default, or a tally the file does not hold or holds with
+    /// another shape.
+    #[cfg(feature = "std")]
+    pub fn from_statepoint<P: AsRef<std::path::Path>>(path: P, tallies: &[Tally]) -> Result<StatePoint, String> {
+        use njoy_outram_park_fork::hdf5::statepoint_write as file;
+        let ids: Vec<i32> = tallies.iter().map(|t| t.id).collect();
+        let data = file::read_statepoint(path, &ids).map_err(|e| e.to_string())?;
+        if data.stride != petir::rng::lcg::DEFAULT_STRIDE {
+            return Err(format!(
+                "statepoint: random-number stride {}, only {} is supported",
+                data.stride,
+                petir::rng::lcg::DEFAULT_STRIDE
+            ));
+        }
+        let per_batch = data.generations_per_batch.max(1);
+        let n_inactive = data.n_inactive * per_batch;
+        let generations_done = data.current_batch * per_batch;
+        if data.k_generation.len() < generations_done {
+            return Err(format!(
+                "statepoint: {} values of k_generation for {generations_done} generations",
+                data.k_generation.len()
+            ));
+        }
+        let k_by_generation = data.k_generation[..generations_done].to_vec();
+        // An inactive batch's global tallies are reset before the first active
+        // one (`openmc_reset`), so they count only past the inactive batches.
+        let mut sums = OpenMcKeff::default();
+        if data.current_batch > data.n_inactive {
+            for &k in &k_by_generation[n_inactive..] {
+                sums.after_generation(k, true);
+            }
+            sums.n_batches = data.n_realizations as usize;
+            sums.combinable = sums.n_batches > 0;
+            for i in 0..3 {
+                sums.est_sum[i] = data.global_tallies[i][1];
+                sums.est_sum_sq[i] = data.global_tallies[i][2];
+            }
+            sums.cross = data.k_cross;
+        }
+        let mut filled = Vec::with_capacity(tallies.len());
+        for (template, read) in tallies.iter().zip(data.tallies) {
+            let mut tally = template.clone();
+            if read.n_realizations > 0 && read.sum.len() != tally.bins.len() {
+                return Err(format!(
+                    "statepoint: tally {} has {} bins, the model's has {}",
+                    tally.id,
+                    read.sum.len(),
+                    tally.bins.len()
+                ));
+            }
+            for (bin, (sum, sum_sq)) in tally.bins.iter_mut().zip(read.sum.into_iter().zip(read.sum_sq)) {
+                bin.sum = sum;
+                bin.sum_sq = sum_sq;
+            }
+            filled.push(tally);
+        }
+        let bank = data.source_bank;
+        Ok(StatePoint {
+            generations_done,
+            n_inactive,
+            n_particles: data.n_particles,
+            generations_per_batch: per_batch,
+            n_batches: data.n_batches,
+            rng_master_seed: data.seed,
+            k_by_generation,
+            source_bank: bank.iter().map(|s| [s.r[0], s.r[1], s.r[2], s.u[0], s.u[1], s.u[2], s.e]).collect(),
+            tallies: filled,
+            source_weight: bank.iter().map(|s| s.wgt).collect(),
+            source_time: bank.iter().map(|s| s.time).collect(),
+            source_delayed_group: bank.iter().map(|s| s.delayed_group).collect(),
+            keff_sums: KeffSums(sums),
+        })
+    }
+
     /// Mean eigenvalue over the active generations.
     ///
     /// # Errors
@@ -288,6 +454,8 @@ mod tests {
             generations_done: gens,
             n_inactive: inactive,
             n_particles: 100,
+            generations_per_batch: 1,
+            n_batches: 20,
             rng_master_seed: 1,
             k_by_generation: (0..gens).map(|i| 1.0 + i as f64 * 0.01).collect(),
             source_bank: vec![[0.0; 7]; bank],

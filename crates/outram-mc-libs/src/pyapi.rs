@@ -2056,8 +2056,8 @@ impl Settings {
         Settings {
             run_mode: RunMode::Eigenvalue,
             particles: options.n_particles,
-            batches: options.n_inactive + options.n_active,
-            inactive: options.n_inactive,
+            batches: (options.n_inactive + options.n_active) / options.generations_per_batch.max(1),
+            inactive: options.n_inactive / options.generations_per_batch.max(1),
             seed: options.seed,
             compute: options.compute,
             source: source.into(),
@@ -2186,8 +2186,9 @@ impl Settings {
             keff_trigger: self.keff_trigger.clone(),
             generations_per_batch: self.generations_per_batch,
             n_particles: self.particles,
-            n_inactive: self.inactive,
-            n_active: self.batches.saturating_sub(self.inactive),
+            // `KeffSettings` counts generations, OpenMC's settings batches.
+            n_inactive: self.inactive * self.generations_per_batch.max(1),
+            n_active: self.batches.saturating_sub(self.inactive) * self.generations_per_batch.max(1),
             seed: self.seed,
             compute: self.compute,
             external_source: match &self.source {

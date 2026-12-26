@@ -17,114 +17,156 @@
 //! is 80 % right is a file that fails on the other code's reader with a
 //! confusing error.
 //!
-//! # Verified against an independent reader
+//! # Checked against OpenMC
 //!
-//! Round-tripping through this crate's own reader would only prove the two
-//! halves of one codec agree. All three files were opened with **`h5py`**
-//! (3.16.0) on 2026-09-22 and every attribute and dataset read back correctly:
-//!
-//! ```text
-//! statepoint.h5  attrs {current_batch: 30, filetype: b'statepoint',
-//!                       n_inactive: 10, n_particles: 1000,
-//!                       seed: [3735928559, 305419896], version: [18, 0]}
-//!                k_generation (30,)  source_bank/sites (35,)
-//!                tallies/tally 1/sum (3,)  .../sum_sq (3,)
-//! source.h5      attrs {columns: b'x y z u v w E wgt', n_sites: 4,
-//!                       total_weight: 1.0, version: [1, 0]}
-//! summary.h5     geometry/cell_ids (2,)
-//!                materials/material 1/atom_density [0.044994, 0.0024984]
-//! ```
-//!
-//! The seed halves `[3735928559, 305419896]` reassemble to
-//! `0xDEADBEEF12345678` exactly, which is the property the exact-restart
-//! guarantee rests on.
+//! `outram-mc-libs/tests/statepoint_restart_openmc.rs` restarts this
+//! workspace from OpenMC's state point and OpenMC from ours; record in
+//! `outram-mc-libs/verification_and_validation/statepoint_restart/`.
 //!
 //! # What is deliberately not written
 //!
-//! Tally **results** are written as their raw first and second moments plus
-//! the realisation count, not as pre-divided means. A mean written without its
-//! `n` cannot be combined with another file's, and combining state points is
-//! most of why one writes them.
+//! A tally's definition (filters, nuclides, scores) is not written, only its
+//! `results`: OpenMC restarts from the model's own definitions, but
+//! `openmc.StatePoint` cannot describe these tallies. The leakage row of
+//! `global_tallies` is written as given.
 
 #[cfg(not(any(feature = "std", test)))]
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
 use std::path::Path;
 
-use hdf5_pure::{AttrValue, FileBuilder};
+use hdf5_pure::{
+    make_f64_type, make_i32_type, AttrValue, CharacterSet, CompoundTypeBuilder, Datatype, File,
+    FileBuilder, StringPadding,
+};
 
 use crate::error::NjoyError;
 
-/// `VERSION_STATEPOINT` — OpenMC's state-point format version.
-pub const VERSION_STATEPOINT: [i64; 2] = [18, 0];
+/// `VERSION_STATEPOINT` — OpenMC's state-point format version (v0.16.0).
+pub const VERSION_STATEPOINT: [i64; 2] = [18, 2];
+/// Bytes of one `source_bank` record: `r`, `u`, `E`, `time`, `wgt`,
+/// `delayed_group`, `surf_id`, `particle`, packed.
+const SOURCE_SITE_SIZE: u32 = 84;
 /// `VERSION_SUMMARY`.
 pub const VERSION_SUMMARY: [i64; 2] = [6, 0];
 /// `VERSION_SOURCE`.
 pub const VERSION_SOURCE: [i64; 2] = [1, 0];
 
-/// One tally's accumulated moments, as a state point stores them.
+/// One tally's `results` in a state point.
 #[derive(Debug, Clone, PartialEq)]
-pub struct TallyMoments {
+pub struct TallyResults {
     /// The tally's id.
     pub id: i32,
     /// Its name.
     pub name: String,
-    /// Per-bin sum of the realisation values.
+    /// Filter combinations: the first axis of `results`.
+    pub n_filter_bins: usize,
+    /// Nuclides times scores: the second axis.
+    pub n_score_bins: usize,
+    /// Per-bin sum of the realisation values, row-major over the two axes.
     pub sum: Vec<f64>,
     /// Per-bin sum of their squares.
     pub sum_sq: Vec<f64>,
     /// Number of realisations behind `sum` and `sum_sq`.
-    ///
-    /// **Written, not divided out.** A mean without its `n` cannot be combined
-    /// with another state point's, and combining is most of why state points
-    /// exist.
     pub n_realizations: u64,
 }
 
-/// Everything a state point records.
-#[derive(Debug, Clone, PartialEq)]
-pub struct StatePointData {
-    /// Generations completed.
-    pub generations_done: usize,
-    /// Inactive generations the run was configured with.
-    pub n_inactive: usize,
-    /// Histories per generation.
-    pub n_particles: usize,
-    /// Master RNG seed. One `u64` suffices in this workspace — a particle's
-    /// stream is reconstructible from its id — where OpenMC carries an array.
-    pub rng_master_seed: u64,
-    /// Per-generation eigenvalues, all generations.
-    pub k_by_generation: Vec<f64>,
-    /// The fission bank as `(x, y, z, u, v, w, E)` per site.
-    pub source_bank: Vec<[f64; 7]>,
-    /// Tallies.
-    pub tallies: Vec<TallyMoments>,
+/// One `source_bank` record (`SourceSite`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SourceSiteRecord {
+    /// Position [cm].
+    pub r: [f64; 3],
+    /// Direction.
+    pub u: [f64; 3],
+    /// Energy [eV].
+    pub e: f64,
+    /// Birth time [s].
+    pub time: f64,
+    /// Weight.
+    pub wgt: f64,
+    /// 0 prompt, `g + 1` delayed group `g`.
+    pub delayed_group: i32,
+    /// Surface it was banked on; 0 for none.
+    pub surf_id: i32,
+    /// PDG code; 2112 for a neutron.
+    pub particle: i32,
 }
 
-/// Write a state point.
+/// What a continuous-energy eigenvalue state point records
+/// (`openmc_statepoint_write`, `src/state_point.cpp`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct StatePointData {
+    /// Master RNG seed.
+    pub seed: u64,
+    /// RNG stride.
+    pub stride: u64,
+    /// Histories per generation.
+    pub n_particles: usize,
+    /// Batches the run was configured with.
+    pub n_batches: usize,
+    /// Inactive batches.
+    pub n_inactive: usize,
+    /// Generations per batch.
+    pub generations_per_batch: usize,
+    /// Batches completed.
+    pub current_batch: usize,
+    /// Per-generation eigenvalues, all generations.
+    pub k_generation: Vec<f64>,
+    /// Sums of the products `k_col k_abs`, `k_col k_tra`, `k_abs k_tra`.
+    pub k_cross: [f64; 3],
+    /// Combined `k` and its standard deviation.
+    pub k_combined: [f64; 2],
+    /// `global_tallies`: (value, sum, sum_sq) of the collision, absorption,
+    /// track-length and leakage tallies.
+    pub global_tallies: [[f64; 3]; 4],
+    /// Realisations behind `global_tallies`.
+    pub n_realizations: u64,
+    /// The fission bank.
+    pub source_bank: Vec<SourceSiteRecord>,
+    /// Tallies.
+    pub tallies: Vec<TallyResults>,
+}
+
+fn error(what: impl core::fmt::Display) -> NjoyError {
+    NjoyError::Hdf5(format!("statepoint: {what}"))
+}
+
+fn source_datatype() -> Result<Datatype, NjoyError> {
+    let pos = CompoundTypeBuilder::new().f64_field("x").f64_field("y").f64_field("z").build();
+    CompoundTypeBuilder::with_size(SOURCE_SITE_SIZE)
+        .field("r", 0, pos.clone())
+        .field("u", 24, pos)
+        .field("E", 48, make_f64_type())
+        .field("time", 56, make_f64_type())
+        .field("wgt", 64, make_f64_type())
+        .field("delayed_group", 72, make_i32_type())
+        .field("surf_id", 76, make_i32_type())
+        .field("particle", 80, make_i32_type())
+        .build()
+        .map_err(|e| error(format!("source datatype: {e:?}")))
+}
+
+/// Write a state point in OpenMC's layout, so that `openmc -r` restarts from
+/// it.
 ///
 /// # Errors
 ///
 /// Mismatched moment arrays, a zero realisation count on a tally that has
 /// scored, or an I/O failure.
-pub fn write_statepoint<P: AsRef<Path>>(
-    path: P,
-    data: &StatePointData,
-) -> Result<(), NjoyError> {
+pub fn write_statepoint<P: AsRef<Path>>(path: P, data: &StatePointData) -> Result<(), NjoyError> {
     for t in &data.tallies {
-        if t.sum.len() != t.sum_sq.len() {
-            return Err(NjoyError::Hdf5(format!(
-                "tally {}: sum has {} bins and sum_sq has {}",
+        let bins = t.n_filter_bins * t.n_score_bins;
+        if t.sum.len() != bins || t.sum_sq.len() != bins {
+            return Err(error(format!(
+                "tally {}: {bins} bins, sum has {} and sum_sq has {}",
                 t.id,
                 t.sum.len(),
                 t.sum_sq.len()
             )));
         }
         if t.n_realizations == 0 && t.sum.iter().any(|&v| v != 0.0) {
-            return Err(NjoyError::Hdf5(format!(
-                "tally {} has scores but zero realisations. A reader dividing by n \
-                 would produce an infinity, and one that guessed n would produce a \
-                 plausible wrong mean.",
+            return Err(error(format!(
+                "tally {} has scores but zero realisations: a reader would divide by zero",
                 t.id
             )));
         }
@@ -133,64 +175,223 @@ pub fn write_statepoint<P: AsRef<Path>>(
     let mut b = FileBuilder::new();
     b.set_attr("filetype", AttrValue::AsciiString("statepoint".into()));
     b.set_attr("version", AttrValue::I64Array(VERSION_STATEPOINT.to_vec()));
-    b.set_attr("n_particles", AttrValue::I64(data.n_particles as i64));
-    b.set_attr("n_inactive", AttrValue::I64(data.n_inactive as i64));
-    b.set_attr(
-        "current_batch",
-        AttrValue::I64(data.generations_done as i64),
-    );
-    b.set_attr("run_mode", AttrValue::AsciiString("eigenvalue".into()));
-    // Written as two i64 halves: HDF5 has no unsigned-64 attribute in the
-    // pure-Rust writer, and truncating a seed to i64 would silently alias two
-    // different seeds onto one recorded value.
-    b.set_attr(
-        "seed",
-        AttrValue::I64Array(vec![
-            (data.rng_master_seed >> 32) as i64,
-            (data.rng_master_seed & 0xFFFF_FFFF) as i64,
-        ]),
-    );
+    b.set_attr("photon_transport", AttrValue::I32(0));
+    b.set_attr("source_present", AttrValue::I32(1));
+    // As OpenMC: no results before the first active batch.
+    let present = data.tallies.iter().any(|t| t.n_realizations > 0);
+    b.set_attr("tallies_present", AttrValue::I32(i32::from(present)));
 
-    b.create_dataset("k_generation")
-        .with_f64_data(&data.k_by_generation);
-
-    // The source bank, flattened row-major as (n_sites, 7).
-    {
-        let mut flat = Vec::with_capacity(data.source_bank.len() * 7);
-        for s in &data.source_bank {
-            flat.extend_from_slice(s);
-        }
-        let mut g = b.create_group("source_bank");
-        g.set_attr("n_sites", AttrValue::I64(data.source_bank.len() as i64));
-        g.set_attr(
-            "columns",
-            AttrValue::AsciiString("x y z u v w E".into()),
-        );
-        g.create_dataset("sites").with_f64_data(&flat);
-        b.add_group(g.finish());
+    let integers = [
+        ("seed", data.seed as i64),
+        ("stride", data.stride as i64),
+        ("n_particles", data.n_particles as i64),
+        ("n_batches", data.n_batches as i64),
+        ("current_batch", data.current_batch as i64),
+        ("n_inactive", data.n_inactive as i64),
+        ("generations_per_batch", data.generations_per_batch as i64),
+        ("n_realizations", data.n_realizations as i64),
+    ];
+    for (name, value) in integers {
+        b.create_dataset(name).with_i64_data(&[value]).with_shape(&[]);
     }
+    for (name, value) in [("energy_mode", "continuous-energy"), ("run_mode", "eigenvalue")] {
+        let dt = Datatype::String {
+            size: value.len() as u32,
+            padding: StringPadding::NullPad,
+            charset: CharacterSet::Ascii,
+        };
+        b.create_dataset(name).with_raw_data(dt, value.as_bytes().to_vec(), 1).with_shape(&[]);
+    }
+    b.create_dataset("k_generation").with_f64_data(&data.k_generation);
+    for (name, value) in [("k_col_abs", data.k_cross[0]), ("k_col_tra", data.k_cross[1]), ("k_abs_tra", data.k_cross[2])] {
+        b.create_dataset(name).with_f64_data(&[value]).with_shape(&[]);
+    }
+    b.create_dataset("k_combined").with_f64_data(&data.k_combined);
+    let globals: Vec<f64> = data.global_tallies.iter().flatten().copied().collect();
+    b.create_dataset("global_tallies").with_f64_data(&globals).with_shape(&[4, 3]);
+
+    let mut raw = Vec::with_capacity(data.source_bank.len() * SOURCE_SITE_SIZE as usize);
+    for s in &data.source_bank {
+        for v in s.r.iter().chain(&s.u).chain(&[s.e, s.time, s.wgt]) {
+            raw.extend_from_slice(&v.to_le_bytes());
+        }
+        for v in [s.delayed_group, s.surf_id, s.particle] {
+            raw.extend_from_slice(&v.to_le_bytes());
+        }
+    }
+    b.create_dataset("source_bank").with_compound_data(source_datatype()?, raw, data.source_bank.len() as u64);
 
     {
         let mut tg = b.create_group("tallies");
         tg.set_attr("n_tallies", AttrValue::I64(data.tallies.len() as i64));
+        if !data.tallies.is_empty() {
+            tg.set_attr("ids", AttrValue::I64Array(data.tallies.iter().map(|t| i64::from(t.id)).collect()));
+        }
         for t in &data.tallies {
             let mut g = tg.create_group(&format!("tally {}", t.id));
-            g.set_attr("id", AttrValue::I32(t.id));
-            g.set_attr("name", AttrValue::AsciiString(t.name.clone().into()));
-            g.set_attr(
-                "n_realizations",
-                AttrValue::I64(t.n_realizations as i64),
-            );
-            g.set_attr("n_bins", AttrValue::I64(t.sum.len() as i64));
-            g.create_dataset("sum").with_f64_data(&t.sum);
-            g.create_dataset("sum_sq").with_f64_data(&t.sum_sq);
+            g.set_attr("internal", AttrValue::I32(0));
+            g.create_dataset("n_realizations").with_i64_data(&[t.n_realizations as i64]).with_shape(&[]);
+            if present {
+                let results: Vec<f64> = t.sum.iter().zip(&t.sum_sq).flat_map(|(&a, &b)| [a, b]).collect();
+                g.create_dataset("results")
+                    .with_f64_data(&results)
+                    .with_shape(&[t.n_filter_bins as u64, t.n_score_bins as u64, 2]);
+            }
             tg.add_group(g.finish());
         }
         b.add_group(tg.finish());
     }
 
-    b.write(path.as_ref())
-        .map_err(|e| NjoyError::Hdf5(format!("writing statepoint: {e}")))
+    b.write(path.as_ref()).map_err(|e| error(format!("writing: {e}")))
+}
+
+fn numbers(file: &File, name: &str) -> Result<Vec<f64>, NjoyError> {
+    file.dataset(name).and_then(|d| d.read_f64()).map_err(|e| error(format!("{name}: {e}")))
+}
+
+fn integers(file: &File, name: &str) -> Result<Vec<i64>, NjoyError> {
+    file.dataset(name).and_then(|d| d.read_i64()).map_err(|e| error(format!("{name}: {e}")))
+}
+
+fn scalar(file: &File, name: &str) -> Result<i64, NjoyError> {
+    integers(file, name)?.first().copied().ok_or_else(|| error(format!("{name} is empty")))
+}
+
+fn real(file: &File, name: &str) -> Result<f64, NjoyError> {
+    numbers(file, name)?.first().copied().ok_or_else(|| error(format!("{name} is empty")))
+}
+
+/// The `source_bank` records, each member found by name.
+fn read_source_records(file: &File) -> Result<Vec<SourceSiteRecord>, NjoyError> {
+    let dataset = file.dataset("source_bank").map_err(|e| error(format!("source_bank: {e}")))?;
+    let datatype = dataset.datatype().map_err(|e| error(format!("source_bank: {e}")))?;
+    let Datatype::Compound { size, members } = datatype else {
+        return Err(error("source_bank is not a compound dataset"));
+    };
+    let mut at = [0usize; 8];
+    for (slot, (name, bytes)) in at.iter_mut().zip([
+        ("r", 24),
+        ("u", 24),
+        ("E", 8),
+        ("time", 8),
+        ("wgt", 8),
+        ("delayed_group", 4),
+        ("surf_id", 4),
+        ("particle", 4),
+    ]) {
+        match members.iter().find(|m| m.name == name) {
+            Some(m) if m.datatype.type_size() == bytes && m.byte_offset + u64::from(bytes) <= u64::from(size) => {
+                *slot = m.byte_offset as usize;
+            }
+            _ => return Err(error(format!("source_bank has no {bytes}-byte member {name}"))),
+        }
+    }
+    let raw = dataset.read_raw().map_err(|e| error(format!("source_bank: {e}")))?;
+    let [r, u, e, time, wgt, delayed_group, surf_id, particle] = at;
+    Ok(raw
+        .chunks_exact(size as usize)
+        .map(|b| {
+            let d = |o: usize| {
+                let mut v = [0; 8];
+                v.copy_from_slice(&b[o..o + 8]);
+                f64::from_le_bytes(v)
+            };
+            let i = |o: usize| {
+                let mut v = [0; 4];
+                v.copy_from_slice(&b[o..o + 4]);
+                i32::from_le_bytes(v)
+            };
+            SourceSiteRecord {
+                r: [d(r), d(r + 8), d(r + 16)],
+                u: [d(u), d(u + 8), d(u + 16)],
+                e: d(e),
+                time: d(time),
+                wgt: d(wgt),
+                delayed_group: i(delayed_group),
+                surf_id: i(surf_id),
+                particle: i(particle),
+            }
+        })
+        .collect())
+}
+
+/// Read a continuous-energy eigenvalue state point, OpenMC's or one written
+/// by [`write_statepoint`]. `tally_ids` names the tallies wanted; one with no
+/// realisations yet comes back with empty sums.
+///
+/// # Errors
+///
+/// A file that is not such a state point, or lacks a wanted tally.
+pub fn read_statepoint<P: AsRef<Path>>(path: P, tally_ids: &[i32]) -> Result<StatePointData, NjoyError> {
+    let bytes = std::fs::read(path.as_ref()).map_err(|e| error(format!("{}: {e}", path.as_ref().display())))?;
+    let file = File::from_bytes(bytes).map_err(|e| error(format!("open: {e}")))?;
+    let mode = file
+        .dataset("run_mode")
+        .and_then(|d| d.read_string())
+        .map_err(|e| error(format!("run_mode: {e}")))?;
+    if mode.first().map(|m| m.trim_end_matches('\0')) != Some("eigenvalue") {
+        return Err(error(format!("run_mode is {mode:?}, only eigenvalue restarts are read")));
+    }
+
+    let mut global_tallies = [[0.0; 3]; 4];
+    let flat = numbers(&file, "global_tallies")?;
+    if flat.len() != 12 {
+        return Err(error(format!("global_tallies has {} values, not 12", flat.len())));
+    }
+    for (row, values) in global_tallies.iter_mut().zip(flat.chunks_exact(3)) {
+        row.copy_from_slice(values);
+    }
+    let combined = numbers(&file, "k_combined")?;
+    let k_combined = match combined.as_slice() {
+        &[k, sd] => [k, sd],
+        _ => return Err(error("k_combined is not a pair")),
+    };
+
+    let mut tallies = Vec::with_capacity(tally_ids.len());
+    for &id in tally_ids {
+        let at = |what: &str| format!("tallies/tally {id}/{what}");
+        let n_realizations = scalar(&file, &at("n_realizations"))? as u64;
+        let mut tally = TallyResults {
+            id,
+            name: String::new(),
+            n_filter_bins: 0,
+            n_score_bins: 0,
+            sum: Vec::new(),
+            sum_sq: Vec::new(),
+            n_realizations,
+        };
+        // A state point from before the first active batch has no results.
+        if n_realizations > 0 {
+            let results = file.dataset(&at("results")).map_err(|e| error(format!("tally {id}: {e}")))?;
+            let shape = results.shape().map_err(|e| error(format!("tally {id}: {e}")))?;
+            let &[n_filter_bins, n_score_bins, 2] = shape.as_slice() else {
+                return Err(error(format!("tally {id}: results has shape {shape:?}")));
+            };
+            let values = results.read_f64().map_err(|e| error(format!("tally {id}: {e}")))?;
+            tally.n_filter_bins = n_filter_bins as usize;
+            tally.n_score_bins = n_score_bins as usize;
+            tally.sum = values.iter().copied().step_by(2).collect();
+            tally.sum_sq = values.iter().copied().skip(1).step_by(2).collect();
+        }
+        tallies.push(tally);
+    }
+
+    Ok(StatePointData {
+        seed: scalar(&file, "seed")? as u64,
+        stride: scalar(&file, "stride")? as u64,
+        n_particles: scalar(&file, "n_particles")? as usize,
+        n_batches: scalar(&file, "n_batches")? as usize,
+        n_inactive: scalar(&file, "n_inactive")? as usize,
+        generations_per_batch: scalar(&file, "generations_per_batch")? as usize,
+        current_batch: scalar(&file, "current_batch")? as usize,
+        k_generation: numbers(&file, "k_generation")?,
+        k_cross: [real(&file, "k_col_abs")?, real(&file, "k_col_tra")?, real(&file, "k_abs_tra")?],
+        k_combined,
+        global_tallies,
+        n_realizations: scalar(&file, "n_realizations")? as u64,
+        source_bank: read_source_records(&file)?,
+        tallies,
+    })
 }
 
 /// One material as a summary records it.
@@ -305,15 +506,35 @@ mod tests {
 
     fn data() -> StatePointData {
         StatePointData {
-            generations_done: 30,
-            n_inactive: 10,
+            seed: 0xDEAD_BEEF_1234_5678,
+            stride: 152_917,
             n_particles: 1000,
-            rng_master_seed: 0xDEAD_BEEF_1234_5678,
-            k_by_generation: (0..30).map(|i| 1.0 + i as f64 * 1.0e-3).collect(),
-            source_bank: (0..5).map(|i| [i as f64; 7]).collect(),
-            tallies: vec![TallyMoments {
-                id: 1,
-                name: "flux".into(),
+            n_batches: 40,
+            n_inactive: 10,
+            generations_per_batch: 1,
+            current_batch: 30,
+            k_generation: (0..30).map(|i| 1.0 + f64::from(i) * 1.0e-3).collect(),
+            k_cross: [1.0, 2.0, 3.0],
+            k_combined: [1.01, 0.002],
+            global_tallies: [[0.0, 20.0, 21.0]; 4],
+            n_realizations: 20,
+            source_bank: (0..5)
+                .map(|i| SourceSiteRecord {
+                    r: [f64::from(i), 2.0, 3.0],
+                    u: [0.0, 0.0, 1.0],
+                    e: 2.0e6,
+                    time: 1.0e-7,
+                    wgt: 0.5,
+                    delayed_group: i,
+                    surf_id: 0,
+                    particle: 2112,
+                })
+                .collect(),
+            tallies: vec![TallyResults {
+                id: 7,
+                name: String::new(),
+                n_filter_bins: 3,
+                n_score_bins: 1,
                 sum: vec![1.0, 2.0, 3.0],
                 sum_sq: vec![1.0, 4.0, 9.0],
                 n_realizations: 20,
@@ -321,14 +542,13 @@ mod tests {
         }
     }
 
-    /// A state point writes and is a non-trivial file.
+    /// Every field comes back from the file as written, the 64-bit seed
+    /// included.
     #[test]
-    fn a_statepoint_writes() {
+    fn a_statepoint_reads_back_as_written() {
         let p = tmp("statepoint.h5");
         write_statepoint(&p, &data()).unwrap();
-        let n = std::fs::metadata(&p).unwrap().len();
-        println!("wrote {} ({n} bytes)", p.display());
-        assert!(n > 1000, "suspiciously small state point: {n} bytes");
+        assert_eq!(read_statepoint(&p, &[7]).unwrap(), data());
     }
 
     /// **A tally with scores and zero realisations is refused.**
@@ -390,23 +610,5 @@ mod tests {
         )
         .unwrap();
         assert!(std::fs::metadata(&p).unwrap().len() > 500);
-    }
-
-    /// **The 64-bit seed survives the round trip through two i64 halves.**
-    ///
-    /// Truncating it to one i64 would silently alias two different seeds onto
-    /// one recorded value, which is fatal to the exact-restart guarantee the
-    /// whole state point exists for.
-    #[test]
-    fn the_seed_is_not_truncated() {
-        let seed: u64 = 0xDEAD_BEEF_1234_5678;
-        let hi = (seed >> 32) as i64;
-        let lo = (seed & 0xFFFF_FFFF) as i64;
-        let back = ((hi as u64) << 32) | (lo as u64);
-        assert_eq!(back, seed);
-        // And the top bit, which is where an i64 truncation would bite.
-        let seed: u64 = u64::MAX;
-        let back = (((seed >> 32) as i64 as u64) << 32) | ((seed & 0xFFFF_FFFF) as i64 as u64);
-        assert_eq!(back, seed);
     }
 }
