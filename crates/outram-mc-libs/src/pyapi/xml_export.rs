@@ -757,7 +757,6 @@ fn parameters(tag: &'static str, kind: &str, values: &[f64]) -> Element {
 fn independent_source(source: &IndependentSource) -> Result<Element, XmlExportError> {
     use crate::source::angle::AngleKind;
     use crate::source::energy::EnergyKind;
-    use crate::source::spatial::SpatialKind;
     let mut e = Element::new("source");
     e.set("type", "independent");
     e.set("strength", py_repr(source.strength));

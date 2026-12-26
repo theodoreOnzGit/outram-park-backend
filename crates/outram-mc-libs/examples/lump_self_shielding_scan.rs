@@ -66,10 +66,11 @@
 //!
 //! (The 2026-09-11 `vv_gate` table below was taken at `HIST=4000`; these rows
 //! are at the default 50 000, hence the smaller sigmas.) Quote these numbers.
+use outram_mc_libs::outrammc as openmc;
 use petir::mathf::RealMath;
 use njoy_outram_park_fork::reference_data::reference_endf;
 use outram_mc_libs::geometry::surface::BoundaryType;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::pebble_beds::fhr_pebble::fhr_pebble_geometry;
 use outram_mc_libs::physics::slowing_down::*;
@@ -174,14 +175,23 @@ fn main() {
     );
 
     // Two-region materials: volume-weighted back to the average above.
-    let comp = |v: &[(usize, f64)]| -> Vec<NuclideComponent> {
-        v.iter()
-            .map(|&(nuclide_idx, atom_density)| NuclideComponent::new(nuclide_idx, atom_density))
-            .collect()
+    let material = |id: i32, name: &str, composition: &[(&str, f64)]| {
+        composition
+            .iter()
+            .fold(
+                openmc::Material::new(name)
+                    .id(id)
+                    .temperature(uom::si::f64::ThermodynamicTemperature::new::<
+                        uom::si::thermodynamic_temperature::kelvin,
+                    >(TEMP)),
+                |m, (n, density)| m.add_nuclide(n, *density),
+            )
+            .bind(&nuclides)
+            .expect("every named nuclide is loaded")
     };
-    let fuel = Material::new(1, "U-238 lump", comp(&[(1, n_u8_avg / vfrac)]), TEMP);
-    let moderator = Material::new(2, "graphite", comp(&[(0, n_c_avg / (1.0 - vfrac))]), TEMP);
-    let homogeneous = Material::new(3, "homogenised", comp(&[(0, n_c_avg), (1, n_u8_avg)]), TEMP);
+    let fuel = material(1, "U-238 lump", &[("U238", n_u8_avg / vfrac)]);
+    let moderator = material(2, "graphite", &[("C12", n_c_avg / (1.0 - vfrac))]);
+    let homogeneous = material(3, "homogenised", &[("C12", n_c_avg), ("U238", n_u8_avg)]);
 
     // ── Control ────────────────────────────────────────────────────────────
     // The SAME walker on a cell whose two regions carry the HOMOGENISED
