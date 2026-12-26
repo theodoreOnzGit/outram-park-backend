@@ -142,6 +142,52 @@ fn attr_vec_i64(attrs: &BTreeMap<String, AttrValue>, k: &str) -> Vec<i64> {
     }
 }
 
+/// The root attribute `nuclides` and the temperatures of one table of a
+/// `data_thermal` file, without reading its cross sections
+/// (`ThermalScattering::ThermalScattering`, `src/thermal.cpp`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ThermalHeader {
+    /// Table name, e.g. `c_Graphite`.
+    pub table: String,
+    /// The nuclides the table binds to.
+    pub nuclides: Vec<String>,
+    /// `(label, temperature [K])` for every temperature group, from `kTs`.
+    pub temperatures: Vec<(String, f64)>,
+}
+
+/// Read the [`ThermalHeader`] of the first table in `path`.
+///
+/// # Errors
+///
+/// An unreadable file, or one without a `nuclides` attribute or `kTs`.
+pub fn read_thermal_header<P: AsRef<Path>>(path: P) -> Result<ThermalHeader, NjoyError> {
+    let bytes = std::fs::read(path.as_ref())?;
+    let f = File::from_bytes(bytes).map_err(|x| e(format!("open: {x}")))?;
+    let groups = f.root().groups().map_err(|x| e(format!("root groups: {x}")))?;
+    let table = groups.first().cloned().ok_or_else(|| e("data_thermal file has no table".into()))?;
+    let top = f.group(&table).map_err(|x| e(format!("{table}: {x}")))?;
+    let attrs = sorted(top.attrs().map_err(|x| e(format!("{table} attrs: {x}")))?);
+    let nuclides: Vec<String> = match attrs.get("nuclides") {
+        Some(
+            AttrValue::AsciiStringArray(v) | AttrValue::StringArray(v) | AttrValue::VarLenAsciiArray(v),
+        ) => v.iter().map(|s| s.trim_end_matches('\0').to_string()).collect(),
+        other => return Err(e(format!("{table}: no `nuclides` list (found {other:?})"))),
+    };
+    let kts = f.group(&format!("{table}/kTs")).map_err(|x| e(format!("{table}/kTs: {x}")))?;
+    let mut temperatures = Vec::new();
+    for label in kts.datasets().map_err(|x| e(format!("{table}/kTs: {x}")))? {
+        let kt = kts
+            .dataset(&label)
+            .and_then(|d| d.read_f64())
+            .map_err(|x| e(format!("{table}/kTs/{label}: {x}")))?;
+        let Some(&kt) = kt.first() else {
+            return Err(e(format!("{table}/kTs/{label} is empty")));
+        };
+        temperatures.push((label, kt / crate::common::phys::BK_EV_PER_K));
+    }
+    Ok(ThermalHeader { table, nuclides, temperatures })
+}
+
 /// Read an OpenMC `data_thermal` HDF5 file for the requested `table_name` and
 /// `temp_label` (e.g. `Some("294K")`). Passing `None` picks the first table /
 /// first `*K` temperature group.

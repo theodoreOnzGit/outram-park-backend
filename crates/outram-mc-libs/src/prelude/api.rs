@@ -194,6 +194,8 @@ pub mod outrammc {
         #[cfg(feature = "std")]
         pub use njoy_outram_park_fork::hdf5::nuclide_read::read_nuclide_selected;
         #[cfg(feature = "std")]
+        pub use crate::data_library::{DataError, DataLibrary, ResonanceScattering, TemperatureSettings};
+        #[cfg(feature = "std")]
         pub use njoy_outram_park_fork::hdf5::thermal_read::read_thermal_selected;
         pub use njoy_outram_park_fork::wmp::WindowedMultipole;
         #[cfg(feature = "std")]
@@ -626,7 +628,7 @@ pub const COVERAGE: &[Entry] = &[
     Entry { module: "openmc.data", name: "Reaction", status: Status::Equivalent, rust: "`material::reaction` and `hdf5::nuclide_laws::Product`" },
     Entry { module: "openmc.data", name: "Product", status: Status::Equivalent, rust: "`material::reaction` and `hdf5::nuclide_laws::Product`" },
     Entry { module: "openmc.data", name: "FissionEnergyRelease", status: Status::Missing, rust: "" },
-    Entry { module: "openmc.data", name: "DataLibrary", status: Status::Equivalent, rust: "`interface::NuclearDataLibrary`" },
+    Entry { module: "openmc.data", name: "DataLibrary", status: Status::Equivalent, rust: "`data::DataLibrary` (`Model::load_data`); `interface::NuclearDataLibrary`" },
     Entry { module: "openmc.data", name: "Decay", status: Status::Equivalent, rust: "`hdf5::depletion_chain_from_endf` records" },
     Entry { module: "openmc.data", name: "FissionProductYields", status: Status::Equivalent, rust: "`hdf5::depletion_chain_from_endf` records" },
     Entry { module: "openmc.data", name: "WindowedMultipole", status: Status::Aliased, rust: "njoy_outram_park_fork::wmp::WindowedMultipole" },

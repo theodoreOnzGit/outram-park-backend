@@ -1459,6 +1459,15 @@ pub struct Settings {
     pub cumulative_secondary_cap: bool,
     /// Fixed source only: `openmc.Settings.shared_secondary_bank`.
     pub shared_secondary_bank: bool,
+    /// `openmc.Settings.ptables`: unresolved-resonance probability tables.
+    /// Read by [`Model::load_data`], as are the next two.
+    pub ptables: bool,
+    /// `openmc.Settings.temperature`.
+    #[cfg(feature = "std")]
+    pub temperature: crate::data_library::TemperatureSettings,
+    /// `openmc.Settings.resonance_scattering`; `None` is off, as OpenMC.
+    #[cfg(feature = "std")]
+    pub resonance_scattering: Option<crate::data_library::ResonanceScattering>,
     /// Every other knob (variance reduction, k trigger, ...). The fields above
     /// override it.
     pub options: KeffSettings,
@@ -1493,6 +1502,11 @@ impl Settings {
             cumulative_secondary_cap: false,
             shared_secondary_bank: false,
             options,
+            ptables: true,
+            #[cfg(feature = "std")]
+            temperature: Default::default(),
+            #[cfg(feature = "std")]
+            resonance_scattering: None,
         }
     }
 
@@ -1514,6 +1528,11 @@ impl Settings {
             cumulative_secondary_cap: false,
             shared_secondary_bank: false,
             options: options.clone(),
+            ptables: true,
+            #[cfg(feature = "std")]
+            temperature: Default::default(),
+            #[cfg(feature = "std")]
+            resonance_scattering: None,
         }
     }
 

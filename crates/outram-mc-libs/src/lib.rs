@@ -207,6 +207,10 @@ pub mod prelude;
 
 /// A Python-like way to write a model; exported as `prelude::api::outrammc`.
 pub mod pyapi;
+
+/// `openmc.data.DataLibrary` and loading a model's nuclear data.
+#[cfg(feature = "std")]
+pub mod data_library;
 /// OpenMC XML input reader (gh:#2201).
 pub mod openmc_xml;
 

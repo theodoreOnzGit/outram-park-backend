@@ -104,6 +104,51 @@ impl ReadReaction {
     }
 }
 
+/// What a neutron `.h5` holds, read without any cross section.
+#[derive(Debug, Clone, PartialEq)]
+pub struct NuclideHeader {
+    /// `(label, temperature [K])` for every temperature, from `kTs`.
+    pub temperatures: Vec<(String, f64)>,
+    /// Whether it carries the 0 K elastic (resonance scattering needs it).
+    pub has_zero_kelvin: bool,
+}
+
+/// Read the [`NuclideHeader`] of `path`.
+///
+/// # Errors
+///
+/// An unreadable file, or one without a nuclide group or `kTs`.
+pub fn read_nuclide_header<P: AsRef<Path>>(path: P) -> Result<NuclideHeader, NjoyError> {
+    let bytes = std::fs::read(path.as_ref())?;
+    let f = File::from_bytes(bytes).map_err(|x| e(format!("open: {x}")))?;
+    let name = f
+        .root()
+        .groups()
+        .map_err(|x| e(format!("list groups: {x}")))?
+        .into_iter()
+        .next()
+        .ok_or_else(|| e("no nuclide group in the file".into()))?;
+    let kts = f.group(&format!("/{name}/kTs")).map_err(|x| e(format!("{name}/kTs: {x}")))?;
+    let mut temperatures = Vec::new();
+    for label in kts.datasets().map_err(|x| e(format!("kTs: {x}")))? {
+        let kt = kts
+            .dataset(&label)
+            .and_then(|d| d.read_f64())
+            .map_err(|x| e(format!("kTs/{label}: {x}")))?;
+        let Some(&kt) = kt.first() else {
+            return Err(e(format!("kTs/{label} is empty")));
+        };
+        temperatures.push((label, kt / crate::common::phys::BK_EV_PER_K));
+    }
+    let grids = f.group(&format!("/{name}/energy")).map_err(|x| e(format!("{name}/energy: {x}")))?;
+    let has_zero_kelvin = grids
+        .datasets()
+        .map_err(|x| e(format!("energy: {x}")))?
+        .iter()
+        .any(|l| l == "0K");
+    Ok(NuclideHeader { temperatures, has_zero_kelvin })
+}
+
 /// A nuclide read back from an OpenMC neutron `.h5`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ReadNuclide {

@@ -57,7 +57,7 @@ use njoy_outram_park_fork::wmp::WmpLibrary;
 use njoy_outram_park_fork::hdf5::thermal_read::read_thermal_selected;
 use outram_mc_libs::outrammc::{Direction, Position};
 use outram_mc_libs::outrammc::surfaces::SurfaceKind;
-use outram_mc_libs::outrammc::data::Nuclide;
+use outram_mc_libs::outrammc::data::{DataLibrary, Nuclide, ResonanceScattering};
 use outram_mc_libs::outrammc::data::ThermalScattering;
 use outram_mc_libs::outrammc::{self, cm, BoundaryType::Reflective, Cell, Geometry, HexLattice, RectLattice, Universe};
 use outram_mc_libs::outrammc::lib::FixedSource;
@@ -84,25 +84,6 @@ fn library() -> PathBuf {
     }
 }
 
-/// A nuclide as these decks use it: 294 K, no 0 K elastic (neither deck turns
-/// resonance scattering on).
-fn nuclide(name: &str) -> Nuclide {
-    nuclide_at(name, "294K")
-}
-
-/// [`nuclide`] from the library's data at `label`.
-fn nuclide_at(name: &str, label: &str) -> Nuclide {
-    let path = library().join("neutron").join(format!("{name}.h5"));
-    let read = match read_nuclide_selected(&path, Some(label), &[]) {
-        Ok(read) => read,
-        Err(e) => panic!("{}: {e}", path.display()),
-    };
-    match Nuclide::from_hdf5(&read, name) {
-        Ok(built) => built,
-        Err(e) => panic!("{name}: {e}"),
-    }
-}
-
 /// `<resonance_scattering>`: the method, the energy window \[eV\] and the
 /// nuclides it applies to.
 #[derive(Clone, Copy)]
@@ -113,37 +94,8 @@ struct Resonance {
     nuclides: &'static [&'static str],
 }
 
-/// [`nuclide`] with its 0 K elastic read and resonance elastic scattering on.
-fn resonant_nuclide(name: &str, resonance: Resonance) -> Nuclide {
-    let path = library().join("neutron").join(format!("{name}.h5"));
-    let read = match read_nuclide_selected(&path, Some("294K"), &["0K"]) {
-        Ok(read) => read,
-        Err(e) => panic!("{}: {e}", path.display()),
-    };
-    let built = match Nuclide::from_hdf5(&read, name) {
-        Ok(built) => built.with_dbrc(resonance.e_max),
-        Err(e) => panic!("{name}: {e}"),
-    };
-    assert!(built.has_dbrc(), "{name} has no 0 K elastic data");
-    built.with_resonance_scattering_method(resonance.method).with_resonance_scattering_energy_min(resonance.e_min)
-}
-
-/// The S(a,b) table nearest 293.6 K, as OpenMC's `nearest` picks it.
-fn thermal(table: &str) -> ThermalScattering {
-    let path = library().join("thermal").join(format!("{table}.h5"));
-    let mut last = String::new();
-    for label in ["294K", "296K", "300K"] {
-        match read_thermal_selected(&path, None, Some(label)) {
-            Ok(read) => return ThermalScattering::from_hdf5_thermal(read),
-            Err(e) => last = e.to_string(),
-        }
-    }
-    panic!("{}: {last}", path.display())
-}
-
-/// Run a deck and compare every generation with OpenMC. `bound` lists the
-/// nuclides each of the deck's S(a,b) tables applies to.
-fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, multipole: bool, resonance: Option<Resonance>, bound: &[(&str, &[&str])], openmc: &[u64], combined: (u64, u64), banks: &[u64], tallies: Vec<(Tally, usize, u64, &[&str])>, tracks: (usize, u64), lost: (usize, u64)) {
+/// Run a deck and compare every generation with OpenMC.
+fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, multipole: bool, resonance: Option<Resonance>, openmc: &[u64], combined: (u64, u64), banks: &[u64], tallies: Vec<(Tally, usize, u64, &[&str])>, tracks: (usize, u64), lost: (usize, u64)) {
     let log = TrackLog::new(TRACKS, STATES);
     let mut tracked = keff.clone();
     tracked.track_log = Some(log.clone());
@@ -151,7 +103,7 @@ fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: b
     let for_passes = geometry.clone();
     let settings = outrammc::Settings::from_keff(&keff, source);
     let mut model = outrammc::Model::new(geometry, settings);
-    let nuclides = load(&mut model, ptables, multipole, resonance, bound);
+    let nuclides = load(&mut model, ptables, multipole, resonance);
     // A tally trigger decides how long the run is, so the `k` run carries
     // the deck's triggered tally (the generator allows one).
     let mut triggered = tallies.iter().find(|t| !t.0.triggers.is_empty()).map(|(tally, _, _, split)| with_nuclides(tally.clone(), split, &nuclides));
@@ -165,7 +117,7 @@ fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: b
     assert_eq!(ours, Some(combined), "combined k and its standard deviation");
 
     let mut traced = traced;
-    let _ = load(&mut traced, ptables, multipole, resonance, bound);
+    let _ = load(&mut traced, ptables, multipole, resonance);
     if let Err(e) = traced.run(&nuclides) {
         panic!("{e}");
     }
@@ -180,7 +132,7 @@ fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: b
         passes.n_active = openmc.len() - passes.n_inactive;
     }
     let mut each = outrammc::Model::new(for_passes, outrammc::Settings::from_keff(&passes, source));
-    let _ = load(&mut each, ptables, multipole, resonance, bound);
+    let _ = load(&mut each, ptables, multipole, resonance);
     for (tally, bins, expected, split) in tallies {
         let mut tally = with_nuclides(tally, split, &nuclides);
         tally.triggers.clear();
@@ -210,9 +162,9 @@ fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: b
 
 /// The `<collision_track>` records against OpenMC's file, in order: FNV-1a
 /// over every field of every record.
-fn assert_collision_track(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, multipole: bool, resonance: Option<Resonance>, bound: &[(&str, &[&str])], config: CollisionTrackConfig, (n, expected): (usize, u64)) {
+fn assert_collision_track(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, multipole: bool, resonance: Option<Resonance>, config: CollisionTrackConfig, (n, expected): (usize, u64)) {
     let mut model = outrammc::Model::new(geometry, outrammc::Settings::from_keff(&keff, source));
-    let nuclides = load(&mut model, ptables, multipole, resonance, bound);
+    let nuclides = load(&mut model, ptables, multipole, resonance);
     let mut extra = ExtraScoring::new().with_collision_track(config);
     let mut iteration = CsgPowerIteration::new(&model.geometry, &model.materials, &nuclides, source, &keff);
     // The caller closes each generation: kept when active, dropped when not.
@@ -239,7 +191,7 @@ fn assert_collision_track(geometry: Geometry, source: SourceBox, keff: KeffSetti
 
 /// A `surf_source_write` eigenvalue run: the crossings of the active batches
 /// against OpenMC's file, in order. `surfaces` empty means every surface.
-fn assert_eigen_surface_source(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, multipole: bool, resonance: Option<Resonance>, bound: &[(&str, &[&str])], surfaces: &[&Surface], max_particles: usize, cell: Option<(i32, CellCrossing)>, (n, expected): (usize, u64)) {
+fn assert_eigen_surface_source(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, multipole: bool, resonance: Option<Resonance>, surfaces: &[&Surface], max_particles: usize, cell: Option<(i32, CellCrossing)>, (n, expected): (usize, u64)) {
     let mut recorder = SurfaceSource::recording(Vec::new(), max_particles);
     if !surfaces.is_empty() {
         let Some(FilterKind::Surface(filter)) = geometry.surface_filter(surfaces) else { panic!("surface not in the geometry") };
@@ -250,7 +202,7 @@ fn assert_eigen_surface_source(geometry: Geometry, source: SourceBox, keff: Keff
         recorder = recorder.with_cell(index, crossing);
     }
     let mut model = outrammc::Model::new(geometry, outrammc::Settings::from_keff(&keff, source));
-    let nuclides = load(&mut model, ptables, multipole, resonance, bound);
+    let nuclides = load(&mut model, ptables, multipole, resonance);
     let mut extra = ExtraScoring::new().with_surface_source(recorder);
     let mut iteration = CsgPowerIteration::new(&model.geometry, &model.materials, &nuclides, source, &keff);
     let mut generation = 0;
@@ -270,10 +222,10 @@ fn assert_eigen_surface_source(geometry: Geometry, source: SourceBox, keff: Keff
 
 /// The Shannon entropy of each generation's fission bank against OpenMC's
 /// statepoint `entropy`.
-fn assert_entropy(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, multipole: bool, resonance: Option<Resonance>, bound: &[(&str, &[&str])], mesh: RegularMesh, openmc: &[u64]) {
+fn assert_entropy(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: bool, multipole: bool, resonance: Option<Resonance>, mesh: RegularMesh, openmc: &[u64]) {
     let settings = outrammc::Settings::from_keff(&keff, source);
     let mut model = outrammc::Model::new(geometry, settings).entropy_mesh(Some(&mesh));
-    let nuclides = load(&mut model, ptables, multipole, resonance, bound);
+    let nuclides = load(&mut model, ptables, multipole, resonance);
     let result = match model.run(&nuclides) {
         Ok(result) => result,
         Err(e) => panic!("{e}"),
@@ -298,7 +250,7 @@ fn assert_lost(ours: &[LostParticle], (n, expected): (usize, u64)) {
 
 /// A fixed-source deck: every tally's digest, bit for bit. There is no k or
 /// source bank to compare.
-fn compare_fixed(geometry: Geometry, source: FixedSource, particles: usize, batches: usize, seed: u64, ptables: bool, multipole: bool, resonance: Option<Resonance>, cutoffs: (f64, f64), fission_neutrons: bool, shared_secondaries: bool, tune: fn(&mut VarianceReduction), bound: &[(&str, &[&str])], tallies: Vec<(Tally, usize, u64, &[&str])>, tracks: (usize, u64), lost: (usize, u64)) {
+fn compare_fixed(geometry: Geometry, source: FixedSource, particles: usize, batches: usize, seed: u64, ptables: bool, multipole: bool, resonance: Option<Resonance>, cutoffs: (f64, f64), fission_neutrons: bool, shared_secondaries: bool, tune: fn(&mut VarianceReduction), tallies: Vec<(Tally, usize, u64, &[&str])>, tracks: (usize, u64), lost: (usize, u64)) {
     let mut settings = outrammc::Settings::fixed_source(particles, batches).seed(seed);
     tune(&mut settings.options.variance_reduction);
     // `settings.cutoff`: energy [eV] and time [s].
@@ -307,7 +259,7 @@ fn compare_fixed(geometry: Geometry, source: FixedSource, particles: usize, batc
     settings.options.variance_reduction.create_fission_neutrons = fission_neutrons;
     settings.shared_secondary_bank = shared_secondaries;
     let mut model = outrammc::Model::new(geometry, settings);
-    let nuclides = load(&mut model, ptables, multipole, resonance, bound);
+    let nuclides = load(&mut model, ptables, multipole, resonance);
     for (tally, bins, expected, split) in tallies {
         let mut tally = with_nuclides(tally, split, &nuclides);
         let _ = model.run_fixed_source(&nuclides, &source, Some(&mut tally));
@@ -402,42 +354,17 @@ fn assert_tally(tally: &Tally, bins: usize, expected: u64) {
     assert_eq!(fnv(&values), expected, "tally {} sum and sum_sq", tally.id);
 }
 
-fn load(model: &mut outrammc::Model, ptables: bool, multipole: bool, resonance: Option<Resonance>, bound: &[(&str, &[&str])]) -> Vec<Nuclide> {
-    let mut cell_data: Vec<&str> = Vec::new();
-    for t in model.geometry.cells.iter().filter_map(|c| c.temperature) {
-        let mut nearest = ("294K", 294.0_f64);
-        for (label, k) in [("250K", 250.0), ("600K", 600.0), ("900K", 900.0), ("1200K", 1200.0), ("2500K", 2500.0)] {
-            if (t - k).abs() < (t - nearest.1).abs() {
-                nearest = (label, k);
-            }
-        }
-        if nearest.0 != "294K" && !cell_data.contains(&nearest.0) {
-            cell_data.push(nearest.0);
-        }
-    }
-    match model.load_with_thermal::<core::convert::Infallible>(
-        |name| {
-            let built = match resonance {
-                Some(r) if r.nuclides.contains(&name) => resonant_nuclide(name, r),
-                _ => nuclide(name),
-            };
-            // The library temperatures nearest the cells' own (upstream's
-            // `temperature_method = "nearest"`); 294 K is `built` itself.
-            let others = cell_data.iter().map(|label| nuclide_at(name, label)).collect();
-            let built = built.with_temperature_data(others);
-            let built = if ptables { built } else { built.without_urr_probability_tables() };
-            // `temperature_multipole`: the reference is given the embedded set
-            // of every nuclide that has resonance poles.
-            Ok(match WmpLibrary::core().get(name) {
-                Ok(wmp) if multipole && !wmp.poles.is_empty() => built.with_multipole_unchecked(wmp),
-                _ => built,
-            })
-        },
-        |table| match bound.iter().find(|b| b.0 == table) {
-            Some((_, nuclides)) => Ok((thermal(table), nuclides.iter().map(|n| n.to_string()).collect())),
-            None => panic!("no nuclides listed for {table}"),
-        },
-    ) {
+fn load(model: &mut outrammc::Model, ptables: bool, multipole: bool, resonance: Option<Resonance>) -> Vec<Nuclide> {
+    model.settings.ptables = ptables;
+    model.settings.temperature.multipole = multipole;
+    model.settings.resonance_scattering = resonance.map(|r| ResonanceScattering {
+        method: r.method,
+        energy_min_ev: r.e_min,
+        energy_max_ev: r.e_max,
+        nuclides: r.nuclides.iter().map(|n| n.to_string()).collect(),
+    });
+    let xml = library().join("cross_sections.xml");
+    match DataLibrary::from_xml(&xml).and_then(|library| model.load_data(&library)) {
         Ok(nuclides) => nuclides,
         Err(e) => panic!("{e}"),
     }
@@ -517,7 +444,6 @@ fn fuel_pebble_matches_openmc() {
         true,
         false,
         Some(Resonance { method: ResonanceScatteringMethod::Rvs, e_min: 0.01, e_max: 1000.0, nuclides: &["U235", "U238", "O16", "B10", "B11", "C12", "C13", "Si28", "Si29", "Si30", "He3", "He4"] }),
-        &[("c_C_in_SiC", &["C0", "C12", "C13"][..]), ("c_Graphite_30p", &["C0", "C12", "C13"][..]), ("c_O_in_UO2", &["O0", "O16", "O17", "O18"][..]), ("c_Si_in_SiC", &["Si0", "Si28", "Si29", "Si30"][..]), ("c_U_in_UO2", &["U0", "U234", "U235", "U238"][..])],
         &[0x3ffbc1fff58f9194, 0x3ffb958856bca3d6, 0x3ffd27d627ee3d23, 0x3ffb132b98b4667d, 0x3ffbbf5d47d5aa54, 0x3ff9e69eadf603c8, 0x3ffa2fb4bc466335, 0x3ffb0b900f77deed, 0x3ffb1cf80fe7bc93, 0x3ffc0a21fc72bc1e],
         (0x3ffb04bc37151283, 0x3f75352fa228f394),
         &[0x626816ab723fc4f9, 0x3fa81139e9ab35ff, 0xcd9db1d00b593762, 0xb40ea8c8e8ed80de, 0x2ba92b4cd39f7342, 0xf9360b747ce19fa1, 0xb662e57a2c56d256, 0xb4db5655e6d66b58, 0xbb937a7db0963f86],
@@ -555,7 +481,6 @@ fn graphite_pebble_matches_openmc() {
         true,
         false,
         |_| (),
-        &[("c_Graphite_30p", &["C0", "C12", "C13"][..])],
         vec![(Tally::new(1, "", vec![FilterKind::Material(MaterialFilter { material_indices: vec![0, 1] })], vec![ScoreType::Flux, ScoreType::Total, ScoreType::Absorption]), 6, 0x36ed14020065dab2, &[][..])],
         (4271125, 0xbe267365b4246687),
         (0, 0xcbf29ce484222325),
@@ -647,7 +572,6 @@ fn seker_layer_matches_openmc() {
         true,
         false,
         Some(Resonance { method: ResonanceScatteringMethod::Rvs, e_min: 0.01, e_max: 1000.0, nuclides: &["U235", "U238", "O16", "B10", "B11", "C12", "C13", "Si28", "Si29", "Si30", "He3", "He4"] }),
-        &[("c_C_in_SiC", &["C0", "C12", "C13"][..]), ("c_Graphite_30p", &["C0", "C12", "C13"][..]), ("c_O_in_UO2", &["O0", "O16", "O17", "O18"][..]), ("c_Si_in_SiC", &["Si0", "Si28", "Si29", "Si30"][..]), ("c_U_in_UO2", &["U0", "U234", "U235", "U238"][..])],
         &[0x3ffa558ea97b4897, 0x3ffc9ce20e7f391a, 0x3ffc7ff16d96f739, 0x3ffb9cbca727b1cc, 0x3ffdfa4e4cb0d4b7, 0x3ff9e98a0117cd8c, 0x3ffa94180136808c, 0x3ffda9b418813930, 0x3ffcde62533c7910, 0x3ffd12417b16d7e3],
         (0x3ffb9873f4b5043a, 0x3f84b459798a0709),
         &[0x9d6c76a2f6888788, 0x92602bb12aae9fe5, 0x79fd1261c2f1a7ec, 0xae470cb213cddbe7, 0xe1321339390ddeed, 0x8f8727a43d182c54, 0xc9c83be967c290dc, 0x88f564167388658f, 0x86a73743086a9fca],
@@ -764,7 +688,6 @@ fn seker_bed_7_matches_openmc() {
         true,
         false,
         Some(Resonance { method: ResonanceScatteringMethod::Rvs, e_min: 0.01, e_max: 1000.0, nuclides: &["U235", "U238", "O16", "B10", "B11", "C12", "C13", "Si28", "Si29", "Si30", "He3", "He4"] }),
-        &[("c_C_in_SiC", &["C0", "C12", "C13"][..]), ("c_Graphite_30p", &["C0", "C12", "C13"][..]), ("c_O_in_UO2", &["O0", "O16", "O17", "O18"][..]), ("c_Si_in_SiC", &["Si0", "Si28", "Si29", "Si30"][..]), ("c_U_in_UO2", &["U0", "U234", "U235", "U238"][..])],
         &[0x3ffd084b385ab375, 0x3ffc443996f64fcb, 0x3ffb118c84afe823, 0x3ffbbde2dd626d5b, 0x3ffd19fbfd64cf4a, 0x3ffc733940d1ead4, 0x3ffd1e65bb5645fa, 0x3ffd363792d9b2ad, 0x3ffaeb3b57b3a8bd, 0x3ffa0547b92df098],
         (0x3ffba6484e5b0bf5, 0x3f8bcd84940132d8),
         &[0xcee9d0fb56311444, 0xbb2fb16a1c917e53, 0xee3ab5445021d409, 0x422f57852b9d5a8d, 0x1c065f5b4e133110, 0x9c3e53b59a47eeca, 0xe4ab439890e80814, 0x4c544e02e46beb73, 0x2bb4da187046aa6e],
@@ -896,7 +819,6 @@ fn seker_bed_19_matches_openmc() {
         true,
         false,
         Some(Resonance { method: ResonanceScatteringMethod::Rvs, e_min: 0.01, e_max: 1000.0, nuclides: &["U235", "U238", "O16", "B10", "B11", "C12", "C13", "Si28", "Si29", "Si30", "He3", "He4"] }),
-        &[("c_C_in_SiC", &["C0", "C12", "C13"][..]), ("c_Graphite_30p", &["C0", "C12", "C13"][..]), ("c_O_in_UO2", &["O0", "O16", "O17", "O18"][..]), ("c_Si_in_SiC", &["Si0", "Si28", "Si29", "Si30"][..]), ("c_U_in_UO2", &["U0", "U234", "U235", "U238"][..])],
         &[0x3ffb1d331a514d7c, 0x3ffb925b9c4e4542, 0x3ffc4c68098dce81, 0x3ffb8390dcc76b4f, 0x3ffb6f07620bf098, 0x3ffc1d1c14a96c78, 0x3ffc34bf8b9b76dd, 0x3ffc2644d3a46393, 0x3ffd708a3b4b3629, 0x3ffd6d357bdd22e5],
         (0x3ffbd5db1c012888, 0x3f82fa6d0f0b87d7),
         &[0x1549568b11237731, 0x92957f63573c6135, 0x33c2ecafd56dc7f5, 0xc97479982fb227a5, 0x723523cf3d588e1d, 0x3191980fa175dbb0, 0x9b7460eeb6629a57, 0x4b53818babdc72b7, 0x5dd335c6ddefb3d7],
