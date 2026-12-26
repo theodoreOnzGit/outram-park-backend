@@ -49,12 +49,10 @@
 use crate::nostd_prelude::*;
 use petir::mathf::RealMath;
 use njoy_outram_park_fork::common::phys::{AMASSN_AMU, AMU_G};
-use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
-use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{
-    BoundaryType, SurfaceKind, };
-use outram_mc_libs::geometry::universe::Universe;
+use outram_mc_libs::outrammc::{self as openmc, cm_exact, BoundaryType, Fill, Region, Surface, XPlane, YPlane, ZCylinder, ZCylinderAt, ZPlane};
+use uom::si::f64::ThermodynamicTemperature;
+use uom::si::thermodynamic_temperature::kelvin;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::material_sab::{assign_material_sab, MaterialSab};
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -193,22 +191,6 @@ pub const MATERIAL_NAMES: [&str; 7] = [
 
 // ─── Geometry ────────────────────────────────────────────────────────────────
 
-fn hs(surface_idx: usize, sense: HalfSpaceSense) -> RegionToken {
-    RegionToken::HalfSpace { surface_idx, sense }
-}
-
-/// `a AND b AND ...` in this crate's postfix region notation.
-fn all_of(tokens: &[RegionToken]) -> Vec<RegionToken> {
-    let mut out = Vec::with_capacity(tokens.len() * 2);
-    for (i, t) in tokens.iter().enumerate() {
-        out.push(t.clone());
-        if i > 0 {
-            out.push(RegionToken::Intersection);
-        }
-    }
-    out
-}
-
 /// Surface indices fixed by [`build_geometry`].
 pub const S_X_LO: usize = 0;
 pub const S_X_HI: usize = 1;
@@ -221,71 +203,47 @@ pub const S_FUEL_ZONE: usize = 7;
 /// First of five concentric cylinders for particle `i`.
 pub fn s_particle(i: usize) -> usize { 8 + 5 * i }
 
-/// Build the pebble cell. The helium coolant is modelled as void (its density
-/// is negligible next to graphite) and is said to be void in the UI.
+/// Build the pebble cell, as an `openmc` script writes it. The helium coolant
+/// is modelled as void (its density is negligible next to graphite) and is
+/// said to be void in the UI.
+///
+/// The materials here only fix which index each cell holds; their
+/// compositions are [`NuclearData::assemble`]'s, which needs the loaded AWRs.
 pub fn build_geometry(centres: &[(f64, f64)]) -> Geometry {
-    use HalfSpaceSense::{Inside, Outside};
+    let materials = MATERIAL_NAMES.map(openmc::Material::new);
     let p = half_pitch();
-    let refl = BoundaryType::Reflective;
-    let mut surfaces = vec![
-        SurfaceKind::x_plane(-p, refl),
-        SurfaceKind::x_plane(p, refl),
-        SurfaceKind::y_plane(-p, refl),
-        SurfaceKind::y_plane(p, refl),
-        SurfaceKind::z_plane(-Z_HALF, refl),
-        SurfaceKind::z_plane(Z_HALF, refl),
-        SurfaceKind::z_cylinder(0.0, 0.0, PEBBLE_R, BoundaryType::Transmissive),
-        SurfaceKind::z_cylinder(0.0, 0.0, FUEL_ZONE_R, BoundaryType::Transmissive),
-    ];
+    let reflect = |s: Surface| s.boundary_type(BoundaryType::Reflective);
+    let (x0, x1) = (reflect(XPlane(cm_exact(-p))), reflect(XPlane(cm_exact(p))));
+    let (y0, y1) = (reflect(YPlane(cm_exact(-p))), reflect(YPlane(cm_exact(p))));
+    let (z0, z1) = (reflect(ZPlane(cm_exact(-Z_HALF))), reflect(ZPlane(cm_exact(Z_HALF))));
+    let pebble = ZCylinder(cm_exact(PEBBLE_R));
+    let fuel_zone = ZCylinder(cm_exact(FUEL_ZONE_R));
     let radii = [KERNEL_R, buffer_r(), ipyc_r(), sic_r(), particle_r()];
-    for &(x0, y0) in centres {
-        for r in radii {
-            surfaces.push(SurfaceKind::z_cylinder(x0, y0, r, BoundaryType::Transmissive));
-        }
-    }
+    let particles: Vec<[Surface; 5]> = centres
+        .iter()
+        .map(|&(x, y)| radii.map(|r| ZCylinderAt(cm_exact(x), cm_exact(y), cm_exact(r))))
+        .collect();
 
-    let slab = [hs(S_Z_LO, Outside), hs(S_Z_HI, Inside)];
-    let t = TEMPERATURE_K;
-    let mut cells = Vec::new();
-    let mut id = 1;
-    let mut push = |cells: &mut Vec<Cell>, region: Vec<RegionToken>, mat: Option<usize>| {
-        cells.push(match mat {
-            Some(m) => Cell::material(id, region, m, t),
-            None => Cell::fill(id, region, CellFill::Void, Position::ZERO),
-        });
-        id += 1;
-    };
-
+    let slab = !&z0 & -&z1;
+    let t = ThermodynamicTemperature::new::<kelvin>(TEMPERATURE_K);
+    let cell = |m: usize, region: Region| openmc::Cell::new(&materials[m], region).temperature(t);
     // Ordered by how often a neutron is there: graphite first.
-    let mut matrix = vec![slab[0].clone(), slab[1].clone(), hs(S_FUEL_ZONE, Inside)];
-    for i in 0..centres.len() {
-        matrix.push(hs(s_particle(i) + 4, Outside));
-    }
-    push(&mut cells, all_of(&matrix), Some(MAT_MATRIX));
-    push(&mut cells, all_of(&[slab[0].clone(), slab[1].clone(), hs(S_PEBBLE, Inside), hs(S_FUEL_ZONE, Outside)]), Some(MAT_SHELL));
-    push(
-        &mut cells,
-        all_of(&[
-            slab[0].clone(), slab[1].clone(),
-            hs(S_X_LO, Outside), hs(S_X_HI, Inside), hs(S_Y_LO, Outside), hs(S_Y_HI, Inside),
-            hs(S_PEBBLE, Outside),
-        ]),
-        None, // helium: void
-    );
+    let matrix = particles.iter().fold(slab.clone() & -&fuel_zone, |region, particle| region & !&particle[4]);
+    let mut cells = vec![
+        cell(MAT_MATRIX, matrix),
+        cell(MAT_SHELL, slab.clone() & -&pebble & !&fuel_zone),
+        // helium: void
+        openmc::Cell::new(Fill::Void, slab.clone() & !&x0 & -&x1 & !&y0 & -&y1 & !&pebble),
+    ];
     let layer_mats = [MAT_KERNEL, MAT_BUFFER, MAT_IPYC, MAT_SIC, MAT_OPYC];
-    for i in 0..centres.len() {
-        let s0 = s_particle(i);
+    for particle in &particles {
         for (k, &m) in layer_mats.iter().enumerate() {
-            let mut reg = vec![slab[0].clone(), slab[1].clone(), hs(s0 + k, Inside)];
-            if k > 0 {
-                reg.push(hs(s0 + k - 1, Outside));
-            }
-            push(&mut cells, all_of(&reg), Some(m));
+            let region = slab.clone() & -&particle[k];
+            let region = if k > 0 { region & !&particle[k - 1] } else { region };
+            cells.push(cell(m, region));
         }
     }
-
-    let n_cells = cells.len();
-    Geometry::new(surfaces, cells, vec![Universe::new(0, (0..n_cells).collect())], vec![], 0)
+    openmc::Geometry::new(cells).materials(&materials.each_ref()).lower().geometry
 }
 
 // ─── Nuclear data ────────────────────────────────────────────────────────────
