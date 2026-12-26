@@ -9,6 +9,12 @@ for, and whether it is declared mature. **Each crate's own
 its bar, its known gaps and its correction history — this table is a pointer,
 not a status record, and must not be cited as evidence of anything.
 
+**Not yet a member:** `crates/hdf5-outram-park-utilities` (submodule, added
+2026-12-26, gh:#2234): `2 x N` HDF5 attributes on the public API of
+`hdf5-pure`, AGPL-3.0-only, to be published to crates.io in the next lockstep
+release. It is in the root `exclude` list; it becomes a member, with a CI
+submodule step, when `njoy-outram-park-fork` depends on it.
+
 > Full per-crate prose, with every status note, caveat and dated correction as
 > it stood on 2026-09-21:
 > [`docs/claude-md-rationale/crate-roster.md`](../claude-md-rationale/crate-roster.md).

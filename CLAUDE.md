@@ -677,8 +677,12 @@ library in the workspace needs it (`sudo pacman -S openblas` /
 
 ~~**This workspace has two submodules**~~ ~~**This workspace has three
 submodules** (CORRECTED 2026-11-27)~~ ~~**This workspace has five submodules**~~ ~~**This workspace has seven
-submodules**~~ **This workspace has eight
-submodules** (CHANGED 2026-12-22, maintainer: the OpenMC tutorial notebooks
+submodules**~~ ~~**This workspace has eight
+submodules**~~ **This workspace has nine submodules** (CHANGED 2026-12-26,
+maintainer: `crates/hdf5-outram-park-utilities`, from
+`theodoreOnzGit/hdf5-pure-rust`, add-ons to `hdf5-pure` for OpenMC HDF5 files;
+excluded from the workspace until a crate depends on it, gh:#2234).
+~~eight~~ (CHANGED 2026-12-22, maintainer: the OpenMC tutorial notebooks
 too: `upstream/openmc-notebooks`, `openmc-dev/openmc-notebooks`, **no licence
 file**, so run or read them from the submodule and do not copy them into this
 tree; shallow). ~~seven~~ (CHANGED 2026-12-22, maintainer: the ICSBEP model repositories

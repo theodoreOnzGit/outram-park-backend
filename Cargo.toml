@@ -172,6 +172,10 @@ members = [
     # reforming CSTR on outram-park-fork-dwsim-libs; see crates/dover/README.md.
     "crates/dover",
 ]
+# A submodule (theodoreOnzGit/hdf5-pure-rust), not yet a member: most CI jobs
+# do not check submodules out, and a missing member breaks every cargo command.
+# Make it a member, with that CI step, when a crate first depends on it.
+exclude = ["crates/hdf5-outram-park-utilities"]
 
 # Shared package metadata. Member crates keep their own `version` but are
 # published together, in lockstep with the `outram-park` metacrate (gh:#971;
