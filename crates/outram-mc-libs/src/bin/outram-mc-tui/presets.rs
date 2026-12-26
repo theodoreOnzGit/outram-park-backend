@@ -36,17 +36,15 @@
 //! used instead and the approximation is documented on the preset's `blurb()`
 //! and in the crate README.
 
-use outram_mc_libs::geometry::cell::{inside, outside};
-use outram_mc_libs::geometry::cell::Cell;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
 use outram_mc_libs::pebble_beds::sphere_packing::PackedSpheres;
-use outram_mc_libs::physics::transport_csg::SourceBox;
+use outram_mc_libs::outrammc::{self as openmc, SourceBox};
+use uom::si::f64::ThermodynamicTemperature;
+use uom::si::thermodynamic_temperature::kelvin;
 
 /// Which bare-metal-sphere composition [`GeometryPreset::BareSphere`] carries.
 ///
@@ -273,6 +271,34 @@ impl GeometryPreset {
     }
 }
 
+/// The temperature of the two CSG presets' materials [K].
+const T_ROOM: f64 = 293.6;
+
+fn kelvin_k(t: f64) -> ThermodynamicTemperature {
+    ThermodynamicTemperature::new::<kelvin>(t)
+}
+
+/// Lower an `outrammc` geometry to the parts [`BuiltCase::Csg`] carries, and
+/// load its nuclides.
+fn csg_case(geometry: openmc::Geometry, lower: [f64; 3], upper: [f64; 3]) -> Result<BuiltCase, String> {
+    let lowered = geometry.lower();
+    let mut nuclides = Vec::with_capacity(lowered.nuclide_names.len());
+    for name in &lowered.nuclide_names {
+        match nuc(name) {
+            Ok(nuclide) => nuclides.push(nuclide),
+            Err(e) => return Err(e),
+        }
+    }
+    let [x0, y0, z0] = lower;
+    let [x1, y1, z1] = upper;
+    Ok(BuiltCase::Csg {
+        geom: lowered.geometry,
+        materials: lowered.materials,
+        nuclides,
+        source: SourceBox { lower: Position::new(x0, y0, z0), upper: Position::new(x1, y1, z1) },
+    })
+}
+
 fn nuc(name: &str) -> Result<Nuclide, String> {
     Nuclide::from_core(name).map_err(|e| format!("{name} not in CORE WMP library: {e}"))
 }
@@ -282,59 +308,26 @@ fn nuc(name: &str) -> Result<Nuclide, String> {
 /// see the module docs on why the sphere is CSG-wrapped rather than using the
 /// dedicated `run_keff` bare-sphere driver directly.
 fn build_bare_sphere(variant: SphereVariant) -> Result<BuiltCase, String> {
-    let (radius_cm, nuclides, components) = match variant {
-        SphereVariant::Godiva => {
-            let nuclides = vec![nuc("U234")?, nuc("U235")?, nuc("U238")?];
-            let components = vec![
-                NuclideComponent::new(0, 4.9184e-4),
-                NuclideComponent::new(1, 4.4994e-2),
-                NuclideComponent::new(2, 2.4984e-3),
-            ];
-            (8.7407_f64, nuclides, components)
-        }
-        SphereVariant::Jezebel => {
-            // Ga-69/71 (the ~1 at% gallium alloying addition of the real
-            // Jezebel assembly) are in njoy-outram-park-fork's EXTENDED
-            // nuclide set, not the embedded CORE library `Nuclide::from_core`
-            // reads from (see `docs/wmp-nuclide-manifest.md`), so this
-            // preset omits it — a documented simplification, not an
-            // oversight: unalloyed Pu-239/240/241 metal, no Ga.
-            let nuclides = vec![nuc("Pu239")?, nuc("Pu240")?, nuc("Pu241")?];
-            let components = vec![
-                NuclideComponent::new(0, 3.7047e-2),
-                NuclideComponent::new(1, 1.7512e-3),
-                NuclideComponent::new(2, 1.1674e-4),
-            ];
-            (6.3849_f64, nuclides, components)
-        }
+    let (radius_cm, components): (f64, [(&str, f64); 3]) = match variant {
+        SphereVariant::Godiva => (8.7407, [("U234", 4.9184e-4), ("U235", 4.4994e-2), ("U238", 2.4984e-3)]),
+        // Ga-69/71 (the ~1 at% gallium alloying addition of the real Jezebel
+        // assembly) are in njoy-outram-park-fork's EXTENDED nuclide set, not
+        // the embedded CORE library `Nuclide::from_core` reads from (see
+        // `docs/wmp-nuclide-manifest.md`), so this preset omits it: unalloyed
+        // Pu-239/240/241 metal, no Ga.
+        SphereVariant::Jezebel => (6.3849, [("Pu239", 3.7047e-2), ("Pu240", 1.7512e-3), ("Pu241", 1.1674e-4)]),
     };
-    let material = Material::new(1, variant_name(variant), components, 293.6);
-
-    let surfaces = vec![SurfaceKind::sphere(0.0, 0.0, 0.0, radius_cm, BoundaryType::Vacuum)];
-    let cells = vec![Cell::material(
-        1,
-        inside(0).tokens(),
-        0,
-        293.6,
-    )];
-    let universes = vec![Universe::new(0, vec![0])];
-    let geom = Geometry::new(surfaces, cells, universes, vec![], 0);
-
+    let mut metal = openmc::Material::new(variant_name(variant)).temperature(kelvin_k(T_ROOM));
+    for (name, density) in components {
+        metal = metal.add_nuclide(name, density);
+    }
+    let surface = openmc::Sphere(openmc::cm(radius_cm)).vacuum();
+    let geometry = openmc::Geometry::new(vec![openmc::Cell::new(&metal, -&surface)]);
     // Source box: a cube inscribed inside the sphere (half-diagonal < r), so
-    // every rejection-sampled point in outrammc::Model::run's initial source lands
-    // inside the one fissile cell without wasted rejections.
+    // every rejection-sampled point of the initial source lands in the one
+    // fissile cell.
     let half = radius_cm / 2.0;
-    let source = SourceBox {
-        lower: Position::new(-half, -half, -half),
-        upper: Position::new(half, half, half),
-    };
-
-    Ok(BuiltCase::Csg {
-        geom,
-        materials: vec![material],
-        nuclides,
-        source,
-    })
+    csg_case(geometry, [-half; 3], [half; 3])
 }
 
 fn variant_name(v: SphereVariant) -> &'static str {
@@ -352,84 +345,37 @@ fn variant_name(v: SphereVariant) -> &'static str {
 /// `DATA_POLICY.md`). Free-gas hydrogen only: a documented approximation, not a
 /// benchmark-accuracy thermal pin.
 fn build_lwr_cell() -> Result<BuiltCase, String> {
-    let mut nuclides = vec![nuc("U235")?, nuc("U238")?, nuc("O16")?];
-    for (name, _) in ZR_ISOTOPES {
-        nuclides.push(nuc(name)?);
-    }
-    nuclides.push(nuc("H1")?);
-    // Indices: 0 U235, 1 U238, 2 O16, 3..=7 Zr isotopes, 8 H1.
-
     let n_uo2 = 0.022312; // rho=10.0 g/cm3, M=269.91 g/mol UO2 formula unit.
-    let uo2 = Material::new(1, "UO2", vec![
-            NuclideComponent::new(0, 0.03 * n_uo2),
-            NuclideComponent::new(1, 0.97 * n_uo2),
-            NuclideComponent::new(2, 2.0 * n_uo2),
-        ], 293.6);
+    let uo2 = openmc::Material::new("UO2")
+        .add_nuclide("U235", 0.03 * n_uo2)
+        .add_nuclide("U238", 0.97 * n_uo2)
+        .add_nuclide("O16", 2.0 * n_uo2)
+        .temperature(kelvin_k(T_ROOM));
     let n_zr = 0.043572; // rho=6.6 g/cm3, M=91.22 g/mol natural Zr.
-    let zr_components: Vec<NuclideComponent> = ZR_ISOTOPES
-        .iter()
-        .enumerate()
-        .map(|(i, (_, frac))| NuclideComponent::new(3 + i, frac * n_zr))
-        .collect();
-    let zirc = Material::new(2, "Zircaloy", zr_components, 293.6);
+    let mut zircaloy = openmc::Material::new("Zircaloy").temperature(kelvin_k(T_ROOM));
+    for (name, fraction) in ZR_ISOTOPES {
+        zircaloy = zircaloy.add_nuclide(name, fraction * n_zr);
+    }
     let n_h2o = 0.033427; // rho=1.0 g/cm3, M=18.015 g/mol H2O.
-    let water = Material::new(3, "water (free-gas H, no S(a,b))", vec![
-            NuclideComponent::new(8, 2.0 * n_h2o),
-            NuclideComponent::new(2, n_h2o),
-        ], 293.6);
-    let materials = vec![uo2, zirc, water];
+    let water = openmc::Material::new("water (free-gas H, no S(a,b))")
+        .add_nuclide("H1", 2.0 * n_h2o)
+        .add_nuclide("O16", n_h2o)
+        .temperature(kelvin_k(T_ROOM));
 
-    const T: f64 = 293.6;
-    let half = 0.63;
-    let surfaces = vec![
-        SurfaceKind::z_cylinder(0.0, 0.0, 0.39, BoundaryType::Transmissive),
-        SurfaceKind::z_cylinder(0.0, 0.0, 0.40, BoundaryType::Transmissive),
-        SurfaceKind::z_cylinder(0.0, 0.0, 0.46, BoundaryType::Transmissive),
-        SurfaceKind::x_plane(-half, BoundaryType::Reflective),
-        SurfaceKind::x_plane(half, BoundaryType::Reflective),
-        SurfaceKind::y_plane(-half, BoundaryType::Reflective),
-        SurfaceKind::y_plane(half, BoundaryType::Reflective),
-    ];
-    let fuel = Cell::material(
-        1,
-        inside(0).tokens(),
-        0,
-        T,
-    );
-    let gap = Cell {
-        neighbors: Default::default(),
-        id: 2,
-        region: (outside(0) & inside(1)).tokens(),
-        fill: outram_mc_libs::geometry::cell::CellFill::Void,
-        temperature: Some(T),
-        translation: Position::ZERO,
-        rotation: None,
-        tracking: None,
-    };
-    let clad = Cell::material(
-        3,
-        (outside(1) & inside(2)).tokens(),
-        1,
-        T,
-    );
-    let water_cell = Cell::material(
-        4,
-        (outside(2) & outside(3) & inside(4) & outside(5) & inside(6)).tokens(),
-        2,
-        T,
-    );
-    let geom = Geometry::new(surfaces, vec![fuel, gap, clad, water_cell], vec![Universe::new(0, vec![0, 1, 2, 3])], vec![], 0);
-    let source = SourceBox {
-        lower: Position::new(-0.39, -0.39, -1.0),
-        upper: Position::new(0.39, 0.39, 1.0),
-    };
-
-    Ok(BuiltCase::Csg {
-        geom,
-        materials,
-        nuclides,
-        source,
-    })
+    let pellet = openmc::ZCylinder(openmc::cm(0.39));
+    let inner = openmc::ZCylinder(openmc::cm(0.40));
+    let outer = openmc::ZCylinder(openmc::cm(0.46));
+    let left = openmc::XPlane(openmc::cm(-0.63)).reflective();
+    let right = openmc::XPlane(openmc::cm(0.63)).reflective();
+    let front = openmc::YPlane(openmc::cm(-0.63)).reflective();
+    let back = openmc::YPlane(openmc::cm(0.63)).reflective();
+    let geometry = openmc::Geometry::new(vec![
+        openmc::Cell::new(&uo2, -&pellet),
+        openmc::Cell::new(openmc::Fill::Void, !&pellet & -&inner),
+        openmc::Cell::new(&zircaloy, !&inner & -&outer),
+        openmc::Cell::new(&water, !&outer & !&left & -&right & !&front & -&back),
+    ]);
+    csg_case(geometry, [-0.39, -0.39, -1.0], [0.39, 0.39, 1.0])
 }
 
 /// Doubly-heterogeneous randomly-packed fissile-kernel medium in a reflective
@@ -492,4 +438,25 @@ fn build_pebble_bed(tmsr: bool) -> Result<BuiltCase, String> {
         fuel_material_idx: 0,
         matrix_material_idx: 1,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Every CSG preset lowers to a geometry whose nuclides all load.
+    #[test]
+    fn the_csg_presets_build() {
+        for (preset, expected) in [
+            (GeometryPreset::BareSphere(SphereVariant::Godiva), 3),
+            (GeometryPreset::BareSphere(SphereVariant::Jezebel), 3),
+            (GeometryPreset::LwrCell, 9),
+        ] {
+            match preset.build() {
+                Ok(BuiltCase::Csg { nuclides, .. }) => assert_eq!(nuclides.len(), expected, "{preset:?}"),
+                Ok(BuiltCase::Delta { .. }) => panic!("{preset:?} is a CSG preset"),
+                Err(e) => panic!("{preset:?}: {e}; the preset must build offline"),
+            }
+        }
+    }
 }
