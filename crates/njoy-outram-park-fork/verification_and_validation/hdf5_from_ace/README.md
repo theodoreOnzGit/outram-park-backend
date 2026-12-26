@@ -76,11 +76,17 @@ one table by two converters.
 | H2 (ENDF/B-VIII.0) | N-body phase space | identical |
 | U238 (JENDL-3.3) | evaporation | identical |
 
-**Open: natural carbon, ENDF/B-VII.0.** OpenMC writes it; `write_nuclide`
-refuses it, because MT=57's level law has its threshold (1.447204e7 eV) below
-the first non-zero point of the energy grid (1.45e7 eV). The check is
-deliberate (such a file can crash OpenMC in transport), so it was not changed.
-Whether OpenMC's own file for this table is safe has not been tested.
+Natural carbon (ENDF/B-VII.0) is identical too (638 items) when written
+with `write_nuclide_as_openmc`. `write_nuclide` still refuses it: MT=57's
+`level` law has its threshold (1.447204e7 eV) below the first non-zero grid
+point (1.45e7 eV), and such a file can crash OpenMC in transport. Whether
+OpenMC's own file for this table does so has not been tested.
+
+No tape here uses the Maxwell or Watt laws, so both were made by editing the
+U238 (JENDL-3.3) table's evaporation law (`openmc_inputs/edit_ace_laws.py`):
+law 7 has the same layout; law 11 takes a(E) = T(E) and b = 2 /MeV. These are
+synthetic tables, a test of the conversion only. Maxwell: 1591 items, 0
+differing. Watt: 1595 items, 0 differing.
 
 ## Not covered
 
@@ -93,7 +99,6 @@ Whether OpenMC's own file for this table is safe has not been tested.
   and `correlated` (Be9, F19). ~~Maxwell, evaporation, Watt, `kalbach-mann` and
   `nbody` are ported but **not exercised**, so not verified.~~ **CORRECTED
   2026-12-26:** `kalbach-mann`, `nbody` and evaporation are exercised above.
-  Maxwell and Watt are still **not exercised**: no tape in `reference-data/endf`
-  that was tried uses them.
+  Maxwell and Watt are exercised on edited tables only (above).
 - HDF5's own storage layout (chunking, object order, string padding) is not
   compared.

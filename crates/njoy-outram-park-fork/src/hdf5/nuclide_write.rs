@@ -271,6 +271,29 @@ pub struct NuclideData {
 /// caller described, and the resulting `k` is wrong by an amount nothing
 /// reports.
 pub fn write_nuclide<P: AsRef<Path>>(path: P, n: &NuclideData) -> Result<(), NjoyError> {
+    write_checked(path.as_ref(), n, LevelThresholds::Refuse)
+}
+
+/// [`write_nuclide`] without the `level`-law threshold check: the file OpenMC's
+/// `export_to_hdf5` would write for the same data, **even where transport from
+/// it may crash** (see the check's comment below). For reproducing OpenMC's
+/// files from an ACE table (gh:#2234); anything else wants [`write_nuclide`].
+///
+/// # Errors
+///
+/// As [`write_nuclide`], the threshold check apart.
+pub fn write_nuclide_as_openmc<P: AsRef<Path>>(path: P, n: &NuclideData) -> Result<(), NjoyError> {
+    write_checked(path.as_ref(), n, LevelThresholds::AsGiven)
+}
+
+/// What to do with a `level` law whose threshold the grid does not carry.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum LevelThresholds {
+    Refuse,
+    AsGiven,
+}
+
+fn write_checked(path: &Path, n: &NuclideData, levels: LevelThresholds) -> Result<(), NjoyError> {
     if n.energy.len() < 2 {
         return Err(NjoyError::Hdf5(
             "a nuclide needs an energy grid of at least two points".into(),
@@ -350,7 +373,8 @@ pub fn write_nuclide<P: AsRef<Path>>(path: P, n: &NuclideData) -> Result<(), Njo
     // anything. A file that crashes the consumer is worse than one it rejects,
     // and nothing in this crate could have found it -- the file is entirely
     // self-consistent.
-    for r in &n.reactions {
+    let checked: &[ReactionData] = if levels == LevelThresholds::Refuse { &n.reactions } else { &[] };
+    for r in checked {
         for (pi, prod) in r.products.iter().enumerate() {
             for d in &prod.distribution {
                 let crate::hdf5::nuclide_laws::AngleEnergy::Uncorrelated {
@@ -534,7 +558,7 @@ pub fn write_nuclide<P: AsRef<Path>>(path: P, n: &NuclideData) -> Result<(), Njo
         Ok(bytes) => bytes,
         Err(e) => return Err(NjoyError::Hdf5(format!("writing nuclide {}: {e}", n.name))),
     };
-    match std::fs::write(path.as_ref(), bytes) {
+    match std::fs::write(path, bytes) {
         Ok(()) => Ok(()),
         Err(e) => Err(NjoyError::Hdf5(format!("writing nuclide {}: {e}", n.name))),
     }
@@ -923,6 +947,32 @@ mod tests {
             "the error must say WHY a zero-padded array is dangerous rather than \
              merely wrong, because OpenMC accepts it silently: {msg}"
         );
+    }
+
+    /// `write_nuclide` refuses a `level` law whose threshold the grid does
+    /// not carry; `write_nuclide_as_openmc` writes it, as OpenMC does.
+    #[test]
+    fn an_off_grid_level_threshold_is_written_only_as_openmc_does() {
+        use crate::hdf5::nuclide_laws::{AngleEnergy, EnergyDist};
+        let mut d = nuclide();
+        let n = d.energy.len();
+        let mut product = d.reactions[0].products[0].clone();
+        product.distribution = vec![AngleEnergy::Uncorrelated {
+            angle: None,
+            // Far below the grid point the cross section starts at.
+            energy: Some(EnergyDist::Level { threshold: d.energy[1] * 0.5, mass_ratio: 0.9 }),
+        }];
+        d.reactions.push(ReactionData {
+            mt: 51,
+            q_value: -4.0e4,
+            center_of_mass: true,
+            xs: vec![1.0; n - 1],
+            threshold_idx: 1,
+            redundant: false,
+            products: vec![product],
+        });
+        assert!(write_nuclide(tmp("off_grid.h5"), &d).is_err());
+        assert!(write_nuclide_as_openmc(tmp("off_grid_openmc.h5"), &d).is_ok());
     }
 
     /// `from_full_grid` produces an array satisfying the invariant.

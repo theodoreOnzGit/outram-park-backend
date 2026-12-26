@@ -50,7 +50,8 @@ No pictures: the geometries are parser fixtures that are never transported.
   mesh sources.~~
   **CORRECTED 2026-12-26:** all but mesh sources are now written. The
   distributions keep the values they were built from beside the derived tables.
-  Refused: mesh sources, decay spectra, and `AngleKind::PolarAzimuthal` (it
+  This crate has no mesh-source or decay-spectrum type, so there is nothing
+  to write for them. Refused: `AngleKind::PolarAzimuthal` (it
   holds `ScalarDist`s, not OpenMC's distributions).
 - **Automatic ids** match Python only when every constructed object ends up in
   the model (Python also counts unused ones).
