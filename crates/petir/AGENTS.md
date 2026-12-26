@@ -190,9 +190,9 @@ follows:
   1e6 a) and at 1e9 a returns 6.6e5 times the inventory, exactly as stock
   Octave `expm.m` does. That row is pinned as a measured failure.
 - **The deviations** (all flagged `**DEVIATION:**` where made, and listed in
-  `src/depletion/mod.rs`): dense matrix and dense elimination instead of
+  `src/depletion/mod.rs`): dense matrix ~~and dense elimination instead of
   scipy sparse / SuperLU (measured ≤ 5.9e-15 relative against upstream's
-  CRAM48); CRAM's early return for `dt == 0` or an all-zero matrix; a
+  CRAM48)~~ (SuperLU ported 2026-12-26, the fifteenth port below); CRAM's early return for `dt == 0` or an all-zero matrix; a
   singular pivot is an error; `dt ** 2` as `dt * dt`; `-0.0` kept by the
   clip; `k`'s SI standard deviation by the independent-sum formula; and the
   scope cuts (no restart, transfer rates, external sources, MPI, results
@@ -530,6 +530,25 @@ as a source.
     upstream's (`getdis` calls `legndr`); merging it into
     `legndr_kinematics` would move GROUPR matrix values by round-off and is
     a measured change for its own issue.
+
+### A fifteenth non-GSL port: SuperLU's sparse LU (2026-12-26)
+
+`src/sparse/superlu.rs` ports the SuperLU vendored in SciPy 1.18.1 (BSD-3,
+notice in the file), for `depletion::ipf_cram`. **Approval: the maintainer's
+goal on gh:#2234 to close depletion's bit-identity gap with OpenMC** ("Phases 2
+to 5 ... and the five gaps"; the gap is the CRAM elimination order); flagged
+for the maintainer's confirmation in that issue. GSL has no sparse direct
+solver, and `SparseLu` (faer's) eliminates in another order. It binds future
+work as follows:
+
+- **It is additive** beside `SparseLu`; its column ordering is
+  `sparse::colamd` with SuperLU's dense threshold.
+- **Pinned bit for bit against SciPy run**: `tests/superlu_vs_scipy.rs`,
+  `reference-data/superlu/`. SciPy's OpenBLAS kernels vary by CPU, so the
+  reference preloads reference-order BLAS (`ref_blas.c`). Do not reorder an
+  update, a triangular solve or `z_div`.
+- **The dense CRAM route is kept** as `ipf_cram_dense` /
+  `CramSolver::solve_dense`.
 
 ### The three lineages, and saying which one you are in
 

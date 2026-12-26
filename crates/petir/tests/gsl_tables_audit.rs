@@ -592,7 +592,14 @@ fn every_module_with_a_table_is_in_the_audited_list() {
         "no table-bearing modules found under {}",
         dir.display()
     );
-    for name in &with_tables {
+    // Tables that are not GSL's, each checked against its own upstream:
+    // `faddeeva.rs` is the MIT Faddeeva package as OpenMC vendors it, pinned
+    // bit for bit by `tests/faddeeva_vs_openmc.rs` (2026-12-26).
+    const NOT_GSL: [&str; 1] = ["faddeeva.rs"];
+    for name in with_tables
+        .iter()
+        .filter(|n| !NOT_GSL.contains(&n.as_str()))
+    {
         assert!(
             AUDITED_MODULES.contains(&name.as_str()),
             "src/specfunc/{name} declares a [f64; N] table but is not in \

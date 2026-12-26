@@ -74,6 +74,15 @@ against upstream `CRAM48` on every density; equal operator-call totals.
 - `pow(dt, 2) == dt * dt` for every step used (DEVIATION 5 changes nothing
   here).
 
+**CHANGED 2026-12-26 (gh:#2234): DEVIATION 2 is gone.** `ipf_cram` now solves
+with `sparse::SuperLu`, a port of the SuperLU that SciPy runs. The reference
+was re-recorded with NumPy's SIMD off and reference-order BLAS preloaded
+(`reference-data/superlu/ref_blas.c`; OpenMC 0.16.0, numpy 2.5.5, scipy
+1.18.1). All 40 records are bit-identical against upstream's `CRAM48`, and all
+40 against `dense_ipf48` (whose rows did not change). `k`'s standard deviation
+is bit-identical in 69 of 80. The criterion against upstream `CRAM48` is now
+bit identity.
+
 ## 3. Measured orders of convergence
 
 *Methodology* — `tests/depletion_integrator_orders.rs`: the problem of

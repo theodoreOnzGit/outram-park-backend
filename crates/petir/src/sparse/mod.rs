@@ -143,9 +143,11 @@ mod faer_backend;
 mod lu;
 mod lu_supernodal;
 mod supernodal;
+mod superlu;
 
 pub use cholesky::SparseLlt;
 pub use lu::SparseLu;
+pub use superlu::SuperLu;
 
 use crate::{PetirError, Result};
 use alloc::vec;

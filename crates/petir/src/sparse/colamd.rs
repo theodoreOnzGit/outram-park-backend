@@ -92,9 +92,10 @@ const SNONE: isize = -1;
 /// Tuning parameters (faer's `colamd::Control`, same defaults).
 #[derive(Debug, Copy, Clone, PartialEq)]
 pub struct Control {
-    /// "dense" if degree > dense_row * sqrt(ncols)
+    /// "dense" if degree > max(16, dense_row * ncols). (faer's own doc says
+    /// `sqrt(ncols)`; its code, ported here, does not take the root.)
     pub dense_row: f64,
-    /// "dense" if degree > dense_col * sqrt(min(nrows, ncols))
+    /// "dense" if degree > max(16, dense_col * min(nrows, ncols)), likewise.
     pub dense_col: f64,
     /// do aggressive absorption
     pub aggressive: bool,

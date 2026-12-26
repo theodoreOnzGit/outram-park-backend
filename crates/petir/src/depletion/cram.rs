@@ -53,22 +53,18 @@
 //!
 //! # Deviations from upstream, all flagged
 //!
-//! * **DEVIATION (linear solver):** upstream solves each pole's system with
-//!   `scipy.sparse.linalg.spsolve` (SuperLU, `cram.py:95`) or, with
-//!   substeps, a reused `splu` factorisation (`cram.py:98`). This uses dense
-//!   complex Gaussian elimination with partial pivoting
-//!   ([`solve_complex`]) and, for substeps, a dense LU factorisation reused
-//!   across substeps ([`LuFactor`]). SuperLU is a C library and is not
-//!   `no_std`; the chains this serves are tens of nuclides. The two solvers
-//!   give the same answer to round-off, not to the bit: measured against
-//!   OpenMC running its own `CRAM48` on the reference problem in
-//!   `verification_and_validation/depletion/` (see `tests/depletion_vs_openmc.rs`).
+//! * **Linear solver** ([`ipf_cram`]): [`crate::sparse::SuperLu`], the port of
+//!   the SuperLU that SciPy's `spsolve` (`cram.py:95`) and `splu`
+//!   (`cram.py:98`) run, bit for bit with reference-order BLAS. ~~DEVIATION:
+//!   dense complex Gaussian elimination, the same answer to round-off, not to
+//!   the bit.~~ **CHANGED 2026-12-26** (gh:#2234). The dense route is still
+//!   callable as [`ipf_cram_dense`], with [`solve_complex`] / [`LuFactor`].
 //! * **DEVIATION (degenerate inputs):** a zero-order matrix, `dt == 0` or an
 //!   all-zero matrix return `n0` unchanged (`exp(0) = I`). Upstream has no
 //!   such early return and evaluates the rational approximation, which gives
 //!   `n0` only to within `alpha0`-scale round-off. Kept from the pre-move code
 //!   so the pinned results do not move.
-//! * **DEVIATION (singular pivot):** an exactly zero pivot returns
+//! * **DEVIATION (singular pivot):** an exactly zero pivot column returns
 //!   [`PetirError::Singular`]. Upstream's `spsolve` warns and returns NaN.
 //!
 //! # Units
@@ -81,6 +77,7 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use super::matrix::DepletionMatrix;
+use crate::sparse::SuperLu;
 use crate::{PetirError, Result};
 
 /// A minimal complex value for the CRAM linear solves and coefficients.
@@ -388,6 +385,59 @@ pub fn ipf_cram(
     substeps: usize,
 ) -> Result<Vec<f64>> {
     let n = a.order();
+    let Some(scaled) = scaled_matrix(a, n0, dt, alpha, theta, substeps)? else {
+        return Ok(n0.to_vec());
+    };
+    // y starts real and stays real (2*Re(...) additions); carry it as f64.
+    let mut y: Vec<f64> = n0.to_vec();
+    let complex =
+        |y: &[f64]| -> Vec<Complex64> { y.iter().map(|&v| Complex64::from_real(v)).collect() };
+
+    if substeps == 1 {
+        // cram.py:95 -- one direct solve per pole.
+        for (al, th) in alpha.iter().zip(theta) {
+            let x = factor_shifted(&scaled, n, *th)?.solve(&complex(&y))?;
+            // cram.py:103 -- y += 2 * np.real(alpha * solve(y))
+            for (yr, xr) in y.iter_mut().zip(&x) {
+                *yr += 2.0 * al.mul(*xr).re;
+            }
+        }
+        // cram.py:104
+        for v in y.iter_mut() {
+            *v *= alpha0;
+        }
+    } else {
+        // cram.py:98 -- factorise once per pole, reuse across substeps.
+        let mut solvers = Vec::with_capacity(theta.len());
+        for th in theta {
+            solvers.push(factor_shifted(&scaled, n, *th)?);
+        }
+        for _ in 0..substeps {
+            for (al, lu) in alpha.iter().zip(&solvers) {
+                let x = lu.solve(&complex(&y))?;
+                for (yr, xr) in y.iter_mut().zip(&x) {
+                    *yr += 2.0 * al.mul(*xr).re;
+                }
+            }
+            for v in y.iter_mut() {
+                *v *= alpha0;
+            }
+        }
+    }
+    Ok(y)
+}
+
+/// The checks and the scaling both solvers share; `None` where `exp(A dt) n0`
+/// is `n0` without solving.
+fn scaled_matrix(
+    a: &DepletionMatrix,
+    n0: &[f64],
+    dt: f64,
+    alpha: &[Complex64],
+    theta: &[Complex64],
+    substeps: usize,
+) -> Result<Option<Vec<f64>>> {
+    let n = a.order();
     if substeps == 0 || alpha.len() != theta.len() {
         return Err(PetirError::Invalid);
     }
@@ -397,16 +447,14 @@ pub fn ipf_cram(
             found: n0.len(),
         });
     }
-
     // DEVIATION (see module docs): exp(A*dt) = I when there is nothing to evolve.
     if n == 0 || dt == 0.0 {
-        return Ok(n0.to_vec());
+        return Ok(None);
     }
     let raw = a.as_slice();
     if raw.iter().all(|&v| v == 0.0) {
-        return Ok(n0.to_vec());
+        return Ok(None);
     }
-
     // cram.py:90-91 -- `step_dt = dt if substeps == 1 else dt / substeps`,
     // `A = step_dt * A`.
     let step_dt = if substeps == 1 {
@@ -414,10 +462,51 @@ pub fn ipf_cram(
     } else {
         dt / substeps as f64
     };
-    let scaled: Vec<Complex64> = raw
-        .iter()
-        .map(|&v| Complex64::from_real(v * step_dt))
-        .collect();
+    Ok(Some(raw.iter().map(|&v| v * step_dt).collect()))
+}
+
+/// Factorise `A*step_dt - theta*I` (`scaled` is row-major, order `n`) as
+/// SciPy holds it: compressed columns, rows in order, zeros dropped.
+fn factor_shifted(scaled: &[f64], n: usize, theta: Complex64) -> Result<SuperLu> {
+    let mut col_ptr = Vec::with_capacity(n + 1);
+    let mut row_idx = Vec::new();
+    let mut vals = Vec::new();
+    col_ptr.push(0);
+    for col in 0..n {
+        for row in 0..n {
+            let v = *scaled.get(row * n + col).ok_or(PetirError::Invalid)?;
+            let entry = if row == col {
+                Complex64::from_real(v).sub(theta)
+            } else {
+                Complex64::from_real(v)
+            };
+            if !entry.is_zero() {
+                row_idx.push(row);
+                vals.push(entry);
+            }
+        }
+        col_ptr.push(row_idx.len());
+    }
+    SuperLu::new(&col_ptr, &row_idx, &vals)
+}
+
+/// [`ipf_cram`] with dense Gaussian elimination ([`solve_complex`],
+/// [`LuFactor`]) in place of SuperLU: the same answer to round-off, at
+/// `O(n^3)` per pole. Arguments and errors as [`ipf_cram`].
+pub fn ipf_cram_dense(
+    a: &DepletionMatrix,
+    n0: &[f64],
+    dt: f64,
+    alpha: &[Complex64],
+    theta: &[Complex64],
+    alpha0: f64,
+    substeps: usize,
+) -> Result<Vec<f64>> {
+    let n = a.order();
+    let Some(scaled) = scaled_matrix(a, n0, dt, alpha, theta, substeps)? else {
+        return Ok(n0.to_vec());
+    };
+    let scaled: Vec<Complex64> = scaled.into_iter().map(Complex64::from_real).collect();
 
     // y starts real and stays real (2*Re(...) additions); carry it as f64.
     let mut y: Vec<f64> = n0.to_vec();
@@ -514,6 +603,27 @@ pub enum CramSolver {
     /// 48th-order IPF CRAM — upstream's default.
     #[default]
     Cram48,
+}
+
+impl CramSolver {
+    /// The same order solved with [`ipf_cram_dense`].
+    ///
+    /// # Errors
+    ///
+    /// As [`ipf_cram`].
+    pub fn solve_dense(
+        &self,
+        a: &DepletionMatrix,
+        n0: &[f64],
+        dt: f64,
+        substeps: usize,
+    ) -> Result<Vec<f64>> {
+        let (alpha, theta, alpha0): (&[Complex64], &[Complex64], f64) = match self {
+            CramSolver::Cram16 => (&CRAM16_ALPHA, &CRAM16_THETA, CRAM16_ALPHA0),
+            CramSolver::Cram48 => (&CRAM48_ALPHA, &CRAM48_THETA, CRAM48_ALPHA0),
+        };
+        ipf_cram_dense(a, n0, dt, alpha, theta, alpha0, substeps)
+    }
 }
 
 impl DepSystemSolver for CramSolver {

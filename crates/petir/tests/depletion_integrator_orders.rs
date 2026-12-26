@@ -164,17 +164,22 @@ fn observed_orders_of_convergence() {
 /// |---|---|---|---|
 /// | predictor | 1 | 0.993 | 3.89e-3 |
 /// | cecm | 2 | 1.995 | 9.30e-6 |
-/// | cf4 | 4 | 3.981 | 1.67e-11 |
+/// | cf4 | 4 | ~~3.981~~ 3.986 | ~~1.67e-11~~ 1.66e-11 |
 /// | celi | 2 | 2.014 | 1.34e-6 |
 /// | epc_rk4 | 2 | 2.000 | 3.00e-6 |
 /// | leqi | 3 | 3.009 | 8.44e-9 |
 /// | si_celi | 2 | 1.999 | 6.46e-6 |
 /// | si_leqi | 3 | 2.989 | 5.85e-8 |
 /// | cf4, docstring order | 2 | 2.000 | 6.01e-6 |
+///
+/// **CF4 re-pinned 2026-12-26** (gh:#2234), 3.981 to 3.986: `ipf_cram` moved
+/// to SuperLU, which changes the densities by at most 2.5e-13 relative, and
+/// CF4's error at N = 256 is only 1.7e-11. With the dense route the order is
+/// still 3.9810.
 const RECORDED: [(&str, f64); 8] = [
     ("predictor", 0.993),
     ("cecm", 1.995),
-    ("cf4", 3.981),
+    ("cf4", 3.986),
     ("celi", 2.014),
     ("epc_rk4", 2.000),
     ("leqi", 3.009),

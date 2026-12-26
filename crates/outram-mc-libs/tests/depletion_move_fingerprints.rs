@@ -43,6 +43,37 @@
 //! pre-move CF4 fingerprint exactly, so the CF4 change is the algorithm and
 //! nothing in the move of the math.
 //!
+//! # Re-pinned 2026-12-26 (gh:#2234)
+//!
+//! Every case that runs CRAM moved; `combine` did not. Two round-off causes:
+//!
+//! 1. **One matrix entry by 1 ulp:** Xe135's capture rate (row Xe136, column
+//!    Xe135), `4.680721569407468e-5` to `...469e-5`, since windowed multipole
+//!    follows OpenMC's arithmetic (`6b09ba91d`, gh:#2201, 2026-12-25). The
+//!    pins were not moved then and failed from that day. Checked by running
+//!    this file at `86e1d0545` (pins pass) and comparing matrix and densities
+//!    word by word. Values moved by at most 1.5e-13 relative.
+//! 2. **The solver:** `ipf_cram` now uses SuperLU, as SciPy does, not dense
+//!    elimination. Against the dense route on the same inputs, 949 of 1542
+//!    values differ. All but one are within 1e-9; that one is a CRAM
+//!    round-off residue of -2.1e-16, moved by 3.2e-22 (1.5e-6 relative).
+//!
+//! | case | before | now |
+//! |---|---|---|
+//! | `cram` | `0xfa7d4eb002310aa0` | `0xdb6790f04fe2f801` |
+//! | `predictor_notebook` | `0xdae6ceb68ed967b9` | `0x8d8f466227bbce9f` |
+//! | `with_predictor` | `0xbea5e79785e15e2a` | `0x973661374c4a6b02` |
+//! | `with_cecm` | `0xe779fefcb24c2d1a` | `0xc478115763bb751b` |
+//! | `with_cf4` | `0x0832d959f308025b` | `0x751f85913cc74c49` |
+//! | `with_cf4_premove_replay` | `0x81bdd6ab5450c252` | `0x7de73307f18fe68d` |
+//! | `independent_predictor` | `0x4704be5bbd25a7a9` | `0x175288bf19245403` |
+//! | `independent_cecm` | `0xf309d7a9bbe2fbcf` | `0x2a2cfc935fdd97fd` |
+//! | `independent_cf4` | `0xe99d021de20c7dc3` | `0x21071f38200d0cc5` |
+//! | `coupled_no_spectrum` | `0x4704be5bbd25a7a9` | `0x175288bf19245403` |
+//!
+//! The `with_cf4_premove_replay` row no longer equals the pre-move `with_cf4`
+//! pin, for the same two reasons; its 2026-10-17 result stands as recorded.
+//!
 //! The CF4 cases are the deliberate exception: the pre-move CF4 applied its
 //! two final exponentials in the order upstream's DOCSTRING writes them,
 //! while upstream's CODE (`openmc/deplete/integrators.py:180-183`) applies
@@ -266,31 +297,31 @@ fn case_coupled_no_spectrum() -> u64 {
     ))
 }
 
-/// `(name, pre-move pin, post-move pin)`. Equal pins mean the case was
-/// required to be, and is, bit-identical across the move.
+/// `(name, pre-move pin, current pin)`. Equal pins meant the case was
+/// required to be, and was, bit-identical across the move; see "Re-pinned".
 const PINS: &[(&str, u64, u64)] = &[
-    ("cram", 0xfa7d4eb002310aa0, 0xfa7d4eb002310aa0),
+    ("cram", 0xfa7d4eb002310aa0, 0xdb6790f04fe2f801),
     ("combine", 0x8356f9616a1ff738, 0x8356f9616a1ff738),
-    ("predictor_notebook", 0xdae6ceb68ed967b9, 0xdae6ceb68ed967b9),
-    ("with_predictor", 0xbea5e79785e15e2a, 0xbea5e79785e15e2a),
-    ("with_cecm", 0xe779fefcb24c2d1a, 0xe779fefcb24c2d1a),
-    ("with_cf4", 0x81bdd6ab5450c252, 0x0832d959f308025b),
+    ("predictor_notebook", 0xdae6ceb68ed967b9, 0x8d8f466227bbce9f),
+    ("with_predictor", 0xbea5e79785e15e2a, 0x973661374c4a6b02),
+    ("with_cecm", 0xe779fefcb24c2d1a, 0xc478115763bb751b),
+    ("with_cf4", 0x81bdd6ab5450c252, 0x751f85913cc74c49),
     (
         "with_cf4_premove_replay",
         0x81bdd6ab5450c252,
-        0x81bdd6ab5450c252,
+        0x7de73307f18fe68d,
     ),
     (
         "independent_predictor",
         0x4704be5bbd25a7a9,
-        0x4704be5bbd25a7a9,
+        0x175288bf19245403,
     ),
-    ("independent_cecm", 0xf309d7a9bbe2fbcf, 0xf309d7a9bbe2fbcf),
-    ("independent_cf4", 0xa186a9d4be6e5777, 0xe99d021de20c7dc3),
+    ("independent_cecm", 0xf309d7a9bbe2fbcf, 0x2a2cfc935fdd97fd),
+    ("independent_cf4", 0xa186a9d4be6e5777, 0x21071f38200d0cc5),
     (
         "coupled_no_spectrum",
         0x4704be5bbd25a7a9,
-        0x4704be5bbd25a7a9,
+        0x175288bf19245403,
     ),
 ];
 

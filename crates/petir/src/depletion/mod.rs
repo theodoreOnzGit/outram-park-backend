@@ -70,9 +70,10 @@
 //!
 //! 1. **Dense matrix** instead of `scipy.sparse` ([`matrix`]). Values are the
 //!    same; only structural zeros become stored zeros.
-//! 2. **Dense Gaussian elimination / LU** instead of SuperLU (`spsolve`,
-//!    `splu`) in [`cram`]. Same answer to round-off, not to the bit; measured
-//!    against OpenMC in `tests/depletion_vs_openmc.rs`.
+//! 2. ~~**Dense Gaussian elimination / LU** instead of SuperLU (`spsolve`,
+//!    `splu`) in [`cram`].~~ **REMOVED 2026-12-26** (gh:#2234):
+//!    [`ipf_cram`] solves with [`crate::sparse::SuperLu`], bit for bit with
+//!    upstream under reference-order BLAS (`tests/depletion_vs_openmc.rs`).
 //! 3. **CRAM degenerate inputs** (`dt == 0`, an all-zero or empty matrix)
 //!    return `n0` exactly; upstream evaluates the approximation.
 //! 4. **Singular pivot** is an error, not a NaN.
@@ -105,7 +106,7 @@ pub mod matrix;
 pub mod matrix_funcs;
 pub mod onix_cram;
 
-pub use cram::{cram16, cram48, ipf_cram, Complex64, CramSolver, DepSystemSolver, LuFactor};
+pub use cram::{cram16, cram48, ipf_cram, ipf_cram_dense, Complex64, CramSolver, DepSystemSolver, LuFactor};
 pub use integrators::{
     AverageRates, DepletionError, DepletionIntegrator, Integrator, Keff, OperatorResult,
     StepOutcome, StepRecord, TransportOperator,
