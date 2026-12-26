@@ -87,6 +87,7 @@ use crate::physics::fixed_source::{
 use crate::physics::physics_mg::{run_keff_mg, MgSettings, MgxsLibrary};
 use crate::physics::track_output::TrackRecorder;
 use crate::source::extra::SurfaceSource;
+use crate::physics::transport_csg::ExtraScoring;
 use crate::physics::transport_csg::{run_keff_csg_par_progress, run_keff_csg_seq_progress};
 use crate::physics::transport_csg::{
     check_fission_bank_survived, EmptyFissionBank, GenerationProgress, SourceBox,
@@ -1802,6 +1803,27 @@ pub struct Model {
     pub entropy_mesh: Option<RegularMesh>,
     /// [`Lowered::s_alpha_beta`].
     pub s_alpha_beta: Vec<(usize, String, f64)>,
+    /// `model.tallies`: all scored in one run by [`Model::run_tallies`].
+    pub tallies: Vec<Tally>,
+}
+
+/// Why [`Model::run_tallies`] did not return a run.
+#[derive(Debug, Clone)]
+pub enum RunTalliesError {
+    /// A combination of tallies and settings the drivers cannot score in one
+    /// run (OpenMC can). Run them one at a time with [`Model::run_tallied`].
+    NotSupported(String),
+    /// As [`Model::run`].
+    EmptyFissionBank(Box<EmptyFissionBank>),
+}
+
+impl core::fmt::Display for RunTalliesError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::NotSupported(why) => write!(f, "not supported in one run: {why}"),
+            Self::EmptyFissionBank(e) => write!(f, "{e}"),
+        }
+    }
 }
 
 impl Model {
@@ -1950,6 +1972,7 @@ impl Model {
             majorants: Vec::new(),
             entropy_mesh: None,
             s_alpha_beta: lowered.s_alpha_beta,
+            tallies: Vec::new(),
         }
     }
 
@@ -1970,6 +1993,7 @@ impl Model {
             majorants: Vec::new(),
             entropy_mesh: None,
             s_alpha_beta: Vec::new(),
+            tallies: Vec::new(),
         }
     }
 
@@ -2143,8 +2167,67 @@ impl Model {
         leak_bins: Option<&mut Vec<TallyBin>>,
         on_generation: G,
     ) -> Result<KeffResult, EmptyFissionBank> {
-        let result = self.drive(nuclides, tally, leak_edges, leak_bins, on_generation);
+        let result = self.drive(nuclides, tally, leak_edges, leak_bins, None, on_generation);
         check_fission_bank_survived(&self.settings.keff_settings(), result)
+    }
+
+    /// `model.run()` with `model.tallies`: one run scores every tally, each
+    /// with the bits it has when run alone with [`Model::run_tallied`]. Each
+    /// tally's bins are reset first and hold the results afterwards.
+    ///
+    /// One tally may have triggers, an IFP score or a `DistribcellFilter`.
+    ///
+    /// # Errors
+    ///
+    /// [`RunTalliesError::NotSupported`] for two such tallies, a tally
+    /// derivative, or more than one tally with delta tracking, a state point,
+    /// a restart or a batch log; otherwise as [`Model::run`].
+    pub fn run_tallies(&mut self, nuclides: &[Nuclide]) -> Result<KeffResult, RunTalliesError> {
+        let unsupported = |why: &str| Err(RunTalliesError::NotSupported(why.into()));
+        let needs_to_lead = |t: &Tally| {
+            !t.triggers.is_empty()
+                || t.has_ifp_score()
+                || t.filters.iter().any(|f| matches!(f, FilterKind::Distribcell(_)))
+        };
+        let mut leading = self.tallies.iter().enumerate().filter(|(_, t)| needs_to_lead(t));
+        let lead = leading.next().map_or(0, |(i, _)| i);
+        if leading.next().is_some() {
+            return unsupported("two tallies with triggers, IFP scores or a DistribcellFilter");
+        }
+        if self.tallies.len() > 1 {
+            let s = self.settings.keff_settings();
+            if !self.dh_regions.is_empty() || !self.majorants.is_empty() || self.settings.tracking == TrackingMode::Delta {
+                return unsupported("several tallies with delta tracking");
+            }
+            if s.state_point.is_some() || s.restart.is_some() || s.tally_batch_log.is_some() {
+                return unsupported("several tallies with a state point, restart or batch log");
+            }
+            if self.tallies.iter().any(|t| t.derivative.is_some()) {
+                return unsupported("a tally derivative");
+            }
+        }
+        let mut tallies = core::mem::take(&mut self.tallies);
+        if tallies.is_empty() {
+            return match self.run(nuclides) {
+                Ok(result) => Ok(result),
+                Err(e) => Err(RunTalliesError::EmptyFissionBank(Box::new(e))),
+            };
+        }
+        let mut first = tallies.remove(lead);
+        first.bins = vec![TallyBin::default(); first.n_bins()];
+        let mut extra = ExtraScoring::new().per_history();
+        for tally in tallies {
+            extra.add_tally(tally);
+        }
+        let others = if extra.tallies().is_empty() { None } else { Some(&mut extra) };
+        let result = self.drive(nuclides, Some(&mut first), &[], None, others, |_| {});
+        let mut tallies = extra.into_tallies();
+        tallies.insert(lead, first);
+        self.tallies = tallies;
+        match check_fission_bank_survived(&self.settings.keff_settings(), result) {
+            Ok(result) => Ok(result),
+            Err(e) => Err(RunTalliesError::EmptyFissionBank(Box::new(e))),
+        }
     }
 
     /// The geometry `settings.tracking` runs (`None` for the model's own) and,
@@ -2205,6 +2288,7 @@ impl Model {
         tally: Option<&mut Tally>,
         leak_edges: &[f64],
         leak_bins: Option<&mut Vec<TallyBin>>,
+        extra: Option<&mut ExtraScoring>,
         mut on_generation: G,
     ) -> KeffResult {
         let settings = self.settings.keff_settings();
@@ -2231,6 +2315,7 @@ impl Model {
                     tally,
                     leak_edges,
                     leak_bins,
+                    extra,
                     &mut on_generation,
                 );
             }
@@ -2249,6 +2334,7 @@ impl Model {
             tally,
             leak_edges,
             leak_bins,
+            extra,
             threads,
             &mut on_generation,
         )

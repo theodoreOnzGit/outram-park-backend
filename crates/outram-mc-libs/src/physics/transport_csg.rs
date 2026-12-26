@@ -591,6 +591,8 @@ pub(crate) fn run_keff_csg_seq_progress<G: FnMut(GenerationProgress) + Send>(
     mut tally: Option<&mut Tally>,
     leak_edges: &[f64],
     mut leak_bins: Option<&mut Vec<TallyBin>>,
+    // Further tallies scored on the same events (`Model::run_tallies`).
+    mut extra: Option<&mut ExtraScoring>,
     on_generation: &mut G,
 ) -> KeffResult {
     // Cell temperatures are the default (GitHub #313, 2026-11-14): a material
@@ -728,7 +730,7 @@ pub(crate) fn run_keff_csg_seq_progress<G: FnMut(GenerationProgress) + Send>(
                     &mut batch,
                     leak_edges_gen,
                     &mut leak_batch,
-                    None,
+                    if active { extra.as_deref_mut() } else { None },
                     &vr_gen,
                     settings.delta_tally_estimator,
                     track_guard.as_deref_mut(),
@@ -763,6 +765,12 @@ pub(crate) fn run_keff_csg_seq_progress<G: FnMut(GenerationProgress) + Send>(
         // Close the batch: flush this generation's track-length totals into the
         // tally as one realization (mean/variance are over active generations).
         if settings.closes_batch(gen) {
+            if let Some(x) = extra.as_deref_mut().filter(|_| active) {
+                if settings.normalise_tallies {
+                    x.scale(1.0 / (settings.n_particles * settings.batch_generations()) as f64);
+                }
+                x.flush();
+            }
             if let Some(t) = tally.as_deref_mut() {
                 // Report-only per-batch log (GitHub #506): reads, draws nothing.
                 if let Some(log) = &settings.tally_batch_log {
@@ -1048,13 +1056,14 @@ pub(crate) fn run_keff_csg_par_progress<G: FnMut(GenerationProgress) + Send>(
     mut tally: Option<&mut Tally>,
     leak_edges: &[f64],
     mut leak_bins: Option<&mut Vec<TallyBin>>,
+    mut extra: Option<&mut ExtraScoring>,
     thread_count: ThreadCount,
     on_generation: &mut G,
 ) -> KeffResult {
     // IFP needs each history's lineage in bank order; the sequential driver
     // carries it, and the two give the same bits (gh:#2201).
     if tally.as_deref().is_some_and(Tally::has_ifp_score) {
-        return run_keff_csg_seq_progress(geom, materials, nuclides, majorants, entropy_mesh, source_box, settings, tally, leak_edges, leak_bins, on_generation);
+        return run_keff_csg_seq_progress(geom, materials, nuclides, majorants, entropy_mesh, source_box, settings, tally, leak_edges, leak_bins, extra, on_generation);
     }
     // Cell temperatures are the default (GitHub #313, 2026-11-14): a material
     // cell whose declared temperature differs from its material's is pointed at
@@ -1107,6 +1116,9 @@ pub(crate) fn run_keff_csg_par_progress<G: FnMut(GenerationProgress) + Send>(
     let mut totals = RunTotals::default();
     let mut entropy: Vec<f64> = Vec::new();
     pool.install(|| {
+        // One realisation per batch: summed over its generations, zeroed by
+        // the flush, as the sequential driver.
+        let mut batch: Vec<f64> = vec![0.0; n_bins];
         for gen in 0..n_gen {
             let active = gen >= settings.n_inactive;
             // Transport every history in parallel (`transport_generation_par`,
@@ -1133,7 +1145,7 @@ pub(crate) fn run_keff_csg_par_progress<G: FnMut(GenerationProgress) + Send>(
                     settings,
                     tally_def,
                     leak_edges_gen,
-                    None,
+                    if active { extra.as_deref() } else { None },
                     &vr_gen,
                 )
             };
@@ -1145,17 +1157,15 @@ pub(crate) fn run_keff_csg_par_progress<G: FnMut(GenerationProgress) + Send>(
             let mut est = [0.0_f64; 3];
             let mut any_delta = false;
             let mut next_bank: Vec<Site> = Vec::with_capacity(settings.n_particles);
-            let mut batch: Vec<f64> = if active && n_bins > 0 {
-                vec![0.0; n_bins]
-            } else {
-                Vec::new()
-            };
             let mut leak_batch: Vec<f64> = if leak_this_gen {
                 vec![0.0; n_leak]
             } else {
                 Vec::new()
             };
             for chunk in chunks {
+                if let (Some(x), Some(c)) = (extra.as_deref_mut(), chunk.extra.as_ref()) {
+                    x.absorb(c);
+                }
                 // Chunk batches in chunk (= history-index) order (gh:#686).
                 if !chunk.batch.is_empty() {
                     for (b, v) in batch.iter_mut().zip(chunk.batch) {
@@ -1181,6 +1191,12 @@ pub(crate) fn run_keff_csg_par_progress<G: FnMut(GenerationProgress) + Send>(
             // Close the batch: flush this generation's track-length totals into the
             // tally as one realization (mean/variance over active generations).
             if settings.closes_batch(gen) {
+                if let Some(x) = extra.as_deref_mut().filter(|_| active) {
+                    if settings.normalise_tallies {
+                        x.scale(1.0 / (settings.n_particles * settings.batch_generations()) as f64);
+                    }
+                    x.flush();
+                }
                 if let Some(t) = tally.as_deref_mut() {
                     // Report-only per-batch log (GitHub #506): reads, draws nothing.
                     if let Some(log) = &settings.tally_batch_log {
@@ -1364,7 +1380,8 @@ pub(crate) fn transport_generation_par(
                     // hard-coded analog~~ until 2026-09-30: survival
                     // biasing and weight windows were silently dropped
                     // under `CpuMultiThread`.
-                    if let Some(x) = scratch.as_mut() {
+                    let mut own = scratch.as_ref().filter(|x| x.per_history).map(ExtraScoring::scratch);
+                    if let Some(x) = own.as_mut().or(scratch.as_mut()) {
                         // Collision tracks (gh:#1392): OpenMC's particle id on one rank.
                         x.begin_history(hist_idx as i64 + 1);
                     }
@@ -1381,7 +1398,7 @@ pub(crate) fn transport_generation_par(
                         &mut batch,
                         leak_edges_gen,
                         &mut leak,
-                        scratch.as_mut(),
+                        own.as_mut().or(scratch.as_mut()),
                         vr_gen,
                         settings.delta_tally_estimator,
                         None,
@@ -1393,6 +1410,9 @@ pub(crate) fn transport_generation_par(
                         &mut no_trace, settings.two_body_cap,
                         capacity.saturating_sub(banked));
                     banked += bank.len();
+                    if let (Some(x), Some(h)) = (scratch.as_mut(), own.as_ref()) {
+                        x.absorb(h);
+                    }
                     ParHistory {
                         outcome,
                         bank,
@@ -5113,6 +5133,10 @@ pub struct ExtraScoring {
     /// many of them earlier generations kept. `None` unless
     /// [`Self::with_surface_source`] was called.
     surface_source: Option<(SurfaceSource, usize)>,
+    /// Sum each parallel history's scores on their own before adding them to
+    /// the chunk, as the run's own tally is summed, so an extra tally has the
+    /// bits it would have alone ([`Self::per_history`]).
+    per_history: bool,
 }
 
 /// One generation's sums of OpenMC's three k estimators (gh:#2151), before
@@ -5152,6 +5176,28 @@ impl ExtraScoring {
     /// Nothing to score yet.
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Sum parallel histories as the run's own tally is summed (one history,
+    /// then the next). Without it an extra tally's sums are associated event
+    /// by event within a chunk, which differs in the last bits. The
+    /// sequential driver needs nothing: it adds event by event either way.
+    #[must_use]
+    pub(crate) fn per_history(mut self) -> Self {
+        self.per_history = true;
+        self
+    }
+
+    /// The tallies, with their accumulated bins, in the order added.
+    pub(crate) fn into_tallies(self) -> Vec<Tally> {
+        self.tallies
+    }
+
+    /// Scale this batch's tally sums, before [`Self::flush`].
+    pub(crate) fn scale(&mut self, norm: f64) {
+        for b in &mut self.batches {
+            b.iter_mut().for_each(|v| *v *= norm);
+        }
     }
 
     /// Add a tally (its bins are reset); returns its index.
@@ -5378,7 +5424,7 @@ impl ExtraScoring {
                     name: t.name.clone(),
                     filters: t.filters.clone(),
                     scores: t.scores.clone(),
-                    bins: Vec::new(), derivative: None, estimator: Default::default(),
+                    bins: Vec::new(), derivative: None, estimator: t.estimator,
                     triggers: Vec::new(),
                 })
                 .collect(),
@@ -5400,6 +5446,7 @@ impl ExtraScoring {
                 empty.cell = s.cell;
                 (empty, 0)
             }),
+            per_history: self.per_history,
         }
     }
 

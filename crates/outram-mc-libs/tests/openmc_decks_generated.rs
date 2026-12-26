@@ -151,13 +151,33 @@ fn compare(geometry: Geometry, source: SourceBox, keff: KeffSettings, ptables: b
     }
     let mut each = outrammc::Model::new(for_passes, outrammc::Settings::from_keff(&passes, source));
     let _ = load(&mut each, ptables, multipole, resonance);
-    for (tally, bins, expected, split) in tallies {
-        let mut tally = with_nuclides(tally, split, &nuclides);
-        tally.triggers.clear();
+    each.tallies = tallies
+        .iter()
+        .map(|(tally, _, _, split)| {
+            let mut tally = with_nuclides(tally.clone(), split, &nuclides);
+            tally.triggers.clear();
+            tally
+        })
+        .collect();
+    for (tally, (_, bins, expected, _)) in each.tallies.iter().zip(&tallies) {
+        let mut tally = tally.clone();
         if let Err(e) = each.run_tallied(&nuclides, Some(&mut tally)) {
             panic!("{e}");
         }
-        assert_tally(&tally, bins, expected);
+        assert_tally(&tally, *bins, *expected);
+    }
+    // gh:#2234: all of them in one run, each with the same bits.
+    if each.tallies.len() > 1 {
+        match each.run_tallies(&nuclides) {
+            Ok(_) => {
+                eprintln!("ONE RUN {} tallies", each.tallies.len());
+                for (tally, (_, bins, expected, _)) in each.tallies.iter().zip(&tallies) {
+                    assert_tally(tally, *bins, *expected);
+                }
+            }
+            Err(outrammc::RunTalliesError::NotSupported(why)) => eprintln!("NOT IN ONE RUN: {why}"),
+            Err(e) => panic!("{e}"),
+        }
     }
 
     // The source each batch makes for the next: the same run stepped one
