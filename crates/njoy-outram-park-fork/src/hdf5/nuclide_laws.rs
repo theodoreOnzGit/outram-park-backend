@@ -782,15 +782,10 @@ impl Product {
 
 /// Unresolved-resonance probability tables, ported from `urr.py:132`.
 ///
-/// `table` is rank 3 — ~~`(n_energy, n_bands, 6)`~~ **CORRECTED 2026-11-18
-/// (gh:#303): `(n_energy, 6, n_bands)`**, the columns `[probability, total,
-/// elastic, fission, capture, heating]` between energy and band, as OpenMC's
-/// own `U238.h5` stores it (shape `(83, 6, 20)`, h5py) and `urr.py:204`
-/// builds it. `write` below still declares `(n_energy, n_bands, 6)` for the shape it
-/// writes (no in-tree caller builds a `UrrTables` outside a test, so the order
-/// the flat vector must have is the caller's; to match OpenMC it is
-/// `(n_energy, 6, n_bands)`; not changed here) — which is a **dataset**, not
-/// an attribute.
+/// `table` is rank 3, ~~`(n_energy, n_bands, 6)`~~ **`(n_energy, 6,
+/// n_bands)`**, the columns `[probability, total, elastic, fission, capture,
+/// heating]` between energy and band, as `urr.py:204` builds it. **CORRECTED
+/// 2026-12-26 (gh:#2234):** `write` declared the other shape until now.
 #[derive(Debug, Clone, PartialEq)]
 pub struct UrrTables {
     /// 2 lin-lin, 5 log-log, as upstream stores it.
@@ -803,7 +798,7 @@ pub struct UrrTables {
     pub multiply_smooth: bool,
     /// Incident energies \[eV\].
     pub energy: Vec<f64>,
-    /// `(n_energy, n_bands, 6)` flattened in C order.
+    /// `(n_energy, 6, n_bands)` flattened in C order.
     pub table: Vec<f64>,
     /// Number of probability bands.
     pub n_bands: usize,
@@ -830,7 +825,7 @@ impl UrrTables {
         );
         g.create_dataset("energy").with_f64_data(&self.energy);
         g.create_dataset("table")
-            .with_shape(&[self.energy.len() as u64, self.n_bands as u64, 6])
+            .with_shape(&[self.energy.len() as u64, 6, self.n_bands as u64])
             .with_f64_data(&self.table);
         Ok(())
     }

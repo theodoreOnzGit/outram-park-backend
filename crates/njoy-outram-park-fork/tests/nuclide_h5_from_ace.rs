@@ -70,12 +70,14 @@ fn light_nuclides_are_bit_identical_to_openmc() {
     }
 }
 
-/// F19 is bit-identical too but has no committed reference (size); here it
-/// must at least convert. URR tables are refused by name until ported.
+/// F19 and Zr are compared by `compare.py` only (file size); here they must
+/// at least convert. A fissionable table is refused by name.
 #[test]
 fn what_converts_and_what_is_refused() {
-    assert!(!converted("F19").is_empty());
-    let table = read::read(&here("../../reference-data/ace/reference-njoy/endf-b-viii.0/900K/Zr090.ace.gz")).unwrap();
+    for name in ["F19", "Zr090", "Zr091", "Zr092", "Zr094", "Zr096"] {
+        assert!(!converted(name).is_empty(), "{name}");
+    }
+    let table = read::read(&here("../../reference-data/ace/reference-njoy/endf-b-viii.0/293.6K/U234.ace.gz")).unwrap();
     let refusal = nuclide_from_ace(&table).unwrap_err().to_string();
-    assert!(refusal.contains("unresolved-resonance"), "{refusal}");
+    assert!(refusal.contains("fission"), "{refusal}");
 }

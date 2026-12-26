@@ -20,13 +20,13 @@
 //! arithmetic.
 //!
 //! **Not yet ported, and refused:** fissionable tables (ν̄ and delayed
-//! neutrons) and unresolved-resonance probability tables.
+//! neutrons).
 
 use crate::acer::read::RawAceTable;
 use crate::hdf5::function1d::{Function1D, Polynomial, Tabulated1D};
 use crate::hdf5::nuclide_laws::{
     AngleDistribution, AngleEnergy, CosineRow, EmissionMode, EnergyDist, EnergyOutRow, Product,
-    TabulatedEnergyOut,
+    TabulatedEnergyOut, UrrTables,
 };
 use crate::hdf5::nuclide_write::{NuclideData, ReactionData};
 use crate::NjoyError;
@@ -469,10 +469,6 @@ impl Ace<'_> {
         }
         let symbol = ATOMIC_SYMBOL.get(usize::try_from(z).ok()?)?;
         let name = if metastable > 0 { format!("{symbol}{a}_m{metastable}") } else { format!("{symbol}{a}") };
-        if self.jxs(23) != 0 {
-            return self.refuse("unresolved-resonance probability tables are not ported".into());
-        }
-
         let n = self.nxs(3);
         let at = self.jxs(1);
         let energy = self.ev(at, n)?;
@@ -536,13 +532,15 @@ impl Ace<'_> {
         }
 
         let kt_ev = t.header.kt_mev * EV_PER_MEV;
+        let temperature = format!("{}K", (kt_ev / K_BOLTZMANN).round_ties_even() as i64);
+        let urr = self.urr()?.map(|u| (temperature.clone(), u)).into_iter().collect();
         Some(NuclideData {
             name,
             z: i32::try_from(z).ok()?,
             a: i32::try_from(a).ok()?,
             metastable,
             atomic_weight_ratio: t.header.awr,
-            temperature: format!("{}K", (kt_ev / K_BOLTZMANN).round_ties_even() as i64),
+            temperature,
             kt_ev,
             energy,
             reactions: reactions
@@ -558,8 +556,35 @@ impl Ace<'_> {
                 })
                 .collect(),
             total_nu: None,
-            urr: vec![],
+            urr,
         })
+    }
+
+    /// `ProbabilityTables.from_ace`, if the table has one.
+    fn urr(&self) -> Option<Option<UrrTables>> {
+        let at = self.jxs(23);
+        if at == 0 {
+            return Some(None);
+        }
+        let n = self.uint(at)?;
+        let n_bands = self.uint(at + 1)?;
+        let energy = self.ev(at + 6, n)?;
+        let mut table = self.span(at + 6 + n, n * 6 * n_bands)?;
+        // Column 5, heating, is in MeV.
+        for row in table.chunks_exact_mut((6 * n_bands).max(1)) {
+            for v in &mut row[5 * n_bands..] {
+                *v *= EV_PER_MEV;
+            }
+        }
+        Some(Some(UrrTables {
+            interpolation: i32::try_from(self.int(at + 2)?).ok()?,
+            inelastic_flag: i32::try_from(self.int(at + 3)?).ok()?,
+            absorption_flag: i32::try_from(self.int(at + 4)?).ok()?,
+            multiply_smooth: self.int(at + 5)? == 1,
+            energy,
+            table,
+            n_bands,
+        }))
     }
 }
 

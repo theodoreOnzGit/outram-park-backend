@@ -609,7 +609,7 @@ fn read_urr(f: &File, path: &str) -> Result<UrrTables, NjoyError> {
         .map_err(|x| e(format!("{path}/table: {x}")))?;
     if energy.is_empty() || table.len() % (energy.len() * 6) != 0 {
         return Err(e(format!(
-            "{path}: {} table values for {} energies; a URR table is (n_energy, n_bands, 6)",
+            "{path}: {} table values for {} energies; a URR table is (n_energy, 6, n_bands)",
             table.len(),
             energy.len()
         )));
