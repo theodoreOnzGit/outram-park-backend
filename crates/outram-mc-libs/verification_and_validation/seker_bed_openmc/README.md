@@ -59,6 +59,15 @@ Hardware: Intel Xeon @ 2.10 GHz cloud container, 4 logical cores (shared VM),
 The timings are one run each on a loaded machine: OutramMC is 0.94 to 1.10
 times OpenMC, within the 10 % at which no trace into upstream is needed.
 
+**Rerun after the refactor (2026-12-26, gh:#2231, gh:#2234).** The same
+example built at `2d20fd8f8` was run again on the 12 committed `model.xml`
+files: all 560 `source`, `k`, `fission`, `next` and `gen` lines at every height
+(N = 9..20) are identical to `records/Nxx/outrammc.txt`. Later library commits
+up to `ef0374746` change only the Python-like API, the XML writer, a
+bare-sphere helper and TUI presets; the XML runner reads none of them. Same
+hardware as below, three runs at once and builds sharing the cores for N = 9..14,
+so no timing from this rerun is compared.
+
 ### PETIR maths against system-libm maths (both OpenMC)
 
 The same 12 models run with the system libm (no PETIR shim). The records
