@@ -418,9 +418,8 @@ pub const ROD_JOINT_IRON_DENSITY: f64 = 0.04;
 /// If TECDOC zone 22 or 17 is missing from [`zone_composition`] (a fixed
 /// table), or the set does not end at [`mat::HOMOG_DUMMY`].
 pub fn htr10_fixed_layout_material_set(nuc: Htr10Nuclides, temperature_k: f64) -> Vec<Material> {
-    let t = ThermodynamicTemperature::new::<kelvin>(temperature_k);
-    let start = |id: i32, name: &str| openmc::Material::new(name).id(id).temperature(t);
-    let mut mats = fuel_pebble_openmc_materials(nuc, BoronReading::Natural, temperature_k);
+    let start = |id: i32, name: &str| openmc::Material::new(name).id(id);
+    let mut mats = fuel_pebble_openmc_materials(nuc, BoronReading::Natural);
     mats.truncate(6); // 0..5: kernel, buffer, iPyC, SiC, oPyC, graphite
     mats.push(start(70, "helium"));
     let graphite_zone = |id: i32, name: &str, z_carbon: f64, z_boron: f64| {
@@ -442,7 +441,10 @@ pub fn htr10_fixed_layout_material_set(nuc: Htr10Nuclides, temperature_k: f64) -
     assert_eq!(mats.len(), mat::HOMOG_DUMMY + 1, "material order must match mat::");
     mats.iter()
         .map(|m| match m.bind_slots(|name, table| pebble_slot(nuc, name, table)) {
-            Ok(bound) => bound,
+            Ok(mut bound) => {
+                bound.temperature_kelvin = temperature_k;
+                bound
+            }
             Err(e) => panic!("HTR-10 fixed-layout material: {e}"),
         })
         .collect()
@@ -522,7 +524,10 @@ pub fn htr10_material_set(layout: &Htr10NuclideLayout, cfg: Htr10MaterialConfig)
     htr10_openmc_material_set(layout, cfg)
         .iter()
         .map(|m| match m.bind_slots(|name, table| layout_slot(layout, name, table)) {
-            Ok(bound) => bound,
+            Ok(mut bound) => {
+                bound.temperature_kelvin = cfg.temperature_k;
+                bound
+            }
             Err(e) => panic!("HTR-10 material: {e}"),
         })
         .collect()
@@ -539,8 +544,7 @@ pub fn htr10_material_set(layout: &Htr10NuclideLayout, cfg: Htr10MaterialConfig)
 pub fn htr10_openmc_material_set(layout: &Htr10NuclideLayout, cfg: Htr10MaterialConfig) -> Vec<openmc::Material> {
     let n = layout.pebble;
     let t = cfg.temperature_k;
-    let temperature = ThermodynamicTemperature::new::<kelvin>(t);
-    let start = |id: i32, name: &str| openmc::Material::new(name).id(id).temperature(temperature);
+    let start = |id: i32, name: &str| openmc::Material::new(name).id(id);
     // Natural carbon at `total` atoms/(b cm) in graphite (C-12 + C-13 on
     // VIII.0, C-nat on VII.0; gh:#425).
     let graphite_c = |m: openmc::Material, total: f64| add_natural_carbon(m, n.c_graphite, total, Some(GRAPHITE_TABLE));
@@ -563,7 +567,7 @@ pub fn htr10_openmc_material_set(layout: &Htr10NuclideLayout, cfg: Htr10Material
         }
     };
 
-    let mut mats = fuel_pebble_openmc_materials(n, boron, t);
+    let mut mats = fuel_pebble_openmc_materials(n, boron);
     // `fuel_pebble_openmc_materials` returns a 7th entry ("shell graphite") that is
     // identical to the matrix graphite at index 5; the core model uses one
     // index for both, so slot 6 is reused for helium.

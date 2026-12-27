@@ -49,8 +49,7 @@ const NUCLIDES: [(&str, &str, &str); 3] = [
 /// [`NUCLIDES`] order (the same order as `jemima::NUCLIDES`).
 fn natural_uranium() -> openmc::Material {
     let (name, comps) = jemima::MATERIALS[jemima::MAT_REFLECTOR];
-    let t = ThermodynamicTemperature::new::<kelvin>(jemima::TEMPERATURE_K);
-    comps.iter().fold(openmc::Material::new(name).temperature(t), |m, &(nuclide, density)| m.add_nuclide(nuclide, density))
+    comps.iter().fold(openmc::Material::new(name), |m, &(nuclide, density)| m.add_nuclide(nuclide, density))
 }
 
 /// The model as an `openmc` script writes it: one box cell, six vacuum planes.

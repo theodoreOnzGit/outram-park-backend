@@ -132,20 +132,18 @@ fn a_water_pin_cell_is_the_same_both_ways() {
     let uo2 = openmc::Material::new("uo2")
         .add_nuclide("U235", 9.3e-4)
         .add_nuclide("U238", 2.2e-2)
-        .add_nuclide("O16", 4.6e-2)
-        .temperature(room());
+        .add_nuclide("O16", 4.6e-2);
     let water = openmc::Material::new("water")
         .add_nuclide("H1", 6.6e-2)
         .add_nuclide("O16", 3.3e-2)
-        .add_s_alpha_beta("c_H_in_H2O")
-        .temperature(room());
+        .add_s_alpha_beta("c_H_in_H2O");
     let pin = openmc::ZCylinder(cm(0.41));
     let left = openmc::XPlane(cm(-0.63)).reflective();
     let right = openmc::XPlane(cm(0.63)).reflective();
     let front = openmc::YPlane(cm(-0.63)).reflective();
     let back = openmc::YPlane(cm(0.63)).reflective();
     let outside = !&pin & !&left & -&right & !&front & -&back;
-    let geometry = openmc::Geometry::new(vec![openmc::Cell::new(&uo2, -&pin), openmc::Cell::new(&water, outside)]);
+    let geometry = openmc::Geometry::new(vec![openmc::Cell::new(&uo2, -&pin).temperature(room()), openmc::Cell::new(&water, outside).temperature(room())]);
     let mut settings = openmc::Settings::eigenvalue(500, 6, 2);
     settings.source = source_box([-0.41, -0.41, -1.0], [0.41, 0.41, 1.0]).into();
     settings.options.source_only_fissionable = true;
@@ -158,16 +156,14 @@ fn a_graphite_hex_lattice_is_the_same_both_ways() {
     let fuel = openmc::Material::new("fuel")
         .add_nuclide("U235", 4.0e-3)
         .add_nuclide("U238", 1.9e-2)
-        .add_nuclide("O16", 4.6e-2)
-        .temperature(room());
+        .add_nuclide("O16", 4.6e-2);
     let graphite = openmc::Material::new("graphite")
         .add_nuclide("C12", 8.6e-2)
         .add_nuclide("C13", 9.6e-4)
-        .add_s_alpha_beta("c_Graphite")
-        .temperature(room());
+        .add_s_alpha_beta("c_Graphite");
     let rod = openmc::ZCylinder(cm(0.6));
-    let tile = openmc::Universe::new(vec![openmc::Cell::new(&fuel, -&rod), openmc::Cell::new(&graphite, !&rod)]);
-    let moderator = openmc::Universe::new(vec![openmc::Cell::new(&graphite, openmc::Region::all())]);
+    let tile = openmc::Universe::new(vec![openmc::Cell::new(&fuel, -&rod).temperature(room()), openmc::Cell::new(&graphite, !&rod).temperature(room())]);
+    let moderator = openmc::Universe::new(vec![openmc::Cell::new(&graphite, openmc::Region::all()).temperature(room())]);
     let lattice = HexLattice::new([cm(0.0), cm(0.0)], cm(2.5), vec![vec![tile.clone(); 6], vec![tile]]).outer(&moderator);
     let wall = openmc::ZCylinder(cm(6.0)).vacuum();
     let floor = openmc::ZPlane(cm(-8.0)).reflective();

@@ -26,13 +26,13 @@ def pin_cell():
     water.add_s_alpha_beta('c_H_in_H2O')
     steel = openmc.Material()
     steel.add_nuclide('Fe56', 0.0837)
-    steel.temperature = 600.0
     steel.volume = 12.5
 
     fuel_or = openmc.ZCylinder(r=0.39)
     clad_or = openmc.ZCylinder(r=0.46)
     fuel = openmc.Cell(fill=uo2, region=-fuel_or)
     clad = openmc.Cell(fill=steel, region=+fuel_or & -clad_or)
+    clad.temperature = 600.0
     moderator = openmc.Cell(name='moderator', fill=water, region=+clad_or)
     pin = openmc.Universe(cells=[fuel, clad, moderator])
     empty = openmc.Universe(cells=[openmc.Cell(fill=water)])

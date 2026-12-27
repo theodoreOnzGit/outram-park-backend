@@ -403,17 +403,16 @@ pub fn bare_sphere(
     let t = uom::si::f64::ThermodynamicTemperature::new::<uom::si::thermodynamic_temperature::kelvin>(temperature_k);
     let metal = rows
         .iter()
-        .fold(crate::pyapi::Material::new("HEU").temperature(t), |m, &(nuclide, _, density)| m.add_nuclide(nuclide, density));
+        .fold(crate::pyapi::Material::new("HEU"), |m, &(nuclide, _, density)| m.add_nuclide(nuclide, density));
     let surface = crate::pyapi::Sphere(crate::pyapi::cm_exact(radius_cm)).boundary_type(boundary);
-    let lowered = crate::pyapi::Geometry::new(vec![crate::pyapi::Cell::new(&metal, -&surface)]).lower();
+    let lowered = crate::pyapi::Geometry::new(vec![crate::pyapi::Cell::new(&metal, -&surface).temperature(t)]).lower();
     (lowered.geometry, lowered.materials)
 }
 
 /// One `(name, [(nuclide, atoms per barn-cm)])` row as an `openmc.Material`
 /// at 293.6 K.
 fn material_from(row: &(&str, &[(&str, f64)])) -> crate::pyapi::Material {
-    let t = uom::si::f64::ThermodynamicTemperature::new::<uom::si::thermodynamic_temperature::kelvin>(293.6);
-    row.1.iter().fold(crate::pyapi::Material::new(row.0).temperature(t), |m, &(nuclide, density)| m.add_nuclide(nuclide, density))
+    row.1.iter().fold(crate::pyapi::Material::new(row.0), |m, &(nuclide, density)| m.add_nuclide(nuclide, density))
 }
 
 /// **ICSBEP IEU-MET-FAST-002 (Jemima)**: a cylinder of 16 % enriched uranium
@@ -804,6 +803,15 @@ mod icsbep_model_tests {
 mod bare_sphere_tests {
     use super::*;
     use crate::geometry::surface::BoundaryType;
+
+    /// The temperature argument reaches the lowered material (it goes on the
+    /// cell, gh:#2234).
+    #[test]
+    fn it_lowers_at_the_temperature_it_is_given() {
+        let (_, materials) =
+            bare_sphere(godiva::RADIUS_CM, BoundaryType::Vacuum, 900.0, &godiva::NUCLIDES);
+        assert_eq!(materials[0].temperature_kelvin, 900.0);
+    }
 
     /// The `outrammc` sphere has the surface, cell and number densities the
     /// examples used to build by hand, to the bit.

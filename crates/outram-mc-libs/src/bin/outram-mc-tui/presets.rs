@@ -317,7 +317,7 @@ fn build_bare_sphere(variant: SphereVariant) -> Result<BuiltCase, String> {
         // Pu-239/240/241 metal, no Ga.
         SphereVariant::Jezebel => (6.3849, [("Pu239", 3.7047e-2), ("Pu240", 1.7512e-3), ("Pu241", 1.1674e-4)]),
     };
-    let mut metal = openmc::Material::new(variant_name(variant)).temperature(kelvin_k(T_ROOM));
+    let mut metal = openmc::Material::new(variant_name(variant));
     for (name, density) in components {
         metal = metal.add_nuclide(name, density);
     }
@@ -349,18 +349,16 @@ fn build_lwr_cell() -> Result<BuiltCase, String> {
     let uo2 = openmc::Material::new("UO2")
         .add_nuclide("U235", 0.03 * n_uo2)
         .add_nuclide("U238", 0.97 * n_uo2)
-        .add_nuclide("O16", 2.0 * n_uo2)
-        .temperature(kelvin_k(T_ROOM));
+        .add_nuclide("O16", 2.0 * n_uo2);
     let n_zr = 0.043572; // rho=6.6 g/cm3, M=91.22 g/mol natural Zr.
-    let mut zircaloy = openmc::Material::new("Zircaloy").temperature(kelvin_k(T_ROOM));
+    let mut zircaloy = openmc::Material::new("Zircaloy");
     for (name, fraction) in ZR_ISOTOPES {
         zircaloy = zircaloy.add_nuclide(name, fraction * n_zr);
     }
     let n_h2o = 0.033427; // rho=1.0 g/cm3, M=18.015 g/mol H2O.
     let water = openmc::Material::new("water (free-gas H, no S(a,b))")
         .add_nuclide("H1", 2.0 * n_h2o)
-        .add_nuclide("O16", n_h2o)
-        .temperature(kelvin_k(T_ROOM));
+        .add_nuclide("O16", n_h2o);
 
     let pellet = openmc::ZCylinder(openmc::cm(0.39));
     let inner = openmc::ZCylinder(openmc::cm(0.40));

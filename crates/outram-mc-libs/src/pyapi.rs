@@ -452,14 +452,6 @@ impl Material {
     pub fn volume_cm3(&self) -> Option<f64> {
         self.composition.volume_cm3
     }
-
-    /// Set the temperature.
-    #[must_use]
-    pub fn temperature(mut self, temperature: ThermodynamicTemperature) -> Self {
-        self.temperature_kelvin = temperature.get::<kelvin>();
-        Arc::make_mut(&mut self.composition).temperature_set = true;
-        self
-    }
 }
 
 // ----------------------------------------------------------------- surfaces
@@ -1910,6 +1902,20 @@ impl Geometry {
                 })
                 .collect()
         };
+        // A material's temperature is its cells', when all of them declare the
+        // same one (temperature is set on cells only). Cells that disagree
+        // are bound at run time, `material::cell_temperature`.
+        let mut materials = materials;
+        for (i, material) in materials.iter_mut().enumerate() {
+            let mut declared = l.cells.iter().filter(|c| matches!(c.fill, CellFill::Material(m) if m == i)).map(|c| c.temperature);
+            let Some(Some(t)) = declared.next() else {
+                continue;
+            };
+            if declared.all(|other| other.is_some_and(|o| o.to_bits() == t.to_bits())) {
+                material.temperature_kelvin = t;
+                Arc::make_mut(&mut material.composition).temperature_set = true;
+            }
+        }
         let position = |surfaces: &[Surface], s: &Surface| surfaces.iter().position(|x| Arc::ptr_eq(&x.0, &s.0));
         let pairs: Vec<(usize, usize)> = self
             .periodic

@@ -63,13 +63,13 @@ fn pin_cell() -> (openmc::Geometry, openmc::Settings) {
         .add_s_alpha_beta("c_H_in_H2O");
     let steel = openmc::Material::new("")
         .add_nuclide("Fe56", 0.0837)
-        .temperature(ThermodynamicTemperature::new::<kelvin>(600.0))
         .volume(Volume::new::<cubic_centimeter>(12.5));
 
     let fuel_or = openmc::ZCylinder(cm(0.39));
     let clad_or = openmc::ZCylinder(cm(0.46));
     let fuel = openmc::Cell::new(&uo2, -&fuel_or);
-    let clad = openmc::Cell::new(&steel, !&fuel_or & -&clad_or);
+    let clad = openmc::Cell::new(&steel, !&fuel_or & -&clad_or)
+        .temperature(ThermodynamicTemperature::new::<kelvin>(600.0));
     let moderator = openmc::Cell::new(&water, !&clad_or).name("moderator");
     let pin = openmc::Universe::new(vec![fuel, clad, moderator]);
     let empty = openmc::Universe::new(vec![openmc::Cell::new(&water, Region::all())]);

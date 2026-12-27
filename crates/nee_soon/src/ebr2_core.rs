@@ -436,12 +436,11 @@ impl Study {
     }
 
     /// The materials in [`MATERIALS`] order, as `openmc.Material`s written by
-    /// nuclide name, at the study's temperature.
+    /// nuclide name. The cells carry the temperature.
     ///
     /// # Errors
     /// As [`Self::materials`].
     pub fn openmc_materials(&self, masses: &AtomicMasses) -> Result<Vec<openmc::Material>, String> {
-        let t = ThermodynamicTemperature::new::<kelvin>(self.temperature_k);
         Ok(self
             .materials(masses)?
             .into_iter()
@@ -449,7 +448,7 @@ impl Study {
             .map(|(k, comps)| {
                 comps
                     .into_iter()
-                    .fold(openmc::Material::new(MATERIALS[k]).id(k as i32 + 1).temperature(t), |m, (n, d)| m.add_nuclide(&n, d))
+                    .fold(openmc::Material::new(MATERIALS[k]).id(k as i32 + 1), |m, (n, d)| m.add_nuclide(&n, d))
             })
             .collect())
     }

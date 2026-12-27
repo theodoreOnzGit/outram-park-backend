@@ -32,7 +32,6 @@ use outram_mc_libs::outrammc::data::read_nuclide_selected;
 use outram_mc_libs::outrammc::data::Nuclide;
 use std::path::PathBuf;
 use uom::si::f64::ThermodynamicTemperature;
-use uom::si::thermodynamic_temperature::kelvin;
 
 const V: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/verification_and_validation/keff_search_control_vs_openmc/openmc_outputs");
 const CHAIN: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../upstream/openmc/tests/chain_simple.xml");
@@ -132,7 +131,7 @@ fn materials(r: &Reference) -> Vec<outrammc::Material> {
     (1..=3)
         .map(|id| {
             r.densities.iter().filter(|d| d.0 == id).fold(
-                outrammc::Material::new(&id.to_string()).temperature(ThermodynamicTemperature::new::<kelvin>(293.6)),
+                outrammc::Material::new(&id.to_string()),
                 |m, (_, nuclide, density)| m.add_nuclide(nuclide, *density),
             )
         })

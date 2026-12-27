@@ -64,11 +64,6 @@ use outram_mc_libs::tally::filter::FilterKind;
 use outram_mc_libs::tally::tally::{ScoreType, Tally};
 use std::path::PathBuf;
 
-/// A temperature in kelvin, for `outrammc::Material::temperature`.
-fn kelvin(t: f64) -> uom::si::f64::ThermodynamicTemperature {
-    uom::si::f64::ThermodynamicTemperature::new::<uom::si::thermodynamic_temperature::kelvin>(t)
-}
-
 const R_CM: f64 = 8.7407;
 const TEMP_K: f64 = 293.6;
 const NUCLIDES: [(&str, f64); 3] = [("U234", 4.9184e-4), ("U235", 4.4994e-2), ("U238", 2.4984e-3)];
@@ -318,7 +313,7 @@ fn timed(geom: &Geometry, materials: &[Material], nuclides: &[Nuclide], source: 
 
 /// The Godiva deck of `dump_banks.py`: geometry, material and settings.
 fn godiva(n_inactive: usize, n_active: usize) -> (Geometry, Vec<Material>, KeffSettings) {
-    let mut heu = outrammc::Material::new("Godiva HEU").temperature(kelvin(TEMP_K));
+    let mut heu = outrammc::Material::new("Godiva HEU");
     for (name, d) in NUCLIDES {
         heu = heu.add_nuclide(name, openmc_density(d));
     }
@@ -622,7 +617,7 @@ fn godiva_k_generation_and_combined_k_match_openmc_over_10_batches() {
 fn jemima() -> (Geometry, Vec<Material>, KeffSettings, SourceBox) {
     let material = |name: &str, ao: [f64; 3]| {
         let sum = ao[0] + ao[1] + ao[2];
-        let mut m = outrammc::Material::new(name).temperature(kelvin(TEMP_K));
+        let mut m = outrammc::Material::new(name);
         for ((nuclide, _), a) in NUCLIDES.iter().zip(ao) {
             m = m.add_nuclide(nuclide, sum * (a / sum));
         }

@@ -1770,13 +1770,11 @@ impl StudyPlan {
     /// geometry's order.
     pub fn openmc_materials(&self) -> Vec<outram_mc_libs::outrammc::Material> {
         use outram_mc_libs::outrammc::Material;
-        use uom::si::thermodynamic_temperature::kelvin;
         self.materials
             .iter()
             .enumerate()
             .map(|(i, (name, comps))| {
-                let t = uom::si::f64::ThermodynamicTemperature::new::<kelvin>(self.material_temperatures_k[i]);
-                comps.iter().fold(Material::new(name).id(i as i32 + 1).temperature(t), |m, (n, d)| m.add_nuclide(n, *d))
+                comps.iter().fold(Material::new(name).id(i as i32 + 1), |m, (n, d)| m.add_nuclide(n, *d))
             })
             .collect()
     }
@@ -1787,8 +1785,12 @@ impl StudyPlan {
         let names: Vec<&str> = self.nuclides.iter().map(|j| j.name).collect();
         self.openmc_materials()
             .iter()
-            .map(|written| match written.bind_names(&names) {
-                Ok(m) => m,
+            .zip(&self.material_temperatures_k)
+            .map(|(written, &t)| match written.bind_names(&names) {
+                Ok(mut m) => {
+                    m.temperature_kelvin = t;
+                    m
+                }
                 Err(e) => panic!("planned nuclide: {e}"),
             })
             .collect()

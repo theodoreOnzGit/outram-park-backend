@@ -675,9 +675,6 @@ fn material_element(material: &Material, id: i32) -> Element {
     if let Some(volume) = data.volume_cm3 {
         e.set("volume", py_repr(volume));
     }
-    if data.temperature_set {
-        e.set("temperature", py_repr(material.temperature_kelvin));
-    }
     let mut density = Element::new("density");
     match data.density {
         Some((units, value)) if units != DensityUnits::Sum => {

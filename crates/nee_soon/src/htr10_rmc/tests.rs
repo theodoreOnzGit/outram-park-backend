@@ -875,3 +875,20 @@ fn find_kernel_near_lands_in_a_kernel() {
     assert_eq!(path.material, Some(mat::KERNEL));
     assert!(path.levels.len() >= 3);
 }
+
+/// **Both bound HTR-10 material sets sit at the temperature asked for**
+/// (gh:#2234: material temperatures are no longer set by name, so the binding
+/// stamps them). Methodology: build each at 900 K, away from the 293.6 K
+/// default. Pass: every material reads 900 K.
+#[test]
+fn bound_material_sets_sit_at_the_configured_temperature() {
+    use crate::htr10_rmc::data::{Htr10DataConfig, Htr10NuclideLayout};
+    use crate::htr10_rmc::materials::{
+        htr10_fixed_layout_material_set, htr10_material_set, Htr10MaterialConfig,
+    };
+    use outram_mc_libs::pebble_beds::htr10::Htr10Nuclides;
+    let layout = Htr10NuclideLayout::plan(&Htr10DataConfig::default()).expect("valid");
+    let full = htr10_material_set(&layout, Htr10MaterialConfig::benchmark_default(900.0));
+    let fixed = htr10_fixed_layout_material_set(Htr10Nuclides::NATURAL_CARBON, 900.0);
+    assert!(full.iter().chain(&fixed).all(|m| m.temperature_kelvin == 900.0));
+}

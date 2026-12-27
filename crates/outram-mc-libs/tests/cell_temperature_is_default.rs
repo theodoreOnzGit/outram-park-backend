@@ -138,3 +138,28 @@ fn a_cell_that_agrees_with_its_material_changes_nothing() {
         k_seq(&sphere(None), &m).to_bits()
     );
 }
+
+/// A material whose cells all declare one temperature takes it at its own
+/// index, so tallies by material still see it (gh:#2234); a material whose
+/// cells disagree gets an appended copy. Methodology: the binding alone, on
+/// one and two cells of one material. Pass: one material and an unmoved fill
+/// when they agree, a second material when they do not.
+#[test]
+fn agreeing_cells_bind_in_place_and_disagreeing_cells_copy() {
+    use outram_mc_libs::material::cell_temperature::bind_cell_temperatures;
+    let cold = [heu(293.6)];
+    let (g, m) = bind_cell_temperatures(&sphere(Some(900.0)), &cold)
+        .expect("valid")
+        .expect("a mismatch");
+    assert_eq!((m.len(), m[0].temperature_kelvin), (1, 900.0));
+    assert_eq!(g.cells[0].fill, CellFill::Material(0));
+
+    let mut two = sphere(Some(900.0));
+    two.cells.push(Cell::material(2, inside(0).tokens(), 0, None));
+    let (g, m) = bind_cell_temperatures(&two, &cold)
+        .expect("valid")
+        .expect("a mismatch");
+    assert_eq!(m.len(), 2);
+    assert_eq!((m[0].temperature_kelvin, m[1].temperature_kelvin), (293.6, 900.0));
+    assert_eq!((g.cells[0].fill, g.cells[1].fill), (CellFill::Material(1), CellFill::Material(0)));
+}

@@ -646,13 +646,14 @@ fn keff_case(t_k: f64, with_mp: bool) -> (Material, Vec<Nuclide>) {
     let n_u = n_c / 300.0;
     let m = openmc::Material::new("U(3%)+C")
         .id(1)
-        .temperature(uom::si::f64::ThermodynamicTemperature::new::<
-            uom::si::thermodynamic_temperature::kelvin,
-        >(t_k))
         .add_nuclide("U235", 0.03 * n_u)
         .add_nuclide("U238", 0.97 * n_u)
         .add_nuclide("C0", n_c)
         .bind_names(&["U235", "U238", "C0"])
+        .map(|mut bound| {
+            bound.temperature_kelvin = t_k;
+            bound
+        })
         .expect("every named nuclide is in the list");
     (m, vec![u5, u8, c])
 }

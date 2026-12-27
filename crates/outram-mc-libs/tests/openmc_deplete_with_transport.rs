@@ -50,7 +50,6 @@ use outram_mc_libs::outrammc::{self, cm, BoundaryType::Reflective, Cell, Geometr
 use outram_mc_libs::outrammc::deplete::abc::{DepletionIntegrator, Integrator};
 use outram_mc_libs::outrammc::deplete::cram::IPFCramSolver as CramSolver;
 use uom::si::f64::ThermodynamicTemperature;
-use uom::si::thermodynamic_temperature::kelvin;
 
 fn library() -> PathBuf {
     match std::env::var("OUTRAM_ICSBEP_XS") {
@@ -84,7 +83,7 @@ fn thermal(table: &str) -> ThermalScattering {
 }
 
 fn material(name: &str, parts: &[(&str, f64)]) -> outrammc::Material {
-    let mut material = outrammc::Material::new(name).temperature(ThermodynamicTemperature::new::<kelvin>(293.6));
+    let mut material = outrammc::Material::new(name);
     for &(nuclide, density) in parts {
         material = material.add_nuclide(nuclide, density);
     }

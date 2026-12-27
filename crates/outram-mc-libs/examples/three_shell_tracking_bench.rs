@@ -29,8 +29,7 @@ const TAPES: [(&str, &str); 3] = [
 
 /// Fuel (r < 2), graphite (2 < r < 3), dilute graphite (3 < r < 5), reflective.
 fn model_geometry(delta: bool) -> Lowered {
-    let room = ThermodynamicTemperature::new::<kelvin>(T_K);
-    let material = |name: &str| openmc::Material::new(name).temperature(room);
+    let material = |name: &str| openmc::Material::new(name);
     let fuel = material("fuel").add_nuclide("U235", 4.0e-4).add_nuclide("U238", 4.0e-3).add_nuclide("C12", 5.0e-2);
     let graphite = material("graphite").add_nuclide("C12", 8.0e-2);
     let gas = material("dilute gas").add_nuclide("C12", 1.0e-5);

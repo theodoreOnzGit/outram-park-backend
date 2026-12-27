@@ -431,14 +431,15 @@ fn medium() -> Material {
     let n_hm = n_c / C_PER_HM;
     openmc::Material::new("UO2 in graphite (homogeneous, C/HM = 400)")
         .id(1)
-        .temperature(uom::si::f64::ThermodynamicTemperature::new::<
-            uom::si::thermodynamic_temperature::kelvin,
-        >(TEMP_K))
         .add_nuclide("U235", ENRICH * n_hm)
         .add_nuclide("U238", (1.0 - ENRICH) * n_hm)
         .add_nuclide("O16", 2.0 * n_hm)
         .add_nuclide("C12", C12_AB * n_c)
         .add_nuclide("C13", C13_AB * n_c)
         .bind_names(&NUCLIDE_NAMES)
+        .map(|mut bound| {
+            bound.temperature_kelvin = TEMP_K;
+            bound
+        })
         .expect("every named nuclide is in the list")
 }

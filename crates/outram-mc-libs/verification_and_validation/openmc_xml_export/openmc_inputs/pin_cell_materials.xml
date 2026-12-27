@@ -12,7 +12,7 @@
     <nuclide name="O16" ao="1.0"/>
     <sab name="c_H_in_H2O"/>
   </material>
-  <material id="3" volume="12.5" temperature="600.0">
+  <material id="3" volume="12.5">
     <density units="sum"/>
     <nuclide name="Fe56" ao="0.0837"/>
   </material>

@@ -84,8 +84,6 @@ use crate::hash::HashMap;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::material::material::Material;
 use outram_mc_libs::outrammc as openmc;
-use uom::si::f64::ThermodynamicTemperature;
-use uom::si::thermodynamic_temperature::kelvin;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::prelude::{CellFill, Geometry, Tally};
 
@@ -199,13 +197,14 @@ pub fn build_materials(specs: &[MaterialSpec]) -> Result<(Vec<Nuclide>, Vec<Mate
         .enumerate()
         .map(|(i, s)| {
             let written = s.nuclides.iter().fold(
-                openmc::Material::new(&s.name)
-                    .id((i + 1) as i32)
-                    .temperature(ThermodynamicTemperature::new::<kelvin>(s.temperature_k)),
+                openmc::Material::new(&s.name).id((i + 1) as i32),
                 |m, (n, d)| m.add_nuclide(n, *d),
             );
             match written.bind_names(&names) {
-                Ok(m) => m,
+                Ok(mut m) => {
+                    m.temperature_kelvin = s.temperature_k;
+                    m
+                }
                 Err(e) => panic!("every name of the specs is in `order`: {e}"),
             }
         })

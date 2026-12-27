@@ -69,8 +69,6 @@
 use crate::nostd_prelude::*;
 use crate::material::material::{Material, NuclideComponent};
 use crate::pyapi as openmc;
-use uom::si::f64::ThermodynamicTemperature;
-use uom::si::thermodynamic_temperature::kelvin;
 
 /// Avogadro's number \[1/mol\].
 const NA: f64 = 6.022_140_76e23;
@@ -622,10 +620,13 @@ pub fn fuel_pebble_materials(
     boron: BoronReading,
     temperature_k: f64,
 ) -> Vec<Material> {
-    fuel_pebble_openmc_materials(n, boron, temperature_k)
+    fuel_pebble_openmc_materials(n, boron)
         .iter()
         .map(|m| match m.bind_slots(|nuclide, table| pebble_slot(n, nuclide, table)) {
-            Ok(bound) => bound,
+            Ok(mut bound) => {
+                bound.temperature_kelvin = temperature_k;
+                bound
+            }
             Err(e) => panic!("HTR-10 pebble material: {e}"),
         })
         .collect()
@@ -637,7 +638,6 @@ pub fn fuel_pebble_materials(
 pub fn fuel_pebble_openmc_materials(
     n: Htr10Nuclides,
     boron: BoronReading,
-    temperature_k: f64,
 ) -> Vec<openmc::Material> {
     let x5 = u235_atom_fraction();
     let m_u = x5 * M_U235 + (1.0 - x5) * M_U238;
@@ -660,8 +660,7 @@ pub fn fuel_pebble_openmc_materials(
     let n_b11_kernel = b11_atom_density(uranium, boron.kernel_ppm(), boron);
     let gr_b11 = |rho: f64| b11_atom_density(carbon(rho), boron.graphite_ppm(), boron);
 
-    let t = ThermodynamicTemperature::new::<kelvin>(temperature_k);
-    let start = |id: i32, name: &str| openmc::Material::new(name).id(id).temperature(t);
+    let start = |id: i32, name: &str| openmc::Material::new(name).id(id);
     // An absent impurity is left out, not written as a zero density.
     let boron_of = |m: openmc::Material, b10: f64, b11: f64| {
         let m = if b10 > 0.0 { m.add_nuclide("B10", b10) } else { m };
