@@ -54,7 +54,11 @@ difference between the two.
 3. **`tgamma`, `lgamma` at negative arguments** differ by many orders more on
    Windows (and `lgamma` on macOS) than on Linux, where they are within 9 ulp
    and 6 eps. PETIR's code is the same on all platforms, so the difference is
-   in the platform library. **Not checked against a high-precision reference.**
+   in the platform library. Checked at one point, `tgamma(-99.99999999999999)`:
+   the pole's leading term `1/(100! d)`, `d = x + 100`, gives 7.540083334884e-145,
+   which PETIR matches to 6.5e-14 (the size of the next term). Windows, 3.9e13
+   ulp away, is the wrong one there. **The other points are not checked against
+   a high-precision reference.**
 4. **`powi` on Windows** differs when the power is very small (e.g.
    `8.48^-332`): PETIR squares and multiplies then takes one reciprocal, so an
    intermediate overflows and the result flushes to 0. Elsewhere `std` does
