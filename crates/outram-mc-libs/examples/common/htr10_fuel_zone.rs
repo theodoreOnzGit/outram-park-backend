@@ -15,7 +15,8 @@
 #![allow(dead_code)]
 
 use petir::mathf::RealMath;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::outrammc as openmc;
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
 
@@ -57,41 +58,63 @@ pub struct Layout {
 /// Kernel, matrix and the inventory-matched homogenised fuel zone, for either
 /// route. `f` is the kernel volume fraction.
 pub fn build_materials(l: &Layout, temperature: f64, f: f64) -> (Material, Material, Material) {
-    let mk = |id: i32, name: &str, comps: Vec<(usize, f64)>| Material::from_components(id, name, comps
-            .into_iter()
-            .map(|(nuclide_idx, atom_density)| NuclideComponent::new(nuclide_idx, atom_density))
-            .collect(), temperature);
+    // `carbon0`, `carbon1`, ... name the layout's carbon entries in order.
+    let slot = |name: &str| match name {
+        "U235" => Some(l.u235),
+        "U238" => Some(l.u238),
+        "O16" => Some(l.o16),
+        "B10" => Some(l.b10),
+        "B11" => Some(l.b11),
+        other => other
+            .strip_prefix("carbon")
+            .and_then(|k| k.parse::<usize>().ok())
+            .and_then(|k| l.carbon.get(k))
+            .map(|&(index, _)| index),
+    };
+    let mk = |id: i32, name: &str, comps: Vec<(String, f64)>| {
+        let written = comps
+            .iter()
+            .fold(openmc::Material::new(name).id(id), |m, (n, d)| m.add_nuclide(n, *d));
+        match written.bind_slots(|n, _| slot(n)) {
+            Ok(mut bound) => {
+                bound.temperature_kelvin = temperature;
+                bound
+            }
+            Err(e) => panic!("HTR-10 fuel zone material {name}: {e}"),
+        }
+    };
+    let n = |name: &str| String::from(name);
     let kernel = mk(
         1,
         "HTR-10 UO2 kernel (17 wt% enriched)",
         vec![
-            (l.u235, KERNEL_U235),
-            (l.u238, KERNEL_U238),
-            (l.o16, KERNEL_O16),
-            (l.b10, KERNEL_B10),
-            (l.b11, KERNEL_B11),
+            (n("U235"), KERNEL_U235),
+            (n("U238"), KERNEL_U238),
+            (n("O16"), KERNEL_O16),
+            (n("B10"), KERNEL_B10),
+            (n("B11"), KERNEL_B11),
         ],
     );
     let mut m = Vec::new();
-    for &(i, frac) in &l.carbon {
-        m.push((i, MATRIX_C * frac));
+    for (k, &(_, frac)) in l.carbon.iter().enumerate() {
+        m.push((format!("carbon{k}"), MATRIX_C * frac));
     }
-    m.push((l.b10, MATRIX_B10));
-    m.push((l.b11, MATRIX_B11));
+    m.push((n("B10"), MATRIX_B10));
+    m.push((n("B11"), MATRIX_B11));
     let matrix = mk(2, "HTR-10 graphite matrix (1.73 g/cm^3, 1.3 ppm EBC)", m);
 
     // The homogenised counterpart: exactly the same nuclide inventory, volume
     // weighted into a single medium. Same atoms, no geometry.
     let mut h = vec![
-        (l.u235, KERNEL_U235 * f),
-        (l.u238, KERNEL_U238 * f),
-        (l.o16, KERNEL_O16 * f),
+        (n("U235"), KERNEL_U235 * f),
+        (n("U238"), KERNEL_U238 * f),
+        (n("O16"), KERNEL_O16 * f),
     ];
-    for &(i, frac) in &l.carbon {
-        h.push((i, MATRIX_C * frac * (1.0 - f)));
+    for (k, &(_, frac)) in l.carbon.iter().enumerate() {
+        h.push((format!("carbon{k}"), MATRIX_C * frac * (1.0 - f)));
     }
-    h.push((l.b10, KERNEL_B10 * f + MATRIX_B10 * (1.0 - f)));
-    h.push((l.b11, KERNEL_B11 * f + MATRIX_B11 * (1.0 - f)));
+    h.push((n("B10"), KERNEL_B10 * f + MATRIX_B10 * (1.0 - f)));
+    h.push((n("B11"), KERNEL_B11 * f + MATRIX_B11 * (1.0 - f)));
     let homogenised = mk(3, "HTR-10 fuel zone, homogenised", h);
     (kernel, matrix, homogenised)
 }
