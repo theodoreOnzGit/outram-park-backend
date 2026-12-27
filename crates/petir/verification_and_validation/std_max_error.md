@@ -66,10 +66,29 @@ difference between the two.
 5. **`specfunc::sin_gsl` / `cos_gsl`** are within 1 eps to `|x| = 1e6`, degrade
    to 2.8e14 eps (about 0.06 absolute) by 1e15, and beyond about 1e16 return
    values far outside [-1, 1] (e.g. `sin_gsl(1e20)` = 9.2e41). No bound is
-   asserted there. This is GSL's algorithm as ported.
+   asserted there. **This is GSL's own behaviour:** bit-identical to GSL 2.7.1
+   at about 400 000 points, these included (below).
 6. **`specfunc::gamma`** returns `+inf` from `x = 171.0` (GSL's limit), while C
-   is finite to about 171.62; for negative arguments it is off by up to 4.2e15
-   ulp.
+   is finite to about 171.62, and `0` where the true value is subnormal (near
+   `x = -170.6`), which is the 4.2e15 ulp in the table. GSL does both.
+
+**Is the GSL port wrong?** Checked 2026-12-27 on Linux x86-64 against
+`libgsl-dev` 2.7.1 (Ubuntu), a one-off comparison, not a committed test:
+
+| function | points | result |
+|---|---|---|
+| `sin_gsl`, `cos_gsl` | 399 915 | all bit-identical |
+| `gamma`, `x >= 0` | 199 884 | 14 908 differ, worst 1.1e-15 relative |
+| `gamma`, `-169 < x < 0` | 144 210 | 14 842 differ, worst 1.1e-15 |
+| `gamma`, `x <= -169` | 7 269 | 91 differ, worst 1.1e-13 |
+| `gamma`, `x < -2^31`, integers included | 48 542 | differ on 47 695: GSL returns `0`, PETIR `NaN` |
+
+The small differences are expected from glibc's `exp`/`pow`/`sin` against
+PETIR's (`tests/gsl_specfunc_code_to_code.rs` reports bit identity when GSL is
+linked to PETIR's maths; not rerun here). The last row is deliberate: GSL casts
+`floor(x + 0.5)` to `int`, which is undefined there, and PETIR returns `NaN`
+for a pole, as GSL itself does for smaller negative integers.
+
 7. **`wgsl::mirror_erf::erf` / `erfc` return NaN at very large `|x|`** (from
    somewhere above 1e7, and at infinity) where C gives ±1, 0 or 2. **A defect
    in PETIR**, recorded here and not fixed (source changes were out of scope).
