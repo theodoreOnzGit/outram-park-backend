@@ -47,6 +47,7 @@ test_ids = [
     "crates/outram-mc-libs/tests/material_sab_462_transport.rs::the_same_on_pointwise_endf_data",
     "crates/outram-mc-libs/tests/openmc_bank_parity_2150.rs::fhr_triso_banks_match_openmc_batch_by_batch",
     "crates/outram-mc-libs/tests/openmc_notebooks/pincell.rs::pincell_lwr_thermal_pin_benchmark",
+    "crates/outram-mc-libs/tests/seker_bed_outrammc_vs_assembly.rs::the_outrammc_bed_gives_the_assembly_builders_bits",
     "crates/outram-park-digital-twin-engine/examples/htgr_sim_v1/twin.rs::the_cvs_sources_and_coefficients_are_the_plants",
     "crates/outram-park-digital-twin-engine/src/msre/twin/tests.rs::the_split_is_the_k_eff_tabs",
     "crates/outram-park-digital-twin-engine/src/msre/web/engine.rs::a_bad_command_is_an_error_event",
@@ -466,7 +467,7 @@ hash = "sha256:08bf34d4fe77e6ee8bc3a22ef0bc3d464150aad83b67043ab3e4568dec015edd"
 doc_hash = "sha256:f072e98c9ea0b15992135dc50174c6ce11757388d174629029230c48584199e5"
 
 [test_run]
-commit = "500b280feb1c06e985e367125b2f6351f9119e76"
+commit = "ef0374746dfcbc619531787d7db2936cf581ce64"
 cargo_lock = "sha256:87f69fd7a83051c838c77f4a1e91a136beb9e2026437393642df918b207a368a"
 suite = "full"
 passed = [
@@ -489,7 +490,7 @@ passed = [
 failed = []
 
 [targeted_run]
-commit = "500b280feb1c06e985e367125b2f6351f9119e76"
+commit = "ef0374746dfcbc619531787d7db2936cf581ce64"
 cargo_lock = "sha256:87f69fd7a83051c838c77f4a1e91a136beb9e2026437393642df918b207a368a"
 suite = "targeted"
 passed = [
@@ -511,7 +512,6 @@ passed = [
     "#40",
     "#41",
     "#43",
-    "#45",
     "#46",
     "#47",
     "#48",
@@ -519,6 +519,7 @@ passed = [
     "#50",
     "#51",
     "#52",
+    "#53",
 ]
 failed = ["#13"]
 targets = [
@@ -561,4 +562,5 @@ targets = [
     "#51",
     "#52",
     "#53",
+    "#54",
 ]

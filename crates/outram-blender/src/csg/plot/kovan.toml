@@ -415,6 +415,7 @@ test_ids = [
     "crates/outram-mc-libs/tests/model_seker_layer.rs::a_delta_zone_cut_by_the_layer_faces_does_not_lose_histories",
     "crates/outram-mc-libs/tests/model_seker_layer.rs::the_beginner_layer_lowers_to_the_hand_built_hexagonal_lattice",
     "crates/outram-mc-libs/tests/region_temperature.rs::every_region_at_the_model_temperature_is_the_uniform_run_bit_for_bit",
+    "crates/outram-mc-libs/tests/seker_bed_outrammc_vs_assembly.rs::the_outrammc_bed_gives_the_assembly_builders_bits",
     "crates/outram-mc-libs/tests/xs_and_tracks_plot_parity.rs::emitted_scripts_render_pixel_identical_to_openmc",
     "crates/outram-park-digital-twin-engine/src/ebr2/web.rs::a_hold_is_posted_once_and_a_command_releases_it",
     "crates/outram-park-digital-twin-engine/src/ebr2/web.rs::the_engine_runs_the_session",
@@ -1477,7 +1478,7 @@ doc_hash = "sha256:d6e78aab8a5955bae43769ac2b9366d2e5a8d37c471ee9f6b8279c0d3d255
 test = true
 
 [test_run]
-commit = "500b280feb1c06e985e367125b2f6351f9119e76"
+commit = "ef0374746dfcbc619531787d7db2936cf581ce64"
 cargo_lock = "sha256:87f69fd7a83051c838c77f4a1e91a136beb9e2026437393642df918b207a368a"
 suite = "full"
 passed = [
@@ -1495,7 +1496,7 @@ passed = [
 failed = []
 
 [targeted_run]
-commit = "500b280feb1c06e985e367125b2f6351f9119e76"
+commit = "ef0374746dfcbc619531787d7db2936cf581ce64"
 cargo_lock = "sha256:87f69fd7a83051c838c77f4a1e91a136beb9e2026437393642df918b207a368a"
 suite = "targeted"
 passed = [
@@ -1520,7 +1521,6 @@ passed = [
     "#409",
     "#410",
     "#411",
-    "#412",
     "#413",
     "#414",
     "#415",
@@ -1532,6 +1532,7 @@ passed = [
     "#421",
     "#422",
     "#423",
+    "#424",
 ]
 failed = []
 targets = [
@@ -1947,4 +1948,5 @@ targets = [
     "#421",
     "#422",
     "#423",
+    "#424",
 ]

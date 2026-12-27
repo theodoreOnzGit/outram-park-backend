@@ -34,6 +34,7 @@ test_ids = [
     "crates/outram-mc-libs/tests/openmc_deplete_with_transfer_rates.rs::no_depletion_with_ext_source",
     "crates/outram-mc-libs/tests/openmc_deplete_with_transfer_rates.rs::no_depletion_with_transfer",
     "crates/outram-mc-libs/tests/region_temperature.rs::every_region_at_the_model_temperature_is_the_uniform_run_bit_for_bit",
+    "crates/outram-mc-libs/tests/seker_bed_outrammc_vs_assembly.rs::the_outrammc_bed_gives_the_assembly_builders_bits",
     "crates/outram-park-digital-twin-engine/src/ebr2/web.rs::a_hold_is_posted_once_and_a_command_releases_it",
     "crates/outram-park-digital-twin-engine/src/ebr2/web.rs::the_engine_runs_the_session",
     "crates/outram-park-digital-twin-engine/src/ebr2/web.rs::ticks_drive_the_plant_at_the_chosen_speed",
@@ -5670,7 +5671,7 @@ doc_hash = "sha256:6ee75c8b836b0ac1b4898b98612a097c3fea43d1f712ef79be58c8535cda5
 test = true
 
 [targeted_run]
-commit = "500b280feb1c06e985e367125b2f6351f9119e76"
+commit = "ef0374746dfcbc619531787d7db2936cf581ce64"
 cargo_lock = "sha256:87f69fd7a83051c838c77f4a1e91a136beb9e2026437393642df918b207a368a"
 suite = "targeted"
 passed = [
@@ -5692,10 +5693,10 @@ passed = [
     "#16",
     "#17",
     "#30",
-    "#31",
     "#32",
     "#33",
     "#34",
+    "#35",
 ]
 failed = []
 targets = [
@@ -5734,4 +5735,5 @@ targets = [
     "#32",
     "#33",
     "#34",
+    "#35",
 ]

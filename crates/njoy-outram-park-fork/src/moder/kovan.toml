@@ -91,6 +91,7 @@ test_ids = [
     "crates/outram-mc-libs/tests/ring_rpt_hunt_lessons.rs::a_transparent_lump_gives_the_homogeneous_answer_only_under_a_white_boundary",
     "crates/outram-mc-libs/tests/ring_rpt_hunt_lessons.rs::monte_carlo_matches_the_deterministic_slowing_down_solution",
     "crates/outram-mc-libs/tests/ring_rpt_hunt_lessons.rs::self_shielded_absorption_is_not_the_dilute_limit",
+    "crates/outram-mc-libs/tests/seker_bed_outrammc_vs_assembly.rs::the_outrammc_bed_gives_the_assembly_builders_bits",
     "crates/outram-mc-libs/tests/shannon_entropy_in_keff.rs::entropy_is_reported_and_plateaus",
     "crates/outram-mc-libs/tests/tally_filters_vs_openmc.rs::a2_mesh_born_vs_openmc",
     "crates/outram-mc-libs/tests/tally_filters_vs_openmc.rs::a2_mesh_material_split_vs_openmc",
@@ -464,7 +465,7 @@ hash = "sha256:90f82ebbc00610b33024cb02a79a5f6ddfeb7291932837c3cadfee143889b663"
 doc_hash = "sha256:8ab2a0487fab399c713a55e74ce8d8d6587589d79461ae294a478af4b09e59ee"
 
 [test_run]
-commit = "500b280feb1c06e985e367125b2f6351f9119e76"
+commit = "ef0374746dfcbc619531787d7db2936cf581ce64"
 cargo_lock = "sha256:87f69fd7a83051c838c77f4a1e91a136beb9e2026437393642df918b207a368a"
 suite = "full"
 passed = [
@@ -475,7 +476,7 @@ passed = [
 failed = []
 
 [targeted_run]
-commit = "500b280feb1c06e985e367125b2f6351f9119e76"
+commit = "ef0374746dfcbc619531787d7db2936cf581ce64"
 cargo_lock = "sha256:87f69fd7a83051c838c77f4a1e91a136beb9e2026437393642df918b207a368a"
 suite = "targeted"
 passed = [
@@ -535,7 +536,6 @@ passed = [
     "#85",
     "#86",
     "#87",
-    "#88",
     "#89",
     "#90",
     "#91",
@@ -574,7 +574,7 @@ passed = [
     "#124",
     "#125",
     "#126",
-    "#128",
+    "#127",
     "#129",
     "#130",
     "#131",
@@ -586,7 +586,8 @@ passed = [
     "#137",
     "#138",
     "#139",
-    "#141",
+    "#140",
+    "#142",
 ]
 failed = ["#22"]
 targets = [
@@ -729,4 +730,5 @@ targets = [
     "#139",
     "#140",
     "#141",
+    "#142",
 ]
