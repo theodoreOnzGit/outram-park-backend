@@ -180,20 +180,20 @@ fn run(case: Case) {
         Case::Rotation => geometry(&mats, 0.0, x),
         Case::Refuel => geometry(&mats, 0.0, 0.0),
     };
-    let model = outrammc::Model::new(at_rest(0.0), outrammc::Settings::from_keff(&settings, source));
+    let mut model = outrammc::Model::new(at_rest(0.0), outrammc::Settings::from_keff(&settings, source));
     // The operator's tallies load these chain nuclides too; the first search
     // runs before they are loaded.
-    let tallied = outrammc::Model::new(at_rest(0.0), outrammc::Settings::from_keff(&settings, source))
+    let mut tallied = outrammc::Model::new(at_rest(0.0), outrammc::Settings::from_keff(&settings, source))
         .also_load(&["I135", "Xe135", "Xe136", "Cs135", "Gd157", "Gd156"]);
     if std::env::var_os("OUTRAM_ICSBEP_XS").is_none() {
         eprintln!("skipped: set OUTRAM_ICSBEP_XS");
         return;
     }
-    let load = |model: &outrammc::Model| match model.load::<core::convert::Infallible>(|name| Ok(nuclide(name))) {
+    let load = |model: &mut outrammc::Model| match model.load::<core::convert::Infallible>(|name, _, _| Ok(nuclide(name))) {
         Ok(nuclides) => nuclides,
-        Err(e) => match e {},
+        Err(e) => panic!("{e}"),
     };
-    let (first_nuclides, nuclides) = (Arc::new(load(&model)), load(&tallied));
+    let (first_nuclides, nuclides) = (Arc::new(load(&mut model)), load(&mut tallied));
     let (geom, csg_materials) = model.parts();
     let index = |nuclide: &str| nuclides.iter().position(|n| n.name == nuclide);
 

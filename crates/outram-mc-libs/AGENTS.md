@@ -1552,13 +1552,12 @@ because I don't want two temperatures, it was confusing when I used OpenMC".
 - Do not add a second way to set it on the user-facing API. The index-based
   transport material keeps its `temperature_kelvin` field, which lowering
   fills from the cells.
-- **It is the only documented difference** (maintainer, same day: "nowhere
-  else should it differ"). Every other part of the Python API is followed. A
-  departure found anywhere else is a defect to remove, not one to document.
-- **Known departures still to remove** (not audited beyond these):
-  `Material::add_nuclide_bound`, `Geometry::nuclide_slots`,
-  `Model::load_temperatures` / `load_temperatures_with_thermal` (to fold into
-  `load` / `load_with_thermal`) and `Model::from_parts`.
+- **In the XML input decks we produce it is the only documented difference**
+  from OpenMC's (maintainer, same day: "no where else shld it differ ... in
+  terms of the XML input decks produced, not the api"). A temperature is
+  written on cells, never on materials; any other difference in a deck is a
+  defect. A model the decks cannot express is refused, not written
+  approximately.
 - Status: being carried out under gh:#2234; `openmc::Material::temperature`
   still exists until its callers are moved.
 

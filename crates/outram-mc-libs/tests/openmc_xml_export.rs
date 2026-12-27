@@ -489,3 +489,21 @@ fn what_is_not_written_is_refused() {
     settings.survival_biasing = true;
     assert!(openmc::model_xml(&geometry, &settings).is_err());
 }
+
+/// Methodology: the temperature settings written by
+/// `openmc.Settings.temperature = {'default': 300.0, 'tolerance': 50.0,
+/// 'multipole': True}` (OpenMC v0.16.0, `export_to_xml`, 2026-12-27) against
+/// ours. Pass: the same three lines in the same order. Result: identical.
+#[test]
+fn temperature_settings_are_written_as_openmc_writes_them() {
+    let (_, mut settings) = pin_cell();
+    settings.temperature.default_kelvin = 300.0;
+    settings.temperature.tolerance_kelvin = 50.0;
+    settings.temperature.multipole = true;
+    let xml = match settings.settings_xml() {
+        Ok(xml) => xml,
+        Err(e) => panic!("{e}"),
+    };
+    let want = "  <temperature_default>300.0</temperature_default>\n  <temperature_multipole>true</temperature_multipole>\n  <temperature_tolerance>50.0</temperature_tolerance>\n";
+    assert!(xml.contains(want), "{xml}");
+}

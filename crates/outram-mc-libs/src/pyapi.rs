@@ -2725,24 +2725,8 @@ impl Model {
         self
     }
 
-    /// Load the nuclides [`Model::nuclide_names`] lists.
-    ///
-    /// # Errors
-    ///
-    /// The first error `load` returns.
-    pub fn load<E>(&self, mut load: impl FnMut(&str) -> Result<Nuclide, E>) -> Result<Vec<Nuclide>, E> {
-        let mut nuclides = Vec::with_capacity(self.nuclide_names.len());
-        for name in &self.nuclide_names {
-            match load(name) {
-                Ok(n) => nuclides.push(n),
-                Err(e) => return Err(e),
-            }
-        }
-        Ok(nuclides)
-    }
-
-    /// [`Model::load`] with temperatures taken from the cells, as OpenMC
-    /// does: `load(name, table, kelvin)` is called once for every temperature
+    /// Load the nuclides [`Model::nuclide_names`] lists, at the temperatures
+    /// of the cells, as OpenMC does: `load(name, table, kelvin)` is called once for every temperature
     /// a nuclide is needed at. `table` is the thermal table of the position
     /// for a geometry lowered onto [`Geometry::nuclide_slots`], else `None`. A cell without a temperature keeps its
     /// material's (the default, 293.6 K, when none was set).
@@ -2753,31 +2737,34 @@ impl Model {
     /// With one temperature everywhere no position moves.
     ///
     /// Call it once, before running. For materials with thermal tables use
-    /// [`Model::load_temperatures_with_thermal`].
+    /// [`Model::load_with_thermal`]. A nuclide needed at several temperatures
+    /// takes several positions here, where OpenMC keeps one; for bit parity
+    /// with OpenMC on such a model use [`Model::load_data`].
     ///
     /// # Errors
     ///
     /// The first error `load` returns, as text; or a material that names a
     /// thermal table.
-    pub fn load_temperatures<E: core::fmt::Display>(
+    pub fn load<E: core::fmt::Display>(
         &mut self,
         load: impl FnMut(&str, Option<&str>, f64) -> Result<Nuclide, E>,
     ) -> Result<Vec<Nuclide>, String> {
         if let Some((_, table, _)) = self.s_alpha_beta.first() {
-            return Err(format!("a material names {table}: use load_temperatures_with_thermal"));
+            return Err(format!("a material names {table}: use load_with_thermal"));
         }
-        self.load_temperatures_with_thermal(load, |table, _| Err::<(ThermalScattering, Vec<String>), _>(format!("no loader for {table}")))
+        self.load_with_thermal(load, |table, _| Err::<(ThermalScattering, Vec<String>), _>(format!("no loader for {table}")))
     }
 
-    /// [`Model::load_temperatures`] with the materials' S(alpha, beta) tables:
-    /// `thermal(table, kelvin)` returns a table at that temperature and the
-    /// nuclides it binds, as for [`Model::load_with_thermal`].
+    /// [`Model::load`], then load the S(alpha, beta) tables the materials name
+    /// and bind them: `thermal(table, kelvin)` returns a table at that
+    /// temperature and the names of the nuclides it binds (`c_H_in_H2O` binds
+    /// `H1`). Those a material does not hold are skipped.
     ///
     /// # Errors
     ///
     /// A loader's error, a table that binds no nuclide of its material, or
     /// [`assign_material_sab`]'s.
-    pub fn load_temperatures_with_thermal<E: core::fmt::Display, T: core::fmt::Display>(
+    pub fn load_with_thermal<E: core::fmt::Display, T: core::fmt::Display>(
         &mut self,
         mut load: impl FnMut(&str, Option<&str>, f64) -> Result<Nuclide, E>,
         mut thermal: impl FnMut(&str, f64) -> Result<(ThermalScattering, Vec<String>), T>,
@@ -2869,7 +2856,7 @@ impl Model {
         for ((name, &t), table) in names.iter().zip(&entries).zip(&tables_of) {
             match load(name, table.as_deref(), t) {
                 Ok(n) => nuclides.push(n),
-                Err(e) => return Err(format!("{name} at {t} K: {e}")),
+                Err(e) => return Err(format!("{e}")),
             }
         }
         self.nuclide_names = names;
@@ -2895,10 +2882,11 @@ impl Model {
                 }
             };
             let before = bound.len();
-            for component in &self.materials[*material].components {
-                let name = &self.nuclide_names[component.nuclide_idx];
-                if tables[index].1.iter().any(|b| b == name) {
-                    bound.push(MaterialSab { material: *material, nuclide: component.nuclide_idx, table: index, fraction: *fraction });
+            // In the table's order, which fixes the bound copies' positions.
+            for bound_name in &tables[index].1 {
+                let held = self.materials[*material].components.iter().find(|c| self.nuclide_names[c.nuclide_idx] == *bound_name);
+                if let Some(c) = held {
+                    bound.push(MaterialSab { material: *material, nuclide: c.nuclide_idx, table: index, fraction: *fraction });
                 }
             }
             if bound.len() == before {
@@ -2918,26 +2906,14 @@ impl Model {
         }
     }
 
-    /// [`Model::load`], then load the S(alpha, beta) tables the materials
-    /// name and bind them. `thermal` returns the table and the names of the
-    /// nuclides it binds to (`c_H_in_H2O` binds `H1`; `c_Zr_in_ZrH` binds
-    /// each zirconium isotope). Those a material does not hold are skipped. Rewrites
-    /// [`Model::materials`] to index the bound copies, so call it once and
-    /// run with the returned nuclides.
-    ///
-    /// # Errors
-    ///
-    /// A loader's error, a bound nuclide the model does not use, or
-    /// [`assign_material_sab`]'s.
-    pub fn load_with_thermal<E: core::fmt::Display>(
+    /// Bind the materials' tables to `nuclides`, one position per
+    /// [`Model::nuclide_names`] entry. A nuclide holding several temperatures
+    /// stays one position, as in OpenMC; [`Model::load_data`] uses this.
+    pub(crate) fn bind_thermal<E: core::fmt::Display>(
         &mut self,
-        load: impl FnMut(&str) -> Result<Nuclide, E>,
+        nuclides: Vec<Nuclide>,
         mut thermal: impl FnMut(&str) -> Result<(ThermalScattering, Vec<String>), E>,
     ) -> Result<Vec<Nuclide>, String> {
-        let nuclides = match self.load(load) {
-            Ok(nuclides) => nuclides,
-            Err(e) => return Err(format!("{e}")),
-        };
         let mut names: Vec<&String> = Vec::new();
         let mut tables = Vec::new();
         let mut entries = Vec::new();
@@ -3238,7 +3214,7 @@ mod tests {
         );
         let mut model = openmc::Model::new(geometry, settings);
         let mut asked = Vec::new();
-        let nuclides = match model.load_temperatures(|name, _, t| {
+        let nuclides = match model.load(|name, _, t| {
             asked.push((String::from(name), t));
             Nuclide::from_core(name)
         }) {
@@ -3283,9 +3259,9 @@ mod tests {
         };
         let settings = openmc::Settings::from_keff(&crate::physics::keff::KeffSettings::new(10, 1, 1), source);
         let model = openmc::Model::new(geometry, settings);
-        assert!(model.clone().load_temperatures(|n, _, _| Nuclide::from_core(n)).is_err());
+        assert!(model.clone().load(|n, _, _| Nuclide::from_core(n)).is_err());
         let mut asked = Vec::new();
-        let result = model.clone().load_temperatures_with_thermal(
+        let result = model.clone().load_with_thermal(
             |n, _, _| Nuclide::from_core(n),
             |table, t| {
                 asked.push((String::from(table), t));
@@ -3314,7 +3290,7 @@ mod tests {
         };
         let settings = openmc::Settings::from_keff(&crate::physics::keff::KeffSettings::new(10, 1, 1), source);
         let mut asked = Vec::new();
-        let loaded = openmc::Model::new(geometry, settings).load_temperatures(|n, table, t| {
+        let loaded = openmc::Model::new(geometry, settings).load(|n, table, t| {
             asked.push((table.map(String::from), t));
             Nuclide::from_core(n)
         });
@@ -3399,8 +3375,8 @@ mod tests {
         let s = Sphere(cm(8.7));
         let settings = Settings::new(100, 5, 2, [cm(-1.0); 3], [cm(1.0); 3]);
         assert_eq!(settings.keff_settings().n_active, 3);
-        let model = Model::new(Geometry::new(vec![Cell::new(&fuel, -&s)]), settings);
-        let error = model.load(|n| Err::<Nuclide, String>(n.into())).map(|_| ());
+        let mut model = Model::new(Geometry::new(vec![Cell::new(&fuel, -&s)]), settings);
+        let error = model.load(|n, _, _| Err::<Nuclide, String>(n.into())).map(|_| ());
         assert_eq!(error, Err("Nope1".to_string()));
     }
 

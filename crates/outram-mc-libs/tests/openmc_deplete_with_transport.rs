@@ -248,7 +248,7 @@ fn deplete_with_transport_matches_openmc() {
     // The transport nuclides in OpenMC's load order: the model's materials,
     // then the chain nuclides the first reaction tally adds.
     let mut model = outrammc::Model::new(geometry(), outrammc::Settings::from_keff(&settings, source)).also_load(&["I135", "Cs135"]);
-    let nuclides = match model.load_with_thermal::<core::convert::Infallible>(|name| Ok(nuclide(name)), |table| Ok((thermal(table), vec!["H1".to_string()]))) {
+    let nuclides = match model.load_with_thermal::<core::convert::Infallible, core::convert::Infallible>(|name, _, _| Ok(nuclide(name)), |table, _| Ok((thermal(table), vec!["H1".to_string()]))) {
         Ok(nuclides) => nuclides,
         Err(e) => panic!("{e}"),
     };

@@ -55,11 +55,11 @@ fn sphere_model(also: &[&str]) -> (CsgGeometry, Vec<CsgMaterial>, Vec<Nuclide>) 
     let surf = outrammc::Sphere(cm(10.0)).boundary_type(Vacuum);
     let root = Universe::new(vec![Cell::new(&uo2, -&surf)]);
     let source = SourceBox { lower: Position::default(), upper: Position::default() };
-    let model = outrammc::Model::new(outrammc::Geometry::from_universe(root), outrammc::Settings::from_keff(&settings(), source))
+    let mut model = outrammc::Model::new(outrammc::Geometry::from_universe(root), outrammc::Settings::from_keff(&settings(), source))
         .also_load(also);
-    let nuclides = match model.load::<core::convert::Infallible>(|name| Ok(nuclide(name))) {
+    let nuclides = match model.load::<core::convert::Infallible>(|name, _, _| Ok(nuclide(name))) {
         Ok(nuclides) => nuclides,
-        Err(e) => match e {},
+        Err(e) => panic!("{e}"),
     };
     let (geometry, materials) = model.parts();
     (geometry.clone(), materials.to_vec(), nuclides)

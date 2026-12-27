@@ -120,10 +120,10 @@ fn sphere(name: &str, density: f64, radius: f64, extra: &[&str]) -> Case {
     let surf = outrammc::Sphere(cm(radius)).boundary_type(Vacuum);
     let root = Universe::new(vec![Cell::new(&w, -&surf)]);
     let settings = outrammc::Settings::fixed_source(1000, 10);
-    let model = outrammc::Model::new(Geometry::from_universe(root), settings).also_load(extra);
-    let nuclides = match model.load::<core::convert::Infallible>(|n| Ok(nuclide(n))) {
+    let mut model = outrammc::Model::new(Geometry::from_universe(root), settings).also_load(extra);
+    let nuclides = match model.load::<core::convert::Infallible>(|n, _, _| Ok(nuclide(n))) {
         Ok(nuclides) => nuclides,
-        Err(e) => match e {},
+        Err(e) => panic!("{e}"),
     };
     let (geometry, materials) = model.parts();
     Case { geometry: geometry.clone(), materials: materials.to_vec(), nuclides: Arc::new(nuclides), volume: 4.0 / 3.0 * PI * radius.powi(3) }

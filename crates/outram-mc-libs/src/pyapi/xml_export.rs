@@ -1026,10 +1026,18 @@ fn settings_element(settings: &Settings) -> Result<Element, XmlExportError> {
     }
     #[cfg(feature = "std")]
     {
+        // `_create_temperature_subelements`: one element per key, keys sorted.
+        // A key left at its default is not written, as one Python never set.
         let t = &settings.temperature;
         let d = crate::data_library::TemperatureSettings::default();
-        if t.default_kelvin != d.default_kelvin || t.tolerance_kelvin != d.tolerance_kelvin || t.multipole != d.multipole {
-            return unsupported("temperature settings");
+        if t.default_kelvin != d.default_kelvin {
+            e.push(Element::text("temperature_default", py_repr(t.default_kelvin)));
+        }
+        if t.multipole != d.multipole {
+            e.push(Element::text("temperature_multipole", "true"));
+        }
+        if t.tolerance_kelvin != d.tolerance_kelvin {
+            e.push(Element::text("temperature_tolerance", py_repr(t.tolerance_kelvin)));
         }
     }
     Ok(e)

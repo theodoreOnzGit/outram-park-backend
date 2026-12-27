@@ -257,7 +257,7 @@ impl Model {
 
     /// Load every nuclide and S(a,b) table the model names from `library`, as
     /// `openmc.run` does. Run the model with the returned nuclides, and call
-    /// this once ([`Model::load_with_thermal`]).
+    /// this once.
     ///
     /// # Errors
     ///
@@ -273,17 +273,10 @@ impl Model {
                 tables.push((table.clone(), self.load_table(library, table)?));
             }
         }
-        // `load_with_thermal` asks for the nuclides in `nuclide_names` order.
-        let mut loaded = nuclides.into_iter();
-        let out = self.load_with_thermal::<DataError>(
-            |name| loaded.next().ok_or_else(|| DataError(format!("{name} was not loaded"))),
-            |table| {
-                match tables.iter().find(|t| t.0 == table) {
-                    Some(t) => Ok(t.1.clone()),
-                    None => Err(DataError(format!("{table} was not loaded"))),
-                }
-            },
-        );
+        let out = self.bind_thermal(nuclides, |table| match tables.iter().find(|t| t.0 == table) {
+            Some(t) => Ok(t.1.clone()),
+            None => Err(DataError(format!("{table} was not loaded"))),
+        });
         out.map_err(DataError)
     }
 }
