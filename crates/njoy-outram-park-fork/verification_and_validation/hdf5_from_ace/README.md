@@ -99,7 +99,7 @@ Also 2026-12-26, identical to OpenMC:
 
 ~~Still not exercised: mixed thermal elastic (no tape here carries it), a
 prompt-only ν̄, and energy-dependent delayed fractions.~~ **CORRECTED
-2026-12-27:** the last two are exercised below; mixed thermal elastic is not.
+2026-12-27:** all three are exercised below, on edited tables.
 
 ### Prompt-only ν̄ and energy-dependent delayed fractions (2026-12-27)
 
@@ -120,6 +120,14 @@ datasets, so the edit reached the conversion. The prompt-only table has no
 (`a_prompt_only_nubar_is_written_only_as_openmc`). Whether OpenMC transports
 that file correctly was not tested.
 
+### Mixed thermal elastic (2026-12-27)
+
+The Al27 thermal table (coherent elastic) with a made-up incoherent elastic
+block appended and NXS(5) set to 5 (`edit_ace_laws.py ... mixed`). OpenMC
+reads it as `MixedElasticAE`. `write_thermal` against OpenMC's export: **52
+items, 0 differing** (compare.py). A synthetic table, a test of the
+conversion only; no Rust test repeats it, and it was not transported.
+
 ## Not covered
 
 - ~~**A table with only a total or only a prompt ν̄**, a polynomial ν̄, and
@@ -127,8 +135,8 @@ that file correctly was not tested.
   exercised**.~~ **CORRECTED 2026-12-26:** total-only and polynomial ν̄ are
   exercised above; ~~prompt-only and energy-dependent probabilities are
   not~~ (both exercised 2026-12-27).
-- **Thermal** ~~incoherent and~~ mixed elastic: ported, not exercised
-  (incoherent is exercised above, 2026-12-26). A table name upstream would
+- **Thermal** ~~incoherent and mixed elastic: ported, not exercised~~
+  elastic: incoherent exercised 2026-12-26, mixed 2026-12-27 (edited table). A table name upstream would
   guess by fuzzy match is refused (pass the name).
 - Laws exercised by Li6, Li7, Be9 and F19: `level`, `continuous`, `discrete_photon`
   and `correlated` (Be9, F19). ~~Maxwell, evaporation, Watt, `kalbach-mann` and
