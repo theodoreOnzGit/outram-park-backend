@@ -18,6 +18,9 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material;
 use outram_mc_libs::geometry::cell::{inside};
 use petir::mathf::RealMath;
 use outram_mc_libs::geometry::cell::Cell;
@@ -25,7 +28,7 @@ use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings};
 use outram_mc_libs::physics::transport_csg::{SourceBox};
@@ -57,10 +60,7 @@ fn model() -> (Geometry, Vec<Material>) {
         TEMP,
     );
     let geom = Geometry::new(surfaces, vec![core], vec![Universe::new(0, vec![0])], vec![], 0);
-    let mats = vec![Material::from_components(1, "HEU", vec![
-            NuclideComponent::new(0, 4.4994e-2),
-            NuclideComponent::new(1, 2.4984e-3),
-        ], TEMP)];
+    let mats = vec![named_material(1, "HEU", &[("U235", 4.4994e-2), ("U238", 2.4984e-3)], TEMP)];
     (geom, mats)
 }
 

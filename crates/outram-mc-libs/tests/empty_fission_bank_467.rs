@@ -21,13 +21,16 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material;
 use outram_mc_libs::geometry::cell::{inside, outside, CellFill};
 use outram_mc_libs::geometry::cell::Cell;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::KeffSettings;
 use outram_mc_libs::physics::compute::ThreadCount;
@@ -41,11 +44,7 @@ fn heu_sphere(r: f64) -> (Geometry, Vec<Material>, Vec<Nuclide>, SourceBox) {
         Nuclide::from_core("U235").unwrap(),
         Nuclide::from_core("U238").unwrap(),
     ];
-    let heu = Material::from_components(1, "HEU", vec![
-            NuclideComponent::new(0, 4.9184e-4),
-            NuclideComponent::new(1, 4.4994e-2),
-            NuclideComponent::new(2, 2.4984e-3),
-        ], 293.6);
+    let heu = named_material(1, "HEU", &[("U234", 4.9184e-4), ("U235", 4.4994e-2), ("U238", 2.4984e-3)], 293.6);
     let geom = Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, r, BoundaryType::Vacuum)], vec![Cell::material(
             1,
             inside(0).tokens(),

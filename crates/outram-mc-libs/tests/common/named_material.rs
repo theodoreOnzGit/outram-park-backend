@@ -1,0 +1,24 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
+//! A test material written by nuclide name (gh:#2234), shared by test files
+//! through `#[path = "common/named_material.rs"]`.
+
+use outram_mc_libs::material::material::Material;
+use outram_mc_libs::outrammc as openmc;
+
+/// An `openmc.Material` of `composition` \[atoms/b-cm\] at `kelvin`, bound to
+/// the positions of `composition` in the test's nuclide list: the list holds
+/// the same nuclides in the order written.
+pub fn named_material(id: i32, name: &str, composition: &[(&str, f64)], kelvin: f64) -> Material {
+    let written = composition
+        .iter()
+        .fold(openmc::Material::new(name).id(id), |m, &(nuclide, density)| m.add_nuclide(nuclide, density));
+    let names: Vec<&str> = composition.iter().map(|&(nuclide, _)| nuclide).collect();
+    match written.bind_names(&names) {
+        Ok(mut bound) => {
+            bound.temperature_kelvin = kelvin;
+            bound
+        }
+        Err(e) => panic!("test material {name}: {e}"),
+    }
+}

@@ -62,6 +62,9 @@
 //! - **Nothing about rotation.** `Cell::rotation_` is not ported; see
 //!   `docs/openmc-cell-transform-port-scope.md`.
 
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material;
 use outram_mc_libs::geometry::cell::{inside, outside};
 use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken, SurfaceToken};
 use outram_mc_libs::geometry::geometry::{Crossing, Geometry};
@@ -656,7 +659,7 @@ fn translation_of_a_lattice_fill_equals_shifting_lower_left() {
 /// commit before `c8d421ac9`.
 #[test]
 fn keff_is_bit_identical_under_the_translation_identity() {
-    use outram_mc_libs::material::material::{Material, NuclideComponent};
+    use outram_mc_libs::material::material::Material;
     use outram_mc_libs::material::nuclide::Nuclide;
     use outram_mc_libs::physics::keff::KeffSettings;
     use outram_mc_libs::physics::transport_csg::{SourceBox};
@@ -703,11 +706,7 @@ fn keff_is_bit_identical_under_the_translation_identity() {
         Nuclide::from_core("U235").unwrap(),
         Nuclide::from_core("U238").unwrap(),
     ];
-    let materials = vec![Material::from_components(1, "Godiva HEU", vec![
-            NuclideComponent::new(0, 4.9184e-4),
-            NuclideComponent::new(1, 4.4994e-2),
-            NuclideComponent::new(2, 2.4984e-3),
-        ], 293.6)];
+    let materials = vec![named_material(1, "Godiva HEU", &[("U234", 4.9184e-4), ("U235", 4.4994e-2), ("U238", 2.4984e-3)], 293.6)];
 
     // A translation big enough that the ball is nowhere near the origin, so the
     // cancellation in the old reconstruction is large, and asymmetric so no

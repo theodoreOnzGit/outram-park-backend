@@ -34,13 +34,16 @@
 //!
 //! See the assertions' printed k values and the note on gh:#313.
 
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material;
 use outram_mc_libs::geometry::cell::{inside};
 use outram_mc_libs::geometry::cell::{Cell, CellFill};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::compute::ThreadCount;
 use outram_mc_libs::physics::keff::KeffSettings;
@@ -55,10 +58,7 @@ fn nuclides() -> Vec<Nuclide> {
 }
 
 fn heu(t: f64) -> Material {
-    Material::from_components(1, "U235 + H1", vec![
-            NuclideComponent::new(0, 4.5e-3),
-            NuclideComponent::new(1, 3.0e-2),
-        ], t)
+    named_material(1, "U235 + H1", &[("U235", 4.5e-3), ("H1", 3.0e-2)], t)
 }
 
 fn sphere(cell_t: Option<f64>) -> Geometry {

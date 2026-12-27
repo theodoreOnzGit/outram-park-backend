@@ -28,13 +28,16 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material;
 use outram_mc_libs::geometry::cell::{inside};
 use outram_mc_libs::geometry::cell::{Cell, CellFill};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::fixed_source::{FixedSource};
 use outram_mc_libs::tally::filter::FilterKind;
@@ -44,7 +47,7 @@ use outram_mc_libs::tally::tally::{ScoreType, Tally};
 #[test]
 fn hydrogen_p1_over_p0_is_two_thirds_through_transport() {
     let nuclides = vec![Nuclide::from_core("H1").unwrap()];
-    let mats = vec![Material::from_components(1, "H", vec![NuclideComponent::new(0, 6.6e-2)], 293.6)];
+    let mats = vec![named_material(1, "H", &[("H1", 6.6e-2)], 293.6)];
     let geom = Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 30.0, BoundaryType::Reflective)], vec![Cell::fill(
             1,
             inside(0).tokens(),

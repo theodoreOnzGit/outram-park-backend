@@ -40,9 +40,12 @@
 
 #![allow(deprecated)] // gh:#462 (audited 2026-11-14, gh:#1581): nuclide-level test or probe; it builds one bound nuclide and no material references it, so there is no free material that could receive the bound law. Not migrated: the nuclide-level binding is what it exercises.
 
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material;
 use petir::mathf::RealMath;
 use njoy_outram_park_fork::reference_data::reference_endf;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::{MicroXS, Nuclide};
 use outram_mc_libs::material::speed::SpeedTier;
 
@@ -124,11 +127,7 @@ fn fast_matches_standard_on_u238_u234_and_f19_and_in_nuclide_selection() {
     // Nuclide selection over a three-component mixture, same seeds, both tiers.
     let fast = vec![u238.clone(), u234.clone(), f19.clone()];
     let std: Vec<Nuclide> = fast.iter().cloned().map(|n| n.with_speed(SpeedTier::Standard)).collect();
-    let mat = Material::from_components(1, "mix", vec![
-            NuclideComponent::new(0, 0.04),
-            NuclideComponent::new(1, 0.002),
-            NuclideComponent::new(2, 0.01),
-        ], TEMP_K);
+    let mat = named_material(1, "mix", &[("U238", 0.04), ("U234", 0.002), ("F19", 0.01)], TEMP_K);
     let (mut sa, mut sb) = (12345_u64, 12345_u64);
     let mut picks = 0usize;
     for (k, e) in probe_energies().into_iter().cycle().take(2000).enumerate() {

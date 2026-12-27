@@ -17,6 +17,9 @@
 //!
 //! Results: see the test run recorded on gh:#313.
 
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material;
 use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
@@ -24,7 +27,7 @@ use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::cell_temperature::{
     bind_cell_temperatures, cell_temperature_mismatches,
 };
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 
 fn sphere(r: f64) -> SurfaceKind {
@@ -36,7 +39,7 @@ fn inside(s: usize) -> Vec<RegionToken> {
 }
 
 fn material(t: f64) -> Material {
-    Material::from_components(1, "m", vec![NuclideComponent::new(0, 0.02)], t)
+    named_material(1, "m", &[("U235", 0.02)], t)
 }
 
 /// Two nested-by-hand cells (regions need not partition for this test: only
@@ -67,12 +70,15 @@ fn a_hot_cell_gets_one_hot_copy_of_the_shared_material() {
     assert_eq!(m2[1].temperature_kelvin, 1200.0);
     assert!(matches!(g2.cells[0].fill, CellFill::Material(0)));
     assert!(matches!(g2.cells[1].fill, CellFill::Material(1)));
-    // Two cells at the same hot temperature share the one copy.
+    // ~~Two cells at the same hot temperature share the one copy.~~ CHANGED
+    // 2026-12-27 (gh:#2234): a material whose cells all agree is set to their
+    // temperature where it is, so tallies by material still find it.
     let g3 = geometry(1200.0, 1200.0);
     let (g4, m4) = bind_cell_temperatures(&g3, &m).unwrap().unwrap();
-    assert_eq!(m4.len(), 2);
-    assert!(matches!(g4.cells[0].fill, CellFill::Material(1)));
-    assert!(matches!(g4.cells[1].fill, CellFill::Material(1)));
+    assert_eq!(m4.len(), 1);
+    assert_eq!(m4[0].temperature_kelvin, 1200.0);
+    assert!(matches!(g4.cells[0].fill, CellFill::Material(0)));
+    assert!(matches!(g4.cells[1].fill, CellFill::Material(0)));
 }
 
 #[test]
