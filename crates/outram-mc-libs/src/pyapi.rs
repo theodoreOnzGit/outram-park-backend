@@ -1404,6 +1404,9 @@ pub struct Lowered {
     pub dh_regions: Vec<Vec<(usize, Option<f64>)>>,
     /// `(material, table, fraction)` for every [`Material::add_s_alpha_beta`].
     pub s_alpha_beta: Vec<(usize, String, f64)>,
+    /// The thermal table of each of `nuclide_names` when the geometry was
+    /// lowered onto [`Geometry::nuclide_slots`]; else empty.
+    pub nuclide_tables: Vec<Option<String>>,
     /// [`Cell::id`] of each cell of `geometry`, in its order.
     pub cell_ids: Vec<Option<i32>>,
     /// The [`Surface`] each surface of `geometry` came from, in its order.
@@ -1935,6 +1938,7 @@ impl Geometry {
             ),
             materials,
             nuclide_names: l.nuclide_names,
+            nuclide_tables: self.slot_tables.clone(),
             dh_regions,
             surfaces,
             s_alpha_beta: l
@@ -2427,6 +2431,8 @@ pub struct Model {
     pub s_alpha_beta: Vec<(usize, String, f64)>,
     /// `model.tallies`: all scored in one run by [`Model::run_tallies`].
     pub tallies: Vec<Tally>,
+    /// [`Lowered::nuclide_tables`].
+    nuclide_tables: Vec<Option<String>>,
     /// The geometry as written, for [`Model::model_xml`]; `None` for a model
     /// made with [`Model::from_parts`].
     source_geometry: Option<Geometry>,
@@ -2622,6 +2628,7 @@ impl Model {
             materials: lowered.materials,
             nuclide_names: lowered.nuclide_names,
             dh_regions: lowered.dh_regions,
+            nuclide_tables: lowered.nuclide_tables,
             settings,
             majorants: Vec::new(),
             entropy_mesh: None,
@@ -2644,6 +2651,7 @@ impl Model {
             materials: materials.to_vec(),
             nuclide_names: Vec::new(),
             dh_regions: Vec::new(),
+            nuclide_tables: Vec::new(),
             settings: Settings::from_keff(settings, source),
             majorants: Vec::new(),
             entropy_mesh: None,
@@ -2726,8 +2734,9 @@ impl Model {
     }
 
     /// [`Model::load`] with temperatures taken from the cells, as OpenMC
-    /// does: `load(name, kelvin)` is called once for every temperature a
-    /// nuclide is needed at. A cell without a temperature keeps its
+    /// does: `load(name, table, kelvin)` is called once for every temperature
+    /// a nuclide is needed at. `table` is the thermal table of the position
+    /// for a geometry lowered onto [`Geometry::nuclide_slots`], else `None`. A cell without a temperature keeps its
     /// material's (the default, 293.6 K, when none was set).
     ///
     /// A material used at several temperatures is copied, one copy per extra
@@ -2744,7 +2753,7 @@ impl Model {
     /// thermal table.
     pub fn load_temperatures<E: core::fmt::Display>(
         &mut self,
-        load: impl FnMut(&str, f64) -> Result<Nuclide, E>,
+        load: impl FnMut(&str, Option<&str>, f64) -> Result<Nuclide, E>,
     ) -> Result<Vec<Nuclide>, String> {
         if let Some((_, table, _)) = self.s_alpha_beta.first() {
             return Err(format!("a material names {table}: use load_temperatures_with_thermal"));
@@ -2762,7 +2771,7 @@ impl Model {
     /// [`assign_material_sab`]'s.
     pub fn load_temperatures_with_thermal<E: core::fmt::Display, T: core::fmt::Display>(
         &mut self,
-        mut load: impl FnMut(&str, f64) -> Result<Nuclide, E>,
+        mut load: impl FnMut(&str, Option<&str>, f64) -> Result<Nuclide, E>,
         mut thermal: impl FnMut(&str, f64) -> Result<(ThermalScattering, Vec<String>), T>,
     ) -> Result<Vec<Nuclide>, String> {
         // One material per (material, temperature) its cells use.
@@ -2823,7 +2832,8 @@ impl Model {
         let mut names = Vec::new();
         let mut entries: Vec<f64> = Vec::new();
         let mut first = Vec::with_capacity(temperatures.len());
-        for (name, list) in self.nuclide_names.iter().zip(&mut temperatures) {
+        let mut tables_of: Vec<Option<String>> = Vec::new();
+        for (k, (name, list)) in self.nuclide_names.iter().zip(&mut temperatures).enumerate() {
             if list.is_empty() {
                 list.push(fallback);
             }
@@ -2832,6 +2842,7 @@ impl Model {
             for &t in list.iter() {
                 names.push(name.clone());
                 entries.push(t);
+                tables_of.push(self.nuclide_tables.get(k).cloned().flatten());
             }
         }
         let moved = |k: usize, t: f64| {
@@ -2847,13 +2858,16 @@ impl Model {
             }
         }
         let mut nuclides = Vec::with_capacity(names.len());
-        for (name, &t) in names.iter().zip(&entries) {
-            match load(name, t) {
+        for ((name, &t), table) in names.iter().zip(&entries).zip(&tables_of) {
+            match load(name, table.as_deref(), t) {
                 Ok(n) => nuclides.push(n),
                 Err(e) => return Err(format!("{name} at {t} K: {e}")),
             }
         }
         self.nuclide_names = names;
+        if !self.nuclide_tables.is_empty() {
+            self.nuclide_tables = tables_of;
+        }
         // Each table at each temperature its materials are at.
         let mut keys: Vec<(String, u64)> = Vec::new();
         let mut tables = Vec::new();
@@ -3216,7 +3230,7 @@ mod tests {
         );
         let mut model = openmc::Model::new(geometry, settings);
         let mut asked = Vec::new();
-        let nuclides = match model.load_temperatures(|name, t| {
+        let nuclides = match model.load_temperatures(|name, _, t| {
             asked.push((String::from(name), t));
             Nuclide::from_core(name)
         }) {
@@ -3261,10 +3275,10 @@ mod tests {
         };
         let settings = openmc::Settings::from_keff(&crate::physics::keff::KeffSettings::new(10, 1, 1), source);
         let model = openmc::Model::new(geometry, settings);
-        assert!(model.clone().load_temperatures(|n, _| Nuclide::from_core(n)).is_err());
+        assert!(model.clone().load_temperatures(|n, _, _| Nuclide::from_core(n)).is_err());
         let mut asked = Vec::new();
         let result = model.clone().load_temperatures_with_thermal(
-            |n, _| Nuclide::from_core(n),
+            |n, _, _| Nuclide::from_core(n),
             |table, t| {
                 asked.push((String::from(table), t));
                 Err::<(ThermalScattering, Vec<String>), _>("not needed here")
@@ -3272,6 +3286,32 @@ mod tests {
         );
         assert!(result.is_err());
         assert_eq!(asked, vec![(String::from("c_Graphite"), 700.0)]);
+    }
+
+    /// Methodology: one nuclide in two slots, free and graphite-bound, at one
+    /// cell temperature. Pass: the loader is told each slot's table. Result
+    /// (2026-12-27): as stated.
+    #[test]
+    fn a_slot_geometry_tells_the_loader_each_table() {
+        use crate::outrammc as openmc;
+        let block = openmc::Material::new("block")
+            .add_nuclide("U235", 1.0e-3)
+            .add_nuclide_bound("U235", 2.0e-3, "c_Graphite");
+        let sphere = openmc::Sphere(openmc::cm(1.0)).boundary_type(BoundaryType::Vacuum);
+        let geometry = openmc::Geometry::new(vec![openmc::Cell::new(&block, -&sphere)])
+            .nuclide_slots(&[("U235", None), ("U235", Some("c_Graphite"))]);
+        let source = crate::physics::transport_csg::SourceBox {
+            lower: crate::geometry::position::Position::new(-1.0, -1.0, -1.0),
+            upper: crate::geometry::position::Position::new(1.0, 1.0, 1.0),
+        };
+        let settings = openmc::Settings::from_keff(&crate::physics::keff::KeffSettings::new(10, 1, 1), source);
+        let mut asked = Vec::new();
+        let loaded = openmc::Model::new(geometry, settings).load_temperatures(|n, table, t| {
+            asked.push((table.map(String::from), t));
+            Nuclide::from_core(n)
+        });
+        assert_eq!(loaded.map(|n| n.len()), Ok(2));
+        assert_eq!(asked, vec![(None, 293.6), (Some(String::from("c_Graphite")), 293.6)]);
     }
 
     #[test]
