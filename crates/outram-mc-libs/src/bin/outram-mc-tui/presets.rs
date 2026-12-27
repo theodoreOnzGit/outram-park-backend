@@ -38,7 +38,7 @@
 
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
 use outram_mc_libs::pebble_beds::sphere_packing::PackedSpheres;
@@ -386,17 +386,9 @@ fn build_pebble_bed(tmsr: bool) -> Result<BuiltCase, String> {
     let pf = 0.30;
     let seed = 20240715; // packing RNG seed; independent of the run's own seed.
 
-    let mut nuclides = vec![nuc("U234")?, nuc("U235")?, nuc("U238")?];
-    let fuel_components = vec![
-        NuclideComponent::new(0, 4.9184e-4),
-        NuclideComponent::new(1, 4.4994e-2),
-        NuclideComponent::new(2, 2.4984e-3),
-    ];
+    let fuel = [("U234", 4.9184e-4), ("U235", 4.4994e-2), ("U238", 2.4984e-3)];
 
-    let (matrix_name, matrix_components) = if tmsr {
-        nuclides.push(nuc("Li7")?);
-        nuclides.push(nuc("Be9")?);
-        nuclides.push(nuc("F19")?);
+    let (matrix_name, matrix) = if tmsr {
         // Representative FLiBe (Li2BeF4), rho=1.94 g/cm3, M=98.89 g/mol formula
         // unit, Li-7 only (natural Li is ~92.5% Li-7; Li-6's much larger
         // thermal absorption is neglected in this simplification — see the
@@ -404,24 +396,22 @@ fn build_pebble_bed(tmsr: bool) -> Result<BuiltCase, String> {
         let n_formula = 0.0118143;
         (
             "FLiBe-like salt (Li-7 only)",
-            vec![
-                NuclideComponent::new(3, 2.0 * n_formula),
-                NuclideComponent::new(4, 1.0 * n_formula),
-                NuclideComponent::new(5, 4.0 * n_formula),
-            ],
+            vec![("Li7", 2.0 * n_formula), ("Be9", 1.0 * n_formula), ("F19", 4.0 * n_formula)],
         )
     } else {
-        nuclides.push(nuc("H1")?);
-        (
-            "H matrix",
-            vec![NuclideComponent::new(3, 4.0e-2)],
-        )
+        ("H matrix", vec![("H1", 4.0e-2)])
     };
 
-    let materials = vec![
-        Material::from_components(1, "HEU kernel", fuel_components, 293.6),
-        Material::from_components(2, matrix_name, matrix_components, 293.6),
-    ];
+    // The nuclide list is the two materials' nuclides, in the order written.
+    let names: Vec<&str> = fuel.iter().chain(&matrix).map(|&(name, _)| name).collect();
+    let nuclides = names.iter().map(|name| nuc(name)).collect::<Result<Vec<_>, String>>()?;
+    let material = |id: i32, name: &str, composition: &[(&str, f64)]| {
+        composition
+            .iter()
+            .fold(openmc::Material::new(name).id(id), |m, &(n, d)| m.add_nuclide(n, d))
+            .bind_names(&names)
+    };
+    let materials = vec![material(1, "HEU kernel", &fuel)?, material(2, matrix_name, &matrix)?];
 
     let packed = PackedSpheres::pack(radius, half, pf, seed)
         .map_err(|e| format!("RSA sphere packing failed at pf={pf}: {e}"))?;
@@ -453,6 +443,23 @@ mod tests {
             match preset.build() {
                 Ok(BuiltCase::Csg { nuclides, .. }) => assert_eq!(nuclides.len(), expected, "{preset:?}"),
                 Ok(BuiltCase::Delta { .. }) => panic!("{preset:?} is a CSG preset"),
+                Err(e) => panic!("{preset:?}: {e}; the preset must build offline"),
+            }
+        }
+    }
+
+    /// Both pebble presets load their nuclides and bind two materials to them.
+    #[test]
+    fn the_pebble_presets_build() {
+        for (preset, n) in [(GeometryPreset::PebbleBed, 4), (GeometryPreset::TmsrPebbleBed, 6)] {
+            match preset.build() {
+                Ok(BuiltCase::Delta { nuclides, materials, .. }) => {
+                    assert_eq!(nuclides.len(), n, "{preset:?}");
+                    let slots: Vec<usize> = materials.iter().flat_map(|m| &m.components).map(|c| c.nuclide_idx).collect();
+                    assert_eq!(slots, (0..n).collect::<Vec<_>>(), "{preset:?}");
+                    assert!(materials.iter().all(|m| m.temperature_kelvin == T_ROOM), "{preset:?}");
+                }
+                Ok(BuiltCase::Csg { .. }) => panic!("{preset:?} is a delta preset"),
                 Err(e) => panic!("{preset:?}: {e}; the preset must build offline"),
             }
         }
