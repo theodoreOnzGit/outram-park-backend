@@ -895,7 +895,7 @@ fn fhr_materials() -> Vec<Material> {
         let ao: Vec<f64> = parts.iter().map(|p| p.1 * n_tot).collect();
         // OpenMC, `units="sum"`: density = sum of ao, then (ao / sum) * sum.
         let sum = ao.iter().fold(0.0, |a, x| a + x);
-        Material::new(id, name.to_string(), parts
+        Material::from_components(id, name.to_string(), parts
                 .iter()
                 .zip(&ao)
                 .map(|(p, a)| NuclideComponent::new(index(p.0), a / sum * sum))

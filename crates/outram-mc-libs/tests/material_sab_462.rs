@@ -26,7 +26,7 @@ const N_H: f64 = 6.7e-2;
 const E: f64 = 0.0253;
 
 fn mat(id: i32, name: &str) -> Material {
-    Material::new(id, name, vec![NuclideComponent::new(0, N_H)], T)
+    Material::from_components(id, name, vec![NuclideComponent::new(0, N_H)], T)
 }
 
 #[test]

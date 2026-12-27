@@ -207,7 +207,7 @@ fn a_fissile_nuclide_from_the_writer_converts_and_transports() {
     println!("Watt mean {mean:.0} +- {sem:.0} eV, expected {expect:.0}");
     assert!((mean - expect).abs() < 3.0 * sem, "mean {mean} vs {expect}");
 
-    let material = Material::new(1, "syn", vec![NuclideComponent::new(0, 0.04)], 293.6);
+    let material = Material::from_components(1, "syn", vec![NuclideComponent::new(0, 0.04)], 293.6);
     let run = |seed: u64| {
         let settings = KeffSettings { temperature_k: 293.6, ..KeffSettings::new(400, 5, 10).seed(seed) };
         outram_mc_libs::outrammc::BareSphere::new(12.0, &material, &settings).run(std::slice::from_ref(&n)).k_mean

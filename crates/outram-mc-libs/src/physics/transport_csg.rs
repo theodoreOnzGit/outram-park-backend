@@ -2185,7 +2185,7 @@ fn score_flight(
         // With `multiply_density` off a nuclide bin is scored as if the
         // material held that nuclide alone at 1 atom/(b cm).
         let alone = match (per_density, nuclide, material) {
-            (true, Some(i), Some(m)) => Some(Material::new(m.id, "", vec![crate::material::material::NuclideComponent::new(*i, 1.0)], m.temperature_kelvin)),
+            (true, Some(i), Some(m)) => Some(Material::from_components(m.id, "", vec![crate::material::material::NuclideComponent::new(*i, 1.0)], m.temperature_kelvin)),
             _ => None,
         };
         let material = alone.as_ref().or(material);

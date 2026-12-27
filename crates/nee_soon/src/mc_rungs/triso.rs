@@ -341,7 +341,7 @@ impl NuclearData {
 
         let c = |i: usize, d: f64| NuclideComponent::new(i, d);
         let graphite = |n_c: f64| vec![c(N_C12_GR, n_c * AB_C12), c(N_C13_GR, n_c * AB_C13)];
-        let mat = |id: usize, comps: Vec<NuclideComponent>| Material::new(id as i32 + 1, MATERIAL_NAMES[id], comps, TEMPERATURE_K);
+        let mat = |id: usize, comps: Vec<NuclideComponent>| Material::from_components(id as i32 + 1, MATERIAL_NAMES[id], comps, TEMPERATURE_K);
         let mut matrix = graphite(MATRIX_C);
         matrix.extend([c(N_B10, MATRIX_B10), c(N_B11, MATRIX_B11)]);
         let materials = vec![

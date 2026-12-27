@@ -344,7 +344,7 @@ fn model() -> (Geometry, Vec<Material>) {
             0,
             TEMP,
         )], vec![Universe::new(0, vec![0])], vec![], 0);
-    let mats = vec![Material::new(1, "HEU", vec![
+    let mats = vec![Material::from_components(1, "HEU", vec![
             NuclideComponent::new(0, 4.4994e-2),
             NuclideComponent::new(1, 2.4984e-3),
         ], TEMP)];

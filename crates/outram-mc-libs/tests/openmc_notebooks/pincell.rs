@@ -98,7 +98,7 @@ use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
 
 /// Godiva atom densities (HEU-MET-FAST-001), atoms/barn-cm.
 fn godiva_material() -> Material {
-    Material {
+    Material { composition: Default::default(),
         id: 1,
         name: "Godiva HEU".into(),
         temperature_kelvin: 293.6,
@@ -178,7 +178,7 @@ fn pincell_criticality_eigenvalue_via_godiva_bare_sphere() {
 #[test]
 fn pincell_leakage_reduces_reactivity() {
     let nuclides = vec![Nuclide::from_core("U235").unwrap()];
-    let material = Material::new(1, "U235", vec![NuclideComponent::new(0, 4.8e-2)], 293.6);
+    let material = Material::from_components(1, "U235", vec![NuclideComponent::new(0, 4.8e-2)], 293.6);
     let settings = KeffSettings::new(1000, 15, 25);
 
     let k_big = outram_mc_libs::outrammc::BareSphere::new(9.0, &material, &settings).run(&nuclides).k_mean;
@@ -255,7 +255,7 @@ fn pincell_heterogeneous_csg_with_cell_flux_tally() {
     nuclides.push(Nuclide::from_core("H1").expect("H1 in CORE WMP library"));
 
     let fuel = godiva_material();
-    let moderator = Material::new(2, "H moderator", vec![NuclideComponent::new(3, 6.6e-2)], 293.6);
+    let moderator = Material::from_components(2, "H moderator", vec![NuclideComponent::new(3, 6.6e-2)], 293.6);
     let materials = vec![fuel, moderator];
 
     let half = 0.63;
@@ -456,7 +456,7 @@ fn pincell_materials() -> Vec<Material> {
     // UO₂, ρ = 10.0 g/cm³, 3% U235 / 97% U238 by mole, 2 O per U.
     // N_UO2 = ρ·N_A/M = 10.0·6.02214e23/269.91 = 2.2312e22 /cm³ = 0.022312 /b·cm.
     let n_uo2 = 0.022312;
-    let uo2 = Material {
+    let uo2 = Material { composition: Default::default(),
         id: 1,
         name: "UO2".into(),
         temperature_kelvin: 293.6,
@@ -475,11 +475,11 @@ fn pincell_materials() -> Vec<Material> {
         .enumerate()
         .map(|(i, (_, frac))| NuclideComponent::new(3 + i, frac * n_zr))
         .collect();
-    let zirc = Material::new(2, "Zircaloy", zr_components, 293.6);
+    let zirc = Material::from_components(2, "Zircaloy", zr_components, 293.6);
 
     // Light water, ρ = 1.0 g/cm³, M = 18.015. N_H2O = 1.0·6.02214e23/18.015 = 0.033427 /b·cm.
     let n_h2o = 0.033427;
-    let water = Material {
+    let water = Material { composition: Default::default(),
         id: 3,
         name: "water".into(),
         temperature_kelvin: 293.6,

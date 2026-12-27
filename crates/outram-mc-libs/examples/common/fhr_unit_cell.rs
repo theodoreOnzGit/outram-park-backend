@@ -9,7 +9,6 @@
 #![allow(dead_code)]
 
 use outram_mc_libs::material::material::Material;
-use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::outrammc as openmc;
 
 /// Material / data temperature \[K\] — the FHR deck's operating temperature.
@@ -34,6 +33,10 @@ pub const LI7: usize = 7;
 pub const BE9: usize = 8;
 pub const F19: usize = 9;
 
+/// The names of that list, in that order; [`materials`] binds against them.
+pub const NUCLIDE_NAMES: [&str; 10] =
+    ["U235", "U238", "O16", "C12", "C12 graphite", "Si28", "Li6", "Li7", "Be9", "F19"];
+
 /// Representative HALEU UCO TRISO compositions \[atoms/b-cm\] plus FLiBe.
 ///
 /// Illustrative of the material class, **not** a benchmark specification. This
@@ -52,7 +55,7 @@ pub const F19: usize = 9;
 /// C-13 (1.1 % of natural carbon) is neglected, as are Si-29/30. Both apply
 /// identically to every arm, so neither can bias the comparison this example
 /// exists to make — though they would matter for an absolute k.
-pub fn materials(nuclides: &[Nuclide]) -> Vec<Material> {
+pub fn materials() -> Vec<Material> {
     let m = |id: i32, name: &str, composition: &[(&str, f64)]| {
         composition
             .iter()
@@ -64,8 +67,8 @@ pub fn materials(nuclides: &[Nuclide]) -> Vec<Material> {
                     >(TEMP_K)),
                 |m, (n, density)| m.add_nuclide(n, *density),
             )
-            .bind(nuclides)
-            .expect("every named nuclide is loaded")
+            .bind_names(&NUCLIDE_NAMES)
+            .expect("every named nuclide is in the list")
     };
 
     // FLiBe = 2LiF.BeF2 = Li2BeF4. Density correlation rho(T) = (2416 -

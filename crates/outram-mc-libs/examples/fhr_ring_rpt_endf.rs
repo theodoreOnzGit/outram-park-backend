@@ -361,7 +361,7 @@ mod desktop {
         // ── fuel: UCO kernel, ρ = 10.5, atom fractions O16 0.5, C 1/6, U rest ──
         let u_frac = 1.0 - 0.5 - 1.0 / 6.0;
         let c = carbon(nx::C12, nx::C13, 1.0 / 6.0);
-        let fuel = Material::new(1, "UCO fuel kernel", number_densities(
+        let fuel = Material::from_components(1, "UCO fuel kernel", number_densities(
                 10.5,
                 &[
                     (nx::U235, ENRICH * u_frac, M_U235),
@@ -376,9 +376,9 @@ mod desktop {
             let c = carbon(nx::C12G, nx::C13G, 1.0);
             number_densities(rho, &c)
         };
-        let buffer = Material::new(2, "buffer", graphite_carbon(1.0), TEMP_K);
-        let pyc1 = Material::new(3, "PyC1", graphite_carbon(1.9), TEMP_K);
-        let pyc2 = Material::new(4, "PyC2", graphite_carbon(1.87), TEMP_K);
+        let buffer = Material::from_components(2, "buffer", graphite_carbon(1.0), TEMP_K);
+        let pyc1 = Material::from_components(3, "PyC1", graphite_carbon(1.9), TEMP_K);
+        let pyc2 = Material::from_components(4, "PyC2", graphite_carbon(1.87), TEMP_K);
 
         // ── SiC: ρ = 3.2, C 0.5 + Si-nat 0.5. Free-gas C (nx::C12/C13), NOT
         // the bound-graphite law: the OpenMC deck treats SiC as free-gas
@@ -386,7 +386,7 @@ mod desktop {
         // dedicated `tsl-CinSiC`/`tsl-SiinSiC` law is used by neither code.
         // SiC is a 35 µm coating between fuel and moderator, so its thermal
         // treatment is a minor contributor — matched to the deck here. ──
-        let sic = Material::new(5, "SiC", number_densities(
+        let sic = Material::from_components(5, "SiC", number_densities(
                 3.2,
                 &[
                     (nx::C12, 0.5 * C12_AB, M_C12),
@@ -397,14 +397,14 @@ mod desktop {
                 ],
             ), TEMP_K);
 
-        let graphite = Material::new(6, "graphite matrix/shell", graphite_carbon(1.1995), TEMP_K);
+        let graphite = Material::from_components(6, "graphite matrix/shell", graphite_carbon(1.1995), TEMP_K);
 
         // ── FLiBe: 2LiF·BeF2, ρ(T) = (2416 − 0.49072·T)/1000 ──
         let flibe_rho = (2416.0 - 0.49072 * TEMP_K) / 1000.0;
         let li7 = 2.0 * LI7_PURITY;
         let li6 = 2.0 * (1.0 - LI7_PURITY);
         let s = 4.0 + li7 + li6 + 1.0;
-        let flibe = Material::new(7, "FLiBe", number_densities(
+        let flibe = Material::from_components(7, "FLiBe", number_densities(
                 flibe_rho,
                 &[
                     (nx::F19, 4.0 / s, M_F19),

@@ -88,9 +88,9 @@ fn main() {
     let idx = Htr10Nuclides::NATURAL_CARBON;
     let mut mats = fuel_pebble_materials(idx, BoronReading::Natural, 293.6);
     mats.truncate(6);
-    mats.push(Material::new(70, "helium", vec![], 293.6));
+    mats.push(Material::from_components(70, "helium", vec![], 293.6));
     let z = zone_composition(22).expect("zone 22");
-    mats.push(Material::new(71, "reflector", idx.c_graphite
+    mats.push(Material::from_components(71, "reflector", idx.c_graphite
             .components(z.carbon)
             .into_iter()
             .chain([

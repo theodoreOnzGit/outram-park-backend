@@ -442,7 +442,7 @@ fn main() {
     let (nucs, sab) = nuclides();
     let data_secs = t_data.elapsed().as_secs_f64();
     println!("  data ready in {data_secs:.1} s\n");
-    let mats = materials(&nucs);
+    let mats = materials();
     // S(a,b) per material, as OpenMC does (gh:#462, #1581): the five graphite
     // materials (buffer, IPyC, OPyC, matrix, shell) reference C_GRAPHITE and
     // get c_Graphite; the kernel and SiC carbon (C_FREE) stay free.

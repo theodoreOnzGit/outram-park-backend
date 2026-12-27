@@ -167,7 +167,7 @@ fn godiva_keff_high_tier_local_endf() {
     // HEU-MET-FAST-001 atom densities [atoms/barn·cm] — the same numbers the
     // LOW-tier `godiva_keff` and the net-fetch `godiva_keff_endf` use, so the
     // three runs differ only in where σ comes from.
-    let material = Material {
+    let material = Material { composition: Default::default(),
         id: 1,
         name: "Godiva HEU".into(),
         temperature_kelvin: TEMP_K,

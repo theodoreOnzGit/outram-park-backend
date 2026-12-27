@@ -1285,8 +1285,8 @@ fn a_transparent_lump_gives_the_homogeneous_answer_only_under_a_white_boundary()
     };
     // Volume-weighted back to exactly the homogeneous composition.
     let materials = vec![
-        Material::new(1, "U-238 lump", comp(&[(1, n_u8_avg / VFRAC)]), temp),
-        Material::new(2, "graphite", comp(&[(0, n_c_avg / (1.0 - VFRAC))]), temp),
+        Material::from_components(1, "U-238 lump", comp(&[(1, n_u8_avg / VFRAC)]), temp),
+        Material::from_components(2, "graphite", comp(&[(0, n_c_avg / (1.0 - VFRAC))]), temp),
     ];
     let r_fuel = R_CELL * VFRAC.r_cbrt();
 

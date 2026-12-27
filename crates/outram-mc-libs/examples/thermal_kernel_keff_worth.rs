@@ -425,7 +425,7 @@ fn medium() -> Material {
     let m_c = C12_AB * M_C12 + C13_AB * M_C13;
     let n_c = 1.7 * AVOGADRO_1E24 / m_c; // atoms/barn·cm of carbon
     let n_hm = n_c / C_PER_HM;
-    Material::new(1, "UO2 in graphite (homogeneous, C/HM = 400)", vec![
+    Material::from_components(1, "UO2 in graphite (homogeneous, C/HM = 400)", vec![
             NuclideComponent::new(nx::U235, ENRICH * n_hm),
             NuclideComponent::new(nx::U238, (1.0 - ENRICH) * n_hm),
             NuclideComponent::new(nx::O16, 2.0 * n_hm),

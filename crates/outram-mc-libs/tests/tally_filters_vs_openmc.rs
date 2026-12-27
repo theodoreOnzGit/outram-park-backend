@@ -148,7 +148,7 @@ fn model() -> Option<&'static Model> {
                 Universe::new(0, vec![0]),
                 Universe::new(1, vec![1, 2]),
             ], vec![Lattice::Rect(RectLattice::new(5, [3, 1, 1], Position::new(-9.0, -3.0, -3.0), [6.0, 6.0, 6.0], vec![1; 3]))], 0);
-        let mat = |id: i32, rho: f64| Material::new(id, format!("dilute O16 {id}"), vec![NuclideComponent::new(0, rho)], TEMP_K);
+        let mat = |id: i32, rho: f64| Material::from_components(id, format!("dilute O16 {id}"), vec![NuclideComponent::new(0, rho)], TEMP_K);
         Some(Model { geom, materials: vec![mat(1, 1.0e-10), mat(2, 2.0e-10)], nuclides: vec![o16] })
     })
     .as_ref()
@@ -667,7 +667,7 @@ fn model_b() -> Option<(Geometry, Vec<Material>)> {
             0,
             None::<f64>,
         )], vec![Universe::new(0, vec![0])], vec![], 0);
-    let material = Material::new(1, "O16 gas", vec![NuclideComponent::new(0, 0.03)], TEMP_K);
+    let material = Material::from_components(1, "O16 gas", vec![NuclideComponent::new(0, 0.03)], TEMP_K);
     Some((geom, vec![material]))
 }
 
@@ -940,7 +940,7 @@ fn model_c() -> Option<(Geometry, Vec<Material>, Vec<Nuclide>)> {
         1.0e-3,
     )
     .ok()?;
-    let material = Material::new(1, "Li6 gas", vec![NuclideComponent::new(0, 0.05)], TEMP_K);
+    let material = Material::from_components(1, "Li6 gas", vec![NuclideComponent::new(0, 0.05)], TEMP_K);
     Some((geom, vec![material], vec![li6]))
 }
 

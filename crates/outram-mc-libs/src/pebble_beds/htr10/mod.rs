@@ -577,7 +577,7 @@ pub fn fuel_pebble_materials(
     let n_b11_kernel = b11_atom_density(uranium, boron.kernel_ppm(), boron);
     let gr_b11 = |rho: f64| b11_atom_density(carbon(rho), boron.graphite_ppm(), boron);
 
-    let mat = |id: i32, name: &str, comps: Vec<(usize, f64)>| Material::new(id, name, comps
+    let mat = |id: i32, name: &str, comps: Vec<(usize, f64)>| Material::from_components(id, name, comps
             .into_iter()
             .filter(|&(_, density)| density > 0.0)
             .map(|(nuclide_idx, atom_density)| NuclideComponent::new(nuclide_idx, atom_density))

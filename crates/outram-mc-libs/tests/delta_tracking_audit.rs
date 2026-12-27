@@ -48,9 +48,9 @@ fn comp(nuclide_idx: usize, atom_density: f64) -> NuclideComponent {
 /// Fuel (LEU in graphite), graphite, dilute graphite "gas".
 fn materials(t: f64) -> Vec<Material> {
     vec![
-        Material::new(1, "fuel", vec![comp(0, 4.0e-4), comp(1, 4.0e-3), comp(2, 5.0e-2)], t),
-        Material::new(2, "graphite", vec![comp(2, 8.0e-2)], t),
-        Material::new(3, "dilute gas", vec![comp(2, 1.0e-5)], t),
+        Material::from_components(1, "fuel", vec![comp(0, 4.0e-4), comp(1, 4.0e-3), comp(2, 5.0e-2)], t),
+        Material::from_components(2, "graphite", vec![comp(2, 8.0e-2)], t),
+        Material::from_components(3, "dilute gas", vec![comp(2, 1.0e-5)], t),
     ]
 }
 

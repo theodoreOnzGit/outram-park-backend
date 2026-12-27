@@ -364,7 +364,7 @@ pub fn build_materials(
                     }
                 }
             }
-            Material::new(m.id, m.name.clone(), components, TEMP_K)
+            Material::from_components(m.id, m.name.clone(), components, TEMP_K)
         })
         .collect();
     (materials, clad_idx)

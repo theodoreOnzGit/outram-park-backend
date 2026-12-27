@@ -55,7 +55,7 @@ fn nuclides() -> Vec<Nuclide> {
 }
 
 fn heu(t: f64) -> Material {
-    Material::new(1, "U235 + H1", vec![
+    Material::from_components(1, "U235 + H1", vec![
             NuclideComponent::new(0, 4.5e-3),
             NuclideComponent::new(1, 3.0e-2),
         ], t)

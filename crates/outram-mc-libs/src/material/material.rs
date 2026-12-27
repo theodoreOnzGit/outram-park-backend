@@ -21,7 +21,34 @@ pub struct NuclideComponent {
 }
 
 use crate::geometry::position::Direction;
+use alloc::sync::Arc;
+use crate::material::composition::{DensityUnits, PercentType};
 use crate::material::nuclide::Nuclide;
+
+/// What a material was built from: nuclides by name, as `openmc.Material`
+/// holds them. Empty for one made straight from list positions
+/// ([`Material::from_components`]).
+#[derive(Debug, Clone, Default)]
+pub struct Composition {
+    /// `(nuclide, percent)`.
+    pub nuclides: Vec<(String, f64)>,
+    /// `percent_type` of each entry of `nuclides`.
+    pub percent_types: Vec<PercentType>,
+    /// `set_density`; `None` is OpenMC's default, `'sum'`.
+    pub density: Option<(DensityUnits, f64)>,
+    /// The id given by the caller, if any.
+    pub id: Option<i32>,
+    /// `material.volume` \[cm^3\].
+    pub volume_cm3: Option<f64>,
+    /// `(table, fraction)` of each S(alpha, beta) table.
+    pub s_alpha_beta: Vec<(String, f64)>,
+    /// Nuclides scattering isotropically in the lab.
+    pub isotropic: Vec<String>,
+    /// Creation order.
+    pub serial: usize,
+    /// Whether the temperature was set.
+    pub temperature_set: bool,
+}
 
 impl NuclideComponent {
     /// Nuclide `nuclide_idx` at `atom_density` atoms/barn·cm.
@@ -117,18 +144,21 @@ pub struct Material {
     /// the evaluation's angular laws. Applied by the surface-tracking CSG
     /// driver only.
     pub isotropic_in_lab: Vec<usize>,
+    /// Nuclide names and the rest of what it was built from. Transport
+    /// reads none of it.
+    pub composition: Arc<Composition>,
 }
 
 impl Material {
     /// A material from its parts; `components` index the global nuclide array.
     #[must_use]
-    pub fn new(
+    pub fn from_components(
         id: i32,
         name: impl Into<String>,
         components: Vec<NuclideComponent>,
         temperature_kelvin: f64,
     ) -> Self {
-        Material { id, name: name.into(), components, temperature_kelvin, isotropic_in_lab: Vec::new() }
+        Material { id, name: name.into(), components, temperature_kelvin, isotropic_in_lab: Vec::new(), composition: Arc::default() }
     }
 
     /// The primary's direction after scattering off `nuclide`, resampled

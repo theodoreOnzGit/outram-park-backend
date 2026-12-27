@@ -892,7 +892,7 @@ mod tests {
             Nuclide::from_core("U235").expect("U235"),
             Nuclide::from_core("U238").expect("U238"),
         ];
-        let mat = |id: i32, a: f64, b: f64| Material::new(id, format!("m{id}"), vec![
+        let mat = |id: i32, a: f64, b: f64| Material::from_components(id, format!("m{id}"), vec![
                 NuclideComponent::new(0, a),
                 NuclideComponent::new(1, b),
             ], TEMP);

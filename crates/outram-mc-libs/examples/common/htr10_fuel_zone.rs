@@ -57,7 +57,7 @@ pub struct Layout {
 /// Kernel, matrix and the inventory-matched homogenised fuel zone, for either
 /// route. `f` is the kernel volume fraction.
 pub fn build_materials(l: &Layout, temperature: f64, f: f64) -> (Material, Material, Material) {
-    let mk = |id: i32, name: &str, comps: Vec<(usize, f64)>| Material::new(id, name, comps
+    let mk = |id: i32, name: &str, comps: Vec<(usize, f64)>| Material::from_components(id, name, comps
             .into_iter()
             .map(|(nuclide_idx, atom_density)| NuclideComponent::new(nuclide_idx, atom_density))
             .collect(), temperature);

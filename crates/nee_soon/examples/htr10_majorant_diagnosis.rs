@@ -73,9 +73,9 @@ fn main() {
 
     let mut mats = fuel_pebble_materials(NUC, BoronReading::Natural, TEMP_K);
     mats.truncate(6);
-    mats.push(Material::new(70, "helium (empty)", vec![], TEMP_K));
+    mats.push(Material::from_components(70, "helium (empty)", vec![], TEMP_K));
     let z = zone_composition(22).unwrap();
-    mats.push(Material::new(71, "reflector", NUC.c_graphite
+    mats.push(Material::from_components(71, "reflector", NUC.c_graphite
             .components(z.carbon)
             .into_iter()
             .chain([

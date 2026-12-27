@@ -152,8 +152,8 @@ fn pin_cell_k(ppm: f64, inventory: &[(String, f64)], n_active: usize) -> KeffRes
     let i_b = nuclides.len();
     nuclides.push(Nuclide::from_core("B10").expect("B10 in CORE"));
     let materials = vec![
-        Material::new(1, "fuel", fuel, 293.6),
-        Material::new(2, "water", vec![
+        Material::from_components(1, "fuel", fuel, 293.6),
+        Material::from_components(2, "water", vec![
                 NuclideComponent::new(i_h, 6.69e-2),
                 NuclideComponent::new(i_o, 3.345e-2),
                 NuclideComponent::new(i_b, ppm * B10_PER_PPM),

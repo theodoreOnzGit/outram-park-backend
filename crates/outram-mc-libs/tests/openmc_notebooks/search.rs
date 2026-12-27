@@ -118,7 +118,7 @@ use outram_mc_libs::physics::search::{search_for_keff, SearchMethod, SearchSetti
 /// Godiva HEU atom densities (ICSBEP HEU-MET-FAST-001), atoms/barn-cm — the same
 /// material the `pincell` and `keff` bare-sphere tests use.
 fn godiva_material() -> Material {
-    Material {
+    Material { composition: Default::default(),
         id: 1,
         name: "Godiva HEU".into(),
         temperature_kelvin: 293.6,

@@ -195,7 +195,7 @@ fn surface_key(s: &Surface) -> usize {
 }
 
 fn material_key(m: &Material) -> usize {
-    Arc::as_ptr(&m.0) as usize
+    Arc::as_ptr(&m.composition) as usize
 }
 
 fn universe_key(u: &Universe) -> usize {
@@ -280,7 +280,7 @@ impl Ids {
         universes.extend(parts.rects.iter().map(|(&k, l)| (k, l.0.serial, None)));
         universes.extend(parts.hexes.iter().map(|(&k, l)| (k, l.0.serial, None)));
         Ids {
-            materials: assign_ids(parts.materials.iter().map(|(&k, m)| (k, m.0.serial, m.0.id)).collect()),
+            materials: assign_ids(parts.materials.iter().map(|(&k, m)| (k, m.composition.serial, m.composition.id)).collect()),
             cells: assign_ids(parts.cells.iter().map(|(c, _)| (c.serial, c.serial, c.id)).collect()),
             universes: assign_ids(universes),
             surfaces: assign_ids(parts.surfaces.iter().map(|(&k, s)| (k, s.1, None)).collect()),
@@ -654,11 +654,11 @@ fn units_text(units: DensityUnits) -> &'static str {
 }
 
 fn material_element(material: &Material, id: i32) -> Element {
-    let data = &material.0;
+    let data = &material.composition;
     let mut e = Element::new("material");
     e.set("id", id.to_string());
-    if !data.name.is_empty() {
-        e.set("name", data.name.clone());
+    if !material.name.is_empty() {
+        e.set("name", material.name.clone());
     }
     // `add_nuclide` marks a material with an actinide (Z >= 89) depletable.
     let actinide = data.nuclides.iter().any(|(name, _)| {
@@ -676,7 +676,7 @@ fn material_element(material: &Material, id: i32) -> Element {
         e.set("volume", py_repr(volume));
     }
     if data.temperature_set {
-        e.set("temperature", py_repr(data.temperature_kelvin));
+        e.set("temperature", py_repr(material.temperature_kelvin));
     }
     let mut density = Element::new("density");
     match data.density {

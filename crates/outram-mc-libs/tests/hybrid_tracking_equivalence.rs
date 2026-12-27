@@ -96,7 +96,7 @@ fn heu() -> Option<Vec<Nuclide>> {
 }
 
 fn fuel() -> Material {
-    Material::new(1, "HEU", vec![
+    Material::from_components(1, "HEU", vec![
             NuclideComponent::new(0, 4.4994e-2),
             NuclideComponent::new(1, 2.4984e-3),
         ], TEMP)
@@ -191,7 +191,7 @@ fn an_absorber_outside_the_region_does_not_raise_its_cost() {
     // Region-local: bounds only the fuel.
     let local = Majorant::over_indices(&mats, &[0], &nucs, &grid, 0.3);
     // Global-style: also bounds a dense absorber that is NOWHERE in the model.
-    let absorber = Material::new(2, "absorber outside the region", vec![NuclideComponent::new(0, 5.0)], TEMP);
+    let absorber = Material::from_components(2, "absorber outside the region", vec![NuclideComponent::new(0, 5.0)], TEMP);
     let global = Majorant::from_materials(&[mats[0].clone(), absorber], &nucs, &grid, 0.3);
 
     let geom = sphere_geometry(true);

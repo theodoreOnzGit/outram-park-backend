@@ -141,7 +141,7 @@ fn from_rows(dir: &Path, rows: &[(String, Vec<(String, f64)>)]) -> (Vec<Material
     let materials = rows
         .iter()
         .enumerate()
-        .map(|(i, (name, c))| Material {
+        .map(|(i, (name, c))| Material { composition: Default::default(),
             id: i as i32 + 1,
             name: name.clone(),
             temperature_kelvin: TEMP_K,

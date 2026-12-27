@@ -364,7 +364,7 @@ pub fn homogenise_by_volume(
     }
     acc.sort_by_key(|(idx, _)| *idx);
 
-    Material::new(id, name.to_string(), acc
+    Material::from_components(id, name.to_string(), acc
             .into_iter()
             .map(|(nuclide_idx, atom_density)| NuclideComponent::new(nuclide_idx, atom_density))
             .collect(), temperature)
@@ -625,7 +625,7 @@ mod tests {
     }
 
     fn mat(id: i32, comps: &[(usize, f64)]) -> Material {
-        Material::new(id, format!("m{id}"), comps
+        Material::from_components(id, format!("m{id}"), comps
                 .iter()
                 .map(|&(nuclide_idx, atom_density)| NuclideComponent::new(nuclide_idx, atom_density))
                 .collect(), 600.0)

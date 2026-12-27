@@ -399,14 +399,14 @@ fn hand_materials(a: &AssembledModel) -> Vec<LowMaterial> {
     // the two sides read the same numbers.
     let d = |m: usize, k: usize| a.materials[m].components[k].atom_density;
     vec![
-        LowMaterial {
+        LowMaterial { composition: Default::default(),
             id: 1,
             name: "UO2 4.5 %".into(),
             components: vec![comp(0, d(0, 0)), comp(1, d(0, 1)), comp(2, d(0, 2))],
             temperature_kelvin: T_HOT,
             isotropic_in_lab: Vec::new(),
         },
-        LowMaterial {
+        LowMaterial { composition: Default::default(),
             id: 2,
             name: "water".into(),
             components: vec![comp(3, d(1, 0)), comp(4, d(1, 1))],

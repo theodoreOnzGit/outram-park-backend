@@ -56,7 +56,7 @@ fn fixture() -> Option<(Nuclide, Nuclide)> {
 }
 
 fn mat() -> Material {
-    Material::new(1, "U238", vec![NuclideComponent::new(0, N_DENS)], TEMP_K)
+    Material::from_components(1, "U238", vec![NuclideComponent::new(0, N_DENS)], TEMP_K)
 }
 
 #[test]

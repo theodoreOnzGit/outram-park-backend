@@ -44,7 +44,7 @@ use outram_mc_libs::tally::tally::{ScoreType, Tally};
 #[test]
 fn hydrogen_p1_over_p0_is_two_thirds_through_transport() {
     let nuclides = vec![Nuclide::from_core("H1").unwrap()];
-    let mats = vec![Material::new(1, "H", vec![NuclideComponent::new(0, 6.6e-2)], 293.6)];
+    let mats = vec![Material::from_components(1, "H", vec![NuclideComponent::new(0, 6.6e-2)], 293.6)];
     let geom = Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 30.0, BoundaryType::Reflective)], vec![Cell::fill(
             1,
             inside(0).tokens(),

@@ -773,6 +773,6 @@ pub fn mc_keff_of_actinide_sphere(
             nuclides.push(nuc);
         }
     }
-    let material = Material::new(1, "depleted_fuel".to_string(), components, settings.temperature_k);
+    let material = Material::from_components(1, "depleted_fuel".to_string(), components, settings.temperature_k);
     crate::outrammc::BareSphere::new(radius_cm, &material, settings).run(&nuclides)
 }

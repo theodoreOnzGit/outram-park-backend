@@ -161,12 +161,12 @@ fn triso_nuclides() -> Vec<Nuclide> {
 
 /// [fuel kernel (HEU) = material 0, matrix (H-1) = material 1].
 fn triso_materials() -> Vec<Material> {
-    let fuel = Material::new(1, "HEU kernel", vec![
+    let fuel = Material::from_components(1, "HEU kernel", vec![
             NuclideComponent::new(0, 4.9184e-4),
             NuclideComponent::new(1, 4.4994e-2),
             NuclideComponent::new(2, 2.4984e-3),
         ], 293.6);
-    let matrix = Material::new(2, "H matrix", vec![NuclideComponent::new(3, 4.0e-2)], 293.6);
+    let matrix = Material::from_components(2, "H matrix", vec![NuclideComponent::new(3, 4.0e-2)], 293.6);
     vec![fuel, matrix]
 }
 
@@ -506,7 +506,7 @@ fn triso_random_packing_is_valid() {
 #[test]
 fn triso_delta_tracking_unbiased_vs_surface_tracking() {
     let nuclides = vec![Nuclide::from_core("U235").unwrap()];
-    let material = Material::new(1, "U235", vec![NuclideComponent::new(0, 4.8e-2)], 293.6);
+    let material = Material::from_components(1, "U235", vec![NuclideComponent::new(0, 4.8e-2)], 293.6);
     let materials = vec![material];
     let half = 1.0;
     let maj = Majorant::bounding(&materials, &nuclides, 1.0e-4, 2.0e7, 4096, 32, 0.1);
@@ -805,7 +805,7 @@ fn corner_grazing_history_terminates_without_pingpong() {
 #[test]
 fn corner_reflective_cube_surface_tracking_unbiased() {
     let nuclides = vec![Nuclide::from_core("U235").unwrap()];
-    let material = Material::new(1, "U235", vec![NuclideComponent::new(0, 4.8e-2)], 293.6);
+    let material = Material::from_components(1, "U235", vec![NuclideComponent::new(0, 4.8e-2)], 293.6);
     let materials = vec![material];
     let half = 0.5;
     let maj = Majorant::bounding(&materials, &nuclides, 1.0e-4, 2.0e7, 4096, 32, 0.1);

@@ -44,7 +44,7 @@ pub fn godiva_1(){
 fn godiva_material() -> Material {
 
     // probably want a constructor here or something
-    Material {
+    Material { composition: Default::default(),
         id: 1,
         name: "Godiva HEU".into(),
         temperature_kelvin: 293.6,

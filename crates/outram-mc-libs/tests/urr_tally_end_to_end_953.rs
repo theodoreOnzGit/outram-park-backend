@@ -179,7 +179,7 @@ struct Batch {
 }
 
 fn fixed_source_batches(nuclides: &[Nuclide], n_batches: usize, per_batch: usize) -> Vec<Batch> {
-    let mats = vec![Material::new(1, "U238", vec![NuclideComponent::new(0, 0.0482)], TEMP)];
+    let mats = vec![Material::from_components(1, "U238", vec![NuclideComponent::new(0, 0.0482)], TEMP)];
     let geom = u238_sphere(15.0);
     let source = FixedSource::Point {
         r: Position::ZERO,
@@ -331,7 +331,7 @@ fn delta_collision_estimators_agree_with_track_length_in_the_urr() {
         return;
     };
     let nucs = vec![u235, u238, o16];
-    let mats = vec![Material::new(1, "UO2", vec![
+    let mats = vec![Material::from_components(1, "UO2", vec![
             NuclideComponent::new(0, 1.16e-3),
             NuclideComponent::new(1, 2.21e-2),
             NuclideComponent::new(2, 4.65e-2),

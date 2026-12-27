@@ -67,7 +67,7 @@ fn reflective_sphere(r: f64) -> Geometry {
 fn the_absorption_rate_derivative_is_zero_in_an_infinite_fixed_source_medium() {
     let nuclides = vec![Nuclide::from_core("H1").unwrap()];
     let rho = 6.6e-2;
-    let mats = vec![Material::new(1, "H", vec![NuclideComponent::new(0, rho)], 293.6)];
+    let mats = vec![Material::from_components(1, "H", vec![NuclideComponent::new(0, rho)], 293.6)];
     let geom = reflective_sphere(30.0);
     let src = FixedSource::Point { r: Position::ZERO, energy_ev: 2.0e6 };
     let settings = outram_mc_libs::outrammc::Settings::fixed_source(1000, 20).seed(11);
@@ -102,7 +102,7 @@ fn the_absorption_rate_derivative_is_zero_in_an_infinite_keff_medium() {
         Nuclide::from_core("U235").unwrap(),
         Nuclide::from_core("U238").unwrap(),
     ];
-    let mats = vec![Material::new(1, "HEU", vec![
+    let mats = vec![Material::from_components(1, "HEU", vec![
             NuclideComponent::new(0, 4.9184e-4),
             NuclideComponent::new(1, 4.4994e-2),
             NuclideComponent::new(2, 2.4984e-3),
@@ -135,7 +135,7 @@ fn the_nu_fission_rate_derivative_is_zero_in_an_infinite_keff_medium() {
         Nuclide::from_core("U235").unwrap(),
         Nuclide::from_core("U238").unwrap(),
     ];
-    let mats = vec![Material::new(1, "HEU", vec![
+    let mats = vec![Material::from_components(1, "HEU", vec![
             NuclideComponent::new(0, 4.9184e-4),
             NuclideComponent::new(1, 4.4994e-2),
             NuclideComponent::new(2, 2.4984e-3),
@@ -165,7 +165,7 @@ fn the_nu_fission_rate_derivative_is_zero_in_an_infinite_keff_medium() {
 #[test]
 fn the_absorption_rate_temperature_derivative_is_zero_in_an_infinite_medium() {
     let nuclides = vec![Nuclide::from_core("H1").unwrap()];
-    let mats = vec![Material::new(1, "H", vec![NuclideComponent::new(0, 6.6e-2)], 293.6)];
+    let mats = vec![Material::from_components(1, "H", vec![NuclideComponent::new(0, 6.6e-2)], 293.6)];
     let geom = reflective_sphere(30.0);
     let src = FixedSource::Point { r: Position::ZERO, energy_ev: 2.0e6 };
     let settings = outram_mc_libs::outrammc::Settings::fixed_source(5000, 20).seed(13);
@@ -199,7 +199,7 @@ fn the_absorption_rate_derivative_is_zero_in_an_infinite_delta_tracked_medium() 
         Nuclide::from_core("U235").unwrap(),
         Nuclide::from_core("U238").unwrap(),
     ];
-    let mats = vec![Material::new(1, "HEU", vec![
+    let mats = vec![Material::from_components(1, "HEU", vec![
             NuclideComponent::new(0, 4.9184e-4),
             NuclideComponent::new(1, 4.4994e-2),
             NuclideComponent::new(2, 2.4984e-3),

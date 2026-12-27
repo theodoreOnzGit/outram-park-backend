@@ -150,7 +150,7 @@ fn godiva() -> (Material, Vec<Nuclide>) {
         Nuclide::from_core("U235").unwrap(),
         Nuclide::from_core("U238").unwrap(),
     ];
-    let material = Material::new(1, "Godiva", vec![
+    let material = Material::from_components(1, "Godiva", vec![
             NuclideComponent::new(0, 4.9184e-4),
             NuclideComponent::new(1, 4.4994e-2),
             NuclideComponent::new(2, 2.4984e-3),
