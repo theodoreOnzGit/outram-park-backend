@@ -2735,19 +2735,36 @@ impl Model {
     /// temperatures takes one position per temperature, in ascending order.
     /// With one temperature everywhere no position moves.
     ///
-    /// Call it once, before running. Thermal tables are not handled here yet.
+    /// Call it once, before running. For materials with thermal tables use
+    /// [`Model::load_temperatures_with_thermal`].
     ///
     /// # Errors
     ///
-    /// The first error `load` returns, as text; or a model that binds thermal
-    /// tables or has delta-tracked regions, which are not handled yet.
+    /// The first error `load` returns, as text; or a material that names a
+    /// thermal table.
     pub fn load_temperatures<E: core::fmt::Display>(
         &mut self,
-        mut load: impl FnMut(&str, f64) -> Result<Nuclide, E>,
+        load: impl FnMut(&str, f64) -> Result<Nuclide, E>,
     ) -> Result<Vec<Nuclide>, String> {
-        if !self.s_alpha_beta.is_empty() || !self.dh_regions.is_empty() {
-            return Err("load_temperatures does not yet handle thermal tables or delta-tracked regions".into());
+        if let Some((_, table, _)) = self.s_alpha_beta.first() {
+            return Err(format!("a material names {table}: use load_temperatures_with_thermal"));
         }
+        self.load_temperatures_with_thermal(load, |table, _| Err::<(ThermalScattering, Vec<String>), _>(format!("no loader for {table}")))
+    }
+
+    /// [`Model::load_temperatures`] with the materials' S(alpha, beta) tables:
+    /// `thermal(table, kelvin)` returns a table at that temperature and the
+    /// nuclides it binds, as for [`Model::load_with_thermal`].
+    ///
+    /// # Errors
+    ///
+    /// A loader's error, a table that binds no nuclide of its material, or
+    /// [`assign_material_sab`]'s.
+    pub fn load_temperatures_with_thermal<E: core::fmt::Display, T: core::fmt::Display>(
+        &mut self,
+        mut load: impl FnMut(&str, f64) -> Result<Nuclide, E>,
+        mut thermal: impl FnMut(&str, f64) -> Result<(ThermalScattering, Vec<String>), T>,
+    ) -> Result<Vec<Nuclide>, String> {
         // One material per (material, temperature) its cells use.
         let written = self.materials.len();
         let mut used: Vec<Vec<(u64, usize)>> = vec![Vec::new(); written];
@@ -2781,6 +2798,16 @@ impl Model {
             };
             cell.fill = CellFill::Material(index);
             cell.temperature = Some(t);
+        }
+        // A copy of a material keeps its tables and its delta-tracked regions.
+        let copies = |m: usize| used.get(m).into_iter().flatten().map(|u| u.1).filter(move |&i| i != m);
+        for (material, table, fraction) in self.s_alpha_beta.clone() {
+            self.s_alpha_beta.extend(copies(material).map(|i| (i, table.clone(), fraction)));
+        }
+        for region in &mut self.dh_regions {
+            for (material, temperature) in region.clone() {
+                region.extend(copies(material).map(|i| (i, temperature)));
+            }
         }
         // One nuclide position per (nuclide, temperature).
         let mut temperatures: Vec<Vec<f64>> = vec![Vec::new(); self.nuclide_names.len()];
@@ -2827,7 +2854,46 @@ impl Model {
             }
         }
         self.nuclide_names = names;
-        Ok(nuclides)
+        // Each table at each temperature its materials are at.
+        let mut keys: Vec<(String, u64)> = Vec::new();
+        let mut tables = Vec::new();
+        let mut bound = Vec::new();
+        for (material, table, fraction) in &self.s_alpha_beta {
+            let t = self.materials[*material].temperature_kelvin;
+            let key = (table.clone(), t.to_bits());
+            let index = match keys.iter().position(|k| *k == key) {
+                Some(i) => i,
+                None => {
+                    tables.push(match thermal(table, t) {
+                        Ok(loaded) => loaded,
+                        Err(e) => return Err(format!("{table} at {t} K: {e}")),
+                    });
+                    keys.push(key);
+                    tables.len() - 1
+                }
+            };
+            let before = bound.len();
+            for component in &self.materials[*material].components {
+                let name = &self.nuclide_names[component.nuclide_idx];
+                if tables[index].1.iter().any(|b| b == name) {
+                    bound.push(MaterialSab { material: *material, nuclide: component.nuclide_idx, table: index, fraction: *fraction });
+                }
+            }
+            if bound.len() == before {
+                return Err(format!("{table} binds no nuclide of material {material}"));
+            }
+        }
+        if bound.is_empty() {
+            return Ok(nuclides);
+        }
+        let tables: Vec<ThermalScattering> = tables.into_iter().map(|t| t.0).collect();
+        match assign_material_sab(&self.materials, &nuclides, &tables, &bound) {
+            Ok((materials, nuclides)) => {
+                self.materials = materials;
+                Ok(nuclides)
+            }
+            Err(e) => Err(format!("{e}")),
+        }
     }
 
     /// [`Model::load`], then load the S(alpha, beta) tables the materials
@@ -3175,6 +3241,37 @@ mod tests {
             })
             .collect();
         assert_eq!(fills, vec![0, 1]);
+    }
+
+    /// Methodology: a material naming `c_Graphite` in cells at two
+    /// temperatures. Pass: without a thermal loader it is refused; with one the
+    /// table is asked for at each temperature. The loader returns an error, so
+    /// no table data is needed. Result (2026-12-27): as stated.
+    #[test]
+    fn thermal_tables_are_asked_for_at_the_cell_temperature() {
+        use crate::outrammc as openmc;
+        use uom::si::thermodynamic_temperature::kelvin;
+        let k = |t: f64| uom::si::f64::ThermodynamicTemperature::new::<kelvin>(t);
+        let block = openmc::Material::new("block").add_nuclide("U235", 1.0e-3).add_s_alpha_beta("c_Graphite");
+        let sphere = openmc::Sphere(openmc::cm(1.0)).boundary_type(BoundaryType::Vacuum);
+        let geometry = openmc::Geometry::new(vec![openmc::Cell::new(&block, -&sphere).temperature(k(700.0))]);
+        let source = crate::physics::transport_csg::SourceBox {
+            lower: crate::geometry::position::Position::new(-1.0, -1.0, -1.0),
+            upper: crate::geometry::position::Position::new(1.0, 1.0, 1.0),
+        };
+        let settings = openmc::Settings::from_keff(&crate::physics::keff::KeffSettings::new(10, 1, 1), source);
+        let model = openmc::Model::new(geometry, settings);
+        assert!(model.clone().load_temperatures(|n, _| Nuclide::from_core(n)).is_err());
+        let mut asked = Vec::new();
+        let result = model.clone().load_temperatures_with_thermal(
+            |n, _| Nuclide::from_core(n),
+            |table, t| {
+                asked.push((String::from(table), t));
+                Err::<(ThermalScattering, Vec<String>), _>("not needed here")
+            },
+        );
+        assert!(result.is_err());
+        assert_eq!(asked, vec![(String::from("c_Graphite"), 700.0)]);
     }
 
     #[test]
