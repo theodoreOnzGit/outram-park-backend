@@ -65,6 +65,9 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material_in;
 use outram_mc_libs::geometry::cell::{inside};
 use petir::mathf::RealMath;
 use outram_mc_libs::geometry::cell::Cell;
@@ -72,7 +75,7 @@ use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings};
@@ -96,10 +99,7 @@ fn heu() -> Option<Vec<Nuclide>> {
 }
 
 fn fuel() -> Material {
-    Material::from_components(1, "HEU", vec![
-            NuclideComponent::new(0, 4.4994e-2),
-            NuclideComponent::new(1, 2.4984e-3),
-        ], TEMP)
+    named_material_in(&["U235", "U238"], 1, "HEU", &[("U235", 4.4994e-2), ("U238", 2.4984e-3)], TEMP)
 }
 
 /// A bare sphere of fuel. `delta` decides whether the fuel region declares
@@ -191,7 +191,7 @@ fn an_absorber_outside_the_region_does_not_raise_its_cost() {
     // Region-local: bounds only the fuel.
     let local = Majorant::over_indices(&mats, &[0], &nucs, &grid, 0.3);
     // Global-style: also bounds a dense absorber that is NOWHERE in the model.
-    let absorber = Material::from_components(2, "absorber outside the region", vec![NuclideComponent::new(0, 5.0)], TEMP);
+    let absorber = named_material_in(&["U235", "U238"], 2, "absorber outside the region", &[("U235", 5.0)], TEMP);
     let global = Majorant::from_materials(&[mats[0].clone(), absorber], &nucs, &grid, 0.3);
 
     let geom = sphere_geometry(true);

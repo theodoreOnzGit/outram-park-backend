@@ -49,6 +49,9 @@
 //! Printed per filter at run time and recorded in
 //! `verification_and_validation/tally_filters_vs_openmc/README.md`.
 
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material_in;
 use outram_mc_libs::outrammc::stats;
 use outram_mc_libs::geometry::cell::{inside, outside};
 use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
@@ -58,7 +61,7 @@ use outram_mc_libs::geometry::lattice::{Lattice, RectLattice};
 use outram_mc_libs::geometry::position::{Direction, Position};
 use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::fixed_source::{FixedSource};
 use outram_mc_libs::physics::transport_csg::trace_csg_history;
@@ -148,7 +151,7 @@ fn model() -> Option<&'static Model> {
                 Universe::new(0, vec![0]),
                 Universe::new(1, vec![1, 2]),
             ], vec![Lattice::Rect(RectLattice::new(5, [3, 1, 1], Position::new(-9.0, -3.0, -3.0), [6.0, 6.0, 6.0], vec![1; 3]))], 0);
-        let mat = |id: i32, rho: f64| Material::from_components(id, format!("dilute O16 {id}"), vec![NuclideComponent::new(0, rho)], TEMP_K);
+        let mat = |id: i32, rho: f64| named_material_in(&["O16"], id, &format!("dilute O16 {id}"), &[("O16", rho)], TEMP_K);
         Some(Model { geom, materials: vec![mat(1, 1.0e-10), mat(2, 2.0e-10)], nuclides: vec![o16] })
     })
     .as_ref()
@@ -667,7 +670,7 @@ fn model_b() -> Option<(Geometry, Vec<Material>)> {
             0,
             None::<f64>,
         )], vec![Universe::new(0, vec![0])], vec![], 0);
-    let material = Material::from_components(1, "O16 gas", vec![NuclideComponent::new(0, 0.03)], TEMP_K);
+    let material = named_material_in(&["O16"], 1, "O16 gas", &[("O16", 0.03)], TEMP_K);
     Some((geom, vec![material]))
 }
 
@@ -940,7 +943,7 @@ fn model_c() -> Option<(Geometry, Vec<Material>, Vec<Nuclide>)> {
         1.0e-3,
     )
     .ok()?;
-    let material = Material::from_components(1, "Li6 gas", vec![NuclideComponent::new(0, 0.05)], TEMP_K);
+    let material = named_material_in(&["Li6"], 1, "Li6 gas", &[("Li6", 0.05)], TEMP_K);
     Some((geom, vec![material], vec![li6]))
 }
 

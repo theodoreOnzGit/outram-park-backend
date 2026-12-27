@@ -34,9 +34,12 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material_in;
 use outram_mc_libs::tally::scoring::{ScorePoint};
 use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::tally::filter::{DelayedGroupFilter, FilterKind};
 use outram_mc_libs::tally::scoring::{flush_batch, score_track_length};
@@ -76,7 +79,7 @@ fn per_group_macro_xs_match_the_evaluations_own_tables() {
     };
     let n_dens = 0.045;
     let nuclides = vec![nuc.clone()];
-    let mat = Material::from_components(1, "U235", vec![NuclideComponent::new(0, n_dens)], TEMP);
+    let mat = named_material_in(&["U235"], 1, "U235", &[("U235", n_dens)], TEMP);
     let n_groups = d.n_groups();
     assert_eq!(n_groups, 6);
     let (mut worst_group, mut worst_sum, mut worst_decay, mut worst_p) =

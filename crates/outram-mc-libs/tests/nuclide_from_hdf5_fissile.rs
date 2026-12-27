@@ -27,12 +27,15 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material_in;
 use njoy_outram_park_fork::hdf5::nuclide_laws::{
     AngleDistribution, AngleEnergy, EmissionMode, EnergyDist, Function1D, Product, Tabulated1D,
 };
 use njoy_outram_park_fork::hdf5::nuclide_read::{read_nuclide, ReadDistribution};
 use njoy_outram_park_fork::hdf5::nuclide_write::{write_nuclide, NuclideData, ReactionData};
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use petir::mathf::RealMath;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::{KeffSettings};
@@ -207,7 +210,7 @@ fn a_fissile_nuclide_from_the_writer_converts_and_transports() {
     println!("Watt mean {mean:.0} +- {sem:.0} eV, expected {expect:.0}");
     assert!((mean - expect).abs() < 3.0 * sem, "mean {mean} vs {expect}");
 
-    let material = Material::from_components(1, "syn", vec![NuclideComponent::new(0, 0.04)], 293.6);
+    let material = named_material_in(&["Syn"], 1, "syn", &[("Syn", 0.04)], 293.6);
     let run = |seed: u64| {
         let settings = KeffSettings { temperature_k: 293.6, ..KeffSettings::new(400, 5, 10).seed(seed) };
         outram_mc_libs::outrammc::BareSphere::new(12.0, &material, &settings).run(std::slice::from_ref(&n)).k_mean

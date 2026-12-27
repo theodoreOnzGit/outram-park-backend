@@ -18,8 +18,11 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material_in;
 use njoy_outram_park_fork::leapr::decks::SabMaterial;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::material_sab::{assign_material_sab, MaterialSab};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::material::thermal::ThermalScattering;
@@ -29,7 +32,7 @@ const N_H: f64 = 6.7e-2;
 const E: f64 = 0.0253;
 
 fn mat(id: i32, name: &str) -> Material {
-    Material::from_components(id, name, vec![NuclideComponent::new(0, N_H)], T)
+    named_material_in(&["H1"], id, &name, &[("H1", N_H)], T)
 }
 
 #[test]

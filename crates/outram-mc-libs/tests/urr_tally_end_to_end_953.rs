@@ -64,6 +64,9 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material_in;
 use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use std::path::PathBuf;
@@ -74,7 +77,7 @@ use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::fixed_source::{FixedSource};
 use outram_mc_libs::physics::track_output::{TrackEvent, TrackRecorder};
@@ -179,7 +182,7 @@ struct Batch {
 }
 
 fn fixed_source_batches(nuclides: &[Nuclide], n_batches: usize, per_batch: usize) -> Vec<Batch> {
-    let mats = vec![Material::from_components(1, "U238", vec![NuclideComponent::new(0, 0.0482)], TEMP)];
+    let mats = vec![named_material_in(&["U238"], 1, "U238", &[("U238", 0.0482)], TEMP)];
     let geom = u238_sphere(15.0);
     let source = FixedSource::Point {
         r: Position::ZERO,
@@ -331,11 +334,7 @@ fn delta_collision_estimators_agree_with_track_length_in_the_urr() {
         return;
     };
     let nucs = vec![u235, u238, o16];
-    let mats = vec![Material::from_components(1, "UO2", vec![
-            NuclideComponent::new(0, 1.16e-3),
-            NuclideComponent::new(1, 2.21e-2),
-            NuclideComponent::new(2, 4.65e-2),
-        ], TEMP)];
+    let mats = vec![named_material_in(&["U235", "U238", "O16"], 1, "UO2", &[("U235", 1.16e-3), ("U238", 2.21e-2), ("O16", 4.65e-2)], TEMP)];
     let a = 20.0;
     let grid: Vec<f64> = (0..4096)
         .map(|i| (1.0e-5_f64.r_ln() + (2.0e7_f64.r_ln() - 1.0e-5_f64.r_ln()) * i as f64 / 4095.0).r_exp())

@@ -54,6 +54,9 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material_in;
 use outram_mc_libs::tally::scoring::{ScorePoint};
 use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
@@ -177,7 +180,7 @@ struct FlatFluxResult {
 fn flat_flux_run(gas_density: f64, n_hist: usize, l: f64, seed0: u64) -> FlatFluxResult {
     let nuclides = vec![Nuclide::from_core("H1").expect("embedded H-1")];
     let e = 1.0e6;
-    let pebble = Material::from_components(1, "pebble", vec![NuclideComponent::new(0, 0.09)], 293.6);
+    let pebble = named_material_in(&["H1"], 1, "pebble", &[("H1", 0.09)], 293.6);
     let gas = Material::from_components(2, "gas", if gas_density > 0.0 {
             vec![NuclideComponent::new(0, gas_density)]
         } else {
@@ -456,11 +459,8 @@ fn delta_tally_matches_surface_track_length_on_a_bcc_cell() {
     };
     let nucs = vec![u5, c12, he4];
     let mats = vec![
-        Material::from_components(1, "fuelled graphite", vec![
-                NuclideComponent::new(0, 2.0e-5),
-                NuclideComponent::new(1, 8.67e-2),
-            ], TEMP),
-        Material::from_components(2, "helium", vec![NuclideComponent::new(2, 2.4452e-5)], TEMP),
+        named_material_in(&["U235", "C12", "He4"], 1, "fuelled graphite", &[("U235", 2.0e-5), ("C12", 8.67e-2)], TEMP),
+        named_material_in(&["U235", "C12", "He4"], 2, "helium", &[("He4", 2.4452e-5)], TEMP),
     ];
     let a = 6.0;
     let grid: Vec<f64> = (0..4096)

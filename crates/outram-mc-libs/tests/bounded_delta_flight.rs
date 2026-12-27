@@ -36,9 +36,12 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material_in;
 use petir::mathf::RealMath;
 use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::pebble_beds::delta_tracking::{bounded_delta_flight, DeltaStep, Majorant};
 
@@ -54,7 +57,7 @@ fn boron() -> Option<Vec<Nuclide>> {
 }
 
 fn slab_material(atom_density: f64) -> Material {
-    Material::from_components(1, "absorber", vec![NuclideComponent::new(0, atom_density)], 293.6)
+    named_material_in(&["B10"], 1, "absorber", &[("B10", atom_density)], 293.6)
 }
 
 fn grid() -> Vec<f64> {
@@ -277,7 +280,7 @@ fn an_exhausted_budget_is_reported_with_its_count() {
 #[test]
 fn a_void_region_is_crossed_not_lost() {
     let nucs: Vec<Nuclide> = Vec::new();
-    let mats = vec![Material::from_components(1, "void", vec![], 293.6)];
+    let mats = vec![named_material_in(&["B10"], 1, "void", &[], 293.6)];
     let maj = Majorant::from_materials(&mats, &nucs, &grid(), 0.3);
     let mut seed = 11_u64;
     let step = bounded_delta_flight(

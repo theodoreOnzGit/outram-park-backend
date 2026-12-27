@@ -31,6 +31,9 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material_in;
 use outram_mc_libs::geometry::cell::{inside};
 use njoy_outram_park_fork::endf::tape::Tape;
 use njoy_outram_park_fork::reference_data::reference_endf_or_skip;
@@ -39,7 +42,7 @@ use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::{Direction, Position};
 use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::derivative_run::{DerivativeSpec};
 use outram_mc_libs::physics::fixed_source::{FixedSource};
@@ -62,7 +65,7 @@ fn derivatives_follow_the_sampled_urr_band() {
         .expect("tables");
     assert!(nuc.has_urr_probability_tables());
     let nuclides = vec![nuc];
-    let mats = vec![Material::from_components(1, "U238", vec![NuclideComponent::new(0, 0.0222)], 293.6)];
+    let mats = vec![named_material_in(&["U238"], 1, "U238", &[("U238", 0.0222)], 293.6)];
     let geom = Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 20.0, BoundaryType::Reflective)], vec![Cell::fill(
             1,
             inside(0).tokens(),

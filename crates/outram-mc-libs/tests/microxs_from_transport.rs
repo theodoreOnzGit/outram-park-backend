@@ -15,6 +15,9 @@
 //! three hold. Fuel flux 3.97e3, 13.9 % below 1 eV, `1/sqrt(E)` collapse
 //! 0.6534; moderator 8.60e3, 16.8 %, 0.8196. Constant 4 b to 1e-12 in both.
 
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material_in;
 use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use outram_mc_libs::depletion::microxs::{NuclideReaction, ReactionTable};
@@ -61,8 +64,8 @@ fn microxs_and_flux_by_material_from_transport() {
     let geom = pincell(r_fuel, half);
     let comp = |i: usize, d: f64| NuclideComponent::new(i, d);
     let materials = vec![
-        Material::from_components(1, "fuel", vec![comp(0, 1.0e-3), comp(1, 2.2e-2)], 293.6),
-        Material::from_components(2, "moderator", vec![comp(2, 6.6e-2)], 293.6),
+        named_material_in(&["U235", "U238", "H1"], 1, "fuel", &[("U235", 1.0e-3), ("U238", 2.2e-2)], 293.6),
+        named_material_in(&["U235", "U238", "H1"], 2, "moderator", &[("H1", 6.6e-2)], 293.6),
     ];
     let ks = KeffSettings::new(400, 8, 20);
     let src = SourceBox { lower: Position::new(-r_fuel, -r_fuel, -1.0), upper: Position::new(r_fuel, r_fuel, 1.0) };

@@ -36,6 +36,9 @@
 //! `OUTRAM_PLOT_SCRIPT_OUT=<dir>` keeps the emitted scripts and PNGs (that is
 //! how `.../model_plot/outram/` was produced).
 
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material_in;
 use std::path::{Path, PathBuf};
 
 use outram_mc_libs::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken};
@@ -91,7 +94,7 @@ fn mat(id: i32, region: Vec<RegionToken>, m: usize) -> Cell {
 }
 fn materials(list: &[(i32, &str)]) -> Vec<Material> {
     list.iter()
-        .map(|&(id, name)| Material::from_components(id, name, vec![], 293.6))
+        .map(|&(id, name)| named_material_in(&["H1"], id, &name, &[], 293.6))
         .collect()
 }
 

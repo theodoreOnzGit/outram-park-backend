@@ -34,6 +34,9 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material_in;
 use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use outram_mc_libs::geometry::cell::{
@@ -43,7 +46,7 @@ use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::{Direction, Position};
 use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
 use outram_mc_libs::geometry::crossing::GeometryExt;
@@ -202,7 +205,7 @@ fn a_region_local_majorant_ignores_materials_outside_its_index_list() {
         eprintln!("SKIP: reference-data/endf/n-005_B_010 not in this checkout");
         return;
     };
-    let mat = |id: i32, dens: f64| Material::from_components(id, format!("m{id}"), vec![NuclideComponent::new(0, dens)], 293.6);
+    let mat = |id: i32, dens: f64| named_material_in(&["B10"], id, &format!("m{id}"), &[("B10", dens)], 293.6);
     // m3 is 100x m1 — the "control rod" of this miniature.
     let all = vec![mat(1, 1.0e-5), mat(2, 1.0e-4), mat(3, 1.0e-2)];
     let grid: Vec<f64> = (0..24)
