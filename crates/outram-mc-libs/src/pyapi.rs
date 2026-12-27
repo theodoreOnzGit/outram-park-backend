@@ -2725,6 +2725,111 @@ impl Model {
         Ok(nuclides)
     }
 
+    /// [`Model::load`] with temperatures taken from the cells, as OpenMC
+    /// does: `load(name, kelvin)` is called once for every temperature a
+    /// nuclide is needed at. A cell without a temperature keeps its
+    /// material's (the default, 293.6 K, when none was set).
+    ///
+    /// A material used at several temperatures is copied, one copy per extra
+    /// temperature, after the written materials; a nuclide needed at several
+    /// temperatures takes one position per temperature, in ascending order.
+    /// With one temperature everywhere no position moves.
+    ///
+    /// Call it once, before running. Thermal tables are not handled here yet.
+    ///
+    /// # Errors
+    ///
+    /// The first error `load` returns, as text; or a model that binds thermal
+    /// tables or has delta-tracked regions, which are not handled yet.
+    pub fn load_temperatures<E: core::fmt::Display>(
+        &mut self,
+        mut load: impl FnMut(&str, f64) -> Result<Nuclide, E>,
+    ) -> Result<Vec<Nuclide>, String> {
+        if !self.s_alpha_beta.is_empty() || !self.dh_regions.is_empty() {
+            return Err("load_temperatures does not yet handle thermal tables or delta-tracked regions".into());
+        }
+        // One material per (material, temperature) its cells use.
+        let written = self.materials.len();
+        let mut used: Vec<Vec<(u64, usize)>> = vec![Vec::new(); written];
+        for cell in &mut self.geometry.cells {
+            let CellFill::Material(m) = cell.fill else {
+                continue;
+            };
+            // `settings.temperature['default']` for a material nothing set one on.
+            #[cfg(feature = "std")]
+            let unset = if self.materials[m].composition.temperature_set {
+                self.materials[m].temperature_kelvin
+            } else {
+                self.settings.temperature.default_kelvin
+            };
+            #[cfg(not(feature = "std"))]
+            let unset = self.materials[m].temperature_kelvin;
+            let t = cell.temperature.unwrap_or(unset);
+            let index = match used[m].iter().find(|u| u.0 == t.to_bits()) {
+                Some(u) => u.1,
+                None => {
+                    let index = if used[m].is_empty() {
+                        m
+                    } else {
+                        self.materials.push(self.materials[m].clone());
+                        self.materials.len() - 1
+                    };
+                    self.materials[index].temperature_kelvin = t;
+                    used[m].push((t.to_bits(), index));
+                    index
+                }
+            };
+            cell.fill = CellFill::Material(index);
+            cell.temperature = Some(t);
+        }
+        // One nuclide position per (nuclide, temperature).
+        let mut temperatures: Vec<Vec<f64>> = vec![Vec::new(); self.nuclide_names.len()];
+        for material in &self.materials {
+            for c in &material.components {
+                let list = &mut temperatures[c.nuclide_idx];
+                if !list.iter().any(|t| t.to_bits() == material.temperature_kelvin.to_bits()) {
+                    list.push(material.temperature_kelvin);
+                }
+            }
+        }
+        let fallback = self.materials.first().map_or(293.6, |m| m.temperature_kelvin);
+        let mut names = Vec::new();
+        let mut entries: Vec<f64> = Vec::new();
+        let mut first = Vec::with_capacity(temperatures.len());
+        for (name, list) in self.nuclide_names.iter().zip(&mut temperatures) {
+            if list.is_empty() {
+                list.push(fallback);
+            }
+            list.sort_by(f64::total_cmp);
+            first.push(entries.len());
+            for &t in list.iter() {
+                names.push(name.clone());
+                entries.push(t);
+            }
+        }
+        let moved = |k: usize, t: f64| {
+            first[k] + temperatures[k].iter().position(|x| x.to_bits() == t.to_bits()).unwrap_or(0)
+        };
+        for material in &mut self.materials {
+            let t = material.temperature_kelvin;
+            for c in &mut material.components {
+                *c = NuclideComponent::new(moved(c.nuclide_idx, t), c.atom_density);
+            }
+            for k in &mut material.isotropic_in_lab {
+                *k = moved(*k, t);
+            }
+        }
+        let mut nuclides = Vec::with_capacity(names.len());
+        for (name, &t) in names.iter().zip(&entries) {
+            match load(name, t) {
+                Ok(n) => nuclides.push(n),
+                Err(e) => return Err(format!("{name} at {t} K: {e}")),
+            }
+        }
+        self.nuclide_names = names;
+        Ok(nuclides)
+    }
+
     /// [`Model::load`], then load the S(alpha, beta) tables the materials
     /// name and bind them. `thermal` returns the table and the names of the
     /// nuclides it binds to (`c_H_in_H2O` binds `H1`; `c_Zr_in_ZrH` binds
@@ -3022,6 +3127,54 @@ mod tests {
         assert_eq!(got, vec![(4, 2.0), (7, 3.0)]);
         assert!(absorber.bind_names(&["C12"]).is_err());
         assert!(absorber.bind_slots(|_, _| None).is_err());
+    }
+
+    /// Methodology: one material, no temperature of its own, in two shells
+    /// whose cells are at 900 K and 600 K. Pass: the loader is asked for each
+    /// nuclide at 600 and 900 K, the material is copied once, and each copy
+    /// indexes its own temperature. Result (2026-12-27): as stated.
+    #[test]
+    fn cell_temperatures_alone_decide_what_is_loaded() {
+        use crate::outrammc as openmc;
+        use uom::si::thermodynamic_temperature::kelvin;
+        let k = |t: f64| uom::si::f64::ThermodynamicTemperature::new::<kelvin>(t);
+        let fuel = openmc::Material::new("fuel").add_nuclide("U235", 1.0e-3).add_nuclide("U238", 2.0e-2);
+        let inner = openmc::Sphere(openmc::cm(1.0));
+        let outer = openmc::Sphere(openmc::cm(2.0)).boundary_type(BoundaryType::Vacuum);
+        let hot = openmc::Cell::new(&fuel, -&inner).temperature(k(900.0));
+        let cold = openmc::Cell::new(&fuel, !(-&inner) & -&outer).temperature(k(600.0));
+        let geometry = openmc::Geometry::new(vec![hot, cold]);
+        let settings = openmc::Settings::from_keff(
+            &crate::physics::keff::KeffSettings::new(10, 1, 1),
+            crate::physics::transport_csg::SourceBox { lower: crate::geometry::position::Position::new(-1.0, -1.0, -1.0), upper: crate::geometry::position::Position::new(1.0, 1.0, 1.0) },
+        );
+        let mut model = openmc::Model::new(geometry, settings);
+        let mut asked = Vec::new();
+        let nuclides = match model.load_temperatures(|name, t| {
+            asked.push((String::from(name), t));
+            Nuclide::from_core(name)
+        }) {
+            Ok(n) => n,
+            Err(e) => panic!("embedded data: {e}"),
+        };
+        let want = [("U235", 600.0), ("U235", 900.0), ("U238", 600.0), ("U238", 900.0)];
+        assert_eq!(asked, want.map(|(n, t)| (String::from(n), t)));
+        assert_eq!(nuclides.len(), 4);
+        let (geometry, materials) = model.parts();
+        let got: Vec<(f64, Vec<usize>)> = materials
+            .iter()
+            .map(|m| (m.temperature_kelvin, m.components.iter().map(|c| c.nuclide_idx).collect()))
+            .collect();
+        assert_eq!(got, vec![(900.0, vec![1, 3]), (600.0, vec![0, 2])]);
+        let fills: Vec<usize> = geometry
+            .cells
+            .iter()
+            .filter_map(|c| match c.fill {
+                CellFill::Material(m) => Some(m),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(fills, vec![0, 1]);
     }
 
     #[test]
