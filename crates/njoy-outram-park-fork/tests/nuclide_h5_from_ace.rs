@@ -10,7 +10,7 @@
 
 use njoy_outram_park_fork::acer::read::{self, inflate_gzip};
 use njoy_outram_park_fork::hdf5::from_ace::nuclide_from_ace;
-use njoy_outram_park_fork::hdf5::nuclide_write::{write_nuclide, NuclideData};
+use njoy_outram_park_fork::hdf5::nuclide_write::{write_nuclide, write_nuclide_as_openmc, NuclideData};
 use njoy_outram_park_fork::hdf5::thermal_from_ace::{thermal_from_ace, write_thermal};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -149,4 +149,19 @@ fn converted_thermal(name: &str) -> Vec<u8> {
     let out = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("njoy_{name}.h5"));
     must(write_thermal(&out, &must(thermal_from_ace(&table, None), name)), name);
     must(std::fs::read(out), name)
+}
+
+/// gh:#2234: a prompt-only nu-bar table. OpenMC writes it without a `total_nu`
+/// group; [`write_nuclide`] refuses that file, [`write_nuclide_as_openmc`]
+/// writes it. Result (2026-12-27, U235 edited with `edit_ace_laws.py ...
+/// prompt`, h5py): identical to OpenMC's file.
+#[test]
+fn a_prompt_only_nubar_is_written_only_as_openmc() {
+    let mut data = converted_data("293.6K", "U236");
+    data.total_nu = None;
+    let out = Path::new(env!("CARGO_TARGET_TMPDIR")).join("njoy_U236_prompt_only.h5");
+    assert!(write_nuclide(&out, &data).is_err());
+    must(write_nuclide_as_openmc(&out, &data), "prompt-only");
+    let written = contents(must(std::fs::read(&out), "prompt-only"));
+    assert!(!written.keys().any(|k| k.contains("total_nu")));
 }

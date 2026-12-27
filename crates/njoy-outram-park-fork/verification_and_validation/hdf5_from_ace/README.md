@@ -97,15 +97,36 @@ Also 2026-12-26, identical to OpenMC:
   (1467 items):** U238 (JENDL-3.3) edited with `edit_ace_laws.py ... total`
   or `poly`. Synthetic tables, a test of the conversion only.
 
-Still not exercised: mixed thermal elastic (no tape here carries it), a
-prompt-only ν̄, and energy-dependent delayed fractions.
+~~Still not exercised: mixed thermal elastic (no tape here carries it), a
+prompt-only ν̄, and energy-dependent delayed fractions.~~ **CORRECTED
+2026-12-27:** the last two are exercised below; mixed thermal elastic is not.
+
+### Prompt-only ν̄ and energy-dependent delayed fractions (2026-12-27)
+
+U235 (ENDF/B-VIII.0, 293.6 K, NJOY2016 table) edited with
+`edit_ace_laws.py ... prompt` (only the prompt ν̄; delayed blocks kept) and
+`... edep` (each delayed group's last probability scaled by 0.9). Synthetic
+tables, a test of the conversion only.
+
+| table | writer | items in OpenMC's file | differing |
+|---|---|---|---|
+| energy-dependent fractions | `write_nuclide` | 15602 | 0 |
+| prompt-only ν̄ | `write_nuclide_as_openmc` | 15593 | 0 |
+
+The `edep` file differs from the unedited table's in 6 delayed-yield
+datasets, so the edit reached the conversion. The prompt-only table has no
+`total_nu` group in OpenMC's file; `write_nuclide` still refuses it, and
+`write_nuclide_as_openmc` now writes it
+(`a_prompt_only_nubar_is_written_only_as_openmc`). Whether OpenMC transports
+that file correctly was not tested.
 
 ## Not covered
 
 - ~~**A table with only a total or only a prompt ν̄**, a polynomial ν̄, and
   delayed-group probabilities that vary with energy: ported, **not known to be
   exercised**.~~ **CORRECTED 2026-12-26:** total-only and polynomial ν̄ are
-  exercised above; prompt-only and energy-dependent probabilities are not.
+  exercised above; ~~prompt-only and energy-dependent probabilities are
+  not~~ (both exercised 2026-12-27).
 - **Thermal** ~~incoherent and~~ mixed elastic: ported, not exercised
   (incoherent is exercised above, 2026-12-26). A table name upstream would
   guess by fuzzy match is refused (pass the name).

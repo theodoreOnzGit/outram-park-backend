@@ -274,19 +274,23 @@ pub fn write_nuclide<P: AsRef<Path>>(path: P, n: &NuclideData) -> Result<(), Njo
     write_checked(path.as_ref(), n, LevelThresholds::Refuse)
 }
 
-/// [`write_nuclide`] without the `level`-law threshold check: the file OpenMC's
+/// [`write_nuclide`] without the `level`-law threshold check and without the
+/// total-ν̄ check (a prompt-only table has no `total_nu` group, in OpenMC's
+/// file too): the file OpenMC's
 /// `export_to_hdf5` would write for the same data, **even where transport from
 /// it may crash** (see the check's comment below). For reproducing OpenMC's
 /// files from an ACE table (gh:#2234); anything else wants [`write_nuclide`].
 ///
 /// # Errors
 ///
-/// As [`write_nuclide`], the threshold check apart.
+/// As [`write_nuclide`], those two checks apart.
 pub fn write_nuclide_as_openmc<P: AsRef<Path>>(path: P, n: &NuclideData) -> Result<(), NjoyError> {
     write_checked(path.as_ref(), n, LevelThresholds::AsGiven)
 }
 
-/// What to do with a `level` law whose threshold the grid does not carry.
+/// What to do where the file OpenMC would write is one it should not transport:
+/// a `level` law whose threshold the grid does not carry, or a fissionable
+/// nuclide with no total ν̄.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum LevelThresholds {
     Refuse,
@@ -444,7 +448,7 @@ fn write_checked(path: &Path, n: &NuclideData, levels: LevelThresholds) -> Resul
     // A table with only a total nu-bar carries it on the fission reaction's
     // own product and has no `total_nu` group, as upstream writes it.
     let has_total = n.reactions.iter().any(|r| r.products.iter().any(|p| p.emission_mode == EmissionMode::Total));
-    if fissionable && n.total_nu.is_none() && !has_total {
+    if fissionable && n.total_nu.is_none() && !has_total && levels == LevelThresholds::Refuse {
         return Err(NjoyError::Hdf5(
             "this nuclide has a fission reaction but no total_nu. OpenMC reads the \
              total neutron yield from the top-level `total_nu` group; without it the \

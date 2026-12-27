@@ -3,9 +3,12 @@
 # (Maxwell, same layout) or law 11 (Watt, a(E) = T(E), b = 2 per MeV).
 # With "total" or "poly": keep only a total nu-bar (the table's own tabulated
 # one, or the polynomial 2.4 + 0.1 E[MeV]) and drop the delayed blocks.
+# With "prompt": keep only the prompt nu-bar, delayed blocks untouched.
+# With "edep": make each delayed group's probability vary with energy (its
+# last value scaled by 0.9).
 import sys
 src, out, law = sys.argv[1], sys.argv[2], sys.argv[3]
-nu_mode = law if law in ('total', 'poly') else None
+nu_mode = law if law in ('total', 'poly', 'prompt', 'edep') else None
 law = 0 if nu_mode else int(law)
 lines = open(src).read().split('\n')
 head, body = lines[:12], lines[12:]
@@ -37,7 +40,23 @@ for r in range(0 if nu_mode else nr):
         if lnw == 0:
             break
         loc = dlw + lnw - 1
-if nu_mode:
+if nu_mode == 'prompt':
+    nu = jxs[1]
+    assert int(float(tok[nu - 1])) < 0, 'expected both prompt and total nu-bar'
+    assert jxs[23] > 0, 'expected delayed nu-bar'
+    jxs[1] = nu + 1
+    done = 1
+elif nu_mode == 'edep':
+    at = jxs[24]
+    for group in range(nxs[7]):
+        nreg = int(float(tok[at]))
+        ne = int(float(tok[at + 1 + 2 * nreg]))
+        assert ne >= 2
+        last = at + 2 + 2 * nreg + 2 * ne - 1
+        tok[last] = '%.11E' % (0.9 * float(tok[last]))
+        at += 3 + 2 * nreg + 2 * ne
+        done += 1
+elif nu_mode:
     nu = jxs[1]
     head_value = int(float(tok[nu - 1]))
     assert head_value < 0, 'expected both prompt and total nu-bar'
