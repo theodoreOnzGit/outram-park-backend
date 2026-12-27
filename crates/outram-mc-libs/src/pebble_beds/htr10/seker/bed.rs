@@ -129,8 +129,10 @@ fn sphere_at(c: [f64; 3], r: f64) -> Surface {
 }
 
 /// A fuel ball at the origin: the TRISO particles, whole ones only, in a
-/// cubic lattice over the fuel zone, delta tracked, inside the shell.
-fn fuel_ball(m: &BedMaterials, recipes: &layer::Materials) -> Result<Universe, ModelError> {
+/// cubic lattice over the fuel zone, inside the shell. `zone` makes the fuel
+/// zone's universe, and so chooses how it is tracked: [`Universe::dh`] (delta)
+/// or [`Universe::new`] (surface).
+fn fuel_ball(m: &BedMaterials, recipes: &layer::Materials, zone_of: fn(Vec<Cell>) -> Universe) -> Result<Universe, ModelError> {
     let r = TrisoRadii::HTR10;
     let [s0, s1, s2, s3, s4] = [r.kernel, r.buffer, r.ipyc, r.sic, r.opyc].map(|r| sphere_at([0.0; 3], r));
     let particle = Universe::new(alloc::vec![
@@ -168,7 +170,7 @@ fn fuel_ball(m: &BedMaterials, recipes: &layer::Materials) -> Result<Universe, M
         .collect();
     let particles = RectLattice::from_cm(lower, [pitch; 3], planes).outer(&matrix);
     let fuel_zone = sphere_at([0.0; 3], FUEL_ZONE_R_CM);
-    let zone_universe = Universe::dh(alloc::vec![Cell::new(&particles, Region::all())]);
+    let zone_universe = zone_of(alloc::vec![Cell::new(&particles, Region::all())]);
     Ok(Universe::new(alloc::vec![
         Cell::new(&zone_universe, -&fuel_zone),
         m.cell(&m.shell, !&fuel_zone),
@@ -196,12 +198,34 @@ fn tile_pieces(recipes: &layer::Materials) -> Result<Vec<PieceGeom>, ModelError>
 
 /// Şeker's bed of `layers` layers in the HTR-10 core, with the simplified
 /// reflector of tutorial 8 (see the module documentation of [`super`]).
+/// **The fuel zones are delta tracked** (a `dh` universe);
+/// [`bed_surface_tracked`] is the same bed tracked surface by surface.
 ///
 /// # Errors
 ///
 /// A fuel zone the TRISO particles do not fit, or a tile whose balls are not
 /// spheres.
 pub fn bed(m: &BedMaterials, recipes: &layer::Materials, layers: usize) -> Result<SekerBed, ModelError> {
+    bed_with(m, recipes, layers, Universe::dh)
+}
+
+/// [`bed`] with the fuel zones as ordinary universes, so every particle
+/// surface is tracked. This is the version for bit parity with OpenMC, which
+/// has no `dh` universe: it can be written as `model.xml`. Slower than [`bed`].
+///
+/// # Errors
+///
+/// As [`bed`].
+pub fn bed_surface_tracked(m: &BedMaterials, recipes: &layer::Materials, layers: usize) -> Result<SekerBed, ModelError> {
+    bed_with(m, recipes, layers, Universe::new)
+}
+
+fn bed_with(
+    m: &BedMaterials,
+    recipes: &layer::Materials,
+    layers: usize,
+    zone_of: fn(Vec<Cell>) -> Universe,
+) -> Result<SekerBed, ModelError> {
     let r = 0.5 * BALL_DIAMETER_CM;
     let hopper = Hopper::new(centimetres(super::CORE_RADIUS_CM), centimetres(super::CAVITY_HEIGHT_CM))
         .conical_floor(centimetres(super::CONE_HEIGHT_CM), centimetres(super::TUBE_RADIUS_CM))
@@ -211,7 +235,7 @@ pub fn bed(m: &BedMaterials, recipes: &layer::Materials, layers: usize) -> Resul
     let owned: Vec<[f64; 3]> = pieces.iter().take(own_sites().len()).map(|p| p.local).collect();
     let layout = BedLayout::compute(hopper, owned, r, pitch_cm(), height_cm(), FUEL_BALL_FRACTION, bed_top);
 
-    let fuel = fuel_ball(m, recipes)?;
+    let fuel = fuel_ball(m, recipes, zone_of)?;
     let moderator = Universe::new(alloc::vec![m.cell(&m.shell, Region::all())]);
     let spheres: Vec<Surface> = pieces.iter().map(|p| sphere_at(p.local, r)).collect();
 
