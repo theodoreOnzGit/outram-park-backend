@@ -43,9 +43,10 @@ use std::path::PathBuf;
 use std::time::Instant;
 
 use njoy_outram_park_fork::reference_data::reference_endf;
+use outram_mc_libs::outrammc as openmc;
 use outram_mc_libs::geometry::plot::{render_material_slice, PlotBasis, Rgb, SlicePlot};
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::material_sab::{assign_material_sab, MaterialSab};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::material::thermal::ThermalScattering;
@@ -473,11 +474,26 @@ fn main() {
         nuclides = nuclides.into_iter().map(|n| n.without_dbrc()).collect();
     }
     let load_s = t0.elapsed().as_secs_f64();
-    let idx = |n: &str| names.iter().position(|k| *k == n).expect("nuclide");
     let materials: Vec<Material> = mats
         .iter()
         .enumerate()
-        .map(|(i, (mname, comps))| Material::from_components(i as i32 + 1, *mname, comps.iter().map(|(n, d)| NuclideComponent::new(idx(n), *d)).collect(), if i == m::GRAPHITE_IDX { t_g } else if i >= base_materials && i < first_rod_material { m::SHIELD_TEMPERATURE_K } else { t_k }))
+        .map(|(i, (mname, comps))| {
+            let written = comps.iter().fold(openmc::Material::new(*mname).id(i as i32 + 1), |m, (n, d)| m.add_nuclide(n, *d));
+            let temperature = if i == m::GRAPHITE_IDX {
+                t_g
+            } else if i >= base_materials && i < first_rod_material {
+                m::SHIELD_TEMPERATURE_K
+            } else {
+                t_k
+            };
+            match written.bind_names(&names) {
+                Ok(mut bound) => {
+                    bound.temperature_kelvin = temperature;
+                    bound
+                }
+                Err(e) => panic!("material {mname}: {e}"),
+            }
+        })
         .collect();
     // Per-material S(a,b), as OpenMC does (gh:#462, #1581). Audited
     // 2026-11-14: C-12 / C-13 are only in the graphite compositions (core

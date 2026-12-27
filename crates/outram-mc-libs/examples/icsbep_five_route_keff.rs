@@ -130,7 +130,8 @@ use outram_mc_libs::geometry::plot::{render_material_slice, PlotBasis, Rgb, Slic
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::outrammc as openmc;
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::material_sab::{assign_material_sab, MaterialSab};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::material::thermal::ThermalScattering;
@@ -1000,15 +1001,20 @@ fn main() {
         c.sab_on_h1 || c.sab_graphite
     );
 
-    let idx = |n: &str| names.iter().position(|m| *m == n).expect("nuclide index");
     let materials: Vec<Material> = c
         .materials
         .iter()
         .enumerate()
-        .map(|(i, (mname, comps))| Material::from_components(i as i32 + 1, (*mname), comps
-                .iter()
-                .map(|(n, d)| NuclideComponent::new(idx(n), *d))
-                .collect(), TEMP_K))
+        .map(|(i, (mname, comps))| {
+            let written = comps.iter().fold(openmc::Material::new(*mname).id(i as i32 + 1), |m, (n, d)| m.add_nuclide(n, *d));
+            match written.bind_names(&names) {
+                Ok(mut bound) => {
+                    bound.temperature_kelvin = TEMP_K;
+                    bound
+                }
+                Err(e) => panic!("material {mname}: {e}"),
+            }
+        })
         .collect();
 
     // Per-material S(a,b), as OpenMC does (gh:#462, #1581). Audited
