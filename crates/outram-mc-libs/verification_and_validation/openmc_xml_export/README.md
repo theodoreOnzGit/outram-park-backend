@@ -86,6 +86,17 @@ OpenMC**: the model names the INOR-8 nuclides processed at the solid's
 temperature with an `s` suffix (`Fe58s`, `Ni58s`, ...), which OpenMC warns are
 not GNDS names and no standard library holds.
 
+## Reactor models that cannot be exported (2026-12-27)
+
+| model | why |
+|---|---|
+| Seker bed (`pebble_beds::htr10::seker::bed`) | its fuel balls are a double-heterogeneity universe; OpenMC has none. Tried: `model_xml` refuses with that message |
+| HTR-10 (`nee_soon::htr10_rmc`) | materials bind thermal tables per nuclide entry, which the writer refuses, and the assembled core is index-based, not an `openmc.Geometry`. From the code; not tried |
+| HTTR (`nee_soon::httr`) | the control-rod absorber holds one element both bound and free, which OpenMC cannot express. From the code; not tried |
+
+Comparing these needs either a different model on the OpenMC side (an
+explicit TRISO lattice) or an OpenMC extension, so none is planned here.
+
 ## On `~(..)` (gh:#2233)
 
 Python's `~` operator applies De Morgan before writing, so OpenMC's API writes
@@ -114,7 +125,7 @@ every box source, while the run applies it only with
 `options.source_only_fissionable`. The writer now follows the flag.
 
 Not covered: the HDF5 files, which both paths read (writing them from ACE is
-phase 3, not done).
+phase 3, ~~not done~~ **CORRECTED 2026-12-27:** done, gh:#2234).
 
 ## Phase 4, the path that skips HDF5 (2026-12-26)
 
