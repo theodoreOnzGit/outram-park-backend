@@ -68,6 +68,14 @@ bare-sphere helper and TUI presets; the XML runner reads none of them. Same
 hardware as below, three runs at once and builds sharing the cores for N = 9..14,
 so no timing from this rerun is compared.
 
+**Rerun at `12237e6f1` (2026-12-27, gh:#2231, gh:#2234).** The
+`seker_bed_xml_keff` example built at that commit was run on the 12 committed
+`model.xml` files with ENDF/B-VIII.0 HDF5: all 560 `source`, `k`, `fission`,
+`next` and `gen` lines at every height (N = 9..20) are identical to
+`records/Nxx/outrammc.txt` (the trailing seconds on `gen` lines are not
+compared). Intel Xeon @ 2.10 GHz cloud container, 4 logical cores (shared VM),
+CPU only, one thread per run, four runs at once, so no timing is compared.
+
 **Old against new, idle machine (2026-12-26).** N = 9 with 25 batches (5
 inactive, 20 active), one run at a time in the order old, new, new, old; old is
 `2b3c1c78c`, new is `ef0374746`. Transport seconds: old 340.3 and 365.0, new
