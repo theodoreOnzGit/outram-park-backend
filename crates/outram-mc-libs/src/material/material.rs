@@ -42,6 +42,9 @@ pub struct Composition {
     pub volume_cm3: Option<f64>,
     /// `(table, fraction)` of each S(alpha, beta) table.
     pub s_alpha_beta: Vec<(String, f64)>,
+    /// `(entry of `nuclides`, table)` for [`Material::add_nuclide_bound`]:
+    /// a table that applies to that entry alone. OpenMC has no equivalent.
+    pub bound: Vec<(usize, String)>,
     /// Nuclides scattering isotropically in the lab.
     pub isotropic: Vec<String>,
     /// Creation order.

@@ -234,6 +234,61 @@ impl Material {
         }
     }
 
+    /// [`Material::add_nuclide`] with an S(alpha, beta) table that applies to
+    /// **this entry alone**, so one material can hold a nuclide both bound and
+    /// as a free gas (the HTTR control-rod absorber: graphite carbon beside
+    /// B4C carbon).
+    ///
+    /// **OpenMC has no equivalent**: its `add_s_alpha_beta` applies to every
+    /// entry of the nuclides the table covers. Such a material can only be
+    /// bound with [`Material::bind_slots`]; lowering, loading and XML export
+    /// refuse it.
+    #[must_use]
+    pub fn add_nuclide_bound(mut self, nuclide: &str, percent: f64, table: &str) -> Self {
+        let entry = self.composition.nuclides.len();
+        Arc::make_mut(&mut self.composition).bound.push((entry, table.into()));
+        self.add_nuclide(nuclide, percent)
+    }
+
+    /// The thermal table of entry `entry`, if [`Material::add_nuclide_bound`]
+    /// gave it one.
+    #[must_use]
+    pub fn bound_table(&self, entry: usize) -> Option<&str> {
+        self.composition.bound.iter().find(|(e, _)| *e == entry).map(|(_, t)| t.as_str())
+    }
+
+    /// The loaded form against a nuclide list where each position holds one
+    /// nuclide with one thermal treatment: `slot(nuclide, table)` gives the
+    /// position, `table` being the entry's own
+    /// ([`Material::add_nuclide_bound`]) and `None` for a free-gas entry.
+    ///
+    /// # Errors
+    ///
+    /// An entry `slot` does not know, or a material with a material-wide
+    /// S(alpha, beta) table or isotropic nuclides, neither of which a slot
+    /// list expresses.
+    pub fn bind_slots(&self, mut slot: impl FnMut(&str, Option<&str>) -> Option<usize>) -> Result<CsgMaterial, String> {
+        if !self.composition.s_alpha_beta.is_empty() || !self.composition.isotropic.is_empty() {
+            return Err(format!("material '{}' has material-wide thermal tables or isotropic nuclides", self.name));
+        }
+        let mut components = Vec::new();
+        for (entry, (name, density)) in self.atom_densities().iter().enumerate() {
+            let table = self.bound_table(entry);
+            match slot(name, table) {
+                Some(index) => components.push(NuclideComponent::new(index, *density)),
+                None => return Err(format!("material '{}': no slot for {name} with table {table:?}", self.name)),
+            }
+        }
+        Ok(CsgMaterial {
+            id: self.composition.id.unwrap_or(1),
+            name: self.name.clone(),
+            temperature_kelvin: self.temperature_kelvin,
+            composition: Arc::clone(&self.composition),
+            components,
+            isotropic_in_lab: Vec::new(),
+        })
+    }
+
     /// `material.set_density(units, density)`.
     #[must_use]
     pub fn set_density(mut self, units: DensityUnits, density: f64) -> Self {
@@ -307,6 +362,9 @@ impl Material {
     ///
     /// As [`Material::bind`].
     pub fn bind_names(&self, names: &[&str]) -> Result<CsgMaterial, String> {
+        if !self.composition.bound.is_empty() {
+            return Err(format!("material '{}' binds tables per entry: use Material::bind_slots", self.name));
+        }
         if let Some((table, _)) = self.composition.s_alpha_beta.first() {
             return Err(format!("material '{}' names the thermal table {table}: load it with Model::load_with_thermal", self.name));
         }
@@ -333,6 +391,11 @@ impl Material {
         assert!(
             !self.composition.nuclides.is_empty() || self.components.is_empty(),
             "material '{}' was made from list positions (Material::from_components) and has no nuclide names",
+            self.name
+        );
+        assert!(
+            self.composition.bound.is_empty(),
+            "material '{}' binds tables per entry (Material::add_nuclide_bound): only Material::bind_slots can place it",
             self.name
         );
         CsgMaterial {
@@ -2909,6 +2972,24 @@ mod tests {
 
     /// gh:#2234: [`Geometry::nuclide_order`] numbers the nuclides before any
     /// material does, and the components follow.
+    #[test]
+    fn a_nuclide_bound_per_entry_takes_its_own_slot() {
+        let absorber = Material::new("absorber").add_nuclide("C12", 2.0).add_nuclide_bound("C12", 3.0, "c_Graphite");
+        let slot = |n: &str, t: Option<&str>| match (n, t) {
+            ("C12", None) => Some(4),
+            ("C12", Some("c_Graphite")) => Some(7),
+            _ => None,
+        };
+        let bound = match absorber.bind_slots(slot) {
+            Ok(m) => m,
+            Err(e) => panic!("{e}"),
+        };
+        let got: Vec<(usize, f64)> = bound.components.iter().map(|c| (c.nuclide_idx, c.atom_density)).collect();
+        assert_eq!(got, vec![(4, 2.0), (7, 3.0)]);
+        assert!(absorber.bind_names(&["C12"]).is_err());
+        assert!(absorber.bind_slots(|_, _| None).is_err());
+    }
+
     #[test]
     fn nuclide_order_fixes_the_nuclide_indices() {
         let m = Material::new("m").add_nuclide("H1", 2.0).add_nuclide("O16", 1.0);

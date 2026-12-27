@@ -713,6 +713,9 @@ fn material_element(material: &Material, id: i32) -> Element {
 fn geometry_elements(geometry: &Geometry) -> Result<(Element, Element), XmlExportError> {
     let mut parts = Parts::default();
     parts.universe(&geometry.root)?;
+    if let Some(m) = geometry.materials.iter().find(|m| !m.composition.bound.is_empty()) {
+        return unsupported(&format!("material '{}', which binds thermal tables per nuclide entry", m.name));
+    }
     for m in &geometry.materials {
         parts.materials.insert(material_key(m), m.clone());
     }

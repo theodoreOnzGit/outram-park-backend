@@ -123,7 +123,7 @@ use crate::htr10_rmc::data::{load_slots_with_progress};
 use crate::htr10_rmc::materials::GraphiteLaw;
 
 pub use geometry::{assemble_httr, AssembledHttr, CompactTracking};
-pub use materials::{httr_material_set, HttrMaterialConfig, HttrThermal};
+pub use materials::{httr_material_set, httr_openmc_material_set, HttrMaterialConfig, HttrThermal};
 #[cfg(feature = "std")]
 pub use materials::{httr_nuclide_slots};
 pub use spec::RodPositions;
