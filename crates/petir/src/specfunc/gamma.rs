@@ -340,6 +340,10 @@ pub fn ln_gamma_sgn(x: f64) -> (f64, f64) {
 /// (glibc `exp`/`pow`/`sin`) and 0 (all bit-identical) against GSL linked to
 /// PETIR's own libm.
 ///
+/// Below `x = -2^31` a non-integer argument returns 0, as GSL does
+/// (~~`NaN`~~ **CORRECTED 2026-12-27**); GSL returns 0 for integers there too,
+/// through an undefined `int` cast, and PETIR keeps `NaN` for every pole.
+///
 /// # Example
 ///
 /// ```
@@ -919,6 +923,13 @@ fn gamma_e(x: f64) -> f64 {
         // It is hard to control it here. We can only exponentiate the
         // logarithm and eat the loss of precision.
         let (lng, sgn) = lngamma_sgn_e(x);
+        // Below `INT_MIN + 2` (near a pole) and past the reflection limit,
+        // GSL's `lngamma_sgn` refuses with value 0 and sign 0
+        // (gamma.c:1160, :1246), so `gsl_sf_exp_mult_err_e` returns 0. The
+        // port's refusal is a `NaN` pair, which would pass through.
+        if sgn.is_nan() && x < -2_147_483_646.0 {
+            return 0.0;
+        }
         return exp_mult(lng, sgn);
     }
     gamma_xgthalf(x)
@@ -1171,6 +1182,23 @@ mod tests {
     /// different lineage. Agreement to 2e-15 across five decades therefore says
     /// the table above was copied correctly; a single mistyped digit would
     /// break this at the 1e-8 level or worse.
+    /// Far below `x = -2^31` a non-integer `Gamma` has underflowed: GSL 2.8
+    /// (and 2.7.1, run 2026-12-27) returns 0, where PETIR returned `NaN`.
+    /// Negative integers stay poles.
+    #[test]
+    fn gamma_is_zero_far_below_the_int_range() {
+        // Past the reflection limit, within it, and near a pole.
+        for x in [
+            -1.070_500_050_762_648_3e15,
+            -3_000_000_000.5,
+            -3_000_000_000.001,
+        ] {
+            assert_eq!(super::gamma(x), 0.0, "x = {x}");
+        }
+        assert!(super::gamma(-3_000_000_000.0).is_nan());
+        assert!(super::gamma(-5.0).is_nan());
+    }
+
     #[test]
     fn ln_gamma_agrees_with_independent_fdlibm_lgamma() {
         let mut x = 1.0e-4_f64;

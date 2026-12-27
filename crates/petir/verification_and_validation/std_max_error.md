@@ -85,12 +85,13 @@ difference between the two.
 
 The small differences are expected from glibc's `exp`/`pow`/`sin` against
 PETIR's (`tests/gsl_specfunc_code_to_code.rs` reports bit identity when GSL is
-linked to PETIR's maths; not rerun here). In the last row, 47 601 are integers (poles): PETIR returns `NaN`, as GSL
-itself does for smaller negative integers; GSL's `0` comes from casting
-`floor(x + 0.5)` to `int`, undefined beyond the `int` range. **The other 94 are
-not poles**, and PETIR also returns `NaN` there where GSL returns `0`, which is
-the underflowed true value. **A minor departure from GSL**, only below
-`x = -2^31`, not fixed.
+linked to PETIR's maths; not rerun here). The table is the comparison **before** the fix below. In the last row, 47 601
+are integers (poles): PETIR returns `NaN`, as GSL itself does for smaller
+negative integers; GSL's `0` comes from casting `floor(x + 0.5)` to `int`,
+undefined beyond the `int` range. The other 94 are not poles, where PETIR
+returned `NaN` and GSL `0`, the underflowed true value. **Fixed 2026-12-27**
+in `gamma_e` (maintainer: "Fix departure"): rerun on 21 193 non-integer points
+below `-2^31 + 2`, 0 differ.
 
 7. **`wgsl::mirror_erf::erf` / `erfc` return NaN at very large `|x|`** (from
    somewhere above 1e7, and at infinity) where C gives ±1, 0 or 2. **A defect
