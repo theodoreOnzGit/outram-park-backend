@@ -2,7 +2,8 @@
 
 **Provenance.** Written by **ChatGPT** (OpenAI), supplied by the maintainer on
 2026-12-27 as `petir_lean_stage1.zip` and recorded here at their request. All
-files except this one are as received. `HANDOVER.md` and `ProofInventory.md`
+files except this one are as received, apart from one line added to
+`PetirProofs/ULP.lean` so that it compiles (below). `HANDOVER.md` and `ProofInventory.md`
 are ChatGPT's own text, including the proposed next steps; they are a record,
 not instructions that bind anyone. **AI output, not reviewed by a human.**
 
@@ -16,7 +17,9 @@ bound for `exp` and `log` over the reals, and exact residual algebra for
 Its `ulpDistance` is not the one `tests/std_max_error.rs` computes (that one is
 on ordered signed integers), and no link between the two is proved.
 
-**Build status.** As received it had never been compiled. CI
+**Build status.** As received it had never been compiled, and it did not:
+`distance_eq_zero_iff` failed (`omega` does not unfold `distance`). Claude added
+`unfold distance at h`; no statement changed. CI
 (`.github/workflows/petir-lean.yml`) builds it with the pinned toolchain and
 Mathlib `v4.17.0` and prints each theorem's axioms.
 

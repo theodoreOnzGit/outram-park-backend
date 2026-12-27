@@ -14,6 +14,7 @@ theorem distance_symm (a b : Nat) : distance a b = distance b a := by
 theorem distance_eq_zero_iff (a b : Nat) : distance a b = 0 ↔ a = b := by
   constructor
   · intro h
+    unfold distance at h
     have h1 : a - b = 0 := by omega
     have h2 : b - a = 0 := by omega
     omega
