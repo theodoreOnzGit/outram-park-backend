@@ -41,7 +41,8 @@ use njoy_outram_park_fork::reference_data::reference_endf;
 use njoy_outram_park_fork::units::Temperature;
 use njoy_outram_park_fork::wmp::WmpLibrary;
 use njoy_outram_park_fork::MtReaction;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::outrammc as openmc;
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::material::processed::ProcessedEvaluation;
 use outram_mc_libs::physics::compute::{ComputeType, ThreadCount};
@@ -643,11 +644,16 @@ fn keff_case(t_k: f64, with_mp: bool) -> (Material, Vec<Nuclide>) {
     };
     let n_c = 0.08;
     let n_u = n_c / 300.0;
-    let m = Material::from_components(1, "U(3%)+C", vec![
-            NuclideComponent::new(0, 0.03 * n_u),
-            NuclideComponent::new(1, 0.97 * n_u),
-            NuclideComponent::new(2, n_c),
-        ], t_k);
+    let m = openmc::Material::new("U(3%)+C")
+        .id(1)
+        .temperature(uom::si::f64::ThermodynamicTemperature::new::<
+            uom::si::thermodynamic_temperature::kelvin,
+        >(t_k))
+        .add_nuclide("U235", 0.03 * n_u)
+        .add_nuclide("U238", 0.97 * n_u)
+        .add_nuclide("C0", n_c)
+        .bind_names(&["U235", "U238", "C0"])
+        .expect("every named nuclide is in the list");
     (m, vec![u5, u8, c])
 }
 
