@@ -26,7 +26,7 @@
 #[allow(unused_imports)]
 use crate::nostd_prelude::*;
 use petir::mathf::RealMath;
-use crate::material::material::{Material, NuclideComponent};
+use crate::material::material::Material;
 use crate::material::material_sab::{assign_material_sab, MaterialSab};
 use crate::material::nuclide::Nuclide;
 use crate::material::thermal::ThermalScattering;
@@ -102,13 +102,20 @@ impl Mix {
     /// The material, with nuclide indices in [`TAPES`] order and zero
     /// densities dropped, at [`TEMPERATURE_K`].
     pub fn material(&self, id: i32, name: &str) -> Material {
-        Material::from_components(id, name, self
-                .densities()
-                .iter()
-                .enumerate()
-                .filter(|(_, d)| **d > 0.0)
-                .map(|(i, d)| NuclideComponent::new(i, *d))
-                .collect(), TEMPERATURE_K)
+        let written = TAPES
+            .iter()
+            .zip(self.densities())
+            .filter(|(_, density)| *density > 0.0)
+            .fold(crate::outrammc::Material::new(name).id(id), |m, ((nuclide, _), density)| {
+                m.add_nuclide(nuclide, density)
+            });
+        match written.bind_names(&TAPES.map(|(nuclide, _)| nuclide)) {
+            Ok(mut bound) => {
+                bound.temperature_kelvin = TEMPERATURE_K;
+                bound
+            }
+            Err(e) => panic!("material {name}: {e}"),
+        }
     }
 
     /// The same atoms scaled by `factor` (used to homogenise a cell).

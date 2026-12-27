@@ -53,7 +53,7 @@ use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::outrammc::{self as openmc, cm_exact, BoundaryType, Fill, Region, Surface, XPlane, YPlane, ZCylinder, ZCylinderAt, ZPlane};
 use uom::si::f64::ThermodynamicTemperature;
 use uom::si::thermodynamic_temperature::kelvin;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::material_sab::{assign_material_sab, MaterialSab};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::material::speed::SpeedTier;
@@ -279,6 +279,13 @@ pub const JOBS: [Job; 11] = [
     Job { label: "graphite S(a,b)", tape: "tsl-crystalline-graphite.endf", kind: JobKind::GraphiteSab },
 ];
 
+/// The names of [`NuclearData::assemble`]'s nuclide list, at the `N_*`
+/// positions.
+const NUCLIDE_NAMES: [&str; 12] = [
+    "U235", "U238", "O16", "B10", "B11", "C12 graphite", "C13 graphite", "C12", "C13", "Si28",
+    "Si29", "Si30",
+];
+
 /// Nuclide indices in the assembled list.
 pub const N_U235: usize = 0;
 pub const N_U238: usize = 1;
@@ -339,25 +346,37 @@ impl NuclearData {
         let m_c: f64 = carbon.iter().map(|(n, ab)| ab * n.awr * AMASSN_AMU).sum();
         let n_sic = SIC_RHO / ((m_si + m_c) * AMU_G) * 1.0e-24;
 
-        let c = |i: usize, d: f64| NuclideComponent::new(i, d);
+        let c = |i: usize, d: f64| (NUCLIDE_NAMES[i], d);
         let graphite = |n_c: f64| vec![c(N_C12_GR, n_c * AB_C12), c(N_C13_GR, n_c * AB_C13)];
-        let mat = |id: usize, comps: Vec<NuclideComponent>| Material::from_components(id as i32 + 1, MATERIAL_NAMES[id], comps, TEMPERATURE_K);
+        let mat = |id: usize, comps: Vec<(&str, f64)>| {
+            let written = comps.iter().fold(
+                openmc::Material::new(MATERIAL_NAMES[id]).id(id as i32 + 1),
+                |m, (n, d)| m.add_nuclide(n, *d),
+            );
+            match written.bind_names(&NUCLIDE_NAMES) {
+                Ok(mut bound) => {
+                    bound.temperature_kelvin = TEMPERATURE_K;
+                    Ok(bound)
+                }
+                Err(e) => Err(format!("material {}: {e}", MATERIAL_NAMES[id])),
+            }
+        };
         let mut matrix = graphite(MATRIX_C);
         matrix.extend([c(N_B10, MATRIX_B10), c(N_B11, MATRIX_B11)]);
-        let materials = vec![
+        let materials: Vec<Material> = vec![
             mat(MAT_KERNEL, vec![
                 c(N_U235, KERNEL_U235), c(N_U238, KERNEL_U238), c(N_O16, KERNEL_O16),
                 c(N_B10, KERNEL_B10), c(N_B11, KERNEL_B11),
-            ]),
-            mat(MAT_BUFFER, graphite(n_buffer)),
-            mat(MAT_IPYC, graphite(n_pyc)),
+            ])?,
+            mat(MAT_BUFFER, graphite(n_buffer))?,
+            mat(MAT_IPYC, graphite(n_pyc))?,
             mat(MAT_SIC, vec![
                 c(N_SI28, n_sic * AB_SI28), c(N_SI29, n_sic * AB_SI29), c(N_SI30, n_sic * AB_SI30),
                 c(N_C12_FREE, n_sic * AB_C12), c(N_C13_FREE, n_sic * AB_C13),
-            ]),
-            mat(MAT_OPYC, graphite(n_pyc)),
-            mat(MAT_MATRIX, matrix.clone()),
-            mat(MAT_SHELL, matrix),
+            ])?,
+            mat(MAT_OPYC, graphite(n_pyc))?,
+            mat(MAT_MATRIX, matrix.clone())?,
+            mat(MAT_SHELL, matrix)?,
         ];
         // Per-material S(a,b), as OpenMC does (gh:#462, #1581). Audited
         // 2026-11-14: the graphite slots are referenced by the buffer, IPyC,
@@ -378,6 +397,20 @@ mod tests {
     /// The layout holds the 2D particle count and the cell its cylinders:
     /// eight fixed surfaces and five per particle, one cell per layer plus
     /// matrix, shell and helium.
+    /// [`NuclearData::assemble`] gives the seven materials in
+    /// [`MATERIAL_NAMES`] order at [`TEMPERATURE_K`], graphite bound.
+    #[test]
+    fn assemble_names_the_seven_materials() {
+        let nuclide = Nuclide::from_core("U235").unwrap();
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../reference-data/endf/tsl-crystalline-graphite.endf");
+        let law = ThermalScattering::from_endf_file(path.to_str().unwrap(), 30, TEMPERATURE_K, "c_Graphite").unwrap();
+        let data = NuclearData::assemble(vec![nuclide; 10], law).unwrap();
+        let names: Vec<&str> = data.materials.iter().map(|m| m.name.as_str()).collect();
+        assert_eq!(names, MATERIAL_NAMES);
+        assert!(data.materials.iter().all(|m| m.temperature_kelvin == TEMPERATURE_K));
+    }
+
     #[test]
     fn the_layout_and_cell_hold_their_counts() {
         let c = particle_centres(LAYOUT_SEED);
