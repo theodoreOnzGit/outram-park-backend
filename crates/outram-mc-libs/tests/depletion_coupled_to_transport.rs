@@ -80,6 +80,9 @@
 //! depletion code; the cross-section collapse and the CRAM step are each
 //! verified separately, and this checks that they are wired together correctly.
 
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material_in;
 use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use outram_mc_libs::depletion::chain::DepletionChain;
@@ -164,11 +167,8 @@ fn depletion_collapses_against_a_transport_solved_spectrum_each_step() {
             return None;
         }
         let materials = vec![
-            Material::from_components(1, "fuel", vec![
-                    NuclideComponent::new(0, u235),
-                    NuclideComponent::new(1, u238),
-                ], 293.6),
-            Material::from_components(2, "moderator", vec![NuclideComponent::new(2, 6.6e-2)], 293.6),
+            named_material_in(&["U235", "U238", "H1"], 1, "fuel", &[("U235", u235), ("U238", u238)], 293.6),
+            named_material_in(&["U235", "U238", "H1"], 2, "moderator", &[("H1", 6.6e-2)], 293.6),
         ];
         let mut tally = Tally::new(1, "flux spectrum", vec![FilterKind::energy(edges_for_cb.clone())], vec![ScoreType::Flux]);
         let ks = KeffSettings::new(300, 8, 20);

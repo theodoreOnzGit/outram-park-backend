@@ -36,6 +36,9 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material_in;
 use outram_mc_libs::geometry::cell::{inside, outside};
 use outram_mc_libs::geometry::cell::Cell;
 use outram_mc_libs::geometry::geometry::Geometry;
@@ -67,8 +70,8 @@ fn model() -> (Geometry, Vec<Material>, Vec<Nuclide>) {
         ], vec![Universe::new(77, vec![0, 1])], vec![], 0);
     let comp = |i, d| NuclideComponent::new(i, d);
     let mats = vec![
-        Material::from_components(1, "HEU", vec![comp(0, 4.4994e-2), comp(1, 2.4984e-3)], 293.6),
-        Material::from_components(11, "water", vec![comp(2, 6.687e-2), comp(3, 3.3435e-2)], 293.6),
+        named_material_in(&["U235", "U238", "H1", "O16"], 1, "HEU", &[("U235", 4.4994e-2), ("U238", 2.4984e-3)], 293.6),
+        named_material_in(&["U235", "U238", "H1", "O16"], 11, "water", &[("H1", 6.687e-2), ("O16", 3.3435e-2)], 293.6),
     ];
     let nucs = ["U235", "U238", "H1", "O16"]
         .iter()

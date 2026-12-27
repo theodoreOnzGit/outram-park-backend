@@ -12,6 +12,9 @@
 
 #![cfg(feature = "std")] // runs transport and prints a report (gh:#1605)
 
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material_in;
 use outram_mc_libs::tally::scoring::{SegmentPoint};
 use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
@@ -164,9 +167,9 @@ fn nuclides() -> Vec<Nuclide> {
 fn materials() -> Vec<Material> {
     let comp = |nuclide_idx, atom_density| NuclideComponent::new(nuclide_idx, atom_density);
     vec![
-        Material::from_components(1, "fuel", vec![comp(0, 4.0e-4), comp(1, 4.0e-3), comp(2, 5.0e-2)], T_COLD),
-        Material::from_components(2, "graphite", vec![comp(2, 8.0e-2)], T_COLD),
-        Material::from_components(3, "dilute gas", vec![comp(2, 1.0e-5)], T_COLD),
+        named_material_in(&["U235", "U238", "C0"], 1, "fuel", &[("U235", 4.0e-4), ("U238", 4.0e-3), ("C0", 5.0e-2)], T_COLD),
+        named_material_in(&["U235", "U238", "C0"], 2, "graphite", &[("C0", 8.0e-2)], T_COLD),
+        named_material_in(&["U235", "U238", "C0"], 3, "dilute gas", &[("C0", 1.0e-5)], T_COLD),
     ]
 }
 

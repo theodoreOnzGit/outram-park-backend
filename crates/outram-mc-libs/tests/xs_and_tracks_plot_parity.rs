@@ -59,6 +59,9 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material_in;
 use outram_mc_libs::geometry::cell::{inside};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -222,7 +225,7 @@ fn traced_tracks() -> Vec<outram_mc_libs::physics::track_output::Track> {
     use outram_mc_libs::geometry::geometry::Geometry;
     use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
     use outram_mc_libs::geometry::universe::Universe;
-    use outram_mc_libs::material::material::{Material, NuclideComponent};
+    use outram_mc_libs::material::material::Material;
     use outram_mc_libs::material::nuclide::Nuclide;
     use outram_mc_libs::physics::fixed_source::{FixedSource};
     use outram_mc_libs::physics::track_output::TrackRecorder;
@@ -234,7 +237,7 @@ fn traced_tracks() -> Vec<outram_mc_libs::physics::track_output::Track> {
             CellFill::Material(0),
             Position::ZERO,
         )], vec![Universe::new(0, vec![0])], vec![], 0);
-    let mat = Material::from_components(1, "graphite", vec![NuclideComponent::new(0, 8.5238e-2)], 293.6);
+    let mat = named_material_in(&["U234", "U235", "U238"], 1, "graphite", &[("U234", 8.5238e-2)], 293.6);
     let mut rec = TrackRecorder::new(8, 60);
     outram_mc_libs::outrammc::Model::from_geometry(&geom, &[mat]).with_settings(outram_mc_libs::outrammc::Settings::fixed_source(8, 1).seed(20_260_926)).with_source(FixedSource::Point {
             r: Position::ZERO,

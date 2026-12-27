@@ -33,13 +33,16 @@
 //! See the `println!` lines (`--nocapture`) and the 2026-11-11 run recorded in
 //! the commit message.
 
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material_in;
 use outram_mc_libs::geometry::cell::{inside};
 use outram_mc_libs::geometry::cell::{Cell, CellFill};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::compute::ThreadCount;
 use outram_mc_libs::physics::fixed_source::{
@@ -58,10 +61,7 @@ const SEED: u64 = 20261111;
 
 fn heu() -> (Material, Vec<Nuclide>) {
     (
-        Material::from_components(1, "HEU", vec![
-                NuclideComponent::new(0, 4.4994e-2),
-                NuclideComponent::new(1, 2.4984e-3),
-            ], 293.6),
+        named_material_in(&["U235", "U238"], 1, "HEU", &[("U235", 4.4994e-2), ("U238", 2.4984e-3)], 293.6),
         vec![
             Nuclide::from_core("U235").expect("U235 in CORE"),
             Nuclide::from_core("U238").expect("U238 in CORE"),

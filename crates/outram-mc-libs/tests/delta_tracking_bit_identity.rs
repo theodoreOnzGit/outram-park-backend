@@ -305,6 +305,9 @@
 //! | `keff_delta_stepping` | per-generation k | per-generation k | `0xfea9a4f2bd1caaf4` -> `0xd0ab3f0482c70cd5` |
 //! | `surface_seq` | 1.28114 +/- 0.04103 | 1.31147 +/- 0.04379 | `0x3a24cbe19840aa68` -> `0xff6465d7c36acf5e` |
 
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material_in;
 use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use outram_mc_libs::geometry::cell::{Cell, CellFill, RegionToken};
@@ -397,9 +400,9 @@ fn nuclides() -> Vec<Nuclide> {
 fn materials() -> Vec<Material> {
     let comp = |nuclide_idx, atom_density| NuclideComponent::new(nuclide_idx, atom_density);
     vec![
-        Material::from_components(1, "fuel", vec![comp(0, 1.0e-3), comp(1, 4.0e-3), comp(2, 5.0e-2)], TEMP),
-        Material::from_components(2, "graphite", vec![comp(2, 8.0e-2)], TEMP),
-        Material::from_components(3, "dilute gas", vec![comp(2, 1.0e-5)], TEMP),
+        named_material_in(&["U235", "U238", "C0"], 1, "fuel", &[("U235", 1.0e-3), ("U238", 4.0e-3), ("C0", 5.0e-2)], TEMP),
+        named_material_in(&["U235", "U238", "C0"], 2, "graphite", &[("C0", 8.0e-2)], TEMP),
+        named_material_in(&["U235", "U238", "C0"], 3, "dilute gas", &[("C0", 1.0e-5)], TEMP),
     ]
 }
 

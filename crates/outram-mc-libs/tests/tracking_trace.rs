@@ -31,6 +31,9 @@
 //! `--nocapture`; the pass criterion is |Δk| ≤ 4 σ_combined. The value
 //! recorded on the first run is in that test's doc comment.
 
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material_in;
 use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use outram_mc_libs::geometry::cell::{Cell, RegionToken};
@@ -63,9 +66,9 @@ fn nuclides() -> Vec<Nuclide> {
 fn materials() -> Vec<Material> {
     let comp = |nuclide_idx, atom_density| NuclideComponent::new(nuclide_idx, atom_density);
     vec![
-        Material::from_components(1, "fuel", vec![comp(0, 1.0e-3), comp(1, 4.0e-3), comp(2, 5.0e-2)], TEMP),
-        Material::from_components(2, "graphite", vec![comp(2, 8.0e-2)], TEMP),
-        Material::from_components(3, "dilute gas", vec![comp(2, 1.0e-5)], TEMP),
+        named_material_in(&["U235", "U238", "C0"], 1, "fuel", &[("U235", 1.0e-3), ("U238", 4.0e-3), ("C0", 5.0e-2)], TEMP),
+        named_material_in(&["U235", "U238", "C0"], 2, "graphite", &[("C0", 8.0e-2)], TEMP),
+        named_material_in(&["U235", "U238", "C0"], 3, "dilute gas", &[("C0", 1.0e-5)], TEMP),
     ]
 }
 

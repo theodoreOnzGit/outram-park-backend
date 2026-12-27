@@ -12,6 +12,9 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material_in;
 use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use std::time::Instant;
@@ -48,9 +51,9 @@ fn comp(nuclide_idx: usize, atom_density: f64) -> NuclideComponent {
 /// Fuel (LEU in graphite), graphite, dilute graphite "gas".
 fn materials(t: f64) -> Vec<Material> {
     vec![
-        Material::from_components(1, "fuel", vec![comp(0, 4.0e-4), comp(1, 4.0e-3), comp(2, 5.0e-2)], t),
-        Material::from_components(2, "graphite", vec![comp(2, 8.0e-2)], t),
-        Material::from_components(3, "dilute gas", vec![comp(2, 1.0e-5)], t),
+        named_material_in(&["U235", "U238", "C0"], 1, "fuel", &[("U235", 4.0e-4), ("U238", 4.0e-3), ("C0", 5.0e-2)], t),
+        named_material_in(&["U235", "U238", "C0"], 2, "graphite", &[("C0", 8.0e-2)], t),
+        named_material_in(&["U235", "U238", "C0"], 3, "dilute gas", &[("C0", 1.0e-5)], t),
     ]
 }
 
