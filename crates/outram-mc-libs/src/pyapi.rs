@@ -2623,9 +2623,17 @@ impl Model {
     #[must_use]
     pub fn new(geometry: Geometry, settings: Settings) -> Self {
         let lowered = geometry.clone().lower();
+        #[cfg_attr(not(feature = "std"), allow(unused_mut))]
+        let mut materials = lowered.materials;
+        // `settings.temperature['default']`, for materials and cells that set
+        // no temperature.
+        #[cfg(feature = "std")]
+        for material in materials.iter_mut().filter(|m| !m.composition.temperature_set) {
+            material.temperature_kelvin = settings.temperature.default_kelvin;
+        }
         Model {
             geometry: lowered.geometry,
-            materials: lowered.materials,
+            materials,
             nuclide_names: lowered.nuclide_names,
             dh_regions: lowered.dh_regions,
             nuclide_tables: lowered.nuclide_tables,

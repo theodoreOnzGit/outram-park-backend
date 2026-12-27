@@ -131,8 +131,10 @@ fn main() {
     for s in 0..n_seeds {
         let settings = KeffSettings { temperature_k: BENCHMARK_TEMPERATURE_K, compute: ComputeType::CpuMultiThread(threads), ..KeffSettings::new(histories, inactive, active).seed(seed0 + s) };
         let t = Instant::now();
+        let mut model_settings = openmc::Settings::from_keff(&settings, fuel_source_box());
+        model_settings.temperature.default_kelvin = BENCHMARK_TEMPERATURE_K;
         let r = diag.time_phase("transport (k-eigenvalue)", || {
-            match openmc::Model::new(geometry.clone(), openmc::Settings::from_keff(&settings, fuel_source_box())).majorants(std::slice::from_ref(&maj)).entropy_mesh(Some(&mesh)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }
+            match openmc::Model::new(geometry.clone(), model_settings.clone()).majorants(std::slice::from_ref(&maj)).entropy_mesh(Some(&mesh)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }
         });
         let h_last = r.entropy.last().copied().unwrap_or(f64::NAN);
         println!(

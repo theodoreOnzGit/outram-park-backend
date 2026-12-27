@@ -1503,6 +1503,8 @@ python api as closely as possible." Binds `outram-mc-libs` and
 - **Here the usual upstream is `openmc.data`** (for example
   `IncidentNeutron.from_ace(...).export_to_hdf5(...)`, gh:#2234). This does not
   change the NJOY2016 ports, which follow NJOY.
+- **The one exception (maintainer, 2026-12-27): temperature is set on cells
+  only**, never on materials. Full text in `crates/outram-mc-libs/AGENTS.md`.
 
 ## Avoid writing macros (workspace rule, 2026-11-05)
 

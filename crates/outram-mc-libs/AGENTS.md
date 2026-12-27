@@ -1540,6 +1540,28 @@ python api as closely as possible." Binds `outram-mc-libs` and
   paths.
 - **Here that API is `outrammc`** (see "The short API: `outrammc`").
 
+### The one exception: temperature is set on cells only
+
+**Maintainer direction, 2026-12-27:** "I want material temperatures to be
+defined in cell only, not in material", and "this is the only exception,
+because I don't want two temperatures, it was confusing when I used OpenMC".
+
+- `openmc::Material` takes no temperature. A region's temperature is
+  `openmc::Cell::temperature`; a cell without one takes
+  `settings.temperature.default_kelvin`.
+- Do not add a second way to set it on the user-facing API. The index-based
+  transport material keeps its `temperature_kelvin` field, which lowering
+  fills from the cells.
+- **It is the only documented difference** (maintainer, same day: "nowhere
+  else should it differ"). Every other part of the Python API is followed. A
+  departure found anywhere else is a defect to remove, not one to document.
+- **Known departures still to remove** (not audited beyond these):
+  `Material::add_nuclide_bound`, `Geometry::nuclide_slots`,
+  `Model::load_temperatures` / `load_temperatures_with_thermal` (to fold into
+  `load` / `load_with_thermal`) and `Model::from_parts`.
+- Status: being carried out under gh:#2234; `openmc::Material::temperature`
+  still exists until its callers are moved.
+
 ## The short API: `outrammc` (2026-12-23)
 
 Maintainer: trim the verbosity, make the API read like OpenMC's Python one, and

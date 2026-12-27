@@ -52,8 +52,6 @@
 use crate::nostd_prelude::*;
 use outram_mc_libs::material::material::Material;
 use outram_mc_libs::outrammc as openmc;
-use uom::si::f64::ThermodynamicTemperature;
-use uom::si::thermodynamic_temperature::kelvin;
 
 use crate::htr10_rmc::data::{DataDir, NuclideSlot, Tape, ThermalLaw, ThermalLawSource};
 use crate::htr10_rmc::materials::GraphiteLaw;
@@ -479,13 +477,19 @@ pub fn httr_material_set(cfg: HttrMaterialConfig) -> Vec<Material> {
     httr_openmc_material_set(cfg)
         .iter()
         .map(|m| match m.bind_slots(|name, table| SLOTS.iter().position(|s| *s == (name, table))) {
-            Ok(bound) => bound,
+            // The index-based route has no cell or model temperature to set it.
+            Ok(mut bound) => {
+                bound.temperature_kelvin = cfg.temperature_k;
+                bound
+            }
             Err(e) => panic!("HTTR material: {e}"),
         })
         .collect()
 }
 
-/// The 27 materials of R1 §3.1.3, in [`mat`] order, by nuclide name. A
+/// The 27 materials of R1 §3.1.3, in [`mat`] order, by nuclide name, with no
+/// temperature of their own (set the cells', or
+/// `settings.temperature.default_kelvin`). A
 /// nuclide carries its thermal table per entry
 /// ([`openmc::Material::add_nuclide_bound`]), because the control-rod
 /// absorber holds carbon both graphite-bound and free.
@@ -561,8 +565,7 @@ pub fn httr_openmc_material_set(cfg: HttrMaterialConfig) -> Vec<openmc::Material
     mixes.push(graphite("PGX reflector", 8.6134e-02, 3.6372e-08, &cfg));
     mixes.push(openmc::Material::new("helium").add_nuclide("He3", 3.3724e-11).add_nuclide("He4", 2.4616e-05));
     assert_eq!(mixes.len(), mat::COUNT);
-    let t = ThermodynamicTemperature::new::<kelvin>(cfg.temperature_k);
-    mixes.into_iter().enumerate().map(|(i, m)| m.id(i as i32 + 1).temperature(t)).collect()
+    mixes.into_iter().enumerate().map(|(i, m)| m.id(i as i32 + 1)).collect()
 }
 
 #[cfg(all(test, feature = "std"))]
