@@ -58,7 +58,20 @@ No pictures: the geometries are parser fixtures that are never transported.
 - **A setting assigned its default value** is not written; Python writes it.
 - **`rectangular_prism`** was not compared: its surface order may differ from
   OpenMC's `RectangularPrism`.
-- The XML of our own reactor models has not been compared with OpenMC.
+- ~~The XML of our own reactor models has not been compared with OpenMC.~~
+  **CORRECTED 2026-12-27:** EBR-II only, as a round trip (below).
+
+## Reactor model: EBR-II, round trip (2026-12-27)
+
+`nee_soon::ebr2_core`'s default study (7 materials, hex lattice, 1000
+particles x (2+3), seed 7) written by `model_xml`, read by OpenMC v0.16.0's
+`Model.from_model_xml` and written again by `export_to_model_xml`: **identical,
+333 lines**.
+
+This is weaker than the table above. OpenMC reads our file rather than
+building the model itself, so it shows that the text is in the form OpenMC's
+writer produces, not that our ids, orders or values are what a Python script
+for this model would give. No test repeats it, and nothing was transported.
 
 ## On `~(..)` (gh:#2233)
 
