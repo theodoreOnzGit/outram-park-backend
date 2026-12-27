@@ -1756,12 +1756,20 @@ impl StudyPlan {
     /// The transport materials, each component pointing at its nuclide's
     /// position in [`StudyPlan::nuclides`].
     pub fn transport_materials(&self) -> Vec<outram_mc_libs::material::material::Material> {
-        use outram_mc_libs::material::material::{Material, NuclideComponent};
-        let idx = |n: &str| self.nuclides.iter().position(|j| j.name == n).expect("planned nuclide");
+        use outram_mc_libs::outrammc::Material;
+        use uom::si::thermodynamic_temperature::kelvin;
+        let names: Vec<&str> = self.nuclides.iter().map(|j| j.name).collect();
         self.materials
             .iter()
             .enumerate()
-            .map(|(i, (name, comps))| Material::from_components(i as i32 + 1, *name, comps.iter().map(|(n, d)| NuclideComponent::new(idx(n), *d)).collect(), self.material_temperatures_k[i]))
+            .map(|(i, (name, comps))| {
+                let t = uom::si::f64::ThermodynamicTemperature::new::<kelvin>(self.material_temperatures_k[i]);
+                let written = comps.iter().fold(Material::new(name).id(i as i32 + 1).temperature(t), |m, (n, d)| m.add_nuclide(n, *d));
+                match written.bind_names(&names) {
+                    Ok(m) => m,
+                    Err(e) => panic!("planned nuclide: {e}"),
+                }
+            })
             .collect()
     }
 }
@@ -2278,6 +2286,14 @@ mod tests {
         assert_eq!(m.len(), d.materials.len());
         assert!(m.iter().all(|x| x.components.iter().all(|c| c.nuclide_idx < d.nuclides.len())));
         assert_eq!(m[GRAPHITE_IDX].temperature_kelvin, d.graphite_k);
+        for (i, ((_, comps), x)) in d.materials.iter().zip(&m).enumerate() {
+            assert_eq!((x.id, x.temperature_kelvin.to_bits()), (i as i32 + 1, d.material_temperatures_k[i].to_bits()));
+            assert_eq!(comps.len(), x.components.len());
+            for ((n, dens), c) in comps.iter().zip(&x.components) {
+                assert_eq!(d.nuclides[c.nuclide_idx].name, *n);
+                assert_eq!(c.atom_density.to_bits(), dens.to_bits());
+            }
+        }
         #[cfg(feature = "std")]
         println!("MSRE_STUDY nuclides: default {} (shield off {})", d.nuclides.len(), off.nuclides.len());
         let _ = Study::default().geometry();

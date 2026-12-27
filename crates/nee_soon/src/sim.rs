@@ -82,7 +82,10 @@ use outram_blender::mesh::Mesh;
 use crate::hash::HashMap;
 
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
+use outram_mc_libs::outrammc as openmc;
+use uom::si::f64::ThermodynamicTemperature;
+use uom::si::thermodynamic_temperature::kelvin;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::prelude::{CellFill, Geometry, Tally};
 
@@ -190,14 +193,22 @@ pub fn build_materials(specs: &[MaterialSpec]) -> Result<(Vec<Nuclide>, Vec<Mate
         nuclides.push(n);
     }
 
+    let names: Vec<&str> = order.iter().map(String::as_str).collect();
     let materials = specs
         .iter()
         .enumerate()
-        .map(|(i, s)| Material::from_components((i + 1) as i32, s.name.clone(), s
-                .nuclides
-                .iter()
-                .map(|(n, d)| NuclideComponent::new(index[n], *d))
-                .collect(), s.temperature_k))
+        .map(|(i, s)| {
+            let written = s.nuclides.iter().fold(
+                openmc::Material::new(&s.name)
+                    .id((i + 1) as i32)
+                    .temperature(ThermodynamicTemperature::new::<kelvin>(s.temperature_k)),
+                |m, (n, d)| m.add_nuclide(n, *d),
+            );
+            match written.bind_names(&names) {
+                Ok(m) => m,
+                Err(e) => panic!("every name of the specs is in `order`: {e}"),
+            }
+        })
         .collect();
 
     Ok((nuclides, materials))
@@ -390,6 +401,14 @@ mod tests {
         let o16_in_fuel = materials[0].components[1].nuclide_idx;
         let o16_in_mod = materials[1].components[1].nuclide_idx;
         assert_eq!(o16_in_fuel, o16_in_mod, "shared nuclide has one index");
+        // gh:#2234: written by name, the densities, ids and temperatures
+        // are the spec's to the bit.
+        for (i, (spec, m)) in specs.iter().zip(&materials).enumerate() {
+            assert_eq!((m.id, m.temperature_kelvin.to_bits()), (i as i32 + 1, spec.temperature_k.to_bits()));
+            for ((_, d), c) in spec.nuclides.iter().zip(&m.components) {
+                assert_eq!(c.atom_density.to_bits(), d.to_bits());
+            }
+        }
     }
 
     /// An empty material list is rejected.
