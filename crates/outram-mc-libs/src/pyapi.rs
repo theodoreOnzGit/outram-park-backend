@@ -1311,6 +1311,8 @@ pub struct Geometry {
     id_order: bool,
     /// Parts to lower even where the root does not reach them.
     keep: Keep,
+    /// Nuclides numbered before any material's ([`Geometry::nuclide_order`]).
+    nuclide_order: Vec<String>,
 }
 
 /// Surfaces, universes and lattices to lower even where no cell of the root
@@ -1623,7 +1625,7 @@ impl Geometry {
     /// `openmc.Geometry(universe)`: a geometry rooted at `root`.
     #[must_use]
     pub fn from_universe(root: Universe) -> Self {
-        Geometry { root, materials: Vec::new(), periodic: Vec::new(), albedo: Vec::new(), boundaries: Vec::new(), id_order: false, keep: Keep::default() }
+        Geometry { root, materials: Vec::new(), periodic: Vec::new(), albedo: Vec::new(), boundaries: Vec::new(), id_order: false, keep: Keep::default(), nuclide_order: Vec::new() }
     }
 
     /// `openmc.Materials([...])`: number these materials first, in this order.
@@ -1762,12 +1764,25 @@ impl Geometry {
         Ok(FilterKind::CellInstance(crate::tally::filter_extra::CellInstanceFilter { pairs: indexed, tables }))
     }
 
+    /// Number the nuclides in this order, before any a material adds. OpenMC
+    /// has no counterpart; it keeps a model written by name running the same
+    /// bits as one that indexed a fixed nuclide list (the unresolved-range
+    /// random stream is keyed by nuclide index). A listed nuclide no material
+    /// holds is still loaded.
+    #[must_use]
+    pub fn nuclide_order(mut self, names: &[&str]) -> Self {
+        self.nuclide_order = names.iter().map(|&n| String::from(n)).collect();
+        self
+    }
+
     /// Lower to the transport's types. Surfaces, materials and nuclides are
-    /// numbered in order of first use.
+    /// numbered in order of first use (nuclides after any
+    /// [`Geometry::nuclide_order`]).
     #[must_use]
     pub fn lower(&self) -> Lowered {
         let mut l = Lowering::default();
         l.materials = self.materials.clone();
+        l.nuclide_names = self.nuclide_order.clone();
         l.surfaces = self.keep.surfaces.clone();
         for lattice in &self.keep.lattices {
             l.lattice(lattice);
@@ -2891,6 +2906,20 @@ impl Model {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// gh:#2234: [`Geometry::nuclide_order`] numbers the nuclides before any
+    /// material does, and the components follow.
+    #[test]
+    fn nuclide_order_fixes_the_nuclide_indices() {
+        let m = Material::new("m").add_nuclide("H1", 2.0).add_nuclide("O16", 1.0);
+        let sphere = crate::outrammc::Sphere(crate::outrammc::cm(1.0)).boundary_type(BoundaryType::Vacuum);
+        let g = crate::outrammc::Geometry::new(vec![crate::outrammc::Cell::new(&m, -&sphere)]);
+        assert_eq!(g.lower().nuclide_names, ["H1", "O16"]);
+        let l = g.nuclide_order(&["U235", "O16"]).lower();
+        assert_eq!(l.nuclide_names, ["U235", "O16", "H1"]);
+        let indices: Vec<usize> = l.materials[0].components.iter().map(|c| c.nuclide_idx).collect();
+        assert_eq!(indices, [2, 1]);
+    }
 
     #[test]
     fn regions_lower_to_reverse_polish_and_shared_things_are_numbered_once() {
