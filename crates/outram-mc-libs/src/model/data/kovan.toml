@@ -21,6 +21,7 @@ test_ids = [
     "crates/outram-mc-libs/tests/model_seker_layer.rs::a_delta_zone_cut_by_the_layer_faces_does_not_lose_histories",
     "crates/outram-mc-libs/tests/model_seker_layer.rs::the_beginner_layer_lowers_to_the_hand_built_hexagonal_lattice",
     "crates/outram-mc-libs/tests/region_temperature.rs::every_region_at_the_model_temperature_is_the_uniform_run_bit_for_bit",
+    "crates/outram-mc-libs/tests/seker_bed_outrammc_vs_assembly.rs::the_outrammc_bed_gives_the_assembly_builders_bits",
 ]
 
 [module."ace.rs"]
@@ -199,7 +200,7 @@ hash = "sha256:d00aee9588cee3867da8b5d9354a60572fe007773c9689abbf3d4e3e2c3706de"
 doc_hash = "sha256:1181c492bd4ac91ee36264ae4bb815e744b9c07abfa5943e4dd1de653feeb071"
 
 [targeted_run]
-commit = "500b280feb1c06e985e367125b2f6351f9119e76"
+commit = "ef0374746dfcbc619531787d7db2936cf581ce64"
 cargo_lock = "sha256:87f69fd7a83051c838c77f4a1e91a136beb9e2026437393642df918b207a368a"
 suite = "targeted"
 passed = [
@@ -241,4 +242,5 @@ targets = [
     "#15",
     "#16",
     "#17",
+    "#18",
 ]
