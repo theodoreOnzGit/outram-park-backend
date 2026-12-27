@@ -90,7 +90,7 @@ not GNDS names and no standard library holds.
 
 | model | why |
 |---|---|
-| Seker bed (`pebble_beds::htr10::seker::bed`) | its fuel balls are a double-heterogeneity universe; OpenMC has none. Tried: `model_xml` refuses with that message |
+| Seker bed (`pebble_beds::htr10::seker::bed`) | its fuel balls are a double-heterogeneity universe; OpenMC has none. Tried: `model_xml` refuses with that message. **CORRECTED 2026-12-27:** only this library builder; the Seker rungs of `tests/htr10_ladder_openmc.rs` are surface-tracked ordinary universes, already bit-identical with OpenMC in transport, and can be exported (round trip not yet run) |
 | HTR-10 (`nee_soon::htr10_rmc`) | materials bind thermal tables per nuclide entry, which the writer refuses, ~~and the assembled core is index-based, not an `openmc.Geometry`~~ (**CORRECTED 2026-12-27:** it is built as one, `htr10_rmc/core_shell.rs` and `htr10_mgxs/cells.rs`, then lowered). From the code; not tried |
 | HTTR (`nee_soon::httr`) | the control-rod absorber holds one element both bound and free, which OpenMC cannot express. From the code; not tried |
 
