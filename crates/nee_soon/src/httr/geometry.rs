@@ -178,7 +178,33 @@ struct Pins {
 /// against the spec, as the HTR-10 model checks its own counts, gh:#316).
 #[must_use]
 pub fn assemble_httr(rods: RodPositions, tracking: CompactTracking) -> AssembledHttr {
+    // Placeholders: only the index of each material matters here.
     let materials: Materials = (0..mat::COUNT).map(|m| openmc::Material::new(&format!("httr {m}"))).collect();
+    let built = build(rods, tracking, &materials);
+    AssembledHttr {
+        geometry: built.geometry.lower().geometry,
+        rods,
+        particles_per_rod: built.particles_per_rod,
+        fuel_rods: built.fuel_rods,
+    }
+}
+
+/// The core as `openmc.Geometry`, its cells filled with `materials` (the
+/// [`mat`] order, [`super::materials::httr_openmc_material_set`]), lowering to
+/// the [`super::materials::nuc`] slots.
+#[must_use]
+pub fn httr_openmc_geometry(rods: RodPositions, tracking: CompactTracking, materials: &[openmc::Material]) -> openmc::Geometry {
+    build(rods, tracking, materials).geometry.nuclide_slots(&super::materials::SLOTS)
+}
+
+/// [`build`]'s result.
+struct Built {
+    geometry: openmc::Geometry,
+    particles_per_rod: usize,
+    fuel_rods: usize,
+}
+
+fn build(rods: RodPositions, tracking: CompactTracking, materials: &[openmc::Material]) -> Built {
     let m = |i: usize| &materials[i];
     let vac = BoundaryType::Vacuum;
 
@@ -312,7 +338,7 @@ pub fn assemble_httr(rods: RodPositions, tracking: CompactTracking) -> Assembled
         let a = k as f64 * 60.0 * PI / 180.0;
         (k, spec::CR_HOLE_OFFSET * a.r_cos(), spec::CR_HOLE_OFFSET * a.r_sin())
     };
-    let rod_u = build_rod(&materials);
+    let rod_u = build_rod(materials);
     // Graphite of a holed column: inside the hexagon, outside each hole.
     let graphite_with_holes = |holes: &[usize]| {
         let region = holes.iter().fold(hex_in(&hex), |r, &k| r & !(-&hole_cyl[k] & !&z_hole));
@@ -405,9 +431,8 @@ pub fn assemble_httr(rods: RodPositions, tracking: CompactTracking) -> Assembled
     let root = openmc::Cell::new(&core, can(&pr, &z_bot, &z_top));
 
     let all: Vec<&openmc::Material> = materials.iter().collect();
-    AssembledHttr {
-        geometry: openmc::Geometry::new(vec![root]).materials(&all).lower().geometry,
-        rods,
+    Built {
+        geometry: openmc::Geometry::new(vec![root]).materials(&all),
         particles_per_rod: per_layer * spec::TRISO_LAYERS,
         fuel_rods,
     }

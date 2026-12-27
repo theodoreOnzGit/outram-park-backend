@@ -328,3 +328,26 @@ fn the_sab_note_names_the_law_source_the_loader_uses() {
         ThermalLawSource::Tapes => assert!(note.contains("published tapes"), "{note}"),
     }
 }
+
+/// Methodology: the named route (`httr_openmc_geometry`, lowered with the
+/// nuclide slots) against the slot-indexed route (`assemble_httr`,
+/// `httr_material_set`) the model was verified with; pass is equal geometry and
+/// every material density equal to the bit. Result (2026-12-27): equal.
+#[test]
+fn the_named_geometry_lowers_to_the_slot_model() {
+    use super::geometry::httr_openmc_geometry;
+    use super::materials::{httr_material_set, httr_openmc_material_set, HttrMaterialConfig};
+    let cfg = HttrMaterialConfig::benchmark(300.0);
+    let named = httr_openmc_geometry(RodPositions::CRITICAL, CompactTracking::Delta, &httr_openmc_material_set(cfg)).lower();
+    let indexed = assemble_httr(RodPositions::CRITICAL, CompactTracking::Delta).geometry;
+    assert_eq!(format!("{:?}", named.geometry), format!("{indexed:?}"));
+    let key = |m: &[outram_mc_libs::material::material::Material]| {
+        m.iter()
+            .map(|m| {
+                let c: Vec<_> = m.components.iter().map(|c| (c.nuclide_idx, c.atom_density.to_bits())).collect();
+                (m.id, m.name.clone(), m.temperature_kelvin.to_bits(), c)
+            })
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(key(&named.materials), key(&httr_material_set(cfg)));
+}

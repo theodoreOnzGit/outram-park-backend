@@ -31,9 +31,11 @@ use std::time::Instant;
 use nee_soon::htr10_rmc::materials::GraphiteLaw;
 use nee_soon::httr::{
     assemble_httr, compact_majorant, fuel_entropy_mesh, fuel_source_box, httr_material_set,
+    httr_openmc_geometry, httr_openmc_material_set,
     load_httr_nuclides, CompactTracking, HttrDataConfig, HttrMaterialConfig, HttrThermal,
     RodPositions, BENCHMARK_CRITICAL, BENCHMARK_SUBCRITICAL, BENCHMARK_TEMPERATURE_K, MCNP5_R1,
 };
+use outram_mc_libs::outrammc as openmc;
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings, ThreadCount};
 use outram_mc_libs::run_diagnostics::RunDiagnostics;
 
@@ -112,6 +114,7 @@ fn main() {
     println!("  nuclear data processed in {:.1} s", diag.data_seconds());
     let mats = httr_material_set(mcfg);
     let core = assemble_httr(rods, tracking);
+    let geometry = httr_openmc_geometry(rods, tracking, &httr_openmc_material_set(mcfg));
     println!(
         "  geometry: {} cells, {} universes, {} lattices; {} fuel rods x {} particles",
         core.geometry.cells.len(),
@@ -129,7 +132,7 @@ fn main() {
         let settings = KeffSettings { temperature_k: BENCHMARK_TEMPERATURE_K, compute: ComputeType::CpuMultiThread(threads), ..KeffSettings::new(histories, inactive, active).seed(seed0 + s) };
         let t = Instant::now();
         let r = diag.time_phase("transport (k-eigenvalue)", || {
-            match outram_mc_libs::outrammc::Model::from_parts(&core.geometry, &mats, fuel_source_box(), &settings).majorants(std::slice::from_ref(&maj)).entropy_mesh(Some(&mesh)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }
+            match openmc::Model::new(geometry.clone(), openmc::Settings::from_keff(&settings, fuel_source_box())).majorants(std::slice::from_ref(&maj)).entropy_mesh(Some(&mesh)).run(&nucs) { Ok(r) => r, Err(e) => panic!("{e}") }
         });
         let h_last = r.entropy.last().copied().unwrap_or(f64::NAN);
         println!(
@@ -144,7 +147,7 @@ fn main() {
         // run, and the active k split in halves (a drifting source shows
         // as a difference between them).
         let ent: Vec<String> = (1..=10)
-            .filter_map(|q| r.entropy.get(q * r.entropy.len() / 10 - 1))
+            .filter_map(|q| (q * r.entropy.len() / 10).checked_sub(1).and_then(|i| r.entropy.get(i)))
             .map(|h| format!("{h:.3}"))
             .collect();
         println!("    entropy at each tenth of the run [bits]: {}", ent.join(" "));

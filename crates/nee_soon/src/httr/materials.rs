@@ -392,7 +392,7 @@ const FE_METAL: &str = "c_Fe56";
 /// The table says which treatment the material **intends**; under the
 /// free-gas ablation the slot simply carries no law
 /// ([`httr_nuclide_slots`]).
-const SLOTS: [(&str, Option<&str>); nuc::COUNT] = [
+pub(crate) const SLOTS: [(&str, Option<&str>); nuc::COUNT] = [
     ("U234", Some(U_IN_UO2)),
     ("U235", Some(U_IN_UO2)),
     ("U238", Some(U_IN_UO2)),

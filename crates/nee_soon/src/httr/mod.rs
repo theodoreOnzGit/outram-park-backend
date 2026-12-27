@@ -122,7 +122,7 @@ use crate::htr10_rmc::data::{Htr10DataError, LoadProgress, TapeSource, Uo2Laws};
 use crate::htr10_rmc::data::{load_slots_with_progress};
 use crate::htr10_rmc::materials::GraphiteLaw;
 
-pub use geometry::{assemble_httr, AssembledHttr, CompactTracking};
+pub use geometry::{assemble_httr, httr_openmc_geometry, AssembledHttr, CompactTracking};
 pub use materials::{httr_material_set, httr_openmc_material_set, HttrMaterialConfig, HttrThermal};
 #[cfg(feature = "std")]
 pub use materials::{httr_nuclide_slots};

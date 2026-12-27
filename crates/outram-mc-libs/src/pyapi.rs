@@ -1376,6 +1376,9 @@ pub struct Geometry {
     keep: Keep,
     /// Nuclides numbered before any material's ([`Geometry::nuclide_order`]).
     nuclide_order: Vec<String>,
+    /// The thermal table of each position of `nuclide_order`, when it is a
+    /// slot list ([`Geometry::nuclide_slots`]); else empty.
+    slot_tables: Vec<Option<String>>,
 }
 
 /// Surfaces, universes and lattices to lower even where no cell of the root
@@ -1688,7 +1691,7 @@ impl Geometry {
     /// `openmc.Geometry(universe)`: a geometry rooted at `root`.
     #[must_use]
     pub fn from_universe(root: Universe) -> Self {
-        Geometry { root, materials: Vec::new(), periodic: Vec::new(), albedo: Vec::new(), boundaries: Vec::new(), id_order: false, keep: Keep::default(), nuclide_order: Vec::new() }
+        Geometry { root, materials: Vec::new(), periodic: Vec::new(), albedo: Vec::new(), boundaries: Vec::new(), id_order: false, keep: Keep::default(), nuclide_order: Vec::new(), slot_tables: Vec::new() }
     }
 
     /// `openmc.Materials([...])`: number these materials first, in this order.
@@ -1838,6 +1841,19 @@ impl Geometry {
         self
     }
 
+    /// The nuclide list the run will be given, where each position holds one
+    /// nuclide with one thermal treatment: lowering then places every
+    /// material entry by `(nuclide, table)`
+    /// ([`Material::bind_slots`]), `None` being the free-gas position.
+    ///
+    /// OpenMC has no equivalent: it binds tables to a whole material.
+    #[must_use]
+    pub fn nuclide_slots(mut self, slots: &[(&str, Option<&str>)]) -> Self {
+        self.nuclide_order = slots.iter().map(|&(name, _)| String::from(name)).collect();
+        self.slot_tables = slots.iter().map(|&(_, table)| table.map(String::from)).collect();
+        self
+    }
+
     /// Lower to the transport's types. Surfaces, materials and nuclides are
     /// numbered in order of first use (nuclides after any
     /// [`Geometry::nuclide_order`]).
@@ -1862,17 +1878,35 @@ impl Geometry {
             }
         }
         let dh_regions = l.dh.iter().map(|&u| l.materials_in(u)).collect();
-        let mut materials: Vec<CsgMaterial> = l
-            .materials
-            .iter()
-            .enumerate()
-            .map(|(i, m)| m.components_indexed(i as i32 + 1, |name| index_of(&mut l.nuclide_names, &String::from(name), |a, b| a == b)))
-            .collect();
-        // A second pass: a material may scatter isotropically off a nuclide
-        // that a later material numbers.
-        for (material, written) in materials.iter_mut().zip(&l.materials) {
-            material.isotropic_in_lab = written.isotropic_indices(&l.nuclide_names);
-        }
+        let materials: Vec<CsgMaterial> = if self.slot_tables.is_empty() {
+            let mut materials: Vec<CsgMaterial> = l
+                .materials
+                .iter()
+                .enumerate()
+                .map(|(i, m)| m.components_indexed(i as i32 + 1, |name| index_of(&mut l.nuclide_names, &String::from(name), |a, b| a == b)))
+                .collect();
+            // A second pass: a material may scatter isotropically off a nuclide
+            // that a later material numbers.
+            for (material, written) in materials.iter_mut().zip(&l.materials) {
+                material.isotropic_in_lab = written.isotropic_indices(&l.nuclide_names);
+            }
+            materials
+        } else {
+            let slot = |name: &str, table: Option<&str>| {
+                (0..self.slot_tables.len()).find(|&i| self.nuclide_order[i] == name && self.slot_tables[i].as_deref() == table)
+            };
+            l.materials
+                .iter()
+                .enumerate()
+                .map(|(i, m)| match m.bind_slots(slot) {
+                    Ok(mut bound) => {
+                        bound.id = m.composition.id.unwrap_or(i as i32 + 1);
+                        bound
+                    }
+                    Err(e) => panic!("{e}"),
+                })
+                .collect()
+        };
         let position = |surfaces: &[Surface], s: &Surface| surfaces.iter().position(|x| Arc::ptr_eq(&x.0, &s.0));
         let pairs: Vec<(usize, usize)> = self
             .periodic
