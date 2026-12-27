@@ -59,7 +59,7 @@ No pictures: the geometries are parser fixtures that are never transported.
 - **`rectangular_prism`** was not compared: its surface order may differ from
   OpenMC's `RectangularPrism`.
 - ~~The XML of our own reactor models has not been compared with OpenMC.~~
-  **CORRECTED 2026-12-27:** EBR-II only, as a round trip (below).
+  **CORRECTED 2026-12-27:** EBR-II and the MSRE only, as round trips (below).
 
 ## Reactor model: EBR-II, round trip (2026-12-27)
 
@@ -72,6 +72,19 @@ This is weaker than the table above. OpenMC reads our file rather than
 building the model itself, so it shows that the text is in the form OpenMC's
 writer produces, not that our ids, orders or values are what a Python script
 for this model would give. No test repeats it, and nothing was transported.
+
+## Reactor model: MSRE, round trip (2026-12-27)
+
+`nee_soon::msre_n1`'s default plan, in `Core` with the full thermal shield,
+rods at 20 in, out and 40 in, and the salt level at 100 cm
+(`StudyPlan::openmc_materials`, `Core::openmc_geometry`), written by
+`model_xml`, read and written again by OpenMC v0.16.0 the same way:
+**identical** (empty `diff`, 375 lines).
+
+Two limits. It is a round trip, as above. And this file **does not run in
+OpenMC**: the model names the INOR-8 nuclides processed at the solid's
+temperature with an `s` suffix (`Fe58s`, `Ni58s`, ...), which OpenMC warns are
+not GNDS names and no standard library holds.
 
 ## On `~(..)` (gh:#2233)
 
