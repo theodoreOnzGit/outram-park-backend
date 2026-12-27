@@ -495,6 +495,7 @@ fn main() {
             }
         })
         .collect();
+    let idx = |n: &str| names.iter().position(|k| *k == n).expect("nuclide");
     // Per-material S(a,b), as OpenMC does (gh:#462, #1581). Audited
     // 2026-11-14: C-12 / C-13 are only in the graphite compositions (core
     // graphite and the end mixtures made from it); H-1 is only in the shield

@@ -1016,6 +1016,7 @@ fn main() {
             }
         })
         .collect();
+    let idx = |n: &str| names.iter().position(|m| *m == n).expect("nuclide index");
 
     // Per-material S(a,b), as OpenMC does (gh:#462, #1581). Audited
     // 2026-11-14: H-1 is in the water (lct008), the solution and the water
