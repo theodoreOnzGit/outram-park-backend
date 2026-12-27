@@ -1,0 +1,49 @@
+# Builds the Lean proof draft under crates/petir/verification_and_validation/lean
+# and prints the axioms of every theorem. Fails on `sorry`, `admit` or a
+# declared `axiom`.
+name: petir lean
+
+on:
+  push:
+    branches: [develop, claude/relaxed-faraday-n4qogs]
+    paths:
+      - "crates/petir/verification_and_validation/lean/**"
+      - ".github/workflows/petir-lean.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+        working-directory: crates/petir/verification_and_validation/lean
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: No sorry, admit or declared axiom
+        run: |
+          if grep -rnwE 'sorry|admit|axiom|native_decide' --include='*.lean' PetirProofs PetirProofs.lean; then
+            exit 1
+          fi
+
+      - name: Build
+        run: |
+          lake update
+          lake exe cache get
+          lake build
+
+      - name: Axioms of every theorem
+        run: |
+          set -o pipefail
+          { echo 'import PetirProofs'
+            sed -nE 's/^theorem ([A-Za-z0-9_]+).*/#print axioms PetirProofs.\1/p' PetirProofs/*.lean
+          } > /tmp/Axioms.lean
+          lake env lean /tmp/Axioms.lean | tee axioms.txt
+          ! grep -q sorryAx axioms.txt

@@ -1,0 +1,76 @@
+# PETIR's maximum error against the standard library, on every platform
+# (maintainer goal, 2026-12-27). The test asserts the per-function bounds in
+# `crates/petir/tests/std_max_error.rs`; each job uploads its `ERR;` lines,
+# from which the V&V table is made.
+name: petir std max error
+
+on:
+  push:
+    branches: [develop, claude/relaxed-faraday-n4qogs]
+    paths:
+      - "crates/petir/**"
+      - ".github/workflows/petir-std-error.yml"
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: never
+  CARGO_NET_RETRY: 2
+
+jobs:
+  max-error:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false # every platform must report its numbers
+      matrix:
+        include:
+          - { name: linux-x86_64-glibc, os: ubuntu-latest, target: x86_64-unknown-linux-gnu }
+          - { name: linux-aarch64-glibc, os: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu }
+          - { name: linux-x86_64-musl, os: ubuntu-latest, target: x86_64-unknown-linux-musl }
+          - { name: linux-i686-glibc, os: ubuntu-latest, target: i686-unknown-linux-gnu }
+          - { name: windows-x86_64-msvc, os: windows-latest, target: x86_64-pc-windows-msvc }
+          - { name: windows-aarch64-msvc, os: windows-11-arm, target: aarch64-pc-windows-msvc }
+          - { name: macos-aarch64, os: macos-latest, target: aarch64-apple-darwin }
+          - { name: macos-x86_64, os: macos-15-intel, target: x86_64-apple-darwin }
+          - { name: wasm32-wasip1, os: ubuntu-latest, target: wasm32-wasip1 }
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: C toolchain for 32-bit and musl
+        if: matrix.target == 'i686-unknown-linux-gnu' || matrix.target == 'x86_64-unknown-linux-musl'
+        run: sudo apt-get update && sudo apt-get install -y gcc-multilib musl-tools
+
+      - name: wasmtime
+        if: matrix.target == 'wasm32-wasip1'
+        uses: bytecodealliance/actions/wasmtime/setup@v1
+
+      - name: Target
+        shell: bash
+        run: rustup target add ${{ matrix.target }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: petir-std-error-${{ matrix.name }}
+          cache-on-failure: true
+
+      - name: Maximum error against the standard library
+        shell: bash
+        env:
+          CARGO_TARGET_WASM32_WASIP1_RUNNER: wasmtime
+        run: |
+          set -o pipefail
+          cargo test --release -p petir --target ${{ matrix.target }} \
+            --test std_max_error -- --nocapture 2>&1 | tee ${{ matrix.name }}.log
+
+      - name: Record the platform
+        if: always()
+        shell: bash
+        run: |
+          { echo "runner ${{ matrix.os }}, target ${{ matrix.target }}"; uname -a; rustc --version; } >> ${{ matrix.name }}.log
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: std-max-error-${{ matrix.name }}
+          path: ${{ matrix.name }}.log

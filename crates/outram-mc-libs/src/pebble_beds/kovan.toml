@@ -163,6 +163,7 @@ test_ids = [
     "crates/outram-mc-libs/tests/ring_rpt_hunt_lessons.rs::rpt_inner_radius_respects_the_geometric_ceiling",
     "crates/outram-mc-libs/tests/ring_rpt_model_matches_openmc_deck.rs::ring_rpt_fuel_annulus_matches_the_openmc_deck",
     "crates/outram-mc-libs/tests/ring_rpt_model_matches_openmc_deck.rs::the_annulus_volume_equals_the_triso_volume_it_stands_in_for",
+    "crates/outram-mc-libs/tests/seker_bed_outrammc_vs_assembly.rs::the_outrammc_bed_gives_the_assembly_builders_bits",
     "crates/outram-mc-libs/tests/stats_move_fingerprints.rs::fhr_explicit_triso_delta_is_bit_identical",
     "crates/outram-mc-libs/tests/tracking_trace.rs::a_delta_trace_reports_the_sampling_it_did",
     "crates/outram-mc-libs/tests/tracking_trace.rs::a_majorant_too_low_shows_as_violations",
@@ -1889,16 +1890,16 @@ passed = [
     "#157",
     "#158",
     "#159",
-    "#160",
     "#161",
     "#162",
     "#163",
     "#164",
+    "#165",
 ]
 failed = []
 
 [targeted_run]
-commit = "500b280feb1c06e985e367125b2f6351f9119e76"
+commit = "ef0374746dfcbc619531787d7db2936cf581ce64"
 cargo_lock = "sha256:87f69fd7a83051c838c77f4a1e91a136beb9e2026437393642df918b207a368a"
 suite = "targeted"
 passed = [
@@ -1954,16 +1955,16 @@ passed = [
     "#151",
     "#152",
     "#154",
-    "#161",
     "#162",
     "#163",
     "#164",
+    "#165",
 ]
 failed = [
     "#18",
     "#117",
     "#127",
-    "#160",
+    "#161",
 ]
 targets = [
     "#0",
@@ -2042,4 +2043,5 @@ targets = [
     "#163",
     "#164",
     "#165",
+    "#166",
 ]
