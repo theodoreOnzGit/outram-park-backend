@@ -1,7 +1,8 @@
 # Maximum error of PETIR's maths against the standard library
 
 **Test:** `tests/std_max_error.rs`. **CI:** `.github/workflows/petir-std-error.yml`,
-run 52030622261, commit `1df1cbd4f`, 2026-12-27, rustc 1.99.1, release build,
+run 52030622261, commit `1df1cbd4f`, 2026-12-27 (the `specfunc::gamma` row:
+run 52035283939, commit `b6f1f4aca`, after the fix in finding 6), rustc 1.99.1, release build,
 CPU only. All 7 tests pass on all 9 platforms; none is skipped or ignored.
 **AI-written, not yet reviewed by a human.**
 
@@ -267,7 +268,7 @@ below `-2^31 + 2`, 0 differ.
 | `specfunc::cos_gsl \|x\|<=1e6` | eps | 0.5 | 0.5 | 0.5 | 0.5 | 0.5 | 0.5 | 0.5 | 1 | 0.5 |
 | `specfunc::erf` | ulp | 1 | 1 | 1 | 1 | 4 | 3 | 3 | 3 | 1 |
 | `specfunc::erfc` | ulp | 3 | 4 | 3 | 4 | 5 | 5 | 7 | 7 | 4 |
-| `specfunc::gamma` | ulp | 4.2e+15 (711) | 4.2e+15 (711) | 4.2e+15 (711) | 4.2e+15 (711) | 4.2e+15 (711) | 4.2e+15 (711) | 4.2e+15 (711) | 4.2e+15 (711) | 4.2e+15 (711) |
+| `specfunc::gamma` | ulp | 4.2e+15 (134) | 4.2e+15 (134) | 4.2e+15 (134) | 4.2e+15 (134) | 4.2e+15 (134) | 4.2e+15 (134) | 4.2e+15 (134) | 4.2e+15 (134) | 4.2e+15 (134) |
 | `specfunc::gamma x>=0` | ulp | 33 (135) | 34 (135) | 33 (135) | 32 (135) | 33 (135) | 33 (135) | 33 (135) | 33 (135) | 32 (135) |
 | `specfunc::ln_gamma` | eps | 17 | 17 | 17 | 17 | 17.5 | 17 | 16.5 | 16.5 | 17 |
 | `specfunc::sin_gsl \|x\|<=100` | eps | 0.5 | 0.5 | 0.5 | 0.5 | 0.5 | 0.5 | 0.5 | 0.5 | 0.5 |

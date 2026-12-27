@@ -281,7 +281,7 @@ const BOUNDS: &[(&str, f64, u64)] = &[
     ("specfunc::cos_gsl |x|<=1e6", 1.0, 0),
     ("specfunc::erf", 4.0, 0),
     ("specfunc::erfc", 7.0, 0),
-    ("specfunc::gamma", 4215838226556627.0, 711),
+    ("specfunc::gamma", 4215838226556627.0, 134),
     ("specfunc::gamma x>=0", 34.0, 135),
     ("specfunc::ln_gamma", 17.5, 0),
     ("specfunc::sin_gsl |x|<=100", 0.5, 0),
