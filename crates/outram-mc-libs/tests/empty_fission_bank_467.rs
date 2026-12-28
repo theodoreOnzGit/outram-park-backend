@@ -45,12 +45,7 @@ fn heu_sphere(r: f64) -> (Geometry, Vec<Material>, Vec<Nuclide>, SourceBox) {
         Nuclide::from_core("U238").unwrap(),
     ];
     let heu = named_material(1, "HEU", &[("U234", 4.9184e-4), ("U235", 4.4994e-2), ("U238", 2.4984e-3)], 293.6);
-    let geom = Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, r, BoundaryType::Vacuum)], vec![Cell::material(
-            1,
-            inside(0).tokens(),
-            0,
-            293.6,
-        )], vec![Universe::new(0, vec![0])], vec![], 0);
+    let geom = outram_mc_libs::vv::one_sphere(r, BoundaryType::Vacuum, true, Some(293.6));
     let h = r / 3f64.sqrt();
     let sb = SourceBox { lower: Position::new(-h, -h, -h), upper: Position::new(h, h, h) };
     (geom, vec![heu], nuclides, sb)

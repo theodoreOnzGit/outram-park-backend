@@ -36,12 +36,8 @@
 #[path = "common/named_material.rs"]
 mod named_material;
 use named_material::named_material_in;
-use outram_mc_libs::geometry::cell::{inside};
-use outram_mc_libs::geometry::cell::{Cell, CellFill};
-use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
+use outram_mc_libs::geometry::surface::BoundaryType;
 use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::compute::ThreadCount;
@@ -130,12 +126,7 @@ fn sphere_serial_and_parallel_drivers_are_bit_identical_under_openmc_seeding() {
 /// FixedSource seed layout (methodology item 2).
 #[test]
 fn fixed_source_samples_on_openmc_source_stream_seeds() {
-    let geom = Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 50.0, BoundaryType::Vacuum)], vec![Cell::fill(
-            1,
-            inside(0).tokens(),
-            CellFill::Void,
-            Position::ZERO,
-        )], vec![Universe::new(0, vec![0])], vec![], 0);
+    let geom = outram_mc_libs::vv::one_sphere(50.0, BoundaryType::Vacuum, false, None);
     let (lo, hi) = (Position::new(-2.0, -3.0, -4.0), Position::new(2.0, 3.0, 4.0));
     let src = FixedSource::Box { lower: lo, upper: hi, energy_ev: 2.0e6 };
     let st = outram_mc_libs::outrammc::Settings::fixed_source(3, 2).seed(SEED);

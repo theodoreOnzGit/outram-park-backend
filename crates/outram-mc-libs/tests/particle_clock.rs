@@ -33,12 +33,9 @@
 //! (An earlier draft of this comment said "7.2327 ns ... 6.7e-16 relative".
 //! Both were written before the test ran and neither was the measured value.)
 
-use outram_mc_libs::geometry::cell::{inside};
-use outram_mc_libs::geometry::cell::{Cell, CellFill};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
+use outram_mc_libs::geometry::surface::BoundaryType;
 use outram_mc_libs::physics::fixed_source::{
     FixedSource, };
 use outram_mc_libs::physics::track_output::TrackRecorder;
@@ -53,12 +50,7 @@ const E0: f64 = 1.0e6;
 /// centre streams exactly `R` cm and leaks. No collisions, so the flight time
 /// is analytic and the clock has nowhere to hide.
 fn void_ball() -> Geometry {
-    Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, R, BoundaryType::Vacuum)], vec![Cell::fill(
-            1,
-            inside(0).tokens(),
-            CellFill::Void,
-            Position::ZERO,
-        )], vec![Universe::new(0, vec![0])], vec![], 0)
+    outram_mc_libs::vv::one_sphere(R, BoundaryType::Vacuum, false, None)
 }
 
 fn flux_tally() -> Tally {

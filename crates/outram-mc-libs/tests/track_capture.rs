@@ -12,12 +12,9 @@
 //! A 2000-history point source in a void sphere and in an absorbing sphere:
 //! identical history counts and identical tallies, with 64 tracks captured.
 
-use outram_mc_libs::geometry::cell::{inside};
-use outram_mc_libs::geometry::cell::{Cell, CellFill};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
+use outram_mc_libs::geometry::surface::BoundaryType;
 use outram_mc_libs::physics::fixed_source::{
     FixedSource, };
 use outram_mc_libs::physics::track_output::{TrackEvent, TrackRecorder};
@@ -27,12 +24,7 @@ use outram_mc_libs::tally::tally::{ScoreType, Tally};
 const R: f64 = 5.0;
 
 fn void_sphere() -> Geometry {
-    Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, R, BoundaryType::Vacuum)], vec![Cell::fill(
-            1,
-            inside(0).tokens(),
-            CellFill::Void,
-            Position::ZERO,
-        )], vec![Universe::new(0, vec![0])], vec![], 0)
+    outram_mc_libs::vv::one_sphere(R, BoundaryType::Vacuum, false, None)
 }
 
 fn flux_tally() -> Tally {

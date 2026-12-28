@@ -409,6 +409,27 @@ pub fn bare_sphere(
     (lowered.geometry, lowered.materials)
 }
 
+/// One sphere at the origin as cell 1, written with `outrammc` and lowered:
+/// filled by the caller's material 0, or void when `filled` is false. A cell
+/// given no temperature keeps none. The drivers take the material itself.
+#[must_use]
+pub fn one_sphere(
+    radius_cm: f64,
+    boundary: crate::geometry::surface::BoundaryType,
+    filled: bool,
+    temperature_k: Option<f64>,
+) -> crate::geometry::geometry::Geometry {
+    let material = crate::pyapi::Material::new("");
+    let surface = crate::pyapi::Sphere(crate::pyapi::cm_exact(radius_cm)).boundary_type(boundary);
+    let fill = if filled { crate::pyapi::Fill::from(&material) } else { crate::pyapi::Fill::Void };
+    let mut cell = crate::pyapi::Cell::new(fill, -&surface).id(1);
+    if let Some(t) = temperature_k {
+        cell = cell.temperature(uom::si::f64::ThermodynamicTemperature::new::<uom::si::thermodynamic_temperature::kelvin>(t));
+    }
+    let materials: &[&crate::pyapi::Material] = if filled { &[&material] } else { &[] };
+    crate::pyapi::Geometry::new(vec![cell]).materials(materials).lower().geometry
+}
+
 /// One `(name, [(nuclide, atoms per barn-cm)])` row as an `openmc.Material`
 /// at 293.6 K.
 fn material_from(row: &(&str, &[(&str, f64)])) -> crate::pyapi::Material {

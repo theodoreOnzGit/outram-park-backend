@@ -31,13 +31,8 @@
 #[path = "common/named_material.rs"]
 mod named_material;
 use named_material::named_material;
-use outram_mc_libs::geometry::cell::{inside};
-use outram_mc_libs::geometry::cell::{Cell, CellFill};
-use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::Material;
+use outram_mc_libs::geometry::surface::BoundaryType;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::fixed_source::{FixedSource};
 use outram_mc_libs::tally::filter::FilterKind;
@@ -48,12 +43,7 @@ use outram_mc_libs::tally::tally::{ScoreType, Tally};
 fn hydrogen_p1_over_p0_is_two_thirds_through_transport() {
     let nuclides = vec![Nuclide::from_core("H1").unwrap()];
     let mats = vec![named_material(1, "H", &[("H1", 6.6e-2)], 293.6)];
-    let geom = Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 30.0, BoundaryType::Reflective)], vec![Cell::fill(
-            1,
-            inside(0).tokens(),
-            CellFill::Material(0),
-            Position::ZERO,
-        )], vec![Universe::new(0, vec![0])], vec![], 0);
+    let geom = outram_mc_libs::vv::one_sphere(30.0, BoundaryType::Reflective, true, None);
     let mut tally = Tally::new(676, "P_l scatter matrix", vec![
             FilterKind::energy(vec![1.0e3, 2.0e4]),
             FilterKind::energy_out(vec![1.0e-5, 2.0e7]),

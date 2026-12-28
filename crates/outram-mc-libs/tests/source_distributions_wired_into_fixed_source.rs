@@ -59,21 +59,18 @@
 //! the right moments and the importance weight reaches the tally.
 
 use outram_mc_libs::outrammc::stats;
-use outram_mc_libs::geometry::cell::{inside};
 use std::sync::Arc;
 
-use outram_mc_libs::geometry::cell::{Cell, CellFill};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::{Direction, Position};
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
+use outram_mc_libs::geometry::surface::BoundaryType;
 use outram_mc_libs::physics::fixed_source::{
     FixedSource, };
 use outram_mc_libs::prelude::{
     AngleKind, Distribution, EnergyKind, IndependentSource, SpatialDistribution, SpatialKind,
 };
 use outram_mc_libs::rng::openmc_seeding::OpenMcSeeding;
-use outram_mc_libs::source::angle::{IsotropicAngle, MonodirectionalAngle};
+use outram_mc_libs::source::angle::MonodirectionalAngle;
 use outram_mc_libs::source::energy::{EnergyDist, Monoenergetic};
 use outram_mc_libs::source::spatial::{PointSource, SpatialDist};
 use outram_mc_libs::tally::filter::FilterKind;
@@ -84,12 +81,7 @@ const A: f64 = 4.0;
 const H: f64 = 3.0;
 
 fn void_sphere() -> Geometry {
-    Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, R, BoundaryType::Vacuum)], vec![Cell::fill(
-            1,
-            inside(0).tokens(),
-            CellFill::Void,
-            Position::ZERO,
-        )], vec![Universe::new(0, vec![0])], vec![], 0)
+    outram_mc_libs::vv::one_sphere(R, BoundaryType::Vacuum, false, None)
 }
 
 fn mixture_energy() -> Distribution {

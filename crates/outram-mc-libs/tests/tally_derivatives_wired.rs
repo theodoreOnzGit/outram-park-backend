@@ -41,13 +41,9 @@
 #[path = "common/named_material.rs"]
 mod named_material;
 use named_material::named_material_in;
-use outram_mc_libs::geometry::cell::{inside};
-use outram_mc_libs::geometry::cell::{Cell, CellFill};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::Material;
+use outram_mc_libs::geometry::surface::BoundaryType;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::derivative_run::{DerivativeSpec};
 use outram_mc_libs::physics::delta_tracking::Majorant;
@@ -58,12 +54,7 @@ use outram_mc_libs::tally::derivative::{DerivativeVariable, TallyDerivative};
 use outram_mc_libs::tally::tally::ScoreType;
 
 fn reflective_sphere(r: f64) -> Geometry {
-    Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, r, BoundaryType::Reflective)], vec![Cell::fill(
-            1,
-            inside(0).tokens(),
-            CellFill::Material(0),
-            Position::ZERO,
-        )], vec![Universe::new(0, vec![0])], vec![], 0)
+    outram_mc_libs::vv::one_sphere(r, BoundaryType::Reflective, true, None)
 }
 
 #[test]

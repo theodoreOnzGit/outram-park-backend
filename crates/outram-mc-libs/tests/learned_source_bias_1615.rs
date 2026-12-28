@@ -22,12 +22,9 @@
 //! Printed with `--nocapture`; the shielded-room measurement is in
 //! `verification_and_validation/stats_epic_493/497_learned_importance.md`.
 
-use outram_mc_libs::geometry::cell::{inside};
-use outram_mc_libs::geometry::cell::{Cell, CellFill};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
+use outram_mc_libs::geometry::surface::BoundaryType;
 use outram_mc_libs::physics::fixed_source::{FixedSource};
 use outram_mc_libs::physics::variance_reduction::VarianceReduction;
 use outram_mc_libs::physics::weight_windows::WeightWindows;
@@ -40,12 +37,7 @@ const N_BATCHES: usize = 10;
 const N_PER_SEED: usize = 20_000;
 
 fn void_sphere() -> Geometry {
-    Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 6.0, BoundaryType::Vacuum)], vec![Cell::fill(
-            1,
-            inside(0).tokens(),
-            CellFill::Void,
-            Position::ZERO,
-        )], vec![Universe::new(0, vec![0])], vec![], 0)
+    outram_mc_libs::vv::one_sphere(6.0, BoundaryType::Vacuum, false, None)
 }
 
 fn analog_box() -> FixedSource {

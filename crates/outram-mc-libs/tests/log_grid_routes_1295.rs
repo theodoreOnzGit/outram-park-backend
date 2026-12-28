@@ -41,13 +41,10 @@
 //! `docs/profiling/log_grid_index_1295.md`.
 #![cfg(feature = "std")] // reads ENDF tapes, threads (gh:#1605)
 
-use outram_mc_libs::geometry::cell::{inside};
 use njoy_outram_park_fork::reference_data::reference_endf;
-use outram_mc_libs::geometry::cell::Cell;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
+use outram_mc_libs::geometry::surface::BoundaryType;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::material::speed::SpeedTier;
 use outram_mc_libs::pebble_beds::delta_tracking::Majorant;
@@ -58,12 +55,7 @@ use outram_mc_libs::vv::godiva;
 use petir::mathf::RealMath;
 
 fn sphere(r_cm: f64) -> Geometry {
-    Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, r_cm, BoundaryType::Vacuum)], vec![Cell::material(
-            1,
-            inside(0).tokens(),
-            0,
-            godiva::TEMPERATURE_K,
-        )], vec![Universe::new(0, vec![0])], vec![], 0)
+    outram_mc_libs::vv::one_sphere(r_cm, BoundaryType::Vacuum, true, Some(godiva::TEMPERATURE_K))
 }
 
 fn grid() -> Vec<f64> {
