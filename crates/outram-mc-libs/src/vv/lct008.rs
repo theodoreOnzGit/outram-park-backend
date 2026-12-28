@@ -5,7 +5,8 @@
 //!
 //! The committed `mit-crpg/benchmarks` OpenMC cards for cases 1, 2 and 8
 //! (`verification_and_validation/icsbep/leu-comp-therm-008/`, Paul Romano, MIT
-//! licence), parsed into materials and a CSG lattice, plus the geometry
+//! licence), the geometry read by [`crate::openmc_xml`] and the materials by
+//! [`parse_materials`], plus the geometry
 //! self-check and LCT-008's pin in a reflective square cell. `no_std` +
 //! `alloc`: the cards are compiled in, nothing here reads a file, prints or
 //! loads nuclear data.
@@ -16,10 +17,14 @@
 //! unchanged. Two things changed shape so the module can be `no_std`:
 //!
 //! - the case is an argument ([`Case`]) instead of a process-wide `OnceLock`,
-//!   and the parsed lattice bookkeeping ([`Model`]) is returned by
+//!   and the lattice bookkeeping ([`Model`]) is returned by
 //!   [`build_geometry_and_model`] instead of stashed in a static;
 //! - [`check_geometry`] returns a [`GeometryCheck`] instead of printing, and
 //!   the omission report is [`omissions_report`], a list of lines.
+//!
+//! **2026-12-28 (gh:#2234):** the geometry is no longer parsed here; the
+//! library's XML reader builds it. Byte-identical to the old builder's for all
+//! 17 cases and both row orders.
 //!
 //! The std glue (the `--case` switch, the printed lines) stays in
 //! `examples/common/lct008_model.rs`, which re-exports this module, so every
@@ -37,12 +42,11 @@ use core::str::FromStr;
 #[allow(unused_imports)]
 use petir::mathf::RealMath;
 
-use crate::geometry::cell::{Cell, CellFill, HalfSpaceSense, RegionToken, SurfaceToken};
+use crate::geometry::cell::{CellFill, SurfaceToken};
 use crate::geometry::geometry::Geometry;
 use crate::geometry::lattice::{Lattice, RectLattice};
 use crate::geometry::position::{Direction, Position};
-use crate::geometry::surface::{BoundaryType, SurfaceKind};
-use crate::geometry::universe::Universe;
+use crate::geometry::surface::BoundaryType;
 use crate::material::material::{Material, NuclideComponent};
 use crate::material::material_sab::{assign_material_sab, MaterialSab};
 use crate::material::nuclide::Nuclide;
@@ -301,6 +305,17 @@ pub struct MaterialSpec {
     pub sab: Option<String>,
 }
 
+/// Whitespace-separated numbers inside `<tag> … </tag>`.
+pub fn block<T: FromStr>(body: &str, tag: &str) -> Vec<T> {
+    elements(body, tag)
+        .first()
+        .unwrap_or_else(|| panic!("missing <{tag}>"))
+        .1
+        .split_whitespace()
+        .map(|t| num(t, tag))
+        .collect()
+}
+
 /// Every `<material>` card of `xml`, in file order.
 pub fn parse_materials(xml: &str) -> Vec<MaterialSpec> {
     let xml = strip_comments(xml);
@@ -471,172 +486,69 @@ pub struct Model {
 /// canonical build); `false` builds the y-mirror the self-check compares
 /// against.
 pub fn build_geometry_and_model(case: Case, materials: &[Material], reverse_rows: bool) -> (Geometry, Model) {
-    let xml = strip_comments(case.geometry_xml());
-
-    // --- surfaces -------------------------------------------------------
-    let mut surf_index: BTreeMap<i32, usize> = BTreeMap::new();
-    let mut surfaces: Vec<SurfaceKind> = Vec::new();
-    for (a, _) in elements(&xml, "surface") {
-        let id: i32 = num(attr(a, "id").expect("surface id"), "surface id");
-        let ty = attr(a, "type").expect("surface type");
-        let c: Vec<f64> = attr(a, "coeffs")
-            .expect("surface coeffs")
-            .split_whitespace()
-            .map(|t| num(t, "surface coeff"))
-            .collect();
-        let bc = match attr(a, "boundary") {
-            Some("vacuum") => BoundaryType::Vacuum,
-            Some("reflective") => BoundaryType::Reflective,
-            Some(other) => panic!("unhandled boundary {other:?} on surface {id}"),
-            None => BoundaryType::Transmissive,
-        };
-        let s = match ty {
-            "z-cylinder" => SurfaceKind::z_cylinder(c[0], c[1], c[2], bc),
-            "z-plane" => SurfaceKind::z_plane(c[0], bc),
-            "sphere" => SurfaceKind::sphere(c[0], c[1], c[2], c[3], bc),
-            other => panic!("unhandled surface type {other:?} on surface {id}"),
-        };
-        surf_index.insert(id, surfaces.len());
-        surfaces.push(s);
-    }
-
-    // --- lattices -------------------------------------------------------
-    // Universe ids are collected first: a lattice's `<universes>` block names
-    // them, and so does every cell's `universe=` attribute.
-    let lat_blocks = elements(&xml, "lattice");
-    let cell_blocks = elements(&xml, "cell");
-    let mut uni_ids: Vec<i32> = Vec::new();
-    for (a, _) in &cell_blocks {
-        let u: i32 = num(attr(a, "universe").expect("cell universe"), "cell universe");
-        if !uni_ids.contains(&u) {
-            uni_ids.push(u);
-        }
-    }
-    uni_ids.sort_unstable();
-    let uni_index: BTreeMap<i32, usize> =
-        uni_ids.iter().enumerate().map(|(i, &u)| (u, i)).collect();
-
-    let mut lat_index: BTreeMap<i32, usize> = BTreeMap::new();
-    let mut lattices: Vec<Lattice> = Vec::new();
-    let mut model_lattices: BTreeMap<i32, RectLattice> = BTreeMap::new();
-    for (a, body) in &lat_blocks {
-        let id: i32 = num(attr(a, "id").expect("lattice id"), "lattice id");
-        let dim: Vec<usize> = attr(a, "dimension")
-            .expect("lattice dimension")
-            .split_whitespace()
-            .map(|t| num(t, "dimension"))
-            .collect();
-        assert_eq!(dim.len(), 2, "lattice {id} is not 2-D; not handled here");
-        let (nx, ny) = (dim[0], dim[1]);
-        let ll: Vec<f64> = block(body, "lower_left");
-        let pitch: Vec<f64> = block(body, "pitch");
-        let rows: Vec<i32> = block(body, "universes");
-        assert_eq!(
-            rows.len(),
-            nx * ny,
-            "lattice {id}: {} entries for a {nx}×{ny} grid",
-            rows.len()
-        );
-
-        // OpenMC writes lattice rows from the TOP down — the first row is the
-        // one at maximum y (`openmc/lattice.py`, `Lattice.universes` docs, and
-        // the XML writer's row ordering). This crate's flat index runs with iy
-        // increasing along +y. Reversing the rows here is the whole of that
-        // conversion, and getting it wrong mirrors the core in y — a defect
-        // that produces a perfectly plausible wrong k. `check_geometry` tests
-        // the convention against the data itself.
-        // Every lattice in this model is centred on its own frame — asserted
-        // below — which is what makes the reversal a pure mirror.
-        assert!(
-            (ll[1] + 0.5 * ny as f64 * pitch[1]).abs() < 1.0e-9,
-            "lattice {id} is not centred in y; the mirror argument in \
-             `check_geometry` does not apply"
-        );
-        let mut universes = vec![0usize; nx * ny];
-        for row in 0..ny {
-            let iy = if reverse_rows { ny - 1 - row } else { row };
-            for ix in 0..nx {
-                let uid = rows[row * nx + ix];
-                universes[nx * iy + ix] = *uni_index
-                    .get(&uid)
-                    .unwrap_or_else(|| panic!("lattice {id} names unknown universe {uid}"));
-            }
-        }
-        let rect = RectLattice::new(id, [nx, ny, 1], Position::new(ll[0], ll[1], 0.0), [pitch[0], pitch[1], 1.0], universes);
-        model_lattices.insert(id, rect.clone());
-        lat_index.insert(id, lattices.len());
-        lattices.push(Lattice::Rect(rect));
-    }
-
-    // --- cells ----------------------------------------------------------
-    let mat_index: BTreeMap<i32, usize> = materials
-        .iter()
-        .enumerate()
-        .map(|(i, m)| (m.id, i))
-        .collect();
-    let mut cells: Vec<Cell> = Vec::new();
-    let mut universes: Vec<Universe> = uni_ids
-        .iter()
-        .map(|&id| Universe::new(id, Vec::new()))
-        .collect();
-    let mut wrapper: BTreeMap<i32, i32> = BTreeMap::new();
-    let mut uni_fill: BTreeMap<i32, i32> = BTreeMap::new();
-    for (a, _) in &cell_blocks {
-        let id: i32 = num(attr(a, "id").expect("cell id"), "cell id");
-        let uid: i32 = num(attr(a, "universe").expect("cell universe"), "cell universe");
-        let region = parse_region(attr(a, "region").expect("cell region"), &surf_index, id);
-        let fill = match (attr(a, "material"), attr(a, "fill")) {
-            (Some(m), None) => {
-                let mid: i32 = num(m, "cell material");
-                CellFill::Material(
-                    *mat_index
-                        .get(&mid)
-                        .unwrap_or_else(|| panic!("cell {id} names unknown material {mid}")),
-                )
-            }
-            (None, Some(f)) => {
-                let fid: i32 = num(f, "cell fill");
-                // A fill id names a lattice if one has that id, else a universe.
-                // The two id spaces are disjoint in this model, and that is
-                // asserted rather than assumed.
-                match (lat_index.get(&fid), uni_index.get(&fid)) {
-                    (Some(_), Some(_)) => {
-                        panic!("cell {id}: fill {fid} is ambiguous — both a lattice and a universe")
-                    }
-                    (Some(&l), None) => {
-                        wrapper.insert(uid, fid);
-                        CellFill::Lattice(l)
-                    }
-                    (None, Some(&u)) => {
-                        uni_fill.insert(uid, fid);
-                        CellFill::Universe(u)
-                    }
-                    (None, None) => panic!("cell {id}: fill {fid} is neither lattice nor universe"),
-                }
-            }
-            (Some(_), Some(_)) => panic!("cell {id} has both a material and a fill"),
-            (None, None) => panic!("cell {id} has neither a material nor a fill"),
-        };
-        let cell = match fill {
-            CellFill::Material(m) => Cell::material(id, region, m, TEMP_K),
-            other => Cell::fill(id, region, other, Position::ZERO),
-        };
-        universes[uni_index[&uid]].cell_indices.push(cells.len());
-        cells.push(cell);
-    }
-
-    let model = Model {
-        lattices: model_lattices,
-        wrapper,
-        uni_fill,
-        uni_ids: uni_ids.clone(),
+    let (mut geom, cards) = match crate::openmc_xml::read_geometry(case.materials_xml(), case.geometry_xml(), TEMP_K) {
+        Ok((read, cards)) => (read.geometry, cards),
+        Err(e) => panic!("LCT-008 {case:?}: {e}"),
     };
 
-    let root = uni_index[&0];
-    (
-        Geometry::new(surfaces, cells, universes, lattices, root),
-        model,
-    )
+    // Cells name materials by their position in the XML; the caller's list may
+    // be in another order, so go through the material ids.
+    for cell in &mut geom.cells {
+        if let CellFill::Material(card) = cell.fill {
+            let id = cards[card].id;
+            match materials.iter().position(|m| m.id == id) {
+                Some(slot) => cell.fill = CellFill::Material(slot),
+                None => panic!("cell {} names unknown material {id}", cell.id),
+            }
+        }
+    }
+
+    // The reader reads rows top-down, as OpenMC does; the self-check asks for
+    // the y-mirror. Both need every lattice centred, so the mirror is pure.
+    for lattice in &mut geom.lattices {
+        let Lattice::Rect(rect) = lattice else { panic!("LCT-008 has no hexagonal lattice") };
+        let [nx, ny, nz] = rect.n;
+        assert_eq!(nz, 1, "lattice {} is not 2-D; not handled here", rect.id);
+        assert!(
+            (rect.lower_left.y + 0.5 * ny as f64 * rect.pitch[1]).abs() < 1.0e-9,
+            "lattice {} is not centred in y; the mirror argument in `check_geometry` does not apply",
+            rect.id
+        );
+        if !reverse_rows {
+            for row in 0..ny / 2 {
+                for ix in 0..nx {
+                    rect.universes.swap(nx * row + ix, nx * (ny - 1 - row) + ix);
+                }
+            }
+        }
+    }
+
+    let uni_ids: Vec<i32> = geom.universes.iter().map(|u| u.id).collect();
+    let mut model_lattices: BTreeMap<i32, RectLattice> = BTreeMap::new();
+    for lattice in &geom.lattices {
+        if let Lattice::Rect(rect) = lattice {
+            model_lattices.insert(rect.id, rect.clone());
+        }
+    }
+    let mut wrapper: BTreeMap<i32, i32> = BTreeMap::new();
+    let mut uni_fill: BTreeMap<i32, i32> = BTreeMap::new();
+    for universe in &geom.universes {
+        for &c in &universe.cell_indices {
+            match geom.cells[c].fill {
+                CellFill::Lattice(l) => {
+                    if let Lattice::Rect(rect) = &geom.lattices[l] {
+                        wrapper.insert(universe.id, rect.id);
+                    }
+                }
+                CellFill::Universe(u) => {
+                    uni_fill.insert(universe.id, geom.universes[u].id);
+                }
+                _ => {}
+            }
+        }
+    }
+    let model = Model { lattices: model_lattices, wrapper, uni_fill, uni_ids };
+    (geom, model)
 }
 
 /// The one-line summary the examples print after the canonical build.
@@ -689,55 +601,6 @@ impl GeometryCheck {
             ),
         ]
     }
-}
-
-/// Whitespace-separated numbers inside `<tag> … </tag>`.
-pub fn block<T: FromStr>(body: &str, tag: &str) -> Vec<T> {
-    elements(body, tag)
-        .first()
-        .unwrap_or_else(|| panic!("missing <{tag}>"))
-        .1
-        .split_whitespace()
-        .map(|t| num(t, tag))
-        .collect()
-}
-
-/// A region in these files is a space-separated list of signed surface ids, all
-/// intersected — no unions, complements or parentheses appear. Anything else is
-/// rejected loudly rather than silently mis-parsed.
-pub fn parse_region(
-    text: &str,
-    surf_index: &BTreeMap<i32, usize>,
-    cell_id: i32,
-) -> Vec<RegionToken> {
-    let mut tokens = Vec::new();
-    for t in text.split_whitespace() {
-        assert!(
-            t.chars()
-                .all(|c| c.is_ascii_digit() || c == '-' || c == '+'),
-            "cell {cell_id}: region token {t:?} is not a signed surface id \
-             (unions/complements are not handled)"
-        );
-        let signed: i32 = num(t, "region surface");
-        let idx = *surf_index
-            .get(&signed.abs())
-            .unwrap_or_else(|| panic!("cell {cell_id}: region names unknown surface {signed}"));
-        let sense = if signed < 0 {
-            HalfSpaceSense::Inside
-        } else {
-            HalfSpaceSense::Outside
-        };
-        let first = tokens.is_empty();
-        tokens.push(RegionToken::HalfSpace {
-            surface_idx: idx,
-            sense,
-        });
-        if !first {
-            tokens.push(RegionToken::Intersection);
-        }
-    }
-    assert!(!tokens.is_empty(), "cell {cell_id}: empty region");
-    tokens
 }
 
 // ---------------------------------------------------------------------------

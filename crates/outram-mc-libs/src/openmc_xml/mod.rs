@@ -114,6 +114,27 @@ fn part<'a>(root: &'a tree::Node, name: &str) -> Result<&'a tree::Node, XmlError
     }
 }
 
+/// The geometry of a `geometry.xml`, with the material cards its cells index,
+/// for a caller that builds its own materials (`vv::lct008`).
+pub(crate) fn read_geometry(
+    materials_xml: &str,
+    geometry_xml: &str,
+    temperature_default: f64,
+) -> Result<(XmlGeometry, Vec<MaterialCard>), XmlError> {
+    let (materials, geometry) = match (tree::parse(materials_xml), tree::parse(geometry_xml)) {
+        (Ok(materials), Ok(geometry)) => (materials, geometry),
+        (Err(e), _) | (_, Err(e)) => return Err(e),
+    };
+    let cards = match materials::read(&materials) {
+        Ok(cards) => cards,
+        Err(e) => return Err(e),
+    };
+    match geometry::read(&geometry, &cards, temperature_default) {
+        Ok(geometry) => Ok((geometry, cards)),
+        Err(e) => Err(e),
+    }
+}
+
 fn assemble(
     materials: &tree::Node,
     geometry: &tree::Node,
