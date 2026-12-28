@@ -19,7 +19,7 @@ pub struct MaterialCard {
     /// `(nuclide, atoms/barn-cm)`.
     pub nuclides: Vec<(String, f64)>,
     /// S(a,b) table names.
-    pub sab: Vec<String>,
+    pub sab: Vec<(String, f64)>,
 }
 
 /// A translated model.

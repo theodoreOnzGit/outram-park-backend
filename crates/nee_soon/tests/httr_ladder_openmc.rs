@@ -11,10 +11,12 @@
 //! run_deck.py`. Both read ENDF/B-VIII.0 HDF5 data. Pass: the same XML as the
 //! reference was made from (a digest), then k by generation, the combined k,
 //! the source bank after each generation but the last, and the tracks of the
-//! first histories, all equal to the bit.
+//! first histories, all equal to the bit. The same XML is then read back and
+//! run (the XML round trip): k by generation and those source banks must be
+//! the reference's too.
 //!
 //! Results, 2026-12-28 (500 particles, 2 inactive + 3 active batches):
-//! all four identical: one fuel pin in a reflecting box, one fuel block in a
+//! all four identical, the XML round trip included: one fuel pin in a reflecting box, one fuel block in a
 //! reflecting hexagonal prism, the 7-column cluster with the central control
 //! column, and the full core.
 //!
@@ -28,6 +30,11 @@
 //! lines here.
 
 #![cfg(feature = "std")]
+
+/// `seker_bed_xml_keff`'s reader of a `model.xml`, for the run from the file.
+#[path = "../../outram-mc-libs/examples/seker_bed_xml_keff.rs"]
+#[allow(dead_code)]
+mod runner;
 
 use nee_soon::httr::geometry::{httr_block_rung, httr_cluster_rung, httr_openmc_geometry, httr_pin_rung, CompactTracking};
 use nee_soon::httr::materials::{httr_openmc_material_set, HttrMaterialConfig};
@@ -123,6 +130,31 @@ fn run(name: &str, geometry: openmc::Geometry, particles: usize, half: [f64; 3],
     let k: Vec<u64> = result.k_by_generation.iter().map(|k| k.to_bits()).collect();
     assert_eq!(k, reference.k, "{name}: k by generation");
     assert_eq!(result.k_combined.map(|(k, std)| (k.to_bits(), std.to_bits())), Some(reference.combined), "{name}: combined k");
+
+    // The XML round trip: the written file, read back and run.
+    let back = match outram_mc_libs::openmc_xml::read_model(&xml) {
+        Ok(back) => back,
+        Err(e) => panic!("{name}: {e}"),
+    };
+    let library = match std::env::var("OUTRAM_ICSBEP_XS") {
+        Ok(dir) => std::path::PathBuf::from(dir),
+        Err(e) => panic!("OUTRAM_ICSBEP_XS: {e}"),
+    };
+    let (file_materials, file_nuclides) = runner::materials(&back, &library);
+    let file_geometry = &back.geometry.geometry;
+    let mut iteration = CsgPowerIteration::new(file_geometry, &file_materials, &file_nuclides, source, &keff);
+    for (batch, expected) in reference.banks.iter().enumerate() {
+        assert!(iteration.step(file_geometry, &file_materials, &file_nuclides).is_some(), "{name}: file batch {}", batch + 1);
+        assert_eq!(bank_digest(&iteration.source_sites()), *expected, "{name}: file run, source bank after batch {}", batch + 1);
+    }
+    let mut k = Vec::new();
+    runner::record(file_geometry, &file_materials, &file_nuclides, source, &keff, 0.0, &mut |line| {
+        if let ["k", _, bits, _] = line.split(' ').collect::<Vec<_>>()[..] {
+            k.push(u64::from_str_radix(bits, 16).ok());
+        }
+    });
+    let expected: Vec<Option<u64>> = reference.k.iter().map(|k| Some(*k)).collect();
+    assert_eq!(k, expected, "{name}: file run, k by generation");
 
     let (model, nuclides) = model(geometry, plain);
     let mut iteration = CsgPowerIteration::new(&model.geometry, &model.materials, &nuclides, source, &keff);

@@ -47,8 +47,9 @@ pub struct MaterialCard {
     pub percent: Percent,
     /// `(nuclide, fraction)` in file order, all positive.
     pub nuclides: Vec<(String, f64)>,
-    /// S(alpha, beta) table names.
-    pub sab: Vec<String>,
+    /// `(table, fraction)` of each S(alpha, beta) table, as OpenMC's
+    /// `Material::add_s_alpha_beta`; the fraction defaults to 1.
+    pub sab: Vec<(String, f64)>,
     /// `<isotropic>`: nuclides that scatter isotropically in the laboratory
     /// frame.
     pub isotropic: Vec<String>,
@@ -193,9 +194,16 @@ fn material(node: &Node) -> Result<MaterialCard, XmlError> {
     };
     let mut sab = Vec::new();
     for table in node.each("sab") {
-        // A `fraction` below 1 mixes the table with free gas: not read.
-        match table.only(&["name"]).and_then(|()| table.required("name")) {
-            Ok(name) => sab.push(name.to_string()),
+        if let Err(e) = table.only(&["name", "fraction"]) {
+            return Err(e);
+        }
+        let fraction = match table.field("fraction").map(|t| number(t, "sab fraction")) {
+            None => 1.0,
+            Some(Ok(f)) => f,
+            Some(Err(e)) => return Err(e),
+        };
+        match table.required("name") {
+            Ok(name) => sab.push((name.to_string(), fraction)),
             Err(e) => return Err(e),
         }
     }

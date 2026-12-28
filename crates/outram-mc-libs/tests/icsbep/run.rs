@@ -109,7 +109,7 @@ pub fn materials(model: &Model) -> (Vec<Material>, Vec<Nuclide>) {
     let mut table_names: Vec<&str> = Vec::new();
     let mut entries = Vec::new();
     for (material, card) in model.materials.iter().enumerate() {
-        for table in &card.sab {
+        for (table, fraction) in &card.sab {
             let index = table_names
                 .iter()
                 .position(|t| t == table)
@@ -124,7 +124,7 @@ pub fn materials(model: &Model) -> (Vec<Material>, Vec<Nuclide>) {
                         material,
                         nuclide,
                         table: index,
-                        fraction: 1.0,
+                        fraction: *fraction,
                     });
                 }
             }

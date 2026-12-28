@@ -331,7 +331,7 @@ fn lattice(node: &Node, universes: &BTreeMap<i32, usize>) -> Result<(i32, RectLa
     Ok((id, rect))
 }
 
-/// A hexagonal lattice of `y` orientation (`HexLattice`, `src/lattice.cpp`).
+/// A hexagonal lattice of either orientation (`HexLattice`, `src/lattice.cpp`).
 fn hex_lattice(
     node: &Node,
     universes: &BTreeMap<i32, usize>,
@@ -346,9 +346,11 @@ fn hex_lattice(
         Ok(id) => id,
         Err(e) => return Err(e),
     };
-    if node.field("orientation").is_some_and(|o| o != "y") {
-        return Err(XmlError::Unsupported(format!("hex lattice {id}: only orientation `y`")));
-    }
+    let orientation = match node.field("orientation") {
+        None | Some("y") => HexOrientation::Y,
+        Some("x") => HexOrientation::X,
+        Some(o) => return Err(XmlError::Invalid(format!("hex lattice {id}: orientation `{o}`"))),
+    };
     let universe = |u: i32| match universes.get(&u) {
         Some(&index) => Ok(index),
         None => Err(XmlError::Invalid(format!("lattice {id}: unknown universe {u}"))),
@@ -387,15 +389,46 @@ fn hex_lattice(
     };
     let hex = HexLattice {
         id,
-        orientation: HexOrientation::Y,
+        orientation,
         n_rings,
         n_axial,
         center: Position::new(center[0], center[1], center.get(2).copied().unwrap_or(0.0)),
         pitch: [pitch[0], pitch.get(1).copied().unwrap_or(0.0)],
-        universes: hex_rows_y(n_rings, n_axial, &mapped),
+        universes: match orientation {
+            HexOrientation::Y => hex_rows_y(n_rings, n_axial, &mapped),
+            HexOrientation::X => hex_rows_x(n_rings, n_axial, &mapped),
+        },
         outer,
     };
     Ok((id, hex))
+}
+
+/// The skewed square array from the drawn rows of an `x` hex lattice:
+/// `HexLattice::fill_lattice_x`, `src/lattice.cpp`, operation for operation.
+pub(super) fn hex_rows_x(n_rings: usize, n_axial: usize, words: &[i32]) -> Vec<i32> {
+    let n = n_rings as isize;
+    let side = 2 * n - 1;
+    let mut out = alloc::vec![HEX_NONE; (side * side) as usize * n_axial];
+    let mut next = words.iter().copied();
+    for m in 0..n_axial as isize {
+        let mut y = n - 1;
+        // One drawn row: `count` tiles, each one step to the right.
+        let mut row = |a: isize, y: isize, count: isize| {
+            for i in a..a + count {
+                let index = side * side * m + side * (y + n - 1) + (i + n - 1);
+                out[index as usize] = next.next().unwrap_or(HEX_NONE);
+            }
+        };
+        for k in 0..n - 1 {
+            row(-(n - 1), y, k + n);
+            y -= 1;
+        }
+        for k in 0..n {
+            row(-(n - 1) + k, y, side - k);
+            y -= 1;
+        }
+    }
+    out
 }
 
 /// The skewed square array from the drawn rows of a `y` hex lattice:
