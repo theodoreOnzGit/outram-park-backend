@@ -60,7 +60,7 @@ jobs:
 
   parity:
     needs: library
-    # The prebuilt OpenMC library and shim were built on Ubuntu 24.04.
+    # The prebuilt OpenMC library was built on Ubuntu 24.04.
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     strategy:
@@ -75,9 +75,9 @@ jobs:
       - name: Benchmark models
         run: git submodule update --init --depth 1 upstream/mit-crpg-benchmarks
 
-      # libopenmc.so and PETIR's maths shim, prebuilt. Only that folder of the
+      # libopenmc.so, prebuilt, and the PETIR shim's source. Only that folder of the
       # ACE submodule is fetched: the rest is several hundred MB of tables.
-      - name: OpenMC and the PETIR shim
+      - name: OpenMC library and the PETIR shim source
         run: |
           ace=reference-data/ace
           git -C "$ace" init -q
@@ -85,12 +85,6 @@ jobs:
           git -C "$ace" sparse-checkout set openmc-bit-parity
           git -C "$ace" fetch -q --depth 1 --filter=blob:none origin "$(git rev-parse HEAD:$ace)"
           git -C "$ace" checkout -q FETCH_HEAD
-
-      - name: The shim was built from this PETIR
-        run: |
-          git rev-parse HEAD:crates/petir/src HEAD:crates/petir/Cargo.toml \
-            | diff - reference-data/ace/openmc-bit-parity/petir.tree \
-            || { echo "PETIR changed: run reference-data/ace/openmc-bit-parity/rebuild.sh"; exit 1; }
 
       - uses: actions/cache/restore@v4
         with:
@@ -113,6 +107,12 @@ jobs:
           key: icsbep
           cache-on-failure: true
 
+      # Built from source every run, so it always matches this PETIR.
+      - name: Build the PETIR shim
+        run: |
+          cargo build --release --manifest-path reference-data/ace/openmc-bit-parity/shim/Cargo.toml \
+            --target-dir target/petir-shim
+
       - name: Build
         run: cargo test --release -p outram-mc-libs --features icsbep-suite --test icsbep --no-run
 
@@ -127,7 +127,7 @@ jobs:
           fi
           echo "OUTRAM_ICSBEP_FULL_REF=$RUNNER_TEMP/ref" >> "$GITHUB_ENV"
           openmc="$PWD/reference-data/ace/openmc-bit-parity"
-          LD_PRELOAD="$openmc/libpetir_libm_shim.so" LD_LIBRARY_PATH="$openmc" \
+          LD_PRELOAD="$PWD/target/petir-shim/release/libpetir_libm_shim.so" LD_LIBRARY_PATH="$openmc" \
             venv/bin/python crates/outram-mc-libs/verification_and_validation/icsbep/openmc_suite/openmc_inputs/dump_parity.py \
               --full --lib "$openmc/libopenmc.so" --xs xs/endfb-viii.0-hdf5/cross_sections.xml \
               --work "$RUNNER_TEMP/work" --out "$RUNNER_TEMP/ref" --shard ${{ matrix.shard }} --shards $SHARDS

@@ -24,7 +24,11 @@ for label, files in [("openmc", {n: f"{refs}/{n}.h5" for n in ["U234","U235","U2
     geom = openmc.Geometry([openmc.Cell(fill=m, region=-s)])
     st = openmc.Settings(); st.particles = 5000; st.batches = 30; st.inactive = 5; st.seed = 1
     openmc.Model(geom, mats, st).export_to_model_xml(f"{d}/model.xml")
-    env = dict(os.environ, LD_PRELOAD=os.path.join(os.path.dirname(binary), "../../libpetir_libm_shim.so"))
+    # Built from source: `cargo build --release --manifest-path
+    # reference-data/ace/openmc-bit-parity/shim/Cargo.toml --target-dir target/petir-shim`.
+    shim = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                        "../../../../../target/petir-shim/release/libpetir_libm_shim.so")
+    env = dict(os.environ, LD_PRELOAD=os.path.normpath(shim))
     r = subprocess.run([binary, "-s", "1"], cwd=d, env=env, capture_output=True, text=True)
     if r.returncode:
         sys.exit(r.stdout[-2000:] + r.stderr[-2000:])
