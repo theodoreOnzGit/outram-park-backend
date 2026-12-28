@@ -56,6 +56,13 @@ pub struct PageMetadata {
     /// The kind of work the page declares itself (JSON-LD `@type`, Open
     /// Graph `og:type`, `citation_*` tags), when it does.
     pub kind: Option<SourceType>,
+    /// When the page says it was last changed, as it writes it.
+    pub modified: String,
+    /// The ISBN the page gives, if any.
+    pub isbn: String,
+    /// Where the page's own sources disagree: each a value that was **not**
+    /// used and where it came from, for the researcher to judge.
+    pub disagreements: Vec<String>,
 }
 
 /// What kind of work a web citation is.
@@ -383,7 +390,53 @@ pub fn page_metadata(html: &str, page_url: &str) -> PageMetadata {
         None
     };
 
-    PageMetadata { title, authors, publisher, published, doi, canonical, kind }
+    let mut modified = first(&m, &["dc.date.modified", "dcterms.modified"]);
+    modified = or(modified, ld_field("dateModified"));
+    modified = or(modified, first(&m, &["article:modified_time", "og:updated_time", "last-modified"]));
+    let mut isbn = first(&m, &["citation_isbn", "books:isbn"]);
+    isbn = or(isbn, ld_field("isbn"));
+
+    let mut disagreements = Vec::new();
+    disagree(&mut disagreements, "Title", &title, plain, &[
+        ("citation tags", first(&m, &["citation_title", "dc.title"])),
+        ("JSON-LD", ld_field("headline")),
+        ("Open Graph", first(&m, &["og:title"])),
+    ]);
+    disagree(&mut disagreements, "Publication date", &published, day, &[
+        ("citation tags", first(&m, &["citation_publication_date", "citation_date", "citation_online_date", "dc.date"])),
+        ("JSON-LD", ld_field("datePublished")),
+        ("Open Graph", first(&m, &["article:published_time"])),
+    ]);
+    disagree(&mut disagreements, "DOI", &doi, plain, &[
+        ("citation tags", doi_in(&first(&m, &["citation_doi", "dc.identifier", "prism.doi"]))),
+        ("JSON-LD", doi_in(&ld_field("identifier"))),
+    ]);
+
+    PageMetadata { title, authors, publisher, published, doi, canonical, kind, modified, isbn, disagreements }
+}
+
+/// `s` for comparing text: whitespace and case aside.
+fn plain(s: &str) -> String {
+    clean(s).to_lowercase()
+}
+
+/// The day of a date, however its parts are separated. A date giving less
+/// than a day is compared as it is.
+fn day(s: &str) -> String {
+    let d = s.trim().replace('/', "-");
+    d.get(..10).unwrap_or(&d).to_string()
+}
+
+/// Note every source whose value for `field` differs from the one `used`.
+fn disagree(out: &mut Vec<String>, field: &str, used: &str, form: fn(&str) -> String, sources: &[(&str, String)]) {
+    for (source, value) in sources {
+        let (a, b) = (form(used), form(value));
+        // A date to the month or year agrees with a day inside it.
+        let within = field == "Publication date" && (a.starts_with(&b) || b.starts_with(&a));
+        if !value.is_empty() && a != b && !within {
+            out.push(format!("{field}: {source} says \u{201c}{value}\u{201d}"));
+        }
+    }
 }
 
 /// Whether `href` names a scheme other than `http`/`https` (`javascript:`,
@@ -409,7 +462,8 @@ pub fn is_web_url(url: &str) -> bool {
         None => return false,
     };
     let host = rest.split(['/', '?', '#']).next().unwrap_or_default();
-    !host.is_empty() && !u.contains(char::is_whitespace)
+    // A user name or password in an address is a credential: never stored.
+    !host.is_empty() && !host.contains('@') && !u.contains(char::is_whitespace)
 }
 
 /// `url` in the form two addresses of one page share: no scheme, no
@@ -428,7 +482,7 @@ pub fn url_identity(url: &str) -> String {
     format!("{host}{path}")
 }
 
-/// A web page as the researcher saves it (the Save Web Citation form).
+/// A web page as the researcher saves it (the Ingest Website form).
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct WebCitation {
     /// The address the researcher opened or pasted.
@@ -456,6 +510,13 @@ pub struct WebCitation {
     pub notes: String,
     /// Open or Proprietary (`Access::Restricted`).
     pub access: Access,
+    /// When the page says it was last changed; empty when unknown.
+    pub modified: String,
+    /// ISBN; empty when none.
+    pub isbn: String,
+    /// What else the page's sources say (and the address reached, when the
+    /// canonical one differs): kept in the notes, never in the citation.
+    pub also_stated: Vec<String>,
 }
 
 impl WebCitation {
@@ -464,7 +525,16 @@ impl WebCitation {
     /// and edits it before [`save`]. A Proprietary default, as the PDF
     /// ingest has (§41: unknown provenance never becomes Open silently).
     pub fn from_page(original_url: &str, final_url: &str, accessed: &str, meta: &PageMetadata) -> Self {
-        let final_url = if meta.canonical.is_empty() { final_url.trim().to_string() } else { meta.canonical.clone() };
+        let reached = final_url.trim();
+        let mut also_stated = meta.disagreements.clone();
+        let final_url = if meta.canonical.is_empty() {
+            reached.to_string()
+        } else {
+            if url_identity(&meta.canonical) != url_identity(reached) {
+                also_stated.push(format!("Address: the page was reached at {reached}, and names {} as canonical", meta.canonical));
+            }
+            meta.canonical.clone()
+        };
         let mut c = WebCitation {
             original_url: original_url.trim().to_string(),
             final_url,
@@ -478,6 +548,9 @@ impl WebCitation {
             kind: meta.kind.unwrap_or_default(),
             notes: String::new(),
             access: Access::Restricted,
+            modified: meta.modified.clone(),
+            isbn: meta.isbn.clone(),
+            also_stated,
         };
         c.citekey = c.suggested_citekey();
         c
@@ -546,6 +619,8 @@ impl WebCitation {
         put("doi", &self.doi);
         put("organization", &self.publisher);
         put("date", &self.published);
+        put("isbn", &self.isbn);
+        put("lastmodified", &self.modified);
         put("entrysubtype", self.kind.subtype().unwrap_or_default());
         Ok(entry)
     }
@@ -564,6 +639,12 @@ impl WebCitation {
             s.push_str(&format!("- Opened as: <{}>\n", self.original_url.trim()));
         }
         s.push_str(&format!("- Accessed: {}\n", self.accessed.trim()));
+        if !self.modified.trim().is_empty() {
+            s.push_str(&format!("- Last modified: {}\n", self.modified.trim()));
+        }
+        for other in &self.also_stated {
+            s.push_str(&format!("- Also stated: {}\n", clean(other)));
+        }
         s.push_str("\n## Summary\n\n");
         if !self.notes.trim().is_empty() {
             s.push_str(self.notes.trim());
@@ -664,7 +745,8 @@ pub fn save(root: &KovanRoot, c: &WebCitation) -> Result<String, WebCitationErro
     if !is_timestamp(c.accessed.trim()) {
         return Err(WebCitationError::Accessed);
     }
-    if !is_web_url(&c.original_url) && !c.original_url.trim().is_empty() {
+    let bad = |u: &str| !u.trim().is_empty() && !is_web_url(u);
+    if bad(&c.original_url) || bad(&c.final_url) {
         return Err(WebCitationError::Invalid(WebPageError::Url));
     }
     let key = match CiteKey::parse(c.citekey.trim()) {
@@ -836,6 +918,42 @@ mod tests {
         let bad_url = WebCitation { final_url: "ftp://new.org/p".into(), original_url: String::new(), citekey: "x3".into(), ..taken.clone() };
         assert!(matches!(save(&root, &bad_url), Err(WebCitationError::Invalid(WebPageError::Url))));
         assert_eq!(std::fs::read_to_string(root.bibliography_path()).expect("bib"), before, "nothing written by a refusal");
+    }
+
+    /// Disagreeing sources are reported, not silently dropped; agreement and
+    /// a coarser date are not disagreement; last-modified and ISBN are read;
+    /// a canonical address other than the one reached is kept in the notes;
+    /// an address carrying a password is refused.
+    #[test]
+    fn disagreements_are_kept_and_credentials_refused() {
+        let html = r#"<head><meta name="citation_title" content="Right title">
+            <meta name="citation_publication_date" content="2002/10">
+            <meta name="citation_isbn" content="978-0-00-000000-2">
+            <meta property="og:title" content="RIGHT  title">
+            <meta property="article:published_time" content="2002-10-01T00:00:00Z">
+            <meta property="article:modified_time" content="2026-01-02">
+            <script type="application/ld+json">{"@type":"Article","headline":"Other title","datePublished":"1999-01-01"}</script>
+            <link rel="canonical" href="https://example.org/canonical"></head>"#;
+        let m = page_metadata(html, "https://example.org/reached");
+        assert_eq!(m.title, "Right title");
+        assert_eq!((m.modified.as_str(), m.isbn.as_str()), ("2026-01-02", "978-0-00-000000-2"));
+        assert_eq!(m.disagreements.len(), 2, "{:?}", m.disagreements);
+        assert!(m.disagreements[0].contains("Other title") && m.disagreements[1].contains("1999-01-01"));
+
+        let (_d, root) = root();
+        let mut c = WebCitation::from_page("https://example.org/reached", "https://example.org/reached", NOW, &m);
+        c.citekey = "k2002".into();
+        let key = save(&root, &c).expect("saved");
+        let notes = std::fs::read_to_string(root.paper_markdown(&key)).expect("notes");
+        assert!(notes.contains("Other title") && notes.contains("reached at https://example.org/reached"), "{notes}");
+        assert!(notes.contains("- Last modified: 2026-01-02"));
+        let bib = std::fs::read_to_string(root.bibliography_path()).expect("bib");
+        assert!(bib.contains("978-0-00-000000-2") && bib.contains("lastmodified"), "{bib}");
+
+        assert!(!is_web_url("https://user:secret@example.org/x"));
+        assert!(is_web_url("https://example.org/a@b"));
+        let creds = WebCitation { original_url: "https://u:p@e.org".into(), citekey: "x".into(), ..c.clone() };
+        assert!(matches!(save(&root, &creds), Err(WebCitationError::Invalid(WebPageError::Url))));
     }
 
     /// Handover §3, manual ingestion: a pasted address with everything

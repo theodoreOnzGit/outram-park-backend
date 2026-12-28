@@ -66,6 +66,10 @@ pub mod index;
 pub mod ingest;
 #[cfg(feature = "std")]
 pub mod web_citation;
+
+/// Website records after saving: listing and attachments.
+#[cfg(feature = "std")]
+pub mod web_record;
 #[cfg(feature = "std")]
 pub mod interop;
 #[cfg(feature = "std")]

@@ -1,4 +1,5 @@
-//! The **Save Web Citation** window (GitHub #2159) and **Open in External
+//! The **Ingest Website** window (GitHub #2159; ~~Save Web Citation~~,
+//! renamed 2026-12-28) and **Open in External
 //! Browser** (#2160): cite a web page from its pasted address.
 //!
 //! Every field can be typed by hand, so saving never depends on the page
@@ -23,10 +24,14 @@ pub type Fetched = (String, PageMetadata);
 pub type Fetch = fn(&str) -> Result<Fetched, String>;
 
 /// Fetch `url` and read its metadata.
-fn fetch_page(url: &str) -> Result<Fetched, String> {
+pub(super) fn fetch_page(url: &str) -> Result<Fetched, String> {
+    if !is_web_url(url) {
+        return Err("only http and https addresses, without a user name or password".to_string());
+    }
     let request = HttpRequest { method: "GET".to_string(), url: url.to_string(), headers: Vec::new(), body: None };
     let agent = crate::lookup_net::user_agent(None);
-    let response = match HttpBackend::for_agent(&agent).fetch(&request) {
+    // Public addresses only: the URL, and every redirect, is untrusted.
+    let response = match HttpBackend::public_web(&agent).fetch(&request) {
         Ok(r) => r,
         Err(e) => return Err(format!("could not read the page: {e}")),
     };
@@ -35,6 +40,13 @@ fn fetch_page(url: &str) -> Result<Fetched, String> {
     }
     if response.body.starts_with(b"%PDF") {
         return Err("this address is a PDF: download it and use Ingest PDF".to_string());
+    }
+    let html_type = response.content_type.as_deref().is_none_or(|t| {
+        let t = t.to_ascii_lowercase();
+        t.contains("html") || t.starts_with("text/")
+    });
+    if !html_type {
+        return Err("this address is not a web page; enter the details by hand".to_string());
     }
     let html = String::from_utf8_lossy(&response.body);
     let meta = web_citation::page_metadata(&html, &response.url);
@@ -50,6 +62,8 @@ pub struct WebCiteForm {
     fetch: Fetch,
     fetching: Option<Receiver<Result<Fetched, String>>>,
     saving: Option<Receiver<Result<String, String>>>,
+    /// Enter was pressed in the address field last frame.
+    entered: bool,
     /// What went wrong, or what was filled in.
     message: String,
     /// Where each button was drawn, for the test's clicks.
@@ -66,6 +80,7 @@ impl Default for WebCiteForm {
             fetch: fetch_page,
             fetching: None,
             saving: None,
+            entered: false,
             message: String::new(),
             #[cfg(test)]
             buttons: Default::default(),
@@ -120,6 +135,9 @@ impl WebCiteForm {
                     fill(&mut c.publisher, &from.publisher);
                     fill(&mut c.published, &from.published);
                     fill(&mut c.doi, &from.doi);
+                    fill(&mut c.modified, &from.modified);
+                    fill(&mut c.isbn, &from.isbn);
+                    c.also_stated = from.also_stated;
                     if c.kind == SourceType::default() {
                         c.kind = from.kind;
                     }
@@ -200,7 +218,7 @@ impl WebCiteForm {
         let width = (screen.width() - 32.0).clamp(240.0, 560.0);
         let mut open = true;
         let mut cancel = false;
-        egui::Window::new("Save web citation")
+        egui::Window::new("Ingest Website")
             .open(&mut open)
             .collapsible(false)
             .resizable(false)
@@ -219,6 +237,11 @@ impl WebCiteForm {
                     }
                     let busy = self.fetching.is_some() || self.saving.is_some();
                     let web = is_web_url(self.citation.original_url.trim());
+                    // Enter in the address field reads the page.
+                    let entered = std::mem::take(&mut self.entered);
+                    if entered && web && !busy {
+                        self.start_fetch(ui.ctx());
+                    }
                     ui.horizontal_wrapped(|ui| {
                         let read = ui.add_enabled(web && !busy, egui::Button::new("Read page details"));
                         let browse = ui.add_enabled(web, egui::Button::new("Open in External Browser"));
@@ -256,14 +279,24 @@ impl WebCiteForm {
 
     fn fields(&mut self, ui: &mut egui::Ui) {
         let c = &mut self.citation;
-        text(ui, "Address (paste the page's URL)", &mut c.original_url);
+        let name = ui.label("Address (paste the page's URL, then press Enter)");
+        let address = ui.add(egui::TextEdit::singleline(&mut c.original_url).desired_width(f32::INFINITY)).labelled_by(name.id);
+        self.entered = address.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
         text(ui, "Title (required)", &mut c.title);
         text(ui, "Author or organisation", &mut c.author);
         text(ui, "Publisher or website", &mut c.publisher);
         text(ui, "Published (as the page gives it)", &mut c.published);
+        text(ui, "Last modified (as the page gives it)", &mut c.modified);
         text(ui, "DOI", &mut c.doi);
+        text(ui, "ISBN", &mut c.isbn);
         text(ui, "Address after redirects (empty: the same)", &mut c.final_url);
         text(ui, "Accessed (UTC)", &mut c.accessed);
+        if !c.also_stated.is_empty() {
+            ui.colored_label(ui.visuals().warn_fg_color, "The page's sources disagree. Check these; they are kept in the notes:");
+            for other in &c.also_stated {
+                ui.label(other);
+            }
+        }
         ui.label("Kind");
         egui::ComboBox::from_id_salt("web_cite_kind").selected_text(c.kind.label()).show_ui(ui, |ui| {
             for kind in SourceType::ALL {
