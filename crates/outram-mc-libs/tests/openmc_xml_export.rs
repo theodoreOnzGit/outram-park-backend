@@ -14,6 +14,9 @@
 //!
 //! All nine files are identical. This shows the writer agrees on these shapes;
 //! it says nothing about shapes none of the six models uses.
+//!
+//! **2026-12-28:** two library benchmark models, Godiva and Jemima (`vv`),
+//! are identical too.
 
 #![cfg(feature = "std")]
 
@@ -506,4 +509,29 @@ fn temperature_settings_are_written_as_openmc_writes_them() {
     };
     let want = "  <temperature_default>300.0</temperature_default>\n  <temperature_multipole>true</temperature_multipole>\n  <temperature_tolerance>50.0</temperature_tolerance>\n";
     assert!(xml.contains(want), "{xml}");
+}
+
+/// Run settings shared by the benchmark twins: 1000 particles, 10 batches, 2
+/// inactive, a box source.
+fn benchmark_settings(lo: [f64; 3], hi: [f64; 3]) -> openmc::Settings {
+    openmc::Settings::new(1000, 10, 2, lo.map(cm), hi.map(cm))
+}
+
+/// The library's own benchmark models (`vv`), written as XML.
+#[test]
+fn godiva_model_xml() {
+    use outram_mc_libs::vv::godiva;
+    let heu = godiva::NUCLIDES.iter().fold(openmc::Material::new("HEU"), |m, &(n, _, d)| m.add_nuclide(n, d));
+    let surface = openmc::Sphere(cm(godiva::RADIUS_CM)).vacuum();
+    let t = ThermodynamicTemperature::new::<kelvin>(godiva::TEMPERATURE_K);
+    let geometry = openmc::Geometry::new(vec![openmc::Cell::new(&heu, -&surface).temperature(t)]);
+    let r = godiva::RADIUS_CM;
+    check("godiva.xml", openmc::model_xml(&geometry, &benchmark_settings([-r; 3], [r; 3])));
+}
+
+#[test]
+fn jemima_model_xml() {
+    use outram_mc_libs::vv::jemima::{openmc_geometry, R_CORE, Z_CORE_HI, Z_CORE_LO};
+    let settings = benchmark_settings([-R_CORE, -R_CORE, Z_CORE_LO], [R_CORE, R_CORE, Z_CORE_HI]);
+    check("jemima.xml", openmc::model_xml(&openmc_geometry(), &settings));
 }

@@ -1,0 +1,26 @@
+<?xml version='1.0' encoding='utf-8'?>
+<model>
+  <materials>
+    <material id="1" name="HEU" depletable="true">
+      <density units="sum"/>
+      <nuclide name="U234" ao="0.00049184"/>
+      <nuclide name="U235" ao="0.044994"/>
+      <nuclide name="U238" ao="0.0024984"/>
+    </material>
+  </materials>
+  <geometry>
+    <cell id="1" material="1" region="-1" temperature="293.6" universe="1"/>
+    <surface id="1" type="sphere" boundary="vacuum" coeffs="0.0 0.0 0.0 8.7407"/>
+  </geometry>
+  <settings>
+    <run_mode>eigenvalue</run_mode>
+    <particles>1000</particles>
+    <batches>10</batches>
+    <inactive>2</inactive>
+    <source type="independent" strength="1.0" particle="neutron">
+      <space type="box">
+        <parameters>-8.7407 -8.7407 -8.7407 8.7407 8.7407 8.7407</parameters>
+      </space>
+    </source>
+  </settings>
+  </model>

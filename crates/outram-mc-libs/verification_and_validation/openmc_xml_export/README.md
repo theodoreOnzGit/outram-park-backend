@@ -113,6 +113,15 @@ front of an intersection, and `|` alike. Fixed; OpenMC's transport results on
 the new files are the same as on the old. Same limit as above: a round trip,
 and nothing here repeats it automatically.
 
+## Library benchmark models, byte for byte (2026-12-28)
+
+`godiva.xml` and `jemima.xml`: `vv::godiva` and `vv::jemima` written by
+`model_xml`, against the same models written with OpenMC v0.16.0's own Python
+API (`openmc_inputs/make_reference.py`). **Identical.** Unlike the round trips
+above, `tests/openmc_xml_export.rs` repeats this on every run. HST-009 is not
+compared: its `vv` geometry does not declare the water S(a,b) table, which
+the drivers bind separately, so its XML would describe a different model.
+
 ## Reactor models that cannot be exported (2026-12-27)
 
 | model | why |
