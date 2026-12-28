@@ -117,18 +117,18 @@
 //! Results by environment:
 //! `verification_and_validation/acceptance_testing/README.md`.
 
-use outram_mc_libs::geometry::cell::{inside};
+use outram_mc_libs::geometry::cell::inside;
 use std::collections::BTreeMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use njoy_outram_park_fork::reference_data::reference_endf;
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
+use outram_mc_libs::geometry::cell::Cell;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::plot::{render_material_slice, PlotBasis, Rgb, SlicePlot};
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, Sphere, SurfaceKind};
+use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::outrammc as openmc;
 use outram_mc_libs::material::material::Material;
@@ -302,50 +302,37 @@ fn msre_cell_case() -> Case {
     const D: f64 = 0.508; // half-channel depth, 0.2 in. [cm]
     const W: f64 = 1.524; // half the 1.2 in. channel width [cm]
     const Z: f64 = 10.0; // reflective in z: any height gives k-infinity
-    let xp = |x0: f64, bc: BoundaryType| SurfaceKind::x_plane(x0, bc);
-    let yp = |y0: f64, bc: BoundaryType| SurfaceKind::y_plane(y0, bc);
-    let zp = |z0: f64, bc: BoundaryType| SurfaceKind::z_plane(z0, bc);
-    let r = BoundaryType::Reflective;
-    let t = BoundaryType::Transmissive;
-    let surfaces = vec![
-        xp(-H, r), xp(H, r), yp(-H, r), yp(H, r), zp(-Z, r), zp(Z, r), // 0..5 the box
-        xp(-H + D, t), xp(H - D, t), yp(-H + D, t), yp(H - D, t), // 6..9 channel floors
-        xp(-W, t), xp(W, t), yp(-W, t), yp(W, t), // 10..13 channel sides
-    ];
-    let hs = |surface_idx: usize, sense: HalfSpaceSense| RegionToken::HalfSpace { surface_idx, sense };
-    let out = |i: usize| hs(i, HalfSpaceSense::Outside);
-    let ins = |i: usize| hs(i, HalfSpaceSense::Inside);
-    let and = RegionToken::Intersection;
-    let or = RegionToken::Union;
-    let z_slab = || vec![out(4), ins(5), and];
+    let (r, t) = (BoundaryType::Reflective, BoundaryType::Transmissive);
+    let x = |x0: f64, bc: BoundaryType| openmc::XPlane(openmc::cm_exact(x0)).boundary_type(bc);
+    let y = |y0: f64, bc: BoundaryType| openmc::YPlane(openmc::cm_exact(y0)).boundary_type(bc);
+    let z = |z0: f64| openmc::ZPlane(openmc::cm_exact(z0)).boundary_type(r);
+    // The box, the channel floors (0.2 in. inside it) and the channel sides.
+    let (x_min, x_max, y_min, y_max) = (x(-H, r), x(H, r), y(-H, r), y(H, r));
+    let (z_min, z_max) = (z(-Z), z(Z));
+    let (floor_xm, floor_xp) = (x(-H + D, t), x(H - D, t));
+    let (floor_ym, floor_yp) = (y(-H + D, t), y(H - D, t));
+    let (side_xm, side_xp, side_ym, side_yp) = (x(-W, t), x(W, t), y(-W, t), y(W, t));
+    let slab = || !&z_min & -&z_max;
     // Each half-channel: its face band, the box face beyond it, its width, z.
-    let channel = |a: RegionToken, b: RegionToken, c: RegionToken, d: RegionToken| {
-        let mut v = vec![a, b, and, c, and, d, and];
-        v.extend(z_slab());
-        v.push(and);
-        v
-    };
-    let ch_xp = channel(out(7), ins(1), out(12), ins(13));
-    let ch_xm = channel(out(0), ins(6), out(12), ins(13));
-    let ch_yp = channel(out(9), ins(3), out(10), ins(11));
-    let ch_ym = channel(out(2), ins(8), out(10), ins(11));
-    let mut fuel = ch_xp.clone();
-    for ch in [&ch_xm, &ch_yp, &ch_ym] {
-        fuel.extend(ch.iter().cloned());
-        fuel.push(or);
-    }
-    let mut graphite = vec![out(0), ins(1), and, out(2), and, ins(3), and];
-    graphite.extend(z_slab());
-    graphite.push(and);
-    graphite.extend(fuel.iter().cloned());
-    graphite.push(RegionToken::Complement);
-    graphite.push(and);
-    let cells = vec![
-        Cell::material(1, fuel, 0, TEMP_K),
-        Cell::material(2, graphite, 1, TEMP_K),
-    ];
-    let cell_indices = (0..cells.len()).collect();
-    let geom = Geometry::new(surfaces, cells, vec![Universe::new(0, cell_indices)], vec![], 0);
+    let ch_xp = !&floor_xp & -&x_max & !&side_ym & -&side_yp & slab();
+    let ch_xm = !&x_min & -&floor_xm & !&side_ym & -&side_yp & slab();
+    let ch_yp = !&floor_yp & -&y_max & !&side_xm & -&side_xp & slab();
+    let ch_ym = !&y_min & -&floor_ym & !&side_xm & -&side_xp & slab();
+    let fuel = ch_xp | ch_xm | ch_yp | ch_ym;
+    let graphite = !&x_min & -&x_max & !&y_min & -&y_max & slab() & !fuel.clone();
+
+    // Lowering needs one material object per region; the densities are the
+    // rows below, in this order.
+    let salt = openmc::Material::new("MSRE fuel salt");
+    let cgb = openmc::Material::new("MSRE CGB graphite");
+    let kelvin = uom::si::f64::ThermodynamicTemperature::new::<uom::si::thermodynamic_temperature::kelvin>(TEMP_K);
+    let geom = openmc::Geometry::new(vec![
+        openmc::Cell::new(&salt, fuel).id(1).temperature(kelvin),
+        openmc::Cell::new(&cgb, graphite).id(2).temperature(kelvin),
+    ])
+    .materials(&[&salt, &cgb])
+    .lower()
+    .geometry;
     Case {
         materials: vec![
             (
