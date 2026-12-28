@@ -176,18 +176,16 @@ fn main() {
 
     // Two-region materials: volume-weighted back to the average above.
     let material = |id: i32, name: &str, composition: &[(&str, f64)]| {
-        composition
+        let mut bound = composition
             .iter()
-            .fold(
-                openmc::Material::new(name)
-                    .id(id)
-                    .temperature(uom::si::f64::ThermodynamicTemperature::new::<
-                        uom::si::thermodynamic_temperature::kelvin,
-                    >(TEMP)),
-                |m, (n, density)| m.add_nuclide(n, *density),
-            )
+            .fold(openmc::Material::new(name).id(id), |m, (n, density)| {
+                m.add_nuclide(n, *density)
+            })
             .bind(&nuclides)
-            .expect("every named nuclide is loaded")
+            .expect("every named nuclide is loaded");
+        // Cross sections are looked up at the temperature the data were built at.
+        bound.temperature_kelvin = TEMP;
+        bound
     };
     let fuel = material(1, "U-238 lump", &[("U238", n_u8_avg / vfrac)]);
     let moderator = material(2, "graphite", &[("C12", n_c_avg / (1.0 - vfrac))]);
