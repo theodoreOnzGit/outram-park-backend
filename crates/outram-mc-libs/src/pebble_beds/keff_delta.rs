@@ -1536,8 +1536,8 @@ mod tests {
         let nuclides = vec![Nuclide::from_core("U235").unwrap(), Nuclide::from_core("U238").unwrap()];
         let comp = |a: f64, b: f64| vec![NuclideComponent::new(0, a), NuclideComponent::new(1, b)];
         let materials = vec![
-            Material::from_components(1, "fuel", comp(4.0e-2, 8.0e-3), 293.6),
-            Material::from_components(2, "dilute", comp(2.0e-3, 2.0e-2), 293.6),
+            Material { id: 1, components: comp(4.0e-2, 8.0e-3), temperature_kelvin: 293.6, ..Material::new("fuel") },
+            Material { id: 2, components: comp(2.0e-3, 2.0e-2), temperature_kelvin: 293.6, ..Material::new("dilute") },
         ];
         let grid: Vec<f64> = (0..60).map(|i| 1.0e-3 * 1.5_f64.r_powi(i)).collect();
         let maj = Majorant::from_materials(&materials, &nuclides, &grid, 0.05);

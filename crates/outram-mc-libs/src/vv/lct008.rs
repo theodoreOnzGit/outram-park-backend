@@ -364,7 +364,7 @@ pub fn build_materials(
                     }
                 }
             }
-            Material::from_components(m.id, m.name.clone(), components, TEMP_K)
+            Material { id: m.id, components, temperature_kelvin: TEMP_K, ..Material::new(&m.name) }
         })
         .collect();
     (materials, clad_idx)

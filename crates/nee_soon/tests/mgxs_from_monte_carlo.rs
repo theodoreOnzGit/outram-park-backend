@@ -60,6 +60,8 @@
 //! physics V&V**: it shows the condensation is self-consistent against neutron
 //! balance, not that the group constants reproduce any reference eigenvalue.
 
+use outram_mc_libs::outrammc as openmc;
+
 use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use nee_soon::mgxs::{condense, matrix_tally, scalar_tally, GroupStructure};
@@ -87,12 +89,14 @@ fn nuclides() -> Vec<Nuclide> {
 
 fn materials() -> Vec<Material> {
     vec![
-        Material::from_components(1, "Godiva HEU", vec![
-                NuclideComponent::new(0, 4.9184e-4),
-                NuclideComponent::new(1, 4.4994e-2),
-                NuclideComponent::new(2, 2.4984e-3),
-            ], 293.6),
-        Material::from_components(2, "H moderator", vec![NuclideComponent::new(3, 6.6e-2)], 293.6),
+        match openmc::Material::new("Godiva HEU").id(1).set_densities(&["U234", "U235", "U238"], &[4.9184e-4, 4.4994e-2, 2.4984e-3]).bind_names(&["U234", "U235", "U238", "H1"]) {
+        Ok(material) => material,
+        Err(e) => panic!("test material: {e}"),
+    },
+        match openmc::Material::new("H moderator").id(2).set_densities(&["H1"], &[6.6e-2]).bind_names(&["U234", "U235", "U238", "H1"]) {
+        Ok(material) => material,
+        Err(e) => panic!("test material: {e}"),
+    },
     ]
 }
 

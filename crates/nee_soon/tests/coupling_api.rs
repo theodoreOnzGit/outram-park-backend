@@ -27,6 +27,8 @@
 //! API"*. This file is the Rust half of that: if writing it required knowing
 //! anything the type's own documentation does not say, the API is wrong.
 
+use outram_mc_libs::outrammc as openmc;
+
 use outram_mc_libs::geometry::cell::{inside, outside};
 use nee_soon::coupling::McToGenFoam;
 use nee_soon::mgxs::GroupStructure;
@@ -58,11 +60,10 @@ fn model() -> (Geometry, Vec<Material>, Vec<Nuclide>, SourceBox) {
         293.6,
     );
     let geometry = Geometry::new(surfaces, vec![cell], vec![Universe::new(0, vec![0])], vec![], 0);
-    let materials = vec![Material::from_components(1, "HEU", vec![
-            NuclideComponent::new(0, 4.9184e-4),
-            NuclideComponent::new(1, 4.4994e-2),
-            NuclideComponent::new(2, 2.4984e-3),
-        ], 293.6)];
+    let materials = vec![match openmc::Material::new("HEU").id(1).set_densities(&["U234", "U235", "U238"], &[4.9184e-4, 4.4994e-2, 2.4984e-3]).bind_names(&["U234", "U235", "U238"]) {
+        Ok(material) => material,
+        Err(e) => panic!("test material: {e}"),
+    }];
     let nuclides = vec![
         Nuclide::from_core("U234").expect("U234 in CORE WMP library"),
         Nuclide::from_core("U235").expect("U235 in CORE WMP library"),

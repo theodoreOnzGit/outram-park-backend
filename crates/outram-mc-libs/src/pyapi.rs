@@ -455,7 +455,7 @@ impl Material {
     fn components_indexed(&self, default_id: i32, mut index_of: impl FnMut(&str) -> usize) -> CsgMaterial {
         assert!(
             !self.composition.nuclides.is_empty() || self.components.is_empty(),
-            "material '{}' was made from list positions (Material::from_components) and has no nuclide names",
+            "material '{}' was made from list positions and has no nuclide names",
             self.name
         );
         assert!(

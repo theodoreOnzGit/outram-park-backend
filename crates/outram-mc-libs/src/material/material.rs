@@ -26,8 +26,8 @@ use crate::material::composition::{DensityUnits, PercentType};
 use crate::material::nuclide::Nuclide;
 
 /// What a material was built from: nuclides by name, as `openmc.Material`
-/// holds them. Empty for one made straight from list positions
-/// ([`Material::from_components`]).
+/// holds them. Empty for one whose `components` were written straight from list
+/// positions (inside this workspace, when lowering or homogenising).
 #[derive(Debug, Clone, Default)]
 pub struct Composition {
     /// `(nuclide, percent)`.
@@ -156,17 +156,6 @@ pub struct Material {
 }
 
 impl Material {
-    /// A material from its parts; `components` index the global nuclide array.
-    #[must_use]
-    pub fn from_components(
-        id: i32,
-        name: impl Into<String>,
-        components: Vec<NuclideComponent>,
-        temperature_kelvin: f64,
-    ) -> Self {
-        Material { id, name: name.into(), components, temperature_kelvin, isotropic_in_lab: Vec::new(), composition: Arc::default() }
-    }
-
     /// The primary's direction after scattering off `nuclide`, resampled
     /// isotropically if the material says so (`scatter`, `physics.cpp`).
     #[must_use]

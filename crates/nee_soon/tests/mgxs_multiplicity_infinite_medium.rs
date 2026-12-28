@@ -79,6 +79,7 @@
 #![cfg(feature = "std")]
 use nee_soon::mgxs::{condense, matrix_tally, scalar_tally, GroupStructure};
 use njoy_outram_park_fork::reference_data::reference_endf_or_skip;
+use outram_mc_libs::outrammc as openmc;
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
@@ -144,12 +145,10 @@ fn multiplicity_closes_the_infinite_medium_eigenvalue() {
         Nuclide::from_endf_file(&be9, "Be9", uom::si::f64::ThermodynamicTemperature::new::<uom::si::thermodynamic_temperature::kelvin>(293.6), 1.0e-3).expect("Be-9 processes"),
     ];
     let comp = |i: usize, n: f64| NuclideComponent::new(i, n);
-    let mats = vec![Material::from_components(1, "HEU + Be", vec![
-            comp(0, 4.9184e-5),
-            comp(1, 4.4994e-3),
-            comp(2, 2.4984e-4),
-            comp(3, 0.1),
-        ], 293.6)];
+    let mats = vec![match openmc::Material::new("HEU + Be").id(1).set_densities(&["U234", "U235", "U238", "Be9"], &[4.9184e-5, 4.4994e-3, 2.4984e-4, 0.1]).bind_names(&["U234", "U235", "U238", "Be9"]) {
+        Ok(material) => material,
+        Err(e) => panic!("test material: {e}"),
+    }];
     let geom = cube();
     let src = SourceBox {
         lower: Position::new(-HALF, -HALF, -HALF),

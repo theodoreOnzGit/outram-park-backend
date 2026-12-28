@@ -383,11 +383,11 @@ pub mod godiva {
 
     /// The Godiva material, indexing nuclides `0, 1, 2` in [`NUCLIDES`] order.
     pub fn material() -> Material {
-        Material::from_components(1, "Godiva HEU", NUCLIDES
+        Material { id: 1, components: NUCLIDES
                 .iter()
                 .enumerate()
                 .map(|(i, &(_, _, n))| NuclideComponent::new(i, n))
-                .collect(), TEMPERATURE_K)
+                .collect(), temperature_kelvin: TEMPERATURE_K, ..Material::new("Godiva HEU") }
     }
 }
 

@@ -68,11 +68,11 @@
 //!     Nuclide::from_core("U235").unwrap(),
 //!     Nuclide::from_core("U238").unwrap(),
 //! ];
-//! let mat = Material::from_components(1, "HEU", vec![
+//! let mat = Material { id: 1, components: vec![
 //!     NuclideComponent::new(0, 4.9184e-4),
 //!     NuclideComponent::new(1, 4.4994e-2),
 //!     NuclideComponent::new(2, 2.4984e-3),
-//! ], 293.6);
+//! ], temperature_kelvin: 293.6, ..Material::new("HEU") };
 //! let keff_settings = KeffSettings::default();
 //! // k_eff increases with radius, so the bracket [7, 10] cm straddles k = 1.
 //! let result = search_for_keff(

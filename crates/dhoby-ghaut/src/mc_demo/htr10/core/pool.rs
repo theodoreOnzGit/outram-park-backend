@@ -527,6 +527,7 @@ mod tests {
     use crate::mc_web::pool::{not_added_up, unreadable, CHUNKS_PER_WORKER, REPORT};
     use crate::web_demo::data_cache::Source;
     use crate::web_demo::link::{Floats, BAD_MESSAGE};
+    use outram_mc_libs::outrammc as openmc;
     use outram_mc_libs::physics::transport_csg::distributed::{DistributedPowerIteration, GenerationChunk, SourceSite};
     use std::collections::VecDeque;
     use outram_mc_libs::geometry::cell::{inside, Cell};
@@ -709,10 +710,10 @@ mod tests {
             Nuclide::from_core("U235").expect("U235"),
             Nuclide::from_core("U238").expect("U238"),
         ];
-        let mats = vec![Material::from_components(1, "heu", vec![
-                NuclideComponent::new(0, 4.4994e-2),
-                NuclideComponent::new(1, 2.4984e-3),
-            ], 293.6)];
+        let mats = vec![match openmc::Material::new("heu").id(1).set_densities(&["U235", "U238"], &[4.4994e-2, 2.4984e-3]).bind_names(&["U235", "U238"]) {
+        Ok(material) => material,
+        Err(e) => panic!("test material: {e}"),
+    }];
         let geom = Geometry::new(vec![SurfaceKind::sphere(0.0, 0.0, 0.0, 8.7, BoundaryType::Vacuum)], vec![Cell::material(
                 1,
                 inside(0).tokens(),

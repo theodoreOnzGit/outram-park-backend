@@ -51,7 +51,7 @@
 //!
 //! let mat = |id: i32, name: &str, comps: &[(usize, f64)]| {
 //!     let parts = comps.iter().map(|&(n, a)| NuclideComponent::new(n, a)).collect();
-//!     Material::from_components(id, name, parts, 293.6)
+//!     Material { id, components: parts, temperature_kelvin: 293.6, ..Material::new(name) }
 //! };
 //!
 //! // atom densities in atoms/b-cm
@@ -2355,7 +2355,7 @@ mod tests {
     /// the indexing are under test.
     fn dummy_materials(n: usize) -> Vec<Material> {
         (0..n)
-            .map(|i| Material::from_components(i as i32, format!("m{i}"), vec![NuclideComponent::new(0, 8.0e-2)], 293.6))
+            .map(|i| Material { id: i as i32, components: vec![NuclideComponent::new(0, 8.0e-2)], temperature_kelvin: 293.6, ..Material::new(&format!("m{i}")) })
             .collect()
     }
 
@@ -2997,10 +2997,10 @@ mod tests {
             .iter()
             .map(|n| Nuclide::from_core(n).unwrap())
             .collect();
-        let mat = |id: i32, comps: &[(usize, f64)]| Material::from_components(id, format!("m{id}"), comps
+        let mat = |id: i32, comps: &[(usize, f64)]| Material { id, components: comps
                 .iter()
                 .map(|&(nuclide_idx, atom_density)| NuclideComponent::new(nuclide_idx, atom_density))
-                .collect(), 293.6);
+                .collect(), temperature_kelvin: 293.6, ..Material::new(&format!("m{id}")) };
         let materials = vec![
             mat(0, &[(0, 4.40e-3), (1, 1.77e-2), (2, 2.27e-2), (3, 9.10e-3)]),
             mat(1, &[(3, 5.02e-2)]),

@@ -39,6 +39,8 @@
 //! lumped thermal parameters below are illustrative, not an HTR-10 or any other
 //! real plant's.
 
+use outram_mc_libs::outrammc as openmc;
+
 use outram_mc_libs::geometry::cell::{inside, outside};
 use nee_soon::direct_coupling::{Convergence, McGenFoamDirect};
 use outram_foam_appbuilder_lib::genfoam::multi_region::outer_iteration::LumpedThermal;
@@ -83,10 +85,10 @@ fn model() -> (Geometry, Vec<Material>, Vec<Nuclide>, SourceBox) {
     let geometry = Geometry::new(surfaces, vec![cell], vec![Universe::new(0, vec![0])], vec![], 0);
     // Enough U-238 that Doppler has something to act on: a resonance absorber
     // is what makes the feedback coefficient negative and measurable.
-    let materials = vec![Material::from_components(1, "uranium", vec![
-            NuclideComponent::new(0, 2.0e-2),
-            NuclideComponent::new(1, 2.5e-2),
-        ], 293.6)];
+    let materials = vec![match openmc::Material::new("uranium").id(1).set_densities(&["U235", "U238"], &[2.0e-2, 2.5e-2]).bind_names(&["U235", "U238"]) {
+        Ok(material) => material,
+        Err(e) => panic!("test material: {e}"),
+    }];
     let nuclides = vec![
         Nuclide::from_core("U235").expect("U235 in CORE WMP library"),
         Nuclide::from_core("U238").expect("U238 in CORE WMP library"),

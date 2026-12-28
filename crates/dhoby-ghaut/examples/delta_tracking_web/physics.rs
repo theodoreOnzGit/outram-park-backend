@@ -96,7 +96,7 @@ impl Physics {
         let centres = model::particle_centres(model::LAYOUT_SEED);
         let geometry = model::build_geometry(&centres);
         let mut materials = data.materials;
-        materials.push(Material::from_components(VOID as i32 + 1, "Helium coolant (void)", Vec::new(), model::TEMPERATURE_K));
+        materials.push(Material { id: VOID as i32 + 1, components: Vec::new(), temperature_kelvin: model::TEMPERATURE_K, ..Material::new("Helium coolant (void)") });
         let t = dhoby_ghaut::web_demo::platform::now_s();
         let majorant = Majorant::bounding(
             &materials,

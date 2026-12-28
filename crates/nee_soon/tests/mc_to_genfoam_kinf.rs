@@ -53,6 +53,8 @@
 //! validation of either code: no experiment and no published benchmark is
 //! involved.
 
+use outram_mc_libs::outrammc as openmc;
+
 use outram_mc_libs::geometry::cell::{inside, outside};
 use std::sync::Arc;
 
@@ -93,11 +95,10 @@ fn nuclides() -> Vec<Nuclide> {
 
 /// One homogeneous HEU material — Godiva densities.
 fn materials() -> Vec<Material> {
-    vec![Material::from_components(1, "HEU", vec![
-            NuclideComponent::new(0, 4.9184e-4),
-            NuclideComponent::new(1, 4.4994e-2),
-            NuclideComponent::new(2, 2.4984e-3),
-        ], 293.6)]
+    vec![match openmc::Material::new("HEU").id(1).set_densities(&["U234", "U235", "U238"], &[4.9184e-4, 4.4994e-2, 2.4984e-3]).bind_names(&["U234", "U235", "U238"]) {
+        Ok(material) => material,
+        Err(e) => panic!("test material: {e}"),
+    }]
 }
 
 /// A box with **all six faces reflective**: an infinite homogeneous medium, so
