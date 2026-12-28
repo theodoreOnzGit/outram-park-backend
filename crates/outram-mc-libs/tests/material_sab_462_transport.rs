@@ -23,12 +23,13 @@ use named_material::named_material_in;
 
 use njoy_outram_park_fork::leapr::decks::SabMaterial;
 use njoy_outram_park_fork::reference_data::reference_endf;
+use outram_mc_libs::outrammc as openmc;
+use uom::si::f64::ThermodynamicTemperature;
+use uom::si::thermodynamic_temperature::kelvin;
 use outram_mc_libs::material::speed::SpeedTier;
-use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::material_sab::{assign_material_sab, MaterialSab};
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -83,17 +84,19 @@ fn model_with(endf: bool) -> (Geometry, Vec<Material>, Vec<Nuclide>, ThermalScat
         mat(2, "shell (no H)", &[("O16", 4.0e-2)]),
         mat(3, "reflector", &[("H1", 6.7e-2), ("O16", 3.3e-2)]),
     ];
-    let inside = |s| RegionToken::HalfSpace { surface_idx: s, sense: HalfSpaceSense::Inside };
-    let outside = |s| RegionToken::HalfSpace { surface_idx: s, sense: HalfSpaceSense::Outside };
-    let geom = Geometry::new(vec![
-            sphere(14.0, BoundaryType::Transmissive),
-            sphere(15.0, BoundaryType::Transmissive),
-            sphere(40.0, BoundaryType::Vacuum),
-        ], vec![
-            Cell::material(1, vec![inside(0)], 0, T),
-            Cell::material(2, vec![outside(0), inside(1)], 1, T),
-            Cell::material(3, vec![outside(1), inside(2)], 2, T),
-        ], vec![Universe::new(0, vec![0, 1, 2])], vec![], 0);
+    let inner = openmc::Sphere(openmc::cm_exact(14.0));
+    let shell = openmc::Sphere(openmc::cm_exact(15.0));
+    let outer = openmc::Sphere(openmc::cm_exact(40.0)).vacuum();
+    let t = ThermodynamicTemperature::new::<kelvin>(T);
+    let cell = |i: usize, region| openmc::Cell::new(&materials[i], region).id(i as i32 + 1).temperature(t);
+    let geom = openmc::Geometry::new(vec![
+        cell(0, -&inner),
+        cell(1, !&inner & -&shell),
+        cell(2, !&shell & -&outer),
+    ])
+    .materials(&[&materials[0], &materials[1], &materials[2]])
+    .lower()
+    .geometry;
     let h = 14.0 / 3f64.sqrt();
     let src = SourceBox { lower: Position::new(-h, -h, -h), upper: Position::new(h, h, h) };
     (geom, materials, nuclides, table, src)

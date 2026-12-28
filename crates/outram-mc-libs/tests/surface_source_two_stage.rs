@@ -57,15 +57,12 @@
 //! the recorded weight is shown to propagate by a separate synthetic case that
 //! replays a hand-built bank at weight `0.25` and gets a quarter of the answer.
 
-use outram_mc_libs::geometry::cell::{inside, outside};
+use outram_mc_libs::outrammc as openmc;
 use petir::mathf::RealMath;
 use std::sync::Arc;
 
-use outram_mc_libs::geometry::cell::{Cell, CellFill};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::physics::fixed_source::{
     FixedSource, };
 use outram_mc_libs::source::extra::{SurfaceCrossing, SurfaceSource};
@@ -81,23 +78,15 @@ const N_BATCHES: usize = 20;
 /// The `R1` sphere is **transmissive** — the surface whose crossings are
 /// recorded.
 fn two_shell_void() -> Geometry {
-    Geometry::new(vec![
-            SurfaceKind::sphere(0.0, 0.0, 0.0, R1, BoundaryType::Transmissive),
-            SurfaceKind::sphere(0.0, 0.0, 0.0, R2, BoundaryType::Vacuum),
-        ], vec![
-            Cell::fill(
-                1,
-                inside(0).tokens(),
-                CellFill::Void,
-                Position::ZERO,
-            ),
-            Cell::fill(
-                2,
-                (inside(1) & outside(0)).tokens(),
-                CellFill::Void,
-                Position::ZERO,
-            ),
-        ], vec![Universe::new(0, vec![0, 1])], vec![], 0)
+    let inner = openmc::Sphere(openmc::cm_exact(R1));
+    let outer = openmc::Sphere(openmc::cm_exact(R2)).vacuum();
+    let now = openmc::Geometry::new(vec![
+        openmc::Cell::new(openmc::Fill::Void, -&inner).id(1),
+        openmc::Cell::new(openmc::Fill::Void, -&outer & !&inner).id(2),
+    ])
+    .lower()
+    .geometry;
+    now
 }
 
 /// Track-length flux in the **outer shell only** (cell index 1) — entirely
