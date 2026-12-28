@@ -1895,6 +1895,17 @@ impl Geometry {
         self
     }
 
+    /// Drop [`Geometry::nuclide_slots`] (and any [`Geometry::nuclide_order`]):
+    /// nuclides are numbered as the materials name them and tables are the
+    /// materials' own, as data loading needs.
+    #[must_use]
+    pub fn without_nuclide_slots(mut self) -> Self {
+        self.nuclide_order.clear();
+        self.slot_tables.clear();
+        self.slot_fractions.clear();
+        self
+    }
+
     /// Say that position `index` of [`Geometry::nuclide_slots`] has its table
     /// on only `fraction` of the atoms, as in
     /// [`Material::add_s_alpha_beta_fraction`].
@@ -1929,6 +1940,16 @@ impl Geometry {
         }
         let dh_regions = l.dh.iter().map(|&u| l.materials_in(u)).collect();
         let materials: Vec<CsgMaterial> = if self.slot_tables.is_empty() {
+            // Nuclides are numbered as OpenMC numbers them on reading the XML
+            // this model writes: materials in id order. The number keys the
+            // unresolved-resonance random stream.
+            let mut by_id: Vec<usize> = (0..l.materials.len()).collect();
+            by_id.sort_by_key(|&i| l.materials[i].composition.id.unwrap_or(i as i32 + 1));
+            for i in by_id {
+                for (name, _) in l.materials[i].atom_densities() {
+                    index_of(&mut l.nuclide_names, &name, |a, b| a == b);
+                }
+            }
             let mut materials: Vec<CsgMaterial> = l
                 .materials
                 .iter()
@@ -3368,6 +3389,21 @@ mod tests {
         });
         assert_eq!(loaded.map(|n| n.len()), Ok(2));
         assert_eq!(asked, vec![(None, 293.6), (Some(String::from("c_Graphite")), 293.6)]);
+    }
+
+    /// Nuclides are numbered by material id, as in the XML the model writes,
+    /// not by which material the geometry meets first.
+    #[test]
+    fn nuclides_are_numbered_by_material_id() {
+        let first = Material::new("a").id(1).add_nuclide("H1", 1.0);
+        let second = Material::new("b").id(2).add_nuclide("O16", 1.0);
+        let s = crate::outrammc::Sphere(crate::outrammc::cm(1.0));
+        let outer = crate::outrammc::Sphere(crate::outrammc::cm(2.0)).boundary_type(BoundaryType::Vacuum);
+        let g = crate::outrammc::Geometry::new(vec![
+            crate::outrammc::Cell::new(&second, -&s),
+            crate::outrammc::Cell::new(&first, !&s & -&outer),
+        ]);
+        assert_eq!(g.lower().nuclide_names, ["H1", "O16"]);
     }
 
     #[test]
