@@ -96,6 +96,11 @@ fn fill(into: &mut String, from: &str) {
 }
 
 impl WebCiteForm {
+    /// Whether the window is showing (the top bar highlights its tab).
+    pub fn is_open(&self) -> bool {
+        self.open
+    }
+
     /// Show an empty form, read now. A form already open is left as it is.
     pub fn show(&mut self) {
         if self.open {
@@ -215,7 +220,7 @@ impl WebCiteForm {
             return saved;
         }
         let screen = ctx.content_rect();
-        let width = (screen.width() - 32.0).clamp(240.0, 560.0);
+        let width = (screen.width() - 32.0).clamp(240.0, 680.0);
         let mut open = true;
         let mut cancel = false;
         egui::Window::new("Ingest Website")
@@ -225,9 +230,8 @@ impl WebCiteForm {
             .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
             .show(ctx, |ui| {
                 ui.set_width(width);
-                // Empty fields must still read as fields.
-                let outline = ui.visuals().widgets.noninteractive.bg_stroke;
-                ui.visuals_mut().widgets.inactive.bg_stroke = outline;
+                bugis::style::reading_style(ui);
+                bugis::style::outline_fields(ui);
                 // The fields scroll; the message and buttons stay in view.
                 egui::ScrollArea::vertical().max_height((screen.height() - 240.0).max(120.0)).show(ui, |ui| self.fields(ui));
                 ui.add_space(8.0);
@@ -243,11 +247,11 @@ impl WebCiteForm {
                         self.start_fetch(ui.ctx());
                     }
                     ui.horizontal_wrapped(|ui| {
-                        let read = ui.add_enabled(web && !busy, egui::Button::new("Read page details"));
-                        let browse = ui.add_enabled(web, egui::Button::new("Open in External Browser"));
+                        let read = ui.add_enabled(web && !busy, bugis::style::button("Read page details"));
+                        let browse = ui.add_enabled(web, bugis::style::button("Open in External Browser"));
                         let ready = !busy && root.is_some() && !self.citation.title.trim().is_empty() && !self.citation.citekey.trim().is_empty();
-                        let save = ui.add_enabled(ready, egui::Button::new("Save"));
-                        let close = ui.button("Cancel");
+                        let save = ui.add_enabled(ready, bugis::style::primary_button(ui, "Save"));
+                        let close = ui.add(bugis::style::button("Cancel"));
                         #[cfg(test)]
                         for (name, r) in [("read", &read), ("browse", &browse), ("save", &save), ("cancel", &close)] {
                             self.buttons.insert(name, r.rect);

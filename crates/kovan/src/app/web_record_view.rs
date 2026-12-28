@@ -173,9 +173,14 @@ impl WebRecordView {
             .open(&mut open)
             .collapsible(true)
             .resizable(false)
+            // Without this the window stops at egui's default height and the
+            // last rows are scrolled out of sight.
+            .default_height(screen.height() - 160.0)
             .default_pos(screen.center() - egui::vec2(width / 2.0, 220.0))
             .show(ctx, |ui| {
                 ui.set_width(width);
+                bugis::style::reading_style(ui);
+                bugis::style::outline_fields(ui);
                 egui::ScrollArea::vertical()
                     .max_height((screen.height() - 160.0).max(120.0))
                     .show(ui, |ui| action = self.body(ui, root));
@@ -205,10 +210,10 @@ impl WebRecordView {
         let url = r.url.clone();
         let mut check = false;
         ui.horizontal_wrapped(|ui| {
-            if ui.add_enabled(is_web_url(&url), egui::Button::new("Open Website")).clicked() {
+            if ui.add_enabled(is_web_url(&url), bugis::style::primary_button(ui, "Open Website")).clicked() {
                 ui.ctx().open_url(egui::OpenUrl::new_tab(&url));
             }
-            check = ui.add_enabled(self.checking.is_none(), egui::Button::new("Check link")).clicked();
+            check = ui.add_enabled(self.checking.is_none(), bugis::style::button("Check link")).clicked();
             if self.checking.is_some() || self.loading.is_some() {
                 ui.spinner();
             }
@@ -228,7 +233,7 @@ impl WebRecordView {
                     let name = pdf.path.rsplit(['/', '\\']).next().unwrap_or(&pdf.path);
                     ui.horizontal_wrapped(|ui| match at {
                         Some(path) => {
-                            if ui.button(name).on_hover_text(&pdf.path).clicked() {
+                            if ui.add(bugis::style::button(name)).on_hover_text(&pdf.path).clicked() {
                                 action = Some(WebRecordAction::OpenPdf(path.clone()));
                             }
                         }
@@ -237,14 +242,14 @@ impl WebRecordView {
                         }
                     });
                 }
-                if ui.button("Attach PDF\u{2026}").on_hover_text("The file stays where it is").clicked() {
+                if ui.add(bugis::style::button("Attach PDF\u{2026}")).on_hover_text("The file stays where it is").clicked() {
                     action = Some(WebRecordAction::PickPdf);
                 }
                 ui.separator();
                 ui.strong("Other addresses");
                 for u in &all.url {
                     ui.horizontal_wrapped(|ui| {
-                        if ui.add_enabled(is_web_url(&u.url), egui::Button::new("Open")).clicked() {
+                        if ui.add_enabled(is_web_url(&u.url), bugis::style::button("Open")).clicked() {
                             ui.ctx().open_url(egui::OpenUrl::new_tab(&u.url));
                         }
                         ui.label(if u.label.is_empty() { u.url.clone() } else { format!("{}: {}", u.label, u.url) });
@@ -252,7 +257,7 @@ impl WebRecordView {
                 }
                 ui.add(egui::TextEdit::singleline(&mut self.new_url).hint_text("https://\u{2026}").desired_width(f32::INFINITY));
                 ui.add(egui::TextEdit::singleline(&mut self.new_label).hint_text("what it is, e.g. archive").desired_width(f32::INFINITY));
-                add = ui.add_enabled(is_web_url(&self.new_url), egui::Button::new("Add address")).clicked();
+                add = ui.add_enabled(is_web_url(&self.new_url), bugis::style::button("Add address")).clicked();
             }
         }
         if check {

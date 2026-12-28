@@ -962,7 +962,6 @@ impl DigitiseApp {
             }
             literature_list::LiteratureAction::Refresh => self.literature = None,
             literature_list::LiteratureAction::Find => self.literature_finder.show(),
-            literature_list::LiteratureAction::CiteWeb => self.web_cite.show(),
             literature_list::LiteratureAction::Website(citekey) => self.activate_paper_and_navigate(&citekey),
         }
     }
@@ -1528,6 +1527,16 @@ impl DigitiseApp {
                         self.view = View::CraftReport;
                     }
                 }
+            }
+            // Next to Kvim Editor (maintainer, 2026-12-28). A window over
+            // the page being read, not a page of its own.
+            if self.group == tab_groups::Group::ReadLiterature
+                && ui
+                    .selectable_label(self.web_cite.is_open(), "Ingest Website")
+                    .on_hover_text("Paste an address and save it as a source, no PDF needed")
+                    .clicked()
+            {
+                self.web_cite.show();
             }
             if self.group == tab_groups::Group::CodeMap
                 && self.view != View::Codegen
@@ -3502,6 +3511,46 @@ mod tests {
         assert_eq!(app.view, View::Digitiser, "the last page in the group comes back");
         app.major_tab_clicked(Group::ReadLiterature);
         assert_eq!(app.view, View::PdfReader, "a second click reaches the main page");
+    }
+
+    /// By a real click: "Ingest Website" is drawn on Read Literature's second
+    /// row, after "Kvim Editor", and opens its window. `KOVAN_SHOT_DIR` /
+    /// `KOVAN_SHOT_WIDTH` take a picture.
+    #[test]
+    fn ingest_website_sits_next_to_kvim_editor() {
+        let ctx = egui::Context::default();
+        bugis::style::install_fonts(&ctx);
+        bugis::Theme::GruvboxDark.apply(&ctx);
+        let width = std::env::var("KOVAN_SHOT_WIDTH").ok().and_then(|w| w.parse().ok()).unwrap_or(1200.0);
+        let size = egui::vec2(width, 300.0);
+        let mut shots = crate::app::headless_shot::Shooter::default();
+        let mut app = DigitiseApp::default();
+        app.view = View::PdfReader;
+        let mut frame = |app: &mut DigitiseApp, events: Vec<egui::Event>| {
+            shots.frame_with_events(&ctx, size, events, |ui| app.top_bar(ui))
+        };
+        frame(&mut app, Vec::new());
+        let out = frame(&mut app, Vec::new());
+        let find = |label: &str| {
+            out.shapes.iter().find_map(|c| match &c.shape {
+                egui::Shape::Text(t) if t.galley.text() == label => Some(t.visual_bounding_rect()),
+                _ => None,
+            })
+        };
+        let (Some(kvim), Some(ingest)) = (find("Kvim Editor"), find("Ingest Website")) else {
+            panic!("both tabs must be drawn");
+        };
+        assert!(ingest.center().y > kvim.center().y + 1.0 || ingest.left() > kvim.right(), "after Kvim Editor");
+        let at = ingest.center();
+        if let Ok(dir) = std::env::var("KOVAN_SHOT_DIR") {
+            let path = std::path::Path::new(&dir).join(format!("ingest-tab-{width}.png"));
+            shots.save(&ctx, out, size, ctx.global_style().visuals.panel_fill, &path);
+        }
+        for pressed in [true, false] {
+            let click = egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
+            shots.frame_with_events(&ctx, size, vec![egui::Event::PointerMoved(at), click], |ui| app.top_bar(ui));
+        }
+        assert!(app.web_cite.is_open());
     }
 
     /// Methodology (#858): open a paper, go to another page, click the same
