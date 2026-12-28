@@ -24,6 +24,11 @@
 //! atom densities, found with an OpenMC build that printed each event: with
 //! `units="sum"` OpenMC stores x / S * S, and this crate stored x as written.
 //!
+//! The XML digests were re-pinned on 2026-12-28, when the exporter was made to
+//! flatten `halfspace & intersection` as `openmc.Halfspace.__and__` does;
+//! OpenMC's results on the new files are the same as before, and each file now
+//! reads and writes back through OpenMC 0.16.0 byte for byte.
+//!
 //! To remake a reference: `HTTR_LADDER_EXPORT=<dir> cargo test --release -p
 //! nee_soon --test httr_ladder_openmc -- --include-ignored`, run `run_deck.py`
 //! on each file written, and copy its `K`, `KCOMBINED`, `BANK` and `TRACKS`
@@ -198,28 +203,28 @@ fn core_matches_openmc() {
 }
 
 const PIN: Option<Reference> = Some(Reference {
-    xml: 0xdaae43bccda02db7,
+    xml: 0xde334252a056ecce,
     k: &[0x3ff6d6b5e0d3ebba, 0x3ff403faa1e2a3b0, 0x3ff6ed35bb38fd38, 0x3ff6d20378c929d0, 0x3ff37733080973d7],
     combined: (0x3ff5bccebeae88f5, 0x3fb22e8fb51a65c6),
     banks: &[0x7929f9fc3359402a, 0x03663b71f2049c6b, 0x21985d292268044a, 0x47a587db5d885058],
     tracks: (4525915, 0xeba67c59ee85fecc),
 });
 const BLOCK: Option<Reference> = Some(Reference {
-    xml: 0xe6b1b5811afa9edb,
+    xml: 0x7ccc35783816bf71,
     k: &[0x3ff376c14c5f8b89, 0x3ff544c066601a5f, 0x3ff2d42f47d8d15a, 0x3ff373630c79d1a2, 0x3ff29b17f5a81c35],
     combined: (0x3ff2f638c3539510, 0x3f902dd77ebe96e1),
     banks: &[0xe25362bb1c588652, 0x92d6a731e4de3ad4, 0x5aaadc1d07a3f914, 0x4bb23addd2a4c0bf],
     tracks: (3795740, 0x5f8938d219a3ef1f),
 });
 const CLUSTER: Option<Reference> = Some(Reference {
-    xml: 0x1e66700e3fafaf52,
+    xml: 0x133d2b77f9d230ae,
     k: &[0x3fd79287dfd5a822, 0x3fd6e5dbb3d86b9e, 0x3fd9f3b3b5c5c7f6, 0x3fd79b091430518a, 0x3fd782f034a56b7e],
     combined: (0x3fd85b39aa33d700, 0x3f898b6ae44aa6d4),
     banks: &[0x623d87ecf2e2fd8d, 0xf7bf60a708f6b25a, 0x7d7b84b4b498984e, 0x925af845ef83079c],
     tracks: (1684304, 0x7b4d02205da96676),
 });
 const CORE: Option<Reference> = Some(Reference {
-    xml: 0x145addf0db4aac26,
+    xml: 0xaae65e6e21c837a0,
     k: &[0x3fe73d9900c6ab8a, 0x3feb545302ba35ad, 0x3feecd755a762aab, 0x3fef729544bad079, 0x3ff04e7cec750a9a],
     combined: (0x3fef9f017d5e5ac8, 0x3f90f4621608eafb),
     banks: &[0x544c5c9679c41bb4, 0x5a24bce951804dcc, 0x24d5fdc1062036a8, 0xa2f1924ac0dbb29a],

@@ -86,13 +86,32 @@ OpenMC**: the model names the INOR-8 nuclides processed at the solid's
 temperature with an `s` suffix (`Fe58s`, `Ni58s`, ...), which OpenMC warns are
 not GNDS names and no standard library holds.
 
+## Reactor models: HTTR and the surface-tracked Seker bed, round trip (2026-12-28)
+
+Read by OpenMC v0.16.0's `Model.from_model_xml` and written again by
+`export_to_model_xml`; all byte-identical:
+
+| file | written by | lines |
+|---|---|---|
+| HTTR fuel pin | `tests/httr_ladder_openmc.rs` (`HTTR_LADDER_EXPORT`) | 15493 |
+| HTTR fuel block | same | 15539 |
+| HTTR 7-column cluster | same | 62404 |
+| HTTR full core | same | 186613 |
+| Seker bed, one layer, surface tracked | `examples/seker_bed_surface_xml.rs` | 8174 |
+
+The HTTR files differed at first: the exporter wrote `7 (-8 12 -13)` where
+OpenMC writes `7 -8 12 -13`. It ported `Intersection.__and__` (`region.py`)
+but not `Halfspace.__and__` (`surface.py`), which flattens a half-space in
+front of an intersection, and `|` alike. Fixed; OpenMC's transport results on
+the new files are the same as on the old. Same limit as above: a round trip,
+and nothing here repeats it automatically.
+
 ## Reactor models that cannot be exported (2026-12-27)
 
 | model | why |
 |---|---|
-| Seker bed (`pebble_beds::htr10::seker::bed`) | its fuel balls are a double-heterogeneity universe; OpenMC has none. Tried: `model_xml` refuses with that message. **CORRECTED 2026-12-27:** only this library builder; the Seker rungs of `tests/htr10_ladder_openmc.rs` are surface-tracked ordinary universes, already bit-identical with OpenMC in transport, and can be exported (round trip not yet run) |
+| Seker bed (`pebble_beds::htr10::seker::bed`) | its fuel balls are a double-heterogeneity universe; OpenMC has none. Tried: `model_xml` refuses with that message. The surface-tracked bed, `bed_surface_tracked`, does export (round trip above) |
 | HTR-10 (`nee_soon::htr10_rmc`) | materials bind thermal tables per nuclide entry, which the writer refuses, ~~and the assembled core is index-based, not an `openmc.Geometry`~~ (**CORRECTED 2026-12-27:** it is built as one, `htr10_rmc/core_shell.rs` and `htr10_mgxs/cells.rs`, then lowered). From the code; not tried |
-| HTTR (`nee_soon::httr`) | ~~the control-rod absorber holds one element both bound and free, which OpenMC cannot express~~ **CORRECTED 2026-12-28**: OpenMC expresses it with a fraction on `add_s_alpha_beta`, and `httr_openmc_material_set` now states the absorber that way. Export and round trip not yet run |
 
 Comparing these needs either a different model on the OpenMC side (an
 explicit TRISO lattice) or an OpenMC extension, so none is planned here.

@@ -305,7 +305,9 @@ fn inverted(node: Node) -> Node {
 }
 
 /// The tree Python's operators build from the same expression: `a & b` extends
-/// `a` only when `a` is already an intersection (`region.py`), and `|` alike.
+/// `a` when `a` is already an intersection (`region.py`), a half-space in front
+/// of an intersection joins it (`Halfspace.__and__`, `surface.py`), and `|`
+/// alike.
 fn region_tree(region: &Region, ids: &Ids) -> Result<Option<Node>, XmlExportError> {
     let mut stack: Vec<Node> = Vec::new();
     for token in &region.0 {
@@ -331,6 +333,10 @@ fn region_tree(region: &Region, ids: &Ids) -> Result<Option<Node>, XmlExportErro
                         nodes.push(other);
                         Node::And(nodes)
                     }
+                    (true, half @ Node::Half(..), Node::And(mut nodes)) => {
+                        nodes.insert(0, half);
+                        Node::And(nodes)
+                    }
                     (true, a, b) => Node::And(alloc::vec![a, b]),
                     (false, Node::Or(mut nodes), Node::Or(more)) => {
                         nodes.extend(more);
@@ -338,6 +344,10 @@ fn region_tree(region: &Region, ids: &Ids) -> Result<Option<Node>, XmlExportErro
                     }
                     (false, Node::Or(mut nodes), other) => {
                         nodes.push(other);
+                        Node::Or(nodes)
+                    }
+                    (false, half @ Node::Half(..), Node::Or(mut nodes)) => {
+                        nodes.insert(0, half);
                         Node::Or(nodes)
                     }
                     (false, a, b) => Node::Or(alloc::vec![a, b]),
@@ -1350,5 +1360,34 @@ impl Model {
             Ok(()) => Ok(()),
             Err(e) => unsupported(&format!("a file it cannot create: {e}")),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::geometry::position::Position;
+    use crate::outrammc::{Cell, SourceBox, Universe, XPlane};
+    use crate::physics::keff::KeffSettings;
+    use uom::si::f64::Length;
+    use uom::si::length::centimeter;
+
+    /// `Halfspace.__and__` and `__or__` (`surface.py`): a half-space in front
+    /// of an intersection or union joins it, so no inner brackets are written.
+    #[test]
+    fn a_half_space_in_front_of_a_group_joins_it() {
+        let s: Vec<_> = (0..4).map(|i| XPlane(Length::new::<centimeter>(f64::from(i)))).collect();
+        let and = -&s[0] & (!&s[1] & -&s[2] & !&s[3]);
+        let or = -&s[0] | (!&s[1] | -&s[2] | !&s[3]);
+        let void = crate::outrammc::Material::new("m");
+        let universe = Universe::new(alloc::vec![Cell::new(&void, and), Cell::new(&void, or)]);
+        let source = SourceBox { lower: Position::new(0.0, 0.0, 0.0), upper: Position::new(1.0, 1.0, 1.0) };
+        let settings = Settings::from_keff(&KeffSettings::default(), source);
+        let xml = match model_xml(&Geometry::from_universe(universe), &settings) {
+            Ok(xml) => xml,
+            Err(e) => panic!("{e}"),
+        };
+        assert!(xml.contains("region=\"-1 2 -3 4\""), "{xml}");
+        assert!(xml.contains("region=\"-1 | 2 | -3 | 4\""), "{xml}");
     }
 }
