@@ -10,8 +10,9 @@
 //! Differences from texlab: only the packages the equation's standalone
 //! preamble loads are kept; ranking is by prefix, not fuzzy; the argument
 //! braces come from [`ARGUMENTS`] (texlab's data names none for `\frac`
-//! and most others); and a command the Typst/MiTeX preview cannot draw is
-//! marked.
+//! and most others); integrals, sums and products come with empty
+//! limits ([`LIMITED`]); and a
+//! command the Typst/MiTeX preview cannot draw is marked.
 //!
 //! The data (`data/latex_completion.tsv`) is written by the ignored test
 //! `tests::regenerate_the_completion_data` from texlab's
@@ -32,6 +33,9 @@ const ARGUMENTS: [(&str, usize); 30] = [
     ("boldsymbol", 1), ("operatorname", 1), ("hat", 1), ("bar", 1), ("vec", 1), ("tilde", 1), ("dot", 1),
     ("ddot", 1), ("overline", 1), ("underline", 1),
 ];
+
+/// Integrals, sums and products, offered with empty limits (`_{}^{}`).
+const LIMITED: [&str; 7] = ["int", "iint", "iiint", "iiiint", "oint", "sum", "prod"];
 
 /// `amsmath` environments texlab's list leaves out.
 const MORE_ENVIRONMENTS: [&str; 4] = ["cases", "matrix", "pmatrix", "split"];
@@ -167,9 +171,12 @@ fn score(choice: &str, pattern: &str) -> Option<u8> {
 
 fn command_candidate(c: &Command, typed: &str) -> Candidate {
     let braces = ARGUMENTS.iter().find(|(n, _)| *n == c.name).map_or(0, |(_, n)| *n);
-    let insert = format!("\\{}{}", c.name, "{}".repeat(braces));
-    // Inside the first brace pair, or after the name.
-    let caret = c.name.len() + 1 + usize::from(braces > 0);
+    let limits = LIMITED.contains(&c.name);
+    let tail = if limits { "_{}^{}".to_string() } else { "{}".repeat(braces) };
+    let insert = format!("\\{}{tail}", c.name);
+    // Inside the first brace pair (the lower limit), or after
+    // the name.
+    let caret = c.name.len() + 1 + if limits { 2 } else { usize::from(braces > 0) };
     let detail = match c.previews {
         true => c.glyph.to_string(),
         false => format!("{} no preview", c.glyph).trim_start().to_string(),
@@ -237,6 +244,19 @@ mod tests {
         let pi = complete("$\\pi", "").remove(0);
         assert!(pi.changes_nothing("$\\pi"));
         assert!(!frac.changes_nothing("$\\fr"));
+    }
+
+    #[test]
+    fn integrals_sums_and_products_come_with_limit_braces() {
+        for name in LIMITED {
+            let c = complete(&format!("$\\{name}"), "").remove(0);
+            assert_eq!(c.insert, format!("\\{name}_{{}}^{{}}"));
+            assert_eq!(c.caret, format!("\\{name}_{{").len(), "in the lower limit");
+            assert!(!c.changes_nothing(&format!("$\\{name}")), "Enter adds the limits to a whole name");
+        }
+        // The preview draws the limits while they are still empty.
+        let look = crate::app::equation_render::Look { width_pt: 300.0, pixels_per_pt: 1.0, colour: [0, 0, 0] };
+        assert!(crate::app::equation_render::Typesetter::shared().render("$\\int_{}^{} \\sum_{}^{} \\prod_{}^{} x$", look).is_ok());
     }
 
     /// No keystroke waits on completion (UI rule 9). Measured 2026-12-22 in
