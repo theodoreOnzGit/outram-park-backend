@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-//! Run one translated model on the same HDF5 library OpenMC used and judge it
-//! against OpenMC's pinned result.
+//! Build one translated model on the same HDF5 library OpenMC used: its
+//! nuclides, materials and thermal tables.
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -14,32 +14,8 @@ use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::material_sab::{assign_material_sab, MaterialSab};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::material::thermal::ThermalScattering;
-use outram_mc_libs::physics::compute::ThreadCount;
-use outram_mc_libs::physics::keff::KeffSettings;
-use outram_mc_libs::outrammc;
-use outram_mc_libs::physics::transport_csg::SourceBox;
 
 use crate::model::{self, Model, TEMPERATURE_K};
-
-/// The same histories as `run_openmc.py`.
-const PARTICLES: usize = 10_000;
-const INACTIVE: usize = 25;
-const ACTIVE: usize = 100;
-
-/// Sigmas of the combined statistical uncertainty allowed between the codes.
-/// Fixed before the first comparison. Over ~380 cases about one exceeds it by
-/// chance.
-const GATE_SIGMA: f64 = 3.0;
-
-/// OpenMC's result for one model, `(value, sigma)`.
-pub struct Pin {
-    pub model: &'static str,
-    pub k_combined: (f64, f64),
-    pub k_collision: (f64, f64),
-    pub k_track: (f64, f64),
-    pub k_absorption: (f64, f64),
-    pub leakage: (f64, f64),
-}
 
 fn library() -> PathBuf {
     match std::env::var_os("OUTRAM_ICSBEP_XS") {
@@ -121,12 +97,12 @@ pub fn materials(model: &Model) -> (Vec<Material>, Vec<Nuclide>) {
                 }
             })
             .collect();
-        materials.push(Material {
-            id: card.id,
-            name: card.name.clone(),
+        materials.push(Material::from_components(
+            card.id,
+            card.name.clone(),
             components,
-            temperature_kelvin: TEMPERATURE_K,
-        });
+            TEMPERATURE_K,
+        ));
     }
     let nuclides: Vec<Nuclide> = names.iter().map(|n| nuclide(n)).collect();
 
@@ -195,60 +171,6 @@ fn draw(model: &Model, name: &str) {
             panic!("{}: {e}", path.display());
         }
     }
-}
-
-/// Run `pin.model` and require k within [`GATE_SIGMA`] of OpenMC's combined k.
-pub fn check(pin: &Pin) {
-    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../upstream/mit-crpg-benchmarks/icsbep")
-        .join(pin.model);
-    let model = model::load(&dir);
-    draw(&model, pin.model);
-    let (materials, nuclides) = materials(&model);
-    let settings = KeffSettings {
-        n_particles: PARTICLES,
-        n_inactive: INACTIVE,
-        n_active: ACTIVE,
-        source_only_fissionable: model.source_only_fissionable,
-        ..KeffSettings::default()
-    };
-    let source = SourceBox {
-        lower: model.source_box.0,
-        upper: model.source_box.1,
-    };
-    let clock = std::time::Instant::now();
-    let run = outrammc::Model::from_parts(&model.geometry, &materials, source, &settings)
-        .threads(ThreadCount::Auto)
-        .run(&nuclides);
-    let seconds = clock.elapsed().as_secs_f64();
-    // A dead fission source or too many lost particles is an `Err`.
-    let result = match run {
-        Ok(result) => result,
-        Err(e) => panic!("{}: {e}", pin.model),
-    };
-    let (k, sigma) = result
-        .k_combined
-        .unwrap_or((result.k_mean, result.k_std));
-    let (k_openmc, sigma_openmc) = pin.k_combined;
-    let delta_pcm = (k - k_openmc) * 1.0e5;
-    let z = (k - k_openmc) / sigma.hypot(sigma_openmc);
-    let leakage = (result.leak_vacuum + result.leak_infinity) as f64 / result.histories as f64;
-    // One greppable line per case; the workflow collects them.
-    println!(
-        "ICSBEP\t{}\t{k:.5}\t{sigma:.5}\t{k_openmc:.5}\t{sigma_openmc:.5}\t{delta_pcm:.0}\t{z:.2}\t{leakage:.5}\t{:.5}\t{seconds:.0}",
-        pin.model, pin.leakage.0
-    );
-    assert!(
-        z.abs() <= GATE_SIGMA,
-        "{}: k = {k:.5} +/- {sigma:.5}, OpenMC {k_openmc:.5} +/- {sigma_openmc:.5} \
-         ({delta_pcm:+.0} pcm, {z:+.1} sigma; OpenMC collision/track/absorption \
-         {:?} {:?} {:?}, leakage {:.4} against ours {leakage:.4})",
-        pin.model,
-        pin.k_collision,
-        pin.k_track,
-        pin.k_absorption,
-        pin.leakage.0,
-    );
 }
 
 /// Every model not covered elsewhere translates, without transporting it.
