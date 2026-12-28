@@ -1536,7 +1536,7 @@ impl DigitiseApp {
             // the page being read, not a page of its own.
             if self.group == tab_groups::Group::ReadLiterature
                 && ui
-                    .selectable_label(self.web_cite.is_open(), "Ingest Website")
+                    .selectable_label(self.web_cite.is_open(), "Ingest Website/BibTeX")
                     .on_hover_text("Paste an address and save it as a source, no PDF needed")
                     .clicked()
             {
@@ -3520,7 +3520,7 @@ mod tests {
         assert_eq!(app.view, View::PdfReader, "a second click reaches the main page");
     }
 
-    /// By a real click: "Ingest Website" is drawn on Read Literature's second
+    /// By a real click: "Ingest Website/BibTeX" is drawn on Read Literature's second
     /// row, after "Kvim Editor", and opens its window. `KOVAN_SHOT_DIR` /
     /// `KOVAN_SHOT_WIDTH` take a picture.
     #[test]
@@ -3544,7 +3544,7 @@ mod tests {
                 _ => None,
             })
         };
-        let (Some(kvim), Some(ingest)) = (find("Kvim Editor"), find("Ingest Website")) else {
+        let (Some(kvim), Some(ingest)) = (find("Kvim Editor"), find("Ingest Website/BibTeX")) else {
             panic!("both tabs must be drawn");
         };
         assert!(ingest.center().y > kvim.center().y + 1.0 || ingest.left() > kvim.right(), "after Kvim Editor");

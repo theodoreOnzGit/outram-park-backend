@@ -166,7 +166,7 @@ pub enum MindmapAction {
     /// Mindmap with that equation open in the editor
     /// ([`MindmapState::open_equation`]).
     OpenEquation(String),
-    /// "Add website here…" on a concept's menu (maintainer, 2026-12-28):
+    /// "Add website/BibTeX here…" on a concept's menu (maintainer, 2026-12-28):
     /// the caller opens Ingest Website, and files what is saved there under
     /// `concept` ([`file_under`]).
     IngestWebsite {
@@ -822,12 +822,12 @@ fn literature_menu_item(
     }
 }
 
-/// The "Add website here…" entry: asks for Ingest Website, filing under
+/// The "Add website/BibTeX here…" entry: asks for Ingest Website, filing under
 /// this concept.
 #[cfg(all(feature = "gui", not(target_os = "android")))]
 fn website_menu_item(ui: &mut egui::Ui, concept: &str, label: &str, project: bool, request: &mut Option<(String, bool)>) {
     if ui
-        .button("Add website here\u{2026}")
+        .button("Add website/BibTeX here\u{2026}")
         .on_hover_text(format!("ingest a website and file it under {label}"))
         .clicked()
     {
@@ -4358,7 +4358,7 @@ mod tests {
         assert_eq!(drop_target(&targets, egui::pos2(150.0, 20.0), "loops/a", Topic), None, "not between cards");
     }
 
-    /// Maintainer, 2026-12-28: right-click a node, "Add website here…", and
+    /// Maintainer, 2026-12-28: right-click a node, "Add website/BibTeX here…", and
     /// the map asks for Ingest Website filing under that node. By pointer
     /// events. `KOVAN_SHOT_DIR` takes a picture of the menu.
     #[test]
@@ -4413,7 +4413,7 @@ mod tests {
         frame(press(card, egui::PointerButton::Secondary, true), false);
         frame(press(card, egui::PointerButton::Secondary, false), false);
         frame(vec![], false);
-        let entry = find(&frame(vec![], true).1, "Add website here\u{2026}");
+        let entry = find(&frame(vec![], true).1, "Add website/BibTeX here\u{2026}");
         frame(press(entry, egui::PointerButton::Primary, true), false);
         let (action, _) = frame(press(entry, egui::PointerButton::Primary, false), false);
         assert!(matches!(action, Some(MindmapAction::IngestWebsite { concept, project: false }) if concept == "loops/a"));

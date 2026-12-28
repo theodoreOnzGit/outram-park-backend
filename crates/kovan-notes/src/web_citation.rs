@@ -517,9 +517,147 @@ pub struct WebCitation {
     /// What else the page's sources say (and the address reached, when the
     /// canonical one differs): kept in the notes, never in the citation.
     pub also_stated: Vec<String>,
+    /// The BibTeX entry the researcher pasted, if any
+    /// ([`WebCitation::fill_from_bibtex`]): its entry type and the fields
+    /// the form does not show (journal, volume, pages, …) are written too.
+    pub imported: Option<BibEntry>,
 }
 
+/// A BibTeX value as plain text: grouping braces dropped, `\&` and the
+/// like unescaped, whitespace runs made single spaces.
+fn detex(value: &str) -> String {
+    let mut out = String::with_capacity(value.len());
+    let mut chars = value.chars().peekable();
+    while let Some(c) = chars.next() {
+        match c {
+            '{' | '}' => {}
+            '\\' if chars.peek().is_some_and(|n| "&%_#${}".contains(*n)) => out.extend(chars.next()),
+            '~' => out.push(' '),
+            other => out.push(other),
+        }
+    }
+    clean(&out)
+}
+
+/// The fields a publisher is read from, best first.
+const PUBLISHER_FIELDS: [&str; 6] = ["publisher", "organization", "institution", "school", "journal", "booktitle"];
+
 impl WebCitation {
+    /// Fill the form from `text`, a BibTeX citation the researcher pasted:
+    /// its first entry. A field the entry states replaces the form's; one
+    /// it does not state is left as it is, and nothing is guessed, except
+    /// that an entry with a DOI and no address gets the DOI's
+    /// `https://doi.org/` address. The access time stays the researcher's
+    /// (BibTeX gives only a day, noted in `also_stated`).
+    ///
+    /// Returns what to tell the researcher: what was replaced or left out.
+    ///
+    /// # Errors
+    ///
+    /// The text holds no BibTeX entry; the form is unchanged.
+    pub fn fill_from_bibtex(&mut self, text: &str) -> Result<String, String> {
+        let entries = match parse_bib_entries(text) {
+            Ok(e) => e,
+            Err(e) => return Err(format!("that is not BibTeX: {e:?}")),
+        };
+        let count = entries.len();
+        let Some(entry) = entries.into_iter().next() else {
+            return Err("no BibTeX entry found: it starts like @article{key, …}".to_string());
+        };
+        let get = |k: &str| entry.fields.get(k).map(|v| detex(v)).unwrap_or_default();
+        let first = |keys: &[&str]| keys.iter().map(|k| get(k)).find(|v| !v.is_empty()).unwrap_or_default();
+
+        let mut replaced = Vec::new();
+        let mut put = |name: &'static str, into: &mut String, value: String| {
+            if !value.is_empty() {
+                if !into.trim().is_empty() && *into != value {
+                    replaced.push(name);
+                }
+                *into = value;
+            }
+        };
+        let doi = doi_in(&get("doi"));
+        let mut url = get("url");
+        if url.is_empty() {
+            url = entry.fields.get("howpublished").and_then(|h| h.trim().strip_prefix("\\url{")?.strip_suffix('}')).unwrap_or_default().to_string();
+        }
+        if url.is_empty() && !doi.is_empty() {
+            url = format!("https://doi.org/{doi}");
+        }
+        // An address already in the form stands for an entry without one.
+        if is_web_url(&url) {
+            let same = url_identity(&url) == url_identity(&self.original_url);
+            if !same {
+                self.final_url.clear();
+                put("Address", &mut self.original_url, url);
+            }
+        }
+        put("Title", &mut self.title, get("title"));
+        put("Author", &mut self.author, first(&["author", "editor"]));
+        put("Publisher", &mut self.publisher, first(&PUBLISHER_FIELDS));
+        put("Published", &mut self.published, first(&["date", "year"]));
+        put("Last modified", &mut self.modified, get("lastmodified"));
+        put("DOI", &mut self.doi, doi);
+        put("ISBN", &mut self.isbn, get("isbn"));
+        self.kind = match (entry.entry_type.as_str(), get("entrysubtype").as_str()) {
+            (_, "newspaper") => SourceType::NewsArticle,
+            ("article" | "inproceedings" | "conference", _) => SourceType::Article,
+            ("report" | "techreport", _) | (_, "report") => SourceType::OnlineReport,
+            ("manual", _) | (_, "documentation") => SourceType::Documentation,
+            _ => SourceType::Webpage,
+        };
+        if CiteKey::parse(&entry.cite_key).is_ok() {
+            self.citekey = entry.cite_key.clone();
+        }
+        let accessed = get("urldate");
+        if !accessed.is_empty() {
+            let note = format!("Access date in the pasted BibTeX: {accessed}");
+            if !self.also_stated.contains(&note) {
+                self.also_stated.push(note);
+            }
+        }
+
+        let mut message = "Filled from the BibTeX. Check before saving.".to_string();
+        if !replaced.is_empty() {
+            message.push_str(&format!(" Replaced: {}.", replaced.join(", ")));
+        }
+        if count > 1 {
+            message.push_str(&format!(" Only the first of {count} entries was used."));
+        }
+        if self.original_url.trim().is_empty() {
+            message.push_str(" It gives no address: paste one.");
+        }
+        self.imported = Some(entry);
+        Ok(message)
+    }
+
+    /// Put the pasted entry's type and other fields into `entry`. A field
+    /// the form shows is the form's; the pasted spelling of a title or
+    /// author (braces, escapes) is kept while the form still agrees.
+    fn merge_imported(&self, entry: &mut BibEntry) {
+        let Some(source) = &self.imported else { return };
+        entry.entry_type = source.entry_type.clone();
+        let publisher = self.publisher.trim();
+        if PUBLISHER_FIELDS.iter().any(|k| source.fields.get(*k).is_some_and(|v| detex(v) == publisher)) {
+            entry.fields.remove("organization");
+        }
+        for (name, value) in &source.fields {
+            match name.as_str() {
+                "url" | "urldate" | "doi" | "isbn" | "year" | "date" | "lastmodified" | "entrysubtype" => {}
+                "title" if detex(value) == self.title.trim() => {
+                    entry.fields.insert(name.clone(), value.clone());
+                }
+                "author" if detex(value) == self.author.trim() => {
+                    entry.fields.insert(name.clone(), value.clone());
+                }
+                "title" | "author" => {}
+                _ => {
+                    entry.fields.insert(name.clone(), value.clone());
+                }
+            }
+        }
+    }
+
     /// A citation of `final_url` (reached from `original_url`), read at
     /// `accessed`, from what the page says (`meta`): the researcher checks
     /// and edits it before [`save`]. A Proprietary default, as the PDF
@@ -551,6 +689,7 @@ impl WebCitation {
             modified: meta.modified.clone(),
             isbn: meta.isbn.clone(),
             also_stated,
+            imported: None,
         };
         c.citekey = c.suggested_citekey();
         c
@@ -622,6 +761,7 @@ impl WebCitation {
         put("isbn", &self.isbn);
         put("lastmodified", &self.modified);
         put("entrysubtype", self.kind.subtype().unwrap_or_default());
+        self.merge_imported(&mut entry);
         Ok(entry)
     }
 
@@ -975,5 +1115,34 @@ mod tests {
         assert_eq!(e.fields.get("organization").map(String::as_str), Some("International Atomic Energy Agency"));
         assert_eq!(e.fields.get("year").map(String::as_str), Some("2026"), "#2144's rule: the access year when unpublished");
         assert!(e.fields.get("date").is_none() && e.fields.get("doi").is_none(), "unknown fields are absent");
+    }
+
+    /// A pasted journal entry fills the form and is saved with its type and
+    /// its other fields; nothing the entry lacks is made up.
+    #[test]
+    fn a_pasted_bibtex_fills_the_form_and_keeps_its_fields() {
+        let (_d, root) = root();
+        let mut c = WebCitation { accessed: NOW.into(), title: "typed".into(), ..WebCitation::default() };
+        assert!(c.fill_from_bibtex("not bibtex").is_err());
+        assert_eq!(c.title, "typed");
+        let message = c
+            .fill_from_bibtex(
+                "@article{wu2002decay,\n title = {Decay heat in {HTR-10} \\& more},\n author = {Wu, Zongxin and Lin, Dengcai},\n journal = {Nucl. Eng. Des.},\n volume = {218},\n pages = {181--187},\n year = 2002,\n doi = {10.1016/S0029-5493(02)00078-4}\n}",
+            )
+            .unwrap_or_else(|e| panic!("{e}"));
+        assert!(message.contains("Replaced: Title"), "{message}");
+        assert_eq!(c.title, "Decay heat in HTR-10 & more");
+        assert_eq!((c.citekey.as_str(), c.published.as_str(), c.kind), ("wu2002decay", "2002", SourceType::Article));
+        assert_eq!(c.original_url, "https://doi.org/10.1016/S0029-5493(02)00078-4");
+        assert!(c.isbn.is_empty() && c.modified.is_empty());
+        c.final_url = c.original_url.clone();
+        save(&root, &c).unwrap_or_else(|e| panic!("{e}"));
+        let text = std::fs::read_to_string(root.bibliography_path()).unwrap_or_else(|e| panic!("{e}"));
+        let entry = parse_bib_entries(&text).unwrap_or_else(|e| panic!("{e:?}")).remove(0);
+        assert_eq!(entry.entry_type, "article");
+        for (k, v) in [("title", "Decay heat in {HTR-10} \\& more"), ("author", "Wu, Zongxin and Lin, Dengcai"), ("journal", "Nucl. Eng. Des."), ("volume", "218"), ("pages", "181--187"), ("year", "2002")] {
+            assert_eq!(entry.fields.get(k).map(String::as_str), Some(v), "{k}");
+        }
+        assert!(!entry.fields.contains_key("organization"), "the journal is not also a publisher");
     }
 }

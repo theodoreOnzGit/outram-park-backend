@@ -63,6 +63,8 @@ pub struct WebCiteForm {
     fetching: Option<Receiver<Result<Fetched, String>>>,
     /// A saved citekey, and why it was not filed where asked, if not.
     saving: Option<Receiver<Result<(String, Option<String>), String>>>,
+    /// The BibTeX being pasted, to fill the fields from.
+    bibtex: String,
     /// Enter was pressed in the address field last frame.
     entered: bool,
     /// The concept to file the saved page under, and whether it is a
@@ -86,6 +88,7 @@ impl Default for WebCiteForm {
             fetch: fetch_page,
             fetching: None,
             saving: None,
+            bibtex: String::new(),
             entered: false,
             file_under: None,
             filing_error: None,
@@ -116,6 +119,7 @@ impl WebCiteForm {
         }
         self.open = true;
         self.file_under = None;
+        self.bibtex.clear();
         self.key_typed = false;
         self.message.clear();
         self.citation = WebCitation {
@@ -249,7 +253,7 @@ impl WebCiteForm {
         let width = (screen.width() - 32.0).clamp(240.0, 680.0);
         let mut open = true;
         let mut cancel = false;
-        egui::Window::new("Ingest Website")
+        egui::Window::new("Ingest Website/BibTeX")
             .open(&mut open)
             .collapsible(false)
             .resizable(false)
@@ -310,7 +314,26 @@ impl WebCiteForm {
         saved
     }
 
+    /// Fill the fields from the pasted BibTeX.
+    fn import_bibtex(&mut self) {
+        match self.citation.fill_from_bibtex(&self.bibtex) {
+            Ok(message) => {
+                // Its citekey stands: do not suggest over it.
+                self.key_typed = !self.citation.citekey.is_empty();
+                self.message = message;
+            }
+            Err(e) => self.message = e,
+        }
+    }
+
     fn fields(&mut self, ui: &mut egui::Ui) {
+        egui::CollapsingHeader::new("Paste BibTeX (optional)").show(ui, |ui| {
+            ui.add(egui::TextEdit::multiline(&mut self.bibtex).hint_text("@article{\u{2026}}").desired_rows(4).desired_width(f32::INFINITY));
+            let ready = !self.bibtex.trim().is_empty();
+            if ui.add_enabled(ready, bugis::style::button("Fill from BibTeX")).clicked() {
+                self.import_bibtex();
+            }
+        });
         let c = &mut self.citation;
         let name = ui.label("Address (paste the page's URL, then press Enter)");
         let address = ui.add(egui::TextEdit::singleline(&mut c.original_url).desired_width(f32::INFINITY)).labelled_by(name.id);
@@ -481,5 +504,16 @@ mod tests {
         assert_eq!(config.classification.topics, ["htgrs"]);
         form.show();
         assert!(form.file_under.is_none());
+    }
+
+    /// The BibTeX box fills the fields and keeps the entry's citekey.
+    #[test]
+    fn pasted_bibtex_fills_the_form() {
+        let mut form = WebCiteForm::default();
+        form.show();
+        form.bibtex = "@online{iaea2020, title = {Small reactors}, url = {https://www.iaea.org/smr}}".to_string();
+        form.import_bibtex();
+        assert_eq!(form.citation.title, "Small reactors", "{}", form.message);
+        assert_eq!((form.citation.citekey.as_str(), form.key_typed), ("iaea2020", true));
     }
 }
