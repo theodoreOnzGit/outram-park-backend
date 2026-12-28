@@ -107,7 +107,7 @@ pub mod zotero;
 #[cfg(test)]
 mod test_pdf;
 
-pub use bibtex::{parse_bib_entries, render_entries, render_entry, to_bibtex, BibEntry, BibParseError};
+pub use bibtex::{escape_tex, parse_bib_entries, render_entries, render_entry, to_bibtex, BibEntry, BibParseError};
 pub use markdown::{
     markdown_outline, split_markdown_by_page_limit, text_to_markdown, Heading, PAGE_SEPARATOR,
 };

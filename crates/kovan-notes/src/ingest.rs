@@ -628,10 +628,38 @@ impl std::fmt::Display for WebPageError {
     }
 }
 
+/// The names in an author string, split at each `and` outside braces
+/// (BibTeX's list convention), each with whether it was wholly braced (one
+/// name, such as an organisation with "and" in it) and without those braces.
+pub fn split_authors(authors: &str) -> Vec<(String, bool)> {
+    let mut names = vec![Vec::new()];
+    let mut depth = 0usize;
+    for word in authors.split_whitespace() {
+        if depth == 0 && word == "and" {
+            names.push(Vec::new());
+            continue;
+        }
+        depth = (depth + word.matches('{').count()).saturating_sub(word.matches('}').count());
+        if let Some(name) = names.last_mut() {
+            name.push(word);
+        }
+    }
+    names
+        .into_iter()
+        .map(|words| words.join(" "))
+        .filter(|name| !name.is_empty())
+        .map(|name| match name.strip_prefix('{').and_then(|n| n.strip_suffix('}')) {
+            Some(inner) => (inner.to_string(), true),
+            None => (name, false),
+        })
+        .collect()
+}
+
 /// The BibTeX entry citing `page` under `cite_key`: a classic-BibTeX
 /// `@misc` (as `to_bibtex` maps every type BibTeX lacks, so any style
-/// reads it) with `title`, `author` (braced, so an organisation stays one
-/// name), `year`, `url`, `urldate` (biblatex) and, for classic styles,
+/// reads it) with `title`, `author` (a single name braced, so an
+/// organisation stays one name; several, joined by `and`, stay a list, in
+/// which only a name given in braces is braced: [`split_authors`]), `year`, `url`, `urldate` (biblatex) and, for classic styles,
 /// `howpublished = {\url{…}}` and `note = {Accessed …}`. Text is escaped by
 /// `kovan_literature::to_bibtex`, the ingest's own writer.
 ///
@@ -669,13 +697,6 @@ pub fn web_page_entry(cite_key: &str, page: &WebPage) -> Result<BibEntry, WebPag
     )
     .year(year)
     .source_url(url);
-    if !page.author.trim().is_empty() {
-        builder = builder.author(kovan_literature::Author {
-            family: page.author.trim().to_string(),
-            given: String::new(),
-            affiliation: None,
-        });
-    }
     let text = to_bibtex(&builder.build());
     let mut entry = match parse_bib_entries(&text) {
         Ok(mut v) => match v.pop() {
@@ -685,8 +706,17 @@ pub fn web_page_entry(cite_key: &str, page: &WebPage) -> Result<BibEntry, WebPag
         Err(_) => return Err(WebPageError::Title),
     };
     entry.cite_key = cite_key.to_string();
-    if let Some(author) = entry.fields.get_mut("author") {
-        *author = format!("{{{author}}}");
+    let names = split_authors(&page.author);
+    let several = names.len() > 1;
+    let written: Vec<String> = names
+        .iter()
+        .map(|(name, braced)| {
+            let name = kovan_literature::escape_tex(name);
+            if *braced || !several { format!("{{{name}}}") } else { name }
+        })
+        .collect();
+    if !written.is_empty() {
+        entry.fields.insert("author".to_string(), written.join(" and "));
     }
     entry.fields.insert("url".to_string(), url.to_string());
     entry.fields.insert("urldate".to_string(), accessed.to_string());
@@ -1042,6 +1072,28 @@ mod tests {
             }
         }
         out
+    }
+
+    /// Several authors stay several; one name, or a braced one, stays whole.
+    #[test]
+    fn web_page_authors_are_a_list_only_when_there_are_several() {
+        let author = |a: &str| {
+            let page = WebPage {
+                url: "https://example.org/p".into(),
+                title: "T".into(),
+                author: a.into(),
+                accessed: "2026-12-28".into(),
+                year: String::new(),
+            };
+            match web_page_entry("k", &page) {
+                Ok(e) => e.fields.get("author").cloned().unwrap_or_default(),
+                Err(e) => panic!("{e}"),
+            }
+        };
+        assert_eq!(author("Wu, Zongxin and Lin, Dengcai"), "Wu, Zongxin and Lin, Dengcai");
+        assert_eq!(author("World Nuclear Association"), "{World Nuclear Association}");
+        assert_eq!(author("{Department of Energy and Climate Change}"), "{Department of Energy and Climate Change}");
+        assert_eq!(author("{Office of Science and Technology} and Jane Doe"), "{Office of Science and Technology} and Jane Doe");
     }
 
     /// Methodology (#2144): preview a printed PDF, cite it as a web page

@@ -1,4 +1,5 @@
-//! The **Save Web Citation** window (GitHub #2159) and **Open in External
+//! The **Ingest Website** window (GitHub #2159; ~~Save Web Citation~~,
+//! renamed 2026-12-28) and **Open in External
 //! Browser** (#2160): cite a web page from its pasted address.
 //!
 //! Every field can be typed by hand, so saving never depends on the page
@@ -23,10 +24,14 @@ pub type Fetched = (String, PageMetadata);
 pub type Fetch = fn(&str) -> Result<Fetched, String>;
 
 /// Fetch `url` and read its metadata.
-fn fetch_page(url: &str) -> Result<Fetched, String> {
+pub(super) fn fetch_page(url: &str) -> Result<Fetched, String> {
+    if !is_web_url(url) {
+        return Err("only http and https addresses, without a user name or password".to_string());
+    }
     let request = HttpRequest { method: "GET".to_string(), url: url.to_string(), headers: Vec::new(), body: None };
     let agent = crate::lookup_net::user_agent(None);
-    let response = match HttpBackend::for_agent(&agent).fetch(&request) {
+    // Public addresses only: the URL, and every redirect, is untrusted.
+    let response = match HttpBackend::public_web(&agent).fetch(&request) {
         Ok(r) => r,
         Err(e) => return Err(format!("could not read the page: {e}")),
     };
@@ -35,6 +40,13 @@ fn fetch_page(url: &str) -> Result<Fetched, String> {
     }
     if response.body.starts_with(b"%PDF") {
         return Err("this address is a PDF: download it and use Ingest PDF".to_string());
+    }
+    let html_type = response.content_type.as_deref().is_none_or(|t| {
+        let t = t.to_ascii_lowercase();
+        t.contains("html") || t.starts_with("text/")
+    });
+    if !html_type {
+        return Err("this address is not a web page; enter the details by hand".to_string());
     }
     let html = String::from_utf8_lossy(&response.body);
     let meta = web_citation::page_metadata(&html, &response.url);
@@ -49,7 +61,17 @@ pub struct WebCiteForm {
     key_typed: bool,
     fetch: Fetch,
     fetching: Option<Receiver<Result<Fetched, String>>>,
-    saving: Option<Receiver<Result<String, String>>>,
+    /// A saved citekey, and why it was not filed where asked, if not.
+    saving: Option<Receiver<Result<(String, Option<String>), String>>>,
+    /// The BibTeX being pasted, to fill the fields from.
+    bibtex: String,
+    /// Enter was pressed in the address field last frame.
+    entered: bool,
+    /// The concept to file the saved page under, and whether it is a
+    /// project: set when opened from a Mindmap node.
+    file_under: Option<(String, bool)>,
+    /// The last save worked but filing under that concept did not.
+    filing_error: Option<String>,
     /// What went wrong, or what was filled in.
     message: String,
     /// Where each button was drawn, for the test's clicks.
@@ -66,6 +88,10 @@ impl Default for WebCiteForm {
             fetch: fetch_page,
             fetching: None,
             saving: None,
+            bibtex: String::new(),
+            entered: false,
+            file_under: None,
+            filing_error: None,
             message: String::new(),
             #[cfg(test)]
             buttons: Default::default(),
@@ -81,12 +107,19 @@ fn fill(into: &mut String, from: &str) {
 }
 
 impl WebCiteForm {
+    /// Whether the window is showing (the top bar highlights its tab).
+    pub fn is_open(&self) -> bool {
+        self.open
+    }
+
     /// Show an empty form, read now. A form already open is left as it is.
     pub fn show(&mut self) {
         if self.open {
             return;
         }
         self.open = true;
+        self.file_under = None;
+        self.bibtex.clear();
         self.key_typed = false;
         self.message.clear();
         self.citation = WebCitation {
@@ -94,6 +127,18 @@ impl WebCiteForm {
             access: Access::Restricted,
             ..WebCitation::default()
         };
+    }
+
+    /// [`Self::show`] from a Mindmap node: what is saved is filed under
+    /// `concept`. A form already open keeps what is typed in it.
+    pub fn show_under(&mut self, concept: String, project: bool) {
+        self.show();
+        self.file_under = Some((concept, project));
+    }
+
+    /// Why the last saved page was not filed under its concept, once.
+    pub fn take_filing_error(&mut self) -> Option<String> {
+        self.filing_error.take()
     }
 
     /// The citation as it would be saved: an empty final address is the
@@ -120,6 +165,9 @@ impl WebCiteForm {
                     fill(&mut c.publisher, &from.publisher);
                     fill(&mut c.published, &from.published);
                     fill(&mut c.doi, &from.doi);
+                    fill(&mut c.modified, &from.modified);
+                    fill(&mut c.isbn, &from.isbn);
+                    c.also_stated = from.also_stated;
                     if c.kind == SourceType::default() {
                         c.kind = from.kind;
                     }
@@ -141,7 +189,8 @@ impl WebCiteForm {
             None => return None,
         };
         match done {
-            Ok(Ok(key)) => {
+            Ok(Ok((key, unfiled))) => {
+                self.filing_error = unfiled;
                 self.saving = None;
                 self.open = false;
                 Some(key)
@@ -175,9 +224,13 @@ impl WebCiteForm {
     fn start_save(&mut self, ctx: &egui::Context, root: KovanRoot) {
         let (tx, rx) = channel();
         let (citation, ctx) = (self.as_saved(), ctx.clone());
+        let under = self.file_under.clone();
         std::thread::spawn(move || {
             let saved = match web_citation::save(&root, &citation) {
-                Ok(key) => Ok(key),
+                Ok(key) => {
+                    let unfiled = under.and_then(|(concept, project)| crate::mindmap::file_under(&root, &key, &concept, project).err());
+                    Ok((key, unfiled))
+                }
                 Err(e) => Err(format!("Not saved: {e}")),
             };
             let _ = tx.send(saved);
@@ -197,19 +250,21 @@ impl WebCiteForm {
             return saved;
         }
         let screen = ctx.content_rect();
-        let width = (screen.width() - 32.0).clamp(240.0, 560.0);
+        let width = (screen.width() - 32.0).clamp(240.0, 680.0);
         let mut open = true;
         let mut cancel = false;
-        egui::Window::new("Save web citation")
+        egui::Window::new("Ingest Website/BibTeX")
             .open(&mut open)
             .collapsible(false)
             .resizable(false)
             .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
             .show(ctx, |ui| {
                 ui.set_width(width);
-                // Empty fields must still read as fields.
-                let outline = ui.visuals().widgets.noninteractive.bg_stroke;
-                ui.visuals_mut().widgets.inactive.bg_stroke = outline;
+                bugis::style::reading_style(ui);
+                bugis::style::outline_fields(ui);
+                if let Some((concept, _)) = &self.file_under {
+                    ui.label(format!("Will be filed under {concept}"));
+                }
                 // The fields scroll; the message and buttons stay in view.
                 egui::ScrollArea::vertical().max_height((screen.height() - 240.0).max(120.0)).show(ui, |ui| self.fields(ui));
                 ui.add_space(8.0);
@@ -219,12 +274,17 @@ impl WebCiteForm {
                     }
                     let busy = self.fetching.is_some() || self.saving.is_some();
                     let web = is_web_url(self.citation.original_url.trim());
+                    // Enter in the address field reads the page.
+                    let entered = std::mem::take(&mut self.entered);
+                    if entered && web && !busy {
+                        self.start_fetch(ui.ctx());
+                    }
                     ui.horizontal_wrapped(|ui| {
-                        let read = ui.add_enabled(web && !busy, egui::Button::new("Read page details"));
-                        let browse = ui.add_enabled(web, egui::Button::new("Open in External Browser"));
+                        let read = ui.add_enabled(web && !busy, bugis::style::button("Read page details"));
+                        let browse = ui.add_enabled(web, bugis::style::button("Open in External Browser"));
                         let ready = !busy && root.is_some() && !self.citation.title.trim().is_empty() && !self.citation.citekey.trim().is_empty();
-                        let save = ui.add_enabled(ready, egui::Button::new("Save"));
-                        let close = ui.button("Cancel");
+                        let save = ui.add_enabled(ready, bugis::style::primary_button(ui, "Save"));
+                        let close = ui.add(bugis::style::button("Cancel"));
                         #[cfg(test)]
                         for (name, r) in [("read", &read), ("browse", &browse), ("save", &save), ("cancel", &close)] {
                             self.buttons.insert(name, r.rect);
@@ -254,16 +314,45 @@ impl WebCiteForm {
         saved
     }
 
+    /// Fill the fields from the pasted BibTeX.
+    fn import_bibtex(&mut self) {
+        match self.citation.fill_from_bibtex(&self.bibtex) {
+            Ok(message) => {
+                // Its citekey stands: do not suggest over it.
+                self.key_typed = !self.citation.citekey.is_empty();
+                self.message = message;
+            }
+            Err(e) => self.message = e,
+        }
+    }
+
     fn fields(&mut self, ui: &mut egui::Ui) {
+        egui::CollapsingHeader::new("Paste BibTeX (optional)").show(ui, |ui| {
+            ui.add(egui::TextEdit::multiline(&mut self.bibtex).hint_text("@article{\u{2026}}").desired_rows(4).desired_width(f32::INFINITY));
+            let ready = !self.bibtex.trim().is_empty();
+            if ui.add_enabled(ready, bugis::style::button("Fill from BibTeX")).clicked() {
+                self.import_bibtex();
+            }
+        });
         let c = &mut self.citation;
-        text(ui, "Address (paste the page's URL)", &mut c.original_url);
+        let name = ui.label("Address (paste the page's URL, then press Enter)");
+        let address = ui.add(egui::TextEdit::singleline(&mut c.original_url).desired_width(f32::INFINITY)).labelled_by(name.id);
+        self.entered = address.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
         text(ui, "Title (required)", &mut c.title);
-        text(ui, "Author or organisation", &mut c.author);
+        text(ui, "Author or organisation (several: join with \"and\"; {braces} keep one name whole)", &mut c.author);
         text(ui, "Publisher or website", &mut c.publisher);
         text(ui, "Published (as the page gives it)", &mut c.published);
+        text(ui, "Last modified (as the page gives it)", &mut c.modified);
         text(ui, "DOI", &mut c.doi);
+        text(ui, "ISBN", &mut c.isbn);
         text(ui, "Address after redirects (empty: the same)", &mut c.final_url);
         text(ui, "Accessed (UTC)", &mut c.accessed);
+        if !c.also_stated.is_empty() {
+            ui.colored_label(ui.visuals().warn_fg_color, "The page's sources disagree. Check these; they are kept in the notes:");
+            for other in &c.also_stated {
+                ui.label(other);
+            }
+        }
         ui.label("Kind");
         egui::ComboBox::from_id_salt("web_cite_kind").selected_text(c.kind.label()).show_ui(ui, |ui| {
             for kind in SourceType::ALL {
@@ -382,5 +471,49 @@ mod tests {
         let key = saved.unwrap_or_else(|| panic!("not saved: {}", form.message));
         let bib = std::fs::read_to_string(root.bibliography_path()).expect("bib");
         assert!(bib.contains(&key) && bib.contains("Pebble beds"), "{bib}");
+    }
+
+    /// Opened from a Mindmap node, the saved page is filed under it; opened
+    /// from the tab afterwards, under nothing.
+    #[test]
+    fn a_page_added_on_a_node_is_filed_under_it() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let root = KovanRoot::create(dir.path(), crate::root::RootConfig::new("t", "T"), false).expect("root");
+        let ctx = egui::Context::default();
+        let mut form = WebCiteForm::default();
+        form.show_under("htgrs".to_string(), false);
+        form.citation.original_url = "https://example.org/pebbles".to_string();
+        form.citation.title = "Pebble beds".to_string();
+        form.citation.citekey = "pebbles".to_string();
+        form.start_save(&ctx, root.clone());
+        let mut saved = None;
+        for _ in 0..400 {
+            saved = form.poll();
+            if saved.is_some() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        let key = saved.unwrap_or_else(|| panic!("not saved: {}", form.message));
+        assert_eq!(form.take_filing_error(), None);
+        use crate::entity::EntityFiles as _;
+        let config = match crate::entity::EntityConfig::load(&root.paper_dir(&key)) {
+            Ok(c) => c,
+            Err(e) => panic!("the saved paper must load: {e}"),
+        };
+        assert_eq!(config.classification.topics, ["htgrs"]);
+        form.show();
+        assert!(form.file_under.is_none());
+    }
+
+    /// The BibTeX box fills the fields and keeps the entry's citekey.
+    #[test]
+    fn pasted_bibtex_fills_the_form() {
+        let mut form = WebCiteForm::default();
+        form.show();
+        form.bibtex = "@online{iaea2020, title = {Small reactors}, url = {https://www.iaea.org/smr}}".to_string();
+        form.import_bibtex();
+        assert_eq!(form.citation.title, "Small reactors", "{}", form.message);
+        assert_eq!((form.citation.citekey.as_str(), form.key_typed), ("iaea2020", true));
     }
 }

@@ -67,13 +67,15 @@ pub(super) enum FileDialogTarget {
     BibliographyExport,
     /// Picked path is where a Craft Report graph is saved as a PNG (#2136).
     GraphPng,
+    /// Picked PDF is attached to the website record being shown.
+    AttachPdf,
 }
 
 impl FileDialogTarget {
     /// Every target, for the tests that check each one against the
     /// dialog's registered filters (#2136).
     #[cfg(test)]
-    const ALL: [FileDialogTarget; 21] = [
+    const ALL: [FileDialogTarget; 22] = [
         Self::Image,
         Self::Pdf,
         Self::JsonExport,
@@ -95,6 +97,7 @@ impl FileDialogTarget {
         Self::Manuscript,
         Self::BibliographyExport,
         Self::GraphPng,
+        Self::AttachPdf,
     ];
 
     /// Whether this target picks a directory (`pick_directory`) rather than
@@ -130,7 +133,7 @@ impl FileDialogTarget {
     pub(super) fn default_filter(self) -> Option<&'static str> {
         match self {
             Self::Image => Some("Images"),
-            Self::Pdf | Self::PdfIngest => Some("PDF"),
+            Self::Pdf | Self::PdfIngest | Self::AttachPdf => Some("PDF"),
             Self::JsonExport | Self::CodeMapJson => Some("JSON"),
             Self::CsvExport => Some("CSV"),
             Self::ReportResult => Some("CSV or PNG"),

@@ -62,8 +62,8 @@ pub(super) enum LiteratureAction {
     Refresh,
     /// Open the fuzzy finder ([`LiteratureFinder`]).
     Find,
-    /// Cite a web page from its address (gh:#2159).
-    CiteWeb,
+    /// Show the website record of this citekey.
+    Website(String),
 }
 
 impl LiteratureItem {
@@ -112,11 +112,11 @@ impl LiteratureItem {
             }
             return text;
         }
-        let path = self
-            .path
-            .as_ref()
-            .map(|p| p.display().to_string())
-            .unwrap_or_default();
+        let path = match (&self.path, &self.citekey) {
+            (Some(p), _) => p.display().to_string(),
+            (None, Some(k)) => return format!("website record, no PDF\npaper: {k}"),
+            (None, None) => String::new(),
+        };
         match &self.citekey {
             Some(k) => format!("{path}\npaper: {k}"),
             None => format!("{path}\nnot ingested yet"),
@@ -128,7 +128,8 @@ impl LiteratureItem {
         match (&self.path, self.corpus) {
             (Some(p), _) => Some(LiteratureAction::Open(p.clone())),
             (None, Some(lit)) => Some(LiteratureAction::NotDownloaded(lit)),
-            (None, None) => None,
+            // Only a website record has neither.
+            (None, None) => self.citekey.clone().map(LiteratureAction::Website),
         }
     }
 }
@@ -376,6 +377,26 @@ impl LiteratureList {
                 items: others,
             });
         }
+        // An unreadable bibliography leaves the group out here; the views
+        // that read it report why.
+        let websites: Vec<LiteratureItem> = match root.map(kovan_notes::web_record::list) {
+            Some(Ok(records)) => records
+                .into_iter()
+                .map(|r| LiteratureItem {
+                    path: None,
+                    label: format!("{}: {}", r.title, r.url),
+                    citekey: Some(r.citekey),
+                    corpus: None,
+                })
+                .collect(),
+            Some(Err(_)) | None => Vec::new(),
+        };
+        if !websites.is_empty() {
+            groups.push(LiteratureGroup {
+                title: "Websites",
+                items: websites,
+            });
+        }
         Self {
             root: root.map(|r| r.path().to_path_buf()),
             groups,
@@ -408,9 +429,6 @@ impl LiteratureList {
                 action = Some(LiteratureAction::Refresh);
             }
         });
-        if ui.button("Cite a web page").on_hover_text("Paste an address and save it as a source").clicked() {
-            action = Some(LiteratureAction::CiteWeb);
-        }
         ui.add(
             egui::TextEdit::singleline(&mut self.filter)
                 .hint_text("filter")
