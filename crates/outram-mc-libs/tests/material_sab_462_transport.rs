@@ -29,7 +29,6 @@ use uom::si::thermodynamic_temperature::kelvin;
 use outram_mc_libs::material::speed::SpeedTier;
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
-use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::material_sab::{assign_material_sab, MaterialSab};
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -42,10 +41,6 @@ const T: f64 = 293.6;
 const NAMES: [&str; 3] = ["U235", "H1", "O16"];
 /// H-1's place in [`NAMES`].
 const H1: usize = 1;
-
-fn sphere(r: f64, bc: BoundaryType) -> SurfaceKind {
-    SurfaceKind::sphere(0.0, 0.0, 0.0, r, bc)
-}
 
 fn model() -> (Geometry, Vec<Material>, Vec<Nuclide>, ThermalScattering, SourceBox) {
     model_with(false)
