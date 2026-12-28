@@ -471,9 +471,14 @@ impl Material {
         let all_atom = data.percent_types.iter().all(|&p| p == PercentType::Ao);
         let (units, value) = match data.density {
             Some(set) => set,
-            // No density and atom percents: used as written, which keeps a
-            // model that gives atom densities bit for bit.
-            None if all_atom => return data.nuclides.clone(),
+            // No density and atom percents is `units="sum"`: the values are
+            // the densities, stored as OpenMC stores them on reading that
+            // (`Material::normalize_density`, `src/material.cpp`): x / S * S,
+            // which differs from x in the last bit for some x.
+            None if all_atom => {
+                let sum: f64 = data.nuclides.iter().map(|(_, x)| *x).sum();
+                return data.nuclides.iter().map(|(name, x)| (name.clone(), x / sum * sum)).collect();
+            }
             None => (DensityUnits::Sum, 0.0),
         };
         let entries: Vec<(String, f64, PercentType)> = data
@@ -3404,6 +3409,19 @@ mod tests {
             crate::outrammc::Cell::new(&first, !&s & -&outer),
         ]);
         assert_eq!(g.lower().nuclide_names, ["H1", "O16"]);
+    }
+
+    /// Atom densities with no set density are stored as OpenMC stores them
+    /// from `<density units="sum"/>`: x / S * S, one bit away for some x.
+    #[test]
+    fn sum_densities_are_normalised_as_openmc_does() {
+        // The HTTR 3.4 wt% kernel: O17 is the value that moves.
+        let x = [6.1026e-06, 0.00079888, 0.022405, 0.046386, 1.7633e-05, 1.7299e-07, 6.963064824120604e-07];
+        let m = ["U234", "U235", "U238", "O16", "O17", "B10", "B11"].iter().zip(x).fold(Material::new("m"), |m, (n, x)| m.add_nuclide(n, x));
+        let sum: f64 = x.iter().sum();
+        let got: Vec<u64> = m.atom_densities().iter().map(|(_, d)| d.to_bits()).collect();
+        assert_eq!(got, x.map(|x| (x / sum * sum).to_bits()).to_vec());
+        assert_ne!(got, x.map(f64::to_bits).to_vec(), "the case must be able to tell the two apart");
     }
 
     #[test]

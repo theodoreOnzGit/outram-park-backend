@@ -14,17 +14,13 @@
 //! first histories, all equal to the bit.
 //!
 //! Results, 2026-12-28 (500 particles, 2 inactive + 3 active batches):
+//! all four identical: one fuel pin in a reflecting box, one fuel block in a
+//! reflecting hexagonal prism, the 7-column cluster with the central control
+//! column, and the full core.
 //!
-//! | rung | result |
-//! |---|---|
-//! | pin (one fuel pin, reflecting box) | identical |
-//! | 7-column cluster with the central control column | identical |
-//! | fuel block (reflecting hexagonal prism) | **differs**: first 3,080,339 track states identical, then `x` one unit in the last place apart |
-//! | full core | **differs**: first 481,231 states identical, then `y` one unit in the last place apart, inside a control rod |
-//!
-//! Both differences appear at a surface crossing with position otherwise
-//! equal, which suggests a local coordinate differing in its last bit; the
-//! cause is not yet found. The two failing rungs are left asserting.
+//! ~~The block and the full core differed by one last bit.~~ The cause was
+//! atom densities, found with an OpenMC build that printed each event: with
+//! `units="sum"` OpenMC stores x / S * S, and this crate stored x as written.
 //!
 //! To remake a reference: `HTTR_LADDER_EXPORT=<dir> cargo test --release -p
 //! nee_soon --test httr_ladder_openmc -- --include-ignored`, run `run_deck.py`
