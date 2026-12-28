@@ -452,12 +452,8 @@ pub fn htr10_fixed_layout_material_set(nuc: Htr10Nuclides, temperature_k: f64) -
 
 /// `material` with `from`'s entries, each density times `factor`, tables kept.
 fn scaled(material: openmc::Material, from: &openmc::Material, factor: f64) -> openmc::Material {
-    from.atom_densities().iter().enumerate().fold(material, |m, (entry, (name, density))| {
-        match from.bound_table(entry) {
-            Some(table) => m.add_nuclide_bound(name, density * factor, table),
-            None => m.add_nuclide(name, density * factor),
-        }
-    })
+    let material = from.atom_densities().iter().fold(material, |m, (name, density)| m.add_nuclide(name, density * factor));
+    from.s_alpha_beta_tables().iter().fold(material, |m, (table, fraction)| m.add_s_alpha_beta_fraction(table, *fraction))
 }
 
 /// The slot of `layout` for a material's `(nuclide, table)` entry: the pebble

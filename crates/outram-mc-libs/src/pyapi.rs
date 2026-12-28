@@ -259,25 +259,51 @@ impl Material {
 
     /// The loaded form against a nuclide list where each position holds one
     /// nuclide with one thermal treatment: `slot(nuclide, table)` gives the
-    /// position, `table` being the entry's own
-    /// ([`Material::add_nuclide_bound`]) and `None` for a free-gas entry.
+    /// position, `table` being the one that applies to the entry and `None`
+    /// for a free-gas entry.
+    ///
+    /// An entry's table is its own ([`Material::add_nuclide_bound`]) or else
+    /// the material's ([`Material::add_s_alpha_beta`]) that `slot` accepts for
+    /// that nuclide, so `slot` must answer `None` for a nuclide a table does
+    /// not cover.
     ///
     /// # Errors
     ///
-    /// An entry `slot` does not know, or a material with a material-wide
-    /// S(alpha, beta) table or isotropic nuclides, neither of which a slot
-    /// list expresses.
+    /// An entry `slot` does not know; a material-wide table that covers no
+    /// entry, shares an entry with another table, or has a fraction other than
+    /// 1; or isotropic nuclides, which a slot list does not express.
     pub fn bind_slots(&self, mut slot: impl FnMut(&str, Option<&str>) -> Option<usize>) -> Result<CsgMaterial, String> {
-        if !self.composition.s_alpha_beta.is_empty() || !self.composition.isotropic.is_empty() {
-            return Err(format!("material '{}' has material-wide thermal tables or isotropic nuclides", self.name));
+        let tables = &self.composition.s_alpha_beta;
+        if !self.composition.isotropic.is_empty() {
+            return Err(format!("material '{}' has isotropic nuclides", self.name));
         }
+        if let Some((table, fraction)) = tables.iter().find(|(_, fraction)| *fraction != 1.0) {
+            return Err(format!("material '{}': table {table} has fraction {fraction}, which a slot list does not express", self.name));
+        }
+        let mut used = alloc::vec![false; tables.len()];
         let mut components = Vec::new();
         for (entry, (name, density)) in self.atom_densities().iter().enumerate() {
-            let table = self.bound_table(entry);
-            match slot(name, table) {
-                Some(index) => components.push(NuclideComponent::new(index, *density)),
-                None => return Err(format!("material '{}': no slot for {name} with table {table:?}", self.name)),
+            let mut index = None;
+            if let Some(table) = self.bound_table(entry) {
+                index = slot(name, Some(table));
+            } else {
+                for (k, (table, _)) in tables.iter().enumerate() {
+                    let Some(found) = slot(name, Some(table)) else { continue };
+                    if index.is_some() {
+                        return Err(format!("material '{}': two thermal tables cover {name}", self.name));
+                    }
+                    index = Some(found);
+                    used[k] = true;
+                }
+                index = index.or_else(|| slot(name, None));
             }
+            match index {
+                Some(index) => components.push(NuclideComponent::new(index, *density)),
+                None => return Err(format!("material '{}': no slot for {name} with table {:?}", self.name, self.bound_table(entry))),
+            }
+        }
+        if let Some(k) = used.iter().position(|u| !u) {
+            return Err(format!("material '{}': thermal table {} covers none of its nuclides", self.name, tables[k].0));
         }
         Ok(CsgMaterial {
             id: self.composition.id.unwrap_or(1),
@@ -287,6 +313,12 @@ impl Material {
             components,
             isotropic_in_lab: Vec::new(),
         })
+    }
+
+    /// `(table, fraction)` for every [`Material::add_s_alpha_beta`], in order.
+    #[must_use]
+    pub fn s_alpha_beta_tables(&self) -> &[(String, f64)] {
+        &self.composition.s_alpha_beta
     }
 
     /// `material.set_density(units, density)`.
@@ -3504,4 +3536,24 @@ mod bind_tests {
         let thermal = Material::new("b").add_nuclide("H1", 2.0).add_s_alpha_beta("c_H_in_H2O").bind(&loaded);
         assert!(thermal.is_err_and(|e| e.contains("c_H_in_H2O")));
     }
+
+    /// A material-wide table goes to the nuclides the slot list says it
+    /// covers, and every way of not fitting a slot list is refused.
+    #[test]
+    fn bind_slots_places_material_wide_tables() {
+        let slot = |name: &str, table: Option<&str>| match (name, table) {
+            ("C12", None) => Some(0),
+            ("C12", Some("c_Graphite")) => Some(1),
+            ("B10", None) => Some(2),
+            _ => None,
+        };
+        let graphite = Material::new("g").add_nuclide("C12", 2.0).add_nuclide("B10", 1.0).add_s_alpha_beta("c_Graphite");
+        let placed = graphite.bind_slots(slot).map(|m| m.components.iter().map(|c| c.nuclide_idx).collect::<Vec<_>>());
+        assert_eq!(placed, Ok(alloc::vec![1, 2]));
+        assert!(Material::new("b").add_nuclide("B10", 1.0).add_s_alpha_beta("c_Graphite").bind_slots(slot).is_err(), "covers nothing");
+        assert!(Material::new("f").add_nuclide("C12", 1.0).add_s_alpha_beta_fraction("c_Graphite", 0.5).bind_slots(slot).is_err(), "fraction");
+        let twice = Material::new("t").add_nuclide("C12", 1.0).add_s_alpha_beta("c_Graphite").add_s_alpha_beta("c_Graphite");
+        assert!(twice.bind_slots(slot).is_err(), "two tables on one nuclide");
+    }
+
 }

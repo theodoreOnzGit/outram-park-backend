@@ -560,9 +560,12 @@ pub const O_IN_UO2_TABLE: &str = "c_O_in_UO2";
 /// `table` binds these entries alone; `None` is free gas.
 #[must_use]
 pub fn add_natural_carbon(material: openmc::Material, kind: CarbonSlot, n: f64, table: Option<&str>) -> openmc::Material {
-    let add = |m: openmc::Material, nuclide: &str, density: f64| match table {
-        Some(table) => m.add_nuclide_bound(nuclide, density, table),
-        None => m.add_nuclide(nuclide, density),
+    let add = |m: openmc::Material, nuclide: &str, density: f64| m.add_nuclide(nuclide, density);
+    // `table` is the material's, as `openmc` states it: said once however
+    // many times carbon is added.
+    let material = match table {
+        Some(table) if !material.s_alpha_beta_tables().iter().any(|(t, _)| t == table) => material.add_s_alpha_beta(table),
+        _ => material,
     };
     match kind {
         CarbonSlot::Elemental(_) => add(material, "C0", n),
@@ -675,16 +678,19 @@ pub fn fuel_pebble_openmc_materials(
     };
 
     let kernel = start(0, "UO2 kernel")
-        .add_nuclide_bound("U235", x5 * n_uo2, U_IN_UO2_TABLE)
-        .add_nuclide_bound("U238", (1.0 - x5) * n_uo2, U_IN_UO2_TABLE)
-        .add_nuclide_bound("O16", 2.0 * n_uo2, O_IN_UO2_TABLE);
+        .add_nuclide("U235", x5 * n_uo2)
+        .add_nuclide("U238", (1.0 - x5) * n_uo2)
+        .add_nuclide("O16", 2.0 * n_uo2)
+        .add_s_alpha_beta(U_IN_UO2_TABLE)
+        .add_s_alpha_beta(O_IN_UO2_TABLE);
     // SiC: silicon split over its three natural isotopes, and the carbon
     // taken as BOUND in SiC rather than free gas. Both were wrong before
     // 2026-09-23 -- see `Htr10Nuclides::c_sic` and `::si29`.
     let sic = start(3, "SiC")
-        .add_nuclide_bound("Si28", SI28_ATOM_FRACTION * n_sic, SI_IN_SIC_TABLE)
-        .add_nuclide_bound("Si29", SI29_ATOM_FRACTION * n_sic, SI_IN_SIC_TABLE)
-        .add_nuclide_bound("Si30", SI30_ATOM_FRACTION * n_sic, SI_IN_SIC_TABLE);
+        .add_nuclide("Si28", SI28_ATOM_FRACTION * n_sic)
+        .add_nuclide("Si29", SI29_ATOM_FRACTION * n_sic)
+        .add_nuclide("Si30", SI30_ATOM_FRACTION * n_sic)
+        .add_s_alpha_beta(SI_IN_SIC_TABLE);
 
     vec![
         boron_of(kernel, n_b10_kernel, n_b11_kernel),
