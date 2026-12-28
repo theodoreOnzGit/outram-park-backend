@@ -674,9 +674,12 @@ mod tests {
         for (k, (w, m)) in written.iter().zip(&built).enumerate() {
             assert_eq!((m.id, m.name.as_str(), m.temperature_kelvin), (k as i32 + 1, MATERIALS[k], study.temperature_k));
             assert_eq!(w.len(), m.components.len());
+            // OpenMC stores a "sum" density as x / S * S, and so does the
+            // transport material (gh:#2234).
+            let sum: f64 = w.iter().map(|(_, d)| *d).sum();
             for ((name, d), c) in w.iter().zip(&m.components) {
                 assert_eq!(NUCLIDES[c.nuclide_idx].0, name.as_str());
-                assert_eq!(c.atom_density.to_bits(), d.to_bits());
+                assert_eq!(c.atom_density.to_bits(), (d / sum * sum).to_bits());
             }
         }
     }
