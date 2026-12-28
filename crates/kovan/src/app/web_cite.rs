@@ -339,7 +339,7 @@ impl WebCiteForm {
         let address = ui.add(egui::TextEdit::singleline(&mut c.original_url).desired_width(f32::INFINITY)).labelled_by(name.id);
         self.entered = address.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
         text(ui, "Title (required)", &mut c.title);
-        text(ui, "Author or organisation", &mut c.author);
+        text(ui, "Author or organisation (several: join with \"and\"; {braces} keep one name whole)", &mut c.author);
         text(ui, "Publisher or website", &mut c.publisher);
         text(ui, "Published (as the page gives it)", &mut c.published);
         text(ui, "Last modified (as the page gives it)", &mut c.modified);

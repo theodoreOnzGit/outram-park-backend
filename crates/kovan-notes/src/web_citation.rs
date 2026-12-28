@@ -32,7 +32,7 @@ use kovan_literature::{parse_bib_entries, Author, BibEntry};
 
 use crate::entity::{Access, CiteKey, EntityConfig, EntityFiles as _};
 use crate::index::KnowledgeIndex;
-use crate::ingest::{web_page_entry, IngestError, WebPage, WebPageError};
+use crate::ingest::{split_authors, web_page_entry, IngestError, WebPage, WebPageError};
 use crate::root::KovanRoot;
 
 /// What a page says about itself. Every field is empty when the page does
@@ -677,7 +677,8 @@ impl WebCitation {
             original_url: original_url.trim().to_string(),
             final_url,
             title: meta.title.clone(),
-            author: meta.authors.join(" and "),
+            // A name with "and" in it is braced, or it would read as two.
+            author: meta.authors.iter().map(|a| if a.contains(" and ") { format!("{{{a}}}") } else { a.clone() }).collect::<Vec<_>>().join(" and "),
             publisher: meta.publisher.clone(),
             published: meta.published.clone(),
             accessed: accessed.to_string(),
@@ -700,7 +701,8 @@ impl WebCitation {
     /// name is the first author's (`Family, Given`, else the last word),
     /// else the publisher's first word.
     pub fn suggested_citekey(&self) -> String {
-        let first_author = self.author.trim().split(" and ").next().unwrap_or_default().trim();
+        let names = split_authors(&self.author);
+        let first_author = names.first().map(|(n, _)| n.as_str()).unwrap_or_default();
         let family = if first_author.is_empty() {
             self.publisher.split_whitespace().next().unwrap_or_default()
         } else if let Some((family, _)) = first_author.split_once(',') {
