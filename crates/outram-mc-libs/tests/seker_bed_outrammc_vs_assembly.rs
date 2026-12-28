@@ -13,6 +13,12 @@
 //! or lattice position moves a particle track, and `k` with it.
 //!
 //! Results (2026-12-26): passes; 9 materials and 5 generations identical.
+//!
+//! **CHANGED 2026-12-28:** the densities are compared after OpenMC's `"sum"`
+//! step. `outrammc` materials store x / S * S, as OpenMC reads them
+//! (`eb1e869c8`, gh:#2234); the assembly builder keeps the number as typed,
+//! and buffer carbon differed by 1 ulp. The comparison is still to the bit.
+//! Passes: 9 materials and 5 generations identical.
 
 #[path = "../examples/common/seker_bed_model.rs"]
 mod old;
@@ -58,7 +64,10 @@ fn the_outrammc_bed_gives_the_assembly_builders_bits() {
         let bits = |m: &outram_mc_libs::material::material::Material| {
             m.components.iter().map(|c| c.atom_density.to_bits()).collect::<Vec<_>>()
         };
-        assert_eq!(bits(ours), bits(theirs), "{}", theirs.name);
+        // The builder's densities as OpenMC stores them: x / S * S.
+        let sum: f64 = theirs.components.iter().map(|c| c.atom_density).sum();
+        let as_openmc: Vec<u64> = theirs.components.iter().map(|c| (c.atom_density / sum * sum).to_bits()).collect();
+        assert_eq!(bits(ours), as_openmc, "{}", theirs.name);
     }
     let mut after = outram_mc_libs::outrammc::Model::new(new.geometry.clone(), from_parts.settings.clone());
     after.materials = assembled.materials.clone();
