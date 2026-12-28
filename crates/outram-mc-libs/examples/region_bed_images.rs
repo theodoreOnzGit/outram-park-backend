@@ -17,13 +17,13 @@
 //! CLI glue (writes PNGs); the packing is `region_bed`'s, reached by its
 //! tests.
 
-use outram_mc_libs::geometry::cell::{inside, outside};
+use outram_mc_libs::outrammc as openmc;
+use outram_mc_libs::geometry::cell::inside;
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
 use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::plot::{render_material_slice, PlotBasis, Rgb, SlicePlot};
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
-use outram_mc_libs::geometry::universe::Universe;
 use outram_mc_libs::pebble_beds::region_bed::{htr10_vessel_geometry, pack_in_region, pack_in_region_in, LengthUnit, RegionBed, RegionPacking};
 use std::path::PathBuf;
 
@@ -32,15 +32,14 @@ fn hs(surface_idx: usize, sense: HalfSpaceSense) -> RegionToken {
 }
 
 fn region() -> Geometry {
-    let t = BoundaryType::Transmissive;
-    let surfaces = vec![
-        SurfaceKind::z_cylinder(15.0, 0.0, 10.0, t),
-        SurfaceKind::z_plane(0.0, t),
-        SurfaceKind::z_plane(40.0, t),
-        SurfaceKind::x_plane(8.0, t),
-    ];
-    let region = (inside(0) & outside(1) & inside(2) & outside(3)).tokens();
-    Geometry::new(surfaces, vec![Cell::material(1, region, 0, 293.6)], vec![Universe::new(0, vec![0])], vec![], 0)
+    let side = openmc::ZCylinderAt(openmc::cm_exact(15.0), openmc::cm_exact(0.0), openmc::cm_exact(10.0));
+    let floor = openmc::ZPlane(openmc::cm_exact(0.0));
+    let top = openmc::ZPlane(openmc::cm_exact(40.0));
+    let cut = openmc::XPlane(openmc::cm_exact(8.0));
+    let fill = openmc::Material::new("region");
+    let t = uom::si::f64::ThermodynamicTemperature::new::<uom::si::thermodynamic_temperature::kelvin>(293.6);
+    let cell = openmc::Cell::new(&fill, -&side & !&floor & -&top & !&cut).temperature(t);
+    openmc::Geometry::new(vec![cell]).materials(&[&fill]).lower().geometry
 }
 
 /// `g` (one cell) with the bed in it: pebbles material 1, the rest
