@@ -36,10 +36,14 @@
 //! Hardware: see the README section.
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material_in;
+
 use petir::mathf::RealMath;
 use njoy_outram_park_fork::leapr::decks::SabMaterial;
 use njoy_outram_park_fork::reference_data::reference_endf_dir;
-use outram_mc_libs::material::material::{Material as LowMaterial, NuclideComponent};
+use outram_mc_libs::material::material::{Material as LowMaterial};
 use outram_mc_libs::material::material_sab::{assign_material_sab, MaterialSab};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::material::speed::SpeedTier;
@@ -118,18 +122,9 @@ fn load(case: &str, t: f64) -> Set {
             (n, sab)
         })
         .collect();
-    let components = sp
-        .iter()
-        .enumerate()
-        .map(|(i, s)| NuclideComponent::new(i, s.3))
-        .collect();
-    let materials = vec![LowMaterial { composition: Default::default(),
-        id: 1,
-        name: case.into(),
-        components,
-        temperature_kelvin: t,
-        isotropic_in_lab: Vec::new(),
-    }];
+    let names: Vec<&str> = sp.iter().map(|s| s.1).collect();
+    let composition: Vec<(&str, f64)> = sp.iter().map(|s| (s.1, s.3)).collect();
+    let materials = vec![named_material_in(&names, 1, case, &composition, t)];
     let mut tables: Vec<ThermalScattering> = Vec::new();
     let mut sab_entries: Vec<MaterialSab> = Vec::new();
     for (i, (_, sab)) in loaded.iter().enumerate() {

@@ -17,6 +17,10 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material_in;
+
 use njoy_outram_park_fork::leapr::decks::SabMaterial;
 use njoy_outram_park_fork::reference_data::reference_endf;
 use outram_mc_libs::material::speed::SpeedTier;
@@ -25,7 +29,7 @@ use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::material_sab::{assign_material_sab, MaterialSab};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::material::thermal::ThermalScattering;
@@ -34,16 +38,12 @@ use outram_mc_libs::physics::compute::ThreadCount;
 use outram_mc_libs::physics::transport_csg::{SourceBox};
 
 const T: f64 = 293.6;
-const U235: usize = 0;
+const NAMES: [&str; 3] = ["U235", "H1", "O16"];
+/// H-1's place in [`NAMES`].
 const H1: usize = 1;
-const O16: usize = 2;
 
 fn sphere(r: f64, bc: BoundaryType) -> SurfaceKind {
     SurfaceKind::sphere(0.0, 0.0, 0.0, r, bc)
-}
-
-fn comp(v: &[(usize, f64)]) -> Vec<NuclideComponent> {
-    v.iter().map(|&(nuclide_idx, atom_density)| NuclideComponent::new(nuclide_idx, atom_density)).collect()
 }
 
 fn model() -> (Geometry, Vec<Material>, Vec<Nuclide>, ThermalScattering, SourceBox) {
@@ -77,11 +77,11 @@ fn model_with(endf: bool) -> (Geometry, Vec<Material>, Vec<Nuclide>, ThermalScat
             ThermalScattering::from_embedded_leapr_deck(SabMaterial::HInH2O, T, "HInH2O").unwrap(),
         )
     };
-    let mat = |id, name: &str, components| Material::from_components(id, name, components, T);
+    let mat = |id, name: &str, composition: &[(&str, f64)]| named_material_in(&NAMES, id, name, composition, T);
     let materials = vec![
-        mat(1, "solution", comp(&[(U235, 1.7e-3), (H1, 5.9e-2), (O16, 3.3e-2)])),
-        mat(2, "shell (no H)", comp(&[(O16, 4.0e-2)])),
-        mat(3, "reflector", comp(&[(H1, 6.7e-2), (O16, 3.3e-2)])),
+        mat(1, "solution", &[("U235", 1.7e-3), ("H1", 5.9e-2), ("O16", 3.3e-2)]),
+        mat(2, "shell (no H)", &[("O16", 4.0e-2)]),
+        mat(3, "reflector", &[("H1", 6.7e-2), ("O16", 3.3e-2)]),
     ];
     let inside = |s| RegionToken::HalfSpace { surface_idx: s, sense: HalfSpaceSense::Inside };
     let outside = |s| RegionToken::HalfSpace { surface_idx: s, sense: HalfSpaceSense::Outside };
@@ -166,5 +166,5 @@ fn for_materials_containing_honours_the_exceptions() {
     assert_eq!(all.len(), 2);
     assert_eq!(but_reflector.len(), 1);
     assert_eq!(but_reflector[0].material, 0);
-    assert!(MaterialSab::for_materials_containing(&materials, U235, 0, &[0]).is_empty());
+    assert!(MaterialSab::for_materials_containing(&materials, 0, 0, &[0]).is_empty());
 }

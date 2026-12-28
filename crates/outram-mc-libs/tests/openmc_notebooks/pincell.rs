@@ -79,6 +79,7 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+use crate::named_material::named_material_in;
 use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use outram_mc_libs::tally::filter::FilterKind;
@@ -87,7 +88,7 @@ use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::material_sab::{assign_material_sab, MaterialSab};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::material::thermal::ThermalScattering;
@@ -98,17 +99,7 @@ use outram_mc_libs::tally::tally::{ScoreType, Tally, TallyBin};
 
 /// Godiva atom densities (HEU-MET-FAST-001), atoms/barn-cm.
 fn godiva_material() -> Material {
-    Material { composition: Default::default(),
-        id: 1,
-        name: "Godiva HEU".into(),
-        temperature_kelvin: 293.6,
-        components: vec![
-            NuclideComponent::new(0, 4.9184e-4), // U-234
-            NuclideComponent::new(1, 4.4994e-2), // U-235
-            NuclideComponent::new(2, 2.4984e-3), // U-238
-        ],
-        isotropic_in_lab: Vec::new(),
-    }
+    named_material_in(&["U234", "U235", "U238"], 1, "Godiva HEU", &[("U234", 4.9184e-4), ("U235", 4.4994e-2), ("U238", 2.4984e-3)], 293.6)
 }
 
 fn godiva_nuclides() -> Vec<Nuclide> {
@@ -178,7 +169,7 @@ fn pincell_criticality_eigenvalue_via_godiva_bare_sphere() {
 #[test]
 fn pincell_leakage_reduces_reactivity() {
     let nuclides = vec![Nuclide::from_core("U235").unwrap()];
-    let material = Material::from_components(1, "U235", vec![NuclideComponent::new(0, 4.8e-2)], 293.6);
+    let material = named_material_in(&["U235"], 1, "U235", &[("U235", 4.8e-2)], 293.6);
     let settings = KeffSettings::new(1000, 15, 25);
 
     let k_big = outram_mc_libs::outrammc::BareSphere::new(9.0, &material, &settings).run(&nuclides).k_mean;
@@ -255,7 +246,7 @@ fn pincell_heterogeneous_csg_with_cell_flux_tally() {
     nuclides.push(Nuclide::from_core("H1").expect("H1 in CORE WMP library"));
 
     let fuel = godiva_material();
-    let moderator = Material::from_components(2, "H moderator", vec![NuclideComponent::new(3, 6.6e-2)], 293.6);
+    let moderator = named_material_in(&["U234", "U235", "U238", "H1"], 2, "H moderator", &[("H1", 6.6e-2)], 293.6);
     let materials = vec![fuel, moderator];
 
     let half = 0.63;
@@ -456,39 +447,18 @@ fn pincell_materials() -> Vec<Material> {
     // UO₂, ρ = 10.0 g/cm³, 3% U235 / 97% U238 by mole, 2 O per U.
     // N_UO2 = ρ·N_A/M = 10.0·6.02214e23/269.91 = 2.2312e22 /cm³ = 0.022312 /b·cm.
     let n_uo2 = 0.022312;
-    let uo2 = Material { composition: Default::default(),
-        id: 1,
-        name: "UO2".into(),
-        temperature_kelvin: 293.6,
-        components: vec![
-            NuclideComponent::new(0, 0.03 * n_uo2), // U235
-            NuclideComponent::new(1, 0.97 * n_uo2), // U238
-            NuclideComponent::new(2, 2.0 * n_uo2), // O16
-        ],
-        isotropic_in_lab: Vec::new(),
-    };
+    const NAMES: [&str; 9] = ["U235", "U238", "O16", "Zr90", "Zr91", "Zr92", "Zr94", "Zr96", "H1"];
+    let uo2 = named_material_in(&NAMES, 1, "UO2", &[("U235", 0.03 * n_uo2), ("U238", 0.97 * n_uo2), ("O16", 2.0 * n_uo2)], 293.6);
 
     // Natural Zr, ρ = 6.6 g/cm³, M = 91.22. N_Zr = 6.6·6.02214e23/91.22 = 0.043572 /b·cm.
     let n_zr = 0.043572;
-    let zr_components: Vec<NuclideComponent> = ZR_ISOTOPES
-        .iter()
-        .enumerate()
-        .map(|(i, (_, frac))| NuclideComponent::new(3 + i, frac * n_zr))
-        .collect();
-    let zirc = Material::from_components(2, "Zircaloy", zr_components, 293.6);
+    let zr: Vec<(&str, f64)> = ZR_ISOTOPES.iter().map(|&(name, frac)| (name, frac * n_zr)).collect();
+    let zirc = named_material_in(&NAMES, 2, "Zircaloy", &zr, 293.6);
 
     // Light water, ρ = 1.0 g/cm³, M = 18.015. N_H2O = 1.0·6.02214e23/18.015 = 0.033427 /b·cm.
     let n_h2o = 0.033427;
-    let water = Material { composition: Default::default(),
-        id: 3,
-        name: "water".into(),
-        temperature_kelvin: 293.6,
-        components: vec![
-            NuclideComponent::new(8, 2.0 * n_h2o), // H1 (S(α,β))
-            NuclideComponent::new(2, n_h2o), // O16
-        ],
-        isotropic_in_lab: Vec::new(),
-    };
+    // H1 carries the S(α,β) table.
+    let water = named_material_in(&NAMES, 3, "water", &[("H1", 2.0 * n_h2o), ("O16", n_h2o)], 293.6);
 
     vec![uo2, zirc, water]
 }

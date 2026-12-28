@@ -95,6 +95,7 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+use crate::named_material::named_material_in;
 use outram_mc_libs::geometry::cell::{inside, outside};
 use std::time::Instant;
 
@@ -105,7 +106,7 @@ use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{
     BoundaryType, SurfaceKind, };
 use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::fixed_source::{
     FixedSource, };
@@ -201,11 +202,9 @@ fn material(id: i32, name: &str, density_g_cc: f64, elements: &[(&str, f64)]) ->
         .map(|(iso, frac)| frac * NUCLIDES[index_of(iso)].2)
         .sum();
     let n_total = density_g_cc * AVOGADRO / m_bar * 1.0e-24; // atoms/barn-cm
-    let components = elements
-        .iter()
-        .map(|(iso, frac)| NuclideComponent::new(index_of(iso), n_total * frac))
-        .collect();
-    Material::from_components(id, name, components, TEMP)
+    let names: Vec<&str> = NUCLIDES.iter().map(|&(name, ..)| name).collect();
+    let densities: Vec<(&str, f64)> = elements.iter().map(|&(iso, frac)| (iso, n_total * frac)).collect();
+    named_material_in(&names, id, name, &densities, TEMP)
 }
 
 /// Material 0 = air (N and Ar folded into O), material 1 = concrete (K and Ca

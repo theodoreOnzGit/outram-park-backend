@@ -83,6 +83,7 @@
 //! the combined σ ≈ 0.01340). The sign and magnitude of the response — the only
 //! thing this test asserts — are unchanged.
 
+use crate::named_material::named_material_in;
 use outram_mc_libs::geometry::cell::{inside};
 use outram_mc_libs::tally::filter::FilterKind;
 use outram_mc_libs::geometry::cell::Cell;
@@ -90,7 +91,7 @@ use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::KeffSettings;
 use outram_mc_libs::physics::transport_csg::{SourceBox};
@@ -108,17 +109,8 @@ const DENSITY_FACTOR: f64 = 1.5;
 /// Godiva HEU atom densities (HEU-MET-FAST-001), atoms/barn·cm, scaled by
 /// `factor` (1.0 = nominal). Nuclide indices: `0 U234, 1 U235, 2 U238`.
 fn heu_material(factor: f64) -> Material {
-    Material { composition: Default::default(),
-        id: 1,
-        name: "Godiva HEU".into(),
-        temperature_kelvin: 293.6,
-        components: vec![
-            NuclideComponent::new(0, 4.9184e-4 * factor), // U-234
-            NuclideComponent::new(1, 4.4994e-2 * factor), // U-235
-            NuclideComponent::new(2, 2.4984e-3 * factor), // U-238
-        ],
-        isotropic_in_lab: Vec::new(),
-    }
+    let densities = [("U234", 4.9184e-4 * factor), ("U235", 4.4994e-2 * factor), ("U238", 2.4984e-3 * factor)];
+    named_material_in(&["U234", "U235", "U238"], 1, "Godiva HEU", &densities, 293.6)
 }
 
 /// Nuclides referenced by [`heu_material`], all from the embedded CORE WMP

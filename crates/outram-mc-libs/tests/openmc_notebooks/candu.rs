@@ -81,6 +81,7 @@
 //! Superseded: **k_eff = 0.21486 ± 0.00489**, total fuel track-length
 //! flux = 2.03e4, central pin = 3.64e3, total fuel ν-fission = 3.52e3.
 
+use crate::named_material::named_material_in;
 use outram_mc_libs::geometry::cell::{inside};
 use petir::mathf::RealMath;
 use outram_mc_libs::tally::filter::FilterKind;
@@ -89,7 +90,7 @@ use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::KeffSettings;
 use outram_mc_libs::physics::transport_csg::{SourceBox};
@@ -108,37 +109,21 @@ const TEMP: f64 = 293.6; // K
 const MAT_FUEL: usize = 0;
 const MAT_MODER: usize = 1;
 
+/// The names of [`cluster_nuclides`], in order.
+const CLUSTER: [&str; 5] = ["U234", "U235", "U238", "H1", "O16"];
+
 /// Fuel = Godiva HEU metal atom densities (HEU-MET-FAST-001), atoms/barn·cm.
 /// (Substitute for natural CANDU UO₂ — see the module note.) Nuclide indices:
 /// `0 U234, 1 U235, 2 U238`.
 fn fuel_material() -> Material {
-    Material { composition: Default::default(),
-        id: 1,
-        name: "HEU fuel (CANDU-cluster substitute)".into(),
-        temperature_kelvin: TEMP,
-        components: vec![
-            NuclideComponent::new(0, 4.9184e-4), // U-234
-            NuclideComponent::new(1, 4.4994e-2), // U-235
-            NuclideComponent::new(2, 2.4984e-3), // U-238
-        ],
-        isotropic_in_lab: Vec::new(),
-    }
+    named_material_in(&CLUSTER, 1, "HEU fuel (CANDU-cluster substitute)", &[("U234", 4.9184e-4), ("U235", 4.4994e-2), ("U238", 2.4984e-3)], TEMP)
 }
 
 /// Moderator = **light water** (D₂O substitute — see the module note), light-water
 /// atom densities \[atoms/barn·cm\] at 1 g/cm³ (H:O = 2:1). Nuclide indices:
 /// `3 H1, 4 O16`.
 fn moderator_material() -> Material {
-    Material { composition: Default::default(),
-        id: 2,
-        name: "light-water moderator (D2O substitute)".into(),
-        temperature_kelvin: TEMP,
-        components: vec![
-            NuclideComponent::new(3, 0.066854), // H-1
-            NuclideComponent::new(4, 0.033427), // O-16
-        ],
-        isotropic_in_lab: Vec::new(),
-    }
+    named_material_in(&CLUSTER, 2, "light-water moderator (D2O substitute)", &[("H1", 0.066854), ("O16", 0.033427)], TEMP)
 }
 
 fn materials() -> Vec<Material> {

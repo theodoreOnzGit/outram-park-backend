@@ -87,6 +87,7 @@
 //! `m_4 = -3.30e3 ± 1.14e3` (1.0e-2) — with the even moments then quoted at the
 //! ~1% level and ~2–3σ from zero.
 
+use crate::named_material::named_material_in;
 use outram_mc_libs::geometry::cell::{inside, outside};
 use outram_mc_libs::tally::filter::FilterKind;
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
@@ -94,7 +95,7 @@ use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::KeffSettings;
 use outram_mc_libs::physics::transport_csg::{SourceBox};
@@ -104,17 +105,7 @@ use std::io::Write;
 
 /// Godiva HEU atom densities (HEU-MET-FAST-001), atoms/barn-cm.
 fn heu_fuel() -> Material {
-    Material { composition: Default::default(),
-        id: 1,
-        name: "Godiva HEU".into(),
-        temperature_kelvin: 293.6,
-        components: vec![
-            NuclideComponent::new(0, 4.9184e-4), // U-234
-            NuclideComponent::new(1, 4.4994e-2), // U-235
-            NuclideComponent::new(2, 2.4984e-3), // U-238
-        ],
-        isotropic_in_lab: Vec::new(),
-    }
+    named_material_in(&["U234", "U235", "U238"], 1, "Godiva HEU", &[("U234", 4.9184e-4), ("U235", 4.4994e-2), ("U238", 2.4984e-3)], 293.6)
 }
 
 /// Nuclide array: `0 U234, 1 U235, 2 U238, 3 H1` (free-gas H, no S(α,β)).
@@ -228,7 +219,7 @@ fn write_csv(rows: &[String]) {
 fn expansion_moment_filters() {
     let nuclides = nuclides();
     let fuel = heu_fuel();
-    let moderator = Material::from_components(2, "H moderator", vec![NuclideComponent::new(3, 6.6e-2)], 293.6);
+    let moderator = named_material_in(&["U234", "U235", "U238", "H1"], 2, "H moderator", &[("H1", 6.6e-2)], 293.6);
     let materials = vec![fuel, moderator];
 
     let half = 0.63;

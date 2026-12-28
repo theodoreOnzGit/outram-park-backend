@@ -119,6 +119,7 @@
 //! benchmark. Full write-up:
 //! `docs/ai-fleet-review/op-6tz-triso-finish/REVIEW_MANIFEST.md`.
 
+use crate::named_material::named_material_in;
 use outram_mc_libs::pebble_beds::keff_delta::DeltaDomain;
 use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
@@ -128,7 +129,7 @@ use outram_mc_libs::geometry::lattice::{Lattice, RectLattice};
 use outram_mc_libs::geometry::position::{stream, Direction, Position};
 use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::pebble_beds::delta_tracking::{track_to_collision, Majorant};
 use outram_mc_libs::pebble_beds::keff_delta::run_keff_delta_in;
@@ -161,12 +162,9 @@ fn triso_nuclides() -> Vec<Nuclide> {
 
 /// [fuel kernel (HEU) = material 0, matrix (H-1) = material 1].
 fn triso_materials() -> Vec<Material> {
-    let fuel = Material::from_components(1, "HEU kernel", vec![
-            NuclideComponent::new(0, 4.9184e-4),
-            NuclideComponent::new(1, 4.4994e-2),
-            NuclideComponent::new(2, 2.4984e-3),
-        ], 293.6);
-    let matrix = Material::from_components(2, "H matrix", vec![NuclideComponent::new(3, 4.0e-2)], 293.6);
+    const NAMES: [&str; 4] = ["U234", "U235", "U238", "H1"];
+    let fuel = named_material_in(&NAMES, 1, "HEU kernel", &[("U234", 4.9184e-4), ("U235", 4.4994e-2), ("U238", 2.4984e-3)], 293.6);
+    let matrix = named_material_in(&NAMES, 2, "H matrix", &[("H1", 4.0e-2)], 293.6);
     vec![fuel, matrix]
 }
 
@@ -506,7 +504,7 @@ fn triso_random_packing_is_valid() {
 #[test]
 fn triso_delta_tracking_unbiased_vs_surface_tracking() {
     let nuclides = vec![Nuclide::from_core("U235").unwrap()];
-    let material = Material::from_components(1, "U235", vec![NuclideComponent::new(0, 4.8e-2)], 293.6);
+    let material = named_material_in(&["U235"], 1, "U235", &[("U235", 4.8e-2)], 293.6);
     let materials = vec![material];
     let half = 1.0;
     let maj = Majorant::bounding(&materials, &nuclides, 1.0e-4, 2.0e7, 4096, 32, 0.1);
@@ -805,7 +803,7 @@ fn corner_grazing_history_terminates_without_pingpong() {
 #[test]
 fn corner_reflective_cube_surface_tracking_unbiased() {
     let nuclides = vec![Nuclide::from_core("U235").unwrap()];
-    let material = Material::from_components(1, "U235", vec![NuclideComponent::new(0, 4.8e-2)], 293.6);
+    let material = named_material_in(&["U235"], 1, "U235", &[("U235", 4.8e-2)], 293.6);
     let materials = vec![material];
     let half = 0.5;
     let maj = Majorant::bounding(&materials, &nuclides, 1.0e-4, 2.0e7, 4096, 32, 0.1);

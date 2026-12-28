@@ -84,6 +84,10 @@
 //!    for the first iterations, and `k(p)` is convex there, so early proposals
 //!    are biased.
 
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material_in;
+
 use outram_mc_libs::geometry::cell::{inside, outside};
 use outram_mc_libs::depletion::chain::DepletionChain;
 use outram_mc_libs::depletion::integrators::{deplete_independent, Integrator, MicroXs};
@@ -130,7 +134,8 @@ fn pincell(r_fuel: f64, half: f64) -> Geometry {
 /// number of active generations.
 fn pin_cell_k(ppm: f64, inventory: &[(String, f64)], n_active: usize) -> KeffResult {
     let mut nuclides: Vec<Nuclide> = Vec::new();
-    let mut fuel: Vec<NuclideComponent> = Vec::new();
+    let mut fuel: Vec<(&str, f64)> = Vec::new();
+    let mut names: Vec<&str> = Vec::new();
     let mut n_heavy = 0.0;
     for (name, dens) in inventory {
         if *dens <= 0.0 {
@@ -140,24 +145,20 @@ fn pin_cell_k(ppm: f64, inventory: &[(String, f64)], n_active: usize) -> KeffRes
             if name.starts_with('U') {
                 n_heavy += dens;
             }
-            fuel.push(NuclideComponent::new(nuclides.len(), *dens));
+            fuel.push((name.as_str(), *dens));
+            names.push(name.as_str());
             nuclides.push(nuc);
         }
     }
-    fuel.push(NuclideComponent::new(nuclides.len(), 2.0 * n_heavy));
-    let i_o = nuclides.len();
-    nuclides.push(Nuclide::from_core("O16").expect("O16 in CORE"));
-    let i_h = nuclides.len();
-    nuclides.push(Nuclide::from_core("H1").expect("H1 in CORE"));
-    let i_b = nuclides.len();
-    nuclides.push(Nuclide::from_core("B10").expect("B10 in CORE"));
+    fuel.push(("O16", 2.0 * n_heavy));
+    for name in ["O16", "H1", "B10"] {
+        names.push(name);
+        nuclides.push(Nuclide::from_core(name).expect("in CORE"));
+    }
+    let water = [("H1", 6.69e-2), ("O16", 3.345e-2), ("B10", ppm * B10_PER_PPM)];
     let materials = vec![
-        Material::from_components(1, "fuel", fuel, 293.6),
-        Material::from_components(2, "water", vec![
-                NuclideComponent::new(i_h, 6.69e-2),
-                NuclideComponent::new(i_o, 3.345e-2),
-                NuclideComponent::new(i_b, ppm * B10_PER_PPM),
-            ], 293.6),
+        named_material_in(&names, 1, "fuel", &fuel, 293.6),
+        named_material_in(&names, 2, "water", &water, 293.6),
     ];
     let ks = KeffSettings::new(2500, 8, n_active);
     let src = SourceBox {

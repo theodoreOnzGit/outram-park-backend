@@ -22,6 +22,10 @@
 //! the reference itself is verified.
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material_in;
+
 use petir::mathf::RealMath;
 use outram_mc_libs::physics::collision_probability::{
     first_flight, gauss_legendre, sphere_escape_probability,
@@ -296,7 +300,6 @@ const VFRAC: f64 = 0.30;
 const N_U8: f64 = 1.0e-3;
 
 use outram_mc_libs::geometry::surface::BoundaryType;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::pebble_beds::fhr_pebble::fhr_pebble_geometry;
 use outram_mc_libs::physics::slowing_down::{
     solve_deterministic, solve_deterministic_multiregion, CellBoundary, LumpCellMc, MixComponent,
@@ -346,11 +349,8 @@ fn medium() -> Option<&'static (Vec<outram_mc_libs::prelude::Nuclide>, Vec<f64>)
         .as_ref()
 }
 
-fn components(v: &[(usize, f64)]) -> Vec<NuclideComponent> {
-    v.iter()
-        .map(|&(nuclide_idx, atom_density)| NuclideComponent::new(nuclide_idx, atom_density))
-        .collect()
-}
+/// The names of [`medium`]'s nuclides, in order.
+const MEDIUM: [&str; 2] = ["C12", "U238"];
 
 /// **A shell cell filled with ONE material returns the infinite-medium solution
 /// identically — at every size, and under every subdivision.**
@@ -415,7 +415,7 @@ fn a_homogeneous_shell_cell_reproduces_the_infinite_medium_solution() {
     ];
     let exact = solve_deterministic(nuclides, &mix, BAND, TEMP_K, grid);
     println!("  exact infinite-medium p_esc = {:.12}", exact.escaped);
-    let mats = vec![Material::from_components(3, "homogenised", components(&[(0, n_c), (1, N_U8)]), TEMP_K)];
+    let mats = vec![named_material_in(&MEDIUM, 3, "homogenised", &[("C12", n_c), ("U238", N_U8)], TEMP_K)];
     let mut worst_cons = 0.0_f64;
     for r in [0.01_f64, 100.0] {
         for k in [1usize, 3] {
@@ -529,8 +529,8 @@ fn the_thick_lump_matches_a_deterministic_collision_probability_solution() {
     ];
     let hom = solve_deterministic(nuclides, &mix, BAND, TEMP_K, grid).escaped;
     let mats = vec![
-        Material::from_components(1, "U-238 lump", components(&[(1, N_U8 / VFRAC)]), TEMP_K),
-        Material::from_components(2, "graphite", components(&[(0, n_c / (1.0 - VFRAC))]), TEMP_K),
+        named_material_in(&MEDIUM, 1, "U-238 lump", &[("U238", N_U8 / VFRAC)], TEMP_K),
+        named_material_in(&MEDIUM, 2, "graphite", &[("C12", n_c / (1.0 - VFRAC))], TEMP_K),
     ];
     let mut sigma_peak = 0.0_f64;
     let mut e = 6.0_f64;

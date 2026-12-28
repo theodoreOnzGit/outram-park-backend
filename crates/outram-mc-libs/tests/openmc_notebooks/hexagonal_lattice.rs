@@ -98,6 +98,7 @@
 //! above: the LCG *state* recurrence is unchanged, but every sampled uniform
 //! moved. The geometry assertions are unaffected.
 
+use crate::named_material::named_material_in;
 use outram_mc_libs::geometry::cell::{inside, outside};
 use outram_mc_libs::geometry::cell::{Cell, CellFill, SurfaceToken};
 use outram_mc_libs::geometry::geometry::Geometry;
@@ -105,7 +106,7 @@ use outram_mc_libs::geometry::lattice::{HexLattice, HexOrientation, Lattice};
 use outram_mc_libs::geometry::position::{Direction, Position};
 use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::KeffSettings;
 use outram_mc_libs::physics::transport_csg::{SourceBox};
@@ -132,21 +133,13 @@ const U_OUTER: usize = 3; // all water
 /// notebook densities: U235/U238 metal at 10 g/cm³, and light water at 1 g/cm³
 /// with H:O = 2:1.
 fn materials() -> Vec<Material> {
+    const NAMES: [&str; 4] = ["U235", "U238", "H1", "O16"];
     // U235 metal: N = 10·N_A/235.04 = 0.025626 /b·cm.
-    let fuel = Material::from_components(1, "fuel (U235)", vec![NuclideComponent::new(0, 0.025626)], 293.6);
+    let fuel = named_material_in(&NAMES, 1, "fuel (U235)", &[("U235", 0.025626)], 293.6);
     // U238 metal: N = 10·N_A/238.05 = 0.025303 /b·cm.
-    let fuel2 = Material::from_components(2, "fuel2 (U238)", vec![NuclideComponent::new(1, 0.025303)], 293.6);
+    let fuel2 = named_material_in(&NAMES, 2, "fuel2 (U238)", &[("U238", 0.025303)], 293.6);
     // Light water: N_H2O = 1·N_A/18.015 = 0.033427 /b·cm ⇒ H = 0.066854, O = 0.033427.
-    let water = Material { composition: Default::default(),
-        id: 3,
-        name: "water".into(),
-        temperature_kelvin: 293.6,
-        components: vec![
-            NuclideComponent::new(2, 0.066854), // H1
-            NuclideComponent::new(3, 0.033427), // O16
-        ],
-        isotropic_in_lab: Vec::new(),
-    };
+    let water = named_material_in(&NAMES, 3, "water", &[("H1", 0.066854), ("O16", 0.033427)], 293.6);
     vec![fuel, fuel2, water]
 }
 

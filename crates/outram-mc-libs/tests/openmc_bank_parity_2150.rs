@@ -46,6 +46,7 @@
 //! **Not covered:** Jemima, HST-009 and LCT-008 banks; (n,xn) by MT=5; more
 //! than one thread.
 
+use outram_mc_libs::outrammc as openmc;
 use njoy_outram_park_fork::acer::read;
 use njoy_outram_park_fork::reference_data::ace_reference_file_or_skip;
 use outram_mc_libs::geometry::cell::{Cell, HalfSpaceSense, RegionToken};
@@ -53,7 +54,7 @@ use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::outrammc::{self, cm};
 use outram_mc_libs::physics::compute::ComputeType;
@@ -880,21 +881,20 @@ const FHR_NUCLIDES: [(&str, &str); 12] = [
 /// buffer, IPyC, SiC, OPyC, graphite, FLiBe, written atom by atom as
 /// `examples/fhr_ring_rpt_endf.rs` writes them.
 fn fhr_materials() -> Vec<Material> {
-    let index = |name: &str| match FHR_NUCLIDES.iter().position(|n| n.0 == name) {
-        Some(i) => i,
-        None => panic!("{name}: not in the pebble's nuclides"),
-    };
+    let names: Vec<&str> = FHR_NUCLIDES.iter().map(|n| n.0).collect();
     let make = |id: i32, name: &str, rho: f64, parts: &[(&str, f64, f64)]| {
         let m_bar: f64 = parts.iter().map(|p| p.1 * p.2).sum();
         let n_tot = rho * 0.602_214_076 / m_bar;
         let ao: Vec<f64> = parts.iter().map(|p| p.1 * n_tot).collect();
-        // OpenMC, `units="sum"`: density = sum of ao, then (ao / sum) * sum.
-        let sum = ao.iter().fold(0.0, |a, x| a + x);
-        Material::from_components(id, name.to_string(), parts
-                .iter()
-                .zip(&ao)
-                .map(|(p, a)| NuclideComponent::new(index(p.0), a / sum * sum))
-                .collect(), FHR_TEMP_K)
+        // Atom percents with no density are OpenMC's `units="sum"`.
+        let written = parts.iter().zip(&ao).fold(openmc::Material::new(name).id(id), |m, (p, &a)| m.add_nuclide(p.0, a));
+        match written.bind_names(&names) {
+            Ok(mut bound) => {
+                bound.temperature_kelvin = FHR_TEMP_K;
+                bound
+            }
+            Err(e) => panic!("{name}: {e}"),
+        }
     };
     let c = |f: f64| [("C12", f * 0.9893, 12.0), ("C13", f * 0.0107, 13.0034)];
     let u = 1.0 - 0.5 - 1.0 / 6.0;

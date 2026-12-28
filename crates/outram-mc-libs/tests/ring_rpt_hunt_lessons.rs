@@ -45,6 +45,10 @@
 
 #![cfg(feature = "std")] // needs files, threads or reports (gh:#1605)
 
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material_in;
+
 use petir::mathf::RealMath;
 use outram_mc_libs::physics::slowing_down::{solve_on_grid, SlowingDownGrid};
 
@@ -1258,7 +1262,6 @@ fn xml_attr<'a>(head: &'a str, name: &str) -> Option<&'a str> {
 #[test]
 fn a_transparent_lump_gives_the_homogeneous_answer_only_under_a_white_boundary() {
     use outram_mc_libs::geometry::surface::BoundaryType;
-    use outram_mc_libs::material::material::{Material, NuclideComponent};
     use outram_mc_libs::pebble_beds::fhr_pebble::fhr_pebble_geometry;
     use outram_mc_libs::physics::slowing_down::{
         solve_deterministic, CellBoundary, LumpCellMc, ScatterKernel,
@@ -1278,15 +1281,11 @@ fn a_transparent_lump_gives_the_homogeneous_answer_only_under_a_white_boundary()
     // The exact reference: the same composition, homogenised.
     let exact = solve_deterministic(nuclides, &mixture_at(SIGMA_B), band, temp, grid).escaped;
 
-    let comp = |v: &[(usize, f64)]| -> Vec<NuclideComponent> {
-        v.iter()
-            .map(|&(nuclide_idx, atom_density)| NuclideComponent::new(nuclide_idx, atom_density))
-            .collect()
-    };
     // Volume-weighted back to exactly the homogeneous composition.
+    const MEDIUM: [&str; 2] = ["C12", "U238"];
     let materials = vec![
-        Material::from_components(1, "U-238 lump", comp(&[(1, n_u8_avg / VFRAC)]), temp),
-        Material::from_components(2, "graphite", comp(&[(0, n_c_avg / (1.0 - VFRAC))]), temp),
+        named_material_in(&MEDIUM, 1, "U-238 lump", &[("U238", n_u8_avg / VFRAC)], temp),
+        named_material_in(&MEDIUM, 2, "graphite", &[("C12", n_c_avg / (1.0 - VFRAC))], temp),
     ];
     let r_fuel = R_CELL * VFRAC.r_cbrt();
 

@@ -3,6 +3,7 @@
 //! Build one translated model on the same HDF5 library OpenMC used: its
 //! nuclides, materials and thermal tables.
 
+use outram_mc_libs::outrammc as openmc;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock, PoisonError};
@@ -10,7 +11,7 @@ use std::sync::{Mutex, OnceLock, PoisonError};
 use njoy_outram_park_fork::hdf5::nuclide_read::read_nuclide_selected;
 use njoy_outram_park_fork::hdf5::thermal_read::read_thermal_selected;
 use outram_mc_libs::geometry::plot::{render_material_slice, PlotBasis, SlicePlot};
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::material_sab::{assign_material_sab, MaterialSab};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::material::thermal::ThermalScattering;
@@ -83,26 +84,21 @@ pub fn materials(model: &Model) -> (Vec<Material>, Vec<Nuclide>) {
     let mut names: Vec<&str> = Vec::new();
     let mut materials = Vec::new();
     for card in &model.materials {
-        let components = card
-            .nuclides
-            .iter()
-            .map(|(name, density)| {
-                let nuclide_idx = names.iter().position(|n| n == name).unwrap_or_else(|| {
-                    names.push(name);
-                    names.len() - 1
-                });
-                NuclideComponent {
-                    nuclide_idx,
-                    atom_density: *density,
-                }
-            })
-            .collect();
-        materials.push(Material::from_components(
-            card.id,
-            card.name.clone(),
-            components,
-            TEMPERATURE_K,
-        ));
+        for (name, _) in &card.nuclides {
+            if !names.iter().any(|n| n == name) {
+                names.push(name);
+            }
+        }
+        // `set_densities`: the card's densities, kept to the bit.
+        let (nuclides_of, densities): (Vec<&str>, Vec<f64>) = card.nuclides.iter().map(|(n, d)| (n.as_str(), *d)).unzip();
+        let written = openmc::Material::new(&card.name).id(card.id).set_densities(&nuclides_of, &densities);
+        match written.bind_names(&names) {
+            Ok(mut bound) => {
+                bound.temperature_kelvin = TEMPERATURE_K;
+                materials.push(bound);
+            }
+            Err(e) => panic!("material '{}': {e}", card.name),
+        }
     }
     let nuclides: Vec<Nuclide> = names.iter().map(|n| nuclide(n)).collect();
 

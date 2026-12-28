@@ -17,8 +17,12 @@
 //! defect of #205). Two runs on different thread counts must now agree bit
 //! for bit.
 
+#[path = "common/named_material.rs"]
+mod named_material;
+use named_material::named_material_in;
+
 use outram_mc_libs::dh_universe::{DhTreatment, DhUniverse, PebbleParams};
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::compute::{ComputeType, ThreadCount};
 use outram_mc_libs::physics::keff::KeffSettings;
@@ -28,18 +32,15 @@ fn setup() -> (Vec<Nuclide>, Vec<Material>) {
         .iter()
         .map(|n| Nuclide::from_core(n).unwrap())
         .collect();
-    let mat = |id: i32, comps: &[(usize, f64)]| Material::from_components(id, format!("m{id}"), comps
-            .iter()
-            .map(|&(nuclide_idx, atom_density)| NuclideComponent::new(nuclide_idx, atom_density))
-            .collect(), 293.6);
+    let mat = |id: i32, composition: &[(&str, f64)]| named_material_in(&["U235", "U238", "O16", "C0", "Si28"], id, &format!("m{id}"), composition, 293.6);
     let materials = vec![
-        mat(0, &[(0, 4.40e-3), (1, 1.77e-2), (2, 2.27e-2), (3, 9.10e-3)]),
-        mat(1, &[(3, 5.02e-2)]),
-        mat(2, &[(3, 9.53e-2)]),
-        mat(3, &[(4, 4.79e-2), (3, 4.79e-2)]),
-        mat(4, &[(3, 9.53e-2)]),
-        mat(5, &[(3, 8.53e-2)]),
-        mat(6, &[(3, 8.78e-2)]),
+        mat(0, &[("U235", 4.40e-3), ("U238", 1.77e-2), ("O16", 2.27e-2), ("C0", 9.10e-3)]),
+        mat(1, &[("C0", 5.02e-2)]),
+        mat(2, &[("C0", 9.53e-2)]),
+        mat(3, &[("Si28", 4.79e-2), ("C0", 4.79e-2)]),
+        mat(4, &[("C0", 9.53e-2)]),
+        mat(5, &[("C0", 8.53e-2)]),
+        mat(6, &[("C0", 8.78e-2)]),
     ];
     (nuclides, materials)
 }

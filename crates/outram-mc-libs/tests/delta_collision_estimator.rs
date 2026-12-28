@@ -68,7 +68,6 @@ use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::{Direction, Position};
 use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::pebble_beds::delta_tracking::{bounded_delta_flight_visiting, DeltaStep, Majorant};
 use outram_mc_libs::physics::keff::{ComputeType, KeffSettings};
@@ -181,11 +180,8 @@ fn flat_flux_run(gas_density: f64, n_hist: usize, l: f64, seed0: u64) -> FlatFlu
     let nuclides = vec![Nuclide::from_core("H1").expect("embedded H-1")];
     let e = 1.0e6;
     let pebble = named_material_in(&["H1"], 1, "pebble", &[("H1", 0.09)], 293.6);
-    let gas = Material::from_components(2, "gas", if gas_density > 0.0 {
-            vec![NuclideComponent::new(0, gas_density)]
-        } else {
-            vec![]
-        }, 293.6);
+    let gas_parts = [("H1", gas_density)];
+    let gas = named_material_in(&["H1"], 2, "gas", if gas_density > 0.0 { &gas_parts } else { &[] }, 293.6);
     let materials = vec![pebble, gas];
     let sig: Vec<f64> = materials
         .iter()

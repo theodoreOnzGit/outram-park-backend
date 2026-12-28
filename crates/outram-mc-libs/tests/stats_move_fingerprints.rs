@@ -248,6 +248,7 @@
 #[path = "common/named_material.rs"]
 mod named_material;
 use named_material::named_material_in;
+use outram_mc_libs::outrammc as openmc;
 use outram_mc_libs::geometry::cell::{inside, outside};
 use petir::mathf::RealMath;
 use outram_mc_libs::geometry::cell::Cell;
@@ -255,7 +256,7 @@ use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::{BoundaryType, SurfaceKind};
 use outram_mc_libs::geometry::universe::Universe;
-use outram_mc_libs::material::material::{Material, NuclideComponent};
+use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
 use outram_mc_libs::physics::keff::{KeffResult, KeffSettings};
 use outram_mc_libs::physics::physics_mg::{Mgxs, MgxsLibrary};
@@ -466,24 +467,16 @@ fn fhr_explicit_triso_delta_is_bit_identical() {
         Nuclide::from_core("Li7").unwrap(),
         Nuclide::from_core("Be9").unwrap(),
     ];
-    let nc = |nuclide_idx: usize, atom_density: f64| NuclideComponent::new(nuclide_idx, atom_density);
-    let mat = |id: i32, name: &str, components: Vec<NuclideComponent>| Material::from_components(id, name, components, TEMP_K);
+    let names = ["U235", "U238", "O16", "C0", "Si28", "F19", "Li7", "Be9"];
+    let mat = |id: i32, name: &str, composition: &[(&str, f64)]| named_material_in(&names, id, name, composition, TEMP_K);
     let materials = vec![
-        mat(
-            1,
-            "fuel kernel",
-            vec![nc(0, 0.00467), nc(1, 0.01880), nc(2, 0.04695)],
-        ),
-        mat(2, "buffer", vec![nc(3, 0.0501)]),
-        mat(3, "IPyC", vec![nc(3, 0.0953)]),
-        mat(4, "SiC", vec![nc(4, 0.0481), nc(3, 0.0481)]),
-        mat(5, "OPyC", vec![nc(3, 0.0938)]),
-        mat(6, "graphite", vec![nc(3, 0.0852)]),
-        mat(
-            7,
-            "FLiBe",
-            vec![nc(6, 0.0236), nc(5, 0.0472), nc(7, 0.0118)],
-        ),
+        mat(1, "fuel kernel", &[("U235", 0.00467), ("U238", 0.01880), ("O16", 0.04695)]),
+        mat(2, "buffer", &[("C0", 0.0501)]),
+        mat(3, "IPyC", &[("C0", 0.0953)]),
+        mat(4, "SiC", &[("Si28", 0.0481), ("C0", 0.0481)]),
+        mat(5, "OPyC", &[("C0", 0.0938)]),
+        mat(6, "graphite", &[("C0", 0.0852)]),
+        mat(7, "FLiBe", &[("Li7", 0.0236), ("F19", 0.0472), ("Be9", 0.0118)]),
     ];
     let spec = TrisoSpec {
         kernel: 0.08,
@@ -952,20 +945,26 @@ fn csg_nested_lattice_matches_openmc() {
             }
         })
         .collect();
-    // OpenMC's `set_density('sum')`: each density becomes `(a / sum) * sum`.
-    let mat = |id: i32, parts: &[(usize, f64)]| {
-        let sum: f64 = parts.iter().map(|p| p.1).sum();
-        let parts = parts.iter().map(|&(i, a)| NuclideComponent::new(i, a / sum * sum)).collect();
-        Material::from_components(id, format!("m{id}"), parts, 900.0)
+    // Atom percents with no density are OpenMC's `set_density('sum')`.
+    let names = ["U235", "U238", "O16", "C12", "Si28"];
+    let mat = |id: i32, parts: &[(&str, f64)]| {
+        let written = parts.iter().fold(openmc::Material::new(&format!("m{id}")).id(id), |m, &(n, a)| m.add_nuclide(n, a));
+        match written.bind_names(&names) {
+            Ok(mut bound) => {
+                bound.temperature_kelvin = 900.0;
+                bound
+            }
+            Err(e) => panic!("m{id}: {e}"),
+        }
     };
     let materials = vec![
-        mat(1, &[(0, 0.0047), (1, 0.0188), (2, 0.047)]),
-        mat(2, &[(3, 0.0501)]),
-        mat(3, &[(3, 0.0953)]),
-        mat(4, &[(4, 0.0481), (3, 0.0481)]),
-        mat(5, &[(3, 0.0938)]),
-        mat(6, &[(3, 0.0852)]),
-        mat(7, &[(3, 0.0050)]),
+        mat(1, &[("U235", 0.0047), ("U238", 0.0188), ("O16", 0.047)]),
+        mat(2, &[("C12", 0.0501)]),
+        mat(3, &[("C12", 0.0953)]),
+        mat(4, &[("Si28", 0.0481), ("C12", 0.0481)]),
+        mat(5, &[("C12", 0.0938)]),
+        mat(6, &[("C12", 0.0852)]),
+        mat(7, &[("C12", 0.0050)]),
     ];
     // The deck restricts its source to fissionable material, which is not the
     // default on either side.
@@ -993,16 +992,15 @@ fn csg_nested_lattice_keff_is_bit_identical() {
         Nuclide::from_core("C0").unwrap(),
         Nuclide::from_core("Si28").unwrap(),
     ];
-    let nc = |nuclide_idx: usize, atom_density: f64| NuclideComponent::new(nuclide_idx, atom_density);
-    let mat = |id: i32, components: Vec<NuclideComponent>| Material::from_components(id, format!("m{id}"), components, 900.0);
+    let mat = |id: i32, composition: &[(&str, f64)]| named_material_in(&["U235", "U238", "O16", "C0", "Si28"], id, &format!("m{id}"), composition, 900.0);
     let materials = vec![
-        mat(1, vec![nc(0, 0.0047), nc(1, 0.0188), nc(2, 0.047)]),
-        mat(2, vec![nc(3, 0.0501)]),
-        mat(3, vec![nc(3, 0.0953)]),
-        mat(4, vec![nc(4, 0.0481), nc(3, 0.0481)]),
-        mat(5, vec![nc(3, 0.0938)]),
-        mat(6, vec![nc(3, 0.0852)]),
-        mat(7, vec![nc(3, 0.0050)]),
+        mat(1, &[("U235", 0.0047), ("U238", 0.0188), ("O16", 0.047)]),
+        mat(2, &[("C0", 0.0501)]),
+        mat(3, &[("C0", 0.0953)]),
+        mat(4, &[("Si28", 0.0481), ("C0", 0.0481)]),
+        mat(5, &[("C0", 0.0938)]),
+        mat(6, &[("C0", 0.0852)]),
+        mat(7, &[("C0", 0.0050)]),
     ];
     let settings = KeffSettings { temperature_k: 900.0, ..KeffSettings::new(400, 8, 16) };
     let src = SourceBox {

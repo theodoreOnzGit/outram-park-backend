@@ -68,6 +68,8 @@
 // collide with the directory name, and so cargo does not treat the per-notebook
 // files as separate test binaries (only tests/*.rs are test targets).
 
+#[path = "common/named_material.rs"]
+mod named_material;
 #[path = "openmc_notebooks/pincell.rs"]
 mod pincell;
 
