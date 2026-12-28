@@ -98,6 +98,13 @@ Read by OpenMC v0.16.0's `Model.from_model_xml` and written again by
 | HTTR 7-column cluster | same | 62404 |
 | HTTR full core | same | 186613 |
 | Seker bed, one layer, surface tracked | `examples/seker_bed_surface_xml.rs` | 8174 |
+| HTR-10 core, 9 layers, surface tracked | `nee_soon` `tests/htr10_core_openmc_xml.rs` (`HTR10_XML_EXPORT`) | 40658 |
+
+The HTR-10 core needed two changes: `htr10_openmc_core_geometry`, which keeps
+the `openmc` materials (~~materials bind thermal tables per nuclide entry,
+which the writer refuses~~ **CORRECTED 2026-12-28:** the `openmc` material set
+states its tables per material), and a repeated cell id in all-helium bed
+tiles, which OpenMC refuses.
 
 The HTTR files differed at first: the exporter wrote `7 (-8 12 -13)` where
 OpenMC writes `7 -8 12 -13`. It ported `Intersection.__and__` (`region.py`)
@@ -111,7 +118,6 @@ and nothing here repeats it automatically.
 | model | why |
 |---|---|
 | Seker bed (`pebble_beds::htr10::seker::bed`) | its fuel balls are a double-heterogeneity universe; OpenMC has none. Tried: `model_xml` refuses with that message. The surface-tracked bed, `bed_surface_tracked`, does export (round trip above) |
-| HTR-10 (`nee_soon::htr10_rmc`) | materials bind thermal tables per nuclide entry, which the writer refuses, ~~and the assembled core is index-based, not an `openmc.Geometry`~~ (**CORRECTED 2026-12-27:** it is built as one, `htr10_rmc/core_shell.rs` and `htr10_mgxs/cells.rs`, then lowered). From the code; not tried |
 
 Comparing these needs either a different model on the OpenMC side (an
 explicit TRISO lattice) or an OpenMC extension, so none is planned here.
