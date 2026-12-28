@@ -692,7 +692,7 @@ pub fn assemble_explicit_triso_from_centres_with(
         r_fz,
     );
 
-    let mut sh = CoreShell::new(&frame, [0.0; 3], design, r, majorant_index);
+    let mut sh = CoreShell::new(&frame, [0.0; 3], design, r, majorant_index, super::csg::Slots::new());
     debug_assert!((sh.conus_floor - bed.conus_floor).abs() < 1e-9);
     // The reflector first: its z-plane de-duplication scans every surface, and
     // the tiles below add hundreds of thousands. Only the order of entries in
@@ -748,7 +748,7 @@ pub fn assemble_explicit_triso_from_centres_with(
     let helium = sh.slots.m(mat::HELIUM).clone();
     let helium_universe = openmc::Universe::new(vec![
         openmc::Cell::new(&helium, -&sh.site0.1).id(TILE_HELIUM_CELL_ID),
-        openmc::Cell::new(&helium, !&sh.site0.1).id(TILE_HELIUM_CELL_ID),
+        openmc::Cell::new(&helium, !&sh.site0.1).id(TILE_HELIUM_CELL_ID + 1),
     ])
     .id(HELIUM_TILE_UNIVERSE_ID);
 
