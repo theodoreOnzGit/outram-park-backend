@@ -828,11 +828,15 @@ impl DigitiseApp {
         let Some(citekey) = self.web_cite.ui(ui.ctx(), root.as_ref()) else {
             return;
         };
+        let unfiled = self.web_cite.take_filing_error();
         if let Some(root) = root {
             self.refresh_knowledge(&root);
             self.craft.link_ingested(&root, &citekey);
             self.literature = None;
-            self.set_status(format!("saved the web citation {citekey}"));
+            match unfiled {
+                Some(e) => self.set_error(format!("saved the web citation {citekey}, but {e}")),
+                None => self.set_status(format!("saved the web citation {citekey}")),
+            }
         }
     }
 
@@ -2311,6 +2315,9 @@ impl eframe::App for DigitiseApp {
                             open_review = Some((repo_dir, entry))
                         }
                         Some(MindmapAction::OpenEquation(slug)) => open_equation = Some(slug),
+                        Some(MindmapAction::IngestWebsite { concept, project }) => {
+                            self.web_cite.show_under(concept, project)
+                        }
                         None => {}
                     }
                 });

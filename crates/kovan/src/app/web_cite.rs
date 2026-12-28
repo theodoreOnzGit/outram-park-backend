@@ -61,9 +61,15 @@ pub struct WebCiteForm {
     key_typed: bool,
     fetch: Fetch,
     fetching: Option<Receiver<Result<Fetched, String>>>,
-    saving: Option<Receiver<Result<String, String>>>,
+    /// A saved citekey, and why it was not filed where asked, if not.
+    saving: Option<Receiver<Result<(String, Option<String>), String>>>,
     /// Enter was pressed in the address field last frame.
     entered: bool,
+    /// The concept to file the saved page under, and whether it is a
+    /// project: set when opened from a Mindmap node.
+    file_under: Option<(String, bool)>,
+    /// The last save worked but filing under that concept did not.
+    filing_error: Option<String>,
     /// What went wrong, or what was filled in.
     message: String,
     /// Where each button was drawn, for the test's clicks.
@@ -81,6 +87,8 @@ impl Default for WebCiteForm {
             fetching: None,
             saving: None,
             entered: false,
+            file_under: None,
+            filing_error: None,
             message: String::new(),
             #[cfg(test)]
             buttons: Default::default(),
@@ -107,6 +115,7 @@ impl WebCiteForm {
             return;
         }
         self.open = true;
+        self.file_under = None;
         self.key_typed = false;
         self.message.clear();
         self.citation = WebCitation {
@@ -114,6 +123,18 @@ impl WebCiteForm {
             access: Access::Restricted,
             ..WebCitation::default()
         };
+    }
+
+    /// [`Self::show`] from a Mindmap node: what is saved is filed under
+    /// `concept`. A form already open keeps what is typed in it.
+    pub fn show_under(&mut self, concept: String, project: bool) {
+        self.show();
+        self.file_under = Some((concept, project));
+    }
+
+    /// Why the last saved page was not filed under its concept, once.
+    pub fn take_filing_error(&mut self) -> Option<String> {
+        self.filing_error.take()
     }
 
     /// The citation as it would be saved: an empty final address is the
@@ -164,7 +185,8 @@ impl WebCiteForm {
             None => return None,
         };
         match done {
-            Ok(Ok(key)) => {
+            Ok(Ok((key, unfiled))) => {
+                self.filing_error = unfiled;
                 self.saving = None;
                 self.open = false;
                 Some(key)
@@ -198,9 +220,13 @@ impl WebCiteForm {
     fn start_save(&mut self, ctx: &egui::Context, root: KovanRoot) {
         let (tx, rx) = channel();
         let (citation, ctx) = (self.as_saved(), ctx.clone());
+        let under = self.file_under.clone();
         std::thread::spawn(move || {
             let saved = match web_citation::save(&root, &citation) {
-                Ok(key) => Ok(key),
+                Ok(key) => {
+                    let unfiled = under.and_then(|(concept, project)| crate::mindmap::file_under(&root, &key, &concept, project).err());
+                    Ok((key, unfiled))
+                }
                 Err(e) => Err(format!("Not saved: {e}")),
             };
             let _ = tx.send(saved);
@@ -232,6 +258,9 @@ impl WebCiteForm {
                 ui.set_width(width);
                 bugis::style::reading_style(ui);
                 bugis::style::outline_fields(ui);
+                if let Some((concept, _)) = &self.file_under {
+                    ui.label(format!("Will be filed under {concept}"));
+                }
                 // The fields scroll; the message and buttons stay in view.
                 egui::ScrollArea::vertical().max_height((screen.height() - 240.0).max(120.0)).show(ui, |ui| self.fields(ui));
                 ui.add_space(8.0);
@@ -419,5 +448,38 @@ mod tests {
         let key = saved.unwrap_or_else(|| panic!("not saved: {}", form.message));
         let bib = std::fs::read_to_string(root.bibliography_path()).expect("bib");
         assert!(bib.contains(&key) && bib.contains("Pebble beds"), "{bib}");
+    }
+
+    /// Opened from a Mindmap node, the saved page is filed under it; opened
+    /// from the tab afterwards, under nothing.
+    #[test]
+    fn a_page_added_on_a_node_is_filed_under_it() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let root = KovanRoot::create(dir.path(), crate::root::RootConfig::new("t", "T"), false).expect("root");
+        let ctx = egui::Context::default();
+        let mut form = WebCiteForm::default();
+        form.show_under("htgrs".to_string(), false);
+        form.citation.original_url = "https://example.org/pebbles".to_string();
+        form.citation.title = "Pebble beds".to_string();
+        form.citation.citekey = "pebbles".to_string();
+        form.start_save(&ctx, root.clone());
+        let mut saved = None;
+        for _ in 0..400 {
+            saved = form.poll();
+            if saved.is_some() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        let key = saved.unwrap_or_else(|| panic!("not saved: {}", form.message));
+        assert_eq!(form.take_filing_error(), None);
+        use crate::entity::EntityFiles as _;
+        let config = match crate::entity::EntityConfig::load(&root.paper_dir(&key)) {
+            Ok(c) => c,
+            Err(e) => panic!("the saved paper must load: {e}"),
+        };
+        assert_eq!(config.classification.topics, ["htgrs"]);
+        form.show();
+        assert!(form.file_under.is_none());
     }
 }
