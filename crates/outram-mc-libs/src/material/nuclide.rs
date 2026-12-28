@@ -1091,6 +1091,16 @@ impl Nuclide {
         self
     }
 
+    /// A copy whose thermal law applies to `fraction` of its atoms, the rest
+    /// scattering as free atoms: `openmc`'s
+    /// `add_s_alpha_beta(table, fraction)`, for a nuclide list built by
+    /// position. `original` is the position of the same nuclide with the law
+    /// on every atom. The law must already be attached.
+    #[must_use]
+    pub fn with_thermal_fraction(self, original: usize, fraction: f64) -> Self {
+        self.bound_as(original, fraction)
+    }
+
     /// Whether this is a per-material S(α,β) copy of another nuclide.
     pub(crate) fn is_bound_copy(&self) -> bool {
         self.sab_binding.is_some()

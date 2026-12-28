@@ -194,7 +194,12 @@ pub fn assemble_httr(rods: RodPositions, tracking: CompactTracking) -> Assembled
 /// the [`super::materials::nuc`] slots.
 #[must_use]
 pub fn httr_openmc_geometry(rods: RodPositions, tracking: CompactTracking, materials: &[openmc::Material]) -> openmc::Geometry {
-    build(rods, tracking, materials).geometry.nuclide_slots(&super::materials::SLOTS)
+    use super::materials::{nuc, ABSORBER_GRAPHITE_SHARE};
+    build(rods, tracking, materials)
+        .geometry
+        .nuclide_slots(&super::materials::SLOTS)
+        .slot_fraction(nuc::C12_ABSORBER, ABSORBER_GRAPHITE_SHARE)
+        .slot_fraction(nuc::C13_ABSORBER, ABSORBER_GRAPHITE_SHARE)
 }
 
 /// [`build`]'s result.

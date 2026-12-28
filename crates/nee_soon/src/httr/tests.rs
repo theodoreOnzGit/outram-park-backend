@@ -151,7 +151,8 @@ fn material_totals_are_r1s_tables() {
     assert_eq!(b(&spec_m[mat::BLOCK], nuc::B11), 0.0);
     // The absorber's free carbon is a quarter of its boron (B4C).
     let a = &m[mat::ABSORBER];
-    let free_c = b(a, nuc::C12_FREE) + b(a, nuc::C13_FREE);
+    let carbon = b(a, nuc::C12_ABSORBER) + b(a, nuc::C13_ABSORBER);
+    let free_c = carbon * (1.0 - super::materials::ABSORBER_GRAPHITE_SHARE);
     assert!((free_c - (6.3184e-03 + 2.5432e-02) / 4.0).abs() < 1e-12);
 }
 

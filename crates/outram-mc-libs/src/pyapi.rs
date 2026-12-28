@@ -270,32 +270,41 @@ impl Material {
     /// # Errors
     ///
     /// An entry `slot` does not know; a material-wide table that covers no
-    /// entry, shares an entry with another table, or has a fraction other than
-    /// 1; or isotropic nuclides, which a slot list does not express.
+    /// entry (as one with a fraction other than 1 does here) or shares an entry
+    /// with another table; or isotropic nuclides, which a slot list does not
+    /// express.
     pub fn bind_slots(&self, mut slot: impl FnMut(&str, Option<&str>) -> Option<usize>) -> Result<CsgMaterial, String> {
+        self.bind_slots_fraction(|nuclide, table, fraction| if fraction == 1.0 { slot(nuclide, table) } else { None })
+    }
+
+    /// [`Material::bind_slots`] for a list that holds partly bound nuclides:
+    /// `slot` also gets the table's fraction (1 for a free-gas entry).
+    ///
+    /// # Errors
+    ///
+    /// As [`Material::bind_slots`], except that `slot` decides which fractions
+    /// it holds.
+    pub fn bind_slots_fraction(&self, mut slot: impl FnMut(&str, Option<&str>, f64) -> Option<usize>) -> Result<CsgMaterial, String> {
         let tables = &self.composition.s_alpha_beta;
         if !self.composition.isotropic.is_empty() {
             return Err(format!("material '{}' has isotropic nuclides", self.name));
-        }
-        if let Some((table, fraction)) = tables.iter().find(|(_, fraction)| *fraction != 1.0) {
-            return Err(format!("material '{}': table {table} has fraction {fraction}, which a slot list does not express", self.name));
         }
         let mut used = alloc::vec![false; tables.len()];
         let mut components = Vec::new();
         for (entry, (name, density)) in self.atom_densities().iter().enumerate() {
             let mut index = None;
             if let Some(table) = self.bound_table(entry) {
-                index = slot(name, Some(table));
+                index = slot(name, Some(table), 1.0);
             } else {
-                for (k, (table, _)) in tables.iter().enumerate() {
-                    let Some(found) = slot(name, Some(table)) else { continue };
+                for (k, (table, fraction)) in tables.iter().enumerate() {
+                    let Some(found) = slot(name, Some(table), *fraction) else { continue };
                     if index.is_some() {
                         return Err(format!("material '{}': two thermal tables cover {name}", self.name));
                     }
                     index = Some(found);
                     used[k] = true;
                 }
-                index = index.or_else(|| slot(name, None));
+                index = index.or_else(|| slot(name, None, 1.0));
             }
             match index {
                 Some(index) => components.push(NuclideComponent::new(index, *density)),
@@ -1403,6 +1412,9 @@ pub struct Geometry {
     /// The thermal table of each position of `nuclide_order`, when it is a
     /// slot list ([`Geometry::nuclide_slots`]); else empty.
     slot_tables: Vec<Option<String>>,
+    /// `(position, fraction)` for the partly bound positions of the slot list
+    /// ([`Geometry::slot_fraction`]).
+    slot_fractions: Vec<(usize, f64)>,
 }
 
 /// Surfaces, universes and lattices to lower even where no cell of the root
@@ -1431,6 +1443,8 @@ pub struct Lowered {
     /// The thermal table of each of `nuclide_names` when the geometry was
     /// lowered onto [`Geometry::nuclide_slots`]; else empty.
     pub nuclide_tables: Vec<Option<String>>,
+    /// `(position, fraction)` for the partly bound positions.
+    pub slot_fractions: Vec<(usize, f64)>,
     /// [`Cell::id`] of each cell of `geometry`, in its order.
     pub cell_ids: Vec<Option<i32>>,
     /// The [`Surface`] each surface of `geometry` came from, in its order.
@@ -1718,7 +1732,7 @@ impl Geometry {
     /// `openmc.Geometry(universe)`: a geometry rooted at `root`.
     #[must_use]
     pub fn from_universe(root: Universe) -> Self {
-        Geometry { root, materials: Vec::new(), periodic: Vec::new(), albedo: Vec::new(), boundaries: Vec::new(), id_order: false, keep: Keep::default(), nuclide_order: Vec::new(), slot_tables: Vec::new() }
+        Geometry { root, materials: Vec::new(), periodic: Vec::new(), albedo: Vec::new(), boundaries: Vec::new(), id_order: false, keep: Keep::default(), nuclide_order: Vec::new(), slot_tables: Vec::new(), slot_fractions: Vec::new() }
     }
 
     /// `openmc.Materials([...])`: number these materials first, in this order.
@@ -1881,6 +1895,15 @@ impl Geometry {
         self
     }
 
+    /// Say that position `index` of [`Geometry::nuclide_slots`] has its table
+    /// on only `fraction` of the atoms, as in
+    /// [`Material::add_s_alpha_beta_fraction`].
+    #[must_use]
+    pub fn slot_fraction(mut self, index: usize, fraction: f64) -> Self {
+        self.slot_fractions.push((index, fraction));
+        self
+    }
+
     /// Lower to the transport's types. Surfaces, materials and nuclides are
     /// numbered in order of first use (nuclides after any
     /// [`Geometry::nuclide_order`]).
@@ -1919,13 +1942,16 @@ impl Geometry {
             }
             materials
         } else {
-            let slot = |name: &str, table: Option<&str>| {
-                (0..self.slot_tables.len()).find(|&i| self.nuclide_order[i] == name && self.slot_tables[i].as_deref() == table)
+            let fraction_of = |i: usize| self.slot_fractions.iter().find(|(k, _)| *k == i).map_or(1.0, |(_, f)| *f);
+            let slot = |name: &str, table: Option<&str>, fraction: f64| {
+                (0..self.slot_tables.len()).find(|&i| {
+                    self.nuclide_order[i] == name && self.slot_tables[i].as_deref() == table && fraction_of(i) == fraction
+                })
             };
             l.materials
                 .iter()
                 .enumerate()
-                .map(|(i, m)| match m.bind_slots(slot) {
+                .map(|(i, m)| match m.bind_slots_fraction(slot) {
                     Ok(mut bound) => {
                         bound.id = m.composition.id.unwrap_or(i as i32 + 1);
                         bound
@@ -1977,6 +2003,7 @@ impl Geometry {
             materials,
             nuclide_names: l.nuclide_names,
             nuclide_tables: self.slot_tables.clone(),
+            slot_fractions: self.slot_fractions.clone(),
             dh_regions,
             surfaces,
             s_alpha_beta: l
@@ -2471,6 +2498,8 @@ pub struct Model {
     pub tallies: Vec<Tally>,
     /// [`Lowered::nuclide_tables`].
     nuclide_tables: Vec<Option<String>>,
+    /// [`Lowered::slot_fractions`], which data loading refuses.
+    partial_slots: Vec<(usize, f64)>,
     /// The geometry as written, for [`Model::model_xml`]; `None` for a model
     /// made with [`Model::from_parts`].
     source_geometry: Option<Geometry>,
@@ -2675,6 +2704,7 @@ impl Model {
             nuclide_names: lowered.nuclide_names,
             dh_regions: lowered.dh_regions,
             nuclide_tables: lowered.nuclide_tables,
+            partial_slots: lowered.slot_fractions,
             settings,
             majorants: Vec::new(),
             entropy_mesh: None,
@@ -2698,6 +2728,7 @@ impl Model {
             nuclide_names: Vec::new(),
             dh_regions: Vec::new(),
             nuclide_tables: Vec::new(),
+            partial_slots: Vec::new(),
             settings: Settings::from_keff(settings, source),
             majorants: Vec::new(),
             entropy_mesh: None,
@@ -2850,6 +2881,9 @@ impl Model {
             for (material, temperature) in region.clone() {
                 region.extend(copies(material).map(|i| (i, temperature)));
             }
+        }
+        if !self.partial_slots.is_empty() {
+            return Err("a slot list with partly bound positions cannot be loaded from data: state the tables on the materials".into());
         }
         // One nuclide position per (nuclide, temperature).
         let mut temperatures: Vec<Vec<f64>> = vec![Vec::new(); self.nuclide_names.len()];
@@ -3554,6 +3588,20 @@ mod bind_tests {
         assert!(Material::new("f").add_nuclide("C12", 1.0).add_s_alpha_beta_fraction("c_Graphite", 0.5).bind_slots(slot).is_err(), "fraction");
         let twice = Material::new("t").add_nuclide("C12", 1.0).add_s_alpha_beta("c_Graphite").add_s_alpha_beta("c_Graphite");
         assert!(twice.bind_slots(slot).is_err(), "two tables on one nuclide");
+    }
+
+
+    /// A partial table reaches the slot function with its fraction, and only
+    /// the entries it covers are bound.
+    #[test]
+    fn bind_slots_fraction_passes_the_fraction() {
+        let m = Material::new("a").add_nuclide("C12", 2.0).add_nuclide("B10", 1.0).add_s_alpha_beta_fraction("c_Graphite", 0.25);
+        let placed = m.bind_slots_fraction(|name, table, fraction| match (name, table, fraction) {
+            ("C12", Some("c_Graphite"), 0.25) => Some(3),
+            ("B10", None, 1.0) => Some(1),
+            _ => None,
+        });
+        assert_eq!(placed.map(|m| m.components.iter().map(|c| c.nuclide_idx).collect::<Vec<_>>()), Ok(alloc::vec![3, 1]));
     }
 
 }

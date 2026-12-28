@@ -167,7 +167,7 @@ pub fn load_httr_nuclides<F: FnMut(LoadProgress)>(
     progress: F,
 ) -> Result<Vec<Nuclide>, Htr10DataError> {
     let (slots, notes) = httr_nuclide_slots(cfg.graphite_law, cfg.thermal);
-    load_slots_with_progress(
+    let mut nuclides = load_slots_with_progress(
         &slots,
         &notes,
         cfg.temperature,
@@ -175,7 +175,17 @@ pub fn load_httr_nuclides<F: FnMut(LoadProgress)>(
         &Uo2Laws::GeneratedFromLeapr,
         diag,
         progress,
-    )
+    )?;
+    bind_absorber_carbon(&mut nuclides);
+    Ok(nuclides)
+}
+
+/// Give the control-rod absorber's two carbon slots their graphite fraction.
+fn bind_absorber_carbon(nuclides: &mut [Nuclide]) {
+    use materials::nuc;
+    for (slot, original) in [(nuc::C12_ABSORBER, nuc::C12_GRAPHITE), (nuc::C13_ABSORBER, nuc::C13_GRAPHITE)] {
+        nuclides[slot] = nuclides[slot].clone().with_thermal_fraction(original, materials::ABSORBER_GRAPHITE_SHARE);
+    }
 }
 
 /// The compact's majorant: the kernels, coatings, overcoat and matrix
