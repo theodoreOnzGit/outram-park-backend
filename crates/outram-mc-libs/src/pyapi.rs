@@ -210,6 +210,7 @@ impl Material {
     #[must_use]
     pub fn add_nuclide_percent(mut self, nuclide: &str, percent: f64, percent_type: PercentType) -> Self {
         let data = Arc::make_mut(&mut self.composition);
+        data.final_densities = false;
         data.nuclides.push((nuclide.into(), percent));
         data.percent_types.push(percent_type);
         self
@@ -330,10 +331,33 @@ impl Material {
         &self.composition.s_alpha_beta
     }
 
+    /// `openmc.lib.Material.set_densities(nuclides, densities)`: the
+    /// material's nuclides and their final atom densities
+    /// \[atoms/barn-cm\], stored as given (`Material::set_densities`,
+    /// `src/material.cpp`). Use it for densities read back from OpenMC;
+    /// [`Material::add_nuclide`] normalises as `units="sum"` does, which can
+    /// move the last bit.
+    ///
+    /// The XML export has no way to state "as given" (OpenMC reads it as
+    /// `sum`), so an exported copy of such a material can differ in that bit.
+    #[must_use]
+    pub fn set_densities(mut self, nuclides: &[&str], densities: &[f64]) -> Self {
+        assert_eq!(nuclides.len(), densities.len(), "set_densities: one density per nuclide");
+        let data = Arc::make_mut(&mut self.composition);
+        data.nuclides = nuclides.iter().zip(densities).map(|(n, &d)| ((*n).into(), d)).collect();
+        data.percent_types = vec![PercentType::Ao; nuclides.len()];
+        let sum = densities.iter().sum();
+        data.density = Some((DensityUnits::AtomPerBarnCm, sum));
+        data.final_densities = true;
+        self
+    }
+
     /// `material.set_density(units, density)`.
     #[must_use]
     pub fn set_density(mut self, units: DensityUnits, density: f64) -> Self {
-        Arc::make_mut(&mut self.composition).density = Some((units, density));
+        let data = Arc::make_mut(&mut self.composition);
+        data.final_densities = false;
+        data.density = Some((units, density));
         self
     }
 
@@ -468,6 +492,9 @@ impl Material {
     #[must_use]
     pub fn atom_densities(&self) -> Vec<(String, f64)> {
         let data = &self.composition;
+        if data.final_densities {
+            return data.nuclides.clone();
+        }
         let all_atom = data.percent_types.iter().all(|&p| p == PercentType::Ao);
         let (units, value) = match data.density {
             Some(set) => set,
@@ -3422,6 +3449,14 @@ mod tests {
         let got: Vec<u64> = m.atom_densities().iter().map(|(_, d)| d.to_bits()).collect();
         assert_eq!(got, x.map(|x| (x / sum * sum).to_bits()).to_vec());
         assert_ne!(got, x.map(f64::to_bits).to_vec(), "the case must be able to tell the two apart");
+
+        // `set_densities` keeps the values as given, until the material is
+        // changed again.
+        let names = ["U234", "U235", "U238", "O16", "O17", "B10", "B11"];
+        let given = Material::new("g").set_densities(&names, &x);
+        let kept: Vec<u64> = given.atom_densities().iter().map(|(_, d)| d.to_bits()).collect();
+        assert_eq!(kept, x.map(f64::to_bits).to_vec());
+        assert_eq!(given.add_nuclide("H1", 1.0e-3).atom_densities().len(), 8);
     }
 
     #[test]

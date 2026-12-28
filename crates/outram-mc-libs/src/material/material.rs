@@ -34,6 +34,9 @@ pub struct Composition {
     pub nuclides: Vec<(String, f64)>,
     /// `percent_type` of each entry of `nuclides`.
     pub percent_types: Vec<PercentType>,
+    /// `nuclides` are final atom densities \[atoms/barn-cm\], given with
+    /// `set_densities`: nothing normalises them.
+    pub final_densities: bool,
     /// `set_density`; `None` is OpenMC's default, `'sum'`.
     pub density: Option<(DensityUnits, f64)>,
     /// The id given by the caller, if any.
