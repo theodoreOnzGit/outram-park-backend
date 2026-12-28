@@ -121,12 +121,12 @@ pub fn materials(model: &Model) -> (Vec<Material>, Vec<Nuclide>) {
                 }
             })
             .collect();
-        materials.push(Material {
-            id: card.id,
-            name: card.name.clone(),
+        materials.push(Material::from_components(
+            card.id,
+            card.name.clone(),
             components,
-            temperature_kelvin: TEMPERATURE_K,
-        });
+            TEMPERATURE_K,
+        ));
     }
     let nuclides: Vec<Nuclide> = names.iter().map(|n| nuclide(n)).collect();
 
