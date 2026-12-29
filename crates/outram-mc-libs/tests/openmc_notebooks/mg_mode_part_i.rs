@@ -54,7 +54,6 @@
 //! it did not move.
 
 use outram_mc_libs::outrammc as openmc;
-use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::BoundaryType;
 use outram_mc_libs::physics::physics_mg::{Mgxs, MgxsLibrary};
@@ -81,7 +80,7 @@ fn two_group_set() -> Mgxs {
 /// A cube [-a, a]³ filled with material 0, all six faces having boundary `bc`.
 /// With `Reflective` it is a zero-leakage infinite-medium stand-in; with `Vacuum`
 /// it leaks.
-fn cube(a: f64, bc: BoundaryType) -> Geometry {
+fn cube(a: f64, bc: BoundaryType) -> outram_mc_libs::outrammc::Geometry {
     let [x0, x1] = [-a, a].map(|x| openmc::XPlane(openmc::cm_exact(x)).boundary_type(bc));
     let [y0, y1] = [-a, a].map(|y| openmc::YPlane(openmc::cm_exact(y)).boundary_type(bc));
     let [z0, z1] = [-a, a].map(|z| openmc::ZPlane(openmc::cm_exact(z)).boundary_type(bc));
@@ -89,8 +88,6 @@ fn cube(a: f64, bc: BoundaryType) -> Geometry {
     let region = !&x0 & -&x1 & !&y0 & -&y1 & !&z0 & -&z1;
     openmc::Geometry::new(vec![openmc::Cell::new(&fill, region).id(1).temperature(openmc::at_kelvin(293.6))])
         .materials(&[&fill])
-        .lower()
-        .geometry
 }
 
 /// LIVE: multigroup k∞ against the analytic 2-group infinite-medium eigenvalue.
@@ -107,7 +104,7 @@ fn mg_mode_run() {
         upper: Position::new(5.0, 5.0, 5.0),
     };
 
-    let result = outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings(settings.clone().source(src)).run_mg(&lib);
+    let result = outram_mc_libs::outrammc::Model::new(geom.clone(), settings.clone().source(src)).run_mg(&lib);
 
     eprintln!(
         "[mg-mode-part-i] k∞ = {:.5} ± {:.5}  (analytic {:.5})",
@@ -147,7 +144,7 @@ fn mg_mode_leakage_smoke() {
             lower: Position::new(-a * 0.5, -a * 0.5, -a * 0.5),
             upper: Position::new(a * 0.5, a * 0.5, a * 0.5),
         };
-        outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings(settings.clone().source(src)).run_mg(&lib).k_mean
+        outram_mc_libs::outrammc::Model::new(geom.clone(), settings.clone().source(src)).run_mg(&lib).k_mean
     };
 
     let k_big = run(30.0);

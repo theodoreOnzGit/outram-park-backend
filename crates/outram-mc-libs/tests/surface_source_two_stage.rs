@@ -61,7 +61,6 @@ use outram_mc_libs::outrammc as openmc;
 use petir::mathf::RealMath;
 use std::sync::Arc;
 
-use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::physics::fixed_source::{
     FixedSource, };
@@ -77,15 +76,13 @@ const N_BATCHES: usize = 20;
 /// Void: inner ball (cell 0) inside an outer shell (cell 1), vacuum at `R2`.
 /// The `R1` sphere is **transmissive** — the surface whose crossings are
 /// recorded.
-fn two_shell_void() -> Geometry {
+fn two_shell_void() -> outram_mc_libs::outrammc::Geometry {
     let inner = openmc::Sphere(openmc::cm_exact(R1));
     let outer = openmc::Sphere(openmc::cm_exact(R2)).vacuum();
     let now = openmc::Geometry::new(vec![
         openmc::Cell::new(openmc::Fill::Void, -&inner).id(1),
         openmc::Cell::new(openmc::Fill::Void, -&outer & !&inner).id(2),
-    ])
-    .lower()
-    .geometry;
+    ]);
     now
 }
 
@@ -116,14 +113,14 @@ fn a_two_stage_surface_source_run_reproduces_the_single_stage_answer() {
 
     // ---- single stage -------------------------------------------------------
     let mut single = shell_flux_tally();
-    outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings(settings(n, 11_027)).with_source(source()).run_fixed_source(&[], Some(&mut single));
+    outram_mc_libs::outrammc::Model::new(geom.clone(), settings(n, 11_027)).with_source(source()).run_fixed_source(&[], Some(&mut single));
     let t1 = single.bins[0].sum;
     let r1 = single.bins[0].rel_std_dev(N_BATCHES as u64);
 
     // ---- stage one: same run, recording crossings of surface 0 --------------
     let mut ss = SurfaceSource::recording(vec![0], 10 * n);
     let mut stage1 = shell_flux_tally();
-    outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings(settings(n, 11_027)).with_source(source()).run_fixed_source_traced(&[], Some(&mut stage1), None, Some(&mut ss), None);
+    outram_mc_libs::outrammc::Model::new(geom.clone(), settings(n, 11_027)).with_source(source()).run_fixed_source_traced(&[], Some(&mut stage1), None, Some(&mut ss), None);
     let k = ss.len();
     assert!(k > 0, "stage one recorded no crossings at all");
     // In a void every source particle streams out and crosses R1 exactly once.
@@ -150,7 +147,7 @@ fn a_two_stage_surface_source_run_reproduces_the_single_stage_answer() {
     let m: usize = k; // so the K/M factor is exactly 1
     let replay = FixedSource::Surface(Arc::new(ss));
     let mut stage2 = shell_flux_tally();
-    outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings(settings(m, 98_317)).with_source(replay.clone()).run_fixed_source(&[], Some(&mut stage2));
+    outram_mc_libs::outrammc::Model::new(geom.clone(), settings(m, 98_317)).with_source(replay.clone()).run_fixed_source(&[], Some(&mut stage2));
     let t2 = stage2.bins[0].sum * k as f64 / m as f64;
     let r2 = stage2.bins[0].rel_std_dev(N_BATCHES as u64);
 
@@ -219,7 +216,7 @@ fn a_replayed_crossing_carries_its_recorded_weight() {
             });
         }
         let mut tally = shell_flux_tally();
-        outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings(settings(n, 5_003)).with_source(FixedSource::Surface(Arc::new(ss))).run_fixed_source(&[], Some(&mut tally));
+        outram_mc_libs::outrammc::Model::new(geom.clone(), settings(n, 5_003)).with_source(FixedSource::Surface(Arc::new(ss))).run_fixed_source(&[], Some(&mut tally));
         totals.push(tally.bins[0].sum);
     }
 
@@ -259,7 +256,7 @@ fn a_truncated_bank_is_refused_rather_than_replayed() {
     let replay = FixedSource::Surface(Arc::new(ss));
     let mut tally = shell_flux_tally();
     let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings(settings(100, 7)).with_source(replay.clone()).run_fixed_source(&[], Some(&mut tally));
+        outram_mc_libs::outrammc::Model::new(geom.clone(), settings(100, 7)).with_source(replay.clone()).run_fixed_source(&[], Some(&mut tally));
     }));
     assert!(
         res.is_err(),

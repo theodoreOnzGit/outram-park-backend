@@ -108,6 +108,7 @@ fn point_source() -> FixedSource {
 
 /// A vacuum sphere of one nuclide, as the operator takes it.
 struct Case {
+    model: outrammc::Model,
     geometry: CsgGeometry,
     materials: Vec<CsgMaterial>,
     nuclides: Arc<Vec<Nuclide>>,
@@ -126,7 +127,8 @@ fn sphere(name: &str, density: f64, radius: f64, extra: &[&str]) -> Case {
         Err(e) => panic!("{e}"),
     };
     let (geometry, materials) = model.parts();
-    Case { geometry: geometry.clone(), materials: materials.to_vec(), nuclides: Arc::new(nuclides), volume: 4.0 / 3.0 * PI * radius.powi(3) }
+    let (geometry, materials) = (geometry.clone(), materials.to_vec());
+    Case { model, geometry, materials, nuclides: Arc::new(nuclides), volume: 4.0 / 3.0 * PI * radius.powi(3) }
 }
 
 fn operator(case: &Case, chain: DepletionChain, energies: Vec<f64>) -> CoupledOperator {
@@ -192,7 +194,8 @@ fn activation_matches_openmc_in_every_mode() {
     let awr = case.nuclides[0].awr;
     let from_mass = 19.3 * 0.602214076 / 1.00866491595 * (1.0 / awr);
     let plain = sphere("W186", from_mass, 3.0, &[]);
-    let model = outrammc::Model::from_parts(&plain.geometry, &plain.materials, source, &settings);
+    let mut model = plain.model.clone();
+    model.settings = outrammc::Settings::from_keff(&settings, source);
     let _ = model.with_source(point_source()).run_fixed_source(&plain.nuclides, Some(&mut tally));
     assert_eq!(tally.bins[0].mean(10).to_bits(), capture.to_bits(), "capture: {:e} against {capture:e}", tally.bins[0].mean(10));
 

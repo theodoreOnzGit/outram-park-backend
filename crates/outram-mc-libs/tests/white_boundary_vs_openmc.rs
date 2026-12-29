@@ -105,7 +105,6 @@
 //! and the two conditions converge as they must.
 
 use outram_mc_libs::outrammc as openmc;
-use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::BoundaryType;
 use outram_mc_libs::physics::physics_mg::{Mgxs, MgxsLibrary};
@@ -126,7 +125,7 @@ fn one_group() -> Mgxs {
 }
 
 /// Slab `x` in `[0, T]`, transverse-infinite, left face `bc`, right face vacuum.
-fn slab(t: f64, bc: BoundaryType) -> Geometry {
+fn slab(t: f64, bc: BoundaryType) -> outram_mc_libs::outrammc::Geometry {
     let x0 = openmc::XPlane(openmc::cm_exact(0.0)).boundary_type(bc);
     let x1 = openmc::XPlane(openmc::cm_exact(t)).vacuum();
     let [y0, y1] = [-1.0, 1.0].map(|y| openmc::YPlane(openmc::cm_exact(y)).reflective());
@@ -135,13 +134,11 @@ fn slab(t: f64, bc: BoundaryType) -> Geometry {
     let region = !&x0 & -&x1 & !&y0 & -&y1 & !&z0 & -&z1;
     openmc::Geometry::new(vec![openmc::Cell::new(&fill, region).id(1).temperature(openmc::at_kelvin(293.6))])
         .materials(&[&fill])
-        .lower()
-        .geometry
 }
 
 fn keff(t: f64, bc: BoundaryType) -> (f64, f64) {
     let geom = slab(t, bc);
-    geom.validate_boundary_conditions()
+    geom.lower().geometry.validate_boundary_conditions()
         .expect("slab uses only implemented boundary conditions");
     let lib = MgxsLibrary::new(vec![one_group()]);
     let settings = outram_mc_libs::outrammc::Settings::eigenvalue(20_000, 230, 30).seed(0x5EED_0259);
@@ -149,7 +146,7 @@ fn keff(t: f64, bc: BoundaryType) -> (f64, f64) {
         lower: Position::new(0.0, -1.0, -1.0),
         upper: Position::new(t, 1.0, 1.0),
     };
-    let r = outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings(settings.clone().source(src)).run_mg(&lib);
+    let r = outram_mc_libs::outrammc::Model::new(geom.clone(), settings.clone().source(src)).run_mg(&lib);
     (r.k_mean, r.k_std)
 }
 
@@ -242,7 +239,7 @@ fn each_boundary_matches_openmc_absolutely() {
 #[test]
 fn periodic_is_refused_rather_than_silently_reflected() {
     let geom = slab(1.0, BoundaryType::Periodic);
-    let err = geom
+    let err = geom.lower().geometry
         .validate_boundary_conditions()
         .expect_err("a Periodic surface must be refused");
     assert!(

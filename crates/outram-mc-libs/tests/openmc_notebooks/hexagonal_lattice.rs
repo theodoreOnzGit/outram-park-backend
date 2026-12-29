@@ -101,7 +101,6 @@
 use crate::named_material::named_material_in;
 use outram_mc_libs::outrammc as openmc;
 use outram_mc_libs::geometry::cell::SurfaceToken;
-use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::lattice::{HexLattice, HexOrientation};
 use outram_mc_libs::geometry::position::{Direction, Position};
 use outram_mc_libs::material::material::Material;

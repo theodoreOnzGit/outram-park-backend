@@ -34,7 +34,6 @@
 
 use outram_mc_libs::outrammc as openmc;
 use outram_mc_libs::geometry::distribcell::DistribcellOffsets;
-use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::physics::fixed_source::{
     FixedSource, };
@@ -47,7 +46,7 @@ const PITCH: f64 = 5.0;
 
 /// Root universe: one cell filled by a 1 × 4 × 1 lattice; every tile is
 /// universe 1, whose single cell (index 1) is the target.
-fn lattice_geometry() -> Geometry {
+fn lattice_geometry() -> outram_mc_libs::outrammc::Geometry {
     let half_y = 0.5 * PITCH * N_TILES as f64;
     let [x0, x1] = [-0.5, 0.5].map(|f| openmc::XPlane(openmc::cm_exact(f * PITCH)).vacuum());
     let [y0, y1] = [-half_y, half_y].map(|y| openmc::YPlane(openmc::cm_exact(y)).vacuum());
@@ -59,14 +58,14 @@ fn lattice_geometry() -> Geometry {
         vec![vec![vec![tile.clone()]; N_TILES]],
     );
     let region = !&x0 & -&x1 & !&y0 & -&y1 & !&z0 & -&z1;
-    openmc::Geometry::new(vec![openmc::Cell::new(&lattice, region).id(1)]).lower().geometry
+    openmc::Geometry::new(vec![openmc::Cell::new(&lattice, region).id(1)])
 }
 
 /// **THE GATE.** A distribcell tally distinguishes the four instances.
 #[test]
 fn a_distribcell_tally_distinguishes_lattice_instances() {
     let geom = lattice_geometry();
-    let offsets = DistribcellOffsets::build(&geom, 1).expect("offset tables");
+    let offsets = DistribcellOffsets::build(&geom.lower().geometry, 1).expect("offset tables");
     assert_eq!(
         offsets.n_instances, N_TILES,
         "a 1x{N_TILES}x1 lattice of a one-instance universe has {N_TILES} instances"
@@ -83,7 +82,7 @@ fn a_distribcell_tally_distinguishes_lattice_instances() {
         r: Position::new(0.0, -half_y + 0.5 * PITCH, 0.0),
         energy_ev: 2.0e6,
     };
-    outram_mc_libs::outrammc::Model::from_geometry(&geom, &[]).with_settings(outram_mc_libs::outrammc::Settings::fixed_source(2000, 10)).with_source(src.clone()).run_fixed_source_traced(&[], Some(&mut tally), None, None, Some(&offsets));
+    outram_mc_libs::outrammc::Model::new(geom.clone(), outram_mc_libs::outrammc::Settings::fixed_source(2000, 10)).with_source(src.clone()).run_fixed_source_traced(&[], Some(&mut tally), None, None, Some(&offsets));
 
     let flux: Vec<f64> = tally.bins.iter().map(|b| b.sum).collect();
     println!("per-instance flux: {flux:?}");
@@ -128,12 +127,11 @@ fn without_supplied_tables_the_driver_builds_them_and_the_filter_still_declines_
     };
     let run = |offsets| {
         let mut tally = Tally::new(1, "per-instance flux", vec![FilterKind::Distribcell(filter.clone())], vec![ScoreType::Flux]);
-        outram_mc_libs::outrammc::Model::from_geometry(&geom, &[])
-            .with_settings(outram_mc_libs::outrammc::Settings::fixed_source(400, 5))
+        outram_mc_libs::outrammc::Model::new(geom.clone(), outram_mc_libs::outrammc::Settings::fixed_source(400, 5))
             .with_source(src.clone()).run_fixed_source_traced(&[], Some(&mut tally), None, None, offsets);
         tally.bins.iter().map(|b| b.sum.to_bits()).collect::<Vec<u64>>()
     };
-    let offsets = DistribcellOffsets::build(&geom, 1).expect("offset tables");
+    let offsets = DistribcellOffsets::build(&geom.lower().geometry, 1).expect("offset tables");
     let built = run(None);
     assert_eq!(built, run(Some(&offsets)));
     assert!(built.iter().all(|&f| f != 0), "every instance is reached");
