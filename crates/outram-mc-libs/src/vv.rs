@@ -615,6 +615,13 @@ pub mod jemima {
         openmc_geometry().lower().geometry
     }
 
+    /// `openmc.Model(geometry, settings)`: [`openmc_geometry`] with
+    /// `settings`, as `openmc.examples` hands out a model.
+    #[must_use]
+    pub fn model(settings: crate::pyapi::Settings) -> crate::pyapi::Model {
+        crate::pyapi::Model::new(openmc_geometry(), settings)
+    }
+
     /// Where the first generation starts: the core's bounding box.
     pub fn source_box() -> SourceBox {
         SourceBox { lower: Position::new(-R_CORE, -R_CORE, Z_CORE_LO), upper: Position::new(R_CORE, R_CORE, Z_CORE_HI) }
@@ -761,6 +768,13 @@ pub mod hst009 {
         openmc_geometry().lower().geometry
     }
 
+    /// `openmc.Model(geometry, settings)`: [`openmc_geometry`] with
+    /// `settings`, as `openmc.examples` hands out a model.
+    #[must_use]
+    pub fn model(settings: crate::pyapi::Settings) -> crate::pyapi::Model {
+        crate::pyapi::Model::new(openmc_geometry(), settings)
+    }
+
     /// Where the first generation starts: the solution's bounding box.
     pub fn source_box() -> SourceBox {
         SourceBox {
@@ -773,6 +787,25 @@ pub mod hst009 {
 #[cfg(test)]
 mod icsbep_model_tests {
     use super::{hst009, jemima};
+
+    /// `model()` runs the same geometry and material numbers as `geometry()`
+    /// and `materials()`.
+    #[test]
+    fn model_holds_the_lowered_geometry_and_materials() {
+        use crate::physics::transport_csg::SourceBox;
+        let settings = |source: SourceBox| crate::pyapi::Settings::from_keff(&crate::physics::keff::KeffSettings::default(), source);
+        for (model, geometry, materials) in [
+            (jemima::model(settings(jemima::source_box())), jemima::geometry(), jemima::materials()),
+            (hst009::model(settings(hst009::source_box())), hst009::geometry(), hst009::materials()),
+        ] {
+            let (ours, ours_materials) = model.parts();
+            assert_eq!(format!("{ours:?}"), format!("{geometry:?}"));
+            let numbers = |m: &[crate::material::material::Material]| -> alloc::vec::Vec<alloc::string::String> {
+                m.iter().map(|x| alloc::format!("{} {:?} {:016x}", x.id, x.components, x.temperature_kelvin.to_bits())).collect()
+            };
+            assert_eq!(numbers(ours_materials), numbers(&materials));
+        }
+    }
     use crate::geometry::cell::{CellFill, SurfaceToken};
     use crate::geometry::position::{Direction, Position};
 
