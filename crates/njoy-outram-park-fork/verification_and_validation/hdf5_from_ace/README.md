@@ -64,6 +64,23 @@ OpenMC v0.16.0 with the PETIR shim, one thread, once on each file set.
 the three uranium files only; no thermal or light-nuclide file was
 transported.
 
+## Water-moderated transport (2026-12-29)
+
+`openmc_inputs/transport_water.py`: a uranium-water sphere (r = 16 cm;
+U234, U235, U238, H1, O16 at 293.6 K, with the H-in-H2O thermal table),
+5000 particles, 30 batches, 5 inactive, seed 1, OpenMC v0.16.0 with the PETIR
+shim, one thread, once on each file set. The ACE tables are this workspace's
+NJOY port's (`write_ace_library`); njoy's files are written by the
+`ace_to_hdf5` example.
+
+**Result: identical** 30 generation k values, combined k
+(1.02575 ± 0.00418 in both), source bank and global tallies. The six file
+pairs also compare item by item with `compare.py`: 2481, 15602, 10067, 89,
+4156 and 25 items, 0 differing.
+
+This covers what the uranium sphere above did not (thermal scattering and
+light nuclides). It is a hand-run record; no Rust test repeats it.
+
 ## Further laws (2026-12-26)
 
 Same two converters, compared item by item with h5py. The ACE tables are this
