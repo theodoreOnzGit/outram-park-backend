@@ -100,7 +100,6 @@ use outram_mc_libs::outrammc as openmc;
 use std::time::Instant;
 
 use outram_mc_libs::mathf::RealMath;
-use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::material::material::Material;
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -231,7 +230,7 @@ fn materials() -> Vec<Material> {
     vec![air, concrete]
 }
 
-fn geometry() -> Geometry {
+fn geometry() -> openmc::Geometry {
     let bc = |s: openmc::Surface, end: bool| if end { s.vacuum() } else { s };
     let xs: Vec<openmc::Surface> = (0..X.len())
         .map(|i| bc(openmc::XPlane(openmc::cm_exact(X[i])), i == 0 || i == X.len() - 1))
@@ -242,7 +241,8 @@ fn geometry() -> Geometry {
     let zs: Vec<openmc::Surface> = (0..Z.len())
         .map(|i| bc(openmc::ZPlane(openmc::cm_exact(Z[i])), i == 0 || i == Z.len() - 1))
         .collect();
-    let [air, concrete] = [openmc::Material::new("air"), openmc::Material::new("concrete")];
+    let mats = materials();
+    let [air, concrete] = [&mats[0], &mats[1]];
     const AIR: bool = false;
     const CONCRETE: bool = true;
     // (name, x low/high, y low/high, z low/high, material); z planes count from 1.
@@ -267,12 +267,13 @@ fn geometry() -> Geometry {
         .zip(1..)
         .map(|(&(_, xl, xh, yl, yh, zl, zh, shield), id)| {
             let region = !&xs[xl] & -&xs[xh] & !&ys[yl] & -&ys[yh] & !&zs[zl - 1] & -&zs[zh - 1];
-            openmc::Cell::new(if shield { &concrete } else { &air }, region)
+            openmc::Cell::new(if shield { concrete } else { air }, region)
                 .id(id)
                 .temperature(openmc::at_kelvin(TEMP))
         })
         .collect();
-    openmc::Geometry::new(cells).materials(&[&air, &concrete]).lower().geometry
+    let names: Vec<&str> = NUCLIDES.iter().map(|&(name, ..)| name).collect();
+    openmc::Geometry::new(cells).materials(&[air, concrete]).nuclide_order(&names)
 }
 
 /// The tally and weight-window mesh.
@@ -360,6 +361,11 @@ fn mesh() -> RegularMesh {
         upper_right: [1550.0, 1900.0, 700.0],
         dimension: [nx, ny, 1],
     }
+}
+
+/// `openmc.Model(geometry, settings)`.
+fn model(geometry: &openmc::Geometry, settings: openmc::Settings) -> openmc::Model {
+    openmc::Model::new(geometry.clone(), settings)
 }
 
 fn flux_tally() -> Tally {
@@ -529,7 +535,6 @@ fn shielded_room_weight_window() {
     let Some(nucs) = load_nuclides() else {
         return; // tapes absent; `load_nuclides` already said which
     };
-    let mats = materials();
     let geom = geometry();
     let src = source();
     let deep = deep_bins();
@@ -557,7 +562,7 @@ fn shielded_room_weight_window() {
     let mut analog_tally = flux_tally();
     let n_analog = NB_ANALOG;
     let t0 = Instant::now();
-    outram_mc_libs::outrammc::Model::from_geometry(&geom, &mats).with_settings(notebook_settings(n_analog, 20_260_922, VarianceReduction::default())).with_source(src.clone()).run_fixed_source(&nucs, Some(&mut analog_tally));
+    model(&geom, notebook_settings(n_analog, 20_260_922, VarianceReduction::default())).with_source(src.clone()).run_fixed_source(&nucs, Some(&mut analog_tally));
     let t_analog = t0.elapsed().as_secs_f64();
     let analog_deep = n_scored(&analog_tally, &deep);
     let analog_total: f64 = analog_tally.bins.iter().map(|b| b.sum).sum();
@@ -575,7 +580,7 @@ fn shielded_room_weight_window() {
         .expect("flat window set");
     let t_gen0 = Instant::now();
     let mut gen_tally = flux_tally();
-    outram_mc_libs::outrammc::Model::from_geometry(&geom, &mats).with_settings(notebook_settings(NB_GENERATE, 7_919, VarianceReduction::default())).with_source(src.clone()).run_fixed_source(&nucs, Some(&mut gen_tally));
+    model(&geom, notebook_settings(NB_GENERATE, 7_919, VarianceReduction::default())).with_source(src.clone()).run_fixed_source(&nucs, Some(&mut gen_tally));
     let sum: Vec<f64> = gen_tally.bins.iter().map(|b| b.sum).collect();
     let sum_sq: Vec<f64> = gen_tally.bins.iter().map(|b| b.sum_sq).collect();
     ww.update_magic(&sum, &sum_sq, &vec![cell_volume; n_m], NB_BATCHES, 1.0, 5.0)
@@ -610,7 +615,7 @@ fn shielded_room_weight_window() {
     let n_ww = std::env::var("OUTRAM_WW_N").ok().and_then(|v| v.parse().ok()).unwrap_or(NB_WW);
     let ww_realizations = NB_BATCHES as u64;
     let t0 = Instant::now();
-    let ww_run = outram_mc_libs::outrammc::Model::from_geometry(&geom, &mats).with_settings(notebook_settings(n_ww, 104_729, vr)).with_source(src.clone()).run_fixed_source(&nucs, Some(&mut ww_tally));
+    let ww_run = model(&geom, notebook_settings(n_ww, 104_729, vr)).with_source(src.clone()).run_fixed_source(&nucs, Some(&mut ww_tally));
     let t_ww_transport = t0.elapsed().as_secs_f64();
     println!(
         "WW work  : {} source particles, {} bank histories (secondaries counted; split daughters are not, which the 150 here shows), {} dropped",
@@ -899,7 +904,7 @@ fn run_arm(
     n_seeds: usize,
     seed0: u64,
     vr: &VarianceReduction,
-    ctx: (&Geometry, &[Material], &[Nuclide]),
+    ctx: (&openmc::Geometry, &[Nuclide]),
 ) -> (Vec<Vec<f64>>, f64) {
     let per_batch = (n / N_BATCHES) as f64;
     let mut runs = Vec::new();
@@ -907,7 +912,7 @@ fn run_arm(
     for s in 0..n_seeds {
         let mut t = flux_tally();
         let t0 = Instant::now();
-        outram_mc_libs::outrammc::Model::from_geometry(ctx.0, ctx.1).with_settings(settings(n, seed0 + 1_000_003 * s as u64, vr.clone())).with_source(source()).run_fixed_source(ctx.2, Some(&mut t));
+        model(ctx.0, settings(n, seed0 + 1_000_003 * s as u64, vr.clone())).with_source(source()).run_fixed_source(ctx.1, Some(&mut t));
         let dt = t0.elapsed().as_secs_f64();
         total += dt;
         println!("  {label} seed {s}: {n} particles in {dt:.1} s");
@@ -945,7 +950,6 @@ fn band_arm(runs: &[Vec<f64>], bins: &[usize], seconds: f64) -> VrArm {
 #[ignore = "measurement (#497), single-threaded, tens of minutes; run explicitly with --ignored"]
 fn shielded_room_learned_importance() {
     let Some(nucs) = load_nuclides() else { return };
-    let mats = materials();
     let geom = geometry();
     let env = |k: &str, d: usize| -> usize {
         std::env::var(k).ok().and_then(|v| v.parse().ok()).unwrap_or(d)
@@ -956,7 +960,7 @@ fn shielded_room_learned_importance() {
     let n_early = env("OUTRAM_LI_N_EARLY", 2_000);
     // Fresh transport seeds for a replicate; the early tally (and so the windows) is unchanged.
     let off = env("OUTRAM_LI_SEED_OFFSET", 0) as u64;
-    let ctx = (&geom, mats.as_slice(), nucs.as_slice());
+    let ctx = (&geom, nucs.as_slice());
     println!("sizes: analog {n_analog}, vr {n_vr}, early {n_early}, seeds {n_seeds}");
 
     // Early analog tally (seed distinct from every measured seed).
@@ -965,7 +969,7 @@ fn shielded_room_learned_importance() {
     let vol = (1550.0 / m.dimension[0] as f64) * (1900.0 / m.dimension[1] as f64) * 700.0;
     let mut early = flux_tally();
     let t0 = Instant::now();
-    outram_mc_libs::outrammc::Model::from_geometry(&geom, &mats).with_settings(settings(n_early, 424_242, VarianceReduction::default())).with_source(source()).run_fixed_source(&nucs, Some(&mut early));
+    model(&geom, settings(n_early, 424_242, VarianceReduction::default())).with_source(source()).run_fixed_source(&nucs, Some(&mut early));
     let t_early = t0.elapsed().as_secs_f64();
     let sum: Vec<f64> = early.bins.iter().map(|b| b.sum).collect();
     let sum_sq: Vec<f64> = early.bins.iter().map(|b| b.sum_sq).collect();
@@ -1072,7 +1076,6 @@ fn mb_env(k: &str, d: usize) -> usize {
 fn shielded_room_magic_bias_hunt_arm() {
     use std::io::Write;
     let Some(nucs) = load_nuclides() else { return };
-    let mats = materials();
     let geom = geometry();
     let arm = std::env::var("OUTRAM_MB_ARM").unwrap_or_else(|_| "analog".into());
     let out = std::env::var("OUTRAM_MB_OUT").expect("OUTRAM_MB_OUT");
@@ -1085,7 +1088,7 @@ fn shielded_room_magic_bias_hunt_arm() {
     let n_m = m.n_bins();
     let vol = (1550.0 / m.dimension[0] as f64) * (1900.0 / m.dimension[1] as f64) * 700.0;
     let mut early = flux_tally();
-    outram_mc_libs::outrammc::Model::from_geometry(&geom, &mats).with_settings(settings(n_early, 424_242, VarianceReduction::default())).with_source(source()).run_fixed_source(&nucs, Some(&mut early));
+    model(&geom, settings(n_early, 424_242, VarianceReduction::default())).with_source(source()).run_fixed_source(&nucs, Some(&mut early));
     let sum: Vec<f64> = early.bins.iter().map(|b| b.sum).collect();
     let sum_sq: Vec<f64> = early.bins.iter().map(|b| b.sum_sq).collect();
     let volumes = vec![vol; n_m];
@@ -1124,7 +1127,7 @@ fn shielded_room_magic_bias_hunt_arm() {
             st.particles = chunk;
             st.batches = 1;
             let mut t = flux_tally();
-            outram_mc_libs::outrammc::Model::from_geometry(&geom, &mats).with_settings(st.clone()).with_source(source()).run_fixed_source(&nucs, Some(&mut t));
+            model(&geom, st.clone()).with_source(source()).run_fixed_source(&nucs, Some(&mut t));
             let score: f64 = bins.iter().map(|&b| t.bins[b].mean(1) / chunk as f64).sum();
             writeln!(f, "{arm} {s} {c} {score:.10e}").unwrap();
         }
@@ -1223,7 +1226,7 @@ fn run_arm_src(
     n_seeds: usize,
     seed0: u64,
     vr: &VarianceReduction,
-    ctx: (&Geometry, &[Material], &[Nuclide]),
+    ctx: (&openmc::Geometry, &[Nuclide]),
 ) -> (Vec<Vec<f64>>, f64) {
     let per_batch = (n / N_BATCHES) as f64;
     let mut runs = Vec::new();
@@ -1231,7 +1234,7 @@ fn run_arm_src(
     for s in 0..n_seeds {
         let mut t = flux_tally();
         let t0 = Instant::now();
-        outram_mc_libs::outrammc::Model::from_geometry(ctx.0, ctx.1).with_settings(settings(n, seed0 + 1_000_003 * s as u64, vr.clone())).with_source(src.clone()).run_fixed_source(ctx.2, Some(&mut t));
+        model(ctx.0, settings(n, seed0 + 1_000_003 * s as u64, vr.clone())).with_source(src.clone()).run_fixed_source(ctx.1, Some(&mut t));
         let dt = t0.elapsed().as_secs_f64();
         total += dt;
         println!("  {label} seed {s}: {n} particles in {dt:.1} s");
@@ -1256,7 +1259,6 @@ fn run_arm_src(
 #[ignore = "measurement (#1615), single-threaded, tens of minutes; run explicitly with --ignored"]
 fn shielded_room_learned_source_bias() {
     let Some(nucs) = load_nuclides() else { return };
-    let mats = materials();
     let geom = geometry();
     let env = |k: &str, d: usize| -> usize {
         std::env::var(k).ok().and_then(|v| v.parse().ok()).unwrap_or(d)
@@ -1266,14 +1268,14 @@ fn shielded_room_learned_source_bias() {
     let n_vr = env("OUTRAM_LI_N_VR", 20_000);
     let n_early = env("OUTRAM_LI_N_EARLY", 2_000);
     let off = env("OUTRAM_LI_SEED_OFFSET", 0) as u64;
-    let ctx = (&geom, mats.as_slice(), nucs.as_slice());
+    let ctx = (&geom, nucs.as_slice());
     let src_a = volume_source();
 
     let m = mesh();
     let n_m = m.n_bins();
     let vol = (1550.0 / m.dimension[0] as f64) * (1900.0 / m.dimension[1] as f64) * 700.0;
     let mut early = flux_tally();
-    outram_mc_libs::outrammc::Model::from_geometry(&geom, &mats).with_settings(settings(n_early, 424_242, VarianceReduction::default())).with_source(src_a.clone()).run_fixed_source(&nucs, Some(&mut early));
+    model(&geom, settings(n_early, 424_242, VarianceReduction::default())).with_source(src_a.clone()).run_fixed_source(&nucs, Some(&mut early));
     let sum: Vec<f64> = early.bins.iter().map(|b| b.sum).collect();
     let sum_sq: Vec<f64> = early.bins.iter().map(|b| b.sum_sq).collect();
     let volumes = vec![vol; n_m];
@@ -1403,7 +1405,6 @@ fn load_average() -> String {
 #[ignore = "timing measurement (#1619), single-threaded, ~10-25 minutes; run explicitly with --ignored"]
 fn shielded_room_source_path_timing() {
     let Some(nucs) = load_nuclides() else { return };
-    let mats = materials();
     let geom = geometry();
     let env = |k: &str, d: usize| -> usize {
         std::env::var(k).ok().and_then(|v| v.parse().ok()).unwrap_or(d)
@@ -1418,7 +1419,7 @@ fn shielded_room_source_path_timing() {
     let n_m = m.n_bins();
     let vol = (1550.0 / m.dimension[0] as f64) * (1900.0 / m.dimension[1] as f64) * 700.0;
     let mut early = flux_tally();
-    outram_mc_libs::outrammc::Model::from_geometry(&geom, &mats).with_settings(settings(2_000, 424_242, VarianceReduction::default())).with_source(src_a.clone()).run_fixed_source(&nucs, Some(&mut early));
+    model(&geom, settings(2_000, 424_242, VarianceReduction::default())).with_source(src_a.clone()).run_fixed_source(&nucs, Some(&mut early));
     let sum: Vec<f64> = early.bins.iter().map(|b| b.sum).collect();
     let sum_sq: Vec<f64> = early.bins.iter().map(|b| b.sum_sq).collect();
     let volumes = vec![vol; n_m];
@@ -1440,7 +1441,7 @@ fn shielded_room_source_path_timing() {
     let mut rec: Vec<Vec<(f64, f64, f64, usize)>> = vec![Vec::new(); arms.len()];
     // Warm-up: one short run so first-touch costs do not land on arm (a).
     let mut tw = flux_tally();
-    outram_mc_libs::outrammc::Model::from_geometry(&geom, &mats).with_settings(settings(500, 1, analog.clone())).with_source(src_a.clone()).run_fixed_source(&nucs, Some(&mut tw));
+    model(&geom, settings(500, 1, analog.clone())).with_source(src_a.clone()).run_fixed_source(&nucs, Some(&mut tw));
     for r in 0..repeats {
         let order: Vec<usize> =
             if r % 2 == 0 { (0..arms.len()).collect() } else { (0..arms.len()).rev().collect() };
@@ -1448,7 +1449,7 @@ fn shielded_room_source_path_timing() {
             let mut t = flux_tally();
             let load0 = load_average();
             let t0 = Instant::now();
-            let res = outram_mc_libs::outrammc::Model::from_geometry(&geom, &mats).with_settings(settings(n, 7_261_119 + 1_000_003 * r as u64, analog.clone())).with_source(arms[ai].1.clone()).run_fixed_source(&nucs, Some(&mut t));
+            let res = model(&geom, settings(n, 7_261_119 + 1_000_003 * r as u64, analog.clone())).with_source(arms[ai].1.clone()).run_fixed_source(&nucs, Some(&mut t));
             let dt = t0.elapsed().as_secs_f64();
             let flux: Vec<f64> = t.bins.iter().map(|b| b.mean(N_BATCHES as u64) / per_batch).collect();
             let head: f64 = heads.iter().map(|&b| flux[b]).sum();
