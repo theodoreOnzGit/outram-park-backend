@@ -40,8 +40,8 @@
 
 #[path = "common/named_material.rs"]
 mod named_material;
+use outram_mc_libs::outrammc as openmc;
 use named_material::named_material_in;
-use outram_mc_libs::geometry::geometry::Geometry;
 use outram_mc_libs::geometry::position::Position;
 use outram_mc_libs::geometry::surface::BoundaryType;
 use outram_mc_libs::material::nuclide::Nuclide;
@@ -53,8 +53,23 @@ use outram_mc_libs::physics::transport_csg::SourceBox;
 use outram_mc_libs::tally::derivative::{DerivativeVariable, TallyDerivative};
 use outram_mc_libs::tally::tally::ScoreType;
 
-fn reflective_sphere(r: f64) -> Geometry {
-    outram_mc_libs::vv::one_sphere(r, BoundaryType::Reflective, true, None)
+/// `Model::new` with the nuclides numbered as `nuclides` lists them.
+fn model_new(
+    geometry: openmc::Geometry,
+    nuclides: &[outram_mc_libs::material::nuclide::Nuclide],
+    source: outram_mc_libs::physics::transport_csg::SourceBox,
+    settings: &outram_mc_libs::physics::keff::KeffSettings,
+) -> openmc::Model {
+    let names: Vec<&str> = nuclides.iter().map(|n| n.name.as_str()).collect();
+    openmc::Model::new(geometry.nuclide_order(&names), openmc::Settings::from_keff(settings, source))
+}
+
+fn names(nuclides: &[Nuclide]) -> Vec<&str> {
+    nuclides.iter().map(|n| n.name.as_str()).collect()
+}
+
+fn reflective_sphere(r: f64, fill: &openmc::Material) -> openmc::Geometry {
+    outram_mc_libs::vv::one_sphere_geometry(r, BoundaryType::Reflective, Some(fill), None)
 }
 
 #[test]
@@ -62,7 +77,7 @@ fn the_absorption_rate_derivative_is_zero_in_an_infinite_fixed_source_medium() {
     let nuclides = vec![Nuclide::from_core("H1").unwrap()];
     let rho = 6.6e-2;
     let mats = vec![named_material_in(&["H1"], 1, "H", &[("H1", rho)], 293.6)];
-    let geom = reflective_sphere(30.0);
+    let geom = reflective_sphere(30.0, &mats[0]);
     let src = FixedSource::Point { r: Position::ZERO, energy_ev: 2.0e6 };
     let settings = outram_mc_libs::outrammc::Settings::fixed_source(1000, 20).seed(11);
     let spec = DerivativeSpec {
@@ -70,7 +85,7 @@ fn the_absorption_rate_derivative_is_zero_in_an_infinite_fixed_source_medium() {
         score: ScoreType::Absorption,
         score_material: 0,
     };
-    let r = outram_mc_libs::outrammc::Model::from_geometry(&geom, &mats).with_settings(settings.clone()).with_source(src.clone()).run_fixed_source_derivative(&nuclides, &spec).unwrap();
+    let r = openmc::Model::new(geom.clone().nuclide_order(&names(&nuclides)), openmc::Settings::eigenvalue(1, 1, 0)).with_settings(settings.clone()).with_source(src.clone()).run_fixed_source_derivative(&nuclides, &spec).unwrap();
     println!(
         "fixed source, H, absorption rate = {:.4} +- {:.4} (expected 1); d/d rho = {:.3} +- {:.3} (expected 0)",
         r.flux, r.flux_std, r.d_flux, r.d_flux_std
@@ -79,14 +94,14 @@ fn the_absorption_rate_derivative_is_zero_in_an_infinite_fixed_source_medium() {
     assert!(r.d_flux.abs() < 4.0 * r.d_flux_std, "d/d rho {} +- {}", r.d_flux, r.d_flux_std);
     // Unsupported scores and temperature are refused, not guessed.
     let bad = DerivativeSpec { score: ScoreType::Current, ..spec.clone() };
-    assert!(outram_mc_libs::outrammc::Model::from_geometry(&geom, &mats).with_settings(settings.clone()).with_source(src.clone()).run_fixed_source_derivative(&nuclides, &bad).is_err());
+    assert!(openmc::Model::new(geom.clone().nuclide_order(&names(&nuclides)), openmc::Settings::eigenvalue(1, 1, 0)).with_settings(settings.clone()).with_source(src.clone()).run_fixed_source_derivative(&nuclides, &bad).is_err());
     // Nu-fission under a nuclide-density derivative: refused (no microscopic nu-fission).
     let nu = DerivativeSpec {
         derivative: TallyDerivative { material_idx: 0, variable: DerivativeVariable::NuclideDensity { nuclide_idx: 0 } },
         score: ScoreType::NuFission,
         score_material: 0,
     };
-    assert!(outram_mc_libs::outrammc::Model::from_geometry(&geom, &mats).with_settings(settings.clone()).with_source(src.clone()).run_fixed_source_derivative(&nuclides, &nu).is_err());
+    assert!(openmc::Model::new(geom.clone().nuclide_order(&names(&nuclides)), openmc::Settings::eigenvalue(1, 1, 0)).with_settings(settings.clone()).with_source(src.clone()).run_fixed_source_derivative(&nuclides, &nu).is_err());
 }
 
 #[test]
@@ -97,7 +112,7 @@ fn the_absorption_rate_derivative_is_zero_in_an_infinite_keff_medium() {
         Nuclide::from_core("U238").unwrap(),
     ];
     let mats = vec![named_material_in(&["U234", "U235", "U238"], 1, "HEU", &[("U234", 4.9184e-4), ("U235", 4.4994e-2), ("U238", 2.4984e-3)], 293.6)];
-    let geom = reflective_sphere(8.7407);
+    let geom = reflective_sphere(8.7407, &mats[0]);
     let settings = KeffSettings::new(2000, 10, 20).seed(5);
     let src = SourceBox { lower: Position::new(-3.0, -3.0, -3.0), upper: Position::new(3.0, 3.0, 3.0) };
     let spec = DerivativeSpec {
@@ -105,7 +120,7 @@ fn the_absorption_rate_derivative_is_zero_in_an_infinite_keff_medium() {
         score: ScoreType::Absorption,
         score_material: 0,
     };
-    let r = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings).majorants(&[]).run_keff_derivative(&nuclides, &spec).unwrap();
+    let r = model_new(geom.clone(), &nuclides, src, &settings).majorants(&[]).run_keff_derivative(&nuclides, &spec).unwrap();
     println!(
         "k-eigenvalue, HEU, absorption rate = {:.4} +- {:.4}; d/d rho = {:.3} +- {:.3} (expected 0)",
         r.flux, r.flux_std, r.d_flux, r.d_flux_std
@@ -126,7 +141,7 @@ fn the_nu_fission_rate_derivative_is_zero_in_an_infinite_keff_medium() {
         Nuclide::from_core("U238").unwrap(),
     ];
     let mats = vec![named_material_in(&["U234", "U235", "U238"], 1, "HEU", &[("U234", 4.9184e-4), ("U235", 4.4994e-2), ("U238", 2.4984e-3)], 293.6)];
-    let geom = reflective_sphere(8.7407);
+    let geom = reflective_sphere(8.7407, &mats[0]);
     let settings = KeffSettings::new(2000, 10, 20).seed(5);
     let src = SourceBox { lower: Position::new(-3.0, -3.0, -3.0), upper: Position::new(3.0, 3.0, 3.0) };
     let spec = DerivativeSpec {
@@ -134,7 +149,7 @@ fn the_nu_fission_rate_derivative_is_zero_in_an_infinite_keff_medium() {
         score: ScoreType::NuFission,
         score_material: 0,
     };
-    let r = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings).majorants(&[]).run_keff_derivative(&nuclides, &spec).unwrap();
+    let r = model_new(geom.clone(), &nuclides, src, &settings).majorants(&[]).run_keff_derivative(&nuclides, &spec).unwrap();
     println!(
         "k-eigenvalue, HEU, nu-fission rate = {:.4} +- {:.4}; d/d rho = {:.3} +- {:.3} (expected 0)",
         r.flux, r.flux_std, r.d_flux, r.d_flux_std
@@ -152,7 +167,7 @@ fn the_nu_fission_rate_derivative_is_zero_in_an_infinite_keff_medium() {
 fn the_absorption_rate_temperature_derivative_is_zero_in_an_infinite_medium() {
     let nuclides = vec![Nuclide::from_core("H1").unwrap()];
     let mats = vec![named_material_in(&["H1"], 1, "H", &[("H1", 6.6e-2)], 293.6)];
-    let geom = reflective_sphere(30.0);
+    let geom = reflective_sphere(30.0, &mats[0]);
     let src = FixedSource::Point { r: Position::ZERO, energy_ev: 2.0e6 };
     let settings = outram_mc_libs::outrammc::Settings::fixed_source(5000, 20).seed(13);
     let var = DerivativeVariable::Temperature;
@@ -161,9 +176,9 @@ fn the_absorption_rate_temperature_derivative_is_zero_in_an_infinite_medium() {
         score: ScoreType::Absorption,
         score_material: 0,
     };
-    let a = outram_mc_libs::outrammc::Model::from_geometry(&geom, &mats).with_settings(settings.clone()).with_source(src.clone()).run_fixed_source_derivative(&nuclides, &abs).unwrap();
+    let a = openmc::Model::new(geom.clone().nuclide_order(&names(&nuclides)), openmc::Settings::eigenvalue(1, 1, 0)).with_settings(settings.clone()).with_source(src.clone()).run_fixed_source_derivative(&nuclides, &abs).unwrap();
     let flux = DerivativeSpec { score: ScoreType::Flux, ..abs.clone() };
-    let f = outram_mc_libs::outrammc::Model::from_geometry(&geom, &mats).with_settings(settings.clone()).with_source(src.clone()).run_fixed_source_derivative(&nuclides, &flux).unwrap();
+    let f = openmc::Model::new(geom.clone().nuclide_order(&names(&nuclides)), openmc::Settings::eigenvalue(1, 1, 0)).with_settings(settings.clone()).with_source(src.clone()).run_fixed_source_derivative(&nuclides, &flux).unwrap();
     println!(
         "T derivative, H-1: absorption rate {:.4} +- {:.4}, d/dT = {:.5} +- {:.5} (expected 0); flux {:.3}, d flux/dT = {:.4} +- {:.4}",
         a.flux, a.flux_std, a.d_flux, a.d_flux_std, f.flux, f.d_flux, f.d_flux_std
@@ -186,8 +201,9 @@ fn the_absorption_rate_derivative_is_zero_in_an_infinite_delta_tracked_medium() 
         Nuclide::from_core("U238").unwrap(),
     ];
     let mats = vec![named_material_in(&["U234", "U235", "U238"], 1, "HEU", &[("U234", 4.9184e-4), ("U235", 4.4994e-2), ("U238", 2.4984e-3)], 293.6)];
-    let mut geom = reflective_sphere(8.7407);
-    geom.cells[0] = geom.cells[0].clone().delta_tracked(0);
+    // [`reflective_sphere`], delta tracked.
+    let surface = openmc::Sphere(openmc::cm_exact(8.7407)).reflective();
+    let geom = openmc::Geometry::new(vec![openmc::Cell::new(&mats[0], -&surface).id(1).delta_tracked(0)]).materials(&[&mats[0]]);
     let (lo, hi) = (1.0e-5_f64, 2.0e7_f64);
     let grid: Vec<f64> = (0..512).map(|i| (lo.ln() + (hi.ln() - lo.ln()) * i as f64 / 511.0).exp()).collect();
     let maj = Majorant::over_indices(&mats, &[0], &nuclides, &grid, 0.5);
@@ -198,7 +214,7 @@ fn the_absorption_rate_derivative_is_zero_in_an_infinite_delta_tracked_medium() 
         score: ScoreType::Absorption,
         score_material: 0,
     };
-    let r = outram_mc_libs::outrammc::Model::from_parts(&geom, &mats, src, &settings).majorants(&[maj]).run_keff_derivative(&nuclides, &spec).unwrap();
+    let r = model_new(geom.clone(), &nuclides, src, &settings).majorants(&[maj]).run_keff_derivative(&nuclides, &spec).unwrap();
     println!(
         "delta-tracked k-eigenvalue, HEU, absorption rate = {:.4} +- {:.4}; d/d rho = {:.3} +- {:.3} (expected 0)",
         r.flux, r.flux_std, r.d_flux, r.d_flux_std

@@ -303,6 +303,17 @@ fn check(name: &str, got: u64, pinned: u64, detail: &str) {
     assert_eq!(got, pinned, "{name} moved: {detail}");
 }
 
+/// `Model::new` with the nuclides numbered as `nuclides` lists them.
+fn model_new(
+    geometry: openmc::Geometry,
+    nuclides: &[outram_mc_libs::material::nuclide::Nuclide],
+    source: outram_mc_libs::physics::transport_csg::SourceBox,
+    settings: &outram_mc_libs::physics::keff::KeffSettings,
+) -> openmc::Model {
+    let names: Vec<&str> = nuclides.iter().map(|n| n.name.as_str()).collect();
+    openmc::Model::new(geometry.nuclide_order(&names), openmc::Settings::from_keff(settings, source))
+}
+
 fn godiva() -> (Material, Vec<Nuclide>) {
     let nuclides = vec![
         Nuclide::from_core("U234").unwrap(),
@@ -313,8 +324,8 @@ fn godiva() -> (Material, Vec<Nuclide>) {
     (material, nuclides)
 }
 
-fn sphere(r_cm: f64) -> Geometry {
-    outram_mc_libs::vv::one_sphere(r_cm, BoundaryType::Vacuum, true, Some(293.6))
+fn sphere(r_cm: f64, fill: &openmc::Material) -> openmc::Geometry {
+    outram_mc_libs::vv::one_sphere_geometry(r_cm, BoundaryType::Vacuum, Some(fill), Some(293.6))
 }
 
 #[test]
@@ -374,7 +385,7 @@ fn godiva_csg_with_entropy_and_trigger_is_bit_identical() {
         lower: Position::new(-3.0, -3.0, -3.0),
         upper: Position::new(3.0, 3.0, 3.0),
     };
-    let r = match outram_mc_libs::outrammc::Model::from_parts(&sphere(8.7407), &[material], src, &settings).entropy_mesh(Some(&mesh)).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
+    let r = match model_new(sphere(8.7407, &material), &nuclides, src, &settings).entropy_mesh(Some(&mesh)).run(&nuclides) { Ok(r) => r, Err(e) => panic!("{e}") };
     let mut fp = Fp::new();
     fp.keff(&r);
     check(
@@ -423,7 +434,7 @@ fn two_group_mg_sphere_is_bit_identical() {
         lower: Position::new(-10.0, -10.0, -10.0),
         upper: Position::new(10.0, 10.0, 10.0),
     };
-    let r = outram_mc_libs::outrammc::Model::from_geometry(&sphere(40.0), &[]).with_settings(settings.clone().source(src)).run_mg(&lib);
+    let r = openmc::Model::new(sphere(40.0, &openmc::Material::new("mg")), openmc::Settings::eigenvalue(1, 1, 0)).with_settings(settings.clone().source(src)).run_mg(&lib);
     let mut fp = Fp::new();
     fp.keff(&r);
     check(
